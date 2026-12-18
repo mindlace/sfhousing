@@ -4,7 +4,10 @@ import { dataKey } from '$lib/server/data/key';
 
 export const load: PageServerLoad = async ({ platform, parent }) => {
   const { datasetVersion } = await parent();
-  return { datasetVersion, manifest: await readSources(platform, datasetVersion) };
+  return {
+    datasetVersion,
+    manifest: await readSources(platform, datasetVersion)
+  };
 };
 
 async function readSources(

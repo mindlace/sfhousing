@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import { REPO_URL } from '$lib/config';
-  import { CITED_REPORTS, SOFTWARE, isoDate, withReports } from '$lib/attribution';
+  import { CITED_REPORTS, IMAGERY_CREDITS, SOFTWARE, isoDate, withReports } from '$lib/attribution';
   import type { ManifestSources } from '$lib/data/manifest';
   import { ABOUT_ID, PART_HEADING } from './copy';
   import { LICENCE_LINK, carsNotice, listJoin, overtureNotice, sourceRows } from './credits';
@@ -17,7 +17,11 @@
     level,
     datasetVersion,
     manifest
-  }: { level: 2 | 3; datasetVersion: string; manifest: ManifestSources | null } = $props();
+  }: {
+    level: 2 | 3;
+    datasetVersion: string;
+    manifest: ManifestSources | null;
+  } = $props();
 
   const sub = $derived(`h${level + 1}`);
   const hasScenario = $derived(!!manifest?.scenarios?.fzp);
@@ -152,6 +156,11 @@
     {#if cars}
       <li>{cars}</li>
     {/if}
+    {#each IMAGERY_CREDITS as credit (credit.url)}
+      <li>
+        <a class="underline" href={credit.url} rel="noopener noreferrer">{credit.text}</a>.
+      </li>
+    {/each}
     <li>
       Derived data files under <code>/data/</code> that incorporate OpenStreetMap or Overture data are
       made available under the ODbL 1.0.

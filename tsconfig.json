@@ -20,6 +20,7 @@
     "e2e/**/*.ts",
     "pipeline/**/*.ts",
     "reference/**/*.ts",
+    "massing/**/*.ts",
     "*.config.ts"
   ]
 }

@@ -97,15 +97,17 @@
     transitView,
     type TransitView
   } from './transit-layer';
-  import type {
-    BarMode,
-    ChunkStatus,
-    GeneratedUpdate,
-    ParcelSummaryLike,
-    SimMapHandle,
-    SimMapProps,
-    Theme,
-    TimelineUpdate
+  import {
+    validateLotLooks,
+    type BarMode,
+    type ChunkStatus,
+    type GeneratedUpdate,
+    type LotLooks,
+    type ParcelSummaryLike,
+    type SimMapHandle,
+    type SimMapProps,
+    type Theme,
+    type TimelineUpdate
   } from './types';
   import { hasWebGL2 } from './webgl';
 
@@ -117,6 +119,7 @@
     requestParcelSummary = undefined,
     onRetryChunks = undefined,
     onready = undefined,
+    onfailed = undefined,
     view = undefined,
     fetchTransit = undefined,
     carZones = undefined,
@@ -134,7 +137,10 @@
   /** hover: fine-pointer move; tap: touch tap; click: mouse/pen tap (only with `timelinePick`). */
   type PickKind = 'hover' | 'tap' | 'click';
   type PickResult =
-    { hit: TooltipHit; cell: string | null } | { timeline: TimelinePartLookup } | null;
+    | { hit: TooltipHit; cell: string | null }
+    | { timeline: TimelinePartLookup }
+    | { lot: { projectId: string; parcelId: ParcelId } }
+    | null;
   type SolidPolygonLayerClass = Awaited<ReturnType<typeof loadDeck>>[1]['SolidPolygonLayer'];
 
   /** The key `l.warned` holds once the buildings archive's failure has been warned. */
@@ -153,6 +159,11 @@
   let root = $state<HTMLElement>();
   let container = $state<HTMLDivElement>();
   let mapState = $state<MapState>('loading');
+  // A page with its own loading line ends it here (onfailed).
+  $effect(() => {
+    if (mapState === 'unsupported' || mapState === 'error' || mapState === 'context-lost')
+      untrack(() => onfailed?.());
+  });
   const systemTheme = useSystemTheme();
   const theme = $derived<Theme>(themeProp ?? systemTheme.current);
   let bottomInset = $state(0);
@@ -258,6 +269,7 @@
   let pendingLookups: TimelineLookups | null = null;
   let pendingHalos: { from: Day } | null = null;
   let pendingBarMode: BarMode = 'street';
+  let pendingLotLooks: LotLooks | null = null;
   let warnedGenerated = false;
   /** The last hover report to `timelinePick` was a part: the next hover miss is sent once. */
   let hoverReported = false;
@@ -459,10 +471,22 @@
 
   /** 'street' (the default) or 'far' bars (docs/dev/map-interfaces.md). Kept like the day. */
   export function setBarMode(mode: BarMode): void {
-    if (mode !== 'street' && mode !== 'far')
-      throw new RangeError(`setBarMode: mode must be 'street' or 'far', got ${String(mode)}`);
+    if (mode !== 'street' && mode !== 'far' && mode !== 'off')
+      throw new RangeError(
+        `setBarMode: mode must be 'street', 'far' or 'off', got ${String(mode)}`
+      );
     pendingBarMode = mode;
     live?.timeline?.setBarMode(mode);
+  }
+
+  /**
+   * The lots' looks, or none (null, the default). Validated first: a RangeError keeps nothing.
+   * Kept like the day.
+   */
+  export function setLotLooks(l: LotLooks | null): void {
+    if (l) validateLotLooks(l);
+    pendingLotLooks = l;
+    live?.timeline?.setLotLooks(l, true);
   }
 
   /** The win's pulse on the timeline controller; nothing before it exists, and nothing kept. */
@@ -484,6 +508,7 @@
     setHalos,
     setBarMode,
     pulseBuilt,
+    setLotLooks,
     collapseCredit
   };
 
@@ -554,11 +579,16 @@
         setHalos,
         setBarMode,
         pulseBuilt,
+        setLotLooks,
         setOverlayLayers
       },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
         return r && 'timeline' in r ? r.timeline : null;
+      },
+      (x, y) => {
+        const r = live ? pickAt(live, x, y) : null;
+        return r && 'lot' in r ? r.lot : null;
       }
     )
   );
@@ -1013,7 +1043,7 @@
     l.timelineLoading = false;
     if (l.dead || l.map !== map) return;
     const [
-      { TimelapseExtension, StageBarLayer, HaloLayer },
+      { TimelapseExtension, StageBarLayer, HaloLayer, LotLooksLayer },
       { TimelineController, TIMELINE_PART_LAYER }
     ] = mods;
     const { log, WebMercatorViewport } = mods[2];
@@ -1027,6 +1057,7 @@
         TimelapseExtension,
         StageBarLayer,
         HaloLayer,
+        LotLooksLayer,
         repaint: () => map.triggerRepaint(),
         // The debug snapshot's camera: deck's projection of the map's, read on demand only.
         debugView: () => {
@@ -1073,6 +1104,7 @@
     if (pendingDay !== null) timeline.setTime(pendingDay);
     timeline.setHalos(pendingHalos);
     timeline.setBarMode(pendingBarMode);
+    if (pendingLotLooks) timeline.setLotLooks(pendingLotLooks, true);
     if (pendingLookups) {
       try {
         timeline.setLookups(pendingLookups);
@@ -1452,18 +1484,32 @@
       const part = l.timeline.lookup(info.layer.id, info.index);
       if (part) return { timeline: part };
     }
-    const lot = l.mesh?.pick(x, y);
-    if (!lot) return null;
-    const ll = map.unproject([x, y]);
-    const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
-    const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
-    // No hidden set: the mesh never picks a cleared or hidden lot (the demolish pump's and the
-    // controller's hides are cleared lots, §4.5 "Picking").
-    const feature = {
-      properties: { parcelId: lot.parcelId ?? '', heightM: lot.heightM, hs: lot.hs }
+    const existing = () => {
+      const lot = l.mesh?.pick(x, y);
+      if (!lot) return null;
+      const ll = map.unproject([x, y]);
+      const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
+      const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
+      // No hidden set: the mesh never picks a cleared or hidden lot (the demolish pump's and the
+      // controller's hides are cleared lots, §4.5 "Picking").
+      const feature = {
+        properties: { parcelId: lot.parcelId ?? '', heightM: lot.heightM, hs: lot.hs }
+      };
+      const hit = resolveExistingHit([feature], NO_HIDDEN, () => status);
+      return hit ? { hit, cell } : null;
     };
-    const hit = resolveExistingHit([feature], NO_HIDDEN, () => status);
-    return hit ? { hit, cell } : null;
+    // A lot look (the history page): its record's project and lot. The overlay's pick has no
+    // MapLibre depth, so a flat look on the ground loses to a standing surveyed building drawn at
+    // the pixel; marks and tags (drawn over buildings), the stalled floors and the unbuilt outline
+    // (solids and lines in the air, as the timeline's own parts) win.
+    if (info?.layer && l.timeline) {
+      const lot = l.timeline.lotLookup(info.layer.id, info.index);
+      if (lot) {
+        if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
+        return existing() ?? { lot };
+      }
+    }
+    return existing();
   }
 
   /**
@@ -1478,6 +1524,15 @@
     // Without tap cards a tap shows nothing of SimMap's own; it is still reported.
     const show = kind === 'hover' || (kind === 'tap' && tapCards);
     const report = timelinePick;
+    if (r && 'lot' in r) {
+      // Only `timelinePick` reads a lot look; SimMap has no card of its own for one.
+      if (report) {
+        if (shown?.surface === surface) clearShown();
+        if (kind === 'hover') hoverReported = true;
+        report({ ...r.lot, x, y, kind: kind === 'hover' ? 'hover' : 'tap' });
+      } else if (show || kind === 'click') present(surface, x, y, null);
+      return;
+    }
     if (r && 'timeline' in r) {
       const { projectId, parcelId, typology, stories, units, existingUnits } = r.timeline;
       if (report) {

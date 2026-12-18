@@ -1,6 +1,6 @@
 # Data serving
 
-Static, versioned geographic data is served from R2 by `src/routes/data/[version]/[...path]/+server.ts` (exports `GET`, `HEAD`, `OPTIONS`). The worker never parses object bodies.
+Static, versioned geographic data is served from R2 by `src/routes/data/[version]/[...path]/+server.ts` (exports `GET`, `HEAD`, `OPTIONS`). The worker never parses object bodies. The route checks the path (`dataKey`) and hands the R2 key to `serveObject` (`src/lib/server/data/serve.ts`), which does everything below from GET to the headers. The history page's files use the same function at `/history-data/<key>/<path>` ([history-page.md](history-page.md), "Serving").
 
 ## Key layout
 

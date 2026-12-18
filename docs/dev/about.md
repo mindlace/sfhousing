@@ -57,6 +57,12 @@ The page fetches nothing in the browser until the reader opens the assumptions: 
 use `/about` as a neutral page to navigate from. The deploy smoke checks read the dataset version
 from `/about`.
 
+The page links `/history` ("What was built since 2005", [history-page.md](history-page.md)) under
+its line, and Data and licences lists `IMAGERY_CREDITS` (`src/lib/attribution.ts`) in its notices:
+the National Agriculture Imagery Program's aerial photos (USDA Farm Service Agency, public domain)
+and "Contains modified Copernicus Sentinel data", each with the years the image readings use
+(`reference/hand/imagery/`; a new reading in another year changes them).
+
 ## The assumptions
 
 `AboutAssumptions.svelte` (`{ level; live?; datasetVersion?; manifest?; fetchFn? }`) renders

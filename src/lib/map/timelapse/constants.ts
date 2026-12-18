@@ -58,3 +58,13 @@ export const PULSE_MS = 1000;
 export const PULSE_RISE = 1 / 3;
 /** How long one building rises and settles as the pulse's front passes it, in ms. */
 export const PULSE_FRONT_MS = 350;
+/** History page: a lot look's mark, the disc that stands for a flat look from afar, across in px. */
+export const LOOK_MARK_PX = 12;
+/** History page: a homes tag's stem, px tall (within the mark layer's quad: at most 9). */
+export const TAG_STEM_PX = 8;
+/** History page: a homes tag's text size and its pill's padding, px. */
+export const TAG_TEXT_PX = 12;
+export const TAG_PAD_X_PX = 6;
+export const TAG_PAD_Y_PX = 3;
+/** History page: a homes tag's pill, px tall: one line of text and its padding. */
+export const TAG_PILL_H_PX = TAG_TEXT_PX + 2 * TAG_PAD_Y_PX;

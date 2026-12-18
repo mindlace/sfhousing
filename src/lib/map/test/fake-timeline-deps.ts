@@ -4,7 +4,7 @@ import type { Layer } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { DebugView, TimelineDeps } from '../timeline-controller';
-import { HaloLayer, StageBarLayer, TimelapseExtension } from '../timelapse/deck';
+import { HaloLayer, LotLooksLayer, StageBarLayer, TimelapseExtension } from '../timelapse/deck';
 
 export type FakeTimelineEvent =
   | ['setLayers', string[]]
@@ -66,6 +66,7 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
     TimelapseExtension,
     StageBarLayer,
     HaloLayer: RecordingHaloLayer,
+    LotLooksLayer,
     debugView() {
       f.viewReads++;
       return f.view;

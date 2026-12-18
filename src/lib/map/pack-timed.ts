@@ -16,6 +16,8 @@ export interface TimedPackInput {
   pickParcelId: ParcelId;
   /** SLOT_FLAG bits; default 0. */
   flags?: number;
+  /** Construction days to fill floors to FLOOR_CAP; written to `slotBuildDays` (NaN when absent). */
+  buildDays?: number;
 }
 
 /** Height in metres of a footprint-only ghost. Tier 4: made up, display only. */
@@ -65,6 +67,10 @@ export function packTimedCell(cellId: string, items: readonly TimedPackInput[]):
   const slotPathway = new Uint8Array(n);
   const slotCohort = new Uint8Array(n);
   const slotFlags = new Uint8Array(n);
+  // Only a pack with some build days carries the array: the simulation's cells stay as they were.
+  const slotBuildDays = sorted.some((i) => i.buildDays !== undefined)
+    ? new Float32Array(n).fill(NaN)
+    : undefined;
   const rings: [number, number][][] = [];
   const topM: number[] = [];
   const slots: number[] = [];
@@ -72,7 +78,7 @@ export function packTimedCell(cellId: string, items: readonly TimedPackInput[]):
   const appearance: number[] = [];
   const windows: number[] = [];
 
-  sorted.forEach(({ schedule, massings, flags }, s) => {
+  sorted.forEach(({ schedule, massings, flags, buildDays }, s) => {
     const id = schedule.projectId;
     const { revisions } = schedule;
     if (revisions.length === 0) fail(id, 'has no revisions');
@@ -133,6 +139,7 @@ export function packTimedCell(cellId: string, items: readonly TimedPackInput[]):
     slotPathway[s] = PATHWAYS.indexOf(schedule.pathway);
     slotCohort[s] = schedule.inFlight === true ? 1 : 0;
     slotFlags[s] = flags ?? 0;
+    if (slotBuildDays && buildDays !== undefined) slotBuildDays[s] = buildDays;
   });
 
   const startIndices = new Uint32Array(rings.length + 1);
@@ -166,7 +173,8 @@ export function packTimedCell(cellId: string, items: readonly TimedPackInput[]):
     slotEnd,
     slotPathway,
     slotCohort,
-    slotFlags
+    slotFlags,
+    ...(slotBuildDays ? { slotBuildDays } : {})
   };
 }
 
@@ -186,5 +194,6 @@ export function packTimedTransferables(p: TimedPackedCell): ArrayBuffer[] {
     p.slotCohort.buffer
   ] as ArrayBuffer[];
   if (p.slotFlags) out.push(p.slotFlags.buffer as ArrayBuffer);
+  if (p.slotBuildDays) out.push(p.slotBuildDays.buffer as ArrayBuffer);
   return out;
 }

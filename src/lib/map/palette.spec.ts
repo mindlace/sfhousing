@@ -10,7 +10,8 @@ import {
   type TokenName,
   compositeHex,
   accessSwatch,
-  carsSwatch
+  carsSwatch,
+  LOOK_TOKENS
 } from './palette';
 import { TYPOLOGY_ORDER } from './types';
 
@@ -322,10 +323,15 @@ describe('tokenCss / timelineTokenCss (spec §4.6.1)', () => {
   it('tokenCss over every token and .sim-map reproduces the pinned DEFAULT_TOKENS_CSS body', () => {
     // The pin predates the `tl-halo-*` tokens, which SimMap's stylesheet also declares (in TOKENS
     // order); the pinned body covers every other token byte for byte.
-    // Nor the `cars-*` ramp (car-ownership Task 12), added after it.
+    // Nor the `cars-*` ramp (car-ownership Task 12), added after it, nor the `look-*` tokens.
     // Nor `fog` and `sky` (mesh-lots Task 7), added after it.
     const pinned = ALL.filter(
-      (n) => !n.startsWith('tl-halo-') && !n.startsWith('cars-') && n !== 'fog' && n !== 'sky'
+      (n) =>
+        !n.startsWith('tl-halo-') &&
+        !n.startsWith('cars-') &&
+        !n.startsWith('look-') &&
+        n !== 'fog' &&
+        n !== 'sky'
     );
     expect(tokenCss('.sim-map', pinned)).toBe(DEFAULT_TOKENS_BODY);
   });
@@ -393,4 +399,39 @@ describe('legend swatches', () => {
       for (let i = 1; i < cs.length; i++) expect(cs[i]).toBeGreaterThan(cs[i - 1]);
     });
   }
+});
+
+describe('lot look tokens', () => {
+  it("palette carries the spec's look colours in both themes", () => {
+    // #tbl-look-colours of the history page spec, light then dark.
+    const want: Record<string, [string, string]> = {
+      'look-stalled': ['#A7ACB1', '#80868D'],
+      'look-stalled-edge': ['#5D6369', '#C9CED3'],
+      'look-unbuilt': ['#2B2A28', '#E8E4DC'],
+      'look-tape': ['#F2C200', '#F2C200'],
+      'look-tape-dark': ['#2B2A28', '#111214'],
+      'look-sand': ['#E0CDA4', '#5B4F38'],
+      'look-sand-dot': ['#9C8251', '#A8936A'],
+      'look-before': ['#5E5A52', '#B4AFA5'],
+      'look-tag': ['#2B2A28', '#F3EFE6'],
+      'look-tag-text': ['#FFFFFF', '#1C1D1F'],
+      // Added with the mark for a building on a shared lot (ruling R31), not in the spec's table.
+      'look-shared': ['#2E6F8E', '#7FB8D4']
+    };
+    const got: Record<string, [string, string]> = {};
+    for (const n of Object.keys(TOKENS.light) as TokenName[])
+      if (n.startsWith('look-')) got[n] = [TOKENS.light[n], TOKENS.dark[n]];
+    expect(got).toEqual(want);
+    expect(LOOK_TOKENS).toEqual(Object.keys(want));
+  });
+
+  it.each(['light', 'dark'] as const)(
+    "%s: the shared lot's building mark has 3:1 against land and differs from the other looks",
+    (theme) => {
+      const t = TOKENS[theme];
+      expect(contrast(t['look-shared'], t.land)).toBeGreaterThanOrEqual(3);
+      for (const n of LOOK_TOKENS)
+        if (n !== 'look-shared') expect(t['look-shared'], n).not.toBe(t[n]);
+    }
+  );
 });

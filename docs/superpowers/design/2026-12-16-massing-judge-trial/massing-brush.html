@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Homes set the brush</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1b1c1f; color: #e8e6e1; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1440px; margin: 0 auto; padding: 10px 22px 30px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: #a9a7a1; margin: 0 0 9px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin-bottom: 9px; }
+  .lots { display: flex; gap: 6px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 14px; color: #e8e6e1; background: #2a2b2f; border: 1px solid #55565c; border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+  button[aria-pressed=true] { background: #e2955a; color: #1b1c1f; border-color: #e2955a; font-weight: 600; }
+  label { display: flex; align-items: center; gap: 10px; }
+  input[type=range] { accent-color: #e2955a; width: 320px; }
+  #turn { width: 120px; }
+  output { font-weight: 650; min-width: 82px; font-variant-numeric: tabular-nums; }
+  .curve { background: #232428; border: 1px solid #3b3c41; border-radius: 8px; padding: 8px 14px; margin-bottom: 9px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  section { background: #141518; border: 1px solid #3b3c41; border-radius: 10px; overflow: hidden; }
+  section header { padding: 8px 14px 0; }
+  h2 { font-size: 16px; margin: 0; }
+  section p { margin: 2px 0 0; color: #a9a7a1; font-size: 14px; }
+  canvas { display: block; width: 100%; height: 225px; }
+  .stat { padding: 0 14px 11px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .pick { outline: 2px solid #e2955a; }
+  footer { color: #a9a7a1; font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The number of homes sets the brush</h1>
+  <p class="sub">Drag the homes slider. Grey shapes are neighbours for scale. The street runs along the front edge.</p>
+  <div class="bar">
+    <div class="lots" id="lots" role="group" aria-label="Lot"></div>
+  </div>
+  <div class="bar">
+    <label>Homes <input type="range" id="homes" step="1"><output id="homesOut"></output></label>
+    <label>Turn <input type="range" id="turn" min="-80" max="80" value="-32"></label>
+    <button id="seed">Another variation</button>
+    <button id="play">Grow</button>
+  </div>
+  <div class="curve" id="curve"></div>
+  <div class="grid" id="panels"></div>
+  <footer>Rough sketch, not product code. "Today" simplifies the current rules. Height comes from a first fit to 327 residential lots built since 2000; only 15 of them are 16 stories or more, so the tall end is weak. Floor area is taken as 90 m² per home, all shared space included. That and the brush width are my placeholders.</footer>
+</main>
+<script>
+// ---------- lots (metres; x along the street, y into the block) ----------
+const rect = (w, d) => [[0,0],[w,0],[w,d],[0,d]];
+const LOTS = [
+  { name: 'Row lot, 7.6 × 30 m', poly: rect(7.6,30), cell: 1.9, min: 1, max: 24, start: 6, side: [1,1] },
+  { name: 'Mid-size lot, 25 × 36 m', poly: rect(25,36), cell: 2.5, min: 4, max: 150, start: 40, side: [1,1] },
+  { name: 'Corner site, 50 × 60 m', poly: rect(50,60), cell: 3, min: 10, max: 600, start: 140, side: [1,0] },
+  { name: 'Wedge on Market St', poly: [[0,0],[62,0],[46,34],[0,50]], cell: 2.5, min: 10, max: 450, start: 120, side: [1,0] },
+  { name: 'Big block, 120 × 84 m', poly: rect(120,84), cell: 4, min: 40, max: 1500, start: 420, side: [0,0] }
+];
+const G = 90, FTF = 3.1, GROUND = 4.5;
+const area = p => Math.abs(p.reduce((s,[x,y],i)=>{const [a,b]=p[(i+1)%p.length];return s+x*b-a*y;},0))/2;
+const height = s => s <= 0 ? 0 : s <= 3 ? s*FTF : GROUND + (s-1)*FTF;
+function rng(seed){ let a = seed>>>0; return () => { a = (a + 0x6D2B79F5)|0; let t = Math.imul(a^a>>>15,1|a); t = t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const clamp = (x,a,b) => Math.max(a, Math.min(b,x));
+
+// ---------- grid over the lot: cells clipped to its outline ----------
+function clip(poly, x0,y0,x1,y1){
+  const cut = (pts, inside, hit) => { const out=[]; pts.forEach((p,i)=>{ const q=pts[(i+1)%pts.length]; const a=inside(p), b=inside(q); if(a) out.push(p); if(a!==b) out.push(hit(p,q)); }); return out; };
+  const atX = x => (p,q)=>[x, p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0])];
+  const atY = y => (p,q)=>[p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]), y];
+  let r = cut(poly, p=>p[0]>=x0, atX(x0)); r = cut(r, p=>p[0]<=x1, atX(x1)); r = cut(r, p=>p[1]>=y0, atY(y0)); r = cut(r, p=>p[1]<=y1, atY(y1));
+  return r;
+}
+function segDist(p,a,b){ const dx=b[0]-a[0], dy=b[1]-a[1]; const t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy),0,1); return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy); }
+function makeGrid(lot){
+  const w = Math.max(...lot.poly.map(p=>p[0])), d = Math.max(...lot.poly.map(p=>p[1]));
+  const nx = Math.round(w/lot.cell), ny = Math.round(d/lot.cell), cx = w/nx, cy = d/ny, cells = [];
+  for (let j=0;j<ny;j++) for (let i=0;i<nx;i++){
+    const ring = clip(lot.poly, i*cx,j*cy,(i+1)*cx,(j+1)*cy);
+    const a = ring.length>2 ? area(ring) : 0;
+    const c = [(i+.5)*cx,(j+.5)*cy];
+    // distance to each side of the lot: front, right, back, left
+    const e = lot.poly.map((p,k)=>segDist(c,p,lot.poly[(k+1)%lot.poly.length]));
+    cells.push({ i,j,ring,a: a>1 ? a : 0,c,e });
+  }
+  return { nx,ny,cx,cy,w,d,cells, at:(i,j)=> i<0||j<0||i>=nx||j>=ny ? null : cells[j*nx+i] };
+}
+
+// ---------- the curve: homes and lot area give a height ----------
+const curveStories = (n, A, wobble=0) => Math.exp(2.29 + 0.60*Math.log(n) - 0.40*Math.log(A) + wobble);
+
+// ---------- 0. today ----------
+function today(g, A, n){
+  const cov = s => s<=3 ? .7 : s<=6 ? .8 : s<=12 ? .75 : .92;
+  let s = 1; while (s<60 && cov(s)*A*s*.8/65 < n) s++;
+  const k = clamp(n/(cov(s)*A*s*.8/65), .3, 1), half = cov(s)*k*g.d/2;
+  const h = g.cells.map(c => c.a && Math.abs(c.c[1]-g.d/2) <= half+.01 ? s : 0);
+  if (s>6) g.cells.forEach((c,q)=>{ if(h[q] && (Math.abs(c.c[1]-g.d/2) > half-2.2 || Math.min(c.c[0],g.w-c.c[0])<2.2)) h[q]=6; });
+  return h;
+}
+
+// ---------- shared plan shapes: which cells a building may stand on ----------
+const PLANS = {
+  bar:  e => e[0],
+  ell:  e => Math.min(e[0], e[3]),
+  u:    e => Math.min(e[0], e[1], e[3]),
+  ring: e => Math.min(e[0], e[1], e[2], e[3])
+};
+function blocksOf(g){ // a long site gets a passage through it
+  const n = Math.max(1, Math.round(g.w/58)), gap = 11, w = (g.w-(n-1)*gap)/n;
+  return Array.from({length:n},(_,k)=>[k*(w+gap), k*(w+gap)+w]);
+}
+function localEdges(c, b, g, multi){ return multi ? [c.c[1], b[1]-c.c[0], g.d-c.c[1], c.c[0]-b[0]] : c.e; }
+function pickPlan(g, cells, need){ // plan and wing depth whose footprint is nearest to the one needed
+  const span = Math.min(g.w,g.d);
+  const options = span<14 ? ['bar'] : span<30 ? ['bar','ell','u'] : ['bar','ell','u','ring'];
+  let best = null;
+  for (const p of options) for (let depth = span<14 ? 8 : 12; depth <= (span<14 ? 26 : 22); depth += 1){
+    const f = cells.filter(x=>PLANS[p](x.e) < depth), a = f.reduce((s,x)=>s+x.c.a,0);
+    const miss = Math.abs(a-need)/need + (depth>18 && span>=14 ? (depth-18)*.02 : 0) + (p==='bar' && span>=30 ? .06 : 0);
+    if (!best || miss<best.miss) best = { p, depth, f, a, miss };
+  }
+  return best;
+}
+function towerSpots(g, cells, plate, want, r){ // corner-first places, 30 m apart
+  const side = Math.sqrt(plate), spots = [], cand = cells.filter(x=>{ const b=x.b; return x.c.c[0]-side/2>=b[0]-.1 && x.c.c[0]+side/2<=b[1]+.1 && x.c.c[1]-side/2>=-.1 && x.c.c[1]+side/2<=g.d+.1 && ringHas(g,x.c.c,side/2); })
+    .map(x=>({x, s: Math.min(x.e[0],x.e[2]) + .6*Math.min(x.e[1],x.e[3]) + r()*9 })).sort((a,b)=>a.s-b.s);
+  for (const {x} of cand){ if (spots.length>=want) break; if (spots.every(q=>Math.hypot(q[0]-x.c.c[0],q[1]-x.c.c[1]) >= side+26)) spots.push(x.c.c); }
+  return { spots, side };
+}
+function ringHas(g,c,h){ return [[-h,-h],[h,-h],[h,h],[-h,h]].every(([a,b])=>{ const q=g.at(Math.floor((c[0]+a*.95)/g.cx),Math.floor((c[1]+b*.95)/g.cy)); return q && q.a>0; }); }
+
+// ---------- 1. catalogue: a template stretched to fit, level roofs ----------
+function catalogue(g, A, n, seed){
+  const r = rng(seed), need = n*G, S = clamp(Math.round(curveStories(n,A)), Math.ceil(need/(.88*A)), 45);
+  return build(g, A, need, S, r, false);
+}
+// ---------- 3. rules choose the plan, homes fill it wing by wing ----------
+function fill(g, A, n, seed){
+  const r = rng(seed), need = n*G, S = clamp(Math.round(curveStories(n,A,(r()-.5)*.3)), Math.ceil(need/(.86*A)), 45);
+  return build(g, A, need, S, r, true);
+}
+function build(g, A, need, S, r, stepped){
+  const h = new Array(g.cells.length).fill(0), blocks = blocksOf(g), multi = blocks.length>1;
+  const all = [];
+  g.cells.forEach((c,q)=>{ if(!c.a) return; const b = blocks.find(b=>c.c[0]>=b[0]&&c.c[0]<=b[1]); if(b) all.push({c,q,b,bi:blocks.indexOf(b),e:localEdges(c,b,g,multi)}); });
+  const tall = S>=13 && Math.min(g.w,g.d)>=24;
+  const podium = tall ? 5 : 0;
+  const footprint = tall ? Math.min(.78*A, need/6) : need/S;
+  const share = blocks.map((b,k)=>all.filter(x=>x.bi===k).reduce((s,x)=>s+x.c.a,0)); const tot = share.reduce((a,b)=>a+b,0);
+  // small counts on a long site put up one building at a time
+  let left = need; const used = [];
+  blocks.forEach((b,k)=>{ const cells = all.filter(x=>x.bi===k); used.push(pickPlan({w:b[1]-b[0],d:g.d}, cells, footprint*share[k]/tot)); });
+  const cells = used.flatMap((u,k)=>u.f.map(x=>({...x, plan:u.p, depth:u.depth})));
+  const segs = new Map(), chunk = 13 + r()*9, off = r()*chunk;
+  for (const x of cells){
+    const [f,ri,ba,l] = x.e; const wing = f<x.depth ? 'front' : (l<x.depth && x.plan!=='bar') ? 'left' : (ri<x.depth && (x.plan==='u'||x.plan==='ring')) ? 'right' : 'back';
+    const along = wing==='front'||wing==='back' ? x.c.c[0] : x.c.c[1];
+    const key = stepped ? `${x.bi}${wing}${Math.floor((along+off)/chunk)}` : `${x.bi}`;
+    if(!segs.has(key)) segs.set(key,{cells:[],a:0,h:0,wing,bias:({front:1.3,left:.5,right:0,back:-1.3}[wing]) + (r()-.5)*2.4});
+    const s = segs.get(key); s.cells.push(x); s.a += x.c.a;
+  }
+  const list = [...segs.values()].filter(s=>s.a>0);
+  if (Math.min(g.w,g.d)<14 && stepped) list.forEach(s=>s.bias = s.wing==='front' ? .6 : -.9);
+  let area = 0; const target = tall ? Math.min(need*.55, list.reduce((t,s)=>t+s.a,0)*podium) : need;
+  // homes are added floor by floor; each floor goes to the wing that wants it most
+  for (let k=0;k<4000;k++){
+    const s = list.reduce((a,b)=> (b.bias-b.h) > (a.bias-a.h) ? b : a);
+    if (area + s.a*.5 > target) break;
+    s.h++; area += s.a;
+  }
+  if (!area){ list[0].h=1; area=list[0].a; }
+  list.forEach(s=>s.cells.forEach(x=>h[x.q]=s.h));
+  if (tall){
+    const plate = Math.min(820, .42*A), floors = Math.max(1,(need-area)/plate);
+    const want = clamp(Math.round(floors/Math.max(8,S-podium)),1,6);
+    const { spots, side } = towerSpots(g, all, plate, want, r);
+    if (spots.length){
+      const each = spots.map(()=> stepped ? .8+r()*.4 : 1), sum = each.reduce((a,b)=>a+b,0);
+      spots.forEach((p,k)=>{ const top = Math.round(floors*each[k]/sum);
+        const cut = stepped ? 1.5+r()*1.5 : 0;
+        all.forEach(x=>{ const dx=Math.abs(x.c.c[0]-p[0]), dy=Math.abs(x.c.c[1]-p[1]);
+          if(dx<=side/2 && dy<=side/2){ const base = Math.max(h[x.q],podium-1); h[x.q] = base + (stepped && x.c.c[0]-p[0] > side/2-side*.3 ? Math.max(1,Math.round(top*.86)) : top); } });
+      });
+    } else { // no room for a tower: keep adding to the wings
+      let more = need-area; for(let k=0;k<4000&&more>0;k++){ const s=list.reduce((a,b)=>(b.bias-b.h)>(a.bias-a.h)?b:a); s.h++; more-=s.a; } list.forEach(s=>s.cells.forEach(x=>h[x.q]=s.h));
+    }
+  } else if (!stepped){ // level roof: last part floor trimmed from the top
+    const s = list[0];
+  }
+  return h;
+}
+
+// ---------- the brush: more homes, bigger brush ----------
+const brushOf = n => clamp(4 + 2.7*Math.log(n), 6, 24);
+
+// ---------- 2. wave function collapse with brush-sized blocks ----------
+function wfc(g, A, n, seed){
+  const r = rng(seed), need = n*G, S = clamp(curveStories(n,A), 2, 45), t = brushOf(n);
+  const tx = Math.max(1,Math.round(g.w/t)), ty = Math.max(2,Math.round(g.d/t));
+  const H = [0, .55, .85, 1, 1.25].map((k,i)=> i ? Math.max(1,Math.round(S*k)) : 0), cover = clamp(need/(S*A), .2, .98);
+  const ok = (u,v)=> u===0||v===0 ? true : Math.abs(u-v)<=1; let best = null;
+  for (let tr=0; tr<60; tr++){
+    const opt = Array.from({length:tx*ty},(_,q)=> Math.floor(q/tx)===0 ? [1,2,3,4] : [0,1,2,3,4]);
+    const wt = (q,v)=>{ const i=q%tx,j=Math.floor(q/tx), inner = i>0&&i<tx-1&&j>0; return v===0 ? (1-cover)*(inner?9:1.4) : [0,.25,.7,1.2,.35][v]*cover*(inner?.3:1); };
+    const open = new Set(opt.keys());
+    while (open.size){
+      let q = null, m = 99; for (const o of open){ const e = opt[o].length + r()*.5; if (e<m){ m=e; q=o; } }
+      const sum = opt[q].reduce((s,v)=>s+wt(q,v),0); let z = r()*sum, v = opt[q][0]; for (const c of opt[q]){ z-=wt(q,c); if(z<=0){ v=c; break; } }
+      opt[q]=[v]; open.delete(q);
+      const st=[q]; while(st.length){ const a=st.pop(), i=a%tx, j=Math.floor(a/tx);
+        for (const [x,y] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){ if(x<0||y<0||x>=tx||y>=ty) continue; const b=y*tx+x; const keep=opt[b].filter(v=>opt[a].some(u=>ok(u,v))); if(keep.length<opt[b].length && keep.length){ opt[b]=keep; st.push(b);} } }
+    }
+    const h = g.cells.map(c=> c.a ? H[opt[Math.min(ty-1,Math.floor(c.c[1]/g.d*ty))*tx+Math.min(tx-1,Math.floor(c.c[0]/g.w*tx))][0]] : 0);
+    const miss = Math.abs(g.cells.reduce((s,c,q)=>s+c.a*h[q],0)-need);
+    if (!best || miss<best.miss) best = { h, miss };
+  }
+  return best.h;
+}
+
+// ---------- 3. strokes: the brush runs along the street, turns the corners, then goes up ----------
+function strokes(g, A, n, seed){
+  const r = rng(seed), need = n*G, w = brushOf(n), h = new Array(g.cells.length).fill(0);
+  const S = clamp(Math.round(curveStories(n,A,(r()-.5)*.2)), Math.ceil(need/(.88*A)), 45);
+  const tall = S>=13 && Math.min(g.w,g.d)>=24, plate = clamp((w*1.4)**2, 480, Math.min(1100,.42*A));
+  const low = tall ? clamp(Math.round(S*.3),4,8) : S, blocks = blocksOf(g), dabs = [], all = [];
+  const total = g.cells.reduce((s,c)=>s+c.a,0), ground = tall ? .76*A : need/S;
+  blocks.forEach((b,bi)=>{
+    const W = b[1]-b[0], multi = blocks.length>1, span = Math.min(W,g.d), solid = span < w*1.75, streetRight = !lot.side[1] || multi;
+    const mine = []; g.cells.forEach((c,q)=>{ if(!c.a||c.c[0]<b[0]||c.c[0]>b[1]) return; const e=localEdges(c,b,g,multi), x={c,q,b,e}; all.push(x);
+      if (solid){ x.band=0; x.along=c.c[1]; }
+      else { const [f,ri,ba,l]=e, first=streetRight?ri:l, last=streetRight?l:ri;
+        if (f<w){ x.band=0; x.along=streetRight?c.c[0]-b[0]:b[1]-c.c[0]; }
+        else if (first<w){ x.band=1; x.along=c.c[1]; }
+        else if (ba<w){ x.band=2; x.along=streetRight?b[1]-c.c[0]:c.c[0]-b[0]; }
+        else if (last<w){ x.band=3; x.along=g.d-c.c[1]; }
+        else { x.band=4; x.along=c.c[1]; } }
+      mine.push(x); });
+    const want = ground*mine.reduce((s,x)=>s+x.c.a,0)/total, by = new Map(), step = solid ? Math.max(5,g.d/6) : w*(.9+r()*.35);
+    for (const x of mine){ const k = x.band*100+Math.floor(x.along/step); if(!by.has(k)) by.set(k,{k,cells:[],a:0,h:0,band:x.band}); const d=by.get(k); d.cells.push(x); d.a+=x.c.a; }
+    // a sliver at the end of a stroke joins the dab before it
+    const order=[...by.values()].sort((p,q)=>p.k-q.k), kept=[]; for(const d of order){ const p=kept[kept.length-1]; if(p&&p.band===d.band&&d.a<.55*p.a){ p.cells.push(...d.cells); p.a+=d.a; } else kept.push(d); }
+    let got=0; for (const d of kept){ if (d.band===4) break; if (got>0 && got+d.a*.5>want) break; got+=d.a; d.bias = d.band===0 ? [0,0,0,1][Math.floor(r()*4)] : [0,0,-1,-2,-1][Math.floor(r()*5)]; if(solid) d.bias = d.k===0||kept.indexOf(d)<kept.length*.6 ? 0 : -1; dabs.push(d); }
+    const last = dabs[dabs.length-1]; if (!solid && last && last.band>0 && !tall) last.bias -= 1;
+  });
+  const footprint = dabs.reduce((s,d)=>s+d.a,0), target = tall ? Math.min(.62*need, footprint*low) : need; let area=0;
+  for (let k=0;k<6000;k++){ const d=dabs.reduce((p,q)=>(q.bias-q.h)>(p.bias-p.h)?q:p); if (area>0 && area+d.a*.5>target) break; d.h++; area+=d.a; }
+  dabs.forEach(d=>d.cells.forEach(x=>h[x.q]=d.h));
+  if (tall){
+    const floors=(need-area)/plate, { spots, side } = towerSpots(g, all, plate, clamp(Math.round(floors/Math.max(8,S*1.1-low)),1,6), r);
+    if (spots.length){ const each=spots.map(()=>.82+r()*.36), sum=each.reduce((a,b)=>a+b,0);
+      spots.forEach((p,k)=>{ const top=Math.max(1,Math.round(floors*each[k]/sum)), shoulder=r()<.5 ? Math.round(top*(.78+r()*.12)) : top, dir=r()<.5?1:-1;
+        const under=Math.max(low-1,...all.filter(x=>Math.abs(x.c.c[0]-p[0])<=side/2&&Math.abs(x.c.c[1]-p[1])<=side/2).map(x=>h[x.q]));
+        all.forEach(x=>{ const dx=x.c.c[0]-p[0], dy=x.c.c[1]-p[1]; if(Math.abs(dx)<=side/2&&Math.abs(dy)<=side/2) h[x.q]=under+(dx*dir>side*.16?shoulder:top); }); }); }
+    else { const add=Math.round((need-area)/footprint); dabs.forEach(d=>d.cells.forEach(x=>h[x.q]+=add)); }
+  }
+  return h;
+}
+
+// ---------- drawing ----------
+function draw(canvas, lot, g, h, warm){
+  const dpr = window.devicePixelRatio||1, W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W*dpr; canvas.height = H*dpr; const x = canvas.getContext('2d'); x.scale(dpr,dpr); x.clearRect(0,0,W,H);
+  const th = +turn.value*Math.PI/180, ct=Math.cos(th), st=Math.sin(th), sp=Math.sin(.62), cp=Math.cos(.62);
+  const R = Math.hypot(g.w,g.d), scale = Math.min(W/(R*1.45), H/(R*sp*1.05+view.top*cp));
+  const ox = W/2, oy = H - 20 - R*sp*.5*scale, mx = g.w/2, my = g.d/2;
+  const P = (px,py,z)=>{ const a=px-mx,b=py-my; return [ox+(a*ct-b*st)*scale, oy-((a*st+b*ct)*sp+z*cp)*scale]; };
+  const poly = (pts,fill,stroke)=>{ x.beginPath(); pts.forEach((p,i)=> i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); if(fill){ x.fillStyle=fill; x.fill(); x.strokeStyle=stroke||fill; x.lineWidth=.6; x.stroke(); } };
+  poly(lot.poly.map(p=>P(p[0],p[1],0)), '#2c2d31');
+  // everything as columns, drawn far to near
+  const cols = [];
+  g.cells.forEach((c,q)=>{ if(h[q]>0) cols.push({ring:c.ring,c:c.c,z:height(h[q]),q,c0:c,own:true}); });
+  const nb = (x0,s)=>{ for (let k=0;k<Math.ceil(g.d/10)&&k<3;k++){} };
+  [[-1,lot.side[0]],[1,lot.side[1]]].forEach(([sg,on])=>{ if(!on) return; const ww=7.6, d=Math.min(g.d*.62,19);
+    for (let k=0;k<3;k++){ const x0 = sg<0 ? -(k+1)*ww-.3 : g.w+k*ww+.3; const z=[9.3,7.4,10.2][k]; const nn=5; for(let j=0;j<nn;j++){ const y0=j*d/nn,y1=(j+1)*d/nn; cols.push({ring:[[x0,y0],[x0+ww,y0],[x0+ww,y1],[x0,y1]],c:[x0+ww/2,(y0+y1)/2],z,first:j===0,last:j===nn-1}); } } });
+  const far = p => (p[0]-mx)*st+(p[1]-my)*ct; cols.sort((a,b)=>far(b.c)-far(a.c));
+  const shade = (rgb,k)=>`rgb(${rgb.map(v=>Math.round(v*k)).join(',')})`, own = warm?[226,149,90]:[226,149,90], grey=[112,113,120];
+  for (const k of cols){
+    const rgb = k.own?own:grey, r=k.ring, cw = r.reduce((s,[a,b],i)=>{const q=r[(i+1)%r.length];return s+a*q[1]-q[0]*b;},0)>0;
+    r.forEach((a,i)=>{ const b=r[(i+1)%r.length]; let nxn=b[1]-a[1], nyn=a[0]-b[0]; if(!cw){nxn=-nxn;nyn=-nyn;} const L=Math.hypot(nxn,nyn); if(L<.05) return; nxn/=L;nyn/=L;
+      if (nxn*st+nyn*ct > -0.001) return; let z0=0;
+      if (k.own){ const mxp=(a[0]+b[0])/2+nxn*.3, myp=(a[1]+b[1])/2+nyn*.3; const q=g.at(Math.floor(mxp/g.cx),Math.floor(myp/g.cy)); if(q&&q.a) z0=height(h[q.j*g.nx+q.i]); }
+      else if ((nyn<-.5&&!k.first)||(nyn>.5&&!k.last)) return;
+      if (z0>=k.z) return; const lit = .5+.28*Math.max(0,nxn*-.75+nyn*-.5)+.06*(nyn<-.5);
+      poly([P(a[0],a[1],z0),P(b[0],b[1],z0),P(b[0],b[1],k.z),P(a[0],a[1],k.z)], shade(rgb,lit)); });
+    poly(r.map(p=>P(p[0],p[1],k.z)), shade(rgb,.96));
+  }
+}
+function stats(g, A, h, n, isToday){
+  let fa=0, base=0, top=0; g.cells.forEach((c,q)=>{ if(h[q]){ fa+=c.a*h[q]; base+=c.a; top=Math.max(top,h[q]); } });
+  const holds = Math.round(isToday ? fa*.8/65 : fa/G);
+  return `${top} ${top===1?'story':'stories'} at the highest · covers ${Math.round(base/A*100)}% of the lot · room for ${holds.toLocaleString()} homes`;
+}
+
+// ---------- page ----------
+const PANELS = [
+  ['Today', 'Solid slab, then a slightly smaller slab.', (g,A,n)=>today(g,A,n)],
+  ['A. Catalogue', 'Pick a known building type and stretch it to fit. Level roofs.', (g,A,n,s)=>catalogue(g,A,n,s)],
+  ['B. Wave function collapse, brush-sized blocks', 'Blocks snap together by neighbour rules. Best of 60 tries.', (g,A,n,s)=>wfc(g,A,n,s)],
+  ['C. Brush strokes', 'The brush follows the street, turns corners, then builds up.', (g,A,n,s)=>strokes(g,A,n,s)]
+];
+const $ = id => document.getElementById(id), homes=$('homes'), turn=$('turn'), view={top:40};
+let lot = LOTS[2], g, A, seed = 7, timer = null;
+PANELS.forEach(([t,d],i)=>{ const s=document.createElement('section'); s.innerHTML=`<header><h2>${t}</h2><p>${d}</p></header><canvas id="c${i}" role="img"></canvas><div class="stat" id="s${i}"></div>`; $('panels').append(s); });
+LOTS.forEach(l=>{ const b=document.createElement('button'); b.textContent=l.name; b.onclick=()=>choose(l); l.btn=b; $('lots').append(b); });
+function choose(l){ lot=l; g=makeGrid(l); A=area(l.poly); homes.min=l.min; homes.max=l.max; homes.value=l.start; LOTS.forEach(x=>x.btn.setAttribute('aria-pressed',x===l)); render(); }
+function render(){
+  const n=+homes.value; $('homesOut').textContent=`${n.toLocaleString()} ${n===1?'home':'homes'}`;
+  const s=curveStories(n,A), half=curveStories(n,A/2);
+  $('curve').textContent=`Recent San Francisco lots like this one suggest about ${Math.max(1,Math.round(s))} stories for ${n.toLocaleString()} homes on ${Math.round(A).toLocaleString()} m². On a lot half the size: about ${Math.max(1,Math.round(half))}. Brush for B and C: ${Math.round(brushOf(n))} m wide.`;
+  const hs=PANELS.map(p=>p[2](g,A,n,seed)); view.top=Math.max(24,height(Math.max(...hs.flat())));
+  hs.forEach((h,i)=>{ draw($('c'+i),lot,g,h,true); const t=stats(g,A,h,n,i===0); $('s'+i).textContent=t; $('c'+i).setAttribute('aria-label',`${PANELS[i][0]}: ${t}`); });
+}
+homes.oninput=turn.oninput=render; window.onresize=render;
+$('seed').onclick=()=>{ seed++; render(); };
+$('play').onclick=()=>{ if(timer){ clearInterval(timer); timer=null; $('play').textContent='Grow'; return; } homes.value=homes.min; $('play').textContent='Stop'; timer=setInterval(()=>{ const step=Math.max(1,Math.round((homes.max-homes.min)/80)); if(+homes.value>=+homes.max){ $('play').click(); return; } homes.value=+homes.value+step; render(); },110); };
+choose(lot);
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timelin
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
-import { MAX_CELLS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
+import { MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
 import { TYPOLOGY_ORDER, type TimedPackedCell, type TimelineUpdate } from './types';
 import type { BarAttrs, TimelineClock } from './timelapse/types';
 import { buildHalos, evalHalo, type HaloAttrs } from './timelapse/halos';
@@ -16,6 +16,8 @@ import { buildBars, evalBar } from './timelapse/bars';
 import { FAR_UNITS_PER_SLICE, FarDeclutter, declutter } from './timelapse/declutter';
 import { SYNTHETIC_LOOKUPS, makeSyntheticTimeline } from './test/synthetic-timeline';
 import { STAGE_ORDER } from '$lib/timelapse/types';
+import { LOT_LOOK, SHARED_BUILDING_MARK } from './types';
+import { lotLooksOf, squareLot } from './test/lot-looks';
 
 interface Props {
   id: string;
@@ -58,6 +60,34 @@ function manyCells(n: number): TimedPackedCell[] {
     ...timelineSmall.cells[i % 2],
     cellId: `n${String(i).padStart(2, '0')}`
   }));
+}
+
+/** A copy of the small fixture's first cell whose first part is repeated to make `parts` parts. */
+function cellWithParts(cellId: string, parts: number): TimedPackedCell {
+  const base = timelineSmall.cells[0];
+  const [v0, v1] = [base.startIndices[0], base.startIndices[1]];
+  const ring = base.positions.subarray(2 * v0, 2 * v1);
+  const n = v1 - v0;
+  const startIndices = Uint32Array.from({ length: parts + 1 }, (_, k) => k * n);
+  const positions = new Float64Array(2 * n * parts);
+  for (let k = 0; k < parts; k++) positions.set(ring, 2 * n * k);
+  const each = <T extends Float32Array | Uint8Array | Uint32Array>(a: T, w = 1): T => {
+    const out = new (a.constructor as new (len: number) => T)(w * parts);
+    for (let k = 0; k < parts; k++) out.set(a.subarray(0, w), w * k);
+    return out;
+  };
+  return {
+    ...base,
+    cellId,
+    partCount: parts,
+    startIndices,
+    positions,
+    partTopM: each(base.partTopM),
+    partSlot: each(base.partSlot),
+    partAppearance: each(base.partAppearance),
+    partTypology: each(base.partTypology),
+    partWindow: each(base.partWindow, 2)
+  };
 }
 
 let deps: FakeTimelineDeps;
@@ -131,6 +161,36 @@ describe('TimelineController ordering', () => {
     expect(c.debugSnapshot().pending).toBe(0);
     deps.flushFrame();
     expect(c.debugSnapshot().cells).toBe(9);
+  });
+
+  it('closes an install slice at MAX_PARTS_PER_SLICE parts, a cell over it alone', () => {
+    expect(MAX_PARTS_PER_SLICE).toBe(6000);
+    const cells = [
+      cellWithParts('p0', 2500),
+      cellWithParts('p1', 2500),
+      cellWithParts('p2', 2500), // would make 7,500: closes the first slice
+      cellWithParts('p3', 7000), // over the cap: alone
+      cellWithParts('p4', 10),
+      cellWithParts('p5', 10)
+    ];
+    const c = controller();
+    c.apply(update(0, { cells }));
+    const counts = [c.debugSnapshot().cells];
+    while (c.debugSnapshot().pending > 0) {
+      deps.flushFrame();
+      counts.push(c.debugSnapshot().cells);
+    }
+    expect(counts).toEqual([2, 3, 4, 6]);
+    expect(c.debugSnapshot().parts).toBe(14_520);
+  });
+
+  it('re-encodes heavy installed cells one a frame', () => {
+    const heavy = ['h0', 'h1', 'h2'].map((id) => cellWithParts(id, 6001));
+    const c = controller();
+    c.apply(update(0, { cells: heavy }));
+    while (c.debugSnapshot().pending > 0) deps.flushFrame();
+    c.setLookups({ ...timelineLookups });
+    expect(c.debugSnapshot().pending).toBe(3);
   });
 
   it('builds bars once, when the slice queue drains', () => {
@@ -400,6 +460,20 @@ describe('TimelineController lookups', () => {
     c.apply(timelineSmallRev1);
     expect(ids(deps)).not.toContain('timeline-bars');
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('bar mode off builds no bar layer and does not warn without lookups', () => {
+    const c = controller(undefined, false);
+    c.setBarMode('off');
+    c.apply(timelineSmall);
+    expect(warn).not.toHaveBeenCalled();
+    expect(c.debugSnapshot().layerIds).not.toContain('timeline-bars');
+    expect(c.debugSnapshot().barMode).toBe('off');
+    c.setLookups(timelineLookups);
+    deps.flushFrame();
+    expect(c.debugSnapshot().layerIds).not.toContain('timeline-bars');
+    c.setBarMode('street');
+    expect(c.debugSnapshot().layerIds).toContain('timeline-bars');
   });
 
   it('setLookups after install bumps getTlC and adds timeline-bars without a re-send', () => {
@@ -1623,5 +1697,160 @@ describe('TimelineController pulse', () => {
     expect(() => c.pulseBuilt({ centre: [NaN, 37.77], durationMs: 1000 })).toThrow(RangeError);
     expect(() => c.pulseBuilt({ centre: CENTRE, durationMs: 0 })).toThrow(RangeError);
     expect(deps.repaintCount).toBe(0);
+  });
+});
+
+describe('TimelineController lot looks', () => {
+  const CENTRE: [number, number] = [-122.42, 37.77];
+  const ring = (dxM: number) => squareLot(CENTRE, 10, dxM);
+  const looks = () =>
+    lotLooksOf([
+      { kind: LOT_LOOK.before, ring: ring(0), from: 0, to: 100, projectId: 'p0', parcelId: 'L0' },
+      {
+        kind: LOT_LOOK.cleared,
+        ring: ring(30),
+        from: 100,
+        to: 200,
+        projectId: 'p1',
+        parcelId: 'L1'
+      },
+      {
+        kind: LOT_LOOK.mark,
+        ring: ring(30),
+        from: 100,
+        to: 200,
+        markOf: LOT_LOOK.cleared,
+        projectId: 'p1',
+        parcelId: 'L1'
+      }
+    ]);
+  const lots = (f: FakeTimelineDeps) => f.lastLayers.find((l) => l.id === 'timeline-lots');
+  const viewAt = (zoom: number): DebugView => ({
+    zoom,
+    centre: CENTRE,
+    clip: (lng, lat) => [(lng - CENTRE[0]) / 0.02, (lat - CENTRE[1]) / 0.02, 1]
+  });
+
+  it('with no lot looks sent adds no layer and counts none', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    drain(c);
+    expect(ids(deps).some((id) => id.startsWith('timeline-lots'))).toBe(false);
+    expect(c.debugSnapshot().looks).toBe(0);
+    expect(c.debugSnapshot().looksShown).toBe(0);
+    expect(c.lotLookup('timeline-lots', 0)).toBeNull();
+  });
+
+  it('draws timeline-lots after the parts and before the bars and halos', () => {
+    const c = controller();
+    c.setHalos({ from: 0 });
+    c.apply(timelineSmall);
+    drain(c);
+    c.setLotLooks(looks());
+    const order = ids(deps);
+    const at = order.indexOf('timeline-lots');
+    expect(at).toBeGreaterThan(-1);
+    expect(order.slice(0, at).every((id) => TIMELINE_PART_LAYER.test(id))).toBe(true);
+    expect(order.slice(at + 1, at + 3)).toEqual(['timeline-bars', 'timeline-halos']);
+    c.setLotLooks(null);
+    expect(ids(deps)).not.toContain('timeline-lots');
+  });
+
+  it('kept before the first apply and drawn with it, with the label beforeId', () => {
+    const c = controller('label-1');
+    c.setLotLooks(looks());
+    expect(deps.layerHistory).toHaveLength(0);
+    c.apply(timelineSmall);
+    expect(props(lots(deps)!).beforeId).toBe('label-1');
+  });
+
+  it('setTime sets no prop; the theme rebuilds the layer over the same geometry', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    drain(c);
+    c.setLotLooks(looks());
+    const first = lots(deps)!;
+    const emits = deps.layerHistory.length;
+    c.setTime(150);
+    c.setTime(50);
+    expect(deps.layerHistory).toHaveLength(emits);
+    expect(lots(deps)).toBe(first);
+    c.setTheme('dark');
+    const dark = lots(deps)!;
+    expect(dark).not.toBe(first);
+    const p = (l: Layer) => l.props as unknown as { geometry: unknown; theme: string };
+    expect(p(dark).geometry).toBe(p(first).geometry);
+    expect(p(dark).theme).toBe('dark');
+  });
+
+  it('a pick on timeline-lots names the record’s project and lot', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(looks());
+    expect(c.lotLookup('timeline-lots', 1)).toEqual({ projectId: 'p1', parcelId: 'L1' });
+    expect(c.lotLookup('timeline-lots', 3)).toBeNull();
+    expect(c.lotLookup('timeline-lots', -1)).toBeNull();
+    expect(c.lotLookup(solid(A), 0)).toBeNull();
+    expect(c.lookup('timeline-lots', 0)).toBeNull();
+    // Record 2 is a mark: it wins a press over a surveyed building; the flat looks give way.
+    expect([0, 1, 2].map((i) => c.lotWinsOverBuildings(i))).toEqual([false, false, true]);
+    const ring = squareLot([-122.42, 37.77], 10);
+    c.setLotLooks(
+      lotLooksOf([
+        { kind: LOT_LOOK.tag, ring, topM: 10, homes: 4 },
+        { kind: LOT_LOOK.stalledFloors, ring, topM: 4.5 + 2 * 3.1, floors: 3 },
+        { kind: LOT_LOOK.unbuilt, ring, baseM: 10.7, topM: 30 },
+        { kind: LOT_LOOK.slab, ring }
+      ])
+    );
+    expect([0, 1, 2, 3].map((i) => c.lotWinsOverBuildings(i))).toEqual([true, true, true, false]);
+    expect(c.lotWinsOverBuildings(4)).toBe(false);
+  });
+
+  it('rejects malformed looks with a RangeError and keeps what it had', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(looks());
+    const before = lots(deps);
+    const bad = { ...looks(), to: new Float32Array(1) };
+    expect(() => c.setLotLooks(bad)).toThrow(RangeError);
+    expect(lots(deps)).toBe(before);
+    expect(c.debugSnapshot().looks).toBe(3);
+  });
+
+  it('counts the looks shown on the clock day at the zoom at each anchor', () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(looks());
+    c.setTime(50);
+    // No map: zoom Infinity, so flat looks in time and no marks.
+    expect(c.debugSnapshot().looks).toBe(3);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    c.setTime(150);
+    expect(c.debugSnapshot().looksShown).toBe(1); // the cleared lot, not its mark
+    deps.view = viewAt(15);
+    expect(c.debugSnapshot().looksShown).toBe(1); // its mark, not the lot
+    deps.view = viewAt(16);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    deps.view = { ...viewAt(15), clip: () => [5, 5, 1] }; // nothing in view
+    expect(c.debugSnapshot().looksShown).toBe(0);
+    c.setTime(250);
+    deps.view = viewAt(15);
+    expect(c.debugSnapshot().looksShown).toBe(0);
+  });
+  it("counts a shared lot's building mark at every zoom", () => {
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(
+      lotLooksOf([
+        { kind: LOT_LOOK.mark, ring: ring(0), from: 0, to: 100, markOf: SHARED_BUILDING_MARK }
+      ])
+    );
+    c.setTime(50);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    deps.view = viewAt(15);
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    deps.view = viewAt(18);
+    expect(c.debugSnapshot().looksShown).toBe(1);
   });
 });

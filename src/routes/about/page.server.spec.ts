@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FakeR2Bucket } from '$lib/server/test/fake-r2';
 import { load } from './+page.server';
+
+// The deployed worker is never the vite dev server.
+vi.mock('$app/environment', () => ({ dev: false }));
 
 const KEY = 'data/fixture-0/manifest.json';
 const manifest = {

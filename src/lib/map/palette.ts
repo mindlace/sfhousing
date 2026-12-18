@@ -42,9 +42,28 @@ export type TokenName =
   | 'tl-bar-uncertain'
   | 'tl-bar-unlikely'
   | 'tl-bar-dead'
-  | 'tl-halo-policy';
+  | 'tl-halo-policy'
+  | (typeof LOOK_TOKENS)[number];
 
-/** Spec §4.3 verbatim, with the one-hue-per-meaning transit, pipeline and brush tokens from spec 2026-10-31 §8; `transit-*` from transit spec §6.1; `tl-*` from timelapse-render spec §4.6 (`tl-halo-*`: map-on-screen slice 5, the stage tones and the site accent). Hex, or rgba() for highlight. */
+/**
+ * The lot looks' colours (history page spec, #tbl-look-colours), in `TOKENS` order; `look-shared`
+ * is the mark of a building on a shared lot (ruling R31), added after the spec's table.
+ */
+export const LOOK_TOKENS = [
+  'look-stalled',
+  'look-stalled-edge',
+  'look-unbuilt',
+  'look-tape',
+  'look-tape-dark',
+  'look-sand',
+  'look-sand-dot',
+  'look-before',
+  'look-tag',
+  'look-tag-text',
+  'look-shared'
+] as const;
+
+/** Spec §4.3 verbatim, with the one-hue-per-meaning transit, pipeline and brush tokens from spec 2026-10-31 §8; `transit-*` from transit spec §6.1; `tl-*` from timelapse-render spec §4.6 (`tl-halo-*`: map-on-screen slice 5, the stage tones and the site accent); `look-*` from the history page spec's look colours. Hex, or rgba() for highlight. */
 export const TOKENS: Record<Theme, Record<TokenName, string>> = {
   light: {
     land: '#F3EFE6',
@@ -98,7 +117,18 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     'tl-bar-uncertain': '#B26A00',
     'tl-bar-unlikely': '#C62828',
     'tl-bar-dead': '#8A8478',
-    'tl-halo-policy': '#A3472C'
+    'tl-halo-policy': '#A3472C',
+    'look-stalled': '#A7ACB1',
+    'look-stalled-edge': '#5D6369',
+    'look-unbuilt': '#2B2A28',
+    'look-tape': '#F2C200',
+    'look-tape-dark': '#2B2A28',
+    'look-sand': '#E0CDA4',
+    'look-sand-dot': '#9C8251',
+    'look-before': '#5E5A52',
+    'look-tag': '#2B2A28',
+    'look-tag-text': '#FFFFFF',
+    'look-shared': '#2E6F8E'
   },
   dark: {
     land: '#1C1D1F',
@@ -152,7 +182,18 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     'tl-bar-uncertain': '#FFB74D',
     'tl-bar-unlikely': '#FF8A80',
     'tl-bar-dead': '#8F8A80',
-    'tl-halo-policy': '#E0955A'
+    'tl-halo-policy': '#E0955A',
+    'look-stalled': '#80868D',
+    'look-stalled-edge': '#C9CED3',
+    'look-unbuilt': '#E8E4DC',
+    'look-tape': '#F2C200',
+    'look-tape-dark': '#111214',
+    'look-sand': '#5B4F38',
+    'look-sand-dot': '#A8936A',
+    'look-before': '#B4AFA5',
+    'look-tag': '#F3EFE6',
+    'look-tag-text': '#1C1D1F',
+    'look-shared': '#7FB8D4'
   }
 };
 
@@ -267,7 +308,8 @@ const customProp = (name: TokenName) =>
  * The `--map-*` custom-property CSS for `names`: the light values scoped to `selector`, then the
  * dark values under `prefers-color-scheme: dark` (spec §4.6.1). Declarations keep `TOKENS` key
  * order whatever the order of `names`. Pure and DOM-free (runs in SSR). Not part of the public
- * surface: exported only so SimMap can build its default stylesheet on it. The selector is spliced
+ * surface: exported only so SimMap can build its default stylesheet on it and MapKeyControl its
+ * lot looks' (`LOOK_TOKENS`). The selector is spliced
  * into CSS unescaped, so callers pass a trusted selector; `timelineTokenCss` validates its own.
  */
 export function tokenCss(selector: string, names: readonly TokenName[]): string {

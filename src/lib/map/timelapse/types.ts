@@ -102,6 +102,14 @@ export interface TimelineSnapshot {
    * the map's view; without a map view, every bar in time.
    */
   barsShown: number;
+  /** Lot look records (`setLotLooks`); 0 without them. */
+  looks: number;
+  /**
+   * Of them, shown on the clock's day at the zoom at each gate point (`lookShown`, `flatShown`,
+   * `markShown`), gate points in the map's view; without a map view, every record in time at zoom
+   * Infinity.
+   */
+  looksShown: number;
 }
 
 /** Shared mutable clock read by the extension's `draw`; `setTime` writes `day`. */

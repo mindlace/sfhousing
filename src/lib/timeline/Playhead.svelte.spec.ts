@@ -248,6 +248,46 @@ describe('Playhead', () => {
     expect(onday).toHaveBeenCalledTimes(6);
   });
 
+  it('Today jumps to todayDay and Home to asOf', async () => {
+    // The history: the ruler from 2005, today the record's date, at its end.
+    const start = dayFromUtc(2005, 1, 1);
+    const today = dayFromUtc(2026, 12, 4);
+    const { onday } = await setup({
+      asOf: start,
+      windowEnd: today,
+      end: today,
+      todayDay: today,
+      startDay: today,
+      rulerName: 'Date in the record'
+    });
+    const ruler = page.getByRole('slider', { name: 'Date in the record' });
+    await expect.element(ruler).toBeInTheDocument();
+    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+    await expect
+      .element(page.getByTestId('tl-today'))
+      .toHaveAccessibleName('Jump to today, December 2026');
+    (ruler.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Home}');
+    expect(stateDay()).toBe(start);
+    // At the ruler's start the flag names its month: today is at the end.
+    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Jan 2005');
+    await page.getByTestId('tl-today').click();
+    expect(stateDay()).toBe(today);
+    expect(onday).toHaveBeenLastCalledWith(today);
+    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+  });
+
+  it('without todayDay, Today jumps to asOf and the slider keeps its name', async () => {
+    await setup({ startDay: dayFromUtc(2030, 3, 17) });
+    await expect
+      .element(page.getByTestId('tl-today'))
+      .toHaveAccessibleName('Jump to today, October 2026');
+    await page.getByTestId('tl-today').click();
+    expect(stateDay()).toBe(ASOF);
+    await expect.element(slider()).toBeInTheDocument();
+    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+  });
+
   it('leaves modified keys alone', async () => {
     const { onday } = await setup({ startDay: dayFromUtc(2030, 3, 17) });
     (slider().element() as HTMLElement).focus();

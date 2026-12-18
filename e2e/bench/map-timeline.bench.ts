@@ -1,12 +1,37 @@
-// bench:map timeline cases (timelapse-render spec §4.7 and §6, docs/dev/map-perf.md): the same
-// 10 s pan as map-pan.bench.ts over downtown (the citywide case: at the default desktop camera)
-// with a 30,000-project synthetic whole-city timeline loaded, while `setTime` moves every frame.
-// Reports rAF frame-time p50/p95 and the demolish pump's largest per-frame operation count;
-// passes at p95 ≤ 16.7 ms.
+// bench:map timeline cases (docs/dev/map-perf.md). Three groups, each reporting rAF frame-time
+// p50/p95 and held to p95 <= 16.7 ms (a report-only case prints its line and passes):
+// - Timeline cases (timelapse-render spec §4.7 and §6): the same 10 s pan as map-pan.bench.ts over
+//   downtown (citywide: at the default desktop camera) with a 30,000-project synthetic whole-city
+//   timeline loaded, while `setTime` moves every frame; also the demolish pump's largest frame.
+// - History scale cases: the history's load on `/` through the debug hook
+//   (`loadSyntheticHistory`), played or dragged over the ruler.
+// - History page cases: `/history` itself playing a page file at 3x, the synthetic one by default
+//   or a real one (`SFH_BENCH_HISTORY`, on its dataset `SFH_BENCH_DATASET`).
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { loadavg } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
+import type { GeneratedBuilding } from '../../src/lib/generator';
+import { toLngLat } from '../../src/lib/generator/geo';
+import type {
+  EncodedRing,
+  HistoryFile,
+  HistoryShapes,
+  NewBuilding,
+  Project,
+  Thing
+} from '../../src/lib/history/file';
+import { parseHistoryFile } from '../../src/lib/history/file';
+import { dayOfText } from '../../src/lib/history/days';
+import { historyFeed } from '../../src/lib/history/feed';
+import type { TimelineSnapshot } from '../../src/lib/map/timelapse/types';
+import { compositionDistrict } from '../../src/lib/map/fixtures/composition-district';
+import { mulberry32 } from '../../src/lib/map/test/synthetic-city';
+import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
-import type { BarMode } from '../../src/lib/map/types';
+import type { HideFeed } from '../../src/lib/map/test/synthetic-history';
+import type { BarMode, HideEntry } from '../../src/lib/map/types';
 import { newVisitor } from '../helpers/game';
 import { PULSE_MS } from '../../src/lib/map/timelapse/constants';
 import { BAR_MS, pct, transitLayersOn, verdict } from './bench-util';
@@ -272,3 +297,780 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
     test.info().annotations.push({ type: 'bench:map', description: line });
     expect(p95, line).toBeLessThanOrEqual(BAR_MS);
   });
+
+// History scale cases (docs/dev/map-perf.md "History scale cases"): the history page's load on the
+// real page and SimMap: `makeSyntheticHistory(1)` (20,000 slots with build days, the record's
+// hides times 1.5 (4,235 entries, one edge each, bunched as the record's), 30,000 look records) in
+// bar mode 'off', played over the ruler (2005-01-01 to 2026-12-04) or dragged back and forth
+// across it, during the same pan, at zoom 15.5 over the Mission (the dense quarter and the
+// fixture's surveyed buildings, whose lots carry hide entries) and at the desktop default. The
+// stress case (12,000 hide entries, desktop playback) prints its line and never fails the run.
+
+/** The ruler (src/lib/map/test/synthetic-history.ts HISTORY_FROM, HISTORY_TO). */
+const HISTORY_FROM = 12784;
+const HISTORY_TO = 20791;
+/** The Mission, over the fixture's buildings, at the street cases' zoom and pitch. */
+const MISSION = {
+  center: [-122.4185, 37.7602] as [number, number],
+  zoom: 15.5,
+  pitch: 55,
+  bearing: 0
+};
+/**
+ * Cells of this many metres (`makeSyntheticHistory`'s `cellM`); unset: `HISTORY_CELL_M`. For
+ * measuring other sizes: `VITE_SFH_HISTORY_CELL_M=1500 npm run bench:map -- --grep "history scale"`.
+ */
+const HISTORY_CELL_M = process.env.VITE_SFH_HISTORY_CELL_M
+  ? Number(process.env.VITE_SFH_HISTORY_CELL_M)
+  : undefined;
+/**
+ * The gate runs on the real dataset (`SFH_BENCH_DATASET=2026-12-04-fd00b53d`): the history's lots
+ * are that version's own lots with surveyed buildings, so every hide acts on a building the tiles
+ * draw. Without it the cases run on fixture-0 as a quick check, where only 23 lots are drawn.
+ */
+const HISTORY_DATASET = process.env.SFH_BENCH_DATASET;
+/**
+ * On the real dataset, the fewest hidden lots with a drawn building in view at each shown day, by
+ * camera: set below the counts seen on 2026-12-17 (docs/dev/map-perf.md "History scale cases").
+ */
+const HIDDEN_DRAWN_FLOOR = { street: 40, desktop: 100 };
+/**
+ * The floor at a camera: none on fixture-0, whose few drawn lots may all be out of view, and none
+ * with no hides.
+ */
+const hiddenDrawnFloor = (camera: typeof CITY | typeof MISSION, hides: HideFeed) =>
+  !HISTORY_DATASET || hides === 'none'
+    ? 0
+    : camera === CITY
+      ? HIDDEN_DRAWN_FLOOR.desktop
+      : HIDDEN_DRAWN_FLOOR.street;
+/** Hide entries by feed: the record's mix times 1.5, the stress feed, none. */
+const HIDE_ENTRIES: Record<HideFeed, number> = { record: 4_235, stress: 12_000, none: 0 };
+/**
+ * `SFH_BENCH_CPU_THROTTLE=4` adds the desktop default's playback at that CPU slowdown (Chromium's
+ * `Emulation.setCPUThrottlingRate`), with and without the hides: a rough guide to a slower
+ * computer, reported only.
+ */
+const CPU_THROTTLE = Number(process.env.SFH_BENCH_CPU_THROTTLE ?? 0);
+/** Days whose shown looks and buildings the line reports: 2008-07-01, 2016-01-01, 2024-07-01. */
+const SHOWN_DAYS = [14061, 16801, 19905];
+
+const HISTORY_DRAG_DAYS_PER_S = (HISTORY_TO - HISTORY_FROM) / (DRAG_SWEEP_MS / 1000);
+interface HistoryCase {
+  name: string;
+  daysPerS: number;
+  camera: typeof CITY | typeof MISSION;
+  hides: HideFeed;
+  /** Held to the bar; a report-only case prints its line and passes. */
+  gate: boolean;
+  throttle?: number;
+}
+const HISTORY_CASES: HistoryCase[] = [
+  { name: 'playback, zoom 15.5', daysPerS: PLAYBACK_DAYS_PER_S, camera: MISSION },
+  { name: 'drag, zoom 15.5', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: MISSION },
+  { name: 'playback, desktop default', daysPerS: PLAYBACK_DAYS_PER_S, camera: CITY },
+  { name: 'drag, desktop default', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: CITY }
+].map((c) => ({ ...c, hides: 'record' as const, gate: true }));
+HISTORY_CASES.push({
+  name: 'stress, 12,000 hides, playback, desktop default',
+  daysPerS: PLAYBACK_DAYS_PER_S,
+  camera: CITY,
+  hides: 'stress',
+  gate: false
+});
+if (CPU_THROTTLE > 1)
+  for (const hides of ['record', 'none'] as const)
+    HISTORY_CASES.push({
+      name: `${CPU_THROTTLE}x CPU, ${hides === 'none' ? 'no hides' : 'hides'}, playback, desktop default`,
+      daysPerS: PLAYBACK_DAYS_PER_S,
+      camera: CITY,
+      hides,
+      gate: false,
+      throttle: CPU_THROTTLE
+    });
+
+/** Sets the day and waits until the pump has caught up and two frames have drawn it. */
+async function settleAt(page: Page, day: number) {
+  await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), day);
+  await page.waitForFunction(
+    () => (window as Win).__sfhMap!.timelineSnapshot()?.pending === 0,
+    null,
+    {
+      timeout: 60_000
+    }
+  );
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+  );
+}
+
+for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
+  test(`bench:map: history scale ${name}`, async ({ page }) => {
+    await transitLayersOn(page);
+    await newVisitor(page);
+    await page.goto('/');
+    await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+      timeout: 30_000
+    });
+    await page.waitForFunction(() => !!(window as Win).__sfhMap?.snapshot());
+    await page.waitForFunction(() => !!(window as Win).__sfhBrush?.ready);
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const r = gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return r;
+    });
+    const dpr = await page.evaluate(() => devicePixelRatio);
+
+    // The page opens at the record's date.
+    await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), HISTORY_TO);
+    const counts = await page.evaluate(
+      ({ m, d, f }) =>
+        (window as Win).__sfhMap!.loadSyntheticHistory(1, m ?? undefined, d ?? undefined, f),
+      { m: HISTORY_CELL_M ?? null, d: HISTORY_DATASET ?? null, f: hides }
+    );
+    expect(counts).toMatchObject({ slots: 20_000, hides: HIDE_ENTRIES[hides], looks: 30_000 });
+    expect([counts.from, counts.to]).toEqual([HISTORY_FROM, HISTORY_TO]);
+    await page.waitForFunction(
+      (n) => ((window as Win).__sfhMap!.timelineSnapshot()?.cells ?? 0) >= n,
+      counts.cells,
+      { timeout: 120_000 }
+    );
+    await page.evaluate(
+      (f) =>
+        new Promise<void>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          map.once('idle', () => resolve());
+          map.jumpTo(f);
+        }),
+      camera
+    );
+    await settleAt(page, HISTORY_TO);
+    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+
+    // What three days show at this camera: looks drawn (the snapshot, with the zoom gate), looks
+    // and buildings in time in the view, lots hidden citywide.
+    const shown: string[] = [];
+    for (const day of SHOWN_DAYS) {
+      await settleAt(page, day);
+      const s = await page.evaluate((d) => {
+        const m = (window as Win).__sfhMap!;
+        return { drawn: m.timelineSnapshot()!.looksShown, ...m.syntheticHistoryShown(d)! };
+      }, day);
+      expect(s.looks).toBeGreaterThan(0);
+      expect(s.drawn).toBeGreaterThan(0);
+      expect(s.hiddenDrawn).toBeGreaterThanOrEqual(hiddenDrawnFloor(camera, hides));
+      shown.push(`${day}:${s.drawn}/${s.looks}/${s.buildings}/${s.hiddenLots}/${s.hiddenDrawn}`);
+    }
+    await settleAt(page, HISTORY_FROM);
+
+    const unthrottle = await throttleCpu(page, throttle);
+    // Frame gaps, and the hide edges each frame's setTime crossed.
+    const { deltas, crossed } = await page.evaluate(
+      ({ ms, speed, start: d0, end: d1, rate }) =>
+        new Promise<{ deltas: number[]; crossed: number[] }>((resolve) => {
+          const hook = (window as Win).__sfhMap!;
+          const map = hook.map!;
+          const span = d1 - d0;
+          const out: number[] = [];
+          const edges: number[] = [];
+          let start = -1;
+          let last = -1;
+          let day = d0;
+          const step = (t: number) => {
+            if (start < 0) start = last = t;
+            const dt = t - last;
+            if (dt > 0) out.push(dt);
+            last = t;
+            const el = t - start;
+            if (el >= ms) return resolve({ deltas: out, crossed: edges });
+            const phase = ((rate * el) / 1000) % (2 * span);
+            const next = d0 + (phase <= span ? phase : 2 * span - phase);
+            edges.push(hook.syntheticHistoryEdges(day, next));
+            day = next;
+            hook.setTime(next);
+            const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
+            map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      { ms: PAN_MS, speed: PAN_PX_PER_S, start: HISTORY_FROM, end: HISTORY_TO, rate: daysPerS }
+    );
+    await unthrottle();
+
+    const after = await page.evaluate(() => {
+      const m = (window as Win).__sfhMap!;
+      const s = m.timelineSnapshot();
+      return {
+        cells: s?.cells ?? 0,
+        looks: s?.looks ?? 0,
+        bars: s?.bars ?? 0,
+        barMode: s?.barMode ?? 'street',
+        pumpMaxOps: m.demolishMaxFrameOps
+      };
+    });
+    // Nothing replaced the synthetic history during the pan; no bars in mode 'off'.
+    expect(after.cells).toBe(counts.cells);
+    expect(after.looks).toBe(counts.looks);
+    expect(after.barMode).toBe('off');
+    expect(after.bars).toBe(0);
+    expect(after.pumpMaxOps).toBeGreaterThanOrEqual(Math.min(1, HIDE_ENTRIES[hides]));
+
+    const sorted = [...deltas].sort((a, b) => a - b);
+    const p50 = pct(sorted, 50);
+    const p95 = pct(sorted, 95);
+    const crossedSorted = [...crossed].sort((a, b) => a - b);
+    const crossedMean = crossed.reduce((a, b) => a + b, 0) / Math.max(1, crossed.length);
+    const load = loadAverage();
+    const line =
+      `bench:map history=${name} frames=${deltas.length} p50=${p50.toFixed(1)}ms ` +
+      `p95=${p95.toFixed(1)}ms edges/frame(pan) mean=${crossedMean.toFixed(1)} ` +
+      `p95=${pct(crossedSorted, 95)} max=${crossedSorted.at(-1) ?? 0} ` +
+      `edges/frame(3x) mean=${counts.edgesMean.toFixed(1)} p95=${counts.edgesP95} ` +
+      `max=${counts.edgesMax} edges=${counts.edges} load=${load} ` +
+      `slots=${counts.slots} cells=${counts.cells} parts=${counts.parts} ` +
+      `partVertices=${counts.partVertices} hides=${counts.hides} looks=${counts.looks} ` +
+      `tapeDashes=${counts.tapeDashes} unbuiltDashes=${counts.unbuiltDashes} ` +
+      `lookVertices=${counts.lookVertices} dataset=${HISTORY_DATASET ?? 'fixture-0'} shown(day:drawn/looks/buildings/hidden/hiddenDrawn)=${shown.join(',')} ` +
+      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `${caseVerdict(p95, gate)} dpr=${dpr} renderer="${renderer}"`;
+    console.log(line);
+    test.info().annotations.push({ type: 'bench:map', description: line });
+    expect(p95, line).toBeLessThanOrEqual(caseBar(gate));
+  });
+
+/** The bar a case is held to: none for a report-only case. */
+function caseBar(gate: boolean): number {
+  return gate ? BAR_MS : Infinity;
+}
+function caseVerdict(p95: number, gate: boolean): string {
+  return gate ? verdict(p95) : `report only (${verdict(p95)})`;
+}
+/** Slows the page's CPU by `rate` (none when unset); resolves to the undo. */
+async function throttleCpu(page: Page, rate: number | undefined): Promise<() => Promise<void>> {
+  if (!rate) return async () => {};
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  return async () => {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await cdp.detach();
+  };
+}
+/** The machine's 1, 5 and 15 minute load averages, for the line. */
+function loadAverage(): string {
+  return loadavg()
+    .map((x) => x.toFixed(2))
+    .join('/');
+}
+
+// The page in the bench (docs/dev/map-perf.md "History page cases"): /history itself, its worker,
+// its playhead and its headline, on fixture-0, reading Task 4's synthetic history written as a
+// page file (`syntheticHistoryFile`) and served by page.route in place of the committed fixture.
+// The page's own Play at 3x (3 years a second) runs from 2005 to the record's date, about 7.3 s,
+// during the same pan, at zoom 15.5 over the Mission and at the desktop default.
+
+/** Lots with one building (or a Planning case, or a permit never begun) and its slots. */
+const FILE_SLOT_LOTS = 14_500;
+/** Of them, those whose building had a Planning case that left two years before it began. */
+const FILE_OUTLINE_PAIRS = 2_500;
+/** Of the begun buildings, those whose lot was demolished and cleared for them. */
+const FILE_CLEARED = 3_750;
+/** Lots whose building stalled: half with floors, half a slab; half of each resumed. */
+const FILE_STALLED = 2_000;
+/** Lots with one alteration the City's list names: a tag. */
+const FILE_TAGS = 1_500;
+/** The share of the begun and stalled buildings' lots that carry a tile building (hides). */
+const FILE_TILE_SHARE = 0.3;
+/** The dense quarter's centre (the Mission and SoMa) and the city's land, as Task 4's. */
+const FILE_DENSE = { lng: -122.41, lat: 37.769, share: 0.4, pitchM: 70 };
+const FILE_CITY = { w: -122.51, s: 37.708, e: -122.37, n: 37.81 };
+const FILE_STOREYS: [stories: number, weight: number][] = [
+  [1, 10],
+  [2, 15],
+  [3, 15],
+  [5, 15],
+  [6, 10],
+  [8, 10],
+  [12, 8],
+  [20, 7],
+  [40, 6],
+  [50, 4]
+];
+
+const dayText = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+
+/** A ring of [lng, lat] as the file writes it: decimetres from `anchor`, delta-coded, open. */
+function encodeRing(ring: [number, number][], anchor: [number, number]): EncodedRing {
+  const open =
+    ring.length > 1 && ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1]
+      ? ring.slice(0, -1)
+      : ring;
+  const out: number[] = [];
+  let [px, py] = [0, 0];
+  for (const [lng, lat] of open) {
+    const x = Math.round((lng - anchor[0]) * M_PER_DEG_LNG * 10);
+    const y = Math.round((lat - anchor[1]) * M_PER_DEG_LAT * 10);
+    out.push(x - px, y - py);
+    [px, py] = [x, y];
+  }
+  return out;
+}
+
+interface FileExemplar {
+  lot: EncodedRing;
+  parts: { ring: EncodedRing; topM: number }[];
+  building: GeneratedBuilding;
+}
+
+/** Real generated buildings on their lots, encoded around each lot's label point. */
+function fileExemplars(): Map<number, FileExemplar[]> {
+  const out = new Map<number, FileExemplar[]>();
+  for (const [stories] of FILE_STOREYS) {
+    const { parcels, buildings } = compositionDistrict(42, stories);
+    const byId = new Map(parcels.map((p) => [p.id, p]));
+    out.set(
+      stories,
+      buildings
+        .filter((b) => b.stories === stories)
+        .map((building) => {
+          const p = byId.get(building.parcelId)!;
+          return {
+            building,
+            lot: encodeRing(toLngLat(p.polygon[0], p.labelPoint), p.labelPoint),
+            parts: building.parts.map((part) => ({
+              ring: encodeRing(part.footprint, p.labelPoint),
+              topM: part.topM
+            }))
+          };
+        })
+    );
+  }
+  return out;
+}
+
+/**
+ * Task 4's synthetic history (src/lib/map/test/synthetic-history.ts) written as a page file, so
+ * the page's own rules (planHistory, historyFeed) make its slots, hides and looks: the same
+ * ruler, real generated buildings of 1 to 50 storeys, two fifths of the lots in the dense quarter,
+ * outlines that left before a later building, cleared lots, stalled sites and tags, in about the
+ * same numbers. The hand-built file's projects and lots (fixture-0's surveyed lots) ride along, so
+ * hides act on buildings the tiles draw. Tier 4: made-up test values, never data.
+ */
+function syntheticHistoryFile(seed: number, hand: HistoryFile): HistoryFile {
+  const rnd = mulberry32(seed);
+  const between = (lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+  const ex = fileExemplars();
+  const weights = FILE_STOREYS.reduce((a, [, w]) => a + w, 0);
+  const pickExemplar = () => {
+    let r = rnd() * weights;
+    let stories = FILE_STOREYS[0][0];
+    for (const [s, w] of FILE_STOREYS)
+      if ((r -= w) < 0) {
+        stories = s;
+        break;
+      }
+    const list = ex.get(stories)!;
+    return list[Math.floor(rnd() * list.length)];
+  };
+  const nLots = FILE_SLOT_LOTS + FILE_STALLED + FILE_TAGS;
+  const nDense = Math.round(nLots * FILE_DENSE.share);
+  const denseSide = Math.ceil(Math.sqrt(nDense));
+  const cityCols = Math.ceil(Math.sqrt(nLots - nDense));
+  const anchorOf = (i: number): [number, number] => {
+    if (i < nDense) {
+      const [c, r] = [i % denseSide, Math.floor(i / denseSide)];
+      const off = (k: number) => (k - denseSide / 2) * FILE_DENSE.pitchM;
+      return [FILE_DENSE.lng + off(c) / M_PER_DEG_LNG, FILE_DENSE.lat + off(r) / M_PER_DEG_LAT];
+    }
+    const k = i - nDense;
+    const [c, r] = [k % cityCols, Math.floor(k / cityCols)];
+    const rows = Math.ceil((nLots - nDense) / cityCols);
+    return [
+      FILE_CITY.w + ((c + 0.5) * (FILE_CITY.e - FILE_CITY.w)) / cityCols,
+      FILE_CITY.s + ((r + 0.5) * (FILE_CITY.n - FILE_CITY.s)) / rows
+    ];
+  };
+  // Roles by a seeded shuffle, so slots, stalled sites and tags mix across the city.
+  const role = new Uint8Array(nLots); // 0 slot, 1 stalled, 2 tag
+  const order = Array.from({ length: nLots }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  order.forEach(
+    (lot, k) => (role[lot] = k < FILE_SLOT_LOTS ? 0 : k < FILE_SLOT_LOTS + FILE_STALLED ? 1 : 2)
+  );
+
+  const projects: Project[] = [...hand.record.projects];
+  const lots: HistoryShapes['lots'] = { ...hand.shapes.lots };
+  const buildings: HistoryShapes['buildings'] = { ...hand.shapes.buildings };
+  let pairs = 0;
+  let cleared = 0;
+  let stalled = 0;
+  for (let i = 0; i < nLots; i++) {
+    const id = `syn${seed}-${String(i).padStart(5, '0')}`;
+    const anchor = anchorOf(i);
+    const e = pickExemplar();
+    const things: Thing[] = [];
+    const lotIds = [id];
+    let solid = false;
+    const building = (fields: Partial<NewBuilding>) => {
+      const b: NewBuilding = {
+        id: `${id}:b`,
+        project: id,
+        lots: lotIds,
+        kind: 'building',
+        filedAs: 'building',
+        homes: e.building.units,
+        stories: e.building.stories,
+        certificates: [],
+        images: [],
+        documents: [],
+        imageRead: false,
+        homesPermitted: e.building.units,
+        ...fields
+      };
+      things.push(b);
+      buildings[b.id] = {
+        by: 'generator',
+        typology: e.building.typology,
+        stories: e.building.stories,
+        parts: e.parts
+      };
+      solid = true;
+      return b;
+    };
+    const buildDays = Math.round(
+      (e.building.stories <= 3
+        ? 570
+        : e.building.stories <= 7
+          ? 662
+          : e.building.stories <= 12
+            ? 763
+            : 963) *
+        (0.6 + 0.8 * rnd())
+    );
+    if (role[i] === 0) {
+      const r = rnd();
+      if (r < 0.08) {
+        const filed = between(HISTORY_FROM, HISTORY_TO - 30);
+        things.push({
+          id: `${id}:c`,
+          project: id,
+          lots: lotIds,
+          kind: 'case',
+          filed: dayText(filed),
+          homesAppliedFor: e.building.units,
+          events: [dayText(filed)]
+        });
+      } else if (r < 0.13) {
+        const issued = between(HISTORY_TO - 1500, HISTORY_TO - 10);
+        building({ filed: dayText(issued - between(60, 500)), issued: dayText(issued) });
+      } else {
+        const start = between(HISTORY_FROM + 400, HISTORY_TO - 30);
+        const issued = start - between(30, 400);
+        const filed = issued - between(60, 500);
+        const done = start + buildDays;
+        building({
+          filed: dayText(filed),
+          issued: dayText(issued),
+          workBegan: dayText(start),
+          ...(done <= HISTORY_TO ? { delivered: dayText(done) } : {})
+        });
+        if (pairs < FILE_OUTLINE_PAIRS) {
+          pairs++;
+          const caseFiled = filed - 730 - between(30, 1500);
+          things.push({
+            id: `${id}:c`,
+            project: id,
+            lots: lotIds,
+            kind: 'case',
+            filed: dayText(Math.max(HISTORY_FROM, caseFiled)),
+            homesAppliedFor: e.building.units,
+            events: [dayText(Math.max(HISTORY_FROM, caseFiled))]
+          });
+        } else if (cleared < FILE_CLEARED) {
+          cleared++;
+          const completed = start - between(30, 300);
+          const demolished = completed - between(60, 250);
+          things.push({
+            id: `${id}:d`,
+            project: id,
+            lots: lotIds,
+            kind: 'demolition',
+            issued: dayText(Math.max(HISTORY_FROM + 1, demolished)),
+            completed: dayText(completed),
+            homesRemoved: between(1, 4)
+          });
+        }
+      }
+    } else if (role[i] === 1) {
+      const start = between(HISTORY_FROM + 300, HISTORY_TO - 400);
+      // Floors: paused well into the work; a slab: paused days after it began.
+      const paused = Math.min(
+        HISTORY_TO - 1,
+        start + (stalled % 2 === 0 ? between(200, 600) : between(2, 10))
+      );
+      const resumed = paused + between(200, 1500);
+      const documents: NewBuilding['documents'] = [
+        { stated: 'paused', by: { day: dayText(paused) } }
+      ];
+      if (stalled % 4 >= 2 && resumed <= HISTORY_TO)
+        documents.push({ stated: 'resumed', by: { day: dayText(resumed) } });
+      stalled++;
+      building({
+        issued: dayText(start - between(30, 400)),
+        workBegan: dayText(start),
+        documents
+      });
+    } else {
+      const completed = between(HISTORY_FROM, HISTORY_TO - 1);
+      const net = between(1, 6) * (rnd() < 0.2 ? -1 : 1);
+      const before = between(2, 12);
+      things.push({
+        id: `${id}:a`,
+        project: id,
+        lots: lotIds,
+        kind: 'alteration',
+        before,
+        after: Math.max(0, before + net),
+        completed: dayText(completed),
+        city: { netHomes: net, day: dayText(Math.min(HISTORY_TO, completed + between(0, 60))) }
+      });
+    }
+    lots[id] = {
+      ring: e.lot,
+      anchor,
+      tileTopM: solid && rnd() < FILE_TILE_SHARE ? Math.max(...e.parts.map((p) => p.topM)) : null
+    };
+    projects.push({ id, name: `${i + 1} Synthetic St`, bucket: 0, things });
+  }
+  return {
+    record: { ...hand.record, projects },
+    shapes: { ...hand.shapes, datasetVersion: HISTORY_DATASET ?? 'fixture-0', lots, buildings }
+  };
+}
+
+/** The hand-built file the e2e server serves (e2e/fixtures/history/<key>/history.json). */
+function handFile(): HistoryFile {
+  const dir = new URL('../fixtures/history/', import.meta.url);
+  const key = readdirSync(dir).find((name) => /^[0-9a-f]{16}$/.test(name))!;
+  return JSON.parse(readFileSync(new URL(`${key}/history.json`, dir), 'utf8')) as HistoryFile;
+}
+/**
+ * A real page file: a key's folder as `cli.ts build` writes it (history.json and panel/), played on
+ * the dataset it was built on (`SFH_BENCH_DATASET`). Unset: the synthetic file.
+ */
+const REAL_HISTORY = process.env.SFH_BENCH_HISTORY;
+/** The served file, its days and what the page's own feed makes of it. */
+interface PageFile {
+  body: string;
+  from: number;
+  to: number;
+  slots: number;
+  looks: number;
+  hides: HideEntry[];
+}
+let pageFileCache: PageFile | null = null;
+/** The page file as served, made once per run: the real one when named, else the synthetic one. */
+function pageFile(): PageFile {
+  if (pageFileCache) return pageFileCache;
+  let body: string;
+  if (REAL_HISTORY) {
+    body = readFileSync(join(REAL_HISTORY, 'history.json'), 'utf8');
+    const version = (JSON.parse(body) as HistoryFile).shapes.datasetVersion;
+    if (version !== HISTORY_DATASET)
+      throw new Error(
+        `SFH_BENCH_HISTORY's file is on dataset ${version}; set SFH_BENCH_DATASET=${version}`
+      );
+  } else body = JSON.stringify(syntheticHistoryFile(1, handFile()));
+  const file = parseHistoryFile(JSON.parse(body));
+  const feed = historyFeed(file);
+  pageFileCache = {
+    body,
+    from: dayOfText(file.record.rulerStart),
+    to: dayOfText(file.record.recordDate),
+    slots: feed.update.cells.reduce((n, c) => n + c.slotProjectIds.length, 0),
+    looks: feed.looks.kind.length,
+    hides: feed.update.demolish
+  };
+  return pageFileCache;
+}
+/** The lots the file's own hide entries hide on `day`: what the pump holds once settled. */
+function hiddenOn(hides: HideEntry[], day: number): number {
+  const lots = new Set<string>();
+  for (const h of hides)
+    if (h.day <= day && (h.until === undefined || day < h.until)) lots.add(h.parcelId);
+  return lots.size;
+}
+/**
+ * The fewest the page must draw from the file: for the synthetic one, Task 4's scale less a
+ * margin, so the hand-built fixture cannot stand in; a real one is held to its own feed below.
+ */
+const PAGE_FILE_FLOOR = REAL_HISTORY
+  ? { slots: 1, looks: 1, hides: 1 }
+  : { slots: 18_000, looks: 30_000, hides: 4_000 };
+/** The line's names for the file and its dataset. */
+const FILE_KIND = REAL_HISTORY ? 'real' : 'synthetic';
+const CASE_SUFFIX = REAL_HISTORY ? ', real file' : '';
+/** A play that has not reached the record's date by then has stalled. */
+const PLAY_LIMIT_MS = 60_000;
+
+for (const { name, camera } of [
+  { name: 'zoom 15.5', camera: MISSION },
+  { name: 'desktop default', camera: CITY }
+])
+  test(`bench:map: /history playback, ${name}${CASE_SUFFIX}`, async ({ page }) => {
+    const file = pageFile();
+    // The page's worker fetches the file; Chromium routes a dedicated worker's requests too.
+    await page.route('**/history-data/*/history.json', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: file.body })
+    );
+    // A real file's panel buckets come from its own folder (none for the synthetic file).
+    await page.route('**/history-data/*/panel/*.json', (route) => {
+      const path =
+        REAL_HISTORY &&
+        join(REAL_HISTORY, 'panel', basename(new URL(route.request().url()).pathname));
+      return path && existsSync(path)
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: readFileSync(path) })
+        : route.fulfill({ status: 404, body: 'Not found' });
+    });
+    const res = await page.goto('/history');
+    expect(res?.status()).toBe(200);
+    await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+      timeout: 30_000
+    });
+    await expect(page.getByTestId('history-status')).toHaveCount(0, { timeout: 120_000 });
+    await page.waitForFunction(
+      () => {
+        const s = (window as Win).__sfhMap?.timelineSnapshot();
+        return !!s && s.looks > 0 && s.pending === 0;
+      },
+      null,
+      { timeout: 120_000 }
+    );
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const r = gl && ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return r;
+    });
+    const dpr = await page.evaluate(() => devicePixelRatio);
+    const loaded = (await page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()))!;
+    // The served file reached the map whole, not the hand-built fixture: the synthetic one at
+    // Task 4's scale, either one as its own feed gives it.
+    expect(loaded.looks).toBe(file.looks);
+    expect(loaded.demolish.total).toBe(file.hides.length);
+    expect(loaded.projects).toBeLessThanOrEqual(file.slots);
+    expect(loaded.projects).toBeGreaterThanOrEqual(0.9 * file.slots);
+    expect(loaded.projects).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.slots);
+    expect(loaded.looks).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.looks);
+    expect(loaded.demolish.total).toBeGreaterThanOrEqual(PAGE_FILE_FLOOR.hides);
+    expect(loaded.barMode).toBe('off');
+
+    await page.evaluate(
+      (f) =>
+        new Promise<void>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          map.once('idle', () => resolve());
+          map.jumpTo(f);
+        }),
+      camera
+    );
+    // Home takes the playhead to 2005; 3x is the faster speed.
+    const ruler = page.getByRole('slider', { name: 'Date in the record' });
+    await ruler.focus();
+    await ruler.press('Home');
+    await expect(ruler).toHaveAttribute('aria-valuenow', String(file.from));
+    const before = await settledOn(page, file.from);
+    // The pump hides exactly the lots the file's own entries hide on that day. On a real file
+    // they are lots the dataset's tiles draw, so this is the cost of hiding real buildings.
+    expect(before.demolish.applied).toBe(hiddenOn(file.hides, file.from));
+    // The page opens at 1x; one press gives 3x.
+    const speedButton = page.getByTestId('tl-speed');
+    await expect(speedButton).toHaveText('1×');
+    await speedButton.click();
+    await expect(speedButton).toHaveText('3×');
+    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+
+    // Play is pressed on the first frame; frames are counted until the playhead stops at the
+    // record's date. The pan runs back and forth as in the other cases.
+    const played = await page.evaluate(
+      ({ speed, limit }) =>
+        new Promise<{ deltas: number[]; day: number; end: number; ms: number }>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          const play = document.querySelector<HTMLButtonElement>('[data-testid="tl-play"]')!;
+          const ruler = document.querySelector('[data-testid="tl-ruler"]')!;
+          const end = Number(ruler.getAttribute('aria-valuemax'));
+          const out: number[] = [];
+          let start = -1;
+          let last = -1;
+          const step = (t: number) => {
+            if (start < 0) {
+              start = last = t;
+              play.click();
+            }
+            const dt = t - last;
+            if (dt > 0) out.push(dt);
+            last = t;
+            const el = t - start;
+            const day = Number(ruler.getAttribute('aria-valuenow'));
+            if ((el > 0 && day >= end) || el >= limit)
+              return resolve({ deltas: out, day, end, ms: el });
+            const dir = Math.floor(el / 2500) % 2 === 0 ? 1 : -1;
+            map.panBy([(dir * speed * dt) / 1000, 0], { animate: false });
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }),
+      { speed: PAN_PX_PER_S, limit: PLAY_LIMIT_MS }
+    );
+    expect(played.day).toBe(played.end);
+    expect(played.end).toBe(file.to);
+
+    // The map's own day reached the record's date, and the pump's work during the play left the
+    // lots hidden there, not those of 2005.
+    const after = await settledOn(page, file.to);
+    const pumpMaxOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+    const hiddenAtEnd = hiddenOn(file.hides, file.to);
+    expect(after.day).toBe(file.to);
+    expect(after.demolish.applied).toBe(hiddenAtEnd);
+    expect(hiddenAtEnd).not.toBe(before.demolish.applied);
+    // Nothing replaced the file during the play; no bars in mode 'off'.
+    expect(after.cells).toBe(loaded.cells);
+    expect(after.looks).toBe(loaded.looks);
+    expect(after.bars).toBe(0);
+
+    const sorted = [...played.deltas].sort((a, b) => a - b);
+    const p50 = pct(sorted, 50);
+    const p95 = pct(sorted, 95);
+    const line =
+      `bench:map history-page=${name} file=${FILE_KIND} ` +
+      `dataset=${HISTORY_DATASET ?? 'fixture-0'} frames=${played.deltas.length} ` +
+      `p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms played=${(played.ms / 1000).toFixed(1)}s ` +
+      `load=${loadAverage()} slots=${loaded.projects} cells=${loaded.cells} ` +
+      `parts=${loaded.parts} hides=${loaded.demolish.total} looks=${loaded.looks} ` +
+      `hidden=${before.demolish.applied}->${after.demolish.applied} ` +
+      `fileMB=${(file.body.length / 1e6).toFixed(1)} ` +
+      `pumpMaxOps=${pumpMaxOps} (before Play ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `${verdict(p95)} dpr=${dpr} renderer="${renderer}"`;
+    console.log(line);
+    test.info().annotations.push({ type: 'bench:map', description: line });
+    expect(p95, line).toBeLessThanOrEqual(BAR_MS);
+  });
+
+/** Waits until the map holds `day` with nothing queued and the pump done; its snapshot then. */
+async function settledOn(page: Page, day: number): Promise<TimelineSnapshot> {
+  await page.waitForFunction(
+    (d) => {
+      const s = (window as Win).__sfhMap!.timelineSnapshot();
+      return !!s && s.day === d && s.pending === 0;
+    },
+    day,
+    { timeout: 60_000 }
+  );
+  return (await page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()))!;
+}

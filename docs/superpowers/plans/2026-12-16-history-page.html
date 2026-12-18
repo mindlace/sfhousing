@@ -1,0 +1,795 @@
+<article>
+  <header>
+    <h1>The /history page: session 4, part 2, plan</h1>
+    <p>Implements part 2 of the /history spec: the map gains intervals of hiding, builds with no lookups and a layer of lot looks; a command turns the committed history and the dataset's shapes into one page file; the page replays 2005 to the record's date on the simulation's map, ruler and key, with a headline and a panel; nothing reaches production until the owner says so.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd><code>/history</code> shows every building, demolition, alteration and Planning case of the committed history from 1 January 2005 to the record's date (4 December 2026) in the looks and colours the owner chose, counts homes as the spec says, opens a project's panel on a press, passes the accessibility check and the map's speed bar, while the simulation and Paint draw exactly as today; the page is off on staging and production until the owner's word.</dd>
+      <dt>Architecture</dt>
+      <dd>Three layers, one way. <strong>The map</strong> (<code>src/lib/map/</code>) gains three optional inputs the simulation and Paint never send: an end day on a hide entry, per-slot build days, and <code>setLotLooks</code>, a deck layer of flat and wire looks filtered by day in the shader from the clock the timeline already keeps. <strong>The page file</strong> is one JSON: a <code>record</code> part, the contract any source supplies (facts by lot and thing, no shapes, no engine type), and a <code>shapes</code> part, the page's own join with the dataset (lot rings, buildings' parts). Panel details sit in bucket files read on demand. <strong>The page</strong> (<code>src/lib/history/</code>, <code>src/routes/history/</code>) turns the file into phases by pure rules, then into one <code>TimelineUpdate</code>, a <code>LotLooks</code> and the headline series, and drives <code>SimMap</code> with the simulation's <code>Playhead</code> and <code>MapKeyControl</code>. No worker, no engine, no lookups, no calibration.</dd>
+      <dt>Tech stack</dt>
+      <dd>SvelteKit 2, Svelte 5 runes, Tailwind 4; deck.gl 9.4 and luma.gl (custom layer extension, as <code>TimelapseExtension</code>); zod 4; Vitest (server and client projects, gpu specs as today); Playwright e2e on workerd; <code>pmtiles</code>, <code>@mapbox/vector-tile</code>, <code>pbf</code> and <code>clipper2-ts</code> (all already dependencies) for the shapes step. No new dependency.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-12-15-history-page-design.html</code> (approved), <code>#sec-page</code> and "Left to the builder", corrected 16 December 2026 by this plan's commit (shared lots, the medians' definition, then the same day: alterations by the City's Housing Production list, the buildings' and demolitions' fallbacks). Part 1 is built: <code>docs/dev/reference-record.md</code> "Imagery" and "Alterations that put up a building". The owner's rulings in the dispatch of 16 December 2026 are binding and are written into Global Constraints.</dd>
+      <dt>Kinds of task</dt>
+      <dd><strong>Code</strong> (Tasks 1 to 3, 5 to 10, 12 to 14): TDD, run by implementer subagents. <strong>Operator</strong> (Tasks 4, 11, 15, 16): commands and measurements run by the controller in the foreground; Task 16's walk needs a real browser and is the controller's own.</dd>
+      <dt>Order</dt>
+      <dd>The risk first: Tasks 1 to 3 build what the map must gain and Task 4 runs it at history scale (20,000 slots, 4,235 hide intervals, 30,000 look records; the hides were first set at 12,000, a guess, and are now the committed history's own 2,823 hide edges by kind times 1.5, bunched by day as the record's, with the 12,000 kept as a stress case that never fails the run) against the speed bar before any page code exists; if it fails, the controller stops and reports. Task 5 then fixes the page-file contract, and every later task consumes it.</dd>
+      <dt>Workspace</dt>
+      <dd><code>.superpowers/sdd/2026-12-16-history-page.html/</code> (git ignores <code>.superpowers/</code>): the ledger, built page files, the dataset files the shapes step fetches, measurement output, screenshots before they are committed.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <ul>
+      <li>Work only in the worktree the controller runs the plan in. Everything runs in the foreground. Node 24 per command: every <code>npx</code> and <code>npm</code> line runs with the prefix <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH"</code>, written once here; never <code>export PATH</code>. Scoped tests: <code>npx vitest --run --project server|client &lt;files&gt;</code>; e2e: <code>npx playwright test &lt;spec&gt; --project chromium</code>.</li>
+      <li>Port 4173 belongs to whichever session started it: an e2e run needs it free; if it is busy, wait, never kill. The walk (Task 16) uses <code>npm run dev</code> on its own port.</li>
+      <li>Commit only in a task's commit step, <code>git add</code> only the paths it names. Conventional Commits. No Claude attribution anywhere. Multi-line messages by several <code>-m</code> flags, never a heredoc. Never <code>git push</code> outside Task 16's signoff. No task runs the full suite; signoff does.</li>
+      <li><strong>Nothing reaches production, and nothing is uploaded.</strong> Both environments share the R2 bucket <code>sfhousing</code> (<code>docs/dev/deploy.md</code>), so any upload is visible to production: the plan builds the upload command, which sends nothing without <code>--really-upload</code>, and no task passes that flag. A merge deploys staging at once and production at the next release (<code>docs/dev/deploy.md</code>, "Release flow"), so the page is behind a gate (Task 12): off in both environments in <code>wrangler.jsonc</code>, on only under <code>ENVIRONMENT=development</code> (dev, preview, e2e). Turning it on, and uploading the file, are the owner's.</li>
+      <li>The dataset version does not change: <code>npx tsx scripts/dataset-version.ts</code> prints <code>2026-12-04-fd00b53d</code> before and after every task. Nothing under <code>src/lib/generator/</code>, <code>src/lib/data/</code>, <code>src/lib/timelapse/</code>, <code>src/lib/plan/types.ts</code>, <code>src/lib/plan/geometry.ts</code> or <code>pipeline/</code> is edited (the dataset code paths, <code>chreode.config.ts</code> first rule). Nothing under <code>reference/</code> is edited, and nothing there imports the page.</li>
+      <li><strong>The simulation and Paint draw exactly as now.</strong> Every map gain is optional: absent, the code path is today's. Every existing map spec passes unchanged; no existing test is edited except to add a case.</li>
+      <li>Owner's rulings (16 December 2026), verbatim in effect: the looks and colours in the spec's tables; cleared with no building work ever seen is cleared, never stalled, and stalled needs building work to have begun (<code>noWorkSeenBefore</code> on a stop is the record's mark; work seen only before the lot was cleared is demolition work); images and documents override the estimated floors; flat looks get a small marker zoomed out or tilted.</li>
+      <li>Spec values, verbatim: ruler from 1 January 2005 to the record's date, opening at the record's date, paused; headline: homes completed and removed in the 12 months to the playhead, homes under way and stalled on that day; a Planning outline leaves after two years with no event; floor medians from start to delivery 570, 662, 763 and 963 days for 1 to 3, 4 to 7, 8 to 12 and above 12 stories; the file under 3 MB compressed; the colours of <code>#tbl-look-colours</code>.</li>
+      <li>Authorised is not a start: an unfinished building with no sign of work stays "Permit issued" however long ago it was authorised; authorised stands in only for a building later delivered.</li>
+      <li>Page text very terse, in the app's style (<code>docs/dev/ui-parts.md</code>, the memory rules on terse copy): no disclaimers, nothing the reader can infer. Descriptive names, no Greek, no one-letter names for quantities. WCAG 2.2 AA, 24 px targets.</li>
+      <li>Signoff fails on server stderr, timing crutches and retried flakes: no test sleeps, retries or reads the wall clock; the page's clock and fetches are injected in tests. A dev-only <code>console.warn</code> must not fire on the history page (the no-lookups warning, Task 1).</li>
+      <li>Docs ride in the same commit as the code they describe. <code>docs/dev/history-page.md</code> is new and linked from <code>CLAUDE.md</code> (<code>scripts/docs-index.spec.ts</code> holds every <code>docs/dev/*.md</code> to that list).</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>.</li>
+      <li>Rulings of 17 December 2026, each in <code>docs/dev/history-page.md</code>:
+        <ul>
+          <li>R58: a group's work began on the earliest day any of its permits' work began; authorised, delivery and homes stay the main permit's.</li>
+          <li>R64: thickness is measured on kept parts that touch, joined, so a pitched roof cut into bands is one house.</li>
+          <li>R65: a building drawn only as a flat footprint takes no tile building off its lot; it shows by the shared building's mark.</li>
+          <li>R66: with homes unknown or 0, a survey shape also needs its parts to cover half its lots, or lots under 1,000 m².</li>
+          <li>R67: a roof's thickness floor is 3 m only where every building on the lot has homes or stories unknown.</li>
+          <li>R68: the page reads and lays out the file in a worker and shows "Loading" until the map has it.</li>
+          <li>R69: the key names the shared building's mark; "Place on the lot estimated" where a lot was cut; the homes line names the permit that gives them.</li>
+          <li>R70: on a lot over 10,000 m², a demolition or clearing clears the ground only where a building with a shape rises after it or stands there.</li>
+          <li>R71: thickness is the greatest over every kept part and joined piece of 20 m² or more.</li>
+          <li>R72: last of every rule, a roofed lot with nothing drawn and no look shows its tile building.</li>
+          <li>R73: a removal that clears no ground shows only its own mark, for 180 days from its day; no before mark where the tiles stand.</li>
+          <li>R74 (replaced by R81): an area test for campuses, withdrawn; it took off the ground buildings that are the tile's own.</li>
+          <li>R81: a short list kept by hand in <code>scripts/history-page/campus-lots.ts</code> names the lots where a new building is a small part of what stands there (2500 Turk, 2701 15th Av, 901 Rankin); each counts as a shared lot, and the build refuses an entry whose lot is not in the file, or whose lot is 10,000 m² or less.</li>
+          <li>R85 (replacing R83, withdrawn before any change): a second hand list, <code>scripts/history-page/outlives.ts</code>, names new buildings a neighbour's demolition does not end (2800 Arelious Walker Dr, 3251 26th St), each with the demolition, how many demolitions it names, and a reason. The build writes them to <code>shapes.outlives</code> and refuses an entry whose building or demolition is not in the file, which names another number of demolitions, or whose demolitions end nothing. The building stands on; the demolitions count, and their tape shows round it; where it or the tile building is seen on the lot, they lay no sand.</li>
+          <li>R87: an entry may stay drawn (<code>staysDrawn</code>): the building keeps its own shape and never hands over, and its lot's tile stays hidden. Only 2800 Arelious Walker Dr, whose survey was refused at 5.5% of its massing. A rule at 20% would also take 701 Long Bridge St (its lot holds only slivers of 691 China Basin St's survey shape next door, so it would stand where the survey has no building) and 68 Le Conte Cr (one home massed as 6,070 m²), both wrong, so it is the entry's alone. The build refuses it on a flat building or one that would not hand over.</li>
+          <li>R88: 1500 Sunnydale Av is dropped from the list.</li>
+          <li>R89: 1215 Greenwich St is named a probable clerical completion, not a building the City's list leaves out; the doc counts the delivered buildings of that kind (6, 16 homes). No rule.</li>
+          <li>R86 (replacing R84, withdrawn before any change): a massing more than ten times as tall as it is thick, whose largest piece is under 100 m², gives way to its site's flat footprint and its mark. On the real file: 1500 Market, 707 Sutter, 1533 Pine, 1235 Sansome and 407 Burnett, and no other.</li>
+          <li>R75: "Avenue of the ..." stays whole; Mc names take their capitals; "Situs To Be Assigned" is no address; an id that carries an address keeps it.</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies and no named test covers, most likely to bite first. Each has its test in the task named.</p>
+    <ol>
+      <li>Scrubbing back across a hide interval's end and a stall's start: the picture at a day is the same however it was reached. Task 1, <code>pump: the applied set at a target is the same reached forward, backward or by a jump</code>; Task 14, <code>scrubs to 2019 from both sides to the same picture</code>.</li>
+      <li>A day known only to the month or year (a Google Earth image, a <code>reported</code> year): the look starts on the last day of that month or year, the panel shows it as written. Task 6, <code>starts a look on the last day of a month-only image and keeps the month for the panel</code>.</li>
+      <li>A building on several lots, one of them shared: nothing is hidden on the shared lot, and the other lots hide and show as their own rules say. Task 6, <code>hides none of a two-lot building's lots when one is shared</code>. (Ruling of 17 December 2026: a building that shares any of its lots hides nothing on any of them; one test reads it, <code>does not hide a lot under a building that shares another of its lots</code>.)</li>
+      <li>A thing both delivered and stated ended (409 in the record): delivered wins, as in the history; it is drawn completed and counted. Task 7, <code>counts a delivered thing with a stated ending as completed</code>.</li>
+      <li>The page file or a panel bucket fails to load (404, offline): the page says so in one line with Retry; a panel failure leaves the map working. Task 13, <code>shows a retry line when the file fails and loads after Retry</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files this plan creates or changes</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/map/types.ts</code>, <code>timelapse/demolish.ts</code>, <code>timelapse/encode.ts</code>, <code>timeline-controller.ts</code>, <code>timelapse/bars.ts</code></th><td>Hide intervals, per-slot build days, bars off</td><td>1</td></tr>
+        <tr><th scope="row"><code>src/lib/map/timelapse/lot-looks.ts</code>, <code>look-state.ts</code>, <code>window-extension.ts</code>, <code>lot-looks-layer.ts</code>; <code>palette.ts</code>; <code>key/KeySwatch.svelte</code>; <code>SimMap.svelte</code></th><td>The lot looks: geometry, CPU reference, shader filter, layer, colours, swatches, the handle</td><td>2, 3</td></tr>
+        <tr><th scope="row"><code>src/lib/map/test/synthetic-history.ts</code>, <code>src/lib/map/history-scale.perf.svelte.spec.ts</code>, <code>e2e/bench/map-timeline.bench.ts</code></th><td>History-scale synthetic feed, its budgets, its bench case</td><td>4</td></tr>
+        <tr><th scope="row"><code>src/lib/history/file.ts</code>, <code>days.ts</code>, <code>src/lib/history/fixtures/hand.json</code>, <code>docs/dev/history-page.md</code></th><td>The contract, its schema and doc; the hand-built file</td><td>5</td></tr>
+        <tr><th scope="row"><code>src/lib/history/phases.ts</code>, <code>lots.ts</code></th><td>Rules: a building's phases, a lot's looks and hiding</td><td>6</td></tr>
+        <tr><th scope="row"><code>src/lib/history/count.ts</code></th><td>Homes counted, the headline series</td><td>7</td></tr>
+        <tr><th scope="row"><code>src/lib/history/feed.ts</code></th><td>Phases into the map's inputs</td><td>8</td></tr>
+        <tr><th scope="row"><code>scripts/history-page/record.ts</code>, <code>panel.ts</code>, <code>report.ts</code></th><td>The committed history into the record part and the panel buckets</td><td>9</td></tr>
+        <tr><th scope="row"><code>scripts/history-page/dataset.ts</code>, <code>tiles.ts</code>, <code>shapes.ts</code>, <code>cli.ts</code></th><td>The dataset's lots and buildings into the shapes part; the command</td><td>10</td></tr>
+        <tr><th scope="row"><code>src/lib/history/published.ts</code>, <code>docs/model.md</code>, the spec</th><td>The pointer to the built file; numbers that moved</td><td>11</td></tr>
+        <tr><th scope="row"><code>src/lib/server/data/serve.ts</code>, <code>src/routes/data/[version]/[...path]/+server.ts</code>, <code>src/routes/history-data/[key]/[...path]/+server.ts</code>, <code>src/lib/server/history-gate.ts</code>, <code>wrangler.jsonc</code>, <code>scripts/history-page/load.ts</code>, <code>package.json</code> scripts</th><td>Serving, the gate, the local loader, the upload command (dry run only)</td><td>12</td></tr>
+        <tr><th scope="row"><code>src/routes/history/+page.server.ts</code>, <code>+page.svelte</code>; <code>src/lib/history/ui/*.svelte</code>, <code>panel.ts</code>, <code>copy.ts</code>; <code>src/lib/timeline/Playhead.svelte</code>; <code>src/routes/about/</code>, <code>src/lib/attribution.ts</code></th><td>The page, headline, key, panel, search; About's link and credits</td><td>13</td></tr>
+        <tr><th scope="row"><code>e2e/history.spec.ts</code>, <code>e2e/fixtures/history/</code>, <code>playwright.config.ts</code>, <code>e2e/pages-a11y.spec.ts</code></th><td>Browser tests on the committed small file</td><td>14</td></tr>
+        <tr><th scope="row"><code>chreode.config.ts</code>, <code>docs/dev/map-perf.md</code>, <code>docs/dev/map-interfaces.md</code>, <code>CLAUDE.md</code></th><td>The rule for the new paths; bench results; the interfaces</td><td>15</td></tr>
+        <tr><th scope="row"><code>docs/superpowers/plans/assets/2026-12-16-history-page/*.jpg</code></th><td>The walk's screenshots</td><td>16</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left to the builder</h2>
+    <p>Each is the builder's call, with its reason. The owner may overrule any.</p>
+    <ul>
+      <li><strong>The map holds a pause by splitting, not by a new shader state.</strong> A building that stalls is two slots: the first ends at the stall day (<code>partWindow</code> to), the stalled look is lot-looks records over the stall, and a resumed building is a second slot from the resume day whose construction day is moved later by the pause's length, so its floors go on from where they stopped. Reason: the part shader and <code>evalPart</code> stay as they are, so the simulation cannot draw differently; the record has no resumed building with floors (<code>work-resumed</code> 0, one stated resumption at 30 Van Ness, which images draw with no floors).</li>
+      <li><strong>Hide-until-delivered is an end day on a hide entry</strong>: <code>{ parcelId, day, until? }</code>, hidden on <code>[day, until)</code>; the pump counts entries per lot as today and walks a second sorted list of ends. Reason: one mechanism for hide-after (demolition) and hide-until (delivery); the simulation sends no <code>until</code>.</li>
+      <li><strong>Floors with no lookups</strong>: <code>slotBuildDays</code> overrides the lookups' typical construction days per slot. A delivered building takes (delivery − start) ÷ <code>FLOOR_CAP</code>, so it reaches the cap on its delivery day and fills evenly; an undelivered one takes the median for its height and stops at the cap. Bar mode <code>'off'</code> draws no stage bars and silences the no-lookups warning. Reason: the bars' chances need calibration the page must not load.</li>
+      <li><strong>Images override floors as far as images can say</strong> (owner's ruling, 16 December 2026: images and documents override the estimate). A reading's closed list cannot count floors: a braced pit, footings and a slab are all <code>structure-unfinished</code>. So a building any image reads draws no floors before its <code>structure-seen</code>, and an image-read building never delivered draws none at all (Building as a ghost; Stalled as the slab). Only buildings no image reads fill by the estimate. Reason: the 526 Mission deck; every stalled site in the record is image-read.</li>
+      <li><strong>Building work begun</strong>, for a stall: work began by the inspections before the stop; or a <code>work-seen</code>, <code>structure-seen</code> or <code>ground-broken-stated</code> whose later end is on or after the lot's clearing (the later image of <code>old-building-gone</code> or <code>site-cleared</code>, else the demolition's completed day). Work seen only before the clearing is demolition work. Measured 16 December 2026: of 24 things with a stop, 3 carry only <code>noWorkSeenBefore</code> (cleared, never stalled), and 21 are stalled; the clearing rule changes none today (at La Salle the clearing and the first machines share August 2020's image).</li>
+      <li><strong>A look starts on the first day it is known true</strong>: a range's later image; a month-only image, the last day of the month; a year, the last day of the year. The panel shows the day or range as written.</li>
+      <li><strong>Shapes.</strong> The tiles' own buildings (the 2023 survey, keyed by <code>parcelId</code>) are the shapes where they are the new building: a lot with one drawn new building delivered on or before <code>TILE_SURVEY_DAY</code> takes the tile features of its lots, unioned per height. Every other new building takes the generator's massing, the one the simulation draws for a pipeline project (<code>generateForUnits</code>, <code>src/lib/generator/units.ts:331</code>, homes, stories, seed <code>fnv1a32(thing id)</code>) on its lots from the dataset's parcel chunks (<code>decodeParcelChunk</code>, <code>src/lib/data/parcel-chunk.ts:107</code>). With no homes or no lot record, the lot's ring as a footprint (stories 0) and the panel says "Shape not recorded". Never a whole-lot box with height. <code>TILE_SURVEY_DAY</code> is the last acquisition day of USGS <code>CA_SanFrancisco_1_B23</code>, looked up once from USGS's metadata and cited in the doc. The shapes step reports, for buildings delivered after it, how many lots hold a tile building and how its height compares with the new building's stories.</li>
+      <li><strong>What stands before.</strong> Where the tile's building is the old one (the new building delivered after the survey, or never), it stands as surveyed until the lot is cleared or the new building starts, then it is hidden; no before outline is drawn under it. The before outline is drawn only while the lot's tile building is hidden (it is the new one). So no outline ever sits under a standing building.</li>
+      <li><strong>Completed, then surveyed.</strong> Where the tile's building is the new one, the new part stays solid for <code>COMPLETE_HOLD_DAYS</code> (90) after delivery and the tile building is hidden until that day; then the part ends and the surveyed building stands. A building with no tile shape stays solid. On a lot with two or more new buildings, all take the generator's shapes and the tile buildings appear at the last one's hand-over (the spec's 153 lots).</li>
+      <li><strong>Shared lots</strong>: another building delivered on the lot before the new one's start, with no demolition completed on the lot between (56 lots among buildings delivered since 2005, measured 16 December 2026; the spec is corrected). There no hide entry is made, the new building is drawn as a mark from its start to its delivery plus 90 days, and the panel says "Shares its lot with a standing building".</li>
+      <li><strong>Unknown next</strong>: a demolition completed before <code>TILE_SURVEY_DAY</code> on a lot with a tile building and no later building thing: the tile building is hidden until the demolition's completed day, a demolition mark shows for 180 days, then the tile building stands; the panel says "What came next is not recorded". Without a tile building the lot stays cleared.</li>
+      <li><strong>Alterations count by the City's Housing Production list</strong> (spec corrected 16 December 2026, on the coordinator's ruling): an alteration is tagged and counted only where that list names its permit, at the list's <code>netHomes</code>, on the list's completion day; a gain is completed, a loss removed, net 0 gets no tag. Every other alteration gets no tag and adds nothing, and the panel still lists its permit. No collapsing of repeats: the list itself has one row per permit. Reason: a permit's homes before and after are the building's counts, not what that permit did ("0 to N" on tower cranes, signs, sprinkler as-builts and fire lines). <strong>Where the value is read from</strong>: the evidence of source <code>datasf-housing-production</code>, read through the reference's own reader <code>allClaims(dataDir, { sources: ['datasf-housing-production'] })</code> (<code>reference/lib/evidence.ts:46</code>), each claim with <code>event</code> <code>'completed'</code>, <code>about</code> <code>permit:&lt;number&gt;</code>, <code>figures.netHomes</code> and <code>when.day</code>. Not the history's figure <code>netHomesHousingProduction</code> at <code>first-certificate</code>: measured 16 December 2026, it is missing for 557 of the list's 6,170 completed rows (6 of its 3,610 alterations since 2005), differs in value for 2, and the <code>first-certificate</code> day is not the list's for 10. Nothing under <code>reference/</code> is edited.</li>
+      <li><strong>Alterations beside a new building of their project</strong> (a building, or an alteration drawn new) follow the same rule as any other: tagged and counted where the City's list names them, at its net, which carries corrections too (−52 on 3702A002); nothing otherwise. An alteration that is itself a new building (below) is drawn and counted as a building, never also as an alteration.</li>
+      <li><strong>A new building's homes</strong>: its certificates on their own days; where they carry fewer than the City's list's <code>netHomes</code>, the rest up to that figure on the final certificate's day, else the last certificate's; where the list gives no more, or does not name the permit, the certificates stand (21 buildings' certificates are below their permits: the list agrees with 11 permits and 5 sets of certificates); where none carries homes, its permitted homes, else the City's list's <code>netHomes</code> (7 delivered buildings, 1,307 homes, 318 at 600 Minnesota), else, for an alteration drawn new, its homes after less before, on the delivery day. (Corrected 17 December 2026: where none carries homes, the City's list's <code>netHomes</code> before the permitted homes, since 188 King St's permit gives 7 homes and 44 storeys and its description and the list 44; where the list's net is the permit's storeys and the storeys exceed the permit's homes by 10 or more, the two were keyed the wrong way round and swap. A certificate dated before its own permit was filed takes the list's day, else the permit's completed day, else is left out (88 Arkansas St, 2002 for 2022). An alteration drawn new in no group with a new-construction permit, delivered by the list's last completion day and with no permit of its group on the list, is an ordinary alteration, neither drawn nor counted (835 Market St); one not delivered, or delivered later, is a building like any other (30 Van Ness).)</li>
+      <li><strong>A demolition's homes</strong>: its <code>homesRemoved</code>; where it has none, the City's list's loss when the list names the permit (1 today, 201406239097, −2); else none, "not recorded".</li>
+      <li><strong>Alterations drawn new</strong>: an alteration thing with <code>newStructure</code> <code>yes</code> on its thing item, or a permit of a project's <code>oneBuilding</code>, is a new building; a <code>oneBuilding</code> group is one building, drawn once on its lots, homes counted once (30 Van Ness). (Corrected 17 December 2026: an alteration drawn new that shares a lot with, and gives the same homes as, a building drawn new in another project is that building; the builder files it under the main permit's project (the new-construction permit, else the earliest filed) in one group, joins carrying through each other. The group's delivery and homes are the main permit's where it gives them, so a later sign or revision permit never moves them. Ruling of 17 December 2026 (R58): its work began on the earliest day any of its permits' work began, since shoring is work on the building.)</li>
+      <li><strong>Tags</strong> show for 180 days from the completed day, from zoom 15, above the lot's tile roof (<code>tileTopM</code>, else 10 m). <strong>Marks</strong> show where a look's anchor sits below zoom 15.5 at its own depth (the far bars' <code>barZoomAt</code>, <code>docs/dev/map-interfaces.md</code> "Bar modes"), so a tilted view's far half shows marks and its near half the looks; each look's mark keeps the look's shape language (a hollow square for before, a yellow and black diamond for tape, a sand dot for cleared, a grey square for stalled).</li>
+      <li><strong>Stages from the record</strong>: <code>filed</code> the earliest of the case's <code>application-filed</code> and the permit's <code>permit-filed</code> (planning tint, "Planning review"); <code>entitled</code> the case's <code>entitlement-approved</code> (permit tint, "Approved"); <code>permitIssued</code> the permit's <code>permit-issued</code> (ready tint, "Permit issued"); <code>construction</code> the start rule; complete the delivery, else <code>finished-seen</code> (drawn, not counted); exit the stated ending (dying ghost).</li>
+      <li><strong>One file with two parts</strong>, <code>record</code> and <code>shapes</code>, plus panel buckets read on demand from the start (claims and links would not fit 3 MB). Folder key: the first 16 hex of the sha256 of <code>history.json</code>'s bytes, which the build makes deterministic. Reason: a content address needs no list of inputs and cannot drift. (Corrected 17 December 2026: the key covers every served file, the first 16 hex of the sha256 over the sorted list of each path with its file's sha256, <code>history.json</code> and <code>panel/*.json</code>, not <code>report.md</code>, so a panel change alone gives a new key; the build writes into a temporary folder beside the target and renames it at the end, and a target already there must hold the same bytes.)</li>
+      <li><strong>The builder lives in <code>scripts/history-page/</code></strong> and reads the history only through <code>reference/history/read.ts</code>'s readers and the manifests; <code>reference/</code> does not know of it. The page's rules live in <code>src/lib/history/</code> and the builder's report imports them, so the report and the page count alike.</li>
+      <li><strong>Serving</strong>: R2 key <code>history/&lt;key&gt;/&lt;path&gt;</code>, route <code>/history-data/&lt;key&gt;/&lt;path&gt;</code>, the R2 response code of the data route moved into a shared function. Pointer <code>src/lib/history/published.ts</code>; the var <code>HISTORY_KEY</code> overrides it under <code>ENVIRONMENT=development</code> (e2e's fixture, a local build).</li>
+      <li><strong>The gate</strong>: var <code>HISTORY_PAGE</code>, <code>"off"</code> in both environments; the page and About's link are on when it is <code>"on"</code> or <code>ENVIRONMENT</code> is <code>development</code>; off, <code>/history</code> is a 404 and About has no link.</li>
+      <li><strong>Keyboard access to the panel</strong>: a "Find an address" field over the projects' names opens the same panel, since map presses are pointer-only.</li>
+      <li><strong>Playhead</strong> gains an optional <code>todayDay</code> (default <code>asOf</code>, today's behaviour): the history passes the record's date, so Today jumps there and Home to 2005.</li>
+      <li><strong>Grid</strong>: slots go into 3 km cells by their anchor (<code>h&lt;col&gt;_&lt;row&gt;</code>); installs slice at <code>MAX_CELLS_PER_SLICE</code> cells or <code>MAX_PARTS_PER_SLICE</code> (6,000) parts, whichever comes first. Reason (Task 4c, 17 December 2026, corrected from 1,500 m): each cell is two deck layers, at the desktop default every cell is in view, and each layer has a fixed draw cost. At 4x CPU, desktop playback, 1,500 m cells (61) gave a p95 of 50 ms and 3 km cells (28) 34 ms, beside the simulation's own citywide playback at 50 to 51 ms; at full speed 3 km gives 9 to 10 ms. With the part cap the 3 km install keeps every frame gap under 50 ms (34 ms). The value is <code>HISTORY_CELL_M</code> in <code>src/lib/map/test/synthetic-history.ts</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-contradictions">
+    <h2>Where the spec and the record disagree</h2>
+    <ul>
+      <li>"At least 120 lots" shared: not reproduced; 56 by the rule above, 145 counting every earlier delivered building. Corrected in the spec, the count left to the report (Task 9).</li>
+      <li>The spec's first counting rule took each alteration's before and after. They are the building's counts, not the permit's change: after collapsing repeats they still add 26,459 homes, 19,225 of them from 192 "0 to N" permits. The City's Housing Production list holds 3,610 alterations completed from 2005, net 7,009 (gain 7,979, loss 970); of 3590117's two permits from 4 to 8 homes only 201402198846 (+4) is in it. The spec now counts alterations by the list.</li>
+      <li><strong>The City's list counts alterations beside a new building.</strong> 28 of its alterations since 2005 sit in projects with a new building, net 911. 6 are themselves the new building (<code>newStructure</code> yes, 534 homes: 200305154682 +112, 201312184508 +259, 201507161644 +37, 201712156665 +63, 201806263029 +40, 201403100361 +23) and count as buildings under the plan. The other 22, net 377, sit beside buildings the list also counts in full under their own permits: on 4106030 two buildings of 15 homes each and three alterations of +67, +16 and +29; on 3505516 buildings of 64, 185 and 96 and an alteration of +190; on 0629064 buildings of 4, 3 and 3 and +77; on 3548127 buildings of 37 and 17 and +39; on 3702A002 three towers and −52. So the list does not treat them as part of the building. The spec excluded them; it is corrected: an alteration the list names counts at the list's net homes whatever else is in its project, unless it is itself the new building.</li>
+      <li>Against the City's list, measured 16 December 2026: 540 of its 547 demolitions remove the homes the permit records, the other 7 within 2; 1,938 of its 2,019 new buildings match the building's own count. The differences that remain are the partial certificates and the buildings with no homes (both now covered above) and a few where the list is the lower (201412234418: 80 against 548 certified; 201406259481: 76 against 398; 201602089004: 242 against 425); Task 11's report prints them and the controller explains each.</li>
+      <li>The medians (570, 662, 763, 963 over 2,295) reproduce exactly only for buildings with today's lots, delivered by first certificate else completed day, at least one story, start strictly before delivery. The spec now says so. 2,323 delivered since 2005, 1,070 with no demolition on their lots, 296 of 1,397 demolitions with no count and 153 lots with two or more deliveries all reproduce, counting things with today's lots.</li>
+      <li>"One compact file": this plan adds panel bucket files read on demand, which the spec allows, and keeps shapes inside the one file.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions for the owner</h2>
+    <ul>
+      <li><strong>Turning the page on.</strong> After Task 16's merge: upload the file (<code>npx tsx scripts/history-page/cli.ts upload &lt;dir&gt; --really-upload</code>), then <code>HISTORY_PAGE</code> <code>"on"</code> for staging, then for production. Default: nothing until you say.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Hide intervals, per-slot build days, bars off (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/map/types.ts</code> (<code>TimelineUpdate.demolish</code> <code>:84</code>, <code>TimedPackedCell</code> <code>:50</code>, <code>BarMode</code> <code>:157</code>), <code>src/lib/map/timelapse/demolish.ts</code> (<code>load</code>, <code>rebase</code>, <code>frame</code>, <code>crossing</code>), <code>src/lib/map/timelapse/encode.ts</code> (<code>encodeParts</code> <code>:81</code>, <code>validateTimedCell</code> <code>:30</code>), <code>src/lib/map/timeline-controller.ts</code> (<code>install</code> <code>:607</code>, <code>setBarMode</code> <code>:367</code>), <code>src/lib/map/pack-timed.ts</code> (<code>TimedPackInput</code> <code>:11</code>), <code>docs/dev/map-interfaces.md</code> ("Timeline demolitions after revision 0", "Bar modes", a new "Build days")</li>
+      <li>Test: <code>src/lib/map/timelapse/demolish.spec.ts</code>, <code>encode.spec.ts</code>, <code>src/lib/map/timeline-controller.spec.ts</code>, <code>src/lib/map/pack-timed.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/map/types.ts
+/** A lot's surveyed building is hidden on [day, until); `until` absent: from `day` on (today's). */
+export interface HideEntry { parcelId: ParcelId; day: Day; until?: Day }
+TimelineUpdate.demolish: HideEntry[];
+/** Per slot: construction days to fill floors to FLOOR_CAP, overriding the lookups; NaN: lookups. */
+TimedPackedCell.slotBuildDays?: Float32Array;
+export type BarMode = 'street' | 'far' | 'off';
+// src/lib/map/pack-timed.ts
+TimedPackInput.buildDays?: number; // written to slotBuildDays (NaN when absent)</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests: <code>pump: hides a lot on [day, until) and shows it again at until</code> (entry day 100, until 200: <code>has</code> false at 99, true at 100 and 199, false at 200); <code>pump: the applied set at a target is the same reached forward, backward or by a jump</code> (300 random interval entries over 50 lots, targets visited in three orders, <code>appliedIds</code> equal as sets at each); <code>pump: an entry without until behaves as today</code> (the existing list's results unchanged with <code>until</code> absent); <code>pump: amend and swap keep intervals</code>; <code>encode: slotBuildDays overrides the lookups' construction days</code> (a cell with lookups and <code>slotBuildDays</code> 500: tlC[1] is 500; NaN: the lookups'); <code>encode: rejects slotBuildDays of the wrong length or a value at or below 0</code>; <code>controller: bar mode off builds no bar layer and does not warn without lookups</code> (a spy on <code>console.warn</code> stays uncalled; <code>layerIds</code> has no <code>timeline-bars</code>); <code>packTimedCell writes buildDays to slotBuildDays</code>.</li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/timelapse/demolish.spec.ts src/lib/map/timelapse/encode.spec.ts src/lib/map/timeline-controller.spec.ts src/lib/map/pack-timed.spec.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement. The pump keeps today's sorted starts and adds a sorted list of ends (<code>until</code>, <code>Infinity</code> when absent); a lot is hidden while its started-not-ended count is above 0; a frame moves both cursors toward the target within <code>SLICE_IDS</code> together; <code>has</code> stays O(1), <code>setTarget</code> O(1) and allocation-free. The warning in <code>install</code> fires only when the bar mode is not <code>'off'</code> and some slot has no build days. <code>validateTimedCell</code> checks <code>slotBuildDays</code> only when present, as <code>slotFlags</code>.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the new tests and every existing spec in <code>src/lib/map/</code> (unchanged) and see them pass.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/
+npx vitest --run --project client src/lib/map/</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Write the three interface entries in <code>docs/dev/map-interfaces.md</code>, each with "the simulation and Paint send none of it".</li>
+      <li id="t1-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/types.ts src/lib/map/pack-timed.ts src/lib/map/pack-timed.spec.ts src/lib/map/timelapse/demolish.ts src/lib/map/timelapse/demolish.spec.ts src/lib/map/timelapse/encode.ts src/lib/map/timelapse/encode.spec.ts src/lib/map/timeline-controller.ts src/lib/map/timeline-controller.spec.ts docs/dev/map-interfaces.md
+git commit -m "feat(map): hide intervals, per-slot build days and bars off for the history page"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Lot looks, part 1: the day filter, flat looks, marks and picking (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/timelapse/window-extension.ts</code>, <code>lot-looks.ts</code>, <code>look-state.ts</code>, <code>lot-looks-layer.ts</code></li>
+      <li>Modify: <code>src/lib/map/types.ts</code>, <code>src/lib/map/palette.ts</code> (<code>TOKENS</code>), <code>src/lib/map/timeline-controller.ts</code> (layers, pick, <code>setLotLooks</code>, snapshot), <code>src/lib/map/SimMap.svelte</code> (handle, pick routing <code>:1407</code>, kept until the controller exists as <code>setTime</code> <code>:433</code>), <code>src/lib/map/timelapse/types.ts</code> (<code>TimelineSnapshot</code>), <code>src/lib/map/key/KeySwatch.svelte</code>, <code>docs/dev/map-interfaces.md</code> (new "Lot looks")</li>
+      <li>Test: <code>src/lib/map/timelapse/lot-looks.spec.ts</code>, <code>look-state.spec.ts</code>, <code>lot-looks-layer.gpu.svelte.spec.ts</code>, <code>src/lib/map/palette.spec.ts</code>, <code>src/lib/map/key/MapKeyControl.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>TimelineClock</code> (<code>src/lib/map/timelapse/types.ts:108</code>), <code>dashPath</code> (<code>src/lib/map/dash.ts:21</code>), <code>barZoomAt</code> (<code>timelapse/bars.ts</code>), <code>OPEN_DAY</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/map/types.ts
+export const LOT_LOOK = {
+  before: 0, demolition: 1, cleared: 2, slab: 3, stalledFloors: 4, unbuilt: 5, tag: 6, mark: 7
+} as const;
+export type LotLookKind = (typeof LOT_LOOK)[keyof typeof LOT_LOOK];
+/** Struct of arrays, one entry per record; rings closed, CW, as PackedCell. */
+export interface LotLooks {
+  kind: Uint8Array;          // LOT_LOOK
+  from: Float32Array;        // shown on [from, to); OPEN_DAY = open
+  to: Float32Array;
+  startIndices: Uint32Array; // records + 1, vertex index of each record's ring
+  positions: Float64Array;   // lng, lat
+  baseM: Float32Array;       // stalled floors' and the unbuilt wire's base
+  topM: Float32Array;        // their top; a tag's height
+  floors: Uint8Array;        // floor lines (stalledFloors)
+  anchor: Float32Array;      // lng, lat (marks, tags)
+  homes: Int16Array;         // a tag's gain or loss
+  markOf: Uint8Array;        // the look a mark stands for
+  projectId: string[];       // picked as TimelinePick.projectId
+  parcelId: ParcelId[];
+}
+SimMapHandle.setLotLooks(l: LotLooks | null): void; // kept until the controller exists
+export function validateLotLooks(l: LotLooks): void; // RangeError on lengths, from &gt; to, kind &gt; 7
+// src/lib/map/timelapse/look-state.ts (CPU reference the shaders port)
+export const MARK_ZOOM = 15.5;
+export const TAG_MIN_ZOOM = 15;
+export function lookShown(from: Day, to: Day, t: Day): boolean; // from &lt;= t &lt; to
+export function markShown(anchorZoom: number): boolean;         // anchorZoom &lt; MARK_ZOOM
+export function flatShown(kind: LotLookKind, anchorZoom: number): boolean;
+// src/lib/map/timelapse/lot-looks.ts (pure geometry, built once per setLotLooks)
+export function tapeDashes(ring: [number, number][]): [number, number][][]; // 2 m on, 2 m off
+export function stipple(ring: [number, number][], stepM: number): [number, number][];
+export interface LookGeometry { /* typed arrays per sublayer: outlines, tapeBase, tapeDashes,
+  sand, sandDots, slabs, marks; each with its record index */ }
+export function lookGeometry(l: LotLooks): LookGeometry;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests: <code>lookShown is from-inclusive and to-exclusive and open at OPEN_DAY</code>; <code>markShown below 15.5 at the anchor's zoom and not at 15.5</code>; <code>tapeDashes alternates 2 m on and off along a 40 m ring</code> (10 dashes); <code>stipple keeps every dot inside the ring, 2.2 m apart</code>; <code>lookGeometry gives each flat record its sublayer and its mark</code>; <code>validateLotLooks throws RangeError on a short from array and on from after to</code>; <code>palette carries the spec's look colours in both themes</code> (each hex of <code>#tbl-look-colours</code>: <code>look-stalled</code> <code>#A7ACB1</code>/<code>#80868D</code>, <code>look-stalled-edge</code> <code>#5D6369</code>/<code>#C9CED3</code>, <code>look-unbuilt</code> <code>#2B2A28</code>/<code>#E8E4DC</code>, <code>look-tape</code> <code>#F2C200</code>, <code>look-tape-dark</code> <code>#2B2A28</code>/<code>#111214</code>, <code>look-sand</code> <code>#E0CDA4</code>/<code>#5B4F38</code>, <code>look-sand-dot</code> <code>#9C8251</code>/<code>#A8936A</code>, <code>look-before</code> <code>#5E5A52</code>/<code>#B4AFA5</code>, <code>look-tag</code> <code>#2B2A28</code>/<code>#F3EFE6</code>, <code>look-tag-text</code> <code>#FFFFFF</code>/<code>#1C1D1F</code>); gpu: <code>draws a before outline only on its days and a mark instead when zoomed out</code>, <code>draws tape, sand and slab in their colours</code>, <code>picks a cleared lot's record as its project</code>; <code>KeySwatch draws outline, tape, sand and slab swatches</code>.</li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/timelapse/lot-looks.spec.ts src/lib/map/timelapse/look-state.spec.ts src/lib/map/palette.spec.ts
+npx vitest --run --project client src/lib/map/timelapse/lot-looks-layer.gpu.svelte.spec.ts src/lib/map/key/MapKeyControl.svelte.spec.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement. <code>WindowExtension</code> (as <code>TimelapseExtension</code>, <code>timelapse/extension.ts:64</code>) adds an instance attribute <code>[from, to)</code> and the clock's day as a uniform, and discards outside it; marks read the anchor's zoom as the far bars do. <code>LotLooksLayer</code> is a composite of <code>PathLayer</code> (outlines, tape base, tape dashes), <code>SolidPolygonLayer</code> (sand, slab, flat at 0.25 m), <code>ScatterplotLayer</code> (sand dots) and the marks, all with the extension, pickable, no depth test for marks. The controller draws it as <code>timeline-lots</code> after the parts and before the bars; <code>setTime</code> sets no prop. Picks on it report <code>{ projectId, parcelId }</code> from the record. The theme rebuilds colours only. Snapshot gains <code>looks</code> (records) and <code>looksShown</code> (on the clock's day at the map's zoom).</li>
+      <li id="t2-s4"><input type="checkbox"> Run the new tests and <code>src/lib/map/</code> whole in both projects (unchanged specs pass).</li>
+      <li id="t2-s5"><input type="checkbox"> Write "Lot looks" in <code>docs/dev/map-interfaces.md</code>: the input, the draw order, the marks' gate, picking, cost of a build, "only the history page sends it".</li>
+      <li id="t2-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/ docs/dev/map-interfaces.md
+git commit -m "feat(map): lot looks layer with before, demolition tape, cleared and slab looks and their marks"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Lot looks, part 2: stalled floors, the unbuilt outline and tags (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/map/timelapse/lot-looks.ts</code>, <code>lot-looks-layer.ts</code>, <code>look-state.ts</code>, <code>src/lib/map/key/KeySwatch.svelte</code>, <code>docs/dev/map-interfaces.md</code></li>
+      <li>Test: the three specs of Task 2, <code>MapKeyControl.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/map/timelapse/lot-looks.ts
+export function corners(ring: [number, number][]): [number, number][]; // at most 8, turns over 50°
+export function unbuiltWire(ring: [number, number][], baseM: number, topM: number)
+  : [number, number, number][][]; // dashed rings at base and top, dashed verticals at corners
+export function floorRings(ring: [number, number][], baseM: number, floors: number)
+  : [number, number, number][][]; // one ring at each floor's top
+export function tagText(homes: number): string; // '+4', '−1' (U+2212)</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests: <code>corners finds the four corners of a rectangle drawn with 40 vertices</code>; <code>unbuiltWire dashes 2.5 m on, 2 m off from base to top</code>; <code>floorRings puts a ring at each of five floors' tops</code> (ground 4.5 m, then 3.2 m, the generator's <code>GROUND_FTF_M</code> and <code>FTF_M</code>); <code>tagText writes +4 and −1 with a true minus</code>; gpu: <code>draws five concrete floors with lines under a dashed outline of the rest</code>, <code>draws a slab under the dashed outline when nothing stands</code>, <code>draws a tag from zoom 15 only and on its days only</code>; <code>KeySwatch draws stalled and tag swatches</code>.</li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement: stalled floors a <code>SolidPolygonLayer</code> extruded from 0 to <code>topM</code> in <code>look-stalled</code>, edges <code>look-stalled-edge</code>; floor lines and the wire <code>PathLayer</code>s; tags a <code>TextLayer</code> on a <code>look-tag</code> background with <code>look-tag-text</code> (the font the limits labels use, <code>height/limits-layer.ts</code>), billboarded at <code>topM</code>.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the specs and <code>src/lib/map/</code> whole in both projects.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/ docs/dev/map-interfaces.md
+git commit -m "feat(map): stalled floors, the unbuilt outline and alteration tags in the lot looks"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Can the map carry the history? (operator, with code)</h2>
+    <p>The risk gate. Nothing after this task starts until it passes.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/test/synthetic-history.ts</code>, <code>src/lib/map/history-scale.perf.svelte.spec.ts</code></li>
+      <li>Modify: <code>e2e/bench/map-timeline.bench.ts</code> (a <code>history scale</code> case), <code>docs/dev/map-perf.md</code> (Results)</li>
+      <li>Test: <code>src/lib/map/test/synthetic-history.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>makeSyntheticTimeline</code>'s city grid helpers (<code>src/lib/map/test/synthetic-city.ts</code>), Tasks 1 to 3.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/map/test/synthetic-history.ts — tier-4 test values, never data
+export function makeSyntheticHistory(seed: number, cellM?: number, parcels?: readonly ParcelRecord[], hides?: 'record' | 'stress' | 'none'): {
+  update: TimelineUpdate;  // 20,000 slots, build days on every slot, 4,235 hide entries: the record's
+                           // 2,823 hide edges by kind times 1.5, bunched by day as the record's
+                           // (12,000 was a guess; 'stress' keeps it as a report-only bench case)
+  looks: LotLooks;         // 30,000 records over every kind, 2,000 of them stalled
+  from: Day; to: Day;      // 12784 (2005-01-01) and 20791 (2026-12-04)
+};</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write <code>synthetic-history.spec.ts</code>: <code>gives 20,000 slots, the record's hides times 1.5 and 30,000 look records, the same for the same seed</code> (first written with 12,000 hide entries; corrected to the record's own count, measured from <code>reference/data/history/</code>). Run it red, implement, run it green (<code>npx vitest --run --project server src/lib/map/test/synthetic-history.spec.ts</code>).</li>
+      <li id="t4-s2"><input type="checkbox"> Write <code>history-scale.perf.svelte.spec.ts</code> with today's budgets (<code>timeline.perf.svelte.spec.ts:34</code> to <code>:47</code>): <code>setTime p95 ≤ 0.05 ms with the looks and the intervals in</code>; <code>a pump frame scrubbing 2005 to 2026 takes ≤ 8 ms and converges in ≤ 12 frames</code>; <code>setLotLooks with 30,000 records takes ≤ 50 ms</code>; <code>installing the update keeps every frame gap ≤ 50 ms</code>.</li>
+      <li id="t4-s3"><input type="checkbox"> On a quiet machine only (load under 2, nothing else benching), run the perf project and the bench case. If the machine is busy, wait; never hand it to the owner.
+        <pre><code data-lang="sh">npx vitest --run --project client-perf src/lib/map/history-scale.perf.svelte.spec.ts
+npm run bench:map -- --grep "history scale"</code></pre>
+        Expected: the perf specs pass; bench p95 ≤ 16.7 ms for <code>history scale playback</code> and <code>history scale drag</code> (zoom 15.5 and the desktop default, zoom 13, pitch 55).</li>
+      <li id="t4-s4"><input type="checkbox"> Pass: record the rows in <code>docs/dev/map-perf.md</code> Results (machine, load before and after, p50, p95, records). Fail: stop the plan and report the numbers and the slowest part to the controller, with what would cut it (fewer marks, looks by cell, a cheaper stipple); no later task starts.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/test/synthetic-history.ts src/lib/map/test/synthetic-history.spec.ts src/lib/map/history-scale.perf.svelte.spec.ts e2e/bench/map-timeline.bench.ts docs/dev/map-perf.md
+git commit -m "test(map): the history at scale, its budgets and a bench case"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The page file's contract (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/history/file.ts</code>, <code>src/lib/history/days.ts</code>, <code>src/lib/history/fixtures/hand.json</code>, <code>docs/dev/history-page.md</code></li>
+      <li>Modify: <code>CLAUDE.md</code> (scoped docs list)</li>
+      <li>Test: <code>src/lib/history/file.spec.ts</code>, <code>src/lib/history/days.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/history/days.ts
+export type DayText = string;                      // 'YYYY-MM-DD'
+export interface Recorded { day?: DayText; month?: string; year?: number } // as written
+export function knownFrom(w: Recorded): Day;       // the first day it is known true
+export function dayOfText(d: DayText): Day;
+// src/lib/history/file.ts
+export const HISTORY_FORM = 1;
+export interface ImageEvent {
+  event: 'old-building-gone' | 'site-cleared' | 'work-seen' | 'structure-seen' | 'work-stopped'
+    | 'work-resumed' | 'finished-seen';
+  after: Recorded | null; by: Recorded; noWorkSeenBefore?: true;
+}
+export interface DocumentEvent { stated: 'ground-broken' | 'paused' | 'resumed'; by: Recorded }
+interface Base { id: string; project: string; lots: string[]; ended?: { how: string; day: DayText | null } }
+export interface NewBuilding extends Base {
+  kind: 'building'; filedAs: 'building' | 'alteration';
+  homes: number | null; stories: number | null;
+  filed?: DayText; approved?: DayText; issued?: DayText; authorised?: DayText;
+  workBegan?: DayText; delivered?: DayText; // first certificate, else completed
+  certificates: { day: DayText | null; homes: number }[];
+  images: ImageEvent[]; documents: DocumentEvent[]; imageRead: boolean;
+  oneBuilding?: string[]; // the other permits of one building
+  homesPermitted: number | null; finalCertificate?: DayText; city?: CityCount;
+  before?: number | null; after?: number | null; // filed as an alteration
+}
+export interface CityCount { netHomes: number; day: DayText } // datasf-housing-production 'completed'
+export interface Alteration extends Base { kind: 'alteration'; before: number | null;
+  after: number | null; completed?: DayText; issued?: DayText;
+  city?: CityCount } // absent: the City's list does not name the permit; no tag, no homes
+export interface Demolition extends Base { kind: 'demolition'; issued?: DayText;
+  completed?: DayText; homesRemoved: number | null; city?: CityCount }
+export interface PlanningCase extends Base { kind: 'case'; filed?: DayText; approved?: DayText;
+  homesAppliedFor: number; events: DayText[] } // every member event day, for the 2-year rule
+export type Thing = NewBuilding | Alteration | Demolition | PlanningCase;
+export interface LotFacts { lot: string; cleared?: Recorded; oldBuildingGone?: Recorded }
+export interface Project { id: string; name: string; bucket: number; things: Thing[] }
+export interface HistoryRecord {
+  form: 1; recordDate: DayText; rulerStart: '2005-01-01';
+  source: { thingsKey: string; projectsKey: string };
+  projects: Project[]; lots: LotFacts[];
+}
+export interface HistoryShapes {
+  datasetVersion: string; tileSurveyDay: DayText;
+  lots: Record&lt;string, { ring: number[]; anchor: [number, number]; tileTopM: number | null }&gt;;
+  buildings: Record&lt;string, { by: 'survey' | 'generator' | 'lot'; typology: TypologyId;
+    stories: number; parts: { ring: number[]; topM: number }[] }&gt;;
+} // ring: decimetre offsets from anchor, delta-coded
+export interface HistoryFile { record: HistoryRecord; shapes: HistoryShapes }
+export interface PanelThing { id: string; events: { event: string; when: Recorded | null;
+  range?: { after: Recorded | null }; support: string;
+  sources: { name: string; link?: string; title?: string; quote?: string }[] }[] }
+export function parseHistoryFile(json: unknown): HistoryFile;   // zod; throws naming the path
+export function parsePanelBucket(json: unknown): Record&lt;string, PanelThing[]&gt;;
+export function ringOf(encoded: number[], anchor: [number, number]): [number, number][];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write <code>hand.json</code>, the hand-built file on fixture-0's lots (<code>e2e/fixtures/data/fixture-0/parcels/</code>; ids read from the chunks, never typed from memory), one project for each look and each rule: Planning outline that leaves after two quiet years and returns; approved never begun; building by inspections; building by images only; delivered with authorised standing in; stalled with floors; stalled with nothing above ground; cleared with only <code>noWorkSeenBefore</code>; demolition tape then cleared then a new start; demolition never completed; before outline ended by a new start; alteration +4 and −1 named by the City's list (its before and after deliberately not its net); an unlisted alteration from 4 to 8 on the same lots and day as a listed one (the 3590117 pair); an unlisted "0 to N" alteration on a new building's lot; a listed alteration with net 0; an alteration beside its own new building, listed; an alteration that is itself the new building; three buildings whose certificates fall short of their permitted homes (the City's list at the permit, at the certificates, and silent); a building with no homes but the City's; a demolition with no <code>homesRemoved</code> and a City loss; a <code>oneBuilding</code> pair; a shared lot; a two-lot building; unknown next with and without a tile building; finished on images only; a month-only image; a stated ending with a delivery. Shapes hand-written, small. Lots may repeat across projects only where a rule needs it (the shared lot, the two-lot building). Beside it, <code>hand-panel.json</code>: one panel bucket holding every project's things, one event and one source each, an image reading with its link among them.</li>
+      <li id="t5-s2"><input type="checkbox"> Write the failing tests: <code>parses the hand-built file</code>; <code>refuses a file of another form, naming form</code>; <code>refuses an unknown thing kind, naming its path</code>; <code>ringOf decodes delta decimetres around the anchor to within 0.1 m</code>; <code>knownFrom: a day is itself, a month its last day, a year its 31 December</code>; <code>parses a panel bucket</code>.</li>
+      <li id="t5-s3"><input type="checkbox"> Run them red, implement, run them green.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/history/</code></pre>
+      </li>
+      <li id="t5-s4"><input type="checkbox"> Write <code>docs/dev/history-page.md</code> "The page file": the record part as the contract (what a source supplies, field by field, no engine type), the shapes part as the page's own, panel buckets, the folder key, the size aim. Link it from <code>CLAUDE.md</code>'s scoped docs.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/history/ docs/dev/history-page.md CLAUDE.md
+git commit -m "feat(history): the page file's contract, its schema and a hand-built file"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The rules: phases of a building and looks of a lot (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/history/phases.ts</code>, <code>src/lib/history/lots.ts</code></li>
+      <li>Modify: <code>docs/dev/history-page.md</code> ("The rules")</li>
+      <li>Test: <code>src/lib/history/phases.spec.ts</code>, <code>src/lib/history/lots.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 5's types, <code>knownFrom</code>; <code>COMPLETE_HOLD_DAYS</code>, <code>FLOOR_CAP</code> (<code>src/lib/map/timelapse/constants.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/history/phases.ts
+export const BUILD_MEDIAN_DAYS = [
+  { maxStories: 3, days: 570 }, { maxStories: 7, days: 662 },
+  { maxStories: 12, days: 763 }, { maxStories: Infinity, days: 963 }
+] as const;
+export const QUIET_DAYS = 730;           // a Planning outline leaves after two years with no event
+export const TAG_DAYS = 180;
+export const MARK_HOLD_DAYS = 180;
+export type Start = { day: Day; by: 'inspections' | 'images' | 'authorised' };
+export function startOf(b: NewBuilding, clearedOn: Day | null): Start | null;
+export function buildingWorkBegun(b: NewBuilding, stop: Day, clearedOn: Day | null): boolean;
+export function stallsOf(b: NewBuilding, start: Start | null, clearedOn: Day | null)
+  : { from: Day; to: Day }[];       // to = resume, delivery or finished-seen; OPEN_DAY open
+export function floorsDrawn(b: NewBuilding, at: Day, start: Start): number;
+export function buildDays(b: NewBuilding, start: Start): number;
+export interface BuildingPlan {
+  id: string; slots: { stages: Partial&lt;Record&lt;Stage, Day&gt;&gt;; end: { day: Day; kind: 0 | 1 | 2 };
+    window: [Day, Day]; buildDays: number }[];
+  stalled: { from: Day; to: Day; floors: number }[];
+  shared: boolean; drawnUntil: Day; // OPEN_DAY, or delivery + COMPLETE_HOLD_DAYS where the survey takes over
+}
+export function planBuilding(b: NewBuilding, ctx: LotContext): BuildingPlan;
+export function planningWindows(c: PlanningCase, projectEnd: Day | null): [Day, Day][];
+// src/lib/history/lots.ts
+export interface LotContext { lot: string; tileTopM: number | null; tileSurveyDay: Day;
+  things: Thing[]; facts: LotFacts | undefined; shared: boolean; clearedOn: Day | null }
+export function lotContexts(f: HistoryFile): Map&lt;string, LotContext&gt;;
+export function isShared(lot: string, things: Thing[]): boolean;
+export interface LotPlan { hide: HideEntry[]; looks: { kind: LotLookKind; from: Day; to: Day;
+  markOf?: LotLookKind }[]; panelNote?: 'not-recorded' | 'stood-not-recorded' | 'next-not-recorded'
+  | 'shared' }
+export function planLot(ctx: LotContext, plans: BuildingPlan[]): LotPlan;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests, each on <code>hand.json</code>'s project for it, at the day before, the day of and the day after each change: <code>starts by inspections, else images, else authorised only when delivered</code>; <code>keeps an undelivered building authorised years ago as Permit issued</code>; <code>stalls only after building work began</code>; <code>keeps a lot cleared when every stop says noWorkSeenBefore</code>; <code>counts work seen before the clearing as demolition work</code>; <code>ends a stall at a resumption and moves the second slot's construction later by the pause</code>; <code>draws no floors on an image-read building never delivered</code>; <code>draws no floors before structure-seen on an image-read delivered building</code>; <code>fills a delivered building evenly to the cap on its delivery day</code>; <code>fills an undelivered one at the median for its height and stops at the cap</code>; <code>starts a look on the last day of a month-only image and keeps the month for the panel</code>; <code>shows a Planning outline from filing, drops it after 730 quiet days and brings it back at the next event</code>; <code>draws tape from the demolition's issue to its completion, then sand until the new start</code>; <code>ends tape at the new start when the demolition never completed</code>; <code>draws the before outline only while the tile building is hidden</code>; <code>shows the old tile building until the clearing when the new one is delivered after the survey</code>; <code>hides the tile building until 90 days after delivery when it is the new one</code>; <code>hides none of a two-lot building's lots when one is shared</code>; <code>marks a shared lot's building from start to 90 days after delivery</code>; <code>shows a demolition mark then the tile building when nothing recorded came next</code>; <code>draws a building finished only on images as completed from finished-seen</code>; <code>draws a stated ending with a delivery as completed</code>; <code>draws 30 Van Ness's oneBuilding pair once</code>.</li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/history/phases.spec.ts src/lib/history/lots.spec.ts</code></pre>
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Implement. One look at a time per lot: a new building's start ends before, tape and cleared, whatever day the demolition gives. Every rule's reason is the decision above it names; the code keeps one function per rule so the doc can cite it.</li>
+      <li id="t6-s4"><input type="checkbox"> Run them green. Write "The rules" in <code>docs/dev/history-page.md</code>: a table of look, from, until, with the function that decides it.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/history/phases.ts src/lib/history/phases.spec.ts src/lib/history/lots.ts src/lib/history/lots.spec.ts docs/dev/history-page.md
+git commit -m "feat(history): phases of a building and looks of a lot from the record"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Counting homes and the headline (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/history/count.ts</code></li>
+      <li>Modify: <code>docs/dev/history-page.md</code> ("How homes are counted")</li>
+      <li>Test: <code>src/lib/history/count.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 6's <code>planBuilding</code>, <code>startOf</code>, <code>stallsOf</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface HeadlineAt { completed: number; removed: number; underWay: number; stalled: number }
+export interface Change { thing: string; day: Day; homes: number } // homes = the City's netHomes, never 0
+export function alterationChanges(f: HistoryFile): Change[]; // City-listed only; net 0 and ones that are themselves the new building dropped
+export function buildingHomes(b: NewBuilding): { day: Day; homes: number }[]; // certificates, remainder, fallbacks
+export class Headline {
+  constructor(f: HistoryFile);
+  at(day: Day): HeadlineAt; // completed and removed in the 12 months to day; the rest on day. O(log n)
+}</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests on <code>hand.json</code>: <code>counts each certificate's homes on its own day</code>; <code>counts permitted homes on the delivery day when no certificate carries homes</code>; <code>tops short certificates up to the City's net homes on the final certificate's day</code>; <code>leaves short certificates alone when the City's list agrees with them or does not name the permit</code>; <code>counts the City's net homes for a building with no other homes</code>; <code>counts a delivered thing with a stated ending as completed</code>; <code>counts a oneBuilding pair once</code>; <code>does not count a building finished only on images</code>; <code>counts a listed alteration's net homes on the City's completion day, gain as completed and loss as removed, not its after less before</code>; <code>counts nothing and tags nothing for an unlisted alteration</code>; <code>counts the 3590117 pair as +4 once</code>; <code>counts nothing for a "0 to N" alteration</code>; <code>tags nothing for net 0</code>; <code>counts a listed alteration beside its project's new building at the City's net, and an unlisted one not at all</code>; <code>counts an alteration that is itself the new building as a building</code>; <code>counts a demolition's homes as removed, the City's loss when it has none, none when neither</code>; <code>counts under way from the start to delivery, less stalled days</code>; <code>counts the 12 months to the day, the day included</code>.</li>
+      <li id="t7-s2"><input type="checkbox"> Run them red, implement (sorted event arrays and prefix sums built once), run them green.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/history/count.spec.ts</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Write "How homes are counted" in the doc, with "a reading aid, not the catalogue's series".</li>
+      <li id="t7-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/history/count.ts src/lib/history/count.spec.ts docs/dev/history-page.md
+git commit -m "feat(history): homes counted and the headline series"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Phases into the map's inputs (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/history/feed.ts</code></li>
+      <li>Test: <code>src/lib/history/feed.spec.ts</code>, <code>src/lib/history/feed.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>packTimedCell</code> (<code>src/lib/map/pack-timed.ts:46</code>) with <code>buildDays</code>; <code>HideEntry</code>, <code>LotLooks</code>, <code>validateLotLooks</code>; Task 6's plans; <code>ringOf</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const CELL_M = 3000; // the Grid decision: HISTORY_CELL_M, measured in Tasks 4 and 4c
+export interface HistoryFeed { update: TimelineUpdate; looks: LotLooks;
+  slotOf: Map&lt;string, string&gt;; // map slot id → project id (split slots end '#2', '#3')
+}
+export function historyFeed(f: HistoryFile): HistoryFeed; // revision 0, complete, no city
+// HistoryFeed also carries hideLots: string[] (every parcelId of update.demolish, once each),
+// for SimMap's historyLots input (Task 4b, docs/dev/map-interfaces.md "The history's hide lots")</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests: <code>packs one slot per drawn building and two for a resumed stall</code>; <code>gives every slot build days and no flags</code>; <code>uses the survey shape where the shapes say so and the generator's otherwise</code>; <code>turns a lot plan's hide entries and looks into the update and the looks</code>; <code>maps every slot and look record back to its project</code>; <code>passes validateTimedCell and validateLotLooks for the hand-built file</code>; client: <code>a SimMap given the feed shows the stalled slab on its days at La Salle's stand-in lot</code> (the debug snapshot's <code>looksShown</code> at the day before, of and after).</li>
+      <li id="t8-s2"><input type="checkbox"> Run them red, implement, run them green.
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/history/feed.spec.ts
+npx vitest --run --project client src/lib/history/feed.svelte.spec.ts</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/history/feed.ts src/lib/history/feed.spec.ts src/lib/history/feed.svelte.spec.ts
+git commit -m "feat(history): the page file into the map's timeline, hide intervals and lot looks"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The committed history into the record part (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/history-page/record.ts</code>, <code>panel.ts</code>, <code>report.ts</code></li>
+      <li>Test: <code>scripts/history-page/record.spec.ts</code>, <code>panel.spec.ts</code>, <code>report.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>allClaims(dataDir, { sources: ['datasf-housing-production'] })</code> (<code>reference/lib/evidence.ts:46</code>), the City's list's completed claims, read once into a map by permit; <code>thingHistory</code>, <code>projectHistory</code>, <code>siteHistory</code>, <code>imageryOfSite</code>, <code>imageryOfThing</code>, <code>projectOfThing</code> (<code>reference/history/read.ts:30</code> to <code>:118</code>); the manifests (<code>reference/history/store.ts</code>); the thing item's <code>newStructure</code> and the project's <code>oneBuilding</code> (<code>reference/history/projects.ts:204</code>); the imagery site item's <code>elsewhere</code> (a building there takes no image events and none of its site's lot events).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// scripts/history-page/record.ts
+export interface HistoryInput { /* the readers above, injectable */
+  cityCounts(): Map&lt;string, CityCount&gt;; // 'permit:&lt;number&gt;' → the list's completed netHomes and day
+}
+export function selectThings(input: HistoryInput, from: DayText, recordDate: DayText): Subject[];
+export function toThing(input: HistoryInput, s: Subject): Thing | null;
+export function buildRecord(input: HistoryInput, recordDate: DayText): HistoryRecord;
+// scripts/history-page/panel.ts
+export const PANEL_BUCKETS = 64;
+export function panelBuckets(input: HistoryInput, r: HistoryRecord): Map&lt;number, Record&lt;string, PanelThing[]&gt;&gt;;
+// scripts/history-page/report.ts
+export function historyReport(f: HistoryFile, city: Map&lt;string, CityCount&gt;): string; // markdown tables
+export interface YearRow { year: number; completed: number; altered: number; removed: number;
+  cityNew: number; cityAltered: number; cityRemoved: number }
+export function byYear(f: HistoryFile, city: Map&lt;string, CityCount&gt;): YearRow[];
+export function largestDifferences(f: HistoryFile, city: Map&lt;string, CityCount&gt;, n: number)
+  : { permit: string; ours: number; city: number }[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests on hand-made <code>DerivedItem</code>s (as <code>reference/history/*.spec.ts</code> build them): <code>selects buildings, demolitions and alterations with today's lots and an event from 2005, and cases with homes applied for and no building permit</code> (corrected 17 December 2026, on the coordinator's ruling: every case with homes applied for is taken, with or without a building permit, since the rules end its outline where the building begins and a building's Planning stages come from its case; the test is <code>... and cases with homes applied for, building permit or not</code>); <code>takes delivered from the first certificate, else the completed day</code>; <code>maps image events to the building, month-only kept as month</code>; <code>gives an elsewhere building no image events</code>; <code>makes an alteration with newStructure yes a building filed as an alteration</code>; <code>joins a oneBuilding group</code>; <code>keeps a figure left out as not homes out</code>; <code>reads the City's netHomes and day from the datasf-housing-production evidence's completed claims (an injected claim source), not the history figure</code>; <code>leaves city absent for a permit the list does not name</code>; <code>takes homesPermitted and the final certificate day</code>; <code>takes the record's date from the evidence manifest's datasf-permits-newcon retrieval</code>; <code>puts each project's claims, links, titles and quotes in its bucket</code>; report: <code>counts shared lots, survey and generator shapes, and things by look</code>; <code>prints completed, altered and removed homes by year beside the City's list's</code>; <code>lists the largest differences by permit</code>.</li>
+      <li id="t9-s2"><input type="checkbox"> Run them red, implement, run them green.
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/history-page/</code></pre>
+      </li>
+      <li id="t9-s3"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/history-page/record.ts scripts/history-page/record.spec.ts scripts/history-page/panel.ts scripts/history-page/panel.spec.ts scripts/history-page/report.ts scripts/history-page/report.spec.ts
+git commit -m "feat(history): the committed history into the page file's record part and panel buckets"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Shapes from the dataset, and the command (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/history-page/dataset.ts</code>, <code>tiles.ts</code>, <code>shapes.ts</code>, <code>cli.ts</code></li>
+      <li>Modify: <code>docs/dev/history-page.md</code> ("Building the file")</li>
+      <li>Test: <code>scripts/history-page/tiles.spec.ts</code>, <code>shapes.spec.ts</code>, <code>cli.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>collectDataPaths</code> (<code>scripts/data-local.ts:33</code>) and its fetch pattern; <code>decodeParcelChunk</code>; <code>generateForUnits</code>; <code>fnv1a32</code> (<code>src/lib/generator/index.ts:4</code>); the fixture's <code>buildings.pmtiles</code> for tests.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// scripts/history-page/dataset.ts
+export function datasetFiles(version: string, opts: { from?: string; dir?: string; cache: string })
+  : Promise&lt;{ manifest: Manifest; chunk(cellId: string): unknown; tiles: string }&gt;;
+// scripts/history-page/tiles.ts
+export function tileBuildings(pmtilesPath: string, lots: Set&lt;string&gt;)
+  : Promise&lt;Map&lt;string, { ring: [number, number][]; topM: number }[]&gt;&gt;; // max zoom, unioned per height
+// scripts/history-page/shapes.ts
+export const TILE_SURVEY_DAY: DayText; // cited in docs/dev/history-page.md
+export function buildShapes(r: HistoryRecord, lots: Map&lt;string, ParcelRecord&gt;,
+  tiles: Map&lt;string, { ring: [number, number][]; topM: number }[]&gt;, version: string): HistoryShapes;
+// scripts/history-page/cli.ts
+//   build [--from &lt;origin&gt; | --dataset &lt;dir&gt;] [--out &lt;dir&gt;]  → &lt;out&gt;/&lt;key&gt;/history.json, panel/&lt;n&gt;.json, report.md
+//   load-local &lt;dir&gt;  (Task 12)    upload &lt;dir&gt; [--really-upload]  (Task 12; without the flag it prints the plan and sends nothing)
+export function folderKey(historyJson: Uint8Array): string; // 16 hex of sha256
+// Corrected 17 December 2026: folderKey(files: { path: string; bytes: Uint8Array }[]): string,
+// over every served file (history.json, panel/*.json), not the report.</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests: <code>reads fixture-0's tile buildings by lot, one ring per height</code>; <code>unions a building split at a tile edge into one ring</code>; <code>takes the survey shape for a lone building delivered before the survey day</code>; <code>takes the generator's shape for one delivered after it, with homes and stories</code>; <code>takes the lot ring as a footprint when there are no homes</code>; <code>gives every building on a lot of two new buildings the generator's shape</code>; <code>encodes rings as delta decimetres that ringOf decodes</code>; <code>folderKey is the same for the same bytes</code> (corrected 17 December 2026: <code>folderKey is the same for the same served files, and leaves the report out</code>); <code>build writes history.json, the panel buckets and the report, deterministically</code> (twice on the hand inputs, equal bytes).</li>
+      <li id="t10-s2"><input type="checkbox"> Run them red, implement, run them green.
+        <pre><code data-lang="sh">npx vitest --run --project server scripts/history-page/</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Look up <code>TILE_SURVEY_DAY</code> once from USGS's metadata for <code>CA_SanFrancisco_1_B23</code> (one fetch, a generic user agent); write it and the link in "Building the file".</li>
+      <li id="t10-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/history-page/ docs/dev/history-page.md
+git commit -m "feat(history): shapes from the dataset's lots, tiles and generator, and the build command"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Build the real file and measure it (operator)</h2>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Build from production's published dataset into the workspace (reads only; nothing is uploaded).
+        <pre><code data-lang="sh">npx tsx scripts/history-page/cli.ts build --from https://sfhousing.mindlace.net --out .superpowers/sdd/2026-12-16-history-page.html/out</code></pre>
+        Expected: exit 0; the report printed.</li>
+      <li id="t11-s2"><input type="checkbox"> Measure: things drawn (about 20,000), <code>history.json</code> brotli-11 and gzip-9 size (aim under 3 MB), the largest panel bucket, the build time. Over 3 MB: report the record, shapes and largest fields' sizes to the controller and stop; the cut is the controller's call.</li>
+      <li id="t11-s3"><input type="checkbox"> Check the counts the spec relies on against the report: 2,323 delivered since 2005, 1,070 with no demolition, 296 of 1,397 demolitions with no count, 379 cleared lots with no later building, 153 lots with two or more deliveries, the shared lots, about 8,200 Planning outlines, the medians; the City's list's 3,610 alterations since 2005, net 7,009, and the counted alterations' total beside it. Where one differs, correct the spec's line with a dated note and <code>docs/dev/history-page.md</code>; a number that moves in <code>docs/model.md</code> moves in this commit.</li>
+      <li id="t11-s3b"><input type="checkbox"> Read the report's year table: completed, altered and removed homes by year beside the City's list's, and the largest differences by permit. The controller explains each large one (over 50 homes in a year, or over 30 on one permit) in <code>docs/dev/history-page.md</code> before going on: a reason in the record (the list counts a phase under another permit; a figure left out as not homes), or a rule fault, which goes back to Task 7 or 9 as a fix with a test. Expected today (measured 16 December 2026): the list lower on 201412234418, 201406259481 and 201602089004; demolitions within 2 of the list each.</li>
+      <li id="t11-s4"><input type="checkbox"> Write <code>src/lib/history/published.ts</code>: <code>export const PUBLISHED = { key: '&lt;key&gt;', datasetVersion: '2026-12-04-fd00b53d' } as const;</code> (the key the build printed; not uploaded; the gate keeps it unread outside development).</li>
+      <li id="t11-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/history/published.ts docs/dev/history-page.md docs/superpowers/specs/2026-12-15-history-page-design.html docs/model.md
+git commit -m "chore(history): the page file built from the committed history, measured"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Serving, the gate, the local loader and the upload command (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/server/data/serve.ts</code>, <code>src/routes/history-data/[key]/[...path]/+server.ts</code>, <code>src/lib/server/history-gate.ts</code>, <code>scripts/history-page/load.ts</code></li>
+      <li>Modify: <code>src/routes/data/[version]/[...path]/+server.ts</code> (body moved to <code>serve.ts</code>, behaviour unchanged), <code>wrangler.jsonc</code> (<code>HISTORY_PAGE: "off"</code> in both <code>vars</code>), <code>scripts/history-page/cli.ts</code>, <code>package.json</code> (<code>data:history</code>), <code>scripts/wrangler-config.spec.ts</code>, <code>docs/dev/data-serving.md</code>, <code>docs/dev/history-page.md</code> ("Serving and the gate")</li>
+      <li>Test: <code>src/routes/history-data/[key]/[...path]/server.spec.ts</code>, <code>src/lib/server/history-gate.spec.ts</code>, <code>scripts/history-page/load.spec.ts</code>, the data route's own <code>server.spec.ts</code> (unchanged)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/server/data/serve.ts
+export function serveObject(bucket: R2Bucket | undefined, key: string | null, request: Request,
+  path: string): Promise&lt;Response&gt;;
+// src/lib/server/history-gate.ts
+export const HISTORY_KEY_RE = /^[0-9a-f]{16}$/;
+export function historyOn(env: { HISTORY_PAGE?: string; ENVIRONMENT?: string }): boolean;
+export function historyKey(env: { HISTORY_KEY?: string; ENVIRONMENT?: string }): string; // override only in development
+export function historyDataKey(key: string, path: string): string | null; // 'history/&lt;key&gt;/&lt;path&gt;'
+// scripts/history-page/load.ts
+export function loadLocal(dir: string, key: string): void;         // into local R2, via putLocal
+export function uploadPlan(dir: string, key: string): { r2Key: string; bytes: number }[];
+export function upload(dir: string, key: string, o: { reallyUpload: boolean;
+  head: (k: string) =&gt; Promise&lt;boolean&gt;; put: (k: string, bytes: Uint8Array) =&gt; Promise&lt;void&gt; })
+  : Promise&lt;{ sent: string[] }&gt;; // reallyUpload false: put is never called</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests: <code>serves history.json under its key with immutable caching</code>; <code>404s a malformed key or a path with ..</code>; <code>404s the route when the gate is off</code>; <code>historyOn is on for "on" and for development, off otherwise</code>; <code>historyKey reads HISTORY_KEY only in development</code>; <code>loadLocal puts every file under history/&lt;key&gt;/</code> (an injected <code>putLocal</code>); <code>upload without --really-upload lists the keys and calls put not once</code> (an injected put that fails the test if called); <code>the cli without --really-upload sends nothing</code>; <code>upload refuses a key already published</code> (an injected head); <code>the cli has no default that sets reallyUpload</code>; <code>wrangler.jsonc has HISTORY_PAGE off in both environments</code>.</li>
+      <li id="t12-s2"><input type="checkbox"> Run them red, implement, run them green (the data route's spec unchanged).
+        <pre><code data-lang="sh">npx vitest --run --project server src/routes/history-data src/routes/data src/lib/server/history-gate.spec.ts scripts/history-page/load.spec.ts scripts/wrangler-config.spec.ts</code></pre>
+      </li>
+      <li id="t12-s3"><input type="checkbox"> <code>npm run types</code>, then <code>npm run check</code> passes. Write "Serving and the gate": what a merge does (staging at once, production at the next release, both off), and the owner's steps to turn it on (upload with <code>--really-upload</code>, then the var per environment). No task runs the command with that flag.</li>
+      <li id="t12-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/server/ src/routes/data src/routes/history-data wrangler.jsonc worker-configuration.d.ts scripts/history-page/ scripts/wrangler-config.spec.ts package.json docs/dev/data-serving.md docs/dev/history-page.md
+git commit -m "feat(history): serve the page file behind a gate, load it locally, plan its upload"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The page (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/routes/history/+page.server.ts</code>, <code>+page.svelte</code>; <code>src/lib/history/ui/HistoryHeadline.svelte</code>, <code>HistoryKey.svelte</code>, <code>HistoryPanel.svelte</code>, <code>FindAddress.svelte</code>; <code>src/lib/history/panel.ts</code>, <code>src/lib/history/copy.ts</code>, <code>src/lib/history/load.ts</code></li>
+      <li>Modify: <code>src/lib/timeline/Playhead.svelte</code> (<code>todayDay</code>), <code>src/lib/shell/layout.ts</code> (<code>/history</code> a full-height route), <code>src/routes/about/+page.server.ts</code>, <code>+page.svelte</code> (the link when on), <code>src/lib/attribution.ts</code> (NAIP, USDA; Copernicus Sentinel-2, with the year range read), <code>docs/dev/about.md</code>, <code>docs/dev/history-page.md</code> ("The page")</li>
+      <li>Test: <code>src/routes/history/page.svelte.spec.ts</code>, <code>src/lib/history/panel.spec.ts</code>, <code>src/lib/history/ui/*.svelte.spec.ts</code>, <code>src/lib/timeline/Playhead.svelte.spec.ts</code>, <code>src/routes/about/page.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>SimMap</code> (<code>onready</code>, <code>timelinePick</code>, <code>historyLots</code> = the feed's <code>hideLots</code>, sent once with the update), <code>SimMapHandle.applyTimeline</code>, <code>setTime</code>, <code>setBarMode('off')</code>, <code>setLotLooks</code>; <code>Playhead</code> (<code>src/lib/timeline/Playhead.svelte:24</code>); <code>MapKeyControl</code>; <code>useHeaderActions</code> (<code>src/lib/shell/header-actions.svelte.ts</code>); <code>Headline</code>, <code>historyFeed</code>, <code>parseHistoryFile</code>, <code>parsePanelBucket</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/history/load.ts
+export function loadHistory(key: string, fetch: typeof globalThis.fetch): Promise&lt;HistoryFile&gt;;
+export function loadPanel(key: string, bucket: number, fetch: typeof globalThis.fetch)
+  : Promise&lt;Record&lt;string, PanelThing[]&gt;&gt;; // memoised per bucket
+// src/lib/history/panel.ts
+export interface PanelView { name: string; homes: { stage: string; homes: number }[];
+  tracks: { planning: PanelRow[]; permit: PanelRow[] }; quietSince: DayText | null; note: string | null }
+export function panelView(p: Project, things: PanelThing[], f: HistoryFile, day: Day): PanelView;
+// src/lib/history/copy.ts — every word the page shows
+export const HEADLINE = { completed: (n: number) =&gt; `${fmt(n)} homes completed in the last 12 months`,
+  rest: (r: number, u: number, s: number) =&gt; `${fmt(r)} removed · ${fmt(u)} under way · ${fmt(s)} stalled` };
+export const KEY_ROWS: { look: string; label: string }[]; // Planning review, Approved, Permit issued,
+  // Building, Stalled, Completed, Stopped, Before, Demolition permitted, Cleared, Alteration
+export const NOTES = { notRecorded: 'What stood here is not recorded', stoodNotRecorded:
+  'A building stood here, shape not recorded', nextNotRecorded: 'What came next is not recorded',
+  shared: 'Shares its lot with a standing building', estimate: 'Floors estimated',
+  neverBegun: 'Approved, never begun', stalledSince: (d: string) =&gt; `Stalled since ${d}`,
+  quiet: (d: string) =&gt; `Not heard from since ${d}`, imagesOnly: 'Finished in images; no City record',
+  shape: 'Shape not recorded' };</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Write the failing tests: <code>opens at the record's date, paused, with the ruler from 2005</code>; <code>the headline reads the playhead's day</code> (hand file, three days, the four figures); <code>below sm shows the first figure and the rest on a tap</code>; <code>the key names every look with its swatch</code>; <code>a press on a slot opens its project's panel with both tracks</code>; <code>a panel image reading links to its image</code>; <code>a quiet project says since when</code>; <code>Find an address opens the same panel by keyboard</code>; <code>shows a retry line when the file fails and loads after Retry</code>; <code>a panel bucket failure says so in the panel and leaves the map</code>; <code>Today jumps to todayDay and Home to asOf</code> (Playhead, with <code>todayDay</code>; without it, today's behaviour unchanged); <code>/history 404s when the gate is off</code>; <code>About links /history only when on and credits NAIP and Copernicus Sentinel</code>.</li>
+      <li id="t13-s2"><input type="checkbox"> Run them red, implement, run them green.
+        <pre><code data-lang="sh">npx vitest --run --project client src/routes/history src/lib/history/ui src/lib/timeline/Playhead.svelte.spec.ts src/routes/about
+npx vitest --run --project server src/lib/history/panel.spec.ts</code></pre>
+      </li>
+      <li id="t13-s3"><input type="checkbox"> Write "The page" in the doc and the credits in <code>docs/dev/about.md</code>.</li>
+      <li id="t13-s4"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/routes/history src/lib/history src/lib/timeline/Playhead.svelte src/lib/timeline/Playhead.svelte.spec.ts src/lib/shell/layout.ts src/routes/about src/lib/attribution.ts docs/dev/about.md docs/dev/history-page.md
+git commit -m "feat(history): the /history page with its headline, key and panel"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Browser tests and accessibility (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>e2e/history.spec.ts</code>, <code>e2e/fixtures/history/&lt;key&gt;/</code> (<code>hand.json</code> as <code>history.json</code> and <code>hand-panel.json</code> as its bucket, written by a <code>cli.ts fixture</code> subcommand so the key is <code>folderKey</code>'s)</li>
+      <li>Modify: <code>scripts/history-page/cli.ts</code> (<code>fixture</code>), <code>playwright.config.ts</code> (<code>--var HISTORY_KEY:&lt;key&gt;</code>; the web server command also runs <code>npm run data:history -- e2e/fixtures/history</code>), <code>e2e/pages-a11y.spec.ts</code> (<code>/history</code>), <code>docs/dev/testing.md</code></li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Write <code>e2e/history.spec.ts</code> on fixture-0 and the hand file, with no calibration fetched (assert no request to <code>scenarios/</code>): <code>opens paused at the record's date</code>; <code>plays and the headline moves</code>; <code>scrubs to 2019 from both sides to the same picture</code> (the debug snapshot's <code>looksShown</code>, parts shown and <code>demolish.applied</code> equal, and the canvas pixels equal); <code>presses the stalled lot and opens its panel</code>; <code>finds an address and opens its panel by keyboard</code>; <code>passes the accessibility check open and with the panel</code> (<code>expectNoA11yViolations</code>, <code>e2e/helpers/a11y.ts:48</code>), chromium and mobile; <code>the simulation draws no lot looks</code> (<code>/</code> after Start: <code>looks</code> 0, <code>barMode</code> as today).</li>
+      <li id="t14-s2"><input type="checkbox"> Run it (port 4173 free; wait if not) and see it pass; then the existing map specs, unchanged.
+        <pre><code data-lang="sh">npx playwright test e2e/history.spec.ts e2e/pages-a11y.spec.ts
+npx playwright test e2e/map.spec.ts e2e/timelapse-render.spec.ts e2e/sim-timeline.spec.ts e2e/brush.spec.ts --project chromium</code></pre>
+      </li>
+      <li id="t14-s3"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add e2e/history.spec.ts e2e/fixtures/history scripts/history-page/cli.ts playwright.config.ts e2e/pages-a11y.spec.ts docs/dev/testing.md
+git commit -m "test(history): the page in the browser, scrubbing, the panel and accessibility"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: The chreode rule, the page in the bench, the docs (operator, with code)</h2>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Add to <code>chreode.config.ts</code>, before the <code>src/**</code> rule: <code>{ match: ['src/lib/history/**', 'src/routes/history/**', 'src/routes/history-data/**', 'scripts/history-page/**', 'e2e/fixtures/history/**'], triggers: ['lint', 'check', 'unit', 'e2e'] }</code> with a comment: the page, its file and its fixture; outside the dataset version. Check the plan: <code>npm run signoff -- --dry-run</code> lists no dataset or pipeline step for a change to these paths alone.</li>
+      <li id="t15-s2"><input type="checkbox"> Add a bench case <code>/history playback</code> to <code>e2e/bench/map-timeline.bench.ts</code>: <code>/history</code> on fixture-0 with the synthetic history of Task 4 written as a page file and served by <code>page.route</code>, played at 3× across 2005 to 2026 at zoom 15.5 and at the desktop default.</li>
+      <li id="t15-s3"><input type="checkbox"> On a quiet machine only, run the whole bench: every existing case and the new ones under 16.7 ms p95, the existing ones within the noise of the last row in <code>docs/dev/map-perf.md</code>.
+        <pre><code data-lang="sh">npm run bench:map</code></pre>
+        Record the run in <code>docs/dev/map-perf.md</code>.</li>
+      <li id="t15-s4"><input type="checkbox"> Read <code>docs/dev/history-page.md</code> through against the code and link it from <code>docs/dev/map-interfaces.md</code>. <code>docs/dev/reference-record.md</code> is not edited; the page doc points to it.</li>
+      <li id="t15-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add chreode.config.ts e2e/bench/map-timeline.bench.ts docs/dev/map-perf.md docs/dev/history-page.md docs/dev/map-interfaces.md
+git commit -m "chore(history): signoff rule for the page, the page in bench:map"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: The walk by eye, then hand-over (operator)</h2>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> Load the dataset and the built file into local R2 and start dev on its own port, with the real key.
+        <pre><code data-lang="sh">npm run data:local -- 2026-12-04-fd00b53d
+npm run data:history -- .superpowers/sdd/2026-12-16-history-page.html/out
+HISTORY_KEY=&lt;key&gt; npm run dev -- --port 5199</code></pre>
+      </li>
+      <li id="t16-s2"><input type="checkbox"> Walk each site at the days that change it, light and dark, desktop and 375 px, and save screenshots: 899 La Salle (permit issued 2015 and 2017; cleared and building August 2020; stalled slab from April 2024; Oakdale beside it); 526 Mission (each tower on its own days; the deck as a slab, no floors); 30 Van Ness (one building, drawn new; begun September 2022; paused, resumed, paused; slab under the outline); 399 Fremont and 65 Ocean (the next permit filed before the demolition; tape, sand, start in the right order); 1831 Broderick (the 2010 demolition, a school addition after: the lot stays cleared or shows the surveyed building, as the rule says). For each: what was expected, what showed, a screenshot.</li>
+      <li id="t16-s3"><input type="checkbox"> Anything wrong goes back to its task as a fix with a test, then the walk is repeated for that site.</li>
+      <li id="t16-s4"><input type="checkbox"> Commit the screenshots (jpg, under 300 KB each).
+        <pre><code data-lang="sh">git add docs/superpowers/plans/assets/2026-12-16-history-page/
+git commit -m "docs(history): the walk of six sites by eye"</code></pre>
+      </li>
+      <li id="t16-s5"><input type="checkbox"> Finish by the owner's standing practice, with no pause: <code>npm run signoff</code> (it merges <code>origin/main</code>, runs the steps, pushes and posts the status); open the pull request (<code>gh pr create --body-file</code>, body written to a temp file: the walk, the bench rows, the year table's explained differences, the owner's steps to turn the page on); once <code>chreode/signoff</code> is green, the controller merges it (the gate keeps <code>/history</code> a 404 on staging and production); then leave and remove the worktree. No upload and no <code>HISTORY_PAGE</code> change: both wait for the owner's word.</li>
+    </ol>
+  </section>
+
+  <section id="sec-self-review">
+    <h2>Self-review</h2>
+    <ul>
+      <li><strong>Spec coverage.</strong> Time, headline, panel (<code>#sec-layout</code>): Tasks 7, 13. Every row of <code>#tbl-looks</code> and every bullet under it: Tasks 2, 3, 6. Colours: Task 2. Counting: Task 7. The file and the map (<code>#sec-contract</code>): Tasks 5, 9 to 12. Tests (<code>#sec-page-tests</code>): Tasks 6 to 8 (hand-built), 14 (browser, accessibility, no calibration), 4 and 15 (bench, the simulation unchanged), 16 (the walk). Credits and docs (<code>#sec-builder</code>): Tasks 5 to 7, 10, 12, 13, 15. Production waits: Global Constraints, Tasks 12 and 16.</li>
+      <li><strong>Known facts in the dispatch.</strong> 30 Van Ness: Task 6 <code>draws 30 Van Ness's oneBuilding pair once</code>, Task 9. Oceanwide's towers: Task 9 (image events per building), Task 16. Never begun against stalled: Task 6, the panel's notes. La Salle's authorised days: the start rule, Task 6. 3590117's pair: Task 7. Old surveyed buildings: decisions, Task 6. Shapes: Task 10. <code>elsewhere</code>: Task 9. Credits: Task 13. Counts verified: this plan's spec commit and Task 11.</li>
+      <li><strong>Types.</strong> <code>HideEntry</code>, <code>LotLooks</code>, <code>LOT_LOOK</code>, <code>slotBuildDays</code>/<code>buildDays</code>, <code>BarMode 'off'</code> (Task 1, 2) are the names Tasks 4, 6, 8 and 13 use; <code>HistoryFile</code>, <code>NewBuilding</code>, <code>LotFacts</code>, <code>knownFrom</code> (Task 5) are the names Tasks 6 to 13 use; <code>CityCount</code> (Task 5) is what Tasks 7, 9 and 11 read, filled only from <code>allClaims</code> over <code>datasf-housing-production</code>.</li>
+      <li><strong>Amended 16 December 2026.</strong> Alterations count by the City's list (no repeat rule); buildings and demolitions fall back to it; Task 11 prints the year table beside it and the controller explains each large difference; image-read floors are the owner's decision; the upload sends nothing without <code>--really-upload</code>; Task 16 finishes with signoff, pull request, merge and the worktree removed. One open question remains: when to turn the page on.</li>
+    </ul>
+  </section>
+</article>

@@ -1,0 +1,14 @@
+import {DuckDBInstance} from '@duckdb/node-api';
+import fs from 'fs';
+const db=await (await DuckDBInstance.create(process.cwd()+'/l.duckdb')).connect(); await db.run('LOAD spatial');
+const q=async s=>(await db.runAndReadAll(s)).getRowObjectsJS().map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v=='bigint'?Number(v):v])));
+const era="case when built_min<1901 then '0 to 1900' when built_min<1915 then '1 1901-14' when built_min<1930 then '2 1915-29' when built_min<1946 then '3 1930-45' when built_min<1970 then '4 1946-69' when built_min<1990 then '5 1970-89' else '6 1990-2022' end";
+const base="units>=2 and built_max<=2022 and built_min>1700 and lot_m2<20000";
+console.table(await q(`select ${era} era, count(*) n, count(*) filter(units between 2 and 4) u2_4, count(*) filter(units between 5 and 29) u5_29, count(*) filter(units between 30 and 99) u30_99, count(*) filter(units>=100) u100, count(*) filter(units>=30 and lot_m2>=1500) big_lot, count(*) filter(units>=30 and stories between 7 and 12) s7_12, count(*) filter(units>=30 and stories>=13) s13, round(median(lot_m2/units) filter(units>=30),0) lot_per_home from lots where ${base} group by 1 order by 1`));
+console.table(await q(`select built_min y, count(*) n, count(*) filter(units>=30) big from lots where ${base} and built_min<1990 group by 1 order by 2 desc limit 8`));
+console.table(await q(`select count(*) filter(built_min<1901 and built_max>=1990) mixed, count(*) filter(units>=30 and nres=0) big_nores, count(*) filter(units>=30) big from lots where ${base}`));
+// measured shape of the big ones, by era
+const bx=process.cwd()+'/src/'+fs.readdirSync('src').find(f=>f.includes('boxes_boxes'));
+await db.run(`create or replace table big as select l.mapblklot id,l.units,l.stories,l.built_min,${era} era,m.g,ST_Area(m.g) a from lots l join ml m using(mapblklot) where ${base} and units>=30 and built_min>=1901`);
+await db.run(`create or replace table bigs as with f as (select b.id,f.id bid,ST_Intersection(f.g,b.g) g from big b join fp f on ST_Intersects(b.g,f.g) where ST_Area(ST_Intersection(f.g,b.g))>15 and ST_Area(ST_Intersection(f.g,b.g))/ST_Area(f.g)>0.3), x as (select f.id, b.src, b.base_m, b.height_m, ST_Area(case when b.geom is null then f.g else ST_Intersection(ST_GeomFromWKB(b.geom),f.g) end) ar from f join read_parquet('${bx}') b on b.bid=f.bid where b.src<>'front') select id, sum(ar) filter(src='base') foot, sum(ar*(height_m-base_m)/3.1) fa, max(height_m) top, count(*) filter(src='step') steps from x group by 1`);
+console.table(await q(`select era, count(*) lots, count(s.id) shaped, round(median(foot/a),2) cover, round(quantile_cont(fa/units,.25),0) m2_p25, round(median(fa/units),0) m2_med, round(quantile_cont(fa/units,.75),0) m2_p75, round(median(top/3.1),0) stories, count(*) filter(top>=42) over_42m, round(avg((steps>0)::int),2) stepped from big left join bigs s using(id) group by 1 order by 1`));

@@ -56,6 +56,7 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
 - `registerModel(mesh)` and `unregisterModel(model)`; unregistering also removes the model from every lot.
 - A write touches only its own owner's layer. `patch` leaves a field alone when it is `undefined`; `null` clears it.
 - The demolition pump and the generated buildings' controller write the sim layer: `set(id, { view: 'cleared' })` when a building replaces a lot, `reset` and `resetAll` to take it back. No lot state is a feature-state any more.
+- **The history page's hides** are the demolition pump's, so they write the sim layer too (a `HideEntry` with `until` is reset on its end day). SimMap's `historyLots` input, which under fill-extrusion moved those lots into their own filtered layer and a depth twin, adds nothing here: a hide is one texel and every lot draws in the one opaque pass, so no new owner, state bit or draw order is needed (map-interfaces.md "The history's hide lots").
 
 ## Models
 

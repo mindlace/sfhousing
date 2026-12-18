@@ -1,0 +1,359 @@
+<article>
+  <header>
+    <h1>A judge for simulated buildings</h1>
+    <p>Measure how much our simulated buildings look like the ones San Francisco has built since 1901, so that ways of shaping them can compete.</p>
+  </header>
+
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>Simulated construction looks much worse than the LiDAR-built city around it. Large projects look like no real development, and full-lot slabs of one height break immersion. Many ways of shaping buildings could fix this. The partner does not want to settle on one now. They want something that can say how San Francisco-like a set of simulated buildings is, and then to try strategies against it.</p>
+    <p>This spec covers the judge, the real buildings it learns from, the building parts that strategies can use, and a first comparison of strategies. Putting a winning strategy on the map is a later spec.</p>
+    <section id="sec-said">
+      <h3>What the partner asked for</h3>
+      <ul>
+        <li>Simulated buildings at least as good as the as-built ones, as silhouettes. No finer detail.</li>
+        <li>The number of homes decides the shape, not the other way round. The relation need not be linear. The lot also constrains it: a small lot goes vertical sooner.</li>
+        <li>A judge first, then several strategies, with no commitment to a mechanism yet.</li>
+        <li>Pieces cut by what they offer a building, not by size.</li>
+        <li>Imagery considered seriously as a source, if enough pixels can be tied to a lot.</li>
+        <li>San Francisco here means buildings from the Edwardian years on, above all to get more big residential ones. Prefer a large population; eccentric buildings are welcome.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals and limits</h2>
+    <section id="sec-goals-in">
+      <h3>Goals</h3>
+      <ul>
+        <li>One command scores a strategy and says what gives its buildings away.</li>
+        <li>The score is shown to work: real buildings pass, today's generator fails, and it agrees with the partner's eye.</li>
+        <li>Adding a strategy means writing one function. Adding a source of real shapes means writing one adapter.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-out">
+      <h3>Not in this work</h3>
+      <ul>
+        <li>Any change to the map, <code>src/lib/generator</code>, the dataset version or the number of homes in the forecast.</li>
+        <li>Choosing the final strategy.</li>
+        <li>Facades, materials or roof detail.</li>
+        <li>Sites of 20,000 m² or more as single lots. They are split into building lots first, and how is a question for the strategy spec.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-anti">
+      <h3>What would make this a failure</h3>
+      <ul>
+        <li>A judge that rewards the average building, so every strategy converges on the same safe box.</li>
+        <li>A judge that can be won by copying the answer.</li>
+        <li>A score nobody can explain or act on.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-found">
+    <h2>What a trial already showed</h2>
+    <p>A throwaway trial raster-mapped 623 real buildings from 1990 to 2021 onto their lots and gave each strategy the same lots and home counts. Strategies learned from one half of the buildings; the judge worked on the other. The judge was a random forest over 15 shape measures, plus lot area and home count. It scores how often it can tell a simulated building from a real one: 0.50 is a coin toss, 1.00 is always.</p>
+    <table id="tbl-trial">
+      <caption>Trial scores, mean of three seeds and both halves</caption>
+      <thead>
+        <tr><th scope="col">Judged against real buildings</th><th scope="col">All lots</th><th scope="col">30 homes or more</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Today's generator (simplified copy)</th><td>0.98</td><td>0.98</td></tr>
+        <tr><th scope="row">Wave function collapse tiles</th><td>0.93</td><td>0.93</td></tr>
+        <tr><th scope="row">Grown from 15 m pieces of real buildings</th><td>0.76</td><td>0.78</td></tr>
+        <tr><th scope="row">A whole real building refitted</th><td>0.76</td><td>0.72</td></tr>
+        <tr><th scope="row">A real building from a similar lot</th><td>0.74</td><td>0.77</td></tr>
+        <tr><th scope="row">Random halves of the real buildings</th><td>0.48 to 0.54</td><td>not run</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>The method works at both ends: real against real is a coin toss, and today's generator is nearly always caught. The strongest single sign is how its buildings meet the street.</li>
+      <li>It cannot yet separate the last three. The "similar lot" row reuses some buildings and gives them another lot's size, so 0.74 is not a clean floor.</li>
+      <li>An earlier run let the judge train on the buildings a strategy had copied. It scored real against real at 0.27, which is impossible for an honest test. The split between what a strategy may see and what the judge uses is therefore a hard rule here.</li>
+      <li>Real buildings use about 106 m² of floor per home in projects of 30 homes or more and 167 m² in projects of 3 to 9 (medians, LiDAR height over 3.1 m stories). Today's rules use 81 to 106 m² at every size.</li>
+    </ul>
+    <p>The trial's code and sketches are in <code>docs/superpowers/design/2026-12-16-massing-judge-trial/</code>.</p>
+  </section>
+
+  <section id="sec-flow">
+    <h2>How it fits together</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 250" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">Real buildings feed a library and a hidden set; strategies use the library, and the judge compares their output with the hidden set</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-pop"><rect x="10" y="100" width="130" height="44"/><text x="75" y="122">real buildings</text></g>
+        <g class="node" id="n-lib"><rect x="200" y="30" width="150" height="44"/><text x="275" y="52">library and parts</text></g>
+        <g class="node" id="n-hid"><rect x="200" y="170" width="150" height="44"/><text x="275" y="192">hidden buildings</text></g>
+        <g class="node" id="n-str"><rect x="410" y="30" width="130" height="44"/><text x="475" y="52">a strategy</text></g>
+        <g class="node" id="n-judge"><rect x="410" y="170" width="130" height="44"/><text x="475" y="192">measures, judge</text></g>
+        <g class="node result" id="n-rep"><rect x="610" y="170" width="130" height="44"/><text x="675" y="192">report</text></g>
+        <g class="node external" id="n-eye"><rect x="610" y="30" width="130" height="44"/><text x="675" y="52">blind pairs</text></g>
+        <g class="edge" data-from="n-pop" data-to="n-lib"><path d="M110 100V52H198"/></g>
+        <g class="edge" data-from="n-pop" data-to="n-hid"><path d="M110 144V192H198"/></g>
+        <g class="edge" data-from="n-lib" data-to="n-str"><path d="M350 52H408"/></g>
+        <g class="edge" data-from="n-hid" data-to="n-str"><path d="M320 170L440 76"/><text x="330" y="120">lot, homes</text></g>
+        <g class="edge" data-from="n-hid" data-to="n-judge"><path d="M350 192H408"/></g>
+        <g class="edge" data-from="n-str" data-to="n-judge"><path d="M475 74V168"/><text x="520" y="120">buildings</text></g>
+        <g class="edge" data-from="n-judge" data-to="n-rep"><path d="M540 192H608"/></g>
+        <g class="edge" data-from="n-eye" data-to="n-rep"><path d="M675 74V168"/><text x="715" y="120">checks</text></g>
+      </svg>
+      <figcaption>Figure 1. A strategy gets a hidden building's lot and number of homes, never its shape.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-population">
+    <h2>The real buildings</h2>
+    <p>The population is every lot under 20,000 m² with two or more homes, built from 1901 to 2022 and standing in the 2023 LiDAR. After the filters below, the assessor roll gives 30,386. Buildings are sized by floor area, measured from the LiDAR at 3.1 m a story, because a home has not always meant the same amount of floor.</p>
+    <table id="tbl-population">
+      <caption>Buildings by floor area and era, from the roll, after the filters</caption>
+      <thead>
+        <tr><th scope="col">Size band (floor area)</th><th scope="col">About, in homes today</th><th scope="col">1901 to 1945</th><th scope="col">1946 to 1989</th><th scope="col">1990 to 2022</th><th scope="col">All</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Under 500 m²</th><td>2 to 4</td><td>13,459</td><td>4,535</td><td>697</td><td>18,691</td></tr>
+        <tr><th scope="row">500 to 3,000 m²</th><td>5 to 29</td><td>7,454</td><td>2,769</td><td>639</td><td>10,862</td></tr>
+        <tr><th scope="row">3,000 to 10,000 m²</th><td>30 to 99</td><td>316</td><td>166</td><td>147</td><td>629</td></tr>
+        <tr><th scope="row">10,000 m² or more</th><td>100 or more</td><td>15</td><td>82</td><td>107</td><td>204</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><th scope="row">42 m or taller (about 13 stories)</th><td></td><td>14</td><td>42</td><td>35</td><td>91</td></tr>
+      </tfoot>
+    </table>
+    <p>Going back to 1901 takes the two larger bands from 254 buildings to 833, and those of them on lots of 1,500 m² or more from 154 to 390.</p>
+    <ul>
+      <li><strong>Old flats must not drown the rest.</strong> The two larger bands use every building. The two smaller ones draw up to 600 from each era, so each era counts alike there. That makes about 4,400 buildings in all.</li>
+      <li><strong>Shapes from every era, floor per home only from 1990 on.</strong> A strategy asked to match an older building gets the number of homes that floor area would hold today, not the number on the roll. Otherwise old buildings with very small homes would teach it to pack new ones.</li>
+      <li><strong>Homes, not hotels.</strong> Some of the roll's "homes" are hotel rooms, and some entries are offices with a few flats. A lot needs a residential roll entry or the roll's <code>RH</code> class, read here as residential hotel; the builder confirms that code's meaning.</li>
+      <li><strong>Years.</strong> 5,819 lots carry the year 1900 exactly, which looks like a stand-in for "old". Starting at 1901 leaves them out. A building keeps its roll year even if homes were added later.</li>
+      <li><strong>Keep the odd ones.</strong> A building leaves only for a data fault: no LiDAR shape, under 20% of the lot built on, or floor area per home outside 15 to 320 m². Each removal is counted by reason in the report. Shape is never a reason.</li>
+      <li><strong>Shape.</strong> For now, the LiDAR building boxes (<code>building-boxes</code>: <code>base</code>, <code>step</code> and <code>part</code>; false fronts left out) inside the lot's outline. They are read through one adapter, so a better source can replace them (see Better building shapes later).</li>
+      <li><strong>Frame.</strong> Each lot is turned so its longest street side is the front. A lot side is a street side when the ground just outside it belongs to no parcel.</li>
+      <li><strong>Homes and year.</strong> From the assessor roll summed over the lot's parcels, because it counts every home standing. The City's completion record adds only lots from 1990 on where the roll shows fewer than two homes (at most 111).</li>
+      <li><strong>Neighbours.</strong> Outlines and heights of the buildings on adjoining lots, for the in-place measures.</li>
+    </ul>
+    <aside data-kind="warning"><strong>Still thin at the top</strong> Only 91 buildings reach 42 m. Results for towers carry wide intervals and the report must show them.</aside>
+  </section>
+
+  <section id="sec-strategy">
+    <h2>What a strategy is</h2>
+    <p>A strategy is one function. It gets a lot (outline, which sides face streets, the neighbours' outlines and heights), a number of homes, a seed and the library. It returns a list of solids, each an outline with a bottom and top in metres and the stories between them, or nothing when it cannot fit the homes.</p>
+    <ul>
+      <li>Solids stand on the ground or wholly on solids below, as the map's renderer needs.</li>
+      <li>Outlines are clean: straight walls, no stair steps left by a working grid.</li>
+      <li>It learns only from the library it is given. Any curve or constant fitted to real buildings is fitted again for each library.</li>
+      <li>Today's generator keeps to 8 solids and 128 corners per lot, the load the map was tested with. The report counts buildings over either number; it does not fail them.</li>
+      <li>The same lot, homes, seed and library always give the same building.</li>
+    </ul>
+    <section id="sec-strategies">
+      <h3>The first four</h3>
+      <ol>
+        <li>Today's generator, the real one and not the trial's copy: <code>candidatesOf</code> (<code>src/lib/sim/choice/options.ts</code>) lists every building the lot can hold, and <code>generateForm</code> draws one, as the map does for a simulated project. Of the options nearest the wanted number of homes, the seed picks one, so every form shows up. Roof accents are left out.</li>
+        <li>A whole real building refitted, then floors added or removed.</li>
+        <li>Growth from 15 m pieces, as in the trial, as the baseline for the next one.</li>
+        <li>Growth from parts (below): lay parts from the street inward until every home has a place.</li>
+      </ol>
+      <p>Strategies 2 and 3 keep the trial's logic and gain only what the rules above ask: clean outlines, and curves refitted to the library. They are there to be compared, not polished. Wave function collapse was in the trial and the partner has dropped it.</p>
+    </section>
+  </section>
+
+  <section id="sec-parts">
+    <h2>Parts, cut by what they do</h2>
+    <p>The trial's 15 m pieces ignored what they were pieces of. Each real building is instead taken apart into the parts below. A part carries its size and what it offers and needs: homes held, stories, which sides have light, street frontage, and what it joins.</p>
+    <table id="tbl-parts">
+      <caption>Parts of a building</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">What it is</th><th scope="col">What it offers or needs</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Street bar</th><td>The length of building along a street side</td><td>Homes with street light; needs frontage</td></tr>
+        <tr><th scope="row">Deep block</th><td>A solid mass on a street, deeper than a bar both ways, so its middle is far from light</td><td>Homes round its edge, few in its middle; needs a wide lot</td></tr>
+        <tr><th scope="row">Side wing</th><td>A length running back from a street bar</td><td>Homes lit from a yard or court; joins a bar</td></tr>
+        <tr><th scope="row">Rear bar</th><td>A length along the back that meets no street</td><td>Homes lit from a court and the rear</td></tr>
+        <tr><th scope="row">Base</th><td>A low, deep floor plate under taller parts</td><td>Carries a tower or bars; few homes in its middle</td></tr>
+        <tr><th scope="row">Tower</th><td>A compact plate rising well above what it stands on</td><td>Many homes, light on all sides; needs a base or open ground</td></tr>
+        <tr><th scope="row">Stepped top</th><td>Upper stories smaller than those below</td><td>Trims homes to the number wanted</td></tr>
+        <tr><th scope="row">Court</th><td>Open ground or low roof enclosed on three sides or more</td><td>Light for the parts around it</td></tr>
+        <tr><th scope="row">Rear yard</th><td>Open ground along the back</td><td>Light for the rear; sets how deep the rest can go</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>The cut comes from the LiDAR levels, the street sides and the width of each wing, by written rules. No hand labelling.</li>
+      <li>Every square metre built belongs to exactly one part, so the parts rebuild the building.</li>
+      <li>A building that fits no rule is kept as one part named <code>other</code> and counted. The rules are good enough when <code>other</code> holds under 10% of built floor area in every size band. A deep block is named by a rule of its own and reported beside <code>other</code>; it is not a name for what is left over.</li>
+      <li>Each part also says how it may change: kept at its size, stretched, or repeated, with the range of sizes seen in real buildings. A building is then a short recipe of parts by level. The notation follows Proc-GS (<a href="https://arxiv.org/abs/2412.07660">arXiv 2412.07660</a>), which writes facades this way; here it is used for whole building volumes.</li>
+      <li>The judge uses the parts too, as measures: street bar depth, wing width, base height, tower plate, court width.</li>
+    </ul>
+  </section>
+
+  <section id="sec-judge">
+    <h2>The judge</h2>
+    <section id="sec-measures">
+      <h3>Measures</h3>
+      <p>Real and simulated buildings go through the same raster and the same measuring code, so neither can be told by how it was drawn.</p>
+      <ul>
+        <li><strong>On the lot:</strong> the trial's 15, such as lot coverage, number of roof levels, wall length for the area, enclosed court, and share built near the street, in the middle and at the rear.</li>
+        <li><strong>By part:</strong> the measures named above.</li>
+        <li><strong>In place:</strong> height against the neighbours, how far the front lines up with theirs, and depth against theirs.</li>
+      </ul>
+    </section>
+    <section id="sec-split">
+      <h3>Keeping the test honest</h3>
+      <ul>
+        <li>Real buildings are split into five groups by city block, so twins in one development stay together.</li>
+        <li>For each group in turn, strategies may use only the other four. The judge is trained and tested only within the hidden group, again split by block.</li>
+        <li>One judge is trained on all four size bands together and then scored band by band. Separate judges for small bands are biased: on pure noise they averaged 0.37 to 0.39 in the two larger bands, not 0.50.</li>
+        <li>A building a strategy could have copied is therefore never one the judge knows as real.</li>
+      </ul>
+    </section>
+    <section id="sec-scores">
+      <h3>Scores</h3>
+      <ul>
+        <li><strong>Telling apart.</strong> How often the judge can tell simulated from real, 0.50 to 1.00, lower is better. Reported for each size band; the headline is the plain mean of the four bands, so many small lots do not drown the large ones.</li>
+        <li><strong>Against each era.</strong> The same score against each era's buildings alone, so a strategy that only imitates 1915, or only 2015, shows.</li>
+        <li><strong>Variety.</strong> The share of hidden real buildings that have a simulated one about as close as their nearest real one. A strategy that always draws the safe box scores low. Real against real gives the figure to aim for.</li>
+        <li><strong>What gives it away.</strong> The measures that separate best, in plain words with both medians: "covers 80% of the lot; real ones cover 73%".</li>
+        <li><strong>With and without size.</strong> The same score with floor area, height and density left out, so a wrong amount of floor per home is not confused with a wrong shape.</li>
+        <li><strong>Sameness nearby.</strong> How often simulated buildings within 200 m of each other are near copies, against the same count for real ones.</li>
+      </ul>
+      <p>Every score has a 95% interval from resampling city blocks. Two strategies differ only when the interval of their difference leaves out zero; otherwise the report says "too close to call".</p>
+    </section>
+    <section id="sec-odd">
+      <h3>Odd buildings</h3>
+      <p>The judge scores sets, not single buildings. A single simulated building is flagged only when it is farther from every real one than 99% of real buildings are from their own nearest. Unusual but real-looking buildings pass.</p>
+    </section>
+    <section id="sec-guards">
+      <h3>Guards</h3>
+      <p>Each is a count beside the score. A strategy is marked unfit, whatever its score, when it breaks the first on more than 2% of its lots, or the second more than twice as often as real buildings do.</p>
+      <ul>
+        <li>Solids outside the lot, overlapping or unsupported.</li>
+        <li>Floor area per home outside the 5th to 95th percentile of 1990 to 2022 buildings in its size band. Real ones fall outside 10% of the time, so the limit is 20%.</li>
+        <li>Lots where it returned nothing.</li>
+        <li>Near copies: buildings that match one library building almost exactly. Reported, not failed, since refitting copies by design.</li>
+        <li>Median and slowest time per building.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-pairs">
+    <h2>The partner's eye</h2>
+    <p>A local page shows 40 pairs, one at a time: two grey silhouettes on the same lot among the same neighbours, one real and one simulated, in random order and position. The partner picks the real one or "can't tell". The lot's address and the strategy stay hidden until the end.</p>
+    <ul>
+      <li>Ten pairs for each of the four strategies. They are spread over the three larger size bands, where the complaint is.</li>
+      <li>The picks are saved as a small committed file, so a later judge can be checked against them.</li>
+      <li>A strategy's result is the share of its pairs where the partner was fooled; "can't tell" counts as half. The judge's scores for this check come from the same three bands.</li>
+      <li>The judge disagrees only when it clearly puts one strategy ahead of another and the partner clearly puts them the other way round, each by its 95% interval. Ten picks each cannot settle a strict order.</li>
+      <li>If it disagrees, the measures change, and the changed judge is checked on 40 new pairs. The old picks have then been used up.</li>
+    </ul>
+    <aside data-kind="note"><strong>Limit</strong> Ten pairs per strategy can show a large difference, not a small one. More pairs can be added with the same page.</aside>
+  </section>
+
+  <section id="sec-proof">
+    <h2>When the judge is good enough</h2>
+    <ol>
+      <li>Real against real scores 0.45 to 0.55 overall. In each band the interval holds 0.50, widened to 98.75% because four bands are checked at once. Copies of the real buildings, sent through every step a simulated building takes, score 0.45 to 0.55 overall and in each band.</li>
+      <li>Today's generator scores 0.90 or more overall.</li>
+      <li>Damage is noticed. Real buildings are spoiled on purpose: courts filled, roofs levelled to one height, fronts pushed off the street line, the building copied from a lot of another size. Only buildings the damage changes are counted, since most small ones have one roof level and no court. "Telling apart" rises and variety falls as more of the set is spoiled. For the first three kinds, the report names a measure of that kind among its top three.</li>
+      <li>It does not disagree with the partner's 40 pairs, as defined above.</li>
+    </ol>
+    <p>Only then are the four strategies compared and the result brought to the partner, who chooses what to take further.</p>
+  </section>
+
+  <section id="sec-imagery">
+    <h2>Imagery, as a test</h2>
+    <p>This comes after the judge passes, because the judge is what can say whether imagery helps.</p>
+    <table id="tbl-imagery">
+      <caption>Pixels on a lot</caption>
+      <thead>
+        <tr><th scope="col">Source</th><th scope="col">Pixel</th><th scope="col">Row lot, 230 m²</th><th scope="col">Corner site, 3,000 m²</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">NAIP (already used by the record)</th><td>60 cm</td><td>about 640</td><td>about 8,300</td></tr>
+        <tr><th scope="row">NOAA NGS mosaics, August 2022 and February 2025, CC0</th><td>25 cm</td><td>about 3,700</td><td>about 48,000</td></tr>
+        <tr><th scope="row">LiDAR heights (already held)</th><td>25 cm</td><td>about 3,700</td><td>about 48,000</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>First, a look.</strong> NOAA flew these for the shoreline and does not say they cover the inner city. Check the tiles before any other work; stop here if fewer than half the population's lots are covered.</li>
+      <li><strong>Two questions.</strong> On buildings the LiDAR already has, does a photo correct the plan, such as a court that is really a low roof? And how many buildings finished since the 2023 flight could it give an outline for? A photo gives no heights, so those could teach only how buildings sit on their lots.</li>
+      <li><strong>Tying pixels to a lot.</strong> Where there is LiDAR, take the pixels inside its roof outline, and accept a photo only when the visible roof edges line up with that outline within 1 m after one shift of the whole building. The photos were corrected with bare-ground heights, so tall buildings may lean out of place; those fail and are left out. For newer buildings, the roof edges must lie inside the lot and run along its street side within 2 m.</li>
+      <li><strong>Enough pixels.</strong> At least 1,000 accepted roof pixels, about 63 m² at 25 cm.</li>
+      <li><strong>How it is tested.</strong> By hand on 30 buildings from the two larger bands and up to 30 newer ones.</li>
+      <li><strong>Worth going on</strong> if it corrects the plan of at least 3 of the first 30, or gives a sound outline for at least 20 newer buildings.</li>
+    </ul>
+    <p>The answer is a short written finding. Using imagery for more than this test needs its own design.</p>
+  </section>
+
+  <section id="sec-meshes">
+    <h2>Better building shapes later</h2>
+    <p>Separate work may bring building meshes to the map. The judge is built so that a new source of real shapes replaces one part and leaves the rest alone.</p>
+    <ul>
+      <li><strong>One plain form.</strong> Each source has an adapter that turns a real building into the same thing: the height of the building over each point of its lot. Boxes, meshes and simulated solids all become this before anything is measured, cut into parts or drawn for the blind pairs.</li>
+      <li><strong>The same level of detail on both sides.</strong> A mesh has sloped roofs and small roof objects that our flat solids cannot have, and the judge would spot that at once. Real shapes are therefore simplified to what strategies can draw: flat roofs, with steps under one story and roof parts under 20 m² merged, and outlines tidied the way every strategy's are. The level is one setting. It rises when the map can draw simulated buildings with more detail, such as sloped roofs.</li>
+      <li><strong>Sources can be mixed.</strong> Each real building records its source. In the November roofer trial, meshes were better for houses but put spikes on downtown towers, so boxes may stay the better source for towers.</li>
+      <li><strong>A new source means a new baseline.</strong> Each report names its source and level. Scores from different ones are never compared: the four checks and every strategy are run again, which costs computing time and no new design. The partner's picks keep the shapes they were made on.</li>
+      <li><strong>Rights.</strong> A source may be used only if its terms allow shapes to be derived from it and published under the project's open data licence.</li>
+    </ul>
+  </section>
+
+  <section id="sec-where">
+    <h2>Where it lives</h2>
+    <ul>
+      <li>A new top-level <code>massing/</code> directory beside <code>reference/</code>, with one command, <code>npx tsx massing/cli.ts</code>: <code>build</code> (the population and its parts), <code>score</code> (one or more strategies), <code>pairs</code> (the page) and <code>proof</code> (the four checks).</li>
+      <li>It may import the generator and the pipeline's reading code. Nothing in <code>src/</code> or <code>pipeline/</code> imports it, held by a test as <code>reference/</code> is, so the dataset version never changes.</li>
+      <li>The population is built from the shared raw cache into a cache directory and is not committed. The committed files are the picks, the latest score report and a small test sample.</li>
+      <li>A signoff rule for <code>massing/**</code>: lint, check and unit, with <code>massing/</code> added to the test and type-check lists beside <code>reference/</code>. Scoring is a report, never a gate.</li>
+      <li>A new page, <code>docs/dev/massing-judge.md</code>, linked from <code>CLAUDE.md</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches considered</h2>
+    <table id="tbl-approaches">
+      <caption>Ways to judge</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Measured shapes and a classifier, checked by eye (picked)</th><td>Explains itself; runs on every attempt; the trial shows it works at both ends</td><td>Sees only what we measure</td></tr>
+        <tr><th scope="row">A vision model looking at rendered pictures</th><td>May notice things no measure covers</td><td>Slower; explains less; its idea of San Francisco comes from elsewhere. Added only if the first misses what the partner sees</td></tr>
+        <tr><th scope="row">Only the partner's eye</th><td>The real standard</td><td>Too slow to steer many attempts</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision</strong> The partner was shown the first approach with its guards, then widened the target to the Edwardian years on, with room for eccentric buildings, and raised no objection to the rest. Approving this document confirms the choice.</aside>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Calls made here, open to correction</h2>
+    <ul>
+      <li>Midcentury buildings are in, slabs and all, since the target runs from the Edwardians to now.</li>
+      <li>Two-home buildings count, and hotels do not.</li>
+      <li>Up to 600 small buildings from each era, and every large one.</li>
+      <li>The five groups split by city block, the four size bands, and every threshold above.</li>
+      <li>Forty blind pairs, none from the smallest band, and 40 more only if the judge has to change.</li>
+      <li>The judge's classifier is written in the repository, seeded, with no new dependency, as in the trial.</li>
+      <li>Growth from 15 m pieces stays in the first comparison to show whether cutting by purpose is what helps.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The raster's cell size (3 m in the trial; its stair-stepped walls argue for finer), as long as real and simulated share it.</li>
+      <li>The exact part-cutting rules and distances behind "near copy" and "close", set on library buildings only and written down.</li>
+      <li>The classifier's settings, fixed before strategies are compared.</li>
+      <li>How the pairs page draws silhouettes, if both sides are drawn the same way.</li>
+    </ul>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <ol>
+      <li>The population, the measures and the judge, with the first three checks on real, today's and damaged buildings.</li>
+      <li>The parts, and the measures that use them.</li>
+      <li>The four strategies and the report.</li>
+      <li>The blind pairs, then the comparison for the partner.</li>
+      <li>The imagery test.</li>
+    </ol>
+  </section>
+</article>

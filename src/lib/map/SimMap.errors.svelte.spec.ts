@@ -105,18 +105,20 @@ async function mount() {
   const events: Event[] = [];
   target.addEventListener('mapunsupported', (e) => events.push(e));
   const onready = vi.fn();
-  const screen = await render(SimMap, { target, props: { manifest, onready } });
+  const onfailed = vi.fn();
+  const screen = await render(SimMap, { target, props: { manifest, onready, onfailed } });
   const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
-  return { screen, root, onready, events };
+  return { screen, root, onready, onfailed, events };
 }
 
 describe('SimMap start-up errors', { timeout: 30_000 }, () => {
   it('a non-WebGL throw before the Map exists is an error, not "needs WebGL 2"', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     flags.styleThrows = true;
-    const { root, onready, events } = await mount();
+    const { root, onready, onfailed, events } = await mount();
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('error');
     await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    expect(onfailed).toHaveBeenCalledTimes(1);
     expect(page.getByText('This map needs WebGL 2').query()).toBeNull();
     expect(events).toHaveLength(0);
     expect(onready).not.toHaveBeenCalled();

@@ -75,9 +75,24 @@ export default defineConfig({
     // reference/ is outside the dataset version (pipeline/lib/version.ts PATHS); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
+    // massing/ is outside the dataset version too; its specs run in the server project.
+    { match: ['massing/**'], triggers: ['lint', 'check', 'unit'] },
     // Any other markdown is format-only. After the code-hash rules (a .md under pipeline/ or src/lib/data
     // is in the dataset code hash and needs the dataset step): the first matching rule wins.
     { match: ['**/*.md'], triggers: ['format'] },
+    // The history page, its file's builder and its fixture (docs/dev/history-page.md): outside the
+    // dataset version (pipeline/lib/version.ts PATHS), so no dataset or pipeline step. Before the
+    // src/**, e2e/** and scripts/** rules: the first matching rule wins.
+    {
+      match: [
+        'src/lib/history/**',
+        'src/routes/history/**',
+        'src/routes/history-data/**',
+        'scripts/history-page/**',
+        'e2e/fixtures/history/**'
+      ],
+      triggers: ['lint', 'check', 'unit', 'e2e']
+    },
     { match: ['src/**'], triggers: ['lint', 'check', 'unit', 'e2e'] },
     // fixture-0 is generated; pipeline/test/golden.test.ts compares it with the golden, so a
     // change here also runs test:pipeline. Before the e2e/** rule: the first matching rule wins.
@@ -187,7 +202,12 @@ export default defineConfig({
       },
       {
         name: 'server',
-        match: ['src/**/*.{test,spec}.ts', 'scripts/**/*.spec.ts', 'reference/**/*.spec.ts'],
+        match: [
+          'src/**/*.{test,spec}.ts',
+          'scripts/**/*.spec.ts',
+          'reference/**/*.spec.ts',
+          'massing/**/*.spec.ts'
+        ],
         // Wall-clock budgets measure the machine as much as the code: they live in the perf
         // projects (`npm run test:perf`, run by hand on an idle machine), not in signoff.
         ignore: [

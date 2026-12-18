@@ -1405,6 +1405,8 @@ describe('TimelineMode', () => {
   it('an open card is dimmed while stale and asks again once the refill covers its day', async () => {
     const s = await opened();
     await expect.poll(() => stub.props.timelinePick).toBeTruthy();
+    // The simulation never sends the history's hide lots.
+    expect('historyLots' in stub.props).toBe(false);
     stub.props.timelinePick!({ projectId: 'pr-1', parcelId: 'p1', x: 40, y: 40, kind: 'tap' });
     await expect.poll(() => w().all('parcelSummary')).toHaveLength(1);
     const req = w().lastOf('parcelSummary')!;

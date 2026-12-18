@@ -23,7 +23,10 @@ export const SLICE_IDS = 2000;
 /**
  * A slice closes once it holds this many cells (cells + removedCells). deck tessellates a
  * repacked cell on its next render at ~4.5 ms per 1500-parcel cell (measured, C5), so 4 cells
- * keep the per-frame tessellation around ≤ 20 ms and the frame gap within §4.12's 50 ms.
+ * keep the per-frame tessellation around ≤ 20 ms and the frame gap within §4.12's 50 ms. The
+ * timeline controller's install and re-encode slices also close at MAX_PARTS_PER_SLICE parts
+ * (`capSlices`), whichever comes first; the generated controller's (`planSlices`) close at this
+ * many cells or SLICE_IDS hide ids.
  */
 export const MAX_CELLS_PER_SLICE = 4;
 /**
@@ -35,6 +38,41 @@ export const MAX_CELLS_PER_SLICE = 4;
  * owner decision once measured.
  */
 export const SWAP_CELLS_PER_SLICE = 16;
+/**
+ * A timeline install or re-encode slice also closes once its cells hold this many parts
+ * (`capSlices`). The history's 3 km cells hold 130 to 4,700 parts, so 4 of them could overrun
+ * the 50 ms frame gap (52 ms measured); at this cap they go about 2 a frame (34 ms). A cell over
+ * the cap installs alone. Run swaps keep their own cell budget (SWAP_CELLS_PER_SLICE).
+ */
+export const MAX_PARTS_PER_SLICE = 6000;
+
+/**
+ * Groups units into slices in order: a slice closes at `maxCells` units, or before a unit whose
+ * parts would take it over `maxParts`. A unit over `maxParts` goes alone; a unit of 0 parts (a
+ * removed cell) counts against the cell cap only.
+ */
+export function capSlices<T>(
+  units: readonly T[],
+  partsOf: (u: T) => number,
+  maxCells: number,
+  maxParts: number
+): T[][] {
+  const out: T[][] = [];
+  let cur: T[] = [];
+  let parts = 0;
+  for (const u of units) {
+    const p = partsOf(u);
+    if (cur.length >= maxCells || (cur.length > 0 && parts + p > maxParts)) {
+      out.push(cur);
+      cur = [];
+      parts = 0;
+    }
+    cur.push(u);
+    parts += p;
+  }
+  if (cur.length > 0) out.push(cur);
+  return out;
+}
 
 /**
  * Splits an update into slices applied one per frame. A slice closes when it reaches

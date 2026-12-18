@@ -18,7 +18,10 @@ export function resetStubHandle(): void {
 }
 
 /** The stub's latest `view` prop (kept current by SimMapStub.svelte). */
-export const stubProps: { view: SimMapProps['view'] } = { view: undefined };
+export const stubProps: { view: SimMapProps['view']; historyLots: SimMapProps['historyLots'] } = {
+  view: undefined,
+  historyLots: undefined
+};
 
 export const stubHandle: SimMapHandle = {
   applyGenerated: () => {},
@@ -34,5 +37,6 @@ export const stubHandle: SimMapHandle = {
   setHalos: (o) => void halos.push(o),
   setBarMode: (mode) => void barModes.push(mode),
   pulseBuilt: () => {},
+  setLotLooks: () => {},
   collapseCredit: () => {}
 };

@@ -52,6 +52,11 @@ describe('wrangler.jsonc', () => {
     ]);
   });
 
+  it('has no HISTORY_PAGE flag in either environment', () => {
+    expect(config.vars).not.toHaveProperty('HISTORY_PAGE');
+    expect(config.env.staging.vars).not.toHaveProperty('HISTORY_PAGE');
+  });
+
   it('has no top-level alias', () => {
     expect(config).not.toHaveProperty('alias');
   });
