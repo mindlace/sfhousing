@@ -290,6 +290,50 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(same / pairs, `${same} of ${pairs} pairs agree`).toBeLessThan(0.8);
   });
 
+  it('at pitch 70 the layer asks for the far z12 tiles MapLibre’s own zoom rule would skip', async () => {
+    // At zoom 13 MapLibre's rule wants z < 12 for the far row and drops it. tileZoomToHorizon
+    // reaches coveringTiles only as an option its public type leaves out: if a
+    // MapLibre upgrade stopped forwarding it, the buildings would stop short of the horizon again.
+    const camera: CameraFrame = { center: AT, zoom: 13, pitch: 70, bearing: 0 };
+    const m = await mount({ camera, withMesh: false });
+    const asked = new Set<string>();
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    const post = worker.postMessage.bind(worker);
+    worker.postMessage = ((msg: { type: string; z: number; x: number; y: number }) => {
+      if (msg.type === 'tile') asked.add(`${msg.z}/${msg.x}/${msg.y}`);
+      post(msg);
+    }) as Worker['postMessage'];
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker
+    });
+    m.map.addLayer(layer);
+    for (let i = 0; i < 400; i++) {
+      await m.frame();
+      if (asked.size > 0 && layer.stats().pending === 0) break;
+    }
+    expect(layer.stats().pending).toBe(0);
+    const byDefault = new Set(
+      m.map
+        .coveringTiles({ tileSize: 512, minzoom: 12, maxzoom: 15 })
+        .map((id) => `${id.canonical.z}/${id.canonical.x}/${id.canonical.y}`)
+    );
+    const beyond = [...asked].filter((k) => !byDefault.has(k));
+    expect(beyond.length, `asked ${[...asked].join(' ')}`).toBeGreaterThan(0);
+    // Looking north: z12 tiles past the farthest row MapLibre's rule keeps (it wants z < 12 there).
+    const farthestDefault = Math.min(
+      ...[...byDefault].filter((k) => k.startsWith('12/')).map((k) => Number(k.split('/')[2]))
+    );
+    expect(
+      beyond.some((k) => k.startsWith('12/') && Number(k.split('/')[2]) < farthestDefault),
+      `beyond the default: ${beyond.join(' ')}; default: ${[...byDefault].join(' ')}`
+    ).toBe(true);
+  });
+
   it('a removed and re-added layer reports its pending tiles again', async () => {
     const m = await mount({ camera: TOP, withMesh: false });
     const calls: number[] = [];
