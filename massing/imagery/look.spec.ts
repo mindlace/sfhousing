@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { openDuck } from '../../pipeline/lib/duck';
 import type { Ring } from '../geom/frame';
 import { CannotRun } from '../lib/cannot-run';
-import { coverage, readTileIndex } from './look';
+import { coverage, parseSizes, readTileIndex, withSizes } from './look';
 
 function box(x0: number, y0: number, x1: number, y1: number): Ring {
   return [
@@ -210,5 +210,29 @@ describe('readTileIndex', () => {
     expect(tiles[0].bytes).toBe(12);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('sizes from a side file', () => {
+  it('reads a name and bytes per line, skipping blank lines and # comments', () => {
+    const sizes = parseSizes('# 2022\na.tif 1000\n\nb.tif\t2500\n');
+    expect([...sizes]).toEqual([
+      ['a.tif', 1000],
+      ['b.tif', 2500]
+    ]);
+  });
+
+  it('refuses a line without a whole number of bytes', () => {
+    expect(() => parseSizes('a.tif big')).toThrow(CannotRun);
+    expect(() => parseSizes('a.tif')).toThrow(CannotRun);
+    expect(() => parseSizes('a.tif -5')).toThrow(CannotRun);
+  });
+
+  it('gives each tile its size by name and leaves a tile the file does not name as it was', () => {
+    const sized = withSizes([TILE_A, TILE_B], new Map([['b.tif', 77]]));
+    expect(sized.map((t) => [t.name, t.bytes])).toEqual([
+      ['a.tif', 1000],
+      ['b.tif', 77]
+    ]);
   });
 });

@@ -4,13 +4,13 @@
 
 ## Commands
 
-| Command                                                                      | Does                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx tsx massing/cli.ts build [--force] [--write-sample]`                    | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`; prints `other`'s share of built floor per band (Parts). Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`).                |
-| `npx tsx massing/cli.ts score [<strategy>...] [--seed <n>] [--write-report]` | Each strategy (default every one in `STRATEGIES`) over the five folds, its run and score to `<cache root>/massing/runs/<population key>-<measures key>-<seed>/<strategy>.json.gz`, and the report with the real-against-real control beside it; `--write-report` also writes `massing/data/report.md`. Seed 0 by default.                |
-| `npx tsx massing/cli.ts pairs [--port <n>] [--new] [--file <path>]`          | The blind pairs page on `http://127.0.0.1:4180/` (Blind pairs): resumes the latest set in `massing/data/picks/`, `--new` starts another beside it, `--file` names one elsewhere. Exit 1 when the port is taken, 2 when the population or a strategy's seed-0 run for these measures is missing or the picks file no longer matches them. |
-| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, with a line saying check 4 is not built), one line per result; the first check that fails stops the run, exit 1.                                                                                                                                                                                 |
-| `npx tsx massing/cli.ts imagery look <tile-index>...`                        | Per tile index (shapefile, zipped shapefile, GeoPackage or GeoJSON): the population's lots one tile holds whole, of how many, the share, and the tiles holding at least one lot with names, sizes and their total. Exit 2 with no index, no population or an unreadable index.                                                           |
+| Command                                                                      | Does                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsx massing/cli.ts build [--force] [--write-sample]`                    | The real buildings into `<cache root>/massing/population/<key>/`; reused while the key holds, `--force` builds again; `--write-sample` writes `massing/test/sample.json`; prints `other`'s share of built floor per band (Parts). Exit 2 when a raw file does not match the lock (`npm run pipeline -- fetch --restore`).                                        |
+| `npx tsx massing/cli.ts score [<strategy>...] [--seed <n>] [--write-report]` | Each strategy (default every one in `STRATEGIES`) over the five folds, its run and score to `<cache root>/massing/runs/<population key>-<measures key>-<seed>/<strategy>.json.gz`, and the report with the real-against-real control beside it; `--write-report` also writes `massing/data/report.md`. Seed 0 by default.                                        |
+| `npx tsx massing/cli.ts pairs [--port <n>] [--new] [--file <path>]`          | The blind pairs page on `http://127.0.0.1:4180/` (Blind pairs): resumes the latest set in `massing/data/picks/`, `--new` starts another beside it, `--file` names one elsewhere. Exit 1 when the port is taken, 2 when the population or a strategy's seed-0 run for these measures is missing or the picks file no longer matches them.                         |
+| `npx tsx massing/cli.ts proof [--checks 1,2,3,4]`                            | The proof checks named (default 1 to 3, with a line saying check 4 is not built), one line per result; the first check that fails stops the run, exit 1.                                                                                                                                                                                                         |
+| `npx tsx massing/cli.ts imagery look [--sizes <file>] <tile-index>...`       | Per tile index (`--sizes` names a file of `<tile name> <bytes>` lines for an index with no sizes; shapefile, zipped shapefile, GeoPackage or GeoJSON): the population's lots one tile holds whole, of how many, the share, and the tiles holding at least one lot with names, sizes and their total. Exit 2 with no index, no population or an unreadable index. |
 
 ## The real buildings
 
@@ -273,4 +273,49 @@ From the first look at seed 0 (scratch picks, not the partner's): 15 of the 40 p
 
 `imagery look` (`massing/imagery/look.ts`) is the first step of the imagery test: before any image is fetched it asks whether NOAA's tile index covers the population's lots at all. `readTileIndex` reads an index with DuckDB's spatial extension and turns each tile's outline into EPSG:7131; a tile is named by its URL's file name (else a name column) and sized by a size column when the index has one (else `null`). `coverage` counts a lot covered when one tile holds its whole outline: every corner strictly inside, no side crossing the tile's, so a lot on a tile's edge or cut by it is not covered. A lot held by two tiles counts once and counts for both. The test stops when fewer than half the lots are covered.
 
-No mosaic has been looked at yet.
+### The look, 2026-12-17
+
+Both mosaics cover more than half the population, so the look does not stop the imagery test. The index files are kept in `<cache root>/massing/imagery/index/2022/` and `.../2025/`, each with a `sizes.txt` of the tile sizes. No image tile has been fetched.
+
+The limit: an index says a tile exists over a lot, not that it holds pixels there. NOAA flew shoreline lines, and a 3 km tile's square can be mostly empty inland. So the share is an upper bound until a tile is read.
+
+### 2022 mosaic
+
+Index `https://coastalimagery.blob.core.windows.net/digitalcoast/SanFranciscoCA_RGBN_2022_9784/tileindex_SanFranciscoCA_RGBN_2022.zip` (a zipped shapefile). The look covers 28,599 of 30,390 lots (94.1%) with 14 tiles, 6,080,661,498 bytes in all (6.08 GB). Sizes are from HTTP HEAD requests on each tile's `url` (the index has no size column); lots are held whole by the tile.
+
+| Tile                  | Bytes       | Lots  |
+| --------------------- | ----------- | ----- |
+| `543000e4182000n.tif` | 458,674,840 | 3,991 |
+| `543000e4185000n.tif` | 530,049,000 | 260   |
+| `546000e4182000n.tif` | 245,539,167 | 5,655 |
+| `546000e4185000n.tif` | 553,400,968 | 1,454 |
+| `549000e4176000n.tif` | 1,152,744   | 651   |
+| `549000e4179000n.tif` | 129,040,815 | 3,450 |
+| `549000e4182000n.tif` | 387,650,461 | 4,297 |
+| `549000e4185000n.tif` | 582,924,023 | 5,806 |
+| `552000e4176000n.tif` | 464,707,668 | 424   |
+| `552000e4179000n.tif` | 570,861,636 | 845   |
+| `552000e4182000n.tif` | 574,511,392 | 959   |
+| `552000e4185000n.tif` | 526,222,112 | 973   |
+| `555000e4176000n.tif` | 604,332,593 | 8     |
+| `555000e4179000n.tif` | 451,594,079 | 3     |
+
+### 2025 mosaic
+
+Index `https://coastalimagery.blob.core.windows.net/digitalcoast/SanFranciscoCA_RGBN_2025_10318/tileindex_SanFranciscoCA_RGBN_2025.zip` (a zipped shapefile). The look covers 27,762 of 30,390 lots (91.4%) with 13 tiles, 5,392,055,133 bytes in all (5.39 GB). Sizes are from HTTP HEAD requests on each tile's `url` (the index has no size column); lots are held whole by the tile.
+
+| Tile                  | Bytes       | Lots  |
+| --------------------- | ----------- | ----- |
+| `543000e4182000n.tif` | 446,694,088 | 3,939 |
+| `543000e4185000n.tif` | 421,889,324 | 253   |
+| `546000e4182000n.tif` | 231,682,755 | 5,604 |
+| `546000e4185000n.tif` | 541,856,604 | 1,403 |
+| `549000e4179000n.tif` | 100,170,804 | 3,418 |
+| `549000e4182000n.tif` | 367,030,226 | 4,261 |
+| `549000e4185000n.tif` | 575,051,429 | 5,760 |
+| `552000e4176000n.tif` | 400,431,410 | 416   |
+| `552000e4179000n.tif` | 580,849,753 | 811   |
+| `552000e4182000n.tif` | 531,962,393 | 940   |
+| `552000e4185000n.tif` | 450,733,720 | 946   |
+| `555000e4176000n.tif` | 391,678,268 | 8     |
+| `555000e4179000n.tif` | 352,024,359 | 3     |

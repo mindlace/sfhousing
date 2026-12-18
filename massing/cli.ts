@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -26,12 +26,12 @@ import { CHANGE_BY_KIND, cutParts, PART_RULES } from './parts/cut';
 import { fnv1a32 } from '../src/lib/generator/seed';
 import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
-import { coverage, readTileIndex } from './imagery/look';
+import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
 import { newPicksPath, openPicks, readPicks, servePairs } from './pairs/server';
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | proof [--checks 1,2,3,4] | imagery look <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -282,18 +282,26 @@ async function pairs(flags: string[]): Promise<number> {
 
 /** Prints, per tile index, how many population lots one tile holds whole and which tiles. */
 async function imagery(flags: string[]): Promise<number> {
-  const [sub, ...files] = flags;
-  if (sub !== 'look' || files.length === 0) {
-    console.error(`imagery takes: look <tile-index>...\n${USAGE}`);
+  const [sub, ...rest] = flags;
+  const files: string[] = [];
+  let sizesFile: string | undefined;
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--sizes') sizesFile = rest[++i];
+    else files.push(rest[i]);
+  }
+  if (sub !== 'look' || files.length === 0 || (rest.includes('--sizes') && !sizesFile)) {
+    console.error(`imagery takes: look [--sizes <file>] <tile-index>...\n${USAGE}`);
     return 2;
   }
+  if (sizesFile && !existsSync(sizesFile)) throw new CannotRun(`no sizes file at ${sizesFile}`);
+  const sizes = sizesFile ? parseSizes(readFileSync(sizesFile, 'utf8')) : new Map<string, number>();
   const lots = loadAllLots(
     massingCacheDir(),
     populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
   );
   for (const file of files) {
     if (!existsSync(file)) throw new CannotRun(`no tile index at ${file}`);
-    const result = coverage(lots, await readTileIndex(file));
+    const result = coverage(lots, withSizes(await readTileIndex(file), sizes));
     const known = result.tiles.filter((t) => t.bytes !== null);
     const totalBytes = known.reduce((sum, t) => sum + (t.bytes ?? 0), 0);
     const unsized = result.tiles.length - known.length;

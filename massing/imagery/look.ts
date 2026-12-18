@@ -182,3 +182,22 @@ export async function readTileIndex(file: string): Promise<TileOutline[]> {
     db.close();
   }
 }
+
+/** Sizes from a side file: a tile name and its bytes per line; blank lines and `#` lines skipped. */
+export function parseSizes(text: string): Map<string, number> {
+  const sizes = new Map<string, number>();
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    const parts = trimmed.split(/\s+/);
+    if (parts.length !== 2 || !/^\d+$/.test(parts[1]))
+      throw new CannotRun(`sizes file: not a tile name and a whole number of bytes: ${trimmed}`);
+    sizes.set(parts[0], Number(parts[1]));
+  }
+  return sizes;
+}
+
+/** The tiles with the size the side file gives their name; a tile it does not name keeps its own. */
+export function withSizes(tiles: TileOutline[], sizes: Map<string, number>): TileOutline[] {
+  return tiles.map((tile) => ({ ...tile, bytes: sizes.get(tile.name) ?? tile.bytes }));
+}

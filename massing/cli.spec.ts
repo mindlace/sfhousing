@@ -31,7 +31,10 @@ describe('the massing judge command line', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['imagery'])).toBe(2);
     expect(await main(['imagery', 'look'])).toBe(2);
-    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('look <tile-index>');
+    expect(await main(['imagery', 'look', '--sizes'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
+      'look [--sizes <file>] <tile-index>'
+    );
   });
 
   it('exits 2 with the message when a command cannot run', async () => {
