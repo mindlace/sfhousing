@@ -1,0 +1,157 @@
+import type { TileRef } from './types';
+
+export const MIN_TILE_Z = 12,
+  MAX_TILE_Z = 15,
+  MAX_IN_FLIGHT = 6;
+
+export const tileKey = (t: TileRef): string => `${t.z}/${t.x}/${t.y}`;
+
+const MB = 2 ** 20;
+
+/** 256 MB; 96 MB when deviceMemory ≤ 4 or the pointer is coarse. */
+export function cacheCapBytes(deviceMemory: number | undefined, coarse: boolean): number {
+  return coarse || (deviceMemory !== undefined && deviceMemory <= 4) ? 96 * MB : 256 * MB;
+}
+
+/** Least-recently-used cache sized by each value's `bytes`; eviction is the caller's call. */
+export class TileCache<T extends { bytes: number }> {
+  // Map iteration order is insertion order: re-inserting on use keeps the oldest first.
+  private readonly items = new Map<string, T>();
+  private total = 0;
+
+  constructor(private readonly capBytes: number) {}
+
+  get bytes(): number {
+    return this.total;
+  }
+
+  /** Marks the key used. */
+  get(key: string): T | undefined {
+    const v = this.items.get(key);
+    if (v !== undefined) {
+      this.items.delete(key);
+      this.items.set(key, v);
+    }
+    return v;
+  }
+
+  has(key: string): boolean {
+    return this.items.has(key);
+  }
+
+  set(key: string, v: T): void {
+    const old = this.items.get(key);
+    if (old !== undefined) {
+      this.total -= old.bytes;
+      this.items.delete(key);
+    }
+    this.items.set(key, v);
+    this.total += v.bytes;
+  }
+
+  /** Evicts least recently used until under the cap, never a key in `keep`; returns what it evicted. */
+  evict(keep: ReadonlySet<string>): T[] {
+    const out: T[] = [];
+    for (const [key, v] of this.items) {
+      if (this.total <= this.capBytes) break;
+      if (keep.has(key)) continue;
+      this.items.delete(key);
+      this.total -= v.bytes;
+      out.push(v);
+    }
+    return out;
+  }
+
+  values(): Iterable<T> {
+    return this.items.values();
+  }
+
+  clear(): T[] {
+    const out = [...this.items.values()];
+    this.items.clear();
+    this.total = 0;
+    return out;
+  }
+}
+
+export interface FramePlan {
+  draw: string[];
+  request: TileRef[];
+  cancel: TileRef[];
+}
+
+const parseKey = (key: string): TileRef => {
+  const [z, x, y] = key.split('/').map(Number);
+  return { z, x, y };
+};
+
+/**
+ * Wanted tiles → what to draw (loaded, else nearest loaded ancestor, else loaded children), what
+ * to request, what to cancel. Keeps the order of `want` and draws each key once. Pending tiles no
+ * longer wanted are cancelled and stop counting against `maxInFlight`; failed tiles are never
+ * requested again here.
+ */
+export function planFrame(
+  want: readonly TileRef[],
+  loaded: (key: string) => boolean,
+  pending: ReadonlySet<string>,
+  failed: ReadonlySet<string>,
+  maxInFlight = MAX_IN_FLIGHT
+): FramePlan {
+  const wantKeys = new Set(want.map(tileKey));
+  const cancel: TileRef[] = [];
+  for (const key of pending) if (!wantKeys.has(key)) cancel.push(parseKey(key));
+
+  const drawn = new Set<string>();
+  const draw: string[] = [];
+  const add = (key: string): void => {
+    if (drawn.has(key)) return;
+    drawn.add(key);
+    draw.push(key);
+  };
+
+  const request: TileRef[] = [];
+  let inFlight = pending.size - cancel.length;
+
+  for (const t of want) {
+    const key = tileKey(t);
+    if (loaded(key)) {
+      add(key);
+      continue;
+    }
+    // fall back to the nearest loaded ancestor, else loaded children, so panning shows no holes
+    let found = false;
+    for (let z = t.z - 1; z >= MIN_TILE_Z && !found; z--) {
+      const s = t.z - z;
+      const k = `${z}/${t.x >> s}/${t.y >> s}`;
+      if (loaded(k)) {
+        add(k);
+        found = true;
+      }
+    }
+    if (!found && t.z < MAX_TILE_Z)
+      for (let dy = 0; dy < 2; dy++)
+        for (let dx = 0; dx < 2; dx++) {
+          const k = `${t.z + 1}/${t.x * 2 + dx}/${t.y * 2 + dy}`;
+          if (loaded(k)) add(k);
+        }
+
+    if (!pending.has(key) && !failed.has(key) && inFlight < maxInFlight) {
+      request.push({ z: t.z, x: t.x, y: t.y });
+      inFlight++;
+    }
+  }
+  return { draw, request, cancel };
+}
+
+/** True when every corner of the tile's box (xy 0 or 8192, z 0 or topM) lies past fogEndW in clip w. */
+export function beyondFog(matrix: ArrayLike<number>, fogEndW: number, topM = 600): boolean {
+  // column-major: clip w = m[3] x + m[7] y + m[11] z + m[15]
+  for (const x of [0, 8192])
+    for (const y of [0, 8192])
+      for (const z of [0, topM]) {
+        const w = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15];
+        if (w <= fogEndW) return false;
+      }
+  return true;
+}
