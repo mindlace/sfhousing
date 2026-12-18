@@ -51,7 +51,7 @@ It needs a display. It does not run in the default `npx playwright test` sweep
 
 On a 2022 MacBook Air (M2) class machine at DPR 2:
 
-- **Pan cases** (`map-pan`'s representative and worst, and the three mesh lots cases): p95 frame
+- **Pan cases** (`map-pan`'s representative and worst, and the four mesh lots cases): p95 frame
   time ≤ **33.3 ms** (30 fps, `PAN_BAR_MS`). This is the owner's decision for now, taken with the
   mesh lots layer (2026-12); it is not a promise to stay at 30 fps.
 - **Timeline cases and the simulation pan** (`map-timeline`, `sim-timeline`): p95 ≤ **16.7 ms**
@@ -108,6 +108,7 @@ The bench turns both transit layers on itself (`transitLayersOn` in `e2e/bench/b
 | pan, representative               | 33.3 ms | 1201           | 8.3 ms      | 9.4 ms      | 1200        | 8.3 ms   | 8.9 ms   |
 | pan, worst                        | 33.3 ms | 1200           | 8.3 ms      | 8.5 ms      | 1200        | 8.3 ms   | 9.1 ms   |
 | mesh pan at the default camera    | 33.3 ms | —              | —           | —           | 1200        | 8.3 ms   | 9.1 ms   |
+| mesh pan at pitch 70              | 33.3 ms | —              | —           | —           | 1200        | —        | 9.0 ms   |
 | lot churn (5,000 lots a frame)    | 33.3 ms | —              | —           | —           | 1200        | 8.3 ms   | 9.1 ms   |
 | models (1,000 × 5,000 triangles)  | 33.3 ms | —              | —           | —           | 1201        | 8.3 ms   | 9.6 ms   |
 | timeline playback                 | 16.7 ms | 1201           | 8.3 ms      | 8.8 ms      | 1201        | 8.3 ms   | 9.3 ms   |
@@ -119,7 +120,7 @@ The bench turns both transit layers on itself (`transitLayersOn` in `e2e/bench/b
 | simulation docked pan             | 16.7 ms | 1201           | 8.3 ms      | 8.6 ms      | 1200        | 8.3 ms   | 9.8 ms   |
 | 2022 MacBook Air (M2), every case | —       | —              | —           | —           | —           | —        | —        |
 
-The M2 row is open: not yet recorded, and not a merge gate. Every timeline case sits within the run-to-run spread of the 2026-12-04 table (8.6 to 9.8 ms against 9.9 to 10.3 ms). The mesh pan at the default camera (zoom 13) is the z12–13 case: at 9.1 ms it is far under 33.3 ms, so the conditional fallback (fill-extrusion kept at zoom 12–13) did not apply.
+The pitch-70 row is the quiet re-run below (p50 not kept). The M2 row is open: not yet recorded, and not a merge gate. Every timeline case sits within the run-to-run spread of the 2026-12-04 table (8.6 to 9.8 ms against 9.9 to 10.3 ms). The mesh pan at the default camera (zoom 13) is the z12–13 case: at 9.1 ms it is far under 33.3 ms, so the conditional fallback (fill-extrusion kept at zoom 12–13) did not apply.
 
 Re-run the same evening after the fog fix (draw distance 5, tiles to the horizon, noise dither), live only, 18 passed; load 2.99 before and 16.3 after (other sessions started during), so ballpark: pan representative / worst 8.9 / 9.5 ms; mesh pan at the default camera 9.0 ms; **mesh pan at pitch 70 9.6 ms** (26 tiles, 5.24 M triangles); lot churn 9.8 ms; models 9.5 ms; timeline cases 8.6 to 9.5 ms; simulation docked pan 10.1 ms. A quiet re-run of the pan, mesh and parity benches (load 1.90 before, 2.77 after, 8 passed) is the record: pan representative / worst 9.1 / 8.9 ms; mesh pan at the default camera 9.2 ms; **mesh pan at pitch 70 9.0 ms**; lot churn 9.1 ms; models 9.2 ms.
 
@@ -181,7 +182,7 @@ tiles drawn and `triangles` the drawn tiles' triangles plus every model instance
 - **models**: the bench view, `loadSyntheticModel(5000)` assigned through the city layer to 1,000
   distinct drawn lots (the line prints `models=1000x5000`).
 
-The three cases are skipped unless `SFH_BENCH_DATASET` names a live dataset in local R2
+The four cases are skipped unless `SFH_BENCH_DATASET` names a live dataset in local R2
 (`npm run data:local -- <v>`): fixture-0 has 18 parcels, too few to load the mesh or to find 5,000
 lots.
 

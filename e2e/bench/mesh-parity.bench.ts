@@ -195,7 +195,7 @@ for (const scheme of ['light', 'dark'] as const) {
         scale: 'css',
         path: `${ASSETS}/fog-${name}-${scheme}.jpg`
       });
-      // Device pixels, for reading the band's 4×4 stipple (the JPEG at CSS scale blurs it).
+      // Device pixels, for reading the band's noise dither (the JPEG at CSS scale blurs it).
       await canvas.screenshot({ path: info.outputPath(`fog-${name}-${scheme}.png`) });
     }
   });
