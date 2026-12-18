@@ -230,7 +230,7 @@ The path control scored 0.50 overall (0.50 to 0.50) and 0.50 in every band, ever
 | `push-front`  |     4,448 | 0.60, 0.71, 0.92 | 0.76, 0.55, 0.14 | `builtNearStreet` 0.90, `frontLineUp` 0.84, `builtRear` 0.63 (a street measure)            |
 | `other-lot`   |     4,448 | 0.60, 0.69, 0.90 | 0.77, 0.57, 0.25 | `builtMiddle` 0.60, `builtNearStreet` 0.60, `courtWidth` 0.58 (no measure is named for it) |
 
-**The figure to aim for.** Real against real reads variety 0.49 (0.47 to 0.51), sameness nearby 0.3% and 24 of 2,220 odd, from `score refit` on the same population (the proof does not print it). A strategy's variety is as good as it comes near 0.49; each strategy's is in the recorded score run below.
+**The figure to aim for.** Real against real reads variety 0.49 (0.47 to 0.51), sameness nearby 0.3% (0.1% to 0.6%) and 24 of 2,220 odd, from `score refit` on the same population (the proof does not print it). A strategy's variety is as good as it comes near 0.49; each strategy's is in the recorded score run below.
 
 ### The recorded check 4
 
@@ -255,16 +255,16 @@ No pair of strategies disagrees. With 10 pairs a strategy the partner's interval
 
 ### The recorded score run
 
-`time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `113865d69`, 2026-12-17: exit 0, 6 min 52.8 s in all, on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots). The tables are in `massing/data/report.md` (telling apart by band, without size, by era, variety, sameness, odd, what gives it away, guards, every comparison over all bands and over the three larger bands, with the real-against-real control beside them).
+`time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `addaef509` (sameness intervals), 2026-12-17: exit 0, 7 min 47.0 s in all (the machine at a load of about 3.3), on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots). The tables are in `massing/data/report.md` (telling apart by band, without size, by era, variety, sameness, odd, what gives it away, guards, every comparison over all bands and over the three larger bands, with the real-against-real control beside them).
 
 | Strategy |    Time | Median a lot | Slowest lot       |
 | -------- | ------: | -----------: | ----------------- |
-| `today`  |  98.2 s |       0.9 ms | 4715013, 792 ms   |
-| `refit`  |  62.4 s |       0.9 ms | 3552048, 120 ms   |
-| `pieces` |  91.9 s |       2.0 ms | 7343001, 728 ms   |
-| `parts`  | 105.0 s |       1.6 ms | 7340001, 1,816 ms |
+| `today`  | 105.6 s |       0.9 ms | 4715013, 815 ms   |
+| `refit`  |  68.8 s |       1.0 ms | 3552048, 125 ms   |
+| `pieces` | 104.4 s |       2.2 ms | 4591A011*, 813 ms |
+| `parts`  | 121.9 s |       1.9 ms | 7340001, 2,125 ms |
 
-Run times, not scores, vary between runs: the slowest-lot times of an earlier run of the same code were 633, 122, 731 and 1,707 ms.
+Run times, not scores, vary between runs: the run before at `113865d69` read 98.2, 62.4, 91.9 and 105.0 s, medians 0.9, 0.9, 2.0 and 1.6 ms and slowest lots of 792, 120, 728 (7343001) and 1,816 ms, and one before that 633, 122, 731 and 1,707 ms. Every score is the same in both: only the sameness intervals are new, and "1 stories" reads "1 story".
 
 - Telling apart (all bands, lower is better, real against real 0.51): `today` 0.99, `pieces` 0.82, `parts` 0.76, `refit` 0.72. Over the three larger bands: 0.99, 0.82, 0.73, 0.69 (real against real 0.52).
 - Every pair of strategies is separated, over all bands and over the three larger bands: no interval holds zero. Each is also separated from real against real.

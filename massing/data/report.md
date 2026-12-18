@@ -88,13 +88,13 @@ Telling apart is how often the judge tells a simulated building from the real on
 
 Variety: the share of real buildings with a simulated one (of another block) no farther than their nearest real one. Sameness: the share of pairs within 200 m that are near copies. Odd: simulated buildings farther from every real one than 99% of real ones are from their own nearest.
 
-| Strategy | Variety | 95% interval | Sameness, simulated | Sameness, real | Odd |
-| --- | ---: | --- | ---: | ---: | ---: |
-| today | 0.11 | 0.10 to 0.12 | 0.2% | 0.2% | 22 of 4,448 |
-| refit | 0.37 | 0.36 to 0.39 | 0.1% | 0.2% | 78 of 4,448 |
-| pieces | 0.34 | 0.32 to 0.35 | 0.2% | 0.2% | 134 of 4,440 |
-| parts | 0.35 | 0.33 to 0.36 | 0.0% | 0.2% | 121 of 4,448 |
-| real against real | 0.49 | 0.47 to 0.51 | 0.2% | 0.3% | 24 of 2,220 |
+| Strategy | Variety | 95% interval | Sameness, simulated | 95% interval | Sameness, real | 95% interval | Odd |
+| --- | ---: | --- | ---: | --- | ---: | --- | ---: |
+| today | 0.11 | 0.10 to 0.12 | 0.2% | 0.1% to 0.2% | 0.2% | 0.1% to 0.4% | 22 of 4,448 |
+| refit | 0.37 | 0.36 to 0.39 | 0.1% | 0.0% to 0.1% | 0.2% | 0.1% to 0.4% | 78 of 4,448 |
+| pieces | 0.34 | 0.32 to 0.35 | 0.2% | 0.1% to 0.3% | 0.2% | 0.1% to 0.4% | 134 of 4,440 |
+| parts | 0.35 | 0.33 to 0.36 | 0.0% | 0.0% to 0.1% | 0.2% | 0.1% to 0.4% | 121 of 4,448 |
+| real against real | 0.49 | 0.47 to 0.51 | 0.2% | 0.1% to 0.3% | 0.3% | 0.1% to 0.6% | 24 of 2,220 |
 
 ## What gives it away
 
@@ -126,7 +126,7 @@ Variety: the share of real buildings with a simulated one (of another block) no 
 
 - rises to 4 stories; real ones: rises to 3 stories (0.64)
 - averages 4.0 stories where it is built; real ones: averages 3.0 stories where it is built (0.64)
-- 1 stories taller than its neighbours; real ones: 0.3 stories taller than its neighbours (0.64)
+- 1 story taller than its neighbours; real ones: 0.3 stories taller than its neighbours (0.64)
 - builds on 75% of the ground 7 to 14 m from the street; real ones: builds on 84% of the ground 7 to 14 m from the street (0.62)
 - builds on 75% of the ground within 7 m of the street; real ones: builds on 80% of the ground within 7 m of the street (0.59)
 
@@ -144,10 +144,10 @@ Real counts are the hidden real buildings of the lots that gave a building, unde
 
 | Strategy | Lots | Gave nothing | Errors | Invalid | Unreadable | Foreign sources | Floor per home outside | Real | Near copies | Real | Neighbour copies | Real | Over 8 solids | Over 128 corners | Staircases | Real | Median ms | Slowest ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| today | 4,448 | 0 | 0 | 0 | 0 | 0 | 544 | 158 of 1,477 | 0 | 4 | 65 | 471 | 0 | 0 | 1 | 19,035 | 0.9 | 792.0 |
-| refit | 4,448 | 0 | 0 | 0 | 0 | 0 | 591 | 158 of 1,477 | 2 | 4 | 27 | 471 | 72 | 447 | 13,351 | 19,035 | 0.9 | 120.1 |
-| pieces | 4,448 | 8 | 0 | 1 | 0 | 0 | 574 | 158 of 1,475 | 3 | 4 | 30 | 470 | 99 | 233 | 5,815 | 19,021 | 2.0 | 727.6 |
-| parts | 4,448 | 0 | 0 | 0 | 0 | 0 | 462 | 158 of 1,477 | 1 | 4 | 20 | 471 | 90 | 403 | 7,117 | 19,035 | 1.6 | 1816.0 |
+| today | 4,448 | 0 | 0 | 0 | 0 | 0 | 544 | 158 of 1,477 | 0 | 4 | 65 | 471 | 0 | 0 | 1 | 19,035 | 0.9 | 815.1 |
+| refit | 4,448 | 0 | 0 | 0 | 0 | 0 | 591 | 158 of 1,477 | 2 | 4 | 27 | 471 | 72 | 447 | 13,351 | 19,035 | 1.0 | 124.6 |
+| pieces | 4,448 | 8 | 0 | 1 | 0 | 0 | 574 | 158 of 1,475 | 3 | 4 | 30 | 470 | 99 | 233 | 5,815 | 19,021 | 2.2 | 813.3 |
+| parts | 4,448 | 0 | 0 | 0 | 0 | 0 | 462 | 158 of 1,477 | 1 | 4 | 20 | 471 | 90 | 403 | 7,117 | 19,035 | 1.9 | 2125.1 |
 
 Invalid lots of pieces by reason: overlapping solids 1.
 
