@@ -234,7 +234,7 @@ The path control scored 0.50 overall (0.50 to 0.50) and 0.50 in every band, ever
 
 ### The recorded check 4
 
-`npx tsx massing/cli.ts proof --checks 4` at the commit that adds the judged file (`2f38174cb`), 2026-12-17: check 4 passed, exit 0, 15.1 s, read from the judged file (the scores are the recorded score run's, kept, not made again). Picks `massing/data/picks/2026-12-18-building-boxes.json` (40 pairs, 10 a strategy, none can't tell; run `a56acd89…-e2f68c3a-0`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`). The lines after the judge line are, to the character, those of the first run at the commit that adds `pairs/agreement.ts`, which read the run files (15.0 s). Every line:
+`npx tsx massing/cli.ts proof --checks 4` at the commit that adds the code that keeps the judged file (`2f38174cb`; the file itself came in `6ab1875dc`), 2026-12-17: check 4 passed, exit 0, 15.1 s, read from the judged file (the scores are the recorded score run's, kept, not made again). Picks `massing/data/picks/2026-12-18-building-boxes.json` (40 pairs, 10 a strategy, none can't tell; run `a56acd89…-e2f68c3a-0`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`). The lines after the judge line are, to the character, those of the first run at the commit that adds `pairs/agreement.ts`, which read the run files (15.0 s). Every line:
 
 ```
 check 4 passed (15.1 s)
