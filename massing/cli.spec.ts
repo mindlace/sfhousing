@@ -27,6 +27,13 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('exits 2 for imagery without look and a tile index', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['imagery'])).toBe(2);
+    expect(await main(['imagery', 'look'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('look <tile-index>');
+  });
+
   it('exits 2 with the message when a command cannot run', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['build'])).toBe(2);

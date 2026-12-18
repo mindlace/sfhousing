@@ -15,6 +15,7 @@ import { proofCommand } from './proof/checks';
 import { realControl } from './proof/control';
 import {
   buildPopulation,
+  loadAllLots,
   loadPopulation,
   populationKey,
   POPULATION_RULES_VERSION,
@@ -25,11 +26,12 @@ import { CHANGE_BY_KIND, cutParts, PART_RULES } from './parts/cut';
 import { fnv1a32 } from '../src/lib/generator/seed';
 import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
+import { coverage, readTileIndex } from './imagery/look';
 import { newPicksPath, openPicks, readPicks, servePairs } from './pairs/server';
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | proof [--checks 1,2,3,4] | imagery';
+  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | proof [--checks 1,2,3,4] | imagery look <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -278,6 +280,39 @@ async function pairs(flags: string[]): Promise<number> {
   return new Promise<number>(() => {});
 }
 
+/** Prints, per tile index, how many population lots one tile holds whole and which tiles. */
+async function imagery(flags: string[]): Promise<number> {
+  const [sub, ...files] = flags;
+  if (sub !== 'look' || files.length === 0) {
+    console.error(`imagery takes: look <tile-index>...\n${USAGE}`);
+    return 2;
+  }
+  const lots = loadAllLots(
+    massingCacheDir(),
+    populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
+  );
+  for (const file of files) {
+    if (!existsSync(file)) throw new CannotRun(`no tile index at ${file}`);
+    const result = coverage(lots, await readTileIndex(file));
+    const known = result.tiles.filter((t) => t.bytes !== null);
+    const totalBytes = known.reduce((sum, t) => sum + (t.bytes ?? 0), 0);
+    const unsized = result.tiles.length - known.length;
+    console.log(
+      `${file}: ${result.covered} of ${result.of} lots covered (${(result.share * 100).toFixed(1)}%)`
+    );
+    for (const tile of result.tiles) {
+      console.log(
+        `  ${tile.name}  ${tile.bytes === null ? 'size not given' : `${tile.bytes} bytes`}  ${tile.lots} lots`
+      );
+    }
+    console.log(
+      `  ${result.tiles.length} tiles, ${totalBytes} bytes` +
+        (unsized ? ` (${unsized} without a size)` : '')
+    );
+  }
+  return 0;
+}
+
 /** Runs one command and returns the exit code: 0 ran, 1 a check or fetch failed, 2 could not run. */
 export async function main(argv: string[]): Promise<number> {
   const [command, ...flags] = argv;
@@ -286,6 +321,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'score') return await score(flags);
     if (command === 'pairs') return await pairs(flags);
     if (command === 'proof') return await proof(flags);
+    if (command === 'imagery') return await imagery(flags);
     console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);
     return 2;
   } catch (e) {

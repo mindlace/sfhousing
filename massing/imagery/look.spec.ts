@@ -1,0 +1,135 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { openDuck } from '../../pipeline/lib/duck';
+import type { Ring } from '../geom/frame';
+import { coverage, readTileIndex } from './look';
+
+function box(x0: number, y0: number, x1: number, y1: number): Ring {
+  return [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1]
+  ];
+}
+
+const TILE_A = { name: 'a.tif', bytes: 1000, ring7131: box(0, 0, 100, 100) };
+const TILE_B = { name: 'b.tif', bytes: null, ring7131: box(90, 0, 200, 100) };
+const TILE_FAR = { name: 'far.tif', bytes: 5, ring7131: box(1000, 1000, 1100, 1100) };
+
+describe('coverage', () => {
+  const lots = [
+    { id: 'in-a', outer7131: box(10, 10, 20, 20) },
+    { id: 'in-a-and-b', outer7131: box(92, 10, 98, 20) },
+    { id: 'in-b', outer7131: box(150, 10, 160, 20) },
+    { id: 'outside', outer7131: box(300, 10, 310, 20) },
+    { id: 'on-edge', outer7131: box(60, 10, 100, 20) },
+    { id: 'across-edge', outer7131: box(195, 10, 205, 20) }
+  ];
+
+  it('counts a lot covered only when one tile holds all of it', () => {
+    // in-a (A), in-a-and-b (A and B) and in-b (B) are held. outside has no tile; on-edge has a
+    // side on A's edge x = 100 and a corner outside B (x = 60); across-edge is cut by B's edge.
+    const result = coverage(lots, [TILE_A, TILE_B]);
+    expect(result.of).toBe(6);
+    expect(result.covered).toBe(3);
+    expect(result.share).toBeCloseTo(0.5, 12);
+  });
+
+  it('does not count a lot lying on a tile edge or cut by one', () => {
+    const edgeOnly = coverage(
+      [
+        { id: 'touching', outer7131: box(90, 10, 100, 20) },
+        { id: 'cut', outer7131: box(95, 10, 105, 20) }
+      ],
+      [TILE_A]
+    );
+    expect(edgeOnly.covered).toBe(0);
+    expect(edgeOnly.share).toBe(0);
+    expect(edgeOnly.tiles).toEqual([]);
+  });
+
+  it('counts a lot held by two tiles once and lists both tiles', () => {
+    const result = coverage([lots[1]], [TILE_A, TILE_B]);
+    expect(result.covered).toBe(1);
+    expect(result.of).toBe(1);
+    expect(result.tiles).toEqual([
+      { name: 'a.tif', bytes: 1000, lots: 1 },
+      { name: 'b.tif', bytes: null, lots: 1 }
+    ]);
+  });
+
+  it('lists only tiles that cover a lot, with their sizes, and keeps a missing size null', () => {
+    const result = coverage(lots, [TILE_FAR, TILE_B, TILE_A]);
+    expect(result.tiles).toEqual([
+      { name: 'a.tif', bytes: 1000, lots: 2 },
+      { name: 'b.tif', bytes: null, lots: 2 }
+    ]);
+  });
+
+  it('has a share of 0 for no lots', () => {
+    expect(coverage([], [TILE_A])).toEqual({ covered: 0, of: 0, share: 0, tiles: [] });
+  });
+});
+
+describe('readTileIndex', () => {
+  it('reads a GeoJSON index already in EPSG:7131, with names from the URL and sizes', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tile-index-'));
+    const file = join(dir, 'index.geojson');
+    const crs = { type: 'name', properties: { name: 'urn:ogc:def:crs:EPSG::7131' } };
+    const feature = (url: string, size: number | null, r: Ring) => ({
+      type: 'Feature',
+      properties: { URL: url, size },
+      geometry: { type: 'Polygon', coordinates: [[...r, r[0]]] }
+    });
+    writeFileSync(
+      file,
+      JSON.stringify({
+        type: 'FeatureCollection',
+        crs,
+        features: [
+          feature('https://example.test/data/1e2n.tif', 2048, box(1000, 2000, 4000, 5000)),
+          feature('https://example.test/data/3e4n.tif', null, box(4000, 2000, 7000, 5000))
+        ]
+      })
+    );
+    const tiles = await readTileIndex(file);
+    expect(tiles.map((t) => [t.name, t.bytes])).toEqual([
+      ['1e2n.tif', 2048],
+      ['3e4n.tif', null]
+    ]);
+    const xs = tiles[0].ring7131.map((p) => p[0]).sort((a, b) => a - b);
+    const ys = tiles[0].ring7131.map((p) => p[1]).sort((a, b) => a - b);
+    expect([xs[0], xs[xs.length - 1], ys[0], ys[ys.length - 1]]).toEqual([1000, 4000, 2000, 5000]);
+  });
+
+  it('turns a shapefile outline in another projection (EPSG:6339) into EPSG:7131', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tile-index-'));
+    const file = join(dir, 'tiles.shp');
+    // The tile as 7131 corners; the shapefile holds the same corners in EPSG:6339.
+    const corners7131: Ring = box(36000, 25000, 39000, 28000);
+    const db = await openDuck();
+    try {
+      const wkt = `POLYGON((${[...corners7131, corners7131[0]].map((p) => p.join(' ')).join(',')}))`;
+      await db.run(
+        `COPY (SELECT 'x.tif' AS name, ST_Transform(ST_GeomFromText('${wkt}'), 'EPSG:7131', 'EPSG:6339', always_xy := true) AS geom) ` +
+          `TO '${file}' (FORMAT GDAL, DRIVER 'ESRI Shapefile', SRS 'EPSG:6339')`
+      );
+    } finally {
+      db.close();
+    }
+    const [tile] = await readTileIndex(file);
+    expect(tile.name).toBe('x.tif');
+    expect(tile.bytes).toBeNull();
+    expect(tile.ring7131).toHaveLength(4);
+    // The two systems are rotated against each other, so match each corner to its nearest.
+    for (const corner of corners7131) {
+      const nearest = Math.min(
+        ...tile.ring7131.map((p) => Math.hypot(p[0] - corner[0], p[1] - corner[1]))
+      );
+      expect(nearest).toBeLessThan(0.01);
+    }
+  });
+});
