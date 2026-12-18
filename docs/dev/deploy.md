@@ -55,9 +55,7 @@ These are the GitHub Actions ones; nothing else is set there.
 
 Already set: `BETTER_AUTH_SECRET` as a secret on staging and on production, each with its own value (never share one between them); `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY` on staging and on production, each environment with its own key (see [Sign-in mail](#sign-in-mail)).
 
-In `wrangler.jsonc` `vars`, per environment: `ENVIRONMENT`, `AUTH_METHODS=magic-link,password,google,passkey` (the same in both), `SES_FROM` (needed even in mail log mode), `PUBLIC_APP_RELEASE` and `HISTORY_PAGE`.
-
-`HISTORY_PAGE` is `"off"` in both environments. `"on"` serves `/history` and its files; upload the page's file to R2 first ([history-page.md](history-page.md), "Turning the page on").
+In `wrangler.jsonc` `vars`, per environment: `ENVIRONMENT`, `AUTH_METHODS=magic-link,password,google,passkey` (the same in both), `SES_FROM` (needed even in mail log mode), and `PUBLIC_APP_RELEASE`.
 
 Each of these only switches a feature on, and is read through a typed cast of `platform.env`:
 

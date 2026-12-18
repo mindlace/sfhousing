@@ -2,11 +2,11 @@
 
 `/history` replays what was planned, built, stalled, cleared and demolished in San Francisco from 1 January 2005 to the record's date, on the simulation's map, ruler and key. It runs no simulation: a worker reads one page file, lays it out with the rules below, and the map draws it. Design: `docs/superpowers/specs/2026-12-15-history-page-design.html` (part 2); plan: `docs/superpowers/plans/2026-12-16-history-page.html`. The record the file is built from is described in [reference-record.md](reference-record.md).
 
-A ruling ("ruling", or R58, R64 and so on) is the owner's, of 16 or 17 December 2026; the numbered ones are listed in the plan's Global Constraints. The parts, in the order of this page: the page as a reader sees it; the page file and its contract; building the file from the committed history; serving it, the gate and turning the page on; the rules that turn the file into what the map draws; the map's input; how homes are counted; the hand-built file the tests read.
+A ruling ("ruling", or R58, R64 and so on) is the owner's, of 16 or 17 December 2026; the numbered ones are listed in the plan's Global Constraints. The parts, in the order of this page: the page as a reader sees it; the page file and its contract; building the file from the committed history; serving it and publishing a new file; the rules that turn the file into what the map draws; the map's input; how homes are counted; the hand-built file the tests read.
 
 ## The page
 
-`src/routes/history/+page.svelte`, behind the gate (`+page.server.ts`: a 404 while `historyOn` is false, else the key from `historyKey`). A full-height route (`isFullHeightRoute`): the map, the playhead under it and the headline pinned in the header. The words are `src/lib/history/copy.ts`.
+`src/routes/history/+page.svelte` (`+page.server.ts` gives the key from `historyKey`). A full-height route (`isFullHeightRoute`): the map, the playhead under it and the headline pinned in the header. The words are `src/lib/history/copy.ts`.
 
 **Loading.** A worker (`history.worker.ts`, a thin shell over `createHistoryHost` in `host.ts`, which Node tests drive) fetches and reads `history.json` (`loadHistory`), makes the plan once (`planOf`) for the map, the headline and the panels, runs `historyFeed` with it, and posts the feed with its typed arrays transferred, then the headline's four figures for every day of the ruler as one `Int32Array` (`headlineTable`; `HeadlineTable.at` on the page reads it). The page sends SimMap the update, the looks, the hide lots and the day once, with the bars off; "Loading the history…" shows until then, or until the map cannot start or stops (no WebGL 2, a start-up error, a lost context: SimMap's `onfailed`), when the map's own alert says so. A failed fetch, a file that does not read, a worker error before the headline, a headline that cannot be made or a failed manifest all give "The history couldn't load." with Retry: it starts a new worker when the headline is missing, and reads the manifest again when that failed; the map keeps what it has. The notice goes when a headline comes. A headline failure leaves the worker in use for panels. A worker that fails later fails only panels, which say so; their Retry starts a new worker and asks again. A panel the host cannot make is answered with nothing. On the real file the worker's work takes about a second.
 
@@ -32,7 +32,7 @@ A ruling ("ruling", or R58, R64 and so on) is the owner's, of 16 or 17 December 
 
 **The key.** `HistoryKey` in the map's Key control: each look with its swatch (`KEY_ROWS`, `KEY_SWATCH`), and beside Stalled, Demolition permitted and Cleared the mark the map draws for them from afar (a grey square, a striped diamond, a dotted disc). The last row, "Building on a shared or large lot", is the shared building's mark (ruling R69), which a flat building on a large lot also takes (R93). Then a link to "How homes are counted" below.
 
-**About.** When the gate is on, `/about` links `/history` under its line and credits the aerial photos and satellite images in Data and licences (`IMAGERY_CREDITS`, [about.md](about.md)). Off, nothing names the page (there is no sitemap).
+**About.** `/about` links `/history` under its line and credits the aerial photos and satellite images in Data and licences (`IMAGERY_CREDITS`, [about.md](about.md)).
 
 ## The page file
 
@@ -106,7 +106,7 @@ The record part is 8.65 MB raw (1.14 MB gzip), the shapes 3.46 MB (0.79 MB gzip)
 npx tsx scripts/history-page/cli.ts build [--from <origin> | --dataset <dir>] [--version <v>] [--out <dir>]
 ```
 
-It reads the committed history (`reference/data`) and one dataset, and writes `<out>/<key>/history.json`, `panel/<n>.json` and `report.md`. `--dataset` reads a built dataset folder (`pipeline/out/<v>`); otherwise the version (default: the tree's) is read from `<origin>` (default production) by plain GETs of its public files, as `scripts/data-local.ts` does, into `<cache root>/history-page/datasets/<v>/` (`SFH_CACHE_DIR`, else `~/.cache/sfhousing`), only the manifest, the parcel chunks and `buildings.pmtiles`; a file already there is not fetched again. `--out` defaults to `scratch/history-page/`, which git ignores; neither is an input to the dataset version. The file is checked against the contract before it is written. The build writes into a temporary folder beside `<out>/<key>` and renames it at the end, so a key's folder is whole or absent; a folder already there must hold the same files byte for byte (success), and anything else is an error that changes nothing. A tile file shorter than its header says, or a parcel chunk with another number of lots than the manifest gives, is refused: a cut-short copy, cached or not, is never read as fewer buildings. The command prints the key, each file's raw and gzipped size, the time and the peak memory. It uploads nothing; `load-local` and `upload` are under "Serving and the gate".
+It reads the committed history (`reference/data`) and one dataset, and writes `<out>/<key>/history.json`, `panel/<n>.json` and `report.md`. `--dataset` reads a built dataset folder (`pipeline/out/<v>`); otherwise the version (default: the tree's) is read from `<origin>` (default production) by plain GETs of its public files, as `scripts/data-local.ts` does, into `<cache root>/history-page/datasets/<v>/` (`SFH_CACHE_DIR`, else `~/.cache/sfhousing`), only the manifest, the parcel chunks and `buildings.pmtiles`; a file already there is not fetched again. `--out` defaults to `scratch/history-page/`, which git ignores; neither is an input to the dataset version. The file is checked against the contract before it is written. The build writes into a temporary folder beside `<out>/<key>` and renames it at the end, so a key's folder is whole or absent; a folder already there must hold the same files byte for byte (success), and anything else is an error that changes nothing. A tile file shorter than its header says, or a parcel chunk with another number of lots than the manifest gives, is refused: a cut-short copy, cached or not, is never read as fewer buildings. The command prints the key, each file's raw and gzipped size, the time and the peak memory. It uploads nothing; `load-local` and `upload` are under "Serving".
 
 ### The record from the committed history
 
@@ -145,15 +145,13 @@ It reads the committed history (`reference/data`) and one dataset, and writes `<
 
 `tileSurveyDay` is `2023-04-20` (`TILE_SURVEY_DAY`): the tiles' LiDAR is USGS 3DEP `CA_SanFrancisco_1_B23`, whose collection began on 20 April 2023, "collected in spring 2023" ([NOAA's record of it](https://www.fisheries.noaa.gov/inport/item/73386)); no end day is given. The earliest day is the safe one: a building completed after the flight would otherwise take the shape of what stood there before. A building completed later in 2023 takes the generator's shape, and the tile building on its lot is the old one.
 
-## Serving and the gate
+## Serving
 
 The served files of a key's folder, `history.json` and `panel/<n>.json`, sit in R2 at `history/<key>/<path>` and are served at `/history-data/<key>/<path>` (`src/routes/history-data/[key]/[...path]/+server.ts`) by the data route's own code (`serveObject`, `src/lib/server/data/serve.ts`): the same ranges, ETags and immutable caching ([data-serving.md](data-serving.md)). The key is 16 lowercase hex (`HISTORY_KEY_RE`); any other key, any other path (`report.md`, `..`) is a 404 `no-store` before R2 is read. `report.md` is never uploaded.
 
-The page reads the key in `src/lib/history/published.ts` (`PUBLISHED.key`); under `ENVIRONMENT=development` the var `HISTORY_KEY` overrides it (`historyKey`, `src/lib/server/history-gate.ts`), for e2e's fixture or a local build.
+The page reads the key in `src/lib/history/published.ts` (`PUBLISHED.key`); under `ENVIRONMENT=development` the var `HISTORY_KEY` overrides it (`historyKey`, `src/lib/server/history-key.ts`), for e2e's fixture or a local build.
 
-**The gate.** The var `HISTORY_PAGE` is `"off"` in both environments in `wrangler.jsonc`. The page and its files are served when it is `"on"`, or when `ENVIRONMENT` is `development` (dev, preview, e2e; the vite dev server counts too, as in the root layout) (`historyOn`). Off, `/history-data/...` answers as a path that does not exist: 404, `no-store`, so no cache keeps it once the gate opens.
-
-What a merge does: staging deploys at once and production at the next release ([deploy.md](deploy.md), "Release flow"), both with the gate off; nothing is uploaded, so `/history` and its files are 404s on both.
+The page and its files are served in every environment. A merge deploys staging at once and production at the next release ([deploy.md](deploy.md), "Release flow").
 
 ### Locally
 
@@ -161,22 +159,17 @@ What a merge does: staging deploys at once and production at the next release ([
 
 ### Uploading
 
-`npx tsx scripts/history-page/cli.ts upload <out>/<key>` prints each R2 key and its size and sends nothing. Only `--really-upload` sends, through `wrangler r2 object put --remote` to the bucket both environments share; it is the owner's step, and no test runs it. `load-local` and `upload` both refuse a folder whose name is not the key its served files give (`folderKey`), that lacks a panel bucket a project of `history.json` names, or that holds a file the page does not know; the file and each bucket are read against the contract first. The upload refuses a key whose `history.json` is already in the bucket, and sends `history.json` last, so an upload cut short never looks published and a rerun finishes it.
+`npx tsx scripts/history-page/cli.ts upload <out>/<key>` prints each R2 key and its size and sends nothing. Only `--really-upload` sends, through `wrangler r2 object put --remote` to the bucket both environments share, and no test runs it. `load-local` and `upload` both refuse a folder whose name is not the key its served files give (`folderKey`), that lacks a panel bucket a project of `history.json` names, or that holds a file the page does not know; the file and each bucket are read against the contract first. The upload refuses a key whose `history.json` is already in the bucket, and sends `history.json` last, so an upload cut short never looks published and a rerun finishes it.
 
-### Turning the page on
+### Publishing a new file
 
-The owner's, in this order:
+A new file is a new key; the old key stays in the bucket.
 
-1. Build the file on the published dataset and check that its key is `PUBLISHED.key`: `npx tsx scripts/history-page/cli.ts build --version <PUBLISHED.datasetVersion> --out <dir>`. If the key differs (the committed history or the rules have moved since), set `PUBLISHED.key` to the new key in a commit and merge it before step 3.
+1. Build the file on the published dataset: `npx tsx scripts/history-page/cli.ts build --version <PUBLISHED.datasetVersion> --out <dir>`.
 2. Upload it: `npx tsx scripts/history-page/cli.ts upload <dir>/<key>`, read the plan, then the same with `--really-upload` (needs wrangler logged in to the account).
-3. Set `HISTORY_PAGE` to `"on"` in `env.staging.vars` of `wrangler.jsonc`, merge, and look at staging.
-4. Set it to `"on"` in the top-level `vars`, merge, and cut a release for production.
+3. Set `PUBLISHED` (`src/lib/history/published.ts`) to the new key in a commit.
 
-`scripts/wrangler-config.spec.ts` takes `"on"` or `"off"` and nothing else (ruling R95), so these steps pass signoff; that the merge leaves the page off is for review to see.
-
-A new file later is a new key: upload it, then change `PUBLISHED` in a commit. The old key stays in the bucket.
-
-Turning the page off again (`"off"`, merge, release) is not immediate. `/history` is a 404 from the deploy, but files already served were sent as immutable for a year: browsers keep them, and the worker's response cache (`caches.default`, [data-serving.md](data-serving.md), "Caching") answers for them before the route's gate is read, so they may be served for a while.
+The upload happens before the branch's signoff, so staging works the moment the branch merges; production gets it with the next release.
 
 ## The rules
 

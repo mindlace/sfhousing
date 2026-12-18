@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PUBLISHED } from '$lib/history/published';
-import { gateEnvOf, historyDataKey, historyKey, historyOn, HISTORY_KEY_RE } from './history-gate';
+import { historyDataKey, historyEnvOf, historyKey, HISTORY_KEY_RE } from './history-key';
 
-describe('the history page gate', () => {
-  it('historyOn is on for "on" and for development, off otherwise', () => {
-    expect(historyOn({ HISTORY_PAGE: 'on', ENVIRONMENT: 'production' })).toBe(true);
-    expect(historyOn({ HISTORY_PAGE: 'on', ENVIRONMENT: 'staging' })).toBe(true);
-    expect(historyOn({ HISTORY_PAGE: 'off', ENVIRONMENT: 'development' })).toBe(true);
-    expect(historyOn({ ENVIRONMENT: 'development' })).toBe(true);
-    expect(historyOn({ HISTORY_PAGE: 'off', ENVIRONMENT: 'production' })).toBe(false);
-    expect(historyOn({ HISTORY_PAGE: 'off', ENVIRONMENT: 'staging' })).toBe(false);
-    expect(historyOn({ HISTORY_PAGE: 'ON', ENVIRONMENT: 'production' })).toBe(false);
-    expect(historyOn({ HISTORY_PAGE: 'true', ENVIRONMENT: 'production' })).toBe(false);
-    expect(historyOn({ HISTORY_PAGE: '', ENVIRONMENT: '' })).toBe(false);
-    expect(historyOn({})).toBe(false);
-  });
-
+describe('the history page key', () => {
   it('historyKey reads HISTORY_KEY only in development', () => {
     const key = 'abcdef0123456789';
     expect(historyKey({ HISTORY_KEY: key, ENVIRONMENT: 'development' })).toBe(key);
@@ -30,12 +17,11 @@ describe('the history page gate', () => {
     expect(PUBLISHED.key).toMatch(HISTORY_KEY_RE);
   });
 
-  it('gateEnvOf counts the vite dev server as development and keeps only strings', () => {
-    const deployed = { HISTORY_PAGE: 'off', ENVIRONMENT: 'production', HISTORY_KEY: 7 };
-    expect(gateEnvOf(deployed, false)).toEqual({ HISTORY_PAGE: 'off', ENVIRONMENT: 'production' });
-    expect(gateEnvOf(deployed, true).ENVIRONMENT).toBe('development');
-    expect(gateEnvOf(undefined, false)).toEqual({});
-    expect(historyOn(gateEnvOf(deployed, false))).toBe(false);
+  it('historyEnvOf counts the vite dev server as development and keeps only strings', () => {
+    const deployed = { ENVIRONMENT: 'production', HISTORY_KEY: 7 };
+    expect(historyEnvOf(deployed, false)).toEqual({ ENVIRONMENT: 'production' });
+    expect(historyEnvOf(deployed, true).ENVIRONMENT).toBe('development');
+    expect(historyEnvOf(undefined, false)).toEqual({});
   });
 
   it('historyDataKey takes a key and a served path only', () => {

@@ -1,5 +1,5 @@
 /**
- * The page file into R2 (docs/dev/history-page.md, "Serving and the gate"): `load-local` into the
+ * The page file into R2 (docs/dev/history-page.md, "Serving"): `load-local` into the
  * local bucket, and `upload`, which prints its plan and sends nothing unless `--really-upload` is
  * given. Both take a key's folder as the build writes it (`<out>/<key>/`) and send its served files
  * only, `history.json` and `panel/<n>.json`, to `history/<key>/<path>`; the report stays here.

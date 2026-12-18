@@ -16,14 +16,11 @@
   let {
     level,
     datasetVersion,
-    manifest,
-    imagery = false
+    manifest
   }: {
     level: 2 | 3;
     datasetVersion: string;
     manifest: ManifestSources | null;
-    /** The history page is on: credit the aerial photos and satellite passes its record read. */
-    imagery?: boolean;
   } = $props();
 
   const sub = $derived(`h${level + 1}`);
@@ -159,13 +156,11 @@
     {#if cars}
       <li>{cars}</li>
     {/if}
-    {#if imagery}
-      {#each IMAGERY_CREDITS as credit (credit.url)}
-        <li>
-          <a class="underline" href={credit.url} rel="noopener noreferrer">{credit.text}</a>.
-        </li>
-      {/each}
-    {/if}
+    {#each IMAGERY_CREDITS as credit (credit.url)}
+      <li>
+        <a class="underline" href={credit.url} rel="noopener noreferrer">{credit.text}</a>.
+      </li>
+    {/each}
     <li>
       Derived data files under <code>/data/</code> that incorporate OpenStreetMap or Overture data are
       made available under the ODbL 1.0.
