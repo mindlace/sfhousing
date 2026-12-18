@@ -11,9 +11,8 @@ import type { ParcelId } from '$lib/data/parcel';
 import type { Theme } from '../types';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
-  FOG_END_FRAC,
-  FOG_START_FRAC,
   fadeForZoom,
+  fogRange,
   lightUniform,
   meshLook,
   type LightInput,
@@ -237,7 +236,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const want: TileRef[] = [];
     if (map.getZoom() >= MIN_TILE_Z) {
       const seen = new Set<string>();
-      const fogEnd = FOG_END_FRAC * input.farZ;
+      const fogEnd = fogRange(this.#centreW(input))[1];
       for (const id of map.coveringTiles({
         tileSize: 512,
         minzoom: MIN_TILE_Z,
@@ -479,11 +478,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(p.u.u_existing, look.existing);
     gl.uniform3fv(p.u.u_replaced, look.replaced);
     gl.uniform3fv(p.u.u_palette, look.palette);
-    gl.uniform2f(
-      p.u.u_fog,
-      this.#fog ? FOG_START_FRAC * input.farZ : 0,
-      this.#fog ? FOG_END_FRAC * input.farZ : 0
-    );
+    const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
+    gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
     gl.uniform3fv(p.u.u_fogColor, look.fog);
     gl.uniform1f(p.u.u_fade, fadeForZoom(map.getZoom()));
   }
@@ -491,6 +487,18 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #matrix(input: CustomRenderMethodInput, t: TileRef): Float32Array {
     const m = input.getProjectionData({ tileID: { wrap: 0, canonical: t } }).mainMatrix;
     return m instanceof Float32Array ? m : new Float32Array(m);
+  }
+
+  /** The camera-to-centre distance: clip w of the map centre on the ground. */
+  #centreW(input: CustomRenderMethodInput): number {
+    const { lng, lat } = this.#map!.getCenter();
+    const n = 2 ** MAX_TILE_Z;
+    const mx = ((lng + 180) / 360) * n;
+    const r = (lat * Math.PI) / 180;
+    const my = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
+    const t = { z: MAX_TILE_Z, x: Math.floor(mx), y: Math.floor(my) };
+    const m = this.#matrix(input, t);
+    return m[3] * (mx - t.x) * MAPLIBRE_EXTENT + m[7] * (my - t.y) * MAPLIBRE_EXTENT + m[15];
   }
 
   /** The tile without marking it used. */

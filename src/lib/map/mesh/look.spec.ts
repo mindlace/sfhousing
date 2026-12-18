@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOKENS } from '../palette';
 import { skySpec } from '../style';
-import { fadeForZoom, lightUniform, meshLook, tokenRgb } from './look';
+import { fadeForZoom, fogRange, lightUniform, meshLook, tokenRgb } from './look';
 
 describe('mesh look', () => {
   it('highlight is the rgba token composited over existing', () => {
@@ -53,5 +53,14 @@ describe('mesh look', () => {
   });
   it('fade is 0 at z12, 0.5 at z12.5, 1 from z13', () => {
     expect([11, 12, 12.5, 13, 16].map(fadeForZoom)).toEqual([0, 0, 0.5, 1, 1]);
+  });
+  it('fog is the last 30% of a draw distance of 4 camera-to-centre distances', () => {
+    const [start, end] = fogRange(384);
+    expect(end).toBe(1536);
+    expect(start).toBeCloseTo(1075.2, 6);
+  });
+  it('the fog band starts past the farthest ground a pitch-60 view shows', () => {
+    // MapLibre's farZ at pitch 60 is 1013.48 for a centre distance of 384 (1.01 × the far ground).
+    expect(fogRange(384)[0]).toBeGreaterThan(1013.48 / 1.01);
   });
 });

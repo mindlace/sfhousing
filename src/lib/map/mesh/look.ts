@@ -77,6 +77,19 @@ export function fadeForZoom(zoom: number): number {
   return Math.min(1, Math.max(0, zoom - 12));
 }
 
-/** Fog start and end as fractions of the camera's farZ (clip w). */
-export const FOG_START_FRAC = 0.12;
-export const FOG_END_FRAC = 0.4;
+/**
+ * The draw distance, in camera-to-centre distances (clip w of the map centre on the ground): tiles
+ * wholly beyond it are neither requested nor drawn. Fog exists only to hide that edge and the tiles
+ * loading in near it, never as atmosphere. 4 is the smallest value whose fog band stays clear of
+ * everything a pitch up to 60° shows (its farthest ground is 2.61 distances out, at MapLibre's
+ * fov), so only higher pitches reach the band.
+ */
+export const DRAW_DISTANCE_CENTRE_MULT = 4;
+/** The fog band: the last 30% of the draw distance, opaque at the draw distance itself. */
+export const FOG_BAND = 0.3;
+
+/** Fog start and end (= the draw distance) in clip w for a camera-to-centre distance `centreW`. */
+export function fogRange(centreW: number): [start: number, end: number] {
+  const end = DRAW_DISTANCE_CENTRE_MULT * centreW;
+  return [end * (1 - FOG_BAND), end];
+}

@@ -214,4 +214,37 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(z13.low).toBeGreaterThan(0);
     expect(z13.high).toBeGreaterThan(0);
   });
+
+  for (const pitch of [0, 45, 60]) {
+    it(`fog on at pitch ${pitch} leaves the buildings and tiles as fog off does`, async () => {
+      const camera: CameraFrame = { center: AT, zoom: 16, pitch, bearing: 0 };
+      const off = await mount({ camera, fog: false });
+      const clear = off.pixels();
+      const drawnOff = off.layer!.stats().tilesDrawn;
+      off.destroy();
+      open = null;
+      const on = await mount({ camera, fog: true });
+      const fogged = on.pixels();
+      expect(on.layer!.stats().tilesDrawn).toBe(drawnOff);
+      let worst = 0;
+      for (let i = 0; i < clear.length; i++)
+        worst = Math.max(worst, Math.abs(clear[i] - fogged[i]));
+      expect(worst).toBeLessThanOrEqual(2);
+    });
+  }
+
+  it('fog on at pitch 80 fogs the far buildings near the draw distance and culls tiles past it', async () => {
+    const camera: CameraFrame = { center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 };
+    const off = await mount({ camera, fog: false });
+    const drawnOff = off.layer!.stats().tilesDrawn;
+    const clear = off.pixelAt(AT, 30);
+    off.destroy();
+    open = null;
+    const on = await mount({ camera, fog: true });
+    const fog = to255(tokenRgb('light', 'fog'));
+    const fogged = on.pixelAt(AT, 30);
+    expect(diff(fogged, clear), `${fogged} vs ${clear}`).toBeGreaterThan(4);
+    expect(diff(fogged, fog)).toBeLessThan(diff(clear, fog));
+    expect(on.layer!.stats().tilesDrawn).toBeLessThan(drawnOff);
+  });
 });
