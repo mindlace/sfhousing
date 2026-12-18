@@ -1,0 +1,113 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CannotRun } from './lib/cannot-run';
+
+vi.mock('./population/build', () => ({
+  buildPopulation: vi.fn(async () => {
+    throw new CannotRun(
+      'datasf-parcels: missing raw file\nrun npm run pipeline -- fetch --restore'
+    );
+  }),
+  writeSample: vi.fn()
+}));
+
+const { main, picksSets, reportRefusal } = await import('./cli');
+
+describe('the massing judge command line', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('exits 2 with the usage for an unknown command', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['nope'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    for (const command of ['build', 'score', 'pairs', 'proof', 'imagery']) {
+      expect(text).toContain(command);
+    }
+  });
+
+  it('exits 2 for imagery without look and a tile index', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['imagery'])).toBe(2);
+    expect(await main(['imagery', 'look'])).toBe(2);
+    expect(await main(['imagery', 'look', '--sizes'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
+      'look [--sizes <file>] <tile-index>'
+    );
+  });
+
+  it('exits 2 with the message when a command cannot run', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['build'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('fetch --restore');
+  });
+
+  it('exits 2 on a flag build does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['build', '--fast'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--fast');
+  });
+
+  it('exits 2 on a strategy or a check it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', 'nope'])).toBe(2);
+    expect(await main(['score', '--seed', '-1'])).toBe(2);
+    expect(await main(['proof', '--checks', '1,5'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('unknown strategy: nope');
+    expect(text).toContain('no check 5');
+  });
+
+  it('exits 2 on a pairs flag it does not know, a bad port or the preview port', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['pairs', '--fast'])).toBe(2);
+    expect(await main(['pairs', '--port', 'x'])).toBe(2);
+    expect(await main(['pairs', '--port', '4173'])).toBe(2);
+    expect(await main(['pairs', '--file'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('unknown flag: --fast');
+    expect(text).toContain('--port takes a port number');
+    expect(text).toContain('4173 belongs to the preview server');
+    expect(text).toContain('--file needs a path');
+  });
+
+  it('orders the sets of picks by the day made, then by number', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'picks-'));
+    for (const name of [
+      '2026-12-18-building-boxes.json',
+      '2026-12-17-2-building-boxes.json',
+      '2026-12-17-building-boxes.json',
+      'notes.txt'
+    ])
+      writeFileSync(join(dir, name), '{}');
+    expect(picksSets(dir).map((f) => basename(f))).toEqual([
+      '2026-12-17-building-boxes.json',
+      '2026-12-17-2-building-boxes.json',
+      '2026-12-18-building-boxes.json'
+    ]);
+    expect(picksSets(join(dir, 'none'))).toEqual([]);
+  });
+
+  it('refuses --write-report unless every strategy is scored', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', 'refit', '--write-report'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
+      '--write-report needs every strategy scored (today refit pieces parts): ' +
+        'the report would hold refit alone and replace the committed one'
+    );
+    expect(reportRefusal(['parts', 'today'])).toBe(
+      '--write-report needs every strategy scored (today refit pieces parts): ' +
+        'the report would hold today parts alone and replace the committed one'
+    );
+    // none named is every strategy; all four named, in any order, is too
+    expect(reportRefusal([])).toBeNull();
+    expect(reportRefusal(['parts', 'pieces', 'refit', 'today'])).toBeNull();
+  });
+
+  it('exits 2 when --checks has no value', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['proof', '--checks'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--checks needs a value');
+  });
+});
