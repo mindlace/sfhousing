@@ -2,7 +2,7 @@
 // At three cameras, light and dark, fog off: the mesh layer against the fill-extrusion layer the
 // map drew before it (the test reference copy, `referenceFillExtrusion`), each over the bare
 // ground; `parityStats` must stay at or under 6%. Then fog on, the mesh alone, one screenshot per
-// camera and theme, and two more at pitch 70, into the design's asset folder. The parity shots go
+// camera and theme, two more at pitch 70 and one at 45, into the design's asset folder. The parity shots go
 // to the test's output folder: the committed parity-*.jpg are the record taken before
 // fill-extrusion was removed.
 // Needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map -- 'mesh-parity\.bench'.
@@ -34,13 +34,14 @@ const CAMERAS: Record<'bench' | 'default' | 'salesforce', CameraFrame> = {
 };
 
 /**
- * Fog on, at the app's pitch cap: the default camera tipped to 70 (the draw distance falls on the
- * bay between the north shore and Treasure Island), and downtown looking south-west across the
- * city (it falls on land). At pitch 55 the band lies past the top of the canvas.
+ * Fog on, at the app's pitch cap: the default camera tipped to 70, and downtown looking
+ * south-west across the city, where the buildings run to the horizon. `across45` is that view at
+ * pitch 45, which shows no fog (the band starts past anything a pitch up to 60 shows).
  */
-const FOG_ONLY: Record<'pitch70' | 'across', CameraFrame> = {
+const FOG_ONLY: Record<'pitch70' | 'across' | 'across45', CameraFrame> = {
   pitch70: { ...defaultFrame(1280), pitch: 70 },
-  across: { center: [-122.401, 37.789], zoom: 15, pitch: 70, bearing: 225 }
+  across: { center: [-122.401, 37.789], zoom: 15, pitch: 70, bearing: 225 },
+  across45: { center: [-122.401, 37.789], zoom: 15, pitch: 45, bearing: 225 }
 };
 
 test.skip(!DATASET, 'needs a live dataset (fixture-0 has 18 parcels)');

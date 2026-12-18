@@ -80,11 +80,13 @@ export function fadeForZoom(zoom: number): number {
 /**
  * The draw distance, in camera-to-centre distances (clip w of the map centre on the ground): tiles
  * wholly beyond it are neither requested nor drawn. Fog exists only to hide that edge and the tiles
- * loading in near it, never as atmosphere. 4 is the smallest value whose fog band stays clear of
- * everything a pitch up to 60° shows (its farthest ground is 2.61 distances out, at MapLibre's
- * fov), so only higher pitches reach the band.
+ * loading in near it, never as atmosphere. At the app's pitch cap (70) the buildings must run out
+ * to MapLibre's horizon haze, with no bare ground between them and it: 4 left a strip, 5 reaches
+ * the haze (judged on live screenshots, docs/dev/map-perf.md "Mesh lots cases"). Its band still
+ * starts past everything a pitch up to 60° shows (the farthest ground is 2.61 distances out, at
+ * MapLibre's fov), so only higher pitches reach it.
  */
-export const DRAW_DISTANCE_CENTRE_MULT = 4;
+export const DRAW_DISTANCE_CENTRE_MULT = 5;
 /** The fog band: the last 30% of the draw distance, opaque at the draw distance itself. */
 export const FOG_BAND = 0.3;
 

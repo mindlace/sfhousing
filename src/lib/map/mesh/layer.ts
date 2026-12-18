@@ -34,6 +34,7 @@ import {
   beyondFog,
   cacheCapBytes,
   planFrame,
+  tileZoomToHorizon,
   tileKey
 } from './tiles';
 import {
@@ -381,11 +382,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (map.getZoom() >= MIN_TILE_Z) {
       const seen = new Set<string>();
       const fogEnd = fogRange(this.#centreW(input))[1];
-      for (const id of map.coveringTiles({
+      // Map.coveringTiles passes its options on to MapLibre's own coveringTiles, which reads
+      // calculateTileZoom; the public options type leaves it out, hence a variable, not a literal.
+      const covering = {
         tileSize: 512,
         minzoom: MIN_TILE_Z,
-        maxzoom: MAX_TILE_Z
-      })) {
+        maxzoom: MAX_TILE_Z,
+        calculateTileZoom: tileZoomToHorizon
+      };
+      for (const id of map.coveringTiles(covering)) {
         const t = { z: id.canonical.z, x: id.canonical.x, y: id.canonical.y };
         const key = tileKey(t);
         if (seen.has(key)) continue;

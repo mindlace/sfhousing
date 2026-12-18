@@ -131,8 +131,8 @@ in float v_w;
 flat in uint v_lot;
 uniform float u_fade;
 // The fog band, clip w: start, end (the draw distance); end <= 0 is no fog. Fog only hides the
-// draw distance: a building thins out across the band with the same screen door as the zoom fade,
-// showing whatever lies behind it, and nothing is drawn past the end.
+// draw distance: a building thins out across the band, showing whatever lies behind it, and
+// nothing is drawn past the end.
 uniform vec2 u_fog;
 out vec4 fragColor;
 
@@ -144,10 +144,15 @@ float bayer4(vec2 p) {
   return (float(m[i.y * 4 + i.x]) + 0.5) / 16.0;
 }
 
+// Interleaved gradient noise in [0, 1) (Jimenez 2014): the fog band's dither. Unlike the 4×4
+// matrix it has no visible grid, so a thinning building reads as a fade, not a halftone.
+float ign(vec2 p) {
+  return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
+}
+
 void main() {
-  float keep = u_fade;
-  if (u_fog.y > 0.0) keep *= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w);
-  if (bayer4(gl_FragCoord.xy) >= keep) discard;
+  if (bayer4(gl_FragCoord.xy) >= u_fade) discard;
+  if (u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
 #ifdef PICK
   fragColor = vec4(
     float(v_lot & 255u),

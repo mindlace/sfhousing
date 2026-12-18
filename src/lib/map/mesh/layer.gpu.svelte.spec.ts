@@ -236,7 +236,7 @@ describe('MeshLotsLayer on the GPU', () => {
 
   it('past the draw distance nothing is drawn: the canvas is the ground behind', async () => {
     // Looking north at pitch 80 from far south: the tower stands past D, in a tile straddling it.
-    const s = await fogShots({ center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 });
+    const s = await fogShots({ center: [AT[0], AT[1] - 0.0075], zoom: 17, pitch: 80, bearing: 0 });
     expect(s.at).toBeGreaterThan(DRAW_DISTANCE_CENTRE_MULT);
     let building = 0;
     let worst = 0;
@@ -250,7 +250,7 @@ describe('MeshLotsLayer on the GPU', () => {
   });
 
   it('in the fog band buildings fade into the ground behind them, never into another colour', async () => {
-    const s = await fogShots({ center: [AT[0], AT[1] - 0.004], zoom: 17, pitch: 80, bearing: 0 });
+    const s = await fogShots({ center: [AT[0], AT[1] - 0.005], zoom: 17, pitch: 80, bearing: 0 });
     expect(s.at).toBeGreaterThan(DRAW_DISTANCE_CENTRE_MULT * (1 - FOG_BAND));
     expect(s.at).toBeLessThan(DRAW_DISTANCE_CENTRE_MULT);
     let kept = 0;
@@ -268,6 +268,26 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(kept).toBeGreaterThan(0);
     expect(dropped).toBeGreaterThan(0);
     expect(other).toBe(0);
+  });
+
+  it('the fog band thins buildings with noise, not a 4×4 grid', async () => {
+    const s = await fogShots({ center: [AT[0], AT[1] - 0.005], zoom: 17, pitch: 80, bearing: 0 });
+    const w = Math.sqrt(s.on.length / 4);
+    // A 4×4 matrix repeats every 4 px: where the band's level barely changes over 4 px, a pixel
+    // and the one 4 px to its right are kept or dropped together. Noise agrees about by chance.
+    const kept = (i: number) => diff(rgbAt(s.on, i), rgbAt(s.ground, i)) > 3;
+    let pairs = 0;
+    let same = 0;
+    for (let i = 0; i < s.on.length; i += 4) {
+      const j = i + 16;
+      if ((i / 4) % w >= w - 4) continue;
+      const inBuilding = (k: number) => diff(rgbAt(s.off, k), rgbAt(s.ground, k)) > 8;
+      if (!inBuilding(i) || !inBuilding(j)) continue;
+      pairs++;
+      if (kept(i) === kept(j)) same++;
+    }
+    expect(pairs).toBeGreaterThan(50);
+    expect(same / pairs, `${same} of ${pairs} pairs agree`).toBeLessThan(0.8);
   });
 
   it('a removed and re-added layer reports its pending tiles again', async () => {

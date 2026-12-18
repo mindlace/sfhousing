@@ -4,6 +4,29 @@ export const MIN_TILE_Z = 12,
   MAX_TILE_Z = 15,
   MAX_IN_FLIGHT = 6;
 
+/**
+ * `coveringTiles`' `calculateTileZoom` for the buildings: a tile keeps the centre's zoom out to a
+ * little past the centre (MapLibre's cos(fov/2) allowance), loses one zoom per doubling of its
+ * distance beyond, and never drops below MIN_TILE_Z. MapLibre's default falls faster at high pitch
+ * and skips any tile it would want below the minzoom, so at pitch 70 the buildings stopped well
+ * short of the horizon, on bare ground the fog never reached; held at MIN_TILE_Z they run out to
+ * the horizon, where the fog band ends them. The city is bounded, so the far z12 tiles are few.
+ */
+export function tileZoomToHorizon(
+  requestedCenterZoom: number,
+  distanceToTile2D: number,
+  distanceToTileZ: number,
+  distanceToCenter3D: number,
+  cameraVerticalFOV: number
+): number {
+  const allowance = Math.max(0.5, Math.cos(((cameraVerticalFOV / 2) * Math.PI) / 180));
+  const distance = Math.hypot(distanceToTile2D, distanceToTileZ);
+  return Math.max(
+    MIN_TILE_Z,
+    requestedCenterZoom + Math.log2(distanceToCenter3D / distance / allowance)
+  );
+}
+
 export const tileKey = (t: TileRef): string => `${t.z}/${t.x}/${t.y}`;
 
 const MB = 2 ** 20;

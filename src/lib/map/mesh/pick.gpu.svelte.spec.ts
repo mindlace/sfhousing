@@ -5,7 +5,7 @@ import type { ParcelId } from '$lib/data/parcel';
 import type { CameraFrame } from '../types';
 import { MeshLotsLayer } from './layer';
 import { createLotRuntime, type LotRuntime } from './lot-control';
-import { FIXTURE_BUILDINGS, mountMeshMap, type MeshMap } from './test/gpu-map';
+import { FIXTURE_BUILDINGS, MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
 import { syntheticModel } from './test/synthetic-model';
 
 const LOT = '3512014';
@@ -77,11 +77,51 @@ describe('MeshLotsLayer.pick', () => {
 
   it('past the draw distance nothing picks', async () => {
     // As layer.gpu's draw-distance case: the tower stands past D, in a tile straddling it.
-    const camera: CameraFrame = { center: [AT[0], AT[1] - 0.006], zoom: 17, pitch: 80, bearing: 0 };
+    const camera: CameraFrame = {
+      center: [AT[0], AT[1] - 0.0075],
+      zoom: 17,
+      pitch: 80,
+      bearing: 0
+    };
     const off = await mount({ camera, fog: false });
     expect(off.layer!.pick(...off.screen(AT, 30))?.parcelId).toBe(LOT);
     const on = await mount({ camera, fog: true });
     expect(on.layer!.pick(...on.screen(AT, 30))).toBeNull();
+  });
+
+  it('in the fog band a dropped fragment never picks and a kept one does', async () => {
+    // As layer.gpu's band case: the tower stands inside the fog band.
+    const camera: CameraFrame = { center: [AT[0], AT[1] - 0.005], zoom: 17, pitch: 80, bearing: 0 };
+    const ground = await mount({ camera, withMesh: false });
+    const groundPx = ground.pixels();
+    const on = await mount({ camera, fog: true });
+    const onPx = on.pixels();
+    const w = Math.sqrt(onPx.length / 4);
+    const dpr = w / MAP_PX;
+    const near = (i: number) =>
+      Math.max(...[0, 1, 2].map((c) => Math.abs(onPx[i + c] - groundPx[i + c]))) <= 3;
+    const off = await mount({ camera, fog: false });
+    const offPx = off.pixels();
+    const result = { dropped: 0, droppedPicked: 0, kept: 0, keptPicked: 0 };
+    for (let i = 0; i < onPx.length; i += 4 * 3) {
+      const building = [0, 1, 2].some((c) => Math.abs(offPx[i + c] - groundPx[i + c]) > 8);
+      if (!building) continue;
+      // readPixels rows run bottom-up; pick takes CSS px from the top left.
+      const x = (((i / 4) % w) + 0.5) / dpr;
+      const y = (w - 1 - Math.floor(i / 4 / w) + 0.5) / dpr;
+      const hit = on.layer!.pick(x, y);
+      if (near(i)) {
+        result.dropped++;
+        if (hit) result.droppedPicked++;
+      } else {
+        result.kept++;
+        if (hit) result.keptPicked++;
+      }
+    }
+    expect(result.dropped).toBeGreaterThan(10);
+    expect(result.kept).toBeGreaterThan(10);
+    expect(result.droppedPicked).toBe(0);
+    expect(result.keptPicked).toBe(result.kept);
   });
 
   it('a pick leaves the next frame unchanged', async () => {

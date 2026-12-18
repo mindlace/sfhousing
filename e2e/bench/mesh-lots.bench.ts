@@ -1,5 +1,5 @@
 // bench:map mesh lots cases (docs/dev/map-perf.md "Mesh lots cases"): the mesh layer's existing
-// buildings panned at the default camera, with 5,000 lots changing state every frame, and with
+// buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every frame, and with
 // 1,000 lots drawn as models. Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels,
 // so every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
 import { expect, test, type Page } from '@playwright/test';
@@ -105,6 +105,14 @@ test('bench:map: mesh pan at the default camera', async ({ page }) => {
   await jump(page, defaultFrame(1280));
   const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
   await report(page, 'mesh pan at the default camera', deltas, env);
+});
+
+test('bench:map: mesh pan at pitch 70', async ({ page }) => {
+  // The app's pitch cap, looking south-west across the city: the buildings run to the horizon.
+  const env = await open(page);
+  await jump(page, { center: [-122.401, 37.789], zoom: 15, pitch: 70, bearing: 225 });
+  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
+  await report(page, 'mesh pan at pitch 70', deltas, env);
 });
 
 test('bench:map: lot churn', async ({ page }) => {

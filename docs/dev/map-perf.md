@@ -121,6 +121,8 @@ The bench turns both transit layers on itself (`transitLayersOn` in `e2e/bench/b
 
 The M2 row is open: not yet recorded, and not a merge gate. Every timeline case sits within the run-to-run spread of the 2026-12-04 table (8.6 to 9.8 ms against 9.9 to 10.3 ms). The mesh pan at the default camera (zoom 13) is the z12–13 case: at 9.1 ms it is far under 33.3 ms, so the conditional fallback (fill-extrusion kept at zoom 12–13) did not apply.
 
+Re-run the same evening after the fog fix (draw distance 5, tiles to the horizon, noise dither), live only, 18 passed; load 2.99 before and 16.3 after (other sessions started during), so ballpark: pan representative / worst 8.9 / 9.5 ms; mesh pan at the default camera 9.0 ms; **mesh pan at pitch 70 9.6 ms** (26 tiles, 5.24 M triangles); lot churn 9.8 ms; models 9.5 ms; timeline cases 8.6 to 9.5 ms; simulation docked pan 10.1 ms. A quiet re-run of the pan, mesh and parity benches (load 1.90 before, 2.77 after, 8 passed) is the record: pan representative / worst 9.1 / 8.9 ms; mesh pan at the default camera 9.2 ms; **mesh pan at pitch 70 9.0 ms**; lot churn 9.1 ms; models 9.2 ms.
+
 Add a row when you run the bench on new hardware or after a change to the rendering path.
 
 The two 2026-11-14 rows compare the existing buildings before and after the building boxes (`SFH_BENCH_DATASET=<v> npm run bench:map`, both versions copied from staging with `data:local`). The after dataset's `buildings.pmtiles` is 65% larger (16.4 to 27.1 MB) and its z14 tiles reach 680 KB; the bench camera (downtown, zoom 15) loads those box tiles. The machine was not quiet (1-minute load 5 to 6.4 on 15 cores, from other sessions' lint and type checks), so the numbers are ballpark; they match the earlier quiet rows. The rest of the sweep also passed on both versions: timeline playback / drag / playback + limits p95 10.1 / 9.9 / 10.0 ms before and 9.6 / 9.8 / 10.0 ms after, and every run-slider case.
@@ -170,6 +172,9 @@ tiles drawn and `triangles` the drawn tiles' triangles plus every model instance
 - **mesh pan at the default camera**: `defaultFrame(1280)` (zoom 13, the whole city in view). This
   is the zoom 12–13 case that decides the spec's fallback: if it misses 33.3 ms on a quiet machine,
   fill-extrusion comes back at zoom 12–13 and the mesh draws from zoom 14.
+- **mesh pan at pitch 70**: downtown at zoom 15, pitch 70 (the app's cap), bearing 225, looking
+  south-west across the city: the buildings run out to the horizon, so this is the most tiles and
+  triangles a pan draws.
 - **lot churn**: the bench view (`[-122.401, 37.789]`, zoom 15, pitch 55). 5,000 distinct parcel
   ids the mesh drew (`renderedLots()`, from the bench view and, while short, views stepped outward
   around it) switch between `cleared` and `standing` every frame through `lots.sim.setMany`. The line prints `churn=` with the count used (5,000; the case fails on fewer).
@@ -192,17 +197,27 @@ channel difference over building pixels; each pair must be at most 6%. Those sho
 output folder: the committed `parity-*.jpg` in
 `docs/superpowers/specs/assets/2026-12-16-mesh-lots-design/` are the record taken before
 fill-extrusion was removed, and gave the same numbers. Then, fog on, it screenshots the mesh at the
-three cameras and at two pitch-70 cameras (the default camera tipped to 70; downtown looking
-south-west across the city, where the draw distance falls on land) into the same folder as
-`fog-{camera}-{theme}.jpg`, with device-pixel PNGs in the output folder for reading the band's
-stipple.
+three cameras, at two pitch-70 cameras (`pitch70`, the default camera tipped to 70; `across`,
+downtown looking south-west across the city) and at `across45` (that view at pitch 45, which shows
+no fog) into the same folder as `fog-{camera}-{theme}.jpg`, with device-pixel PNGs in the output
+folder for reading the band's dither.
+
+What the fog shots must show: at pitch 70 the buildings run out to MapLibre's horizon haze and
+thin into it, with no bare ground between the last buildings and the haze; at pitch 60 or less, no
+fog at all. Two things make that so. The draw distance is 5 camera-to-centre distances
+(`DRAW_DISTANCE_CENTRE_MULT`; at 4 a strip of bare ground showed). And the tile plan's
+`calculateTileZoom` (`tileZoomToHorizon`) never asks for a tile below zoom 12: MapLibre's default
+skipped every far tile it wanted below the minzoom, so at pitch 70 the buildings had stopped well
+short of the horizon whatever the draw distance. The band thins buildings with interleaved
+gradient noise; the z12–13 zoom fade keeps its 4×4 matrix.
 
 ```sh
 SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- 'mesh-(lots|parity)\.bench'
 ```
 
 Parity on 2026-12-17 (`2026-12-04-fd00b53d`, DPR 2): bench 2.13 / 1.17% (light / dark), default
-1.86 / 1.26%, Salesforce 2.38 / 1.10%.
+1.86 / 1.26%, Salesforce 2.54 to 2.88 / 1.22 to 1.55% over two runs (2.38 / 1.10% before the tile plan reached the horizon: the
+mesh now draws far tiles the reference fill-extrusion does not).
 
 ## Run slider switch (removed)
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { beyondFog, cacheCapBytes, MAX_IN_FLIGHT, planFrame, TileCache, tileKey } from './tiles';
+import {
+  beyondFog,
+  cacheCapBytes,
+  MAX_IN_FLIGHT,
+  MIN_TILE_Z,
+  planFrame,
+  TileCache,
+  tileKey,
+  tileZoomToHorizon
+} from './tiles';
 
 describe('tile cache', () => {
   it('caps: 256 MB, 96 MB on small or coarse devices', () => {
@@ -123,5 +132,26 @@ describe('fog cull', () => {
     expect(beyondFog(m, 5_000)).toBe(false); // top at 600 by default: w = 4,000
     expect(beyondFog(m, 5_000, 600)).toBe(false);
     expect(beyondFog(m, 5_000, 400)).toBe(true);
+  });
+});
+
+describe('tile zoom to the horizon', () => {
+  const FOV = 36.87;
+  it('keeps the centre zoom out to just past the centre, one less per doubling beyond', () => {
+    // Camera 1 up, centre 1 out at the same height: the centre is √2 away.
+    const c = Math.SQRT2;
+    expect(tileZoomToHorizon(15, 1, 1, c, FOV)).toBeCloseTo(
+      15 - Math.log2(Math.cos((FOV / 2) * (Math.PI / 180))),
+      6
+    );
+    expect(tileZoomToHorizon(15, Math.sqrt(7), 1, c, FOV)).toBeCloseTo(
+      tileZoomToHorizon(15, 1, 1, c, FOV) - 1,
+      6
+    );
+  });
+  it('never asks for a tile below MIN_TILE_Z, so far tiles stay covered out to the horizon', () => {
+    // MapLibre drops a tile whose zoom falls below the minzoom: the buildings stopped short.
+    expect(tileZoomToHorizon(13, 1000, 1, 1, FOV)).toBe(MIN_TILE_Z);
+    expect(tileZoomToHorizon(15, 60, 1, 1.4, FOV)).toBe(MIN_TILE_Z);
   });
 });
