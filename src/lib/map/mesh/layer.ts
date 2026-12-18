@@ -111,6 +111,14 @@ interface GpuTile extends TileRef {
   bytes: number;
 }
 
+interface PickTarget {
+  fb: WebGLFramebuffer;
+  color: WebGLRenderbuffer;
+  depth: WebGLRenderbuffer;
+  w: number;
+  h: number;
+}
+
 interface GpuModel {
   vao: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
@@ -130,6 +138,97 @@ const MODEL_FRONT = 0x0901; // gl.CCW
 
 /** Bytes counted for a tile with no buildings, so the cache still ages it out. */
 const EMPTY_TILE_BYTES = 64;
+
+/** The GL state a pick touches, as MapLibre left it. */
+interface SavedGl {
+  program: WebGLProgram | null;
+  vao: WebGLVertexArrayObject | null;
+  arrayBuffer: WebGLBuffer | null;
+  packBuffer: WebGLBuffer | null;
+  drawFb: WebGLFramebuffer | null;
+  readFb: WebGLFramebuffer | null;
+  renderbuffer: WebGLRenderbuffer | null;
+  viewport: Int32Array;
+  scissorBox: Int32Array;
+  caps: [cap: number, on: boolean][];
+  depthFunc: number;
+  depthMask: boolean;
+  colorMask: boolean[];
+  clearColor: Float32Array;
+  clearDepth: number;
+  frontFace: number;
+  cullFace: number;
+  activeTexture: number;
+  textures: (WebGLTexture | null)[];
+}
+
+/** The texture units the mesh programs sample: the state texture, then the part's lookup. */
+const UNITS = [0, 1];
+
+function saveGl(gl: WebGL2RenderingContext): SavedGl {
+  const get = <T>(p: number) => gl.getParameter(p) as T;
+  const activeTexture = get<number>(gl.ACTIVE_TEXTURE);
+  const textures = UNITS.map((u) => {
+    gl.activeTexture(gl.TEXTURE0 + u);
+    return get<WebGLTexture | null>(gl.TEXTURE_BINDING_2D);
+  });
+  gl.activeTexture(activeTexture);
+  return {
+    program: get(gl.CURRENT_PROGRAM),
+    vao: get(gl.VERTEX_ARRAY_BINDING),
+    arrayBuffer: get(gl.ARRAY_BUFFER_BINDING),
+    packBuffer: get(gl.PIXEL_PACK_BUFFER_BINDING),
+    drawFb: get(gl.DRAW_FRAMEBUFFER_BINDING),
+    readFb: get(gl.READ_FRAMEBUFFER_BINDING),
+    renderbuffer: get(gl.RENDERBUFFER_BINDING),
+    viewport: get(gl.VIEWPORT),
+    scissorBox: get(gl.SCISSOR_BOX),
+    caps: [gl.SCISSOR_TEST, gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE].map((c) => [c, gl.isEnabled(c)]),
+    depthFunc: get(gl.DEPTH_FUNC),
+    depthMask: get(gl.DEPTH_WRITEMASK),
+    colorMask: get(gl.COLOR_WRITEMASK),
+    clearColor: get(gl.COLOR_CLEAR_VALUE),
+    clearDepth: get(gl.DEPTH_CLEAR_VALUE),
+    frontFace: get(gl.FRONT_FACE),
+    cullFace: get(gl.CULL_FACE_MODE),
+    activeTexture,
+    textures
+  };
+}
+
+function restoreGl(gl: WebGL2RenderingContext, s: SavedGl): void {
+  gl.useProgram(s.program);
+  gl.bindVertexArray(s.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, s.arrayBuffer);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, s.packBuffer);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, s.drawFb);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, s.readFb);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, s.renderbuffer);
+  gl.viewport(s.viewport[0], s.viewport[1], s.viewport[2], s.viewport[3]);
+  gl.scissor(s.scissorBox[0], s.scissorBox[1], s.scissorBox[2], s.scissorBox[3]);
+  for (const [cap, on] of s.caps) {
+    if (on) gl.enable(cap);
+    else gl.disable(cap);
+  }
+  gl.depthFunc(s.depthFunc);
+  gl.depthMask(s.depthMask);
+  gl.colorMask(s.colorMask[0], s.colorMask[1], s.colorMask[2], s.colorMask[3]);
+  gl.clearColor(s.clearColor[0], s.clearColor[1], s.clearColor[2], s.clearColor[3]);
+  gl.clearDepth(s.clearDepth);
+  gl.frontFace(s.frontFace);
+  gl.cullFace(s.cullFace);
+  UNITS.forEach((u, i) => {
+    gl.activeTexture(gl.TEXTURE0 + u);
+    gl.bindTexture(gl.TEXTURE_2D, s.textures[i]);
+  });
+  gl.activeTexture(s.activeTexture);
+}
+
+/** The first layer after `id` that is not a custom layer: a restored style still holds it. */
+function nextStyleLayer(map: MapLibreMap, id: string): string | undefined {
+  const order = map.getLayersOrder();
+  return order.slice(order.indexOf(id) + 1).find((l) => map.getLayer(l)?.type !== 'custom');
+}
 
 function tileToLngLat(t: TileRef, extent: number, cx: number, cy: number): [number, number] {
   const n = 2 ** t.z;
@@ -178,6 +277,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #drawn: string[] = [];
   #loads = 0;
   #reportedPending = 0;
+  /** The last frame's projection, for a pick between frames. */
+  #lastInput: CustomRenderMethodInput | null = null;
+  #pickTarget: PickTarget | null = null;
+  /** The map whose context events the layer follows, from onAdd until a plain remove. */
+  #listening: MapLibreMap | null = null;
+  /**
+   * Set when MapLibre dropped the layer with its style on a context loss: the layer adds itself
+   * back, before this layer if the restored style has it, once the context is restored.
+   */
+  #readd: { before: string | undefined } | null = null;
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
@@ -191,12 +300,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
   onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
     this.#map = map;
     this.#gl = gl;
-    this.#programs = {
-      tile: this.#compile(gl, []),
-      model: this.#compile(gl, ['MODEL']),
-      tilePick: this.#compile(gl, ['PICK']),
-      modelPick: this.#compile(gl, ['MODEL', 'PICK'])
-    };
+    this.#readd = null;
+    if (this.#listening !== map) {
+      this.#unlisten();
+      map.on('webglcontextlost', this.#onContextLost);
+      map.on('webglcontextrestored', this.#onContextRestored);
+      this.#listening = map;
+    }
+    this.#setupGl(gl);
+    // A layer re-added after a context loss keeps its worker and the tiles it asked for.
+    if (this.#worker) return;
     const worker =
       this.#opts.createWorker?.() ??
       new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -205,16 +318,19 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#post({ type: 'init', url: new URL(this.#opts.archiveUrl, location.href).href });
   }
 
-  onRemove(_map: MapLibreMap, gl: WebGL2RenderingContext): void {
+  onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
+    if (gl.isContextLost()) {
+      // MapLibre destroys its style on a context loss, removing every custom layer from it.
+      this.#readd = { before: nextStyleLayer(map, this.id) };
+      this.#releaseGl(gl);
+      this.#map = null;
+      return;
+    }
+    this.#unlisten();
+    this.#readd = null;
     this.#worker?.terminate();
     this.#worker = null;
-    for (const t of this.#tiles.clear()) this.#freeTile(gl, t);
-    for (const id of [...this.#models.keys()]) this.#freeModel(gl, id);
-    if (this.#stateTex) gl.deleteTexture(this.#stateTex);
-    this.#stateTex = null;
-    this.#stateRows = 0;
-    for (const p of Object.values(this.#programs ?? {})) gl.deleteProgram(p.program);
-    this.#programs = null;
+    this.#releaseGl(gl);
     this.#pending.clear();
     this.#failed.clear();
     this.#arrived = [];
@@ -227,7 +343,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   prerender(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
     const map = this.#map;
-    if (!map) return;
+    if (!map || gl.isContextLost()) return;
+    this.#gl = gl;
+    this.#setupGl(gl);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -268,9 +386,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
-    const map = this.#map;
-    const programs = this.#programs;
-    if (!map || !programs || !this.#stateTex) return;
+    if (!this.#map || !this.#programs || !this.#stateTex) return;
+    this.#lastInput = input;
+    this.#drawScene(gl, input, false);
+    gl.disable(gl.CULL_FACE);
+    gl.frontFace(gl.CCW);
+    gl.bindVertexArray(null);
+  }
+
+  /** The drawn tiles, then every model's instances, in colour or (pick) as lot ids. */
+  #drawScene(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
+    const programs = this.#programs!;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
@@ -278,7 +404,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
 
-    const tile = programs.tile;
+    const tile = pick ? programs.tilePick : programs.tile;
     this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
     gl.uniform1i(tile.u.u_lotLookup, 1);
@@ -296,7 +422,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
 
     if ([...this.#models.values()].some((m) => m.instanceCount > 0)) {
-      const model = programs.model;
+      const model = pick ? programs.modelPick : programs.model;
       this.#useProgram(gl, model, input);
       gl.frontFace(MODEL_FRONT);
       gl.uniformMatrix4fv(model.u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
@@ -306,10 +432,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
       }
     }
-
-    gl.disable(gl.CULL_FACE);
-    gl.frontFace(gl.CCW);
-    gl.bindVertexArray(null);
   }
 
   setTheme(theme: Theme): void {
@@ -385,8 +507,147 @@ export class MeshLotsLayer implements CustomLayerInterface {
     return out;
   }
 
-  pick(_x: number, _y: number): PickedLot | null {
-    throw new Error('not yet');
+  /**
+   * The lot drawn at canvas CSS px (x, y), from a colour-ID pass over the last frame's tiles and
+   * models into an offscreen target: a fragment the fade or the fog drops, or a cleared or hidden
+   * lot, never picks. Every GL binding it touches is put back as MapLibre left it.
+   */
+  pick(x: number, y: number): PickedLot | null {
+    const gl = this.#gl;
+    const map = this.#map;
+    const input = this.#lastInput;
+    if (!gl || !map || !input || !this.#programs || !this.#stateTex || gl.isContextLost()) {
+      return null;
+    }
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
+    const dpr = w / (map.getCanvas().clientWidth || w);
+    const sx = Math.floor(x * dpr);
+    const sy = h - 1 - Math.floor(y * dpr);
+    if (!(sx >= 0 && sx < w && sy >= 0 && sy < h)) return null;
+
+    const saved = saveGl(gl);
+    const id = new Uint8Array(4);
+    try {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.#pickFramebuffer(gl, w, h));
+      gl.viewport(0, 0, w, h);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sx, sy, 1, 1);
+      gl.colorMask(true, true, true, true);
+      gl.depthMask(true);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clearDepth(1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      this.#drawScene(gl, input, true);
+      gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, id);
+    } finally {
+      restoreGl(gl, saved);
+    }
+    const index = id[3] ? id[0] | (id[1] << 8) | (id[2] << 16) : 0;
+    return index ? this.#pickedLot(index) : null;
+  }
+
+  /** The lot of a global index, from the lot list of a drawn part that holds its key. */
+  #pickedLot(index: number): PickedLot | null {
+    const key = this.#opts.runtime.registry.keyOf(index);
+    if (key === undefined) return null;
+    for (const tileKey of this.#drawn) {
+      for (const p of this.#peekTile(tileKey)?.parts ?? []) {
+        const lot = p.lots.find((l) => l.key === key);
+        if (lot) return { key, parcelId: lot.parcelId, heightM: lot.heightM, hs: lot.hs };
+      }
+    }
+    // A model on a lot no drawn tile carries: its key, and no box to measure.
+    return { key, parcelId: key.startsWith('~') ? null : key, heightM: 0, hs: null };
+  }
+
+  /** The offscreen RGBA8 + depth target, sized to the drawing buffer. */
+  #pickFramebuffer(gl: WebGL2RenderingContext, w: number, h: number): WebGLFramebuffer {
+    const t = this.#pickTarget;
+    if (t && t.w === w && t.h === h) return t.fb;
+    this.#freePickTarget(gl);
+    const fb = gl.createFramebuffer()!;
+    const color = gl.createRenderbuffer()!;
+    const depth = gl.createRenderbuffer()!;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, color);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+    this.#pickTarget = { fb, color, depth, w, h };
+    return fb;
+  }
+
+  #freePickTarget(gl: WebGL2RenderingContext): void {
+    const t = this.#pickTarget;
+    if (!t) return;
+    gl.deleteFramebuffer(t.fb);
+    gl.deleteRenderbuffer(t.color);
+    gl.deleteRenderbuffer(t.depth);
+    this.#pickTarget = null;
+  }
+
+  // ---- context loss ---------------------------------------------------------------------------
+
+  /**
+   * Drops every GL handle; the CPU side (lot state, models and their instances, the worker and
+   * its requests) stays. Deletes on a lost context do nothing, so this serves a loss and a remove.
+   */
+  #releaseGl(gl: WebGL2RenderingContext): void {
+    for (const t of this.#tiles.clear()) this.#freeTile(gl, t);
+    this.#byKey.clear();
+    for (const id of [...this.#models.keys()]) this.#freeModel(gl, id);
+    if (this.#stateTex) gl.deleteTexture(this.#stateTex);
+    this.#stateTex = null;
+    this.#stateRows = 0;
+    for (const p of Object.values(this.#programs ?? {})) gl.deleteProgram(p.program);
+    this.#programs = null;
+    this.#freePickTarget(gl);
+    this.#drawn = [];
+    this.#lastInput = null;
+  }
+
+  /** Compiles the programs if there are none; the state texture, models and tiles follow in prerender. */
+  #setupGl(gl: WebGL2RenderingContext): void {
+    if (this.#programs) return;
+    this.#programs = {
+      tile: this.#compile(gl, []),
+      model: this.#compile(gl, ['MODEL']),
+      tilePick: this.#compile(gl, ['PICK']),
+      modelPick: this.#compile(gl, ['MODEL', 'PICK'])
+    };
+  }
+
+  readonly #onContextLost = (): void => {
+    if (this.#gl) this.#releaseGl(this.#gl);
+  };
+
+  readonly #onContextRestored = (): void => {
+    const map = this.#listening;
+    if (!map) return;
+    const readd = this.#readd;
+    if (!readd) {
+      // Still in the style: the next prerender rebuilds the GL side.
+      map.triggerRepaint();
+      return;
+    }
+    const add = () => {
+      if (this.#readd !== readd || map.getLayer(this.id)) return;
+      const before =
+        readd.before !== undefined && map.getLayer(readd.before) ? readd.before : undefined;
+      map.addLayer(this, before);
+    };
+    if (map.isStyleLoaded()) add();
+    else map.once('style.load', add);
+  };
+
+  #unlisten(): void {
+    this.#listening?.off('webglcontextlost', this.#onContextLost);
+    this.#listening?.off('webglcontextrestored', this.#onContextRestored);
+    this.#listening = null;
   }
 
   // ---- worker ---------------------------------------------------------------------------------

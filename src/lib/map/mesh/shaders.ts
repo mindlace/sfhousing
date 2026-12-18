@@ -93,6 +93,10 @@ void main() {
   vec2 tileXY = i_place.xy + xy * i_scale.x;
 #else
   if (st.r == 2u) { gl_Position = OUTSIDE; return; }
+#ifdef PICK
+  // A cleared lot is drawn flat but never picks.
+  if (st.r == 1u) { gl_Position = OUTSIDE; return; }
+#endif
   vec3 n = a_normal;
   float z = st.r == 1u ? 0.0 : a_z * 0.1;
   float gradient = a_gradient;

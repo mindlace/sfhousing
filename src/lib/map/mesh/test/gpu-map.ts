@@ -29,6 +29,10 @@ export interface MeshMap {
   settle(): Promise<void>;
   /** RGB at the canvas point of a lng/lat `zM` metres above the ground. */
   pixelAt(lngLat: [number, number], zM?: number): [number, number, number];
+  /** CSS px on the canvas (top-left origin) of a lng/lat `zM` metres above the ground. */
+  screen(lngLat: [number, number], zM?: number): [number, number];
+  /** Forces a repaint and waits for it to be drawn. */
+  frame(): Promise<void>;
   /** A lng/lat at zM metres as clip w over the camera-to-centre distance (the fog's unit). */
   centreMultiple(lngLat: [number, number], zM?: number): number;
   /** The whole canvas, RGBA, bottom row first. */
@@ -112,6 +116,14 @@ export async function mountMeshMap(o: {
   if (layer) map.addLayer(layer);
   const probe = new ProbeLayer();
   map.addLayer(probe);
+  // Custom layers do not survive a context loss in MapLibre: the probe adds itself back.
+  map.on('webglcontextrestored', () => {
+    const add = () => {
+      if (!map.getLayer(probe.id)) map.addLayer(probe);
+    };
+    if (map.isStyleLoaded()) add();
+    else map.once('style.load', add);
+  });
 
   const gl = map.getCanvas().getContext('webgl2') as WebGL2RenderingContext;
 
@@ -184,6 +196,16 @@ export async function mountMeshMap(o: {
       const buf = new Uint8Array(4);
       gl.readPixels(x, h - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
       return [buf[0], buf[1], buf[2]];
+    },
+    screen(lngLat, zM = 0) {
+      const [px, py] = project(lngLat, zM);
+      const dpr = gl.drawingBufferWidth / map.getCanvas().clientWidth;
+      return [px / dpr, py / dpr];
+    },
+    async frame() {
+      const drawn = new Promise<void>((r) => map.once('render', () => r()));
+      map.triggerRepaint();
+      await drawn;
     },
     centreMultiple(lngLat, zM = 0) {
       const c = map.getCenter();
