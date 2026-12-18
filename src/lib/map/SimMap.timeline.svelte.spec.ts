@@ -268,9 +268,7 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     h.applyGenerated({ ...gen, revision: 1 });
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0][0])).toContain('applyGenerated');
-    expect(map.getFeatureState({ source: 'buildings', sourceLayer: 'buildings', id: 'X' })).toEqual(
-      {}
-    );
+    expect(window.__sfhMap!.lotState('X')?.view).toBe('standing');
     expect(layerIds(map).some((id) => id.startsWith('generated-'))).toBe(false);
   });
 

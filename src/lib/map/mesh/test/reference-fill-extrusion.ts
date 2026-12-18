@@ -1,5 +1,6 @@
-// Today's existing-buildings layer (style.ts `existingBuildingsLayer`), copied so the parity tests
-// outlive its removal: the mesh layer's lighting is held to this. Temporary duplicate, by ruling.
+// The existing-buildings fill-extrusion layer the map drew before the mesh layer (style.ts
+// `existingBuildingsLayer`, removed), kept as a test fixture only: the parity tests and benches
+// hold the mesh layer's lighting to it. The app never uses it.
 import type { LayerSpecification } from 'maplibre-gl';
 import { TOKENS } from '../../palette';
 import type { Theme } from '../../types';

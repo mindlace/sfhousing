@@ -209,4 +209,40 @@ describe('MeshLotsLayer.pick', () => {
     expect(terminate).toHaveBeenCalled();
     expect(listenerCounts(m)).toEqual(baseline);
   });
+
+  it('dispose between the restore and the restored style loading: never added back', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const baseline = listenerCounts(m);
+    const { layer, terminate } = await ownLayer(m);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const lost = waitFor(m, 'webglcontextlost');
+    lose.loseContext();
+    await lost;
+    const restored = waitFor(m, 'webglcontextrestored');
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await restored;
+    // The snapshot style is still loading: MapLibre's removeLayer would fail here.
+    expect(m.map.isStyleLoaded()).toBe(false);
+    layer.dispose();
+    expect(terminate).toHaveBeenCalled();
+    await new Promise<void>((r) => m.map.once('style.load', () => r()));
+    await m.settle();
+    warn.mockRestore();
+    expect(m.map.getLayer(layer.id)).toBeUndefined();
+    expect(listenerCounts(m)).toEqual(baseline);
+  });
+
+  it('dispose of a layer in the style removes it and tears it down', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const baseline = listenerCounts(m);
+    const { layer, terminate } = await ownLayer(m);
+    layer.dispose();
+    expect(m.map.getLayer(layer.id)).toBeUndefined();
+    expect(terminate).toHaveBeenCalled();
+    expect(listenerCounts(m)).toEqual(baseline);
+    // Twice is harmless.
+    expect(() => layer.dispose()).not.toThrow();
+  });
 });

@@ -14,7 +14,14 @@ describe('installDebug loadSyntheticLimits', () => {
       vi.stubEnv('VITE_E2E', '1');
       const setOverlayLayers = vi.fn<(l: Layer[]) => void>();
       const uninstall = installDebug(
-        () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme }),
+        () => ({
+          map: null,
+          controller: null,
+          timeline: null,
+          runtime: null,
+          pendingGenerated: 0,
+          theme
+        }),
         {
           applyTimeline: vi.fn(),
           setTime: vi.fn(),
@@ -54,7 +61,14 @@ describe('installDebug timeline handle functions', () => {
       setOverlayLayers: vi.fn()
     };
     const uninstall = installDebug(
-      () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme: 'light' }),
+      () => ({
+        map: null,
+        controller: null,
+        timeline: null,
+        runtime: null,
+        pendingGenerated: 0,
+        theme: 'light'
+      }),
       fns,
       () => null
     );
@@ -92,7 +106,14 @@ describe('installDebug timelinePartAt', () => {
     } as const;
     const partAt = vi.fn((x: number) => (x === 10 ? part : null));
     const uninstall = installDebug(
-      () => ({ map: null, controller: null, timeline: null, pendingGenerated: 0, theme: 'light' }),
+      () => ({
+        map: null,
+        controller: null,
+        timeline: null,
+        runtime: null,
+        pendingGenerated: 0,
+        theme: 'light'
+      }),
       {
         applyTimeline: vi.fn(),
         setTime: vi.fn(),

@@ -4,8 +4,7 @@ import type {
   GeoJSONSourceSpecification,
   LayerSpecification,
   SkySpecification,
-  StyleSpecification,
-  VectorSourceSpecification
+  StyleSpecification
 } from 'maplibre-gl';
 import type { Manifest } from '$lib/data/manifest';
 import type { StopClass } from '$lib/transit';
@@ -13,8 +12,6 @@ import { CARS_BINS } from './cars-layer';
 import { CARS_OPACITY, TOKENS, TRANSIT_ACCESS_OPACITY } from './palette';
 import type { Theme } from './types';
 
-export const BUILDINGS_SOURCE = 'buildings';
-export const BUILDINGS_LAYER = 'existing-buildings';
 export const CHUNK_SOURCE = 'chunk-status';
 export const CHUNK_LAYERS = ['chunk-fill', 'chunk-loading-line', 'chunk-error-line'] as const;
 export const OVERLAY_ANCHOR = 'overlay-anchor';
@@ -222,33 +219,6 @@ function roadsClone(l: LayerSpecification): LayerSpecification {
   } as LayerSpecification;
 }
 
-export function buildingsSource(manifest: Manifest): VectorSourceSpecification {
-  return {
-    type: 'vector',
-    url: 'pmtiles://' + manifest.buildingsTiles,
-    promoteId: { buildings: 'parcelId' }
-  };
-}
-
-const REPLACED = ['boolean', ['feature-state', 'replaced'], false];
-
-export function existingBuildingsLayer(theme: Theme): LayerSpecification {
-  const t = TOKENS[theme];
-  return {
-    id: BUILDINGS_LAYER,
-    type: 'fill-extrusion',
-    source: BUILDINGS_SOURCE,
-    'source-layer': 'buildings',
-    minzoom: 12,
-    paint: {
-      'fill-extrusion-height': ['case', REPLACED, 0, ['coalesce', ['get', 'heightM'], 6]],
-      'fill-extrusion-base': ['case', REPLACED, 0, ['coalesce', ['get', 'baseM'], 0]],
-      'fill-extrusion-color': ['case', REPLACED, t.replaced, t.existing],
-      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0, 13, 0.92]
-    }
-  } as unknown as LayerSpecification;
-}
-
 function chunkLayers(theme: Theme): LayerSpecification[] {
   const t = TOKENS[theme];
   return [
@@ -382,8 +352,9 @@ export function skySpec(theme: Theme): SkySpecification {
 }
 
 /**
- * Stack: terrain and water, transit-access, cars per household, transit stops, roads,
- * existing-buildings, chunk layers, labels, overlay-anchor. The transit sources and layers exist
+ * Stack: terrain and water, transit-access, cars per household, transit stops, roads, chunk layers,
+ * labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at runtime,
+ * before the chunk layers. The transit sources and layers exist
  * only when the manifest names a transit network; the car zones' only when it names
  * `scenarios.fzp.carZones`. The deck layers go beneath the labels at runtime: SimMap gives them
  * `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and icon layers are dropped.
@@ -403,7 +374,6 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
     sky: skySpec(theme),
     sources: {
       protomaps: { type: 'vector', url: 'pmtiles://' + manifest.basemapTiles },
-      [BUILDINGS_SOURCE]: buildingsSource(manifest),
       [CHUNK_SOURCE]: emptyCollection(),
       ...(transit
         ? { [TRANSIT_ACCESS_SOURCE]: emptyCollection(), [TRANSIT_STOPS_SOURCE]: emptyCollection() }
@@ -416,7 +386,6 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
       ...(cars ? [carsLayer(theme)] : []),
       ...(transit ? transitStopLayers(theme) : []),
       ...base.slice(split),
-      existingBuildingsLayer(theme),
       ...chunkLayers(theme),
       ...labels,
       { id: OVERLAY_ANCHOR, type: 'background', layout: { visibility: 'none' } }

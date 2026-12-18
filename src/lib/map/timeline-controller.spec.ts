@@ -100,7 +100,7 @@ describe('TimelineController ordering', () => {
     expect(c.debugSnapshot().revision).toBe(-1);
   });
 
-  it('accepts a band-only update with no emit, feature-state call or resync', () => {
+  it('accepts a band-only update with no emit, lot state write or resync', () => {
     const c = controller();
     c.apply(timelineSmall);
     const layers = deps.layerHistory.length;
@@ -514,7 +514,7 @@ describe('TimelineController lookups', () => {
 });
 
 describe('TimelineController time', () => {
-  it('setTime touches no layer or feature-state until a frame flushes', () => {
+  it('setTime touches no layer or lot state until a frame flushes', () => {
     const c = controller();
     c.apply(timelineSmall);
     const emits = deps.layerHistory.length;
@@ -554,20 +554,6 @@ describe('TimelineController time', () => {
     deps.flushFrame();
     expect(c.debugSnapshot().demolish.applied).toBe(0);
     expect(deps.replaced.size).toBe(0);
-  });
-
-  it('reapplyDemolished re-sends the applied set', () => {
-    const c = controller();
-    c.apply(timelineSmall);
-    c.setTime(DAYS.a.construction);
-    deps.flushFrame();
-    const before = deps.events.length;
-    c.reapplyDemolished();
-    const sent = deps.events.slice(before);
-    expect(sent.every((e) => e[0] === 'setReplaced')).toBe(true);
-    expect(new Set(sent.map((e) => e[1]))).toEqual(
-      new Set([SLOT.a.parcelId, SLOT.c.parcelId, SLOT.e.parcelId])
-    );
   });
 });
 

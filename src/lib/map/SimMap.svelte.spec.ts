@@ -9,9 +9,31 @@ import type { GeneratedBuilding } from '$lib/generator';
 import SimMap from './SimMap.svelte';
 import { packCell } from './pack';
 import { TOKENS } from './palette';
-import { BUILDINGS_LAYER } from './style';
+import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import genJson from './fixtures/generated-small.json';
 import type { ParcelSummaryLike, SimMapHandle, SimMapProps } from './types';
+
+const flags = vi.hoisted(() => ({ silentWorker: false }));
+
+// The loading test's mesh worker never answers: its tiles stay pending. Every other test runs the
+// real layer and worker.
+vi.mock('./mesh/layer', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./mesh/layer')>();
+  class Layer extends real.MeshLotsLayer {
+    constructor(o: ConstructorParameters<typeof real.MeshLotsLayer>[0]) {
+      super(
+        flags.silentWorker
+          ? {
+              ...o,
+              createWorker: () =>
+                ({ postMessage() {}, terminate() {}, onmessage: null }) as unknown as Worker
+            }
+          : o
+      );
+    }
+  }
+  return { ...real, MeshLotsLayer: Layer };
+});
 
 // Fixture data: the client tests run on Vitest's Vite dev server, whose root is the repo, so the
 // committed fixture dataset is reachable at /e2e/fixtures/data/fixture-0/... (Vite serves range
@@ -47,6 +69,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  flags.silentWorker = false;
   window.removeEventListener('error', onError);
   window.removeEventListener('unhandledrejection', onRejection);
   for (const h of hosts) h.remove();
@@ -145,6 +168,33 @@ const idle = (h: SimMapHandle) =>
     if (map.loaded() && map.areTilesLoaded()) return r();
     map.once('idle', () => r());
   });
+
+/** The map's mesh layer, as MapLibre holds it. */
+const meshOf = (map: import('maplibre-gl').Map) =>
+  (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer } | undefined)
+    ?.implementation ?? null;
+
+/** Map idle, then no mesh tile pending and some drawn, then a frame: the mesh shows the view. */
+async function meshSettled(map: import('maplibre-gl').Map): Promise<void> {
+  await new Promise<void>((r) => {
+    map.once('idle', () => r());
+    map.triggerRepaint();
+  });
+  await expect
+    .poll(
+      () => {
+        map.triggerRepaint();
+        const st = meshOf(map)?.stats();
+        return !!st && st.pending === 0 && st.tilesDrawn > 0;
+      },
+      { timeout: 15_000 }
+    )
+    .toBe(true);
+  await new Promise<void>((r) => {
+    map.once('render', () => r());
+    map.triggerRepaint();
+  });
+}
 
 describe('SimMap teardown (Review Focus 5)', { timeout: 30_000 }, () => {
   it('unmounting before load leaves no canvas and throws nothing', async () => {
@@ -494,9 +544,7 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const h = await ready;
     const map = h.getMap()!;
-    expect(
-      map.getFeatureState({ source: 'buildings', sourceLayer: 'buildings', id: 'QUEUED' })
-    ).toEqual({ replaced: true });
+    expect(window.__sfhMap!.lotState('QUEUED')?.view).toBe('cleared');
     await expect.poll(() => statusesIn(map)).toEqual(['loading']);
   });
 
@@ -533,7 +581,108 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
     expect(errors).toEqual([]);
   });
 
-  it('switches theme via paint properties without setStyle and keeps feature-state', async () => {
+  it('the mesh layer sits before the chunk layers', async () => {
+    const { root, ready } = await mount();
+    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
+    const map = (await ready).getMap()!;
+    // getStyle() leaves custom layers out; the order holds them.
+    const ids = map.getLayersOrder();
+    expect(ids.indexOf('mesh-lots')).toBeGreaterThan(0);
+    expect(ids.indexOf('mesh-lots')).toBe(ids.indexOf('chunk-fill') - 1);
+    expect(ids.some((id) => id === 'existing-buildings')).toBe(false);
+  });
+
+  it('after a context loss and restore the mesh layer is back beneath the deck group', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { root, ready } = await mount();
+    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
+    const h = await ready;
+    const map = h.getMap()!;
+    const pack = packCell(
+      '50_25',
+      (genJson as unknown as GeneratedBuilding[])
+        .slice(0, 3)
+        .map((b) => ({ building: b, existingUnits: 0 }))
+    );
+    h.applyGenerated({
+      revision: 0,
+      cells: [{ settled: pack, rising: null }],
+      removedCells: [],
+      hide: { add: ['3512008'], remove: [] }
+    });
+    const deckGroup = () => map.getLayersOrder().find((id) => id.startsWith('deck-'));
+    await expect.poll(deckGroup, { timeout: 15_000 }).toBeDefined();
+    const group = deckGroup()!;
+    const beneath = group.slice('deck-maplibre-layer-group-before:'.length);
+    const ext = map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    ext.loseContext();
+    await expect.poll(() => root.dataset.state).toBe('context-lost');
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    ext.restoreContext();
+    await expect.poll(() => root.dataset.state, { timeout: 15_000 }).toBe('ready');
+    await expect
+      .poll(
+        () => {
+          const order = map.getLayersOrder();
+          return order.includes(MESH_LAYER_ID) && order.includes(group);
+        },
+        { timeout: 15_000 }
+      )
+      .toBe(true);
+    const order = map.getLayersOrder();
+    expect(order.indexOf(MESH_LAYER_ID)).toBe(order.indexOf('chunk-fill') - 1);
+    expect(order.indexOf(MESH_LAYER_ID)).toBeLessThan(order.indexOf(group));
+    expect(order.indexOf(group)).toBe(order.indexOf(beneath) - 1);
+    // Lot state lives outside the style: the hidden parcel is still cleared.
+    expect(window.__sfhMap!.lotState('3512008')?.view).toBe('cleared');
+    expect(warn.mock.calls.every((c) => String(c[0]).includes('cannot be restored'))).toBe(true);
+  });
+
+  it('a worker restart (the fake context loss) adds the mesh layer back', async () => {
+    const { root, ready } = await mount();
+    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
+    const map = (await ready).getMap()!;
+    const before = meshOf(map);
+    expect(before).not.toBeNull();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // MapLibre's WorkerPool restart handler: snapshot, synthetic loss, restore the snapshot.
+    (map as unknown as { _handleWorkersRestarted: () => void })._handleWorkersRestarted();
+    await expect.poll(() => meshOf(map), { timeout: 15_000 }).toBe(before);
+    const order = map.getLayersOrder();
+    expect(order.indexOf(MESH_LAYER_ID)).toBe(order.indexOf('chunk-fill') - 1);
+    await meshSettled(map);
+    expect(meshOf(map)!.stats().tilesLoaded).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("'mesh-lots' cannot be restored"));
+  });
+
+  it('the loading bar shows while mesh tiles are in flight', async () => {
+    flags.silentWorker = true;
+    const { root, ready, target } = await mount();
+    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
+    const map = (await ready).getMap()!;
+    map.jumpTo({ center: [-122.4179679, 37.7601348], zoom: 16 });
+    // MapLibre's own tiles all load: only the mesh worker's requests are pending.
+    await new Promise<void>((r) => {
+      map.once('idle', () => r());
+      map.triggerRepaint();
+    });
+    expect(map.areTilesLoaded()).toBe(true);
+    expect(meshOf(map)!.stats().pending).toBeGreaterThan(0);
+    await sleep(400);
+    expect(target.querySelector('.sim-map-bar')).not.toBeNull();
+    await expect
+      .poll(() => target.textContent ?? '', { timeout: 5_000 })
+      .toContain('Loading buildings…');
+    // A later idle does not clear it while the worker still holds them.
+    await new Promise<void>((r) => {
+      map.once('idle', () => r());
+      map.triggerRepaint();
+    });
+    expect(target.querySelector('.sim-map-bar')).not.toBeNull();
+  });
+
+  it('switches theme via paint properties without setStyle and keeps lot state', async () => {
     const { root, screen, ready } = await mount({ theme: 'light' });
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const h = await ready;
@@ -551,9 +700,7 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
       .poll(() => map.getPaintProperty('background', 'background-color'))
       .toBe(TOKENS.dark.land);
     expect(setStyle).not.toHaveBeenCalled();
-    expect(
-      map.getFeatureState({ source: 'buildings', sourceLayer: 'buildings', id: '3512008' })
-    ).toEqual({ replaced: true });
+    expect(window.__sfhMap!.lotState('3512008')?.view).toBe('cleared');
     await expect.poll(() => root.style.getPropertyValue('--map-land')).toBe(TOKENS.dark.land);
     expect(h.getMap()).toBe(map); // same map: no remount
   });
@@ -588,7 +735,7 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
     // Each keeps its shape: parcels one line, fully rounded; buildings a sentence, rounded-lg.
     expect(parseFloat(getComputedStyle(parcels()).borderTopLeftRadius)).toBeGreaterThan(16);
     expect(parseFloat(getComputedStyle(buildings()).borderTopLeftRadius)).toBe(8);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[map] source "buildings" failed'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[map] buildings failed:'));
   });
 
   it("publishes --map-chips-bottom as the column's bottom, 0px with no failure", async () => {
@@ -710,10 +857,7 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
     const h = await m.ready;
     const map = h.getMap()!;
     map.jumpTo({ center: AT, zoom: 17, pitch: 0, bearing: 0 });
-    await new Promise<void>((r) => {
-      map.once('idle', () => r());
-      map.triggerRepaint();
-    });
+    await meshSettled(map);
     const p = map.project(AT);
     const fire = (type: string, pointerType: string, dx = 0) => {
       const r = map.getCanvas().getBoundingClientRect();
@@ -751,6 +895,24 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
     expect(document.body.textContent).not.toContain(`Parcel ${P}`);
   });
 
+  it('hover at a building shows the existing tooltip through the mesh pick', async () => {
+    const { map, fire } = await readyAtParcel();
+    const mesh = meshOf(map)!;
+    const pick = vi.spyOn(mesh, 'pick');
+    const qrf = vi.spyOn(map, 'queryRenderedFeatures');
+    fire('pointermove', 'mouse');
+    const tip = page.getByRole('tooltip');
+    await expect.element(tip).toHaveTextContent(`Parcel ${P}`);
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(pick.mock.results[0].value).toMatchObject({ parcelId: P });
+    // Only transit stops are queried from the style; buildings come from the mesh pick.
+    for (const [, o] of qrf.mock.calls) {
+      expect((o as { layers?: string[] } | undefined)?.layers ?? []).not.toContain(
+        'existing-buildings'
+      );
+    }
+  });
+
   it('hover shows a tooltip, re-requests when the chunk turns ready, and skips hidden ids', async () => {
     const { h, fire, requestParcelSummary } = await readyAtParcel();
     h.setChunkStatus('50_25', 'loading');
@@ -783,30 +945,30 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
   });
 });
 
-describe('SimMap feature-state across tile reloads (acceptance #5)', { timeout: 30_000 }, () => {
+describe('SimMap lot state across tile reloads (acceptance #5)', { timeout: 30_000 }, () => {
   const AT: [number, number] = [-122.4179679, 37.7601348]; // parcel 3512014, chunk 50_25
   const P = '3512014';
 
-  async function jumpIdle(map: import('maplibre-gl').Map, zoom: number) {
+  async function jumpSettled(map: import('maplibre-gl').Map, zoom: number) {
     map.jumpTo({ center: AT, zoom, pitch: 0, bearing: 0 });
+    if (zoom >= 12) return meshSettled(map);
+    // Below z12 the mesh draws nothing: the map's idle is enough.
     await new Promise<void>((r) => {
       map.once('idle', () => r());
       map.triggerRepaint();
     });
   }
-  const replacedAt = (map: import('maplibre-gl').Map) =>
-    map
-      .queryRenderedFeatures(map.project(AT), { layers: [BUILDINGS_LAYER] })
-      .filter((f) => String(f.id) === P)
-      .map((f) => f.state.replaced);
-  // From z14 a parcel draws as several boxes (base, front, step, part); every one must be replaced.
-  const expectAllReplaced = (map: import('maplibre-gl').Map) => {
-    const states = replacedAt(map);
-    expect(states.length).toBeGreaterThan(0);
-    expect(states.every((s) => s === true)).toBe(true);
+  // From z14 a parcel draws as several boxes (base, front, step, part); every one must be cleared.
+  const expectAllCleared = (map: import('maplibre-gl').Map) => {
+    const views = meshOf(map)!
+      .renderedBoxes()
+      .filter((b) => b.parcelId === P)
+      .map((b) => b.view);
+    expect(views.length).toBeGreaterThan(0);
+    expect(views.every((v) => v === 'cleared')).toBe(true);
   };
 
-  it('a hidden parcel stays replaced after its tiles unload and reload', async () => {
+  it('a hidden parcel stays cleared after its tiles unload and reload', async () => {
     const { root, ready } = await mount();
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const h = await ready;
@@ -819,22 +981,19 @@ describe('SimMap feature-state across tile reloads (acceptance #5)', { timeout: 
       removedCells: [],
       hide: { add: [P], remove: [] }
     });
-    await jumpIdle(map, 17);
-    expectAllReplaced(map);
-    let tileLoads = 0;
-    map.on('sourcedata', (e) => {
-      if (e.sourceId === 'buildings' && e.tile) tileLoads++;
-    });
-    await jumpIdle(map, 11);
-    await jumpIdle(map, 17);
-    expectAllReplaced(map);
-    // Force a real refetch and re-parse of every loaded buildings tile, cache or not.
-    const before = tileLoads;
-    map.refreshTiles('buildings');
-    await jumpIdle(map, 17);
-    console.info(`[F9] buildings tile loads: zoom trip ${before}, refresh ${tileLoads - before}`);
-    expect(tileLoads).toBeGreaterThan(before);
-    expectAllReplaced(map);
+    await jumpSettled(map, 17);
+    expectAllCleared(map);
+    const mesh = meshOf(map)!;
+    await jumpSettled(map, 11);
+    await jumpSettled(map, 17);
+    expectAllCleared(map);
+    // Drop every mesh tile and mesh the view again.
+    const before = mesh.stats().loads;
+    mesh.reload();
+    await jumpSettled(map, 17);
+    console.info(`[F9] mesh tile loads after reload: ${mesh.stats().loads - before}`);
+    expect(mesh.stats().loads).toBeGreaterThan(before);
+    expectAllCleared(map);
   });
 });
 

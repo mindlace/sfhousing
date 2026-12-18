@@ -337,6 +337,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#teardown(gl);
   }
 
+  /**
+   * Removes the layer for good, wherever it stands: out of the style if it is in it, and never
+   * added back after a context loss, even while the restored style is still loading (when
+   * MapLibre's removeLayer cannot find it). Safe to call more than once.
+   */
+  dispose(): void {
+    const map = this.#map;
+    if (map?.getLayer(this.id)) map.removeLayer(this.id);
+    if (this.#listening || this.#worker) this.#teardown(this.#gl);
+  }
+
   /** Terminates the worker, stops following the map and frees everything: a remove for good. */
   #teardown(gl: WebGL2RenderingContext | null): void {
     this.#unlisten();

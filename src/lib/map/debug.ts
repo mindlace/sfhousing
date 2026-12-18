@@ -1,10 +1,12 @@
-// e2e debug hook (spec §6). Compiled in only when VITE_E2E === '1'; otherwise the body is a
-// constant-false branch that Vite dead-code-eliminates.
+// e2e and dev debug hook (spec §6). Compiled in under `npm run dev` and when VITE_E2E === '1';
+// otherwise the body is a constant-false branch that Vite dead-code-eliminates.
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ControllerSnapshot, GeneratedController } from './generated-controller';
 import type { TimelineController, TimelinePartLookup } from './timeline-controller';
 import type { TimelineLookups, TimelineSnapshot } from './timelapse/types';
 import type { BarMode, GeneratedUpdate, SimMapHandle, Theme, TimelineUpdate } from './types';
+import type { ComposedLotState, LotRuntime } from './mesh/lot-control';
+import type { ParcelId } from '$lib/data/parcel';
 import type { Day } from '$lib/timelapse/time';
 import { packCell } from './pack';
 
@@ -22,6 +24,8 @@ export type TimelineHandleFns = Pick<
 
 export interface SfhMapDebug {
   readonly map: MapLibreMap | null;
+  /** The lot's composed state (what its texel holds); null before the map's style has loaded. */
+  lotState(id: ParcelId): ComposedLotState | null;
   snapshot(): ControllerSnapshot | null;
   readonly hiddenSize: number;
   /** Parcel ids the controller currently hides (its `hidden` mirror), sorted. */
@@ -82,7 +86,7 @@ export interface SfhMapDebug {
    * lot's plan, whose sheet on a phone covers the map).
    */
   timelinePartAt(x: number, y: number): TimelinePartLookup | null;
-  /** The demolish pump's largest feature-state call count in one frame; 0 without a timeline. */
+  /** The demolish pump's largest lot state write count in one frame; 0 without a timeline. */
   readonly demolishMaxFrameOps: number;
   /** Generated updates SimMap holds for a GeneratedController that does not exist yet. */
   readonly pendingGenerated: number;
@@ -99,16 +103,21 @@ export function installDebug(
     map: MapLibreMap | null;
     controller: GeneratedController | null;
     timeline: TimelineController | null;
+    runtime: LotRuntime | null;
     pendingGenerated: number;
     theme: Theme;
   },
   timeline: TimelineHandleFns,
   partAt: (x: number, y: number) => TimelinePartLookup | null
 ): () => void {
-  if (import.meta.env.VITE_E2E !== '1') return () => {};
+  if (!import.meta.env.DEV && import.meta.env.VITE_E2E !== '1') return () => {};
   const hook: SfhMapDebug = {
     get map() {
       return get().map;
+    },
+    lotState: (id) => {
+      const runtime = get().runtime;
+      return runtime ? { ...runtime.control.composed(id) } : null;
     },
     applyTimeline: (u) => timeline.applyTimeline(u),
     setTime: (day) => timeline.setTime(day),

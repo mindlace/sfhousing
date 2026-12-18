@@ -243,7 +243,7 @@ describe('timeline perf (real map)', { timeout: 600_000 }, () => {
     expect(excess).toBeLessThanOrEqual(3 * excessSe);
   });
 
-  it('a pump frame with 2,000 feature-state operations takes ≤ 8 ms', async () => {
+  it('a pump frame with 2,000 lot state writes takes ≤ 8 ms', async () => {
     const { h } = await mountReady();
     await load(h, 30_000);
     const { total, applied } = dbg().timelineSnapshot()!.demolish;
