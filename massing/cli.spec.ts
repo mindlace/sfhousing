@@ -13,7 +13,7 @@ vi.mock('./population/build', () => ({
   writeSample: vi.fn()
 }));
 
-const { main, picksSets } = await import('./cli');
+const { main, picksSets, reportRefusal } = await import('./cli');
 
 describe('the massing judge command line', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -87,6 +87,22 @@ describe('the massing judge command line', () => {
       '2026-12-18-building-boxes.json'
     ]);
     expect(picksSets(join(dir, 'none'))).toEqual([]);
+  });
+
+  it('refuses --write-report unless every strategy is scored', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', 'refit', '--write-report'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
+      '--write-report needs every strategy scored (today refit pieces parts): ' +
+        'the report would hold refit alone and replace the committed one'
+    );
+    expect(reportRefusal(['parts', 'today'])).toBe(
+      '--write-report needs every strategy scored (today refit pieces parts): ' +
+        'the report would hold today parts alone and replace the committed one'
+    );
+    // none named is every strategy; all four named, in any order, is too
+    expect(reportRefusal([])).toBeNull();
+    expect(reportRefusal(['parts', 'pieces', 'refit', 'today'])).toBeNull();
   });
 
   it('exits 2 when --checks has no value', async () => {

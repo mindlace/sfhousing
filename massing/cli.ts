@@ -104,6 +104,19 @@ async function build(flags: string[]): Promise<number> {
 const plain = (_key: string, value: unknown): unknown =>
   ArrayBuffer.isView(value) ? Array.from(value as Float64Array) : value;
 
+/**
+ * Why `--write-report` is refused for the strategies named, or null: the committed report holds
+ * every registered strategy, so a run of some of them would replace it with those alone.
+ */
+export function reportRefusal(ids: readonly string[]): string | null {
+  const all = STRATEGIES.map((s) => s.id);
+  if (ids.length === 0 || all.every((id) => ids.includes(id))) return null;
+  return (
+    `--write-report needs every strategy scored (${all.join(' ')}): the report would hold ` +
+    `${all.filter((id) => ids.includes(id)).join(' ')} alone and replace the committed one`
+  );
+}
+
 async function score(flags: string[]): Promise<number> {
   const ids: string[] = [];
   let seed = 0;
@@ -127,6 +140,11 @@ async function score(flags: string[]): Promise<number> {
     console.error(
       `unknown strategy: ${unknown.join(' ')}; strategies: ${STRATEGIES.map((s) => s.id).join(' ')}`
     );
+    return 2;
+  }
+  const refusal = writeReport ? reportRefusal(ids) : null;
+  if (refusal) {
+    console.error(refusal);
     return 2;
   }
   const chosen = ids.length ? STRATEGIES.filter((s) => ids.includes(s.id)) : [...STRATEGIES];
