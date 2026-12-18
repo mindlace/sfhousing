@@ -174,26 +174,32 @@ const meshOf = (map: import('maplibre-gl').Map) =>
   (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer } | undefined)
     ?.implementation ?? null;
 
+/** One frame the map draws. */
+const drawn = (map: import('maplibre-gl').Map) =>
+  new Promise<void>((r) => {
+    map.once('render', () => r());
+    map.triggerRepaint();
+  });
+
+/**
+ * Waits on the map's frames until `holds()` is true: it is checked after each frame drawn, so it
+ * waits for the condition itself and no clock (the test's own timeout bounds it).
+ */
+async function untilFrame(map: import('maplibre-gl').Map, holds: () => boolean): Promise<void> {
+  while (!holds()) await drawn(map);
+}
+
 /** Map idle, then no mesh tile pending and some drawn, then a frame: the mesh shows the view. */
 async function meshSettled(map: import('maplibre-gl').Map): Promise<void> {
   await new Promise<void>((r) => {
     map.once('idle', () => r());
     map.triggerRepaint();
   });
-  await expect
-    .poll(
-      () => {
-        map.triggerRepaint();
-        const st = meshOf(map)?.stats();
-        return !!st && st.pending === 0 && st.tilesDrawn > 0;
-      },
-      { timeout: 15_000 }
-    )
-    .toBe(true);
-  await new Promise<void>((r) => {
-    map.once('render', () => r());
-    map.triggerRepaint();
+  await untilFrame(map, () => {
+    const st = meshOf(map)?.stats();
+    return !!st && st.pending === 0 && st.tilesDrawn > 0;
   });
+  await drawn(map);
 }
 
 describe('SimMap teardown (Review Focus 5)', { timeout: 30_000 }, () => {
@@ -583,8 +589,9 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
 
   it('the mesh layer sits before the chunk layers', async () => {
     const { root, ready } = await mount();
-    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const map = (await ready).getMap()!;
+    // onready runs at the end of the map's load, in state 'ready'.
+    await expect.poll(() => root.dataset.state).toBe('ready');
     // getStyle() leaves custom layers out; the order holds them.
     const ids = map.getLayersOrder();
     expect(ids.indexOf('mesh-lots')).toBeGreaterThan(0);
@@ -595,9 +602,9 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
   it('after a context loss and restore the mesh layer is back beneath the deck group', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { root, ready } = await mount();
-    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const h = await ready;
     const map = h.getMap()!;
+    await expect.poll(() => root.dataset.state).toBe('ready');
     const pack = packCell(
       '50_25',
       (genJson as unknown as GeneratedBuilding[])
@@ -611,7 +618,8 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
       hide: { add: ['3512008'], remove: [] }
     });
     const deckGroup = () => map.getLayersOrder().find((id) => id.startsWith('deck-'));
-    await expect.poll(deckGroup, { timeout: 15_000 }).toBeDefined();
+    // Deck adds its group once the style reports loaded; SimMap re-sends it on a later idle.
+    await untilFrame(map, () => deckGroup() !== undefined);
     const group = deckGroup()!;
     const beneath = group.slice('deck-maplibre-layer-group-before:'.length);
     const ext = map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
@@ -620,16 +628,12 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
     // Chromium restores a lost context only once the loss has run its course: a frame later.
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     ext.restoreContext();
-    await expect.poll(() => root.dataset.state, { timeout: 15_000 }).toBe('ready');
-    await expect
-      .poll(
-        () => {
-          const order = map.getLayersOrder();
-          return order.includes(MESH_LAYER_ID) && order.includes(group);
-        },
-        { timeout: 15_000 }
-      )
-      .toBe(true);
+    await untilFrame(map, () => {
+      const order = map.getLayersOrder();
+      return (
+        root.dataset.state === 'ready' && order.includes(MESH_LAYER_ID) && order.includes(group)
+      );
+    });
     const order = map.getLayersOrder();
     expect(order.indexOf(MESH_LAYER_ID)).toBe(order.indexOf('chunk-fill') - 1);
     expect(order.indexOf(MESH_LAYER_ID)).toBeLessThan(order.indexOf(group));
@@ -641,14 +645,14 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
 
   it('a worker restart (the fake context loss) adds the mesh layer back', async () => {
     const { root, ready } = await mount();
-    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const map = (await ready).getMap()!;
+    await expect.poll(() => root.dataset.state).toBe('ready');
     const before = meshOf(map);
     expect(before).not.toBeNull();
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     // MapLibre's WorkerPool restart handler: snapshot, synthetic loss, restore the snapshot.
     (map as unknown as { _handleWorkersRestarted: () => void })._handleWorkersRestarted();
-    await expect.poll(() => meshOf(map), { timeout: 15_000 }).toBe(before);
+    await untilFrame(map, () => meshOf(map) === before);
     const order = map.getLayersOrder();
     expect(order.indexOf(MESH_LAYER_ID)).toBe(order.indexOf('chunk-fill') - 1);
     await meshSettled(map);
@@ -659,8 +663,8 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
   it('the loading bar shows while mesh tiles are in flight', async () => {
     flags.silentWorker = true;
     const { root, ready, target } = await mount();
-    await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
     const map = (await ready).getMap()!;
+    await expect.poll(() => root.dataset.state).toBe('ready');
     map.jumpTo({ center: [-122.4179679, 37.7601348], zoom: 16 });
     // MapLibre's own tiles all load: only the mesh worker's requests are pending.
     await new Promise<void>((r) => {
@@ -669,11 +673,11 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
     });
     expect(map.areTilesLoaded()).toBe(true);
     expect(meshOf(map)!.stats().pending).toBeGreaterThan(0);
-    await sleep(400);
+    // The bar shows after its delay (300 ms), while the worker still holds the tiles; the words
+    // follow 1.7 s later, the bar still up.
+    await untilFrame(map, () => target.querySelector('.sim-map-bar') !== null);
+    await untilFrame(map, () => (target.textContent ?? '').includes('Loading buildings…'));
     expect(target.querySelector('.sim-map-bar')).not.toBeNull();
-    await expect
-      .poll(() => target.textContent ?? '', { timeout: 5_000 })
-      .toContain('Loading buildings…');
     // A later idle does not clear it while the worker still holds them.
     await new Promise<void>((r) => {
       map.once('idle', () => r());

@@ -155,7 +155,7 @@ describe('SimMap start-up errors', { timeout: 30_000 }, () => {
   });
 });
 
-describe('SimMap buildings archive failure', { timeout: 30_000 }, () => {
+describe('SimMap buildings archive failure', () => {
   // Fixture parcels 3512014 and 3512008, inside chunk 50_25.
   const AT: [number, number] = [-122.4179679, 37.7601348];
   const MISSING = `${FIXTURE}missing-buildings.pmtiles`;
@@ -163,18 +163,18 @@ describe('SimMap buildings archive failure', { timeout: 30_000 }, () => {
     page.getByRole('status').filter({ hasText: "Existing buildings couldn't load." });
   const meshOf = (map: MapLibreMap) =>
     (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer }).implementation;
-  /** The reopened archive's tiles are drawn. */
-  const meshed = (map: MapLibreMap) =>
-    expect
-      .poll(
-        () => {
-          map.triggerRepaint();
-          const st = meshOf(map).stats();
-          return st.pending === 0 && st.tilesDrawn > 0;
-        },
-        { timeout: 15_000 }
-      )
-      .toBe(true);
+  /** The reopened archive's tiles are drawn: checked after each frame the map draws. */
+  async function meshed(map: MapLibreMap) {
+    const done = () => {
+      const st = meshOf(map).stats();
+      return st.pending === 0 && st.tilesDrawn > 0;
+    };
+    while (!done())
+      await new Promise<void>((r) => {
+        map.once('render', () => r());
+        map.triggerRepaint();
+      });
+  }
 
   async function readyBroken() {
     flags.brokenArchive = MISSING;
