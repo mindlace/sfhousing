@@ -21,11 +21,9 @@
 
 <h1 class="text-2xl font-semibold">{ABOUT_TITLE}</h1>
 <p class="mt-3">{ABOUT_INTRO}</p>
-{#if data.history}
-  <p class="mt-3">
-    <a class="inline-flex min-h-6 items-center underline" href="/history">{ABOUT_LINK}</a>
-  </p>
-{/if}
+<p class="mt-3">
+  <a class="inline-flex min-h-6 items-center underline" href="/history">{ABOUT_LINK}</a>
+</p>
 
 <div
   class="mt-6 space-y-6"
@@ -34,11 +32,6 @@
 >
   <AboutMeanings level={2} />
   <AboutAssumptions level={2} manifest={data.manifest} />
-  <AboutData
-    level={2}
-    datasetVersion={data.datasetVersion}
-    manifest={data.manifest}
-    imagery={data.history}
-  />
+  <AboutData level={2} datasetVersion={data.datasetVersion} manifest={data.manifest} />
   <AboutUsing level={2} />
 </div>

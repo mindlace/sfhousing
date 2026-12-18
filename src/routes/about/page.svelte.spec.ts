@@ -14,8 +14,7 @@ const data = {
   appRelease: 'dev',
   user: null,
   signInAvailable: true,
-  manifest: null,
-  history: false
+  manifest: null
 };
 
 describe('/about', () => {
@@ -50,12 +49,8 @@ describe('/about', () => {
     expect(root.style.getPropertyValue('--about-line')).toBe('var(--color-line)');
   });
 
-  it('About links /history only when on and credits NAIP and Copernicus Sentinel', async () => {
-    const off = await render(Page, { data: { ...data, history: false } });
-    expect(document.querySelector('a[href="/history"]')).toBeNull();
-    expect(document.body.textContent).not.toContain('Copernicus');
-    off.unmount();
-    render(Page, { data: { ...data, history: true } });
+  it('About links /history and credits NAIP and Copernicus Sentinel', async () => {
+    render(Page, { data });
     await expect
       .element(page.getByRole('link', { name: ABOUT_LINK }))
       .toHaveAttribute('href', '/history');

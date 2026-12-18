@@ -68,17 +68,4 @@ describe('/about load', () => {
     await run(bucket);
     expect(bucket.calls).toEqual([{ method: 'get', key: KEY }]);
   });
-
-  it('says whether the history page is on', async () => {
-    const on = await load({
-      platform: { env: { ENVIRONMENT: 'production', HISTORY_PAGE: 'on' } },
-      parent: async () => ({ datasetVersion: 'fixture-0' })
-    } as never);
-    const off = await load({
-      platform: { env: { ENVIRONMENT: 'production', HISTORY_PAGE: 'off' } },
-      parent: async () => ({ datasetVersion: 'fixture-0' })
-    } as never);
-    expect((on as { history: boolean }).history).toBe(true);
-    expect((off as { history: boolean }).history).toBe(false);
-  });
 });

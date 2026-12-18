@@ -1,18 +1,14 @@
 import type { RequestHandler } from './$types';
-import { dev } from '$app/environment';
 import { serveObject } from '$lib/server/data/serve';
-import { gateEnvOf, historyDataKey, historyOn } from '$lib/server/history-gate';
+import { historyDataKey } from '$lib/server/history-key';
 
 /**
  * The history page's files, `/history-data/<key>/<path>` from R2 `history/<key>/<path>`
- * (docs/dev/history-page.md, "Serving and the gate"). With the gate off it answers as for a path
- * that does not exist: 404, `no-store`, so the answer is not kept once the gate opens.
+ * (docs/dev/history-page.md, "Serving"). A key or path that is not one of the page's files
+ * answers as for a path that does not exist: 404, `no-store`.
  */
-const serve: RequestHandler = ({ params, request, platform }) => {
-  const on = historyOn(gateEnvOf(platform?.env, dev));
-  const key = on ? historyDataKey(params.key, params.path) : null;
-  return serveObject(platform?.env?.BUCKET, key, request, params.path);
-};
+const serve: RequestHandler = ({ params, request, platform }) =>
+  serveObject(platform?.env?.BUCKET, historyDataKey(params.key, params.path), request, params.path);
 
 export const GET = serve;
 export const HEAD = serve;

@@ -38,9 +38,7 @@
     "ENVIRONMENT": "production",
     "AUTH_METHODS": "magic-link,password,google,passkey",
     "SES_FROM": "SF Housing <noreply@sfhousing.mindlace.net>",
-    "PUBLIC_APP_RELEASE": "dev",
-    // The /history page (docs/dev/history-page.md, "Serving and the gate"); "on" is the owner's
-    "HISTORY_PAGE": "off"
+    "PUBLIC_APP_RELEASE": "dev"
   },
   "env": {
     "staging": {
@@ -95,9 +93,7 @@
         "ENVIRONMENT": "staging",
         "AUTH_METHODS": "magic-link,password,google,passkey",
         "SES_FROM": "SF Housing <noreply@sfhousing.mindlace.net>",
-        "PUBLIC_APP_RELEASE": "dev",
-        // The /history page (docs/dev/history-page.md, "Serving and the gate"); "on" is the owner's
-        "HISTORY_PAGE": "on"
+        "PUBLIC_APP_RELEASE": "dev"
       }
     }
   }

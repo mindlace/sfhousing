@@ -1,6 +1,6 @@
 /**
  * The page file and its panel buckets from `/history-data/<key>/` (docs/dev/history-page.md,
- * "Serving and the gate"), each checked against the contract. `fetch` is injected.
+ * "Serving"), each checked against the contract. `fetch` is injected.
  */
 import { parseHistoryFile, parsePanelBucket, type HistoryFile, type PanelThing } from './file';
 
