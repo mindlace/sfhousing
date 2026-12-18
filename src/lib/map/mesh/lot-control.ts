@@ -63,3 +63,5 @@ export interface LotControl {
   registerModel(mesh: ModelMesh): ModelId;
   unregisterModel(model: ModelId): void; // also removes it from every lot
 }
+
+export { readGlb } from './glb';
