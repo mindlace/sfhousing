@@ -1,0 +1,952 @@
+<article>
+  <header>
+    <h1>A judge for simulated buildings: plan</h1>
+    <p>Implements the massing judge spec: real buildings from 1901 on as a library and a hidden set, a judge that scores how San Francisco-like a strategy's buildings are, building parts cut by what they do, four strategies, the partner's blind pairs and the imagery test.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd><code>npx tsx massing/cli.ts score</code> scores any strategy against real San Francisco buildings and says what gives it away; <code>proof</code> shows the judge passes the spec's four checks on real data; adding a strategy is one function and adding a source of real shapes is one adapter.</dd>
+      <dt>Architecture</dt>
+      <dd>A new top-level <code>massing/</code> beside <code>reference/</code>. <code>build</code> reads the shared raw cache through the pipeline's own readers (<code>normalise</code>, <code>10_parcels.sql</code>, the <code>building-boxes</code> artifact) into a population cached outside the repository. Every shape, real or simulated, becomes one plain form, a vector height field (<code>Massing</code>: disjoint flat-topped columns in the lot's street frame), then the same 1 m raster and the same measuring code. Five groups by city block: strategies see four (the <code>Library</code>), the judge trains and tests only inside the fifth. The judge is a seeded random forest written in the repository, one forest across all four size bands, scored band by band with block-bootstrap intervals.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript run by <code>tsx</code>; DuckDB with spatial through <code>pipeline/lib/duck.ts</code>; <code>clipper2-ts</code> (already a dependency, used by <code>src/lib/generator/poly.ts:1-9</code>) for every outline operation; <code>node:http</code> and <code>node:zlib</code>; Vitest in the <code>server</code> project. Python with rasterio, pillow and numpy through <code>uv run --no-project --with ...</code> for the imagery test only, as <code>reference/imagery/fetch.py</code> does. No new npm dependency; <code>package.json</code> is not touched.</dd>
+      <dt>Spec</dt>
+      <dd><code>docs/superpowers/specs/2026-12-16-massing-judge-design.html</code> (approved). Trial code whose numbers it quotes: <code>docs/superpowers/design/2026-12-16-massing-judge-trial/</code> (port ideas, never files).</dd>
+      <dt>Kinds of task</dt>
+      <dd><strong>Code</strong> (Tasks 1 to 9, 11 to 13, 15): TDD, run by implementer subagents. <strong>Operator</strong> (Tasks 10, 14, 16, 17, 18): commands on this machine's raw cache, run in the foreground, results recorded in <code>docs/dev/massing-judge.md</code>. Three <strong>stops</strong>: a failed proof check (Task 10, Task 16), the partner's blind pairs (end of Task 15), and permission to download NOAA imagery (end of Task 17).</dd>
+      <dt>Workspace</dt>
+      <dd><code>.superpowers/sdd/2026-12-16-massing-judge.html/</code> (git ignores <code>.superpowers/</code>): ledger and measurement scripts. The population, score runs and image crops live under <code>massingCacheDir()</code> = <code>&lt;sharedCache().root&gt;/massing/</code> (<code>pipeline/lib/cache-root.ts:33</code>), outside the repository.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Every task's requirements include this section.</p>
+    <ul>
+      <li>Work only in the worktree the controller runs the plan in. Everything runs in the foreground. Node 24 per command: every <code>npx</code> line below runs with the prefix <code>PATH="$HOME/.nvm/versions/node/v24.2.0/bin:$PATH"</code>, written once here and left out of the steps (the default node here is 26, outside <code>engines</code>). Scoped tests: <code>npx vitest --run --project server &lt;files&gt;</code>. Never the full suite, never a server on port 4173, never an upload, never <code>git push</code>.</li>
+      <li>Commit only in a task's commit step, <code>git add</code> only the paths it names. Conventional Commits. No Claude attribution anywhere (no trailer, no footer, no comment). Multi-line messages by several <code>-m</code> flags or <code>git commit -F</code> on a workspace file, never a heredoc.</li>
+      <li>Nothing in <code>src/</code> or <code>pipeline/</code> imports <code>massing/</code>, and no file under <code>src/</code>, <code>pipeline/</code> or <code>scripts/</code> changes. The dataset version stays <code>2026-12-04-fd00b53d</code> (<code>npx tsx scripts/dataset-version.ts</code>) at the end of every task. No change to the map, <code>src/lib/generator</code>, or the homes in the forecast.</li>
+      <li><code>massing/</code> may import <code>src/lib/generator/**</code>, <code>src/lib/sim/choice/**</code>, <code>src/lib/data/parcel.ts</code>, <code>src/lib/plan/types.ts</code>, and from <code>pipeline/</code> only <code>lib/duck.ts</code>, <code>lib/lock.ts</code>, <code>lib/cache-root.ts</code>, <code>lib/raw-rows.ts</code>, <code>lib/build-error.ts</code>, <code>lib/road-lots.ts</code>, <code>sources/normalise.ts</code>; it reads <code>pipeline/sql/05_macros.sql</code> and <code>10_parcels.sql</code> as files. Task 1's boundary test holds this list.</li>
+      <li>The leak rule: a building available to a strategy (in its <code>Library</code>) is never in the judge's training or test set as real. Every curve or table fitted to real buildings (floor area per home, the guard's percentiles, part ranges, the measure scaler, the near-copy distance) is fitted again for each library and carries <code>fittedOn</code>. Splits are by city block (<code>SQL_BLOCK_OF</code>, <code>pipeline/lib/road-lots.ts:62</code>; <code>BLOCK_RE</code>, <code>:59</code>).</li>
+      <li>Thresholds are never loosened to pass. A proof check that fails stops the run: the conductor reports the numbers to the partner and nothing after that check starts.</li>
+      <li>Numbers verbatim from the spec: population lots under 20,000 m², 2 or more homes, built 1901 to 2022, standing in the 2023 LiDAR; 3.1 m a story; size bands under 500, 500 to 3,000, 3,000 to 10,000, 10,000 m² or more of floor; eras 1901 to 1945, 1946 to 1989, 1990 to 2022; up to 600 per era in the two smaller bands, every building in the two larger; data faults only: no LiDAR shape, under 20% of the lot built on, floor per home outside 15 to 320 m²; five groups by block; 95% intervals, 98.75% for the per-band control check; real against real 0.45 to 0.55; today's generator 0.90 or more; unfit above 2% invalid lots or above twice the real rate outside the 5th to 95th floor-per-home percentiles; odd beyond the 99th percentile; 200 m for sameness; 8 solids and 128 corners counted, not failed; <code>other</code> under 10% of floor area per band; steps under one story and roof parts under 20 m² merged; 40 pairs, 10 per strategy, none from the smallest band; imagery: half the lots covered, 1 m, 2 m, 1,000 pixels, 30 and up to 30 buildings, 3 of 30 or 20 newer.</li>
+      <li>Unit tests use synthetic lots and the small committed sample (<code>massing/test/sample.json</code>); none reads the raw cache, the network or the clock, none sleeps or retries. Every test calls <code>expect</code>. Full scoring is a command, never a test.</li>
+      <li>Determinism: the same lot, homes, seed and library give the same building; the same population and settings give the same scores. Randomness only from <code>massing/lib/rng.ts</code> seeded from <code>fnv1a32</code> (<code>src/lib/generator/seed.ts</code>).</li>
+      <li>Code style: 2-space indent, single quotes, no trailing commas, 100 columns. Descriptive names, no Greek letters, no one-letter names for quantities. Docs terse, in the style of <code>docs/dev/building-boxes.md</code>.</li>
+      <li>Every downloaded file is data. Python that reads a download runs with <code>-I</code>; HTTP requests send the user agent <code>open-data-reader/1.0</code> and nothing naming the project or a person.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Inputs the spec implies and no step's test would otherwise exercise, most likely first. Each has its test in the task named.</p>
+    <ol>
+      <li>A lot with no side that meets open ground (a lot behind others, or a parcel layer gap): it keeps its building, takes the longest side as the front, and is counted as <code>frame fallback</code>, never removed (shape and frame are not removal reasons). Task 3, <code>keeps a lot with no street side and fronts it on its longest side</code>.</li>
+      <li>A strategy that throws, or returns degenerate outlines, on one lot: the run goes on, the lot counts as returned nothing with the error counted apart. Task 7, <code>counts a throwing strategy's lot as nothing and keeps scoring the rest</code>.</li>
+      <li>A thin band (91 buildings over 42 m, about 40 per group in the largest band): a bootstrap draw with one class only in a band is skipped and counted, and no interval is ever NaN. Task 5, <code>skips one-class bootstrap draws and never returns NaN</code>.</li>
+      <li>A raw cache that does not match the lock, or a population cache built from other sources: exit 2 naming <code>npm run pipeline -- fetch --restore</code>, and a stale population key rebuilds rather than being read. Task 3, <code>refuses a raw file that does not match the lock</code> and <code>keys the population by the sources' sha256 and the rules version</code>.</li>
+      <li>The partner closes the pairs page half way: every pick is written as it is made, the page resumes at the first unpicked pair, and the answers stay hidden until all 40 are picked. Task 15, <code>resumes after the last saved pick and reveals only after 40</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files under massing/ and the files outside it that change</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>massing/cli.ts</code></th><td><code>build</code>, <code>score</code>, <code>pairs</code>, <code>proof</code>, <code>imagery</code>; exit 0 ran, 1 a check or fetch failed, 2 could not run</td><td>1, then each command's task</td></tr>
+        <tr><th scope="row"><code>massing/boundary.spec.ts</code></th><td>Import rules both ways; outside the dataset version; no image under <code>massing/</code></td><td>1</td></tr>
+        <tr><th scope="row"><code>massing/lib/</code></th><td><code>cannot-run.ts</code>, <code>paths.ts</code> (<code>massingCacheDir</code>), <code>rng.ts</code>, <code>gz.ts</code> (gzip JSON read/write)</td><td>1</td></tr>
+        <tr><th scope="row"><code>massing/geom/</code></th><td><code>frame.ts</code>, <code>rings.ts</code> (clipper wrappers), <code>massing.ts</code> (columns, detail level, solids to massing), <code>grid.ts</code> (1 m raster), <code>clean.ts</code> (validity, staircases, hole splitting, tidy)</td><td>2</td></tr>
+        <tr><th scope="row"><code>massing/population/</code></th><td><code>types.ts</code>, <code>sources.ts</code> (DuckDB), <code>lots.ts</code> (homes, year, class, filters), <code>street.ts</code>, <code>adapters.ts</code> (<code>ShapeAdapter</code>, <code>boxesAdapter</code>), <code>sample.ts</code> (quotas, groups), <code>build.ts</code> (cache, report, committed sample)</td><td>3</td></tr>
+        <tr><th scope="row"><code>massing/measures/</code></th><td><code>registry.ts</code> (ids, kinds, plain words), <code>lot.ts</code>, <code>in-place.ts</code>, <code>parts.ts</code>, <code>index.ts</code> (<code>measureBuilding</code>)</td><td>4, 9</td></tr>
+        <tr><th scope="row"><code>massing/judge/</code></th><td><code>forest.ts</code>, <code>auc.ts</code>, <code>bootstrap.ts</code>, <code>folds.ts</code>, <code>library.ts</code>, <code>fitted.ts</code> (floor per home, guard percentiles, scaler, near-copy distance), <code>run.ts</code> (strategy over folds), <code>score.ts</code>, <code>report.ts</code></td><td>5, 6, 7</td></tr>
+        <tr><th scope="row"><code>massing/parts/</code></th><td><code>cut.ts</code>, <code>recipe.ts</code>, <code>ranges.ts</code></td><td>9</td></tr>
+        <tr><th scope="row"><code>massing/strategies/</code></th><td><code>types.ts</code>, <code>registry.ts</code>, <code>today.ts</code>, <code>refit.ts</code>, <code>pieces.ts</code>, <code>parts-growth.ts</code></td><td>8, 11, 12, 13</td></tr>
+        <tr><th scope="row"><code>massing/proof/</code></th><td><code>control.ts</code>, <code>damage.ts</code>, <code>checks.ts</code></td><td>8, 16</td></tr>
+        <tr><th scope="row"><code>massing/pairs/</code></th><td><code>select.ts</code>, <code>draw.ts</code>, <code>server.ts</code>, <code>agreement.ts</code></td><td>15, 16</td></tr>
+        <tr><th scope="row"><code>massing/imagery/</code></th><td><code>look.ts</code>, <code>fetch.py</code>, <code>align.ts</code></td><td>17, 18</td></tr>
+        <tr><th scope="row"><code>massing/test/</code></th><td><code>sample.json</code> (committed, written by <code>build --write-sample</code>), <code>fixtures.ts</code> (synthetic lots and buildings)</td><td>2, 3</td></tr>
+        <tr><th scope="row"><code>massing/data/</code></th><td>Committed: <code>report.md</code> (latest score report), <code>picks/*.json</code></td><td>14, 15</td></tr>
+        <tr><th scope="row"><code>tsconfig.json</code>, <code>vite.config.ts</code>, <code>chreode.config.ts</code>, <code>.prettierignore</code></th><td><code>massing/**/*.ts</code> type-checked; <code>massing/**/*.spec.ts</code> in the server project and the server burn-in runner; a <code>massing/**</code> signoff rule; <code>massing/data</code> and <code>massing/test/sample.json</code> prettier-ignored</td><td>1</td></tr>
+        <tr><th scope="row"><code>docs/dev/massing-judge.md</code>, <code>CLAUDE.md</code></th><td>The page, linked from the scoped docs list (<code>scripts/docs-index.spec.ts</code> asserts it), and one commands-table row</td><td>1, then each task adds its section</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-order">
+      <caption>Task order and what may run in parallel</caption>
+      <thead>
+        <tr><th scope="col">Task</th><th scope="col">Needs</th><th scope="col">May run beside</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1 scaffold</th><td>nothing</td><td>none</td></tr>
+        <tr><th scope="row">2 geometry</th><td>1</td><td>5</td></tr>
+        <tr><th scope="row">3 population</th><td>2</td><td>4, 5</td></tr>
+        <tr><th scope="row">4 measures</th><td>2</td><td>3, 5</td></tr>
+        <tr><th scope="row">5 forest</th><td>1</td><td>2, 3, 4</td></tr>
+        <tr><th scope="row">6 folds, library, leak</th><td>3</td><td>4, 5</td></tr>
+        <tr><th scope="row">7 judge scores</th><td>4, 5, 6</td><td>none</td></tr>
+        <tr><th scope="row">8 today's generator, control, damage, proof command</th><td>7</td><td>none</td></tr>
+        <tr><th scope="row">9 parts</th><td>4, 6</td><td>11, 12 (after 8)</td></tr>
+        <tr><th scope="row">10 proof run, checks 1 to 3 (stop on failure)</th><td>8, 9, 11</td><td>12, 17</td></tr>
+        <tr><th scope="row">11 refit strategy, 12 pieces strategy</th><td>8</td><td>each other, 9</td></tr>
+        <tr><th scope="row">13 parts strategy</th><td>9</td><td>11, 12</td></tr>
+        <tr><th scope="row">14 score run and report</th><td>10 passed, 11, 12, 13</td><td>17</td></tr>
+        <tr><th scope="row">15 pairs page (stop: partner)</th><td>14</td><td>17</td></tr>
+        <tr><th scope="row">16 check 4 and comparison</th><td>15's committed picks</td><td>17</td></tr>
+        <tr><th scope="row">17 imagery look (stop: permission)</th><td>3</td><td>anything after 3</td></tr>
+        <tr><th scope="row">18 imagery test</th><td>16 passed, 17's permission</td><td>none</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the tasks share</h2>
+    <aside data-kind="decision"><strong>Lots are the map's lots</strong> The population's lot outlines and label points come from running <code>pipeline/sql/05_macros.sql</code> and <code>10_parcels.sql</code> on <code>src_parcels</code> and <code>src_neighborhoods</code> made by the pipeline's <code>normalise</code> (<code>pipeline/sources/normalise.ts:327</code>), so a lot is the <code>parcels</code> row the map uses (<code>10_parcels.sql:45-61</code>: one row per <code>mapblklot</code>, EPSG:7131, <code>x0</code>, <code>y0</code>, <code>label_lng</code>, <code>label_lat</code>). The trial unioned blklots instead; the map's rule keeps today's generator on the outline it really masses. A <code>report_counts (key VARCHAR, value BIGINT)</code> table is created first because the SQL inserts into it.</aside>
+    <aside data-kind="decision"><strong>One plain form: a vector height field</strong> Each adapter returns a <code>Massing</code>: disjoint columns, each a polygon with one flat top, in the lot's frame. It is the height of the building over each point of the lot, kept as vectors so outlines stay clean; the 1 m raster is sampled from it. Boxes become columns by taking boxes tallest first and subtracting what is already claimed (<code>differenceD</code>), so base and step boxes give a true height over each point. Strategy solids become a <code>Massing</code> the same way. The detail level (<code>DETAIL</code>: steps under 3.1 m merged into the larger neighbour's top, roof parts under 20 m² merged into the neighbour sharing the longest edge, then the outline tidy every strategy's solids get) is applied to every massing, real and simulated, before it is rasterized, cut into parts or drawn (builder's call: applying it to both sides is the strongest form of "neither can be told by how it was drawn", and it changes nothing a strategy draws on purpose).</aside>
+    <aside data-kind="decision"><strong>Clean outlines: strategies work in vectors, never in cells</strong> The trial's strategies painted a cell grid, which is where its stair steps came from. Here every strategy builds outlines only from three kinds of edge: the real lot's own sides, real building outlines from the library (moved by a piecewise-linear warp, which keeps straight edges straight when the warp's break lines are inserted as vertices first), and straight lines in the lot's frame (piece seams, bar depths, setbacks). Combination is clipper2 boolean operations (<code>unionD</code>, <code>differenceD</code>, <code>intersectD</code>) clipped to the lot; then one shared tidy, <code>cleanSolids</code>: union by equal top, <code>simplifyPathsD</code> at 0.25 m, open by 0.75 m (inflate in, then out) to remove slivers, drop pieces under 4 m², split any polygon with holes into hole-free pieces by frame-aligned cuts through each hole (the map draws simple outer rings only, <code>src/lib/generator/types.ts:15-16</code>). A cell grid may still be used to score where to put a piece, never to draw one. <code>staircaseRuns</code> counts what a grid would leave (four or more consecutive edges turning alternately at right angles, where every edge of one of the two directions is under 1.2 m and the other may be any length, so a grid's steps show at any slope); the report counts them per strategy and every strategy's unit test asserts zero on synthetic skewed lots.</aside>
+    <aside data-kind="decision"><strong>Raster</strong> 1 m cells in the lot's frame (builder's call: the spec allows any shared size and asks for finer than the trial's 3 m; a 10,000 m² lot is 10,000 cells and the whole population a few million, while 0.25 m would be 16 times that with no measure needing it). A cell counts as in the lot or built by its centre. A cell is built when its top is 2.4 m or more; its stories are <code>max(1, round((top - 1.2) / 3.1))</code>, as in the trial (<code>3-raster.mjs</code>).</aside>
+    <aside data-kind="decision"><strong>Two floor areas</strong> <code>floorAreaM2</code> (the spec's "measured from the LiDAR at 3.1 m a story") is the vector sum of column area times top over 3.1; it sizes bands, homes wanted and the floor-per-home guard. <code>gridFloorAreaM2</code> is the raster sum of cell area times stories; parts partition it exactly, and <code>other</code>'s share is measured in it.</aside>
+    <aside data-kind="decision"><strong>The real-against-real control</strong> Inside each hidden group the real buildings are split in two by a hash of their block; one half is labelled simulated, and the same out-of-fold forest scores it. Both halves carry their own homes wanted and lot area. This is the spec's "random halves of the real buildings", made honest by block.</aside>
+    <aside data-kind="decision"><strong>Homes on both sides of a pair</strong> The real building's <code>homes</code> measure is the homes wanted that its simulated twin was asked for, never the roll's count for an old building, so the pair differs only in shape.</aside>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Scaffold, boundary and wiring (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/cli.ts</code>, <code>massing/cli.spec.ts</code>, <code>massing/boundary.spec.ts</code>, <code>massing/lib/cannot-run.ts</code>, <code>massing/lib/paths.ts</code>, <code>massing/lib/rng.ts</code>, <code>massing/lib/rng.spec.ts</code>, <code>massing/lib/gz.ts</code>, <code>docs/dev/massing-judge.md</code></li>
+      <li>Modify: <code>tsconfig.json</code> (<code>include</code> gains <code>"massing/**/*.ts"</code> after <code>reference/**/*.ts</code>), <code>vite.config.ts</code> (server project <code>include</code> gains <code>'massing/**/*.spec.ts'</code>), <code>chreode.config.ts</code> (rule <code>{ match: ['massing/**'], triggers: ['lint', 'check', 'unit'] }</code> directly after the <code>reference/**</code> rule, before <code>**/*.md</code>; the <code>server</code> burn-in runner's <code>match</code> gains <code>'massing/**/*.spec.ts'</code>), <code>.prettierignore</code> (gains <code>massing/data</code> and <code>massing/test/sample.json</code>), <code>CLAUDE.md</code> (scoped docs list and commands table)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// massing/lib/cannot-run.ts
+export class CannotRun extends Error {}            // name 'CannotRun'; exit 2
+// massing/lib/paths.ts
+export function massingCacheDir(root?: string): string;   // join(sharedCache(root).root, 'massing')
+// massing/lib/rng.ts
+export type Rng = () => number;                    // [0, 1)
+export function seededRng(seed: number): Rng;      // mulberry32
+export function rngFor(...keys: (string | number)[]): Rng;  // seededRng(fnv1a32(keys.join(':')))
+// massing/lib/gz.ts
+export function writeJsonGz(path: string, value: unknown): void;   // atomic: temp file, rename
+export function readJsonGz&lt;T&gt;(path: string): T;
+// massing/cli.ts
+export async function main(argv: string[]): Promise&lt;number&gt;;     // 0 | 1 | 2</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write <code>massing/boundary.spec.ts</code>, reusing <code>importsOf</code> from <code>reference/lib/imports.ts</code> (spec file only) and the file walk of <code>reference/boundary.spec.ts:16-29</code>:
+        <pre><code data-lang="ts">it('stays outside the dataset version', () => {
+  expect(PATHS.filter((p) => p === 'massing' || p.startsWith('massing/'))).toEqual([]);
+  const walked = filesUnder(['src', 'pipeline']);
+  expect(walked.length).toBeGreaterThan(100);
+  expect(walked.filter(importsMassing)).toEqual([]);
+});
+it('imports only the generator, building choice and pipeline readers', () => {
+  expect(offending(filesUnder(['massing']).filter((f) =&gt; !f.endsWith('.spec.ts')))).toEqual([]);
+});
+it('refuses an import outside the lists', () => {
+  // specifiers built from parts, as reference/boundary.spec.ts:64-85 does
+  expect(offending(['massing/x.ts'], 'import { a } from ' + q('../src/lib/map/layers'))).toEqual(['massing/x.ts -&gt; src/lib/map/layers']);
+  expect(offending(['massing/x.ts'], 'import { a } from ' + q('../pipeline/steps/build'))).toEqual(['massing/x.ts -&gt; pipeline/steps/build']);
+  expect(offending(['massing/x.ts'], 'import { a } from ' + q('../src/lib/generator/forms'))).toEqual([]);
+});
+it('holds no image under massing/', () =&gt; { /* git ls-files -z massing, no png/jpe?g/tiff?/webp */ });</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Write <code>massing/lib/rng.spec.ts</code> (<code>gives the same stream for the same keys</code>, <code>stays in [0, 1)</code> over 10,000 draws) and <code>massing/cli.spec.ts</code>: <code>exits 2 with the usage for an unknown command</code> (<code>expect(await main(['nope'])).toBe(2)</code> and the usage line names <code>build</code>, <code>score</code>, <code>pairs</code>, <code>proof</code>, <code>imagery</code>).</li>
+      <li id="t1-s3"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server massing/boundary.spec.ts massing/lib/rng.spec.ts massing/cli.spec.ts</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Implement the <code>lib/</code> files and <code>cli.ts</code> (usage only; each command lands in its task, unknown commands exit 2; <code>CannotRun</code> anywhere prints its message and exits 2, as <code>reference/cli.ts</code> does). Make the config edits listed under Files. Write <code>docs/dev/massing-judge.md</code> with its title, one paragraph saying what it is and that it is outside the dataset version, and an empty "Commands" table; add to <code>CLAUDE.md</code>'s scoped list: <code>- **The massing judge (massing/: real buildings since 1901, the judge, parts, strategies, blind pairs, proof, imagery test; outside the dataset version)** — [docs/dev/massing-judge.md](docs/dev/massing-judge.md)</code>, and one commands-table row for <code>npx tsx massing/cli.ts build | score | pairs | proof | imagery</code> ("Real buildings since 1901, the judge and its strategies; a report, never a gate. See docs/dev/massing-judge.md.").</li>
+      <li id="t1-s5"><input type="checkbox"> Run the three specs and <code>scripts/docs-index.spec.ts</code>; all pass. <code>npx eslint massing</code> and <code>npx prettier --check massing docs/dev/massing-judge.md CLAUDE.md</code> clean.</li>
+      <li id="t1-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add massing tsconfig.json vite.config.ts chreode.config.ts .prettierignore CLAUDE.md docs/dev/massing-judge.md
+git commit -m "feat(massing): scaffold the massing judge outside the dataset version"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Frame, height field, raster and clean outlines (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/geom/frame.ts</code>, <code>rings.ts</code>, <code>massing.ts</code>, <code>grid.ts</code>, <code>clean.ts</code>, a <code>.spec.ts</code> beside each; <code>massing/test/fixtures.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>clipper2-ts</code> (<code>unionD</code>, <code>differenceD</code>, <code>intersectD</code>, <code>simplifyPathsD</code>, <code>inflatePathsD</code>, <code>booleanOpDWithPolyTree</code>, <code>areaD</code>); <code>signedArea</code>, <code>keepPieces</code> from <code>src/lib/generator/poly.ts:18,284</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// massing/geom/frame.ts
+export type Pt = [number, number];
+export type Ring = Pt[];                       // open, CCW for outers
+export interface Frame { origin: Pt; u: Pt; v: Pt }   // EPSG:7131 origin; u along the front, v into the lot
+export function toFrame(frame: Frame, p: Pt): Pt;
+export function fromFrame(frame: Frame, p: Pt): Pt;
+export function frameFromFront(outer: Ring /* EPSG:7131 */, frontEdge: number): Frame;
+  // u along that edge, v inward; origin so the lot spans x &gt;= 0, y &gt;= 0
+// massing/geom/massing.ts
+export interface Column { rings: Ring[] /* outer first, holes after */; topM: number }
+export interface Massing { columns: Column[] }
+export interface Box { ring: Ring | null /* null = the whole footprint */; baseM: number; topM: number }
+export interface Solid { ring: Ring; bottomM: number; topM: number; stories: number }
+export interface DetailLevel { id: string; stepMergeM: number; minRoofPartM2: number }
+export const DETAIL: DetailLevel = { id: 'flat-3.1m-20m2', stepMergeM: 3.1, minRoofPartM2: 20 };
+export function boxesToMassing(footprint: Ring[], boxes: Box[], lot: Ring[]): Massing;
+export function solidsToMassing(solids: Solid[]): Massing;
+export function simplifyToDetail(m: Massing, detail?: DetailLevel): Massing;
+export function floorAreaM2(m: Massing): number;          // sum area * topM / 3.1
+// massing/geom/grid.ts
+export const CELL_M = 1;
+export interface HeightGrid { cellM: number; nx: number; ny: number;
+  inLot: Uint8Array; top: Float32Array; stories: Uint8Array;
+  toStreet: Float32Array; toSide: Float32Array; toRear: Float32Array }  // metres, by cell centre
+export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): HeightGrid;
+export function storiesOf(topM: number): number;        // 0 under 2.4 m, else max(1, round((top-1.2)/3.1))
+export function gridFloorAreaM2(g: HeightGrid): number;
+// massing/geom/clean.ts
+export interface SolidProblems { outsideLot: number; overlapping: number; unsupported: number }
+export function checkSolids(solids: Solid[], lot: Ring[], toleranceM2?: number): SolidProblems; // default 0.5
+export function staircaseRuns(ring: Ring, shortM?: number): number;   // default 1.2
+export function splitHoles(rings: Ring[]): Ring[];
+export function cleanSolids(solids: Solid[], lot: Ring[]): Solid[];
+export function corners(solids: Solid[]): number;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write <code>massing/test/fixtures.ts</code> (synthetic: <code>rowLot()</code> 7.6 × 30.5 m, <code>cornerLot()</code> 50 × 60 m with two street sides, <code>skewLot()</code> a 40 × 35 m parallelogram at 27°, <code>wedgeLot()</code> the trial's Market St wedge; <code>courtBuilding()</code>, <code>podiumTower()</code>, <code>slab()</code> as <code>Box</code> lists) and the specs:
+        <pre><code data-lang="ts">it('turns a base and a step into two disjoint columns', () =&gt; {
+  const m = boxesToMassing([fp], [{ ring: null, baseM: 0, topM: 9.3 }, { ring: tower, baseM: 9.3, topM: 40 }], [lot]);
+  expect(m.columns).toHaveLength(2);
+  expect(areaOf(m)).toBeCloseTo(areaD(fp), 1);           // no double counting
+  expect(floorAreaM2(m)).toBeCloseTo((areaD(fp) - areaD(tower)) * 3 + areaD(tower) * 40 / 3.1, 0);
+});
+it('merges a step under one story and a roof part under 20 m2', ...);   // 2 columns become 1
+it('clips boxes to the lot', ...);                                     // nothing outside the lot ring
+it('frames a lot so the front edge lies on y = 0 and the lot on y &gt;= 0', ...);
+it('rasterizes a court as open cells enclosed by built ones', ...);  // podium courtBuilding()
+it('gives stories 0 under 2.4 m, 1 at 3 m, 3 at 9.3 m', ...);
+it('measures toStreet from street sides only', ...);                 // cornerLot()
+it('counts the staircase of a cell union along a diagonal and none on a clipped rectangle', () =&gt; {
+  expect(staircaseRuns(cellUnionAlong(skewLot()))).toBeGreaterThan(0);
+  expect(staircaseRuns(intersectRect(skewLot()))).toBe(0);
+});
+it('splits a ring with a hole into hole-free pieces of the same area', ...);
+it('finds a solid outside the lot, two overlapping and one unsupported', () =&gt; {
+  expect(checkSolids(bad, [lot])).toEqual({ outsideLot: 1, overlapping: 1, unsupported: 1 });
+});
+it('cleans to simple rings with no sliver under 4 m2 and no staircase', ...);</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/geom</code></li>
+      <li id="t2-s3"><input type="checkbox"> Implement. Unsupported: a solid with <code>bottomM &gt; 0</code> whose ring minus the union of solids whose top is within 0.05 m of its bottom is over the tolerance. Overlapping: two solids whose height ranges overlap by more than 0.05 m and whose rings intersect over the tolerance. <code>simplifyToDetail</code> merges in passes until stable: adjacency by shared edge length (union of the two after a 0.05 m inflate). <code>rasterize</code> uses point-in-polygon on cell centres; distances are to the nearest street side, the nearest non-street side, and the side of the lot farthest from the front (<code>toRear</code>).</li>
+      <li id="t2-s4"><input type="checkbox"> Run the specs again and see them pass.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add massing/geom massing/test/fixtures.ts
+git commit -m "feat(massing): street frame, vector height field, raster and clean outlines"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The real buildings (code, then a real-data run)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/population/types.ts</code>, <code>sources.ts</code>, <code>lots.ts</code>, <code>street.ts</code>, <code>adapters.ts</code>, <code>sample.ts</code>, <code>build.ts</code>, specs beside <code>lots.ts</code>, <code>street.ts</code>, <code>sample.ts</code>, <code>build.ts</code>; <code>massing/test/sample.json</code> (generated)</li>
+      <li>Modify: <code>massing/cli.ts</code> (<code>build [--force] [--write-sample]</code>), <code>docs/dev/massing-judge.md</code> ("The real buildings")</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>openDuck</code> (<code>pipeline/lib/duck.ts:30</code>), <code>readLock</code>, <code>rawPath</code>, <code>verifyRaw</code> (<code>pipeline/lib/lock.ts:54,77,83</code>), <code>normalise</code> (<code>pipeline/sources/normalise.ts:327</code>) for <code>datasf-parcels</code>, <code>datasf-neighborhoods</code>, <code>datasf-assessor-roll</code>, <code>overture-buildings</code>; <code>readRows(lock, raw, false, 'datasf-housing-production')</code> (<code>pipeline/lib/raw-rows.ts:9</code>); the <code>building-boxes</code> entry's <code>boxes.parquet</code> (<code>bid, k, src, base_m, height_m, geom</code>, WKB EPSG:7131, NULL geom = whole footprint; <code>docs/dev/building-boxes.md</code>, "The artifact"); <code>SQL_BLOCK_OF</code>; Task 2's geometry.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// massing/population/types.ts
+export const BANDS = [
+  { id: 'under-500', minM2: 0, maxM2: 500 }, { id: '500-3000', minM2: 500, maxM2: 3000 },
+  { id: '3000-10000', minM2: 3000, maxM2: 10000 }, { id: '10000-plus', minM2: 10000, maxM2: Infinity }
+] as const;
+export type BandIndex = 0 | 1 | 2 | 3;
+export const ERAS = ['1901-1945', '1946-1989', '1990-2022'] as const;
+export type Era = (typeof ERAS)[number];
+export type ShapeSource = 'building-boxes';
+export interface Lot { id: string; block: string; outer: Ring; rings: Ring[] /* frame metres */;
+  areaM2: number; streetSides: boolean[] /* per edge of outer */; frameFallback: boolean;
+  frame: Frame; label7131: Pt; labelLngLat: Pt; centre7131: Pt; neighbourhood: string;
+  neighbours: Massing /* buildings on adjoining lots, frame metres, at DETAIL */ }
+export interface RealBuilding { id: string /* = lot id */; lot: Lot; homesRoll: number; year: number;
+  era: Era; floorAreaM2: number; band: BandIndex; group: 0 | 1 | 2 | 3 | 4;
+  homesFrom: 'roll' | 'completions'; useClass: 'residential' | 'residential-hotel';
+  source: ShapeSource; detail: string; massing: Massing; lidarIds: string[] }
+export interface Removal { reason: 'no-lidar-shape' | 'under-20pct-built' | 'floor-per-home-outside'; lotId: string }
+export interface Population { key: string; source: ShapeSource; detail: string;
+  buildings: RealBuilding[];                 // the sample: every large one, 600 per era in small bands
+  counts: PopulationCounts }                 // the spec's table, removals by reason, frame fallbacks
+// massing/population/adapters.ts
+export interface ShapeAdapter { source: ShapeSource; licence: string;
+  massingOf(lotId: string): Massing | null }   // frame metres, before DETAIL
+export function boxesAdapter(db: Duck, lots: Map&lt;string, Lot&gt;): Promise&lt;ShapeAdapter&gt;;
+// massing/population/street.ts
+export function streetSides(outer7131: Ring, nearbyParcels7131: Ring[][]): boolean[];
+export function chooseFront(outer7131: Ring, sides: boolean[]): { edge: number; fallback: boolean };
+// massing/population/sample.ts
+export function groupOf(block: string): 0 | 1 | 2 | 3 | 4;   // fnv1a32('massing-group:' + block) % 5
+export function drawSample(all: RealBuilding[], perEra?: number): RealBuilding[];  // 600; hash order
+// massing/population/build.ts
+export function populationKey(lock: Lock, rulesVersion: number): string;
+export async function buildPopulation(opts: { rawDir: string; lockPath: string; cacheDir: string;
+  force?: boolean; out?: (l: string) =&gt; void }): Promise&lt;Population&gt;;
+export function loadPopulation(cacheDir: string, key: string): Population;   // CannotRun if absent
+export function writeSample(pop: Population, path: string): void;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>The rules, as code reads them</strong>
+      <ul>
+        <li>Roll: the latest <code>closed_roll_year</code> per <code>parcel_number</code>, joined to lots by <code>blklot</code> to <code>mapblklot</code> (condo sublots included); per lot: homes = sum of <code>number_of_units</code>, year = min of <code>year_property_built</code>, last year = max; residential when any parcel's <code>use_code</code> is <code>SRES</code> or <code>MRES</code>, or any parcel's <code>property_class_code</code> is <code>RH</code> (after step 1 confirms it).</li>
+        <li>Population: lot area under 20,000 m², homes 2 or more, year 1901 or later, last year 2022 or earlier, residential. Completions: <code>datasf-housing-production</code> rows joined by <code>blocklot</code>, adding only lots where the roll shows fewer than two homes, the year (of <code>first_completion_date</code>) is 1990 to 2022, and net completed homes are 2 or more; their homes and year come from the completion record. (The record starts in 2005, so in practice these are 2005 to 2022.)</li>
+        <li>Shape: Overture buildings whose intersection with the lot is over 15 m² and over 30% of the building (<code>2-extract.mjs</code>); their <code>boxes.parquet</code> rows with <code>src &lt;&gt; 'front'</code>, clipped to the lot; a building with no box row has no LiDAR shape. Neighbours: the same for every lot within 0.5 m of this one.</li>
+        <li>Street sides: a side is a street side when, at 20%, 50% and 80% along it, points 2.5 m and 5 m outward both fall in no active parcel, at two of the three (<code>3-raster.mjs</code>). Front: the street direction with the most street length; with no street side, the longest side, <code>frameFallback</code> true and counted (builder's call: the spec's removals are data faults only, and a missing street is a fact about parcels, not a fault in the building).</li>
+        <li>Removals, in this order, each counted: no LiDAR shape; built cells under 20% of lot cells; floor per home (<code>floorAreaM2 / homesRoll</code>) outside 15 to 320 m².</li>
+        <li>Sample: in bands 0 and 1, the first 600 of each era by <code>fnv1a32('massing-sample:' + id)</code>; bands 2 and 3 whole. About 4,400.</li>
+        <li>Cache: <code>&lt;massingCacheDir()&gt;/population/&lt;key&gt;/population.json.gz</code> <code>report.md</code>, and <code>lots.json.gz</code> (id, band, era and EPSG:7131 outline of every lot in the whole filtered population, for Task 17: <code>loadAllLots(cacheDir: string, key: string): { id: string; band: BandIndex; era: Era; outer7131: Ring }[]</code> in <code>build.ts</code>); the key is the sha256 of the sha256s of the six sources' lock files plus <code>POPULATION_RULES_VERSION</code> (starts at 1), so new sources or rules give a new key. The raw files are checked with <code>verifyRaw</code> for those six sources first. DuckDB works in a file under the cache directory and stages raw files under their lock names by symlink where a reader needs an extension.</li>
+      </ul>
+    </aside>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Confirm the roll's <code>RH</code> class from the City's own dataset, read-only:
+        <pre><code data-lang="sh">curl -s -A 'open-data-reader/1.0' "https://data.sfgov.org/resource/wv5m-vpq2.json?\$select=property_class_code,property_class_code_definition,use_code&amp;\$where=property_class_code='RH'&amp;\$group=property_class_code,property_class_code_definition,use_code"</code></pre>
+        Expected: a definition naming a residential hotel (the local roll shows <code>RH</code> with use <code>COMH</code>, 129 parcels in 2025). Quote it and the URL in <code>docs/dev/massing-judge.md</code>. If it is anything else, stop and report to the conductor: the population rule depends on it.</li>
+      <li id="t3-s2"><input type="checkbox"> Write the specs (synthetic rows, an in-memory DuckDB only where SQL is under test):
+        <pre><code data-lang="ts">it('sums homes over condo sublots and takes the latest roll year per parcel', ...);
+it('admits a residential hotel by class RH and refuses offices with two flats', ...);
+it('leaves out year 1900 and a lot whose last parcel was built in 2023', ...);
+it('adds a completion-record lot only when the roll shows fewer than two homes', ...);
+it('removes for no LiDAR shape, under 20% built and floor per home outside 15 to 320, and counts each', () =&gt; {
+  expect(removalsOf(rows).map((r) =&gt; r.reason)).toEqual(['no-lidar-shape', 'under-20pct-built', 'floor-per-home-outside']);
+});
+it('finds the street side of a row lot between two neighbours and both of a corner lot', ...);
+it('keeps a lot with no street side and fronts it on its longest side', () =&gt; {
+  expect(chooseFront(landlocked, [false, false, false, false])).toEqual({ edge: longest, fallback: true });
+});
+it('takes 600 per era in the two smaller bands and every building in the larger two', ...);
+it('puts every lot of a block in one group', ...);
+it('keys the population by the sources\' sha256 and the rules version', ...);
+it('refuses a raw file that does not match the lock', async () =&gt; {
+  await expect(buildPopulation(badRaw)).rejects.toThrow(/npm run pipeline -- fetch --restore/);
+});
+it('loads the committed sample: 3 buildings a band, each with a massing, frame and neighbours', () =&gt; {
+  // massing/test/sample.json, under 400 KB; the spec file reads it, nothing else does in this task
+});</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/population</code> (the sample test fails until step 6).</li>
+      <li id="t3-s4"><input type="checkbox"> Implement. The counts in <code>report.md</code> are the spec's table (buildings by band and era, the 42 m row, removals by reason, completions added, frame fallbacks, residential hotels) for the whole filtered population and for the sample.</li>
+      <li id="t3-s5"><input type="checkbox"> Run on this machine's raw cache and time it:
+        <pre><code data-lang="sh">time npx tsx massing/cli.ts build</code></pre>
+        Expected: the filtered population is near the spec's 30,386 and its table (the spec's numbers came from the trial's lot union, this run uses the map's lots). Record the table and the time in the doc. A total more than 2% off, or a band cell more than 5% off, is reported to the conductor with the reason before Task 6 starts; filters are never tuned to match.</li>
+      <li id="t3-s6"><input type="checkbox"> Write the sample and run every population spec:
+        <pre><code data-lang="sh">npx tsx massing/cli.ts build --write-sample
+npx vitest --run --project server massing/population</code></pre>
+        The sample is 3 buildings per band from at least three groups, chosen by hash, with their lots, neighbours and the population key.</li>
+      <li id="t3-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add massing/population massing/test/sample.json massing/cli.ts docs/dev/massing-judge.md
+git commit -m "feat(massing): real buildings from 1901 on, framed to their street"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The measures (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/measures/registry.ts</code>, <code>lot.ts</code>, <code>in-place.ts</code>, <code>index.ts</code>, specs beside <code>lot.ts</code>, <code>in-place.ts</code>, <code>registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>HeightGrid</code>, <code>rasterize</code>, <code>Massing</code>, <code>Lot</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type MeasureKind = 'lot' | 'part' | 'in-place';
+export type DamageKind = 'court' | 'roof' | 'street';
+export interface MeasureDef { id: MeasureId; kind: MeasureKind; size: boolean; damage?: DamageKind;
+  words: (value: number) =&gt; string }        // "covers 80% of the lot"
+export const MEASURES: readonly MeasureDef[];
+export type Measures = Record&lt;MeasureId, number&gt;;
+export function measureBuilding(m: Massing, lot: Lot, homes: number): Measures;   // Task 9 adds the part measures inside
+export function measureVector(x: Measures, ids?: readonly MeasureId[]): Float64Array;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>The measures</strong> Lot: the trial's (<code>4-judge.mjs</code> <code>feats</code>) on the 1 m grid, each a fixed id: <code>coverage</code> (court), <code>floorAreaRatio</code> (size), <code>topStories</code> (size, roof), <code>meanStories</code> (size), <code>roofLevels</code> (roof: levels holding over 5% of the built area), <code>wallPerArea</code>, <code>stepPerArea</code> (roof), <code>hullFill</code> (built area over the area of its convex hull; it replaces the trial's corner count, which read LiDAR saw-tooth edges as corners on real outlines), <code>enclosedCourt</code> (court: open cells not reachable from the lot edge), <code>upperShare</code> (roof), <code>crownShare</code> (roof), <code>builtNearStreet</code> (street: 0 to 7 m), <code>builtMiddle</code> (7 to 14 m), <code>builtDeep</code> (14 to 21 m), <code>builtRear</code> (street: over 70% of the depth); context <code>logLotArea</code>, <code>logHomes</code>. In place: <code>heightOverNeighbours</code> (roof), <code>frontLineUp</code> (street: median <code>toStreet</code> of the front built edge minus the neighbours'), <code>depthOverNeighbours</code>. With no neighbour buildings the in-place measures are 0 and <code>hasNeighbours</code> is 0. Part measures are added in Task 9. "Size" measures are the ones the spec leaves out for "without size": floor area, height and density.</aside>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the specs:
+        <pre><code data-lang="ts">it('gives every measure an id, a kind and words, and tags court, roof and street measures', () =&gt; {
+  for (const k of ['court', 'roof', 'street']) expect(MEASURES.some((m) =&gt; m.damage === k)).toBe(true);
+  expect(MEASURES.find((m) =&gt; m.id === 'coverage')!.words(0.8)).toBe('covers 80% of the lot');
+});
+it('measures a full-lot slab: coverage near 1, one roof level, nothing enclosed', ...);
+it('finds the enclosed court of a perimeter block', ...);
+it('measures a podium tower: two roof levels, a small crown share', ...);
+it('measures a set-back front as less built near the street', ...);
+it('measures the same building alike on a lot turned by 37 degrees', ...);   // frame invariance, within 0.02
+it('reads height and front line-up against the neighbours', ...);
+it('gives the same measures for the same massing given as boxes or as solids', ...);  // one plain form</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/measures</code></li>
+      <li id="t4-s3"><input type="checkbox"> Implement. <code>measureBuilding</code> always applies <code>simplifyToDetail</code> then <code>rasterize</code>; nothing else may rasterize for measuring.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the specs again and see them pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit: <code>git add massing/measures</code>, <code>git commit -m "feat(massing): shape measures on the lot and against the neighbours"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The forest, AUC and block intervals (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/judge/forest.ts</code>, <code>auc.ts</code>, <code>bootstrap.ts</code>, specs beside each</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>seededRng</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface ForestSettings { trees: number; depth: number; minLeaf: number;
+  featuresPerSplit: 'sqrt' | number; thresholdsPerFeature: number; seed: number }
+export const FOREST: ForestSettings = { trees: 100, depth: 8, minLeaf: 5,
+  featuresPerSplit: 'sqrt', thresholdsPerFeature: 16, seed: 1 };
+export interface Forest { trees: unknown[]; features: number }
+export function trainForest(x: Float64Array[], y: Uint8Array, s?: ForestSettings): Forest;
+export function predictForest(f: Forest, x: Float64Array): number;          // share voting simulated
+export function auc(scores: ArrayLike&lt;number&gt;, labels: ArrayLike&lt;number&gt;): number;  // ties averaged
+export interface JudgeRow { id: string; block: string; band: BandIndex; era: Era; label: 0 | 1; x: Float64Array }
+export function outOfFoldScores(rows: JudgeRow[], folds: number, s?: ForestSettings): Float64Array;
+  // folds by fnv1a32('massing-fold:' + block) % folds; one forest per fold over every band
+export interface Interval { estimate: number; low: number; high: number; skipped: number }
+export function blockInterval(rows: JudgeRow[], stat: (idx: number[]) =&gt; number | null,
+  opts?: { draws?: number; level?: number; seed?: number }): Interval;   // draws 1000, level 0.95
+export function differenceInterval(a: JudgeRow[], b: JudgeRow[], statA: ..., statB: ..., opts?): Interval;
+  // the same block draws for both</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Settings</strong> Builder's call, frozen in this task before any strategy is compared (the spec's "classifier's settings, fixed before strategies are compared"): the trial's forest grown a little (60 trees, depth 7, 5 features by 8 thresholds), bootstrap rows per tree, Gini splits. Intervals resample city blocks with replacement and re-use the out-of-fold scores (no retraining per draw: 1,000 retrainings would cost hours and the block resampling is what the spec asks for). A draw where a band holds one class only gives <code>null</code>, is skipped and counted.</aside>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the specs:
+        <pre><code data-lang="ts">it('computes AUC with ties as the Mann-Whitney statistic', () =&gt; {
+  expect(auc([0.1, 0.4, 0.4, 0.9], [0, 0, 1, 1])).toBeCloseTo(0.875, 6);
+});
+it('separates two clearly different clouds above 0.95', ...);
+it('scores pure noise near 0.50 in every band when one forest covers all bands', () =&gt; {
+  // 4 bands of 1800, 1800, 600, 200 rows of noise, labels by block; each band's 95% interval holds 0.5
+});
+it('gives the same scores for the same seed and different ones for another', ...);
+it('keeps every block in one fold', ...);
+it('skips one-class bootstrap draws and never returns NaN', () =&gt; {
+  const i = blockInterval(rowsWithOneClassBlock, statOfBand(3));
+  expect(Number.isFinite(i.low) &amp;&amp; Number.isFinite(i.high)).toBe(true);
+  expect(i.skipped).toBeGreaterThan(0);
+});
+it('puts the difference interval of two equal sets around zero', ...);</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/judge/forest.spec.ts massing/judge/auc.spec.ts massing/judge/bootstrap.spec.ts</code></li>
+      <li id="t5-s3"><input type="checkbox"> Implement.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the specs again and see them pass; the three files together take under 10 seconds.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit: <code>git add massing/judge/forest.ts massing/judge/auc.ts massing/judge/bootstrap.ts massing/judge/*.spec.ts</code>, <code>git commit -m "feat(massing): seeded forest, AUC and block-resampled intervals"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Folds, the library and the leak rule (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/judge/folds.ts</code>, <code>library.ts</code>, <code>fitted.ts</code>, <code>massing/strategies/types.ts</code>, <code>massing/parts/types.ts</code> (types only: <code>PartKind</code>, <code>Change</code>, <code>Part</code>, <code>PartCut</code>, <code>PartRecord</code>, <code>PartRanges</code> as Task 9's Interfaces block gives them, so the library can name them before Task 9 fills them), <code>massing/judge/leak.spec.ts</code>, <code>massing/judge/fitted.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Population</code>, <code>RealBuilding</code>, <code>measureBuilding</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// massing/judge/fitted.ts: every fit carries what it was fitted on
+export interface Fitted { fittedOn: ReadonlySet&lt;string&gt; }
+export interface FloorPerHome extends Fitted { forFloorArea(floorAreaM2: number, rng: Rng): number;
+  forHomes(homes: number, rng: Rng): number }
+  // 1990-2022 buildings of the library. Each call draws one of the 40 nearest in log floor area (or
+  // in log homes) and returns its own floor per home. One fitted curve cannot serve both ways: the
+  // same buildings read about 150 m2 a home at 5,000 m2 and about 115 at 30 homes or more
+export interface FloorPerHomeBands extends Fitted { p5: number[]; p95: number[] }  // per band, 1990-2022
+export interface Scaler extends Fitted { centre: Float64Array; spread: Float64Array }  // median, IQR
+export interface NearCopy extends Fitted { distance: number }   // 1st percentile of library nearest-real distances
+  // every distance between buildings leaves logHomes out: homes are asked for, not seen, and are drawn for old ones
+export function fitFloorPerHome(b: readonly RealBuilding[]): FloorPerHome;
+export function fitFloorPerHomeBands(b: readonly RealBuilding[]): FloorPerHomeBands;
+export function fitScaler(rows: readonly Float64Array[], ids: readonly string[]): Scaler;
+export function fitNearCopy(b: readonly RealBuilding[], scaler: Scaler): NearCopy;
+export function homesWanted(b: RealBuilding, curve: FloorPerHome): number;
+  // era 1990-2022: homesRoll; else max(2, round(floorAreaM2 / curve.forFloorArea(floorAreaM2,
+  // rngFor('homes-wanted', b.id))))
+// massing/judge/library.ts
+export interface Library { ids: ReadonlySet&lt;string&gt;; buildings: readonly RealBuilding[];
+  floorPerHome: FloorPerHome; floorPerHomeBands: FloorPerHomeBands; scaler: Scaler; nearCopy: NearCopy;
+  parts: readonly PartRecord[]; partRanges: PartRanges | null }   // parts filled from Task 9
+export function makeLibrary(buildings: readonly RealBuilding[]): Library;
+// massing/judge/folds.ts
+export interface Fold { group: 0 | 1 | 2 | 3 | 4; library: Library; hidden: readonly RealBuilding[] }
+export function foldsOf(pop: Population): Fold[];
+// massing/strategies/types.ts
+export type StrategyId = 'today' | 'refit' | 'pieces' | 'parts';
+export interface StrategyInput { lot: Lot; homes: number; seed: number; library: Library }
+export interface StrategyOutput { solids: Solid[]; sources: string[] /* library ids it drew on */ }
+export interface Strategy { id: StrategyId | string; name: string;
+  run(input: StrategyInput): StrategyOutput | null }</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write <code>massing/judge/leak.spec.ts</code> on the committed sample plus synthetic buildings (enough to fill every fold):
+        <pre><code data-lang="ts">it('splits by block: no block on both sides, every building hidden once', () =&gt; {
+  for (const f of foldsOf(pop)) {
+    const hiddenBlocks = new Set(f.hidden.map((b) =&gt; b.lot.block));
+    expect(f.library.buildings.filter((b) =&gt; hiddenBlocks.has(b.lot.block))).toEqual([]);
+  }
+  expect(foldsOf(pop).flatMap((f) =&gt; f.hidden.map((b) =&gt; b.id)).sort()).toEqual(pop.buildings.map((b) =&gt; b.id).sort());
+});
+it('fits every curve and table on the library alone', () =&gt; {
+  for (const f of foldsOf(pop))
+    for (const fit of [f.library.floorPerHome, f.library.floorPerHomeBands, f.library.scaler, f.library.nearCopy])
+      expect([...fit.fittedOn].sort()).toEqual([...f.library.ids].sort());
+});
+it('refits floor per home when the library changes', () =&gt; {
+  // two folds with different libraries give different curves; the hidden building's own
+  // floor per home moves its fold's curve not at all (planted extreme building in hidden)
+});
+it('shows a strategy no hidden building', () =&gt; {
+  // a recording strategy collects every id reachable from input.library and its own sources
+  expect(intersect(seen, hiddenIds)).toEqual([]);
+});
+it('asks for homes from the library curve, not from the hidden building\'s roll, before 1990', ...);</code></pre>
+        And <code>fitted.spec.ts</code>: <code>draws only among the 40 nearest modern buildings</code>, <code>has medians near the library's own both by homes and by floor area</code>, <code>gives the same draw for the same seed</code>, <code>never asks for fewer than 2 homes</code>.</li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/judge/leak.spec.ts massing/judge/fitted.spec.ts</code></li>
+      <li id="t6-s3"><input type="checkbox"> Implement. <code>makeLibrary</code> is the only constructor of a <code>Library</code>; it fits everything from its argument and nothing else. A lot's <code>neighbours</code> are context the spec gives every strategy; a strategy may use them for in-place fitting only, never as a shape source, and a strategy's <code>sources</code> must lie in <code>library.ids</code> (Task 7 counts any that do not as invalid).</li>
+      <li id="t6-s4"><input type="checkbox"> Run the specs again and see them pass.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit: <code>git add massing/judge/folds.ts massing/judge/library.ts massing/judge/fitted.ts massing/judge/leak.spec.ts massing/judge/fitted.spec.ts massing/strategies/types.ts massing/parts/types.ts</code>, <code>git commit -m "feat(massing): block folds and a library fitted on its own buildings"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Scores, guards and the report (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/judge/run.ts</code>, <code>score.ts</code>, <code>report.ts</code>, specs beside each</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 4 to 6.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// massing/judge/run.ts
+export interface LotRun { lotId: string; homes: number; output: StrategyOutput | null;
+  error: string | null; ms: number; massing: Massing | null }
+export interface StrategyRun { strategy: string; source: ShapeSource; detail: string;
+  populationKey: string; seed: number; lots: LotRun[] }
+export function runStrategy(pop: Population, s: Strategy, seed: number): StrategyRun;
+  // per fold: homesWanted from the fold's library, seed = fnv1a32(lotId) ^ seed; try/catch per lot
+// massing/judge/score.ts
+export interface Giveaway { measure: MeasureId; separation: number; realMedian: number;
+  simulatedMedian: number; words: string }   // "covers 80% of the lot; real ones cover 73%"
+export interface Guards { lots: number; invalid: number; foreignSources: number; nothing: number;
+  errors: number; floorPerHomeOutside: number; realFloorPerHomeOutside: number; nearCopies: number;
+  neighbourCopies: number;
+  overSolids: number; overCorners: number; staircases: number; medianMs: number; slowestMs: number }
+export interface StrategyScore { strategy: string; source: ShapeSource; detail: string;
+  tellingApart: { headline: Interval; byBand: Interval[] };
+  withoutSize: { headline: Interval; byBand: Interval[] };
+  byEra: Record&lt;Era, Interval&gt;; variety: Interval; giveaways: Giveaway[];
+  sameness: { simulated: number; real: number }; odd: { flagged: string[]; of: number };
+  guards: Guards; unfit: string[]; rows: JudgeRow[]; scores: Float64Array }
+export function scoreRun(pop: Population, run: StrategyRun): StrategyScore;
+export function scoreRows(pop: Population, rows: JudgeRow[], ...): StrategyScore;  // shared with the control
+export interface Comparison { difference: Interval; verdict: 'first ahead' | 'second ahead' | 'too close to call' }
+export function compare(a: StrategyScore, b: StrategyScore, bands?: BandIndex[]): Comparison;
+  // throws when source or detail differ: scores from different sources are never compared
+// massing/judge/report.ts
+export function reportMarkdown(scores: StrategyScore[], pop: Population, control?: StrategyScore): string;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>How each score is computed</strong>
+      <ul>
+        <li>Rows: for each fold, each hidden building gives a real row and, when the strategy returned solids, a simulated row on the same lot (the pair is dropped when it returned nothing). Out-of-fold scores come from <code>outOfFoldScores</code> on that fold's rows only (5 inner folds by block); the five folds' scores are pooled. Telling apart per band: AUC of that band's rows, the band being the real building's; headline: plain mean of the four bands, its interval from the same block draws. Without size: the same with every <code>size</code> measure left out of the vector.</li>
+        <li>By era: AUC of the rows whose real building is of that era.</li>
+        <li>Variety: distance is Euclidean on the fold library's <code>Scaler</code>. For each hidden real building, its nearest real and nearest simulated in the same fold, both from other blocks; it counts when the simulated one is no farther (builder's call: "about as close" read as "no farther", which needs no fitted tolerance and gives about 0.5 for real against real by symmetry).</li>
+        <li>What gives it away: each measure's own AUC folded about 0.5, top five, context measures left out, words from <code>MEASURES</code> with both medians.</li>
+        <li>Sameness nearby: among pairs of buildings within 200 m (<code>centre7131</code>), the share that are near copies (distance under the library's <code>nearCopy.distance</code>), simulated against real.</li>
+        <li>Odd: a simulated building farther from every hidden real one than the 99th percentile of real buildings' nearest-real distances.</li>
+        <li>Guards: <code>invalid</code> = lots with any <code>checkSolids</code> problem or a source outside the library; <code>floorPerHomeOutside</code> = simulated floor per home (<code>floorAreaM2 / homes</code>) outside the library's band p5 to p95, beside the same rate for the hidden real buildings (1990 to 2022 only, against their roll homes); near copies: under <code>nearCopy.distance</code> from one library building; neighbour copies: simulated buildings that match the massing on one adjoining lot, moved to lie over it, within one story over 95% of the built ground of each of the two, measured on the outlines (a 1 m grid misses most copies of a 7.62 m wide house; a match one way only counts any row house that fits inside the one next door). A neighbour is context, never a shape source; reported, not failed); over 8 solids, over 128 corners, staircase runs; median and slowest ms. Unfit: <code>invalid / lots &gt; 0.02</code> or <code>floorPerHomeOutside rate &gt; 2 × real rate</code>.</li>
+        <li>Report: names source and detail first; a row per strategy per band with intervals; "too close to call" whenever a difference interval holds zero; bands with fewer than 100 pairs are marked as wide.</li>
+      </ul>
+    </aside>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the specs (sample population plus synthetic buildings; toy strategies: <code>oracle</code> returns the hidden building's own columns as solids through a test-only seam, <code>slab</code> fills the lot at one height):
+        <pre><code data-lang="ts">it('counts a throwing strategy\'s lot as nothing and keeps scoring the rest', ...);
+it('scores the oracle near 0.5 and the slab near 1 on a synthetic population', ...);
+it('takes the headline as the plain mean of the four bands', ...);
+it('leaves floor area, height and density out of the score without size', ...);
+it('names coverage among the giveaways of the slab with both medians in words', ...);
+it('marks unfit above 2% invalid lots and above twice the real floor-per-home rate', ...);
+it('counts a source outside the library as invalid', ...);
+it('counts a copy of the building next door', ...);
+it('flags only a building beyond the 99th percentile as odd', ...);
+it('says too close to call when the difference interval holds zero', ...);
+it('refuses to compare scores from different sources or detail levels', ...);
+it('gives the same score twice for the same run', ...);</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/judge/run.spec.ts massing/judge/score.spec.ts massing/judge/report.spec.ts</code></li>
+      <li id="t7-s3"><input type="checkbox"> Implement.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the specs again and see them pass; together under 20 seconds.</li>
+      <li id="t7-s5"><input type="checkbox"> Commit: <code>git add massing/judge/run.ts massing/judge/score.ts massing/judge/report.ts massing/judge/run.spec.ts massing/judge/score.spec.ts massing/judge/report.spec.ts</code>, <code>git commit -m "feat(massing): telling apart, variety, giveaways and guards"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Today's generator, the control, damage and the proof command (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/strategies/today.ts</code>, <code>registry.ts</code>, <code>massing/proof/control.ts</code>, <code>damage.ts</code>, <code>checks.ts</code>, specs beside <code>today.ts</code>, <code>damage.ts</code>, <code>checks.ts</code></li>
+      <li>Modify: <code>massing/cli.ts</code> (<code>score [&lt;strategy&gt;...] [--seed &lt;n&gt;] [--write-report]</code>, <code>proof [--checks 1,2,3,4]</code>), <code>docs/dev/massing-judge.md</code> ("Scores", "Proof")</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>candidatesOf(rec, seed)</code> (<code>src/lib/sim/choice/options.ts:62-80</code>), <code>generateForm(rec, form, stories, seed)</code> (<code>src/lib/generator/forms.ts:27-42</code>, parts footprints in lng/lat, <code>role: 'roof'</code> for accents, <code>src/lib/generator/types.ts:15-23</code>), <code>fromLngLat(ring, labelPoint)</code> (<code>src/lib/generator/geo.ts:47</code>; local metres are EPSG:7131 less the label point, <code>src/lib/data/parcel.ts:12-15</code>), <code>fnv1a32</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// massing/strategies/today.ts
+export function parcelRecordOf(lot: Lot): ParcelRecord;   // lot outline local to the label point; eligible
+export const today: Strategy;
+// massing/strategies/registry.ts
+export const STRATEGIES: readonly Strategy[];             // grows in Tasks 11 to 13
+// massing/proof/control.ts
+export function realControl(pop: Population): StrategyScore;
+// massing/proof/damage.ts
+export type DamageId = 'fill-courts' | 'level-roofs' | 'push-front' | 'other-lot';
+export function damage(id: DamageId, b: RealBuilding, library: Library, rng: Rng): Massing | null;
+  // null when the damage changes nothing (no court, one roof level, ...)
+export function damagedScore(pop: Population, id: DamageId, share: number): StrategyScore;
+// massing/proof/checks.ts
+export interface CheckResult { check: 1 | 2 | 3 | 4; passed: boolean; lines: string[] }
+export function checkControl(control: StrategyScore, path: StrategyScore): CheckResult;
+  // control: 0.45-0.55, 98.75% per band holds 0.5; path (real buildings through splitHoles,
+  // cleanSolids and the run): 0.45-0.55 overall and in each band
+export function checkToday(score: StrategyScore): CheckResult;          // headline &gt;= 0.90
+export function checkDamage(scores: Record&lt;DamageId, StrategyScore[]&gt;): CheckResult;
+export async function proofCommand(opts: { cacheDir: string; checks: number[]; out: (l: string) =&gt; void }): Promise&lt;number&gt;;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>Today's generator, the real one</strong> <code>candidatesOf</code> on the lot as a <code>ParcelRecord</code> (<code>eligible: true</code>, no existing homes, label point from <code>parcels</code>), generator seed <code>fnv1a32(lot.id)</code> as its callers pass. Options nearest the homes wanted: those within 10% (in log homes) of the closest option's distance; the strategy's seed picks one with <code>rngFor('today', seed)</code>, so every form shows up; then <code>generateForm</code> at that option's form and stories, parts with <code>role: 'roof'</code> dropped, footprints back to the frame through <code>fromLngLat</code> plus <code>label7131</code>. Measured here: <code>candidatesOf</code> takes 3 to 14 ms a lot from 7.6 × 30.5 m to 140 × 140 m (17 to 241 options), so about a minute for 4,400 lots. Its solids pass through <code>cleanSolids</code> like every strategy's.</aside>
+    <aside data-kind="decision"><strong>Damage and check 3</strong> Shares 0.25, 0.5 and 1. A building is in a kind's set only when <code>damage</code> changes it; at share <em>s</em> the "simulated" twin of each such building is its damaged form for the first <em>s</em> of them by hash, else the building itself. Fill courts: open cells not reachable from the lot edge raised to the lowest neighbouring roof. Level roofs: every column at the floor-area-weighted mean top, rounded to a story. Push front: every column moved 3 m back from the street (clipped to the lot). Other lot: a library building of another size band refitted onto this lot through Task 11's warp (Task 8 ships a plain scale of its columns in the frame; Task 11 swaps in the warp, and Task 10 runs after Task 11 so the recorded check uses it). Passes when, for each kind, telling apart rises and variety falls across the three shares (point estimates, strictly), and for fill courts, level roofs and push front a measure tagged <code>court</code>, <code>roof</code>, <code>street</code> is among the top three giveaways at share 1.</aside>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the specs:
+        <pre><code data-lang="ts">it('masses a sample lot with the real generator and drops roof accents', ...);
+it('lets the seed pick among the options nearest the homes wanted', () =&gt; {
+  // over 50 seeds on a 40 x 40 m lot at 60 homes, more than one form appears; every pick is
+  // among the nearest options
+});
+it('gives the same building for the same lot, homes and seed', ...);
+it('returns solids inside the lot, supported, with no staircase', ...);
+it('changes nothing for a court fill on a building with no court', () =&gt; {
+  expect(damage('fill-courts', noCourt, lib, rng)).toBeNull();
+});
+it('levels roofs to one height and keeps the floor area within a story', ...);
+it('pushes the front 3 m off the street line', ...);
+it('passes check 1 only when the overall score is 0.45 to 0.55 and every band\'s 98.75% interval holds 0.5', ...);
+it('passes check 2 at 0.90 and fails at 0.89', ...);
+it('fails check 3 when variety does not fall as more is spoiled', ...);</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/strategies/today.spec.ts massing/proof</code></li>
+      <li id="t8-s3"><input type="checkbox"> Implement. <code>score</code> writes each strategy's run and score to <code>&lt;massingCacheDir()&gt;/runs/&lt;populationKey&gt;-&lt;seed&gt;/&lt;strategy&gt;.json.gz</code> and prints the report; <code>--write-report</code> also writes <code>massing/data/report.md</code>. <code>proof</code> runs the checks named (default 1 to 3; 4 once a picks file exists), prints one line per result and exits 1 when any check fails.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the specs again and see them pass. Then a smoke run on real data, recorded in the ledger only (the measures are not final until Task 9): <code>time npx tsx massing/cli.ts proof --checks 1,2</code>.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit: <code>git add massing/strategies massing/proof massing/cli.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): today's generator as a strategy, the control and spoiled buildings"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Parts cut by what they do (code, then a real-data measure)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/parts/cut.ts</code>, <code>recipe.ts</code>, <code>ranges.ts</code>, specs beside each; <code>massing/measures/parts.ts</code> and its spec (the types are in <code>massing/parts/types.ts</code> from Task 6)</li>
+      <li>Modify: <code>massing/measures/registry.ts</code>, <code>massing/measures/index.ts</code>, <code>massing/judge/library.ts</code> (fill <code>parts</code>, <code>partRanges</code>), <code>massing/cli.ts</code> (<code>build</code> prints the <code>other</code> share per band), <code>docs/dev/massing-judge.md</code> ("Parts": every rule and distance, written down)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export type PartKind = 'street-bar' | 'deep-block' | 'side-wing' | 'rear-bar' | 'base' | 'tower' | 'stepped-top'
+  | 'court' | 'rear-yard' | 'other';
+export type Change = 'kept' | 'stretched' | 'repeated';
+export interface Part { kind: PartKind; cells: Uint32Array; fromStory: number; toStory: number;
+  floorAreaM2: number; widthM: number; depthM: number; plateM2: number; frontageM: number;
+  litSides: ('street' | 'yard' | 'court' | 'rear' | 'all')[]; joins: number[]; homesHeld: number;
+  change: Change }
+export interface PartCut { parts: Part[]; voxelPart: Int16Array /* cell * maxStories + story */;
+  otherShare: number }                 // of gridFloorAreaM2
+export function cutParts(g: HeightGrid, lot: Lot): PartCut;
+export function recipeOf(cut: PartCut): string;   // Proc-GS style, by level
+export interface PartRecord { buildingId: string; band: BandIndex; kind: PartKind; widthM: number;
+  depthM: number; stories: number; change: Change }
+export interface PartRanges extends Fitted { byKind: Record&lt;PartKind, { widthM: [number, number];
+  depthM: [number, number]; stories: [number, number] }&gt; }     // library p5 to p95
+export function fitPartRanges(records: readonly PartRecord[]): PartRanges;</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>How the cut works (rules are the builder's; this is the order)</strong> On the raster, in floor voxels (a cell's stories), so the cut partitions built floor exactly. (1) Base: the lowest level band of 1 to 2 stories that covers most of the built cells and carries taller parts on under half its plate; its voxels up to its top story. It also carries a tall mass (4 stories or more above it) on up to 80% of its plate. (2) Tower: a compact connected plate (both sides 12 m or more, aspect under 2.5) rising 4 stories or more above what it stands on; its voxels above. (3) Stepped top: upper stories, fewer than 4, whose plate is under 80% of the one below and inside it. (4) The rest by distance and width: street bar within the bar depth of a street side (depth read from where built share drops along <code>toStreet</code>) with open ground or lower roof behind most of it; deep block, the part of a mass on a street that holds a solid core the bar depth across both ways, small light wells aside; legs narrower than that are bars or wings, and the core is never sliced into a bar, side wing a strip at most 15 m wide running back from a bar, rear bar along <code>toRear</code> not touching a street bar. (5) Anything left is <code>other</code>. Open cells: court when enclosed on three sides or more, rear yard along the rear, else plain open ground (not a part, not <code>other</code>). The distances start at those values and are tuned only by looking at buildings of group 0's library (groups 1 to 4), then frozen and written in the doc (builder's call: the spec asks that rules be set on library buildings only, and a rule is code, so it cannot be refitted per fold). The <code>other</code> share is measured on every building. Change: kept when the part's size sits in a narrow library range, stretched along its long side, repeated when the library holds runs of the same part.</aside>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the specs:
+        <pre><code data-lang="ts">it('labels every built voxel exactly once', () =&gt; {
+  for (const b of [...sample, ...synthetic]) {
+    const cut = cutParts(gridOf(b), b.lot);
+    const total = cut.parts.filter(isBuilt).reduce((s, p) =&gt; s + p.floorAreaM2, 0);
+    expect(total).toBeCloseTo(gridFloorAreaM2(gridOf(b)), 6);
+    expect(countUnlabelledBuiltVoxels(cut)).toBe(0);
+  }
+});
+it('cuts a podium tower into a base and a tower', ...);
+it('cuts a perimeter block into street bars, side wings, a rear bar and a court', ...);
+it('cuts a row house into one street bar and a rear yard', ...);
+it('finds a stepped top on a wedding-cake building', ...);
+it('writes a recipe by level', () =&gt; { expect(recipeOf(cut)).toMatch(/^L1-2: base/); });
+it('fits part ranges on the library and records what it was fitted on', ...);
+it('adds street bar depth, wing width, base height, tower plate and court width as part measures', ...);</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/parts massing/measures/parts.spec.ts</code></li>
+      <li id="t9-s3"><input type="checkbox"> Implement; part measures join <code>MEASURES</code> with kind <code>part</code> (<code>streetBarDepth</code> street, <code>wingWidth</code>, <code>baseHeight</code> roof, <code>towerPlate</code>, <code>courtWidth</code> court; 0 when the part is absent).</li>
+      <li id="t9-s4"><input type="checkbox"> Run the specs again and see them pass. Then on real data: <code>npx tsx massing/cli.ts build</code> (the population is cached; only the parts line is new) prints the <code>other</code> share of floor area for each size band. Expected: under 10% in every band. Record it in the doc. If a band stays at 10% or more after the rules have been worked on group 0's library, stop and report the shares and the commonest leftover shapes to the conductor; the threshold does not move.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit: <code>git add massing/parts massing/measures massing/judge/library.ts massing/cli.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): cut buildings into parts by what they offer"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Proof run, checks 1 to 3 (operator; stop on failure)</h2>
+    <p>The judge's measures are final once parts are in, so the recorded checks run here (the spec's order runs them with the judge; Task 8's smoke run did that, and its numbers are superseded because the measures changed).</p>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> On a quiet machine, run and time:
+        <pre><code data-lang="sh">time npx tsx massing/cli.ts proof --checks 1,2,3</code></pre>
+        Expected: exit 0; check 1 overall 0.45 to 0.55 and each band's 98.75% interval holding 0.50, and the copies sent through the simulated path 0.45 to 0.55 overall and in each band; check 2 today's generator 0.90 or more overall; check 3 rising telling-apart, falling variety and the named measures in the top three.</li>
+      <li id="t10-s2"><input type="checkbox"> Record every line, the population key, source, detail and the time in <code>docs/dev/massing-judge.md</code> ("Proof"), and the real-against-real variety as the figure to aim for.</li>
+      <li id="t10-s3"><input type="checkbox"> If any check fails: commit the doc with the failing numbers, stop, and the conductor reports them to the partner. No measure, threshold or setting changes in this task, and Tasks 14 to 16 and 18 do not start (Task 17 may).</li>
+      <li id="t10-s4"><input type="checkbox"> Commit: <code>git add docs/dev/massing-judge.md</code>, <code>git commit -m "docs(massing): record the judge's first three checks"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: A whole real building refitted (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/strategies/refit.ts</code>, <code>massing/strategies/refit.spec.ts</code>, <code>massing/strategies/shared.ts</code> (<code>nearestLibrary</code>, <code>settleFloors</code>, <code>warpRing</code>), <code>massing/strategies/shared.spec.ts</code></li>
+      <li>Modify: <code>massing/strategies/registry.ts</code>, <code>massing/proof/damage.ts</code> (<code>other-lot</code> uses <code>warpRing</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export function nearestLibrary(lib: Library, lot: Lot, homes: number, k: number): RealBuilding[];
+  // the trial's score: |log(homes/area) - log(theirs)| * 1.3 + |log(area ratio)| + 0.6 |log(aspect ratio)| + 0.35 if corner differs
+export function warpRing(ring: Ring, from: [number, number], to: [number, number], keepM: number): Ring;
+  // the trial's warp per axis (keep keepM from each edge true, stretch the middle), break lines inserted first
+export function settleFloors(columns: Column[], floorAreaWanted: number): Column[];
+  // whole floors added or removed, the trial's settle: scale, then the level whose area best fits the gap
+export const refit: Strategy;   // seed picks one of the 5 nearest of 15; mirrored on odd seeds unless a corner</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the specs:
+        <pre><code data-lang="ts">it('keeps straight edges straight through the warp', ...);
+it('keeps 20 m from each edge true and stretches the middle', ...);
+it('settles floors to within 4% of the floor wanted or one level of it', ...);
+it('wants floor from the library curve, refitted for each library', ...);
+it('returns clean solids on the skew, wedge and corner lots', () =&gt; {
+  for (const lot of [skewLot(), wedgeLot(), cornerLot()]) {
+    const out = refit.run({ lot, homes: 40, seed: 3, library })!;
+    expect(out.solids.map((s) =&gt; staircaseRuns(s.ring)).reduce(sum, 0)).toBe(0);
+    expect(checkSolids(out.solids, lot.rings)).toEqual({ outsideLot: 0, overlapping: 0, unsupported: 0 });
+  }
+});
+it('draws only on library buildings and names them in sources', ...);
+it('gives the same building for the same lot, homes, seed and library', ...);</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/strategies/refit.spec.ts massing/strategies/shared.spec.ts</code></li>
+      <li id="t11-s3"><input type="checkbox"> Implement: pick the library building, warp its columns into the target lot's frame extents, intersect with the lot, settle floors to <code>homes × library.floorPerHome.forHomes(homes, rng)</code>, columns to solids (one solid per column from the ground; a column over another's footprint is stacked on it), <code>cleanSolids</code>. When the warped building misses the lot, a 3-story street bar 15 m deep, as the trial did.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the specs again and see them pass.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit: <code>git add massing/strategies/refit.ts massing/strategies/refit.spec.ts massing/strategies/shared.ts massing/strategies/shared.spec.ts massing/strategies/registry.ts massing/proof/damage.ts</code>, <code>git commit -m "feat(massing): refit a whole real building onto the lot"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Growth from 15 m pieces (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/strategies/pieces.ts</code>, <code>massing/strategies/pieces.spec.ts</code></li>
+      <li>Modify: <code>massing/strategies/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>nearestLibrary</code>, <code>settleFloors</code> (Task 11; if run beside Task 11, take its Interfaces block as the contract).</li>
+      <li>Produces: <code>export const pieces: Strategy;</code> and <code>export function piecesOf(b: RealBuilding, sizeM: number, stepM: number): Piece[]</code> where <code>Piece { buildingId: string; at: Pt; columns: Column[] /* clipped to the square, square-local */; toStreetM: number; toSideM: number }</code>.</li>
+    </ul>
+    <aside data-kind="decision"><strong>The trial's logic, in vectors</strong> Pieces are 15 m squares cut with <code>intersectD</code> from the 18 nearest library buildings at a 3 m step (the trial's <code>T = 5</code> cells of 3 m, every cell). Spots are a 9 m lattice in the lot's frame (the trial's <code>STEP = 3</code> cells), ordered from the street inward and along the front. At each spot, 900 seeded draws of a piece, scored as the trial scores them (distance-to-street and to-side agreement, height agreement with what is already laid) on the piece's own numbers, never on a painted grid; the best piece's columns minus the area already laid (<code>differenceD</code>) are laid. Laying stops when the floor wanted is reached; close roofs merge (within the larger of one story and 13%); pieces under 45 m² join their largest neighbour (the trial's <code>tidy</code>); then <code>settleFloors</code> and <code>cleanSolids</code>. Seams between pieces are straight lines of the frame, so no staircase is drawn.</aside>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the specs: <code>cuts pieces only from library buildings</code>, <code>lays pieces from the street inward until the floor wanted is reached</code>, <code>returns clean solids on the skew, wedge and corner lots</code> (as Task 11's), <code>merges roofs within a story</code>, <code>gives the same building for the same inputs</code>.</li>
+      <li id="t12-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/strategies/pieces.spec.ts</code></li>
+      <li id="t12-s3"><input type="checkbox"> Implement.</li>
+      <li id="t12-s4"><input type="checkbox"> Run the spec again and see it pass; under 10 seconds.</li>
+      <li id="t12-s5"><input type="checkbox"> Commit: <code>git add massing/strategies/pieces.ts massing/strategies/pieces.spec.ts massing/strategies/registry.ts</code>, <code>git commit -m "feat(massing): grow buildings from 15 m pieces of real ones"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Growth from parts (code)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/strategies/parts-growth.ts</code>, <code>massing/strategies/parts-growth.spec.ts</code></li>
+      <li>Modify: <code>massing/strategies/registry.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Library.parts</code>, <code>Library.partRanges</code>, <code>recipeOf</code>, <code>nearestLibrary</code>, <code>settleFloors</code>.</li>
+      <li>Produces: <code>export const partsGrowth: Strategy;</code> (<code>id: 'parts'</code>) and <code>export function layPart(lot: Lot, kind: PartKind, widthM: number, depthM: number, stories: number, at: Pt): Solid[]</code> (frame-aligned rectangles clipped to the lot).</li>
+    </ul>
+    <aside data-kind="decision"><strong>Laying</strong> A recipe is taken from the nearest library buildings (by lot and homes) and its parts resized within <code>partRanges</code> by each part's change rule: street bars along every street side at the library bar depth, then side wings and a rear bar until the floor wanted (<code>homes × floorPerHome.forHomes</code>) has a place, keeping the rear yard depth the library shows for that lot depth; when bars and wings at the band's usual stories cannot hold the floor, a base and tower (a small lot goes vertical sooner); a stepped top trims the last floors to the homes wanted. Every part is a rectangle in the frame clipped to the lot; <code>cleanSolids</code> last.</aside>
+    <aside data-kind="decision"><strong>Second version</strong> The first version laid bare rectangles and scored 0.97. Real buildings with their own parts squared to rectangles score 0.85, and the first version still scored 0.96 with every outline measure left out, so the rectangles and the laying rules were both at fault. The refit and the 15 m pieces carry real outlines; bare rectangles would have tested outlines, not whether cutting by purpose helps. In the second version a part keeps its source building's outline (its columns clipped to the part, seams straight in the frame, stretched along its long axis with the ends kept true), and the source's arrangement is kept: each part's share of its street side, setbacks, side gaps, courts and yards. Wings, yards and stories give way before a tower, a tower is planned only in a band whose library shows one, and a stepped top only where the source has one. One revision, whose score stands; the report names both scores.</aside>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Write the specs: <code>lays a street bar along each street side first</code>, <code>adds wings until the floor wanted has a place</code>, <code>goes up with a base and a tower sooner on a small lot</code>, <code>keeps every part inside its library range</code>, <code>returns clean solids on the skew, wedge and corner lots</code>, <code>gives the same building for the same inputs</code>.</li>
+      <li id="t13-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/strategies/parts-growth.spec.ts</code></li>
+      <li id="t13-s3"><input type="checkbox"> Implement.</li>
+      <li id="t13-s4"><input type="checkbox"> Run the spec again and see it pass.</li>
+      <li id="t13-s5"><input type="checkbox"> Commit: <code>git add massing/strategies/parts-growth.ts massing/strategies/parts-growth.spec.ts massing/strategies/registry.ts</code>, <code>git commit -m "feat(massing): grow buildings from parts, street inward"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Score the four strategies (operator)</h2>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Run and time:
+        <pre><code data-lang="sh">time npx tsx massing/cli.ts score today refit pieces parts --write-report</code></pre>
+        Expected: <code>massing/data/report.md</code> names the source (<code>building-boxes</code>) and detail, gives each strategy's telling apart by band with intervals, era scores, variety beside the real figure from Task 10, giveaways in words, without-size scores, sameness, odd counts, guards and unfit marks, and every pairwise comparison over all bands and over the three larger bands, "too close to call" where it is.</li>
+      <li id="t14-s2"><input type="checkbox"> Record the time per strategy and the slowest lot in the doc; confirm <code>npx tsx scripts/dataset-version.ts</code> still prints <code>2026-12-04-fd00b53d</code> and <code>git diff --name-only main...HEAD -- src pipeline scripts</code> prints nothing.</li>
+      <li id="t14-s3"><input type="checkbox"> Commit: <code>git add massing/data/report.md docs/dev/massing-judge.md</code>, <code>git commit -m "docs(massing): first score report of four strategies"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: The blind pairs page (code; stop for the partner)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/pairs/select.ts</code>, <code>draw.ts</code>, <code>server.ts</code>, specs beside each</li>
+      <li>Modify: <code>massing/cli.ts</code> (<code>pairs [--port &lt;n&gt;] [--new]</code>), <code>docs/dev/massing-judge.md</code> ("Blind pairs")</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface Pair { id: string; lotId: string; strategy: string; band: BandIndex;
+  realSide: 'left' | 'right'; realDigest: string; simulatedDigest: string }   // sha256 of each massing
+export interface PicksFile { source: ShapeSource; detail: string; run: string; made: string;
+  pairs: Pair[]; picks: { pair: string; choice: 'left' | 'right' | 'cant-tell' }[] }
+export function selectPairs(runs: StrategyRun[], pop: Population, seed: number): Pair[];
+  // 10 per strategy from bands 1 to 3 (4, 3, 3), 40 distinct lots, seeded order and sides
+export function silhouetteSvg(m: Massing, lot: Lot): string;  // grey axonometric, lot and neighbours
+export function handlePairs(req: { method: string; url: string; body: string },
+  state: { file: string; pop: Population; runs: StrategyRun[] }): { status: number; headers: Record&lt;string, string&gt;; body: string };
+export function servePairs(opts: { port: number; file: string; ... }): Promise&lt;void&gt;;  // 127.0.0.1 only</code></pre>
+      </li>
+    </ul>
+    <aside data-kind="decision"><strong>The page</strong> Builder's calls: a <code>node:http</code> server on 127.0.0.1, default port 4180 (4173 belongs to the preview server), plain HTML forms and server-drawn SVG, no script needed. One pair a page: both sides drawn by the same <code>silhouetteSvg</code> from the same lot, neighbours and view; buttons "Left is real", "Right is real", "Can't tell". Every pick is written to the picks file at once (atomic). After 40 picks the page reveals each pair's lot id, neighbourhood and strategy. The picks file is <code>massing/data/picks/&lt;made&gt;-building-boxes.json</code>; a second set is started with <code>--new</code>, never by overwriting.</aside>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Write the specs:
+        <pre><code data-lang="ts">it('takes 10 pairs per strategy from the three larger bands on 40 different lots', ...);
+it('puts the real building left and right in about equal numbers, by seed', ...);
+it('draws both sides with the same lot, neighbours and view', ...);
+it('hides lot, address and strategy until the 40th pick', () =&gt; {
+  expect(handlePairs(get('/'), state).body).not.toContain(pairs[0].lotId);
+});
+it('resumes after the last saved pick and reveals only after 40', ...);
+it('writes each pick at once and refuses a pick for an unknown pair', ...);</code></pre>
+      </li>
+      <li id="t15-s2"><input type="checkbox"> Run them and see them fail: <code>npx vitest --run --project server massing/pairs</code></li>
+      <li id="t15-s3"><input type="checkbox"> Implement; run the specs again and see them pass.</li>
+      <li id="t15-s4"><input type="checkbox"> Commit: <code>git add massing/pairs massing/cli.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): blind pairs page for the partner's eye"</code></li>
+      <li id="t15-s5"><input type="checkbox"> <strong>Stop: hand-off to the partner.</strong> The conductor tells the partner: run <code>npx tsx massing/cli.ts pairs</code> in this worktree, open <code>http://127.0.0.1:4180/</code>, pick 40 pairs (about 15 minutes; it can be left and resumed), then say it is done. The conductor then commits the picks file alone: <code>git add massing/data/picks</code>, <code>git commit -m "chore(massing): the partner's first 40 blind picks"</code>. Nothing after this task starts until that commit exists.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: Check 4 and the comparison for the partner (code, then operator; stop on failure)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/pairs/agreement.ts</code>, <code>massing/pairs/agreement.spec.ts</code></li>
+      <li>Modify: <code>massing/proof/checks.ts</code> (check 4), <code>massing/proof/checks.spec.ts</code>, <code>docs/dev/massing-judge.md</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export function fooledShare(picks: PicksFile, strategy: string): Interval;  // can't tell = 0.5; pairs resampled
+export interface Disagreement { ahead: string; behind: string; judgeDifference: Interval; partnerDifference: Interval }
+export function disagreements(picks: PicksFile, scores: StrategyScore[]): Disagreement[];
+  // judge on bands 1 to 3; a disagreement needs both intervals to leave out zero, in opposite directions
+export function checkPartner(picks: PicksFile, scores: StrategyScore[]): CheckResult;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> Write the specs: <code>counts can't tell as half fooled</code>, <code>finds no disagreement when either interval holds zero</code>, <code>finds a disagreement only when both leave out zero the other way round</code>, <code>scores the judge on the three larger bands only</code>, <code>refuses picks made on another source or detail</code>.</li>
+      <li id="t16-s2"><input type="checkbox"> Run them and see them fail; implement; run again and see them pass: <code>npx vitest --run --project server massing/pairs/agreement.spec.ts massing/proof/checks.spec.ts</code></li>
+      <li id="t16-s3"><input type="checkbox"> Run <code>npx tsx massing/cli.ts proof --checks 4</code>. Expected: exit 0, no disagreement. Record every line in the doc. If it disagrees: commit the doc, stop; the conductor reports to the partner. The spec's path from there (change the measures, check on 40 new pairs, the old picks used up) is a new round the partner starts, not part of this plan.</li>
+      <li id="t16-s4"><input type="checkbox"> If all four checks have passed: write the comparison for the partner in the doc ("Comparison"): each strategy's headline and three-band scores with intervals, what gives each away, the partner's fooled shares, and which differences are too close to call. The partner chooses what to take further.</li>
+      <li id="t16-s5"><input type="checkbox"> Commit: <code>git add massing/pairs/agreement.ts massing/pairs/agreement.spec.ts massing/proof/checks.ts massing/proof/checks.spec.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): hold the judge to the partner's picks and compare the strategies"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-17">
+    <h2>Task 17: Imagery coverage look (code and operator; stop for permission)</h2>
+    <p>Depends only on the population (Task 3); may run any time after it.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/imagery/look.ts</code>, <code>massing/imagery/look.spec.ts</code></li>
+      <li>Modify: <code>massing/cli.ts</code> (<code>imagery look &lt;tile-index&gt;...</code>; builder's call: a subcommand of the spec's one command), <code>docs/dev/massing-judge.md</code> ("Imagery")</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: <code>export function coverage(lots: { id: string; outer7131: Ring }[], tiles: { name: string; bytes: number | null; ring7131: Ring }[]): { covered: number; of: number; share: number; tiles: { name: string; bytes: number | null; lots: number }[] }</code> (a lot is covered when a tile holds its whole outline).</li>
+    </ul>
+    <ol>
+      <li id="t17-s1"><input type="checkbox"> Write the spec (<code>counts a lot covered only when one tile holds all of it</code>, <code>lists only tiles that cover a population lot, with their sizes</code>); see it fail; implement; see it pass.</li>
+      <li id="t17-s2"><input type="checkbox"> Find the tile index of each NOAA NGS mosaic over San Francisco (August 2022 and February 2025) on NOAA's Digital Coast. Find its URL, file name and size from the page, without downloading it, and <strong>stop</strong>: the conductor asks the partner for permission to download the index files by name and size. With permission, fetch only the index (a vector file of tile outlines, with each tile's file name and, where given, size), into <code>&lt;massingCacheDir()&gt;/imagery/index/</code>. No image tile is fetched in this task.</li>
+      <li id="t17-s3"><input type="checkbox"> Run <code>npx tsx massing/cli.ts imagery look &lt;each index&gt;</code> on the whole filtered population's lots. Record per mosaic: the share of lots covered, the index's URL, and the tiles needed with names and total size.</li>
+      <li id="t17-s4"><input type="checkbox"> If neither mosaic covers half the lots: write the finding ("stopped at the look: NOAA covers N% of the lots") in the doc; the imagery test ends there and Task 18 is not run.</li>
+      <li id="t17-s5"><input type="checkbox"> Commit: <code>git add massing/imagery massing/cli.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): measure NOAA mosaic coverage of the population"</code></li>
+      <li id="t17-s6"><input type="checkbox"> <strong>Stop: permission.</strong> If coverage is half or more, the conductor asks the partner for permission to download, listing the mosaic, every tile file name and size and the total. Task 18 starts only with that permission and after Task 16 has passed.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-18">
+    <h2>Task 18: The imagery test (code and reading)</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>massing/imagery/fetch.py</code> (run as <code>uv run --no-project --with rasterio --with pillow --with numpy python -I massing/imagery/fetch.py ...</code>, writing only under <code>&lt;massingCacheDir()&gt;/imagery/</code>), <code>massing/imagery/align.ts</code>, <code>massing/imagery/align.spec.ts</code></li>
+      <li>Modify: <code>massing/cli.ts</code> (<code>imagery prepare</code>), <code>docs/dev/massing-judge.md</code> ("Imagery": the finding)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: <code>export function alignOutline(edges: Float32Array, width: number, height: number, pixelM: number, outline: Ring, searchM?: number): { shift: Pt; meanMissM: number; accepted: boolean; roofPixels: number }</code> (one shift of the whole building within ±3 m at a quarter pixel; accepted when the outline's mean distance to the nearest strong edge is 1 m or less; roof pixels counted inside the shifted outline; enough at 1,000 or more). For a newer building: <code>outlineFromRoof(...)</code> is accepted when its edges lie inside the lot and run along the street side within 2 m.</li>
+    </ul>
+    <ol>
+      <li id="t18-s1"><input type="checkbox"> Write <code>align.spec.ts</code> on synthetic edge images: <code>finds a 1.5 m shift of a clean outline</code>, <code>refuses a leaning tower whose edges miss by more than 1 m after the best shift</code>, <code>refuses under 1,000 roof pixels</code>, <code>accepts a newer outline only inside the lot and within 2 m of the street side</code>. See it fail; implement; see it pass.</li>
+      <li id="t18-s2"><input type="checkbox"> Choose by hash 30 buildings from the two larger bands and up to 30 newer ones (finished after the 2023 flight: completions from 2023-07-01 whose lot has no LiDAR shape). <code>imagery prepare</code> fetches only the permitted tiles, writes a crop per building with its outline drawn, plain and with the best shift, and a local index page, all in the cache.</li>
+      <li id="t18-s3"><input type="checkbox"> Read by hand: for each of the 30, does the photo correct the plan (for example a court that is really a low roof)? For each newer one, is the outline sound? Keep the verdicts in the cache.</li>
+      <li id="t18-s4"><input type="checkbox"> Write the finding in the doc: counts, the 30 lot ids, how many tall buildings failed for lean, and the verdict: worth going on when the photo corrects the plan of at least 3 of the 30, or gives a sound outline for at least 20 newer buildings. Using imagery further needs its own design.</li>
+      <li id="t18-s5"><input type="checkbox"> Commit: <code>git add massing/imagery massing/cli.ts docs/dev/massing-judge.md</code>, <code>git commit -m "feat(massing): test whether NOAA photos correct building plans"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="decision"><strong>Neighbours and the leak rule (settled)</strong> Neighbours stay as context, as the spec says. They are never a shape source: a strategy's <code>sources</code> must lie in the library (Task 6), and copies of an adjoining building are counted in the guards (Task 7).</aside>
+    <aside data-kind="decision"><strong>NOAA's tile index (settled)</strong> Any NOAA file needs the partner's permission, the index included. Task 17 stops to ask with its name and size.</aside>
+  </section>
+
+  <section id="sec-self-review">
+    <h2>Self-review</h2>
+    <ul>
+      <li><strong>Spec coverage.</strong> Population and its rules: Task 3. One plain form, detail level, sources mixed and named: Tasks 2, 3, 7 (<code>compare</code> refuses mixed sources). Measures: 4, 9. Honest test, one forest, intervals: 5, 6, 7. Every score and guard: 7. Odd buildings: 7. Today's generator, refit, pieces, parts: 8, 11, 12, 13. Parts and the 10% rule: 9. The four checks: 8, 10, 16. Blind pairs: 15, 16. Imagery: 17, 18. Where it lives, signoff rule, doc: 1. Comparison for the partner: 16.</li>
+      <li><strong>Types.</strong> <code>Massing</code>, <code>Solid</code>, <code>Lot</code>, <code>RealBuilding</code>, <code>Library</code>, <code>Strategy</code>, <code>StrategyRun</code>, <code>StrategyScore</code>, <code>Interval</code>, <code>PartCut</code> are each defined once and used by those names after.</li>
+      <li><strong>Proportion.</strong> Signatures, decisions and test names only; no function bodies.</li>
+    </ul>
+  </section>
+</article>

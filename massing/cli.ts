@@ -1,0 +1,403 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { sharedCache } from '../pipeline/lib/cache-root';
+import { readLock } from '../pipeline/lib/lock';
+import { measuresKey } from './judge/measures-key';
+import { reportMarkdown } from './judge/report';
+import { runStrategy, type StrategyRun } from './judge/run';
+import { scoreRun, type StrategyScore } from './judge/score';
+import { rasterize } from './geom/grid';
+import { simplifyToDetail } from './geom/massing';
+import { CannotRun } from './lib/cannot-run';
+import { readJsonGz, writeJsonGz } from './lib/gz';
+import { massingCacheDir } from './lib/paths';
+import { proofCommand } from './proof/checks';
+import { realControl } from './proof/control';
+import {
+  buildPopulation,
+  loadAllLots,
+  loadPopulation,
+  populationKey,
+  POPULATION_RULES_VERSION,
+  writeSample
+} from './population/build';
+import { cutParts } from './parts/cut';
+import { BANDS, type RealBuilding } from './population/types';
+import { STRATEGIES } from './strategies/registry';
+import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
+import { keepJudged, openPicksKept } from './pairs/judged';
+import { newPicksPath, readPicks, servePairs } from './pairs/server';
+import { picksSets } from './pairs/sets';
+
+export { picksSets };
+
+const USAGE =
+  'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
+  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
+
+const repoRoot = resolve(import.meta.dirname, '..');
+export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
+export const REPORT_PATH = resolve(repoRoot, 'massing/data/report.md');
+export const PICKS_DIR = resolve(repoRoot, 'massing/data/picks');
+const LOCK_PATH = resolve(repoRoot, 'pipeline/sources.lock.json');
+
+export { measuresKey };
+
+/** The rules' bar: `other` holds under this share of built floor in every size band. */
+export const OTHER_SHARE_BAR = 0.1;
+
+/** `other`'s share of built floor (the raster's) in each size band, over the buildings given. */
+export function otherShareByBand(buildings: readonly RealBuilding[]): number[] {
+  const other = BANDS.map(() => 0);
+  const total = BANDS.map(() => 0);
+  for (const b of buildings) {
+    const grid = rasterize(simplifyToDetail(b.massing), b.lot.outer, b.lot.streetSides);
+    for (const p of cutParts(grid, b.lot).parts) {
+      total[b.band] += p.floorAreaM2;
+      if (p.kind === 'other') other[b.band] += p.floorAreaM2;
+    }
+  }
+  return total.map((t, band) => (t ? other[band] / t : 0));
+}
+
+/** The parts line `build` prints. */
+export function partsLine(shares: readonly number[]): string {
+  const over = shares.some((s) => s >= OTHER_SHARE_BAR);
+  return (
+    'parts: other holds ' +
+    shares.map((s, band) => `${(s * 100).toFixed(1)}% (${BANDS[band].id})`).join(', ') +
+    ` of built floor; ${over ? 'a band is at 10% or more' : 'under 10% in every band'}`
+  );
+}
+
+async function build(flags: string[]): Promise<number> {
+  const unknown = flags.filter((f) => f !== '--force' && f !== '--write-sample');
+  if (unknown.length) {
+    console.error(`unknown flag: ${unknown.join(' ')}\n${USAGE}`);
+    return 2;
+  }
+  const pop = await buildPopulation({
+    rawDir: sharedCache().raw,
+    lockPath: resolve(repoRoot, 'pipeline/sources.lock.json'),
+    cacheDir: massingCacheDir(),
+    force: flags.includes('--force'),
+    out: (line) => console.log(line)
+  });
+  const t = pop.counts.population;
+  console.log(
+    `population ${t.total} (sample ${pop.buildings.length}), key ${pop.key}; removed ` +
+      Object.entries(pop.counts.removals)
+        .map(([reason, n]) => `${reason} ${n}`)
+        .join(', ')
+  );
+  console.log(partsLine(otherShareByBand(pop.buildings)));
+  if (flags.includes('--write-sample')) {
+    writeSample(pop, SAMPLE_PATH);
+    console.log(`sample written to ${SAMPLE_PATH}`);
+  }
+  return 0;
+}
+
+/** Typed arrays as plain arrays, so a score reads back as numbers. */
+const plain = (_key: string, value: unknown): unknown =>
+  ArrayBuffer.isView(value) ? Array.from(value as Float64Array) : value;
+
+/**
+ * Why `--write-report` is refused for the strategies named, or null: the committed report holds
+ * every registered strategy, so a run of some of them would replace it with those alone.
+ */
+export function reportRefusal(ids: readonly string[]): string | null {
+  const all = STRATEGIES.map((s) => s.id);
+  if (ids.length === 0 || all.every((id) => ids.includes(id))) return null;
+  return (
+    `--write-report needs every strategy scored (${all.join(' ')}): the report would hold ` +
+    `${all.filter((id) => ids.includes(id)).join(' ')} alone and replace the committed one`
+  );
+}
+
+async function score(flags: string[]): Promise<number> {
+  const ids: string[] = [];
+  let seed = 0;
+  let writeReport = false;
+  for (let k = 0; k < flags.length; k++) {
+    const flag = flags[k];
+    if (flag === '--write-report') writeReport = true;
+    else if (flag === '--seed') {
+      seed = Number(flags[++k]);
+      if (!Number.isInteger(seed) || seed < 0) {
+        console.error(`--seed takes a whole number 0 or more\n${USAGE}`);
+        return 2;
+      }
+    } else if (flag.startsWith('--')) {
+      console.error(`unknown flag: ${flag}\n${USAGE}`);
+      return 2;
+    } else ids.push(flag);
+  }
+  const unknown = ids.filter((id) => !STRATEGIES.some((s) => s.id === id));
+  if (unknown.length) {
+    console.error(
+      `unknown strategy: ${unknown.join(' ')}; strategies: ${STRATEGIES.map((s) => s.id).join(' ')}`
+    );
+    return 2;
+  }
+  const refusal = writeReport ? reportRefusal(ids) : null;
+  if (refusal) {
+    console.error(refusal);
+    return 2;
+  }
+  const chosen = ids.length ? STRATEGIES.filter((s) => ids.includes(s.id)) : [...STRATEGIES];
+  const pop = loadPopulation(
+    massingCacheDir(),
+    populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
+  );
+  const runsDir = join(massingCacheDir(), 'runs', `${pop.key}-${measuresKey()}-${seed}`);
+  const scores = chosen.map((strategy) => {
+    const started = performance.now();
+    const run = runStrategy(pop, strategy, seed);
+    const scored = scoreRun(pop, run);
+    const file = join(runsDir, `${strategy.id}.json.gz`);
+    writeJsonGz(file, JSON.parse(JSON.stringify({ run, score: scored }, plain)));
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    console.error(`${strategy.id}: ${seconds} s, written to ${file}`);
+    return scored;
+  });
+  const report = reportMarkdown(scores, pop, realControl(pop));
+  console.log(report);
+  if (writeReport) {
+    mkdirSync(dirname(REPORT_PATH), { recursive: true });
+    writeFileSync(REPORT_PATH, report);
+    console.error(`report written to ${REPORT_PATH}`);
+  }
+  return 0;
+}
+
+async function proof(flags: string[]): Promise<number> {
+  let checks: number[] | undefined;
+  for (let k = 0; k < flags.length; k++) {
+    if (flags[k] === '--checks') {
+      const value = flags[k + 1];
+      if (value === undefined || value.startsWith('--')) {
+        console.error(`--checks needs a value, such as 1,2,3\n${USAGE}`);
+        return 2;
+      }
+      k++;
+      checks = value.split(',').map(Number);
+      if (checks.some((c) => !Number.isInteger(c))) {
+        console.error(`--checks takes numbers such as 1,2,3\n${USAGE}`);
+        return 2;
+      }
+    } else {
+      console.error(`unknown flag: ${flags[k]}\n${USAGE}`);
+      return 2;
+    }
+  }
+  return proofCommand({ cacheDir: massingCacheDir(), checks, out: (line) => console.log(line) });
+}
+
+/** The blind pairs page's port, beside the preview server's 4173. */
+export const PAIRS_PORT = 4180;
+const PREVIEW_PORT = 4173;
+/** The seed the pairs' runs were scored with. */
+const PAIRS_RUN_SEED = 0;
+
+/** HEAD, with `+changes` when code under `massing/` (its data aside) differs from it. */
+function treeCommit(): string {
+  const git = (args: string[]): string =>
+    execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
+  const head = git(['rev-parse', 'HEAD']);
+  const changed = git(['status', '--porcelain', '--', 'massing', ':!massing/data']);
+  return changed ? `${head}+changes` : head;
+}
+
+/** The seed-0 runs of the tree's judge and their scores, from the run files `score` wrote. */
+function readRuns(run: string): { runs: StrategyRun[]; scores: StrategyScore[] } {
+  const runsDir = join(massingCacheDir(), 'runs', run);
+  const files = STRATEGIES.map((strategy) => {
+    const path = join(runsDir, `${strategy.id}.json.gz`);
+    if (!existsSync(path))
+      throw new CannotRun(
+        `no ${strategy.id} run for these measures: run npx tsx massing/cli.ts score`
+      );
+    return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
+  });
+  return { runs: files.map((f) => f.run), scores: files.map((f) => f.score) };
+}
+
+const loadTreePopulation = () =>
+  loadPopulation(massingCacheDir(), populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION));
+
+/**
+ * `pairs keep [--file <path>]`: writes the judged file of a set (the newest by default) from the
+ * run files it was made on, once; refused when they no longer give its pairs.
+ */
+function keep(flags: string[]): number {
+  let file: string | undefined;
+  for (let k = 0; k < flags.length; k++) {
+    if (flags[k] === '--file' && flags[k + 1] !== undefined && !flags[k + 1].startsWith('--'))
+      file = resolve(flags[++k]);
+    else {
+      console.error(`pairs keep takes: [--file <path>]\n${USAGE}`);
+      return 2;
+    }
+  }
+  const sets = picksSets(PICKS_DIR);
+  file ??= sets[sets.length - 1];
+  if (!file || !existsSync(file)) throw new CannotRun(`no set of picks at ${file ?? PICKS_DIR}`);
+  const pop = loadTreePopulation();
+  const { runs, scores } = readRuns(readPicks(file).run);
+  const path = keepJudged({
+    picksFile: file,
+    pop,
+    runs,
+    scores,
+    measuresKey: measuresKey(),
+    seed: PAIRS_RUN_SEED,
+    commit: treeCommit()
+  });
+  console.log(`the shapes the partner judged are kept in ${path}`);
+  return 0;
+}
+
+async function pairs(flags: string[]): Promise<number> {
+  if (flags[0] === 'keep') return keep(flags.slice(1));
+  let port = PAIRS_PORT;
+  let fresh = false;
+  let file: string | undefined;
+  for (let k = 0; k < flags.length; k++) {
+    const flag = flags[k];
+    if (flag === '--new') fresh = true;
+    else if (flag === '--port') {
+      port = Number(flags[++k]);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        console.error(`--port takes a port number\n${USAGE}`);
+        return 2;
+      }
+      if (port === PREVIEW_PORT) {
+        console.error(`port ${PREVIEW_PORT} belongs to the preview server: choose another`);
+        return 2;
+      }
+    } else if (flag === '--file') {
+      file = flags[++k];
+      if (file === undefined || file.startsWith('--')) {
+        console.error(`--file needs a path\n${USAGE}`);
+        return 2;
+      }
+      file = resolve(file);
+    } else {
+      console.error(`unknown flag: ${flag}\n${USAGE}`);
+      return 2;
+    }
+  }
+  const pop = loadTreePopulation();
+  const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
+  const { runs, scores } = readRuns(run);
+  const sets = picksSets(PICKS_DIR);
+  const made = new Date().toISOString().slice(0, 10);
+  if (!file) file = !fresh && sets.length ? sets[sets.length - 1] : newPicksPath(PICKS_DIR, made);
+  const earlier = sets.filter((set) => set !== file);
+  // a set made here keeps its shapes and the judge's scores beside it at once
+  const picks = openPicksKept({
+    file,
+    pop,
+    runs,
+    scores,
+    measuresKey: measuresKey(),
+    seed: PAIRS_RUN_SEED,
+    commit: treeCommit(),
+    run,
+    made,
+    pairsSeed: earlier.length,
+    exclude: new Set(earlier.flatMap((set) => readPicks(set).pairs.map((p) => p.lotId)))
+  });
+  try {
+    await servePairs({ port, file, pop, runs });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error(`port ${port} is taken: start with --port <n>`);
+      return 1;
+    }
+    throw e;
+  }
+  const done = picks.picks.length;
+  const total = picks.pairs.length;
+  console.log(
+    done >= total
+      ? `all ${total} pairs picked; the answers are at http://127.0.0.1:${port}/ and the picks in ${file}`
+      : `blind pairs at http://127.0.0.1:${port}/ (pair ${done + 1} of ${total}); stop with Ctrl-C`
+  );
+  // the server keeps the process running until it is stopped
+  return new Promise<number>(() => {});
+}
+
+/** Prints, per tile index, how many population lots one tile holds whole and which tiles. */
+async function imagery(flags: string[]): Promise<number> {
+  const [sub, ...rest] = flags;
+  const files: string[] = [];
+  let sizesFile: string | undefined;
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--sizes') sizesFile = rest[++i];
+    else files.push(rest[i]);
+  }
+  if (sub !== 'look' || files.length === 0 || (rest.includes('--sizes') && !sizesFile)) {
+    console.error(`imagery takes: look [--sizes <file>] <tile-index>...\n${USAGE}`);
+    return 2;
+  }
+  if (sizesFile && !existsSync(sizesFile)) throw new CannotRun(`no sizes file at ${sizesFile}`);
+  const sizes = sizesFile ? parseSizes(readFileSync(sizesFile, 'utf8')) : new Map<string, number>();
+  const lots = loadAllLots(
+    massingCacheDir(),
+    populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
+  );
+  for (const file of files) {
+    if (!existsSync(file)) throw new CannotRun(`no tile index at ${file}`);
+    const result = coverage(lots, withSizes(await readTileIndex(file), sizes));
+    const known = result.tiles.filter((t) => t.bytes !== null);
+    const totalBytes = known.reduce((sum, t) => sum + (t.bytes ?? 0), 0);
+    const unsized = result.tiles.length - known.length;
+    console.log(
+      `${file}: ${result.covered} of ${result.of} lots covered (${(result.share * 100).toFixed(1)}%)`
+    );
+    for (const tile of result.tiles) {
+      console.log(
+        `  ${tile.name}  ${tile.bytes === null ? 'size not given' : `${tile.bytes} bytes`}  ${tile.lots} lots`
+      );
+    }
+    console.log(
+      `  ${result.tiles.length} tiles, ${totalBytes} bytes` +
+        (unsized ? ` (${unsized} without a size)` : '')
+    );
+  }
+  return 0;
+}
+
+/** Runs one command and returns the exit code: 0 ran, 1 a check or fetch failed, 2 could not run. */
+export async function main(argv: string[]): Promise<number> {
+  const [command, ...flags] = argv;
+  try {
+    if (command === 'build') return await build(flags);
+    if (command === 'score') return await score(flags);
+    if (command === 'pairs') return await pairs(flags);
+    if (command === 'proof') return await proof(flags);
+    if (command === 'imagery') return await imagery(flags);
+    console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);
+    return 2;
+  } catch (e) {
+    if (e instanceof CannotRun) {
+      console.error(e.message);
+      return 2;
+    }
+    throw e;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (e) => {
+      console.error(e instanceof Error ? e.message : String(e));
+      process.exit(2);
+    }
+  );
+}

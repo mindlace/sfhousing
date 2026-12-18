@@ -1,0 +1,530 @@
+{
+  "source": "building-boxes",
+  "detail": "flat-3.1m-20m2-tidy",
+  "run": "a56acd892912b3e28ed12794ba3651f4e29ca1dd891fa808c9857675b517fe3a-e2f68c3a-0",
+  "made": "2026-12-18",
+  "pairs": [
+    {
+      "id": "pair-1",
+      "lotId": "0436E020",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "618e666146596028c77b76a396aa07eb90644939522fbe27c17a97e014782275",
+      "simulatedDigest": "5eb796831c7180d4ecb746382939488954db407b8dbd642cfaa3b5b2d60cc973",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-2",
+      "lotId": "0445A030",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "c94b3bbd1cccd0c47389e6c1365b95a3e42f45186960370eaaea626d053499b8",
+      "simulatedDigest": "6b82fc504a5fa975f81fce7382d670905c8254ef6c83d5191d04d964b7115426",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-3",
+      "lotId": "0552044",
+      "strategy": "today",
+      "band": 1,
+      "realDigest": "28639e47d1267f44afd475953c19a1741b04595ad748248a4ab3b1a566fe2c02",
+      "simulatedDigest": "e0bb4d22f4c9491706412429d15bdc3e52fd0d8917afe33275042060e852e150",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-4",
+      "lotId": "1443039",
+      "strategy": "pieces",
+      "band": 1,
+      "realDigest": "7cc5d8e7f5ab877da55812543502b7b6a073b058c71340957cc2ea9a718ed7e9",
+      "simulatedDigest": "bd70e9340a88f6023a4b5703b001c83d102fe09c54707b3aee253148eed7fc7d",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-5",
+      "lotId": "0318008",
+      "strategy": "pieces",
+      "band": 2,
+      "realDigest": "f8899463397f3fec9be6670da216fe238a525ea3ef532d2efdcb27d90d036282",
+      "simulatedDigest": "d0625785bc6a186d59793dfaa3081d5b263aeeab521c15639a0b944f30547416",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-6",
+      "lotId": "0831024",
+      "strategy": "today",
+      "band": 3,
+      "realDigest": "0fdbdef1d0038e650e791b3b0d53f65578ee970899b10065628b69c07efea38e",
+      "simulatedDigest": "b68f47ef7748de18555259aed65982c0deb8352759a9b627b6098dff54568a7d",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-7",
+      "lotId": "3785030",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "d9b47c8c857ddb58a2ccd7934c8c992125ffe3803d975409c1dc7074b17277ba",
+      "simulatedDigest": "2bf040041cba180b9bbdffc56256a6f2af162aca1ca0115ad675fbff84a0519b",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-8",
+      "lotId": "0032002",
+      "strategy": "pieces",
+      "band": 3,
+      "realDigest": "0c7fa74f53e7604f203aa7e3ebd2298093fe4a2836a484eb255bc441a89a5ded",
+      "simulatedDigest": "fddfb8ef2a14f692b5f2ad2682babeca6b173ac0adba46fc0e18699c1d8343c5",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-9",
+      "lotId": "6534021A",
+      "strategy": "pieces",
+      "band": 1,
+      "realDigest": "26b7eed8f8fcdf1481d4332d81236b99a6caa1560e99d443c018ece3dd7add25",
+      "simulatedDigest": "9aaf0701c821222d64cfb751562b3884f56330868f3765360351a404783320ad",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-10",
+      "lotId": "1082028",
+      "strategy": "today",
+      "band": 2,
+      "realDigest": "51df2e6673e12012df53b8d1c7c28c6b0bc0a50a544329235094a40d198d52df",
+      "simulatedDigest": "569d7a9aa292343d4ec64e22cfc1c06f6fae4f4ab33fb01813328c0b69825230",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-11",
+      "lotId": "0190016",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "10274d1ab2887883cb47334c2fc83401089fcfb83716a1894bfa103d826fd68e",
+      "simulatedDigest": "ba7c3f18efaa2368e2f2865b57e9b285c10626bba2da512ca9fab3353aed0203",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-12",
+      "lotId": "6571025",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "ffabf34172c0783f8864ba951815f0de3c69b234b904033bf388d2bd94a4180b",
+      "simulatedDigest": "96c2fbe62d75b7ead96a1e3e20613917a8c799b2fc9461774bd016b3220967e7",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-13",
+      "lotId": "1009014",
+      "strategy": "today",
+      "band": 1,
+      "realDigest": "2490aeab5bfef45faf1264c7685e57dbceb871c31d023d6cd82f3d59d41fe597",
+      "simulatedDigest": "4121339add090e264047e6e8db3b918b0739362f877d44bdeba703538cb504f4",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-14",
+      "lotId": "7546102",
+      "strategy": "parts",
+      "band": 3,
+      "realDigest": "4cebdd84f18fdd6b547fe89e732d0ced4b89684c56d48261b0bb030083773434",
+      "simulatedDigest": "013299ee37f571e0437cc1d5e99ec390771d9beb0fde28bd2eeab26cc001dd34",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-15",
+      "lotId": "0080011",
+      "strategy": "today",
+      "band": 3,
+      "realDigest": "90e3f73442d5a5a4e96e9dbbb91121122e5718e95d7b0519d4bc5f04db88dc64",
+      "simulatedDigest": "27f91fb9f30e15fd3a0efa5de5dc188517237de0e7b0ac6f574077c5d9819aea",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-16",
+      "lotId": "0288025",
+      "strategy": "pieces",
+      "band": 2,
+      "realDigest": "204c6360c0e641915628898de64299055fb5e7b2231673d4eddfc34814d879b0",
+      "simulatedDigest": "4507d550ad8c32d9409b65eec1a42fbf235a415411be91144f5a0ea3add56869",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-17",
+      "lotId": "1407016",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "011dc43709e41b84e623df4ec3b37b26cfc04438d71d8fb674d29c21c8947474",
+      "simulatedDigest": "f82aa351ca87babb546d30d87c55158fe4981d1da528dc8fd7bdd9cbcd00f5fa",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-18",
+      "lotId": "0732032",
+      "strategy": "pieces",
+      "band": 3,
+      "realDigest": "b3663fadce28b937ad1a4f4ac15f94a33e8a4cd70ff2ac8f857308822b3d0b57",
+      "simulatedDigest": "71bef13fc2777ec61ae771334c641105cd4da4f616ca524866e06035f7f75564",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-19",
+      "lotId": "3975014",
+      "strategy": "parts",
+      "band": 1,
+      "realDigest": "32af8884c81a3e9800af5323cf98787909764bd95cd5be6fa6405d1ddcbe7a35",
+      "simulatedDigest": "2c6fe42cdd739ca21425e6b924acabc43c7b99def06b062a24d9ca5b3bba2123",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-20",
+      "lotId": "3749058",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "6f2a2882d3c13a0682661c29454909aa1fac05ee1cb5b6d612fe893b11da3c6a",
+      "simulatedDigest": "b74ed7a6189a64d88611407270e4d046b776e30915d7f600cd9dfab3682eae5a",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-21",
+      "lotId": "3755187",
+      "strategy": "parts",
+      "band": 1,
+      "realDigest": "5ec7b91cd9892a98474252856b183ff3d98a4d05a50e0828718e4358e7fedd8f",
+      "simulatedDigest": "c0752347ca95af92e0e9bfa31b515608f933ffa93fef44c2f2d2257daa26f178",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-22",
+      "lotId": "0622003",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "cff8f60cf5ec938a15b05555a5b8a6b60efc21646ce8f247f56557e49987359d",
+      "simulatedDigest": "8efad4306f25a1a49f9ac9f24cfd9af8a0f8322f69134ee86bd9a992d563d9d9",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-23",
+      "lotId": "3737042",
+      "strategy": "today",
+      "band": 3,
+      "realDigest": "c568d8c0798e7fdd57651a747f138a494a854b3296c20eaafce88a61b67be8ba",
+      "simulatedDigest": "310c545cc840516ff436eac6f667e32f227d11221f62950c04dd4cbd771282ae",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-24",
+      "lotId": "1730034",
+      "strategy": "pieces",
+      "band": 1,
+      "realDigest": "fa89264d882ebb6d04d4f49199500d539ead66b80e6073e2ac416d5389dfee47",
+      "simulatedDigest": "5a37fcd3e7c9009e64ef899ec6bcb42669cdc7ec676671bfc5245b72bf3c42f0",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-25",
+      "lotId": "0872001",
+      "strategy": "parts",
+      "band": 2,
+      "realDigest": "1d38ca77a1ff08aa0a3a05f2d23f157a71743a6c6e2f6e489c26c9943d90a6fa",
+      "simulatedDigest": "a8f19e53040975129584bb95559845bb620890a98ff89344ee0ce46c0487cc4e",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-26",
+      "lotId": "0033003",
+      "strategy": "pieces",
+      "band": 3,
+      "realDigest": "eb3239555baffda6b705e9ed892d5fc69512a6d716389b7e3ccd5e8d3e09617e",
+      "simulatedDigest": "1ea9d82ca8fccdf1cc14d233ea510126795fda06f1e3c21006e7a502998d183a",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-27",
+      "lotId": "0274003",
+      "strategy": "today",
+      "band": 2,
+      "realDigest": "7a35fe971109e7766a29daecd722a04dfa1eada7b3f4b5f3888a36ccbb4fbb25",
+      "simulatedDigest": "4de7ddaf5d7c79987ebcaedb949c115f021125ce4b2861ff24fddc0485ff5711",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-28",
+      "lotId": "1057024",
+      "strategy": "today",
+      "band": 2,
+      "realDigest": "b74db7a57319fb4155d6bb9e8700e669b2ff48470fae1c46d0d7ddb98216e640",
+      "simulatedDigest": "4cdcde2a76cdbcbba99b0d1a9d9c08562b43d2b9df9322063682c156185bd81e",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-29",
+      "lotId": "1128001",
+      "strategy": "parts",
+      "band": 2,
+      "realDigest": "db9e38155e9ddd6144ef5a9243daf1c0086495dba4e4fe7d8a5fe43955c57519",
+      "simulatedDigest": "953342d82039ca18c3584155c0afefc4314cb1e3f9a42049e7819737de368172",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-30",
+      "lotId": "1836007",
+      "strategy": "today",
+      "band": 1,
+      "realDigest": "3742cf2af4e239445ae932d37d6378a76dd4854477d62499f704e537b2f0e6ac",
+      "simulatedDigest": "3e589c4f7c3d11c83b694d15f300d550e60bbedc9f9e95568f9400072bb5003f",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-31",
+      "lotId": "0247041",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "3aeb16c8a6804f972db46e206362abc9aadda7a71891948115f40f98eed898b5",
+      "simulatedDigest": "dbee8123fab93a321a708da6e853625ea03879aff5316ca70b65166af15ea560",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-32",
+      "lotId": "0179021",
+      "strategy": "pieces",
+      "band": 2,
+      "realDigest": "13e9c8f7ad6f183595f2a42ad7dbbc520dcd9a06091c742ea3b3ce600682ad46",
+      "simulatedDigest": "13c08826542f67cd8cd5a79f934180ef32565191045d9cd1e9efa1c99d35cc81",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-33",
+      "lotId": "1024006",
+      "strategy": "today",
+      "band": 1,
+      "realDigest": "dfd71fc6a195fbc04278e0ead7c62534a91edf7edcb10e888de23d43e287a09f",
+      "simulatedDigest": "402657e02e1702be5a2c0363a03da3cee58cae2fceb762b1601a8c3a8c17b933",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-34",
+      "lotId": "0279008",
+      "strategy": "parts",
+      "band": 2,
+      "realDigest": "d5411fd28cf0bf1dc62b01a67aad2be48455e7a22f401d24c21421706b36abab",
+      "simulatedDigest": "c0b2892773f4a83595292aa60b41bdccbeda333fb8ab7ca2fcbf3864a52eea5d",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-35",
+      "lotId": "3535042",
+      "strategy": "parts",
+      "band": 3,
+      "realDigest": "70d0bc41a55a7e867e237bdbc3cc303e2f7b3d38d792efd7dc2ab6cfdcdc40db",
+      "simulatedDigest": "7e7a4e1e44939de53d0f67a17637641847dfbcec366e774eb7f6ba2d8e3ee9b3",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-36",
+      "lotId": "0580001",
+      "strategy": "parts",
+      "band": 1,
+      "realDigest": "ee085c53a68343d97beeecadbf4d9cb0ddade596652fdc2e9e047094ebdf239d",
+      "simulatedDigest": "348c797b9c7f88006fa5189cabf4a9ebbce7cdfdef56bf1f3ca1980a88b529a7",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-37",
+      "lotId": "0735053",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "4040f11d06fa07bd659c9e2fb8e512a5a1a3dfc38b1f34c41ec6ab8d2684ae2c",
+      "simulatedDigest": "20229dd255e8cfbb18067081e5056ec63892201b49487945636a6c3a28bb3b92",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-38",
+      "lotId": "2697028A",
+      "strategy": "parts",
+      "band": 1,
+      "realDigest": "0bda7313574053bc7056fe4a8b74651207483704222bcb61e441aa599b67e92c",
+      "simulatedDigest": "d45b1c0092e33294e52b3dcc0bd5c17ae5b368e6df58dba4485daf4d8e2504ee",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-39",
+      "lotId": "0222A001",
+      "strategy": "parts",
+      "band": 3,
+      "realDigest": "e3adc84d9c9de7bdc1aa83c380936ef5388ab0df58a60695b1bfa1877fa82da9",
+      "simulatedDigest": "a1063b1d0dd388849723ac028c087deeffc19060d9ea2e1924cb5ac1e65b8338",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-40",
+      "lotId": "0129017",
+      "strategy": "pieces",
+      "band": 1,
+      "realDigest": "4a4e611d6e4df611670be01ff9bd87aae79d23af52abb174461d1c9fd815e846",
+      "simulatedDigest": "457dace15f70ae889d12879e2bd0ed78bafb8d43c8edd3f265fe78a785e2d02b",
+      "realSide": "right"
+    }
+  ],
+  "picks": [
+    {
+      "pair": "pair-1",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-2",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-3",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-4",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-5",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-6",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-7",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-8",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-9",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-10",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-11",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-12",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-13",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-14",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-15",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-16",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-17",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-18",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-19",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-20",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-21",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-22",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-23",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-24",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-25",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-26",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-27",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-28",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-29",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-30",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-31",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-32",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-33",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-34",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-35",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-36",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-37",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-38",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-39",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-40",
+      "choice": "right"
+    }
+  ]
+}

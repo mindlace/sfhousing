@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Pt } from '../geom/frame';
+import { STORY_M } from '../geom/massing';
+import type { Strategy } from '../strategies/types';
+import { syntheticPopulation } from '../test/fixtures';
+import { reportMarkdown } from './report';
+import { runStrategy } from './run';
+import { scoreRun } from './score';
+
+/** A solid this tall marks the lot whose guard check throws. */
+const ODD_TOP_M = 77 * STORY_M;
+
+vi.mock('../geom/clean', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../geom/clean')>();
+  const throwsOnOdd =
+    <A extends unknown[], R>(f: (...args: A) => R) =>
+    (...args: A): R => {
+      const solids = args[0] as { topM: number }[];
+      if (solids.some((s) => s.topM === ODD_TOP_M)) throw new Error('odd solid at 238.7 m');
+      return f(...args);
+    };
+  return { ...actual, checkSolids: throwsOnOdd(actual.checkSolids) };
+});
+
+describe('scoreRun on solids its guards cannot read', () => {
+  it('counts the lot as invalid with its message and keeps scoring the rest', () => {
+    const pop = syntheticPopulation();
+    const odd: Strategy = {
+      id: 'odd',
+      name: 'odd',
+      run: ({ lot }) => {
+        const stories = lot.id === 'L0013' || lot.id === 'L0042' ? 77 : 3;
+        // L0020's solid runs 5 m past the lot's front: invalid, but still read
+        const ring = lot.id === 'L0020' ? lot.outer.map(([x, y]): Pt => [x, y - 5]) : lot.outer;
+        return {
+          solids: [{ ring, bottomM: 0, topM: stories * STORY_M, stories }],
+          sources: []
+        };
+      }
+    };
+    const score = scoreRun(pop, runStrategy(pop, odd, 0));
+    expect(score.guards.invalid).toBe(3);
+    expect(score.guards.judgeFailures).toBe(2);
+    expect(score.guards.invalidReasons).toEqual({
+      'odd solid at 238.7 m': 2,
+      'a solid outside the lot': 1
+    });
+    expect(score.rows).toHaveLength(2 * 298);
+    expect(score.rows.some((r) => r.id === 'L0013')).toBe(false);
+    expect(reportMarkdown([score], pop)).toContain(
+      'Invalid lots of odd by reason: odd solid at 238.7 m 2; a solid outside the lot 1.'
+    );
+  });
+});

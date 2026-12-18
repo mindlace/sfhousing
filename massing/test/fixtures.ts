@@ -1,0 +1,305 @@
+import { fromFrame, type Pt, type Ring } from '../geom/frame';
+import { DETAIL, floorAreaM2, STORY_M, type Box, type Massing } from '../geom/massing';
+import { intersect, pointInRing, region, union } from '../geom/rings';
+import { rngFor } from '../lib/rng';
+import { groupOf } from '../population/sample';
+import {
+  bandOf,
+  eraOf,
+  type Lot,
+  type Population,
+  type PopulationCounts,
+  type RealBuilding
+} from '../population/types';
+
+/** A synthetic lot in its own frame (metres, front edge on y = 0); a subset of the population's `Lot`. */
+export interface FixtureLot {
+  id: string;
+  outer: Ring;
+  rings: Ring[];
+  areaM2: number;
+  /** One per edge of `outer`: edge i runs from outer[i] to outer[i + 1]. */
+  streetSides: boolean[];
+}
+
+/** Axis-aligned rectangle, CCW. */
+export const rect = (x0: number, y0: number, x1: number, y1: number): Ring => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1]
+];
+
+const lot = (id: string, outer: Ring, areaM2: number, streetSides: boolean[]): FixtureLot => ({
+  id,
+  outer,
+  rings: [outer],
+  areaM2,
+  streetSides
+});
+
+/** A row lot, 25 ft by 100 ft: 7.6 × 30.5 m = 231.8 m², the street on the front. */
+export const rowLot = (): FixtureLot =>
+  lot('row', rect(0, 0, 7.6, 30.5), 7.6 * 30.5, [true, false, false, false]);
+
+/** A corner lot, 50 × 60 m = 3,000 m², streets on the front (edge 0) and the left side (edge 3). */
+export const cornerLot = (): FixtureLot =>
+  lot('corner', rect(0, 0, 50, 60), 3000, [true, false, false, true]);
+
+/** The side lean of `skewLot`: 35 m deep at 27° off square, so the rear is shifted 17.83 m. */
+export const SKEW_SHIFT_M = 35 * Math.tan((27 * Math.PI) / 180);
+
+/** A parallelogram 40 m along the front and 35 m deep, its sides at 27°: 40 × 35 = 1,400 m². */
+export const skewLot = (): FixtureLot =>
+  lot(
+    'skew',
+    [
+      [0, 0],
+      [40, 0],
+      [40 + SKEW_SHIFT_M, 35],
+      [SKEW_SHIFT_M, 35]
+    ],
+    1400,
+    [true, false, false, false]
+  );
+
+/**
+ * The trial's "Wedge on Market St" (massing-brush.html): street along the front, as the trial's
+ * `side: [1, 0]`. Area by shoelace: (62·0 − 0·0) + (62·34 − 46·0) + (46·50 − 0·34) + 0 = 4,408,
+ * halved: 2,204 m².
+ */
+export const wedgeLot = (): FixtureLot =>
+  lot(
+    'wedge',
+    [
+      [0, 0],
+      [62, 0],
+      [46, 34],
+      [0, 50]
+    ],
+    2204,
+    [true, false, false, false]
+  );
+
+/**
+ * A perimeter block on `cornerLot()`: four 12 m bars five stories high (15.5 m) round an open
+ * court of 26 × 36 m (x 12 to 38, y 12 to 48).
+ */
+export const courtBuilding = (): Box[] => [
+  { ring: rect(0, 0, 50, 12), baseM: 0, topM: 15.5 },
+  { ring: rect(0, 48, 50, 60), baseM: 0, topM: 15.5 },
+  { ring: rect(0, 12, 12, 48), baseM: 0, topM: 15.5 },
+  { ring: rect(38, 12, 50, 48), baseM: 0, topM: 15.5 }
+];
+
+/** A four-story podium (12.4 m) over the whole footprint and a 20 × 20 m tower to 60 m. */
+export const podiumTower = (): Box[] => [
+  { ring: null, baseM: 0, topM: 12.4 },
+  { ring: rect(10, 10, 30, 30), baseM: 12.4, topM: 60 }
+];
+
+/** An eight-story slab (24.8 m), 40 × 15 m, set 5 m back from the front. */
+export const slab = (): Box[] => [{ ring: rect(5, 5, 45, 20), baseM: 0, topM: 24.8 }];
+
+/** The union of 1 m cells whose centres fall in the lot: what a working grid leaves. */
+export function cellUnionAlong(fixture: FixtureLot): Ring {
+  let maxX = 0;
+  let maxY = 0;
+  for (const [x, y] of fixture.outer) {
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const cells: Ring[] = [];
+  for (let j = 0; j < Math.ceil(maxY); j++) {
+    for (let i = 0; i < Math.ceil(maxX); i++) {
+      if (pointInRing([i + 0.5, j + 0.5], fixture.outer)) cells.push(rect(i, j, i + 1, j + 1));
+    }
+  }
+  return largestOuter(union(cells));
+}
+
+/** A 30 × 25 m rectangle from (5, 5) clipped to the lot: straight lot sides, no stair. */
+export function intersectRect(fixture: FixtureLot): Ring {
+  return largestOuter(intersect(region([rect(5, 5, 35, 30)]), region(fixture.rings)));
+}
+
+function largestOuter(rings: Ring[]): Ring {
+  let best: Ring = [];
+  let bestArea = 0;
+  for (const r of rings) {
+    let twice = 0;
+    for (let i = 0; i < r.length; i++) {
+      const [ax, ay] = r[i];
+      const [bx, by] = r[(i + 1) % r.length];
+      twice += ax * by - bx * ay;
+    }
+    if (twice / 2 > bestArea) {
+      bestArea = twice / 2;
+      best = r;
+    }
+  }
+  return best;
+}
+
+const syntheticStories = [
+  [2, 2],
+  [3, 5],
+  [6, 8],
+  [7, 10]
+] as const;
+const syntheticSize = [
+  [7, 25],
+  [14, 32],
+  [26, 40],
+  [50, 60]
+] as const;
+
+/**
+ * A population of `count` synthetic buildings on rectangular lots, three to a block, blocks
+ * 120 m apart on a grid: building k aims at band k % 4 and is of era (k / 4) % 3. Each is one
+ * column of whole stories over a front bar of 50 to 80% of the lot's depth, half of them with a
+ * side wing (an L), so only footprints and heights vary. Each lot has a taller building on its
+ * left and a lower one on its right, both smaller than its own, so no building copies one.
+ */
+export function syntheticPopulation(count = 300): Population {
+  const buildings: RealBuilding[] = [];
+  for (let k = 0; k < count; k++) {
+    const rng = rngFor('synthetic-building', k);
+    const aim = k % 4;
+    const blockIndex = Math.floor(k / 3);
+    const block = `S${String(blockIndex).padStart(3, '0')}`;
+    const id = `L${String(k).padStart(4, '0')}`;
+    const width = syntheticSize[aim][0] + Math.floor(rng() * 4);
+    const depth = syntheticSize[aim][1];
+    const [low, high] = syntheticStories[aim];
+    const stories = low + Math.floor(rng() * (high - low + 1));
+    const barDepth = Math.round(depth * (0.5 + 0.3 * rng()));
+    const wingWidth = Math.max(3, Math.round(width * 0.4));
+    const wingDepth = Math.round(depth * 0.85);
+    const ring: Ring =
+      rng() < 0.5
+        ? rect(0, 0, width, barDepth)
+        : [
+            [0, 0],
+            [width, 0],
+            [width, barDepth],
+            [wingWidth, barDepth],
+            [wingWidth, wingDepth],
+            [0, wingDepth]
+          ];
+    const massing: Massing = { columns: [{ rings: [ring], topM: stories * STORY_M }] };
+    const floor = floorAreaM2(massing);
+    const year = [1920, 1965, 2005][Math.floor(k / 4) % 3];
+    const leftWidth = Math.max(3, Math.round(width * 0.6));
+    const neighbours: Massing = {
+      columns: [
+        {
+          rings: [rect(-leftWidth, 2, 0, 2 + Math.round(depth * 0.5))],
+          topM: (stories + 2) * STORY_M
+        },
+        {
+          rings: [rect(width, 0, width + 5, Math.round(depth * 0.7))],
+          topM: Math.max(1, stories - 1) * STORY_M
+        }
+      ]
+    };
+    const centre: Pt = [(blockIndex % 10) * 120 + 25 * (k % 3), Math.floor(blockIndex / 10) * 120];
+    const outer = rect(0, 0, width, depth);
+    buildings.push({
+      id,
+      lot: {
+        id,
+        outlineId: id,
+        block,
+        outer,
+        rings: [outer],
+        areaM2: width * depth,
+        streetSides: [true, false, false, false],
+        frameFallback: false,
+        frame: { origin: centre, u: [1, 0], v: [0, 1] },
+        label7131: centre,
+        labelLngLat: [0, 0],
+        centre7131: centre,
+        neighbourhood: 'Synthetic',
+        neighbours,
+        neighbourLots: [`${id}-left`, `${id}-right`]
+      },
+      homesRoll: Math.max(2, Math.round(floor / (70 + 70 * rng()))),
+      year,
+      era: eraOf(year),
+      floorAreaM2: floor,
+      band: bandOf(floor),
+      group: groupOf(block),
+      homesFrom: 'roll',
+      useClass: 'residential',
+      source: 'building-boxes',
+      detail: DETAIL.id,
+      massing,
+      lidarIds: [],
+      twinIds: []
+    });
+  }
+  return {
+    key: 'synthetic',
+    source: 'building-boxes',
+    detail: DETAIL.id,
+    buildings,
+    counts: {} as PopulationCounts
+  };
+}
+
+/**
+ * A fixture lot as a population `Lot`, its frame turned `angleDeg` from EPSG:7131's axes at a
+ * point in the city, the label point at the middle of its bounding box, no neighbours.
+ */
+export function lotOf(fixture: FixtureLot, angleDeg = 0): Lot {
+  const turn = (angleDeg * Math.PI) / 180;
+  const u: Pt = [Math.cos(turn), Math.sin(turn)];
+  const frame = { origin: [50000, 25000] as Pt, u, v: [-u[1], u[0]] as Pt };
+  const xs = fixture.outer.map((p) => p[0]);
+  const ys = fixture.outer.map((p) => p[1]);
+  const middle: Pt = [
+    (Math.min(...xs) + Math.max(...xs)) / 2,
+    (Math.min(...ys) + Math.max(...ys)) / 2
+  ];
+  const label7131 = fromFrame(frame, middle);
+  return {
+    id: fixture.id,
+    outlineId: fixture.id,
+    block: `B-${fixture.id}`,
+    outer: fixture.outer,
+    rings: fixture.rings,
+    areaM2: fixture.areaM2,
+    streetSides: fixture.streetSides,
+    frameFallback: false,
+    frame,
+    label7131,
+    labelLngLat: [-122.42, 37.77],
+    centre7131: label7131,
+    neighbourhood: 'Fixture',
+    neighbours: { columns: [] },
+    neighbourLots: []
+  };
+}
+
+/** A real building of `massing` on a fixture lot, of the modern era, as a population holds it. */
+export function buildingOn(lot: Lot, massing: Massing, homesRoll = 10): RealBuilding {
+  const floor = floorAreaM2(massing);
+  return {
+    id: lot.id,
+    lot,
+    homesRoll,
+    year: 2005,
+    era: eraOf(2005),
+    floorAreaM2: floor,
+    band: bandOf(floor),
+    group: groupOf(lot.block),
+    homesFrom: 'roll',
+    useClass: 'residential',
+    source: 'building-boxes',
+    detail: DETAIL.id,
+    massing,
+    lidarIds: [],
+    twinIds: []
+  };
+}
