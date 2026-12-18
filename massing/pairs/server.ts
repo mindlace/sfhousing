@@ -55,6 +55,36 @@ export function writePicks(file: string, picks: PicksFile): void {
   renameSync(temp, file);
 }
 
+/** Whether a pair's two forms are no longer the ones its digests were made from. */
+function pairChanged(pair: Pair, pop: Population, runs: StrategyRun[]): boolean {
+  let digests: string[];
+  try {
+    const forms = pairForms(pair, pop, runs);
+    digests = [massingDigest(forms.real), massingDigest(forms.simulated)];
+  } catch {
+    digests = [];
+  }
+  return digests[0] !== pair.realDigest || digests[1] !== pair.simulatedDigest;
+}
+
+/** The strategies with pairs whose buildings have changed, and how many of how many pairs. */
+export function staleStrategies(
+  picks: PicksFile,
+  pop: Population,
+  runs: StrategyRun[]
+): { strategy: string; stale: number; of: number }[] {
+  const byStrategy = new Map<string, { stale: number; of: number }>();
+  for (const pair of picks.pairs) {
+    const entry = byStrategy.get(pair.strategy) ?? { stale: 0, of: 0 };
+    entry.of++;
+    if (pairChanged(pair, pop, runs)) entry.stale++;
+    byStrategy.set(pair.strategy, entry);
+  }
+  return [...byStrategy]
+    .filter(([, { stale }]) => stale > 0)
+    .map(([strategy, counts]) => ({ strategy, ...counts }));
+}
+
 /** Why the picks no longer match the population and runs, naming no lot or strategy; or null. */
 function staleReason(picks: PicksFile, pop: Population, runs: StrategyRun[], run: string) {
   if (picks.source !== pop.source || picks.detail !== pop.detail)
@@ -62,17 +92,9 @@ function staleReason(picks: PicksFile, pop: Population, runs: StrategyRun[], run
   if (!picks.run.startsWith(`${pop.key}-`))
     return `the picks file was made on population ${picks.run.split('-')[0]}, not ${pop.key}`;
   if (picks.run !== run) return `the picks file was made on runs ${picks.run}, not ${run}`;
-  for (const [k, pair] of picks.pairs.entries()) {
-    let digests: string[];
-    try {
-      const forms = pairForms(pair, pop, runs);
-      digests = [massingDigest(forms.real), massingDigest(forms.simulated)];
-    } catch {
-      digests = [];
-    }
-    if (digests[0] !== pair.realDigest || digests[1] !== pair.simulatedDigest)
+  for (const [k, pair] of picks.pairs.entries())
+    if (pairChanged(pair, pop, runs))
       return `pair ${k + 1}'s buildings have changed since the picks were made`;
-  }
   return null;
 }
 

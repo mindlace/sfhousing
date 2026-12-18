@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -28,6 +28,9 @@ import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
 import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
 import { newPicksPath, openPicks, readPicks, servePairs } from './pairs/server';
+import { picksSets } from './pairs/sets';
+
+export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
@@ -186,23 +189,6 @@ export const PAIRS_PORT = 4180;
 const PREVIEW_PORT = 4173;
 /** The seed the pairs' runs were scored with. */
 const PAIRS_RUN_SEED = 0;
-
-/** The sets of picks in a folder, oldest first: `<made>[-<n>]-building-boxes.json`. */
-export function picksSets(dir: string): string[] {
-  if (!existsSync(dir)) return [];
-  const order = (name: string): [string, number] => {
-    const m = name.match(/^(\d{4}-\d{2}-\d{2})(?:-(\d+))?-building-boxes\.json$/)!;
-    return [m[1], Number(m[2] ?? 1)];
-  };
-  return readdirSync(dir)
-    .filter((name) => /^\d{4}-\d{2}-\d{2}(-\d+)?-building-boxes\.json$/.test(name))
-    .sort((a, b) => {
-      const [madeA, nA] = order(a);
-      const [madeB, nB] = order(b);
-      return madeA < madeB ? -1 : madeA > madeB ? 1 : nA - nB;
-    })
-    .map((name) => join(dir, name));
-}
 
 async function pairs(flags: string[]): Promise<number> {
   let port = PAIRS_PORT;

@@ -1,8 +1,10 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readLock } from '../../pipeline/lib/lock';
 import { checkPartner } from '../pairs/agreement';
-import { readPicks } from '../pairs/server';
+import { readPicks, staleStrategies } from '../pairs/server';
+import { newestFinishedPicks } from '../pairs/sets';
+import type { StrategyRun } from '../judge/run';
 import type { Interval } from '../judge/bootstrap';
 import { runStrategy } from '../judge/run';
 import { scoreRun, subsetInterval, type StrategyScore } from '../judge/score';
@@ -152,45 +154,6 @@ export function checkDamage(scores: Record<DamageId, StrategyScore[]>): CheckRes
   return { check: 3, passed, lines };
 }
 
-/** The picks files of a source in a folder, oldest first: `<made>[-<n>]-<source>.json`. */
-function picksFiles(dir: string, source: string): string[] {
-  if (!existsSync(dir)) return [];
-  const pattern = new RegExp(`^(\\d{4}-\\d{2}-\\d{2})(?:-(\\d+))?-${source}\\.json$`);
-  const order = (name: string): [string, number] => {
-    const m = name.match(pattern)!;
-    return [m[1], Number(m[2] ?? 1)];
-  };
-  return readdirSync(dir)
-    .filter((name) => pattern.test(name))
-    .sort((a, b) => {
-      const [madeA, nA] = order(a);
-      const [madeB, nB] = order(b);
-      return madeA < madeB ? -1 : madeA > madeB ? 1 : nA - nB;
-    })
-    .map((name) => join(dir, name));
-}
-
-/** The partner's picks on a source: the newest set, or none. */
-export function newestPicks(dir: string, source: string): string | null {
-  return picksFiles(dir, source).at(-1) ?? null;
-}
-
-/** The strategies' scores of the run the picks name, from its run files (seed 0 scored them). */
-function scoresOfRun(cacheDir: string, run: string, strategies: string[]): StrategyScore[] {
-  return strategies.map((id) => {
-    const path = join(cacheDir, 'runs', run, `${id}.json.gz`);
-    if (!existsSync(path))
-      throw new CannotRun(`no ${id} run at ${path}: run npx tsx massing/cli.ts score`);
-    const { score } = readJsonGz<{ score: StrategyScore }>(path);
-    // a score is stored as plain JSON: its arrays come back as numbers
-    return {
-      ...score,
-      scores: Float64Array.from(score.scores),
-      rows: score.rows.map((row) => ({ ...row, x: Float64Array.from(row.x) }))
-    };
-  });
-}
-
 function loadCurrentPopulation(cacheDir: string): Population {
   const lockPath = resolve(repoRoot, 'pipeline/sources.lock.json');
   if (!existsSync(lockPath)) throw new CannotRun(`no lock at ${lockPath}`);
@@ -204,12 +167,46 @@ export function damageScores(pop: Population): Record<DamageId, StrategyScore[]>
   ) as Record<DamageId, StrategyScore[]>;
 }
 
-/** Check 4: the picks file, and every strategy's scores from the run it names. */
-function partnerCheck(cacheDir: string, picksFile: string): CheckResult {
+/**
+ * Check 4's inputs: the picks file and, for each strategy it names, the run file of the run it
+ * names. Refused (exit 2) when a strategy is not registered or any pair's buildings no longer
+ * match the run files (a later `score` after a strategy change writes over them); stale files
+ * are never scored.
+ */
+export function partnerCheck(cacheDir: string, picksFile: string, pop: Population): CheckResult {
   const picks = readPicks(picksFile);
-  const named = new Set(picks.pairs.map((p) => p.strategy));
-  const strategies = STRATEGIES.map((s) => s.id).filter((id) => named.has(id));
-  return checkPartner(picks, scoresOfRun(cacheDir, picks.run, strategies));
+  const named = [...new Set(picks.pairs.map((p) => p.strategy))];
+  const unknown = named.filter((id) => !STRATEGIES.some((s) => s.id === id));
+  if (unknown.length)
+    throw new CannotRun(`${unknown.join(', ')} is not a registered strategy: the picks name it`);
+  if (!picks.run.startsWith(`${pop.key}-`))
+    throw new CannotRun(`the picks were made on run ${picks.run}, not on population ${pop.key}`);
+  const files = STRATEGIES.map((s) => s.id)
+    .filter((id) => named.includes(id))
+    .map((id) => {
+      const path = join(cacheDir, 'runs', picks.run, `${id}.json.gz`);
+      if (!existsSync(path))
+        throw new CannotRun(`no ${id} run at ${path}: run npx tsx massing/cli.ts score`);
+      return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
+    });
+  const stale = staleStrategies(
+    picks,
+    pop,
+    files.map((f) => f.run)
+  );
+  if (stale.length)
+    throw new CannotRun(
+      stale
+        .map((s) => `${s.strategy}: ${s.stale} of its ${s.of} pairs no longer match its run file`)
+        .join('; ') + ': the picks were made on other buildings; start another set with --new'
+    );
+  // a score is stored as plain JSON: its arrays come back as numbers
+  const scores = files.map(({ score }) => ({
+    ...score,
+    scores: Float64Array.from(score.scores),
+    rows: score.rows.map((row) => ({ ...row, x: Float64Array.from(row.x) }))
+  }));
+  return checkPartner(picks, scores);
 }
 
 /**
@@ -229,10 +226,8 @@ export async function proofCommand(opts: {
   const unknown = named.filter((c) => ![1, 2, 3, 4].includes(c));
   if (unknown.length) throw new CannotRun(`no check ${unknown.join(', ')}: checks are 1 to 4`);
   const picksFile = named.includes(4)
-    ? newestPicks(opts.picksDir ?? PICKS_DIR, STRATEGY_SOURCE)
+    ? newestFinishedPicks(opts.picksDir ?? PICKS_DIR, STRATEGY_SOURCE)
     : null;
-  if (named.includes(4) && picksFile === null)
-    throw new CannotRun("check 4 needs the partner's picks in massing/data/picks/");
   if (!opts.checks) opts.out('checks 1 to 3 run: check 4 needs --checks 4');
   const pop = loadCurrentPopulation(opts.cacheDir);
   const checks = [...new Set(named)].sort((a, b) => a - b);
@@ -245,7 +240,7 @@ export async function proofCommand(opts: {
           ? checkToday(scoreRun(pop, runStrategy(pop, today, PROOF_SEED)))
           : check === 3
             ? checkDamage(damageScores(pop))
-            : partnerCheck(opts.cacheDir, picksFile!);
+            : partnerCheck(opts.cacheDir, picksFile!, pop);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     opts.out(`check ${check} ${result.passed ? 'passed' : 'failed'} (${seconds} s)`);
     for (const line of result.lines) opts.out(`  ${line}`);

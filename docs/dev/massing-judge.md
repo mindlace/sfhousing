@@ -315,7 +315,7 @@ Telling apart by size band (report, "Telling apart"):
 | `pieces` |         0.81 |            0.82 |               0.82 |              0.83 |
 | `parts`  |         0.83 |            0.80 |               0.74 |              0.66 |
 
-The judge's order, best first, is `refit`, `parts`, `pieces`, `today`, and your picks fall in the same order. Across your 40 picks 11 took the simulated building (28%) and 29 the real one. Variety, how often a real building has a simulated one as near as its nearest real one (real against real 0.49, report): `refit` 0.37, `parts` 0.35, `pieces` 0.34, `today` 0.11.
+The judge's order, best first, is `refit`, `parts`, `pieces`, `today`, and your picks fall in the same order (10 pairs each; see below). Across your 40 picks 11 took the simulated building (28%) and 29 the real one. Variety, how often a real building has a simulated one as near as its nearest real one (real against real 0.49, report): `refit` 0.37, `parts` 0.35, `pieces` 0.34, `today` 0.11.
 
 ### What gives each away
 
@@ -324,7 +324,7 @@ The judge's top giveaways (report, "What gives it away"; a score is that measure
 - `today`: fills 100% of the simplest outline around it (real 96%, 0.89); builds on 50% of the ground within 7 m of the street (real 80%, 0.84); builds on 61% of the rear 30% of the lot (real 24%, 0.76); 0.8 stories shorter than its neighbours (real 0.3 taller, 0.74); rises to 2 stories (real 3, 0.74).
 - `refit`: nothing stands out: its top five measures read 0.52 each, near real against real (0.53 at most).
 - `pieces`: builds on 6% of the rear 30% of the lot (real 24%, 0.57); 1 m shallower than its neighbours (real 0 m, 0.57); covers 56% of the lot (real 62%, 0.57).
-- `parts`: rises to 4 stories (real 3, 0.64), the same in average stories and 1 story taller than its neighbours (real 0.3, 0.64); builds on 75% of the ground within 7 m of the street (real 80%, 0.59).
+- `parts`: rises to 4 stories (real 3, 0.64), the same in average stories and 1 story taller than its neighbours (real 0.3, 0.64); builds on 75% of the ground 7 to 14 m from the street (real 84%, 0.62) and within 7 m of it (real 80%, 0.59).
 
 ### Facts about the ways
 
@@ -365,9 +365,13 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 
 ### The look, 2026-12-17
 
-Both mosaics cover more than half the population, so the look does not stop the imagery test. The index files are kept in `<cache root>/massing/imagery/index/2022/` and `.../2025/`, each with a `sizes.txt` of the tile sizes. No image tile has been fetched.
+Both mosaics cover more than half the population, so the look does not stop the imagery test. The index files are kept in `<cache root>/massing/imagery/index/2022/` and `.../2025/`, each with a `sizes.txt` of the tile sizes. The 27 covering tiles were fetched on 2026-12-17: see "The imagery tiles" below.
 
 The limit: an index says a tile exists over a lot, not that it holds pixels there. NOAA flew shoreline lines, and a 3 km tile's square can be mostly empty inland. So the share is an upper bound until a tile is read.
+
+### The imagery tiles
+
+On 2026-12-17 the 27 covering tiles (14 of 2022, 13 of 2025) were fetched whole into `<massingCacheDir()>/imagery/tiles/{2022,2025}/`, 11,472,716,631 bytes (11.5 GB) in all, each file checked against its size in the index's `sizes.txt` (27 of 27 match). The imagery test itself, reading about 60 buildings against the photos, was not run on this branch and is still to do.
 
 ### 2022 mosaic
 

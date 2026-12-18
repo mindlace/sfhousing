@@ -12,7 +12,12 @@ import { syntheticPopulation } from '../test/fixtures';
 import { foldsFor } from '../judge/run';
 import { area, ringArea, union } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
-import { checkControl, checkDamage, checkToday, newestPicks, proofCommand } from './checks';
+import { checkControl, checkDamage, checkToday, partnerCheck, proofCommand } from './checks';
+import { writeJsonGz } from '../lib/gz';
+import { newestFinishedPicks } from '../pairs/sets';
+import { openPicks } from '../pairs/server';
+import { staleStrategies } from '../pairs/server';
+import { pairsFixture, simulatedOn } from '../pairs/test-runs';
 import { copyStrategy, pathControl, realControl } from './control';
 import { STRATEGIES } from '../strategies/registry';
 import type { DamageId } from './damage';
@@ -241,18 +246,79 @@ describe('the proof command', () => {
         out: () => {}
       })
     ).rejects.toThrow(/needs the partner's picks/);
-    expect(newestPicks(dir, 'building-boxes')).toBeNull();
+    expect(() => newestFinishedPicks(dir, 'building-boxes')).toThrow(/needs the partner's picks/);
   });
 
-  it('takes the newest set of picks of the source', () => {
+  it('takes the newest finished set, passing over a newer one not yet picked through', () => {
     const dir = mkdtempSync(join(tmpdir(), 'massing-picks-'));
-    for (const name of [
-      '2026-12-18-building-boxes.json',
-      '2026-12-18-2-building-boxes.json',
-      '2026-12-17-building-boxes.json',
-      '2026-12-19-other.json'
-    ])
-      writeFileSync(join(dir, name), '{}');
-    expect(newestPicks(dir, 'building-boxes')).toBe(join(dir, '2026-12-18-2-building-boxes.json'));
+    const set = (name: string, pairs: number, picked: number): void =>
+      writeFileSync(
+        join(dir, name),
+        JSON.stringify({
+          run: 'k-m-0',
+          pairs: Array.from({ length: pairs }, (_, k) => ({ id: `pair-${k + 1}` })),
+          picks: Array.from({ length: picked }, (_, k) => ({ pair: `pair-${k + 1}` }))
+        })
+      );
+    set('2026-12-17-building-boxes.json', 2, 2);
+    set('2026-12-18-building-boxes.json', 2, 2);
+    set('2026-12-18-2-building-boxes.json', 2, 1);
+    set('2026-12-19-other.json', 2, 2);
+    expect(newestFinishedPicks(dir, 'building-boxes')).toBe(
+      join(dir, '2026-12-18-building-boxes.json')
+    );
+    const unfinished = mkdtempSync(join(tmpdir(), 'massing-picks-'));
+    writeFileSync(
+      join(unfinished, '2026-12-18-building-boxes.json'),
+      JSON.stringify({ run: 'k-m-0', pairs: [{ id: 'pair-1' }], picks: [] })
+    );
+    expect(() => newestFinishedPicks(unfinished, 'building-boxes')).toThrow(/no finished set/);
+  });
+});
+
+describe('check 4 and the run files', () => {
+  const { pop, runs } = pairsFixture();
+  const RUN = `${pop.key}-measures0-0`;
+
+  /** A cache with a run file per strategy, a score of nothing: the stale check comes first. */
+  function cacheWith(changed: string | null) {
+    const cacheDir = mkdtempSync(join(tmpdir(), 'massing-cache-'));
+    for (const [at, run] of runs.entries()) {
+      const lots =
+        run.strategy === changed
+          ? run.lots.map((l) => ({ ...l, massing: simulatedOn(l.massing!, at + 5) }))
+          : run.lots;
+      writeJsonGz(join(cacheDir, 'runs', RUN, `${run.strategy}.json.gz`), {
+        run: { ...run, lots },
+        score: {}
+      });
+    }
+    const file = join(mkdtempSync(join(tmpdir(), 'massing-picks-')), 'picks.json');
+    const picks = openPicks({ file, pop, runs, run: RUN, made: '2026-12-18', seed: 0 });
+    return { cacheDir, file, picks };
+  }
+
+  it('exits 2, naming the strategy and its pairs, when a run file no longer gives the pairs', () => {
+    const { cacheDir, file, picks } = cacheWith('parts');
+    const own = picks.pairs.filter((p) => p.strategy === 'parts').length;
+    expect(own).toBeGreaterThan(0);
+    expect(() => partnerCheck(cacheDir, file, pop)).toThrow(CannotRun);
+    expect(() => partnerCheck(cacheDir, file, pop)).toThrow(
+      `parts: ${own} of its ${own} pairs no longer match its run file`
+    );
+  });
+
+  it('finds no stale pair in the run files the picks were made on', () => {
+    const { cacheDir, file, picks } = cacheWith(null);
+    expect(staleStrategies(picks, pop, runs)).toEqual([]);
+    // past the stale check the stub scores are what fails, not the pairs
+    expect(() => partnerCheck(cacheDir, file, pop)).not.toThrow(/no longer match/);
+  });
+
+  it('refuses a strategy the picks name that is not registered', () => {
+    const { cacheDir, file, picks } = cacheWith(null);
+    picks.pairs[0].strategy = 'ghost';
+    writeFileSync(file, JSON.stringify(picks));
+    expect(() => partnerCheck(cacheDir, file, pop)).toThrow(/ghost is not a registered strategy/);
   });
 });
