@@ -24,7 +24,7 @@ Each render box has a `src`:
 
 A building falls back to `box` (recorded in `roofs.parquet` `fallback`) when it is `elevated` (`base_m > 0`, e.g. a skybridge), has `no_lidar` (no tile or no finite cell under it), is a `new_building` (the interior reads as ground: built after the 2023 flight) or is `unreliable` (interior under `minInteriorM2`, or LiDAR coverage under `coverageMin`). In a parts building the area no counted part covers gets the LiDAR derivation; if that falls back, the area is dropped (`uncovered_dropped`), never drawn at `height_m`.
 
-Every box of a parcel carries the parcel's `parcelId`, so one lot state (`sim` view `cleared`) hides all of them when a generated building replaces the lot; the mesh layer groups a tile's features by `parcelId`.
+Every box of a parcel carries the parcel's `parcelId`, so one lot state (`sim` view `cleared`) takes all of them when a generated building replaces the lot: they draw flat on the ground in the `replaced` colour and never pick; the mesh layer groups a tile's features by `parcelId`.
 
 ## Parts the LiDAR disputes
 
