@@ -363,7 +363,25 @@ describe('scoreRun', () => {
         }
       return near / pairs;
     };
-    expect(score.sameness.simulated).toBeCloseTo(share(200, true), 12);
+    expect(score.sameness.simulated.estimate).toBeCloseTo(share(200, true), 12);
+    // the judge's own interval over blocks, around the share: the two kinds are mixed in blocks
+    const { low, high, skipped } = score.sameness.simulated;
+    expect(low).toBeLessThan(share(200, true));
+    expect(high).toBeGreaterThan(share(200, true));
+    expect(skipped).toBe(0);
+    // one kind only: every pair is a near copy in every draw, so the interval is 1 to 1
+    const oneKind = scoreRows(
+      distinct,
+      rows.map((row) =>
+        row.label === 1 ? { ...row, x: rows.find((r) => r.label === 1)!.x } : row
+      ),
+      { strategy: 'one kind' }
+    );
+    expect(oneKind.sameness.simulated).toEqual({ estimate: 1, low: 1, high: 1, skipped: 0 });
+    // the real side is the same in both runs: its interval too
+    expect(oneKind.sameness.real).toEqual(score.sameness.real);
+    expect(score.sameness.real.low).toBeLessThanOrEqual(score.sameness.real.estimate);
+    expect(score.sameness.real.high).toBeGreaterThanOrEqual(score.sameness.real.estimate);
     // the rules matter on this population: other folds' pairs or a wider radius would differ
     expect(Math.abs(share(200, false) - share(200, true))).toBeGreaterThan(0.01);
     expect(Math.abs(share(400, true) - share(200, true))).toBeGreaterThan(0.01);

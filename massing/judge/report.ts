@@ -13,6 +13,8 @@ const range = (interval: Interval): string =>
   Number.isFinite(interval.low) ? `${two(interval.low)} to ${two(interval.high)}` : 'no pairs';
 const share = (value: number): string =>
   Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '–';
+const shareRange = (interval: Interval): string =>
+  Number.isFinite(interval.low) ? `${share(interval.low)} to ${share(interval.high)}` : 'no pairs';
 const row = (cells: (string | number)[]): string => `| ${cells.join(' | ')} |`;
 
 /** Pairs (real rows) and the city blocks they stand on. */
@@ -128,8 +130,17 @@ export function reportMarkdown(
       'simulated buildings farther from every real one than 99% of real ones are from their own ' +
       'nearest.',
     '',
-    row(['Strategy', 'Variety', '95% interval', 'Sameness, simulated', 'Sameness, real', 'Odd']),
-    row(['---', '---:', '---', '---:', '---:', '---:'])
+    row([
+      'Strategy',
+      'Variety',
+      '95% interval',
+      'Sameness, simulated',
+      '95% interval',
+      'Sameness, real',
+      '95% interval',
+      'Odd'
+    ]),
+    row(['---', '---:', '---', '---:', '---', '---:', '---', '---:'])
   );
   for (const score of all)
     lines.push(
@@ -137,8 +148,10 @@ export function reportMarkdown(
         score.strategy,
         two(score.variety.estimate),
         range(score.variety),
-        share(score.sameness.simulated),
-        share(score.sameness.real),
+        share(score.sameness.simulated.estimate),
+        shareRange(score.sameness.simulated),
+        share(score.sameness.real.estimate),
+        shareRange(score.sameness.real),
         `${count(score.odd.flagged.length)} of ${count(score.odd.of)}`
       ])
     );

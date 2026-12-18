@@ -60,7 +60,10 @@ function fakeScore(strategy: string, lift: number, key: string): StrategyScore {
         words: 'covers 80% of the lot; real ones: covers 73% of the lot'
       }
     ],
-    sameness: { simulated: 0.02, real: 0.01 },
+    sameness: {
+      simulated: { estimate: 0.02, low: 0.012, high: 0.031, skipped: 0 },
+      real: { estimate: 0.01, low: 0.004, high: 0.016, skipped: 0 }
+    },
     odd: { flagged: ['R7'], of: 800 },
     guards: { ...emptyGuards(), lots: 800, realModern: 800 },
     unfit: [],
@@ -102,6 +105,17 @@ describe('compare and the report', () => {
     const blocks = new Set(bandZero.map((k) => k >> 1)).size;
     expect(report).toContain(`| first | under 500 m² | ${bandZero.length} | ${blocks} | 0.60 |`);
     expect(report).toContain('covers 80% of the lot; real ones: covers 73% of the lot');
+  });
+
+  it('gives sameness nearby its 95% interval on each side', () => {
+    const report = reportMarkdown([fakeScore('first', 0.2, 'a')], pop);
+    expect(report).toContain(
+      '| Strategy | Variety | 95% interval | Sameness, simulated | 95% interval | ' +
+        'Sameness, real | 95% interval | Odd |'
+    );
+    expect(report).toContain(
+      '| first | 0.40 | 0.35 to 0.45 | 2.0% | 1.2% to 3.1% | 1.0% | 0.4% to 1.6% | 1 of 800 |'
+    );
   });
 
   it('compares over the three larger bands beside all bands', () => {

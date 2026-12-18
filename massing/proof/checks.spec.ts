@@ -78,7 +78,7 @@ function scoreWith(over: {
     byEra: { '1901-1945': at(0.5), '1946-1989': at(0.5), '1990-2022': at(0.5) },
     variety: at(over.variety ?? 0.5),
     giveaways,
-    sameness: { simulated: 0, real: 0 },
+    sameness: { simulated: at(0), real: at(0) },
     odd: { flagged: [], of: 0 },
     guards: emptyGuards(),
     unfit: [],

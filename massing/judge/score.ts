@@ -75,7 +75,8 @@ export interface StrategyScore {
   byEra: Record<Era, Interval>;
   variety: Interval;
   giveaways: Giveaway[];
-  sameness: { simulated: number; real: number };
+  /** The share of pairs within 200 m that are near copies, each side with a block interval. */
+  sameness: { simulated: Interval; real: Interval };
   odd: { flagged: string[]; of: number };
   guards: Guards;
   unfit: string[];
@@ -544,7 +545,10 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
 
   const distance = rows.map((row) => pick(row.x, DISTANCE_INDEX));
   const varietyCounts = new Uint8Array(rows.length);
-  const sameness = { simulated: [0, 0], real: [0, 0] };
+  // sameness: each row's pairs within 200 m on its side and how many are near copies; a pair
+  // counts at both ends, so the share over every row is the share of pairs
+  const samenessPairs = new Float64Array(rows.length);
+  const samenessNear = new Float64Array(rows.length);
   const flagged: string[] = [];
   for (const fold of folds) {
     const { scaler, nearCopy } = fold.library;
@@ -584,17 +588,18 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
       }
     }
     // sameness: pairs of one side within 200 m of each other that are near copies
-    for (const [side, members] of [
-      ['real', real],
-      ['simulated', simulated]
-    ] as const)
+    for (const members of [real, simulated])
       for (let a = 0; a < members.length; a++) {
         const [ax, ay] = ofRow[members[a]].lot.centre7131;
         for (let b = a + 1; b < members.length; b++) {
           const [bx, by] = ofRow[members[b]].lot.centre7131;
           if (Math.hypot(ax - bx, ay - by) > SAMENESS_M) continue;
-          sameness[side][1]++;
-          if (between(members[a], members[b]) < nearCopy.distance) sameness[side][0]++;
+          samenessPairs[members[a]]++;
+          samenessPairs[members[b]]++;
+          if (between(members[a], members[b]) < nearCopy.distance) {
+            samenessNear[members[a]]++;
+            samenessNear[members[b]]++;
+          }
         }
       }
   }
@@ -637,7 +642,26 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     ERAS.map((era) => [era, subsetInterval(rows, scores, (row) => row.era === era)])
   ) as Record<Era, Interval>;
   const guards = meta.guards ?? emptyGuards();
-  const share = ([near, pairs]: number[]): number => (pairs ? near / pairs : NaN);
+  // the share of a side's pairs that are near copies, resampling its lots by block
+  const samenessOf = (label: 0 | 1): Interval => {
+    const side = rows.flatMap((row, i) => (row.label === label ? [i] : []));
+    const stat = (idx: number[]): number | null => {
+      let pairs = 0;
+      let near = 0;
+      for (const i of idx) {
+        pairs += samenessPairs[side[i]];
+        near += samenessNear[side[i]];
+      }
+      return pairs ? near / pairs : null;
+    };
+    const all = side.map((_, i) => i);
+    return stat(all) === null
+      ? NO_VALUE
+      : blockInterval(
+          side.map((i) => rows[i]),
+          stat
+        );
+  };
   return {
     strategy: meta.strategy,
     source: pop.source,
@@ -648,7 +672,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     byEra,
     variety,
     giveaways,
-    sameness: { simulated: share(sameness.simulated), real: share(sameness.real) },
+    sameness: { simulated: samenessOf(1), real: samenessOf(0) },
     odd: { flagged: flagged.sort(), of: rows.length - realRows.length },
     guards,
     unfit: unfitOf(guards),
