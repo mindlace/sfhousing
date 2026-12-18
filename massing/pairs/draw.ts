@@ -290,6 +290,56 @@ const WALL_OVERLAP_M = 0.15;
 const metresPerPixel = (view: View): number =>
   Math.max(view.width / DRAWN_PX[0], view.height / DRAWN_PX[1]);
 
+/**
+ * A wall that faces the viewer but is narrower than half a pixel at the page's size is seen edge
+ * on: drawn, it shows only as a faint line. Such walls side by side are one wall as seen, so a run
+ * of them is left out only while the whole run is narrower than half a pixel.
+ */
+const THIN_WALL_PX = 0.5;
+const facing = (view: View, a: Pt, b: Pt): boolean => dot(outward(a, b), view.toCamera) > 1e-9;
+const widthInView = (view: View, a: Pt, b: Pt): number =>
+  Math.abs(dot([b[0] - a[0], b[1] - a[1]], view.right));
+const thinWall = (view: View, a: Pt, b: Pt): boolean =>
+  facing(view, a, b) && widthInView(view, a, b) < THIN_WALL_PX * metresPerPixel(view);
+const edgeKey = (a: Pt, b: Pt): string => `${pointKey(a)} ${pointKey(b)}`;
+
+interface Unseen {
+  /** Outline edges in a run of thin walls narrower, all told, than half a pixel. */
+  edges: Set<string>;
+  /** The ends of such runs where the walls either side run on with no turn: no corner is seen. */
+  corners: Set<string>;
+}
+const unseenByView = new WeakMap<View, WeakMap<Column, Unseen>>();
+function unseenOf(column: Column, view: View): Unseen {
+  let byColumn = unseenByView.get(view);
+  if (!byColumn) unseenByView.set(view, (byColumn = new WeakMap()));
+  let unseen = byColumn.get(column);
+  if (unseen) return unseen;
+  unseen = { edges: new Set(), corners: new Set() };
+  for (const ring of column.rings) {
+    const n = ring.length;
+    const at = (i: number) => ring[((i % n) + n) % n];
+    const thin = ring.map((a, i) => thinWall(view, a, at(i + 1)));
+    if (thin.every(Boolean)) continue;
+    for (let i = 0; i < n; i++) {
+      // a run of thin walls starts at i, after a wall that is not thin
+      if (!thin[i] || thin[(i + n - 1) % n]) continue;
+      let j = i;
+      while (thin[j % n]) j++;
+      let width = 0;
+      for (let k = i; k < j; k++) width += widthInView(view, at(k), at(k + 1));
+      if (width >= THIN_WALL_PX * metresPerPixel(view)) continue;
+      for (let k = i; k < j; k++) unseen.edges.add(edgeKey(at(k), at(k + 1)));
+      const into = unit([at(i)[0] - at(i - 1)[0], at(i)[1] - at(i - 1)[1]]);
+      const out = unit([at(j + 1)[0] - at(j)[0], at(j + 1)[1] - at(j)[1]]);
+      if (dot(into, out) < Math.cos((CORNER_TURN_DEG * Math.PI) / 180)) continue;
+      for (let k = i; k <= j; k++) unseen.corners.add(pointKey(at(k)));
+    }
+  }
+  byColumn.set(column, unseen);
+  return unseen;
+}
+
 /** Where edges cross each other away from their ends, as screen x: cut there too. */
 function crossingsAcross(edges: [Pt, Pt][], view: Pick<View, 'right'>): number[] {
   const out: number[] = [];
@@ -543,6 +593,7 @@ function pieceElements(piece: Piece, view: View, cover: Ring[]): string[] {
     const q: Pt = [p[0] + view.right[0] * shift, p[1] + view.right[1] * shift];
     line(project(view, q, 0), project(view, q, piece.topM));
   };
+  const unseen = unseenOf(piece.column, view);
   for (let i = 0; i < count; i++) {
     if (!piece.outside[i]) continue;
     const a = piece.points[i];
@@ -557,6 +608,15 @@ function pieceElements(piece: Piece, view: View, cover: Ring[]): string[] {
     const [from, to] = runOn(a, b, piece.source[i], ends, WALL_OVERLAP_M);
     const normal = outward(a, b);
     if (dot(normal, view.toCamera) <= 1e-9) continue;
+    const [edgeFrom, edgeTo] = piece.source[i] ?? [a, b];
+    // a wall too thin to see draws neither its face nor its corners; a piece's narrow share of a
+    // wall that is seen draws no face either when it is no longer than the next piece's run-on
+    // over it (WALL_OVERLAP_M), so no gap opens in the wall
+    if (unseen.edges.has(edgeKey(edgeFrom, edgeTo))) continue;
+    const drawn =
+      !thinWall(view, a, b) ||
+      thinWall(view, edgeFrom, edgeTo) ||
+      Math.hypot(b[0] - a[0], b[1] - a[1]) > WALL_OVERLAP_M;
     const shade = grey(
       style.wallLow + (style.wallHigh - style.wallLow) * (0.5 + 0.5 * dot(normal, light))
     );
@@ -566,12 +626,14 @@ function pieceElements(piece: Piece, view: View, cover: Ring[]): string[] {
       project(view, to, piece.topM),
       project(view, from, piece.topM)
     ];
-    out.push(
-      `<polygon class="${piece.kind} wall" points="${pointsAttr(face)}" fill="${shade}" stroke="${shade}" stroke-width="0.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
-    );
-    line(face[0], face[1]);
-    if (piece.corner[i]) cornerLine(a);
-    if (piece.corner[(i + 1) % count]) cornerLine(b);
+    if (drawn) {
+      out.push(
+        `<polygon class="${piece.kind} wall" points="${pointsAttr(face)}" fill="${shade}" stroke="${shade}" stroke-width="0.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
+      );
+      line(face[0], face[1]);
+    }
+    if (piece.corner[i] && !unseen.corners.has(pointKey(a))) cornerLine(a);
+    if (piece.corner[(i + 1) % count] && !unseen.corners.has(pointKey(b))) cornerLine(b);
   }
   const top = grey(style.top);
   out.push(
@@ -601,6 +663,13 @@ const inView = (piece: Piece, view: View): boolean =>
       Math.min(y0, y1) <= view.minY + view.height
     );
   });
+
+/** A massing's elements as `silhouetteSvg` draws a building, as it stands: no smoothing, no lot. */
+export function drawnElements(m: Massing, view: View): string[] {
+  const pieces = paintersOrder(piecesOf(m, 'building', view), view);
+  const covers = seamCovers(pieces, view);
+  return pieces.flatMap((piece, k) => pieceElements(piece, view, covers[k]));
+}
 
 /**
  * A grey axonometric of a building on its lot: the street beside the lot, the neighbours lighter

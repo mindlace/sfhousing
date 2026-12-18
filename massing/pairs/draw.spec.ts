@@ -5,7 +5,7 @@ import type { Lot } from '../population/types';
 import { triangulateD, TriangulateResult } from 'clipper2-ts';
 import type { Pt, Ring } from '../geom/frame';
 import { area, region } from '../geom/rings';
-import { convexPieces, pairView, silhouetteSvg } from './draw';
+import { convexPieces, drawnElements, pairView, silhouetteSvg } from './draw';
 
 const lot: Lot = {
   ...lotOf(rowLot()),
@@ -297,6 +297,74 @@ describe('the silhouettes', () => {
     const total = pieces.reduce((s, piece) => s + area([piece]), 0);
     expect(Math.abs(total - (100 - (5 * 0.0035) / 2))).toBeLessThan(1e-4);
     for (const piece of pieces) expect(isConvex(piece)).toBe(true);
+  });
+
+  it('leaves out a wall too thin to see, and its corner lines, and keeps a wall a metre wide', () => {
+    // two roofs on the row lot, 6 m wide in the view and meeting along a line 10 m back, the
+    // upper (12 m) behind the lower (6 m). Where they meet the line jogs `back` at 3 m across,
+    // over `step` across: 10 cm over 1 cm, edge on, under half a pixel at this scale; or a metre
+    // over a metre, a wall to draw with a corner line at each end
+    const view = pairView(lot, []);
+    const at = ([x, d]: Pt): Pt => [
+      x * view.right[0] + d * view.toCamera[0],
+      x * view.right[1] + d * view.toCamera[1]
+    ];
+    const ccw = (ring: Ring): Ring => (area([ring]) > 0 ? ring : [...ring].reverse());
+    const draw = (step: number, back: number) => {
+      const upper = ccw(
+        [
+          [0, -20],
+          [6, -20],
+          [6, -10 - back],
+          [3 + step, -10 - back],
+          [3, -10],
+          [0, -10]
+        ].map((p) => at(p as Pt))
+      );
+      const lower = ccw(
+        [
+          [0, -10],
+          [3, -10],
+          [3 + step, -10 - back],
+          [6, -10 - back],
+          [6, 0],
+          [0, 0]
+        ].map((p) => at(p as Pt))
+      );
+      const m: Massing = {
+        columns: [
+          { rings: [lower], topM: 6 },
+          { rings: [upper], topM: 12 }
+        ]
+      };
+      return drawnElements(m, view);
+    };
+    // a pixel of the drawing at the page's size (760 x 600) holds this much of the view
+    const pixel = Math.max(view.width / 760, view.height / 600);
+    expect(0.01 / pixel).toBeLessThan(0.5);
+    expect(1 / pixel).toBeGreaterThan(0.5);
+    const walls = (lines: string[]) =>
+      lines
+        .filter((l) => l.includes('class="building wall"'))
+        .map((l) => {
+          const xs = pointsOf(l).map((p) => p[0]);
+          return Math.max(...xs) - Math.min(...xs);
+        });
+    const uprights = (lines: string[], from: number, to: number) =>
+      lines
+        .filter((l) => l.includes('class="building edge"'))
+        .flatMap((l) => [...l.matchAll(/M([-\d.]+),([-\d.]+) L([-\d.]+),([-\d.]+)/g)])
+        .map((match) => match.slice(1).map(Number))
+        .filter(([x1, y1, x2, y2]) => x1 === x2 && Math.abs(y2 - y1) > 1 && x1 >= from && x1 <= to);
+    const edgeOn = draw(0.01, 0.1);
+    expect(walls(edgeOn).length).toBeGreaterThan(0);
+    for (const width of walls(edgeOn)) expect(width).toBeGreaterThanOrEqual(0.5 * pixel);
+    // no corner line where the jog meets either roof's wall
+    expect(uprights(edgeOn, 3 - pixel, 3.01 + pixel)).toEqual([]);
+    const metre = draw(1, 1);
+    expect(walls(metre).some((width) => Math.abs(width - 1) < 0.02)).toBe(true);
+    expect(uprights(metre, 3 - pixel, 3 + pixel).length).toBeGreaterThan(0);
+    expect(uprights(metre, 4 - pixel, 4 + pixel).length).toBeGreaterThan(0);
   });
 
   it('holds no text, id, title or story count', () => {
