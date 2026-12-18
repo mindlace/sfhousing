@@ -13,11 +13,12 @@ import { foldsFor } from '../judge/run';
 import { area, ringArea, union } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { checkControl, checkDamage, checkToday, partnerCheck, proofCommand } from './checks';
-import { writeJsonGz } from '../lib/gz';
+import { checkPartner } from '../pairs/agreement';
+import { keepJudged, type JudgedFile } from '../pairs/judged';
+import { readJsonGz, writeJsonGz } from '../lib/gz';
 import { newestFinishedPicks } from '../pairs/sets';
 import { openPicks } from '../pairs/server';
-import { staleStrategies } from '../pairs/server';
-import { pairsFixture, simulatedOn } from '../pairs/test-runs';
+import { pairsFixture, scoresOf } from '../pairs/test-runs';
 import { copyStrategy, pathControl, realControl } from './control';
 import { STRATEGIES } from '../strategies/registry';
 import type { DamageId } from './damage';
@@ -276,49 +277,111 @@ describe('the proof command', () => {
   });
 });
 
-describe('check 4 and the run files', () => {
+describe('check 4 and the judged file', () => {
   const { pop, runs } = pairsFixture();
+  const scores = scoresOf(pop, runs);
   const RUN = `${pop.key}-measures0-0`;
+  const COMMIT = 'd380ac379aaaabbbbccccddddeeeeffff00001111';
+  const TREE = { populationKey: pop.key, measuresKey: 'measures0' };
 
-  /** A cache with a run file per strategy, a score of nothing: the stale check comes first. */
-  function cacheWith(changed: string | null) {
-    const cacheDir = mkdtempSync(join(tmpdir(), 'massing-cache-'));
-    for (const [at, run] of runs.entries()) {
-      const lots =
-        run.strategy === changed
-          ? run.lots.map((l) => ({ ...l, massing: simulatedOn(l.massing!, at + 5) }))
-          : run.lots;
-      writeJsonGz(join(cacheDir, 'runs', RUN, `${run.strategy}.json.gz`), {
-        run: { ...run, lots },
-        score: {}
-      });
-    }
-    const file = join(mkdtempSync(join(tmpdir(), 'massing-picks-')), 'picks.json');
+  /** A finished set of picks in a folder of its own, its judged file kept beside it or not. */
+  function finishedSet(kept = true) {
+    const picksDir = mkdtempSync(join(tmpdir(), 'massing-picks-'));
+    const file = join(picksDir, '2026-12-18-building-boxes.json');
     const picks = openPicks({ file, pop, runs, run: RUN, made: '2026-12-18', seed: 0 });
-    return { cacheDir, file, picks };
+    // the partner takes the real side on odd pairs, the simulated on even ones
+    picks.picks = picks.pairs.map((pair, k) => ({
+      pair: pair.id,
+      choice: k % 2 ? pair.realSide : pair.realSide === 'left' ? 'right' : 'left'
+    }));
+    writeFileSync(file, JSON.stringify(picks));
+    if (kept)
+      keepJudged({
+        picksFile: file,
+        pop,
+        runs,
+        scores,
+        measuresKey: 'measures0',
+        seed: 0,
+        commit: COMMIT
+      });
+    return { picksDir, file, picks };
   }
 
-  it('exits 2, naming the strategy and its pairs, when a run file no longer gives the pairs', () => {
-    const { cacheDir, file, picks } = cacheWith('parts');
-    const own = picks.pairs.filter((p) => p.strategy === 'parts').length;
-    expect(own).toBeGreaterThan(0);
-    expect(() => partnerCheck(cacheDir, file, pop)).toThrow(CannotRun);
-    expect(() => partnerCheck(cacheDir, file, pop)).toThrow(
-      `parts: ${own} of its ${own} pairs no longer match its run file`
+  async function proofOf(picksDir: string, tree = TREE) {
+    const lines: string[] = [];
+    // no cache: check 4 reads nothing from it
+    const code = await proofCommand({
+      cacheDir: '/nonexistent-massing-cache',
+      checks: [4],
+      picksDir,
+      tree,
+      out: (l) => lines.push(l)
+    });
+    return { code, lines };
+  }
+
+  it('reads the judged file, never the cache, naming the judge it checked', async () => {
+    const { picksDir, picks } = finishedSet();
+    const { code, lines } = await proofOf(picksDir);
+    expect(code).toBe(0);
+    expect(lines[0]).toMatch(/^check 4 passed \(\d+\.\d s\)$/);
+    expect(lines[1]).toBe('  judge: population syntheti, measures measures0, commit d380ac379');
+    // the same lines as the scores the picks were made with give
+    expect(lines.slice(2)).toEqual(checkPartner(picks, scores).lines.map((l) => `  ${l}`));
+    expect(lines).toHaveLength(2 + 4 + 6);
+  });
+
+  it('prints the recorded lines and exits 2 when the measures have changed since', async () => {
+    const { picksDir, picks } = finishedSet();
+    const { code, lines } = await proofOf(picksDir, { ...TREE, measuresKey: 'measures1' });
+    expect(code).toBe(2);
+    expect(lines[0]).toMatch(/^check 4 passed for the judge as it was \(\d+\.\d s\)$/);
+    expect(lines[1]).toBe('  judge: population syntheti, measures measures0, commit d380ac379');
+    expect(lines.slice(2, -1)).toEqual(checkPartner(picks, scores).lines.map((l) => `  ${l}`));
+    expect(lines[lines.length - 1]).toBe(
+      'these lines are for the judge as it was (population syntheti, measures measures0); ' +
+        'the current judge (population syntheti, measures measures1) has not been checked ' +
+        'against these picks'
     );
   });
 
-  it('finds no stale pair in the run files the picks were made on', () => {
-    const { cacheDir, file, picks } = cacheWith(null);
-    expect(staleStrategies(picks, pop, runs)).toEqual([]);
-    // past the stale check the stub scores are what fails, not the pairs
-    expect(() => partnerCheck(cacheDir, file, pop)).not.toThrow(/no longer match/);
+  it('exits 2 the same way when the population has changed since', async () => {
+    const { picksDir } = finishedSet();
+    const { code, lines } = await proofOf(picksDir, { ...TREE, populationKey: 'another' });
+    expect(code).toBe(2);
+    expect(lines[lines.length - 1]).toMatch(
+      /current judge \(population another, measures measures0\)/
+    );
   });
 
-  it('refuses a strategy the picks name that is not registered', () => {
-    const { cacheDir, file, picks } = cacheWith(null);
-    picks.pairs[0].strategy = 'ghost';
-    writeFileSync(file, JSON.stringify(picks));
-    expect(() => partnerCheck(cacheDir, file, pop)).toThrow(/ghost is not a registered strategy/);
+  it('cannot run with no judged file, saying how to write one, never to start another set', () => {
+    const { picksDir, file } = finishedSet(false);
+    const path = file.replace(/\.json$/, '.judged.json.gz');
+    let message = '';
+    try {
+      partnerCheck(file, TREE);
+    } catch (e) {
+      expect(e).toBeInstanceOf(CannotRun);
+      message = (e as Error).message;
+    }
+    expect(message).toBe(
+      `check 4 reads the shapes the partner judged from ${path}, and there is none: ` +
+        `npx tsx massing/cli.ts pairs keep --file ${file} writes it, from the run files ` +
+        `(runs/${RUN}/) of the commit the picks were made at`
+    );
+    expect(message).not.toMatch(/another set|--new/);
+    return expect(proofOf(picksDir)).rejects.toBeInstanceOf(CannotRun);
+  });
+
+  it('cannot run when a kept shape is not the one the picks name', () => {
+    const { file, picks } = finishedSet();
+    const path = file.replace(/\.json$/, '.judged.json.gz');
+    const judged = readJsonGz<JudgedFile>(path);
+    judged.pairs[0].real.columns[0].topM += 3;
+    writeJsonGz(path, judged);
+    expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
+    expect(() => partnerCheck(file, TREE)).toThrow(/pair 1's kept shapes are not/);
+    expect(picks.pairs).toHaveLength(40);
   });
 });

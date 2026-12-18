@@ -1,11 +1,13 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
+import { measuresKey } from './judge/measures-key';
 import { reportMarkdown } from './judge/report';
 import { runStrategy, type StrategyRun } from './judge/run';
-import { scoreRun } from './judge/score';
+import { scoreRun, type StrategyScore } from './judge/score';
 import { rasterize } from './geom/grid';
 import { simplifyToDetail } from './geom/massing';
 import { CannotRun } from './lib/cannot-run';
@@ -21,20 +23,19 @@ import {
   POPULATION_RULES_VERSION,
   writeSample
 } from './population/build';
-import { MEASURES } from './measures';
-import { CHANGE_BY_KIND, cutParts, PART_RULES } from './parts/cut';
-import { fnv1a32 } from '../src/lib/generator/seed';
+import { cutParts } from './parts/cut';
 import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
 import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
-import { newPicksPath, openPicks, readPicks, servePairs } from './pairs/server';
+import { keepJudged, openPicksKept } from './pairs/judged';
+import { newPicksPath, readPicks, servePairs } from './pairs/server';
 import { picksSets } from './pairs/sets';
 
 export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -42,14 +43,7 @@ export const REPORT_PATH = resolve(repoRoot, 'massing/data/report.md');
 export const PICKS_DIR = resolve(repoRoot, 'massing/data/picks');
 const LOCK_PATH = resolve(repoRoot, 'pipeline/sources.lock.json');
 
-/**
- * The measures a run was scored with, and the part rules behind five of them, as 8 hex digits:
- * a run file's folder names it, so runs scored with other measures are never read as these.
- */
-export const measuresKey = (): string =>
-  fnv1a32(JSON.stringify([MEASURES.map((m) => m.id), PART_RULES, CHANGE_BY_KIND]))
-    .toString(16)
-    .padStart(8, '0');
+export { measuresKey };
 
 /** The rules' bar: `other` holds under this share of built floor in every size band. */
 export const OTHER_SHARE_BAR = 0.1;
@@ -190,7 +184,66 @@ const PREVIEW_PORT = 4173;
 /** The seed the pairs' runs were scored with. */
 const PAIRS_RUN_SEED = 0;
 
+/** HEAD, with `+changes` when code under `massing/` (its data aside) differs from it. */
+function treeCommit(): string {
+  const git = (args: string[]): string =>
+    execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
+  const head = git(['rev-parse', 'HEAD']);
+  const changed = git(['status', '--porcelain', '--', 'massing', ':!massing/data']);
+  return changed ? `${head}+changes` : head;
+}
+
+/** The seed-0 runs of the tree's judge and their scores, from the run files `score` wrote. */
+function readRuns(run: string): { runs: StrategyRun[]; scores: StrategyScore[] } {
+  const runsDir = join(massingCacheDir(), 'runs', run);
+  const files = STRATEGIES.map((strategy) => {
+    const path = join(runsDir, `${strategy.id}.json.gz`);
+    if (!existsSync(path))
+      throw new CannotRun(
+        `no ${strategy.id} run for these measures: run npx tsx massing/cli.ts score`
+      );
+    return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
+  });
+  return { runs: files.map((f) => f.run), scores: files.map((f) => f.score) };
+}
+
+const loadTreePopulation = () =>
+  loadPopulation(massingCacheDir(), populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION));
+
+/**
+ * `pairs keep [--file <path>]`: writes the judged file of a set (the newest by default) from the
+ * run files it was made on, once; refused when they no longer give its pairs.
+ */
+function keep(flags: string[]): number {
+  let file: string | undefined;
+  for (let k = 0; k < flags.length; k++) {
+    if (flags[k] === '--file' && flags[k + 1] !== undefined && !flags[k + 1].startsWith('--'))
+      file = resolve(flags[++k]);
+    else {
+      console.error(`pairs keep takes: [--file <path>]\n${USAGE}`);
+      return 2;
+    }
+  }
+  const sets = picksSets(PICKS_DIR);
+  file ??= sets[sets.length - 1];
+  if (!file || !existsSync(file)) throw new CannotRun(`no set of picks at ${file ?? PICKS_DIR}`);
+  const pop = loadTreePopulation();
+  const { runs, scores } = readRuns(readPicks(file).run);
+  const path = keepJudged({
+    picksFile: file,
+    pop,
+    runs,
+    scores,
+    measuresKey: measuresKey(),
+    seed: PAIRS_RUN_SEED,
+    commit: treeCommit()
+  });
+  console.log(`the shapes the partner judged are kept in ${path}`);
+  return 0;
+}
+
 async function pairs(flags: string[]): Promise<number> {
+  if (flags[0] === 'keep') return keep(flags.slice(1));
   let port = PAIRS_PORT;
   let fresh = false;
   let file: string | undefined;
@@ -219,31 +272,25 @@ async function pairs(flags: string[]): Promise<number> {
       return 2;
     }
   }
-  const pop = loadPopulation(
-    massingCacheDir(),
-    populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
-  );
+  const pop = loadTreePopulation();
   const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
-  const runsDir = join(massingCacheDir(), 'runs', run);
-  const runs = STRATEGIES.map((strategy) => {
-    const path = join(runsDir, `${strategy.id}.json.gz`);
-    if (!existsSync(path))
-      throw new CannotRun(
-        `no ${strategy.id} run for these measures: run npx tsx massing/cli.ts score`
-      );
-    return readJsonGz<{ run: StrategyRun }>(path).run;
-  });
+  const { runs, scores } = readRuns(run);
   const sets = picksSets(PICKS_DIR);
   const made = new Date().toISOString().slice(0, 10);
   if (!file) file = !fresh && sets.length ? sets[sets.length - 1] : newPicksPath(PICKS_DIR, made);
   const earlier = sets.filter((set) => set !== file);
-  const picks = openPicks({
+  // a set made here keeps its shapes and the judge's scores beside it at once
+  const picks = openPicksKept({
     file,
     pop,
     runs,
+    scores,
+    measuresKey: measuresKey(),
+    seed: PAIRS_RUN_SEED,
+    commit: treeCommit(),
     run,
     made,
-    seed: earlier.length,
+    pairsSeed: earlier.length,
     exclude: new Set(earlier.flatMap((set) => readPicks(set).pairs.map((p) => p.lotId)))
   });
   try {

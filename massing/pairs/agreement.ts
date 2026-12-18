@@ -1,6 +1,6 @@
 import { blockInterval, differenceInterval, type Interval } from '../judge/bootstrap';
 import type { JudgeRow } from '../judge/forest';
-import { compare, LARGER_BANDS, meanOfBands, type StrategyScore } from '../judge/score';
+import { compare, LARGER_BANDS, meanOfBands, type RowScores } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import type { CheckResult } from '../proof/checks';
 import type { PicksFile } from './select';
@@ -66,7 +66,7 @@ export interface Disagreement {
 const direction = (i: Interval): -1 | 0 | 1 => (i.low > 0 ? 1 : i.high < 0 ? -1 : 0);
 
 /** Every pair of the strategies scored, in order, the judge's and the partner's difference. */
-export function pairVerdicts(picks: PicksFile, scores: StrategyScore[]): PairVerdict[] {
+export function pairVerdicts(picks: PicksFile, scores: RowScores[]): PairVerdict[] {
   const verdicts: PairVerdict[] = [];
   for (const [at, first] of scores.entries())
     for (const second of scores.slice(at + 1)) {
@@ -96,7 +96,7 @@ export function pairVerdicts(picks: PicksFile, scores: StrategyScore[]): PairVer
 }
 
 /** The pairs of strategies whose differences both leave out zero, in opposite directions. */
-export function disagreements(picks: PicksFile, scores: StrategyScore[]): Disagreement[] {
+export function disagreements(picks: PicksFile, scores: RowScores[]): Disagreement[] {
   return pairVerdicts(picks, scores)
     .filter((v) => v.verdict === 'DISAGREE')
     .map((v) => {
@@ -121,7 +121,7 @@ const range = (i: Interval): string => `${two(i.low)} to ${two(i.high)}`;
 const given = (i: Interval): string => `${two(i.estimate)} (${range(i)})`;
 
 /** The picks must come from the runs scored: same source, detail and population and run. */
-function refuseOther(picks: PicksFile, scores: StrategyScore[]): void {
+function refuseOther(picks: PicksFile, scores: RowScores[]): void {
   for (const score of scores) {
     if (picks.source !== score.source)
       throw new CannotRun(
@@ -143,7 +143,7 @@ function refuseOther(picks: PicksFile, scores: StrategyScore[]): void {
  * telling apart over bands 1 to 3, both with intervals), one a pair of strategies (both
  * advantages and whether they agree). Passes when no pair of strategies is a disagreement.
  */
-export function checkPartner(picks: PicksFile, scores: StrategyScore[]): CheckResult {
+export function checkPartner(picks: PicksFile, scores: RowScores[]): CheckResult {
   refuseOther(picks, scores);
   const lines = scores.map((score) => {
     const fooled = fooledShare(picks, score.strategy);

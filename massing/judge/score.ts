@@ -84,6 +84,12 @@ export interface StrategyScore {
   scores: Float64Array;
 }
 
+/** What a comparison and check 4 read of a score: its keys, rows and each row's score. */
+export type RowScores = Pick<
+  StrategyScore,
+  'strategy' | 'source' | 'detail' | 'populationKey' | 'rows' | 'scores'
+>;
+
 export interface Comparison {
   difference: Interval;
   verdict: 'first ahead' | 'second ahead' | 'too close to call';
@@ -658,8 +664,8 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
  * of different seeds are.
  */
 export function compare(
-  a: StrategyScore,
-  b: StrategyScore,
+  a: RowScores,
+  b: RowScores,
   bands: BandIndex[] = [...BAND_INDICES]
 ): Comparison {
   if (a.populationKey !== b.populationKey)

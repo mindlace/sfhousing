@@ -1,19 +1,18 @@
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { readLock } from '../../pipeline/lib/lock';
 import { checkPartner } from '../pairs/agreement';
-import { readPicks, staleStrategies } from '../pairs/server';
+import { judgedPath, judgedScores, readJudged } from '../pairs/judged';
+import { readPicks } from '../pairs/server';
 import { newestFinishedPicks } from '../pairs/sets';
-import type { StrategyRun } from '../judge/run';
+import { measuresKey } from '../judge/measures-key';
 import type { Interval } from '../judge/bootstrap';
 import { runStrategy } from '../judge/run';
 import { scoreRun, subsetInterval, type StrategyScore } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
-import { readJsonGz } from '../lib/gz';
 import { MEASURES, type DamageKind } from '../measures';
 import { loadPopulation, populationKey, POPULATION_RULES_VERSION } from '../population/build';
 import type { Population } from '../population/types';
-import { STRATEGIES } from '../strategies/registry';
 import { today } from '../strategies/today';
 import { pathControl, realControl } from './control';
 import { DAMAGE_SHARES, DAMAGES, damagedScore, type DamageId } from './damage';
@@ -22,6 +21,8 @@ export interface CheckResult {
   check: 1 | 2 | 3 | 4;
   passed: boolean;
   lines: string[];
+  /** Check 4 only: the lines are for a judge other than the tree's, which is unchecked. */
+  unchecked?: string;
 }
 
 /** Real against real, overall. */
@@ -167,52 +168,60 @@ export function damageScores(pop: Population): Record<DamageId, StrategyScore[]>
   ) as Record<DamageId, StrategyScore[]>;
 }
 
+/** The keys of the judge the tree builds: a judged file of other keys checked another judge. */
+export interface TreeKeys {
+  populationKey: string;
+  measuresKey: string;
+}
+
+function treeKeys(): TreeKeys {
+  const lockPath = resolve(repoRoot, 'pipeline/sources.lock.json');
+  if (!existsSync(lockPath)) throw new CannotRun(`no lock at ${lockPath}`);
+  return {
+    populationKey: populationKey(readLock(lockPath), POPULATION_RULES_VERSION),
+    measuresKey: measuresKey()
+  };
+}
+
+const shortKey = (key: string): string => key.slice(0, 8);
+const judgeOf = (keys: TreeKeys): string =>
+  `population ${shortKey(keys.populationKey)}, measures ${keys.measuresKey}`;
+
 /**
- * Check 4's inputs: the picks file and, for each strategy it names, the run file of the run it
- * names. Refused (exit 2) when a strategy is not registered or any pair's buildings no longer
- * match the run files (a later `score` after a strategy change writes over them); stale files
- * are never scored.
+ * Check 4 on the picks file and the judged file kept beside it: the shapes the partner judged
+ * and the judge's scores of their runs. The cache is never read. When the tree's judge has
+ * other keys than the kept one, the result is the kept judge's, with `unchecked` saying so.
  */
-export function partnerCheck(cacheDir: string, picksFile: string, pop: Population): CheckResult {
+export function partnerCheck(picksFile: string, tree: TreeKeys): CheckResult {
   const picks = readPicks(picksFile);
-  const named = [...new Set(picks.pairs.map((p) => p.strategy))];
-  const unknown = named.filter((id) => !STRATEGIES.some((s) => s.id === id));
-  if (unknown.length)
-    throw new CannotRun(`${unknown.join(', ')} is not a registered strategy: the picks name it`);
-  if (!picks.run.startsWith(`${pop.key}-`))
-    throw new CannotRun(`the picks were made on run ${picks.run}, not on population ${pop.key}`);
-  const files = STRATEGIES.map((s) => s.id)
-    .filter((id) => named.includes(id))
-    .map((id) => {
-      const path = join(cacheDir, 'runs', picks.run, `${id}.json.gz`);
-      if (!existsSync(path))
-        throw new CannotRun(`no ${id} run at ${path}: run npx tsx massing/cli.ts score`);
-      return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
-    });
-  const stale = staleStrategies(
-    picks,
-    pop,
-    files.map((f) => f.run)
-  );
-  if (stale.length)
+  const path = judgedPath(picksFile);
+  if (!existsSync(path))
     throw new CannotRun(
-      stale
-        .map((s) => `${s.strategy}: ${s.stale} of its ${s.of} pairs no longer match its run file`)
-        .join('; ') + ': the picks were made on other buildings; start another set with --new'
+      `check 4 reads the shapes the partner judged from ${path}, and there is none: ` +
+        `npx tsx massing/cli.ts pairs keep --file ${picksFile} writes it, from the run files ` +
+        `(runs/${picks.run}/) of the commit the picks were made at`
     );
-  // a score is stored as plain JSON: its arrays come back as numbers
-  const scores = files.map(({ score }) => ({
-    ...score,
-    scores: Float64Array.from(score.scores),
-    rows: score.rows.map((row) => ({ ...row, x: Float64Array.from(row.x) }))
-  }));
-  return checkPartner(picks, scores);
+  const judged = readJudged(path, picks, picksFile);
+  const result = checkPartner(picks, judgedScores(judged));
+  const lines = [`judge: ${judgeOf(judged)}, commit ${judged.commit.slice(0, 9)}`, ...result.lines];
+  const current =
+    judged.populationKey === tree.populationKey && judged.measuresKey === tree.measuresKey;
+  return current
+    ? { ...result, lines }
+    : {
+        ...result,
+        lines,
+        unchecked:
+          `these lines are for the judge as it was (${judgeOf(judged)}); ` +
+          `the current judge (${judgeOf(tree)}) has not been checked against these picks`
+      };
 }
 
 /**
  * Runs the checks named, in order, on the built population, one line per result. A check that
- * fails stops the run: nothing after it starts. Exit 0 all passed, 1 a check failed; a check
- * that cannot run (no population, check 4 with no picks) throws `CannotRun`.
+ * fails stops the run: nothing after it starts. Exit 0 all passed, 1 a check failed, 2 check 4
+ * was of a judge other than the tree's (its lines printed, the current judge unchecked); a check
+ * that cannot run (no population, check 4 with no picks or no judged file) throws `CannotRun`.
  */
 export async function proofCommand(opts: {
   cacheDir: string;
@@ -220,6 +229,8 @@ export async function proofCommand(opts: {
   checks?: number[];
   /** Where the partner's picks are, for check 4. */
   picksDir?: string;
+  /** The tree's judge, for check 4: read from the lock and the measures when not given. */
+  tree?: TreeKeys;
   out: (l: string) => void;
 }): Promise<number> {
   const named = opts.checks ?? DEFAULT_CHECKS;
@@ -229,21 +240,27 @@ export async function proofCommand(opts: {
     ? newestFinishedPicks(opts.picksDir ?? PICKS_DIR, STRATEGY_SOURCE)
     : null;
   if (!opts.checks) opts.out('checks 1 to 3 run: check 4 needs --checks 4');
-  const pop = loadCurrentPopulation(opts.cacheDir);
+  // check 4 reads only the picks and their judged file: no population is loaded for it alone
+  const pop = named.some((c) => c !== 4) ? loadCurrentPopulation(opts.cacheDir) : null;
   const checks = [...new Set(named)].sort((a, b) => a - b);
   for (const [k, check] of checks.entries()) {
     const started = performance.now();
     const result =
       check === 1
-        ? checkControl(realControl(pop), pathControl(pop))
+        ? checkControl(realControl(pop!), pathControl(pop!))
         : check === 2
-          ? checkToday(scoreRun(pop, runStrategy(pop, today, PROOF_SEED)))
+          ? checkToday(scoreRun(pop!, runStrategy(pop!, today, PROOF_SEED)))
           : check === 3
-            ? checkDamage(damageScores(pop))
-            : partnerCheck(opts.cacheDir, picksFile!, pop);
+            ? checkDamage(damageScores(pop!))
+            : partnerCheck(picksFile!, opts.tree ?? treeKeys());
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
-    opts.out(`check ${check} ${result.passed ? 'passed' : 'failed'} (${seconds} s)`);
+    const which = result.unchecked ? ' for the judge as it was' : '';
+    opts.out(`check ${check} ${result.passed ? 'passed' : 'failed'}${which} (${seconds} s)`);
     for (const line of result.lines) opts.out(`  ${line}`);
+    if (result.unchecked) {
+      opts.out(result.unchecked);
+      return 2;
+    }
     if (!result.passed) {
       const rest = checks.slice(k + 1);
       if (rest.length) opts.out(`checks ${rest.join(', ')} not run: check ${check} failed`);

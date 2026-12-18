@@ -1,6 +1,9 @@
 import { columnsToSolids } from '../geom/clean';
 import { STORY_M, type Massing } from '../geom/massing';
+import type { JudgeRow } from '../judge/forest';
 import type { StrategyRun } from '../judge/run';
+import type { RowScores } from '../judge/score';
+import { rngFor } from '../lib/rng';
 import { syntheticPopulation } from '../test/fixtures';
 import type { Population } from '../population/types';
 import type { StrategyId } from '../strategies/types';
@@ -68,4 +71,33 @@ export function syntheticRuns(pop: Population, ids: string[] = STRATEGY_IDS): St
 export function pairsFixture(count = 300): { pop: Population; runs: StrategyRun[] } {
   const pop = syntheticPopulation(count);
   return { pop, runs: syntheticRuns(pop) };
+}
+
+/**
+ * A stand-in score per run: a real and a simulated row for every building, each scored at
+ * random but the simulated side raised by the strategy's index, so the judge orders them.
+ */
+export function scoresOf(pop: Population, runs: StrategyRun[]): RowScores[] {
+  return runs.map((run, index) => {
+    const rng = rngFor('scores-of', run.strategy);
+    const rows: JudgeRow[] = pop.buildings.flatMap((b) =>
+      ([0, 1] as const).map((label) => ({
+        id: b.id,
+        block: b.lot.block,
+        band: b.band,
+        era: b.era,
+        label,
+        x: Float64Array.of(label, b.floorAreaM2)
+      }))
+    );
+    const scores = Float64Array.from(rows, (row) => rng() + row.label * 0.1 * (index + 1));
+    return {
+      strategy: run.strategy,
+      source: pop.source,
+      detail: pop.detail,
+      populationKey: pop.key,
+      rows,
+      scores
+    };
+  });
 }
