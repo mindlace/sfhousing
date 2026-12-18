@@ -51,6 +51,10 @@ export interface MeasureDef {
 }
 
 const percent = (value: number): string => `${Math.round(value * 100)}%`;
+/** A count with its noun, singular for exactly one: "1 story", "3 stories". */
+const counted = (value: number, one: string, many: string): string =>
+  `${value} ${value === 1 ? one : many}`;
+const stories = (value: number): string => counted(value, 'story', 'stories');
 const metres = (value: number): string => `${Math.round(Math.abs(value))} m`;
 const signed = (value: number, more: string, less: string, unit: (v: number) => string): string =>
   value >= 0 ? `${unit(value)} ${more}` : `${unit(value)} ${less}`;
@@ -69,14 +73,16 @@ export const MEASURES: readonly MeasureDef[] = [
   def('floorAreaRatio', 'lot', (v) => `has ${v.toFixed(1)} times the lot's area in floor`, {
     size: true
   }),
-  def('topStories', 'lot', (v) => `rises to ${Math.round(v)} stories`, {
+  def('topStories', 'lot', (v) => `rises to ${stories(Math.round(v))}`, {
     size: true,
     damage: 'roof'
   }),
   def('meanStories', 'lot', (v) => `averages ${v.toFixed(1)} stories where it is built`, {
     size: true
   }),
-  def('roofLevels', 'lot', (v) => `has ${Math.round(v)} roof levels`, { damage: 'roof' }),
+  def('roofLevels', 'lot', (v) => `has ${counted(Math.round(v), 'roof level', 'roof levels')}`, {
+    damage: 'roof'
+  }),
   def('wallPerArea', 'lot', (v) => `has ${v.toFixed(1)} times the wall of a square`),
   def('stepPerArea', 'lot', (v) => `has roof steps ${v.toFixed(1)} sides of its square long`, {
     damage: 'roof'
@@ -113,7 +119,7 @@ export const MEASURES: readonly MeasureDef[] = [
   def(
     'baseHeight',
     'part',
-    (v) => (v ? `stands on a base of ${Math.round(v)} stories` : 'stands on no base'),
+    (v) => (v ? `stands on a base of ${stories(Math.round(v))}` : 'stands on no base'),
     { damage: 'roof' }
   ),
   def(
@@ -135,11 +141,8 @@ export const MEASURES: readonly MeasureDef[] = [
     'heightOverNeighbours',
     'in-place',
     (v) =>
-      signed(
-        v,
-        'taller than its neighbours',
-        'shorter than its neighbours',
-        (x) => `${Math.abs(Math.round(x * 10) / 10)} stories`
+      signed(v, 'taller than its neighbours', 'shorter than its neighbours', (x) =>
+        stories(Math.abs(Math.round(x * 10) / 10))
       ),
     { size: true, damage: 'roof' }
   ),

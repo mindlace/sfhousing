@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rngFor } from '../lib/rng';
+import { MEASURES } from '../measures';
 import type { BandIndex, Population } from '../population/types';
 import type { Interval } from './bootstrap';
 import type { JudgeRow } from './forest';
@@ -142,5 +143,22 @@ describe('compare and the report', () => {
     expect(() =>
       reportMarkdown([first], pop, { ...first, source: 'meshes' as unknown as typeof first.source })
     ).toThrow(/source/);
+  });
+});
+
+describe('the giveaways in words', () => {
+  const words = (id: string) => MEASURES.find((m) => m.id === id)!.words;
+
+  it('says one story and one roof level, and n of each', () => {
+    expect(words('heightOverNeighbours')(1)).toBe('1 story taller than its neighbours');
+    expect(words('heightOverNeighbours')(-0.96)).toBe('1 story shorter than its neighbours');
+    expect(words('heightOverNeighbours')(0.3)).toBe('0.3 stories taller than its neighbours');
+    expect(words('heightOverNeighbours')(2)).toBe('2 stories taller than its neighbours');
+    expect(words('topStories')(1.2)).toBe('rises to 1 story');
+    expect(words('topStories')(4)).toBe('rises to 4 stories');
+    expect(words('baseHeight')(1)).toBe('stands on a base of 1 story');
+    expect(words('baseHeight')(2)).toBe('stands on a base of 2 stories');
+    expect(words('roofLevels')(1)).toBe('has 1 roof level');
+    expect(words('roofLevels')(3)).toBe('has 3 roof levels');
   });
 });
