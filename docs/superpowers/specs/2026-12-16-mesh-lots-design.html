@@ -278,7 +278,15 @@ export function readGlb(bytes: ArrayBuffer): ModelMesh;</code></pre>
         <li>Models draw at every zoom the layer draws, so a landmark shows at the default camera.</li>
         <li>A model's triangle budget is the caller's concern in stage 1; <code>registerModel</code> logs a dev warning above 50,000 triangles.</li>
       </ul>
-      <aside data-kind="question"><strong>Question for the owner</strong> In stage 1, a dev-build way to try a model (a hook in <code>npm run dev</code> that loads a glb by URL onto a lot, documented in <code>map-interfaces.md</code>), or only a test seam (<code>__sfhMap</code> in e2e and client tests)?</aside>
+      <aside data-kind="decision"><strong>Owner's decision</strong> Stage 1 includes a dev hook for trying a model. It is available in <code>npm run dev</code> (gated on <code>import.meta.env.DEV</code>, as well as <code>VITE_E2E</code>), on <code>window.__sfhMap.models</code>:
+        <ul>
+          <li><code>load(url: string): Promise&lt;ModelId&gt;</code> fetches a glb, reads it with <code>readGlb</code> and registers it.</li>
+          <li><code>assign(id: ParcelId, url: string, placement?: ModelPlacement): Promise&lt;ModelId&gt;</code> loads (once per URL) and calls <code>lots.city.assignModel</code>.</li>
+          <li><code>remove(id: ParcelId): void</code> calls <code>lots.city.removeModel</code>.</li>
+        </ul>
+        URLs are same-origin only (put the file under <code>static/</code> or the dev data); another origin needs <code>connect-src</code> raised with CSP's owner. The e2e and client-test seam reuses this hook. Documented in <code>docs/dev/mesh-lots.md</code> with a short example, linked from <code>map-interfaces.md</code>:
+        <pre><code data-lang="js">await __sfhMap.models.assign('3720009', '/models/test-tower.glb', { bearingDeg: 30 });
+__sfhMap.models.remove('3720009');</code></pre></aside>
       <aside data-kind="decision"><strong>Writer's call</strong> <code>readGlb</code> ships in stage 1 (about 100 lines, no dependency) so the slot is usable with real files the day content exists. Model content itself stays out of scope.</aside>
     </section>
 
@@ -308,10 +316,11 @@ export function readGlb(bytes: ArrayBuffer): ModelMesh;</code></pre>
         <li>Lighting reproduces <code>fill-extrusion</code>'s: the map's light (<code>map.getLight()</code>: position, intensity, anchor), the vertical gradient, colours <code>existing</code> and <code>replaced</code> from <code>TOKENS[theme]</code>. Derive from MapLibre's shader source rather than the spike's screenshot calibration where possible; either way, a pixel comparison test holds it.</li>
         <li>Theme switch (<code>applyTheme</code>) updates the colour and palette uniforms; no rebuild.</li>
         <li><strong>Parity bar</strong>: at three fixed cameras (bench view, default camera, Salesforce at pitch 80), in light and dark, the mesh layer's screenshot against <code>fill-extrusion</code>'s differs by at most 6% mean channel difference over building pixels. Measured once before <code>fill-extrusion</code> is removed; the screenshots go in the spec's asset folder.</li>
-        <li>Fog: the shader fog the spike built (mix toward the fog colour by clip w) and the culling of tiles past its end are implemented behind a style option, <strong>off by default</strong>. MapLibre's own fog does not reach 3D layers, so this is the only way buildings fade.</li>
+        <li>Fog: the shader fog the spike built (mix toward the fog colour by clip w) and the culling of tiles past its end, on by default (owner's decision below). MapLibre's own fog does not reach 3D layers, so this is the only way buildings fade.</li>
       </ul>
       <aside data-kind="decision"><strong>Writer's call</strong> The 6% parity bar is a writer's number, not a measured threshold: the spike's calibrated lighting sat within about 5%.</aside>
-      <aside data-kind="question"><strong>Question for the owner</strong> Fog on by default (with MapLibre's sky, which changes the look at high pitch) or off? The spec builds it either way; until answered it ships off. Frame time does not need it.</aside>
+      <aside data-kind="decision"><strong>Owner's decision</strong> Fog is <strong>on by default</strong>, with MapLibre's sky (<code>setSky</code>) matched to it in light and dark themes: the shader fog colour is the sky's fog colour from <code>TOKENS[theme]</code>, and a theme switch updates both. Tiles wholly beyond the fog's end are not drawn (and not requested).</aside>
+      <aside data-kind="decision"><strong>Writer's call</strong> The lighting parity measurement runs with fog <strong>off</strong> (a layer option, for the measurement only), so it compares lighting, not haze. A second set of screenshots at the same three cameras with fog on, light and dark, goes in the asset folder for review by eye.</aside>
     </section>
 
     <section id="sec-s1-loss">
@@ -377,7 +386,8 @@ export function readGlb(bytes: ArrayBuffer): ModelMesh;</code></pre>
         <li>Pan bench bar 30 fps (p95 ≤ 33.3 ms) for now.</li>
         <li>Landmark and project models are out of scope; the slot is in.</li>
         <li>Fog or simple level-of-detail is an acceptable far-distance fallback.</li>
-        <li>Open with the owner: fog on by default or off; a dev hook to try a model or a test seam only.</li>
+        <li>Fog on by default, with MapLibre's sky matched in light and dark; tiles beyond the fog skipped.</li>
+        <li>A dev hook in <code>npm run dev</code> loads a glb by URL onto a lot through the city layer; e2e reuses it.</li>
       </ul>
     </section>
     <section id="sec-calls">
@@ -390,7 +400,7 @@ export function readGlb(bytes: ArrayBuffer): ModelMesh;</code></pre>
         <li>GPU colour-pass picking.</li>
         <li>Layered lot state: city and simulation owners, simulation wins.</li>
         <li>Screen-door fade z12–z13, one pass; z12–13 falls back to <code>fill-extrusion</code> if its bench case misses.</li>
-        <li>M2 bench not a merge gate; 6% parity bar.</li>
+        <li>M2 bench not a merge gate; 6% parity bar, measured with fog off.</li>
       </ul>
     </section>
     <section id="sec-builder">
