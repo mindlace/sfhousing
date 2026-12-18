@@ -12,6 +12,13 @@ export const SOFTWARE: { name: string; license: string; url: string }[] = [
   { name: 'MapLibre GL JS', license: 'BSD-3-Clause', url: 'https://maplibre.org' },
   { name: 'deck.gl', license: 'MIT', url: 'https://deck.gl' },
   { name: 'luma.gl', license: 'MIT', url: 'https://luma.gl' },
+  {
+    name: '@mapbox/vector-tile',
+    license: 'BSD-3-Clause',
+    url: 'https://github.com/mapbox/vector-tile-js'
+  },
+  { name: 'pbf', license: 'BSD-3-Clause', url: 'https://github.com/mapbox/pbf' },
+  { name: 'earcut', license: 'ISC', url: 'https://github.com/mapbox/earcut' },
   { name: 'PMTiles', license: 'BSD-3-Clause', url: 'https://protomaps.com/docs/pmtiles' },
   {
     name: 'Protomaps Basemaps',

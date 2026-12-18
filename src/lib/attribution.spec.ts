@@ -9,6 +9,28 @@ describe('SOFTWARE credits', () => {
     expect((pkg.dependencies as Record<string, string>)['@luma.gl/engine']).toBe('~9.4.0');
   });
 
+  it('credits the meshing libraries, runtime dependencies', () => {
+    const deps = pkg.dependencies as Record<string, string>;
+    for (const name of ['@mapbox/vector-tile', 'pbf', 'earcut']) expect(deps[name]).toBeDefined();
+    expect((pkg.devDependencies as Record<string, string>)['pbf']).toBeUndefined();
+    expect(deps['maplibre-gl']).toBe('^6.22.0');
+    expect(SOFTWARE).toContainEqual({
+      name: '@mapbox/vector-tile',
+      license: 'BSD-3-Clause',
+      url: 'https://github.com/mapbox/vector-tile-js'
+    });
+    expect(SOFTWARE).toContainEqual({
+      name: 'pbf',
+      license: 'BSD-3-Clause',
+      url: 'https://github.com/mapbox/pbf'
+    });
+    expect(SOFTWARE).toContainEqual({
+      name: 'earcut',
+      license: 'ISC',
+      url: 'https://github.com/mapbox/earcut'
+    });
+  });
+
   it('credits fdlibm', () => {
     expect(SOFTWARE).toContainEqual({
       name: 'fdlibm (exp, log)',
