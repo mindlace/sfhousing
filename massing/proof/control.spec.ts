@@ -118,4 +118,14 @@ describe('the mesh path control', () => {
     expect(meshPathControl(pop, { groups: [0] }).rows.length).toBeLessThan(600);
     expect(meshPathControl(pop, { groups: [0] }).groups).toEqual([0]);
   }, 60_000);
+
+  it('reads a lot with nothing built as out, never as no difference', () => {
+    const empty = {
+      ...pop,
+      buildings: pop.buildings.map((b) => ({ ...b, massing: { columns: [] } }))
+    };
+    const reading = meshPathRun(empty, { groups: [0] });
+    for (const lot of reading.lots)
+      expect(Math.abs(lot.floorOff) <= 0.01 && Math.abs(lot.groundOff) <= 0.01).toBe(false);
+  }, 60_000);
 });

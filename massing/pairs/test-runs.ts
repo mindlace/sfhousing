@@ -65,6 +65,8 @@ export function syntheticRuns(pop: Population, ids: string[] = STRATEGY_IDS): St
         ms: 1,
         massing,
         triangles: null,
+        openEdges: null,
+        pinchedEdges: null,
         description: null
       };
     })

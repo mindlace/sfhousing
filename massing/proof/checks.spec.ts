@@ -153,6 +153,14 @@ describe('the proof checks', () => {
     expect(checkControl(control, scoreWith({}), fairMesh()).lines.join('\n')).toMatch(/mesh path/);
   });
 
+  it('fails check 1 when a lot’s ground or floor is not a number', () => {
+    const off = fairMesh();
+    off.lots = [{ lotId: 'L0007', groundOff: NaN, floorOff: 0 }];
+    const result = checkControl(scoreWith({ headline: 0.5 }), scoreWith({}), off);
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toMatch(/L0007/);
+  });
+
   it('fails check 1 when the mesh path reads outside 0.45 to 0.55 or dropped a lot', () => {
     const control = scoreWith({ headline: 0.5 });
     expect(

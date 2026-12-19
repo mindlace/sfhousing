@@ -124,7 +124,9 @@ export function meshPathRun(
   const lots = run.lots.map((lot): MeshPathLot => {
     const real = byId.get(lot.lotId)!.massing;
     if (!lot.massing) return { lotId: lot.lotId, groundOff: -1, floorOff: -1 };
-    const off = (own: number, wanted: number): number => (own - wanted) / wanted;
+    // a real ground or floor of zero has no share to differ by: not a number, so out
+    const off = (own: number, wanted: number): number =>
+      wanted > 0 ? (own - wanted) / wanted : NaN;
     return {
       lotId: lot.lotId,
       groundOff: off(groundM2(lot.massing.columns), groundM2(real.columns)),

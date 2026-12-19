@@ -119,7 +119,8 @@ export function checkControl(
   const meshWhole = meshNothing === 0 && meshFailures === 0;
   const meshReads = meshWhole && inRange(meshHeadline.estimate) && meshBands.every(inRange);
   const drifted = meshPath.lots.filter(
-    (lot) => Math.abs(lot.groundOff) > MESH_PATH_KEPT || Math.abs(lot.floorOff) > MESH_PATH_KEPT
+    (lot) =>
+      !(Math.abs(lot.groundOff) <= MESH_PATH_KEPT && Math.abs(lot.floorOff) <= MESH_PATH_KEPT)
   );
   const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
   lines.push(

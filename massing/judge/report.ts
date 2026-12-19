@@ -246,7 +246,7 @@ export function reportMarkdown(
     if (t)
       lines.push(
         `Triangles of ${score.strategy}: median ${count(t.median)}, most ${count(t.max)}, ` +
-          `${count(t.heavy)} over ${count(HEAVY_TRIANGLES)}.`,
+          `${count(t.heavy)} over ${count(HEAVY_TRIANGLES)}, ${count(t.open)} open.`,
         ''
       );
   }

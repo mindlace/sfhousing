@@ -1,6 +1,7 @@
 import { fnv1a32 } from '../../src/lib/generator/seed';
 import { meshSolids } from '../mesh/flatten';
 import { triangleCount } from '../mesh/make';
+import { edgeUseOfMesh } from '../mesh/open';
 import { simplifyToDetail, solidsToMassing, type Massing } from '../geom/massing';
 import type { Population, ShapeSource } from '../population/types';
 import type { Strategy, StrategyOutput } from '../strategies/types';
@@ -25,6 +26,10 @@ export interface LotRun {
   massing: Massing | null;
   /** The triangles of the mesh the strategy gave; null when it gave none. */
   triangles: number | null;
+  /** The edges of the strategy's mesh used one way more than the other (gaps); null with no mesh. */
+  openEdges: number | null;
+  /** The closed edges of its mesh used four times or more; null with no mesh. */
+  pinchedEdges: number | null;
   /** What the strategy said of its choices (`StrategyOutput.description`); null when none. */
   description: unknown | null;
 }
@@ -63,7 +68,9 @@ export function foldsFor(pop: Population): Fold[] {
  * kept as nothing with its message, and the run goes on; an output with no solids is nothing too.
  * Solids the judge cannot make a height field of make the lot invalid, with the message. A mesh
  * is flattened to solids (`meshSolids`) and dropped: the run keeps its triangle count and the
- * strategy's description, never the mesh. `ms` times the strategy alone. With `groups`, only those groups' folds are run.
+ * strategy's description, never the mesh, and counts the mesh's open and pinched edges. A mesh
+ * given with solids, or one that will not flatten, makes the lot invalid. `ms` times the strategy
+ * alone. With `groups`, only those groups' folds are run.
  */
 export function runStrategy(
   pop: Population,
@@ -83,6 +90,8 @@ export function runStrategy(
       let invalidReason: string | null = null;
       let triangles: number | null = null;
       let description: unknown | null = null;
+      let openEdges: number | null = null;
+      let pinchedEdges: number | null = null;
       const start = performance.now();
       let ms: number;
       try {
@@ -90,17 +99,32 @@ export function runStrategy(
         ms = performance.now() - start;
         if (output?.mesh) {
           // the judge sees the mesh only as the plain form
-          triangles = triangleCount(output.mesh);
+          const { mesh, sources, solids } = output;
+          triangles = triangleCount(mesh);
           description = output.description ?? null;
-          output = { solids: meshSolids(output.mesh, b.lot), sources: output.sources };
-        } else if (output) description = output.description ?? null;
-        if (!output || !output.solids.length) output = null;
+          try {
+            ({ open: openEdges, pinched: pinchedEdges } = edgeUseOfMesh(mesh));
+            if (solids.length) {
+              invalidReason = 'a mesh and solids both given';
+              output = { solids, sources };
+            } else {
+              output = { solids: meshSolids(mesh, b.lot), sources };
+            }
+          } catch (thrown) {
+            invalidReason = messageOf(thrown);
+            output = { solids: [], sources };
+          }
+        } else if (output) {
+          description = output.description ?? null;
+          if ('description' in output) output = { solids: output.solids, sources: output.sources };
+        }
+        if (output && invalidReason === null && !output.solids.length) output = null;
       } catch (thrown) {
         ms = performance.now() - start;
         output = null;
         error = messageOf(thrown);
       }
-      if (output)
+      if (output && invalidReason === null)
         try {
           massing = simplifyToDetail(solidsToMassing(output.solids));
         } catch (thrown) {
@@ -115,6 +139,8 @@ export function runStrategy(
         ms,
         massing,
         triangles,
+        openEdges,
+        pinchedEdges,
         description
       });
     }

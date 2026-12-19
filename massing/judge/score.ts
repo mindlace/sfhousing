@@ -65,9 +65,10 @@ export interface Guards {
   slowestMs: number;
   /**
    * The triangles of the meshes strategies gave, over the lots that gave one; null when none
-   * did. `heavy` counts buildings over `HEAVY_TRIANGLES`, a load the map must be asked to draw.
+   * did. `heavy` counts buildings over `HEAVY_TRIANGLES`, a load the map must be asked to draw;
+   * `open` counts meshes with gaps (`LotRun.openEdges`). Both are counted, never unfit.
    */
-  triangles: { median: number; max: number; heavy: number } | null;
+  triangles: { median: number; max: number; heavy: number; open: number } | null;
 }
 
 /** Counted, not failed: a mesh over this many triangles is heavy for the map to draw. */
@@ -489,7 +490,8 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
     guards.triangles = {
       median: median(triangles),
       max: Math.max(...triangles),
-      heavy: triangles.filter((n) => n > HEAVY_TRIANGLES).length
+      heavy: triangles.filter((n) => n > HEAVY_TRIANGLES).length,
+      open: run.lots.filter((lot) => (lot.openEdges ?? 0) > 0).length
     };
   return scoreRows(pop, rows, { strategy: run.strategy, guards });
 }

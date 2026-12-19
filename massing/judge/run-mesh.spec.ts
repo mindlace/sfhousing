@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { STORY_M } from '../geom/massing';
+import { simplifyToDetail, solidsToMassing, STORY_M } from '../geom/massing';
 import { meshOfPrisms, toModelSpace, triangleCount } from '../mesh/make';
 import { meshSolids } from '../mesh/flatten';
 import { STRATEGIES } from '../strategies/registry';
 import type { Strategy } from '../strategies/types';
 import { sampleWithCopies, syntheticPopulation } from '../test/fixtures';
-import { solidsToMassing, simplifyToDetail } from '../geom/massing';
 import { homesWanted } from './fitted';
 import { foldsFor, runStrategy } from './run';
 import { reportMarkdown } from './report';
@@ -91,6 +90,102 @@ describe('a strategy that returns a mesh', () => {
   });
 });
 
+/** A mesh of one box with its top face missing: open edges all round the top. */
+const openMesh: Strategy = {
+  id: 'open-mesh',
+  name: 'open-mesh',
+  version: 1,
+  run: (input) => {
+    const whole = boxMesh.run(input)!.mesh!;
+    const keep: number[] = [];
+    for (let t = 0; t < whole.indices.length; t += 3) {
+      const z = [0, 1, 2].map((k) => whole.positions[whole.indices[t + k] * 3 + 2]);
+      const top = z.every((v) => v === z[0]) && z[0] > 1;
+      if (!top) keep.push(whole.indices[t], whole.indices[t + 1], whole.indices[t + 2]);
+    }
+    return {
+      solids: [],
+      sources: [],
+      mesh: { ...whole, indices: Uint32Array.from(keep) }
+    };
+  }
+};
+
+describe('mesh faults', () => {
+  it('records each lot’s open and pinched edges, none for a closed box', () => {
+    const closed = runStrategy(pop, boxMesh, 0, { groups: [0] });
+    expect(closed.lots.every((l) => l.openEdges === 0 && l.pinchedEdges === 0)).toBe(true);
+    const open = runStrategy(pop, openMesh, 0, { groups: [0] });
+    expect(open.lots.every((l) => l.openEdges! > 0)).toBe(true);
+    const guards = scoreRun(pop, closed).guards.triangles!;
+    expect(guards.open).toBe(0);
+    const five = open.lots.map((l, k) => (k < 5 ? l : { ...l, openEdges: 0 }));
+    expect(scoreRun(pop, { ...open, lots: five }).guards.triangles!.open).toBe(5);
+  });
+
+  it('prints the open count on the Triangles line and never makes a strategy unfit by it', () => {
+    const score = scoreRun(pop, runStrategy(pop, openMesh, 0, { groups: [0] }));
+    expect(reportMarkdown([score], pop)).toMatch(/Triangles of open-mesh: .*, \d+ open\./);
+    expect(score.unfit.join()).not.toMatch(/open/);
+  });
+
+  it('counts a flatten that throws as invalid, not as the strategy’s error', () => {
+    const broken: Strategy = {
+      id: 'broken-mesh',
+      name: 'broken-mesh',
+      version: 1,
+      run: () => ({
+        solids: [],
+        sources: [],
+        mesh: {
+          get positions(): Float32Array {
+            throw new Error('odd mesh');
+          },
+          normals: new Float32Array(9),
+          indices: new Uint16Array([0, 1, 2])
+        }
+      })
+    };
+    const run = runStrategy(pop, broken, 0, { groups: [0] });
+    for (const lot of run.lots) {
+      expect(lot.error).toBeNull();
+      expect(lot.invalidReason).not.toBeNull();
+    }
+    expect(scoreRun(pop, run).guards.judgeFailures).toBe(run.lots.length);
+  });
+
+  it('marks a lot invalid when it gives a mesh and solids both', () => {
+    const both: Strategy = {
+      id: 'both',
+      name: 'both',
+      version: 1,
+      run: (input) => ({
+        ...boxMesh.run(input)!,
+        solids: [{ ring: input.lot.outer, bottomM: 0, topM: STORY_M, stories: 1 }]
+      })
+    };
+    const run = runStrategy(pop, both, 0, { groups: [0] });
+    expect(run.lots.every((l) => l.invalidReason === 'a mesh and solids both given')).toBe(true);
+    expect(run.lots.every((l) => l.error === null)).toBe(true);
+  });
+
+  it('keeps a plain output’s description once, on the lot', () => {
+    const described: Strategy = {
+      id: 'described',
+      name: 'described',
+      version: 1,
+      run: ({ lot }) => ({
+        solids: [{ ring: lot.outer, bottomM: 0, topM: STORY_M, stories: 1 }],
+        sources: [],
+        description: 'chosen'
+      })
+    };
+    const run = runStrategy(pop, described, 0, { groups: [0] });
+    expect(run.lots[0].description).toBe('chosen');
+    expect(run.lots[0].output).not.toHaveProperty('description');
+  });
+});
+
 describe('the triangle guard', () => {
   it('reports the median, the most and the buildings over 5,000', () => {
     const run = runStrategy(pop, boxMesh, 0, { groups: [0] });
@@ -105,7 +200,8 @@ describe('the triangle guard', () => {
           ? all[(all.length - 1) / 2]
           : (all[all.length / 2 - 1] + all[all.length / 2]) / 2,
       max: 9000,
-      heavy: lots.filter((l) => l.triangles > 5000).length
+      heavy: lots.filter((l) => l.triangles > 5000).length,
+      open: 0
     });
   });
 
@@ -118,7 +214,9 @@ describe('the triangle guard', () => {
     };
     expect(reportMarkdown([plain], pop)).not.toMatch(/triangles/i);
     const report = reportMarkdown([meshed], pop);
-    expect(report).toMatch(/Triangles of box-mesh: median \d+, most \d+, \d+ over 5,000\./);
+    expect(report).toMatch(
+      /Triangles of box-mesh: median \d+, most \d+, \d+ over 5,000, \d+ open\./
+    );
   });
 });
 
