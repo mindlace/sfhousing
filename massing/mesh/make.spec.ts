@@ -187,6 +187,38 @@ describe('meshOfPrisms', () => {
     expect(stillOpen.filter((id) => !KNOWN_OPEN.includes(id))).toEqual([]);
   }, 60000);
 
+  it('keeps the corners of a closed mesh that only pinches', () => {
+    // lot 1116001's cleaned ground: a spike of a few millimetres at (6.7, 1.55) pinches the mesh
+    const ring: Ring = [
+      [8.548, 1.332],
+      [30.024, 2.432],
+      [30.125, 2.439],
+      [29.894, 6.843],
+      [29.186, 10.104],
+      [28.483, 10.068],
+      [28.263, 14.357],
+      [28.251, 14.412],
+      [6.089, 13.301],
+      [6.647, 2.438],
+      [6.692, 1.553],
+      [6.697, 1.55],
+      [6.705, 1.545],
+      [6.694, 1.553],
+      [6.714, 1.54],
+      [7.081, 1.307],
+      [7.157, 1.261]
+    ];
+    const made = meshOfPrismsChecked([{ rings: [ring], bottomM: 0, topM: 7.3, partIndex: 0 }]);
+    expect(made.open).toBe(0);
+    const corners: [number, number][] = [];
+    for (let k = 0; k < made.mesh.positions.length; k += 3)
+      corners.push([made.mesh.positions[k], made.mesh.positions[k + 1]]);
+    // the corner is where the ring has it, not on the 5 mm grid (8.55, 1.33)
+    expect(corners.some(([x, y]) => Math.abs(x - 8.548) < 1e-4 && Math.abs(y - 1.332) < 1e-4)).toBe(
+      true
+    );
+  });
+
   it('is empty for no prisms', () => {
     const mesh = meshOfPrisms([]);
     expect(triangleCount(mesh)).toBe(0);

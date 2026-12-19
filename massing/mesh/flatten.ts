@@ -24,9 +24,8 @@ const mm = (v: number): number => Math.round(v * 1000) / 1000;
  * stand at that highest (raised, not averaged); and each point takes the highest roof over it.
  * Heights and corners are rounded to the millimetre (float32 would give 7.4 as 7.400000095, and
  * the judge's level counts would drift one way). So an overhang or a bay is solid down to the
- * ground, an
- * arch or an open ground floor is solid, and a court open to the sky stays open. Walls and
- * undersides are not read.
+ * ground, an arch or an open ground floor is solid, and a court open to the sky stays open.
+ * Walls and undersides are not read.
  */
 export function flattenMesh(mesh: ModelMesh): Solid[] {
   const roofs: { ring: Ring; z: number }[] = [];

@@ -395,19 +395,9 @@ function weld(triangles: Triangle[], maxSplits: number, toleranceM: number): Tri
   return out;
 }
 
-/** The volume the triangles enclose (m3); the sign says which way they face. */
-function volumeOf(triangles: Triangle[]): number {
-  let volume = 0;
-  for (const { at } of triangles) {
-    const [a, b, c] = at;
-    volume +=
-      (a[0] * (b[1] * c[2] - b[2] * c[1]) +
-        a[1] * (b[2] * c[0] - b[0] * c[2]) +
-        a[2] * (b[0] * c[1] - b[1] * c[0])) /
-      6;
-  }
-  return volume;
-}
+/** The volume of the slabs (m3): ground times height, whatever the mesh made of it. */
+const slabVolume = (slabs: Slab[]): number =>
+  slabs.reduce((sum, slab) => sum + area(slab.ground) * (slab.topM - slab.bottomM), 0);
 
 /** How a mesh's edges are used, corners welded by position. */
 export interface EdgeUse {
@@ -437,11 +427,11 @@ function edgeUse(triangles: Triangle[]): EdgeUse {
 
 /**
  * The first pass keeps every ring corner where it is (the judge reads the mesh back and its
- * measures turn on millimetres). A mesh with a gap or a pinch is made again on a grid of the
+ * measures turn on millimetres). A mesh with a gap is made again on a grid of the
  * tolerance, then of 2, 4, 8 and 16 times it (8 cm): a hair's difference the first pass cannot
- * tell from an edge becomes none. A coarser mesh is kept only when it has fewer gaps (or as
- * many and fewer pinches) and its volume is within `RETRY_VOLUME_SHARE` of the first pass's;
- * retrying stops after three passes that gain nothing.
+ * tell from an edge becomes none. A coarser mesh is kept only when it has fewer gaps and its
+ * volume is within `RETRY_VOLUME_SHARE` of the first pass's (the slabs', not the mesh's: an open
+ * mesh's own volume depends on the origin); retrying stops after three passes that gain nothing.
  */
 const TOLERANCE_STEPS = [0, 1, 2, 4, 8, 16];
 const RETRY_VOLUME_SHARE = 0.005;
@@ -485,30 +475,29 @@ export function meshOfPrismsUsing(
     const exact = scale === 0;
     const toleranceM = MESH_TOLERANCE_M * (exact ? 1 : scale);
     try {
+      const slabs = slabsOf(prisms, toleranceM, exact);
       const triangles = cancelSeams(
         weld(
-          cancelSeams(
-            snap(trianglesOf(slabsOf(prisms, toleranceM, exact), triangulator), toleranceM)
-          ),
+          cancelSeams(snap(trianglesOf(slabs, triangulator), toleranceM)),
           options.maxSplits ?? Infinity,
           toleranceM
         )
       );
       const use = edgeUse(triangles);
-      const volume = volumeOf(triangles);
+      // the slabs' volume, not the mesh's: an open mesh's volume depends on where the origin is
+      const volume = slabVolume(slabs);
       if (!best) {
         best = { triangles, use };
         firstVolume = volume;
       } else if (
-        (use.open < best.use.open ||
-          (use.open === best.use.open && use.pinched < best.use.pinched)) &&
+        use.open < best.use.open &&
         Math.abs(volume - firstVolume) <= RETRY_VOLUME_SHARE * Math.abs(firstVolume)
       ) {
         best = { triangles, use };
         withoutGain = 0;
       } else withoutGain++;
-      if ((best.use.open === 0 && best.use.pinched === 0) || withoutGain >= RETRIES_WITHOUT_GAIN)
-        break;
+      // a pinch alone is no gap: the exact pass keeps its corners and reports it
+      if (best.use.open === 0 || withoutGain >= RETRIES_WITHOUT_GAIN) break;
     } catch (error) {
       if (!(error instanceof MeshWeldError)) throw error;
       failure = error;
