@@ -182,7 +182,7 @@ Frontage is summed over sides, so a corner part's runs past its width; the kinds
 
 **Library**: `makeLibrary` records every part of every library building (`partRecordsOf`, from the cut its measures were taken from) and fits `partRanges` (`fitPartRanges`): each kind's p5 to p95 width, depth and stories, with `fittedOn`. A kind the library never shows gets [0, 0]: no size to lay it at.
 
-**Measures** (kind `part`, each 0 when the part is absent): `streetBarDepth` (street; floor-weighted mean depth of street bars), `wingWidth` (floor-weighted mean width of side wings), `baseHeight` (roof; the base's stories), `towerPlate` (size; the largest tower plate, m²), `courtWidth` (court; the widest court). The other 21 measures are unchanged (636 sample buildings, every value equal). Run files sit under a measures key (`fnv1a32` of the measure ids, `PART_RULES` and `CHANGE_BY_KIND`), so runs scored with other measures are never read as these.
+**Measures** (kind `part`, each 0 when the part is absent): `streetBarDepth` (street; floor-weighted mean depth of street bars), `wingWidth` (floor-weighted mean width of side wings), `baseHeight` (roof; the base's stories), `towerPlate` (size; the largest tower plate, m²), `courtWidth` (court; the widest court). The other 21 measures are unchanged (636 sample buildings, every value equal). These are the first judge's 26; the second judge adds four (The second judge, New measures). Run files sit under a measures key (`fnv1a32` of the measure ids, `PART_RULES` and `CHANGE_BY_KIND`), so runs scored with other measures are never read as these.
 
 **Cost**: the cut takes about 1.7 ms a building against 3.5 ms for the raster and 6.0 ms for all measures (measured on 2026-12-17 on the built population); a score run of today's generator took 92.5 s against 76.2 s before, on the same busy machine.
 
@@ -400,6 +400,19 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 A known limit: a V-notch with splayed (45°) sides is counted by edge jogs, not as a street feature, because each ramp is a plane of its own; the finder is kept as the research had it so the re-measured table stays comparable.
 
 The footprint builders the specs share (`bayHouseMassing`, `vNotchMassing`, `lightWellMassing`, `onRoof`, `uPlanMassing`, `lPlanMassing`, `threeWingsMassing` and the buildings on them) are in `massing/test/fixtures.ts`.
+
+### New measures
+
+Four measures of kind `outline` (`massing/measures/outline.ts`, `measureOutline`, ids in `OUTLINE_MEASURE_IDS`) follow `depthOverNeighbours` in `MEASURES`. They read the plain form's outline (`simplifyToDetail`, vector), not the 1 m grid, with the face finder above. None is size.
+
+| Measure          | Damage      | Is                                                                                                                             | Words                                              |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `streetFeatures` | `face`      | `isFlair` features on street faces over their total span, times 10; 0 with no street span                                      | "has 0.27 bays or notches per 10 m of street face" |
+| `edgeJogs`       | `face`      | `isEdgeJog` on all four faces over the footprint's outer perimeter, times 10                                                   | "steps its walls 0.96 times per 10 m"              |
+| `smallRoofParts` | `roof-part` | the count of `isSmallRoofPart`                                                                                                 | "carries 1 small roof part" / "carries none"       |
+| `mirrorFit`      | `symmetry`  | the footprint's area shared with its mirror image across x = (minX + maxX) / 2, over the footprint's area; 0 with no footprint | "mirrors 82% of its ground"                        |
+
+`mirrorFit` is on trial until the admission test of Task 13; it is one id, one function (`mirrorFitOf`) and its own tests in `outline.spec.ts`, so it can be taken out. The measures key changes with the four ids (run files and judged files of the first judge are not read as the second's); the population key and `POPULATION_RULES_VERSION` do not. On the committed fixtures the finder reads a bay house's `edgeJogs` as six jogs (four on the front, one on each side face at the bay shoulder) and an L plan's `mirrorFit` as 66 of 87 m².
 
 ### Flair, measured again
 

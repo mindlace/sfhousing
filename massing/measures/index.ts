@@ -6,6 +6,7 @@ import type { Lot } from '../population/types';
 import { outlineHullFill } from './hull';
 import { measureInPlace } from './in-place';
 import { measureLot } from './lot';
+import { measureOutline } from './outline';
 import { measureParts } from './parts';
 import type { Measures } from './registry';
 
@@ -40,7 +41,8 @@ export function measureBuilding(m: Massing, lot: Lot, homes: number): Measures {
   return {
     ...measureLot(grid, outlineHullFill(detailed), lot.areaM2, homes),
     ...measureParts(cut),
-    ...measureInPlace(grid, lot, lot.neighbours)
+    ...measureInPlace(grid, lot, lot.neighbours),
+    ...measureOutline(detailed, lot)
   };
 }
 
