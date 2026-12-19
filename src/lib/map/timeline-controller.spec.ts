@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
-import { TIMELINE_PART_LAYER, TimelineController, type DebugView } from './timeline-controller';
-import { MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE } from './hide';
+import {
+  TIMELINE_PART_LAYER,
+  TimelineController,
+  HANDOVER_BYTES_PER_STEP,
+  handOverBytes,
+  type DebugView
+} from './timeline-controller';
 import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timeline-deps';
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
@@ -94,8 +99,12 @@ function cellWithParts(cellId: string, parts: number): TimedPackedCell {
 let deps: FakeTimelineDeps;
 let warn: ReturnType<typeof vi.spyOn>;
 let error: ReturnType<typeof vi.spyOn>;
+/** Cells a hand-over step holds in this file: four of `manyCells`' (its two cells, twice). */
+const STEP_CELLS = 4;
 beforeEach(() => {
   deps = makeFakeTimelineDeps();
+  // Small steps, so the fixture's few small cells still take several (the default is MBs).
+  deps.handOverBytesPerStep = 2 * (handOverBytes(manyCells(2)[0]) + handOverBytes(manyCells(2)[1]));
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   error = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -226,8 +235,7 @@ describe('TimelineController mesh buildings', () => {
 });
 
 describe('TimelineController stepped hand-over', () => {
-  it('a revision 0 hands at most MAX_CELLS_PER_SLICE cells a frame to SimBuildings: 9 as 4, 4, 1', () => {
-    expect(MAX_CELLS_PER_SLICE).toBe(4);
+  it('a revision 0 hands a step of cells a frame to SimBuildings: 9 as 4, 4, 1', () => {
     const c = controller();
     c.apply(update(0, { cells: manyCells(9) }));
     // Two steps queued and the first step's four meshes; `pending` is the snapshot's, O(1).
@@ -248,16 +256,26 @@ describe('TimelineController stepped hand-over', () => {
     expect(deps.pendingFrames()).toBe(0);
   });
 
-  it('closes a step at MAX_PARTS_PER_SLICE parts, a cell over it alone', () => {
-    expect(MAX_PARTS_PER_SLICE).toBe(6000);
+  it('steps close at HANDOVER_BYTES_PER_STEP by default', () => {
+    expect(HANDOVER_BYTES_PER_STEP).toBe(8 * 1024 * 1024);
+    delete deps.handOverBytesPerStep;
+    const c = controller();
+    c.apply(update(0, { cells: manyCells(9) }));
+    // The fixture's cells are a few KB: one step.
+    expect(c.debugSnapshot().cells).toBe(9);
+  });
+
+  it('closes a step at handOverBytesPerStep bytes, a cell over it alone', () => {
     const cells = [
-      cellWithParts('p0', 2500),
-      cellWithParts('p1', 2500),
-      cellWithParts('p2', 2500), // would make 7,500: closes the first step
-      cellWithParts('p3', 7000), // over the cap: alone
-      cellWithParts('p4', 10),
-      cellWithParts('p5', 10)
+      cellWithParts('p0', 40),
+      cellWithParts('p1', 40),
+      cellWithParts('p2', 40), // a third would pass the budget: closes the first step
+      cellWithParts('p3', 400), // over the budget: alone
+      cellWithParts('p4', 1),
+      cellWithParts('p5', 1)
     ];
+    deps.handOverBytesPerStep = 2.5 * handOverBytes(cells[0]);
+    expect(handOverBytes(cells[3])).toBeGreaterThan(deps.handOverBytesPerStep);
     const c = controller();
     c.apply(update(0, { cells }));
     const counts = [c.debugSnapshot().cells];
@@ -301,8 +319,66 @@ describe('TimelineController stepped hand-over', () => {
     expect(c.demolished.has(SLOT.c.parcelId)).toBe(false);
     drain(c);
     expect(onMap(deps)).toEqual(idsOf(named('p', 5)));
-    expect(deps.posted.filter((p) => p.key.startsWith('t:n')).length).toBe(MAX_CELLS_PER_SLICE);
+    expect(deps.posted.filter((p) => p.key.startsWith('t:n')).length).toBe(STEP_CELLS);
     expect(c.demolished.has(SLOT.c.parcelId)).toBe(true);
+  });
+});
+
+describe('TimelineController lot days with the stepped hand-over', () => {
+  const inA = SLOT.c.parcelId;
+  const inB = SLOT.f.parcelId;
+  const demolish = [
+    { parcelId: inA, day: DAYS.start },
+    { parcelId: inB, day: DAYS.start }
+  ];
+  /** Tl-A made heavy (its lots, 6,001 parts) and a step budget that holds it alone. */
+  function heavyA(): TimedPackedCell {
+    const a = cellWithParts(A, 6001);
+    deps.handOverBytesPerStep = handOverBytes(a);
+    return a;
+  }
+
+  it("a snapshot's lot in an early step takes its new days in the swap of its cell", () => {
+    const c = controller();
+    c.setTime(DAYS.horizon);
+    c.apply(update(0, { cells: [heavyA(), cellOf(B)], demolish }));
+    expect(c.debugSnapshot().cells).toBe(1); // tl-B is the next step
+    expect(c.demolished.has(inA)).toBe(false); // tl-A's mesh has not swapped in
+    deps.sim.takeSwaps(Infinity);
+    expect(c.demolished.has(inA)).toBe(true);
+    expect(c.demolished.has(inB)).toBe(false);
+    deps.flushFrame();
+    expect(c.demolished.has(inB)).toBe(true);
+  });
+
+  it("a run swap's lot in an early step takes its new days in the swap of its cell", () => {
+    const c = controller();
+    c.setTime(DAYS.horizon);
+    c.apply(update(0, { cells: [cellOf(A), cellOf(B)] }));
+    drain(c);
+    c.apply(update(0, { cells: [heavyA(), cellOf(B)], demolish, swap: true, complete: true }));
+    expect(c.demolished.has(inA)).toBe(false);
+    deps.sim.takeSwaps(Infinity);
+    expect(c.demolished.has(inA)).toBe(true);
+    expect(c.demolished.has(inB)).toBe(false);
+    deps.flushFrame(); // tl-B unchanged: no new mesh, its lot's days change with its step
+    expect(c.demolished.has(inB)).toBe(true);
+    drain(c);
+    expect(onMap(deps)).toEqual([A, B].sort());
+  });
+
+  it('a lot in no new cell takes its days with the old cell it leaves (snapshot)', () => {
+    const c = controller();
+    c.setTime(DAYS.horizon);
+    c.apply(update(0, { cells: [cellOf(A), cellOf(B)], demolish }));
+    drain(c);
+    expect(c.demolished.has(inB)).toBe(true);
+    // tl-B goes; its lot is in no cell of the new run, whose steps are tl-A twice over.
+    const a = heavyA();
+    c.apply(update(0, { cells: [a, { ...a, cellId: 'tl-A2' }], demolish: [] }));
+    expect(c.demolished.has(inB)).toBe(true); // tl-B's removal has not swapped
+    deps.sim.takeSwaps(Infinity);
+    expect(c.demolished.has(inB)).toBe(false);
   });
 });
 
@@ -901,9 +977,9 @@ describe('TimelineController swap', () => {
     drain(c);
     c.apply(update(0, { cells: named('s', 9), swap: true }));
     // The first step in the call, then one a frame (ruling S1: the hand-over is not one task).
-    expect(c.debugSnapshot().installs).toBe(8 + MAX_CELLS_PER_SLICE);
+    expect(c.debugSnapshot().installs).toBe(8 + STEP_CELLS);
     c.apply(update(1, { cells: named('t', 2), complete: true }));
-    expect(c.debugSnapshot()).toMatchObject({ revision: 1, installs: 8 + MAX_CELLS_PER_SLICE });
+    expect(c.debugSnapshot()).toMatchObject({ revision: 1, installs: 8 + STEP_CELLS });
     const installs = [c.debugSnapshot().installs];
     while (c.debugSnapshot().installs < 8 + 9 + 2) {
       deps.flushFrame();
@@ -914,7 +990,7 @@ describe('TimelineController swap', () => {
     expect(onMap(deps)).toEqual(idsOf([...named('s', 9), ...named('t', 2)]));
   });
 
-  it("a swap's leftovers stay and its lot days wait until its last step", () => {
+  it("a swap's leftovers stay until its last step, and the new lot days are in at its end", () => {
     const c = controller();
     c.setTime(DAYS.horizon);
     c.apply(update(0, { cells: named('o', 2), demolish: timelineSmall.demolish }));
@@ -925,12 +1001,10 @@ describe('TimelineController swap', () => {
     // Three steps: the first in the call, the second here, the last (complete) after.
     deps.flushFrame();
     expect(onMap(deps)).toEqual(expect.arrayContaining(idsOf(named('o', 2))));
-    expect(c.demolished.has(gone.parcelId)).toBe(true);
     drain(c);
     expect(onMap(deps)).toEqual(idsOf(named('s', 9)));
     expect(c.demolished.has(gone.parcelId)).toBe(false);
   });
-
   it('leftover cells go once a complete update has installed', () => {
     const c = controller();
     const [a, b, cc, d, e] = named('x', 5);
@@ -969,7 +1043,7 @@ describe('TimelineController swap', () => {
     c.apply(update(0, { cells: named('t', 4), swap: true, complete: true }));
     for (const cells of drain(c)) for (const id of cells) expect(id.startsWith('s')).toBe(false);
     // The superseded swap's first step installed; its later steps never ran.
-    expect(c.debugSnapshot().installs).toBe(8 + MAX_CELLS_PER_SLICE + 4);
+    expect(c.debugSnapshot().installs).toBe(8 + STEP_CELLS + 4);
     expect(onMap(deps)).toEqual(idsOf(named('t', 4)));
   });
 
@@ -1010,7 +1084,7 @@ describe('TimelineController swap', () => {
     const theme = (l: Layer) => props(l).updateTriggers.getFillColor;
     const cellLayers = () => deps.lastLayers.filter((l) => TIMELINE_PART_LAYER.test(l.id));
     // The cells on the map and the swap's first step; its later steps install in the new theme.
-    expect(cellLayers()).toHaveLength(2 * (8 + MAX_CELLS_PER_SLICE));
+    expect(cellLayers()).toHaveLength(2 * (8 + STEP_CELLS));
     for (const l of cellLayers()) expect(theme(l)).toBe('dark');
     drain(c);
     expect(cellLayers()).toHaveLength(2 * 48);
@@ -1043,7 +1117,7 @@ describe('TimelineController swap', () => {
     drain(c);
     expect(onMap(deps)).toHaveLength(12);
     c.apply(update(0, { cells: named('p', 9) }));
-    expect(c.debugSnapshot().cells).toBe(MAX_CELLS_PER_SLICE);
+    expect(c.debugSnapshot().cells).toBe(STEP_CELLS);
     drain(c);
     expect(c.debugSnapshot().cells).toBe(9);
     expect(onMap(deps)).toEqual(idsOf(named('p', 9)));

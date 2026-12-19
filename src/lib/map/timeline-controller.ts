@@ -72,9 +72,18 @@ export interface TimelineDeps extends Omit<
   now?(): number;
   /** The map's camera, read by `debugSnapshot` only; absent or null: no map to count against. */
   debugView?(): DebugView | null;
+  /** A test seam: the bytes a hand-over step closes at (default HANDOVER_BYTES_PER_STEP). */
+  handOverBytesPerStep?: number;
 }
 
 export type { TimelinePartLookup };
+
+/** A packed cell's bytes: the sum of its typed arrays, what a hand-over step's cost follows. */
+export function handOverBytes(pack: TimedPackedCell): number {
+  let n = 0;
+  for (const v of Object.values(pack)) if (ArrayBuffer.isView(v)) n += v.byteLength;
+  return n;
+}
 
 /**
  * Ids of the per-cell timeline layers (picking and culling). `timeline-bars`, `timeline-halos` and
@@ -143,27 +152,36 @@ interface Cell {
   ghost: Layer | null;
 }
 
-/**
- * A frame's step: deck re-encodes (deck mode only), a far declutter step, or neither (the bars'
- * rebuild after `setLookups`). Cells never wait in it: they go to `SimBuildings` as they arrive.
- */
 /** What `SimBuildings.setHides` takes: a revision 0's list, or a later revision's changes. */
 type Hides = Parameters<SimBuildings['setHides']>[0];
 
+/**
+ * The bytes of packed cells a hand-over step closes at (pre-flight S1, spec sec-slices): measured
+ * so that no frame of a run swap passes 50 ms (docs/dev/map-perf.md "Sim mesh cases").
+ */
+export const HANDOVER_BYTES_PER_STEP = 8 * 1024 * 1024;
+
+/**
+ * A frame's step: a step of an update's hand-over to `SimBuildings`, deck re-encodes (deck mode
+ * only), a far declutter step, or none of them (the bars' rebuild after `setLookups`).
+ */
 interface Slice {
   /** Installed cells to re-encode with the current lookups (`setLookups`, deck mode). */
   reencode: string[];
   /**
-   * A step of an update's hand-over (pre-flight S1): cells removed (the first step), cells
-   * installed (at most MAX_CELLS_PER_SLICE cells or MAX_PARTS_PER_SLICE parts), and on the last
-   * step the update's `complete` and its lot days, so each lot's days ride with the swap of the
-   * mesh that holds it.
+   * A step of an update's hand-over (pre-flight S1): cells removed and the update's lot days (the
+   * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes), and on the last step the
+   * update's `complete`. A lot whose cell comes in a later step is held in SimBuildings until that
+   * cell's hand-over, so each lot's days ride with the swap of the mesh that holds it (`hold`);
+   * the last step releases what is left (`release`: lots in no new cell).
    */
   handOver?: {
     removed: readonly string[];
     cells: readonly TimedPackedCell[];
     complete: boolean;
     hides: Hides | null;
+    hold: boolean;
+    release: boolean;
   };
   /**
    * A step of this far declutter: FAR_UNITS_PER_SLICE units, or its setup. Dropping the job
@@ -677,7 +695,7 @@ export class TimelineController {
     this.replaceCity(u);
     this.sim()?.clearTimeline();
     this.lastRevision = 0;
-    // The lot days go with the last step: each lot's days ride with the swap of its mesh.
+    // Each lot's days ride with the swap of the mesh that holds it (`handOver`).
     this.handOver(u, { replace: u.demolish }, true);
   }
 
@@ -708,21 +726,26 @@ export class TimelineController {
   }
 
   /**
-   * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, at most
-   * MAX_CELLS_PER_SLICE cells or MAX_PARTS_PER_SLICE parts, so a run's hand-over is never one
-   * long task. `now`: the first step runs in this call and the rest go to the front of the queue;
-   * otherwise every step queues behind the steps already there.
+   * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, each up to
+   * HANDOVER_BYTES_PER_STEP bytes of packed cells (a cell over it alone), so a run's hand-over is
+   * never one long task. The lot days go with the first step; a lot no queued mesh holds yet waits
+   * in SimBuildings for its cell's step. `now`: the first step runs in this call and the rest go to
+   * the front of the queue; otherwise every step queues behind the steps already there.
    */
   private handOver(u: TimelineUpdate, hides: Hides | null, now: boolean): void {
-    const groups = capSlices(u.cells, (c) => c.partCount, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE);
+    const budget = this.deps.handOverBytesPerStep ?? HANDOVER_BYTES_PER_STEP;
+    const groups = capSlices(u.cells, handOverBytes, Infinity, budget);
     if (groups.length === 0) groups.push([]);
+    const last = groups.length - 1;
     const steps: Slice[] = groups.map((cells, i) => ({
       reencode: [],
       handOver: {
         removed: i === 0 ? u.removedCells : [],
         cells,
-        complete: i === groups.length - 1 && u.complete === true,
-        hides: i === groups.length - 1 ? hides : null
+        complete: i === last && u.complete === true,
+        hides: i === 0 ? hides : null,
+        hold: i === 0 && last > 0,
+        release: i === last && last > 0
       }
     }));
     if (!now) {
@@ -738,7 +761,9 @@ export class TimelineController {
 
   private runHandOver(h: NonNullable<Slice['handOver']>): void {
     this.applyCells(h.removed, h.cells, h.complete);
-    if (h.hides) this.sim()?.setHides(h.hides);
+    // After the step's cells (their ops are queued) and, on the last, the leftovers' removals.
+    if (h.hides) this.sim()?.setHides(h.hides, h.hold);
+    if (h.release) this.sim()?.releaseHeld();
   }
 
   /**

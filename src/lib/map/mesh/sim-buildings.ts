@@ -383,6 +383,12 @@ export class SimBuildings {
   // The moved lot looks: what is live, and the op in flight.
   #looks: { looks: LotLooks; out: SimLooks } | null = null;
   #looksOp: LooksOp | null = null;
+  /**
+   * Lots whose new days wait for a timeline cell not yet handed over (`setHides`' `hold`): the
+   * next `setTimelineCell` that holds the lot places its commit on that cell's op; `releaseHeld`
+   * places the rest.
+   */
+  #held = new Set<ParcelId>();
   // Stage models.
   readonly #projectModels = new Map<string, { model: ModelId; placement: ModelPlacement }>();
   #slotProjects: ReadonlyMap<string, string> | null = null;
@@ -498,6 +504,12 @@ export class SimBuildings {
     } else this.#rowOnly++;
     this.#reconcile(entry);
     if (superseded) this.#placeCommits(superseded.commits);
+    // Lots of this cell whose days waited for it: they ride with its op (at once with no op).
+    if (this.#held.size > 0) {
+      const mine: ParcelId[] = [];
+      for (const id of cell.parcelIds) if (this.#held.delete(id)) mine.push(id);
+      if (mine.length > 0) this.#placeCommits(mine);
+    }
     this.#port?.repaint();
   }
 
@@ -664,15 +676,43 @@ export class SimBuildings {
     this.#port?.repaint();
   }
 
+  /**
+   * `hold`: the update's cells are still being handed over (TimelineController's steps). A changed
+   * lot that no queued op holds waits for the `setTimelineCell` of a cell that holds it, or for
+   * `releaseHeld`. A `replace` first places what an earlier update left held.
+   */
   setHides(
     h:
       | { replace: readonly HideEntry[] }
-      | { add: readonly HideEntry[]; restore: readonly ParcelId[] }
+      | { add: readonly HideEntry[]; restore: readonly ParcelId[] },
+    hold = false
   ): void {
+    if ('replace' in h) this.releaseHeld();
     const changed =
       'replace' in h ? this.lotDays.replace(h.replace) : this.lotDays.amend(h.add, h.restore);
-    this.#placeCommits(changed);
+    if (hold) {
+      const place: ParcelId[] = [];
+      for (const id of changed) {
+        if (this.#held.has(id) || this.#queuedOpHolds(id)) place.push(id);
+        else this.#held.add(id);
+      }
+      // A lot already held stays held (#placeCommits keeps it there).
+      this.#placeCommits(place);
+    } else this.#placeCommits(changed);
     this.#port?.repaint();
+  }
+
+  /** Places every held lot's commit: on a queued op that holds it, else at once. */
+  releaseHeld(): void {
+    if (this.#held.size === 0) return;
+    const ids = [...this.#held];
+    this.#held.clear();
+    this.#placeCommits(ids);
+  }
+
+  #queuedOpHolds(id: ParcelId): boolean {
+    for (const op of this.#queue) if (op.parcels.has(id)) return true;
+    return false;
   }
 
   setLookups(l: TimelineLookups | null): void {
@@ -1178,6 +1218,7 @@ export class SimBuildings {
   #placeCommits(ids: Iterable<ParcelId>): void {
     const now: ParcelId[] = [];
     outer: for (const id of ids) {
+      if (this.#held.has(id)) continue; // waits for its cell
       for (let i = this.#queue.length - 1; i >= 0; i--) {
         if (this.#queue[i].parcels.has(id)) {
           this.#queue[i].commits.add(id);

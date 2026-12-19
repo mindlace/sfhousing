@@ -369,6 +369,42 @@ describe('SimBuildings: timeline cells', () => {
     expect(lotDays.clearedAt(p, 1)).toBe(false);
   });
 
+  it('held hides wait for the hand-over of the cell that holds the lot, and ride with its swap', () => {
+    const { sim, port, answer, lotDays } = setup();
+    const inB = SLOT.f.parcelId;
+    sim.setHides({ replace: [{ parcelId: inB, day: 0 }] }, true);
+    // No queued op holds the lot: it waits for tl-B's hand-over, not at once.
+    expect(lotDays.clearedAt(inB, 1)).toBe(false);
+    sim.setTimelineCell(cellB(), timelineLookups);
+    expect(lotDays.clearedAt(inB, 1)).toBe(false);
+    answer(port.cells()[0]);
+    sim.takeSwaps(Infinity);
+    expect(lotDays.clearedAt(inB, 1)).toBe(true);
+  });
+
+  it('held hides on a cell with no new mesh commit at its hand-over; releaseHeld places the rest', () => {
+    const { sim, port, answer, lotDays } = setup();
+    sim.setTimelineCell(cellB(), timelineLookups);
+    answer(port.cells()[0]);
+    sim.takeSwaps(Infinity);
+    const inB = SLOT.f.parcelId;
+    const inA = SLOT.c.parcelId;
+    sim.setHides(
+      {
+        replace: [
+          { parcelId: inB, day: 0 },
+          { parcelId: inA, day: 0 }
+        ]
+      },
+      true
+    );
+    sim.setTimelineCell(cellB(), timelineLookups); // the same shapes: a row write, no op
+    expect(lotDays.clearedAt(inB, 1)).toBe(true);
+    expect(lotDays.clearedAt(inA, 1)).toBe(false); // tl-A never came
+    sim.releaseHeld();
+    expect(lotDays.clearedAt(inA, 1)).toBe(true);
+  });
+
   it('hides for a parcel a pending removal holds commit with the removal', () => {
     const { sim, port, answer, lotDays } = setup();
     sim.setTimelineCell(cellB(), timelineLookups);
