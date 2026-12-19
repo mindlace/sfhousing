@@ -21,7 +21,9 @@ import {
   distanceBetween,
   homesWanted,
   measureReal,
-  outsideFloorPerHomeRange
+  nearCopyBetween,
+  outsideFloorPerHomeRange,
+  realDistanceVector
 } from './fitted';
 import { outOfFoldScores, type JudgeRow } from './forest';
 import type { Library } from './library';
@@ -326,18 +328,15 @@ const libraryVectors = new WeakMap<Library, Float64Array[]>();
 function vectorsOf(library: Library): Float64Array[] {
   let vectors = libraryVectors.get(library);
   if (!vectors) {
-    vectors = library.buildings.map((b) =>
-      measureVector(measureReal(b, library.floorPerHome), DISTANCE_MEASURES)
-    );
+    vectors = library.buildings.map((b) => realDistanceVector(b, library.floorPerHome));
     libraryVectors.set(library, vectors);
   }
   return vectors;
 }
 
-/** Under the library's near-copy distance from one of its buildings. */
+/** Under the library's near-copy distance from one of its buildings (`nearCopyBetween`). */
 function nearLibraryBuilding(vector: Float64Array, library: Library): boolean {
-  for (const other of vectorsOf(library))
-    if (distanceBetween(vector, other, library.scaler) < library.nearCopy.distance) return true;
+  for (const other of vectorsOf(library)) if (nearCopyBetween(vector, other, library)) return true;
   return false;
 }
 

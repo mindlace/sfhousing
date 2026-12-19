@@ -1,6 +1,10 @@
+import { footprintOf } from '../geom/faces';
+import { simplifyToDetail, solidsToMassing, type Massing } from '../geom/massing';
+import { area } from '../geom/rings';
 import { volumeColumns, type BorrowedPart, type Built, type Prism } from '../layout/build';
 import {
   floorPerHomeRange,
+  nearCopyOfBuilding,
   outsideFloorPerHomeRange,
   type FloorPerHomeBands
 } from '../judge/fitted';
@@ -14,9 +18,11 @@ import {
 } from '../layout/fit';
 import { layoutOf } from '../layout/read';
 import type { BandPart, LayoutPart } from '../layout/types';
+import { meshSolids } from '../mesh/flatten';
 import { meshOfPrisms, toModelSpace } from '../mesh/make';
+import type { ModelMesh } from '../mesh/types';
 import type { PiecePlacement } from '../pieces/types';
-import { bandOf, type Lot } from '../population/types';
+import { bandOf, type Lot, type RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
 import type { LabelledLot, Side } from '../sides/types';
 import { floorWanted } from './shared';
@@ -27,6 +33,17 @@ export type LayoutStage = 'volume' | 'pieces' | 'mixed';
 
 /** How many more candidates are seated after the pick, looking for one inside the range. */
 export const EXTRA_TRIES = 3;
+
+/** A seated build keeps its footprint when it covers this share of its source's footprint. */
+export const FOOTPRINT_KEPT_SHARE = 0.9;
+
+/**
+ * The rule that kept the build: `footprint`, a seated candidate inside the range, not a copy of
+ * its source and keeping FOOTPRINT_KEPT_SHARE of its footprint; `range`, the first inside and not
+ * a copy; `copy-fallback`, the first inside when every one inside is a copy; `fitted`, the pick
+ * fitted into the range when none is inside.
+ */
+export type KeptBy = 'footprint' | 'range' | 'copy-fallback' | 'fitted';
 
 /** A fit step, `peak` (the start moved by the fit's own peak) or `none` (nothing moved). */
 export type DescribedStep = FitStep | 'peak' | 'none';
@@ -50,9 +67,10 @@ export interface LayoutDescription {
   borrowed: string[];
   /**
    * False when the kept build is a candidate as seated; else what the fit of the pick did, at
-   * least one step: `peak` first when the fit's peak (taken at the aim) lowered fewer parts than
-   * the seat's and so moved its start (`startM2`, the floor before any step), then the fit's own
-   * steps; `none` alone when nothing moved the floor (the fit is then spent).
+   * least one step: `peak` first when the fit's peak (taken at the aim) lowered a part and so
+   * moved its start (`startM2`, the floor before any step) from the floor as seated, which no
+   * peak lowers; then the fit's own steps; `none` alone when nothing moved the floor (the fit is
+   * then spent).
    */
   fitted: false | { steps: DescribedStep[]; startM2: number; spent: boolean; outOfBuilds: boolean };
   /**
@@ -69,8 +87,15 @@ export interface LayoutDescription {
   };
   /** True when the street bar stood in for a layout that built nothing. */
   fallback: boolean;
-  /** Candidates seated: the pick, then the next by rank until one is inside (at most 4). */
+  /**
+   * Candidates seated: the pick, then the next by rank until one meets the first rule
+   * (`footprint`), at most 4.
+   */
   tried: number;
+  /** The rule that kept the build (`KeptBy`). */
+  kept: KeptBy;
+  /** The kept build's footprint over its source's footprint (`footprintShare`). */
+  footprintShare: number;
 }
 
 /**
@@ -142,8 +167,10 @@ export function floorRangeFor(
 /**
  * One candidate's layout seated on the lot (`fit` null) or fitted into `fit.range`, borrowing a
  * street side's part from the kept candidates after it; the builder marks each prism of a
- * borrowed part with its source. The peak is refit's for the source and the floor aimed at: the
- * floor wanted when seated, the bound nearest the seated floor when fitted.
+ * borrowed part with its source. Seated, no part is lowered: the source keeps its own stories.
+ * Fitted, the peak is refit's for the source and the floor aimed at (the bound nearest the
+ * seated floor). The limits are the library's for the band of the floor aimed at (the floor
+ * wanted when seated).
  */
 export function placeCandidate(
   candidate: Candidate,
@@ -174,19 +201,77 @@ export function placeCandidate(
     return found;
   };
   const aimM2 = fit ? fit.aimM2 : floorWanted(input);
-  const limits = fitLimitsFor(input.library, bandOf(aimM2), lot, peakOf(candidate.source, aimM2));
+  const peak = fit ? peakOf(candidate.source, aimM2) : Infinity;
+  const limits = fitLimitsFor(input.library, bandOf(aimM2), lot, peak);
   const opts = { mirror: candidate.mirror, borrow };
   return fit
     ? fitHomes(layout, lot, fit.range, limits, opts)
     : seatLayout(layout, lot, limits, opts);
 }
 
+/** The judge's reading of a mesh on a lot, as `runStrategy` makes it before the guards. */
+export const judgedMassingOf = (mesh: ModelMesh, lot: Lot): Massing =>
+  simplifyToDetail(solidsToMassing(meshSolids(mesh, lot)));
+
+const sourceFootprints = new WeakMap<RealBuilding, number>();
+
+/** The ground of a build's columns over its source's footprint (`footprintOf` of its massing). */
+export function footprintShare(columns: readonly Prism[], source: RealBuilding): number {
+  let own = sourceFootprints.get(source);
+  if (own === undefined) {
+    own = area(footprintOf(source.massing));
+    sourceFootprints.set(source, own);
+  }
+  const built = columns.reduce((sum, c) => sum + area(c.rings), 0);
+  return own > 0 ? built / own : 0;
+}
+
+/** What the run hands the judge of a build: its prisms or the street bar's, as columns and mesh. */
+interface Made {
+  columns: Prism[];
+  fallback: boolean;
+  mesh: ModelMesh;
+}
+
+function madeOf(built: Built, lot: Lot): Made {
+  const { prisms, fallback } = volumeOrFallback(built, lot);
+  const columns = volumeColumns(prisms);
+  return { columns, fallback, mesh: toModelSpace(meshOfPrisms(columns), lot) };
+}
+
 /**
- * The run every stage shares. The candidates are seated in order (`candidateOrder`) and the first
- * whose floor per home is inside the library's range for its band is kept as seated; when none
- * of them is, the pick is fitted into the range (`floorRangeFor` of its seated floor), aiming at
- * the bound nearest. Null with an empty library, and with a lot whose volume (and street bar) has
- * no column: the run then counts the lot as given nothing.
+ * Whether a build is a near copy of its own source: the judge's near-copies test
+ * (`nearCopyOfBuilding`, the one `score.ts` runs against the library) on the massing the judge
+ * reads of the mesh, against the source alone. A build the measures cannot read is not a copy.
+ */
+export function copyOfSource(mesh: ModelMesh, source: RealBuilding, input: StrategyInput): boolean {
+  try {
+    const massing = judgedMassingOf(mesh, input.lot);
+    return nearCopyOfBuilding(massing, input.lot, input.homes, source, input.library);
+  } catch {
+    return false;
+  }
+}
+
+/** A candidate as seated, inside the range, with what the rules read of it. */
+interface Seat {
+  candidate: Candidate;
+  seated: Fitted;
+  made: Made;
+  share: number;
+  /** Null until the copy test is run: it runs only on a candidate that would be kept. */
+  copy: boolean | null;
+}
+
+/**
+ * The run every stage shares. The candidates are seated in order (`candidateOrder`) with no part
+ * lowered; of those whose floor per home is inside the library's range for its band, the kept
+ * one is the first not a copy of its source (`copyOfSource`) that keeps FOOTPRINT_KEPT_SHARE of
+ * its source's footprint (seating stops there), else the first not a copy, else the first. When
+ * none is inside, the pick is fitted into the range (`floorRangeFor` of its seated floor), aiming
+ * at the bound nearest, its parts lowered to the peak at that bound. A candidate is tested for a
+ * copy only when it would otherwise be kept. Null with an empty library, and with a lot whose
+ * volume (and street bar) has no column: the run then counts the lot as given nothing.
  */
 export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOutput | null {
   const candidates = candidateOrder(input);
@@ -195,41 +280,56 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
   const lot = labelSides(input.lot);
   const wanted = floorWanted(input);
   const bands = input.library.floorPerHomeBands;
-  let chosen: { candidate: Candidate; fitted: Fitted; range: FloorRange; seated: boolean } | null =
-    null;
+  const isCopy = (seat: Seat): boolean =>
+    (seat.copy ??= copyOfSource(seat.made.mesh, seat.candidate.source, input));
+  const inside: Seat[] = [];
+  let chosen: { seat: Seat; keptBy: KeptBy } | null = null;
   let tried = 0;
   let pickSeated: Fitted | null = null;
   for (const candidate of order) {
     const seated = placeCandidate(candidate, kept, input, lot, null);
     pickSeated ??= seated;
     tried++;
-    if (seated.built.prisms.length && insideRange(seated.floorM2, input.homes, bands)) {
-      chosen = {
-        candidate,
-        fitted: seated,
-        range: floorRangeFor(seated.floorM2, input.homes, bands),
-        seated: true
-      };
+    if (!seated.built.prisms.length || !insideRange(seated.floorM2, input.homes, bands)) continue;
+    const made = madeOf(seated.built, input.lot);
+    const seat: Seat = {
+      candidate,
+      seated,
+      made,
+      share: footprintShare(made.columns, candidate.source),
+      copy: null
+    };
+    inside.push(seat);
+    if (seat.share >= FOOTPRINT_KEPT_SHARE && !isCopy(seat)) {
+      chosen = { seat, keptBy: 'footprint' };
       break;
     }
   }
-  if (!chosen) {
-    const range = floorRangeFor(pickSeated!.floorM2, input.homes, bands);
-    const aimM2 = pickSeated!.floorM2 < range.lowM2 ? range.lowM2 : range.highM2;
-    const candidate = order[0];
-    chosen = {
-      candidate,
-      fitted: placeCandidate(candidate, kept, input, lot, { range, aimM2 }),
-      range,
-      seated: false
-    };
+  if (!chosen && inside.length) {
+    const fresh = inside.find((seat) => !isCopy(seat));
+    chosen = fresh
+      ? { seat: fresh, keptBy: 'range' }
+      : { seat: inside[0], keptBy: 'copy-fallback' };
   }
-  const { fitted, candidate, seated } = chosen;
-  const { prisms, fallback } = volumeOrFallback(fitted.built, input.lot);
-  const columns = volumeColumns(prisms);
+  let candidate: Candidate;
+  let fitted: Fitted;
+  let range: FloorRange;
+  let made: Made;
+  let share: number;
+  if (chosen) {
+    ({ candidate, seated: fitted, made, share } = chosen.seat);
+    range = floorRangeFor(fitted.floorM2, input.homes, bands);
+  } else {
+    range = floorRangeFor(pickSeated!.floorM2, input.homes, bands);
+    const aimM2 = pickSeated!.floorM2 < range.lowM2 ? range.lowM2 : range.highM2;
+    candidate = order[0];
+    fitted = placeCandidate(candidate, kept, input, lot, { range, aimM2 });
+    made = madeOf(fitted.built, input.lot);
+    share = footprintShare(made.columns, candidate.source);
+  }
+  const { columns, fallback, mesh } = made;
   if (!columns.length) return null;
   const borrowed = survivingBorrowed(columns);
-  const mesh = toModelSpace(meshOfPrisms(columns), input.lot);
   const description: LayoutDescription = {
     stage,
     source: candidate.source.id,
@@ -238,7 +338,7 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     pieces: [],
     swaps: [],
     borrowed,
-    fitted: seated
+    fitted: chosen
       ? false
       : {
           steps: describedSteps(fitted, pickSeated!.floorM2),
@@ -250,11 +350,13 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
       wantedM2: wanted,
       builtM2: fitted.floorM2,
       perHomeM2: fitted.floorM2 / input.homes,
-      perHomeLowM2: chosen.range.lowM2 / input.homes,
-      perHomeHighM2: chosen.range.highM2 / input.homes
+      perHomeLowM2: range.lowM2 / input.homes,
+      perHomeHighM2: range.highM2 / input.homes
     },
     fallback,
-    tried
+    tried,
+    kept: chosen ? chosen.keptBy : 'fitted',
+    footprintShare: share
   };
   return { solids: [], mesh, description, sources: [candidate.source.id, ...borrowed] };
 }
@@ -274,14 +376,15 @@ export function layoutStrategy(stage: LayoutStage): Strategy {
   return {
     id: IDS[stage],
     name: NAMES[stage],
-    version: 2,
+    version: 3,
     run: (input) => layoutRun(input, stage)
   };
 }
 
 /**
- * A library building picked as `refit` picks one, read as a layout, seated on the lot and kept
- * when its floor per home is inside the library's range, else fitted into that range
- * (`fitHomes`), and handed to the judge as a mesh of its volume.
+ * A library building picked as `refit` picks one, read as a layout, seated on the lot at its own
+ * stories and kept when its floor per home is inside the library's range (preferring a build not
+ * a near copy of its source that keeps its footprint), else fitted into that range (`fitHomes`),
+ * and handed to the judge as a mesh of its volume.
  */
 export const layoutVolume: Strategy = layoutStrategy('volume');

@@ -4,17 +4,28 @@ import { floorAreaM2, solidsToMassing } from '../geom/massing';
 import { homesWanted, outsideFloorPerHomeRange } from '../judge/fitted';
 import { foldsOf, type Fold } from '../judge/folds';
 import { buildLayout, volumeColumns, type Built } from '../layout/build';
+import { layoutOf } from '../layout/read';
 import type { BandPart, Layout, LayoutPart } from '../layout/types';
 import { storiesOf } from '../geom/grid';
 import { area } from '../geom/rings';
 import { meshSolids } from '../mesh/flatten';
 import { bandOf, type RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
-import { cornerLot, lotOf, rowLot, SAMPLE_IDS, sampleWithCopies } from '../test/fixtures';
+import {
+  cornerLot,
+  diagonalBackLot,
+  holedFrontLot,
+  lotOf,
+  rowLot,
+  SAMPLE_IDS,
+  sampleWithCopies,
+  type FixtureLot
+} from '../test/fixtures';
 import {
   candidateOrder,
   EXTRA_TRIES,
   floorRangeFor,
+  FOOTPRINT_KEPT_SHARE,
   insideRange,
   layoutVolume,
   placeCandidate,
@@ -22,7 +33,8 @@ import {
   volumeOrFallback,
   type LayoutDescription
 } from './layout';
-import { streetBar } from './refit';
+import { peakOf, streetBar } from './refit';
+import { floorWanted } from './shared';
 import type { StrategyInput, StrategyOutput } from './types';
 
 interface Run {
@@ -33,20 +45,23 @@ interface Run {
   d: LayoutDescription;
 }
 let runs: Run[];
+let folds: Fold[];
+/** A hidden lot of the sample's folds run as the judge's run gives it to the strategy. */
+const runOf = (id: string): Run => {
+  const fold = folds.find((f) => f.hidden.some((x) => x.id === id))!;
+  const b = fold.hidden.find((x) => x.id === id)!;
+  const input: StrategyInput = {
+    lot: b.lot,
+    homes: homesWanted(b, fold.library.floorPerHome),
+    seed: (fnv1a32(b.id) ^ 0) >>> 0,
+    library: fold.library
+  };
+  const out = layoutVolume.run(input)!;
+  return { input, fold, b, out, d: out.description as LayoutDescription };
+};
 beforeAll(() => {
-  const folds = foldsOf(sampleWithCopies());
-  runs = SAMPLE_IDS.map((id) => {
-    const fold = folds.find((f) => f.hidden.some((x) => x.id === id))!;
-    const b = fold.hidden.find((x) => x.id === id)!;
-    const input: StrategyInput = {
-      lot: b.lot,
-      homes: homesWanted(b, fold.library.floorPerHome),
-      seed: (fnv1a32(b.id) ^ 0) >>> 0,
-      library: fold.library
-    };
-    const out = layoutVolume.run(input)!;
-    return { input, fold, b, out, d: out.description as LayoutDescription };
-  });
+  folds = foldsOf(sampleWithCopies());
+  runs = SAMPLE_IDS.map(runOf);
 });
 
 const bar = (over: Partial<BandPart> = {}): BandPart => ({
@@ -212,11 +227,13 @@ describe('the range fit', () => {
       if (d.fitted !== false) continue;
       kept++;
       const seats = seatsOf(input).slice(0, d.tried);
-      expect(seats.slice(0, -1).every((x) => !x.inside)).toBe(true);
-      const { candidate, seated, inside } = seats.at(-1)!;
+      const at = seats.findIndex((x) => x.candidate.source.id === d.source);
+      expect(at).toBeGreaterThanOrEqual(0);
+      const { seated, inside } = seats[at];
       expect(inside).toBe(true);
+      // only the first rule stops the seating early
+      if (d.kept !== 'footprint') expect(d.tried).toBe(seats.length);
       expect(seated.steps).toEqual([]);
-      expect(d.source).toBe(candidate.source.id);
       expect(d.parts).toEqual(seated.layout.parts);
       expect(d.floor.builtM2).toBe(seated.floorM2);
     }
@@ -280,31 +297,24 @@ describe('the range fit', () => {
   });
 
   it('keeps no seated build inside by whole stories but outside by the floor the guard reads', () => {
-    const input = inputFor('4715012');
+    const input = inputFor('Z210001');
     const { order, kept } = candidateOrder(input)!;
     const lot = labelSides(input.lot);
     const bands = input.library.floorPerHomeBands;
-    const seated = order.map((c) => placeCandidate(c, kept, input, lot, null));
+    const seated = order.slice(0, 2).map((c) => placeCandidate(c, kept, input, lot, null));
     const whole = (f: (typeof seated)[0]) =>
       volumeColumns(f.built.prisms).reduce((t, c) => t + area(c.rings) * storiesOf(c.topM), 0);
-    // the first two are inside by whole stories, outside by the continuous floor; the third inside
-    expect(seated.slice(0, 2).map((f) => insideRange(whole(f), input.homes, bands))).toEqual([
-      true,
-      true
-    ]);
-    expect(seated.slice(0, 3).map((f) => insideRange(f.floorM2, input.homes, bands))).toEqual([
-      false,
-      false,
-      true
-    ]);
+    // the first is inside by whole stories, outside by the continuous floor; the second inside
+    expect(seated.map((f) => insideRange(whole(f), input.homes, bands))).toEqual([true, true]);
+    expect(seated.map((f) => insideRange(f.floorM2, input.homes, bands))).toEqual([false, true]);
     const d = layoutVolume.run(input)!.description as LayoutDescription;
-    expect(d.tried).toBe(3);
+    expect(d.tried).toBe(2);
     expect(d.fitted).toBe(false);
-    expect(d.source).toBe(order[2].source.id);
+    expect(d.source).toBe(order[1].source.id);
   });
 
-  it("names the peak when the fit's own peak alone lifts the start inside the range", () => {
-    const input = inputFor('6582031');
+  it("names the peak when the fit's own peak alone lowers the start inside the range", () => {
+    const input = inputFor('Z186001');
     const d = layoutVolume.run(input)!.description as LayoutDescription;
     expect(d.fitted).toEqual(expect.objectContaining({ steps: ['peak'], spent: false }));
     if (d.fitted === false) return;
@@ -312,5 +322,112 @@ describe('the range fit', () => {
     expect(seats.some((x) => x.inside)).toBe(false);
     expect(d.fitted.startM2).not.toBe(seats[0].seated.floorM2);
     expect(d.floor.builtM2).toBe(d.fitted.startM2);
+  });
+});
+
+describe('version 3: which seated candidate is kept', () => {
+  /** A hand-built lot on a fold's library, the near-copy distance set when asked. */
+  const handInput = (
+    fixture: FixtureLot,
+    homes: number,
+    seed: number,
+    group: number,
+    nearCopyM?: number
+  ): StrategyInput => {
+    const library = folds.find((f) => f.group === group)!.library;
+    return {
+      lot: lotOf(fixture),
+      homes,
+      seed,
+      library:
+        nearCopyM === undefined
+          ? library
+          : { ...library, nearCopy: { ...library.nearCopy, distance: nearCopyM } }
+    };
+  };
+  const describedRun = (input: StrategyInput) =>
+    layoutVolume.run(input)!.description as LayoutDescription;
+
+  it("keeps a seated build taller than the peak at its source's own stories", () => {
+    const { input, d } = runOf('Z31001');
+    expect(d.fitted).toBe(false);
+    const source = input.library.buildings.find((b) => b.id === d.source)!;
+    const tallest = Math.max(...source.massing.columns.map((c) => storiesOf(c.topM)));
+    expect(peakOf(source, floorWanted(input))).toBeLessThan(tallest);
+    // seated with no part lowered: the parts are the source's own
+    expect(d.parts).toEqual(layoutOf(source).parts);
+  });
+
+  it('still lowers parts to the peak inside a fit', () => {
+    // Z186001: none of the four inside as seated; the pick's fit lowers it to the peak at the aim
+    const { input, d } = runOf('Z186001');
+    expect(d.kept).toBe('fitted');
+    expect(d.fitted).not.toBe(false);
+    if (d.fitted === false) return;
+    expect(d.fitted.steps[0]).toBe('peak');
+    const source = input.library.buildings.find((b) => b.id === d.source)!;
+    const peak = peakOf(source, d.floor.perHomeHighM2 * input.homes);
+    const top = (parts: LayoutPart[]) =>
+      Math.max(
+        ...parts.map((p) => (p.kind === 'base' ? 0 : Math.max(0, p.fromStory - 1)) + p.stories)
+      );
+    expect(top(layoutOf(source).parts)).toBeGreaterThan(peak);
+    expect(top(d.parts)).toBeLessThanOrEqual(peak);
+  });
+
+  it('keeps a later candidate that keeps 90% of its footprint over an earlier one inside', () => {
+    expect(FOOTPRINT_KEPT_SHARE).toBe(0.9);
+    // diagonalBackLot, 45 homes, seed 1, group 2: Z47001 inside keeping 70%, Z186001 inside 105%
+    const d = describedRun(handInput(diagonalBackLot(), 45, 1, 2));
+    expect(d.kept).toBe('footprint');
+    expect(d.source).toBe('Z186001');
+    expect(d.tried).toBe(2);
+    expect(d.footprintShare).toBeGreaterThanOrEqual(FOOTPRINT_KEPT_SHARE);
+    expect(d.fitted).toBe(false);
+  });
+
+  it('passes over a candidate that is a copy of its source for the next not a copy', () => {
+    // holedFrontLot, 8 homes, seed 1, group 2: Z181001 (keeps 130%), Z13001 (79%), Z21001 and
+    // Z211001 (130%), the first, third and fourth nearer their sources than Z13001
+    const seated = describedRun(handInput(holedFrontLot(), 8, 1, 2));
+    expect([seated.kept, seated.source, seated.tried]).toEqual(['footprint', 'Z181001', 1]);
+    // copies by a near-copy distance between them: the one not a copy is kept, footprint or not
+    const skipped = describedRun(handInput(holedFrontLot(), 8, 1, 2, 6));
+    expect([skipped.kept, skipped.source, skipped.tried]).toEqual(['range', 'Z13001', 4]);
+    expect(skipped.footprintShare).toBeLessThan(FOOTPRINT_KEPT_SHARE);
+  });
+
+  it('keeps the first inside when every candidate inside is a copy', () => {
+    const all = describedRun(handInput(holedFrontLot(), 8, 1, 2, 1000));
+    expect([all.kept, all.source, all.tried]).toEqual(['copy-fallback', 'Z181001', 4]);
+    // 4715013: only its pick is inside the range, and kept though a copy
+    const { input } = runs.find((r) => r.b.id === '4715013')!;
+    const only = describedRun({
+      ...input,
+      library: { ...input.library, nearCopy: { ...input.library.nearCopy, distance: 1000 } }
+    });
+    expect([only.kept, only.source, only.fitted]).toEqual(['copy-fallback', 'Z108001', false]);
+  });
+
+  it('prefers inside, not a copy and 90% of footprint, then not a copy, then inside', () => {
+    // diagonalBackLot as above: Z47001 at 3.78 from its source, Z186001 to Z26001 at 6.49
+    const at = (nearCopyM: number | undefined) => {
+      const d = describedRun(handInput(diagonalBackLot(), 45, 1, 2, nearCopyM));
+      return [d.kept, d.source];
+    };
+    expect(at(undefined)).toEqual(['footprint', 'Z186001']);
+    // the first a copy: the next is not, and keeps its footprint
+    expect(at(5)).toEqual(['footprint', 'Z186001']);
+    // every one a copy: the first inside
+    expect(at(7)).toEqual(['copy-fallback', 'Z47001']);
+  });
+
+  it("names the rule that kept each sample lot's build, and the footprint share kept", () => {
+    for (const { d } of runs) {
+      expect(['footprint', 'range', 'copy-fallback', 'fitted']).toContain(d.kept);
+      expect(d.kept === 'fitted').toBe(d.fitted !== false);
+      expect(d.footprintShare).toBeGreaterThan(0);
+      if (d.kept === 'footprint') expect(d.footprintShare).toBeGreaterThanOrEqual(0.9);
+    }
   });
 });

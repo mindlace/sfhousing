@@ -1,4 +1,5 @@
 import { storiesOf } from '../geom/grid';
+import type { Massing } from '../geom/massing';
 import { area } from '../geom/rings';
 import { rngFor, type Rng } from '../lib/rng';
 import {
@@ -8,7 +9,7 @@ import {
   type MeasureId,
   type Measures
 } from '../measures';
-import type { BandIndex, RealBuilding } from '../population/types';
+import type { BandIndex, Lot, RealBuilding } from '../population/types';
 
 /** Every fit carries the ids of the buildings it was fitted on. */
 export interface Fitted {
@@ -305,7 +306,7 @@ export function fitNearCopy(
   let vectors = rows;
   if (!vectors) {
     const curve = fitFloorPerHome(buildings);
-    vectors = buildings.map((b) => measureVector(measureReal(b, curve), DISTANCE_MEASURES));
+    vectors = buildings.map((b) => realDistanceVector(b, curve));
   }
   if (vectors.length !== buildings.length)
     throw new Error(`${vectors.length} rows for ${buildings.length} buildings`);
@@ -348,3 +349,46 @@ export function measureReal(b: RealBuilding, curve: FloorPerHome): Measures {
   }
   return { ...shape, logHomes: Math.log(Math.max(1, homesWanted(b, curve))) };
 }
+
+/** A real building's DISTANCE_MEASURES vector, with the homes the curve asks for it. */
+export const realDistanceVector = (b: RealBuilding, curve: FloorPerHome): Float64Array =>
+  measureVector(measureReal(b, curve), DISTANCE_MEASURES);
+
+/** A massing's DISTANCE_MEASURES vector on a lot with its homes (`measureBuilding`). */
+export const massingDistanceVector = (m: Massing, lot: Lot, homes: number): Float64Array =>
+  measureVector(measureBuilding(m, lot, homes), DISTANCE_MEASURES);
+
+/** The tables the near-copy test reads, all of a library's. */
+export interface NearCopyTables {
+  floorPerHome: FloorPerHome;
+  scaler: Scaler;
+  nearCopy: NearCopy;
+}
+
+/**
+ * The near-copy test: two DISTANCE_MEASURES vectors closer than the library's near-copy
+ * distance. The judge's near-copies guard (`score.ts`) and the layout strategy both call it.
+ */
+export const nearCopyBetween = (
+  a: Float64Array,
+  b: Float64Array,
+  tables: Pick<NearCopyTables, 'scaler' | 'nearCopy'>
+): boolean => distanceBetween(a, b, tables.scaler) < tables.nearCopy.distance;
+
+/**
+ * Whether a massing on a lot, with its homes, is a near copy of one real building: the guard's
+ * test (`nearCopyBetween`) on the massing measured as the guard measures a simulated building
+ * and the building measured as the guard measures the library's.
+ */
+export const nearCopyOfBuilding = (
+  m: Massing,
+  lot: Lot,
+  homes: number,
+  b: RealBuilding,
+  tables: NearCopyTables
+): boolean =>
+  nearCopyBetween(
+    massingDistanceVector(m, lot, homes),
+    realDistanceVector(b, tables.floorPerHome),
+    tables
+  );
