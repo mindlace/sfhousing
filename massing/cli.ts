@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
@@ -38,7 +38,24 @@ import {
   readJudged,
   treeJudgedPath
 } from './pairs/judged';
-import { newPicksPath, readPicks, servePairs } from './pairs/server';
+import {
+  formsFromJudged,
+  formsFromRuns,
+  neighbourhoodsFromJudged,
+  neighbourhoodsFromPopulation,
+  newPicksPath,
+  readPicks,
+  servePairs,
+  type PairsState
+} from './pairs/server';
+import {
+  parseReading,
+  partnerReading,
+  readerReport,
+  readerReportLines,
+  readReading,
+  writeReading
+} from './pairs/readings';
 import { SHEET_BY_BAND } from './pairs/select';
 import { chromiumRenderer } from './lib/pictures';
 import { makeSpotSheet, shownLots, spotPictures, spotPicturesDir, SPOT_DIR } from './pairs/spot';
@@ -48,7 +65,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -407,15 +424,26 @@ async function pairs(flags: string[]): Promise<number> {
     console.error(`--strategies and --per-strategy go with --new\n${USAGE}`);
     return 2;
   }
+  const made = new Date().toISOString().slice(0, 10);
+  const sets = picksSets(PICKS_DIR);
+  if (!file && !fresh && sets.length) file = sets[sets.length - 1];
+  if (file && existsSync(file)) {
+    // a set that exists opens from its judged file: no population and no run file
+    const picks = readPicks(file);
+    const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
+    return await servePicks(file, picks, port, {
+      file,
+      formsOf: formsFromJudged(judged),
+      neighbourhoodOf: neighbourhoodsFromJudged(judged, picks)
+    });
+  }
   const pop = loadTreePopulation();
   const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
   const all = readRuns(join(massingCacheDir(), 'runs', run));
   const chosen = (id: string): boolean => !strategyIds || strategyIds.includes(id);
   const runs = all.runs.filter((r) => chosen(r.strategy));
   const scores = all.scores.filter((s) => chosen(s.strategy));
-  const sets = picksSets(PICKS_DIR);
-  const made = new Date().toISOString().slice(0, 10);
-  if (!file) file = !fresh && sets.length ? sets[sets.length - 1] : newPicksPath(PICKS_DIR, made);
+  file ??= newPicksPath(PICKS_DIR, made);
   const earlier = sets.filter((set) => set !== file);
   // a set made here keeps its shapes and the judge's scores beside it at once
   const picks = openPicksKept({
@@ -435,8 +463,22 @@ async function pairs(flags: string[]): Promise<number> {
     ]),
     byBand: perStrategy === 20 ? SHEET_BY_BAND : undefined
   });
+  return await servePicks(file, picks, port, {
+    file,
+    formsOf: formsFromRuns(pop, runs),
+    neighbourhoodOf: neighbourhoodsFromPopulation(pop)
+  });
+}
+
+/** Serves a set on the pairs page and keeps the process running until it is stopped. */
+async function servePicks(
+  file: string,
+  picks: ReturnType<typeof readPicks>,
+  port: number,
+  state: PairsState
+): Promise<number> {
   try {
-    await servePairs({ port, file, pop, runs });
+    await servePairs({ port, state });
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EADDRINUSE') {
       console.error(`port ${port} is taken: start with --port <n>`);
@@ -463,12 +505,71 @@ function findSet(name: string): string {
 }
 
 /**
+ * `spot take <set> --reader <name> [--model <id>] <file>` keeps a reader's reading of a set;
+ * `spot leads <set> --reader <name|partner>` prints how the reader did and its leads.
+ */
+function spotReading(sub: 'take' | 'leads', rest: string[], usage: string): number {
+  const [name, ...flags] = rest;
+  let reader: string | undefined;
+  let model: string | undefined;
+  const files: string[] = [];
+  for (let k = 0; k < flags.length; k++) {
+    const value = flags[k + 1];
+    if (flags[k] === '--reader' && value !== undefined && !value.startsWith('--'))
+      reader = flags[++k];
+    else if (
+      sub === 'take' &&
+      flags[k] === '--model' &&
+      value !== undefined &&
+      !value.startsWith('--')
+    )
+      model = flags[++k];
+    else if (sub === 'take' && !flags[k].startsWith('--')) files.push(flags[k]);
+    else {
+      console.error(usage);
+      return 2;
+    }
+  }
+  if (!name || name.startsWith('--') || !reader || (sub === 'take' ? files.length !== 1 : false)) {
+    console.error(usage);
+    return 2;
+  }
+  const file = findSet(name);
+  const picks = readPicks(file);
+  if (sub === 'take') {
+    if (!existsSync(files[0])) throw new CannotRun(`no reading file at ${files[0]}`);
+    const path = writeReading(file, {
+      set: basename(file),
+      reader,
+      model: model ?? null,
+      read: new Date().toISOString(),
+      picks: parseReading(readFileSync(files[0], 'utf8'), picks)
+    });
+    console.log(`the reading is kept in ${path}`);
+    return 0;
+  }
+  const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
+  const partner = reader === 'partner';
+  if (partner && picks.picks.length === 0) throw new CannotRun(`${basename(file)} holds no picks`);
+  const report = readerReport(
+    picks,
+    judged,
+    partner ? partnerReading(picks) : readReading(file, reader).picks,
+    !partner && picks.picks.length ? picks.picks : undefined
+  );
+  for (const line of readerReportLines(reader, report)) console.log(line);
+  return 0;
+}
+
+/**
  * `spot sheet <strategy> [--group <g>]` makes a sheet of 20 blind pairs of one strategy's seed-0
  * run and draws its pictures; `spot pictures <set>` draws any set's pictures again.
  */
 async function spot(flags: string[]): Promise<number> {
   const [sub, ...rest] = flags;
-  const usage = `spot takes: sheet <strategy> [--group <g>] | pictures <set>\n${USAGE}`;
+  const usage =
+    `spot takes: sheet <strategy> [--group <g>] | pictures <set> | ` +
+    `take <set> --reader <name> [--model <id>] <file> | leads <set> --reader <name|partner>\n${USAGE}`;
   const render = async (file: string, picks: ReturnType<typeof readPicks>): Promise<void> => {
     const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
     const folder = spotPicturesDir(file);
@@ -489,6 +590,7 @@ async function spot(flags: string[]): Promise<number> {
     await render(file, readPicks(file));
     return 0;
   }
+  if (sub === 'take' || sub === 'leads') return spotReading(sub, rest, usage);
   const id = rest[0];
   let group: number | null = null;
   if (sub !== 'sheet' || !id || id.startsWith('--')) {

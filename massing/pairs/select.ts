@@ -25,6 +25,8 @@ export const CHOICES: readonly Choice[] = ['left', 'right', 'cant-tell'];
 export interface Pick {
   pair: string;
   choice: Choice;
+  /** One line, 200 characters at most. */
+  reason?: string;
 }
 
 export interface PicksFile {

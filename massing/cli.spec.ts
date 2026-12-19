@@ -164,6 +164,13 @@ describe('the massing judge command line', () => {
       ['spot', 'sheet', 'refit', '--group', '9'],
       ['spot', 'sheet', 'refit', '--fast'],
       ['spot', 'pictures'],
+      ['spot', 'take'],
+      ['spot', 'take', 'set.json', '--reader', 'x'],
+      ['spot', 'take', 'set.json', 'file.txt'],
+      ['spot', 'take', 'set.json', '--reader', 'x', '--fast', 'file.txt'],
+      ['spot', 'leads'],
+      ['spot', 'leads', 'set.json'],
+      ['spot', 'leads', 'set.json', '--reader', 'x', 'extra'],
       ['pairs', '--new', '--per-strategy', '15'],
       ['pairs', '--new', '--strategies', 'nope'],
       ['pairs', '--per-strategy', '20']
