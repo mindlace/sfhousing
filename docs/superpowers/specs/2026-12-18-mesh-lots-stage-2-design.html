@@ -32,7 +32,7 @@
       <h3>Non-goals</h3>
       <ul>
         <li>Removing deck.gl. It keeps the stage bars, the halos, height limits and lid walls, the brush ring, the debug boundaries, and the lot looks that are lines, marks or text (see <a href="#sec-looks">Lot looks</a>).</li>
-        <li>Fixing deck's draw after a WebGL context restore (the stage 1 known gap). It narrows to the overlays that stay on deck.</li>
+        <li>Fixing deck's draw after a WebGL context restore (the stage 1 known gap; owner, 2026-12-18). It narrows to the overlays that stay on deck.</li>
         <li>Sourcing or authoring any model: landmark, project or construction. The slots ship empty.</li>
         <li>Animation beyond what the timeline draws today.</li>
         <li>Any change to what the simulation or the history computes, or to <code>TimelineUpdate</code>, <code>TimedPackedCell</code>, <code>PackedCell</code> or <code>LotLooks</code> as wire formats.</li>
@@ -249,7 +249,7 @@
         <li><strong>Writer's call (builder check): one key, the project id.</strong> <code>assignProjectModel</code> keys by project id on every page. On the history page a slot id is a building slot (the thing's id, then <code>#2</code>, <code>#3</code>, <code>slotId</code> in <code>src/lib/history/feed.ts</code>); <code>SimBuildings</code> maps a project id to all its slots through the feed's <code>slotOf</code>, and the model stands in for every slot of that project.</li>
         <li>Default anchor: the project's pick parcel's centre. Placement takes the stage 1 options (anchor, bearing, scale).</li>
         <li>The dev hook gains <code>models.assignProject(projectId, url)</code> and <code>models.setConstruction(url)</code>; e2e uses them with the synthetic model.</li>
-        <li><strong>Writer's call:</strong> a project model shows whatever revision the simulation builds. Whether it should give way to the massing when a policy changes the project's size is an <a href="#sec-questions">owner question</a>.</li>
+        <li><strong>Owner decision (2026-12-18):</strong> a pipeline project's real model keeps standing in when a policy changes its size. There is no revision-against-model branch; the card still reports the simulation's numbers.</li>
       </ul>
     </section>
 
@@ -277,7 +277,7 @@
       <h3>Context loss</h3>
       <ul>
         <li><code>SimBuildings</code> keeps every cell's CPU vertex and index arrays and the rows, so on restore the layer re-uploads them with the tiles; nothing is re-asked of the producers. Writer's call: memory over a resync, because the history's one install takes seconds and a resync would replay it.</li>
-        <li>Deck's overlays still draw nothing after a restore; the <code>test.fail()</code> in <code>e2e/map.spec.ts</code> moves to an overlay (the bars).</li>
+        <li><strong>Owner decision (2026-12-18):</strong> deck's failure to draw after a restore stays a known gap in stage 2. The <code>test.fail()</code> in <code>e2e/map.spec.ts</code> moves to a remaining deck overlay (the bars), and <code>docs/dev/mesh-lots.md</code> records the gap.</li>
       </ul>
     </section>
 
@@ -313,8 +313,7 @@
 
   <section id="sec-questions">
     <h2>Open questions for the owner</h2>
-    <aside data-kind="question"><strong>Project models under a policy</strong> When a policy changes a pipeline project's size (more stories, more homes), should its real model still stand in, or should the generated massing show in its place? This spec shows the model whatever the revision.</aside>
-    <aside data-kind="question"><strong>Deck after a context restore</strong> The bars, halos, marks and tags will still vanish after a WebGL context restore. Fix that in stage 2 (a deck-side fix, scope beyond buildings), or leave it as a known gap?</aside>
+    <p>None. The owner answered both on 2026-12-18 (see <a href="#sec-owner">Owner decisions</a>).</p>
   </section>
 
   <section id="sec-decisions">
@@ -324,6 +323,8 @@
       <ul>
         <li>Scope 2: simulated buildings and lot looks move; deck keeps bars, halos, limits and the brush ring.</li>
         <li>Approach B: stage dates per project in a texture; a date-only change rewrites a row.</li>
+        <li>2026-12-18: a pipeline project's real model keeps standing in when a policy changes its size; the card reports the simulation's numbers.</li>
+        <li>2026-12-18: deck's context-restore failure stays a known gap; the <code>test.fail()</code> moves to the bars and <code>docs/dev/mesh-lots.md</code> records it.</li>
         <li>Carried from stage 1: fog only hides the draw edge; pan bar 33.3 ms; timeline cases 16.7 ms; model content out of scope, slots in.</li>
       </ul>
     </section>
@@ -338,7 +339,7 @@
         <li>No zoom fade on simulated parts and looks; only the fog band (builder check).</li>
         <li>Project models keyed by project id; history maps it to its slots (builder check).</li>
         <li>Lot looks: sand, slab and stalled floors move; lines, marks and tags stay on deck.</li>
-        <li>Project model shows any revision; one construction model for all.</li>
+        <li>One construction model for all.</li>
         <li>One pick pass, nearest fragment wins; top id bit for project rows.</li>
         <li>Slices by upload bytes, not cell counts.</li>
         <li>CPU copies kept for context restore.</li>
