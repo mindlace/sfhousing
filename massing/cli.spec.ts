@@ -131,4 +131,18 @@ describe('the massing judge command line', () => {
     expect(await main(['proof', '--checks'])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--checks needs a value');
   });
+
+  it('refuses proof --file without check 4', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['proof', '--checks', '1', '--file', 'x.json'])).toBe(2);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it('exits 2 when --file has no value, or --rejudge goes with another flag it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['proof', '--checks', '4', '--file'])).toBe(2);
+    expect(await main(['pairs', 'keep', '--rejudge', '--fast'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--file needs a value');
+  });
 });

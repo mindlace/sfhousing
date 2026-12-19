@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Interval } from '../judge/bootstrap';
 import type { JudgeRow } from '../judge/forest';
@@ -14,7 +14,7 @@ import { area, ringArea, union } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { checkControl, checkDamage, checkToday, partnerCheck, proofCommand } from './checks';
 import { checkPartner } from '../pairs/agreement';
-import { keepJudged, type JudgedFile } from '../pairs/judged';
+import { keepJudged, keepRejudged, type JudgedFile } from '../pairs/judged';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
 import { newestFinishedPicks } from '../pairs/sets';
 import { openPicks } from '../pairs/server';
@@ -411,5 +411,50 @@ describe('check 4 and the judged file', () => {
     expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
     expect(() => partnerCheck(file, TREE)).toThrow(/pair 1's kept shapes are not/);
     expect(picks.pairs).toHaveLength(40);
+  });
+
+  it('checks the partner against the tree judge when its judged file is kept', () => {
+    const { file } = finishedSet();
+    keepRejudged({
+      picksFile: file,
+      pop,
+      runs,
+      scores,
+      measuresKey: 'feedf00d',
+      seed: 0,
+      commit: COMMIT
+    });
+    const result = partnerCheck(file, { populationKey: pop.key, measuresKey: 'feedf00d' });
+    expect(result.unchecked).toBeUndefined();
+    expect(result.lines[0]).toMatch(/measures feedf00d/);
+    // another tree's measures read the set's own file, and say so
+    expect(partnerCheck(file, TREE).lines[0]).toMatch(/measures measures0/);
+  });
+
+  it('runs check 4 on the set named, not the newest', async () => {
+    const older = finishedSet();
+    const newer = finishedSet();
+    const lines: string[] = [];
+    const code = await proofCommand({
+      cacheDir: '/nonexistent-massing-cache',
+      checks: [4],
+      picksDir: newer.picksDir,
+      picksFile: older.file,
+      tree: TREE,
+      out: (l) => lines.push(l)
+    });
+    expect(code).toBe(0);
+    expect(lines.join('\n')).toContain(basename(older.file));
+    expect(lines[0]).toBe(`check 4 reads ${basename(older.file)}`);
+  });
+
+  it('cannot run check 4 on a set that is not there, or --file without check 4', async () => {
+    const out = () => {};
+    await expect(
+      proofCommand({ cacheDir: '/x', checks: [4], picksFile: '/nonexistent/set.json', out })
+    ).rejects.toBeInstanceOf(CannotRun);
+    await expect(
+      proofCommand({ cacheDir: '/x', checks: [1], picksFile: 'x.json', out })
+    ).rejects.toBeInstanceOf(CannotRun);
   });
 });

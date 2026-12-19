@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { readLock } from '../../pipeline/lib/lock';
 import { checkPartner } from '../pairs/agreement';
-import { judgedPath, judgedScores, readJudged } from '../pairs/judged';
+import { judgedScores, readJudged, treeJudgedPath } from '../pairs/judged';
 import { readPicks } from '../pairs/server';
 import { newestFinishedPicks } from '../pairs/sets';
 import { measuresKey } from '../judge/measures-key';
@@ -209,7 +209,7 @@ const judgeOf = (keys: TreeKeys): string =>
  */
 export function partnerCheck(picksFile: string, tree: TreeKeys): CheckResult {
   const picks = readPicks(picksFile);
-  const path = judgedPath(picksFile);
+  const path = treeJudgedPath(picksFile, tree.measuresKey);
   if (!existsSync(path))
     throw new CannotRun(
       `check 4 reads the shapes the partner judged from ${path}, and there is none: ` +
@@ -244,6 +244,8 @@ export async function proofCommand(opts: {
   checks?: number[];
   /** Where the partner's picks are, for check 4. */
   picksDir?: string;
+  /** Check 4 on this set (any folder) instead of the newest finished set under picksDir. */
+  picksFile?: string;
   /** The tree's judge, for check 4: read from the lock and the measures when not given. */
   tree?: TreeKeys;
   out: (l: string) => void;
@@ -251,9 +253,14 @@ export async function proofCommand(opts: {
   const named = opts.checks ?? DEFAULT_CHECKS;
   const unknown = named.filter((c) => ![1, 2, 3, 4].includes(c));
   if (unknown.length) throw new CannotRun(`no check ${unknown.join(', ')}: checks are 1 to 4`);
+  if (opts.picksFile !== undefined && !named.includes(4))
+    throw new CannotRun('--file names the set check 4 reads: it goes with --checks 4');
+  if (opts.picksFile !== undefined && !existsSync(opts.picksFile))
+    throw new CannotRun(`no set of picks at ${opts.picksFile}`);
   const picksFile = named.includes(4)
-    ? newestFinishedPicks(opts.picksDir ?? PICKS_DIR, STRATEGY_SOURCE)
+    ? (opts.picksFile ?? newestFinishedPicks(opts.picksDir ?? PICKS_DIR, STRATEGY_SOURCE))
     : null;
+  if (opts.picksFile !== undefined) opts.out(`check 4 reads ${basename(opts.picksFile)}`);
   if (!opts.checks) opts.out('checks 1 to 3 run: check 4 needs --checks 4');
   // check 4 reads only the picks and their judged file: no population is loaded for it alone
   const pop = named.some((c) => c !== 4) ? loadCurrentPopulation(opts.cacheDir) : null;

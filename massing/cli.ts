@@ -31,7 +31,7 @@ import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
 import { runFileName, runsDirName } from './judge/run-files';
 import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
-import { keepJudged, openPicksKept } from './pairs/judged';
+import { keepJudged, keepRejudged, openPicksKept } from './pairs/judged';
 import { newPicksPath, readPicks, servePairs } from './pairs/server';
 import { picksSets } from './pairs/sets';
 
@@ -39,7 +39,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -213,6 +213,7 @@ async function score(flags: string[]): Promise<number> {
 
 async function proof(flags: string[]): Promise<number> {
   let checks: number[] | undefined;
+  let picksFile: string | undefined;
   for (let k = 0; k < flags.length; k++) {
     if (flags[k] === '--checks') {
       const value = flags[k + 1];
@@ -226,12 +227,29 @@ async function proof(flags: string[]): Promise<number> {
         console.error(`--checks takes numbers such as 1,2,3\n${USAGE}`);
         return 2;
       }
+    } else if (flags[k] === '--file') {
+      const value = flags[k + 1];
+      if (value === undefined || value.startsWith('--')) {
+        console.error(`--file needs a value, the set of picks check 4 reads\n${USAGE}`);
+        return 2;
+      }
+      k++;
+      picksFile = resolve(value);
     } else {
       console.error(`unknown flag: ${flags[k]}\n${USAGE}`);
       return 2;
     }
   }
-  return proofCommand({ cacheDir: massingCacheDir(), checks, out: (line) => console.log(line) });
+  if (picksFile !== undefined && !checks?.includes(4)) {
+    console.error(`--file names the set check 4 reads: it goes with --checks 4\n${USAGE}`);
+    return 2;
+  }
+  return proofCommand({
+    cacheDir: massingCacheDir(),
+    checks,
+    picksFile,
+    out: (line) => console.log(line)
+  });
 }
 
 /**
@@ -288,16 +306,19 @@ const loadTreePopulation = () =>
   loadPopulation(massingCacheDir(), populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION));
 
 /**
- * `pairs keep [--file <path>]`: writes the judged file of a set (the newest by default) from the
- * run files it was made on, once; refused when they no longer give its pairs.
+ * `pairs keep [--rejudge] [--file <path>]`: writes the judged file of a set (the newest by
+ * default) from the run files it was made on, once; refused when they no longer give its pairs.
+ * `--rejudge` writes the set's file for the tree's measures from the tree's seed-0 runs.
  */
 function keep(flags: string[]): number {
   let file: string | undefined;
+  let rejudge = false;
   for (let k = 0; k < flags.length; k++) {
-    if (flags[k] === '--file' && flags[k + 1] !== undefined && !flags[k + 1].startsWith('--'))
+    if (flags[k] === '--rejudge') rejudge = true;
+    else if (flags[k] === '--file' && flags[k + 1] !== undefined && !flags[k + 1].startsWith('--'))
       file = resolve(flags[++k]);
     else {
-      console.error(`pairs keep takes: [--file <path>]\n${USAGE}`);
+      console.error(`pairs keep takes: [--rejudge] [--file <path>]\n${USAGE}`);
       return 2;
     }
   }
@@ -305,8 +326,12 @@ function keep(flags: string[]): number {
   file ??= sets[sets.length - 1];
   if (!file || !existsSync(file)) throw new CannotRun(`no set of picks at ${file ?? PICKS_DIR}`);
   const pop = loadTreePopulation();
-  const { runs, scores } = readRuns(readPicks(file).run);
-  const path = keepJudged({
+  const keepFile = rejudge ? keepRejudged : keepJudged;
+  // a rejudge reads the tree's own seed-0 runs; the first judge's file reads the picks' runs
+  const { runs, scores } = readRuns(
+    rejudge ? runsDirName(pop.key, measuresKey(), PAIRS_RUN_SEED) : readPicks(file).run
+  );
+  const path = keepFile({
     picksFile: file,
     pop,
     runs,
