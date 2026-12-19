@@ -1,5 +1,6 @@
 import type { Pt } from '../geom/frame';
 import type { Lot } from '../population/types';
+import { byPosition, keptVertices } from './simplify';
 import type { LabelledLot, Side, SideLabel, SideRole } from './types';
 
 /**
@@ -13,6 +14,9 @@ import type { LabelledLot, Side, SideLabel, SideRole } from './types';
  *   opposite the street are rear, up to this far off the back.
  * - `gapPieceM`: an unflagged piece shorter than this between two flagged, nearly collinear
  *   pieces is part of the street.
+ * - `kinkM`: turns are measured on the outline with kinks under this taken out: a vertex within
+ *   this of the line through its neighbours, or at the end of an edge shorter than this, carries
+ *   no turn; each edge takes the side of the simplified edge it lies along.
  * - `minEdgeM`: a shorter edge joins the side before it.
  */
 export const SIDES = {
@@ -21,6 +25,7 @@ export const SIDES = {
   rearFacingDeg: 45,
   rearFallbackDeg: 70,
   gapPieceM: 2,
+  kinkM: 0.25,
   minEdgeM: 0.05
 } as const;
 
@@ -56,12 +61,6 @@ interface EdgeFacts {
   middle: Pt;
 }
 
-/** Orders points by position alone, so a tie never depends on where the ring starts. */
-const byPosition = (a: Pt, b: Pt): number => {
-  const dy = Math.round(a[1] * 1e6) - Math.round(b[1] * 1e6);
-  return dy !== 0 ? dy : Math.round(a[0] * 1e6) - Math.round(b[0] * 1e6);
-};
-
 function pathOf(lot: Lot, edges: number[]): Pt[] {
   const count = lot.outer.length;
   const path: Pt[] = [];
@@ -89,11 +88,6 @@ export function labelSides(lot: Lot): LabelledLot {
       middle: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     };
   });
-  // the real edges, in ring order; a short one belongs to the real edge before it
-  const real: number[] = [];
-  facts.forEach((fact, k) => {
-    if (fact.lengthM >= SIDES.minEdgeM) real.push(k);
-  });
   const whole = (): LabelledLot => {
     const edges = lot.outer.map((_, k) => k);
     const side: Side = {
@@ -107,61 +101,86 @@ export function labelSides(lot: Lot): LabelledLot {
     };
     return { lot, sides: count === 0 ? [] : [side] };
   };
-  if (real.length < 2) return whole();
-  const m = real.length;
+  // the outline with its kinks taken out: each simplified edge covers the original edges
+  // between its two kept vertices
+  const kept = keptVertices(lot.outer, true, SIDES.kinkM);
+  if (kept.length < 2) return whole();
+  const m = kept.length;
   const at = (j: number): number => ((j % m) + m) % m;
+  const covers = kept.map((from, j) => {
+    const to = kept[at(j + 1)];
+    const edges: number[] = [];
+    for (let k = from; edges.length === 0 || k % count !== to; k++) edges.push(k % count);
+    return edges;
+  });
+  const units: EdgeFacts[] = kept.map((from, j) => {
+    const a = lot.outer[from];
+    const b = lot.outer[kept[at(j + 1)]];
+    const lengthM = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return {
+      lengthM,
+      direction: lengthM === 0 ? [0, 0] : [(b[0] - a[0]) / lengthM, (b[1] - a[1]) / lengthM],
+      middle: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    };
+  });
 
-  // the street flags of the real edges; with none, the longest edge, ties by position
-  let street = real.map((k) => Boolean(lot.streetSides[k]));
+  // the street flag of a simplified edge: street for at least half of the length it covers
+  let street = covers.map((edges) => {
+    let flagged = 0;
+    let total = 0;
+    for (const k of edges) {
+      total += facts[k].lengthM;
+      if (lot.streetSides[k]) flagged += facts[k].lengthM;
+    }
+    return total > 0 ? flagged * 2 >= total : edges.some((k) => Boolean(lot.streetSides[k]));
+  });
   let referenceEdge = -1;
   if (!street.some(Boolean)) {
-    const longest = Math.max(...real.map((k) => facts[k].lengthM));
-    const tied = real.filter((k) => facts[k].lengthM >= longest - EPSILON);
-    referenceEdge = tied.sort((a, b) => byPosition(facts[a].middle, facts[b].middle))[0];
-    street = real.map((k) => k === referenceEdge);
+    const longest = Math.max(...units.map((u) => u.lengthM));
+    const tied = units.map((_, j) => j).filter((j) => units[j].lengthM >= longest - EPSILON);
+    referenceEdge = tied.sort((a, b) => byPosition(units[a].middle, units[b].middle))[0];
+    street = units.map((_, j) => j === referenceEdge);
   } else {
     // a short unflagged piece between two flagged, nearly collinear ones is street too
     const flagged = street;
     street = flagged.map((flag, j) => {
-      if (flag || facts[real[j]].lengthM >= SIDES.gapPieceM) return flag;
-      const before = facts[real[at(j - 1)]];
-      const after = facts[real[at(j + 1)]];
+      if (flag || units[j].lengthM >= SIDES.gapPieceM) return flag;
       return (
         flagged[at(j - 1)] &&
         flagged[at(j + 1)] &&
-        angleBetweenDeg(before.direction, after.direction) < SIDES.sideTurnDeg
+        angleBetweenDeg(units[at(j - 1)].direction, units[at(j + 1)].direction) < SIDES.sideTurnDeg
       );
     });
   }
 
   // normals in the frame turned so that the street's is the frame's front (0, -1)
   const reference: Pt =
-    referenceEdge >= 0 ? outwardOf(facts[referenceEdge].direction) : FRONT_NORMAL;
+    referenceEdge >= 0 ? outwardOf(units[referenceEdge].direction) : FRONT_NORMAL;
   const turnToFront = (n: Pt): Pt => [
     n[0] * -reference[1] + n[1] * reference[0],
     n[0] * -reference[0] + n[1] * -reference[1]
   ];
-  const edgeNormal = real.map((k) => turnToFront(outwardOf(facts[k].direction)));
+  const edgeNormal = units.map((u) => turnToFront(outwardOf(u.direction)));
 
   // rear edges: facing the back squarely, else the non-street ones most nearly opposite the street
   const angleToBack = edgeNormal.map((n) => angleBetweenDeg(n, [0, 1]));
-  let rear = real.map((_, j) => !street[j] && angleToBack[j] <= SIDES.rearFacingDeg + 1e-6);
+  let rear = units.map((_, j) => !street[j] && angleToBack[j] <= SIDES.rearFacingDeg + 1e-6);
   if (!rear.some(Boolean)) {
-    const open = real.map((_, j) => j).filter((j) => !street[j]);
-    const long = open.filter((j) => facts[real[j]].lengthM >= REAR_MIN_EDGE_M);
+    const open = units.map((_, j) => j).filter((j) => !street[j]);
+    const long = open.filter((j) => units[j].lengthM >= REAR_MIN_EDGE_M);
     const pool = long.length > 0 ? long : open;
     const best = Math.min(...pool.map((j) => angleToBack[j]));
     if (best <= SIDES.rearFallbackDeg) {
-      rear = real.map((_, j) => pool.includes(j) && angleToBack[j] <= best + REAR_SPREAD_DEG);
+      rear = units.map((_, j) => pool.includes(j) && angleToBack[j] <= best + REAR_SPREAD_DEG);
     }
   }
 
-  // cut before real edge j: the label changes, or a corner is turned there
-  const cut = real.map((_, j) => street[j] !== street[at(j - 1)] || rear[j] !== rear[at(j - 1)]);
-  const vertexAt = (j: number): Pt => lot.outer[real[j]];
-  const turn = real.map((k, j) => {
-    const [ax, ay] = facts[real[at(j - 1)]].direction;
-    const [bx, by] = facts[k].direction;
+  // cut before simplified edge j: the label changes, or a corner is turned there
+  const cut = units.map((_, j) => street[j] !== street[at(j - 1)] || rear[j] !== rear[at(j - 1)]);
+  const vertexAt = (j: number): Pt => lot.outer[kept[j]];
+  const turn = units.map((u, j) => {
+    const [ax, ay] = units[at(j - 1)].direction;
+    const [bx, by] = u.direction;
     return (Math.atan2(ax * by - ay * bx, ax * bx + ay * by) * 180 * outwardTurn) / Math.PI;
   });
   // a vertex that turns far enough by itself is a corner outright
@@ -170,16 +189,16 @@ export function labelSides(lot: Lot): LabelledLot {
   });
   // vertices each turning less, linked by a window that turns far enough in all, make one corner;
   // a window never reaches over a cut
-  const parent = real.map((_, j) => j);
+  const parent = units.map((_, j) => j);
   const root = (j: number): number => (parent[j] === j ? j : (parent[j] = root(parent[j])));
-  const marked = real.map(() => false);
+  const marked = units.map(() => false);
   for (let i = 0; i < m; i++) {
     if (cut[i]) continue;
     let sum = turn[i];
     let along = 0;
     for (let len = 0; len < m; len++) {
       if (len > 0) {
-        along += facts[real[at(i + len - 1)]].lengthM;
+        along += units[at(i + len - 1)].lengthM;
         if (along > SIDES.cornerWindowM || cut[at(i + len)]) break;
         sum += turn[at(i + len)];
       }
@@ -201,42 +220,39 @@ export function labelSides(lot: Lot): LabelledLot {
   for (const unordered of groups.values()) {
     const head = unordered.findIndex((v) => !unordered.includes(at(v - 1)));
     const members = head > 0 ? [...unordered.slice(head), ...unordered.slice(0, head)] : unordered;
-    if (!members.some((v) => cut[v])) {
-      const total = members.reduce((sum, v) => sum + Math.abs(turn[v]), 0);
-      let before = 0;
-      let best = members[0];
-      let bestImbalance = Infinity;
-      for (const v of members) {
-        const imbalance = Math.abs(2 * before + Math.abs(turn[v]) - total);
-        const better =
-          imbalance < bestImbalance - 1e-6 ||
-          (Math.abs(imbalance - bestImbalance) <= 1e-6 &&
-            byPosition(vertexAt(v), vertexAt(best)) < 0);
-        if (better) {
-          best = v;
-          bestImbalance = imbalance;
-        }
-        before += Math.abs(turn[v]);
+    const total = members.reduce((sum, v) => sum + Math.abs(turn[v]), 0);
+    let before = 0;
+    let best = members[0];
+    let bestImbalance = Infinity;
+    for (const v of members) {
+      const imbalance = Math.abs(2 * before + Math.abs(turn[v]) - total);
+      const better =
+        imbalance < bestImbalance - 1e-6 ||
+        (Math.abs(imbalance - bestImbalance) <= 1e-6 &&
+          byPosition(vertexAt(v), vertexAt(best)) < 0);
+      if (better) {
+        best = v;
+        bestImbalance = imbalance;
       }
-      cut[best] = true;
+      before += Math.abs(turn[v]);
     }
+    cut[best] = true;
   }
 
-  // the runs: from each cut to the next, the short edges with the real edge before them
-  const startReal = cut.findIndex(Boolean);
-  const labelOf = new Map<number, number>();
-  real.forEach((k, j) => labelOf.set(k, j));
+  // the runs: from each cut to the next, the original edges the simplified edges cover
+  const firstUnit = Math.max(0, cut.findIndex(Boolean));
   const runs: number[][] = [];
-  const firstEdge = startReal >= 0 ? real[startReal] : 0;
-  for (let step = 0; step < count; step++) {
-    const k = (firstEdge + step) % count;
-    const j = labelOf.get(k);
-    if (runs.length === 0 || (j !== undefined && cut[j])) runs.push([k]);
-    else runs[runs.length - 1].push(k);
+  const runUnit: number[] = [];
+  for (let step = 0; step < m; step++) {
+    const j = (firstUnit + step) % m;
+    if (runs.length === 0 || cut[j]) {
+      runs.push([...covers[j]]);
+      runUnit.push(j);
+    } else runs[runs.length - 1].push(...covers[j]);
   }
 
-  const sides: Side[] = runs.map((edges) => {
-    const j = labelOf.get(edges[0])!;
+  const sides: Side[] = runs.map((edges, r) => {
+    const j = runUnit[r];
     const path = pathOf(lot, edges);
     let sum: Pt = [0, 0];
     let lengthM = 0;

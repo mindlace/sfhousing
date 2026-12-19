@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Lot } from '../population/types';
 import {
   bentLot,
+  bumpLot,
   chamferedNarrowLot,
   islandLot,
   narrowCornerLot,
@@ -23,9 +24,11 @@ import {
   rowLot,
   sCurveLot,
   slantedBackLot,
+  spikeLot,
+  steppedFrontLot,
   throughLot
 } from '../test/fixtures';
-import { labelSides } from './label';
+import { SIDES, labelSides } from './label';
 import { patternOf } from './patterns';
 
 const labelsOf = (fixture: Parameters<typeof lotOf>[0]) =>
@@ -140,6 +143,17 @@ describe('labelSides', () => {
     expect(patternOf(labelled)).toBe('curved');
   });
 
+  it('takes small kinks out of the frontage', () => {
+    const streets = (fixture: Parameters<typeof lotOf>[0]) =>
+      labelSides(lotOf(fixture)).sides.filter((s) => s.label === 'street');
+    expect(streets(spikeLot())).toHaveLength(1);
+    expect(patternOf(labelSides(lotOf(spikeLot())))).toBe('mid-block');
+    expect(streets(bumpLot())).toHaveLength(1);
+    expect(patternOf(labelSides(lotOf(bumpLot())))).toBe('mid-block');
+    expect(streets(steppedFrontLot(0.2))).toHaveLength(1);
+    expect(streets(steppedFrontLot(1)).length).toBeGreaterThan(1);
+  });
+
   it('cuts every 90 degree turn of a lot with a tab', () => {
     expect(labelSides(lotOf(tabLot())).sides).toHaveLength(8);
   });
@@ -185,6 +199,11 @@ describe('labelSides does not depend on the ring', () => {
     lotOf(tinyCornerLot()),
     lotOf(islandLot()),
     lotOf(tabLot()),
+    lotOf(spikeLot()),
+    lotOf(bumpLot()),
+    lotOf(steppedFrontLot(0.2)),
+    lotOf(steppedFrontLot(1)),
+    lotOf(sCurveLot()),
     fallbackLot(),
     repeatedPointLot()
   ];
@@ -204,6 +223,14 @@ describe('labelSides does not depend on the ring', () => {
     const streetSides = outer.map((_, m) => lot.streetSides[(((n - 2 - m) % n) + n) % n]);
     return { ...lot, outer, rings: [outer], streetSides };
   };
+
+  it('gives no side shorter than the kink size', () => {
+    for (const lot of lots()) {
+      for (const side of labelSides(lot).sides) {
+        expect(side.lengthM === 0 || side.lengthM >= SIDES.kinkM, `${lot.id}`).toBe(true);
+      }
+    }
+  });
 
   it('gives the same sides for every start vertex', () => {
     for (const lot of lots()) {

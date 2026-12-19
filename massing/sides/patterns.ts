@@ -1,4 +1,6 @@
 import type { Pt } from '../geom/frame';
+import { SIDES } from './label';
+import { keptVertices } from './simplify';
 import type { LabelledLot, Side } from './types';
 
 export type LotPattern = 'mid-block' | 'corner' | 'through' | 'curved' | 'flag' | 'fallback';
@@ -12,8 +14,9 @@ const SHOULDER_BEHIND_M = 5;
 /** How far a shoulder may reach over the pole's edge and still stand beside the pole. */
 const BESIDE_M = 0.5;
 
-/** How far the heading swings along the path, in degrees: an S-curve counts, a zig-zag does not. */
-function swingDeg(path: readonly Pt[]): number {
+/** How far the heading swings along the path, kinks taken out, in degrees: an S-curve counts, a zig-zag does not. */
+function swingDeg(raw: readonly Pt[]): number {
+  const path = keptVertices(raw, false, SIDES.kinkM).map((k) => raw[k]);
   let running = 0;
   let low = 0;
   let high = 0;

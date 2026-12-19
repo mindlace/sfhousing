@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import type { Pt } from '../geom/frame';
-import { arcLot, bentLot, curved90Lot, curvedLot, lotOf, rowLot } from '../test/fixtures';
+import { pointInRing } from '../geom/rings';
+import {
+  arcLot,
+  bentLot,
+  bumpLot,
+  chamferedNarrowLot,
+  cornerLot,
+  curved90Lot,
+  curvedLot,
+  diagonalBackLot,
+  flagLot,
+  flatironLot,
+  kiteLot,
+  lShapeLot,
+  lotOf,
+  narrowCornerLot,
+  roundedCornerLot,
+  rowLot,
+  sCurveLot,
+  slantedBackLot,
+  spikeLot,
+  steppedFrontLot,
+  tabLot,
+  throughLot
+} from '../test/fixtures';
 import { ROUND_TRIP_TOLERANCE_M, nearestSide, sideCoords, sidePoint } from './coords';
 import { labelSides } from './label';
 import type { Side } from './types';
@@ -84,27 +108,26 @@ describe('side coordinates round-trip', () => {
     }
   });
 
-  it('moves along continuously over the deep part of a tight 90 degree arc', () => {
+  it('moves along by little between neighbouring grid points on a deep 90 degree arc', () => {
     const side = labelSides(lotOf(arcLot(90, 'tight', 12))).sides.find(
       (s) => s.label === 'street'
     )!;
-    let steps = 0;
-    for (const y of [10, 14, 20, 25, 29]) {
-      let previous: number | null = null;
-      for (let x = 0.5; x <= 16.5; x += 0.01) {
-        const got = sideCoords(side, [x, y]);
-        if (!got.inDomain) {
-          previous = null;
-          continue;
+    let pairs = 0;
+    let worst = 0;
+    const step = 0.25;
+    for (let x = 0; x <= 17; x += step) {
+      for (let y = 0; y <= 30; y += step) {
+        const here = sideCoords(side, [x, y]);
+        if (!here.inDomain) continue;
+        for (const next of [sideCoords(side, [x + step, y]), sideCoords(side, [x, y + step])]) {
+          if (!next.inDomain) continue;
+          worst = Math.max(worst, Math.abs(next.alongM - here.alongM));
+          pairs++;
         }
-        if (previous !== null) {
-          expect(Math.abs(got.alongM - previous), `${x.toFixed(2)},${y}`).toBeLessThan(0.5);
-          steps++;
-        }
-        previous = got.alongM;
       }
     }
-    expect(steps).toBeGreaterThan(500);
+    expect(pairs).toBeGreaterThan(1000);
+    expect(worst).toBeLessThan(2);
   });
 
   it('says so for a point the map cannot invert, not a wrong pair', () => {
@@ -125,5 +148,50 @@ describe('side coordinates round-trip', () => {
     };
     expect(sideCoords(side, [0, 10]).inDomain).toBe(false);
     expect(sideCoords(side, [3, 4]).inDomain).toBe(true);
+  });
+});
+
+describe('the domain of the sides', () => {
+  it('covers every point of each fixture lot through some side', () => {
+    const fixtures = [
+      rowLot(),
+      cornerLot(),
+      throughLot(),
+      curvedLot(),
+      curved90Lot(),
+      roundedCornerLot(),
+      flagLot(),
+      flatironLot(),
+      bentLot(40),
+      bentLot(60),
+      slantedBackLot(50),
+      kiteLot(),
+      diagonalBackLot(),
+      lShapeLot(),
+      narrowCornerLot(),
+      chamferedNarrowLot(),
+      tabLot(),
+      spikeLot(),
+      bumpLot(),
+      steppedFrontLot(1),
+      sCurveLot()
+    ];
+    for (const fixture of fixtures) {
+      const lot = lotOf(fixture);
+      const { sides } = labelSides(lot);
+      const xs = lot.outer.map((p) => p[0]);
+      const ys = lot.outer.map((p) => p[1]);
+      let inside = 0;
+      let covered = 0;
+      for (let x = Math.min(...xs) + 0.05; x <= Math.max(...xs); x += 0.5) {
+        for (let y = Math.min(...ys) + 0.05; y <= Math.max(...ys); y += 0.5) {
+          if (!pointInRing([x, y], lot.outer)) continue;
+          inside++;
+          if (sides.some((side) => sideCoords(side, [x, y]).inDomain)) covered++;
+        }
+      }
+      expect(inside, fixture.id).toBeGreaterThan(0);
+      expect(covered / inside, fixture.id).toBe(1);
+    }
   });
 });

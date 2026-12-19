@@ -158,6 +158,55 @@ export const sCurveLot = (): FixtureLot => {
   );
 };
 
+/** A 20 by 30 m lot whose front carries a 0.2 m spike into the lot, the street on all of it. */
+export const spikeLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [9.9, 0],
+    [10, 0.2],
+    [10.1, 0],
+    [20, 0],
+    [20, 30],
+    [0, 30]
+  ];
+  return lot('spike', outer, Math.abs(area([outer])), [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false
+  ]);
+};
+
+/** A 30 m frontage with one vertex 0.15 m off the line, between two near points. */
+export const bumpLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [14.9, 0],
+    [15, 0.15],
+    [15.1, 0],
+    [30, 0],
+    [30, 30],
+    [0, 30]
+  ];
+  return lot('bump', outer, Math.abs(area([outer])), [true, true, true, true, false, false, false]);
+};
+
+/** A 20 by 30 m lot whose street frontage steps `stepM` sideways half way along. */
+export const steppedFrontLot = (stepM: number): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [10, 0],
+    [10, stepM],
+    [20, stepM],
+    [20, 30],
+    [0, 30]
+  ];
+  return lot('step', outer, Math.abs(area([outer])), [true, true, true, false, false, false]);
+};
+
 /** A 7.6 by 30.5 m corner lot (a 25 ft frontage), streets on the front and the left. */
 export const narrowCornerLot = (): FixtureLot =>
   lot('narrow-corner', rect(0, 0, 7.6, 30.5), 7.6 * 30.5, [true, false, false, true]);
