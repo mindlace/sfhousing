@@ -7,7 +7,6 @@
 import type { Layer } from '@deck.gl/core';
 import type { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
-import type { TypologyId } from '$lib/generator';
 import type { Day } from '$lib/timelapse/time';
 import { capSlices, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SWAP_CELLS_PER_SLICE } from './hide';
 import { TOKENS, hexToRgba, type RGBA } from './palette';
@@ -39,6 +38,7 @@ import type { LotLooksLayer } from './timelapse/lot-looks-layer';
 import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
 import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
+import type { TimelinePartLookup } from './mesh/sim-buildings';
 
 /** A point in clip space: [x, y, w]. */
 export type Clip = [x: number, y: number, w: number];
@@ -67,14 +67,7 @@ export interface TimelineDeps extends PumpDeps {
   debugView?(): DebugView | null;
 }
 
-export interface TimelinePartLookup {
-  projectId: string;
-  parcelId: ParcelId;
-  typology: TypologyId;
-  stories: number;
-  units: number;
-  existingUnits: number;
-}
+export type { TimelinePartLookup };
 
 /**
  * Ids of the per-cell timeline layers (picking and culling). `timeline-bars`, `timeline-halos` and

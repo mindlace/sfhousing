@@ -69,7 +69,9 @@ export type FromWorker =
   | ({ type: 'tile'; mesh: TileMeshData | null } & TileRef)
   | ({ type: 'error'; message: string } & TileRef)
   | { type: 'simCell'; mesh: SimCellMesh }
-  | { type: 'looks'; mesh: LooksMesh };
+  | { type: 'looks'; mesh: LooksMesh }
+  | { type: 'simCellError'; key: string; seq: number; message: string }
+  | { type: 'looksError'; seq: number; message: string };
 
 /** Bytes per sim (and look) vertex; see sim-build.ts for the layout. */
 export const SIM_STRIDE = 20;

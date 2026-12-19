@@ -24,6 +24,7 @@ export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | nul
 }
 
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export function createWorkerCore(
   open: (url: string) => TileSource,
@@ -51,7 +52,7 @@ export function createWorkerCore(
       post({ type: 'tile', z, x, y, mesh }, transferables(mesh));
     } catch (e) {
       if (ctl.signal.aborted) return;
-      post({ type: 'error', z, x, y, message: e instanceof Error ? e.message : String(e) }, []);
+      post({ type: 'error', z, x, y, message: messageOf(e) }, []);
     } finally {
       if (inflight.get(key) === ctl) inflight.delete(key);
     }
@@ -72,12 +73,25 @@ export function createWorkerCore(
       case 'tile':
         return tile(m);
       case 'simCell': {
-        const mesh = meshSimCell(m.cell);
+        const { key, seq } = m.cell;
+        let mesh: SimCellMesh;
+        try {
+          mesh = meshSimCell(m.cell);
+        } catch (e) {
+          post({ type: 'simCellError', key, seq, message: messageOf(e) }, []);
+          return;
+        }
         post({ type: 'simCell', mesh }, transferables(mesh));
         return;
       }
       case 'looks': {
-        const mesh = meshLooks(m.looks);
+        let mesh: LooksMesh;
+        try {
+          mesh = meshLooks(m.looks);
+        } catch (e) {
+          post({ type: 'looksError', seq: m.looks.seq, message: messageOf(e) }, []);
+          return;
+        }
         post({ type: 'looks', mesh }, transferables(mesh));
         return;
       }

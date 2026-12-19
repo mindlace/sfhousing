@@ -701,7 +701,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   #onWorker(m: FromWorker): void {
     // Sim cell and looks replies are taken by the sim layer's own handler.
-    if (m.type === 'simCell' || m.type === 'looks') return;
+    if (
+      m.type === 'simCell' ||
+      m.type === 'looks' ||
+      m.type === 'simCellError' ||
+      m.type === 'looksError'
+    )
+      return;
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
     if (!this.#pending.delete(key)) return;

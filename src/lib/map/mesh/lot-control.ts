@@ -1,8 +1,11 @@
 // src/lib/map/mesh/lot-control.ts
 import type { ParcelId } from '$lib/data/parcel';
+import { LotDays } from './lot-days';
 import { LotStateStore, type Owner } from './lot-state';
 import { ModelRegistry, placeInstance } from './models';
+import { ProjectRowStore } from './project-rows';
 import { LotRegistry } from './registry';
+import { SimBuildings } from './sim-buildings';
 
 export type LotView = 'standing' | 'cleared' | 'hidden';
 export type LotTint = 'highlight'; // grows as palette entries are claimed
@@ -74,6 +77,12 @@ export interface LotRuntime {
   readonly registry: LotRegistry;
   readonly store: LotStateStore;
   readonly models: ModelRegistry;
+  /** The simulated projects' rows (stage dates), session-scoped like the registry. */
+  readonly rows: ProjectRowStore;
+  /** Per-lot hidden-day windows, indexed by the registry. */
+  readonly lotDays: LotDays;
+  /** The only writer of sim meshes and project rows. */
+  readonly simBuildings: SimBuildings;
   /** The layer reports a lot's centre the first time a tile carries it; placements waiting on it are placed. */
   noteCentre(key: string, lngLat: [number, number]): void;
   /** A lot's first-seen centre, or null. */
@@ -83,13 +92,24 @@ export interface LotRuntime {
 /**
  * One map's lot state: the registry, the two owner layers and their texels, and the models with
  * their instances. A model's instance is placed at `placement.anchor`, else the lot's first-seen
- * tile centre; with neither, it waits for `noteCentre`.
+ * tile centre; with neither, it waits for `noteCentre`. `opts.now` is the sim's clock in ms
+ * (default `performance.now`).
  */
-export function createLotRuntime(): LotRuntime {
+export function createLotRuntime(opts: { now?: () => number } = {}): LotRuntime {
   const registry = new LotRegistry();
   const store = new LotStateStore(registry);
   const models = new ModelRegistry();
+  const rows = new ProjectRowStore();
+  const lotDays = new LotDays(registry);
   const centres = new Map<string, [number, number]>();
+  const simBuildings = new SimBuildings({
+    registry,
+    rows,
+    lotDays,
+    models,
+    centreOf: (key) => centres.get(key) ?? null,
+    now: opts.now ?? (() => performance.now())
+  });
   /** Assignments waiting for their lot's centre. */
   const pending = new Map<string, { model: ModelId; placement: ModelPlacement }>();
   /** Lots the city layer has a model on, placed or waiting. */
@@ -177,6 +197,9 @@ export function createLotRuntime(): LotRuntime {
     registry,
     store,
     models,
+    rows,
+    lotDays,
+    simBuildings,
     noteCentre(key, lngLat) {
       if (centres.has(key)) return;
       centres.set(key, lngLat);
