@@ -43,6 +43,8 @@ export interface FaceProfile {
   spanM: number;
   planes: WallPlane[];
   features: FaceFeature[];
+  /** The angle the outline was turned by (about the lot's origin) before this face was read. */
+  tiltRad: number;
 }
 
 /** Each direction's transform, so that the ray runs +y' from -infinity; s = x'. */
@@ -254,6 +256,7 @@ export function faceProfiles(footprint: Ring[], street: ReadonlySet<FaceDirectio
   const profiles: FaceProfile[] = [];
   if (!footprint.length) return profiles;
   for (const direction of FACE_DIRECTIONS) {
+    const tiltRad = faceTilt(footprint, direction);
     const samples = profile(footprint, direction);
     const hits = samples.filter((p): p is Hit => p.d !== null);
     if (!hits.length) continue;
@@ -315,7 +318,7 @@ export function faceProfiles(footprint: Ring[], street: ReadonlySet<FaceDirectio
         }
       }
     }
-    profiles.push({ direction, street: isStreet, spanM, planes, features });
+    profiles.push({ direction, street: isStreet, spanM, planes, features, tiltRad });
   }
   return profiles;
 }

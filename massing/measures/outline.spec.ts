@@ -11,7 +11,8 @@ import {
   uPlanMassing,
   wideRowLot
 } from '../test/fixtures';
-import { measureOutline } from './outline';
+import type { FaceDirection, FaceProfile } from '../geom/faces';
+import { countEdgeJogs, measureOutline } from './outline';
 
 const lot = lotOf(wideRowLot());
 
@@ -99,6 +100,61 @@ describe('the outline measures', () => {
           measureOutline(m, lot).edgeJogs,
           6
         );
+    });
+
+    it('counts a rear-corner notch once when the rear wall is off square or the building turned', () => {
+      const notched = (tiltDeg: number, turnDeg: number): Massing => {
+        const rise = 10 * Math.tan((tiltDeg * Math.PI) / 180);
+        const turn = (p: P): P => {
+          const c = Math.cos((turnDeg * Math.PI) / 180);
+          const s = Math.sin((turnDeg * Math.PI) / 180);
+          return [p[0] * c - p[1] * s, p[0] * s + p[1] * c];
+        };
+        const ring: P[] = [
+          [0, 0],
+          [11, 0],
+          [11, 24],
+          [1, 24 + rise],
+          [1, 23 + rise],
+          [0, 23 + rise]
+        ];
+        return column(ring.map(turn));
+      };
+      for (const [tilt, turn] of [
+        [1, 0],
+        [2, 0],
+        [0, 5]
+      ])
+        expect(jogsOf(notched(tilt, turn))).toBeCloseTo(1, 6);
+    });
+
+    it('pairs only mutually nearest readings, so three in a row are not all one', () => {
+      const reading = (
+        direction: FaceDirection,
+        s: number,
+        depth: number,
+        otherDepth: number
+      ): FaceProfile => ({
+        direction,
+        street: false,
+        spanM: 10,
+        tiltRad: 0,
+        planes: [
+          { fromM: s - 3, toM: s, depthM: otherDepth },
+          { fromM: s, toM: s + 3, depthM: depth }
+        ],
+        features: [
+          { direction, street: false, kind: 'jog', widthM: 0, depthM: 1, atM: s, behindFaceM: 0 }
+        ]
+      });
+      // inside corners at (2, 5), (2.25, 5) and (2.55, 5) in the lot's frame, each 0.3 m or less
+      // from the next
+      const profiles = [
+        reading('front', 2, 5, 4),
+        reading('left', -5, 2.25, 1.25),
+        reading('rear', -2.55, -5, -6)
+      ];
+      expect(countEdgeJogs(profiles)).toBe(2);
     });
 
     it('counts a step that only a side face reads', () => {

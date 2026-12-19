@@ -11,6 +11,7 @@ import {
   roofParts,
   streetDirections
 } from '../geom/faces';
+import type { Pt } from '../geom/frame';
 import type { Massing } from '../geom/massing';
 import { area, boundsOf, intersect, outerPerimeter } from '../geom/rings';
 import type { Lot } from '../population/types';
@@ -35,27 +36,36 @@ function mirrorFitOf(footprint: ReturnType<typeof footprintOf>): number {
 /** Two readings of one inside corner agree to this much, in metres. */
 const SAME_CORNER_M = 0.35;
 
-/** Where a face's ray frame (s along it, depth into the lot) puts a point in the lot's frame. */
-const inLotFrame: Record<FaceDirection, (s: number, depth: number) => [number, number]> = {
-  front: (s, depth) => [s, depth],
-  rear: (s, depth) => [-s, -depth],
-  left: (s, depth) => [depth, -s],
-  right: (s, depth) => [-depth, s]
-};
+/**
+ * Where a face's ray frame (s along it, depth into the lot) puts a point in the lot's frame, once
+ * the face's own turn of the outline (`tiltRad`, about the lot's origin) is undone.
+ */
+function inLotFrame(direction: FaceDirection, tiltRad: number, s: number, depth: number): Pt {
+  const [x, y] = {
+    front: [s, depth],
+    rear: [-s, -depth],
+    left: [depth, -s],
+    right: [-depth, s]
+  }[direction];
+  return [
+    x * Math.cos(tiltRad) - y * Math.sin(tiltRad),
+    x * Math.sin(tiltRad) + y * Math.cos(tiltRad)
+  ];
+}
 
 interface Reading {
   direction: FaceDirection;
-  at: [number, number];
+  at: Pt;
 }
 
 /**
  * The edge jogs of every face, one for each inside corner of the outline that steps a wall by
  * 0.3 to 2 m. A face reads a jog between two planes as a step whose inside corner is at the
- * boundary, at the deeper plane's depth; that point in the lot's frame is the same one the
- * adjacent face reads for the same corner, so readings of different faces whose corners lie
- * within `SAME_CORNER_M` are one jog (counted as connected groups, so the walk order of the
- * faces does not matter). Two jogs on one face are never joined. Face tilt is not undone: a
- * building turned off the frame by a few degrees may keep a corner's second reading.
+ * boundary, at the deeper plane's depth; that point, with the face's own turn undone, is in the
+ * lot's frame the same one the adjacent face reads for the same corner. Two readings of different
+ * faces are one jog when each is the other's nearest reading of another face and they lie within
+ * `SAME_CORNER_M`; each reading joins at most one other, so no chain forms and the walk order of
+ * the faces does not matter. Readings of one face are never paired with each other.
  */
 export function countEdgeJogs(profiles: readonly FaceProfile[]): number {
   const readings: Reading[] = [];
@@ -67,23 +77,22 @@ export function countEdgeJogs(profiles: readonly FaceProfile[]): number {
       const depth = Math.max(planes[i - 1].depthM, planes[i].depthM);
       readings.push({
         direction: profile.direction,
-        at: inLotFrame[profile.direction](jog.atM, depth)
+        at: inLotFrame(profile.direction, profile.tiltRad, jog.atM, depth)
       });
     }
   }
-  const group = readings.map((_, k) => k);
-  const root = (k: number): number => (group[k] === k ? k : (group[k] = root(group[k])));
-  readings.forEach((a, i) => {
-    readings.forEach((b, j) => {
-      if (
-        j > i &&
-        a.direction !== b.direction &&
-        Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) <= SAME_CORNER_M
-      )
-        group[root(j)] = root(i);
-    });
+  const distance = (a: Reading, b: Reading): number =>
+    Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+  const nearest = readings.map((a) => {
+    let best = -1;
+    for (let j = 0; j < readings.length; j++) {
+      if (readings[j].direction === a.direction) continue;
+      if (best < 0 || distance(a, readings[j]) < distance(a, readings[best])) best = j;
+    }
+    return best >= 0 && distance(a, readings[best]) <= SAME_CORNER_M ? best : -1;
   });
-  return readings.filter((_, k) => root(k) === k).length;
+  const pairs = nearest.filter((j, i) => j > i && nearest[j] === i).length;
+  return readings.length - pairs;
 }
 
 /**
