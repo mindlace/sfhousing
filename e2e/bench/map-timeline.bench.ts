@@ -28,6 +28,7 @@ import { historyFeed } from '../../src/lib/history/feed';
 import type { TimelineSnapshot } from '../../src/lib/map/timelapse/types';
 import { compositionDistrict } from '../../src/lib/map/fixtures/composition-district';
 import { mulberry32 } from '../../src/lib/map/test/synthetic-city';
+import { MIN_TILE_Z } from '../../src/lib/map/mesh/tiles';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import type { HideFeed } from '../../src/lib/map/test/synthetic-history';
@@ -63,6 +64,13 @@ const CITY = {
   center: [-122.4194, 37.7749] as [number, number],
   zoom: 13,
   pitch: 55,
+  bearing: -20
+};
+/** The phone's default camera (src/lib/map/camera.ts defaultFrame(390)), on the 1280 px canvas. */
+const PHONE = {
+  center: [-122.4194, 37.7749] as [number, number],
+  zoom: 12.2,
+  pitch: 45,
   bearing: -20
 };
 const PAN_MS = 10_000;
@@ -148,6 +156,16 @@ const CASES = [
     far: false,
     pulse: true,
     camera: DOWNTOWN
+  },
+  {
+    name: 'playback, phone default',
+    daysPerS: PLAYBACK_DAYS_PER_S,
+    limits: false,
+    halos: false,
+    city: false,
+    far: false,
+    pulse: false,
+    camera: PHONE
   }
 ] as const;
 
@@ -311,6 +329,272 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
     expect(p95, line).toBeLessThanOrEqual(BAR_MS);
   });
 
+// Hover (docs/dev/map-perf.md "Sim mesh cases"): playback at the bench camera with no pan, and a
+// mouse moving over the canvas every frame (a pointermove on the canvas, as a resting mouse that
+// moves sends), so each frame runs the hover pick (the pick pass and its readPixels) over the
+// timeline's buildings. Held to the timeline bar.
+test('bench:map: timeline playback + hover', async ({ page }) => {
+  await transitLayersOn(page);
+  await newVisitor(page);
+  await page.goto('/');
+  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+    timeout: 30_000
+  });
+  await page.waitForFunction(() => !!(window as Win).__sfhMap?.snapshot());
+  await page.waitForFunction(() => !!(window as Win).__sfhBrush?.ready);
+  const { cells } = await page.evaluate(
+    (n) => (window as Win).__sfhMap!.loadSyntheticTimeline(1, n, false),
+    PROJECTS
+  );
+  await page.waitForFunction(
+    (n) => {
+      const s = (window as Win).__sfhMap!.timelineSnapshot();
+      return !!s && s.cells >= n && s.pending === 0;
+    },
+    cells,
+    { timeout: 120_000 }
+  );
+  await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), DAY_START);
+  await page.evaluate(
+    (f) =>
+      new Promise<void>((resolve) => {
+        const map = (window as Win).__sfhMap!.map!;
+        map.once('idle', () => resolve());
+        map.jumpTo(f);
+      }),
+    DOWNTOWN
+  );
+  const deltas = await page.evaluate(
+    ({ ms, d0, d1, rate }) =>
+      new Promise<number[]>((resolve) => {
+        const hook = (window as Win).__sfhMap!;
+        const canvas = hook.map!.getCanvas();
+        const box = canvas.getBoundingClientRect();
+        const span = d1 - d0;
+        const out: number[] = [];
+        let start = -1;
+        let last = -1;
+        const step = (t: number) => {
+          if (start < 0) start = last = t;
+          const dt = t - last;
+          if (dt > 0) out.push(dt);
+          last = t;
+          const el = t - start;
+          if (el >= ms) return resolve(out);
+          const phase = ((rate * el) / 1000) % (2 * span);
+          hook.setTime(d0 + (phase <= span ? phase : 2 * span - phase));
+          // A circle of a third of the canvas's height around its centre, once every 2 s.
+          const a = (2 * Math.PI * el) / 2000;
+          canvas.dispatchEvent(
+            new PointerEvent('pointermove', {
+              pointerType: 'mouse',
+              bubbles: true,
+              clientX: box.left + box.width / 2 + (Math.cos(a) * box.height) / 3,
+              clientY: box.top + box.height / 2 + (Math.sin(a) * box.height) / 3
+            })
+          );
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    { ms: PAN_MS, d0: DAY_START, d1: DAY_END, rate: PLAYBACK_DAYS_PER_S }
+  );
+  const sorted = [...deltas].sort((a, b) => a - b);
+  const p50 = pct(sorted, 50);
+  const p95 = pct(sorted, 95);
+  const line =
+    `bench:map timeline=playback + hover frames=${deltas.length} projects=${PROJECTS} ` +
+    `p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms load=${loadAverage()} ` +
+    `bar=${BAR_MS}ms ${verdict(p95)}`;
+  console.log(line);
+  test.info().annotations.push({ type: 'bench:map', description: line });
+  expect(p95, line).toBeLessThanOrEqual(BAR_MS);
+});
+
+// Run swap (docs/dev/map-perf.md "Sim mesh cases"): during playback at the bench camera, a
+// second synthetic run (`makeSyntheticTimeline(2, 30000)`) goes in as a `swap: true` revision 0
+// over the first, as the simulation swaps runs. From the frame it is applied until SimBuildings
+// has drained (`simStats().pending === 0`; read each frame, where the timeline's snapshot would
+// cost the frame several ms), the largest rAF gap and the frames over
+// 50 ms; the apply call's own time and the longest long task (pre-flight S1); and each frame over
+// 50 ms with the sim bytes on the GPU then. Held to no frame over the 50 ms slice bar. The "bars
+// off" variant (report only) takes the stage bars' rebuild out of the apply, leaving the hand-over
+// to SimBuildings.
+
+/** The slice bar: no frame of an install over this (docs/dev/map-perf.md "Budgets"). */
+const SLICE_BAR_MS = 50;
+/** Frames before the install, and after the drain, counted in the gaps. */
+const LEAD_FRAMES = 30;
+const TAIL_FRAMES = 10;
+
+/** What a frame-gap watch over an install saw. */
+interface InstallWatch {
+  /** rAF gaps from the frame the install ran in until TAIL_FRAMES after the drain. */
+  gaps: number[];
+  /** SimBuildings' bytes on the GPU at each gap's frame. */
+  bytes: number[];
+  applyMs: number;
+  /** Long tasks (>= 50 ms) that ended after the install was called, ms each. */
+  longTasks: number[];
+  /** From the install call to the first frame with nothing pending, ms. */
+  drainMs: number;
+}
+
+type WatchWin = Win & {
+  /** Runs `install` on frame LEAD_FRAMES of a rAF loop (`onFrame` each frame) and watches it. */
+  __watchInstall?: (
+    install: () => number,
+    drained: () => boolean,
+    onFrame: (t: number) => void,
+    lead: number,
+    tail: number
+  ) => Promise<InstallWatch>;
+};
+
+/** Puts `__watchInstall` on the page. */
+async function installWatch(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as WatchWin).__watchInstall = (install, drained, onFrame, lead, tail) =>
+      new Promise((resolve) => {
+        const hook = (window as WatchWin).__sfhMap!;
+        const longTasks: number[] = [];
+        let appliedAt = -1;
+        const obs = new PerformanceObserver((l) => {
+          for (const e of l.getEntries())
+            if (appliedAt >= 0 && e.startTime + e.duration >= appliedAt) longTasks.push(e.duration);
+        });
+        obs.observe({ type: 'longtask' });
+        const gaps: number[] = [];
+        const bytes: number[] = [];
+        let last = -1;
+        let frame = 0;
+        let applyMs = 0;
+        let drainMs = -1;
+        let after = 0;
+        const step = (t: number) => {
+          if (appliedAt >= 0) {
+            gaps.push(t - last);
+            bytes.push(hook.simStats()?.bytes ?? 0);
+          }
+          last = t;
+          onFrame(t);
+          if (frame++ === lead) {
+            appliedAt = performance.now();
+            applyMs = install();
+          } else if (appliedAt >= 0) {
+            if (drainMs < 0 && drained()) drainMs = t - appliedAt;
+            if (drainMs >= 0 && ++after >= tail) {
+              obs.disconnect();
+              return resolve({ gaps, bytes, applyMs, longTasks, drainMs });
+            }
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+  });
+}
+
+/**
+ * Shared line fields of an install watch: the four longest frames as index:ms, and the frames over
+ * the bar as index:ms@MB (SimBuildings' bytes on the GPU then).
+ */
+function watchFields(w: InstallWatch): string {
+  const over = w.gaps.flatMap((g, i) =>
+    g > SLICE_BAR_MS ? [`${i}:${g.toFixed(0)}@${(w.bytes[i] / 1024 / 1024).toFixed(0)}MB`] : []
+  );
+  const maxGap = Math.max(0, ...w.gaps);
+  const top = w.gaps
+    .map((g, i) => [g, i] as const)
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, 4)
+    .map(([g, i]) => `${i}:${g.toFixed(0)}`);
+  const longest = Math.max(0, ...w.longTasks);
+  return (
+    `frames=${w.gaps.length} maxGap=${maxGap.toFixed(1)}ms top=[${top.join(',')}] ` +
+    `over50=${over.length} ` +
+    `overFrames=[${over.join(',')}] applyMs=${w.applyMs.toFixed(1)} ` +
+    `longestTask=${longest.toFixed(0)}ms longTasks=${w.longTasks.length} ` +
+    `drainMs=${w.drainMs.toFixed(0)} simMB=${(Math.max(0, ...w.bytes) / 1024 / 1024).toFixed(0)}`
+  );
+}
+
+for (const bars of [true, false])
+  test(`bench:map: timeline run swap${bars ? '' : ', bars off'}`, async ({ page }) => {
+    await transitLayersOn(page);
+    await newVisitor(page);
+    await page.goto('/');
+    await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+      timeout: 30_000
+    });
+    await page.waitForFunction(() => !!(window as Win).__sfhMap?.snapshot());
+    await page.waitForFunction(() => !!(window as Win).__sfhBrush?.ready);
+    const { cells } = await page.evaluate(
+      (n) => (window as Win).__sfhMap!.loadSyntheticTimeline(1, n, false),
+      PROJECTS
+    );
+    await page.waitForFunction(
+      (n) => {
+        const s = (window as Win).__sfhMap!.timelineSnapshot();
+        return !!s && s.cells >= n && s.pending === 0;
+      },
+      cells,
+      { timeout: 120_000 }
+    );
+    await setBars(page, false);
+    if (!bars) await page.evaluate(() => (window as Win).__sfhMap!.setBarMode('off'));
+    await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), DAY_START);
+    await page.evaluate(
+      (f) =>
+        new Promise<void>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          map.once('idle', () => resolve());
+          map.jumpTo(f);
+        }),
+      DOWNTOWN
+    );
+    const budget = await page.evaluate(() => (window as Win).__sfhMap!.simUploadBytesPerFrame);
+    await installWatch(page);
+    const watch = await page.evaluate(
+      async ({ n, d0, d1, rate, lead, tail }) => {
+        const w = window as WatchWin;
+        const hook = w.__sfhMap!;
+        const apply = await hook.prepareSyntheticSwap(2, n);
+        const span = d1 - d0;
+        let start = -1;
+        return w.__watchInstall!(
+          apply,
+          () => hook.simStats()!.pending === 0,
+          (t) => {
+            if (start < 0) start = t;
+            const phase = ((rate * (t - start)) / 1000) % (2 * span);
+            hook.setTime(d0 + (phase <= span ? phase : 2 * span - phase));
+          },
+          lead,
+          tail
+        );
+      },
+      {
+        n: PROJECTS,
+        d0: DAY_START,
+        d1: DAY_END,
+        rate: PLAYBACK_DAYS_PER_S,
+        lead: LEAD_FRAMES,
+        tail: TAIL_FRAMES
+      }
+    );
+    const after = await page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()!);
+    expect(after.cells).toBe(cells);
+    const over = watch.gaps.filter((g) => g > SLICE_BAR_MS).length;
+    const line =
+      `bench:map case=run-swap${bars ? '' : '-bars-off'} projects=${PROJECTS} cells=${cells} ` +
+      `${watchFields(watch)} uploadMB=${budget / 1024 / 1024} load=${loadAverage()} ` +
+      `bar=${SLICE_BAR_MS}ms ${caseVerdict(over === 0 ? 0 : Infinity, bars)}`;
+    console.log(line);
+    test.info().annotations.push({ type: 'bench:map', description: line });
+    if (bars) expect(over, line).toBe(0);
+  });
+
 // History scale cases (docs/dev/map-perf.md "History scale cases"): the history page's load on the
 // real page and SimMap: `makeSyntheticHistory(1)` (20,000 slots with build days, the record's
 // hides times 1.5 (4,235 entries, one edge each, bunched as the record's), 30,000 look records) in
@@ -333,6 +617,8 @@ const MISSION = {
  * Cells of this many metres (`makeSyntheticHistory`'s `cellM`); unset: `HISTORY_CELL_M`. For
  * measuring other sizes: `VITE_SFH_HISTORY_CELL_M=1500 npm run bench:map -- --grep "history scale"`.
  */
+/** The whole city at zoom 11.5, from the desktop default's centre and bearing. */
+const WHOLE_CITY = { ...CITY, zoom: 11.5 };
 const HISTORY_CELL_M = process.env.VITE_SFH_HISTORY_CELL_M
   ? Number(process.env.VITE_SFH_HISTORY_CELL_M)
   : undefined;
@@ -348,15 +634,16 @@ const HISTORY_DATASET = process.env.SFH_BENCH_DATASET;
  */
 const HIDDEN_DRAWN_FLOOR = { street: 40, desktop: 100 };
 /**
- * The floor at a camera: none on fixture-0, whose few drawn lots may all be out of view, and none
- * with no hides.
+ * The floor at a camera: none on fixture-0, whose few drawn lots may all be out of view, none with
+ * no hides, and none below the mesh tiles' least zoom (`MIN_TILE_Z`, 12), where no existing
+ * building is drawn to hide (the whole city at 11.5).
  */
-const hiddenDrawnFloor = (camera: typeof CITY | typeof MISSION, hides: HideFeed) =>
-  !HISTORY_DATASET || hides === 'none'
+const hiddenDrawnFloor = (camera: { zoom: number }, hides: HideFeed) =>
+  !HISTORY_DATASET || hides === 'none' || camera.zoom < MIN_TILE_Z
     ? 0
-    : camera === CITY
-      ? HIDDEN_DRAWN_FLOOR.desktop
-      : HIDDEN_DRAWN_FLOOR.street;
+    : camera === MISSION
+      ? HIDDEN_DRAWN_FLOOR.street
+      : HIDDEN_DRAWN_FLOOR.desktop;
 /** Hide entries by feed: the record's mix times 1.5, the stress feed, none. */
 const HIDE_ENTRIES: Record<HideFeed, number> = { record: 4_235, stress: 12_000, none: 0 };
 /**
@@ -382,7 +669,8 @@ const HISTORY_CASES: HistoryCase[] = [
   { name: 'playback, zoom 15.5', daysPerS: PLAYBACK_DAYS_PER_S, camera: MISSION },
   { name: 'drag, zoom 15.5', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: MISSION },
   { name: 'playback, desktop default', daysPerS: PLAYBACK_DAYS_PER_S, camera: CITY },
-  { name: 'drag, desktop default', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: CITY }
+  { name: 'drag, desktop default', daysPerS: HISTORY_DRAG_DAYS_PER_S, camera: CITY },
+  { name: 'playback, whole city', daysPerS: PLAYBACK_DAYS_PER_S, camera: WHOLE_CITY }
 ].map((c) => ({ ...c, hides: 'record' as const, gate: true }));
 HISTORY_CASES.push({
   name: 'stress, 12,000 hides, playback, desktop default',
@@ -556,6 +844,74 @@ for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
     test.info().annotations.push({ type: 'bench:map', description: line });
     expect(p95, line).toBeLessThanOrEqual(caseBar(gate));
   });
+
+// History install (docs/dev/map-perf.md "Sim mesh cases"): the gate's history (real dataset with
+// SFH_BENCH_DATASET) installed at the record's date over the Mission, update and looks in one
+// task as the page sends them; from that frame until SimBuildings holds every cell and has
+// drained, the same watch as the run swap's. SimMap runs the update in a later task, so its
+// `applyMs` is the call alone; the longest long task is the install's own time (pre-flight S1). Held to no frame over the 50 ms slice bar but the
+// one deck builds the looks' layers in, which the history scale perf spec accepts once at load
+// (up to 150 ms, `LOOKS_FRAME_MS`): the line names it.
+/** The one install frame allowed past the slice bar: deck's build of the looks' layers. */
+const LOOKS_FRAME_MS = 150;
+
+test('bench:map: history install', async ({ page }) => {
+  await transitLayersOn(page);
+  await newVisitor(page);
+  await page.goto('/');
+  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready', {
+    timeout: 30_000
+  });
+  await page.waitForFunction(() => !!(window as Win).__sfhMap?.snapshot());
+  await page.waitForFunction(() => !!(window as Win).__sfhBrush?.ready);
+  await page.evaluate(
+    (f) =>
+      new Promise<void>((resolve) => {
+        const map = (window as Win).__sfhMap!.map!;
+        map.once('idle', () => resolve());
+        map.jumpTo(f);
+      }),
+    MISSION
+  );
+  await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), HISTORY_TO);
+  const budget = await page.evaluate(() => (window as Win).__sfhMap!.simUploadBytesPerFrame);
+  await installWatch(page);
+  const { watch, counts } = await page.evaluate(
+    async ({ m, d, lead, tail }) => {
+      const w = window as WatchWin;
+      const hook = w.__sfhMap!;
+      const install = await hook.prepareSyntheticHistory(1, m ?? undefined, d ?? undefined);
+      let counts = { cells: 0, slots: 0 };
+      const watch = await w.__watchInstall!(
+        () => {
+          const c = install();
+          counts = { cells: c.cells, slots: c.slots };
+          return c.applyMs;
+        },
+        () => {
+          const s = hook.simStats()!;
+          return s.cells >= counts.cells && s.pending === 0;
+        },
+        () => {},
+        lead,
+        tail
+      );
+      return { watch, counts };
+    },
+    { m: HISTORY_CELL_M ?? null, d: HISTORY_DATASET ?? null, lead: LEAD_FRAMES, tail: TAIL_FRAMES }
+  );
+  // Past the slice bar: at most the one frame that builds the looks' layers, under its own bar.
+  const over = watch.gaps.filter((g) => g > SLICE_BAR_MS);
+  const pass = over.length === 0 || (over.length === 1 && over[0] <= LOOKS_FRAME_MS);
+  const line =
+    `bench:map case=history-install dataset=${HISTORY_DATASET ?? 'fixture-0'} ` +
+    `slots=${counts.slots} cells=${counts.cells} ${watchFields(watch)} ` +
+    `uploadMB=${budget / 1024 / 1024} load=${loadAverage()} bar=${SLICE_BAR_MS}ms ` +
+    `looksFrameBar=${LOOKS_FRAME_MS}ms ${pass ? 'PASS' : 'FAIL'}`;
+  console.log(line);
+  test.info().annotations.push({ type: 'bench:map', description: line });
+  expect(pass, line).toBe(true);
+});
 
 /** The bar a case is held to: none for a report-only case. */
 function caseBar(gate: boolean): number {

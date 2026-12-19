@@ -10,7 +10,6 @@ import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { defaultFrame } from '../../src/lib/map/camera';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
-import { parityStats } from '../../src/lib/map/mesh/test/parity';
 import {
   REFERENCE_LAYER,
   REFERENCE_SOURCE,
@@ -18,8 +17,9 @@ import {
 } from '../../src/lib/map/mesh/test/reference-fill-extrusion';
 import { newVisitor } from '../helpers/game';
 import { meshSettled } from '../helpers/mesh';
+import { injectParityStats, parityOf } from '../helpers/parity';
 
-type Win = Window & { __sfhMap?: SfhMapDebug; parityStats?: typeof parityStats };
+type Win = Window & { __sfhMap?: SfhMapDebug };
 type CameraFrame = ReturnType<typeof defaultFrame>;
 
 const DATASET = process.env.SFH_BENCH_DATASET;
@@ -119,9 +119,7 @@ for (const scheme of ['light', 'dark'] as const) {
         layer: JSON.parse(JSON.stringify(referenceFillExtrusion(scheme))) as unknown
       }
     );
-    // parityStats is self-contained: its source runs in the page, on the decoded screenshots. An
-    // evaluated string, not a script tag, which the page's CSP blocks.
-    await page.evaluate(`window.parityStats = ${parityStats.toString()};`);
+    await injectParityStats(page);
 
     mkdirSync(ASSETS, { recursive: true });
     const canvas = page.locator('.maplibregl-canvas');
@@ -154,20 +152,7 @@ for (const scheme of ['light', 'dark'] as const) {
       });
       await show(page, false, false);
       const ground = await canvas.screenshot();
-      const stats = await page.evaluate(
-        async (pngs) => {
-          const pixels = async (b64: string) => {
-            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-            const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-            const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
-            ctx.drawImage(bitmap, 0, 0);
-            return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
-          };
-          const [a, b, g] = await Promise.all(pngs.map(pixels));
-          return (window as Win).parityStats!(a, b, g);
-        },
-        [mesh, fill, ground].map((png) => png.toString('base64'))
-      );
+      const stats = await parityOf(page, mesh, fill, ground);
       const line =
         `bench:map parity camera=${name} theme=${scheme} zoom=${applied.zoom.toFixed(2)} ` +
         `pitch=${applied.pitch.toFixed(1)} meanPct=${stats.meanPct.toFixed(2)} ` +

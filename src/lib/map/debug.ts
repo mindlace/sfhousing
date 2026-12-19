@@ -12,7 +12,12 @@ import type {
   Theme,
   TimelineUpdate
 } from './types';
-import type { MeshLotsLayer, MeshStats, RenderedBox } from './mesh/layer';
+import {
+  SIM_UPLOAD_BYTES_PER_FRAME,
+  type MeshLotsLayer,
+  type MeshStats,
+  type RenderedBox
+} from './mesh/layer';
 import type { SimStats } from './mesh/sim-buildings';
 import type {
   ComposedLotState,
@@ -80,6 +85,8 @@ export interface SfhMapDebug {
    * `view` as `lotState` gives it. */
   renderedLots(): RenderedBox[];
   meshStats(): MeshStats | null;
+  /** `SIM_UPLOAD_BYTES_PER_FRAME`, for the bench lines that depend on it. */
+  readonly simUploadBytesPerFrame: number;
   /** SimBuildings' counts; null before the map's style has loaded. */
   simStats(): SimStats | null;
   /** The paint preview: its opacity and whether its mesh is drawn; null before the style loads. */
@@ -129,6 +136,13 @@ export interface SfhMapDebug {
     city?: boolean
   ): Promise<{ projects: number; cells: number }>;
   /**
+   * bench:map only (the run swap case): makes `makeSyntheticTimeline(seed, n, 1500, false)` as a
+   * revision 0 with `swap: true` and `complete: true` (the whole run in one update) and resolves
+   * to the function that applies it through SimMap's `applyTimeline` and returns the call's own
+   * main-thread time in ms. The lookups are the ones `loadSyntheticTimeline` set.
+   */
+  prepareSyntheticSwap(seed: number, n: number): Promise<() => number>;
+  /**
    * bench:map only (docs/dev/map-perf.md "Height limits case"): builds `makeSyntheticLimits(seed)`
    * (the whole-city contours and a downtown 3 km lid, on the main thread) and sets
    * `[heightLimitsLayer(…)]` in plain mode, in the map's theme, through SimMap's
@@ -153,6 +167,18 @@ export interface SfhMapDebug {
     dataset?: string,
     hides?: HideFeed
   ): Promise<SyntheticHistoryCounts>;
+  /**
+   * bench:map only: `loadSyntheticHistory` in two steps, so a bench times the install alone. Makes
+   * the history (fetching the dataset's chunks with `dataset`) and resolves to the function that
+   * installs it as `loadSyntheticHistory` does, returning its counts and `applyMs`, the install
+   * call's own main-thread time (bar mode, `applyTimeline` and `setLotLooks`).
+   */
+  prepareSyntheticHistory(
+    seed: number,
+    cellM?: number,
+    dataset?: string,
+    hides?: HideFeed
+  ): Promise<() => SyntheticHistoryCounts & { applyMs: number }>;
   /**
    * The loaded synthetic history's hide edges (entry days and ends) after `from` and up to `to`,
    * either way round; 0 before `loadSyntheticHistory`. The bench counts each frame's crossings.
@@ -182,6 +208,12 @@ export interface SfhMapDebug {
   setBarMode(mode: BarMode): void;
   /** SimMap's `pulseBuilt` (bench:map's "playback + pulse" case; screenshots of the pulse). */
   pulseBuilt(o: { centre: [number, number]; durationMs: number }): void;
+  /**
+   * bench:map parity only: the win's pulse held at one phase, `elapsedMs` into a sweep of
+   * `durationMs` from `centre`, with no frame loop, so both renderers shoot the same frame. A
+   * negative `elapsedMs` clears it. A running `pulseBuilt` would move it on.
+   */
+  pulseAt(centre: [number, number], elapsedMs: number, durationMs: number): void;
   /** SimMap's `setLotLooks` (bench:map's lot looks case; the history page's e2e). */
   setLotLooks(l: LotLooks | null): void;
   /** The TimelineController's snapshot; null outside timeline mode or while its module loads. */
@@ -274,6 +306,7 @@ export function installDebug(
       });
     },
     meshStats: () => get().mesh?.stats() ?? null,
+    simUploadBytesPerFrame: SIM_UPLOAD_BYTES_PER_FRAME,
     simStats: () => get().runtime?.simBuildings.stats() ?? null,
     simPreview: () => {
       const sim = get().runtime?.simBuildings;
@@ -301,6 +334,12 @@ export function installDebug(
     setHalos: (o) => timeline.setHalos(o),
     setBarMode: (mode) => timeline.setBarMode(mode),
     pulseBuilt: (o) => timeline.pulseBuilt(o),
+    pulseAt: (centre, elapsedMs, durationMs) => {
+      const clock = get().runtime?.simBuildings.clock;
+      if (!clock) return;
+      clock.pulse = elapsedMs < 0 ? null : { centre, startMs: 0, durationMs, nowMs: elapsedMs };
+      get().map?.triggerRepaint();
+    },
     setLotLooks: (l) => timeline.setLotLooks(l),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
@@ -381,7 +420,22 @@ export function installDebug(
       const projects = u.cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
       return { projects, cells: u.cells.length };
     },
-    loadSyntheticHistory: async (seed, cellM, dataset, hides = 'record') => {
+    prepareSyntheticSwap: async (seed, n) => {
+      const { makeSyntheticTimeline } = await import('./test/synthetic-timeline');
+      const u: TimelineUpdate = {
+        ...makeSyntheticTimeline(seed, n, 1500, false),
+        swap: true,
+        complete: true
+      };
+      return () => {
+        const t0 = performance.now();
+        timeline.applyTimeline(u);
+        return performance.now() - t0;
+      };
+    },
+    loadSyntheticHistory: async (seed, cellM, dataset, hides) =>
+      (await hook.prepareSyntheticHistory(seed, cellM, dataset, hides))(),
+    prepareSyntheticHistory: async (seed, cellM, dataset, hides = 'record') => {
       const {
         makeSyntheticHistory,
         historyShownAt,
@@ -402,35 +456,35 @@ export function installDebug(
         parcels = chunks.flat();
       }
       const h = makeSyntheticHistory(seed, cellM, parcels, hides);
-      timeline.setBarMode('off');
-      timeline.applyTimeline(h.update);
-      timeline.setLotLooks(h.looks);
-      history = {
-        data: h,
-        shownAt: historyShownAt,
-        hiddenAt: hiddenLotsAt,
-        edgeDays: hideEdgeDays(h.update)
-      };
       const cells = h.update.cells;
       const perFrame = edgesPerFrame(h.update.demolish);
-      return {
-        slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
-        cells: cells.length,
-        parts: cells.reduce((a, c) => a + c.partCount, 0),
-        partVertices: cells.reduce((a, c) => a + c.positions.length / 2, 0),
-        hides: h.update.demolish.length,
-        looks: h.looks.kind.length,
-        ...(({ tapeDashes, unbuiltDashes, vertices }) => ({
-          tapeDashes,
-          unbuiltDashes,
-          lookVertices: vertices
-        }))(lookGeometryCounts(h.looks)),
-        edges: perFrame.edges,
-        edgesMean: perFrame.mean,
-        edgesP95: perFrame.p95,
-        edgesMax: perFrame.max,
-        from: h.from,
-        to: h.to
+      const geometry = lookGeometryCounts(h.looks);
+      const edgeDays = hideEdgeDays(h.update);
+      return () => {
+        const t0 = performance.now();
+        timeline.setBarMode('off');
+        timeline.applyTimeline(h.update);
+        timeline.setLotLooks(h.looks);
+        const applyMs = performance.now() - t0;
+        history = { data: h, shownAt: historyShownAt, hiddenAt: hiddenLotsAt, edgeDays };
+        return {
+          applyMs,
+          slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
+          cells: cells.length,
+          parts: cells.reduce((a, c) => a + c.partCount, 0),
+          partVertices: cells.reduce((a, c) => a + c.positions.length / 2, 0),
+          hides: h.update.demolish.length,
+          looks: h.looks.kind.length,
+          tapeDashes: geometry.tapeDashes,
+          unbuiltDashes: geometry.unbuiltDashes,
+          lookVertices: geometry.vertices,
+          edges: perFrame.edges,
+          edgesMean: perFrame.mean,
+          edgesP95: perFrame.p95,
+          edgesMax: perFrame.max,
+          from: h.from,
+          to: h.to
+        };
       };
     },
     syntheticHistoryEdges: (from, to) => {

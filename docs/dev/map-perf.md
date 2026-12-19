@@ -158,6 +158,36 @@ The pitch-70 row is the quiet re-run below (p50 not kept). The M2 row is open: n
 
 Re-run the same evening after the fog fix (draw distance 5, tiles to the horizon, noise dither), live only, 18 passed; load 2.99 before and 16.3 after (other sessions started during), so ballpark: pan representative / worst 8.9 / 9.5 ms; mesh pan at the default camera 9.0 ms; **mesh pan at pitch 70 9.6 ms** (26 tiles, 5.24 M triangles); lot churn 9.8 ms; models 9.5 ms; timeline cases 8.6 to 9.5 ms; simulation docked pan 10.1 ms. A quiet re-run of the pan, mesh and parity benches (load 1.90 before, 2.77 after, 8 passed) is the record: pan representative / worst 9.1 / 8.9 ms; mesh pan at the default camera 9.2 ms; **mesh pan at pitch 70 9.0 ms**; lot churn 9.1 ms; models 9.2 ms.
 
+2026-12-19, `feat/mesh-lots-2` (simulated and generated buildings and the lot looks drawn by the mesh layer; deck still holds the bars, halos, tape and dashes), Apple M5 Pro (Mac17,9), macOS 27.2.1, Playwright Chromium on Metal, DPR 2. The machine was busy (other sessions), so every figure is ballpark. Fixture sweep: load 2.25 before, 4.49 after, 22 passed, 2 failed (run swap, history install), 14 skipped. Live sweep (`2026-12-04-fd00b53d`): load 5.61 before, 3.87 after, 30 passed, 8 failed (run swap, the six sim parity tests, and the whole-city history case on a floor fixed since; its re-run at load 3.36 passed). The run swap and the history install are in "Sim mesh cases".
+
+| Case                                 | Bar     | Fixture frames | Fixture p50 | Fixture p95 | Live frames | Live p50 | Live p95 |
+| ------------------------------------ | ------- | -------------- | ----------- | ----------- | ----------- | -------- | -------- |
+| pan, representative                  | 33.3 ms | 1201           | 8.3 ms      | 9.7 ms      | 1201        | 8.3 ms   | 9.5 ms   |
+| pan, worst                           | 33.3 ms | 965            | 8.4 ms      | 17.1 ms     | 917         | 8.4 ms   | 17.3 ms  |
+| mesh pan at the default camera       | 33.3 ms | —              | —           | —           | 1201        | 8.3 ms   | 8.5 ms   |
+| mesh pan at pitch 70                 | 33.3 ms | —              | —           | —           | 1200        | 8.3 ms   | 9.1 ms   |
+| lot churn (5,000 lots a frame)       | 33.3 ms | —              | —           | —           | 1200        | 8.3 ms   | 8.5 ms   |
+| models (1,000 × 5,000 triangles)     | 33.3 ms | —              | —           | —           | 1191        | 8.3 ms   | 8.9 ms   |
+| timeline playback                    | 16.7 ms | 1201           | 8.3 ms      | 9.8 ms      | 1201        | 8.3 ms   | 9.3 ms   |
+| timeline drag                        | 16.7 ms | 1201           | 8.3 ms      | 9.9 ms      | 1201        | 8.3 ms   | 9.4 ms   |
+| timeline playback + limits           | 16.7 ms | 1201           | 8.3 ms      | 9.8 ms      | 1200        | 8.3 ms   | 8.6 ms   |
+| timeline playback + halos            | 16.7 ms | 1201           | 8.3 ms      | 9.8 ms      | 1201        | 8.3 ms   | 9.3 ms   |
+| timeline citywide playback           | 16.7 ms | 1183           | 8.3 ms      | 9.4 ms      | 1180        | 8.3 ms   | 9.4 ms   |
+| timeline playback + pulse            | 16.7 ms | 1201           | 8.3 ms      | 9.7 ms      | 1201        | 8.3 ms   | 9.5 ms   |
+| timeline playback, phone default     | 16.7 ms | 1201           | 8.3 ms      | 9.5 ms      | 1200        | 8.3 ms   | 9.4 ms   |
+| timeline playback + hover            | 16.7 ms | 1173           | 8.3 ms      | 9.4 ms      | 1190        | 8.3 ms   | 9.4 ms   |
+| history scale playback, zoom 15.5    | 16.7 ms | 1200           | 8.3 ms      | 9.4 ms      | 1201        | 8.3 ms   | 9.4 ms   |
+| history scale drag, zoom 15.5        | 16.7 ms | 1201           | 8.3 ms      | 9.4 ms      | 1201        | 8.3 ms   | 9.4 ms   |
+| history scale playback, desktop      | 16.7 ms | 1201           | 8.3 ms      | 9.3 ms      | 1200        | 8.3 ms   | 9.0 ms   |
+| history scale drag, desktop          | 16.7 ms | 1200           | 8.3 ms      | 9.1 ms      | 1201        | 8.3 ms   | 9.4 ms   |
+| history scale playback, whole city   | 16.7 ms | 1201           | 8.3 ms      | 9.1 ms      | 1201        | 8.3 ms   | 8.5 ms   |
+| history scale stress, 12,000 hides   | report  | 1200           | 8.3 ms      | 9.0 ms      | 1201        | 8.3 ms   | 9.3 ms   |
+| `/history` playback, zoom 15.5       | 16.7 ms | 879            | 8.3 ms      | 8.5 ms      | 879         | 8.3 ms   | 8.5 ms   |
+| `/history` playback, desktop default | 16.7 ms | 879            | 8.3 ms      | 8.9 ms      | 879         | 8.3 ms   | 9.7 ms   |
+| simulation docked pan                | 16.7 ms | 1201           | 8.3 ms      | 8.8 ms      | 1201        | 8.3 ms   | 9.5 ms   |
+
+The pan worst p95 (17.1 to 17.3 ms, 917 to 965 frames) is under its 33.3 ms bar but above the 2026-12-17 table's 8.5 ms; it was not chased on a busy machine. The live history rows are on the real dataset (the gate).
+
 Add a row when you run the bench on new hardware or after a change to the rendering path.
 
 The two 2026-11-14 rows compare the existing buildings before and after the building boxes (`SFH_BENCH_DATASET=<v> npm run bench:map`, both versions copied from staging with `data:local`). The after dataset's `buildings.pmtiles` is 65% larger (16.4 to 27.1 MB) and its z14 tiles reach 680 KB; the bench camera (downtown, zoom 15) loads those box tiles. The machine was not quiet (1-minute load 5 to 6.4 on 15 cores, from other sessions' lint and type checks), so the numbers are ballpark; they match the earlier quiet rows. The rest of the sweep also passed on both versions: timeline playback / drag / playback + limits p95 10.1 / 9.9 / 10.0 ms before and 9.6 / 9.8 / 10.0 ms after, and every run-slider case.
@@ -254,6 +284,70 @@ Parity on 2026-12-17 (`2026-12-04-fd00b53d`, DPR 2): bench 2.13 / 1.17% (light /
 1.86 / 1.26%, Salesforce 2.54 to 2.88 / 1.22 to 1.55% over two runs (2.38 / 1.10% before the tile plan reached the horizon: the
 mesh now draws far tiles the reference fill-extrusion does not).
 
+## Sim mesh cases
+
+Stage 2 of the mesh lots (`docs/superpowers/specs/2026-12-18-mesh-lots-stage-2-design.html`) moved the simulation's and the generator's buildings and the lot looks from deck.gl to the mesh layer. These cases checked the move before deck's building layers were deleted. The record is the committed shots and the numbers below, taken 2026-12-19 on the Apple M5 Pro (Mac17,9), macOS 27.2.1, Playwright Chromium on Metal, DPR 2, dataset `2026-12-04-fd00b53d`. The machine was busy (load 2 to 7), so every timed figure is ballpark; the parity numbers do not depend on load.
+
+**Parity.** `e2e/bench/sim-parity.bench.ts` (skipped without `SFH_BENCH_DATASET`) takes each shot three times through the dev renderer switch (`setBuildingRenderer`): deck, mesh, and none (the bare ground with the existing buildings, which sets the building pixels). Fog is off. The test runs light and dark. Each shot waits for the tiles, the mesh, SimBuildings, the timeline and the generator to drain, then for MapLibre's `idle` (label fades otherwise add noise at zoom 11.5), then 30 frames. `parityOf` (`e2e/helpers/parity.ts`, shared with `mesh-parity.bench.ts`) gives the mean channel difference over the building pixels. The bar is 6%. The shots:
+
+- **Timeline** (`loadSyntheticTimeline(1, 30000)`, bar mode off, downtown, zoom 15.5, pitch 55): planning (day 21100), rising (23500), dying (25500), complete (29584), a pulse held at half its sweep (`pulseAt`, day 29584), and the phone default (`defaultFrame(390)`, zoom 12.2, day 25500).
+- **History** (`loadSyntheticHistory(1)` on the real dataset, the Mission at zoom 15.5): 2008-07-01, 2016-01-01 and 2024-07-01, plus 2016 for the whole city at zoom 11.5.
+- **/p** (`loadCompositionDistrict(42, 8)`, Civic Center, zoom 17.3, pitch 55, bearing -20).
+
+The deck and mesh JPEGs (quality 80) are in `docs/superpowers/specs/assets/2026-12-18-mesh-lots-stage-2-design/` as `parity-<shot>-<theme>-<deck|mesh>.jpg`.
+
+| Shot                    | Light, as built | Dark, as built | Light, deck's lighting | Dark, deck's lighting |
+| ----------------------- | --------------- | -------------- | ---------------------- | --------------------- |
+| timeline, planning      | 9.36%           | 4.09%          | 0.78%                  | 0.85%                 |
+| timeline, rising        | 7.04%           | 10.08%         | 1.14%                  | 1.19%                 |
+| timeline, complete      | 7.23%           | 12.64%         | 1.35%                  | 1.42%                 |
+| timeline, dying         | 7.01%           | 12.46%         | 1.28%                  | 1.39%                 |
+| timeline, pulse         | 6.90%           | 12.69%         | 1.25%                  | 1.33%                 |
+| timeline, phone default | 7.36%           | 10.48%         | 1.09%                  | 1.21%                 |
+| history, 2008           | 7.07%           | 10.07%         | 1.40%                  | 1.57%                 |
+| history, 2016           | 7.69%           | 11.63%         | 1.49%                  | 1.67%                 |
+| history, 2024           | 7.28%           | 12.50%         | 1.47%                  | 1.66%                 |
+| history, 2016 city      | 10.28%          | 11.81%         | 5.14%                  | 3.30%                 |
+| /p district             | 9.42%           | 11.98%         | 1.73%                  | 1.74%                 |
+
+"As built" is the mesh's sim shader as the spec has it: the fill-extrusion lighting (`fillExtrusionLit`), so roofs are lit brightest. Deck lights with phong (ambient 0.35 and two directional lights), which leaves its roofs darker than its south walls. Every as-built pair misses the 6% bar, and the difference is the lighting. To check that, a temporary copy of the sim shader with deck's phong terms (solids and ghost tint) gave the right-hand columns: every pair passes, the whole city at zoom 11.5 highest (at that zoom each building is a few pixels, so edges count). That change was not kept; the choice between the two lightings is the owner's.
+
+What the shots show, apart from the lighting: the same buildings, cuts and rising heights in both; the stage tints the same (planning ghosts, rising, complete, dying); ghosts in both, not cut by the chunk fills; the far cells the same; and dark mode as legible as deck's. The differences are small. Deck draws sand as a strip with floor lines at the lot's edge, while the mesh draws it as sand on the ground; under a ghost the mesh's sand is covered. Where flat synthetic parts sit on unrelated city roofs, both show some z-fighting (the synthetic feed puts projects on built lots). In 'none' mode nobody draws sand, slabs or stalled floors, but deck's floor lines and slab edges stay, so the bare shots keep them. The preview (`sim-feedback-*`, deck deleted in Task 10) has no depth write; ruling S13 exempts it from parity and it has no shot.
+
+**Zoom 11 to 12.** _timeline playback, phone default_ (zoom 12.2, `defaultFrame(390)`) and _history scale playback, whole city_ (zoom 11.5) run as the other playback cases, bar 16.7 ms. They are in Results. Below zoom 12 the mesh draws no existing buildings (`MIN_TILE_Z`), so the whole-city case has no floor on hidden lots drawn.
+
+**Hover.** _timeline playback + hover_ is the playback case with no pan, a `pointermove` on the canvas each frame moving in a circle. Each one makes the mesh pick (the whole sim workload into the pick target, then a blocking `readPixels`). p95 was 9.4 ms on both datasets, bar 16.7 ms.
+
+**Run swap.** _timeline run swap_ applies a second synthetic run of 30,000 projects (`prepareSyntheticSwap(2, 30000)`, `swap: true`, revision 0) during playback. From that frame until `simStats().pending === 0`, it prints the frames, the largest gap, the four longest frames, the frames over 50 ms with SimBuildings' MB on the GPU, `applyMs` (the `applyTimeline` call), the longest long task and the time to drain. The bar is no frame over 50 ms. _timeline run swap, bars off_ is the same in bar mode off, report only.
+
+| Upload budget | Run swap: apply frame, next frame | Bars off: apply frame | History install: largest frame (MB uploaded then) | Load      |
+| ------------- | --------------------------------- | --------------------- | ------------------------------------------------- | --------- |
+| 4 MB          | 100, 50 ms                        | 42 ms                 | 150 ms (0 MB)                                     | 2.7 – 3.6 |
+| 8 MB          | 92, < 42 ms / 108, 58 ms          | 42 / 42 ms            | 150 / 150 ms (0 MB)                               | 1.9 – 3.0 |
+| 16 MB         | 85, 50 / 100, 50 / 93, 50 ms      | 41 / 42 / 50 ms       | 142 / 141 / 142 ms (0 MB)                         | 2.0 – 7.4 |
+
+The run swap fails at every budget: its apply frame takes 85 to 114 ms. A CPU profile of that task gives `settle` → `rebuildBars` (deck's stage bars over 30,000 projects) at 50 ms, and the hand-over to SimBuildings (`setTimelineCell` for every cell) at about 40 ms. With bars off, the apply frame is 41 to 59 ms, the SimBuildings hand-over alone. Pre-flight ruling S1 says that over 50 ms the controller hands cells over in steps; that is still open (the stage bars' rebuild is one task of its own and steps would not split it). The frame after the apply, 42 to 58 ms at every budget, is SimBuildings' `takeSwaps` and deck's layer update; it does not grow with the budget.
+
+**History install.** The history install case (`prepareSyntheticHistory`: `setBarMode('off')`, `applyTimeline` and `setLotLooks` in one task) has `applyMs` 1.8 to 5.3 ms and one frame of 141 to 177 ms. At that frame SimBuildings had uploaded nothing. With deck's looks layer turned off for a test, the frame fell to 42 to 58 ms, so the long frame is deck building the looks' layers, which the history-scale perf spec allows up to 150 ms (`LOOKS_FRAME_MS`). The case passes on the live dataset (141, 142, 150 ms). On fixture-0 at load 5.8, it failed at 177 ms. The hides' placement is in that same frame and was not timed apart.
+
+**The upload budget.** `SIM_UPLOAD_BYTES_PER_FRAME` (`src/lib/map/mesh/layer.ts`) is 16 MB, the largest of 4, 8 and 16 MB. At none of them did a frame that uploaded sim cells reach 50 ms, apart from the run swap's apply frame and the frame after it, which do not change with the budget. At 16 MB the 80 MB swap drains in 182 to 223 ms, against 273 to 299 ms at 4 to 8 MB. Each budget was a rebuild (ruling M12).
+
+**The re-mesh share.** `e2e/bench/sim-timeline.bench.ts` _policy edits, remesh share_ (skipped without `SFH_BENCH_DATASET`) seeds a finished game in round 4, switches on every policy that is off (Zoning, Permitting, Public money), then shortens every stage of the first permitting policy's route timelines by half a month. Each edit waits for the forecast to refill and the cells to drain. It prints the `simStats()` deltas:
+
+```
+[remesh] edits=23 cells=17753 remeshed=16305 rowOnly=1448 share=0.918 timerEdits=11
+```
+
+That is 92% of the cells an edit touches re-meshed, and the timer edits alone are the same (about 700 of 760 cells each). A policy edit changes which projects start and when, so most cells change shape; the row-only path (dates only) covers about one cell in twelve. On a second run at a different load the share was 0.926.
+
+**Not measured apart.** These costs are inside the case p95s above and were not timed on their own: back-face culling off in the solid pass, the ghost pass over the always-complete /p cells, the model ghost pass over city-only models, and the four-step lot-day loop in the tile shader.
+
+```sh
+SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- 'sim-parity\.bench'
+SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- --grep "run swap|history install|phone default|whole city|hover"
+SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- 'sim-timeline\.bench' --grep remesh
+```
+
 ## History scale cases
 
 The history page's risk gate (history page plan, Task 4): the map at the page's scale before any page code exists. `src/lib/map/test/synthetic-history.ts` `makeSyntheticHistory(seed, cellM = HISTORY_CELL_M, parcels?, hides = 'record')` (tier-4 test values, never data) gives the update, the looks and the ruler (`HISTORY_FROM` 12784, 2005-01-01, to `HISTORY_TO` 20791, 2026-12-04). It has two forms:
@@ -307,6 +401,8 @@ npm run bench:map -- --grep "history scale"                                     
 **The fixture runs, 2026-12-16 (not the gate).** The four history scale rows in Results, from 2026-12-16, ran on fixture-0. All but 92 of their 12,000 hides were on lots no tile draws, so they did not measure hides on real buildings. They do not pass the gate.
 
 **The gate (real dataset), 2026-12-17: passed.** p95 was 8.5 and 8.8 ms at zoom 15.5 (playback, drag) and 8.8 and 9.3 ms at the desktop default, against the 16.7 ms bar; the 12,000-hide stress case took 9.8 ms. The rows are in Results. The perf spec passed in the same sitting: the one frame that builds the looks took 125 ms (150 ms allowed), and the longest install gap after it was 25.7 ms.
+
+**2026-12-19, the mesh layer (`feat/mesh-lots-2`): passed.** The four gate cases and the whole-city case ran on the real dataset at p95 8.5 to 9.4 ms; the stress case at 9.3 ms (busy machine, ballpark; Results). The install case is in "Sim mesh cases".
 
 ## History page cases
 

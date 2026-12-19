@@ -9,12 +9,19 @@
 //     first results of any kind (`filledThrough >= 0`, which may be the stripped open's), to first
 //     results for the full document (also not stale), and to a whole window
 //     (`filledThrough === lastIndex`, not stale). Each open is a fresh context: a cold cache;
-//  4. the same times for an empty document.
+//  4. the same times for an empty document;
+//  5. only with SFH_BENCH_DATASET: the re-mesh share. In a finished game (every policy offered and
+//     editable) each policy is switched on through its row, then each timer edit the first
+//     permitting policy's editor offers (each stage of each route shortened by 0.5 month); after
+//     each edit the forecast refills and the map drains. From `simStats()` deltas: the cells the
+//     edits set, those re-meshed (a shape changed) and those that only wrote rows (dates).
 // Numbers are printed as `key=value` lines starting `bench:map`. Needs a display.
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhFzpDebug } from '../../src/lib/fzp/debug';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import type { SimDoc4 } from '../../src/lib/timeline/sim-doc4';
+import { seedRuns } from '../helpers/play';
+import { openKind } from '../helpers/run';
 import { BAR_MS, pct, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhFzp?: SfhFzpDebug };
@@ -382,3 +389,152 @@ for (const kind of ['painted', 'empty'] as const)
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
   });
+
+// ---- 5. the re-mesh share (live city only) ---------------------------------------------------------
+
+type SimCounts = { remeshes: number; rowOnly: number };
+
+/** SimBuildings' cell counts now. */
+const simCounts = (page: Page): Promise<SimCounts> =>
+  page.evaluate(() => {
+    const s = (window as Win).__sfhMap!.simStats()!;
+    return { remeshes: s.remeshes, rowOnly: s.rowOnly };
+  });
+
+/**
+ * Waits until the forecast has refilled after the `before`-th refill and is whole, then until the
+ * map's timeline and SimBuildings hold nothing pending on a fresh frame.
+ */
+async function waitEditDrained(page: Page, before: number): Promise<void> {
+  await page.waitForFunction(
+    (n) => {
+      const f = (window as Win).__sfhFzp!;
+      return f.refills.length > n && !f.stale && f.filledThrough === f.lastIndex;
+    },
+    before,
+    { timeout: 120_000 }
+  );
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<boolean>((resolve) => {
+              const hook = (window as Win).__sfhMap!;
+              hook.map!.once('render', () =>
+                resolve(
+                  (hook.timelineSnapshot()?.pending ?? 0) === 0 && hook.simStats()!.pending === 0
+                )
+              );
+              hook.map!.triggerRepaint();
+            })
+        ),
+      { message: 'the map drains the edit', timeout: 60_000 }
+    )
+    .toBe(true);
+}
+
+const refills = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as Win).__sfhFzp!.refills.length);
+
+test('bench:map: /sim policy edits, remesh share', async ({ page }) => {
+  test.skip(!LIVE, 'SFH_BENCH_DATASET is not set: fixture-0 has too few cells to count');
+  test.setTimeout(1_200_000);
+  await seedRuns(page, { phase: 'runs', round: 4, finished: true });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByTestId('tl-dock')).toBeVisible({ timeout: 60_000 });
+  await waitMapReady(page);
+  await page.waitForFunction(
+    () => {
+      const f = (window as Win).__sfhFzp;
+      return !!f && f.phase === 'ready' && !f.stale && f.filledThrough === f.lastIndex;
+    },
+    undefined,
+    { timeout: 170_000 }
+  );
+  await page.waitForFunction(
+    () => {
+      const s = (window as Win).__sfhMap!.timelineSnapshot();
+      return !!s && s.cells > 0 && s.pending === 0;
+    },
+    undefined,
+    { timeout: 120_000 }
+  );
+
+  const start = await simCounts(page);
+  let edits = 0;
+  const perEdit: string[] = [];
+  /** One edit through the page: `act`, then the refill and the drain; its counts' deltas. */
+  const edit = async (name: string, act: () => Promise<void>) => {
+    const before = await simCounts(page);
+    const n = await refills(page);
+    await act();
+    await waitEditDrained(page, n);
+    const after = await simCounts(page);
+    edits++;
+    perEdit.push(`${name}:${after.remeshes - before.remeshes}/${after.rowOnly - before.rowOnly}`);
+  };
+
+  // Each offered policy switched on, kind by kind.
+  for (const kind of ['Zoning', 'Permitting', 'Public money'] as const) {
+    await openKind(page, kind);
+    const offs = page.locator('[data-testid="tl-policy"][data-off="true"]');
+    const ids = await offs.evaluateAll((els) => els.map((e) => e.getAttribute('data-policy-id')!));
+    for (const id of ids) {
+      const sw = page
+        .locator(`[data-testid="tl-policy"][data-policy-id="${id}"]`)
+        .first()
+        .getByRole('switch');
+      if (!(await sw.isVisible())) continue;
+      await edit(`on:${id}`, async () => {
+        await sw.click();
+        await expect(sw).toHaveAttribute('aria-checked', 'true');
+      });
+    }
+  }
+
+  // Each timer edit the first permitting policy's editor offers: every stage of every route,
+  // shortened by 0.5 month where the stage allows it.
+  await openKind(page, 'Permitting');
+  const permitting = await page
+    .locator('[data-testid="tl-policy"]')
+    .filter({ has: page.getByTestId('tl-policy-edit') })
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-policy-id')!));
+  const editor = page.getByTestId('inspector');
+  let timerEdits = 0;
+  for (const id of permitting) {
+    await page
+      .locator(`[data-testid="tl-policy"][data-policy-id="${id}"]`)
+      .first()
+      .getByTestId('tl-policy-edit')
+      .click();
+    await expect(editor).toBeVisible();
+    const routes = editor.getByRole('group', { name: / timeline$/ });
+    if ((await routes.count()) === 0) continue;
+    for (let r = 0; r < (await routes.count()); r++) {
+      const stages = routes.nth(r).getByRole('button');
+      for (let i = 0; i < (await stages.count()); i++) {
+        await stages.nth(i).click();
+        const shorten = editor.getByRole('button', { name: 'Shorten by 0.5 month' });
+        if (!(await shorten.isVisible()) || !(await shorten.isEnabled())) continue;
+        await edit(`timer:${id}:${r}:${i}`, () => shorten.click());
+        timerEdits++;
+      }
+    }
+    break;
+  }
+
+  const end = await simCounts(page);
+  const remeshed = end.remeshes - start.remeshes;
+  const rowOnly = end.rowOnly - start.rowOnly;
+  const cells = remeshed + rowOnly;
+  const line =
+    `[remesh] edits=${edits} cells=${cells} remeshed=${remeshed} rowOnly=${rowOnly} ` +
+    `share=${(cells === 0 ? 0 : remeshed / cells).toFixed(3)} timerEdits=${timerEdits} ` +
+    `dataset=${DATASET} perEdit(remeshed/rowOnly)=${perEdit.join(',')}`;
+  console.log(line);
+  test.info().annotations.push({ type: 'bench:map', description: line });
+  expect(edits).toBeGreaterThan(0);
+  expect(cells).toBeGreaterThan(0);
+});

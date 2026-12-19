@@ -73,9 +73,10 @@ export { PICK_LOOK_BIT, PICK_PROJECT_BIT };
 
 /**
  * The most sim cell bytes (vertices and indices) uploaded in one frame; a swap past it waits for
- * the next frame. Provisional: plan Task 12 sets it by measurement.
+ * the next frame. Measured at 4, 8 and 16 MB on the run swap and the history install
+ * (docs/dev/map-perf.md "Sim mesh cases"): no upload frame reached 50 ms at any, so the largest.
  */
-export const SIM_UPLOAD_BYTES_PER_FRAME = 8 * 1024 * 1024;
+export const SIM_UPLOAD_BYTES_PER_FRAME = 16 * 1024 * 1024;
 
 export interface MeshLotsOptions {
   /** Resolved against location.href before it goes to the worker. */
