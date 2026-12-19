@@ -51,10 +51,10 @@ export const cornerLot = (): FixtureLot =>
 export const throughLot = (): FixtureLot =>
   lot('through', rect(0, 0, 10, 40), 400, [true, false, true, false]);
 
-/** A lot whose front is an arc of 12 edges (40 m radius, 40° of it), 30 m deep. */
-export const curvedLot = (): FixtureLot => {
+/** A lot whose front is an arc of 12 edges, 40 m radius, `degrees` of it, 30 m deep. */
+export const arcLot = (degrees: number, id = 'arc'): FixtureLot => {
   const radiusM = 40;
-  const halfSpan = (20 * Math.PI) / 180;
+  const halfSpan = (degrees / 2 / 180) * Math.PI;
   const centreX = radiusM * Math.sin(halfSpan);
   const outer: Ring = [];
   for (let k = 0; k <= 12; k++) {
@@ -63,7 +63,95 @@ export const curvedLot = (): FixtureLot => {
   }
   outer.push([2 * centreX, 30], [0, 30]);
   const streetSides = outer.map((_, k) => k < 12);
-  return lot('curved', outer, Math.abs(area([outer])), streetSides);
+  return lot(id, outer, Math.abs(area([outer])), streetSides);
+};
+
+/** An arc of 12 edges, 40 m radius, 40° of it, 30 m deep. */
+export const curvedLot = (): FixtureLot => arcLot(40, 'curved');
+
+/** The same arc turning 90°: one long curved street side, not a corner. */
+export const curved90Lot = (): FixtureLot => arcLot(90, 'curved90');
+
+/** A 50 by 60 m lot, streets on the front and the left, the corner rounded in 3 edges, 3 m radius. */
+export const roundedCornerLot = (): FixtureLot => {
+  const outer: Ring = [
+    [3, 0],
+    [50, 0],
+    [50, 60],
+    [0, 60],
+    [0, 3],
+    [3 + 3 * Math.cos((210 / 180) * Math.PI), 3 + 3 * Math.sin((210 / 180) * Math.PI)],
+    [3 + 3 * Math.cos((240 / 180) * Math.PI), 3 + 3 * Math.sin((240 / 180) * Math.PI)]
+  ];
+  return lot('rounded', outer, Math.abs(area([outer])), [
+    true,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true
+  ]);
+};
+
+/** A 20 m wide lot whose back is one edge slanted `degrees` off square. */
+export const slantedBackLot = (degrees: number): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [20, 0],
+    [20, 30],
+    [0, 30 + 20 * Math.tan((degrees * Math.PI) / 180)]
+  ];
+  return lot('slanted', outer, Math.abs(area([outer])), [true, false, false, false]);
+};
+
+/** A 20 m wide lot with a pitched back: two edges at 45° meeting 10 m behind the sides. */
+export const kiteLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [20, 0],
+    [20, 30],
+    [10, 40],
+    [0, 30]
+  ];
+  return lot('kite', outer, Math.abs(area([outer])), [true, false, false, false, false]);
+};
+
+/** A 30 m wide lot closed by one long diagonal back edge, 59° off square. */
+export const diagonalBackLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [30, 0],
+    [30, 30],
+    [0, 80]
+  ];
+  return lot('diagonal', outer, Math.abs(area([outer])), [true, false, false, false]);
+};
+
+/** An L: the street on the 10 m short leg, the 30 m long leg running off to one side. */
+export const lShapeLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [10, 0],
+    [10, 40],
+    [-30, 40],
+    [-30, 20],
+    [0, 20]
+  ];
+  return lot('ell', outer, Math.abs(area([outer])), [true, false, false, false, false, false]);
+};
+
+/** A street of three collinear pieces, the 1 m middle one not flagged as street. */
+export const gappedStreetLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [10, 0],
+    [11, 0],
+    [20, 0],
+    [20, 30],
+    [0, 30]
+  ];
+  return lot('gapped', outer, 600, [true, false, true, false, false, false]);
 };
 
 /** A flag lot: a 4 m pole 20 m long to a 20 by 20 m flag; the street on the pole's end. */

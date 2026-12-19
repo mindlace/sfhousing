@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { curvedLot, lotOf, rowLot } from '../test/fixtures';
-import { sideCoords, sidePoint, nearestSide } from './coords';
+import type { Pt } from '../geom/frame';
+import { bentLot, curved90Lot, curvedLot, lotOf, rowLot } from '../test/fixtures';
+import { ROUND_TRIP_TOLERANCE_M, nearestSide, sideCoords, sidePoint } from './coords';
 import { labelSides } from './label';
+import type { Side } from './types';
 
 describe('side coordinates', () => {
   it('round-trips a point through side coordinates, on a curve too', () => {
@@ -14,7 +16,10 @@ describe('side coordinates', () => {
 
   it('measures along from the first point and in from the side, inward positive', () => {
     const front = labelSides(lotOf(rowLot())).sides[0];
-    expect(sideCoords(front, [3, 5])).toEqual({ alongM: 3, inM: 5 });
+    const inside = sideCoords(front, [3, 5]);
+    expect(inside.alongM).toBeCloseTo(3, 9);
+    expect(inside.inM).toBeCloseTo(5, 9);
+    expect(inside.inDomain).toBe(true);
     expect(sideCoords(front, [3, -2]).inM).toBeCloseTo(-2, 9);
   });
 
@@ -29,5 +34,73 @@ describe('side coordinates', () => {
     expect(nearestSide(sides, [3, 0.5]).role).toBe('front');
     expect(nearestSide(sides, [3, 30]).role).toBe('back');
     expect(nearestSide(sides, [7.4, 15]).role).toBe('right');
+  });
+
+  it('measures inward from either winding of the ring', () => {
+    const lot = lotOf(rowLot());
+    const outer = [...lot.outer].reverse();
+    const clockwise = { ...lot, outer, rings: [outer], streetSides: [false, false, true, false] };
+    const front = labelSides(clockwise).sides.find((s) => s.label === 'street')!;
+    expect(sideCoords(front, [3, 5]).inM).toBeCloseTo(5, 9);
+  });
+});
+
+/** Every grid point of the lot whose nearest side is `side` comes back from its own pair. */
+function roundTrips(fixture: Parameters<typeof lotOf>[0], pick: (label: string) => boolean) {
+  const lot = lotOf(fixture);
+  const { sides } = labelSides(lot);
+  const xs = lot.outer.map((p) => p[0]);
+  const ys = lot.outer.map((p) => p[1]);
+  let tried = 0;
+  let worst = 0;
+  for (const side of sides.filter((s) => pick(s.label))) {
+    for (let x = Math.min(...xs) - 3; x <= Math.max(...xs) + 3; x += 0.7) {
+      for (let y = Math.min(...ys) - 3; y <= Math.max(...ys) + 3; y += 0.7) {
+        const p: Pt = [x, y];
+        if (nearestSide(sides, p) !== side) continue;
+        const got = sideCoords(side, p);
+        expect(got.inDomain, `${fixture.id} ${x.toFixed(1)},${y.toFixed(1)}`).toBe(true);
+        const back = sidePoint(side, got);
+        worst = Math.max(worst, Math.hypot(back[0] - p[0], back[1] - p[1]));
+        tried++;
+      }
+    }
+  }
+  return { tried, worst };
+}
+
+describe('side coordinates round-trip', () => {
+  it('on a straight side, a 90 degree curve and a bent side, near points included', () => {
+    for (const [fixture, pick] of [
+      [rowLot(), () => true],
+      [curvedLot(), (label: string) => label === 'street'],
+      [curved90Lot(), (label: string) => label === 'street'],
+      [bentLot(40), () => true],
+      [bentLot(60), () => true]
+    ] as const) {
+      const { tried, worst } = roundTrips(fixture, pick);
+      expect(tried, fixture.id).toBeGreaterThan(50);
+      expect(worst, fixture.id).toBeLessThan(ROUND_TRIP_TOLERANCE_M);
+    }
+  });
+
+  it('says so for a point the map cannot invert, not a wrong pair', () => {
+    // a 90 degree bend, 10 m legs: (0, 10) is as near one leg's far end as the other's
+    const path: Pt[] = [
+      [0, 0],
+      [10, 0],
+      [10, 10]
+    ];
+    const side: Side = {
+      index: 0,
+      label: 'side',
+      role: 'left',
+      edges: [0, 1],
+      path,
+      lengthM: 20,
+      normal: [Math.SQRT1_2, -Math.SQRT1_2]
+    };
+    expect(sideCoords(side, [0, 10]).inDomain).toBe(false);
+    expect(sideCoords(side, [3, 4]).inDomain).toBe(true);
   });
 });

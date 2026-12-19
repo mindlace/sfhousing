@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import type { Lot } from '../population/types';
 import {
   bentLot,
   cornerLot,
+  curved90Lot,
   curvedLot,
+  diagonalBackLot,
   fallbackLot,
   flagLot,
   flatironLot,
+  gappedStreetLot,
+  kiteLot,
+  lShapeLot,
   lotOf,
   repeatedPointLot,
+  roundedCornerLot,
   rowLot,
+  slantedBackLot,
   throughLot
 } from '../test/fixtures';
 import { labelSides } from './label';
@@ -81,5 +89,106 @@ describe('labelSides', () => {
     expect(pattern(curvedLot())).toBe('curved');
     expect(pattern(flagLot())).toBe('flag');
     expect(pattern(flatironLot())).toBe('mid-block');
+  });
+
+  it('keeps a 90 degree curved frontage one street side, and a rounded corner two', () => {
+    const streets = (fixture: Parameters<typeof lotOf>[0]) =>
+      labelSides(lotOf(fixture)).sides.filter((s) => s.label === 'street');
+    expect(streets(curved90Lot())).toHaveLength(1);
+    expect(streets(curved90Lot())[0].edges).toHaveLength(12);
+    expect(patternOf(labelSides(lotOf(curved90Lot())))).toBe('curved');
+    expect(streets(roundedCornerLot())).toHaveLength(2);
+    expect(patternOf(labelSides(lotOf(roundedCornerLot())))).toBe('corner');
+  });
+
+  it('keeps a street of collinear pieces with a short unflagged gap one side', () => {
+    const { sides } = labelSides(lotOf(gappedStreetLot()));
+    expect(sides.filter((s) => s.label === 'street')).toHaveLength(1);
+    expect(sides[0].edges).toEqual([0, 1, 2]);
+    expect(patternOf(labelSides(lotOf(gappedStreetLot())))).toBe('mid-block');
+  });
+
+  it('finds a rear on a slanted, a pitched and a long diagonal back', () => {
+    const rears = (fixture: Parameters<typeof lotOf>[0]) =>
+      labelSides(lotOf(fixture))
+        .sides.filter((s) => s.label === 'rear')
+        .flatMap((s) => s.edges);
+    expect(rears(slantedBackLot(50))).toEqual([2]);
+    expect(rears(kiteLot())).toEqual([2, 3]);
+    expect(rears(diagonalBackLot())).toEqual([2]);
+  });
+
+  it('does not call an L-shape a flag lot', () => {
+    expect(patternOf(labelSides(lotOf(lShapeLot())))).toBe('mid-block');
+  });
+});
+
+/** Each side as its label, role and the edges it holds, named by their end points. */
+function describeSides(lot: Lot): string[] {
+  const edgeKey = (k: number): string => {
+    const a = lot.outer[k].map((v) => v.toFixed(6)).join(',');
+    const b = lot.outer[(k + 1) % lot.outer.length].map((v) => v.toFixed(6)).join(',');
+    return a === b ? '' : [a, b].sort().join('|');
+  };
+  return labelSides(lot)
+    .sides.map(
+      (s) => `${s.label}/${s.role}/${s.edges.map(edgeKey).filter(Boolean).sort().join(';')}`
+    )
+    .sort();
+}
+
+describe('labelSides does not depend on the ring', () => {
+  const lots = (): Lot[] => [
+    lotOf(rowLot()),
+    lotOf(cornerLot()),
+    lotOf(throughLot()),
+    lotOf(curvedLot()),
+    lotOf(curved90Lot()),
+    lotOf(roundedCornerLot()),
+    lotOf(flagLot()),
+    lotOf(flatironLot()),
+    lotOf(bentLot(40)),
+    lotOf(bentLot(60)),
+    lotOf(slantedBackLot(50)),
+    lotOf(kiteLot()),
+    lotOf(diagonalBackLot()),
+    lotOf(lShapeLot()),
+    lotOf(gappedStreetLot()),
+    fallbackLot(),
+    repeatedPointLot()
+  ];
+  const rotated = (lot: Lot, by: number): Lot => {
+    const n = lot.outer.length;
+    const outer = lot.outer.map((_, i) => lot.outer[(i + by) % n]);
+    return {
+      ...lot,
+      outer,
+      rings: [outer],
+      streetSides: outer.map((_, i) => lot.streetSides[(i + by) % n])
+    };
+  };
+  const reversed = (lot: Lot): Lot => {
+    const n = lot.outer.length;
+    const outer = [...lot.outer].reverse();
+    const streetSides = outer.map((_, m) => lot.streetSides[(((n - 2 - m) % n) + n) % n]);
+    return { ...lot, outer, rings: [outer], streetSides };
+  };
+
+  it('gives the same sides for every start vertex', () => {
+    for (const lot of lots()) {
+      const base = describeSides(lot);
+      for (let by = 1; by < lot.outer.length; by++) {
+        expect(describeSides(rotated(lot, by)), `${lot.id} by ${by}`).toEqual(base);
+      }
+    }
+  });
+
+  it('gives the same sides for the reversed ring', () => {
+    for (const lot of lots()) {
+      const base = describeSides(lot);
+      for (let by = 0; by < lot.outer.length; by++) {
+        expect(describeSides(rotated(reversed(lot), by)), `${lot.id} by ${by}`).toEqual(base);
+      }
+    }
   });
 });
