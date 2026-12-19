@@ -1,7 +1,11 @@
+import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { foldsOf, type Fold } from '../judge/folds';
 import { runFileName, runsDirName, sampleDigest } from '../judge/run-files';
-import { SAMPLE_IDS, sampleWithCopies } from '../test/fixtures';
+import { homesWanted } from '../judge/fitted';
+import { fnv1a32 } from '../../src/lib/generator/seed';
+import { lotOf, SAMPLE_IDS, sampleWithCopies, smallCornerLot } from '../test/fixtures';
+import type { LayoutDescription } from './layout';
 import { STRATEGIES } from './registry';
 
 /** Every version each strategy has had; append a new entry when output changes, never edit one. */
@@ -58,5 +62,70 @@ describe('strategy versions', () => {
     expect(runFileName({ id: 'refit', version: 3 })).toBe('refit.v3.json.gz');
     expect(runsDirName('abc', 'def', 0)).toBe('abc-def-0');
     expect(runsDirName('abc', 'def', 0, 0)).toBe('abc-def-0-g0');
+  });
+
+  // None of the 12 sample lots borrows a part or tries a second source: these two cases do, so a
+  // change to either moves a pin. A is hand-built (the small corner fixture, fold 0, 40 homes,
+  // seed 0: it borrows a part from Z183001 and ends after four sources, all spent); B is the
+  // fold's hidden copy lot Z214001, whose pick ends spent and whose second source fits.
+  it('pins layout-volume where it borrows and where it tries a second source', () => {
+    const layoutVolume = STRATEGIES.find((s) => s.id === 'layout-volume')!;
+    const meshHash = (mesh: { positions: Float32Array; indices: Uint16Array | Uint32Array }) =>
+      createHash('sha256')
+        .update(Buffer.from(mesh.positions.buffer))
+        .update(Buffer.from(mesh.indices.buffer))
+        .digest('hex')
+        .slice(0, 16);
+    const seen = (out: ReturnType<typeof layoutVolume.run>) => {
+      const d = out!.description as LayoutDescription;
+      return {
+        source: d.source,
+        mirror: d.mirror,
+        tried: d.tried,
+        borrowed: d.borrowed,
+        spent: d.fitted.spent,
+        sources: out!.sources,
+        mesh: meshHash(out!.mesh!)
+      };
+    };
+    const fold0 = folds.find((f) => f.group === 0)!;
+    expect(
+      seen(
+        layoutVolume.run({
+          lot: lotOf(smallCornerLot()),
+          homes: 40,
+          seed: 0,
+          library: fold0.library
+        })
+      )
+    ).toEqual({
+      source: 'Z136001',
+      mirror: false,
+      tried: 4,
+      borrowed: ['Z183001'],
+      spent: true,
+      sources: ['Z136001', 'Z183001'],
+      mesh: '775fc966b82b3eb5'
+    });
+    const fold = folds.find((f) => f.hidden.some((b) => b.id === 'Z214001'))!;
+    const b = fold.hidden.find((x) => x.id === 'Z214001')!;
+    expect(
+      seen(
+        layoutVolume.run({
+          lot: b.lot,
+          homes: homesWanted(b, fold.library.floorPerHome),
+          seed: (fnv1a32(b.id) ^ 0) >>> 0,
+          library: fold.library
+        })
+      )
+    ).toEqual({
+      source: 'Z54001',
+      mirror: true,
+      tried: 2,
+      borrowed: [],
+      spent: false,
+      sources: ['Z54001'],
+      mesh: '6da3b186f2440560'
+    });
   });
 });

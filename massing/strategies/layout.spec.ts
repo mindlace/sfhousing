@@ -5,11 +5,12 @@ import { solidsToMassing } from '../geom/massing';
 import { area } from '../geom/rings';
 import { homesWanted } from '../judge/fitted';
 import { foldsOf, type Fold } from '../judge/folds';
-import type { Built, Prism } from '../layout/build';
+import { buildLayout, volumeColumns, type Built } from '../layout/build';
+import type { BandPart, Layout, LayoutPart } from '../layout/types';
 import { meshSolids } from '../mesh/flatten';
 import type { RealBuilding } from '../population/types';
-import type { Side } from '../sides/types';
-import { lotOf, rowLot, SAMPLE_IDS, sampleWithCopies } from '../test/fixtures';
+import { labelSides } from '../sides/label';
+import { cornerLot, lotOf, rowLot, SAMPLE_IDS, sampleWithCopies } from '../test/fixtures';
 import {
   EXTRA_TRIES,
   layoutVolume,
@@ -21,6 +22,7 @@ import { streetBar } from './refit';
 import type { StrategyInput, StrategyOutput } from './types';
 
 interface Run {
+  input: StrategyInput;
   fold: Fold;
   b: RealBuilding;
   out: StrategyOutput;
@@ -39,35 +41,44 @@ beforeAll(() => {
       library: fold.library
     };
     const out = layoutVolume.run(input)!;
-    return { fold, b, out, d: out.description as LayoutDescription };
+    return { input, fold, b, out, d: out.description as LayoutDescription };
   });
 });
 
-const sideAt = (index: number, y: number): Side => ({
-  index,
-  label: 'street',
-  role: 'front',
-  edges: [index],
-  path: [
-    [0, y],
-    [10, y]
-  ],
-  lengthM: 10,
-  normal: [0, -1]
+const bar = (over: Partial<BandPart> = {}): BandPart => ({
+  kind: 'street-bar',
+  side: { label: 'street', role: 'front', nth: 0 },
+  fromShare: 0,
+  toShare: 1,
+  fromEndM: 0,
+  toEndM: 0,
+  inM: 0,
+  depthM: 6,
+  fromStory: 0,
+  stories: 3,
+  on: null,
+  repeat: null,
+  piece: 0,
+  unplaced: 0,
+  ...over
 });
-const prismAt = (y: number, partIndex: number): Prism => ({
-  rings: [
-    [
-      [2, y],
-      [8, y],
-      [8, y + 4],
-      [2, y + 4]
-    ]
-  ],
-  bottomM: 0,
-  topM: 9,
-  partIndex
+const layoutWith = (parts: LayoutPart[]): Layout => ({
+  sourceId: 'x',
+  parts,
+  open: { rearYardM: null, courts: [] },
+  flair: [],
+  roofParts: [],
+  floorM2: 0,
+  peakStories: 3,
+  unplaced: 0
 });
+/** The corner lot, an own shallow front bar, and what `borrow` hands the left street side. */
+const builtWithBorrowed = (borrowed: BandPart | null, own = bar()): Built =>
+  buildLayout(layoutWith([own]), labelSides(lotOf(cornerLot())), {
+    mirror: false,
+    borrow: (side) =>
+      borrowed && side.role === 'left' ? { ...borrowed, borrowedFrom: 'LEFT001' } : null
+  });
 
 describe('the layout-volume strategy', () => {
   it('gives every sample lot a mesh and a volume description', () => {
@@ -87,14 +98,12 @@ describe('the layout-volume strategy', () => {
   });
 
   it('gives the same mesh for the same input', () => {
-    const { fold, b, out } = runs[0];
-    const again = layoutVolume.run({
-      lot: b.lot,
-      homes: homesWanted(b, fold.library.floorPerHome),
-      seed: (fnv1a32(b.id) ^ 0) >>> 0,
-      library: fold.library
-    })!.mesh!;
-    expect(Array.from(again.positions)).toEqual(Array.from(out.mesh!.positions));
+    for (const { input, out } of runs) {
+      const again = layoutVolume.run(input)!;
+      expect(Array.from(again.mesh!.positions)).toEqual(Array.from(out.mesh!.positions));
+      expect(Array.from(again.mesh!.indices)).toEqual(Array.from(out.mesh!.indices));
+      expect(again.description).toEqual(out.description);
+    }
   });
 
   it('fits the floor wanted unless every step is spent, and the mesh keeps it', () => {
@@ -117,18 +126,25 @@ describe('the layout-volume strategy', () => {
     }
   });
 
-  it('credits a borrowed building only when its part has a prism in the build', () => {
-    const near = sideAt(0, 0);
-    const far = sideAt(1, 40);
-    const handed = new Map<Side, { id: string }>([
-      [near, { id: 'NEAR001' }],
-      [far, { id: 'FAR002' }]
-    ]);
-    // parts.length is 2: indices 2 and 3 are borrowed; index 3 stands by the far side, and is
-    // gone from the columns, index 2 stands by the near side
-    expect(survivingBorrowed([prismAt(0, 0), prismAt(1, 2)], 2, handed)).toEqual(['NEAR001']);
-    expect(survivingBorrowed([prismAt(39, 3)], 2, handed)).toEqual(['FAR002']);
-    expect(survivingBorrowed([prismAt(0, 0), prismAt(30, 1)], 2, handed)).toEqual([]);
+  it('credits the building a borrowed part came from, by the id on its prisms', () => {
+    // a deep part borrowed for the left side reaches nearer the front side than the left one
+    const deep = bar({ side: { label: 'street', role: 'left', nth: 0 }, depthM: 30, stories: 6 });
+    const built = builtWithBorrowed(deep);
+    const borrowedPrisms = built.prisms.filter((p) => p.partIndex >= 1);
+    expect(borrowedPrisms.length).toBeGreaterThan(0);
+    expect(borrowedPrisms.every((p) => p.borrowedFrom === 'LEFT001')).toBe(true);
+    expect(built.prisms.filter((p) => p.partIndex === 0).some((p) => p.borrowedFrom)).toBe(false);
+    expect(survivingBorrowed(volumeColumns(built.prisms))).toEqual(['LEFT001']);
+  });
+
+  it('credits no one for a borrowed part that builds nothing or stands under another', () => {
+    const none = bar({ side: { label: 'street', role: 'left', nth: 0 }, depthM: 0.001 });
+    expect(survivingBorrowed(volumeColumns(builtWithBorrowed(none).prisms))).toEqual([]);
+    expect(survivingBorrowed(volumeColumns(builtWithBorrowed(null).prisms))).toEqual([]);
+    // a low borrowed part wholly under a taller own bar loses its ground to it
+    const under = bar({ side: { label: 'street', role: 'left', nth: 0 }, depthM: 4, stories: 1 });
+    const tall = bar({ depthM: 300, stories: 8 });
+    expect(survivingBorrowed(volumeColumns(builtWithBorrowed(under, tall).prisms))).toEqual([]);
   });
 
   it('falls back to the street bar when no layout part has ground', () => {

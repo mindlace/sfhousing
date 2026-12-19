@@ -36,10 +36,12 @@ import type {
  * sizes of towers stay.
  */
 
+/** A part borrowed for a side, with the id of the library building it was taken from. */
+export type BorrowedPart = LayoutPart & { borrowedFrom?: string };
 export interface BuildOptions {
   mirror: boolean;
   /** A part for a side the layout has no counterpart for, from a near library building. */
-  borrow?: (side: Side) => LayoutPart | null;
+  borrow?: (side: Side) => BorrowedPart | null;
 }
 export interface Prism {
   rings: Ring[];
@@ -47,6 +49,12 @@ export interface Prism {
   topM: number;
   /** Index in `Layout.parts`; a borrowed part's is past the end of them. */
   partIndex: number;
+  /**
+   * Set only on a prism made from a borrowed part: the library building `borrow` named. It goes
+   * wherever a prism goes (`volumeColumns`, the court cut, the fit's tidying); a build with no
+   * borrowing has none.
+   */
+  borrowedFrom?: string;
 }
 /** The open ground the layout names, against what the build left of it (m2). */
 export interface OpenCheck {
@@ -616,7 +624,11 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
       const borrowed = opts.borrow(side);
       if (!borrowed || borrowed.kind === 'base') continue;
       const own = { ...borrowed, on: null };
+      const before = prisms.length;
       place(own, next, side, null);
+      if (borrowed.borrowedFrom !== undefined)
+        for (let k = before; k < prisms.length; k++)
+          prisms[k] = { ...prisms[k], borrowedFrom: borrowed.borrowedFrom };
       next++;
     }
   }

@@ -1,4 +1,4 @@
-import { volumeColumns, type Built, type Prism } from '../layout/build';
+import { volumeColumns, type BorrowedPart, type Built, type Prism } from '../layout/build';
 import { fitHomes, fitLimitsFor, type Fitted } from '../layout/fit';
 import { layoutOf } from '../layout/read';
 import type { BandPart, LayoutPart } from '../layout/types';
@@ -6,7 +6,6 @@ import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import type { PiecePlacement } from '../pieces/types';
 import { bandOf, type Lot } from '../population/types';
 import { labelSides } from '../sides/label';
-import { nearestSide } from '../sides/coords';
 import type { LabelledLot, Side } from '../sides/types';
 import { floorWanted } from './shared';
 import { candidatesOf, peakOf, pickSource, streetBar, type Candidate } from './refit';
@@ -54,39 +53,22 @@ const isBand = (part: LayoutPart): part is BandPart => 'fromShare' in part;
 interface Attempt {
   candidate: Candidate;
   fitted: Fitted;
-  handed: Map<Side, { id: string; part: LayoutPart }>;
 }
 
 /**
- * The ids of the borrowed buildings whose part stands in the columns: a prism past the layout's
- * own parts (`partIndex` from `partsLength`) belongs to a borrowed part, and is by the side it was
- * borrowed for (the nearest of `handed`'s sides to the middle of its ground). Each id once, in
- * the order of the prisms.
+ * The ids of the borrowed buildings whose part stands in the columns: the `borrowedFrom` of each
+ * column the builder made from a borrowed part, each id once, in the order of the prisms.
  */
-export function survivingBorrowed(
-  columns: readonly Prism[],
-  partsLength: number,
-  handed: ReadonlyMap<Side, { id: string }>
-): string[] {
-  const sides = [...handed.keys()];
-  if (!sides.length) return [];
+export function survivingBorrowed(columns: readonly Prism[]): string[] {
   const ids = new Set<string>();
-  for (const prism of [...columns].sort((a, b) => a.partIndex - b.partIndex)) {
-    if (prism.partIndex < partsLength) continue;
-    const points = prism.rings.flat();
-    if (!points.length) continue;
-    const middle: [number, number] = [
-      points.reduce((sum, p) => sum + p[0], 0) / points.length,
-      points.reduce((sum, p) => sum + p[1], 0) / points.length
-    ];
-    ids.add(handed.get(nearestSide(sides, middle))!.id);
-  }
+  for (const prism of [...columns].sort((a, b) => a.partIndex - b.partIndex))
+    if (prism.borrowedFrom !== undefined) ids.add(prism.borrowedFrom);
   return [...ids];
 }
 
 /**
  * One candidate's layout fitted to the floor wanted: one fit, borrowing a street side's part from
- * the kept candidates after it. `handed` is what the borrow gave, by side.
+ * the kept candidates after it; the builder marks each prism of a borrowed part with its source.
  */
 function attemptOf(
   candidate: Candidate,
@@ -97,27 +79,28 @@ function attemptOf(
 ): Attempt {
   const layout = layoutOf(candidate.source);
   const later = kept.filter((k) => k.rank > candidate.rank);
-  const handed = new Map<Side, { id: string; part: LayoutPart }>();
-  const asked = new Set<Side>();
-  const borrow = (side: Side): LayoutPart | null => {
-    if (!asked.has(side)) {
-      asked.add(side);
+  const handed = new Map<Side, BorrowedPart | null>();
+  const borrow = (side: Side): BorrowedPart | null => {
+    let found = handed.get(side);
+    if (found === undefined) {
+      found = null;
       for (const other of later) {
         const part = layoutOf(other.source).parts.find(
           (p): p is BandPart =>
             isBand(p) && p.side.label === side.label && p.side.role === side.role
         );
         if (part) {
-          handed.set(side, { id: other.source.id, part });
+          found = { ...part, borrowedFrom: other.source.id };
           break;
         }
       }
+      handed.set(side, found);
     }
-    return handed.get(side)?.part ?? null;
+    return found;
   };
   const limits = fitLimitsFor(input.library, bandOf(wanted), lot, peakOf(candidate.source, wanted));
   const fitted = fitHomes(layout, lot, wanted, limits, { mirror: candidate.mirror, borrow });
-  return { candidate, fitted, handed };
+  return { candidate, fitted };
 }
 
 /**
@@ -159,7 +142,7 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
   const { prisms, fallback } = volumeOrFallback(fitted.built, input.lot);
   const columns = volumeColumns(prisms);
   if (!columns.length) return null;
-  const borrowed = survivingBorrowed(columns, fitted.layout.parts.length, chosen.handed);
+  const borrowed = survivingBorrowed(columns);
   const mesh = toModelSpace(meshOfPrisms(columns), input.lot);
   const description: LayoutDescription = {
     stage,
