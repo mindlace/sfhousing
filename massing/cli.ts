@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
+import { flairMarkdown, flairOf, flairRows } from './judge/flair';
 import { measuresKey } from './judge/measures-key';
 import { reportMarkdown } from './judge/report';
 import { hiddenReached } from './judge/reach';
@@ -38,7 +39,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -233,6 +234,50 @@ async function proof(flags: string[]): Promise<number> {
   return proofCommand({ cacheDir: massingCacheDir(), checks, out: (line) => console.log(line) });
 }
 
+/**
+ * `flair [--run <runs dir name>]`: edge flair by band for the real buildings (their massing is
+ * at DETAIL already) and for each strategy's run lots, from the run files of the folder
+ * (default the tree's seed 0).
+ */
+function flair(flags: string[]): number {
+  let run: string | undefined;
+  for (let k = 0; k < flags.length; k++) {
+    if (flags[k] === '--run' && flags[k + 1] !== undefined && !flags[k + 1].startsWith('--'))
+      run = flags[++k];
+    else {
+      console.error(`flair takes: [--run <runs dir name>]\n${USAGE}`);
+      return 2;
+    }
+  }
+  const pop = loadTreePopulation();
+  const runsDir = join(massingCacheDir(), 'runs', run ?? runsDirName(pop.key, measuresKey(), 0));
+  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+  const entries = pop.buildings.map((b) => ({
+    source: 'real',
+    band: b.band,
+    flair: flairOf(b.massing, b.lot)
+  }));
+  for (const strategy of STRATEGIES) {
+    const file = join(runsDir, runFileName(strategy));
+    if (!existsSync(file)) {
+      console.error(`${strategy.id}: no run file`);
+      continue;
+    }
+    const { run: strategyRun } = readJsonGz<{ run: StrategyRun }>(file);
+    for (const lotRun of strategyRun.lots) {
+      const building = byId.get(lotRun.lotId);
+      if (!building || !lotRun.massing) continue;
+      entries.push({
+        source: strategy.id,
+        band: building.band,
+        flair: flairOf(lotRun.massing, building.lot)
+      });
+    }
+  }
+  console.log(flairMarkdown(flairRows(entries)));
+  return 0;
+}
+
 /** The blind pairs page's port, beside the preview server's 4173. */
 export const PAIRS_PORT = 4180;
 const PREVIEW_PORT = 4173;
@@ -417,6 +462,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'score') return await score(flags);
     if (command === 'pairs') return await pairs(flags);
     if (command === 'proof') return await proof(flags);
+    if (command === 'flair') return flair(flags);
     if (command === 'imagery') return await imagery(flags);
     console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);
     return 2;
