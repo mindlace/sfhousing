@@ -815,6 +815,75 @@ On group 0: floor per home outside 6 (refit 123, real 26 of 335), near copies 4 
 
 `massing/data/spot/2026-12-19-building-boxes.json` holds 20 pairs of version 2 from group 0. The Opus reader was right on 11 of 20. It took ragged outlines and rooftop detail for the real side and was wrong nine times, because the generated side carried a real building's detail. It gave no lead.
 
+#### Why pieces were not built
+
+Pieces (bays, notches and flair placed on the faces) were planned as the next stage. On version 2's five-group run the face measures were already level with real buildings: bays and notches per street front separate at no more than 0.52 in any band, because a seated layout brings its source's outline. Restoring flair on the 360 faces that lost it would move the mean from about 0.30 to 0.32. Version 2 already had more edge jogs than real buildings. What still separated was size in the 500 to 3,000 m² band and flat tops in the largest (78% of the footprint at top height, against 48% for real buildings), which came from lowering to the peak and clipping. `FaceFlair` is still read, and `massing/pieces/types.ts` is kept for later assets.
+
+#### Version 3 (`f18e6035`)
+
+Three rules, each from a measured variant:
+
+- A seated candidate is skipped when it is a near copy of its own source, by the guard's own distance test.
+- A seated build is not lowered to a peak.
+- Among candidates inside the range, one that keeps 90% of its source's footprint is preferred.
+
+Variants on group 0, each run on its own:
+
+| Variant                                    | Group 0 |
+| ------------------------------------------ | ------: |
+| Version 2                                  |   0.654 |
+| Copy skip by the guard's own distance test |   0.649 |
+| No lowering of a seated build              |   0.635 |
+| Footprint preference                       |   0.641 |
+| All three                                  |   0.629 |
+
+The copy skip took near copies from 4 to 0 on group 0. The peak had been lowering 17%, 21%, 44% and 35% of seated builds, by band. A copy test by lot and footprint area flagged 1,456 of 4,345 seated lots and was dropped.
+
+Scores, five groups, against version 2 and refit:
+
+| Band               | Version 3 | Version 2 | Refit |
+| ------------------ | --------: | --------: | ----: |
+| All bands          |      0.65 |      0.68 |  0.72 |
+| under 500 m²       |      0.70 |      0.69 |  0.79 |
+| 500 to 3,000 m²    |      0.70 |      0.72 |  0.77 |
+| 3,000 to 10,000 m² |      0.62 |      0.65 |  0.69 |
+| 10,000 m² or more  |      0.59 |      0.65 |  0.64 |
+| Three larger bands |      0.64 |      0.67 |  0.70 |
+| Without size       |      0.65 |      0.65 |  0.66 |
+| Variety            |      0.43 |      0.42 |  0.37 |
+
+Comparisons on five groups: refit less layout-volume 0.07 (0.05 to 0.08) overall and 0.06 (0.04 to 0.08) over the three larger bands, second ahead in both. The gap to real against real over the three larger bands is 0.12 (refit's 0.18).
+
+Guards, five groups (4,448 lots):
+
+| Guard                  | Version 3 |  Refit |         Real |
+| ---------------------- | --------: | -----: | -----------: |
+| Floor per home outside |        28 |    591 | 158 of 1,477 |
+| Near copies            |         2 |      4 |            5 |
+| Neighbour copies       |        40 |     27 |          471 |
+| Staircases             |     2,653 | 13,351 |       19,035 |
+| Open meshes            |        22 |      - |            - |
+| Triangles over 5,000   |         1 |      - |            - |
+| Median ms              |       4.0 |    1.0 |            - |
+| Slowest ms             |     2,253 |    121 |            - |
+
+#### Against the bar, version 3
+
+- Under refit overall: met (0.65 against 0.72).
+- Under refit over the three larger bands, interval clear of zero: met (0.06, 0.04 to 0.08).
+- Not above refit in any band: met (under it in all four).
+- Variety at least refit's: met (0.43 against 0.37).
+- Copies at most refit's: met (2 against 4). What the count now shows is under "The volume stage".
+- Cost: not met. Median 4.0 ms against 3 ms; slowest 2,253 ms against 250 ms. On the 70 slowest lots about half the time is in the copy test's measuring, mostly the rasteriser testing every cell against the outline, and most of the rest in first reads of library layouts. No cheap exact pre-test for the copy measuring was found.
+
+Known limits:
+
+- 22 open meshes.
+- A kept build can read just outside the range once flattened (lot 2618005: flattening loses 3% of the floor at the low bound).
+- A building's floor runs from about 0.55 to 1.8 times the floor its homes imply.
+
+Swaps (`layout-mixed`) were not built: version 3 met the bars they were for (variety and copies).
+
 ## Meshes
 
 `massing/mesh/`: the mesh as a generator's native output, and the plain form the judge reads back from it. Not a strategy; nothing here is in `STRATEGIES`.
