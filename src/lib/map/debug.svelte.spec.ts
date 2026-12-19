@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { installDebug } from './debug';
 import type { Theme } from './types';
-import type { TimelineClock } from './timelapse/types';
 import type { ParcelId } from '$lib/data/parcel';
 import type { MeshLotsLayer } from './mesh/layer';
 import type { TimelineController } from './timeline-controller';
@@ -371,28 +370,6 @@ describe('installDebug sim buildings (plan Task 9)', () => {
     off = installDebug(getWith(null), fns(), () => null);
     try {
       expect(window.__sfhMap!.simStats()).toBeNull();
-    } finally {
-      off();
-    }
-  });
-
-  it('pulseAt holds the pulse at one phase on the sim clock; a negative elapsed clears it', () => {
-    vi.stubEnv('VITE_E2E', '1');
-    const runtime = createLotRuntime();
-    const clock: TimelineClock = { day: 50, theme: 'light', pulse: null };
-    runtime.simBuildings.setClock(clock);
-    const off = installDebug(getWith(runtime), fns(), () => null);
-    try {
-      const hook = window.__sfhMap!;
-      hook.pulseAt([-122.4, 37.79], 2000, 4000);
-      expect(clock.pulse).toEqual({
-        centre: [-122.4, 37.79],
-        startMs: 0,
-        durationMs: 4000,
-        nowMs: 2000
-      });
-      hook.pulseAt([-122.4, 37.79], -1, 4000);
-      expect(clock.pulse).toBeNull();
     } finally {
       off();
     }

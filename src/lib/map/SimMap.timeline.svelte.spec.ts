@@ -1,7 +1,7 @@
 // SimMap in timeline mode (timelapse-render spec §4.1 "Mode", §4.8, §6): the lazy timelapse
-// module, the cells drawn by the mesh layer (mesh lots stage 2) and, behind the dev renderer
-// switch, deck's two layers per cell; picking through `timelinePick`, unusual call orders (Review
-// Focus 3), leaving a part (Review Focus 5), remounts and the shader error path.
+// module, the cells drawn by the mesh layer (mesh lots stage 2); picking through `timelinePick`,
+// unusual call orders (Review Focus 3), leaving a part (Review Focus 5), remounts and the shader
+// error path.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Deck, Layer } from '@deck.gl/core';

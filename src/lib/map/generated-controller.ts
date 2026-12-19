@@ -1,8 +1,8 @@
 // Owns /p's generated buildings: revision ordering, rise-in, hide batching and the overlay-layer
 // slot (spec §4.5, §4.6, §4.12). The mesh layer draws the buildings (SimBuildings' generated
-// cells); a slice's hide changes ride with the swap of the last mesh it asked for, so a lot is
-// never cleared before its replacement draws. deck draws the overlay layers only; it is type-only
-// here, so deck stays lazy.
+// cells); each hide change rides with the swap of the mesh that changes what is drawn on its lot,
+// so a lot is never cleared before its replacement draws, nor drawn twice. deck draws the overlay
+// layers only; it is type-only here, so deck stays lazy.
 import type { Layer } from '@deck.gl/core';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
@@ -59,6 +59,20 @@ interface Job {
   rev: number;
   slice: Slice;
   animate: boolean;
+  /** The slice's hide changes, placed on the cells whose swaps change those lots (placeHides). */
+  hides: PlacedHides;
+}
+
+interface HideDiff {
+  add: ParcelId[];
+  remove: ParcelId[];
+}
+
+interface PlacedHides {
+  /** By cell id: the changes that ride with that cell's op. */
+  byCell: Map<string, HideDiff>;
+  /** Changes on lots no cell of the slice draws or drew: they ride with the slice's last op. */
+  rest: HideDiff;
 }
 
 const RESERVED = /^(generated|rising|timeline)-/;
@@ -106,10 +120,13 @@ export class GeneratedController {
       return;
     }
     this.lastRevision = u.revision;
-    const jobs = planSlices(u, this.prevCellLookup(u)).map((slice): Job => ({
+    // Placed before membership moves on: a remove rides with the cell that held the lot.
+    const prevCellOf = this.prevCellLookup(u);
+    const jobs = planSlices(u, prevCellOf).map((slice): Job => ({
       rev: u.revision,
       slice,
-      animate: true
+      animate: true,
+      hides: placeHides(slice, prevCellOf)
     }));
     for (const c of u.cells) this.membership.set(c.settled.cellId, idsOf(c));
     for (const id of u.removedCells) this.membership.delete(id);
@@ -208,35 +225,63 @@ export class GeneratedController {
       removedCells: [],
       hide: { add: u.hide.add.filter((id) => !this.mirror.has(id)), remove: [] }
     });
-    this.queue = slices.map((slice) => ({ rev: 0, slice, animate: false }));
+    this.queue = slices.map((slice) => ({
+      rev: 0,
+      slice,
+      animate: false,
+      hides: placeHides(slice, () => undefined)
+    }));
     this.runJob(this.queue.shift()!);
     this.schedule();
   }
 
   /**
-   * One slice: its cells go to SimBuildings (removals first), and its hide changes run in the
-   * swap hook of the last of them, so they apply with the last mesh the slice asked for (at once
-   * for a slice with no cells, or with no SimBuildings).
+   * One slice: its cells go to SimBuildings, installs first, then removals (a cell repacked to
+   * nothing, then the slice's removed cells). A removal is always ready to swap, so queued last it
+   * swaps in the same takeSwaps as the slice's last mesh, never ahead of it. Each hide change
+   * runs in the swap hook of the op that changes what is drawn on its lot (placeHides): a lot is
+   * cleared when its generated building first draws and restored when that building goes. The
+   * rest run with the slice's last op (at once for a slice with no cells, or with no
+   * SimBuildings).
    */
   private runJob(job: Job): void {
     const t0 = MEASURE ? performance.now() : 0;
-    const { slice } = job;
+    const { slice, hides } = job;
     const b = this.deps.buildings();
     const gen = this.generation;
-    const sends: ((hook: (() => void) | undefined) => void)[] = [];
+    const installs: { cellId: string; send: Send }[] = [];
+    const removals: { cellId: string; send: Send }[] = [];
+    for (const c of slice.cells) {
+      const { send, removal } = this.install(c.settled, c.rising, job, b, gen);
+      (removal ? removals : installs).push({ cellId: c.settled.cellId, send });
+    }
     for (const id of slice.removed) {
       this.cells.delete(id);
-      sends.push((hook) => (b ? b.removeGeneratedCell(id, hook) : hook?.()));
+      removals.push({
+        cellId: id,
+        send: (hook) => (b ? b.removeGeneratedCell(id, hook) : hook?.())
+      });
     }
-    for (const c of slice.cells) sends.push(this.install(c.settled, c.rising, job, b, gen));
-    const hides = () => {
+    const sends = [...installs, ...removals];
+    const applyDiff = (d: HideDiff) => {
       if (gen !== this.generation) return;
-      for (const id of slice.remove) this.deps.clearReplaced(id);
-      for (const id of slice.add) this.deps.setReplaced(id);
-      applyHideDiff(this.mirror, slice);
+      for (const id of d.remove) this.deps.clearReplaced(id);
+      for (const id of d.add) this.deps.setReplaced(id);
+      applyHideDiff(this.mirror, d);
     };
-    sends.forEach((send, i) => send(i === sends.length - 1 ? hides : undefined));
-    if (sends.length === 0) hides();
+    // A cell's changes ride with its last send in the slice.
+    const lastOf = new Map<string, number>();
+    sends.forEach((s, i) => lastOf.set(s.cellId, i));
+    sends.forEach(({ cellId, send }, i) => {
+      const own = lastOf.get(cellId) === i ? hides.byCell.get(cellId) : undefined;
+      const last = i === sends.length - 1;
+      if (!own && !last) return send(undefined);
+      send(() => {
+        if (own) applyDiff(own);
+        if (last) applyDiff(hides.rest);
+      });
+    });
+    if (sends.length === 0) applyDiff(hides.rest);
     if (MEASURE) performance.measure('sfh-slice', { start: t0, end: performance.now() });
   }
 
@@ -261,7 +306,8 @@ export class GeneratedController {
   /**
    * Records the cell and returns its send: the cell to SimBuildings with its rising slots marked
    * (none under reduced motion, so it is full height on its first frame) and a swap hook that
-   * starts the rise, then runs the slice's hook when it carries it.
+   * starts the rise, then runs the hook it is given. `removal`: the cell has no parts, so its
+   * send queues a removal.
    */
   private install(
     settled: PackedCell,
@@ -269,14 +315,14 @@ export class GeneratedController {
     job: Job,
     b: SimBuildings | null,
     gen: number
-  ): (hook: (() => void) | undefined) => void {
+  ): { send: Send; removal: boolean } {
     const id = settled.cellId;
     const hasRise = !!rising && rising.partCount > 0;
     const animate = hasRise && job.animate && !this.deps.reducedMotion();
     const pack = hasRise ? concatPacks(settled, rising!) : settled;
     const cell: Cell = { pack, rise: animate ? { start: null } : null };
     this.cells.set(id, cell);
-    return (hook) => {
+    const send: Send = (hook) => {
       const onSwap = () => {
         if (gen === this.generation && cell.rise && cell.rise.start === null)
           cell.rise.start = this.deps.now();
@@ -289,6 +335,7 @@ export class GeneratedController {
         : null;
       b.setGeneratedCell(pack, marks, onSwap);
     };
+    return { send, removal: pack.partCount === 0 };
   }
 
   /** One slice a frame while slices wait. */
@@ -314,6 +361,48 @@ export class GeneratedController {
     this.current = [...this.overlay];
     this.deps.setLayers(this.current);
   }
+}
+
+type Send = (hook: (() => void) | undefined) => void;
+
+/**
+ * Places each hide change of a slice on the cell whose swap changes what is drawn on its lot: an
+ * add with the slice's cell whose packs hold the lot (its mesh draws the generated building), a
+ * remove with the cell that held the lot before the update (`prevCellOf`) when the slice repacks
+ * or removes it (its swap takes the building away). The rest go in `rest`. Order within each list
+ * follows the slice's.
+ */
+export function placeHides(
+  slice: Slice,
+  prevCellOf: (id: ParcelId) => string | undefined
+): PlacedHides {
+  const byCell = new Map<string, HideDiff>();
+  const rest: HideDiff = { add: [], remove: [] };
+  const diffOf = (cellId: string) => {
+    let d = byCell.get(cellId);
+    if (!d) byCell.set(cellId, (d = { add: [], remove: [] }));
+    return d;
+  };
+  if (slice.add.length > 0) {
+    const addSet = new Set(slice.add);
+    const cellOf = new Map<ParcelId, string>();
+    for (const c of slice.cells)
+      for (const p of c.rising ? [c.settled, c.rising] : [c.settled])
+        for (const id of p.parcelIds)
+          if (addSet.has(id) && !cellOf.has(id)) cellOf.set(id, c.settled.cellId);
+    for (const id of slice.add) {
+      const cellId = cellOf.get(id);
+      (cellId === undefined ? rest : diffOf(cellId)).add.push(id);
+    }
+  }
+  if (slice.remove.length > 0) {
+    const touched = new Set([...slice.cells.map((c) => c.settled.cellId), ...slice.removed]);
+    for (const id of slice.remove) {
+      const prev = prevCellOf(id);
+      (prev !== undefined && touched.has(prev) ? diffOf(prev) : rest).remove.push(id);
+    }
+  }
+  return { byCell, rest };
 }
 
 function partOf(p: PackedCell, index: number): PartLookup {

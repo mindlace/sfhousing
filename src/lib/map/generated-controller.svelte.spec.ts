@@ -83,11 +83,11 @@ describe('GeneratedController (fake deps)', () => {
     expect(c.hidden.size).toBe(0);
     // No deck building layers: the mesh draws them.
     expect(layerIds(f)).toEqual([]);
-    // A swaps in; the slice's hides ride with its last cell, B, still meshing.
+    // A swaps in with its own lots' hides; B's wait for B, still meshing.
     f.answer((p) => p.key === 'g:A');
     f.swap();
     expect(drawnIds(f)).toEqual(['A']);
-    expect(f.replaced.size).toBe(0);
+    expect(sorted(f.replaced)).toEqual(sorted(ids(snap.cells[0].settled)));
     expect(c.debugSnapshot().pending).toBe(1);
     f.answer();
     f.swap();
@@ -422,6 +422,59 @@ describe('GeneratedController (fake deps)', () => {
     expect(c.debugSnapshot().cells).toBe(1);
   });
 
+  it('I1: a removed cell stays drawn, its lots cleared, until the repaint beside it swaps', () => {
+    const f = makeFakeDeps();
+    const c = new GeneratedController(f);
+    const snap = snapshot0();
+    c.apply(snap);
+    f.swap();
+    f.hold = true;
+    const aIds = ids(snap.cells[0].settled);
+    const b = packOf('B', 6, 10);
+    const bDropped = ids(snap.cells[1].settled).filter((id) => !ids(b).includes(id));
+    // One update, one slice: erase A, repaint B smaller. The worker has not answered B.
+    c.apply(
+      upd(1, {
+        removedCells: ['A'],
+        cells: [{ settled: b, rising: null }],
+        hide: { add: [], remove: [...aIds, ...bDropped] }
+      })
+    );
+    f.swap();
+    expect(drawnIds(f)).toEqual(['A', 'B']);
+    for (const id of [...aIds, ...bDropped]) expect(f.replaced.has(id)).toBe(true);
+    // B answers: B's mesh, A's removal and every lot's restore land in one takeSwaps.
+    f.answer();
+    f.events.length = 0;
+    f.swap();
+    expect(drawnIds(f)).toEqual(['B']);
+    expect(f.events.filter((e) => e[0] === 'swap').map((e) => e[1])).toEqual(['g:B', 'g:A']);
+    for (const id of [...aIds, ...bDropped]) {
+      expect(f.replaced.has(id)).toBe(false);
+      expect(c.hidden.has(id)).toBe(false);
+    }
+    for (const id of ids(b)) expect(f.replaced.has(id)).toBe(true);
+  });
+
+  it('I1: each install hides only the lots its own mesh draws, at its own swap', () => {
+    const f = makeFakeDeps();
+    f.hold = true;
+    const c = new GeneratedController(f);
+    const snap = snapshot0();
+    const [aIds, bIds] = [ids(snap.cells[0].settled), ids(snap.cells[1].settled)];
+    c.apply(snap);
+    // A answers first: its lots clear with its mesh; B's existing buildings stay drawn.
+    f.answer((p) => p.key === 'g:A');
+    f.swap();
+    expect(drawnIds(f)).toEqual(['A']);
+    expect(sorted(f.replaced)).toEqual(sorted(aIds));
+    expect(sorted(c.hidden)).toEqual(sorted(aIds));
+    f.answer();
+    f.swap();
+    expect(drawnIds(f)).toEqual(['A', 'B']);
+    expect(sorted(f.replaced)).toEqual(sorted([...aIds, ...bIds]));
+  });
+
   it('a failed mesh still applies its hides, in their place', () => {
     const f = makeFakeDeps();
     f.hold = true;
@@ -429,7 +482,7 @@ describe('GeneratedController (fake deps)', () => {
     const c = new GeneratedController(f);
     const snap = snapshot0();
     c.apply(snap);
-    // B carries the slice's hides; it fails while A meshes: they apply with A's swap.
+    // B carries its lots' hides; it fails while A meshes: they apply with A's swap.
     f.fail((p) => p.key === 'g:B');
     expect(f.replaced.size).toBe(0);
     f.answer();

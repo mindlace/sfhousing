@@ -197,12 +197,6 @@ export interface SfhMapDebug {
   setBarMode(mode: BarMode): void;
   /** SimMap's `pulseBuilt` (bench:map's "playback + pulse" case; screenshots of the pulse). */
   pulseBuilt(o: { centre: [number, number]; durationMs: number }): void;
-  /**
-   * bench:map parity only: the win's pulse held at one phase, `elapsedMs` into a sweep of
-   * `durationMs` from `centre`, with no frame loop, so both renderers shoot the same frame. A
-   * negative `elapsedMs` clears it. A running `pulseBuilt` would move it on.
-   */
-  pulseAt(centre: [number, number], elapsedMs: number, durationMs: number): void;
   /** SimMap's `setLotLooks` (bench:map's lot looks case; the history page's e2e). */
   setLotLooks(l: LotLooks | null): void;
   /** The TimelineController's snapshot; null outside timeline mode or while its module loads. */
@@ -323,12 +317,6 @@ export function installDebug(
     setHalos: (o) => timeline.setHalos(o),
     setBarMode: (mode) => timeline.setBarMode(mode),
     pulseBuilt: (o) => timeline.pulseBuilt(o),
-    pulseAt: (centre, elapsedMs, durationMs) => {
-      const clock = get().runtime?.simBuildings.clock;
-      if (!clock) return;
-      clock.pulse = elapsedMs < 0 ? null : { centre, startMs: 0, durationMs, nowMs: elapsedMs };
-      get().map?.triggerRepaint();
-    },
     setLotLooks: (l) => timeline.setLotLooks(l),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
     timelinePending: () => get().timeline?.pending ?? null,
