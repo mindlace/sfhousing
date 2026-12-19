@@ -10,7 +10,7 @@ import {
   type FaceDirection
 } from '../geom/faces';
 import { floorAreaM2 } from '../geom/massing';
-import { ringArea } from '../geom/rings';
+import { pointInRing, ringArea } from '../geom/rings';
 import type { RealBuilding } from '../population/types';
 import { nearestSide, sideCoords, type SidePoint } from '../sides/coords';
 import { labelSides } from '../sides/label';
@@ -56,7 +56,33 @@ export function sidesOfSource(b: RealBuilding): LabelledLot {
   return known;
 }
 
-const refOf = (side: Side): SideRef => ({ label: side.label, role: side.role });
+const refs = new WeakMap<LabelledLot, Map<Side, SideRef>>();
+/**
+ * A side as a reference: its label and role, and `nth`, its place among the lot's sides of that
+ * label and role counted round the ring from the front side (the first side of role front, else
+ * side 0).
+ */
+function refOf(lot: LabelledLot, side: Side): SideRef {
+  let known = refs.get(lot);
+  if (!known) {
+    known = new Map();
+    const count = lot.sides.length;
+    const start = Math.max(
+      0,
+      lot.sides.findIndex((s) => s.role === 'front')
+    );
+    const seen = new Map<string, number>();
+    for (let k = 0; k < count; k++) {
+      const s = lot.sides[(start + k) % count];
+      const key = `${s.label}|${s.role}`;
+      const nth = seen.get(key) ?? 0;
+      seen.set(key, nth + 1);
+      known.set(s, { label: s.label, role: s.role, nth });
+    }
+    refs.set(lot, known);
+  }
+  return known.get(side)!;
+}
 const longest = (sides: readonly Side[]): Side =>
   sides.reduce((best, s) => (s.lengthM > best.lengthM ? s : best));
 
@@ -87,57 +113,127 @@ function centroidOf(part: SourcePart): Pt {
   return [x / weight, y / weight];
 }
 
+/** A vertex lies on a side when its along is within the side's length plus this at each end. */
+export const SIDE_END_TOLERANCE_M = 1;
+/** A piece of a part split at a side's end needs this many vertices on its side, else they are unplaced. */
+const MIN_PIECE_VERTICES = 3;
+
+/** One side's hold on a part's vertices. */
+interface Fit {
+  side: Side;
+  /** The coordinates of the vertices the side holds. */
+  held: SidePoint[];
+  /** The vertices it does not hold. */
+  missed: Pt[];
+  /** The mean distance in from the side of the held vertices, either way. */
+  meanIn: number;
+}
+
 /**
- * The side a part runs along: its facing's role when set; a rear bar the back; a side wing, deep
- * block, plate or 'other' part the side nearest its ground's centroid (nearestSide). When several
- * sides share the role, the longest. A role the lot has no side of (a through lot has no back
- * side) falls to the nearest side.
+ * A side holds a vertex when the vertex is in the side's domain and its along lies within the
+ * side's length plus SIDE_END_TOLERANCE_M and it lies no more than that outside the lot: the points past an end that the domain admits (the
+ * end segment continued) are never held.
  */
-export function sideOfPart(lot: LabelledLot, part: SourcePart): Side {
-  const role = part.facing ?? (part.kind === 'rear-bar' ? 'back' : null);
+function fitOf(side: Side, points: readonly Pt[]): Fit {
+  const held: SidePoint[] = [];
+  const missed: Pt[] = [];
+  for (const p of points) {
+    const c = sideCoords(side, p);
+    if (
+      c.inDomain &&
+      c.alongM >= -SIDE_END_TOLERANCE_M &&
+      c.alongM <= side.lengthM + SIDE_END_TOLERANCE_M &&
+      c.inM >= -SIDE_END_TOLERANCE_M
+    ) {
+      held.push({ alongM: c.alongM, inM: c.inM });
+    } else missed.push(p);
+  }
+  const meanIn = held.length
+    ? held.reduce((sum, c) => sum + Math.abs(c.inM), 0) / held.length
+    : Infinity;
+  return { side, held, missed, meanIn };
+}
+
+/** The side holding the most of the points, then the least mean |in|; the first on a tie. */
+function bestFit(sides: readonly Side[], points: readonly Pt[]): Fit | null {
+  let best: Fit | null = null;
+  for (const side of sides) {
+    const fit = fitOf(side, points);
+    if (!fit.held.length) continue;
+    if (
+      !best ||
+      fit.held.length > best.held.length ||
+      (fit.held.length === best.held.length && fit.meanIn < best.meanIn - 1e-9)
+    ) {
+      best = fit;
+    }
+  }
+  return best;
+}
+
+/** The fit among the sides of `role` when one holds a vertex, else among all the sides. */
+function fitFor(lot: LabelledLot, role: SideRole | null, points: readonly Pt[]): Fit | null {
   if (role) {
     const same = lot.sides.filter((s) => s.role === role);
-    if (same.length) return longest(same);
+    const fit = same.length ? bestFit(same, points) : null;
+    if (fit) return fit;
   }
-  return nearestSide(lot.sides, centroidOf(part));
+  return bestFit(lot.sides, points);
 }
 
-interface Reading {
-  side: Side;
-  /** The coordinates of the points the side's domain holds. */
-  at: SidePoint[];
+/** The role a part is wanted on: its facing's; the back for a rear bar; none otherwise. */
+const wantedRole = (part: SourcePart): SideRole | null =>
+  part.facing ?? (part.kind === 'rear-bar' ? 'back' : null);
+
+export interface Placed {
+  /** The sides' holds, the first the part's own side; later ones where it turns a corner. */
+  fits: Fit[];
+  /** Vertices no side holds. */
+  unplaced: number;
 }
 
 /**
- * The points in `side`'s coordinates. Coordinates outside a side's domain are not to be trusted,
- * so the side the rule chose is kept when it holds every point; otherwise the side (this one or
- * the next nearest the centroid) holding the most points is taken, and only those points count.
+ * Where a part's vertices lie: on the best-fitting side (of the wanted role when one holds a
+ * vertex), the rest on the sides that hold them in turn, a piece with fewer than
+ * MIN_PIECE_VERTICES vertices counted unplaced. With no side holding any vertex the part is read
+ * on the side nearest its centroid by its raw coordinates, every vertex counted unplaced.
+ * `pieces` limits how many sides it is read on.
  */
-function readOn(lot: LabelledLot, chosen: Side, points: readonly Pt[], from: Pt): Reading {
-  const order = [chosen];
-  const rest = lot.sides.filter((s) => s !== chosen);
-  while (rest.length) {
-    const next = nearestSide(rest, from);
-    order.push(next);
-    rest.splice(rest.indexOf(next), 1);
+export function placeOf(lot: LabelledLot, part: SourcePart, pieces: number): Placed {
+  const all = pointsOf(part);
+  // a vertex off the lot (more than the tolerance from its outline) is on no side
+  const points = all.filter(
+    (p) =>
+      pointInRing(p, lot.lot.outer) ||
+      distanceToPath(p, [...lot.lot.outer, lot.lot.outer[0]]) <= SIDE_END_TOLERANCE_M
+  );
+  const stray = all.length - points.length;
+  const fits: Fit[] = [];
+  let remaining = points;
+  while (remaining.length && fits.length < pieces) {
+    const fit = fitFor(lot, fits.length === 0 ? wantedRole(part) : null, remaining);
+    if (!fit || (fits.length > 0 && fit.held.length < MIN_PIECE_VERTICES)) break;
+    fits.push(fit);
+    remaining = fit.missed;
   }
-  let best: Reading | null = null;
-  for (const side of order) {
-    const at = points
-      .map((p) => sideCoords(side, p))
-      .filter((c) => c.inDomain)
-      .map(({ alongM, inM }) => ({ alongM, inM }));
-    if (at.length === points.length) return { side, at };
-    if (!best || at.length > best.at.length) best = { side, at };
-  }
-  if (best && best.at.length) return best;
-  return {
-    side: chosen,
-    at: points.map((p) => {
-      const { alongM, inM } = sideCoords(chosen, p);
+  if (!fits.length) {
+    const side = nearestSide(lot.sides, centroidOf(part));
+    const held = all.map((p) => {
+      const { alongM, inM } = sideCoords(side, p);
       return { alongM, inM };
-    })
-  };
+    });
+    return { fits: [{ side, held, missed: [], meanIn: Infinity }], unplaced: all.length };
+  }
+  return { fits, unplaced: remaining.length + stray };
+}
+
+/**
+ * The side a part runs along: the best fit of its first piece (placeOf), among the sides of its
+ * facing's role (a rear bar the back) when one holds a vertex, else among all the sides: the one
+ * holding the most vertices, then the least mean |in|.
+ */
+export function sideOfPart(lot: LabelledLot, part: SourcePart): Side {
+  return placeOf(lot, part, 1).fits[0].side;
 }
 
 interface Extent {
@@ -187,29 +283,34 @@ function distanceToPath(p: Pt, path: readonly Pt[]): number {
 
 const BAND_KINDS: readonly string[] = ['street-bar', 'rear-bar', 'side-wing', 'deep-block'];
 
-function readBand(
+/** A band part's pieces: one, or more where it turns a corner and is split at a side's end. */
+function readBands(
   lot: LabelledLot,
   part: SourcePart,
   kind: BandKind
-): { band: BandPart; fromM: number; toM: number } {
-  const { side, at } = readOn(lot, sideOfPart(lot, part), pointsOf(part), centroidOf(part));
-  const e = extentOf(at);
-  const inM = Math.max(0, e.leastIn);
-  const band: BandPart = {
-    kind,
-    side: refOf(side),
-    fromShare: e.fromM / side.lengthM,
-    toShare: e.toM / side.lengthM,
-    fromEndM: e.fromM,
-    toEndM: side.lengthM - e.toM,
-    inM,
-    depthM: e.greatestIn - inM,
-    fromStory: part.fromStory,
-    stories: part.stories,
-    on: null,
-    repeat: null
-  };
-  return { band, fromM: e.fromM, toM: e.toM };
+): { band: BandPart; fromM: number; toM: number }[] {
+  const placed = placeOf(lot, part, Infinity);
+  return placed.fits.map((fit, piece) => {
+    const e = extentOf(fit.held);
+    const inM = Math.max(0, e.leastIn);
+    const band: BandPart = {
+      kind,
+      side: refOf(lot, fit.side),
+      fromShare: e.fromM / fit.side.lengthM,
+      toShare: e.toM / fit.side.lengthM,
+      fromEndM: e.fromM,
+      toEndM: fit.side.lengthM - e.toM,
+      inM,
+      depthM: e.greatestIn - inM,
+      fromStory: part.fromStory,
+      stories: part.stories,
+      on: null,
+      repeat: null,
+      piece,
+      unplaced: piece === 0 ? placed.unplaced : 0
+    };
+    return { band, fromM: e.fromM, toM: e.toM };
+  });
 }
 
 function readBase(lot: LabelledLot, part: SourcePart): BasePart {
@@ -225,36 +326,63 @@ function readBase(lot: LabelledLot, part: SourcePart): BasePart {
 }
 
 function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']): PlatePart {
-  const { side, at } = readOn(lot, sideOfPart(lot, part), pointsOf(part), centroidOf(part));
-  const e = extentOf(at);
+  const placed = placeOf(lot, part, 1);
+  const { side, held } = placed.fits[0];
+  const e = extentOf(held);
   return {
     kind,
     widthM: e.toM - e.fromM,
     depthM: e.greatestIn - e.leastIn,
-    side: refOf(side),
+    side: refOf(lot, side),
     centre: { alongM: (e.fromM + e.toM) / 2, inM: (e.leastIn + e.greatestIn) / 2 },
     on: null,
     fromStory: part.fromStory,
-    stories: part.stories
+    stories: part.stories,
+    unplaced: placed.unplaced + placed.fits[0].missed.length
   };
 }
 
-/** The depth of the rear yard: from the back side to the nearest built ground in from it. */
+/**
+ * The depth of the rear yard: from the back side the yard lies against (the best fit of the yard's
+ * box among the back sides) to the nearest built vertex that side holds. Null with no back side
+ * holding the yard, or no built vertex.
+ */
 function rearYardOf(lot: LabelledLot, cut: readonly SourcePart[]): number | null {
   const yard = cut.find((p) => p.kind === 'rear-yard');
   if (!yard) return null;
-  const built = cut.filter((p) => p.shape.length).flatMap((p) => p.shape.flat());
-  if (!built.length) return null;
   const backs = lot.sides.filter((s) => s.role === 'back');
-  const chosen = backs.length ? longest(backs) : sideOfPart(lot, yard);
-  const { side } = readOn(lot, chosen, pointsOf(yard), centroidOf(yard));
-  const near = Math.min(
-    ...built
-      .map((p) => sideCoords(side, p))
-      .filter((c) => c.inDomain)
-      .map((c) => c.inM)
+  const fit = backs.length ? bestFit(backs, pointsOf(yard)) : null;
+  if (!fit) return null;
+  const built = fitOf(
+    fit.side,
+    cut.filter((p) => p.shape.length).flatMap((p) => p.shape.flat())
   );
-  return Number.isFinite(near) ? Math.max(0, near) : null;
+  if (!built.held.length) return null;
+  return Math.max(0, Math.min(...built.held.map((c) => c.inM)));
+}
+
+/** The direction's outward normal, as the finder's. */
+const NORMAL_OF_DIRECTION: Record<FaceDirection, Pt> = {
+  front: [0, -1],
+  rear: [0, 1],
+  left: [-1, 0],
+  right: [1, 0]
+};
+
+/**
+ * The side a face direction reads: the longest side of its role; a lot with no side of that role
+ * (a triangle has three roles at most) takes the side whose outward normal faces the direction
+ * most, the longest on a tie.
+ */
+export function sideOfDirection(lot: LabelledLot, direction: FaceDirection): Side {
+  const same = lot.sides.filter((s) => s.role === ROLE_OF_DIRECTION[direction]);
+  if (same.length) return longest(same);
+  const n = NORMAL_OF_DIRECTION[direction];
+  const facing = (s: Side): number => s.normal[0] * n[0] + s.normal[1] * n[1];
+  return lot.sides.reduce((best, s) => {
+    const d = facing(s) - facing(best);
+    return d > 1e-9 || (Math.abs(d) <= 1e-9 && s.lengthM > best.lengthM) ? s : best;
+  });
 }
 
 function flairOf(b: RealBuilding, lot: LabelledLot): FaceFlair[] {
@@ -264,15 +392,13 @@ function flairOf(b: RealBuilding, lot: LabelledLot): FaceFlair[] {
       .filter((f) => isFlair(f) || isEdgeJog(f))
       .sort((p, q) => p.atM - q.atM);
     if (!features.length) continue;
-    const sides = lot.sides.filter((s) => s.role === ROLE_OF_DIRECTION[profile.direction]);
-    if (!sides.length) continue;
     const gaps: number[] = [];
     for (const kind of ['projection', 'recess'] as const) {
       const middles = features.filter((f) => isFlair(f) && f.kind === kind).map((f) => f.atM);
       for (let i = 1; i < middles.length; i++) gaps.push(middles[i] - middles[i - 1]);
     }
     out.push({
-      side: refOf(longest(sides)),
+      side: refOf(lot, sideOfDirection(lot, profile.direction)),
       features: features.map((f) => ({
         kind: f.kind,
         widthM: f.widthM,
@@ -285,23 +411,29 @@ function flairOf(b: RealBuilding, lot: LabelledLot): FaceFlair[] {
   return out;
 }
 
-/** Cached per building object (WeakMap). */
+/**
+ * Cached per building object (WeakMap). Each cut part is one layout part, except a band that turns
+ * a corner, which is one per side it lies along (`piece` 0, 1 ...).
+ */
 export function layoutOf(b: RealBuilding): Layout {
   const known = layouts.get(b);
   if (known) return known;
   const lot = sidesOfSource(b);
   const cut = arrangementOf(b).parts;
   const courts: OpenGround['courts'] = [];
-  // a repeated band kind on one side is the first with a count, the rest not listed
-  const read = new Map<number, BandPart | BasePart | PlatePart>();
+  let unplaced = 0;
+  // the pieces each cut part is read as, by the cut's index
+  const read = new Map<number, LayoutPart[]>();
   const alongOf = new Map<number, { fromM: number; toM: number }>();
   const dropped = new Set<number>();
   for (const part of cut) {
     if (part.kind === 'court') {
-      const { side, at } = readOn(lot, sideOfPart(lot, part), pointsOf(part), centroidOf(part));
-      const e = extentOf(at);
+      const placed = placeOf(lot, part, 1);
+      const { side, held } = placed.fits[0];
+      const e = extentOf(held);
+      unplaced += placed.unplaced + placed.fits[0].missed.length;
       courts.push({
-        side: refOf(side),
+        side: refOf(lot, side),
         centre: { alongM: (e.fromM + e.toM) / 2, inM: (e.leastIn + e.greatestIn) / 2 },
         widthM: e.toM - e.fromM,
         depthM: e.greatestIn - e.leastIn
@@ -309,23 +441,27 @@ export function layoutOf(b: RealBuilding): Layout {
     } else if (part.kind === 'rear-yard') {
       continue;
     } else if (part.kind === 'base') {
-      read.set(part.index, readBase(lot, part));
+      read.set(part.index, [readBase(lot, part)]);
     } else if (part.kind === 'tower' || part.kind === 'stepped-top') {
-      read.set(part.index, readPlate(lot, part, part.kind));
+      read.set(part.index, [readPlate(lot, part, part.kind)]);
     } else {
       const kind: BandKind = BAND_KINDS.includes(part.kind)
         ? (part.kind as BandKind)
         : 'deep-block';
-      const { band, fromM, toM } = readBand(lot, part, kind);
-      read.set(part.index, band);
-      alongOf.set(part.index, { fromM, toM });
+      const pieces = readBands(lot, part, kind);
+      read.set(
+        part.index,
+        pieces.map((x) => x.band)
+      );
+      alongOf.set(part.index, pieces[0]);
     }
   }
+  // a repeated band kind on one side is the first with a count, the rest not listed
   const groups = new Map<string, SourcePart[]>();
   for (const part of cut) {
-    const band = read.get(part.index);
+    const band = read.get(part.index)?.[0];
     if (!band || !('repeat' in band) || part.change !== 'repeated') continue;
-    const key = `${band.kind}|${band.side.label}|${band.side.role}`;
+    const key = `${band.kind}|${band.side.label}|${band.side.role}|${band.side.nth}`;
     groups.set(key, [...(groups.get(key) ?? []), part]);
   }
   for (const group of groups.values()) {
@@ -333,22 +469,27 @@ export function layoutOf(b: RealBuilding): Layout {
     // the gap between one copy's end and the next's start, along the side
     const spans = group.map((p) => alongOf.get(p.index)!).sort((p, q) => p.fromM - q.fromM);
     const gaps = spans.slice(1).map((s, i) => Math.max(0, s.fromM - spans[i].toM));
-    (read.get(group[0].index) as BandPart).repeat = { count: group.length, gapM: median(gaps) };
+    (read.get(group[0].index)![0] as BandPart).repeat = {
+      count: group.length,
+      gapM: median(gaps)
+    };
     for (const p of group.slice(1)) dropped.add(p.index);
   }
   const parts: LayoutPart[] = [];
   const indexOf = new Map<number, number>();
   for (const part of cut) {
-    const item = read.get(part.index);
-    if (!item || dropped.has(part.index)) continue;
+    const pieces = read.get(part.index);
+    if (!pieces || dropped.has(part.index)) continue;
     indexOf.set(part.index, parts.length);
-    parts.push(item);
+    parts.push(...pieces);
   }
   for (const part of cut) {
-    const item = read.get(part.index);
-    if (!item || !indexOf.has(part.index) || !('on' in item)) continue;
-    item.on = part.on === null ? null : (indexOf.get(part.on) ?? null);
+    for (const item of read.get(part.index) ?? []) {
+      if (!indexOf.has(part.index) || !('on' in item)) continue;
+      item.on = part.on === null ? null : (indexOf.get(part.on) ?? null);
+    }
   }
+  for (const item of parts) if ('unplaced' in item) unplaced += item.unplaced;
   const layout: Layout = {
     sourceId: b.id,
     parts,
@@ -358,7 +499,8 @@ export function layoutOf(b: RealBuilding): Layout {
       .filter(isSmallRoofPart)
       .map((r) => ({ areaM2: r.areaM2, riseStories: r.riseStories })),
     floorM2: floorAreaM2(b.massing),
-    peakStories: Math.max(0, ...cut.map((p) => p.toStory))
+    peakStories: Math.max(0, ...cut.map((p) => p.toStory)),
+    unplaced
   };
   layouts.set(b, layout);
   return layout;

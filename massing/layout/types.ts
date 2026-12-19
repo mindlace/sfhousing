@@ -2,9 +2,15 @@ import type { FaceFeatureKind } from '../geom/faces';
 import type { SidePoint } from '../sides/coords';
 import type { SideLabel, SideRole } from '../sides/types';
 
+/**
+ * A side of a lot. `nth` is its place among the lot's sides of the same label and role, counted
+ * round the ring from the front side (0 for the first). A builder resolves a reference on another
+ * lot to the side with the same label, role and `nth`, or the last such side when there are fewer.
+ */
 export interface SideRef {
   label: SideLabel;
   role: SideRole;
+  nth: number;
 }
 export type BandKind = 'street-bar' | 'rear-bar' | 'side-wing' | 'deep-block';
 export interface BandPart {
@@ -23,6 +29,10 @@ export interface BandPart {
   /** Index in Layout.parts of the part it stands on; null on the ground. */
   on: number | null;
   repeat: { count: number; gapM: number } | null;
+  /** 0 for the part's own side; 1, 2 ... for the pieces of one that turns a corner, on later sides. */
+  piece: number;
+  /** Vertices of the part (piece 0 only) that no side holds; they are not in the numbers. */
+  unplaced: number;
 }
 export interface BasePart {
   kind: 'base';
@@ -39,6 +49,8 @@ export interface PlatePart {
   on: number | null;
   fromStory: number;
   stories: number;
+  /** Vertices of the plate the side does not hold; they are not in the numbers. */
+  unplaced: number;
 }
 export type LayoutPart = BandPart | BasePart | PlatePart;
 export interface OpenGround {
@@ -64,7 +76,12 @@ export interface Layout {
   parts: LayoutPart[];
   open: OpenGround;
   flair: FaceFlair[];
+  /**
+   * The small roof parts only (`isSmallRoofPart`): the larger steps are plates in `parts`.
+   */
   roofParts: { areaM2: number; riseStories: number }[];
   floorM2: number;
   peakStories: number;
+  /** Vertices of band parts, plates and courts that no side holds, in all. */
+  unplaced: number;
 }

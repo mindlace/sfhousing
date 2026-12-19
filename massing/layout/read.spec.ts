@@ -9,14 +9,18 @@ import {
   boxBuilding,
   buildingOn,
   cornerLot,
+  corneredTriangleLot,
   courtBuilding,
   lotOf,
   podiumTower,
   rect,
-  rowLot
+  rowLot,
+  syntheticPopulation
 } from '../test/fixtures';
 import type { BandPart, PlatePart } from './types';
-import { layoutOf, sidesOfSource } from './read';
+import type { SourcePart } from '../strategies/part-shapes';
+import { labelSides } from '../sides/label';
+import { layoutOf, SIDE_END_TOLERANCE_M, placeOf, sideOfDirection, sidesOfSource } from './read';
 
 const sampleBuildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
 
@@ -37,7 +41,7 @@ describe('layoutOf', () => {
     const layout = layoutOf(onRow([rect(0, 0, 7.6, 14)]));
     const bar = layout.parts[0] as BandPart;
     expect(bar.kind).toBe('street-bar');
-    expect(bar.side).toEqual({ label: 'street', role: 'front' });
+    expect(bar.side).toEqual({ label: 'street', role: 'front', nth: 0 });
     expect(bar.inM).toBeCloseTo(0, 1);
     expect(bar.depthM).toBeCloseTo(14, 0);
     expect([bar.fromShare, bar.toShare]).toEqual([expect.closeTo(0, 2), expect.closeTo(1, 2)]);
@@ -50,10 +54,13 @@ describe('layoutOf', () => {
       const cut = arrangementOf(b).parts.filter(
         (p) => p.kind !== 'court' && p.kind !== 'rear-yard'
       );
-      const kinds = layoutOf(b).parts.map((p) => p.kind);
+      const layout = layoutOf(b);
+      const kinds = layout.parts.map((p) => p.kind);
       expect(kinds.every((k) => (k as string) !== 'other' && (k as string) !== 'court')).toBe(true);
       expect(kinds.every((k) => (k as string) !== 'rear-yard')).toBe(true);
-      expect(kinds.length).toBeLessThanOrEqual(cut.length);
+      expect(
+        layout.parts.filter((p) => !('piece' in p) || p.piece === 0).length
+      ).toBeLessThanOrEqual(cut.length);
       expect(kinds.length).toBeGreaterThan(0);
     }
   });
@@ -65,7 +72,7 @@ describe('layoutOf', () => {
     const layout = layoutOf(b);
     expect(cut.some((p) => p.kind === 'other')).toBe(true);
     expect(layout.parts.some((p) => p.kind === 'deep-block')).toBe(true);
-    expect(layout.parts).toHaveLength(cut.length);
+    expect(layout.parts.filter((p) => !('piece' in p) || p.piece === 0)).toHaveLength(cut.length);
   });
 
   it('reads parts of a repeated run as the first with a count, the others not listed', () => {
@@ -75,10 +82,11 @@ describe('layoutOf', () => {
         (p) => p.kind !== 'court' && p.kind !== 'rear-yard'
       );
       const layout = layoutOf(b);
+      const firsts = layout.parts.filter((p) => !('piece' in p) || p.piece === 0);
       const listed = layout.parts.flatMap((p) => ('repeat' in p && p.repeat ? [p.repeat] : []));
       seen += listed.length;
       const dropped = listed.reduce((sum, r) => sum + r.count - 1, 0);
-      expect(layout.parts.length).toBe(cut.length - dropped);
+      expect(firsts.length).toBe(cut.length - dropped);
       for (const r of listed) expect(r.gapM).toBeGreaterThanOrEqual(0);
       for (const p of layout.parts) {
         if ('on' in p && p.on !== null) expect(p.on).toBeLessThan(layout.parts.length);
@@ -127,5 +135,94 @@ describe('layoutOf', () => {
       const roles = new Set(sidesOfSource(b).sides.map((s) => s.role));
       for (const p of layout.parts) if ('side' in p) expect(roles.has(p.side.role)).toBe(true);
     }
+  });
+
+  it('puts every band within its side: shares in 0 to 1 (a metre over), rear bars near the back', () => {
+    const buildings = [...sampleBuildings, ...syntheticPopulation().buildings];
+    let bands = 0;
+    for (const b of buildings) {
+      const layout = layoutOf(b);
+      const lot = sidesOfSource(b);
+      for (const p of layout.parts) {
+        if (!('fromShare' in p)) continue;
+        bands++;
+        const side = lot.sides.filter((s) => s.label === p.side.label && s.role === p.side.role)[
+          p.side.nth
+        ];
+        const slack = SIDE_END_TOLERANCE_M / side.lengthM + 1e-9;
+        expect(p.fromShare, `${b.id} ${p.kind}`).toBeGreaterThanOrEqual(-slack);
+        expect(p.toShare, `${b.id} ${p.kind}`).toBeLessThanOrEqual(1 + slack);
+        expect(p.fromShare).toBeLessThanOrEqual(p.toShare);
+      }
+      const yard = layout.open.rearYardM;
+      if (yard !== null) expect(yard).toBeLessThan(Math.max(...b.lot.outer.map((q) => q[1])) + 1);
+      // a court's box is cells, a cell past the lot's edge can be unplaced; 4715013's lot has 29 sides
+      if (b.id !== '4715013') {
+        for (const p of layout.parts) if ('unplaced' in p) expect(p.unplaced).toBe(0);
+      }
+    }
+    expect(bands).toBeGreaterThan(20);
+  });
+
+  it('puts the rear bars of 4715013 against a back side, not 79 m in', () => {
+    const b = sampleBuildings.find((x) => x.id === '4715013')!;
+    for (const p of layoutOf(b).parts) {
+      if (p.kind === 'rear-bar') expect(p.inM).toBeLessThan(15);
+    }
+  });
+
+  it('names a side by its place among those of its label and role, from the front side', () => {
+    const b = sampleBuildings.find((x) => x.id === '8707003')!;
+    const lot = sidesOfSource(b);
+    const same = lot.sides.filter((s) => s.label === 'side' && s.role === 'back');
+    expect(same.length).toBeGreaterThan(1);
+    const nths = layoutOf(b).parts.flatMap((p) => ('side' in p ? [p.side] : []));
+    for (const ref of nths) expect(ref.nth).toBeGreaterThanOrEqual(0);
+    const row = layoutOf(onRow([rect(0, 0, 7.6, 14)]));
+    expect((row.parts[0] as BandPart).side.nth).toBe(0);
+  });
+
+  it('reads a face direction with no side of its role on the side that faces it most', () => {
+    const lot = labelSides(lotOf(corneredTriangleLot()));
+    const roles = new Set(lot.sides.map((s) => s.role));
+    const missing = (['front', 'rear', 'left', 'right'] as const).find(
+      (d) => !roles.has(d === 'rear' ? 'back' : d)
+    )!;
+    expect(missing).toBeDefined();
+    const side = sideOfDirection(lot, missing);
+    expect(lot.sides).toContain(side);
+    const row = labelSides(lotOf(rowLot()));
+    expect(sideOfDirection(row, 'front').role).toBe('front');
+  });
+
+  it('counts the vertices no side holds instead of dropping them', () => {
+    const lot = labelSides(lotOf(rowLot()));
+    const part = {
+      index: 0,
+      kind: 'street-bar',
+      fromStory: 1,
+      toStory: 3,
+      stories: 3,
+      change: 'kept',
+      shape: [rect(100, 0, 107, 14)],
+      box: { x0: 100, y0: 0, x1: 107, y1: 14 },
+      facing: 'front',
+      axis: 'x',
+      on: null
+    } as SourcePart;
+    const placed = placeOf(lot, part, Infinity);
+    expect(placed.unplaced).toBe(4);
+    expect(placed.fits).toHaveLength(1);
+  });
+
+  it('reads a part that runs past a side into pieces, and counts what no side holds, courts included', () => {
+    let pieces = 0;
+    for (const b of sampleBuildings) {
+      const layout = layoutOf(b);
+      pieces += layout.parts.filter((p) => 'piece' in p && p.piece > 0).length;
+      const own = layout.parts.reduce((sum, p) => sum + ('unplaced' in p ? p.unplaced : 0), 0);
+      expect(layout.unplaced).toBeGreaterThanOrEqual(own);
+    }
+    expect(pieces).toBeGreaterThan(0);
   });
 });
