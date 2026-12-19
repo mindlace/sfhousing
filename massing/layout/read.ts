@@ -37,7 +37,7 @@ import { labelSides } from '../sides/label';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { arrangementOf, type SourcePart } from '../strategies/part-shapes';
 import { band } from './operators';
-import { distanceToPath, lotDepthM, refOfSide, sideKey, sideOfRef } from './sides-ref';
+import { distanceToPath, refOfSide, sideKey, sideOfRef } from './sides-ref';
 import type {
   BandKind,
   BandPart,
@@ -995,7 +995,7 @@ export function layoutOf(b: RealBuilding): Layout {
     }
   }
   for (const item of parts) if ('unplaced' in item) unplaced += item.unplaced;
-  // the source lot's depth and each referenced side's length: what seating needs, nothing more
+  // each referenced side's length: what choosing a side on another lot needs, nothing more
   const sideLengthsM: Record<string, number> = {};
   for (const ref of [...parts.map((p) => p.side), ...courts.map((c) => c.side)]) {
     sideLengthsM[sideKey(ref)] = sideOfRef(lot.sides, ref)!.lengthM;
@@ -1011,7 +1011,7 @@ export function layoutOf(b: RealBuilding): Layout {
     floorM2: floorAreaM2(b.massing),
     peakStories: Math.max(0, ...cut.map((p) => p.toStory)),
     unplaced,
-    source: { depthM: lotDepthM(lot), sideLengthsM }
+    source: { sideLengthsM }
   };
   layouts.set(b, layout);
   return layout;

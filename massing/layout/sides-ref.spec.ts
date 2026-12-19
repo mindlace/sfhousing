@@ -4,7 +4,7 @@ import type { Lot } from '../population/types';
 import type { LabelledLot, Side } from '../sides/types';
 import * as fixtures from '../test/fixtures';
 import { lotOf, syntheticPopulation, type FixtureLot } from '../test/fixtures';
-import { lotDepthM, refOfSide, sideKey, sideOfRef } from './sides-ref';
+import { refOfSide, sideKey, sideOfRef } from './sides-ref';
 
 /** Every fixture lot that takes no argument, and the synthetic population's lots. */
 const lots = (): LabelledLot[] => {
@@ -76,9 +76,7 @@ describe('side references', () => {
     expect(sideOfRef(lot.sides, { label: 'rear', role: 'front', nth: 0 })).toBeUndefined();
   });
 
-  it('measures a lot front to back from its first front side', () => {
-    expect(lotDepthM(labelSides(lotOf(fixtures.rowLot())))).toBeCloseTo(30.5, 6);
-    expect(lotDepthM(labelSides(lotOf(fixtures.wideRowLot(), 30)))).toBeCloseTo(30, 6);
+  it('keys a reference by its label, role and nth', () => {
     expect(sideKey({ label: 'street', role: 'front', nth: 1 })).toBe('street|front|1');
   });
 });

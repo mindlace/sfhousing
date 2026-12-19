@@ -135,12 +135,10 @@ export interface FaceFlair {
   pitchM: number | null;
 }
 /**
- * Plain numbers about the lot a layout was read on, for seating it on another (`seatLayout`):
- * nothing about the building.
+ * Plain numbers about the lot a layout was read on, for choosing sides on another
+ * (`resolveSide`): nothing about the building.
  */
 export interface SourceLot {
-  /** The lot's depth front to back (`lotDepthM`). */
-  depthM: number;
   /** The length of each side a part or court references, m, by `sideKey`. */
   sideLengthsM: Record<string, number>;
 }

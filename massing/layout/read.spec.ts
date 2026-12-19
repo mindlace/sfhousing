@@ -26,7 +26,7 @@ import { area, difference, intersect, region, union } from '../geom/rings';
 import { sidePoint } from '../sides/coords';
 import type { LabelledLot, Side } from '../sides/types';
 import { band } from './operators';
-import { lotDepthM, sideKey, sideOfRef } from './sides-ref';
+import { sideKey, sideOfRef } from './sides-ref';
 import { labelSides } from '../sides/label';
 import {
   layoutOf,
@@ -762,13 +762,12 @@ describe('layoutOf', () => {
 });
 
 describe('the source lot on a layout', () => {
-  it("records the lot's depth and the length of every side it references, nothing more", () => {
+  it('records the length of every side it references, nothing more', () => {
     for (const b of sampleBuildings) {
       const layout = layoutOf(b);
       const lot = sidesOfSource(b);
       expect(layout.source, b.id).toBeDefined();
-      expect(Object.keys(layout.source!).sort()).toEqual(['depthM', 'sideLengthsM']);
-      expect(layout.source!.depthM).toBe(lotDepthM(lot));
+      expect(Object.keys(layout.source!)).toEqual(['sideLengthsM']);
       const refs = [...layout.parts.map((p) => p.side), ...layout.open.courts.map((c) => c.side)];
       expect(Object.keys(layout.source!.sideLengthsM).sort()).toEqual(
         [...new Set(refs.map(sideKey))].sort()

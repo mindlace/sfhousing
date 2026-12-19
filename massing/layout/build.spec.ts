@@ -66,8 +66,8 @@ const EXCEPTIONS: Record<string, [number, number]> = {
 };
 /**
  * The first 16 hex digits of the sha-256 of each sample building's own-lot prisms (JSON), as the
- * builder gave them before the source lot was recorded and sides were chosen by length: seating
- * and the side choice change nothing on a building's own lot.
+ * builder gave them before the source sides' lengths were recorded and sides were chosen by
+ * length: the side choice changes nothing on a building's own lot.
  */
 const OWN_LOT_PRISMS: Record<string, string> = {
   '5802038': '1f569cce81a34d49',
@@ -568,7 +568,7 @@ describe('buildLayout', () => {
     expect(resolveSide(twoFlanks, front, false).lengthM).toBeCloseTo(20, 6);
   });
 
-  it('builds every sample building on its own lot as it did before seating', () => {
+  it('builds every sample building on its own lot as it did before the side rule', () => {
     for (const b of sampleBuildings) {
       const built = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false });
       const hash = createHash('sha256').update(JSON.stringify(built.prisms)).digest('hex');

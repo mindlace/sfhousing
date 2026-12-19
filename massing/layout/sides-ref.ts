@@ -1,6 +1,6 @@
 import type { Pt } from '../geom/frame';
 import { byPosition } from '../sides/simplify';
-import type { LabelledLot, Side } from '../sides/types';
+import type { Side } from '../sides/types';
 import type { SideRef } from './types';
 
 /**
@@ -83,13 +83,4 @@ export function distanceToPath(p: Pt, path: readonly Pt[]): number {
     best = Math.min(best, Math.hypot(p[0] - (ax + t * dx), p[1] - (ay + t * dy)));
   }
   return best;
-}
-
-/**
- * The lot's depth front to back: the greatest distance of a lot vertex from its first side (the
- * front side whose outward normal faces the frame's front most, the count's first side).
- */
-export function lotDepthM(lot: LabelledLot): number {
-  const first = fromFront(lot.sides)[0];
-  return Math.max(...lot.lot.outer.map((p) => distanceToPath(p, first.path)));
 }

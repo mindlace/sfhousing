@@ -2,11 +2,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Ring } from '../geom/frame';
 import { storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
-import { area } from '../geom/rings';
+import { area, inflate, intersect, union } from '../geom/rings';
 import { foldsOf, type Fold } from '../judge/folds';
 import { PART_KINDS } from '../parts/ranges';
 import { labelSides } from '../sides/label';
 import { partRangesFor, rearYardLow, type KindRange } from '../strategies/parts-growth';
+import { peakOf } from '../strategies/refit';
 import { extentsOf } from '../strategies/shared';
 import {
   buildingOn,
@@ -14,6 +15,7 @@ import {
   rect,
   rowLot,
   SAMPLE_IDS,
+  throughLot,
   sampleWithCopies,
   wideRowLot
 } from '../test/fixtures';
@@ -26,6 +28,7 @@ import {
   type FitLimits,
   type Fitted
 } from './fit';
+import { buildLayout, volumeColumns } from './build';
 import { layoutOf } from './read';
 import type { BandPart } from './types';
 
@@ -40,6 +43,7 @@ const limits = (over: Partial<FitLimits> = {}): FitLimits => ({
   ) as FitLimits['ranges'],
   peakStories: 5,
   rearYardLowM: 8,
+  rearBarInM: null,
   seenTogether: new Set(),
   ...over
 });
@@ -48,6 +52,12 @@ const wide = labelSides(lotOf(wideRowLot())); // 11 by 30 m
 const rowHouse = layoutOf(
   buildingOn(lotOf(rowLot()), { columns: [{ rings: [rect(0, 0, 7.6, 14)], topM: 3 * STORY_M }] })
 ); // 319.2 m²
+const square = (from: number, to: number, inFrom: number, inTo: number) => [
+  { alongShare: from, inM: inFrom },
+  { alongShare: to, inM: inFrom },
+  { alongShare: to, inM: inTo },
+  { alongShare: from, inM: inTo }
+];
 const barOf = (f: Fitted) => f.layout.parts[0] as BandPart;
 const close = (f: Fitted) => Math.abs(f.floorM2 / f.wantedM2 - 1) <= FIT_CLOSE;
 /** Floor in whole stories, as the builder's result and the judge count it. */
@@ -55,14 +65,20 @@ const storied = (columns: readonly { rings: Ring[]; topM: number }[]): number =>
   columns.reduce((sum, c) => sum + area(c.rings) * storiesOf(c.topM), 0);
 
 describe('fitHomes', () => {
-  it('fixes the order', () => {
-    expect(FIT_ORDER).toEqual(['stories', 'lengths', 'repeats', 'rear-yard', 'add-part']);
+  it('fixes the order: ground before height', () => {
+    expect(FIT_ORDER).toEqual(['lengths', 'rear-yard', 'repeats', 'stories', 'add-part']);
   });
 
-  it('grows stories first, then the yard, each only as far as needed', () => {
-    const f = fitHomes(rowHouse, row, 1.5 * 319.2, limits(), { mirror: false });
-    expect(f.steps).toEqual(['stories', 'rear-yard']);
+  it('grows the ground first, then stories, each only as far as needed', () => {
+    const yard = fitHomes(rowHouse, row, 1.5 * 319.2, limits(), { mirror: false });
+    expect(yard.steps).toEqual(['rear-yard']);
+    expect(barOf(yard).stories).toBe(3);
+    expect(close(yard)).toBe(true);
+    // the yard at its low is not enough: a story more, then the ground back as far as needed
+    const f = fitHomes(rowHouse, row, 2 * 319.2, limits(), { mirror: false });
+    expect(f.steps).toEqual(['rear-yard', 'stories', 'rear-yard']);
     expect(barOf(f).stories).toBe(4);
+    expect(barOf(f).depthM).toBeCloseTo((2 * 319.2) / (7.6 * 4), 0);
     expect(close(f)).toBe(true);
   });
 
@@ -74,8 +90,11 @@ describe('fitHomes', () => {
 
   it('cuts back in reverse order, inside the ranges', () => {
     const f = fitHomes(rowHouse, row, 0.5 * 319.2, limits(), { mirror: false });
-    expect(f.steps).toEqual(['rear-yard', 'lengths']);
-    expect(barOf(f).depthM).toBeCloseTo(8, 1);
+    expect(f.steps).toEqual(['stories', 'rear-yard']);
+    expect(barOf(f).stories).toBe(2);
+    // shallower only until the floor is within FIT_CLOSE: 10.5 m gives the floor wanted
+    expect(barOf(f).depthM).toBeGreaterThan(10);
+    expect(barOf(f).depthM).toBeLessThan(11.1);
     expect(close(f)).toBe(true);
   });
 
@@ -85,18 +104,161 @@ describe('fitHomes', () => {
     expect(f.spent).toBe(true);
   });
 
+  const roomForRearBar = (over: Partial<FitLimits> = {}): FitLimits =>
+    limits({
+      rearYardLowM: 12,
+      rearBarInM: 1,
+      seenTogether: new Set(['rear-bar|street-bar']),
+      ranges: { ...limits().ranges, 'rear-bar': range([3, 30], [4, 6], [1, 8]) },
+      ...over
+    });
+
   it('adds a part only of a kind seen with the kinds there', () => {
     const none = fitHomes(rowHouse, row, 5000, limits(), { mirror: false });
-    const seen = fitHomes(
+    const seen = fitHomes(rowHouse, row, 5000, roomForRearBar(), { mirror: false });
+    expect(none.steps).not.toContain('add-part');
+    expect(seen.steps).toContain('add-part');
+    expect(seen.layout.parts.map((p) => p.kind)).toContain('rear-bar');
+  });
+
+  it('adds a rear bar against the rear line, clear of the parts and a yard from them', () => {
+    const f = fitHomes(rowHouse, row, 5000, roomForRearBar(), { mirror: false });
+    const index = f.layout.parts.findIndex((p) => p.kind === 'rear-bar');
+    const bar = f.layout.parts[index] as BandPart;
+    expect([bar.side.label, bar.side.role]).toEqual(['rear', 'back']);
+    expect(bar.inM).toBe(1);
+    expect(bar.depthM).toBeCloseTo(5, 6);
+    const ground = (mine: boolean) =>
+      union(...f.built.prisms.filter((p) => (p.partIndex === index) === mine).map((p) => p.rings));
+    expect(area(intersect(ground(true), ground(false)))).toBeLessThan(1e-6);
+    // the street bar reaches 18.5 m back: 12 m from the rear, 6 m clear of the bar at 1 to 6 m
+    expect(area(intersect(inflate(ground(true), 4 - 0.01), ground(false)))).toBeLessThan(1e-6);
+  });
+
+  it('skips a rear bar that would stand on the parts or too near them, or on no rear side', () => {
+    // with the default ranges the bar would be 15.25 m deep, over the street bar
+    const crowded = fitHomes(
       rowHouse,
       row,
       5000,
       limits({ seenTogether: new Set(['rear-bar|street-bar']) }),
       { mirror: false }
     );
-    expect(none.steps).not.toContain('add-part');
-    expect(seen.steps).toContain('add-part');
-    expect(seen.layout.parts.map((p) => p.kind)).toContain('rear-bar');
+    expect(crowded.layout.parts.map((p) => p.kind)).not.toContain('rear-bar');
+    // too near: a yard of 8 m leaves 2 m between the bar and the street bar
+    const near = fitHomes(rowHouse, row, 5000, roomForRearBar({ rearYardLowM: 8 }), {
+      mirror: false
+    });
+    expect(near.layout.parts.map((p) => p.kind)).not.toContain('rear-bar');
+    // a through lot has streets at both ends and no rear side
+    const through = labelSides(lotOf(throughLot()));
+    const onThrough = fitHomes(rowHouse, through, 5000, roomForRearBar(), { mirror: false });
+    expect(onThrough.layout.parts.map((p) => p.kind)).not.toContain('rear-bar');
+  });
+
+  it('tries the next kind when a rear bar does not fit, and stands a tower only on a part', () => {
+    const f = fitHomes(
+      rowHouse,
+      row,
+      5000,
+      limits({
+        seenTogether: new Set(['rear-bar|street-bar', 'street-bar|tower']),
+        ranges: {
+          ...limits().ranges,
+          'street-bar': range([3, 30], [8, 22.5], [1, 4]),
+          tower: range([4, 5], [4, 5], [1, 8])
+        },
+        peakStories: 8,
+        rearYardLowM: 12
+      }),
+      { mirror: false }
+    );
+    const kinds = f.layout.parts.map((p) => p.kind);
+    expect(kinds).not.toContain('rear-bar');
+    expect(kinds).toContain('tower');
+    const tower = f.layout.parts[kinds.indexOf('tower')];
+    expect('on' in tower && tower.on).toBe(0);
+    // a tower at the lot's middle, 15.25 m in, where no part stands, is not added
+    const short = fitHomes(
+      rowHouse,
+      row,
+      5000,
+      limits({
+        seenTogether: new Set(['street-bar|tower']),
+        ranges: {
+          ...limits().ranges,
+          'street-bar': range([3, 30], [14, 14], [1, 8]),
+          tower: range([4, 5], [4, 5], [1, 8])
+        }
+      }),
+      { mirror: false }
+    );
+    expect(short.layout.parts.map((p) => p.kind)).not.toContain('tower');
+  });
+
+  it('never takes off a part the source had', () => {
+    const rear: BandPart = {
+      ...(rowHouse.parts[0] as BandPart),
+      kind: 'rear-bar',
+      side: { label: 'rear', role: 'back', nth: 0 },
+      depthM: 6
+    };
+    const both = { ...rowHouse, parts: [rowHouse.parts[0], rear], source: undefined };
+    const f = fitHomes(both, row, 150, limits(), { mirror: false });
+    expect(f.layout.parts.map((p) => p.kind)).toEqual(['street-bar', 'rear-bar']);
+    expect(f.steps).not.toContain('add-part');
+  });
+
+  it('lowers parts above the peak before the first step', () => {
+    const tall = { ...rowHouse, parts: [{ ...(rowHouse.parts[0] as BandPart), stories: 8 }] };
+    const f = fitHomes(tall, row, 7.6 * 14 * 5, limits(), { mirror: false });
+    expect(barOf(f).stories).toBe(5);
+    expect(f.clampedParts).toBe(1);
+    expect(f.steps).toEqual([]);
+  });
+
+  it('takes a step cut to no stories away with its ground: a cut never adds floor', () => {
+    const stepped: BandPart = {
+      ...(rowHouse.parts[0] as BandPart),
+      steps: [{ stories: 1, outline: [[square(0, 1, 10, 14)]] }]
+    };
+    const layout = { ...rowHouse, parts: [stepped], source: undefined };
+    const fixed = limits({
+      ranges: { ...limits().ranges, 'street-bar': range([7.6, 7.6], [14, 14], [1, 8]) }
+    });
+    const before = buildLayout(layout, row, { mirror: false });
+    const f = fitHomes(layout, row, 7.6 * 10 * 2, fixed, { mirror: false });
+    expect(f.steps).toEqual(['stories']);
+    expect(f.floorM2).toBeLessThanOrEqual(storied(volumeColumns(before.prisms)));
+    expect(area(union(...f.built.prisms.map((p) => p.rings)))).toBeCloseTo(76, 0);
+    expect(f.floorM2).toBeCloseTo(152, 0);
+  });
+
+  it('drops a column an opening of 0.75 m erases, once the build has changed, and counts it', () => {
+    const block: BandPart = {
+      ...(rowHouse.parts[0] as BandPart),
+      kind: 'deep-block',
+      depthM: 13,
+      stories: 5
+    };
+    const layout = { ...rowHouse, parts: [rowHouse.parts[0], block], source: undefined };
+    const fixed = limits({
+      peakStories: 8,
+      ranges: { ...limits().ranges, 'street-bar': range([7.6, 7.6], [14, 14], [1, 8]) }
+    });
+    // as it is: a 1 m strip of the bar stands behind the block, and nothing is dropped
+    const asIs = buildLayout(layout, row, { mirror: false });
+    const kept = fitHomes(layout, row, storied(volumeColumns(asIs.prisms)), fixed, {
+      mirror: false
+    });
+    expect(kept.steps).toEqual([]);
+    expect(kept.slivers).toBe(0);
+    expect(kept.built.prisms).toEqual(asIs.prisms);
+    // a story more on both: the strip is dropped
+    const f = fitHomes(layout, row, 610, fixed, { mirror: false });
+    expect(f.steps).toEqual(['stories']);
+    expect(f.slivers).toBe(1);
+    expect(f.floorM2).toBeCloseTo(7.6 * 13 * 6, 0);
   });
 
   it('adds copies of a repeat one gap along while they fit, and takes them off again', () => {
@@ -160,9 +322,16 @@ describe('on the sample, with a fold library', () => {
       const fold = folds.find((f) => f.hidden.some((b) => b.id === id))!;
       const b = fold.hidden.find((x) => x.id === id)!;
       const lot = labelSides(b.lot);
-      const lim = fitLimitsFor(fold.library, b.band, lot, 99);
-      const f = fitHomes(layoutOf(b), lot, storied(b.massing.columns), lim, { mirror: false });
-      if (id !== '4715012') expect(f.steps, id).toEqual([]);
+      const wanted = storied(b.massing.columns);
+      // the peak refit gives at the building's own floor: no part is above it
+      const lim = fitLimitsFor(fold.library, b.band, lot, peakOf(b, wanted));
+      const f = fitHomes(layoutOf(b), lot, wanted, lim, { mirror: false });
+      expect(f.clampedParts, id).toBe(0);
+      if (id !== '4715012') {
+        expect(f.steps, id).toEqual([]);
+        expect(f.layout, id).toBe(layoutOf(b));
+        expect(f.slivers, id).toBe(0);
+      }
       expect(close(f), id).toBe(true);
     }
   }, 30_000);
@@ -174,6 +343,7 @@ describe('on the sample, with a fold library', () => {
     expect(lim.ranges).toEqual(partRangesFor(fold.library, 1));
     expect(lim.peakStories).toBe(6);
     expect(lim.rearYardLowM).toBe(rearYardLow(fold.library, extentsOf(lot.lot).depth));
+    expect(lim.rearBarInM === null || lim.rearBarInM >= 0).toBe(true);
     expect([...lim.seenTogether].every((k) => k === k.split('|').sort().join('|'))).toBe(true);
   });
 });
