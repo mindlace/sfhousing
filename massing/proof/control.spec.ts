@@ -4,7 +4,16 @@ import { foldsFor, runStrategy } from '../judge/run';
 import type { StrategyScore } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import { syntheticPopulation } from '../test/fixtures';
-import { ROUND_TRIP_BAR, roundTripGate, roundTripStrategy, roundTripTally } from './control';
+import {
+  BAND_NAMES,
+  PIECES_STAGE_MESSAGE,
+  ROUND_TRIP_BAR,
+  roundTripGate,
+  roundTripRun,
+  roundTripStrategy,
+  roundTripTally,
+  two
+} from './control';
 
 const at = (estimate: number): Interval => ({
   estimate,
@@ -62,7 +71,22 @@ describe('roundTripStrategy', () => {
       expect(lot.invalidReason, lot.lotId).toBeNull();
       expect(lot.output?.solids.length, lot.lotId).toBeGreaterThan(0);
     }
-    expect(roundTripTally(strategy).lots).toBe(hidden);
+    const tally = roundTripTally(strategy);
+    expect(tally.lots).toBe(hidden);
+    expect(tally.rearYardsSkipped).toBeGreaterThanOrEqual(0);
+    expect(tally.outlineFallbacks).toBeGreaterThanOrEqual(0);
+  });
+
+  it('counts the lots that came back with nothing, threw or were invalid', () => {
+    const { failures } = roundTripRun(pop, 'volume');
+    expect(failures).toEqual({ nothing: 0, threw: 0, invalid: 0 });
+  });
+
+  it('shares its band names and number format with the command', () => {
+    expect(BAND_NAMES).toHaveLength(4);
+    expect(two(0.456)).toBe('0.46');
+    expect(two(NaN)).toBe('–');
+    expect(PIECES_STAGE_MESSAGE).toContain('Task 35');
   });
 
   it('cannot run the pieces stage yet', () => {

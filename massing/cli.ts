@@ -17,7 +17,15 @@ import { CannotRun } from './lib/cannot-run';
 import { readJsonGz, writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
 import { proofCommand } from './proof/checks';
-import { realControl, roundTripGate, roundTripRun, type RoundTripStage } from './proof/control';
+import {
+  BAND_NAMES,
+  PIECES_STAGE_MESSAGE,
+  realControl,
+  roundTripGate,
+  roundTripRun,
+  two,
+  type RoundTripStage
+} from './proof/control';
 import {
   buildPopulation,
   loadAllLots,
@@ -302,8 +310,8 @@ async function proof(flags: string[]): Promise<number> {
 }
 
 /**
- * The round trip scored beside refit on the same groups (refit's run file in `runsDir`, else
- * scored again), a table by band, the builds' counts and the gate's lines, through `out`. Returns
+ * The round trip scored beside refit on the same groups (refit's run file in `runsDir`, else run, its
+ * run scored again here either way), a table by band, the builds' counts and the gate's lines, through `out`. Returns
  * 1 when the volume gate fails; the pieces stage prints and never fails.
  */
 export function roundTripReport(
@@ -313,13 +321,14 @@ export function roundTripReport(
   groups: readonly number[] | undefined,
   out: (line: string) => void
 ): number {
-  const { score: trip, tally } = roundTripRun(pop, stage, { groups });
+  const { score: trip, tally, failures } = roundTripRun(pop, stage, { groups });
+  // the folder's key does not cover the judge's code: a stored score is never read, the stored run
+  // is scored again here, as the round trip is
   const file = join(runsDir, runFileName(refit));
-  const refitScore = existsSync(file)
-    ? readJsonGz<{ run: StrategyRun; score: StrategyScore }>(file).score
-    : scoreRun(pop, runStrategy(pop, refit, 0, { groups }));
-  const two = (v: number): string => (Number.isFinite(v) ? v.toFixed(2) : '-');
-  const names = ['under 500 m²', '500 to 3,000 m²', '3,000 to 10,000 m²', '10,000 m² or more'];
+  const refitRun = existsSync(file)
+    ? readJsonGz<{ run: StrategyRun; score: StrategyScore }>(file).run
+    : runStrategy(pop, refit, 0, { groups });
+  const refitScore = scoreRun(pop, refitRun);
   out(`round trip (${stage}) against refit, groups ${(trip.groups ?? [0, 1, 2, 3, 4]).join(',')}`);
   out('| Band | Round trip | Refit |');
   out('| --- | ---: | ---: |');
@@ -327,15 +336,20 @@ export function roundTripReport(
     `| All bands | ${two(trip.tellingApart.headline.estimate)} | ` +
       `${two(refitScore.tellingApart.headline.estimate)} |`
   );
-  names.forEach((name, band) =>
+  BAND_NAMES.forEach((name, band) =>
     out(
       `| ${name} | ${two(trip.tellingApart.byBand[band].estimate)} | ` +
         `${two(refitScore.tellingApart.byBand[band].estimate)} |`
     )
   );
   out(
+    `lots: ${tally.lots} built, ${failures.nothing} gave nothing, ${failures.threw} threw, ` +
+      `${failures.invalid} invalid`
+  );
+  out(
     `builds: ${tally.lots} lots, ${tally.partsDropped} parts dropped (${tally.lotsDropping} lots), ` +
       `${tally.courtsSkipped} courts left uncut, ${tally.emptyOutlines} empty outlines, ` +
+      `${tally.outlineFallbacks} outline fallbacks, ${tally.rearYardsSkipped} rear yards skipped, ` +
       `${tally.openGroundDifferences} open grounds under 90% of the layout's`
   );
   const gate = roundTripGate(trip, refitScore);
@@ -367,6 +381,7 @@ function roundtrip(flags: string[]): number {
       return 2;
     }
   }
+  if (stage === 'pieces') throw new CannotRun(PIECES_STAGE_MESSAGE);
   const pop = loadTreePopulation();
   const runsDir = join(massingCacheDir(), 'runs', runsDirName(pop.key, measuresKey(), 0, group));
   return roundTripReport(pop, runsDir, stage, group === undefined ? undefined : [group], (line) =>

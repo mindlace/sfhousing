@@ -91,7 +91,52 @@ describe('the massing judge command line', () => {
     }
   }, 60_000);
 
-  it('never exits 1 for the pieces stage: it cannot run yet', () => {
+  it('scores refit again from its stored run: the stored score is never printed', async () => {
+    const pop = syntheticPopulation();
+    const { refit } = await import('./strategies/refit');
+    const { runStrategy } = await import('./judge/run');
+    const { scoreRun } = await import('./judge/score');
+    const { writeJsonGz } = await import('./lib/gz');
+    const run = runStrategy(pop, refit, 0);
+    const fresh = scoreRun(pop, run);
+    const stale = JSON.parse(JSON.stringify(fresh));
+    stale.tellingApart.headline.estimate = 0.01;
+    stale.tellingApart.byBand = stale.tellingApart.byBand.map((i: object) => ({
+      ...i,
+      estimate: 0.01
+    }));
+    const dir = mkdtempSync(join(tmpdir(), 'roundtrip-stale-'));
+    try {
+      writeJsonGz(join(dir, runFileName(refit)), { run, score: stale });
+      const lines: string[] = [];
+      roundTripReport(pop, dir, 'volume', undefined, (l) => lines.push(l));
+      const overall = lines.find((l) => l.startsWith('| All bands |')) ?? '';
+      const printed = overall.split('|')[3].trim();
+      expect(printed).toBe(fresh.tellingApart.headline.estimate.toFixed(2));
+      expect(printed).not.toBe('0.01');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('prints the lots that gave nothing and the rear yards skipped', () => {
+    const lines: string[] = [];
+    const empty = mkdtempSync(join(tmpdir(), 'roundtrip-'));
+    try {
+      roundTripReport(syntheticPopulation(), empty, 'volume', undefined, (l) => lines.push(l));
+      const text = lines.join('\n');
+      expect(text).toContain('gave nothing');
+      expect(text).toContain('rear yards skipped');
+      expect(text).toContain('outline fallbacks');
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('exits 2 for the pieces stage with the message: it cannot run yet', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['roundtrip', '--stage', 'pieces'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('Task 35');
     expect(() =>
       roundTripReport(syntheticPopulation(), tmpdir(), 'pieces', undefined, () => {})
     ).toThrow(CannotRunError);

@@ -64,6 +64,9 @@ export function pathControl(pop: Population): StrategyScore {
   return { ...score, strategy: 'real through the path' };
 }
 
+/** Why the pieces stage cannot run. */
+export const PIECES_STAGE_MESSAGE = 'the pieces round trip needs Task 35';
+
 export type RoundTripStage = 'volume' | 'pieces';
 
 /** What the builders did over a round trip's lots, kept beside the score. */
@@ -77,6 +80,10 @@ export interface RoundTripTally {
   courtsSkipped: number;
   /** Outlines whose ground was under 1 m2: copies not built. */
   emptyOutlines: number;
+  /** Band copies built as their clipped box because their outline kept too little ground. */
+  outlineFallbacks: number;
+  /** Lots whose layout names a rear yard on a lot with no rear side: nothing is checked. */
+  rearYardsSkipped: number;
   /** Rear yards and courts whose open ground came out under 90% of what the layout names. */
   openGroundDifferences: number;
 }
@@ -99,7 +106,7 @@ export function roundTripTally(strategy: Strategy): RoundTripTally {
  * building by design, so it is never registered. Stage 'pieces' is not built yet.
  */
 export function roundTripStrategy(pop: Population, stage: RoundTripStage): Strategy {
-  if (stage === 'pieces') throw new CannotRun('the pieces round trip needs Task 35');
+  if (stage === 'pieces') throw new CannotRun(PIECES_STAGE_MESSAGE);
   const byId = new Map(pop.buildings.map((b) => [b.id, b]));
   const tally: RoundTripTally = {
     lots: 0,
@@ -107,6 +114,8 @@ export function roundTripStrategy(pop: Population, stage: RoundTripStage): Strat
     lotsDropping: 0,
     courtsSkipped: 0,
     emptyOutlines: 0,
+    outlineFallbacks: 0,
+    rearYardsSkipped: 0,
     openGroundDifferences: 0
   };
   const strategy: Strategy = {
@@ -122,6 +131,8 @@ export function roundTripStrategy(pop: Population, stage: RoundTripStage): Strat
       if (built.dropped.length) tally.lotsDropping++;
       tally.courtsSkipped += built.open.skippedCuts;
       tally.emptyOutlines += built.emptyOutlines;
+      tally.outlineFallbacks += built.outlineFallbacks;
+      if (built.open.rearYardSkipped) tally.rearYardsSkipped++;
       const { rearYard, courts } = built.open;
       if (rearYard && rearYard.freeM2 < rearYard.wantedM2 * OPEN_KEPT)
         tally.openGroundDifferences++;
@@ -135,17 +146,38 @@ export function roundTripStrategy(pop: Population, stage: RoundTripStage): Strat
   return strategy;
 }
 
+/** Lots the round trip gave no solids for, that threw, or whose solids the judge could not use. */
+export interface RoundTripFailures {
+  nothing: number;
+  threw: number;
+  invalid: number;
+}
+
+/** Lots the round trip gave no solids for, that threw, or whose solids the judge could not use. */
+export interface RoundTripFailures {
+  nothing: number;
+  threw: number;
+  invalid: number;
+}
+
 /** A round trip's score with the tally of its builds. */
 export function roundTripRun(
   pop: Population,
   stage: RoundTripStage,
   opts: { groups?: readonly number[] } = {}
-): { score: StrategyScore; tally: RoundTripTally } {
+): { score: StrategyScore; tally: RoundTripTally; failures: RoundTripFailures } {
   const strategy = roundTripStrategy(pop, stage);
-  const score = scoreRun(pop, runStrategy(pop, strategy, 0, opts));
+  const run = runStrategy(pop, strategy, 0, opts);
+  const score = scoreRun(pop, run);
+  const failures = {
+    nothing: run.lots.filter((l) => !l.output && !l.error).length,
+    threw: run.lots.filter((l) => l.error).length,
+    invalid: run.lots.filter((l) => l.invalidReason).length
+  };
   return {
     score: { ...score, strategy: `round trip (${stage})` },
-    tally: roundTripTally(strategy)
+    tally: roundTripTally(strategy),
+    failures
   };
 }
 
@@ -166,8 +198,13 @@ export interface RoundTripGate {
   lines: string[];
 }
 
-const BAND_NAMES = ['under 500 m²', '500 to 3,000 m²', '3,000 to 10,000 m²', '10,000 m² or more'];
-const two = (value: number): string => (Number.isFinite(value) ? value.toFixed(2) : '–');
+export const BAND_NAMES = [
+  'under 500 m²',
+  '500 to 3,000 m²',
+  '3,000 to 10,000 m²',
+  '10,000 m² or more'
+];
+export const two = (value: number): string => (Number.isFinite(value) ? value.toFixed(2) : '–');
 
 /** Under ROUND_TRIP_BAR overall and under refit's estimate in every band. */
 export function roundTripGate(roundTrip: StrategyScore, refit: StrategyScore): RoundTripGate {
