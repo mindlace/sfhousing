@@ -115,12 +115,9 @@ export class ProjectRowStore {
   write(row: number, v: RowValues, revisions: readonly RevisionWindow[]): void {
     const o = row * ROW_TEXELS * 4;
     const t = this.#texels;
-    const old = this.#rangeOf(row);
-    let offset = old.offset;
-    if (revisions.length > old.count) {
-      this.#freeRange(row);
-      offset = this.#allocRange(revisions.length);
-    }
+    // Free the old range first so a rewrite of any length reuses (or returns) its texels.
+    this.#freeRange(row);
+    const offset = revisions.length ? this.#allocRange(revisions.length) : 0;
     t.set(
       [
         day(v.ghostFrom),

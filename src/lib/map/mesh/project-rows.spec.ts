@@ -164,4 +164,25 @@ describe('project rows', () => {
     expect(rec.values.constructionDay).toBe(20742.5);
     expect(rec.revisions).toEqual([win(OPEN_DAY, 20742.5)]);
   });
+
+  it('rewriting with varying revision counts does not leak revision texels', () => {
+    const rows = new ProjectRowStore();
+    const r = rows.acquire('a');
+    const five = [0, 1, 2, 3, 4].map((i) => win(i, i + 1));
+    for (let i = 0; i < 1000; i++) rows.write(r, values(), i % 2 ? [win(0, 1)] : five);
+    expect(rows.revisionLines).toBe(1);
+    expect(rows.read(r).revisions).toEqual([win(0, 1)]);
+  });
+
+  it('an empty rewrite frees the range for the next row', () => {
+    const rows = new ProjectRowStore();
+    const a = rows.acquire('a');
+    rows.write(a, values(), [win(0, 1), win(1, 2), win(2, 3)]);
+    const off = rows.texels[a * 16 + 12];
+    rows.write(a, values(), []);
+    expect(rows.read(a).revisions).toEqual([]);
+    const b = rows.acquire('b');
+    rows.write(b, values(), [win(5, 6), win(6, 7), win(7, 8)]);
+    expect(rows.texels[b * 16 + 12]).toBe(off);
+  });
 });
