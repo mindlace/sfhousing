@@ -51,9 +51,8 @@ export const cornerLot = (): FixtureLot =>
 export const throughLot = (): FixtureLot =>
   lot('through', rect(0, 0, 10, 40), 400, [true, false, true, false]);
 
-/** A lot whose front is an arc of 12 edges, 40 m radius, `degrees` of it, 30 m deep. */
-export const arcLot = (degrees: number, id = 'arc'): FixtureLot => {
-  const radiusM = 40;
+/** A lot whose front is an arc of 12 edges, 40 m radius by default, `degrees` of it, 30 m deep. */
+export const arcLot = (degrees: number, id = 'arc', radiusM = 40): FixtureLot => {
   const halfSpan = (degrees / 2 / 180) * Math.PI;
   const centreX = radiusM * Math.sin(halfSpan);
   const outer: Ring = [];
@@ -139,6 +138,72 @@ export const lShapeLot = (): FixtureLot => {
     [0, 20]
   ];
   return lot('ell', outer, Math.abs(area([outer])), [true, false, false, false, false, false]);
+};
+
+/** A lot whose front is an S: 12 edges of 5 m, the heading swinging 30° each way, net turn 0. */
+export const sCurveLot = (): FixtureLot => {
+  const outer: Ring = [[0, 0]];
+  for (let k = 0; k < 12; k++) {
+    const heading = ((30 * Math.sin((2 * Math.PI * k) / 12)) / 180) * Math.PI;
+    const last = outer[outer.length - 1];
+    outer.push([last[0] + 5 * Math.cos(heading), last[1] + 5 * Math.sin(heading)]);
+  }
+  const endX = outer[12][0];
+  outer.push([endX, 40], [0, 40]);
+  return lot(
+    's-curve',
+    outer,
+    Math.abs(area([outer])),
+    outer.map((_, k) => k < 12)
+  );
+};
+
+/** A 7.6 by 30.5 m corner lot (a 25 ft frontage), streets on the front and the left. */
+export const narrowCornerLot = (): FixtureLot =>
+  lot('narrow-corner', rect(0, 0, 7.6, 30.5), 7.6 * 30.5, [true, false, false, true]);
+
+/** The same with a 3 m chamfer at the street corner. */
+export const chamferedNarrowLot = (): FixtureLot => {
+  const outer: Ring = [
+    [3, 0],
+    [7.6, 0],
+    [7.6, 30.5],
+    [0, 30.5],
+    [0, 3]
+  ];
+  return lot('chamfered', outer, Math.abs(area([outer])), [true, false, false, true, true]);
+};
+
+/** A 6 by 6 m corner lot. */
+export const tinyCornerLot = (): FixtureLot =>
+  lot('tiny-corner', rect(0, 0, 6, 6), 36, [true, false, false, true]);
+
+/** A 7 by 7 m island: a street on every side. */
+export const islandLot = (): FixtureLot =>
+  lot('island', rect(0, 0, 7, 7), 49, [true, true, true, true]);
+
+/** A row lot with a 5 m wide, 10 m long tab on its right side, 10 m from the front. */
+export const tabLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [7.6, 0],
+    [7.6, 10],
+    [12.6, 10],
+    [12.6, 20],
+    [7.6, 20],
+    [7.6, 30.5],
+    [0, 30.5]
+  ];
+  return lot('tab', outer, Math.abs(area([outer])), [
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ]);
 };
 
 /** A street of three collinear pieces, the 1 m middle one not flagged as street. */

@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Lot } from '../population/types';
 import {
   bentLot,
+  chamferedNarrowLot,
+  islandLot,
+  narrowCornerLot,
+  tabLot,
+  tinyCornerLot,
   cornerLot,
   curved90Lot,
   curvedLot,
@@ -16,6 +21,7 @@ import {
   repeatedPointLot,
   roundedCornerLot,
   rowLot,
+  sCurveLot,
   slantedBackLot,
   throughLot
 } from '../test/fixtures';
@@ -118,6 +124,26 @@ describe('labelSides', () => {
     expect(rears(diagonalBackLot())).toEqual([2]);
   });
 
+  it('keeps the corner of a narrow corner lot, with or without a chamfer', () => {
+    const streets = (fixture: Parameters<typeof lotOf>[0]) =>
+      labelSides(lotOf(fixture)).sides.filter((s) => s.label === 'street');
+    for (const fixture of [narrowCornerLot(), chamferedNarrowLot(), tinyCornerLot()]) {
+      expect(streets(fixture), fixture.id).toHaveLength(2);
+      expect(patternOf(labelSides(lotOf(fixture))), fixture.id).toBe('corner');
+    }
+    expect(streets(islandLot())).toHaveLength(4);
+  });
+
+  it('calls an S-curve frontage curved', () => {
+    const labelled = labelSides(lotOf(sCurveLot()));
+    expect(labelled.sides.filter((s) => s.label === 'street')).toHaveLength(1);
+    expect(patternOf(labelled)).toBe('curved');
+  });
+
+  it('cuts every 90 degree turn of a lot with a tab', () => {
+    expect(labelSides(lotOf(tabLot())).sides).toHaveLength(8);
+  });
+
   it('does not call an L-shape a flag lot', () => {
     expect(patternOf(labelSides(lotOf(lShapeLot())))).toBe('mid-block');
   });
@@ -154,6 +180,11 @@ describe('labelSides does not depend on the ring', () => {
     lotOf(diagonalBackLot()),
     lotOf(lShapeLot()),
     lotOf(gappedStreetLot()),
+    lotOf(narrowCornerLot()),
+    lotOf(chamferedNarrowLot()),
+    lotOf(tinyCornerLot()),
+    lotOf(islandLot()),
+    lotOf(tabLot()),
     fallbackLot(),
     repeatedPointLot()
   ];

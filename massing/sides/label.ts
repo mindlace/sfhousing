@@ -164,17 +164,23 @@ export function labelSides(lot: Lot): LabelledLot {
     const [bx, by] = facts[k].direction;
     return (Math.atan2(ax * by - ay * bx, ax * bx + ay * by) * 180 * outwardTurn) / Math.PI;
   });
-  // vertices linked by a window that turns far enough make one corner
+  // a vertex that turns far enough by itself is a corner outright
+  turn.forEach((angle, j) => {
+    if (Math.abs(angle) >= SIDES.sideTurnDeg - 1e-9) cut[j] = true;
+  });
+  // vertices each turning less, linked by a window that turns far enough in all, make one corner;
+  // a window never reaches over a cut
   const parent = real.map((_, j) => j);
   const root = (j: number): number => (parent[j] === j ? j : (parent[j] = root(parent[j])));
   const marked = real.map(() => false);
   for (let i = 0; i < m; i++) {
+    if (cut[i]) continue;
     let sum = turn[i];
     let along = 0;
     for (let len = 0; len < m; len++) {
       if (len > 0) {
         along += facts[real[at(i + len - 1)]].lengthM;
-        if (along > SIDES.cornerWindowM) break;
+        if (along > SIDES.cornerWindowM || cut[at(i + len)]) break;
         sum += turn[at(i + len)];
       }
       if (Math.abs(sum) >= SIDES.sideTurnDeg - 1e-9) {

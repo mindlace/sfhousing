@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Pt } from '../geom/frame';
-import { bentLot, curved90Lot, curvedLot, lotOf, rowLot } from '../test/fixtures';
+import { arcLot, bentLot, curved90Lot, curvedLot, lotOf, rowLot } from '../test/fixtures';
 import { ROUND_TRIP_TOLERANCE_M, nearestSide, sideCoords, sidePoint } from './coords';
 import { labelSides } from './label';
 import type { Side } from './types';
@@ -82,6 +82,29 @@ describe('side coordinates round-trip', () => {
       expect(tried, fixture.id).toBeGreaterThan(50);
       expect(worst, fixture.id).toBeLessThan(ROUND_TRIP_TOLERANCE_M);
     }
+  });
+
+  it('moves along continuously over the deep part of a tight 90 degree arc', () => {
+    const side = labelSides(lotOf(arcLot(90, 'tight', 12))).sides.find(
+      (s) => s.label === 'street'
+    )!;
+    let steps = 0;
+    for (const y of [10, 14, 20, 25, 29]) {
+      let previous: number | null = null;
+      for (let x = 0.5; x <= 16.5; x += 0.01) {
+        const got = sideCoords(side, [x, y]);
+        if (!got.inDomain) {
+          previous = null;
+          continue;
+        }
+        if (previous !== null) {
+          expect(Math.abs(got.alongM - previous), `${x.toFixed(2)},${y}`).toBeLessThan(0.5);
+          steps++;
+        }
+        previous = got.alongM;
+      }
+    }
+    expect(steps).toBeGreaterThan(500);
   });
 
   it('says so for a point the map cannot invert, not a wrong pair', () => {

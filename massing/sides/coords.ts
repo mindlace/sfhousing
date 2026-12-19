@@ -22,12 +22,16 @@ export interface SideCoords extends SidePoint {
  *
  * The domain is every point with an exact preimage the map reaches without folding (the Jacobian
  * of the map positive), or beyond an end where the end is the path's nearest point. Where patches
- * overlap, past the centre of a curve, the pair nearest the path is taken. It holds every point of the lot whose nearest point on the side is the side's own, on
+ * overlap, past the centre of a curve, the pair whose along is nearest the point's nearest point
+ * on the path is taken; with two nearest points as near (within 0.05 m) more than half the path apart, the
+ * point is outside the domain. It holds every point of the lot whose nearest point on the side is the side's own, on
  * a side bending up to 90 degrees in all, and on a convex bend reaches inward as far as the
  * mitre lines of neighbouring vertices stay apart (the centre of a curve). Elsewhere `inDomain`
  * is false and the pair is the nearest-point guess, never a wrong pair given as right.
  */
 export const ROUND_TRIP_TOLERANCE_M = 0.05;
+/** Two candidate pairs this near in along are one; two nearest points this near in distance tie. */
+const TIE_M = 0.05;
 
 interface Segment {
   from: Pt;
@@ -173,15 +177,17 @@ function invertIn(segments: Segment[], k: number, p: Pt): Candidate[] {
 function guess(segments: Segment[], p: Pt): SideCoords {
   let best = 0;
   let bestDistance = Infinity;
+  let bestT = 0;
   for (let k = 0; k < segments.length; k++) {
-    const { distance } = projected(segments, k, p);
+    const { t, distance } = projected(segments, k, p);
     if (distance < bestDistance - 1e-12) {
       bestDistance = distance;
       best = k;
+      bestT = t;
     }
   }
   const segment = segments[best];
-  const { t } = projected(segments, best, p);
+  const t = bestT;
   const foot: Pt = [
     segment.from[0] + segment.direction[0] * t,
     segment.from[1] + segment.direction[1] * t
@@ -230,9 +236,24 @@ export function sideCoords(side: Side, p: Pt): SideCoords {
     });
   }
   if (found.length === 0) return guess(segments, p);
-  // where patches overlap (past the centre of a curve) the pair nearest the path is taken
-  const near = found.sort((a, b) => Math.abs(a.h) - Math.abs(b.h));
-  return { alongM: near[0].along, inM: near[0].h, inDomain: true };
+  // where patches overlap (past the centre of a curve) the pair whose along is nearest the
+  // point's nearest point on the path is taken; with two nearest points as near, none is
+  const pathM = segments[segments.length - 1].startM + segments[segments.length - 1].lengthM;
+  const feet = segments
+    .map((segment, k) => {
+      const { t, distance } = projected(segments, k, p, false);
+      return { along: segment.startM + t, distance };
+    })
+    .sort((a, b) => a.distance - b.distance);
+  const ranked = found
+    .map((pair) => ({ ...pair, apart: Math.abs(pair.along - feet[0].along) }))
+    .sort((a, b) => a.apart - b.apart);
+  const tied = feet.find(
+    (foot) =>
+      Math.abs(foot.along - feet[0].along) > pathM / 2 && foot.distance - feet[0].distance <= TIE_M
+  );
+  if (tied) return guess(segments, p);
+  return { alongM: ranked[0].along, inM: ranked[0].h, inDomain: true };
 }
 
 /** The frame point at side coordinates `at`; along beyond an end continues the end segment. */
