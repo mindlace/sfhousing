@@ -126,6 +126,19 @@ The judge's own failures on the simulated side (a guard's geometry throwing on o
 - **A changed strategy cannot hide under an old name.** `Strategy.version` is copied into `StrategyRun.version` and names the run file: `<cache root>/massing/runs/<population key>-<measures key>-<seed>/<strategy>.v<version>.json.gz` (`run-files.ts`; a one-group run adds `-g<group>` to the folder). `versions.spec.ts` pins each strategy's output on the committed sample (`sampleWithCopies()`, every lot run against the library of the fold that hides it, seed 0; `sampleDigest`: solids to the millimetre, sources, and mesh when given) as a sha256 in `PINNED`. Changed output fails the spec; the fix is a new `version` and a new `PINNED` entry, never an edit to an old one. `score --reuse` reads a run file of the current version instead of running the strategy.
 - **Strategy code imports a short list.** `massing/strategies/imports.spec.ts` reads every non-spec `.ts` file under `massing/strategies`, `sides`, `layout` and `pieces` (a missing folder is skipped) and refuses any relative import outside `massing/geom`, `parts`, `mesh` and those four folders, `src/lib/generator`, `src/lib/sim/choice`, `massing/lib/rng.ts`, `massing/population/types.ts`, `massing/judge/fitted.ts`, `src/lib/data/parcel.ts` and `src/lib/plan/types.ts`. `massing/judge/library.ts` is allowed by `import type` only. The population build, the folds, the measures, the forest and the committed sample are refused.
 
+### The re-score
+
+`time npx tsx massing/cli.ts score today refit pieces parts` at commit `89323bf98`, 2026-12-18: exit 0, 7 min 17.5 s; the reach walk found no hidden building reachable from any library (37.7 s). Against the recorded score run (`massing/data/report.md`, not rewritten here: it is rewritten once, with the second judge), `today`, `refit` and `parts` are the same in every table: telling apart, without size, by era, variety, sameness, odd and the guards. Only `pieces` moved, because its 8 lots given nothing now count against it (pairs 4,440 to 4,448). No variety, odd or near-copy figure moved in any strategy.
+
+| Strategy | All bands, before | All bands, now   | Three larger bands, before | Three larger bands, now |
+| -------- | ----------------- | ---------------- | -------------------------- | ----------------------- |
+| `today`  | 0.99              | 0.99             | 0.99                       | 0.99                    |
+| `refit`  | 0.72              | 0.72             | 0.69                       | 0.69                    |
+| `pieces` | 0.82 (0.81–0.83)  | 0.82 (0.81–0.84) | 0.82 (0.80–0.84)           | 0.83 (0.81–0.84)        |
+| `parts`  | 0.76              | 0.76             | 0.73                       | 0.73                    |
+
+`pieces` by band: under 500 m² 0.81 both times, 500 to 3,000 m² 0.82 to 0.81, 3,000 to 10,000 m² 0.82 both times, 10,000 m² or more 0.83 to 0.85.
+
 ## Parts
 
 `massing/parts/` cuts a building's 1 m raster into parts by what they do (`cutParts(grid, lot, homes = 0)`), in floor voxels (a cell's stories), so the built parts partition `gridFloorAreaM2` exactly; `voxelPart[cell × maxStories + story]` names each voxel's part, −1 where nothing is built. Part ids are an `Int16Array`: a cut that would hold more than 32,767 parts throws (`MAX_PARTS`; the sample's most is 43). Real and simulated buildings take the same cut, inside `measureBuilding`. The rules (`PART_RULES`, `rules.ts`) were set by looking at group 0's library (groups 1 to 4) only, by picture sheets and the shares below, then frozen; a rule is code, so it is not refitted per fold. The files: `state.ts` (the front distance, voxels and drafts the stages share), `levels.ts` (base, towers, stepped tops), `plan.ts` (deep blocks, bars, wings), `ground.ts` (courts, rear yards), `finish.ts` (sizes, joins, change), `raster.ts` (cell-set helpers), `cut.ts` (the order).
@@ -387,6 +400,35 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 A known limit: a V-notch with splayed (45°) sides is counted by edge jogs, not as a street feature, because each ramp is a plane of its own; the finder is kept as the research had it so the re-measured table stays comparable.
 
 The footprint builders the specs share (`bayHouseMassing`, `vNotchMassing`, `lightWellMassing`, `onRoof`, `uPlanMassing`, `lPlanMassing`, `threeWingsMassing` and the buildings on them) are in `massing/test/fixtures.ts`.
+
+### Flair, measured again
+
+`npx tsx massing/cli.ts flair` at commit `2f7d05871`, 2026-12-18 (25.9 s), on the population and the seed-0 runs of the re-score. The design's figures came from a research script; these are the committed finder's, and they are the ones used from here on. Every cell equals the research table's but one (`parts`, 3,000 to 10,000 m², street jogs 1.72 against 1.71).
+
+| Band               | Source   | Buildings | Strict, any | Strict /10 m | Loose, any | Loose /10 m | Street jogs /10 m | Small roof part, any |
+| ------------------ | -------- | --------: | ----------: | -----------: | ---------: | ----------: | ----------------: | -------------------: |
+| Under 500 m²       | real     |     1,800 |       14.4% |         0.20 |      19.8% |        0.31 |              0.96 |                 0.3% |
+| Under 500 m²       | `today`  |     1,800 |        0.1% |         0.00 |       0.3% |        0.00 |              0.14 |                 0.0% |
+| Under 500 m²       | `refit`  |     1,800 |       13.3% |         0.18 |      19.1% |        0.29 |              1.04 |                 0.1% |
+| Under 500 m²       | `pieces` |     1,794 |       11.3% |         0.15 |      16.5% |        0.24 |              0.78 |                 0.0% |
+| Under 500 m²       | `parts`  |     1,800 |       13.2% |         0.17 |      19.3% |        0.27 |              1.05 |                 0.6% |
+| 500 to 3,000 m²    | real     |     1,800 |       17.7% |         0.20 |      23.8% |        0.32 |              0.82 |                 0.6% |
+| 500 to 3,000 m²    | `today`  |     1,800 |        0.2% |         0.00 |       0.5% |        0.00 |              0.31 |                 0.1% |
+| 500 to 3,000 m²    | `refit`  |     1,800 |       16.9% |         0.17 |      23.4% |        0.27 |              0.95 |                 0.7% |
+| 500 to 3,000 m²    | `pieces` |     1,798 |       11.6% |         0.11 |      15.7% |        0.17 |              0.73 |                 0.0% |
+| 500 to 3,000 m²    | `parts`  |     1,800 |       15.7% |         0.16 |      21.3% |        0.26 |              0.99 |                 1.3% |
+| 3,000 to 10,000 m² | real     |       633 |       22.0% |         0.16 |      27.6% |        0.28 |              1.52 |                12.3% |
+| 3,000 to 10,000 m² | `today`  |       633 |        2.5% |         0.00 |       5.7% |        0.01 |              1.20 |                 0.2% |
+| 3,000 to 10,000 m² | `refit`  |       633 |       26.5% |         0.15 |      31.6% |        0.28 |              1.56 |                 9.0% |
+| 3,000 to 10,000 m² | `pieces` |       633 |       20.7% |         0.12 |      24.8% |        0.21 |              1.35 |                 0.0% |
+| 3,000 to 10,000 m² | `parts`  |       633 |       24.6% |         0.15 |      31.3% |        0.29 |              1.72 |                 7.4% |
+| 10,000 m² or more  | real     |       215 |       39.1% |         0.15 |      45.6% |        0.24 |              1.13 |                24.7% |
+| 10,000 m² or more  | `today`  |       215 |        2.3% |         0.00 |       4.7% |        0.00 |              1.46 |                 0.0% |
+| 10,000 m² or more  | `refit`  |       215 |       37.7% |         0.11 |      46.5% |        0.18 |              1.33 |                17.7% |
+| 10,000 m² or more  | `pieces` |       215 |       40.0% |         0.08 |      51.2% |        0.15 |              1.03 |                 0.0% |
+| 10,000 m² or more  | `parts`  |       215 |       47.4% |         0.14 |      57.2% |        0.22 |              1.25 |                11.2% |
+
+The design's figures beside these: "about 1 real building in 5 under 3,000 m² has a feature on a street face" (19.8% and 23.8%), "28% at 3,000 to 10,000 m²" (27.6%), "46% above" (45.6%); "0.24 to 0.32 per 10 m" (0.24 to 0.32); `today` near none (0.00 to 0.01 per 10 m); `pieces` "about two thirds of the real rate" (0.53 to 0.77 of it by band); small roof parts on "12% and 25%" of real buildings in the two largest bands (12.3% and 24.7%). None is off by more than 0.02 or 2 points.
 
 ## Before adding a strategy
 
