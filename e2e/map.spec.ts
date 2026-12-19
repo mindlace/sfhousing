@@ -93,52 +93,6 @@ async function projectToPage(page: Page, lngLat: [number, number]): Promise<[num
   }, lngLat);
 }
 
-/**
- * The canvas's RGBA at a lng/lat, read from the drawing buffer inside the next frame's `render`
- * event (before the browser presents it, so no preserveDrawingBuffer is needed).
- */
-async function pixelAt(page: Page, lngLat: [number, number]): Promise<number[]> {
-  return page.evaluate(
-    (ll) =>
-      new Promise<number[]>((resolve) => {
-        const map = (window as Win).__sfhMap!.map!;
-        map.once('render', () => {
-          const gl = map.getCanvas().getContext('webgl2')!;
-          const p = map.project(ll);
-          const k = gl.drawingBufferWidth / map.getCanvas().clientWidth;
-          const out = new Uint8Array(4);
-          const fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-          gl.readPixels(
-            Math.round(p.x * k),
-            Math.round(gl.drawingBufferHeight - p.y * k),
-            1,
-            1,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            out
-          );
-          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
-          resolve([...out]);
-        });
-        map.triggerRepaint();
-      }),
-    lngLat
-  );
-}
-
-/** Shows or hides deck's interleaved layer groups (every custom layer but the mesh's). */
-async function setDeckVisible(page: Page, visible: boolean): Promise<void> {
-  await page.evaluate((visible) => {
-    const map = (window as Win).__sfhMap!.map!;
-    for (const id of map.getLayersOrder()) {
-      if (map.getLayer(id)?.type === 'custom' && id !== 'mesh-lots') {
-        map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
-      }
-    }
-  }, visible);
-}
-
 // ---- painting helpers (the Paint tab's tools and the worker host) -------------------------------
 
 const CHUNK = '**/data/fixture-0/parcels/50_25.json';
@@ -371,58 +325,6 @@ test.describe('map view', () => {
     await meshSettled(page);
     await expect(bar).toHaveCount(0);
     await expect(said).toHaveText('');
-  });
-
-  // Known failure, kept so the check runs: after a real loss and restore deck's layers never draw
-  // again. luma.gl's device is lost for good (its webglcontextrestored handler only logs), so
-  // re-sending the layer groups (SimMap's restoreMesh) adds them back to the style but they draw
-  // nothing; only a new overlay, with a new device, would. The mesh layer does draw again.
-  test('context restored: generated buildings draw again', async ({ page, isMobile }) => {
-    test.fail(true, "deck's device does not survive a context restore");
-    await gotoEditor(page);
-    await jumpAndIdle(page, FRAME);
-    await meshSettled(page);
-    await paintOnce(page, isMobile);
-    await expect
-      .poll(async () => {
-        const s = await settled(page);
-        return s.pending === 0 && s.replacing.length > 0;
-      })
-      .toBe(true);
-    await waitIdle(page);
-    await meshSettled(page);
-    const target = (await settled(page)).replacing[0];
-    const at = LABELS.get(target)!;
-    const drawn = await pixelAt(page, at);
-    // Control: with deck's layer groups hidden the pixel is not the roof's, so the check below
-    // can fail.
-    await setDeckVisible(page, false);
-    const bare = await pixelAt(page, at);
-    expect(Math.max(...bare.map((c, i) => Math.abs(c - drawn[i])))).toBeGreaterThan(8);
-    await setDeckVisible(page, true);
-
-    await page.evaluate(() => {
-      const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
-      const ext = gl.getExtension('WEBGL_lose_context')!;
-      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx = ext;
-      ext.loseContext();
-    });
-    const root = page.getByTestId('map-root');
-    await expect(root).toHaveAttribute('data-state', 'context-lost');
-    await page.evaluate(() =>
-      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx.restoreContext()
-    );
-    await expect(root).toHaveAttribute('data-state', 'ready');
-    await waitIdle(page);
-    await meshSettled(page);
-    // The generated building (deck's interleaved layer) is drawn on the restored context: the
-    // pixel at its label point is the roof's colour again, within a step for blending.
-    await expect
-      .poll(async () => {
-        const now = await pixelAt(page, at);
-        return Math.max(...now.map((c, i) => Math.abs(c - drawn[i])));
-      })
-      .toBeLessThanOrEqual(8);
   });
 
   // ---- 375 px, touch (mobile project only) ----------------------------------------------------
@@ -865,14 +767,13 @@ test.describe('map view', () => {
       await recordFirstFrame(page);
       await paintOnce(page, isMobile);
       const first = await firstFrame(page);
-      expect(first.layerIds.filter((id) => id.startsWith('rising-'))).toEqual([]);
-      const scales = Object.entries(first.elevationScale);
-      expect(scales.length).toBeGreaterThan(0);
-      for (const [id, v] of scales) expect(v, id).toBe(1);
+      // No rise is marked: the mesh draws every new building at full height when it swaps in.
+      expect(first.parts).toBeGreaterThan(0);
+      expect(first.rising).toBe(0);
     });
   });
 
-  // Control for E8: with motion allowed, the same first-frame probe sees a rising layer, so E8's
+  // Control for E8: with motion allowed, the same first-frame probe sees a rising cell, so E8's
   // assertion is able to fail.
   test('E8 control: default motion rises in from the first frame', async ({ page, isMobile }) => {
     await gotoEditor(page);
@@ -880,7 +781,7 @@ test.describe('map view', () => {
     await recordFirstFrame(page);
     await paintOnce(page, isMobile);
     const first = await firstFrame(page);
-    expect(first.layerIds.some((id) => id.startsWith('rising-'))).toBe(true);
+    expect(first.rising).toBeGreaterThan(0);
   });
 
   // ---- E9 golden screenshots, E10 first-paint budget -------------------------------------------

@@ -1,5 +1,6 @@
 import { meshTile } from './build';
-import type { FromWorker, TileMeshData, TileRef, ToWorker } from './types';
+import { meshLooks, meshSimCell } from './sim-build';
+import type { FromWorker, LooksMesh, SimCellMesh, TileMeshData, TileRef, ToWorker } from './types';
 
 export interface TileSource {
   getZxy(
@@ -11,12 +12,19 @@ export interface TileSource {
 }
 
 /** Every part's vertex and index buffers, for postMessage's transfer list. */
-export function transferables(mesh: TileMeshData | null): Transferable[] {
+export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | null): Transferable[] {
   if (!mesh) return [];
-  return mesh.parts.flatMap((p) => [p.vertices, p.indices.buffer]);
+  if ('parts' in mesh)
+    return mesh.parts.flatMap((p) =>
+      'records' in p
+        ? [p.vertices, p.indices.buffer, p.records.buffer]
+        : [p.vertices, p.indices.buffer]
+    );
+  return [mesh.vertices, mesh.indices.buffer];
 }
 
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export function createWorkerCore(
   open: (url: string) => TileSource,
@@ -44,7 +52,7 @@ export function createWorkerCore(
       post({ type: 'tile', z, x, y, mesh }, transferables(mesh));
     } catch (e) {
       if (ctl.signal.aborted) return;
-      post({ type: 'error', z, x, y, message: e instanceof Error ? e.message : String(e) }, []);
+      post({ type: 'error', z, x, y, message: messageOf(e) }, []);
     } finally {
       if (inflight.get(key) === ctl) inflight.delete(key);
     }
@@ -64,6 +72,29 @@ export function createWorkerCore(
         return;
       case 'tile':
         return tile(m);
+      case 'simCell': {
+        const { key, seq } = m.cell;
+        let mesh: SimCellMesh;
+        try {
+          mesh = meshSimCell(m.cell);
+        } catch (e) {
+          post({ type: 'simCellError', key, seq, message: messageOf(e) }, []);
+          return;
+        }
+        post({ type: 'simCell', mesh }, transferables(mesh));
+        return;
+      }
+      case 'looks': {
+        let mesh: LooksMesh;
+        try {
+          mesh = meshLooks(m.looks);
+        } catch (e) {
+          post({ type: 'looksError', seq: m.looks.seq, message: messageOf(e) }, []);
+          return;
+        }
+        post({ type: 'looks', mesh }, transferables(mesh));
+        return;
+      }
     }
   };
 }

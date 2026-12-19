@@ -68,3 +68,21 @@ export const TAG_PAD_X_PX = 6;
 export const TAG_PAD_Y_PX = 3;
 /** History page: a homes tag's pill, px tall: one line of text and its padding. */
 export const TAG_PILL_H_PX = TAG_TEXT_PX + 2 * TAG_PAD_Y_PX;
+
+/**
+ * The cleared lot's sand dots (the mesh layer's looks pass, mesh/sim-shaders.ts): a grid
+ * SAND_DOT_STEP_M apart, rows staggered by half a step, each dot SAND_DOT_M across and at least
+ * SAND_DOT_MIN_PX, fading into the sand as the grid closes over SAND_FADE_PX between dots.
+ */
+export const SAND_DOT_STEP_M = 2.2;
+/** A dot's radius, metres, and at least this in px. */
+export const SAND_DOT_M = 0.32;
+export const SAND_DOT_MIN_PX = 0.6;
+/** Px between dots over which they fade in: none at the first, all at the second. */
+export const SAND_FADE_PX: readonly [number, number] = [2.5, 4];
+
+/**
+ * Pushes the stalled floors' faces (the mesh layer's looks pass) back in depth, so deck's floor
+ * lines and slab edges drawn on them win without z-fighting: polygonOffset's factor and units.
+ */
+export const FLOOR_DEPTH_BIAS = 2;

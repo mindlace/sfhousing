@@ -4,8 +4,8 @@
 // (`sb_barColor`, the port of `barColor`); the fragment shader draws the border, separators,
 // fill and track. Model setup follows @deck.gl/layers' LineLayer; the texture binding follows
 // BitmapLayer (a shader-module prop that is not a uniform becomes a binding).
-// Like TimelapseExtension, nothing here handles shader errors (ruling R10): Task 11 wires the
-// overlay's `deviceProps.onError`.
+// Nothing here handles shader errors (ruling R10): SimMap watches the overlay's
+// `deviceProps.onError`.
 import {
   Layer,
   project32,

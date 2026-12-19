@@ -56,7 +56,6 @@
   import { CONSTRAINTS, defaultFrame, initialCamera, pixelRatio } from './camera';
   import { loadDeck } from './deck-loader';
   import { loadTimelapse } from './timelapse-loader';
-  import { generatedCellFilter } from './cull';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
@@ -103,6 +102,7 @@
     type ChunkStatus,
     type GeneratedUpdate,
     type LotLooks,
+    type PackedCell,
     type ParcelSummaryLike,
     type SimMapHandle,
     type SimMapProps,
@@ -141,13 +141,11 @@
     | { timeline: TimelinePartLookup }
     | { lot: { projectId: string; parcelId: ParcelId } }
     | null;
-  type SolidPolygonLayerClass = Awaited<ReturnType<typeof loadDeck>>[1]['SolidPolygonLayer'];
 
   /** The key `l.warned` holds once the buildings archive's failure has been warned. */
   const BUILDINGS_WARNED = 'buildings';
   const NO_HIDDEN: ReadonlySet<ParcelId> = new Set();
   const RESERVED = /^(generated|rising|timeline)-/;
-  const GENERATED = /^(generated|rising)-/;
   const TIMELINE = /^timeline-/;
   const TAP_PX = 6;
   const TAP_MS = 300;
@@ -202,11 +200,11 @@
     overlay: MapLibreOverlay | null;
     controller: GeneratedController | null; // null in timeline mode
     timeline: TimelineController | null; // timeline mode only, once its lazy module has loaded
-    timelinePart: RegExp | null; // TIMELINE_PART_LAYER, from that module
     timelineLoading: boolean;
     timelineFailed: boolean; // a timelapse shader error: the error state is final for this map
+    generatedFailed: boolean; // /p's generated buildings cannot draw (the sim programs failed): final
+    simProgramError: Error | null; // the mesh layer's sim programs failed: the timeline's failure
     onRejection: ((e: PromiseRejectionEvent) => void) | null; // timeline mode's compile watch
-    SolidPolygonLayer: SolidPolygonLayerClass | null; // from loadDeck(), once the overlay exists
     appliedTheme: Theme;
     paintDiff: Record<Theme, PaintSet[]> | null;
     runtime: LotRuntime | null; // the page's lot state, from the style's load
@@ -270,6 +268,7 @@
   let pendingHalos: { from: Day } | null = null;
   let pendingBarMode: BarMode = 'street';
   let pendingLotLooks: LotLooks | null = null;
+  let pendingSlotProjects: ReadonlyMap<string, string> | null = null;
   let warnedGenerated = false;
   /** The last hover report to `timelinePick` was a part: the next hover miss is sent once. */
   let hoverReported = false;
@@ -291,7 +290,10 @@
       return;
     }
     const c = live?.controller;
-    if (c) return c.apply(u);
+    if (c) {
+      generatedFailed(live!);
+      return c.apply(u);
+    }
     if (mapState === 'error' || mapState === 'unsupported') return; // nothing will drain them
     if (u.revision === 0) pendingApplies = [];
     pendingApplies.push(u);
@@ -489,9 +491,26 @@
     live?.timeline?.setLotLooks(l, true);
   }
 
+  /**
+   * Map slot id → project id (the history feed's `slotOf`), so a project model stands in for every
+   * slot; null: slot ids are project ids. Kept like the looks, for a later lot state.
+   */
+  export function setSlotProjects(m: ReadonlyMap<string, string> | null): void {
+    pendingSlotProjects = m;
+    live?.runtime?.simBuildings.setSlotProjects(m);
+  }
+
   /** The win's pulse on the timeline controller; nothing before it exists, and nothing kept. */
   export function pulseBuilt(o: { centre: [number, number]; durationMs: number }): void {
     live?.timeline?.pulseBuilt(o);
+  }
+
+  /**
+   * The paint preview: the mesh layer draws the pack at the opacity and never picks it; null
+   * clears. Not kept: without a map there is nothing to preview on.
+   */
+  export function setPreview(p: { pack: PackedCell; opacity: number } | null): void {
+    live?.runtime?.simBuildings.setPreview(p);
   }
 
   const handle: SimMapHandle = {
@@ -509,6 +528,8 @@
     setBarMode,
     pulseBuilt,
     setLotLooks,
+    setSlotProjects,
+    setPreview,
     collapseCredit
   };
 
@@ -603,11 +624,11 @@
       overlay: null,
       controller: null,
       timeline: null,
-      timelinePart: null,
       timelineLoading: false,
       timelineFailed: false,
+      generatedFailed: false,
+      simProgramError: null,
       onRejection: null,
-      SolidPolygonLayer: null,
       appliedTheme: 'light',
       paintDiff: null,
       runtime: null,
@@ -718,7 +739,7 @@
     map.on('webglcontextrestored', () => {
       if (l.dead) return;
       // A timelapse shader failure stays an error: the restored context would fail the same way.
-      mapState = l.timelineFailed ? 'error' : l.loaded ? 'ready' : 'loading';
+      mapState = l.timelineFailed || l.generatedFailed ? 'error' : l.loaded ? 'ready' : 'loading';
       restoreMesh(l, map);
     });
     map.once('load', () => void onLoad(l, map));
@@ -750,11 +771,23 @@
       onPendingChange: (n) => {
         if (l.dead) return;
         if (n > 0) onDataLoading(l);
-        else if (l.map?.areTilesLoaded()) clearLoading(l);
+        else if (l.map && tilesLoaded(l.map)) clearLoading(l);
+      },
+      // The sim programs draw the timeline's buildings and /p's: their failure is the timelapse's,
+      // or /p's once it has buildings to draw. They compile as the layer is added, before the
+      // map's load: held until the timeline exists.
+      onSimProgramError: (e) => {
+        l.simProgramError = e;
+        if (l.timeline) timelapseFailed(l, e);
+        else if (!timelineMode) {
+          console.error('[map] mesh sim programs', e);
+          if (l.controller && l.controller.debugSnapshot().revision >= 0) generatedFailed(l);
+        }
       }
     });
     l.runtime = runtime;
     l.mesh = mesh;
+    if (pendingSlotProjects) runtime.simBuildings.setSlotProjects(pendingSlotProjects);
     map.addLayer(mesh, CHUNK_LAYERS[0]);
   }
 
@@ -935,9 +968,9 @@
     applyTheme(theme);
     applyView();
     void startTransit(l, map);
-    let mods: Awaited<ReturnType<typeof loadDeck>>;
+    let MapLibreOverlay: Awaited<ReturnType<typeof loadDeck>>['MapLibreOverlay'];
     try {
-      mods = await loadDeck();
+      ({ MapLibreOverlay } = await loadDeck());
     } catch (e) {
       // No generated layers without deck: show the error state, drop queued updates, and
       // never fire onready.
@@ -945,11 +978,9 @@
       return;
     }
     if (l.dead) return;
-    const [{ MapLibreOverlay }, { SolidPolygonLayer }] = mods;
     const overlay = new MapLibreOverlay({
       interleaved: true,
       layers: [],
-      layerFilter: generatedCellFilter,
       // luma reports shader compile/link failures here, not to deck's onError (ruling R10).
       deviceProps: { onError: (e: Error) => onDeviceError(l, e) },
       // deck seeds its view state from the camera at addControl, then creates its luma device
@@ -965,7 +996,6 @@
     });
     map.addControl(overlay);
     l.overlay = overlay;
-    l.SolidPolygonLayer = SolidPolygonLayer;
     const remount = readyFired;
     if (timelineMode) {
       // Timeline mode outlives a remount: no GeneratedController; the timeline one replaces it.
@@ -974,11 +1004,10 @@
       const controller = new GeneratedController(
         {
           ...controllerDeps(l, map, overlay),
-          SolidPolygonLayer,
           now: () => performance.now(),
-          reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches
+          reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+          buildings: () => l.runtime?.simBuildings ?? null
         },
-        l.appliedTheme,
         // Generated and overlay layers draw beneath the basemap labels (§4.4, ruling 2026-10-11).
         firstSymbolLayerId(map.getStyle())
       );
@@ -986,6 +1015,7 @@
       const queued = pendingApplies;
       pendingApplies = [];
       if (overlayLayers.length > 0) controller.setOverlayLayers(overlayLayers);
+      if (queued.length > 0) generatedFailed(l);
       for (const u of queued) controller.apply(u);
       // Remount (new manifest): the old generated state went with the old map.
       if (remount && queued.length === 0) resyncCb?.();
@@ -1000,7 +1030,7 @@
     l: Live,
     map: MapLibreMap,
     overlay: MapLibreOverlay
-  ): Omit<ControllerDeps, 'SolidPolygonLayer' | 'now' | 'reducedMotion'> {
+  ): Omit<ControllerDeps, 'now' | 'reducedMotion' | 'buildings'> {
     return {
       setLayers: (layers) => {
         l.deckLayers = layers;
@@ -1011,7 +1041,6 @@
       },
       setReplaced: (id) => l.runtime?.control.sim.set(id, { view: 'cleared' }),
       clearReplaced: (id) => l.runtime?.control.sim.reset(id),
-      clearAllReplaced: () => l.runtime?.control.sim.resetAll(),
       raf: (cb) => requestAnimationFrame(cb),
       cancelRaf: (h) => cancelAnimationFrame(h),
       onResyncNeeded: () => resyncCb?.()
@@ -1025,8 +1054,8 @@
    * when nothing is queued, as the generated path does.
    */
   async function enterTimeline(l: Live, remount: boolean): Promise<void> {
-    const { map, overlay, SolidPolygonLayer } = l;
-    if (l.dead || l.timeline || l.timelineLoading || !map || !overlay || !SolidPolygonLayer) return;
+    const { map, overlay } = l;
+    if (l.dead || l.timeline || l.timelineLoading || !map || !overlay) return;
     l.timelineLoading = true;
     let mods: Awaited<ReturnType<typeof loadTimelapse>>;
     try {
@@ -1042,22 +1071,20 @@
     }
     l.timelineLoading = false;
     if (l.dead || l.map !== map) return;
-    const [
-      { TimelapseExtension, StageBarLayer, HaloLayer, LotLooksLayer },
-      { TimelineController, TIMELINE_PART_LAYER }
-    ] = mods;
+    const [{ StageBarLayer, HaloLayer, LotLooksLayer }, { TimelineController }] = mods;
     const { log, WebMercatorViewport } = mods[2];
-    // Only one controller emits to the overlay.
+    // Only one controller emits to the overlay. The generated one's hides go with it: the
+    // timeline hides lots by its lot days and writes no lot state.
+    if (l.controller) l.runtime?.control.sim.resetAll();
     l.controller?.destroy();
     l.controller = null;
     const timeline = new TimelineController(
       {
         ...controllerDeps(l, map, overlay),
-        SolidPolygonLayer,
-        TimelapseExtension,
         StageBarLayer,
         HaloLayer,
         LotLooksLayer,
+        buildings: () => l.runtime?.simBuildings ?? null,
         repaint: () => map.triggerRepaint(),
         // The debug snapshot's camera: deck's projection of the map's, read on demand only.
         debugView: () => {
@@ -1092,7 +1119,7 @@
       firstSymbolLayerId(map.getStyle())
     );
     l.timeline = timeline;
-    l.timelinePart = TIMELINE_PART_LAYER;
+    if (l.simProgramError) return timelapseFailed(l, l.simProgramError);
     watchCompileErrors(l);
     overlay.setProps({
       // Other layers keep deck's default (deck.ts defaultProps.onError).
@@ -1147,6 +1174,17 @@
       timelapseFailed(l, r);
     };
     addEventListener('unhandledrejection', l.onRejection);
+  }
+
+  /**
+   * /p (no timeline) once it has generated buildings to draw: when the mesh's sim programs failed
+   * (logged as they fail) they cannot draw, so the error state shows, as the timeline's failure
+   * does (M11). A page that goes on to a timeline before that fails as the timeline.
+   */
+  function generatedFailed(l: Live): void {
+    if (l.dead || !l.simProgramError || timelineMode || !l.loaded) return;
+    l.generatedFailed = true;
+    mapState = 'error';
   }
 
   /** The timelapse shader failed: log once, stop the timeline and keep the error state. */
@@ -1272,7 +1310,6 @@
       map.setSky(skySpec(t));
       l.appliedTheme = t;
     }
-    l.controller?.setTheme(t);
     l.timeline?.setTheme(t);
   }
 
@@ -1400,11 +1437,22 @@
     l.overlay.setProps({ layers: l.deckLayers });
   }
 
+  /**
+   * MapLibre's areTilesLoaded, false while the style is gone (a context loss destroys it until the
+   * restored style loads; areTilesLoaded then throws).
+   */
+  function tilesLoaded(map: MapLibreMap): boolean {
+    return (
+      !!(map as unknown as { style?: { tileManagers?: object } }).style?.tileManagers &&
+      map.areTilesLoaded()
+    );
+  }
+
   function onDataLoading(l: Live): void {
     if (l.loadTimer !== null || loadingBar) return;
     l.loadTimer = later(l, 300, () => {
       l.loadTimer = null;
-      if (!l.map || (l.map.areTilesLoaded() && !l.mesh?.stats().pending)) return;
+      if (!l.map || (tilesLoaded(l.map) && !l.mesh?.stats().pending)) return;
       loadingBar = true;
       later(l, 1700, () => {
         if (loadingBar) loadingSlow = true;
@@ -1476,40 +1524,47 @@
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
     const info = l.overlay?.pickObject({ x, y, radius: 2 });
-    if (info?.layer && GENERATED.test(info.layer.id) && l.controller) {
-      const part = l.controller.lookup(info.layer.id, info.index);
-      if (part) return { hit: { kind: 'generated', ...part }, cell: null };
-    }
-    if (info?.layer && l.timeline && l.timelinePart?.test(info.layer.id)) {
-      const part = l.timeline.lookup(info.layer.id, info.index);
-      if (part) return { timeline: part };
-    }
-    const existing = () => {
-      const lot = l.mesh?.pick(x, y);
-      if (!lot) return null;
+    // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
+    const fromMesh = (): PickResult => {
+      const m = l.mesh?.pick(x, y);
+      if (m?.kind === 'sim') {
+        const row = l.runtime?.simBuildings.rowHit(m.row) ?? null;
+        // /p's generated building: the generated card. A timeline row: its project.
+        if (row?.kind === 'generated')
+          return { hit: { kind: 'generated', ...row.meta }, cell: null };
+        return l.timeline && row?.projectId
+          ? { timeline: { projectId: row.projectId, ...row.meta } }
+          : null;
+      }
+      // A moved lot look (sand, slab, stalled floors): the nearest fragment won, so it stands in
+      // front of anything else at the pixel.
+      if (m?.kind === 'look') {
+        const lot = l.runtime?.simBuildings.lookHit(m.record) ?? null;
+        return lot ? { lot } : null;
+      }
+      if (m?.kind !== 'lot') return null;
       const ll = map.unproject([x, y]);
       const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
       const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
-      // No hidden set: the mesh never picks a cleared or hidden lot (the demolish pump's and the
+      // No hidden set: the mesh never picks a cleared or hidden lot (the lot days and the
       // controller's hides are cleared lots, §4.5 "Picking").
-      const feature = {
-        properties: { parcelId: lot.parcelId ?? '', heightM: lot.heightM, hs: lot.hs }
-      };
+      const feature = { properties: { parcelId: m.parcelId ?? '', heightM: m.heightM, hs: m.hs } };
       const hit = resolveExistingHit([feature], NO_HIDDEN, () => status);
       return hit ? { hit, cell } : null;
     };
-    // A lot look (the history page): its record's project and lot. The overlay's pick has no
-    // MapLibre depth, so a flat look on the ground loses to a standing surveyed building drawn at
-    // the pixel; marks and tags (drawn over buildings), the stalled floors and the unbuilt outline
-    // (solids and lines in the air, as the timeline's own parts) win.
+    // A deck lot look (the history page): its record's project and lot. Deck draws the marks, tags,
+    // lines and the wire (the mesh the sand, slabs and stalled floors). The overlay's pick has no
+    // MapLibre depth, so a flat look on the ground (an outline, the tape) loses to whatever the mesh
+    // draws at the pixel; marks and tags (drawn over buildings), the floor lines and the unbuilt
+    // outline (lines in the air) win.
     if (info?.layer && l.timeline) {
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {
         if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
-        return existing() ?? { lot };
+        return fromMesh() ?? { lot };
       }
     }
-    return existing();
+    return fromMesh();
   }
 
   /**

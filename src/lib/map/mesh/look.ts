@@ -1,5 +1,7 @@
+import { appearanceColor } from '../appearance';
 import { TOKENS, type TokenName } from '../palette';
-import type { Theme } from '../types';
+import { GHOST_ALPHA } from '../timelapse/constants';
+import { TYPOLOGY_ORDER, type Theme } from '../types';
 
 export type Vec3 = [number, number, number];
 
@@ -43,6 +45,44 @@ export function meshLook(theme: Theme): MeshLook {
     replaced: tokenRgb(theme, 'replaced'),
     fog: tokenRgb(theme, 'fog'),
     palette
+  };
+}
+
+/** The sim parts' colours (spec sec-shader): uniforms only, swapped on a theme change. */
+export interface SimLook {
+  /** 48 × rgb, indexed by the vertex's appearance byte (typologyIndex · 8 + code); unused entries 0. */
+  appearance: Float32Array;
+  tints: { planning: Vec3; permit: Vec3; ready: Vec3; dying: Vec3 };
+  ghostAlpha: number;
+  /** The moved lot looks' colours: sand, its dots, and the slab and stalled floors. */
+  looks: { sand: Vec3; sandDot: Vec3; stalled: Vec3 };
+}
+
+/** The appearance codes a part can carry (appearance.ts: tone, + 4 for a roof accent). */
+const APPEARANCE_CODES = [0, 1, 2, 4, 5, 6];
+
+export function simLook(theme: Theme): SimLook {
+  const appearance = new Float32Array(48 * 3);
+  TYPOLOGY_ORDER.forEach((typology, t) => {
+    for (const code of APPEARANCE_CODES) {
+      const [r, g, b] = appearanceColor(theme, typology, code);
+      appearance.set([r / 255, g / 255, b / 255], (t * 8 + code) * 3);
+    }
+  });
+  return {
+    appearance,
+    tints: {
+      planning: tokenRgb(theme, 'tl-ghost-planning'),
+      permit: tokenRgb(theme, 'tl-ghost-permit'),
+      ready: tokenRgb(theme, 'tl-ghost-ready'),
+      dying: tokenRgb(theme, 'tl-ghost-dying')
+    },
+    ghostAlpha: GHOST_ALPHA[theme],
+    looks: {
+      sand: tokenRgb(theme, 'look-sand'),
+      sandDot: tokenRgb(theme, 'look-sand-dot'),
+      stalled: tokenRgb(theme, 'look-stalled')
+    }
   };
 }
 

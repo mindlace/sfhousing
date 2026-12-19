@@ -26,10 +26,12 @@ test('loaded 500-parcel pointer-up reaches display within 150 ms', async ({ page
     const frame = () => {
       const mark = performance.getEntriesByName('sfh-brush-pointerup').at(-1);
       const snapshot = w.__sfhMap!.snapshot();
+      // Drawn: every generated mesh has swapped into the mesh layer.
       if (
         mark &&
         (snapshot?.parts ?? 0) > 0 &&
-        Object.values(snapshot!.elevationScale).some((scale) => scale > 0)
+        snapshot!.pending === 0 &&
+        (w.__sfhMap!.simStats()?.cells ?? 0) > 0
       ) {
         requestAnimationFrame(() => {
           w.__displayMs = performance.now() - mark.startTime;

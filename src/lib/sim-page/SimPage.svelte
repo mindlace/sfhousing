@@ -41,7 +41,6 @@
   import type { GameStore } from '$lib/game/store.svelte';
   import RewardDialog from '$lib/game/ui/RewardDialog.svelte';
   import { landedWords } from '$lib/game/ui/round-words';
-  import { packedCellLayer, type SolidPolygonLayerCtor } from '$lib/map/generated-controller';
   import { LID_MAX_SPAN_M } from '$lib/map/height/lids';
   import { LIDS_FADE, type LimitsView } from '$lib/map/height/limits-style';
   import type { HeightCity, HeightLids } from '$lib/map/height/types';
@@ -814,8 +813,6 @@
   let controllerMap: ControllerMap | null = null;
   let mapHandle: SimMapHandle | null = null;
   let deckLayers = $state.raw<OverlayCtors | null>(null);
-  /** `@deck.gl/layers`' SolidPolygonLayer, from the same lazy module (the live preview). */
-  let solidLayer = $state.raw<SolidPolygonLayerCtor | null>(null);
   let overlay = $state.raw<ReturnType<typeof createOverlayMux> | null>(null);
   let dead = false;
   let paletteStrip = $state<PaletteStrip>();
@@ -1182,20 +1179,18 @@
   // ---- live preview ----
 
   const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
-  /** Per overlay mux: the preview layer in its `feedback` slot. */
+  /** Per map handle (a new one comes with a new overlay mux): the map's paint preview. */
   let feedback: PaintFeedback | null = null;
 
   $effect(() => {
     const o = overlay;
-    const L = solidLayer;
-    if (!o || !L) return;
+    const h = overlayHandle;
+    if (!o || !h) return;
     const fb = new PaintFeedback({
-      set: o.slot('feedback'),
-      layer: (pack, opacity, id) =>
-        packedCellLayer(L, id, pack, systemTheme.current, { opacity, pickable: false }),
+      show: (p) => h.setPreview(p),
       now: () => performance.now(),
       raf: (cb) => requestAnimationFrame(() => cb()),
-      cancelRaf: (h) => cancelAnimationFrame(h),
+      cancelRaf: (id) => cancelAnimationFrame(id),
       reducedMotion: () => reducedMotion.current
     });
     feedback = fb;
@@ -1283,7 +1278,6 @@
       (mod) => {
         if (dead) return;
         deckLayers = mod;
-        solidLayer = mod.SolidPolygonLayer;
         attachController();
       },
       (e) => console.error('[sim] overlay layers failed to load', e)

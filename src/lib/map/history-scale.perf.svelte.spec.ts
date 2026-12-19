@@ -20,12 +20,9 @@ const manifest = JSON.parse(
   JSON.stringify(manifestJson).replaceAll('/data/fixture-0/', FIXTURE)
 ) as Manifest;
 
-/** Today's bars (timeline.perf.svelte.spec.ts): setTime, the pump's frame, the frame gap. */
+/** Today's bars (timeline.perf.svelte.spec.ts): setTime, the frame gap. */
 const SET_TIME_P95_MS = 0.05;
-const PUMP_FRAME_MS = 8;
 const SWAP_FRAME_GAP_MS = 50;
-/** The history's own: a jump across the whole ruler converges in this many pump frames. */
-const PUMP_JUMP_FRAMES = 12;
 /** The lot looks' build (docs/dev/map-interfaces.md "Cost of a build"). */
 const SET_LOOKS_MS = 50;
 /**
@@ -79,7 +76,7 @@ const deckOf = (map: MapLibreMap) => (overlayOf(map) as unknown as { _deck: Deck
  * controller's module load is not timed as part of an install. Deck's draw is skipped (as
  * timeline.perf.svelte.spec.ts does for setTime): headless Chromium draws with SwiftShader, whose
  * CPU vertex shader takes seconds a frame over the looks' 780,000 vertices, off screen or not.
- * Every budget here is main-thread JS; layers, the pump and MapLibre run as usual, and bench:map
+ * Every budget here is main-thread JS; layers, the meshes and MapLibre run as usual, and bench:map
  * measures the frames on the real GPU.
  */
 async function mountTimeline() {
@@ -103,7 +100,7 @@ async function mountTimeline() {
   return { h, map };
 }
 
-/** Slices installed and the demolish pump caught up. */
+/** The controller's steps run and SimBuildings' meshes swapped in. */
 async function converged() {
   await expect
     .poll(() => dbg().timelineSnapshot()?.pending, { timeout: 60_000, interval: 50 })
@@ -127,7 +124,6 @@ const p95 = (xs: Float64Array | number[]) => {
   return s[Math.ceil(0.95 * s.length) - 1];
 };
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
-const pumpFrames = () => performance.getEntriesByName('sfh-pump', 'measure').map((e) => e.duration);
 
 /** Calls per batch: about 1 ms of calls (performance.now() is clamped to 100 µs here). */
 function callsPerBatch(h: SimMapHandle): number {
@@ -245,44 +241,35 @@ describe('history scale (real map)', { timeout: 600_000 }, () => {
     expect(batched).toBeLessThanOrEqual(SET_TIME_P95_MS);
   });
 
-  it('a pump frame scrubbing 2005 to 2026 takes ≤ 8 ms and converges in ≤ 12 frames', async () => {
+  // The lot days (mesh lots stage 2): a scrub across the whole ruler is the clock alone. No frame
+  // is asked for and no lot state is written; the mesh layer's shaders read the days.
+  it('scrubbing 2005 to 2026 writes no lot state and waits on no frame', async () => {
     const { h } = await mountTimeline();
     await load(h, HISTORY_FROM);
+    const lots = [...new Set(history.update.demolish.map((e) => e.parcelId))];
+    const says = () => lots.filter((id) => Object.keys(dbg().lots!.sim.get(id)).length > 0);
     const atStart = dbg().timelineSnapshot()!.demolish.applied;
-    const jump = async (day: number) => {
-      performance.clearMeasures('sfh-pump');
-      h.setTime(day);
-      await converged();
-      return pumpFrames();
-    };
-    const forward = await jump(HISTORY_TO);
+    h.setTime(HISTORY_TO);
     const atEnd = dbg().timelineSnapshot()!.demolish.applied;
-    const back = await jump(HISTORY_FROM);
+    expect(dbg().timelineSnapshot()!.pending).toBe(0);
+    h.setTime(HISTORY_FROM);
     expect(dbg().timelineSnapshot()!.demolish.applied).toBe(atStart);
     // A drag: the whole ruler in 2 s, there and back, one setTime a frame.
-    performance.clearMeasures('sfh-pump');
     const frames = Math.ceil((HISTORY_TO - HISTORY_FROM) / DRAG_DAYS_PER_FRAME);
     for (let f = 1; f <= 2 * frames; f++) {
       const d = f <= frames ? f : 2 * frames - f;
       h.setTime(Math.min(HISTORY_TO, HISTORY_FROM + d * DRAG_DAYS_PER_FRAME));
       await nextFrame();
+      expect(dbg().timelineSnapshot()!.pending).toBe(0);
     }
-    await converged();
-    const drag = pumpFrames();
     expect(dbg().timelineSnapshot()!.demolish.applied).toBe(atStart);
-    const max = (xs: number[]) => Math.max(...xs);
     console.info(
-      `[history-scale] pump: applied ${atStart} at 2005-01-01, ${atEnd} at 2026-12-04; jump ` +
-        `forward ${forward.length} frames, max ${max(forward).toFixed(2)} ms; back ` +
-        `${back.length} frames, max ${max(back).toFixed(2)} ms; drag ${drag.length} frames, ` +
-        `max ${max(drag).toFixed(2)} ms, p95 ${p95(drag).toFixed(2)} ms; max ops/frame ` +
-        `${dbg().demolishMaxFrameOps}`
+      `[history-scale] lot days: applied ${atStart} at 2005-01-01, ${atEnd} at 2026-12-04, ` +
+        `${lots.length} lots; no frame and no lot state write while scrubbing`
     );
     // Most of the record's hides end on the ruler (shown after delivery): fewer at its end.
     expect(atEnd).not.toBe(atStart);
-    expect(forward.length).toBeLessThanOrEqual(PUMP_JUMP_FRAMES);
-    expect(back.length).toBeLessThanOrEqual(PUMP_JUMP_FRAMES);
-    for (const xs of [forward, back, drag]) expect(max(xs)).toBeLessThanOrEqual(PUMP_FRAME_MS);
+    expect(says()).toEqual([]);
   });
 
   // The update and the looks in the same task, at the record's date, as the page and the bench's

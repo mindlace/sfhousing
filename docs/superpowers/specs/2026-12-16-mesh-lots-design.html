@@ -356,6 +356,7 @@ __sfhMap.models.remove('3720009');</code></pre></aside>
 
   <section id="sec-stage2">
     <h2>Stage 2 (design level; its own spec later)</h2>
+    <p>Stage 2 has its own spec, <a href="2026-12-18-mesh-lots-stage-2-design.html">2026-12-18-mesh-lots-stage-2-design.html</a>, and was built as it describes; the bullets below are the outline it grew from.</p>
     <ul>
       <li><strong>Simulated buildings into the mesh layer.</strong> The worker that packs <code>PackedCell</code> / <code>TimedPackedCell</code> builds per-cell meshes in the same vertex layout, with per-part day attributes in place of deck's <code>tlA/tlB/tlC</code>. A per-cell mesh is still built once per revision; per-lot changes go through <code>LotControl</code>.</li>
       <li><strong>The timelapse shader moves.</strong> <code>TimelapseExtension</code>'s logic (part windows against a day uniform, stage tints, solid floors under a ghost, the win pulse) is ported into the mesh vertex and fragment shaders. Ghosts need a second, blended pass.</li>

@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Deck } from '@deck.gl/core';
+import { ScatterplotLayer } from '@deck.gl/layers';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { Manifest } from '$lib/data/manifest';
@@ -13,7 +14,6 @@ import type { GeneratedBuilding } from '$lib/generator';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import genJson from './fixtures/generated-small.json';
-import { packCell } from './pack';
 import SimMap from './SimMap.svelte';
 import type { SimMapHandle } from './types';
 
@@ -101,30 +101,26 @@ describe('SimMap deck viewport at attach', { timeout: 30_000 }, () => {
     expectAligned(map, [c.lng + 0.01, c.lat + 0.01]);
   });
 
-  it('deck picks a generated building the camera jumped to before deck initialised', async () => {
+  it('deck picks an overlay layer the camera jumped to before deck initialised', async () => {
     const { h, map } = await mountWith((_h, m) =>
       m.jumpTo({ center: AT, zoom: 19, pitch: 0, bearing: 0 })
     );
-    h.applyGenerated({
-      revision: 0,
-      cells: [
-        {
-          settled: packCell(
-            '50_25',
-            buildings.slice(0, 3).map((b) => ({ building: b, existingUnits: 0 }))
-          ),
-          rising: null
-        }
-      ],
-      removedCells: [],
-      hide: { add: [], remove: [] }
-    });
+    h.setOverlayLayers([
+      new ScatterplotLayer<{ at: [number, number] }>({
+        id: 'pick-probe',
+        data: [{ at: AT }],
+        getPosition: (d) => d.at,
+        getRadius: 8,
+        radiusUnits: 'pixels',
+        pickable: true
+      })
+    ]);
     await new Promise<void>((r) => {
       map.once('idle', () => r());
       map.triggerRepaint();
     });
     const p = map.project(AT);
     const info = overlayOf(map).pickObject({ x: p.x, y: p.y, radius: 2 });
-    expect(info?.layer?.id).toMatch(/^generated-/);
+    expect(info?.layer?.id).toBe('pick-probe');
   });
 });

@@ -166,7 +166,10 @@
     }
   }
 
-  /** The map input, once: the bars off, the update, the looks, the hide lots and the day. */
+  /**
+   * The map input, once: the bars off, the update, the looks, the slots' projects, the hide lots and
+   * the day.
+   */
   function apply(): void {
     const h = handle;
     const f = feed;
@@ -174,6 +177,7 @@
     h.setBarMode('off');
     h.applyTimeline(f.update);
     h.setLotLooks(f.looks);
+    h.setSlotProjects(f.slotOf);
     h.setTime(day);
     hideLots = f.hideLots;
     drawn = true;

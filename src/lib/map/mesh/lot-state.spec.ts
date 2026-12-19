@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ModelId } from './lot-control';
 import { LotRegistry } from './registry';
-import { CLIP_NONE, clipByte, composeLot, encodeTexel, LotStateStore } from './lot-state';
+import {
+  CLIP_NONE,
+  clipByte,
+  composeLot,
+  encodeTexel,
+  LotStateStore,
+  TEXEL_SIM_VIEW
+} from './lot-state';
 import { STATE_W } from './types';
 
 const M = 'model-1' as ModelId;
@@ -13,7 +20,8 @@ describe('composeLot', () => {
       tint: null,
       clipM: null,
       model: null,
-      modelHidden: false
+      modelHidden: false,
+      simView: false
     });
   });
 
@@ -23,7 +31,8 @@ describe('composeLot', () => {
       tint: null,
       clipM: null,
       model: M,
-      modelHidden: true
+      modelHidden: true,
+      simView: true
     });
   });
 
@@ -55,7 +64,14 @@ describe('texel encoding', () => {
   it('encodes the texel bytes', () => {
     const out = new Uint8Array(4);
     encodeTexel(
-      { view: 'cleared', tint: 'highlight', clipM: 40, model: null, modelHidden: true },
+      {
+        view: 'cleared',
+        tint: 'highlight',
+        clipM: 40,
+        model: null,
+        modelHidden: true,
+        simView: false
+      },
       out,
       0
     );
@@ -65,11 +81,37 @@ describe('texel encoding', () => {
   it('encodes at an offset and leaves the rest alone', () => {
     const out = new Uint8Array(8);
     encodeTexel(
-      { view: 'hidden', tint: null, clipM: null, model: null, modelHidden: false },
+      {
+        view: 'hidden',
+        tint: null,
+        clipM: null,
+        model: null,
+        modelHidden: false,
+        simView: false
+      },
       out,
       4
     );
     expect([...out]).toEqual([0, 0, 0, 0, 2, 255, 0, 0]);
+  });
+
+  it('texel R carries the sim-view bit when the sim layer set the view', () => {
+    expect(TEXEL_SIM_VIEW).toBe(128);
+    const out = new Uint8Array(4);
+    encodeTexel(composeLot({ view: 'hidden' }, { view: 'cleared' }), out, 0);
+    expect(out[0]).toBe(1 | TEXEL_SIM_VIEW);
+    encodeTexel(composeLot({ view: 'hidden' }, { tint: 'highlight' }), out, 0);
+    expect(out[0]).toBe(2);
+    encodeTexel(composeLot(undefined, { view: 'standing' }), out, 0);
+    expect(out[0]).toBe(TEXEL_SIM_VIEW);
+    // The store's texel follows a sim view set and reset.
+    const registry = new LotRegistry();
+    const store = new LotStateStore(registry);
+    store.patch('sim', 'a', { view: 'hidden' });
+    const i = registry.peek('a')!;
+    expect(store.texels[i * 4]).toBe(2 | TEXEL_SIM_VIEW);
+    store.reset('sim', 'a');
+    expect(store.texels[i * 4]).toBe(0);
   });
 });
 
@@ -85,7 +127,7 @@ describe('LotStateStore', () => {
     store.patch('sim', 'never-seen', { view: 'cleared' });
     const i = registry.peek('never-seen')!;
     expect(i).toBe(1);
-    expect(store.texels[i * 4]).toBe(1);
+    expect(store.texels[i * 4]).toBe(1 | TEXEL_SIM_VIEW);
   });
 
   it('patch leaves undefined fields alone and get returns {} when unset', () => {
@@ -102,7 +144,8 @@ describe('LotStateStore', () => {
       tint: null,
       clipM: null,
       model: null,
-      modelHidden: false
+      modelHidden: false,
+      simView: false
     });
     expect(registry.peek('nobody')).toBeUndefined();
   });
@@ -117,7 +160,8 @@ describe('LotStateStore', () => {
       tint: 'highlight',
       clipM: null,
       model: M,
-      modelHidden: false
+      modelHidden: false,
+      simView: false
     });
     const i = registry.peek('a')!;
     expect([...store.texels.subarray(i * 4, i * 4 + 4)]).toEqual([2, 255, 1, 0]);
@@ -130,7 +174,7 @@ describe('LotStateStore', () => {
     expect(store.get('sim', 'a')).toEqual({});
     expect(store.get('sim', 'b')).toEqual({ view: 'hidden' });
     expect(store.texels[registry.peek('a')! * 4]).toBe(0);
-    expect(store.texels[registry.peek('b')! * 4]).toBe(2);
+    expect(store.texels[registry.peek('b')! * 4]).toBe(2 | TEXEL_SIM_VIEW);
   });
 
   it('reset clears one owner on one lot', () => {
@@ -194,7 +238,7 @@ describe('LotStateStore', () => {
     expect(registry.peek('grow')).toBe(STATE_W * oldRows);
     expect(store.rows).toBe(oldRows * 2);
     expect(store.texels.length).toBe(STATE_W * store.rows * 4);
-    expect(store.texels[STATE_W * oldRows * 4]).toBe(1);
+    expect(store.texels[STATE_W * oldRows * 4]).toBe(1 | TEXEL_SIM_VIEW);
     expect(store.texels[(STATE_W * oldRows + 1) * 4 + 1]).toBe(255);
   });
 

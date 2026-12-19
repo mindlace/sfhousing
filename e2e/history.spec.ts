@@ -264,14 +264,16 @@ test.describe('/history', () => {
     const at = await pointOf(page, anchor);
     expect(at.canvas).toBe(true);
     expect(await lotAtPoint(page, at)).toBe(STALLED.project);
-    // The floors' colour as the key draws it (the theme's look-stalled); the map lights the roof,
-    // which scales every channel by one factor.
+    // The floors' colour as the key draws it (the theme's look-stalled); the mesh layer lights the
+    // roof as MapLibre lights its extrusions (fillExtrusionLit), which scales every channel by about
+    // one factor. For this grey the directional term is at most 1, so only the shader's ambient
+    // `color += 0.03` lifts a channel past its token: at most 1 + 0.03 / c, plus a byte's rounding.
     const token = await keyColour(page, 'stalled');
     const stalled = await pixelAt(page, at.x, at.y);
     const shade = stalled.map((c, i) => c / token[i]);
     expect(Math.max(...shade) - Math.min(...shade)).toBeLessThan(0.015);
     expect(shade[0]).toBeGreaterThan(0.3);
-    expect(shade[0]).toBeLessThanOrEqual(1);
+    expect(shade[0]).toBeLessThanOrEqual(1 + 0.03 / (token[0] / 255) + 0.01);
     await scrub(page, target, dayOf('2016-06-15'));
     await settled(page);
     const rising = await pixelAt(page, at.x, at.y);

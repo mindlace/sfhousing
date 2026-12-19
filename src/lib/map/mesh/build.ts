@@ -18,8 +18,25 @@ const LAYER = 'buildings';
 
 type Point = { x: number; y: number };
 
+/** Where extrusion writes: the tile's 12-byte vertices or the sim's 20-byte ones. */
+export interface VertexSink {
+  /** Appends a vertex; returns its index. Normal in −1…1 (x east, y south, z up), gradient 0…1. */
+  v(
+    x: number,
+    y: number,
+    zM: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    lot: number,
+    g: number
+  ): number;
+  idx: number[];
+  readonly n: number;
+}
+
 /** Growable vertex buffer in the 12-byte tile vertex layout. */
-class Writer {
+class Writer implements VertexSink {
   buf = new ArrayBuffer(1024 * STRIDE);
   dv = new DataView(this.buf);
   n = 0;
@@ -66,7 +83,13 @@ const isClosed = (r: Point[]) =>
  * Every face has its own vertices; each triangle is wound so cross(b − a, c − a), in the
  * (x, y-south, z) frame, points along its face normal.
  */
-function extrudePolygon(w: Writer, rings: Point[][], baseM: number, topM: number, lot: number) {
+export function extrudePolygon(
+  w: VertexSink,
+  rings: Point[][],
+  baseM: number,
+  topM: number,
+  lot: number
+) {
   if (rings.length === 0 || rings[0].length < 3) return;
   // Outward from the solid, for the outer ring and its holes alike: holes run opposite to
   // the outer ring, so one orientation sign serves every ring of the polygon.
@@ -96,6 +119,17 @@ function extrudePolygon(w: Writer, rings: Point[][], baseM: number, topM: number
       else w.idx.push(a, c, b, a, d, c);
     }
   }
+  roofPolygon(w, rings, topM, lot);
+}
+
+/** A roof-only polygon at zM (the flat looks). */
+export function flatPolygon(w: VertexSink, rings: Point[][], zM: number, lot: number) {
+  if (rings.length === 0 || rings[0].length < 3) return;
+  roofPolygon(w, rings, zM, lot);
+}
+
+/** The earcut roof of a polygon at topM, facing up. */
+function roofPolygon(w: VertexSink, rings: Point[][], topM: number, lot: number) {
   const flat: number[] = [];
   const holes: number[] = [];
   for (let r = 0; r < rings.length; r++) {

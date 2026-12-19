@@ -99,7 +99,7 @@ async function replacedAt(page: Page, id: string): Promise<boolean[]> {
   return [(await lotView(page, id)) === 'cleared'];
 }
 
-/** Sets the time, waits for the pump to apply `applied` entries, then for the map to settle. */
+/** Sets the time, waits for the lot days to apply `applied` entries, then for the map to settle. */
 async function timeTo(page: Page, day: number, applied: number): Promise<void> {
   await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), day);
   await expect
@@ -158,7 +158,7 @@ test.describe('timelapse render', () => {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
     // The worker host's own revision-0 snapshot lands before the timeline starts (gotoEditor waits
-    // for the brush worker), so it cannot clear the demolish pump's lot state afterwards.
+    // for the brush worker), so it cannot replace the timeline's lot days afterwards.
     await gotoEditor(page);
     await jumpAndIdle(page, FRAME_AT);
     await meshSettled(page);
@@ -216,13 +216,181 @@ test.describe('timelapse render', () => {
     await timeTo(page, FIRST.day - 1, 0);
     for (const id of DEMOLISHED) await expectState(id, false);
 
-    // A jump across both days converges in one go, within the per-frame lot state budget.
+    // A jump across both days converges in one go.
     await timeTo(page, SECOND.day + 1000, 2);
     for (const id of DEMOLISHED) await expectState(id, true);
-    const maxOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
-    expect(maxOps).toBeGreaterThan(0);
-    expect(maxOps).toBeLessThanOrEqual(2000);
+    // Scrubbing wrote no lot state: the lot days clear the lots on the GPU, and the sim layer holds
+    // no say on any of them.
+    const says = await page.evaluate(
+      (ids) => ids.map((id) => (window as Win).__sfhMap!.lots!.sim.get(id as never)),
+      [...DEMOLISHED, NEVER]
+    );
+    expect(says).toEqual([{}, {}, {}]);
 
     expect(errors).toEqual([]);
   });
+
+  // The mesh layer draws the timeline's buildings, and its sim cells are uploaded again on the
+  // restored context. No bars, halos or looks: deck draws nothing here, so the canvas is the mesh's.
+  test('context restored: sim buildings draw again', async ({ page }) => {
+    await gotoEditor(page);
+    await jumpAndIdle(page, FRAME_AT);
+    await meshSettled(page);
+    await page.evaluate(
+      ([l, u]) => {
+        const hook = (window as Win).__sfhMap!;
+        hook.setBarMode('off');
+        hook.setTimelineLookups(l);
+        hook.applyTimeline(u);
+      },
+      [lookups, timeline] as const
+    );
+    await expect.poll(() => timelinePending(page)).toBe(0);
+    // Control: before the first construction day the fixture's projects are not built, so the
+    // canvas differs from the built day's and the check below can fail.
+    await timeTo(page, FIRST.day - 1, 0);
+    await canvasDiff(page, true);
+    await timeTo(page, SECOND.day + 1000, 2);
+    expect(await canvasDiff(page)).toBeGreaterThan(20);
+    await canvasDiff(page, true);
+
+    await page.evaluate(() => {
+      const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
+      const ext = gl.getExtension('WEBGL_lose_context')!;
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx = ext;
+      ext.loseContext();
+    });
+    const root = page.getByTestId('map-root');
+    await expect(root).toHaveAttribute('data-state', 'context-lost');
+    await page.evaluate(() =>
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx.restoreContext()
+    );
+    await expect(root).toHaveAttribute('data-state', 'ready');
+    await settle(page);
+    await expect.poll(() => canvasDiff(page)).toBeLessThanOrEqual(20);
+  });
+
+  // Known failure, kept so the check runs: after a real loss and restore deck's layers never draw
+  // again. luma.gl's device is lost for good (its webglcontextrestored handler only logs), so
+  // re-sending the layer groups (SimMap's restoreMesh) adds them back to the style but they draw
+  // nothing; only a new overlay, with a new device, would. The stage bars are deck's. (The mesh's
+  // sim buildings do draw again: the test above.)
+  test('context restored: stage bars draw again', async ({ page }) => {
+    test.fail(true, "deck's device does not survive a context restore");
+    await gotoEditor(page);
+    await jumpAndIdle(page, FRAME_AT);
+    await meshSettled(page);
+    await page.evaluate(
+      ([l, u]) => {
+        const hook = (window as Win).__sfhMap!;
+        hook.setTimelineLookups(l);
+        hook.applyTimeline(u);
+        hook.setBarMode('street');
+      },
+      [lookups, timeline] as const
+    );
+    await expect.poll(() => timelinePending(page)).toBe(0);
+    // A day the fixture's projects build on: their bars stand at street zoom.
+    await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), SECOND.day + 30);
+    await expect
+      .poll(() => page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()!.barsShown))
+      .toBeGreaterThan(0);
+    await settle(page);
+    await canvasDiff(page, true);
+    // Control: with deck's layer groups hidden the canvas loses the bars, so the check below can
+    // fail; shown again, it is the reference.
+    await setDeckVisible(page, false);
+    expect(await canvasDiff(page)).toBeGreaterThan(20);
+    await setDeckVisible(page, true);
+    expect(await canvasDiff(page)).toBeLessThanOrEqual(20);
+
+    await page.evaluate(() => {
+      const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
+      const ext = gl.getExtension('WEBGL_lose_context')!;
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx = ext;
+      ext.loseContext();
+    });
+    const root = page.getByTestId('map-root');
+    await expect(root).toHaveAttribute('data-state', 'context-lost');
+    await page.evaluate(() =>
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx.restoreContext()
+    );
+    await expect(root).toHaveAttribute('data-state', 'ready');
+    await settle(page);
+    await expect.poll(() => canvasDiff(page)).toBeLessThanOrEqual(20);
+  });
 });
+
+const timelinePending = (page: Page) =>
+  page.evaluate(() => (window as Win).__sfhMap!.timelineSnapshot()?.pending ?? 1);
+
+/** The map idle, then the mesh layer settled. */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const map = (window as Win).__sfhMap!.map!;
+        map.once('idle', () => resolve());
+        map.triggerRepaint();
+      })
+  );
+  await meshSettled(page);
+}
+
+/**
+ * Reads the whole drawing buffer inside the next frame's `render` event. `keep`: stores it as the
+ * reference (and returns 0); else the count of pixels more than 8 off the reference in a channel.
+ */
+async function canvasDiff(page: Page, keep = false): Promise<number> {
+  return page.evaluate(
+    (keep) =>
+      new Promise<number>((resolve) => {
+        const w = window as Win & { __canvasRef?: Uint8Array };
+        const map = w.__sfhMap!.map!;
+        map.once('render', () => {
+          const gl = map.getCanvas().getContext('webgl2')!;
+          const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+          const fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+          gl.readPixels(
+            0,
+            0,
+            gl.drawingBufferWidth,
+            gl.drawingBufferHeight,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            px
+          );
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+          if (keep || !w.__canvasRef || w.__canvasRef.length !== px.length) {
+            w.__canvasRef = px;
+            return resolve(0);
+          }
+          const ref = w.__canvasRef;
+          let n = 0;
+          for (let i = 0; i < px.length; i += 4)
+            if (
+              Math.abs(px[i] - ref[i]) > 8 ||
+              Math.abs(px[i + 1] - ref[i + 1]) > 8 ||
+              Math.abs(px[i + 2] - ref[i + 2]) > 8
+            )
+              n++;
+          resolve(n);
+        });
+        map.triggerRepaint();
+      }),
+    keep
+  );
+}
+
+/** Shows or hides deck's interleaved layer groups (every custom layer but the mesh's). */
+async function setDeckVisible(page: Page, visible: boolean): Promise<void> {
+  await page.evaluate((visible) => {
+    const map = (window as Win).__sfhMap!.map!;
+    for (const id of map.getLayersOrder()) {
+      if (map.getLayer(id)?.type === 'custom' && id !== 'mesh-lots') {
+        map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+      }
+    }
+  }, visible);
+}

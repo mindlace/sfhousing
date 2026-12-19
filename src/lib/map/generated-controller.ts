@@ -1,28 +1,27 @@
-// Owns the deck generated-building layers: revision ordering, rise-in, hide batching and the
-// overlay-layer slot (spec §4.5, §4.6, §4.12). deck is type-only here: the layer class arrives
-// through deps so deck stays lazy.
+// Owns /p's generated buildings: revision ordering, rise-in, hide batching and the overlay-layer
+// slot (spec §4.5, §4.6, §4.12). The mesh layer draws the buildings (SimBuildings' generated
+// cells); each hide change rides with the swap of the mesh that changes what is drawn on its lot,
+// so a lot is never cleared before its replacement draws, nor drawn twice. deck draws the overlay
+// layers only; it is type-only here, so deck stays lazy.
 import type { Layer } from '@deck.gl/core';
-import type { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import { applyHideDiff, planSlices, type Slice } from './hide';
 import { concatPacks } from './pack';
-import { TOKENS, hexToRgba, type RGBA } from './palette';
-import { registerCellBounds } from './cull';
-import { appearanceColor } from './appearance';
-import { TYPOLOGY_ORDER, type GeneratedUpdate, type PackedCell, type Theme } from './types';
+import type { SimBuildings } from './mesh/sim-buildings';
+import { TYPOLOGY_ORDER, type GeneratedUpdate, type PackedCell } from './types';
 
 export interface ControllerDeps {
   setLayers(layers: Layer[]): void; // overlay.setProps({ layers })
   setReplaced(id: ParcelId): void; // lots.sim.set(id, { view: 'cleared' })
   clearReplaced(id: ParcelId): void; // lots.sim.reset(id)
-  clearAllReplaced(): void; // lots.sim.resetAll()
-  SolidPolygonLayer: typeof SolidPolygonLayer;
   raf(cb: (t: number) => void): number;
   cancelRaf(h: number): void;
   now(): number;
   reducedMotion(): boolean; // live matchMedia check
   onResyncNeeded(): void;
+  /** The mesh layer's sim buildings; null before the mesh exists (hides then apply at once). */
+  buildings(): SimBuildings | null;
 }
 
 export const RISE_MS = 400;
@@ -36,117 +35,44 @@ export interface PartLookup {
   existingUnits: number;
 }
 
-export interface LayerAttributes {
-  vertexCount: number;
-  firstColor: number[];
-}
-
 export interface ControllerSnapshot {
   revision: number;
   cells: number;
   parts: number;
   hidden: number;
+  /** deck's layers: the overlays. */
   layerIds: string[];
-  elevationScale: Record<string, number>;
-  /** Read from deck's attribute manager once a layer has been rendered (C3). */
-  attributes: Record<string, LayerAttributes>;
-  /** Queued slices + rising cells + pending merges. 0 = fully drained. */
+  /** Queued slices + SimBuildings' queued generated ops. 0 = fully drained. */
   pending: number;
-}
-
-type Accessor<T> = (o: unknown, info: { index: number }) => T;
-
-interface Rise {
-  pack: PackedCell;
-  rev: number;
-  start: number;
-  order: number;
-  scale: number;
-  layer: Layer;
+  /** Cells whose rise has not finished (not yet swapped in, or under RISE_MS since). */
+  rising: number;
 }
 
 interface Cell {
-  settled: PackedCell;
-  layer: Layer | null; // null when settled has no parts
-  rise: Rise | null;
+  /** Settled and rising parts together: the mesh draws the rising slots growing. */
+  pack: PackedCell;
+  /** A rise: its start is null until its mesh swaps in (the rise starts there). */
+  rise: { start: number | null } | null;
 }
 
 interface Job {
   rev: number;
   slice: Slice;
   animate: boolean;
+  /** The slice's hide changes, placed on the cells whose swaps change those lots (placeHides). */
+  hides: PlacedHides;
 }
 
-interface PackCache {
-  data: { length: number; startIndices: Uint32Array; attributes: object };
-  getElevation: Accessor<number>;
-  fill: Partial<Record<Theme, Accessor<RGBA>>>;
+interface HideDiff {
+  add: ParcelId[];
+  remove: ParcelId[];
 }
 
-// Created once per pack (data, elevation) and per (pack, theme) (fill colour).
-const packCache = new WeakMap<PackedCell, PackCache>();
-
-function accessorsFor(pack: PackedCell, theme: Theme) {
-  let c = packCache.get(pack);
-  if (!c) {
-    const { partTopM } = pack;
-    c = {
-      data: {
-        length: pack.partCount,
-        startIndices: pack.startIndices,
-        attributes: { getPolygon: { value: pack.positions, size: 2 } }
-      },
-      getElevation: (_, { index }) => partTopM[index],
-      fill: {}
-    };
-    registerCellBounds(c.data, pack);
-    packCache.set(pack, c);
-  }
-  let fill = c.fill[theme];
-  if (!fill) {
-    const { partTypology, partAppearance } = pack;
-    fill = c.fill[theme] = (_, { index }) =>
-      appearanceColor(theme, TYPOLOGY_ORDER[partTypology[index]], partAppearance[index]);
-  }
-  return { data: c.data, getElevation: c.getElevation, getFillColor: fill };
-}
-
-/** Any deck layer class taking a props object: `@deck.gl/layers`' SolidPolygonLayer, a fake. */
-export type SolidPolygonLayerCtor = new (props: Record<string, unknown>) => Layer;
-
-/**
- * One packed cell as an extruded deck layer, coloured per part by typology and appearance (the
- * generated buildings' look). The controller's layers and /sim's live preview share it. Props
- * not given are left to deck's defaults; `autoHighlight` uses the theme's highlight token.
- */
-export function packedCellLayer(
-  SolidPolygonLayer: SolidPolygonLayerCtor,
-  id: string,
-  pack: PackedCell,
-  theme: Theme,
-  opts: {
-    opacity?: number;
-    pickable?: boolean;
-    autoHighlight?: boolean;
-    beforeId?: string;
-    elevationScale?: number;
-  } = {}
-): Layer {
-  return new SolidPolygonLayer({
-    id,
-    ...accessorsFor(pack, theme),
-    extruded: true,
-    _normalize: false,
-    _windingOrder: 'CW',
-    elevationScale: opts.elevationScale ?? 1,
-    updateTriggers: { getFillColor: theme },
-    pickable: opts.pickable ?? false,
-    ...(opts.autoHighlight
-      ? { autoHighlight: true, highlightColor: hexToRgba(TOKENS[theme].highlight) }
-      : {}),
-    ...(opts.opacity === undefined ? {} : { opacity: opts.opacity }),
-    ...(opts.beforeId ? { beforeId: opts.beforeId } : {})
-  });
+interface PlacedHides {
+  /** By cell id: the changes that ride with that cell's op. */
+  byCell: Map<string, HideDiff>;
+  /** Changes on lots no cell of the slice draws or drew: they ride with the slice's last op. */
+  rest: HideDiff;
 }
 
 const RESERVED = /^(generated|rising|timeline)-/;
@@ -163,24 +89,22 @@ export class GeneratedController {
   private cells = new Map<string, Cell>();
   /** Parcel ids per cell as of the latest accepted revision (queued slices included). */
   private membership = new Map<string, ParcelId[][]>();
+  /** The lots this controller has cleared, as its hide changes have applied. */
   private mirror = new Set<ParcelId>();
   private queue: Job[] = [];
-  private merges: string[] = [];
   private overlay: Layer[] = [];
-  private riseSeq = 0;
   private rafHandle: number | null = null;
-  private layerPacks = new Map<string, PackedCell>();
   private current: Layer[] = [];
+  /** Bumped by a snapshot and by destroy: an older generation's swap hooks do nothing. */
+  private generation = 0;
   private destroyed = false;
 
   /**
    * `labelBeforeId`: the basemap's first label layer. Every layer this controller emits carries
-   * it as deck's `beforeId`, so generated buildings and the overlay draw beneath the labels
-   * (§4.4). Settled layers are built with it, so they stay referentially stable across emits.
+   * it as deck's `beforeId`, so the overlay draws beneath the labels (§4.4).
    */
   constructor(
     private deps: ControllerDeps,
-    private theme: Theme,
     private labelBeforeId?: string
   ) {}
 
@@ -196,11 +120,13 @@ export class GeneratedController {
       return;
     }
     this.lastRevision = u.revision;
-    // A touched cell's pending rise finalises when its own slice runs (install / removal).
-    const jobs = planSlices(u, this.prevCellLookup(u)).map((slice): Job => ({
+    // Placed before membership moves on: a remove rides with the cell that held the lot.
+    const prevCellOf = this.prevCellLookup(u);
+    const jobs = planSlices(u, prevCellOf).map((slice): Job => ({
       rev: u.revision,
       slice,
-      animate: true
+      animate: true,
+      hides: placeHides(slice, prevCellOf)
     }));
     for (const c of u.cells) this.membership.set(c.settled.cellId, idsOf(c));
     for (const id of u.removedCells) this.membership.delete(id);
@@ -208,17 +134,6 @@ export class GeneratedController {
     this.queue.push(...jobs);
     if (idle) this.runJob(this.queue.shift()!);
     this.schedule();
-  }
-
-  setTheme(t: Theme): void {
-    if (t === this.theme) return;
-    this.theme = t;
-    for (const cell of this.cells.values()) {
-      cell.layer = this.settledLayer(cell.settled);
-      const r = cell.rise;
-      if (r) r.layer = this.makeLayer(`rising-${r.rev}-${cell.settled.cellId}`, r.pack, r.scale);
-    }
-    this.emit();
   }
 
   setOverlayLayers(layers: Layer[]): void {
@@ -231,34 +146,25 @@ export class GeneratedController {
     this.emit();
   }
 
-  lookup(layerId: string, index: number): PartLookup | null {
-    const p = this.layerPacks.get(layerId);
-    if (!p || index < 0 || index >= p.partCount) return null;
-    const s = p.partSlot[index];
-    const m = p.parcelMeta;
-    return {
-      parcelId: p.parcelIds[s],
-      typology: TYPOLOGY_ORDER[m[4 * s + 3]],
-      stories: m[4 * s + 2],
-      units: m[4 * s],
-      existingUnits: m[4 * s + 1]
-    };
+  /** One entry per parcel with a part, over every cell. */
+  parcels(): PartLookup[] {
+    const out = new Map<ParcelId, PartLookup>();
+    for (const { pack } of this.cells.values())
+      for (let k = 0; k < pack.partCount; k++) {
+        const part = partOf(pack, k);
+        out.set(part.parcelId, part);
+      }
+    return [...out.values()];
   }
 
   debugSnapshot(): ControllerSnapshot {
-    const elevationScale: Record<string, number> = {};
-    const attributes: Record<string, LayerAttributes> = {};
     let parts = 0;
     let rising = 0;
+    const now = this.deps.now();
     for (const cell of this.cells.values()) {
-      parts += cell.settled.partCount + (cell.rise?.pack.partCount ?? 0);
-      if (cell.rise) rising++;
-    }
-    for (const l of this.current) {
-      if (!RESERVED.test(l.id)) continue;
-      elevationScale[l.id] = (l.props as unknown as { elevationScale: number }).elevationScale;
-      const a = readAttributes(l);
-      if (a) attributes[l.id] = a;
+      parts += cell.pack.partCount;
+      const r = cell.rise;
+      if (r && (r.start === null || now - r.start < RISE_MS)) rising++;
     }
     return {
       revision: this.lastRevision,
@@ -266,34 +172,47 @@ export class GeneratedController {
       parts,
       hidden: this.mirror.size,
       layerIds: this.current.map((l) => l.id),
-      elevationScale,
-      attributes,
-      pending: this.queue.length + rising + this.merges.length
+      pending: this.queue.length + (this.deps.buildings()?.pendingOf('generated') ?? 0),
+      rising
     };
   }
 
+  /** Stops, and the mesh's generated cells go (whoever takes over resets the lots). */
   destroy(): void {
     this.destroyed = true;
+    this.generation++;
     this.cancelFrame();
     this.queue = [];
-    this.merges = [];
     this.cells.clear();
     this.membership.clear();
-    this.layerPacks.clear();
     this.current = [];
+    this.deps.buildings()?.clearGenerated();
   }
 
   // -------------------------------------------------------------------------------------------
 
+  /**
+   * Revision 0. The old generation's swap hooks are void. A lot the new snapshot does not hide is
+   * restored now (the cell that held it goes or is replaced in the same frames); a lot it hides
+   * stays hidden. Cells it drops go now; the others are replaced as their slices mesh, the old
+   * mesh drawn until then.
+   */
   private snapshot(u: GeneratedUpdate): void {
     this.cancelFrame();
+    this.generation++;
     this.queue = [];
-    this.merges = [];
+    this.lastRevision = 0;
+    const keep = new Set(u.hide.add);
+    for (const id of [...this.mirror])
+      if (!keep.has(id)) {
+        this.deps.clearReplaced(id);
+        this.mirror.delete(id);
+      }
+    const next = new Set(u.cells.map((c) => c.settled.cellId));
+    const b = this.deps.buildings();
+    for (const id of this.cells.keys()) if (!next.has(id)) b?.removeGeneratedCell(id);
     this.cells.clear();
     this.membership.clear();
-    this.mirror.clear();
-    this.deps.clearAllReplaced();
-    this.lastRevision = 0;
     // Never animated: rising installs as settled. Cells still ride with their hide slice.
     const cells = u.cells.map((c) => ({
       settled: c.rising ? concatPacks(c.settled, c.rising) : c.settled,
@@ -304,25 +223,65 @@ export class GeneratedController {
       ...u,
       cells,
       removedCells: [],
-      hide: { add: u.hide.add, remove: [] }
+      hide: { add: u.hide.add.filter((id) => !this.mirror.has(id)), remove: [] }
     });
-    this.queue = slices.map((slice) => ({ rev: 0, slice, animate: false }));
+    this.queue = slices.map((slice) => ({
+      rev: 0,
+      slice,
+      animate: false,
+      hides: placeHides(slice, () => undefined)
+    }));
     this.runJob(this.queue.shift()!);
     this.schedule();
   }
 
+  /**
+   * One slice: its cells go to SimBuildings, installs first, then removals (a cell repacked to
+   * nothing, then the slice's removed cells). A removal is always ready to swap, so queued last it
+   * swaps in the same takeSwaps as the slice's last mesh, never ahead of it. Each hide change
+   * runs in the swap hook of the op that changes what is drawn on its lot (placeHides): a lot is
+   * cleared when its generated building first draws and restored when that building goes. The
+   * rest run with the slice's last op (at once for a slice with no cells, or with no
+   * SimBuildings).
+   */
   private runJob(job: Job): void {
     const t0 = MEASURE ? performance.now() : 0;
-    const { slice } = job;
-    for (const id of slice.removed) {
-      this.finalise(id);
-      this.cells.delete(id);
+    const { slice, hides } = job;
+    const b = this.deps.buildings();
+    const gen = this.generation;
+    const installs: { cellId: string; send: Send }[] = [];
+    const removals: { cellId: string; send: Send }[] = [];
+    for (const c of slice.cells) {
+      const { send, removal } = this.install(c.settled, c.rising, job, b, gen);
+      (removal ? removals : installs).push({ cellId: c.settled.cellId, send });
     }
-    for (const id of slice.remove) this.deps.clearReplaced(id);
-    for (const c of slice.cells) this.install(c.settled, c.rising, job);
-    for (const id of slice.add) this.deps.setReplaced(id);
-    applyHideDiff(this.mirror, slice);
-    this.emit();
+    for (const id of slice.removed) {
+      this.cells.delete(id);
+      removals.push({
+        cellId: id,
+        send: (hook) => (b ? b.removeGeneratedCell(id, hook) : hook?.())
+      });
+    }
+    const sends = [...installs, ...removals];
+    const applyDiff = (d: HideDiff) => {
+      if (gen !== this.generation) return;
+      for (const id of d.remove) this.deps.clearReplaced(id);
+      for (const id of d.add) this.deps.setReplaced(id);
+      applyHideDiff(this.mirror, d);
+    };
+    // A cell's changes ride with its last send in the slice.
+    const lastOf = new Map<string, number>();
+    sends.forEach((s, i) => lastOf.set(s.cellId, i));
+    sends.forEach(({ cellId, send }, i) => {
+      const own = lastOf.get(cellId) === i ? hides.byCell.get(cellId) : undefined;
+      const last = i === sends.length - 1;
+      if (!own && !last) return send(undefined);
+      send(() => {
+        if (own) applyDiff(own);
+        if (last) applyDiff(hides.rest);
+      });
+    });
+    if (sends.length === 0) applyDiff(hides.rest);
     if (MEASURE) performance.measure('sfh-slice', { start: t0, end: performance.now() });
   }
 
@@ -344,73 +303,52 @@ export class GeneratedController {
     };
   }
 
-  private install(settled: PackedCell, rising: PackedCell | null, job: Job): void {
+  /**
+   * Records the cell and returns its send: the cell to SimBuildings with its rising slots marked
+   * (none under reduced motion, so it is full height on its first frame) and a swap hook that
+   * starts the rise, then runs the hook it is given. `removal`: the cell has no parts, so its
+   * send queues a removal.
+   */
+  private install(
+    settled: PackedCell,
+    rising: PackedCell | null,
+    job: Job,
+    b: SimBuildings | null,
+    gen: number
+  ): { send: Send; removal: boolean } {
     const id = settled.cellId;
-    this.finalise(id);
-    const animate = rising && rising.partCount > 0 && job.animate && !this.deps.reducedMotion();
-    if (rising && animate) {
-      this.cells.set(id, {
-        settled,
-        layer: this.settledLayer(settled),
-        rise: {
-          pack: rising,
-          rev: job.rev,
-          start: this.deps.now(),
-          order: this.riseSeq++,
-          scale: 0,
-          layer: this.makeLayer(`rising-${job.rev}-${id}`, rising, 0)
-        }
-      });
-      return;
-    }
-    const pack = rising && rising.partCount > 0 ? concatPacks(settled, rising) : settled;
-    this.cells.set(id, { settled: pack, layer: this.settledLayer(pack), rise: null });
+    const hasRise = !!rising && rising.partCount > 0;
+    const animate = hasRise && job.animate && !this.deps.reducedMotion();
+    const pack = hasRise ? concatPacks(settled, rising!) : settled;
+    const cell: Cell = { pack, rise: animate ? { start: null } : null };
+    this.cells.set(id, cell);
+    const send: Send = (hook) => {
+      const onSwap = () => {
+        if (gen === this.generation && cell.rise && cell.rise.start === null)
+          cell.rise.start = this.deps.now();
+        hook?.();
+      };
+      if (!b) return onSwap();
+      if (pack.partCount === 0) return b.removeGeneratedCell(id, onSwap);
+      const marks = animate
+        ? { fromSlot: settled.parcelIds.length, startMs: this.deps.now() }
+        : null;
+      b.setGeneratedCell(pack, marks, onSwap);
+    };
+    return { send, removal: pack.partCount === 0 };
   }
 
-  /** Ends a cell's pending rise now: scale 1, merge into settled, drop the rising layer. */
-  private finalise(id: string): void {
-    const cell = this.cells.get(id);
-    if (!cell?.rise) return;
-    cell.settled = concatPacks(cell.settled, cell.rise.pack);
-    cell.layer = this.settledLayer(cell.settled);
-    cell.rise = null;
-    const i = this.merges.indexOf(id);
-    if (i >= 0) this.merges.splice(i, 1);
-  }
-
+  /** One slice a frame while slices wait. */
   private frame = (): void => {
     this.rafHandle = null;
     if (this.destroyed) return;
-    const now = this.deps.now();
-    const toMerge = this.merges[0]; // finished on an earlier frame: scale 1 was drawn
-    let dirty = false;
-    for (const [id, cell] of this.cells) {
-      const r = cell.rise;
-      if (!r || r.scale >= 1) continue;
-      r.scale = easeOutCubic(Math.min(1, Math.max(0, (now - r.start) / RISE_MS)));
-      // New instance, same data and accessors: deck re-uploads only the uniform.
-      r.layer = r.layer.clone({ elevationScale: r.scale } as Partial<Layer['props']>);
-      dirty = true;
-      if (r.scale >= 1) this.merges.push(id);
-    }
-    // At most one heavy step per frame: a hide slice (with its cells), else one merge.
-    if (this.queue.length > 0) {
-      this.runJob(this.queue.shift()!);
-      dirty = false;
-    } else if (toMerge !== undefined) {
-      this.finalise(toMerge);
-      dirty = true;
-    }
-    if (dirty) this.emit();
+    if (this.queue.length > 0) this.runJob(this.queue.shift()!);
     this.schedule();
   };
 
   private schedule(): void {
     if (this.rafHandle !== null || this.destroyed) return;
-    let rising = false;
-    for (const c of this.cells.values()) if (c.rise) rising = true;
-    if (this.queue.length > 0 || this.merges.length > 0 || rising)
-      this.rafHandle = this.deps.raf(this.frame);
+    if (this.queue.length > 0) this.rafHandle = this.deps.raf(this.frame);
   }
 
   private cancelFrame(): void {
@@ -418,48 +356,63 @@ export class GeneratedController {
     this.rafHandle = null;
   }
 
-  private settledLayer(pack: PackedCell): Layer | null {
-    return pack.partCount > 0 ? this.makeLayer(`generated-${pack.cellId}`, pack, 1) : null;
-  }
-
-  private makeLayer(id: string, pack: PackedCell, elevationScale: number): Layer {
-    return packedCellLayer(this.deps.SolidPolygonLayer, id, pack, this.theme, {
-      elevationScale,
-      pickable: true,
-      autoHighlight: true,
-      ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
-    });
-  }
-
-  /** Settled by cellId, then rising by start order, then overlay layers. One setLayers call. */
+  /** The overlay layers, in one call. */
   private emit(): void {
-    const settled: [string, Layer][] = [];
-    const rising: Rise[] = [];
-    this.layerPacks.clear();
-    for (const [id, cell] of this.cells) {
-      if (cell.layer) {
-        settled.push([id, cell.layer]);
-        this.layerPacks.set(cell.layer.id, cell.settled);
-      }
-      if (cell.rise) {
-        rising.push(cell.rise);
-        this.layerPacks.set(cell.rise.layer.id, cell.rise.pack);
-      }
-    }
-    settled.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-    rising.sort((a, b) => a.order - b.order);
-    this.current = [...settled.map((s) => s[1]), ...rising.map((r) => r.layer), ...this.overlay];
+    this.current = [...this.overlay];
     this.deps.setLayers(this.current);
   }
 }
 
-/** Vertex count from the tessellator and the first vertex's fill colour, once deck has rendered. */
-function readAttributes(layer: Layer): LayerAttributes | null {
-  const live = layer.getCurrentLayer?.() ?? layer;
-  const state = (live as unknown as { state?: { polygonTesselator?: { instanceCount: number } } })
-    .state;
-  const colors = live.getAttributeManager?.()?.getAttributes().fillColors?.value;
-  const vertexCount = state?.polygonTesselator?.instanceCount;
-  if (vertexCount === undefined || !colors || colors.length < 4) return null;
-  return { vertexCount, firstColor: [0, 1, 2, 3].map((i) => colors[i]) };
+type Send = (hook: (() => void) | undefined) => void;
+
+/**
+ * Places each hide change of a slice on the cell whose swap changes what is drawn on its lot: an
+ * add with the slice's cell whose packs hold the lot (its mesh draws the generated building), a
+ * remove with the cell that held the lot before the update (`prevCellOf`) when the slice repacks
+ * or removes it (its swap takes the building away). The rest go in `rest`. Order within each list
+ * follows the slice's.
+ */
+export function placeHides(
+  slice: Slice,
+  prevCellOf: (id: ParcelId) => string | undefined
+): PlacedHides {
+  const byCell = new Map<string, HideDiff>();
+  const rest: HideDiff = { add: [], remove: [] };
+  const diffOf = (cellId: string) => {
+    let d = byCell.get(cellId);
+    if (!d) byCell.set(cellId, (d = { add: [], remove: [] }));
+    return d;
+  };
+  if (slice.add.length > 0) {
+    const addSet = new Set(slice.add);
+    const cellOf = new Map<ParcelId, string>();
+    for (const c of slice.cells)
+      for (const p of c.rising ? [c.settled, c.rising] : [c.settled])
+        for (const id of p.parcelIds)
+          if (addSet.has(id) && !cellOf.has(id)) cellOf.set(id, c.settled.cellId);
+    for (const id of slice.add) {
+      const cellId = cellOf.get(id);
+      (cellId === undefined ? rest : diffOf(cellId)).add.push(id);
+    }
+  }
+  if (slice.remove.length > 0) {
+    const touched = new Set([...slice.cells.map((c) => c.settled.cellId), ...slice.removed]);
+    for (const id of slice.remove) {
+      const prev = prevCellOf(id);
+      (prev !== undefined && touched.has(prev) ? diffOf(prev) : rest).remove.push(id);
+    }
+  }
+  return { byCell, rest };
+}
+
+function partOf(p: PackedCell, index: number): PartLookup {
+  const s = p.partSlot[index];
+  const m = p.parcelMeta;
+  return {
+    parcelId: p.parcelIds[s],
+    typology: TYPOLOGY_ORDER[m[4 * s + 3]],
+    stories: m[4 * s + 2],
+    units: m[4 * s],
+    existingUnits: m[4 * s + 1]
+  };
 }

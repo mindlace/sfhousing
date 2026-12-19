@@ -1,11 +1,15 @@
 // A real timelapse shader compile error reaches the error state (timelapse-render §4.8
-// "Errors", ruling R13). Own file: vi.mock is file-wide.
+// "Errors", ruling R13): the timeline's buildings are the mesh layer's sim programs (mesh lots
+// stage 2), so a broken sim vertex shader is what fails. Own file: vi.mock is file-wide.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
+import type { GeneratedBuilding } from '$lib/generator';
 import SimMap from './SimMap.svelte';
+import genJson from './fixtures/generated-small.json';
+import { packCell } from './pack';
 import { DAYS, timelineSmall } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
 import type { SimMapHandle } from './types';
@@ -15,23 +19,13 @@ const manifest = JSON.parse(
   JSON.stringify(manifestJson).replaceAll('/data/fixture-0/', FIXTURE)
 ) as Manifest;
 
-// The real lazy modules, with the TimelapseExtension's vertex injection made invalid GLSL. The
-// prototype is patched (this file's module instance only) rather than subclassed: the Svelte
-// plugin warns on nested class declarations.
-vi.mock('./timelapse-loader', async (importOriginal) => {
-  const real = await importOriginal<typeof import('./timelapse-loader')>();
+// The real sim shaders, with the vertex shader made invalid GLSL (an undeclared name in main).
+vi.mock('./mesh/sim-shaders', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./mesh/sim-shaders')>();
+  const i = real.SIM_VERTEX_SHADER.lastIndexOf('}');
   return {
-    loadTimelapse: async () => {
-      const mods = await real.loadTimelapse();
-      const proto = mods[0].TimelapseExtension.prototype;
-      const getShaders = proto.getShaders;
-      proto.getShaders = function (this: ThisParameterType<typeof getShaders>, extension) {
-        const s = getShaders.call(this, extension);
-        const end = `${s.inject['vs:#main-end']}\n  undeclared_x = 1.0;\n`;
-        return { ...s, inject: { ...s.inject, 'vs:#main-end': end } };
-      };
-      return mods;
-    }
+    ...real,
+    SIM_VERTEX_SHADER: `${real.SIM_VERTEX_SHADER.slice(0, i)}  undeclared_x = 1.0;\n}\n`
   };
 });
 
@@ -75,11 +69,51 @@ describe('SimMap timelapse shader errors', { timeout: 30_000 }, () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
     // Further frames and calls add nothing: the controller is destroyed and logs once.
     h.setTime(DAYS.a.construction + 100);
-    await new Promise((r) => setTimeout(r, 500));
+    h.getMap()?.triggerRepaint();
+    for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r));
     const shaderLogs = error.mock.calls.filter((c) => c[0] === '[map] timelapse shader');
     expect(shaderLogs).toHaveLength(1);
-    expect(String(shaderLogs[0][1])).toMatch(/link error|during compilation of/i);
+    // The sim program's own error (the info log can be empty under SwiftShader).
+    expect(String(shaderLogs[0][1])).toMatch(/mesh-lots sim/);
     expect(rejections).toEqual([]);
     expect(root.dataset.state).toBe('error');
+  });
+
+  it("/p: the generated buildings' first update shows the error state; the failure logs once", async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const m of ['log', 'info', 'debug'] as const)
+      vi.spyOn(console, m).mockImplementation(() => {});
+    const target = document.createElement('div');
+    target.style.cssText = 'width:600px;height:400px';
+    document.body.appendChild(target);
+    hosts.push(target);
+    let resolveReady!: (h: SimMapHandle) => void;
+    const ready = new Promise<SimMapHandle>((r) => (resolveReady = r));
+    await render(SimMap, { target, props: { manifest, onready: resolveReady } });
+    const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
+    const h = await ready;
+    // Nothing to draw yet: the map stays usable.
+    expect(root.dataset.state).toBe('ready');
+    const pack = packCell(
+      '50_25',
+      (genJson as unknown as GeneratedBuilding[])
+        .slice(0, 3)
+        .map((b) => ({ building: b, existingUnits: 0 }))
+    );
+    h.applyGenerated({
+      revision: 0,
+      cells: [{ settled: pack, rising: null }],
+      removedCells: [],
+      hide: { add: [], remove: [] }
+    });
+    // The programs compile with the first sim cell's frame: wait on frames, not a clock.
+    while (root.dataset.state !== 'error') await new Promise((r) => requestAnimationFrame(r));
+    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    h.getMap()?.triggerRepaint();
+    for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r));
+    const logs = error.mock.calls.filter((c) => c[0] === '[map] mesh sim programs');
+    expect(logs).toHaveLength(1);
+    expect(String(logs[0][1])).toMatch(/mesh-lots sim/);
+    expect(rejections).toEqual([]);
   });
 });

@@ -3,8 +3,8 @@
 // uniform: the clock's day. The vertex shader ports `lookShown` and `lookZoomRange`'s test
 // (look-state.ts) and reads the zoom at the gate point as the far bars read theirs
 // (`barZoomAt`): the map's zoom less how much deeper than the view's centre the point sits.
-// Modelled on TimelapseExtension: `draw` reads the shared clock, so `setTime` sets no prop, and
-// `equals` (one level deep) keeps the same clock from re-initialising a layer.
+// `draw` reads the shared clock, so `setTime` sets no prop, and `equals` (one level deep) keeps
+// the same clock from re-initialising a layer.
 import { LayerExtension, type Accessor, type Layer, type LayerContext } from '@deck.gl/core';
 import type { ShaderModule } from '@luma.gl/shadertools';
 import type { TimelineClock } from './types';
