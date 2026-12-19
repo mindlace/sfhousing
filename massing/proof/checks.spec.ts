@@ -1,6 +1,6 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Interval } from '../judge/bootstrap';
 import type { JudgeRow } from '../judge/forest';
@@ -14,14 +14,15 @@ import { area, ringArea, union } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
 import { checkControl, checkDamage, checkToday, partnerCheck, proofCommand } from './checks';
 import { checkPartner } from '../pairs/agreement';
-import { keepJudged, type JudgedFile } from '../pairs/judged';
+import { keepJudged, keepRejudged, type JudgedFile } from '../pairs/judged';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
+import { makeSpotSheet } from '../pairs/spot';
 import { newestFinishedPicks } from '../pairs/sets';
 import { openPicks } from '../pairs/server';
 import { pairsFixture, scoresOf } from '../pairs/test-runs';
-import { copyStrategy, pathControl, realControl } from './control';
+import { copyStrategy, pathControl, realControl, type MeshPathReading } from './control';
 import { STRATEGIES } from '../strategies/registry';
-import type { DamageId } from './damage';
+import { DAMAGES, type DamageId } from './damage';
 
 const at = (estimate: number): Interval => ({
   estimate,
@@ -82,21 +83,28 @@ function scoreWith(over: {
     odd: { flagged: [], of: 0 },
     guards: emptyGuards(),
     unfit: [],
+    groups: [0, 1, 2, 3, 4],
     rows,
     scores
   };
 }
 
+/** A mesh path reading whose every lot is exact. */
+const fairMesh = (score: StrategyScore = scoreWith({})): MeshPathReading => ({
+  score,
+  lots: [{ lotId: 'L0001', groundOff: 0, floorOff: 0 }]
+});
+
 describe('the proof checks', () => {
   it("passes check 1 only when the overall score is 0.45 to 0.55 and every band's 98.75% interval holds 0.5", () => {
     const path = scoreWith({});
-    expect(checkControl(scoreWith({ headline: 0.5 }), path).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.45 }), path).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.55 }), path).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.449 }), path).passed).toBe(false);
-    expect(checkControl(scoreWith({ headline: 0.551 }), path).passed).toBe(false);
+    expect(checkControl(scoreWith({ headline: 0.5 }), path, fairMesh()).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.45 }), path, fairMesh()).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.55 }), path, fairMesh()).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.449 }), path, fairMesh()).passed).toBe(false);
+    expect(checkControl(scoreWith({ headline: 0.551 }), path, fairMesh()).passed).toBe(false);
     // the headline holds, but one band tells every pair apart
-    const banded = checkControl(scoreWith({ headline: 0.5, separated: [2] }), path);
+    const banded = checkControl(scoreWith({ headline: 0.5, separated: [2] }), path, fairMesh());
     expect(banded.passed).toBe(false);
     expect(banded.check).toBe(1);
     expect(banded.lines.join('\n')).toMatch(/98\.75%/);
@@ -104,15 +112,15 @@ describe('the proof checks', () => {
 
   it('passes check 1 only when the path control reads 0.45 to 0.55 overall and in each band', () => {
     const control = scoreWith({ headline: 0.5 });
-    const fair = checkControl(control, scoreWith({ headline: 0.5 }));
+    const fair = checkControl(control, scoreWith({ headline: 0.5 }), fairMesh());
     expect(fair.passed).toBe(true);
     expect(fair.lines.join('\n')).toMatch(/path/);
-    expect(checkControl(control, scoreWith({ headline: 0.56 })).passed).toBe(false);
-    expect(checkControl(control, scoreWith({ headline: 0.44 })).passed).toBe(false);
+    expect(checkControl(control, scoreWith({ headline: 0.56 }), fairMesh()).passed).toBe(false);
+    expect(checkControl(control, scoreWith({ headline: 0.44 }), fairMesh()).passed).toBe(false);
     // the overall holds, one band gives the copies away
     const band = scoreWith({ headline: 0.5 });
     band.tellingApart.byBand[3] = at(0.57);
-    const out = checkControl(control, band);
+    const out = checkControl(control, band, fairMesh());
     expect(out.passed).toBe(false);
     expect(out.lines.join('\n')).toMatch(/path.*10,000 m² or more 0\.57/s);
   });
@@ -123,10 +131,97 @@ describe('the proof checks', () => {
     empty.guards = { ...emptyGuards(), nothing: 1 };
     const failed = scoreWith({ headline: 0.5 });
     failed.guards = { ...emptyGuards(), invalid: 1, judgeFailures: 1 };
-    const one = checkControl(control, empty);
+    const one = checkControl(control, empty, fairMesh());
     expect(one.passed).toBe(false);
     expect(one.lines.join('\n')).toMatch(/1 gave nothing/);
-    expect(checkControl(control, failed).passed).toBe(false);
+    expect(checkControl(control, failed, fairMesh()).passed).toBe(false);
+  });
+
+  it('fails check 1 when the mesh path keeps 2% too much floor on a lot, naming it', () => {
+    const control = scoreWith({ headline: 0.5 });
+    const off = fairMesh();
+    off.lots = [
+      { lotId: 'L0001', groundOff: 0, floorOff: 0.004 },
+      { lotId: 'L0099', groundOff: 0, floorOff: -0.02 }
+    ];
+    const result = checkControl(control, scoreWith({}), off);
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toMatch(/mesh path.*L0099/s);
+    expect(result.lines.join('\n')).not.toMatch(/L0001/);
+    off.lots = [{ lotId: 'L0005', groundOff: 0.02, floorOff: 0 }];
+    expect(checkControl(control, scoreWith({}), off).passed).toBe(false);
+    expect(checkControl(control, scoreWith({}), fairMesh()).lines.join('\n')).toMatch(/mesh path/);
+  });
+
+  /** A reading of `total` lots, the first ones out by the given ground and floor shares. */
+  const readingWith = (total: number, out: [number, number][]): MeshPathReading => ({
+    score: scoreWith({}),
+    lots: Array.from({ length: total }, (_unused, k) => ({
+      lotId: `L${String(k).padStart(4, '0')}`,
+      groundOff: out[k]?.[0] ?? 0,
+      floorOff: out[k]?.[1] ?? 0
+    }))
+  });
+
+  it('passes check 1 with 0.4% of lots out of 1%, printing each of them, most out first', () => {
+    const outs: [number, number][] = [
+      [0, 0.02],
+      [0.05, 0],
+      [0, -0.03],
+      [0.015, 0.015]
+    ];
+    const result = checkControl(
+      scoreWith({ headline: 0.5 }),
+      scoreWith({}),
+      readingWith(1000, outs)
+    );
+    expect(result.passed).toBe(true);
+    const text = result.lines.join('\n');
+    expect(text).toContain(
+      'mesh path ground and floor within 1% of the real solids tidied twice: 4 of 1000 lots out (0.40%), ' +
+        'needs at most 0.5% and none over 10%: holds'
+    );
+    const named = [...text.matchAll(/L\d{4}/g)].map((m) => m[0]);
+    expect(named).toEqual(['L0001', 'L0002', 'L0000', 'L0003']);
+  });
+
+  it('fails check 1 with 0.6% of lots out of 1%', () => {
+    const outs: [number, number][] = Array.from({ length: 6 }, () => [0, 0.02]);
+    const result = checkControl(
+      scoreWith({ headline: 0.5 }),
+      scoreWith({}),
+      readingWith(1000, outs)
+    );
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toContain('6 of 1000 lots out (0.60%)');
+  });
+
+  it('fails check 1 when one lot is out by 11%, even among thousands', () => {
+    const result = checkControl(
+      scoreWith({ headline: 0.5 }),
+      scoreWith({}),
+      readingWith(4448, [[0, 0.11]])
+    );
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toContain('L0000');
+  });
+
+  it('fails check 1 when a lot’s ground or floor is not a number', () => {
+    const off = fairMesh();
+    off.lots = [{ lotId: 'L0007', groundOff: NaN, floorOff: 0 }];
+    const result = checkControl(scoreWith({ headline: 0.5 }), scoreWith({}), off);
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toMatch(/L0007/);
+  });
+
+  it('fails check 1 when the mesh path reads outside 0.45 to 0.55 or dropped a lot', () => {
+    const control = scoreWith({ headline: 0.5 });
+    expect(
+      checkControl(control, scoreWith({}), fairMesh(scoreWith({ headline: 0.58 }))).passed
+    ).toBe(false);
+    const dropped = scoreWith({ headline: 0.5 });
+    dropped.guards = { ...emptyGuards(), nothing: 2 };
+    expect(checkControl(control, scoreWith({}), fairMesh(dropped)).passed).toBe(false);
   });
 
   it('passes check 2 at 0.90 and fails at 0.89', () => {
@@ -140,10 +235,13 @@ describe('the proof checks', () => {
       'fill-courts': ['coverage', 'wallPerArea', 'hullFill'],
       'level-roofs': ['wallPerArea', 'roofLevels', 'hullFill'],
       'push-front': ['builtRear', 'wallPerArea', 'hullFill'],
-      'other-lot': ['wallPerArea', 'hullFill', 'builtMiddle']
+      'other-lot': ['wallPerArea', 'hullFill', 'builtMiddle'],
+      'straighten-faces': ['streetFeatures', 'edgeJogs', 'coverage'],
+      'clear-roofs': ['smallRoofParts', 'wallPerArea', 'hullFill'],
+      'shuffle-parts': ['mirrorFit', 'wallPerArea', 'hullFill']
     };
     return Object.fromEntries(
-      (Object.keys(tops) as DamageId[]).map((id) => [
+      DAMAGES.map((id) => [
         id,
         [0, 1, 2].map((k) =>
           scoreWith({
@@ -180,6 +278,30 @@ describe('the proof checks', () => {
     const out = checkDamage(scores);
     expect(out.passed).toBe(true);
     expect(out.lines.find((l) => l.startsWith('other-lot'))).not.toMatch(/measure\)/);
+  });
+
+  it('needs every face measure in the top three for straighten-faces', () => {
+    const both = checkDamage(
+      damaged({ 'straighten-faces': { top: ['streetFeatures', 'edgeJogs', 'coverage'] } })
+    );
+    const one = checkDamage(
+      damaged({ 'straighten-faces': { top: ['streetFeatures', 'coverage', 'hullFill'] } })
+    );
+    expect(both.passed).toBe(true);
+    expect(one.passed).toBe(false);
+    expect(one.lines.join('\n')).toMatch(/edgeJogs not in the top three/);
+  });
+
+  it('needs the small-roof-part and symmetry measures in the top three', () => {
+    const roofs = checkDamage(
+      damaged({ 'clear-roofs': { top: ['wallPerArea', 'hullFill', 'coverage'] } })
+    );
+    const mirror = checkDamage(
+      damaged({ 'shuffle-parts': { top: ['wallPerArea', 'hullFill', 'coverage'] } })
+    );
+    expect(roofs.passed).toBe(false);
+    expect(mirror.passed).toBe(false);
+    expect(mirror.lines.join('\n')).toMatch(/mirrorFit not in the top three/);
   });
 
   it('fails check 3 when no measure of the kind is among the top three at share 1', () => {
@@ -383,5 +505,89 @@ describe('check 4 and the judged file', () => {
     expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
     expect(() => partnerCheck(file, TREE)).toThrow(/pair 1's kept shapes are not/);
     expect(picks.pairs).toHaveLength(40);
+  });
+
+  describe('a spot sheet is not a partner check', () => {
+    const sheetIn = (group: number | null, ids = [1]) => {
+      const dir = mkdtempSync(join(tmpdir(), 'massing-sheet-'));
+      const file = makeSpotSheet({
+        dir,
+        pop,
+        run: runs[ids[0]],
+        score: scores[ids[0]],
+        measuresKey: 'measures0',
+        seed: 0,
+        group,
+        commit: COMMIT,
+        made: '2026-12-18',
+        exclude: new Set()
+      });
+      return { dir, file };
+    };
+
+    it('refuses a one-group sheet, saying why', () => {
+      const { dir, file } = sheetIn(2);
+      try {
+        expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
+        expect(() => partnerCheck(file, TREE)).toThrow(/fewer.*one-group/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('refuses a set of fewer than two strategies, saying why', () => {
+      const { dir, file } = sheetIn(null);
+      try {
+        expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
+        expect(() => partnerCheck(file, TREE)).toThrow(/fewer than two/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it('checks the partner against the tree judge when its judged file is kept', () => {
+    const { file } = finishedSet();
+    keepRejudged({
+      picksFile: file,
+      pop,
+      runs,
+      scores,
+      measuresKey: 'feedf00d',
+      seed: 0,
+      commit: COMMIT
+    });
+    const result = partnerCheck(file, { populationKey: pop.key, measuresKey: 'feedf00d' });
+    expect(result.unchecked).toBeUndefined();
+    expect(result.lines[0]).toMatch(/measures feedf00d/);
+    // another tree's measures read the set's own file, and say so
+    expect(partnerCheck(file, TREE).lines[0]).toMatch(/measures measures0/);
+  });
+
+  it('runs check 4 on the set named, not the newest', async () => {
+    const older = finishedSet();
+    const newer = finishedSet();
+    const lines: string[] = [];
+    const code = await proofCommand({
+      cacheDir: '/nonexistent-massing-cache',
+      checks: [4],
+      picksDir: newer.picksDir,
+      picksFile: older.file,
+      tree: TREE,
+      out: (l) => lines.push(l)
+    });
+    expect(code).toBe(0);
+    expect(lines.join('\n')).toContain(basename(older.file));
+    expect(lines[0]).toBe(`check 4 reads ${basename(older.file)}`);
+  });
+
+  it('cannot run check 4 on a set that is not there, or --file without check 4', async () => {
+    const out = () => {};
+    await expect(
+      proofCommand({ cacheDir: '/x', checks: [4], picksFile: '/nonexistent/set.json', out })
+    ).rejects.toBeInstanceOf(CannotRun);
+    await expect(
+      proofCommand({ cacheDir: '/x', checks: [1], picksFile: 'x.json', out })
+    ).rejects.toBeInstanceOf(CannotRun);
   });
 });

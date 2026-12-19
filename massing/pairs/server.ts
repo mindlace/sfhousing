@@ -2,24 +2,65 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import type { StrategyRun } from '../judge/run';
+import type { JudgedFile } from './judged';
 import { CannotRun } from '../lib/cannot-run';
-import type { Population } from '../population/types';
+import type { Massing } from '../geom/massing';
+import type { Lot, Population } from '../population/types';
 import { pairView, silhouetteSvg } from './draw';
 import {
   CHOICES,
   massingDigest,
   pairForms,
   selectPairs,
+  type BandPlan,
   type Choice,
   type Pair,
+  type Pick,
   type PicksFile
 } from './select';
 
+/** A pair's lot and its two forms, as the judge measures them. */
+export interface PairForm {
+  lot: Lot;
+  real: Massing;
+  simulated: Massing;
+}
+
 export interface PairsState {
   file: string;
-  pop: Population;
-  runs: StrategyRun[];
+  /** The pair's forms, or null when it has none here. */
+  formsOf: (pair: Pair) => PairForm | null;
+  neighbourhoodOf: (lotId: string) => string;
 }
+
+/** The forms of a set's pairs read from the population and runs; null when a pair has none. */
+export function formsFromRuns(pop: Population, runs: StrategyRun[]): PairsState['formsOf'] {
+  return (pair) => {
+    try {
+      return pairForms(pair, pop, runs);
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** The forms of a set's pairs as its judged file keeps them: no runs or population needed. */
+export function formsFromJudged(judged: JudgedFile): PairsState['formsOf'] {
+  const byPair = new Map(judged.pairs.map((kept) => [kept.pair, kept]));
+  return (pair) => byPair.get(pair.id) ?? null;
+}
+
+export const neighbourhoodsFromPopulation =
+  (pop: Population): PairsState['neighbourhoodOf'] =>
+  (lotId) =>
+    pop.buildings.find((b) => b.id === lotId)?.lot.neighbourhood ?? '';
+
+export const neighbourhoodsFromJudged =
+  (judged: JudgedFile, picks: PicksFile): PairsState['neighbourhoodOf'] =>
+  (lotId) => {
+    const pair = picks.pairs.find((p) => p.lotId === lotId);
+    return judged.pairs.find((kept) => kept.pair === pair?.id)?.lot.neighbourhood ?? '';
+  };
 
 export interface PairsRequest {
   method: string;
@@ -110,6 +151,7 @@ export function openPicks(opts: {
   made: string;
   seed: number;
   exclude?: ReadonlySet<string>;
+  byBand?: BandPlan;
 }): PicksFile {
   const { file, pop, runs, run } = opts;
   if (existsSync(file)) {
@@ -123,7 +165,7 @@ export function openPicks(opts: {
     detail: pop.detail,
     run,
     made: opts.made,
-    pairs: selectPairs(runs, pop, opts.seed, { exclude: opts.exclude }),
+    pairs: selectPairs(runs, pop, opts.seed, { exclude: opts.exclude, byBand: opts.byBand }),
     picks: []
   };
   writePicks(file, picks);
@@ -174,6 +216,8 @@ figure{margin:0;border:1px solid #ccc;border-radius:4px;padding:4px}
 figcaption{font-weight:600;padding:2px 4px}
 .pair svg{display:block;width:100%;height:calc(100vh - 220px);min-height:320px}
 .choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.why{text-align:center}
+.why input{font:inherit;padding:6px}
 button{font:inherit;font-weight:600;padding:10px 20px;border:2px solid #333;border-radius:4px;background:#f2f2f2;cursor:pointer;min-width:10em}
 button:hover{background:#e2e2e2}
 :focus-visible{outline:3px solid #1d5fd1;outline-offset:2px}
@@ -208,29 +252,42 @@ const message = (status: number, text: string, extra: Record<string, string> = {
     extra
   );
 
-const drawings = new Map<string, { real: string; simulated: string }>();
-
-/** The pair's two drawings, cached by what they show; null when its buildings changed. */
-function drawingsOf(pair: Pair, state: PairsState): { real: string; simulated: string } | null {
-  const key = `${state.pop.key}:${pair.lotId}:${pair.realDigest}:${pair.simulatedDigest}`;
-  const cached = drawings.get(key);
-  if (cached) return cached;
-  const forms = pairForms(pair, state.pop, state.runs);
-  if (
-    massingDigest(forms.real) !== pair.realDigest ||
-    massingDigest(forms.simulated) !== pair.simulatedDigest
-  )
-    return null;
-  const view = pairView(forms.lot, [forms.real, forms.simulated]);
+/** The two drawings of a pair as the page draws them (one view, smoothed, labelled). */
+export function pairDrawings(
+  lot: Lot,
+  real: Massing,
+  simulated: Massing
+): { real: string; simulated: string } {
+  const view = pairView(lot, [real, simulated]);
   const label = (svg: string) =>
     svg.replace(
       '<svg ',
       '<svg role="img" aria-label="A building on its lot, among its neighbours" '
     );
-  const drawn = {
-    real: label(silhouetteSvg(forms.real, forms.lot, view)),
-    simulated: label(silhouetteSvg(forms.simulated, forms.lot, view))
+  return {
+    real: label(silhouetteSvg(real, lot, view)),
+    simulated: label(silhouetteSvg(simulated, lot, view))
   };
+}
+
+/** Longest reason taken with a pick. */
+export const REASON_MAX = 200;
+
+const drawings = new Map<string, { real: string; simulated: string }>();
+
+/** The pair's two drawings, cached by what they show; null when its buildings changed. */
+function drawingsOf(pair: Pair, state: PairsState): { real: string; simulated: string } | null {
+  const key = `${pair.lotId}:${pair.realDigest}:${pair.simulatedDigest}`;
+  const cached = drawings.get(key);
+  if (cached) return cached;
+  const forms = state.formsOf(pair);
+  if (
+    !forms ||
+    massingDigest(forms.real) !== pair.realDigest ||
+    massingDigest(forms.simulated) !== pair.simulatedDigest
+  )
+    return null;
+  const drawn = pairDrawings(forms.lot, forms.real, forms.simulated);
   drawings.set(key, drawn);
   return drawn;
 }
@@ -238,7 +295,7 @@ function drawingsOf(pair: Pair, state: PairsState): { real: string; simulated: s
 const sidesOf = (pair: Pair, drawn: { real: string; simulated: string }): [string, string] =>
   pair.realSide === 'left' ? [drawn.real, drawn.simulated] : [drawn.simulated, drawn.real];
 
-const STALE = 'The picks file no longer matches the runs. Stop the command and start it again.';
+const STALE = 'The picks file no longer matches its shapes. Stop the command and start it again.';
 
 function pairPage(picks: PicksFile, index: number, state: PairsState, back: boolean) {
   const pair = picks.pairs[index];
@@ -247,6 +304,7 @@ function pairPage(picks: PicksFile, index: number, state: PairsState, back: bool
   const [left, right] = sidesOf(pair, drawn);
   const total = picks.pairs.length;
   const current = back ? picks.picks[index]?.choice : undefined;
+  const reason = back ? (picks.picks[index]?.reason ?? '') : '';
   const buttons = CHOICES.map(
     (choice) =>
       `<button type="submit" name="choice" value="${choice}">${CHOICE_WORDS[choice]}</button>`
@@ -265,6 +323,8 @@ function pairPage(picks: PicksFile, index: number, state: PairsState, back: bool
         `<div class="pair">\n<figure><figcaption>Left</figcaption>\n${left}\n</figure>\n` +
         `<figure><figcaption>Right</figcaption>\n${right}\n</figure>\n</div>\n` +
         `<form method="post" action="/pick">\n<input type="hidden" name="pair" value="${pair.id}">\n` +
+        `<p class="why"><label>Why (optional) <input type="text" name="reason" ` +
+        `maxlength="${REASON_MAX}" value="${escapeHtml(reason)}" size="60"></label></p>\n` +
         `<div class="choices">\n${buttons}\n</div>\n</form>\n${after}`
     )
   );
@@ -283,17 +343,16 @@ function revealPage(picks: PicksFile, state: PairsState) {
         `<td>${((fooled[id] ?? 0) * counts(id)).toFixed(1)} of ${counts(id)}</td></tr>`
     )
     .join('\n');
-  const neighbourhoods = new Map(state.pop.buildings.map((b) => [b.id, b.lot.neighbourhood]));
-  const choiceOf = new Map(picks.picks.map((p) => [p.pair, p.choice]));
+  const pickOf = new Map(picks.picks.map((p) => [p.pair, p]));
   const rows = picks.pairs
     .map((pair, k) => {
       const drawn = drawingsOf(pair, state);
       const [left, right] = drawn ? sidesOf(pair, drawn) : ['', ''];
-      const choice = choiceOf.get(pair.id)!;
-      const where = neighbourhoods.get(pair.lotId);
+      const { choice, reason } = pickOf.get(pair.id)!;
+      const where = state.neighbourhoodOf(pair.lotId);
       return (
         `<tr><td>${k + 1}</td><td>${left}</td><td>${right}</td>` +
-        `<td>${CHOICE_WORDS[choice]}</td><td>${pair.realSide === 'left' ? 'Left' : 'Right'}</td>` +
+        `<td>${CHOICE_WORDS[choice]}</td><td>${reason ? escapeHtml(reason) : ''}</td><td>${pair.realSide === 'left' ? 'Left' : 'Right'}</td>` +
         `<td>${escapeHtml(pair.strategy)}</td><td>${escapeHtml(pair.lotId)}</td>` +
         `<td>${where ? escapeHtml(where) : ''}</td></tr>`
       );
@@ -308,6 +367,7 @@ function revealPage(picks: PicksFile, state: PairsState) {
         `<table>\n<thead><tr><th>Strategy</th><th>Fooled</th><th>Pairs</th></tr></thead>\n` +
         `<tbody>\n${summary}\n</tbody>\n</table>\n` +
         `<table>\n<thead><tr><th>Pair</th><th>Left</th><th>Right</th><th>Your pick</th>` +
+        `<th>Why</th>` +
         `<th>Real</th><th>Strategy</th><th>Lot</th><th>Neighbourhood</th></tr></thead>\n` +
         `<tbody>\n${rows}\n</tbody>\n</table>`
     )
@@ -317,12 +377,16 @@ function revealPage(picks: PicksFile, state: PairsState) {
 function pickResponse(picks: PicksFile, body: string, state: PairsState) {
   const form = new URLSearchParams(body);
   const choice = form.get('choice') as Choice | null;
+  const given = form.get('reason') ?? '';
   const index = picks.pairs.findIndex((p) => p.id === form.get('pair'));
   if (!choice || !CHOICES.includes(choice) || index < 0)
     return message(400, 'That is not a pick this page offers.');
+  if (given.length > REASON_MAX)
+    return message(400, `A reason is ${REASON_MAX} characters at most.`);
+  const reason = given.replace(/\s+/g, ' ').trim();
   const made = picks.picks.length;
   if (made >= picks.pairs.length) return message(409, 'All the pairs are picked.');
-  const entry = { pair: picks.pairs[index].id, choice };
+  const entry: Pick = { pair: picks.pairs[index].id, choice, ...(reason ? { reason } : {}) };
   if (index === made) picks.picks.push(entry);
   else if (index === made - 1) picks.picks[index] = entry;
   else return message(409, 'Only the next pair, or the one before it, can be picked now.');
@@ -364,13 +428,11 @@ const MAX_BODY_BYTES = 4096;
  */
 export function servePairs(opts: {
   port: number;
-  file: string;
-  pop: Population;
-  runs: StrategyRun[];
+  state: PairsState;
   out?: (line: string) => void;
 }): Promise<void> {
   const out = opts.out ?? ((line: string) => console.log(line));
-  const state: PairsState = { file: opts.file, pop: opts.pop, runs: opts.runs };
+  const { state } = opts;
   const server = createServer((req, res) => {
     let body = '';
     let tooLarge = false;

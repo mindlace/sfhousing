@@ -1,6 +1,6 @@
 import type { Pt, Ring } from './frame';
 import { STORY_M, type Massing } from './massing';
-import { boundsOf, pointInPolygon, pointInRing } from './rings';
+import { boundsOf } from './rings';
 
 /** 1 m cells in the lot's frame, shared by real and simulated buildings. */
 export const CELL_M = 1;
@@ -26,10 +26,13 @@ export interface HeightGrid {
   toRear: Float32Array;
 }
 
-/** 0 under 2.4 m, else max(1, round((top − 1.2) / 3.1)), as in the trial. */
+/** What a top stands above its stories' floors (the roof and parapet): `storiesOf` takes it off. */
+export const ROOF_ALLOWANCE_M = 1.2;
+
+/** 0 under 2.4 m, else max(1, round((top − ROOF_ALLOWANCE_M) / 3.1)), as in the trial. */
 export function storiesOf(topM: number): number {
   if (topM < BUILT_M) return 0;
-  return Math.max(1, Math.round((topM - 1.2) / STORY_M));
+  return Math.max(1, Math.round((topM - ROOF_ALLOWANCE_M) / STORY_M));
 }
 
 function segmentDistance(p: Pt, a: Pt, b: Pt): number {
@@ -47,9 +50,42 @@ const nearest = (p: Pt, edges: [Pt, Pt][]): number =>
   edges.reduce((best, [a, b]) => Math.min(best, segmentDistance(p, a, b)), Infinity);
 
 /**
+ * The x of each edge of `ring` that crosses the line y = `py`, sorted: the same edges and the same
+ * arithmetic as `pointInRing`, so a point (x, py) is in the ring when an odd count lie above x.
+ */
+function crossingsAt(ring: Ring, py: number): number[] {
+  const xs: number[] = [];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > py !== yj > py) xs.push(((xj - xi) * (py - yi)) / (yj - yi) + xi);
+  }
+  return xs.sort((a, b) => a - b);
+}
+
+/**
+ * Writes `pointInRing`'s answer for each cell centre of a row into `out` (1 in, 0 out): `xs` are
+ * the row's crossings (`crossingsAt`), and a centre is in when an odd count lie above it.
+ */
+function fillRow(xs: readonly number[], nx: number, cellM: number, out: Uint8Array): void {
+  let atOrBelow = 0;
+  for (let i = 0; i < nx; i++) {
+    const px = (i + 0.5) * cellM;
+    while (atOrBelow < xs.length && xs[atOrBelow] <= px) atOrBelow++;
+    out[i] = (xs.length - atOrBelow) & 1;
+  }
+}
+
+/** What `rasterize` throws for a lot that does not lie in its frame (x and y at least 0). */
+export const OUTSIDE_FRAME_MESSAGE =
+  'rasterize: the lot must lie in its frame, at x >= 0 and y >= 0';
+
+/**
  * Samples the massing by cell centre over the lot's frame from (0, 0). `streetSides[i]` marks the
  * edge from lotOuter[i] to lotOuter[i + 1]. The rear is the edge whose midpoint lies farthest from
- * the front (largest y), the longer at a tie.
+ * the front (largest y), the longer at a tie. A row at a time: the crossings of the lot's ring and
+ * of each column's rings with the line through the row's centres give the cells inside, exactly
+ * as `pointInRing` and `pointInPolygon` would for each centre.
  */
 export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): HeightGrid {
   if (streetSides.length !== lotOuter.length)
@@ -72,8 +108,7 @@ export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): H
   });
   const bounds = boundsOf([lotOuter]);
   const diagonalM = Math.hypot(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
-  if (bounds.minX < -1e-6 || bounds.minY < -1e-6)
-    throw new Error('rasterize: the lot must lie in its frame, at x >= 0 and y >= 0');
+  if (bounds.minX < -1e-6 || bounds.minY < -1e-6) throw new Error(OUTSIDE_FRAME_MESSAGE);
   const cellM = CELL_M;
   const nx = Math.max(1, Math.ceil(bounds.maxX / cellM - 1e-9));
   const ny = Math.max(1, Math.ceil(bounds.maxY / cellM - 1e-9));
@@ -106,19 +141,35 @@ export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): H
       rearLength = length;
     }
   }
-  const columns = m.columns.map((c) => ({ ...c, bounds: boundsOf(c.rings.slice(0, 1)) }));
+  // a column with no ring holds no point (pointInPolygon)
+  const columns = m.columns
+    .filter((c) => c.rings.length > 0)
+    .map((c) => ({ ...c, bounds: boundsOf(c.rings.slice(0, 1)), row: new Uint8Array(nx) }));
+  const lotRow = new Uint8Array(nx);
+  const holeRow = new Uint8Array(nx);
 
   for (let j = 0; j < ny; j++) {
+    const py = (j + 0.5) * cellM;
+    fillRow(crossingsAt(lotOuter, py), nx, cellM, lotRow);
+    // the columns whose bounds hold the row, each with its cells in the outer ring and no hole
+    const active = columns.filter((c) => py >= c.bounds.minY && py <= c.bounds.maxY);
+    for (const c of active) {
+      fillRow(crossingsAt(c.rings[0], py), nx, cellM, c.row);
+      for (let h = 1; h < c.rings.length; h++) {
+        fillRow(crossingsAt(c.rings[h], py), nx, cellM, holeRow);
+        for (let i = 0; i < nx; i++) c.row[i] &= holeRow[i] ^ 1;
+      }
+    }
     for (let i = 0; i < nx; i++) {
-      const p: Pt = [(i + 0.5) * cellM, (j + 0.5) * cellM];
-      if (!pointInRing(p, lotOuter)) continue;
+      if (!lotRow[i]) continue;
+      const p: Pt = [(i + 0.5) * cellM, py];
       const k = j * nx + i;
       grid.inLot[k] = 1;
       let topM = 0;
-      for (const c of columns) {
+      for (const c of active) {
         const b = c.bounds;
-        if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minY || p[1] > b.maxY) continue;
-        if (pointInPolygon(p, c.rings)) {
+        if (p[0] < b.minX || p[0] > b.maxX) continue;
+        if (c.row[i]) {
           topM = c.topM;
           break;
         }

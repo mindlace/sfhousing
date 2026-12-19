@@ -254,6 +254,11 @@ export interface JudgeRow {
   era: Era;
   label: 0 | 1;
   x: Float64Array;
+  /**
+   * A simulated row for a lot the strategy gave nothing for: scored NOTHING_SCORE, never
+   * trained on, left out of variety, odd, sameness and giveaways.
+   */
+  nothing?: true;
 }
 
 /** The inner fold of a city block: every row of a block, twins included, shares it. */

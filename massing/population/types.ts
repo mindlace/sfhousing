@@ -13,6 +13,13 @@ export const ERAS = ['1901-1945', '1946-1989', '1990-2022'] as const;
 export type Era = (typeof ERAS)[number];
 export type ShapeSource = 'building-boxes';
 
+/**
+ * What measuring a building reads of its lot, and all of it: the measuring functions take this
+ * type, and the measuring memo keys on a value of it, so a measure that reads another field of
+ * the lot does not compile.
+ */
+export type MeasuredLot = Pick<Lot, 'outer' | 'streetSides' | 'areaM2' | 'neighbours'>;
+
 /** A map lot (one `parcels` row of `10_parcels.sql`), turned to face its street. */
 export interface Lot {
   id: string;

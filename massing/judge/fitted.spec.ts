@@ -12,8 +12,10 @@ import {
   fitFloorPerHomeBands,
   fitNearCopy,
   fitScaler,
+  floorPerHomeRange,
   homesWanted,
-  measureReal
+  measureReal,
+  outsideFloorPerHomeRange
 } from './fitted';
 
 /** A building with only what the fits read: id, year, era, band, floor area and roll. */
@@ -265,6 +267,15 @@ describe('fitFloorPerHomeBands', () => {
       expect(bands.p95[band]).toBeCloseTo(195, 9);
     }
     expect(bands.fittedOn.size).toBe(buildings.length);
+  });
+
+  it('gives the range the guard reads, its bounds inside', () => {
+    const bands = { fittedOn: new Set<string>(), p5: [50, 60, 70, 80], p95: [150, 160, 170, 180] };
+    expect(floorPerHomeRange(bands, 2)).toEqual({ lowM2: 70, highM2: 170 });
+    expect(outsideFloorPerHomeRange(70, 2, bands)).toBe(false);
+    expect(outsideFloorPerHomeRange(170, 2, bands)).toBe(false);
+    expect(outsideFloorPerHomeRange(69.9, 2, bands)).toBe(true);
+    expect(outsideFloorPerHomeRange(170.1, 2, bands)).toBe(true);
   });
 
   it('refuses a band with no 1990-2022 building', () => {

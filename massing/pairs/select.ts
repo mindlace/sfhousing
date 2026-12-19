@@ -25,6 +25,8 @@ export const CHOICES: readonly Choice[] = ['left', 'right', 'cant-tell'];
 export interface Pick {
   pair: string;
   choice: Choice;
+  /** One line, 200 characters at most. */
+  reason?: string;
 }
 
 export interface PicksFile {
@@ -62,12 +64,20 @@ export const SHOWN_LOTS: ReadonlySet<string> = new Set([
 ]);
 
 /** Pairs per strategy in each of the three larger bands: 10 a strategy, none from the smallest. */
-export const PAIRS_BY_BAND: readonly { band: BandIndex; count: number }[] = [
+export type BandPlan = readonly { band: BandIndex; count: number }[];
+export const PAIRS_BY_BAND: BandPlan = [
   { band: 1, count: 4 },
   { band: 2, count: 3 },
   { band: 3, count: 3 }
 ];
 export const PAIRS_PER_STRATEGY = PAIRS_BY_BAND.reduce((s, b) => s + b.count, 0);
+
+/** A sheet, and each strategy of the partner's new pairs: 20, from bands 1 to 3. */
+export const SHEET_BY_BAND: BandPlan = [
+  { band: 1, count: 8 },
+  { band: 2, count: 6 },
+  { band: 3, count: 6 }
+];
 
 /** Two forms closer than this in footprint and in floor area are one shape. */
 const SAME_SHAPE_M2 = 1;
@@ -113,16 +123,17 @@ const shuffled = <T>(items: readonly T[], rng: Rng): T[] => {
 };
 
 /**
- * Forty pairs: for each strategy, 4, 3 and 3 lots from bands 1, 2 and 3 where it gave a valid
- * building of another shape than the real one, on 40 different lots, none already shown to the
- * partner or in `exclude`. Lots are drawn in a seeded order; each strategy has the real building
- * on the left five times and on the right five times; then the 40 are shuffled together.
+ * Pairs by a plan of bands (`byBand`, default `PAIRS_BY_BAND`: 4, 3 and 3 lots from bands 1, 2
+ * and 3, 40 pairs of four strategies): for each strategy, lots where it gave a valid building of
+ * another shape than the real one, on different lots, none already shown to the partner or in
+ * `exclude`. Lots are drawn in a seeded order; each strategy has the real building on the left
+ * for half its pairs and on the right for the rest; then all are shuffled together.
  */
 export function selectPairs(
   runs: StrategyRun[],
   pop: Population,
   seed: number,
-  opts: { exclude?: ReadonlySet<string> } = {}
+  opts: { exclude?: ReadonlySet<string>; byBand?: BandPlan } = {}
 ): Pair[] {
   const groupOf = new Map(pop.buildings.map((b) => [b.id, b.group]));
   const used = new Set<string>();
@@ -134,7 +145,7 @@ export function selectPairs(
       );
     const lots = new Map(run.lots.map((lot) => [lot.lotId, lot]));
     const own: Omit<Pair, 'id' | 'realSide'>[] = [];
-    for (const { band, count } of PAIRS_BY_BAND) {
+    for (const { band, count } of opts.byBand ?? PAIRS_BY_BAND) {
       const candidates = shuffled(
         pop.buildings.filter(
           (b) => b.band === band && !SHOWN_LOTS.has(b.id) && !opts.exclude?.has(b.id)

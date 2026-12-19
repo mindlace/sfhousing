@@ -1,6 +1,6 @@
 /** Which part of the picture a measure reads, and what damaging it does. */
-export type MeasureKind = 'lot' | 'part' | 'in-place';
-export type DamageKind = 'court' | 'roof' | 'street';
+export type MeasureKind = 'lot' | 'part' | 'in-place' | 'outline';
+export type DamageKind = 'court' | 'roof' | 'street' | 'face' | 'roof-part' | 'symmetry';
 
 export const LOT_MEASURE_IDS = [
   'coverage',
@@ -34,11 +34,18 @@ export const IN_PLACE_MEASURE_IDS = [
   'frontLineUp',
   'depthOverNeighbours'
 ] as const;
+export const OUTLINE_MEASURE_IDS = [
+  'streetFeatures',
+  'edgeJogs',
+  'smallRoofParts',
+  'mirrorFit'
+] as const;
 
 export type MeasureId =
   | (typeof LOT_MEASURE_IDS)[number]
   | (typeof PART_MEASURE_IDS)[number]
-  | (typeof IN_PLACE_MEASURE_IDS)[number];
+  | (typeof IN_PLACE_MEASURE_IDS)[number]
+  | (typeof OUTLINE_MEASURE_IDS)[number];
 export type Measures = Record<MeasureId, number>;
 
 export interface MeasureDef {
@@ -154,7 +161,25 @@ export const MEASURES: readonly MeasureDef[] = [
   ),
   def('depthOverNeighbours', 'in-place', (v) =>
     signed(v, 'deeper than its neighbours', 'shallower than its neighbours', metres)
-  )
+  ),
+  def(
+    'streetFeatures',
+    'outline',
+    (v) => `has ${v.toFixed(2)} bays or notches per 10 m of street face`,
+    { damage: 'face' }
+  ),
+  def('edgeJogs', 'outline', (v) => `steps its walls ${v.toFixed(2)} times per 10 m`, {
+    damage: 'face'
+  }),
+  def(
+    'smallRoofParts',
+    'outline',
+    (v) => (v ? `carries ${counted(v, 'small roof part', 'small roof parts')}` : 'carries none'),
+    { damage: 'roof-part' }
+  ),
+  def('mirrorFit', 'outline', (v) => `mirrors ${percent(v)} of its ground`, {
+    damage: 'symmetry'
+  })
 ];
 
 /** The measures in a fixed order, as a vector the judge reads. */

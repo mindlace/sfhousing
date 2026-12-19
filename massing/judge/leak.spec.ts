@@ -1,69 +1,47 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Column } from '../geom/massing';
 import { rngFor } from '../lib/rng';
 import { groupOf } from '../population/sample';
 import type { PartRecord } from '../parts/types';
-import type { Population, RealBuilding } from '../population/types';
+import type { RealBuilding } from '../population/types';
+import { layoutVolume } from '../strategies/layout';
 import type { Strategy, StrategyInput } from '../strategies/types';
+import { copyOn, populationOf, sampleWithCopies } from '../test/fixtures';
 import sample from '../test/sample.json';
 import { homesWanted, measureReal } from './fitted';
 import { foldsOf, type Fold } from './folds';
+import { hiddenReached, reachable } from './reach';
+import { runStrategy } from './run';
 import type { Library } from './library';
 
 const real = (sample as unknown as { buildings: RealBuilding[] }).buildings;
-/** Copies are made of the sample buildings that measure fast (4715012 and 4715013 are slow). */
-const bases = real.filter((b) => !b.id.startsWith('4715'));
-const YEARS = [1920, 1965, 2005];
+const pop = sampleWithCopies();
+const copies = pop.buildings.slice(real.length);
 
-/** A deep copy of a sample building on a block of its own, so every fold has enough buildings. */
-function copyOn(block: string, k: number, year = YEARS[k % 3]): RealBuilding {
-  const base = structuredClone(bases[k % bases.length]);
-  const id = `${block}001`;
-  const floorPerHome = 70 + 90 * rngFor('leak-floor-per-home', k)();
-  return {
-    ...base,
-    id,
-    lot: { ...base.lot, id, outlineId: id, block },
-    year,
-    era: year <= 1945 ? '1901-1945' : year <= 1989 ? '1946-1989' : '1990-2022',
-    homesRoll: Math.max(2, Math.round(base.floorAreaM2 / floorPerHome)),
-    group: groupOf(block),
-    twinIds: []
+/** Two copies on blocks of groups 0 and 3, each the other's neighbour; a also has a kept one. */
+function neighbourPair(): [RealBuilding, RealBuilding] {
+  const blockIn = (group: number, from: number) => {
+    for (let k = from; ; k++) if (groupOf(`N${k}`) === group) return `N${k}`;
   };
-}
-
-function populationOf(buildings: RealBuilding[]): Population {
-  return {
-    key: 'leak-spec',
-    source: 'building-boxes',
-    detail: real[0].detail,
-    buildings,
-    counts: {} as Population['counts']
-  };
-}
-
-const copies = Array.from({ length: 240 }, (_, k) => copyOn(`Z${k}`, k));
-const pop = populationOf([...real, ...copies]);
-
-/**
- * Every string and every object reachable from a value, typed arrays read as numbers only. It
- * cannot see into closures (the floor-per-home draws keep their buildings in one): "refits floor
- * per home when the library changes" covers those, by planting extreme hidden buildings.
- */
-function reachable(root: unknown): { strings: Set<string>; objects: Set<object> } {
-  const strings = new Set<string>();
-  const objects = new Set<object>();
-  const stack: unknown[] = [root];
-  while (stack.length) {
-    const value = stack.pop();
-    if (typeof value === 'string') strings.add(value);
-    if (typeof value !== 'object' || value === null || objects.has(value)) continue;
-    objects.add(value);
-    if (ArrayBuffer.isView(value)) continue;
-    if (value instanceof Set || Array.isArray(value)) stack.push(...value);
-    else if (value instanceof Map) stack.push(...value.keys(), ...value.values());
-    else stack.push(...Object.values(value));
-  }
-  return { strings, objects };
+  const a = copyOn(blockIn(0, 0), 3);
+  const b = copyOn(blockIn(3, 0), 4);
+  b.twinIds = ['TWIN001'];
+  const column = (x: number): Column => ({
+    rings: [
+      [
+        [x, -30],
+        [x + 8, -30],
+        [x + 8, -20],
+        [x, -20]
+      ]
+    ],
+    topM: 9
+  });
+  a.lot.neighbourLots = [b.id, 'TWIN001', 'KEPT001'];
+  a.lot.neighbours = { columns: [column(-30), column(-10), column(10)] };
+  b.lot.neighbourLots = [a.id];
+  b.lot.neighbours = { columns: [column(-30)] };
+  return [a, b];
 }
 
 describe('the folds and the leak rule', () => {
@@ -226,6 +204,31 @@ describe('the folds and the leak rule', () => {
     }
   });
 
+  it('strips neighbours standing on hidden lots, twins included, and keeps the rest', () => {
+    const [a, b] = neighbourPair();
+    const pair = foldsOf(populationOf([...copies, a, b]));
+    const libraryOfA = pair[groupOf(b.lot.block)].library;
+    const seen = libraryOfA.buildings.find((x) => x.id === a.id)!;
+    expect(seen.lot.neighbourLots).not.toContain(b.id);
+    expect(seen.lot.neighbourLots).not.toContain(b.twinIds[0]);
+    expect(seen.lot.neighbourLots).toContain('KEPT001');
+    expect(seen.lot.neighbours.columns).toHaveLength(seen.lot.neighbourLots.length);
+    expect(hiddenReached(pair[groupOf(b.lot.block)])).toEqual({ ids: [], objects: 0 });
+  });
+
+  it('leaves a hidden building its own neighbours', () => {
+    const [a, b] = neighbourPair();
+    const pair = foldsOf(populationOf([...copies, a, b]));
+    const hiddenB = pair[groupOf(b.lot.block)].hidden.find((x) => x.id === b.id)!;
+    expect(hiddenB.lot.neighbourLots).toContain(a.id);
+  });
+
+  it('finds a planted hidden id', () => {
+    const fold = folds[0];
+    const planted = { ...fold, library: { ...fold.library, extra: fold.hidden[0].id } };
+    expect(hiddenReached(planted as Fold).ids).toEqual([fold.hidden[0].id]);
+  });
+
   it('shows a strategy no hidden building', () => {
     const seenStrings = new Set<string>();
     const seenObjects = new Set<object>();
@@ -234,6 +237,7 @@ describe('the folds and the leak rule', () => {
     const recording: Strategy = {
       id: 'recording',
       name: 'Records what it can reach',
+      version: 1,
       run(input: StrategyInput) {
         // input.lot is the hidden building's own lot, with its neighbours (which may be hidden
         // real buildings): the one thing a strategy is given about the lot it builds on. Only
@@ -281,4 +285,16 @@ describe('the folds and the leak rule', () => {
       expect(homesWanted(recent, curve)).toBe(recent.homesRoll);
     }
   });
+
+  // one test to a fold: each runs layout-volume on that fold's lots alone
+  for (const group of [0, 1, 2, 3, 4])
+    it(`lets layout-volume name only library buildings of its fold ${group}`, () => {
+      const run = runStrategy(pop, layoutVolume, 0, { groups: [group] });
+      const fold = folds[group];
+      expect(run.lots).toHaveLength(fold.hidden.length);
+      for (const b of fold.hidden) {
+        const lot = run.lots.find((l) => l.lotId === b.id)!;
+        expect(lot.output!.sources.every((id) => fold.library.ids.has(id))).toBe(true);
+      }
+    });
 });

@@ -657,6 +657,7 @@ export function joinSmall(built: Laid[], lot: Lot): Patch[] {
  */
 export const pieces: Strategy = {
   id: 'pieces',
+  version: 1,
   name: 'Growth from 15 m pieces',
   run(input) {
     const floor = floorWanted(input);

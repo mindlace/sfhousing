@@ -1,5 +1,6 @@
 import {
   booleanOpDWithPolyTree,
+  Clipper,
   ClipType,
   differenceD,
   EndType,
@@ -8,6 +9,7 @@ import {
   intersectD,
   JoinType,
   PolyTreeD,
+  simplifyPathD,
   simplifyPathsD,
   unionD,
   type PathD,
@@ -41,11 +43,32 @@ const fromPaths = (paths: PathsD): Ring[] =>
 /** Shoelace area; CCW positive. */
 export const ringArea = (ring: Ring): number => signedArea(toPath(ring));
 
+/** The length of the outer rings (CCW, as `region` and the operations return them), holes left out. */
+export function outerPerimeter(rings: Ring[]): number {
+  let total = 0;
+  for (const ring of rings) {
+    if (ringArea(ring) <= 0) continue;
+    for (let i = 0; i < ring.length; i++) {
+      const q = ring[(i + 1) % ring.length];
+      total += Math.hypot(q[0] - ring[i][0], q[1] - ring[i][1]);
+    }
+  }
+  return total;
+}
+
 /** Signed sum: outers add, holes take away. */
 export const area = (rings: Ring[]): number => rings.reduce((s, r) => s + ringArea(r), 0);
 
 export const region = (rings: Ring[]): Ring[] =>
   fromPaths(unionD(toPaths(rings), [], FillRule.EvenOdd, PRECISION));
+
+/**
+ * A ring that may cross itself as a region: every point it winds round, by non-zero, so each lobe
+ * of a bow tie and both turns of a loop are kept. Its own signed area is not tested going in (a
+ * bow tie's is near zero); what comes out is.
+ */
+export const fillRing = (ring: Ring): Ring[] =>
+  ring.length >= 3 ? fromPaths(unionD([toPath(ring)], [], FillRule.NonZero, PRECISION)) : [];
 
 export const union = (...regions: Ring[][]): Ring[] =>
   fromPaths(unionD(toPaths(regions.flat()), [], FillRule.NonZero, PRECISION));
@@ -60,9 +83,57 @@ export const intersect = (subject: Ring[], clip: Ring[]): Ring[] =>
 export const inflate = (rings: Ring[], deltaM: number): Ring[] =>
   fromPaths(inflatePathsD(toPaths(rings), deltaM, JoinType.Miter, EndType.Polygon, 2, PRECISION));
 
+/**
+ * An open path grown by `deltaM` either side, the ends cut square (EndType.Butt). Mitred joins
+ * are limited to 2 times the delta (builder's call: a sharp bend keeps its corner, an acute one
+ * is cut rather than spiking).
+ */
+export const inflateOpen = (path: readonly Pt[], deltaM: number): Ring[] =>
+  fromPaths(
+    inflatePathsD([toPath(path as Ring)], deltaM, JoinType.Miter, EndType.Butt, 2, PRECISION)
+  );
+
+/**
+ * The ground `pattern` (a ring about its own origin) covers as it is moved along the boundary of
+ * each of `rings`: a Minkowski sum with each ring as a closed path, the paths as clipper gives
+ * them (their union is the swept band).
+ */
+export function sweepBoundary(rings: readonly Ring[], pattern: Ring): Ring[] {
+  const out: Ring[] = [];
+  for (const ring of rings) {
+    for (const path of Clipper.minkowskiSumD(toPath(pattern), toPath(ring), true)) {
+      out.push(fromPath(path));
+    }
+  }
+  return out;
+}
+
 /** Vertices within `epsilonM` of the line through their neighbours removed, then made a region. */
 export const simplify = (rings: Ring[], epsilonM: number): Ring[] =>
   union(fromPaths(simplifyPathsD(toPaths(rings), epsilonM, true)));
+
+/**
+ * One ring with vertices within `epsilonM` of the line through their neighbours removed, its
+ * direction kept; not made a region, so it may cross itself (`isSimpleRing`).
+ */
+export const simplifyRing = (ring: Ring, epsilonM: number): Ring =>
+  simplifyPathD(toPath(ring), epsilonM, true).map((p): Pt => [p.x, p.y]);
+
+/** True when no two edges of the ring cross (neighbouring edges meet only at their vertex). */
+export function isSimpleRing(ring: Ring): boolean {
+  const n = ring.length;
+  const cross = (a: Pt, b: Pt, c: Pt): number =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [ring[i], ring[(i + 1) % n]];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const [c, d] = [ring[j], ring[(j + 1) % n]];
+      if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
+    }
+  }
+  return true;
+}
 
 /**
  * A region as polygons, each [outer, ...holes]; an island in a hole is a polygon of its own. A

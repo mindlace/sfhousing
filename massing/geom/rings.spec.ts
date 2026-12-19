@@ -5,6 +5,7 @@ import {
   area,
   difference,
   inflate,
+  inflateOpen,
   intersect,
   pointInPolygon,
   pointInRing,
@@ -13,6 +14,7 @@ import {
   region,
   ringArea,
   simplify,
+  sweepBoundary,
   union
 } from './rings';
 
@@ -201,4 +203,26 @@ describe('dust', () => {
     ];
     expect(area(region([outer, hole]))).toBeCloseTo(100, 6);
   }, 5000);
+
+  it('grows an open path either side with square ends', () => {
+    const grown = inflateOpen(
+      [
+        [0, 0],
+        [10, 0]
+      ],
+      2
+    );
+    expect(grown).toHaveLength(1);
+    expect(area(grown)).toBeCloseTo(40, 6);
+    const xs = grown[0].map((p) => p[0]);
+    const ys = grown[0].map((p) => p[1]);
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([0, 10]);
+    expect([Math.min(...ys), Math.max(...ys)]).toEqual([-2, 2]);
+  });
+
+  it('sweeps a rectangle along the boundary of a ring', () => {
+    const swept = sweepBoundary([rect(0, 0, 10, 10)], rect(-1, -1, 1, 1));
+    // the 10 by 10 square's edge grown by 1 each side: 12 by 12 less the 8 by 8 inside
+    expect(area(union(swept))).toBeCloseTo(144 - 64, 3);
+  });
 });

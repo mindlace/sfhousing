@@ -1,5 +1,5 @@
 import type { HeightGrid } from '../geom/grid';
-import type { Lot } from '../population/types';
+import type { MeasuredLot } from '../population/types';
 import { finish } from './finish';
 import { cutGround } from './ground';
 import { cutLevels } from './levels';
@@ -18,7 +18,7 @@ export { MAX_PARTS } from './state';
  * left is `other`. Open ground is a court or a rear yard (ground.ts). `homes` only fills
  * `homesHeld`, by share of floor area. See PART_RULES (rules.ts).
  */
-export function cutParts(g: HeightGrid, lot: Lot, homes = 0): PartCut {
+export function cutParts(g: HeightGrid, lot: MeasuredLot, homes = 0): PartCut {
   const st = cutState(g, lot);
   const levels = cutLevels(st);
   const { ragged } = cutPlan(st, levels);

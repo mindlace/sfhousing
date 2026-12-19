@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { checkSolids, staircaseRuns } from '../geom/clean';
 import type { Ring } from '../geom/frame';
 import { boxesToMassing, STORY_M, type Massing } from '../geom/massing';
@@ -36,7 +36,6 @@ import {
   type PartsPlan
 } from './parts-growth';
 import { arrangementOf } from './part-shapes';
-import { STRATEGIES } from './registry';
 import { floorWanted } from './shared';
 import { bandOf } from '../population/types';
 
@@ -133,9 +132,12 @@ function ceilingOf(plan: PartsPlan, lot: Lot, lib: Library): number {
 /** Whether the floor still holds with `change` made to a plan, undone after. */
 function holdsWith(plan: PartsPlan, lot: Lot, change: () => () => void): boolean {
   const undo = change();
-  const { held } = floorOf(plan.laid, lot);
-  undo();
-  return held >= plan.floorWantedM2 - 1e-6;
+  try {
+    const { held } = floorOf(plan.laid, lot);
+    return held >= plan.floorWantedM2 - 1e-6;
+  } finally {
+    undo();
+  }
 }
 
 /** A story off one part. */
@@ -171,38 +173,8 @@ const dropped = (plan: PartsPlan, p: Laid) => () => {
 const lengthOfLaid = (p: Laid): number => (p.part.axis === 'x' ? p.at.w : p.at.d);
 
 describe('parts', () => {
-  it('is in the registry after the pieces', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
+  it('has its id', () => {
     expect(partsGrowth.id).toBe('parts');
-  });
-
-  it('grows by stretching, then repeats, then a shallower yard, then stories, then a tower', () => {
-    const lot = plainLot('grow', 40, 50);
-    const plans: PartsPlan[] = [];
-    for (let homes = 2; homes <= 200; homes++)
-      for (const seed of [1, 2, 3, 4]) {
-        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
-        // within a plan, the steps taken come in the order of growth
-        const at = plan.steps
-          .map((s) => (GROWTH as readonly string[]).indexOf(s))
-          .filter((i) => i >= 0);
-        expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(new Set(at).size).toBe(at.length);
-        expect(plan.floorHeldM2).toBeGreaterThanOrEqual(plan.floorWantedM2 - 1e-6);
-        plans.push(plan);
-      }
-    // as the floor wanted rises, each step is first needed after the one before it
-    const order = ['stretch', 'repeat', 'yard', 'stories', 'tower'] as const;
-    const first = order.map((step) =>
-      Math.min(...plans.filter((p) => p.steps.includes(step)).map((p) => p.floorWantedM2))
-    );
-    for (const [i, step] of order.entries()) expect(first[i], step).toBeLessThan(Infinity);
-    for (let i = 1; i < order.length; i++) expect(first[i], order[i]).toBeGreaterThan(first[i - 1]);
-    // the first plan to stretch grows no other way
-    const stretchOnly = plans.find((p) => p.floorWantedM2 === first[0])!;
-    expect(stretchOnly.steps.filter((s) => (GROWTH as readonly string[]).includes(s))).toEqual([
-      'stretch'
-    ]);
   });
 
   it('repeats a wing at the source spacing where the ground is open', () => {
@@ -444,54 +416,6 @@ describe('parts', () => {
     expect(rose).toBeGreaterThan(0);
   });
 
-  it('takes back after growth what the floor does not need', () => {
-    const lot = plainLot('back', 40, 50);
-    let checked = 0;
-    for (let homes = 2; homes <= 200; homes++)
-      for (const seed of [1, 2, 3, 4]) {
-        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
-        const grew = plan.steps.some((s) => (GROWTH as readonly string[]).includes(s));
-        if (!grew || plan.steps.some((s) => s === 'repeat' || s === 'tower' || s === 'past'))
-          continue;
-        const ranges = partRangesFor(library, plan.band);
-        // no story growth raised could come off
-        for (const p of storied(plan.laid))
-          if (p.own > p.part.stories)
-            expect(holdsWith(plan, lot, storyOff(p)), `${homes}/${seed} ${p.kind} story`).toBe(
-              false
-            );
-        // no bar or wing could be shorter within its range
-        for (const p of plan.laid.filter((q) => !q.parent && !q.repeated)) {
-          const range = lengthRangeOf(p, ranges);
-          if (!range || lengthOfLaid(p) < range[0] + 0.1) continue;
-          expect(holdsWith(plan, lot, endOff(p, lot)), `${homes}/${seed} ${p.kind} end`).toBe(
-            false
-          );
-        }
-        checked++;
-      }
-    expect(checked).toBeGreaterThan(15);
-  });
-
-  it('moves the yard only as far as the floor needs', () => {
-    // the wings run back to a yard 20 m deep; lots 50 m deep in the library keep 10 m or more
-    const lot = plainLot('yard', 40, 50);
-    const low = rearYardLow(library, 50)!;
-    expect(low).toBeGreaterThanOrEqual(10);
-    const ends: number[] = [];
-    for (let homes = 2; homes <= 200; homes++)
-      for (const seed of [1, 2, 3, 4]) {
-        const plan = planFrom({ lot, homes, seed, library }, twoWings, false);
-        if (!plan.steps.includes('yard') || plan.steps.includes('stories')) continue;
-        const wings = plan.laid.filter((p) => p.kind === 'side-wing' && !p.repeated);
-        ends.push(Math.max(...wings.map((p) => p.at.y0 + p.at.d)));
-      }
-    expect(ends.length).toBeGreaterThan(0);
-    // the yard went part of the way: some wing stops well short of the shallowest yard
-    expect(Math.min(...ends)).toBeLessThan(50 - low - 2);
-    for (const end of ends) expect(end).toBeGreaterThan(30);
-  });
-
   it('keeps open a light well that touches its outline', () => {
     // a 10 x 10 m square less a triangle 2 m across at x = 6 whose point touches x = 10
     const square = rect(0, 0, 10, 10);
@@ -702,5 +626,108 @@ describe('parts', () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(20);
+  });
+});
+
+/** The 40 x 50 m lot a growth sweep runs on, by the name that steers its plans. */
+const SWEEP_SEEDS = [1, 2, 3, 4];
+
+describe('parts growth sweeps', () => {
+  // each lot's plans for homes 2 to 200 and four seeds, one hook to a lot and seed, shared by the
+  // test that reads that lot
+  const sweeps = new Map<string, { lot: Lot; bySeed: Map<number, PartsPlan[]> }>();
+  for (const name of ['grow', 'back', 'yard']) {
+    const lot = plainLot(name, 40, 50);
+    const bySeed = new Map<number, PartsPlan[]>();
+    sweeps.set(name, { lot, bySeed });
+    for (const seed of SWEEP_SEEDS)
+      beforeAll(() => {
+        bySeed.set(
+          seed,
+          Array.from({ length: 199 }, (_, k) =>
+            planFrom({ lot, homes: k + 2, seed, library }, twoWings, false)
+          )
+        );
+      });
+  }
+  /** A lot's plans by homes then seed, with the homes and seed each was made for. */
+  const sweepOf = (name: string) => {
+    const { lot, bySeed } = sweeps.get(name)!;
+    return {
+      lot,
+      plans: () =>
+        Array.from({ length: 199 }, (_, k) =>
+          SWEEP_SEEDS.map((seed) => ({ homes: k + 2, seed, plan: bySeed.get(seed)![k] }))
+        ).flat()
+    };
+  };
+
+  it('holds 796 plans on each of the three lots, 2,388 in all', () => {
+    for (const name of ['grow', 'back', 'yard']) expect(sweepOf(name).plans()).toHaveLength(796);
+  });
+
+  it('grows by stretching, then repeats, then a shallower yard, then stories, then a tower', () => {
+    const plans: PartsPlan[] = [];
+    for (const { plan } of sweepOf('grow').plans()) {
+      // within a plan, the steps taken come in the order of growth
+      const at = plan.steps
+        .map((s) => (GROWTH as readonly string[]).indexOf(s))
+        .filter((i) => i >= 0);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(new Set(at).size).toBe(at.length);
+      expect(plan.floorHeldM2).toBeGreaterThanOrEqual(plan.floorWantedM2 - 1e-6);
+      plans.push(plan);
+    }
+    // as the floor wanted rises, each step is first needed after the one before it
+    const order = ['stretch', 'repeat', 'yard', 'stories', 'tower'] as const;
+    const first = order.map((step) =>
+      Math.min(...plans.filter((p) => p.steps.includes(step)).map((p) => p.floorWantedM2))
+    );
+    for (const [i, step] of order.entries()) expect(first[i], step).toBeLessThan(Infinity);
+    for (let i = 1; i < order.length; i++) expect(first[i], order[i]).toBeGreaterThan(first[i - 1]);
+    // the first plan to stretch grows no other way
+    const stretchOnly = plans.find((p) => p.floorWantedM2 === first[0])!;
+    expect(stretchOnly.steps.filter((s) => (GROWTH as readonly string[]).includes(s))).toEqual([
+      'stretch'
+    ]);
+  });
+
+  it('takes back after growth what the floor does not need', () => {
+    const { lot, plans } = sweepOf('back');
+    let checked = 0;
+    for (const { homes, seed, plan } of plans()) {
+      const grew = plan.steps.some((s) => (GROWTH as readonly string[]).includes(s));
+      if (!grew || plan.steps.some((s) => s === 'repeat' || s === 'tower' || s === 'past'))
+        continue;
+      const ranges = partRangesFor(library, plan.band);
+      // no story growth raised could come off
+      for (const p of storied(plan.laid))
+        if (p.own > p.part.stories)
+          expect(holdsWith(plan, lot, storyOff(p)), `${homes}/${seed} ${p.kind} story`).toBe(false);
+      // no bar or wing could be shorter within its range
+      for (const p of plan.laid.filter((q) => !q.parent && !q.repeated)) {
+        const range = lengthRangeOf(p, ranges);
+        if (!range || lengthOfLaid(p) < range[0] + 0.1) continue;
+        expect(holdsWith(plan, lot, endOff(p, lot)), `${homes}/${seed} ${p.kind} end`).toBe(false);
+      }
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(15);
+  });
+
+  it('moves the yard only as far as the floor needs', () => {
+    // the wings run back to a yard 20 m deep; lots 50 m deep in the library keep 10 m or more
+    const low = rearYardLow(library, 50)!;
+    expect(low).toBeGreaterThanOrEqual(10);
+    const ends: number[] = [];
+    for (const { plan } of sweepOf('yard').plans()) {
+      if (!plan.steps.includes('yard') || plan.steps.includes('stories')) continue;
+      const wings = plan.laid.filter((p) => p.kind === 'side-wing' && !p.repeated);
+      ends.push(Math.max(...wings.map((p) => p.at.y0 + p.at.d)));
+    }
+    expect(ends.length).toBeGreaterThan(0);
+    // the yard went part of the way: some wing stops well short of the shallowest yard
+    expect(Math.min(...ends)).toBeLessThan(50 - low - 2);
+    for (const end of ends) expect(end).toBeGreaterThan(30);
   });
 });

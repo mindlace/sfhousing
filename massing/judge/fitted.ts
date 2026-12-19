@@ -1,4 +1,5 @@
 import { storiesOf } from '../geom/grid';
+import { simplifyToDetail, solidsToMassing, type Massing, type Solid } from '../geom/massing';
 import { area } from '../geom/rings';
 import { rngFor, type Rng } from '../lib/rng';
 import {
@@ -8,7 +9,9 @@ import {
   type MeasureId,
   type Measures
 } from '../measures';
-import type { RealBuilding } from '../population/types';
+import { meshSolids } from '../mesh/flatten';
+import type { ModelMesh } from '../mesh/types';
+import type { BandIndex, Lot, RealBuilding } from '../population/types';
 
 /** Every fit carries the ids of the buildings it was fitted on. */
 export interface Fitted {
@@ -35,6 +38,31 @@ export interface FloorPerHome extends Fitted {
 export interface FloorPerHomeBands extends Fitted {
   p5: number[];
   p95: number[];
+}
+
+/** Floor per home (m2 a home), the low and high of a range. */
+export interface FloorPerHomeRange {
+  lowM2: number;
+  highM2: number;
+}
+
+/**
+ * The library's 5th to 95th percentile of floor per home in a band: the range the judge's guard
+ * reads (`outsideFloorPerHomeRange`) and the layout strategy fits into.
+ */
+export const floorPerHomeRange = (
+  bands: FloorPerHomeBands,
+  band: BandIndex
+): FloorPerHomeRange => ({ lowM2: bands.p5[band], highM2: bands.p95[band] });
+
+/** Floor per home outside the band's range (`floorPerHomeRange`). */
+export function outsideFloorPerHomeRange(
+  perHomeM2: number,
+  band: BandIndex,
+  bands: FloorPerHomeBands
+): boolean {
+  const { lowM2, highM2 } = floorPerHomeRange(bands, band);
+  return perHomeM2 < lowM2 || perHomeM2 > highM2;
 }
 
 /**
@@ -280,7 +308,7 @@ export function fitNearCopy(
   let vectors = rows;
   if (!vectors) {
     const curve = fitFloorPerHome(buildings);
-    vectors = buildings.map((b) => measureVector(measureReal(b, curve), DISTANCE_MEASURES));
+    vectors = buildings.map((b) => realDistanceVector(b, curve));
   }
   if (vectors.length !== buildings.length)
     throw new Error(`${vectors.length} rows for ${buildings.length} buildings`);
@@ -323,3 +351,62 @@ export function measureReal(b: RealBuilding, curve: FloorPerHome): Measures {
   }
   return { ...shape, logHomes: Math.log(Math.max(1, homesWanted(b, curve))) };
 }
+
+/** A real building's DISTANCE_MEASURES vector, with the homes the curve asks for it. */
+export const realDistanceVector = (b: RealBuilding, curve: FloorPerHome): Float64Array =>
+  measureVector(measureReal(b, curve), DISTANCE_MEASURES);
+
+/** The DISTANCE_MEASURES vector of a building's measures. */
+export const distanceVectorOf = (measures: Measures): Float64Array =>
+  measureVector(measures, DISTANCE_MEASURES);
+
+/** A massing's DISTANCE_MEASURES vector on a lot with its homes (`measureBuilding`). */
+export const massingDistanceVector = (m: Massing, lot: Lot, homes: number): Float64Array =>
+  distanceVectorOf(measureBuilding(m, lot, homes));
+
+/** The massing the judge reads of a strategy's solids: `solidsToMassing`, then the detail level. */
+export const massingOfSolids = (solids: Solid[]): Massing =>
+  simplifyToDetail(solidsToMassing(solids));
+
+/**
+ * The massing the judge reads of a mesh on a lot: flattened to solids (`meshSolids`) and read as
+ * any solids are (`massingOfSolids`). The run, and so every guard, and the layout strategy's copy
+ * test read a mesh through it.
+ */
+export const judgedMassingOf = (mesh: ModelMesh, lot: Lot): Massing =>
+  massingOfSolids(meshSolids(mesh, lot));
+
+/** The tables the near-copy test reads, all of a library's. */
+export interface NearCopyTables {
+  floorPerHome: FloorPerHome;
+  scaler: Scaler;
+  nearCopy: NearCopy;
+}
+
+/**
+ * The near-copy test: two DISTANCE_MEASURES vectors closer than the library's near-copy
+ * distance. The judge's near-copies guard (`score.ts`) and the layout strategy both call it.
+ */
+export const nearCopyBetween = (
+  a: Float64Array,
+  b: Float64Array,
+  tables: Pick<NearCopyTables, 'scaler' | 'nearCopy'>
+): boolean => distanceBetween(a, b, tables.scaler) < tables.nearCopy.distance;
+
+/**
+ * Whether a massing on a lot, with its homes, is a near copy of one real building: the guard's
+ * test (`nearCopyBetween`) on the massing measured as the guard measures a simulated building
+ * and the building measured as the guard measures the library's.
+ */
+export const nearCopyOfBuilding = (
+  m: Massing,
+  lot: Lot,
+  homes: number,
+  b: RealBuilding,
+  tables: NearCopyTables
+): boolean =>
+  nearCopyBetween(
+    massingDistanceVector(m, lot, homes),
+    realDistanceVector(b, tables.floorPerHome),
+    tables
+  );

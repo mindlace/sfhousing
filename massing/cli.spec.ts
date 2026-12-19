@@ -1,7 +1,7 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CannotRun } from './lib/cannot-run';
 
 vi.mock('./population/build', () => ({
@@ -13,7 +13,18 @@ vi.mock('./population/build', () => ({
   writeSample: vi.fn()
 }));
 
-const { main, picksSets, reportRefusal } = await import('./cli');
+const {
+  MESH_MODELS_DIR,
+  main,
+  modelsServedAt,
+  picksSets,
+  readRuns,
+  reportRefusal,
+  roundTripReport
+} = await import('./cli');
+const { syntheticPopulation } = await import('./test/fixtures');
+const { runFileName } = await import('./judge/run-files');
+const { STRATEGIES } = await import('./strategies/registry');
 
 describe('the massing judge command line', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -25,6 +36,120 @@ describe('the massing judge command line', () => {
     for (const command of ['build', 'score', 'pairs', 'proof', 'imagery']) {
       expect(text).toContain(command);
     }
+  });
+
+  it('exits 2 for mesh with no way, no lot or a way it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['mesh'])).toBe(2);
+    expect(await main(['mesh', 'refit'])).toBe(2);
+    expect(await main(['mesh', 'nope', 'L0001'])).toBe(2);
+    expect(await main(['mesh', 'copy', '--bad'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('mesh takes: <strategy|copy|round-trip> <lot>...');
+    expect(text).toContain('no way named nope');
+  });
+
+  it('writes meshes under static/ and names them by the path the dev server serves', () => {
+    const dir = join(MESH_MODELS_DIR, 'layout-volume');
+    expect(dir).toBe(join(import.meta.dirname, '..', 'static', 'massing-models', 'layout-volume'));
+    expect(modelsServedAt(dir)).toBe('/massing-models/layout-volume');
+  });
+
+  it('exits 2 for sides with no subcommand, a missing reader or an unknown sheet', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['sides'])).toBe(2);
+    expect(await main(['sides', 'report', 'x-sheet.json'])).toBe(2);
+    expect(await main(['sides', 'sheet', '--seed', 'a'])).toBe(2);
+    expect(await main(['sides', 'report', 'no-such-sheet.json', '--reader', 'r'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('sides takes: sheet');
+    expect(text).toContain('no sides sheet named no-such-sheet.json');
+  });
+
+  it('exits 2 for a flair flag it does not know or one with no value', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['flair', '--bad'])).toBe(2);
+    expect(await main(['flair', '--run'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('flair [--run');
+  });
+
+  it('refuses --write-report with --group, and a group out of range', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', '--group', '0', '--write-report'])).toBe(2);
+    expect(await main(['score', '--group', '7'])).toBe(2);
+    expect(err).toHaveBeenCalledTimes(2);
+    err.mockRestore();
+  });
+
+  it('refuses --reuse with an unknown strategy before loading anything', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', 'nope', '--reuse'])).toBe(2);
+    expect(err).toHaveBeenCalled();
+  });
+
+  it('exits 2 for a roundtrip flag it does not know or a group out of range', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['roundtrip', '--bad'])).toBe(2);
+    expect(await main(['roundtrip', '--group', '7'])).toBe(2);
+    expect(await main(['roundtrip', '--stage', 'volume'])).toBe(2);
+    expect(err).toHaveBeenCalledTimes(3);
+  });
+
+  // the round trip report of the synthetic population with no run file, made once for two tests
+  const pop = syntheticPopulation();
+  let empty: { code: number; text: string };
+  beforeAll(() => {
+    const lines: string[] = [];
+    const dir = mkdtempSync(join(tmpdir(), 'roundtrip-'));
+    try {
+      const code = roundTripReport(pop, dir, undefined, (l) => lines.push(l));
+      empty = { code, text: lines.join('\n') };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('prints the round trip beside refit and the gate, scoring refit when it has no run file', () => {
+    const { code, text } = empty;
+    expect([0, 1]).toContain(code);
+    expect(text).toContain('| Band | Round trip | Refit |');
+    expect(text).toContain('| All bands |');
+    expect(text).toContain('builds:');
+    expect(text).toMatch(/round trip gate: (passed|failed)/);
+    expect(code).toBe(text.includes('round trip gate: failed') ? 1 : 0);
+  });
+
+  it('scores refit again from its stored run: the stored score is never printed', async () => {
+    const { refit } = await import('./strategies/refit');
+    const { runStrategy } = await import('./judge/run');
+    const { scoreRun } = await import('./judge/score');
+    const { writeJsonGz } = await import('./lib/gz');
+    const run = runStrategy(pop, refit, 0);
+    const fresh = scoreRun(pop, run);
+    const stale = JSON.parse(JSON.stringify(fresh));
+    stale.tellingApart.headline.estimate = 0.01;
+    stale.tellingApart.byBand = stale.tellingApart.byBand.map((i: object) => ({
+      ...i,
+      estimate: 0.01
+    }));
+    const dir = mkdtempSync(join(tmpdir(), 'roundtrip-stale-'));
+    try {
+      writeJsonGz(join(dir, runFileName(refit)), { run, score: stale });
+      const lines: string[] = [];
+      roundTripReport(pop, dir, undefined, (l) => lines.push(l));
+      const overall = lines.find((l) => l.startsWith('| All bands |')) ?? '';
+      const printed = overall.split('|')[3].trim();
+      expect(printed).toBe(fresh.tellingApart.headline.estimate.toFixed(2));
+      expect(printed).not.toBe('0.01');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('prints the lots that gave nothing and the rear yards skipped', () => {
+    expect(empty.text).toContain('gave nothing');
+    expect(empty.text).toContain('rear yards skipped');
+    expect(empty.text).toContain('outline fallbacks');
   });
 
   it('exits 2 for imagery without look and a tile index', async () => {
@@ -93,21 +218,102 @@ describe('the massing judge command line', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['score', 'refit', '--write-report'])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
-      '--write-report needs every strategy scored (today refit pieces parts): ' +
+      '--write-report needs every strategy scored (today refit pieces parts layout-volume): ' +
         'the report would hold refit alone and replace the committed one'
     );
     expect(reportRefusal(['parts', 'today'])).toBe(
-      '--write-report needs every strategy scored (today refit pieces parts): ' +
+      '--write-report needs every strategy scored (today refit pieces parts layout-volume): ' +
         'the report would hold today parts alone and replace the committed one'
     );
-    // none named is every strategy; all four named, in any order, is too
+    // none named is every strategy; all five named, in any order, is too
     expect(reportRefusal([])).toBeNull();
-    expect(reportRefusal(['parts', 'pieces', 'refit', 'today'])).toBeNull();
+    expect(reportRefusal(['layout-volume', 'parts', 'pieces', 'refit', 'today'])).toBeNull();
   });
 
   it('exits 2 when --checks has no value', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['proof', '--checks'])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--checks needs a value');
+  });
+
+  it('refuses proof --file without check 4', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['proof', '--checks', '1', '--file', 'x.json'])).toBe(2);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it('exits 2 when proof --file has no value', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['proof', '--checks', '4', '--file'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--file needs a value');
+    err.mockRestore();
+  });
+
+  it('exits 2 for a pairs keep flag it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['pairs', 'keep', '--rejudge', '--fast'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('pairs keep takes');
+    err.mockRestore();
+  });
+
+  it('exits 2 for spot and pairs flags it does not take, before loading anything', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const argv of [
+      ['spot'],
+      ['spot', 'sheet'],
+      ['spot', 'sheet', 'nope'],
+      ['spot', 'sheet', 'refit', '--group', '9'],
+      ['spot', 'sheet', 'refit', '--fast'],
+      ['spot', 'pictures'],
+      ['spot', 'take'],
+      ['spot', 'take', 'set.json', '--reader', 'x'],
+      ['spot', 'take', 'set.json', 'file.txt'],
+      ['spot', 'take', 'set.json', '--reader', 'x', '--fast', 'file.txt'],
+      ['spot', 'leads'],
+      ['spot', 'leads', 'set.json'],
+      ['spot', 'leads', 'set.json', '--reader', 'x', 'extra'],
+      ['pairs', '--new', '--per-strategy', '15'],
+      ['pairs', '--new', '--strategies', 'nope'],
+      ['pairs', '--per-strategy', '20']
+    ])
+      expect(await main(argv)).toBe(2);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it('reads only the run files of the strategies named', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-runs-'));
+    try {
+      expect(() => readRuns(dir, ['refit'])).toThrow(/no refit run/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('exits 2 for --new with a --file that exists', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const dir = mkdtempSync(join(tmpdir(), 'massing-set-'));
+    try {
+      const file = join(dir, 'set.json');
+      writeFileSync(file, '{}');
+      expect(await main(['pairs', '--new', '--file', file])).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('do not go with');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('names the strategy and its run file when a run is missing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-runs-'));
+    try {
+      expect(() => readRuns(dir)).toThrow(CannotRun);
+      expect(() => readRuns(dir)).toThrow(
+        `no today run for these measures (${runFileName(STRATEGIES[0])} in ${dir}): ` +
+          'run npx tsx massing/cli.ts score'
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

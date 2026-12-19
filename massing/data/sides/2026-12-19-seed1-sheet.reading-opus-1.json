@@ -1,0 +1,359 @@
+{
+  "sheet": "2026-12-19-seed1-sheet.json",
+  "reader": "opus-1",
+  "model": "claude-opus-5-5",
+  "read": "2026-12-19T08:55:29.583Z",
+  "lots": [
+    {
+      "lot": "lot-1",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-2",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-3",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-4",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-5",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-6",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-7",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-8",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-9",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-10",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-11",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-12",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-13",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-14",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-15",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-16",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-17",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-18",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-19",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-20",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-21",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-22",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-23",
+      "wrong": [
+        {
+          "side": 2,
+          "label": "side"
+        },
+        {
+          "side": 8,
+          "label": "side"
+        },
+        {
+          "side": 14,
+          "label": "side"
+        }
+      ],
+      "note": "streets on opposite ends (S10/S6 top, S12 bottom), so the lot has no rear"
+    },
+    {
+      "lot": "lot-24",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-25",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-26",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-27",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-28",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-29",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-30",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-31",
+      "wrong": [
+        {
+          "side": 3,
+          "label": "side"
+        }
+      ],
+      "note": "through lot with streets at S1 and S5, so no rear"
+    },
+    {
+      "lot": "lot-32",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-33",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-34",
+      "wrong": [
+        {
+          "side": 4,
+          "label": "side"
+        }
+      ],
+      "note": "tiny jog in the left side wall of a through lot, not a rear"
+    },
+    {
+      "lot": "lot-35",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-36",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-37",
+      "wrong": [
+        {
+          "side": 3,
+          "label": "side"
+        }
+      ],
+      "note": "streets at S1 (top) and S5 (bottom) on opposite ends, so no rear"
+    },
+    {
+      "lot": "lot-38",
+      "wrong": [
+        {
+          "side": 4,
+          "label": "side"
+        },
+        {
+          "side": 8,
+          "label": "side"
+        }
+      ],
+      "note": "through lot with streets at S6 and S2, so no rear"
+    },
+    {
+      "lot": "lot-39",
+      "wrong": [
+        {
+          "side": 4,
+          "label": "side"
+        },
+        {
+          "side": 8,
+          "label": "side"
+        }
+      ],
+      "note": "through lot with streets at S2 and S6, so no rear"
+    },
+    {
+      "lot": "lot-40",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-41",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-42",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-43",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-44",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-45",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-46",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-47",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-48",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-49",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-50",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-51",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-52",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-53",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-54",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-55",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-56",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-57",
+      "wrong": [
+        {
+          "side": 2,
+          "label": "rear"
+        }
+      ],
+      "note": "long diagonal step in the back boundary between S1 and S3, facing the same back neighbour"
+    },
+    {
+      "lot": "lot-58",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-59",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-60",
+      "wrong": [],
+      "note": ""
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import type { Pt } from '../geom/frame';
 import type { HeightGrid } from '../geom/grid';
-import type { Lot } from '../population/types';
+import type { MeasuredLot } from '../population/types';
 import { segmentDistance } from './raster';
 import { PART_RULES } from './rules';
 import type { PartKind } from './types';
@@ -40,7 +40,7 @@ export interface CutState {
   assign: (part: number, k: number, from: number, to: number) => void;
 }
 
-export function cutState(g: HeightGrid, lot: Lot): CutState {
+export function cutState(g: HeightGrid, lot: MeasuredLot): CutState {
   const cells = g.nx * g.ny;
   let maxStories = 1;
   let builtCount = 0;

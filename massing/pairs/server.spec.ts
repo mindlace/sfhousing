@@ -1,20 +1,23 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BANDS } from '../population/types';
 import type { StrategyRun } from '../judge/run';
 import { pairView, silhouetteSvg } from './draw';
 import { pairForms, type PicksFile } from './select';
 import {
   fooledByStrategy,
+  formsFromJudged,
+  formsFromRuns,
   handlePairs,
   newPicksPath,
   openPicks,
   readPicks,
   type PairsState
 } from './server';
-import { pairsFixture, simulatedOn, STRATEGY_IDS } from './test-runs';
+import { judgedPathFor, keepJudged, readJudged } from './judged';
+import { pairsFixture, scoresOf, simulatedOn, STRATEGY_IDS } from './test-runs';
 
 const { pop, runs } = pairsFixture();
 const RUN = `${pop.key}-measures0-0`;
@@ -23,10 +26,27 @@ const MADE = '2026-12-17';
 let dir: string;
 let state: PairsState;
 
+const neighbourhoodOf = (lotId: string): string =>
+  pop.buildings.find((b) => b.id === lotId)?.lot.neighbourhood ?? '';
+const stateFor = (file: string): PairsState => ({
+  file,
+  formsOf: formsFromRuns(pop, runs),
+  neighbourhoodOf
+});
+
 const get = (url: string) => handlePairs({ method: 'GET', url, body: '' }, state);
 const pick = (pair: string, choice: string) =>
   handlePairs(
     { method: 'POST', url: '/pick', body: new URLSearchParams({ pair, choice }).toString() },
+    state
+  );
+const pickWhy = (pair: string, choice: string, reason: string) =>
+  handlePairs(
+    {
+      method: 'POST',
+      url: '/pick',
+      body: new URLSearchParams({ pair, choice, reason }).toString()
+    },
     state
   );
 const picks = (): PicksFile => readPicks(state.file);
@@ -38,9 +58,11 @@ const svgsOf = (body: string): string[] => body.match(/<svg[\s\S]*?<\/svg>/g) ??
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'pairs-'));
-  state = { file: join(dir, 'picks.json'), pop, runs };
+  state = stateFor(join(dir, 'picks.json'));
   openHere();
 });
+
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('the blind pairs page', () => {
   it('hides lot, address and strategy until the 40th pick', () => {
@@ -122,7 +144,7 @@ describe('the blind pairs page', () => {
   it('resumes after the last saved pick and reveals only after 40', () => {
     const file = picks();
     for (let k = 0; k < 3; k++) pick(file.pairs[k].id, 'left');
-    state = { file: state.file, pop, runs };
+    state = stateFor(state.file);
     expect(get('/').body).toContain('Pair 4 of 40');
     for (let k = 3; k < 39; k++) pick(file.pairs[k].id, 'right');
     expect(get('/').body).toContain('Pair 40 of 40');
@@ -230,6 +252,47 @@ describe('the blind pairs page', () => {
     expect(newPicksPath(join(dir, 'empty'), MADE)).toBe(
       join(dir, 'empty', `${MADE}-building-boxes.json`)
     );
+  });
+
+  it('keeps a reason with the pick and shows it after the last pair', () => {
+    pickWhy('pair-1', 'left', 'roof boxes');
+    expect(picks().picks[0]).toEqual({ pair: 'pair-1', choice: 'left', reason: 'roof boxes' });
+    expect(get('/').body).toContain('name="reason"');
+    expect(get('/').body).toContain('maxlength="200"');
+    for (const p of picks().pairs.slice(1)) pick(p.id, 'right');
+    expect(get('/').body).toContain('roof boxes');
+  });
+
+  it('keeps a pick with no reason as it was, and the reason on one line', () => {
+    pickWhy('pair-1', 'left', '   ');
+    expect(picks().picks[0]).toEqual({ pair: 'pair-1', choice: 'left' });
+    pickWhy('pair-1', 'right', 'a\n  b');
+    expect(picks().picks[0]).toEqual({ pair: 'pair-1', choice: 'right', reason: 'a b' });
+  });
+
+  it('opens an existing set from its kept forms without the runs', () => {
+    keepJudged({
+      picksFile: state.file,
+      pop,
+      runs,
+      scores: scoresOf(pop, runs),
+      measuresKey: 'measures0',
+      seed: 0,
+      commit: 'abc'
+    });
+    const kept = {
+      ...state,
+      formsOf: formsFromJudged(readJudged(judgedPathFor(state.file), picks(), state.file))
+    };
+    const page = handlePairs({ method: 'GET', url: '/', body: '' }, kept);
+    expect(page.status).toBe(200);
+    expect(svgsOf(page.body)).toEqual(svgsOf(get('/').body));
+  });
+
+  it('refuses a reason over 200 characters', () => {
+    expect(pickWhy('pair-1', 'left', 'x'.repeat(201)).status).toBe(400);
+    expect(picks().picks).toHaveLength(0);
+    expect(pickWhy('pair-1', 'left', 'x'.repeat(200)).status).toBe(303);
   });
 
   it('answers other paths and methods without naming anything', () => {
