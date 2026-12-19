@@ -57,10 +57,16 @@ export function unmatchedEdges(mesh: ModelMesh): number {
 }
 
 /**
- * Pairs of triangles on one plane, facing the same way, that overlap in more than 1 cm². Two
- * facing opposite ways are a zero-width fin where a slit pinches the mesh, counted by `pinched`.
+ * Pairs of triangles on one plane that overlap in more than 1 cm²: a face lying on another.
+ * By default two facing opposite ways count too (one part's wall inside another's face, each
+ * closed on its own, which the edge counts miss). With `oppositeFacing: false` only pairs
+ * facing the same way count: a mesh made again from a flattened one carries zero-width fins where
+ * a slit pinches it, facing opposite ways and counted by `pinched` instead.
  */
-export function coplanarOverlaps(mesh: ModelMesh): number {
+export function coplanarOverlaps(
+  mesh: ModelMesh,
+  { oppositeFacing = true }: { oppositeFacing?: boolean } = {}
+): number {
   const planes = new Map<string, { flat: Ring; box: number[] }[]>();
   for (const { at } of trianglesOf(mesh)) {
     const [a, b, c] = at;
@@ -79,7 +85,7 @@ export function coplanarOverlaps(mesh: ModelMesh): number {
     const unit = n.map((v) => (sign * v) / length);
     const offset = unit[0] * a[0] + unit[1] * a[1] + unit[2] * a[2];
     const normalKey = unit.map((v) => Math.round(v * 1000)).join(',');
-    const planeKey = `${normalKey}|${Math.round(offset * 100)}|${sign}`;
+    const planeKey = `${normalKey}|${Math.round(offset * 100)}${oppositeFacing ? '' : `|${sign}`}`;
     // project along the dominant axis
     const drop = unit.map(Math.abs).indexOf(Math.max(...unit.map(Math.abs)));
     const keep = [0, 1, 2].filter((k) => k !== drop);

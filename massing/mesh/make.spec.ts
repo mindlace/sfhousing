@@ -219,6 +219,28 @@ describe('meshOfPrisms', () => {
     );
   });
 
+  it('counts a wall lying inside the wall of another part, facing the other way', () => {
+    // two parts each closed on their own, the second's wall on x = 10 inside the first's
+    const first = meshOfPrisms([
+      { rings: [rect(0, 0, 10, 10)], bottomM: 0, topM: 6, partIndex: 0 }
+    ]);
+    const second = meshOfPrisms([
+      { rings: [rect(10, 2, 14, 8)], bottomM: 0, topM: 3, partIndex: 0 }
+    ]);
+    const together = {
+      positions: new Float32Array([...first.positions, ...second.positions]),
+      normals: new Float32Array([...first.normals, ...second.normals]),
+      indices: new Uint32Array([
+        ...first.indices,
+        ...Array.from(second.indices, (i) => i + first.positions.length / 3)
+      ])
+    };
+    expect(openEdges(together)).toBe(0);
+    expect(unmatchedEdges(together)).toBe(0);
+    expect(coplanarOverlaps(together)).toBeGreaterThan(0);
+    expect(coplanarOverlaps(together, { oppositeFacing: false })).toBe(0);
+  });
+
   it('is empty for no prisms', () => {
     const mesh = meshOfPrisms([]);
     expect(triangleCount(mesh)).toBe(0);

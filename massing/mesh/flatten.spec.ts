@@ -86,7 +86,9 @@ describe('real outlines', () => {
       );
       const mesh = meshOfPrisms(columns);
       expect(unmatchedEdges(mesh), b.id).toBe(0);
-      expect(coplanarOverlaps(mesh), b.id).toBe(0);
+      // same-facing only: a sample that pinches (a slit in its ground) has zero-width fins
+      // facing opposite ways, which `meshOfPrismsChecked` reports as `pinched`
+      expect(coplanarOverlaps(mesh, { oppositeFacing: false }), b.id).toBe(0);
       const want = floorOf(cleanSolids(prismsToSolids(columns), b.lot.rings));
       const got = floorOf(meshSolids(toModelSpace(mesh, b.lot), b.lot));
       expect(Math.abs(got / want - 1), b.id).toBeLessThan(0.005);
