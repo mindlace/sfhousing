@@ -110,9 +110,9 @@ const BLOCK_W_M = 100;
  * each layer's fixed draw cost (luma's uniforms, about 0.2 ms at 4x CPU) adds up: 500 m squares
  * (575 cells) gave a p95 of 67 ms against the 16.7 ms bar. At 4x CPU, desktop playback, 1.5 km
  * cells (61 drawn) gave 50 ms and 3 km cells (28) 34 ms, beside the simulation's own citywide
- * playback at 50 to 51 ms; at full speed 3 km stays at 9 to 10 ms (2026-12-17, M5 Pro). Installs
- * close at MAX_PARTS_PER_SLICE parts, so 3 km cells keep the 50 ms frame gap
- * (docs/dev/map-perf.md "History scale cases").
+ * playback at 50 to 51 ms; at full speed 3 km stays at 9 to 10 ms (2026-12-17, M5 Pro). The
+ * hand-over steps close on bytes (HANDOVER_BYTES_PER_STEP), so 3 km cells keep the 50 ms frame
+ * gap (docs/dev/map-perf.md "History scale cases").
  */
 export const HISTORY_CELL_M = 3000;
 /** One lot in this many is large and curved (a Mission Bay site). */

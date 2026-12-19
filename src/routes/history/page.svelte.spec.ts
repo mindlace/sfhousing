@@ -158,9 +158,11 @@ describe('/history', () => {
     await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Replay');
     expect(callsOf('setTime')).toEqual([[RECORD_DAY]]);
     await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
-    // The map's input, once: bars off, the update, the looks, the day, the hide lots.
+    // The map's input, once: bars off, the update, the looks, the slots, the day, the hide lots.
     expect(callsOf('setBarMode')).toEqual([['off']]);
     expect(callsOf('setLotLooks')).toHaveLength(1);
+    // The slots' projects, so a project model stands in for every slot of its project.
+    expect(callsOf('setSlotProjects')).toEqual([[historyFeed(file).slotOf]]);
     expect(callsOf('setTime')).toEqual([[RECORD_DAY]]);
     expect(stub.props.historyLots).toEqual(historyFeed(file).hideLots);
     await expect.element(page.getByTestId('history-status')).not.toBeInTheDocument();

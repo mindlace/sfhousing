@@ -1622,7 +1622,9 @@ test('the eraser outlines painted lots, only while chosen', async ({ isMobile, p
 
 // ---- live preview while painting (sim-ux plan 3, Task 4) ---------------------------------------
 
-const isPreviewLayer = (ids: string[]) => ids.some((id) => id.startsWith('sim-feedback-'));
+/** The mesh layer's paint preview: its opacity and whether its mesh is drawn. */
+const meshPreview = (page: Page) =>
+  page.evaluate(() => (window as Win).__sfhMap!.simPreview() ?? { opacity: 0, drawn: false });
 
 /**
  * Starts a drag across fixture-0's parcel row and holds it mid-stroke (a mouse on desktop, one
@@ -1663,12 +1665,13 @@ test('a Paint drag shows live buildings under the brush, fading on release', asy
 
   const release = await holdDrag(page, isMobile);
   await expect.poll(() => simPreview(page)).toBe('live');
-  expect(isPreviewLayer(await deckIds(page))).toBe(true);
+  await expect.poll(() => meshPreview(page)).toEqual({ opacity: 1, drawn: true });
   await release();
 
   await expect.poll(() => simPreview(page)).toBe('fading');
+  await expect.poll(async () => (await meshPreview(page)).opacity).toBeLessThan(1);
   await expect.poll(() => simPreview(page)).toBe('none');
-  expect(isPreviewLayer(await deckIds(page))).toBe(false);
+  await expect.poll(() => meshPreview(page)).toEqual({ opacity: 0, drawn: false });
   await expect.poll(() => paintedAreas(page)).toBe(1);
 });
 
@@ -1690,7 +1693,7 @@ test('an Erase drag shows no buildings', async ({ isMobile, page }) => {
   const seen = await frames(page);
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.every((s) => s.preview === 'none')).toBe(true);
-  expect(isPreviewLayer(await deckIds(page))).toBe(false);
+  expect(await meshPreview(page)).toEqual({ opacity: 0, drawn: false });
 });
 
 test('hovering a building shows its allowed and buildable stories', async ({ isMobile, page }) => {

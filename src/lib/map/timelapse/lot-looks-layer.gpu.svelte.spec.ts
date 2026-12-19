@@ -6,7 +6,6 @@ import { Deck, MapView, type Layer, type MapViewState } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import { LotLooksLayer } from './lot-looks-layer';
 import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
-import { SAND_DOT_STEP_M } from './sand-dots-extension';
 import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry } from './lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './lot-looks-layer';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
@@ -22,7 +21,7 @@ import {
 } from '../types';
 import { lotLooksOf, ringMean, squareLot, type Ring } from '../test/lot-looks';
 import type { Day } from '$lib/timelapse/time';
-import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
+import { M_PER_DEG_LNG } from '$lib/plan/geometry';
 
 const CW = 128;
 const CH = 128;
@@ -240,7 +239,7 @@ describe('LotLooksLayer on the GPU', () => {
   );
 
   it.each(['light', 'dark'] as const)(
-    'draws tape, sand and slab in their colours (%s)',
+    "draws the tape and the slab's edge in their colours; the sand and the slab are the mesh's (%s)",
     async (theme) => {
       await zoomTo(16);
       // Three 24 m lots across the canvas (0.94 m a px at z16: about 25 px each).
@@ -277,77 +276,19 @@ describe('LotLooksLayer on the GPU', () => {
       expect(blend).toBeLessThan(yellow + dark);
       expect(check('tape middle', at(ringMean(tape)), BG)).toBe('tape middle: ok');
 
-      // Sand: at z16 the dots are 2.3 px apart, faded into the sand so they cannot shimmer.
-      const sandC = tok(theme, 'look-sand');
-      const dotC = tok(theme, 'look-sand-dot');
-      const [sx0, sy0] = px(sand[1]); // north-west
-      const [sx1, sy1] = px(sand[3]); // south-east
-      let inside = 0;
-      for (const [x, y, c] of pixels()) {
-        if (x < sx0 + 2 || x > sx1 - 2 || y < sy0 + 2 || y > sy1 - 2) continue;
-        inside++;
-        expect(dist(c, sandC), `sand at ${x},${y}`).toBeLessThan(0.25 * dist(sandC, dotC));
-      }
-      expect(inside).toBeGreaterThan(300);
+      // The sand and the slab's fill: the mesh layer's, so deck draws nothing in the lot.
+      expect(check('sand middle', at(ringMean(sand)), BG)).toBe('sand middle: ok');
 
-      // Slab: a flat grey lot with its edge line.
+      // Slab: its edge line, and nothing of deck's in its middle.
       const [ex] = px(slab[0]);
       const mid = ringMean(slab);
-      expect(check('slab middle', at(mid), tok(theme, 'look-stalled'))).toBe('slab middle: ok');
+      expect(check('slab middle', at(mid), BG)).toBe('slab middle: ok');
       expect(check('slab edge', readAt(ex, px(mid)[1]), tok(theme, 'look-stalled-edge'))).toBe(
         'slab edge: ok'
       );
 
       render(100, theme);
       expect(drawnBox()).toBeNull();
-      expect(errors).toEqual([]);
-    }
-  );
-
-  it.each(['light', 'dark'] as const)(
-    "lays the sand's dots from the record's anchor, 2.2 m apart and staggered (%s)",
-    async (theme) => {
-      // z17.5: 0.33 m a px, so the dots are 6.6 px apart and a dot is about 2 px across.
-      await zoomTo(17.5);
-      const ring = lotAt(30, 0);
-      // An anchor off the lot's middle: the grid follows the anchor, not the ring.
-      // As LotLooks keeps it: Float32.
-      const anchor: [number, number] = [
-        Math.fround(CENTRE[0] + 0.37 / M_PER_DEG_LNG),
-        Math.fround(CENTRE[1] - 0.61 / M_PER_DEG_LAT)
-      ];
-      const looks = lotLooksOf([{ kind: LOT_LOOK.cleared, ring, from: 0, to: 100, anchor }]);
-      await show(lots(looks, theme));
-      render(50, theme);
-      const sandC = tok(theme, 'look-sand');
-      const dotC = tok(theme, 'look-sand-dot');
-      const step = SAND_DOT_STEP_M;
-      const east = (p: [number, number], m: number, n: number): [number, number] => [
-        p[0] + m / M_PER_DEG_LNG,
-        p[1] + n / M_PER_DEG_LAT
-      ];
-      const isDot = (c: Rgb) => dist(c, dotC) < dist(c, sandC);
-      const got: string[] = [];
-      const want: string[] = [];
-      for (const [m, n, dot] of [
-        [0, 0, true],
-        [step, 0, true],
-        [-2 * step, 0, true],
-        // Rows a step apart, offset by half a step.
-        [step / 2, step, true],
-        [-step / 2, -step, true],
-        [0, 2 * step, true],
-        // Between dots: sand.
-        [step / 2, 0, false],
-        [0, step, false],
-        [step / 4, step / 2, false]
-      ] as [number, number, boolean][]) {
-        const c = at(east(anchor, m, n));
-        got.push(`${m.toFixed(2)},${n.toFixed(2)} ${isDot(c) ? 'dot' : 'sand'}`);
-        want.push(`${m.toFixed(2)},${n.toFixed(2)} ${dot ? 'dot' : 'sand'}`);
-        if (!dot) expect(near(c, sandC), `sand at ${m},${n}`).toBe(true);
-      }
-      expect(got).toEqual(want);
       expect(errors).toEqual([]);
     }
   );
@@ -433,9 +374,11 @@ describe('LotLooksLayer on the GPU', () => {
 
   it("a theme change keeps every sublayer's data and attributes, and redraws the colours", async () => {
     await zoomTo(16);
-    const sand = lotAt(24, 0);
+    const ring = lotAt(24, 0);
+    // The middle of the lot's west edge.
+    const west: [number, number] = [ring[0][0], ringMean(ring)[1]];
     const looks = lotLooksOf([
-      { kind: LOT_LOOK.cleared, ring: sand, from: 0, to: 100 },
+      { kind: LOT_LOOK.before, ring, from: 0, to: 100 },
       { kind: LOT_LOOK.demolition, ring: lotAt(24, -36), from: 0, to: 100 }
     ]);
     const light = lots(looks, 'light');
@@ -461,41 +404,38 @@ describe('LotLooksLayer on the GPU', () => {
       expect(attr, l.id).toBe(windows.get(l.id));
       expect(attr.needsUpdate(), l.id).toBeFalsy();
     }
-    expect(check('dark sand', at(ringMean(sand), 1.1, 1.1), tok('dark', 'look-sand'), 40)).toBe(
-      'dark sand: ok'
-    );
+    expect(check('dark before', at(west), tok('dark', 'look-before'))).toBe('dark before: ok');
     expect(errors).toEqual([]);
   });
 
-  it("picks a cleared lot's record as its project", async () => {
+  it("picks a look's record as its project, only on its days", async () => {
     await zoomTo(16);
-    const before = lotAt(24, -36);
-    const sand = lotAt(24, 0);
+    const ring = lotAt(24, 0);
+    // The middle of the lot's west edge.
+    const [x, y] = px([ring[0][0], ringMean(ring)[1]]);
     const looks = lotLooksOf([
-      { kind: LOT_LOOK.before, ring: before, from: 0, to: 100, projectId: 'p-before' },
       {
-        kind: LOT_LOOK.cleared,
-        ring: sand,
+        kind: LOT_LOOK.before,
+        ring,
         from: 0,
         to: 100,
-        projectId: 'p-cleared',
+        projectId: 'p-before',
         parcelId: '0001001'
       },
       // Out of time: never picked.
-      { kind: LOT_LOOK.slab, ring: sand, from: 200, to: 300, projectId: 'p-later' }
+      { kind: LOT_LOOK.demolition, ring, from: 200, to: 300, projectId: 'p-later' }
     ]);
     await show(lots(looks));
     render(50);
-    const [x, y] = px(ringMean(sand));
-    const hit = deck.pickObject({ x, y, radius: 0 });
+    const hit = deck.pickObject({ x, y, radius: 1 });
     expect(hit?.layer?.id).toBe('timeline-lots');
-    expect(looks.projectId[hit!.index]).toBe('p-cleared');
+    expect(looks.projectId[hit!.index]).toBe('p-before');
     expect(looks.parcelId[hit!.index]).toBe('0001001');
     render(250);
-    const later = deck.pickObject({ x, y, radius: 0 });
+    const later = deck.pickObject({ x, y, radius: 1 });
     expect(looks.projectId[later!.index]).toBe('p-later');
     render(150);
-    expect(deck.pickObject({ x, y, radius: 0 })).toBeNull();
+    expect(deck.pickObject({ x, y, radius: 1 })).toBeNull();
     expect(errors).toEqual([]);
   });
   /** A box standing in for a building or a timeline part: `colour`, from the ground to `topM`. */
@@ -513,7 +453,7 @@ describe('LotLooksLayer on the GPU', () => {
   const floorTop = (n: number) => GROUND_FTF_M + (n - 1) * FTF_M;
 
   it.each(['light', 'dark'] as const)(
-    'draws five concrete floors with lines under a dashed outline of the rest (%s)',
+    "draws five floors' lines under a dashed outline of the rest; the floors are the mesh's (%s)",
     async (theme) => {
       // Looking north at 60 degrees from the south: the south wall faces the camera.
       await zoomTo(17, 60);
@@ -525,27 +465,21 @@ describe('LotLooksLayer on the GPU', () => {
         { kind: LOT_LOOK.unbuilt, ring, from: 0, to: 100, baseM: top5, topM: topOutline }
       ]);
       const blue: Rgb = [0, 0, 255];
-      const green: Rgb = [0, 255, 0];
-      // The boxes are lit: their faces are shades of their colour.
+      // The box is lit: its faces are shades of its colour.
       const blueish = ([r, g, b]: Rgb) => b > 120 && r < 40 && g < 40;
-      const greenish = ([r, g, b]: Rgb) => g > 120 && r < 40 && b < 40;
-      // A building behind the lot (drawn after it) and a low part in front (drawn before it).
+      // A building behind the lot, drawn after it.
       const behind = box('behind', squareLot(CENTRE, 30, -15, -10), 60, blue);
-      const front = box('front', squareLot(CENTRE, 3, -1.5, -46), 8, green);
-      await show(lots(looks, theme), [front], [behind]);
+      await show(lots(looks, theme), [], [behind]);
       render(50, theme);
       const stalled = tok(theme, 'look-stalled');
       const edge = tok(theme, 'look-stalled-edge');
       const wire = tok(theme, 'look-unbuilt');
       const south = ring[0][1];
       const westX = ring[0][0];
-      const midX = (ring[0][0] + ring[3][0]) / 2;
-      // Up the south wall, a third of the way along: an edge line at each floor's top, concrete
-      // between (lit: nearer the concrete than the line), and nothing of the floors above the fifth.
+      // Up the south wall, a third of the way along: an edge line at each floor's top, and deck's
+      // nothing between (the concrete is the mesh layer's): the building behind shows through.
       const col: [number, number] = [westX + (ring[3][0] - westX) / 3, south];
       const isEdge = (c: Rgb) => dist(c, edge) < dist(c, stalled) && dist(c, edge) < dist(c, BG);
-      const isConcrete = (c: Rgb) =>
-        dist(c, stalled) < dist(c, edge) && dist(c, stalled) < dist(c, BG) && !blueish(c);
       const lineAt = (z: number) => {
         const [x, y] = px(col, z);
         return [-1, 0, 1].some((d) => isEdge(readAt(x, y + d)));
@@ -557,8 +491,9 @@ describe('LotLooksLayer on the GPU', () => {
         want.push(`floor ${n} top line`);
         const mid = n === 1 ? floorTop(1) / 2 : (floorTop(n - 1) + floorTop(n)) / 2;
         const [x, y] = px(col, mid);
-        got.push(`floor ${n} middle ${isConcrete(readAt(x, y)) ? 'concrete' : readAt(x, y)}`);
-        want.push(`floor ${n} middle concrete`);
+        const c = readAt(x, y);
+        got.push(`floor ${n} middle ${near(c, BG) || blueish(c) ? 'open' : c}`);
+        want.push(`floor ${n} middle open`);
       }
       // Above the floors, between the roof's far edge and the top ring, the wire is open: the
       // building behind shows through.
@@ -594,25 +529,14 @@ describe('LotLooksLayer on the GPU', () => {
       expect(onTop).toBeGreaterThan(3);
       expect(onTop).toBeLessThan(11);
 
-      // Real solids: the low part in front (drawn before) hides the floors' foot; the floors hide
-      // the building behind (drawn after).
-      const [fx, fy] = px([midX, south - 4.5 / M_PER_DEG_LAT], 7.5);
-      const [, wy] = px([midX, south], 0);
-      expect(fy).toBeLessThan(wy);
-      expect(greenish(readAt(fx, fy)), `front part ${readAt(fx, fy)}`).toBe(true);
-      const [bx, by] = px([midX, south], floorTop(3) - 1.5);
-      expect(isConcrete(readAt(bx, by)), `floors over the building ${readAt(bx, by)}`).toBe(true);
-
       render(100, theme);
-      const [cx, cy] = px(col, floorTop(3) - 1.5);
-      const gone = readAt(cx, cy);
-      expect(near(gone, BG) || blueish(gone), `out of its days the floors go: ${gone}`).toBe(true);
+      expect(lineAt(floorTop(3)), 'out of its days the lines go').toBe(false);
       expect(errors).toEqual([]);
     }
   );
 
   it.each(['light', 'dark'] as const)(
-    'draws a slab under the dashed outline when nothing stands (%s)',
+    "draws the slab's edge under the dashed outline when nothing stands (%s)",
     async (theme) => {
       await zoomTo(18, 50);
       const ring = lotAt(16, 0);
@@ -622,11 +546,10 @@ describe('LotLooksLayer on the GPU', () => {
       ]);
       await show(lots(looks, theme));
       render(50, theme);
-      const stalled = tok(theme, 'look-stalled');
       const edge = tok(theme, 'look-stalled-edge');
       const wire = tok(theme, 'look-unbuilt');
-      // The slab: concrete in the lot's middle.
-      expect(check('slab', at(ringMean(ring)), stalled)).toBe('slab: ok');
+      // The slab's fill is the mesh layer's: deck draws nothing in the lot's middle.
+      expect(check('slab', at(ringMean(ring)), BG)).toBe('slab: ok');
       // Along the slab's south edge: the wire's dashes over the slab's edge, both seen.
       const south = ring[0][1];
       let dash = 0;

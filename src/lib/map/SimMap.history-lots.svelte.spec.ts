@@ -12,7 +12,17 @@ import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
-import type { ParcelSummaryLike, SimMapHandle, SimMapProps } from './types';
+import {
+  LOT_LOOK,
+  type ParcelSummaryLike,
+  type SimMapHandle,
+  type SimMapProps,
+  type TimelinePick
+} from './types';
+import { lotLooksOf, squareLot } from './test/lot-looks';
+import { DAYS, timelineSmall } from './fixtures/timeline-small';
+import { timelineLookups } from './fixtures/timeline-lookups';
+import twoBoxesUrl from './mesh/fixtures/two-boxes.glb?url';
 
 const FIXTURE = '/e2e/fixtures/data/fixture-0/';
 const manifest = JSON.parse(
@@ -76,10 +86,18 @@ const viewsOf = (map: MapLibreMap, id: string) =>
 /** The parcel the mesh picks at the label point, or null. */
 const pickedAt = (map: MapLibreMap) => {
   const p = map.project(AT);
-  return meshOf(map)?.pick(p.x, p.y)?.parcelId ?? null;
+  const hit = meshOf(map)?.pick(p.x, p.y);
+  return hit?.kind === 'lot' ? hit.parcelId : null;
 };
 const view = (id: string) => window.__sfhMap!.lotState(id)?.view;
 
+/** The deck overlay's live layer ids (sublayers included). */
+const overlayIds = (map: MapLibreMap): string[] => {
+  const ctl = (map as unknown as { _controls: unknown[] })._controls.find(
+    (c) => !!(c as { _deck?: unknown })._deck
+  ) as { _deck: { layerManager: { getLayers(): { id: string }[] } } } | undefined;
+  return ctl ? ctl._deck.layerManager.getLayers().map((l) => l.id) : [];
+};
 const layerIds = (map: MapLibreMap) => map.getStyle().layers.map((l) => l.id);
 const sourceIds = (map: MapLibreMap) => Object.keys(map.getStyle().sources).sort();
 
@@ -129,11 +147,12 @@ describe('SimMap historyLots', () => {
     expect(viewsOf(map, P).some((v) => v === 'cleared')).toBe(false);
   });
 
-  it("the timeline's demolish pump clears a history lot on its days, after the generated one", async () => {
+  it("the timeline's lot days clear a history lot on its days, after the generated one", async () => {
     const { h, map } = await mount({ historyLots: [P] });
     h.applyGenerated({ revision: 0, cells: [], removedCells: [], hide: { add: [P], remove: [] } });
     expect(view(P)).toBe('cleared');
-    // The timeline takes over (revision 0 clears every state), then its entry acts on the lot.
+    // The timeline takes over (the generated hides go with its controller), then its lot day acts
+    // on the lot: in the mesh layer's shader, so the debug hook's views apply it.
     h.applyTimeline({
       revision: 0,
       cells: [],
@@ -145,9 +164,11 @@ describe('SimMap historyLots', () => {
     h.setTime(150);
     await expect.poll(() => view(P)).toBe('cleared');
     await atParcel(map);
-    const drawn = viewsOf(map, P);
+    const drawn = window.__sfhMap!.renderedLots().filter((b) => b.parcelId === P);
     expect(drawn.length).toBeGreaterThan(0);
-    expect(drawn.every((v) => v === 'cleared')).toBe(true);
+    expect(drawn.every((b) => b.view === 'cleared')).toBe(true);
+    // No lot state is written for it.
+    expect(window.__sfhMap!.lots!.sim.get(P)).toEqual({});
     h.setTime(250);
     await expect.poll(() => view(P)).toBe('standing');
   });
@@ -210,6 +231,98 @@ describe('SimMap historyLots', () => {
       );
     await expect.element(page.getByText(`Parcel ${P}`)).toBeVisible();
     expect(requestParcelSummary).toHaveBeenCalledWith(P);
+  });
+
+  /** A touch tap at canvas point (x, y). */
+  function tap(map: MapLibreMap, x: number, y: number) {
+    const r = map.getCanvas().getBoundingClientRect();
+    for (const type of ['pointerdown', 'pointerup'])
+      map.getCanvas().dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          clientX: r.left + x,
+          clientY: r.top + y,
+          pointerType: 'touch',
+          pointerId: 7,
+          isPrimary: true
+        })
+      );
+  }
+
+  it("a tap on cleared sand reports its record's project through the mesh pick", async () => {
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, map } = await mount({ historyLots: [P], timelinePick });
+    // The lot is cleared on [100, 200) and its sand shows then: the mesh layer draws both.
+    h.applyTimeline({
+      revision: 0,
+      cells: [],
+      removedCells: [],
+      demolish: [{ parcelId: P, day: 100, until: 200 }]
+    });
+    h.setLotLooks(
+      lotLooksOf([
+        {
+          kind: LOT_LOOK.cleared,
+          ring: squareLot(AT, 30, -15, -15),
+          from: 100,
+          to: 200,
+          projectId: 'site-1',
+          parcelId: P
+        }
+      ])
+    );
+    h.setTime(150);
+    await expect.poll(() => window.__sfhMap!.simStats()?.pending).toBe(0);
+    await atParcel(map);
+    const p = map.project(AT);
+    await expect.poll(() => meshOf(map)?.pick(p.x, p.y)).toEqual({ kind: 'look', record: 0 });
+    // Deck draws no sand: the hit can only be the mesh's.
+    await expect.poll(() => overlayIds(map).includes('timeline-lots')).toBe(true);
+    expect(overlayIds(map).filter((id) => id.startsWith('timeline-lots-'))).toEqual([]);
+    tap(map, p.x, p.y);
+    await expect.poll(() => timelinePick.mock.calls.length).toBe(1);
+    expect(timelinePick).toHaveBeenLastCalledWith({
+      projectId: 'site-1',
+      parcelId: P,
+      x: p.x,
+      y: p.y,
+      kind: 'tap'
+    });
+  });
+
+  it('setSlotProjects lets a project model stand in for each of its slots', async () => {
+    const { h, map } = await mount();
+    // Two slots of one project, as the history feed names a building's resumptions.
+    const cell = timelineSmall.cells[0];
+    const used = [...new Set(cell.partSlot)].slice(0, 2);
+    expect(used).toHaveLength(2);
+    const slotProjectIds = [...cell.slotProjectIds];
+    slotProjectIds[used[0]] = 'thing-1';
+    slotProjectIds[used[1]] = 'thing-1#2';
+    h.setTimelineLookups(timelineLookups);
+    h.applyTimeline({ ...timelineSmall, cells: [{ ...cell, slotProjectIds }] });
+    h.setTime(DAYS.a.construction);
+    await expect.poll(() => window.__sfhMap!.simStats()?.pending).toBe(0);
+    await atParcel(map);
+    const triangles = () => {
+      map.triggerRepaint();
+      return meshOf(map)!.stats().triangles;
+    };
+    const bare = triangles();
+    await window.__sfhMap!.models.assignProject('thing-1', twoBoxesUrl);
+    // Slot ids are project ids until told otherwise: one instance (two 12-triangle boxes).
+    await expect.poll(triangles).toBe(bare + 24);
+    await window.__sfhMap!.models.assignProject('project-p', twoBoxesUrl);
+    h.setSlotProjects(
+      new Map([
+        ['thing-1', 'project-p'],
+        ['thing-1#2', 'project-p']
+      ])
+    );
+    // 'thing-1' now maps to project-p (whose model it takes), and so does 'thing-1#2'.
+    await expect.poll(triangles).toBe(bare + 48);
+    h.setSlotProjects(null);
+    await expect.poll(triangles).toBe(bare + 24);
   });
 
   // Retrying the buildings keeps every lot's state, the history lots' among them: see

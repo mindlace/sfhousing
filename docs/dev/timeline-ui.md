@@ -46,7 +46,7 @@ Developer notes for `src/lib/timeline/` and `src/lib/sim-page/SimPage.svelte`. S
 
 - `open(manifest, doc, lots)` and `setPolicy(doc, lots)` return the rev the client used. Each carries the session's world setting (`world` on `openTimeline` and `setPolicy`; no key for the default outlook). `TimelineSession.setWorld(world)` reconciles the setting and sends it with the last pair as an edit, stale until its `refill`; a store step that changes both the policy and the world goes out as one pair. An edit to another world is answered by a `refill` from 0: it withdraws every month ([ensemble-runner.md](ensemble-runner.md), "The world setting"). Rule 34 undoes to the last accepted document and its world setting. `viewMonth(m)` goes through `MonthGate` (`playhead.ts`): at most four a second, only when the model month changes. `resyncMap()` is the map's `onResyncNeeded`. `retryChunks()` answers the "failed cells" notice.
 - `compiled`, `filled` and `refill` are applied in arrival order into a `ChunkLog`; `rev` is never assumed to rise, and `compiled` and `refill` are never deduped by `rev` (one `refill` per acceptance; an edit taken up again after a later one was rejected gets a second `compiled` and `refill`). A `filled` chunk belongs to the statics of the last `compiled` before it. The view exists once `compiled` has arrived.
-- `cells`, `lookups`, `heights` and `chunks` carry no rev and are forwarded as they come. The map's bars read the posted lookups, the card reads its own answer's.
+- `cells`, `lookups`, `heights` and `chunks` carry no rev and are forwarded as they come. The map's bars read the posted lookups, the card reads its own answer's. A `cells` update goes to the map's mesh layer in hand-over steps, one a frame, each up to 8 MB of packed cells; its demolitions are lot days that change in the swap of the mesh that replaces them, and the stale rules below never touch it ([map-interfaces.md](map-interfaces.md), "Timeline hand-over steps"; [mesh-lots.md](mesh-lots.md)).
 - `error`: `bad-request` is the page's rule 34; any other code is rule 35. A crash is rule 36.
 
 ## The session's rules
@@ -122,7 +122,7 @@ The places the page works around the worker (`src/lib/timeline/session.svelte.ts
 
 ## Measurements
 
-Apple M5 Pro, 2026-11-14, quiet (lock held, load about 1.6). Live city is dataset `2026-11-10-6ee5a23d`; opens are cold-cache, median of 3. Commands and cases are in [map-perf.md](map-perf.md).
+Apple M5 Pro, 2026-11-14, quiet (lock held, load about 1.6). The apply-cost rows are from before the mesh layer drew the simulated buildings, when an update installed in slices of deck cell layers and "with demolish" ran the demolish pump; the update now hands over in 8 MB steps ([map-perf.md](map-perf.md), "Sim mesh cases"). Live city is dataset `2026-11-10-6ee5a23d`; opens are cold-cache, median of 3. Commands and cases are in [map-perf.md](map-perf.md).
 
 | Measure                                                                                                   | Value                             |
 | --------------------------------------------------------------------------------------------------------- | --------------------------------- |

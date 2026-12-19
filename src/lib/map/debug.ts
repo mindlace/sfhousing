@@ -12,7 +12,13 @@ import type {
   Theme,
   TimelineUpdate
 } from './types';
-import type { MeshLotsLayer, MeshStats, RenderedBox } from './mesh/layer';
+import {
+  SIM_UPLOAD_BYTES_PER_FRAME,
+  type MeshLotsLayer,
+  type MeshStats,
+  type RenderedBox
+} from './mesh/layer';
+import type { SimStats } from './mesh/sim-buildings';
 import type {
   ComposedLotState,
   LotControl,
@@ -51,27 +57,46 @@ export interface SfhMapModels {
   remove(id: ParcelId): void;
 }
 
+/** The dev hook's stage models on the simulated buildings (SimBuildings). */
+export interface SfhSimModels {
+  /** Draws the URL's model in place of the timeline project's massing; it picks as the project. */
+  assignProject(projectId: string, url: string, placement?: ModelPlacement): Promise<ModelId>;
+  /** The URL's model on every constructing row while it constructs; null takes it off. */
+  setConstruction(url: string | null): Promise<ModelId | null>;
+}
+
 export interface SfhMapDebug {
   readonly map: MapLibreMap | null;
   /** The page's lot state; null before the map's style has loaded. */
   readonly lots: LotControl | null;
-  /** The lot's composed state (what its texel holds); null before the map's style has loaded. */
+  /**
+   * The lot's composed state (what its texel holds), with its lot day at the playhead: `view`
+   * 'cleared' and `modelHidden` when the lot days hide it on the clock's day and the sim layer set
+   * no view (as the shader composes it); null before the map's style has loaded.
+   */
   lotState(id: ParcelId): ComposedLotState | null;
-  /** Every box of every lot with a parcel in the mesh tiles drawn last frame, each lot once. */
+  /** Every box of every lot with a parcel in the mesh tiles drawn last frame, each lot once; its
+   * `view` as `lotState` gives it. */
   renderedLots(): RenderedBox[];
   meshStats(): MeshStats | null;
+  /** `SIM_UPLOAD_BYTES_PER_FRAME`, for the bench lines that depend on it. */
+  readonly simUploadBytesPerFrame: number;
+  /** SimBuildings' counts; null before the map's style has loaded. */
+  simStats(): SimStats | null;
+  /** The paint preview: its opacity and whether its mesh is drawn; null before the style loads. */
+  simPreview(): { opacity: number; drawn: boolean } | null;
   /** Drops every mesh tile and refetches the view. */
   reloadBuildings(): void;
   /** Parity measurement only (fog is on by default). */
   setMeshFog(on: boolean): void;
   /** bench:map only: registers `syntheticModel(triangles)`; null before the lot state exists. */
   loadSyntheticModel(triangles: number): Promise<ModelId | null>;
-  readonly models: SfhMapModels;
+  readonly models: SfhMapModels & SfhSimModels;
   snapshot(): ControllerSnapshot | null;
   readonly hiddenSize: number;
   /** Parcel ids the controller currently hides (its `hidden` mirror), sorted. */
   hiddenIds(): string[];
-  /** One entry per parcel with a generated building in a generated-/rising- layer, by id. */
+  /** One entry per parcel with a generated building in the controller's cells, by id. */
   generatedParcels(): { parcelId: string; typology: string; units: number }[];
   /** Passthrough to the controller's `apply` (bypasses the worker host). No-op before ready. */
   applyGenerated(u: GeneratedUpdate): void;
@@ -100,6 +125,13 @@ export interface SfhMapDebug {
     city?: boolean
   ): Promise<{ projects: number; cells: number }>;
   /**
+   * bench:map only (the run swap case): makes `makeSyntheticTimeline(seed, n, 1500, false)` as a
+   * revision 0 with `swap: true` and `complete: true` (the whole run in one update) and resolves
+   * to the function that applies it through SimMap's `applyTimeline` and returns the call's own
+   * main-thread time in ms. The lookups are the ones `loadSyntheticTimeline` set.
+   */
+  prepareSyntheticSwap(seed: number, n: number): Promise<() => number>;
+  /**
    * bench:map only (docs/dev/map-perf.md "Height limits case"): builds `makeSyntheticLimits(seed)`
    * (the whole-city contours and a downtown 3 km lid, on the main thread) and sets
    * `[heightLimitsLayer(…)]` in plain mode, in the map's theme, through SimMap's
@@ -124,6 +156,18 @@ export interface SfhMapDebug {
     dataset?: string,
     hides?: HideFeed
   ): Promise<SyntheticHistoryCounts>;
+  /**
+   * bench:map only: `loadSyntheticHistory` in two steps, so a bench times the install alone. Makes
+   * the history (fetching the dataset's chunks with `dataset`) and resolves to the function that
+   * installs it as `loadSyntheticHistory` does, returning its counts and `applyMs`, the install
+   * call's own main-thread time (bar mode, `applyTimeline` and `setLotLooks`).
+   */
+  prepareSyntheticHistory(
+    seed: number,
+    cellM?: number,
+    dataset?: string,
+    hides?: HideFeed
+  ): Promise<() => SyntheticHistoryCounts & { applyMs: number }>;
   /**
    * The loaded synthetic history's hide edges (entry days and ends) after `from` and up to `to`,
    * either way round; 0 before `loadSyntheticHistory`. The bench counts each frame's crossings.
@@ -158,6 +202,11 @@ export interface SfhMapDebug {
   /** The TimelineController's snapshot; null outside timeline mode or while its module loads. */
   timelineSnapshot(): TimelineSnapshot | null;
   /**
+   * The snapshot's `pending` alone, cheap enough for each frame of a bench (the controller's queued
+   * steps plus SimBuildings' ops); null as `timelineSnapshot`.
+   */
+  timelinePending(): number | null;
+  /**
    * The timeline part a tap or click at canvas point (`x`, `y`) would pick now, through the same
    * pick as the pointer handlers; null for anything else (no part drawn there yet, a transit stop,
    * an existing building). e2e gates a tap on it: a miss is not idempotent on /sim (it selects the
@@ -170,8 +219,6 @@ export interface SfhMapDebug {
    * else.
    */
   lotAt(x: number, y: number): { projectId: string; parcelId: string } | null;
-  /** The demolish pump's largest lot state write count in one frame; 0 without a timeline. */
-  readonly demolishMaxFrameOps: number;
   /** Generated updates SimMap holds for a GeneratedController that does not exist yet. */
   readonly pendingGenerated: number;
 }
@@ -232,10 +279,31 @@ export function installDebug(
     },
     lotState: (id) => {
       const runtime = get().runtime;
-      return runtime ? { ...runtime.control.composed(id) } : null;
+      return runtime ? withLotDay(runtime, id) : null;
     },
-    renderedLots: () => get().mesh?.renderedBoxes() ?? [],
+    renderedLots: () => {
+      const runtime = get().runtime;
+      const boxes = get().mesh?.renderedBoxes() ?? [];
+      if (!runtime) return boxes;
+      const views = new Map<string, ComposedLotState['view']>();
+      return boxes.map((b) => {
+        let view = views.get(b.parcelId);
+        if (view === undefined)
+          views.set(b.parcelId, (view = withLotDay(runtime, b.parcelId).view));
+        return view === b.view ? b : { ...b, view };
+      });
+    },
     meshStats: () => get().mesh?.stats() ?? null,
+    simUploadBytesPerFrame: SIM_UPLOAD_BYTES_PER_FRAME,
+    simStats: () => get().runtime?.simBuildings.stats() ?? null,
+    simPreview: () => {
+      const sim = get().runtime?.simBuildings;
+      if (!sim) return null;
+      return {
+        opacity: sim.previewOpacity,
+        drawn: [...sim.cells()].some((c) => c.kind === 'preview')
+      };
+    },
     reloadBuildings: () => get().mesh?.reload(),
     setMeshFog: (on) => get().mesh?.setFog(on),
     loadSyntheticModel: async (triangles) => {
@@ -251,11 +319,9 @@ export function installDebug(
     pulseBuilt: (o) => timeline.pulseBuilt(o),
     setLotLooks: (l) => timeline.setLotLooks(l),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
+    timelinePending: () => get().timeline?.pending ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
     lotAt: (x, y) => lotAt(x, y),
-    get demolishMaxFrameOps() {
-      return get().timeline?.demolishMaxFrameOps ?? 0;
-    },
     get pendingGenerated() {
       return get().pendingGenerated;
     },
@@ -264,18 +330,10 @@ export function installDebug(
       return get().controller?.hidden.size ?? 0;
     },
     hiddenIds: () => [...(get().controller?.hidden ?? [])].sort(),
-    generatedParcels: () => {
-      const c = get().controller;
-      if (!c) return [];
-      const out = new Map<string, { parcelId: string; typology: string; units: number }>();
-      for (const id of c.debugSnapshot().layerIds) {
-        if (!/^(generated|rising)-/.test(id)) continue;
-        for (let i = 0, p = c.lookup(id, 0); p; p = c.lookup(id, ++i)) {
-          out.set(p.parcelId, { parcelId: p.parcelId, typology: p.typology, units: p.units });
-        }
-      }
-      return [...out.values()].sort((a, b) => (a.parcelId < b.parcelId ? -1 : 1));
-    },
+    generatedParcels: () =>
+      (get().controller?.parcels() ?? [])
+        .map(({ parcelId, typology, units }) => ({ parcelId, typology, units }))
+        .sort((a, b) => (a.parcelId < b.parcelId ? -1 : 1)),
     applyGenerated: (u) => get().controller?.apply(u),
     loadCompositionDistrict: async (seed, stories) => {
       const { compositionDistrict } = await import('./fixtures/composition-district');
@@ -340,7 +398,22 @@ export function installDebug(
       const projects = u.cells.reduce((a, c) => a + c.slotProjectIds.length, 0);
       return { projects, cells: u.cells.length };
     },
-    loadSyntheticHistory: async (seed, cellM, dataset, hides = 'record') => {
+    prepareSyntheticSwap: async (seed, n) => {
+      const { makeSyntheticTimeline } = await import('./test/synthetic-timeline');
+      const u: TimelineUpdate = {
+        ...makeSyntheticTimeline(seed, n, 1500, false),
+        swap: true,
+        complete: true
+      };
+      return () => {
+        const t0 = performance.now();
+        timeline.applyTimeline(u);
+        return performance.now() - t0;
+      };
+    },
+    loadSyntheticHistory: async (seed, cellM, dataset, hides) =>
+      (await hook.prepareSyntheticHistory(seed, cellM, dataset, hides))(),
+    prepareSyntheticHistory: async (seed, cellM, dataset, hides = 'record') => {
       const {
         makeSyntheticHistory,
         historyShownAt,
@@ -361,35 +434,35 @@ export function installDebug(
         parcels = chunks.flat();
       }
       const h = makeSyntheticHistory(seed, cellM, parcels, hides);
-      timeline.setBarMode('off');
-      timeline.applyTimeline(h.update);
-      timeline.setLotLooks(h.looks);
-      history = {
-        data: h,
-        shownAt: historyShownAt,
-        hiddenAt: hiddenLotsAt,
-        edgeDays: hideEdgeDays(h.update)
-      };
       const cells = h.update.cells;
       const perFrame = edgesPerFrame(h.update.demolish);
-      return {
-        slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
-        cells: cells.length,
-        parts: cells.reduce((a, c) => a + c.partCount, 0),
-        partVertices: cells.reduce((a, c) => a + c.positions.length / 2, 0),
-        hides: h.update.demolish.length,
-        looks: h.looks.kind.length,
-        ...(({ tapeDashes, unbuiltDashes, vertices }) => ({
-          tapeDashes,
-          unbuiltDashes,
-          lookVertices: vertices
-        }))(lookGeometryCounts(h.looks)),
-        edges: perFrame.edges,
-        edgesMean: perFrame.mean,
-        edgesP95: perFrame.p95,
-        edgesMax: perFrame.max,
-        from: h.from,
-        to: h.to
+      const geometry = lookGeometryCounts(h.looks);
+      const edgeDays = hideEdgeDays(h.update);
+      return () => {
+        const t0 = performance.now();
+        timeline.setBarMode('off');
+        timeline.applyTimeline(h.update);
+        timeline.setLotLooks(h.looks);
+        const applyMs = performance.now() - t0;
+        history = { data: h, shownAt: historyShownAt, hiddenAt: hiddenLotsAt, edgeDays };
+        return {
+          applyMs,
+          slots: cells.reduce((a, c) => a + c.slotProjectIds.length, 0),
+          cells: cells.length,
+          parts: cells.reduce((a, c) => a + c.partCount, 0),
+          partVertices: cells.reduce((a, c) => a + c.positions.length / 2, 0),
+          hides: h.update.demolish.length,
+          looks: h.looks.kind.length,
+          tapeDashes: geometry.tapeDashes,
+          unbuiltDashes: geometry.unbuiltDashes,
+          lookVertices: geometry.vertices,
+          edges: perFrame.edges,
+          edgesMean: perFrame.mean,
+          edgesP95: perFrame.p95,
+          edgesMax: perFrame.max,
+          from: h.from,
+          to: h.to
+        };
       };
     },
     syntheticHistoryEdges: (from, to) => {
@@ -459,11 +532,22 @@ export function installDebug(
   };
 }
 
+/** The lot's composed state with its lot day on the sim clock's day (the shader's composition). */
+function withLotDay(runtime: LotRuntime, id: ParcelId): ComposedLotState {
+  const c = { ...runtime.control.composed(id) };
+  const sim = runtime.simBuildings;
+  if (!c.simView && sim.lotDays.clearedAt(id, sim.clock.day)) {
+    c.view = 'cleared';
+    c.modelHidden = true;
+  }
+  return c;
+}
+
 /**
  * The models hook: same-origin glb URLs only (the CSP's connect-src is 'self'), each error named
  * with its URL. A URL's model is kept per lot state, so a new map loads it again.
  */
-function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels {
+function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels & SfhSimModels {
   const byRuntime = new WeakMap<LotRuntime, Map<string, Promise<ModelId>>>();
 
   function target(url: string): { runtime: LotRuntime; key: string } {
@@ -501,17 +585,37 @@ function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels {
     return loading;
   }
 
+  /** The URL's model, loaded once per lot state. */
+  async function modelOf(url: string): Promise<{ runtime: LotRuntime; model: ModelId }> {
+    const { runtime, key } = target(url);
+    const model = await (byRuntime.get(runtime)?.get(key) ?? loadInto(runtime, key));
+    return { runtime, model };
+  }
+
   return {
     async load(url) {
       const { runtime, key } = target(url);
       return loadInto(runtime, key);
     },
     async assign(id, url, placement) {
-      const { runtime, key } = target(url);
-      const model = await (byRuntime.get(runtime)?.get(key) ?? loadInto(runtime, key));
+      const { runtime, model } = await modelOf(url);
       runtime.control.city.assignModel(id, model, placement);
       return model;
     },
-    remove: (id) => runtimeOf()?.control.city.removeModel(id)
+    remove: (id) => runtimeOf()?.control.city.removeModel(id),
+    async assignProject(projectId, url, placement) {
+      const { runtime, model } = await modelOf(url);
+      runtime.simBuildings.assignProjectModel(projectId, model, placement);
+      return model;
+    },
+    async setConstruction(url) {
+      if (url === null) {
+        runtimeOf()?.simBuildings.setConstructionModel(null);
+        return null;
+      }
+      const { runtime, model } = await modelOf(url);
+      runtime.simBuildings.setConstructionModel(model);
+      return model;
+    }
   };
 }

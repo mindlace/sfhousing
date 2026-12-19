@@ -1,9 +1,9 @@
 // GPU tests of MeshLotsLayer: a 256×256 MapLibre map over the fixture's buildings.pmtiles, the
 // real module worker meshing its tiles. Each test probes the pixel at fixture parcel 3512014's
 // label point (a 60 m tower in 8 stacked boxes, nothing standing north of it).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TOKENS } from '../palette';
-import type { CameraFrame, Theme } from '../types';
+import type { CameraFrame, HideEntry, Theme } from '../types';
 import { createLotRuntime, type ModelId } from './lot-control';
 import { MeshLotsLayer } from './layer';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
@@ -332,6 +332,132 @@ describe('MeshLotsLayer on the GPU', () => {
       beyond.some((k) => k.startsWith('12/') && Number(k.split('/')[2]) < farthestDefault),
       `beyond the default: ${beyond.join(' ')}; default: ${[...byDefault].join(' ')}`
     ).toBe(true);
+  });
+
+  // ---- lot days (spec sec-lotdays) ----
+
+  /** Writes the lot's hide windows as a swap would and sets the clock's day. */
+  function hide(m: MeshMap, entries: [number, number | undefined][]): void {
+    const list: HideEntry[] = entries.map(([day, until]) => ({ parcelId: LOT, day, until }));
+    m.runtime.lotDays.commit(m.runtime.lotDays.replace(list));
+  }
+  async function onDay(m: MeshMap, day: number): Promise<void> {
+    m.runtime.simBuildings.setClock({ day, theme: 'light', pulse: null });
+    await m.frame();
+  }
+  /** The control pixel's look: the nearer of the replaced roof and the standing one (control). */
+  function lotLook(px: Rgb, control: Rgb): string {
+    const cleared = diff(px, litRoof(meshLook('light').replaced));
+    const standing = diff(px, control);
+    if (cleared < standing && cleared <= 12) return 'cleared';
+    if (standing <= 2) return 'standing';
+    return `rgb(${px})`;
+  }
+
+  it('a lot day clears the lot on its days only, with no texel write while scrubbing', async () => {
+    const m = await mount({ camera: TOP });
+    const control = m.pixelAt(AT);
+    hide(m, [[100, 200]]);
+    await onDay(m, 50);
+    const rows = vi.spyOn(m.runtime.store, 'takeDirtyRows');
+    const seen: string[] = [];
+    for (const day of [50, 100, 150, 199, 200, 250, 150]) {
+      await onDay(m, day);
+      const px = m.pixelAt(AT);
+      seen.push(`${day}: ${lotLook(px, control)}`);
+    }
+    expect(seen).toEqual([
+      '50: standing',
+      '100: cleared',
+      '150: cleared',
+      '199: cleared',
+      '200: standing',
+      '250: standing',
+      '150: cleared'
+    ]);
+    expect(rows.mock.results.length).toBeGreaterThan(0);
+    expect(rows.mock.results.every((r) => r.value === null)).toBe(true);
+  });
+
+  it('a sim view wins over a lot day', async () => {
+    const m = await mount({ camera: TOP });
+    const control = m.pixelAt(AT);
+    hide(m, [[100, undefined]]);
+    await onDay(m, 150);
+    expect(lotLook(m.pixelAt(AT), control)).toBe('cleared');
+    m.runtime.control.sim.set(LOT, { view: 'standing' });
+    await m.frame();
+    expect(lotLook(m.pixelAt(AT), control)).toBe('standing');
+    m.runtime.control.sim.set(LOT, { view: 'hidden' });
+    await m.frame();
+    expect(diff(m.pixelAt(AT), land())).toBeLessThanOrEqual(4);
+    m.runtime.control.sim.reset(LOT);
+    await m.frame();
+    expect(lotLook(m.pixelAt(AT), control)).toBe('cleared');
+  });
+
+  it("a lot day hides the lot's city model", async () => {
+    const m = await mount({ camera: PITCHED });
+    const model: ModelId = m.runtime.control.registerModel(syntheticModel(500, 120));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT });
+    await m.settle();
+    hide(m, [[100, 200]]);
+    await onDay(m, 50);
+    expect(diff(m.pixelAt(AT, 80), land())).toBeGreaterThan(20);
+    await onDay(m, 150);
+    expect(diff(m.pixelAt(AT, 80), land())).toBeLessThanOrEqual(4);
+    // Cleared flat, as a sim view 'cleared' draws it: nothing stands 30 m up.
+    expect(diff(m.pixelAt(AT, 30), land())).toBeLessThanOrEqual(4);
+    await onDay(m, 250);
+    expect(diff(m.pixelAt(AT, 80), land())).toBeGreaterThan(20);
+  });
+
+  it('a lot with several windows is cleared in each and standing between', async () => {
+    const m = await mount({ camera: TOP });
+    const control = m.pixelAt(AT);
+    // Unsorted and with a touching pair: merged to [100, 200), [300, 500).
+    hide(m, [
+      [400, 500],
+      [100, 200],
+      [300, 400]
+    ]);
+    expect(m.runtime.lotDays.windows(LOT)).toEqual([
+      [100, 200],
+      [300, 500]
+    ]);
+    const seen: string[] = [];
+    for (const day of [50, 150, 250, 350, 450, 550]) {
+      await onDay(m, day);
+      const px = m.pixelAt(AT);
+      seen.push(`${day}: ${lotLook(px, control)}`);
+    }
+    expect(seen).toEqual([
+      '50: standing',
+      '150: cleared',
+      '250: standing',
+      '350: cleared',
+      '450: cleared',
+      '550: standing'
+    ]);
+  });
+
+  it('a lot day past the first texture line still clears its lot (ruling S6: textures grow)', async () => {
+    const m = await mount({ camera: TOP });
+    const control = m.pixelAt(AT);
+    await onDay(m, 150);
+    const days = m.runtime.lotDays;
+    expect(days.lines).toBe(1);
+    expect(days.windowLines).toBe(1);
+    // 2,100 other lots, one window each, before this lot's: its window and some lot texels sit
+    // past the first line of each texture, which the layer allocated a line high.
+    const list: HideEntry[] = [];
+    for (let i = 0; i < 2100; i++) list.push({ parcelId: `filler-${i}`, day: 10, until: 20 });
+    days.commit(days.replace(list));
+    days.commit(days.replace([...list, { parcelId: LOT, day: 100, until: 200 }]));
+    expect(days.windowLines).toBeGreaterThan(1);
+    expect(days.lines).toBeGreaterThan(1);
+    await m.frame();
+    expect(lotLook(m.pixelAt(AT), control)).toBe('cleared');
   });
 
   it('a removed and re-added layer reports its pending tiles again', async () => {

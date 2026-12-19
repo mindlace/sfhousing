@@ -109,7 +109,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Runs frames until the controller's slices and pump have converged. */
+/** Runs frames until the controller's steps and SimBuildings' meshes have converged. */
 function converge(c: TimelineController): void {
   for (let i = 0; c.debugSnapshot().pending > 0; i++) {
     if (i > 10_000) throw new Error('controller did not converge');
@@ -351,9 +351,11 @@ describe('map-stream with the real controller', () => {
 
     const c = controllerOf(updates);
     expect(hiddenOn(c, lot, day - 1)).toBe(false);
-    expect(deps.replaced.has(lot)).toBe(false);
+    expect(deps.sim.lotDays.clearedAt(lot, day - 1)).toBe(false);
     expect(hiddenOn(c, lot, day)).toBe(true);
-    expect(deps.replaced.has(lot)).toBe(true);
+    expect(deps.sim.lotDays.clearedAt(lot, day)).toBe(true);
+    // A lot day, not lot state.
+    expect(deps.runtime.control.sim.get(lot)).toEqual({});
   });
 });
 

@@ -1,6 +1,15 @@
 // The mesh layer's one vertex and one fragment shader, compiled with the defines MODEL (a model's
-// instances rather than a tile's mesh) and PICK (lot ids rather than colours) into four programs.
-import { STATE_W } from './types';
+// instances rather than a tile's mesh), PICK (ids rather than colours: a lot's index, a row
+// instance's row with PICK_PROJECT_BIT) and GHOST (a model's row instances' blended pass) into six
+// programs. Every lot reads its texel and its lot days (the
+// hidden-day windows, spec sec-lotdays); a model instance whose lot field carries MODEL_ROW_BIT
+// reads a project row instead and takes its state (spec sec-models).
+import { GROUND_FTF_M } from '$lib/generator/constants';
+import { MAX_LOT_WINDOWS } from './lot-days';
+import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
+import { MODEL_BUILD_BIT, MODEL_ROW_BIT } from './sim-buildings';
+import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL, TL_STATE_GLSL } from './timeline-glsl';
+import { PICK_PROJECT_BIT, STATE_W } from './types';
 
 /** Attribute locations, shared by every program so one VAO layout serves each draw. */
 export const ATTR = {
@@ -18,35 +27,132 @@ export const ATTR = {
   instPlace: 5,
   /** Model instance: xy scale (ref-tile units per metre), z scale. */
   instScale: 6,
-  /** Model instance: uint32 global lot index. */
+  /** Model instance: uint32 global lot index, or a project row with MODEL_ROW_BIT. */
   instLot: 7
 } as const;
+
+/** The deck timelapse module's uniforms the mesh shaders read, by their struct member names. */
+export const TIMELAPSE_UNIFORMS = [
+  'timelapse.day',
+  'timelapse.ghostAlpha',
+  'timelapse.dyingHoldDays',
+  'timelapse.dyingFadeDays',
+  'timelapse.ftfM',
+  'timelapse.tintPlanning',
+  'timelapse.tintPermit',
+  'timelapse.tintReady',
+  'timelapse.tintDying'
+] as const;
 
 export const UNIFORMS = [
   'u_matrix',
   'u_xyScale',
   'u_state',
   'u_lotLookup',
+  'u_lotDays',
+  'u_lotWindows',
+  'u_day',
+  'u_rows',
+  'u_revisions',
   'u_lightDir',
   'u_lightIntensity',
   'u_existing',
   'u_replaced',
   'u_palette',
   'u_fog',
-  'u_fade'
+  'u_fade',
+  ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
+
+/** A float literal GLSL accepts (always has a decimal point). */
+const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+/**
+ * The deck module's uniforms as a struct, so the shared GLSL reads `timelapse.*` unchanged. The
+ * sim and row-model shaders declare it (the same type), and the state codes after it.
+ */
+export const TIMELAPSE_UNIFORMS_GLSL = `
+struct TimelapseUniforms {
+  float day;
+  float ghostAlpha;
+  float dyingHoldDays;
+  float dyingFadeDays;
+  float ftfM;
+  vec3 tintPlanning;
+  vec3 tintPermit;
+  vec3 tintReady;
+  vec3 tintDying;
+  // The win's pulse: its centre in NDC (projected on the CPU each frame), the viewport's
+  // width over height, ms since it began (negative: no pulse) and its length.
+  vec2 pulseOrigin;
+  float aspect;
+  float pulseElapsedMs;
+  float pulseDurationMs;
+};
+uniform TimelapseUniforms timelapse;
+${TL_STATE_GLSL}`;
+
+/**
+ * The lot days (spec sec-lotdays): a lot's offset and count into the windows texture, each
+ * window [from, until) as RG32F; the lot is cleared when the day falls in any of them.
+ */
+export const LOT_DAYS_GLSL = `
+uniform sampler2D u_lotDays;    // RG32F per lot index: window offset, count (${STATE_W} a line)
+uniform sampler2D u_lotWindows; // RG32F: [from, until), OPEN_DAY for no end (${STATE_W} a line)
+uniform float u_day;
+bool lotDayCleared(int g) {
+  vec2 oc = texelFetch(u_lotDays, ivec2(g % ${STATE_W}, g / ${STATE_W}), 0).rg;
+  int offset = int(oc.x);
+  int count = int(oc.y);
+  for (int i = 0; i < ${MAX_LOT_WINDOWS}; i++) {
+    if (i >= count) break;
+    int k = offset + i;
+    vec2 w = texelFetch(u_lotWindows, ivec2(k % ${STATE_W}, k / ${STATE_W}), 0).rg;
+    if (w.x <= u_day && u_day < w.y) return true;
+  }
+  return false;
+}`;
+
+/**
+ * MapLibre's fill-extrusion shading (fill_extrusion.vertex.glsl) of `color` on a face with outward
+ * normal `n` and vertical gradient factor `gradient`; the host declares u_lightDir and
+ * u_lightIntensity. Its bucket's wall normals are the edge's left perpendicular, which for the
+ * archive's rings points into the solid: the outward normals here are flipped in x and y to match.
+ * Shared by the tile, model and sim shaders.
+ */
+export const FILL_EXTRUSION_LIGHT_GLSL = `
+vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
+  float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color += 0.03;
+  float directional = clamp(dot(vec3(-n.xy, n.z), u_lightDir), 0.0, 1.0);
+  directional = mix(1.0 - u_lightIntensity, max(1.0 - colorvalue + u_lightIntensity, 1.0), directional);
+  if (abs(n.z) < 0.01) {
+    directional *= clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
+  }
+  return clamp(color * directional, 0.0, 1.0);
+}`;
 
 export const VERTEX_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
 precision highp usampler2D;
+precision highp sampler2D;
 #ifdef MODEL
 layout(location = ${ATTR.pos}) in vec3 a_pos;
 layout(location = ${ATTR.normal}) in vec3 a_normal;
 layout(location = ${ATTR.instPlace}) in vec4 i_place;
 layout(location = ${ATTR.instScale}) in vec2 i_scale;
 layout(location = ${ATTR.instLot}) in uint i_lot;
+uniform sampler2D u_rows;      // ${ROW_TEXELS} RGBA32F texels a project row, ${ROWS_PER_LINE} rows a line
+uniform sampler2D u_revisions; // RG32F [from, to) windows, ${STATE_W} a line
+${TIMELAPSE_UNIFORMS_GLSL}
+out float tl_heightM;
+flat out float tl_zCut;
+flat out float tl_mode;
+flat out float tl_fade;
+out vec4 tl_ghost;
+flat out float v_row;          // 1: a row instance (a sim part: no zoom fade, the fragment table)
 #else
 layout(location = ${ATTR.pos}) in vec2 a_pos;
 layout(location = ${ATTR.z}) in float a_z;
@@ -69,19 +175,70 @@ flat out uint v_lot;
 
 const int W = ${STATE_W};
 const vec4 OUTSIDE = vec4(2.0, 2.0, 2.0, 1.0);
+${FILL_EXTRUSION_LIGHT_GLSL}
+${LOT_DAYS_GLSL}
+#ifdef MODEL
+const uint MODEL_ROW_BIT = ${MODEL_ROW_BIT >>> 0}u;
+const uint MODEL_BUILD_BIT = ${MODEL_BUILD_BIT >>> 0}u;
+const uint PICK_PROJECT_BIT = ${PICK_PROJECT_BIT}u;
+const int ROWS_PER_LINE = ${ROWS_PER_LINE};
+const float TL_GROUND_FTF_M = ${glslFloat(GROUND_FTF_M)};
+/** The most revisions a row model spans; a row with more spans its first ones. */
+const int TL_MAX_REVISIONS = 64;
+${TL_EVAL_GLSL}
+
+// A row instance (spec sec-models): its row's state as one part spanning the row's revisions,
+// first from to last to, with a tall ground storey. The construction model (MODEL_BUILD_BIT)
+// draws solid while the row constructs, and nothing otherwise.
+void rowModel(int row, bool build, float zM, vec3 n) {
+  ivec2 rt = ivec2((row % ROWS_PER_LINE) * ${ROW_TEXELS}, row / ROWS_PER_LINE);
+  vec4 r0 = texelFetch(u_rows, rt, 0);                 // ghostFrom, permit, ready, construction
+  vec4 r1 = texelFetch(u_rows, rt + ivec2(1, 0), 0);   // complete, end, endKind, typical days
+  vec4 r2 = texelFetch(u_rows, rt + ivec2(2, 0), 0);   // stories, flags, riseStartMs, stage model
+  vec4 r3 = texelFetch(u_rows, rt + ivec2(3, 0), 0);   // revision offset, count
+  int offset = int(r3.x);
+  int count = int(r3.y);
+  float partFrom = 0.0;
+  float partTo = 0.0;
+  for (int i = 0; i < TL_MAX_REVISIONS; i++) {
+    if (i >= count) break;
+    int k = offset + i;
+    vec2 w = texelFetch(u_revisions, ivec2(k % W, k / W), 0).rg;
+    partFrom = i == 0 ? w.x : min(partFrom, w.x);
+    partTo = i == 0 ? w.y : max(partTo, w.y);
+  }
+  TlPartEval tl_e = tl_evalPart(
+    TlPartAttrs(
+      partFrom, partTo, r0.x, r1.y, r0.y, r0.z, r0.w, r1.x, r1.z, r1.w, r2.x, TL_GROUND_FTF_M
+    ),
+    timelapse.day
+  );
+  tl_heightM = zM;
+  tl_zCut = tl_e.zCutM;
+  tl_mode = tl_e.state;
+  tl_fade = tl_e.alpha;
+  if (build) tl_mode = tl_e.state == TL_CONSTRUCTING ? TL_COMPLETE : TL_HIDDEN;
+  vec3 tl_tint = tl_mode == TL_PLANNING ? timelapse.tintPlanning
+    : tl_mode == TL_PERMIT ? timelapse.tintPermit
+    : tl_mode == TL_DYING ? timelapse.tintDying
+    : timelapse.tintReady;
+  float tl_alpha = tl_mode == TL_DYING
+    ? 1.5 * timelapse.ghostAlpha * tl_e.alpha
+    : timelapse.ghostAlpha;
+  tl_ghost = vec4(fillExtrusionLit(tl_tint, n, 1.0), tl_alpha);
+  v_color = fillExtrusionLit(u_existing, n, 1.0);
+  // Hidden draws nothing; past it, what the pass's fragment table would discard whole.
+  if (tl_mode == TL_HIDDEN) gl_Position = OUTSIDE;
+#ifdef GHOST
+  if (tl_mode == TL_COMPLETE) gl_Position = OUTSIDE;
+#else
+  if (tl_mode != TL_COMPLETE && tl_mode != TL_CONSTRUCTING) gl_Position = OUTSIDE;
+#endif
+}
+#endif
 
 void main() {
 #ifdef MODEL
-  uint lot = i_lot;
-#else
-  int local = int(a_lot);
-  uint lot = texelFetch(u_lotLookup, ivec2(local % W, local / W), 0).r;
-#endif
-  v_lot = lot;
-  int g = int(lot);
-  uvec4 st = texelFetch(u_state, ivec2(g % W, g / W), 0);
-#ifdef MODEL
-  if (st.a == 1u) { gl_Position = OUTSIDE; return; }
   float c = i_place.z;
   float s = i_place.w;
   // Model frame (x east, y north) turned clockwise by the bearing, then y flipped into the tile
@@ -89,38 +246,73 @@ void main() {
   vec2 xy = vec2(a_pos.x * c + a_pos.y * s, a_pos.x * s - a_pos.y * c);
   vec3 n = vec3(a_normal.x * c + a_normal.y * s, a_normal.x * s - a_normal.y * c, a_normal.z);
   float z = a_pos.z * i_scale.y;
-  float gradient = 1.0;
   vec2 tileXY = i_place.xy + xy * i_scale.x;
+  v_row = 0.0;
+  if ((i_lot & MODEL_ROW_BIT) != 0u) {
+    int row = int(i_lot & ~(MODEL_ROW_BIT | MODEL_BUILD_BIT));
+    // A row instance (the project's model or the construction model) picks as its row.
+    v_lot = PICK_PROJECT_BIT | uint(row);
+    v_row = 1.0;
+    gl_Position = u_matrix * vec4(tileXY, z, 1.0);
+    rowModel(row, (i_lot & MODEL_BUILD_BIT) != 0u, z, n);
+    v_w = gl_Position.w;
+    return;
+  }
+#ifdef GHOST
+  // A city model has no ghosts.
+  gl_Position = OUTSIDE;
+  v_w = 1.0;
+  return;
+#endif
+  uint lot = i_lot;
+  float gradient = 1.0;
 #else
-  if (st.r == 2u) { gl_Position = OUTSIDE; return; }
+  int local = int(a_lot);
+  uint lot = texelFetch(u_lotLookup, ivec2(local % W, local / W), 0).r;
+#endif
+  v_lot = lot;
+  int g = int(lot);
+  uvec4 st = texelFetch(u_state, ivec2(g % W, g / W), 0);
+  // R: the view in its low bits, and whether the sim layer set it (then lot days do not apply).
+  uint view = st.r & 3u;
+  bool dayCleared = (st.r & 128u) == 0u && lotDayCleared(g);
+#ifdef MODEL
+  // A lot day hides the lot's city model, as a sim view does.
+  if (st.a == 1u || dayCleared) { gl_Position = OUTSIDE; v_w = 1.0; return; }
+#else
+  if (dayCleared) view = 1u;
+  if (view == 2u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #ifdef PICK
   // A cleared lot is drawn flat but never picks.
-  if (st.r == 1u) { gl_Position = OUTSIDE; return; }
+  if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
   vec3 n = a_normal;
-  float z = st.r == 1u ? 0.0 : a_z * 0.1;
+  float z = view == 1u ? 0.0 : a_z * 0.1;
   float gradient = a_gradient;
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
   gl_Position = u_matrix * vec4(tileXY, z, 1.0);
 
-  vec3 color = st.r == 1u ? u_replaced : u_existing;
+  vec3 color = view == 1u ? u_replaced : u_existing;
   if (st.b > 0u) color = u_palette[min(int(st.b), 7)];
 
-  // MapLibre's fill-extrusion shading (fill_extrusion.vertex.glsl). Its bucket's wall normals are
-  // the edge's left perpendicular, which for the archive's rings points into the solid: the
-  // outward normals here are flipped in x and y to match.
-  float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color += 0.03;
-  float directional = clamp(dot(vec3(-n.xy, n.z), u_lightDir), 0.0, 1.0);
-  directional = mix(1.0 - u_lightIntensity, max(1.0 - colorvalue + u_lightIntensity, 1.0), directional);
-  if (abs(n.z) < 0.01) {
-    directional *= clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
-  }
-  vec3 rgb = clamp(color * directional, 0.0, 1.0);
-  v_color = rgb;
+  v_color = fillExtrusionLit(color, n, gradient);
   v_w = gl_Position.w;
+}`;
+
+/** A 24-bit pick id as the pick target's RGBA8 colour (low byte in red, alpha 255). */
+export const PICK_COLOR_GLSL = `vec4 pickColor(uint id) {
+  return vec4(float(id & 255u), float((id >> 8) & 255u), float((id >> 16) & 255u), 255.0) / 255.0;
+}`;
+
+/**
+ * Interleaved gradient noise in [0, 1) (Jimenez 2014): the fog band's dither. Unlike the 4×4
+ * matrix it has no visible grid, so a thinning building reads as a fade, not a halftone. Shared by
+ * the tile, model and sim shaders.
+ */
+export const FOG_DITHER_GLSL = `float ign(vec2 p) {
+  return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
 }`;
 
 export const FRAGMENT_SHADER = `#version 300 es
@@ -129,6 +321,20 @@ precision highp int;
 in vec3 v_color;
 in float v_w;
 flat in uint v_lot;
+#ifdef MODEL
+in float tl_heightM;
+flat in float tl_zCut;
+flat in float tl_mode;
+flat in float tl_fade;
+in vec4 tl_ghost;
+flat in float v_row;
+${TIMELAPSE_UNIFORMS_GLSL}
+#endif
+#ifdef GHOST
+#define TL_GHOST_PASS true
+#else
+#define TL_GHOST_PASS false
+#endif
 uniform float u_fade;
 // The fog band, clip w: start, end (the draw distance); end <= 0 is no fog. Fog only hides the
 // draw distance: a building thins out across the band, showing whatever lies behind it, and
@@ -144,24 +350,29 @@ float bayer4(vec2 p) {
   return (float(m[i.y * 4 + i.x]) + 0.5) / 16.0;
 }
 
-// Interleaved gradient noise in [0, 1) (Jimenez 2014): the fog band's dither. Unlike the 4×4
-// matrix it has no visible grid, so a thinning building reads as a fade, not a halftone.
-float ign(vec2 p) {
-  return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
-}
+${FOG_DITHER_GLSL}
+${PICK_COLOR_GLSL}
 
 void main() {
-  if (bayer4(gl_FragCoord.xy) >= u_fade) discard;
+  bool simPart = false;
+#ifdef MODEL
+  simPart = v_row > 0.5;
+#endif
+  // Sim parts (row models) take no zoom fade; the fog band applies to everything.
+  if (!simPart && bayer4(gl_FragCoord.xy) >= u_fade) discard;
   if (u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
+  vec4 color = vec4(v_color, 1.0);
+#ifdef MODEL
+  // A row instance's pass table: what it discards never picks either.
+  if (simPart) {
+${TL_FRAGMENT_TABLE_GLSL}
+  }
+#endif
 #ifdef PICK
-  fragColor = vec4(
-    float(v_lot & 255u),
-    float((v_lot >> 8) & 255u),
-    float((v_lot >> 16) & 255u),
-    255.0
-  ) / 255.0;
+  if (color.a <= 0.0) discard;
+  fragColor = pickColor(v_lot);
 #else
-  fragColor = vec4(v_color, 1.0);
+  fragColor = color;
 #endif
 }`;
 

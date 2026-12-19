@@ -501,8 +501,11 @@ export function lookGeometry(l: LotLooks): LookGeometry {
   };
 }
 
-/** Writes record `i`'s gate point into `point[2 i]`, `point[2 i + 1]`. */
-function gatePoint(l: LotLooks, i: number, a: number, b: number, point: Float64Array): void {
+/**
+ * Writes record `i`'s gate point into `point[2 i]`, `point[2 i + 1]`: its anchor when it has one
+ * (finite, not 0, 0), else its ring's vertex mean.
+ */
+export function gatePoint(l: LotLooks, i: number, a: number, b: number, point: Float64Array): void {
   let x = l.anchor[2 * i];
   let y = l.anchor[2 * i + 1];
   if (b > a && !(Number.isFinite(x) && Number.isFinite(y) && (x !== 0 || y !== 0))) {

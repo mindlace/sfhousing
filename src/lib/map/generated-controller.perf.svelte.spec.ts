@@ -32,11 +32,11 @@ describe('GeneratedController (real deck) C5 budgets', () => {
     h = null;
   });
 
-  it('C5: a 500-parcel update reaches its first rising frame within 30 ms', async () => {
+  it('C5: a 500-parcel update reaches its first frame within 30 ms', async () => {
     h = await harness(BG_STYLE, { reducedMotion: () => false });
     const c = h.controller();
     c.apply(upd(0));
-    // Warm-up: the first SolidPolygonLayer in a fresh GL context compiles its shaders once.
+    // Warm-up: the mesh layer's first sim cell in a fresh GL context.
     c.apply(syntheticRise(6, 50, 1));
     while (c.debugSnapshot().pending > 0) await nextFrame();
     await idle(h.map);
@@ -45,12 +45,12 @@ describe('GeneratedController (real deck) C5 budgets', () => {
     c.apply(u);
     const applyMs =
       performance.now() - performance.getEntriesByName('sfh-apply-start')[0].startTime;
-    expect(c.debugSnapshot().layerIds).toContain(`rising-2-${u.cells[0].rising!.cellId}`);
+    expect(c.debugSnapshot().rising).toBe(1);
     await nextFrame();
     performance.mark('sfh-apply-frame');
     const m = performance.measure('sfh-apply', 'sfh-apply-start', 'sfh-apply-frame');
     console.info(
-      `[C5] apply() ${applyMs.toFixed(1)} ms; to first rising frame ${m.duration.toFixed(1)} ms`
+      `[C5] apply() ${applyMs.toFixed(1)} ms; to first frame ${m.duration.toFixed(1)} ms`
     );
     expect(m.duration).toBeLessThanOrEqual(30);
   });
@@ -62,9 +62,9 @@ describe('GeneratedController (real deck) C5 budgets', () => {
     const longTasks: PerformanceEntry[] = [];
     const obs = new PerformanceObserver((list) => longTasks.push(...list.getEntries()));
     obs.observe({ type: 'longtask', buffered: true });
-    // The longtask observer does not see rAF work inside the Vitest iframe, and slices, merges
-    // and deck's deferred tessellation all run in rAF. Gaps between successive rAF timestamps
-    // do see it (layers are visible:false, so rasterisation is not in the gap).
+    // The longtask observer does not see rAF work inside the Vitest iframe, and slices and the
+    // mesh layer's swaps all run in rAF. Gaps between successive rAF timestamps
+    // do see it (the camera culls every sim cell, so rasterisation is not in the gap).
     h.deps.setLayers([]);
     await idle(h.map); // deck's layerManager exists once the overlay has rendered
     const deckUpdates: { start: number; dur: number }[] = [];
@@ -103,7 +103,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
     expect(snap.pending).toBe(0);
     expect(snap.hidden).toBe(150_000);
     expect(snap.cells).toBe(100);
-    expect(snap.layerIds.filter((id) => id.startsWith('rising-'))).toEqual([]);
+    expect(snap.layerIds).toEqual([]); // the mesh draws them: no deck building layers
     const slices = performance.getEntriesByName('sfh-slice', 'measure');
     const durations = slices.map((e) => e.duration);
     // Slice plus the first deck update after it (deck tessellates on its next render).
@@ -133,7 +133,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
         u.cells.map((x) => ({ settled: x.rising ?? x.settled, rising: null }))
       );
     const city = all(1);
-    const repaint = all(1); // same parcels, fresh buffers: deck re-tessellates every cell
+    const repaint = all(1); // same parcels, fresh buffers: every cell is meshed again
     const allIds = city.flatMap((x) => x.settled.parcelIds);
     h = await harness(BG_STYLE, { reducedMotion: () => false, drawGenerated: false });
     const c = h.controller();
@@ -162,7 +162,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
         gaps.push(t - last);
         last = t;
       }
-      const t = await nextFrame(); // deck's deferred tessellation of the last slice
+      const t = await nextFrame(); // the last slice's swap
       gaps.push(t - last);
     };
     performance.clearMeasures('sfh-slice');

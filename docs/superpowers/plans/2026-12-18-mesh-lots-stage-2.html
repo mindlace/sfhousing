@@ -1,0 +1,959 @@
+<article>
+  <header>
+    <h1>Mesh lots, stage 2: implementation plan</h1>
+    <p>Every simulated building and the lot looks that are geometry drawn by the mesh layer, with each project's stage dates in a row of a texture, so a date change rewrites a row and rebuilds nothing.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: use superpowers:subagent-driven-development to implement this plan task by task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Retire deck.gl's building layers (<code>timeline-solid-*</code>, <code>timeline-ghost-*</code>, <code>generated-*</code>, <code>rising-*</code>, <code>sim-feedback-*</code>) and the sand, slab and stalled-floor sublayers of <code>timeline-lots</code>: <code>MeshLotsLayer</code> draws them all, with today's states, tints, cuts, fades, pulse, picking and cards, and <code>DemolishPump</code> gives way to lot days on the GPU.</dd>
+      <dt>Architecture</dt>
+      <dd>A new pure module, <code>SimBuildings</code>, owned by the <code>LotRuntime</code>, receives the cells the deck controllers took. Per slot it compares a shape key with what it holds: equal keys write the project's row in <code>ProjectRowStore</code> (RGBA32F, 4 texels a row, revisions in an RG32F texture); a changed shape posts the cell to the stage 1 meshing worker, which extrudes it into a 20-byte-vertex cell-local mesh. Swaps and removals leave a FIFO in request order, under a bytes-per-frame budget, and a cell's lot days (<code>LotDays</code>, offset and count per lot into an RG32F windows texture) are written in the frame its mesh swaps in. The layer draws sim solids in its opaque pass and the ghosts, the preview and ghosted models in a second, blended pass, with a GLSL port of <code>tl_evalPart</code> reading the rows. The deck controllers keep revision order, resync, bars, halos, the city feed, line looks, marks and tags. A dev-only renderer switch keeps both paths until parity is measured; Task 13 deletes deck's and the switch.</dd>
+      <dt>Tech stack</dt>
+      <dd>MapLibre GL JS 6.22 (<code>CustomLayerInterface</code>, <code>getProjectionData</code>), raw WebGL2 (RGBA32F and RG32F textures read with <code>texelFetch</code>), the stage 1 module worker, <code>earcut</code>, deck.gl 9 (overlays only after Task 13), Svelte 5, Vitest (server and client projects), Playwright (e2e, <code>bench:map</code>).</dd>
+      <dt>Spec</dt>
+      <dd><a href="../specs/2026-12-18-mesh-lots-stage-2-design.html">docs/superpowers/specs/2026-12-18-mesh-lots-stage-2-design.html</a> (binding, Owner decisions and writer's calls included). Stage 1: <a href="../specs/2026-12-16-mesh-lots-design.html">the mesh lots design</a>, <a href="../../dev/mesh-lots.md">docs/dev/mesh-lots.md</a> and <code>src/lib/map/mesh/</code>.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Frame time: the timeline cases (playback, drag, limits, halos, citywide, pulse, the simulation pan) and the history cases keep <strong>p95 ≤ 16.7 ms at DPR 2</strong>; the pan bar stays <strong>p95 ≤ 33.3 ms</strong>; a slice of an update stays inside the <strong>50 ms frame gap</strong> (<code>docs/dev/map-perf.md</code>).</li>
+      <li>Fog only hides where drawing stops and tile pop-in (owner, 2026-12-17). Simulated buildings and the moved looks obey the same draw distance and fog band as the city (<code>fogRange</code>, <code>look.ts:95</code>) and take <strong>no</strong> z12–13 screen-door fade (spec writer's call).</li>
+      <li>One future: nothing here adds bands or alternatives.</li>
+      <li>No new packages. deck.gl stays for the overlays. No dataset change, no version bump, no upload chain. The lot registry and project rows are session-scoped. CSP unchanged: meshing runs in the stage 1 module worker.</li>
+      <li>No change to <code>TimelineUpdate</code>, <code>TimedPackedCell</code>, <code>PackedCell</code> or <code>LotLooks</code> as wire formats, and none to what the simulation or the history computes.</li>
+      <li>No feature flags in what ships: the dev renderer switch of Tasks 9–12 is a debug-hook member (dev and e2e builds only) and Task 13 deletes it with the deck building layers.</li>
+      <li>Accessibility: the canvas is unchanged for assistive tech; existing a11y checks pass untouched.</li>
+      <li>Code style: Prettier (2-space indent, single quotes, no trailing commas, 100 columns), ESLint. Every Vitest test calls <code>expect</code> (<code>expect.requireAssertions</code>).</li>
+      <li>chreode signoff fails on server stderr, fixed-timer waits, added test timeouts and retried flakes. Tests wait on conditions (<code>expect.poll</code>, a <code>pending === 0</code> or <code>meshSettled</code> helper), never <code>waitForTimeout</code> or a sleep; no test raises its timeout; no <code>retries</code>. A test that triggers a dev warning spies on <code>console.warn</code>.</li>
+      <li>Commits: Conventional Commits; no Claude attribution anywhere (no <code>Co-Authored-By</code> trailers, no generated-by lines in commits, code or docs).</li>
+      <li>Preview port 4173 is shared with other sessions. Before any e2e or bench run: <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>; if another session holds it, wait (or reuse it when it is a VITE_E2E preview of this tree). Never kill it.</li>
+      <li><code>npm run bench:map</code> is run by the implementer, never handed to the owner, on a quiet machine (<code>uptime</code>, 1-minute load under about 3). Otherwise run anyway, record the numbers as ballpark with the load, and keep going.</li>
+      <li>Parity screenshots, deck against mesh, are taken and committed (Task 12) <strong>before</strong> any deck building layer is deleted (Task 13). The GPU state tests (Tasks 6 and 7) diff the shader's drawn state against <code>evalPart</code> in <code>src/lib/map/timelapse/state.ts</code>, which stays as the CPU oracle; the GLSL keeps <code>tl_evalPart</code>'s names and straight-line shape.</li>
+      <li>Task order keeps the app working after every task: the mesh path draws and picks (Tasks 9–11) before parity is measured (Task 12) and deck's building layers go (Task 13).</li>
+      <li>Branch end: <code>npm run signoff</code> runs the suites; no separate full run before it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>A date-only edit lands while the same cell's re-mesh is still in the worker.</strong> A person scrubbing after two quick policy edits expects the latest shape and dates, never a frame of the older shape with newer dates or a stale mesh replacing a newer one. Test: Task 4, <code>t4-s1</code> ("a stale reply never swaps in").</li>
+      <li><strong>A run swap or revision 0 while meshes are in flight.</strong> The map must never blank: an old cell stays until every mesh requested before its removal has swapped in, and a superseded run's replies are dropped. Test: Task 4, <code>t4-s1</code> ("a removal waits behind earlier meshes"; "clearTimeline drops queued meshes").</li>
+      <li><strong>Readers of lot state after the pump goes.</strong> <code>__sfhMap.lotState(id)</code>, <code>renderedLots()</code> and the timeline snapshot's <code>demolish</code> counts are read by e2e and the perf specs to see demolitions; with lot days on the GPU the composed CPU state alone no longer says "cleared". They must report the lot days at the playhead. Tests: Task 2, <code>t2-s1</code> ("counts at a day"); Task 9, <code>t9-s1</code> ("lotState reports a lot day at the playhead").</li>
+      <li><strong>One pick pass, many kinds of surface.</strong> A ghost behind a solid must not pick; a ghost in front must; a hidden or fogged part and the preview never pick; a flat look under a standing building loses to the building. Test: Task 8, <code>t8-s1</code>.</li>
+      <li><strong>Context loss with sim cells, rows, lot days and looks on the GPU.</strong> After restore everything draws and picks again with nothing re-asked of the producers. Test: Task 8, <code>t8-s1</code> ("context loss and restore: sim cells, rows, lot days and looks come back").</li>
+    </ol>
+  </section>
+
+  <section id="sec-files">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files created or changed, by responsibility</caption>
+      <thead>
+        <tr><th scope="col">Path</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/map/timelapse/encode.ts</code></th><td><code>slotDates</code>: the per-slot values, shared by <code>encodeParts</code> and the row encoder</td><td>1</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/project-rows.ts</code></th><td>Project rows and revisions: ids, free lists, texels, dirty lines, the CPU twin</td><td>1</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/lot-days.ts</code></th><td>Hide windows per lot: targets, commit, merge, cap, texels</td><td>2</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/types.ts</code>, <code>sim-frame.ts</code>, <code>sim-build.ts</code>, <code>build.ts</code>, <code>worker-core.ts</code></th><td>Sim and look meshing in the worker: 20-byte vertex, cell frame, worker messages</td><td>3</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/sim-buildings.ts</code></th><td>The receiving end: the per-slot diff, rows, op queue, hides, generated, preview, looks, stage models</td><td>4, 5</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/lot-control.ts</code></th><td><code>LotRuntime</code> gains <code>rows</code>, <code>lotDays</code>, <code>simBuildings</code></td><td>4, 5</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/sim-shaders.ts</code>, <code>look.ts</code>, <code>shaders.ts</code>, <code>layer.ts</code></th><td>Sim programs and colours; the layer's sim, ghost, look and row-model draws; lot days in the tile shader; pick ids; context loss</td><td>6, 7, 8</td></tr>
+        <tr><th scope="row"><code>src/lib/map/timeline-controller.ts</code>, <code>SimMap.svelte</code>, <code>debug.ts</code></th><td>Timeline cutover, pick routing, the dev renderer switch and hook members</td><td>9, 11</td></tr>
+        <tr><th scope="row"><code>src/lib/map/generated-controller.ts</code>, <code>src/lib/sim-page/feedback.ts</code>, <code>SimPage.svelte</code>, <code>src/lib/map/types.ts</code></th><td><code>/p</code> cutover; <code>SimMapHandle.setPreview</code></td><td>10</td></tr>
+        <tr><th scope="row"><code>src/routes/history/+page.svelte</code>, <code>timelapse/lot-looks-layer.ts</code></th><td>History cutover: moved looks, <code>setSlotProjects</code></td><td>11</td></tr>
+        <tr><th scope="row"><code>e2e/bench/sim-parity.bench.ts</code>, <code>map-timeline.bench.ts</code>, <code>sim-timeline.bench.ts</code>, <code>docs/dev/map-perf.md</code></th><td>Parity shots, benches, re-mesh share, upload budget</td><td>12</td></tr>
+        <tr><th scope="row">Deleted: <code>timelapse/extension.ts</code>, <code>timelapse/shader.ts</code>, <code>cull.ts</code>, <code>DemolishPump</code>, <code>packedCellLayer</code>, the deck building halves of both controllers, three <code>lot-looks-layer</code> sublayers, <code>sand-dots-extension.ts</code></th><td>About 2,300 lines</td><td>13</td></tr>
+        <tr><th scope="row"><code>docs/dev/*.md</code>, <code>CLAUDE.md</code>, the stage 1 design</th><td>Docs</td><td>14</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Project rows and the row encoder</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/timelapse/encode.ts:89-136</code> (<code>encodeParts</code> reads <code>slotDates</code>)</li>
+      <li>Create: <code>src/lib/map/mesh/project-rows.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/project-rows.spec.ts</code>; <code>src/lib/map/timelapse/encode.spec.ts</code> unchanged and passing</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>TimedPackedCell</code> (<code>types.ts:55-65</code>), <code>typicalDays</code>, <code>validateTimedCell</code>, <code>TINT_GROUP</code> (<code>encode.ts</code>), <code>PartAttrs</code> (<code>timelapse/types.ts:17-30</code>), <code>STATE_W</code>, <code>OPEN_DAY</code> (<code>src/lib/timelapse/time.ts:71</code>), <code>FTF_M</code>, <code>GROUND_FTF_M</code>.</li>
+      <li>Produces (<code>encode.ts</code>):
+        <pre><code data-lang="ts">/** The per-slot values encodeParts computes (spec tbl-row), by name. NaN days are OPEN_DAY. */
+export interface SlotDates {
+  ghostFrom: number; permitDay: number; readyDay: number; constructionDay: number;
+  completeDay: number; endDay: number; endKind: number; constructionTypicalDays: number;
+  stories: number;
+}
+export function slotDates(c: TimedPackedCell, s: number, l: TimelineLookups | null): SlotDates;
+/** True when slot s's construction days come from the lookups (no slotBuildDays value). */
+export function slotUsesLookups(c: TimedPackedCell, s: number): boolean;</code></pre></li>
+      <li>Produces (<code>project-rows.ts</code>):
+        <pre><code data-lang="ts">export const ROW_TEXELS = 4;
+export const ROWS_PER_LINE = STATE_W / ROW_TEXELS;       // 512 projects a texture line
+export const NO_ROW = 0;
+/** Bits of texel 2 G. zoning and money are SLOT_FLAG's; model: a project model stands in. */
+export const ROW_FLAG = { zoning: 1, money: 2, model: 4 } as const;
+export const NO_RISE = -1;
+export interface RowValues extends SlotDates {
+  flags: number; riseStartMs: number; stageModel: number;   // stageModel reserved: always 0
+}
+export interface RevisionWindow { from: number; to: number } // [from, to); OPEN_DAY for an open end
+export interface RowRecord { values: RowValues; revisions: RevisionWindow[] }
+export class ProjectRowStore {
+  get size(): number;                         // live rows
+  acquire(key: string): number;               // ≥ 1; the first acquire assigns (free list first), each adds a reference
+  release(key: string): void;                 // the last release frees the row and its revision range
+  rowOf(key: string): number | undefined;
+  keyOf(row: number): string | undefined;
+  write(row: number, v: RowValues, revisions: readonly RevisionWindow[]): void;
+  read(row: number): RowRecord;               // the CPU twin
+  setTypicalDays(row: number, days: number): void;
+  setFlag(row: number, flag: number, on: boolean): void;
+  get texels(): Float32Array;                 // STATE_W × lines × 4 floats
+  get lines(): number;                        // doubles as rows grow
+  takeDirtyLines(): [number, number] | null;
+  get revisionTexels(): Float32Array;         // STATE_W × revisionLines × 2 floats (RG32F)
+  get revisionLines(): number;
+  takeDirtyRevisionLines(): [number, number] | null;
+  markAllDirty(): void;
+}
+/** Per part: its revision index in its slot (first-seen order of distinct windows); per slot: the windows. */
+export function revisionsOf(c: TimedPackedCell): { partRevision: Uint16Array; bySlot: RevisionWindow[][] };
+/** What the shader builds for a part from its row, its revision index and its tall-ground flag. */
+export function rowPartAttrs(r: RowRecord, revision: number, tallGround: boolean): PartAttrs;</code></pre></li>
+      <li>Texel layout (spec <code>tbl-row</code>, verbatim): 0 = ghostFrom, permitDay, readyDay, constructionDay; 1 = completeDay, endDay, endKind, constructionTypicalDays; 2 = stories, flags, riseStartMs, stageModel; 3 = revisions offset, revisions count, 0, 0. Row <code>r</code> starts at texel <code>r · 4</code>, line <code>⌊r / 512⌋</code>. A revision range is <code>count</code> consecutive RG texels from <code>offset</code>; ranges are allocated first-fit from a free list and freed with their row; a write with more revisions than the range holds moves it.
+        <aside data-kind="decision"><strong>Builder's call</strong> The "model stands in" bit goes in the flags (bit 4), not in texel 2 A: the spec reserves A for a stage model id, and the slots-only model needs one bit.</aside></li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>project-rows.spec.ts</code>
+        <pre><code data-lang="ts">it('rowPartAttrs from rows equals encodeParts for every part of timelineSmall', () =&gt; {
+  // per slot s: rows.write(rows.acquire(c.slotProjectIds[s]), {...slotDates(c, s, timelineLookups), flags, riseStartMs: NO_RISE, stageModel: 0}, bySlot[s])
+  // per part k: expect(rowPartAttrs(rows.read(row), partRevision[k], TALL(c.partTypology[k]))).toEqual(partAttrs(encodeParts(c, timelineLookups), k))
+});
+it('revisionsOf: parts of one window share an index; first-seen order', () =&gt; { /* a 3-revision slot of pack-timed fixtures: [0,0,1,2] */ });
+it('row 0 is never assigned; ids grow from 1', () =&gt; { expect(rows.acquire('a')).toBe(1); });
+it('a freed row is reused, its revision range too', () =&gt; {
+  /* acquire a, b; release a; acquire c → 1; c's revisions reuse a's offset */ });
+it('a row is freed only at its last release', () =&gt; { /* acquire a twice, release once: rowOf('a') still 1 */ });
+it('write puts the spec table in the texels and marks one line dirty', () =&gt; {
+  /* row 513 → texels at (513·4)·4, takeDirtyLines() → [1, 1] */ });
+it('lines double as rows grow; new lines are dirty', () =&gt; { /* 513 rows → lines 2 */ });
+it('setTypicalDays touches texel 1 A only', () =&gt; { /* other floats unchanged */ });
+it('NaN days are OPEN_DAY; days need 32 bits: day 20742.5 reads back exact', () =&gt; {});</code></pre></li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/project-rows.spec.ts</code></pre>
+        Expected: FAIL, <code>project-rows</code> not found.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement <code>slotDates</code> and <code>slotUsesLookups</code> in <code>encode.ts</code> and rewrite <code>encodeParts</code> on them (same output), then <code>project-rows.ts</code> as above.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests and the encoder's own
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/project-rows.spec.ts src/lib/map/timelapse</code></pre>
+        Expected: PASS.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/timelapse/encode.ts src/lib/map/mesh/project-rows.ts src/lib/map/mesh/project-rows.spec.ts
+git commit -m "feat(map): project rows, the per-project stage dates as texels"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Lot days</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/lot-days.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/lot-days.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>HideEntry</code> (<code>types.ts:91-96</code>), <code>LotRegistry</code> (<code>registry.ts</code>), <code>STATE_W</code>, <code>OPEN_DAY</code>; <code>DemolishPump</code>'s semantics as the reference (<code>timelapse/demolish.ts</code>: an entry ending on or before its start hides nothing; <code>amend</code> removes every entry of a <code>restore</code> parcel, then adds).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Provisional; set in t2-s5 from the real history file. */
+export const MAX_LOT_WINDOWS: number;
+/** Sorted [from, until) spans, empty ones dropped, overlapping and touching ones merged; OPEN_DAY for no until. */
+export function mergeWindows(entries: readonly Pick&lt;HideEntry, 'day' | 'until'&gt;[]): [number, number][];
+/** The largest merged window count of any one lot in the list. */
+export function maxWindowsOf(list: readonly HideEntry[]): number;
+export class LotDays {
+  constructor(registry: LotRegistry);
+  /** Revision 0 or a run swap: every lot's target list becomes the list's. Returns the lots whose target changed. */
+  replace(list: readonly HideEntry[]): Set&lt;ParcelId&gt;;
+  /** After revision 0: drops every entry of each restore lot, then adds. Returns the lots whose target changed. */
+  amend(add: readonly HideEntry[], restore: readonly ParcelId[]): Set&lt;ParcelId&gt;;
+  /** Writes the targets of these lots to the texels (the frame their cells swap in). */
+  commit(ids: Iterable&lt;ParcelId&gt;): void;
+  /** Committed windows of a lot. */
+  windows(id: ParcelId): readonly [number, number][];
+  clearedAt(id: ParcelId, day: number): boolean;
+  /** Committed entries, and those whose window holds the day (the snapshot's demolish counts). */
+  counts(day: number): { total: number; applied: number };
+  get texels(): Float32Array;        // RG32F per registry index: offset, count
+  get lines(): number;
+  takeDirtyLines(): [number, number] | null;
+  get windowTexels(): Float32Array;  // RG32F: from, until
+  get windowLines(): number;
+  takeDirtyWindowLines(): [number, number] | null;
+  markAllDirty(): void;
+}</code></pre></li>
+      <li>Past <code>MAX_LOT_WINDOWS</code>: the commit merges the lot's shortest gaps until it fits (the lot stays cleared over them) and warns once in dev (<code>[map] lot days: &lt;id&gt; has n windows, cap m</code>).
+        <aside data-kind="decision"><strong>Builder's call</strong> Merge the shortest gaps: it never shows a building over a span the record hides it, and the spec leaves the overflow rule to the builder after measuring.</aside></li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>lot-days.spec.ts</code>
+        <pre><code data-lang="ts">it('mergeWindows merges overlapping and touching spans and drops empty ones', () =&gt; {
+  expect(mergeWindows([{ day: 10, until: 20 }, { day: 20, until: 30 }, { day: 5, until: 5 }, { day: 40 }]))
+    .toEqual([[10, 30], [40, OPEN_DAY]]);
+});
+it('replace sets targets but draws nothing until commit', () =&gt; {
+  /* replace([{parcelId:'a',day:10}]) → returns {'a'}; clearedAt('a', 11) false; commit(['a']); true */ });
+it('until ends the window: cleared on [day, until)', () =&gt; {});
+it('amend: restore drops a lot\'s entries before add, as the pump did', () =&gt; {});
+it('replace returns only lots whose target changed', () =&gt; {});
+it('counts at a day: total entries and the ones covering it', () =&gt; {
+  /* entries a[10,20), b[15,∞): counts(16) → { total: 2, applied: 2 }, counts(25) → { total: 2, applied: 1 } */ });
+it('a lot past MAX_LOT_WINDOWS keeps its first and last spans, merging the shortest gaps; warns once', () =&gt; {
+  /* spy on console.warn */ });
+it('texels: offset and count at the lot\'s registry index; one line dirty', () =&gt; {});
+it('maxWindowsOf counts merged windows per lot', () =&gt; {});</code></pre></li>
+      <li id="t2-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/lot-days.spec.ts</code></pre></li>
+      <li id="t2-s3"><input type="checkbox"> Implement <code>lot-days.ts</code> with <code>MAX_LOT_WINDOWS = 8</code> for now.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/lot-days.spec.ts</code></pre>
+        Expected: PASS.</li>
+      <li id="t2-s5"><input type="checkbox"> Measure the largest window count on the real history file (spec: the cap is set after this). Build the page file from the committed history, then run a throwaway script in the scratchpad (not committed) that reads <code>history.json</code>, calls <code>historyFeed</code> (<code>src/lib/history/feed.ts:437</code>) and prints <code>maxWindowsOf(feed.update.demolish)</code> and the 99th percentile per lot.
+        <pre><code data-lang="sh">npx tsx scripts/history-page/cli.ts build
+npx tsx &lt;scratchpad&gt;/max-windows.ts scratch/history-page/&lt;key&gt;/history.json</code></pre>
+        Set <code>MAX_LOT_WINDOWS</code> to the next power of two at or above 1.5 × the measured largest, at least 4. Record both numbers in the commit body (Task 14 copies them into <code>mesh-lots.md</code>).</li>
+      <li id="t2-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh/lot-days.ts src/lib/map/mesh/lot-days.spec.ts
+git commit -m "feat(map): lot days, hide windows per lot as texels" -m "Largest merged window count on the history file: N (p99 M); cap K."</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Sim and look meshing in the worker</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/build.ts:21-120</code> (<code>Writer</code> and <code>extrudePolygon</code> behind a <code>VertexSink</code>, exported; tile output byte-identical)</li>
+      <li>Modify: <code>src/lib/map/mesh/types.ts:59-67</code> (worker messages), <code>worker-core.ts:53-68</code> (two new cases)</li>
+      <li>Create: <code>src/lib/map/mesh/sim-frame.ts</code>, <code>src/lib/map/mesh/sim-build.ts</code></li>
+      <li>Test: <code>src/lib/map/mesh/sim-build.spec.ts</code>, <code>sim-frame.spec.ts</code>, <code>worker-core.spec.ts</code>, <code>build.spec.ts</code> (unchanged, passing)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>PackedCell</code> columns (<code>types.ts:35-46</code>: rings closed and CW in lng/lat, one ring per part, extruded from the ground to <code>partTopM</code>), <code>revisionsOf</code> (Task 1), <code>LotLooks</code> (<code>types.ts:128-142</code>), <code>LOOK_FLAT_Z</code> (<code>timelapse/lot-looks.ts:14</code>), <code>TYPOLOGY_ORDER</code>, the tall-ground typologies (<code>encode.ts:25-27</code>), <code>MAPLIBRE_EXTENT</code>.</li>
+      <li>Produces (<code>build.ts</code>):
+        <pre><code data-lang="ts">export interface VertexSink {
+  /** Appends a vertex; returns its index. Normal in −1…1 (x east, y south, z up), gradient 0…1. */
+  v(x: number, y: number, zM: number, nx: number, ny: number, nz: number, lot: number, g: number): number;
+  idx: number[];
+  readonly n: number;
+}
+export function extrudePolygon(w: VertexSink, rings: { x: number; y: number }[][], baseM: number, topM: number, lot: number): void;
+/** A roof-only polygon at zM (the flat looks). */
+export function flatPolygon(w: VertexSink, rings: { x: number; y: number }[][], zM: number, lot: number): void;</code></pre></li>
+      <li>Produces (<code>sim-frame.ts</code>):
+        <pre><code data-lang="ts">export const SIM_Q = 32767;
+/** A cell's frame: the z15 tile holding its box centre, the centre in that tile's units, and tile units per int16 step. */
+export interface CellFrame { tile: TileRef; ox: number; oy: number; scale: number; topM: number }
+export function frameOf(lngLat: Float64Array, topM: number): CellFrame;  // int16 spans the box: about 5 cm steps for a 3 km cell
+export function toFrame(f: CellFrame, lng: number, lat: number): [qx: number, qy: number];
+/** True when any corner of the frame's box (ground to topM) is in the clip volume and nearer than fogEndW (fogEndW ≤ 0: no limit). */
+export function cellInView(tileMatrix: ArrayLike&lt;number&gt;, f: CellFrame, fogEndW: number): boolean;</code></pre></li>
+      <li>Produces (<code>types.ts</code>):
+        <pre><code data-lang="ts">export const SIM_STRIDE = 20;
+export interface SimCellInput {
+  key: string; seq: number;
+  positions: Float64Array; startIndices: Uint32Array; partTopM: Float32Array;
+  partSlot: Uint32Array; partAppearance: Uint8Array; partTypology: Uint8Array;
+  partRevision: Uint16Array;
+}
+export interface SimCellMesh {
+  key: string; seq: number; frame: CellFrame;
+  vertices: ArrayBuffer; indices: Uint16Array | Uint32Array; triangles: number;
+}
+export interface LooksInput {
+  seq: number; positions: Float64Array; startIndices: Uint32Array;    // the moved records' rings
+  record: Uint32Array; kind: Uint8Array; baseM: Float32Array; topM: Float32Array; // per ring
+}
+export interface LooksPart { frame: CellFrame; vertices: ArrayBuffer; indices: Uint16Array | Uint32Array; records: Uint32Array }
+export interface LooksMesh { seq: number; parts: LooksPart[] }
+// added to ToWorker:   | { type: 'simCell'; cell: SimCellInput } | { type: 'looks'; looks: LooksInput }
+// added to FromWorker: | { type: 'simCell'; mesh: SimCellMesh }  | { type: 'looks'; mesh: LooksMesh }
+export function meshSimCell(c: SimCellInput): SimCellMesh;   // sim-build.ts
+export function meshLooks(l: LooksInput): LooksMesh;         // sim-build.ts</code></pre></li>
+      <li>Sim vertex (spec, <code>SIM_STRIDE</code> 20 bytes): int16 x, y at 0 (cell frame, y south); uint16 z (dm) at 4; uint16 cell-local slot at 6; int8×3 normal at 8; uint8 gradient at 11; uint16 revision index at 12; uint8 appearance at 14 (<code>typologyIndex · 8 + appearance code</code>); uint8 tall ground (1 for podium, midrise, tower) at 15; zero at 16–19. A look vertex uses the same layout: part-local record index at 6, look kind at 14, revision and tall ground 0.</li>
+      <li><code>meshLooks</code>: cleared and slab rings are flat at <code>LOOK_FLAT_Z</code>; stalled floors are extruded from <code>baseM</code> to <code>topM</code>. Records are grouped into parts by the 3 km square (<code>CELL_M</code>, <code>src/lib/history/feed.ts:28</code>) of their ring's first vertex, at most 65,535 records a part, each part in its own frame.
+        <aside data-kind="decision"><strong>Builder's call</strong> Looks share the sim vertex layout and split into 3 km parts: one extrusion path, one program family, and the int16 frame keeps its 5 cm step, where one citywide frame would not.</aside></li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// sim-frame.spec.ts
+it('frameOf puts a 3 km box inside int16 at under 6 cm a step', () =&gt; {});
+it('toFrame round-trips through the frame to within half a step', () =&gt; {});
+it('cellInView: a box behind the camera or past fogEndW is out; one corner in view is in', () =&gt; {});
+// sim-build.spec.ts
+it('a square part: 4 walls and a 2-triangle roof, 20-byte vertices', () =&gt; {
+  /* vertices.byteLength / SIM_STRIDE === 20; indices.length / 3 === 10 */ });
+it('writes slot, revision, appearance and tall ground on every vertex of the part', () =&gt; {
+  /* a midrise part in slot 3, revision 1, appearance code 4: bytes 6, 12, 14, 15 = 3, 1, 4·8+4, 1 */ });
+it('z in decimetres from 0 to partTopM; a footprint-only part stays a 1 m part', () =&gt; {});
+it('walls face out and roofs up, as tile meshes do (y south)', () =&gt; {});
+it('meshLooks: a cleared ring is roof-only at LOOK_FLAT_Z; stalled floors run baseM to topM', () =&gt; {});
+it('meshLooks splits records by 3 km square and maps part-local records to global', () =&gt; {});
+// worker-core.spec.ts
+it('simCell: meshes and posts the mesh with its buffers transferred', () =&gt; {});
+it('looks: meshes and posts every part, buffers transferred', () =&gt; {});</code></pre></li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/sim-frame.spec.ts src/lib/map/mesh/sim-build.spec.ts src/lib/map/mesh/worker-core.spec.ts</code></pre></li>
+      <li id="t3-s3"><input type="checkbox"> Implement: export <code>VertexSink</code>, <code>extrudePolygon</code> and <code>flatPolygon</code> from <code>build.ts</code> (the tile <code>Writer</code> implements the sink); <code>sim-frame.ts</code>; <code>sim-build.ts</code> with a 20-byte writer whose per-part attributes are set before each part's polygon; the two worker cases in <code>worker-core.ts</code> (<code>transferables</code> extended to the new messages).</li>
+      <li id="t3-s4"><input type="checkbox"> Run the mesh suite
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh</code></pre>
+        Expected: PASS, <code>build.spec.ts</code> unchanged.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh
+git commit -m "feat(map): the meshing worker extrudes sim cells and lot looks"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: <code>SimBuildings</code>: timeline cells, the diff, the op queue, hides</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/sim-buildings.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/lot-control.ts:72-188</code> (<code>LotRuntime</code> gains <code>rows</code>, <code>lotDays</code>, <code>simBuildings</code>; <code>createLotRuntime</code> makes them)</li>
+      <li>Test: <code>src/lib/map/mesh/sim-buildings.spec.ts</code>, <code>lot-control.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 1–3; <code>TimelineClock</code> (<code>timelapse/types.ts:116-124</code>); <code>TimelineLookups</code>; <code>TimelinePartLookup</code> (<code>timeline-controller.ts:70-77</code>; moves to <code>sim-buildings.ts</code> and is re-exported from the controller); fixtures <code>timelineSmall</code> (<code>fixtures/timeline-small.ts</code>), <code>timelineLookups</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface SimPort {
+  post(m: ToWorker, transfer: Transferable[]): void;
+  repaint(): void;
+}
+export type SimKind = 'timeline' | 'generated' | 'preview';
+export interface SimCell {
+  key: string;                 // 't:' + cellId; Task 5: 'g:' + cellId, 'preview'
+  kind: SimKind;
+  mesh: SimCellMesh;           // kept on the CPU for context restore
+  slotRows: Uint32Array;       // cell-local slot → project row
+  bytes: number;               // vertex + index bytes
+}
+export interface SimSwap { key: string; cell: SimCell | null }   // null: the cell's mesh goes
+export interface PartMeta { parcelId: ParcelId; typology: TypologyId; stories: number; units: number; existingUnits: number }
+export interface SimHit { row: number; kind: SimKind; projectId: string | null; meta: PartMeta }
+export interface SimStats { cells: number; parts: number; rows: number; remeshes: number; rowOnly: number; pending: number; bytes: number }
+export interface SimBuildingsDeps {
+  registry: LotRegistry; rows: ProjectRowStore; lotDays: LotDays; models: ModelRegistry;
+  centreOf(key: string): [number, number] | null;
+  now(): number;
+}
+export class SimBuildings {
+  constructor(deps: SimBuildingsDeps);
+  readonly clock: TimelineClock;              // { day: 0, theme: 'light', pulse: null } until setClock
+  readonly lotDays: LotDays;                  // deps.lotDays, for the controller's demolished and counts
+  nowMs(): number;                            // deps.now(): the rise's clock (u_clockMs)
+  setClock(c: TimelineClock): void;           // the timeline controller shares its clock object
+  attach(port: SimPort | null): void;         // posts made before attach are sent on attach
+  setTimelineCell(cell: TimedPackedCell, lookups: TimelineLookups | null): void;
+  removeTimelineCell(cellId: string): void;
+  clearTimeline(): void;
+  setHides(h: { replace: readonly HideEntry[] } | { add: readonly HideEntry[]; restore: readonly ParcelId[] }): void;
+  setLookups(l: TimelineLookups | null): void;
+  onWorker(m: Extract&lt;FromWorker, { type: 'simCell' | 'looks' }&gt;): void;
+  /** The queue's ready prefix, in request order, until the next would pass maxBytes (always at least one). Applies their row releases and lot-day commits. */
+  takeSwaps(maxBytes: number): SimSwap[];
+  cells(): IterableIterator&lt;SimCell&gt;;
+  rowHit(row: number): SimHit | null;
+  readonly pending: number;                   // queued ops, waiting or ready
+  stats(): SimStats;
+}
+// lot-control.ts
+export interface LotRuntime { /* stage 1 members */ readonly rows: ProjectRowStore; readonly lotDays: LotDays; readonly simBuildings: SimBuildings }</code></pre></li>
+      <li>Behaviour (spec <code>sec-diff</code>, <code>sec-rows</code>, <code>sec-lotdays</code>):
+        <ul>
+          <li><strong>Shape key</strong> of a slot: a hash of its parts' ring coordinates, tops, appearance, typology, tall ground and revision index (<code>revisionsOf</code>). Rows are keyed by <code>slotProjectIds[s]</code>; a cell holds, per project key, the shape key and its cell-local slot in the mesh on the GPU.
+            <aside data-kind="decision"><strong>Builder's call</strong> Two 32-bit FNV-1a hashes over the typed-array bytes of the slot's parts (64 bits): no allocation, and a collision across one edit is out of reach. The spec leaves the hash to the builder.</aside></li>
+          <li>Every project key of the new cell with an equal key is a row write (<code>slotDates</code>, flags from <code>slotFlags</code>, revisions); <code>stats().rowOnly</code> counts such cells. If every key is equal and no key is new or dropped, nothing is posted, even when the slot table's order changed (the cell's <code>slotRows</code> is rebuilt from project keys).</li>
+          <li>Otherwise the cell is re-meshed: new rows are acquired and written at once (no mesh references them yet); a <code>simCell</code> op with a fresh <code>seq</code> goes on the queue and is posted; dropped projects are released when the op swaps, not before. A reply whose <code>seq</code> is not the key's latest is dropped. <code>stats().remeshes</code> counts posted cells.</li>
+          <li><code>removeTimelineCell</code> queues a removal; it swaps only once every op queued before it has swapped. <code>clearTimeline</code> drops every op not yet swapped (their later replies are ignored, their newly acquired rows released) and queues a removal of every held timeline cell.</li>
+          <li><code>setHides</code>: <code>LotDays.replace</code> or <code>amend</code>; of the lots whose target changed, those a queued op's cell holds (its <code>parcelIds</code>, or for a removal, the cell it removes) commit with that op's swap; the rest commit at once.</li>
+          <li><code>setLookups</code> rewrites <code>constructionTypicalDays</code> (<code>ProjectRowStore.setTypicalDays</code>) on every timeline row whose slot <code>slotUsesLookups</code>; nothing is posted.</li>
+          <li><code>rowHit(row)</code> for a timeline row: its project id and the meta of the slot (pick parcel <code>parcelIds[s]</code>, <code>parcelMeta</code>) in the last cell that wrote it, the shape <code>timeline.lookup</code> returns today (<code>timeline-controller.ts:438-452</code>).</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests in <code>sim-buildings.spec.ts</code> (a fake <code>SimPort</code> records posts; a helper answers a post with <code>meshSimCell</code>)
+        <pre><code data-lang="ts">it('a new cell posts once and swaps in when its mesh returns', () =&gt; {});
+it('a date-only change writes the row and posts nothing', () =&gt; {
+  /* shift slotStages of one slot by 30 days: posts 0, rows.read(row).values.constructionDay +30, stats().rowOnly 1 */ });
+it('a revision whose days move is a row write, not a re-mesh', () =&gt; { /* shift partWindow of one revision */ });
+it('a changed ring re-meshes that cell only', () =&gt; { /* two cells; edit a ring in one: one post */ });
+it('a reordered slot table with equal shapes re-meshes nothing', () =&gt; {});
+it('a stale reply never swaps in', () =&gt; {
+  /* edit shape (seq 1), edit shape again (seq 2), answer seq 1: takeSwaps() → []; answer seq 2: the seq 2 mesh swaps */ });
+it('a removal waits behind earlier meshes', () =&gt; {
+  /* setTimelineCell(A), removeTimelineCell(B): takeSwaps() → [] until A answers; then [A, B removal] in order */ });
+it('clearTimeline drops queued meshes; their replies are ignored', () =&gt; {});
+it('a dropped project frees its row at the swap, not before; the row is reused', () =&gt; {});
+it('hides for a parcel a pending cell holds commit with that cell\'s swap', () =&gt; {
+  /* setTimelineCell(cell holding p) + setHides({replace:[{parcelId:p, day:0}]}): lotDays.clearedAt(p, 1) false; after the swap true */ });
+it('hides for a parcel no pending cell holds commit at once', () =&gt; {});
+it('setLookups rewrites typical days only where slotBuildDays has none; posts nothing', () =&gt; {});
+it('takeSwaps stops before the byte budget, but always takes one', () =&gt; {});
+it('rowHit returns the slot\'s project, pick parcel and meta', () =&gt; {});
+it('posts before attach are sent on attach', () =&gt; {});
+// lot-control.spec.ts
+it('createLotRuntime makes one row store, one lot days and one SimBuildings on its registry', () =&gt; {});</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/sim-buildings.spec.ts src/lib/map/mesh/lot-control.spec.ts</code></pre></li>
+      <li id="t4-s3"><input type="checkbox"> Implement <code>sim-buildings.ts</code> (timeline half) and the runtime members.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the mesh suite
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh</code></pre>
+        Expected: PASS.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh
+git commit -m "feat(map): SimBuildings, the per-slot diff of timeline cells into rows and meshes"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: <code>SimBuildings</code>: generated buildings, the preview, lot looks, stage models</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/sim-buildings.ts</code>, <code>src/lib/map/mesh/lot-control.ts</code> (<code>noteCentre</code> forwards to <code>simBuildings</code>; <code>unregisterModel</code> routes <code>p:</code> and <code>c:</code> keys to it)</li>
+      <li>Test: <code>src/lib/map/mesh/sim-buildings.spec.ts</code>, <code>lot-control.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 4; <code>concatPacks</code> (<code>pack.ts:151</code>: <code>b</code>'s slots follow <code>a</code>'s); <code>LotLooks</code>, <code>LOT_LOOK</code>, <code>lookZoomRange</code> (<code>timelapse/look-state.ts:41-56</code>), <code>ZOOM_UNBOUNDED</code>; <code>ModelRegistry.put</code>/<code>drop</code>, <code>placeInstance</code> (<code>models.ts:37-51</code>); <code>ModelPlacement</code>.</li>
+      <li>Produces (added to <code>SimBuildings</code>):
+        <pre><code data-lang="ts">export const MODEL_ROW_BIT = 0x8000_0000;     // an instance's lot field holds a project row
+export const MODEL_BUILD_BIT = 0x4000_0000;   // ... drawn only while the row constructs
+export interface SimLooks {
+  mesh: LooksMesh;
+  /** RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile units of the part frame's tile), lot registry index, kind]. */
+  records: Float32Array;
+  recordLines: number;
+}
+// SimBuildings
+setGeneratedCell(pack: PackedCell, rising: { fromSlot: number; startMs: number } | null, onSwap?: () =&gt; void): void;
+removeGeneratedCell(cellId: string, onSwap?: () =&gt; void): void;
+clearGenerated(): void;
+setPreview(p: { pack: PackedCell; opacity: number } | null): void;
+readonly previewOpacity: number;
+setLotLooks(l: LotLooks | null): void;
+looks(): SimLooks | null;
+lookHit(record: number): { projectId: string; parcelId: ParcelId } | null;
+assignProjectModel(projectId: string, model: ModelId, placement?: ModelPlacement): void;
+removeProjectModel(projectId: string): void;
+setConstructionModel(model: ModelId | null): void;
+setSlotProjects(m: ReadonlyMap&lt;string, string&gt; | null): void;
+noteCentre(key: string, lngLat: [number, number]): void;</code></pre></li>
+      <li>Behaviour:
+        <ul>
+          <li><strong>Generated</strong> (spec <code>sec-rows</code> "Keys"): cell key <code>g:&lt;cellId&gt;</code>, rows <code>gen:&lt;parcelId&gt;</code>, complete from the start of time: every day <code>-OPEN_DAY</code> except <code>endDay</code> <code>OPEN_DAY</code>, <code>endKind</code> 0, <code>stories</code> the slot's (at least 1), one revision <code>[-OPEN_DAY, OPEN_DAY)</code>, <code>riseStartMs</code> <code>rising.startMs</code> for slots at or after <code>rising.fromSlot</code>, else <code>NO_RISE</code>. Every generated cell is meshed (no timeline diff); <code>onSwap</code> runs in the frame the op swaps, so the controller's hide adds and removes ride with it. <code>clearGenerated</code> drops queued generated ops and queues a removal of every held one.</li>
+          <li><strong>Preview</strong>: key <code>preview</code>, rows <code>preview:&lt;parcelId&gt;</code>, complete rows as above; a new pack replaces the old through the queue; an opacity-only change posts nothing.</li>
+          <li><strong>Looks</strong>: the records of kinds <code>cleared</code>, <code>slab</code>, <code>stalledFloors</code> go to the worker as one <code>looks</code> op; the gate per record is <code>lookZoomRange(kind)</code> at the record's gate point (its <code>anchor</code>, else its ring's mean, as <code>lookGeometry</code> takes it). A new <code>setLotLooks</code> supersedes an op in flight. The other kinds stay on deck.</li>
+          <li><strong>Project models</strong> (spec <code>sec-models</code>): <code>assignProjectModel</code> keys by project id; on the history page a row key is a slot id, mapped to its project by <code>setSlotProjects</code> (the feed's <code>slotOf</code>), so the model stands in for every slot of the project. One instance per row (<code>ModelRegistry</code> key <code>p:&lt;row key&gt;</code>, lot field <code>row | MODEL_ROW_BIT</code>); the row's <code>ROW_FLAG.model</code> is set, so its massing draws nothing. Anchor: <code>placement.anchor</code>, else the pick parcel's centre (<code>centreOf</code>), else the instance waits for <code>noteCentre</code>. Rows of the project that arrive later get instances too; a released row loses its instance.</li>
+          <li><strong>Construction model</strong>: one instance for every timeline row with a finite <code>constructionDay</code> (key <code>c:&lt;row key&gt;</code>, lot field <code>row | MODEL_ROW_BIT | MODEL_BUILD_BIT</code>), same anchors; <code>null</code> drops them all.</li>
+          <li><code>rowHit</code> for a generated or preview row: <code>projectId</code> null, the slot's meta; preview rows are never returned (they never pick).</li>
+          <li>Owner decision (2026-12-18): a project model keeps standing in when a policy changes the project's size; no branch compares a revision with the model, and <code>rowHit</code> still returns the simulation's meta for the card.</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('generated rows are complete from the start of time', () =&gt; {
+  /* evalPart(rowPartAttrs(read(row), 0, false), 0).state === 'complete' and at day -1e6 too */ });
+it('a rising cell stamps riseStartMs on its rising slots only', () =&gt; {});
+it('onSwap runs in the takeSwaps that swaps the generated op', () =&gt; {});
+it('an opacity-only preview change posts nothing', () =&gt; {});
+it('looks: only cleared, slab and stalled floors are posted; the gate is lookZoomRange', () =&gt; {});
+it('a newer setLotLooks supersedes the looks op in flight', () =&gt; {});
+it('lookHit returns the record\'s project and lot', () =&gt; {});
+it('assignProjectModel puts one instance per row of the project and sets ROW_FLAG.model', () =&gt; {});
+it('history: a project model stands in for every slot setSlotProjects maps to it', () =&gt; {});
+it('a project model waits for its pick parcel\'s centre', () =&gt; {});
+it('setConstructionModel instances every timeline row with a construction day', () =&gt; {});
+it('unregisterModel drops project and construction instances and clears the flag', () =&gt; {});</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/sim-buildings.spec.ts src/lib/map/mesh/lot-control.spec.ts</code></pre></li>
+      <li id="t5-s3"><input type="checkbox"> Implement the members above.</li>
+      <li id="t5-s4"><input type="checkbox"> Run the mesh suite
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh</code></pre>
+        Expected: PASS.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh
+git commit -m "feat(map): SimBuildings takes generated cells, the preview, lot looks and stage models"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Sim drawing: the timelapse shader ported, solid and ghost passes</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/sim-shaders.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/look.ts</code> (<code>simLook</code>), <code>src/lib/map/mesh/layer.ts</code> (attach <code>SimBuildings</code>, worker replies, row and revision textures, sim programs, draw, stats, <code>onSimProgramError</code>)</li>
+      <li>Create: <code>src/lib/map/mesh/sim-draw.gpu.svelte.spec.ts</code> (the port of <code>timelapse/timelapse-extension.gpu.svelte.spec.ts</code>); <code>src/lib/map/mesh/test/sim-cells.ts</code> (the parts and days that spec builds, as <code>TimedPackedCell</code>s, shared by Tasks 6–8)</li>
+      <li>Test: <code>src/lib/map/mesh/look.spec.ts</code>, <code>layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 1–5; the stage 1 programs and <code>#useProgram</code>, <code>#matrix</code>, <code>#centreW</code> (<code>layer.ts:773-807</code>); the GLSL of <code>timelapse/shader.ts:115-252</code> (<code>tl_cutAt</code>, <code>tl_pulseRise</code>, <code>tl_evalPart</code>, the fragment table); <code>GHOST_ALPHA</code>, <code>DYING_HOLD_DAYS</code>, <code>DYING_FADE_DAYS</code>, <code>FLOOR_CAP</code>, <code>PULSE_RISE</code>, <code>PULSE_FRONT_MS</code> (<code>timelapse/constants.ts</code>); <code>RISE_MS</code>, <code>easeOutCubic</code> (<code>generated-controller.ts:28-29</code>); <code>appearanceColor</code>; the <code>tl-ghost-*</code> tokens; the GPU harness <code>test/gpu-map.ts</code>.</li>
+      <li>Produces (<code>look.ts</code>):
+        <pre><code data-lang="ts">export interface SimLook {
+  /** 48 × rgb, indexed by the vertex's appearance byte (typologyIndex · 8 + code); unused entries 0. */
+  appearance: Float32Array;
+  tints: { planning: Vec3; permit: Vec3; ready: Vec3; dying: Vec3 };
+  ghostAlpha: number;   // GHOST_ALPHA[theme]
+}
+export function simLook(theme: Theme): SimLook;</code></pre></li>
+      <li>Produces (<code>sim-shaders.ts</code>): <code>SIM_VERTEX_SHADER</code>, <code>SIM_FRAGMENT_SHADER</code> (defines <code>GHOST</code>, <code>PICK</code>, <code>LOOKS</code>; Task 7 adds the looks body, Task 8 the pick body), <code>SIM_ATTR</code> (locations), <code>SIM_UNIFORMS</code> and <code>type SimUniformName</code>. The vertex shader reads the slot's row through <code>u_slotRows</code> (an R32UI lookup texture per cell, <code>STATE_W</code> wide, as stage 1's part lookup), then four <code>texelFetch</code>es of <code>u_rows</code> and one of <code>u_revisions</code>, builds <code>TlPartAttrs</code> and runs <code>tl_evalPart</code> with the same names, rule order and straight-line shape as <code>timelapse/shader.ts</code> and <code>state.ts</code>.
+        <aside data-kind="decision"><strong>Builder's call</strong> The cell-local slot lookup is a texture, as stage 1's part lookup: one path for both, and a 1,500-slot cell would need a uniform block near the 16 KB floor.</aside></li>
+      <li>Produces (<code>layer.ts</code>):
+        <pre><code data-lang="ts">export interface MeshLotsOptions { /* stage 1 */ onSimProgramError?: (e: Error) =&gt; void }
+export interface MeshStats { /* stage 1 */ simCells: number; simCellsDrawn: number; simTriangles: number; rows: number }
+// MeshLotsLayer
+setSimVisible(on: boolean): void;   // dev renderer switch (Tasks 9–12); default true; Task 13 deletes it
+export const SIM_UPLOAD_BYTES_PER_FRAME: number;   // provisional 8 MB; Task 12 sets it by measurement</code></pre></li>
+      <li>Behaviour:
+        <ul>
+          <li><code>onAdd</code> calls <code>runtime.simBuildings.attach({ post, repaint })</code>; <code>#onWorker</code> passes <code>simCell</code> and <code>looks</code> replies to <code>simBuildings.onWorker</code>; teardown detaches.</li>
+          <li><code>prerender</code>, in order: <code>takeSwaps(SIM_UPLOAD_BYTES_PER_FRAME)</code> and upload each (a cell's old GPU buffers freed in the same frame its new ones go in); then the lot state, row, revision (and, Task 7, lot-day) textures' dirty lines. So a swap's lot-day commits reach the GPU in its frame.</li>
+          <li>Each sim cell draws with the tile matrix of <code>frame.tile</code> and uniforms <code>u_cellOrigin = (ox, oy)</code>, <code>u_cellScale = scale</code>, only when <code>cellInView(matrix, frame, fogEnd)</code>. One draw per cell per pass.</li>
+          <li><strong>Solid pass</strong>, in the opaque state after the tiles: complete parts, constructing parts below the cut; colour <code>simLook.appearance[a]</code> through the stage 1 fill-extrusion lighting; <code>u_fade</code> 1 (no zoom fade); the fog band as for tiles.</li>
+          <li><strong>Ghost pass</strong>, after every opaque draw: depth test on, depth writes off, blend <code>SRC_ALPHA, ONE_MINUS_SRC_ALPHA</code> (alpha <code>ONE, ONE_MINUS_SRC_ALPHA</code>, as deck's default), cull off as deck's ghosts. Planning, permit and ready draw their tint lit; constructing the ready tint above the cut; dying <code>mix(lit, tintDying, 0.6)</code> below the frozen cut at the fade, and the dying ghost at 1.5 × alpha above it. Uniforms: <code>day</code> (<code>clock.day</code>), <code>ghostAlpha</code> (light 0.28, dark 0.35), dying hold 90 and fade 180 days, <code>FTF_M</code>, the four tints.</li>
+          <li><strong>Pulse</strong>: complete and constructing parts rise by <code>1 + PULSE_RISE · sin(πu)</code>; the front's origin is the pulse centre projected to NDC on the CPU each frame (<code>map.project</code>) and passed as a uniform with the viewport aspect; <code>u</code> as <code>tl_pulseRise</code>.</li>
+          <li><strong><code>/p</code>'s rise</strong>: a row with <code>riseStartMs ≥ 0</code> scales its height by <code>easeOutCubic(clamp((clockMs − riseStartMs) / RISE_MS))</code>; <code>u_clockMs</code> is <code>simBuildings.nowMs()</code> each frame.</li>
+          <li><strong>Preview</strong>: in the ghost pass, lit appearance colour at <code>previewOpacity</code>.</li>
+          <li>A sim program that fails to compile or link calls <code>onSimProgramError</code> once and draws no sim cells; tiles keep drawing.</li>
+          <li>Theme: <code>setTheme</code> also swaps <code>simLook</code> (uniforms only).</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests. <code>sim-draw.gpu.svelte.spec.ts</code> ports every case of the deck spec onto the gpu-map harness (fog off, a camera over a part grid away from fixture buildings), with the expected class from <code>evalPart(rowPartAttrs(…))</code>:
+        <pre><code data-lang="ts">it('the 12 days cover every evalPart rule', () =&gt; {});
+for (const theme of ['light', 'dark'] as const)
+  it(`each part's centre pixel has the evalPart class on all 12 days (${theme})`, async () =&gt; {});
+it('side walls split solid below zCut and ghost above it, as evalPart gives', async () =&gt; {});
+it('the pulse raises a complete part, not a ghost one, and settles', async () =&gt; {});
+it('the pulse sweeps out from its centre', async () =&gt; {});
+it('a rising /p part grows over RISE_MS from its row\'s rise start', async () =&gt; {});
+it('the preview draws at its opacity', async () =&gt; {});
+it('a date-only change redraws from the row: no cell upload', async () =&gt; {
+  /* stats().simCells unchanged, no swap; the part's class follows the new dates */ });
+it('at zoom 11.5 sim parts draw whole while the tiles are faded out', async () =&gt; {});
+it('past the draw distance a sim cell is not drawn', async () =&gt; {});
+it('a theme switch recolours sim parts with no upload', async () =&gt; {});
+it('a broken sim program reports through onSimProgramError and tiles still draw', async () =&gt; {
+  /* vi.mock('./sim-shaders') appending invalid GLSL to SIM_VERTEX_SHADER; own file if vi.mock must be file-wide */ });
+// look.spec.ts
+it('simLook: appearance entries are appearanceColor; tints are the tl-ghost tokens', () =&gt; {});</code></pre></li>
+      <li id="t6-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/mesh/sim-draw.gpu.svelte.spec.ts
+npx vitest --run --project server src/lib/map/mesh/look.spec.ts</code></pre></li>
+      <li id="t6-s3"><input type="checkbox"> Implement <code>simLook</code>, <code>sim-shaders.ts</code> (copy <code>tl_cutAt</code>, <code>tl_evalPart</code> and the fragment table from <code>timelapse/shader.ts</code>, uniforms replacing the deck module, names unchanged) and the layer's sim path as above.</li>
+      <li id="t6-s4"><input type="checkbox"> Diff the GLSL against the oracle by eye: the rule order and the names of <code>tl_evalPart</code> in <code>sim-shaders.ts</code> against <code>evalPart</code> in <code>state.ts</code>, line by line; note any difference in the commit body (none expected).</li>
+      <li id="t6-s5"><input type="checkbox"> Run the mesh client suite and the deck spec it ports (still in place)
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/mesh src/lib/map/timelapse/timelapse-extension.gpu.svelte.spec.ts
+npx vitest --run --project server src/lib/map/mesh
+npm run check</code></pre>
+        Expected: PASS; stage 1's layer and pick GPU specs unchanged.</li>
+      <li id="t6-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh
+git commit -m "feat(map): the mesh layer draws sim cells with the timelapse state from project rows"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Lot days, moved looks and stage models on the GPU</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/shaders.ts</code> (tile and model shaders read lot days; model instances with <code>MODEL_ROW_BIT</code> read the row), <code>lot-state.ts</code> (texel R's high bit), <code>sim-shaders.ts</code> (<code>LOOKS</code>), <code>layer.ts</code> (lot-day, window and record textures; the looks draw; model ghost pass)</li>
+      <li>Create: <code>src/lib/map/mesh/sim-looks.gpu.svelte.spec.ts</code></li>
+      <li>Test: <code>lot-state.spec.ts</code>, <code>layer.gpu.svelte.spec.ts</code>, <code>sim-draw.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 2, 5, 6; <code>encodeTexel</code>, <code>composeLot</code> (<code>lot-state.ts:26-44</code>); the sand dots' constants and fragment rule (<code>timelapse/sand-dots-extension.ts:11-16, 64-80</code>); the gate rule <code>lw_zoomAt</code> (<code>timelapse/window-extension.ts:48-63</code>); the look tokens <code>look-sand</code>, <code>look-sand-dot</code>, <code>look-stalled</code>; <code>FLOOR_DEPTH_BIAS</code> (<code>lot-looks-layer.ts:45</code>).</li>
+      <li>Produces (<code>lot-state.ts</code>): <code>export const TEXEL_SIM_VIEW = 128;</code> R holds <code>TEXEL_VIEW[view] | (sim layer set the view ? 128 : 0)</code>; the shader masks it with 3.
+        <aside data-kind="decision"><strong>Builder's call</strong> One bit of R says the sim layer set the view: the spec composes lot days "under the sim layer's own view", which the composed texel alone cannot tell from the city's.</aside></li>
+      <li>Shader rules:
+        <ul>
+          <li><strong>Lot days</strong> (tiles and city models): a lot is cleared when <code>u_day</code> lies in any of its windows (a loop to <code>MAX_LOT_WINDOWS</code>, <code>[from, until)</code>), unless the sim layer set its view; cleared draws flat in <code>replaced</code> and never picks, as stage 1's cleared; a lot day hides the lot's city model, as a sim view does.</li>
+          <li><strong>Row models</strong>: an instance whose lot field has <code>MODEL_ROW_BIT</code> takes its row's state as one part spanning the row's revisions (first <code>from</code> to last <code>to</code>, ground storey <code>GROUND_FTF_M</code>): hidden before <code>ghostFrom</code>, ghosted while planned, solid below the cut and ghosted above while rising, solid when complete, dying after an exit; with <code>MODEL_BUILD_BIT</code> it draws only while the row constructs, solid. Models draw again in the ghost pass for their ghost fragments.</li>
+          <li><strong>Looks</strong> (<code>LOOKS</code>): a record shows on <code>[from, to)</code> and inside its gate zooms, the zoom at its gate point read as <code>lw_zoomAt</code> does; sand and slab draw flat colours, sand with the dots in the fragment shader; stalled floors draw lit in <code>look-stalled</code> with <code>gl.polygonOffset</code> so deck's floor lines and slab edge win; all in the opaque pass after the sim solids, no zoom fade, fog band applies.</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// lot-state.spec.ts
+it('texel R carries the sim-view bit when the sim layer set the view', () =&gt; {});
+// layer.gpu.svelte.spec.ts
+it('a lot day clears the lot on its days only, with no texel write while scrubbing', async () =&gt; {
+  /* lotDays.replace + commit; clock.day inside → replaced colour flat; outside → standing; store.takeDirtyRows() null between */ });
+it('a sim view wins over a lot day', async () =&gt; {});
+it('a lot day hides the lot\'s city model', async () =&gt; {});
+it('a lot with several windows is cleared in each and standing between', async () =&gt; {});
+// sim-looks.gpu.svelte.spec.ts (oracle: lookShown and lookZoomRange in look-state.ts)
+it('sand shows on its days and from MARK_ZOOM at its gate point, with dots', async () =&gt; {});
+it('a slab shows on its days; stalled floors stand to topM', async () =&gt; {});
+it('stalled floors sit behind a deck path drawn at the same height', async () =&gt; {});
+// sim-draw.gpu.svelte.spec.ts
+it('a project model takes the row\'s state: hidden, ghost, cut, solid, dying', async () =&gt; {});
+it('the massing draws nothing while a project model stands in', async () =&gt; {});
+it('the construction model shows only while its row constructs', async () =&gt; {});</code></pre></li>
+      <li id="t7-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh/lot-state.spec.ts
+npx vitest --run --project client src/lib/map/mesh</code></pre></li>
+      <li id="t7-s3"><input type="checkbox"> Implement the texel bit, the shader rules and the layer's textures and draws.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the mesh suites
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/mesh
+npx vitest --run --project client src/lib/map/mesh</code></pre>
+        Expected: PASS.</li>
+      <li id="t7-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map/mesh
+git commit -m "feat(map): lot days, moved lot looks and stage models drawn by the mesh layer"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Picking and context loss</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/layer.ts:427-465, 544-593, 628-686</code> (<code>#drawScene</code>, <code>pick</code>, <code>#pickedLot</code>, context loss), <code>shaders.ts</code>, <code>sim-shaders.ts</code> (<code>PICK</code>)</li>
+      <li>Test: <code>src/lib/map/mesh/pick.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Tasks 4–7; stage 1's pick (24-bit id in RGB, alpha 255; <code>saveGl</code>/<code>restoreGl</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const PICK_PROJECT_BIT = 1 &lt;&lt; 23;   // sim parts and project models: the row
+export const PICK_LOOK_BIT = 1 &lt;&lt; 22;      // moved looks: the record index
+export type MeshHit =
+  | ({ kind: 'lot' } &amp; PickedLot)
+  | { kind: 'sim'; row: number }
+  | { kind: 'look'; record: number };
+// MeshLotsLayer
+pick(x: number, y: number): MeshHit | null;   // was PickedLot | null</code></pre>
+        <aside data-kind="decision"><strong>Builder's call</strong> A second id bit for look records. The spec has looks pick as their lot index, but a lot index cannot name which record (and so which project) was hit, while <code>lotLookup</code> returns the record's project; one bit keeps that exact and still leaves 4 million lot indices (the registry asserts below <code>PICK_LOOK_BIT</code>).</aside></li>
+      <li>Pick pass order (spec <code>sec-pick</code>): tiles, sim solids, moved looks, models (city and row), then ghosts and ghosted models with depth writes on; preview never drawn. Hidden parts, parts past the fog and dithered-out fragments never pick.</li>
+      <li>Context loss: on restore the layer re-uploads every <code>simBuildings.cells()</code> mesh and lookup, the looks parts and records, and marks rows, revisions, lot days and windows dirty (<code>markAllDirty</code> on each store); nothing is asked of <code>TimelineController</code>, <code>GeneratedController</code> or the producers.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests in <code>pick.gpu.svelte.spec.ts</code>, reworking stage 1's cases to <code>MeshHit</code>
+        <pre><code data-lang="ts">it('a sim part picks as its row; a hidden one does not', async () =&gt; {});
+it('a ghost in front of a solid picks; a ghost behind it does not', async () =&gt; {});
+it('the preview never picks', async () =&gt; {});
+it('a moved look picks as its record; a flat look under a standing building loses to it', async () =&gt; {});
+it('a project model picks as its row', async () =&gt; {});
+it('past the draw distance no sim part picks', async () =&gt; {});
+it('a pick over sim cells leaves the next frame unchanged', async () =&gt; {});
+it('context loss and restore: sim cells, rows, lot days and looks come back', async () =&gt; {
+  /* before: a sim part's pixel, a cleared lot day, a look; lose and restore; same pixels and picks, simBuildings posts nothing */ });</code></pre></li>
+      <li id="t8-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/mesh/pick.gpu.svelte.spec.ts</code></pre></li>
+      <li id="t8-s3"><input type="checkbox"> Implement the id bits, the pick pass and the restore. Update <code>SimMap.svelte</code>'s one existing call (<code>pickAt</code>'s <code>existing()</code>, <code>SimMap.svelte:1487-1500</code>) to read <code>kind === 'lot'</code>; the sim and look kinds are routed in Tasks 9 and 11.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the map suites
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map
+npx vitest --run --project server src/lib/map
+npm run check</code></pre>
+        Expected: PASS.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map
+git commit -m "feat(map): one pick pass over tiles, sim parts, looks and models; sim state survives context loss"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Timeline cutover: the controller hands cells to <code>SimBuildings</code></h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/timeline-controller.ts</code> (<code>TimelineDeps</code>, <code>apply</code>, <code>snapshot</code>, <code>swap</code>, <code>runSlice</code>, <code>install</code>, <code>setLookups</code>, <code>setTime</code>, <code>debugSnapshot</code>, <code>lookup</code>, <code>emit</code>, <code>destroy</code>)</li>
+      <li>Modify: <code>src/lib/map/SimMap.svelte</code> (<code>enterTimeline</code> 1027–1123, <code>pickAt</code> 1459–1513, <code>addMesh</code> 738–758: <code>onSimProgramError</code> → <code>timelapseFailed</code>)</li>
+      <li>Modify: <code>src/lib/map/debug.ts</code> (<code>lotState</code>, <code>renderedLots</code>, new members)</li>
+      <li>Test: <code>timeline-controller.spec.ts</code>, <code>test/fake-deps.ts</code>, <code>SimMap.timeline.svelte.spec.ts</code>, <code>SimMap.timeline-shader.svelte.spec.ts</code>, <code>debug.svelte.spec.ts</code>, <code>timeline.perf.svelte.spec.ts</code>, <code>history-scale.perf.svelte.spec.ts</code>; e2e <code>e2e/mesh-models.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>runtime.simBuildings</code>, <code>runtime.lotDays</code> (Tasks 4–5), <code>MeshHit</code> (Task 8), <code>setSimVisible</code> (Task 6).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// timeline-controller.ts
+export interface TimelineDeps extends Omit&lt;PumpDeps, 'setReplaced' | 'clearReplaced' | 'clearAllReplaced'&gt; {
+  /* stage 1 members */ buildings(): SimBuildings | null;
+}
+// TimelineController
+setDeckBuildings(on: boolean): void;   // dev renderer switch; default false; Task 13 deletes it
+// TimelineSnapshot (timelapse/types.ts): demolish from lotDays.counts(day); pending counts SimBuildings' queue; demolishMaxFrameOps goes
+// debug.ts (SfhMapDebug)
+setBuildingRenderer(r: 'mesh' | 'deck' | 'none'): void;   // Tasks 9–12; 'none' for parity's bare shots
+simStats(): SimStats | null;
+lotState(id: ParcelId): ComposedLotState | null;           // now with the lot day at the playhead
+readonly models: SfhMapModels &amp; {
+  assignProject(projectId: string, url: string, placement?: ModelPlacement): Promise&lt;ModelId&gt;;
+  setConstruction(url: string | null): Promise&lt;ModelId | null&gt;;
+};</code></pre></li>
+      <li>Behaviour:
+        <ul>
+          <li>The controller shares its clock with <code>buildings().setClock(clock)</code>; <code>setTime</code> stays O(1) (writes <code>clock.day</code>, repaints).</li>
+          <li><code>install</code> calls <code>setTimelineCell(pack, lookups)</code>; a removal (or a swap's leftovers at <code>complete</code>) calls <code>removeTimelineCell</code>; <code>snapshot</code> calls <code>clearTimeline()</code> then <code>setHides({ replace: u.demolish })</code>; <code>swap</code> calls <code>setHides({ replace: u.demolish })</code> (the leftovers stay until <code>complete</code>, as today); a later revision calls <code>setHides({ add: u.demolish, restore: u.restore ?? [] })</code>. <code>DemolishPump</code> is no longer constructed; <code>demolished</code> reads <code>buildings().lotDays.clearedAt(id, clock.day)</code> and the snapshot's <code>demolish</code> reads <code>lotDays.counts(clock.day)</code>.</li>
+          <li>An update's cells go to <code>SimBuildings</code> at once (no cell slices); the controller's queue keeps only far-declutter steps, and the deck re-encode slices run only while <code>setDeckBuildings(true)</code>. <code>setLookups</code> calls <code>buildings().setLookups(l)</code>.</li>
+          <li>With <code>setDeckBuildings(true)</code> the controller also builds today's <code>timeline-solid-*</code>/<code>timeline-ghost-*</code> layers and SimMap calls <code>mesh.setSimVisible(false)</code>; <code>setBuildingRenderer('none')</code> hides both. The default is mesh only.</li>
+          <li><code>pickAt</code>: transit stops; deck (bars, halos, marks and tags; deck buildings only in deck mode); then <code>l.mesh.pick</code>: <code>kind: 'sim'</code> → <code>simBuildings.rowHit(row)</code> → <code>{ timeline: { projectId, ...meta } }</code> in timeline mode; <code>kind: 'lot'</code> → the existing hit as today.</li>
+          <li><code>lotState(id)</code> and <code>renderedLots()[i].view</code>: the composed state with <code>view: 'cleared'</code> and <code>modelHidden: true</code> when <code>lotDays.clearedAt(id, clock.day)</code> and the sim layer set no view.</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Bring the tests to the new contract first (they fail against the old code)
+        <pre><code data-lang="ts">// timeline-controller.spec.ts (fake-deps: a SimBuildings on a fake port that answers posts with meshSimCell)
+it('install hands each cell to SimBuildings; no deck building layer is emitted', () =&gt; {});
+it('demolitions become lot days; setTime writes no lot state', () =&gt; {});
+it('setLookups rewrites rows; no re-encode slice is queued', () =&gt; {});
+it('pending counts SimBuildings\' queue until every mesh has swapped', () =&gt; {});
+it('setDeckBuildings(true) emits today\'s cell layers', () =&gt; {});
+// SimMap.timeline.svelte.spec.ts
+it('a hover on a timeline part reports its project through the mesh pick', async () =&gt; {});
+it('lotState reports a lot day at the playhead', async () =&gt; {
+  /* applyTimeline with a demolish entry; setTime past it: lotState(id).view 'cleared'; before it: 'standing' */ });
+// SimMap.timeline-shader.svelte.spec.ts: the error state now comes from a broken SIM_VERTEX_SHADER (vi.mock('./mesh/sim-shaders'))
+// debug.svelte.spec.ts: simStats, setBuildingRenderer, models.assignProject
+// e2e/mesh-models.spec.ts
+test('a project model stands in for a timeline project and picks as it', async ({ page }) =&gt; {});</code></pre>
+        Existing assertions on <code>demolish: { total, applied }</code> keep their values; those on <code>timeline-solid-*</code> ids and <code>demolishMaxFrameOps</code> move to <code>simStats()</code> and are dropped respectively.</li>
+      <li id="t9-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/timeline-controller.spec.ts
+npx vitest --run --project client src/lib/map/SimMap.timeline.svelte.spec.ts src/lib/map/SimMap.timeline-shader.svelte.spec.ts src/lib/map/debug.svelte.spec.ts</code></pre></li>
+      <li id="t9-s3"><input type="checkbox"> Implement the cutover in <code>timeline-controller.ts</code>, <code>SimMap.svelte</code> and <code>debug.ts</code> as above.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the map suites and the checks
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map
+npx vitest --run --project client src/lib/map
+npm run check &amp;&amp; npm run lint</code></pre>
+        Expected: PASS.</li>
+      <li id="t9-s5"><input type="checkbox"> Run the timeline e2e journeys (port rule in Global Constraints)
+        <pre><code data-lang="sh">lsof -nP -iTCP:4173 -sTCP:LISTEN
+npx playwright test e2e/sim-timeline.spec.ts e2e/timelapse-render.spec.ts e2e/game-journey.spec.ts e2e/game-sim.spec.ts e2e/sim-halos.spec.ts e2e/sim-citywide.spec.ts e2e/sim.spec.ts e2e/mesh-models.spec.ts</code></pre>
+        Expected: PASS unchanged apart from the new model test.</li>
+      <li id="t9-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/map e2e
+git commit -m "feat(map): timeline buildings drawn by the mesh layer; demolitions as lot days"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: <code>/p</code> cutover: generated buildings and the paint preview</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/generated-controller.ts</code> (<code>ControllerDeps</code>, <code>install</code>, <code>finalise</code>, <code>frame</code>, <code>runJob</code>, <code>debugSnapshot</code>, <code>lookup</code>)</li>
+      <li>Modify: <code>src/lib/map/types.ts:238-278</code> (<code>SimMapHandle.setPreview</code>), <code>SimMap.svelte</code> (handle, <code>pickAt</code> generated route), <code>src/lib/sim-page/feedback.ts</code>, <code>src/lib/sim-page/SimPage.svelte:1182-1205</code></li>
+      <li>Test: <code>generated-controller.svelte.spec.ts</code>, <code>generated-controller.perf.svelte.spec.ts</code>, <code>SimMap.svelte.spec.ts</code>, <code>src/lib/sim-page/feedback.spec.ts</code>, <code>SimPage.svelte.spec.ts:1320-1420</code>; e2e <code>e2e/map.spec.ts:850-885</code> (E8), <code>e2e/perf/loaded-500.perf.spec.ts</code>, <code>e2e/map-key.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>setGeneratedCell</code>, <code>removeGeneratedCell</code>, <code>clearGenerated</code>, <code>setPreview</code>, <code>rowHit</code> (Task 5).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// types.ts, SimMapHandle
+/** The paint preview: the pack at opacity, drawn and never picked; null clears. Opacity alone posts nothing. */
+setPreview(p: { pack: PackedCell; opacity: number } | null): void;
+// generated-controller.ts
+export interface ControllerDeps { /* stage 1 */ buildings(): SimBuildings | null }
+export interface ControllerSnapshot { /* layerIds (overlays only in mesh mode), revision, cells, parts, hidden, pending */ rising: number }  // elevationScale and attributes go
+setDeckBuildings(on: boolean): void;   // dev renderer switch; Task 13 deletes it
+// feedback.ts
+export interface PaintFeedbackDeps { show(p: { pack: PackedCell; opacity: number } | null): void; now(): number; raf(cb: () =&gt; void): number; cancelRaf(h: number): void; reducedMotion(): boolean }</code></pre></li>
+      <li>Behaviour:
+        <ul>
+          <li><code>install</code>: <code>setGeneratedCell(rising ? concatPacks(settled, rising) : settled, animate ? { fromSlot: settled.parcelIds.length, startMs: now() } : null, onSwap)</code>; the slice's hide adds and removes run in <code>onSwap</code> of the slice's last cell (at once for a slice with no cells), so a lot is never cleared before its replacement draws. No merges: <code>finalise</code> and the merge queue go; the frame loop only repaints while some rise is under <code>RISE_MS</code>. <code>rising</code> in the snapshot counts cells whose rise has not finished; <code>pending</code> adds SimBuildings' generated ops.</li>
+          <li>Under reduced motion no rise start is stamped (full height on the first frame).</li>
+          <li><code>pickAt</code>: a <code>kind: 'sim'</code> hit on a generated row → <code>{ hit: { kind: 'generated', ...meta }, cell: null }</code>.</li>
+          <li><code>PaintFeedback</code> calls <code>show</code> in place of <code>set(layer)</code>; SimPage wires <code>show</code> to <code>handle.setPreview</code>; the <code>sim-feedback-*</code> ids go and the tests read <code>simStats()</code> and the preview's opacity.</li>
+        </ul></li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Bring the tests to the new contract
+        <pre><code data-lang="ts">// generated-controller.svelte.spec.ts
+it('a generated cell goes to SimBuildings; its hide adds apply when its mesh swaps', () =&gt; {});
+it('a rise stamps its rising slots and repaints until RISE_MS, with no layer clone', () =&gt; {});
+it('reduced motion stamps no rise', () =&gt; {});
+// feedback.spec.ts: show() receives { pack, opacity } in place of layers; same timings
+// e2e/map.spec.ts E8: first frame under reduced motion has snapshot().rising 0; the control sees rising &gt; 0
+// e2e/perf/loaded-500.perf.spec.ts: waits on snapshot().pending === 0 and simStats().cells &gt; 0 in place of elevationScale</code></pre></li>
+      <li id="t10-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map/generated-controller.svelte.spec.ts src/lib/sim-page/SimPage.svelte.spec.ts
+npx vitest --run --project server src/lib/sim-page/feedback.spec.ts</code></pre></li>
+      <li id="t10-s3"><input type="checkbox"> Implement as above.</li>
+      <li id="t10-s4"><input type="checkbox"> Run the suites and the <code>/p</code> e2e
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map src/lib/sim-page
+npx vitest --run --project server src/lib/map src/lib/sim-page
+npm run check &amp;&amp; npm run lint
+lsof -nP -iTCP:4173 -sTCP:LISTEN
+npx playwright test e2e/map.spec.ts e2e/brush.spec.ts e2e/map-key.spec.ts e2e/fzp.spec.ts e2e/share-roundtrip.spec.ts</code></pre>
+        Expected: PASS; the context-restore <code>test.fail()</code> in <code>e2e/map.spec.ts:381</code> still fails as expected (it moves in Task 13).</li>
+      <li id="t10-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib e2e
+git commit -m "feat(map): generated buildings and the paint preview drawn by the mesh layer"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: History cutover: moved looks, slot projects, look picks</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/timeline-controller.ts</code> (<code>setLotLooks</code>, <code>lotLookup</code>, <code>lotWinsOverBuildings</code>), <code>src/lib/map/timelapse/lot-looks-layer.ts</code> (a <code>moved</code> prop: without the sand, slab and stalled-floor sublayers), <code>SimMap.svelte</code> (<code>setSlotProjects</code>, <code>pickAt</code> look route), <code>src/lib/map/types.ts</code> (<code>SimMapHandle.setSlotProjects</code>), <code>src/routes/history/+page.svelte:170-180</code></li>
+      <li>Test: <code>timeline-controller.spec.ts</code>, <code>lot-looks-layer.gpu.svelte.spec.ts</code>, <code>SimMap.history-lots.svelte.spec.ts</code>; e2e <code>e2e/history.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>setLotLooks</code>, <code>lookHit</code>, <code>setSlotProjects</code> (Task 5); <code>MeshHit</code> (Task 8); <code>HistoryFeed.slotOf</code> (<code>src/lib/history/feed.ts:44</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// types.ts, SimMapHandle
+/** Map slot id → project id (the history feed's slotOf), so a project model stands in for every slot; null: slot ids are project ids. */
+setSlotProjects(m: ReadonlyMap&lt;string, string&gt; | null): void;
+// lot-looks-layer.ts
+// LotLooksLayer props gain moved?: boolean (default false); true omits the sand, slabs and floors sublayers</code></pre>
+        <aside data-kind="decision"><strong>Builder's call</strong> A handle method for the slot map: the spec maps a project id to its slots "through the feed's <code>slotOf</code>", which only the history page holds; the page sends it with its other map input.</aside></li>
+      <li>Behaviour: <code>setLotLooks</code> also calls <code>buildings().setLotLooks(l)</code> and builds the deck layer with <code>moved: true</code> (<code>false</code> in deck mode); <code>pickAt</code> routes <code>kind: 'look'</code> to <code>{ lot: simBuildings.lookHit(record) }</code>; deck look picks are marks, tags, lines and the wire only, which win as today (<code>lotWinsOverBuildings</code>); a mesh look hit needs no "existing first" check (the nearest fragment won). <code>historyLots</code> stays accepted and inert. The history page calls <code>h.setSlotProjects(f.slotOf)</code> in <code>apply</code>.</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// timeline-controller.spec.ts
+it('setLotLooks hands the looks to SimBuildings and builds the deck layer without the moved sublayers', () =&gt; {});
+// lot-looks-layer.gpu.svelte.spec.ts
+it('moved: true draws no sand, slab or floors; lines, marks and tags as before', async () =&gt; {});
+// SimMap.history-lots.svelte.spec.ts
+it('a tap on cleared sand reports its record\'s project through the mesh pick', async () =&gt; {});
+it('setSlotProjects lets a project model stand in for each of its slots', async () =&gt; {});</code></pre></li>
+      <li id="t11-s2"><input type="checkbox"> Run them and see them fail
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib/map/timeline-controller.spec.ts
+npx vitest --run --project client src/lib/map/timelapse/lot-looks-layer.gpu.svelte.spec.ts src/lib/map/SimMap.history-lots.svelte.spec.ts</code></pre></li>
+      <li id="t11-s3"><input type="checkbox"> Implement as above.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the suites and the history e2e
+        <pre><code data-lang="sh">npx vitest --run --project client src/lib/map src/lib/history
+npx vitest --run --project server src/lib/map src/lib/history
+npm run check &amp;&amp; npm run lint
+lsof -nP -iTCP:4173 -sTCP:LISTEN
+npx playwright test e2e/history.spec.ts e2e/pages-a11y.spec.ts</code></pre>
+        Expected: PASS unchanged (the project panel, picking and the ruler behave as before).</li>
+      <li id="t11-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src e2e
+git commit -m "feat(history): cleared sand, slabs and stalled floors drawn by the mesh layer"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Parity shots, benches, the re-mesh share and the upload budget</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>e2e/bench/sim-parity.bench.ts</code></li>
+      <li>Modify: <code>e2e/bench/map-timeline.bench.ts</code> (z11–12 cases, run swap case), <code>e2e/bench/sim-timeline.bench.ts</code> (<code>apply-cost</code>, re-mesh share), <code>src/lib/map/debug.ts</code> (<code>pulseAt</code>), <code>src/lib/map/mesh/layer.ts</code> (<code>SIM_UPLOAD_BYTES_PER_FRAME</code>), <code>docs/dev/map-perf.md</code></li>
+      <li>Create: parity shots in <code>docs/superpowers/specs/assets/2026-12-18-mesh-lots-stage-2-design/</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>setBuildingRenderer</code>, <code>simStats</code> (Task 9); <code>parityStats</code> (<code>src/lib/map/mesh/test/parity.ts</code>); <code>loadSyntheticTimeline</code>, <code>loadSyntheticHistory</code>, <code>setMeshFog</code>; <code>bench-util.ts</code> (<code>BAR_MS</code>, <code>PAN_BAR_MS</code>, <code>verdict</code>, <code>panFor</code>).</li>
+      <li>Produces (<code>debug.ts</code>): <code>pulseAt(centre: [number, number], elapsedMs: number, durationMs: number): void</code> (dev only: the clock's pulse at a fixed phase, so both renderers shoot the same frame).</li>
+      <li><code>sim-parity.bench.ts</code> (skipped unless <code>SFH_BENCH_DATASET</code>), light and dark, fog off: for each shot, <code>setBuildingRenderer('deck')</code> screenshot, <code>'mesh'</code> screenshot, <code>'none'</code> the bare shot; <code>parityStats</code> over building pixels (ghosts included: any pixel that differs from the bare shot); assert <code>meanPct ≤ 6</code>. Shots:
+        <ul>
+          <li>Timeline (<code>loadSyntheticTimeline(1, 30000)</code>, downtown <code>[-122.401, 37.789]</code>, zoom 15.5, pitch 55): a planning day, a rising day, a complete day, a dying day, and a pulse at half its sweep (<code>pulseAt</code>); plus the phone default (zoom 12.2, <code>defaultFrame</code> at 390 px).</li>
+          <li>History (<code>loadSyntheticHistory(1, undefined, dataset)</code>): 2008-07-01, 2016-01-01 and 2024-07-01 over the Mission at zoom 15.5, and 2016-01-01 zoomed out to the whole city (zoom 11.5).</li>
+          <li>One <code>/p</code> shot of a painted district (<code>loadCompositionDistrict</code>), settled.
+            <aside data-kind="decision"><strong>Builder's call</strong> A <code>/p</code> pair under the same bar: the goals keep generated buildings' look too, and the switch costs nothing extra.</aside></li>
+        </ul>
+        Files: <code>parity-&lt;shot&gt;-&lt;theme&gt;-&lt;deck|mesh&gt;.jpg</code>, JPEG quality 80.</li>
+      <li>Bench additions (<code>map-timeline.bench.ts</code>): <strong>timeline playback, phone default</strong> (zoom 12.2) and <strong>history playback, whole city</strong> (zoom 11.5), bar 16.7 ms (spec writer's call, builder check); <strong>run swap</strong>: a second synthetic run applied as a <code>swap: true</code> revision 0 during playback, reporting the largest rAF gap and frames over 50 ms until <code>pending === 0</code>. <code>sim-timeline.bench.ts</code>: <code>apply-cost</code> prints the time to <code>pending === 0</code> as today; a <code>remesh-share</code> case (skipped without <code>SFH_BENCH_DATASET</code>) makes the game's policy edits through the page (each offered policy switched on, then each timer edit the tab offers) and prints <code>[remesh] edits=… cells=… remeshed=… rowOnly=… share=…</code> from <code>simStats()</code> deltas.</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write <code>sim-parity.bench.ts</code>, <code>pulseAt</code> and the bench cases above.</li>
+      <li id="t12-s2"><input type="checkbox"> Load a live dataset (the tree's version: <code>npm run pipeline -- version</code>) and check the machine
+        <pre><code data-lang="sh">npm run data:local -- &lt;version&gt;
+lsof -nP -iTCP:4173 -sTCP:LISTEN
+uptime</code></pre>
+        Record the load; above about 3, run anyway and mark every number ballpark.</li>
+      <li id="t12-s3"><input type="checkbox"> Set the upload budget: run the run-swap and history install cases at 4, 8 and 16 MB per frame and keep the largest value whose largest frame stays under 50 ms; set <code>SIM_UPLOAD_BYTES_PER_FRAME</code>.</li>
+      <li id="t12-s4"><input type="checkbox"> Run the parity bench and the whole sweep
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;version&gt; npm run bench:map -- 'sim-parity\.bench'
+npm run bench:map
+SFH_BENCH_DATASET=&lt;version&gt; npm run bench:map</code></pre>
+        Expected: every parity pair <code>meanPct ≤ 6</code>; every timeline and history case p95 ≤ 16.7 ms, the z11–12 cases included; pan cases p95 ≤ 33.3 ms; run swap and history install with no frame over 50 ms. A miss on a quiet machine is fixed in the mesh path (Tasks 6–8 files) before going on; deck is not deleted while one stands.</li>
+      <li id="t12-s5"><input type="checkbox"> Look at every parity shot (Read each image): tints and cuts match, ghosts present in both, sand dots visible, dark theme legible, the ghost pass not cut by the chunk layers' fills (the mesh layer sits before <code>CHUNK_LAYERS[0]</code>, where deck's ghosts drew after them). Copy the shots to the asset folder.</li>
+      <li id="t12-s6"><input type="checkbox"> Run the re-mesh share case and record its line.
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;version&gt; npm run bench:map -- 'sim-timeline\.bench' --grep remesh</code></pre></li>
+      <li id="t12-s7"><input type="checkbox"> Update <code>docs/dev/map-perf.md</code>: a "Sim mesh cases" section (the parity bench, its shots and numbers; the z11–12 cases; run swap; the upload budget and how it was chosen; the re-mesh share), and today's results in the timeline and history tables with machine, date and load.</li>
+      <li id="t12-s8"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add e2e/bench src/lib/map docs/dev/map-perf.md docs/superpowers/specs/assets/2026-12-18-mesh-lots-stage-2-design
+git commit -m "test(map): sim mesh parity against deck, z11-12 and run swap benches, upload budget"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Deletion: deck building layers, the pump, culling and the switch</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Delete: <code>src/lib/map/timelapse/extension.ts</code>, <code>timelapse/shader.ts</code>, <code>timelapse/timelapse-extension.gpu.svelte.spec.ts</code>, <code>timelapse/sand-dots-extension.ts</code>, <code>src/lib/map/cull.ts</code>, <code>cull.spec.ts</code>, <code>timelapse/demolish.spec.ts</code></li>
+      <li>Modify: <code>timelapse/demolish.ts</code> (the pump goes; any helper still imported elsewhere stays, else the file goes), <code>hide.ts</code> (<code>MAX_CELLS_PER_SLICE</code>, <code>SWAP_CELLS_PER_SLICE</code>, <code>MAX_PARTS_PER_SLICE</code>, <code>capSlices</code> go; <code>planSlices</code> closes at <code>SLICE_IDS</code> only), <code>timeline-controller.ts</code>, <code>generated-controller.ts</code> (<code>packedCellLayer</code>, <code>accessorsFor</code>, <code>readAttributes</code>, deck deps), <code>timelapse/lot-looks-layer.ts</code> (the three sublayers and <code>moved</code>), <code>timelapse-loader.ts</code>/<code>deck.ts</code> exports, <code>SimMap.svelte</code> (<code>layerFilter: generatedCellFilter</code>, <code>SolidPolygonLayer</code> plumbing for buildings, the switch), <code>debug.ts</code> (<code>setBuildingRenderer</code>), <code>mesh/layer.ts</code> (<code>setSimVisible</code>), <code>e2e/map.spec.ts:376-420</code></li>
+      <li>Test: every spec touching the deleted names; <code>e2e/map.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 12's committed shots and numbers (the gate for this task).</li>
+      <li>Produces: no deck layer id matching <code>/^(timeline-(solid|ghost)|generated|rising|sim-feedback)-/</code> exists; <code>TIMELINE_PART_LAYER</code> goes; <code>RESERVED</code> in both controllers keeps rejecting those prefixes for overlays. <code>evalPart</code>, <code>encodeParts</code>, <code>typicalDays</code>, <code>pack.ts</code>, <code>pack-timed.ts</code> stay.</li>
+      <li>Known gap (owner, 2026-12-18): the context-restore <code>test.fail()</code> moves from the generated building to a remaining deck overlay, the stage bars: "context restored: stage bars draw again" (a timeline at street zoom with bars on; the pixel at a bar's anchor before and after the restore; the control hides deck's layer groups). The mesh's sim buildings are checked to draw again in the same test, outside the expected failure, as a separate passing test ("context restored: sim buildings draw again").</li>
+    </ul>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Confirm the gate: the parity shots and Task 12's numbers are committed (<code>git log --oneline -- docs/superpowers/specs/assets/2026-12-18-mesh-lots-stage-2-design</code>).</li>
+      <li id="t13-s2"><input type="checkbox"> Write the two context-restore tests in <code>e2e/map.spec.ts</code> (bars under <code>test.fail()</code>, sim buildings passing) and remove the generated-building one.</li>
+      <li id="t13-s3"><input type="checkbox"> Delete and simplify as listed; then sweep
+        <pre><code data-lang="sh">rg -n "TimelapseExtension|timelapseModule|TIMELAPSE_INJECT|SandDotsExtension|DemolishPump|registerCellBounds|generatedCellFilter|packedCellLayer|MAX_CELLS_PER_SLICE|SWAP_CELLS_PER_SLICE|MAX_PARTS_PER_SLICE|capSlices|TIMELINE_PART_LAYER|setDeckBuildings|setBuildingRenderer|setSimVisible|sim-feedback-|timeline-solid|timeline-ghost|rising-|demolishMaxFrameOps" src e2e</code></pre>
+        Expected: no hits outside comments that describe history.</li>
+      <li id="t13-s4"><input type="checkbox"> Run the suites, the checks and the map e2e
+        <pre><code data-lang="sh">npx vitest --run --project server src/lib
+npx vitest --run --project client src/lib/map src/lib/sim-page src/lib/history
+npm run check &amp;&amp; npm run lint
+lsof -nP -iTCP:4173 -sTCP:LISTEN
+npx playwright test e2e/map.spec.ts e2e/history.spec.ts e2e/sim-timeline.spec.ts e2e/game-journey.spec.ts e2e/timelapse-render.spec.ts</code></pre>
+        Expected: PASS; the bars' restore test fails as expected.</li>
+      <li id="t13-s5"><input type="checkbox"> Run the timeline, history and pan cases once more against Task 12's numbers (quiet-machine rule)
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;version&gt; npm run bench:map -- 'map-timeline\.bench|map-pan\.bench'</code></pre>
+        Expected: within run-to-run spread of Task 12's, bars held.</li>
+      <li id="t13-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add -A src e2e
+git commit -m "refactor(map): remove deck building layers, the demolish pump and per-cell culling"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Docs</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>docs/dev/mesh-lots.md</code>, <code>docs/dev/map-interfaces.md</code>, <code>docs/dev/timeline-ui.md</code>, <code>docs/dev/map-stream.md</code>, <code>docs/dev/history-page.md</code>, <code>docs/dev/map-perf.md</code> (stage 1 text that names deck buildings), <code>CLAUDE.md</code> (the mesh lots link text; "Architecture"), <code>docs/superpowers/specs/2026-12-16-mesh-lots-design.html</code> (<code>sec-stage2</code> points to the stage 2 design)</li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: everything above; the docs describe the code as built (paths, names and numbers from the code and Tasks 2 and 12, not from this plan).</li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> <code>mesh-lots.md</code>: the opening says every building on every page is the mesh layer's; new sections for sim cells (the worker, the 20-byte vertex, the cell frame, culling and draw distance, no zoom fade), <code>SimBuildings</code> and the diff (shape key, row writes, the op queue, never hidden before replaced, the upload budget), project rows and revisions (the table), lot days (windows, the cap and the measured count, the sim-view bit), the passes (solid, ghost, preview, pulse, rise), the moved looks and what stays on deck, stage models (<code>assignProjectModel</code>, the construction model, the dev hook's <code>assignProject</code> and <code>setConstruction</code>), picking (the two id bits), context loss and the known gap now on the bars; "What stage 2 reserves" becomes what is left (texel 2 A's stage model id, the palette's free entries); the debug hook members.</li>
+      <li id="t14-s2"><input type="checkbox"> <code>map-interfaces.md</code>: the draw order, lot looks (which draw in the mesh layer), picking order and <code>setPreview</code>, <code>setSlotProjects</code>; <code>timeline-ui.md</code>: the worker messages as the page uses them and the stale rules where they name deck layers or the pump; <code>map-stream.md</code>: demolitions and <code>restore</code> become lot days; <code>history-page.md</code>: the looks' renderer and <code>setSlotProjects</code>, where it names them.</li>
+      <li id="t14-s3"><input type="checkbox"> <code>CLAUDE.md</code>: the mesh lots entry's link text names sim cells, project rows, lot days, stage models and the moved looks; "Architecture" says every building (existing and simulated) is the mesh layer. The stage 1 design's <code>sec-stage2</code> gets one line pointing to <code>2026-12-18-mesh-lots-stage-2-design.html</code>.</li>
+      <li id="t14-s4"><input type="checkbox"> Check the docs
+        <pre><code data-lang="sh">npx prettier --check docs/dev CLAUDE.md
+rg -n "DemolishPump|demolish pump|timeline-solid|timeline-ghost|generated-|rising-|TimelapseExtension|sim-feedback" docs/dev CLAUDE.md</code></pre>
+        Expected: Prettier clean; remaining hits only describe history.</li>
+      <li id="t14-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add docs CLAUDE.md
+git commit -m "docs: mesh lots stage 2 reference and pointers"</code></pre></li>
+    </ol>
+  </section>
+
+  <section id="sec-open">
+    <h2>Open questions</h2>
+    <p>None for the owner. Spec gaps resolved above as builder's calls: the flat looks' zoom gate (carried per record, <code>sec-task-5</code>), the look pick bit (<code>sec-task-8</code>), the sim-view bit (<code>sec-task-7</code>), <code>setPreview</code> and <code>setSlotProjects</code> on the handle (<code>sec-task-10</code>, <code>sec-task-11</code>), and the generated snapshot's <code>rising</code> count in place of deck's layer ids (<code>sec-task-10</code>).</p>
+  </section>
+</article>

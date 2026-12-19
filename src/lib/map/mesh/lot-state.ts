@@ -9,8 +9,10 @@ export interface CityLotState extends LotLayerState {
   modelHidden?: boolean;
 }
 
-/** Texel R: the base view. */
+/** Texel R: the base view (the shader masks R with 3). */
 export const TEXEL_VIEW: Record<LotView, number> = { standing: 0, cleared: 1, hidden: 2 };
+/** Texel R's high bit: the sim layer set the view, so the lot's days do not clear it. */
+export const TEXEL_SIM_VIEW = 128;
 /** Texel B: the palette entry; 0 is no tint. */
 export const TINT_INDEX: Record<LotTint, number> = { highlight: 1 };
 /** Texel G with no clip. */
@@ -32,12 +34,13 @@ export function composeLot(
     tint: sim?.tint !== undefined ? sim.tint : (city?.tint ?? null),
     clipM: sim?.clipM !== undefined ? sim.clipM : (city?.clipM ?? null),
     model: city?.model ?? null,
-    modelHidden: sim?.view !== undefined || city?.modelHidden === true
+    modelHidden: sim?.view !== undefined || city?.modelHidden === true,
+    simView: sim?.view !== undefined
   };
 }
 
 export function encodeTexel(c: Readonly<ComposedLotState>, out: Uint8Array, offset: number): void {
-  out[offset] = TEXEL_VIEW[c.view];
+  out[offset] = TEXEL_VIEW[c.view] | (c.simView ? TEXEL_SIM_VIEW : 0);
   out[offset + 1] = clipByte(c.clipM);
   out[offset + 2] = c.tint ? TINT_INDEX[c.tint] : 0;
   out[offset + 3] = c.modelHidden ? 1 : 0;
