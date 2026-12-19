@@ -105,6 +105,8 @@ describe('SimMap deck viewport at attach', { timeout: 30_000 }, () => {
     const { h, map } = await mountWith((_h, m) =>
       m.jumpTo({ center: AT, zoom: 19, pitch: 0, bearing: 0 })
     );
+    // deck draws the generated buildings only under the dev renderer switch.
+    window.__sfhMap!.setBuildingRenderer('deck');
     h.applyGenerated({
       revision: 0,
       cells: [

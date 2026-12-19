@@ -28,6 +28,7 @@ import {
 import { gatePoint } from '../timelapse/lot-looks';
 import { lookZoomRange, ZOOM_UNBOUNDED } from '../timelapse/look-state';
 import type { TimelineClock, TimelineLookups } from '../timelapse/types';
+import { RISE_MS } from '../generated-controller';
 import type { ModelId, ModelPlacement } from './lot-control';
 import type { LotDays } from './lot-days';
 import { placeInstance, type ModelRegistry } from './models';
@@ -374,6 +375,8 @@ export class SimBuildings {
   #remeshes = 0;
   #rowOnly = 0;
   #warned = false;
+  /** When the last /p rise to swap in ends (its swap + RISE_MS). */
+  #riseEndMs = -Infinity;
   // The preview.
   #previewPack: PackedCell | null = null;
   #previewOpacity = 0;
@@ -418,6 +421,18 @@ export class SimBuildings {
   /** Queued ops plus the looks op in flight. */
   get pending(): number {
     return this.#queue.length + (this.#looksOp ? 1 : 0);
+  }
+
+  /** The queued ops of one kind (the generated controller's `pending` reads its own). */
+  pendingOf(kind: SimKind): number {
+    let n = 0;
+    for (const op of this.#queue) if (op.kind === kind) n++;
+    return n;
+  }
+
+  /** Some /p rise drawn is still growing: the mesh layer repaints until it ends. */
+  get rising(): boolean {
+    return this.#deps.now() < this.#riseEndMs;
   }
 
   get previewOpacity(): number {
@@ -499,7 +514,8 @@ export class SimBuildings {
 
   /**
    * /p's cell: rows `gen:<parcelId>`, complete from the start of time; slots at or after
-   * `rising.fromSlot` rise from `rising.startMs`. Always meshed (no diff). `onSwap` runs in the
+   * `rising.fromSlot` rise over RISE_MS from the op's swap (`startMs`, the request time, only
+   * marks them rising: the rise is first drawn at the swap). Always meshed (no diff). `onSwap` runs in the
    * takeSwaps that swaps it (with a superseded op's hooks first), so hide changes ride with it.
    */
   setGeneratedCell(
@@ -703,10 +719,15 @@ export class SimBuildings {
           console.warn(`[map] sim cell ${m.key} failed to mesh: ${m.message}`);
         }
         const entry = this.#entries.get(op.key)!;
+        // Its hooks keep their place in the queue's order: they run with the op before it, or
+        // now when nothing is before it. The cell is not drawn, but what rode with it still happens.
+        const i = this.#queue.indexOf(op);
         this.#unqueue(op);
         entry.op = null;
         this.#reconcile(entry);
         this.#placeCommits(op.commits);
+        if (i > 0) this.#queue[i - 1].onSwap.push(...op.onSwap);
+        else for (const f of op.onSwap) f();
         this.#port?.repaint();
         return;
       }
@@ -1113,11 +1134,16 @@ export class SimBuildings {
         partCount: pack.partCount,
         parcels: pack.parcelIds
       };
+      // A rise starts at its swap, where it is first drawn (the request's start would lose the
+      // frames spent meshing).
+      const now = this.#deps.now();
       for (const [p, d] of op.deferred) {
         const row = this.#rows.rowOf(p);
         if (row === undefined) continue;
         const src = { kind: op.kind, pack: d.pack, slot: d.slot };
-        this.#writeRow(row, p, src, d.dates, d.flags, d.rise, d.revisions);
+        const rise = d.rise === NO_RISE ? NO_RISE : now;
+        if (rise !== NO_RISE) this.#riseEndMs = now + RISE_MS;
+        this.#writeRow(row, p, src, d.dates, d.flags, rise, d.revisions);
       }
     }
     this.#reconcile(entry);

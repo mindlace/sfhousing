@@ -82,6 +82,8 @@ export interface SfhMapDebug {
   meshStats(): MeshStats | null;
   /** SimBuildings' counts; null before the map's style has loaded. */
   simStats(): SimStats | null;
+  /** The paint preview: its opacity and whether its mesh is drawn; null before the style loads. */
+  simPreview(): { opacity: number; drawn: boolean } | null;
   /**
    * Dev renderer switch (plan Tasks 9–12): the mesh layer (the default), deck's cell layers, or
    * neither ('none', parity's bare shots). Exactly one system draws the buildings.
@@ -98,7 +100,7 @@ export interface SfhMapDebug {
   readonly hiddenSize: number;
   /** Parcel ids the controller currently hides (its `hidden` mirror), sorted. */
   hiddenIds(): string[];
-  /** One entry per parcel with a generated building in a generated-/rising- layer, by id. */
+  /** One entry per parcel with a generated building in the controller's cells, by id. */
   generatedParcels(): { parcelId: string; typology: string; units: number }[];
   /** Passthrough to the controller's `apply` (bypasses the worker host). No-op before ready. */
   applyGenerated(u: GeneratedUpdate): void;
@@ -273,6 +275,14 @@ export function installDebug(
     },
     meshStats: () => get().mesh?.stats() ?? null,
     simStats: () => get().runtime?.simBuildings.stats() ?? null,
+    simPreview: () => {
+      const sim = get().runtime?.simBuildings;
+      if (!sim) return null;
+      return {
+        opacity: sim.previewOpacity,
+        drawn: [...sim.cells()].some((c) => c.kind === 'preview')
+      };
+    },
     setBuildingRenderer: (r) => {
       if (timeline.setBuildingRenderer) return timeline.setBuildingRenderer(r);
       get().timeline?.setDeckBuildings(r === 'deck');
@@ -303,18 +313,10 @@ export function installDebug(
       return get().controller?.hidden.size ?? 0;
     },
     hiddenIds: () => [...(get().controller?.hidden ?? [])].sort(),
-    generatedParcels: () => {
-      const c = get().controller;
-      if (!c) return [];
-      const out = new Map<string, { parcelId: string; typology: string; units: number }>();
-      for (const id of c.debugSnapshot().layerIds) {
-        if (!/^(generated|rising)-/.test(id)) continue;
-        for (let i = 0, p = c.lookup(id, 0); p; p = c.lookup(id, ++i)) {
-          out.set(p.parcelId, { parcelId: p.parcelId, typology: p.typology, units: p.units });
-        }
-      }
-      return [...out.values()].sort((a, b) => (a.parcelId < b.parcelId ? -1 : 1));
-    },
+    generatedParcels: () =>
+      (get().controller?.parcels() ?? [])
+        .map(({ parcelId, typology, units }) => ({ parcelId, typology, units }))
+        .sort((a, b) => (a.parcelId < b.parcelId ? -1 : 1)),
     applyGenerated: (u) => get().controller?.apply(u),
     loadCompositionDistrict: async (seed, stories) => {
       const { compositionDistrict } = await import('./fixtures/composition-district');

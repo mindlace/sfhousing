@@ -1,9 +1,8 @@
 /**
- * The live preview's layer on /sim (sim-ux plan 3, Task 4): while a Paint stroke is drawn, the
- * buildings its lots could hold show at full strength; on release they fade out (Set Policy's map
- * shows the present). Pure apart from the injected clock, frame loop and layer factory.
+ * The live preview on /sim (sim-ux plan 3, Task 4): while a Paint stroke is drawn, the buildings
+ * its lots could hold show at full strength; on release they fade out (Set Policy's map shows the
+ * present). Pure apart from the injected clock, frame loop and the map's preview slot.
  */
-import type { Layer } from '@deck.gl/core';
 import type { ParcelId } from '$lib/data/parcel';
 import type { PackedCell } from '$lib/map/types';
 
@@ -11,20 +10,17 @@ import type { PackedCell } from '$lib/map/types';
 export const FEEDBACK_FADE_MS = 1500;
 
 export interface PaintFeedbackDeps {
-  /** The feedback overlay slot's layers ([] clears). */
-  set(layers: Layer[]): void;
-  /** The layer for `pack` at `opacity`, with layer id `id` (`sim-feedback-<n>`). */
-  layer(pack: PackedCell, opacity: number, id: string): Layer;
+  /** The map's paint preview (`SimMapHandle.setPreview`): the pack at opacity; null clears. */
+  show(p: { pack: PackedCell; opacity: number } | null): void;
   now(): number;
   raf(cb: () => void): number;
   cancelRaf(h: number): void;
   reducedMotion(): boolean;
 }
 
-/** The preview layer: one at a time; `live` replaces what is showing. */
+/** The preview: one pack at a time; `live` replaces what is showing. */
 export class PaintFeedback {
   #deps: PaintFeedbackDeps;
-  #n = 0;
   #pack: PackedCell | null = null;
   #fading = false;
   #start = 0;
@@ -50,10 +46,9 @@ export class PaintFeedback {
     }
     this.#stop();
     this.#fading = false;
-    this.#n++;
     this.#pack = pack;
     this.#opacity = 1;
-    this.#deps.set([this.#deps.layer(pack, 1, `sim-feedback-${this.#n}`)]);
+    this.#deps.show({ pack, opacity: 1 });
   }
 
   /**
@@ -78,7 +73,7 @@ export class PaintFeedback {
     const had = this.#pack !== null;
     this.#pack = null;
     this.#opacity = 1;
-    if (had) this.#deps.set([]);
+    if (had) this.#deps.show(null);
   }
 
   destroy(): void {
@@ -99,7 +94,7 @@ export class PaintFeedback {
     const o = 1 - t / FEEDBACK_FADE_MS;
     if (o !== this.#opacity) {
       this.#opacity = o;
-      this.#deps.set([this.#deps.layer(pack, o, `sim-feedback-${this.#n}`)]);
+      this.#deps.show({ pack, opacity: o });
     }
     this.#raf = this.#deps.raf(this.#frame);
   };

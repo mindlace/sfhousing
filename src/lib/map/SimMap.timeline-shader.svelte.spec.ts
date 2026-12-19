@@ -6,7 +6,10 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
+import type { GeneratedBuilding } from '$lib/generator';
 import SimMap from './SimMap.svelte';
+import genJson from './fixtures/generated-small.json';
+import { packCell } from './pack';
 import { DAYS, timelineSmall } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
 import type { SimMapHandle } from './types';
@@ -74,5 +77,43 @@ describe('SimMap timelapse shader errors', { timeout: 30_000 }, () => {
     expect(String(shaderLogs[0][1])).toMatch(/mesh-lots sim/);
     expect(rejections).toEqual([]);
     expect(root.dataset.state).toBe('error');
+  });
+
+  it("/p: the generated buildings' first update shows the error state; the failure logs once", async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const m of ['log', 'info', 'debug'] as const)
+      vi.spyOn(console, m).mockImplementation(() => {});
+    const target = document.createElement('div');
+    target.style.cssText = 'width:600px;height:400px';
+    document.body.appendChild(target);
+    hosts.push(target);
+    let resolveReady!: (h: SimMapHandle) => void;
+    const ready = new Promise<SimMapHandle>((r) => (resolveReady = r));
+    await render(SimMap, { target, props: { manifest, onready: resolveReady } });
+    const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
+    const h = await ready;
+    // Nothing to draw yet: the map stays usable.
+    expect(root.dataset.state).toBe('ready');
+    const pack = packCell(
+      '50_25',
+      (genJson as unknown as GeneratedBuilding[])
+        .slice(0, 3)
+        .map((b) => ({ building: b, existingUnits: 0 }))
+    );
+    h.applyGenerated({
+      revision: 0,
+      cells: [{ settled: pack, rising: null }],
+      removedCells: [],
+      hide: { add: [], remove: [] }
+    });
+    // The programs compile with the first sim cell's frame: wait on frames, not a clock.
+    while (root.dataset.state !== 'error') await new Promise((r) => requestAnimationFrame(r));
+    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    h.getMap()?.triggerRepaint();
+    for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r));
+    const logs = error.mock.calls.filter((c) => c[0] === '[map] mesh sim programs');
+    expect(logs).toHaveLength(1);
+    expect(String(logs[0][1])).toMatch(/mesh-lots sim/);
+    expect(rejections).toEqual([]);
   });
 });

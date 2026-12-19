@@ -270,6 +270,8 @@ export interface SimMapHandle {
    * the timeline controller exists, as setTime. Only the history page sends it.
    */
   setLotLooks(l: LotLooks | null): void;
+  /** The paint preview: the pack at opacity, drawn and never picked; null clears. Opacity alone posts nothing. */
+  setPreview(p: { pack: PackedCell; opacity: number } | null): void;
   /**
    * Collapse the credit now, opened by hand or not, unless focus is inside it (Paint's strip
    * appearing); a no-op before the map.

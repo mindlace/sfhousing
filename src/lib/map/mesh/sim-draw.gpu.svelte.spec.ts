@@ -436,6 +436,32 @@ describe('the mesh layer draws sim cells', () => {
     ).toBeLessThanOrEqual(2);
   });
 
+  it('the map keeps drawing while a /p rise grows, and stops once it has grown', async () => {
+    let now = 5000;
+    const m = await mountSim({ cell: null, now: () => now });
+    const cell = bigCell(10, 'gen-rise-repaint');
+    m.runtime.simBuildings.setGeneratedCell(cell, { fromSlot: 0, startMs: now });
+    await simSettled(m);
+    let renders = 0;
+    const count = () => renders++;
+    m.map.on('render', count);
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r));
+    };
+    // The rise swapped in at 5000; the clock holds inside it, so nothing else asks for frames.
+    now = 5000 + RISE_MS / 2;
+    m.map.triggerRepaint();
+    await frames(6);
+    expect(renders).toBeGreaterThanOrEqual(4);
+    // Grown: one more frame draws it at full height, then the map rests.
+    now = 5000 + RISE_MS;
+    await frames(2);
+    const settledAt = renders;
+    await frames(6);
+    expect(renders - settledAt).toBe(0);
+    m.map.off('render', count);
+  });
+
   it('the preview draws at its opacity', async () => {
     const m = await mountSim({ cell: null });
     const cell = bigCell(10, 'preview');

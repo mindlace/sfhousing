@@ -6,10 +6,7 @@ import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { Manifest } from '$lib/data/manifest';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
-import type { GeneratedBuilding } from '$lib/generator';
 import SimMap from './SimMap.svelte';
-import genJson from './fixtures/generated-small.json';
-import { packCell } from './pack';
 import {
   TRANSIT_ACCESS_LAYER,
   TRANSIT_ACCESS_SOURCE,
@@ -180,9 +177,10 @@ describe('SimMap transit', { timeout: 30_000 }, () => {
     expect(errors).toEqual([]);
   });
 
-  it('generated layers still attach when they arrive while a source is reloading', async () => {
+  it('overlay layers still attach when they arrive while a source is reloading', async () => {
     // Deck adds its MapLibre layer group only while the style reports loaded; a transit setData
-    // (or any loading tile) makes it report not loaded.
+    // (or any loading tile) makes it report not loaded. (The generated buildings are the mesh
+    // layer's: the overlay layers are what deck draws.)
     const { ready } = await mount();
     const h = await ready;
     const map = h.getMap()!;
@@ -191,18 +189,8 @@ describe('SimMap transit', { timeout: 30_000 }, () => {
     const stops = await (map.getSource(TRANSIT_STOPS_SOURCE) as GeoJSONSource).getData();
     (map.getSource(TRANSIT_STOPS_SOURCE) as GeoJSONSource).setData(stops);
     expect(map.isStyleLoaded()).toBe(false);
-    const pack = packCell(
-      '50_25',
-      (genJson as unknown as GeneratedBuilding[])
-        .slice(0, 3)
-        .map((b) => ({ building: b, existingUnits: 0 }))
-    );
-    h.applyGenerated({
-      revision: 0,
-      cells: [{ settled: pack, rising: null }],
-      removedCells: [],
-      hide: { add: [], remove: [] }
-    });
+    const { ScatterplotLayer } = await import('@deck.gl/layers');
+    h.setOverlayLayers([new ScatterplotLayer({ id: 'brush-ring', data: [] })]);
     await expect
       .poll(() => map.getLayersOrder().some((id) => id.startsWith('deck-')), { timeout: 5_000 })
       .toBe(true);

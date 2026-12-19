@@ -617,6 +617,11 @@ describe('SimMap ready', { timeout: 30_000 }, () => {
       removedCells: [],
       hide: { add: ['3512008'], remove: [] }
     });
+    // The mesh draws the generated buildings: an overlay layer gives deck its group.
+    const { ScatterplotLayer } = await import('@deck.gl/layers');
+    h.setOverlayLayers([new ScatterplotLayer({ id: 'brush-ring', data: [] })]);
+    // The hide applies when the generated cell's mesh swaps in.
+    await untilFrame(map, () => window.__sfhMap!.lotState('3512008')?.view === 'cleared');
     const deckGroup = () => map.getLayersOrder().find((id) => id.startsWith('deck-'));
     // Deck adds its group once the style reports loaded; SimMap re-sends it on a later idle.
     await untilFrame(map, () => deckGroup() !== undefined);
@@ -899,6 +904,65 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
     expect(document.body.textContent).not.toContain(`Parcel ${P}`);
   });
 
+  it('hover at a generated building shows the generated tooltip through the mesh pick', async () => {
+    const { h, map } = await readyAtParcel();
+    const buildings = genJson as unknown as GeneratedBuilding[];
+    const b = buildings[0];
+    h.applyGenerated({
+      revision: 0,
+      cells: [{ settled: packCell('50_25', [{ building: b, existingUnits: 0 }]), rising: null }],
+      removedCells: [],
+      hide: { add: [], remove: [] }
+    });
+    const foot = b.parts[0].footprint;
+    const at: [number, number] = [
+      foot.reduce((t, q) => t + q[0], 0) / foot.length,
+      foot.reduce((t, q) => t + q[1], 0) / foot.length
+    ];
+    map.jumpTo({ center: at, zoom: 18, pitch: 0, bearing: 0 });
+    await untilFrame(map, () => {
+      const st = window.__sfhMap!.simStats();
+      return !!st && st.cells > 0 && st.pending === 0 && meshOf(map)!.stats().simCellsDrawn > 0;
+    });
+    const pick = vi.spyOn(meshOf(map)!, 'pick');
+    const q = map.project(at);
+    const r = map.getCanvas().getBoundingClientRect();
+    map.getCanvas().dispatchEvent(
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        clientX: r.left + q.x,
+        clientY: r.top + q.y,
+        pointerType: 'mouse',
+        pointerId: 7,
+        isPrimary: true
+      })
+    );
+    const tip = page.getByRole('tooltip');
+    await expect.element(tip).toHaveTextContent(`Parcel ${b.parcelId}`);
+    expect(pick.mock.results[0].value).toMatchObject({ kind: 'sim' });
+    expect(tip.element().textContent).not.toContain('Existing building');
+  });
+
+  it('setPreview draws the pack in the mesh at its opacity; an opacity change posts nothing', async () => {
+    const { h, map } = await readyAtParcel();
+    const pack = packCell(
+      'preview',
+      (genJson as unknown as GeneratedBuilding[])
+        .slice(0, 2)
+        .map((b) => ({ building: b, existingUnits: 0 }))
+    );
+    const preview = () => window.__sfhMap!.simPreview();
+    h.setPreview({ pack, opacity: 1 });
+    await untilFrame(map, () => preview()?.drawn === true);
+    const remeshes = window.__sfhMap!.simStats()!.remeshes;
+    h.setPreview({ pack, opacity: 0.4 });
+    expect(preview()).toEqual({ opacity: 0.4, drawn: true });
+    expect(window.__sfhMap!.simStats()!.remeshes).toBe(remeshes);
+    h.setPreview(null);
+    await untilFrame(map, () => preview()?.drawn === false);
+    expect(preview()!.opacity).toBe(0);
+  });
+
   it('hover at a building shows the existing tooltip through the mesh pick', async () => {
     const { map, fire } = await readyAtParcel();
     const mesh = meshOf(map)!;
@@ -1003,6 +1067,7 @@ describe('SimMap lot state across tile reloads (acceptance #5)', { timeout: 30_0
 
 describe('SimMap editor without a timeline (timelapse-render §4.8)', { timeout: 30_000 }, () => {
   it('never requests the lazy timelapse module and emits no timeline- layer', async () => {
+    // The generated buildings are the mesh layer's sim cells: deck holds none of them.
     performance.setResourceTimingBufferSize(100_000); // room for any later module fetch
     const { root, ready } = await mount();
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('ready');
@@ -1020,7 +1085,7 @@ describe('SimMap editor without a timeline (timelapse-render §4.8)', { timeout:
       removedCells: [],
       hide: { add: [], remove: [] }
     });
-    await idle(h);
+    await untilFrame(map, () => (window.__sfhMap!.simStats()?.cells ?? 0) > 0);
     const { MapLibreOverlay } = await import('@deck.gl/maplibre');
     const controls = (map as unknown as { _controls: unknown[] })._controls;
     const overlay = controls.find((c) => c instanceof MapLibreOverlay) as unknown as {
@@ -1034,6 +1099,6 @@ describe('SimMap editor without a timeline (timelapse-render §4.8)', { timeout:
         .map((e) => e.name),
       timelineLayers: ids.filter((id) => id.startsWith('timeline-')),
       generatedLayers: ids.some((id) => id.startsWith('generated-'))
-    }).toEqual({ lazyModule: [], timelineLayers: [], generatedLayers: true });
+    }).toEqual({ lazyModule: [], timelineLayers: [], generatedLayers: false });
   });
 });

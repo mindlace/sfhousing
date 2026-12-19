@@ -127,16 +127,9 @@ async function pixelAt(page: Page, lngLat: [number, number]): Promise<number[]> 
   );
 }
 
-/** Shows or hides deck's interleaved layer groups (every custom layer but the mesh's). */
-async function setDeckVisible(page: Page, visible: boolean): Promise<void> {
-  await page.evaluate((visible) => {
-    const map = (window as Win).__sfhMap!.map!;
-    for (const id of map.getLayersOrder()) {
-      if (map.getLayer(id)?.type === 'custom' && id !== 'mesh-lots') {
-        map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
-      }
-    }
-  }, visible);
+/** Who draws the simulated buildings (the dev renderer switch): the mesh, deck or neither. */
+async function setRenderer(page: Page, r: 'mesh' | 'deck' | 'none'): Promise<void> {
+  await page.evaluate((r) => (window as Win).__sfhMap!.setBuildingRenderer(r), r);
 }
 
 // ---- painting helpers (the Paint tab's tools and the worker host) -------------------------------
@@ -373,12 +366,10 @@ test.describe('map view', () => {
     await expect(said).toHaveText('');
   });
 
-  // Known failure, kept so the check runs: after a real loss and restore deck's layers never draw
-  // again. luma.gl's device is lost for good (its webglcontextrestored handler only logs), so
-  // re-sending the layer groups (SimMap's restoreMesh) adds them back to the style but they draw
-  // nothing; only a new overlay, with a new device, would. The mesh layer does draw again.
-  test('context restored: generated buildings draw again', async ({ page, isMobile }) => {
-    test.fail(true, "deck's device does not survive a context restore");
+  // The mesh layer draws the generated buildings, and its sim cells are uploaded again on the
+  // restored context. (deck's layers never draw again after a real loss: luma.gl's device is lost
+  // for good. That known failure is kept on the stage bars, in timelapse-render.spec.ts.)
+  test('context restored: sim buildings draw again', async ({ page, isMobile }) => {
     await gotoEditor(page);
     await jumpAndIdle(page, FRAME);
     await meshSettled(page);
@@ -394,12 +385,12 @@ test.describe('map view', () => {
     const target = (await settled(page)).replacing[0];
     const at = LABELS.get(target)!;
     const drawn = await pixelAt(page, at);
-    // Control: with deck's layer groups hidden the pixel is not the roof's, so the check below
+    // Control: with the mesh's sim cells hidden the pixel is not the roof's, so the check below
     // can fail.
-    await setDeckVisible(page, false);
+    await setRenderer(page, 'none');
     const bare = await pixelAt(page, at);
     expect(Math.max(...bare.map((c, i) => Math.abs(c - drawn[i])))).toBeGreaterThan(8);
-    await setDeckVisible(page, true);
+    await setRenderer(page, 'mesh');
 
     await page.evaluate(() => {
       const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
@@ -415,8 +406,8 @@ test.describe('map view', () => {
     await expect(root).toHaveAttribute('data-state', 'ready');
     await waitIdle(page);
     await meshSettled(page);
-    // The generated building (deck's interleaved layer) is drawn on the restored context: the
-    // pixel at its label point is the roof's colour again, within a step for blending.
+    // The generated building (the mesh's sim cell) is drawn on the restored context: the pixel at
+    // its label point is the roof's colour again, within a step for blending.
     await expect
       .poll(async () => {
         const now = await pixelAt(page, at);
@@ -865,14 +856,13 @@ test.describe('map view', () => {
       await recordFirstFrame(page);
       await paintOnce(page, isMobile);
       const first = await firstFrame(page);
-      expect(first.layerIds.filter((id) => id.startsWith('rising-'))).toEqual([]);
-      const scales = Object.entries(first.elevationScale);
-      expect(scales.length).toBeGreaterThan(0);
-      for (const [id, v] of scales) expect(v, id).toBe(1);
+      // No rise is marked: the mesh draws every new building at full height when it swaps in.
+      expect(first.parts).toBeGreaterThan(0);
+      expect(first.rising).toBe(0);
     });
   });
 
-  // Control for E8: with motion allowed, the same first-frame probe sees a rising layer, so E8's
+  // Control for E8: with motion allowed, the same first-frame probe sees a rising cell, so E8's
   // assertion is able to fail.
   test('E8 control: default motion rises in from the first frame', async ({ page, isMobile }) => {
     await gotoEditor(page);
@@ -880,7 +870,7 @@ test.describe('map view', () => {
     await recordFirstFrame(page);
     await paintOnce(page, isMobile);
     const first = await firstFrame(page);
-    expect(first.layerIds.some((id) => id.startsWith('rising-'))).toBe(true);
+    expect(first.rising).toBeGreaterThan(0);
   });
 
   // ---- E9 golden screenshots, E10 first-paint budget -------------------------------------------

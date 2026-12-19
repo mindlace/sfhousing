@@ -25,6 +25,7 @@ import { INSTANCE_BYTES, ModelRegistry, placeInstance } from './models';
 import { NO_RISE, ProjectRowStore, revisionsOf, ROW_FLAG, rowPartAttrs } from './project-rows';
 import { LotRegistry } from './registry';
 import { meshLooks, meshSimCell } from './sim-build';
+import { RISE_MS } from '../generated-controller';
 import {
   MODEL_BUILD_BIT,
   MODEL_ROW_BIT,
@@ -737,18 +738,79 @@ describe('SimBuildings: generated cells and the preview', () => {
     expect(sim.pending).toBe(1);
   });
 
-  it('a rising cell stamps riseStartMs on its rising slots only', () => {
-    const { sim, rows, answerAll } = setup();
+  it('a rising cell stamps its swap time as riseStartMs on its rising slots only', () => {
+    const { sim, rows, answerAll, setNow } = setup();
     const settled = genPack('g1', 0, 3);
     const rising = genPack('g1', 3, 5);
     const pack = concatPacks(settled, rising);
     sim.setGeneratedCell(pack, { fromSlot: settled.parcelIds.length, startMs: 1234.5 });
     answerAll();
+    // The rise is first drawn at the swap: it starts there, so none of its frames go unseen.
+    setNow(2000);
     sim.takeSwaps(Infinity);
     for (const p of settled.parcelIds)
       expect(rows.read(genRow(rows, p)).values.riseStartMs).toBe(NO_RISE);
     for (const p of rising.parcelIds)
-      expect(rows.read(genRow(rows, p)).values.riseStartMs).toBe(1234.5);
+      expect(rows.read(genRow(rows, p)).values.riseStartMs).toBe(2000);
+  });
+
+  it('rising holds from a rise swap until RISE_MS after it', () => {
+    const { sim, answerAll, setNow } = setup();
+    expect(sim.rising).toBe(false);
+    const settled = genPack('g1', 0, 3);
+    const pack = concatPacks(settled, genPack('g1', 3, 5));
+    sim.setGeneratedCell(pack, { fromSlot: settled.parcelIds.length, startMs: 1000 });
+    answerAll();
+    setNow(5000);
+    expect(sim.rising).toBe(false); // nothing drawn rises before the swap
+    sim.takeSwaps(Infinity);
+    expect(sim.rising).toBe(true);
+    setNow(5000 + RISE_MS - 1);
+    expect(sim.rising).toBe(true);
+    setNow(5000 + RISE_MS);
+    expect(sim.rising).toBe(false);
+    // A cell with no rise never sets it.
+    sim.setGeneratedCell(genPack('g2', 5, 7), null);
+    answerAll();
+    sim.takeSwaps(Infinity);
+    expect(sim.rising).toBe(false);
+  });
+
+  it('pendingOf counts the queued ops of one kind', () => {
+    const { sim } = setup();
+    sim.setGeneratedCell(genPack('g1', 0, 3), null);
+    sim.setPreview({ pack: genPack('pv', 3, 5), opacity: 1 });
+    sim.setTimelineCell(cellA(), timelineLookups);
+    expect(sim.pendingOf('generated')).toBe(1);
+    expect(sim.pendingOf('preview')).toBe(1);
+    expect(sim.pendingOf('timeline')).toBe(1);
+    expect(sim.pending).toBe(3);
+  });
+
+  it("a failed mesh's onSwap hooks keep their place: with the op before it, else at once", () => {
+    const { sim, port, answer, answerAll } = setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const calls: string[] = [];
+    sim.setGeneratedCell(genPack('g1', 0, 3), null, () => calls.push('g1'));
+    sim.setGeneratedCell(genPack('g2', 3, 6), null, () => calls.push('g2'));
+    sim.setGeneratedCell(genPack('g3', 6, 8), null, () => calls.push('g3'));
+    const [c1, c2, c3] = port.cells();
+    // g2 fails while g1 is still meshing: its hook waits for g1's swap, before g3's.
+    sim.onWorker({ type: 'simCellError', key: c2.key, seq: c2.seq, message: 'boom' });
+    expect(calls).toEqual([]);
+    answer(c3);
+    answer(c1);
+    sim.takeSwaps(Infinity);
+    expect(calls).toEqual(['g1', 'g2', 'g3']);
+    // A failed op at the head of the queue: nothing is before it, so its hook runs at once.
+    sim.setGeneratedCell(genPack('g4', 0, 2), null, () => calls.push('g4'));
+    const c4 = port.cells().at(-1)!;
+    sim.onWorker({ type: 'simCellError', key: c4.key, seq: c4.seq, message: 'boom' });
+    expect(calls).toEqual(['g1', 'g2', 'g3', 'g4']);
+    expect(sim.pending).toBe(0);
+    answerAll();
+    expect(sim.takeSwaps(Infinity)).toEqual([]);
+    warn.mockRestore();
   });
 
   it('onSwap runs in the takeSwaps that swaps the generated op', () => {

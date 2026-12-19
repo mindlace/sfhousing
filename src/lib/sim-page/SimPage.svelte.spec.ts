@@ -1319,10 +1319,12 @@ describe('SimPage tools', () => {
 
 describe('SimPage live preview', () => {
   const preview = () => window.__sfhSim?.preview;
-  const feedbackIds = () =>
-    ((callsOf('setOverlayLayers').at(-1)?.[0] ?? []) as { id: string }[])
-      .map((l) => l.id)
-      .filter((id) => id.startsWith('sim-feedback-'));
+  /** The map's paint preview as last set: the pack's lots and the opacity, or null. */
+  const shown = () => {
+    const p = callsOf('setPreview').at(-1)?.[0] as
+      { pack: PackedCell; opacity: number } | null | undefined;
+    return p ? { lots: [...p.pack.parcelIds], opacity: p.opacity } : (p ?? null);
+  };
   function more(from: number, to: number, pointerId = 1): void {
     for (let x = from; x <= to; x += 10) ev('pointermove', x, pointerId);
   }
@@ -1394,11 +1396,14 @@ describe('SimPage live preview', () => {
     expect(w().lastOf('previewBuildings')).toMatchObject({ lots: ['P0'], stories: 6 });
     answerBuildings(1);
     await expect.poll(preview).toBe('live');
-    expect(feedbackIds()).toEqual(['sim-feedback-1']);
+    expect(shown()).toEqual({ lots: ['P0'], opacity: 1 });
+    expect(callsOf('setPreview')).toHaveLength(1);
     more(50, 80);
     await expect.poll(() => w().all('resolveBrush').length).toBe(2);
     ev('pointerup', 80);
     expect(preview()).toBe('fading');
+    await expect.poll(() => shown()?.opacity ?? 0).toBeLessThan(1);
+    expect(shown()!.lots).toEqual(['P0']);
   });
 
   it('release before an answer arrives: the late answer is dropped', async () => {
@@ -1414,7 +1419,12 @@ describe('SimPage live preview', () => {
     answerBuildings(2);
     await frames();
     expect(preview()).not.toBe('live');
-    expect(feedbackIds()).not.toContain('sim-feedback-2');
+    // The late pack never shows: one pack only, now fading from full strength.
+    const packs = new Set(
+      callsOf('setPreview').map((c) => (c[0] as { pack: PackedCell } | null)?.pack)
+    );
+    packs.delete(undefined);
+    expect(packs.size).toBe(1);
   });
 
   it('Escape mid-stroke clears the buildings at once; the cancelled preview is answered', async () => {
@@ -1426,7 +1436,7 @@ describe('SimPage live preview', () => {
     await expect.poll(() => w().all('resolveBrush').length).toBe(2);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(preview()).toBe('none');
-    expect(feedbackIds()).toEqual([]);
+    expect(shown()).toBeNull();
     answerLots(2);
     await expect.poll(() => done.mock.calls.length).toBe(2);
     expect(w().all('previewBuildings')).toHaveLength(1);
@@ -1445,7 +1455,7 @@ describe('SimPage live preview', () => {
     stub.map = new FakeMap();
     stub.fireReady();
     expect(preview()).toBe('none');
-    expect(feedbackIds()).toEqual([]);
+    expect(shown()).toBeNull();
     answerLots(2);
     await frames();
     expect(w().all('previewBuildings')).toHaveLength(1);
@@ -1465,7 +1475,7 @@ describe('SimPage live preview', () => {
     ev('pointerup', 80);
     await frames();
     expect(w().all('previewBuildings')).toHaveLength(0);
-    expect(feedbackIds()).toEqual([]);
+    expect(shown()).toBeNull();
   });
 
   it('under reduced motion a release clears the buildings at once', async () => {
@@ -1473,7 +1483,7 @@ describe('SimPage live preview', () => {
     await liveStroke();
     ev('pointerup', 40);
     expect(preview()).toBe('none');
-    expect(feedbackIds()).toEqual([]);
+    expect(shown()).toBeNull();
   });
 });
 
