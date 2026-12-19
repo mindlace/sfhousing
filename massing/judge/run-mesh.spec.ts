@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { simplifyToDetail, solidsToMassing, STORY_M } from '../geom/massing';
 import { meshOfPrisms, toModelSpace, triangleCount } from '../mesh/make';
 import { meshSolids } from '../mesh/flatten';
@@ -224,15 +224,16 @@ describe('the triangle guard', () => {
 
 describe('the path for a strategy that returns no mesh', () => {
   // a strategy that gives a mesh takes the other path (tested above): its lots are skipped here
-  it.each(STRATEGIES.map((s) => [s.id, s] as const))(
-    'keeps %s output and massing as solidsToMassing made them',
-    (_id, strategy) => {
-      const samples = sampleWithCopies();
-      const run = runStrategy(samples, strategy, 0, { groups: [0, 1, 2, 3, 4] });
-      const fold = foldsFor(samples);
-      let read = 0;
-      let meshed = 0;
-      for (const f of fold)
+  const samples = sampleWithCopies();
+  beforeAll(() => void foldsFor(samples));
+  // one test to a strategy and fold: each runs the strategy on that fold's lots
+  for (const strategy of STRATEGIES)
+    for (const group of [0, 1, 2, 3, 4])
+      it(`keeps ${strategy.id} output and massing as solidsToMassing made them, fold ${group}`, () => {
+        const run = runStrategy(samples, strategy, 0, { groups: [group] });
+        const f = foldsFor(samples)[group];
+        let read = 0;
+        let meshed = 0;
         for (const b of f.hidden.slice(0, 3)) {
           const lot = run.lots.find((l) => l.lotId === b.id)!;
           const homes = homesWanted(b, f.library.floorPerHome);
@@ -264,9 +265,8 @@ describe('the path for a strategy that returns no mesh', () => {
           expect(lot.massing).toEqual(simplifyToDetail(solidsToMassing(direct.solids)));
           read++;
         }
-      expect(read + meshed).toBeGreaterThan(0);
-      if (!meshed) expect(read).toBeGreaterThan(0);
-    },
-    120_000
-  );
+
+        expect(read + meshed).toBeGreaterThan(0);
+        if (!meshed) expect(read).toBeGreaterThan(0);
+      });
 });

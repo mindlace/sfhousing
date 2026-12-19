@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CannotRun } from './lib/cannot-run';
 
 vi.mock('./population/build', () => ({
@@ -83,27 +83,31 @@ describe('the massing judge command line', () => {
     expect(err).toHaveBeenCalledTimes(4);
   });
 
-  it('prints the round trip beside refit and the gate, scoring refit when it has no run file', () => {
+  // the round trip report of the synthetic population with no run file, made once for two tests
+  const pop = syntheticPopulation();
+  let empty: { code: number; text: string };
+  beforeAll(() => {
     const lines: string[] = [];
-    const empty = mkdtempSync(join(tmpdir(), 'roundtrip-'));
+    const dir = mkdtempSync(join(tmpdir(), 'roundtrip-'));
     try {
-      const code = roundTripReport(syntheticPopulation(), empty, 'volume', undefined, (l) =>
-        lines.push(l)
-      );
-      expect([0, 1]).toContain(code);
-      const text = lines.join('\n');
-      expect(text).toContain('| Band | Round trip | Refit |');
-      expect(text).toContain('| All bands |');
-      expect(text).toContain('builds:');
-      expect(text).toMatch(/round trip gate: (passed|failed)/);
-      expect(code).toBe(text.includes('round trip gate: failed') ? 1 : 0);
+      const code = roundTripReport(pop, dir, 'volume', undefined, (l) => lines.push(l));
+      empty = { code, text: lines.join('\n') };
     } finally {
-      rmSync(empty, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
+
+  it('prints the round trip beside refit and the gate, scoring refit when it has no run file', () => {
+    const { code, text } = empty;
+    expect([0, 1]).toContain(code);
+    expect(text).toContain('| Band | Round trip | Refit |');
+    expect(text).toContain('| All bands |');
+    expect(text).toContain('builds:');
+    expect(text).toMatch(/round trip gate: (passed|failed)/);
+    expect(code).toBe(text.includes('round trip gate: failed') ? 1 : 0);
+  });
 
   it('scores refit again from its stored run: the stored score is never printed', async () => {
-    const pop = syntheticPopulation();
     const { refit } = await import('./strategies/refit');
     const { runStrategy } = await import('./judge/run');
     const { scoreRun } = await import('./judge/score');
@@ -128,21 +132,13 @@ describe('the massing judge command line', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 60_000);
+  });
 
   it('prints the lots that gave nothing and the rear yards skipped', () => {
-    const lines: string[] = [];
-    const empty = mkdtempSync(join(tmpdir(), 'roundtrip-'));
-    try {
-      roundTripReport(syntheticPopulation(), empty, 'volume', undefined, (l) => lines.push(l));
-      const text = lines.join('\n');
-      expect(text).toContain('gave nothing');
-      expect(text).toContain('rear yards skipped');
-      expect(text).toContain('outline fallbacks');
-    } finally {
-      rmSync(empty, { recursive: true, force: true });
-    }
-  }, 60_000);
+    expect(empty.text).toContain('gave nothing');
+    expect(empty.text).toContain('rear yards skipped');
+    expect(empty.text).toContain('outline fallbacks');
+  });
 
   it('exits 2 for the pieces stage with the message: it cannot run yet', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Interval } from '../judge/bootstrap';
 import { cleanSolids, columnsToSolids } from '../geom/clean';
 import { floorAreaM2, simplifyToDetail, solidsToMassing } from '../geom/massing';
@@ -104,9 +104,14 @@ describe('roundTripStrategy', () => {
 describe('the mesh path control', () => {
   const pop = syntheticPopulation();
 
+  // the two full reads are made in hooks of their own
+  let reading: ReturnType<typeof meshPathRun>;
+  let control: ReturnType<typeof meshPathControl>;
+  beforeAll(() => void (reading = meshPathRun(pop)));
+  beforeAll(() => void (control = meshPathControl(pop)));
+
   it('sends real solids to a mesh and back, within 1% of the reference on every lot', () => {
-    const reading = meshPathRun(pop);
-    expect(meshPathControl(pop).strategy).toBe('real through a mesh');
+    expect(control.strategy).toBe('real through a mesh');
     expect(reading.lots).toHaveLength(300);
     for (const lot of reading.lots) {
       expect(Math.abs(lot.groundOff), lot.lotId).toBeLessThan(0.01);
@@ -115,12 +120,12 @@ describe('the mesh path control', () => {
     expect(reading.score.guards.nothing).toBe(0);
     expect(reading.score.guards.triangles!.median).toBeGreaterThan(0);
     expect(meshPathStrategy(pop).run).toBeTypeOf('function');
-  }, 120_000);
+  });
 
   it('reads one group when asked', () => {
     expect(meshPathControl(pop, { groups: [0] }).rows.length).toBeLessThan(600);
     expect(meshPathControl(pop, { groups: [0] }).groups).toEqual([0]);
-  }, 60_000);
+  });
 
   it('reads a lot with nothing built as out, never as no difference', () => {
     const empty = {
@@ -130,7 +135,7 @@ describe('the mesh path control', () => {
     const reading = meshPathRun(empty, { groups: [0] });
     for (const lot of reading.lots)
       expect(Math.abs(lot.floorOff) <= 0.01 && Math.abs(lot.groundOff) <= 0.01).toBe(false);
-  }, 60_000);
+  });
 
   it('measures a lot against the real solids tidied as often as the mesh path tidies them', () => {
     // a block with two lower columns stepping down beside it: the first tidy merges them into the
@@ -167,5 +172,5 @@ describe('the mesh path control', () => {
     // against the solids tidied once, as the plain path keeps them, the same lot is out
     const meshFloor = (1 + lot.floorOff) * twiceFloor;
     expect(Math.abs(meshFloor - onceFloor) / onceFloor).toBeGreaterThan(0.01);
-  }, 60_000);
+  });
 });

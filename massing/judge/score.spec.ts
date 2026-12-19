@@ -106,14 +106,23 @@ const bandAuc = (score: StrategyScore, band: number): number => {
 /** The real columns of each lot as solids: a strategy that reads about 0.50. */
 const copyLike: Strategy = oracle;
 
+/** The copy-like run on every group and its score, made once for the whole file. */
+let copyLikeAll: { run: StrategyRun; score: StrategyScore } | undefined;
+const copyLikeOnAll = () => {
+  if (!copyLikeAll) {
+    const run = runStrategy(pop, copyLike, 0);
+    copyLikeAll = { run, score: scoreRun(pop, run) };
+  }
+  return copyLikeAll;
+};
+
 describe('scoring on one group', () => {
   let one: StrategyScore;
   let all: StrategyScore;
   let allRun: StrategyRun;
   beforeAll(() => {
     one = scoreRun(pop, runStrategy(pop, copyLike, 0, { groups: [0] }));
-    allRun = runStrategy(pop, copyLike, 0);
-    all = scoreRun(pop, allRun);
+    ({ run: allRun, score: all } = copyLikeOnAll());
   });
 
   it('scores a one-group run on its own group', () => {
@@ -158,7 +167,7 @@ describe('a lot given nothing', () => {
   let given: StrategyScore;
   let gaveUp: StrategyScore;
   beforeAll(() => {
-    given = scoreRun(pop, runStrategy(pop, copyLike, 0));
+    given = copyLikeOnAll().score;
     gaveUp = scoreRun(pop, runStrategy(pop, nothingOn(copyLike, tenLots), 0));
   });
 
