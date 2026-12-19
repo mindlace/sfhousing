@@ -83,7 +83,7 @@ export interface LotRuntime {
   readonly lotDays: LotDays;
   /** The only writer of sim meshes and project rows. */
   readonly simBuildings: SimBuildings;
-  /** The layer reports a lot's centre the first time a tile carries it; placements waiting on it are placed. */
+  /** The layer reports a lot's centre the first time a tile carries it; placements waiting on it (city and sim models) are placed. */
   noteCentre(key: string, lngLat: [number, number]): void;
   /** A lot's first-seen centre, or null. */
   centreOf(key: string): [number, number] | null;
@@ -186,7 +186,9 @@ export function createLotRuntime(opts: { now?: () => number } = {}): LotRuntime 
     composed: (id) => store.composed(id),
     registerModel: (mesh) => models.register(mesh),
     unregisterModel(model) {
-      const keys = models.unregister(model);
+      // Project ('p:') and construction ('c:') instances are SimBuildings'; they are no lots.
+      const keys = models.unregister(model).filter((k) => !/^[pc]:/.test(k));
+      simBuildings.forgetModel(model);
       for (const [key, p] of pending) if (p.model === model) keys.push(key);
       for (const key of keys) clearModel(key);
     }
@@ -205,6 +207,7 @@ export function createLotRuntime(opts: { now?: () => number } = {}): LotRuntime 
       centres.set(key, lngLat);
       const waiting = pending.get(key);
       if (waiting) place(key, waiting.model, waiting.placement);
+      simBuildings.noteCentre(key, lngLat);
     },
     centreOf: (key) => centres.get(key) ?? null
   };

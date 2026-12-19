@@ -54,6 +54,12 @@ export function frameOf(lngLat: Float64Array, topM: number): CellFrame {
   };
 }
 
+/** A lng/lat in z15 tile units (MAPLIBRE_EXTENT a tile) from the frame's tile's corner, unquantised. */
+export function tileUnits(f: CellFrame, lng: number, lat: number): [x: number, y: number] {
+  const [x, y] = mercator(lng, lat);
+  return [(x - f.tile.x) * MAPLIBRE_EXTENT, (y - f.tile.y) * MAPLIBRE_EXTENT];
+}
+
 /** A lng/lat in the frame's int16 steps (y south), clamped to the int16 range. */
 export function toFrame(f: CellFrame, lng: number, lat: number): [qx: number, qy: number] {
   const [x, y] = mercator(lng, lat);

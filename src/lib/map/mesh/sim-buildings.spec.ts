@@ -1,17 +1,45 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { ParcelRecord } from '$lib/data/parcel';
+import type { GeneratedBuilding } from '$lib/generator';
+import { OPEN_DAY } from '$lib/timelapse/time';
+import { STAGE_ORDER } from '$lib/timelapse/types';
+import genJson from '../fixtures/generated-small.json';
+import parcelsJson from '../fixtures/parcels-small.json';
 import { timelineSmall, SLOT } from '../fixtures/timeline-small';
 import { timelineLookups } from '../fixtures/timeline-lookups';
-import { TYPOLOGY_ORDER, type TimedPackedCell } from '../types';
-import { STAGE_ORDER } from '$lib/timelapse/types';
+import { concatPacks, packCell } from '../pack';
+import { lotLooksOf, squareLot } from '../test/lot-looks';
 import { typicalDays } from '../timelapse/encode';
+import { MARK_ZOOM, ZOOM_UNBOUNDED } from '../timelapse/look-state';
+import { evalPart } from '../timelapse/state';
+import {
+  floorsTopM,
+  LOT_LOOK,
+  TYPOLOGY_ORDER,
+  type PackedCell,
+  type TimedPackedCell
+} from '../types';
+import type { ModelId } from './lot-control';
 import { LotDays } from './lot-days';
-import { ModelRegistry } from './models';
-import { ProjectRowStore } from './project-rows';
+import { INSTANCE_BYTES, ModelRegistry, placeInstance } from './models';
+import { NO_RISE, ProjectRowStore, revisionsOf, ROW_FLAG, rowPartAttrs } from './project-rows';
 import { LotRegistry } from './registry';
-import { meshSimCell } from './sim-build';
-import { shapeKeys, SimBuildings, type SimPort } from './sim-buildings';
-import { revisionsOf } from './project-rows';
-import type { SimCellInput, ToWorker } from './types';
+import { meshLooks, meshSimCell } from './sim-build';
+import {
+  MODEL_BUILD_BIT,
+  MODEL_ROW_BIT,
+  shapeKeys,
+  SimBuildings,
+  type SimPort
+} from './sim-buildings';
+import { syntheticModel } from './test/synthetic-model';
+import {
+  MAPLIBRE_EXTENT,
+  STATE_W,
+  type LooksInput,
+  type SimCellInput,
+  type ToWorker
+} from './types';
 
 const NS = STAGE_ORDER.length;
 
@@ -27,6 +55,10 @@ class FakePort implements SimPort {
   repaint(): void {
     this.repaints++;
   }
+  /** The looks inputs posted, in order. */
+  looks(): LooksInput[] {
+    return this.posts.flatMap((p) => (p.m.type === 'looks' ? [p.m.looks] : []));
+  }
   /** The simCell inputs posted, in order. */
   cells(): SimCellInput[] {
     return this.posts.flatMap((p) => (p.m.type === 'simCell' ? [p.m.cell] : []));
@@ -38,12 +70,14 @@ function setup() {
   const rows = new ProjectRowStore();
   const lotDays = new LotDays(registry);
   let now = 1000;
+  const models = new ModelRegistry();
+  const centres = new Map<string, [number, number]>();
   const sim = new SimBuildings({
     registry,
     rows,
     lotDays,
-    models: new ModelRegistry(),
-    centreOf: () => null,
+    models,
+    centreOf: (k) => centres.get(k) ?? null,
     now: () => now
   });
   const port = new FakePort();
@@ -52,7 +86,22 @@ function setup() {
   const answer = (cell: SimCellInput) => sim.onWorker({ type: 'simCell', mesh: meshSimCell(cell) });
   const answerAll = () => port.cells().forEach(answer);
   const setNow = (ms: number) => (now = ms);
-  return { registry, rows, lotDays, sim, port, answer, answerAll, setNow };
+  /** Answers a posted looks op with its real mesh. */
+  const answerLooks = (looks: LooksInput) =>
+    sim.onWorker({ type: 'looks', mesh: meshLooks(looks) });
+  return {
+    registry,
+    rows,
+    lotDays,
+    models,
+    centres,
+    sim,
+    port,
+    answer,
+    answerAll,
+    answerLooks,
+    setNow
+  };
 }
 
 const slotOf = (c: TimedPackedCell, projectId: string): number => {
@@ -591,5 +640,477 @@ describe('shapeKeys', () => {
     const c = cellA();
     shiftDates(c, 0, 30);
     expect(keys(c)).toEqual(keys(cellA()));
+  });
+});
+
+// ---- Task 5: generated cells, the preview, lot looks, stage models ---------------------------
+
+const gen = genJson as unknown as GeneratedBuilding[];
+const parcels = parcelsJson as unknown as ParcelRecord[];
+
+/** A generated pack of fixtures [from, to) in cell `cellId`. */
+function genPack(cellId: string, from: number, to: number): PackedCell {
+  return packCell(
+    cellId,
+    gen
+      .slice(from, to)
+      .map((b, i) => ({ building: b, existingUnits: parcels[from + i].existingUnits }))
+  );
+}
+
+const genRow = (rows: ProjectRowStore, parcelId: string) => rowOf(rows, 'gen:' + parcelId);
+
+function instancesOf(models: ModelRegistry, model: ModelId) {
+  const { data, count } = models.instances(model);
+  const dv = new DataView(data);
+  return Array.from({ length: count }, (_, i) => ({
+    u: dv.getFloat32(i * INSTANCE_BYTES, true),
+    v: dv.getFloat32(i * INSTANCE_BYTES + 4, true),
+    lot: dv.getUint32(i * INSTANCE_BYTES + 24, true)
+  }));
+}
+
+/** The vertex mean of slot s's rings, each ring's closing vertex left out. */
+function footprintMean(c: PackedCell, s: number): [number, number] {
+  let x = 0;
+  let y = 0;
+  let n = 0;
+  for (let k = 0; k < c.partCount; k++) {
+    if (c.partSlot[k] !== s) continue;
+    for (let i = c.startIndices[k]; i < c.startIndices[k + 1] - 1; i++) {
+      x += c.positions[2 * i];
+      y += c.positions[2 * i + 1];
+      n++;
+    }
+  }
+  return [x / n, y / n];
+}
+
+const SF: [number, number] = [-122.42, 37.77];
+
+/** Every timeline row's current construction day is finite. */
+const constructing = (rows: ProjectRowStore, ids: string[]) =>
+  ids.filter((p) => rows.read(rowOf(rows, p)).values.constructionDay < OPEN_DAY);
+
+describe('SimBuildings: generated cells and the preview', () => {
+  it('generated rows are complete from the start of time', () => {
+    const { sim, rows, answerAll } = setup();
+    const pack = genPack('g1', 0, 4);
+    sim.setGeneratedCell(pack, null);
+    answerAll();
+    const [swap] = sim.takeSwaps(Infinity);
+    expect(swap.key).toBe('g:g1');
+    expect(swap.cell!.kind).toBe('generated');
+    expect(Array.from(swap.cell!.slotRows)).toEqual(pack.parcelIds.map((p) => genRow(rows, p)));
+    for (let s = 0; s < pack.parcelIds.length; s++) {
+      const r = rows.read(genRow(rows, pack.parcelIds[s]));
+      expect(r.revisions).toEqual([{ from: -OPEN_DAY, to: OPEN_DAY }]);
+      expect(r.values.endDay).toBe(OPEN_DAY);
+      expect(r.values.endKind).toBe(0);
+      expect(r.values.riseStartMs).toBe(NO_RISE);
+      expect(r.values.stories).toBe(Math.max(1, pack.parcelMeta[4 * s + 2]));
+      for (const t of [0, -1e6, 1e6])
+        expect(evalPart(rowPartAttrs(r, 0, false), t).state).toBe('complete');
+    }
+  });
+
+  it('every generated cell is meshed, even an unchanged one', () => {
+    const { sim, port } = setup();
+    sim.setGeneratedCell(genPack('g1', 0, 4), null);
+    sim.setGeneratedCell(genPack('g1', 0, 4), null);
+    expect(port.cells().map((c) => c.key)).toEqual(['g:g1', 'g:g1']);
+    expect(sim.pending).toBe(1);
+  });
+
+  it('a rising cell stamps riseStartMs on its rising slots only', () => {
+    const { sim, rows, answerAll } = setup();
+    const settled = genPack('g1', 0, 3);
+    const rising = genPack('g1', 3, 5);
+    const pack = concatPacks(settled, rising);
+    sim.setGeneratedCell(pack, { fromSlot: settled.parcelIds.length, startMs: 1234.5 });
+    answerAll();
+    sim.takeSwaps(Infinity);
+    for (const p of settled.parcelIds)
+      expect(rows.read(genRow(rows, p)).values.riseStartMs).toBe(NO_RISE);
+    for (const p of rising.parcelIds)
+      expect(rows.read(genRow(rows, p)).values.riseStartMs).toBe(1234.5);
+  });
+
+  it('onSwap runs in the takeSwaps that swaps the generated op', () => {
+    const { sim, port, answer } = setup();
+    const calls: string[] = [];
+    sim.setGeneratedCell(genPack('g1', 0, 3), null, () => calls.push('first'));
+    expect(calls).toEqual([]);
+    answer(port.cells()[0]);
+    expect(calls).toEqual([]);
+    sim.takeSwaps(Infinity);
+    expect(calls).toEqual(['first']);
+    // A superseded op's onSwap runs, in order, with the op that replaces it.
+    sim.setGeneratedCell(genPack('g1', 0, 4), null, () => calls.push('second'));
+    sim.setGeneratedCell(genPack('g1', 0, 5), null, () => calls.push('third'));
+    answer(port.cells()[1]);
+    expect(sim.takeSwaps(Infinity)).toEqual([]);
+    answer(port.cells()[2]);
+    sim.takeSwaps(Infinity);
+    expect(calls).toEqual(['first', 'second', 'third']);
+    // A removal's onSwap runs with the removal.
+    sim.removeGeneratedCell('g1', () => calls.push('removed'));
+    expect(calls).toHaveLength(3);
+    expect(sim.takeSwaps(Infinity)).toEqual([{ key: 'g:g1', cell: null }]);
+    expect(calls).toEqual(['first', 'second', 'third', 'removed']);
+  });
+
+  it('removing a cell that never swapped runs both onSwaps at once', () => {
+    const { sim, port, rows } = setup();
+    const calls: string[] = [];
+    sim.setGeneratedCell(genPack('g1', 0, 3), null, () => calls.push('set'));
+    sim.removeGeneratedCell('g1', () => calls.push('removed'));
+    expect(calls).toEqual(['set', 'removed']);
+    expect(sim.pending).toBe(0);
+    expect(rows.size).toBe(0);
+    sim.onWorker({ type: 'simCell', mesh: meshSimCell(port.cells()[0]) });
+    expect(sim.takeSwaps(Infinity)).toEqual([]);
+    sim.removeGeneratedCell('nothing', () => calls.push('none'));
+    expect(calls).toEqual(['set', 'removed', 'none']);
+  });
+
+  it('clearGenerated drops queued generated ops and removes every held one; timeline stays', () => {
+    const { sim, port, answer, answerAll, rows } = setup();
+    sim.setGeneratedCell(genPack('g1', 0, 3), null);
+    sim.setTimelineCell(cellA(), timelineLookups);
+    answerAll();
+    sim.takeSwaps(Infinity);
+    const calls: string[] = [];
+    sim.setGeneratedCell(genPack('g2', 3, 6), null, () => calls.push('g2'));
+    sim.clearGenerated();
+    expect(sim.pending).toBe(1);
+    answer(port.cells()[2]); // g2's reply is ignored
+    expect(sim.takeSwaps(Infinity)).toEqual([{ key: 'g:g1', cell: null }]);
+    expect(calls).toEqual([]);
+    expect([...sim.cells()].map((c) => c.key)).toEqual(['t:tl-A']);
+    expect(rows.rowOf('gen:' + genPack('g1', 0, 3).parcelIds[0])).toBeUndefined();
+  });
+
+  it("rowHit for a generated row: no project, the slot's meta; preview rows never hit", () => {
+    const { sim, rows, answerAll } = setup();
+    const pack = genPack('g1', 0, 3);
+    sim.setGeneratedCell(pack, null);
+    sim.setPreview({ pack: genPack('pv', 3, 5), opacity: 0.5 });
+    answerAll();
+    sim.takeSwaps(Infinity);
+    const s = 1;
+    const row = genRow(rows, pack.parcelIds[s]);
+    const m = pack.parcelMeta;
+    expect(sim.rowHit(row)).toEqual({
+      row,
+      kind: 'generated',
+      projectId: null,
+      meta: {
+        parcelId: pack.parcelIds[s],
+        typology: TYPOLOGY_ORDER[m[4 * s + 3]],
+        stories: m[4 * s + 2],
+        units: m[4 * s],
+        existingUnits: m[4 * s + 1]
+      }
+    });
+    const pv = rowOf(rows, 'preview:' + genPack('pv', 3, 5).parcelIds[0]);
+    expect(evalPart(rowPartAttrs(rows.read(pv), 0, false), 0).state).toBe('complete');
+    expect(sim.rowHit(pv)).toBeNull();
+  });
+
+  it('an opacity-only preview change posts nothing', () => {
+    const { sim, port, answerAll } = setup();
+    const pack = genPack('pv', 0, 3);
+    sim.setPreview({ pack, opacity: 0.5 });
+    expect(port.cells().map((c) => c.key)).toEqual(['preview']);
+    expect(sim.previewOpacity).toBe(0.5);
+    sim.setPreview({ pack, opacity: 0.8 });
+    expect(port.cells()).toHaveLength(1);
+    expect(sim.previewOpacity).toBe(0.8);
+    answerAll();
+    expect(sim.takeSwaps(Infinity).map((s) => [s.key, s.cell?.kind])).toEqual([
+      ['preview', 'preview']
+    ]);
+    // A new pack replaces the old through the queue.
+    sim.setPreview({ pack: genPack('pv', 0, 4), opacity: 0.8 });
+    expect(port.cells()).toHaveLength(2);
+    expect([...sim.cells()]).toHaveLength(1);
+    sim.setPreview(null);
+    expect(sim.takeSwaps(Infinity)).toEqual([{ key: 'preview', cell: null }]);
+    expect([...sim.cells()]).toEqual([]);
+  });
+});
+
+describe('SimBuildings: lot looks', () => {
+  /** One record of every kind, on its own lot east of SF. */
+  const allKinds = () =>
+    lotLooksOf(
+      (Object.values(LOT_LOOK) as number[]).map((kind, i) => ({
+        kind: kind as (typeof LOT_LOOK)[keyof typeof LOT_LOOK],
+        ring: squareLot(SF, 20, 30 * i),
+        from: 100 + i,
+        to: 200 + i,
+        topM: kind === LOT_LOOK.stalledFloors ? floorsTopM(1) : kind === LOT_LOOK.unbuilt ? 10 : 0,
+        floors: kind === LOT_LOOK.stalledFloors ? 1 : 0,
+        homes: kind === LOT_LOOK.tag ? 3 : 0,
+        projectId: `proj-${i}`,
+        parcelId: `lot-${i}`
+      }))
+    );
+
+  it('looks: only cleared, slab and stalled floors are posted; the gate is lookZoomRange', () => {
+    const { sim, port, registry, answerLooks } = setup();
+    const l = allKinds();
+    sim.setLotLooks(l);
+    const [input] = port.looks();
+    expect(port.looks()).toHaveLength(1);
+    expect(Array.from(input.kind)).toEqual([
+      LOT_LOOK.cleared,
+      LOT_LOOK.slab,
+      LOT_LOOK.stalledFloors
+    ]);
+    expect(Array.from(input.record)).toEqual([2, 3, 4]);
+    expect(input.startIndices).toHaveLength(4);
+    expect(sim.looks()).toBeNull();
+    expect(sim.pending).toBe(1);
+    answerLooks(input);
+    expect(sim.pending).toBe(0);
+    const looks = sim.looks()!;
+    expect(looks.recordLines).toBe(1);
+    expect(looks.records).toHaveLength(STATE_W * 4);
+    const z15 = 2 ** 15;
+    for (const r of [2, 3, 4]) {
+      const part = looks.mesh.parts.find((p) => Array.from(p.records).includes(r))!;
+      const f = part.frame;
+      const t = looks.records.subarray(8 * r, 8 * r + 8);
+      const [min, max] = r === 4 ? [-ZOOM_UNBOUNDED, ZOOM_UNBOUNDED] : [MARK_ZOOM, ZOOM_UNBOUNDED];
+      expect(Array.from(t.subarray(0, 4))).toEqual([100 + r, 200 + r, min, Math.fround(max)]);
+      const [lng, lat] = [l.anchor[2 * r], l.anchor[2 * r + 1]];
+      const rad = (lat * Math.PI) / 180;
+      const mx = ((lng + 180) / 360) * z15;
+      const my = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * z15;
+      expect(t[4]).toBeCloseTo((mx - f.tile.x) * MAPLIBRE_EXTENT, 1);
+      expect(t[5]).toBeCloseTo((my - f.tile.y) * MAPLIBRE_EXTENT, 1);
+      expect(t[6]).toBe(registry.peek(`lot-${r}`));
+      expect(t[7]).toBe(l.kind[r]);
+    }
+    // Records that stay on deck have no texels.
+    expect(Array.from(looks.records.subarray(0, 16)).every((x) => x === 0)).toBe(true);
+  });
+
+  it('a newer setLotLooks supersedes the looks op in flight', () => {
+    const { sim, port, answerLooks } = setup();
+    sim.setLotLooks(allKinds());
+    const l2 = lotLooksOf([{ kind: LOT_LOOK.slab, ring: squareLot(SF, 10), parcelId: 'lot-x' }]);
+    sim.setLotLooks(l2);
+    const [first, second] = port.looks();
+    expect(second.seq).toBeGreaterThan(first.seq);
+    expect(sim.pending).toBe(1);
+    answerLooks(first);
+    expect(sim.looks()).toBeNull();
+    answerLooks(second);
+    expect(sim.lookHit(0)).toEqual({ projectId: 'p0', parcelId: 'lot-x' });
+    // The old looks stay until the new ones arrive; null clears at once.
+    const held = sim.looks();
+    sim.setLotLooks(allKinds());
+    expect(sim.looks()).toBe(held);
+    sim.setLotLooks(null);
+    expect(sim.looks()).toBeNull();
+    expect(sim.pending).toBe(0);
+    answerLooks(port.looks()[2]);
+    expect(sim.looks()).toBeNull();
+  });
+
+  it("lookHit returns the record's project and lot", () => {
+    const { sim, port, answerLooks } = setup();
+    sim.setLotLooks(allKinds());
+    expect(sim.lookHit(2)).toBeNull();
+    answerLooks(port.looks()[0]);
+    expect(sim.lookHit(2)).toEqual({ projectId: 'proj-2', parcelId: 'lot-2' });
+    expect(sim.lookHit(4)).toEqual({ projectId: 'proj-4', parcelId: 'lot-4' });
+    expect(sim.lookHit(0)).toBeNull(); // a look deck draws
+    expect(sim.lookHit(99)).toBeNull();
+  });
+
+  it('attach re-posts an unanswered looks op; a failed one clears pending', () => {
+    const { sim } = setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    sim.attach(null);
+    sim.setLotLooks(allKinds());
+    const next = new FakePort();
+    sim.attach(next);
+    const [input] = next.looks();
+    expect(input).toBeDefined();
+    sim.onWorker({ type: 'looksError', seq: input.seq, message: 'boom' });
+    expect(sim.pending).toBe(0);
+    expect(sim.looks()).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
+describe('SimBuildings: stage models', () => {
+  function withA() {
+    const t = setup();
+    const M = t.models.register(syntheticModel(100));
+    const a = cellA();
+    return { ...t, M, a };
+  }
+
+  it('assignProjectModel puts one instance per row of the project and sets ROW_FLAG.model', () => {
+    const { sim, rows, models, centres, M, a } = withA();
+    centres.set(SLOT.a.parcelId, SF);
+    sim.setTimelineCell(a, timelineLookups);
+    sim.assignProjectModel(SLOT.a.projectId, M);
+    const row = rowOf(rows, SLOT.a.projectId);
+    const inst = instancesOf(models, M);
+    expect(inst).toHaveLength(1);
+    expect(inst[0].lot).toBe((row | MODEL_ROW_BIT) >>> 0);
+    const want = placeInstance(SF, {}, 0);
+    expect(inst[0].u).toBeCloseTo(want.u, 2);
+    expect(inst[0].v).toBeCloseTo(want.v, 2);
+    expect(rows.read(row).values.flags & ROW_FLAG.model).toBe(ROW_FLAG.model);
+    // Other rows draw their massing.
+    expect(rows.read(rowOf(rows, SLOT.c.projectId)).values.flags & ROW_FLAG.model).toBe(0);
+    // A placement anchor wins.
+    const anchor: [number, number] = [-122.4, 37.78];
+    sim.assignProjectModel(SLOT.a.projectId, M, { anchor });
+    expect(instancesOf(models, M)[0].u).toBeCloseTo(placeInstance(anchor, {}, 0).u, 2);
+    sim.removeProjectModel(SLOT.a.projectId);
+    expect(models.instances(M).count).toBe(0);
+    expect(rows.read(row).values.flags & ROW_FLAG.model).toBe(0);
+  });
+
+  it('a date-only change keeps the model standing in', () => {
+    const { sim, rows, M, a, answerAll } = withA();
+    sim.setTimelineCell(a, timelineLookups);
+    answerAll();
+    sim.takeSwaps(Infinity);
+    sim.assignProjectModel(SLOT.a.projectId, M);
+    const b = cellA();
+    shiftDates(b, slotOf(b, SLOT.a.projectId), 30);
+    sim.setTimelineCell(b, timelineLookups);
+    expect(sim.stats().rowOnly).toBe(1);
+    expect(rows.read(rowOf(rows, SLOT.a.projectId)).values.flags & ROW_FLAG.model).toBe(
+      ROW_FLAG.model
+    );
+  });
+
+  it('rows that arrive later get instances; a released row loses its own', () => {
+    const { sim, models, M, a, answerAll, rows } = withA();
+    sim.assignProjectModel(SLOT.a.projectId, M);
+    expect(models.instances(M).count).toBe(0);
+    sim.setTimelineCell(a, timelineLookups);
+    expect(models.instances(M).count).toBe(1);
+    expect(rows.read(rowOf(rows, SLOT.a.projectId)).values.flags & ROW_FLAG.model).toBe(
+      ROW_FLAG.model
+    );
+    answerAll();
+    sim.takeSwaps(Infinity);
+    sim.removeTimelineCell('tl-A');
+    sim.takeSwaps(Infinity);
+    expect(rows.rowOf(SLOT.a.projectId)).toBeUndefined();
+    expect(models.instances(M).count).toBe(0);
+  });
+
+  it('history: a project model stands in for every slot setSlotProjects maps to it', () => {
+    const { sim, rows, models, M, a } = withA();
+    const s1 = slotOf(a, SLOT.a.projectId);
+    const s2 = slotOf(a, SLOT.c.projectId);
+    a.slotProjectIds[s1] = 'thing-1';
+    a.slotProjectIds[s2] = 'thing-1#2';
+    sim.setTimelineCell(a, timelineLookups);
+    sim.assignProjectModel('P', M);
+    expect(models.instances(M).count).toBe(0);
+    sim.setSlotProjects(
+      new Map([
+        ['thing-1', 'P'],
+        ['thing-1#2', 'P']
+      ])
+    );
+    const want = [rowOf(rows, 'thing-1'), rowOf(rows, 'thing-1#2')].map(
+      (r) => (r | MODEL_ROW_BIT) >>> 0
+    );
+    expect(
+      instancesOf(models, M)
+        .map((i) => i.lot)
+        .sort()
+    ).toEqual(want.sort());
+    for (const k of ['thing-1', 'thing-1#2'])
+      expect(rows.read(rowOf(rows, k)).values.flags & ROW_FLAG.model).toBe(ROW_FLAG.model);
+    sim.setSlotProjects(null);
+    expect(models.instances(M).count).toBe(0);
+    expect(rows.read(rowOf(rows, 'thing-1')).values.flags & ROW_FLAG.model).toBe(0);
+  });
+
+  it("a project model waits for its pick parcel's centre", () => {
+    const { sim, models, M, a } = withA();
+    // (a)'s parts go to (c): the slot has no footprint, and no tile has reported its lot.
+    const sa = slotOf(a, SLOT.a.projectId);
+    const sc = slotOf(a, SLOT.c.projectId);
+    for (let k = 0; k < a.partCount; k++) if (a.partSlot[k] === sa) a.partSlot[k] = sc;
+    sim.setTimelineCell(a, timelineLookups);
+    sim.assignProjectModel(SLOT.a.projectId, M);
+    expect(models.instances(M).count).toBe(0);
+    sim.noteCentre(SLOT.a.parcelId, SF);
+    const inst = instancesOf(models, M);
+    expect(inst).toHaveLength(1);
+    expect(inst[0].u).toBeCloseTo(placeInstance(SF, {}, 0).u, 2);
+  });
+
+  it("with no tile centre a model stands at its slot's footprint centroid until one comes (S4)", () => {
+    const { sim, models, M, a } = withA();
+    sim.setTimelineCell(a, timelineLookups);
+    sim.assignProjectModel(SLOT.a.projectId, M);
+    const mean = footprintMean(a, slotOf(a, SLOT.a.projectId));
+    let inst = instancesOf(models, M);
+    expect(inst).toHaveLength(1);
+    expect(inst[0].u).toBeCloseTo(placeInstance(mean, {}, 0).u, 2);
+    expect(inst[0].v).toBeCloseTo(placeInstance(mean, {}, 0).v, 2);
+    sim.noteCentre(SLOT.a.parcelId, SF);
+    inst = instancesOf(models, M);
+    expect(inst).toHaveLength(1);
+    expect(inst[0].u).toBeCloseTo(placeInstance(SF, {}, 0).u, 2);
+  });
+
+  it('setConstructionModel instances every timeline row with a construction day', () => {
+    const { sim, rows, models, M, a } = withA();
+    sim.setTimelineCell(a, timelineLookups);
+    sim.setTimelineCell(cellB(), timelineLookups);
+    sim.setGeneratedCell(genPack('g1', 0, 3), null);
+    const ids = [...a.slotProjectIds, ...cellB().slotProjectIds];
+    const want = constructing(rows, ids);
+    expect(want.length).toBeGreaterThan(0);
+    expect(want.length).toBeLessThan(ids.length);
+    sim.setConstructionModel(M);
+    const lots = instancesOf(models, M).map((i) => i.lot);
+    expect(lots.sort()).toEqual(
+      want.map((p) => (rowOf(rows, p) | MODEL_ROW_BIT | MODEL_BUILD_BIT) >>> 0).sort()
+    );
+    // A row whose construction day goes open loses its instance; one that gains it gets one.
+    const c = cellA();
+    const s = slotOf(c, SLOT.a.projectId);
+    c.slotStages[NS * s + STAGE_ORDER.indexOf('construction')] = NaN;
+    sim.setTimelineCell(c, timelineLookups);
+    expect(models.instances(M).count).toBe(want.length - 1);
+    sim.setTimelineCell(cellA(), timelineLookups);
+    expect(models.instances(M).count).toBe(want.length);
+    sim.setConstructionModel(null);
+    expect(models.instances(M).count).toBe(0);
+  });
+
+  it('forgetModel drops its project and construction instances and clears the flag', () => {
+    const { sim, rows, models, M, a } = withA();
+    sim.setTimelineCell(a, timelineLookups);
+    sim.assignProjectModel(SLOT.a.projectId, M);
+    sim.setConstructionModel(M);
+    models.unregister(M);
+    sim.forgetModel(M);
+    expect(rows.read(rowOf(rows, SLOT.a.projectId)).values.flags & ROW_FLAG.model).toBe(0);
+    // Nothing comes back with later rows or centres.
+    sim.setTimelineCell(cellB(), timelineLookups);
+    sim.noteCentre(SLOT.a.parcelId, SF);
+    expect(models.instances(M).count).toBe(0);
+    expect(() => sim.assignProjectModel(SLOT.a.projectId, M)).toThrow(/not registered/);
   });
 });

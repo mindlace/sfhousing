@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
 import { SLOT, timelineSmall } from '../fixtures/timeline-small';
 import { LotDays } from './lot-days';
-import { ProjectRowStore } from './project-rows';
+import { ProjectRowStore, ROW_FLAG } from './project-rows';
 import { SimBuildings } from './sim-buildings';
 import { createLotRuntime, type LotRuntime, type ModelId } from './lot-control';
 import { INSTANCE_BYTES, MODEL_REF_TILE } from './models';
@@ -280,5 +280,40 @@ describe('createLotRuntime', () => {
     const spy = vi.spyOn(performance, 'now').mockReturnValue(99);
     expect(rt.simBuildings.nowMs()).toBe(99);
     spy.mockRestore();
+  });
+
+  it('noteCentre forwards to simBuildings: a waiting project model is placed', () => {
+    const cell = structuredClone(timelineSmall.cells[0]);
+    const sa = cell.slotProjectIds.indexOf(SLOT.a.projectId);
+    const sc = cell.slotProjectIds.indexOf(SLOT.c.projectId);
+    for (let k = 0; k < cell.partCount; k++) if (cell.partSlot[k] === sa) cell.partSlot[k] = sc;
+    rt.simBuildings.setTimelineCell(cell, null);
+    rt.simBuildings.assignProjectModel(SLOT.a.projectId, M);
+    expect(rt.models.instances(M).count).toBe(0);
+    rt.noteCentre(SLOT.a.parcelId, CENTRE);
+    expect(rt.models.instances(M).count).toBe(1);
+    const f = new Float32Array(rt.models.instances(M).data, 0, 2);
+    expect(f[0]).toBeCloseTo(4096, 1);
+    expect(f[1]).toBeCloseTo(4096, 1);
+  });
+
+  it('unregisterModel drops project and construction instances and clears the flag', () => {
+    rt.noteCentre('a', CENTRE);
+    rt.control.city.assignModel('a', M);
+    rt.simBuildings.setTimelineCell(structuredClone(timelineSmall.cells[0]), null);
+    rt.simBuildings.assignProjectModel(SLOT.a.projectId, M);
+    rt.simBuildings.setConstructionModel(M);
+    expect(rt.models.instances(M).count).toBeGreaterThan(2);
+    const size = rt.registry.size;
+    rt.control.unregisterModel(M);
+    expect(rt.models.instances(M).count).toBe(0);
+    expect(rt.control.city.modelOf('a')).toBeNull();
+    const row = rt.rows.rowOf(SLOT.a.projectId)!;
+    expect(rt.rows.read(row).values.flags & ROW_FLAG.model).toBe(0);
+    // The model keys never take lot indices.
+    expect(rt.registry.size).toBe(size);
+    expect([...Array(size).keys()].some((i) => /^[pc]:/.test(rt.registry.keyOf(i) ?? ''))).toBe(
+      false
+    );
   });
 });
