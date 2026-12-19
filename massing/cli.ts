@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -60,15 +60,26 @@ import {
   writeReading
 } from './pairs/readings';
 import { SHEET_BY_BAND } from './pairs/select';
-import { chromiumRenderer } from './lib/pictures';
+import { chromiumRenderer, writePictures } from './lib/pictures';
 import { makeSpotSheet, shownLots, spotPictures, spotPicturesDir, SPOT_DIR } from './pairs/spot';
 import { picksSets } from './pairs/sets';
+import { labelSides, SIDES } from './sides/label';
+import {
+  parseSidesReading,
+  sheetLots,
+  sheetPath,
+  sideSheetHtml,
+  sidesReport,
+  SIDES_DIR,
+  type SidesSheet
+} from './sides/sheet';
+import { nearbyParcels } from './lib/nearby-parcels';
 
 export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -660,6 +671,152 @@ async function spot(flags: string[]): Promise<number> {
   return 0;
 }
 
+const SIDES_USAGE =
+  'sides takes: sheet [--seed <n>] | take <sheet> --reader <name> [--model <id>] <file> | ' +
+  `report <sheet> --reader <name>\n${USAGE}`;
+
+/** A sheet named by path, or by its file name in massing/data/sides. */
+function findSheet(name: string): string {
+  for (const candidate of [resolve(name), join(SIDES_DIR, name)])
+    if (existsSync(candidate) && candidate.endsWith('-sheet.json')) return candidate;
+  throw new CannotRun(`no sides sheet named ${name}`);
+}
+
+const readingFile = (sheetFile: string, reader: string): string =>
+  sheetFile.replace(/\.json$/, `.reading-${reader}.json`);
+
+const readerOk = (reader: string): boolean => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(reader);
+
+/** Parses a reading, turning its refusals into a CannotRun (exit 2). */
+function parseReadingOrStop(text: string, sheet: SidesSheet): ReturnType<typeof parseSidesReading> {
+  try {
+    return parseSidesReading(text, sheet);
+  } catch (e) {
+    throw new CannotRun((e as Error).message);
+  }
+}
+
+/**
+ * `sides sheet [--seed n]` makes the 60-lot sheet of side labels and draws it; `sides take`
+ * keeps a reader's reading of it, once; `sides report` prints the reading's report (exit 1 on FAIL).
+ */
+async function sides(flags: string[]): Promise<number> {
+  const [sub, ...rest] = flags;
+  if (sub === 'sheet') {
+    let seed = 0;
+    for (let k = 0; k < rest.length; k++) {
+      if (rest[k] === '--seed' && rest[k + 1] !== undefined && /^\d+$/.test(rest[k + 1]))
+        seed = Number(rest[++k]);
+      else {
+        console.error(SIDES_USAGE);
+        return 2;
+      }
+    }
+    const pop = loadTreePopulation();
+    const made = new Date().toISOString().slice(0, 10);
+    const file = sheetPath(made);
+    if (existsSync(file)) throw new CannotRun(`${file} is kept already: it is never written again`);
+    const picked = sheetLots(pop, seed);
+    const byId = new Map(pop.buildings.map((b) => [b.lot.id, b.lot]));
+    const labelled = picked.map((p) => labelSides(byId.get(p.lotId)!));
+    const nearby = await nearbyParcels(
+      pop.key,
+      labelled.map((l) => l.lot)
+    );
+    const sheet: SidesSheet = {
+      made,
+      seed,
+      rules: SIDES,
+      lots: picked.map((p, k) => ({
+        lotId: p.lotId,
+        pattern: p.pattern,
+        sides: labelled[k].sides.map((s) => s.label)
+      }))
+    };
+    const folder = join(massingCacheDir(), 'sides', made);
+    const renderer = await chromiumRenderer();
+    try {
+      await writePictures(
+        labelled.map((l, k) => ({
+          name: `lot-${String(k + 1).padStart(2, '0')}`,
+          html: sideSheetHtml(l, nearby.get(l.lot.id) ?? [])
+        })),
+        folder,
+        renderer.render,
+        { widthPx: 960, heightPx: 1100 }
+      );
+    } finally {
+      await renderer.close();
+    }
+    mkdirSync(SIDES_DIR, { recursive: true });
+    writeFileSync(file, JSON.stringify(sheet, null, 2) + '\n');
+    console.log(`the sheet is ${file}\nthe pictures are in ${folder}`);
+    return 0;
+  }
+  if (sub === 'take' || sub === 'report') {
+    const [name, ...more] = rest;
+    let reader: string | undefined;
+    let model: string | undefined;
+    const files: string[] = [];
+    for (let k = 0; k < more.length; k++) {
+      const value = more[k + 1];
+      if (more[k] === '--reader' && value !== undefined && !value.startsWith('--'))
+        reader = more[++k];
+      else if (sub === 'take' && more[k] === '--model' && value && !value.startsWith('--'))
+        model = more[++k];
+      else if (sub === 'take' && !more[k].startsWith('--')) files.push(more[k]);
+      else {
+        console.error(SIDES_USAGE);
+        return 2;
+      }
+    }
+    if (!name || name.startsWith('--') || !reader || (sub === 'take' && files.length !== 1)) {
+      console.error(SIDES_USAGE);
+      return 2;
+    }
+    if (!readerOk(reader)) throw new CannotRun(`${reader} is not a reader name`);
+    const sheetFile = findSheet(name);
+    const sheet = JSON.parse(readFileSync(sheetFile, 'utf8')) as SidesSheet;
+    const path = readingFile(sheetFile, reader);
+    if (sub === 'take') {
+      if (!existsSync(files[0])) throw new CannotRun(`no reading file at ${files[0]}`);
+      if (existsSync(path))
+        throw new CannotRun(`${path} is kept already: it is never written again`);
+      const lots = parseReadingOrStop(readFileSync(files[0], 'utf8'), sheet);
+      const temp = `${path}.${process.pid}.tmp`;
+      writeFileSync(
+        temp,
+        JSON.stringify(
+          {
+            sheet: basename(sheetFile),
+            reader,
+            model: model ?? null,
+            read: new Date().toISOString(),
+            lots
+          },
+          null,
+          2
+        ) + '\n'
+      );
+      renameSync(temp, path);
+      console.log(`the reading is kept in ${path}`);
+      return 0;
+    }
+    if (!existsSync(path)) throw new CannotRun(`no reading by ${reader} of ${basename(sheetFile)}`);
+    const kept = JSON.parse(readFileSync(path, 'utf8')) as {
+      sheet: string;
+      lots: ReturnType<typeof parseSidesReading>;
+    };
+    if (kept.sheet !== basename(sheetFile) || kept.lots.length !== sheet.lots.length)
+      throw new CannotRun(`the reading in ${path} is not of ${basename(sheetFile)}`);
+    const report = sidesReport(sheet, kept.lots);
+    console.log(report);
+    return report.endsWith('PASS') ? 0 : 1;
+  }
+  console.error(SIDES_USAGE);
+  return 2;
+}
+
 /** Prints, per tile index, how many population lots one tile holds whole and which tiles. */
 async function imagery(flags: string[]): Promise<number> {
   const [sub, ...rest] = flags;
@@ -709,6 +866,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'score') return await score(flags);
     if (command === 'pairs') return await pairs(flags);
     if (command === 'spot') return await spot(flags);
+    if (command === 'sides') return await sides(flags);
     if (command === 'proof') return await proof(flags);
     if (command === 'flair') return flair(flags);
     if (command === 'imagery') return await imagery(flags);
