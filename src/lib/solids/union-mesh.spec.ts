@@ -117,3 +117,61 @@ describe('unionMesh on grid units', () => {
     expect(rangesAtWallCorner(m, [30, 30])).toEqual([[0, 90]]);
   });
 });
+
+/** The ring turned `degrees` about the origin, its corners rounded to whole grid steps. */
+const turned = (degrees: number, rings: Pt[][]): Pt[][] => {
+  const [c, s] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+  return rings.map((ring) =>
+    ring.map(([x, y]): Pt => [Math.round(x * c - y * s), Math.round(x * s + y * c)])
+  );
+};
+
+/**
+ * Wall triangles whose centroid is below `belowZ` and more than `margin` inside the convex,
+ * counter-clockwise ring.
+ */
+function wallTrianglesInsideRing(m: LevelledMesh, ring: Pt[], belowZ: number, margin = 0.75) {
+  const inside = ([x, y]: number[]) =>
+    ring.every(([ax, ay], i) => {
+      const [bx, by] = ring[(i + 1) % ring.length];
+      return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay) > margin;
+    });
+  return trianglesOf(m).filter((t) => {
+    if (!t.every((v) => Math.abs(normalZ(m, v)) < 1e-6)) return false;
+    const at = centroid(m, t);
+    return at[2] < belowZ && inside(at);
+  }).length;
+}
+
+const ANGLES = [0, 3, 7, 13, 22, 30, 37, 45, 52, 60, 67, 75, 83, 90, 120, 200, 315];
+
+describe('unionMesh on grid units, plans turned off the grid', () => {
+  it.each(ANGLES)('unions overlapping boxes from the ground at %i degrees', (degrees) => {
+    const buried = turned(degrees, square(0, 0, 100, 5));
+    const m = unionMesh(
+      [
+        { rings: turned(degrees, square(0, 0, 100, 40)), bottomM: 0, topM: 120 },
+        { rings: buried, bottomM: 0, topM: 130 }
+      ],
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+    expect([...m.positions].every(Number.isInteger)).toBe(true);
+    expect(wallTrianglesInsideRing(m, buried[0], Infinity)).toBe(0);
+  });
+
+  it.each(ANGLES)('closes a podium, tower and ground box at %i degrees', (degrees) => {
+    const box = turned(degrees, square(0, 0, 100, 37));
+    const m = unionMesh(
+      [
+        { rings: turned(degrees, square(0, 0, 100, 100)), bottomM: 0, topM: 100 },
+        { rings: turned(degrees, square(20, 20, 60, 60)), bottomM: 100, topM: 400 },
+        { rings: box, bottomM: 0, topM: 120 }
+      ],
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+    expect([...m.positions].every(Number.isInteger)).toBe(true);
+    expect(wallTrianglesInsideRing(m, box[0], 120)).toBe(0);
+  });
+});

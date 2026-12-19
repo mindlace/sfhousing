@@ -37,6 +37,12 @@ export interface SolidUnits {
   retrySteps: readonly number[];
   /** The weld's search grid cell. */
   weldCell: number;
+  /**
+   * Decimal places every corner is rounded to once the mesh is closed at `precision`; null leaves
+   * the corners where the mesh made them. Rounding moves corners by identity, so a shared edge
+   * stays shared, and a triangle it collapses goes.
+   */
+  snapDecimals: number | null;
 }
 
 /** Lot-frame metres, the massing judge's: millimetre corners, a 5 mm tolerance. */
@@ -48,19 +54,28 @@ export const METRE_UNITS: SolidUnits = {
   tidy: 0.01,
   sameGround: 0.1,
   retrySteps: [1, 2, 4, 8, 16],
-  weldCell: 2
+  weldCell: 2,
+  snapDecimals: null
 };
 
-/** Whole grid steps across, decimetres up: corners stay on the grid, so one exact pass. */
+/**
+ * Whole grid steps across, decimetres up. The mesh is made at hundredths of a step, where the
+ * points clipper adds (two edges crossing off the lattice) lie on both edges to the tolerance, and
+ * only the closed mesh is put on whole steps: made on whole steps, clipper truncates each crossing
+ * up to a step off its edges, and the slabs' walls and faces round their crossings apart. The
+ * tolerance, tidy and retries are the metres' own at that scale (5, then 10 hundredths), the
+ * retries stopping at 8 times the tolerance, under half a step.
+ */
 export const GRID_UNITS: SolidUnits = {
-  precision: 0,
+  precision: 2,
   level: 0.5,
   crumb: 1,
-  tolerance: 0.5,
-  tidy: 0,
+  tolerance: 0.05,
+  tidy: 0.1,
   sameGround: 1,
-  retrySteps: [],
-  weldCell: 16
+  retrySteps: [1, 2, 4, 8],
+  weldCell: 16,
+  snapDecimals: 0
 };
 
 /**
@@ -497,6 +512,33 @@ function weld(
   return out;
 }
 
+/**
+ * Every corner rounded to `snapDecimals`, the same corner to the same point, so an edge two
+ * triangles shared they still share. A triangle left with two corners one goes: its two other
+ * edges run one each way between the same corners, so no edge opens. A triangle's normal is its
+ * own again where it still has area (a wall turns with its rounded corners).
+ */
+function onLattice(triangles: Triangle[], { snapDecimals }: SolidUnits): Triangle[] {
+  const scale = 10 ** (snapDecimals ?? 0);
+  const onto = (p: Vec): Vec => p.map((v) => Math.round(v * scale) / scale) as Vec;
+  const out: Triangle[] = [];
+  for (const t of triangles) {
+    const at = t.at.map(onto) as [Vec, Vec, Vec];
+    if (new Set(at.map(keyOf)).size < 3) continue;
+    out.push({ ...t, at, normal: normalOf(at) ?? t.normal });
+  }
+  return out;
+}
+
+/** The unit normal of a counter-clockwise triangle; null when it has no area. */
+function normalOf([a, b, c]: [Vec, Vec, Vec]): Vec | null {
+  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const n: Vec = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const length = Math.hypot(...n);
+  return length > 1e-12 ? [n[0] / length, n[1] / length, n[2] / length] : null;
+}
+
 /** The volume of the slabs: ground times height, whatever the mesh made of it. */
 const slabVolume = ({ ops }: Context, slabs: Slab[]): number =>
   slabs.reduce((sum, slab) => sum + ops.area(slab.ground) * (slab.topM - slab.bottomM), 0);
@@ -557,7 +599,7 @@ function bestPass(
     const toleranceM = units.tolerance * (exact ? 1 : scale);
     try {
       const slabs = slabsOf(context, prisms, toleranceM, exact);
-      const triangles = cancelSeams(
+      let triangles = cancelSeams(
         weld(
           context,
           cancelSeams(snap(context, trianglesOf(context, slabs, triangulator), toleranceM)),
@@ -565,6 +607,7 @@ function bestPass(
           toleranceM
         )
       );
+      if (units.snapDecimals !== null) triangles = cancelSeams(onLattice(triangles, units));
       const use = edgeUse(triangles);
       // the slabs' volume, not the mesh's: an open mesh's volume depends on where the origin is
       const volume = slabVolume(context, slabs);

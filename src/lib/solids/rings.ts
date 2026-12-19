@@ -1,4 +1,5 @@
 import {
+  booleanOpD,
   booleanOpDWithPolyTree,
   ClipType,
   differenceD,
@@ -7,7 +8,6 @@ import {
   inflatePathsD,
   JoinType,
   PolyTreeD,
-  unionD,
   type PathD,
   type PathsD,
   type PolyPathD
@@ -55,12 +55,20 @@ export interface RingOps {
   polygons(rings: Ring[]): Ring[][];
 }
 
+/**
+ * The operations at `precision`. `DUST_M2` and `SLIVER_M2` stay as they are: areas in the caller's
+ * units squared. Unions go through `booleanOpD`, not `unionD`: `unionD` takes a precision of 0 for
+ * none and runs at 2 (`precision || 2`), which put a grid's union corners off the grid.
+ */
 export function ringOps(precision: number): RingOps {
   return {
     area: (rings) => rings.reduce((s, r) => s + ringArea(r), 0),
-    region: (rings) => fromPaths(unionD(toPaths(rings), [], FillRule.EvenOdd, precision)),
+    region: (rings) =>
+      fromPaths(booleanOpD(ClipType.Union, toPaths(rings), [], FillRule.EvenOdd, precision)),
     union: (...regions) =>
-      fromPaths(unionD(toPaths(regions.flat()), [], FillRule.NonZero, precision)),
+      fromPaths(
+        booleanOpD(ClipType.Union, toPaths(regions.flat()), [], FillRule.NonZero, precision)
+      ),
     difference: (subject, clip) =>
       fromPaths(differenceD(toPaths(subject), toPaths(clip), FillRule.NonZero, precision)),
     inflate: (rings, delta) =>
