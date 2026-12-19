@@ -1018,6 +1018,62 @@ Each recorded version of `layout-volume` on the five groups, telling apart (lowe
 
 Version 1 was scored on group 0 only (932 lots; refit 0.71 there). Whether version 4 meets its bars is under "Against the bar, version 4".
 
+### The comparison
+
+Layout-volume version 4 beside refit, on five groups (tables under "Against the bar, version 4" and "The five-group score", above): refit less layout-volume is 0.07 (0.05 to 0.09) overall and 0.06 (0.04 to 0.09) over the three larger bands, layout-volume ahead in both.
+
+The partner's 40 new pairs (`massing/data/picks/2026-12-19-building-boxes.json`, 20 a strategy, lots never shown before; run `a56acd89…-d096edbd-0`):
+
+| Strategy      | Real picked | Generated picked | Could not tell |
+| ------------- | ----------: | ---------------: | -------------: |
+| layout-volume |           8 |                4 |              8 |
+| refit         |           7 |                4 |              9 |
+
+The partner was right on 15 of 40 (38%). Check 4 on this set passed (no disagreement; `proof --checks 4`, judge commit `4dd542a30`):
+
+```
+  refit fooled 0.42 (0.28 to 0.60) of 20 pairs; judge 0.70 (0.68 to 0.72) over the three larger bands
+  layout-volume fooled 0.40 (0.25 to 0.55) of 20 pairs; judge 0.63 (0.61 to 0.65) over the three larger bands
+  refit and layout-volume: partner's difference 0.02 (-0.20 to 0.25), judge's -0.06 (-0.09 to -0.04) (above 0 puts refit ahead): too close to call
+```
+
+This is a direction, not a margin. Twenty pairs a strategy cannot separate two strategies 0.06 apart: the partner's interval for the difference is 0.45 wide. The partner's estimate is 0.02 and the judge's is -0.06, and the interval holds both. Beside the earlier set (10 pairs a strategy, `2026-12-18-building-boxes.json`): there the partner was fooled by refit on 0.50 of 10 pairs and by `today` on 0.10. Here refit fools 0.42 and layout-volume 0.40. The partner on this round: "these are certainly better results / harder to judge than we had last round".
+
+What the partner went by (the `reason` typed with a pick; 20 of the 40 picks have one):
+
+- Light wells matching the neighbour's (pairs 4, 15, 18, 28, 34, 35).
+- Alignment and style matching adjacent lots (19, 24, 28).
+- Flair concentrated on the street face (13, 20, 35).
+- Symmetry (9, 13).
+- Rear decks (14).
+- An odd unfilled bit of lot, or a set-back, read as generated (10, 27).
+- A skinny rear extrusion read as generated (2).
+
+`spot leads … --reader partner` printed: "no lead: no cue on three pairs the reader got right and the judge got wrong".
+
+The measures list (Parts, New measures) has `courtWidth`, `depthOverNeighbours`, `heightOverNeighbours`, `streetFeatures`, `edgeJogs`, `smallRoofParts` and `mirrorFit`. None compares a court or an alignment with the adjacent lot's, so a light well matching the neighbour's is a cue the judge has no measure for. That is a candidate for the judge's next refinement, not a finding: it is measured before it is believed.
+
+The success criteria, from "Against the bar, version 4":
+
+- Beats refit overall and over the three larger bands: met.
+- Variety: met.
+- Near copies: met.
+- Neighbour copies: not met (40 against 27; real buildings 471). Accepted by ruling: real neighbours copy each other far more.
+- Cost: not met. The recorded run's median was 4.0 ms and slowest 2,256 ms; both predate the scanline fill. After it the slowest lot on a first call takes about 1.7 s (ballpark, machine not quiet; 4220A001 1,776 ms and 4715013 1,729 ms), still over 250 ms.
+
+### What the map round needs
+
+For the maintainers of the mesh layer, as facts of this round:
+
+- Triangles a building: median 44, most 5,969; 2 of 4,448 are over 5,000. 23 meshes have open edges.
+- The description (`LayoutDescription`, `massing/strategies/layout.ts`): `source` (library building id), `mirror`, `parts` (`LayoutPart[]`), `borrowed` (ids of library buildings a part came from), `fitted` (`false`, or `{ steps, startM2, spent, outOfBuilds }`), `floor` (`wantedM2`, `builtM2`, `perHomeM2`, `perHomeLowM2`, `perHomeHighM2`), `fallback` (the street bar stood in for a layout that built nothing), `tried` (candidates seated, at most 4), `kept` and `footprintShare`. `kept` is one of `footprint`, `range`, `copy-fallback`, `unmeasured`, `fitted`, `spread-fallback`.
+- The anchor is the lot's label point, which the dev hook already defaults to (`ModelPlacement.anchor`, `src/lib/map/mesh/lot-control.ts` line 36).
+- A model file: the four meshes made for the map look (`static/massing-models/layout-volume/`) are 1,404 to 83,164 bytes (0129017, 72 triangles, 1,404; 3737042, 3,342 triangles, 83,164). Four files are not a sample of the city; the range for all lots was not measured.
+- Cost a lot: median 4.0 ms in the recorded run; slowest first call about 1.7 s after the scanline fill; repeat calls 0.05 to 0.3 s.
+- Two things met looking at four lots in the map with the dev hook: assigning a model again with a new scale and no `remove` first did not update its placement (`remove` then `assign` did); and the dev server refuses `/@fs` paths outside its allowed folders, so models are served from `static/massing-models/`.
+
+This list has not yet been sent to the mesh layer's maintainers.
+
 ## Meshes
 
 `massing/mesh/`: the mesh as a generator's native output, and the plain form the judge reads back from it. Not a strategy; nothing here is in `STRATEGIES`.
