@@ -1,6 +1,6 @@
 import { fromFrame, type Pt, type Ring } from '../geom/frame';
 import { DETAIL, floorAreaM2, STORY_M, type Box, type Massing } from '../geom/massing';
-import { intersect, pointInRing, region, union } from '../geom/rings';
+import { area, intersect, pointInRing, region, union } from '../geom/rings';
 import { rngFor } from '../lib/rng';
 import { groupOf } from '../population/sample';
 import {
@@ -46,6 +46,79 @@ export const rowLot = (): FixtureLot =>
 /** A corner lot, 50 × 60 m = 3,000 m², streets on the front (edge 0) and the left side (edge 3). */
 export const cornerLot = (): FixtureLot =>
   lot('corner', rect(0, 0, 50, 60), 3000, [true, false, false, true]);
+
+/** A through lot, 10 by 40 m, streets on the front (edge 0) and the back (edge 2). */
+export const throughLot = (): FixtureLot =>
+  lot('through', rect(0, 0, 10, 40), 400, [true, false, true, false]);
+
+/** A lot whose front is an arc of 12 edges (40 m radius, 40° of it), 30 m deep. */
+export const curvedLot = (): FixtureLot => {
+  const radiusM = 40;
+  const halfSpan = (20 * Math.PI) / 180;
+  const centreX = radiusM * Math.sin(halfSpan);
+  const outer: Ring = [];
+  for (let k = 0; k <= 12; k++) {
+    const turn = -halfSpan + (2 * halfSpan * k) / 12;
+    outer.push([centreX + radiusM * Math.sin(turn), radiusM - radiusM * Math.cos(turn)]);
+  }
+  outer.push([2 * centreX, 30], [0, 30]);
+  const streetSides = outer.map((_, k) => k < 12);
+  return lot('curved', outer, Math.abs(area([outer])), streetSides);
+};
+
+/** A flag lot: a 4 m pole 20 m long to a 20 by 20 m flag; the street on the pole's end. */
+export const flagLot = (): FixtureLot =>
+  lot(
+    'flag',
+    [
+      [8, 0],
+      [12, 0],
+      [12, 20],
+      [20, 20],
+      [20, 40],
+      [0, 40],
+      [0, 20],
+      [8, 20]
+    ],
+    4 * 20 + 20 * 20,
+    [true, false, false, false, false, false, false, false]
+  );
+
+/** A triangle with 30° at its sharp corner; the street on its long edge, the front. */
+export const flatironLot = (): FixtureLot => {
+  const apex: Pt = [30 * Math.cos(Math.PI / 6), 30 * Math.sin(Math.PI / 6)];
+  const outer: Ring = [[0, 0], [40, 0], apex];
+  return lot('flatiron', outer, Math.abs(area([outer])), [true, false, false]);
+};
+
+/** A row lot with one interior bend of `degrees` in its left side, half way back. */
+export const bentLot = (degrees: number): FixtureLot => {
+  const widthM = 16;
+  const depthM = 30.5;
+  const dent = (depthM / 2) * Math.tan((degrees * Math.PI) / 360);
+  const outer: Ring = [
+    [0, 0],
+    [widthM, 0],
+    [widthM, depthM],
+    [0, depthM],
+    [dent, depthM / 2]
+  ];
+  return lot('bent', outer, Math.abs(area([outer])), [true, false, false, false, false]);
+};
+
+/** lotOf(rowLot()) with streetSides all false and frameFallback true. */
+export const fallbackLot = (): Lot => ({
+  ...lotOf(rowLot()),
+  streetSides: [false, false, false, false],
+  frameFallback: true
+});
+
+/** lotOf(rowLot()) with its second corner repeated (a zero-length edge). */
+export const repeatedPointLot = (): Lot => {
+  const base = lotOf(rowLot());
+  const outer: Ring = [base.outer[0], base.outer[1], base.outer[1], base.outer[2], base.outer[3]];
+  return { ...base, outer, rings: [outer], streetSides: [true, false, false, false, false] };
+};
 
 /** The side lean of `skewLot`: 35 m deep at 27° off square, so the rear is shifted 17.83 m. */
 export const SKEW_SHIFT_M = 35 * Math.tan((27 * Math.PI) / 180);

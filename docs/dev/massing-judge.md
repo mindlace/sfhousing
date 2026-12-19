@@ -552,6 +552,18 @@ check 4 passed (15.4 s)
 
 No pair of strategies disagrees. The partner's side is the same 40 picks; only the judge's scores are new, and each of the judge's differences moved by 0.01 at most from the first judge's.
 
+## Sides
+
+`massing/sides/` reads a lot's outline as labelled sides, the coordinates the `layout` strategy reads real buildings in and rebuilds them on other lots. It uses the lot's own `streetSides` (`population/street.ts`), the data the face finder and the measures use, so the judge and the strategy agree on where the street is.
+
+- A side is a run of edges of `Lot.outer` with one label and one direction. A side ends where the street flag changes or an edge's direction differs by more than `SIDES.sideTurnDeg` (50°) from the side's first edge, so a 40° bend stays in one side and a 60° one is cut. A curved frontage is one street side of many edges (`labelSides`, `label.ts`).
+- Labels: `street` (the lot's street edges), `rear` (a non-street run whose normal is within `SIDES.rearFacingDeg` (45°) of the frame's back), `side` (the rest). A corner lot has two street sides, a through lot streets front and back and no rear, a flag lot's pole is not a street side of its own (only its end edge faces the street). An edge shorter than `SIDES.minEdgeM` (0.05 m) joins the side before it.
+- Roles (`front`, `back`, `left`, `right`) name the nearest of the four directions to the side's normal in the frame, the front being the frame's. With no street side at all (`frameFallback`) the longest edge is the street side, role `front`, and the other roles turn with it.
+- The three constants are builder's calls, to be set on group 0's library (Task 21).
+- Coordinates (`coords.ts`): `sideCoords(side, p)` gives `alongM`, the arc length along the side's path from its first point, and `inM`, the distance inward (negative outside), taken from the nearest segment; beyond an end a point projects on the end segment's line. `sidePoint` is its inverse and `nearestSide` picks the side whose path is nearest.
+- Patterns (`patterns.ts`): `mid-block`, `corner`, `through`, `curved` (a street side of several edges turning more than 15°), `flag` (a non-street side facing the front) and `fallback`.
+- The code is guarded by `strategies/imports.spec.ts` like the strategies.
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.
