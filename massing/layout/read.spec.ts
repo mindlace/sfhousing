@@ -31,6 +31,7 @@ import {
   SIDE_END_TOLERANCE_M,
   placeOf,
   readBands,
+  readBandsCounted,
   sideOfDirection,
   sidesOfSource
 } from './read';
@@ -308,6 +309,26 @@ describe('layoutOf', () => {
     const overhang = readBands(lot, bar(rect(0, 0, 14, 6)), 'street-bar');
     const kept = overhang.reduce((sum, x) => sum + (x.toM - x.fromM) * x.band.depthM, 0);
     expect(Math.abs(kept / (14 * 6) - 1)).toBeLessThan(0.02);
+  });
+
+  it('keeps the count of vertices a sliver part could not place', () => {
+    const lot = labelSides(lotOf(rowLot()));
+    const sliver = {
+      index: 0,
+      kind: 'street-bar',
+      fromStory: 1,
+      toStory: 2,
+      stories: 2,
+      change: 'kept',
+      shape: [rect(-6, 0, 3, 0.05)],
+      box: { x0: -6, y0: 0, x1: 3, y1: 0.05 },
+      facing: 'front',
+      axis: 'x',
+      on: null
+    } as SourcePart;
+    const read = readBandsCounted(lot, sliver, 'street-bar');
+    expect(read.pieces).toHaveLength(0);
+    expect(read.lost).toBeGreaterThan(0);
   });
 
   it('counts a court or plate vertex once in the layout total', () => {

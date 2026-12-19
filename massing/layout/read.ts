@@ -116,6 +116,8 @@ const END_SLOP_M = 0.5;
 const WHOLE_SIDE_SHARE = 0.8;
 /** A band whose box is within this share of its outline's area has no outline. */
 const OUTLINE_BOX_SHARE = 0.02;
+/** An outline holds at least this share of its piece's ground, else the piece has none. */
+const OUTLINE_HOLDS_SHARE = 0.8;
 /** A court is enclosed when building covers at least this share of the strip beside each side. */
 const ENCLOSED_SHARE = 0.5;
 /** The strip beside a court's box that is looked at (m). */
@@ -342,6 +344,8 @@ function outlineOf(side: Side, clip: Ring[], boxM2: number): SideShare[] | null 
     .map(([ring]) => ring)
     .sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0];
   if (!outer || outer.length < 3 || !(side.lengthM > 0)) return null;
+  // the largest polygon of a scattered piece (or one the simplify collapsed) is not the piece
+  if (Math.abs(ringArea(outer)) < OUTLINE_HOLDS_SHARE * area(clip)) return null;
   const coords = outer.map((p) => sideCoords(side, p));
   if (coords.some((c) => !c.inDomain)) return null;
   let twice = 0;
@@ -406,6 +410,18 @@ export function readBands(
   part: SourcePart,
   kind: BandKind
 ): { band: BandPart; fromM: number; toM: number }[] {
+  return readBandsCounted(lot, part, kind).pieces;
+}
+
+/**
+ * `readBands` and the vertices it could not place that no piece carries (all of them when every
+ * piece was under MIN_PIECE_M2 and the part is left out); a piece kept carries its part's count.
+ */
+export function readBandsCounted(
+  lot: LabelledLot,
+  part: SourcePart,
+  kind: BandKind
+): { pieces: { band: BandPart; fromM: number; toM: number }[]; lost: number } {
   const placed = placeOf(lot, part);
   const make = (
     side: Side,
@@ -436,9 +452,15 @@ export function readBands(
     };
     return { band, fromM: e.fromM, toM: e.toM };
   };
-  const whole = (items: ReturnType<typeof make>[]) =>
-    items.filter((x) => (x.toM - x.fromM) * x.band.depthM >= MIN_PIECE_M2);
-  if (placed.fallback) return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)]);
+  // pieces under the least area are not listed; the first listed carries the part's count
+  const whole = (items: ReturnType<typeof make>[], count: number) => {
+    const kept = items.filter((x) => (x.toM - x.fromM) * x.band.depthM >= MIN_PIECE_M2);
+    if (kept.length) kept[0].band.unplaced = count;
+    return { pieces: kept, lost: kept.length ? 0 : count };
+  };
+  if (placed.fallback) {
+    return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)], placed.unplaced);
+  }
   // the ground inside the lot: the cut's cells reach a cell past its edge
   let remainder = intersect(
     region(part.shape.length ? part.shape : [boxRing(part.box)]),
@@ -469,10 +491,11 @@ export function readBands(
         remainder.flat()
       )?.side ?? null;
   }
-  if (!pieces.length) return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)]);
+  if (!pieces.length) {
+    return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)], placed.unplaced);
+  }
   const left = area(remainder) >= MIN_PIECE_M2 ? remainder.flat().length : 0;
-  pieces[0].band.unplaced = placed.stray + left;
-  return whole(pieces);
+  return whole(pieces, placed.stray + left);
 }
 
 /**
@@ -682,7 +705,8 @@ export function layoutOf(b: RealBuilding): Layout {
       const kind: BandKind = BAND_KINDS.includes(part.kind)
         ? (part.kind as BandKind)
         : 'deep-block';
-      const pieces = readBands(lot, part, kind);
+      const { pieces, lost } = readBandsCounted(lot, part, kind);
+      unplaced += lost;
       if (!pieces.length) continue;
       read.set(
         part.index,
@@ -720,10 +744,30 @@ export function layoutOf(b: RealBuilding): Layout {
     indexOf.set(part.index, parts.length);
     parts.push(...pieces);
   }
+  // what a part stands on that is not listed (a sliver left out, a repeated copy not listed) is
+  // the listed part that holds most of its ground
+  const standingOn = (part: SourcePart): number | null => {
+    if (part.on === null) return null;
+    const listed = indexOf.get(part.on);
+    if (listed !== undefined) return listed;
+    const mine = region(part.shape.length ? part.shape : [boxRing(part.box)]);
+    let best: number | null = null;
+    let bestM2 = 0;
+    for (const other of cut) {
+      const at = indexOf.get(other.index);
+      if (at === undefined || other.fromStory >= part.fromStory || !other.shape.length) continue;
+      const shared = area(intersect(mine, region(other.shape)));
+      if (shared > bestM2) {
+        best = at;
+        bestM2 = shared;
+      }
+    }
+    return best;
+  };
   for (const part of cut) {
     for (const item of read.get(part.index) ?? []) {
       if (!indexOf.has(part.index) || !('on' in item)) continue;
-      item.on = part.on === null ? null : (indexOf.get(part.on) ?? null);
+      item.on = standingOn(part);
     }
   }
   for (const item of parts) if ('unplaced' in item) unplaced += item.unplaced;

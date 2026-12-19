@@ -7,11 +7,11 @@ import type { Ring } from '../geom/frame';
 import { labelSides } from '../sides/label';
 import type { Side } from '../sides/types';
 import sample from '../test/sample.json';
-import { cornerLot, lotOf, rect, rowLot, wideRowLot } from '../test/fixtures';
+import { cornerLot, lotOf, rect, rowLot, throughLot, wideRowLot } from '../test/fixtures';
 import { ROOF_ALLOWANCE_M } from '../geom/grid';
 import { buildLayout, prismsToSolids, volumeColumns, type Prism } from './build';
 import { layoutOf } from './read';
-import type { BandPart, Layout, LayoutPart, PlatePart } from './types';
+import type { BandPart, BasePart, Layout, LayoutPart, PlatePart } from './types';
 
 const sampleBuildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
 
@@ -43,12 +43,14 @@ const layoutWith = (parts: LayoutPart[]): Layout => ({
   unplaced: 0
 });
 /**
- * [floor error bound, footprint overlap bound] for the sample buildings that miss the 5% and 0.9
- * (measured: 0617005 floor +7.6%, its base is the lot less set-backs where the cut's is not;
- * 4715012 floor -5.6%; 4715013 overlap 0.895, a 29-sided lot whose parts are boxes of its sides).
+ * [floor error bound, footprint overlap bound] for the sample buildings that miss the 5% and 0.9.
+ * 4715012, floor -5.6%: the cut marks two street bars repeated (124 m2 and 102 m2, 86 m apart);
+ * the layout lists the first along the side and builds identical copies, so the 124 m2 bar is
+ * built as the 102 m2 shape and clips to 76 m2 at its place. 4715013, overlap 0.895: a 29-sided
+ * lot whose parts are read on several short sides, with invented ground (207 m2) and lost
+ * ground (182 m2) where the strips of neighbouring sides meet.
  */
 const EXCEPTIONS: Record<string, [number, number]> = {
-  '0617005': [0.08, 0.9],
   '4715012': [0.06, 0.9],
   '4715013': [0.05, 0.89]
 };
@@ -212,6 +214,104 @@ describe('buildLayout', () => {
       11 * (14 - 10),
       1
     );
+  });
+
+  it('builds the mirror image on a symmetric lot, a side/back wing on the opposite side', () => {
+    const behind = wing({
+      side: { label: 'side', role: 'back', nth: 0 },
+      repeat: null,
+      fromShare: 0,
+      toShare: 1
+    });
+    const plain = boundsOf(
+      buildLayout(layoutWith([behind]), wide, { mirror: false }).prisms[0].rings
+    );
+    const flipped = boundsOf(
+      buildLayout(layoutWith([behind]), wide, { mirror: true }).prisms[0].rings
+    );
+    expect(flipped.minX).toBeCloseTo(11 - plain.maxX, 3);
+    expect(flipped.maxX).toBeCloseTo(11 - plain.minX, 3);
+    expect(plain.minX).not.toBeCloseTo(flipped.minX, 1);
+    const mirrorOf = (rings: Ring[]): Ring[] => rings.map((r) => r.map(([x, y]) => [11 - x, y]));
+    for (const b of sampleBuildings) {
+      const layout = layoutOf(b);
+      const one = buildLayout(layout, wide, { mirror: false });
+      const two = buildLayout(layout, wide, { mirror: true });
+      if (!one.prisms.length) continue;
+      const image = union(...mirrorOf(one.prisms.flatMap((p) => p.rings)).map((r) => [r]));
+      const there = union(...two.prisms.map((p) => p.rings));
+      const both = area(intersect(image, there));
+      expect(both / (area(image) + area(there) - both), b.id).toBeGreaterThanOrEqual(0.99);
+    }
+  }, 20_000);
+
+  it('drops a band whose outline has under 1 m2 of ground, and counts it, not the box', () => {
+    const speck = [
+      { alongShare: 0, inM: 0 },
+      { alongShare: 0.05, inM: 0 },
+      { alongShare: 0.05, inM: 1 },
+      { alongShare: 0, inM: 1 }
+    ];
+    const built = buildLayout(layoutWith([bar({ outline: speck })]), wide, { mirror: false });
+    expect(built.dropped).toEqual([0]);
+    expect(built.prisms).toHaveLength(0);
+    expect(built.emptyOutlines).toBe(1);
+  });
+
+  it('builds a base and a tower from their outlines, as bands are', () => {
+    const base: BasePart = {
+      kind: 'base',
+      side: { label: 'street', role: 'front', nth: 0 },
+      backFrom: {},
+      stories: 2,
+      outline: [
+        { alongShare: 0, inM: 0 },
+        { alongShare: 1, inM: 0 },
+        { alongShare: 1, inM: 10 },
+        { alongShare: 0.6, inM: 10 },
+        { alongShare: 0.6, inM: 4 },
+        { alongShare: 0.4, inM: 4 },
+        { alongShare: 0.4, inM: 10 },
+        { alongShare: 0, inM: 10 }
+      ]
+    };
+    for (const mirror of [false, true]) {
+      const built = buildLayout(layoutWith([base]), wide, { mirror });
+      expect(area(built.prisms[0].rings)).toBeCloseTo(110 - 2.2 * 6, 1);
+    }
+    const tower: PlatePart = {
+      kind: 'tower',
+      widthM: 6,
+      depthM: 6,
+      side: { label: 'street', role: 'front', nth: 0 },
+      centre: { alongShare: 0.4, inM: 3 },
+      on: null,
+      fromStory: 1,
+      stories: 8,
+      unplaced: 0,
+      outline: [
+        { alongShare: 0.3, inM: 0 },
+        { alongShare: 0.5, inM: 0 },
+        { alongShare: 0.5, inM: 3 },
+        { alongShare: 0.4, inM: 3 },
+        { alongShare: 0.4, inM: 6 },
+        { alongShare: 0.3, inM: 6 }
+      ]
+    };
+    const built = buildLayout(layoutWith([tower]), wide, { mirror: false });
+    expect(area(built.prisms[0].rings)).toBeCloseTo(27, 1);
+    expect(boundsOf(built.prisms[0].rings).maxX - boundsOf(built.prisms[0].rings).minX).toBeCloseTo(
+      6,
+      1
+    );
+  });
+
+  it('checks no rear yard on a lot with no rear side, and says so', () => {
+    const layout: Layout = { ...layoutWith([bar()]), open: { rearYardM: 10, courts: [] } };
+    const through = buildLayout(layout, labelSides(lotOf(throughLot())), { mirror: false });
+    expect(through.open.rearYard).toBeNull();
+    expect(through.open.rearYardSkipped).toBe(true);
+    expect(buildLayout(layout, wide, { mirror: false }).open.rearYardSkipped).toBe(false);
   });
 
   it('keeps the holes of a prism as solids that leave them open', () => {

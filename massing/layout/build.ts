@@ -31,6 +31,8 @@ export interface Prism {
 export interface OpenCheck {
   /** The strip of the rear yard's depth in from the back side; null when the layout names none. */
   rearYard: { wantedM2: number; freeM2: number } | null;
+  /** True when the layout names a rear yard and the lot has no rear side: nothing is checked. */
+  rearYardSkipped: boolean;
   /** Each enclosed court: its box on the lot, what of it is still open, and whether it was cut. */
   courts: { wantedM2: number; freeM2: number; cut: boolean }[];
   /** Enclosed courts left uncut because the cut would remove over half the built floor. */
@@ -42,6 +44,8 @@ export interface Built {
   dropped: number[];
   floorM2: number;
   open: OpenCheck;
+  /** Outlines (copies of a band, bases, plates) whose ground was under 1 m2: not built. */
+  emptyOutlines: number;
 }
 
 /** A part's ground under this is no ground. */
@@ -63,10 +67,13 @@ const MIRRORED: Record<SideRole, SideRole> = {
   right: 'left'
 };
 
-/** The roles by nearness to `role` in ring order (itself first; a tie goes to the next one). */
-function rolesNear(role: SideRole): SideRole[] {
+/**
+ * The roles by nearness to `role` in ring order: itself, then the next one (the one before it
+ * under a mirror, so a tie breaks as its mirror image), the other neighbour, the opposite.
+ */
+function rolesNear(role: SideRole, mirror: boolean): SideRole[] {
   const at = ROLE_CYCLE.indexOf(role);
-  return [0, 1, 3, 2].map((step) => ROLE_CYCLE[(at + step) % 4]);
+  return (mirror ? [0, 3, 1, 2] : [0, 1, 3, 2]).map((step) => ROLE_CYCLE[(at + step) % 4]);
 }
 /** The labels by nearness to `label` along street, side, rear (itself first; a tie, the later). */
 function labelsNear(label: SideLabel): SideLabel[] {
@@ -81,18 +88,19 @@ function labelsNear(label: SideLabel): SideLabel[] {
 /**
  * The side a reference names on a lot (`role` swapped left for right under a mirror): the side
  * with the same label, role and `nth`, or the last one when there are fewer. With none of that
- * label and role, in this order: the same label on the nearest role (itself, then the next
- * in ring order, the one before, the opposite); the same role on the nearest label
- * (street, side, rear by distance along that line, the later on a tie); the nearest role on the
- * nearest label; at last the longest side. So a through lot's `rear` reference takes its `back`
- * street side and a lot with no `left` takes its `front` or `back`.
+ * label and role, in this order: the same label on the nearest role (itself, then the next in
+ * ring order, the one before, the opposite; the first two the other way round under a mirror);
+ * the same role on the nearest label (street, side, rear by distance along that line, the later
+ * on a tie); the nearest role on the nearest label; at last the longest side. So a through lot's
+ * `rear` reference takes its `back` street side and a lot with no `left` takes its `front` or
+ * `back`.
  */
 export function resolveSide(lot: LabelledLot, ref: SideRef, mirror: boolean): Side {
   const role = mirror ? MIRRORED[ref.role] : ref.role;
   const pick = (label: SideLabel, wanted: SideRole): Side | null => {
     return sideOfRef(lot.sides, { label, role: wanted, nth: ref.nth }) ?? null;
   };
-  const roles = rolesNear(role);
+  const roles = rolesNear(role, mirror);
   const labels = labelsNear(ref.label);
   for (const wanted of roles) {
     const found = pick(ref.label, wanted);
@@ -118,6 +126,11 @@ const prism = (rings: Ring[], fromStory: number, stories: number, partIndex: num
   const bottomM = Math.max(0, fromStory - 1) * STORY_M;
   return { rings, bottomM, topM: bottomM + stories * STORY_M + ROOF_ALLOWANCE_M, partIndex };
 };
+
+/** Counts the build keeps as it goes. */
+interface Tally {
+  emptyOutlines: number;
+}
 
 interface Span {
   fromM: number;
@@ -203,48 +216,72 @@ function outlineGround(
 
 /**
  * The ground of a band on a side: one region per copy, none under the least ground. A band's
- * outline stands in for its box when it can be placed (simple, and at least the least ground on
- * the lot).
+ * outline stands in for its box unless its mapped ring is not simple; an outline whose ground is
+ * under the least is a copy not built (counted), never the box.
  */
 function bandGround(
   lot: LabelledLot,
   side: Side,
   part: BandPart,
   mirror: boolean,
-  under: Ring[] | null
+  under: Ring[] | null,
+  tally: Tally
 ): Ring[][] {
   const grounds: Ring[][] = [];
   for (const span of spansOf(part, side.lengthM, mirror)) {
-    let rings: Ring[] | null = null;
     const outline = outlineGround(lot, side, part, span, mirror);
-    if (outline) {
-      rings = intersect(outline, lot.lot.rings);
-      if (under) rings = intersect(rings, under);
-      if (area(rings) < MIN_GROUND_M2) rings = null;
-    }
-    if (!rings) {
-      rings = band(lot, side, { ...span, inM: part.inM, depthM: part.depthM });
-      if (under) rings = intersect(rings, under);
-    }
+    let rings = outline ?? band(lot, side, { ...span, inM: part.inM, depthM: part.depthM });
+    if (outline) rings = intersect(rings, lot.lot.rings);
+    if (under) rings = intersect(rings, under);
     if (area(rings) >= MIN_GROUND_M2) grounds.push(rings);
+    else if (outline) tally.emptyOutlines++;
   }
   return grounds;
 }
 
 /**
- * The ground of a tower or stepped top: its size at the nearest fit to its centre, else its
- * rectangle at its centre clipped to the ground it stands on (none when under the least ground).
+ * A plate's outline on a side: its along extent is its width (a tower keeps its size) about its
+ * centre, in as metres. Null without an outline, or when the mapped ring is not simple.
+ */
+function plateOutline(side: Side, part: PlatePart, share: number, mirror: boolean): Ring[] | null {
+  if (!part.outline || part.outline.length < 3) return null;
+  const alongs = part.outline.map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
+  const [least, most] = [Math.min(...alongs), Math.max(...alongs)];
+  if (!(most - least > 1e-9)) return null;
+  const ring = sidePoints(
+    side,
+    part.outline.map((p, k) => ({
+      alongM:
+        share * side.lengthM + ((alongs[k] - (least + most) / 2) / (most - least)) * part.widthM,
+      inM: p.inM
+    }))
+  );
+  return isSimple(ring) ? [ring] : null;
+}
+
+/**
+ * The ground of a tower or stepped top: its outline when it has one, else its size at the
+ * nearest fit to its centre, else its rectangle at its centre clipped to the ground it stands on
+ * (none when under the least ground).
  */
 function plateGround(
   lot: LabelledLot,
   side: Side,
   part: PlatePart,
   mirror: boolean,
-  under: Ring[] | null
+  under: Ring[] | null,
+  tally: Tally
 ): Ring[] {
   const share = mirror ? 1 - part.centre.alongShare : part.centre.alongShare;
   const centre = sidePoints(side, [{ alongM: share * side.lengthM, inM: part.centre.inM }])[0];
   const ground = under ?? lot.lot.rings;
+  const outline = plateOutline(side, part, share, mirror);
+  if (outline) {
+    const clipped = intersect(outline, ground);
+    if (area(clipped) >= MIN_GROUND_M2) return clipped;
+    tally.emptyOutlines++;
+    return [];
+  }
   const fitted = innerRect(ground, side, { widthM: part.widthM, depthM: part.depthM }, centre);
   if (fitted) return [fitted];
   // the side's own frame: v inward, t along
@@ -259,8 +296,26 @@ function plateGround(
   return area(clipped) >= MIN_GROUND_M2 ? clipped : [];
 }
 
-/** The base: the lot less the least distance from each label's sides. */
-function baseGround(lot: LabelledLot, part: BasePart): Ring[] {
+/**
+ * The base: its outline on the side it was read on (along as a share of the side) when it has
+ * one that maps to a simple ring, else the lot less the least distance from each label's sides.
+ */
+function baseGround(lot: LabelledLot, part: BasePart, mirror: boolean, tally: Tally): Ring[] {
+  if (part.outline && part.outline.length >= 3) {
+    const side = resolveSide(lot, part.side, mirror);
+    const ring = sidePoints(
+      side,
+      part.outline.map((p) => ({
+        alongM: (mirror ? 1 - p.alongShare : p.alongShare) * side.lengthM,
+        inM: p.inM
+      }))
+    );
+    if (isSimple(ring)) {
+      const ground = intersect([ring], lot.lot.rings);
+      if (area(ground) < MIN_GROUND_M2) tally.emptyOutlines++;
+      return ground;
+    }
+  }
   const depths = new Map<number, number>();
   for (const side of lot.sides) depths.set(side.index, part.backFrom[side.label] ?? 0);
   return setBack(lot, depths);
@@ -296,6 +351,7 @@ function courtBox(
  */
 export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions): Built {
   const { mirror } = opts;
+  const tally: Tally = { emptyOutlines: 0 };
   const prisms: Prism[] = [];
   const dropped: number[] = [];
   const ground = new Map<number, Ring[] | null>();
@@ -311,21 +367,21 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
     let fromStory: number;
     let stories: number;
     if (part.kind === 'base') {
-      const rings = baseGround(lot, part);
+      const rings = baseGround(lot, part, mirror, tally);
       grounds = area(rings) >= MIN_GROUND_M2 ? [rings] : [];
       fromStory = 0;
       stories = part.stories;
     } else if (!('fromShare' in part)) {
       const at = side ?? resolveSide(lot, part.side, mirror);
       named.add(at);
-      const rect = plateGround(lot, at, part, side ? false : mirror, under);
+      const rect = plateGround(lot, at, part, side ? false : mirror, under, tally);
       grounds = rect.length ? [rect] : [];
       fromStory = part.fromStory;
       stories = part.stories;
     } else {
       const at = side ?? resolveSide(lot, part.side, mirror);
       named.add(at);
-      grounds = bandGround(lot, at, part, side ? false : mirror, under);
+      grounds = bandGround(lot, at, part, side ? false : mirror, under, tally);
       fromStory = part.fromStory;
       stories = part.stories;
     }
@@ -393,13 +449,16 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
     courts[k].freeM2 = area(intersect(box, left));
   });
   let rearYard: OpenCheck['rearYard'] = null;
-  if (layout.open.rearYardM !== null && layout.open.rearYardM > 0) {
+  const yardM = layout.open.rearYardM ?? 0;
+  const namesYard = yardM > 0;
+  const hasRear = lot.sides.some((side) => side.label === 'rear');
+  if (namesYard && hasRear) {
     const back = resolveSide(lot, { label: 'rear', role: 'back', nth: 0 }, false);
     const strip = band(lot, back, {
       fromM: 0,
       toM: back.lengthM,
       inM: 0,
-      depthM: layout.open.rearYardM
+      depthM: yardM
     });
     rearYard = { wantedM2: area(strip), freeM2: area(intersect(strip, left)) };
   }
@@ -407,7 +466,8 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
     prisms: standing,
     dropped,
     floorM2: floorOf(volumeColumns(standing)),
-    open: { rearYard, courts, skippedCuts }
+    open: { rearYard, rearYardSkipped: namesYard && !hasRear, courts, skippedCuts },
+    emptyOutlines: tally.emptyOutlines
   };
 }
 
