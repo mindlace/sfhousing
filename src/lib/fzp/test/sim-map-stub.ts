@@ -167,6 +167,7 @@ export const stub: Stub = {
     setBarMode: record('setBarMode'),
     pulseBuilt: record('pulseBuilt'),
     setLotLooks: record('setLotLooks'),
+    setSlotProjects: record('setSlotProjects'),
     setPreview: record('setPreview'),
     collapseCredit: record('collapseCredit')
   },

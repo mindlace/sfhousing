@@ -270,6 +270,8 @@ export interface SimMapHandle {
    * the timeline controller exists, as setTime. Only the history page sends it.
    */
   setLotLooks(l: LotLooks | null): void;
+  /** Map slot id → project id (the history feed's slotOf), so a project model stands in for every slot; null: slot ids are project ids. */
+  setSlotProjects(m: ReadonlyMap<string, string> | null): void;
   /** The paint preview: the pack at opacity, drawn and never picked; null clears. Opacity alone posts nothing. */
   setPreview(p: { pack: PackedCell; opacity: number } | null): void;
   /**

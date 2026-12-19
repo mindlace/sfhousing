@@ -431,6 +431,87 @@ describe('LotLooksLayer on the GPU', () => {
     }
   );
 
+  it('moved: true draws no sand, slab or floors; lines, marks and tags as before', async () => {
+    await zoomTo(16);
+    const tape = lotAt(24, -36);
+    const sand = lotAt(24, 0);
+    const slab = lotAt(24, 36);
+    const floors = lotAt(12, 0);
+    const looks = lotLooksOf([
+      { kind: LOT_LOOK.demolition, ring: tape, from: 0, to: 100 },
+      { kind: LOT_LOOK.cleared, ring: sand, from: 0, to: 100 },
+      { kind: LOT_LOOK.slab, ring: slab, from: 0, to: 100 },
+      { kind: LOT_LOOK.stalledFloors, ring: floors, from: 200, to: 300, topM: 10.7, floors: 3 },
+      { kind: LOT_LOOK.mark, ring: sand, from: 0, to: 100, markOf: LOT_LOOK.cleared },
+      // Off the sampled days: its sublayers exist, nothing of it draws.
+      { kind: LOT_LOOK.tag, ring: slab, from: 200, to: 300, topM: 10, homes: 4 }
+    ]);
+    const subIds = () =>
+      (deck as unknown as { layerManager: { getLayers(): Layer[] } }).layerManager
+        .getLayers()
+        .map((l) => l.id)
+        .filter((id) => id.startsWith('timeline-lots-'))
+        .map((id) => id.slice('timeline-lots-'.length))
+        .filter((id) => !id.includes('-')) // the TextLayer's own sublayers
+        .sort();
+    const all = lots(looks);
+    await show(all);
+    expect(subIds()).toEqual(
+      [
+        'floorLines',
+        'floors',
+        'marks',
+        'sand',
+        'slabEdges',
+        'slabs',
+        'tagStems',
+        'tags',
+        'tapeBase',
+        'tapeDashes'
+      ].sort()
+    );
+    render(50);
+    const slabMid = ringMean(slab);
+    const [ex] = px(slab[0]);
+    const edgeAt = () => readAt(ex, px(slabMid)[1]);
+    const tapeAt = () => readAt(px(tape[0])[0], px(ringMean(tape))[1]);
+    expect(check('deck sand', at(ringMean(sand), 1.1, 1.1), tok('light', 'look-sand'), 40)).toBe(
+      'deck sand: ok'
+    );
+    expect(check('deck slab', at(slabMid), tok('light', 'look-stalled'))).toBe('deck slab: ok');
+    const tapeBefore = tapeAt();
+    expect(near(tapeBefore, BG)).toBe(false);
+
+    // The mesh layer draws the sand, the slab and the stalled floors: deck has no such sublayer,
+    // so its floors can no longer draw over a mesh ghost in front of them.
+    const moved = all.clone({ moved: true });
+    await show(moved);
+    expect(subIds()).toEqual(
+      ['floorLines', 'marks', 'slabEdges', 'tagStems', 'tags', 'tapeBase', 'tapeDashes'].sort()
+    );
+    render(50);
+    expect(check('moved sand', at(ringMean(sand), 1.1, 1.1), BG)).toBe('moved sand: ok');
+    expect(check('moved slab', at(slabMid), BG)).toBe('moved slab: ok');
+    // The slab's edge and the tape stay deck's, drawn as before.
+    expect(check('moved slab edge', edgeAt(), tok('light', 'look-stalled-edge'))).toBe(
+      'moved slab edge: ok'
+    );
+    expect(check('moved tape', tapeAt(), tapeBefore)).toBe('moved tape: ok');
+    // The cleared lot's mark below MARK_ZOOM, as before.
+    await zoomTo(15);
+    render(50);
+    expect(
+      check(
+        'moved mark',
+        at(ringMean(sand)),
+        LOOK_MARK_COLOURS.light.sand.map((v) => Math.round(v * 255)) as Rgb,
+        3
+      )
+    ).toBe('moved mark: ok');
+    await zoomTo(16);
+    expect(errors).toEqual([]);
+  });
+
   it("a theme change keeps every sublayer's data and attributes, and redraws the colours", async () => {
     await zoomTo(16);
     const sand = lotAt(24, 0);

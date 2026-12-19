@@ -273,6 +273,8 @@ export class TimelineController {
       } else this.dropCellLayers(cell);
     }
     if (!on) this.queue = this.queue.filter((s) => s.reencode.length === 0);
+    // Deck draws every look again in deck mode, none of the moved ones otherwise (ruling S10).
+    if (this.lotsLayer) this.lotsLayer = this.lotsLayer.clone({ moved: !on } as object);
     if (this.lastRevision >= 0) this.emit();
   }
 
@@ -282,6 +284,8 @@ export class TimelineController {
     if (b && b !== this.bound) {
       b.setClock(this.clock);
       this.bound = b;
+      // Looks sent before this SimBuildings existed (or to an earlier one).
+      if (this.looks) b.setLotLooks(this.looks.records);
     }
     return b;
   }
@@ -401,11 +405,17 @@ export class TimelineController {
     if (l && !checked) validateLotLooks(l);
     if (this.destroyed) return;
     this.looks = l ? { records: l, geometry: lookGeometry(l) } : null;
+    // Cleared, slab and stalled floors are the mesh layer's; deck draws the rest (deck mode: all).
+    // A SimBuildings bound just now took them from `sim()` already.
+    const held = this.bound;
+    const b = this.sim();
+    if (b && b === held) b.setLotLooks(l);
     this.lotsLayer = this.looks
       ? (new this.deps.LotLooksLayer({
           geometry: this.looks.geometry,
           clock: this.clock,
           theme: this.theme,
+          moved: !this.deckBuildings,
           ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
         } as ConstructorParameters<TimelineDeps['LotLooksLayer']>[0]) as unknown as Layer)
       : null;
@@ -603,6 +613,7 @@ export class TimelineController {
     const sim = this.sim();
     sim?.clearTimeline();
     sim?.setHides({ replace: [] });
+    if (this.looks) sim?.setLotLooks(null);
     this.queue = [];
     this.cells.clear();
     this.leftover.clear();

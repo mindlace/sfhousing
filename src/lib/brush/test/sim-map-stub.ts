@@ -38,6 +38,7 @@ export const stubHandle: SimMapHandle = {
   setBarMode: (mode) => void barModes.push(mode),
   pulseBuilt: () => {},
   setLotLooks: () => {},
+  setSlotProjects: () => {},
   setPreview: () => {},
   collapseCredit: () => {}
 };

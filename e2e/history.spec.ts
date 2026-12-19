@@ -264,14 +264,15 @@ test.describe('/history', () => {
     const at = await pointOf(page, anchor);
     expect(at.canvas).toBe(true);
     expect(await lotAtPoint(page, at)).toBe(STALLED.project);
-    // The floors' colour as the key draws it (the theme's look-stalled); the map lights the roof,
-    // which scales every channel by one factor.
+    // The floors' colour as the key draws it (the theme's look-stalled); the mesh layer lights the
+    // roof as MapLibre lights its extrusions, which scales every channel by one factor, at most
+    // max(1 - colour value + intensity, 1): above 1 on a lit roof, never past 1.5 (intensity 0.5).
     const token = await keyColour(page, 'stalled');
     const stalled = await pixelAt(page, at.x, at.y);
     const shade = stalled.map((c, i) => c / token[i]);
     expect(Math.max(...shade) - Math.min(...shade)).toBeLessThan(0.015);
     expect(shade[0]).toBeGreaterThan(0.3);
-    expect(shade[0]).toBeLessThanOrEqual(1);
+    expect(shade[0]).toBeLessThanOrEqual(1.5);
     await scrub(page, target, dayOf('2016-06-15'));
     await settled(page);
     const rising = await pixelAt(page, at.x, at.y);

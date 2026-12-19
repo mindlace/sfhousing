@@ -1795,6 +1795,45 @@ describe('TimelineController lot looks', () => {
     expect(ids(deps)).not.toContain('timeline-lots');
   });
 
+  it('setLotLooks hands the looks to SimBuildings and builds the deck layer without the moved sublayers', () => {
+    const handed = vi.spyOn(deps.sim, 'setLotLooks');
+    const c = controller();
+    c.apply(timelineSmall);
+    drain(c);
+    const l = looks();
+    c.setLotLooks(l);
+    expect(handed).toHaveBeenLastCalledWith(l);
+    const moved = () => (props(lots(deps)!) as unknown as { moved?: boolean }).moved;
+    expect(moved()).toBe(true);
+    // The dev renderer switch to deck: deck draws every look again (ruling S10), and back.
+    c.setDeckBuildings(true);
+    expect(moved()).toBe(false);
+    c.setDeckBuildings(false);
+    expect(moved()).toBe(true);
+    c.setLotLooks(null);
+    expect(handed).toHaveBeenLastCalledWith(null);
+    expect(lots(deps)).toBeUndefined();
+  });
+
+  it('a deck-mode controller builds its looks layer with every sublayer', () => {
+    const c = deckController();
+    c.setLotLooks(looks());
+    c.apply(timelineSmall);
+    expect((props(lots(deps)!) as unknown as { moved?: boolean }).moved).toBe(false);
+  });
+
+  it('looks sent before SimBuildings exists reach it once it does', () => {
+    deps.detached = true;
+    const handed = vi.spyOn(deps.sim, 'setLotLooks');
+    const c = controller();
+    const l = looks();
+    c.setLotLooks(l);
+    expect(handed).not.toHaveBeenCalled();
+    deps.detached = false;
+    c.apply(timelineSmall);
+    expect(handed).toHaveBeenLastCalledWith(l);
+  });
+
   it('kept before the first apply and drawn with it, with the label beforeId', () => {
     const c = controller('label-1');
     c.setLotLooks(looks());

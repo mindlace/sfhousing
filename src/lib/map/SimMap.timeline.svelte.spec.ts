@@ -745,13 +745,24 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     };
     const [w, e] = [ring[0][0], ring[3][0]];
     const south = ring[0][1];
-    // A point on the south wall where MapLibre reports the surveyed building behind it.
-    let wall: { x: number; y: number } | null = null;
-    for (let z = top8 - 1; z > 1 && !wall; z -= 1)
-      for (let k = 1; k < 8 && !wall; k++) {
-        const p = screen(w + ((e - w) * k) / 8, south, z);
-        if (buildingAt(p) && looked(p) === 0) wall = p;
-      }
+    // The stalled floors are the mesh layer's (deck draws their lines): deck has no floors to
+    // pick, and the mesh's nearest fragment at a wall point is the floors, not what stands behind.
+    await expect.poll(() => dbg().simStats()?.pending).toBe(0);
+    const onWall: { x: number; y: number }[] = [];
+    for (let z = top8 - 1; z > 1; z -= 1)
+      for (let k = 1; k < 8; k++) onWall.push(screen(w + ((e - w) * k) / 8, south, z));
+    // Off the look's days the floors are gone: the wall points with the surveyed building behind.
+    h.setTime(FP_DAY + 20);
+    await frames(3);
+    const behind = onWall.filter(buildingAt);
+    h.setTime(FP_DAY);
+    await frames(3);
+    const isFloors = (p: { x: number; y: number }) => {
+      const m = meshOf(map)?.pick(p.x, p.y);
+      return m?.kind === 'look' && m.record === 0;
+    };
+    // A point on the south wall in front of the surveyed building.
+    const wall = behind.find(isFloors) ?? null;
     expect(wall, 'a stalled wall in front of the surveyed building').not.toBeNull();
     fire('pointerdown', 'mouse', wall!);
     fire('pointerup', 'mouse', wall!);

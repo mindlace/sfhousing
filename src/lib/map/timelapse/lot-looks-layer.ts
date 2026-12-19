@@ -59,6 +59,12 @@ type _LotLooksLayerProps = {
   theme: Theme;
   /** The basemap layer to draw under (MapLibre interleaving); passed to every sublayer. */
   beforeId?: string;
+  /**
+   * The mesh layer draws the sand, the slabs and the stalled floors (mesh lots stage 2): true
+   * omits those sublayers; their edges and floor lines, the outlines, tape, wire, marks and tags
+   * stay. False (the default) draws every look.
+   */
+  moved?: boolean;
 };
 
 export type LotLooksLayerProps = _LotLooksLayerProps & CompositeLayerProps;
@@ -66,7 +72,8 @@ export type LotLooksLayerProps = _LotLooksLayerProps & CompositeLayerProps;
 const defaultProps: DefaultProps<LotLooksLayerProps> = {
   geometry: { type: 'object', value: null as unknown as LookGeometry },
   clock: { type: 'object', value: null as unknown as TimelineClock },
-  theme: 'light'
+  theme: 'light',
+  moved: false
 };
 
 /** Per-sublayer accessors of the extension: the record's window and gate, read at call time. */
@@ -137,6 +144,9 @@ const SOURCE: Record<
   tags: 'tags'
 };
 
+/** The sublayers the mesh layer draws instead when `moved`. */
+const MOVED: ReadonlySet<Sublayer> = new Set<Sublayer>(['sand', 'slabs', 'floors']);
+
 /** Fixed: one lot looks layer per map, pickable. */
 const FIXED = { id: 'timeline-lots', pickable: true } as const;
 
@@ -195,12 +205,12 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
   }
 
   renderLayers(): Layer[] {
-    const { theme, beforeId } = this.props;
+    const { theme, beforeId, moved } = this.props;
     const { ext, sandExt, subs } = this.state;
     const flat = { parameters: { depthWriteEnabled: false } };
     /** The sublayer's own props, or null when it has nothing to draw. */
     const props = (s: Sublayer) =>
-      subs[s].data === null
+      subs[s].data === null || (moved && MOVED.has(s))
         ? null
         : this.getSubLayerProps({
             id: s,

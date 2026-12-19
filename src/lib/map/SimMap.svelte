@@ -273,6 +273,7 @@
   let pendingHalos: { from: Day } | null = null;
   let pendingBarMode: BarMode = 'street';
   let pendingLotLooks: LotLooks | null = null;
+  let pendingSlotProjects: ReadonlyMap<string, string> | null = null;
   /**
    * Who draws the simulated buildings: the mesh layer (the default), deck's cell layers or
    * neither. The dev renderer switch of the debug hook (plan Tasks 9–12; Task 13 deletes it); kept
@@ -501,6 +502,15 @@
     live?.timeline?.setLotLooks(l, true);
   }
 
+  /**
+   * Map slot id → project id (the history feed's `slotOf`), so a project model stands in for every
+   * slot; null: slot ids are project ids. Kept like the looks, for a later lot state.
+   */
+  export function setSlotProjects(m: ReadonlyMap<string, string> | null): void {
+    pendingSlotProjects = m;
+    live?.runtime?.simBuildings.setSlotProjects(m);
+  }
+
   /** The win's pulse on the timeline controller; nothing before it exists, and nothing kept. */
   export function pulseBuilt(o: { centre: [number, number]; durationMs: number }): void {
     live?.timeline?.pulseBuilt(o);
@@ -545,6 +555,7 @@
     setBarMode,
     pulseBuilt,
     setLotLooks,
+    setSlotProjects,
     setPreview,
     collapseCredit
   };
@@ -806,6 +817,7 @@
     });
     l.runtime = runtime;
     l.mesh = mesh;
+    if (pendingSlotProjects) runtime.simBuildings.setSlotProjects(pendingSlotProjects);
     applyBuildingRenderer(l);
     map.addLayer(mesh, CHUNK_LAYERS[0]);
   }
@@ -1578,6 +1590,12 @@
           ? { timeline: { projectId: row.projectId, ...row.meta } }
           : null;
       }
+      // A moved lot look (sand, slab, stalled floors): the nearest fragment won, so it stands in
+      // front of anything else at the pixel.
+      if (m?.kind === 'look') {
+        const lot = l.runtime?.simBuildings.lookHit(m.record) ?? null;
+        return lot ? { lot } : null;
+      }
       if (m?.kind !== 'lot') return null;
       const ll = map.unproject([x, y]);
       const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
@@ -1588,10 +1606,11 @@
       const hit = resolveExistingHit([feature], NO_HIDDEN, () => status);
       return hit ? { hit, cell } : null;
     };
-    // A lot look (the history page): its record's project and lot. The overlay's pick has no
-    // MapLibre depth, so a flat look on the ground loses to whatever the mesh draws at the pixel (a
-    // surveyed building or a sim part); marks and tags (drawn over buildings), the stalled floors
-    // and the unbuilt outline (solids and lines in the air) win.
+    // A deck lot look (the history page): its record's project and lot. Deck draws the marks, tags,
+    // lines and the wire (the mesh the sand, slabs and stalled floors). The overlay's pick has no
+    // MapLibre depth, so a flat look on the ground (an outline, the tape) loses to whatever the mesh
+    // draws at the pixel; marks and tags (drawn over buildings), the floor lines and the unbuilt
+    // outline (lines in the air) win.
     if (info?.layer && l.timeline) {
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {
