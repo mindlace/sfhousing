@@ -533,9 +533,23 @@ describe('the cost of a fit', () => {
 
 describe('on the sample, with a fold library', () => {
   let folds: Fold[];
+  /** Each sample building fitted at its own floor on its own lot, with its fold's limits. */
+  let ownFits: { id: string; b: RealBuilding; f: Fitted }[];
+  // the folds, then the fits, each in a hook of its own
   beforeAll(() => {
     folds = foldsOf(sampleWithCopies());
-  }, 60_000);
+  });
+  beforeAll(() => {
+    ownFits = SAMPLE_IDS.map((id) => {
+      const fold = folds.find((x) => x.hidden.some((b) => b.id === id))!;
+      const b = fold.hidden.find((x) => x.id === id)!;
+      const lot = labelSides(b.lot);
+      const wanted = asBuilt(b.massing.columns);
+      // the peak refit gives at the building's own floor: no part is above it
+      const lim = fitLimitsFor(fold.library, b.band, lot, peakOf(b, wanted));
+      return { id, b, f: fitHomes(layoutOf(b), lot, around(wanted), lim, { mirror: false }) };
+    });
+  });
 
   /**
    * The floor wanted is the building's own in whole stories (ruling C: the builder's measure).
@@ -543,14 +557,8 @@ describe('on the sample, with a fold library', () => {
    * within 5% again.
    */
   it('takes no step for a building at its own floor on its own lot', () => {
-    for (const id of SAMPLE_IDS) {
-      const fold = folds.find((f) => f.hidden.some((b) => b.id === id))!;
-      const b = fold.hidden.find((x) => x.id === id)!;
-      const lot = labelSides(b.lot);
-      const wanted = asBuilt(b.massing.columns);
-      // the peak refit gives at the building's own floor: no part is above it
-      const lim = fitLimitsFor(fold.library, b.band, lot, peakOf(b, wanted));
-      const f = fitHomes(layoutOf(b), lot, around(wanted), lim, { mirror: false });
+    expect(ownFits).toHaveLength(SAMPLE_IDS.length);
+    for (const { id, b, f } of ownFits) {
       expect(f.clampedParts, id).toBe(0);
       if (id !== '4715012') {
         expect(f.steps, id).toEqual([]);
@@ -559,7 +567,7 @@ describe('on the sample, with a fold library', () => {
       }
       expect(inside(f), id).toBe(true);
     }
-  }, 30_000);
+  });
 
   it('reads limits from the library', () => {
     const fold = folds[0];
