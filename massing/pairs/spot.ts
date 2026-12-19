@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { StrategyRun } from '../judge/run';
 import { runsDirName } from '../judge/run-files';
@@ -23,11 +23,9 @@ export const spotPicturesDir = (setFile: string): string =>
  * Every pair's lot of every set in massing/data/picks and massing/data/spot: what a new set or
  * sheet leaves out, so no lot is shown twice.
  */
-export function shownLots(): Set<string> {
+export function shownLots(dirs: readonly string[] = [PICKS_DIR, SPOT_DIR]): Set<string> {
   return new Set(
-    [PICKS_DIR, SPOT_DIR].flatMap((dir) =>
-      picksSets(dir).flatMap((set) => readPicks(set).pairs.map((p) => p.lotId))
-    )
+    dirs.flatMap((dir) => picksSets(dir).flatMap((set) => readPicks(set).pairs.map((p) => p.lotId)))
   );
 }
 
@@ -93,7 +91,6 @@ export function makeSpotSheet(opts: {
     ...earlier.flatMap((set) => readPicks(set).pairs.map((p) => p.lotId))
   ]);
   const file = newPicksPath(dir, opts.made);
-  if (existsSync(file)) throw new Error(`${file} exists`);
   const picks: PicksFile = {
     source: pop.source,
     detail: pop.detail,
@@ -103,15 +100,21 @@ export function makeSpotSheet(opts: {
     picks: []
   };
   writePicks(file, picks);
-  keepJudged({
-    picksFile: file,
-    pop,
-    runs: [run],
-    scores: [opts.score],
-    measuresKey: opts.measuresKey,
-    seed: opts.seed,
-    group: opts.group,
-    commit: opts.commit
-  });
+  try {
+    keepJudged({
+      picksFile: file,
+      pop,
+      runs: [run],
+      scores: [opts.score],
+      measuresKey: opts.measuresKey,
+      seed: opts.seed,
+      group: opts.group,
+      commit: opts.commit
+    });
+  } catch (e) {
+    // no sheet without its judged file
+    rmSync(file, { force: true });
+    throw e;
+  }
   return file;
 }

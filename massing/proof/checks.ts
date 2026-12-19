@@ -12,6 +12,7 @@ import { scoreRun, subsetInterval, type StrategyScore } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import { MEASURES, type DamageKind } from '../measures';
 import { loadPopulation, populationKey, POPULATION_RULES_VERSION } from '../population/build';
+import { GROUPS } from '../population/sample';
 import type { Population } from '../population/types';
 import { today } from '../strategies/today';
 import { pathControl, realControl } from './control';
@@ -217,6 +218,19 @@ export function partnerCheck(picksFile: string, tree: TreeKeys): CheckResult {
         `(runs/${picks.run}/) of the commit the picks were made at`
     );
   const judged = readJudged(path, picks, picksFile);
+  if (
+    /-g\d+$/.test(judged.run) ||
+    judged.scores.some((score) => (score.groups?.length ?? GROUPS) < GROUPS)
+  )
+    throw new CannotRun(
+      `check 4 reads the judge scored on all ${GROUPS} hidden groups, and ${path} is scored ` +
+        `on fewer (${judged.run}): a one-group sheet is read by the spot commands, not the proof`
+    );
+  if (new Set(picks.pairs.map((p) => p.strategy)).size < 2)
+    throw new CannotRun(
+      `check 4 compares strategies, and ${picksFile} names fewer than two: ` +
+        'a one-strategy sheet has no pair of strategies to check'
+    );
   const result = checkPartner(picks, judgedScores(judged));
   const lines = [`judge: ${judgeOf(judged)}, commit ${judged.commit.slice(0, 9)}`, ...result.lines];
   const current =

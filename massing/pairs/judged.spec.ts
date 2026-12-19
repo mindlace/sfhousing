@@ -188,6 +188,13 @@ describe('a set judged again under other measures', () => {
       ...over
     });
 
+  it('refuses a group: a rejudge is always the five-group score', () => {
+    const { file } = newSet();
+    keep(file);
+    expect(() => rejudge(file, { group: 2 } as never)).toThrow(/five-group/);
+    expect(existsSync(judgedPathFor(file, 'feedf00d'))).toBe(false);
+  });
+
   it('judges a set again under other measures beside its own file', () => {
     const { file } = newSet();
     keep(file);

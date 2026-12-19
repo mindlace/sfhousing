@@ -177,6 +177,16 @@ describe('the massing judge command line', () => {
     ])
       expect(await main(argv)).toBe(2);
     expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it('reads only the run files of the strategies named', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-runs-'));
+    try {
+      expect(() => readRuns(dir, ['refit'])).toThrow(/no refit run/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('names the strategy and its run file when a run is missing', () => {

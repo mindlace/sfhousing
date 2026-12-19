@@ -315,16 +315,21 @@ function treeCommit(): string {
 }
 
 /** The seed-0 runs of the tree's judge and their scores, from the run files `score` wrote. */
-export function readRuns(runsDir: string): { runs: StrategyRun[]; scores: StrategyScore[] } {
-  const files = STRATEGIES.map((strategy) => {
-    const path = join(runsDir, runFileName(strategy));
-    if (!existsSync(path))
-      throw new CannotRun(
-        `no ${strategy.id} run for these measures (${runFileName(strategy)} in ${runsDir}): ` +
-          'run npx tsx massing/cli.ts score'
-      );
-    return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
-  });
+export function readRuns(
+  runsDir: string,
+  only?: readonly string[]
+): { runs: StrategyRun[]; scores: StrategyScore[] } {
+  const files = STRATEGIES.filter((strategy) => !only || only.includes(strategy.id)).map(
+    (strategy) => {
+      const path = join(runsDir, runFileName(strategy));
+      if (!existsSync(path))
+        throw new CannotRun(
+          `no ${strategy.id} run for these measures (${runFileName(strategy)} in ${runsDir}): ` +
+            'run npx tsx massing/cli.ts score'
+        );
+      return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
+    }
+  );
   return { runs: files.map((f) => f.run), scores: files.map((f) => f.score) };
 }
 
@@ -439,10 +444,7 @@ async function pairs(flags: string[]): Promise<number> {
   }
   const pop = loadTreePopulation();
   const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
-  const all = readRuns(join(massingCacheDir(), 'runs', run));
-  const chosen = (id: string): boolean => !strategyIds || strategyIds.includes(id);
-  const runs = all.runs.filter((r) => chosen(r.strategy));
-  const scores = all.scores.filter((s) => chosen(s.strategy));
+  const { runs, scores } = readRuns(join(massingCacheDir(), 'runs', run), strategyIds);
   file ??= newPicksPath(PICKS_DIR, made);
   const earlier = sets.filter((set) => set !== file);
   // a set made here keeps its shapes and the judge's scores beside it at once

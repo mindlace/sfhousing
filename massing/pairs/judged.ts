@@ -178,7 +178,9 @@ export function keepJudged(opts: KeepOptions): string {
  * A set judged under other measures, beside its own file: the pairs' forms in `runs` must be
  * their digests, and the runs' population and seed the picks'. Written once.
  */
-export function keepRejudged(opts: KeepOptions): string {
+export function keepRejudged(opts: Omit<KeepOptions, 'group'>): string {
+  if ((opts as KeepOptions).group != null)
+    throw new CannotRun('a rejudge is always the five-group score: it takes no group');
   const picks = readPicks(opts.picksFile);
   if (runParts(picks.run).measuresKey === opts.measuresKey)
     throw new CannotRun(
@@ -186,7 +188,7 @@ export function keepRejudged(opts: KeepOptions): string {
     );
   const path = judgedPathFor(opts.picksFile, opts.measuresKey);
   if (existsSync(path)) throw new CannotRun(`${path} is kept already: it is never written again`);
-  writeJsonGz(path, judgedOf(picks, opts, true));
+  writeJsonGz(path, judgedOf(picks, opts as KeepOptions, true));
   return path;
 }
 

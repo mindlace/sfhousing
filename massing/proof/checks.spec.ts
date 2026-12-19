@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,6 +16,7 @@ import { checkControl, checkDamage, checkToday, partnerCheck, proofCommand } fro
 import { checkPartner } from '../pairs/agreement';
 import { keepJudged, keepRejudged, type JudgedFile } from '../pairs/judged';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
+import { makeSpotSheet } from '../pairs/spot';
 import { newestFinishedPicks } from '../pairs/sets';
 import { openPicks } from '../pairs/server';
 import { pairsFixture, scoresOf } from '../pairs/test-runs';
@@ -411,6 +412,45 @@ describe('check 4 and the judged file', () => {
     expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
     expect(() => partnerCheck(file, TREE)).toThrow(/pair 1's kept shapes are not/);
     expect(picks.pairs).toHaveLength(40);
+  });
+
+  describe('a spot sheet is not a partner check', () => {
+    const sheetIn = (group: number | null, ids = [1]) => {
+      const dir = mkdtempSync(join(tmpdir(), 'massing-sheet-'));
+      const file = makeSpotSheet({
+        dir,
+        pop,
+        run: runs[ids[0]],
+        score: scores[ids[0]],
+        measuresKey: 'measures0',
+        seed: 0,
+        group,
+        commit: COMMIT,
+        made: '2026-12-18',
+        exclude: new Set()
+      });
+      return { dir, file };
+    };
+
+    it('refuses a one-group sheet, saying why', () => {
+      const { dir, file } = sheetIn(2);
+      try {
+        expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
+        expect(() => partnerCheck(file, TREE)).toThrow(/fewer.*one-group/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('refuses a set of fewer than two strategies, saying why', () => {
+      const { dir, file } = sheetIn(null);
+      try {
+        expect(() => partnerCheck(file, TREE)).toThrow(CannotRun);
+        expect(() => partnerCheck(file, TREE)).toThrow(/fewer than two/);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
   });
 
   it('checks the partner against the tree judge when its judged file is kept', () => {

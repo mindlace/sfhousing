@@ -123,10 +123,11 @@ const shuffled = <T>(items: readonly T[], rng: Rng): T[] => {
 };
 
 /**
- * Forty pairs by default (`byBand` gives another plan): for each strategy, 4, 3 and 3 lots from bands 1, 2 and 3 where it gave a valid
- * building of another shape than the real one, on 40 different lots, none already shown to the
- * partner or in `exclude`. Lots are drawn in a seeded order; each strategy has the real building
- * on the left five times and on the right five times; then the 40 are shuffled together.
+ * Pairs by a plan of bands (`byBand`, default `PAIRS_BY_BAND`: 4, 3 and 3 lots from bands 1, 2
+ * and 3, 40 pairs of four strategies): for each strategy, lots where it gave a valid building of
+ * another shape than the real one, on different lots, none already shown to the partner or in
+ * `exclude`. Lots are drawn in a seeded order; each strategy has the real building on the left
+ * for half its pairs and on the right for the rest; then all are shuffled together.
  */
 export function selectPairs(
   runs: StrategyRun[],

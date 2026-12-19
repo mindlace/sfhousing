@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readJsonGz } from '../lib/gz';
 import { judgedPathFor, readJudged, type JudgedFile } from './judged';
@@ -137,10 +137,25 @@ describe('making a spot sheet', () => {
 });
 
 describe('the lots already shown', () => {
-  it('holds every pair of every committed set, the first 40 among them', () => {
+  it('holds every lot of the first 40 pairs and of every sheet in the folders', () => {
+    const first = readPicks(
+      resolve(import.meta.dirname, '../data/picks/2026-12-18-building-boxes.json')
+    );
     const shown = shownLots();
-    expect(shown.size).toBeGreaterThanOrEqual(40);
+    expect(first.pairs).toHaveLength(40);
+    for (const pair of first.pairs) expect(shown.has(pair.lotId)).toBe(true);
     expect(SPOT_DIR).toMatch(/massing\/data\/spot$/);
+    const dir = tempDir();
+    expect(shownLots([dir]).size).toBe(0);
+    const sheet = readPicks(makeSpotSheet(sheetOpts(dir)));
+    expect(shownLots([dir])).toEqual(new Set(sheet.pairs.map((p) => p.lotId)));
+  });
+
+  it('leaves nothing behind when the judged file cannot be kept', () => {
+    const dir = tempDir();
+    const wrong = { ...scores[1], populationKey: 'another' };
+    expect(() => makeSpotSheet({ ...sheetOpts(dir), score: wrong })).toThrow(/score is not/);
+    expect(readdirSync(dir)).toEqual([]);
   });
 });
 
