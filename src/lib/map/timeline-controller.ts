@@ -171,16 +171,16 @@ interface Slice {
   /**
    * A step of an update's hand-over (pre-flight S1): cells removed and the update's lot days (the
    * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes), and on the last step the
-   * update's `complete`. A lot whose cell comes in a later step is held in SimBuildings until that
-   * cell's hand-over, so each lot's days ride with the swap of the mesh that holds it (`hold`);
-   * the last step releases what is left (`release`: lots in no new cell).
+   * update's `complete`. The lot days go in before the first step's cells, held in SimBuildings:
+   * a lot goes with the hand-over of a cell that holds it, on that cell's new op or with its rows
+   * when its shapes are unchanged, so each lot's days change with what draws it. The last step
+   * releases what is left (`release`: lots in no new cell, on a leftover's removal or at once).
    */
   handOver?: {
     removed: readonly string[];
     cells: readonly TimedPackedCell[];
     complete: boolean;
     hides: Hides | null;
-    hold: boolean;
     release: boolean;
   };
   /**
@@ -728,8 +728,8 @@ export class TimelineController {
   /**
    * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, each up to
    * HANDOVER_BYTES_PER_STEP bytes of packed cells (a cell over it alone), so a run's hand-over is
-   * never one long task. The lot days go with the first step; a lot no queued mesh holds yet waits
-   * in SimBuildings for its cell's step. `now`: the first step runs in this call and the rest go to
+   * never one long task. The lot days go in before the first step's cells; a lot no queued mesh
+   * holds waits in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first step runs in this call and the rest go to
    * the front of the queue; otherwise every step queues behind the steps already there.
    */
   private handOver(u: TimelineUpdate, hides: Hides | null, now: boolean): void {
@@ -744,8 +744,7 @@ export class TimelineController {
         cells,
         complete: i === last && u.complete === true,
         hides: i === 0 ? hides : null,
-        hold: i === 0 && last > 0,
-        release: i === last && last > 0
+        release: i === last
       }
     }));
     if (!now) {
@@ -760,9 +759,13 @@ export class TimelineController {
   }
 
   private runHandOver(h: NonNullable<Slice['handOver']>): void {
-    this.applyCells(h.removed, h.cells, h.complete);
-    // After the step's cells (their ops are queued) and, on the last, the leftovers' removals.
-    if (h.hides) this.sim()?.setHides(h.hides, h.hold);
+    this.removeCells(h.removed);
+    // After the removals (a lot they hold rides with them) and before the step's cells: each
+    // held lot then goes with its cell's hand-over, on the cell's new op, or at once with its
+    // rows when the cell's shapes are the same (no op).
+    if (h.hides) this.sim()?.setHides(h.hides, true);
+    this.installCells(h.cells, h.complete);
+    // After the leftovers' removals (`complete`): lots in no new cell.
     if (h.release) this.sim()?.releaseHeld();
   }
 
@@ -771,11 +774,7 @@ export class TimelineController {
    * thins mid-switch), then installs; a `complete` update during a swap ends it, and the swap's
    * leftovers go.
    */
-  private applyCells(
-    removed: readonly string[],
-    cells: readonly TimedPackedCell[],
-    complete: boolean
-  ): void {
+  private removeCells(removed: readonly string[]): void {
     const sim = this.sim();
     for (const id of removed) {
       if (this.swapping) {
@@ -785,6 +784,10 @@ export class TimelineController {
         this.barsDirty = this.halosDirty = true;
       }
     }
+  }
+
+  private installCells(cells: readonly TimedPackedCell[], complete: boolean): void {
+    const sim = this.sim();
     for (const pack of cells) this.install(pack);
     if (complete && this.swapping) {
       for (const id of this.leftover) {

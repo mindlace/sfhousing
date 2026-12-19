@@ -259,10 +259,24 @@ describe('TimelineController stepped hand-over', () => {
   it('steps close at HANDOVER_BYTES_PER_STEP by default', () => {
     expect(HANDOVER_BYTES_PER_STEP).toBe(8 * 1024 * 1024);
     delete deps.handOverBytesPerStep;
+    deps.detached = true; // no SimBuildings: the step split alone, no meshing of MBs
+    const bpp =
+      (handOverBytes(cellWithParts('x', 1001)) - handOverBytes(cellWithParts('x', 1))) / 1000;
+    const fixed = handOverBytes(cellWithParts('x', 1)) - bpp;
+    /** Parts for a cell of about `bytes`. */
+    const partsFor = (bytes: number) => Math.round((bytes - fixed) / bpp);
+    const half = HANDOVER_BYTES_PER_STEP / 2;
     const c = controller();
-    c.apply(update(0, { cells: manyCells(9) }));
-    // The fixture's cells are a few KB: one step.
-    expect(c.debugSnapshot().cells).toBe(9);
+    // Two cells just under half the budget: one step.
+    const under = ['u0', 'u1'].map((id) => cellWithParts(id, partsFor(half - 4096)));
+    c.apply(update(0, { cells: under }));
+    expect(c.debugSnapshot().cells).toBe(2);
+    // Two just over: two steps.
+    const over = ['o0', 'o1'].map((id) => cellWithParts(id, partsFor(half + 4096)));
+    c.apply(update(0, { cells: over }));
+    expect(c.debugSnapshot().cells).toBe(1);
+    deps.flushFrame();
+    expect(c.debugSnapshot().cells).toBe(2);
   });
 
   it('closes a step at handOverBytesPerStep bytes, a cell over it alone', () => {
@@ -365,6 +379,23 @@ describe('TimelineController lot days with the stepped hand-over', () => {
     expect(c.demolished.has(inB)).toBe(true);
     drain(c);
     expect(onMap(deps)).toEqual([A, B].sort());
+  });
+
+  it("an unchanged cell in the first step: its lot's days change in the task its rows do", () => {
+    const c = controller();
+    c.setTime(DAYS.horizon);
+    c.apply(update(0, { cells: [cellOf(A), cellOf(B)] }));
+    drain(c);
+    deps.handOverBytesPerStep = handOverBytes(cellOf(A)); // tl-A alone, then tl-B
+    const posts = deps.posted.length;
+    c.apply(update(0, { cells: [cellOf(A), cellOf(B)], demolish, swap: true, complete: true }));
+    // tl-A's shapes are the same: no new mesh, its rows are written now, and so are its lot days.
+    expect(deps.posted.length).toBe(posts);
+    expect(c.debugSnapshot().cells).toBe(2);
+    expect(c.demolished.has(inA)).toBe(true);
+    expect(c.demolished.has(inB)).toBe(false);
+    deps.flushFrame();
+    expect(c.demolished.has(inB)).toBe(true);
   });
 
   it('a lot in no new cell takes its days with the old cell it leaves (snapshot)', () => {
