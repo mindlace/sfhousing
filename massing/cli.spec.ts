@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +13,9 @@ vi.mock('./population/build', () => ({
   writeSample: vi.fn()
 }));
 
-const { main, picksSets, reportRefusal } = await import('./cli');
+const { main, picksSets, readRuns, reportRefusal } = await import('./cli');
+const { runFileName } = await import('./judge/run-files');
+const { STRATEGIES } = await import('./strategies/registry');
 
 describe('the massing judge command line', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -139,10 +141,30 @@ describe('the massing judge command line', () => {
     err.mockRestore();
   });
 
-  it('exits 2 when --file has no value, or --rejudge goes with another flag it does not know', async () => {
+  it('exits 2 when proof --file has no value', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['proof', '--checks', '4', '--file'])).toBe(2);
-    expect(await main(['pairs', 'keep', '--rejudge', '--fast'])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('--file needs a value');
+    err.mockRestore();
+  });
+
+  it('exits 2 for a pairs keep flag it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['pairs', 'keep', '--rejudge', '--fast'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('pairs keep takes');
+    err.mockRestore();
+  });
+
+  it('names the strategy and its run file when a run is missing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-runs-'));
+    try {
+      expect(() => readRuns(dir)).toThrow(CannotRun);
+      expect(() => readRuns(dir)).toThrow(
+        `no today run for these measures (${runFileName(STRATEGIES[0])} in ${dir}): ` +
+          'run npx tsx massing/cli.ts score'
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

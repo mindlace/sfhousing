@@ -15,6 +15,7 @@ import {
   readJudged,
   type JudgedFile
 } from './judged';
+import { partnerCheck } from '../proof/checks';
 import { judgedForm, massingDigest, type PicksFile } from './select';
 import { openPicks, readPicks } from './server';
 import { pairsFixture, scoresOf, simulatedOn } from './test-runs';
@@ -225,9 +226,29 @@ describe('a set judged again under other measures', () => {
     expect(() => readJudged(wrong, picks, file)).toThrow(CannotRun);
   });
 
-  it('names a one-group run by its group', () => {
+  it("leaves the picks and the set's own judged file as they were", () => {
+    const { file } = newSet();
+    const own = keep(file);
+    const before = [readFileSync(file), readFileSync(own)];
+    rejudge(file);
+    expect(readFileSync(file).equals(before[0])).toBe(true);
+    expect(readFileSync(own).equals(before[1])).toBe(true);
+  });
+
+  it("refuses the set's own measures as a rejudge", () => {
+    const { file } = newSet();
+    expect(() => rejudge(file, { measuresKey: MEASURES_KEY })).toThrow(/own judge/);
+    expect(existsSync(judgedPathFor(file, MEASURES_KEY))).toBe(false);
+  });
+
+  it('refuses a rejudged file of a one-group run', () => {
     const { file, picks } = newSet();
-    const path = rejudge(file, { group: 2 });
-    expect(readJudged(path, picks, file).run).toBe(`${pop.key}-feedf00d-0-g2`);
+    const path = rejudge(file);
+    const judged = readJsonGz<JudgedFile>(path);
+    writeJsonGz(path, { ...judged, run: `${judged.run}-g2` });
+    expect(() => readJudged(path, picks, file)).toThrow(CannotRun);
+    expect(() => partnerCheck(file, { populationKey: pop.key, measuresKey: 'feedf00d' })).toThrow(
+      CannotRun
+    );
   });
 });

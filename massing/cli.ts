@@ -289,13 +289,13 @@ function treeCommit(): string {
 }
 
 /** The seed-0 runs of the tree's judge and their scores, from the run files `score` wrote. */
-function readRuns(run: string): { runs: StrategyRun[]; scores: StrategyScore[] } {
-  const runsDir = join(massingCacheDir(), 'runs', run);
+export function readRuns(runsDir: string): { runs: StrategyRun[]; scores: StrategyScore[] } {
   const files = STRATEGIES.map((strategy) => {
     const path = join(runsDir, runFileName(strategy));
     if (!existsSync(path))
       throw new CannotRun(
-        `no ${strategy.id} run for these measures: run npx tsx massing/cli.ts score`
+        `no ${strategy.id} run for these measures (${runFileName(strategy)} in ${runsDir}): ` +
+          'run npx tsx massing/cli.ts score'
       );
     return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
   });
@@ -329,7 +329,11 @@ function keep(flags: string[]): number {
   const keepFile = rejudge ? keepRejudged : keepJudged;
   // a rejudge reads the tree's own seed-0 runs; the first judge's file reads the picks' runs
   const { runs, scores } = readRuns(
-    rejudge ? runsDirName(pop.key, measuresKey(), PAIRS_RUN_SEED) : readPicks(file).run
+    join(
+      massingCacheDir(),
+      'runs',
+      rejudge ? runsDirName(pop.key, measuresKey(), PAIRS_RUN_SEED) : readPicks(file).run
+    )
   );
   const path = keepFile({
     picksFile: file,
@@ -376,7 +380,7 @@ async function pairs(flags: string[]): Promise<number> {
   }
   const pop = loadTreePopulation();
   const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
-  const { runs, scores } = readRuns(run);
+  const { runs, scores } = readRuns(join(massingCacheDir(), 'runs', run));
   const sets = picksSets(PICKS_DIR);
   const made = new Date().toISOString().slice(0, 10);
   if (!file) file = !fresh && sets.length ? sets[sets.length - 1] : newPicksPath(PICKS_DIR, made);
