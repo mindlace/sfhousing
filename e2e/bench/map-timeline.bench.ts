@@ -850,10 +850,11 @@ for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
 // SFH_BENCH_DATASET) installed at the record's date over the Mission, update and looks in one
 // task as the page sends them; from that frame until SimBuildings holds every cell and has
 // drained, the same watch as the run swap's. SimMap runs the update in a later task, so its
-// `applyMs` is the call alone; the longest long task is the install's own time (pre-flight S1). Held to no frame over the 50 ms slice bar but the
-// one deck builds the looks' layers in, which the history scale perf spec accepts once at load
-// (up to 150 ms, `LOOKS_FRAME_MS`): the line names it.
-/** The one install frame allowed past the slice bar: deck's build of the looks' layers. */
+// `applyMs` is the call alone; the longest long task is the install's own time (pre-flight S1). Held to no frame over the 50 ms slice bar but
+// one install frame, which the history scale perf spec accepts once at load (up to 150 ms,
+// `LOOKS_FRAME_MS`): the line names it. Its cause is not yet timed apart (deleting deck's
+// sand, slab and stalled-floor sublayers did not remove it).
+/** The one install frame allowed past the slice bar; its cause is not yet timed apart. */
 const LOOKS_FRAME_MS = 150;
 
 test('bench:map: history install', async ({ page }) => {
