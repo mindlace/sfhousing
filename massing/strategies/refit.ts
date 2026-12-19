@@ -169,6 +169,7 @@ export function refitOnto(
  */
 export const refit: Strategy = {
   id: 'refit',
+  version: 1,
   name: 'A whole real building refitted',
   run(input) {
     const pick = pickSource(input);

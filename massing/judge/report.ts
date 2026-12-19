@@ -1,13 +1,22 @@
 import { ERAS, type Population } from '../population/types';
 import { blockInterval, type Interval } from './bootstrap';
 import type { JudgeRow } from './forest';
-import { compare, LARGER_BANDS, meanOfBands, type StrategyScore } from './score';
+import {
+  compare,
+  HEAVY_TRIANGLES,
+  LARGER_BANDS,
+  meanOfBands,
+  sameGroups,
+  type StrategyScore
+} from './score';
 
 /** A band resting on fewer pairs than this is marked wide. */
 const FEW_PAIRS = 100;
 const BAND_NAMES = ['under 500 m²', '500 to 3,000 m²', '3,000 to 10,000 m²', '10,000 m² or more'];
 
 const count = (value: number): string => value.toLocaleString('en-US');
+/** A count a score kept before it was counted does not have: '–'. */
+const counted = (value: number | undefined): string => (value === undefined ? '–' : count(value));
 const two = (value: number): string => (Number.isFinite(value) ? value.toFixed(2) : '–');
 const range = (interval: Interval): string =>
   Number.isFinite(interval.low) ? `${two(interval.low)} to ${two(interval.high)}` : 'no pairs';
@@ -82,8 +91,12 @@ export function reportMarkdown(
     if (score.detail !== pop.detail)
       throw new Error(`${score.strategy} was scored at detail ${score.detail}`);
   }
+  const groups = sameGroups(all);
+  const whole = groups.length === 5;
   const lines: string[] = [
-    '# Massing judge report',
+    whole
+      ? '# Massing judge report'
+      : `# Massing judge report, ${groups.length === 1 ? 'group' : 'groups'} ${groups.join(', ')}`,
     '',
     `Source \`${pop.source}\`, detail \`${pop.detail}\`, population \`${pop.key}\`.`,
     '',
@@ -165,7 +178,8 @@ export function reportMarkdown(
     '## Guards',
     '',
     'Real counts are the hidden real buildings of the lots that gave a building, under the same ' +
-      'test. Lots that gave nothing, or whose solids the judge could not read, are dropped whole.',
+      'test. A lot that gave nothing, or whose solids the judge could not read, counts as told ' +
+      'apart for certain.',
     '',
     row([
       'Strategy',
@@ -185,10 +199,12 @@ export function reportMarkdown(
       'Over 128 corners',
       'Staircases',
       'Real',
+      "One-height ground per home over the band's real maximum",
+      'Real',
       'Median ms',
       'Slowest ms'
     ]),
-    row(['---', ...Array.from({ length: 18 }, () => '---:')])
+    row(['---', ...Array.from({ length: 20 }, () => '---:')])
   );
   for (const score of scores) {
     const g = score.guards;
@@ -211,6 +227,8 @@ export function reportMarkdown(
         count(g.overCorners),
         count(g.staircases),
         count(g.realStaircases),
+        counted(g.oneHeightOver),
+        counted(g.realOneHeightOver),
         g.medianMs.toFixed(1),
         g.slowestMs.toFixed(1)
       ])
@@ -226,6 +244,15 @@ export function reportMarkdown(
         `Invalid lots of ${score.strategy} by reason: ` +
           reasons.map(([reason, n]) => `${reason} ${count(n)}`).join('; ') +
           '.',
+        ''
+      );
+  }
+  for (const score of scores) {
+    const t = score.guards.triangles;
+    if (t)
+      lines.push(
+        `Triangles of ${score.strategy}: median ${count(t.median)}, most ${count(t.max)}, ` +
+          `${count(t.heavy)} over ${count(HEAVY_TRIANGLES)}, ${count(t.open)} open.`,
         ''
       );
   }

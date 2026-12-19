@@ -1,0 +1,249 @@
+{
+  "set": "picks/2026-12-18-building-boxes.json",
+  "pairsDigest": "e3444c8cae33797693515ec5ccfef70f88601ca6734d659b3fe2d9ba3775303e",
+  "reader": "opus-1",
+  "model": "claude-opus-5-5",
+  "read": "2026-12-19T07:30:37.632Z",
+  "picks": [
+    {
+      "pair": "pair-1",
+      "choice": "right",
+      "cue": "irregular rear edge",
+      "reason": "The rear edge steps unevenly and the light wells sit off-centre; the left has paired notches set evenly, as a generator would place them."
+    },
+    {
+      "pair": "pair-2",
+      "choice": "right",
+      "cue": "detached rear block",
+      "reason": "It has a separate rear building and a ragged join; the left is one long bar with even light wells."
+    },
+    {
+      "pair": "pair-3",
+      "choice": "left",
+      "cue": "chamfered corner",
+      "reason": "An angled wall that runs past the dashed lot line reads as a surveyed footprint; the right is a plain box with one notch."
+    },
+    {
+      "pair": "pair-4",
+      "choice": "right",
+      "cue": "small rear jogs",
+      "reason": "The rear edge has small irregular steps; the left has a clean V-notch on its axis."
+    },
+    {
+      "pair": "pair-5",
+      "choice": "right",
+      "cue": "ragged side edge",
+      "reason": "One side wall is jagged, like traced data; the left has paired light wells on its axis."
+    },
+    {
+      "pair": "pair-6",
+      "choice": "left",
+      "cue": "jagged courtyard",
+      "reason": "The inner court outline is noisy and irregular; the right is a plain extruded slab."
+    },
+    {
+      "pair": "pair-7",
+      "choice": "left",
+      "cue": "single tiny notch",
+      "reason": "A plain bar with one small rear jog that lines up with the neighbour; the right's front bar plus two rear blocks looks assembled from parts."
+    },
+    {
+      "pair": "pair-8",
+      "choice": "right",
+      "cue": "striated court ring",
+      "reason": "The courtyard ring has the same fine vertical striations as the neighbour, which suggests both come from the same LiDAR source."
+    },
+    {
+      "pair": "pair-9",
+      "choice": "left",
+      "cue": "offset side jogs",
+      "reason": "The side steps are uneven and lie along the neighbour's wall; the right is a narrow bar with a single slot."
+    },
+    {
+      "pair": "pair-10",
+      "choice": "left",
+      "cue": "bay fluting",
+      "reason": "The street wall has repeated bays and the rear outline is irregular; the right is a plain box."
+    },
+    {
+      "pair": "pair-11",
+      "choice": "left",
+      "cue": "multi-part mass",
+      "reason": "Several wings meet at different angles with small jogs; the right is one swollen slab with an odd penthouse."
+    },
+    {
+      "pair": "pair-12",
+      "choice": "left",
+      "cue": "irregular wings",
+      "reason": "An uneven footprint with a stair-tower bump; the right is two clean boxes."
+    },
+    {
+      "pair": "pair-13",
+      "choice": "right",
+      "cue": "jagged rear court",
+      "reason": "The rear outline is noisy and has bays at the front; the left is a plain slab."
+    },
+    {
+      "pair": "pair-14",
+      "choice": "left",
+      "cue": "scattered odd structures",
+      "reason": "Buildings of uneven shape and size, and small sheds; the right is uniform boxes in a row."
+    },
+    {
+      "pair": "pair-15",
+      "choice": "right",
+      "cue": "two wings, bays",
+      "reason": "The front has bay fluting and the edges are noisy; the left is one flat slab."
+    },
+    {
+      "pair": "pair-16",
+      "choice": "right",
+      "cue": "chamfered tower",
+      "reason": "The rear tower has a clipped corner and the mass is split; low confidence, both look plausible."
+    },
+    {
+      "pair": "pair-17",
+      "choice": "right",
+      "cue": "slot matches neighbour",
+      "reason": "The narrow slot lines up with the neighbour's light well; the left is a short mass with a single notch."
+    },
+    {
+      "pair": "pair-18",
+      "choice": "right",
+      "cue": "ragged roof outline",
+      "reason": "Noisy step lines and a jagged penthouse on a podium; the left is a bar with two clean fins."
+    },
+    {
+      "pair": "pair-19",
+      "choice": "right",
+      "cue": "side jogs",
+      "reason": "Small uneven setbacks along both sides; the left is a plain box."
+    },
+    {
+      "pair": "pair-20",
+      "choice": "right",
+      "cue": "noisy penthouse edge",
+      "reason": "The rooftop outlines are wavy, like LiDAR noise; the left's roof detail is cleaner."
+    },
+    {
+      "pair": "pair-21",
+      "choice": "cant-tell",
+      "cue": "plain boxes",
+      "reason": "Both are simple extruded rectangles that differ only in depth."
+    },
+    {
+      "pair": "pair-22",
+      "choice": "left",
+      "cue": "jogs follow neighbours",
+      "reason": "Small steps track the adjoining walls; the right has generated-looking square light wells."
+    },
+    {
+      "pair": "pair-23",
+      "choice": "right",
+      "cue": "tower plus odd parts",
+      "reason": "A tall tower with an irregular podium and a jagged rooftop; the left is a stepped box."
+    },
+    {
+      "pair": "pair-24",
+      "choice": "left",
+      "cue": "bay window",
+      "reason": "The front has bays and a single side notch; the right is a plain bar."
+    },
+    {
+      "pair": "pair-25",
+      "choice": "right",
+      "cue": "stepped heights",
+      "reason": "Several heights and small irregular corners; low confidence, since the left's rooftop box is also jagged."
+    },
+    {
+      "pair": "pair-26",
+      "choice": "left",
+      "cue": "noisy court ring",
+      "reason": "The courtyard edges have fine irregular jogs; the right's slabs are arranged too regularly."
+    },
+    {
+      "pair": "pair-27",
+      "choice": "right",
+      "cue": "ragged rooftop",
+      "reason": "Several heights and wavy roof outlines; the left is a plain cube."
+    },
+    {
+      "pair": "pair-28",
+      "choice": "left",
+      "cue": "noisy upper mass",
+      "reason": "The upper floors' outline is ragged, like traced data; the right is a smooth box with a rounded corner."
+    },
+    {
+      "pair": "pair-29",
+      "choice": "right",
+      "cue": "bay jogs everywhere",
+      "reason": "Every block has irregular bay-like projections; the left's wings are clean and blocky."
+    },
+    {
+      "pair": "pair-30",
+      "choice": "left",
+      "cue": "bay front",
+      "reason": "The front has bays and a side step; the right is a plain bar."
+    },
+    {
+      "pair": "pair-31",
+      "choice": "right",
+      "cue": "jagged penthouse",
+      "reason": "A wavy, noisy rooftop mass; the left is a clean generated tower on a podium."
+    },
+    {
+      "pair": "pair-32",
+      "choice": "left",
+      "cue": "rooftop box, sliver",
+      "reason": "A chamfered stair box and a thin rear sliver look like odd real details; the right is a clean L."
+    },
+    {
+      "pair": "pair-33",
+      "choice": "left",
+      "cue": "rear jog",
+      "reason": "A small step at the rear edge follows the neighbour; the right is a set-back box."
+    },
+    {
+      "pair": "pair-34",
+      "choice": "left",
+      "cue": "single slot",
+      "reason": "One light well with a doubled wall; the right has the paired, evenly placed notches of a generator."
+    },
+    {
+      "pair": "pair-35",
+      "choice": "right",
+      "cue": "ragged mass",
+      "reason": "It covers the whole lot and has noisy rooftop outlines; the left is separate boxes."
+    },
+    {
+      "pair": "pair-36",
+      "choice": "right",
+      "cue": "tiny rear jog",
+      "reason": "It fills the lot width and has a small irregular step; the left is a set-back plain box."
+    },
+    {
+      "pair": "pair-37",
+      "choice": "left",
+      "cue": "rear cottage",
+      "reason": "A front bar with a separate rear structure, typical of SF lots; low confidence."
+    },
+    {
+      "pair": "pair-38",
+      "choice": "left",
+      "cue": "bay window",
+      "reason": "The front has a fluted bay and a small rear jog; the right's notch reads as generated."
+    },
+    {
+      "pair": "pair-39",
+      "choice": "left",
+      "cue": "noisy penthouse",
+      "reason": "The roof outlines are wavy and the side has fins; the right is a plain bar with a notch."
+    },
+    {
+      "pair": "pair-40",
+      "choice": "right",
+      "cue": "bays and notches",
+      "reason": "A fluted bay front and irregular side notches; the left is a plain box."
+    }
+  ]
+}

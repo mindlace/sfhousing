@@ -5,18 +5,36 @@ import type { Strategy } from '../strategies/types';
 import { rect, syntheticPopulation } from '../test/fixtures';
 import { homesWanted } from './fitted';
 import { foldsOf } from './folds';
-import { runStrategy } from './run';
+import { foldsFor, runStrategy } from './run';
 import { scoreRun } from './score';
 
 const pop = syntheticPopulation();
 
 describe('runStrategy', () => {
+  it('runs only the groups asked for', () => {
+    const copyLike: Strategy = {
+      id: 'copy-like',
+      name: 'copy-like',
+      version: 1,
+      run: ({ lot }) => ({
+        solids: [{ ring: lot.outer, bottomM: 0, topM: 3 * STORY_M, stories: 3 }],
+        sources: []
+      })
+    };
+    const run = runStrategy(pop, copyLike, 0, { groups: [0] });
+    const hidden0 = foldsFor(pop)[0].hidden.map((b) => b.id);
+    expect(run.lots.map((l) => l.lotId)).toEqual(hidden0);
+    expect(run.groups).toEqual([0]);
+    expect(runStrategy(pop, copyLike, 0).groups).toEqual([0, 1, 2, 3, 4]);
+  });
+
   it("counts a throwing strategy's lot as nothing and keeps scoring the rest", () => {
     const seen = new Map<string, { homes: number; seed: number }>();
     // every tenth lot throws, every tenth from the fifth returns nothing, the rest are slabs
     const flaky: Strategy = {
       id: 'flaky',
       name: 'flaky',
+      version: 1,
       run: ({ lot, homes, seed }) => {
         seen.set(lot.id, { homes, seed });
         const k = Number(lot.id.slice(1));
@@ -59,18 +77,19 @@ describe('runStrategy', () => {
 
     const score = scoreRun(pop, run);
     expect(score.guards).toMatchObject({ lots: 300, nothing: 60, errors: 30, invalid: 0 });
-    // a lot that gave nothing is dropped whole, real and simulated
-    expect(score.rows).toHaveLength(2 * 240);
-    const ids = new Set(score.rows.map((row) => row.id));
-    expect(ids.has('L0010')).toBe(false);
-    expect(ids.has('L0015')).toBe(false);
-    expect(ids.has('L0011')).toBe(true);
-    expect(score.rows.filter((row) => row.label === 1)).toHaveLength(240);
+    // a lot that gave nothing keeps both rows, the simulated one marked
+    expect(score.rows).toHaveLength(2 * 300);
+    const marked = new Set(score.rows.filter((row) => row.nothing).map((row) => row.id));
+    expect(marked.size).toBe(60);
+    expect(marked.has('L0010')).toBe(true);
+    expect(marked.has('L0015')).toBe(true);
+    expect(marked.has('L0011')).toBe(false);
+    expect(score.rows.filter((row) => row.label === 1 && !row.nothing)).toHaveLength(240);
     expect(score.tellingApart.headline.estimate).toBeGreaterThan(0.9);
   });
 
   it('refuses a run of another population', () => {
-    const run = runStrategy(pop, { id: 'none', name: 'none', run: () => null }, 1);
+    const run = runStrategy(pop, { id: 'none', name: 'none', version: 1, run: () => null }, 1);
     expect(() => scoreRun({ ...pop, key: 'another' }, run)).toThrow(/population/);
   });
 
@@ -79,6 +98,7 @@ describe('runStrategy', () => {
     const odd: Strategy = {
       id: 'odd',
       name: 'odd',
+      version: 1,
       run: ({ lot }) => {
         const k = Number(lot.id.slice(1));
         const solid = { ring: lot.outer, bottomM: 0, topM: 3 * STORY_M, stories: 3 };
@@ -106,8 +126,8 @@ describe('runStrategy', () => {
     expect(failed.output).not.toBeNull();
     const score = scoreRun(pop, run);
     expect(score.guards).toMatchObject({ lots: 300, nothing: 0, errors: 0, invalid: 30 });
-    expect(score.rows).toHaveLength(2 * 270);
-    expect(new Set(score.rows.map((row) => row.id)).has('L0010')).toBe(false);
+    expect(score.rows).toHaveLength(2 * 300);
+    expect(score.rows.some((row) => row.id === 'L0010' && row.nothing)).toBe(true);
   });
 
   it('counts the real side of the guards over the lots the simulated side counts', () => {
@@ -115,6 +135,7 @@ describe('runStrategy', () => {
     const half: Strategy = {
       id: 'half',
       name: 'half',
+      version: 1,
       run: ({ lot }) =>
         Number(lot.id.slice(1)) % 2
           ? null

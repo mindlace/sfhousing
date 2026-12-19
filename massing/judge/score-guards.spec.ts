@@ -1,11 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Pt } from '../geom/frame';
 import { STORY_M } from '../geom/massing';
 import type { Strategy } from '../strategies/types';
 import { syntheticPopulation } from '../test/fixtures';
 import { reportMarkdown } from './report';
 import { runStrategy } from './run';
-import { scoreRun } from './score';
+import { scoreRun, type StrategyScore } from './score';
+import type { Population } from '../population/types';
 
 /** A solid this tall marks the lot whose guard check throws. */
 const ODD_TOP_M = 77 * STORY_M;
@@ -23,11 +24,14 @@ vi.mock('../geom/clean', async (importOriginal) => {
 });
 
 describe('scoreRun on solids its guards cannot read', () => {
-  it('counts the lot as invalid with its message and keeps scoring the rest', () => {
-    const pop = syntheticPopulation();
+  let pop: Population;
+  let score: StrategyScore;
+  beforeAll(() => {
+    pop = syntheticPopulation();
     const odd: Strategy = {
       id: 'odd',
       name: 'odd',
+      version: 1,
       run: ({ lot }) => {
         const stories = lot.id === 'L0013' || lot.id === 'L0042' ? 77 : 3;
         // L0020's solid runs 5 m past the lot's front: invalid, but still read
@@ -38,15 +42,22 @@ describe('scoreRun on solids its guards cannot read', () => {
         };
       }
     };
-    const score = scoreRun(pop, runStrategy(pop, odd, 0));
+    score = scoreRun(pop, runStrategy(pop, odd, 0));
+  });
+
+  it('counts the lot as invalid with its message', () => {
     expect(score.guards.invalid).toBe(3);
     expect(score.guards.judgeFailures).toBe(2);
     expect(score.guards.invalidReasons).toEqual({
       'odd solid at 238.7 m': 2,
       'a solid outside the lot': 1
     });
-    expect(score.rows).toHaveLength(2 * 298);
-    expect(score.rows.some((r) => r.id === 'L0013')).toBe(false);
+  });
+
+  it('counts the unread ones as told apart for certain', () => {
+    expect(score.rows).toHaveLength(2 * 300);
+    // the two lots the judge could not read stay, as told apart for certain
+    expect(score.rows.filter((r) => r.nothing).map((r) => r.id)).toEqual(['L0013', 'L0042']);
     expect(reportMarkdown([score], pop)).toContain(
       'Invalid lots of odd by reason: odd solid at 238.7 m 2; a solid outside the lot 1.'
     );

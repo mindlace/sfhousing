@@ -1,38 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PATHS } from '../pipeline/lib/version';
 import { importsOf as importsOfIn } from '../reference/lib/imports';
-
-const repoRoot = resolve(__dirname, '..');
-
-const posix = (p: string): string => p.split(sep).join('/');
+import { repoRoot, sameFile, tsFilesUnder, under } from './test/walk';
 
 /** Every .ts file under the roots; the walks of pipeline/ skip its cache and output. */
-function filesUnder(roots: string[]): string[] {
-  const found: string[] = [];
-  const walk = (dir: string): void => {
-    for (const name of readdirSync(dir)) {
-      const full = join(dir, name);
-      const rel = posix(relative(repoRoot, full));
-      if (name === 'node_modules') continue;
-      if (rel === 'pipeline/.cache' || rel === 'pipeline/out') continue;
-      if (statSync(full).isDirectory()) walk(full);
-      else if (name.endsWith('.ts')) found.push(rel);
-    }
-  };
-  for (const r of roots) walk(join(repoRoot, r));
-  return found;
-}
+const filesUnder = (roots: string[]): string[] => roots.flatMap(tsFilesUnder);
 
 const importsOf = (rel: string, text?: string): string[] => importsOfIn(repoRoot, rel, text);
-
-const under = (target: string, dir: string): boolean =>
-  target === dir || target.startsWith(dir + '/');
-
-const sameFile = (target: string, file: string): boolean =>
-  target === file || target === file.replace(/\.ts$/, '');
 
 const FROM_SRC_DIRS = ['src/lib/generator', 'src/lib/sim/choice'];
 const FROM_SRC_FILES = ['src/lib/data/parcel.ts', 'src/lib/plan/types.ts'];
@@ -51,7 +26,9 @@ function allowed(target: string, isSpec: boolean): boolean {
   if (FROM_SRC_FILES.concat(FROM_PIPELINE_FILES).some((f) => sameFile(target, f))) return true;
   return (
     isSpec &&
-    (sameFile(target, 'pipeline/lib/version.ts') || sameFile(target, 'reference/lib/imports.ts'))
+    (sameFile(target, 'pipeline/lib/version.ts') ||
+      sameFile(target, 'reference/lib/imports.ts') ||
+      sameFile(target, 'src/lib/map/mesh/glb.ts'))
   );
 }
 
@@ -94,6 +71,19 @@ describe("the massing judge's boundaries", () => {
     expect(from('../src/lib/generator/forms')).toEqual([]);
     expect(from('../src/lib/sim/choice/options')).toEqual([]);
     expect(from('../pipeline/lib/duck')).toEqual([]);
+  });
+
+  it("lets a spec, never other code, read the map's glb reader", () => {
+    const q = (spec: string) => `'${spec}'`;
+    const text = 'import { a } from ' + q('../../src/lib/map/mesh/glb');
+    expect(offending(['massing/mesh/x.spec.ts'], text)).toEqual([]);
+    expect(offending(['massing/mesh/x.ts'], text)).toEqual([
+      'massing/mesh/x.ts -> src/lib/map/mesh/glb'
+    ]);
+    const other = 'import { a } from ' + q('../../src/lib/map/mesh/lot-control');
+    expect(offending(['massing/mesh/x.spec.ts'], other)).toEqual([
+      'massing/mesh/x.spec.ts -> src/lib/map/mesh/lot-control'
+    ]);
   });
 
   it('holds no image under massing/', () => {

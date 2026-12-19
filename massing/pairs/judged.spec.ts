@@ -6,13 +6,16 @@ import type { StrategyRun } from '../judge/run';
 import { CannotRun } from '../lib/cannot-run';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
 import {
-  judgedPath,
+  judgedPathFor,
   judgedScores,
   keepJudged,
+  keepRejudged,
+  treeJudgedPath,
   openPicksKept,
   readJudged,
   type JudgedFile
 } from './judged';
+import { partnerCheck } from '../proof/checks';
 import { judgedForm, massingDigest, type PicksFile } from './select';
 import { openPicks, readPicks } from './server';
 import { pairsFixture, scoresOf, simulatedOn } from './test-runs';
@@ -57,7 +60,7 @@ describe('the shapes the partner judged', () => {
     const { file, picks } = newSet();
     const path = keep(file);
     expect(path).toBe(file.replace(/\.json$/, '.judged.json.gz'));
-    expect(judgedPath(file)).toBe(path);
+    expect(judgedPathFor(file)).toBe(path);
     const judged = readJsonGz<JudgedFile>(path);
     expect(judged.pairs).toHaveLength(40);
     for (const [k, pair] of picks.pairs.entries()) {
@@ -126,7 +129,7 @@ describe('the shapes the partner judged', () => {
         'the judged file is written only from the run files the picks were made on'
     );
     for (const pair of picks.pairs) expect(message).not.toContain(pair.lotId);
-    expect(existsSync(judgedPath(file))).toBe(false);
+    expect(existsSync(judgedPathFor(file))).toBe(false);
   });
 
   it('refuses when the picks were made on runs of other measures', () => {
@@ -162,11 +165,97 @@ describe('the shapes the partner judged', () => {
     const file = join(dir, `${MADE}-building-boxes.json`);
     const opts = { pop, runs, scores, measuresKey: MEASURES_KEY, seed: SEED, commit: COMMIT };
     const made = openPicksKept({ ...opts, file, run: RUN, made: MADE, pairsSeed: 0 });
-    expect(readJudged(judgedPath(file), made, file).commit).toBe(COMMIT);
+    expect(readJudged(judgedPathFor(file), made, file).commit).toBe(COMMIT);
     // an older set with no judged file opens and gains none
     const older = join(dir, '2026-12-17-building-boxes.json');
     writeFileSync(older, JSON.stringify(readPicks(file)));
     openPicksKept({ ...opts, file: older, run: RUN, made: MADE, pairsSeed: 0 });
-    expect(existsSync(judgedPath(older))).toBe(false);
+    expect(existsSync(judgedPathFor(older))).toBe(false);
+  });
+});
+
+describe('a set judged again under other measures', () => {
+  const rescored = scores.map((score) => ({ ...score, scores: score.scores.map((v) => v / 2) }));
+  const rejudge = (file: string, over: Partial<Parameters<typeof keepRejudged>[0]> = {}) =>
+    keepRejudged({
+      picksFile: file,
+      pop,
+      runs,
+      scores: rescored,
+      measuresKey: 'feedf00d',
+      seed: SEED,
+      commit: COMMIT,
+      ...over
+    });
+
+  it('refuses a group: a rejudge is always the five-group score', () => {
+    const { file } = newSet();
+    keep(file);
+    expect(() => rejudge(file, { group: 2 } as never)).toThrow(/five-group/);
+    expect(existsSync(judgedPathFor(file, 'feedf00d'))).toBe(false);
+  });
+
+  it('judges a set again under other measures beside its own file', () => {
+    const { file } = newSet();
+    keep(file);
+    const path = rejudge(file);
+    expect(path).toBe(judgedPathFor(file, 'feedf00d'));
+    expect(path).toBe(file.replace(/\.json$/, '.judged-feedf00d.json.gz'));
+    const judged = readJudged(path, readPicks(file), file);
+    expect(judged.measuresKey).toBe('feedf00d');
+    expect(judged.run).toBe(`${pop.key}-feedf00d-0`);
+    expect(Array.from(judged.scores[0].scores)).toEqual(Array.from(rescored[0].scores));
+    expect(treeJudgedPath(file, 'feedf00d')).toBe(path);
+    expect(treeJudgedPath(file, 'other')).toBe(judgedPathFor(file));
+  });
+
+  it('refuses a rejudge whose runs give other forms, or one already kept', () => {
+    const { file } = newSet();
+    const changed = runs.map((run, index) =>
+      run.strategy === 'parts'
+        ? {
+            ...run,
+            lots: run.lots.map((l) => ({ ...l, massing: simulatedOn(l.massing!, index + 5) }))
+          }
+        : run
+    );
+    expect(() => rejudge(file, { runs: changed })).toThrow(CannotRun);
+    expect(() => rejudge(file, { seed: 3 })).toThrow(CannotRun);
+    rejudge(file);
+    expect(() => rejudge(file)).toThrow(/kept already/);
+  });
+
+  it('refuses a rejudged file named for other measures than it holds', () => {
+    const { file, picks } = newSet();
+    const path = rejudge(file);
+    const wrong = judgedPathFor(file, 'badc0de0');
+    writeJsonGz(wrong, readJsonGz<JudgedFile>(path));
+    expect(() => readJudged(wrong, picks, file)).toThrow(CannotRun);
+  });
+
+  it("leaves the picks and the set's own judged file as they were", () => {
+    const { file } = newSet();
+    const own = keep(file);
+    const before = [readFileSync(file), readFileSync(own)];
+    rejudge(file);
+    expect(readFileSync(file).equals(before[0])).toBe(true);
+    expect(readFileSync(own).equals(before[1])).toBe(true);
+  });
+
+  it("refuses the set's own measures as a rejudge", () => {
+    const { file } = newSet();
+    expect(() => rejudge(file, { measuresKey: MEASURES_KEY })).toThrow(/own judge/);
+    expect(existsSync(judgedPathFor(file, MEASURES_KEY))).toBe(false);
+  });
+
+  it('refuses a rejudged file of a one-group run', () => {
+    const { file, picks } = newSet();
+    const path = rejudge(file);
+    const judged = readJsonGz<JudgedFile>(path);
+    writeJsonGz(path, { ...judged, run: `${judged.run}-g2` });
+    expect(() => readJudged(path, picks, file)).toThrow(CannotRun);
+    expect(() => partnerCheck(file, { populationKey: pop.key, measuresKey: 'feedf00d' })).toThrow(
+      CannotRun
+    );
   });
 });

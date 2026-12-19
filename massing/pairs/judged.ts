@@ -3,11 +3,12 @@ import { basename } from 'node:path';
 import type { Massing } from '../geom/massing';
 import type { JudgeRow } from '../judge/forest';
 import type { StrategyRun } from '../judge/run';
+import { runsDirName } from '../judge/run-files';
 import type { RowScores } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
 import type { Lot, Population, ShapeSource } from '../population/types';
-import { massingDigest, pairForms, type PicksFile } from './select';
+import { massingDigest, pairForms, type BandPlan, type PicksFile } from './select';
 import { openPicks, readPicks, staleStrategies } from './server';
 
 /** One pair as the partner judged it: both forms as drawn before smoothing, its lot and homes. */
@@ -29,6 +30,8 @@ export interface JudgedScore {
   populationKey: string;
   rows: Omit<JudgeRow, 'x'>[];
   scores: number[];
+  /** The hidden groups scored; absent in a file written before groups were recorded: all five. */
+  groups?: number[];
 }
 
 /** The shapes a set of picks was made on and the judge's scores of their runs, kept with it. */
@@ -48,9 +51,22 @@ export interface JudgedFile {
   scores: JudgedScore[];
 }
 
-/** `<set>.judged.json.gz` beside `<set>.json`. */
-export const judgedPath = (picksFile: string): string =>
-  picksFile.replace(/\.json$/, '.judged.json.gz');
+/**
+ * No key: `<set>.judged.json.gz` beside `<set>.json` (the set's own); a key:
+ * `<set>.judged-<measures key>.json.gz`.
+ */
+export function judgedPathFor(picksFile: string, measuresKey?: string): string {
+  return picksFile.replace(
+    /\.json$/,
+    measuresKey === undefined ? '.judged.json.gz' : `.judged-${measuresKey}.json.gz`
+  );
+}
+
+/** The judged file of the tree's measures key when it exists, else the set's own. */
+export function treeJudgedPath(picksFile: string, measuresKey: string): string {
+  const rejudged = judgedPathFor(picksFile, measuresKey);
+  return existsSync(rejudged) ? rejudged : judgedPathFor(picksFile);
+}
 
 interface KeepOptions {
   picksFile: string;
@@ -60,17 +76,33 @@ interface KeepOptions {
   scores: RowScores[];
   measuresKey: string;
   seed: number;
+  /** The one hidden group the runs were scored on; absent or null: all five. */
+  group?: number | null;
   commit: string;
+}
+
+/** The population key and seed a picks file's run name holds: `<pop>-<measures>-<seed>`. */
+function runParts(run: string): { populationKey: string; measuresKey: string; seed: number } {
+  const match = /^(.+)-([^-]+)-(\d+)$/.exec(run);
+  if (!match) throw new CannotRun(`the picks' run ${run} is not <population>-<measures>-<seed>`);
+  return { populationKey: match[1], measuresKey: match[2], seed: Number(match[3]) };
 }
 
 /**
  * The judged file of a set of picks, from the runs and scores they were made on. Refused when
  * the picks were made on other runs or when any pair's form is not the one its digest names.
  */
-function judgedOf(picks: PicksFile, opts: KeepOptions): JudgedFile {
+function judgedOf(picks: PicksFile, opts: KeepOptions, rejudged = false): JudgedFile {
   const { pop, runs } = opts;
-  const run = `${pop.key}-${opts.measuresKey}-${opts.seed}`;
-  if (picks.run !== run)
+  const run = runsDirName(pop.key, opts.measuresKey, opts.seed, opts.group);
+  if (rejudged) {
+    const made = runParts(picks.run);
+    if (made.populationKey !== pop.key || made.seed !== opts.seed)
+      throw new CannotRun(
+        `the picks were made on population ${made.populationKey} at seed ${made.seed}, ` +
+          `not ${pop.key} at seed ${opts.seed}`
+      );
+  } else if (picks.run !== run)
     throw new CannotRun(`the picks were made on runs ${picks.run}, not ${run}`);
   if (picks.source !== pop.source || picks.detail !== pop.detail)
     throw new CannotRun(
@@ -106,14 +138,16 @@ function judgedOf(picks: PicksFile, opts: KeepOptions): JudgedFile {
         source: score.source,
         detail: score.detail,
         populationKey: score.populationKey,
-        rows: score.rows.map(({ id, block, band, era, label }) => ({
+        rows: score.rows.map(({ id, block, band, era, label, nothing }) => ({
           id,
           block,
           band,
           era,
-          label
+          label,
+          ...(nothing ? { nothing } : {})
         })),
-        scores: Array.from(score.scores)
+        scores: Array.from(score.scores),
+        ...(score.groups ? { groups: score.groups } : {})
       };
     });
   const missing = [...named].filter((id) => !scores.some((s) => s.strategy === id));
@@ -134,19 +168,46 @@ function judgedOf(picks: PicksFile, opts: KeepOptions): JudgedFile {
 
 /** Writes a set's judged file beside it, once: an existing one is never written again. */
 export function keepJudged(opts: KeepOptions): string {
-  const path = judgedPath(opts.picksFile);
+  const path = judgedPathFor(opts.picksFile);
   if (existsSync(path)) throw new CannotRun(`${path} is kept already: it is never written again`);
   writeJsonGz(path, judgedOf(readPicks(opts.picksFile), opts));
   return path;
 }
 
 /**
+ * A set judged under other measures, beside its own file: the pairs' forms in `runs` must be
+ * their digests, and the runs' population and seed the picks'. Written once.
+ */
+export function keepRejudged(opts: Omit<KeepOptions, 'group'>): string {
+  if ((opts as KeepOptions).group != null)
+    throw new CannotRun('a rejudge is always the five-group score: it takes no group');
+  const picks = readPicks(opts.picksFile);
+  if (runParts(picks.run).measuresKey === opts.measuresKey)
+    throw new CannotRun(
+      `measures ${opts.measuresKey} are the set's own judge: its own file keeps it`
+    );
+  const path = judgedPathFor(opts.picksFile, opts.measuresKey);
+  if (existsSync(path)) throw new CannotRun(`${path} is kept already: it is never written again`);
+  writeJsonGz(path, judgedOf(picks, opts as KeepOptions, true));
+  return path;
+}
+
+/**
  * A set's judged file, refused unless it is the set's own and every kept shape's sha256 is the
- * digest the picks hold for it.
+ * digest the picks hold for it. A rejudged file (`<set>.judged-<measures key>.json.gz`) shares
+ * the picks' population and seed, and its measures key is the file name's.
  */
 export function readJudged(path: string, picks: PicksFile, picksFile: string): JudgedFile {
   const judged = readJsonGz<JudgedFile>(path);
-  if (judged.picks !== basename(picksFile) || judged.run !== picks.run)
+  const named = /\.judged-([^.]+)\.json\.gz$/.exec(path)?.[1];
+  let runOk = judged.run === picks.run;
+  if (named !== undefined) {
+    const made = runParts(picks.run);
+    const expected = `${made.populationKey}-${named}-${made.seed}`;
+    // always the five-group score: a one-group run's file is refused
+    runOk = judged.measuresKey === named && judged.run === expected;
+  }
+  if (judged.picks !== basename(picksFile) || !runOk)
     throw new CannotRun(`${path} is not the judged file of ${basename(picksFile)}`);
   if (judged.pairs.length !== picks.pairs.length)
     throw new CannotRun(
@@ -187,6 +248,7 @@ export function openPicksKept(
     /** The seed the pairs are chosen with: the number of sets already made. */
     pairsSeed: number;
     exclude?: ReadonlySet<string>;
+    byBand?: BandPlan;
   }
 ): PicksFile {
   const made = !existsSync(opts.file);
@@ -197,7 +259,8 @@ export function openPicksKept(
     run: opts.run,
     made: opts.made,
     seed: opts.pairsSeed,
-    exclude: opts.exclude
+    exclude: opts.exclude,
+    byBand: opts.byBand
   });
   if (made) keepJudged({ ...opts, picksFile: opts.file });
   return picks;

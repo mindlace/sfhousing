@@ -1192,6 +1192,7 @@ export function solidsOf(plan: PartsPlan, lot: Lot): Solid[] {
  */
 export const partsGrowth: Strategy = {
   id: 'parts',
+  version: 1,
   name: 'Growth from parts',
   run(input) {
     const plan = planParts(input);

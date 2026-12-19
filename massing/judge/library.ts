@@ -1,14 +1,13 @@
-import { measureVector, partSizesOf } from '../measures';
+import { partSizesOf } from '../measures';
 import { fitPartRanges } from '../parts/ranges';
 import type { PartRanges, PartRecord } from '../parts/types';
 import type { RealBuilding } from '../population/types';
 import {
-  DISTANCE_MEASURES,
   fitFloorPerHome,
   fitFloorPerHomeBands,
   fitNearCopy,
   fitScaler,
-  measureReal,
+  realDistanceVector,
   sealedIds,
   type FloorPerHome,
   type FloorPerHomeBands,
@@ -59,14 +58,48 @@ export function freezeBuildings(buildings: readonly RealBuilding[]): void {
   }
 }
 
-/** The only constructor of a `Library`: everything is fitted from `buildings` and nothing else. */
-export function makeLibrary(buildings: readonly RealBuilding[]): Library {
+/**
+ * A copy of the building whose neighbours keep only columns on lots not in `hiddenLots`; the
+ * building itself when none of its neighbour lots is hidden. Frozen.
+ */
+export function withoutHiddenNeighbours(
+  b: RealBuilding,
+  hiddenLots: ReadonlySet<string>
+): RealBuilding {
+  if (!b.lot.neighbourLots.some((id) => hiddenLots.has(id))) return b;
+  const keep = b.lot.neighbourLots.map((id) => !hiddenLots.has(id));
+  const copy: RealBuilding = {
+    ...b,
+    lot: {
+      ...b.lot,
+      neighbours: {
+        ...b.lot.neighbours,
+        columns: b.lot.neighbours.columns.filter((_, k) => keep[k])
+      },
+      neighbourLots: b.lot.neighbourLots.filter((_, k) => keep[k])
+    }
+  };
+  freezeBuildings([copy]);
+  return copy;
+}
+
+/**
+ * The only constructor of a `Library`: everything is fitted from `buildings` and nothing else.
+ * A building loses its neighbours on `hiddenLots` before anything is fitted.
+ */
+export function makeLibrary(
+  buildings: readonly RealBuilding[],
+  opts: { hiddenLots?: ReadonlySet<string> } = {}
+): Library {
   freezeBuildings(buildings);
-  const own = Object.freeze([...buildings]);
+  const hiddenLots = opts.hiddenLots;
+  const own = Object.freeze(
+    hiddenLots ? buildings.map((b) => withoutHiddenNeighbours(b, hiddenLots)) : [...buildings]
+  );
   const ids = sealedIds(own.map((b) => b.id));
   if (ids.size !== own.length) throw new Error('a library holds each building once');
   const floorPerHome = fitFloorPerHome(own);
-  const rows = own.map((b) => measureVector(measureReal(b, floorPerHome), DISTANCE_MEASURES));
+  const rows = own.map((b) => realDistanceVector(b, floorPerHome));
   const scaler = fitScaler(
     rows,
     own.map((b) => b.id)

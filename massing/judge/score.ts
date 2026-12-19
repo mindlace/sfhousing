@@ -16,7 +16,16 @@ import {
 } from '../population/types';
 import { auc } from './auc';
 import { blockInterval, differenceInterval, type Interval, type RowStatistic } from './bootstrap';
-import { DISTANCE_MEASURES, distanceBetween, homesWanted, measureReal } from './fitted';
+import {
+  DISTANCE_MEASURES,
+  distanceBetween,
+  distanceVectorOf,
+  homesWanted,
+  measureReal,
+  nearCopyBetween,
+  outsideFloorPerHomeRange,
+  realDistanceVector
+} from './fitted';
 import { outOfFoldScores, type JudgeRow } from './forest';
 import type { Library } from './library';
 import { foldsFor, type StrategyRun } from './run';
@@ -61,9 +70,25 @@ export interface Guards {
   overCorners: number;
   staircases: number;
   realStaircases: number;
+  /**
+   * Lots whose ground at the most common story count, over the homes, is above the largest such
+   * figure among the library's real buildings of the band of their floor (`oneHeightOver`): a slab
+   * of one height spread over the lot. Absent in a score kept before it was counted.
+   */
+  oneHeightOver?: number;
+  realOneHeightOver?: number;
   medianMs: number;
   slowestMs: number;
+  /**
+   * The triangles of the meshes strategies gave, over the lots that gave one; null when none
+   * did. `heavy` counts buildings over `HEAVY_TRIANGLES`, a load the map must be asked to draw;
+   * `open` counts meshes with gaps (`LotRun.openEdges`). Both are counted, never unfit.
+   */
+  triangles: { median: number; max: number; heavy: number; open: number } | null;
 }
+
+/** Counted, not failed: a mesh over this many triangles is heavy for the map to draw. */
+export const HEAVY_TRIANGLES = 5000;
 
 export interface StrategyScore {
   strategy: string;
@@ -80,6 +105,8 @@ export interface StrategyScore {
   odd: { flagged: string[]; of: number };
   guards: Guards;
   unfit: string[];
+  /** The hidden groups the rows fall in, sorted: `[0, 1, 2, 3, 4]` for a whole run. */
+  groups: number[];
   rows: JudgeRow[];
   /** Each row's out-of-fold score, all measures, in `rows` order. */
   scores: Float64Array;
@@ -89,7 +116,26 @@ export interface StrategyScore {
 export type RowScores = Pick<
   StrategyScore,
   'strategy' | 'source' | 'detail' | 'populationKey' | 'rows' | 'scores'
->;
+> & {
+  /** Absent in a score kept before groups were recorded: it holds all five. */
+  groups?: number[];
+};
+
+const ALL_GROUPS = [0, 1, 2, 3, 4];
+
+/**
+ * The groups every score is of, an absent `groups` read as all five. Throws when they differ:
+ * scores of different groups are never compared.
+ */
+export function sameGroups(scores: readonly RowScores[]): number[] {
+  const first = scores[0]?.groups ?? ALL_GROUPS;
+  for (const score of scores) {
+    const groups = score.groups ?? ALL_GROUPS;
+    if (groups.join() !== first.join())
+      throw new Error(`scores of groups ${first.join()} and ${groups.join()} are never compared`);
+  }
+  return [...first];
+}
 
 export interface Comparison {
   difference: Interval;
@@ -147,8 +193,11 @@ export function emptyGuards(): Guards {
     overCorners: 0,
     staircases: 0,
     realStaircases: 0,
+    oneHeightOver: 0,
+    realOneHeightOver: 0,
     medianMs: 0,
-    slowestMs: 0
+    slowestMs: 0,
+    triangles: null
   };
 }
 
@@ -289,24 +338,72 @@ const libraryVectors = new WeakMap<Library, Float64Array[]>();
 function vectorsOf(library: Library): Float64Array[] {
   let vectors = libraryVectors.get(library);
   if (!vectors) {
-    vectors = library.buildings.map((b) =>
-      measureVector(measureReal(b, library.floorPerHome), DISTANCE_MEASURES)
-    );
+    vectors = library.buildings.map((b) => realDistanceVector(b, library.floorPerHome));
     libraryVectors.set(library, vectors);
   }
   return vectors;
 }
 
-/** Under the library's near-copy distance from one of its buildings. */
+/** Under the library's near-copy distance from one of its buildings (`nearCopyBetween`). */
 function nearLibraryBuilding(vector: Float64Array, library: Library): boolean {
-  for (const other of vectorsOf(library))
-    if (distanceBetween(vector, other, library.scaler) < library.nearCopy.distance) return true;
+  for (const other of vectorsOf(library)) if (nearCopyBetween(vector, other, library)) return true;
   return false;
 }
 
 /** Outside the library's 5th to 95th percentile of floor per home in the band. */
 const outsideBand = (perHome: number, band: BandIndex, library: Library): boolean =>
-  perHome < library.floorPerHomeBands.p5[band] || perHome > library.floorPerHomeBands.p95[band];
+  outsideFloorPerHomeRange(perHome, band, library.floorPerHomeBands);
+
+/**
+ * The ground a massing covers at its most common story count, by ground (the fewer stories on a
+ * tie): the columns of each whole story count, their rings' area summed (columns are disjoint).
+ */
+export function oneHeightGroundM2(m: Massing): number {
+  const byStories = new Map<number, number>();
+  for (const column of m.columns) {
+    const stories = storiesOf(column.topM);
+    if (stories < 1) continue;
+    byStories.set(stories, (byStories.get(stories) ?? 0) + area(column.rings));
+  }
+  let most = 0;
+  let mostStories = Infinity;
+  for (const [stories, ground] of byStories)
+    if (ground > most || (ground === most && stories < mostStories)) {
+      most = ground;
+      mostStories = stories;
+    }
+  return most;
+}
+
+const oneHeightHighest = new WeakMap<Library, number[]>();
+
+/**
+ * By band, the largest one-height ground per home among the library's real buildings
+ * (`oneHeightGroundM2` over the homes the judge asks of each, `homesWanted`), made once per
+ * library; NaN for a band with none, so nothing in it is counted.
+ */
+export function oneHeightPerHomeHighest(library: Library): number[] {
+  let highest = oneHeightHighest.get(library);
+  if (!highest) {
+    highest = BAND_INDICES.map(() => NaN);
+    for (const b of library.buildings) {
+      const perHome = oneHeightGroundM2(b.massing) / homesWanted(b, library.floorPerHome);
+      highest[b.band] = Number.isNaN(highest[b.band])
+        ? perHome
+        : Math.max(highest[b.band], perHome);
+    }
+    oneHeightHighest.set(library, highest);
+  }
+  return highest;
+}
+
+/**
+ * One-height ground per home over the band's real maximum: the massing's ground at its most
+ * common story count over its homes is above the largest such figure among the library's real
+ * buildings of the band of its floor; never in a band the library has no building of.
+ */
+export const oneHeightOver = (m: Massing, homes: number, library: Library): boolean =>
+  oneHeightGroundM2(m) / homes > oneHeightPerHomeHighest(library)[bandOf(floorAreaM2(m))];
 
 const massingStaircases = (m: Massing): number =>
   m.columns.reduce((s, c) => s + c.rings.reduce((t, ring) => t + staircaseRuns(ring), 0), 0);
@@ -321,6 +418,7 @@ interface SimulatedSide {
   floorPerHomeOutside: boolean;
   nearCopy: boolean;
   neighbourCopy: boolean;
+  oneHeightOver: boolean;
   simulated: Float64Array;
 }
 
@@ -341,15 +439,17 @@ function readSimulated(
   if (found.overlapping) problems.push('overlapping solids');
   if (found.unsupported) problems.push('an unsupported solid');
   const floor = floorAreaM2(massing);
-  const simulated = measureVector(measureBuilding(massing, b.lot, homes));
+  const measures = measureBuilding(massing, b.lot, homes);
+  const simulated = measureVector(measures);
   return {
     problems,
     overSolids: solids.length > MAX_SOLIDS,
     overCorners: corners(solids) > MAX_CORNERS,
     staircases: solids.reduce((s, solid) => s + staircaseRuns(solid.ring), 0),
     floorPerHomeOutside: outsideBand(floor / homes, bandOf(floor), library),
-    nearCopy: nearLibraryBuilding(pick(simulated, DISTANCE_INDEX), library),
+    nearCopy: nearLibraryBuilding(distanceVectorOf(measures), library),
     neighbourCopy: neighbourCopy(massing, b.lot),
+    oneHeightOver: oneHeightOver(massing, homes, library),
     simulated
   };
 }
@@ -365,11 +465,14 @@ function judgeFailure(g: Guards, reason: string): void {
   countReason(g, reason);
 }
 
+/** Above every forest score (0 to 1): the judge tells such a lot apart for certain. */
+export const NOTHING_SCORE = 2;
+
 /**
- * Scores a run: each hidden lot gives a real row and, when the strategy gave a building, a
- * simulated row on the same lot with the same homes; a lot that gave nothing, or whose solids
- * the judge could not read, is dropped whole. Guards are counted here, beside the same tests on
- * the hidden real buildings of the lots that gave a building.
+ * Scores a run: each hidden lot gives a real row and a simulated row on the same lot with the
+ * same homes; a lot that gave nothing, or whose solids the judge could not read, gets a simulated
+ * row marked `nothing`, which counts as told apart for certain. Guards are counted here, beside
+ * the same tests on the hidden real buildings of the lots that gave a building.
  */
 export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
   if (run.populationKey !== pop.key)
@@ -381,7 +484,10 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
   const byLot = new Map(run.lots.map((lot) => [lot.lotId, lot]));
   const guards = emptyGuards();
   const rows: JudgeRow[] = [];
+  // a run file written before groups were recorded holds all five
+  const groups = run.groups ?? ALL_GROUPS;
   for (const fold of foldsFor(pop)) {
+    if (!groups.includes(fold.group)) continue;
     const library = fold.library;
     for (const b of fold.hidden) {
       const lot = byLot.get(b.id);
@@ -391,12 +497,24 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
         throw new Error(`lot ${b.id} was asked for ${lot.homes} homes; its fold wants ${homes}`);
       guards.lots++;
       if (lot.error !== null) guards.errors++;
+      const row = { id: b.id, block: b.lot.block, band: b.band, era: b.era };
+      // a lot with no building to judge keeps its real row, beside a simulated one that counts
+      // as told apart for certain
+      const giveNothing = (): void => {
+        const real = measureVector(measureReal(b, library.floorPerHome));
+        rows.push(
+          { ...row, label: 0, x: real },
+          { ...row, label: 1, x: Float64Array.from(real), nothing: true }
+        );
+      };
       if (!lot.output) {
         guards.nothing++;
+        giveNothing();
         continue;
       }
       if (lot.invalidReason !== null || !lot.massing) {
         judgeFailure(guards, lot.invalidReason ?? 'no height field');
+        giveNothing();
         continue;
       }
       // the simulated side first: solids the guards cannot read drop the lot whole
@@ -405,6 +523,7 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
         simulatedSide = readSimulated(lot.output, lot.massing, b, homes, library);
       } catch (thrown) {
         judgeFailure(guards, thrown instanceof Error ? thrown.message : String(thrown));
+        giveNothing();
         continue;
       }
       // the real side over the same lots as the simulated side
@@ -412,6 +531,9 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       guards.realStaircases += massingStaircases(b.massing);
       if (nearLibraryBuilding(pick(real, DISTANCE_INDEX), library)) guards.realNearCopies++;
       if (neighbourCopy(b.massing, b.lot)) guards.realNeighbourCopies++;
+      // the real building at the homes the judge asks of it, as the library's are read
+      if (oneHeightOver(b.massing, homes, library))
+        guards.realOneHeightOver = (guards.realOneHeightOver ?? 0) + 1;
       if (b.era === MODERN) {
         guards.realModern++;
         if (outsideBand(b.floorAreaM2 / b.homesRoll, b.band, library))
@@ -429,13 +551,21 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       if (simulatedSide.floorPerHomeOutside) guards.floorPerHomeOutside++;
       if (simulatedSide.nearCopy) guards.nearCopies++;
       if (simulatedSide.neighbourCopy) guards.neighbourCopies++;
-      const row = { id: b.id, block: b.lot.block, band: b.band, era: b.era };
+      if (simulatedSide.oneHeightOver) guards.oneHeightOver = (guards.oneHeightOver ?? 0) + 1;
       rows.push({ ...row, label: 0, x: real }, { ...row, label: 1, x: simulated });
     }
   }
   const times = run.lots.map((lot) => lot.ms);
   guards.medianMs = times.length ? median(times) : 0;
   guards.slowestMs = times.length ? Math.max(...times) : 0;
+  const triangles = run.lots.flatMap((lot) => (lot.triangles == null ? [] : [lot.triangles]));
+  if (triangles.length)
+    guards.triangles = {
+      median: median(triangles),
+      max: Math.max(...triangles),
+      heavy: triangles.filter((n) => n > HEAVY_TRIANGLES).length,
+      open: run.lots.filter((lot) => (lot.openEdges ?? 0) > 0).length
+    };
   return scoreRows(pop, rows, { strategy: run.strategy, guards });
 }
 
@@ -531,13 +661,21 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
   );
   for (const idx of inGroup) {
     if (!idx.length) continue;
-    const groupRows = idx.map((i) => rows[i]);
+    // a lot given nothing is never trained on or predicted: it counts as told apart for certain
+    const forestIdx = idx.filter((i) => !rows[i].nothing);
+    for (const i of idx)
+      if (rows[i].nothing) {
+        scores[i] = NOTHING_SCORE;
+        withoutSizeScores[i] = NOTHING_SCORE;
+      }
+    if (!forestIdx.length) continue;
+    const groupRows = forestIdx.map((i) => rows[i]);
     const full = outOfFoldScores(groupRows, INNER_FOLDS);
     const withoutSize = outOfFoldScores(
       groupRows.map((row) => ({ ...row, x: pick(row.x, WITHOUT_SIZE_INDEX) })),
       INNER_FOLDS
     );
-    idx.forEach((i, k) => {
+    forestIdx.forEach((i, k) => {
       scores[i] = full[k];
       withoutSizeScores[i] = withoutSize[k];
     });
@@ -554,7 +692,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     const { scaler, nearCopy } = fold.library;
     const idx = inGroup[fold.group];
     const real = idx.filter((i) => rows[i].label === 0);
-    const simulated = idx.filter((i) => rows[i].label === 1);
+    const simulated = idx.filter((i) => rows[i].label === 1 && !rows[i].nothing);
     const between = (i: number, j: number): number =>
       distanceBetween(distance[i], distance[j], scaler);
     // variety: a real building counts when a simulated one of another block is no farther than
@@ -613,14 +751,15 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
       )
     : NO_VALUE;
 
-  const labels = rows.map((row) => row.label);
+  const scored = rows.filter((row) => !row.nothing);
   const giveaways: Giveaway[] = MEASURES.flatMap((m, k) => {
-    if (CONTEXT_MEASURES.includes(m.id) || !rows.length) return [];
-    const values = rows.map((row) => row.x[k]);
-    const value = auc(values, labels);
+    if (CONTEXT_MEASURES.includes(m.id) || !scored.length) return [];
+    const values = scored.map((row) => row.x[k]);
+    const labelsScored = scored.map((row) => row.label);
+    const value = auc(values, labelsScored);
     if (!Number.isFinite(value)) return [];
-    const realMedian = median(values.filter((_, i) => labels[i] === 0));
-    const simulatedMedian = median(values.filter((_, i) => labels[i] === 1));
+    const realMedian = median(values.filter((_, i) => labelsScored[i] === 0));
+    const simulatedMedian = median(values.filter((_, i) => labelsScored[i] === 1));
     return [
       {
         measure: m.id,
@@ -644,7 +783,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
   const guards = meta.guards ?? emptyGuards();
   // the share of a side's pairs that are near copies, resampling its lots by block
   const samenessOf = (label: 0 | 1): Interval => {
-    const side = rows.flatMap((row, i) => (row.label === label ? [i] : []));
+    const side = rows.flatMap((row, i) => (row.label === label && !row.nothing ? [i] : []));
     const stat = (idx: number[]): number | null => {
       let pairs = 0;
       let near = 0;
@@ -673,9 +812,10 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     variety,
     giveaways,
     sameness: { simulated: samenessOf(1), real: samenessOf(0) },
-    odd: { flagged: flagged.sort(), of: rows.length - realRows.length },
+    odd: { flagged: flagged.sort(), of: scored.length - realRows.length },
     guards,
     unfit: unfitOf(guards),
+    groups: [...new Set(ofRow.map((b) => b.group))].sort((a, b) => a - b),
     rows,
     scores
   };
@@ -700,6 +840,7 @@ export function compare(
     throw new Error(`scores from source ${a.source} and ${b.source} are never compared`);
   if (a.detail !== b.detail)
     throw new Error(`scores at detail ${a.detail} and ${b.detail} are never compared`);
+  sameGroups([a, b]);
   const difference = differenceInterval(
     a.rows,
     b.rows,

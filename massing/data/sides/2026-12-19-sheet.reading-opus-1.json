@@ -1,0 +1,368 @@
+{
+  "sheet": "2026-12-19-sheet.json",
+  "reader": "opus-1",
+  "model": "claude-opus-5-5",
+  "read": "2026-12-19T08:21:09.050Z",
+  "lots": [
+    {
+      "lot": "lot-1",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-2",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-3",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-4",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-5",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-6",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-7",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-8",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-9",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-10",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-11",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-12",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-13",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-14",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-15",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-16",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-17",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-18",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-19",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-20",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-21",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-22",
+      "wrong": [
+        {
+          "side": 1,
+          "label": "side"
+        }
+      ],
+      "note": "the long diagonal edge runs between the two street ends, the same as S4, so it is a side and not a rear"
+    },
+    {
+      "lot": "lot-23",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-24",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-25",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-26",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-27",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-28",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-29",
+      "wrong": [
+        {
+          "side": 1,
+          "label": "street"
+        }
+      ],
+      "note": "the back edge faces an empty strip about 5 m wide (an alley) with lots across it, so it is a second street front"
+    },
+    {
+      "lot": "lot-30",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-31",
+      "wrong": [
+        {
+          "side": 1,
+          "label": "side"
+        }
+      ],
+      "note": "S1 runs from street S2 to street S4 on a through lot, the same as S3, so it is a side"
+    },
+    {
+      "lot": "lot-32",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-33",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-34",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-35",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-36",
+      "wrong": [
+        {
+          "side": 3,
+          "label": "side"
+        },
+        {
+          "side": 2,
+          "label": "street"
+        },
+        {
+          "side": 4,
+          "label": "rear"
+        }
+      ],
+      "note": "S3 backs onto a large grey lot; only S2 touches empty ground (the white wedge below), so S2 is the front and S4 is opposite it"
+    },
+    {
+      "lot": "lot-37",
+      "wrong": [
+        {
+          "side": 1,
+          "label": "street"
+        }
+      ],
+      "note": "the lower third of S1 directly meets the curving street that joins S6's street; the grey wedge stops partway down"
+    },
+    {
+      "lot": "lot-38",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-39",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-40",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-41",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-42",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-43",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-44",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-45",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-46",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-47",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-48",
+      "wrong": [
+        {
+          "side": 1,
+          "label": "street"
+        },
+        {
+          "side": 2,
+          "label": "side"
+        },
+        {
+          "side": 3,
+          "label": "rear"
+        },
+        {
+          "side": 4,
+          "label": "side"
+        }
+      ],
+      "note": "S1 faces the empty dead-end alley on the right; S4 backs onto a grey lot, and S3 is opposite S1"
+    },
+    {
+      "lot": "lot-49",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-50",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-51",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-52",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-53",
+      "wrong": [
+        {
+          "side": 7,
+          "label": "street"
+        }
+      ],
+      "note": "S7 faces the narrow empty strip (about 4 m, running east to the frame edge) that separates it from the lots below"
+    },
+    {
+      "lot": "lot-54",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-55",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-56",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-57",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-58",
+      "wrong": [
+        {
+          "side": 6,
+          "label": "side"
+        }
+      ],
+      "note": "S6 is a small kink in the left boundary between S5 and S7 that faces sideways, not away from the street"
+    },
+    {
+      "lot": "lot-59",
+      "wrong": [],
+      "note": ""
+    },
+    {
+      "lot": "lot-60",
+      "wrong": [],
+      "note": ""
+    }
+  ]
+}
