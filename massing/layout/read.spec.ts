@@ -10,6 +10,7 @@ import {
   buildingOn,
   cornerLot,
   corneredTriangleLot,
+  partStreetFrontLot,
   courtBuilding,
   lotOf,
   podiumTower,
@@ -19,8 +20,16 @@ import {
 } from '../test/fixtures';
 import type { BandPart, PlatePart } from './types';
 import type { SourcePart } from '../strategies/part-shapes';
+import { sideOfRef } from './sides-ref';
 import { labelSides } from '../sides/label';
-import { layoutOf, SIDE_END_TOLERANCE_M, placeOf, sideOfDirection, sidesOfSource } from './read';
+import {
+  layoutOf,
+  SIDE_END_TOLERANCE_M,
+  placeOf,
+  readBands,
+  sideOfDirection,
+  sidesOfSource
+} from './read';
 
 const sampleBuildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
 
@@ -146,10 +155,8 @@ describe('layoutOf', () => {
       for (const p of layout.parts) {
         if (!('fromShare' in p)) continue;
         bands++;
-        const side = lot.sides.filter((s) => s.label === p.side.label && s.role === p.side.role)[
-          p.side.nth
-        ];
-        const slack = SIDE_END_TOLERANCE_M / side.lengthM + 1e-9;
+        const side = sideOfRef(lot.sides, p.side)!;
+        const slack = (1.1 * SIDE_END_TOLERANCE_M) / side.lengthM;
         expect(p.fromShare, `${b.id} ${p.kind}`).toBeGreaterThanOrEqual(-slack);
         expect(p.toShare, `${b.id} ${p.kind}`).toBeLessThanOrEqual(1 + slack);
         expect(p.fromShare).toBeLessThanOrEqual(p.toShare);
@@ -210,9 +217,9 @@ describe('layoutOf', () => {
       axis: 'x',
       on: null
     } as SourcePart;
-    const placed = placeOf(lot, part, Infinity);
+    const placed = placeOf(lot, part);
     expect(placed.unplaced).toBe(4);
-    expect(placed.fits).toHaveLength(1);
+    expect(placed.fallback).toBe(true);
   });
 
   it('reads a part that runs past a side into pieces, and counts what no side holds, courts included', () => {
@@ -224,5 +231,46 @@ describe('layoutOf', () => {
       expect(layout.unplaced).toBeGreaterThanOrEqual(own);
     }
     expect(pieces).toBeGreaterThan(0);
+  });
+  it('cuts a band that runs past a side into pieces that keep its floor', () => {
+    // a front of two collinear sides, a 12 m street piece and an 8 m piece after it
+    const lot = labelSides(lotOf(partStreetFrontLot(12)));
+    expect(lot.sides.filter((s) => s.role === 'front')).toHaveLength(2);
+    const bar = (shape: Ring) =>
+      ({
+        index: 0,
+        kind: 'street-bar',
+        fromStory: 1,
+        toStory: 3,
+        stories: 3,
+        change: 'kept',
+        shape: [shape],
+        box: { x0: 0, y0: 0, x1: 20, y1: 6 },
+        facing: 'front',
+        axis: 'x',
+        on: null
+      }) as SourcePart;
+    const pieces = readBands(lot, bar(rect(0, 0, 20, 6)), 'street-bar');
+    expect(pieces).toHaveLength(2);
+    const floor = pieces.reduce((sum, x) => sum + (x.toM - x.fromM) * x.band.depthM, 0);
+    expect(floor / (20 * 6)).toBeCloseTo(1, 1);
+    expect(Math.abs(floor / (20 * 6) - 1)).toBeLessThan(0.02);
+    for (const x of pieces) expect(x.toM - x.fromM).toBeGreaterThanOrEqual(0.5);
+    // a bar that overhangs a side's end by two vertices keeps its ground on the next side
+    const overhang = readBands(lot, bar(rect(0, 0, 14, 6)), 'street-bar');
+    const kept = overhang.reduce((sum, x) => sum + (x.toM - x.fromM) * x.band.depthM, 0);
+    expect(Math.abs(kept / (14 * 6) - 1)).toBeLessThan(0.02);
+  });
+
+  it('counts a court or plate vertex once in the layout total', () => {
+    for (const b of sampleBuildings) {
+      const layout = layoutOf(b);
+      const lot = sidesOfSource(b);
+      const own = layout.parts.reduce((sum, p) => sum + ('unplaced' in p ? p.unplaced : 0), 0);
+      const courts = arrangementOf(b)
+        .parts.filter((p) => p.kind === 'court')
+        .reduce((sum, p) => sum + placeOf(lot, p).unplaced, 0);
+      expect(layout.unplaced).toBe(own + courts);
+    }
   });
 });

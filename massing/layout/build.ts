@@ -4,6 +4,7 @@ import { area, difference, intersect, polygons, union } from '../geom/rings';
 import { sidePoint } from '../sides/coords';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { band, innerRect, repeatAlong, setBack } from './operators';
+import { sideOfRef } from './sides-ref';
 import type { BandPart, BasePart, Layout, LayoutPart, PlatePart, SideRef } from './types';
 
 /**
@@ -63,22 +64,6 @@ function labelsNear(label: SideLabel): SideLabel[] {
   );
 }
 
-const orders = new WeakMap<LabelledLot, Side[]>();
-/** The lot's sides round the ring from the first of role front (as `nth` counts them). */
-function fromFront(lot: LabelledLot): Side[] {
-  let known = orders.get(lot);
-  if (!known) {
-    const count = lot.sides.length;
-    const start = Math.max(
-      0,
-      lot.sides.findIndex((s) => s.role === 'front')
-    );
-    known = Array.from({ length: count }, (_, k) => lot.sides[(start + k) % count]);
-    orders.set(lot, known);
-  }
-  return known;
-}
-
 /**
  * The side a reference names on a lot (`role` swapped left for right under a mirror): the side
  * with the same label, role and `nth`, or the last one when there are fewer. With none of that
@@ -89,11 +74,9 @@ function fromFront(lot: LabelledLot): Side[] {
  * street side and a lot with no `left` takes its `front` or `back`.
  */
 export function resolveSide(lot: LabelledLot, ref: SideRef, mirror: boolean): Side {
-  const ordered = fromFront(lot);
   const role = mirror ? MIRRORED[ref.role] : ref.role;
   const pick = (label: SideLabel, wanted: SideRole): Side | null => {
-    const same = ordered.filter((s) => s.label === label && s.role === wanted);
-    return same.length ? same[Math.min(ref.nth, same.length - 1)] : null;
+    return sideOfRef(lot.sides, { label, role: wanted, nth: ref.nth }) ?? null;
   };
   const roles = rolesNear(role);
   const labels = labelsNear(ref.label);
