@@ -1,23 +1,40 @@
+import type { Pt } from '../geom/frame';
+import { byPosition } from '../sides/simplify';
 import type { Side } from '../sides/types';
 import type { SideRef } from './types';
 
 /**
  * A side as a reference and back. `nth` counts the lot's sides of one label and role round the
- * ring from the first side of role front (side 0 on a lot with none), so a reading and a builder
- * count the same way whatever the ring's start.
+ * ring from the first side: of the front sides (of all the sides on a lot with none) the one whose
+ * outward normal faces the frame's front (-y) most, a tie by the position of its path's middle
+ * (`byPosition`). So a reading and a builder count the same way whatever vertex the ring starts at.
  */
 
 const orders = new WeakMap<readonly Side[], Side[]>();
 const refs = new WeakMap<readonly Side[], Map<Side, SideRef>>();
+/** Normals this close in facing are a tie. */
+const FACING_TIE = 1e-6;
 
-/** The sides round the ring from the first of role front. */
+const middleOf = (side: Side): Pt => {
+  const [a, z] = [side.path[0], side.path[side.path.length - 1]];
+  return [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2];
+};
+
+/** The sides round the ring from the first side. */
 function fromFront(sides: readonly Side[]): Side[] {
   let known = orders.get(sides);
   if (!known) {
-    const start = Math.max(
-      0,
-      sides.findIndex((s) => s.role === 'front')
+    const fronts = sides.filter((s) => s.role === 'front');
+    const first = (fronts.length ? fronts : sides).reduce(
+      (best, s) => {
+        const d = -s.normal[1] - -best.normal[1];
+        if (d > FACING_TIE) return s;
+        if (d < -FACING_TIE) return best;
+        return byPosition(middleOf(s), middleOf(best)) < 0 ? s : best;
+      },
+      (fronts.length ? fronts : sides)[0]
     );
+    const start = Math.max(0, sides.indexOf(first));
     known = Array.from({ length: sides.length }, (_, k) => sides[(start + k) % sides.length]);
     orders.set(sides, known);
   }

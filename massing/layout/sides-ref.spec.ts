@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { labelSides } from '../sides/label';
-import type { LabelledLot } from '../sides/types';
+import type { Lot } from '../population/types';
+import type { LabelledLot, Side } from '../sides/types';
 import * as fixtures from '../test/fixtures';
 import { lotOf, syntheticPopulation, type FixtureLot } from '../test/fixtures';
 import { refOfSide, sideOfRef } from './sides-ref';
@@ -34,6 +35,38 @@ describe('side references', () => {
     const lot = labelSides(lotOf(fixtures.cornerLot()));
     const front = lot.sides.find((s) => s.role === 'front')!;
     expect(refOfSide(lot.sides, front).nth).toBe(0);
+  });
+
+  it('gives the same references for the same sides whatever vertex the ring starts at', () => {
+    const middle = (s: Side): [number, number, number] => {
+      const [a, z] = [s.path[0], s.path[s.path.length - 1]];
+      return [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2, s.lengthM];
+    };
+    const same = (s: Side, t: Side): boolean => {
+      const [m, n] = [middle(s), middle(t)];
+      return Math.hypot(m[0] - n[0], m[1] - n[1]) < 0.01 && Math.abs(m[2] - n[2]) < 0.01;
+    };
+    let compared = 0;
+    for (const lot of lots()) {
+      const base: Lot = lot.lot;
+      const n = base.outer.length;
+      for (let k = 1; k < n; k++) {
+        const turned = labelSides({
+          ...base,
+          outer: [...base.outer.slice(k), ...base.outer.slice(0, k)],
+          streetSides: [...base.streetSides.slice(k), ...base.streetSides.slice(0, k)]
+        });
+        for (const side of lot.sides) {
+          const twin = turned.sides.find((t) => same(side, t));
+          if (!twin) continue;
+          compared++;
+          expect(refOfSide(turned.sides, twin), `${base.id} start ${k}`).toEqual(
+            refOfSide(lot.sides, side)
+          );
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(1000);
   });
 
   it('takes the last side of the label and role when there are fewer, none when there is none', () => {
