@@ -35,6 +35,8 @@ import {
   writeSample
 } from './population/build';
 import { cutParts } from './parts/cut';
+import { edgeUseOfMesh } from './mesh/open';
+import { meshOfLot, writeModels, type LotMeshMode } from './mesh/models';
 import { BANDS, type Population, type RealBuilding } from './population/types';
 import { refit } from './strategies/refit';
 import { STRATEGIES } from './strategies/registry';
@@ -96,7 +98,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | roundtrip [--group <g>] [--stage volume|pieces] | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | roundtrip [--group <g>] [--stage volume|pieces] | mesh <strategy|copy|round-trip> <lot>... | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -387,6 +389,49 @@ function roundtrip(flags: string[]): number {
   return roundTripReport(pop, runsDir, stage, group === undefined ? undefined : [group], (line) =>
     console.log(line)
   );
+}
+
+export const MESH_MODELS_DIR = resolve(repoRoot, 'scratch/massing-models');
+
+/**
+ * `mesh <strategy|copy|round-trip> <lot>...`: each lot's mesh (a strategy's own, or its solids as
+ * prisms; `copy` the real building; `round-trip` its layout built again) as a glb in
+ * `scratch/massing-models/<way>/`, with the lines to paste in the browser console of a dev server.
+ */
+function mesh(flags: string[]): number {
+  const [name, ...lots] = flags;
+  const usage = `mesh takes: <strategy|copy|round-trip> <lot>...\n${USAGE}`;
+  if (!name || name.startsWith('--') || lots.length === 0 || lots.some((l) => l.startsWith('--'))) {
+    console.error(usage);
+    return 2;
+  }
+  const way: LotMeshMode | undefined =
+    name === 'copy' || name === 'round-trip' ? name : STRATEGIES.find((s) => s.id === name);
+  if (!way) {
+    console.error(
+      `no way named ${name}: ${[...STRATEGIES.map((s) => s.id), 'copy', 'round-trip'].join(', ')}`
+    );
+    return 2;
+  }
+  const pop = loadTreePopulation();
+  const byId = new Map(pop.buildings.map((b) => [b.id, b.lot]));
+  const made = lots.map((lotId) => {
+    const lot = byId.get(lotId);
+    if (!lot) throw new CannotRun(`no building on lot ${lotId} in the population`);
+    return { lot, mesh: meshOfLot(pop, way, lotId) };
+  });
+  const dir = join(MESH_MODELS_DIR, name);
+  const { entries, paste } = writeModels(dir, made);
+  made.forEach(({ mesh: m }, k) => {
+    const use = edgeUseOfMesh(m);
+    console.log(
+      `${entries[k].lotId}: ${entries[k].triangles} triangles, ${use.open} open edges, ` +
+        `${use.pinched} pinched; ${entries[k].file}`
+    );
+  });
+  console.log(`models.json is in ${dir}\npaste in the console of npm run dev:`);
+  for (const line of paste) console.log(line);
+  return 0;
 }
 
 /**
@@ -918,6 +963,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'sides') return await sides(flags);
     if (command === 'proof') return await proof(flags);
     if (command === 'roundtrip') return roundtrip(flags);
+    if (command === 'mesh') return mesh(flags);
     if (command === 'flair') return flair(flags);
     if (command === 'imagery') return await imagery(flags);
     console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);

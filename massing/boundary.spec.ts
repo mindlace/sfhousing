@@ -26,7 +26,9 @@ function allowed(target: string, isSpec: boolean): boolean {
   if (FROM_SRC_FILES.concat(FROM_PIPELINE_FILES).some((f) => sameFile(target, f))) return true;
   return (
     isSpec &&
-    (sameFile(target, 'pipeline/lib/version.ts') || sameFile(target, 'reference/lib/imports.ts'))
+    (sameFile(target, 'pipeline/lib/version.ts') ||
+      sameFile(target, 'reference/lib/imports.ts') ||
+      sameFile(target, 'src/lib/map/mesh/glb.ts'))
   );
 }
 
@@ -69,6 +71,19 @@ describe("the massing judge's boundaries", () => {
     expect(from('../src/lib/generator/forms')).toEqual([]);
     expect(from('../src/lib/sim/choice/options')).toEqual([]);
     expect(from('../pipeline/lib/duck')).toEqual([]);
+  });
+
+  it("lets a spec, never other code, read the map's glb reader", () => {
+    const q = (spec: string) => `'${spec}'`;
+    const text = 'import { a } from ' + q('../../src/lib/map/mesh/glb');
+    expect(offending(['massing/mesh/x.spec.ts'], text)).toEqual([]);
+    expect(offending(['massing/mesh/x.ts'], text)).toEqual([
+      'massing/mesh/x.ts -> src/lib/map/mesh/glb'
+    ]);
+    const other = 'import { a } from ' + q('../../src/lib/map/mesh/lot-control');
+    expect(offending(['massing/mesh/x.spec.ts'], other)).toEqual([
+      'massing/mesh/x.spec.ts -> src/lib/map/mesh/lot-control'
+    ]);
   });
 
   it('holds no image under massing/', () => {

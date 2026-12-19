@@ -31,6 +31,17 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('exits 2 for mesh with no way, no lot or a way it does not know', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['mesh'])).toBe(2);
+    expect(await main(['mesh', 'refit'])).toBe(2);
+    expect(await main(['mesh', 'nope', 'L0001'])).toBe(2);
+    expect(await main(['mesh', 'copy', '--bad'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('mesh takes: <strategy|copy|round-trip> <lot>...');
+    expect(text).toContain('no way named nope');
+  });
+
   it('exits 2 for sides with no subcommand, a missing reader or an unknown sheet', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['sides'])).toBe(2);
