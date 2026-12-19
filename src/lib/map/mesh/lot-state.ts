@@ -68,6 +68,8 @@ export class LotStateStore {
   #rows = 1;
   #dirtyLo = Infinity;
   #dirtyHi = -1;
+  /** Called on every texel write (the layer sets it to repaint the map). */
+  onChange: (() => void) | null = null;
 
   constructor(registry: LotRegistry) {
     this.#registry = registry;
@@ -169,6 +171,7 @@ export class LotStateStore {
     encodeTexel(this.composed(key), this.#texels, index * 4);
     const row = Math.floor(index / STATE_W);
     this.#dirty(row, row);
+    this.onChange?.();
   }
 
   #dirty(lo: number, hi: number): void {

@@ -96,6 +96,8 @@ export class ModelRegistry {
   /** The model each lot's instance is on. */
   readonly #modelOf = new Map<string, ModelId>();
   readonly #dirty = new Set<ModelId>();
+  /** Called whenever a model's mesh or instances change (the layer sets it to repaint the map). */
+  onChange: (() => void) | null = null;
 
   /** Dev warning above MODEL_TRIANGLE_WARN. */
   register(mesh: ModelMesh): ModelId {
@@ -108,7 +110,7 @@ export class ModelRegistry {
     }
     this.#meshes.set(model, mesh);
     this.#lists.set(model, emptyList());
-    this.#dirty.add(model);
+    this.#markDirty(model);
     return model;
   }
 
@@ -120,7 +122,7 @@ export class ModelRegistry {
     for (const key of keys) this.#modelOf.delete(key);
     this.#lists.delete(model);
     this.#meshes.delete(model);
-    this.#dirty.add(model);
+    this.#markDirty(model);
     return keys;
   }
 
@@ -154,7 +156,7 @@ export class ModelRegistry {
     list.floats[w + 4] = inst.xyScale;
     list.floats[w + 5] = inst.zScale;
     list.uints[w + 6] = inst.lot;
-    this.#dirty.add(model);
+    this.#markDirty(model);
   }
 
   /** O(1): removes the lot's instance; returns its model. */
@@ -173,7 +175,7 @@ export class ModelRegistry {
     list.keyAt.length = last;
     list.slotOf.delete(key);
     this.#modelOf.delete(key);
-    this.#dirty.add(model);
+    this.#markDirty(model);
     return model;
   }
 
@@ -181,6 +183,11 @@ export class ModelRegistry {
   instances(model: ModelId): { data: ArrayBuffer; count: number } {
     const list = this.#lists.get(model);
     return list ? { data: list.data, count: list.count } : { data: EMPTY, count: 0 };
+  }
+
+  #markDirty(model: ModelId): void {
+    this.#dirty.add(model);
+    this.onChange?.();
   }
 
   /** Models whose mesh or instances changed since the last call; an unregistered one has no mesh. */
