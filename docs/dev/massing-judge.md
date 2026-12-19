@@ -724,6 +724,97 @@ Measured on the tree at the layout's fifth fix round (a scratch run of `roundTri
 
 What it shows and does not: with outlines at 0.25 m and steps, a layout is close to the building itself written in side coordinates, so the round trip shows that the reading and the builder lose little the judge sees (copies score 0.50; the first run, at `5ffe07fdc`, scored 0.74 with the causes above). It says little about a layout built on another lot. Across lots of one size band (4,000 builds) 40% kept 80 to 120% of the source's floor (63.8% when the target's area is within 0.8 to 1.25 of the source's) and the worst tenth under 0.31: depths and outlines were kept in metres and clipped on a smaller lot, and a side was chosen without regard to its length. The side rule (above) takes the side's length into account; fitting to the homes brings 82.2% of those builds within 5% of the floor wanted. Choosing the source is the strategy's work.
 
+### Versions
+
+`layout-volume` is scored against refit, never alone. Scores are telling apart (lower is better) from `npx tsx massing/cli.ts score`.
+
+#### Version 1 (`decb771c9`)
+
+Version 1 fitted every lot to within 5% of the floor wanted. Group 0 (932 lots) at that commit:
+
+| Band               | layout-volume | Refit |
+| ------------------ | ------------: | ----: |
+| All bands          |          0.71 |  0.71 |
+| under 500 m²       |          0.74 |  0.78 |
+| 500 to 3,000 m²    |          0.74 |  0.79 |
+| 3,000 to 10,000 m² |          0.71 |  0.69 |
+| 10,000 m² or more  |          0.65 |  0.58 |
+
+Without size it read 0.71 against refit's 0.66. It was not recorded on five groups.
+
+#### What was learned
+
+All 932 lots of group 0 were run again with one thing changed, each scored:
+
+| Variant                                       | Group 0 |
+| --------------------------------------------- | ------: |
+| As committed (version 1)                      |    0.71 |
+| Lengths step off                              |    0.68 |
+| Lengths capped at the source part's own share |    0.68 |
+| Rear-yard step off                            |    0.69 |
+| Stories first                                 |    0.74 |
+| Story scaling only                            |    0.70 |
+| No fit, top pick                              |    0.65 |
+| No fit, best of four                          |    0.64 |
+| Range fit                                     |    0.64 |
+| Within 25% of the floor wanted                |    0.67 |
+| Within 15% of the floor wanted                |    0.67 |
+
+Three causes:
+
+- The floor wanted sits a median of 1.4 times away from the real building's floor, so a floor matched exactly is itself a tell.
+- The rear-yard and lengths steps built more at the street than real buildings do.
+- In the largest band, single-story rounds and the peak clamp flattened the top: 93% of the footprint stood at top height, against 57% for real buildings.
+
+#### Version 2 (`d1de01b3f`), the range fit
+
+A seated build is kept as seated when its floor per home is inside the library's 5th to 95th percentile for its band, the range the guard reads. The first of the four candidates already inside is kept. When none is, the top pick is fitted to the nearest bound.
+
+So a building's floor runs from about 0.55 to 1.8 times the floor its homes imply, as real buildings' does. About 97% of lots are not fitted.
+
+Scores, against refit:
+
+| Band               | Group 0 | Refit | Five groups | Refit |
+| ------------------ | ------: | ----: | ----------: | ----: |
+| All bands          |    0.65 |  0.71 |        0.68 |  0.72 |
+| under 500 m²       |    0.65 |  0.78 |        0.69 |  0.79 |
+| 500 to 3,000 m²    |    0.72 |  0.79 |        0.72 |  0.77 |
+| 3,000 to 10,000 m² |    0.69 |  0.69 |        0.65 |  0.69 |
+| 10,000 m² or more  |    0.56 |  0.58 |        0.65 |  0.64 |
+| Three larger bands |    0.65 |  0.69 |        0.67 |  0.70 |
+| Without size       |    0.64 |  0.66 |        0.65 |  0.66 |
+| Variety            |    0.43 |  0.37 |        0.42 |  0.37 |
+
+Comparisons on five groups, refit less layout-volume: overall 0.04 (0.02 to 0.06), second ahead; over the three larger bands 0.02 (0.00 to 0.04), second ahead. On group 0 they were 0.06 (0.02 to 0.09) and 0.03 (-0.01 to 0.08, too close to call).
+
+Guards, five groups (4,448 lots):
+
+| Guard                  | layout-volume |  Refit |         Real |
+| ---------------------- | ------------: | -----: | -----------: |
+| Floor per home outside |            32 |    591 | 158 of 1,477 |
+| Near copies            |            13 |      4 |            5 |
+| Neighbour copies       |            37 |     27 |          471 |
+| Staircases             |         2,189 | 13,351 |       19,035 |
+| Open meshes            |            27 |      - |            - |
+| Triangles over 5,000   |             3 |      - |            - |
+| Median ms              |           2.4 |    1.0 |            - |
+| Slowest ms             |         1,399 |    122 |            - |
+
+On group 0: floor per home outside 6 (refit 123, real 26 of 335), near copies 4 (refit 0, real 0), neighbour copies 9 (refit 6, real 98), staircases 687 (refit 3,825, real 3,719), 10 open, 2 over 5,000 triangles, median 2.8 ms, slowest 875 ms.
+
+#### Against the bar
+
+- Under refit overall: met (0.68 against 0.72).
+- Under refit over the three larger bands, interval clear of zero: met at the edge (0.00 to 0.04).
+- Not above refit in any band: the largest band reads 0.65 against 0.64, inside each other's intervals (0.60 to 0.70, 0.59 to 0.69).
+- Variety at least refit's: met (0.42 against 0.37).
+- Copies at most refit's: not met. 13 near copies against refit's 4 (real buildings 5). This follows from keeping seated buildings unchanged; it is left to the pieces and swaps stages.
+- Cost: median 2.4 ms met; slowest 1,399 ms not met (the builder on large many-part layouts). A cost pass is planned.
+
+#### The sheet and the reader
+
+`massing/data/spot/2026-12-19-building-boxes.json` holds 20 pairs of version 2 from group 0. The Opus reader was right on 11 of 20. It took ragged outlines and rooftop detail for the real side and was wrong nine times, because the generated side carried a real building's detail. It gave no lead.
+
 ## Meshes
 
 `massing/mesh/`: the mesh as a generator's native output, and the plain form the judge reads back from it. Not a strategy; nothing here is in `STRATEGIES`.

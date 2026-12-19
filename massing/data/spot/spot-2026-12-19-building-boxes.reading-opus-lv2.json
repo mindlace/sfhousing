@@ -1,0 +1,129 @@
+{
+  "set": "spot/2026-12-19-building-boxes.json",
+  "pairsDigest": "53561b4d4ec195787efd51e6021bb78ad66b3cf02ff77093b69e00e1ef5eecd2",
+  "reader": "opus-lv2",
+  "model": "claude-opus-5-5",
+  "read": "2026-12-19T17:57:03.948Z",
+  "picks": [
+    {
+      "pair": "pair-1",
+      "choice": "left",
+      "cue": "ragged separate blocks",
+      "reason": "Several buildings with small notches and jogs, like traced footprints; the right is a clean L shape."
+    },
+    {
+      "pair": "pair-2",
+      "choice": "right",
+      "cue": "past lot line",
+      "reason": "The right's rear block runs past the lot line and its walls jog unevenly; the left's front looks mirrored, like it was composed."
+    },
+    {
+      "pair": "pair-3",
+      "choice": "left",
+      "cue": "fine wall jogs",
+      "reason": "Two blocks with irregular small setbacks and slivers; the right is a tidy U shape."
+    },
+    {
+      "pair": "pair-4",
+      "choice": "left",
+      "cue": "jagged roof",
+      "reason": "The left has an uneven roof outline and fluted walls, like LiDAR; the right is two smooth prisms."
+    },
+    {
+      "pair": "pair-5",
+      "choice": "left",
+      "cue": "irregular outline",
+      "reason": "The left's outline wobbles and has odd notches; the right's bays are symmetric and perfectly square."
+    },
+    {
+      "pair": "pair-6",
+      "choice": "left",
+      "cue": "rooftop penthouse",
+      "reason": "The left has an odd-shaped penthouse and a light well; the right is boxes stacked on boxes."
+    },
+    {
+      "pair": "pair-7",
+      "choice": "left",
+      "cue": "bay-window jogs",
+      "reason": "The left's front steps in and out like bay windows; the right is plain rectangles."
+    },
+    {
+      "pair": "pair-8",
+      "choice": "left",
+      "cue": "rooftop clutter",
+      "reason": "The left has many irregular rooftop structures; the right is clean boxes plus a separate box."
+    },
+    {
+      "pair": "pair-9",
+      "choice": "right",
+      "cue": "chamfered bay",
+      "reason": "The right has angled bay corners and a rear yard; the left is plain blocks that run the full depth."
+    },
+    {
+      "pair": "pair-10",
+      "choice": "right",
+      "cue": "front bays",
+      "reason": "The right fills the lot width with bay segments; the left is one plain bar that leaves a side gap."
+    },
+    {
+      "pair": "pair-11",
+      "choice": "right",
+      "cue": "matches neighbours",
+      "reason": "The right fills the lot and stops at the neighbours' depth, with a small notch; the left is an odd wedge (low confidence)."
+    },
+    {
+      "pair": "pair-12",
+      "choice": "left",
+      "cue": "rooftop structures",
+      "reason": "The left has small irregular rooftop structures; the right is one plain block with a single bay."
+    },
+    {
+      "pair": "pair-13",
+      "choice": "left",
+      "cue": "separate structures",
+      "reason": "The left has a detailed small structure set apart from the main one; the right is a single long bar."
+    },
+    {
+      "pair": "pair-14",
+      "choice": "left",
+      "cue": "jagged roof details",
+      "reason": "The left has ragged rooftop features and edges; the right is one smooth slab."
+    },
+    {
+      "pair": "pair-15",
+      "choice": "left",
+      "cue": "bay-window jogs",
+      "reason": "The left's front is a row of bays with irregular jogs; the right is a clean box with symmetric wings."
+    },
+    {
+      "pair": "pair-16",
+      "choice": "left",
+      "cue": "irregular jogs",
+      "reason": "The left's outline has many small offsets; the right has neat rectangular courtyards cut out."
+    },
+    {
+      "pair": "pair-17",
+      "choice": "left",
+      "cue": "full lot width",
+      "reason": "The left fills the lot width with small jogs; the right is a thin bar beside an empty strip."
+    },
+    {
+      "pair": "pair-18",
+      "choice": "left",
+      "cue": "ragged penthouses",
+      "reason": "The left has rooftop penthouses with irregular outlines; the right's ragged courtyard edge looks borrowed (moderate confidence)."
+    },
+    {
+      "pair": "pair-19",
+      "choice": "right",
+      "cue": "ragged tower top",
+      "reason": "The right has a podium, a tower and a noisy, fluted crown; the left is one plain slab."
+    },
+    {
+      "pair": "pair-20",
+      "choice": "left",
+      "cue": "sawtooth side wall",
+      "reason": "The left has a stepped side wall and a light well; the right is a clean block with a small box on top."
+    }
+  ]
+}
