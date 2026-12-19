@@ -1,0 +1,550 @@
+{
+  "source": "building-boxes",
+  "detail": "flat-3.1m-20m2-tidy",
+  "run": "a56acd892912b3e28ed12794ba3651f4e29ca1dd891fa808c9857675b517fe3a-d096edbd-0",
+  "made": "2026-12-19",
+  "pairs": [
+    {
+      "id": "pair-1",
+      "lotId": "8704004",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "dcedff1f9ad0ca780b8ec0f7bedd40fc35c5fe2839de753f2aabb222301e466f",
+      "simulatedDigest": "e162ad1b8fe6fcb87aaef4c3aacf12a95a1c177df25b05e332b827ea26411c18",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-2",
+      "lotId": "0322A001",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "c6ac34537705e4c44035688e8e4310bafa35100f7ab25cb8d0e92ff9ff8feac5",
+      "simulatedDigest": "48f40abafd1402cc2fca2c28310c121552abc69d982da104cf2e7088edbc9171",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-3",
+      "lotId": "0697037",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "25f86030f9dc7760af90453a43c9ea08508ca74e6cfcdb2d748825016c6c683f",
+      "simulatedDigest": "319cbea26c2e24f9b2a2ab233739d3caba7892818c95b550307e736261b5fe1d",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-4",
+      "lotId": "4228018",
+      "strategy": "layout-volume",
+      "band": 2,
+      "realDigest": "a6584714482b690bc12b588e70ca633e595ca13734f4787c1c12168154ef34a4",
+      "simulatedDigest": "edf20a968e74774abd2f104c915128f851a80b19a398de332ef2d5d51010e835",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-5",
+      "lotId": "0599028",
+      "strategy": "layout-volume",
+      "band": 3,
+      "realDigest": "7e657a38251da2e5479e5d8ae131bb2821740c36bea9236b4daf104e6043c7bf",
+      "simulatedDigest": "0726b6a0b548ea529345aa82d01c688547dd4c2ad24b4264ff17c6f5b896f3cf",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-6",
+      "lotId": "1151007",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "2138eed3ebcbc455f2739360394c673d3c7110de577766e2beb3a59032119108",
+      "simulatedDigest": "0884621ec9a67bebf566d44be21b0fa363a622cec19dba041f011b35c01f157c",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-7",
+      "lotId": "3702307",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "09b81b3e7c8a7af6d2786b9b7c51b9d2e5580a53b43b5d3875584b2d1d4a13f5",
+      "simulatedDigest": "105d442a0f255fb219c4c73f4460b198b03fea0cf4bb7c3eec257fc854904f0f",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-8",
+      "lotId": "3736A001",
+      "strategy": "layout-volume",
+      "band": 3,
+      "realDigest": "796a54587f364b01af58a60c9dfa2388ac1b8675bdf57b32e6d97aad20acd324",
+      "simulatedDigest": "4effb29af17114b78708a48d640b4e3467c9d33a40b3bb19d26d338574c38ae8",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-9",
+      "lotId": "8705006",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "0c2dce3ad3e249c321a500082775a206be2c18834f7ef5e8dbe38b869c544ea5",
+      "simulatedDigest": "4dc8a4ed4a197da4909098bee11d9770062b5962320b39ae345da11b5805dc6c",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-10",
+      "lotId": "1275021",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "eac7761303e31b653b750eb34f1f7aa6d517b3e743a63f2d2e61876b503c5233",
+      "simulatedDigest": "95f5c290dccaac86eca0e24b024307431445beef704619b7c4eb6351b0e7b43d",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-11",
+      "lotId": "3540044",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "90ad0d44bcea32480c5fd2ae71030a293646e28030c7de0e421fee87ff659d9a",
+      "simulatedDigest": "324e55ce584592e05861120e73a3e0e1ea9d19b99d53cb56eb2e73ebd6f80a86",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-12",
+      "lotId": "0574028",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "793c4b4b41320d38e09fbcf43a9a4e8ef9409e1824b60f9bbb196d3b2347c22f",
+      "simulatedDigest": "5d6a609608fab7ca62f5935fca6265ad13da197a58fb305e6864ba1f565b42d0",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-13",
+      "lotId": "1507012B",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "277faaf6cfc3306178517ce037abbaf46d681463b61a8d9e5522c63e518d68d7",
+      "simulatedDigest": "e96b507063dc919e30aba0ecaa1ad67424426853d67c103489a18a64ec9bd507",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-14",
+      "lotId": "0933009",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "812a1332e7d4565c2dd5ca1bde4f63cff3018985f0b9de0315f748b1d3fae000",
+      "simulatedDigest": "94476e0ff2153a5ed623d51c08ed21df2374e47311cc9b614d8273249df80345",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-15",
+      "lotId": "4172047",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "28918f20f29b7127bfccbd652805a5a7769db1a434ca7653771ba4fe27a44f02",
+      "simulatedDigest": "fa968040c9d5eca5da4ec9a5de7efd290f7b1bb358fcabef9fb8d63936652fa0",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-16",
+      "lotId": "0157048",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "43fffc394e4d21d7b375bcf003021a751497be68ab3f94c747678ce202169bf8",
+      "simulatedDigest": "464c4423057d80be7583c2c3fa193abb7f9827fc182d8a20c602283b9a58f65f",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-17",
+      "lotId": "1227024",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "b54baf5bd77282e6a714989fd04a4ebe9c089a7c719d66bdb287c3732ae026dc",
+      "simulatedDigest": "a632970ffd9170110fadbfccd95cbde94f4f5f22d0726532a4fa141cb0b55e9d",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-18",
+      "lotId": "0524005",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "8e3bd0cc043270e0d224a0d75604796700869a1c3ae86b93a315d73c6cd936bb",
+      "simulatedDigest": "5382c01e50f8b8cd3c66bced364dd5aa9d8e3880db10e2f28d5c3ba42cfdf24b",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-19",
+      "lotId": "3752162",
+      "strategy": "layout-volume",
+      "band": 2,
+      "realDigest": "b196cb8541754960c8f3300aa061ce1f1e3b8268e2e0271ee7e4e24f72b6f391",
+      "simulatedDigest": "dd63586ccb8b54f97eab6578a04ddd0f619f405465e38b82e2a1f6b0d3d6ed3c",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-20",
+      "lotId": "3546001",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "2b84514dabae279b419f900c0b4c1e050cd60e2526627c6c1612a8dd1c874f1f",
+      "simulatedDigest": "b232622abf039153bc8c3f370d734a8af64d75568d730b5c9aa6d517efdbb4cb",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-21",
+      "lotId": "7307001",
+      "strategy": "layout-volume",
+      "band": 2,
+      "realDigest": "5046f6719ce879e7e4bdd4f4c2d81afe5ee8799b0f53643305049fb7e95f2ffa",
+      "simulatedDigest": "0a67068522966005d28e4254cee1c78f65d2cd29a6892f01f8deddf248c22e4a",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-22",
+      "lotId": "0851030",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "c48cc2df3355f648597f89cce39cb114bd2854849388f93b313b2f63bd3791d3",
+      "simulatedDigest": "85c5e7d55aa44e06865ae1e1a3ecf3e37cf2e14272cfeadba2449f76d153bd04",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-23",
+      "lotId": "0274024",
+      "strategy": "layout-volume",
+      "band": 2,
+      "realDigest": "95e7843e0532726abc7366d58784df47ea4598ab4d85fae076250359e2fd482e",
+      "simulatedDigest": "ada917ff8124ec8ef84231c737ea68aec709cc22945e438f272d004e25a15e2f",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-24",
+      "lotId": "0549009",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "a4ff7509c8f7d8caded8a193f972b18901ea0b893ba1b04d83c2f54d23156955",
+      "simulatedDigest": "ddd23831bdc0c167344ceba77bc6b966ed914c76b0d4bb0c82b4ac19b51392bd",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-25",
+      "lotId": "3751170",
+      "strategy": "refit",
+      "band": 3,
+      "realDigest": "1c20a9a09e126504a4f17c55fba49ae883eb828a3da923db509eb835b2f721c9",
+      "simulatedDigest": "d416cfe2a4f81403fac06a6f0b0df49a40c5dfa9095317e92092a68a0f481ad5",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-26",
+      "lotId": "3504001",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "cdedfab4375115dd802d57e35ee445344c2ad61a23e08a198696ea38bfe8b1d6",
+      "simulatedDigest": "88033a8c46a9a18d701b3c630fa74960c88d1ad5158d82a4fa9b4a02a0c2453a",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-27",
+      "lotId": "1476017",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "6404d5c7344e53d7799a73858fb614f74245a4b632c7992324e21828fd0b3a23",
+      "simulatedDigest": "f2811c4a5014ab946552e9cd6ec0df46e47998106e39f3e2f6719a2f35987e4c",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-28",
+      "lotId": "0500037",
+      "strategy": "layout-volume",
+      "band": 2,
+      "realDigest": "1d89405d314f0922139cc045695927ecbc989c36d1c25e53deca6bf16fd57ea5",
+      "simulatedDigest": "b6a7a9eda435b1df7ecd41583dbe859c459ddb084640541491c5f00e52040aff",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-29",
+      "lotId": "4080015",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "88fd74f742068df1e84821e7f5cdd881bfd9f20150e971fbf05a0fae848132c9",
+      "simulatedDigest": "297549d1687ff61fb46518749fb8e2d76fb0a27a00c0729a23d5059703da58f1",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-30",
+      "lotId": "0568012",
+      "strategy": "refit",
+      "band": 2,
+      "realDigest": "8c19b3f08e2ad31a3056239cd327c80b13f7b5b69ed9063211b3f962c909a227",
+      "simulatedDigest": "8ba064f58a5fd816e9e15ac7ec4afd1b571eb8dacd515db7ae2f75d25b65ca25",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-31",
+      "lotId": "1466010",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "e60c0f26e2e9684786d7f6719863624c69b124952c3534839d0fc0a7a5857e68",
+      "simulatedDigest": "dd3c2866fb2a68abe7c0dc0e2080fecf380666d7faef7b62df9e3ccadc80436f",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-32",
+      "lotId": "0275A001",
+      "strategy": "layout-volume",
+      "band": 3,
+      "realDigest": "a1564d461effa6c44c67383c0ad80609a3936b0fe701c1fc7249ad342279110b",
+      "simulatedDigest": "26839726cef6cc477c413c787a298c5b068c15a14a0594796987f21a208795b0",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-33",
+      "lotId": "0198008",
+      "strategy": "layout-volume",
+      "band": 3,
+      "realDigest": "7a23086b67a3cf0c6bbac67e6fc39a02ca91edac20105f11079ffbc9e96152d1",
+      "simulatedDigest": "6f6e690b94b06f307a5bd2cf13e9e85f74927acddfa884ed66f59271e0e26384",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-34",
+      "lotId": "5431B001",
+      "strategy": "layout-volume",
+      "band": 3,
+      "realDigest": "55d0e8ad356def9e09fdd978a1bafff0fd4db0e3d87982267b482999baf6efca",
+      "simulatedDigest": "948010aa2b87f70fdcc8383c4c4f81d58668af35a59359e9e0c0007adb78f078",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-35",
+      "lotId": "0576027",
+      "strategy": "layout-volume",
+      "band": 2,
+      "realDigest": "50f7f3d342cd6b14ef0e24eafc64c29658b20f501499607d98424439c431c18d",
+      "simulatedDigest": "dc60a7076eef2bb2789a1d8a760b90290add6f130391e3708a76498a0806a404",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-36",
+      "lotId": "4093099",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "7557d10a6fba3effb6f70473373a6fd38b22e84d0ee87563e4e6e3cfcfd8ab89",
+      "simulatedDigest": "e6956b2ea4d691f87df701f8cf15216b062ff5fc34508affee7ff9d5cd4e531e",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-37",
+      "lotId": "0529002B",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "38bd43ba6290f9ad4a710f61c5304fb639a8671639ce5199c37f18a370615e8d",
+      "simulatedDigest": "d595f8cb7097de1ace37b05c532f98e778a5731842c65ffd3ed65f0a3854e2d2",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-38",
+      "lotId": "0749011",
+      "strategy": "refit",
+      "band": 1,
+      "realDigest": "9ba1d4bdf024d251f9bf64a6a58ad5e786d9681864955bbdb439c646c292db10",
+      "simulatedDigest": "932e1be0e0ab1dbf28f257c87223763e944066c23e1c8f95e5975f219b0430f6",
+      "realSide": "right"
+    },
+    {
+      "id": "pair-39",
+      "lotId": "3578113",
+      "strategy": "layout-volume",
+      "band": 1,
+      "realDigest": "7201c709f3d4438384080b432a9b9cb84ea6830811363dd044d2e45e0e06aed1",
+      "simulatedDigest": "59f48334569a9339b563c726ce177458bec0a71440685fa2d16d1f8a5b6bc03f",
+      "realSide": "left"
+    },
+    {
+      "id": "pair-40",
+      "lotId": "3773010",
+      "strategy": "layout-volume",
+      "band": 3,
+      "realDigest": "9c67562efa620ee5bce15f9312c0aaea5e09f810eb59acdaff8bd8edb0365eed",
+      "simulatedDigest": "76c50bb32b88f5d0ee74795931629e6e55b06deb69924b5cb6324ba625765991",
+      "realSide": "right"
+    }
+  ],
+  "picks": [
+    {
+      "pair": "pair-1",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-2",
+      "choice": "left",
+      "reason": "the skinny extrusion in the rear seems unlikely"
+    },
+    {
+      "pair": "pair-3",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-4",
+      "choice": "left",
+      "reason": "matched the lightwell of its neighbor"
+    },
+    {
+      "pair": "pair-5",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-6",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-7",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-8",
+      "choice": "cant-tell",
+      "reason": "right looks realer but left could be a bad extrusion I.e. real"
+    },
+    {
+      "pair": "pair-9",
+      "choice": "right",
+      "reason": "right has more symmetry and attention to how much light reaches windows"
+    },
+    {
+      "pair": "pair-10",
+      "choice": "left",
+      "reason": "left looks like it belongs to the lot, right leaves an odd bit of lot unfilled"
+    },
+    {
+      "pair": "pair-11",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-12",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-13",
+      "choice": "left",
+      "reason": "symmetry and road face is where flair is concentrated"
+    },
+    {
+      "pair": "pair-14",
+      "choice": "right",
+      "reason": "decks are common rear structures, neighbour has similar face"
+    },
+    {
+      "pair": "pair-15",
+      "choice": "right",
+      "reason": "light wells"
+    },
+    {
+      "pair": "pair-16",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-17",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-18",
+      "choice": "right",
+      "reason": "matches lightwells"
+    },
+    {
+      "pair": "pair-19",
+      "choice": "right",
+      "reason": "matches adjacent style"
+    },
+    {
+      "pair": "pair-20",
+      "choice": "left",
+      "reason": "flair facing street; \"yard\" facing neighbor"
+    },
+    {
+      "pair": "pair-21",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-22",
+      "choice": "left"
+    },
+    {
+      "pair": "pair-23",
+      "choice": "right"
+    },
+    {
+      "pair": "pair-24",
+      "choice": "right",
+      "reason": "matches neighbours"
+    },
+    {
+      "pair": "pair-25",
+      "choice": "right",
+      "reason": "motif tower"
+    },
+    {
+      "pair": "pair-26",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-27",
+      "choice": "left",
+      "reason": "setbacks are rare"
+    },
+    {
+      "pair": "pair-28",
+      "choice": "left",
+      "reason": "light well, alignment with adjacent lots"
+    },
+    {
+      "pair": "pair-29",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-30",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-31",
+      "choice": "right",
+      "reason": "the right is just clearly a double bay two/three floor Edwardian with bay windows"
+    },
+    {
+      "pair": "pair-32",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-33",
+      "choice": "cant-tell",
+      "reason": "this viewing angle is really hard to distinguish"
+    },
+    {
+      "pair": "pair-34",
+      "choice": "right",
+      "reason": "More flair, better foot traffic, light wells"
+    },
+    {
+      "pair": "pair-35",
+      "choice": "right",
+      "reason": "light considerations, more flair on street"
+    },
+    {
+      "pair": "pair-36",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-37",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-38",
+      "choice": "cant-tell"
+    },
+    {
+      "pair": "pair-39",
+      "choice": "right",
+      "reason": "front has the two-bay look"
+    },
+    {
+      "pair": "pair-40",
+      "choice": "cant-tell"
+    }
+  ]
+}
