@@ -11,6 +11,9 @@ import {
   checkSheetFull,
   findSheet,
   readingFile,
+  sheetFilePath,
+  sheetName,
+  sheetPicturesDir,
   sidesReportOf,
   takeSidesReading,
   writeSheetOnce
@@ -154,5 +157,28 @@ describe('sidesReportOf under other rules', () => {
     const done = sidesReportOf(file, 'r', sidesReport);
     expect(done.text.split('\n')[0]).toContain('no rules stored');
     expect(done.pass).toBe(false);
+  });
+});
+
+describe('sheet names', () => {
+  it('keeps seed 0 under the day and adds the seed otherwise', () => {
+    expect(sheetName('2026-12-19', 0)).toBe('2026-12-19');
+    expect(sheetName('2026-12-19', 1)).toBe('2026-12-19-seed1');
+    expect(sheetFilePath('/d', '2026-12-19', 0)).toBe('/d/2026-12-19-sheet.json');
+    expect(sheetFilePath('/d', '2026-12-19', 12)).toBe('/d/2026-12-19-seed12-sheet.json');
+    expect(sheetPicturesDir('/c', '2026-12-19', 0)).toBe('/c/sides/2026-12-19');
+    expect(sheetPicturesDir('/c', '2026-12-19', 1)).toBe('/c/sides/2026-12-19-seed1');
+    expect(readingFile(sheetFilePath('/d', '2026-12-19', 1), 'r')).toBe(
+      '/d/2026-12-19-seed1-sheet.reading-r.json'
+    );
+  });
+
+  it('draws the same day and seed once, another seed beside it', () => {
+    const dir = temp();
+    writeSheetOnce(sheetFilePath(dir, '2026-12-19', 1), SHEET);
+    writeSheetOnce(sheetFilePath(dir, '2026-12-19', 2), SHEET);
+    expect(() => writeSheetOnce(sheetFilePath(dir, '2026-12-19', 1), SHEET)).toThrow(
+      /kept already/
+    );
   });
 });

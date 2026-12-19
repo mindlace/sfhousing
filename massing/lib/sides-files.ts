@@ -157,3 +157,15 @@ export function differingRules(stored: unknown): string[] {
         `now ${current[key] === undefined ? 'absent' : JSON.stringify(current[key])}`
     );
 }
+
+/** The day, and `-seed<n>` when the seed is not 0: seed 0 keeps the plain day's name. */
+export const sheetName = (made: string, seed: number): string =>
+  seed === 0 ? made : `${made}-seed${seed}`;
+
+/** `<dir>/<sheetName>-sheet.json`; a reading follows it as `<…>-sheet.reading-<reader>.json`. */
+export const sheetFilePath = (dir: string, made: string, seed: number): string =>
+  join(dir, `${sheetName(made, seed)}-sheet.json`);
+
+/** `<cache>/sides/<sheetName>`: where the sheet's pictures go. */
+export const sheetPicturesDir = (cacheDir: string, made: string, seed: number): string =>
+  join(cacheDir, 'sides', sheetName(made, seed));

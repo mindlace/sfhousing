@@ -67,7 +67,6 @@ import { labelSides, SIDES } from './sides/label';
 import {
   labelsDigest,
   sheetLots,
-  sheetPath,
   sideSheetHtml,
   sidesReport,
   SIDES_DIR,
@@ -77,6 +76,8 @@ import { nearbyParcels } from './lib/nearby-parcels';
 import {
   checkSheetFull,
   findSheet,
+  sheetFilePath,
+  sheetPicturesDir,
   sidesReportOf,
   takeSidesReading,
   writeSheetOnce
@@ -700,7 +701,7 @@ async function sides(flags: string[]): Promise<number> {
     }
     const pop = loadTreePopulation();
     const made = new Date().toISOString().slice(0, 10);
-    const file = sheetPath(made);
+    const file = sheetFilePath(SIDES_DIR, made, seed);
     if (existsSync(file)) throw new CannotRun(`${file} is kept already: it is never written again`);
     const picked = sheetLots(pop, seed);
     checkSheetFull(picked, pop);
@@ -716,7 +717,7 @@ async function sides(flags: string[]): Promise<number> {
       sides: labelled[k].sides.map((s) => s.label)
     }));
     const sheet: SidesSheet = { made, seed, rules: SIDES, labelsDigest: labelsDigest(lots), lots };
-    const folder = join(massingCacheDir(), 'sides', made);
+    const folder = sheetPicturesDir(massingCacheDir(), made, seed);
     const renderer = await chromiumRenderer();
     try {
       await writePictures(
