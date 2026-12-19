@@ -74,7 +74,7 @@ describe('a strategy that returns a mesh', () => {
     expect(run.lots.every((lot) => lot.output === null && lot.triangles === 0)).toBe(true);
   });
 
-  it('leaves a strategy with no mesh with null triangles and description', () => {
+  it('leaves a lot of a strategy with no mesh without the mesh keys', () => {
     const plain: Strategy = {
       id: 'plain',
       name: 'plain',
@@ -85,7 +85,9 @@ describe('a strategy that returns a mesh', () => {
       })
     };
     const run = runStrategy(pop, plain, 0, { groups: [0] });
-    expect(run.lots.every((l) => l.triangles === null && l.description === null)).toBe(true);
+    expect(
+      run.lots.every((l) => !('triangles' in l) && !('description' in l) && !('openEdges' in l))
+    ).toBe(true);
     expect(scoreRun(pop, { ...run, groups: [0] }).guards.triangles).toBeNull();
   });
 });
@@ -238,8 +240,16 @@ describe('the path for a strategy that returns no mesh', () => {
             seed: (fnv1a32(b.id) ^ 0) >>> 0,
             library: f.library
           });
-          expect(lot.triangles).toBeNull();
-          expect(lot.description).toBeNull();
+          // the stored row is the one written before meshes: these keys, in this order, no more
+          expect(Object.keys(lot)).toEqual([
+            'lotId',
+            'homes',
+            'output',
+            'error',
+            'invalidReason',
+            'ms',
+            'massing'
+          ]);
           if (!direct || !direct.solids.length) {
             expect(lot.output).toBeNull();
             continue;

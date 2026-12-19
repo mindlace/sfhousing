@@ -24,14 +24,14 @@ export interface LotRun {
   ms: number;
   /** The output's solids as a height field at DETAIL, as real buildings are kept. */
   massing: Massing | null;
-  /** The triangles of the mesh the strategy gave; null when it gave none. */
-  triangles: number | null;
-  /** The edges of the strategy's mesh used one way more than the other (gaps); null with no mesh. */
-  openEdges: number | null;
-  /** The closed edges of its mesh used four times or more; null with no mesh. */
-  pinchedEdges: number | null;
-  /** What the strategy said of its choices (`StrategyOutput.description`); null when none. */
-  description: unknown | null;
+  /** The triangles of the mesh the strategy gave; absent when it gave none. */
+  triangles?: number;
+  /** The edges of the strategy's mesh used one way more than the other (gaps); absent with no mesh. */
+  openEdges?: number;
+  /** The closed edges of its mesh used four times or more; absent with no mesh. */
+  pinchedEdges?: number;
+  /** What the strategy said of its choices (`StrategyOutput.description`); absent when none. */
+  description?: unknown;
 }
 
 export interface StrategyRun {
@@ -88,10 +88,10 @@ export function runStrategy(
       let massing: Massing | null = null;
       let error: string | null = null;
       let invalidReason: string | null = null;
-      let triangles: number | null = null;
-      let description: unknown | null = null;
-      let openEdges: number | null = null;
-      let pinchedEdges: number | null = null;
+      let triangles: number | undefined;
+      let description: unknown;
+      let openEdges: number | undefined;
+      let pinchedEdges: number | undefined;
       const start = performance.now();
       let ms: number;
       try {
@@ -101,7 +101,7 @@ export function runStrategy(
           // the judge sees the mesh only as the plain form
           const { mesh, sources, solids } = output;
           triangles = triangleCount(mesh);
-          description = output.description ?? null;
+          description = output.description;
           try {
             ({ open: openEdges, pinched: pinchedEdges } = edgeUseOfMesh(mesh));
             if (solids.length) {
@@ -115,7 +115,7 @@ export function runStrategy(
             output = { solids: [], sources };
           }
         } else if (output) {
-          description = output.description ?? null;
+          description = output.description;
           if ('description' in output) output = { solids: output.solids, sources: output.sources };
         }
         if (output && invalidReason === null && !output.solids.length) output = null;
@@ -138,10 +138,10 @@ export function runStrategy(
         invalidReason,
         ms,
         massing,
-        triangles,
-        openEdges,
-        pinchedEdges,
-        description
+        // only a lot that gave a mesh or a description carries these: other lots' rows are as
+        // they were before meshes
+        ...(triangles === undefined ? {} : { triangles, openEdges, pinchedEdges }),
+        ...(description === undefined ? {} : { description })
       });
     }
   return {
