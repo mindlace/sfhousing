@@ -65,7 +65,7 @@ describe('writeModels', () => {
       const lot = { id: '0123001', labelLngLat: [-122.41, 37.77] } as unknown as Lot;
       const other = { id: '0123002', labelLngLat: [-122.42, 37.78] } as unknown as Lot;
       const mesh = box();
-      const { entries, paste } = writeModels(dir, [
+      const { entries, paste } = writeModels(dir, '/massing-models/copy', [
         { lot, mesh },
         { lot: other, mesh }
       ]);
@@ -83,10 +83,11 @@ describe('writeModels', () => {
         '__sfhMap.map.jumpTo({ center: [-122.41, 37.77], zoom: 18, pitch: 60 })'
       );
       expect(paste[1]).toBe(
-        `__sfhMap.models.assign('0123001', '/@fs${resolve(dir, '0123001.glb')}', ` +
+        "__sfhMap.models.assign('0123001', '/massing-models/copy/0123001.glb', " +
           '{ anchor: [-122.41, 37.77], bearingDeg: 0, scale: 1 })'
       );
       expect(paste.length).toBe(3);
+      expect(paste.join('\n')).not.toContain('/@fs');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

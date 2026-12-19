@@ -8,7 +8,6 @@ const GUARDED_DIRS = ['massing/strategies', 'massing/sides', 'massing/layout', '
 const ALLOWED_DIRS = [
   'massing/geom',
   'massing/parts',
-  'massing/mesh',
   'massing/strategies',
   'massing/sides',
   'massing/layout',
@@ -17,6 +16,11 @@ const ALLOWED_DIRS = [
   'src/lib/sim/choice'
 ];
 const ALLOWED_FILES = [
+  'massing/mesh/make.ts',
+  'massing/mesh/types.ts',
+  'massing/mesh/flatten.ts',
+  'massing/mesh/open.ts',
+  'massing/mesh/glb.ts',
   'massing/lib/rng.ts',
   'massing/population/types.ts',
   'massing/judge/fitted.ts',
@@ -64,6 +68,18 @@ describe('what strategy code may import', () => {
     expect(offending(guardedFiles())).toEqual([]);
   });
 
+  it('allows no lab file that reaches a refused one itself', () => {
+    // The copy test measures the strategy's own output through fitted.ts (a ruling); src/ files
+    // import other src/ files, none of them the lab's inputs.
+    const ruled = ['massing/judge/fitted.ts -> massing/measures'];
+    const allowed = [
+      ...ALLOWED_DIRS.flatMap(tsFilesUnder),
+      ...ALLOWED_FILES.filter((file) => file.endsWith('.ts'))
+    ].filter((file) => file.startsWith('massing/') && !file.endsWith('.spec.ts'));
+    expect(allowed.length).toBeGreaterThan(guardedFiles().length);
+    expect(offending(allowed).filter((line) => line.includes(' -> massing/'))).toEqual(ruled);
+  });
+
   it('refuses the population, the folds, the measures, the forest and the sample', () => {
     // Specifiers built from parts, so this file's own text holds none the scan would refuse.
     const q = (s: string) => `'${s}'`;
@@ -79,6 +95,9 @@ describe('what strategy code may import', () => {
     expect(from('../judge/library')).toHaveLength(1);
     expect(from('../judge/library', 'import type { a } from ')).toEqual([]);
     expect(from('../judge/folds', 'import type { a } from ')).toHaveLength(1);
+    expect(from('../judge/library', 'import { type a } from ')).toHaveLength(1);
+    expect(from('../mesh/models')).toEqual(['massing/strategies/x.ts -> massing/mesh/models']);
+    expect(from('../mesh/make')).toEqual([]);
     expect(from('../geom/rings')).toEqual([]);
     expect(from('../judge/fitted')).toEqual([]);
   });

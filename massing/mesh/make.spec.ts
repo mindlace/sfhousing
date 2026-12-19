@@ -107,10 +107,11 @@ describe('meshOfPrisms', () => {
   });
 
   it('returns for a ring with corners a centimetre apart, closed', () => {
+    // the weld's own bound (MeshWeldError) holds the work, not a wall-clock budget
     const mesh = meshOfPrisms([{ rings: [HANGING_RING], bottomM: 0, topM: 7.4, partIndex: 0 }]);
     expect(openEdges(mesh)).toBe(0);
     expect(coplanarOverlaps(mesh)).toBe(0);
-  }, 20000);
+  });
 
   it('closes prisms whose edges run a few millimetres apart', () => {
     const rng = rngFor('mesh', 'jitter');
@@ -175,17 +176,21 @@ describe('meshOfPrisms', () => {
     expect(unmatchedEdges(touching.mesh)).toBe(0);
   });
 
-  it('closes real outlines, those that hung the maker and those that were left open', () => {
-    const prismsOf = (entry: (typeof rings)[number]): Prism[] => entry.prisms as Prism[];
-    const stillOpen: string[] = [];
-    for (const entry of rings) {
-      const made = meshOfPrismsChecked(prismsOf(entry));
-      expect(unmatchedEdges(made.mesh), `${entry.id} ${entry.kind}`).toBe(made.open);
-      if (made.open > 0) stillOpen.push(`${entry.id} ${entry.kind}`);
+  it('holds the 30 real outlines and names each known open one', () => {
+    const names = rings.map((entry) => `${entry.id} ${entry.kind}`);
+    expect(names).toHaveLength(30);
+    expect(KNOWN_OPEN.filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  // the maker closes every real outline but the known open ones, and says so for those
+  it.each(rings.map((entry) => [`${entry.id} ${entry.kind}`, entry] as const))(
+    'closes the real outline %s, or counts what it leaves open',
+    (name, entry) => {
+      const made = meshOfPrismsChecked(entry.prisms as Prism[]);
+      expect(unmatchedEdges(made.mesh)).toBe(made.open);
+      if (!KNOWN_OPEN.includes(name)) expect(made.open).toBe(0);
     }
-    // of 30, the maker closes all but these and says so for them
-    expect(stillOpen.filter((id) => !KNOWN_OPEN.includes(id))).toEqual([]);
-  }, 60000);
+  );
 
   it('keeps the corners of a closed mesh that only pinches', () => {
     // lot 1116001's cleaned ground: a spike of a few millimetres at (6.7, 1.55) pinches the mesh

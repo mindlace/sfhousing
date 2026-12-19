@@ -21,15 +21,12 @@ import { layoutOf } from '../layout/read';
 import type { BandPart, LayoutPart } from '../layout/types';
 import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import type { ModelMesh } from '../mesh/types';
-import type { PiecePlacement } from '../pieces/types';
 import { bandOf, type Lot, type RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
 import type { LabelledLot, Side } from '../sides/types';
 import { floorWanted } from './shared';
 import { candidatesOf, peakOf, pickSource, streetBar, type Candidate } from './refit';
 import type { Strategy, StrategyInput, StrategyOutput } from './types';
-
-export type LayoutStage = 'volume' | 'pieces' | 'mixed';
 
 /** How many more candidates are seated after the pick, looking for one inside the range. */
 export const EXTRA_TRIES = 3;
@@ -71,13 +68,9 @@ export function describedSteps(fit: Fitted, seatedM2: number): DescribedStep[] {
 }
 
 export interface LayoutDescription {
-  stage: LayoutStage;
   source: string;
   mirror: boolean;
   parts: LayoutPart[];
-  pieces: PiecePlacement[];
-  /** Words of each swap made ('cross-section street-bar from 0129017'). */
-  swaps: string[];
   /** Ids of library buildings a part was borrowed from. */
   borrowed: string[];
   /**
@@ -316,7 +309,7 @@ export function keptAfterFootprint<T extends { share: number }>(
 }
 
 /**
- * The run every stage shares. The candidates are seated in order (`candidateOrder`) with no part
+ * The strategy's run. The candidates are seated in order (`candidateOrder`) with no part
  * lowered; of those whose floor per home is inside the library's range for its band, the kept
  * one is the first not a copy of its source (`copyOfSource`) that keeps its source's footprint
  * (`keepsFootprint`: 0.9 to 1.5 of it; seating stops there), else, of those keeping no more than
@@ -326,7 +319,7 @@ export function keptAfterFootprint<T extends { share: number }>(
  * only when it would otherwise be kept. Null with an empty library, and with a
  * lot whose volume (and street bar) has no column: the run then counts the lot as given nothing.
  */
-export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOutput | null {
+export function layoutRun(input: StrategyInput): StrategyOutput | null {
   const candidates = candidateOrder(input);
   if (!candidates) return null;
   const { order, kept } = candidates;
@@ -381,15 +374,11 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     mesh = meshOfColumns(columns, input.lot);
     share = footprintShare(columns, candidate.source);
   }
-  if (!columns.length) return null;
   const borrowed = survivingBorrowed(columns);
   const description: LayoutDescription = {
-    stage,
     source: candidate.source.id,
     mirror: candidate.mirror,
     parts: fitted.layout.parts,
-    pieces: [],
-    swaps: [],
     borrowed,
     fitted: chosen
       ? false
@@ -418,30 +407,15 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
   return { solids: [], mesh, description, sources: [candidate.source.id, ...borrowed] };
 }
 
-const NAMES: Record<LayoutStage, string> = {
-  volume: 'Layout, volume only',
-  pieces: 'Layout, with pieces',
-  mixed: 'Layout, mixed'
-};
-const IDS: Record<LayoutStage, string> = {
-  volume: 'layout-volume',
-  pieces: 'layout',
-  mixed: 'layout-mixed'
-};
-
-export function layoutStrategy(stage: LayoutStage): Strategy {
-  return {
-    id: IDS[stage],
-    name: NAMES[stage],
-    version: 4,
-    run: (input) => layoutRun(input, stage)
-  };
-}
-
 /**
  * A library building picked as `refit` picks one, read as a layout, seated on the lot at its own
  * stories and kept when its floor per home is inside the library's range (preferring a build not
  * a near copy of its source that keeps its footprint), else fitted into that range (`fitHomes`),
  * and handed to the judge as a mesh of its volume.
  */
-export const layoutVolume: Strategy = layoutStrategy('volume');
+export const layoutVolume: Strategy = {
+  id: 'layout-volume',
+  name: 'Layout, volume only',
+  version: 4,
+  run: layoutRun
+};

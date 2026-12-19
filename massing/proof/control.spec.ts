@@ -4,7 +4,6 @@ import { cleanSolids, columnsToSolids } from '../geom/clean';
 import { floorAreaM2, simplifyToDetail, solidsToMassing } from '../geom/massing';
 import { foldsFor, runStrategy } from '../judge/run';
 import type { StrategyScore } from '../judge/score';
-import { CannotRun } from '../lib/cannot-run';
 import { rect, syntheticPopulation } from '../test/fixtures';
 import {
   BAND_NAMES,
@@ -12,7 +11,6 @@ import {
   meshPathReference,
   meshPathRun,
   meshPathStrategy,
-  PIECES_STAGE_MESSAGE,
   ROUND_TRIP_BAR,
   roundTripGate,
   roundTripRun,
@@ -68,7 +66,7 @@ describe('roundTripStrategy', () => {
   const pop = syntheticPopulation();
 
   it('gives every hidden lot solids on its own lot and tallies the build', () => {
-    const strategy = roundTripStrategy(pop, 'volume');
+    const strategy = roundTripStrategy(pop);
     const run = runStrategy(pop, strategy, 0);
     const hidden = foldsFor(pop).reduce((n, fold) => n + fold.hidden.length, 0);
     expect(run.lots).toHaveLength(hidden);
@@ -78,13 +76,21 @@ describe('roundTripStrategy', () => {
       expect(lot.output?.solids.length, lot.lotId).toBeGreaterThan(0);
     }
     const tally = roundTripTally(strategy);
-    expect(tally.lots).toBe(hidden);
-    expect(tally.rearYardsSkipped).toBeGreaterThanOrEqual(0);
-    expect(tally.outlineFallbacks).toBeGreaterThanOrEqual(0);
+    // the synthetic lots are built whole: no counter moves
+    expect(tally).toEqual({
+      lots: hidden,
+      partsDropped: 0,
+      lotsDropping: 0,
+      courtsSkipped: 0,
+      emptyOutlines: 0,
+      outlineFallbacks: 0,
+      rearYardsSkipped: 0,
+      openGroundDifferences: 0
+    });
   });
 
   it('counts the lots that came back with nothing, threw or were invalid', () => {
-    const { failures } = roundTripRun(pop, 'volume');
+    const { failures } = roundTripRun(pop);
     expect(failures).toEqual({ nothing: 0, threw: 0, invalid: 0 });
   });
 
@@ -92,12 +98,6 @@ describe('roundTripStrategy', () => {
     expect(BAND_NAMES).toHaveLength(4);
     expect(two(0.456)).toBe('0.46');
     expect(two(NaN)).toBe('–');
-    expect(PIECES_STAGE_MESSAGE).toContain('Task 35');
-  });
-
-  it('cannot run the pieces stage yet', () => {
-    expect(() => roundTripStrategy(pop, 'pieces')).toThrow(CannotRun);
-    expect(() => roundTripStrategy(pop, 'pieces')).toThrow(/Task 35/);
   });
 });
 

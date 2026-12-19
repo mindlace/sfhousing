@@ -24,10 +24,12 @@ export interface ModelEntry {
 /**
  * `<dir>/<lot>.glb` for each lot and `<dir>/models.json` (the entries); and the lines to paste in
  * the browser's console on a dev server (`__sfhMap`, docs/dev/mesh-lots.md): a camera line, then
- * one `models.assign` a lot.
+ * one `models.assign` a lot, naming `<servedAt>/<lot>.glb`, the path the dev server serves `dir`
+ * at.
  */
 export function writeModels(
   dir: string,
+  servedAt: string,
   entries: readonly { lot: Lot; mesh: ModelMesh }[]
 ): { entries: ModelEntry[]; paste: string[] } {
   mkdirSync(dir, { recursive: true });
@@ -49,7 +51,7 @@ export function writeModels(
   }
   for (const e of written)
     paste.push(
-      `__sfhMap.models.assign('${e.lotId}', '/@fs${e.file}', ` +
+      `__sfhMap.models.assign('${e.lotId}', '${servedAt}/${e.lotId}.glb', ` +
         `{ anchor: [${e.anchor[0]}, ${e.anchor[1]}], bearingDeg: 0, scale: 1 })`
     );
   return { entries: written, paste };

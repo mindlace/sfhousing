@@ -49,10 +49,12 @@ for (const s of STRATEGIES)
   beforeAll(() => void digests.set(s.id, sampleDigest(s, folds, SAMPLE_IDS)));
 
 const layoutVolume = STRATEGIES.find((s) => s.id === 'layout-volume')!;
+/** The bytes a typed array views, not the whole buffer behind it. */
+const bytesOf = (a: ArrayBufferView): Buffer => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
 const meshHash = (mesh: { positions: Float32Array; indices: Uint16Array | Uint32Array }) =>
   createHash('sha256')
-    .update(Buffer.from(mesh.positions.buffer))
-    .update(Buffer.from(mesh.indices.buffer))
+    .update(bytesOf(mesh.positions))
+    .update(bytesOf(mesh.indices))
     .digest('hex')
     .slice(0, 16);
 /** What a pinned case reads of a layout-volume output. */

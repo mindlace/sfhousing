@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
@@ -17,15 +17,7 @@ import { CannotRun } from './lib/cannot-run';
 import { readJsonGz, writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
 import { proofCommand } from './proof/checks';
-import {
-  BAND_NAMES,
-  PIECES_STAGE_MESSAGE,
-  realControl,
-  roundTripGate,
-  roundTripRun,
-  two,
-  type RoundTripStage
-} from './proof/control';
+import { BAND_NAMES, realControl, roundTripGate, roundTripRun, two } from './proof/control';
 import {
   buildPopulation,
   loadAllLots,
@@ -98,7 +90,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | roundtrip [--group <g>] [--stage volume|pieces] | mesh <strategy|copy|round-trip> <lot>... | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | roundtrip [--group <g>] | mesh <strategy|copy|round-trip> <lot>... | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -314,16 +306,15 @@ async function proof(flags: string[]): Promise<number> {
 /**
  * The round trip scored beside refit on the same groups (refit's run file in `runsDir`, else run, its
  * run scored again here either way), a table by band, the builds' counts and the gate's lines, through `out`. Returns
- * 1 when the volume gate fails; the pieces stage prints and never fails.
+ * 1 when the gate fails.
  */
 export function roundTripReport(
   pop: Population,
   runsDir: string,
-  stage: RoundTripStage,
   groups: readonly number[] | undefined,
   out: (line: string) => void
 ): number {
-  const { score: trip, tally, failures } = roundTripRun(pop, stage, { groups });
+  const { score: trip, tally, failures } = roundTripRun(pop, { groups });
   // the folder's key does not cover the judge's code: a stored score is never read, the stored run
   // is scored again here, as the round trip is
   const file = join(runsDir, runFileName(refit));
@@ -331,7 +322,7 @@ export function roundTripReport(
     ? readJsonGz<{ run: StrategyRun; score: StrategyScore }>(file).run
     : runStrategy(pop, refit, 0, { groups });
   const refitScore = scoreRun(pop, refitRun);
-  out(`round trip (${stage}) against refit, groups ${(trip.groups ?? [0, 1, 2, 3, 4]).join(',')}`);
+  out(`round trip (volume) against refit, groups ${(trip.groups ?? [0, 1, 2, 3, 4]).join(',')}`);
   out('| Band | Round trip | Refit |');
   out('| --- | ---: | ---: |');
   out(
@@ -357,13 +348,12 @@ export function roundTripReport(
   const gate = roundTripGate(trip, refitScore);
   for (const line of gate.lines) out(line);
   out(`round trip gate: ${gate.passed ? 'passed' : 'failed'}`);
-  return stage === 'volume' && !gate.passed ? 1 : 0;
+  return gate.passed ? 0 : 1;
 }
 
-/** `roundtrip [--group <g>] [--stage volume|pieces]`. */
+/** `roundtrip [--group <g>]`. */
 function roundtrip(flags: string[]): number {
   let group: number | undefined;
-  let stage: RoundTripStage = 'volume';
   for (let k = 0; k < flags.length; k++) {
     if (flags[k] === '--group') {
       group = Number(flags[++k]);
@@ -371,32 +361,30 @@ function roundtrip(flags: string[]): number {
         console.error(`--group takes one group, 0 to ${GROUPS - 1}\n${USAGE}`);
         return 2;
       }
-    } else if (flags[k] === '--stage') {
-      const value = flags[++k];
-      if (value !== 'volume' && value !== 'pieces') {
-        console.error(`--stage takes volume or pieces\n${USAGE}`);
-        return 2;
-      }
-      stage = value;
     } else {
       console.error(`unknown flag: ${flags[k]}\n${USAGE}`);
       return 2;
     }
   }
-  if (stage === 'pieces') throw new CannotRun(PIECES_STAGE_MESSAGE);
   const pop = loadTreePopulation();
   const runsDir = join(massingCacheDir(), 'runs', runsDirName(pop.key, measuresKey(), 0, group));
-  return roundTripReport(pop, runsDir, stage, group === undefined ? undefined : [group], (line) =>
+  return roundTripReport(pop, runsDir, group === undefined ? undefined : [group], (line) =>
     console.log(line)
   );
 }
 
-export const MESH_MODELS_DIR = resolve(repoRoot, 'scratch/massing-models');
+const STATIC_DIR = resolve(repoRoot, 'static');
+/** Under `static/`, so the dev server serves it at `/massing-models/`; git ignores it. */
+export const MESH_MODELS_DIR = resolve(STATIC_DIR, 'massing-models');
+
+/** The path the dev server serves a folder under `static/` at. */
+export const modelsServedAt = (dir: string): string =>
+  '/' + relative(STATIC_DIR, dir).split(sep).join('/');
 
 /**
  * `mesh <strategy|copy|round-trip> <lot>...`: each lot's mesh (a strategy's own, or its solids as
  * prisms; `copy` the real building; `round-trip` its layout built again) as a glb in
- * `scratch/massing-models/<way>/`, with the lines to paste in the browser console of a dev server.
+ * `static/massing-models/<way>/`, with the lines to paste in the browser console of a dev server.
  */
 function mesh(flags: string[]): number {
   const [name, ...lots] = flags;
@@ -421,7 +409,7 @@ function mesh(flags: string[]): number {
     return { lot, mesh: meshOfLot(pop, way, lotId) };
   });
   const dir = join(MESH_MODELS_DIR, name);
-  const { entries, paste } = writeModels(dir, made);
+  const { entries, paste } = writeModels(dir, modelsServedAt(dir), made);
   made.forEach(({ mesh: m }, k) => {
     const use = edgeUseOfMesh(m);
     console.log(

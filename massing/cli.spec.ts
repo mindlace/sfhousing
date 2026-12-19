@@ -13,9 +13,16 @@ vi.mock('./population/build', () => ({
   writeSample: vi.fn()
 }));
 
-const { main, picksSets, readRuns, reportRefusal, roundTripReport } = await import('./cli');
+const {
+  MESH_MODELS_DIR,
+  main,
+  modelsServedAt,
+  picksSets,
+  readRuns,
+  reportRefusal,
+  roundTripReport
+} = await import('./cli');
 const { syntheticPopulation } = await import('./test/fixtures');
-const { CannotRun: CannotRunError } = await import('./lib/cannot-run');
 const { runFileName } = await import('./judge/run-files');
 const { STRATEGIES } = await import('./strategies/registry');
 
@@ -40,6 +47,12 @@ describe('the massing judge command line', () => {
     const text = err.mock.calls.map((c) => String(c[0])).join('\n');
     expect(text).toContain('mesh takes: <strategy|copy|round-trip> <lot>...');
     expect(text).toContain('no way named nope');
+  });
+
+  it('writes meshes under static/ and names them by the path the dev server serves', () => {
+    const dir = join(MESH_MODELS_DIR, 'layout-volume');
+    expect(dir).toBe(join(import.meta.dirname, '..', 'static', 'massing-models', 'layout-volume'));
+    expect(modelsServedAt(dir)).toBe('/massing-models/layout-volume');
   });
 
   it('exits 2 for sides with no subcommand, a missing reader or an unknown sheet', async () => {
@@ -74,13 +87,12 @@ describe('the massing judge command line', () => {
     expect(err).toHaveBeenCalled();
   });
 
-  it('exits 2 for a roundtrip flag it does not know, a group out of range or a stage it lacks', async () => {
+  it('exits 2 for a roundtrip flag it does not know or a group out of range', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['roundtrip', '--bad'])).toBe(2);
     expect(await main(['roundtrip', '--group', '7'])).toBe(2);
-    expect(await main(['roundtrip', '--stage', 'nope'])).toBe(2);
-    expect(await main(['roundtrip', '--stage'])).toBe(2);
-    expect(err).toHaveBeenCalledTimes(4);
+    expect(await main(['roundtrip', '--stage', 'volume'])).toBe(2);
+    expect(err).toHaveBeenCalledTimes(3);
   });
 
   // the round trip report of the synthetic population with no run file, made once for two tests
@@ -90,7 +102,7 @@ describe('the massing judge command line', () => {
     const lines: string[] = [];
     const dir = mkdtempSync(join(tmpdir(), 'roundtrip-'));
     try {
-      const code = roundTripReport(pop, dir, 'volume', undefined, (l) => lines.push(l));
+      const code = roundTripReport(pop, dir, undefined, (l) => lines.push(l));
       empty = { code, text: lines.join('\n') };
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -124,7 +136,7 @@ describe('the massing judge command line', () => {
     try {
       writeJsonGz(join(dir, runFileName(refit)), { run, score: stale });
       const lines: string[] = [];
-      roundTripReport(pop, dir, 'volume', undefined, (l) => lines.push(l));
+      roundTripReport(pop, dir, undefined, (l) => lines.push(l));
       const overall = lines.find((l) => l.startsWith('| All bands |')) ?? '';
       const printed = overall.split('|')[3].trim();
       expect(printed).toBe(fresh.tellingApart.headline.estimate.toFixed(2));
@@ -138,15 +150,6 @@ describe('the massing judge command line', () => {
     expect(empty.text).toContain('gave nothing');
     expect(empty.text).toContain('rear yards skipped');
     expect(empty.text).toContain('outline fallbacks');
-  });
-
-  it('exits 2 for the pieces stage with the message: it cannot run yet', async () => {
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await main(['roundtrip', '--stage', 'pieces'])).toBe(2);
-    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('Task 35');
-    expect(() =>
-      roundTripReport(syntheticPopulation(), tmpdir(), 'pieces', undefined, () => {})
-    ).toThrow(CannotRunError);
   });
 
   it('exits 2 for imagery without look and a tile index', async () => {

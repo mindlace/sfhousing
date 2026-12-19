@@ -8,7 +8,6 @@ import { sameGroups, scoreRows, scoreRun, type StrategyScore } from '../judge/sc
 import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import { buildLayout, prismsToSolids, volumeColumns } from '../layout/build';
 import { layoutOf, sidesOfSource } from '../layout/read';
-import { CannotRun } from '../lib/cannot-run';
 import type { Strategy } from '../strategies/types';
 import { rngFor } from '../lib/rng';
 import { measureVector } from '../measures';
@@ -164,11 +163,6 @@ export function meshPathControl(
   return meshPathRun(pop, opts).score;
 }
 
-/** Why the pieces stage cannot run. */
-export const PIECES_STAGE_MESSAGE = 'the pieces round trip needs Task 35';
-
-export type RoundTripStage = 'volume' | 'pieces';
-
 /** What the builders did over a round trip's lots, kept beside the score. */
 export interface RoundTripTally {
   lots: number;
@@ -203,10 +197,9 @@ export function roundTripTally(strategy: Strategy): RoundTripTally {
 /**
  * Each hidden building read into its layout and built again on its own lot, unmirrored, then sent
  * down the path every strategy's solids take. Not a library strategy: it reads the hidden
- * building by design, so it is never registered. Stage 'pieces' is not built yet.
+ * building by design, so it is never registered.
  */
-export function roundTripStrategy(pop: Population, stage: RoundTripStage): Strategy {
-  if (stage === 'pieces') throw new CannotRun(PIECES_STAGE_MESSAGE);
+export function roundTripStrategy(pop: Population): Strategy {
   const byId = new Map(pop.buildings.map((b) => [b.id, b]));
   const tally: RoundTripTally = {
     lots: 0,
@@ -253,20 +246,12 @@ export interface RoundTripFailures {
   invalid: number;
 }
 
-/** Lots the round trip gave no solids for, that threw, or whose solids the judge could not use. */
-export interface RoundTripFailures {
-  nothing: number;
-  threw: number;
-  invalid: number;
-}
-
 /** A round trip's score with the tally of its builds. */
 export function roundTripRun(
   pop: Population,
-  stage: RoundTripStage,
   opts: { groups?: readonly number[] } = {}
 ): { score: StrategyScore; tally: RoundTripTally; failures: RoundTripFailures } {
-  const strategy = roundTripStrategy(pop, stage);
+  const strategy = roundTripStrategy(pop);
   const run = runStrategy(pop, strategy, 0, opts);
   const score = scoreRun(pop, run);
   const failures = {
@@ -275,7 +260,7 @@ export function roundTripRun(
     invalid: run.lots.filter((l) => l.invalidReason).length
   };
   return {
-    score: { ...score, strategy: `round trip (${stage})` },
+    score: { ...score, strategy: 'round trip (volume)' },
     tally: roundTripTally(strategy),
     failures
   };
@@ -284,10 +269,9 @@ export function roundTripRun(
 /** The round-trip control: the rebuilt buildings scored against the real ones. */
 export function roundTripControl(
   pop: Population,
-  stage: RoundTripStage,
   opts: { groups?: readonly number[] } = {}
 ): StrategyScore {
-  return roundTripRun(pop, stage, opts).score;
+  return roundTripRun(pop, opts).score;
 }
 
 /** The overall score a volume round trip must stay under. */

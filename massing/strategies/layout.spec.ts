@@ -114,8 +114,6 @@ describe('the layout-volume strategy', () => {
     for (const { out, d } of runs) {
       expect(out.solids).toEqual([]);
       expect(out.mesh!.indices.length).toBeGreaterThan(0);
-      expect(d.stage).toBe('volume');
-      expect(d.pieces).toEqual([]);
       expect(out.sources[0]).toBe(d.source);
       expect(d.tried).toBeGreaterThanOrEqual(1);
       expect(d.tried).toBeLessThanOrEqual(1 + EXTRA_TRIES);
