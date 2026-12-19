@@ -21,6 +21,27 @@ export interface SideShare {
  * simplified at `OUTLINE_SIMPLIFY_M` only as far as it keeps its area within 2%.
  */
 export type OutlinePolygon = SideShare[][];
+/**
+ * A lower step of a part: where the building's columns inside the part stop below its top, grouped
+ * by story count. `stories` counts as the part's own do (its top is the part's top less the
+ * difference); `outline` is that ground in the part's side coordinates, the same form and area
+ * guard as the part's outline. The rest of the part stands at its own height.
+ */
+export interface PartStep {
+  stories: number;
+  outline: OutlinePolygon[];
+}
+/** One copy of a repeated band, read where it stands: its own place, outline and steps. */
+export interface RepeatCopy {
+  fromShare: number;
+  toShare: number;
+  fromEndM: number;
+  toEndM: number;
+  inM: number;
+  depthM: number;
+  outline?: OutlinePolygon[];
+  steps?: PartStep[];
+}
 export type BandKind = 'street-bar' | 'rear-bar' | 'side-wing' | 'deep-block';
 export interface BandPart {
   kind: BandKind;
@@ -37,7 +58,13 @@ export interface BandPart {
   stories: number;
   /** Index in Layout.parts of the part it stands on; null on the ground. */
   on: number | null;
-  repeat: { count: number; gapM: number } | null;
+  /**
+   * A run of like copies along the side: their count, the median clear gap, the source side's
+   * length (m) and every copy as read, first along the side first (the first is this band's own
+   * numbers). The reader always gives `sideM` and `copies`; a layout made by hand may leave them
+   * out, and is then laid out as `count` copies of the first, `gapM` apart.
+   */
+  repeat: { count: number; gapM: number; sideM?: number; copies?: RepeatCopy[] } | null;
   /** 0 for the part's own side; 1, 2 ... for the pieces of one that turns a corner. */
   piece: number;
   /** Vertices of the part (piece 0 only) that no side holds; they are not in the numbers. */
@@ -48,6 +75,8 @@ export interface BandPart {
    * box within 2% of area.
    */
   outline?: OutlinePolygon[];
+  /** Lower steps; omitted on a part of one height. */
+  steps?: PartStep[];
 }
 export interface BasePart {
   kind: 'base';
@@ -56,6 +85,8 @@ export interface BasePart {
   /** As a band's: the base's own ground (a U round a court, separate blocks), omitted when it is
    * its box. */
   outline?: OutlinePolygon[];
+  /** Lower steps, as a band's (a base with steps always carries its outline). */
+  steps?: PartStep[];
   /** Least distance in from the nearest side of each label the lot has, metres. */
   backFrom: Partial<Record<SideLabel, number>>;
   stories: number;
@@ -71,8 +102,11 @@ export interface PlatePart {
   stories: number;
   /** Vertices of the plate the side does not hold; they are not in the numbers. */
   unplaced: number;
-  /** As a band's, in `side`'s coordinates; omitted when the plate is its box within 2%. */
+  /** As a band's, in `side`'s coordinates; omitted when the plate is its box within 2% (and has
+   * no steps). */
   outline?: OutlinePolygon[];
+  /** Lower steps, as a band's. */
+  steps?: PartStep[];
 }
 export type LayoutPart = BandPart | BasePart | PlatePart;
 export interface OpenGround {

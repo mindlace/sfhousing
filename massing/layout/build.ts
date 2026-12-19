@@ -5,6 +5,7 @@ import {
   area,
   boundsOf,
   difference,
+  inflate,
   intersect,
   isSimpleRing,
   polygons,
@@ -21,7 +22,9 @@ import type {
   Layout,
   LayoutPart,
   OutlinePolygon,
+  PartStep,
   PlatePart,
+  RepeatCopy,
   SideRef,
   SideShare
 } from './types';
@@ -64,12 +67,21 @@ export interface Built {
   open: OpenCheck;
   /** Outlines (copies of a band, bases, plates) whose ground was under 1 m2: not built. */
   emptyOutlines: number;
+  /**
+   * Band copies built as their clipped box because their outline kept under half the share of its
+   * ground that the box kept (`OUTLINE_KEPT_SHARE`).
+   */
+  outlineFallbacks: number;
 }
 
 /** A part's ground under this is no ground. */
 const MIN_GROUND_M2 = 1;
 /** Pieces under this are clipper's crumbs. */
 const CRUMB_M2 = 0.01;
+/** How far a crumb of a stepped part reaches to find the step it belongs to (m). */
+const CRUMB_REACH_M = 0.1;
+/** A band copy whose outline keeps under this share of what its box keeps is built as the box. */
+export const OUTLINE_KEPT_SHARE = 0.5;
 /** A gap of at most this between a band's end and its side's end stays in metres. */
 export const KEPT_END_GAP_M = 3;
 /** A cut of courts that would take more than this share of the built floor is not made. */
@@ -106,7 +118,8 @@ function labelsNear(label: SideLabel): SideLabel[] {
 /**
  * The side a reference names on a lot (`role` swapped left for right under a mirror): the side
  * with the same label, role and `nth`, or the last one when there are fewer. With none of that
- * label and role, in this order: the same label on the nearest role (itself, then the next in
+ * label and role, a `back` reference takes the lot's `rear`/`back` side when it has one (a rear
+ * bar read on a through lot's back street or a back side wall). Then, in this order: the same label on the nearest role (itself, then the next in
  * ring order, the one before, the opposite; the first two the other way round under a mirror);
  * the same role on the nearest label (street, side, rear by distance along that line, the later
  * on a tie); the nearest role on the nearest label; at last the longest side. So a through lot's
@@ -120,6 +133,13 @@ export function resolveSide(lot: LabelledLot, ref: SideRef, mirror: boolean): Si
   };
   const roles = rolesNear(role, mirror);
   const labels = labelsNear(ref.label);
+  // a part read on a back side of another label (a lot with no rear side) goes to a rear back
+  const exact = pick(ref.label, role);
+  if (exact) return exact;
+  if (role === 'back') {
+    const rear = pick('rear', 'back');
+    if (rear) return rear;
+  }
   for (const wanted of roles) {
     const found = pick(ref.label, wanted);
     if (found) return found;
@@ -148,6 +168,40 @@ const prism = (rings: Ring[], fromStory: number, stories: number, partIndex: num
 /** Counts the build keeps as it goes. */
 interface Tally {
   emptyOutlines: number;
+  outlineFallbacks: number;
+}
+
+/** A part's ground for one copy, and its lower steps' grounds (inside it, none overlapping). */
+interface Footing {
+  rings: Ring[];
+  steps: { rings: Ring[]; stories: number }[];
+}
+
+/**
+ * The grounds of `steps` mapped like their part's outline, each clipped to the part's ground and
+ * to none of the steps before it.
+ */
+function stepFootings(
+  side: Side,
+  steps: readonly PartStep[] | undefined,
+  mirror: boolean,
+  alongM: (share: number) => number,
+  ground: Ring[]
+): Footing['steps'] {
+  const out: Footing['steps'] = [];
+  let taken: Ring[] = [];
+  for (const step of steps ?? []) {
+    const mapped = outlineRings(side, step.outline, mirror, alongM);
+    if (!mapped) continue;
+    let rings = intersect(mapped, ground);
+    if (taken.length) rings = difference(rings, taken);
+    // a step's crumbs stay at the part's height
+    rings = union(...polygons(rings).filter((p) => area(p) >= MIN_GROUND_M2));
+    if (area(rings) < MIN_GROUND_M2) continue;
+    out.push({ rings, stories: step.stories });
+    taken = taken.length ? union(taken, rings) : rings;
+  }
+  return out;
 }
 
 interface Span {
@@ -156,7 +210,7 @@ interface Span {
 }
 
 /** The along range of a band on a side of `lengthM`: shares stretch, a small end gap stays. */
-function alongOf(part: BandPart, lengthM: number, mirror: boolean): Span {
+function alongOf(part: RepeatCopy, lengthM: number, mirror: boolean): Span {
   const [fromShare, toShare, fromEndM, toEndM] = mirror
     ? [1 - part.toShare, 1 - part.fromShare, part.toEndM, part.fromEndM]
     : [part.fromShare, part.toShare, part.fromEndM, part.toEndM];
@@ -167,14 +221,52 @@ function alongOf(part: BandPart, lengthM: number, mirror: boolean): Span {
 }
 
 /**
- * The spans of a band's copies. The first copy is the band's own span, the rest follow it along
- * the side (under a mirror, before it). A run too long for the side is scaled down to fit, never
- * up; one that overruns an end is shifted back onto the side.
+ * The copies of a band and their spans. With the copies as read (`repeat.copies`), each at its own
+ * shares stretched with the side (small end gaps kept in metres); on a side shorter than the
+ * source's each copy keeps its own length about the middle of its shares on this side, is
+ * shifted back onto the side, and as many whole copies as fit without overlapping are kept (the earliest ending first).
+ * A repeat with no copies read (a layout made by hand) is its first copy laid forward count
+ * times, `gapM` apart (under a mirror, before it), scaled down to fit and shifted onto the side.
  */
-function spansOf(part: BandPart, lengthM: number, mirror: boolean): Span[] {
+function spansOf(
+  part: BandPart,
+  lengthM: number,
+  mirror: boolean
+): { span: Span; copy: RepeatCopy }[] {
+  const copies = part.repeat?.copies;
+  if (copies?.length && part.repeat) {
+    const sideM = part.repeat.sideM ?? lengthM;
+    if (!(lengthM < sideM - 1e-6)) {
+      return copies
+        .map((copy) => ({ span: alongOf(copy, lengthM, mirror), copy }))
+        .filter((x) => x.span.toM > x.span.fromM);
+    }
+    const whole = copies
+      .map((copy) => {
+        const ownM = (copy.toShare - copy.fromShare) * sideM;
+        const share = (copy.fromShare + copy.toShare) / 2;
+        const middle = (mirror ? 1 - share : share) * lengthM;
+        const fromM = Math.max(0, Math.min(middle - ownM / 2, lengthM - ownM));
+        return { span: { fromM, toM: fromM + ownM }, copy };
+      })
+      .filter((x) => x.span.toM - x.span.fromM <= lengthM + 1e-9);
+    // from the side's first point the earliest ending first; under a mirror from its last point,
+    // so the copies kept are the mirror image
+    const kept: typeof whole = [];
+    if (mirror) {
+      for (const x of whole.sort((a, b) => b.span.fromM - a.span.fromM)) {
+        if (!kept.length || x.span.toM <= kept[kept.length - 1].span.fromM + 1e-9) kept.push(x);
+      }
+    } else {
+      for (const x of whole.sort((a, b) => a.span.toM - b.span.toM)) {
+        if (!kept.length || x.span.fromM >= kept[kept.length - 1].span.toM - 1e-9) kept.push(x);
+      }
+    }
+    return kept.sort((a, b) => a.span.fromM - b.span.fromM);
+  }
   const own = alongOf(part, lengthM, mirror);
   if (!(own.toM > own.fromM)) return [];
-  if (!part.repeat || part.repeat.count < 2) return [own];
+  if (!part.repeat || part.repeat.count < 2) return [{ span: own, copy: part }];
   const { count, gapM } = part.repeat;
   const fullM = count * (own.toM - own.fromM) + (count - 1) * gapM;
   const scale = Math.min(1, lengthM / fullM);
@@ -184,8 +276,8 @@ function spansOf(part: BandPart, lengthM: number, mirror: boolean): Span[] {
   const wanted = mirror ? own.toM - runM : own.fromM;
   const start = Math.max(0, Math.min(wanted, lengthM - runM));
   return Array.from({ length: count }, (_, k) => ({
-    fromM: start + k * stepM,
-    toM: start + k * stepM + copyM
+    span: { fromM: start + k * stepM, toM: start + k * stepM + copyM },
+    copy: part
   }));
 }
 
@@ -217,25 +309,26 @@ function outlineRings(
   return blocks.length ? union(...blocks) : null;
 }
 
-/** The ground of a band's outline on a side for one copy, or null when it cannot be placed. */
-function outlineGround(side: Side, part: BandPart, span: Span, mirror: boolean): Ring[] | null {
-  if (!part.outline?.length) return null;
+/** A band copy's along mapping: its shares onto its span; null when its shares are empty. */
+function copyAlong(
+  copy: RepeatCopy,
+  span: Span,
+  mirror: boolean
+): ((share: number) => number) | null {
   const [fromShare, toShare] = mirror
-    ? [1 - part.toShare, 1 - part.fromShare]
-    : [part.fromShare, part.toShare];
+    ? [1 - copy.toShare, 1 - copy.fromShare]
+    : [copy.fromShare, copy.toShare];
   if (!(toShare - fromShare > 1e-9)) return null;
-  return outlineRings(
-    side,
-    part.outline,
-    mirror,
-    (share) => span.fromM + ((share - fromShare) / (toShare - fromShare)) * (span.toM - span.fromM)
-  );
+  return (share) =>
+    span.fromM + ((share - fromShare) / (toShare - fromShare)) * (span.toM - span.fromM);
 }
 
 /**
- * The ground of a band on a side: one region per copy, none under the least ground. A band's
- * outline (every polygon, holes kept) stands in for its box unless a mapped ring is not simple;
- * an outline whose ground is under the least is a copy not built (counted), never the box.
+ * The ground of a band on a side: one footing per copy, none under the least ground. A copy's
+ * outline (every polygon, holes kept) stands in for its box unless a mapped ring is not simple,
+ * or unless it keeps under OUTLINE_KEPT_SHARE of the share of its ground that the box keeps once
+ * both are clipped to the lot and the ground under (counted: the box is built). An outline whose
+ * ground is under the least is a copy not built (counted). Steps are mapped as the outline is.
  */
 function bandGround(
   lot: LabelledLot,
@@ -244,40 +337,64 @@ function bandGround(
   mirror: boolean,
   under: Ring[] | null,
   tally: Tally
-): Ring[][] {
-  const grounds: Ring[][] = [];
-  for (const span of spansOf(part, side.lengthM, mirror)) {
-    const outline = outlineGround(side, part, span, mirror);
-    let rings = outline ?? band(lot, side, { ...span, inM: part.inM, depthM: part.depthM });
-    if (outline) rings = intersect(rings, lot.lot.rings);
-    if (under) rings = intersect(rings, under);
-    if (area(rings) >= MIN_GROUND_M2) grounds.push(rings);
-    else if (outline) tally.emptyOutlines++;
+): Footing[] {
+  const footings: Footing[] = [];
+  for (const { span, copy } of spansOf(part, side.lengthM, mirror)) {
+    const along = copyAlong(copy, span, mirror);
+    const mapped =
+      along && copy.outline?.length ? outlineRings(side, copy.outline, mirror, along) : null;
+    const box = (): Ring[] => {
+      const rings = band(lot, side, { ...span, inM: copy.inM, depthM: copy.depthM });
+      return under ? intersect(rings, under) : rings;
+    };
+    let rings: Ring[];
+    let fromOutline = false;
+    if (mapped) {
+      let kept = intersect(mapped, lot.lot.rings);
+      if (under) kept = intersect(kept, under);
+      const boxRings = box();
+      const outlineShare = area(kept) / Math.max(area(mapped), 1e-9);
+      const boxShare = area(boxRings) / Math.max((span.toM - span.fromM) * copy.depthM, 1e-9);
+      if (outlineShare < OUTLINE_KEPT_SHARE * boxShare) {
+        tally.outlineFallbacks++;
+        rings = boxRings;
+      } else {
+        rings = kept;
+        fromOutline = true;
+      }
+    } else rings = box();
+    if (area(rings) < MIN_GROUND_M2) {
+      if (fromOutline) tally.emptyOutlines++;
+      continue;
+    }
+    const steps = along ? stepFootings(side, copy.steps, mirror, along, rings) : [];
+    footings.push({ rings, steps });
   }
-  return grounds;
+  return footings;
 }
 
 /**
  * A plate's outline on a side: its along extent is its width (a tower keeps its size) about its
  * centre, in as metres. Null without an outline, or when a mapped ring is not simple.
  */
-function plateOutline(side: Side, part: PlatePart, share: number, mirror: boolean): Ring[] | null {
+function plateAlong(
+  side: Side,
+  part: PlatePart,
+  share: number,
+  mirror: boolean
+): ((along: number) => number) | null {
   if (!part.outline?.length) return null;
   const alongs = part.outline.flat(2).map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
   const [least, most] = [Math.min(...alongs), Math.max(...alongs)];
   if (!(most - least > 1e-9)) return null;
-  return outlineRings(
-    side,
-    part.outline,
-    mirror,
-    (along) => share * side.lengthM + ((along - (least + most) / 2) / (most - least)) * part.widthM
-  );
+  return (along) =>
+    share * side.lengthM + ((along - (least + most) / 2) / (most - least)) * part.widthM;
 }
 
 /**
  * The ground of a tower or stepped top: its outline when it has one, else its size at the
  * nearest fit to its centre, else its rectangle at its centre clipped to the ground it stands on
- * (none when under the least ground).
+ * (none when under the least ground). Its steps are mapped as its outline is.
  */
 function plateGround(
   lot: LabelledLot,
@@ -286,19 +403,22 @@ function plateGround(
   mirror: boolean,
   under: Ring[] | null,
   tally: Tally
-): Ring[] {
+): Footing | null {
   const share = mirror ? 1 - part.centre.alongShare : part.centre.alongShare;
   const centre = sidePoints(side, [{ alongM: share * side.lengthM, inM: part.centre.inM }])[0];
   const ground = under ?? lot.lot.rings;
-  const outline = plateOutline(side, part, share, mirror);
-  if (outline) {
+  const along = plateAlong(side, part, share, mirror);
+  const outline = along && part.outline ? outlineRings(side, part.outline, mirror, along) : null;
+  if (along && outline) {
     const clipped = intersect(outline, ground);
-    if (area(clipped) >= MIN_GROUND_M2) return clipped;
+    if (area(clipped) >= MIN_GROUND_M2) {
+      return { rings: clipped, steps: stepFootings(side, part.steps, mirror, along, clipped) };
+    }
     tally.emptyOutlines++;
-    return [];
+    return null;
   }
   const fitted = innerRect(ground, side, { widthM: part.widthM, depthM: part.depthM }, centre);
-  if (fitted) return [fitted];
+  if (fitted) return { rings: [fitted], steps: [] };
   // the side's own frame: v inward, t along
   const v: Ring[number] = [-side.normal[0], -side.normal[1]];
   const t: Ring[number] = [v[1], -v[0]];
@@ -308,26 +428,27 @@ function plateGround(
     centre[1] + along * t[1] + inward * v[1]
   ];
   const clipped = intersect([[corner(-a, -b), corner(a, -b), corner(a, b), corner(-a, b)]], ground);
-  return area(clipped) >= MIN_GROUND_M2 ? clipped : [];
+  return area(clipped) >= MIN_GROUND_M2 ? { rings: clipped, steps: [] } : null;
 }
 
 /**
  * The base: its outline on the side it was read on (along as a share of the side) when it has
  * one that maps to a simple ring, else the lot less the least distance from each label's sides.
  */
-function baseGround(lot: LabelledLot, part: BasePart, mirror: boolean, tally: Tally): Ring[] {
+function baseGround(lot: LabelledLot, part: BasePart, mirror: boolean, tally: Tally): Footing {
   if (part.outline?.length) {
     const side = resolveSide(lot, part.side, mirror);
-    const rings = outlineRings(side, part.outline, mirror, (share) => share * side.lengthM);
+    const along = (share: number): number => share * side.lengthM;
+    const rings = outlineRings(side, part.outline, mirror, along);
     if (rings) {
       const ground = intersect(rings, lot.lot.rings);
       if (area(ground) < MIN_GROUND_M2) tally.emptyOutlines++;
-      return ground;
+      return { rings: ground, steps: stepFootings(side, part.steps, mirror, along, ground) };
     }
   }
   const depths = new Map<number, number>();
   for (const side of lot.sides) depths.set(side.index, part.backFrom[side.label] ?? 0);
-  return setBack(lot, depths);
+  return { rings: setBack(lot, depths), steps: [] };
 }
 
 const floorOf = (columns: readonly Prism[]): number =>
@@ -360,7 +481,7 @@ function courtBox(
  */
 export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions): Built {
   const { mirror } = opts;
-  const tally: Tally = { emptyOutlines: 0 };
+  const tally: Tally = { emptyOutlines: 0, outlineFallbacks: 0 };
   const prisms: Prism[] = [];
   const dropped: number[] = [];
   const ground = new Map<number, Ring[] | null>();
@@ -372,36 +493,70 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
     return makeGround(index, active);
   };
   const place = (part: LayoutPart, partIndex: number, side: Side | null, under: Ring[] | null) => {
-    let grounds: Ring[][];
+    let footings: Footing[];
     let fromStory: number;
     let stories: number;
     if (part.kind === 'base') {
-      const rings = baseGround(lot, part, mirror, tally);
-      grounds = area(rings) >= MIN_GROUND_M2 ? [rings] : [];
+      const footing = baseGround(lot, part, mirror, tally);
+      footings = area(footing.rings) >= MIN_GROUND_M2 ? [footing] : [];
       fromStory = 0;
       stories = part.stories;
     } else if (!('fromShare' in part)) {
       const at = side ?? resolveSide(lot, part.side, mirror);
       named.add(at);
-      const rect = plateGround(lot, at, part, side ? false : mirror, under, tally);
-      grounds = rect.length ? [rect] : [];
+      const footing = plateGround(lot, at, part, side ? false : mirror, under, tally);
+      footings = footing ? [footing] : [];
       fromStory = part.fromStory;
       stories = part.stories;
     } else {
       const at = side ?? resolveSide(lot, part.side, mirror);
       named.add(at);
-      grounds = bandGround(lot, at, part, side ? false : mirror, under, tally);
+      footings = bandGround(lot, at, part, side ? false : mirror, under, tally);
       fromStory = part.fromStory;
       stories = part.stories;
     }
-    for (const rings of grounds) prisms.push(prism(rings, fromStory, stories, partIndex));
-    return grounds;
+    // each step at its own height, the rest of the part at the part's; a crumb of the rest (where
+    // a step's outline missed its ground by its simplification) goes to the step it touches most
+    for (const { rings, steps } of footings) {
+      let rest = steps.length ? difference(rings, union(...steps.map((x) => x.rings))) : rings;
+      if (steps.length) {
+        const crumbs: Ring[][] = [];
+        const kept: Ring[][] = [];
+        for (const p of polygons(rest)) (area(p) < MIN_GROUND_M2 ? crumbs : kept).push(p);
+        for (const crumb of crumbs) {
+          const near = inflate(crumb, CRUMB_REACH_M);
+          let best: (typeof steps)[number] | null = null;
+          let bestM2 = 0;
+          for (const step of steps) {
+            const shared = area(intersect(near, step.rings));
+            if (shared > bestM2) [best, bestM2] = [step, shared];
+          }
+          if (best) best.rings = union(best.rings, crumb);
+          else kept.push(crumb);
+        }
+        rest = kept.length ? union(...kept) : [];
+      }
+      if (area(rest) >= CRUMB_M2) prisms.push(prism(rest, fromStory, stories, partIndex));
+      for (const step of steps) prisms.push(prism(step.rings, fromStory, step.stories, partIndex));
+    }
+    return footings.map((x) => x.rings);
   };
   const makeGround = (index: number, active: Set<number>): Ring[] | null => {
     active.add(index);
     const part = layout.parts[index];
     const on = part.kind === 'base' ? null : part.on;
-    const under = groundOf(on, active);
+    let under = groundOf(on, active);
+    // a part stands on every piece of the part it names (its first piece, then pieces 1, 2 ...)
+    if (on !== null && under !== undefined) {
+      const grounds = under ? [under] : [];
+      for (let next = on + 1; next < layout.parts.length; next++) {
+        const later = layout.parts[next];
+        if (!('piece' in later) || later.piece === 0) break;
+        const more = groundOf(next, active);
+        if (more) grounds.push(more);
+      }
+      under = grounds.length ? union(...grounds) : null;
+    }
     active.delete(index);
     let result: Ring[] | null = null;
     if (under !== null) {
@@ -476,13 +631,16 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
     dropped,
     floorM2: floorOf(volumeColumns(standing)),
     open: { rearYard, rearYardSkipped: namesYard && !hasRear, courts, skippedCuts },
-    emptyOutlines: tally.emptyOutlines
+    emptyOutlines: tally.emptyOutlines,
+    outlineFallbacks: tally.outlineFallbacks
   };
 }
 
 /**
  * Prisms made disjoint in plan, in the order given: where two meet, the taller (by top, the
- * earlier on a tie) keeps the shared ground. One left with none is left out.
+ * earlier on a tie) keeps the shared ground. One left with none is left out. Every column stands
+ * from the ground (`bottomM` 0): a tower that took the ground of the base under it is the whole
+ * height there, not a part floating at its first story.
  */
 export function volumeColumns(prisms: readonly Prism[]): Prism[] {
   const order = prisms
@@ -492,7 +650,7 @@ export function volumeColumns(prisms: readonly Prism[]): Prism[] {
   let held: Ring[] = [];
   for (const { p, index } of order) {
     const own = held.length ? difference(p.rings, held) : p.rings;
-    if (area(own) >= CRUMB_M2) out[index] = { ...p, rings: own };
+    if (area(own) >= CRUMB_M2) out[index] = { ...p, rings: own, bottomM: 0 };
     held = held.length ? union(held, p.rings) : p.rings;
   }
   return out.filter((p): p is Prism => p !== null);

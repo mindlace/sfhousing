@@ -17,7 +17,8 @@ import {
   wideRowLot
 } from '../test/fixtures';
 import { ROOF_ALLOWANCE_M } from '../geom/grid';
-import { buildLayout, prismsToSolids, volumeColumns, type Prism } from './build';
+import { cleanSolids } from '../geom/clean';
+import { buildLayout, prismsToSolids, resolveSide, volumeColumns, type Prism } from './build';
 import { layoutOf } from './read';
 import type { BandPart, BasePart, Layout, LayoutPart, PlatePart } from './types';
 
@@ -226,9 +227,10 @@ describe('buildLayout', () => {
     );
   });
 
-  it('builds the mirror image on a symmetric lot, a side/back wing on the opposite side', () => {
+  it('builds the mirror image on a symmetric lot, a side/front wing on the opposite side', () => {
+    // a lot with no side/front: the nearest role is right, under a mirror left
     const behind = wing({
-      side: { label: 'side', role: 'back', nth: 0 },
+      side: { label: 'side', role: 'front', nth: 0 },
       repeat: null,
       fromShare: 0,
       toShare: 1
@@ -387,6 +389,120 @@ describe('buildLayout', () => {
     const real = union(...blocks.map((ring) => [ring]));
     const both = area(intersect(foot, real));
     expect(both / (area(foot) + area(real) - both)).toBeGreaterThan(0.95);
+  });
+
+  it('stands every column from the ground, so a tower on a base keeps its real top', () => {
+    const lot = lotOf(cornerLot());
+    const b = buildingOn(lot, {
+      columns: [
+        { rings: [lot.outer], topM: 2 * STORY_M },
+        { rings: [rect(10, 10, 30, 30)], topM: 60 }
+      ]
+    });
+    const built = buildLayout(layoutOf(b), labelSides(lot), { mirror: false });
+    const columns = volumeColumns(built.prisms);
+    for (const c of columns) expect(c.bottomM).toBe(0);
+    const solids = cleanSolids(prismsToSolids(columns), lot.rings);
+    const top = Math.max(...solids.map((x) => x.topM));
+    expect(storiesOf(top)).toBe(storiesOf(60));
+    const tall = solids.filter((x) => x.topM === top).reduce((sum, x) => sum + area([x.ring]), 0);
+    expect(tall).toBeCloseTo(400, -1);
+  });
+
+  it('builds a part at each of its steps: three columns of 9, 11 and 14 stories', () => {
+    const outer = rect(0, 0, 30, 40);
+    const lot = lotOf({
+      id: 'three',
+      outer,
+      rings: [outer],
+      areaM2: 1200,
+      streetSides: [true, false, false, false]
+    });
+    const heights = [9, 11, 14];
+    const b = buildingOn(lot, {
+      columns: heights.map((n, k) => ({
+        rings: [rect(10 * k, 0, 10 * k + 10, 18)],
+        topM: n * STORY_M + ROOF_ALLOWANCE_M
+      }))
+    });
+    const built = buildLayout(layoutOf(b), labelSides(lot), { mirror: false });
+    const columns = volumeColumns(built.prisms);
+    const byStories = new Map<number, number>();
+    for (const c of columns)
+      byStories.set(storiesOf(c.topM), (byStories.get(storiesOf(c.topM)) ?? 0) + area(c.rings));
+    for (const n of heights) expect(byStories.get(n) ?? 0, `${n} stories`).toBeCloseTo(180, -1);
+    const floor = columns.reduce((sum, c) => sum + area(c.rings) * storiesOf(c.topM), 0);
+    expect(Math.abs(floor / (180 * (9 + 11 + 14)) - 1)).toBeLessThan(0.05);
+  });
+
+  const copyAt = (fromShare: number, toShare: number) => ({
+    fromShare,
+    toShare,
+    fromEndM: fromShare * 30,
+    toEndM: (1 - toShare) * 30,
+    inM: 0,
+    depthM: 3
+  });
+  const uneven = (): BandPart =>
+    wing({
+      ...copyAt(0.1, 0.2),
+      repeat: {
+        count: 3,
+        gapM: 3,
+        sideM: 30,
+        copies: [copyAt(0.1, 0.2), copyAt(0.25, 0.35), copyAt(0.8, 0.9)]
+      }
+    });
+
+  it('lays each copy of a repeat where it was read, and on a shorter side the whole copies that fit', () => {
+    const same = spans(buildLayout(layoutWith([uneven()]), wide, { mirror: false }));
+    expect(same).toHaveLength(3);
+    // along the left side from the back: 3 to 6, 7.5 to 10.5 and 24 to 27 m, as y from the front
+    [
+      [3, 6],
+      [19.5, 22.5],
+      [24, 27]
+    ].forEach(([from, to], k) => {
+      expect(same[k][0]).toBeCloseTo(from, 3);
+      expect(same[k][1]).toBeCloseTo(to, 3);
+    });
+    const outer = rect(0, 0, 11, 15);
+    const short = labelSides(
+      lotOf({
+        id: 'short',
+        outer,
+        rings: [outer],
+        areaM2: 165,
+        streetSides: [true, false, false, false]
+      })
+    );
+    const fit = spans(buildLayout(layoutWith([uneven()]), short, { mirror: false }));
+    expect(fit).toHaveLength(2);
+    for (const [from, to] of fit) expect(to - from).toBeCloseTo(3, 3);
+  });
+
+  it('builds a rear bar read on a back street on the rear side of a lot that has one', () => {
+    const side = resolveSide(row, { label: 'street', role: 'back', nth: 0 }, false);
+    expect([side.label, side.role]).toEqual(['rear', 'back']);
+    const wall = resolveSide(row, { label: 'side', role: 'back', nth: 0 }, false);
+    expect([wall.label, wall.role]).toEqual(['rear', 'back']);
+  });
+
+  it('builds the clipped box when an outline keeps under half its ground, and counts it', () => {
+    const square = (from: number, to: number, inFrom: number, inTo: number) => [
+      { alongShare: from, inM: inFrom },
+      { alongShare: to, inM: inFrom },
+      { alongShare: to, inM: inTo },
+      { alongShare: from, inM: inTo }
+    ];
+    const off = bar({ depthM: 40, outline: [[square(0, 1, 29.5, 40)]] });
+    const built = buildLayout(layoutWith([off]), wide, { mirror: false });
+    expect(area(built.prisms[0].rings)).toBeCloseTo(11 * 30, 0);
+    expect(built.outlineFallbacks).toBe(1);
+    const kept = buildLayout(layoutWith([bar({ outline: [[square(0, 0.6, 0, 14)]] })]), wide, {
+      mirror: false
+    });
+    expect(kept.outlineFallbacks).toBe(0);
   });
 
   it('checks no rear yard on a lot with no rear side, and says so', () => {

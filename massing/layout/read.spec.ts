@@ -30,6 +30,7 @@ import { sideOfRef } from './sides-ref';
 import { labelSides } from '../sides/label';
 import {
   layoutOf,
+  OUTLINE_SIMPLIFY_M,
   SIDE_END_TOLERANCE_M,
   placeOf,
   readBands,
@@ -573,6 +574,53 @@ describe('layoutOf', () => {
       expect(outer.length).toBeGreaterThanOrEqual(4);
       expect(holes).toEqual([]);
     }
+  });
+
+  it('simplifies outlines at a quarter metre', () => {
+    expect(OUTLINE_SIMPLIFY_M).toBe(0.25);
+  });
+
+  it('reads the steps of a part whose columns stop below its top', () => {
+    const outer = rect(0, 0, 30, 40);
+    const lot = lotOf({
+      id: 'three',
+      outer,
+      rings: [outer],
+      areaM2: 1200,
+      streetSides: [true, false, false, false]
+    });
+    const b = buildingOn(lot, {
+      columns: [9, 11, 14].map((n, k) => ({
+        rings: [rect(10 * k, 0, 10 * k + 10, 18)],
+        topM: n * STORY_M + 1.2
+      }))
+    });
+    const part = layoutOf(b).parts[0] as PlatePart;
+    expect(part.stories).toBe(14);
+    const sides = sidesOfSource(b);
+    const side = sideOfRef(sides.sides, part.side)!;
+    const steps = [...(part.steps ?? [])].sort((p, q) => p.stories - q.stories);
+    expect(steps.map((x) => x.stories)).toEqual([9, 11]);
+    for (const step of steps) {
+      expect(Math.abs(area(outlineGround(side, step.outline)) / 180 - 1)).toBeLessThan(0.02);
+    }
+    expect((layoutOf(onRow([rect(0, 0, 7.6, 14)])).parts[0] as BandPart).steps).toBeUndefined();
+  });
+
+  it('keeps every copy of a repeat as read', () => {
+    let seen = 0;
+    for (const b of [...sampleBuildings, ...syntheticPopulation().buildings]) {
+      for (const p of layoutOf(b).parts) {
+        if (!('repeat' in p) || !p.repeat) continue;
+        seen++;
+        expect(p.repeat.copies).toHaveLength(p.repeat.count);
+        expect(p.repeat.sideM).toBeGreaterThan(0);
+        expect(p.repeat.copies![0].fromShare).toBe(p.fromShare);
+        const froms = p.repeat.copies!.map((c) => c.fromShare);
+        expect(froms).toEqual([...froms].sort((x, y) => x - y));
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 
   const barOf = (shape: Ring, facing: SourcePart['facing'], kind = 'street-bar'): SourcePart =>

@@ -9,6 +9,7 @@ import {
   streetDirections,
   type FaceDirection
 } from '../geom/faces';
+import { storiesOf } from '../geom/grid';
 import { floorAreaM2 } from '../geom/massing';
 import {
   area,
@@ -36,7 +37,7 @@ import { labelSides } from '../sides/label';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { arrangementOf, type SourcePart } from '../strategies/part-shapes';
 import { band } from './operators';
-import { refOfSide } from './sides-ref';
+import { refOfSide, sideOfRef } from './sides-ref';
 import type {
   BandKind,
   BandPart,
@@ -46,7 +47,9 @@ import type {
   LayoutPart,
   OpenGround,
   OutlinePolygon,
+  PartStep,
   PlatePart,
+  RepeatCopy,
   SideRef
 } from './types';
 
@@ -113,8 +116,8 @@ function centroidOf(part: SourcePart): Pt {
 export const SIDE_END_TOLERANCE_M = 1;
 /** A piece of a part under this area (m2) is dropped and its vertices counted unplaced. */
 const MIN_PIECE_M2 = 1;
-/** A band's outline is simplified to this (m): smaller flair is the job of the pieces step. */
-export const OUTLINE_SIMPLIFY_M = 1;
+/** An outline is simplified to this (m), as far as its area allows. */
+export const OUTLINE_SIMPLIFY_M = 0.25;
 /** The tolerances a ring is simplified at, the first that keeps its area (m). */
 const SIMPLIFY_STEPS_M = [OUTLINE_SIMPLIFY_M, OUTLINE_SIMPLIFY_M / 2, OUTLINE_SIMPLIFY_M / 4];
 /** An outline and each of its rings keep their ground within this share. */
@@ -381,9 +384,15 @@ const netM2 = (blocks: readonly Ring[][]): number =>
  * as it keeps its area within OUTLINE_AREA_SHARE (`simplified`); not simplified at all when the
  * whole would not keep its ground within that share. None when the whole cannot keep its ground
  * within it, or when a point is off the side's domain and its nearest guess does not come back to
- * it; 'box' when the piece is its box (`boxM2`, the extent's area) within OUTLINE_BOX_SHARE.
+ * it; 'box' when the piece is its box (`boxM2`, the extent's area) within OUTLINE_BOX_SHARE,
+ * unless `always` (a part with steps carries its outline).
  */
-function outlineOf(side: Side, clip: Ring[], boxM2: number): OutlinePolygon[] | 'box' | null {
+function outlineOf(
+  side: Side,
+  clip: Ring[],
+  boxM2: number,
+  always = false
+): OutlinePolygon[] | 'box' | null {
   const ground = area(clip);
   if (!(side.lengthM > 0) || !(ground > 0)) return null;
   const keeps = (ps: Ring[][]): boolean =>
@@ -420,7 +429,7 @@ function outlineOf(side: Side, clip: Ring[], boxM2: number): OutlinePolygon[] | 
     (sum, [outer, ...holes]) => sum + sideM2(outer) - holes.reduce((h, r) => h + sideM2(r), 0),
     0
   );
-  if (Math.abs(inSide - boxM2) <= OUTLINE_BOX_SHARE * boxM2) return 'box';
+  if (!always && Math.abs(inSide - boxM2) <= OUTLINE_BOX_SHARE * boxM2) return 'box';
   return coords.map((p) =>
     p.map((r) => r.map((c) => ({ alongShare: c.alongM / side.lengthM, inM: c.inM })))
   );
@@ -495,6 +504,69 @@ function depthFrom(lot: LabelledLot, side: Side): number {
   return Math.max(...lot.lot.outer.map((p) => distanceToPath(p, side.path)));
 }
 
+/** The building's columns by whole stories: each story count and the ground of its columns. */
+export type StoryGrounds = { stories: number; ground: Ring[] }[];
+const storyGroundsCache = new WeakMap<RealBuilding, StoryGrounds>();
+
+/**
+ * The building's own columns grouped by story count (`storiesOf`), each the ground where that is
+ * the tallest column's count, cached per building.
+ */
+export function storyGroundsOf(b: RealBuilding): StoryGrounds {
+  let known = storyGroundsCache.get(b);
+  if (!known) {
+    const by = new Map<number, Ring[]>();
+    for (const c of b.massing.columns) {
+      const n = storiesOf(c.topM);
+      if (n < 1) continue;
+      by.set(n, [...(by.get(n) ?? []), ...c.rings]);
+    }
+    // columns may stand over one another: each point's height is its tallest column's
+    const counts = [...by.keys()].sort((a, b2) => b2 - a);
+    const out: StoryGrounds = [];
+    let taller: Ring[] = [];
+    for (const stories of counts) {
+      const own = region(by.get(stories)!);
+      const ground = taller.length ? difference(own, taller) : own;
+      if (area(ground) > 0) out.push({ stories, ground });
+      taller = taller.length ? union(taller, own) : own;
+    }
+    known = out.reverse();
+    storyGroundsCache.set(b, known);
+  }
+  return known;
+}
+
+/**
+ * A part's lower steps on `side`: the building's columns inside `clip` grouped by their story
+ * count held between the part's first and last story; the group at its last story is the part
+ * itself and is not listed. A step under MIN_PIECE_M2, or whose outline cannot be read, is left
+ * out. Undefined with none.
+ */
+function stepsOf(
+  side: Side,
+  clip: Ring[],
+  part: SourcePart,
+  grounds: StoryGrounds | undefined
+): PartStep[] | undefined {
+  if (!grounds || !clip.length) return undefined;
+  const by = new Map<number, Ring[][]>();
+  for (const { stories, ground } of grounds) {
+    const held = Math.min(part.toStory, Math.max(part.fromStory, stories));
+    if (held >= part.toStory) continue;
+    by.set(held, [...(by.get(held) ?? []), ground]);
+  }
+  const steps: PartStep[] = [];
+  for (const [held, rings] of [...by.entries()].sort((a, b) => a[0] - b[0])) {
+    const ground = intersect(clip, union(...rings));
+    if (area(ground) < MIN_PIECE_M2) continue;
+    const outline = outlineOf(side, ground, NaN, true);
+    if (!Array.isArray(outline)) continue;
+    steps.push({ stories: Math.max(1, part.stories - (part.toStory - held)), outline });
+  }
+  return steps.length ? steps : undefined;
+}
+
 /** A band piece, its along extent on its side and its ground (m2). */
 export interface BandPiece {
   band: BandPart;
@@ -510,8 +582,13 @@ export interface BandPiece {
  * left that no side holds is counted as its vertices in the first piece's `unplaced`. Nothing is
  * clamped.
  */
-export function readBands(lot: LabelledLot, part: SourcePart, kind: BandKind): BandPiece[] {
-  return readBandsCounted(lot, part, kind).pieces;
+export function readBands(
+  lot: LabelledLot,
+  part: SourcePart,
+  kind: BandKind,
+  grounds?: StoryGrounds
+): BandPiece[] {
+  return readBandsCounted(lot, part, kind, grounds).pieces;
 }
 
 /**
@@ -521,7 +598,8 @@ export function readBands(lot: LabelledLot, part: SourcePart, kind: BandKind): B
 export function readBandsCounted(
   lot: LabelledLot,
   part: SourcePart,
-  kind: BandKind
+  kind: BandKind,
+  grounds?: StoryGrounds
 ): { pieces: BandPiece[]; lost: number } {
   const placed = placeOf(lot, part);
   const make = (
@@ -533,6 +611,7 @@ export function readBandsCounted(
   ) => {
     const e = extentOf(at);
     const inM = Math.max(0, e.leastIn);
+    const steps = clip ? stepsOf(side, clip, part, grounds) : undefined;
     const read = clip ? outlineOf(side, clip, (e.toM - e.fromM) * (e.greatestIn - inM)) : null;
     const outline = Array.isArray(read) ? read : null;
     const band: BandPart = {
@@ -550,7 +629,8 @@ export function readBandsCounted(
       repeat: null,
       piece,
       unplaced,
-      ...(outline ? { outline } : {})
+      ...(outline ? { outline } : {}),
+      ...(steps ? { steps } : {})
     };
     return { band, fromM: e.fromM, toM: e.toM, groundM2: area(clip ?? groundOf(lot, part)) };
   };
@@ -598,7 +678,8 @@ export function readBandsCounted(
     // read by its vertices on the side it was read on first, when that side holds any
     const own = firstSide === placed.fit.side ? placed.fit : fitOf(firstSide, placed.points);
     const fit = own.held.length ? own : placed.fit;
-    return whole([make(fit.side, fit.held, 0, placed.unplaced)], placed.unplaced);
+    const count = fit === placed.fit ? placed.unplaced : fit.missed.length + placed.stray;
+    return whole([make(fit.side, fit.held, 0, count)], count);
   }
   const left = area(remainder) >= MIN_PIECE_M2 ? remainder.flat().length : 0;
   return whole(pieces, placed.stray + left);
@@ -648,7 +729,7 @@ const groundOf = (lot: LabelledLot, part: SourcePart): Ring[] =>
   intersect(region(part.shape.length ? part.shape : [boxRing(part.box)]), lot.lot.rings);
 
 /** A base: its set-backs, and its outline on the side that holds most of it. */
-export function readBase(lot: LabelledLot, part: SourcePart): BasePart {
+export function readBase(lot: LabelledLot, part: SourcePart, grounds?: StoryGrounds): BasePart {
   const backFrom: Partial<Record<SideLabel, number>> = {};
   for (const label of SIDE_LABELS) {
     const sides = lot.sides.filter((s) => s.label === label);
@@ -665,16 +746,24 @@ export function readBase(lot: LabelledLot, part: SourcePart): BasePart {
     .filter((s) => s !== placed.fit.side)
     .map((s) => fitOf(s, placed.points))
     .filter((f) => f.held.length)
-    .sort((a, b) => b.held.length - a.held.length);
+    .sort((a, b) => b.held.length - a.held.length || a.meanIn - b.meanIn);
   let side = placed.fit.side;
   let outline: OutlinePolygon[] | null = null;
+  let steps: PartStep[] | undefined;
   for (const fit of [placed.fit, ...others]) {
     const e = extentOf(fit.held);
-    const read = outlineOf(fit.side, ground, (e.toM - e.fromM) * (e.greatestIn - e.leastIn));
+    const found = stepsOf(fit.side, ground, part, grounds);
+    const read = outlineOf(
+      fit.side,
+      ground,
+      (e.toM - e.fromM) * (e.greatestIn - e.leastIn),
+      !!found
+    );
     if (read === 'box') break;
     if (read) {
       side = fit.side;
       outline = read;
+      steps = found;
       break;
     }
   }
@@ -683,17 +772,27 @@ export function readBase(lot: LabelledLot, part: SourcePart): BasePart {
     side: refOf(lot, side),
     backFrom,
     stories: part.stories,
-    ...(outline ? { outline } : {})
+    ...(outline ? { outline } : {}),
+    ...(steps ? { steps } : {})
   };
 }
 
 /** A tower or stepped top: its size and centre on its side, and its outline. */
-export function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']): PlatePart {
+export function readPlate(
+  lot: LabelledLot,
+  part: SourcePart,
+  kind: PlatePart['kind'],
+  grounds?: StoryGrounds
+): PlatePart {
   const placed = placeOf(lot, part);
   const { side, held } = placed.fit;
   const e = extentOf(held);
-  const read = outlineOf(side, groundOf(lot, part), (e.toM - e.fromM) * (e.greatestIn - e.leastIn));
+  const ground = groundOf(lot, part);
+  const found = stepsOf(side, ground, part, grounds);
+  const read = outlineOf(side, ground, (e.toM - e.fromM) * (e.greatestIn - e.leastIn), !!found);
   const outline = Array.isArray(read) ? read : null;
+  // steps are mapped through the outline's along extent: none without it
+  const steps = outline ? found : undefined;
   return {
     kind,
     widthM: e.toM - e.fromM,
@@ -707,7 +806,8 @@ export function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['k
     fromStory: part.fromStory,
     stories: part.stories,
     unplaced: placed.unplaced,
-    ...(outline ? { outline } : {})
+    ...(outline ? { outline } : {}),
+    ...(steps ? { steps } : {})
   };
 }
 
@@ -789,6 +889,7 @@ export function layoutOf(b: RealBuilding): Layout {
   if (known) return known;
   const lot = sidesOfSource(b);
   const cut = arrangementOf(b).parts;
+  const grounds = storyGroundsOf(b);
   const courts: OpenGround['courts'] = [];
   let builtGroundOnce: Ring[] | null = null;
   const builtGround = (): Ring[] =>
@@ -817,14 +918,14 @@ export function layoutOf(b: RealBuilding): Layout {
     } else if (part.kind === 'rear-yard') {
       continue;
     } else if (part.kind === 'base') {
-      read.set(part.index, [readBase(lot, part)]);
+      read.set(part.index, [readBase(lot, part, grounds)]);
     } else if (part.kind === 'tower' || part.kind === 'stepped-top') {
-      read.set(part.index, [readPlate(lot, part, part.kind)]);
+      read.set(part.index, [readPlate(lot, part, part.kind, grounds)]);
     } else {
       const kind: BandKind = BAND_KINDS.includes(part.kind)
         ? (part.kind as BandKind)
         : 'deep-block';
-      const { pieces, lost } = readBandsCounted(lot, part, kind);
+      const { pieces, lost } = readBandsCounted(lot, part, kind, grounds);
       unplaced += lost;
       if (!pieces.length) continue;
       read.set(
@@ -834,12 +935,15 @@ export function layoutOf(b: RealBuilding): Layout {
       alongOf.set(part.index, pieces[0]);
     }
   }
-  // a repeated band kind on one side is the first with a count, the rest not listed
+  // a repeated band kind on one side is the first with a count and every copy as read, the rest
+  // not listed; a copy read in several pieces stays a part of its own
   const groups = new Map<string, SourcePart[]>();
   for (const part of cut) {
-    const band = read.get(part.index)?.[0];
-    if (!band || !('repeat' in band) || part.change !== 'repeated') continue;
-    const key = `${band.kind}|${band.side.label}|${band.side.role}|${band.side.nth}`;
+    const pieces = read.get(part.index);
+    const band = pieces?.[0];
+    if (!band || !('repeat' in band) || part.change !== 'repeated' || pieces.length > 1) continue;
+    // copies of one height only: a copy taller or lower than the first is a part of its own
+    const key = `${band.kind}|${band.side.label}|${band.side.role}|${band.side.nth}|${band.fromStory}|${band.stories}`;
     groups.set(key, [...(groups.get(key) ?? []), part]);
   }
   for (const group of groups.values()) {
@@ -849,9 +953,25 @@ export function layoutOf(b: RealBuilding): Layout {
     group.sort((p, q) => alongOf.get(p.index)!.fromM - alongOf.get(q.index)!.fromM);
     const spans = group.map((p) => alongOf.get(p.index)!);
     const gaps = spans.slice(1).map((s, i) => Math.max(0, s.fromM - spans[i].toM));
-    (read.get(group[0].index)![0] as BandPart).repeat = {
+    const first = read.get(group[0].index)![0] as BandPart;
+    const copies = group.map((p): RepeatCopy => {
+      const c = read.get(p.index)![0] as BandPart;
+      return {
+        fromShare: c.fromShare,
+        toShare: c.toShare,
+        fromEndM: c.fromEndM,
+        toEndM: c.toEndM,
+        inM: c.inM,
+        depthM: c.depthM,
+        ...(c.outline ? { outline: c.outline } : {}),
+        ...(c.steps ? { steps: c.steps } : {})
+      };
+    });
+    first.repeat = {
       count: group.length,
-      gapM: median(gaps)
+      gapM: median(gaps),
+      sideM: sideOfRef(lot.sides, first.side)!.lengthM,
+      copies
     };
     for (const p of group.slice(1)) dropped.add(p.index);
   }
