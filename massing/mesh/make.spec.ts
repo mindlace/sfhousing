@@ -18,7 +18,7 @@ import {
 } from './make';
 
 /** Fixture outlines whose meshes keep a gap; the maker reports it, and the list may only shrink. */
-const KNOWN_OPEN = ['8711013 real', '3751170 layout', '7321001 layout'];
+const KNOWN_OPEN = ['8711013 real'];
 
 /** Building 1113014's flattened form: corners 1 to 2 cm apart in a ring that hung the maker. */
 const HANGING_RING: Ring = [

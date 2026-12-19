@@ -14,12 +14,17 @@ const UPWARD_NORMAL_Z = 0.2;
  */
 const HEIGHT_TOLERANCE_M = 0.05;
 const CRUMB_M2 = 0.01;
+/** Float32 keeps 7.4 as 7.400000095: heights and corners go back to the millimetre. */
+const mm = (v: number): number => Math.round(v * 1000) / 1000;
 
 /**
  * The mesh as the plain form's solids: the highest surface over each point, down to the ground.
  * A builder's call: the faces that look up (normal z above 0.2, by their winding) are the roofs;
  * each stands at the mean height of its corners; roofs within 0.05 m of the highest of a run
- * stand at that highest (raised, not averaged); and each point takes the highest roof over it. So an overhang or a bay is solid down to the ground, an
+ * stand at that highest (raised, not averaged); and each point takes the highest roof over it.
+ * Heights and corners are rounded to the millimetre (float32 would give 7.4 as 7.400000095, and
+ * the judge's level counts would drift one way). So an overhang or a bay is solid down to the
+ * ground, an
  * arch or an open ground floor is solid, and a court open to the sky stays open. Walls and
  * undersides are not read.
  */
@@ -37,16 +42,16 @@ export function flattenMesh(mesh: ModelMesh): Solid[] {
     const ring: Ring =
       cross > 0
         ? [
-            [p[a], p[a + 1]],
-            [p[b], p[b + 1]],
-            [p[c], p[c + 1]]
+            [mm(p[a]), mm(p[a + 1])],
+            [mm(p[b]), mm(p[b + 1])],
+            [mm(p[c]), mm(p[c + 1])]
           ]
         : [
-            [p[a], p[a + 1]],
-            [p[c], p[c + 1]],
-            [p[b], p[b + 1]]
+            [mm(p[a]), mm(p[a + 1])],
+            [mm(p[c]), mm(p[c + 1])],
+            [mm(p[b]), mm(p[b + 1])]
           ];
-    roofs.push({ ring, z: (p[a + 2] + p[b + 2] + p[c + 2]) / 3 });
+    roofs.push({ ring, z: mm((p[a + 2] + p[b + 2] + p[c + 2]) / 3) });
   }
   roofs.sort((x, y) => y.z - x.z);
   // roofs of one height, highest first

@@ -64,7 +64,7 @@ const sameGround = (a: Ring[], b: Ring[]): boolean =>
  * The solid as slabs: between each two heights where a prism starts or stops, the ground of every
  * prism standing across it. Neighbouring slabs on the same ground are one.
  */
-function slabsOf(prisms: readonly Prism[], toleranceM: number): Slab[] {
+function slabsOf(prisms: readonly Prism[], toleranceM: number, exact: boolean): Slab[] {
   const live = prisms.filter((p) => p.topM - p.bottomM > LEVEL_M && area(p.rings) > CRUMB_M2);
   const heights = live.flatMap((p) => [p.bottomM, p.topM]).sort((a, b) => a - b);
   const levels = heights.filter((h, i) => i === 0 || h - heights[i - 1] > LEVEL_M);
@@ -74,7 +74,9 @@ function slabsOf(prisms: readonly Prism[], toleranceM: number): Slab[] {
     const topM = levels[k + 1];
     const across = live.filter((p) => p.bottomM <= bottomM + LEVEL_M && p.topM >= topM - LEVEL_M);
     const ground = across.length
-      ? tidy(union(...across.map((p) => region(gridded(p.rings, toleranceM)))))
+      ? exact
+        ? union(...across.map((p) => region(p.rings)))
+        : tidy(union(...across.map((p) => region(gridded(p.rings, toleranceM)))))
       : [];
     raw.push({ bottomM, topM, ground });
   }
@@ -393,6 +395,20 @@ function weld(triangles: Triangle[], maxSplits: number, toleranceM: number): Tri
   return out;
 }
 
+/** The volume the triangles enclose (m3); the sign says which way they face. */
+function volumeOf(triangles: Triangle[]): number {
+  let volume = 0;
+  for (const { at } of triangles) {
+    const [a, b, c] = at;
+    volume +=
+      (a[0] * (b[1] * c[2] - b[2] * c[1]) +
+        a[1] * (b[2] * c[0] - b[0] * c[2]) +
+        a[2] * (b[0] * c[1] - b[1] * c[0])) /
+      6;
+  }
+  return volume;
+}
+
 /** How a mesh's edges are used, corners welded by position. */
 export interface EdgeUse {
   /** Edges with more triangles running one way along them than the other: gaps. */
@@ -420,10 +436,16 @@ function edgeUse(triangles: Triangle[]): EdgeUse {
 }
 
 /**
- * A mesh the tolerance does not close is made again with the tolerance doubled, up to eight times
- * as coarse (4 cm): a hair's difference the first tolerance cannot tell from an edge becomes none.
+ * The first pass keeps every ring corner where it is (the judge reads the mesh back and its
+ * measures turn on millimetres). A mesh with a gap or a pinch is made again on a grid of the tolerance, then
+ * of 2, 4, 8 and 16 times it (8 cm): a hair's difference the first pass cannot tell from an edge
+ * becomes none. A coarser mesh is kept only when it has fewer gaps (or as many and fewer
+ * pinches) and its volume is within `RETRY_VOLUME_SHARE` of the first pass's; retrying stops
+ * after three passes that gain nothing.
  */
-const TOLERANCE_STEPS = [1, 2, 4, 8, 16];
+const TOLERANCE_STEPS = [0, 1, 2, 4, 8, 16];
+const RETRY_VOLUME_SHARE = 0.005;
+const RETRIES_WITHOUT_GAIN = 3;
 
 /**
  * Prisms in lot-frame metres to one closed mesh: the plan cut into height slabs, so prisms that
@@ -456,23 +478,42 @@ export function meshOfPrismsUsing(
 ): ModelMesh {
   const triangulator = options.triangulator ?? clipperTriangles;
   let best: { triangles: Triangle[]; use: EdgeUse } | null = null;
+  let firstVolume = 0;
+  let withoutGain = 0;
   let failure: unknown = null;
   for (const scale of TOLERANCE_STEPS) {
-    const toleranceM = MESH_TOLERANCE_M * scale;
+    const exact = scale === 0;
+    const toleranceM = MESH_TOLERANCE_M * (exact ? 1 : scale);
     try {
       const triangles = cancelSeams(
         weld(
-          cancelSeams(snap(trianglesOf(slabsOf(prisms, toleranceM), triangulator), toleranceM)),
+          cancelSeams(
+            snap(trianglesOf(slabsOf(prisms, toleranceM, exact), triangulator), toleranceM)
+          ),
           options.maxSplits ?? Infinity,
           toleranceM
         )
       );
       const use = edgeUse(triangles);
-      if (!best || use.open < best.use.open) best = { triangles, use };
-      if (use.open === 0) break;
+      const volume = volumeOf(triangles);
+      if (!best) {
+        best = { triangles, use };
+        firstVolume = volume;
+      } else if (
+        (use.open < best.use.open ||
+          (use.open === best.use.open && use.pinched < best.use.pinched)) &&
+        Math.abs(volume - firstVolume) <= RETRY_VOLUME_SHARE * Math.abs(firstVolume)
+      ) {
+        best = { triangles, use };
+        withoutGain = 0;
+      } else withoutGain++;
+      if ((best.use.open === 0 && best.use.pinched === 0) || withoutGain >= RETRIES_WITHOUT_GAIN)
+        break;
     } catch (error) {
       if (!(error instanceof MeshWeldError)) throw error;
       failure = error;
+      withoutGain++;
+      if (withoutGain >= RETRIES_WITHOUT_GAIN && best) break;
     }
   }
   if (!best) throw failure;

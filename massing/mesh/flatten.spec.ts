@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cleanSolids } from '../geom/clean';
+import { simplifyToDetail, solidsToMassing, type Solid } from '../geom/massing';
+import { MEASURES, measureVector } from '../measures/registry';
+import { measureBuilding } from '../measures';
+import type { Lot } from '../population/types';
 import { area } from '../geom/rings';
 import { buildLayout, prismsToSolids, volumeColumns, type Prism } from '../layout/build';
 import { layoutOf, sidesOfSource } from '../layout/read';
@@ -12,7 +16,7 @@ import {
   floorOfPrisms,
   groundOf,
   groundOfPrisms,
-  openEdges
+  unmatchedEdges
 } from '../test/mesh-checks';
 import { lotOf, rect, rowLot, cornerLot } from '../test/fixtures';
 import { flattenMesh, meshSolids } from './flatten';
@@ -81,11 +85,61 @@ describe('real outlines', () => {
         buildLayout(layoutOf(b), sidesOfSource(b), { mirror: false }).prisms
       );
       const mesh = meshOfPrisms(columns);
-      expect(openEdges(mesh), b.id).toBe(0);
+      expect(unmatchedEdges(mesh), b.id).toBe(0);
       expect(coplanarOverlaps(mesh), b.id).toBe(0);
       const want = floorOf(cleanSolids(prismsToSolids(columns), b.lot.rings));
       const got = floorOf(meshSolids(toModelSpace(mesh, b.lot), b.lot));
       expect(Math.abs(got / want - 1), b.id).toBeLessThan(0.005);
+    }
+  });
+});
+
+describe('what the judge measures', () => {
+  const buildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
+  /** Counts of levels, stories and parts: the same both ways, exactly. */
+  const COUNTS = ['topStories', 'roofLevels', 'smallRoofParts', 'hasNeighbours'];
+  /** The other measures, within this share of the larger of the two (or 0.01 beside zero). */
+  const CONTINUOUS_SHARE = 0.03;
+  /** Outline measures turn on a sliver of a few millimetres: within 0.25 (of values up to 3). */
+  const OUTLINE_SENSITIVE = ['edgeJogs', 'streetFeatures'];
+
+  const vectorOf = (solids: Solid[], lot: Lot): Float64Array =>
+    measureVector(measureBuilding(simplifyToDetail(solidsToMassing(solids)), lot, 10));
+
+  function expectSameMeasures(want: Solid[], got: Solid[], lot: Lot, label: string): void {
+    const a = vectorOf(want, lot);
+    const b = vectorOf(got, lot);
+    MEASURES.forEach((m, k) => {
+      if (COUNTS.includes(m.id)) expect(b[k], `${label} ${m.id}`).toBe(a[k]);
+      else if (OUTLINE_SENSITIVE.includes(m.id))
+        expect(Math.abs(b[k] - a[k]), `${label} ${m.id} ${a[k]} ${b[k]}`).toBeLessThanOrEqual(0.25);
+      else
+        expect(Math.abs(b[k] - a[k]), `${label} ${m.id} ${a[k]} ${b[k]}`).toBeLessThanOrEqual(
+          Math.max(0.01, CONTINUOUS_SHARE * Math.max(Math.abs(a[k]), Math.abs(b[k])))
+        );
+    });
+  }
+
+  it('reads two heights as the same two heights, to the millimetre', () => {
+    const lot = lotOf(rowLot());
+    const prisms: Prism[] = [
+      { rings: [rect(0, 0, 7.6, 20)], bottomM: 0, topM: 7.4, partIndex: 0 },
+      { rings: [rect(0, 20, 7.6, 30)], bottomM: 0, topM: 13.6, partIndex: 1 }
+    ];
+    const want = cleanSolids(prismsToSolids(prisms), lot.rings);
+    const got = meshSolids(toModelSpace(meshOfPrisms(prisms), lot), lot);
+    expect(got.map((s) => s.topM).sort()).toEqual(want.map((s) => s.topM).sort());
+    expectSameMeasures(want, got, lot, 'two heights');
+  });
+
+  it('gives each sample building the measures of its solids', () => {
+    for (const b of buildings) {
+      const columns = volumeColumns(
+        buildLayout(layoutOf(b), sidesOfSource(b), { mirror: false }).prisms
+      );
+      const want = cleanSolids(prismsToSolids(columns), b.lot.rings);
+      const got = meshSolids(toModelSpace(meshOfPrisms(columns), b.lot), b.lot);
+      expectSameMeasures(want, got, b.lot, b.id);
     }
   });
 });
