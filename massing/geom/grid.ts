@@ -26,10 +26,13 @@ export interface HeightGrid {
   toRear: Float32Array;
 }
 
-/** 0 under 2.4 m, else max(1, round((top − 1.2) / 3.1)), as in the trial. */
+/** What a top stands above its stories' floors (the roof and parapet): `storiesOf` takes it off. */
+export const ROOF_ALLOWANCE_M = 1.2;
+
+/** 0 under 2.4 m, else max(1, round((top − ROOF_ALLOWANCE_M) / 3.1)), as in the trial. */
 export function storiesOf(topM: number): number {
   if (topM < BUILT_M) return 0;
-  return Math.max(1, Math.round((topM - 1.2) / STORY_M));
+  return Math.max(1, Math.round((topM - ROOF_ALLOWANCE_M) / STORY_M));
 }
 
 function segmentDistance(p: Pt, a: Pt, b: Pt): number {

@@ -111,6 +111,50 @@ describe('layoutOf', () => {
     expect(layout.open.courts[0].widthM * layout.open.courts[0].depthM).toBeCloseTo(26 * 36, -1);
   });
 
+  it('marks a court walled on every side enclosed, and one open at an end not', () => {
+    const lot = lotOf(cornerLot());
+    const closed = layoutOf(buildingOn(lot, massingOf(courtBuilding(), lot.outer)));
+    expect(closed.open.courts[0].enclosed).toBe(true);
+    const horseshoe: Box[] = courtBuilding().slice(0, 1).concat(courtBuilding().slice(2));
+    const open = layoutOf(buildingOn(lot, massingOf(horseshoe, lot.outer)));
+    expect(open.open.courts.length).toBeGreaterThan(0);
+    expect(open.open.courts.every((c) => !c.enclosed)).toBe(true);
+  });
+
+  it('carries a tower position along its side as a share of the side', () => {
+    const lot = lotOf(cornerLot());
+    const parts = layoutOf(buildingOn(lot, massingOf(podiumOfTwo(), lot.outer))).parts;
+    const tower = parts.find((p) => p.kind === 'tower') as PlatePart;
+    expect(tower.centre.alongShare).toBeGreaterThan(0);
+    expect(tower.centre.alongShare).toBeLessThan(1);
+  });
+
+  it('reads an outline for a band that is not its box, none for one that is', () => {
+    expect((layoutOf(onRow([rect(0, 0, 7.6, 14)])).parts[0] as BandPart).outline).toBeUndefined();
+    const lShape = layoutOf(
+      onRow([
+        [
+          [0, 0],
+          [7.6, 0],
+          [7.6, 5],
+          [3, 5],
+          [3, 14],
+          [0, 14]
+        ]
+      ])
+    );
+    const bandPart = lShape.parts[0] as BandPart;
+    expect(bandPart.outline).toBeDefined();
+    const points = bandPart.outline!;
+    let twice = 0;
+    points.forEach((p, k) => {
+      const q = points[(k + 1) % points.length];
+      twice += p.alongShare * 7.6 * q.inM - q.alongShare * 7.6 * p.inM;
+    });
+    // the cut's street bar is the front 5 to 6 m of the L, not its box
+    expect(Math.abs(twice) / 2).toBeLessThan(0.98 * 7.6 * bandPart.depthM);
+  });
+
   it('reads a podium tower as a base and a tower standing on it', () => {
     const lot = lotOf(cornerLot());
     const parts = layoutOf(buildingOn(lot, massingOf(podiumOfTwo(), lot.outer))).parts;

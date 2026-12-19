@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { floorAreaM2, STORY_M } from '../geom/massing';
-import { area, boundsOf } from '../geom/rings';
+import { storiesOf } from '../geom/grid';
+import { STORY_M } from '../geom/massing';
+import { area, boundsOf, difference, intersect, union } from '../geom/rings';
 import type { RealBuilding } from '../population/types';
+import type { Ring } from '../geom/frame';
 import { labelSides } from '../sides/label';
 import type { Side } from '../sides/types';
 import sample from '../test/sample.json';
 import { cornerLot, lotOf, rect, rowLot, wideRowLot } from '../test/fixtures';
+import { ROOF_ALLOWANCE_M } from '../geom/grid';
 import { buildLayout, prismsToSolids, volumeColumns, type Prism } from './build';
 import { layoutOf } from './read';
 import type { BandPart, Layout, LayoutPart, PlatePart } from './types';
@@ -39,21 +42,186 @@ const layoutWith = (parts: LayoutPart[]): Layout => ({
   peakStories: 3,
   unplaced: 0
 });
+/**
+ * [floor error bound, footprint overlap bound] for the sample buildings that miss the 5% and 0.9
+ * (measured: 0617005 floor +7.6%, its base is the lot less set-backs where the cut's is not;
+ * 4715012 floor -5.6%; 4715013 overlap 0.895, a 29-sided lot whose parts are boxes of its sides).
+ */
+const EXCEPTIONS: Record<string, [number, number]> = {
+  '0617005': [0.08, 0.9],
+  '4715012': [0.06, 0.9],
+  '4715013': [0.05, 0.89]
+};
 const wide = labelSides(lotOf(wideRowLot())); // 11 by 30 m
 const row = labelSides(lotOf(rowLot()));
 
 describe('buildLayout', () => {
-  it('rebuilds each sample building on its own lot, nothing dropped, near its floor', () => {
-    const errors = sampleBuildings.map((b) => {
+  it('rebuilds each sample building on its own lot near its floor in whole stories and its footprint', () => {
+    for (const b of sampleBuildings) {
       const built = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false });
-      expect(built.dropped).toEqual([]);
-      return Math.abs(built.floorM2 / floorAreaM2(b.massing) - 1);
-    });
-    // The layout holds each part as a box of whole stories, so a part that is not a box, or a
-    // roof between two storey counts, is off by more than the brief's 3%: the sample's reach.
-    expect(Math.max(...errors)).toBeLessThan(0.3);
-    expect(errors.filter((e) => e < 0.03).length).toBeGreaterThanOrEqual(5);
+      expect(built.dropped, b.id).toEqual([]);
+      const storied = (columns: { rings: Ring[]; topM: number }[]): number =>
+        columns.reduce((sum, c) => sum + area(c.rings) * storiesOf(c.topM), 0);
+      const real = storied(b.massing.columns);
+      const rebuilt = storied(volumeColumns(built.prisms));
+      const footReal = union(...b.massing.columns.map((c) => c.rings));
+      const footBuilt = union(...built.prisms.map((p) => p.rings));
+      const both = area(intersect(footReal, footBuilt));
+      const overlap = both / (area(footReal) + area(footBuilt) - both);
+      const [floorBound, overlapBound] = EXCEPTIONS[b.id] ?? [0.05, 0.9];
+      expect(Math.abs(rebuilt / real - 1), `${b.id} floor`).toBeLessThan(floorBound);
+      expect(overlap, `${b.id} overlap`).toBeGreaterThanOrEqual(overlapBound);
+    }
   }, 20_000);
+
+  it('gives a prism the roof allowance the reader took off', () => {
+    const built = buildLayout(layoutWith([bar()]), wide, { mirror: false });
+    expect(built.prisms[0].topM).toBeCloseTo(3 * STORY_M + ROOF_ALLOWANCE_M, 6);
+    expect(storiesOf(built.prisms[0].topM)).toBe(3);
+  });
+
+  const wing = (over: Partial<BandPart> = {}): BandPart =>
+    bar({
+      kind: 'side-wing',
+      side: { label: 'side', role: 'left', nth: 0 },
+      depthM: 3,
+      fromShare: 0.4,
+      toShare: 0.5,
+      repeat: { count: 3, gapM: 2 },
+      ...over
+    });
+  const spans = (built: ReturnType<typeof buildLayout>): [number, number][] =>
+    built.prisms
+      .map((p): [number, number] => [boundsOf(p.rings).minY, boundsOf(p.rings).maxY])
+      .sort((a, b) => a[0] - b[0]);
+
+  it('lays a repeat out whole, the same places under a mirror, never enlarged', () => {
+    const plain = spans(buildLayout(layoutWith([wing()]), wide, { mirror: false }));
+    const flipped = spans(buildLayout(layoutWith([wing()]), wide, { mirror: true }));
+    expect(plain).toHaveLength(3);
+    for (const [from, to] of plain) expect(to - from).toBeCloseTo(3, 3);
+    expect(plain[1][0] - plain[0][1]).toBeCloseTo(2, 3);
+    flipped.forEach(([from, to], k) => {
+      expect(from).toBeCloseTo(plain[k][0], 3);
+      expect(to).toBeCloseTo(plain[k][1], 3);
+    });
+  });
+
+  it('shifts a repeat that runs past the end back onto the side, and shrinks one too long', () => {
+    const late = spans(
+      buildLayout(layoutWith([wing({ fromShare: 0.8, toShare: 0.9 })]), wide, { mirror: false })
+    );
+    expect(late).toHaveLength(3);
+    for (const [from, to] of late) expect(to - from).toBeCloseTo(3, 3);
+    expect(Math.max(...late.map((x) => x[1]))).toBeLessThanOrEqual(30 + 1e-6);
+    expect(Math.min(...late.map((x) => x[0]))).toBeGreaterThanOrEqual(-1e-6);
+    const long = spans(
+      buildLayout(layoutWith([wing({ repeat: { count: 8, gapM: 2 } })]), wide, { mirror: false })
+    );
+    expect(long).toHaveLength(8);
+    for (const [from, to] of long) expect(to - from).toBeLessThanOrEqual(3 + 1e-6);
+    expect(Math.max(...long.map((x) => x[1])) - Math.min(...long.map((x) => x[0]))).toBeLessThan(
+      30 + 1e-6
+    );
+  });
+
+  it('clips a stepped top to the ground under it and drops one only when almost nothing is left', () => {
+    const top = (centreInM: number): PlatePart => ({
+      kind: 'stepped-top',
+      widthM: 6,
+      depthM: 8,
+      side: { label: 'street', role: 'front', nth: 0 },
+      centre: { alongShare: 0.5, inM: centreInM },
+      on: 0,
+      fromStory: 3,
+      stories: 1,
+      unplaced: 0
+    });
+    const low = bar({ depthM: 3 });
+    const clipped = buildLayout(layoutWith([low, top(1.5)]), wide, { mirror: false });
+    expect(clipped.dropped).toEqual([]);
+    expect(area(clipped.prisms.find((p) => p.partIndex === 1)!.rings)).toBeCloseTo(18, 1);
+    const away = buildLayout(layoutWith([low, top(40)]), wide, { mirror: false });
+    expect(away.dropped).toEqual([1]);
+  });
+
+  it('builds a band from its outline, and from its box when the outline cannot be placed', () => {
+    const outline = [
+      { alongShare: 0, inM: 0 },
+      { alongShare: 1, inM: 0 },
+      { alongShare: 1, inM: 5 },
+      { alongShare: 0.5, inM: 5 },
+      { alongShare: 0.5, inM: 14 },
+      { alongShare: 0, inM: 14 }
+    ];
+    const built = buildLayout(layoutWith([bar({ outline })]), wide, { mirror: false });
+    expect(area(built.prisms[0].rings)).toBeCloseTo(11 * 5 + 5.5 * 9, 1);
+    const mirrored = buildLayout(layoutWith([bar({ outline })]), wide, { mirror: true });
+    expect(area(mirrored.prisms[0].rings)).toBeCloseTo(11 * 5 + 5.5 * 9, 1);
+    const bowtie = [
+      { alongShare: 0, inM: 0 },
+      { alongShare: 1, inM: 14 },
+      { alongShare: 1, inM: 0 },
+      { alongShare: 0, inM: 14 }
+    ];
+    const box = buildLayout(layoutWith([bar({ outline: bowtie })]), wide, { mirror: false });
+    expect(area(box.prisms[0].rings)).toBeCloseTo(11 * 14, 1);
+  });
+
+  const withCourt = (widthM: number, depthM: number, enclosed: boolean): Layout => ({
+    ...layoutWith([bar()]),
+    open: {
+      rearYardM: null,
+      courts: [
+        {
+          side: { label: 'street', role: 'front', nth: 0 },
+          centre: { alongShare: 0.5, inM: 7 },
+          widthM,
+          depthM,
+          enclosed
+        }
+      ]
+    }
+  });
+
+  it('cuts an enclosed court, leaves an open one, and skips a cut of over half the floor', () => {
+    const cut = buildLayout(withCourt(4, 4, true), wide, { mirror: false });
+    expect(area(cut.prisms[0].rings)).toBeCloseTo(11 * 14 - 16, 1);
+    expect(cut.open.courts[0]).toMatchObject({ cut: true });
+    expect(cut.open.courts[0].freeM2).toBeCloseTo(16, 1);
+    expect(cut.open.skippedCuts).toBe(0);
+    const open = buildLayout(withCourt(4, 4, false), wide, { mirror: false });
+    expect(area(open.prisms[0].rings)).toBeCloseTo(11 * 14, 1);
+    const big = buildLayout(withCourt(11, 10, true), wide, { mirror: false });
+    expect(area(big.prisms[0].rings)).toBeCloseTo(11 * 14, 1);
+    expect(big.open.skippedCuts).toBe(1);
+    expect(big.open.courts[0]).toMatchObject({ cut: false });
+  });
+
+  it('checks the rear yard against what the build left', () => {
+    const layout: Layout = { ...layoutWith([bar()]), open: { rearYardM: 10, courts: [] } };
+    const built = buildLayout(layout, wide, { mirror: false });
+    expect(built.open.rearYard).toEqual({
+      wantedM2: expect.closeTo(110, 1),
+      freeM2: expect.closeTo(110, 1)
+    });
+    const crowded = buildLayout({ ...layout, open: { rearYardM: 20, courts: [] } }, wide, {
+      mirror: false
+    });
+    expect(crowded.open.rearYard!.wantedM2 - crowded.open.rearYard!.freeM2).toBeCloseTo(
+      11 * (14 - 10),
+      1
+    );
+  });
+
+  it('keeps the holes of a prism as solids that leave them open', () => {
+    const ring = rect(0, 0, 10, 10);
+    const hole = rect(4, 4, 6, 6);
+    const prism: Prism = { rings: difference([ring], [hole]), bottomM: 0, topM: 12, partIndex: 0 };
+    const solids = prismsToSolids([prism]);
+    expect(solids.length).toBeGreaterThan(1);
+    expect(solids.reduce((sum, solid) => sum + area([solid.ring]), 0)).toBeCloseTo(96, 3);
+  });
 
   it('keeps a 14 m bar 14 m deep on a wider lot', () => {
     const built = buildLayout(layoutWith([bar()]), wide, { mirror: false });
@@ -85,7 +253,7 @@ describe('buildLayout', () => {
       widthM: 5,
       depthM: 5,
       side: { label: 'street', role: 'front', nth: 0 },
-      centre: { alongM: 3.8, inM: 15 },
+      centre: { alongShare: 0.5, inM: 15 },
       on: 0,
       fromStory: 2,
       stories: 10,

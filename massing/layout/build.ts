@@ -1,9 +1,10 @@
 import type { Ring } from '../geom/frame';
+import { ROOF_ALLOWANCE_M } from '../geom/grid';
 import { STORY_M, type Solid } from '../geom/massing';
-import { area, difference, intersect, polygons, union } from '../geom/rings';
-import { sidePoint } from '../sides/coords';
+import { area, boundsOf, difference, intersect, polygons, union } from '../geom/rings';
+import { sidePoints } from '../sides/coords';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
-import { band, innerRect, repeatAlong, setBack } from './operators';
+import { band, innerRect, remainder, setBack } from './operators';
 import { sideOfRef } from './sides-ref';
 import type { BandPart, BasePart, Layout, LayoutPart, PlatePart, SideRef } from './types';
 
@@ -26,11 +27,21 @@ export interface Prism {
   /** Index in `Layout.parts`; a borrowed part's is past the end of them. */
   partIndex: number;
 }
+/** The open ground the layout names, against what the build left of it (m2). */
+export interface OpenCheck {
+  /** The strip of the rear yard's depth in from the back side; null when the layout names none. */
+  rearYard: { wantedM2: number; freeM2: number } | null;
+  /** Each enclosed court: its box on the lot, what of it is still open, and whether it was cut. */
+  courts: { wantedM2: number; freeM2: number; cut: boolean }[];
+  /** Enclosed courts left uncut because the cut would remove over half the built floor. */
+  skippedCuts: number;
+}
 export interface Built {
   prisms: Prism[];
   /** Indices (as `Prism.partIndex`) of parts that found no ground, with those standing on them. */
   dropped: number[];
   floorM2: number;
+  open: OpenCheck;
 }
 
 /** A part's ground under this is no ground. */
@@ -39,7 +50,10 @@ const MIN_GROUND_M2 = 1;
 const CRUMB_M2 = 0.01;
 /** A gap of at most this between a band's end and its side's end stays in metres. */
 export const KEPT_END_GAP_M = 3;
+/** A cut of courts that would take more than this share of the built floor is not made. */
+export const COURT_CUT_LIMIT = 0.5;
 
+/** The roles in ring order from the front (outer rings run counter-clockwise). */
 const ROLE_CYCLE: readonly SideRole[] = ['front', 'right', 'back', 'left'];
 const LABEL_LINE: readonly SideLabel[] = ['street', 'side', 'rear'];
 const MIRRORED: Record<SideRole, SideRole> = {
@@ -49,12 +63,12 @@ const MIRRORED: Record<SideRole, SideRole> = {
   right: 'left'
 };
 
-/** The roles by nearness to `role` round the lot (itself first; a tie goes to the next clockwise). */
+/** The roles by nearness to `role` in ring order (itself first; a tie goes to the next one). */
 function rolesNear(role: SideRole): SideRole[] {
   const at = ROLE_CYCLE.indexOf(role);
   return [0, 1, 3, 2].map((step) => ROLE_CYCLE[(at + step) % 4]);
 }
-/** The labels by nearness to `label` along street, side, rear (itself first; a tie goes to the later). */
+/** The labels by nearness to `label` along street, side, rear (itself first; a tie, the later). */
 function labelsNear(label: SideLabel): SideLabel[] {
   const at = LABEL_LINE.indexOf(label);
   return [...LABEL_LINE].sort(
@@ -68,7 +82,7 @@ function labelsNear(label: SideLabel): SideLabel[] {
  * The side a reference names on a lot (`role` swapped left for right under a mirror): the side
  * with the same label, role and `nth`, or the last one when there are fewer. With none of that
  * label and role, in this order: the same label on the nearest role (itself, then the next
- * clockwise from the front, the one before, the opposite); the same role on the nearest label
+ * in ring order, the one before, the opposite); the same role on the nearest label
  * (street, side, rear by distance along that line, the later on a tie); the nearest role on the
  * nearest label; at last the longest side. So a through lot's `rear` reference takes its `back`
  * street side and a lot with no `left` takes its `front` or `back`.
@@ -96,14 +110,22 @@ export function resolveSide(lot: LabelledLot, ref: SideRef, mirror: boolean): Si
   return lot.sides.reduce((best, s) => (s.lengthM > best.lengthM ? s : best));
 }
 
-/** `fromStory` counts from 1, the ground story (0 is read as 1): the part spans `stories` from it. */
+/**
+ * `fromStory` counts from 1, the ground story (0 is read as 1): the part spans `stories` from it
+ * and its top stands the roof allowance above its last floor, which `storiesOf` takes off again.
+ */
 const prism = (rings: Ring[], fromStory: number, stories: number, partIndex: number): Prism => {
   const bottomM = Math.max(0, fromStory - 1) * STORY_M;
-  return { rings, bottomM, topM: bottomM + stories * STORY_M, partIndex };
+  return { rings, bottomM, topM: bottomM + stories * STORY_M + ROOF_ALLOWANCE_M, partIndex };
 };
 
+interface Span {
+  fromM: number;
+  toM: number;
+}
+
 /** The along range of a band on a side of `lengthM`: shares stretch, a small end gap stays. */
-function alongOf(part: BandPart, lengthM: number, mirror: boolean): { fromM: number; toM: number } {
+function alongOf(part: BandPart, lengthM: number, mirror: boolean): Span {
   const [fromShare, toShare, fromEndM, toEndM] = mirror
     ? [1 - part.toShare, 1 - part.fromShare, part.toEndM, part.fromEndM]
     : [part.fromShare, part.toShare, part.fromEndM, part.toEndM];
@@ -113,7 +135,77 @@ function alongOf(part: BandPart, lengthM: number, mirror: boolean): { fromM: num
   };
 }
 
-/** The ground of a band on a side: one region per copy, none under the least ground. */
+/**
+ * The spans of a band's copies. The first copy is the band's own span, the rest follow it along
+ * the side (under a mirror, before it). A run too long for the side is scaled down to fit, never
+ * up; one that overruns an end is shifted back onto the side.
+ */
+function spansOf(part: BandPart, lengthM: number, mirror: boolean): Span[] {
+  const own = alongOf(part, lengthM, mirror);
+  if (!(own.toM > own.fromM)) return [];
+  if (!part.repeat || part.repeat.count < 2) return [own];
+  const { count, gapM } = part.repeat;
+  const fullM = count * (own.toM - own.fromM) + (count - 1) * gapM;
+  const scale = Math.min(1, lengthM / fullM);
+  const copyM = (own.toM - own.fromM) * scale;
+  const stepM = copyM + gapM * scale;
+  const runM = fullM * scale;
+  const wanted = mirror ? own.toM - runM : own.fromM;
+  const start = Math.max(0, Math.min(wanted, lengthM - runM));
+  return Array.from({ length: count }, (_, k) => ({
+    fromM: start + k * stepM,
+    toM: start + k * stepM + copyM
+  }));
+}
+
+/** True when no two edges of the ring cross (neighbouring edges meet only at their vertex). */
+function isSimple(ring: Ring): boolean {
+  const n = ring.length;
+  const cross = (a: Ring[number], b: Ring[number], c: Ring[number]): number =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [ring[i], ring[(i + 1) % n]];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const [c, d] = [ring[j], ring[(j + 1) % n]];
+      if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
+    }
+  }
+  return true;
+}
+
+/** The ground of a band's outline on a side for one copy, or null when it cannot be placed. */
+function outlineGround(
+  lot: LabelledLot,
+  side: Side,
+  part: BandPart,
+  span: Span,
+  mirror: boolean
+): Ring[] | null {
+  if (!part.outline || part.outline.length < 3) return null;
+  const [fromShare, toShare] = mirror
+    ? [1 - part.toShare, 1 - part.fromShare]
+    : [part.fromShare, part.toShare];
+  if (!(toShare - fromShare > 1e-9)) return null;
+  const ring = sidePoints(
+    side,
+    part.outline.map((p) => {
+      const share = mirror ? 1 - p.alongShare : p.alongShare;
+      return {
+        alongM:
+          span.fromM + ((share - fromShare) / (toShare - fromShare)) * (span.toM - span.fromM),
+        inM: p.inM
+      };
+    })
+  );
+  return isSimple(ring) ? [ring] : null;
+}
+
+/**
+ * The ground of a band on a side: one region per copy, none under the least ground. A band's
+ * outline stands in for its box when it can be placed (simple, and at least the least ground on
+ * the lot).
+ */
 function bandGround(
   lot: LabelledLot,
   side: Side,
@@ -121,40 +213,28 @@ function bandGround(
   mirror: boolean,
   under: Ring[] | null
 ): Ring[][] {
-  const { fromM, toM } = alongOf(part, side.lengthM, mirror);
-  if (!(toM > fromM)) return [];
-  let spans = [{ fromM, toM }];
-  if (part.repeat && part.repeat.count > 1) {
-    const { count, gapM } = part.repeat;
-    const lengthM = toM - fromM;
-    const totalM = count * lengthM + (count - 1) * gapM;
-    if (fromM + totalM <= side.lengthM + 1e-9) {
-      spans = Array.from({ length: count }, (_, k) => ({
-        fromM: fromM + k * (lengthM + gapM),
-        toM: fromM + k * (lengthM + gapM) + lengthM
-      }));
-    } else {
-      const squeeze = side.lengthM / totalM;
-      spans = repeatAlong(side, count, lengthM * squeeze, gapM * squeeze);
-    }
-  }
   const grounds: Ring[][] = [];
-  for (const span of spans) {
-    let rings = band(lot, side, { ...span, inM: part.inM, depthM: part.depthM });
-    if (under) rings = intersect(rings, under);
+  for (const span of spansOf(part, side.lengthM, mirror)) {
+    let rings: Ring[] | null = null;
+    const outline = outlineGround(lot, side, part, span, mirror);
+    if (outline) {
+      rings = intersect(outline, lot.lot.rings);
+      if (under) rings = intersect(rings, under);
+      if (area(rings) < MIN_GROUND_M2) rings = null;
+    }
+    if (!rings) {
+      rings = band(lot, side, { ...span, inM: part.inM, depthM: part.depthM });
+      if (under) rings = intersect(rings, under);
+    }
     if (area(rings) >= MIN_GROUND_M2) grounds.push(rings);
   }
   return grounds;
 }
 
 /**
- * A tower or stepped top keeps its size, but the sizes were measured on another lot's outline: one
- * that misses its ground by a measuring error is tried at these shares of its size, the first
- * that fits kept.
+ * The ground of a tower or stepped top: its size at the nearest fit to its centre, else its
+ * rectangle at its centre clipped to the ground it stands on (none when under the least ground).
  */
-export const PLATE_FIT_SCALES: readonly number[] = [1, 0.98, 0.95];
-
-/** The ground of a tower or stepped top: its size at the nearest fit to its centre. */
 function plateGround(
   lot: LabelledLot,
   side: Side,
@@ -162,19 +242,21 @@ function plateGround(
   mirror: boolean,
   under: Ring[] | null
 ): Ring[] {
-  const alongM = mirror ? side.lengthM - part.centre.alongM : part.centre.alongM;
-  const centre = sidePoint(side, { alongM, inM: part.centre.inM });
-  const region = under ?? lot.lot.rings;
-  for (const scale of PLATE_FIT_SCALES) {
-    const rect = innerRect(
-      region,
-      side,
-      { widthM: part.widthM * scale, depthM: part.depthM * scale },
-      centre
-    );
-    if (rect) return [rect];
-  }
-  return [];
+  const share = mirror ? 1 - part.centre.alongShare : part.centre.alongShare;
+  const centre = sidePoints(side, [{ alongM: share * side.lengthM, inM: part.centre.inM }])[0];
+  const ground = under ?? lot.lot.rings;
+  const fitted = innerRect(ground, side, { widthM: part.widthM, depthM: part.depthM }, centre);
+  if (fitted) return [fitted];
+  // the side's own frame: v inward, t along
+  const v: Ring[number] = [-side.normal[0], -side.normal[1]];
+  const t: Ring[number] = [v[1], -v[0]];
+  const [a, b] = [part.widthM / 2, part.depthM / 2];
+  const corner = (along: number, inward: number): Ring[number] => [
+    centre[0] + along * t[0] + inward * v[0],
+    centre[1] + along * t[1] + inward * v[1]
+  ];
+  const clipped = intersect([[corner(-a, -b), corner(a, -b), corner(a, b), corner(-a, b)]], ground);
+  return area(clipped) >= MIN_GROUND_M2 ? clipped : [];
 }
 
 /** The base: the lot less the least distance from each label's sides. */
@@ -184,12 +266,33 @@ function baseGround(lot: LabelledLot, part: BasePart): Ring[] {
   return setBack(lot, depths);
 }
 
+const floorOf = (columns: readonly Prism[]): number =>
+  columns.reduce((sum, p) => sum + (area(p.rings) * p.topM) / STORY_M, 0);
+
+/** A court's box on the lot: its centre and size in the coordinates of the side it names. */
+function courtBox(
+  lot: LabelledLot,
+  court: Layout['open']['courts'][number],
+  mirror: boolean
+): Ring[] {
+  const side = resolveSide(lot, court.side, mirror);
+  const share = mirror ? 1 - court.centre.alongShare : court.centre.alongShare;
+  return band(lot, side, {
+    fromM: share * side.lengthM - court.widthM / 2,
+    toM: share * side.lengthM + court.widthM / 2,
+    inM: court.centre.inM - court.depthM / 2,
+    depthM: court.depthM
+  });
+}
+
 /**
  * Each part to the side of the same label and role (`resolveSide`: the one with the same `nth`,
  * the last when there are fewer, a stated order when the label and role are absent; left and
  * right swapped and the along reversed under a mirror); lengths stretch, depths and set-backs
  * stay in metres; towers keep their size; a part with no ground is dropped with what stands on
- * it. A street side no part names is offered to `borrow`.
+ * it. A street side no part names is offered to `borrow`. Enclosed courts are cut out of the
+ * building unless that would take over half its floor; the rear yard and those courts are then
+ * checked against the ground left (`open`).
  */
 export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions): Built {
   const { mirror } = opts;
@@ -258,14 +361,54 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
       next++;
     }
   }
-  const standing = prisms.filter((p) => area(p.rings) >= CRUMB_M2);
+  // enclosed courts, cut while they leave at least half the floor
+  const columns = volumeColumns(prisms);
+  const totalM2 = floorOf(columns);
+  const courts: OpenCheck['courts'] = [];
+  const boxes: Ring[][] = [];
+  const cutBoxes: Ring[][] = [];
+  let removed = 0;
+  let skippedCuts = 0;
+  for (const court of layout.open.courts) {
+    if (!court.enclosed) continue;
+    const box = courtBox(lot, court, mirror);
+    boxes.push(box);
+    const here = floorOf(columns.map((c) => ({ ...c, rings: intersect(c.rings, box) })));
+    const cut = removed + here <= COURT_CUT_LIMIT * totalM2;
+    if (cut) {
+      removed += here;
+      cutBoxes.push(box);
+    } else skippedCuts++;
+    courts.push({ wantedM2: area(box), freeM2: 0, cut });
+  }
+  const cutRegion = cutBoxes.length ? union(...cutBoxes) : [];
+  const standing = (
+    cutRegion.length ? prisms.map((p) => ({ ...p, rings: difference(p.rings, cutRegion) })) : prisms
+  ).filter((p) => area(p.rings) >= CRUMB_M2);
   standing.sort((a, b) => a.partIndex - b.partIndex);
   dropped.sort((a, b) => a - b);
-  const floorM2 = volumeColumns(standing).reduce(
-    (sum, p) => sum + (area(p.rings) * p.topM) / STORY_M,
-    0
-  );
-  return { prisms: standing, dropped, floorM2 };
+  // the open ground the layout names, against what the build left
+  const left = remainder(lot, standing.length ? [union(...standing.map((p) => p.rings))] : []);
+  boxes.forEach((box, k) => {
+    courts[k].freeM2 = area(intersect(box, left));
+  });
+  let rearYard: OpenCheck['rearYard'] = null;
+  if (layout.open.rearYardM !== null && layout.open.rearYardM > 0) {
+    const back = resolveSide(lot, { label: 'rear', role: 'back', nth: 0 }, false);
+    const strip = band(lot, back, {
+      fromM: 0,
+      toM: back.lengthM,
+      inM: 0,
+      depthM: layout.open.rearYardM
+    });
+    rearYard = { wantedM2: area(strip), freeM2: area(intersect(strip, left)) };
+  }
+  return {
+    prisms: standing,
+    dropped,
+    floorM2: floorOf(volumeColumns(standing)),
+    open: { rearYard, courts, skippedCuts }
+  };
 }
 
 /**
@@ -286,17 +429,46 @@ export function volumeColumns(prisms: readonly Prism[]): Prism[] {
   return out.filter((p): p is Prism => p !== null);
 }
 
+/** A polygon (outer ring, then holes) as rings with no hole: cut through the first hole. */
+function solidRings(polygon: Ring[], depth = 0): Ring[] {
+  const [outer, ...holes] = polygon;
+  if (!holes.length || depth > 8) return [outer];
+  const hole = boundsOf([holes[0]]);
+  const whole = boundsOf([outer]);
+  const middle = (hole.minX + hole.maxX) / 2;
+  const sides: Ring[] = [
+    [
+      [whole.minX - 1, whole.minY - 1],
+      [middle, whole.minY - 1],
+      [middle, whole.maxY + 1],
+      [whole.minX - 1, whole.maxY + 1]
+    ],
+    [
+      [middle, whole.minY - 1],
+      [whole.maxX + 1, whole.minY - 1],
+      [whole.maxX + 1, whole.maxY + 1],
+      [middle, whole.maxY + 1]
+    ]
+  ];
+  return sides.flatMap((half) =>
+    polygons(intersect(polygon, [half])).flatMap((piece) => solidRings(piece, depth + 1))
+  );
+}
+
 /**
- * One solid per polygon of each prism (its outer ring: a hole is not kept, and the solids may
- * overlap, which `solidsToMassing` settles tallest first), with whole stories.
+ * Solids with whole stories, one per polygon of each prism; a polygon with a hole is cut through
+ * the hole into pieces that leave it open. They may overlap (`solidsToMassing` gives each point
+ * to the tallest).
  */
 export function prismsToSolids(prisms: readonly Prism[]): Solid[] {
   const solids: Solid[] = [];
   for (const p of prisms) {
-    const stories = Math.max(1, Math.round((p.topM - p.bottomM) / STORY_M));
-    for (const [outer] of polygons(p.rings)) {
-      if (area([outer]) >= CRUMB_M2)
-        solids.push({ ring: outer, bottomM: p.bottomM, topM: p.topM, stories });
+    const stories = Math.max(1, Math.round((p.topM - p.bottomM - ROOF_ALLOWANCE_M) / STORY_M));
+    for (const polygon of polygons(p.rings)) {
+      for (const ring of solidRings(polygon)) {
+        if (area([ring]) >= CRUMB_M2)
+          solids.push({ ring, bottomM: p.bottomM, topM: p.topM, stories });
+      }
     }
   }
   return solids;

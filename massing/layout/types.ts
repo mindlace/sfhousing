@@ -1,5 +1,4 @@
 import type { FaceFeatureKind } from '../geom/faces';
-import type { SidePoint } from '../sides/coords';
 import type { SideLabel, SideRole } from '../sides/types';
 
 /**
@@ -11,6 +10,11 @@ export interface SideRef {
   label: SideLabel;
   role: SideRole;
   nth: number;
+}
+/** A point in a side's coordinates: along as a share of the side's length, in as metres. */
+export interface SideShare {
+  alongShare: number;
+  inM: number;
 }
 export type BandKind = 'street-bar' | 'rear-bar' | 'side-wing' | 'deep-block';
 export interface BandPart {
@@ -29,10 +33,15 @@ export interface BandPart {
   /** Index in Layout.parts of the part it stands on; null on the ground. */
   on: number | null;
   repeat: { count: number; gapM: number } | null;
-  /** 0 for the part's own side; 1, 2 ... for the pieces of one that turns a corner, on later sides. */
+  /** 0 for the part's own side; 1, 2 ... for the pieces of one that turns a corner. */
   piece: number;
   /** Vertices of the part (piece 0 only) that no side holds; they are not in the numbers. */
   unplaced: number;
+  /**
+   * The piece's own outline, simplified (`OUTLINE_SIMPLIFY_M`), in its side's coordinates; the
+   * builder uses it in place of the box. Omitted when the piece is its box within 2% of area.
+   */
+  outline?: SideShare[];
 }
 export interface BasePart {
   kind: 'base';
@@ -45,7 +54,7 @@ export interface PlatePart {
   widthM: number;
   depthM: number; // along and in from `side`
   side: SideRef;
-  centre: SidePoint;
+  centre: SideShare;
   on: number | null;
   fromStory: number;
   stories: number;
@@ -56,7 +65,14 @@ export type LayoutPart = BandPart | BasePart | PlatePart;
 export interface OpenGround {
   /** Depth of the rear yard in from the back side; null with none. */
   rearYardM: number | null;
-  courts: { side: SideRef; centre: SidePoint; widthM: number; depthM: number }[];
+  courts: {
+    side: SideRef;
+    centre: SideShare;
+    widthM: number;
+    depthM: number;
+    /** Walled by building on every side of its box in the cut; only these are cut by a builder. */
+    enclosed: boolean;
+  }[];
 }
 export interface FaceFeatureRead {
   kind: FaceFeatureKind;

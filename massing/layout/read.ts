@@ -16,8 +16,11 @@ import {
   difference,
   intersect,
   pointInRing,
+  polygons,
   region,
-  ringArea
+  ringArea,
+  simplify,
+  union
 } from '../geom/rings';
 import type { RealBuilding } from '../population/types';
 import { nearestSide, sideCoords, type SidePoint } from '../sides/coords';
@@ -35,7 +38,8 @@ import type {
   LayoutPart,
   OpenGround,
   PlatePart,
-  SideRef
+  SideRef,
+  SideShare
 } from './types';
 
 /**
@@ -101,6 +105,14 @@ function centroidOf(part: SourcePart): Pt {
 export const SIDE_END_TOLERANCE_M = 1;
 /** A piece of a part under this area (m2) is dropped and its vertices counted unplaced. */
 const MIN_PIECE_M2 = 1;
+/** A band's outline is simplified to this (m): smaller flair is the job of the pieces step. */
+export const OUTLINE_SIMPLIFY_M = 1;
+/** A band whose box is within this share of its outline's area has no outline. */
+const OUTLINE_BOX_SHARE = 0.02;
+/** A court is enclosed when building covers at least this share of the strip beside each side. */
+const ENCLOSED_SHARE = 0.5;
+/** The strip beside a court's box that is looked at (m). */
+const ENCLOSED_STRIP_M = 1;
 
 /** One side's hold on a part's vertices. */
 interface Fit {
@@ -115,8 +127,8 @@ interface Fit {
 
 /**
  * A side holds a vertex when the vertex is in the side's domain and its along lies within the
- * side's length plus SIDE_END_TOLERANCE_M and it lies no more than that outside the lot: the points past an end that the domain admits (the
- * end segment continued) are never held.
+ * side's length plus SIDE_END_TOLERANCE_M and it lies no more than that outside the lot: the
+ * points past an end that the domain admits (the end segment continued) are never held.
  */
 function fitOf(side: Side, points: readonly Pt[]): Fit {
   const held: SidePoint[] = [];
@@ -290,6 +302,27 @@ function stripOf(lot: LabelledLot, side: Side, points: readonly Pt[]): Ring[] {
 }
 
 /**
+ * A piece's ground as an outline in its side's coordinates, simplified at OUTLINE_SIMPLIFY_M: the
+ * largest polygon's outer ring. None when a point is off the side's domain, or the piece is its
+ * box (`boxM2`, the extent's area) within OUTLINE_BOX_SHARE.
+ */
+function outlineOf(side: Side, clip: Ring[], boxM2: number): SideShare[] | null {
+  const outer = polygons(simplify(clip, OUTLINE_SIMPLIFY_M))
+    .map(([ring]) => ring)
+    .sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0];
+  if (!outer || outer.length < 3 || !(side.lengthM > 0)) return null;
+  const coords = outer.map((p) => sideCoords(side, p));
+  if (coords.some((c) => !c.inDomain)) return null;
+  let twice = 0;
+  coords.forEach((c, k) => {
+    const next = coords[(k + 1) % coords.length];
+    twice += c.alongM * next.inM - next.alongM * c.inM;
+  });
+  if (Math.abs(Math.abs(twice) / 2 - boxM2) <= OUTLINE_BOX_SHARE * boxM2) return null;
+  return coords.map((c) => ({ alongShare: c.alongM / side.lengthM, inM: c.inM }));
+}
+
+/**
  * A band part's pieces. The first side is the best fit (placeOf); the part's shape is cut with
  * that side's strip and the piece read on it; what is left is cut the same way on the side that
  * holds most of its vertices, and so on. A piece under MIN_PIECE_M2 is dropped by area; ground
@@ -302,9 +335,16 @@ export function readBands(
   kind: BandKind
 ): { band: BandPart; fromM: number; toM: number }[] {
   const placed = placeOf(lot, part);
-  const make = (side: Side, at: SidePoint[], piece: number, unplaced: number) => {
+  const make = (
+    side: Side,
+    at: SidePoint[],
+    piece: number,
+    unplaced: number,
+    clip: Ring[] | null = null
+  ) => {
     const e = extentOf(at);
     const inM = Math.max(0, e.leastIn);
+    const outline = clip ? outlineOf(side, clip, (e.toM - e.fromM) * (e.greatestIn - inM)) : null;
     const band: BandPart = {
       kind,
       side: refOf(lot, side),
@@ -319,11 +359,14 @@ export function readBands(
       on: null,
       repeat: null,
       piece,
-      unplaced
+      unplaced,
+      ...(outline ? { outline } : {})
     };
     return { band, fromM: e.fromM, toM: e.toM };
   };
-  if (placed.fallback) return [make(placed.fit.side, placed.fit.held, 0, placed.unplaced)];
+  const whole = (items: ReturnType<typeof make>[]) =>
+    items.filter((x) => (x.toM - x.fromM) * x.band.depthM >= MIN_PIECE_M2);
+  if (placed.fallback) return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)]);
   // the ground inside the lot: the cut's cells reach a cell past its edge
   let remainder = intersect(
     region(part.shape.length ? part.shape : [boxRing(part.box)]),
@@ -339,7 +382,7 @@ export function readBands(
       const coords = clip.flat().map((p) => sideCoords(side!, p));
       const trusted = coords.filter((c) => c.inDomain);
       const at = (trusted.length ? trusted : coords).map(({ alongM, inM }) => ({ alongM, inM }));
-      pieces.push(make(side, at, pieces.length, 0));
+      pieces.push(make(side, at, pieces.length, 0, clip));
       remainder = difference(remainder, clip);
     }
     side =
@@ -348,10 +391,49 @@ export function readBands(
         remainder.flat()
       )?.side ?? null;
   }
-  if (!pieces.length) return [make(placed.fit.side, placed.fit.held, 0, placed.unplaced)];
+  if (!pieces.length) return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)]);
   const left = area(remainder) >= MIN_PIECE_M2 ? remainder.flat().length : 0;
   pieces[0].band.unplaced = placed.stray + left;
-  return pieces;
+  return whole(pieces);
+}
+
+/**
+ * A court is enclosed when building covers at least ENCLOSED_SHARE of the strip, ENCLOSED_STRIP_M
+ * wide, beside each of its box's four sides: ground outside the lot is not building.
+ */
+function isEnclosed(court: SourcePart, built: Ring[]): boolean {
+  const { x0, y0, x1, y1 } = court.box;
+  const w = ENCLOSED_STRIP_M;
+  const strips: Ring[] = [
+    [
+      [x0, y0 - w],
+      [x1, y0 - w],
+      [x1, y0],
+      [x0, y0]
+    ],
+    [
+      [x0, y1],
+      [x1, y1],
+      [x1, y1 + w],
+      [x0, y1 + w]
+    ],
+    [
+      [x0 - w, y0],
+      [x0, y0],
+      [x0, y1],
+      [x0 - w, y1]
+    ],
+    [
+      [x1, y0],
+      [x1 + w, y0],
+      [x1 + w, y1],
+      [x1, y1]
+    ]
+  ];
+  return strips.every((strip) => {
+    const stripArea = area([strip]);
+    return stripArea > 0 && area(intersect([strip], built)) >= ENCLOSED_SHARE * stripArea;
+  });
 }
 
 function readBase(lot: LabelledLot, part: SourcePart): BasePart {
@@ -375,7 +457,10 @@ function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']):
     widthM: e.toM - e.fromM,
     depthM: e.greatestIn - e.leastIn,
     side: refOf(lot, side),
-    centre: { alongM: (e.fromM + e.toM) / 2, inM: (e.leastIn + e.greatestIn) / 2 },
+    centre: {
+      alongShare: (e.fromM + e.toM) / 2 / side.lengthM,
+      inM: (e.leastIn + e.greatestIn) / 2
+    },
     on: null,
     fromStory: part.fromStory,
     stories: part.stories,
@@ -462,6 +547,9 @@ export function layoutOf(b: RealBuilding): Layout {
   const lot = sidesOfSource(b);
   const cut = arrangementOf(b).parts;
   const courts: OpenGround['courts'] = [];
+  let builtGroundOnce: Ring[] | null = null;
+  const builtGround = (): Ring[] =>
+    (builtGroundOnce ??= union(...cut.filter((p) => p.shape.length).map((p) => p.shape)));
   let unplaced = 0;
   // the pieces each cut part is read as, by the cut's index
   const read = new Map<number, LayoutPart[]>();
@@ -475,9 +563,13 @@ export function layoutOf(b: RealBuilding): Layout {
       unplaced += placed.unplaced;
       courts.push({
         side: refOf(lot, side),
-        centre: { alongM: (e.fromM + e.toM) / 2, inM: (e.leastIn + e.greatestIn) / 2 },
+        centre: {
+          alongShare: (e.fromM + e.toM) / 2 / side.lengthM,
+          inM: (e.leastIn + e.greatestIn) / 2
+        },
         widthM: e.toM - e.fromM,
-        depthM: e.greatestIn - e.leastIn
+        depthM: e.greatestIn - e.leastIn,
+        enclosed: isEnclosed(part, builtGround())
       });
     } else if (part.kind === 'rear-yard') {
       continue;
@@ -490,6 +582,7 @@ export function layoutOf(b: RealBuilding): Layout {
         ? (part.kind as BandKind)
         : 'deep-block';
       const pieces = readBands(lot, part, kind);
+      if (!pieces.length) continue;
       read.set(
         part.index,
         pieces.map((x) => x.band)
@@ -508,7 +601,9 @@ export function layoutOf(b: RealBuilding): Layout {
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     // the gap between one copy's end and the next's start, along the side
-    const spans = group.map((p) => alongOf.get(p.index)!).sort((p, q) => p.fromM - q.fromM);
+    // the listed copy is the first along the side, not the first in the cut's order
+    group.sort((p, q) => alongOf.get(p.index)!.fromM - alongOf.get(q.index)!.fromM);
+    const spans = group.map((p) => alongOf.get(p.index)!);
     const gaps = spans.slice(1).map((s, i) => Math.max(0, s.fromM - spans[i].toM));
     (read.get(group[0].index)![0] as BandPart).repeat = {
       count: group.length,
@@ -520,7 +615,7 @@ export function layoutOf(b: RealBuilding): Layout {
   const indexOf = new Map<number, number>();
   for (const part of cut) {
     const pieces = read.get(part.index);
-    if (!pieces || dropped.has(part.index)) continue;
+    if (!pieces?.length || dropped.has(part.index)) continue;
     indexOf.set(part.index, parts.length);
     parts.push(...pieces);
   }
