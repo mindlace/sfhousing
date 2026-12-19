@@ -27,6 +27,14 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('refuses --write-report with --group, and a group out of range', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', '--group', '0', '--write-report'])).toBe(2);
+    expect(await main(['score', '--group', '7'])).toBe(2);
+    expect(err).toHaveBeenCalledTimes(2);
+    err.mockRestore();
+  });
+
   it('refuses --reuse with an unknown strategy before loading anything', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['score', 'nope', '--reuse'])).toBe(2);

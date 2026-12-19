@@ -80,6 +80,8 @@ export interface StrategyScore {
   odd: { flagged: string[]; of: number };
   guards: Guards;
   unfit: string[];
+  /** The hidden groups the rows fall in, sorted: `[0, 1, 2, 3, 4]` for a whole run. */
+  groups: number[];
   rows: JudgeRow[];
   /** Each row's out-of-fold score, all measures, in `rows` order. */
   scores: Float64Array;
@@ -89,7 +91,26 @@ export interface StrategyScore {
 export type RowScores = Pick<
   StrategyScore,
   'strategy' | 'source' | 'detail' | 'populationKey' | 'rows' | 'scores'
->;
+> & {
+  /** Absent in a score kept before groups were recorded: it holds all five. */
+  groups?: number[];
+};
+
+const ALL_GROUPS = [0, 1, 2, 3, 4];
+
+/**
+ * The groups every score is of, an absent `groups` read as all five. Throws when they differ:
+ * scores of different groups are never compared.
+ */
+export function sameGroups(scores: readonly RowScores[]): number[] {
+  const first = scores[0]?.groups ?? ALL_GROUPS;
+  for (const score of scores) {
+    const groups = score.groups ?? ALL_GROUPS;
+    if (groups.join() !== first.join())
+      throw new Error(`scores of groups ${first.join()} and ${groups.join()} are never compared`);
+  }
+  return [...first];
+}
 
 export interface Comparison {
   difference: Interval;
@@ -384,7 +405,10 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
   const byLot = new Map(run.lots.map((lot) => [lot.lotId, lot]));
   const guards = emptyGuards();
   const rows: JudgeRow[] = [];
+  // a run file written before groups were recorded holds all five
+  const groups = run.groups ?? ALL_GROUPS;
   for (const fold of foldsFor(pop)) {
+    if (!groups.includes(fold.group)) continue;
     const library = fold.library;
     for (const b of fold.hidden) {
       const lot = byLot.get(b.id);
@@ -700,6 +724,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     odd: { flagged: flagged.sort(), of: scored.length - realRows.length },
     guards,
     unfit: unfitOf(guards),
+    groups: [...new Set(ofRow.map((b) => b.group))].sort((a, b) => a - b),
     rows,
     scores
   };
@@ -724,6 +749,7 @@ export function compare(
     throw new Error(`scores from source ${a.source} and ${b.source} are never compared`);
   if (a.detail !== b.detail)
     throw new Error(`scores at detail ${a.detail} and ${b.detail} are never compared`);
+  sameGroups([a, b]);
   const difference = differenceInterval(
     a.rows,
     b.rows,

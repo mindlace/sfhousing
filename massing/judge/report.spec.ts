@@ -67,6 +67,7 @@ function fakeScore(strategy: string, lift: number, key: string): StrategyScore {
     odd: { flagged: ['R7'], of: 800 },
     guards: { ...emptyGuards(), lots: 800, realModern: 800 },
     unfit: [],
+    groups: [0, 1, 2, 3, 4],
     rows,
     scores
   };

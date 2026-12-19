@@ -82,6 +82,7 @@ function scoreWith(over: {
     odd: { flagged: [], of: 0 },
     guards: emptyGuards(),
     unfit: [],
+    groups: [0, 1, 2, 3, 4],
     rows,
     scores
   };

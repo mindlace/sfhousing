@@ -12,6 +12,9 @@ import { rect, SKEW_SHIFT_M, syntheticPopulation } from '../test/fixtures';
 import { auc } from './auc';
 import { DISTANCE_MEASURES, distanceBetween, measureReal } from './fitted';
 import type { JudgeRow } from './forest';
+import { realControl } from '../proof/control';
+import { groupOf } from '../population/sample';
+import { reportMarkdown } from './report';
 import { foldsFor, runStrategy, type StrategyRun } from './run';
 import {
   compare,
@@ -20,6 +23,7 @@ import {
   NOTHING_SCORE,
   scoreRows,
   scoreRun,
+  sameGroups,
   unfitOf,
   type StrategyScore
 } from './score';
@@ -101,6 +105,37 @@ const bandAuc = (score: StrategyScore, band: number): number => {
 
 /** The real columns of each lot as solids: a strategy that reads about 0.50. */
 const copyLike: Strategy = oracle;
+
+describe('scoring on one group', () => {
+  it('scores a one-group run on its own group', () => {
+    const s = scoreRun(pop, runStrategy(pop, copyLike, 0, { groups: [0] }));
+    expect(s.groups).toEqual([0]);
+    expect(new Set(s.rows.map((r) => groupOf(byId.get(r.id)!.lot.block)))).toEqual(new Set([0]));
+    expect(scoreRun(pop, runStrategy(pop, copyLike, 0)).groups).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('reads a run file with no groups as all five', () => {
+    const run = runStrategy(pop, copyLike, 0);
+    const old = { ...run, groups: undefined } as unknown as StrategyRun;
+    expect(scoreRun(pop, old).groups).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('refuses to compare or report scores of different groups', () => {
+    const one = scoreRun(pop, runStrategy(pop, copyLike, 0, { groups: [0] }));
+    const all = scoreRun(pop, runStrategy(pop, copyLike, 0));
+    expect(() => compare(one, all)).toThrow(/groups/);
+    expect(() => reportMarkdown([one, all], pop)).toThrow(/groups/);
+    expect(() => reportMarkdown([one], pop, realControl(pop, { groups: [0] }))).not.toThrow();
+    expect(() => reportMarkdown([one], pop, realControl(pop))).toThrow(/groups/);
+    expect(reportMarkdown([one], pop, realControl(pop, { groups: [0] }))).toContain('group 0');
+  });
+
+  it('names the groups in the error', () => {
+    expect(() => sameGroups([{ groups: [0] }, { groups: undefined }] as never)).toThrow(
+      'scores of groups 0 and 0,1,2,3,4 are never compared'
+    );
+  });
+});
 
 /** The strategy, giving nothing on the lots named. */
 const nothingOn = (inner: Strategy, ids: Set<string>): Strategy => ({

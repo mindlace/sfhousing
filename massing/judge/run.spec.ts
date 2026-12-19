@@ -5,12 +5,29 @@ import type { Strategy } from '../strategies/types';
 import { rect, syntheticPopulation } from '../test/fixtures';
 import { homesWanted } from './fitted';
 import { foldsOf } from './folds';
-import { runStrategy } from './run';
+import { foldsFor, runStrategy } from './run';
 import { scoreRun } from './score';
 
 const pop = syntheticPopulation();
 
 describe('runStrategy', () => {
+  it('runs only the groups asked for', () => {
+    const copyLike: Strategy = {
+      id: 'copy-like',
+      name: 'copy-like',
+      version: 1,
+      run: ({ lot }) => ({
+        solids: [{ ring: lot.outer, bottomM: 0, topM: 3 * STORY_M, stories: 3 }],
+        sources: []
+      })
+    };
+    const run = runStrategy(pop, copyLike, 0, { groups: [0] });
+    const hidden0 = foldsFor(pop)[0].hidden.map((b) => b.id);
+    expect(run.lots.map((l) => l.lotId)).toEqual(hidden0);
+    expect(run.groups).toEqual([0]);
+    expect(runStrategy(pop, copyLike, 0).groups).toEqual([0, 1, 2, 3, 4]);
+  });
+
   it("counts a throwing strategy's lot as nothing and keeps scoring the rest", () => {
     const seen = new Map<string, { homes: number; seed: number }>();
     // every tenth lot throws, every tenth from the fifth returns nothing, the rest are slabs

@@ -30,6 +30,8 @@ export interface StrategyRun {
   detail: string;
   populationKey: string;
   seed: number;
+  /** The hidden groups this run covers, sorted; all five for a whole run. */
+  groups: number[];
   /** Fold by fold, each fold's hidden lots in its order. */
   lots: LotRun[];
 }
@@ -54,11 +56,17 @@ export function foldsFor(pop: Population): Fold[] {
  * wants for the lot's real building, seeded `fnv1a32(lotId) ^ seed`. A lot that throws is caught,
  * kept as nothing with its message, and the run goes on; an output with no solids is nothing too.
  * Solids the judge cannot make a height field of make the lot invalid, with the message. `ms`
- * times the strategy alone.
+ * times the strategy alone. With `groups`, only those groups' folds are run.
  */
-export function runStrategy(pop: Population, s: Strategy, seed: number): StrategyRun {
+export function runStrategy(
+  pop: Population,
+  s: Strategy,
+  seed: number,
+  opts: { groups?: readonly number[] } = {}
+): StrategyRun {
   const lots: LotRun[] = [];
-  for (const fold of foldsFor(pop))
+  const folds = foldsFor(pop).filter((fold) => !opts.groups || opts.groups.includes(fold.group));
+  for (const fold of folds)
     for (const b of fold.hidden) {
       const homes = homesWanted(b, fold.library.floorPerHome);
       const lotSeed = (fnv1a32(b.id) ^ seed) >>> 0;
@@ -92,6 +100,7 @@ export function runStrategy(pop: Population, s: Strategy, seed: number): Strateg
     detail: pop.detail,
     populationKey: pop.key,
     seed,
+    groups: folds.map((fold) => fold.group),
     lots
   };
 }

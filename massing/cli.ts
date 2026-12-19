@@ -11,6 +11,7 @@ import { foldsFor, runStrategy, type StrategyRun } from './judge/run';
 import { scoreRun, type StrategyScore } from './judge/score';
 import { rasterize } from './geom/grid';
 import { simplifyToDetail } from './geom/massing';
+import { GROUPS } from './population/sample';
 import { CannotRun } from './lib/cannot-run';
 import { readJsonGz, writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
@@ -37,7 +38,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -124,11 +125,18 @@ async function score(flags: string[]): Promise<number> {
   let seed = 0;
   let writeReport = false;
   let reuse = false;
+  let group: number | undefined;
   for (let k = 0; k < flags.length; k++) {
     const flag = flags[k];
     if (flag === '--write-report') writeReport = true;
     else if (flag === '--reuse') reuse = true;
-    else if (flag === '--seed') {
+    else if (flag === '--group') {
+      group = Number(flags[++k]);
+      if (flags[k] === undefined || !Number.isInteger(group) || group < 0 || group >= GROUPS) {
+        console.error(`--group takes one group, 0 to ${GROUPS - 1}\n${USAGE}`);
+        return 2;
+      }
+    } else if (flag === '--seed') {
       seed = Number(flags[++k]);
       if (!Number.isInteger(seed) || seed < 0) {
         console.error(`--seed takes a whole number 0 or more\n${USAGE}`);
@@ -146,6 +154,10 @@ async function score(flags: string[]): Promise<number> {
     );
     return 2;
   }
+  if (writeReport && group !== undefined) {
+    console.error('--write-report is refused with --group: the committed report holds five groups');
+    return 2;
+  }
   const refusal = writeReport ? reportRefusal(ids) : null;
   if (refusal) {
     console.error(refusal);
@@ -157,7 +169,10 @@ async function score(flags: string[]): Promise<number> {
     populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
   );
   const reachStarted = performance.now();
-  const reached = foldsFor(pop).map(hiddenReached);
+  const groups = group === undefined ? undefined : [group];
+  const reached = foldsFor(pop)
+    .filter((fold) => !groups || groups.includes(fold.group))
+    .map(hiddenReached);
   const reachedIds = reached.flatMap((r) => r.ids);
   if (reachedIds.length || reached.some((r) => r.objects))
     throw new CannotRun(
@@ -170,7 +185,7 @@ async function score(flags: string[]): Promise<number> {
       1000
     ).toFixed(1)} s)`
   );
-  const runsDir = join(massingCacheDir(), 'runs', runsDirName(pop.key, measuresKey(), seed));
+  const runsDir = join(massingCacheDir(), 'runs', runsDirName(pop.key, measuresKey(), seed, group));
   const scores = chosen.map((strategy) => {
     const started = performance.now();
     const file = join(runsDir, runFileName(strategy));
@@ -178,14 +193,14 @@ async function score(flags: string[]): Promise<number> {
       console.error(`${strategy.id}: reused ${file}`);
       return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(file).score;
     }
-    const run = runStrategy(pop, strategy, seed);
+    const run = runStrategy(pop, strategy, seed, { groups });
     const scored = scoreRun(pop, run);
     writeJsonGz(file, JSON.parse(JSON.stringify({ run, score: scored }, plain)));
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     console.error(`${strategy.id}: ${seconds} s, written to ${file}`);
     return scored;
   });
-  const report = reportMarkdown(scores, pop, realControl(pop));
+  const report = reportMarkdown(scores, pop, realControl(pop, { groups }));
   console.log(report);
   if (writeReport) {
     mkdirSync(dirname(REPORT_PATH), { recursive: true });

@@ -29,6 +29,8 @@ export interface JudgedScore {
   populationKey: string;
   rows: Omit<JudgeRow, 'x'>[];
   scores: number[];
+  /** The hidden groups scored; absent in a file written before groups were recorded: all five. */
+  groups?: number[];
 }
 
 /** The shapes a set of picks was made on and the judge's scores of their runs, kept with it. */
@@ -114,7 +116,8 @@ function judgedOf(picks: PicksFile, opts: KeepOptions): JudgedFile {
           label,
           ...(nothing ? { nothing } : {})
         })),
-        scores: Array.from(score.scores)
+        scores: Array.from(score.scores),
+        ...(score.groups ? { groups: score.groups } : {})
       };
     });
   const missing = [...named].filter((id) => !scores.some((s) => s.strategy === id));

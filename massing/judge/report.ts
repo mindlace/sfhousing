@@ -1,7 +1,7 @@
 import { ERAS, type Population } from '../population/types';
 import { blockInterval, type Interval } from './bootstrap';
 import type { JudgeRow } from './forest';
-import { compare, LARGER_BANDS, meanOfBands, type StrategyScore } from './score';
+import { compare, LARGER_BANDS, meanOfBands, sameGroups, type StrategyScore } from './score';
 
 /** A band resting on fewer pairs than this is marked wide. */
 const FEW_PAIRS = 100;
@@ -82,8 +82,12 @@ export function reportMarkdown(
     if (score.detail !== pop.detail)
       throw new Error(`${score.strategy} was scored at detail ${score.detail}`);
   }
+  const groups = sameGroups(all);
+  const whole = groups.length === 5;
   const lines: string[] = [
-    '# Massing judge report',
+    whole
+      ? '# Massing judge report'
+      : `# Massing judge report, ${groups.length === 1 ? 'group' : 'groups'} ${groups.join(', ')}`,
     '',
     `Source \`${pop.source}\`, detail \`${pop.detail}\`, population \`${pop.key}\`.`,
     '',

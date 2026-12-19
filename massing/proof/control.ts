@@ -15,11 +15,15 @@ export const controlHalf = (block: string): 0 | 1 => (rngFor('control', block)()
  * Real against real: in each hidden group the real buildings of half the blocks are labelled
  * simulated and the judge scores them like any strategy. Each building is one row, measured with
  * the homes its fold's library wants and its own lot. Reads about 0.50 when the judge is fair.
+ * With `groups`, only those hidden groups are read.
  */
-export function realControl(pop: Population): StrategyScore {
+export function realControl(
+  pop: Population,
+  opts: { groups?: readonly number[] } = {}
+): StrategyScore {
   const rows: JudgeRow[] = [];
   for (const fold of foldsFor(pop))
-    for (const b of fold.hidden)
+    for (const b of opts.groups && !opts.groups.includes(fold.group) ? [] : fold.hidden)
       rows.push({
         id: b.id,
         block: b.lot.block,

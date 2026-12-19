@@ -53,6 +53,7 @@ export function syntheticRuns(pop: Population, ids: string[] = STRATEGY_IDS): St
     detail: pop.detail,
     populationKey: pop.key,
     seed: 0,
+    groups: [0, 1, 2, 3, 4],
     lots: pop.buildings.map((b) => {
       const massing = simulatedOn(b.massing, index);
       return {

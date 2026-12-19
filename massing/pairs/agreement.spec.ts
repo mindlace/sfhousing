@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { JudgeRow } from '../judge/forest';
-import type { StrategyScore } from '../judge/score';
+import { sameGroups, type StrategyScore } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import type { BandIndex } from '../population/types';
 import { checkPartner, disagreements, fooledShare, pairVerdicts } from './agreement';
@@ -89,6 +89,14 @@ const fooling = { 0: false, 1: false, 2: false, 3: false } as const; // telling 
 const tied = { 0: null, 1: null, 2: null, 3: null } as const; // telling apart 0.5
 
 describe('the partner against the judge', () => {
+  it('reads a score with no groups as all five', () => {
+    const old = { strategy: 's', source: 'building-boxes', detail: 'd', populationKey: 'p' };
+    const base = { ...old, rows: [], scores: new Float64Array(0) } as never;
+    expect(sameGroups([base, { ...(base as object), groups: [0, 1, 2, 3, 4] } as never])).toEqual([
+      0, 1, 2, 3, 4
+    ]);
+  });
+
   it("counts can't tell as half fooled", () => {
     // the real building is on the left: 'right' took the simulated one (1), 'left' the real (0)
     const picks = picksOf({
