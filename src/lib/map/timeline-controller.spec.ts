@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import { TIMELINE_PART_LAYER, TimelineController, type DebugView } from './timeline-controller';
+import { MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE } from './hide';
 import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timeline-deps';
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
@@ -224,6 +225,87 @@ describe('TimelineController mesh buildings', () => {
   });
 });
 
+describe('TimelineController stepped hand-over', () => {
+  it('a revision 0 hands at most MAX_CELLS_PER_SLICE cells a frame to SimBuildings: 9 as 4, 4, 1', () => {
+    expect(MAX_CELLS_PER_SLICE).toBe(4);
+    const c = controller();
+    c.apply(update(0, { cells: manyCells(9) }));
+    // Two steps queued and the first step's four meshes; `pending` is the snapshot's, O(1).
+    expect(c.pending).toBe(2 + 4);
+    expect(c.debugSnapshot().pending).toBe(c.pending);
+    const counts = [[c.debugSnapshot().cells, deps.posted.length]];
+    deps.flushFrame();
+    counts.push([c.debugSnapshot().cells, deps.posted.length]);
+    deps.flushFrame();
+    counts.push([c.debugSnapshot().cells, deps.posted.length]);
+    expect(counts).toEqual([
+      [4, 4],
+      [8, 8],
+      [9, 9]
+    ]);
+    drain(c);
+    expect(c.debugSnapshot().pending).toBe(0);
+    expect(deps.pendingFrames()).toBe(0);
+  });
+
+  it('closes a step at MAX_PARTS_PER_SLICE parts, a cell over it alone', () => {
+    expect(MAX_PARTS_PER_SLICE).toBe(6000);
+    const cells = [
+      cellWithParts('p0', 2500),
+      cellWithParts('p1', 2500),
+      cellWithParts('p2', 2500), // would make 7,500: closes the first step
+      cellWithParts('p3', 7000), // over the cap: alone
+      cellWithParts('p4', 10),
+      cellWithParts('p5', 10)
+    ];
+    const c = controller();
+    c.apply(update(0, { cells }));
+    const counts = [c.debugSnapshot().cells];
+    while (c.debugSnapshot().cells < cells.length) {
+      deps.flushFrame();
+      counts.push(c.debugSnapshot().cells);
+    }
+    expect(counts).toEqual([2, 3, 4, 6]);
+  });
+
+  it('builds the bars once, after the last step', () => {
+    const c = controller();
+    c.apply(update(0, { cells: manyCells(9) }));
+    expect(ids(deps)).not.toContain('timeline-bars');
+    deps.flushFrame();
+    expect(ids(deps)).not.toContain('timeline-bars');
+    deps.flushFrame();
+    expect(ids(deps)).toContain('timeline-bars');
+    expect(c.debugSnapshot().bars).toBeGreaterThan(0);
+  });
+
+  it('queues a later revision behind the steps of an earlier one', () => {
+    const c = controller();
+    c.apply(update(0, { cells: manyCells(9) }));
+    c.apply(update(1, { removedCells: ['n00'] }));
+    expect(c.debugSnapshot()).toMatchObject({ revision: 1, cells: 4 });
+    deps.flushFrame();
+    deps.flushFrame();
+    expect(c.debugSnapshot().cells).toBe(9);
+    deps.flushFrame();
+    expect(c.debugSnapshot().cells).toBe(8);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(manyCells(9)).filter((id) => id !== 'n00'));
+  });
+
+  it('a revision 0 drops the steps of the one before; its lot days wait for its last step', () => {
+    const c = controller();
+    c.setTime(DAYS.horizon);
+    c.apply(update(0, { cells: manyCells(9) }));
+    c.apply(update(0, { cells: named('p', 5), demolish: timelineSmall.demolish }));
+    expect(c.demolished.has(SLOT.c.parcelId)).toBe(false);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(named('p', 5)));
+    expect(deps.posted.filter((p) => p.key.startsWith('t:n')).length).toBe(MAX_CELLS_PER_SLICE);
+    expect(c.demolished.has(SLOT.c.parcelId)).toBe(true);
+  });
+});
+
 describe('TimelineController ordering', () => {
   it('discards an out-of-order revision and asks for a resync', () => {
     const c = controller();
@@ -264,18 +346,6 @@ describe('TimelineController ordering', () => {
     expect(deps.resyncCount).toBe(0);
   });
 
-  it('installs every cell of an update at once, however many or large', () => {
-    const c = controller();
-    const cells = [...manyCells(9), cellWithParts('p0', 7000)];
-    c.apply(update(0, { cells }));
-    expect(c.debugSnapshot()).toMatchObject({ cells: 10, parts: totalParts(update(0, { cells })) });
-    expect(deps.posted).toHaveLength(10);
-    expect(deps.pendingFrames()).toBe(0);
-    deps.flushFrame();
-    expect(c.debugSnapshot().pending).toBe(0);
-    expect(deps.sim.stats().cells).toBe(10);
-  });
-
   it('re-encodes heavy installed cells one a frame (deck mode)', () => {
     const heavy = ['h0', 'h1', 'h2'].map((id) => cellWithParts(id, 6001));
     const c = deckController();
@@ -285,31 +355,12 @@ describe('TimelineController ordering', () => {
     expect(c.debugSnapshot().pending).toBe(3);
   });
 
-  it('builds the bars once per update, in the call', () => {
-    const c = controller();
-    const bars = vi.spyOn(deps, 'StageBarLayer');
-    c.apply(update(0, { cells: manyCells(9) }));
-    expect(ids(deps)).toContain('timeline-bars');
-    expect(c.debugSnapshot().bars).toBeGreaterThan(0);
-    expect(deps.layerHistory).toHaveLength(1);
-    expect(bars).toHaveBeenCalledTimes(1);
-  });
-
-  it('a later revision applies at once', () => {
-    const c = controller();
-    c.apply(update(0, { cells: manyCells(9) }));
-    c.apply(update(1, { removedCells: ['n00'] }));
-    expect(c.debugSnapshot()).toMatchObject({ revision: 1, cells: 8 });
-    deps.flushFrame();
-    expect(deps.sim.stats().cells).toBe(8);
-  });
-
   it("revision 0 drops SimBuildings' timeline and replaces the lot days", () => {
     const c = controller();
     c.setTime(DAYS.horizon);
     const extra = { parcelId: SLOT.b.parcelId, day: DAYS.start };
     c.apply(update(0, { cells: manyCells(9), demolish: [extra] }));
-    deps.flushFrame();
+    settle(c);
     expect(c.demolished.has(SLOT.b.parcelId)).toBe(true);
     c.apply(timelineSmall);
     expect(c.debugSnapshot().cells).toBe(2);
@@ -613,7 +664,7 @@ describe('TimelineController lookups', () => {
     settle(c);
     c.setLookups({ ...timelineLookups });
     expect(c.debugSnapshot().pending).toBe(3);
-    c.apply(update(0, { cells: manyCells(9) }));
+    c.apply(update(0, { cells: manyCells(2) }));
     // Nothing of the controller's own is queued: only SimBuildings' new meshes are pending.
     expect(deps.pendingFrames()).toBe(0);
     expect(c.debugSnapshot().pending).toBe(deps.sim.pending);
@@ -844,16 +895,40 @@ describe('TimelineController swap', () => {
     expect(onMap(deps)).toEqual(idsOf(named('s', 8)));
   });
 
-  it('a swap and the later revisions of its run install every cell at once', () => {
+  it('a swap hands its cells over in steps; a later revision of its run waits behind them', () => {
     const c = controller();
     c.apply(update(0, { cells: named('o', 8) }));
     drain(c);
-    c.apply(update(0, { cells: named('s', 40), swap: true }));
-    expect(c.debugSnapshot().installs).toBe(48);
-    c.apply(update(1, { cells: named('t', 20), complete: true }));
-    expect(c.debugSnapshot()).toMatchObject({ installs: 68, cells: 60 });
+    c.apply(update(0, { cells: named('s', 9), swap: true }));
+    // The first step in the call, then one a frame (ruling S1: the hand-over is not one task).
+    expect(c.debugSnapshot().installs).toBe(8 + MAX_CELLS_PER_SLICE);
+    c.apply(update(1, { cells: named('t', 2), complete: true }));
+    expect(c.debugSnapshot()).toMatchObject({ revision: 1, installs: 8 + MAX_CELLS_PER_SLICE });
+    const installs = [c.debugSnapshot().installs];
+    while (c.debugSnapshot().installs < 8 + 9 + 2) {
+      deps.flushFrame();
+      installs.push(c.debugSnapshot().installs);
+    }
+    expect(installs).toEqual([12, 16, 17, 19]);
     drain(c);
-    expect(onMap(deps)).toEqual(idsOf([...named('s', 40), ...named('t', 20)]));
+    expect(onMap(deps)).toEqual(idsOf([...named('s', 9), ...named('t', 2)]));
+  });
+
+  it("a swap's leftovers stay and its lot days wait until its last step", () => {
+    const c = controller();
+    c.setTime(DAYS.horizon);
+    c.apply(update(0, { cells: named('o', 2), demolish: timelineSmall.demolish }));
+    drain(c);
+    const gone = timelineSmall.demolish[1];
+    expect(c.demolished.has(gone.parcelId)).toBe(true);
+    c.apply(update(0, { cells: named('s', 9), demolish: [], swap: true, complete: true }));
+    // Three steps: the first in the call, the second here, the last (complete) after.
+    deps.flushFrame();
+    expect(onMap(deps)).toEqual(expect.arrayContaining(idsOf(named('o', 2))));
+    expect(c.demolished.has(gone.parcelId)).toBe(true);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(named('s', 9)));
+    expect(c.demolished.has(gone.parcelId)).toBe(false);
   });
 
   it('leftover cells go once a complete update has installed', () => {
@@ -893,7 +968,8 @@ describe('TimelineController swap', () => {
     c.apply(update(0, { cells: named('s', 40), swap: true, complete: true }));
     c.apply(update(0, { cells: named('t', 4), swap: true, complete: true }));
     for (const cells of drain(c)) for (const id of cells) expect(id.startsWith('s')).toBe(false);
-    expect(c.debugSnapshot().installs).toBe(8 + 40 + 4);
+    // The superseded swap's first step installed; its later steps never ran.
+    expect(c.debugSnapshot().installs).toBe(8 + MAX_CELLS_PER_SLICE + 4);
     expect(onMap(deps)).toEqual(idsOf(named('t', 4)));
   });
 
@@ -933,9 +1009,12 @@ describe('TimelineController swap', () => {
     c.setTheme('dark');
     const theme = (l: Layer) => props(l).updateTriggers.getFillColor;
     const cellLayers = () => deps.lastLayers.filter((l) => TIMELINE_PART_LAYER.test(l.id));
-    expect(cellLayers()).toHaveLength(2 * 48);
+    // The cells on the map and the swap's first step; its later steps install in the new theme.
+    expect(cellLayers()).toHaveLength(2 * (8 + MAX_CELLS_PER_SLICE));
     for (const l of cellLayers()) expect(theme(l)).toBe('dark');
     drain(c);
+    expect(cellLayers()).toHaveLength(2 * 48);
+    for (const l of cellLayers()) expect(theme(l)).toBe('dark');
     c.apply(update(1, { complete: true }));
     drain(c);
     expect(cellLayers()).toHaveLength(2 * 40);
@@ -964,8 +1043,9 @@ describe('TimelineController swap', () => {
     drain(c);
     expect(onMap(deps)).toHaveLength(12);
     c.apply(update(0, { cells: named('p', 9) }));
-    expect(c.debugSnapshot().cells).toBe(9);
+    expect(c.debugSnapshot().cells).toBe(MAX_CELLS_PER_SLICE);
     drain(c);
+    expect(c.debugSnapshot().cells).toBe(9);
     expect(onMap(deps)).toEqual(idsOf(named('p', 9)));
     c.apply(update(1, { complete: true }));
     drain(c);
@@ -1021,11 +1101,13 @@ describe('TimelineController halos', () => {
     expect(halo.clock).toBe(props(byId(deps, 'timeline-bars')).clock);
   });
 
-  it('builds halo records once per update, in the call', () => {
+  it('builds halo records once per update, after its last step', () => {
     const c = controller();
     c.setHalos({ from: FROM }); // before the first apply: kept, nothing emitted
     expect(deps.layerHistory).toHaveLength(0);
     c.apply(update(0, { cells: manyCells(9).map(flagAll) }));
+    expect(deps.haloLayers).toHaveLength(0);
+    drain(c);
     expect(deps.haloLayers).toHaveLength(1);
     expect(ids(deps)).toContain('timeline-halos');
     expect(halosOf(deps).length).toBeGreaterThan(0);

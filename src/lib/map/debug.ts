@@ -219,6 +219,11 @@ export interface SfhMapDebug {
   /** The TimelineController's snapshot; null outside timeline mode or while its module loads. */
   timelineSnapshot(): TimelineSnapshot | null;
   /**
+   * The snapshot's `pending` alone, cheap enough for each frame of a bench (the controller's queued
+   * steps plus SimBuildings' ops); null as `timelineSnapshot`.
+   */
+  timelinePending(): number | null;
+  /**
    * The timeline part a tap or click at canvas point (`x`, `y`) would pick now, through the same
    * pick as the pointer handlers; null for anything else (no part drawn there yet, a transit stop,
    * an existing building). e2e gates a tap on it: a miss is not idempotent on /sim (it selects the
@@ -342,6 +347,7 @@ export function installDebug(
     },
     setLotLooks: (l) => timeline.setLotLooks(l),
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
+    timelinePending: () => get().timeline?.pending ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
     lotAt: (x, y) => lotAt(x, y),
     get pendingGenerated() {

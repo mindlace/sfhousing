@@ -147,9 +147,24 @@ interface Cell {
  * A frame's step: deck re-encodes (deck mode only), a far declutter step, or neither (the bars'
  * rebuild after `setLookups`). Cells never wait in it: they go to `SimBuildings` as they arrive.
  */
+/** What `SimBuildings.setHides` takes: a revision 0's list, or a later revision's changes. */
+type Hides = Parameters<SimBuildings['setHides']>[0];
+
 interface Slice {
   /** Installed cells to re-encode with the current lookups (`setLookups`, deck mode). */
   reencode: string[];
+  /**
+   * A step of an update's hand-over (pre-flight S1): cells removed (the first step), cells
+   * installed (at most MAX_CELLS_PER_SLICE cells or MAX_PARTS_PER_SLICE parts), and on the last
+   * step the update's `complete` and its lot days, so each lot's days ride with the swap of the
+   * mesh that holds it.
+   */
+  handOver?: {
+    removed: readonly string[];
+    cells: readonly TimedPackedCell[];
+    complete: boolean;
+    hides: Hides | null;
+  };
   /**
    * A step of this far declutter: FAR_UNITS_PER_SLICE units, or its setup. Dropping the job
    * removes its step; one that is not `barJob` all the same runs as an empty slice.
@@ -252,6 +267,11 @@ export class TimelineController {
     this.sim();
   }
 
+  /** Queued steps plus SimBuildings' ops not yet swapped (the snapshot's `pending`, O(1)). */
+  get pending(): number {
+    return this.queue.length + (this.sim()?.pending ?? 0);
+  }
+
   /** Parcels whose existing building is hidden on the clock's day: the lot days (O(windows)). */
   get demolished(): { has(id: ParcelId): boolean } {
     return { has: (id) => this.sim()?.lotDays.clearedAt(id, this.clock.day) ?? false };
@@ -303,15 +323,22 @@ export class TimelineController {
     if (u.city) this.city.apply(u.city, false);
     const changes =
       u.cells.length > 0 || u.removedCells.length > 0 || (u.complete && this.swapping);
-    if (changes) this.applyCells(u);
-    if (u.restore?.length || u.demolish.length)
-      this.sim()?.setHides({ add: u.demolish, restore: u.restore ?? [] });
+    const hides =
+      u.restore?.length || u.demolish.length ? { add: u.demolish, restore: u.restore ?? [] } : null;
+    // Behind the steps of an earlier update still queued, in order.
+    if (this.handingOver()) {
+      if (changes || hides) this.handOver(u, hides, false);
+      return;
+    }
     // City-only (a `from` with no rows included): the markers are stored; nothing is drawn from
     // them. Band-only: nothing at all.
-    if (!changes) return;
+    if (!changes) {
+      if (hides) this.sim()?.setHides(hides);
+      return;
+    }
     // Cells changed. A far declutter in flight carries on and swaps in (it is newer than the bars
-    // on the map); the installs marked the bars dirty, so one more run starts after it.
-    this.settle();
+    // on the map); the installs mark the bars dirty, so one more run starts after it.
+    this.handOver(u, hides, true);
   }
 
   /**
@@ -540,7 +567,7 @@ export class TimelineController {
       // The lot days on the clock's day (O(entries): a snapshot, never a scrub tick).
       demolish: this.sim()?.lotDays.counts(this.clock.day) ?? { total: 0, applied: 0 },
       // Queued steps + SimBuildings' ops not yet swapped. 0 = layers and meshes have converged.
-      pending: this.queue.length + (this.sim()?.pending ?? 0),
+      pending: this.pending,
       installs: this.installs,
       layerIds: this.current.map((l) => l.id),
       marks: shown.length,
@@ -650,10 +677,8 @@ export class TimelineController {
     this.replaceCity(u);
     this.sim()?.clearTimeline();
     this.lastRevision = 0;
-    this.applyCells(u);
-    // After the cells: each lot's days ride with the swap of the mesh that holds it.
-    this.sim()?.setHides({ replace: u.demolish });
-    this.settle();
+    // The lot days go with the last step: each lot's days ride with the swap of its mesh.
+    this.handOver(u, { replace: u.demolish }, true);
   }
 
   /**
@@ -672,20 +697,62 @@ export class TimelineController {
     this.swapping = true;
     this.replaceCity(u);
     this.lastRevision = 0;
+    // Queued steps of a superseded update go; its cells already handed over stay as leftovers.
     this.queue = this.reencodeSlices(reencode);
-    this.applyCells(u);
-    this.sim()?.setHides({ replace: u.demolish });
-    this.settle();
+    this.handOver(u, { replace: u.demolish }, true);
+  }
+
+  /** Some step of an update's hand-over is still queued. */
+  private handingOver(): boolean {
+    return this.queue.some((s) => s.handOver);
   }
 
   /**
-   * The update's cells, all at once: removals (during a swap a removed cell stays as a leftover,
-   * so the map never thins mid-switch), then installs; a `complete` update during a swap ends it,
-   * and the swap's leftovers go.
+   * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, at most
+   * MAX_CELLS_PER_SLICE cells or MAX_PARTS_PER_SLICE parts, so a run's hand-over is never one
+   * long task. `now`: the first step runs in this call and the rest go to the front of the queue;
+   * otherwise every step queues behind the steps already there.
    */
-  private applyCells(u: TimelineUpdate): void {
+  private handOver(u: TimelineUpdate, hides: Hides | null, now: boolean): void {
+    const groups = capSlices(u.cells, (c) => c.partCount, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE);
+    if (groups.length === 0) groups.push([]);
+    const steps: Slice[] = groups.map((cells, i) => ({
+      reencode: [],
+      handOver: {
+        removed: i === 0 ? u.removedCells : [],
+        cells,
+        complete: i === groups.length - 1 && u.complete === true,
+        hides: i === groups.length - 1 ? hides : null
+      }
+    }));
+    if (!now) {
+      this.queue.push(...steps);
+      this.schedule();
+      return;
+    }
+    const first = steps.shift()!;
+    this.queue.unshift(...steps);
+    this.runHandOver(first.handOver!);
+    this.settle();
+  }
+
+  private runHandOver(h: NonNullable<Slice['handOver']>): void {
+    this.applyCells(h.removed, h.cells, h.complete);
+    if (h.hides) this.sim()?.setHides(h.hides);
+  }
+
+  /**
+   * A step's cells: removals (during a swap a removed cell stays as a leftover, so the map never
+   * thins mid-switch), then installs; a `complete` update during a swap ends it, and the swap's
+   * leftovers go.
+   */
+  private applyCells(
+    removed: readonly string[],
+    cells: readonly TimedPackedCell[],
+    complete: boolean
+  ): void {
     const sim = this.sim();
-    for (const id of u.removedCells) {
+    for (const id of removed) {
       if (this.swapping) {
         if (this.cells.has(id)) this.leftover.add(id);
       } else if (this.cells.delete(id)) {
@@ -693,8 +760,8 @@ export class TimelineController {
         this.barsDirty = this.halosDirty = true;
       }
     }
-    for (const pack of u.cells) this.install(pack);
-    if (u.complete && this.swapping) {
+    for (const pack of cells) this.install(pack);
+    if (complete && this.swapping) {
       for (const id of this.leftover) {
         if (!this.cells.delete(id)) continue;
         sim?.removeTimelineCell(id);
@@ -726,6 +793,7 @@ export class TimelineController {
   private runSlice(slice: Slice): void {
     // A far declutter step that does not finish changes nothing on the map: no emit.
     if (slice.bars && !this.stepBars(slice.bars)) return;
+    if (slice.handOver) this.runHandOver(slice.handOver);
     for (const id of slice.reencode) {
       const cell = this.cells.get(id);
       // Gone (a removed cell), deck mode off since, or encoded with the current lookups already.
