@@ -86,51 +86,71 @@ export interface EncodedParts {
 
 const day = (d: number) => (Number.isNaN(d) ? OPEN_DAY : d);
 
+/** The per-slot values encodeParts computes (spec tbl-row), by name. NaN days are OPEN_DAY. */
+export interface SlotDates {
+  ghostFrom: number;
+  permitDay: number;
+  readyDay: number;
+  constructionDay: number;
+  completeDay: number;
+  endDay: number;
+  endKind: number;
+  constructionTypicalDays: number;
+  stories: number;
+}
+
+/** True when slot s's construction days come from the lookups (no slotBuildDays value). */
+export function slotUsesLookups(c: TimedPackedCell, s: number): boolean {
+  return !(c.slotBuildDays && !Number.isNaN(c.slotBuildDays[s]));
+}
+
+/** Slot `s`'s dates and values (§4.2.1), unvalidated; `encodeParts` validates the cell first. */
+export function slotDates(c: TimedPackedCell, s: number, l: TimelineLookups | null): SlotDates {
+  const stage = (j: number) => day(c.slotStages[NS * s + j]);
+  let ghostFrom = OPEN_DAY;
+  for (let j = 0; j < NS; j++) ghostFrom = Math.min(ghostFrom, stage(j));
+  let permitDay = OPEN_DAY;
+  for (const j of PERMIT_STAGES) permitDay = Math.min(permitDay, stage(j));
+  const endDay = day(c.slotEnd[2 * s]);
+  const endKind = c.slotEnd[2 * s + 1];
+  return {
+    ghostFrom,
+    permitDay,
+    readyDay: stage(PERMIT_ISSUED),
+    constructionDay: stage(CONSTRUCTION),
+    completeDay: endKind === 1 ? endDay : OPEN_DAY,
+    endDay,
+    endKind,
+    constructionTypicalDays: slotUsesLookups(c, s)
+      ? typicalDays(l, PATHWAYS[c.slotPathway[s]], 'construction', c.slotCohort[s] as 0 | 1)
+      : c.slotBuildDays![s],
+    stories: c.parcelMeta[4 * s + 2]
+  };
+}
+
 /** Validates the cell, then encodes every part (§4.2.1). NaN days become OPEN_DAY. */
 export function encodeParts(c: TimedPackedCell, l: TimelineLookups | null): EncodedParts {
   validateTimedCell(c);
   const slots = c.parcelIds.length;
-  // Per-slot values, computed once.
-  const slotA = new Float64Array(2 * slots); // ghostFrom, endDay
-  const slotB = new Float64Array(4 * slots); // permitDay, readyDay, constructionDay, completeDay
-  const slotC = new Float64Array(3 * slots); // endKind, constructionTypicalDays, stories
-  for (let s = 0; s < slots; s++) {
-    const stage = (j: number) => day(c.slotStages[NS * s + j]);
-    let ghostFrom = OPEN_DAY;
-    for (let j = 0; j < NS; j++) ghostFrom = Math.min(ghostFrom, stage(j));
-    let permitDay = OPEN_DAY;
-    for (const j of PERMIT_STAGES) permitDay = Math.min(permitDay, stage(j));
-    const endDay = day(c.slotEnd[2 * s]);
-    const endKind = c.slotEnd[2 * s + 1];
-    slotA.set([ghostFrom, endDay], 2 * s);
-    slotB.set(
-      [permitDay, stage(PERMIT_ISSUED), stage(CONSTRUCTION), endKind === 1 ? endDay : OPEN_DAY],
-      4 * s
-    );
-    slotC.set(
-      [
-        endKind,
-        c.slotBuildDays && !Number.isNaN(c.slotBuildDays[s])
-          ? c.slotBuildDays[s]
-          : typicalDays(l, PATHWAYS[c.slotPathway[s]], 'construction', c.slotCohort[s] as 0 | 1),
-        c.parcelMeta[4 * s + 2]
-      ],
-      3 * s
-    );
-  }
+  const dates: SlotDates[] = [];
+  for (let s = 0; s < slots; s++) dates.push(slotDates(c, s, l));
   const n = c.partCount;
   const tlA = new Float32Array(4 * n);
   const tlB = new Float32Array(4 * n);
   const tlC = new Float32Array(4 * n);
   for (let k = 0; k < n; k++) {
-    const s = c.partSlot[k];
-    tlA.set(
-      [day(c.partWindow[2 * k]), day(c.partWindow[2 * k + 1]), slotA[2 * s], slotA[2 * s + 1]],
+    const d = dates[c.partSlot[k]];
+    tlA.set([day(c.partWindow[2 * k]), day(c.partWindow[2 * k + 1]), d.ghostFrom, d.endDay], 4 * k);
+    tlB.set([d.permitDay, d.readyDay, d.constructionDay, d.completeDay], 4 * k);
+    tlC.set(
+      [
+        d.endKind,
+        d.constructionTypicalDays,
+        d.stories,
+        TALL_GROUND.has(c.partTypology[k]) ? GROUND_FTF_M : FTF_M
+      ],
       4 * k
     );
-    tlB.set(slotB.subarray(4 * s, 4 * s + 4), 4 * k);
-    tlC.set(slotC.subarray(3 * s, 3 * s + 3), 4 * k);
-    tlC[4 * k + 3] = TALL_GROUND.has(c.partTypology[k]) ? GROUND_FTF_M : FTF_M;
   }
   return { tlA, tlB, tlC };
 }
