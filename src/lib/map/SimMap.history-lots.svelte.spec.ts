@@ -312,14 +312,14 @@ describe('SimMap historyLots', () => {
     await window.__sfhMap!.models.assignProject('thing-1', twoBoxesUrl);
     // Slot ids are project ids until told otherwise: one instance (two 12-triangle boxes).
     await expect.poll(triangles).toBe(bare + 24);
-    await window.__sfhMap!.models.assignProject('P', twoBoxesUrl);
+    await window.__sfhMap!.models.assignProject('project-p', twoBoxesUrl);
     h.setSlotProjects(
       new Map([
-        ['thing-1', 'P'],
-        ['thing-1#2', 'P']
+        ['thing-1', 'project-p'],
+        ['thing-1#2', 'project-p']
       ])
     );
-    // 'thing-1' now maps to P (whose model it takes), and so does 'thing-1#2'.
+    // 'thing-1' now maps to project-p (whose model it takes), and so does 'thing-1#2'.
     await expect.poll(triangles).toBe(bare + 48);
     h.setSlotProjects(null);
     await expect.poll(triangles).toBe(bare + 24);
