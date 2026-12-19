@@ -25,7 +25,7 @@ const PINNED: Record<string, { version: number; digest: string }[]> = {
   'layout-volume': [
     { version: 1, digest: '83688aaad69016cffd0cbdad63c3b340a709d5ce65ba02495dd2828c34d7b2f1' },
     { version: 2, digest: '55c793ae9892465ed9a9997e4354e92d3a38053669a90427fc719dfa82417a56' },
-    { version: 3, digest: '5cabf95294206e0d4681a1a6302ad551702eb04c81ebb682ab8d40a1791fdb62' }
+    { version: 3, digest: 'c5598b8f4be253f4aee18d87c200ce057dd54843ec3cc53e99137e6dd2fb0075' }
   ]
 };
 
@@ -117,7 +117,7 @@ describe('strategy versions', () => {
       borrowed: ['Z183001'],
       fitted: false,
       sources: ['Z216001', 'Z183001'],
-      mesh: '775fc966b82b3eb5'
+      mesh: '7ee75319cc79a0a9'
     });
     const fold = folds.find((f) => f.hidden.some((b) => b.id === 'Z214001'))!;
     const b = fold.hidden.find((x) => x.id === 'Z214001')!;

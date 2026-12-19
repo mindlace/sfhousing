@@ -19,6 +19,7 @@ import { blockInterval, differenceInterval, type Interval, type RowStatistic } f
 import {
   DISTANCE_MEASURES,
   distanceBetween,
+  distanceVectorOf,
   homesWanted,
   measureReal,
   nearCopyBetween,
@@ -377,14 +378,15 @@ function readSimulated(
   if (found.overlapping) problems.push('overlapping solids');
   if (found.unsupported) problems.push('an unsupported solid');
   const floor = floorAreaM2(massing);
-  const simulated = measureVector(measureBuilding(massing, b.lot, homes));
+  const measures = measureBuilding(massing, b.lot, homes);
+  const simulated = measureVector(measures);
   return {
     problems,
     overSolids: solids.length > MAX_SOLIDS,
     overCorners: corners(solids) > MAX_CORNERS,
     staircases: solids.reduce((s, solid) => s + staircaseRuns(solid.ring), 0),
     floorPerHomeOutside: outsideBand(floor / homes, bandOf(floor), library),
-    nearCopy: nearLibraryBuilding(pick(simulated, DISTANCE_INDEX), library),
+    nearCopy: nearLibraryBuilding(distanceVectorOf(measures), library),
     neighbourCopy: neighbourCopy(massing, b.lot),
     simulated
   };

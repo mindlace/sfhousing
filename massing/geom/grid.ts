@@ -49,6 +49,10 @@ function segmentDistance(p: Pt, a: Pt, b: Pt): number {
 const nearest = (p: Pt, edges: [Pt, Pt][]): number =>
   edges.reduce((best, [a, b]) => Math.min(best, segmentDistance(p, a, b)), Infinity);
 
+/** What `rasterize` throws for a lot that does not lie in its frame (x and y at least 0). */
+export const OUTSIDE_FRAME_MESSAGE =
+  'rasterize: the lot must lie in its frame, at x >= 0 and y >= 0';
+
 /**
  * Samples the massing by cell centre over the lot's frame from (0, 0). `streetSides[i]` marks the
  * edge from lotOuter[i] to lotOuter[i + 1]. The rear is the edge whose midpoint lies farthest from
@@ -75,8 +79,7 @@ export function rasterize(m: Massing, lotOuter: Ring, streetSides: boolean[]): H
   });
   const bounds = boundsOf([lotOuter]);
   const diagonalM = Math.hypot(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY);
-  if (bounds.minX < -1e-6 || bounds.minY < -1e-6)
-    throw new Error('rasterize: the lot must lie in its frame, at x >= 0 and y >= 0');
+  if (bounds.minX < -1e-6 || bounds.minY < -1e-6) throw new Error(OUTSIDE_FRAME_MESSAGE);
   const cellM = CELL_M;
   const nx = Math.max(1, Math.ceil(bounds.maxX / cellM - 1e-9));
   const ny = Math.max(1, Math.ceil(bounds.maxY / cellM - 1e-9));

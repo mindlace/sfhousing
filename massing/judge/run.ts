@@ -2,10 +2,10 @@ import { fnv1a32 } from '../../src/lib/generator/seed';
 import { meshSolids } from '../mesh/flatten';
 import { triangleCount } from '../mesh/make';
 import { edgeUseOfMesh } from '../mesh/open';
-import { simplifyToDetail, solidsToMassing, type Massing } from '../geom/massing';
+import type { Massing } from '../geom/massing';
 import type { Population, ShapeSource } from '../population/types';
 import type { Strategy, StrategyOutput } from '../strategies/types';
-import { homesWanted } from './fitted';
+import { homesWanted, massingOfSolids } from './fitted';
 import { foldsOf, type Fold } from './folds';
 
 /** One hidden lot: what the strategy was asked for and what it gave. */
@@ -126,7 +126,8 @@ export function runStrategy(
       }
       if (output && invalidReason === null)
         try {
-          massing = simplifyToDetail(solidsToMassing(output.solids));
+          // a mesh's massing is `judgedMassingOf`: its solids (`meshSolids`) read as any solids
+          massing = massingOfSolids(output.solids);
         } catch (thrown) {
           invalidReason = messageOf(thrown);
         }

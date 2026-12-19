@@ -1,5 +1,5 @@
 import { storiesOf } from '../geom/grid';
-import type { Massing } from '../geom/massing';
+import { simplifyToDetail, solidsToMassing, type Massing, type Solid } from '../geom/massing';
 import { area } from '../geom/rings';
 import { rngFor, type Rng } from '../lib/rng';
 import {
@@ -9,6 +9,8 @@ import {
   type MeasureId,
   type Measures
 } from '../measures';
+import { meshSolids } from '../mesh/flatten';
+import type { ModelMesh } from '../mesh/types';
 import type { BandIndex, Lot, RealBuilding } from '../population/types';
 
 /** Every fit carries the ids of the buildings it was fitted on. */
@@ -354,9 +356,25 @@ export function measureReal(b: RealBuilding, curve: FloorPerHome): Measures {
 export const realDistanceVector = (b: RealBuilding, curve: FloorPerHome): Float64Array =>
   measureVector(measureReal(b, curve), DISTANCE_MEASURES);
 
+/** The DISTANCE_MEASURES vector of a building's measures. */
+export const distanceVectorOf = (measures: Measures): Float64Array =>
+  measureVector(measures, DISTANCE_MEASURES);
+
 /** A massing's DISTANCE_MEASURES vector on a lot with its homes (`measureBuilding`). */
 export const massingDistanceVector = (m: Massing, lot: Lot, homes: number): Float64Array =>
-  measureVector(measureBuilding(m, lot, homes), DISTANCE_MEASURES);
+  distanceVectorOf(measureBuilding(m, lot, homes));
+
+/** The massing the judge reads of a strategy's solids: `solidsToMassing`, then the detail level. */
+export const massingOfSolids = (solids: Solid[]): Massing =>
+  simplifyToDetail(solidsToMassing(solids));
+
+/**
+ * The massing the judge reads of a mesh on a lot: flattened to solids (`meshSolids`) and read as
+ * any solids are (`massingOfSolids`). The run, and so every guard, and the layout strategy's copy
+ * test read a mesh through it.
+ */
+export const judgedMassingOf = (mesh: ModelMesh, lot: Lot): Massing =>
+  massingOfSolids(meshSolids(mesh, lot));
 
 /** The tables the near-copy test reads, all of a library's. */
 export interface NearCopyTables {

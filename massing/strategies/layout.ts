@@ -1,9 +1,10 @@
 import { footprintOf } from '../geom/faces';
-import { simplifyToDetail, solidsToMassing, type Massing } from '../geom/massing';
+import { OUTSIDE_FRAME_MESSAGE } from '../geom/grid';
 import { area } from '../geom/rings';
 import { volumeColumns, type BorrowedPart, type Built, type Prism } from '../layout/build';
 import {
   floorPerHomeRange,
+  judgedMassingOf,
   nearCopyOfBuilding,
   outsideFloorPerHomeRange,
   type FloorPerHomeBands
@@ -18,7 +19,6 @@ import {
 } from '../layout/fit';
 import { layoutOf } from '../layout/read';
 import type { BandPart, LayoutPart } from '../layout/types';
-import { meshSolids } from '../mesh/flatten';
 import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import type { ModelMesh } from '../mesh/types';
 import type { PiecePlacement } from '../pieces/types';
@@ -40,10 +40,14 @@ export const FOOTPRINT_KEPT_SHARE = 0.9;
 /**
  * The rule that kept the build: `footprint`, a seated candidate inside the range, not a copy of
  * its source and keeping FOOTPRINT_KEPT_SHARE of its footprint; `range`, the first inside and not
- * a copy; `copy-fallback`, the first inside when every one inside is a copy; `fitted`, the pick
- * fitted into the range when none is inside.
+ * a copy; `copy-fallback`, the first inside that is a copy when no candidate inside is measured
+ * not a copy; `unmeasured`, the first inside when no candidate inside could be measured (the lot
+ * does not lie in its frame); `fitted`, the pick fitted into the range when none is inside.
  */
-export type KeptBy = 'footprint' | 'range' | 'copy-fallback' | 'fitted';
+export type KeptBy = 'footprint' | 'range' | 'copy-fallback' | 'unmeasured' | 'fitted';
+
+/** What the copy test reads of a build: a copy of its source, not one, or not measurable. */
+export type CopyReading = 'copy' | 'not-copy' | 'unmeasured';
 
 /** A fit step, `peak` (the start moved by the fit's own peak) or `none` (nothing moved). */
 export type DescribedStep = FitStep | 'peak' | 'none';
@@ -168,6 +172,8 @@ export function floorRangeFor(
  * One candidate's layout seated on the lot (`fit` null) or fitted into `fit.range`, borrowing a
  * street side's part from the kept candidates after it; the builder marks each prism of a
  * borrowed part with its source. Seated, no part is lowered: the source keeps its own stories.
+ * Off the source's own lot the first build is cleaned of slivers (`cleanFirst`), seated or
+ * fitted; on its own lot it is the builder's build, unchanged.
  * Fitted, the peak is refit's for the source and the floor aimed at (the bound nearest the
  * seated floor). The limits are the library's for the band of the floor aimed at (the floor
  * wanted when seated).
@@ -203,15 +209,15 @@ export function placeCandidate(
   const aimM2 = fit ? fit.aimM2 : floorWanted(input);
   const peak = fit ? peakOf(candidate.source, aimM2) : Infinity;
   const limits = fitLimitsFor(input.library, bandOf(aimM2), lot, peak);
-  const opts = { mirror: candidate.mirror, borrow };
+  const opts = {
+    mirror: candidate.mirror,
+    borrow,
+    cleanFirst: candidate.source.lot.id !== input.lot.id
+  };
   return fit
     ? fitHomes(layout, lot, fit.range, limits, opts)
     : seatLayout(layout, lot, limits, opts);
 }
-
-/** The judge's reading of a mesh on a lot, as `runStrategy` makes it before the guards. */
-export const judgedMassingOf = (mesh: ModelMesh, lot: Lot): Massing =>
-  simplifyToDetail(solidsToMassing(meshSolids(mesh, lot)));
 
 const sourceFootprints = new WeakMap<RealBuilding, number>();
 
@@ -226,30 +232,35 @@ export function footprintShare(columns: readonly Prism[], source: RealBuilding):
   return own > 0 ? built / own : 0;
 }
 
-/** What the run hands the judge of a build: its prisms or the street bar's, as columns and mesh. */
-interface Made {
-  columns: Prism[];
-  fallback: boolean;
-  mesh: ModelMesh;
+/** The columns a build hands the judge: its prisms or the street bar's, as columns. */
+function columnsOf(fitted: Fitted, lot: Lot): { columns: Prism[]; fallback: boolean } {
+  const { prisms, fallback } = volumeOrFallback(fitted.built, lot);
+  return { columns: volumeColumns(prisms), fallback };
 }
 
-function madeOf(built: Built, lot: Lot): Made {
-  const { prisms, fallback } = volumeOrFallback(built, lot);
-  const columns = volumeColumns(prisms);
-  return { columns, fallback, mesh: toModelSpace(meshOfPrisms(columns), lot) };
-}
+/** The mesh of a build's columns in model space, as the run hands it to the judge. */
+const meshOfColumns = (columns: readonly Prism[], lot: Lot): ModelMesh =>
+  toModelSpace(meshOfPrisms(columns), lot);
 
 /**
  * Whether a build is a near copy of its own source: the judge's near-copies test
  * (`nearCopyOfBuilding`, the one `score.ts` runs against the library) on the massing the judge
- * reads of the mesh, against the source alone. A build the measures cannot read is not a copy.
+ * reads of the mesh (`judgedMassingOf`), against the source alone. `unmeasured` when the lot does
+ * not lie in its frame, which the measures cannot read; any other error is thrown.
  */
-export function copyOfSource(mesh: ModelMesh, source: RealBuilding, input: StrategyInput): boolean {
+export function copyOfSource(
+  mesh: ModelMesh,
+  source: RealBuilding,
+  input: StrategyInput
+): CopyReading {
   try {
     const massing = judgedMassingOf(mesh, input.lot);
-    return nearCopyOfBuilding(massing, input.lot, input.homes, source, input.library);
-  } catch {
-    return false;
+    return nearCopyOfBuilding(massing, input.lot, input.homes, source, input.library)
+      ? 'copy'
+      : 'not-copy';
+  } catch (error) {
+    if (error instanceof Error && error.message === OUTSIDE_FRAME_MESSAGE) return 'unmeasured';
+    throw error;
   }
 }
 
@@ -257,10 +268,33 @@ export function copyOfSource(mesh: ModelMesh, source: RealBuilding, input: Strat
 interface Seat {
   candidate: Candidate;
   seated: Fitted;
-  made: Made;
+  columns: Prism[];
   share: number;
+  mesh: ModelMesh;
   /** Null until the copy test is run: it runs only on a candidate that would be kept. */
-  copy: boolean | null;
+  copy: CopyReading | null;
+}
+
+/**
+ * The kept one of the seats inside the range when none met the first rule: the first measured not
+ * a copy (`range`), else the first measured a copy (`copy-fallback`), else the first
+ * (`unmeasured`). `reading` is asked in order and only as far as the choice needs. Null with no
+ * seat.
+ */
+export function keptAfterFootprint<T>(
+  inside: readonly T[],
+  reading: (seat: T) => CopyReading
+): { seat: T; keptBy: KeptBy } | null {
+  if (!inside.length) return null;
+  let firstCopy: T | null = null;
+  for (const seat of inside) {
+    const read = reading(seat);
+    if (read === 'not-copy') return { seat, keptBy: 'range' };
+    if (read === 'copy') firstCopy ??= seat;
+  }
+  return firstCopy !== null
+    ? { seat: firstCopy, keptBy: 'copy-fallback' }
+    : { seat: inside[0], keptBy: 'unmeasured' };
 }
 
 /**
@@ -280,8 +314,8 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
   const lot = labelSides(input.lot);
   const wanted = floorWanted(input);
   const bands = input.library.floorPerHomeBands;
-  const isCopy = (seat: Seat): boolean =>
-    (seat.copy ??= copyOfSource(seat.made.mesh, seat.candidate.source, input));
+  const readingOf = (seat: Seat): CopyReading =>
+    (seat.copy ??= copyOfSource(seat.mesh, seat.candidate.source, input));
   const inside: Seat[] = [];
   let chosen: { seat: Seat; keptBy: KeptBy } | null = null;
   let tried = 0;
@@ -291,43 +325,42 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     pickSeated ??= seated;
     tried++;
     if (!seated.built.prisms.length || !insideRange(seated.floorM2, input.homes, bands)) continue;
-    const made = madeOf(seated.built, input.lot);
+    const { columns } = columnsOf(seated, input.lot);
     const seat: Seat = {
       candidate,
       seated,
-      made,
-      share: footprintShare(made.columns, candidate.source),
+      columns,
+      share: footprintShare(columns, candidate.source),
+      mesh: meshOfColumns(columns, input.lot),
       copy: null
     };
     inside.push(seat);
-    if (seat.share >= FOOTPRINT_KEPT_SHARE && !isCopy(seat)) {
+    if (seat.share >= FOOTPRINT_KEPT_SHARE && readingOf(seat) === 'not-copy') {
       chosen = { seat, keptBy: 'footprint' };
       break;
     }
   }
-  if (!chosen && inside.length) {
-    const fresh = inside.find((seat) => !isCopy(seat));
-    chosen = fresh
-      ? { seat: fresh, keptBy: 'range' }
-      : { seat: inside[0], keptBy: 'copy-fallback' };
-  }
+  chosen ??= keptAfterFootprint(inside, readingOf);
   let candidate: Candidate;
   let fitted: Fitted;
   let range: FloorRange;
-  let made: Made;
+  let columns: Prism[];
+  let fallback = false;
+  let mesh: ModelMesh;
   let share: number;
   if (chosen) {
-    ({ candidate, seated: fitted, made, share } = chosen.seat);
+    ({ candidate, seated: fitted, columns, share, mesh } = chosen.seat);
     range = floorRangeFor(fitted.floorM2, input.homes, bands);
   } else {
     range = floorRangeFor(pickSeated!.floorM2, input.homes, bands);
     const aimM2 = pickSeated!.floorM2 < range.lowM2 ? range.lowM2 : range.highM2;
     candidate = order[0];
     fitted = placeCandidate(candidate, kept, input, lot, { range, aimM2 });
-    made = madeOf(fitted.built, input.lot);
-    share = footprintShare(made.columns, candidate.source);
+    ({ columns, fallback } = columnsOf(fitted, input.lot));
+    if (!columns.length) return null;
+    mesh = meshOfColumns(columns, input.lot);
+    share = footprintShare(columns, candidate.source);
   }
-  const { columns, fallback, mesh } = made;
   if (!columns.length) return null;
   const borrowed = survivingBorrowed(columns);
   const description: LayoutDescription = {

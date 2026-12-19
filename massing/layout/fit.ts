@@ -123,6 +123,11 @@ export const FIT_BUILDS = 16;
 export interface FitOptions extends BuildOptions {
   /** The build budget, FIT_BUILDS unless given (tests). */
   builds?: number;
+  /**
+   * Clean the first build of slivers even when no part is lowered (a layout off its own lot);
+   * false keeps a build on its source's own lot as the builder makes it.
+   */
+  cleanFirst?: boolean;
 }
 
 /** Kinds that are stretched along their side. */
@@ -415,7 +420,7 @@ export function fitHomes(
   limits: FitLimits,
   opts: FitOptions
 ): Fitted {
-  const { mirror, builds: budget = FIT_BUILDS, ...rest } = opts;
+  const { mirror, builds: budget = FIT_BUILDS, cleanFirst = false, ...rest } = opts;
   const buildOpts: BuildOptions = { mirror, ...rest };
   const { lowM2: low, highM2: high } = range;
   let builds = 0;
@@ -486,7 +491,10 @@ export function fitHomes(
     }
     return out;
   });
-  let state = evaluate(clampedParts ? { ...layout, parts: clamped } : layout, clampedParts > 0);
+  let state = evaluate(
+    clampedParts ? { ...layout, parts: clamped } : layout,
+    clampedParts > 0 || cleanFirst
+  );
   const startM2 = state.floorM2;
   /** The bound nearest the floor as seated; every step settles toward it. */
   const aimM2 = state.floorM2 < low ? low : state.floorM2 > high ? high : state.floorM2;

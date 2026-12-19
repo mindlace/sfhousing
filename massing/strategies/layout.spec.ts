@@ -2,13 +2,16 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { fnv1a32 } from '../../src/lib/generator/seed';
 import { floorAreaM2, solidsToMassing } from '../geom/massing';
 import { homesWanted, outsideFloorPerHomeRange } from '../judge/fitted';
+import { makeLibrary } from '../judge/library';
+import { SLIVER_OPENING_M } from '../layout/fit';
 import { foldsOf, type Fold } from '../judge/folds';
 import { buildLayout, volumeColumns, type Built } from '../layout/build';
 import { layoutOf } from '../layout/read';
 import type { BandPart, Layout, LayoutPart } from '../layout/types';
 import { storiesOf } from '../geom/grid';
-import { area } from '../geom/rings';
+import { area, inflate, polygons } from '../geom/rings';
 import { meshSolids } from '../mesh/flatten';
+import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import { bandOf, type RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
 import {
@@ -16,17 +19,21 @@ import {
   diagonalBackLot,
   holedFrontLot,
   lotOf,
+  lShapeLot,
   rowLot,
   SAMPLE_IDS,
   sampleWithCopies,
+  syntheticPopulation,
   type FixtureLot
 } from '../test/fixtures';
 import {
   candidateOrder,
+  copyOfSource,
   EXTRA_TRIES,
   floorRangeFor,
   FOOTPRINT_KEPT_SHARE,
   insideRange,
+  keptAfterFootprint,
   layoutVolume,
   placeCandidate,
   survivingBorrowed,
@@ -232,7 +239,7 @@ describe('the range fit', () => {
       const { seated, inside } = seats[at];
       expect(inside).toBe(true);
       // only the first rule stops the seating early
-      if (d.kept !== 'footprint') expect(d.tried).toBe(seats.length);
+      if (d.kept !== 'footprint') expect(d.tried).toBe(candidateOrder(input)!.order.length);
       expect(seated.steps).toEqual([]);
       expect(d.parts).toEqual(seated.layout.parts);
       expect(d.floor.builtM2).toBe(seated.floorM2);
@@ -429,5 +436,93 @@ describe('version 3: which seated candidate is kept', () => {
       expect(d.footprintShare).toBeGreaterThan(0);
       if (d.kept === 'footprint') expect(d.footprintShare).toBeGreaterThanOrEqual(0.9);
     }
+  });
+});
+
+describe('version 3, fix round 1', () => {
+  /** Column polygons an opening by SLIVER_OPENING_M erases. */
+  const sliversOf = (columns: readonly { rings: [number, number][][] }[]): number =>
+    columns.reduce(
+      (n, c) =>
+        n + polygons(c.rings).filter((p) => area(inflate(p, -SLIVER_OPENING_M)) < 1e-6).length,
+      0
+    );
+
+  it("cleans a seated build of slivers off its source's own lot", () => {
+    // 0617005: its candidates as built hold a sliver polygon (the copies' own buildings do)
+    const { input, d } = runs.find((r) => r.b.id === '0617005')!;
+    expect(d.fitted).toBe(false);
+    const { order, kept } = candidateOrder(input)!;
+    const seated = placeCandidate(order[0], kept, input, labelSides(input.lot), null);
+    const raw = buildLayout(layoutOf(order[0].source), labelSides(input.lot), {
+      mirror: order[0].mirror,
+      borrow: () => null
+    });
+    expect(sliversOf(volumeColumns(raw.prisms))).toBeGreaterThan(0);
+    expect(sliversOf(volumeColumns(seated.built.prisms))).toBe(0);
+    // and every sample lot's kept seat, the columns its mesh is made of
+    for (const { input, d, b } of runs) {
+      if (d.fitted !== false) continue;
+      const { order: all, kept: rest } = candidateOrder(input)!;
+      const keptOne = all.find((c) => c.source.id === d.source)!;
+      const seat = placeCandidate(keptOne, rest, input, labelSides(input.lot), null);
+      expect(sliversOf(volumeColumns(seat.built.prisms)), b.id).toBe(0);
+    }
+  });
+
+  /**
+   * A library of the 12 sample buildings and 40 synthetic ones, without the 240 copies: no two
+   * of its buildings are alike, so its near-copy distance is a real one (0.11), over 0.
+   */
+  let ownLibrary: ReturnType<typeof makeLibrary>;
+  beforeAll(() => {
+    ownLibrary = makeLibrary([
+      ...syntheticPopulation(40).buildings,
+      ...sampleWithCopies().buildings.filter((b) => SAMPLE_IDS.includes(b.id))
+    ]);
+  });
+  const ownSeat = (id: string) => {
+    const b = ownLibrary.buildings.find((x) => x.id === id)!;
+    const input: StrategyInput = { lot: b.lot, homes: 10, seed: 1, library: ownLibrary };
+    const candidate = { source: b, rank: 0, mirror: false, keptShare: 1 };
+    const seated = placeCandidate(candidate, [], input, labelSides(b.lot), null);
+    return { b, input, seated };
+  };
+
+  it("keeps a build on its source's own lot as the builder makes it", () => {
+    const { b, seated } = ownSeat('0617005');
+    const raw = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false, borrow: () => null });
+    expect(seated.built.prisms).toEqual(raw.prisms);
+  });
+
+  it("calls a source seated on its own lot a copy at the library's own near-copy distance", () => {
+    expect(ownLibrary.nearCopy.distance).toBeGreaterThan(0);
+    const { b, input, seated } = ownSeat('1843035');
+    const mesh = toModelSpace(meshOfPrisms(volumeColumns(seated.built.prisms)), b.lot);
+    expect(copyOfSource(mesh, b, input)).toBe('copy');
+  });
+
+  it('reads a build on a lot outside its frame as unmeasured, and keeps it only after the rest', () => {
+    const library = folds.find((f) => f.group === 0)!.library;
+    // lShapeLot reaches x = -30: the measures cannot read a build on it
+    const input: StrategyInput = { lot: lotOf(lShapeLot()), homes: 4, seed: 1, library };
+    const d = layoutVolume.run(input)!.description as LayoutDescription;
+    expect([d.kept, d.source, d.tried, d.fitted]).toEqual(['unmeasured', 'Z186001', 4, false]);
+    const { order, kept } = candidateOrder(input)!;
+    const seated = placeCandidate(order[0], kept, input, labelSides(input.lot), null);
+    const mesh = toModelSpace(meshOfPrisms(volumeColumns(seated.built.prisms)), input.lot);
+    expect(copyOfSource(mesh, order[0].source, input)).toBe('unmeasured');
+    // the order after the first rule: measured not a copy, measured a copy, unmeasured
+    const pick = (readings: ('copy' | 'not-copy' | 'unmeasured')[]) => {
+      const r = keptAfterFootprint(
+        readings.map((reading, at) => ({ reading, at })),
+        (x) => x.reading
+      )!;
+      return [r.keptBy, r.seat.at];
+    };
+    expect(pick(['unmeasured', 'copy', 'not-copy'])).toEqual(['range', 2]);
+    expect(pick(['unmeasured', 'copy', 'copy'])).toEqual(['copy-fallback', 1]);
+    expect(pick(['unmeasured', 'unmeasured'])).toEqual(['unmeasured', 0]);
+    expect(keptAfterFootprint([], () => 'copy')).toBeNull();
   });
 });
