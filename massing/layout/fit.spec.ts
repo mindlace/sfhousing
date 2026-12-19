@@ -6,7 +6,7 @@ import { area, inflate, intersect, union } from '../geom/rings';
 import { foldsOf, type Fold } from '../judge/folds';
 import { PART_KINDS } from '../parts/ranges';
 import { labelSides } from '../sides/label';
-import { partRangesFor, rearYardLow, type KindRange } from '../strategies/parts-growth';
+import { partRangesFor, type KindRange } from '../strategies/parts-growth';
 import { peakOf } from '../strategies/refit';
 import { extentsOf } from '../strategies/shared';
 import {
@@ -19,16 +19,22 @@ import {
   sampleWithCopies,
   wideRowLot
 } from '../test/fixtures';
+import type { Library } from '../judge/library';
+import type { RealBuilding } from '../population/types';
 import {
+  FIT_BUILDS,
   FIT_CLOSE,
   FIT_ORDER,
   fitHomes,
   fitLimitsFor,
   kindsSeenTogether,
+  rearBarInMFor,
+  rearYardLowFor,
   type FitLimits,
   type Fitted
 } from './fit';
 import { buildLayout, volumeColumns } from './build';
+import { band } from './operators';
 import { layoutOf } from './read';
 import type { BandPart } from './types';
 
@@ -261,6 +267,56 @@ describe('fitHomes', () => {
     expect(f.floorM2).toBeCloseTo(7.6 * 13 * 6, 0);
   });
 
+  it('drops a sliver only from the parts at least as tall as its column', () => {
+    const strip: BandPart = {
+      ...(rowHouse.parts[0] as BandPart),
+      kind: 'deep-block',
+      inM: 13,
+      depthM: 1,
+      stories: 6
+    };
+    const layout = { ...rowHouse, parts: [rowHouse.parts[0], strip], source: undefined };
+    const fixed = limits({
+      peakStories: 8,
+      ranges: {
+        ...limits().ranges,
+        'street-bar': range([7.6, 7.6], [14, 14], [1, 8]),
+        'deep-block': range([7.6, 7.6], [1, 1], [1, 8])
+      }
+    });
+    // a story more on both: the 1 m strip at 7 stories goes, the bar under it stays whole
+    const f = fitHomes(layout, row, 7.6 * 14 * 4, fixed, { mirror: false });
+    expect(f.steps).toEqual(['stories']);
+    expect(f.slivers).toBe(1);
+    expect(area(union(...f.built.prisms.map((p) => p.rings)))).toBeCloseTo(7.6 * 14, 0);
+  });
+
+  it('never stretches a part into the rear yard strip', () => {
+    const wing: BandPart = {
+      ...(rowHouse.parts[0] as BandPart),
+      kind: 'side-wing',
+      side: { label: 'side', role: 'left', nth: 0 },
+      fromShare: 0.3,
+      toShare: 0.5,
+      fromEndM: 0,
+      toEndM: 0,
+      inM: 0,
+      depthM: 3,
+      outline: undefined,
+      steps: undefined
+    };
+    const layout = { ...rowHouse, parts: [wing], source: undefined };
+    const fixed = limits({
+      rearYardLowM: 8,
+      ranges: { ...limits().ranges, 'side-wing': range([3, 30], [3, 3], [3, 3]) }
+    });
+    const f = fitHomes(layout, row, 5000, fixed, { mirror: false });
+    expect(f.steps).toEqual(['lengths']);
+    const rear = row.sides.find((s) => s.label === 'rear')!;
+    const strip = band(row, rear, { fromM: 0, toM: rear.lengthM, inM: 0, depthM: 8 });
+    expect(area(intersect(union(...f.built.prisms.map((p) => p.rings)), strip))).toBeLessThan(0.5);
+  });
+
   it('adds copies of a repeat one gap along while they fit, and takes them off again', () => {
     const wing: BandPart = {
       ...(rowHouse.parts[0] as BandPart),
@@ -306,6 +362,102 @@ describe('the library limits', () => {
   });
 });
 
+/** Four row houses of band 0 leaving yards of 0, 2, 6 and 10 m; the last two have rear bars. */
+const yardLibrary = (): Library => {
+  const buildings = [30.5, 28.5, 24.5, 20.5].map((depthM, k): RealBuilding => {
+    const b = buildingOn(lotOf(rowLot()), {
+      columns: [{ rings: [rect(0, 0, 7.6, depthM)], topM: STORY_M }]
+    });
+    return { ...b, id: `y${k}` };
+  });
+  return {
+    buildings,
+    parts: [
+      { buildingId: 'y2', band: 0, kind: 'rear-bar' },
+      { buildingId: 'y3', band: 0, kind: 'rear-bar' },
+      { buildingId: 'y0', band: 0, kind: 'street-bar' }
+    ]
+  } as unknown as Library;
+};
+
+describe('the yard and rear bar figures', () => {
+  it("takes the yard low as the 25th percentile (the lower) of the band's yards, none counted as 0", () => {
+    const library = yardLibrary();
+    expect(rearYardLowFor(library, 0, 30.5)).toBeCloseTo(2, 6);
+    expect(rearYardLowFor(library, 2, 30.5)).toBeNull();
+  });
+
+  it("puts an added rear bar at the median yard behind the band's buildings with rear bars", () => {
+    expect(rearBarInMFor(yardLibrary(), 0)).toBeCloseTo(8, 6);
+    expect(rearBarInMFor(yardLibrary(), 3)).toBeNull();
+  });
+
+  it('reads nothing from the library until a figure is asked for', () => {
+    const touched: string[] = [];
+    const library = new Proxy(yardLibrary(), {
+      get(target, key, receiver) {
+        touched.push(String(key));
+        return Reflect.get(target, key, receiver);
+      }
+    });
+    const lim = fitLimitsFor(library, 0, row, 5);
+    expect(touched).toEqual([]);
+    expect(lim.peakStories).toBe(5);
+    expect(touched).toEqual([]);
+    expect(lim.rearYardLowM).toBeCloseTo(2, 6);
+    expect(touched).toContain('buildings');
+  });
+
+  it('has no yard low on a lot with no rear side', () => {
+    const through = labelSides(lotOf(throughLot()));
+    expect(fitLimitsFor(yardLibrary(), 0, through, 5).rearYardLowM).toBeNull();
+  });
+});
+
+describe('the cost of a fit', () => {
+  const copies = (count: number): BandPart => ({
+    ...(rowHouse.parts[0] as BandPart),
+    kind: 'side-wing',
+    side: { label: 'side', role: 'left', nth: 0 },
+    fromShare: 0,
+    toShare: 0.05,
+    fromEndM: 0,
+    toEndM: 0,
+    inM: 0,
+    depthM: 3,
+    outline: undefined,
+    steps: undefined,
+    repeat: { count, gapM: 1 }
+  });
+  const fixed = limits({
+    ranges: { ...limits().ranges, 'side-wing': range([1.5, 1.6], [3, 3], [3, 3]) }
+  });
+
+  it('takes copies off by halving', () => {
+    const layout = { ...rowHouse, parts: [copies(12)], source: undefined };
+    const perCopy = 30.5 * 0.05 * 3 * 3;
+    const f = fitHomes(layout, row, perCopy * 2, fixed, { mirror: false });
+    expect(f.steps).toEqual(['repeats']);
+    expect((f.layout.parts[0] as BandPart).repeat!.copies).toHaveLength(2);
+    // the first build, then halving over 11 counts of copies
+    expect(f.builds).toBeLessThanOrEqual(1 + 5);
+  });
+
+  it('stops at the build budget with the closest result so far, spent', () => {
+    expect(FIT_BUILDS).toBe(16);
+    const f = fitHomes(rowHouse, row, 2 * 319.2, limits(), { mirror: false, builds: 3 });
+    expect(f.builds).toBe(3);
+    expect(f.outOfBuilds).toBe(true);
+    expect(f.spent).toBe(true);
+    const free = fitHomes(rowHouse, row, 2 * 319.2, limits(), { mirror: false });
+    expect(free.outOfBuilds).toBe(false);
+    expect(free.builds).toBeLessThanOrEqual(FIT_BUILDS);
+    expect(Math.abs(f.floorM2 - 2 * 319.2)).toBeGreaterThanOrEqual(
+      Math.abs(free.floorM2 - 2 * 319.2)
+    );
+  });
+});
+
 describe('on the sample, with a fold library', () => {
   let folds: Fold[];
   beforeAll(() => {
@@ -342,8 +494,8 @@ describe('on the sample, with a fold library', () => {
     const lim = fitLimitsFor(fold.library, 1, lot, 6);
     expect(lim.ranges).toEqual(partRangesFor(fold.library, 1));
     expect(lim.peakStories).toBe(6);
-    expect(lim.rearYardLowM).toBe(rearYardLow(fold.library, extentsOf(lot.lot).depth));
-    expect(lim.rearBarInM === null || lim.rearBarInM >= 0).toBe(true);
+    expect(lim.rearYardLowM).toBe(rearYardLowFor(fold.library, 1, extentsOf(lot.lot).depth));
+    expect(lim.rearBarInM).toBe(rearBarInMFor(fold.library, 1));
     expect([...lim.seenTogether].every((k) => k === k.split('|').sort().join('|'))).toBe(true);
   });
 });

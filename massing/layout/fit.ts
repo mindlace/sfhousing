@@ -3,6 +3,7 @@ import { storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
 import {
   area,
+  boundsOf,
   difference,
   inflate,
   intersect,
@@ -11,17 +12,13 @@ import {
   region,
   union
 } from '../geom/rings';
+import { LIKE_BUILDINGS } from '../judge/fitted';
 import type { Library } from '../judge/library';
 import type { PartKind } from '../parts/types';
-import type { BandIndex } from '../population/types';
+import type { BandIndex, RealBuilding } from '../population/types';
 import { sidePoints } from '../sides/coords';
 import type { LabelledLot, Side } from '../sides/types';
-import {
-  partRangesFor,
-  rearYardLow,
-  storyLimits,
-  type KindRange
-} from '../strategies/parts-growth';
+import { partRangesFor, storyLimits, type KindRange } from '../strategies/parts-growth';
 import { extentsOf } from '../strategies/shared';
 import {
   buildLayout,
@@ -32,7 +29,7 @@ import {
   type BuildOptions,
   type Built
 } from './build';
-import { layoutOf } from './read';
+import { band as bandOn } from './operators';
 import { distanceToPath, sideKey } from './sides-ref';
 import type {
   BandPart,
@@ -72,12 +69,16 @@ export interface FitLimits {
   ranges: Record<PartKind, KindRange>;
   /** No part rises past it (refit's peakOf for the source and the floor wanted). */
   peakStories: number;
-  /** The rear yard is never shallower; null when the library has no yard to go by. */
+  /**
+   * Growing never takes the rear yard below this (`rearYardLowFor`): the rear-yard step deepens
+   * the front parts only until the yard is this deep, and the lengths step stretches no part into
+   * the strip this deep along the rear side. Null on a lot with no rear side or when the library
+   * has nothing to go by.
+   */
   rearYardLowM: number | null;
   /**
-   * How far in from the rear line an added rear bar stands: the median `inM` of the library's
-   * rear bars of the band read on a rear side; null with none (the middle of the kind's depth
-   * range is taken).
+   * How far in from the rear line an added rear bar stands (`rearBarInMFor`); null with none (the
+   * middle of the kind's depth range is taken).
    */
   rearBarInM: number | null;
   /** 'a|b', kinds sorted, for every two kinds one library building of the band shows together. */
@@ -97,6 +98,18 @@ export interface Fitted {
   clampedParts: number;
   /** Polygons of the built columns dropped as slivers (an opening by SLIVER_OPENING_M erases). */
   slivers: number;
+  /** Builds the fit made, the first included. */
+  builds: number;
+  /** True when the fit stopped at its build budget (FIT_BUILDS); it is then spent. */
+  outOfBuilds: boolean;
+}
+
+/** Builds one fit may make, the first included; then it returns the closest result so far. */
+export const FIT_BUILDS = 16;
+
+export interface FitOptions extends BuildOptions {
+  /** The build budget, FIT_BUILDS unless given (tests). */
+  builds?: number;
 }
 
 /** Kinds that are stretched along their side. */
@@ -107,6 +120,10 @@ export const SLIVER_OPENING_M = 0.75;
 const ADDED: readonly PartKind[] = ['rear-bar', 'side-wing', 'tower'];
 /** Parts within this of the furthest reach back are the ones the rear-yard step deepens (m). */
 const REACH_TIE_M = 0.5;
+/** Halving toward a change too far stops when its two ends are this near (of the whole). */
+const FAR_AMOUNT = 1 / 32;
+/** Ground in the rear yard strip under this is none (m2). */
+const STRIP_SLACK_M2 = 0.01;
 /** A floor change under this is no change (m2). */
 const NO_CHANGE_M2 = 1e-6;
 
@@ -138,9 +155,77 @@ export function kindsSeenTogether(library: Library, band: BandIndex): ReadonlySe
   return seen;
 }
 
+/** The open depth behind a building in its lot's bounding box (m); 0 when it fills the lot. */
+const yardBehind = (b: RealBuilding): number => {
+  const lot = extentsOf(b.lot);
+  const rings = b.massing.columns.flatMap((c) => c.rings);
+  return rings.length ? Math.max(0, lot.minY + lot.depth - boundsOf(rings).maxY) : 0;
+};
+
+interface YardRow {
+  id: string;
+  logDepth: number;
+  yardM: number;
+}
+/** Each band's library buildings with their lot depth (log) and yard, sorted by depth then id. */
+const yardsByLibrary = new WeakMap<Library, Map<BandIndex, YardRow[]>>();
+const yardsOf = (library: Library, band: BandIndex): YardRow[] => {
+  let byBand = yardsByLibrary.get(library);
+  if (!byBand) {
+    byBand = new Map();
+    for (const b of library.buildings) {
+      let rows = byBand.get(b.band);
+      if (!rows) byBand.set(b.band, (rows = []));
+      rows.push({ id: b.id, logDepth: Math.log(extentsOf(b.lot).depth), yardM: yardBehind(b) });
+    }
+    for (const rows of byBand.values())
+      rows.sort((a, b) => a.logDepth - b.logDepth || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    yardsByLibrary.set(library, byBand);
+  }
+  return byBand.get(band) ?? [];
+};
+/** Share of the like buildings' yards (zeros counted) the yard low is taken at. */
+const YARD_LOW_SHARE = 0.25;
+
+/**
+ * The shallowest a fit grows the rear yard to on a lot this deep: the 25th percentile of the
+ * yard behind the band's LIKE_BUILDINGS library buildings on lots nearest in depth (by log, ties
+ * by id), a building that leaves no yard counted as 0. Null when the band has none.
+ */
+export function rearYardLowFor(
+  library: Library,
+  band: BandIndex,
+  lotDepthM: number
+): number | null {
+  const rows = yardsOf(library, band);
+  if (!rows.length || !(lotDepthM > 0)) return null;
+  const key = Math.log(lotDepthM);
+  // the nearest by depth are a window of the sorted rows around the lot's own depth
+  let [from, to] = [0, rows.length];
+  while (from < to) {
+    const mid = (from + to) >> 1;
+    if (rows[mid].logDepth < key) from = mid + 1;
+    else to = mid;
+  }
+  let [left, right] = [from - 1, from];
+  const near: number[] = [];
+  while (near.length < LIKE_BUILDINGS && (left >= 0 || right < rows.length)) {
+    const takeLeft =
+      right >= rows.length ||
+      (left >= 0 && key - rows[left].logDepth <= rows[right].logDepth - key);
+    near.push(takeLeft ? rows[left--].yardM : rows[right++].yardM);
+  }
+  near.sort((a, b) => a - b);
+  return near[Math.floor(near.length * YARD_LOW_SHARE)];
+}
+
 const rearBarsByLibrary = new WeakMap<Library, Map<BandIndex, number | null>>();
 
-/** The median `inM` of the library's rear bars of a band read on a rear side; null with none. */
+/**
+ * How far in from the rear line an added rear bar stands: the median yard behind the band's
+ * library buildings with a rear bar (their rear bar is what stands nearest the rear line), from
+ * the part records and the massing, with no layout read. Null with none.
+ */
 export function rearBarInMFor(library: Library, band: BandIndex): number | null {
   let byBand = rearBarsByLibrary.get(library);
   if (!byBand) rearBarsByLibrary.set(library, (byBand = new Map()));
@@ -148,32 +233,52 @@ export function rearBarInMFor(library: Library, band: BandIndex): number | null 
   const withRearBars = new Set(
     library.parts.filter((p) => p.band === band && p.kind === 'rear-bar').map((p) => p.buildingId)
   );
-  const ins: number[] = [];
-  for (const b of library.buildings) {
-    if (!withRearBars.has(b.id)) continue;
-    for (const p of layoutOf(b).parts) {
-      if (p.kind === 'rear-bar' && p.piece === 0 && p.side.label === 'rear') ins.push(p.inM);
-    }
-  }
-  ins.sort((a, b) => a - b);
+  const ins = library.buildings
+    .filter((b) => withRearBars.has(b.id))
+    .map(yardBehind)
+    .sort((a, b) => a - b);
   const mid = ins.length >> 1;
   const median = ins.length ? (ins.length % 2 ? ins[mid] : (ins[mid - 1] + ins[mid]) / 2) : null;
   byBand.set(band, median);
   return median;
 }
 
+/**
+ * The library's limits for a fit. Each figure is read from the library only when a step asks for
+ * it, and cached per library and band, so a lot whose fit never asks for one pays nothing.
+ */
 export function fitLimitsFor(
   library: Library,
   band: BandIndex,
   lot: LabelledLot,
   peakStories: number
 ): FitLimits {
+  const once = <T>(read: () => T): (() => T) => {
+    let known: { value: T } | null = null;
+    return () => (known ??= { value: read() }).value;
+  };
+  const ranges = once(() => partRangesFor(library, band));
+  const yardLow = once(() =>
+    lot.sides.some((s) => s.label === 'rear')
+      ? rearYardLowFor(library, band, extentsOf(lot.lot).depth)
+      : null
+  );
+  const rearBar = once(() => rearBarInMFor(library, band));
+  const seen = once(() => kindsSeenTogether(library, band));
   return {
-    ranges: partRangesFor(library, band),
+    get ranges() {
+      return ranges();
+    },
     peakStories,
-    rearYardLowM: rearYardLow(library, extentsOf(lot.lot).depth),
-    rearBarInM: rearBarInMFor(library, band),
-    seenTogether: kindsSeenTogether(library, band)
+    get rearYardLowM() {
+      return yardLow();
+    },
+    get rearBarInM() {
+      return rearBar();
+    },
+    get seenTogether() {
+      return seen();
+    }
   };
 }
 
@@ -384,34 +489,44 @@ export function fitHomes(
   lot: LabelledLot,
   wantedM2: number,
   limits: FitLimits,
-  opts: BuildOptions
+  opts: FitOptions
 ): Fitted {
-  const { mirror } = opts;
+  const { mirror, builds: budget = FIT_BUILDS, ...rest } = opts;
+  const buildOpts: BuildOptions = { mirror, ...rest };
   const low = wantedM2 * (1 - FIT_CLOSE);
   const high = wantedM2 * (1 + FIT_CLOSE);
+  let builds = 0;
+  /** Thrown by `evaluate` when the build budget is spent: the fit returns its closest so far. */
+  const outOfBuilds = Symbol('out of builds');
   /**
    * A layout built and its floor counted. A changed build (`clean`) loses its slivers first: a
-   * built column's polygon that an opening by SLIVER_OPENING_M erases is dropped, from every
-   * prism under it, so each step is measured on what is kept.
+   * built column's polygon that an opening by SLIVER_OPENING_M erases is dropped from the prisms
+   * at least as tall as its column (a lower part under it keeps its ground and shows through), so
+   * each step is measured on what is kept.
    */
   const evaluate = (
     candidate: Layout,
     clean = true
   ): { layout: Layout; built: Built; floorM2: number; slivers: number } => {
-    const built = buildLayout(candidate, lot, opts);
+    if (builds >= budget) throw outOfBuilds;
+    builds++;
+    const built = buildLayout(candidate, lot, buildOpts);
     const columns = volumeColumns(built.prisms);
     const floorM2 = floorOfColumns(columns);
     if (!clean) return { layout: candidate, built, floorM2, slivers: 0 };
-    const thin: Ring[][] = [];
+    const thin: { polygon: Ring[]; topM: number }[] = [];
     for (const column of columns) {
       for (const polygon of polygons(column.rings)) {
-        if (area(inflate(polygon, -SLIVER_OPENING_M)) < 1e-6) thin.push(polygon);
+        if (area(inflate(polygon, -SLIVER_OPENING_M)) < 1e-6)
+          thin.push({ polygon, topM: column.topM });
       }
     }
     if (!thin.length) return { layout: candidate, built, floorM2, slivers: 0 };
-    const gone = union(...thin);
     const prisms = built.prisms
-      .map((p) => ({ ...p, rings: difference(p.rings, gone) }))
+      .map((p) => {
+        const over = thin.filter((t) => p.topM >= t.topM - 1e-6).map((t) => t.polygon);
+        return over.length ? { ...p, rings: difference(p.rings, union(...over)) } : p;
+      })
       .filter((p) => area(p.rings) >= 0.01);
     const left = volumeColumns(prisms);
     const kept: Built = {
@@ -449,6 +564,11 @@ export function fitHomes(
     return out;
   });
   let state = evaluate(clampedParts ? { ...layout, parts: clamped } : layout, clampedParts > 0);
+  /** The state nearest the floor wanted so far: what an out-of-builds fit returns. */
+  let closest = state;
+  const remember = (): void => {
+    if (Math.abs(state.floorM2 - wantedM2) < Math.abs(closest.floorM2 - wantedM2)) closest = state;
+  };
   const steps: FitStep[] = [];
   const isClose = (floor: number): boolean => floor >= low && floor <= high;
 
@@ -459,6 +579,7 @@ export function fitHomes(
   const take = (next: ReturnType<typeof evaluate>): boolean => {
     if (Math.abs(next.floorM2 - state.floorM2) <= NO_CHANGE_M2) return false;
     state = next;
+    remember();
     return true;
   };
 
@@ -466,22 +587,35 @@ export function fitHomes(
    * A change by an amount from 0 (none) to 1 (all of it), taken only as far as the floor needs:
    * all of it when that does not pass the floor wanted, else by bisection the amount nearest it.
    */
-  const settle = (at: (amount: number) => Layout, growing: boolean): boolean => {
-    const passes = (floor: number): boolean => (growing ? floor > wantedM2 : floor < wantedM2);
+  const settle = (
+    at: (amount: number) => Layout,
+    growing: boolean,
+    tooFar: (next: ReturnType<typeof evaluate>) => boolean = () => false
+  ): boolean => {
+    const floorPasses = (floor: number): boolean => (growing ? floor > wantedM2 : floor < wantedM2);
     const full = evaluate(at(1));
-    if (!passes(full.floorM2)) {
+    if (!floorPasses(full.floorM2) && !tooFar(full)) {
       if (growing ? full.floorM2 <= state.floorM2 : full.floorM2 >= state.floorM2) return false;
       return take(full);
     }
-    let best = full;
+    // an amount too far is never taken; of the rest, the nearest the floor wanted
+    let best = tooFar(full) ? state : full;
     let [from, to] = [0, 1];
-    for (let round = 0; round < FIT_ROUNDS; round++) {
+    let [floorFrom, floorTo, toFar] = [state.floorM2, full.floorM2, tooFar(full)];
+    // halving stops once a further round could gain little: the floors at the two ends within
+    // FIT_CLOSE of the floor wanted of each other, or, when the far end is too far, the two ends
+    // within FAR_AMOUNT of each other
+    const done = (): boolean =>
+      toFar ? to - from <= FAR_AMOUNT : Math.abs(floorTo - floorFrom) <= wantedM2 * FIT_CLOSE;
+    for (let round = 0; round < FIT_ROUNDS && !done(); round++) {
       const amount = (from + to) / 2;
       const next = evaluate(at(amount));
-      if (Math.abs(next.floorM2 - wantedM2) < Math.abs(best.floorM2 - wantedM2)) best = next;
-      if (isClose(next.floorM2)) break;
-      if (passes(next.floorM2)) to = amount;
-      else from = amount;
+      const far = tooFar(next);
+      if (!far && Math.abs(next.floorM2 - wantedM2) < Math.abs(best.floorM2 - wantedM2))
+        best = next;
+      if (!far && isClose(next.floorM2)) break;
+      if (far || floorPasses(next.floorM2)) [to, floorTo, toFar] = [amount, next.floorM2, far];
+      else [from, floorFrom] = [amount, next.floorM2];
     }
     if (Math.abs(best.floorM2 - wantedM2) >= Math.abs(state.floorM2 - wantedM2)) return false;
     return take(best);
@@ -493,6 +627,57 @@ export function fitHomes(
     // the peak counts from the ground: a part standing higher has fewer stories of its own to go
     const below = part.kind === 'base' ? 0 : Math.max(0, part.fromStory - 1);
     return [least, Math.min(most, limits.peakStories - below)];
+  };
+
+  /** The strip along the rear side `rearYardLowM` deep; none with no rear side or no low. */
+  const yardStrip = (): Ring[] => {
+    const depthM = limits.rearYardLowM;
+    if (depthM === null || !(depthM > 0)) return [];
+    const side = sideOf({ label: 'rear', role: 'back', nth: 0 });
+    if (side.label !== 'rear') return [];
+    return bandOn(lot, side, { fromM: 0, toM: side.lengthM, inM: 0, depthM });
+  };
+  /** The built ground of the parts whose index passes `which`. */
+  const groundWhere = (built: Built, which: (index: number) => boolean): Ring[] => {
+    const rings = built.prisms.filter((p) => which(p.partIndex)).map((p) => p.rings);
+    return rings.length ? union(...rings) : [];
+  };
+
+  /**
+   * Of `count` changes in one direction, the floor moving monotonically with how many are made
+   * (`layoutAt(k)`, k from 1 to count), the fewest that reach the floor wanted less FIT_CLOSE
+   * (cutting, more FIT_CLOSE), one fewer when that passes the other bound (with `overshoot`,
+   * not), searched by halving; all `count` when none reaches. Null when that is none or does not
+   * move the floor the way wanted.
+   */
+  const fewest = (
+    count: number,
+    layoutAt: (k: number) => Layout,
+    growing: boolean,
+    overshoot = false
+  ): ReturnType<typeof evaluate> | null => {
+    const known = new Map<number, ReturnType<typeof evaluate>>([[0, state]]);
+    const at = (k: number) => {
+      let found = known.get(k);
+      if (!found) known.set(k, (found = evaluate(layoutAt(k))));
+      return found;
+    };
+    const reaches = (k: number): boolean =>
+      growing ? at(k).floorM2 >= low : at(k).floorM2 <= high;
+    let [from, to] = [1, count];
+    if (reaches(to)) {
+      while (from < to) {
+        const k = (from + to) >> 1;
+        if (reaches(k)) to = k;
+        else from = k + 1;
+      }
+    }
+    let k = to;
+    if (!overshoot && (growing ? at(k).floorM2 > high : at(k).floorM2 < low)) k--;
+    if (k < 1) return null;
+    const next = at(k);
+    if (growing ? next.floorM2 <= state.floorM2 : next.floorM2 >= state.floorM2) return null;
+    return next;
   };
 
   /**
@@ -515,28 +700,8 @@ export function fitHomes(
       rounds.push({ ...state.layout, parts });
     }
     if (rounds.length < 2) return false;
-    const known = new Map<number, ReturnType<typeof evaluate>>([[0, state]]);
-    const at = (k: number) => {
-      let found = known.get(k);
-      if (!found) known.set(k, (found = evaluate(rounds[k])));
-      return found;
-    };
-    const reaches = (k: number): boolean =>
-      growing ? at(k).floorM2 >= low : at(k).floorM2 <= high;
-    let [from, to] = [1, rounds.length - 1];
-    if (reaches(to)) {
-      while (from < to) {
-        const k = (from + to) >> 1;
-        if (reaches(k)) to = k;
-        else from = k + 1;
-      }
-    }
-    let k = to;
-    if (!overshoot && (growing ? at(k).floorM2 > high : at(k).floorM2 < low)) k--;
-    if (k < 1) return false;
-    const next = at(k);
-    if (growing ? next.floorM2 <= state.floorM2 : next.floorM2 >= state.floorM2) return false;
-    return take(next);
+    const next = fewest(rounds.length - 1, (k) => rounds[k], growing, overshoot);
+    return next !== null && take(next);
   };
 
   /** Each stretched band on the side it is built on, with how far it may scale. */
@@ -559,65 +724,75 @@ export function fitHomes(
       plans.push({ index, band, scale, centre: (from + to) / 2 });
     });
     if (!plans.length) return false;
-    return settle((amount) => {
-      const parts = [...state.layout.parts];
-      for (const { index, band, scale, centre } of plans) {
-        const by = 1 + amount * (scale - 1);
-        const copies = copiesOf(band);
-        const from = centre + (Math.min(...copies.map((c) => c.fromShare)) - centre) * by;
-        const to = centre + (Math.max(...copies.map((c) => c.toShare)) - centre) * by;
-        const shift = from < 0 ? -from : to > 1 ? 1 - to : 0;
-        const along = (x: number): number => centre + (x - centre) * by + shift;
-        parts[index] = bandOfCopies(
-          band,
-          copies.map((c) => shiftCopy(c, along)),
-          band.repeat?.sideM ?? 0
-        );
-      }
-      return withParts(parts);
-    }, growing);
+    // growing, no stretched part reaches further into the rear yard strip than it did
+    const strip = growing ? yardStrip() : [];
+    const intoStrip = (built: Built): number => {
+      const ground = groundWhere(built, (k) => plans.some((p) => p.index === k));
+      return ground.length ? area(intersect(ground, strip)) : 0;
+    };
+    const stripBefore = strip.length ? intoStrip(state.built) : 0;
+    const tooFar = (next: ReturnType<typeof evaluate>): boolean =>
+      strip.length > 0 && intoStrip(next.built) > stripBefore + STRIP_SLACK_M2;
+    return settle(
+      (amount) => {
+        const parts = [...state.layout.parts];
+        for (const { index, band, scale, centre } of plans) {
+          const by = 1 + amount * (scale - 1);
+          const copies = copiesOf(band);
+          const from = centre + (Math.min(...copies.map((c) => c.fromShare)) - centre) * by;
+          const to = centre + (Math.max(...copies.map((c) => c.toShare)) - centre) * by;
+          const shift = from < 0 ? -from : to > 1 ? 1 - to : 0;
+          const along = (x: number): number => centre + (x - centre) * by + shift;
+          parts[index] = bandOfCopies(
+            band,
+            copies.map((c) => shiftCopy(c, along)),
+            band.repeat?.sideM ?? 0
+          );
+        }
+        return withParts(parts);
+      },
+      growing,
+      tooFar
+    );
   };
 
+  /**
+   * Copies of each repeated band in turn, added one gap along while they fit on the side or taken
+   * off the far end, only as many as the floor needs (`fewest`: searched by halving).
+   */
   const repeats = (growing: boolean): boolean => {
     let changed = false;
-    // a band whose next copy was refused (it passed the bound, or added nothing) is not tried
-    // again: the floor only moves toward the bound
-    const refused = new Set<number>();
-    for (;;) {
+    for (let index = 0; index < state.layout.parts.length; index++) {
       if (growing ? state.floorM2 >= low : state.floorM2 <= high) break;
-      let tookOne = false;
-      for (let index = 0; index < state.layout.parts.length; index++) {
-        const part = state.layout.parts[index];
-        if (!isBand(part) || !part.repeat || refused.has(index)) continue;
-        const lengthM = sideOf(part.side).lengthM;
-        const band = onSide(part, lengthM, mirror);
-        if (!band) continue;
-        const copies = copiesOf(band);
-        let next: RepeatCopy[];
-        if (growing) {
-          const last = copies[copies.length - 1];
+      const part = state.layout.parts[index];
+      if (!isBand(part) || !part.repeat) continue;
+      const lengthM = sideOf(part.side).lengthM;
+      const band = onSide(part, lengthM, mirror);
+      if (!band) continue;
+      const copies = copiesOf(band);
+      const lists: RepeatCopy[][] = [copies];
+      if (growing) {
+        for (;;) {
+          const list = lists[lists.length - 1];
+          const last = list[list.length - 1];
           const by = last.toShare - last.fromShare + part.repeat.gapM / lengthM;
-          if (last.toShare + by > 1 + 1e-9) continue;
-          next = [...copies, shiftCopy(last, (x) => x + by)];
-        } else {
-          if (copies.length < 2) continue;
-          next = copies.slice(0, -1);
+          if (last.toShare + by > 1 + 1e-9) break;
+          lists.push([...list, shiftCopy(last, (x) => x + by)]);
         }
-        const parts = [...state.layout.parts];
-        parts[index] = bandOfCopies(band, next, lengthM);
-        const tried = evaluate(withParts(parts));
-        if (
-          (growing ? tried.floorM2 > high : tried.floorM2 < low) ||
-          (growing ? tried.floorM2 <= state.floorM2 : tried.floorM2 >= state.floorM2)
-        ) {
-          refused.add(index);
-          continue;
-        }
-        tookOne = take(tried) || tookOne;
-        if (growing ? state.floorM2 >= low : state.floorM2 <= high) break;
+      } else {
+        for (let kept = copies.length - 1; kept >= 1; kept--) lists.push(copies.slice(0, kept));
       }
-      if (!tookOne) break;
-      changed = true;
+      if (lists.length < 2) continue;
+      const next = fewest(
+        lists.length - 1,
+        (k) => {
+          const parts = [...state.layout.parts];
+          parts[index] = bandOfCopies(band, lists[k], lengthM);
+          return withParts(parts);
+        },
+        growing
+      );
+      if (next && take(next)) changed = true;
     }
     return changed;
   };
@@ -672,11 +847,6 @@ export function fitHomes(
 
   /** The indices of the parts this fit added, in the order added; cutting takes off only these. */
   const added: number[] = [];
-  /** The built ground of the parts whose index passes `which`. */
-  const groundWhere = (built: Built, which: (index: number) => boolean): Ring[] => {
-    const rings = built.prisms.filter((p) => which(p.partIndex)).map((p) => p.rings);
-    return rings.length ? union(...rings) : [];
-  };
   const topOf = (part: LayoutPart): number =>
     (part.kind === 'base' ? 0 : Math.max(0, part.fromStory - 1)) + part.stories;
   const newStories = (kind: PartKind, below: number): number | null => {
@@ -847,36 +1017,48 @@ export function fitHomes(
       if (run[step](false)) steps.push(step);
     }
   };
-  if (wantedM2 > 0 && state.floorM2 < low) {
-    for (let at = 0; at < FIT_ORDER.length; at++) {
-      const step = FIT_ORDER[at];
-      if (state.floorM2 >= low) break;
-      if (step === 'stories') {
-        // a round more may pass the floor wanted: then the ground taken before is cut back, and
-        // when that does not close, the round is not taken
-        const [before, taken] = [state, steps.length];
-        if (stories(true, true)) {
-          steps.push(step);
-          if (state.floorM2 > high) {
-            cutBack(at);
-            if (!isClose(state.floorM2)) {
-              state = before;
-              steps.length = taken;
-              if (stories(true)) steps.push(step);
+  /** Grows in FIT_ORDER while under, or cuts in reverse while over. */
+  const grow = (): void => {
+    if (wantedM2 > 0 && state.floorM2 < low) {
+      for (let at = 0; at < FIT_ORDER.length; at++) {
+        const step = FIT_ORDER[at];
+        if (state.floorM2 >= low) break;
+        if (step === 'stories') {
+          // a round more may pass the floor wanted: then the ground taken before is cut back, and
+          // when that does not close, the round is not taken
+          const [before, taken] = [state, steps.length];
+          if (stories(true, true)) {
+            steps.push(step);
+            if (state.floorM2 > high) {
+              cutBack(at);
+              if (!isClose(state.floorM2)) {
+                state = before;
+                remember();
+                steps.length = taken;
+                if (stories(true)) steps.push(step);
+              }
             }
           }
+          continue;
         }
-        continue;
+        if (run[step](true)) steps.push(step);
+        // only adding a part passes the floor wanted: the steps before it are cut back
+        if (state.floorM2 > high) cutBack(at);
       }
-      if (run[step](true)) steps.push(step);
-      // only adding a part passes the floor wanted: the steps before it are cut back
-      if (state.floorM2 > high) cutBack(at);
+    } else if (wantedM2 > 0 && state.floorM2 > high) {
+      for (const step of [...FIT_ORDER].reverse()) {
+        if (state.floorM2 <= high) break;
+        if (run[step](false)) steps.push(step);
+      }
     }
-  } else if (wantedM2 > 0 && state.floorM2 > high) {
-    for (const step of [...FIT_ORDER].reverse()) {
-      if (state.floorM2 <= high) break;
-      if (run[step](false)) steps.push(step);
-    }
+  };
+  let stopped = false;
+  try {
+    grow();
+  } catch (error) {
+    if (error !== outOfBuilds) throw error;
+    stopped = true;
+    state = closest;
   }
   return {
     layout: state.layout,
@@ -884,8 +1066,10 @@ export function fitHomes(
     steps,
     floorM2: state.floorM2,
     wantedM2,
-    spent: !isClose(state.floorM2),
+    spent: stopped || !isClose(state.floorM2),
     clampedParts,
-    slivers: state.slivers
+    slivers: state.slivers,
+    builds,
+    outOfBuilds: stopped
   };
 }
