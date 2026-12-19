@@ -28,33 +28,91 @@ describe('the outline measures', () => {
     expect(m.edgeJogs).toBeCloseTo((4 * 10) / perimeterOf(bayHouseMassing()), 1);
   });
 
-  it('counts a notch at a corner once, and a notch at each corner twice', () => {
-    const corner = (cutLeft: boolean, cutRight: boolean): Massing => ({
-      columns: [
-        {
-          rings: [
-            [
-              [0, cutLeft ? 1 : 0],
-              ...(cutLeft ? [[1.5, 1] as [number, number], [1.5, 0] as [number, number]] : []),
-              ...(cutRight ? [[9.5, 0] as [number, number], [9.5, 1] as [number, number]] : []),
-              [11, cutRight ? 1 : 0],
-              [11, 12],
-              [0, 12]
-            ]
-          ],
-          topM: bayHouseMassing().columns[0].topM
-        }
-      ]
+  describe('edge jogs at corners', () => {
+    type P = [number, number];
+    const column = (ring: P[]): Massing => ({
+      columns: [{ rings: [ring], topM: bayHouseMassing().columns[0].topM }]
     });
-    // the outline's steps are the notch's: 1.5 m of front plane, 1 m of side
-    expect(measureOutline(corner(true, false), lot).edgeJogs).toBeCloseTo(
-      10 / perimeterOf(corner(true, false)),
-      3
-    );
-    expect(measureOutline(corner(true, true), lot).edgeJogs).toBeCloseTo(
-      20 / perimeterOf(corner(true, true)),
-      3
-    );
+    const jogsOf = (m: Massing): number => (measureOutline(m, lot).edgeJogs * perimeterOf(m)) / 10;
+    const mirrored = (m: Massing): Massing =>
+      column(m.columns[0].rings[0].map(([x, y]): P => [11 - x, y]).reverse());
+    const corner = (cutLeft: boolean, cutRight: boolean): Massing =>
+      column([
+        [0, cutLeft ? 1 : 0],
+        ...(cutLeft
+          ? ([
+              [1.5, 1],
+              [1.5, 0]
+            ] as P[])
+          : []),
+        ...(cutRight
+          ? ([
+              [9.5, 0],
+              [9.5, 1]
+            ] as P[])
+          : []),
+        [11, cutRight ? 1 : 0],
+        [11, 12],
+        [0, 12]
+      ]);
+
+    it('counts a notch at a corner once, and a notch at each corner twice', () => {
+      expect(jogsOf(corner(true, false))).toBeCloseTo(1, 6);
+      expect(jogsOf(corner(true, true))).toBeCloseTo(2, 6);
+    });
+
+    it('counts a corner that steps twice as two, whether the steps are equal or not', () => {
+      const stepped = (x1: number, y1: number, x2: number, y2: number): Massing =>
+        column([
+          [0, y2],
+          [x1, y2],
+          [x1, y1],
+          [x2, y1],
+          [x2, 0],
+          [11, 0],
+          [11, 12],
+          [0, 12]
+        ]);
+      expect(jogsOf(stepped(0.8, 0.6, 1.6, 1.2))).toBeCloseTo(2, 6);
+      expect(jogsOf(stepped(0.8, 0.6, 2.4, 1.6))).toBeCloseTo(2, 6);
+    });
+
+    it('does not join two different small notches that only match in size', () => {
+      // 0.6 m wide and 0.4 deep at the front-left; 0.4 wide and 0.6 deep at the front-right
+      // (each is read by one face only: the other face's end plane is under 0.5 m)
+      const m = column([
+        [0, 0.4],
+        [0.6, 0.4],
+        [0.6, 0],
+        [10.6, 0],
+        [10.6, 0.6],
+        [11, 0.6],
+        [11, 12],
+        [0, 12]
+      ]);
+      expect(jogsOf(m)).toBeCloseTo(2, 6);
+    });
+
+    it('counts the same for a building and its left-right mirror', () => {
+      for (const m of [corner(true, false), bayHouseMassing(), corner(true, true)])
+        expect(measureOutline(mirrored(m), lot).edgeJogs).toBeCloseTo(
+          measureOutline(m, lot).edgeJogs,
+          6
+        );
+    });
+
+    it('counts a step that only a side face reads', () => {
+      // a rear wing 1.5 m narrower than the front bar: the left face steps 1.5 m, nothing else
+      const m = column([
+        [0, 0],
+        [11, 0],
+        [11, 12],
+        [1.5, 12],
+        [1.5, 8],
+        [0, 8]
+      ]);
+      expect(jogsOf(m)).toBeCloseTo(1, 6);
+    });
   });
 
   it('measures the outer perimeter only, so a court does not lower it', () => {

@@ -32,60 +32,58 @@ function mirrorFitOf(footprint: ReturnType<typeof footprintOf>): number {
   return total > 0 ? area(intersect(footprint, mirrored)) / total : 0;
 }
 
-/** Two readings of one corner notch agree to this much, in metres. */
-const NOTCH_TOLERANCE_M = 0.3;
+/** Two readings of one inside corner agree to this much, in metres. */
+const SAME_CORNER_M = 0.35;
 
-interface CornerJog {
+/** Where a face's ray frame (s along it, depth into the lot) puts a point in the lot's frame. */
+const inLotFrame: Record<FaceDirection, (s: number, depth: number) => [number, number]> = {
+  front: (s, depth) => [s, depth],
+  rear: (s, depth) => [-s, -depth],
+  left: (s, depth) => [depth, -s],
+  right: (s, depth) => [-depth, s]
+};
+
+interface Reading {
   direction: FaceDirection;
-  endPlaneM: number;
-  stepM: number;
+  at: [number, number];
 }
 
 /**
- * The edge jogs of every face, each physical step once. A notch at a corner is seen by both faces
- * that meet there: the front reads its short side as the step and its long side as the end plane,
- * and the side face reads the same two segments the other way round. A jog whose deeper plane is
- * the end of a run is a candidate; a front or rear candidate and a left or right one whose end
- * plane and step swap (within `NOTCH_TOLERANCE_M`) are one notch, counted once.
+ * The edge jogs of every face, one for each inside corner of the outline that steps a wall by
+ * 0.3 to 2 m. A face reads a jog between two planes as a step whose inside corner is at the
+ * boundary, at the deeper plane's depth; that point in the lot's frame is the same one the
+ * adjacent face reads for the same corner, so readings of different faces whose corners lie
+ * within `SAME_CORNER_M` are one jog (counted as connected groups, so the walk order of the
+ * faces does not matter). Two jogs on one face are never joined. Face tilt is not undone: a
+ * building turned off the frame by a few degrees may keep a corner's second reading.
  */
 export function countEdgeJogs(profiles: readonly FaceProfile[]): number {
-  let count = 0;
-  const corners: CornerJog[] = [];
+  const readings: Reading[] = [];
   for (const profile of profiles) {
     const { planes } = profile;
-    const endOfRun = (i: number): boolean =>
-      i === 0 ||
-      i === planes.length - 1 ||
-      planes[i].fromM - planes[i - 1].toM > 0.05 ||
-      planes[i + 1].fromM - planes[i].toM > 0.05;
     for (const jog of profile.features.filter(isEdgeJog)) {
       const i = planes.findIndex((p) => Math.abs(p.fromM - jog.atM) < 1e-9);
-      const deeper = i > 0 && planes[i].depthM > planes[i - 1].depthM ? i : i - 1;
-      if (i <= 0 || !endOfRun(deeper)) {
-        count++;
-        continue;
-      }
-      const plane = planes[deeper];
-      corners.push({
+      if (i <= 0) continue;
+      const depth = Math.max(planes[i - 1].depthM, planes[i].depthM);
+      readings.push({
         direction: profile.direction,
-        endPlaneM: plane.toM - plane.fromM,
-        stepM: jog.depthM
+        at: inLotFrame[profile.direction](jog.atM, depth)
       });
     }
   }
-  const alongFront = (c: CornerJog): boolean => c.direction === 'front' || c.direction === 'rear';
-  const taken = new Set<CornerJog>();
-  for (const a of corners.filter(alongFront)) {
-    const partner = corners.find(
-      (b) =>
-        !alongFront(b) &&
-        !taken.has(b) &&
-        Math.abs(a.endPlaneM - b.stepM) <= NOTCH_TOLERANCE_M &&
-        Math.abs(a.stepM - b.endPlaneM) <= NOTCH_TOLERANCE_M
-    );
-    if (partner) taken.add(partner);
-  }
-  return count + corners.length - taken.size;
+  const group = readings.map((_, k) => k);
+  const root = (k: number): number => (group[k] === k ? k : (group[k] = root(group[k])));
+  readings.forEach((a, i) => {
+    readings.forEach((b, j) => {
+      if (
+        j > i &&
+        a.direction !== b.direction &&
+        Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) <= SAME_CORNER_M
+      )
+        group[root(j)] = root(i);
+    });
+  });
+  return readings.filter((_, k) => root(k) === k).length;
 }
 
 /**
