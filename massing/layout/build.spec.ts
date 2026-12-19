@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
 import { area, boundsOf, difference, intersect, union } from '../geom/rings';
@@ -12,14 +12,30 @@ import {
   buildingOn,
   cornerLot,
   lotOf,
+  lowBaseBuilding,
   rect,
   rowLot,
   throughLot,
   wideRowLot
 } from '../test/fixtures';
+import {
+  builtOn,
+  judgedGroundM2,
+  OWN_LOT_GROUND_BOUNDS,
+  ownLotBuilt,
+  ownLotGroundRatio
+} from '../test/own-lot';
+import { footprintOf } from '../geom/faces';
 import { ROOF_ALLOWANCE_M } from '../geom/grid';
 import { cleanSolids } from '../geom/clean';
-import { buildLayout, prismsToSolids, resolveSide, volumeColumns, type Prism } from './build';
+import {
+  buildLayout,
+  prismsToSolids,
+  resolveSide,
+  volumeColumns,
+  type Built,
+  type Prism
+} from './build';
 import { layoutOf } from './read';
 import type { BandPart, BasePart, Layout, LayoutPart, PlatePart } from './types';
 
@@ -86,10 +102,22 @@ const OWN_LOT_PRISMS: Record<string, string> = {
 const wide = labelSides(lotOf(wideRowLot())); // 11 by 30 m
 const row = labelSides(lotOf(rowLot()));
 
+/** Each sample building's layout built on the wide row lot, plain and mirrored. */
+let onWide: { b: RealBuilding; plain: Built; mirrored: Built }[];
+beforeAll(() => {
+  // the sample's own-lot builds (each read once), shared by the tests that read them
+  for (const b of sampleBuildings) ownLotBuilt(b);
+  onWide = sampleBuildings.map((b) => ({
+    b,
+    plain: buildLayout(layoutOf(b), wide, { mirror: false }),
+    mirrored: buildLayout(layoutOf(b), wide, { mirror: true })
+  }));
+});
+
 describe('buildLayout', () => {
   it('rebuilds each sample building on its own lot near its floor in whole stories and its footprint', () => {
     for (const b of sampleBuildings) {
-      const built = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false });
+      const built = ownLotBuilt(b);
       expect(built.dropped, b.id).toEqual([]);
       const storied = (columns: { rings: Ring[]; topM: number }[]): number =>
         columns.reduce((sum, c) => sum + area(c.rings) * storiesOf(c.topM), 0);
@@ -103,7 +131,7 @@ describe('buildLayout', () => {
       expect(Math.abs(rebuilt / real - 1), `${b.id} floor`).toBeLessThan(floorBound);
       expect(overlap, `${b.id} overlap`).toBeGreaterThanOrEqual(overlapBound);
     }
-  }, 20_000);
+  });
 
   it('gives a prism the roof allowance the reader took off', () => {
     const built = buildLayout(layoutWith([bar()]), wide, { mirror: false });
@@ -265,17 +293,14 @@ describe('buildLayout', () => {
     expect(flipped.maxX).toBeCloseTo(11 - plain.minX, 3);
     expect(plain.minX).not.toBeCloseTo(flipped.minX, 1);
     const mirrorOf = (rings: Ring[]): Ring[] => rings.map((r) => r.map(([x, y]) => [11 - x, y]));
-    for (const b of sampleBuildings) {
-      const layout = layoutOf(b);
-      const one = buildLayout(layout, wide, { mirror: false });
-      const two = buildLayout(layout, wide, { mirror: true });
+    for (const { b, plain: one, mirrored: two } of onWide) {
       if (!one.prisms.length) continue;
       const image = union(...mirrorOf(one.prisms.flatMap((p) => p.rings)).map((r) => [r]));
       const there = union(...two.prisms.map((p) => p.rings));
       const both = area(intersect(image, there));
       expect(both / (area(image) + area(there) - both), b.id).toBeGreaterThanOrEqual(0.99);
     }
-  }, 20_000);
+  });
 
   it('drops a band whose outline has under 1 m2 of ground, and counts it, not the box', () => {
     const speck = [
@@ -570,11 +595,12 @@ describe('buildLayout', () => {
 
   it('builds every sample building on its own lot as it did before the side rule', () => {
     for (const b of sampleBuildings) {
-      const built = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false });
-      const hash = createHash('sha256').update(JSON.stringify(built.prisms)).digest('hex');
+      const hash = createHash('sha256')
+        .update(JSON.stringify(ownLotBuilt(b).prisms))
+        .digest('hex');
       expect(hash.slice(0, 16), b.id).toBe(OWN_LOT_PRISMS[b.id]);
     }
-  }, 20_000);
+  });
 
   it('builds the clipped box when an outline keeps under half its ground, and counts it', () => {
     const square = (from: number, to: number, inFrom: number, inTo: number) => [
@@ -694,6 +720,37 @@ describe('buildLayout', () => {
       { mirror: false }
     );
     expect(noRear.prisms).toHaveLength(1);
+  });
+
+  it('rebuilds a low base that covers part of its lot to its own ground on its own lot', () => {
+    const b = lowBaseBuilding();
+    const real = area(footprintOf(b.massing));
+    expect(real).toBeCloseTo(750, 6);
+    expect(judgedGroundM2(ownLotBuilt(b)) / real).toBeCloseTo(1, 2);
+  });
+
+  it('seats that base on a larger lot without filling it', () => {
+    // 60 by 90 m: the base's along stretches with the front (25 of 40 m to 37.5 of 60 m), its
+    // depth stays 30 m, 1,125 m²; the lot less its set-backs would be 60 by 60 m
+    const outer = rect(0, 0, 60, 90);
+    const larger = labelSides(
+      lotOf({
+        id: 'larger',
+        outer,
+        rings: [outer],
+        areaM2: 5400,
+        streetSides: [true, false, false, false]
+      })
+    );
+    expect(judgedGroundM2(builtOn(lowBaseBuilding(), larger))).toBeCloseTo(1125, -1);
+  });
+
+  it('rebuilds every sample building on its own lot within 0.9 to 1.1 of its real ground', () => {
+    for (const b of sampleBuildings) {
+      const ratio = ownLotGroundRatio(b);
+      expect(ratio, b.id).toBeGreaterThanOrEqual(OWN_LOT_GROUND_BOUNDS.low);
+      expect(ratio, b.id).toBeLessThanOrEqual(OWN_LOT_GROUND_BOUNDS.high);
+    }
   });
 
   it('turns prisms into solids with whole stories', () => {

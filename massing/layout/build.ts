@@ -14,7 +14,7 @@ import {
 } from '../geom/rings';
 import { sidePoints } from '../sides/coords';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
-import { band, innerRect, remainder, setBack } from './operators';
+import { band, innerRect, remainder, setBackFrom } from './operators';
 import { sideKey, sideOfRef } from './sides-ref';
 import type {
   BandPart,
@@ -491,9 +491,7 @@ function baseGround(
       return { rings: ground, steps: stepFootings(side, part.steps, mirror, along, ground) };
     }
   }
-  const depths = new Map<number, number>();
-  for (const side of lot.sides) depths.set(side.index, part.backFrom[side.label] ?? 0);
-  return { rings: setBack(lot, depths), steps: [] };
+  return { rings: setBackFrom(lot, part.backFrom), steps: [] };
 }
 
 const floorOf = (columns: readonly Prism[]): number =>

@@ -10,7 +10,7 @@ import {
   union
 } from '../geom/rings';
 import { sidePoints } from '../sides/coords';
-import type { LabelledLot, Side } from '../sides/types';
+import type { LabelledLot, Side, SideLabel } from '../sides/types';
 
 /**
  * The geometric steps a layout is made of, on a lot's labelled sides. Every one returns a region
@@ -77,6 +77,16 @@ export function setBack(lot: LabelledLot, depths: ReadonlyMap<number, number>): 
     strips.push(band(lot, side, { fromM: -startM, toM: side.lengthM + endM, inM: 0, depthM }));
   }
   return strips.length === 0 ? copyOf(lot.lot.rings) : difference(lot.lot.rings, union(...strips));
+}
+
+/** The lot less a strip as deep as `backFrom` names along each side of that label (`setBack`). */
+export function setBackFrom(
+  lot: LabelledLot,
+  backFrom: Partial<Record<SideLabel, number>>
+): Ring[] {
+  const depths = new Map<number, number>();
+  for (const side of lot.sides) depths.set(side.index, backFrom[side.label] ?? 0);
+  return setBack(lot, depths);
 }
 
 /** A rectangle's own slack, so one that fits exactly is not refused for touching the edge. */

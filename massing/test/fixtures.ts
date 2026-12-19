@@ -1075,3 +1075,21 @@ export const boxBuilding = (): RealBuilding => buildingOn(lotOf(wideRowLot()), b
 export const roofPartBuilding = (): RealBuilding => buildingOn(lotOf(wideRowLot()), onRoof(30, 1));
 export const threeWingsBuilding = (): RealBuilding =>
   buildingOn(lotOf(threeWingsLot()), threeWingsMassing());
+
+/** A 40 by 60 m lot, the street on the front: 2,400 m². */
+export const lowBaseLot = (): FixtureLot =>
+  lot('low-base', rect(0, 0, 40, 60), 2400, [true, false, false, false]);
+
+/**
+ * A two-story base 25 by 30 m against the front and the left wall of `lowBaseLot()` (750 m² of
+ * its 2,400 m²) and a 15 by 15 m tower on it to 60 m: the cut reads a base and a tower. The lot
+ * less the base's set-backs (none from the street and the side walls, 30 m from the rear) is
+ * 1,200 m², not the base's ground.
+ */
+export const lowBaseBuilding = (): RealBuilding =>
+  buildingOn(lotOf(lowBaseLot()), {
+    columns: [
+      { rings: [rect(0, 0, 25, 30), [...rect(5, 5, 20, 20)].reverse()], topM: 2 * STORY_M },
+      { rings: [rect(5, 5, 20, 20)], topM: 60 }
+    ]
+  });

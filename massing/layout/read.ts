@@ -36,7 +36,7 @@ import {
 import { labelSides } from '../sides/label';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { arrangementOf, type SourcePart } from '../strategies/part-shapes';
-import { band } from './operators';
+import { band, setBackFrom } from './operators';
 import { distanceToPath, refOfSide, sideKey, sideOfRef } from './sides-ref';
 import type {
   BandKind,
@@ -364,19 +364,40 @@ const netM2 = (blocks: readonly Ring[][]): number =>
   );
 
 /**
+ * True when polygons in a side's coordinates, mapped back to the lot, are simple rings whose
+ * ground misses `clip` (of `ground` m2) by no more than OUTLINE_AREA_SHARE of it, either way.
+ */
+function comesBack(side: Side, coords: SidePoint[][][], clip: Ring[], ground: number): boolean {
+  const blocks: Ring[][] = [];
+  for (const [outer, ...holes] of coords) {
+    const ring = outer.map((c) => sidePoint(side, c));
+    const cuts = holes.map((h) => h.map((c) => sidePoint(side, c)));
+    if (!isSimpleRing(ring) || cuts.some((h) => !isSimpleRing(h))) return false;
+    const solid = region([ring]);
+    blocks.push(cuts.length ? difference(solid, union(...cuts.map((h) => region([h])))) : solid);
+  }
+  if (!blocks.length) return false;
+  const back = union(...blocks);
+  const missed = area(difference(back, clip)) + area(difference(clip, back));
+  return missed <= OUTLINE_AREA_SHARE * ground;
+}
+
+/**
  * A piece's ground as an outline in its side's coordinates: every polygon of it (crumbs under
  * OUTLINE_CRUMB_M2 left out), each its outer ring and its holes, each ring simplified only as far
  * as it keeps its area within OUTLINE_AREA_SHARE (`simplified`); not simplified at all when the
  * whole would not keep its ground within that share. None when the whole cannot keep its ground
  * within it, or when a point is off the side's domain and its nearest guess does not come back to
- * it; 'box' when the piece is its box (`boxM2`, the extent's area) within OUTLINE_BOX_SHARE,
- * unless `always` (a part with steps carries its outline).
+ * it, unless `measured` and the whole, mapped back from the side's coordinates, is simple and
+ * misses its ground by no more than that share; 'box' when the piece is its box (`boxM2`, the
+ * extent's area) within OUTLINE_BOX_SHARE, unless `always` (a part with steps carries its outline).
  */
 function outlineOf(
   side: Side,
   clip: Ring[],
   boxM2: number,
-  always = false
+  always = false,
+  measured = false
 ): OutlinePolygon[] | 'box' | null {
   const ground = area(clip);
   if (!(side.lengthM > 0) || !(ground > 0)) return null;
@@ -401,7 +422,7 @@ function outlineOf(
       })
     )
   );
-  if (!placed) return null;
+  if (!placed && !(measured && comesBack(side, coords, clip, ground))) return null;
   const sideM2 = (r: { alongM: number; inM: number }[]): number => {
     let twice = 0;
     r.forEach((c, k) => {
@@ -713,7 +734,30 @@ function isEnclosed(court: SourcePart, built: Ring[]): boolean {
 const groundOf = (lot: LabelledLot, part: SourcePart): Ring[] =>
   intersect(region(part.shape.length ? part.shape : [boxRing(part.box)]), lot.lot.rings);
 
-/** A base: its set-backs, and its outline on the side that holds most of it. */
+/**
+ * A base is the lot less its set-backs when the ground the two do not share is within this share
+ * of the base's own ground: it is then read with no outline, and built as the lot less them.
+ */
+export const SETBACK_GROUND_SHARE = 0.05;
+
+/** True when `ground` is the lot less `backFrom` within SETBACK_GROUND_SHARE of its own area. */
+export function isSetBackGround(
+  lot: LabelledLot,
+  backFrom: Partial<Record<SideLabel, number>>,
+  ground: Ring[]
+): boolean {
+  const own = area(ground);
+  if (!(own > 0)) return false;
+  const lessSetBacks = setBackFrom(lot, backFrom);
+  const apart = area(difference(ground, lessSetBacks)) + area(difference(lessSetBacks, ground));
+  return apart <= SETBACK_GROUND_SHARE * own;
+}
+
+/**
+ * A base: its set-backs, and its outline on the side that holds most of it. A base with no outline
+ * is built as the lot less its set-backs, so one is left without only when that is its ground
+ * (`isSetBackGround`); any other base carries its outline, also one that is its box on its side.
+ */
 export function readBase(lot: LabelledLot, part: SourcePart, grounds?: StoryGrounds): BasePart {
   const backFrom: Partial<Record<SideLabel, number>> = {};
   for (const label of SIDE_LABELS) {
@@ -735,7 +779,8 @@ export function readBase(lot: LabelledLot, part: SourcePart, grounds?: StoryGrou
   let side = placed.fit.side;
   let outline: OutlinePolygon[] | null = null;
   let steps: PartStep[] | undefined;
-  for (const fit of [placed.fit, ...others]) {
+  const fits = [placed.fit, ...others];
+  for (const fit of fits) {
     const e = extentOf(fit.held);
     const found = stepsOf(fit.side, ground, part, grounds);
     const read = outlineOf(
@@ -750,6 +795,20 @@ export function readBase(lot: LabelledLot, part: SourcePart, grounds?: StoryGrou
       outline = read;
       steps = found;
       break;
+    }
+  }
+  // a base that is its box, or that no side read, is built as the lot less its set-backs: unless
+  // that is its ground it carries its outline, read as a part with steps reads one, a point off a
+  // side's domain kept when the outline mapped back keeps the ground (`comesBack`)
+  if (!outline && !isSetBackGround(lot, backFrom, ground)) {
+    for (const fit of fits) {
+      const read = outlineOf(fit.side, ground, NaN, true, true);
+      if (Array.isArray(read)) {
+        side = fit.side;
+        outline = read;
+        steps = stepsOf(fit.side, ground, part, grounds);
+        break;
+      }
     }
   }
   return {
