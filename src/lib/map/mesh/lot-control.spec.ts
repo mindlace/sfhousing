@@ -203,7 +203,8 @@ describe('createLotRuntime', () => {
         tint: null,
         clipM: null,
         model: null,
-        modelHidden: false
+        modelHidden: false,
+        simView: false
       });
     }
     expect(rt.models.instances(M).count).toBe(0);

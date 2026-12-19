@@ -54,6 +54,8 @@ export interface SimLook {
   appearance: Float32Array;
   tints: { planning: Vec3; permit: Vec3; ready: Vec3; dying: Vec3 };
   ghostAlpha: number;
+  /** The moved lot looks' colours: sand, its dots, and the slab and stalled floors. */
+  looks: { sand: Vec3; sandDot: Vec3; stalled: Vec3 };
 }
 
 /** The appearance codes a part can carry (appearance.ts: tone, + 4 for a roof accent). */
@@ -75,7 +77,12 @@ export function simLook(theme: Theme): SimLook {
       ready: tokenRgb(theme, 'tl-ghost-ready'),
       dying: tokenRgb(theme, 'tl-ghost-dying')
     },
-    ghostAlpha: GHOST_ALPHA[theme]
+    ghostAlpha: GHOST_ALPHA[theme],
+    looks: {
+      sand: tokenRgb(theme, 'look-sand'),
+      sandDot: tokenRgb(theme, 'look-sand-dot'),
+      stalled: tokenRgb(theme, 'look-stalled')
+    }
   };
 }
 

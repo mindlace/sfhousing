@@ -15,8 +15,10 @@ import type { PartAttrs, PartEval, TimelineClock } from '../timelapse/types';
 import { easeOutCubic, RISE_MS } from '../generated-controller';
 import { packTimedCell } from '../pack-timed';
 import { localFrame } from '$lib/generator/geo';
+import { GROUND_FTF_M } from '$lib/generator/constants';
+import type { ModelMesh } from './lot-control';
 import { createLotRuntime } from './lot-control';
-import { fadeForZoom, lightUniform, type Vec3 } from './look';
+import { fadeForZoom, lightUniform, meshLook, type Vec3 } from './look';
 import { revisionsOf, rowPartAttrs } from './project-rows';
 import { mountMeshMap, type MeshMap } from './test/gpu-map';
 import {
@@ -581,5 +583,188 @@ describe('the mesh layer draws sim cells', () => {
     );
     expect(diff(blended, tower), `${blended} vs tower ${tower}`).toBeGreaterThan(8);
     expect(diff(blended, ghostOverLand), `${blended}`).toBeGreaterThan(8);
+  });
+});
+
+// ---- stage models (spec sec-models) ----
+
+/** A box `half` metres each side of its anchor and `h` tall, in model metres (x east, y north). */
+function boxModel(half: number, h: number): ModelMesh {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[], n: number[]) => {
+    const i = positions.length / 3;
+    positions.push(...a, ...b, ...c, ...d);
+    for (let k = 0; k < 4; k++) normals.push(...n);
+    indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
+  };
+  const s = half;
+  quad([-s, -s, h], [s, -s, h], [s, s, h], [-s, s, h], [0, 0, 1]);
+  quad([-s, -s, 0], [s, -s, 0], [s, -s, h], [-s, -s, h], [0, -1, 0]);
+  quad([s, -s, 0], [s, s, 0], [s, s, h], [s, -s, h], [1, 0, 0]);
+  quad([s, s, 0], [-s, s, 0], [-s, s, h], [s, s, h], [0, 1, 0]);
+  quad([-s, s, 0], [-s, -s, 0], [-s, -s, h], [-s, s, h], [-1, 0, 0]);
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    indices: new Uint16Array(indices)
+  };
+}
+
+/** The part a row model is: its row's revisions spanned first to last, a tall ground storey. */
+function modelAttrsOf(m: MeshMap, projectId: string): PartAttrs {
+  const r = m.runtime.rows.read(m.runtime.rows.rowOf(projectId)!);
+  const a = rowPartAttrs(r, 0, true);
+  return {
+    ...a,
+    partFrom: Math.min(...r.revisions.map((w) => w.from)),
+    partTo: Math.max(...r.revisions.map((w) => w.to)),
+    groundFtfM: Math.fround(GROUND_FTF_M)
+  };
+}
+
+/**
+ * A model pixel's classes on a face with normal n: as a part's, lit as the model shader lights
+ * (gradient 1: no wall darkening), solid in the mesh's existing colour.
+ */
+function modelProtos(e: PartEval, n: Vec3, bearing: number): Record<PixelClass, Rgb> {
+  const bg = land('light');
+  const t = TOKENS.light;
+  const a = GHOST_ALPHA.light;
+  const f = e.state === 'dying' ? e.alpha : 1;
+  const flatLit = (rgb: Vec3): Vec3 => {
+    const { dir, intensity } = lightUniform(undefined, bearing);
+    const lum = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+    const d = Math.min(1, Math.max(0, -n[0] * dir[0] - n[1] * dir[1] + n[2] * dir[2]));
+    const directional = 1 - intensity + (Math.max(1 - lum + intensity, 1) - (1 - intensity)) * d;
+    return rgb.map((v) => Math.min(1, Math.max(0, (v + 0.03) * directional))) as Vec3;
+  };
+  const tint = (name: 'planning' | 'permit' | 'ready' | 'dying') =>
+    to01(hexRgb(t[`tl-ghost-${name}`]));
+  const solid = flatLit(meshLook('light').existing);
+  const dying = tint('dying');
+  return {
+    hidden: bg,
+    planning: over(flatLit(tint('planning')), a, bg),
+    permit: over(flatLit(tint('permit')), a, bg),
+    ready: over(flatLit(tint('ready')), a, bg),
+    palette: to255(solid),
+    dying: over(flatLit(dying), 1.5 * a * f, bg),
+    'dying-floor': over(solid.map((v, i) => 0.4 * v + 0.6 * dying[i]) as Vec3, f, bg)
+  };
+}
+
+describe('the mesh layer draws stage models from project rows', () => {
+  const MODEL_H = 30;
+
+  it("a project model takes the row's state: hidden, ghost, cut, solid, dying", async () => {
+    const m = await mountSim();
+    const sim = m.runtime.simBuildings;
+    const model = m.runtime.control.registerModel(boxModel(6, MODEL_H));
+    const at1 = centreOf(STATE_CELL, 0);
+    const at3 = centreOf(STATE_CELL, 3);
+    sim.assignProjectModel('fx-1', model, { anchor: at1 });
+    sim.assignProjectModel('fx-3', model, { anchor: at3 });
+    await m.frame();
+    const got: string[] = [];
+    const want: string[] = [];
+    // Top down: the roof, MODEL_H up, above every cut.
+    for (const [id, at] of [
+      ['fx-1', at1],
+      ['fx-3', at3]
+    ] as const)
+      for (const day of STATE_DAYS) {
+        setDay(m, day, 'light');
+        await m.frame();
+        const e = evalPart(modelAttrsOf(m, id), day);
+        const px = m.pixelAt(at, MODEL_H);
+        got.push(`${id} ${day - B}: ${classify(px, modelProtos(e, ROOF, 0))} rgb(${px})`);
+        want.push(`${id} ${day - B}: ${expectedClass(e)} rgb(${px})`);
+      }
+    // From the west at pitch 60: fx-1's west wall, solid below its cut and ghost above.
+    m.map.jumpTo({ center: at1, zoom: 16, pitch: 60, bearing: 90 });
+    const west: [number, number] = [
+      at1[0] - 6 / (111_320 * Math.cos((at1[1] * Math.PI) / 180)),
+      at1[1]
+    ];
+    for (const day of [B + 600, B + 1100]) {
+      setDay(m, day, 'light');
+      await m.frame();
+      const e = evalPart(modelAttrsOf(m, 'fx-1'), day);
+      expect(e.state).toBe('constructing');
+      expect(e.zCutM).toBeGreaterThan(2);
+      for (const h of [1, e.zCutM + 3]) {
+        const px = m.pixelAt(west, h);
+        const tag = `fx-1 wall ${day - B} h ${h.toFixed(1)}`;
+        got.push(`${tag}: ${classify(px, modelProtos(e, [-1, 0, 0], 90))} rgb(${px})`);
+        want.push(`${tag}: ${expectedSideClass(e, h)} rgb(${px})`);
+      }
+    }
+    expect(got).toEqual(want);
+  });
+
+  it('the massing draws nothing while a project model stands in', async () => {
+    const m = await mountSim();
+    const sim = m.runtime.simBuildings;
+    setDay(m, B + 1250, 'light');
+    await m.frame();
+    const c0 = centreOf(STATE_CELL, 0);
+    const c3 = centreOf(STATE_CELL, 3);
+    const palette0 = to255(lit(fillOf('light', STATE_CELL, 0), ROOF, 0));
+    expect(diff(m.pixelAt(c0, STATE_CELL.partTopM[0]), palette0)).toBeLessThanOrEqual(TOL);
+    const model = m.runtime.control.registerModel(boxModel(3, 5));
+    // The model stands 200 m east of the grid: nothing of it covers the massing.
+    sim.assignProjectModel('fx-1', model, { anchor: [SIM_CENTRE[0] + 0.0025, SIM_CENTRE[1]] });
+    await m.frame();
+    expect(diff(m.pixelAt(c0, STATE_CELL.partTopM[0]), land('light'))).toBeLessThanOrEqual(TOL);
+    // Another project's massing still draws: fx-3 is planned on day 120.
+    setDay(m, B + 120, 'light');
+    await m.frame();
+    expect(diff(m.pixelAt(c3, STATE_CELL.partTopM[3]), land('light'))).toBeGreaterThan(TOL);
+    setDay(m, B + 1250, 'light');
+    // A date-only change keeps the model standing in (ruling B2).
+    sim.setTimelineCell(packTimedCell(STATE_CELL.cellId, stateItems(5)), timelineLookups);
+    expect(sim.pending).toBe(0);
+    await m.frame();
+    expect(diff(m.pixelAt(c0, STATE_CELL.partTopM[0]), land('light'))).toBeLessThanOrEqual(TOL);
+    sim.removeProjectModel('fx-1');
+    await m.frame();
+    expect(diff(m.pixelAt(c0, STATE_CELL.partTopM[0]), palette0)).toBeLessThanOrEqual(TOL);
+  });
+
+  it('the construction model shows only while its row constructs', async () => {
+    const m = await mountSim();
+    const sim = m.runtime.simBuildings;
+    const H = 60;
+    const model = m.runtime.control.registerModel(boxModel(3, H));
+    sim.setConstructionModel(model);
+    await m.frame();
+    const c0 = centreOf(STATE_CELL, 0);
+    const crane = to255(lit(meshLook('light').existing, ROOF, 0));
+    const got: string[] = [];
+    const want: string[] = [];
+    for (const day of STATE_DAYS) {
+      setDay(m, day, 'light');
+      await m.frame();
+      const e = evalPart(modelAttrsOf(m, 'fx-1'), day);
+      const px = m.pixelAt(c0, H);
+      got.push(`${day - B}: ${diff(px, crane) <= TOL ? 'crane' : 'none'}`);
+      want.push(`${day - B}: ${e.state === 'constructing' ? 'crane' : 'none'}`);
+    }
+    expect(got).toEqual(want);
+    expect(want).toContain(`${600}: crane`);
+    // The dev renderer switch hides row models with the sim cells (ruling S10).
+    setDay(m, B + 600, 'light');
+    m.layer!.setSimVisible(false);
+    await m.frame();
+    expect(diff(m.pixelAt(c0, H), crane)).toBeGreaterThan(TOL);
+    m.layer!.setSimVisible(true);
+    await m.frame();
+    expect(diff(m.pixelAt(c0, H), crane)).toBeLessThanOrEqual(TOL);
+    sim.setConstructionModel(null);
+    setDay(m, B + 600, 'light');
+    await m.frame();
+    expect(diff(m.pixelAt(c0, H), crane)).toBeGreaterThan(TOL);
   });
 });

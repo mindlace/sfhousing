@@ -3,13 +3,28 @@
 // the row (four texels) and its revision's window, and runs `tl_evalPart`, the GLSL string the
 // deck extension also uses (timelapse/shader.ts TL_EVAL_GLSL), so the two cannot drift before the
 // deck layers go (plan Task 13). The fragment table is that file's too. Defines: GHOST (the
-// blended pass; else the solid pass), PICK (Task 8) and LOOKS (Task 7).
+// blended pass; else the solid pass), PICK (Task 8) and LOOKS (the moved lot looks, spec
+// sec-looks: the same vertex, a record per vertex in place of a slot, shown on its days and at its
+// gate zooms).
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { RISE_MS } from '../generated-controller';
 import { PULSE_FRONT_MS, PULSE_RISE } from '../timelapse/constants';
-import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL, TL_STATE_GLSL } from '../timelapse/shader';
-import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
-import { FILL_EXTRUSION_LIGHT_GLSL, FOG_DITHER_GLSL } from './shaders';
+import { LOT_LOOK } from '../types';
+import {
+  SAND_DOT_M,
+  SAND_DOT_MIN_PX,
+  SAND_DOT_STEP_M,
+  SAND_FADE_PX
+} from '../timelapse/sand-dots-extension';
+import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL } from '../timelapse/shader';
+import { ROW_FLAG, ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
+import { LOOK_RECORDS_PER_LINE } from './sim-buildings';
+import {
+  FILL_EXTRUSION_LIGHT_GLSL,
+  FOG_DITHER_GLSL,
+  TIMELAPSE_UNIFORMS,
+  TIMELAPSE_UNIFORMS_GLSL
+} from './shaders';
 import { STATE_W } from './types';
 
 /** Attribute locations: the 20-byte sim vertex (sim-build.ts). */
@@ -45,15 +60,16 @@ export const SIM_UNIFORMS = [
   'u_fog',
   'u_clockMs',
   'u_preview',
-  'timelapse.day',
-  'timelapse.ghostAlpha',
-  'timelapse.dyingHoldDays',
-  'timelapse.dyingFadeDays',
-  'timelapse.ftfM',
-  'timelapse.tintPlanning',
-  'timelapse.tintPermit',
-  'timelapse.tintReady',
-  'timelapse.tintDying',
+  'u_records',
+  'u_recordLookup',
+  'u_zoom',
+  'u_focalW',
+  'u_unitsPerM',
+  'u_lookPass',
+  'u_lookSand',
+  'u_lookSandDot',
+  'u_lookStalled',
+  ...TIMELAPSE_UNIFORMS,
   'timelapse.pulseOrigin',
   'timelapse.aspect',
   'timelapse.pulseElapsedMs',
@@ -64,30 +80,7 @@ export type SimUniformName = (typeof SIM_UNIFORMS)[number];
 /** A float literal GLSL accepts (always has a decimal point). */
 const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
-/**
- * The deck module's uniforms as a struct, so the shared GLSL reads `timelapse.*` unchanged. Both
- * stages declare it (the same type), and the state codes after it.
- */
-const TIMELAPSE_GLSL = `
-struct TimelapseUniforms {
-  float day;
-  float ghostAlpha;
-  float dyingHoldDays;
-  float dyingFadeDays;
-  float ftfM;
-  vec3 tintPlanning;
-  vec3 tintPermit;
-  vec3 tintReady;
-  vec3 tintDying;
-  // The win's pulse: its centre in NDC (projected on the CPU each frame), the viewport's
-  // width over height, ms since it began (negative: no pulse) and its length.
-  vec2 pulseOrigin;
-  float aspect;
-  float pulseElapsedMs;
-  float pulseDurationMs;
-};
-uniform TimelapseUniforms timelapse;
-${TL_STATE_GLSL}`;
+const TIMELAPSE_GLSL = TIMELAPSE_UNIFORMS_GLSL;
 
 export const SIM_VERTEX_SHADER = `#version 300 es
 precision highp float;
@@ -113,6 +106,18 @@ uniform float u_lightIntensity;
 uniform vec3 u_appearance[48];
 uniform float u_clockMs;    // the sim clock, for /p's rise
 uniform float u_preview;    // the preview's opacity; 0 for every other cell
+#ifdef LOOKS
+uniform usampler2D u_recordLookup; // a looks part's local record → global record (R32UI)
+uniform sampler2D u_records;   // RGBA32F, 2 texels a record (SimLooks.records), ${LOOK_RECORDS_PER_LINE} a line
+uniform float u_zoom;          // the map's zoom
+uniform float u_focalW;        // clip w of the view centre on the ground
+uniform float u_unitsPerM;     // the part frame's tile units per metre
+uniform float u_lookPass;      // 0: the flat looks (sand, slab); 1: the stalled floors
+uniform vec3 u_lookSand;
+uniform vec3 u_lookStalled;
+out vec2 v_sandM;
+flat out float v_kind;
+#endif
 ${TIMELAPSE_GLSL}
 out vec3 v_color;
 out float v_w;
@@ -145,7 +150,46 @@ float tl_pulseRise(vec4 ground) {
   return TL_PULSE_RISE * sin(3.14159265 * u);
 }
 
+#ifdef LOOKS
+// Port of lookShown: from-inclusive, to-exclusive.
+bool lw_lookShown(float from, float to, float t) {
+  return from <= t && t < to;
+}
+
+// The zoom at a ground point (the part frame's tile units): the map's zoom less how much deeper
+// (clip w) than the view's centre it sits; behind the camera, below every range. As the deck
+// window extension's lw_zoomAt (barZoomAt in far mode).
+float lw_zoomAt(vec2 tileXY) {
+  vec4 clip = u_matrix * vec4(tileXY, 0.0, 1.0);
+  return clip.w > 0.0 ? u_zoom + log2(u_focalW / clip.w) : -1.0e10;
+}
+#endif
+
 void main() {
+#ifdef LOOKS
+  int local = int(a_slot);
+  int rec = int(texelFetch(u_recordLookup, ivec2(local % W, local / W), 0).r);
+  ivec2 at = ivec2((rec % ${LOOK_RECORDS_PER_LINE}) * 2, rec / ${LOOK_RECORDS_PER_LINE});
+  vec4 t0 = texelFetch(u_records, at, 0);                 // from, to, gate min, gate max zoom
+  vec4 t1 = texelFetch(u_records, at + ivec2(1, 0), 0);   // gate x, gate y, lot, kind
+  vec2 tileXY = u_cellOrigin + a_pos * u_cellScale;
+  gl_Position = u_matrix * vec4(tileXY, a_z * 0.1, 1.0);
+  bool stalled = a_tag == ${LOT_LOOK.stalledFloors}u;
+  bool lw_shown = lw_lookShown(t0.x, t0.y, timelapse.day) && stalled == (u_lookPass > 0.5);
+  if (lw_shown) {
+    float lw_zoom = lw_zoomAt(t1.xy);
+    lw_shown = t0.z <= lw_zoom && lw_zoom < t0.w;
+  }
+  if (!lw_shown) gl_Position = OUTSIDE;
+  v_kind = float(a_tag);
+  // The sand's dot grid is laid from the gate point, in metres (y south: the grid is symmetric).
+  v_sandM = (tileXY - t1.xy) / u_unitsPerM;
+  // Sand and slab draw flat colours; the stalled floors are lit.
+  v_color = stalled ? fillExtrusionLit(u_lookStalled, a_normal, a_gradient)
+    : a_tag == ${LOT_LOOK.cleared}u ? u_lookSand
+    : u_lookStalled;
+  v_w = gl_Position.w;
+#else
   int slot = int(a_slot);
   int row = int(texelFetch(u_slotRows, ivec2(slot % W, slot / W), 0).r);
   ivec2 rt = ivec2((row % ROWS_PER_LINE) * ${ROW_TEXELS}, row / ROWS_PER_LINE);
@@ -205,7 +249,10 @@ void main() {
 #else
   if (tl_e.state != TL_COMPLETE && tl_e.state != TL_CONSTRUCTING) gl_Position = OUTSIDE;
 #endif
+  // A project model stands in (spec sec-models): the massing draws nothing.
+  if ((int(r2.y) & ${ROW_FLAG.model}) != 0) gl_Position = OUTSIDE;
   v_w = gl_Position.w;
+#endif
 }`;
 
 export const SIM_FRAGMENT_SHADER = `#version 300 es
@@ -221,6 +268,16 @@ in vec4 tl_ghost;
 // The fog band as the tiles' (shaders.ts); sim parts take no zoom fade.
 uniform vec2 u_fog;
 uniform float u_preview;
+#ifdef LOOKS
+in vec2 v_sandM;
+flat in float v_kind;
+uniform vec3 u_lookSandDot;
+const float SD_STEP = ${glslFloat(SAND_DOT_STEP_M)};
+const float SD_R = ${glslFloat(SAND_DOT_M)};
+const float SD_MIN_PX = ${glslFloat(SAND_DOT_MIN_PX)};
+const float SD_FADE_FROM = ${glslFloat(SAND_FADE_PX[0])};
+const float SD_FADE_TO = ${glslFloat(SAND_FADE_PX[1])};
+#endif
 ${TIMELAPSE_GLSL}
 #ifdef GHOST
 #define TL_GHOST_PASS true
@@ -233,6 +290,24 @@ ${FOG_DITHER_GLSL}
 
 void main() {
   if (u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
+#ifdef LOOKS
+  vec3 lc = v_color;
+  if (v_kind == ${glslFloat(LOT_LOOK.cleared)}) {
+    // The sand's dots (timelapse/sand-dots-extension.ts): the nearest dot of a staggered grid,
+    // at least SD_MIN_PX across, faded into the sand as the grid closes on screen.
+    vec2 sd_w = fwidth(v_sandM);
+    float sd_px = max(max(sd_w.x, sd_w.y), 1e-6); // metres a pixel
+    float sd_row = floor(v_sandM.y / SD_STEP + 0.5);
+    float sd_off = mod(sd_row, 2.0) * 0.5 * SD_STEP;
+    vec2 sd_c = vec2(floor((v_sandM.x - sd_off) / SD_STEP + 0.5) * SD_STEP + sd_off, sd_row * SD_STEP);
+    float sd_d = length(v_sandM - sd_c);
+    float sd_r = max(SD_R, SD_MIN_PX * sd_px);
+    float sd_cover = 1.0 - smoothstep(sd_r - 0.5 * sd_px, sd_r + 0.5 * sd_px, sd_d);
+    float sd_fade = smoothstep(SD_FADE_FROM, SD_FADE_TO, SD_STEP / sd_px);
+    lc = mix(lc, u_lookSandDot, sd_cover * sd_fade);
+  }
+  fragColor = vec4(lc, 1.0);
+#else
   vec4 color = vec4(v_color, 1.0);
 #ifdef GHOST
   // The preview: the lit appearance colour at its opacity, whatever its (complete) rows say.
@@ -243,4 +318,5 @@ void main() {
 #endif
 ${TL_FRAGMENT_TABLE_GLSL}
   fragColor = color;
+#endif
 }`;

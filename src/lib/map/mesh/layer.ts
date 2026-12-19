@@ -10,6 +10,7 @@ import type {
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS } from '../timelapse/constants';
+import { FLOOR_DEPTH_BIAS } from '../timelapse/lot-looks-layer';
 import type { Theme } from '../types';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
@@ -22,8 +23,8 @@ import {
   type MeshLook,
   type SimLook
 } from './look';
-import { INSTANCE_BYTES, MODEL_REF_TILE } from './models';
-import type { SimCell } from './sim-buildings';
+import { INSTANCE_BYTES, MODEL_REF_TILE, unitsPerMetre } from './models';
+import type { SimCell, SimLooks } from './sim-buildings';
 import { cellInView, type CellFrame } from './sim-frame';
 import {
   SIM_ATTR,
@@ -35,6 +36,7 @@ import {
 import {
   ATTR,
   FRAGMENT_SHADER,
+  TIMELAPSE_UNIFORMS,
   UNIFORMS,
   VERTEX_SHADER,
   withDefines,
@@ -146,6 +148,20 @@ interface GpuSimCell {
   bytes: number;
 }
 
+/** One part of the moved lot looks' mesh (spec sec-looks). */
+interface GpuLooksPart {
+  vao: WebGLVertexArrayObject;
+  buffers: WebGLBuffer[];
+  /** Part-local record → global record (R32UI, ruling M7). */
+  recordLookup: WebGLTexture;
+  indexCount: number;
+  indexType: number;
+  frame: CellFrame;
+  /** The frame's tile units per metre at its centre: the sand's dot grid. */
+  unitsPerM: number;
+  bytes: number;
+}
+
 interface GpuPart {
   vao: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
@@ -214,8 +230,12 @@ interface SavedGl {
   textures: (WebGLTexture | null)[];
 }
 
-/** The texture units the mesh programs sample: the state texture, then the part's lookup. */
-const UNITS = [0, 1];
+/**
+ * The texture units the mesh programs sample: the state texture, the part's lookup, the lot days
+ * and their windows, the project rows and their revisions (the sim programs use 0–4 as well).
+ */
+const UNITS = [0, 1, 2, 3, 4, 5];
+const UNIT = { state: 0, lookup: 1, lotDays: 2, lotWindows: 3, rows: 4, revisions: 5 } as const;
 
 function saveGl(gl: WebGL2RenderingContext): SavedGl {
   const get = <T>(p: number) => gl.getParameter(p) as T;
@@ -351,7 +371,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #map: MapLibreMap | null = null;
   #gl: WebGL2RenderingContext | null = null;
   #worker: Worker | null = null;
-  #programs: Record<'tile' | 'model' | 'tilePick' | 'modelPick', Program> | null = null;
+  #programs: Record<'tile' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost', Program> | null =
+    null;
   #stateTex: WebGLTexture | null = null;
   #stateRows = 0;
   #tiles: TileCache<GpuTile>;
@@ -381,7 +402,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
    */
   #readd: { before: string | undefined } | null = null;
   // ---- sim cells (spec sec-shader) ----
-  #simPrograms: { solid: SimProgram; ghost: SimProgram } | null = null;
+  #simPrograms: { solid: SimProgram; ghost: SimProgram; looks: SimProgram } | null = null;
   /** A sim program failed to build: reported once, and sim cells are not drawn. */
   #simFailed = false;
   readonly #simCells = new Map<string, GpuSimCell>();
@@ -394,6 +415,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #rowLines = 0;
   #revTex: WebGLTexture | null = null;
   #revLines = 0;
+  // ---- lot days (spec sec-lotdays): reallocated whenever LotDays grows (ruling S6) ----
+  #lotDaysTex: WebGLTexture | null = null;
+  #lotDaysLines = 0;
+  #lotWinTex: WebGLTexture | null = null;
+  #lotWinLines = 0;
+  // ---- the moved lot looks (spec sec-looks) ----
+  /** The SimLooks on the GPU; a new object from SimBuildings means new looks (ruling M7). */
+  #looksHeld: SimLooks | null = null;
+  #looksParts: GpuLooksPart[] = [];
+  #recordsTex: WebGLTexture | null = null;
+  #recordLines = 0;
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
@@ -489,6 +521,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#uploadRows(gl);
     this.#uploadModels(gl);
     for (const mesh of this.#arrived.splice(0)) this.#uploadTile(gl, mesh);
+    // After the swaps (which commit lot days) and the tiles (whose lots the registry holds).
+    this.#uploadLotDays(gl);
+    this.#uploadLooks(gl);
 
     const want: TileRef[] = [];
     if (map.getZoom() >= MIN_TILE_Z) {
@@ -531,6 +566,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#lastInput = input;
     this.#drawScene(gl, input, false);
     this.#drawSim(gl, input);
+    this.#drawModelGhosts(gl, input);
     gl.disable(gl.CULL_FACE);
     gl.frontFace(gl.CCW);
     gl.bindVertexArray(null);
@@ -549,14 +585,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const tile = pick ? programs.tilePick : programs.tile;
     this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
-    gl.uniform1i(tile.u.u_lotLookup, 1);
     for (const key of this.#drawn) {
       const t = this.#tiles.get(key);
       if (!t || t.parts.length === 0) continue;
       gl.uniformMatrix4fv(tile.u.u_matrix, false, this.#matrix(input, t));
       gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
       for (const p of t.parts) {
-        gl.activeTexture(gl.TEXTURE1);
+        gl.activeTexture(gl.TEXTURE0 + UNIT.lookup);
         gl.bindTexture(gl.TEXTURE_2D, p.lookup);
         gl.bindVertexArray(p.vao);
         gl.drawElements(gl.TRIANGLES, p.indexCount, p.indexType, 0);
@@ -576,6 +611,33 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
   }
 
+  /**
+   * The models again in the blended pass, for their row instances' ghost fragments (spec
+   * sec-models); city instances draw nothing in it.
+   */
+  #drawModelGhosts(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
+    if (!this.#simVisible || !this.#rowsTex) return;
+    if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
+    const p = this.#programs!.modelGhost;
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    gl.frontFace(MODEL_FRONT);
+    this.#useProgram(gl, p, input);
+    gl.uniformMatrix4fv(p.u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
+    for (const m of this.#models.values()) {
+      if (m.instanceCount === 0) continue;
+      gl.bindVertexArray(m.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
   setTheme(theme: Theme): void {
     this.#look = meshLook(theme);
     this.#simLook = simLook(theme);
@@ -587,7 +649,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#map?.triggerRepaint();
   }
 
-  /** Dev renderer switch (plan Tasks 9–12; Task 13 deletes it): false draws no sim cell. */
+  /**
+   * Dev renderer switch (plan Tasks 9–12; Task 13 deletes it): false draws no sim cell, no moved
+   * look and no row model (ruling S10).
+   */
   setSimVisible(on: boolean): void {
     this.#simVisible = on;
     this.#map?.triggerRepaint();
@@ -621,8 +686,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#tiles.bytes +
       this.#stateRows * STATE_W * 4 +
       this.#rowLines * STATE_W * 16 +
-      this.#revLines * STATE_W * 8;
+      this.#revLines * STATE_W * 8 +
+      (this.#lotDaysLines + this.#lotWinLines) * STATE_W * 8 +
+      this.#recordLines * STATE_W * 16;
     for (const c of this.#simCells.values()) gpuBytes += c.bytes;
+    for (const p of this.#looksParts) gpuBytes += p.bytes;
     let triangles = 0;
     for (const key of this.#drawn) triangles += this.#peekTile(key)?.triangles ?? 0;
     for (const m of this.#models.values()) {
@@ -772,6 +840,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (this.#revTex) gl.deleteTexture(this.#revTex);
     this.#rowsTex = this.#revTex = null;
     this.#rowLines = this.#revLines = 0;
+    if (this.#lotDaysTex) gl.deleteTexture(this.#lotDaysTex);
+    if (this.#lotWinTex) gl.deleteTexture(this.#lotWinTex);
+    this.#lotDaysTex = this.#lotWinTex = null;
+    this.#lotDaysLines = this.#lotWinLines = 0;
+    // The next GL uploads the live looks again.
+    this.#freeLooks(gl);
     this.#simDrawn = this.#simTrianglesDrawn = 0;
     this.#freePickTarget(gl);
     this.#drawn = [];
@@ -788,14 +862,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
         tile: this.#compile(gl, []),
         model: this.#compile(gl, ['MODEL']),
         tilePick: this.#compile(gl, ['PICK']),
-        modelPick: this.#compile(gl, ['MODEL', 'PICK'])
+        modelPick: this.#compile(gl, ['MODEL', 'PICK']),
+        modelGhost: this.#compile(gl, ['MODEL', 'GHOST'])
       };
     }
     if (this.#simPrograms || this.#simFailed) return;
     try {
       this.#simPrograms = {
         solid: this.#compileSim(gl, []),
-        ghost: this.#compileSim(gl, ['GHOST'])
+        ghost: this.#compileSim(gl, ['GHOST']),
+        looks: this.#compileSim(gl, ['LOOKS'])
       };
     } catch (e) {
       this.#simFailed = true;
@@ -931,9 +1007,21 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const map = this.#map!;
     const look = this.#look;
     gl.useProgram(p.program);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.#stateTex);
-    gl.uniform1i(p.u.u_state, 0);
+    const bind = (unit: number, tex: WebGLTexture | null, u: WebGLUniformLocation | null) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(u, unit);
+    };
+    // Every sampler gets its own unit, so no two of different types share one.
+    bind(UNIT.lotDays, this.#lotDaysTex, p.u.u_lotDays);
+    bind(UNIT.lotWindows, this.#lotWinTex, p.u.u_lotWindows);
+    bind(UNIT.rows, this.#rowsTex, p.u.u_rows);
+    bind(UNIT.revisions, this.#revTex, p.u.u_revisions);
+    gl.uniform1i(p.u.u_lotLookup, UNIT.lookup);
+    bind(UNIT.state, this.#stateTex, p.u.u_state);
+    gl.uniform1f(p.u.u_day, this.#opts.runtime.simBuildings.clock.day);
+    gl.uniform1i(p.u.u_rowModels, this.#simVisible ? 1 : 0);
+    this.#setTimelapse(gl, p.u);
     const light = lightUniform(lightOf(map.getLight()), map.getBearing());
     gl.uniform3fv(p.u.u_lightDir, light.dir);
     gl.uniform1f(p.u.u_lightIntensity, light.intensity);
@@ -943,6 +1031,23 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
     gl.uniform1f(p.u.u_fade, fadeForZoom(map.getZoom()));
+  }
+
+  /** The timelapse uniforms every program shares (unused ones have no location). */
+  #setTimelapse(
+    gl: WebGL2RenderingContext,
+    u: Record<(typeof TIMELAPSE_UNIFORMS)[number], WebGLUniformLocation | null>
+  ): void {
+    const look = this.#simLook;
+    gl.uniform1f(u['timelapse.day'], this.#opts.runtime.simBuildings.clock.day);
+    gl.uniform1f(u['timelapse.ghostAlpha'], look.ghostAlpha);
+    gl.uniform1f(u['timelapse.dyingHoldDays'], DYING_HOLD_DAYS);
+    gl.uniform1f(u['timelapse.dyingFadeDays'], DYING_FADE_DAYS);
+    gl.uniform1f(u['timelapse.ftfM'], FTF_M);
+    gl.uniform3fv(u['timelapse.tintPlanning'], look.tints.planning);
+    gl.uniform3fv(u['timelapse.tintPermit'], look.tints.permit);
+    gl.uniform3fv(u['timelapse.tintReady'], look.tints.ready);
+    gl.uniform3fv(u['timelapse.tintDying'], look.tints.dying);
   }
 
   #matrix(input: CustomRenderMethodInput, t: TileRef): Float32Array {
@@ -1200,14 +1305,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
   }
 
-  #uploadSimCell(gl: WebGL2RenderingContext, cell: SimCell): void {
-    this.#freeSimCell(gl, cell.key);
-    const { mesh } = cell;
+  /** A VAO over SIM_STRIDE vertices (a sim cell's or a looks part's) and its indices. */
+  #simVao(
+    gl: WebGL2RenderingContext,
+    vertices: ArrayBuffer,
+    indices: Uint16Array | Uint32Array
+  ): { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[] } {
     const vao = gl.createVertexArray()!;
     gl.bindVertexArray(vao);
     const vbo = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
     const A = SIM_ATTR;
     gl.enableVertexAttribArray(A.pos);
     gl.vertexAttribPointer(A.pos, 2, gl.SHORT, false, SIM_STRIDE, 0);
@@ -1227,18 +1335,21 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.vertexAttribIPointer(A.tall, 1, gl.UNSIGNED_BYTE, SIM_STRIDE, 15);
     const ibo = gl.createBuffer()!;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
+    return { vao, buffers: [vbo, ibo] };
+  }
 
-    // The cell-local slot → project row lookup, wrapped at STATE_W texels a line.
-    const n = Math.max(1, cell.slotRows.length);
+  /** A uint32 lookup (R32UI), wrapped at STATE_W texels a line; its bytes. */
+  #u32Lookup(gl: WebGL2RenderingContext, values: Uint32Array): [WebGLTexture, number] {
+    const n = Math.max(1, values.length);
     const width = Math.min(n, STATE_W);
     const height = Math.ceil(n / STATE_W);
-    const rows = new Uint32Array(width * height);
-    rows.set(cell.slotRows);
-    const slotRows = gl.createTexture()!;
+    const data = new Uint32Array(width * height);
+    data.set(values);
+    const tex = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, slotRows);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(
@@ -1250,19 +1361,28 @@ export class MeshLotsLayer implements CustomLayerInterface {
       0,
       gl.RED_INTEGER,
       gl.UNSIGNED_INT,
-      rows
+      data
     );
     gl.activeTexture(gl.TEXTURE0);
+    return [tex, data.byteLength];
+  }
+
+  #uploadSimCell(gl: WebGL2RenderingContext, cell: SimCell): void {
+    this.#freeSimCell(gl, cell.key);
+    const { mesh } = cell;
+    const { vao, buffers } = this.#simVao(gl, mesh.vertices, mesh.indices);
+    // The cell-local slot → project row lookup.
+    const [slotRows, lookupBytes] = this.#u32Lookup(gl, cell.slotRows);
     this.#simCells.set(cell.key, {
       kind: cell.kind,
       vao,
-      buffers: [vbo, ibo],
+      buffers,
       slotRows,
       indexCount: mesh.indices.length,
       indexType: mesh.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
       frame: mesh.frame,
       triangles: mesh.triangles,
-      bytes: cell.bytes + rows.byteLength
+      bytes: cell.bytes + lookupBytes
     });
   }
 
@@ -1276,94 +1396,169 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /** The project rows (RGBA32F) and revision windows (RG32F): their dirty lines, or whole on growth. */
+  /** Binds `tex` on unit 0, making it (nearest, clamped) if null. */
+  #lineTex(gl: WebGL2RenderingContext, tex: WebGLTexture | null): WebGLTexture {
+    const t = tex ?? gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    if (!tex) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    return t;
+  }
+
+  /**
+   * A float texture STATE_W wide: whole (texImage2D) when its line count is not what the GPU
+   * holds, so the shader never fetches past it (ruling S6), else its dirty lines. Returns the
+   * texture; the caller keeps `lines`.
+   */
+  #floatLines(
+    gl: WebGL2RenderingContext,
+    tex: WebGLTexture | null,
+    held: number,
+    lines: number,
+    texels: Float32Array,
+    dirty: [number, number] | null,
+    channels: 2 | 4
+  ): WebGLTexture {
+    const t = this.#lineTex(gl, tex);
+    const [internal, format] = channels === 4 ? [gl.RGBA32F, gl.RGBA] : [gl.RG32F, gl.RG];
+    if (lines !== held) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, internal, STATE_W, lines, 0, format, gl.FLOAT, texels);
+    } else if (dirty) {
+      const [lo, hi] = dirty;
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        lo,
+        STATE_W,
+        hi - lo + 1,
+        format,
+        gl.FLOAT,
+        texels.subarray(lo * STATE_W * channels, (hi + 1) * STATE_W * channels)
+      );
+    }
+    return t;
+  }
+
+  /** The lot days (RG32F per lot) and their windows (RG32F), reallocated as LotDays grows. */
+  #uploadLotDays(gl: WebGL2RenderingContext): void {
+    const days = this.#opts.runtime.lotDays;
+    gl.activeTexture(gl.TEXTURE0);
+    const lines = days.lines;
+    const texels = days.texels;
+    this.#lotDaysTex = this.#floatLines(
+      gl,
+      this.#lotDaysTex,
+      this.#lotDaysLines,
+      lines,
+      texels,
+      days.takeDirtyLines(),
+      2
+    );
+    this.#lotDaysLines = lines;
+    const dirtyWin = days.takeDirtyWindowLines();
+    const winLines = days.windowLines;
+    this.#lotWinTex = this.#floatLines(
+      gl,
+      this.#lotWinTex,
+      this.#lotWinLines,
+      winLines,
+      days.windowTexels,
+      dirtyWin,
+      2
+    );
+    this.#lotWinLines = winLines;
+  }
+
+  /** The moved lot looks: a new SimLooks object replaces every part and the records texture. */
+  #uploadLooks(gl: WebGL2RenderingContext): void {
+    const looks = this.#opts.runtime.simBuildings.looks();
+    if (looks === this.#looksHeld) return;
+    this.#freeLooks(gl);
+    if (!looks) return;
+    this.#looksHeld = looks;
+    gl.activeTexture(gl.TEXTURE0);
+    this.#recordsTex = this.#floatLines(gl, null, 0, looks.recordLines, looks.records, null, 4);
+    this.#recordLines = looks.recordLines;
+    for (const part of looks.mesh.parts) {
+      const { vao, buffers } = this.#simVao(gl, part.vertices, part.indices);
+      const [recordLookup, lookupBytes] = this.#u32Lookup(gl, part.records);
+      const f = part.frame;
+      const y = f.tile.y + f.oy / MAPLIBRE_EXTENT;
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** f.tile.z))) * 180) / Math.PI;
+      this.#looksParts.push({
+        vao,
+        buffers,
+        recordLookup,
+        indexCount: part.indices.length,
+        indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+        frame: f,
+        unitsPerM: unitsPerMetre(lat),
+        bytes: part.vertices.byteLength + part.indices.byteLength + lookupBytes
+      });
+    }
+  }
+
+  #freeLooks(gl: WebGL2RenderingContext): void {
+    for (const p of this.#looksParts) {
+      gl.deleteVertexArray(p.vao);
+      for (const b of p.buffers) gl.deleteBuffer(b);
+      gl.deleteTexture(p.recordLookup);
+    }
+    this.#looksParts = [];
+    if (this.#recordsTex) gl.deleteTexture(this.#recordsTex);
+    this.#recordsTex = null;
+    this.#recordLines = 0;
+    this.#looksHeld = null;
+  }
+
   #uploadRows(gl: WebGL2RenderingContext): void {
     const rows = this.#opts.runtime.rows;
-    const lineTex = (tex: WebGLTexture | null): WebGLTexture => {
-      const t = tex ?? gl.createTexture()!;
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      if (!tex) {
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      }
-      return t;
-    };
     gl.activeTexture(gl.TEXTURE0);
 
     const dirtyRows = rows.takeDirtyLines();
-    this.#rowsTex = lineTex(this.#rowsTex);
-    if (rows.lines !== this.#rowLines) {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RGBA32F,
-        STATE_W,
-        rows.lines,
-        0,
-        gl.RGBA,
-        gl.FLOAT,
-        rows.texels
-      );
-      this.#rowLines = rows.lines;
-    } else if (dirtyRows) {
-      const [lo, hi] = dirtyRows;
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        lo,
-        STATE_W,
-        hi - lo + 1,
-        gl.RGBA,
-        gl.FLOAT,
-        rows.texels.subarray(lo * STATE_W * 4, (hi + 1) * STATE_W * 4)
-      );
-    }
-
+    const lines = rows.lines;
+    this.#rowsTex = this.#floatLines(
+      gl,
+      this.#rowsTex,
+      this.#rowLines,
+      lines,
+      rows.texels,
+      dirtyRows,
+      4
+    );
+    this.#rowLines = lines;
     const dirtyRev = rows.takeDirtyRevisionLines();
-    this.#revTex = lineTex(this.#revTex);
-    if (rows.revisionLines !== this.#revLines) {
-      gl.texImage2D(
-        gl.TEXTURE_2D,
-        0,
-        gl.RG32F,
-        STATE_W,
-        rows.revisionLines,
-        0,
-        gl.RG,
-        gl.FLOAT,
-        rows.revisionTexels
-      );
-      this.#revLines = rows.revisionLines;
-    } else if (dirtyRev) {
-      const [lo, hi] = dirtyRev;
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        lo,
-        STATE_W,
-        hi - lo + 1,
-        gl.RG,
-        gl.FLOAT,
-        rows.revisionTexels.subarray(lo * STATE_W * 2, (hi + 1) * STATE_W * 2)
-      );
-    }
+    const revLines = rows.revisionLines;
+    this.#revTex = this.#floatLines(
+      gl,
+      this.#revTex,
+      this.#revLines,
+      revLines,
+      rows.revisionTexels,
+      dirtyRev,
+      2
+    );
+    this.#revLines = revLines;
   }
 
   /**
    * The sim cells in view, one draw each per pass: the solid pass in the opaque state after the
    * tiles and models, then the ghost pass, blended with no depth writes, after every opaque draw
    * of the frame (ruling S15: nothing opaque and 3D draws after this layer). Cull is off in both,
-   * as deck drew them: a constructing part's inner walls show above its floors.
+   * as deck drew them: a constructing part's inner walls show above its floors. The moved lot
+   * looks draw between the two, in the opaque state.
    */
   #drawSim(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
     this.#simDrawn = 0;
     this.#simTrianglesDrawn = 0;
     const programs = this.#simPrograms;
     if (!this.#simVisible || !programs || !this.#rowsTex || !this.#revTex) return;
-    if (this.#simCells.size === 0) return;
+    if (this.#simCells.size === 0 && this.#looksParts.length === 0) return;
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     const shown: [GpuSimCell, Float32Array][] = [];
     for (const c of this.#simCells.values()) {
@@ -1373,7 +1568,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#simDrawn++;
       this.#simTrianglesDrawn += c.triangles;
     }
-    if (shown.length === 0) return;
     const previewOpacity = this.#opts.runtime.simBuildings.previewOpacity;
     const draw = (p: SimProgram, c: GpuSimCell, m: Float32Array) => {
       gl.uniformMatrix4fv(p.u.u_matrix, false, m);
@@ -1392,9 +1586,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
     // Solid: complete parts, constructing parts below the cut. The preview draws only blended.
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    this.#useSim(gl, programs.solid, input, fogStart, fogEnd);
-    gl.uniform1f(programs.solid.u.u_preview, 0);
-    for (const [c, m] of shown) if (c.kind !== 'preview') draw(programs.solid, c, m);
+    if (shown.length) {
+      this.#useSim(gl, programs.solid, input, fogStart, fogEnd);
+      gl.uniform1f(programs.solid.u.u_preview, 0);
+      for (const [c, m] of shown) if (c.kind !== 'preview') draw(programs.solid, c, m);
+    }
+
+    this.#drawLooks(gl, input, programs.looks, fogStart, fogEnd);
+    if (shown.length === 0) return;
 
     // Ghost: depth test on, no depth writes, unsorted; deck's default blend.
     gl.depthMask(false);
@@ -1411,6 +1610,62 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  /**
+   * The moved lot looks (spec sec-looks), each part in view inside the draw distance: sand and
+   * slab flat with depth test and no depth write (as deck drew them), then the stalled floors,
+   * writing depth and pushed back by FLOOR_DEPTH_BIAS so deck's floor lines and slab edge, drawn
+   * after at the same height, win.
+   */
+  #drawLooks(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    p: SimProgram,
+    fogStart: number,
+    fogEnd: number
+  ): void {
+    if (this.#looksParts.length === 0 || !this.#recordsTex) return;
+    const shown: [GpuLooksPart, Float32Array][] = [];
+    for (const part of this.#looksParts) {
+      const m = this.#matrix(input, part.frame.tile);
+      if (cellInView(m, part.frame, fogEnd)) shown.push([part, m]);
+    }
+    if (shown.length === 0) return;
+    const u = p.u;
+    const looks = this.#simLook.looks;
+    this.#useSim(gl, p, input, fogStart, fogEnd);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.#recordsTex);
+    gl.uniform1i(u.u_records, 3);
+    gl.uniform1i(u.u_recordLookup, 4);
+    gl.uniform1f(u.u_zoom, this.#map!.getZoom());
+    gl.uniform1f(u.u_focalW, this.#centreW(input));
+    gl.uniform3fv(u.u_lookSand, looks.sand);
+    gl.uniform3fv(u.u_lookSandDot, looks.sandDot);
+    gl.uniform3fv(u.u_lookStalled, looks.stalled);
+    const draw = (pass: 0 | 1) => {
+      gl.uniform1f(u.u_lookPass, pass);
+      for (const [part, m] of shown) {
+        gl.uniformMatrix4fv(u.u_matrix, false, m);
+        gl.uniform2f(u.u_cellOrigin, part.frame.ox, part.frame.oy);
+        gl.uniform1f(u.u_cellScale, part.frame.scale);
+        gl.uniform1f(u.u_unitsPerM, part.unitsPerM);
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D, part.recordLookup);
+        gl.bindVertexArray(part.vao);
+        gl.drawElements(gl.TRIANGLES, part.indexCount, part.indexType, 0);
+      }
+    };
+    gl.disable(gl.BLEND);
+    gl.depthMask(false);
+    draw(0);
+    gl.depthMask(true);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(FLOOR_DEPTH_BIAS, FLOOR_DEPTH_BIAS);
+    draw(1);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(0, 0);
   }
 
   /** The frame's sim uniforms and textures for one program. */
@@ -1440,15 +1695,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform2f(u.u_fog, fogStart, fogEnd);
     gl.uniform1f(u.u_clockMs, sim.nowMs());
     const clock = sim.clock;
-    gl.uniform1f(u['timelapse.day'], clock.day);
-    gl.uniform1f(u['timelapse.ghostAlpha'], look.ghostAlpha);
-    gl.uniform1f(u['timelapse.dyingHoldDays'], DYING_HOLD_DAYS);
-    gl.uniform1f(u['timelapse.dyingFadeDays'], DYING_FADE_DAYS);
-    gl.uniform1f(u['timelapse.ftfM'], FTF_M);
-    gl.uniform3fv(u['timelapse.tintPlanning'], look.tints.planning);
-    gl.uniform3fv(u['timelapse.tintPermit'], look.tints.permit);
-    gl.uniform3fv(u['timelapse.tintReady'], look.tints.ready);
-    gl.uniform3fv(u['timelapse.tintDying'], look.tints.dying);
+    this.#setTimelapse(gl, u);
     gl.uniform1f(u['timelapse.aspect'], gl.drawingBufferWidth / gl.drawingBufferHeight);
     const pulse = clock.pulse;
     if (pulse) {

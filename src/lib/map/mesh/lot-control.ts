@@ -24,6 +24,7 @@ export interface ComposedLotState {
   clipM: number | null;
   model: ModelId | null; // the city layer's model
   modelHidden: boolean; // true when the sim layer has a view, or the city layer hid it
+  simView: boolean; // the sim layer set the view: lot days do not apply (texel R's TEXEL_SIM_VIEW)
 }
 
 export type ModelId = string & { readonly __model: unique symbol };
