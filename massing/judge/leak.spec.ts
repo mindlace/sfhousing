@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Column } from '../geom/massing';
 import { rngFor } from '../lib/rng';
 import { groupOf } from '../population/sample';
 import type { PartRecord } from '../parts/types';
@@ -7,6 +8,7 @@ import type { Strategy, StrategyInput } from '../strategies/types';
 import sample from '../test/sample.json';
 import { homesWanted, measureReal } from './fitted';
 import { foldsOf, type Fold } from './folds';
+import { hiddenReached, reachable } from './reach';
 import type { Library } from './library';
 
 const real = (sample as unknown as { buildings: RealBuilding[] }).buildings;
@@ -44,26 +46,30 @@ function populationOf(buildings: RealBuilding[]): Population {
 const copies = Array.from({ length: 240 }, (_, k) => copyOn(`Z${k}`, k));
 const pop = populationOf([...real, ...copies]);
 
-/**
- * Every string and every object reachable from a value, typed arrays read as numbers only. It
- * cannot see into closures (the floor-per-home draws keep their buildings in one): "refits floor
- * per home when the library changes" covers those, by planting extreme hidden buildings.
- */
-function reachable(root: unknown): { strings: Set<string>; objects: Set<object> } {
-  const strings = new Set<string>();
-  const objects = new Set<object>();
-  const stack: unknown[] = [root];
-  while (stack.length) {
-    const value = stack.pop();
-    if (typeof value === 'string') strings.add(value);
-    if (typeof value !== 'object' || value === null || objects.has(value)) continue;
-    objects.add(value);
-    if (ArrayBuffer.isView(value)) continue;
-    if (value instanceof Set || Array.isArray(value)) stack.push(...value);
-    else if (value instanceof Map) stack.push(...value.keys(), ...value.values());
-    else stack.push(...Object.values(value));
-  }
-  return { strings, objects };
+/** Two copies on blocks of groups 0 and 3, each the other's neighbour; a also has a kept one. */
+function neighbourPair(): [RealBuilding, RealBuilding] {
+  const blockIn = (group: number, from: number) => {
+    for (let k = from; ; k++) if (groupOf(`N${k}`) === group) return `N${k}`;
+  };
+  const a = copyOn(blockIn(0, 0), 3);
+  const b = copyOn(blockIn(3, 0), 4);
+  b.twinIds = ['TWIN001'];
+  const column = (x: number): Column => ({
+    rings: [
+      [
+        [x, -30],
+        [x + 8, -30],
+        [x + 8, -20],
+        [x, -20]
+      ]
+    ],
+    topM: 9
+  });
+  a.lot.neighbourLots = [b.id, 'TWIN001', 'KEPT001'];
+  a.lot.neighbours = { columns: [column(-30), column(-10), column(10)] };
+  b.lot.neighbourLots = [a.id];
+  b.lot.neighbours = { columns: [column(-30)] };
+  return [a, b];
 }
 
 describe('the folds and the leak rule', () => {
@@ -224,6 +230,31 @@ describe('the folds and the leak rule', () => {
       else expect(differ(roomy[g].library, crowded[g].library)).toBe(true);
       expect(differWhole(roomy[g].library, crowded[g].library)).toBe(g !== hiding);
     }
+  });
+
+  it('strips neighbours standing on hidden lots, twins included, and keeps the rest', () => {
+    const [a, b] = neighbourPair();
+    const pair = foldsOf(populationOf([...copies, a, b]));
+    const libraryOfA = pair[groupOf(b.lot.block)].library;
+    const seen = libraryOfA.buildings.find((x) => x.id === a.id)!;
+    expect(seen.lot.neighbourLots).not.toContain(b.id);
+    expect(seen.lot.neighbourLots).not.toContain(b.twinIds[0]);
+    expect(seen.lot.neighbourLots).toContain('KEPT001');
+    expect(seen.lot.neighbours.columns).toHaveLength(seen.lot.neighbourLots.length);
+    expect(hiddenReached(pair[groupOf(b.lot.block)])).toEqual({ ids: [], objects: 0 });
+  });
+
+  it('leaves a hidden building its own neighbours', () => {
+    const [a, b] = neighbourPair();
+    const pair = foldsOf(populationOf([...copies, a, b]));
+    const hiddenB = pair[groupOf(b.lot.block)].hidden.find((x) => x.id === b.id)!;
+    expect(hiddenB.lot.neighbourLots).toContain(a.id);
+  });
+
+  it('finds a planted hidden id', () => {
+    const fold = folds[0];
+    const planted = { ...fold, library: { ...fold.library, extra: fold.hidden[0].id } };
+    expect(hiddenReached(planted as Fold).ids).toEqual([fold.hidden[0].id]);
   });
 
   it('shows a strategy no hidden building', () => {

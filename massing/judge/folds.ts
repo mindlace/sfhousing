@@ -9,6 +9,14 @@ export interface Fold {
   hidden: readonly RealBuilding[];
 }
 
+/** Every id, lot id, outline id and twin id of the buildings: what a library must not reach. */
+export function hiddenLotsOf(hidden: readonly RealBuilding[]): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const b of hidden)
+    for (const id of [b.id, b.lot.id, b.lot.outlineId, ...b.twinIds]) ids.add(id);
+  return ids;
+}
+
 /** Five folds; a building whose group is not its block's throws. Every building is frozen. */
 export function foldsOf(pop: Population): Fold[] {
   freezeBuildings(pop.buildings);
@@ -17,9 +25,15 @@ export function foldsOf(pop: Population): Fold[] {
       throw new Error(
         `building ${b.id} is in group ${b.group}, its block ${b.lot.block}'s is ${groupOf(b.lot.block)}`
       );
-  return Array.from({ length: GROUPS }, (_, group) => ({
-    group: group as Fold['group'],
-    library: makeLibrary(pop.buildings.filter((b) => b.group !== group)),
-    hidden: Object.freeze(pop.buildings.filter((b) => b.group === group))
-  }));
+  return Array.from({ length: GROUPS }, (_, group) => {
+    const hidden = Object.freeze(pop.buildings.filter((b) => b.group === group));
+    return {
+      group: group as Fold['group'],
+      library: makeLibrary(
+        pop.buildings.filter((b) => b.group !== group),
+        { hiddenLots: hiddenLotsOf(hidden) }
+      ),
+      hidden
+    };
+  });
 }

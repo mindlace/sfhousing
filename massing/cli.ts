@@ -6,7 +6,8 @@ import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
 import { measuresKey } from './judge/measures-key';
 import { reportMarkdown } from './judge/report';
-import { runStrategy, type StrategyRun } from './judge/run';
+import { hiddenReached } from './judge/reach';
+import { foldsFor, runStrategy, type StrategyRun } from './judge/run';
 import { scoreRun, type StrategyScore } from './judge/score';
 import { rasterize } from './geom/grid';
 import { simplifyToDetail } from './geom/massing';
@@ -151,6 +152,20 @@ async function score(flags: string[]): Promise<number> {
   const pop = loadPopulation(
     massingCacheDir(),
     populationKey(readLock(LOCK_PATH), POPULATION_RULES_VERSION)
+  );
+  const reachStarted = performance.now();
+  const reached = foldsFor(pop).map(hiddenReached);
+  const reachedIds = reached.flatMap((r) => r.ids);
+  if (reachedIds.length || reached.some((r) => r.objects))
+    throw new CannotRun(
+      `a library reaches a hidden building: ${reachedIds.slice(0, 10).join(' ')}` +
+        ` (${reached.reduce((n, r) => n + r.objects, 0)} objects)`
+    );
+  console.error(
+    `reach: no hidden building is reachable from any library (${(
+      (performance.now() - reachStarted) /
+      1000
+    ).toFixed(1)} s)`
   );
   const runsDir = join(massingCacheDir(), 'runs', `${pop.key}-${measuresKey()}-${seed}`);
   const scores = chosen.map((strategy) => {

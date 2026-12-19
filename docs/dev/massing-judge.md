@@ -117,6 +117,10 @@ The judge's own failures on the simulated side (a guard's geometry throwing on o
   - A part stands within what it stands on, which carries it when it rises. A stepped top comes only from the source. Then the height field (the taller part takes shared ground, the earlier on a tie), one solid per column from the ground, `cleanSolids`; the floor held is counted from those columns' polygons (`groundPolygons`: `polygons`, and only when clipper leaves a ring it cannot place, that ring or a hole no outline holds dropped). Sources: the source and every building a part came from.
 - A run file holds `{ run, score }`, typed arrays as plain arrays.
 
+## Honest grading
+
+- **A library cannot reach a hidden building.** Library buildings lose neighbours on hidden lots before anything is fitted (`makeLibrary`'s `hiddenLots`, `withoutHiddenNeighbours`; `foldsOf` passes `hiddenLotsOf(hidden)`: every id, lot id, outline id and twin id). In the real population 26 sample buildings hidden in one fold were neighbours of another fold's library lots. `score` walks every library on the real population first (`hiddenReached` in `judge/reach.ts`) and stops, `CannotRun`, naming the first ten ids, when any hidden id or object is reachable. A hidden building keeps its own neighbours.
+
 ## Parts
 
 `massing/parts/` cuts a building's 1 m raster into parts by what they do (`cutParts(grid, lot, homes = 0)`), in floor voxels (a cell's stories), so the built parts partition `gridFloorAreaM2` exactly; `voxelPart[cell × maxStories + story]` names each voxel's part, −1 where nothing is built. Part ids are an `Int16Array`: a cut that would hold more than 32,767 parts throws (`MAX_PARTS`; the sample's most is 43). Real and simulated buildings take the same cut, inside `measureBuilding`. The rules (`PART_RULES`, `rules.ts`) were set by looking at group 0's library (groups 1 to 4) only, by picture sheets and the shares below, then frozen; a rule is code, so it is not refitted per fold. The files: `state.ts` (the front distance, voxels and drafts the stages share), `levels.ts` (base, towers, stepped tops), `plan.ts` (deep blocks, bars, wings), `ground.ts` (courts, rear yards), `finish.ts` (sizes, joins, change), `raster.ts` (cell-set helpers), `cut.ts` (the order).
@@ -366,8 +370,6 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 
 What holds the strategies today by convention, not by code; read before writing the next one.
 
-- **The leak rule is a convention.** A strategy gets only `{lot, homes, seed, library}`, and `leak.spec.ts` proves no hidden building is reachable from the library (`reachable(input.library)`), but only on synthetic copies, which have no neighbours across groups.
-- **Library buildings' neighbours can be hidden buildings.** In the real population 26 sample buildings hidden in one fold are neighbours of another fold's library lots (`lot.neighbours`, `neighbourLots`): 0200014 (group 0) has 0199022 (group 3) beside it, and 7551102 and 7550102 are each other's (final review, read-only load of `a56acd89…`). A strategy that reads neighbours' shapes from library buildings needs the leak spec's walk run on the real population first.
 - **Nothing stops an import.** A strategy can import `population/build`, `judge/folds` or the committed sample; `boundary.spec.ts` checks only imports from outside `massing/`.
 - **Giving nothing can raise a score.** A lot a strategy returns nothing for is dropped from both sides (the real one too), so a strategy that gives up on hard lots scores better; only the report's "Gave nothing" count shows it.
 - **Three specs pin the list to four ids**: `refit.spec.ts:62`, `pieces.spec.ts:59`, `parts-growth.spec.ts:175` each expect `STRATEGIES` to be exactly `today`, `refit`, `pieces`, `parts`; a fifth strategy is one function, one registry line and these three edits.
