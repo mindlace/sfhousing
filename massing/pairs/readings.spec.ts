@@ -1,11 +1,13 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CannotRun } from '../lib/cannot-run';
 import { judgedPathFor, keepJudged, readJudged, type JudgedFile } from './judged';
 import {
   judgeWrong,
+  pairsDigest,
+  setIdentity,
   parseReading,
   readerReportLines,
   readerReport,
@@ -119,6 +121,14 @@ describe('reading a reader’s file', () => {
     expect(messageOf(() => parseReading(allLeft + 'what is this\n', set))).toMatch(/what is this/);
   });
 
+  it('refuses control characters and a cue or reason that is too long', () => {
+    const bad = (line: string) => messageOf(() => parseReading(allBut('pair-1') + line, set));
+    expect(bad('pair-1: left [shape] a\u001b[2Jb\n')).toMatch(/control/);
+    expect(bad(`pair-1: left [${'c'.repeat(61)}] ok\n`)).toMatch(/pair-1/);
+    expect(bad(`pair-1: left [c] ${'r'.repeat(201)}\n`)).toMatch(/pair-1/);
+    expect(bad(`pair-1: left [${'c'.repeat(60)}] ${'r'.repeat(200)}\r\n`)).toBe('');
+  });
+
   it('gives a reader nothing of the answer key in what it writes', () => {
     const picks = parseReading(allLeft, set);
     const text = JSON.stringify(picks);
@@ -132,7 +142,8 @@ describe('reading a reader’s file', () => {
 
 describe('holding a reading as a file', () => {
   const reading = (reader = 'sonnet'): Reading => ({
-    set: 'x',
+    set: setIdentity(setFile),
+    pairsDigest: pairsDigest(set),
     reader,
     model: 'claude-x',
     read: '2026-12-18T00:00:00.000Z',
@@ -140,12 +151,54 @@ describe('holding a reading as a file', () => {
   });
 
   it('names the file under the spot folder by set and reader, whatever folder the set is in', () => {
+    const folder = basename(setDir);
     expect(readingPath(setFile, 'sonnet')).toBe(
-      join(SPOT_DIR, '2026-12-18-building-boxes.reading-sonnet.json')
+      join(SPOT_DIR, `${folder}-2026-12-18-building-boxes.reading-sonnet.json`)
     );
     expect(readingPath(setFile, 'sonnet', '/x')).toBe(
-      join('/x', '2026-12-18-building-boxes.reading-sonnet.json')
+      join('/x', `${folder}-2026-12-18-building-boxes.reading-sonnet.json`)
     );
+  });
+
+  it('keeps readings of two sets of one name in two folders apart', () => {
+    const root = tempDir();
+    const make = (folder: string, seed: number): { file: string; picks: PicksFile } => {
+      const file = newPicksPath(join(root, folder), '2026-12-18');
+      const picks: PicksFile = {
+        ...set,
+        pairs: selectPairs([runs[1]], pop, seed, { byBand: SHEET_BY_BAND })
+      };
+      writePicks(file, picks);
+      return { file, picks };
+    };
+    const first = make('picks', 1);
+    const second = make('spot', 2);
+    expect(first.picks.pairs.map((p) => p.realDigest)).not.toEqual(
+      second.picks.pairs.map((p) => p.realDigest)
+    );
+    const dir = tempDir();
+    const reading = (of: { file: string; picks: PicksFile }): Reading => ({
+      set: setIdentity(of.file),
+      pairsDigest: pairsDigest(of.picks),
+      reader: 'sonnet',
+      model: null,
+      read: '2026-12-18T00:00:00.000Z',
+      picks: parseReading(
+        lines(() => 'left [shape] a reason'),
+        of.picks
+      )
+    });
+    const one = writeReading(first.file, reading(first), dir);
+    const two = writeReading(second.file, reading(second), dir);
+    expect(one).not.toBe(two);
+    expect(readReading(first.file, 'sonnet', dir).set).toBe('picks/2026-12-18-building-boxes.json');
+    expect(readReading(second.file, 'sonnet', dir).set).toBe('spot/2026-12-18-building-boxes.json');
+    // a reading of one set is refused against the other, naming both
+    expect(() => writeReading(second.file, reading(first), dir)).toThrow(
+      /picks\/2026-12-18-building-boxes.json, not of spot\/2026-12-18-building-boxes.json/
+    );
+    renameSync(one, readingPath(second.file, 'other', dir));
+    expect(() => readReading(second.file, 'other', dir)).toThrow(/not of spot\//);
   });
 
   it('writes once, reads back, and refuses an existing file or a bad reader name', () => {
@@ -172,6 +225,13 @@ describe('the reader against the judge', () => {
     const report = readerReport(set, judged, readingWith('flat faces', three));
     expect(report.leads).toEqual([{ cue: 'flat faces', pairs: three }]);
     expect(report.cues.find((c) => c.cue === 'flat faces')?.pairs).toEqual(three);
+  });
+
+  it('groups a cue however it is cased', () => {
+    const three = wrongPairs.slice(0, 3);
+    const picks = readingWith('Flat faces', three);
+    picks.find((p) => p.pair === three[1])!.cue = 'flat FACES';
+    expect(readerReport(set, judged, picks).leads).toEqual([{ cue: 'Flat faces', pairs: three }]);
   });
 
   it('gives no lead for two pairs, nor for pairs the reader got wrong or the judge got right', () => {

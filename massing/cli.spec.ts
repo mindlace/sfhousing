@@ -189,6 +189,19 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('exits 2 for --new with a --file that exists', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const dir = mkdtempSync(join(tmpdir(), 'massing-set-'));
+    try {
+      const file = join(dir, 'set.json');
+      writeFileSync(file, '{}');
+      expect(await main(['pairs', '--new', '--file', file])).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('do not go with');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('names the strategy and its run file when a run is missing', () => {
     const dir = mkdtempSync(join(tmpdir(), 'massing-runs-'));
     try {

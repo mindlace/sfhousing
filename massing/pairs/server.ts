@@ -295,7 +295,7 @@ function drawingsOf(pair: Pair, state: PairsState): { real: string; simulated: s
 const sidesOf = (pair: Pair, drawn: { real: string; simulated: string }): [string, string] =>
   pair.realSide === 'left' ? [drawn.real, drawn.simulated] : [drawn.simulated, drawn.real];
 
-const STALE = 'The picks file no longer matches the runs. Stop the command and start it again.';
+const STALE = 'The picks file no longer matches its shapes. Stop the command and start it again.';
 
 function pairPage(picks: PicksFile, index: number, state: PairsState, back: boolean) {
   const pair = picks.pairs[index];
@@ -366,7 +366,8 @@ function revealPage(picks: PicksFile, state: PairsState) {
         `<p>Share fooled per strategy: picked the made building, can’t tell as half.</p>\n` +
         `<table>\n<thead><tr><th>Strategy</th><th>Fooled</th><th>Pairs</th></tr></thead>\n` +
         `<tbody>\n${summary}\n</tbody>\n</table>\n` +
-        `<table>\n<thead><tr><th>Pair</th><th>Left</th><th>Right</th><th>Your pick</th><th>Why</th>` +
+        `<table>\n<thead><tr><th>Pair</th><th>Left</th><th>Right</th><th>Your pick</th>` +
+        `<th>Why</th>` +
         `<th>Real</th><th>Strategy</th><th>Lot</th><th>Neighbourhood</th></tr></thead>\n` +
         `<tbody>\n${rows}\n</tbody>\n</table>`
     )

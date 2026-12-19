@@ -36,6 +36,7 @@ import {
   keepRejudged,
   openPicksKept,
   readJudged,
+  type JudgedFile,
   treeJudgedPath
 } from './pairs/judged';
 import {
@@ -49,11 +50,13 @@ import {
   type PairsState
 } from './pairs/server';
 import {
+  pairsDigest,
   parseReading,
   partnerReading,
   readerReport,
   readerReportLines,
   readReading,
+  setIdentity,
   writeReading
 } from './pairs/readings';
 import { SHEET_BY_BAND } from './pairs/select';
@@ -429,13 +432,19 @@ async function pairs(flags: string[]): Promise<number> {
     console.error(`--strategies and --per-strategy go with --new\n${USAGE}`);
     return 2;
   }
+  if (file && existsSync(file) && (fresh || strategyIds || perStrategy !== undefined)) {
+    console.error(
+      `--new, --strategies and --per-strategy do not go with a --file that exists\n${USAGE}`
+    );
+    return 2;
+  }
   const made = new Date().toISOString().slice(0, 10);
   const sets = picksSets(PICKS_DIR);
   if (!file && !fresh && sets.length) file = sets[sets.length - 1];
   if (file && existsSync(file)) {
     // a set that exists opens from its judged file: no population and no run file
     const picks = readPicks(file);
-    const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
+    const judged = keptJudged(file, picks);
     return await servePicks(file, picks, port, {
       file,
       formsOf: formsFromJudged(judged),
@@ -499,6 +508,14 @@ async function servePicks(
   return new Promise<number>(() => {});
 }
 
+/** A set's judged file for the tree's measures; a set with none names the command that makes it. */
+function keptJudged(file: string, picks: ReturnType<typeof readPicks>): JudgedFile {
+  const path = treeJudgedPath(file, measuresKey());
+  if (!existsSync(path))
+    throw new CannotRun(`no judged file for ${basename(file)}: run pairs keep --file ${file}`);
+  return readJudged(path, picks, file);
+}
+
 /** A set named by path, or by its file name in the spot or picks folder. */
 function findSet(name: string): string {
   for (const candidate of [resolve(name), join(SPOT_DIR, name), join(PICKS_DIR, name)])
@@ -541,7 +558,8 @@ function spotReading(sub: 'take' | 'leads', rest: string[], usage: string): numb
   if (sub === 'take') {
     if (!existsSync(files[0])) throw new CannotRun(`no reading file at ${files[0]}`);
     const path = writeReading(file, {
-      set: basename(file),
+      set: setIdentity(file),
+      pairsDigest: pairsDigest(picks),
       reader,
       model: model ?? null,
       read: new Date().toISOString(),
@@ -550,7 +568,7 @@ function spotReading(sub: 'take' | 'leads', rest: string[], usage: string): numb
     console.log(`the reading is kept in ${path}`);
     return 0;
   }
-  const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
+  const judged = keptJudged(file, picks);
   const partner = reader === 'partner';
   if (partner && picks.picks.length === 0) throw new CannotRun(`${basename(file)} holds no picks`);
   const report = readerReport(
@@ -573,7 +591,7 @@ async function spot(flags: string[]): Promise<number> {
     `spot takes: sheet <strategy> [--group <g>] | pictures <set> | ` +
     `take <set> --reader <name> [--model <id>] <file> | leads <set> --reader <name|partner>\n${USAGE}`;
   const render = async (file: string, picks: ReturnType<typeof readPicks>): Promise<void> => {
-    const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
+    const judged = keptJudged(file, picks);
     const folder = spotPicturesDir(file);
     const renderer = await chromiumRenderer();
     try {
