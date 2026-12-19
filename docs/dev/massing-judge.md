@@ -639,9 +639,25 @@ The join rule, a builder's call (`geom/rings.ts`, `inflateOpen`): an open path i
 
 A control, not a strategy: `roundTripStrategy(pop, stage)` in `massing/proof/control.ts` reads each hidden building with `layoutOf`, builds the layout on that building's own lot (`buildLayout`, unmirrored), turns the prisms to solids (`volumeColumns`, `prismsToSolids`), tidies them with `cleanSolids` and sends them down the plain path like `copyStrategy`. Its source is the hidden building itself, so it is never in `STRATEGIES`; `massing/proof/` is outside the strategy import guard, `massing/layout/` stays inside it. The strategy keeps a tally (`roundTripTally`): lots built, parts dropped (and lots dropping), enclosed courts left uncut, empty outlines, outline fallbacks (copies built as their box), lots whose rear-yard check was skipped (no rear side), and rear yards or courts whose open ground came out under 90% of what the layout names.
 
-`roundTripGate(roundTrip, refit)` passes when the round trip's overall telling apart is under `ROUND_TRIP_BAR` (0.60) and under refit's estimate in every size band; the scores must be of the same groups (`sameGroups` throws otherwise). The `pieces` stage throws `CannotRun` until Task 35. The recorded run is not yet in this document.
+`roundTripGate(roundTrip, refit)` passes when the round trip's overall telling apart is under `ROUND_TRIP_BAR` (0.60) and under refit's estimate in every size band; the scores must be of the same groups (`sameGroups` throws otherwise). The `pieces` stage throws `CannotRun` until Task 35.
 
 Measured on the tree at the layout's fifth fix round (a scratch run of `roundTripRun(pop, 'volume')`, all five groups, 4,448 lots, not the recorded run): 0.566 overall; by band 0.588, 0.574, 0.561 and 0.541, against refit's 0.79, 0.77, 0.69 and 0.64. 7 lots dropped a part, and 7 outlines of under 1 m² were not built. The causes it had at 0.74: upper parts standing on their first story, which the shared tidy dropped as floating; parts of several heights built at one; outlines simplified at 1 m; repeats laid evenly.
+
+#### The round trip, scored
+
+`npx tsx massing/cli.ts roundtrip` at `fe0d1d882`, 2026-12-19, five groups, 3 min 32 s; refit's stored seed-0 run scored again in the same process:
+
+| Band               | Round trip | Refit |
+| ------------------ | ---------: | ----: |
+| All bands          |       0.57 |  0.72 |
+| under 500 m²       |       0.59 |  0.79 |
+| 500 to 3,000 m²    |       0.57 |  0.77 |
+| 3,000 to 10,000 m² |       0.56 |  0.69 |
+| 10,000 m² or more  |       0.54 |  0.64 |
+
+4,448 lots built, none empty, thrown or invalid; 7 lots dropped a part, 7 outlines under 1 m² not built, 4 outline fallbacks, 186 rear-yard checks skipped (no rear side), 60 open grounds under 90% of the layout's. The gate passes: under 0.60 overall and under refit in every band.
+
+What it shows and does not: with outlines at 0.25 m and steps, a layout is close to the building itself written in side coordinates, so the round trip shows that the reading and the builder lose little the judge sees (copies score 0.50; the first run, at `5ffe07fdc`, scored 0.74 with the causes above). It says little about a layout built on another lot. Across lots of one size band (4,000 builds) 40% keep 80 to 120% of the source's floor (63.8% when the target's area is within 0.8 to 1.25 of the source's) and the worst tenth keep under 0.31: depths and outlines are kept in metres and are clipped on a smaller lot, and a side is chosen without regard to its length. That is the strategy's work (fitting to homes, choosing the source).
 
 ## Before adding a strategy
 
