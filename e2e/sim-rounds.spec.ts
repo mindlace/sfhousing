@@ -232,7 +232,10 @@ test('a project waiting for an award shows where it stands', async ({ page, isMo
     const f = (window as FzpWin).__sfhFzp!;
     return f.day > f.asOf && (window as Win).__sfhMap?.timelineSnapshot()?.day === f.day;
   });
-  await tapProject(page, isMobile, WAITING_ID, at, { nudge: true });
+  // Not yet built, the project is a ghost inside the lot's standing building (57 m, there until
+  // construction), drawn with depth: it picks only where it shows past that roof, a few metres in
+  // from the lot's edge, so the tap searches out from the label point.
+  await tapProject(page, isMobile, WAITING_ID, at, { search: 32 });
 
   const card = page.getByRole('region', { name: WAITING_LABEL, exact: true });
   await expect(card).toBeVisible();

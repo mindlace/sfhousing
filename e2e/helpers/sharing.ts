@@ -158,36 +158,57 @@ export async function projectToPage(page: Page, lngLat: LngLat): Promise<[number
  * installed, the part not yet drawn at the playhead's day and a sheet over the map. Tap once: in
  * the simulation a miss is not idempotent (it selects the lot's plan, and on a phone that sheet covers the
  * map), so a retried tap after a miss can never land. With `nudge`, each candidate also tries a
- * few pixels outwards from the map's centre, past a taller neighbour's roof leaning over it.
+ * few pixels outwards from the map's centre, past a taller neighbour's roof leaning over it. With
+ * `search` (pixels), each candidate also tries points on eight rays out to that distance, nearest
+ * first, every 4 px: the mesh draws a ghost with depth against the buildings, so a project waiting
+ * on a lot whose building still stands picks only where it shows past that building's roof.
  */
 export async function waitProjectAt(
   page: Page,
   projectId: string,
   candidates: LngLat[],
-  opts: { nudge?: boolean } = {}
+  opts: { nudge?: boolean; search?: number } = {}
 ): Promise<[number, number]> {
   const handle = await page.waitForFunction(
-    ([id, lls, nudge]) => {
+    ([id, lls, nudge, search]) => {
       const debug = (window as Win).__sfhMap;
       const map = debug?.map;
       if (!debug || !map) return null;
       const canvas = map.getCanvas();
       const r = canvas.getBoundingClientRect();
+      // The offsets each candidate tries, in order: itself, the nudges, then the search's rays.
+      const offsets = (out: number): [number, number][] => {
+        const o: [number, number][] = [[0, 0]];
+        if (nudge) for (const step of [4, 8, 12]) o.push([out * step, 0]);
+        for (let d = 4; d <= search; d += 4)
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+            [1, 1],
+            [-1, 1],
+            [1, -1],
+            [-1, -1]
+          ])
+            o.push([dx * d, dy * d]);
+        return o;
+      };
       for (const ll of lls) {
         const p = map.project(ll);
-        const out = Math.sign(p.x - r.width / 2);
-        for (const step of nudge ? [0, 4, 8, 12] : [0]) {
-          const x = p.x + out * step;
-          if (x < 0 || x >= r.width || p.y < 0 || p.y >= r.height) continue;
-          const point: [number, number] = [r.left + x, r.top + p.y];
+        for (const [dx, dy] of offsets(Math.sign(p.x - r.width / 2))) {
+          const x = p.x + dx;
+          const y = p.y + dy;
+          if (x < 0 || x >= r.width || y < 0 || y >= r.height) continue;
+          const point: [number, number] = [r.left + x, r.top + y];
           if (document.elementFromPoint(point[0], point[1]) !== canvas) continue;
-          const hit = debug.timelinePartAt(x, p.y)?.projectId;
+          const hit = debug.timelinePartAt(x, y)?.projectId;
           if (hit === id || hit?.startsWith(`${id}:phase:`)) return point;
         }
       }
       return null;
     },
-    [projectId, candidates, opts.nudge ?? false] as const
+    [projectId, candidates, opts.nudge ?? false, opts.search ?? 0] as const
   );
   return (await handle.jsonValue())!;
 }
@@ -198,7 +219,7 @@ export async function tapProject(
   isMobile: boolean,
   projectId: string,
   at: LngLat,
-  opts: { nudge?: boolean } = {}
+  opts: { nudge?: boolean; search?: number } = {}
 ): Promise<void> {
   const point = await waitProjectAt(page, projectId, [at], opts);
   if (isMobile) await page.touchscreen.tap(point[0], point[1]);
