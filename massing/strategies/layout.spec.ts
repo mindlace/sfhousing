@@ -466,7 +466,8 @@ describe('version 3, fix round 1', () => {
       const { order: all, kept: rest } = candidateOrder(input)!;
       const keptOne = all.find((c) => c.source.id === d.source)!;
       const seat = placeCandidate(keptOne, rest, input, labelSides(input.lot), null);
-      expect(sliversOf(volumeColumns(seat.built.prisms)), b.id).toBe(0);
+      expect(sliversOf(seat.columns), b.id).toBe(0);
+      expect(seat.columns).toEqual(volumeColumns(seat.built.prisms));
     }
   });
 

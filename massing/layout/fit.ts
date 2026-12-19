@@ -25,7 +25,8 @@ import {
   spansOf,
   volumeColumns,
   type BuildOptions,
-  type Built
+  type Built,
+  type Prism
 } from './build';
 import { band as bandOn } from './operators';
 import { distanceToPath, sideKey } from './sides-ref';
@@ -111,6 +112,8 @@ export interface Fitted {
   clampedParts: number;
   /** Polygons of the built columns dropped as slivers (an opening by SLIVER_OPENING_M erases). */
   slivers: number;
+  /** The kept build's columns (`volumeColumns` of `built.prisms`), as the floor was counted. */
+  columns: Prism[];
   /** Builds the fit made, the first included. */
   builds: number;
   /** True when the fit stopped at its build budget (FIT_BUILDS); it is then spent. */
@@ -435,13 +438,13 @@ export function fitHomes(
   const evaluate = (
     candidate: Layout,
     clean = true
-  ): { layout: Layout; built: Built; floorM2: number; slivers: number } => {
+  ): { layout: Layout; built: Built; floorM2: number; slivers: number; columns: Prism[] } => {
     if (builds >= budget) throw outOfBuilds;
     builds++;
     const built = buildLayout(candidate, lot, buildOpts);
     const columns = volumeColumns(built.prisms);
     const floorM2 = floorOfColumns(columns);
-    if (!clean) return { layout: candidate, built, floorM2, slivers: 0 };
+    if (!clean) return { layout: candidate, built, floorM2, slivers: 0, columns };
     const thin: { polygon: Ring[]; topM: number }[] = [];
     for (const column of columns) {
       for (const polygon of polygons(column.rings)) {
@@ -449,7 +452,7 @@ export function fitHomes(
           thin.push({ polygon, topM: column.topM });
       }
     }
-    if (!thin.length) return { layout: candidate, built, floorM2, slivers: 0 };
+    if (!thin.length) return { layout: candidate, built, floorM2, slivers: 0, columns };
     const prisms = built.prisms
       .map((p) => {
         const over = thin.filter((t) => p.topM >= t.topM - 1e-6).map((t) => t.polygon);
@@ -462,7 +465,13 @@ export function fitHomes(
       prisms,
       floorM2: left.reduce((sum, c) => sum + (area(c.rings) * c.topM) / STORY_M, 0)
     };
-    return { layout: candidate, built: kept, floorM2: floorOfColumns(left), slivers: thin.length };
+    return {
+      layout: candidate,
+      built: kept,
+      floorM2: floorOfColumns(left),
+      slivers: thin.length,
+      columns: left
+    };
   };
   // a part above the peak is lowered to it, its steps with it (none on a building's own lot,
   // whose peak is its tallest story)
@@ -986,6 +995,7 @@ export function fitHomes(
     spent: stopped || !isClose(state.floorM2),
     clampedParts,
     slivers: state.slivers,
+    columns: state.columns,
     builds,
     outOfBuilds: stopped
   };

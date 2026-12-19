@@ -232,8 +232,12 @@ export function footprintShare(columns: readonly Prism[], source: RealBuilding):
   return own > 0 ? built / own : 0;
 }
 
-/** The columns a build hands the judge: its prisms or the street bar's, as columns. */
+/**
+ * The columns a build hands the judge: the fit's own (`Fitted.columns`, counted once), or, when
+ * the build has no prism, the street bar's as prisms from the ground.
+ */
 function columnsOf(fitted: Fitted, lot: Lot): { columns: Prism[]; fallback: boolean } {
+  if (fitted.built.prisms.length) return { columns: fitted.columns, fallback: false };
   const { prisms, fallback } = volumeOrFallback(fitted.built, lot);
   return { columns: volumeColumns(prisms), fallback };
 }
@@ -270,7 +274,8 @@ interface Seat {
   seated: Fitted;
   columns: Prism[];
   share: number;
-  mesh: ModelMesh;
+  /** Made only for a candidate tested for a copy or kept. */
+  mesh: ModelMesh | null;
   /** Null until the copy test is run: it runs only on a candidate that would be kept. */
   copy: CopyReading | null;
 }
@@ -314,8 +319,9 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
   const lot = labelSides(input.lot);
   const wanted = floorWanted(input);
   const bands = input.library.floorPerHomeBands;
+  const meshOf = (seat: Seat): ModelMesh => (seat.mesh ??= meshOfColumns(seat.columns, input.lot));
   const readingOf = (seat: Seat): CopyReading =>
-    (seat.copy ??= copyOfSource(seat.mesh, seat.candidate.source, input));
+    (seat.copy ??= copyOfSource(meshOf(seat), seat.candidate.source, input));
   const inside: Seat[] = [];
   let chosen: { seat: Seat; keptBy: KeptBy } | null = null;
   let tried = 0;
@@ -325,13 +331,12 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     pickSeated ??= seated;
     tried++;
     if (!seated.built.prisms.length || !insideRange(seated.floorM2, input.homes, bands)) continue;
-    const { columns } = columnsOf(seated, input.lot);
     const seat: Seat = {
       candidate,
       seated,
-      columns,
-      share: footprintShare(columns, candidate.source),
-      mesh: meshOfColumns(columns, input.lot),
+      columns: seated.columns,
+      share: footprintShare(seated.columns, candidate.source),
+      mesh: null,
       copy: null
     };
     inside.push(seat);
@@ -349,7 +354,8 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
   let mesh: ModelMesh;
   let share: number;
   if (chosen) {
-    ({ candidate, seated: fitted, columns, share, mesh } = chosen.seat);
+    ({ candidate, seated: fitted, columns, share } = chosen.seat);
+    mesh = meshOf(chosen.seat);
     range = floorRangeFor(fitted.floorM2, input.homes, bands);
   } else {
     range = floorRangeFor(pickSeated!.floorM2, input.homes, bands);
