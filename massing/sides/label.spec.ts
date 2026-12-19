@@ -3,7 +3,16 @@ import type { Lot } from '../population/types';
 import {
   bentLot,
   bumpLot,
+  arcLot,
   chamferedNarrowLot,
+  diagonalThroughLot,
+  flaggedWallLot,
+  joggedWallLot,
+  nearlyStraightFrontLot,
+  partStreetFrontLot,
+  shortFlaggedPieceLot,
+  smallCornerLot,
+  splitStreetLot,
   islandLot,
   narrowCornerLot,
   tabLot,
@@ -163,6 +172,121 @@ describe('labelSides', () => {
   });
 });
 
+/** Each side as `label[edges]`, in the order labelSides lists them. */
+const brief = (fixture: Parameters<typeof lotOf>[0]): string[] =>
+  labelSides(lotOf(fixture)).sides.map((s) => `${s.label}[${s.edges.join(',')}]`);
+const pattern = (fixture: Parameters<typeof lotOf>[0]) => patternOf(labelSides(lotOf(fixture)));
+
+describe('labelSides on the probe list', () => {
+  it('labels the corners: 20 by 30, 7.6 by 30.5, 6 by 6, chamfered with the chamfer open', () => {
+    for (const fixture of [smallCornerLot(), narrowCornerLot(), tinyCornerLot()]) {
+      expect(brief(fixture), fixture.id).toEqual(['street[0]', 'side[1]', 'rear[2]', 'street[3]']);
+      expect(pattern(fixture), fixture.id).toBe('corner');
+    }
+    expect(brief(chamferedNarrowLot(false))).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'street[3]',
+      'side[4]'
+    ]);
+    expect(pattern(chamferedNarrowLot(false))).toBe('corner');
+  });
+
+  it('labels a through lot, a triangle and the 60 and 90 degree arcs', () => {
+    expect(brief(throughLot())).toEqual(['street[0]', 'side[1]', 'street[2]', 'side[3]']);
+    expect(brief(flatironLot())).toEqual(['street[0]', 'side[1]', 'rear[2]']);
+    for (const degrees of [60, 90]) {
+      const streets = labelSides(lotOf(arcLot(degrees))).sides.filter((s) => s.label === 'street');
+      expect(streets, `${degrees}`).toHaveLength(1);
+      expect(streets[0].edges, `${degrees}`).toHaveLength(12);
+      expect(pattern(arcLot(degrees)), `${degrees}`).toBe('curved');
+    }
+  });
+
+  it('keeps a street split in collinear flagged pieces one side', () => {
+    expect(brief(splitStreetLot())).toEqual(['street[0,1,2,3]', 'side[4]', 'rear[5]', 'side[6]']);
+    expect(brief(gappedStreetLot())[0]).toBe('street[0,1,2]');
+  });
+});
+
+describe('labelSides cuts where the street flag changes', () => {
+  it('keeps the flag of each piece of a straight front flagged for part of it', () => {
+    for (const flaggedM of [5, 8, 15]) {
+      const front = partStreetFrontLot(flaggedM);
+      expect(brief(front), front.id).toEqual([
+        'street[0]',
+        'side[1]',
+        'side[2]',
+        'rear[3]',
+        'side[4]'
+      ]);
+      expect(labelSides(lotOf(front)).sides[1].role, front.id).toBe('front');
+      expect(pattern(front), front.id).toBe('mid-block');
+    }
+  });
+
+  it('makes a flagged piece of a nearly straight run a street side of its own', () => {
+    expect(brief(nearlyStraightFrontLot())).toEqual([
+      'side[0]',
+      'street[1]',
+      'side[2]',
+      'side[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+    expect(labelSides(lotOf(nearlyStraightFrontLot())).sides[1].role).toBe('front');
+    expect(brief(flaggedWallLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'side[3]',
+      'street[4]'
+    ]);
+    expect(pattern(flaggedWallLot())).toBe('corner');
+  });
+
+  it('makes a flagged piece a street side only from 2 m', () => {
+    expect(brief(shortFlaggedPieceLot(1.5))).toEqual([
+      'street[0]',
+      'side[1,2,3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+    expect(pattern(shortFlaggedPieceLot(1.5))).toBe('mid-block');
+    expect(brief(shortFlaggedPieceLot(2.5))).toEqual([
+      'street[0]',
+      'side[1]',
+      'street[2]',
+      'side[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+    expect(pattern(shortFlaggedPieceLot(2.5))).toBe('corner');
+  });
+});
+
+describe('labelSides finds the rear', () => {
+  it('gives a side running from one street to another no rear', () => {
+    expect(brief(diagonalThroughLot())).toEqual(['street[0]', 'side[1]', 'street[2]', 'side[3]']);
+    expect(pattern(diagonalThroughLot())).toBe('through');
+    expect(brief(cornerLot())).toContain('rear[2]');
+  });
+
+  it('does not take a short jog in a side wall for the rear', () => {
+    expect(brief(joggedWallLot(1))).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'side[3]',
+      'side[4]',
+      'side[5]'
+    ]);
+    expect(SIDES.wallJogM).toBe(3);
+    expect(brief(joggedWallLot(3.5))).toContain('rear[4]');
+  });
+});
+
 /** Each side as its label, role and the edges it holds, named by their end points. */
 function describeSides(lot: Lot): string[] {
   const edgeKey = (k: number): string => {
@@ -204,6 +328,19 @@ describe('labelSides does not depend on the ring', () => {
     lotOf(steppedFrontLot(0.2)),
     lotOf(steppedFrontLot(1)),
     lotOf(sCurveLot()),
+    lotOf(smallCornerLot()),
+    lotOf(chamferedNarrowLot(false)),
+    lotOf(arcLot(60)),
+    lotOf(splitStreetLot()),
+    lotOf(partStreetFrontLot(8)),
+    lotOf(partStreetFrontLot(15)),
+    lotOf(nearlyStraightFrontLot()),
+    lotOf(flaggedWallLot()),
+    lotOf(shortFlaggedPieceLot(1.5)),
+    lotOf(shortFlaggedPieceLot(2.5)),
+    lotOf(diagonalThroughLot()),
+    lotOf(joggedWallLot(1)),
+    lotOf(joggedWallLot(3.5)),
     fallbackLot(),
     repeatedPointLot()
   ];

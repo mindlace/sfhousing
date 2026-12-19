@@ -4,6 +4,14 @@ import { pointInRing } from '../geom/rings';
 import {
   arcLot,
   bentLot,
+  diagonalThroughLot,
+  flaggedWallLot,
+  joggedWallLot,
+  nearlyStraightFrontLot,
+  partStreetFrontLot,
+  shortFlaggedPieceLot,
+  smallCornerLot,
+  splitStreetLot,
   bumpLot,
   chamferedNarrowLot,
   cornerLot,
@@ -152,31 +160,43 @@ describe('side coordinates round-trip', () => {
 });
 
 describe('the domain of the sides', () => {
+  const fixtures = () => [
+    rowLot(),
+    cornerLot(),
+    throughLot(),
+    curvedLot(),
+    curved90Lot(),
+    roundedCornerLot(),
+    flagLot(),
+    flatironLot(),
+    bentLot(40),
+    bentLot(60),
+    slantedBackLot(50),
+    kiteLot(),
+    diagonalBackLot(),
+    lShapeLot(),
+    narrowCornerLot(),
+    chamferedNarrowLot(),
+    tabLot(),
+    spikeLot(),
+    bumpLot(),
+    steppedFrontLot(1),
+    steppedFrontLot(0.2),
+    sCurveLot(),
+    arcLot(90, 'tight', 12),
+    arcLot(60),
+    smallCornerLot(),
+    splitStreetLot(),
+    partStreetFrontLot(8),
+    nearlyStraightFrontLot(),
+    flaggedWallLot(),
+    shortFlaggedPieceLot(2.5),
+    diagonalThroughLot(),
+    joggedWallLot(1)
+  ];
+
   it('covers every point of each fixture lot through some side', () => {
-    const fixtures = [
-      rowLot(),
-      cornerLot(),
-      throughLot(),
-      curvedLot(),
-      curved90Lot(),
-      roundedCornerLot(),
-      flagLot(),
-      flatironLot(),
-      bentLot(40),
-      bentLot(60),
-      slantedBackLot(50),
-      kiteLot(),
-      diagonalBackLot(),
-      lShapeLot(),
-      narrowCornerLot(),
-      chamferedNarrowLot(),
-      tabLot(),
-      spikeLot(),
-      bumpLot(),
-      steppedFrontLot(1),
-      sCurveLot()
-    ];
-    for (const fixture of fixtures) {
+    for (const fixture of fixtures()) {
       const lot = lotOf(fixture);
       const { sides } = labelSides(lot);
       const xs = lot.outer.map((p) => p[0]);
@@ -193,5 +213,51 @@ describe('the domain of the sides', () => {
       expect(inside, fixture.id).toBeGreaterThan(0);
       expect(covered / inside, fixture.id).toBe(1);
     }
+  });
+
+  it('holds every point of each fixture lot whose nearest side it is, and returns it', () => {
+    for (const fixture of fixtures()) {
+      const lot = lotOf(fixture);
+      const { sides } = labelSides(lot);
+      const xs = lot.outer.map((p) => p[0]);
+      const ys = lot.outer.map((p) => p[1]);
+      let inside = 0;
+      let worst = 0;
+      const outside: string[] = [];
+      for (let x = Math.min(...xs) + 0.05; x <= Math.max(...xs); x += 0.5) {
+        for (let y = Math.min(...ys) + 0.05; y <= Math.max(...ys); y += 0.5) {
+          if (!pointInRing([x, y], lot.outer)) continue;
+          inside++;
+          const side = nearestSide(sides, [x, y]);
+          const got = sideCoords(side, [x, y]);
+          if (!got.inDomain) {
+            outside.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+            continue;
+          }
+          const back = sidePoint(side, got);
+          worst = Math.max(worst, Math.hypot(back[0] - x, back[1] - y));
+        }
+      }
+      expect(inside, fixture.id).toBeGreaterThan(0);
+      expect(outside.slice(0, 5), fixture.id).toEqual([]);
+      expect(worst, fixture.id).toBeLessThan(ROUND_TRIP_TOLERANCE_M);
+    }
+  });
+
+  it('keeps most of a deep 90 degree arc lot in its street side own domain', () => {
+    const lot = lotOf(arcLot(90, 'tight', 12));
+    const street = labelSides(lot).sides.find((s) => s.label === 'street')!;
+    const xs = lot.outer.map((p) => p[0]);
+    const ys = lot.outer.map((p) => p[1]);
+    let inside = 0;
+    let own = 0;
+    for (let x = Math.min(...xs) + 0.03; x <= Math.max(...xs); x += 0.25) {
+      for (let y = Math.min(...ys) + 0.03; y <= Math.max(...ys); y += 0.25) {
+        if (!pointInRing([x, y], lot.outer)) continue;
+        inside++;
+        if (sideCoords(street, [x, y]).inDomain) own++;
+      }
+    }
+    expect(own / inside).toBeGreaterThan(0.9);
   });
 });

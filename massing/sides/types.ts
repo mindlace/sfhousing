@@ -12,8 +12,12 @@ export interface Side {
   role: SideRole;
   /** Edge indices of lot.outer, in ring order; consecutive, wrapping. */
   edges: number[];
-  /** The side's points, frame coordinates, in ring order. */
+  /**
+   * The side's points, frame coordinates, in ring order: the outline with kinks under
+   * SIDES.kinkM taken out, from the first edge's start to the last edge's end.
+   */
   path: Pt[];
+  /** The length of `path`, the range of along in its coordinates. */
   lengthM: number;
   /** Outward unit normal of the whole side, frame coordinates. */
   normal: Pt;

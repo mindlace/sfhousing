@@ -14,29 +14,37 @@ export interface SideCoords extends SidePoint {
 /**
  * The method: a side's coordinates are the map
  *   point(along, in) = path(along) + in * normal(along)
- * where the normal is the inward normal of the path, taken as the bisector (mitred, scaled so its
+ * on the side's path (the outline with kinks under SIDES.kinkM taken out, `labelSides`), where
+ * the normal is the inward normal of the path, taken as the bisector (mitred, scaled so its
  * length across the segment is 1) at each vertex and blended linearly along each segment between
  * the two vertex normals. Beyond an end the end segment's own normal is kept. The map is exact on
  * a straight side and continuous on a bent one; `sideCoords` inverts it exactly (a quadratic in
  * the position along each segment), so `sidePoint(sideCoords(p))` returns p to rounding.
  *
- * The domain is every point with an exact preimage the map reaches without folding (the Jacobian
- * of the map at least 0.15, and in no deeper than 0.85 of the radius of the bend, so a step of 0.25 m moves along by under 2 m), or beyond an end (on that end segment's line). It holds every point of
- * the lot whose nearest point on the side is the side's own, on a side bending up to 90 degrees in
- * all, and on a convex bend reaches inward as far as the mitre lines of neighbouring vertices stay
- * apart. Along is NOT continuous everywhere in it: past the centre of a curve the patches overlap
- * and the two ends of the side both reach the point, so along jumps across the bisector there.
- * With no preimage inside the path and both ends within 0.5 m of equally far, or candidates more
- * than half the path apart, `inDomain` is false, so a caller is told;
- * where they lie nearer, the one whose along is nearest the point's nearest point on the path is
- * taken. Elsewhere `inDomain` is false and the pair is the nearest-point guess, never a wrong
- * pair given as right.
+ * The domain: a point with an exact preimage inside the path, where the map stretches a metre of
+ * along to no more than 1 / 0.15 m, in no deeper than 0.85 of the depth where the segment's two
+ * end normals meet, and where along skips no closed patch (a segment whose own limit is passed)
+ * of 2 m or more between it and the next open one; or a point behind an end's line whose nearest
+ * point on the path is that end (along continues the end segment). A point with no preimage
+ * inside the path, about as near both ends (within 0.5 m) and near or behind both ends' lines, or
+ * whose candidates lie more than half the path apart, is outside it: past the centre of a curve
+ * the two ends both reach it and along would jump. Where candidates lie nearer, the one whose
+ * along is nearest the point's nearest point on the path is taken. Outside the domain `inDomain`
+ * is false and the pair is the nearest-point guess, never a wrong pair given as right.
+ *
+ * What holds (asserted on every fixture lot, `coords.spec.ts`): every point of the lot whose
+ * nearest side is this one is in its domain and comes back within ROUND_TRIP_TOLERANCE_M, and on
+ * the deep 90 degree arc in-domain neighbours 0.25 m apart differ in along by under 2 m. Along is
+ * not continuous across a side's whole domain: on a side that turns at a corner (a rounded
+ * corner's half) far points can switch between a patch and an end's line.
  */
 export const ROUND_TRIP_TOLERANCE_M = 0.05;
 /** The map may stretch a metre of along into at most 1 / this many metres on the ground. */
 const MIN_STRETCH = 0.15;
-/** In along a bend, no deeper than this share of the radius of the curve. */
+/** In no deeper than this share of the depth where a segment's two end normals meet. */
 const DEEPEST_CURVE = 0.85;
+/** Along may skip closed patches only this long in all, so it jumps by less between neighbours. */
+const LARGEST_SKIP_M = 2;
 /** Both ends of a side this near equally far from a point: no side coordinate for it. */
 const END_TIE_M = 0.5;
 
@@ -53,8 +61,8 @@ interface Segment {
   normal: Pt;
   /** 1 when inward is the left of the path, -1 when the right. */
   sign: number;
-  /** The largest curvature at either end, bending toward the inward side (0 when it bends away). */
-  curvature: number;
+  /** The depth at which the segment's two end normals meet (Infinity where they do not). */
+  meetM: number;
 }
 
 const cross = (a: Pt, b: Pt): number => a[0] * b[1] - a[1] * b[0];
@@ -91,14 +99,15 @@ function segmentsOf(side: Side): Segment[] {
     const scale = Math.max(MITRE_FLOOR, 1 + dot(a, b));
     return [(a[0] + b[0]) / scale, (a[1] + b[1]) / scale];
   };
-  const bend = (k: number): number => {
-    if (k <= 0 || k >= raw.length) return 0;
-    const turn = Math.atan2(
-      cross(raw[k - 1].direction, raw[k].direction),
-      dot(raw[k - 1].direction, raw[k].direction)
-    );
-    return Math.max(0, inwardSign * turn) / ((raw[k - 1].lengthM + raw[k].lengthM) / 2);
-  };
+  const normalsFrom = raw.map((_, k): Pt => (k === 0 ? own[0] : mitre(own[k - 1], own[k])));
+  const normalsTo = raw.map((_, k): Pt =>
+    k === raw.length - 1 ? own[k] : mitre(own[k], own[k + 1])
+  );
+  // the end normals, each 1 inward of the segment, meet where their pull along it closes the gap
+  const meet = raw.map(({ direction, lengthM }, k) => {
+    const closing = dot(normalsFrom[k], direction) - dot(normalsTo[k], direction);
+    return closing > 1e-12 ? lengthM / closing : Infinity;
+  });
   let startM = 0;
   return raw.map((segment, k) => {
     const result: Segment = {
@@ -106,9 +115,9 @@ function segmentsOf(side: Side): Segment[] {
       startM,
       normal: own[k],
       sign: inwardSign,
-      curvature: Math.max(bend(k), bend(k + 1)),
-      normalFrom: k === 0 ? own[0] : mitre(own[k - 1], own[k]),
-      normalTo: k === raw.length - 1 ? own[k] : mitre(own[k], own[k + 1])
+      meetM: meet[k],
+      normalFrom: normalsFrom[k],
+      normalTo: normalsTo[k]
     };
     startM += segment.lengthM;
     return result;
@@ -156,6 +165,28 @@ interface Candidate {
   h: number;
 }
 
+/** Whether a segment's patch is open this deep: in no deeper than DEEPEST_CURVE of its meet. */
+const open = (segment: Segment, h: number): boolean => h <= DEEPEST_CURVE * segment.meetM;
+
+/**
+ * Whether segment k's patch reaches depth h without along jumping: its own patch is open there,
+ * and on each side the next open patch is its neighbour, or lies past closed ones shorter than
+ * LARGEST_SKIP_M in all, or there is none to the end of the path.
+ */
+function reaches(segments: Segment[], k: number, h: number): boolean {
+  if (!open(segments[k], h)) return false;
+  for (const step of [-1, 1]) {
+    let skipped = 0;
+    let j = k + step;
+    while (j >= 0 && j < segments.length && !open(segments[j], h)) {
+      skipped += segments[j].lengthM;
+      j += step;
+    }
+    if (j >= 0 && j < segments.length && skipped >= LARGEST_SKIP_M) return false;
+  }
+  return true;
+}
+
 /** The (t, h) of p in one segment's patch, by solving cross(p - from - t d, N(t)) = 0 for t. */
 function invertIn(segments: Segment[], k: number, p: Pt): Candidate[] {
   const segment = segments[k];
@@ -187,7 +218,7 @@ function invertIn(segments: Segment[], k: number, p: Pt): Candidate[] {
     const slope: Pt = [delta[0] / lengthM, delta[1] / lengthM];
     const jacobian =
       segment.sign * cross([direction[0] + h * slope[0], direction[1] + h * slope[1]], n);
-    if (jacobian >= MIN_STRETCH && h * segment.curvature <= DEEPEST_CURVE) out.push({ t, h });
+    if (jacobian >= MIN_STRETCH && reaches(segments, k, h)) out.push({ t, h });
   }
   return out;
 }
@@ -234,8 +265,13 @@ export function sideCoords(side: Side, p: Pt): SideCoords {
   // beyond an end the end segment's line, with its own normal
   const head = segments[0];
   const tail = segments[segments.length - 1];
+  // an end's own line is used only where the end is the path's nearest point to p
+  let nearestM = Infinity;
+  for (let k = 0; k < segments.length; k++) {
+    nearestM = Math.min(nearestM, projected(segments, k, p, false).distance);
+  }
   const headT = dot([p[0] - head.from[0], p[1] - head.from[1]], head.direction);
-  if (headT < 0) {
+  if (headT < 0 && Math.hypot(p[0] - head.from[0], p[1] - head.from[1]) <= nearestM + 1e-9) {
     found.push({ along: headT, h: dot([p[0] - head.from[0], p[1] - head.from[1]], head.normal) });
   }
   const tailFrom: Pt = [
@@ -243,16 +279,19 @@ export function sideCoords(side: Side, p: Pt): SideCoords {
     tail.from[1] + tail.direction[1] * tail.lengthM
   ];
   const tailT = dot([p[0] - tailFrom[0], p[1] - tailFrom[1]], tail.direction);
-  if (tailT > 0) {
+  if (tailT > 0 && Math.hypot(p[0] - tailFrom[0], p[1] - tailFrom[1]) <= nearestM + 1e-9) {
     found.push({
       along: tail.startM + tail.lengthM + tailT,
       h: dot([p[0] - tailFrom[0], p[1] - tailFrom[1]], tail.normal)
     });
   }
   if (found.length === 0) return guess(segments, p);
-  // with no interior preimage, both ends about as near: along would jump from one end to the other
+  // with no interior preimage, about as near both ends and near or behind both ends' lines: along
+  // would jump from one end to the other
   if (
     interior === 0 &&
+    headT < END_TIE_M &&
+    tailT > -END_TIE_M &&
     Math.abs(
       Math.hypot(p[0] - head.from[0], p[1] - head.from[1]) -
         Math.hypot(p[0] - tailFrom[0], p[1] - tailFrom[1])

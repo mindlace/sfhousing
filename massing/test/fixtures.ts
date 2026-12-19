@@ -211,8 +211,8 @@ export const steppedFrontLot = (stepM: number): FixtureLot => {
 export const narrowCornerLot = (): FixtureLot =>
   lot('narrow-corner', rect(0, 0, 7.6, 30.5), 7.6 * 30.5, [true, false, false, true]);
 
-/** The same with a 3 m chamfer at the street corner. */
-export const chamferedNarrowLot = (): FixtureLot => {
+/** The same with a 3 m chamfer at the street corner, flagged as street unless `flagged` is false. */
+export const chamferedNarrowLot = (flagged = true): FixtureLot => {
   const outer: Ring = [
     [3, 0],
     [7.6, 0],
@@ -220,7 +220,128 @@ export const chamferedNarrowLot = (): FixtureLot => {
     [0, 30.5],
     [0, 3]
   ];
-  return lot('chamfered', outer, Math.abs(area([outer])), [true, false, false, true, true]);
+  return lot(flagged ? 'chamfered' : 'chamfered-open', outer, Math.abs(area([outer])), [
+    true,
+    false,
+    false,
+    true,
+    flagged
+  ]);
+};
+
+/** A 20 by 30 m corner lot, streets on the front and the left. */
+export const smallCornerLot = (): FixtureLot =>
+  lot('small-corner', rect(0, 0, 20, 30), 600, [true, false, false, true]);
+
+/** A 20 by 30 m lot whose street front is four collinear pieces of 5 m, all flagged. */
+export const splitStreetLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [5, 0],
+    [10, 0],
+    [15, 0],
+    [20, 0],
+    [20, 30],
+    [0, 30]
+  ];
+  return lot('split-street', outer, 600, [true, true, true, true, false, false, false]);
+};
+
+/** A 20 by 30 m lot whose straight front is flagged for its first `flaggedM` only, then not. */
+export const partStreetFrontLot = (flaggedM: number): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [flaggedM, 0],
+    [20, 0],
+    [20, 30],
+    [0, 30]
+  ];
+  return lot(`part-front-${flaggedM}`, outer, 600, [true, false, false, false, false]);
+};
+
+/**
+ * A 55 m front of three nearly collinear pieces (18, 22 and 15 m, their joints 0.1 m off the
+ * line), only the 22 m middle flagged, 30 m deep: the street is that piece alone.
+ */
+export const nearlyStraightFrontLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [18, 0.1],
+    [40, 0.1],
+    [55, 0],
+    [55, 30],
+    [0, 30]
+  ];
+  return lot('nearly-straight', outer, Math.abs(area([outer])), [
+    false,
+    true,
+    false,
+    false,
+    false,
+    false
+  ]);
+};
+
+/**
+ * A 30 by 60 m lot, the street on its front and on the front 20 m of its left wall; the left wall
+ * is two nearly collinear pieces (40 m and 20 m, the joint 0.1 m off the line).
+ */
+export const flaggedWallLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [30, 0],
+    [30, 60],
+    [0, 60],
+    [0.1, 20]
+  ];
+  return lot('flagged-wall', outer, Math.abs(area([outer])), [true, false, false, false, true]);
+};
+
+/** A 10 by 30 m row lot whose straight right wall is flagged for `pieceM` between 25 m back and 25 m + pieceM. */
+export const shortFlaggedPieceLot = (pieceM: number): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [10, 0],
+    [10, 25],
+    [10, 25 + pieceM],
+    [10, 30],
+    [0, 30]
+  ];
+  return lot(`short-piece-${pieceM}`, outer, 300, [true, false, true, false, false, false]);
+};
+
+/**
+ * A through lot: a 30 m front street, a 10 m back street, the right wall square and the left a
+ * 44.7 m diagonal running from one street to the other, facing 63° off the back.
+ */
+export const diagonalThroughLot = (): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [30, 0],
+    [30, 40],
+    [20, 40]
+  ];
+  return lot('diagonal-through', outer, Math.abs(area([outer])), [true, false, true, false]);
+};
+
+/** A 10 by 30 m row lot whose left wall jogs `jogM` sideways half way back, the jog facing the back. */
+export const joggedWallLot = (jogM: number): FixtureLot => {
+  const outer: Ring = [
+    [0, 0],
+    [10, 0],
+    [10, 30],
+    [jogM, 30],
+    [jogM, 15],
+    [0, 15]
+  ];
+  return lot(`jogged-${jogM}`, outer, Math.abs(area([outer])), [
+    true,
+    false,
+    false,
+    false,
+    false,
+    false
+  ]);
 };
 
 /** A 6 by 6 m corner lot. */
