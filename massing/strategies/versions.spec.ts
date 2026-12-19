@@ -4,12 +4,16 @@ import { foldsOf, type Fold } from '../judge/folds';
 import { runFileName, runsDirName, sampleDigest } from '../judge/run-files';
 import { homesWanted } from '../judge/fitted';
 import { fnv1a32 } from '../../src/lib/generator/seed';
-import { lotOf, SAMPLE_IDS, sampleWithCopies, smallCornerLot } from '../test/fixtures';
+import { lotOf, SAMPLE_IDS, sampleWithCopies, sCurveLot, smallCornerLot } from '../test/fixtures';
 import type { LayoutDescription } from './layout';
 import { STRATEGIES } from './registry';
 
-/** Every version each strategy has had; append a new entry when output changes, never edit one. */
-const PINNED: Record<string, { version: number; digest: string }[]> = {
+/**
+ * Every version each strategy has had; append a new entry when output changes, never edit one. An
+ * entry whose change no sample lot reaches says so (`sampleUnchanged`, with the case that pins it)
+ * and repeats the digest before it; no other digest is repeated.
+ */
+const PINNED: Record<string, { version: number; digest: string; sampleUnchanged?: string }[]> = {
   today: [
     { version: 1, digest: '78ef9b36abc534fe292bb1ff0a91eb14cdadd1b033a84775e3bfd6703403ef1d' }
   ],
@@ -25,7 +29,14 @@ const PINNED: Record<string, { version: number; digest: string }[]> = {
   'layout-volume': [
     { version: 1, digest: '83688aaad69016cffd0cbdad63c3b340a709d5ce65ba02495dd2828c34d7b2f1' },
     { version: 2, digest: '55c793ae9892465ed9a9997e4354e92d3a38053669a90427fc719dfa82417a56' },
-    { version: 3, digest: 'c5598b8f4be253f4aee18d87c200ce057dd54843ec3cc53e99137e6dd2fb0075' }
+    { version: 3, digest: 'c5598b8f4be253f4aee18d87c200ce057dd54843ec3cc53e99137e6dd2fb0075' },
+    {
+      version: 4,
+      digest: 'c5598b8f4be253f4aee18d87c200ce057dd54843ec3cc53e99137e6dd2fb0075',
+      // no sample lot seats a candidate over 1.5 of its source's footprint, and no sample base
+      // read changes: the upper bound is pinned on the S-curve case below
+      sampleUnchanged: 'where the footprint kept over 1.5 is passed over'
+    }
   ]
 };
 
@@ -55,7 +66,11 @@ describe('strategy versions', () => {
       const versions = history.map((h) => h.version);
       expect(versions).toEqual([...versions].sort((a, b) => a - b));
       expect(new Set(versions).size).toBe(history.length);
-      expect(new Set(history.map((h) => h.digest)).size).toBe(history.length);
+      const changed = history.filter((h) => !h.sampleUnchanged);
+      expect(new Set(changed.map((h) => h.digest)).size).toBe(changed.length);
+      history.forEach((h, k) => {
+        if (h.sampleUnchanged) expect(k > 0 && h.digest === history[k - 1].digest).toBe(true);
+      });
     }
   });
 
@@ -72,13 +87,13 @@ describe('strategy versions', () => {
   });
 
   // None of the 12 sample lots borrows a part or keeps a second source: these two cases do, so a
-  // change to either moves a pin. A is hand-built (the small corner fixture, fold 0, 40 homes,
+  // change to either moves a pin; both are the same at version 4 as at version 3. A is hand-built (the small corner fixture, fold 0, 40 homes,
   // seed 1: it borrows a part from Z183001 and seats all four sources; the pick as seated, its
   // own stories kept, is inside the range and not a copy of its source but keeps 64% of its
   // footprint, and none after it keeps 90% inside the range, so the range rule keeps it); B is
   // the fold's hidden copy lot Z214001, whose pick as seated is outside the range and whose
   // second source as seated is inside and keeps its footprint.
-  it('pins layout-volume where it borrows and where it keeps a second source', () => {
+  it('pins layout-volume where it borrows, keeps a second source, passes over a spread one', () => {
     const layoutVolume = STRATEGIES.find((s) => s.id === 'layout-volume')!;
     const meshHash = (mesh: { positions: Float32Array; indices: Uint16Array | Uint32Array }) =>
       createHash('sha256')
@@ -139,6 +154,25 @@ describe('strategy versions', () => {
       fitted: false,
       sources: ['Z54001'],
       mesh: '4cbdced100bd9c32'
+    });
+    // C, version 4's upper bound (sCurveLot, fold 0, 60 homes, seed 1): the pick Z106001 as
+    // seated is inside the range and not a copy but keeps 1.70 of its source's footprint, which
+    // version 3 kept; version 4 passes over it for Z47001, inside and keeping 1.33
+    const c = layoutVolume.run({
+      lot: lotOf(sCurveLot()),
+      homes: 60,
+      seed: 1,
+      library: fold0.library
+    });
+    expect(seen(c)).toEqual({
+      source: 'Z47001',
+      mirror: true,
+      tried: 2,
+      kept: 'footprint',
+      borrowed: [],
+      fitted: false,
+      sources: ['Z47001'],
+      mesh: 'd7c20ec363db3ece'
     });
   });
 });

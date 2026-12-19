@@ -15,6 +15,8 @@ const FEW_PAIRS = 100;
 const BAND_NAMES = ['under 500 m²', '500 to 3,000 m²', '3,000 to 10,000 m²', '10,000 m² or more'];
 
 const count = (value: number): string => value.toLocaleString('en-US');
+/** A count a score kept before it was counted does not have: '–'. */
+const counted = (value: number | undefined): string => (value === undefined ? '–' : count(value));
 const two = (value: number): string => (Number.isFinite(value) ? value.toFixed(2) : '–');
 const range = (interval: Interval): string =>
   Number.isFinite(interval.low) ? `${two(interval.low)} to ${two(interval.high)}` : 'no pairs';
@@ -197,10 +199,12 @@ export function reportMarkdown(
       'Over 128 corners',
       'Staircases',
       'Real',
+      "One-height ground per home over the band's real maximum",
+      'Real',
       'Median ms',
       'Slowest ms'
     ]),
-    row(['---', ...Array.from({ length: 18 }, () => '---:')])
+    row(['---', ...Array.from({ length: 20 }, () => '---:')])
   );
   for (const score of scores) {
     const g = score.guards;
@@ -223,6 +227,8 @@ export function reportMarkdown(
         count(g.overCorners),
         count(g.staircases),
         count(g.realStaircases),
+        counted(g.oneHeightOver),
+        counted(g.realOneHeightOver),
         g.medianMs.toFixed(1),
         g.slowestMs.toFixed(1)
       ])

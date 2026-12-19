@@ -70,6 +70,13 @@ export interface Guards {
   overCorners: number;
   staircases: number;
   realStaircases: number;
+  /**
+   * Lots whose ground at the most common story count, over the homes, is above the largest such
+   * figure among the library's real buildings of the band of their floor (`oneHeightOver`): a slab
+   * of one height spread over the lot. Absent in a score kept before it was counted.
+   */
+  oneHeightOver?: number;
+  realOneHeightOver?: number;
   medianMs: number;
   slowestMs: number;
   /**
@@ -186,6 +193,8 @@ export function emptyGuards(): Guards {
     overCorners: 0,
     staircases: 0,
     realStaircases: 0,
+    oneHeightOver: 0,
+    realOneHeightOver: 0,
     medianMs: 0,
     slowestMs: 0,
     triangles: null
@@ -345,6 +354,55 @@ function nearLibraryBuilding(vector: Float64Array, library: Library): boolean {
 const outsideBand = (perHome: number, band: BandIndex, library: Library): boolean =>
   outsideFloorPerHomeRange(perHome, band, library.floorPerHomeBands);
 
+/**
+ * The ground a massing covers at its most common story count, by ground (the fewer stories on a
+ * tie): the columns of each whole story count, their rings' area summed (columns are disjoint).
+ */
+export function oneHeightGroundM2(m: Massing): number {
+  const byStories = new Map<number, number>();
+  for (const column of m.columns) {
+    const stories = storiesOf(column.topM);
+    if (stories < 1) continue;
+    byStories.set(stories, (byStories.get(stories) ?? 0) + area(column.rings));
+  }
+  let most = 0;
+  let mostStories = Infinity;
+  for (const [stories, ground] of byStories)
+    if (ground > most || (ground === most && stories < mostStories)) {
+      most = ground;
+      mostStories = stories;
+    }
+  return most;
+}
+
+const oneHeightHighest = new WeakMap<Library, number[]>();
+
+/**
+ * By band, the largest one-height ground per home among the library's real buildings
+ * (`oneHeightGroundM2` over the homes the judge asks of each, `homesWanted`), made once per
+ * library; 0 for a band with none.
+ */
+export function oneHeightPerHomeHighest(library: Library): number[] {
+  let highest = oneHeightHighest.get(library);
+  if (!highest) {
+    highest = BAND_INDICES.map(() => 0);
+    for (const b of library.buildings) {
+      const perHome = oneHeightGroundM2(b.massing) / homesWanted(b, library.floorPerHome);
+      highest[b.band] = Math.max(highest[b.band], perHome);
+    }
+    oneHeightHighest.set(library, highest);
+  }
+  return highest;
+}
+
+/**
+ * One-height ground per home over the band's real maximum: the massing's ground at its most
+ * common story count over its homes is above the largest such figure among the library's real
+ * buildings of the band of its floor.
+ */
+export const oneHeightOver = (m: Massing, homes: number, library: Library): boolean =>
+  oneHeightGroundM2(m) / homes > oneHeightPerHomeHighest(library)[bandOf(floorAreaM2(m))];
+
 const massingStaircases = (m: Massing): number =>
   m.columns.reduce((s, c) => s + c.rings.reduce((t, ring) => t + staircaseRuns(ring), 0), 0);
 
@@ -358,6 +416,7 @@ interface SimulatedSide {
   floorPerHomeOutside: boolean;
   nearCopy: boolean;
   neighbourCopy: boolean;
+  oneHeightOver: boolean;
   simulated: Float64Array;
 }
 
@@ -388,6 +447,7 @@ function readSimulated(
     floorPerHomeOutside: outsideBand(floor / homes, bandOf(floor), library),
     nearCopy: nearLibraryBuilding(distanceVectorOf(measures), library),
     neighbourCopy: neighbourCopy(massing, b.lot),
+    oneHeightOver: oneHeightOver(massing, homes, library),
     simulated
   };
 }
@@ -469,6 +529,9 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       guards.realStaircases += massingStaircases(b.massing);
       if (nearLibraryBuilding(pick(real, DISTANCE_INDEX), library)) guards.realNearCopies++;
       if (neighbourCopy(b.massing, b.lot)) guards.realNeighbourCopies++;
+      // the real building at the homes the judge asks of it, as the library's are read
+      if (oneHeightOver(b.massing, homes, library))
+        guards.realOneHeightOver = (guards.realOneHeightOver ?? 0) + 1;
       if (b.era === MODERN) {
         guards.realModern++;
         if (outsideBand(b.floorAreaM2 / b.homesRoll, b.band, library))
@@ -486,6 +549,7 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       if (simulatedSide.floorPerHomeOutside) guards.floorPerHomeOutside++;
       if (simulatedSide.nearCopy) guards.nearCopies++;
       if (simulatedSide.neighbourCopy) guards.neighbourCopies++;
+      if (simulatedSide.oneHeightOver) guards.oneHeightOver = (guards.oneHeightOver ?? 0) + 1;
       rows.push({ ...row, label: 0, x: real }, { ...row, label: 1, x: simulated });
     }
   }

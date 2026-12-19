@@ -31,8 +31,10 @@ import {
   copyOfSource,
   EXTRA_TRIES,
   floorRangeFor,
+  FOOTPRINT_KEPT_MAX_SHARE,
   FOOTPRINT_KEPT_SHARE,
   insideRange,
+  keepsFootprint,
   keptAfterFootprint,
   layoutVolume,
   placeCandidate,
@@ -436,6 +438,25 @@ describe('version 3: which seated candidate is kept', () => {
       expect(d.footprintShare).toBeGreaterThan(0);
       if (d.kept === 'footprint') expect(d.footprintShare).toBeGreaterThanOrEqual(0.9);
     }
+  });
+});
+
+describe('version 4: the footprint kept within bounds', () => {
+  it('refuses the footprint preference to a candidate under 0.9 or over 1.5 of its source', () => {
+    expect(FOOTPRINT_KEPT_SHARE).toBe(0.9);
+    expect(FOOTPRINT_KEPT_MAX_SHARE).toBe(1.5);
+    expect(keepsFootprint(0.89)).toBe(false);
+    expect(keepsFootprint(0.9)).toBe(true);
+    expect(keepsFootprint(1.3)).toBe(true);
+    expect(keepsFootprint(1.5)).toBe(true);
+    // the slab of 7546102 kept 2.94 of its source's footprint
+    expect(keepsFootprint(1.51)).toBe(false);
+    expect(keepsFootprint(2.94)).toBe(false);
+  });
+
+  it('keeps by the footprint rule only a build within the bounds on the sample lots', () => {
+    for (const { d } of runs)
+      if (d.kept === 'footprint') expect(keepsFootprint(d.footprintShare), d.source).toBe(true);
   });
 });
 

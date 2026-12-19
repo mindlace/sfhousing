@@ -36,10 +36,16 @@ export const EXTRA_TRIES = 3;
 
 /** A seated build keeps its footprint when it covers this share of its source's footprint. */
 export const FOOTPRINT_KEPT_SHARE = 0.9;
+/** And no more than this share of it: one over it has spread its source over the lot. */
+export const FOOTPRINT_KEPT_MAX_SHARE = 1.5;
+
+/** A build keeps its source's footprint: from FOOTPRINT_KEPT_SHARE to FOOTPRINT_KEPT_MAX_SHARE. */
+export const keepsFootprint = (share: number): boolean =>
+  share >= FOOTPRINT_KEPT_SHARE && share <= FOOTPRINT_KEPT_MAX_SHARE;
 
 /**
  * The rule that kept the build: `footprint`, a seated candidate inside the range, not a copy of
- * its source and keeping FOOTPRINT_KEPT_SHARE of its footprint; `range`, the first inside and not
+ * its source and keeping its footprint (`keepsFootprint`); `range`, the first inside and not
  * a copy; `copy-fallback`, the first inside that is a copy when no candidate inside is measured
  * not a copy; `unmeasured`, the first inside when no candidate inside could be measured (the lot
  * does not lie in its frame); `fitted`, the pick fitted into the range when none is inside.
@@ -305,12 +311,12 @@ export function keptAfterFootprint<T>(
 /**
  * The run every stage shares. The candidates are seated in order (`candidateOrder`) with no part
  * lowered; of those whose floor per home is inside the library's range for its band, the kept
- * one is the first not a copy of its source (`copyOfSource`) that keeps FOOTPRINT_KEPT_SHARE of
- * its source's footprint (seating stops there), else the first not a copy, else the first. When
- * none is inside, the pick is fitted into the range (`floorRangeFor` of its seated floor), aiming
- * at the bound nearest, its parts lowered to the peak at that bound. A candidate is tested for a
- * copy only when it would otherwise be kept. Null with an empty library, and with a lot whose
- * volume (and street bar) has no column: the run then counts the lot as given nothing.
+ * one is the first not a copy of its source (`copyOfSource`) that keeps its source's footprint
+ * (`keepsFootprint`: 0.9 to 1.5 of it; seating stops there), else the first not a copy, else the
+ * first. When none is inside, the pick is fitted into the range (`floorRangeFor` of its seated
+ * floor), aiming at the bound nearest, its parts lowered to the peak at that bound. A candidate is
+ * tested for a copy only when it would otherwise be kept. Null with an empty library, and with a
+ * lot whose volume (and street bar) has no column: the run then counts the lot as given nothing.
  */
 export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOutput | null {
   const candidates = candidateOrder(input);
@@ -340,7 +346,7 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
       copy: null
     };
     inside.push(seat);
-    if (seat.share >= FOOTPRINT_KEPT_SHARE && readingOf(seat) === 'not-copy') {
+    if (keepsFootprint(seat.share) && readingOf(seat) === 'not-copy') {
       chosen = { seat, keptBy: 'footprint' };
       break;
     }
@@ -415,7 +421,7 @@ export function layoutStrategy(stage: LayoutStage): Strategy {
   return {
     id: IDS[stage],
     name: NAMES[stage],
-    version: 3,
+    version: 4,
     run: (input) => layoutRun(input, stage)
   };
 }

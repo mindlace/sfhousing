@@ -10,7 +10,7 @@ import { ERAS, type Population, type ShapeSource } from '../population/types';
 import type { Strategy } from '../strategies/types';
 import { rect, SKEW_SHIFT_M, syntheticPopulation } from '../test/fixtures';
 import { auc } from './auc';
-import { DISTANCE_MEASURES, distanceBetween, measureReal } from './fitted';
+import { DISTANCE_MEASURES, distanceBetween, homesWanted, measureReal } from './fitted';
 import type { JudgeRow } from './forest';
 import { realControl } from '../proof/control';
 import { groupOf } from '../population/sample';
@@ -21,6 +21,8 @@ import {
   emptyGuards,
   neighbourCopy,
   NOTHING_SCORE,
+  oneHeightGroundM2,
+  oneHeightOver,
   scoreRows,
   scoreRun,
   sameGroups,
@@ -334,6 +336,43 @@ describe('scoreRun', () => {
     const longer = (depth: number): Massing => ({ columns: [column(0, depth, 5)] });
     expect(neighbourCopy(longer(21), beside)).toBe(true);
     expect(neighbourCopy(longer(22), beside)).toBe(false);
+  });
+
+  it('reads the ground at the most common story count, the fewer stories on a tie', () => {
+    const m: Massing = { columns: [column(0, 10, 2), column(8, 30, 5), column(16, 5, 7)] };
+    expect(oneHeightGroundM2(m)).toBeCloseTo(240, 6);
+    const tie: Massing = { columns: [column(0, 10, 3), column(8, 10, 2)] };
+    expect(oneHeightGroundM2(tie)).toBeCloseTo(80, 6);
+    expect(oneHeightGroundM2({ columns: [] })).toBe(0);
+  });
+
+  it("counts a one-story slab over its band's real one-height ground per home, no real one", () => {
+    const library = foldsFor(pop)[0].library;
+    for (const b of library.buildings)
+      expect(oneHeightOver(b.massing, homesWanted(b, library.floorPerHome), library), b.id).toBe(
+        false
+      );
+    // one story over the whole of the largest lot, for two homes
+    const lot = [...pop.buildings].sort((a, b) => b.lot.areaM2 - a.lot.areaM2)[0].lot;
+    const slab: Massing = { columns: [{ rings: [lot.outer], topM: STORY_M }] };
+    expect(oneHeightOver(slab, 2, library)).toBe(true);
+    // the same ground at its real homes' floor in stories is not counted for many homes
+    expect(oneHeightOver(slab, 1000, library)).toBe(false);
+  });
+
+  it('counts one-height slabs for each strategy and for real buildings under the same test', () => {
+    const flat = strategy('flat', ({ lot }) => ({
+      solids: [{ ring: lot.outer, bottomM: 0, topM: STORY_M, stories: 1 }],
+      sources: []
+    }));
+    const score = scoreRun(pop, runStrategy(pop, flat, 1));
+    expect(score.guards.oneHeightOver).toBeGreaterThan(0);
+    // the oracle's buildings are the real ones: the same count on both sides
+    const oracleCount = oracleScore.guards.oneHeightOver;
+    expect(oracleCount).toBeTypeOf('number');
+    expect(oracleCount).toBe(oracleScore.guards.realOneHeightOver);
+    expect(score.guards.oneHeightOver).toBeGreaterThan(oracleCount!);
+    expect(score.guards.realOneHeightOver).toBe(oracleScore.guards.realOneHeightOver);
   });
 
   it('counts a copy of a narrow house wherever it falls, also on a skewed street', () => {
