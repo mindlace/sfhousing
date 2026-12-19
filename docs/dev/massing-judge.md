@@ -280,6 +280,8 @@ No pair of strategies disagrees. With 10 pairs a strategy the partner's interval
 
 ### The recorded score run
 
+The committed `massing/data/report.md` is now the second judge's run (see The second judge, The new baseline). What follows records the first judge's run, whose report is in the history at `addaef509`.
+
 `time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `addaef509` (sameness intervals), 2026-12-17: exit 0, 7 min 47.0 s in all (the machine at a load of about 3.3), on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots). The tables are in `massing/data/report.md` (telling apart by band, without size, by era, variety, sameness, odd, what gives it away, guards, every comparison over all bands and over the three larger bands, with the real-against-real control beside them).
 
 | Strategy |    Time | Median a lot | Slowest lot       |
@@ -471,6 +473,49 @@ check 3 passed (346.9 s)
 ```
 
 All four measures are let in; none was tried and left out. Real against real stays a coin toss (0.51, each band's interval holds 0.50), the four damages of the first judge are still noticed, and each new damage is noticed by its own measures: `straighten-faces` by `edgeJogs` and `streetFeatures`, `clear-roofs` by `smallRoofParts`, `shuffle-parts` by `mirrorFit`. `shuffle-parts` is the weakest of the seven (telling apart 0.61 at full strength, on 268 buildings): `mirrorFit` is in its top three, at 0.56, which is what the test asks and no more.
+
+### The new baseline
+
+`time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `d7eed7c71`, 2026-12-18: exit 0, 7 min 33.6 s (runs 70.2, 70.1, 98.4 and 113.4 s), under the second judge (measures key `d096edbd`, 30 measures), on the same population (key `a56acd89…`, seed 0, 4,448 lots). `massing/data/report.md` is this run. Scores under the first judge and the second are never compared: a strategy is held only to other strategies under the same judge.
+
+| Strategy          | All bands | Under 500 m² | 500 to 3,000 m² | 3,000 to 10,000 m² | 10,000 m² or more | Three larger bands | Variety |
+| ----------------- | --------: | -----------: | --------------: | -----------------: | ----------------: | -----------------: | ------: |
+| `today`           |      0.99 |         1.00 |            0.99 |               0.98 |              0.99 |               0.99 |    0.10 |
+| `refit`           |      0.72 |         0.79 |            0.77 |               0.69 |              0.64 |               0.70 |    0.37 |
+| `pieces`          |      0.83 |         0.81 |            0.81 |               0.84 |              0.86 |               0.84 |    0.35 |
+| `parts`           |      0.77 |         0.83 |            0.80 |               0.75 |              0.69 |               0.75 |    0.35 |
+| real against real |      0.51 |         0.48 |            0.49 |               0.53 |              0.54 |               0.52 |    0.48 |
+
+Guards: no strategy is unfit. `pieces` gave nothing on 8 lots (counted as told apart) and 1 was invalid (overlapping solids); the others none. Near copies 0, 4, 2 and 1 (`today`, `refit`, `pieces`, `parts`; real 5); neighbour copies 65, 27, 30 and 20 (real 471). Odd buildings 10, 69, 119 and 103. `refit` is the strategy to beat: 0.72 over all bands, 0.70 over the three larger.
+
+### Judge versions
+
+| Judge  | Measures key | Measures | `today` | `refit` | `pieces` | `parts` | Real against real | Recorded                                   |
+| ------ | ------------ | -------: | ------: | ------: | -------: | ------: | ----------------: | ------------------------------------------ |
+| First  | `e2f68c3a`   |       26 |    0.99 |    0.72 |     0.82 |    0.76 |              0.51 | the re-score under honest grading, above   |
+| Second | `d096edbd`   |       30 |    0.99 |    0.72 |     0.83 |    0.77 |              0.51 | the new baseline, `massing/data/report.md` |
+
+### Check 4 under the second judge
+
+`npx tsx massing/cli.ts pairs keep --rejudge --file massing/data/picks/2026-12-18-building-boxes.json` wrote `massing/data/picks/2026-12-18-building-boxes.judged-d096edbd.json.gz` (every digest matched: no strategy's shape moved), then `proof --checks 4 --file` on the same picks, 2026-12-18, exit 0:
+
+```text
+check 4 reads 2026-12-18-building-boxes.json
+check 4 passed (15.4 s)
+  judge: population a56acd89, measures d096edbd, commit d7eed7c71
+  today fooled 0.10 (0.00 to 0.30) of 10 pairs; judge 0.99 (0.98 to 0.99) over the three larger bands
+  refit fooled 0.50 (0.20 to 0.80) of 10 pairs; judge 0.70 (0.68 to 0.72) over the three larger bands
+  pieces fooled 0.20 (0.00 to 0.50) of 10 pairs; judge 0.84 (0.82 to 0.85) over the three larger bands
+  parts fooled 0.30 (0.10 to 0.60) of 10 pairs; judge 0.75 (0.73 to 0.76) over the three larger bands
+  today and refit: partner's difference -0.40 (-0.80 to 0.00), judge's -0.29 (-0.31 to -0.27) (above 0 puts today ahead): too close to call
+  today and pieces: partner's difference -0.10 (-0.40 to 0.20), judge's -0.15 (-0.17 to -0.13) (above 0 puts today ahead): too close to call
+  today and parts: partner's difference -0.20 (-0.50 to 0.10), judge's -0.24 (-0.26 to -0.22) (above 0 puts today ahead): too close to call
+  refit and pieces: partner's difference 0.30 (-0.10 to 0.70), judge's 0.14 (0.12 to 0.16) (above 0 puts refit ahead): too close to call
+  refit and parts: partner's difference 0.20 (-0.20 to 0.60), judge's 0.05 (0.03 to 0.07) (above 0 puts refit ahead): too close to call
+  pieces and parts: partner's difference -0.10 (-0.50 to 0.30), judge's -0.09 (-0.11 to -0.07) (above 0 puts pieces ahead): too close to call
+```
+
+No pair of strategies disagrees. The partner's side is the same 40 picks; only the judge's scores are new, and each of the judge's differences moved by 0.01 at most from the first judge's.
 
 ## Before adding a strategy
 
