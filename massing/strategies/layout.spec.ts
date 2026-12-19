@@ -16,6 +16,7 @@ import { bandOf, type RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
 import {
   cornerLot,
+  corneredTriangleLot,
   diagonalBackLot,
   holedFrontLot,
   lotOf,
@@ -586,5 +587,16 @@ describe('version 4, fix round 1: the range rules keep no spread build beside an
         { share: 1.6, reading: 'copy' }
       ])
     ).toBeNull();
+  });
+
+  it('says a fit over 1.5 was kept for want of any other when every seat inside was over', () => {
+    // corneredTriangleLot, fold 0, 4 homes: every candidate inside the range keeps over 1.5 of
+    // its source's footprint, and the fit of the pick does too
+    const library = folds.find((f) => f.group === 0)!.library;
+    const out = layoutVolume.run({ lot: lotOf(corneredTriangleLot()), homes: 4, seed: 1, library });
+    const d = out!.description as LayoutDescription;
+    expect(d.kept).toBe('spread-fallback');
+    expect(d.footprintShare).toBeGreaterThan(1.5);
+    expect(d.fitted).not.toBe(false);
   });
 });

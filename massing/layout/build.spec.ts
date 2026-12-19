@@ -38,6 +38,7 @@ import {
   type Prism
 } from './build';
 import { layoutOf } from './read';
+import { sideKey } from './sides-ref';
 import type { BandPart, BasePart, Layout, LayoutPart, PlatePart } from './types';
 
 const sampleBuildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
@@ -795,6 +796,52 @@ describe('buildLayout', () => {
     for (const mirror of [false, true]) {
       const built = buildLayout(layoutWith([bowtie]), wide, { mirror });
       expect(built.prisms.reduce((s, p) => s + area(p.rings), 0)).toBeCloseTo(77, 0);
+    }
+  });
+
+  it("brings a base read wholly off its side onto another lot's side, with its tower", () => {
+    // read on an 8 m front, the outline lies 1.3 to 1.9 of it along: 0.6 of the 11 m front here
+    // is 6.6 m, which fits on the side, so it is shifted on wholly: 6.6 by 12 m
+    const front = { label: 'street', role: 'front', nth: 0 } as const;
+    const base: BasePart = {
+      kind: 'base',
+      side: front,
+      backFrom: {},
+      stories: 2,
+      groundM2: 4.8 * 12,
+      outline: [
+        [
+          [
+            { alongShare: 1.3, inM: 0 },
+            { alongShare: 1.9, inM: 0 },
+            { alongShare: 1.9, inM: 12 },
+            { alongShare: 1.3, inM: 12 }
+          ]
+        ]
+      ]
+    };
+    const tower: PlatePart = {
+      kind: 'tower',
+      widthM: 4,
+      depthM: 4,
+      side: front,
+      centre: { alongShare: 1.6, inM: 6 },
+      on: 0,
+      fromStory: 2,
+      stories: 6,
+      unplaced: 0
+    };
+    const layout = {
+      ...layoutWith([base, tower]),
+      source: { sideLengthsM: { [sideKey(front)]: 8 } }
+    };
+    for (const mirror of [false, true]) {
+      const built = buildLayout(layout, wide, { mirror });
+      const ground = (index: number) =>
+        built.prisms.filter((p) => p.partIndex === index).reduce((s, p) => s + area(p.rings), 0);
+      expect(built.dropped, `mirror ${mirror}`).toEqual([]);
+      expect(ground(0), `mirror ${mirror}`).toBeCloseTo(6.6 * 12, 0);
+      expect(ground(1), `mirror ${mirror}`).toBeCloseTo(16, 0);
     }
   });
 

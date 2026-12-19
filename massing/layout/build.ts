@@ -480,21 +480,45 @@ export const BASE_GROWTH_MOST = 1.5;
 const BASE_NARROW_ROUNDS = 8;
 
 /**
- * A base outline's along mapping on a side at `metresPerShare`: each share times the side's length
- * when that is the side's length, else stretched by `metresPerShare` about the middle of the
- * outline's own shares (mirror applied) placed at its share of this side.
+ * Where a base outline goes along a side at `metresPerShare`: its least and greatest share (mirror
+ * applied), its middle share, and the metres along the side that middle goes to (`anchorM`).
+ * `inPlace` (the base on the side it was read on, unmirrored) maps each share times the side's
+ * length, as it was read. Otherwise the outline's extent is brought onto the side: shifted no more
+ * than it must to lie wholly on it when it fits, else centred on it (the lot clips it).
  */
-function baseAlong(
+interface BasePlacement {
+  least: number;
+  most: number;
+  middle: number;
+  metresPerShare: number;
+  anchorM: number;
+}
+
+function basePlacement(
   side: Side,
   outline: OutlinePolygon[],
   mirror: boolean,
-  metresPerShare: number
-): (share: number) => number {
+  metresPerShare: number,
+  inPlace: boolean
+): BasePlacement {
   const lengthM = side.lengthM;
-  if (metresPerShare === lengthM) return (share) => share * lengthM;
   const shares = outline.flat(2).map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
-  const middle = (Math.min(...shares) + Math.max(...shares)) / 2;
-  return (share) => middle * lengthM + (share - middle) * metresPerShare;
+  const [least, most] = [Math.min(...shares), Math.max(...shares)];
+  const middle = (least + most) / 2;
+  const half = ((most - least) * metresPerShare) / 2;
+  const anchorM = inPlace
+    ? middle * lengthM
+    : half * 2 <= lengthM
+      ? Math.min(Math.max(middle * lengthM, half), lengthM - half)
+      : lengthM / 2;
+  return { least, most, middle, metresPerShare, anchorM };
+}
+
+/** A base outline's along mapping in metres from its placement: share times length in place. */
+function baseAlong(side: Side, placed: BasePlacement, inPlace: boolean): (share: number) => number {
+  const lengthM = side.lengthM;
+  if (inPlace && placed.metresPerShare === lengthM) return (share) => share * lengthM;
+  return (share) => placed.anchorM + (share - placed.middle) * placed.metresPerShare;
 }
 
 /**
@@ -531,27 +555,23 @@ function repairedOutlineRings(
 }
 
 /**
- * An outline's box on a side at the outline's own extent in metres (its shares at
- * `metresPerShare`), about the middle of its shares on this side, from its least to its greatest
- * in, clipped to the lot.
+ * An outline's box on a side at the outline's own extent in metres (its shares at the placement's
+ * metres per share, at most the side's length), about the placement's anchor, brought onto the
+ * side as the outline is, from its least to its greatest in, clipped to the lot.
  */
 function outlineBox(
   lot: LabelledLot,
   side: Side,
   outline: OutlinePolygon[],
-  mirror: boolean,
-  metresPerShare: number
+  placed: BasePlacement
 ): Ring[] {
-  const points = outline.flat(2);
-  const shares = points.map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
-  const [least, most] = [Math.min(...shares), Math.max(...shares)];
-  const widthM = (most - least) * metresPerShare;
-  const middleM = ((least + most) / 2) * side.lengthM;
-  const ins = points.map((p) => p.inM);
+  const widthM = (placed.most - placed.least) * Math.min(placed.metresPerShare, side.lengthM);
+  const middleM = Math.min(Math.max(placed.anchorM, widthM / 2), side.lengthM - widthM / 2);
+  const ins = outline.flat(2).map((p) => p.inM);
   const inM = Math.min(...ins);
   return band(lot, side, {
-    fromM: middleM - widthM / 2,
-    toM: middleM + widthM / 2,
+    fromM: widthM <= side.lengthM ? middleM - widthM / 2 : 0,
+    toM: widthM <= side.lengthM ? middleM + widthM / 2 : side.lengthM,
     inM,
     depthM: Math.max(...ins) - inM
   });
@@ -559,8 +579,9 @@ function outlineBox(
 
 /**
  * The base. One with an outline is built from it on the side it was read on, along as a share of
- * that side, stretched at most BASE_GROWTH_MOST times its source side's length (`baseAlong`),
- * clipped to the lot; when a mapped ring is not simple, from the outline repaired
+ * that side, stretched at most BASE_GROWTH_MOST times its source side's length, and on any side
+ * but the one it was read on unmirrored brought onto the side (`basePlacement`), clipped to the
+ * lot; when a mapped ring is not simple, from the outline repaired
  * (`repairedOutlineRings`), and when that leaves nothing, from its box (`outlineBox`): never the
  * lot less set-backs. A base whose ground comes out over BASE_GROWTH_MOST times its own
  * (`groundM2`) is narrowed along, its stretch scaled by the share over, for at most
@@ -577,16 +598,19 @@ function baseGround(
   const outline = part.outline;
   if (!outline?.length) return { rings: setBackFrom(lot, part.backFrom), steps: [] };
   const side = resolveSide(lot, part.side, mirror, sourceLengthM);
+  // the side it was read on, unmirrored: its own lot, where it maps as it was read
+  const inPlace =
+    !mirror && sourceLengthM !== undefined && Math.abs(side.lengthM - sourceLengthM) <= 1e-6;
   const footingAt = (metresPerShare: number): Footing => {
-    const along = baseAlong(side, outline, mirror, metresPerShare);
+    const placed = basePlacement(side, outline, mirror, metresPerShare, inPlace);
+    const along = baseAlong(side, placed, inPlace);
     const simple = outlineRings(side, outline, mirror, along);
     let ground: Ring[];
     if (simple) ground = intersect(simple, lot.lot.rings);
     else {
       const repaired = repairedOutlineRings(side, outline, mirror, along);
       ground = repaired ? intersect(repaired, lot.lot.rings) : [];
-      if (area(ground) < MIN_GROUND_M2)
-        ground = outlineBox(lot, side, outline, mirror, Math.min(metresPerShare, side.lengthM));
+      if (area(ground) < MIN_GROUND_M2) ground = outlineBox(lot, side, outline, placed);
     }
     return { rings: ground, steps: stepFootings(side, part.steps, mirror, along, ground) };
   };

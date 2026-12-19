@@ -32,7 +32,7 @@ const PINNED: Record<string, { version: number; digest: string; withCases?: true
     { version: 3, digest: 'c5598b8f4be253f4aee18d87c200ce057dd54843ec3cc53e99137e6dd2fb0075' },
     {
       version: 4,
-      digest: '034e42592250a8455e4461fc2ea9ff14d5dd9e184cbe8e7100fd240e833a156f',
+      digest: '548d126293472e68dae092d2ce2abcd05c71448e61a962ed3b9cad90aee92116',
       withCases: true
     }
   ]
@@ -124,15 +124,17 @@ describe('strategy versions', () => {
   });
 
   // None of the 12 sample lots borrows a part or keeps a second source: A and B do, so a change
-  // to either moves a pin; both are the same at version 4 as at version 3. A is hand-built (the
-  // small corner fixture, fold 0, 40 homes, seed 1: it borrows a part from Z183001 and seats all
-  // four sources; the pick as seated, its own stories kept, is inside the range and not a copy of
-  // its source but keeps 64% of its footprint, and none after it keeps 90% inside the range, so
-  // the range rule keeps it); B is the fold's hidden copy lot Z214001, whose pick as seated is
-  // outside the range and whose second source as seated is inside and keeps its footprint. C is
-  // version 4's upper bound (sCurveLot, fold 0, 60 homes, seed 1): the pick Z106001 as seated is
-  // inside the range and not a copy but keeps 1.70 of its source's footprint, which version 3
-  // kept; version 4 passes over it for Z47001, inside and keeping 1.33.
+  // to either moves a pin. B is the same at version 4 as at version 3; A keeps its rule, source
+  // and floor, but its mesh moves, its source's base outline being brought onto the side at
+  // version 4. A is hand-built (the small corner fixture, fold 0, 40 homes, seed 1: it borrows a
+  // part from Z183001 and seats all four sources; the pick as seated, its own stories kept, is
+  // inside the range and not a copy of its source but keeps 63% of its footprint, and none after
+  // it keeps 90% inside the range, so the range rule keeps it); B is the fold's hidden copy lot
+  // Z214001, whose pick as seated is outside the range and whose second source as seated is
+  // inside and keeps its footprint. C is version 4's upper bound (sCurveLot, fold 0, 60 homes,
+  // seed 1): the pick Z106001 as seated is inside the range and not a copy but keeps 1.70 of its
+  // source's footprint, which version 3 kept; version 4 passes over it for Z47001, inside and
+  // keeping 1.33.
   it('pins layout-volume where it borrows, keeps a second source, passes over a spread one', () => {
     expect(cases).toEqual([
       {
@@ -143,7 +145,7 @@ describe('strategy versions', () => {
         borrowed: ['Z183001'],
         fitted: false,
         sources: ['Z216001', 'Z183001'],
-        mesh: '7ee75319cc79a0a9'
+        mesh: 'ea50b8862091d1da'
       },
       {
         source: 'Z54001',

@@ -50,9 +50,12 @@ export const keepsFootprint = (share: number): boolean =>
  * not a copy; `unmeasured`, the first inside when no candidate inside could be measured (the lot
  * does not lie in its frame); `range`, `copy-fallback` and `unmeasured` only among seats keeping
  * no more than FOOTPRINT_KEPT_MAX_SHARE of the footprint; `fitted`, the pick fitted into the range
- * when none is inside, or every one inside is over that share.
+ * when none is inside, or every one inside is over that share (a fit may itself keep over it);
+ * `spread-fallback`, that fit when every seat inside was over that share and the fit is too: kept
+ * for want of any other.
  */
-export type KeptBy = 'footprint' | 'range' | 'copy-fallback' | 'unmeasured' | 'fitted';
+export type KeptBy =
+  'footprint' | 'range' | 'copy-fallback' | 'unmeasured' | 'fitted' | 'spread-fallback';
 
 /** What the copy test reads of a build: a copy of its source, not one, or not measurable. */
 export type CopyReading = 'copy' | 'not-copy' | 'unmeasured';
@@ -405,7 +408,11 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     },
     fallback,
     tried,
-    kept: chosen ? chosen.keptBy : 'fitted',
+    kept: chosen
+      ? chosen.keptBy
+      : inside.length && share > FOOTPRINT_KEPT_MAX_SHARE
+        ? 'spread-fallback'
+        : 'fitted',
     footprintShare: share
   };
   return { solids: [], mesh, description, sources: [candidate.source.id, ...borrowed] };
