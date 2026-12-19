@@ -583,6 +583,22 @@ From the second sheet on, the reader was given the lab's definitions with the pi
 
 Known and left: a street frontage that turns a corner through a chamfer longer than 8 m, each turn under 50°, is one street side and the lot reads `curved` (lot 3773100A).
 
+## Layouts
+
+`massing/layout/` holds what the `layout` strategy builds with: operators on a lot's labelled sides (`massing/sides/`), and the strategy's own code after them. It is strategy code, guarded by `strategies/imports.spec.ts` like `sides/`. Every operator takes the `LabelledLot` and returns regions (lists of rings, `geom/rings`) or a ring, in the lot's frame.
+
+### Operators
+
+`layout/operators.ts`, five of them:
+
+- `band(lot, side, { fromM, toM, inM, depthM })`: the lot ground between `inM` and `inM + depthM` in from the side, between `fromM` and `toM` along it. The side's path is cut at the two alongs, its points moved in by `inM + depthM / 2` (`sidePoint`), the open path grown by `depthM / 2` (`inflateOpen`) and the result clipped to the lot. The inner edge follows a curve; the ends are square to the path. A range past an end of the side continues the end segment.
+- `setBack(lot, depths)`: the lot less a band of the given depth on each side named in the map (keyed by side index). Each strip runs on past the side's ends by its depth, so it meets the next side's strip at a corner.
+- `innerRect(region, side, { widthM, depthM }, centre)`: a rectangle with one edge parallel to the side (its overall normal) centred as near `centre` as fits inside the region, or null. The centres that fit are the region less its boundary swept by the rectangle (a Minkowski sum); the answer is the one nearest `centre`. The rectangle is taken 1 mm smaller each side for the search, so one that fits exactly is not refused for touching the edge.
+- `remainder(lot, parts)`: the lot less the parts' ground, so a court left open stays in it.
+- `repeatAlong(side, count, lengthM, gapM)`: `count` copies of a band `lengthM` long, `gapM` apart, as one group centred on the side's middle.
+
+The join rule, a builder's call (`geom/rings.ts`, `inflateOpen`): an open path is grown with square ends (`EndType.Butt`) and mitred joins limited to 2 times the delta, so a sharp bend keeps its corner and an acute one is cut square rather than spiking. On a curved street the band's area is within about 4% of the true ground between the two arcs, since the path (kinks under 0.25 m taken out) has long chords whose mitres add a little on the outer edge.
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.

@@ -5,6 +5,7 @@ import {
   area,
   difference,
   inflate,
+  inflateOpen,
   intersect,
   pointInPolygon,
   pointInRing,
@@ -201,4 +202,20 @@ describe('dust', () => {
     ];
     expect(area(region([outer, hole]))).toBeCloseTo(100, 6);
   }, 5000);
+
+  it('grows an open path either side with square ends', () => {
+    const grown = inflateOpen(
+      [
+        [0, 0],
+        [10, 0]
+      ],
+      2
+    );
+    expect(grown).toHaveLength(1);
+    expect(area(grown)).toBeCloseTo(40, 6);
+    const xs = grown[0].map((p) => p[0]);
+    const ys = grown[0].map((p) => p[1]);
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([0, 10]);
+    expect([Math.min(...ys), Math.max(...ys)]).toEqual([-2, 2]);
+  });
 });

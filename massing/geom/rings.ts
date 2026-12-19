@@ -73,6 +73,16 @@ export const intersect = (subject: Ring[], clip: Ring[]): Ring[] =>
 export const inflate = (rings: Ring[], deltaM: number): Ring[] =>
   fromPaths(inflatePathsD(toPaths(rings), deltaM, JoinType.Miter, EndType.Polygon, 2, PRECISION));
 
+/**
+ * An open path grown by `deltaM` either side, the ends cut square (EndType.Butt). Mitred joins
+ * are limited to 2 times the delta (builder's call: a sharp bend keeps its corner, an acute one
+ * is cut rather than spiking).
+ */
+export const inflateOpen = (path: readonly Pt[], deltaM: number): Ring[] =>
+  fromPaths(
+    inflatePathsD([toPath(path as Ring)], deltaM, JoinType.Miter, EndType.Butt, 2, PRECISION)
+  );
+
 /** Vertices within `epsilonM` of the line through their neighbours removed, then made a region. */
 export const simplify = (rings: Ring[], epsilonM: number): Ring[] =>
   union(fromPaths(simplifyPathsD(toPaths(rings), epsilonM, true)));
