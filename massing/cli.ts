@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
-import { flairMarkdown, flairOf, flairRows } from './judge/flair';
+import { flairReport } from './judge/flair';
 import { measuresKey } from './judge/measures-key';
 import { reportMarkdown } from './judge/report';
 import { hiddenReached } from './judge/reach';
@@ -251,30 +251,7 @@ function flair(flags: string[]): number {
   }
   const pop = loadTreePopulation();
   const runsDir = join(massingCacheDir(), 'runs', run ?? runsDirName(pop.key, measuresKey(), 0));
-  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
-  const entries = pop.buildings.map((b) => ({
-    source: 'real',
-    band: b.band,
-    flair: flairOf(b.massing, b.lot)
-  }));
-  for (const strategy of STRATEGIES) {
-    const file = join(runsDir, runFileName(strategy));
-    if (!existsSync(file)) {
-      console.error(`${strategy.id}: no run file`);
-      continue;
-    }
-    const { run: strategyRun } = readJsonGz<{ run: StrategyRun }>(file);
-    for (const lotRun of strategyRun.lots) {
-      const building = byId.get(lotRun.lotId);
-      if (!building || !lotRun.massing) continue;
-      entries.push({
-        source: strategy.id,
-        band: building.band,
-        flair: flairOf(lotRun.massing, building.lot)
-      });
-    }
-  }
-  console.log(flairMarkdown(flairRows(entries)));
+  console.log(flairReport(pop, runsDir, (line) => console.error(line)));
   return 0;
 }
 

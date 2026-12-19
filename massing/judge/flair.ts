@@ -9,8 +9,14 @@ import {
   roofParts,
   streetDirections
 } from '../geom/faces';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Massing } from '../geom/massing';
-import { BANDS, type BandIndex, type Lot } from '../population/types';
+import { readJsonGz } from '../lib/gz';
+import { BANDS, type BandIndex, type Lot, type Population } from '../population/types';
+import { STRATEGIES } from '../strategies/registry';
+import type { StrategyRun } from './run';
+import { runFileName } from './run-files';
 
 export interface BuildingFlair {
   streetSpanM: number;
@@ -103,4 +109,43 @@ export function flairMarkdown(rows: readonly FlairRow[]): string {
     );
   }
   return lines.join('\n');
+}
+
+/**
+ * The table for the population's real buildings and each strategy's run lots in `runsDir`.
+ * A strategy with no run file is named and left out; one whose run holds fewer buildings than
+ * it was asked for (a lot with no massing, or a lot outside the population) says how many.
+ */
+export function flairReport(
+  pop: Population,
+  runsDir: string,
+  warn: (line: string) => void
+): string {
+  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+  const entries: { source: string; band: BandIndex; flair: BuildingFlair }[] = pop.buildings.map(
+    (b) => ({ source: 'real', band: b.band, flair: flairOf(b.massing, b.lot) })
+  );
+  for (const strategy of STRATEGIES) {
+    const file = join(runsDir, runFileName(strategy));
+    if (!existsSync(file)) {
+      warn(`${strategy.id}: no run file`);
+      continue;
+    }
+    const { run } = readJsonGz<{ run: StrategyRun }>(file);
+    let skipped = 0;
+    for (const lotRun of run.lots) {
+      const building = byId.get(lotRun.lotId);
+      if (!building || !lotRun.massing) {
+        skipped++;
+        continue;
+      }
+      entries.push({
+        source: strategy.id,
+        band: building.band,
+        flair: flairOf(lotRun.massing, building.lot)
+      });
+    }
+    if (skipped > 0) warn(`${strategy.id}: ${skipped} lots skipped (no massing)`);
+  }
+  return flairMarkdown(flairRows(entries));
 }

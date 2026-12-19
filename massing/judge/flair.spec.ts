@@ -1,8 +1,25 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { writeJsonGz } from '../lib/gz';
+import { STRATEGIES } from '../strategies/registry';
+import { runFileName } from './run-files';
 import type { Ring } from '../geom/frame';
 import type { Massing } from '../geom/massing';
-import { bayHouseMassing, boxMassing, lotOf, rect, wideRowLot } from '../test/fixtures';
-import { flairMarkdown, flairOf, flairRows, type BuildingFlair } from './flair';
+import {
+  bayBuilding,
+  bayHouseMassing,
+  boxBuilding,
+  boxMassing,
+  cornerLot,
+  lightWellMassing,
+  lotOf,
+  onRoof,
+  populationOf,
+  wideRowLot
+} from '../test/fixtures';
+import { flairMarkdown, flairOf, flairReport, flairRows, type BuildingFlair } from './flair';
 
 const none: BuildingFlair = {
   streetSpanM: 0,
@@ -45,12 +62,14 @@ describe('flairOf', () => {
     expect(flair.strict).toBe(0);
   });
 
-  it('counts a small roof part', () => {
-    const base = boxMassing().columns[0];
-    const massing: Massing = {
-      columns: [base, { rings: [rect(4, 4, 9, 9)], topM: base.topM + 3.1 }]
-    };
-    expect(flairOf(massing, lotOf(wideRowLot())).smallRoofParts).toBe(1);
+  it('counts a small roof part and not a large one', () => {
+    expect(flairOf(onRoof(30, 1), lotOf(wideRowLot())).smallRoofParts).toBe(1);
+    expect(flairOf(onRoof(45, 1), lotOf(wideRowLot())).smallRoofParts).toBe(0);
+  });
+
+  it('leaves side-face features out unless the lot has a street there', () => {
+    expect(flairOf(lightWellMassing(), lotOf(wideRowLot())).loose).toBe(0);
+    expect(flairOf(lightWellMassing(), lotOf(cornerLot())).loose).toBe(1);
   });
 });
 
@@ -108,5 +127,34 @@ describe('flairRows', () => {
   it('gives zero rates for a row with no street span', () => {
     const rows = flairRows([{ source: 'real', band: 2, flair: none }]);
     expect(rows[0].loosePer10m).toBe(0);
+  });
+});
+
+describe('flairReport', () => {
+  it('names a missing run file and counts the lots a run leaves out', () => {
+    const real = bayBuilding();
+    const other = { ...boxBuilding(), id: 'other-lot' };
+    const pop = populationOf([real, other]);
+    const dir = mkdtempSync(join(tmpdir(), 'flair-'));
+    const first = STRATEGIES[0];
+    writeJsonGz(join(dir, runFileName(first)), {
+      run: {
+        lots: [
+          { lotId: real.id, massing: real.massing },
+          { lotId: other.id, massing: null },
+          { lotId: 'not-in-population', massing: real.massing }
+        ]
+      }
+    });
+    const warnings: string[] = [];
+    const table = flairReport(pop, dir, (line) => warnings.push(line));
+    expect(warnings).toEqual(
+      [
+        ...STRATEGIES.slice(1).map((s) => `${s.id}: no run file`),
+        `${first.id}: 2 lots skipped (no massing)`
+      ].sort((a, b) => warnings.indexOf(a) - warnings.indexOf(b))
+    );
+    expect(table).toContain(`| ${first.id} |`);
+    expect(table.split('\n').filter((l) => l.includes('| real |'))).toHaveLength(1);
   });
 });

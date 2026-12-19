@@ -27,6 +27,13 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('exits 2 for a flair flag it does not know or one with no value', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['flair', '--bad'])).toBe(2);
+    expect(await main(['flair', '--run'])).toBe(2);
+    expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain('flair [--run');
+  });
+
   it('refuses --write-report with --group, and a group out of range', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['score', '--group', '0', '--write-report'])).toBe(2);
