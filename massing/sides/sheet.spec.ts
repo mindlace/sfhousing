@@ -205,3 +205,22 @@ describe('sidesReport', () => {
     expect(report).not.toMatch(/PASS/);
   });
 });
+
+describe('reading refusals and report text', () => {
+  it('refuses a correction equal to the sheet’s own label, naming lot and side', () => {
+    const lines = [...OK_ALL];
+    lines[1] = 'lot-2: wrong S3=rear';
+    expect(() => parseSidesReading(lines.join('\n'), SHEET)).toThrow(/lot-2: S3 is rear/);
+  });
+
+  it('strips control characters from a note in the report', () => {
+    const reading = [
+      { lot: 'lot-1', wrong: [{ side: 1, label: 'side' as const }], note: 'a\u001b[31mred\u0007' },
+      ...OK_ALL.slice(1).map((_, k) => ({ lot: `lot-${k + 2}`, wrong: [], note: '' }))
+    ];
+    const report = sidesReport(SHEET, reading);
+    // eslint-disable-next-line no-control-regex
+    expect(/[\u0000-\u0008\u000b-\u001f\u007f]/.test(report)).toBe(false);
+    expect(report).toContain('a [31mred');
+  });
+});

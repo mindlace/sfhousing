@@ -141,8 +141,9 @@ export function sideSheetHtml(l: LabelledLot, nearby: readonly Ring[]): string {
       const out = 9 / scale + 3;
       const at: Pt = [mid[0] + side.normal[0] * out, mid[1] + side.normal[1] * out];
       const anchor = side.normal[0] > 0.5 ? 'start' : side.normal[0] < -0.5 ? 'end' : 'middle';
+      const [x, y] = px(at).split(',');
       return (
-        `<text x="${px(at).split(',')[0]}" y="${px(at).split(',')[1]}" text-anchor="${anchor}" ` +
+        `<text x="${x}" y="${y}" text-anchor="${anchor}" ` +
         `dominant-baseline="middle" fill="${LABEL_STYLE[side.label].colour}">` +
         `S${side.index + 1} ${side.label}</text>`
       );
@@ -227,6 +228,8 @@ export function parseSidesReading(text: string, sheet: SidesSheet): SidesReading
         throw new Error(`${lot}: ${found[2]} is not street, side or rear`);
       if (side < 1 || side > sheet.lots[number - 1].sides.length)
         throw new Error(`${lot} has no side S${side}`);
+      if (sheet.lots[number - 1].sides[side - 1] === label)
+        throw new Error(`${lot}: S${side} is ${label} on the sheet already`);
       if (wrong.some((w) => w.side === side)) throw new Error(`${lot}: S${side} is given twice`);
       wrong.push({ side, label });
       tail = tail.slice(found[0].length);
@@ -258,10 +261,10 @@ export function sidesReport(sheet: SidesSheet, reading: SidesReadingLine[]): str
   ];
   for (const line of wrongLots) {
     const lot = sheet.lots[Number(line.lot.slice(4)) - 1];
+    // eslint-disable-next-line no-control-regex
+    const note = line.note.replace(/[\x00-\x1f\x7f]+/g, ' ').trim();
     const says = line.wrong.map((w) => `S${w.side}=${w.label}`).join(', ');
-    lines.push(
-      `${line.lot} (${lot.lotId}, ${lot.pattern}): ${says}${line.note ? ` ${line.note}` : ''}`
-    );
+    lines.push(`${line.lot} (${lot.lotId}, ${lot.pattern}): ${says}${note ? ` ${note}` : ''}`);
   }
   lines.push(
     `${wrongLots.length} of ${sheet.lots.length} lots wrong (at most ${SIDES_WRONG_MAX} allowed)`

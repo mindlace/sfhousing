@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -65,7 +65,6 @@ import { makeSpotSheet, shownLots, spotPictures, spotPicturesDir, SPOT_DIR } fro
 import { picksSets } from './pairs/sets';
 import { labelSides, SIDES } from './sides/label';
 import {
-  parseSidesReading,
   sheetLots,
   sheetPath,
   sideSheetHtml,
@@ -74,6 +73,13 @@ import {
   type SidesSheet
 } from './sides/sheet';
 import { nearbyParcels } from './lib/nearby-parcels';
+import {
+  checkSheetFull,
+  findSheet,
+  sidesReportOf,
+  takeSidesReading,
+  writeSheetOnce
+} from './lib/sides-files';
 
 export { picksSets };
 
@@ -675,27 +681,6 @@ const SIDES_USAGE =
   'sides takes: sheet [--seed <n>] | take <sheet> --reader <name> [--model <id>] <file> | ' +
   `report <sheet> --reader <name>\n${USAGE}`;
 
-/** A sheet named by path, or by its file name in massing/data/sides. */
-function findSheet(name: string): string {
-  for (const candidate of [resolve(name), join(SIDES_DIR, name)])
-    if (existsSync(candidate) && candidate.endsWith('-sheet.json')) return candidate;
-  throw new CannotRun(`no sides sheet named ${name}`);
-}
-
-const readingFile = (sheetFile: string, reader: string): string =>
-  sheetFile.replace(/\.json$/, `.reading-${reader}.json`);
-
-const readerOk = (reader: string): boolean => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(reader);
-
-/** Parses a reading, turning its refusals into a CannotRun (exit 2). */
-function parseReadingOrStop(text: string, sheet: SidesSheet): ReturnType<typeof parseSidesReading> {
-  try {
-    return parseSidesReading(text, sheet);
-  } catch (e) {
-    throw new CannotRun((e as Error).message);
-  }
-}
-
 /**
  * `sides sheet [--seed n]` makes the 60-lot sheet of side labels and draws it; `sides take`
  * keeps a reader's reading of it, once; `sides report` prints the reading's report (exit 1 on FAIL).
@@ -717,6 +702,7 @@ async function sides(flags: string[]): Promise<number> {
     const file = sheetPath(made);
     if (existsSync(file)) throw new CannotRun(`${file} is kept already: it is never written again`);
     const picked = sheetLots(pop, seed);
+    checkSheetFull(picked, pop);
     const byId = new Map(pop.buildings.map((b) => [b.lot.id, b.lot]));
     const labelled = picked.map((p) => labelSides(byId.get(p.lotId)!));
     const nearby = await nearbyParcels(
@@ -748,8 +734,7 @@ async function sides(flags: string[]): Promise<number> {
     } finally {
       await renderer.close();
     }
-    mkdirSync(SIDES_DIR, { recursive: true });
-    writeFileSync(file, JSON.stringify(sheet, null, 2) + '\n');
+    writeSheetOnce(file, sheet);
     console.log(`the sheet is ${file}\nthe pictures are in ${folder}`);
     return 0;
   }
@@ -774,44 +759,21 @@ async function sides(flags: string[]): Promise<number> {
       console.error(SIDES_USAGE);
       return 2;
     }
-    if (!readerOk(reader)) throw new CannotRun(`${reader} is not a reader name`);
-    const sheetFile = findSheet(name);
-    const sheet = JSON.parse(readFileSync(sheetFile, 'utf8')) as SidesSheet;
-    const path = readingFile(sheetFile, reader);
+    const sheetFile = findSheet(name, SIDES_DIR);
     if (sub === 'take') {
       if (!existsSync(files[0])) throw new CannotRun(`no reading file at ${files[0]}`);
-      if (existsSync(path))
-        throw new CannotRun(`${path} is kept already: it is never written again`);
-      const lots = parseReadingOrStop(readFileSync(files[0], 'utf8'), sheet);
-      const temp = `${path}.${process.pid}.tmp`;
-      writeFileSync(
-        temp,
-        JSON.stringify(
-          {
-            sheet: basename(sheetFile),
-            reader,
-            model: model ?? null,
-            read: new Date().toISOString(),
-            lots
-          },
-          null,
-          2
-        ) + '\n'
+      const path = takeSidesReading(
+        sheetFile,
+        reader,
+        model ?? null,
+        readFileSync(files[0], 'utf8')
       );
-      renameSync(temp, path);
       console.log(`the reading is kept in ${path}`);
       return 0;
     }
-    if (!existsSync(path)) throw new CannotRun(`no reading by ${reader} of ${basename(sheetFile)}`);
-    const kept = JSON.parse(readFileSync(path, 'utf8')) as {
-      sheet: string;
-      lots: ReturnType<typeof parseSidesReading>;
-    };
-    if (kept.sheet !== basename(sheetFile) || kept.lots.length !== sheet.lots.length)
-      throw new CannotRun(`the reading in ${path} is not of ${basename(sheetFile)}`);
-    const report = sidesReport(sheet, kept.lots);
-    console.log(report);
-    return report.endsWith('PASS') ? 0 : 1;
+    const done = sidesReportOf(sheetFile, reader, sidesReport);
+    console.log(done.text);
+    return done.pass ? 0 : 1;
   }
   console.error(SIDES_USAGE);
   return 2;

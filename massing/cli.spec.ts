@@ -29,6 +29,17 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('exits 2 for sides with no subcommand, a missing reader or an unknown sheet', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['sides'])).toBe(2);
+    expect(await main(['sides', 'report', 'x-sheet.json'])).toBe(2);
+    expect(await main(['sides', 'sheet', '--seed', 'a'])).toBe(2);
+    expect(await main(['sides', 'report', 'no-such-sheet.json', '--reader', 'r'])).toBe(2);
+    const text = err.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(text).toContain('sides takes: sheet');
+    expect(text).toContain('no sides sheet named no-such-sheet.json');
+  });
+
   it('exits 2 for a flair flag it does not know or one with no value', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['flair', '--bad'])).toBe(2);
