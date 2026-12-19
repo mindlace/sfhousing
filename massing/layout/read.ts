@@ -15,16 +15,23 @@ import {
   boundsOf,
   difference,
   intersect,
+  isSimpleRing,
   pointInRing,
   polygons,
   region,
   ringArea,
-  simplify,
+  simplifyRing,
   union
 } from '../geom/rings';
 import { PART_RULES } from '../parts/cut';
 import type { RealBuilding } from '../population/types';
-import { nearestSide, sideCoords, type SidePoint } from '../sides/coords';
+import {
+  nearestSide,
+  ROUND_TRIP_TOLERANCE_M,
+  sideCoords,
+  sidePoint,
+  type SidePoint
+} from '../sides/coords';
 import { labelSides } from '../sides/label';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { arrangementOf, type SourcePart } from '../strategies/part-shapes';
@@ -38,9 +45,9 @@ import type {
   Layout,
   LayoutPart,
   OpenGround,
+  OutlinePolygon,
   PlatePart,
-  SideRef,
-  SideShare
+  SideRef
 } from './types';
 
 /**
@@ -108,6 +115,12 @@ export const SIDE_END_TOLERANCE_M = 1;
 const MIN_PIECE_M2 = 1;
 /** A band's outline is simplified to this (m): smaller flair is the job of the pieces step. */
 export const OUTLINE_SIMPLIFY_M = 1;
+/** The tolerances a ring is simplified at, the first that keeps its area (m). */
+const SIMPLIFY_STEPS_M = [OUTLINE_SIMPLIFY_M, OUTLINE_SIMPLIFY_M / 2, OUTLINE_SIMPLIFY_M / 4];
+/** An outline and each of its rings keep their ground within this share. */
+export const OUTLINE_AREA_SHARE = 0.02;
+/** Polygons of a piece's ground under this (m2) are clipper's crumbs, not blocks. */
+const OUTLINE_CRUMB_M2 = 0.1;
 /** A bar further than this share of the lot's depth from its role's side is read on the side of
  * its label it stands nearer to. */
 const FAR_SHARE = 0.5;
@@ -119,8 +132,6 @@ const FILLS_SIDE_SHARE = 0.6;
 const LONGER_BY = 1.25;
 /** A band whose box is within this share of its outline's area has no outline. */
 const OUTLINE_BOX_SHARE = 0.02;
-/** An outline holds at least this share of its piece's ground, else the piece has none. */
-const OUTLINE_HOLDS_SHARE = 0.8;
 /** A court is enclosed when building covers at least this share of the strip beside each side. */
 const ENCLOSED_SHARE = 0.5;
 /** The strip beside a court's box that is looked at (m). */
@@ -338,26 +349,81 @@ function stripOf(lot: LabelledLot, side: Side, points: readonly Pt[]): Ring[] {
 }
 
 /**
- * A piece's ground as an outline in its side's coordinates, simplified at OUTLINE_SIMPLIFY_M: the
- * largest polygon's outer ring. None when a point is off the side's domain, or the piece is its
- * box (`boxM2`, the extent's area) within OUTLINE_BOX_SHARE.
+ * A ring simplified at the largest of SIMPLIFY_STEPS_M that keeps it simple and its area within
+ * OUTLINE_AREA_SHARE; the ring itself when none does.
  */
-function outlineOf(side: Side, clip: Ring[], boxM2: number): SideShare[] | null {
-  const outer = polygons(simplify(clip, OUTLINE_SIMPLIFY_M))
-    .map(([ring]) => ring)
-    .sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)))[0];
-  if (!outer || outer.length < 3 || !(side.lengthM > 0)) return null;
-  // the largest polygon of a scattered piece (or one the simplify collapsed) is not the piece
-  if (Math.abs(ringArea(outer)) < OUTLINE_HOLDS_SHARE * area(clip)) return null;
-  const coords = outer.map((p) => sideCoords(side, p));
-  if (coords.some((c) => !c.inDomain)) return null;
-  let twice = 0;
-  coords.forEach((c, k) => {
-    const next = coords[(k + 1) % coords.length];
-    twice += c.alongM * next.inM - next.alongM * c.inM;
-  });
-  if (Math.abs(Math.abs(twice) / 2 - boxM2) <= OUTLINE_BOX_SHARE * boxM2) return null;
-  return coords.map((c) => ({ alongShare: c.alongM / side.lengthM, inM: c.inM }));
+function simplified(ring: Ring): Ring {
+  const whole = Math.abs(ringArea(ring));
+  for (const epsilonM of SIMPLIFY_STEPS_M) {
+    const out = simplifyRing(ring, epsilonM);
+    if (
+      out.length >= 3 &&
+      isSimpleRing(out) &&
+      Math.abs(Math.abs(ringArea(out)) - whole) <= OUTLINE_AREA_SHARE * whole
+    ) {
+      return out;
+    }
+  }
+  return ring;
+}
+
+/** The ground of polygons: each outer less its holes. */
+const netM2 = (blocks: readonly Ring[][]): number =>
+  blocks.reduce(
+    (sum, [outer, ...holes]) =>
+      sum + Math.abs(ringArea(outer)) - holes.reduce((h, r) => h + Math.abs(ringArea(r)), 0),
+    0
+  );
+
+/**
+ * A piece's ground as an outline in its side's coordinates: every polygon of it (crumbs under
+ * OUTLINE_CRUMB_M2 left out), each its outer ring and its holes, each ring simplified only as far
+ * as it keeps its area within OUTLINE_AREA_SHARE (`simplified`); not simplified at all when the
+ * whole would not keep its ground within that share. None when the whole cannot keep its ground
+ * within it, or when a point is off the side's domain and its nearest guess does not come back to
+ * it; 'box' when the piece is its box (`boxM2`, the extent's area) within OUTLINE_BOX_SHARE.
+ */
+function outlineOf(side: Side, clip: Ring[], boxM2: number): OutlinePolygon[] | 'box' | null {
+  const ground = area(clip);
+  if (!(side.lengthM > 0) || !(ground > 0)) return null;
+  const keeps = (ps: Ring[][]): boolean =>
+    ps.length > 0 && Math.abs(netM2(ps) - ground) <= OUTLINE_AREA_SHARE * ground;
+  // blocks under the least piece left out while the rest keeps the ground, else crumbs only
+  const all = polygons(clip);
+  const large = all.filter((p) => netM2([p]) >= MIN_PIECE_M2);
+  const blocks = keeps(large) ? large : all.filter((p) => netM2([p]) >= OUTLINE_CRUMB_M2);
+  let rings = blocks.map((p) => p.map(simplified));
+  if (!keeps(rings)) rings = blocks;
+  if (!keeps(rings)) return null;
+  // a point off the side's domain is kept when its nearest guess comes back to it
+  const coords = rings.map((p) => p.map((r) => r.map((pt) => sideCoords(side, pt))));
+  const placed = coords.every((p, i) =>
+    p.every((r, j) =>
+      r.every((c, k) => {
+        if (c.inDomain) return true;
+        const back = sidePoint(side, c);
+        const pt = rings[i][j][k];
+        return Math.hypot(back[0] - pt[0], back[1] - pt[1]) <= ROUND_TRIP_TOLERANCE_M;
+      })
+    )
+  );
+  if (!placed) return null;
+  const sideM2 = (r: { alongM: number; inM: number }[]): number => {
+    let twice = 0;
+    r.forEach((c, k) => {
+      const next = r[(k + 1) % r.length];
+      twice += c.alongM * next.inM - next.alongM * c.inM;
+    });
+    return Math.abs(twice) / 2;
+  };
+  const inSide = coords.reduce(
+    (sum, [outer, ...holes]) => sum + sideM2(outer) - holes.reduce((h, r) => h + sideM2(r), 0),
+    0
+  );
+  if (Math.abs(inSide - boxM2) <= OUTLINE_BOX_SHARE * boxM2) return 'box';
+  return coords.map((p) =>
+    p.map((r) => r.map((c) => ({ alongShare: c.alongM / side.lengthM, inM: c.inM })))
+  );
 }
 
 /**
@@ -429,6 +495,14 @@ function depthFrom(lot: LabelledLot, side: Side): number {
   return Math.max(...lot.lot.outer.map((p) => distanceToPath(p, side.path)));
 }
 
+/** A band piece, its along extent on its side and its ground (m2). */
+export interface BandPiece {
+  band: BandPart;
+  fromM: number;
+  toM: number;
+  groundM2: number;
+}
+
 /**
  * A band part's pieces. The first side is the best fit (placeOf); the part's shape is cut with
  * that side's strip and the piece read on it; what is left is cut the same way on the side that
@@ -436,11 +510,7 @@ function depthFrom(lot: LabelledLot, side: Side): number {
  * left that no side holds is counted as its vertices in the first piece's `unplaced`. Nothing is
  * clamped.
  */
-export function readBands(
-  lot: LabelledLot,
-  part: SourcePart,
-  kind: BandKind
-): { band: BandPart; fromM: number; toM: number }[] {
+export function readBands(lot: LabelledLot, part: SourcePart, kind: BandKind): BandPiece[] {
   return readBandsCounted(lot, part, kind).pieces;
 }
 
@@ -452,7 +522,7 @@ export function readBandsCounted(
   lot: LabelledLot,
   part: SourcePart,
   kind: BandKind
-): { pieces: { band: BandPart; fromM: number; toM: number }[]; lost: number } {
+): { pieces: BandPiece[]; lost: number } {
   const placed = placeOf(lot, part);
   const make = (
     side: Side,
@@ -463,7 +533,8 @@ export function readBandsCounted(
   ) => {
     const e = extentOf(at);
     const inM = Math.max(0, e.leastIn);
-    const outline = clip ? outlineOf(side, clip, (e.toM - e.fromM) * (e.greatestIn - inM)) : null;
+    const read = clip ? outlineOf(side, clip, (e.toM - e.fromM) * (e.greatestIn - inM)) : null;
+    const outline = Array.isArray(read) ? read : null;
     const band: BandPart = {
       kind,
       side: refOf(lot, side),
@@ -481,7 +552,7 @@ export function readBandsCounted(
       unplaced,
       ...(outline ? { outline } : {})
     };
-    return { band, fromM: e.fromM, toM: e.toM };
+    return { band, fromM: e.fromM, toM: e.toM, groundM2: area(clip ?? groundOf(lot, part)) };
   };
   // pieces under the least area are not listed; the first listed carries the part's count
   const whole = (items: ReturnType<typeof make>[], count: number) => {
@@ -498,7 +569,7 @@ export function readBandsCounted(
     lot.lot.rings
   );
   const used = new Set<Side>();
-  const pieces: { band: BandPart; fromM: number; toM: number }[] = [];
+  const pieces: BandPiece[] = [];
   const firstSide = barSide(lot, kind, placed);
   let side: Side | null = firstSide;
   while (side && area(remainder) >= MIN_PIECE_M2) {
@@ -576,7 +647,8 @@ function isEnclosed(court: SourcePart, built: Ring[]): boolean {
 const groundOf = (lot: LabelledLot, part: SourcePart): Ring[] =>
   intersect(region(part.shape.length ? part.shape : [boxRing(part.box)]), lot.lot.rings);
 
-function readBase(lot: LabelledLot, part: SourcePart): BasePart {
+/** A base: its set-backs, and its outline on the side that holds most of it. */
+export function readBase(lot: LabelledLot, part: SourcePart): BasePart {
   const backFrom: Partial<Record<SideLabel, number>> = {};
   for (const label of SIDE_LABELS) {
     const sides = lot.sides.filter((s) => s.label === label);
@@ -585,13 +657,27 @@ function readBase(lot: LabelledLot, part: SourcePart): BasePart {
       ...pointsOf(part).flatMap((p) => sides.map((s) => distanceToPath(p, s.path)))
     );
   }
-  const { side, held } = placeOf(lot, part).fit;
-  const e = extentOf(held);
-  const outline = outlineOf(
-    side,
-    groundOf(lot, part),
-    (e.toM - e.fromM) * (e.greatestIn - e.leastIn)
-  );
+  // the outline on the side that holds most of the base, else on the next side whose coordinates
+  // reach all of it (a base of blocks spread over a large lot)
+  const placed = placeOf(lot, part);
+  const ground = groundOf(lot, part);
+  const others = lot.sides
+    .filter((s) => s !== placed.fit.side)
+    .map((s) => fitOf(s, placed.points))
+    .filter((f) => f.held.length)
+    .sort((a, b) => b.held.length - a.held.length);
+  let side = placed.fit.side;
+  let outline: OutlinePolygon[] | null = null;
+  for (const fit of [placed.fit, ...others]) {
+    const e = extentOf(fit.held);
+    const read = outlineOf(fit.side, ground, (e.toM - e.fromM) * (e.greatestIn - e.leastIn));
+    if (read === 'box') break;
+    if (read) {
+      side = fit.side;
+      outline = read;
+      break;
+    }
+  }
   return {
     kind: 'base',
     side: refOf(lot, side),
@@ -601,15 +687,13 @@ function readBase(lot: LabelledLot, part: SourcePart): BasePart {
   };
 }
 
-function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']): PlatePart {
+/** A tower or stepped top: its size and centre on its side, and its outline. */
+export function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']): PlatePart {
   const placed = placeOf(lot, part);
   const { side, held } = placed.fit;
   const e = extentOf(held);
-  const outline = outlineOf(
-    side,
-    groundOf(lot, part),
-    (e.toM - e.fromM) * (e.greatestIn - e.leastIn)
-  );
+  const read = outlineOf(side, groundOf(lot, part), (e.toM - e.fromM) * (e.greatestIn - e.leastIn));
+  const outline = Array.isArray(read) ? read : null;
   return {
     kind,
     widthM: e.toM - e.fromM,

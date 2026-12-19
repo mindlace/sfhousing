@@ -16,6 +16,11 @@ export interface SideShare {
   alongShare: number;
   inM: number;
 }
+/**
+ * A polygon of an outline in a side's coordinates: its outer ring, then its holes. A ring is
+ * simplified at `OUTLINE_SIMPLIFY_M` only as far as it keeps its area within 2%.
+ */
+export type OutlinePolygon = SideShare[][];
 export type BandKind = 'street-bar' | 'rear-bar' | 'side-wing' | 'deep-block';
 export interface BandPart {
   kind: BandKind;
@@ -38,17 +43,19 @@ export interface BandPart {
   /** Vertices of the part (piece 0 only) that no side holds; they are not in the numbers. */
   unplaced: number;
   /**
-   * The piece's own outline, simplified (`OUTLINE_SIMPLIFY_M`), in its side's coordinates; the
-   * builder uses it in place of the box. Omitted when the piece is its box within 2% of area.
+   * The piece's own ground as polygons (each block, its holes kept) in its side's coordinates,
+   * within 2% of its area; the builder uses it in place of the box. Omitted when the piece is its
+   * box within 2% of area.
    */
-  outline?: SideShare[];
+  outline?: OutlinePolygon[];
 }
 export interface BasePart {
   kind: 'base';
   /** The side the base is read on: its `outline` is in this side's coordinates. */
   side: SideRef;
-  /** As a band's: the base's own ground (a U round a court), omitted when it is its box. */
-  outline?: SideShare[];
+  /** As a band's: the base's own ground (a U round a court, separate blocks), omitted when it is
+   * its box. */
+  outline?: OutlinePolygon[];
   /** Least distance in from the nearest side of each label the lot has, metres. */
   backFrom: Partial<Record<SideLabel, number>>;
   stories: number;
@@ -65,7 +72,7 @@ export interface PlatePart {
   /** Vertices of the plate the side does not hold; they are not in the numbers. */
   unplaced: number;
   /** As a band's, in `side`'s coordinates; omitted when the plate is its box within 2%. */
-  outline?: SideShare[];
+  outline?: OutlinePolygon[];
 }
 export type LayoutPart = BandPart | BasePart | PlatePart;
 export interface OpenGround {

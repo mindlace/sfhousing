@@ -9,6 +9,7 @@ import {
   intersectD,
   JoinType,
   PolyTreeD,
+  simplifyPathD,
   simplifyPathsD,
   unionD,
   type PathD,
@@ -102,6 +103,29 @@ export function sweepBoundary(rings: readonly Ring[], pattern: Ring): Ring[] {
 /** Vertices within `epsilonM` of the line through their neighbours removed, then made a region. */
 export const simplify = (rings: Ring[], epsilonM: number): Ring[] =>
   union(fromPaths(simplifyPathsD(toPaths(rings), epsilonM, true)));
+
+/**
+ * One ring with vertices within `epsilonM` of the line through their neighbours removed, its
+ * direction kept; not made a region, so it may cross itself (`isSimpleRing`).
+ */
+export const simplifyRing = (ring: Ring, epsilonM: number): Ring =>
+  simplifyPathD(toPath(ring), epsilonM, true).map((p): Pt => [p.x, p.y]);
+
+/** True when no two edges of the ring cross (neighbouring edges meet only at their vertex). */
+export function isSimpleRing(ring: Ring): boolean {
+  const n = ring.length;
+  const cross = (a: Pt, b: Pt, c: Pt): number =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [ring[i], ring[(i + 1) % n]];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const [c, d] = [ring[j], ring[(j + 1) % n]];
+      if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
+    }
+  }
+  return true;
+}
 
 /**
  * A region as polygons, each [outer, ...holes]; an island in a hole is a polygon of its own. A

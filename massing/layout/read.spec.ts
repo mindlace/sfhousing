@@ -20,11 +20,11 @@ import {
   rowLot,
   syntheticPopulation
 } from '../test/fixtures';
-import type { BandPart, BasePart, PlatePart } from './types';
+import type { BandPart, BasePart, OutlinePolygon, PlatePart } from './types';
 import type { SourcePart } from '../strategies/part-shapes';
-import { area, intersect, region, union } from '../geom/rings';
+import { area, difference, intersect, region, union } from '../geom/rings';
 import { sidePoint } from '../sides/coords';
-import type { LabelledLot } from '../sides/types';
+import type { LabelledLot, Side } from '../sides/types';
 import { band } from './operators';
 import { sideOfRef } from './sides-ref';
 import { labelSides } from '../sides/label';
@@ -34,6 +34,8 @@ import {
   placeOf,
   readBands,
   readBandsCounted,
+  readBase,
+  readPlate,
   sideOfDirection,
   sidesOfSource
 } from './read';
@@ -51,6 +53,32 @@ const podiumOfTwo = (): Box[] => [
   { ring: null, baseM: 0, topM: 2 * STORY_M },
   { ring: rect(10, 10, 30, 30), baseM: 2 * STORY_M, topM: 60 }
 ];
+
+/** An outline's ground on the lot's frame: each polygon its outer less its holes. */
+const outlineGround = (side: Side, outline: OutlinePolygon[]): Ring[] => {
+  const toFrame = (ring: OutlinePolygon[number]): Ring[] =>
+    region([ring.map((o) => sidePoint(side, { alongM: o.alongShare * side.lengthM, inM: o.inM }))]);
+  return union(
+    ...outline.map(([outer, ...holes]) =>
+      holes.length ? difference(toFrame(outer), union(...holes.map(toFrame))) : toFrame(outer)
+    )
+  );
+};
+/** Four separate two-story blocks on the corner lot and a tower over the first. */
+const fourBlocks = (): RealBuilding => {
+  const blocks = [
+    rect(2, 2, 18, 18),
+    rect(30, 2, 48, 18),
+    rect(2, 40, 18, 58),
+    rect(30, 40, 48, 58)
+  ];
+  return buildingOn(lotOf(cornerLot()), {
+    columns: [
+      ...blocks.map((ring) => ({ rings: [ring], topM: 2 * STORY_M })),
+      { rings: [rect(6, 6, 14, 14)], topM: 40 }
+    ]
+  });
+};
 
 describe('layoutOf', () => {
   it('reads a row house as a street bar 14 m deep along the whole front', () => {
@@ -152,7 +180,8 @@ describe('layoutOf', () => {
     );
     const bandPart = lShape.parts[0] as BandPart;
     expect(bandPart.outline).toBeDefined();
-    const points = bandPart.outline!;
+    expect(bandPart.outline).toHaveLength(1);
+    const points = bandPart.outline![0][0];
     let twice = 0;
     points.forEach((p, k) => {
       const q = points[(k + 1) % points.length];
@@ -393,11 +422,7 @@ describe('layoutOf', () => {
   it('keeps the ground of a split part: the rebuilt pieces are within 10% of it', () => {
     const rebuilt = (lot: LabelledLot, p: BandPart): Ring[] => {
       const side = sideOfRef(lot.sides, p.side)!;
-      if (p.outline) {
-        return [
-          p.outline.map((o) => sidePoint(side, { alongM: o.alongShare * side.lengthM, inM: o.inM }))
-        ];
-      }
+      if (p.outline) return outlineGround(side, p.outline);
       return band(lot, side, {
         fromM: p.fromEndM,
         toM: side.lengthM - p.toEndM,
@@ -485,6 +510,71 @@ describe('layoutOf', () => {
     ) as PlatePart;
     expect(plain.outline).toBeUndefined();
   });
+  it('reads every outline within 2% of the ground of its piece, every block and hole kept', () => {
+    const fixtureLots = Object.values(fixtures).flatMap((value) => {
+      if (typeof value !== 'function' || value.length !== 0) return [];
+      const made = (value as () => unknown)();
+      if (!made || typeof made !== 'object' || !('outer' in made) || !('streetSides' in made)) {
+        return [];
+      }
+      const lot = lotOf(made as FixtureLot);
+      return lot.outer.every((p) => p[0] >= 0 && p[1] >= 0) ? [lot] : [];
+    });
+    const corner = lotOf(cornerLot());
+    const buildings = [
+      ...sampleBuildings,
+      ...syntheticPopulation().buildings,
+      ...fixtureLots.map((lot) =>
+        buildingOn(lot, { columns: [{ rings: [lot.outer], topM: three }] })
+      ),
+      buildingOn(corner, massingOf(courtBuilding(), corner.outer)),
+      buildingOn(corner, massingOf(podiumTower(), corner.outer)),
+      fourBlocks()
+    ];
+    let outlines = 0;
+    let polygonsSeen = 0;
+    const check = (
+      id: string,
+      lot: LabelledLot,
+      part: BandPart | BasePart | PlatePart,
+      m2: number
+    ) => {
+      if (!part.outline) return;
+      outlines++;
+      polygonsSeen += part.outline.length;
+      const side = sideOfRef(lot.sides, part.side)!;
+      const read = area(outlineGround(side, part.outline));
+      expect(Math.abs(read / m2 - 1), `${id} ${part.kind} ${read} of ${m2}`).toBeLessThan(0.02);
+    };
+    for (const b of buildings) {
+      const lot = sidesOfSource(b);
+      for (const part of arrangementOf(b).parts) {
+        if (!part.shape.length || part.kind === 'court' || part.kind === 'rear-yard') continue;
+        const ground = area(intersect(region(part.shape), lot.lot.rings));
+        if (part.kind === 'base') check(b.id, lot, readBase(lot, part), ground);
+        else if (part.kind === 'tower' || part.kind === 'stepped-top') {
+          check(b.id, lot, readPlate(lot, part, part.kind), ground);
+        } else {
+          const kind = (
+            ['street-bar', 'rear-bar', 'side-wing'].includes(part.kind) ? part.kind : 'deep-block'
+          ) as BandPart['kind'];
+          for (const x of readBands(lot, part, kind)) check(b.id, lot, x.band, x.groundM2);
+        }
+      }
+    }
+    expect(outlines).toBeGreaterThan(50);
+    expect(polygonsSeen).toBeGreaterThan(outlines);
+  });
+
+  it('reads a base of four separate blocks as an outline of four polygons', () => {
+    const base = layoutOf(fourBlocks()).parts.find((p) => p.kind === 'base') as BasePart;
+    expect(base.outline).toHaveLength(4);
+    for (const [outer, ...holes] of base.outline!) {
+      expect(outer.length).toBeGreaterThanOrEqual(4);
+      expect(holes).toEqual([]);
+    }
+  });
+
   const barOf = (shape: Ring, facing: SourcePart['facing'], kind = 'street-bar'): SourcePart =>
     ({
       index: 0,

@@ -1,12 +1,30 @@
 import type { Ring } from '../geom/frame';
 import { ROOF_ALLOWANCE_M } from '../geom/grid';
 import { STORY_M, type Solid } from '../geom/massing';
-import { area, boundsOf, difference, intersect, polygons, union } from '../geom/rings';
+import {
+  area,
+  boundsOf,
+  difference,
+  intersect,
+  isSimpleRing,
+  polygons,
+  region,
+  union
+} from '../geom/rings';
 import { sidePoints } from '../sides/coords';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { band, innerRect, remainder, setBack } from './operators';
 import { sideOfRef } from './sides-ref';
-import type { BandPart, BasePart, Layout, LayoutPart, PlatePart, SideRef } from './types';
+import type {
+  BandPart,
+  BasePart,
+  Layout,
+  LayoutPart,
+  OutlinePolygon,
+  PlatePart,
+  SideRef,
+  SideShare
+} from './types';
 
 /**
  * A layout (`layoutOf`: a real building read against its own lot's sides) built on another lot:
@@ -171,53 +189,53 @@ function spansOf(part: BandPart, lengthM: number, mirror: boolean): Span[] {
   }));
 }
 
-/** True when no two edges of the ring cross (neighbouring edges meet only at their vertex). */
-function isSimple(ring: Ring): boolean {
-  const n = ring.length;
-  const cross = (a: Ring[number], b: Ring[number], c: Ring[number]): number =>
-    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  for (let i = 0; i < n; i++) {
-    const [a, b] = [ring[i], ring[(i + 1) % n]];
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue;
-      const [c, d] = [ring[j], ring[(j + 1) % n]];
-      if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
-    }
+/**
+ * An outline's polygons on a side, along mapped by `alongM` from each point's share (mirror
+ * applied) and in kept in metres: each polygon its outer less its holes, all of them as one
+ * region. Null with no polygon, or when a mapped ring is not simple.
+ */
+function outlineRings(
+  side: Side,
+  outline: OutlinePolygon[],
+  mirror: boolean,
+  alongM: (share: number) => number
+): Ring[] | null {
+  const blocks: Ring[][] = [];
+  const mapped = (ring: SideShare[]): Ring =>
+    sidePoints(
+      side,
+      ring.map((p) => ({ alongM: alongM(mirror ? 1 - p.alongShare : p.alongShare), inM: p.inM }))
+    );
+  for (const [outer, ...holes] of outline) {
+    if (!outer || outer.length < 3) continue;
+    const ring = mapped(outer);
+    const cuts = holes.filter((h) => h.length >= 3).map(mapped);
+    if (!isSimpleRing(ring) || cuts.some((h) => !isSimpleRing(h))) return null;
+    const solid = region([ring]);
+    blocks.push(cuts.length ? difference(solid, union(...cuts.map((h) => region([h])))) : solid);
   }
-  return true;
+  return blocks.length ? union(...blocks) : null;
 }
 
 /** The ground of a band's outline on a side for one copy, or null when it cannot be placed. */
-function outlineGround(
-  lot: LabelledLot,
-  side: Side,
-  part: BandPart,
-  span: Span,
-  mirror: boolean
-): Ring[] | null {
-  if (!part.outline || part.outline.length < 3) return null;
+function outlineGround(side: Side, part: BandPart, span: Span, mirror: boolean): Ring[] | null {
+  if (!part.outline?.length) return null;
   const [fromShare, toShare] = mirror
     ? [1 - part.toShare, 1 - part.fromShare]
     : [part.fromShare, part.toShare];
   if (!(toShare - fromShare > 1e-9)) return null;
-  const ring = sidePoints(
+  return outlineRings(
     side,
-    part.outline.map((p) => {
-      const share = mirror ? 1 - p.alongShare : p.alongShare;
-      return {
-        alongM:
-          span.fromM + ((share - fromShare) / (toShare - fromShare)) * (span.toM - span.fromM),
-        inM: p.inM
-      };
-    })
+    part.outline,
+    mirror,
+    (share) => span.fromM + ((share - fromShare) / (toShare - fromShare)) * (span.toM - span.fromM)
   );
-  return isSimple(ring) ? [ring] : null;
 }
 
 /**
  * The ground of a band on a side: one region per copy, none under the least ground. A band's
- * outline stands in for its box unless its mapped ring is not simple; an outline whose ground is
- * under the least is a copy not built (counted), never the box.
+ * outline (every polygon, holes kept) stands in for its box unless a mapped ring is not simple;
+ * an outline whose ground is under the least is a copy not built (counted), never the box.
  */
 function bandGround(
   lot: LabelledLot,
@@ -229,7 +247,7 @@ function bandGround(
 ): Ring[][] {
   const grounds: Ring[][] = [];
   for (const span of spansOf(part, side.lengthM, mirror)) {
-    const outline = outlineGround(lot, side, part, span, mirror);
+    const outline = outlineGround(side, part, span, mirror);
     let rings = outline ?? band(lot, side, { ...span, inM: part.inM, depthM: part.depthM });
     if (outline) rings = intersect(rings, lot.lot.rings);
     if (under) rings = intersect(rings, under);
@@ -241,22 +259,19 @@ function bandGround(
 
 /**
  * A plate's outline on a side: its along extent is its width (a tower keeps its size) about its
- * centre, in as metres. Null without an outline, or when the mapped ring is not simple.
+ * centre, in as metres. Null without an outline, or when a mapped ring is not simple.
  */
 function plateOutline(side: Side, part: PlatePart, share: number, mirror: boolean): Ring[] | null {
-  if (!part.outline || part.outline.length < 3) return null;
-  const alongs = part.outline.map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
+  if (!part.outline?.length) return null;
+  const alongs = part.outline.flat(2).map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
   const [least, most] = [Math.min(...alongs), Math.max(...alongs)];
   if (!(most - least > 1e-9)) return null;
-  const ring = sidePoints(
+  return outlineRings(
     side,
-    part.outline.map((p, k) => ({
-      alongM:
-        share * side.lengthM + ((alongs[k] - (least + most) / 2) / (most - least)) * part.widthM,
-      inM: p.inM
-    }))
+    part.outline,
+    mirror,
+    (along) => share * side.lengthM + ((along - (least + most) / 2) / (most - least)) * part.widthM
   );
-  return isSimple(ring) ? [ring] : null;
 }
 
 /**
@@ -301,17 +316,11 @@ function plateGround(
  * one that maps to a simple ring, else the lot less the least distance from each label's sides.
  */
 function baseGround(lot: LabelledLot, part: BasePart, mirror: boolean, tally: Tally): Ring[] {
-  if (part.outline && part.outline.length >= 3) {
+  if (part.outline?.length) {
     const side = resolveSide(lot, part.side, mirror);
-    const ring = sidePoints(
-      side,
-      part.outline.map((p) => ({
-        alongM: (mirror ? 1 - p.alongShare : p.alongShare) * side.lengthM,
-        inM: p.inM
-      }))
-    );
-    if (isSimple(ring)) {
-      const ground = intersect([ring], lot.lot.rings);
+    const rings = outlineRings(side, part.outline, mirror, (share) => share * side.lengthM);
+    if (rings) {
+      const ground = intersect(rings, lot.lot.rings);
       if (area(ground) < MIN_GROUND_M2) tally.emptyOutlines++;
       return ground;
     }

@@ -7,7 +7,15 @@ import type { Ring } from '../geom/frame';
 import { labelSides } from '../sides/label';
 import type { Side } from '../sides/types';
 import sample from '../test/sample.json';
-import { cornerLot, lotOf, rect, rowLot, throughLot, wideRowLot } from '../test/fixtures';
+import {
+  buildingOn,
+  cornerLot,
+  lotOf,
+  rect,
+  rowLot,
+  throughLot,
+  wideRowLot
+} from '../test/fixtures';
 import { ROOF_ALLOWANCE_M } from '../geom/grid';
 import { buildLayout, prismsToSolids, volumeColumns, type Prism } from './build';
 import { layoutOf } from './read';
@@ -156,9 +164,11 @@ describe('buildLayout', () => {
       { alongShare: 0.5, inM: 14 },
       { alongShare: 0, inM: 14 }
     ];
-    const built = buildLayout(layoutWith([bar({ outline })]), wide, { mirror: false });
+    const built = buildLayout(layoutWith([bar({ outline: [[outline]] })]), wide, { mirror: false });
     expect(area(built.prisms[0].rings)).toBeCloseTo(11 * 5 + 5.5 * 9, 1);
-    const mirrored = buildLayout(layoutWith([bar({ outline })]), wide, { mirror: true });
+    const mirrored = buildLayout(layoutWith([bar({ outline: [[outline]] })]), wide, {
+      mirror: true
+    });
     expect(area(mirrored.prisms[0].rings)).toBeCloseTo(11 * 5 + 5.5 * 9, 1);
     const bowtie = [
       { alongShare: 0, inM: 0 },
@@ -166,7 +176,7 @@ describe('buildLayout', () => {
       { alongShare: 1, inM: 0 },
       { alongShare: 0, inM: 14 }
     ];
-    const box = buildLayout(layoutWith([bar({ outline: bowtie })]), wide, { mirror: false });
+    const box = buildLayout(layoutWith([bar({ outline: [[bowtie]] })]), wide, { mirror: false });
     expect(area(box.prisms[0].rings)).toBeCloseTo(11 * 14, 1);
   });
 
@@ -252,7 +262,7 @@ describe('buildLayout', () => {
       { alongShare: 0.05, inM: 1 },
       { alongShare: 0, inM: 1 }
     ];
-    const built = buildLayout(layoutWith([bar({ outline: speck })]), wide, { mirror: false });
+    const built = buildLayout(layoutWith([bar({ outline: [[speck]] })]), wide, { mirror: false });
     expect(built.dropped).toEqual([0]);
     expect(built.prisms).toHaveLength(0);
     expect(built.emptyOutlines).toBe(1);
@@ -265,14 +275,18 @@ describe('buildLayout', () => {
       backFrom: {},
       stories: 2,
       outline: [
-        { alongShare: 0, inM: 0 },
-        { alongShare: 1, inM: 0 },
-        { alongShare: 1, inM: 10 },
-        { alongShare: 0.6, inM: 10 },
-        { alongShare: 0.6, inM: 4 },
-        { alongShare: 0.4, inM: 4 },
-        { alongShare: 0.4, inM: 10 },
-        { alongShare: 0, inM: 10 }
+        [
+          [
+            { alongShare: 0, inM: 0 },
+            { alongShare: 1, inM: 0 },
+            { alongShare: 1, inM: 10 },
+            { alongShare: 0.6, inM: 10 },
+            { alongShare: 0.6, inM: 4 },
+            { alongShare: 0.4, inM: 4 },
+            { alongShare: 0.4, inM: 10 },
+            { alongShare: 0, inM: 10 }
+          ]
+        ]
       ]
     };
     for (const mirror of [false, true]) {
@@ -290,12 +304,16 @@ describe('buildLayout', () => {
       stories: 8,
       unplaced: 0,
       outline: [
-        { alongShare: 0.3, inM: 0 },
-        { alongShare: 0.5, inM: 0 },
-        { alongShare: 0.5, inM: 3 },
-        { alongShare: 0.4, inM: 3 },
-        { alongShare: 0.4, inM: 6 },
-        { alongShare: 0.3, inM: 6 }
+        [
+          [
+            { alongShare: 0.3, inM: 0 },
+            { alongShare: 0.5, inM: 0 },
+            { alongShare: 0.5, inM: 3 },
+            { alongShare: 0.4, inM: 3 },
+            { alongShare: 0.4, inM: 6 },
+            { alongShare: 0.3, inM: 6 }
+          ]
+        ]
       ]
     };
     const built = buildLayout(layoutWith([tower]), wide, { mirror: false });
@@ -304,6 +322,71 @@ describe('buildLayout', () => {
       6,
       1
     );
+  });
+
+  it('builds every polygon of an outline and keeps its holes, for a band, a base and a tower', () => {
+    const square = (from: number, to: number, inFrom: number, inTo: number) => [
+      { alongShare: from, inM: inFrom },
+      { alongShare: to, inM: inFrom },
+      { alongShare: to, inM: inTo },
+      { alongShare: from, inM: inTo }
+    ];
+    // two blocks, the second with a 2.2 by 2 m hole: 22 + 44 - 4.4 m2 on the 11 m front
+    const outline = [
+      [square(0, 0.4, 0, 5)],
+      [square(0.6, 1, 0, 10), square(0.7, 0.9, 2, 4).reverse()]
+    ];
+    const wanted = 0.4 * 11 * 5 + 0.4 * 11 * 10 - 0.2 * 11 * 2;
+    for (const mirror of [false, true]) {
+      const banded = buildLayout(layoutWith([bar({ depthM: 10, outline })]), wide, { mirror });
+      expect(banded.prisms).toHaveLength(1);
+      expect(area(banded.prisms[0].rings)).toBeCloseTo(wanted, 1);
+      const base: BasePart = {
+        kind: 'base',
+        side: { label: 'street', role: 'front', nth: 0 },
+        backFrom: {},
+        stories: 2,
+        outline
+      };
+      expect(area(buildLayout(layoutWith([base]), wide, { mirror }).prisms[0].rings)).toBeCloseTo(
+        wanted,
+        1
+      );
+    }
+    const tower: PlatePart = {
+      kind: 'tower',
+      widthM: 11,
+      depthM: 10,
+      side: { label: 'street', role: 'front', nth: 0 },
+      centre: { alongShare: 0.5, inM: 5 },
+      on: null,
+      fromStory: 1,
+      stories: 8,
+      unplaced: 0,
+      outline
+    };
+    const towered = buildLayout(layoutWith([tower]), wide, { mirror: false });
+    expect(area(towered.prisms[0].rings)).toBeCloseTo(wanted, 1);
+  });
+
+  it('rebuilds a base of four separate blocks on its own lot as four blocks', () => {
+    const blocks = [
+      rect(2, 2, 18, 18),
+      rect(30, 2, 48, 18),
+      rect(2, 40, 18, 58),
+      rect(30, 40, 48, 58)
+    ];
+    const b = buildingOn(lotOf(cornerLot()), {
+      columns: [
+        ...blocks.map((ring) => ({ rings: [ring], topM: 2 * STORY_M })),
+        { rings: [rect(6, 6, 14, 14)], topM: 40 }
+      ]
+    });
+    const built = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false });
+    const foot = union(...built.prisms.map((p) => p.rings));
+    const real = union(...blocks.map((ring) => [ring]));
+    const both = area(intersect(foot, real));
+    expect(both / (area(foot) + area(real) - both)).toBeGreaterThan(0.95);
   });
 
   it('checks no rear yard on a lot with no rear side, and says so', () => {
