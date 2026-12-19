@@ -183,8 +183,16 @@ export interface SidesSheet {
   made: string;
   seed: number;
   rules: typeof SIDES;
+  /** sha256 of every lot's id and side labels in order (labelsDigest); absent in older sheets. */
+  labelsDigest?: string;
   lots: { lotId: string; pattern: LotPattern; sides: SideLabel[] }[];
 }
+
+/** sha256 of every lot's id and side labels, in the sheet's order: what the sheet shows. */
+export const labelsDigest = (lots: SidesSheet['lots']): string =>
+  createHash('sha256')
+    .update(JSON.stringify(lots.map((lot) => [lot.lotId, lot.sides])))
+    .digest('hex');
 
 export interface SidesReadingLine {
   lot: string;

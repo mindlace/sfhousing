@@ -118,3 +118,41 @@ describe('checkKeptReading', () => {
     expect(bad([{ side: 2, label: 'rear' }])).not.toThrow();
   });
 });
+
+describe('sidesReportOf under other rules', () => {
+  const keep = (sheet: unknown): { file: string } => {
+    const dir = temp();
+    const file = join(dir, '2026-12-18-sheet.json');
+    writeFileSync(file, JSON.stringify(SHEET));
+    takeSidesReading(file, 'r', null, OK);
+    writeFileSync(file, JSON.stringify(sheet));
+    return { file };
+  };
+
+  it('leaves the report as it is when the rules are the current ones', () => {
+    const { file } = keep(SHEET);
+    const done = sidesReportOf(file, 'r', sidesReport);
+    expect(done.text).not.toContain('other rules');
+    expect(done.pass).toBe(true);
+    expect(done.text.endsWith('PASS')).toBe(true);
+  });
+
+  it('says so first and replaces PASS or FAIL when a rule differs', () => {
+    const { file } = keep({ ...SHEET, rules: { ...SIDES, sideTurnDeg: 1 } });
+    const done = sidesReportOf(file, 'r', sidesReport);
+    expect(done.text.split('\n')[0]).toBe(
+      `this sheet was drawn under other rules: sideTurnDeg was 1, now ${SIDES.sideTurnDeg}`
+    );
+    expect(done.text).not.toMatch(/\b(PASS|FAIL)\b/);
+    expect(done.text.endsWith('draw the sheet again (sides sheet)')).toBe(true);
+    expect(done.pass).toBe(false);
+  });
+
+  it('treats a missing rules field as differing', () => {
+    const { rules: _rules, ...old } = SHEET;
+    const { file } = keep(old);
+    const done = sidesReportOf(file, 'r', sidesReport);
+    expect(done.text.split('\n')[0]).toContain('no rules stored');
+    expect(done.pass).toBe(false);
+  });
+});

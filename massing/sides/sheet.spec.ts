@@ -18,6 +18,7 @@ import { SIDES, labelSides } from './label';
 import { patternOf } from './patterns';
 import {
   SHEET_LOTS,
+  labelsDigest,
   parseSidesReading,
   sheetLots,
   sideSheetHtml,
@@ -222,5 +223,15 @@ describe('reading refusals and report text', () => {
     // eslint-disable-next-line no-control-regex
     expect(/[\u0000-\u0008\u000b-\u001f\u007f]/.test(report)).toBe(false);
     expect(report).toContain('a [31mred');
+  });
+});
+
+describe('labelsDigest', () => {
+  it('is the same for the same labels and differs when a label or id changes', () => {
+    expect(labelsDigest(SHEET.lots)).toBe(labelsDigest(structuredClone(SHEET.lots)));
+    const other = structuredClone(SHEET.lots);
+    other[0].sides[0] = 'side';
+    expect(labelsDigest(other)).not.toBe(labelsDigest(SHEET.lots));
+    expect(labelsDigest(SHEET.lots)).toMatch(/^[0-9a-f]{64}$/);
   });
 });

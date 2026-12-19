@@ -65,6 +65,7 @@ import { makeSpotSheet, shownLots, spotPictures, spotPicturesDir, SPOT_DIR } fro
 import { picksSets } from './pairs/sets';
 import { labelSides, SIDES } from './sides/label';
 import {
+  labelsDigest,
   sheetLots,
   sheetPath,
   sideSheetHtml,
@@ -709,16 +710,12 @@ async function sides(flags: string[]): Promise<number> {
       pop.key,
       labelled.map((l) => l.lot)
     );
-    const sheet: SidesSheet = {
-      made,
-      seed,
-      rules: SIDES,
-      lots: picked.map((p, k) => ({
-        lotId: p.lotId,
-        pattern: p.pattern,
-        sides: labelled[k].sides.map((s) => s.label)
-      }))
-    };
+    const lots = picked.map((p, k) => ({
+      lotId: p.lotId,
+      pattern: p.pattern,
+      sides: labelled[k].sides.map((s) => s.label)
+    }));
+    const sheet: SidesSheet = { made, seed, rules: SIDES, labelsDigest: labelsDigest(lots), lots };
     const folder = join(massingCacheDir(), 'sides', made);
     const renderer = await chromiumRenderer();
     try {

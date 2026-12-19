@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { SIDES } from '../sides/label';
 import type { Population } from '../population/types';
 import {
   SHEET_LOTS,
@@ -129,5 +130,30 @@ export function sidesReportOf(
   if (kept.sheet !== basename(sheetFile))
     throw new CannotRun(`the reading in ${path} is not of ${basename(sheetFile)}`);
   const text = report(sheet, checkKeptReading(sheet, kept.lots));
-  return { text, pass: text.endsWith('PASS') };
+  const differing = differingRules(sheet.rules as unknown);
+  if (differing.length === 0) return { text, pass: text.endsWith('PASS') };
+  const body = text.split('\n').slice(0, -1);
+  return {
+    text: [
+      `this sheet was drawn under other rules: ${differing.join('; ')}`,
+      ...body,
+      'the reading is of the older labelling: draw the sheet again (sides sheet)'
+    ].join('\n'),
+    pass: false
+  };
+}
+
+/** Each key whose value the sheet stored differs from the current SIDES, old value and current. */
+export function differingRules(stored: unknown): string[] {
+  const old = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : null;
+  if (!old) return ['no rules stored (an older sheet)'];
+  const current = SIDES as Record<string, unknown>;
+  const keys = [...new Set([...Object.keys(old), ...Object.keys(current)])].sort();
+  return keys
+    .filter((key) => JSON.stringify(old[key]) !== JSON.stringify(current[key]))
+    .map(
+      (key) =>
+        `${key} was ${old[key] === undefined ? 'absent' : JSON.stringify(old[key])}, ` +
+        `now ${current[key] === undefined ? 'absent' : JSON.stringify(current[key])}`
+    );
 }
