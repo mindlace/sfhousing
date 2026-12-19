@@ -496,6 +496,26 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     );
     expect(errors).toEqual([]);
   });
+
+  it('lotState reports a lot day at the playhead', async () => {
+    const { h, map } = await mountReady();
+    const first = timelineSmall.demolish[0];
+    h.setTimelineLookups(timelineLookups);
+    h.setTime(first.day - 1);
+    h.applyTimeline(timelineSmall);
+    await converged(map);
+    const before = dbg().lotState(first.parcelId)!;
+    expect(before).toMatchObject({ view: 'standing', modelHidden: false, simView: false });
+    h.setTime(first.day);
+    expect(dbg().lotState(first.parcelId)).toMatchObject({ view: 'cleared', modelHidden: true });
+    expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 1 });
+    // Scrubbing writes no lot state: the sim layer holds no say on the lot.
+    expect(dbg().lots!.sim.get(first.parcelId)).toEqual({});
+    h.setTime(first.day - 1);
+    expect(dbg().lotState(first.parcelId)?.view).toBe('standing');
+    expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 0 });
+    expect(errors).toEqual([]);
+  });
 });
 
 describe('SimMap timeline call order (Review Focus 3)', { timeout: 60_000 }, () => {
@@ -547,28 +567,6 @@ describe('SimMap timeline call order (Review Focus 3)', { timeout: 60_000 }, () 
     expect(dbg().simStats()).toMatchObject({ cells: 2, pending: 0 });
     expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 3 });
     expect(resync).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('SimMap timeline lot days', { timeout: 60_000 }, () => {
-  it('lotState reports a lot day at the playhead', async () => {
-    const { h, map } = await mountReady();
-    const first = timelineSmall.demolish[0];
-    h.setTimelineLookups(timelineLookups);
-    h.setTime(first.day - 1);
-    h.applyTimeline(timelineSmall);
-    await converged(map);
-    const before = dbg().lotState(first.parcelId)!;
-    expect(before).toMatchObject({ view: 'standing', modelHidden: false, simView: false });
-    h.setTime(first.day);
-    expect(dbg().lotState(first.parcelId)).toMatchObject({ view: 'cleared', modelHidden: true });
-    expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 1 });
-    // Scrubbing writes no lot state: the sim layer holds no say on the lot.
-    expect(dbg().lots!.sim.get(first.parcelId)).toEqual({});
-    h.setTime(first.day - 1);
-    expect(dbg().lotState(first.parcelId)?.view).toBe('standing');
-    expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 0 });
-    expect(errors).toEqual([]);
   });
 });
 
