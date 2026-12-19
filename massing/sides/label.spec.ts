@@ -6,6 +6,11 @@ import {
   arcLot,
   chamferedNarrowLot,
   diagonalThroughLot,
+  backScrapLot,
+  fiveMetreBackLot,
+  holedArcLot,
+  tailLot,
+  threeStreetWrapLot,
   backScrapsLot,
   bottleLot,
   corneredTriangleLot,
@@ -321,6 +326,56 @@ describe('labelSides finds the rear', () => {
     expect(brief(backScrapsLot())).toContain('rear[3]');
   });
 
+  it('calls a lot through only on 5 m of back frontage, the same in the pattern', () => {
+    expect(brief(threeStreetWrapLot())).toEqual([
+      'street[0]',
+      'street[1]',
+      'street[2]',
+      'rear[3]',
+      'street[4]'
+    ]);
+    expect(pattern(threeStreetWrapLot())).toBe('corner');
+    expect(brief(backScrapLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'street[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+    expect(pattern(backScrapLot())).not.toBe('through');
+    expect(SIDES.throughFrontageM).toBe(5);
+    expect(brief(fiveMetreBackLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'street[2]',
+      'side[3]',
+      'side[4]'
+    ]);
+    expect(pattern(fiveMetreBackLot())).toBe('through');
+  });
+
+  it('keeps the walls of a tail side between two rear runs', () => {
+    expect(brief(tailLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'side[3]',
+      'rear[4]',
+      'side[5]',
+      'rear[6]',
+      'side[7]'
+    ]);
+    expect(SIDES.rearStepDeg).toBe(80);
+  });
+
+  it('calls an arc cut by holes a corner when its ends face apart', () => {
+    expect(labelSides(lotOf(holedArcLot())).sides.filter((s) => s.label === 'street')).toHaveLength(
+      3
+    );
+    expect(pattern(holedArcLot())).toBe('corner');
+  });
+
   it('makes a side between two rear runs rear', () => {
     expect(brief(diagonalStepBackLot())).toEqual([
       'street[0]',
@@ -432,6 +487,11 @@ describe('labelSides does not depend on the ring', () => {
     lotOf(diagonalStepBackLot()),
     lotOf(holedFrontLot()),
     lotOf(steppedBackLot()),
+    lotOf(threeStreetWrapLot()),
+    lotOf(backScrapLot()),
+    lotOf(fiveMetreBackLot()),
+    lotOf(tailLot()),
+    lotOf(holedArcLot()),
     fallbackLot(),
     repeatedPointLot()
   ];

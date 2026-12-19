@@ -16,8 +16,14 @@ import type { LabelledLot, Side, SideLabel, SideRole } from './types';
  *   pieces is part of the street.
  * - `streetRunM`: a side is cut wherever the street flag changes, and a flagged run this long or
  *   longer is a street side of its own; a shorter one is street only when no run is this long.
- * - `wallJogM`: a run that would be rear, shorter than this, with a side at both ends, is a side
- *   when a longer rear run exists (a jog in a side wall).
+ * - `streetRunM` also sets which street sides count for the pattern and for `throughFrontageM`.
+ * - `throughFrontageM`: a lot is a through lot, with no rear, when its counted street sides
+ *   facing the back total this much or more (`isThrough`, shared with `patternOf`).
+ * - `wallJogM`: a rear run shorter than this, with a side at both ends, lying more than this in
+ *   front of the longest rear run, is a side (a jog in a side wall); a side run between two rear
+ *   runs is rear when shorter than this.
+ * - `rearStepDeg`: a side run between two rear runs is rear too when it faces within this angle
+ *   of the frame's back (a step in the back line, not the wall of a tail or notch).
  * - `kinkM`: turns are measured on the outline with kinks under this taken out: a vertex within
  *   this of the segment between its neighbours, or at the end of an edge shorter than this,
  *   carries no turn, unless the street flag changes there; each edge takes the side of the
@@ -32,10 +38,26 @@ export const SIDES = {
   rearFallbackDeg: 70,
   gapPieceM: 2,
   streetRunM: 2,
+  throughFrontageM: 5,
   wallJogM: 3,
+  rearStepDeg: 80,
   kinkM: 0.25,
   minEdgeM: 0.05
 } as const;
+
+/**
+ * Whether street sides make a through lot: those of `SIDES.streetRunM` or more (all of them when
+ * none is) that face the back total `SIDES.throughFrontageM` or more. `labelSides` and
+ * `patternOf` both decide it here.
+ */
+export function isThrough(streets: readonly { lengthM: number; role: SideRole }[]): boolean {
+  const long = streets.filter((side) => side.lengthM >= SIDES.streetRunM);
+  const counted = long.length > 0 ? long : streets;
+  const back = counted
+    .filter((side) => side.role === 'back')
+    .reduce((sum, side) => sum + side.lengthM, 0);
+  return back >= SIDES.throughFrontageM - 1e-9;
+}
 
 const FRONT_NORMAL: Pt = [0, -1];
 const ROLE_NORMALS: readonly [SideRole, Pt][] = [
@@ -248,14 +270,17 @@ const changes = <T>(labels: readonly T[]): boolean[] =>
 function streetOf(lot: Lot, outline: Outline, outwardTurn: number): boolean[] {
   const street = gapsClosed(outline);
   const { cutsFor, runsOf, lengthOf } = cutterOf(lot, outline, outwardTurn);
-  const runs = runsOf(cutsFor(changes(street)));
-  const n = runs.length;
-  const short = runs.filter((run, r) => {
-    if (!street[run[0]] || lengthOf(run) >= SIDES.streetRunM) return false;
-    // a short street side between two street sides stays: only a run's end scrap goes
-    return !street[runs[(r - 1 + n) % n][0]] || !street[runs[(r + 1) % n][0]];
-  });
-  if (runs.some((run) => street[run[0]] && lengthOf(run) >= SIDES.streetRunM)) {
+  // until nothing changes, so a scrap left at a run's end by the one before it goes too
+  for (;;) {
+    const runs = runsOf(cutsFor(changes(street)));
+    const n = runs.length;
+    if (!runs.some((run) => street[run[0]] && lengthOf(run) >= SIDES.streetRunM)) break;
+    const short = runs.filter((run, r) => {
+      if (!street[run[0]] || lengthOf(run) >= SIDES.streetRunM) return false;
+      // a short street side between two street sides stays: only a run's end scrap goes
+      return !street[runs[(r - 1 + n) % n][0]] || !street[runs[(r + 1) % n][0]];
+    });
+    if (short.length === 0) break;
     for (const run of short) for (const j of run) street[j] = false;
   }
   return street;
@@ -367,9 +392,14 @@ export function labelSides(lot: Lot): LabelledLot {
     return role;
   };
 
-  // a through lot (a street side facing the back) has no rear
-  const through = runsOf(cutsFor(streetCut)).some(
-    (run) => street[run[0]] && roleOf(normalOf(run.flatMap((j) => covers[j]))) === 'back'
+  // a through lot (enough street frontage facing the back) has no rear
+  const through = isThrough(
+    runsOf(cutsFor(streetCut))
+      .filter((run) => street[run[0]])
+      .map((run) => ({
+        lengthM: lengthOf(run),
+        role: roleOf(normalOf(run.flatMap((j) => covers[j])))
+      }))
   );
 
   // rear edges: facing the back squarely, else the non-street ones most nearly opposite the street
@@ -421,11 +451,14 @@ export function labelSides(lot: Lot): LabelledLot {
     );
   });
   for (const run of jogs) for (const j of run) rear[j] = false;
-  // on a lot with a rear, a side run between two rear runs is rear
+  // on a lot with a rear, a side run between two rear runs is rear when it is short or faces
+  // nearly back (a step in the back line); the walls of a tail or a notch stay sides
   const between = runs.filter((run, r) => {
     if (runs.length < 3 || labelOf(run[0]) !== 'side') return false;
     const [before, after] = neighbours(r);
-    return rear[before] && rear[after];
+    if (!rear[before] || !rear[after]) return false;
+    const facing = angleBetweenDeg(turnToFront(normalOf(run.flatMap((j) => covers[j]))), [0, 1]);
+    return lengthOf(run) < SIDES.wallJogM || facing < SIDES.rearStepDeg;
   });
   for (const run of between) for (const j of run) rear[j] = true;
   if (jogs.length > 0 || between.length > 0) runs = runsOf(cutsFor(labelCuts()));

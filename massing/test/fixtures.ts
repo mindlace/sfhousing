@@ -458,6 +458,72 @@ export const steppedBackLot = (): FixtureLot =>
     [0]
   );
 
+/** A three-street lot (front and both flanks) whose right street wraps 2.1 m onto the back. */
+export const threeStreetWrapLot = (): FixtureLot =>
+  ringLot(
+    'three-street-wrap',
+    [
+      [0, 0],
+      [20, 0],
+      [20, 30],
+      [17.9, 30],
+      [0, 30]
+    ],
+    [0, 1, 2, 4]
+  );
+
+/** A 20 by 30 m lot whose back line carries a 2.3 m flagged scrap in its middle. */
+export const backScrapLot = (): FixtureLot =>
+  ringLot(
+    'back-scrap',
+    [
+      [0, 0],
+      [20, 0],
+      [20, 30],
+      [11, 30],
+      [8.7, 30],
+      [0, 30]
+    ],
+    [0, 3]
+  );
+
+/** A 10 by 40 m through lot whose back street is exactly 5 m of its back line. */
+export const fiveMetreBackLot = (): FixtureLot =>
+  ringLot(
+    'five-metre-back',
+    [
+      [0, 0],
+      [10, 0],
+      [10, 40],
+      [5, 40],
+      [0, 40]
+    ],
+    [0, 2]
+  );
+
+/** A 20 by 20 m lot with a 4 m wide tail running 12 m back from the middle of its back line. */
+export const tailLot = (): FixtureLot =>
+  ringLot(
+    'tail',
+    [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+      [12, 20],
+      [12, 32],
+      [8, 32],
+      [8, 20],
+      [0, 20]
+    ],
+    [0]
+  );
+
+/** The 120° arc of 12 edges, 40 m radius, its street cut by holes at edges 4 and 8. */
+export const holedArcLot = (): FixtureLot => {
+  const arc = arcLot(120, 'holed-arc');
+  return { ...arc, streetSides: arc.streetSides.map((flag, k) => flag && k !== 4 && k !== 8) };
+};
+
 /** A 10 by 30 m row lot whose left wall jogs `jogM` sideways half way back, the jog facing the back. */
 export const joggedWallLot = (jogM: number): FixtureLot => {
   const outer: Ring = [
