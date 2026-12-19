@@ -54,6 +54,8 @@ import {
 } from './tiles';
 import {
   MAPLIBRE_EXTENT,
+  PICK_LOOK_BIT,
+  PICK_PROJECT_BIT,
   SIM_STRIDE,
   STATE_W,
   STRIDE,
@@ -66,6 +68,8 @@ import {
 } from './types';
 
 export const MESH_LAYER_ID = 'mesh-lots';
+
+export { PICK_LOOK_BIT, PICK_PROJECT_BIT };
 
 /**
  * The most sim cell bytes (vertices and indices) uploaded in one frame; a swap past it waits for
@@ -99,6 +103,10 @@ export interface PickedLot {
   heightM: number;
   hs: number | null;
 }
+
+/** What a pick found: a city lot, a sim part or project model (its row), or a moved look. */
+export type MeshHit =
+  ({ kind: 'lot' } & PickedLot) | { kind: 'sim'; row: number } | { kind: 'look'; record: number };
 
 export interface MeshStats {
   tilesLoaded: number;
@@ -185,6 +193,13 @@ interface PickTarget {
   depth: WebGLRenderbuffer;
   w: number;
   h: number;
+}
+
+/** The sim cells a frame draws (with their tile matrices) and its fog band, clip w. */
+interface SimFrame {
+  shown: [GpuSimCell, Float32Array][];
+  fogStart: number;
+  fogEnd: number;
 }
 
 interface GpuModel {
@@ -371,8 +386,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #map: MapLibreMap | null = null;
   #gl: WebGL2RenderingContext | null = null;
   #worker: Worker | null = null;
-  #programs: Record<'tile' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost', Program> | null =
-    null;
+  #programs: Record<
+    'tile' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
+    Program
+  > | null = null;
   #stateTex: WebGLTexture | null = null;
   #stateRows = 0;
   #tiles: TileCache<GpuTile>;
@@ -402,7 +419,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
    */
   #readd: { before: string | undefined } | null = null;
   // ---- sim cells (spec sec-shader) ----
-  #simPrograms: { solid: SimProgram; ghost: SimProgram; looks: SimProgram } | null = null;
+  #simPrograms: Record<
+    'solid' | 'ghost' | 'looks' | 'solidPick' | 'ghostPick' | 'looksPick',
+    SimProgram
+  > | null = null;
   /** A sim program failed to build: reported once, and sim cells are not drawn. */
   #simFailed = false;
   readonly #simCells = new Map<string, GpuSimCell>();
@@ -564,24 +584,36 @@ export class MeshLotsLayer implements CustomLayerInterface {
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
     if (!this.#map || !this.#programs || !this.#stateTex) return;
     this.#lastInput = input;
-    this.#drawScene(gl, input, false);
-    this.#drawSim(gl, input);
-    this.#drawModelGhosts(gl, input);
+    this.#drawTiles(gl, input, false);
+    this.#drawModels(gl, input, false);
+    const sim = this.#simFrame(input);
+    this.#simDrawn = sim?.shown.length ?? 0;
+    this.#simTrianglesDrawn = 0;
+    for (const [c] of sim?.shown ?? []) this.#simTrianglesDrawn += c.triangles;
+    if (sim) {
+      this.#drawSimSolids(gl, input, sim, false);
+      this.#drawSimGhosts(gl, input, sim, false);
+    }
+    this.#drawModelGhosts(gl, input, false);
     gl.disable(gl.CULL_FACE);
     gl.frontFace(gl.CCW);
     gl.bindVertexArray(null);
   }
 
-  /** The drawn tiles, then every model's instances, in colour or (pick) as lot ids. */
-  #drawScene(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
-    const programs = this.#programs!;
+  /** The opaque state the tiles and models draw in (and every pick draw starts from). */
+  #opaque(gl: WebGL2RenderingContext): void {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
+  }
 
+  /** The drawn tiles, in colour or (pick) as lot ids. */
+  #drawTiles(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
+    const programs = this.#programs!;
+    this.#opaque(gl);
     const tile = pick ? programs.tilePick : programs.tile;
     this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
@@ -597,32 +629,45 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.drawElements(gl.TRIANGLES, p.indexCount, p.indexType, 0);
       }
     }
+  }
 
-    if ([...this.#models.values()].some((m) => m.instanceCount > 0)) {
-      const model = pick ? programs.modelPick : programs.model;
-      this.#useProgram(gl, model, input);
-      gl.frontFace(MODEL_FRONT);
-      gl.uniformMatrix4fv(model.u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
-      for (const m of this.#models.values()) {
-        if (m.instanceCount === 0) continue;
-        gl.bindVertexArray(m.vao);
-        gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
-      }
+  /**
+   * Every model's instances, in colour or (pick) as ids: a city instance its lot, a row instance
+   * its row (with PICK_PROJECT_BIT).
+   */
+  #drawModels(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
+    if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
+    const programs = this.#programs!;
+    this.#opaque(gl);
+    const model = pick ? programs.modelPick : programs.model;
+    this.#useProgram(gl, model, input);
+    gl.frontFace(MODEL_FRONT);
+    gl.uniformMatrix4fv(model.u.u_matrix, false, this.#matrix(input, MODEL_REF_TILE));
+    for (const m of this.#models.values()) {
+      if (m.instanceCount === 0) continue;
+      gl.bindVertexArray(m.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
     }
   }
 
   /**
    * The models again in the blended pass, for their row instances' ghost fragments (spec
-   * sec-models); city instances draw nothing in it.
+   * sec-models); city instances draw nothing in it. A pick draws them with depth writes on and no
+   * blend, so the nearest ghost wins.
    */
-  #drawModelGhosts(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
+  #drawModelGhosts(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    pick: boolean
+  ): void {
     if (!this.#simVisible || !this.#rowsTex) return;
     if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
-    const p = this.#programs!.modelGhost;
+    const p = pick ? this.#programs!.modelGhostPick : this.#programs!.modelGhost;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.depthMask(false);
-    gl.enable(gl.BLEND);
+    gl.depthMask(pick);
+    if (pick) gl.disable(gl.BLEND);
+    else gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
@@ -734,11 +779,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The lot drawn at canvas CSS px (x, y), from a colour-ID pass over the last frame's tiles and
-   * models into an offscreen target: a fragment the fade or the fog drops, or a cleared or hidden
-   * lot, never picks. Every GL binding it touches is put back as MapLibre left it.
+   * What is drawn at canvas CSS px (x, y), from one colour-ID pass into an offscreen target (spec
+   * sec-pick): the tiles, the sim solids, the moved looks and the models (city and row), then the
+   * sim ghosts and the row models' ghosts with depth writes on, so the nearest fragment wins; the
+   * preview is never drawn. A fragment the fade or the fog drops, a cleared or hidden lot, a hidden
+   * part and a cell past the draw distance never pick. Every GL binding it touches is put back as
+   * MapLibre left it.
    */
-  pick(x: number, y: number): PickedLot | null {
+  pick(x: number, y: number): MeshHit | null {
     const gl = this.#gl;
     const map = this.#map;
     const input = this.#lastInput;
@@ -765,13 +813,22 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.clearColor(0, 0, 0, 0);
       gl.clearDepth(1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      this.#drawScene(gl, input, true);
+      this.#drawTiles(gl, input, true);
+      const sim = this.#simFrame(input);
+      if (sim) this.#drawSimSolids(gl, input, sim, true);
+      this.#drawModels(gl, input, true);
+      if (sim) this.#drawSimGhosts(gl, input, sim, true);
+      this.#drawModelGhosts(gl, input, true);
       gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, id);
     } finally {
       restoreGl(gl, saved);
     }
     const index = id[3] ? id[0] | (id[1] << 8) | (id[2] << 16) : 0;
-    return index ? this.#pickedLot(index) : null;
+    if (!index) return null;
+    if (index & PICK_PROJECT_BIT) return { kind: 'sim', row: index & (PICK_PROJECT_BIT - 1) };
+    if (index & PICK_LOOK_BIT) return { kind: 'look', record: index & (PICK_LOOK_BIT - 1) };
+    const lot = this.#pickedLot(index);
+    return lot ? { kind: 'lot', ...lot } : null;
   }
 
   /** The lot of a global index, from the lot list of a drawn part that holds its key. */
@@ -832,8 +889,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     for (const p of Object.values(this.#programs ?? {})) gl.deleteProgram(p.program);
     this.#programs = null;
     for (const key of [...this.#simCells.keys()]) this.#freeSimCell(gl, key);
-    // The live cells go up again with the next GL (the rows from their full texels).
+    // The live cells go up again with the next GL, and every row, revision, lot day and window
+    // with them; nothing is asked of the producers or the worker.
     this.#simReupload = true;
+    this.#opts.runtime.rows.markAllDirty();
+    this.#opts.runtime.lotDays.markAllDirty();
     for (const p of Object.values(this.#simPrograms ?? {})) gl.deleteProgram(p.program);
     this.#simPrograms = null;
     if (this.#rowsTex) gl.deleteTexture(this.#rowsTex);
@@ -863,7 +923,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
         model: this.#compile(gl, ['MODEL']),
         tilePick: this.#compile(gl, ['PICK']),
         modelPick: this.#compile(gl, ['MODEL', 'PICK']),
-        modelGhost: this.#compile(gl, ['MODEL', 'GHOST'])
+        modelGhost: this.#compile(gl, ['MODEL', 'GHOST']),
+        modelGhostPick: this.#compile(gl, ['MODEL', 'GHOST', 'PICK'])
       };
     }
     if (this.#simPrograms || this.#simFailed) return;
@@ -871,7 +932,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#simPrograms = {
         solid: this.#compileSim(gl, []),
         ghost: this.#compileSim(gl, ['GHOST']),
-        looks: this.#compileSim(gl, ['LOOKS'])
+        looks: this.#compileSim(gl, ['LOOKS']),
+        solidPick: this.#compileSim(gl, ['PICK']),
+        ghostPick: this.#compileSim(gl, ['GHOST', 'PICK']),
+        looksPick: this.#compileSim(gl, ['LOOKS', 'PICK'])
       };
     } catch (e) {
       this.#simFailed = true;
@@ -1547,66 +1611,89 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The sim cells in view, one draw each per pass: the solid pass in the opaque state after the
-   * tiles and models, then the ghost pass, blended with no depth writes, after every opaque draw
-   * of the frame (ruling S15: nothing opaque and 3D draws after this layer). Cull is off in both,
-   * as deck drew them: a constructing part's inner walls show above its floors. The moved lot
-   * looks draw between the two, in the opaque state.
+   * The sim cells in view (inside the draw distance; fogEndW 0 with fog off, ruling M6) and the
+   * frame's fog band, or null when no sim pass draws (the dev switch, a failed program, nothing
+   * held).
    */
-  #drawSim(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
-    this.#simDrawn = 0;
-    this.#simTrianglesDrawn = 0;
-    const programs = this.#simPrograms;
-    if (!this.#simVisible || !programs || !this.#rowsTex || !this.#revTex) return;
-    if (this.#simCells.size === 0 && this.#looksParts.length === 0) return;
+  #simFrame(input: CustomRenderMethodInput): SimFrame | null {
+    if (!this.#simVisible || !this.#simPrograms || !this.#rowsTex || !this.#revTex) return null;
+    if (this.#simCells.size === 0 && this.#looksParts.length === 0) return null;
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     const shown: [GpuSimCell, Float32Array][] = [];
     for (const c of this.#simCells.values()) {
       const m = this.#matrix(input, c.frame.tile);
-      if (!cellInView(m, c.frame, fogEnd)) continue;
-      shown.push([c, m]);
-      this.#simDrawn++;
-      this.#simTrianglesDrawn += c.triangles;
+      if (cellInView(m, c.frame, fogEnd)) shown.push([c, m]);
     }
-    const previewOpacity = this.#opts.runtime.simBuildings.previewOpacity;
-    const draw = (p: SimProgram, c: GpuSimCell, m: Float32Array) => {
-      gl.uniformMatrix4fv(p.u.u_matrix, false, m);
-      gl.uniform2f(p.u.u_cellOrigin, c.frame.ox, c.frame.oy);
-      gl.uniform1f(p.u.u_cellScale, c.frame.scale);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, c.slotRows);
-      gl.bindVertexArray(c.vao);
-      gl.drawElements(gl.TRIANGLES, c.indexCount, c.indexType, 0);
-    };
+    return { shown, fogStart, fogEnd };
+  }
 
+  #drawSimCell(gl: WebGL2RenderingContext, p: SimProgram, c: GpuSimCell, m: Float32Array): void {
+    gl.uniformMatrix4fv(p.u.u_matrix, false, m);
+    gl.uniform2f(p.u.u_cellOrigin, c.frame.ox, c.frame.oy);
+    gl.uniform1f(p.u.u_cellScale, c.frame.scale);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, c.slotRows);
+    gl.bindVertexArray(c.vao);
+    gl.drawElements(gl.TRIANGLES, c.indexCount, c.indexType, 0);
+  }
+
+  /**
+   * The sim solids (complete parts, constructing parts below the cut) in the opaque state after
+   * the tiles and models, then the moved lot looks. Cull is off, as deck drew them: a
+   * constructing part's inner walls show above its floors. The preview draws only blended.
+   */
+  #drawSimSolids(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    sim: SimFrame,
+    pick: boolean
+  ): void {
+    const programs = this.#simPrograms!;
+    const { shown, fogStart, fogEnd } = sim;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.CULL_FACE);
-
-    // Solid: complete parts, constructing parts below the cut. The preview draws only blended.
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     if (shown.length) {
-      this.#useSim(gl, programs.solid, input, fogStart, fogEnd);
-      gl.uniform1f(programs.solid.u.u_preview, 0);
-      for (const [c, m] of shown) if (c.kind !== 'preview') draw(programs.solid, c, m);
+      const solid = pick ? programs.solidPick : programs.solid;
+      this.#useSim(gl, solid, input, fogStart, fogEnd);
+      gl.uniform1f(solid.u.u_preview, 0);
+      for (const [c, m] of shown) if (c.kind !== 'preview') this.#drawSimCell(gl, solid, c, m);
     }
+    this.#drawLooks(gl, input, pick ? programs.looksPick : programs.looks, sim, pick);
+  }
 
-    this.#drawLooks(gl, input, programs.looks, fogStart, fogEnd);
+  /**
+   * The ghost pass: depth test on, no depth writes, unsorted, deck's default blend; after every
+   * opaque draw of the frame (ruling S15: nothing opaque and 3D draws after this layer). A pick
+   * draws it with depth writes on and no blend, so a ghost in front picks and one behind a solid
+   * does not; the preview never picks.
+   */
+  #drawSimGhosts(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    sim: SimFrame,
+    pick: boolean
+  ): void {
+    const { shown, fogStart, fogEnd } = sim;
     if (shown.length === 0) return;
-
-    // Ghost: depth test on, no depth writes, unsorted; deck's default blend.
-    gl.depthMask(false);
-    gl.enable(gl.BLEND);
+    const previewOpacity = this.#opts.runtime.simBuildings.previewOpacity;
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.CULL_FACE);
+    gl.depthMask(pick);
+    if (pick) gl.disable(gl.BLEND);
+    else gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const ghost = programs.ghost;
+    const ghost = pick ? this.#simPrograms!.ghostPick : this.#simPrograms!.ghost;
     this.#useSim(gl, ghost, input, fogStart, fogEnd);
     for (const [c, m] of shown) {
       if (c.kind === 'preview') {
-        if (previewOpacity <= 0) continue;
+        if (pick || previewOpacity <= 0) continue;
         gl.uniform1f(ghost.u.u_preview, previewOpacity);
       } else gl.uniform1f(ghost.u.u_preview, 0);
-      draw(ghost, c, m);
+      this.#drawSimCell(gl, ghost, c, m);
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -1616,15 +1703,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * The moved lot looks (spec sec-looks), each part in view inside the draw distance: sand and
    * slab flat with depth test and no depth write (as deck drew them), then the stalled floors,
    * writing depth and pushed back by FLOOR_DEPTH_BIAS so deck's floor lines and slab edge, drawn
-   * after at the same height, win.
+   * after at the same height, win. A pick writes depth in both, so the nearest fragment wins.
    */
   #drawLooks(
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
     p: SimProgram,
-    fogStart: number,
-    fogEnd: number
+    sim: SimFrame,
+    pick: boolean
   ): void {
+    const { fogStart, fogEnd } = sim;
     if (this.#looksParts.length === 0 || !this.#recordsTex) return;
     const shown: [GpuLooksPart, Float32Array][] = [];
     for (const part of this.#looksParts) {
@@ -1658,7 +1746,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       }
     };
     gl.disable(gl.BLEND);
-    gl.depthMask(false);
+    gl.depthMask(pick);
     draw(0);
     gl.depthMask(true);
     gl.enable(gl.POLYGON_OFFSET_FILL);

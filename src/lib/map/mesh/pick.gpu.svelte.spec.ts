@@ -1,11 +1,18 @@
 // GPU tests of MeshLotsLayer.pick and its recovery from a lost WebGL context, on the fixture's
-// buildings.pmtiles around parcel 3512014 (a 60 m tower in 8 stacked boxes, nothing north of it).
+// buildings.pmtiles around parcel 3512014 (a 60 m tower in 8 stacked boxes, nothing north of it),
+// and of the one pick pass over tiles, sim parts, the moved looks and models (spec sec-pick): the
+// nearest fragment wins, hidden parts, the preview and parts past the draw distance never pick.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ParcelId } from '$lib/data/parcel';
-import type { CameraFrame } from '../types';
-import { MeshLotsLayer } from './layer';
+import { localFrame } from '$lib/generator/geo';
+import { LOT_LOOK, type CameraFrame, type TimedPackedCell } from '../types';
+import { timelineLookups } from '../fixtures/timeline-lookups';
+import { packTimedCell } from '../pack-timed';
+import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
+import { MeshLotsLayer, PICK_LOOK_BIT, PICK_PROJECT_BIT, type MeshHit } from './layer';
 import { createLotRuntime, type LotRuntime } from './lot-control';
 import { FIXTURE_BUILDINGS, MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
+import { B, SIM_CENTRE, STATE_CELL, bigCell, building, item } from './test/sim-cells';
 import { syntheticModel } from './test/synthetic-model';
 
 const LOT = '3512014';
@@ -13,6 +20,9 @@ const AT: [number, number] = [-122.4179679, 37.7601348];
 const TOP: CameraFrame = { center: AT, zoom: 17, pitch: 0, bearing: 0 };
 /** z16 so a point 80 m up stays on the 256 px canvas. */
 const PITCHED: CameraFrame = { center: AT, zoom: 16, pitch: 60, bearing: 0 };
+
+/** The hit's parcel when it is a lot, else null. */
+const lotOf = (h: MeshHit | null): ParcelId | null => (h?.kind === 'lot' ? h.parcelId : null);
 
 let open: MeshMap[] = [];
 async function mount(o: Parameters<typeof mountMeshMap>[0]): Promise<MeshMap> {
@@ -34,7 +44,7 @@ function visibleParcel(m: MeshMap): ParcelId {
     if (id === LOT || !centre) continue;
     const [x, y] = m.screen(centre);
     if (x < 16 || x > 240 || y < 16 || y > 240) continue;
-    if (m.layer!.pick(x, y)?.parcelId === id) return id;
+    if (lotOf(m.layer!.pick(x, y)) === id) return id;
   }
   throw new Error('no other parcel picks at its centre');
 }
@@ -45,18 +55,19 @@ const waitFor = (m: MeshMap, event: 'webglcontextlost' | 'webglcontextrestored')
 describe('MeshLotsLayer.pick', () => {
   it('pick returns the parcel at its label point', async () => {
     const m = await mount({ camera: TOP });
-    expect(m.layer!.pick(...m.screen(AT))).toMatchObject({ key: LOT, parcelId: LOT });
-    expect(m.layer!.pick(...m.screen(AT))!.heightM).toBeGreaterThan(50);
+    expect(m.layer!.pick(...m.screen(AT))).toMatchObject({ kind: 'lot', key: LOT, parcelId: LOT });
+    const hit = m.layer!.pick(...m.screen(AT));
+    expect(hit?.kind === 'lot' && hit.heightM).toBeGreaterThan(50);
   });
 
   it('a cleared lot does not pick; nor does a hidden one', async () => {
     const m = await mount({ camera: TOP });
     m.runtime.control.sim.set(LOT, { view: 'cleared' });
     await m.settle();
-    expect(m.layer!.pick(...m.screen(AT))?.parcelId).not.toBe(LOT);
+    expect(lotOf(m.layer!.pick(...m.screen(AT)))).not.toBe(LOT);
     m.runtime.control.sim.set(LOT, { view: 'hidden' });
     await m.settle();
-    expect(m.layer!.pick(...m.screen(AT))?.parcelId).not.toBe(LOT);
+    expect(lotOf(m.layer!.pick(...m.screen(AT)))).not.toBe(LOT);
   });
 
   it('a model instance picks as its lot', async () => {
@@ -66,7 +77,7 @@ describe('MeshLotsLayer.pick', () => {
     const model = m.runtime.control.registerModel(syntheticModel(500, 120));
     m.runtime.control.city.assignModel(LOT, model, { anchor: AT });
     await m.settle();
-    expect(m.layer!.pick(...m.screen(AT, 80))).toMatchObject({ parcelId: LOT });
+    expect(m.layer!.pick(...m.screen(AT, 80))).toMatchObject({ kind: 'lot', parcelId: LOT });
   });
 
   it('the z12 fade: a dithered-out fragment never picks', async () => {
@@ -84,7 +95,7 @@ describe('MeshLotsLayer.pick', () => {
       bearing: 0
     };
     const off = await mount({ camera, fog: false });
-    expect(off.layer!.pick(...off.screen(AT, 30))?.parcelId).toBe(LOT);
+    expect(lotOf(off.layer!.pick(...off.screen(AT, 30)))).toBe(LOT);
     const on = await mount({ camera, fog: true });
     expect(on.layer!.pick(...on.screen(AT, 30))).toBeNull();
   });
@@ -130,7 +141,7 @@ describe('MeshLotsLayer.pick', () => {
     const before = m.pixels();
     m.map.jumpTo(TOP);
     await m.settle();
-    expect(m.layer!.pick(...m.screen(AT))?.parcelId).toBe(LOT);
+    expect(lotOf(m.layer!.pick(...m.screen(AT)))).toBe(LOT);
     // The next frame draws a different view: a pick that left its target, scissor or viewport
     // bound would leave the canvas as it was, or draw only part of it.
     m.map.jumpTo(other);
@@ -155,8 +166,8 @@ describe('MeshLotsLayer.pick', () => {
     apply(expectedRuntime, other, true);
     const expected = await mount({ camera: TOP, runtime: expectedRuntime });
     const want = expected.pixels();
-    expect(expected.layer!.pick(...expected.screen(AT, 120))?.parcelId).toBe(LOT);
-    expect(expected.layer!.pick(...expected.screen(otherAt))?.parcelId).not.toBe(other);
+    expect(lotOf(expected.layer!.pick(...expected.screen(AT, 120)))).toBe(LOT);
+    expect(lotOf(expected.layer!.pick(...expected.screen(otherAt)))).not.toBe(other);
 
     const m = await mount({ camera: TOP });
     apply(m.runtime, other, false);
@@ -180,8 +191,8 @@ describe('MeshLotsLayer.pick', () => {
 
     expect(m.layer!.stats().tilesDrawn).toBeGreaterThan(0);
     expect(m.pixels()).toEqual(want);
-    expect(m.layer!.pick(...m.screen(AT, 120))?.parcelId).toBe(LOT);
-    expect(m.layer!.pick(...m.screen(otherAt))?.parcelId).not.toBe(other);
+    expect(lotOf(m.layer!.pick(...m.screen(AT, 120)))).toBe(LOT);
+    expect(lotOf(m.layer!.pick(...m.screen(otherAt)))).not.toBe(other);
   });
 
   /** A mesh layer on a map mounted without one, its real worker's terminate watched. */
@@ -284,5 +295,280 @@ describe('MeshLotsLayer.pick', () => {
     expect(listenerCounts(m)).toEqual(baseline);
     // Twice is harmless.
     expect(() => layer.dispose()).not.toThrow();
+  });
+});
+
+// ---- one pass over sim parts, looks and models (spec sec-pick) ----
+
+/** The sim grid's top-down camera (test/sim-cells.ts: about 1 km north of the fixture). */
+const SIM_TOP: CameraFrame = { center: SIM_CENTRE, zoom: 16, pitch: 0, bearing: 0 };
+const SIM = localFrame(SIM_CENTRE);
+
+/** Frames until no sim op waits (every cell swapped in), then the map settles. */
+async function simSettled(m: MeshMap): Promise<void> {
+  for (let i = 0; i < 400 && m.runtime.simBuildings.pending > 0; i++) await m.frame();
+  expect(m.runtime.simBuildings.pending).toBe(0);
+  await m.settle();
+}
+
+async function mountSim(o: {
+  camera?: CameraFrame;
+  fog?: boolean;
+  cell?: TimedPackedCell | null;
+  runtime?: LotRuntime;
+  layerOptions?: Parameters<typeof mountMeshMap>[0]['layerOptions'];
+}): Promise<MeshMap> {
+  const m = await mount({
+    camera: o.camera ?? SIM_TOP,
+    fog: o.fog ?? false,
+    runtime: o.runtime ?? createLotRuntime(),
+    layerOptions: o.layerOptions
+  });
+  const cell = o.cell === undefined ? STATE_CELL : o.cell;
+  if (cell) {
+    m.runtime.simBuildings.setTimelineCell(cell, timelineLookups);
+    await simSettled(m);
+  }
+  return m;
+}
+
+function onDay(m: MeshMap, day: number): Promise<void> {
+  m.runtime.simBuildings.setClock({ day, theme: 'light', pulse: null });
+  return m.frame();
+}
+
+const simHit = (m: MeshMap, projectId: string): MeshHit => ({
+  kind: 'sim',
+  row: m.runtime.rows.rowOf(projectId)!
+});
+
+/** A tower planned from B + 100 (a ghost from then on), 20 m square, y metres north of `at`. */
+function plannedTower(id: string, at: [number, number], y: number) {
+  const local = localFrame(at);
+  const ring = [
+    [-10, y - 10],
+    [-10, y + 10],
+    [10, y + 10],
+    [10, y - 10]
+  ].map(([x, yy]) => local.to(x, yy));
+  return item(id, 'discretionary', { filed: B + 100, entitled: B + 200 }, { kind: 'open' }, [
+    building('tower', 23, ring, id)
+  ]);
+}
+
+/** A walkup complete from B + 4, 20 m square, (x, y) metres from `at`. */
+function completeWalkup(id: string, at: [number, number], x: number, y: number) {
+  const local = localFrame(at);
+  const ring = [
+    [x - 10, y - 10],
+    [x - 10, y + 10],
+    [x + 10, y + 10],
+    [x + 10, y - 10]
+  ].map(([px, py]) => local.to(px, py));
+  return item(
+    id,
+    'discretionary',
+    { filed: B, entitled: B + 1, permitIssued: B + 2, construction: B + 3, complete: B + 4 },
+    { kind: 'complete', day: B + 4 },
+    [building('walkup', 5, ring, id)]
+  );
+}
+
+describe('MeshLotsLayer.pick over sim cells, looks and models', () => {
+  it('the id bits leave every lot index below the look bit', () => {
+    expect(PICK_PROJECT_BIT).toBe(1 << 23);
+    expect(PICK_LOOK_BIT).toBe(1 << 22);
+  });
+
+  it('a sim part picks as its row; a hidden one does not', async () => {
+    const m = await mountSim({});
+    // fx-1 (south-west) completes on B + 1200; fx-3 (north-west) died in construction on B + 750.
+    const fx1 = SIM.to(-14, -14);
+    const fx3 = SIM.to(-14, 14);
+    await onDay(m, B + 1250);
+    const hit = m.layer!.pick(...m.screen(fx1, STATE_CELL.partTopM[0]));
+    expect(hit).toEqual(simHit(m, 'fx-1'));
+    expect(m.runtime.simBuildings.rowHit((hit as { row: number }).row)?.projectId).toBe('fx-1');
+    // fx-3 is hidden after its death.
+    expect(m.layer!.pick(...m.screen(fx3, 1))).toBeNull();
+    // Before every ghostFrom, every part is hidden.
+    await onDay(m, B + 50);
+    expect(m.layer!.pick(...m.screen(fx1, STATE_CELL.partTopM[0]))).toBeNull();
+  });
+
+  it('a ghost in front of a solid picks; a ghost behind it does not', async () => {
+    const camera: CameraFrame = { center: AT, zoom: 16, pitch: 60, bearing: 0 };
+    const m = await mountSim({ cell: null, camera });
+    await onDay(m, B + 120);
+    m.runtime.simBuildings.setTimelineCell(
+      packTimedCell('pick-behind', [plannedTower('gh-behind', AT, 50)]),
+      timelineLookups
+    );
+    await simSettled(m);
+    // Behind the tower: the tower's depth wins.
+    expect(m.layer!.pick(...m.screen(AT, 30))).toMatchObject({ kind: 'lot', parcelId: LOT });
+    m.runtime.simBuildings.setTimelineCell(
+      packTimedCell('pick-front', [plannedTower('gh-front', AT, -50)]),
+      timelineLookups
+    );
+    await simSettled(m);
+    expect(m.layer!.pick(...m.screen(AT, 30))).toEqual(simHit(m, 'gh-front'));
+  });
+
+  it('the preview never picks', async () => {
+    const m = await mountSim({ cell: null });
+    const land = m.pixelAt(SIM_CENTRE, 0);
+    const cell = bigCell(10, 'pick-preview');
+    m.runtime.simBuildings.setPreview({ pack: cell, opacity: 0.5 });
+    await simSettled(m);
+    // It draws ...
+    const px = m.pixelAt(SIM_CENTRE, cell.partTopM[0]);
+    expect(Math.max(...px.map((v, i) => Math.abs(v - land[i])))).toBeGreaterThan(8);
+    // ... and never picks.
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, cell.partTopM[0]))).toBeNull();
+  });
+
+  it('a moved look picks as its record; a flat look under a standing building loses to it', async () => {
+    const sand = squareLot(SIM_CENTRE, 40, -20, -20);
+    const under = squareLot(AT, 30, -15, -15);
+    const m = await mount({ camera: { center: ringMean(sand), zoom: 17, pitch: 0, bearing: 0 } });
+    m.runtime.simBuildings.setLotLooks(
+      lotLooksOf([
+        { kind: LOT_LOOK.cleared, ring: sand, from: 100, to: 200, projectId: 'pj', parcelId: 'pl' },
+        { kind: LOT_LOOK.cleared, ring: under, from: 100, to: 200, parcelId: LOT }
+      ])
+    );
+    await simSettled(m);
+    await onDay(m, 150);
+    const hit = m.layer!.pick(...m.screen(ringMean(sand)));
+    expect(hit).toEqual({ kind: 'look', record: 0 });
+    expect(m.runtime.simBuildings.lookHit(0)).toEqual({ projectId: 'pj', parcelId: 'pl' });
+    // Off its days a look draws nothing and picks nothing.
+    await onDay(m, 250);
+    expect(m.layer!.pick(...m.screen(ringMean(sand)))).toBeNull();
+    // Under the standing tower the tower wins; with the tower hidden, the look picks.
+    m.map.jumpTo(TOP);
+    await m.settle();
+    await onDay(m, 150);
+    expect(m.layer!.pick(...m.screen(AT))).toMatchObject({ kind: 'lot', parcelId: LOT });
+    m.runtime.control.sim.set(LOT, { view: 'hidden' });
+    await m.frame();
+    expect(m.layer!.pick(...m.screen(AT))).toEqual({ kind: 'look', record: 1 });
+  });
+
+  it('a project model picks as its row', async () => {
+    const m = await mountSim({});
+    await onDay(m, B + 1250);
+    // East of every part, on bare ground.
+    const anchor = SIM.to(60, 0);
+    expect(m.layer!.pick(...m.screen(anchor))).toBeNull();
+    const model = m.runtime.control.registerModel(syntheticModel(500, 40));
+    m.runtime.simBuildings.assignProjectModel('fx-1', model, { anchor });
+    await m.settle();
+    expect(m.layer!.pick(...m.screen(anchor))).toEqual(simHit(m, 'fx-1'));
+    // Before fx-1's ghost, its model is hidden too.
+    await onDay(m, B + 50);
+    expect(m.layer!.pick(...m.screen(anchor))).toBeNull();
+  });
+
+  it('past the draw distance no sim part picks', async () => {
+    // As sim-draw's case: 1.5 km north of the centre at pitch 80, past the draw distance.
+    const cell = bigCell(10, 'pick-draw-distance');
+    const camera: CameraFrame = {
+      center: [SIM_CENTRE[0], SIM_CENTRE[1] - 1500 / 111_320],
+      zoom: 17,
+      pitch: 80,
+      bearing: 0
+    };
+    const m = await mountSim({ cell, fog: true, camera });
+    await onDay(m, B + 10);
+    expect(m.centreMultiple(SIM_CENTRE)).toBeGreaterThan(5);
+    const at = m.screen(SIM_CENTRE, cell.partTopM[0] / 2);
+    expect(m.layer!.pick(...at)).toBeNull();
+    // With fog off nothing limits the draw: the same view picks it.
+    m.layer!.setFog(false);
+    await m.frame();
+    expect(m.layer!.pick(...at)).toEqual(simHit(m, 'big-1'));
+  });
+
+  it('a pick over sim cells leaves the next frame unchanged', async () => {
+    const other: CameraFrame = { ...SIM_TOP, zoom: 16.3 };
+    const m = await mountSim({ camera: other });
+    // fx-1 and fx-3 constructing (solid below the cut, ghost above), fx-4 a footprint ghost.
+    await onDay(m, B + 600);
+    const before = m.pixels();
+    m.map.jumpTo(SIM_TOP);
+    await m.settle();
+    expect(m.layer!.pick(...m.screen(SIM.to(-14, -14), 1))).toEqual(simHit(m, 'fx-1'));
+    m.map.jumpTo(other);
+    await m.frame();
+    expect(m.pixels()).toEqual(before);
+  });
+
+  it('context loss and restore: sim cells, rows, lot days and looks come back', async () => {
+    const camera: CameraFrame = { center: AT, zoom: 16, pitch: 0, bearing: 0 };
+    const posted: { type: string }[] = [];
+    const m = await mountSim({
+      cell: null,
+      camera,
+      layerOptions: {
+        createWorker: () => {
+          const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+          const post = w.postMessage.bind(w);
+          w.postMessage = ((msg: { type: string }, transfer: Transferable[]) => {
+            posted.push(msg);
+            post(msg, transfer);
+          }) as Worker['postMessage'];
+          return w;
+        }
+      }
+    });
+    // North of the tower, where nothing stands: a complete walkup and, nearer, a cleared look.
+    const simAt = localFrame(AT).to(0, 70);
+    const lookRing = squareLot(AT, 20, -10, 25);
+    const lookAt = ringMean(lookRing);
+    const sim = m.runtime.simBuildings;
+    sim.setTimelineCell(
+      packTimedCell('pick-ctx', [completeWalkup('ctx-1', AT, 0, 70)]),
+      timelineLookups
+    );
+    sim.setLotLooks(lotLooksOf([{ kind: LOT_LOOK.cleared, ring: lookRing, from: B, to: B + 100 }]));
+    await simSettled(m);
+    // The tower's lot day: cleared from B.
+    m.runtime.lotDays.commit(m.runtime.lotDays.replace([{ parcelId: LOT, day: B }]));
+    await onDay(m, B + 10);
+    await m.settle();
+
+    const picks = () => [
+      m.layer!.pick(...m.screen(simAt, 10)),
+      m.layer!.pick(...m.screen(lookAt)),
+      lotOf(m.layer!.pick(...m.screen(AT)))
+    ];
+    const wantPicks = [simHit(m, 'ctx-1'), { kind: 'look', record: 0 }, null];
+    expect(picks()).toEqual(wantPicks);
+    const want = m.pixels();
+    const sentBefore = posted.filter((p) => p.type === 'simCell' || p.type === 'looks').length;
+    expect(sentBefore).toBe(2);
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const lost = waitFor(m, 'webglcontextlost');
+    lose.loseContext();
+    await lost;
+    const restored = waitFor(m, 'webglcontextrestored');
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await restored;
+    await m.settle();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("id 'mesh-lots' cannot be restored"));
+    warn.mockRestore();
+
+    expect(m.layer!.stats().simCells).toBe(1);
+    expect(m.pixels()).toEqual(want);
+    expect(picks()).toEqual(wantPicks);
+    // Nothing was asked of the worker again.
+    expect(posted.filter((p) => p.type === 'simCell' || p.type === 'looks').length).toBe(
+      sentBefore
+    );
   });
 });

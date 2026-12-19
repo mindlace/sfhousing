@@ -76,7 +76,8 @@ const viewsOf = (map: MapLibreMap, id: string) =>
 /** The parcel the mesh picks at the label point, or null. */
 const pickedAt = (map: MapLibreMap) => {
   const p = map.project(AT);
-  return meshOf(map)?.pick(p.x, p.y)?.parcelId ?? null;
+  const hit = meshOf(map)?.pick(p.x, p.y);
+  return hit?.kind === 'lot' ? hit.parcelId : null;
 };
 const view = (id: string) => window.__sfhMap!.lotState(id)?.view;
 

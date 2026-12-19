@@ -11,6 +11,14 @@ export const DEFAULT_HEIGHT_M = 6;
 /** The most lots a mesh part holds: its vertices address them by a uint16 part-local index. */
 export const MAX_LOTS_PER_PART = 65_535;
 
+/**
+ * The pick pass's 24-bit ids (RGB, alpha 255; spec sec-pick). A sim part or a project model
+ * picks as its project row with this bit set.
+ */
+export const PICK_PROJECT_BIT = 1 << 23;
+/** A moved lot look picks as its global record with this bit set; lot indices stay below it. */
+export const PICK_LOOK_BIT = 1 << 22;
+
 export interface TileRef {
   z: number;
   x: number;

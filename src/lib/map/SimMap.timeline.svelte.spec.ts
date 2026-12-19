@@ -139,7 +139,7 @@ async function meshDrawn(map: MapLibreMap) {
 }
 /** Whether a surveyed building is drawn at canvas point `p` (the mesh layer's pick). */
 const surveyedAt = (map: MapLibreMap, p: { x: number; y: number }) =>
-  (meshOf(map)?.pick(p.x, p.y) ?? null) !== null;
+  meshOf(map)?.pick(p.x, p.y)?.kind === 'lot';
 
 /** Layers and the demolish pump have converged, and the map has drawn them. */
 async function converged(map: MapLibreMap) {

@@ -1485,8 +1485,9 @@
       if (part) return { timeline: part };
     }
     const existing = () => {
+      // Sim parts and moved looks reach here in plan Tasks 9 and 11.
       const lot = l.mesh?.pick(x, y);
-      if (!lot) return null;
+      if (lot?.kind !== 'lot') return null;
       const ll = map.unproject([x, y]);
       const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
       const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');

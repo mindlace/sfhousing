@@ -3,7 +3,8 @@
 // the row (four texels) and its revision's window, and runs `tl_evalPart`, the GLSL string the
 // deck extension also uses (timelapse/shader.ts TL_EVAL_GLSL), so the two cannot drift before the
 // deck layers go (plan Task 13). The fragment table is that file's too. Defines: GHOST (the
-// blended pass; else the solid pass), PICK (Task 8) and LOOKS (the moved lot looks, spec
+// blended pass; else the solid pass), PICK (ids rather than colours: a part's project row with
+// PICK_PROJECT_BIT, a look's global record with PICK_LOOK_BIT; spec sec-pick) and LOOKS (the moved lot looks, spec
 // sec-looks: the same vertex, a record per vertex in place of a slot, shown on its days and at its
 // gate zooms).
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
@@ -22,10 +23,11 @@ import { LOOK_RECORDS_PER_LINE } from './sim-buildings';
 import {
   FILL_EXTRUSION_LIGHT_GLSL,
   FOG_DITHER_GLSL,
+  PICK_COLOR_GLSL,
   TIMELAPSE_UNIFORMS,
   TIMELAPSE_UNIFORMS_GLSL
 } from './shaders';
-import { STATE_W } from './types';
+import { PICK_LOOK_BIT, PICK_PROJECT_BIT, STATE_W } from './types';
 
 /** Attribute locations: the 20-byte sim vertex (sim-build.ts). */
 export const SIM_ATTR = {
@@ -126,6 +128,9 @@ flat out float tl_zCut;
 flat out float tl_mode;
 flat out float tl_fade;
 out vec4 tl_ghost;
+#ifdef PICK
+flat out uint v_id;
+#endif
 
 const int W = ${STATE_W};
 const int ROWS_PER_LINE = ${ROWS_PER_LINE};
@@ -188,6 +193,9 @@ void main() {
   v_color = stalled ? fillExtrusionLit(u_lookStalled, a_normal, a_gradient)
     : a_tag == ${LOT_LOOK.cleared}u ? u_lookSand
     : u_lookStalled;
+#ifdef PICK
+  v_id = ${PICK_LOOK_BIT}u | uint(rec);
+#endif
   v_w = gl_Position.w;
 #else
   int slot = int(a_slot);
@@ -251,6 +259,9 @@ void main() {
 #endif
   // A project model stands in (spec sec-models): the massing draws nothing.
   if ((int(r2.y) & ${ROW_FLAG.model}) != 0) gl_Position = OUTSIDE;
+#ifdef PICK
+  v_id = ${PICK_PROJECT_BIT}u | uint(row);
+#endif
   v_w = gl_Position.w;
 #endif
 }`;
@@ -268,6 +279,9 @@ in vec4 tl_ghost;
 // The fog band as the tiles' (shaders.ts); sim parts take no zoom fade.
 uniform vec2 u_fog;
 uniform float u_preview;
+#ifdef PICK
+flat in uint v_id;
+#endif
 #ifdef LOOKS
 in vec2 v_sandM;
 flat in float v_kind;
@@ -287,10 +301,15 @@ ${TIMELAPSE_GLSL}
 out vec4 fragColor;
 
 ${FOG_DITHER_GLSL}
+${PICK_COLOR_GLSL}
 
 void main() {
   if (u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
 #ifdef LOOKS
+#ifdef PICK
+  fragColor = pickColor(v_id);
+  return;
+#endif
   vec3 lc = v_color;
   if (v_kind == ${glslFloat(LOT_LOOK.cleared)}) {
     // The sand's dots (timelapse/sand-dots-extension.ts): the nearest dot of a staggered grid,
@@ -309,14 +328,20 @@ void main() {
   fragColor = vec4(lc, 1.0);
 #else
   vec4 color = vec4(v_color, 1.0);
-#ifdef GHOST
-  // The preview: the lit appearance colour at its opacity, whatever its (complete) rows say.
+#if defined(GHOST) && !defined(PICK)
+  // The preview: the lit appearance colour at its opacity, whatever its (complete) rows say. It
+  // never picks (the pick pass does not draw it).
   if (u_preview > 0.0) {
     fragColor = vec4(v_color, u_preview);
     return;
   }
 #endif
 ${TL_FRAGMENT_TABLE_GLSL}
+#ifdef PICK
+  if (color.a <= 0.0) discard;
+  fragColor = pickColor(v_id);
+#else
   fragColor = color;
+#endif
 #endif
 }`;
