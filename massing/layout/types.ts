@@ -45,6 +45,10 @@ export interface BandPart {
 }
 export interface BasePart {
   kind: 'base';
+  /** The side the base is read on: its `outline` is in this side's coordinates. */
+  side: SideRef;
+  /** As a band's: the base's own ground (a U round a court), omitted when it is its box. */
+  outline?: SideShare[];
   /** Least distance in from the nearest side of each label the lot has, metres. */
   backFrom: Partial<Record<SideLabel, number>>;
   stories: number;
@@ -60,6 +64,8 @@ export interface PlatePart {
   stories: number;
   /** Vertices of the plate the side does not hold; they are not in the numbers. */
   unplaced: number;
+  /** As a band's, in `side`'s coordinates; omitted when the plate is its box within 2%. */
+  outline?: SideShare[];
 }
 export type LayoutPart = BandPart | BasePart | PlatePart;
 export interface OpenGround {

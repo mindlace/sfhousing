@@ -18,8 +18,12 @@ import {
   rowLot,
   syntheticPopulation
 } from '../test/fixtures';
-import type { BandPart, PlatePart } from './types';
+import type { BandPart, BasePart, PlatePart } from './types';
 import type { SourcePart } from '../strategies/part-shapes';
+import { area, intersect, region, union } from '../geom/rings';
+import { sidePoint } from '../sides/coords';
+import type { LabelledLot } from '../sides/types';
+import { band } from './operators';
 import { sideOfRef } from './sides-ref';
 import { labelSides } from '../sides/label';
 import {
@@ -316,5 +320,204 @@ describe('layoutOf', () => {
         .reduce((sum, p) => sum + placeOf(lot, p).unplaced, 0);
       expect(layout.unplaced).toBe(own + courts);
     }
+  });
+  it('keeps every band within its side along, on a chamfered front and on the samples', () => {
+    const outer: Ring = [
+      [0, 0],
+      [40, 0],
+      [46, 6],
+      [46, 30],
+      [0, 30]
+    ];
+    const lot = labelSides(
+      lotOf({
+        id: 'chamfered',
+        outer,
+        rings: [outer],
+        areaM2: 1250,
+        streetSides: [true, true, false, false, false]
+      })
+    );
+    const part = {
+      index: 0,
+      kind: 'deep-block',
+      fromStory: 1,
+      toStory: 3,
+      stories: 3,
+      change: 'kept',
+      shape: [outer],
+      box: { x0: 0, y0: 0, x1: 46, y1: 30 },
+      facing: null,
+      axis: 'x',
+      on: null
+    } as SourcePart;
+    for (const x of readBands(lot, part, 'deep-block')) {
+      const length = sideOfRef(lot.sides, x.band.side)!.lengthM;
+      expect(x.fromM).toBeGreaterThanOrEqual(-1.1);
+      expect(x.toM).toBeLessThanOrEqual(length + 1.1);
+    }
+    for (const b of [...sampleBuildings, ...syntheticPopulation().buildings]) {
+      const sides = sidesOfSource(b).sides;
+      for (const p of layoutOf(b).parts) {
+        if (!('fromEndM' in p)) continue;
+        expect(p.fromEndM, `${b.id} ${p.kind}`).toBeGreaterThanOrEqual(-1.1);
+        expect(p.toEndM, `${b.id} ${p.kind}`).toBeGreaterThanOrEqual(-1.1);
+        expect(sideOfRef(sides, p.side)).toBeDefined();
+      }
+    }
+  });
+
+  it('keeps the ground of a split part: the rebuilt pieces are within 10% of it', () => {
+    const rebuilt = (lot: LabelledLot, p: BandPart): Ring[] => {
+      const side = sideOfRef(lot.sides, p.side)!;
+      if (p.outline) {
+        return [
+          p.outline.map((o) => sidePoint(side, { alongM: o.alongShare * side.lengthM, inM: o.inM }))
+        ];
+      }
+      return band(lot, side, {
+        fromM: p.fromEndM,
+        toM: side.lengthM - p.toEndM,
+        inM: p.inM,
+        depthM: p.depthM
+      });
+    };
+    const check = (lot: LabelledLot, part: SourcePart): boolean => {
+      const pieces = readBands(lot, part, 'street-bar');
+      if (pieces.length < 2) return false;
+      const ground = intersect(region(part.shape), lot.lot.rings);
+      const union_ = union(...pieces.map((x) => rebuilt(lot, x.band)));
+      expect(Math.abs(area(intersect(union_, lot.lot.rings)) / area(ground) - 1)).toBeLessThan(0.1);
+      return true;
+    };
+    const front = labelSides(lotOf(partStreetFrontLot(12)));
+    const bar = {
+      index: 0,
+      kind: 'street-bar',
+      fromStory: 1,
+      toStory: 3,
+      stories: 3,
+      change: 'kept',
+      shape: [rect(0, 0, 20, 6)],
+      box: { x0: 0, y0: 0, x1: 20, y1: 6 },
+      facing: 'front',
+      axis: 'x',
+      on: null
+    } as SourcePart;
+    expect(check(front, bar)).toBe(true);
+    let splits = 0;
+    for (const b of [...sampleBuildings, ...syntheticPopulation().buildings]) {
+      const lot = sidesOfSource(b);
+      for (const part of arrangementOf(b).parts) {
+        if (
+          !part.shape.length ||
+          ['court', 'rear-yard', 'base', 'tower', 'stepped-top'].includes(part.kind)
+        )
+          continue;
+        if (check(lot, part)) splits++;
+      }
+    }
+    expect(splits).toBeGreaterThan(0);
+  });
+
+  it('reads a base that wraps a court with its outline, and an L-shaped tower with its', () => {
+    const lot = lotOf(cornerLot());
+    const u: Box[] = [
+      { ring: rect(0, 0, 50, 12), baseM: 0, topM: 2 * STORY_M },
+      { ring: rect(0, 12, 12, 60), baseM: 0, topM: 2 * STORY_M },
+      { ring: rect(38, 12, 50, 60), baseM: 0, topM: 2 * STORY_M },
+      { ring: rect(14, 0, 34, 12), baseM: 2 * STORY_M, topM: 60 }
+    ];
+    const bases = layoutOf(buildingOn(lot, massingOf(u, lot.outer))).parts.filter(
+      (p) => p.kind === 'base'
+    ) as BasePart[];
+    expect(bases).toHaveLength(1);
+    expect(bases[0].side.role).toBeDefined();
+    expect(bases[0].outline).toBeDefined();
+    const flat = layoutOf(buildingOn(lot, massingOf(podiumOfTwo(), lot.outer))).parts.filter(
+      (p) => p.kind === 'base'
+    ) as BasePart[];
+    expect(flat[0].outline).toBeUndefined();
+    const ell: Box[] = [
+      { ring: null, baseM: 0, topM: 2 * STORY_M },
+      {
+        ring: [
+          [10, 10],
+          [40, 10],
+          [40, 20],
+          [20, 20],
+          [20, 40],
+          [10, 40]
+        ],
+        baseM: 2 * STORY_M,
+        topM: 60
+      }
+    ];
+    const tower = layoutOf(buildingOn(lot, massingOf(ell, lot.outer))).parts.find(
+      (p) => p.kind === 'tower'
+    ) as PlatePart;
+    expect(tower.outline).toBeDefined();
+    const plain = layoutOf(buildingOn(lot, massingOf(podiumOfTwo(), lot.outer))).parts.find(
+      (p) => p.kind === 'tower'
+    ) as PlatePart;
+    expect(plain.outline).toBeUndefined();
+  });
+  it('reads a front bar that is within a setback of two streets along the front, not as a deep left wing', () => {
+    // lot 7310001 of the population: a 128 m square of four street sides; its bar 48 by 10 m at
+    // the front left corner has facing left (its box is 2.7 m from the left side, 3.4 from the front)
+    const outer: Ring = [
+      [1.7, 1.8],
+      [129.7, 1.2],
+      [130.4, 130.8],
+      [2.4, 130.6]
+    ];
+    const lot = labelSides(
+      lotOf({
+        id: 'q',
+        outer,
+        rings: [outer],
+        areaM2: 16000,
+        streetSides: [true, true, true, true]
+      })
+    );
+    const shape: Ring = [
+      [48.1, 9.06],
+      [50.24, 9.07],
+      [50.24, 13],
+      [42.44, 13],
+      [42.44, 10.67],
+      [34.98, 10.68],
+      [34.98, 13],
+      [17.89, 13],
+      [17.89, 10.98],
+      [10.63, 10.98],
+      [10.63, 13],
+      [2.73, 13],
+      [2.73, 3.59],
+      [20.39, 3.59],
+      [20.39, 10.14],
+      [32.35, 10.3],
+      [32.35, 3.4],
+      [48.11, 3.4]
+    ];
+    const part = {
+      index: 0,
+      kind: 'street-bar',
+      fromStory: 1,
+      toStory: 3,
+      stories: 3,
+      change: 'kept',
+      shape: [shape],
+      box: { x0: 2.7, y0: 3.4, x1: 50.24, y1: 13 },
+      facing: 'left',
+      axis: 'x',
+      on: null
+    } as SourcePart;
+    const pieces = readBands(lot, part, 'street-bar');
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0].band.side.role).toBe('front');
+    expect(pieces[0].toM - pieces[0].fromM).toBeGreaterThan(46);
+    expect(pieces[0].toM - pieces[0].fromM).toBeLessThan(50);
+    expect(pieces[0].band.depthM).toBeLessThan(11);
   });
 });

@@ -245,6 +245,7 @@ describe('buildLayout', () => {
   it('drops a tower whose base has no ground, and says so', () => {
     const base: LayoutPart = {
       kind: 'base',
+      side: { label: 'street', role: 'front', nth: 0 },
       backFrom: { street: 20, side: 20, rear: 20 },
       stories: 2
     };

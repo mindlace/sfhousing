@@ -22,6 +22,7 @@ import {
   simplify,
   union
 } from '../geom/rings';
+import { PART_RULES } from '../parts/cut';
 import type { RealBuilding } from '../population/types';
 import { nearestSide, sideCoords, type SidePoint } from '../sides/coords';
 import { labelSides } from '../sides/label';
@@ -107,6 +108,12 @@ export const SIDE_END_TOLERANCE_M = 1;
 const MIN_PIECE_M2 = 1;
 /** A band's outline is simplified to this (m): smaller flair is the job of the pieces step. */
 export const OUTLINE_SIMPLIFY_M = 1;
+/** A bar this far (m) from its role's side is read on the side it stands nearer to. */
+const FAR_FROM_SIDE_M = 30;
+/** A clipped vertex this far past the tolerance still counts (a chord is not the arc) (m). */
+const END_SLOP_M = 0.5;
+/** A bar this share of its side long is read on it however deep. */
+const WHOLE_SIDE_SHARE = 0.8;
 /** A band whose box is within this share of its outline's area has no outline. */
 const OUTLINE_BOX_SHARE = 0.02;
 /** A court is enclosed when building covers at least this share of the strip beside each side. */
@@ -186,7 +193,9 @@ export interface Placed {
   fit: Fit;
   /** Vertices that side does not hold, and vertices off the lot. */
   unplaced: number;
-  /** Of those, the vertices off the lot. */
+  /** The part's vertices that lie on the lot. */
+  points: Pt[];
+  /** Of the unplaced, the vertices off the lot. */
   stray: number;
   /** True when no side held a vertex and the part is read by raw coordinates on the nearest. */
   fallback: boolean;
@@ -213,10 +222,10 @@ export function placeOf(lot: LabelledLot, part: SourcePart): Placed {
       return { alongM, inM };
     });
     const raw: Fit = { side, held, missed: [], meanIn: Infinity };
-    return { fit: raw, unplaced: all.length, stray: 0, fallback: true };
+    return { fit: raw, unplaced: all.length, points, stray: 0, fallback: true };
   }
   const stray = all.length - points.length;
-  return { fit, unplaced: fit.missed.length + stray, stray, fallback: false };
+  return { fit, unplaced: fit.missed.length + stray, points, stray, fallback: false };
 }
 
 /**
@@ -282,9 +291,29 @@ const boxRing = ({ x0, y0, x1, y1 }: SourcePart['box']): Ring => [
   [x0, y1]
 ];
 
+/** The ground between the planes square to a side's chord at -tolerance and length + tolerance. */
+function chordBox(side: Side): Ring | null {
+  const first = side.path[0];
+  const last = side.path[side.path.length - 1];
+  const length = Math.hypot(last[0] - first[0], last[1] - first[1]);
+  if (length < 1e-6) return null;
+  const d: Pt = [(last[0] - first[0]) / length, (last[1] - first[1]) / length];
+  const n: Pt = [-d[1], d[0]];
+  const reach = 1e4;
+  const from: Pt = [first[0] - d[0] * SIDE_END_TOLERANCE_M, first[1] - d[1] * SIDE_END_TOLERANCE_M];
+  const to: Pt = [last[0] + d[0] * SIDE_END_TOLERANCE_M, last[1] + d[1] * SIDE_END_TOLERANCE_M];
+  return [
+    [from[0] + n[0] * reach, from[1] + n[1] * reach],
+    [to[0] + n[0] * reach, to[1] + n[1] * reach],
+    [to[0] - n[0] * reach, to[1] - n[1] * reach],
+    [from[0] - n[0] * reach, from[1] - n[1] * reach]
+  ];
+}
+
 /**
  * The ground a side's coordinates cover between its ends (a tolerance past each), as deep as the
- * points reach, clipped to the lot.
+ * points reach, clipped to the lot and square to the side's chord at both ends: a strip on a bent
+ * or chamfered side would lean at its end, more with depth, and reach over the next side's ground.
  */
 function stripOf(lot: LabelledLot, side: Side, points: readonly Pt[]): Ring[] {
   // as deep as the points need: a deeper strip bends further on a bent side
@@ -293,12 +322,14 @@ function stripOf(lot: LabelledLot, side: Side, points: readonly Pt[]): Ring[] {
   const depthM = ins.length
     ? Math.max(...ins.map((c) => c.inM)) + 2 * SIDE_END_TOLERANCE_M
     : Math.hypot(b.maxX - b.minX, b.maxY - b.minY) + 2 * SIDE_END_TOLERANCE_M;
-  return band(lot, side, {
+  const strip = band(lot, side, {
     fromM: -SIDE_END_TOLERANCE_M,
     toM: side.lengthM + SIDE_END_TOLERANCE_M,
     inM: -SIDE_END_TOLERANCE_M,
     depthM: Math.max(depthM, 2 * SIDE_END_TOLERANCE_M)
   });
+  const box = chordBox(side);
+  return box ? intersect(strip, [box]) : strip;
 }
 
 /**
@@ -320,6 +351,47 @@ function outlineOf(side: Side, clip: Ring[], boxM2: number): SideShare[] | null 
   });
   if (Math.abs(Math.abs(twice) / 2 - boxM2) <= OUTLINE_BOX_SHARE * boxM2) return null;
   return coords.map((c) => ({ alongShare: c.alongM / side.lengthM, inM: c.inM }));
+}
+
+/**
+ * The side a bar is read on first. A street or rear bar runs along its side: when its facing's
+ * side would read it deeper than long (a bar at a lot's corner is within 8 m of two streets) and
+ * another side holding as many of its vertices reads it longer than deep, that side.
+ */
+function barSide(lot: LabelledLot, kind: BandKind, placed: Placed): Side {
+  const shape = (f: Fit): { along: number; depth: number } => {
+    const e = extentOf(f.held);
+    return { along: e.toM - e.fromM, depth: e.greatestIn - Math.max(0, e.leastIn) };
+  };
+  if ((kind !== 'street-bar' && kind !== 'rear-bar') || placed.fallback) return placed.fit.side;
+  const own = shape(placed.fit);
+  const ownLeast = extentOf(placed.fit.held).leastIn;
+  const fits = lot.sides
+    .map((side) => fitOf(side, placed.points))
+    .filter((fit) => fit.held.length >= placed.fit.held.length);
+  // one far from its role's side (a mislabelled rear bar at the front) is on the side it stands by
+  if (ownLeast > FAR_FROM_SIDE_M) {
+    const near = fits.reduce((a, b) =>
+      extentOf(b.held).leastIn < extentOf(a.held).leastIn ? b : a
+    );
+    if (extentOf(near.held).leastIn < ownLeast / 2) return near.side;
+  }
+  // one that fills its side (a row house) is on it, however deep
+  if (own.along >= own.depth || own.along >= WHOLE_SIDE_SHARE * placed.fit.side.lengthM) {
+    return placed.fit.side;
+  }
+  let best = placed.fit;
+  let bestRatio = own.along / own.depth;
+  for (const fit of fits) {
+    const { along, depth } = shape(fit);
+    // a side the bar stands within a setback of: not one it lies far from
+    if (extentOf(fit.held).leastIn > PART_RULES.barMaxSetbackM) continue;
+    if (depth > 0 && along / depth > bestRatio) {
+      best = fit;
+      bestRatio = along / depth;
+    }
+  }
+  return bestRatio >= 1 ? best.side : placed.fit.side;
 }
 
 /**
@@ -374,14 +446,20 @@ export function readBands(
   );
   const used = new Set<Side>();
   const pieces: { band: BandPart; fromM: number; toM: number }[] = [];
-  let side: Side | null = placed.fit.side;
+  let side: Side | null = barSide(lot, kind, placed);
   while (side && area(remainder) >= MIN_PIECE_M2) {
     used.add(side);
     const clip = intersect(remainder, stripOf(lot, side, remainder.flat()));
     if (area(clip) >= MIN_PIECE_M2) {
-      const coords = clip.flat().map((p) => sideCoords(side!, p));
-      const trusted = coords.filter((c) => c.inDomain);
-      const at = (trusted.length ? trusted : coords).map(({ alongM, inM }) => ({ alongM, inM }));
+      // the extent of the clipped ring itself; a vertex the strip's own deep edge made, where the
+      // coordinates run off, is not the part's ground
+      const all = clip.flat().map((p) => sideCoords(side!, p));
+      const within = all.filter(
+        (c) =>
+          c.alongM >= -SIDE_END_TOLERANCE_M - END_SLOP_M &&
+          c.alongM <= side!.lengthM + SIDE_END_TOLERANCE_M + END_SLOP_M
+      );
+      const at = (within.length ? within : all).map(({ alongM, inM }) => ({ alongM, inM }));
       pieces.push(make(side, at, pieces.length, 0, clip));
       remainder = difference(remainder, clip);
     }
@@ -436,6 +514,10 @@ function isEnclosed(court: SourcePart, built: Ring[]): boolean {
   });
 }
 
+/** The part's ground inside the lot. */
+const groundOf = (lot: LabelledLot, part: SourcePart): Ring[] =>
+  intersect(region(part.shape.length ? part.shape : [boxRing(part.box)]), lot.lot.rings);
+
 function readBase(lot: LabelledLot, part: SourcePart): BasePart {
   const backFrom: Partial<Record<SideLabel, number>> = {};
   for (const label of SIDE_LABELS) {
@@ -445,13 +527,31 @@ function readBase(lot: LabelledLot, part: SourcePart): BasePart {
       ...pointsOf(part).flatMap((p) => sides.map((s) => distanceToPath(p, s.path)))
     );
   }
-  return { kind: 'base', backFrom, stories: part.stories };
+  const { side, held } = placeOf(lot, part).fit;
+  const e = extentOf(held);
+  const outline = outlineOf(
+    side,
+    groundOf(lot, part),
+    (e.toM - e.fromM) * (e.greatestIn - e.leastIn)
+  );
+  return {
+    kind: 'base',
+    side: refOf(lot, side),
+    backFrom,
+    stories: part.stories,
+    ...(outline ? { outline } : {})
+  };
 }
 
 function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']): PlatePart {
   const placed = placeOf(lot, part);
   const { side, held } = placed.fit;
   const e = extentOf(held);
+  const outline = outlineOf(
+    side,
+    groundOf(lot, part),
+    (e.toM - e.fromM) * (e.greatestIn - e.leastIn)
+  );
   return {
     kind,
     widthM: e.toM - e.fromM,
@@ -464,7 +564,8 @@ function readPlate(lot: LabelledLot, part: SourcePart, kind: PlatePart['kind']):
     on: null,
     fromStory: part.fromStory,
     stories: part.stories,
-    unplaced: placed.unplaced
+    unplaced: placed.unplaced,
+    ...(outline ? { outline } : {})
   };
 }
 
