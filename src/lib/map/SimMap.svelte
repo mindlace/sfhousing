@@ -56,7 +56,6 @@
   import { CONSTRAINTS, defaultFrame, initialCamera, pixelRatio } from './camera';
   import { loadDeck } from './deck-loader';
   import { loadTimelapse } from './timelapse-loader';
-  import { generatedCellFilter } from './cull';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
@@ -142,13 +141,11 @@
     | { timeline: TimelinePartLookup }
     | { lot: { projectId: string; parcelId: ParcelId } }
     | null;
-  type SolidPolygonLayerClass = Awaited<ReturnType<typeof loadDeck>>[1]['SolidPolygonLayer'];
 
   /** The key `l.warned` holds once the buildings archive's failure has been warned. */
   const BUILDINGS_WARNED = 'buildings';
   const NO_HIDDEN: ReadonlySet<ParcelId> = new Set();
   const RESERVED = /^(generated|rising|timeline)-/;
-  const GENERATED = /^(generated|rising)-/;
   const TIMELINE = /^timeline-/;
   const TAP_PX = 6;
   const TAP_MS = 300;
@@ -203,13 +200,11 @@
     overlay: MapLibreOverlay | null;
     controller: GeneratedController | null; // null in timeline mode
     timeline: TimelineController | null; // timeline mode only, once its lazy module has loaded
-    timelinePart: RegExp | null; // TIMELINE_PART_LAYER, from that module
     timelineLoading: boolean;
     timelineFailed: boolean; // a timelapse shader error: the error state is final for this map
     generatedFailed: boolean; // /p's generated buildings cannot draw (the sim programs failed): final
     simProgramError: Error | null; // the mesh layer's sim programs failed: the timeline's failure
     onRejection: ((e: PromiseRejectionEvent) => void) | null; // timeline mode's compile watch
-    SolidPolygonLayer: SolidPolygonLayerClass | null; // from loadDeck(), once the overlay exists
     appliedTheme: Theme;
     paintDiff: Record<Theme, PaintSet[]> | null;
     runtime: LotRuntime | null; // the page's lot state, from the style's load
@@ -274,12 +269,6 @@
   let pendingBarMode: BarMode = 'street';
   let pendingLotLooks: LotLooks | null = null;
   let pendingSlotProjects: ReadonlyMap<string, string> | null = null;
-  /**
-   * Who draws the simulated buildings: the mesh layer (the default), deck's cell layers or
-   * neither. The dev renderer switch of the debug hook (plan Tasks 9–12; Task 13 deletes it); kept
-   * across remounts so a new map draws as the last one did.
-   */
-  let buildingRenderer: 'mesh' | 'deck' | 'none' = 'mesh';
   let warnedGenerated = false;
   /** The last hover report to `timelinePick` was a part: the next hover miss is sent once. */
   let hoverReported = false;
@@ -517,22 +506,6 @@
   }
 
   /**
-   * The dev renderer switch (debug hook only; plan Tasks 9–12): exactly one system draws the
-   * simulated buildings, or neither ('none', parity's bare shots). Kept for a later controller.
-   */
-  function setBuildingRenderer(r: 'mesh' | 'deck' | 'none'): void {
-    buildingRenderer = r;
-    applyBuildingRenderer(live);
-  }
-
-  function applyBuildingRenderer(l: Live | null): void {
-    l?.timeline?.setDeckBuildings(buildingRenderer === 'deck');
-    l?.controller?.setDeckBuildings(buildingRenderer === 'deck');
-    // The mesh's sim cells: the timeline's or /p's buildings, and the paint preview.
-    l?.mesh?.setSimVisible(buildingRenderer === 'mesh');
-  }
-
-  /**
    * The paint preview: the mesh layer draws the pack at the opacity and never picks it; null
    * clears. Not kept: without a map there is nothing to preview on.
    */
@@ -628,8 +601,7 @@
         setBarMode,
         pulseBuilt,
         setLotLooks,
-        setOverlayLayers,
-        setBuildingRenderer
+        setOverlayLayers
       },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
@@ -652,13 +624,11 @@
       overlay: null,
       controller: null,
       timeline: null,
-      timelinePart: null,
       timelineLoading: false,
       timelineFailed: false,
       generatedFailed: false,
       simProgramError: null,
       onRejection: null,
-      SolidPolygonLayer: null,
       appliedTheme: 'light',
       paintDiff: null,
       runtime: null,
@@ -818,7 +788,6 @@
     l.runtime = runtime;
     l.mesh = mesh;
     if (pendingSlotProjects) runtime.simBuildings.setSlotProjects(pendingSlotProjects);
-    applyBuildingRenderer(l);
     map.addLayer(mesh, CHUNK_LAYERS[0]);
   }
 
@@ -999,9 +968,9 @@
     applyTheme(theme);
     applyView();
     void startTransit(l, map);
-    let mods: Awaited<ReturnType<typeof loadDeck>>;
+    let MapLibreOverlay: Awaited<ReturnType<typeof loadDeck>>['MapLibreOverlay'];
     try {
-      mods = await loadDeck();
+      ({ MapLibreOverlay } = await loadDeck());
     } catch (e) {
       // No generated layers without deck: show the error state, drop queued updates, and
       // never fire onready.
@@ -1009,11 +978,9 @@
       return;
     }
     if (l.dead) return;
-    const [{ MapLibreOverlay }, { SolidPolygonLayer }] = mods;
     const overlay = new MapLibreOverlay({
       interleaved: true,
       layers: [],
-      layerFilter: generatedCellFilter,
       // luma reports shader compile/link failures here, not to deck's onError (ruling R10).
       deviceProps: { onError: (e: Error) => onDeviceError(l, e) },
       // deck seeds its view state from the camera at addControl, then creates its luma device
@@ -1029,7 +996,6 @@
     });
     map.addControl(overlay);
     l.overlay = overlay;
-    l.SolidPolygonLayer = SolidPolygonLayer;
     const remount = readyFired;
     if (timelineMode) {
       // Timeline mode outlives a remount: no GeneratedController; the timeline one replaces it.
@@ -1038,17 +1004,14 @@
       const controller = new GeneratedController(
         {
           ...controllerDeps(l, map, overlay),
-          SolidPolygonLayer,
           now: () => performance.now(),
           reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
           buildings: () => l.runtime?.simBuildings ?? null
         },
-        l.appliedTheme,
         // Generated and overlay layers draw beneath the basemap labels (§4.4, ruling 2026-10-11).
         firstSymbolLayerId(map.getStyle())
       );
       l.controller = controller;
-      applyBuildingRenderer(l);
       const queued = pendingApplies;
       pendingApplies = [];
       if (overlayLayers.length > 0) controller.setOverlayLayers(overlayLayers);
@@ -1067,7 +1030,7 @@
     l: Live,
     map: MapLibreMap,
     overlay: MapLibreOverlay
-  ): Omit<ControllerDeps, 'SolidPolygonLayer' | 'now' | 'reducedMotion' | 'buildings'> {
+  ): Omit<ControllerDeps, 'now' | 'reducedMotion' | 'buildings'> {
     return {
       setLayers: (layers) => {
         l.deckLayers = layers;
@@ -1091,8 +1054,8 @@
    * when nothing is queued, as the generated path does.
    */
   async function enterTimeline(l: Live, remount: boolean): Promise<void> {
-    const { map, overlay, SolidPolygonLayer } = l;
-    if (l.dead || l.timeline || l.timelineLoading || !map || !overlay || !SolidPolygonLayer) return;
+    const { map, overlay } = l;
+    if (l.dead || l.timeline || l.timelineLoading || !map || !overlay) return;
     l.timelineLoading = true;
     let mods: Awaited<ReturnType<typeof loadTimelapse>>;
     try {
@@ -1108,10 +1071,7 @@
     }
     l.timelineLoading = false;
     if (l.dead || l.map !== map) return;
-    const [
-      { TimelapseExtension, StageBarLayer, HaloLayer, LotLooksLayer },
-      { TimelineController, TIMELINE_PART_LAYER }
-    ] = mods;
+    const [{ StageBarLayer, HaloLayer, LotLooksLayer }, { TimelineController }] = mods;
     const { log, WebMercatorViewport } = mods[2];
     // Only one controller emits to the overlay. The generated one's hides go with it: the
     // timeline hides lots by its lot days and writes no lot state.
@@ -1121,8 +1081,6 @@
     const timeline = new TimelineController(
       {
         ...controllerDeps(l, map, overlay),
-        SolidPolygonLayer,
-        TimelapseExtension,
         StageBarLayer,
         HaloLayer,
         LotLooksLayer,
@@ -1161,8 +1119,6 @@
       firstSymbolLayerId(map.getStyle())
     );
     l.timeline = timeline;
-    l.timelinePart = TIMELINE_PART_LAYER;
-    applyBuildingRenderer(l);
     if (l.simProgramError) return timelapseFailed(l, l.simProgramError);
     watchCompileErrors(l);
     overlay.setProps({
@@ -1354,7 +1310,6 @@
       map.setSky(skySpec(t));
       l.appliedTheme = t;
     }
-    l.controller?.setTheme(t);
     l.timeline?.setTheme(t);
   }
 
@@ -1569,15 +1524,6 @@
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
     const info = l.overlay?.pickObject({ x, y, radius: 2 });
-    if (info?.layer && GENERATED.test(info.layer.id) && l.controller) {
-      const part = l.controller.lookup(info.layer.id, info.index);
-      if (part) return { hit: { kind: 'generated', ...part }, cell: null };
-    }
-    // Deck's building layers (above and here) draw only in deck mode (the dev renderer switch).
-    if (info?.layer && l.timeline && l.timelinePart?.test(info.layer.id)) {
-      const part = l.timeline.lookup(info.layer.id, info.index);
-      if (part) return { timeline: part };
-    }
     // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
     const fromMesh = (): PickResult => {
       const m = l.mesh?.pick(x, y);

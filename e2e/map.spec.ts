@@ -93,45 +93,6 @@ async function projectToPage(page: Page, lngLat: [number, number]): Promise<[num
   }, lngLat);
 }
 
-/**
- * The canvas's RGBA at a lng/lat, read from the drawing buffer inside the next frame's `render`
- * event (before the browser presents it, so no preserveDrawingBuffer is needed).
- */
-async function pixelAt(page: Page, lngLat: [number, number]): Promise<number[]> {
-  return page.evaluate(
-    (ll) =>
-      new Promise<number[]>((resolve) => {
-        const map = (window as Win).__sfhMap!.map!;
-        map.once('render', () => {
-          const gl = map.getCanvas().getContext('webgl2')!;
-          const p = map.project(ll);
-          const k = gl.drawingBufferWidth / map.getCanvas().clientWidth;
-          const out = new Uint8Array(4);
-          const fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-          gl.readPixels(
-            Math.round(p.x * k),
-            Math.round(gl.drawingBufferHeight - p.y * k),
-            1,
-            1,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            out
-          );
-          gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
-          resolve([...out]);
-        });
-        map.triggerRepaint();
-      }),
-    lngLat
-  );
-}
-
-/** Who draws the simulated buildings (the dev renderer switch): the mesh, deck or neither. */
-async function setRenderer(page: Page, r: 'mesh' | 'deck' | 'none'): Promise<void> {
-  await page.evaluate((r) => (window as Win).__sfhMap!.setBuildingRenderer(r), r);
-}
-
 // ---- painting helpers (the Paint tab's tools and the worker host) -------------------------------
 
 const CHUNK = '**/data/fixture-0/parcels/50_25.json';
@@ -364,56 +325,6 @@ test.describe('map view', () => {
     await meshSettled(page);
     await expect(bar).toHaveCount(0);
     await expect(said).toHaveText('');
-  });
-
-  // The mesh layer draws the generated buildings, and its sim cells are uploaded again on the
-  // restored context. (deck's layers never draw again after a real loss: luma.gl's device is lost
-  // for good. That known failure is kept on the stage bars, in timelapse-render.spec.ts.)
-  test('context restored: sim buildings draw again', async ({ page, isMobile }) => {
-    await gotoEditor(page);
-    await jumpAndIdle(page, FRAME);
-    await meshSettled(page);
-    await paintOnce(page, isMobile);
-    await expect
-      .poll(async () => {
-        const s = await settled(page);
-        return s.pending === 0 && s.replacing.length > 0;
-      })
-      .toBe(true);
-    await waitIdle(page);
-    await meshSettled(page);
-    const target = (await settled(page)).replacing[0];
-    const at = LABELS.get(target)!;
-    const drawn = await pixelAt(page, at);
-    // Control: with the mesh's sim cells hidden the pixel is not the roof's, so the check below
-    // can fail.
-    await setRenderer(page, 'none');
-    const bare = await pixelAt(page, at);
-    expect(Math.max(...bare.map((c, i) => Math.abs(c - drawn[i])))).toBeGreaterThan(8);
-    await setRenderer(page, 'mesh');
-
-    await page.evaluate(() => {
-      const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
-      const ext = gl.getExtension('WEBGL_lose_context')!;
-      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx = ext;
-      ext.loseContext();
-    });
-    const root = page.getByTestId('map-root');
-    await expect(root).toHaveAttribute('data-state', 'context-lost');
-    await page.evaluate(() =>
-      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx.restoreContext()
-    );
-    await expect(root).toHaveAttribute('data-state', 'ready');
-    await waitIdle(page);
-    await meshSettled(page);
-    // The generated building (the mesh's sim cell) is drawn on the restored context: the pixel at
-    // its label point is the roof's colour again, within a step for blending.
-    await expect
-      .poll(async () => {
-        const now = await pixelAt(page, at);
-        return Math.max(...now.map((c, i) => Math.abs(c - drawn[i])));
-      })
-      .toBeLessThanOrEqual(8);
   });
 
   // ---- 375 px, touch (mobile project only) ----------------------------------------------------

@@ -1,4 +1,4 @@
-// The parity benches' screenshot comparison (e2e/bench/mesh-parity.bench.ts, sim-parity.bench.ts):
+// The parity bench's screenshot comparison (e2e/bench/mesh-parity.bench.ts):
 // `parityStats` (src/lib/map/mesh/test/parity.ts) runs in the page on the decoded screenshots.
 import type { Page } from '@playwright/test';
 import { parityStats } from '../../src/lib/map/mesh/test/parity';

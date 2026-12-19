@@ -9,8 +9,7 @@ import type {
 } from 'maplibre-gl';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
-import { DYING_FADE_DAYS, DYING_HOLD_DAYS } from '../timelapse/constants';
-import { FLOOR_DEPTH_BIAS } from '../timelapse/lot-looks-layer';
+import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import type { Theme } from '../types';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
@@ -429,7 +428,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
   readonly #simCells = new Map<string, GpuSimCell>();
   /** The GPU lost every sim cell (a context loss): the next prerender uploads the live ones. */
   #simReupload = false;
-  #simVisible = true;
   #simDrawn = 0;
   #simTrianglesDrawn = 0;
   #rowsTex: WebGLTexture | null = null;
@@ -661,7 +659,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     input: CustomRenderMethodInput,
     pick: boolean
   ): void {
-    if (!this.#simVisible || !this.#rowsTex) return;
+    if (!this.#rowsTex) return;
     if (![...this.#models.values()].some((m) => m.instanceCount > 0)) return;
     const p = pick ? this.#programs!.modelGhostPick : this.#programs!.modelGhost;
     gl.enable(gl.DEPTH_TEST);
@@ -692,15 +690,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   setFog(on: boolean): void {
     this.#fog = on;
-    this.#map?.triggerRepaint();
-  }
-
-  /**
-   * Dev renderer switch (plan Tasks 9–12; Task 13 deletes it): false draws no sim cell, no moved
-   * look and no row model (ruling S10).
-   */
-  setSimVisible(on: boolean): void {
-    this.#simVisible = on;
     this.#map?.triggerRepaint();
   }
 
@@ -1085,7 +1074,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform1i(p.u.u_lotLookup, UNIT.lookup);
     bind(UNIT.state, this.#stateTex, p.u.u_state);
     gl.uniform1f(p.u.u_day, this.#opts.runtime.simBuildings.clock.day);
-    gl.uniform1i(p.u.u_rowModels, this.#simVisible ? 1 : 0);
     this.#setTimelapse(gl, p.u);
     const light = lightUniform(lightOf(map.getLight()), map.getBearing());
     gl.uniform3fv(p.u.u_lightDir, light.dir);
@@ -1616,11 +1604,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * The sim cells in view (inside the draw distance; fogEndW 0 with fog off, ruling M6) and the
-   * frame's fog band, or null when no sim pass draws (the dev switch, a failed program, nothing
-   * held).
+   * frame's fog band, or null when no sim pass draws (a failed program, nothing held).
    */
   #simFrame(input: CustomRenderMethodInput): SimFrame | null {
-    if (!this.#simVisible || !this.#simPrograms || !this.#rowsTex || !this.#revTex) return null;
+    if (!this.#simPrograms || !this.#rowsTex || !this.#revTex) return null;
     if (this.#simCells.size === 0 && this.#looksParts.length === 0) return null;
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     const shown: [GpuSimCell, Float32Array][] = [];

@@ -1,9 +1,6 @@
 // Real deck harness for the GeneratedController browser specs: a MapLibre map with the mesh layer
 // (which draws the generated buildings, meshed in its worker) and an interleaved MapLibreOverlay.
-// Shared by generated-controller.svelte.spec.ts (C3) and generated-controller.perf.svelte.spec.ts
-// (C5 frame budgets).
-import type { Layer } from '@deck.gl/core';
-import { SolidPolygonLayer } from '@deck.gl/layers';
+// Used by generated-controller.perf.svelte.spec.ts (C5 frame budgets).
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -15,10 +12,10 @@ import { FIXTURE_BUILDINGS } from '../mesh/test/gpu-map';
 export interface HarnessOpts {
   reducedMotion?: () => boolean;
   /**
-   * false: the mesh layer meshes, swaps and uploads the generated cells (and deck's layers under
-   * the dev renderer switch reach deck with `visible: false`) but SwiftShader does not rasterise
-   * them. Used only by the whole-city budget: headless software GL stalls the main thread for
-   * seconds per frame on 150k extruded buildings, which spec §4.12 says CI cannot measure.
+   * false: the mesh layer meshes, swaps and uploads the generated cells, but the camera looks far
+   * from San Francisco, so the mesh layer culls every sim cell and SwiftShader rasterises none.
+   * Used only by the whole-city budget: headless software GL stalls the main thread for seconds
+   * per frame on 150k extruded buildings, which spec §4.12 says CI cannot measure.
    */
   drawGenerated?: boolean;
 }
@@ -30,7 +27,7 @@ export interface Harness {
   /** The lot state the controller's hides go to, and the SimBuildings the mesh layer draws. */
   runtime: LotRuntime;
   mesh: MeshLotsLayer;
-  controller(theme?: 'light' | 'dark'): GeneratedController;
+  controller(): GeneratedController;
   done(): void;
 }
 
@@ -54,7 +51,7 @@ export async function harness(
   const map = new maplibregl.Map({
     container,
     style,
-    center: [-122.44, 37.76],
+    center: drawGenerated ? [-122.44, 37.76] : [0, 0],
     zoom: 12,
     attributionControl: false
   });
@@ -67,22 +64,13 @@ export async function harness(
     coarse: false
   });
   map.addLayer(mesh);
-  mesh.setSimVisible(drawGenerated);
   const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
   map.addControl(overlay);
-  const hiddenClones = new WeakMap<Layer, Layer>();
-  const forDeck = (l: Layer) => {
-    if (drawGenerated || !/^(generated|rising)-/.test(l.id)) return l;
-    let x = hiddenClones.get(l);
-    if (!x) hiddenClones.set(l, (x = l.clone({ visible: false })));
-    return x;
-  };
   const controllers: GeneratedController[] = [];
   const deps: ControllerDeps = {
-    setLayers: (layers) => overlay.setProps({ layers: layers.map(forDeck) }),
+    setLayers: (layers) => overlay.setProps({ layers }),
     setReplaced: (id) => runtime.control.sim.set(id, { view: 'cleared' }),
     clearReplaced: (id) => runtime.control.sim.reset(id),
-    SolidPolygonLayer,
     raf: (cb) => requestAnimationFrame(cb),
     cancelRaf: (n) => cancelAnimationFrame(n),
     now: () => performance.now(),
@@ -96,8 +84,8 @@ export async function harness(
     deps,
     runtime,
     mesh,
-    controller(theme = 'light') {
-      const c = new GeneratedController(deps, theme);
+    controller() {
+      const c = new GeneratedController(deps);
       controllers.push(c);
       return c;
     },

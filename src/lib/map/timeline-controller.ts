@@ -2,21 +2,15 @@
 // halos and marks and the overlay-layer slot (spec §4.1, §4.3, §4.4, §4.7; halos:
 // docs/dev/map-interfaces.md "Halos and marks"; lot looks: "Lot looks"). The buildings are the mesh
 // layer's: each cell goes to `SimBuildings` as it arrives, and the demolitions become its lot days
-// (mesh lots stage 2, docs/dev/mesh-lots.md). The deck cell layers are built only behind the dev
-// renderer switch (`setDeckBuildings`, plan Tasks 9–12). deck is type-only here: the layer and
-// extension classes arrive through deps, so deck and the timelapse GPU code (timelapse/deck.ts)
-// stay lazy.
+// (mesh lots stage 2, docs/dev/mesh-lots.md). deck draws the looks it keeps, the bars, the halos
+// and the overlays; it is type-only here: the layer classes arrive through deps, so deck and the
+// timelapse GPU code (timelapse/deck.ts) stay lazy.
 import type { Layer } from '@deck.gl/core';
-import type { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { Day } from '$lib/timelapse/time';
-import { capSlices, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE } from './hide';
-import { TOKENS, hexToRgba, type RGBA } from './palette';
-import { registerCellBounds } from './cull';
-import { appearanceColor } from './appearance';
+import { sliceByBytes } from './hide';
 import {
   LOT_LOOK,
-  TYPOLOGY_ORDER,
   type BarMode,
   type LotLookKind,
   type LotLooks,
@@ -30,10 +24,8 @@ import { barZoomAt, buildBars, evalBar } from './timelapse/bars';
 import { buildHalos, evalHalo, type HaloAttrs } from './timelapse/halos';
 import { CityStore } from './timelapse/city';
 import { FAR_UNITS_PER_SLICE, FarDeclutter, declutter } from './timelapse/declutter';
-import type { PumpDeps } from './timelapse/demolish';
-import { encodeParts, validateTimedCell, type EncodedParts } from './timelapse/encode';
+import { validateTimedCell } from './timelapse/encode';
 import { packChanceTexture, type ChanceTexture } from './timelapse/lookups';
-import type { TimelapseExtension, TimelapseExtensionProps } from './timelapse/extension';
 import type { StageBarLayer } from './timelapse/stage-bar-layer';
 import type { HaloLayer } from './timelapse/halo-layer';
 import type { LotLooksLayer } from './timelapse/lot-looks-layer';
@@ -54,15 +46,12 @@ export interface DebugView {
   clip(lng: number, lat: number, alt?: number): Clip;
 }
 
-export interface TimelineDeps extends Omit<
-  PumpDeps,
-  'setReplaced' | 'clearReplaced' | 'clearAllReplaced'
-> {
+export interface TimelineDeps {
   setLayers(layers: Layer[]): void; // overlay.setProps({ layers })
+  raf(cb: (t: number) => void): number;
+  cancelRaf(h: number): void;
   /** The map's simulated buildings (its lot runtime's), or null before the lot state exists. */
   buildings(): SimBuildings | null;
-  SolidPolygonLayer: typeof SolidPolygonLayer;
-  TimelapseExtension: typeof TimelapseExtension;
   StageBarLayer: typeof StageBarLayer;
   HaloLayer: typeof HaloLayer;
   LotLooksLayer: typeof LotLooksLayer;
@@ -85,72 +74,8 @@ export function handOverBytes(pack: TimedPackedCell): number {
   return n;
 }
 
-/**
- * Ids of the per-cell timeline layers (picking and culling). `timeline-bars`, `timeline-halos` and
- * `timeline-lots` are not.
- */
-export const TIMELINE_PART_LAYER = /^timeline-(solid|ghost)-/;
-
 /** The lot looks layer's id (`lotLookup`). */
 export const TIMELINE_LOTS_LAYER = 'timeline-lots';
-
-type Accessor<T> = (o: unknown, info: { index: number }) => T;
-type TimelineLayerProps = ConstructorParameters<
-  typeof SolidPolygonLayer<unknown, TimelapseExtensionProps>
->[0];
-
-interface PackCache {
-  data: { length: number; startIndices: Uint32Array; attributes: object };
-  getElevation: Accessor<number>;
-  fill: Partial<Record<Theme, Accessor<RGBA>>>;
-}
-
-// Created once per pack (data, elevation) and per (pack, theme) (fill colour), as in
-// generated-controller.ts. Both of a cell's layers share them, so they share one tessellation
-// key and one registered cull bound.
-const packCache = new WeakMap<TimedPackedCell, PackCache>();
-
-function accessorsFor(pack: TimedPackedCell, theme: Theme) {
-  let c = packCache.get(pack);
-  if (!c) {
-    const { partTopM } = pack;
-    c = {
-      data: {
-        length: pack.partCount,
-        startIndices: pack.startIndices,
-        attributes: { getPolygon: { value: pack.positions, size: 2 } }
-      },
-      getElevation: (_, { index }) => partTopM[index],
-      fill: {}
-    };
-    registerCellBounds(c.data, pack);
-    packCache.set(pack, c);
-  }
-  let fill = c.fill[theme];
-  if (!fill) {
-    const { partTypology, partAppearance } = pack;
-    fill = c.fill[theme] = (_, { index }) =>
-      appearanceColor(theme, TYPOLOGY_ORDER[partTypology[index]], partAppearance[index]);
-  }
-  return { data: c.data, getElevation: c.getElevation, getFillColor: fill };
-}
-
-interface Cell {
-  pack: TimedPackedCell;
-  /**
-   * The deck parts' attributes, only while `setDeckBuildings(true)`; re-encoded after
-   * `setLookups`, in slices (tlC depends on typical durations).
-   */
-  enc: EncodedParts;
-  /** The lookups `enc` was encoded with. */
-  encodedWith: TimelineLookups | null;
-  /** The cell layers' `updateTriggers.getTlC`: the controller's `tlcVersion` at encode time. */
-  tlc: number;
-  /** Per-cell attribute accessors; they read `enc` at call time. */
-  tl: { getTlA: Accessor<number[]>; getTlB: Accessor<number[]>; getTlC: Accessor<number[]> };
-  solid: Layer | null; // null when the cell has no parts
-  ghost: Layer | null;
-}
 
 /** What `SimBuildings.setHides` takes: a revision 0's list, or a later revision's changes. */
 type Hides = Parameters<SimBuildings['setHides']>[0];
@@ -162,12 +87,10 @@ type Hides = Parameters<SimBuildings['setHides']>[0];
 export const HANDOVER_BYTES_PER_STEP = 8 * 1024 * 1024;
 
 /**
- * A frame's step: a step of an update's hand-over to `SimBuildings`, deck re-encodes (deck mode
- * only), a far declutter step, or none of them (the bars' rebuild after `setLookups`).
+ * A frame's step: a step of an update's hand-over to `SimBuildings`, a far declutter step, or
+ * neither (the bars' rebuild after `setLookups`).
  */
 interface Slice {
-  /** Installed cells to re-encode with the current lookups (`setLookups`, deck mode). */
-  reencode: string[];
   /**
    * A step of an update's hand-over (pre-flight S1): cells removed and the update's lot days (the
    * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes), and on the last step the
@@ -198,25 +121,12 @@ interface BarJob {
 
 const RESERVED = /^(generated|rising|timeline)-/;
 
-/** One vec4 per part from `enc[key]`. deck copies the value out at once, so a scratch is safe. */
-function vec4Accessor(cell: Pick<Cell, 'enc'>, key: keyof EncodedParts): Accessor<number[]> {
-  const out = [0, 0, 0, 0];
-  return (_, { index }) => {
-    const a = cell.enc[key];
-    const o = 4 * index;
-    out[0] = a[o];
-    out[1] = a[o + 1];
-    out[2] = a[o + 2];
-    out[3] = a[o + 3];
-    return out;
-  };
-}
-
 const byKey = <T>(a: [string, T], b: [string, T]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 
 export class TimelineController {
   private lastRevision = -1;
-  private cells = new Map<string, Cell>();
+  /** Installed cells by cellId. */
+  private cells = new Map<string, TimedPackedCell>();
   private queue: Slice[] = [];
   /** Cells installed since construction (cumulative; the sim-timeline bench and the debug
    * snapshot read it). */
@@ -228,15 +138,10 @@ export class TimelineController {
   private current: Layer[] = [];
   private destroyed = false;
   private readonly clock: TimelineClock;
-  private readonly ext: TimelapseExtension;
   /** The SimBuildings the clock was handed to (`sim()`). */
   private bound: SimBuildings | null = null;
-  /** `setDeckBuildings`: the deck cell layers are built too (dev renderer switch). */
-  private deckBuildings = false;
   private lookups: TimelineLookups | null = null;
   private chance: ChanceTexture | null = null;
-  /** Bumped by `setLookups`; a cell takes it as its `tlc` when it is (re-)encoded. */
-  private tlcVersion = 0;
   private bars: BarAttrs[] = [];
   private barsLayer: Layer | null = null;
   /** Cells changed since the bars were last built. */
@@ -254,7 +159,7 @@ export class TimelineController {
   private haloFrom: Day | null = null;
   private halos: HaloAttrs[] = [];
   private halosLayer: Layer | null = null;
-  /** Cells installed or removed since the halos were last built (a re-encode does not count). */
+  /** Cells installed or removed since the halos were last built (new lookups do not count). */
   private halosDirty = false;
   /** `setLotLooks`: the records, or null (the default: no layer). */
   private looks: { records: LotLooks; geometry: LookGeometry } | null = null;
@@ -272,8 +177,7 @@ export class TimelineController {
 
   /**
    * `labelBeforeId`: the basemap's first label layer. Every layer this controller emits carries
-   * it as deck's `beforeId` (§4.3). Settled layers are built with it, so they stay referentially
-   * stable across emits.
+   * it as deck's `beforeId` (§4.3).
    */
   constructor(
     private deps: TimelineDeps,
@@ -281,7 +185,6 @@ export class TimelineController {
     private labelBeforeId?: string
   ) {
     this.clock = { day: 0, theme, pulse: null };
-    this.ext = new deps.TimelapseExtension({ clock: this.clock });
     this.sim();
   }
 
@@ -293,27 +196,6 @@ export class TimelineController {
   /** Parcels whose existing building is hidden on the clock's day: the lot days (O(windows)). */
   get demolished(): { has(id: ParcelId): boolean } {
     return { has: (id) => this.sim()?.lotDays.clearedAt(id, this.clock.day) ?? false };
-  }
-
-  /**
-   * Dev renderer switch (plan Tasks 9–12; Task 13 deletes it): true also builds today's
-   * `timeline-solid-*` and `timeline-ghost-*` layers. SimMap hides the mesh's sim cells then, so
-   * only one system draws the buildings. The cells go to SimBuildings either way.
-   */
-  setDeckBuildings(on: boolean): void {
-    if (on === this.deckBuildings) return;
-    this.deckBuildings = on;
-    if (this.destroyed) return;
-    for (const cell of this.cells.values()) {
-      if (on) {
-        this.encode(cell);
-        this.buildCellLayers(cell);
-      } else this.dropCellLayers(cell);
-    }
-    if (!on) this.queue = this.queue.filter((s) => s.reencode.length === 0);
-    // Deck draws every look again in deck mode, none of the moved ones otherwise (ruling S10).
-    if (this.lotsLayer) this.lotsLayer = this.lotsLayer.clone({ moved: !on } as object);
-    if (this.lastRevision >= 0) this.emit();
   }
 
   /** The map's SimBuildings, sharing this controller's clock; null before the lot state exists. */
@@ -407,22 +289,19 @@ export class TimelineController {
    * Stores the lookups and packs a new chance texture, and rewrites the rows' typical
    * construction days in SimBuildings (a row write each, no re-mesh). The bars are rebuilt in the
    * next frame (at once with no cell installed), so a revision 0 that follows in the same task
-   * drops the work. In deck mode every installed cell's tlC is also re-encoded in the slice queue,
-   * at most MAX_CELLS_PER_SLICE cells or MAX_PARTS_PER_SLICE parts a frame (`reencodeSlices`).
-   * `packChanceTexture` throws a `RangeError` on a row longer than 2048; nothing changes then.
+   * drops the work. `packChanceTexture` throws a `RangeError` on a row longer than 2048; nothing
+   * changes then.
    */
   setLookups(l: TimelineLookups): void {
     if (this.destroyed) return;
     const chance = packChanceTexture(l.chance, l.inFlight?.chance);
     this.lookups = l;
     this.chance = chance;
-    this.tlcVersion++;
     if (this.lastRevision < 0) return;
     this.sim()?.setLookups(l);
     this.cancelBars();
     this.barsDirty = true;
-    if (this.deckBuildings) this.queue.push(...this.reencodeSlices([...this.cells.keys()].sort()));
-    if (this.queue.length === 0 && this.cells.size > 0) this.queue.push({ reencode: [] });
+    if (this.queue.length === 0 && this.cells.size > 0) this.queue.push({});
     if (this.queue.length > 0) return this.schedule();
     this.rebuildBars(); // no cells: only the bars depend on the lookups
     if (!this.barJob) this.emit(); // far: the last declutter slice emits
@@ -434,7 +313,6 @@ export class TimelineController {
     this.theme = t;
     this.clock.theme = t;
     if (this.destroyed) return;
-    if (this.deckBuildings) for (const cell of this.cells.values()) this.buildCellLayers(cell);
     // Colours only: a new lots layer over the same geometry.
     if (this.lotsLayer) this.lotsLayer = this.lotsLayer.clone({ theme: t } as object);
     if (this.lastRevision >= 0) this.emit();
@@ -450,8 +328,8 @@ export class TimelineController {
     if (l && !checked) validateLotLooks(l);
     if (this.destroyed) return;
     this.looks = l ? { records: l, geometry: lookGeometry(l) } : null;
-    // Cleared, slab and stalled floors are the mesh layer's; deck draws the rest (deck mode: all).
-    // A SimBuildings bound just now took them from `sim()` already.
+    // Cleared, slab and stalled floors are the mesh layer's; deck draws the rest. A SimBuildings
+    // bound just now took them from `sim()` already.
     const held = this.bound;
     const b = this.sim();
     if (b && b === held) b.setLotLooks(l);
@@ -460,7 +338,6 @@ export class TimelineController {
           geometry: this.looks.geometry,
           clock: this.clock,
           theme: this.theme,
-          moved: !this.deckBuildings,
           ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
         } as ConstructorParameters<TimelineDeps['LotLooksLayer']>[0]) as unknown as Layer)
       : null;
@@ -517,22 +394,6 @@ export class TimelineController {
     this.emit();
   }
 
-  lookup(layerId: string, index: number): TimelinePartLookup | null {
-    if (!TIMELINE_PART_LAYER.test(layerId)) return null;
-    const p = this.cells.get(layerId.replace(TIMELINE_PART_LAYER, ''))?.pack;
-    if (!p || index < 0 || index >= p.partCount) return null;
-    const s = p.partSlot[index];
-    const m = p.parcelMeta;
-    return {
-      projectId: p.slotProjectIds[s],
-      parcelId: p.parcelIds[s],
-      typology: TYPOLOGY_ORDER[m[4 * s + 3]],
-      stories: m[4 * s + 2],
-      units: m[4 * s],
-      existingUnits: m[4 * s + 1]
-    };
-  }
-
   /** A pick on `timeline-lots`: the record's project and lot; anything else, null. */
   lotLookup(layerId: string, index: number): { projectId: string; parcelId: ParcelId } | null {
     const l = this.looks?.records;
@@ -560,8 +421,7 @@ export class TimelineController {
     let parts = 0;
     let flagged = 0;
     let projects = 0;
-    for (const cell of this.cells.values()) {
-      const p = cell.pack;
+    for (const p of this.cells.values()) {
       parts += p.partCount;
       const drawn = new Set<number>();
       for (let k = 0; k < p.partCount; k++) drawn.add(p.partSlot[k]);
@@ -700,23 +560,19 @@ export class TimelineController {
   }
 
   /**
-   * A swap's revision 0: install the new run over the one on the map, which never blanks. Queued
-   * re-encodes of cells still on the map are kept (deck mode). Every installed cell and the bars
-   * stay; the cells become leftovers until a `complete` update has installed. The lot days are
-   * replaced by the new list.
+   * A swap's revision 0: install the new run over the one on the map, which never blanks. Every
+   * installed cell and the bars stay; the cells become leftovers until a `complete` update has
+   * installed. The lot days are replaced by the new list.
    */
   private swap(u: TimelineUpdate): void {
     this.cancelFrame();
     this.cancelBars();
-    const reencode: string[] = [];
-    for (const s of this.queue)
-      for (const id of s.reencode) if (this.cells.has(id)) reencode.push(id);
     for (const id of this.cells.keys()) this.leftover.add(id);
     this.swapping = true;
     this.replaceCity(u);
     this.lastRevision = 0;
     // Queued steps of a superseded update go; its cells already handed over stay as leftovers.
-    this.queue = this.reencodeSlices(reencode);
+    this.queue = [];
     this.handOver(u, { replace: u.demolish }, true);
   }
 
@@ -729,16 +585,16 @@ export class TimelineController {
    * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, each up to
    * HANDOVER_BYTES_PER_STEP bytes of packed cells (a cell over it alone), so a run's hand-over is
    * never one long task. The lot days go in before the first step's cells; a lot no queued mesh
-   * holds waits in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first step runs in this call and the rest go to
-   * the front of the queue; otherwise every step queues behind the steps already there.
+   * holds waits in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first
+   * step runs in this call and the rest go to the front of the queue; otherwise every step queues
+   * behind the steps already there.
    */
   private handOver(u: TimelineUpdate, hides: Hides | null, now: boolean): void {
     const budget = this.deps.handOverBytesPerStep ?? HANDOVER_BYTES_PER_STEP;
-    const groups = capSlices(u.cells, handOverBytes, Infinity, budget);
+    const groups = sliceByBytes(u.cells, handOverBytes, budget);
     if (groups.length === 0) groups.push([]);
     const last = groups.length - 1;
     const steps: Slice[] = groups.map((cells, i) => ({
-      reencode: [],
       handOver: {
         removed: i === 0 ? u.removedCells : [],
         cells,
@@ -800,7 +656,7 @@ export class TimelineController {
     }
   }
 
-  /** After the cells changed: bars and halos rebuilt once the queue holds no deck work, an emit. */
+  /** After the cells changed: bars and halos rebuilt once no hand-over step waits, an emit. */
   private settle(): void {
     if (this.drained()) {
       if (this.barsDirty && !this.barJob) this.rebuildBars();
@@ -810,25 +666,10 @@ export class TimelineController {
     this.schedule();
   }
 
-  /** Re-encode slices of installed cells (deck mode), capped as installs once were (`capSlices`). */
-  private reencodeSlices(ids: string[]): Slice[] {
-    const parts = (id: string) => this.cells.get(id)?.pack.partCount ?? 0;
-    return capSlices(ids, parts, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE).map((reencode) => ({
-      reencode
-    }));
-  }
-
   private runSlice(slice: Slice): void {
     // A far declutter step that does not finish changes nothing on the map: no emit.
     if (slice.bars && !this.stepBars(slice.bars)) return;
     if (slice.handOver) this.runHandOver(slice.handOver);
-    for (const id of slice.reencode) {
-      const cell = this.cells.get(id);
-      // Gone (a removed cell), deck mode off since, or encoded with the current lookups already.
-      if (!cell || !this.deckBuildings || cell.encodedWith === this.lookups) continue;
-      this.encode(cell);
-      this.buildCellLayers(cell);
-    }
     // Dirty bars wait for the run in flight to swap in, then rebuild.
     if (this.drained()) {
       if (this.barsDirty && !this.barJob) this.rebuildBars();
@@ -846,22 +687,11 @@ export class TimelineController {
           'no solid floors until completion'
       );
     }
-    const cell = { pack, solid: null, ghost: null } as Cell;
-    if (this.deckBuildings) {
-      this.encode(cell);
-      this.buildCellLayers(cell);
-    }
-    this.cells.set(pack.cellId, cell);
+    this.cells.set(pack.cellId, pack);
     this.leftover.delete(pack.cellId);
     this.installs++;
     this.barsDirty = this.halosDirty = true;
     this.sim()?.setTimelineCell(pack, l);
-  }
-
-  private encode(cell: Cell): void {
-    cell.enc = encodeParts(cell.pack, this.lookups);
-    cell.encodedWith = this.lookups;
-    cell.tlc = this.tlcVersion;
   }
 
   /**
@@ -878,12 +708,12 @@ export class TimelineController {
       this.barsLayer = null;
       return;
     }
-    const sorted = [...this.cells].sort(byKey).map(([, c]) => c.pack);
+    const sorted = [...this.cells].sort(byKey).map(([, c]) => c);
     const bars = buildBars(sorted, l);
     if (this.barMode === 'far') {
       const job: BarJob = { bars, job: null };
       this.barJob = job;
-      this.queue.push({ reencode: [], bars: job });
+      this.queue.push({ bars: job });
       return;
     }
     this.layBars(declutter(bars));
@@ -909,7 +739,7 @@ export class TimelineController {
    */
   private stepBars(b: BarJob): boolean {
     if (b !== this.barJob) return true;
-    const more = () => this.queue.push({ reencode: [], bars: b });
+    const more = () => this.queue.push({ bars: b });
     if (!b.job) {
       b.job = new FarDeclutter(b.bars);
       more();
@@ -935,7 +765,7 @@ export class TimelineController {
     this.queue = this.queue.filter((s) => !s.bars);
   }
 
-  /** No re-encode or rebuild step is queued: only far declutter steps, or nothing. */
+  /** No hand-over or rebuild step is queued: only far declutter steps, or nothing. */
   private drained(): boolean {
     return this.queue.every((s) => s.bars);
   }
@@ -949,7 +779,7 @@ export class TimelineController {
       this.halosLayer = null;
       return;
     }
-    const sorted = [...this.cells].sort(byKey).map(([, c]) => c.pack);
+    const sorted = [...this.cells].sort(byKey).map(([, c]) => c);
     const halos = buildHalos(sorted, from);
     this.halos = halos;
     this.halosLayer = new this.deps.HaloLayer({
@@ -982,64 +812,10 @@ export class TimelineController {
     this.rafHandle = null;
   }
 
-  private buildCellLayers(cell: Cell): void {
-    if (!cell.tl)
-      cell.tl = {
-        getTlA: vec4Accessor(cell, 'tlA'),
-        getTlB: vec4Accessor(cell, 'tlB'),
-        getTlC: vec4Accessor(cell, 'tlC')
-      };
-    const has = cell.pack.partCount > 0;
-    cell.solid = has ? this.makeLayer(cell, 0, cell.pack.cellId) : null;
-    cell.ghost = has ? this.makeLayer(cell, 1, cell.pack.cellId) : null;
-  }
-
-  /** Deck mode off: the cell's deck layers and attributes go. */
-  private dropCellLayers(cell: Cell): void {
-    cell.solid = cell.ghost = null;
-    cell.enc = undefined as unknown as EncodedParts;
-    cell.encodedWith = null;
-  }
-
-  /** A cell's layer for `pass` (`suffix` its cellId, culled per cell). */
-  private makeLayer(cell: Pick<Cell, 'pack' | 'tl' | 'tlc'>, pass: 0 | 1, suffix: string): Layer {
-    const theme = this.theme;
-    const id = `timeline-${pass === 0 ? 'solid' : 'ghost'}-${suffix}`;
-    return new this.deps.SolidPolygonLayer<unknown, TimelapseExtensionProps>({
-      id,
-      ...accessorsFor(cell.pack, theme),
-      ...cell.tl,
-      extruded: true,
-      _normalize: false,
-      _windingOrder: 'CW',
-      elevationScale: 1,
-      extensions: [this.ext],
-      timelapsePass: pass,
-      updateTriggers: { getFillColor: theme, getTlC: cell.tlc },
-      pickable: true,
-      ...(pass === 0
-        ? { autoHighlight: true, highlightColor: hexToRgba(TOKENS[theme].highlight) }
-        : { parameters: { depthWriteEnabled: false } }),
-      ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
-    } as TimelineLayerProps) as unknown as Layer;
-  }
-
-  /**
-   * Solids by cellId, then ghosts by cellId, then `timeline-lots`, then `timeline-bars`, then
-   * `timeline-halos`, then the overlay.
-   */
+  /** `timeline-lots`, then `timeline-bars`, then `timeline-halos`, then the overlay. */
   private emit(): void {
     if (this.destroyed) return;
-    const sorted = [...this.cells].sort(byKey);
-    const solids: Layer[] = [];
-    const ghosts: Layer[] = [];
-    for (const [, c] of sorted) {
-      if (c.solid) solids.push(c.solid);
-      if (c.ghost) ghosts.push(c.ghost);
-    }
     this.current = [
-      ...solids,
-      ...ghosts,
       ...(this.lotsLayer ? [this.lotsLayer] : []),
       ...(this.barsLayer ? [this.barsLayer] : []),
       ...(this.halosLayer ? [this.halosLayer] : []),

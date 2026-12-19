@@ -5,10 +5,10 @@
 // hidden-day windows, spec sec-lotdays); a model instance whose lot field carries MODEL_ROW_BIT
 // reads a project row instead and takes its state (spec sec-models).
 import { GROUND_FTF_M } from '$lib/generator/constants';
-import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL, TL_STATE_GLSL } from '../timelapse/shader';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
 import { MODEL_BUILD_BIT, MODEL_ROW_BIT } from './sim-buildings';
+import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL, TL_STATE_GLSL } from './timeline-glsl';
 import { PICK_PROJECT_BIT, STATE_W } from './types';
 
 /** Attribute locations, shared by every program so one VAO layout serves each draw. */
@@ -54,7 +54,6 @@ export const UNIFORMS = [
   'u_day',
   'u_rows',
   'u_revisions',
-  'u_rowModels',
   'u_lightDir',
   'u_lightIntensity',
   'u_existing',
@@ -147,7 +146,6 @@ layout(location = ${ATTR.instScale}) in vec2 i_scale;
 layout(location = ${ATTR.instLot}) in uint i_lot;
 uniform sampler2D u_rows;      // ${ROW_TEXELS} RGBA32F texels a project row, ${ROWS_PER_LINE} rows a line
 uniform sampler2D u_revisions; // RG32F [from, to) windows, ${STATE_W} a line
-uniform bool u_rowModels;      // false: row instances draw nothing (the dev renderer switch)
 ${TIMELAPSE_UNIFORMS_GLSL}
 out float tl_heightM;
 flat out float tl_zCut;
@@ -256,8 +254,7 @@ void main() {
     v_lot = PICK_PROJECT_BIT | uint(row);
     v_row = 1.0;
     gl_Position = u_matrix * vec4(tileXY, z, 1.0);
-    if (!u_rowModels) gl_Position = OUTSIDE;
-    else rowModel(row, (i_lot & MODEL_BUILD_BIT) != 0u, z, n);
+    rowModel(row, (i_lot & MODEL_BUILD_BIT) != 0u, z, n);
     v_w = gl_Position.w;
     return;
   }

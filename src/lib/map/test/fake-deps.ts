@@ -1,10 +1,9 @@
-// Recording fake for GeneratedController deps. Uses the real SolidPolygonLayer: layers are
-// prop holders until a Deck renders them. The buildings are a real SimBuildings (a lot runtime's)
+// Recording fake for GeneratedController deps. The overlay layers it records are prop holders
+// until a Deck renders them. The buildings are a real SimBuildings (a lot runtime's)
 // on a port that answers each posted cell with its real mesh, at once or when the test says
 // (`hold`), as the meshing worker would; `flushFrame` and `swap` then swap the answered meshes in,
 // as the mesh layer's prerender does.
 import type { Layer } from '@deck.gl/core';
-import { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { ControllerDeps } from '../generated-controller';
 import { createLotRuntime, type LotRuntime } from '../mesh/lot-control';
@@ -87,7 +86,6 @@ export function makeFakeDeps(): FakeDeps {
     detached: false,
     hold: false,
     posted: [],
-    SolidPolygonLayer,
     buildings: () => (f.detached ? null : sim),
     setLayers(layers) {
       f.layerHistory.push(layers);

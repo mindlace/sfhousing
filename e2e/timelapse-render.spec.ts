@@ -230,11 +230,51 @@ test.describe('timelapse render', () => {
     expect(errors).toEqual([]);
   });
 
+  // The mesh layer draws the timeline's buildings, and its sim cells are uploaded again on the
+  // restored context. No bars, halos or looks: deck draws nothing here, so the canvas is the mesh's.
+  test('context restored: sim buildings draw again', async ({ page }) => {
+    await gotoEditor(page);
+    await jumpAndIdle(page, FRAME_AT);
+    await meshSettled(page);
+    await page.evaluate(
+      ([l, u]) => {
+        const hook = (window as Win).__sfhMap!;
+        hook.setBarMode('off');
+        hook.setTimelineLookups(l);
+        hook.applyTimeline(u);
+      },
+      [lookups, timeline] as const
+    );
+    await expect.poll(() => timelinePending(page)).toBe(0);
+    // Control: before the first construction day the fixture's projects are not built, so the
+    // canvas differs from the built day's and the check below can fail.
+    await timeTo(page, FIRST.day - 1, 0);
+    await canvasDiff(page, true);
+    await timeTo(page, SECOND.day + 1000, 2);
+    expect(await canvasDiff(page)).toBeGreaterThan(20);
+    await canvasDiff(page, true);
+
+    await page.evaluate(() => {
+      const gl = (window as Win).__sfhMap!.map!.getCanvas().getContext('webgl2')!;
+      const ext = gl.getExtension('WEBGL_lose_context')!;
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx = ext;
+      ext.loseContext();
+    });
+    const root = page.getByTestId('map-root');
+    await expect(root).toHaveAttribute('data-state', 'context-lost');
+    await page.evaluate(() =>
+      (window as unknown as { __loseCtx: WEBGL_lose_context }).__loseCtx.restoreContext()
+    );
+    await expect(root).toHaveAttribute('data-state', 'ready');
+    await settle(page);
+    await expect.poll(() => canvasDiff(page)).toBeLessThanOrEqual(20);
+  });
+
   // Known failure, kept so the check runs: after a real loss and restore deck's layers never draw
   // again. luma.gl's device is lost for good (its webglcontextrestored handler only logs), so
   // re-sending the layer groups (SimMap's restoreMesh) adds them back to the style but they draw
   // nothing; only a new overlay, with a new device, would. The stage bars are deck's. (The mesh's
-  // sim buildings do draw again: e2e/map.spec.ts "context restored: sim buildings draw again".)
+  // sim buildings do draw again: the test above.)
   test('context restored: stage bars draw again', async ({ page }) => {
     test.fail(true, "deck's device does not survive a context restore");
     await gotoEditor(page);

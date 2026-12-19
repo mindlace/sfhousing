@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { applyHideDiff, MAX_CELLS_PER_SLICE, planSlices, SLICE_IDS, type Slice } from './hide';
+import { applyHideDiff, planSlices, SLICE_IDS, sliceByBytes, type Slice } from './hide';
 import { emptyPack } from './pack';
 import type { GeneratedUpdate, PackedCell } from './types';
 
@@ -69,18 +69,17 @@ describe('planSlices', () => {
     expect(s[0].cells).toEqual(u.cells);
   });
 
-  it('single-slice fast path needs both ≤ SLICE_IDS ids and ≤ MAX_CELLS_PER_SLICE cells', () => {
-    const four = range(MAX_CELLS_PER_SLICE - 1, (i) => `c${i}`).map((id) => cell(id, [`${id}-p`]));
-    const u = update(four, [], ['x'], ['gone']);
+  it('one slice for any number of cells while the hide ids stay within SLICE_IDS', () => {
+    const many = range(75, (i) => `c${i}`).map((id) => cell(id, [`${id}-p`]));
+    const u = update(many, [], ['x'], ['gone']);
     const one = planSlices(u);
     expect(one).toHaveLength(1);
     expect(one[0].removed).toEqual(['gone']);
     expect(one[0].remove).toEqual(['x']);
-    const five = range(MAX_CELLS_PER_SLICE + 1, (i) => `c${i}`).map((id) => cell(id, []));
-    expect(planSlices(update(five, [])).length).toBeGreaterThan(1);
+    expect(one[0].cells).toEqual(u.cells);
   });
 
-  it('a typology repaint (no hide ids) over many cells closes a slice every 4 cells', () => {
+  it('a typology repaint (no hide ids) over many cells is one slice', () => {
     const cells = range(75, (i) => `c${i}`).map((id) =>
       cell(
         id,
@@ -88,10 +87,7 @@ describe('planSlices', () => {
       )
     );
     const s = planSlices(update(cells, []));
-    expect(s.map((x) => x.cells.length)).toEqual([
-      ...Array(Math.floor(75 / MAX_CELLS_PER_SLICE)).fill(MAX_CELLS_PER_SLICE),
-      75 % MAX_CELLS_PER_SLICE
-    ]);
+    expect(s.map((x) => x.cells.length)).toEqual([75]);
     expect(s.flatMap((x) => x.cells)).toEqual(update(cells, []).cells);
   });
 
@@ -127,7 +123,7 @@ describe('planSlices', () => {
     expect(s.flatMap((x) => x.removed)).toEqual(removedCells);
   });
 
-  it('property: ids exactly once, cells whole and in order, caps respected, ids co-located', () => {
+  it('property: ids exactly once, cells whole and in order, the id cap closes, ids co-located', () => {
     const arb = fc.record({
       cells: fc.array(fc.integer({ min: 0, max: 1800 }), { maxLength: 12 }),
       removed: fc.array(fc.integer({ min: 0, max: 1800 }), { maxLength: 12 }),
@@ -172,14 +168,11 @@ describe('planSlices', () => {
         expect(s.flatMap((x) => x.remove).sort()).toEqual([...remove].sort());
         expect(s.flatMap((x) => x.cells)).toEqual(u.cells);
         expect(s.flatMap((x) => x.removed)).toEqual(removedCells);
-        const n = (x: Slice) => x.cells.length + x.removed.length;
         const ids = (x: Slice) => x.add.length + x.remove.length;
-        for (const x of s) expect(n(x)).toBeLessThanOrEqual(MAX_CELLS_PER_SLICE);
         if (s.length === 1) {
           // fast path, or everything fit before a cap closed the slice
         } else {
-          for (const x of s.slice(0, -1))
-            expect(ids(x) >= SLICE_IDS || n(x) >= MAX_CELLS_PER_SLICE).toBe(true);
+          for (const x of s.slice(0, -1)) expect(ids(x)).toBeGreaterThanOrEqual(SLICE_IDS);
           for (const x of s) expect(x.cells.length + x.removed.length + ids(x)).toBeGreaterThan(0);
         }
         s.forEach((x, i) => {
@@ -236,5 +229,49 @@ describe('planSlices', () => {
     const s = planSlices(update([], [], remove));
     expect(s[0].remove).toEqual(remove);
     expect(s.flatMap((x) => x.remove)).toHaveLength(3000);
+  });
+});
+
+describe('sliceByBytes', () => {
+  interface Unit {
+    id: string;
+    bytes: number;
+  }
+  const units = (bytes: number[]): Unit[] => bytes.map((b, i) => ({ id: `c${i}`, bytes: b }));
+  const plan = (bytes: number[], max = 100) =>
+    sliceByBytes(units(bytes), (u) => u.bytes, max).map((s) => s.map((u) => u.id));
+
+  it('closes a slice before a unit that would take it over the bytes', () => {
+    expect(plan([40, 40, 40, 10])).toEqual([
+      ['c0', 'c1'],
+      ['c2', 'c3']
+    ]);
+  });
+
+  it('a slice may reach the bytes exactly', () => {
+    expect(plan([50, 50, 1])).toEqual([['c0', 'c1'], ['c2']]);
+  });
+
+  it('has no cell count: small units share one slice', () => {
+    expect(plan(Array(50).fill(1))).toEqual([range(50, (i) => `c${i}`)]);
+  });
+
+  it('a unit over the bytes goes alone', () => {
+    expect(plan([10, 900, 10, 10])).toEqual([['c0'], ['c1'], ['c2', 'c3']]);
+  });
+
+  it('keeps the units in order and loses none', () => {
+    const bytes = Array.from({ length: 50 }, (_, i) => (i * 1777) % 131);
+    const out = sliceByBytes(units(bytes), (u) => u.bytes, 100);
+    expect(out.flat().map((u) => u.id)).toEqual(units(bytes).map((u) => u.id));
+    for (const s of out) {
+      expect(s.length).toBeGreaterThan(0);
+      const sum = s.reduce((a, u) => a + u.bytes, 0);
+      expect(s.length === 1 || sum <= 100).toBe(true);
+    }
+  });
+
+  it('nothing in, nothing out', () => {
+    expect(plan([])).toEqual([]);
   });
 });

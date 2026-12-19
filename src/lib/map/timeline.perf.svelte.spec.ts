@@ -41,7 +41,7 @@ const FRAME_JS_MS = 0.5;
 const FRAME_JS_MAX_MS = 2;
 /** §6 client budget. */
 const DECLUTTER_MS = 20;
-/** §4.12 frame-gap bar, the one MAX_CELLS_PER_SLICE and MAX_PARTS_PER_SLICE were sized for. */
+/** §4.12 frame-gap bar, the one the hand-over steps (HANDOVER_BYTES_PER_STEP) are sized for. */
 const SWAP_FRAME_GAP_MS = 50;
 /** One 60 fps frame: the synchronous part of `setTimelineLookups` (final review Minor 2). */
 const SET_LOOKUPS_MS = 16;
@@ -331,11 +331,11 @@ describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
   // Measured by wrapping the two prototypes' draw in the test, not by a gated
   // performance.measure in the code: 40+ measure entries a frame would allocate inside the
   // very draws being timed, and the wrap needs no production change. deck's and luma's own
-  // draw JS (layer iteration, SolidPolygonLayer's model.draw) is not timeline code here and is
+  // draw JS (layer iteration, model.draw) is not timeline code here and is
   // left to bench:map on a real GPU (Task 14), as is the frame's GPU time.
-  // Deck draws with SimMap's own layerFilter (generatedCellFilter culls cells out of view); the
-  // camera sits on a corner of the synthetic city, so SwiftShader rasterises little, while every
-  // cell stays installed. The frame therefore draws the visible cells' two passes and the bars.
+  // The mesh layer culls sim cells out of view; the camera sits on a corner of the synthetic city,
+  // so SwiftShader rasterises little, while every cell stays installed. The frame therefore draws
+  // the visible cells' two passes and the bars.
   // `demolish` is emptied so no frame crosses a demolition, and playback runs at 3 years/s from
   // Day 20742.
   // Timer caveat: each reading is clamped to 100 µs ticks, so a frame's sum of its ~4 readings

@@ -1,26 +1,20 @@
 // Owns /p's generated buildings: revision ordering, rise-in, hide batching and the overlay-layer
 // slot (spec §4.5, §4.6, §4.12). The mesh layer draws the buildings (SimBuildings' generated
 // cells); a slice's hide changes ride with the swap of the last mesh it asked for, so a lot is
-// never cleared before its replacement draws. deck draws the overlay layers, and the buildings
-// only under the dev renderer switch (`setDeckBuildings`; Task 13 deletes it). deck is type-only
-// here: the layer class arrives through deps so deck stays lazy.
+// never cleared before its replacement draws. deck draws the overlay layers only; it is type-only
+// here, so deck stays lazy.
 import type { Layer } from '@deck.gl/core';
-import type { SolidPolygonLayer } from '@deck.gl/layers';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import { applyHideDiff, planSlices, type Slice } from './hide';
 import { concatPacks } from './pack';
-import { TOKENS, hexToRgba, type RGBA } from './palette';
-import { registerCellBounds } from './cull';
-import { appearanceColor } from './appearance';
 import type { SimBuildings } from './mesh/sim-buildings';
-import { TYPOLOGY_ORDER, type GeneratedUpdate, type PackedCell, type Theme } from './types';
+import { TYPOLOGY_ORDER, type GeneratedUpdate, type PackedCell } from './types';
 
 export interface ControllerDeps {
   setLayers(layers: Layer[]): void; // overlay.setProps({ layers })
   setReplaced(id: ParcelId): void; // lots.sim.set(id, { view: 'cleared' })
   clearReplaced(id: ParcelId): void; // lots.sim.reset(id)
-  SolidPolygonLayer: typeof SolidPolygonLayer;
   raf(cb: (t: number) => void): number;
   cancelRaf(h: number): void;
   now(): number;
@@ -46,7 +40,7 @@ export interface ControllerSnapshot {
   cells: number;
   parts: number;
   hidden: number;
-  /** deck's layers: the overlays, and the buildings only under the dev renderer switch. */
+  /** deck's layers: the overlays. */
   layerIds: string[];
   /** Queued slices + SimBuildings' queued generated ops. 0 = fully drained. */
   pending: number;
@@ -54,93 +48,17 @@ export interface ControllerSnapshot {
   rising: number;
 }
 
-type Accessor<T> = (o: unknown, info: { index: number }) => T;
-
 interface Cell {
   /** Settled and rising parts together: the mesh draws the rising slots growing. */
   pack: PackedCell;
   /** A rise: its start is null until its mesh swaps in (the rise starts there). */
   rise: { start: number | null } | null;
-  /** deck's layer under the dev renderer switch (null when off or the pack has no parts). */
-  layer: Layer | null;
 }
 
 interface Job {
   rev: number;
   slice: Slice;
   animate: boolean;
-}
-
-interface PackCache {
-  data: { length: number; startIndices: Uint32Array; attributes: object };
-  getElevation: Accessor<number>;
-  fill: Partial<Record<Theme, Accessor<RGBA>>>;
-}
-
-// Created once per pack (data, elevation) and per (pack, theme) (fill colour).
-const packCache = new WeakMap<PackedCell, PackCache>();
-
-function accessorsFor(pack: PackedCell, theme: Theme) {
-  let c = packCache.get(pack);
-  if (!c) {
-    const { partTopM } = pack;
-    c = {
-      data: {
-        length: pack.partCount,
-        startIndices: pack.startIndices,
-        attributes: { getPolygon: { value: pack.positions, size: 2 } }
-      },
-      getElevation: (_, { index }) => partTopM[index],
-      fill: {}
-    };
-    registerCellBounds(c.data, pack);
-    packCache.set(pack, c);
-  }
-  let fill = c.fill[theme];
-  if (!fill) {
-    const { partTypology, partAppearance } = pack;
-    fill = c.fill[theme] = (_, { index }) =>
-      appearanceColor(theme, TYPOLOGY_ORDER[partTypology[index]], partAppearance[index]);
-  }
-  return { data: c.data, getElevation: c.getElevation, getFillColor: fill };
-}
-
-/** Any deck layer class taking a props object: `@deck.gl/layers`' SolidPolygonLayer, a fake. */
-export type SolidPolygonLayerCtor = new (props: Record<string, unknown>) => Layer;
-
-/**
- * One packed cell as an extruded deck layer, coloured per part by typology and appearance (the
- * generated buildings' look) under the dev renderer switch. Props not given are left to deck's
- * defaults; `autoHighlight` uses the theme's highlight token.
- */
-export function packedCellLayer(
-  SolidPolygonLayer: SolidPolygonLayerCtor,
-  id: string,
-  pack: PackedCell,
-  theme: Theme,
-  opts: {
-    opacity?: number;
-    pickable?: boolean;
-    autoHighlight?: boolean;
-    beforeId?: string;
-    elevationScale?: number;
-  } = {}
-): Layer {
-  return new SolidPolygonLayer({
-    id,
-    ...accessorsFor(pack, theme),
-    extruded: true,
-    _normalize: false,
-    _windingOrder: 'CW',
-    elevationScale: opts.elevationScale ?? 1,
-    updateTriggers: { getFillColor: theme },
-    pickable: opts.pickable ?? false,
-    ...(opts.autoHighlight
-      ? { autoHighlight: true, highlightColor: hexToRgba(TOKENS[theme].highlight) }
-      : {}),
-    ...(opts.opacity === undefined ? {} : { opacity: opts.opacity }),
-    ...(opts.beforeId ? { beforeId: opts.beforeId } : {})
-  });
 }
 
 const RESERVED = /^(generated|rising|timeline)-/;
@@ -162,21 +80,17 @@ export class GeneratedController {
   private queue: Job[] = [];
   private overlay: Layer[] = [];
   private rafHandle: number | null = null;
-  private layerPacks = new Map<string, PackedCell>();
   private current: Layer[] = [];
-  private deck = false;
   /** Bumped by a snapshot and by destroy: an older generation's swap hooks do nothing. */
   private generation = 0;
   private destroyed = false;
 
   /**
    * `labelBeforeId`: the basemap's first label layer. Every layer this controller emits carries
-   * it as deck's `beforeId`, so the overlay (and deck's buildings under the switch) draw beneath
-   * the labels (§4.4).
+   * it as deck's `beforeId`, so the overlay draws beneath the labels (§4.4).
    */
   constructor(
     private deps: ControllerDeps,
-    private theme: Theme,
     private labelBeforeId?: string
   ) {}
 
@@ -205,25 +119,6 @@ export class GeneratedController {
     this.schedule();
   }
 
-  setTheme(t: Theme): void {
-    if (t === this.theme) return;
-    this.theme = t;
-    if (!this.deck) return;
-    for (const cell of this.cells.values()) cell.layer = this.deckLayer(cell.pack);
-    this.emit();
-  }
-
-  /**
-   * The dev renderer switch (plan Tasks 9–12; Task 13 deletes it): on, deck draws the buildings,
-   * at full height (SimMap hides the mesh's sim cells, so one system draws them).
-   */
-  setDeckBuildings(on: boolean): void {
-    if (on === this.deck) return;
-    this.deck = on;
-    for (const cell of this.cells.values()) cell.layer = on ? this.deckLayer(cell.pack) : null;
-    this.emit();
-  }
-
   setOverlayLayers(layers: Layer[]): void {
     for (const l of layers)
       if (RESERVED.test(l.id)) throw new Error(`setOverlayLayers: reserved layer id ${l.id}`);
@@ -232,13 +127,6 @@ export class GeneratedController {
       ? layers.map((l) => l.clone({ beforeId } as Partial<Layer['props']>))
       : [...layers];
     this.emit();
-  }
-
-  /** A part of one of deck's building layers (the dev renderer switch only). */
-  lookup(layerId: string, index: number): PartLookup | null {
-    const p = this.layerPacks.get(layerId);
-    if (!p || index < 0 || index >= p.partCount) return null;
-    return partOf(p, index);
   }
 
   /** One entry per parcel with a part, over every cell. */
@@ -280,7 +168,6 @@ export class GeneratedController {
     this.queue = [];
     this.cells.clear();
     this.membership.clear();
-    this.layerPacks.clear();
     this.current = [];
     this.deps.buildings()?.clearGenerated();
   }
@@ -350,7 +237,6 @@ export class GeneratedController {
     };
     sends.forEach((send, i) => send(i === sends.length - 1 ? hides : undefined));
     if (sends.length === 0) hides();
-    this.emit();
     if (MEASURE) performance.measure('sfh-slice', { start: t0, end: performance.now() });
   }
 
@@ -388,11 +274,7 @@ export class GeneratedController {
     const hasRise = !!rising && rising.partCount > 0;
     const animate = hasRise && job.animate && !this.deps.reducedMotion();
     const pack = hasRise ? concatPacks(settled, rising!) : settled;
-    const cell: Cell = {
-      pack,
-      rise: animate ? { start: null } : null,
-      layer: this.deck ? this.deckLayer(pack) : null
-    };
+    const cell: Cell = { pack, rise: animate ? { start: null } : null };
     this.cells.set(id, cell);
     return (hook) => {
       const onSwap = () => {
@@ -427,27 +309,9 @@ export class GeneratedController {
     this.rafHandle = null;
   }
 
-  private deckLayer(pack: PackedCell): Layer | null {
-    if (pack.partCount === 0) return null;
-    const id = `generated-${pack.cellId}`;
-    return packedCellLayer(this.deps.SolidPolygonLayer, id, pack, this.theme, {
-      pickable: true,
-      autoHighlight: true,
-      ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
-    });
-  }
-
-  /** deck's building layers (the switch only) by cellId, then the overlay layers. One call. */
+  /** The overlay layers, in one call. */
   private emit(): void {
-    const settled: [string, Layer][] = [];
-    this.layerPacks.clear();
-    for (const [id, cell] of this.cells) {
-      if (!cell.layer) continue;
-      settled.push([id, cell.layer]);
-      this.layerPacks.set(cell.layer.id, cell.pack);
-    }
-    settled.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-    this.current = [...settled.map((s) => s[1]), ...this.overlay];
+    this.current = [...this.overlay];
     this.deps.setLayers(this.current);
   }
 }

@@ -288,7 +288,7 @@ mesh now draws far tiles the reference fill-extrusion does not).
 
 Stage 2 of the mesh lots (`docs/superpowers/specs/2026-12-18-mesh-lots-stage-2-design.html`) moved the simulation's and the generator's buildings and the lot looks from deck.gl to the mesh layer. These cases checked the move before deck's building layers were deleted. The record is the committed shots and the numbers below, taken 2026-12-19 on the Apple M5 Pro (Mac17,9), macOS 27.2.1, Playwright Chromium on Metal, DPR 2, dataset `2026-12-04-fd00b53d`. The machine was busy (load 2 to 7), so every timed figure is ballpark; the parity numbers do not depend on load.
 
-**Parity.** `e2e/bench/sim-parity.bench.ts` (skipped without `SFH_BENCH_DATASET`) takes each shot three times through the dev renderer switch (`setBuildingRenderer`): deck, mesh, and none (the bare ground with the existing buildings, which sets the building pixels). Fog is off. The test runs light and dark. Each shot waits for the tiles, the mesh, SimBuildings, the timeline and the generator to drain, then for MapLibre's `idle` (label fades otherwise add noise at zoom 11.5), then 30 frames. `parityOf` (`e2e/helpers/parity.ts`, shared with `mesh-parity.bench.ts`) gives the mean channel difference over the building pixels. The bar is 15% (below: it measures two lightings). The shots:
+**Parity.** A one-time bench, `e2e/bench/sim-parity.bench.ts` (deleted with deck's building layers; the shots and numbers here are the record), took each shot three times through the dev renderer switch (`setBuildingRenderer`): deck, mesh, and none (the bare ground with the existing buildings, which sets the building pixels). Fog is off. The test runs light and dark. Each shot waits for the tiles, the mesh, SimBuildings, the timeline and the generator to drain, then for MapLibre's `idle` (label fades otherwise add noise at zoom 11.5), then 30 frames. `parityOf` (`e2e/helpers/parity.ts`, shared with `mesh-parity.bench.ts`) gives the mean channel difference over the building pixels. The bar is 15% (below: it measures two lightings). The shots:
 
 - **Timeline** (`loadSyntheticTimeline(1, 30000)`, bar mode off, downtown, zoom 15.5, pitch 55): planning (day 21100), rising (23500), dying (25500), complete (29584), a pulse held at half its sweep (`pulseAt`, day 29584), and the phone default (`defaultFrame(390)`, zoom 12.2, day 25500).
 - **History** (`loadSyntheticHistory(1)` on the real dataset, the Mission at zoom 15.5): 2008-07-01, 2016-01-01 and 2024-07-01, plus 2016 for the whole city at zoom 11.5.
@@ -365,7 +365,6 @@ That is 92% of the cells an edit touches re-meshed, and the timer edits alone ar
 **Not measured apart.** These costs are inside the case p95s above and were not timed on their own: back-face culling off in the solid pass, the ghost pass over the always-complete /p cells, the model ghost pass over city-only models, and the four-step lot-day loop in the tile shader.
 
 ```sh
-SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- 'sim-parity\.bench'
 SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- --grep "run swap|history install|phone default|whole city|hover"
 SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- 'sim-timeline\.bench' --grep remesh
 ```

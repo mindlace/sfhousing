@@ -64,7 +64,7 @@ describe('GeneratedController (real deck) C5 budgets', () => {
     obs.observe({ type: 'longtask', buffered: true });
     // The longtask observer does not see rAF work inside the Vitest iframe, and slices and the
     // mesh layer's swaps all run in rAF. Gaps between successive rAF timestamps
-    // do see it (layers are visible:false, so rasterisation is not in the gap).
+    // do see it (the camera culls every sim cell, so rasterisation is not in the gap).
     h.deps.setLayers([]);
     await idle(h.map); // deck's layerManager exists once the overlay has rendered
     const deckUpdates: { start: number; dur: number }[] = [];

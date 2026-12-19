@@ -780,12 +780,7 @@ describe('the mesh layer draws stage models from project rows', () => {
     }
     expect(got).toEqual(want);
     expect(want).toContain(`${600}: crane`);
-    // The dev renderer switch hides row models with the sim cells (ruling S10).
     setDay(m, B + 600, 'light');
-    m.layer!.setSimVisible(false);
-    await m.frame();
-    expect(diff(m.pixelAt(c0, H), crane)).toBeGreaterThan(TOL);
-    m.layer!.setSimVisible(true);
     await m.frame();
     expect(diff(m.pixelAt(c0, H), crane)).toBeLessThanOrEqual(TOL);
     sim.setConstructionModel(null);

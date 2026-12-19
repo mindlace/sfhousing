@@ -235,7 +235,7 @@ describe('the mesh layer draws the moved lot looks', () => {
     expect(total).toBeGreaterThan(500);
     expect(`${red} of ${total}`).toBe(`${total} of ${total}`);
   });
-  it('new looks replace the old on the GPU, null clears them, and the dev switch hides them', async () => {
+  it('new looks replace the old on the GPU and null clears them', async () => {
     const a = squareLot(ORIGIN, 20, -40, -10);
     const b = squareLot(ORIGIN, 20, 20, -10);
     const m = await mountLooks({ center: ORIGIN, zoom: 17, pitch: 0, bearing: 0 });
@@ -251,12 +251,6 @@ describe('the mesh layer draws the moved lot looks', () => {
     expect(m.runtime.simBuildings.looks()).not.toBe(first);
     await onDay(m, 10);
     expect([at(a), at(b)]).toEqual(['land', 'slab']);
-    m.layer!.setSimVisible(false);
-    await m.frame();
-    expect([at(a), at(b)]).toEqual(['land', 'land']);
-    m.layer!.setSimVisible(true);
-    await m.frame();
-    expect(at(b)).toBe('slab');
     m.runtime.simBuildings.setLotLooks(null);
     await m.frame();
     expect([at(a), at(b)]).toEqual(['land', 'land']);

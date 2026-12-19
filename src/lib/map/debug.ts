@@ -45,13 +45,7 @@ export type TimelineHandleFns = Pick<
   | 'pulseBuilt'
   | 'setLotLooks'
   | 'setOverlayLayers'
-> & {
-  /** SimMap's dev renderer switch (plan Tasks 9–12); without it the hook sets the parts itself. */
-  setBuildingRenderer?(r: BuildingRenderer): void;
-};
-
-/** Who draws the simulated buildings (plan Tasks 9–12; Task 13 deletes the switch). */
-export type BuildingRenderer = 'mesh' | 'deck' | 'none';
+>;
 
 /** The dev hook for trying a model on a lot (docs/dev/mesh-lots.md). */
 export interface SfhMapModels {
@@ -91,11 +85,6 @@ export interface SfhMapDebug {
   simStats(): SimStats | null;
   /** The paint preview: its opacity and whether its mesh is drawn; null before the style loads. */
   simPreview(): { opacity: number; drawn: boolean } | null;
-  /**
-   * Dev renderer switch (plan Tasks 9–12): the mesh layer (the default), deck's cell layers, or
-   * neither ('none', parity's bare shots). Exactly one system draws the buildings.
-   */
-  setBuildingRenderer(r: BuildingRenderer): void;
   /** Drops every mesh tile and refetches the view. */
   reloadBuildings(): void;
   /** Parity measurement only (fog is on by default). */
@@ -320,11 +309,6 @@ export function installDebug(
         opacity: sim.previewOpacity,
         drawn: [...sim.cells()].some((c) => c.kind === 'preview')
       };
-    },
-    setBuildingRenderer: (r) => {
-      if (timeline.setBuildingRenderer) return timeline.setBuildingRenderer(r);
-      get().timeline?.setDeckBuildings(r === 'deck');
-      get().mesh?.setSimVisible(r === 'mesh');
     },
     reloadBuildings: () => get().mesh?.reload(),
     setMeshFog: (on) => get().mesh?.setFog(on),

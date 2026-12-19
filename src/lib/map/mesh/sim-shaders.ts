@@ -1,23 +1,23 @@
 // The sim cells' vertex and fragment shaders (spec sec-shader): deck's timelapse shader ported to
 // the mesh layer. Each vertex reads its slot's project row through the cell's slot lookup, then
-// the row (four texels) and its revision's window, and runs `tl_evalPart`, the GLSL string the
-// deck extension also uses (timelapse/shader.ts TL_EVAL_GLSL), so the two cannot drift before the
-// deck layers go (plan Task 13). The fragment table is that file's too. Defines: GHOST (the
+// the row (four texels) and its revision's window, and runs `tl_evalPart` (timeline-glsl.ts
+// TL_EVAL_GLSL, shared with shaders.ts). The fragment table is that file's too. Defines: GHOST (the
 // blended pass; else the solid pass), PICK (ids rather than colours: a part's project row with
 // PICK_PROJECT_BIT, a look's global record with PICK_LOOK_BIT; spec sec-pick) and LOOKS (the moved lot looks, spec
 // sec-looks: the same vertex, a record per vertex in place of a slot, shown on its days and at its
 // gate zooms).
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { RISE_MS } from '../generated-controller';
-import { PULSE_FRONT_MS, PULSE_RISE } from '../timelapse/constants';
-import { LOT_LOOK } from '../types';
 import {
+  PULSE_FRONT_MS,
+  PULSE_RISE,
   SAND_DOT_M,
   SAND_DOT_MIN_PX,
   SAND_DOT_STEP_M,
   SAND_FADE_PX
-} from '../timelapse/sand-dots-extension';
-import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL } from '../timelapse/shader';
+} from '../timelapse/constants';
+import { LOT_LOOK } from '../types';
+import { TL_EVAL_GLSL, TL_FRAGMENT_TABLE_GLSL } from './timeline-glsl';
 import { ROW_FLAG, ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
 import { LOOK_RECORDS_PER_LINE } from './sim-buildings';
 import {
@@ -312,7 +312,7 @@ void main() {
 #endif
   vec3 lc = v_color;
   if (v_kind == ${glslFloat(LOT_LOOK.cleared)}) {
-    // The sand's dots (timelapse/sand-dots-extension.ts): the nearest dot of a staggered grid,
+    // The sand's dots (timelapse/constants.ts SAND_DOT_*): the nearest dot of a staggered grid,
     // at least SD_MIN_PX across, faded into the sand as the grid closes on screen.
     vec2 sd_w = fwidth(v_sandM);
     float sd_px = max(max(sd_w.x, sd_w.y), 1e-6); // metres a pixel

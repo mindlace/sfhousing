@@ -376,30 +376,6 @@ describe('installDebug sim buildings (plan Task 9)', () => {
     }
   });
 
-  it("setBuildingRenderer goes to SimMap's switch; without one it sets the two parts", () => {
-    vi.stubEnv('VITE_E2E', '1');
-    const setBuildingRenderer = vi.fn();
-    let off = installDebug(getWith(null), { ...fns(), setBuildingRenderer }, () => null);
-    try {
-      window.__sfhMap!.setBuildingRenderer('deck');
-      window.__sfhMap!.setBuildingRenderer('none');
-      expect(setBuildingRenderer.mock.calls).toEqual([['deck'], ['none']]);
-    } finally {
-      off();
-    }
-    const timeline = { setDeckBuildings: vi.fn() };
-    const mesh = { setSimVisible: vi.fn() };
-    off = installDebug(getWith(null, timeline, mesh), fns(), () => null);
-    try {
-      const hook = window.__sfhMap!;
-      for (const r of ['deck', 'none', 'mesh'] as const) hook.setBuildingRenderer(r);
-      expect(timeline.setDeckBuildings.mock.calls).toEqual([[true], [false], [false]]);
-      expect(mesh.setSimVisible.mock.calls).toEqual([[false], [false], [true]]);
-    } finally {
-      off();
-    }
-  });
-
   it('pulseAt holds the pulse at one phase on the sim clock; a negative elapsed clears it', () => {
     vi.stubEnv('VITE_E2E', '1');
     const runtime = createLotRuntime();

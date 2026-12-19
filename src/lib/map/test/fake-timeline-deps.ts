@@ -4,9 +4,8 @@
 // meshing worker would; `flushFrame` then swaps the answered meshes in, as the mesh layer's
 // prerender does.
 import type { Layer } from '@deck.gl/core';
-import { SolidPolygonLayer } from '@deck.gl/layers';
 import type { DebugView, TimelineDeps } from '../timeline-controller';
-import { HaloLayer, LotLooksLayer, StageBarLayer, TimelapseExtension } from '../timelapse/deck';
+import { HaloLayer, LotLooksLayer, StageBarLayer } from '../timelapse/deck';
 import { createLotRuntime, type LotRuntime } from '../mesh/lot-control';
 import { meshSimCell } from '../mesh/sim-build';
 import type { SimBuildings, SimPort } from '../mesh/sim-buildings';
@@ -84,8 +83,6 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
     posted: [],
     now: () => f.nowMs,
     buildings: () => (f.detached ? null : sim),
-    SolidPolygonLayer,
-    TimelapseExtension,
     StageBarLayer,
     HaloLayer: RecordingHaloLayer,
     LotLooksLayer,

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import {
-  TIMELINE_PART_LAYER,
   TimelineController,
   HANDOVER_BYTES_PER_STEP,
   handOverBytes,
@@ -12,7 +11,7 @@ import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timelin
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
-import { TYPOLOGY_ORDER, type TimedPackedCell, type TimelineUpdate } from './types';
+import type { TimedPackedCell, TimelineUpdate } from './types';
 import type { BarAttrs, TimelineClock } from './timelapse/types';
 import { buildHalos, evalHalo, type HaloAttrs } from './timelapse/halos';
 import { SLOT_FLAG, type CityDelta } from './types';
@@ -29,24 +28,13 @@ interface Props {
   id: string;
   data: unknown;
   beforeId?: string;
-  extensions: unknown[];
-  updateTriggers: Record<string, unknown>;
-  parameters?: { depthWriteEnabled?: boolean };
   pickable: boolean;
-  autoHighlight: boolean;
-  highlightColor: number[];
-  timelapsePass: number;
-  getFillColor: unknown;
-  getTlA: (o: unknown, info: { index: number }) => number[];
-  getTlC: (o: unknown, info: { index: number }) => number[];
   chance: unknown;
   clock: unknown;
 }
 const props = (l: Layer) => l.props as unknown as Props;
 const ids = (f: FakeTimelineDeps) => f.lastLayers.map((l) => l.id);
 const byId = (f: FakeTimelineDeps, id: string) => f.lastLayers.find((l) => l.id === id)!;
-const solid = (cellId: string) => `timeline-solid-${cellId}`;
-const ghost = (cellId: string) => `timeline-ghost-${cellId}`;
 const A = SLOT.a.cellId;
 const B = SLOT.b.cellId;
 const cellOf = (cellId: string) => timelineSmall.cells.find((c) => c.cellId === cellId)!;
@@ -118,13 +106,6 @@ function controller(beforeId?: string, lookups = true) {
   return c;
 }
 
-/** A controller with the dev renderer switch on: today's deck cell layers too. */
-function deckController(beforeId?: string, lookups = true) {
-  const c = controller(beforeId, lookups);
-  c.setDeckBuildings(true);
-  return c;
-}
-
 /** Frames until the controller's queue and SimBuildings' have drained. */
 function settle(c: TimelineController) {
   for (let i = 0; i < 1000 && (c.debugSnapshot().pending > 0 || deps.pendingFrames() > 0); i++)
@@ -137,8 +118,7 @@ describe('TimelineController mesh buildings', () => {
   it('install hands each cell to SimBuildings; no deck building layer is emitted', () => {
     const c = controller();
     c.apply(timelineSmall);
-    expect(ids(deps).some((id) => TIMELINE_PART_LAYER.test(id))).toBe(false);
-    expect(ids(deps)).toContain('timeline-bars');
+    expect(ids(deps)).toEqual(['timeline-bars']);
     expect(deps.posted.map((p) => p.key)).toEqual(['t:tl-A', 't:tl-B']);
     expect(c.debugSnapshot()).toMatchObject({ cells: 2, installs: 2 });
     deps.flushFrame();
@@ -214,23 +194,6 @@ describe('TimelineController mesh buildings', () => {
     expect(c.debugSnapshot().pending).toBe(2);
     deps.flushFrame();
     expect(c.debugSnapshot().pending).toBe(0);
-  });
-
-  it("setDeckBuildings(true) emits today's cell layers", () => {
-    const c = controller();
-    c.apply(timelineSmall);
-    c.setDeckBuildings(true);
-    expect(ids(deps).filter((id) => TIMELINE_PART_LAYER.test(id))).toEqual([
-      solid(A),
-      solid(B),
-      ghost(A),
-      ghost(B)
-    ]);
-    // The meshes stay with SimBuildings (SimMap hides them in deck mode).
-    deps.flushFrame();
-    expect(deps.sim.stats().cells).toBe(2);
-    c.setDeckBuildings(false);
-    expect(ids(deps).some((id) => TIMELINE_PART_LAYER.test(id))).toBe(false);
   });
 });
 
@@ -453,15 +416,6 @@ describe('TimelineController ordering', () => {
     expect(deps.resyncCount).toBe(0);
   });
 
-  it('re-encodes heavy installed cells one a frame (deck mode)', () => {
-    const heavy = ['h0', 'h1', 'h2'].map((id) => cellWithParts(id, 6001));
-    const c = deckController();
-    c.apply(update(0, { cells: heavy }));
-    settle(c);
-    c.setLookups({ ...timelineLookups });
-    expect(c.debugSnapshot().pending).toBe(3);
-  });
-
   it("revision 0 drops SimBuildings' timeline and replaces the lot days", () => {
     const c = controller();
     c.setTime(DAYS.horizon);
@@ -475,7 +429,7 @@ describe('TimelineController ordering', () => {
     expect(deps.sim.stats().cells).toBe(2);
     expect(c.demolished.has(SLOT.b.parcelId)).toBe(false);
     expect(c.debugSnapshot().demolish).toEqual({ total: 4, applied: 4 });
-    expect(ids(deps).some((id) => TIMELINE_PART_LAYER.test(id))).toBe(false);
+    expect(ids(deps)).toEqual(['timeline-bars']);
   });
 
   it('throws a TypeError naming the cell before applying anything', () => {
@@ -583,76 +537,37 @@ describe('TimelineController ordering', () => {
   });
 });
 
-describe('TimelineController layers (deck mode)', () => {
-  it('emits solids by cellId, ghosts by cellId, timeline-bars, then the overlay', () => {
-    const c = deckController('label-1');
+describe('TimelineController layers', () => {
+  it('emits timeline-bars, then the overlay, each with the label beforeId', () => {
+    const c = controller('label-1');
     c.apply({ ...timelineSmall, cells: [cellOf(B), cellOf(A)] });
     c.setOverlayLayers([new SolidPolygonLayer({ id: 'brush', data: [] })]);
-    expect(ids(deps)).toEqual([solid(A), solid(B), ghost(A), ghost(B), 'timeline-bars', 'brush']);
+    expect(ids(deps)).toEqual(['timeline-bars', 'brush']);
     for (const l of deps.lastLayers) expect(props(l).beforeId).toBe('label-1');
   });
 
   it('omits beforeId when none is given', () => {
-    const c = deckController();
+    const c = controller();
     c.apply(timelineSmall);
     for (const l of deps.lastLayers) expect(props(l).beforeId).toBeUndefined();
   });
 
-  it('sets the passes, depth, picking and the shared extension on the cell layers', () => {
-    const c = deckController();
+  it('keeps the bar layer referentially stable across emits', () => {
+    const c = controller();
     c.apply(timelineSmall);
-    const s = props(byId(deps, solid(A)));
-    const g = props(byId(deps, ghost(A)));
-    expect(s.timelapsePass).toBe(0);
-    expect(g.timelapsePass).toBe(1);
-    expect(s.pickable).toBe(true);
-    expect(s.autoHighlight).toBe(true);
-    expect(s.highlightColor).toHaveLength(4);
-    expect(g.pickable).toBe(true);
-    expect(g.parameters).toEqual({ depthWriteEnabled: false });
-    expect(s.parameters?.depthWriteEnabled).not.toBe(false);
-    expect(s.data).toBe(g.data);
-    expect(s.extensions).toHaveLength(1);
-    expect(g.extensions[0]).toBe(s.extensions[0]);
-    expect(props(byId(deps, solid(B))).extensions[0]).toBe(s.extensions[0]);
-  });
-
-  it('feeds the encoded part attributes through the accessors, one vec4 per part', () => {
-    const c = deckController();
-    c.apply(timelineSmall);
-    const cell = cellOf(A);
-    const s = props(byId(deps, solid(A)));
-    const data = s.data as { length: number; startIndices: Uint32Array };
-    expect(data.length).toBe(cell.partCount);
-    expect(data.startIndices).toBe(cell.startIndices);
-    const s0 = cell.partSlot[0];
-    const a = s.getTlA(null, { index: 0 });
-    expect(a).toHaveLength(4);
-    expect(a[0]).toBe(Math.fround(cell.partWindow[0]));
-    expect(a[1]).toBe(Math.fround(cell.partWindow[1]));
-    expect(s.getTlC(null, { index: 0 })[2]).toBe(cell.parcelMeta[4 * s0 + 2]);
-  });
-
-  it('keeps settled layers referentially stable across emits', () => {
-    const c = deckController();
-    c.apply(timelineSmall);
-    const first = deps.lastLayers;
+    const first = byId(deps, 'timeline-bars');
     c.setOverlayLayers([new SolidPolygonLayer({ id: 'brush', data: [] })]);
     c.apply(update(1, { removedCells: ['no-such-cell'] }));
-    const last = deps.lastLayers;
-    for (const id of [solid(A), solid(B), ghost(A), ghost(B), 'timeline-bars'])
-      expect(last.find((l) => l.id === id)).toBe(first.find((l) => l.id === id));
+    expect(byId(deps, 'timeline-bars')).toBe(first);
   });
 
   it('repacks one cell and removes another, with its bars (timelineSmallRev1)', () => {
-    const c = deckController();
+    const c = controller();
     c.apply(timelineSmall);
     const oldB = projectsIn(B);
     expect(barsOf(deps).some((b) => oldB.includes(b.projectId))).toBe(true);
-    const oldSolidA = byId(deps, solid(A));
     c.apply(timelineSmallRev1);
-    expect(ids(deps)).toEqual([solid(A), ghost(A), 'timeline-bars']);
-    expect(byId(deps, solid(A))).not.toBe(oldSolidA);
+    expect(ids(deps)).toEqual(['timeline-bars']);
     const bars = barsOf(deps);
     expect(bars.some((b) => oldB.includes(b.projectId))).toBe(false);
     expect(bars.some((b) => projectsIn(A).includes(b.projectId))).toBe(true);
@@ -660,7 +575,7 @@ describe('TimelineController layers (deck mode)', () => {
   });
 
   it('declutters the bars it emits', () => {
-    const c = deckController();
+    const c = controller();
     c.apply(timelineSmall);
     const bars = barsOf(deps);
     expect(bars.length).toBeGreaterThan(0);
@@ -670,40 +585,31 @@ describe('TimelineController layers (deck mode)', () => {
   });
 
   it('rejects reserved overlay ids', () => {
-    const c = deckController();
-    expect(() =>
-      c.setOverlayLayers([new SolidPolygonLayer({ id: 'timeline-x', data: [] })])
-    ).toThrow(/reserved/);
-    expect(() =>
-      c.setOverlayLayers([new SolidPolygonLayer({ id: 'generated-x', data: [] })])
-    ).toThrow(/reserved/);
+    const c = controller();
+    for (const id of ['timeline-x', 'generated-x', 'rising-x'])
+      expect(() => c.setOverlayLayers([new SolidPolygonLayer({ id, data: [] })])).toThrow(
+        /reserved/
+      );
   });
 
-  it('setTheme rebuilds the cell layers with the same extension instance', () => {
-    const c = deckController();
+  it("setTheme keeps the bar layer and sets the shared clock's theme", () => {
+    const c = controller();
     c.apply(timelineSmall);
-    const before = byId(deps, solid(A));
     const bars = byId(deps, 'timeline-bars');
     const emits = deps.layerHistory.length;
     c.setTheme('light');
     expect(deps.layerHistory).toHaveLength(emits);
     c.setTheme('dark');
-    const after = byId(deps, solid(A));
-    expect(after).not.toBe(before);
-    expect(props(after).extensions[0]).toBe(props(before).extensions[0]);
-    expect(props(byId(deps, ghost(A))).extensions[0]).toBe(props(before).extensions[0]);
-    expect(props(after).getFillColor).not.toBe(props(before).getFillColor);
-    expect(props(after).updateTriggers.getFillColor).toBe('dark');
-    expect(props(after).highlightColor).not.toEqual(props(before).highlightColor);
+    expect(deps.sim.clock.theme).toBe('dark');
     expect(byId(deps, 'timeline-bars')).toBe(bars);
   });
 });
 
 describe('TimelineController lookups', () => {
   it('emits no timeline-bars without lookups, and warns once in dev', () => {
-    const c = deckController(undefined, false);
+    const c = controller(undefined, false);
     c.apply(timelineSmall);
-    expect(ids(deps)).toEqual([solid(A), solid(B), ghost(A), ghost(B)]);
+    expect(ids(deps)).toEqual([]);
     c.apply(timelineSmallRev1);
     expect(ids(deps)).not.toContain('timeline-bars');
     expect(warn).toHaveBeenCalledTimes(1);
@@ -723,58 +629,17 @@ describe('TimelineController lookups', () => {
     expect(c.debugSnapshot().layerIds).toContain('timeline-bars');
   });
 
-  it('setLookups after install bumps getTlC and adds timeline-bars without a re-send (deck mode)', () => {
-    const c = deckController(undefined, false);
+  it('setLookups after install adds timeline-bars without a re-send', () => {
+    const c = controller(undefined, false);
     c.apply(timelineSmall);
-    const ghostBefore = props(byId(deps, ghost(A)));
-    const solidBefore = props(byId(deps, solid(A)));
-    const tlcBefore = ghostBefore.getTlC(null, { index: 0 })[1];
+    expect(ids(deps)).toEqual([]);
+    const posts = deps.posted.length;
     c.setLookups(timelineLookups);
-    deps.flushFrame(); // the re-encode slice
-    const ghostAfter = props(byId(deps, ghost(A)));
-    expect(ghostAfter.updateTriggers.getTlC).not.toEqual(ghostBefore.updateTriggers.getTlC);
-    expect(props(byId(deps, solid(A))).updateTriggers.getTlC).not.toEqual(
-      solidBefore.updateTriggers.getTlC
-    );
-    expect(ghostAfter.getTlC(null, { index: 0 })[1]).not.toBe(tlcBefore);
-    expect(ids(deps)).toEqual([solid(A), solid(B), ghost(A), ghost(B), 'timeline-bars']);
+    deps.flushFrame(); // the bars' rebuild
+    expect(ids(deps)).toEqual(['timeline-bars']);
+    expect(deps.posted).toHaveLength(posts);
     expect(c.debugSnapshot().revision).toBe(0);
     expect(c.debugSnapshot().bars).toBeGreaterThan(0);
-  });
-
-  it('re-encodes installed cells in the slice queue, 4 a frame, none in the call (deck mode)', () => {
-    const c = deckController();
-    c.apply(update(0, { cells: manyCells(9) }));
-    settle(c);
-    const tlc = (id: string) => props(byId(deps, solid(id))).updateTriggers.getTlC;
-    const before = tlc('n00');
-    const emits = deps.layerHistory.length;
-    const bars = byId(deps, 'timeline-bars');
-    c.setLookups({ ...timelineLookups });
-    expect(deps.layerHistory).toHaveLength(emits);
-    expect(c.debugSnapshot().pending).toBe(3);
-    const done = () => manyCells(9).filter((x) => tlc(x.cellId) !== before).length;
-    const counts: number[] = [];
-    for (let i = 0; i < 3; i++) {
-      deps.flushFrame();
-      counts.push(done());
-      // The bars are rebuilt once, when the last re-encode slice has run.
-      expect(byId(deps, 'timeline-bars') === bars).toBe(i < 2);
-    }
-    expect(counts).toEqual([4, 8, 9]);
-    expect(c.debugSnapshot().pending).toBe(0);
-  });
-
-  it('a revision 0 right after setLookups drops the queued re-encode (deck mode)', () => {
-    const c = deckController();
-    c.apply(update(0, { cells: manyCells(9) }));
-    settle(c);
-    c.setLookups({ ...timelineLookups });
-    expect(c.debugSnapshot().pending).toBe(3);
-    c.apply(update(0, { cells: manyCells(2) }));
-    // Nothing of the controller's own is queued: only SimBuildings' new meshes are pending.
-    expect(deps.pendingFrames()).toBe(0);
-    expect(c.debugSnapshot().pending).toBe(deps.sim.pending);
   });
 
   it('a revision 0 right after setLookups drops the queued bar rebuild', () => {
@@ -826,7 +691,7 @@ describe('TimelineController lookups', () => {
     c.apply(timelineSmall);
     const before = props(byId(deps, 'timeline-bars')).chance;
     c.setLookups(timelineLookups);
-    deps.flushFrame(); // the re-encode slice, then the bars
+    deps.flushFrame(); // the bars' rebuild
     expect(props(byId(deps, 'timeline-bars')).chance).not.toBe(before);
   });
 });
@@ -876,7 +741,7 @@ describe('TimelineController time', () => {
   });
 });
 
-describe('TimelineController lookup, snapshot and destroy', () => {
+describe('TimelineController snapshot and destroy', () => {
   it('debugSnapshot().installs counts every installed cell across revisions', () => {
     const c = controller();
     c.apply(timelineSmall);
@@ -886,40 +751,9 @@ describe('TimelineController lookup, snapshot and destroy', () => {
     for (let i = 0; i < 4; i++) deps.flushFrame();
     const total = timelineSmall.cells.length + timelineSmallRev1.cells.length;
     expect(c.debugSnapshot().installs).toBe(total);
-    c.setLookups(timelineLookups); // a re-encode installs nothing
+    c.setLookups(timelineLookups); // a row write installs nothing
     for (let i = 0; i < 4; i++) deps.flushFrame();
     expect(c.debugSnapshot().installs).toBe(total);
-  });
-
-  it('resolves a part on either layer to its slot (deck mode)', () => {
-    const c = deckController();
-    c.apply(timelineSmall);
-    const cell = cellOf(A);
-    const s = cell.slotProjectIds.indexOf(SLOT.a.projectId);
-    const k = cell.partSlot.indexOf(s);
-    expect(k).toBeGreaterThanOrEqual(0);
-    const hit = c.lookup(ghost(A), k);
-    expect(hit).toEqual({
-      projectId: SLOT.a.projectId,
-      parcelId: SLOT.a.parcelId,
-      typology: TYPOLOGY_ORDER[cell.parcelMeta[4 * s + 3]],
-      stories: cell.parcelMeta[4 * s + 2],
-      units: cell.parcelMeta[4 * s],
-      existingUnits: cell.parcelMeta[4 * s + 1]
-    });
-    expect(c.lookup(solid(A), k)).toEqual(hit);
-    expect(c.lookup(ghost(A), cell.partCount)).toBeNull();
-    expect(c.lookup(ghost(A), -1)).toBeNull();
-    expect(c.lookup(`generated-${A}`, k)).toBeNull();
-    expect(c.lookup('timeline-bars', 0)).toBeNull();
-    expect(c.lookup(ghost('no-such-cell'), 0)).toBeNull();
-  });
-
-  it('TIMELINE_PART_LAYER matches the cell layers only', () => {
-    expect(TIMELINE_PART_LAYER.test(solid(A))).toBe(true);
-    expect(TIMELINE_PART_LAYER.test(ghost(A))).toBe(true);
-    expect(TIMELINE_PART_LAYER.test('timeline-bars')).toBe(false);
-    expect(TIMELINE_PART_LAYER.test(`generated-${A}`)).toBe(false);
   });
 
   it('reports a debug snapshot', () => {
@@ -966,10 +800,6 @@ describe('TimelineController lookup, snapshot and destroy', () => {
 function named(prefix: string, n: number): TimedPackedCell[] {
   return manyCells(n).map((c, i) => ({ ...c, cellId: `${prefix}${String(i).padStart(2, '0')}` }));
 }
-const cellIdsIn = (layers: Layer[]) =>
-  layers.filter((l) => l.id.startsWith('timeline-solid-')).map((l) => l.id.slice(15));
-/** The deck cell layers' cells (deck mode). */
-const onDeck = (f: FakeTimelineDeps) => cellIdsIn(f.lastLayers).sort();
 /** The timeline cells SimBuildings has on the GPU. */
 const onMap = (f: FakeTimelineDeps) =>
   [...f.sim.cells()]
@@ -986,7 +816,6 @@ function drain(c: TimelineController): string[][] {
   }
   return seen;
 }
-const tlcOf = (id: string) => props(byId(deps, solid(id))).updateTriggers.getTlC;
 const idsOf = (cells: TimedPackedCell[]) => cells.map((x) => x.cellId).sort();
 
 describe('TimelineController swap', () => {
@@ -1076,54 +905,6 @@ describe('TimelineController swap', () => {
     // The superseded swap's first step installed; its later steps never ran.
     expect(c.debugSnapshot().installs).toBe(8 + STEP_CELLS + 4);
     expect(onMap(deps)).toEqual(idsOf(named('t', 4)));
-  });
-
-  it('setLookups during a swap re-encodes the cells on the map, and leftovers still go at complete (deck mode)', () => {
-    const c = deckController();
-    c.apply(update(0, { cells: named('o', 8) }));
-    drain(c);
-    c.apply(update(0, { cells: named('s', 40), swap: true }));
-    c.setLookups({ ...timelineLookups });
-    drain(c);
-    const latest = tlcOf('s39');
-    expect(onDeck(deps)).toHaveLength(48);
-    for (const id of onDeck(deps)) expect(tlcOf(id)).toBe(latest);
-    c.apply(update(1, { complete: true }));
-    drain(c);
-    expect(onDeck(deps)).toEqual(idsOf(named('s', 40)));
-    for (const id of onDeck(deps)) expect(tlcOf(id)).toBe(latest);
-  });
-
-  it('a swap keeps the queued re-encode of cells still on the map (deck mode)', () => {
-    const c = deckController();
-    c.apply(update(0, { cells: named('o', 8) }));
-    drain(c);
-    c.setLookups({ ...timelineLookups }); // two re-encode slices queued, none run
-    c.apply(update(0, { cells: named('s', 4), swap: true }));
-    drain(c);
-    const latest = tlcOf('s00');
-    expect(onDeck(deps)).toHaveLength(12);
-    for (const id of onDeck(deps)) expect(tlcOf(id)).toBe(latest);
-  });
-
-  it('setTheme during a swap rebuilds every cell layer with the new theme (deck mode)', () => {
-    const c = deckController();
-    c.apply(update(0, { cells: named('o', 8) }));
-    drain(c);
-    c.apply(update(0, { cells: named('s', 40), swap: true }));
-    c.setTheme('dark');
-    const theme = (l: Layer) => props(l).updateTriggers.getFillColor;
-    const cellLayers = () => deps.lastLayers.filter((l) => TIMELINE_PART_LAYER.test(l.id));
-    // The cells on the map and the swap's first step; its later steps install in the new theme.
-    expect(cellLayers()).toHaveLength(2 * (8 + STEP_CELLS));
-    for (const l of cellLayers()) expect(theme(l)).toBe('dark');
-    drain(c);
-    expect(cellLayers()).toHaveLength(2 * 48);
-    for (const l of cellLayers()) expect(theme(l)).toBe('dark');
-    c.apply(update(1, { complete: true }));
-    drain(c);
-    expect(cellLayers()).toHaveLength(2 * 40);
-    for (const l of cellLayers()) expect(theme(l)).toBe('dark');
   });
 
   it('a cell removed during a swap stays until leftovers go', () => {
@@ -1216,7 +997,7 @@ describe('TimelineController halos', () => {
     expect(deps.haloLayers).toHaveLength(1);
     expect(ids(deps)).toContain('timeline-halos');
     expect(halosOf(deps).length).toBeGreaterThan(0);
-    // A re-encode (new lookups) changes no cell: the halos stay as they are.
+    // New lookups change no cell: the halos stay as they are.
     c.setLookups({ ...timelineLookups });
     drain(c);
     expect(deps.haloLayers).toHaveLength(1);
@@ -1967,7 +1748,7 @@ describe('TimelineController lot looks', () => {
     expect(c.lotLookup('timeline-lots', 0)).toBeNull();
   });
 
-  it('draws timeline-lots after the parts and before the bars and halos', () => {
+  it('draws timeline-lots first, before the bars and halos', () => {
     const c = controller();
     c.setHalos({ from: 0 });
     c.apply(timelineSmall);
@@ -1975,14 +1756,13 @@ describe('TimelineController lot looks', () => {
     c.setLotLooks(looks());
     const order = ids(deps);
     const at = order.indexOf('timeline-lots');
-    expect(at).toBeGreaterThan(-1);
-    expect(order.slice(0, at).every((id) => TIMELINE_PART_LAYER.test(id))).toBe(true);
+    expect(at).toBe(0);
     expect(order.slice(at + 1, at + 3)).toEqual(['timeline-bars', 'timeline-halos']);
     c.setLotLooks(null);
     expect(ids(deps)).not.toContain('timeline-lots');
   });
 
-  it('setLotLooks hands the looks to SimBuildings and builds the deck layer without the moved sublayers', () => {
+  it('setLotLooks hands the looks to SimBuildings and builds the deck layer', () => {
     const handed = vi.spyOn(deps.sim, 'setLotLooks');
     const c = controller();
     c.apply(timelineSmall);
@@ -1990,23 +1770,10 @@ describe('TimelineController lot looks', () => {
     const l = looks();
     c.setLotLooks(l);
     expect(handed).toHaveBeenLastCalledWith(l);
-    const moved = () => (props(lots(deps)!) as unknown as { moved?: boolean }).moved;
-    expect(moved()).toBe(true);
-    // The dev renderer switch to deck: deck draws every look again (ruling S10), and back.
-    c.setDeckBuildings(true);
-    expect(moved()).toBe(false);
-    c.setDeckBuildings(false);
-    expect(moved()).toBe(true);
+    expect(lots(deps)).toBeDefined();
     c.setLotLooks(null);
     expect(handed).toHaveBeenLastCalledWith(null);
     expect(lots(deps)).toBeUndefined();
-  });
-
-  it('a deck-mode controller builds its looks layer with every sublayer', () => {
-    const c = deckController();
-    c.setLotLooks(looks());
-    c.apply(timelineSmall);
-    expect((props(lots(deps)!) as unknown as { moved?: boolean }).moved).toBe(false);
   });
 
   it('looks sent before SimBuildings exists reach it once it does', () => {
@@ -2055,8 +1822,7 @@ describe('TimelineController lot looks', () => {
     expect(c.lotLookup('timeline-lots', 1)).toEqual({ projectId: 'p1', parcelId: 'L1' });
     expect(c.lotLookup('timeline-lots', 3)).toBeNull();
     expect(c.lotLookup('timeline-lots', -1)).toBeNull();
-    expect(c.lotLookup(solid(A), 0)).toBeNull();
-    expect(c.lookup('timeline-lots', 0)).toBeNull();
+    expect(c.lotLookup('timeline-bars', 0)).toBeNull();
     // Record 2 is a mark: it wins a press over a surveyed building; the flat looks give way.
     expect([0, 1, 2].map((i) => c.lotWinsOverBuildings(i))).toEqual([false, false, true]);
     const ring = squareLot([-122.42, 37.77], 10);
