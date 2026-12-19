@@ -38,8 +38,9 @@
           stacked slabs.</li>
         <li>Any building whose fit fails a stated check falls back to today's prisms, with a named
           reason in an audit file.</li>
-        <li>Generated housing is meshed to the same standard: closed, no buried faces, parts that
-          start at their own base, and pitched roofs where the type has them.</li>
+        <li>Generated housing is drawn to the same standard: the simulation's cells accept a ready
+          closed mesh per project, so the massing work's meshes are drawn in the same batches as
+          every other building.</li>
         <li>Heights are stored above each building's own ground, with that ground kept beside the
           mesh, so topography can lift buildings later without a new reconstruction.</li>
       </ul>
@@ -93,14 +94,22 @@
       <li><strong>The point cloud.</strong> The full 2023 USGS cloud is cached locally (59 GB, 60
         to 480 points per m²). It has no building class: buildings share class 1 with trees and
         cars.</li>
-      <li><strong>Vertex layout.</strong> 12 bytes: int16 x and y in the tile's 4096 extent, uint16
-        z in decimetres, uint16 lot index, int8 normal ×3, uint8 gradient. Per-lot state is one
-        texel per lot.</li>
+      <li><strong>Vertex layout.</strong> 12 bytes: int16 x and y in the tile's extent (read per
+        tile; 4096 today, about 0.24 m at z15), uint16 z in decimetres, uint16 lot index local to
+        the tile part, int8 normal ×3, uint8 gradient. Per-lot state is one texel per lot in the
+        registry; a lookup built from the part's lot table maps the local index to it.</li>
       <li><strong>Headroom.</strong> The whole city is 11.5 M triangles today. Twice that held 120
         Hz on the M5 Pro; four times reached p95 17.1 ms.</li>
-      <li><strong>Generated buildings.</strong> Parts are extruded from the ground whatever their
-        <code>baseM</code>, so a setback upper band is a full-height prism buried in the lower
-        one (<code>src/lib/map/mesh/sim-build.ts</code>).</li>
+      <li><strong>Generated buildings.</strong> The generator's <code>baseM</code> is dropped
+        before the mesher, which extrudes every part from the ground, so a setback upper band is
+        a full-height prism buried in the lower one
+        (<code>src/lib/map/mesh/sim-build.ts</code>).</li>
+      <li><strong>The massing work</strong> (#218, <code>docs/dev/massing-judge.md</code>,
+        "Meshes" and "What the map round needs"). <code>massing/mesh/make.ts</code> already makes
+        the closed surface of a union of prisms, each from its own base, in plain TypeScript
+        (median 0.35 ms a building). Its next round puts a generator in the simulation that
+        gives a mesh, not parts, and it has asked the mesh layer for meshes passed from the
+        simulation's worker and drawn many at a time.</li>
     </ul>
     <section id="sec-prior">
       <h3>Prior work this builds on</h3>
@@ -222,8 +231,10 @@
           </tr>
         </tbody>
       </table>
-      <p>The prisms method alone, for every building, is the parity stage: the same shapes as
-        today, as closed solids.</p>
+      <p>Parts win: a building with trusted parts keeps them even when it is sliced, and the area
+        its parts do not cover gets what <code>boxes</code> gives it today. The prisms method
+        alone, for every building, is the parity stage: the same shapes as today, as closed
+        solids.</p>
     </section>
 
     <section id="sec-roof-fit">
@@ -274,8 +285,7 @@
         <li><strong>Step or slope.</strong> Two consecutive outlines are joined by a slope when
           their plan areas differ by less than a threshold and one contains the other; otherwise
           a flat ledge. The threshold is tuned on the named towers below.</li>
-        <li><strong>Top.</strong> Flat at the highest outline, unless the building has trusted
-          parts for a crown or spire.</li>
+        <li><strong>Top.</strong> Flat at the highest outline.</li>
         <li><strong>Check.</strong> Plan-area error by height against the LiDAR, the measure the
           boxes doc already quotes (Salesforce: 250 m² today, bar 350 m²). A loft is kept only
           when it beats the terraces on that measure.</li>
@@ -323,10 +333,24 @@
       <p>A tile holds, for its parts of at most 65,535 lots:</p>
       <ul>
         <li>the vertex buffer in the layer's 12-byte layout, ready to upload, and the indices;</li>
-        <li>the lot table: each lot's parcel id (or none), and per building piece its ground
-          height and lowest ground height in metres, which nothing reads yet;</li>
-        <li>a format version.</li>
+        <li>the lot table, in the part's local order: everything the layer's <code>TileLot</code>
+          holds today (key, parcel id, centre, height, height source, box count), so picking,
+          tooltips and cards are unchanged, and per building piece its ground height and lowest
+          ground height in metres, which nothing reads yet;</li>
+        <li>its extent and a format version.</li>
       </ul>
+      <aside data-kind="decision"><strong>Decision (writer's call)</strong> A piece is never cut
+        at a tile edge. It is stored whole in the one tile that holds its centre, and may reach
+        past that tile's edge (int16 has the room), so every piece stays closed. A z14 tile holds
+        exactly its four z15 tiles' pieces. Both zooms use a ground step of about 0.12 m (extent
+        8192 at z15, 16384 at z14), half today's, because today's step is the size of the roof
+        errors this work is meant to show. "Closed" and "inside its lot" are checked after this
+        rounding. A piece on no lot is keyed by its building's id and an ordinal, not by a
+        feature index.</aside>
+      <p>New work the builder should expect here: a byte-deterministic writer for a PMTiles
+        archive of non-MVT tiles (the repository only writes PMTiles through tippecanoe), and a
+        tile worker that opens two archives. The <code>pmtiles</code> reader already returns
+        inflated bytes for any tile type through the browser's own gzip.</p>
       <p>Flat normals per face. The gradient byte keeps today's meaning on walls and is full on
         roofs. Whether lofted walls get smooth normals is the builder's call, by eye.</p>
     </section>
@@ -349,18 +373,23 @@
 
     <section id="sec-generated">
       <h3>Generated housing</h3>
-      <p>Generated buildings are made in the browser at run time, so they are meshed there, by
-        the sim mesher, in plain TypeScript.</p>
+      <p>Generated buildings are made in the browser at run time. The massing work makes their
+        meshes; this design makes the mesh layer able to draw them.</p>
+      <aside data-kind="decision"><strong>Decision (writer's call)</strong> The simulation's
+        cells accept a ready triangle mesh per project (positions in metres about an anchor,
+        flat normals, indices), beside today's parts. The cell packs it into its own vertex
+        buffer with the project's slot, so a thousand generated buildings are still a few draws.
+        This is what the massing work asked the layer for, and it replaces an earlier draft in
+        which this design wrote its own union mesher for parts.</aside>
       <ul>
-        <li>A part runs from its own <code>baseM</code> to its <code>topM</code>.</li>
-        <li>A part's roof is drawn only where no part stands on it, and no wall is drawn inside
-          another part. The result is a closed shell, which the ghost pass shows cleanly.</li>
-        <li>A part may carry a roof form (flat, gable, hip, shed) with a ridge direction. Which
-          types and compositions get which form is the massing work's to say; this design gives
-          the mesher the ability and gives low-rise types a gable or hip by a simple stated rule
-          until the massing branch supplies better.</li>
-        <li>The row-write and re-mesh diff, the upload budget and the stepped hand-over are
-          unchanged.</li>
+        <li>Parts stay as they are for the present generator, until the massing round replaces
+          it.</li>
+        <li>The mesh must be closed and z-up from the ground, so the ghost, floor cut, pulse and
+          rise passes behave as for parts.</li>
+        <li>The row-write and re-mesh diff, the upload budget and the stepped hand-over apply to
+          a meshed project as to a parts one.</li>
+        <li>Sloped roofs on generated buildings are the massing work's to add; nothing here
+          stands in their way.</li>
       </ul>
     </section>
 
@@ -382,7 +411,9 @@
           fixed cameras, before and after: Salesforce and its neighbours, a Sunset block, a Noe
           Valley rowhouse block, a Mission block with false fronts, Sutro, Oracle Park, 345
           California, and the worst ten fitted buildings by error that still passed.</li>
-        <li><strong>The fixture.</strong> The mini fixture gains a building for each method.</li>
+        <li><strong>The fixture.</strong> The mini fixture gains a building for each method and
+          commits its solids artifact, as it commits the boxes artifact, so no test runs
+          roofer.</li>
       </ul>
     </section>
   </section>
@@ -397,7 +428,8 @@
       <li><strong>Fitted roofs.</strong> Roofer, the point stream, the acceptance checks, the
         report.</li>
       <li><strong>Lofted towers.</strong></li>
-      <li><strong>Generated housing.</strong> Independent of 2 and 3; it can run beside them.</li>
+      <li><strong>Meshes in simulation cells.</strong> Independent of 1 to 3; it can run beside
+        them, and first if the massing round is ready for it.</li>
     </ol>
     <aside data-kind="decision"><strong>Decision (writer's call)</strong> Imagery is a separate
       design after these. Its two uses are a tree mask from the near-infrared band of the 2022
@@ -445,5 +477,8 @@
     <aside data-kind="question"><strong>Question</strong> Keeping <code>buildings.pmtiles</code>
       whole (27 MB) beside the mesh tiles for this round, at the cost of shipping the z14 and z15
       prisms twice. Acceptable?</aside>
+    <aside data-kind="question"><strong>Question</strong> Generated housing: this design only
+      makes the layer draw ready meshes and leaves the shapes, sloped roofs included, to the
+      massing work. Is that the split you want?</aside>
   </section>
 </article>
