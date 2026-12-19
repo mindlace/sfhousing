@@ -28,6 +28,16 @@ export type LayoutStage = 'volume' | 'pieces' | 'mixed';
 /** How many more candidates are seated after the pick, looking for one inside the range. */
 export const EXTRA_TRIES = 3;
 
+/** A fit step, `peak` (the start moved by the fit's own peak) or `none` (nothing moved). */
+export type DescribedStep = FitStep | 'peak' | 'none';
+
+/** The steps a fit is described by: never empty (`LayoutDescription.fitted`). */
+export function describedSteps(fit: Fitted, seatedM2: number): DescribedStep[] {
+  const steps: DescribedStep[] = [...(fit.startM2 !== seatedM2 ? ['peak' as const] : [])];
+  steps.push(...fit.steps);
+  return steps.length ? steps : ['none'];
+}
+
 export interface LayoutDescription {
   stage: LayoutStage;
   source: string;
@@ -38,11 +48,17 @@ export interface LayoutDescription {
   swaps: string[];
   /** Ids of library buildings a part was borrowed from. */
   borrowed: string[];
-  /** False when the kept build is a candidate as seated; else what the fit of the pick did. */
-  fitted: false | { steps: FitStep[]; spent: boolean; outOfBuilds: boolean };
   /**
-   * The floor (whole stories over the built ground) wanted and built, the floor per home built
-   * and the range of floor per home used (the library's for the band, as the guard reads it).
+   * False when the kept build is a candidate as seated; else what the fit of the pick did, at
+   * least one step: `peak` first when the fit's peak (taken at the aim) lowered fewer parts than
+   * the seat's and so moved its start (`startM2`, the floor before any step), then the fit's own
+   * steps; `none` alone when nothing moved the floor (the fit is then spent).
+   */
+  fitted: false | { steps: DescribedStep[]; startM2: number; spent: boolean; outOfBuilds: boolean };
+  /**
+   * The floor wanted (whole stories, `floorWanted`) and built (as the guard reads it: each
+   * column's area times its top over STORY_M), the floor per home built and the range of floor
+   * per home used (the library's for the band of the floor built).
    */
   floor: {
     wantedM2: number;
@@ -224,7 +240,12 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     borrowed,
     fitted: seated
       ? false
-      : { steps: fitted.steps, spent: fitted.spent, outOfBuilds: fitted.outOfBuilds },
+      : {
+          steps: describedSteps(fitted, pickSeated!.floorM2),
+          startM2: fitted.startM2,
+          spent: fitted.spent,
+          outOfBuilds: fitted.outOfBuilds
+        },
     floor: {
       wantedM2: wanted,
       builtM2: fitted.floorM2,

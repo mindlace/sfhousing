@@ -24,7 +24,7 @@ const PINNED: Record<string, { version: number; digest: string }[]> = {
   ],
   'layout-volume': [
     { version: 1, digest: '83688aaad69016cffd0cbdad63c3b340a709d5ce65ba02495dd2828c34d7b2f1' },
-    { version: 2, digest: 'd3e81973960aa9822501fbd35ce9f5ff2ad0aba55db3deee35d86c0aea7dce61' }
+    { version: 2, digest: '55c793ae9892465ed9a9997e4354e92d3a38053669a90427fc719dfa82417a56' }
   ]
 };
 
@@ -65,11 +65,12 @@ describe('strategy versions', () => {
     expect(runsDirName('abc', 'def', 0, 0)).toBe('abc-def-0-g0');
   });
 
-  // None of the 12 sample lots borrows a part, and none keeps a second source: these two cases
-  // do, so a change to either moves a pin. A is hand-built (the small corner fixture, fold 0, 40
-  // homes, seed 1: it borrows a part from Z183001, seats four sources none inside the range, and
-  // fits the pick, ending spent); B is the fold's hidden copy lot Z214001, whose pick as seated
-  // is outside the range and whose second source as seated is inside.
+  // None of the 12 sample lots borrows a part or keeps a second source (4715012 keeps its third):
+  // these two cases do, so a change to either moves a pin. A is hand-built (the small corner
+  // fixture, fold 0, 40 homes, seed 1: it borrows a part from Z183001, seats four sources none
+  // inside the range, and fits the pick, its own peak and the stories step taking it inside); B
+  // is the fold's hidden copy lot Z214001, whose pick as seated is outside the range and whose
+  // second source as seated is inside.
   it('pins layout-volume where it borrows and where it keeps a second source', () => {
     const layoutVolume = STRATEGIES.find((s) => s.id === 'layout-volume')!;
     const meshHash = (mesh: { positions: Float32Array; indices: Uint16Array | Uint32Array }) =>
@@ -105,7 +106,7 @@ describe('strategy versions', () => {
       mirror: false,
       tried: 4,
       borrowed: ['Z183001'],
-      fitted: { steps: ['stories'], spent: true },
+      fitted: { steps: ['peak', 'stories'], spent: false },
       sources: ['Z216001', 'Z183001'],
       mesh: '5b142fa887976651'
     });

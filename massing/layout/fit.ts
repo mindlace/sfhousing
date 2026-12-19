@@ -1,5 +1,4 @@
 import type { Ring } from '../geom/frame';
-import { storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
 import {
   area,
@@ -42,7 +41,7 @@ import type {
 
 /**
  * Fitting a layout to a range of floor on a lot: its parts lowered to the peak, then changed in a
- * fixed order, stories first, until its floor (whole stories over the built ground, as the
+ * fixed order, stories first, until its floor (each column's area times its top over STORY_M, as the
  * builder's result and the judge count it) is inside the range, aiming at the bound nearest the
  * floor it started at. The layout is built as it is read: sides chosen by `resolveSide` with the
  * source side's length, a part deeper than the lot clipped by the builder.
@@ -50,9 +49,10 @@ import type {
 
 export type FitStep = 'stories' | 'lengths' | 'repeats' | 'add-part';
 /**
- * Growing runs this order. `stories` (every part's story count scaled together) runs first both
- * ways; cutting then runs the ground steps reversed (add-part, repeats, lengths). No step deepens
- * a part toward the rear yard (the controller's ruling).
+ * Growing runs this order. Cutting runs stories, add-part, repeats, lengths: `stories` (every
+ * part's story count scaled together) first both ways, then the ground steps reversed; cutting
+ * add-part takes nothing off (a fit adds parts only while growing and never takes off a source's
+ * part). No step deepens a part toward the rear yard (the controller's ruling).
  */
 export const FIT_ORDER: readonly FitStep[] = ['stories', 'lengths', 'repeats', 'add-part'];
 /**
@@ -100,6 +100,8 @@ export interface Fitted {
   /** Each step that changed something, in the order taken. */
   steps: FitStep[];
   floorM2: number;
+  /** The floor of the first build (the parts lowered to the peak), before any step. */
+  startM2: number;
   range: FloorRange;
   /** The bound of the range nearest the floor the fit started at; that floor when inside. */
   aimM2: number;
@@ -127,7 +129,7 @@ export interface FitOptions extends BuildOptions {
 const STRETCHED: readonly PartKind[] = ['street-bar', 'rear-bar', 'side-wing'];
 /** A built column's polygon that an opening by this erases (under 1.5 m wide) is a sliver (m). */
 export const SLIVER_OPENING_M = 0.75;
-/** Kinds added, in this order; cutting takes off only what this fit added. */
+/** Kinds added, in this order. */
 const ADDED: readonly PartKind[] = ['rear-bar', 'side-wing', 'tower'];
 /** Halving toward a change too far stops when its two ends are this near (of the whole). */
 const FAR_AMOUNT = 1 / 32;
@@ -291,9 +293,12 @@ export function fitLimitsFor(
   };
 }
 
-/** Floor in whole stories over the built ground (columns: the taller part keeps shared ground). */
+/**
+ * Floor as the judge's guard reads it (`floorAreaM2` of a massing): each column's area times its
+ * top over STORY_M, the roof allowance in (columns: the taller part keeps shared ground).
+ */
 const floorOfColumns = (columns: readonly { rings: Ring[]; topM: number }[]): number =>
-  columns.reduce((sum, c) => sum + area(c.rings) * storiesOf(c.topM), 0);
+  columns.reduce((sum, c) => sum + (area(c.rings) * c.topM) / STORY_M, 0);
 
 const isBand = (part: LayoutPart): part is BandPart => 'fromShare' in part;
 const middle = ([low, high]: [number, number]): number => (low + high) / 2;
@@ -482,6 +487,7 @@ export function fitHomes(
     return out;
   });
   let state = evaluate(clampedParts ? { ...layout, parts: clamped } : layout, clampedParts > 0);
+  const startM2 = state.floorM2;
   /** The bound nearest the floor as seated; every step settles toward it. */
   const aimM2 = state.floorM2 < low ? low : state.floorM2 > high ? high : state.floorM2;
   /** How far a floor is outside the range (0 inside). */
@@ -535,12 +541,17 @@ export function fitHomes(
       const amount = (from + to) / 2;
       const next = evaluate(at(amount));
       const far = tooFar(next);
+      // inside the range is taken at once, even when a floor outside came nearer the aim
+      if (!far && isClose(next.floorM2)) {
+        best = next;
+        break;
+      }
       if (!far && Math.abs(next.floorM2 - aimM2) < Math.abs(best.floorM2 - aimM2)) best = next;
-      if (!far && isClose(next.floorM2)) break;
       if (far || floorPasses(next.floorM2)) [to, floorTo, toFar] = [amount, next.floorM2, far];
       else [from, floorFrom] = [amount, next.floorM2];
     }
-    if (Math.abs(best.floorM2 - aimM2) >= Math.abs(state.floorM2 - aimM2)) return false;
+    if (!isClose(best.floorM2) && Math.abs(best.floorM2 - aimM2) >= Math.abs(state.floorM2 - aimM2))
+      return false;
     return take(best);
   };
 
@@ -651,8 +662,12 @@ export function fitHomes(
     for (let round = 0; round < STORY_SCALE_ROUNDS; round++) {
       const factor = Math.sqrt(least * most);
       const next = at(factor);
+      // inside the range is taken at once, even when a floor outside came nearer the aim
+      if (isClose(next.floorM2)) {
+        best = next;
+        break;
+      }
       if (Math.abs(next.floorM2 - aimM2) < Math.abs(best.floorM2 - aimM2)) best = next;
-      if (isClose(next.floorM2)) break;
       if (next.floorM2 < aimM2) least = factor;
       else most = factor;
     }
@@ -767,8 +782,6 @@ export function fitHomes(
     return changed;
   };
 
-  /** The indices of the parts this fit added, in the order added; cutting takes off only these. */
-  const added: number[] = [];
   const topOf = (part: LayoutPart): number =>
     (part.kind === 'base' ? 0 : Math.max(0, part.fromStory - 1)) + part.stories;
   const newStories = (kind: PartKind, below: number): number | null => {
@@ -904,25 +917,13 @@ export function fitHomes(
         if (![...there].every((other) => limits.seenTogether.has(pairKey(other, kind)))) continue;
         const next = placers[kind]();
         if (!next || next.floorM2 <= state.floorM2 + NO_CHANGE_M2) continue;
-        const index = state.layout.parts.length;
-        if (!take(next)) continue;
-        added.push(index);
-        return true;
+        if (take(next)) return true;
       }
       return false;
     }
-    // cutting: the last part this fit added goes; never a part of the source
-    const index = added[added.length - 1];
-    if (index === undefined) return false;
-    const parts = state.layout.parts;
-    if (parts.some((p, k) => k !== index && 'on' in p && p.on === index)) return false;
-    const kept = parts
-      .filter((_, k) => k !== index)
-      .map((p) => ('on' in p && p.on !== null && p.on > index ? { ...p, on: p.on - 1 } : p));
-    const next = evaluate(withParts(kept));
-    if (next.floorM2 < low || next.floorM2 >= state.floorM2) return false;
-    added.pop();
-    return take(next);
+    // cutting takes nothing off: parts are added only while growing, and a cut back after an
+    // added part runs only the steps before it; a source's part is never taken off
+    return false;
   };
 
   const run: Record<FitStep, (growing: boolean) => boolean> = {
@@ -971,6 +972,7 @@ export function fitHomes(
     built: state.built,
     steps,
     floorM2: state.floorM2,
+    startM2,
     range,
     aimM2,
     spent: stopped || !isClose(state.floorM2),

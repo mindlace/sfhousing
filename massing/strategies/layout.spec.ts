@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fnv1a32 } from '../../src/lib/generator/seed';
-import { storiesOf } from '../geom/grid';
-import { solidsToMassing } from '../geom/massing';
-import { area } from '../geom/rings';
-import { homesWanted } from '../judge/fitted';
+import { floorAreaM2, solidsToMassing } from '../geom/massing';
+import { homesWanted, outsideFloorPerHomeRange } from '../judge/fitted';
 import { foldsOf, type Fold } from '../judge/folds';
 import { buildLayout, volumeColumns, type Built } from '../layout/build';
 import type { BandPart, Layout, LayoutPart } from '../layout/types';
+import { storiesOf } from '../geom/grid';
+import { area } from '../geom/rings';
 import { meshSolids } from '../mesh/flatten';
-import type { RealBuilding } from '../population/types';
+import { bandOf, type RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
 import { cornerLot, lotOf, rowLot, SAMPLE_IDS, sampleWithCopies } from '../test/fixtures';
 import {
@@ -117,12 +117,16 @@ describe('the layout-volume strategy', () => {
         floor.perHomeM2 >= floor.perHomeLowM2 && floor.perHomeM2 <= floor.perHomeHighM2;
       expect(inside || (d.fitted !== false && d.fitted.spent)).toBe(true);
       expect(floor.perHomeM2).toBeCloseTo(floor.builtM2 / input.homes, 9);
-      // whole stories over the ground, as the fit and the judge count (floorAreaM2 is continuous)
-      const flat = solidsToMassing(meshSolids(out.mesh!, b.lot)).columns.reduce(
-        (sum, c) => sum + area(c.rings) * storiesOf(c.topM),
-        0
-      );
+      // the floor the guard reads: floorAreaM2 of the flattened mesh, within the flattening's error
+      const flat = floorAreaM2(solidsToMassing(meshSolids(out.mesh!, b.lot)));
       expect(Math.abs(flat / floor.builtM2 - 1)).toBeLessThan(0.02);
+      // and the guard's own test on it agrees with the strategy's choice
+      const outside = outsideFloorPerHomeRange(
+        flat / input.homes,
+        bandOf(flat),
+        input.library.floorPerHomeBands
+      );
+      if (d.fitted === false) expect(outside).toBe(false);
     }
   });
 
@@ -255,5 +259,58 @@ describe('the range fit', () => {
     expect(d.floor.builtM2).toBeLessThanOrEqual(range.highM2);
     expect(d.floor.wantedM2).toBeGreaterThan(range.lowM2 * 1.3);
     expect(d.floor.builtM2 - range.lowM2).toBeLessThan(d.floor.wantedM2 - d.floor.builtM2);
+  });
+
+  it('names at least one step for every fit, the peak when it alone lifted the start', () => {
+    let fits = 0;
+    for (const { input, d } of runs) {
+      if (d.fitted === false) continue;
+      fits++;
+      expect(d.fitted.steps.length).toBeGreaterThan(0);
+      if (d.fitted.steps[0] === 'peak') {
+        const seats = seatsOf(input);
+        expect(d.fitted.startM2).not.toBe(seats[0].seated.floorM2);
+      }
+      if (d.fitted.steps.includes('none')) {
+        expect(d.fitted.steps).toEqual(['none']);
+        expect(d.fitted.spent).toBe(true);
+      }
+    }
+    expect(fits).toBeGreaterThan(0);
+  });
+
+  it('keeps no seated build inside by whole stories but outside by the floor the guard reads', () => {
+    const input = inputFor('4715012');
+    const { order, kept } = candidateOrder(input)!;
+    const lot = labelSides(input.lot);
+    const bands = input.library.floorPerHomeBands;
+    const seated = order.map((c) => placeCandidate(c, kept, input, lot, null));
+    const whole = (f: (typeof seated)[0]) =>
+      volumeColumns(f.built.prisms).reduce((t, c) => t + area(c.rings) * storiesOf(c.topM), 0);
+    // the first two are inside by whole stories, outside by the continuous floor; the third inside
+    expect(seated.slice(0, 2).map((f) => insideRange(whole(f), input.homes, bands))).toEqual([
+      true,
+      true
+    ]);
+    expect(seated.slice(0, 3).map((f) => insideRange(f.floorM2, input.homes, bands))).toEqual([
+      false,
+      false,
+      true
+    ]);
+    const d = layoutVolume.run(input)!.description as LayoutDescription;
+    expect(d.tried).toBe(3);
+    expect(d.fitted).toBe(false);
+    expect(d.source).toBe(order[2].source.id);
+  });
+
+  it("names the peak when the fit's own peak alone lifts the start inside the range", () => {
+    const input = inputFor('6582031');
+    const d = layoutVolume.run(input)!.description as LayoutDescription;
+    expect(d.fitted).toEqual(expect.objectContaining({ steps: ['peak'], spent: false }));
+    if (d.fitted === false) return;
+    const seats = seatsOf(input);
+    expect(seats.some((x) => x.inside)).toBe(false);
+    expect(d.fitted.startM2).not.toBe(seats[0].seated.floorM2);
+    expect(d.floor.builtM2).toBe(d.fitted.startM2);
   });
 });

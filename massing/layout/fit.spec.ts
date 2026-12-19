@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Ring } from '../geom/frame';
-import { storiesOf } from '../geom/grid';
+import { ROOF_ALLOWANCE_M, storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
 import { area, inflate, intersect, union } from '../geom/rings';
 import { foldsOf, type Fold } from '../judge/folds';
@@ -73,9 +73,18 @@ const around = (wantedM2: number): FloorRange => ({
   highM2: wantedM2 * (1 + FIT_CLOSE)
 });
 const inside = (f: Fitted) => f.floorM2 >= f.range.lowM2 && f.floorM2 <= f.range.highM2;
-/** Floor in whole stories, as the builder's result and the judge count it. */
-const storied = (columns: readonly { rings: Ring[]; topM: number }[]): number =>
-  columns.reduce((sum, c) => sum + area(c.rings) * storiesOf(c.topM), 0);
+/** Floor as the guard counts it: each column's area times its top over STORY_M. */
+const continuous = (columns: readonly { rings: Ring[]; topM: number }[]): number =>
+  columns.reduce((sum, c) => sum + (area(c.rings) * c.topM) / STORY_M, 0);
+/** Floor of ground `areaM2` built `stories` high, as the guard counts it (the roof allowance in). */
+const floorOf = (areaM2: number, stories: number): number =>
+  (areaM2 * (stories * STORY_M + ROOF_ALLOWANCE_M)) / STORY_M;
+/** A real building's floor as the builder puts it back: whole stories and the roof allowance. */
+const asBuilt = (columns: readonly { rings: Ring[]; topM: number }[]): number =>
+  columns.reduce((sum, c) => {
+    const stories = storiesOf(c.topM);
+    return sum + (stories ? floorOf(area(c.rings), stories) : 0);
+  }, 0);
 
 describe('fitHomes', () => {
   it('fixes the order: stories scaled first, then the ground, no rear-yard step', () => {
@@ -152,14 +161,15 @@ describe('fitHomes', () => {
       steps: [{ stories: 1, outline: [[square(0, 1, 10, 14)]] }]
     };
     const layout = { ...rowHouse, parts: [stepped], source: undefined };
-    // 76 m² at 3 stories and 30.4 at 1: 258.4; twice that is 6 and 2
-    const f = fitHomes(layout, row, around(2 * 258.4), limits({ peakStories: 10 }), {
+    // 76 m² at 3 stories and 30.4 at 1: wanted, 6 and 2
+    const doubled = floorOf(76, 6) + floorOf(30.4, 2);
+    const f = fitHomes(layout, row, around(doubled), limits({ peakStories: 10 }), {
       mirror: false
     });
     expect(f.steps).toEqual(['stories']);
     expect(barOf(f).stories).toBe(6);
     expect(barOf(f).steps![0].stories).toBe(2);
-    const low = fitHomes(layout, row, around(76), limits(), { mirror: false });
+    const low = fitHomes(layout, row, around(floorOf(106.4, 1)), limits(), { mirror: false });
     expect(barOf(low).stories).toBe(1);
     expect(barOf(low).steps![0].stories).toBe(1);
   });
@@ -303,7 +313,7 @@ describe('fitHomes', () => {
 
   it('lowers parts above the peak before the first step', () => {
     const tall = { ...rowHouse, parts: [{ ...(rowHouse.parts[0] as BandPart), stories: 8 }] };
-    const f = fitHomes(tall, row, around(7.6 * 14 * 5), limits(), { mirror: false });
+    const f = fitHomes(tall, row, around(floorOf(7.6 * 14, 5)), limits(), { mirror: false });
     expect(barOf(f).stories).toBe(5);
     expect(f.clampedParts).toBe(1);
     expect(f.steps).toEqual([]);
@@ -311,14 +321,16 @@ describe('fitHomes', () => {
 
   it('takes no step when the floor starts inside the range, and seats a layout as built', () => {
     const asIs = buildLayout(rowHouse, row, { mirror: false });
-    const f = fitHomes(rowHouse, row, { lowM2: 300, highM2: 330 }, limits(), { mirror: false });
+    const f = fitHomes(rowHouse, row, { lowM2: 350, highM2: 370 }, limits(), { mirror: false });
     expect(f.steps).toEqual([]);
     expect(f.builds).toBe(1);
     expect(f.layout).toBe(rowHouse);
     expect(f.built.prisms).toEqual(asIs.prisms);
     const seated = seatLayout(rowHouse, row, limits(), { mirror: false });
     expect(seated.steps).toEqual([]);
-    expect(seated.floorM2).toBeCloseTo(319.2, 6);
+    // as the guard counts it: each column's area times its top over STORY_M (the roof allowance in)
+    expect(seated.floorM2).toBeCloseTo((7.6 * 14 * (3 * STORY_M + ROOF_ALLOWANCE_M)) / STORY_M, 6);
+    expect(seated.floorM2).toBeCloseTo(continuous(volumeColumns(asIs.prisms)), 9);
     expect(seated.spent).toBe(false);
   });
 
@@ -336,17 +348,17 @@ describe('fitHomes', () => {
     });
     // as it is: a 1 m strip of the bar stands behind the block, and nothing is dropped
     const asIs = buildLayout(layout, row, { mirror: false });
-    const kept = fitHomes(layout, row, around(storied(volumeColumns(asIs.prisms))), fixed, {
+    const kept = fitHomes(layout, row, around(continuous(volumeColumns(asIs.prisms))), fixed, {
       mirror: false
     });
     expect(kept.steps).toEqual([]);
     expect(kept.slivers).toBe(0);
     expect(kept.built.prisms).toEqual(asIs.prisms);
     // a story more on both: the strip is dropped
-    const f = fitHomes(layout, row, around(610), fixed, { mirror: false });
+    const f = fitHomes(layout, row, around(floorOf(7.6 * 13, 6)), fixed, { mirror: false });
     expect(f.steps).toEqual(['stories']);
     expect(f.slivers).toBe(1);
-    expect(f.floorM2).toBeCloseTo(7.6 * 13 * 6, 0);
+    expect(f.floorM2).toBeCloseTo(floorOf(7.6 * 13, 6), 0);
   });
 
   it('drops a sliver only from the parts at least as tall as its column', () => {
@@ -367,7 +379,7 @@ describe('fitHomes', () => {
       }
     });
     // a story more on the bar: the 1 m strip at 7 stories goes, the bar under it stays whole
-    const f = fitHomes(layout, row, around(7.6 * 14 * 4), fixed, { mirror: false });
+    const f = fitHomes(layout, row, around(floorOf(7.6 * 14, 4)), fixed, { mirror: false });
     expect(f.steps).toEqual(['stories']);
     expect(f.slivers).toBe(1);
     expect(area(union(...f.built.prisms.map((p) => p.rings)))).toBeCloseTo(7.6 * 14, 0);
@@ -386,20 +398,20 @@ describe('fitHomes', () => {
       depthM: 3,
       outline: undefined,
       steps: undefined,
+      stories: 1,
       repeat: { count: 2, gapM: 3 }
     };
     const layout = { ...rowHouse, parts: [wing], source: undefined };
     const ranges = limits().ranges;
-    // at the peak the stories cannot grow
+    // one story at a peak of one: the stories can move neither way
     const fixed = limits({
-      peakStories: 3,
-      ranges: { ...ranges, 'side-wing': range([3, 3.05], [3, 3], [3, 3]) }
+      peakStories: 1,
+      ranges: { ...ranges, 'side-wing': range([3, 3.05], [3, 3], [1, 1]) }
     });
-    const copy = 3 * 3 * 3.05;
+    const copy = floorOf(3 * 3.05, 1);
     const grown = fitHomes(layout, row, around(copy * 5), fixed, { mirror: false });
     expect(grown.steps).toEqual(['repeats']);
     expect(barOf(grown).repeat!.copies).toHaveLength(5);
-    // four copies at 3 stories: two stories on five copies is further from the range
     const cut = fitHomes(grown.layout, row, around(copy * 4), fixed, { mirror: false });
     expect(cut.steps).toEqual(['repeats']);
     expect(barOf(cut).repeat!.copies).toHaveLength(4);
@@ -495,7 +507,7 @@ describe('the cost of a fit', () => {
 
   it('takes copies off by halving', () => {
     const layout = { ...rowHouse, parts: [copies(12)], source: undefined };
-    const perStory = 30.5 * 0.05 * 3;
+    const perStory = floorOf(30.5 * 0.05 * 3, 1);
     // twelve copies at one story are still over: then six copies are kept
     const f = fitHomes(layout, row, around(perStory * 6), fixed, { mirror: false });
     expect(f.steps).toEqual(['stories', 'repeats']);
@@ -535,7 +547,7 @@ describe('on the sample, with a fold library', () => {
       const fold = folds.find((f) => f.hidden.some((b) => b.id === id))!;
       const b = fold.hidden.find((x) => x.id === id)!;
       const lot = labelSides(b.lot);
-      const wanted = storied(b.massing.columns);
+      const wanted = asBuilt(b.massing.columns);
       // the peak refit gives at the building's own floor: no part is above it
       const lim = fitLimitsFor(fold.library, b.band, lot, peakOf(b, wanted));
       const f = fitHomes(layoutOf(b), lot, around(wanted), lim, { mirror: false });
