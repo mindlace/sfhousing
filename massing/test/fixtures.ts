@@ -409,16 +409,17 @@ export const lightWellMassing = (): Massing =>
     [0, 4]
   ]);
 
-/** The box with a square column of `areaM2` rising `riseStories` above its roof, at its middle. */
+/**
+ * The box with a square column of `areaM2` rising `riseStories` above its roof, at its middle.
+ * Columns are disjoint: the box's column has a hole where the part stands.
+ */
 export const onRoof = (areaM2: number, riseStories: number): Massing => {
   const half = Math.sqrt(areaM2) / 2;
+  const part = rect(5.5 - half, 6 - half, 5.5 + half, 6 + half);
   return {
     columns: [
-      { rings: [rect(0, 0, 11, 12)], topM: FIXTURE_STORIES_M },
-      {
-        rings: [rect(5.5 - half, 6 - half, 5.5 + half, 6 + half)],
-        topM: (3 + riseStories) * STORY_M
-      }
+      { rings: [rect(0, 0, 11, 12), [...part].reverse()], topM: FIXTURE_STORIES_M },
+      { rings: [part], topM: (3 + riseStories) * STORY_M }
     ]
   };
 };

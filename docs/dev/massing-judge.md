@@ -382,7 +382,7 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 - **A feature** is a plane with planes on both sides, both behind it (a projection) or both in front of it (a recess); its depth is the smaller offset. A boundary between planes is a feature of kind 'jog' (width 0, depth the step). `isFlair`: a projection or recess 1 to 6 m wide and 0.3 to 2 m deep.
 - **A strict bay** (`isStrictBay`) is the research's: a projection or a recess 1.5 to 5 m wide and 0.5 to 2 m deep. A strict recess counts, as it did in the research's table, so figures stay comparable with it.
 - **An edge jog** (`isEdgeJog`) is a boundary of kind 'jog' with a step of 0.3 to 2 m.
-- **A small roof part** (`roofParts`, `isSmallRoofPart`) is a column under 40 m² that rises one or two stories (`storiesOf`) above the lower column it shares most edge with, and shares 40% or more of its perimeter with lower columns.
+- **A small roof part** (`roofParts`, `isSmallRoofPart`) is a column under 40 m² that rises one or two stories (`storiesOf`) above the lower column it shares most edge with, and shares 40% or more of its perimeter with lower columns (a Massing's columns are disjoint, so a part stands on a column with a hole where it stands).
 
 A known limit: a V-notch with splayed (45°) sides is counted by edge jogs, not as a street feature, because each ramp is a plane of its own; the finder is kept as the research had it so the re-measured table stays comparable.
 
