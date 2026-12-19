@@ -2,13 +2,13 @@ import type { Prism } from '../layout/build';
 import type { Ring } from '../geom/frame';
 import { STORY_M, type Solid } from '../geom/massing';
 import { area, intersect, region, union } from '../geom/rings';
+import { MESH_TOLERANCE_M } from '../mesh/make';
 import type { ModelMesh } from '../mesh/types';
 import { courtBuilding } from './fixtures';
 
-/** Positions closer than this are one point: the mesh's vertices carry one normal each. */
-const WELD_M = 1e-3;
+/** Positions closer than the mesh's tolerance are one point: each face has vertices of its own. */
 const key = (x: number, y: number, z: number): string =>
-  `${Math.round(x / WELD_M)},${Math.round(y / WELD_M)},${Math.round(z / WELD_M)}`;
+  [x, y, z].map((v) => Math.round(v / MESH_TOLERANCE_M)).join(',');
 
 /** The mesh's triangles as welded corner keys and positions. */
 function trianglesOf(mesh: ModelMesh): { keys: string[]; at: number[][] }[] {
@@ -39,6 +39,23 @@ export function openEdges(mesh: ModelMesh): number {
   return [...uses.values()].filter((n) => n !== 2).length;
 }
 
+/**
+ * The edges with more triangles running one way along them than the other (welded by position):
+ * 0 for a mesh with no gap, even where two solids touch along a line and an edge has four uses.
+ */
+export function unmatchedEdges(mesh: ModelMesh): number {
+  const uses = new Map<string, [number, number]>();
+  for (const { keys } of trianglesOf(mesh))
+    for (let c = 0; c < 3; c++) {
+      const a = keys[c];
+      const b = keys[(c + 1) % 3];
+      const counts = uses.get(a < b ? `${a}|${b}` : `${b}|${a}`) ?? [0, 0];
+      counts[a < b ? 0 : 1]++;
+      uses.set(a < b ? `${a}|${b}` : `${b}|${a}`, counts);
+    }
+  return [...uses.values()].filter(([forward, back]) => forward !== back).length;
+}
+
 /** Pairs of triangles on one plane that overlap in more than 1 cm². */
 export function coplanarOverlaps(mesh: ModelMesh): number {
   const planes = new Map<string, { flat: Ring; box: number[] }[]>();
@@ -58,7 +75,8 @@ export function coplanarOverlaps(mesh: ModelMesh): number {
     const sign = lead < 0 ? -1 : 1;
     const unit = n.map((v) => (sign * v) / length);
     const offset = unit[0] * a[0] + unit[1] * a[1] + unit[2] * a[2];
-    const planeKey = `${unit.map((v) => Math.round(v * 1000)).join(',')}|${Math.round(offset * 100)}`;
+    const normalKey = unit.map((v) => Math.round(v * 1000)).join(',');
+    const planeKey = `${normalKey}|${Math.round(offset * 100)}`;
     // project along the dominant axis
     const drop = unit.map(Math.abs).indexOf(Math.max(...unit.map(Math.abs)));
     const keep = [0, 1, 2].filter((k) => k !== drop);

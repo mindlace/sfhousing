@@ -1,8 +1,49 @@
 import { describe, expect, it } from 'vitest';
+import type { Ring } from '../geom/frame';
 import type { Prism } from '../layout/build';
-import { courtPrisms, coplanarOverlaps, openEdges } from '../test/mesh-checks';
+import rings from '../test/mesh-rings.json';
+import { courtPrisms, coplanarOverlaps, openEdges, unmatchedEdges } from '../test/mesh-checks';
 import { lotOf, rect, rowLot } from '../test/fixtures';
-import { meshOfPrisms, toLotFrame, toModelSpace, triangleCount } from './make';
+import { rngFor } from '../lib/rng';
+import {
+  earcutTriangles,
+  meshOfPrisms,
+  meshOfPrismsChecked,
+  meshOfPrismsUsing,
+  MeshWeldError,
+  MESH_TOLERANCE_M,
+  toLotFrame,
+  toModelSpace,
+  triangleCount
+} from './make';
+
+/** Fixture outlines whose meshes keep a gap; the maker reports it, and the list may only shrink. */
+const KNOWN_OPEN = ['8711013 real', '3751170 layout', '7321001 layout'];
+
+/** Building 1113014's flattened form: corners 1 to 2 cm apart in a ring that hung the maker. */
+const HANGING_RING: Ring = [
+  [19.259, 1.197],
+  [19.234, 6.025],
+  [21.017, 6.032],
+  [20.989, 11.858],
+  [19.202, 11.851],
+  [19.2, 12.274],
+  [13, 12.315],
+  [10.015, 12.333],
+  [2.016, 12.388],
+  [1.591, 12.378],
+  [1.712, 7.639],
+  [2.303, 6.006],
+  [2.303, 5.998],
+  [2.311, 3.065],
+  [2.327, 3.049],
+  [3.624, 1.855],
+  [3.652, 1.831],
+  [3.674, 1.831],
+  [3.697, 1.829],
+  [11.853, 1.723],
+  [11.853, 1.172]
+];
 
 describe('meshOfPrisms', () => {
   it('makes a closed mesh of a court building with no face on another', () => {
@@ -64,6 +105,87 @@ describe('meshOfPrisms', () => {
     // the court building: 50 x 60 less the 26 x 36 court, 15.5 m high
     expect(volume).toBeCloseTo((50 * 60 - 26 * 36) * 15.5, 0);
   });
+
+  it('returns for a ring with corners a centimetre apart, closed', () => {
+    const mesh = meshOfPrisms([{ rings: [HANGING_RING], bottomM: 0, topM: 7.4, partIndex: 0 }]);
+    expect(openEdges(mesh)).toBe(0);
+    expect(coplanarOverlaps(mesh)).toBe(0);
+  }, 20000);
+
+  it('closes prisms whose edges run a few millimetres apart', () => {
+    const rng = rngFor('mesh', 'jitter');
+    for (let k = 0; k < 40; k++) {
+      const jitter = (): number => (rng() - 0.5) * 2 * 0.009;
+      const base: Prism = { rings: [rect(0, 0, 20, 12)], bottomM: 0, topM: 9.3, partIndex: 0 };
+      const next: Prism = {
+        rings: [rect(jitter(), 0, 10 + jitter(), 12 + jitter())],
+        bottomM: 0,
+        topM: 15.5,
+        partIndex: 1
+      };
+      const tower: Prism = {
+        rings: [rect(2 + jitter(), 2 + jitter(), 8 + jitter(), 10 + jitter())],
+        bottomM: 15.5,
+        topM: 22.1,
+        partIndex: 2
+      };
+      const mesh = meshOfPrisms([base, next, tower]);
+      expect(openEdges(mesh), `case ${k}`).toBe(0);
+      expect(coplanarOverlaps(mesh), `case ${k}`).toBe(0);
+    }
+  });
+
+  it('closes a mesh triangulated by the fallback', () => {
+    const mesh = meshOfPrismsUsing(courtPrisms(), { triangulator: earcutTriangles });
+    expect(openEdges(mesh)).toBe(0);
+    expect(coplanarOverlaps(mesh)).toBe(0);
+    expect(mesh.indices.length).toBeGreaterThan(0);
+  });
+
+  it('triangulates a polygon with a hole by the fallback to its own area', () => {
+    const triangles = earcutTriangles([rect(0, 0, 10, 10), rect(3, 3, 6, 6).reverse()]);
+    const total = triangles.reduce(
+      (sum, [a, b, c]) =>
+        sum + Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2,
+      0
+    );
+    expect(total).toBeCloseTo(91, 6);
+  });
+
+  it('names the failure when welding runs past its bound', () => {
+    const box: Prism = { rings: [rect(0, 1, 10, 12)], bottomM: 0, topM: 9.3, partIndex: 0 };
+    const bay: Prism = { rings: [rect(3, 0, 5, 1)], bottomM: 3.1, topM: 9.3, partIndex: 1 };
+    expect(() => meshOfPrismsUsing([box, bay], { maxSplits: 1 })).toThrow(MeshWeldError);
+  });
+
+  it('keeps one tolerance for corners, edges and the soundness check', () => {
+    expect(MESH_TOLERANCE_M).toBe(0.005);
+  });
+
+  it('reports the edges it leaves open as the soundness check counts them', () => {
+    const court = meshOfPrismsChecked(courtPrisms());
+    expect(court.open).toBe(0);
+    expect(court.pinched).toBe(0);
+    const touching = meshOfPrismsChecked([
+      { rings: [rect(0, 0, 5, 5)], bottomM: 0, topM: 9.3, partIndex: 0 },
+      { rings: [rect(5, 5, 10, 10)], bottomM: 0, topM: 9.3, partIndex: 1 }
+    ]);
+    expect(touching.open).toBe(0);
+    expect(touching.pinched).toBeGreaterThan(0);
+    expect(unmatchedEdges(touching.mesh)).toBe(0);
+  });
+
+  it('closes real outlines, those that hung the maker and those that were left open', () => {
+    const prismsOf = (entry: (typeof rings)[number]): Prism[] => entry.prisms as Prism[];
+    const stillOpen: string[] = [];
+    for (const entry of rings) {
+      const made = meshOfPrismsChecked(prismsOf(entry));
+      expect(unmatchedEdges(made.mesh), `${entry.id} ${entry.kind}`).toBe(made.open);
+      if (made.open > 0) stillOpen.push(`${entry.id} ${entry.kind}`);
+    }
+    // of 30, the maker closes all but these and says so for them
+    expect(stillOpen.filter((id) => !KNOWN_OPEN.includes(id))).toEqual([]);
+  }, 60000);
 
   it('is empty for no prisms', () => {
     const mesh = meshOfPrisms([]);

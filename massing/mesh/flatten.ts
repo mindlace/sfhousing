@@ -6,17 +6,20 @@ import type { Lot } from '../population/types';
 import { toLotFrame } from './make';
 import type { ModelMesh } from './types';
 
-/** A face tilted up by less than this share of the vertical counts as upward (about 78° of slope). */
+/** A face whose normal's z is above this counts as upward (a slope under about 78°). */
 const UPWARD_NORMAL_Z = 0.2;
-/** Face heights closer than this are one roof. */
+/**
+ * Roofs within this of the highest of a run stand at that highest: a 4 cm step is raised, not
+ * averaged.
+ */
 const HEIGHT_TOLERANCE_M = 0.05;
 const CRUMB_M2 = 0.01;
 
 /**
  * The mesh as the plain form's solids: the highest surface over each point, down to the ground.
  * A builder's call: the faces that look up (normal z above 0.2, by their winding) are the roofs;
- * each stands at the mean height of its corners, heights within 0.05 m are one roof, and each
- * point takes the highest roof over it. So an overhang or a bay is solid down to the ground, an
+ * each stands at the mean height of its corners; roofs within 0.05 m of the highest of a run
+ * stand at that highest (raised, not averaged); and each point takes the highest roof over it. So an overhang or a bay is solid down to the ground, an
  * arch or an open ground floor is solid, and a court open to the sky stays open. Walls and
  * undersides are not read.
  */
