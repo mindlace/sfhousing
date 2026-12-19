@@ -33,6 +33,11 @@ beforeAll(() => {
   folds = foldsOf(sampleWithCopies());
 });
 
+// each strategy's digest over the sample lots is made in a hook of its own, then read by its pin
+const digests = new Map<string, string>();
+for (const s of STRATEGIES)
+  beforeAll(() => void digests.set(s.id, sampleDigest(s, folds, SAMPLE_IDS)));
+
 describe('strategy versions', () => {
   it('lists the strategies in the report order', () => {
     expect(STRATEGIES.map((s) => s.id)).toEqual([
@@ -56,7 +61,7 @@ describe('strategy versions', () => {
   it.each(STRATEGIES.map((s) => [s.id, s] as const))('pins %s at its version', (id, s) => {
     const last = PINNED[id].at(-1)!;
     expect(s.version).toBe(last.version);
-    expect(sampleDigest(s, folds, SAMPLE_IDS)).toBe(last.digest);
+    expect(digests.get(id)).toBe(last.digest);
   });
 
   it('names run files by version, and one-group runs by group', () => {

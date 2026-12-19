@@ -107,22 +107,27 @@ const bandAuc = (score: StrategyScore, band: number): number => {
 const copyLike: Strategy = oracle;
 
 describe('scoring on one group', () => {
+  let one: StrategyScore;
+  let all: StrategyScore;
+  let allRun: StrategyRun;
+  beforeAll(() => {
+    one = scoreRun(pop, runStrategy(pop, copyLike, 0, { groups: [0] }));
+    allRun = runStrategy(pop, copyLike, 0);
+    all = scoreRun(pop, allRun);
+  });
+
   it('scores a one-group run on its own group', () => {
-    const s = scoreRun(pop, runStrategy(pop, copyLike, 0, { groups: [0] }));
-    expect(s.groups).toEqual([0]);
-    expect(new Set(s.rows.map((r) => groupOf(byId.get(r.id)!.lot.block)))).toEqual(new Set([0]));
-    expect(scoreRun(pop, runStrategy(pop, copyLike, 0)).groups).toEqual([0, 1, 2, 3, 4]);
+    expect(one.groups).toEqual([0]);
+    expect(new Set(one.rows.map((r) => groupOf(byId.get(r.id)!.lot.block)))).toEqual(new Set([0]));
+    expect(all.groups).toEqual([0, 1, 2, 3, 4]);
   });
 
   it('reads a run file with no groups as all five', () => {
-    const run = runStrategy(pop, copyLike, 0);
-    const old = { ...run, groups: undefined } as unknown as StrategyRun;
+    const old = { ...allRun, groups: undefined } as unknown as StrategyRun;
     expect(scoreRun(pop, old).groups).toEqual([0, 1, 2, 3, 4]);
   });
 
   it('refuses to compare or report scores of different groups', () => {
-    const one = scoreRun(pop, runStrategy(pop, copyLike, 0, { groups: [0] }));
-    const all = scoreRun(pop, runStrategy(pop, copyLike, 0));
     expect(() => compare(one, all)).toThrow(/groups/);
     expect(() => reportMarkdown([one, all], pop)).toThrow(/groups/);
     expect(() => reportMarkdown([one], pop, realControl(pop, { groups: [0] }))).not.toThrow();
@@ -150,9 +155,14 @@ const tenLots = new Set(
 );
 
 describe('a lot given nothing', () => {
+  let given: StrategyScore;
+  let gaveUp: StrategyScore;
+  beforeAll(() => {
+    given = scoreRun(pop, runStrategy(pop, copyLike, 0));
+    gaveUp = scoreRun(pop, runStrategy(pop, nothingOn(copyLike, tenLots), 0));
+  });
+
   it('scores a lot given nothing as told apart for certain', () => {
-    const given = scoreRun(pop, runStrategy(pop, copyLike, 0));
-    const gaveUp = scoreRun(pop, runStrategy(pop, nothingOn(copyLike, tenLots), 0));
     const marked = gaveUp.rows.flatMap((r, i) => (r.nothing ? [i] : []));
     expect(marked).toHaveLength(10);
     expect(marked.every((i) => gaveUp.scores[i] === NOTHING_SCORE)).toBe(true);
@@ -164,15 +174,13 @@ describe('a lot given nothing', () => {
   });
 
   it('scores a run with a building on every lot exactly as before', () => {
-    const run = runStrategy(pop, copyLike, 0);
-    const viaRun = scoreRun(pop, run);
+    const viaRun = given;
     const viaRows = scoreRows(pop, viaRun.rows, { strategy: 'copy-like' });
     expect(Array.from(viaRun.scores)).toEqual(Array.from(viaRows.scores));
     expect(viaRun.rows.some((r) => r.nothing)).toBe(false);
   });
 
   it('leaves marked rows out of variety, odd, sameness and giveaways', () => {
-    const gaveUp = scoreRun(pop, runStrategy(pop, nothingOn(copyLike, tenLots), 0));
     const withoutThem = scoreRows(
       pop,
       gaveUp.rows.filter((r) => !r.nothing),
@@ -404,7 +412,7 @@ describe('scoreRun', () => {
     expect(scoreRun(pop, slabRun)).toEqual(slabScore);
   });
 
-  it('counts sameness over pairs of one side, of one fold, within 200 m', () => {
+  describe('sameness over pairs of one side, of one fold, within 200 m', () => {
     // every simulated building is one of two far apart: a pair is a near copy when both are
     // the same one; each lot a little larger than the one before, so no two real buildings are
     // alike and the near-copy distance is above zero
@@ -418,29 +426,42 @@ describe('scoreRun', () => {
     };
     const kind = new Map<string, boolean>();
     const rows: JudgeRow[] = [];
-    for (const fold of foldsFor(distinct)) {
-      const { scaler, nearCopy } = fold.library;
-      const bySize = [...fold.hidden].sort((a, b) => a.floorAreaM2 - b.floorAreaM2);
-      const [first, second] = [bySize[0], bySize[bySize.length - 1]].map((b) =>
-        measureVector(measureReal(b, fold.library.floorPerHome))
-      );
-      const [firstNear, secondNear] = [bySize[0], bySize[bySize.length - 1]].map((b) =>
-        measureVector(measureReal(b, fold.library.floorPerHome), DISTANCE_MEASURES)
-      );
-      expect(nearCopy.distance).toBeGreaterThan(0);
-      expect(distanceBetween(firstNear, secondNear, scaler)).toBeGreaterThanOrEqual(
-        nearCopy.distance
-      );
-      const hidden = new Set(fold.hidden.map((b) => b.id));
-      for (const row of realRows(distinct).filter((r) => hidden.has(r.id))) {
-        // by side of the city and by fold, so other folds' pairs and farther ones differ
-        const b = distinct.buildings.find((building) => building.id === row.id)!;
-        const isFirst = b.lot.centre7131[0] < 600 !== (b.group % 2 === 0);
-        kind.set(row.id, isFirst);
-        rows.push(row, { ...row, label: 1, x: isFirst ? first : second });
+    let score: StrategyScore;
+    let oneKind: StrategyScore;
+    beforeAll(() => {
+      const distinctRows = realRows(distinct);
+      for (const fold of foldsFor(distinct)) {
+        const { scaler, nearCopy } = fold.library;
+        const bySize = [...fold.hidden].sort((a, b) => a.floorAreaM2 - b.floorAreaM2);
+        const [first, second] = [bySize[0], bySize[bySize.length - 1]].map((b) =>
+          measureVector(measureReal(b, fold.library.floorPerHome))
+        );
+        const [firstNear, secondNear] = [bySize[0], bySize[bySize.length - 1]].map((b) =>
+          measureVector(measureReal(b, fold.library.floorPerHome), DISTANCE_MEASURES)
+        );
+        expect(nearCopy.distance).toBeGreaterThan(0);
+        expect(distanceBetween(firstNear, secondNear, scaler)).toBeGreaterThanOrEqual(
+          nearCopy.distance
+        );
+        const hidden = new Set(fold.hidden.map((b) => b.id));
+        for (const row of distinctRows.filter((r) => hidden.has(r.id))) {
+          // by side of the city and by fold, so other folds' pairs and farther ones differ
+          const b = distinct.buildings.find((building) => building.id === row.id)!;
+          const isFirst = b.lot.centre7131[0] < 600 !== (b.group % 2 === 0);
+          kind.set(row.id, isFirst);
+          rows.push(row, { ...row, label: 1, x: isFirst ? first : second });
+        }
       }
-    }
-    const score = scoreRows(distinct, rows, { strategy: 'two kinds' });
+      score = scoreRows(distinct, rows, { strategy: 'two kinds' });
+      // one kind only: every pair is a near copy in every draw
+      oneKind = scoreRows(
+        distinct,
+        rows.map((row) =>
+          row.label === 1 ? { ...row, x: rows.find((r) => r.label === 1)!.x } : row
+        ),
+        { strategy: 'one kind' }
+      );
+    });
     const share = (radius: number, sameFold: boolean): number => {
       let pairs = 0;
       let near = 0;
@@ -456,28 +477,28 @@ describe('scoreRun', () => {
         }
       return near / pairs;
     };
-    expect(score.sameness.simulated.estimate).toBeCloseTo(share(200, true), 12);
-    // the judge's own interval over blocks, around the share: the two kinds are mixed in blocks
-    const { low, high, skipped } = score.sameness.simulated;
-    expect(low).toBeLessThan(share(200, true));
-    expect(high).toBeGreaterThan(share(200, true));
-    expect(skipped).toBe(0);
-    // one kind only: every pair is a near copy in every draw, so the interval is 1 to 1
-    const oneKind = scoreRows(
-      distinct,
-      rows.map((row) =>
-        row.label === 1 ? { ...row, x: rows.find((r) => r.label === 1)!.x } : row
-      ),
-      { strategy: 'one kind' }
-    );
-    expect(oneKind.sameness.simulated).toEqual({ estimate: 1, low: 1, high: 1, skipped: 0 });
-    // the real side is the same in both runs: its interval too
-    expect(oneKind.sameness.real).toEqual(score.sameness.real);
-    expect(score.sameness.real.low).toBeLessThanOrEqual(score.sameness.real.estimate);
-    expect(score.sameness.real.high).toBeGreaterThanOrEqual(score.sameness.real.estimate);
-    // the rules matter on this population: other folds' pairs or a wider radius would differ
-    expect(Math.abs(share(200, false) - share(200, true))).toBeGreaterThan(0.01);
-    expect(Math.abs(share(400, true) - share(200, true))).toBeGreaterThan(0.01);
+
+    it('counts sameness over pairs of one side, of one fold, within 200 m', () => {
+      expect(score.sameness.simulated.estimate).toBeCloseTo(share(200, true), 12);
+      // the judge's own interval over blocks, around the share: the two kinds are mixed in blocks
+      const { low, high, skipped } = score.sameness.simulated;
+      expect(low).toBeLessThan(share(200, true));
+      expect(high).toBeGreaterThan(share(200, true));
+      expect(skipped).toBe(0);
+    });
+
+    it('reads 1 to 1 when every simulated building is one kind, the real side unchanged', () => {
+      expect(oneKind.sameness.simulated).toEqual({ estimate: 1, low: 1, high: 1, skipped: 0 });
+      // the real side is the same in both runs: its interval too
+      expect(oneKind.sameness.real).toEqual(score.sameness.real);
+      expect(score.sameness.real.low).toBeLessThanOrEqual(score.sameness.real.estimate);
+      expect(score.sameness.real.high).toBeGreaterThanOrEqual(score.sameness.real.estimate);
+    });
+
+    it('is moved by the rules: other folds’ pairs or a wider radius would differ', () => {
+      expect(Math.abs(share(200, false) - share(200, true))).toBeGreaterThan(0.01);
+      expect(Math.abs(share(400, true) - share(200, true))).toBeGreaterThan(0.01);
+    });
   });
 
   it('tells apart by era', () => {

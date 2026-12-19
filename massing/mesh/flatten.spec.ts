@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { cleanSolids } from '../geom/clean';
 import { simplifyToDetail, solidsToMassing, type Solid } from '../geom/massing';
 import { MEASURES, measureVector } from '../measures/registry';
@@ -79,8 +79,9 @@ describe('meshSolids', () => {
 describe('real outlines', () => {
   const buildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
 
-  it('closes the mesh of each sample building and flattens it to its floor within 0.5%', () => {
-    for (const b of buildings) {
+  // one test to a sample building
+  for (const b of buildings)
+    it(`closes the mesh of ${b.id} and flattens it to its floor within 0.5%`, () => {
       const columns = volumeColumns(
         buildLayout(layoutOf(b), sidesOfSource(b), { mirror: false }).prisms
       );
@@ -92,8 +93,7 @@ describe('real outlines', () => {
       const want = floorOf(cleanSolids(prismsToSolids(columns), b.lot.rings));
       const got = floorOf(meshSolids(toModelSpace(mesh, b.lot), b.lot));
       expect(Math.abs(got / want - 1), b.id).toBeLessThan(0.005);
-    }
-  });
+    });
 });
 
 describe('what the judge measures', () => {
@@ -109,8 +109,10 @@ describe('what the judge measures', () => {
     measureVector(measureBuilding(simplifyToDetail(solidsToMassing(solids)), lot, 10));
 
   function expectSameMeasures(want: Solid[], got: Solid[], lot: Lot, label: string): void {
-    const a = vectorOf(want, lot);
-    const b = vectorOf(got, lot);
+    expectSameVectors(vectorOf(want, lot), vectorOf(got, lot), label);
+  }
+
+  function expectSameVectors(a: Float64Array, b: Float64Array, label: string): void {
     MEASURES.forEach((m, k) => {
       if (COUNTS.includes(m.id)) expect(b[k], `${label} ${m.id}`).toBe(a[k]);
       else if (OUTLINE_SENSITIVE.includes(m.id))
@@ -134,14 +136,21 @@ describe('what the judge measures', () => {
     expectSameMeasures(want, got, lot, 'two heights');
   });
 
-  it('gives each sample building the measures of its solids', () => {
-    for (const b of buildings) {
-      const columns = volumeColumns(
-        buildLayout(layoutOf(b), sidesOfSource(b), { mirror: false }).prisms
-      );
-      const want = cleanSolids(prismsToSolids(columns), b.lot.rings);
-      const got = meshSolids(toModelSpace(meshOfPrisms(columns), b.lot), b.lot);
-      expectSameMeasures(want, got, b.lot, b.id);
-    }
-  });
+  // each sample building's two measurings are made in a hook of its own
+  for (const b of buildings)
+    describe(`sample building ${b.id}`, () => {
+      let want: Float64Array;
+      let got: Float64Array;
+      beforeAll(() => {
+        const columns = volumeColumns(
+          buildLayout(layoutOf(b), sidesOfSource(b), { mirror: false }).prisms
+        );
+        want = vectorOf(cleanSolids(prismsToSolids(columns), b.lot.rings), b.lot);
+        got = vectorOf(meshSolids(toModelSpace(meshOfPrisms(columns), b.lot), b.lot), b.lot);
+      });
+
+      it('gets the measures of its solids', () => {
+        expectSameVectors(want, got, b.id);
+      });
+    });
 });

@@ -286,13 +286,15 @@ describe('the folds and the leak rule', () => {
     }
   });
 
-  it('lets layout-volume name only library buildings of its fold', () => {
-    const run = runStrategy(pop, layoutVolume, 0);
-    for (const fold of folds) {
+  // one test to a fold: each runs layout-volume on that fold's lots alone
+  for (const group of [0, 1, 2, 3, 4])
+    it(`lets layout-volume name only library buildings of its fold ${group}`, () => {
+      const run = runStrategy(pop, layoutVolume, 0, { groups: [group] });
+      const fold = folds[group];
+      expect(run.lots).toHaveLength(fold.hidden.length);
       for (const b of fold.hidden) {
         const lot = run.lots.find((l) => l.lotId === b.id)!;
         expect(lot.output!.sources.every((id) => fold.library.ids.has(id))).toBe(true);
       }
-    }
-  });
+    });
 });
