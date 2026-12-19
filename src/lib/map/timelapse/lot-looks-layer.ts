@@ -42,7 +42,7 @@ const TAG_CHARS = '+\u22120123456789,';
  * them win without z-fighting. luma's WebGL device passes `depthBias` and `depthBiasSlopeScale`
  * to polygonOffset's factor and units in that order; equal values make the order moot.
  */
-const FLOOR_DEPTH_BIAS = 2;
+export const FLOOR_DEPTH_BIAS = 2;
 
 type Accessor<T> = (o: unknown, info: { index: number }) => T;
 

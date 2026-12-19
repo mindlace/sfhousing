@@ -1,5 +1,6 @@
 import { meshTile } from './build';
-import type { FromWorker, TileMeshData, TileRef, ToWorker } from './types';
+import { meshLooks, meshSimCell } from './sim-build';
+import type { FromWorker, LooksMesh, SimCellMesh, TileMeshData, TileRef, ToWorker } from './types';
 
 export interface TileSource {
   getZxy(
@@ -11,9 +12,15 @@ export interface TileSource {
 }
 
 /** Every part's vertex and index buffers, for postMessage's transfer list. */
-export function transferables(mesh: TileMeshData | null): Transferable[] {
+export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | null): Transferable[] {
   if (!mesh) return [];
-  return mesh.parts.flatMap((p) => [p.vertices, p.indices.buffer]);
+  if ('parts' in mesh)
+    return mesh.parts.flatMap((p) =>
+      'records' in p
+        ? [p.vertices, p.indices.buffer, p.records.buffer]
+        : [p.vertices, p.indices.buffer]
+    );
+  return [mesh.vertices, mesh.indices.buffer];
 }
 
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
@@ -64,6 +71,16 @@ export function createWorkerCore(
         return;
       case 'tile':
         return tile(m);
+      case 'simCell': {
+        const mesh = meshSimCell(m.cell);
+        post({ type: 'simCell', mesh }, transferables(mesh));
+        return;
+      }
+      case 'looks': {
+        const mesh = meshLooks(m.looks);
+        post({ type: 'looks', mesh }, transferables(mesh));
+        return;
+      }
     }
   };
 }

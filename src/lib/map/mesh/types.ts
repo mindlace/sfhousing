@@ -1,4 +1,5 @@
 import type { ParcelId } from '$lib/data/parcel';
+import type { CellFrame } from './sim-frame';
 
 /** Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; int8×3 normal; uint8 gradient. */
 export const STRIDE = 12;
@@ -60,8 +61,61 @@ export type ToWorker =
   | { type: 'init'; url: string }
   | ({ type: 'tile' } & TileRef)
   | ({ type: 'cancel' } & TileRef)
-  | { type: 'retry' };
+  | { type: 'retry' }
+  | { type: 'simCell'; cell: SimCellInput }
+  | { type: 'looks'; looks: LooksInput };
 
 export type FromWorker =
   | ({ type: 'tile'; mesh: TileMeshData | null } & TileRef)
-  | ({ type: 'error'; message: string } & TileRef);
+  | ({ type: 'error'; message: string } & TileRef)
+  | { type: 'simCell'; mesh: SimCellMesh }
+  | { type: 'looks'; mesh: LooksMesh };
+
+/** Bytes per sim (and look) vertex; see sim-build.ts for the layout. */
+export const SIM_STRIDE = 20;
+
+export interface SimCellInput {
+  key: string;
+  seq: number;
+  positions: Float64Array;
+  startIndices: Uint32Array;
+  partTopM: Float32Array;
+  partSlot: Uint32Array;
+  partAppearance: Uint8Array;
+  partTypology: Uint8Array;
+  partRevision: Uint16Array;
+}
+
+export interface SimCellMesh {
+  key: string;
+  seq: number;
+  frame: CellFrame;
+  vertices: ArrayBuffer;
+  indices: Uint16Array | Uint32Array;
+  triangles: number;
+}
+
+export interface LooksInput {
+  seq: number;
+  /** The moved records' rings, lng/lat, closed. */
+  positions: Float64Array;
+  startIndices: Uint32Array;
+  /** Per ring: the record's global index, look kind, baseM and topM. */
+  record: Uint32Array;
+  kind: Uint8Array;
+  baseM: Float32Array;
+  topM: Float32Array;
+}
+
+export interface LooksPart {
+  frame: CellFrame;
+  vertices: ArrayBuffer;
+  indices: Uint16Array | Uint32Array;
+  /** Part-local record index → global record. */
+  records: Uint32Array;
+}
+
+export interface LooksMesh {
+  seq: number;
+  parts: LooksPart[];
+}

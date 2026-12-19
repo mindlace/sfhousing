@@ -22,7 +22,8 @@ const PERMIT_STAGES = STAGE_ORDER.map((s, j) => (TINT_GROUP[s] === 'permit' ? j 
 );
 const PERMIT_ISSUED = STAGE_ORDER.indexOf('permitIssued');
 const CONSTRUCTION = STAGE_ORDER.indexOf('construction');
-const TALL_GROUND = new Set(
+/** Typology indices whose ground floor is the taller one (podium, midrise, tower). */
+export const TALL_GROUND = new Set(
   (['podium', 'midrise', 'tower'] as const).map((t) => TYPOLOGY_ORDER.indexOf(t))
 );
 
