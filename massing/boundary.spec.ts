@@ -9,7 +9,7 @@ const filesUnder = (roots: string[]): string[] => roots.flatMap(tsFilesUnder);
 
 const importsOf = (rel: string, text?: string): string[] => importsOfIn(repoRoot, rel, text);
 
-const FROM_SRC_DIRS = ['src/lib/generator', 'src/lib/sim/choice'];
+const FROM_SRC_DIRS = ['src/lib/generator', 'src/lib/sim/choice', 'src/lib/solids'];
 const FROM_SRC_FILES = ['src/lib/data/parcel.ts', 'src/lib/plan/types.ts'];
 const FROM_PIPELINE_FILES = [
   'pipeline/lib/duck.ts',
