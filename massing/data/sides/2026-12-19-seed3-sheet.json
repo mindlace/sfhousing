@@ -1,0 +1,666 @@
+{
+  "made": "2026-12-19",
+  "seed": 3,
+  "rules": {
+    "sideTurnDeg": 50,
+    "cornerWindowM": 8,
+    "rearFacingDeg": 45,
+    "rearFallbackDeg": 70,
+    "gapPieceM": 2,
+    "streetRunM": 2,
+    "throughFrontageM": 5,
+    "wallJogM": 3,
+    "rearStepDeg": 80,
+    "kinkM": 0.25,
+    "minEdgeM": 0.05
+  },
+  "labelsDigest": "2af3d0cd3105c861d0a7b901f73a0a09affe4f173b0edb68a902fb8c3db2ae2c",
+  "lots": [
+    {
+      "lotId": "0828027",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "3620077",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "4991192",
+      "pattern": "mid-block",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0935024",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "0213017",
+      "pattern": "mid-block",
+      "sides": [
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "3732062",
+      "pattern": "mid-block",
+      "sides": [
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "5343032",
+      "pattern": "mid-block",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0472032",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "1154049",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "6343037",
+      "pattern": "mid-block",
+      "sides": [
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0913037",
+      "pattern": "corner",
+      "sides": [
+        "side",
+        "street",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "0104027A",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "3799007",
+      "pattern": "through",
+      "sides": [
+        "side",
+        "street",
+        "street"
+      ]
+    },
+    {
+      "lotId": "6656019",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "3559002",
+      "pattern": "corner",
+      "sides": [
+        "rear",
+        "street",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "2745002",
+      "pattern": "through",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "4101037",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "street"
+      ]
+    },
+    {
+      "lotId": "6759037",
+      "pattern": "through",
+      "sides": [
+        "street",
+        "side",
+        "street",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "2715061",
+      "pattern": "through",
+      "sides": [
+        "street",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0278001",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "5825031",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "0593094",
+      "pattern": "corner",
+      "sides": [
+        "rear",
+        "street",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "6571025",
+      "pattern": "through",
+      "sides": [
+        "side",
+        "side",
+        "street",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "3749058",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "street",
+        "rear",
+        "street"
+      ]
+    },
+    {
+      "lotId": "0817024",
+      "pattern": "through",
+      "sides": [
+        "street",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0288025",
+      "pattern": "through",
+      "sides": [
+        "side",
+        "side",
+        "side",
+        "street",
+        "side",
+        "side",
+        "street",
+        "side",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "2358019",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "street"
+      ]
+    },
+    {
+      "lotId": "1598023",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "0681039",
+      "pattern": "mid-block",
+      "sides": [
+        "rear",
+        "side",
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0160031",
+      "pattern": "corner",
+      "sides": [
+        "street",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "7314001",
+      "pattern": "through",
+      "sides": [
+        "street",
+        "street",
+        "street",
+        "street"
+      ]
+    },
+    {
+      "lotId": "1085039",
+      "pattern": "curved",
+      "sides": [
+        "street",
+        "rear",
+        "rear",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0087016",
+      "pattern": "through",
+      "sides": [
+        "street",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0499002D",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "3543025",
+      "pattern": "through",
+      "sides": [
+        "side",
+        "street",
+        "street"
+      ]
+    },
+    {
+      "lotId": "0336030",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "3753287",
+      "pattern": "mid-block",
+      "sides": [
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0331008",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "6423136",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "side",
+        "side",
+        "rear",
+        "side",
+        "rear",
+        "side",
+        "rear",
+        "side",
+        "side"
+      ]
+    },
+    {
+      "lotId": "3735065",
+      "pattern": "mid-block",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "rear",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "7331225",
+      "pattern": "fallback",
+      "sides": [
+        "rear",
+        "rear",
+        "rear",
+        "rear",
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "8706003",
+      "pattern": "mid-block",
+      "sides": [
+        "street",
+        "side",
+        "side",
+        "side",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "4591C606",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "8711020",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "side",
+        "street",
+        "side",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "8711028",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "4591C605",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "4991251",
+      "pattern": "curved",
+      "sides": [
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "7331060",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "7331241",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "7331237",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "street",
+        "side",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "5825030",
+      "pattern": "fallback",
+      "sides": [
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "2854009",
+      "pattern": "curved",
+      "sides": [
+        "side",
+        "side",
+        "rear",
+        "side",
+        "street",
+        "side"
+      ]
+    },
+    {
+      "lotId": "0331018",
+      "pattern": "mid-block",
+      "sides": [
+        "side",
+        "side",
+        "side",
+        "side",
+        "side",
+        "side",
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "8803001",
+      "pattern": "fallback",
+      "sides": [
+        "side",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "7295023",
+      "pattern": "curved",
+      "sides": [
+        "street",
+        "side",
+        "side",
+        "rear",
+        "rear",
+        "rear",
+        "side",
+        "side"
+      ]
+    },
+    {
+      "lotId": "3773100A",
+      "pattern": "curved",
+      "sides": [
+        "rear",
+        "rear",
+        "side",
+        "street"
+      ]
+    },
+    {
+      "lotId": "2745037",
+      "pattern": "curved",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "4991249",
+      "pattern": "curved",
+      "sides": [
+        "street",
+        "side",
+        "rear",
+        "side"
+      ]
+    },
+    {
+      "lotId": "3207028",
+      "pattern": "curved",
+      "sides": [
+        "side",
+        "street",
+        "rear"
+      ]
+    },
+    {
+      "lotId": "2854011",
+      "pattern": "curved",
+      "sides": [
+        "street",
+        "rear",
+        "rear",
+        "rear",
+        "side",
+        "side",
+        "side"
+      ]
+    }
+  ]
+}
