@@ -888,6 +888,10 @@ Swaps (`layout-mixed`) were not built: version 3 met the bars they were for (var
 
 #### Version 4
 
+What the map showed: version 3's output for lot 7546102, a large lot on a curving street whose real development is rows of houses along the road, drew as one single-story slab over 99.9% of the lot. Three outputs of 4,448 were such slabs (6428008, 7336001, 7546102), all from source 7325001. The judge did not see them. The forest did not tell them apart (it gave the slab 0.536 and the real building 0.512). The floor per home was inside the range (193 m² a home in a range of 69 to 223). The footprint preference had no upper bound (the seat kept 2.94 times its source's footprint). Buildings with one height over most of their lot are common in the city (by the broad test of one story count over 80% of the lot: 539 real buildings, 553 of version 3's outputs, 648 of refit's), so the fault is the narrow case, not the broad one.
+
+The cause is the reader's: a base read with no outline was built as the lot less its set-backs, so it filled any lot. The fix is in Reading a layout and Building a layout, above: a base carries its outline unless its ground is within 5% of the lot less its set-backs (6 of 90 bases); a base with an outline never falls back to filling the lot, and its ground is held within 1.5 times its own. Over 1,680 seated builds (84 outlined bases, ten lots each, both mirrors) 279 were over 1.5 times their own ground before and none after. The own-lot ground property (0.9 to 1.1) fails on 23 of 4,448 layouts, none of them a fill.
+
 Two changes, both against the one-story slabs version 3 kept on 6428008, 7336001 and 7546102 (each from 7325001, whose base was read with no outline and so filled the lot; each kept by the footprint rule at 2.94 to 3.72 of its source's footprint):
 
 - The reader carries a base's outline unless the base is the lot less its set-backs (Reading a layout, above).
@@ -895,6 +899,54 @@ Two changes, both against the one-story slabs version 3 kept on 6428008, 7336001
 - The builder holds a base with an outline within 1.5 times its own ground on any lot, and never builds it as the lot less set-backs (Building a layout, above).
 
 The 12 sample lots give the same output as version 3 (no sample base read changes, and no sample lot seats a candidate over 1.5), so version 4's pin is a digest over the sample and then the three extra cases (`withCases`); the first case's mesh moves (its source's base outline is brought onto the side), its rule, source and floor the same; the third case (`sCurveLot`, fold 0, 60 homes, seed 1) is where version 3 kept the pick at 1.70 of its source's footprint and version 4 keeps the next, at 1.33. On the three lots version 4 keeps 7322001 (by range, 0.82 of its footprint, covering 28% of the lot), 7309001 (by footprint, 1.06, 37%) and 6428008 (by footprint, 1.36, 38%), each mostly two stories.
+
+A new guard, "one-height ground per home over the band's real maximum" (Guards, above), counts the slabs the forest did not: version 3's stored run 4, version 4 1, refit 6, real buildings 2.
+
+Scores, five groups, against version 3 and refit:
+
+| Band               | Version 4 | Version 3 | Refit |
+| ------------------ | --------: | --------: | ----: |
+| All bands          |      0.65 |      0.65 |  0.72 |
+| under 500 m²       |      0.70 |      0.70 |  0.79 |
+| 500 to 3,000 m²    |      0.70 |      0.70 |  0.77 |
+| 3,000 to 10,000 m² |      0.61 |      0.62 |  0.69 |
+| 10,000 m² or more  |      0.59 |      0.59 |  0.64 |
+| Three larger bands |      0.63 |      0.64 |  0.70 |
+| Without size       |      0.66 |      0.65 |  0.66 |
+| Variety            |      0.43 |      0.43 |  0.37 |
+
+Comparisons on five groups: refit less layout-volume 0.07 (0.05 to 0.09) overall and 0.06 (0.04 to 0.09) over the three larger bands, second ahead in both. The gap to real against real is 0.14 (0.11 to 0.17) overall and, over the three larger bands, 0.11 (0.07 to 0.15); version 3's was 0.12 and refit's 0.18.
+
+Guards, five groups (4,448 lots):
+
+| Guard                                   | Version 4 | Version 3 |  Refit |         Real |
+| --------------------------------------- | --------: | --------: | -----: | -----------: |
+| Floor per home outside                  |        29 |        28 |    591 | 158 of 1,477 |
+| Near copies                             |         2 |         2 |      4 |            5 |
+| Neighbour copies                        |        40 |        40 |     27 |          471 |
+| Staircases                              |     2,674 |     2,653 | 13,351 |       19,035 |
+| One-height ground per home over maximum |         1 |         4 |      6 |            2 |
+| Open meshes                             |        23 |        22 |      - |            - |
+| Triangles over 5,000                    |         2 |         1 |      - |            - |
+| Median ms                               |       4.0 |       4.0 |    1.0 |            - |
+| Slowest ms                              |     2,256 |     2,253 |    123 |            - |
+
+#### Against the bar, version 4
+
+- Under refit overall: met (0.65 against 0.72).
+- Under refit over the three larger bands, interval clear of zero: met (0.06, 0.04 to 0.09).
+- Not above refit in any band: met (under it in all four).
+- Variety at least refit's: met (0.43 against 0.37).
+- Copies at most refit's: met (2 against 4).
+- Cost: not met. Median 4.0 ms against 3 ms; slowest 2,256 ms against 250 ms.
+
+What the map shows now: lot 7546102 draws as bars following the curved street with open ground between (1,076 triangles, no open edges). The other three lots looked at (0129017, 1128001, 3737042) stand on their lots.
+
+Known limits:
+
+- Mirroring flips a part along its side, not about the lot: 28 of the 84 outlined bases come out under 0.9 of their own ground when mirrored on their own lot. On other lots the loss is the same mirrored or not (526 of 840 builds under 0.9 of the base's own ground unmirrored, 525 mirrored), so it is the lot's size.
+- 23 open meshes and 2 meshes over 5,000 triangles (the most 5,969).
+- A building's floor runs from about 0.55 to 1.8 times the floor its homes imply.
 
 ## Meshes
 
