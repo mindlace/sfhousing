@@ -21,7 +21,7 @@ import { openPicks } from '../pairs/server';
 import { pairsFixture, scoresOf } from '../pairs/test-runs';
 import { copyStrategy, pathControl, realControl } from './control';
 import { STRATEGIES } from '../strategies/registry';
-import type { DamageId } from './damage';
+import { DAMAGES, type DamageId } from './damage';
 
 const at = (estimate: number): Interval => ({
   estimate,
@@ -141,10 +141,13 @@ describe('the proof checks', () => {
       'fill-courts': ['coverage', 'wallPerArea', 'hullFill'],
       'level-roofs': ['wallPerArea', 'roofLevels', 'hullFill'],
       'push-front': ['builtRear', 'wallPerArea', 'hullFill'],
-      'other-lot': ['wallPerArea', 'hullFill', 'builtMiddle']
+      'other-lot': ['wallPerArea', 'hullFill', 'builtMiddle'],
+      'straighten-faces': ['streetFeatures', 'edgeJogs', 'coverage'],
+      'clear-roofs': ['smallRoofParts', 'wallPerArea', 'hullFill'],
+      'shuffle-parts': ['mirrorFit', 'wallPerArea', 'hullFill']
     };
     return Object.fromEntries(
-      (Object.keys(tops) as DamageId[]).map((id) => [
+      DAMAGES.map((id) => [
         id,
         [0, 1, 2].map((k) =>
           scoreWith({
@@ -181,6 +184,30 @@ describe('the proof checks', () => {
     const out = checkDamage(scores);
     expect(out.passed).toBe(true);
     expect(out.lines.find((l) => l.startsWith('other-lot'))).not.toMatch(/measure\)/);
+  });
+
+  it('needs every face measure in the top three for straighten-faces', () => {
+    const both = checkDamage(
+      damaged({ 'straighten-faces': { top: ['streetFeatures', 'edgeJogs', 'coverage'] } })
+    );
+    const one = checkDamage(
+      damaged({ 'straighten-faces': { top: ['streetFeatures', 'coverage', 'hullFill'] } })
+    );
+    expect(both.passed).toBe(true);
+    expect(one.passed).toBe(false);
+    expect(one.lines.join('\n')).toMatch(/edgeJogs not in the top three/);
+  });
+
+  it('needs the small-roof-part and symmetry measures in the top three', () => {
+    const roofs = checkDamage(
+      damaged({ 'clear-roofs': { top: ['wallPerArea', 'hullFill', 'coverage'] } })
+    );
+    const mirror = checkDamage(
+      damaged({ 'shuffle-parts': { top: ['wallPerArea', 'hullFill', 'coverage'] } })
+    );
+    expect(roofs.passed).toBe(false);
+    expect(mirror.passed).toBe(false);
+    expect(mirror.lines.join('\n')).toMatch(/mirrorFit not in the top three/);
   });
 
   it('fails check 3 when no measure of the kind is among the top three at share 1', () => {

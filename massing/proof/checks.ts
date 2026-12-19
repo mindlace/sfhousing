@@ -36,8 +36,13 @@ const TOP_GIVEAWAYS = 3;
 const KIND_OF: Partial<Record<DamageId, DamageKind>> = {
   'fill-courts': 'court',
   'level-roofs': 'roof',
-  'push-front': 'street'
+  'push-front': 'street',
+  'straighten-faces': 'face',
+  'clear-roofs': 'roof-part',
+  'shuffle-parts': 'symmetry'
 };
+/** For these kinds every measure of the kind must be among the top giveaways, not one. */
+const EVERY_OF_KIND: readonly DamageKind[] = ['face', 'roof-part', 'symmetry'];
 /** The checks run when none are named: check 4 needs the partner's picks, so it is asked for. */
 const DEFAULT_CHECKS = [1, 2, 3];
 /** The source the partner's picks are made on (the one source the judge runs on). */
@@ -125,7 +130,8 @@ const strictly = (values: number[], rising: boolean): boolean =>
 /**
  * Check 3: for each damage, at shares 0.25, 0.5 and 1, telling apart rises and variety falls
  * (point estimates, strictly); for courts, roofs and fronts a measure of that kind is among the
- * top three giveaways at share 1.
+ * top three giveaways at share 1, and for faces, small roof parts and symmetry every measure of
+ * that kind is.
  */
 export function checkDamage(scores: Record<DamageId, StrategyScore[]>): CheckResult {
   let passed = true;
@@ -140,7 +146,15 @@ export function checkDamage(scores: Record<DamageId, StrategyScore[]>): CheckRes
     const falls = strictly(variety, false);
     const kind = KIND_OF[id];
     const top = byShare[byShare.length - 1].giveaways.slice(0, TOP_GIVEAWAYS);
-    const tagged = top.some((g) => MEASURES.find((m) => m.id === g.measure)?.damage === kind);
+    const topIds = new Set(top.map((g) => g.measure as string));
+    const ofKind = MEASURES.filter((m) => m.damage === kind);
+    const missing =
+      kind !== undefined && EVERY_OF_KIND.includes(kind)
+        ? ofKind.filter((m) => !topIds.has(m.id)).map((m) => m.id)
+        : [];
+    const tagged =
+      kind !== undefined &&
+      (EVERY_OF_KIND.includes(kind) ? !missing.length : ofKind.some((m) => topIds.has(m.id)));
     const named = kind === undefined || tagged;
     passed &&= rises && falls && named;
     const pairs = byShare[0].rows.length / 2;
@@ -149,7 +163,8 @@ export function checkDamage(scores: Record<DamageId, StrategyScore[]>): CheckRes
         (rises ? 'rising' : 'not rising') +
         `; variety ${variety.map(two).join(', ')} ${falls ? 'falling' : 'not falling'}` +
         `; top three at 1: ${top.map((g) => `${g.measure} ${two(g.separation)}`).join(', ')}` +
-        (kind ? (tagged ? ` (a ${kind} measure)` : ` (no ${kind} measure)`) : '')
+        (kind ? (tagged ? ` (a ${kind} measure)` : ` (no ${kind} measure)`) : '') +
+        missing.map((id) => `; ${id} not in the top three`).join('')
     );
   }
   return { check: 3, passed, lines };

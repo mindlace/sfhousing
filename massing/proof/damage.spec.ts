@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { faceProfiles, isFlair, isSmallRoofPart, roofParts, footprintOf } from '../geom/faces';
 import { boxesToMassing, floorAreaM2, type Massing } from '../geom/massing';
 import { area, boundsOf, union } from '../geom/rings';
 import { foldsFor } from '../judge/run';
 import { rngFor } from '../lib/rng';
 import {
+  bayBuilding,
+  boxBuilding,
+  roofPartBuilding,
+  threeWingsBuilding,
+  threeWingsMassing,
   buildingOn,
   rect,
   cornerLot,
@@ -13,7 +19,7 @@ import {
   slab,
   syntheticPopulation
 } from '../test/fixtures';
-import { asSimulated, damage, damagedScore, DAMAGES } from './damage';
+import { asSimulated, damage, damagedScore, DAMAGES, damagesFor } from './damage';
 
 const pop = syntheticPopulation();
 const lib = foldsFor(pop)[0].library;
@@ -168,7 +174,15 @@ describe('damage', () => {
     expect(whole.tellingApart.headline.estimate).toBeGreaterThan(
       half.tellingApart.headline.estimate
     );
-    expect(DAMAGES).toEqual(['fill-courts', 'level-roofs', 'push-front', 'other-lot']);
+    expect(DAMAGES).toEqual([
+      'fill-courts',
+      'level-roofs',
+      'push-front',
+      'other-lot',
+      'straighten-faces',
+      'clear-roofs',
+      'shuffle-parts'
+    ]);
   });
 
   it('sends a spoiled building down the whole simulated path, the tidy included', () => {
@@ -181,5 +195,51 @@ describe('damage', () => {
     };
     const out = asSimulated(finned, corner.rings);
     expect(area(ground(out))).toBeCloseTo(600, 1);
+  });
+});
+
+/** The largest less the smallest gap between the rear wings' middles in x. */
+function spacingSpread(m: Massing): number {
+  const middles = m.columns
+    .flatMap((c) => c.rings.map((ring) => boundsOf([ring])))
+    .filter((b) => b.minY >= 11.5 && b.maxY > 19)
+    .map((b) => (b.minX + b.maxX) / 2)
+    .sort((p, q) => p - q);
+  const gaps = middles.slice(1).map((x, i) => x - middles[i]);
+  return Math.max(...gaps) - Math.min(...gaps);
+}
+
+describe('the damages that remove what the new measures read', () => {
+  it('straightens a bay face and leaves a plain box alone', () => {
+    const flat = damage('straighten-faces', bayBuilding(), lib, rngFor('t'))!;
+    const front = faceProfiles(footprintOf(flat), new Set(['front'])).find(
+      (f) => f.direction === 'front'
+    )!;
+    expect(front.features.filter(isFlair)).toEqual([]);
+    expect(Math.abs(floorAreaM2(flat) / floorAreaM2(bayBuilding().massing) - 1)).toBeLessThan(0.05);
+    expect(damage('straighten-faces', boxBuilding(), lib, rngFor('t'))).toBeNull();
+  });
+
+  it('clears small roof parts down to the roof under them', () => {
+    const cleared = damage('clear-roofs', roofPartBuilding(), lib, rngFor('t'))!;
+    expect(roofParts(cleared).filter(isSmallRoofPart)).toEqual([]);
+    expect(damage('clear-roofs', boxBuilding(), lib, rngFor('t'))).toBeNull();
+  });
+
+  it('moves repeated parts off their even spacing, columns staying disjoint', () => {
+    const moved = damage('shuffle-parts', threeWingsBuilding(), lib, rngFor('t'))!;
+    expect(spacingSpread(moved)).toBeGreaterThan(spacingSpread(threeWingsMassing()) + 0.5);
+    const total = moved.columns.reduce((sum, c) => sum + area(c.rings), 0);
+    expect(area(union(...moved.columns.map((c) => c.rings)))).toBeCloseTo(total, 3);
+    const again = damage('shuffle-parts', threeWingsBuilding(), lib, rngFor('other'))!;
+    expect(again).toEqual(moved);
+    expect(damage('shuffle-parts', boxBuilding(), lib, rngFor('t'))).toBeNull();
+  });
+
+  it('runs shuffle-parts only while mirrorFit is a measure', () => {
+    expect(damagesFor(['mirrorFit'])).toContain('shuffle-parts');
+    expect(damagesFor([])).not.toContain('shuffle-parts');
+    expect(damagesFor([])).toContain('straighten-faces');
+    expect(DAMAGES).toContain('clear-roofs');
   });
 });
