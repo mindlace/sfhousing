@@ -13,6 +13,7 @@ import type {
   TimelineUpdate
 } from './types';
 import type { MeshLotsLayer, MeshStats, RenderedBox } from './mesh/layer';
+import type { SimStats } from './mesh/sim-buildings';
 import type {
   ComposedLotState,
   LotControl,
@@ -39,7 +40,13 @@ export type TimelineHandleFns = Pick<
   | 'pulseBuilt'
   | 'setLotLooks'
   | 'setOverlayLayers'
->;
+> & {
+  /** SimMap's dev renderer switch (plan Tasks 9–12); without it the hook sets the parts itself. */
+  setBuildingRenderer?(r: BuildingRenderer): void;
+};
+
+/** Who draws the simulated buildings (plan Tasks 9–12; Task 13 deletes the switch). */
+export type BuildingRenderer = 'mesh' | 'deck' | 'none';
 
 /** The dev hook for trying a model on a lot (docs/dev/mesh-lots.md). */
 export interface SfhMapModels {
@@ -51,22 +58,42 @@ export interface SfhMapModels {
   remove(id: ParcelId): void;
 }
 
+/** The dev hook's stage models on the simulated buildings (SimBuildings). */
+export interface SfhSimModels {
+  /** Draws the URL's model in place of the timeline project's massing; it picks as the project. */
+  assignProject(projectId: string, url: string, placement?: ModelPlacement): Promise<ModelId>;
+  /** The URL's model on every constructing row while it constructs; null takes it off. */
+  setConstruction(url: string | null): Promise<ModelId | null>;
+}
+
 export interface SfhMapDebug {
   readonly map: MapLibreMap | null;
   /** The page's lot state; null before the map's style has loaded. */
   readonly lots: LotControl | null;
-  /** The lot's composed state (what its texel holds); null before the map's style has loaded. */
+  /**
+   * The lot's composed state (what its texel holds), with its lot day at the playhead: `view`
+   * 'cleared' and `modelHidden` when the lot days hide it on the clock's day and the sim layer set
+   * no view (as the shader composes it); null before the map's style has loaded.
+   */
   lotState(id: ParcelId): ComposedLotState | null;
-  /** Every box of every lot with a parcel in the mesh tiles drawn last frame, each lot once. */
+  /** Every box of every lot with a parcel in the mesh tiles drawn last frame, each lot once; its
+   * `view` as `lotState` gives it. */
   renderedLots(): RenderedBox[];
   meshStats(): MeshStats | null;
+  /** SimBuildings' counts; null before the map's style has loaded. */
+  simStats(): SimStats | null;
+  /**
+   * Dev renderer switch (plan Tasks 9–12): the mesh layer (the default), deck's cell layers, or
+   * neither ('none', parity's bare shots). Exactly one system draws the buildings.
+   */
+  setBuildingRenderer(r: BuildingRenderer): void;
   /** Drops every mesh tile and refetches the view. */
   reloadBuildings(): void;
   /** Parity measurement only (fog is on by default). */
   setMeshFog(on: boolean): void;
   /** bench:map only: registers `syntheticModel(triangles)`; null before the lot state exists. */
   loadSyntheticModel(triangles: number): Promise<ModelId | null>;
-  readonly models: SfhMapModels;
+  readonly models: SfhMapModels & SfhSimModels;
   snapshot(): ControllerSnapshot | null;
   readonly hiddenSize: number;
   /** Parcel ids the controller currently hides (its `hidden` mirror), sorted. */
@@ -170,8 +197,6 @@ export interface SfhMapDebug {
    * else.
    */
   lotAt(x: number, y: number): { projectId: string; parcelId: string } | null;
-  /** The demolish pump's largest lot state write count in one frame; 0 without a timeline. */
-  readonly demolishMaxFrameOps: number;
   /** Generated updates SimMap holds for a GeneratedController that does not exist yet. */
   readonly pendingGenerated: number;
 }
@@ -232,10 +257,27 @@ export function installDebug(
     },
     lotState: (id) => {
       const runtime = get().runtime;
-      return runtime ? { ...runtime.control.composed(id) } : null;
+      return runtime ? withLotDay(runtime, id) : null;
     },
-    renderedLots: () => get().mesh?.renderedBoxes() ?? [],
+    renderedLots: () => {
+      const runtime = get().runtime;
+      const boxes = get().mesh?.renderedBoxes() ?? [];
+      if (!runtime) return boxes;
+      const views = new Map<string, ComposedLotState['view']>();
+      return boxes.map((b) => {
+        let view = views.get(b.parcelId);
+        if (view === undefined)
+          views.set(b.parcelId, (view = withLotDay(runtime, b.parcelId).view));
+        return view === b.view ? b : { ...b, view };
+      });
+    },
     meshStats: () => get().mesh?.stats() ?? null,
+    simStats: () => get().runtime?.simBuildings.stats() ?? null,
+    setBuildingRenderer: (r) => {
+      if (timeline.setBuildingRenderer) return timeline.setBuildingRenderer(r);
+      get().timeline?.setDeckBuildings(r === 'deck');
+      get().mesh?.setSimVisible(r === 'mesh');
+    },
     reloadBuildings: () => get().mesh?.reload(),
     setMeshFog: (on) => get().mesh?.setFog(on),
     loadSyntheticModel: async (triangles) => {
@@ -253,9 +295,6 @@ export function installDebug(
     timelineSnapshot: () => get().timeline?.debugSnapshot() ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
     lotAt: (x, y) => lotAt(x, y),
-    get demolishMaxFrameOps() {
-      return get().timeline?.demolishMaxFrameOps ?? 0;
-    },
     get pendingGenerated() {
       return get().pendingGenerated;
     },
@@ -459,11 +498,22 @@ export function installDebug(
   };
 }
 
+/** The lot's composed state with its lot day on the sim clock's day (the shader's composition). */
+function withLotDay(runtime: LotRuntime, id: ParcelId): ComposedLotState {
+  const c = { ...runtime.control.composed(id) };
+  const sim = runtime.simBuildings;
+  if (!c.simView && sim.lotDays.clearedAt(id, sim.clock.day)) {
+    c.view = 'cleared';
+    c.modelHidden = true;
+  }
+  return c;
+}
+
 /**
  * The models hook: same-origin glb URLs only (the CSP's connect-src is 'self'), each error named
  * with its URL. A URL's model is kept per lot state, so a new map loads it again.
  */
-function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels {
+function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels & SfhSimModels {
   const byRuntime = new WeakMap<LotRuntime, Map<string, Promise<ModelId>>>();
 
   function target(url: string): { runtime: LotRuntime; key: string } {
@@ -501,17 +551,37 @@ function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels {
     return loading;
   }
 
+  /** The URL's model, loaded once per lot state. */
+  async function modelOf(url: string): Promise<{ runtime: LotRuntime; model: ModelId }> {
+    const { runtime, key } = target(url);
+    const model = await (byRuntime.get(runtime)?.get(key) ?? loadInto(runtime, key));
+    return { runtime, model };
+  }
+
   return {
     async load(url) {
       const { runtime, key } = target(url);
       return loadInto(runtime, key);
     },
     async assign(id, url, placement) {
-      const { runtime, key } = target(url);
-      const model = await (byRuntime.get(runtime)?.get(key) ?? loadInto(runtime, key));
+      const { runtime, model } = await modelOf(url);
       runtime.control.city.assignModel(id, model, placement);
       return model;
     },
-    remove: (id) => runtimeOf()?.control.city.removeModel(id)
+    remove: (id) => runtimeOf()?.control.city.removeModel(id),
+    async assignProject(projectId, url, placement) {
+      const { runtime, model } = await modelOf(url);
+      runtime.simBuildings.assignProjectModel(projectId, model, placement);
+      return model;
+    },
+    async setConstruction(url) {
+      if (url === null) {
+        runtimeOf()?.simBuildings.setConstructionModel(null);
+        return null;
+      }
+      const { runtime, model } = await modelOf(url);
+      runtime.simBuildings.setConstructionModel(model);
+      return model;
+    }
   };
 }

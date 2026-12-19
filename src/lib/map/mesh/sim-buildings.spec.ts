@@ -156,6 +156,21 @@ const rowOf = (rows: ProjectRowStore, projectId: string): number => {
 };
 
 describe('SimBuildings: timeline cells', () => {
+  it('swapReady tells a frame over its byte budget that the next one has swaps to take', () => {
+    const { sim, answerAll } = setup();
+    expect(sim.swapReady).toBe(false);
+    sim.setTimelineCell(cellA(), timelineLookups);
+    sim.setTimelineCell(cellB(), timelineLookups);
+    expect(sim.swapReady).toBe(false); // posted, no reply yet
+    answerAll();
+    expect(sim.swapReady).toBe(true);
+    // A budget of 1 byte still takes the first op, and leaves the second ready.
+    expect(sim.takeSwaps(1)).toHaveLength(1);
+    expect(sim.swapReady).toBe(true);
+    expect(sim.takeSwaps(1)).toHaveLength(1);
+    expect(sim.swapReady).toBe(false);
+  });
+
   it('a new cell posts once and swaps in when its mesh returns', () => {
     const { sim, port, answerAll, rows } = setup();
     const a = cellA();

@@ -1,5 +1,6 @@
 // SimMap in timeline mode (timelapse-render spec §4.1 "Mode", §4.8, §6): the lazy timelapse
-// module, the two layers per cell, picking through `timelinePick`, unusual call orders (Review
+// module, the cells drawn by the mesh layer (mesh lots stage 2) and, behind the dev renderer
+// switch, deck's two layers per cell; picking through `timelinePick`, unusual call orders (Review
 // Focus 3), leaving a part (Review Focus 5), remounts and the shader error path.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -141,7 +142,7 @@ async function meshDrawn(map: MapLibreMap) {
 const surveyedAt = (map: MapLibreMap, p: { x: number; y: number }) =>
   meshOf(map)?.pick(p.x, p.y)?.kind === 'lot';
 
-/** Layers and the demolish pump have converged, and the map has drawn them. */
+/** Deck layers and the mesh layer's sim cells have converged, and the map has drawn them. */
 async function converged(map: MapLibreMap) {
   await expect.poll(() => dbg().timelineSnapshot()?.pending, { timeout: 10_000 }).toBe(0);
   await new Promise<void>((r) => {
@@ -208,7 +209,7 @@ const pickTimeline: TimelineUpdate = {
 };
 
 describe('SimMap timeline mode', { timeout: 60_000 }, () => {
-  it('lazily installs solid, ghost and bar layers, with tlA expanded per vertex', async () => {
+  it('lazily installs the bars; the cells go to the mesh layer, with no deck cell layer', async () => {
     const { h, map } = await mountReady();
     expect(lazyLoaded()).toBe(false);
     h.applyTimeline(timelineSmall);
@@ -216,6 +217,54 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     h.setTime(DAYS.a.construction);
     await converged(map);
     expect(lazyLoaded()).toBe(true);
+    const ids = layerIds(map);
+    expect(ids).toContain('timeline-bars');
+    expect(ids.some((id) => TIMELINE_PART_LAYER.test(id))).toBe(false);
+    expect(ids.some((id) => /^(generated|rising)-/.test(id))).toBe(false);
+    expect(dbg().timelineSnapshot()).toMatchObject({ revision: 0, cells: 2, day: 22000 });
+    expect(dbg().snapshot()).toBeNull(); // the GeneratedController is gone
+    const parts = timelineSmall.cells.reduce((a, c) => a + c.partCount, 0);
+    expect(dbg().simStats()).toMatchObject({ cells: 2, parts, pending: 0 });
+    expect(meshOf(map)!.stats().simCells).toBe(2);
+    expect(errors).toEqual([]);
+  });
+
+  it('the renderer switch keeps exactly one system drawing the buildings', async () => {
+    const { h, map } = await mountReady();
+    h.setTimelineLookups(timelineLookups);
+    h.applyTimeline(timelineSmall);
+    h.setTime(DAYS.a.construction);
+    await jumpIdle(map, centreOf(cellOf('tl-A'), 0), 16);
+    await converged(map);
+    const drawn = async () => {
+      await new Promise<void>((r) => {
+        map.once('render', () => r());
+        map.triggerRepaint();
+      });
+      return {
+        deck: layerIds(map).filter((id) => TIMELINE_PART_LAYER.test(id)).length,
+        mesh: meshOf(map)!.stats().simCellsDrawn
+      };
+    };
+    const mesh = await drawn();
+    expect(mesh.deck).toBe(0);
+    expect(mesh.mesh).toBeGreaterThan(0);
+    dbg().setBuildingRenderer('deck');
+    expect(await drawn()).toEqual({ deck: 4, mesh: 0 });
+    dbg().setBuildingRenderer('none');
+    expect(await drawn()).toEqual({ deck: 0, mesh: 0 });
+    dbg().setBuildingRenderer('mesh');
+    expect(await drawn()).toEqual(mesh);
+    expect(errors).toEqual([]);
+  });
+
+  it('deck mode installs solid, ghost and bar layers, with tlA expanded per vertex', async () => {
+    const { h, map } = await mountReady();
+    dbg().setBuildingRenderer('deck');
+    h.applyTimeline(timelineSmall);
+    h.setTimelineLookups(timelineLookups);
+    h.setTime(DAYS.a.construction);
+    await converged(map);
     const ids = layerIds(map);
     expect(ids).toEqual(
       expect.arrayContaining([
@@ -226,9 +275,6 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
         'timeline-bars'
       ])
     );
-    expect(ids.some((id) => /^(generated|rising)-/.test(id))).toBe(false);
-    expect(dbg().timelineSnapshot()).toMatchObject({ revision: 0, cells: 2, day: 22000 });
-    expect(dbg().snapshot()).toBeNull(); // the GeneratedController is gone
 
     const cell = cellOf('tl-A');
     const vertexCount = cell.startIndices[cell.partCount];
@@ -249,8 +295,9 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     expect(errors).toEqual([]);
   });
 
-  it('pickObject finds a part from its ghostFrom on, and nothing before', async () => {
+  it('deck mode: pickObject finds a part from its ghostFrom on, and nothing before', async () => {
     const { h, map } = await mountReady();
+    dbg().setBuildingRenderer('deck');
     h.setTimelineLookups(timelineLookups);
     h.applyTimeline(timelineSmall);
     const cell = cellOf('tl-A');
@@ -270,8 +317,9 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
     expect(cell.parcelIds[cell.partSlot[info.index]]).toBe(SLOT.a.parcelId);
   });
 
-  it('a theme switch rebuilds the layers around the same extension instance', async () => {
+  it('deck mode: a theme switch rebuilds the layers around the same extension instance', async () => {
     const { h, map, screen } = await mountReady({ theme: 'light' });
+    dbg().setBuildingRenderer('deck');
     h.applyTimeline(timelineSmall);
     h.setTimelineLookups(timelineLookups);
     await converged(map);
@@ -396,6 +444,8 @@ describe('SimMap timeline mode', { timeout: 60_000 }, () => {
         .clock;
     };
     const { handle, ready } = await mount();
+    // The clock is read off deck's cell layers: the mesh layer reads the same object.
+    dbg().setBuildingRenderer('deck');
     handle.pulseBuilt({ centre: [-122.42, 37.77], durationMs: 1000 });
     handle.setTimelineLookups(timelineLookups);
     handle.applyTimeline(timelineSmall);
@@ -493,11 +543,32 @@ describe('SimMap timeline call order (Review Focus 3)', { timeout: 60_000 }, () 
     expect(dbg().timelineSnapshot()).toMatchObject({ revision: -1, cells: 0, day: 22000 });
     h.applyTimeline(timelineSmall);
     await converged(second);
-    expect(layerIds(second)).toEqual(
-      expect.arrayContaining(['timeline-solid-tl-A', 'timeline-ghost-tl-B', 'timeline-bars'])
-    );
+    expect(layerIds(second)).toContain('timeline-bars');
+    expect(dbg().simStats()).toMatchObject({ cells: 2, pending: 0 });
     expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 3 });
     expect(resync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SimMap timeline lot days', { timeout: 60_000 }, () => {
+  it('lotState reports a lot day at the playhead', async () => {
+    const { h, map } = await mountReady();
+    const first = timelineSmall.demolish[0];
+    h.setTimelineLookups(timelineLookups);
+    h.setTime(first.day - 1);
+    h.applyTimeline(timelineSmall);
+    await converged(map);
+    const before = dbg().lotState(first.parcelId)!;
+    expect(before).toMatchObject({ view: 'standing', modelHidden: false, simView: false });
+    h.setTime(first.day);
+    expect(dbg().lotState(first.parcelId)).toMatchObject({ view: 'cleared', modelHidden: true });
+    expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 1 });
+    // Scrubbing writes no lot state: the sim layer holds no say on the lot.
+    expect(dbg().lots!.sim.get(first.parcelId)).toEqual({});
+    h.setTime(first.day - 1);
+    expect(dbg().lotState(first.parcelId)?.view).toBe('standing');
+    expect(dbg().timelineSnapshot()!.demolish).toEqual({ total: 4, applied: 0 });
+    expect(errors).toEqual([]);
   });
 });
 
@@ -1014,6 +1085,34 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     });
   });
 
+  it('a hover on a timeline part reports its project through the mesh pick', async () => {
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { at, fire, map } = await readyOverPart({ timelinePick });
+    const pick = vi.spyOn(meshOf(map)!, 'pick');
+    const part = at(FP);
+    expect(layerIds(map).some((id) => TIMELINE_PART_LAYER.test(id))).toBe(false);
+    await expect
+      .poll(() => {
+        if (timelinePick.mock.calls.length === 0) fire('pointermove', 'mouse', part);
+        return timelinePick.mock.calls.length;
+      })
+      .toBe(1);
+    expect(timelinePick).toHaveBeenLastCalledWith({
+      projectId: 'fx-p',
+      parcelId: '9100001',
+      x: part.x,
+      y: part.y,
+      kind: 'hover'
+    });
+    expect(pick.mock.results.some((r) => r.value?.kind === 'sim')).toBe(true);
+    expect(dbg().timelinePartAt(part.x, part.y)).toMatchObject({
+      projectId: 'fx-p',
+      parcelId: '9100001',
+      units: 10
+    });
+    expect(errors).toEqual([]);
+  });
+
   it('a touch tap on a part reports a tap and shows no card', async () => {
     const timelinePick = vi.fn();
     const { at, fire } = await readyOverPart({ timelinePick });
@@ -1121,7 +1220,7 @@ describe('SimMap timeline errors', { timeout: 60_000 }, () => {
     h.applyTimeline(timelineSmall);
     await converged(map);
     const e = new Error('layer failed');
-    const layer = liveLayers(map).find((l) => l.id === 'timeline-solid-tl-A')!;
+    const layer = liveLayers(map).find((l) => l.id === 'timeline-bars')!;
     deckOf(map).props.onError!(e, layer);
     deckOf(map).props.onError!(new Error('ghost failed'), layer);
     expect(error).toHaveBeenCalledWith('[map] timelapse shader', e);

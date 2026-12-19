@@ -205,6 +205,7 @@
     timelinePart: RegExp | null; // TIMELINE_PART_LAYER, from that module
     timelineLoading: boolean;
     timelineFailed: boolean; // a timelapse shader error: the error state is final for this map
+    simProgramError: Error | null; // the mesh layer's sim programs failed: the timeline's failure
     onRejection: ((e: PromiseRejectionEvent) => void) | null; // timeline mode's compile watch
     SolidPolygonLayer: SolidPolygonLayerClass | null; // from loadDeck(), once the overlay exists
     appliedTheme: Theme;
@@ -270,6 +271,12 @@
   let pendingHalos: { from: Day } | null = null;
   let pendingBarMode: BarMode = 'street';
   let pendingLotLooks: LotLooks | null = null;
+  /**
+   * Who draws the simulated buildings: the mesh layer (the default), deck's cell layers or
+   * neither. The dev renderer switch of the debug hook (plan Tasks 9–12; Task 13 deletes it); kept
+   * across remounts so a new map draws as the last one did.
+   */
+  let buildingRenderer: 'mesh' | 'deck' | 'none' = 'mesh';
   let warnedGenerated = false;
   /** The last hover report to `timelinePick` was a part: the next hover miss is sent once. */
   let hoverReported = false;
@@ -494,6 +501,20 @@
     live?.timeline?.pulseBuilt(o);
   }
 
+  /**
+   * The dev renderer switch (debug hook only; plan Tasks 9–12): exactly one system draws the
+   * simulated buildings, or neither ('none', parity's bare shots). Kept for a later controller.
+   */
+  function setBuildingRenderer(r: 'mesh' | 'deck' | 'none'): void {
+    buildingRenderer = r;
+    applyBuildingRenderer(live);
+  }
+
+  function applyBuildingRenderer(l: Live | null): void {
+    l?.timeline?.setDeckBuildings(buildingRenderer === 'deck');
+    l?.mesh?.setSimVisible(buildingRenderer === 'mesh');
+  }
+
   const handle: SimMapHandle = {
     applyGenerated,
     setChunkStatus,
@@ -580,7 +601,8 @@
         setBarMode,
         pulseBuilt,
         setLotLooks,
-        setOverlayLayers
+        setOverlayLayers,
+        setBuildingRenderer
       },
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
@@ -606,6 +628,7 @@
       timelinePart: null,
       timelineLoading: false,
       timelineFailed: false,
+      simProgramError: null,
       onRejection: null,
       SolidPolygonLayer: null,
       appliedTheme: 'light',
@@ -751,10 +774,18 @@
         if (l.dead) return;
         if (n > 0) onDataLoading(l);
         else if (l.map?.areTilesLoaded()) clearLoading(l);
+      },
+      // The sim programs draw the timeline's buildings: their failure is the timelapse's. They
+      // compile as the layer is added, before the map's load: held until the timeline exists.
+      onSimProgramError: (e) => {
+        l.simProgramError = e;
+        if (l.timeline) timelapseFailed(l, e);
+        else if (!timelineMode) console.error('[map] mesh sim programs', e);
       }
     });
     l.runtime = runtime;
     l.mesh = mesh;
+    applyBuildingRenderer(l);
     map.addLayer(mesh, CHUNK_LAYERS[0]);
   }
 
@@ -1047,7 +1078,9 @@
       { TimelineController, TIMELINE_PART_LAYER }
     ] = mods;
     const { log, WebMercatorViewport } = mods[2];
-    // Only one controller emits to the overlay.
+    // Only one controller emits to the overlay. The generated one's hides go with it: the
+    // timeline hides lots by its lot days and writes no lot state.
+    if (l.controller) l.runtime?.control.sim.resetAll();
     l.controller?.destroy();
     l.controller = null;
     const timeline = new TimelineController(
@@ -1058,6 +1091,7 @@
         StageBarLayer,
         HaloLayer,
         LotLooksLayer,
+        buildings: () => l.runtime?.simBuildings ?? null,
         repaint: () => map.triggerRepaint(),
         // The debug snapshot's camera: deck's projection of the map's, read on demand only.
         debugView: () => {
@@ -1093,6 +1127,8 @@
     );
     l.timeline = timeline;
     l.timelinePart = TIMELINE_PART_LAYER;
+    applyBuildingRenderer(l);
+    if (l.simProgramError) return timelapseFailed(l, l.simProgramError);
     watchCompileErrors(l);
     overlay.setProps({
       // Other layers keep deck's default (deck.ts defaultProps.onError).
@@ -1480,37 +1516,40 @@
       const part = l.controller.lookup(info.layer.id, info.index);
       if (part) return { hit: { kind: 'generated', ...part }, cell: null };
     }
+    // Deck's cell layers draw only in deck mode (the dev renderer switch).
     if (info?.layer && l.timeline && l.timelinePart?.test(info.layer.id)) {
       const part = l.timeline.lookup(info.layer.id, info.index);
       if (part) return { timeline: part };
     }
-    const existing = () => {
-      // Sim parts and moved looks reach here in plan Tasks 9 and 11.
-      const lot = l.mesh?.pick(x, y);
-      if (lot?.kind !== 'lot') return null;
+    // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
+    const fromMesh = (): PickResult => {
+      const m = l.mesh?.pick(x, y);
+      if (m?.kind === 'sim') {
+        const row = l.timeline ? (l.runtime?.simBuildings.rowHit(m.row) ?? null) : null;
+        return row?.projectId ? { timeline: { projectId: row.projectId, ...row.meta } } : null;
+      }
+      if (m?.kind !== 'lot') return null;
       const ll = map.unproject([x, y]);
       const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
       const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
-      // No hidden set: the mesh never picks a cleared or hidden lot (the demolish pump's and the
+      // No hidden set: the mesh never picks a cleared or hidden lot (the lot days and the
       // controller's hides are cleared lots, §4.5 "Picking").
-      const feature = {
-        properties: { parcelId: lot.parcelId ?? '', heightM: lot.heightM, hs: lot.hs }
-      };
+      const feature = { properties: { parcelId: m.parcelId ?? '', heightM: m.heightM, hs: m.hs } };
       const hit = resolveExistingHit([feature], NO_HIDDEN, () => status);
       return hit ? { hit, cell } : null;
     };
     // A lot look (the history page): its record's project and lot. The overlay's pick has no
-    // MapLibre depth, so a flat look on the ground loses to a standing surveyed building drawn at
-    // the pixel; marks and tags (drawn over buildings), the stalled floors and the unbuilt outline
-    // (solids and lines in the air, as the timeline's own parts) win.
+    // MapLibre depth, so a flat look on the ground loses to whatever the mesh draws at the pixel (a
+    // surveyed building or a sim part); marks and tags (drawn over buildings), the stalled floors
+    // and the unbuilt outline (solids and lines in the air) win.
     if (info?.layer && l.timeline) {
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {
         if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
-        return existing() ?? { lot };
+        return fromMesh() ?? { lot };
       }
     }
-    return existing();
+    return fromMesh();
   }
 
   /**

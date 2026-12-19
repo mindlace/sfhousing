@@ -99,7 +99,7 @@ async function replacedAt(page: Page, id: string): Promise<boolean[]> {
   return [(await lotView(page, id)) === 'cleared'];
 }
 
-/** Sets the time, waits for the pump to apply `applied` entries, then for the map to settle. */
+/** Sets the time, waits for the lot days to apply `applied` entries, then for the map to settle. */
 async function timeTo(page: Page, day: number, applied: number): Promise<void> {
   await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), day);
   await expect
@@ -158,7 +158,7 @@ test.describe('timelapse render', () => {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
     // The worker host's own revision-0 snapshot lands before the timeline starts (gotoEditor waits
-    // for the brush worker), so it cannot clear the demolish pump's lot state afterwards.
+    // for the brush worker), so it cannot replace the timeline's lot days afterwards.
     await gotoEditor(page);
     await jumpAndIdle(page, FRAME_AT);
     await meshSettled(page);
@@ -216,12 +216,16 @@ test.describe('timelapse render', () => {
     await timeTo(page, FIRST.day - 1, 0);
     for (const id of DEMOLISHED) await expectState(id, false);
 
-    // A jump across both days converges in one go, within the per-frame lot state budget.
+    // A jump across both days converges in one go.
     await timeTo(page, SECOND.day + 1000, 2);
     for (const id of DEMOLISHED) await expectState(id, true);
-    const maxOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
-    expect(maxOps).toBeGreaterThan(0);
-    expect(maxOps).toBeLessThanOrEqual(2000);
+    // Scrubbing wrote no lot state: the lot days clear the lots on the GPU, and the sim layer holds
+    // no say on any of them.
+    const says = await page.evaluate(
+      (ids) => ids.map((id) => (window as Win).__sfhMap!.lots!.sim.get(id as never)),
+      [...DEMOLISHED, NEVER]
+    );
+    expect(says).toEqual([{}, {}, {}]);
 
     expect(errors).toEqual([]);
   });

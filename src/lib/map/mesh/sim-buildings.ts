@@ -733,6 +733,12 @@ export class SimBuildings {
     }
   }
 
+  /** Whether the next op in the queue could swap now (a takeSwaps over budget left it). */
+  get swapReady(): boolean {
+    const op = this.#queue[0];
+    return !!op && (op.remove || !!op.reply);
+  }
+
   takeSwaps(maxBytes: number): SimSwap[] {
     const out: SimSwap[] = [];
     let bytes = 0;

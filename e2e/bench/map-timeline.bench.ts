@@ -2,7 +2,7 @@
 // p50/p95 and held to p95 <= 16.7 ms (a report-only case prints its line and passes):
 // - Timeline cases (timelapse-render spec §4.7 and §6): the same 10 s pan as map-pan.bench.ts over
 //   downtown (citywide: at the default desktop camera) with a 30,000-project synthetic whole-city
-//   timeline loaded, while `setTime` moves every frame; also the demolish pump's largest frame.
+//   timeline loaded, while `setTime` moves every frame; scrubbing writes no lot state (`simSays`).
 // - History scale cases: the history's load on `/` through the debug hook
 //   (`loadSyntheticHistory`), played or dragged over the ruler.
 // - History page cases: `/history` itself playing a page file at 3x, the synthetic one by default
@@ -37,6 +37,19 @@ import { PULSE_MS } from '../../src/lib/map/timelapse/constants';
 import { BAR_MS, pct, transitLayersOn, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhBrush?: SfhBrushDebug };
+
+/**
+ * Lots drawn last frame that the sim layer holds a say on. The lot days clear lots on the GPU and
+ * scrubbing writes no lot state, so this stays 0 through every case.
+ */
+const simSays = (page: Page) =>
+  page.evaluate(() => {
+    const hook = (window as Win).__sfhMap!;
+    let n = 0;
+    for (const id of new Set(hook.renderedLots().map((b) => b.parcelId)))
+      if (Object.keys(hook.lots?.sim.get(id) ?? {}).length > 0) n++;
+    return n;
+  });
 
 const PROJECTS = 30_000;
 const DOWNTOWN = {
@@ -188,8 +201,6 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
     });
     const dpr = await page.evaluate(() => devicePixelRatio);
 
-    // Each test is a fresh page load, so the pump's `demolishMaxFrameOps` high-water mark starts
-    // at 0 for this case. The value read after install is the revision-0 catch-up.
     const { projects, cells } = await page.evaluate(
       ({ n, c }) => (window as Win).__sfhMap!.loadSyntheticTimeline(1, n, c),
       { n: PROJECTS, c: city }
@@ -215,7 +226,7 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
         }),
       camera
     );
-    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+    expect(await simSays(page)).toBe(0);
 
     // Back and forth east/west so the camera stays where it started (as map-pan). `setTime` runs
     // once per frame, before the pan step.
@@ -270,7 +281,7 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
         marks: s?.marks ?? 0,
         cityMarkers: s?.cityMarkers ?? 0,
         barMode: s?.barMode ?? 'street',
-        pumpMaxOps: m.demolishMaxFrameOps
+        demolished: s?.demolish.total ?? 0
       };
     });
     expect(after.cells).toBe(cells);
@@ -279,8 +290,10 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
     // Only the city cases loaded the feed.
     expect(after.cityMarkers > 0).toBe(city);
     expect(after.barMode).toBe(far ? 'far' : 'street');
-    // The pump actually ran: playback and drag both cross demolition days.
-    expect(after.pumpMaxOps).toBeGreaterThan(0);
+    // Playback and drag both cross demolition days, and scrubbing across them wrote no lot state.
+    expect(after.demolished).toBeGreaterThan(0);
+    const says = await simSays(page);
+    expect(says).toBe(0);
 
     const sorted = [...deltas].sort((a, b) => a - b);
     const p50 = pct(sorted, 50);
@@ -291,7 +304,7 @@ for (const { name, daysPerS, limits, halos, city, far, pulse, camera } of CASES)
       halosField(halos, after) +
       cityField(city, after) +
       `p95=${p95.toFixed(1)}ms ` +
-      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ${verdict(p95)} ` +
+      `simSays=${says} bar=${BAR_MS}ms ${verdict(p95)} ` +
       `dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
@@ -389,7 +402,7 @@ if (CPU_THROTTLE > 1)
       throttle: CPU_THROTTLE
     });
 
-/** Sets the day and waits until the pump has caught up and two frames have drawn it. */
+/** Sets the day and waits until nothing is pending and two frames have drawn it. */
 async function settleAt(page: Page, day: number) {
   await page.evaluate((d) => (window as Win).__sfhMap!.setTime(d), day);
   await page.waitForFunction(
@@ -447,7 +460,7 @@ for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
       camera
     );
     await settleAt(page, HISTORY_TO);
-    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+    expect(await simSays(page)).toBe(0);
 
     // What three days show at this camera: looks drawn (the snapshot, with the zoom gate), looks
     // and buildings in time in the view, lots hidden citywide.
@@ -508,7 +521,7 @@ for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
         looks: s?.looks ?? 0,
         bars: s?.bars ?? 0,
         barMode: s?.barMode ?? 'street',
-        pumpMaxOps: m.demolishMaxFrameOps
+        hides: s?.demolish.total ?? 0
       };
     });
     // Nothing replaced the synthetic history during the pan; no bars in mode 'off'.
@@ -516,7 +529,10 @@ for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
     expect(after.looks).toBe(counts.looks);
     expect(after.barMode).toBe('off');
     expect(after.bars).toBe(0);
-    expect(after.pumpMaxOps).toBeGreaterThanOrEqual(Math.min(1, HIDE_ENTRIES[hides]));
+    expect(after.hides).toBe(HIDE_ENTRIES[hides]);
+    // Scrubbing across the hide edges wrote no lot state.
+    const says = await simSays(page);
+    expect(says).toBe(0);
 
     const sorted = [...deltas].sort((a, b) => a - b);
     const p50 = pct(sorted, 50);
@@ -534,7 +550,7 @@ for (const { name, daysPerS, camera, hides, gate, throttle } of HISTORY_CASES)
       `partVertices=${counts.partVertices} hides=${counts.hides} looks=${counts.looks} ` +
       `tapeDashes=${counts.tapeDashes} unbuiltDashes=${counts.unbuiltDashes} ` +
       `lookVertices=${counts.lookVertices} dataset=${HISTORY_DATASET ?? 'fixture-0'} shown(day:drawn/looks/buildings/hidden/hiddenDrawn)=${shown.join(',')} ` +
-      `pumpMaxOps=${after.pumpMaxOps} (catch-up ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `simSays=${says} bar=${BAR_MS}ms ` +
       `${caseVerdict(p95, gate)} dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
@@ -898,7 +914,7 @@ function pageFile(): PageFile {
   };
   return pageFileCache;
 }
-/** The lots the file's own hide entries hide on `day`: what the pump holds once settled. */
+/** The lots the file's own hide entries hide on `day`: what the lot days hide on it. */
 function hiddenOn(hides: HideEntry[], day: number): number {
   const lots = new Set<string>();
   for (const h of hides)
@@ -986,7 +1002,7 @@ for (const { name, camera } of [
     await ruler.press('Home');
     await expect(ruler).toHaveAttribute('aria-valuenow', String(file.from));
     const before = await settledOn(page, file.from);
-    // The pump hides exactly the lots the file's own entries hide on that day. On a real file
+    // The lot days hide exactly the lots the file's own entries hide on that day. On a real file
     // they are lots the dataset's tiles draw, so this is the cost of hiding real buildings.
     expect(before.demolish.applied).toBe(hiddenOn(file.hides, file.from));
     // The page opens at 1x; one press gives 3x.
@@ -994,7 +1010,7 @@ for (const { name, camera } of [
     await expect(speedButton).toHaveText('1×');
     await speedButton.click();
     await expect(speedButton).toHaveText('3×');
-    const catchUpOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+    expect(await simSays(page)).toBe(0);
 
     // Play is pressed on the first frame; frames are counted until the playhead stops at the
     // record's date. The pan runs back and forth as in the other cases.
@@ -1031,10 +1047,12 @@ for (const { name, camera } of [
     expect(played.day).toBe(played.end);
     expect(played.end).toBe(file.to);
 
-    // The map's own day reached the record's date, and the pump's work during the play left the
-    // lots hidden there, not those of 2005.
+    // The map's own day reached the record's date, and the lot days hide the lots hidden there,
+    // not those of 2005.
     const after = await settledOn(page, file.to);
-    const pumpMaxOps = await page.evaluate(() => (window as Win).__sfhMap!.demolishMaxFrameOps);
+    // The play wrote no lot state: the lot days hid the lots on the GPU.
+    const says = await simSays(page);
+    expect(says).toBe(0);
     const hiddenAtEnd = hiddenOn(file.hides, file.to);
     expect(after.day).toBe(file.to);
     expect(after.demolish.applied).toBe(hiddenAtEnd);
@@ -1055,14 +1073,14 @@ for (const { name, camera } of [
       `parts=${loaded.parts} hides=${loaded.demolish.total} looks=${loaded.looks} ` +
       `hidden=${before.demolish.applied}->${after.demolish.applied} ` +
       `fileMB=${(file.body.length / 1e6).toFixed(1)} ` +
-      `pumpMaxOps=${pumpMaxOps} (before Play ${catchUpOps}) bar=${BAR_MS}ms ` +
+      `simSays=${says} bar=${BAR_MS}ms ` +
       `${verdict(p95)} dpr=${dpr} renderer="${renderer}"`;
     console.log(line);
     test.info().annotations.push({ type: 'bench:map', description: line });
     expect(p95, line).toBeLessThanOrEqual(BAR_MS);
   });
 
-/** Waits until the map holds `day` with nothing queued and the pump done; its snapshot then. */
+/** Waits until the map holds `day` with nothing queued; its snapshot then. */
 async function settledOn(page: Page, day: number): Promise<TimelineSnapshot> {
   await page.waitForFunction(
     (d) => {

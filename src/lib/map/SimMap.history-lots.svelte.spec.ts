@@ -130,11 +130,12 @@ describe('SimMap historyLots', () => {
     expect(viewsOf(map, P).some((v) => v === 'cleared')).toBe(false);
   });
 
-  it("the timeline's demolish pump clears a history lot on its days, after the generated one", async () => {
+  it("the timeline's lot days clear a history lot on its days, after the generated one", async () => {
     const { h, map } = await mount({ historyLots: [P] });
     h.applyGenerated({ revision: 0, cells: [], removedCells: [], hide: { add: [P], remove: [] } });
     expect(view(P)).toBe('cleared');
-    // The timeline takes over (revision 0 clears every state), then its entry acts on the lot.
+    // The timeline takes over (the generated hides go with its controller), then its lot day acts
+    // on the lot: in the mesh layer's shader, so the debug hook's views apply it.
     h.applyTimeline({
       revision: 0,
       cells: [],
@@ -146,9 +147,11 @@ describe('SimMap historyLots', () => {
     h.setTime(150);
     await expect.poll(() => view(P)).toBe('cleared');
     await atParcel(map);
-    const drawn = viewsOf(map, P);
+    const drawn = window.__sfhMap!.renderedLots().filter((b) => b.parcelId === P);
     expect(drawn.length).toBeGreaterThan(0);
-    expect(drawn.every((v) => v === 'cleared')).toBe(true);
+    expect(drawn.every((b) => b.view === 'cleared')).toBe(true);
+    // No lot state is written for it.
+    expect(window.__sfhMap!.lots!.sim.get(P)).toEqual({});
     h.setTime(250);
     await expect.poll(() => view(P)).toBe('standing');
   });

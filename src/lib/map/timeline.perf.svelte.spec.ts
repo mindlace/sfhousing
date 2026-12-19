@@ -1,7 +1,8 @@
 // Timeline client budgets (timelapse-render spec §4.5, §4.7, §6 "timeline-perf"): `setTime` at
-// 300 and 30,000 projects, the 2,000-op demolish pump frame and the 30,000-bar declutter. The map
-// is real (fixture manifest); timelines go in through the debug hook's loadSyntheticTimeline,
-// which calls SimMap's handle functions.
+// 300 and 30,000 projects, the lot days (a scrub writes no lot state) and the 30,000-bar
+// declutter. The map is real (fixture manifest); timelines go in through the debug hook's
+// loadSyntheticTimeline, which calls SimMap's handle functions. The buildings are the mesh
+// layer's (mesh lots stage 2).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Deck } from '@deck.gl/core';
@@ -11,10 +12,11 @@ import type { Manifest } from '$lib/data/manifest';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
-import { capSlices, MAX_CELLS_PER_SLICE, MAX_PARTS_PER_SLICE, SLICE_IDS } from './hide';
+import { SLICE_IDS } from './hide';
 import { TimelineController } from './timeline-controller';
+import { MeshLotsLayer } from './mesh/layer';
 import { buildBars } from './timelapse/bars';
-import { StageBarLayer, TimelapseExtension } from './timelapse/deck';
+import { StageBarLayer } from './timelapse/deck';
 import { declutter } from './timelapse/declutter';
 import {
   SYNTHETIC_END,
@@ -33,8 +35,6 @@ const manifest = JSON.parse(
 /** §4.7 pass bars. */
 const SET_TIME_P95_MS = 0.05;
 const SET_TIME_RATIO = 1.5;
-/** §4.5 pass bar: the C5 slice budget. */
-const PUMP_FRAME_MS = 8;
 /** §4.7 pass bar: per-frame map-view JS during playback with no demolitions crossing. */
 const FRAME_JS_MS = 0.5;
 /** Sanity bound on the single worst frame (ruling R16: the budget above is held at p95). */
@@ -49,7 +49,7 @@ const SET_LOOKUPS_MS = 16;
 /** Timed `setTime` samples per run, of each kind (single calls and batches). */
 const SAMPLES = 2000;
 /**
- * Samples between animation frames. The first call after each frame arms the pump's frame and
+ * Samples between animation frames. The first call after each frame arms MapLibre's repaint and
  * MapLibre's repaint, as one call per frame does in playback; the rest coalesce.
  */
 const SAMPLES_PER_FRAME = 10;
@@ -104,7 +104,7 @@ async function mountReady() {
   return { h, map };
 }
 
-/** Slices installed and the demolish pump caught up. */
+/** The controller's steps run and SimBuildings' meshes swapped in. */
 async function converged() {
   await expect
     .poll(() => dbg().timelineSnapshot()?.pending, { timeout: 60_000, interval: 50 })
@@ -151,7 +151,7 @@ interface Run {
   /** p95 over SAMPLES batches of the mean per-call time, ms. */
   batched: number;
   /**
-   * The single readings taken first after a frame (the armed path: the pump's rAF and MapLibre's
+   * The single readings taken first after a frame (the armed path: MapLibre's
    * repaint), ms. A clamped reading with a random tick phase is unbiased, so their mean
    * estimates the true cost.
    */
@@ -180,7 +180,7 @@ async function setTimeRun(h: SimMapHandle, calls: number): Promise<Run> {
     }
     batched[i] = (performance.now() - t0) / calls;
   }
-  // Back to the start for the next run; the pump unwinds before it begins.
+  // Back to the start for the next run.
   h.setTime(SYNTHETIC_START);
   await converged();
   const armed: number[] = [];
@@ -202,7 +202,7 @@ describe('timeline perf (real map)', { timeout: 600_000 }, () => {
     const { h, map } = await mountReady();
     // setTime's cost is main-thread JS: skip deck's draw (SwiftShader still takes ~250 ms a frame
     // at 30,000 projects, even off screen). This replaces SimMap's own layerFilter (cell culling)
-    // for this test only. Layers, the pump and MapLibre run as usual; the per-frame draw JS has
+    // for this test only. Layers, the meshes and MapLibre run as usual; the per-frame draw JS has
     // its own test below.
     overlayOf(map).setProps({ layerFilter: () => false });
     await load(h, 300);
@@ -243,30 +243,31 @@ describe('timeline perf (real map)', { timeout: 600_000 }, () => {
     expect(excess).toBeLessThanOrEqual(3 * excessSe);
   });
 
-  it('a pump frame with 2,000 lot state writes takes ≤ 8 ms', async () => {
+  // The lot days (mesh lots stage 2) replace the demolish pump: a jump across every entry is the
+  // clock alone, with no frame asked for and no lot state written.
+  it('a jump across every demolition writes no lot state and waits on no frame', async () => {
     const { h } = await mountReady();
     await load(h, 30_000);
     const { total, applied } = dbg().timelineSnapshot()!.demolish;
     expect(applied).toBe(0);
     expect(total).toBeGreaterThanOrEqual(SLICE_IDS);
-    performance.clearMeasures('sfh-pump');
     h.setTime(SYNTHETIC_END); // one jump across every entry
-    await converged();
-    expect(dbg().timelineSnapshot()!.demolish.applied).toBe(total);
-    expect(dbg().demolishMaxFrameOps).toBe(SLICE_IDS);
-    const frames = performance.getEntriesByName('sfh-pump', 'measure').map((e) => e.duration);
-    expect(frames.length).toBe(Math.ceil(total / SLICE_IDS));
+    expect(dbg().timelineSnapshot()!).toMatchObject({
+      pending: 0,
+      demolish: { total, applied: total }
+    });
+    const lots = new Set(makeSyntheticTimeline(1, 30_000).demolish.map((e) => e.parcelId));
+    let says = 0;
+    for (const id of lots) if (Object.keys(dbg().lots!.sim.get(id)).length > 0) says++;
     console.info(
-      `[timeline-perf] pump: ${total} entries in ${frames.length} frames; first ` +
-        `${frames[0].toFixed(2)} ms, max ${Math.max(...frames).toFixed(2)} ms`
+      `[timeline-perf] lot days: ${total} entries on ${lots.size} lots, no lot state write`
     );
-    expect(frames[0]).toBeLessThanOrEqual(PUMP_FRAME_MS);
-    expect(Math.max(...frames)).toBeLessThanOrEqual(PUMP_FRAME_MS);
+    expect(says).toBe(0);
   });
 
   // Final review Minor 2: the call re-encoded every installed cell synchronously (63–72 ms here
-  // at 30k). The re-encode now runs in the slice queue; its slices are reported, not asserted
-  // (the last one also rebuilds and declutters the bars, as a revision 0's last slice does).
+  // at 30k). The cells are now SimBuildings' rows: the call rewrites their typical days (no
+  // re-mesh), and the bars rebuild and declutter in one slice a frame later; it is reported.
   it('a second setTimelineLookups at 30,000 projects takes ≤ 16 ms', async () => {
     const { h, map } = await mountReady();
     overlayOf(map).setProps({ layerFilter: () => false }); // main-thread JS only, as above
@@ -294,33 +295,23 @@ describe('timeline perf (real map)', { timeout: 600_000 }, () => {
     const cells = dbg().timelineSnapshot()!.cells;
     console.info(
       `[timeline-perf] setTimelineLookups at 30k (${cells} cells): call ` +
-        `[${times.map((t) => t.toFixed(2))}] ms; ${sliceMs.length} re-encode slices, ` +
+        `[${times.map((t) => t.toFixed(2))}] ms; ${sliceMs.length} bar slices, ` +
         `[${sliceMs.map((t) => t.toFixed(1))}] ms`
     );
-    // The controller's rule: installed cells by id, at most MAX_CELLS_PER_SLICE cells or
-    // MAX_PARTS_PER_SLICE parts a slice (the synthetic city's cells are each over the part cap).
-    const installed = makeSyntheticTimeline(1, 30_000).cells.sort((a, b) =>
-      a.cellId < b.cellId ? -1 : 1
-    );
-    expect(installed).toHaveLength(cells);
-    const perRun = capSlices(
-      installed,
-      (c) => c.partCount,
-      MAX_CELLS_PER_SLICE,
-      MAX_PARTS_PER_SLICE
-    ).length;
-    expect(sliceMs.length).toBe(3 * perRun);
+    // No re-encode slice: one bar rebuild a call.
+    expect(sliceMs.length).toBe(3);
     expect(Math.max(...times)).toBeLessThanOrEqual(SET_LOOKUPS_MS);
   });
 });
 
 /**
- * Wraps `draw` on a prototype so every call adds its duration to `acc.ms`. Restored by the
- * returned function.
+ * Wraps `method` (`draw` by default) on a prototype so every call adds its duration to `acc.ms`.
+ * Restored by the returned function.
  */
-function timeDraws(proto: { draw: (...a: never[]) => unknown }, acc: { ms: number; n: number }) {
-  const orig = proto.draw;
-  proto.draw = function (this: unknown, ...a: never[]) {
+function timeDraws(proto: object, acc: { ms: number; n: number }, method = 'draw') {
+  const target = proto as Record<string, (...a: unknown[]) => unknown>;
+  const orig = target[method];
+  target[method] = function (this: unknown, ...a: unknown[]) {
     const t0 = performance.now();
     const r = orig.apply(this, a);
     acc.ms += performance.now() - t0;
@@ -328,14 +319,15 @@ function timeDraws(proto: { draw: (...a: never[]) => unknown }, acc: { ms: numbe
     return r;
   };
   return () => {
-    proto.draw = orig;
+    target[method] = orig;
   };
 }
 
 describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
   // §4.7 "per-frame map-view JS during playback with no demolitions crossing ≤ 0.5 ms". The
-  // timeline-attributable JS of one frame: the frame's setTime plus every TimelapseExtension.draw
-  // (one per timeline layer, both passes) and StageBarLayer.draw in the render it causes.
+  // timeline-attributable JS of one frame: the frame's setTime plus the mesh layer's render (the
+  // sim cells' solid and ghost passes; mesh lots stage 2) and StageBarLayer.draw in the render it
+  // causes.
   // Measured by wrapping the two prototypes' draw in the test, not by a gated
   // performance.measure in the code: 40+ measure entries a frame would allocate inside the
   // very draws being timed, and the wrap needs no production change. deck's and luma's own
@@ -347,7 +339,7 @@ describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
   // `demolish` is emptied so no frame crosses a demolition, and playback runs at 3 years/s from
   // Day 20742.
   // Timer caveat: each reading is clamped to 100 µs ticks, so a frame's sum of its ~4 readings
-  // (setTime, the visible cells' extension draws, the bars) is unbiased but noisy.
+  // (setTime, the mesh layer's render, the bars) is unbiased but noisy.
   // Ruling R16: §4.7 is a per-frame budget, not a hard maximum, and signoff runs this with no
   // retries, so the p95 over the frames is held to 0.5 ms; a single worst frame is exposed to GC
   // and scheduler noise and gets only a loose sanity bound (FRAME_JS_MAX_MS).
@@ -357,7 +349,7 @@ describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
     const ext = { ms: 0, n: 0 };
     const bars = { ms: 0, n: 0 };
     const restore = [
-      timeDraws(TimelapseExtension.prototype, ext),
+      timeDraws(MeshLotsLayer.prototype, ext, 'render'),
       timeDraws(StageBarLayer.prototype, bars)
     ];
     const playback = async (n: number) => {
@@ -373,7 +365,7 @@ describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
       // Let deck finish any deferred work on the new layers before timing.
       for (let i = 0; i < 10; i++) await nextFrame();
       const frames: number[] = [];
-      /** setTime / extension draws / bar draw, ms, per frame. */
+      /** setTime / mesh render / bar draw, ms, per frame. */
       const parts: [number, number, number][] = [];
       const draws: number[] = [];
       let day = SYNTHETIC_START;
@@ -392,7 +384,13 @@ describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
         setTimeMs = performance.now() - t0;
         day += DAYS_PER_FRAME;
       }
-      return { frames, parts, draws, layers: dbg().timelineSnapshot()!.layerIds.length };
+      return {
+        frames,
+        parts,
+        draws,
+        layers: dbg().timelineSnapshot()!.layerIds.length,
+        cells: dbg().simStats()!.cells
+      };
     };
     try {
       const small = await playback(300);
@@ -405,15 +403,16 @@ describe('timeline perf (per-frame JS)', { timeout: 600_000 }, () => {
         `mean ${mean(r.frames).toFixed(3)} ms, ` +
         `p95 ${p95(Float64Array.from(r.frames)).toFixed(3)} ms, ` +
         `max ${Math.max(...r.frames).toFixed(3)} ms ` +
-        `(setTime/extension/bars ${worst(r)})`;
+        `(setTime/mesh/bars ${worst(r)})`;
       console.info(
         `[timeline-perf] per-frame timeline JS over ${PLAYBACK_FRAMES} frames: ` +
           `300: ${report(small)}; 30k: ${report(large)}; ` +
           `mean ratio ${(mean(large.frames) / mean(small.frames)).toFixed(2)}`
       );
-      // Every frame rendered: at least one cell's solid and ghost passes plus the bars.
-      for (const r of [small, large]) expect(Math.min(...r.draws)).toBeGreaterThanOrEqual(3);
-      expect(large.layers).toBe(41);
+      // Every frame rendered: the mesh layer plus the bars; deck draws no cell layer.
+      for (const r of [small, large]) expect(Math.min(...r.draws)).toBeGreaterThanOrEqual(2);
+      expect(large.layers).toBe(1);
+      expect(large.cells).toBe(makeSyntheticTimeline(1, 30_000).cells.length);
       for (const r of [small, large]) {
         expect(p95(Float64Array.from(r.frames))).toBeLessThanOrEqual(FRAME_JS_MS);
         expect(Math.max(...r.frames)).toBeLessThanOrEqual(FRAME_JS_MAX_MS);
@@ -441,7 +440,7 @@ describe('timeline perf (run swap)', { timeout: 600_000 }, () => {
       last = now;
       frames++;
       const s = dbg().timelineSnapshot()!;
-      if (s.layerIds.length === 0) empty++;
+      if (dbg().simStats()!.cells === 0) empty++;
       if (s.pending === 0) break;
       if (frames > 10_000) throw new Error('swap did not converge');
     }

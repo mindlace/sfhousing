@@ -1,24 +1,24 @@
 // Recording fake for TimelineController deps, like fake-deps.ts. Uses the real deck classes:
-// layers are prop holders until a Deck renders them.
+// layers are prop holders until a Deck renders them. The buildings are a real SimBuildings (a
+// lot runtime's) on a port that answers each posted cell at once with its real mesh, as the
+// meshing worker would; `flushFrame` then swaps the answered meshes in, as the mesh layer's
+// prerender does.
 import type { Layer } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
-import type { ParcelId } from '$lib/data/parcel';
 import type { DebugView, TimelineDeps } from '../timeline-controller';
 import { HaloLayer, LotLooksLayer, StageBarLayer, TimelapseExtension } from '../timelapse/deck';
+import { createLotRuntime, type LotRuntime } from '../mesh/lot-control';
+import { meshSimCell } from '../mesh/sim-build';
+import type { SimBuildings, SimPort } from '../mesh/sim-buildings';
+import type { SimCellInput, ToWorker } from '../mesh/types';
 
-export type FakeTimelineEvent =
-  | ['setLayers', string[]]
-  | ['setReplaced', ParcelId]
-  | ['clearReplaced', ParcelId]
-  | ['clearAllReplaced'];
+export type FakeTimelineEvent = ['setLayers', string[]];
 
 export interface FakeTimelineDeps extends TimelineDeps {
   /** Every setLayers call, in order. */
   layerHistory: Layer[][];
   /** The most recent setLayers argument ([] before the first call). */
   readonly lastLayers: Layer[];
-  /** Ids the controller has cleared (its setReplaced writes, less its clears). */
-  replaced: Set<ParcelId>;
   events: FakeTimelineEvent[];
   resyncCount: number;
   repaintCount: number;
@@ -30,9 +30,16 @@ export interface FakeTimelineDeps extends TimelineDeps {
   viewReads: number;
   /** What `now` returns (0 until a test sets it). */
   nowMs: number;
+  /** The lot runtime whose SimBuildings `buildings()` returns. */
+  runtime: LotRuntime;
+  /** `runtime.simBuildings`; `buildings()` returns null while `detached` is set. */
+  sim: SimBuildings;
+  detached: boolean;
+  /** The sim cell inputs posted to the fake worker, in order. */
+  posted: SimCellInput[];
   /** Callbacks waiting for the next frame. */
   pendingFrames(): number;
-  /** Runs the callbacks queued before this call. */
+  /** Runs the callbacks queued before this call, then swaps every answered mesh in. */
   flushFrame(): void;
 }
 
@@ -48,12 +55,22 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
   }
   let frames = new Map<number, (t: number) => void>();
   let time = 0;
+  const runtime = createLotRuntime({ now: () => f.nowMs });
+  const sim = runtime.simBuildings;
+  const port: SimPort = {
+    post(m: ToWorker) {
+      if (m.type !== 'simCell') return;
+      f.posted.push(m.cell);
+      sim.onWorker({ type: 'simCell', mesh: meshSimCell(m.cell) });
+    },
+    repaint() {}
+  };
+  sim.attach(port);
   const f: FakeTimelineDeps = {
     layerHistory: [],
     get lastLayers() {
       return f.layerHistory.at(-1) ?? [];
     },
-    replaced: new Set(),
     events: [],
     resyncCount: 0,
     repaintCount: 0,
@@ -61,7 +78,12 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
     view: null,
     viewReads: 0,
     nowMs: 0,
+    runtime,
+    sim,
+    detached: false,
+    posted: [],
     now: () => f.nowMs,
+    buildings: () => (f.detached ? null : sim),
     SolidPolygonLayer,
     TimelapseExtension,
     StageBarLayer,
@@ -74,18 +96,6 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
     setLayers(layers) {
       f.layerHistory.push(layers);
       f.events.push(['setLayers', layers.map((l) => l.id)]);
-    },
-    setReplaced(id) {
-      f.replaced.add(id);
-      f.events.push(['setReplaced', id]);
-    },
-    clearReplaced(id) {
-      f.replaced.delete(id);
-      f.events.push(['clearReplaced', id]);
-    },
-    clearAllReplaced() {
-      f.replaced.clear();
-      f.events.push(['clearAllReplaced']);
     },
     raf(cb) {
       frames.set(++handle, cb);
@@ -106,6 +116,7 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
       const run = frames;
       frames = new Map();
       for (const cb of run.values()) cb(time);
+      sim.takeSwaps(Infinity);
     }
   };
   return f;

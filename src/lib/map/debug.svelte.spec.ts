@@ -7,6 +7,7 @@ import { installDebug } from './debug';
 import type { Theme } from './types';
 import type { ParcelId } from '$lib/data/parcel';
 import type { MeshLotsLayer } from './mesh/layer';
+import type { TimelineController } from './timeline-controller';
 import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
 import twoBoxesUrl from './mesh/fixtures/two-boxes.glb?url';
 
@@ -324,6 +325,131 @@ describe('installDebug lotAt', () => {
       expect(window.__sfhMap!.lotAt(10, 20)).toBeNull();
     } finally {
       uninstall();
+    }
+  });
+});
+
+describe('installDebug sim buildings (plan Task 9)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  const fns = () => ({
+    applyTimeline: vi.fn(),
+    setTime: vi.fn(),
+    setTimelineLookups: vi.fn(),
+    setHalos: vi.fn(),
+    setBarMode: vi.fn(),
+    pulseBuilt: vi.fn(),
+    setLotLooks: vi.fn(),
+    setOverlayLayers: vi.fn()
+  });
+  const getWith =
+    (runtime: LotRuntime | null, timeline: unknown = null, mesh: unknown = null) =>
+    () => ({
+      map: null,
+      controller: null,
+      timeline: timeline as TimelineController | null,
+      runtime,
+      mesh: mesh as MeshLotsLayer | null,
+      pendingGenerated: 0,
+      theme: 'light' as Theme
+    });
+
+  it("simStats reads SimBuildings' counts; null before the lot state exists", () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const runtime = createLotRuntime();
+    let off = installDebug(getWith(runtime), fns(), () => null);
+    try {
+      expect(window.__sfhMap!.simStats()).toEqual(runtime.simBuildings.stats());
+      expect(window.__sfhMap!.simStats()).toMatchObject({ cells: 0, pending: 0 });
+    } finally {
+      off();
+    }
+    off = installDebug(getWith(null), fns(), () => null);
+    try {
+      expect(window.__sfhMap!.simStats()).toBeNull();
+    } finally {
+      off();
+    }
+  });
+
+  it("setBuildingRenderer goes to SimMap's switch; without one it sets the two parts", () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const setBuildingRenderer = vi.fn();
+    let off = installDebug(getWith(null), { ...fns(), setBuildingRenderer }, () => null);
+    try {
+      window.__sfhMap!.setBuildingRenderer('deck');
+      window.__sfhMap!.setBuildingRenderer('none');
+      expect(setBuildingRenderer.mock.calls).toEqual([['deck'], ['none']]);
+    } finally {
+      off();
+    }
+    const timeline = { setDeckBuildings: vi.fn() };
+    const mesh = { setSimVisible: vi.fn() };
+    off = installDebug(getWith(null, timeline, mesh), fns(), () => null);
+    try {
+      const hook = window.__sfhMap!;
+      for (const r of ['deck', 'none', 'mesh'] as const) hook.setBuildingRenderer(r);
+      expect(timeline.setDeckBuildings.mock.calls).toEqual([[true], [false], [false]]);
+      expect(mesh.setSimVisible.mock.calls).toEqual([[false], [false], [true]]);
+    } finally {
+      off();
+    }
+  });
+
+  it('lotState and renderedLots read the lot day on the sim clock', () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const runtime = createLotRuntime();
+    const id = lot('3512014');
+    runtime.simBuildings.setHides({ replace: [{ parcelId: id, day: 100, until: 200 }] });
+    const clock = { day: 50, theme: 'light' as Theme, pulse: null };
+    runtime.simBuildings.setClock(clock);
+    const mesh = {
+      renderedBoxes: () => [{ parcelId: id, heightM: 10, baseM: 0, view: 'standing' as const }]
+    };
+    const off = installDebug(getWith(runtime, null, mesh), fns(), () => null);
+    try {
+      const hook = window.__sfhMap!;
+      expect(hook.lotState(id)).toMatchObject({ view: 'standing', modelHidden: false });
+      clock.day = 150;
+      expect(hook.lotState(id)).toMatchObject({ view: 'cleared', modelHidden: true });
+      expect(hook.renderedLots().map((b) => b.view)).toEqual(['cleared']);
+      clock.day = 200;
+      expect(hook.lotState(id)?.view).toBe('standing');
+      // The sim layer's own view wins over the lot days.
+      clock.day = 150;
+      runtime.control.sim.set(id, { view: 'hidden' });
+      expect(hook.lotState(id)).toMatchObject({ view: 'hidden', simView: true });
+    } finally {
+      off();
+    }
+  });
+
+  it('models.assignProject and models.setConstruction load a URL once and hand it to SimBuildings', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const bytes = await (await fetch(twoBoxesUrl)).arrayBuffer();
+    const fetchSpy = vi
+      .spyOn(window, 'fetch')
+      .mockImplementation(async () => new Response(bytes.slice(0)));
+    const runtime = createLotRuntime();
+    const assign = vi.spyOn(runtime.simBuildings, 'assignProjectModel');
+    const construction = vi.spyOn(runtime.simBuildings, 'setConstructionModel');
+    const off = installDebug(getWith(runtime), fns(), () => null);
+    try {
+      const models = window.__sfhMap!.models;
+      const a = await models.assignProject('PRJ:1', '/models/t.glb', { bearingDeg: 30 });
+      expect(assign).toHaveBeenCalledWith('PRJ:1', a, { bearingDeg: 30 });
+      expect(runtime.models.mesh(a)).toBeDefined();
+      const b = await models.setConstruction('/models/t.glb');
+      expect(b).toBe(a);
+      expect(construction).toHaveBeenLastCalledWith(a);
+      expect(await models.setConstruction(null)).toBeNull();
+      expect(construction).toHaveBeenLastCalledWith(null);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      off();
     }
   });
 });

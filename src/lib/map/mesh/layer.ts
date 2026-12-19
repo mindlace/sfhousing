@@ -1367,6 +1367,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#freeSimCell(gl, swap.key);
       if (swap.cell) this.#uploadSimCell(gl, swap.cell);
     }
+    // Over the frame's budget: the rest swap in the next frames, which nothing else may ask for.
+    if (sim.swapReady) this.#map?.triggerRepaint();
   }
 
   /** A VAO over SIM_STRIDE vertices (a sim cell's or a looks part's) and its indices. */
