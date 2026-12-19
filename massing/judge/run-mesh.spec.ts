@@ -223,14 +223,15 @@ describe('the triangle guard', () => {
 });
 
 describe('the path for a strategy that returns no mesh', () => {
-  // the layout strategies return a mesh, the other path
-  it.each(STRATEGIES.filter((s) => !s.id.startsWith('layout')).map((s) => [s.id, s] as const))(
+  // a strategy that gives a mesh takes the other path (tested above): its lots are skipped here
+  it.each(STRATEGIES.map((s) => [s.id, s] as const))(
     'keeps %s output and massing as solidsToMassing made them',
     (_id, strategy) => {
       const samples = sampleWithCopies();
       const run = runStrategy(samples, strategy, 0, { groups: [0, 1, 2, 3, 4] });
       const fold = foldsFor(samples);
       let read = 0;
+      let meshed = 0;
       for (const f of fold)
         for (const b of f.hidden.slice(0, 3)) {
           const lot = run.lots.find((l) => l.lotId === b.id)!;
@@ -241,6 +242,10 @@ describe('the path for a strategy that returns no mesh', () => {
             seed: (fnv1a32(b.id) ^ 0) >>> 0,
             library: f.library
           });
+          if (direct?.mesh) {
+            meshed++;
+            continue;
+          }
           // the stored row is the one written before meshes: these keys, in this order, no more
           expect(Object.keys(lot)).toEqual([
             'lotId',
@@ -259,7 +264,8 @@ describe('the path for a strategy that returns no mesh', () => {
           expect(lot.massing).toEqual(simplifyToDetail(solidsToMassing(direct.solids)));
           read++;
         }
-      expect(read).toBeGreaterThan(0);
+      expect(read + meshed).toBeGreaterThan(0);
+      if (!meshed) expect(read).toBeGreaterThan(0);
     },
     120_000
   );

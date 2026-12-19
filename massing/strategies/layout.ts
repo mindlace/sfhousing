@@ -1,4 +1,4 @@
-import { buildLayout, volumeColumns, type Built, type Prism } from '../layout/build';
+import { volumeColumns, type Built, type Prism } from '../layout/build';
 import { fitHomes, fitLimitsFor, type Fitted } from '../layout/fit';
 import { layoutOf } from '../layout/read';
 import type { BandPart, LayoutPart } from '../layout/types';
@@ -6,15 +6,16 @@ import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import type { PiecePlacement } from '../pieces/types';
 import { bandOf, type Lot } from '../population/types';
 import { labelSides } from '../sides/label';
-import type { Side } from '../sides/types';
+import { nearestSide } from '../sides/coords';
+import type { LabelledLot, Side } from '../sides/types';
 import { floorWanted } from './shared';
 import { candidatesOf, peakOf, pickSource, streetBar, type Candidate } from './refit';
 import type { Strategy, StrategyInput, StrategyOutput } from './types';
 
 export type LayoutStage = 'volume' | 'pieces' | 'mixed';
 
-/** How many more candidates a spent fit tries after the pick (the kept list holds at most 5). */
-export const EXTRA_TRIES = 4;
+/** How many more candidates a spent fit tries after the pick (a fourth rescues nothing: measured). */
+export const EXTRA_TRIES = 3;
 
 export interface LayoutDescription {
   stage: LayoutStage;
@@ -29,7 +30,7 @@ export interface LayoutDescription {
   fitted: { wantedM2: number; floorM2: number; spent: boolean };
   /** True when the street bar stood in for a layout that built nothing. */
   fallback: boolean;
-  /** Sources fitted: the pick, then any more tried while the fit ended spent (at most 5). */
+  /** Sources fitted: the pick, then any more tried while the fit ended spent (at most 4). */
   tried: number;
 }
 
@@ -53,55 +54,76 @@ const isBand = (part: LayoutPart): part is BandPart => 'fromShare' in part;
 interface Attempt {
   candidate: Candidate;
   fitted: Fitted;
-  borrowed: string[];
+  handed: Map<Side, { id: string; part: LayoutPart }>;
 }
 
-/** One candidate's layout fitted to the floor wanted, borrowing a street side's part from the
- *  kept candidates after it. */
+/**
+ * The ids of the borrowed buildings whose part stands in the columns: a prism past the layout's
+ * own parts (`partIndex` from `partsLength`) belongs to a borrowed part, and is by the side it was
+ * borrowed for (the nearest of `handed`'s sides to the middle of its ground). Each id once, in
+ * the order of the prisms.
+ */
+export function survivingBorrowed(
+  columns: readonly Prism[],
+  partsLength: number,
+  handed: ReadonlyMap<Side, { id: string }>
+): string[] {
+  const sides = [...handed.keys()];
+  if (!sides.length) return [];
+  const ids = new Set<string>();
+  for (const prism of [...columns].sort((a, b) => a.partIndex - b.partIndex)) {
+    if (prism.partIndex < partsLength) continue;
+    const points = prism.rings.flat();
+    if (!points.length) continue;
+    const middle: [number, number] = [
+      points.reduce((sum, p) => sum + p[0], 0) / points.length,
+      points.reduce((sum, p) => sum + p[1], 0) / points.length
+    ];
+    ids.add(handed.get(nearestSide(sides, middle))!.id);
+  }
+  return [...ids];
+}
+
+/**
+ * One candidate's layout fitted to the floor wanted: one fit, borrowing a street side's part from
+ * the kept candidates after it. `handed` is what the borrow gave, by side.
+ */
 function attemptOf(
   candidate: Candidate,
   kept: readonly Candidate[],
   input: StrategyInput,
-  lot: ReturnType<typeof labelSides>,
+  lot: LabelledLot,
   wanted: number
 ): Attempt {
   const layout = layoutOf(candidate.source);
   const later = kept.filter((k) => k.rank > candidate.rank);
-  const taken = new Map<Side, { id: string; part: LayoutPart } | null>();
+  const handed = new Map<Side, { id: string; part: LayoutPart }>();
+  const asked = new Set<Side>();
   const borrow = (side: Side): LayoutPart | null => {
-    let found = taken.get(side);
-    if (found === undefined) {
-      found = null;
+    if (!asked.has(side)) {
+      asked.add(side);
       for (const other of later) {
         const part = layoutOf(other.source).parts.find(
           (p): p is BandPart =>
             isBand(p) && p.side.label === side.label && p.side.role === side.role
         );
         if (part) {
-          found = { id: other.source.id, part };
+          handed.set(side, { id: other.source.id, part });
           break;
         }
       }
-      taken.set(side, found);
     }
-    return found ? found.part : null;
+    return handed.get(side)?.part ?? null;
   };
   const limits = fitLimitsFor(input.library, bandOf(wanted), lot, peakOf(candidate.source, wanted));
   const fitted = fitHomes(layout, lot, wanted, limits, { mirror: candidate.mirror, borrow });
-  // the borrowed ids of the fit that was kept: one build of its layout, noting what is asked for
-  const used = new Set<string>();
-  buildLayout(fitted.layout, lot, {
-    mirror: candidate.mirror,
-    borrow: (side) => {
-      const part = borrow(side);
-      if (part) used.add(taken.get(side)!.id);
-      return part;
-    }
-  });
-  return { candidate, fitted, borrowed: [...used] };
+  return { candidate, fitted, handed };
 }
 
-/** The run every stage shares; returns null only with an empty library. */
+/**
+ * The run every stage shares. Null with an empty library, and with a lot whose volume (and
+ * street bar) has no column: the run then counts the lot as given nothing.
+ */
 export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOutput | null {
   const pick = pickSource(input);
   if (!pick) return null;
@@ -133,10 +155,11 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
         : best;
     });
   }
-  const { fitted, candidate, borrowed } = chosen;
+  const { fitted, candidate } = chosen;
   const { prisms, fallback } = volumeOrFallback(fitted.built, input.lot);
   const columns = volumeColumns(prisms);
   if (!columns.length) return null;
+  const borrowed = survivingBorrowed(columns, fitted.layout.parts.length, chosen.handed);
   const mesh = toModelSpace(meshOfPrisms(columns), input.lot);
   const description: LayoutDescription = {
     stage,

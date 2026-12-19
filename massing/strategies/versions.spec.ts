@@ -48,15 +48,11 @@ describe('strategy versions', () => {
     }
   });
 
-  it.each(STRATEGIES.map((s) => [s.id, s] as const))(
-    'pins %s at its version',
-    (id, s) => {
-      const last = PINNED[id].at(-1)!;
-      expect(s.version).toBe(last.version);
-      expect(sampleDigest(s, folds, SAMPLE_IDS)).toBe(last.digest);
-    },
-    30_000
-  );
+  it.each(STRATEGIES.map((s) => [s.id, s] as const))('pins %s at its version', (id, s) => {
+    const last = PINNED[id].at(-1)!;
+    expect(s.version).toBe(last.version);
+    expect(sampleDigest(s, folds, SAMPLE_IDS)).toBe(last.digest);
+  });
 
   it('names run files by version, and one-group runs by group', () => {
     expect(runFileName({ id: 'refit', version: 3 })).toBe('refit.v3.json.gz');

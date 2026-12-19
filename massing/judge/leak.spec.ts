@@ -294,5 +294,5 @@ describe('the folds and the leak rule', () => {
         expect(lot.output!.sources.every((id) => fold.library.ids.has(id))).toBe(true);
       }
     }
-  }, 60_000);
+  });
 });
