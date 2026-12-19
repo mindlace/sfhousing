@@ -59,13 +59,14 @@ describe('runStrategy', () => {
 
     const score = scoreRun(pop, run);
     expect(score.guards).toMatchObject({ lots: 300, nothing: 60, errors: 30, invalid: 0 });
-    // a lot that gave nothing is dropped whole, real and simulated
-    expect(score.rows).toHaveLength(2 * 240);
-    const ids = new Set(score.rows.map((row) => row.id));
-    expect(ids.has('L0010')).toBe(false);
-    expect(ids.has('L0015')).toBe(false);
-    expect(ids.has('L0011')).toBe(true);
-    expect(score.rows.filter((row) => row.label === 1)).toHaveLength(240);
+    // a lot that gave nothing keeps both rows, the simulated one marked
+    expect(score.rows).toHaveLength(2 * 300);
+    const marked = new Set(score.rows.filter((row) => row.nothing).map((row) => row.id));
+    expect(marked.size).toBe(60);
+    expect(marked.has('L0010')).toBe(true);
+    expect(marked.has('L0015')).toBe(true);
+    expect(marked.has('L0011')).toBe(false);
+    expect(score.rows.filter((row) => row.label === 1 && !row.nothing)).toHaveLength(240);
     expect(score.tellingApart.headline.estimate).toBeGreaterThan(0.9);
   });
 
@@ -106,8 +107,8 @@ describe('runStrategy', () => {
     expect(failed.output).not.toBeNull();
     const score = scoreRun(pop, run);
     expect(score.guards).toMatchObject({ lots: 300, nothing: 0, errors: 0, invalid: 30 });
-    expect(score.rows).toHaveLength(2 * 270);
-    expect(new Set(score.rows.map((row) => row.id)).has('L0010')).toBe(false);
+    expect(score.rows).toHaveLength(2 * 300);
+    expect(score.rows.some((row) => row.id === 'L0010' && row.nothing)).toBe(true);
   });
 
   it('counts the real side of the guards over the lots the simulated side counts', () => {

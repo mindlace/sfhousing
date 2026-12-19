@@ -106,12 +106,13 @@ function judgedOf(picks: PicksFile, opts: KeepOptions): JudgedFile {
         source: score.source,
         detail: score.detail,
         populationKey: score.populationKey,
-        rows: score.rows.map(({ id, block, band, era, label }) => ({
+        rows: score.rows.map(({ id, block, band, era, label, nothing }) => ({
           id,
           block,
           band,
           era,
-          label
+          label,
+          ...(nothing ? { nothing } : {})
         })),
         scores: Array.from(score.scores)
       };

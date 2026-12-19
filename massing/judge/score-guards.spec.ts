@@ -23,7 +23,7 @@ vi.mock('../geom/clean', async (importOriginal) => {
 });
 
 describe('scoreRun on solids its guards cannot read', () => {
-  it('counts the lot as invalid with its message and keeps scoring the rest', () => {
+  it('counts the lot as invalid with its message and counts the unread ones as told apart for certain', () => {
     const pop = syntheticPopulation();
     const odd: Strategy = {
       id: 'odd',
@@ -45,8 +45,9 @@ describe('scoreRun on solids its guards cannot read', () => {
       'odd solid at 238.7 m': 2,
       'a solid outside the lot': 1
     });
-    expect(score.rows).toHaveLength(2 * 298);
-    expect(score.rows.some((r) => r.id === 'L0013')).toBe(false);
+    expect(score.rows).toHaveLength(2 * 300);
+    // the two lots the judge could not read stay, as told apart for certain
+    expect(score.rows.filter((r) => r.nothing).map((r) => r.id)).toEqual(['L0013', 'L0042']);
     expect(reportMarkdown([score], pop)).toContain(
       'Invalid lots of odd by reason: odd solid at 238.7 m 2; a solid outside the lot 1.'
     );

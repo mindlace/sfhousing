@@ -165,7 +165,8 @@ export function reportMarkdown(
     '## Guards',
     '',
     'Real counts are the hidden real buildings of the lots that gave a building, under the same ' +
-      'test. Lots that gave nothing, or whose solids the judge could not read, are dropped whole.',
+      'test. A lot that gave nothing, or whose solids the judge could not read, counts as told ' +
+      'apart for certain.',
     '',
     row([
       'Strategy',

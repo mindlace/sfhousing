@@ -365,11 +365,14 @@ function judgeFailure(g: Guards, reason: string): void {
   countReason(g, reason);
 }
 
+/** Above every forest score (0 to 1): the judge tells such a lot apart for certain. */
+export const NOTHING_SCORE = 2;
+
 /**
- * Scores a run: each hidden lot gives a real row and, when the strategy gave a building, a
- * simulated row on the same lot with the same homes; a lot that gave nothing, or whose solids
- * the judge could not read, is dropped whole. Guards are counted here, beside the same tests on
- * the hidden real buildings of the lots that gave a building.
+ * Scores a run: each hidden lot gives a real row and a simulated row on the same lot with the
+ * same homes; a lot that gave nothing, or whose solids the judge could not read, gets a simulated
+ * row marked `nothing`, which counts as told apart for certain. Guards are counted here, beside
+ * the same tests on the hidden real buildings of the lots that gave a building.
  */
 export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
   if (run.populationKey !== pop.key)
@@ -391,12 +394,24 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
         throw new Error(`lot ${b.id} was asked for ${lot.homes} homes; its fold wants ${homes}`);
       guards.lots++;
       if (lot.error !== null) guards.errors++;
+      const row = { id: b.id, block: b.lot.block, band: b.band, era: b.era };
+      // a lot with no building to judge keeps its real row, beside a simulated one that counts
+      // as told apart for certain
+      const giveNothing = (): void => {
+        const real = measureVector(measureReal(b, library.floorPerHome));
+        rows.push(
+          { ...row, label: 0, x: real },
+          { ...row, label: 1, x: Float64Array.from(real), nothing: true }
+        );
+      };
       if (!lot.output) {
         guards.nothing++;
+        giveNothing();
         continue;
       }
       if (lot.invalidReason !== null || !lot.massing) {
         judgeFailure(guards, lot.invalidReason ?? 'no height field');
+        giveNothing();
         continue;
       }
       // the simulated side first: solids the guards cannot read drop the lot whole
@@ -405,6 +420,7 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
         simulatedSide = readSimulated(lot.output, lot.massing, b, homes, library);
       } catch (thrown) {
         judgeFailure(guards, thrown instanceof Error ? thrown.message : String(thrown));
+        giveNothing();
         continue;
       }
       // the real side over the same lots as the simulated side
@@ -429,7 +445,6 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
       if (simulatedSide.floorPerHomeOutside) guards.floorPerHomeOutside++;
       if (simulatedSide.nearCopy) guards.nearCopies++;
       if (simulatedSide.neighbourCopy) guards.neighbourCopies++;
-      const row = { id: b.id, block: b.lot.block, band: b.band, era: b.era };
       rows.push({ ...row, label: 0, x: real }, { ...row, label: 1, x: simulated });
     }
   }
@@ -531,13 +546,21 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
   );
   for (const idx of inGroup) {
     if (!idx.length) continue;
-    const groupRows = idx.map((i) => rows[i]);
+    // a lot given nothing is never trained on or predicted: it counts as told apart for certain
+    const forestIdx = idx.filter((i) => !rows[i].nothing);
+    for (const i of idx)
+      if (rows[i].nothing) {
+        scores[i] = NOTHING_SCORE;
+        withoutSizeScores[i] = NOTHING_SCORE;
+      }
+    if (!forestIdx.length) continue;
+    const groupRows = forestIdx.map((i) => rows[i]);
     const full = outOfFoldScores(groupRows, INNER_FOLDS);
     const withoutSize = outOfFoldScores(
       groupRows.map((row) => ({ ...row, x: pick(row.x, WITHOUT_SIZE_INDEX) })),
       INNER_FOLDS
     );
-    idx.forEach((i, k) => {
+    forestIdx.forEach((i, k) => {
       scores[i] = full[k];
       withoutSizeScores[i] = withoutSize[k];
     });
@@ -554,7 +577,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     const { scaler, nearCopy } = fold.library;
     const idx = inGroup[fold.group];
     const real = idx.filter((i) => rows[i].label === 0);
-    const simulated = idx.filter((i) => rows[i].label === 1);
+    const simulated = idx.filter((i) => rows[i].label === 1 && !rows[i].nothing);
     const between = (i: number, j: number): number =>
       distanceBetween(distance[i], distance[j], scaler);
     // variety: a real building counts when a simulated one of another block is no farther than
@@ -613,14 +636,15 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
       )
     : NO_VALUE;
 
-  const labels = rows.map((row) => row.label);
+  const scored = rows.filter((row) => !row.nothing);
   const giveaways: Giveaway[] = MEASURES.flatMap((m, k) => {
-    if (CONTEXT_MEASURES.includes(m.id) || !rows.length) return [];
-    const values = rows.map((row) => row.x[k]);
-    const value = auc(values, labels);
+    if (CONTEXT_MEASURES.includes(m.id) || !scored.length) return [];
+    const values = scored.map((row) => row.x[k]);
+    const labelsScored = scored.map((row) => row.label);
+    const value = auc(values, labelsScored);
     if (!Number.isFinite(value)) return [];
-    const realMedian = median(values.filter((_, i) => labels[i] === 0));
-    const simulatedMedian = median(values.filter((_, i) => labels[i] === 1));
+    const realMedian = median(values.filter((_, i) => labelsScored[i] === 0));
+    const simulatedMedian = median(values.filter((_, i) => labelsScored[i] === 1));
     return [
       {
         measure: m.id,
@@ -644,7 +668,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
   const guards = meta.guards ?? emptyGuards();
   // the share of a side's pairs that are near copies, resampling its lots by block
   const samenessOf = (label: 0 | 1): Interval => {
-    const side = rows.flatMap((row, i) => (row.label === label ? [i] : []));
+    const side = rows.flatMap((row, i) => (row.label === label && !row.nothing ? [i] : []));
     const stat = (idx: number[]): number | null => {
       let pairs = 0;
       let near = 0;
@@ -673,7 +697,7 @@ export function scoreRows(pop: Population, rows: JudgeRow[], meta: RowsMeta): St
     variety,
     giveaways,
     sameness: { simulated: samenessOf(1), real: samenessOf(0) },
-    odd: { flagged: flagged.sort(), of: rows.length - realRows.length },
+    odd: { flagged: flagged.sort(), of: scored.length - realRows.length },
     guards,
     unfit: unfitOf(guards),
     rows,

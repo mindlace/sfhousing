@@ -17,6 +17,7 @@ import {
   compare,
   emptyGuards,
   neighbourCopy,
+  NOTHING_SCORE,
   scoreRows,
   scoreRun,
   unfitOf,
@@ -90,6 +91,56 @@ const bandAuc = (score: StrategyScore, band: number): number => {
     idx.map((i) => score.rows[i].label)
   );
 };
+
+/** The real columns of each lot as solids: a strategy that reads about 0.50. */
+const copyLike: Strategy = oracle;
+
+/** The strategy, giving nothing on the lots named. */
+const nothingOn = (inner: Strategy, ids: Set<string>): Strategy => ({
+  ...inner,
+  run: (input) => (ids.has(input.lot.id) ? null : inner.run(input))
+});
+
+const tenLots = new Set(
+  foldsFor(pop)
+    .flatMap((fold) => fold.hidden.map((b) => b.id))
+    .slice(0, 10)
+);
+
+describe('a lot given nothing', () => {
+  it('scores a lot given nothing as told apart for certain', () => {
+    const given = scoreRun(pop, runStrategy(pop, copyLike, 0));
+    const gaveUp = scoreRun(pop, runStrategy(pop, nothingOn(copyLike, tenLots), 0));
+    const marked = gaveUp.rows.flatMap((r, i) => (r.nothing ? [i] : []));
+    expect(marked).toHaveLength(10);
+    expect(marked.every((i) => gaveUp.scores[i] === NOTHING_SCORE)).toBe(true);
+    expect(gaveUp.rows.filter((r) => r.label === 0)).toHaveLength(given.rows.length / 2);
+    expect(gaveUp.tellingApart.headline.estimate).toBeGreaterThan(
+      given.tellingApart.headline.estimate
+    );
+    expect(gaveUp.guards.nothing).toBe(10);
+  });
+
+  it('scores a run with a building on every lot exactly as before', () => {
+    const run = runStrategy(pop, copyLike, 0);
+    const viaRun = scoreRun(pop, run);
+    const viaRows = scoreRows(pop, viaRun.rows, { strategy: 'copy-like' });
+    expect(Array.from(viaRun.scores)).toEqual(Array.from(viaRows.scores));
+    expect(viaRun.rows.some((r) => r.nothing)).toBe(false);
+  });
+
+  it('leaves marked rows out of variety, odd, sameness and giveaways', () => {
+    const gaveUp = scoreRun(pop, runStrategy(pop, nothingOn(copyLike, tenLots), 0));
+    const withoutThem = scoreRows(
+      pop,
+      gaveUp.rows.filter((r) => !r.nothing),
+      { strategy: 'x' }
+    );
+    expect(gaveUp.variety.estimate).toBeCloseTo(withoutThem.variety.estimate, 12);
+    expect(gaveUp.giveaways).toEqual(withoutThem.giveaways);
+    expect(gaveUp.odd.of).toBe(withoutThem.odd.of);
+  });
+});
 
 describe('scoreRun', () => {
   let oracleScore: StrategyScore;
