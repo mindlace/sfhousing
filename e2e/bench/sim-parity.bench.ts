@@ -4,7 +4,8 @@
 // light and dark, fog off: deck's screenshot, the mesh's, and the bare shot ('none': neither draws
 // the buildings; deck still draws the moved looks' floor lines and slab edges, as in both other
 // shots). `parityStats` over building pixels (any pixel where either shot differs from the bare
-// one, so ghosts count) must stay at or under 6%. The shots go to the design's asset folder as
+// one, so ghosts count) must stay at or under 15%: a bar on the two lightings, not on equal ones
+// (see PARITY_MAX_PCT). The shots go to the design's asset folder as
 // parity-<shot>-<theme>-<deck|mesh>.jpg, the record taken before deck's building layers go; the
 // bare shots to the test's output folder.
 // Needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map -- 'sim-parity\.bench'.
@@ -22,7 +23,14 @@ type CameraFrame = ReturnType<typeof defaultFrame>;
 
 const DATASET = process.env.SFH_BENCH_DATASET;
 const ASSETS = 'docs/superpowers/specs/assets/2026-12-18-mesh-lots-stage-2-design';
-const PARITY_MAX_PCT = 6;
+/**
+ * The bar measures two lightings: the mesh lights sim parts as the city buildings beside them
+ * (fill-extrusion lighting, roofs brightest), deck with phong. Stage 1's 6% bar assumed one
+ * lighting on both sides; with deck's phong in the sim shader every pair here gave 0.8 to 5.1%,
+ * and as built 6.9 to 12.7% (docs/dev/map-perf.md "Sim mesh cases"). 15% catches a missing tint,
+ * cut or ghost, not the lighting.
+ */
+const PARITY_MAX_PCT = 15;
 
 const DOWNTOWN: CameraFrame = { center: [-122.401, 37.789], zoom: 15.5, pitch: 55, bearing: 0 };
 const MISSION: CameraFrame = { center: [-122.4185, 37.7602], zoom: 15.5, pitch: 55, bearing: 0 };
