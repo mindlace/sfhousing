@@ -155,6 +155,23 @@ describe('the massing judge command line', () => {
     err.mockRestore();
   });
 
+  it('exits 2 for spot and pairs flags it does not take, before loading anything', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    for (const argv of [
+      ['spot'],
+      ['spot', 'sheet'],
+      ['spot', 'sheet', 'nope'],
+      ['spot', 'sheet', 'refit', '--group', '9'],
+      ['spot', 'sheet', 'refit', '--fast'],
+      ['spot', 'pictures'],
+      ['pairs', '--new', '--per-strategy', '15'],
+      ['pairs', '--new', '--strategies', 'nope'],
+      ['pairs', '--per-strategy', '20']
+    ])
+      expect(await main(argv)).toBe(2);
+    expect(err).toHaveBeenCalled();
+  });
+
   it('names the strategy and its run file when a run is missing', () => {
     const dir = mkdtempSync(join(tmpdir(), 'massing-runs-'));
     try {

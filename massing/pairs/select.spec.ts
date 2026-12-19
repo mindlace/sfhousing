@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { simplifyToDetail } from '../geom/massing';
 import type { StrategyRun } from '../judge/run';
 import type { Population } from '../population/types';
-import { massingDigest, pairForms, selectPairs, SHOWN_LOTS } from './select';
+import { massingDigest, pairForms, selectPairs, SHEET_BY_BAND, SHOWN_LOTS } from './select';
 import { pairsFixture, STRATEGY_IDS, syntheticRuns } from './test-runs';
 
 const { pop, runs } = pairsFixture();
@@ -115,5 +115,17 @@ describe('choosing the blind pairs', () => {
   it('says when a band has too few lots for the pairs', () => {
     const few = { ...pop, buildings: pop.buildings.slice(0, 40) };
     expect(() => selectPairs(syntheticRuns(few), few, 0)).toThrow(/too few lots/);
+  });
+
+  it('draws 20 pairs of one strategy by the sheet plan, ten real on each side', () => {
+    const pairs = selectPairs([runs[1]], pop, 0, { byBand: SHEET_BY_BAND });
+    expect(pairs).toHaveLength(20);
+    expect([1, 2, 3].map((band) => pairs.filter((p) => p.band === band).length)).toEqual([8, 6, 6]);
+    expect(pairs.filter((p) => p.realSide === 'left')).toHaveLength(10);
+    expect(new Set(pairs.map((p) => p.lotId)).size).toBe(20);
+  });
+
+  it('keeps the default plan of ten a strategy', () => {
+    expect(selectPairs(runs, pop, 0)).toHaveLength(10 * runs.length);
   });
 });

@@ -8,7 +8,7 @@ import type { RowScores } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
 import { readJsonGz, writeJsonGz } from '../lib/gz';
 import type { Lot, Population, ShapeSource } from '../population/types';
-import { massingDigest, pairForms, type PicksFile } from './select';
+import { massingDigest, pairForms, type BandPlan, type PicksFile } from './select';
 import { openPicks, readPicks, staleStrategies } from './server';
 
 /** One pair as the partner judged it: both forms as drawn before smoothing, its lot and homes. */
@@ -76,6 +76,8 @@ interface KeepOptions {
   scores: RowScores[];
   measuresKey: string;
   seed: number;
+  /** The one hidden group the runs were scored on; absent or null: all five. */
+  group?: number | null;
   commit: string;
 }
 
@@ -92,7 +94,7 @@ function runParts(run: string): { populationKey: string; measuresKey: string; se
  */
 function judgedOf(picks: PicksFile, opts: KeepOptions, rejudged = false): JudgedFile {
   const { pop, runs } = opts;
-  const run = runsDirName(pop.key, opts.measuresKey, opts.seed);
+  const run = runsDirName(pop.key, opts.measuresKey, opts.seed, opts.group);
   if (rejudged) {
     const made = runParts(picks.run);
     if (made.populationKey !== pop.key || made.seed !== opts.seed)
@@ -244,6 +246,7 @@ export function openPicksKept(
     /** The seed the pairs are chosen with: the number of sets already made. */
     pairsSeed: number;
     exclude?: ReadonlySet<string>;
+    byBand?: BandPlan;
   }
 ): PicksFile {
   const made = !existsSync(opts.file);
@@ -254,7 +257,8 @@ export function openPicksKept(
     run: opts.run,
     made: opts.made,
     seed: opts.pairsSeed,
-    exclude: opts.exclude
+    exclude: opts.exclude,
+    byBand: opts.byBand
   });
   if (made) keepJudged({ ...opts, picksFile: opts.file });
   return picks;

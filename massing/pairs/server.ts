@@ -3,13 +3,15 @@ import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import type { StrategyRun } from '../judge/run';
 import { CannotRun } from '../lib/cannot-run';
-import type { Population } from '../population/types';
+import type { Massing } from '../geom/massing';
+import type { Lot, Population } from '../population/types';
 import { pairView, silhouetteSvg } from './draw';
 import {
   CHOICES,
   massingDigest,
   pairForms,
   selectPairs,
+  type BandPlan,
   type Choice,
   type Pair,
   type PicksFile
@@ -110,6 +112,7 @@ export function openPicks(opts: {
   made: string;
   seed: number;
   exclude?: ReadonlySet<string>;
+  byBand?: BandPlan;
 }): PicksFile {
   const { file, pop, runs, run } = opts;
   if (existsSync(file)) {
@@ -123,7 +126,7 @@ export function openPicks(opts: {
     detail: pop.detail,
     run,
     made: opts.made,
-    pairs: selectPairs(runs, pop, opts.seed, { exclude: opts.exclude }),
+    pairs: selectPairs(runs, pop, opts.seed, { exclude: opts.exclude, byBand: opts.byBand }),
     picks: []
   };
   writePicks(file, picks);
@@ -208,6 +211,24 @@ const message = (status: number, text: string, extra: Record<string, string> = {
     extra
   );
 
+/** The two drawings of a pair as the page draws them (one view, smoothed, labelled). */
+export function pairDrawings(
+  lot: Lot,
+  real: Massing,
+  simulated: Massing
+): { real: string; simulated: string } {
+  const view = pairView(lot, [real, simulated]);
+  const label = (svg: string) =>
+    svg.replace(
+      '<svg ',
+      '<svg role="img" aria-label="A building on its lot, among its neighbours" '
+    );
+  return {
+    real: label(silhouetteSvg(real, lot, view)),
+    simulated: label(silhouetteSvg(simulated, lot, view))
+  };
+}
+
 const drawings = new Map<string, { real: string; simulated: string }>();
 
 /** The pair's two drawings, cached by what they show; null when its buildings changed. */
@@ -221,16 +242,7 @@ function drawingsOf(pair: Pair, state: PairsState): { real: string; simulated: s
     massingDigest(forms.simulated) !== pair.simulatedDigest
   )
     return null;
-  const view = pairView(forms.lot, [forms.real, forms.simulated]);
-  const label = (svg: string) =>
-    svg.replace(
-      '<svg ',
-      '<svg role="img" aria-label="A building on its lot, among its neighbours" '
-    );
-  const drawn = {
-    real: label(silhouetteSvg(forms.real, forms.lot, view)),
-    simulated: label(silhouetteSvg(forms.simulated, forms.lot, view))
-  };
+  const drawn = pairDrawings(forms.lot, forms.real, forms.simulated);
   drawings.set(key, drawn);
   return drawn;
 }

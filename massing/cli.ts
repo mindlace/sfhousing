@@ -31,15 +31,24 @@ import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
 import { runFileName, runsDirName } from './judge/run-files';
 import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
-import { keepJudged, keepRejudged, openPicksKept } from './pairs/judged';
+import {
+  keepJudged,
+  keepRejudged,
+  openPicksKept,
+  readJudged,
+  treeJudgedPath
+} from './pairs/judged';
 import { newPicksPath, readPicks, servePairs } from './pairs/server';
+import { SHEET_BY_BAND } from './pairs/select';
+import { chromiumRenderer } from './lib/pictures';
+import { makeSpotSheet, shownLots, spotPictures, spotPicturesDir, SPOT_DIR } from './pairs/spot';
 import { picksSets } from './pairs/sets';
 
 export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -353,10 +362,26 @@ async function pairs(flags: string[]): Promise<number> {
   let port = PAIRS_PORT;
   let fresh = false;
   let file: string | undefined;
+  let strategyIds: string[] | undefined;
+  let perStrategy: number | undefined;
   for (let k = 0; k < flags.length; k++) {
     const flag = flags[k];
     if (flag === '--new') fresh = true;
-    else if (flag === '--port') {
+    else if (flag === '--strategies') {
+      const value = flags[++k];
+      strategyIds = value === undefined || value.startsWith('--') ? [] : value.split(',');
+      const known = STRATEGIES.map((s) => s.id as string);
+      if (!strategyIds.length || strategyIds.some((id) => !known.includes(id))) {
+        console.error(`--strategies takes strategy ids of ${known.join(', ')}\n${USAGE}`);
+        return 2;
+      }
+    } else if (flag === '--per-strategy') {
+      perStrategy = Number(flags[++k]);
+      if (perStrategy !== 10 && perStrategy !== 20) {
+        console.error(`--per-strategy takes 10 or 20\n${USAGE}`);
+        return 2;
+      }
+    } else if (flag === '--port') {
       port = Number(flags[++k]);
       if (!Number.isInteger(port) || port < 1 || port > 65535) {
         console.error(`--port takes a port number\n${USAGE}`);
@@ -378,9 +403,16 @@ async function pairs(flags: string[]): Promise<number> {
       return 2;
     }
   }
+  if ((strategyIds || perStrategy !== undefined) && !fresh) {
+    console.error(`--strategies and --per-strategy go with --new\n${USAGE}`);
+    return 2;
+  }
   const pop = loadTreePopulation();
   const run = `${pop.key}-${measuresKey()}-${PAIRS_RUN_SEED}`;
-  const { runs, scores } = readRuns(join(massingCacheDir(), 'runs', run));
+  const all = readRuns(join(massingCacheDir(), 'runs', run));
+  const chosen = (id: string): boolean => !strategyIds || strategyIds.includes(id);
+  const runs = all.runs.filter((r) => chosen(r.strategy));
+  const scores = all.scores.filter((s) => chosen(s.strategy));
   const sets = picksSets(PICKS_DIR);
   const made = new Date().toISOString().slice(0, 10);
   if (!file) file = !fresh && sets.length ? sets[sets.length - 1] : newPicksPath(PICKS_DIR, made);
@@ -397,7 +429,11 @@ async function pairs(flags: string[]): Promise<number> {
     run,
     made,
     pairsSeed: earlier.length,
-    exclude: new Set(earlier.flatMap((set) => readPicks(set).pairs.map((p) => p.lotId)))
+    exclude: new Set([
+      ...earlier.flatMap((set) => readPicks(set).pairs.map((p) => p.lotId)),
+      ...shownLots()
+    ]),
+    byBand: perStrategy === 20 ? SHEET_BY_BAND : undefined
   });
   try {
     await servePairs({ port, file, pop, runs });
@@ -417,6 +453,89 @@ async function pairs(flags: string[]): Promise<number> {
   );
   // the server keeps the process running until it is stopped
   return new Promise<number>(() => {});
+}
+
+/** A set named by path, or by its file name in the spot or picks folder. */
+function findSet(name: string): string {
+  for (const candidate of [resolve(name), join(SPOT_DIR, name), join(PICKS_DIR, name)])
+    if (existsSync(candidate) && candidate.endsWith('.json')) return candidate;
+  throw new CannotRun(`no set of picks named ${name}`);
+}
+
+/**
+ * `spot sheet <strategy> [--group <g>]` makes a sheet of 20 blind pairs of one strategy's seed-0
+ * run and draws its pictures; `spot pictures <set>` draws any set's pictures again.
+ */
+async function spot(flags: string[]): Promise<number> {
+  const [sub, ...rest] = flags;
+  const usage = `spot takes: sheet <strategy> [--group <g>] | pictures <set>\n${USAGE}`;
+  const render = async (file: string, picks: ReturnType<typeof readPicks>): Promise<void> => {
+    const judged = readJudged(treeJudgedPath(file, measuresKey()), picks, file);
+    const folder = spotPicturesDir(file);
+    const renderer = await chromiumRenderer();
+    try {
+      await spotPictures(picks, judged, folder, renderer.render);
+    } finally {
+      await renderer.close();
+    }
+    console.log(`the pictures of ${file} are in ${folder}`);
+  };
+  if (sub === 'pictures') {
+    if (rest.length !== 1 || rest[0].startsWith('--')) {
+      console.error(usage);
+      return 2;
+    }
+    const file = findSet(rest[0]);
+    await render(file, readPicks(file));
+    return 0;
+  }
+  const id = rest[0];
+  let group: number | null = null;
+  if (sub !== 'sheet' || !id || id.startsWith('--')) {
+    console.error(usage);
+    return 2;
+  }
+  for (let k = 1; k < rest.length; k++) {
+    if (rest[k] === '--group' && rest[k + 1] !== undefined) {
+      group = Number(rest[++k]);
+      if (!Number.isInteger(group) || group < 0 || group >= GROUPS) {
+        console.error(`--group takes a hidden group, 0 to ${GROUPS - 1}\n${USAGE}`);
+        return 2;
+      }
+    } else {
+      console.error(usage);
+      return 2;
+    }
+  }
+  const strategy = STRATEGIES.find((s) => s.id === id);
+  if (!strategy) {
+    console.error(`unknown strategy: ${id}\n${USAGE}`);
+    return 2;
+  }
+  const pop = loadTreePopulation();
+  const dirName = runsDirName(pop.key, measuresKey(), PAIRS_RUN_SEED, group);
+  const path = join(massingCacheDir(), 'runs', dirName, runFileName(strategy));
+  if (!existsSync(path))
+    throw new CannotRun(
+      `no ${id} run for these measures (${runFileName(strategy)} in ${dirName}): run ` +
+        `npx tsx massing/cli.ts score ${id}${group === null ? '' : ` --group ${group}`}`
+    );
+  const kept = readJsonGz<{ run: StrategyRun; score: StrategyScore }>(path);
+  const file = makeSpotSheet({
+    dir: SPOT_DIR,
+    pop,
+    run: kept.run,
+    score: kept.score,
+    measuresKey: measuresKey(),
+    seed: PAIRS_RUN_SEED,
+    group,
+    commit: treeCommit(),
+    made: new Date().toISOString().slice(0, 10),
+    exclude: shownLots()
+  });
+  console.log(`the sheet is ${file}`);
+  await render(file, readPicks(file));
+  return 0;
 }
 
 /** Prints, per tile index, how many population lots one tile holds whole and which tiles. */
@@ -467,6 +586,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'build') return await build(flags);
     if (command === 'score') return await score(flags);
     if (command === 'pairs') return await pairs(flags);
+    if (command === 'spot') return await spot(flags);
     if (command === 'proof') return await proof(flags);
     if (command === 'flair') return flair(flags);
     if (command === 'imagery') return await imagery(flags);
