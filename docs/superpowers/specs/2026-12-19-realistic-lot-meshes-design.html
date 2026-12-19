@@ -1,0 +1,449 @@
+<article>
+  <header>
+    <h1>Realistic lot meshes</h1>
+    <p>The pipeline reconstructs a closed solid for every building and ships it as mesh tiles, so
+      roofs slope, towers taper and generated housing matches real buildings in detail.</p>
+  </header>
+
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>Every building on the map is now drawn by the mesh layer, but the shapes it draws were made
+      for the earlier block renderer: flat-topped prisms extruded in the browser. A pitched roof is
+      a flat box at mid-roof, and Salesforce Tower is up to 32 stacked slabs. The owner wants
+      buildings that read as buildings <strong>from the air</strong>: outline only, with no facade
+      detail.</p>
+    <p>Two things drive it:</p>
+    <ul>
+      <li><strong>A walking mode later.</strong> Walking through neighbourhoods would be surreal
+        today. This is a step toward it, and topography is the owner's planned next step after
+        this.</li>
+      <li><strong>Generated housing.</strong> New buildings have to be generated, and it is nearly
+        easier to give them more detail than the real outlines have. Real and generated buildings
+        should match.</li>
+    </ul>
+    <p>The owner chose prebuilt mesh tiles made in the pipeline over richer tiles meshed in the
+      browser (see <a href="#sec-approaches">Approaches</a>).</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <section id="sec-goals-list">
+      <h3>Goals</h3>
+      <ul>
+        <li>A new dataset artifact, <strong>mesh tiles</strong>, holding one closed solid per
+          building piece per lot, drawn by the existing mesh layer with its existing batching (one
+          draw per tile part).</li>
+        <li>Ordinary buildings get fitted roof planes: gables, hips, sheds, cross-gables.</li>
+        <li>Tall tapering buildings get sloped walls lofted between measured outlines, in place of
+          stacked slabs.</li>
+        <li>Any building whose fit fails a stated check falls back to today's prisms, with a named
+          reason in an audit file.</li>
+        <li>Generated housing is meshed to the same standard: closed, no buried faces, parts that
+          start at their own base, and pitched roofs where the type has them.</li>
+        <li>Heights are stored above each building's own ground, with that ground kept beside the
+          mesh, so topography can lift buildings later without a new reconstruction.</li>
+      </ul>
+    </section>
+    <section id="sec-non-goals">
+      <h3>Non-goals</h3>
+      <ul>
+        <li>Facades, windows, textures, materials or colour per building.</li>
+        <li>Street-level detail: bay windows, ground-floor setbacks, wall planes from the raw point
+          cloud for ordinary buildings.</li>
+        <li>Topography, a walking camera, or any change to the camera's limits.</li>
+        <li>Hand-sourced landmark models.</li>
+        <li>Rooftop equipment.</li>
+        <li>The low zooms: z12 and z13 keep one box per building from
+          <code>buildings.pmtiles</code>.</li>
+        <li>Stable ids for building area that falls on no lot (the <code>~</code> keys). They keep
+          today's behaviour.</li>
+      </ul>
+    </section>
+    <section id="sec-anti-goals">
+      <h3>Anti-goals</h3>
+      <ul>
+        <li>A building looks worse than it does today. Spikes, slivers and holes are worse than a
+          clean box; the fallback exists to prevent them.</li>
+        <li>Sutro Tower loses its lattice, or a landmark spire is replaced by LiDAR noise.</li>
+        <li>The model's outputs change: <code>buildings</code>, <code>pieces</code>,
+          <code>parcel_out</code>, <code>buildings_export</code> and every scenario file stay
+          byte-identical.</li>
+        <li>A per-lot change (hide, clear, tint, clip, lot days) triggers a tile rebuild, or
+          picking, tooltips or cards change.</li>
+        <li>Timeline playback, demolition, the rise, the pulse or the ghost pass regress in look or
+          frame time.</li>
+        <li>A second permanent building renderer, or a wasm decoder in the page (the CSP stays as
+          it is).</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-today">
+    <h2>What exists today</h2>
+    <ul>
+      <li><strong>Geometry.</strong> <code>boxes</code> turns a 0.25 m LiDAR height raster (the
+        highest point per cell) and Overture footprints into prisms
+        (<code>pipeline/lib/lidar/derive.ts</code>). <code>build</code> clips them to parcels
+        (<code>pipeline/sql/76_render_boxes.sql</code>) and writes MVT polygons with
+        <code>heightM</code> and <code>baseM</code>. The browser worker extrudes them
+        (<code>extrudePolygon</code>, <code>src/lib/map/mesh/build.ts</code>).</li>
+      <li><strong>Counts.</strong> 162,733 buildings, 217,968 boxes, 450,346 pieces. 137,210 roofs
+        are flat, 24,091 pitched, 1,432 unknown. The pitched ones have eave, ridge and bearing in
+        <code>roofs.parquet</code>, never drawn.</li>
+      <li><strong>The point cloud.</strong> The full 2023 USGS cloud is cached locally (59 GB, 60
+        to 480 points per m²). It has no building class: buildings share class 1 with trees and
+        cars.</li>
+      <li><strong>Vertex layout.</strong> 12 bytes: int16 x and y in the tile's 4096 extent, uint16
+        z in decimetres, uint16 lot index, int8 normal ×3, uint8 gradient. Per-lot state is one
+        texel per lot.</li>
+      <li><strong>Headroom.</strong> The whole city is 11.5 M triangles today. Twice that held 120
+        Hz on the M5 Pro; four times reached p95 17.1 ms.</li>
+      <li><strong>Generated buildings.</strong> Parts are extruded from the ground whatever their
+        <code>baseM</code>, so a setback upper band is a full-height prism buried in the lower
+        one (<code>src/lib/map/mesh/sim-build.ts</code>).</li>
+    </ul>
+    <section id="sec-prior">
+      <h3>Prior work this builds on</h3>
+      <ul>
+        <li><strong>The roofer spike</strong>
+          (<code>docs/superpowers/design/2026-11-26-roofer-spike/README.md</code>). TU Delft's
+          roofer fitted real roofs to houses and rowhouses: roof error to the LiDAR of 0.34 to
+          0.48 m against 1.0 m for today's boxes, on 87 buildings. It failed on glass towers
+          (spiky slivers) and on Sutro (a solid block). Citywide it estimated about 21 M triangles
+          and about 30 minutes.</li>
+        <li><strong>Branch <code>codex/roofline-spec</code></strong> (unmerged, October). It built
+          a roofer pipeline with a per-parcel solid clip, quality gates, named fallback reasons
+          and a lofted Salesforce override. It stalled on a design that archived expanded point
+          clouds (terabytes) and on a renderer that predates the mesh layer. Its clip, gates and
+          tests are worth mining; its archives and renderer are not.</li>
+        <li><strong>The mesh spike</strong> found that Overture's sloped parts for Salesforce drew
+          an obelisk, and that outlines measured from the LiDAR read closer to the real tower.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>The ways considered</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">A. Richer tiles, shapes made in the browser</th>
+          <td>No new artifact; small download; the pitched roofs already measured appear almost at
+            once.</td>
+          <td>Only shapes with a formula. Each new shape is more client code. Irregular roofs and
+            towers stay approximate. Cannot grow into street-level work.</td>
+        </tr>
+        <tr>
+          <th scope="row">B. Prebuilt mesh tiles, shapes made in the pipeline</th>
+          <td>Any shape. Buried faces removed once, offline. Street-level detail can later fill
+            the same format.</td>
+          <td>A larger artifact (estimated 60 to 130 MB) and a longer pipeline run.</td>
+        </tr>
+        <tr>
+          <th scope="row">C. One model file per building</th>
+          <td>Reuses the model path.</td>
+          <td>One draw call per distinct model; 160,000 buildings cannot be drawn this way.</td>
+        </tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision (owner)</strong> B. Judged from the air, as the
+      camera is today. Topography follows as its own work.</aside>
+    <p>This reverses two earlier calls, on purpose. The mesh-lots design listed "any new building
+      geometry from the pipeline" as a non-goal, and its spike kept meshing in the browser because
+      prisms need nothing more. Sloped and lofted shapes are content the tiles cannot express,
+      which is the case that spike named for prebuilt geometry.</p>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 250" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">From the point cloud to the mesh layer</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-cloud"><rect x="10" y="20" width="130" height="44"/><text x="75" y="42">point cloud</text></g>
+        <g class="node" id="n-boxes"><rect x="10" y="100" width="130" height="44"/><text x="75" y="122">boxes artifact</text></g>
+        <g class="node missing" id="n-roofs"><rect x="190" y="20" width="130" height="44"/><text x="255" y="42">roof fit</text></g>
+        <g class="node missing" id="n-loft"><rect x="190" y="100" width="130" height="44"/><text x="255" y="122">tower loft</text></g>
+        <g class="node missing" id="n-solids"><rect x="370" y="60" width="130" height="44"/><text x="435" y="82">solids artifact</text></g>
+        <g class="node missing" id="n-clip"><rect x="370" y="150" width="130" height="44"/><text x="435" y="172">clip to lots</text></g>
+        <g class="node missing" id="n-tiles"><rect x="550" y="150" width="130" height="44"/><text x="615" y="172">mesh tiles</text></g>
+        <g class="node result" id="n-layer"><rect x="550" y="60" width="130" height="44"/><text x="615" y="82">mesh layer</text></g>
+        <g class="node muted" id="n-pm"><rect x="190" y="190" width="130" height="44"/><text x="255" y="212">buildings.pmtiles</text></g>
+        <g class="edge" data-from="n-cloud" data-to="n-roofs"><path d="M140 42H188"/></g>
+        <g class="edge" data-from="n-cloud" data-to="n-loft"><path d="M140 52L188 112"/></g>
+        <g class="edge" data-from="n-boxes" data-to="n-roofs"><path d="M140 112L188 52"/></g>
+        <g class="edge" data-from="n-boxes" data-to="n-loft"><path d="M140 122H188"/></g>
+        <g class="edge" data-from="n-roofs" data-to="n-solids"><path d="M320 42L368 72"/></g>
+        <g class="edge" data-from="n-loft" data-to="n-solids"><path d="M320 122L368 92"/></g>
+        <g class="edge" data-from="n-boxes" data-to="n-solids"><path d="M75 144V170H340V96L368 90"/><text x="205" y="164">fallback prisms</text></g>
+        <g class="edge" data-from="n-solids" data-to="n-clip"><path d="M435 104V148"/></g>
+        <g class="edge" data-from="n-clip" data-to="n-tiles"><path d="M500 172H548"/></g>
+        <g class="edge" data-from="n-tiles" data-to="n-layer"><path d="M615 150V106"/><text x="650" y="130">z14, z15</text></g>
+        <g class="edge" data-from="n-pm" data-to="n-layer"><path d="M320 212H720V82H682"/><text x="520" y="226">z12, z13 boxes</text></g>
+      </svg>
+      <figcaption>Figure 1. Dashed nodes are new. The boxes artifact stays, as the source of
+        footprints, registration, parts and the fallback.</figcaption>
+    </figure>
+
+    <section id="sec-solid">
+      <h3>One solid per building</h3>
+      <p>A new pipeline step, after <code>boxes</code>, produces one closed, oriented solid per
+        building, in metres above the building's ground, with a <strong>method</strong> and, for a
+        fallback, a <strong>reason</strong>. It routes each building to one of four methods:</p>
+      <table id="tbl-methods">
+        <caption>Which building gets which method</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Buildings</th><th scope="col">Shape</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Roof fit</th>
+            <td>Not sliced, no trusted Overture parts, footprint under about 1,500 m²</td>
+            <td>Walls on the registered footprint, roof planes fitted to the point cloud</td>
+          </tr>
+          <tr>
+            <th scope="row">Loft</th>
+            <td>Sliced today (LiDAR p95 − p5 of 40 m or more)</td>
+            <td>Sloped walls between outlines measured at levels up the building</td>
+          </tr>
+          <tr>
+            <th scope="row">Parts</th>
+            <td>Trusted Overture parts (Sutro, domes, Oracle Park)</td>
+            <td>Today's part boxes, unioned</td>
+          </tr>
+          <tr>
+            <th scope="row">Prisms</th>
+            <td>Everything else, and every failed fit</td>
+            <td>Today's boxes (base, steps, fronts), unioned so no face is buried</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>The prisms method alone, for every building, is the parity stage: the same shapes as
+        today, as closed solids.</p>
+    </section>
+
+    <section id="sec-roof-fit">
+      <h3>Roof fit</h3>
+      <aside data-kind="decision"><strong>Decision (writer's call)</strong> Use roofer, run as a
+        separate program, for the roof fit. It is the only method with measured results on this
+        city's data, and our own code fits one plane or one gable per building and nothing
+        more. Roofer is GPL-3.0; run as a subprocess it does not bind our MIT code or its output.
+        The alternative, our own plane segmentation on the raster, is new research with no numbers
+        behind it.</aside>
+      <ul>
+        <li><strong>Input.</strong> Points streamed from the local EPT cache in the rasteriser's
+          500 m tiles with a pad, never an archive of expanded clouds. Footprints are the
+          registered Overture footprints.</li>
+        <li><strong>Point filter.</strong> Class 1 points, kept only near the top of their cell
+          (the spike's top filter, which removed facade points and gave the better numbers), and
+          dropped where the raster's vegetation mask is set.</li>
+        <li><strong>Output used.</strong> The LoD2.2 solid.</li>
+        <li><strong>Acceptance.</strong> A fit is kept only when all of these hold; otherwise the
+          building falls back to prisms with the reason named:
+          <ul>
+            <li>roofer reports its standard mode (not its glass-roof or forced-box modes);</li>
+            <li>the solid is closed and inside the footprint;</li>
+            <li>the roof's error against the height raster is under a threshold, and no worse than
+              the prisms' error for the same building;</li>
+            <li>heights are within 2.5 to 340 m;</li>
+            <li>the triangle count is under a cap (512 on the branch).</li>
+          </ul>
+        </li>
+        <li><strong>False fronts.</strong> Roofer's were less clean than today's <code>front</code>
+          strips. The builder decides by eye on the Noe Valley and Mission sample whether to add
+          the strips to fitted solids.</li>
+      </ul>
+      <p>Every threshold lives in one config object with the boxes thresholds' conventions.</p>
+    </section>
+
+    <section id="sec-loft">
+      <h3>Tower loft</h3>
+      <p>For a sliced building, outlines are measured at levels up its height and joined by sloped
+        walls. Today each level becomes a slab with a ledge; here consecutive outlines become one
+        continuous wall, and a ledge is drawn only where the plan really steps (a podium, a
+        setback).</p>
+      <ul>
+        <li><strong>Outlines.</strong> From horizontal slices of the raw point cloud where the
+          facade returns enough points; otherwise from the raster's height contours, as the
+          terraces use today. The raster alone misses a near-vertical narrowing (Salesforce
+          between 130 and 250 m); the branch's facade slices measured it to a median of 0.40 m.</li>
+        <li><strong>Step or slope.</strong> Two consecutive outlines are joined by a slope when
+          their plan areas differ by less than a threshold and one contains the other; otherwise
+          a flat ledge. The threshold is tuned on the named towers below.</li>
+        <li><strong>Top.</strong> Flat at the highest outline, unless the building has trusted
+          parts for a crown or spire.</li>
+        <li><strong>Check.</strong> Plan-area error by height against the LiDAR, the measure the
+          boxes doc already quotes (Salesforce: 250 m² today, bar 350 m²). A loft is kept only
+          when it beats the terraces on that measure.</li>
+      </ul>
+      <aside data-kind="note"><strong>Note</strong> The branch's hand-authored Salesforce loft is
+        a reference to test against, never an input. If the general loft cannot match it, say so
+        in the report; the override question comes back to the owner.</aside>
+    </section>
+
+    <section id="sec-clip">
+      <h3>Clip to lots</h3>
+      <p>The whole building is reconstructed first, then cut by each lot it stands on: the solid
+        intersected with the lot's outline extruded over the solid's height. Each piece is a
+        closed solid tagged with its lot. Area on no lot is kept as a piece with no lot, as
+        today.</p>
+      <ul>
+        <li><strong>Cut walls stay.</strong> A lot can be cleared or replaced alone, so the flat
+          wall at a lot line must exist on both sides. What is removed is every face buried
+          <em>inside</em> a lot's own solid.</li>
+        <li><strong>Check.</strong> A piece fails when it is not closed, covers less than 98% of
+          the building's area on that lot, or reaches outside the lot. A failed piece falls back
+          to that lot's prisms.</li>
+        <li><strong>Small pieces.</strong> Pieces under 0.25 m² are dropped, as today.</li>
+      </ul>
+      <p>The branch's <code>pipeline/roofs/clip.py</code> and its tests show a working form with
+        manifold3d. The library and language are the builder's call; a wasm library is fine in
+        the pipeline, never in the page.</p>
+    </section>
+
+    <section id="sec-artifact">
+      <h3>The artifacts</h3>
+      <ul>
+        <li><strong>Solids artifact</strong> (locked, like <code>building-boxes</code>): the
+          per-building solids, the per-lot pieces and the audit (method, reason, errors, triangle
+          count per building). It is gated on the boxes artifact, the parcels and the point
+          cloud's identity, so <code>build</code> never runs a reconstruction.</li>
+        <li><strong>Mesh tiles</strong> (in the dataset, named in the manifest): written by
+          <code>build</code> from the pieces. Byte-deterministic.</li>
+      </ul>
+      <aside data-kind="decision"><strong>Decision (writer's call)</strong> Mesh tiles are a
+        PMTiles archive of binary tiles at z14 and z15, compressed with gzip, which the browser
+        inflates without wasm. z16 and above overzoom z15. <code>buildings.pmtiles</code> is left
+        exactly as it is: z12 and z13 are drawn from it, and its z14 and z15 pieces stay for the
+        other readers and as the fallback when a mesh tile fails to load.</aside>
+      <p>A tile holds, for its parts of at most 65,535 lots:</p>
+      <ul>
+        <li>the vertex buffer in the layer's 12-byte layout, ready to upload, and the indices;</li>
+        <li>the lot table: each lot's parcel id (or none), and per building piece its ground
+          height and lowest ground height in metres, which nothing reads yet;</li>
+        <li>a format version.</li>
+      </ul>
+      <p>Flat normals per face. The gradient byte keeps today's meaning on walls and is full on
+        roofs. Whether lofted walls get smooth normals is the builder's call, by eye.</p>
+    </section>
+
+    <section id="sec-client">
+      <h3>The mesh layer</h3>
+      <ul>
+        <li>At z14 and z15 the tile worker fetches a mesh tile and hands its buffers to the layer;
+          the MVT decode and <code>extrudePolygon</code> remain for z12 and z13 and for the
+          fallback.</li>
+        <li>Lot registry, state texel, lot days, picking, the LRU cache and the draw are
+          unchanged. Cleared, clip, pulse and rise act on z per vertex and need nothing new.</li>
+        <li>The light is the map's viewport light, as today; sloped roofs will shade as the map
+          turns. A sun is not in scope.</li>
+        <li>The lighting parity bench compares against fill-extrusion, which cannot draw a slope.
+          It is restated to cover flat-roofed prisms only.</li>
+        <li>A dataset without mesh tiles (the fixtures, an older version) draws as today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-generated">
+      <h3>Generated housing</h3>
+      <p>Generated buildings are made in the browser at run time, so they are meshed there, by
+        the sim mesher, in plain TypeScript.</p>
+      <ul>
+        <li>A part runs from its own <code>baseM</code> to its <code>topM</code>.</li>
+        <li>A part's roof is drawn only where no part stands on it, and no wall is drawn inside
+          another part. The result is a closed shell, which the ghost pass shows cleanly.</li>
+        <li>A part may carry a roof form (flat, gable, hip, shed) with a ridge direction. Which
+          types and compositions get which form is the massing work's to say; this design gives
+          the mesher the ability and gives low-rise types a gable or hip by a simple stated rule
+          until the massing branch supplies better.</li>
+        <li>The row-write and re-mesh diff, the upload budget and the stepped hand-over are
+          unchanged.</li>
+      </ul>
+    </section>
+
+    <section id="sec-checks">
+      <h3>Checks and measures</h3>
+      <ul>
+        <li><strong>A new pipeline invariant</strong> (the next free V number): every building has
+          pieces; every piece is closed, inside its lot and under the triangle cap; no mesh tile
+          exceeds its byte cap; the audit accounts for every building. V37 and V11 keep passing
+          untouched.</li>
+        <li><strong>The report</strong> printed by the solids step: buildings by method and by
+          fallback reason; roof error to the raster, and the share of cells within 1 m, for
+          fitted buildings against the same buildings' prisms; plan-area error for lofted
+          towers; triangles and bytes.</li>
+        <li><strong>Frame time.</strong> <code>bench:map</code> gains the mesh tiles in its pan
+          and pitch cases and holds the existing bars (p95 at most 33.3 ms pan, 16.7 ms
+          timeline).</li>
+        <li><strong>The owner's eye.</strong> Before the dataset is uploaded, screenshots from
+          fixed cameras, before and after: Salesforce and its neighbours, a Sunset block, a Noe
+          Valley rowhouse block, a Mission block with false fronts, Sutro, Oracle Park, 345
+          California, and the worst ten fitted buildings by error that still passed.</li>
+        <li><strong>The fixture.</strong> The mini fixture gains a building for each method.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-stages">
+    <h2>Stages</h2>
+    <p>Each stage is its own plan and leaves the map no worse than before it.</p>
+    <ol>
+      <li><strong>Format and parity.</strong> The solids artifact with the prisms and parts
+        methods only, the lot clip, mesh tiles, the manifest key, the invariant, and the layer
+        reading them. The map looks as it does today, with fewer triangles.</li>
+      <li><strong>Fitted roofs.</strong> Roofer, the point stream, the acceptance checks, the
+        report.</li>
+      <li><strong>Lofted towers.</strong></li>
+      <li><strong>Generated housing.</strong> Independent of 2 and 3; it can run beside them.</li>
+    </ol>
+    <aside data-kind="decision"><strong>Decision (writer's call)</strong> Imagery is a separate
+      design after these. Its two uses are a tree mask from the near-infrared band of the 2022
+      and 2025 NOAA photos (the present mask mistakes glass for trees, and a tree over a house is
+      roofer's known spike), and outlines for the 976 buildings built after the LiDAR flight. A
+      top-down photo gives an outline but no height, so the second needs its own answer. If
+      stage 2's report shows trees are the main cause of fallbacks, the tree mask moves up.</aside>
+  </section>
+
+  <section id="sec-constraints">
+    <h2>Constraints</h2>
+    <ul>
+      <li>The dataset version changes, so the branch follows "Finishing a branch that changes the
+        dataset": record check, effect audit, reach check, upload, verify, signoff.</li>
+      <li>New pipeline code under <code>pipeline/</code> is in the version hash; any
+        <code>src/lib</code> file the pipeline imports is added to the version paths.</li>
+      <li>Roofer is pinned by version and checksum per platform (macOS arm64, Linux x64), fetched
+        by the pipeline and checked by <code>doctor</code>. It is needed only to make the solids
+        artifact, never by <code>build</code>.</li>
+      <li>Descriptive names; no feature flag; no new runtime package in the page without a credit
+        in <code>SOFTWARE</code>.</li>
+      <li>Timing is measured on a quiet machine only.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The solid-geometry library and whether the clip runs in TypeScript or Python.</li>
+      <li>The solids artifact's file layout, and the tile's exact byte layout.</li>
+      <li>The values of the acceptance thresholds, tuned against the report and the named
+        views.</li>
+      <li>Whether the cut by lot runs in the solids step or in <code>build</code>, by measured
+        time.</li>
+      <li>How many triangles a lofted tower may have (the branch allowed 16,384 for
+        landmarks).</li>
+    </ul>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Open to the owner</h2>
+    <aside data-kind="question"><strong>Question</strong> Roofer for the roof fit: a GPL-3.0
+      program the pipeline downloads and runs. Acceptable, or should the fit be our own
+      code?</aside>
+    <aside data-kind="question"><strong>Question</strong> Keeping <code>buildings.pmtiles</code>
+      whole (27 MB) beside the mesh tiles for this round, at the cost of shipping the z14 and z15
+      prisms twice. Acceptable?</aside>
+  </section>
+</article>
