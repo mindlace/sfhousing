@@ -336,6 +336,24 @@ A spot check gives a reader (the partner, or a model given only pictures) one st
 - **Leads** (`readerReport`, `spot leads <set> --reader <name|partner>`): the judge is wrong on a pair when the simulated row scores under the median of its strategy's real rows (`judgeWrong`; lower reads real). A reader is right on a pair when it picks the real side; can't tell is not right. A cue on the pairs the reader got right and the judge got wrong is listed; **a lead is a cue on at least 3 of them**. The command prints one line each: the share right, the agreement with the partner (when the set holds the partner's picks; same pick on the pairs both gave) and each lead. For `--reader partner` the reason typed with a pick is its cue. A lead is a thing to measure, never a result: it is measured before it is believed. A reader gives leads and never a score; nothing it says changes a judge's score or a check.
 - **Commands**: `spot sheet`, `spot pictures`, `spot take`, `spot leads` and `pairs --new --strategies … --per-strategy …` (Commands above).
 
+### The Opus reader, checked
+
+2026-12-18, at commit `9dbc38475`. The first 40 pairs (`massing/data/picks/2026-12-18-building-boxes.json`, 10 a strategy, the partner's picks already in it) were drawn with `spot pictures` and given to one subagent on Opus 5.5 (`claude-opus-5-5`) as 40 picture paths and the reader's brief, nothing else. Its reply is kept as `massing/data/spot/picks-2026-12-18-building-boxes.reading-opus-1.json`.
+
+| Strategy | Opus right, of 10 | Opus fooled | Partner fooled | Judge, three larger bands |
+| -------- | ----------------: | ----------: | -------------: | ------------------------: |
+| `today`  |                 9 |           1 |              1 |                      0.99 |
+| `pieces` |                 7 |           3 |              2 |                      0.84 |
+| `parts`  |                 4 |           6 |              3 |                      0.75 |
+| `refit`  |                 4 |           6 |              5 |                      0.70 |
+
+- Right on 24 of 40 (60%); the partner was right on 29. One can't tell (two plain boxes).
+- The same pick as the partner on 28 of 40 pairs.
+- The order of the strategies is the judge's and the partner's: `today` least fooling, `refit` and `parts` most. The reader is fit to read sheets: it is not a coin toss on `today` and `pieces`, and it is fooled where the partner and the judge say the buildings are closest to real.
+- Leads: none. The reader was right where the judge was wrong on one pair only (pair 40, `pieces`, cue "bays and notches"), so no cue reaches three pairs.
+- What it went by, read by eye and not a lead: on most pairs it took the side with small uneven jogs, a ragged roof or court outline, or bays as real, and the side that is a plain box or has evenly paired notches as generated. Those are the things the second judge's `edgeJogs`, `streetFeatures` and `smallRoofParts` measure.
+- A limit of this reading: every cue was free text, so no two were the same words. From the next sheet on the reader's brief gives a fixed list of cues to pick from (`plain box`, `even notches`, `ragged outline`, `bays`, `roof clutter`, `detached part`, `follows neighbour`, `odd height`, `other`), so a cue can repeat.
+
 ## Comparison
 
 For the partner. Four ways of making a building for a lot were tried against real San Francisco buildings from 1901 to 2022 (4,448 lots, four of every five under 3,000 m² of floor). A statistical judge scores how well each one passes for real, and you picked the real building in 40 blind pairs, 10 for each way. The numbers are from `massing/data/report.md` and the recorded runs above (the score run, check 4); "the picks" is `massing/data/picks/2026-12-18-building-boxes.json`. All four proof checks passed (checks 1 to 3: the recorded run; check 4: above). Nothing here says which way to take further: you choose.
