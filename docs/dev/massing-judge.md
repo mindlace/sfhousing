@@ -599,6 +599,17 @@ Known and left: a street frontage that turns a corner through a chamfer longer t
 
 The join rule, a builder's call (`geom/rings.ts`, `inflateOpen`): an open path is grown with square ends (`EndType.Butt`) and mitred joins limited to 2 times the delta, so a sharp bend keeps its corner and an acute one is cut square rather than spiking. On a curved street the band's area is within about 4% of the true ground between the two arcs, since the path (kinks under 0.25 m taken out) has long chords whose mitres add a little on the outer edge.
 
+### Reading a layout
+
+`layout/read.ts`, `layoutOf(b)` (cached per building object): a real building as a `Layout` (`layout/types.ts`), its parts placed in the coordinates of its own lot's labelled sides (`sidesOfSource`, `labelSides` of `b.lot`). The parts are `arrangementOf`'s cut; `court` and `rear-yard` parts go to `open`, never to `parts`.
+
+- A part's side (`sideOfPart`): its `facing`'s role when set; a rear bar the back; a side wing, deep block, plate or `other` part the side nearest its ground's centroid (`nearestSide`). Among sides sharing the role, the longest; a role the lot has no side of (a through lot has no back) falls to the nearest side.
+- A band part's numbers are the min and max of `sideCoords(side, p)` over every vertex of its shape: `fromEndM` the least along, `toEndM` the side's length less the greatest, shares over `lengthM`, `inM` the least in (not below 0), `depthM` the greatest in less `inM`. Coordinates outside a side's domain are not trusted: the side the rule chose is kept when its domain holds every vertex, else the side (this one or the next nearest) holding most of them is taken and only those vertices count. A range past a side's end continues the end segment, so a share can lie outside 0 to 1 on a lot whose street runs round a corner.
+- Kinds are the cut's, except `other`, read as a `deep-block` on its nearest side (a builder's call: nothing of the building is dropped silently). A `base` keeps the least distance of its outline from the nearest side of each label the lot has; a `tower` or `stepped-top` its extent along and in from its side and its centre. `on` is the index in `parts` of the part it stands on; one standing on a dropped part stands on the ground.
+- A run of two or more parts of one band kind on one side, each `change === 'repeated'`, is the first with `repeat: { count, gapM }`, the median clear gap between them along the side; the others are not listed.
+- `open.rearYardM` is the depth from the longest back side to the nearest built vertex, when the cut has a rear yard; a court is its box in the side coordinates of the side nearest it.
+- Flair: `faceProfiles` reads by frame direction; `front` is role `front`, `rear` is `back`, `left` and `right` themselves, and the label is that of the longest side of the role (a builder's call: the finder reads four directions, so a curved or corner face keeps its flair by role; a direction with no side of its role is not listed). Features are `isFlair` features and `isEdgeJog` steps in order along the face, `atShare` the feature's `atM` over the profile's `spanM`; `pitchM` the median gap between the middles of like flair features. `roofParts` are the small ones (`isSmallRoofPart`); `floorM2` is `floorAreaM2`; `peakStories` is the highest story any part reaches.
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.
