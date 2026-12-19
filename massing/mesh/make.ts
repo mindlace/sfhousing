@@ -438,8 +438,8 @@ function edgeUse(triangles: Triangle[]): EdgeUse {
 /**
  * The first pass keeps every ring corner where it is (the judge reads the mesh back and its
  * measures turn on millimetres). A mesh with a gap or a pinch is made again on a grid of the
- * tolerance, then of 2, 4, 8 and 16 times it (8 cm): a hair's difference the first pass cannot tell from an edge
- * becomes none. A coarser mesh is kept only when it has fewer gaps (or as many and fewer
+ * tolerance, then of 2, 4, 8 and 16 times it (8 cm): a hair's difference the first pass cannot
+ * tell from an edge becomes none. A coarser mesh is kept only when it has fewer gaps (or as many and fewer
  * pinches) and its volume is within `RETRY_VOLUME_SHARE` of the first pass's; retrying stops
  * after three passes that gain nothing.
  */
