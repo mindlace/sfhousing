@@ -41,6 +41,19 @@ const fromPaths = (paths: PathsD): Ring[] =>
 /** Shoelace area; CCW positive. */
 export const ringArea = (ring: Ring): number => signedArea(toPath(ring));
 
+/** The length of the outer rings (CCW, as `region` and the operations return them), holes left out. */
+export function outerPerimeter(rings: Ring[]): number {
+  let total = 0;
+  for (const ring of rings) {
+    if (ringArea(ring) <= 0) continue;
+    for (let i = 0; i < ring.length; i++) {
+      const q = ring[(i + 1) % ring.length];
+      total += Math.hypot(q[0] - ring[i][0], q[1] - ring[i][1]);
+    }
+  }
+  return total;
+}
+
 /** Signed sum: outers add, holes take away. */
 export const area = (rings: Ring[]): number => rings.reduce((s, r) => s + ringArea(r), 0);
 
