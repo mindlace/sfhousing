@@ -370,6 +370,23 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 - Lot 7546102 (Glen Park; a `parts` pair, band 3): following the road on a large lot, more so a curved one, is more plausible.
 - Lot 3737042 (Financial District/South Beach; a `today` pair, band 3): you wish we could produce buildings as complex as the real one.
 
+## The second judge
+
+### The face finder
+
+`massing/geom/faces.ts` reads bays, notches, jogs and small roof parts off a building's outline in its lot's frame (x along the front, y into the lot). It is the research's finder (`feat.ts`) written into the repository, with the same steps and numbers; its raster helpers are not ported.
+
+- **What it reads.** `footprintOf` unions the columns of one story or more. `faceProfiles(footprint, street)` takes each of the frame's four directions (`FACE_DIRECTIONS`: front, rear, left, right), turns the face by its edges' length-weighted median tilt, and samples the distance to the first wall every 0.1 m. Gaps (no wall) split the face into runs. `streetDirections(lot)` gives 'front' always, and each direction a street side of 3 m or more faces (outward normal within 45°); a profile's `street` says whether its direction is in that set.
+- **The constants** (`FACES`): samples every 0.1 m (`sampleM`); depths within 0.3 m are one plane (`planeToleranceM`); a plane under 0.5 m wide is absorbed by the neighbour closest in depth (`minPlaneM`); a boundary is a jog only where the wall moves 0.15 m or more within 0.25 m either side of it (`jogMinStepM`, `jogProbeM`: 17° or more off the face), so a gently skewed wall stays one plane.
+- **A feature** is a plane with planes on both sides, both behind it (a projection) or both in front of it (a recess); its depth is the smaller offset. A boundary between planes is a feature of kind 'jog' (width 0, depth the step). `isFlair`: a projection or recess 1 to 6 m wide and 0.3 to 2 m deep.
+- **A strict bay** (`isStrictBay`) is the research's: a projection or a recess 1.5 to 5 m wide and 0.5 to 2 m deep. A strict recess counts, as it did in the research's table, so figures stay comparable with it.
+- **An edge jog** (`isEdgeJog`) is a boundary of kind 'jog' with a step of 0.3 to 2 m.
+- **A small roof part** (`roofParts`, `isSmallRoofPart`) is a column under 40 m² that rises one or two stories (`storiesOf`) above the lower column it shares most edge with, and shares 40% or more of its perimeter with lower columns.
+
+A known limit: a V-notch with splayed (45°) sides is counted by edge jogs, not as a street feature, because each ramp is a plane of its own; the finder is kept as the research had it so the re-measured table stays comparable.
+
+The footprint builders the specs share (`bayHouseMassing`, `vNotchMassing`, `lightWellMassing`, `onRoof`, `uPlanMassing`, `lPlanMassing`, `threeWingsMassing` and the buildings on them) are in `massing/test/fixtures.ts`.
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.

@@ -350,3 +350,131 @@ export function sampleWithCopies(): Population {
   const copies = Array.from({ length: 240 }, (_, k) => copyOn(`Z${k}`, k));
   return populationOf([...sampleBuildings, ...copies]);
 }
+
+const FIXTURE_STORIES_M = 3 * STORY_M;
+const oneColumn = (ring: Ring, topM = FIXTURE_STORIES_M): Massing => ({
+  columns: [{ rings: [ring], topM }]
+});
+
+/** 11 by 30 m, street on the front (edge 0). */
+export const wideRowLot = (): FixtureLot =>
+  lot('wide-row', rect(0, 0, 11, 30), 11 * 30, [true, false, false, false]);
+
+/** The plain 11 by 12 m box, 3 stories, front on y = 0. */
+export const boxMassing = (): Massing => oneColumn(rect(0, 0, 11, 12));
+
+/**
+ * 11 m wide, 12 m deep; front planes [0,1] at y 0.6, [1,3.5] at 0, [3.5,7.5] at 0.6,
+ * [7.5,10] at 0, [10,11] at 0.6: two 2.5 m bays 0.6 m proud with a 4 m recess between.
+ */
+export const bayHouseMassing = (): Massing =>
+  oneColumn([
+    [0, 0.6],
+    [1, 0.6],
+    [1, 0],
+    [3.5, 0],
+    [3.5, 0.6],
+    [7.5, 0.6],
+    [7.5, 0],
+    [10, 0],
+    [10, 0.6],
+    [11, 0.6],
+    [11, 12],
+    [0, 12]
+  ]);
+
+/** The same 11 by 12 m with a V notch 2.4 m wide, 0.97 m deep, 45° sides, centred on the front. */
+export const vNotchMassing = (): Massing =>
+  oneColumn([
+    [0, 0],
+    [4.3, 0],
+    [5.27, 0.97],
+    [5.73, 0.97],
+    [6.7, 0],
+    [11, 0],
+    [11, 12],
+    [0, 12]
+  ]);
+
+/** The 11 by 12 m box with a recess 3 m long, 1.2 m deep in its left face from y 4 to 7. */
+export const lightWellMassing = (): Massing =>
+  oneColumn([
+    [0, 0],
+    [11, 0],
+    [11, 12],
+    [0, 12],
+    [0, 7],
+    [1.2, 7],
+    [1.2, 4],
+    [0, 4]
+  ]);
+
+/** The box with a square column of `areaM2` rising `riseStories` above its roof, at its middle. */
+export const onRoof = (areaM2: number, riseStories: number): Massing => {
+  const half = Math.sqrt(areaM2) / 2;
+  return {
+    columns: [
+      { rings: [rect(0, 0, 11, 12)], topM: FIXTURE_STORIES_M },
+      {
+        rings: [rect(5.5 - half, 6 - half, 5.5 + half, 6 + half)],
+        topM: (3 + riseStories) * STORY_M
+      }
+    ]
+  };
+};
+
+/** A U open to the rear, symmetric about x = 5.5: a 6 m front bar and two 3.5 m arms. */
+export const uPlanMassing = (): Massing =>
+  oneColumn([
+    [0, 0],
+    [11, 0],
+    [11, 12],
+    [7.5, 12],
+    [7.5, 6],
+    [3.5, 6],
+    [3.5, 12],
+    [0, 12]
+  ]);
+
+/** An L, its wing on the left only. */
+export const lPlanMassing = (): Massing =>
+  oneColumn([
+    [0, 0],
+    [11, 0],
+    [11, 6],
+    [3.5, 6],
+    [3.5, 12],
+    [0, 12]
+  ]);
+
+/** A 30 m street bar 12 m deep with three rear wings 4 m wide at an even 9 m pitch. */
+export const threeWingsMassing = (): Massing =>
+  oneColumn([
+    [0, 0],
+    [30, 0],
+    [30, 12],
+    [24, 12],
+    [24, 20],
+    [20, 20],
+    [20, 12],
+    [15, 12],
+    [15, 20],
+    [11, 20],
+    [11, 12],
+    [6, 12],
+    [6, 20],
+    [2, 20],
+    [2, 12],
+    [0, 12]
+  ]);
+
+const threeWingsLot = (): FixtureLot =>
+  lot('three-wings', rect(0, 0, 30, 30), 900, [true, false, false, false]);
+
+/** A real building of each on `wideRowLot()` (the three wings on a 30 by 30 m lot). */
+export const bayBuilding = (): RealBuilding => buildingOn(lotOf(wideRowLot()), bayHouseMassing());
+export const boxBuilding = (): RealBuilding => buildingOn(lotOf(wideRowLot()), boxMassing());
+/** onRoof(30, 1) */
+export const roofPartBuilding = (): RealBuilding => buildingOn(lotOf(wideRowLot()), onRoof(30, 1));
+export const threeWingsBuilding = (): RealBuilding =>
+  buildingOn(lotOf(threeWingsLot()), threeWingsMassing());
