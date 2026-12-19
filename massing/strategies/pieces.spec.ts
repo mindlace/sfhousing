@@ -28,7 +28,6 @@ import {
   scorePiece,
   type SpotReading
 } from './pieces';
-import { STRATEGIES } from './registry';
 import { nearestLibrary } from './shared';
 
 const library = foldsFor(syntheticPopulation())[0].library;
@@ -55,8 +54,8 @@ const wholeLot = (id: string, streetSides = [true, false, false, false]) =>
 const groundOf = (solids: Solid[]) => union(...solids.map((s) => region([s.ring])));
 
 describe('pieces', () => {
-  it('is in the registry after the refit', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
+  it('has its id', () => {
+    expect(pieces.id).toBe('pieces');
   });
 
   describe('cuts pieces only from library buildings', () => {

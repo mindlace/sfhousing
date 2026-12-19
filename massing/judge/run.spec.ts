@@ -17,6 +17,7 @@ describe('runStrategy', () => {
     const flaky: Strategy = {
       id: 'flaky',
       name: 'flaky',
+      version: 1,
       run: ({ lot, homes, seed }) => {
         seen.set(lot.id, { homes, seed });
         const k = Number(lot.id.slice(1));
@@ -71,7 +72,7 @@ describe('runStrategy', () => {
   });
 
   it('refuses a run of another population', () => {
-    const run = runStrategy(pop, { id: 'none', name: 'none', run: () => null }, 1);
+    const run = runStrategy(pop, { id: 'none', name: 'none', version: 1, run: () => null }, 1);
     expect(() => scoreRun({ ...pop, key: 'another' }, run)).toThrow(/population/);
   });
 
@@ -80,6 +81,7 @@ describe('runStrategy', () => {
     const odd: Strategy = {
       id: 'odd',
       name: 'odd',
+      version: 1,
       run: ({ lot }) => {
         const k = Number(lot.id.slice(1));
         const solid = { ring: lot.outer, bottomM: 0, topM: 3 * STORY_M, stories: 3 };
@@ -116,6 +118,7 @@ describe('runStrategy', () => {
     const half: Strategy = {
       id: 'half',
       name: 'half',
+      version: 1,
       run: ({ lot }) =>
         Number(lot.id.slice(1)) % 2
           ? null

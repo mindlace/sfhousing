@@ -40,6 +40,7 @@ const solidsOf = (m: Massing, extraStories = 0): Solid[] =>
 const oracle: Strategy = {
   id: 'oracle',
   name: 'oracle',
+  version: 1,
   run: ({ lot }) => ({ solids: solidsOf(byId.get(lot.id)!.massing), sources: [] })
 };
 
@@ -47,6 +48,7 @@ const oracle: Strategy = {
 const slab: Strategy = {
   id: 'slab',
   name: 'slab',
+  version: 1,
   run: ({ lot, homes, seed, library }) => {
     const floor = homes * library.floorPerHome.forHomes(homes, rngFor('slab', seed));
     const stories = Math.max(1, Math.round(floor / lot.areaM2));
@@ -57,7 +59,12 @@ const slab: Strategy = {
   }
 };
 
-const strategy = (id: string, run: Strategy['run']): Strategy => ({ id, name: id, run });
+const strategy = (id: string, run: Strategy['run']): Strategy => ({
+  id,
+  name: id,
+  version: 1,
+  run
+});
 
 /** A column from x0 to x0 + 8 m and from the street to `depth`, `stories` high. */
 const column = (x0: number, depth: number, stories: number) => ({

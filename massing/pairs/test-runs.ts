@@ -48,6 +48,7 @@ export function simulatedOn(m: Massing, strategyIndex: number): Massing {
 export function syntheticRuns(pop: Population, ids: string[] = STRATEGY_IDS): StrategyRun[] {
   return ids.map((strategy, index) => ({
     strategy,
+    version: 1,
     source: pop.source,
     detail: pop.detail,
     populationKey: pop.key,

@@ -25,6 +25,7 @@ export interface LotRun {
 
 export interface StrategyRun {
   strategy: string;
+  version: number;
   source: ShapeSource;
   detail: string;
   populationKey: string;
@@ -86,6 +87,7 @@ export function runStrategy(pop: Population, s: Strategy, seed: number): Strateg
     }
   return {
     strategy: s.id,
+    version: s.version,
     source: pop.source,
     detail: pop.detail,
     populationKey: pop.key,

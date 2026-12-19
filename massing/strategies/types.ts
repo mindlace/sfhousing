@@ -2,7 +2,8 @@ import type { Solid } from '../geom/massing';
 import type { Library } from '../judge/library';
 import type { Lot } from '../population/types';
 
-export type StrategyId = 'today' | 'refit' | 'pieces' | 'parts';
+export type StrategyId =
+  'today' | 'refit' | 'pieces' | 'parts' | 'layout-volume' | 'layout' | 'layout-mixed';
 
 /**
  * What a strategy is given. `lot.neighbours` is context for fitting in place, never a shape
@@ -26,6 +27,8 @@ export interface StrategyOutput {
 export interface Strategy {
   id: StrategyId | string;
   name: string;
+  /** Raised whenever the output on the committed sample changes (versions.spec.ts). */
+  version: number;
   /** Null when it cannot fit the homes. */
   run(input: StrategyInput): StrategyOutput | null;
 }

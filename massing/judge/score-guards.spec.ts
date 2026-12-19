@@ -28,6 +28,7 @@ describe('scoreRun on solids its guards cannot read', () => {
     const odd: Strategy = {
       id: 'odd',
       name: 'odd',
+      version: 1,
       run: ({ lot }) => {
         const stories = lot.id === 'L0013' || lot.id === 'L0042' ? 77 : 3;
         // L0020's solid runs 5 m past the lot's front: invalid, but still read

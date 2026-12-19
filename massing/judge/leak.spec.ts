@@ -3,8 +3,9 @@ import type { Column } from '../geom/massing';
 import { rngFor } from '../lib/rng';
 import { groupOf } from '../population/sample';
 import type { PartRecord } from '../parts/types';
-import type { Population, RealBuilding } from '../population/types';
+import type { RealBuilding } from '../population/types';
 import type { Strategy, StrategyInput } from '../strategies/types';
+import { copyOn, populationOf, sampleWithCopies } from '../test/fixtures';
 import sample from '../test/sample.json';
 import { homesWanted, measureReal } from './fitted';
 import { foldsOf, type Fold } from './folds';
@@ -12,39 +13,8 @@ import { hiddenReached, reachable } from './reach';
 import type { Library } from './library';
 
 const real = (sample as unknown as { buildings: RealBuilding[] }).buildings;
-/** Copies are made of the sample buildings that measure fast (4715012 and 4715013 are slow). */
-const bases = real.filter((b) => !b.id.startsWith('4715'));
-const YEARS = [1920, 1965, 2005];
-
-/** A deep copy of a sample building on a block of its own, so every fold has enough buildings. */
-function copyOn(block: string, k: number, year = YEARS[k % 3]): RealBuilding {
-  const base = structuredClone(bases[k % bases.length]);
-  const id = `${block}001`;
-  const floorPerHome = 70 + 90 * rngFor('leak-floor-per-home', k)();
-  return {
-    ...base,
-    id,
-    lot: { ...base.lot, id, outlineId: id, block },
-    year,
-    era: year <= 1945 ? '1901-1945' : year <= 1989 ? '1946-1989' : '1990-2022',
-    homesRoll: Math.max(2, Math.round(base.floorAreaM2 / floorPerHome)),
-    group: groupOf(block),
-    twinIds: []
-  };
-}
-
-function populationOf(buildings: RealBuilding[]): Population {
-  return {
-    key: 'leak-spec',
-    source: 'building-boxes',
-    detail: real[0].detail,
-    buildings,
-    counts: {} as Population['counts']
-  };
-}
-
-const copies = Array.from({ length: 240 }, (_, k) => copyOn(`Z${k}`, k));
-const pop = populationOf([...real, ...copies]);
+const pop = sampleWithCopies();
+const copies = pop.buildings.slice(real.length);
 
 /** Two copies on blocks of groups 0 and 3, each the other's neighbour; a also has a kept one. */
 function neighbourPair(): [RealBuilding, RealBuilding] {
@@ -265,6 +235,7 @@ describe('the folds and the leak rule', () => {
     const recording: Strategy = {
       id: 'recording',
       name: 'Records what it can reach',
+      version: 1,
       run(input: StrategyInput) {
         // input.lot is the hidden building's own lot, with its neighbours (which may be hidden
         // real buildings): the one thing a strategy is given about the lot it builds on. Only

@@ -74,6 +74,7 @@ export function chooseOption(lot: Lot, homes: number, seed: number): Option | nu
  */
 export const today: Strategy = {
   id: 'today',
+  version: 1,
   name: "Today's generator",
   run({ lot, homes, seed }) {
     const option = chooseOption(lot, homes, seed);

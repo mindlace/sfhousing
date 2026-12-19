@@ -36,7 +36,6 @@ import {
   type PartsPlan
 } from './parts-growth';
 import { arrangementOf } from './part-shapes';
-import { STRATEGIES } from './registry';
 import { floorWanted } from './shared';
 import { bandOf } from '../population/types';
 
@@ -171,8 +170,7 @@ const dropped = (plan: PartsPlan, p: Laid) => () => {
 const lengthOfLaid = (p: Laid): number => (p.part.axis === 'x' ? p.at.w : p.at.d);
 
 describe('parts', () => {
-  it('is in the registry after the pieces', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
+  it('has its id', () => {
     expect(partsGrowth.id).toBe('parts');
   });
 

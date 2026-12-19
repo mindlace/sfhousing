@@ -11,6 +11,7 @@ import {
   type PopulationCounts,
   type RealBuilding
 } from '../population/types';
+import sample from './sample.json';
 
 /** A synthetic lot in its own frame (metres, front edge on y = 0); a subset of the population's `Lot`. */
 export interface FixtureLot {
@@ -302,4 +303,50 @@ export function buildingOn(lot: Lot, massing: Massing, homesRoll = 10): RealBuil
     lidarIds: [],
     twinIds: []
   };
+}
+
+const sampleBuildings = (sample as unknown as { buildings: RealBuilding[] }).buildings;
+/** Copies are made of the sample buildings that measure fast (4715012 and 4715013 are slow). */
+const fastBases = sampleBuildings.filter((b) => !b.id.startsWith('4715'));
+const COPY_YEARS = [1920, 1965, 2005];
+
+/** The 12 sample buildings' ids. */
+export const SAMPLE_IDS: readonly string[] = sampleBuildings.map((b) => b.id);
+
+/** A deep copy of a fast sample building on a block of its own, so every fold has enough buildings. */
+export function copyOn(block: string, k: number, year = COPY_YEARS[k % 3]): RealBuilding {
+  const base = structuredClone(fastBases[k % fastBases.length]);
+  const id = `${block}001`;
+  const floorPerHome = 70 + 90 * rngFor('leak-floor-per-home', k)();
+  return {
+    ...base,
+    id,
+    lot: { ...base.lot, id, outlineId: id, block },
+    year,
+    era: year <= 1945 ? '1901-1945' : year <= 1989 ? '1946-1989' : '1990-2022',
+    homesRoll: Math.max(2, Math.round(base.floorAreaM2 / floorPerHome)),
+    group: groupOf(block),
+    twinIds: []
+  };
+}
+
+/** A population of the buildings. */
+export function populationOf(buildings: RealBuilding[]): Population {
+  return {
+    key: 'leak-spec',
+    source: 'building-boxes',
+    detail: sampleBuildings[0].detail,
+    buildings,
+    counts: {} as Population['counts']
+  };
+}
+
+/**
+ * The committed sample's 12 buildings and 240 copies of its fast ones on blocks of their own:
+ * enough that every fold's library fits every band (a library of the 12 alone throws in
+ * fitFloorPerHomeBands, judge/fitted.ts:213).
+ */
+export function sampleWithCopies(): Population {
+  const copies = Array.from({ length: 240 }, (_, k) => copyOn(`Z${k}`, k));
+  return populationOf([...sampleBuildings, ...copies]);
 }

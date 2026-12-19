@@ -16,7 +16,6 @@ import {
   wedgeLot
 } from '../test/fixtures';
 import { candidatesOf, mirrorFor, pickSource, refit, refitOnto, streetBar } from './refit';
-import { STRATEGIES } from './registry';
 import { floorWanted, nearestLibrary } from './shared';
 
 const pop = syntheticPopulation();
@@ -58,8 +57,8 @@ function floorAndLevel(solids: Solid[]) {
 }
 
 describe('refit', () => {
-  it('is in the registry after today', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
+  it('has its id', () => {
+    expect(refit.id).toBe('refit');
   });
 
   it('wants floor from the library curve, refitted for each library', () => {

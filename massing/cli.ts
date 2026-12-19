@@ -27,6 +27,7 @@ import {
 import { cutParts } from './parts/cut';
 import { BANDS, type RealBuilding } from './population/types';
 import { STRATEGIES } from './strategies/registry';
+import { runFileName, runsDirName } from './judge/run-files';
 import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
 import { keepJudged, openPicksKept } from './pairs/judged';
 import { newPicksPath, readPicks, servePairs } from './pairs/server';
@@ -36,7 +37,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--write-report] | pairs [--port <n>] [--new] [--file <path>] | pairs keep [--file <path>] | proof [--checks 1,2,3,4] | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -122,9 +123,11 @@ async function score(flags: string[]): Promise<number> {
   const ids: string[] = [];
   let seed = 0;
   let writeReport = false;
+  let reuse = false;
   for (let k = 0; k < flags.length; k++) {
     const flag = flags[k];
     if (flag === '--write-report') writeReport = true;
+    else if (flag === '--reuse') reuse = true;
     else if (flag === '--seed') {
       seed = Number(flags[++k]);
       if (!Number.isInteger(seed) || seed < 0) {
@@ -167,12 +170,16 @@ async function score(flags: string[]): Promise<number> {
       1000
     ).toFixed(1)} s)`
   );
-  const runsDir = join(massingCacheDir(), 'runs', `${pop.key}-${measuresKey()}-${seed}`);
+  const runsDir = join(massingCacheDir(), 'runs', runsDirName(pop.key, measuresKey(), seed));
   const scores = chosen.map((strategy) => {
     const started = performance.now();
+    const file = join(runsDir, runFileName(strategy));
+    if (reuse && existsSync(file)) {
+      console.error(`${strategy.id}: reused ${file}`);
+      return readJsonGz<{ run: StrategyRun; score: StrategyScore }>(file).score;
+    }
     const run = runStrategy(pop, strategy, seed);
     const scored = scoreRun(pop, run);
-    const file = join(runsDir, `${strategy.id}.json.gz`);
     writeJsonGz(file, JSON.parse(JSON.stringify({ run, score: scored }, plain)));
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     console.error(`${strategy.id}: ${seconds} s, written to ${file}`);
@@ -230,7 +237,7 @@ function treeCommit(): string {
 function readRuns(run: string): { runs: StrategyRun[]; scores: StrategyScore[] } {
   const runsDir = join(massingCacheDir(), 'runs', run);
   const files = STRATEGIES.map((strategy) => {
-    const path = join(runsDir, `${strategy.id}.json.gz`);
+    const path = join(runsDir, runFileName(strategy));
     if (!existsSync(path))
       throw new CannotRun(
         `no ${strategy.id} run for these measures: run npx tsx massing/cli.ts score`

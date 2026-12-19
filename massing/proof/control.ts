@@ -41,6 +41,7 @@ export function copyStrategy(pop: Population): Strategy {
   const byId = new Map(pop.buildings.map((b) => [b.id, b]));
   return {
     id: 'copy',
+    version: 1,
     name: 'The real building through the path',
     run: ({ lot }) => {
       const b = byId.get(lot.id);

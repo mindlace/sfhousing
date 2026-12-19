@@ -27,6 +27,12 @@ describe('the massing judge command line', () => {
     }
   });
 
+  it('refuses --reuse with an unknown strategy before loading anything', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['score', 'nope', '--reuse'])).toBe(2);
+    expect(err).toHaveBeenCalled();
+  });
+
   it('exits 2 for imagery without look and a tile index', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['imagery'])).toBe(2);
