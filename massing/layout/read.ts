@@ -108,12 +108,15 @@ export const SIDE_END_TOLERANCE_M = 1;
 const MIN_PIECE_M2 = 1;
 /** A band's outline is simplified to this (m): smaller flair is the job of the pieces step. */
 export const OUTLINE_SIMPLIFY_M = 1;
-/** A bar this far (m) from its role's side is read on the side it stands nearer to. */
-const FAR_FROM_SIDE_M = 30;
+/** A bar further than this share of the lot's depth from its role's side is read on the side of
+ * its label it stands nearer to. */
+const FAR_SHARE = 0.5;
 /** A clipped vertex this far past the tolerance still counts (a chord is not the arc) (m). */
 const END_SLOP_M = 0.5;
 /** A bar this share of its side long is read on it however deep. */
-const WHOLE_SIDE_SHARE = 0.8;
+const FILLS_SIDE_SHARE = 0.6;
+/** A bar moves to another side only when that side reads it this many times longer than deep. */
+const LONGER_BY = 1.25;
 /** A band whose box is within this share of its outline's area has no outline. */
 const OUTLINE_BOX_SHARE = 0.02;
 /** An outline holds at least this share of its piece's ground, else the piece has none. */
@@ -358,9 +361,16 @@ function outlineOf(side: Side, clip: Ring[], boxM2: number): SideShare[] | null 
 }
 
 /**
- * The side a bar is read on first. A street or rear bar runs along its side: when its facing's
- * side would read it deeper than long (a bar at a lot's corner is within 8 m of two streets) and
- * another side holding as many of its vertices reads it longer than deep, that side.
+ * The side a bar is read on first, among the sides of its own label only (a street bar's street
+ * sides, a rear bar's rear sides): a street bar never moves onto a side wall, a rear bar never
+ * onto a street or a side wall. A bar whose best side (placeOf) is of another label starts on the
+ * side of its own label that holds most of its vertices (of the same role first), when one holds
+ * any; the rest of it is cut onto the next side as for any band. One standing over half the lot's depth from its role's side (and
+ * over a setback) is read on the side of its label it stands within half that distance of. One
+ * that fills most of its side (`FILLS_SIDE_SHARE`: a row house) or that its side reads no deeper
+ * than long stays on it; otherwise a side of its label holding as many of its vertices, within a
+ * setback of it, that reads it `LONGER_BY` longer than deep takes it (a bar at a corner, within 8 m
+ * of two streets, that runs along the flank street).
  */
 function barSide(lot: LabelledLot, kind: BandKind, placed: Placed): Side {
   const shape = (f: Fit): { along: number; depth: number } => {
@@ -368,34 +378,55 @@ function barSide(lot: LabelledLot, kind: BandKind, placed: Placed): Side {
     return { along: e.toM - e.fromM, depth: e.greatestIn - Math.max(0, e.leastIn) };
   };
   if ((kind !== 'street-bar' && kind !== 'rear-bar') || placed.fallback) return placed.fit.side;
-  const own = shape(placed.fit);
-  const ownLeast = extentOf(placed.fit.held).leastIn;
+  const label: SideLabel = kind === 'street-bar' ? 'street' : 'rear';
+  // a bar its best side holds on a side of another label is read on a side of its own label that
+  // holds any of it (of its role first): what that side does not hold is cut onto the next side
+  let first = placed.fit;
+  if (first.side.label !== label) {
+    const mine = lot.sides.filter((side) => side.label === label);
+    first =
+      bestFit(
+        mine.filter((side) => side.role === first.side.role),
+        placed.points
+      ) ??
+      bestFit(mine, placed.points) ??
+      first;
+  }
+  const own = shape(first);
+  const ownLeast = extentOf(first.held).leastIn;
   const fits = lot.sides
+    .filter((side) => side.label === label && side !== first.side)
     .map((side) => fitOf(side, placed.points))
-    .filter((fit) => fit.held.length >= placed.fit.held.length);
+    .filter((fit) => fit.held.length && fit.held.length >= first.held.length);
   // one far from its role's side (a mislabelled rear bar at the front) is on the side it stands by
-  if (ownLeast > FAR_FROM_SIDE_M) {
+  const depthM = depthFrom(lot, first.side);
+  if (fits.length && ownLeast > Math.max(PART_RULES.barMaxSetbackM, FAR_SHARE * depthM)) {
     const near = fits.reduce((a, b) =>
       extentOf(b.held).leastIn < extentOf(a.held).leastIn ? b : a
     );
     if (extentOf(near.held).leastIn < ownLeast / 2) return near.side;
   }
   // one that fills its side (a row house) is on it, however deep
-  if (own.along >= own.depth || own.along >= WHOLE_SIDE_SHARE * placed.fit.side.lengthM) {
-    return placed.fit.side;
+  if (own.along >= own.depth || own.along >= FILLS_SIDE_SHARE * first.side.lengthM) {
+    return first.side;
   }
-  let best = placed.fit;
-  let bestRatio = own.along / own.depth;
+  let best = first;
+  let bestRatio = LONGER_BY;
   for (const fit of fits) {
     const { along, depth } = shape(fit);
     // a side the bar stands within a setback of: not one it lies far from
     if (extentOf(fit.held).leastIn > PART_RULES.barMaxSetbackM) continue;
-    if (depth > 0 && along / depth > bestRatio) {
+    if (depth > 0 && along / depth >= bestRatio) {
       best = fit;
       bestRatio = along / depth;
     }
   }
-  return bestRatio >= 1 ? best.side : placed.fit.side;
+  return best.side;
+}
+
+/** The lot's depth from a side: the greatest distance of a lot vertex from its path. */
+function depthFrom(lot: LabelledLot, side: Side): number {
+  return Math.max(...lot.lot.outer.map((p) => distanceToPath(p, side.path)));
 }
 
 /**
@@ -468,7 +499,8 @@ export function readBandsCounted(
   );
   const used = new Set<Side>();
   const pieces: { band: BandPart; fromM: number; toM: number }[] = [];
-  let side: Side | null = barSide(lot, kind, placed);
+  const firstSide = barSide(lot, kind, placed);
+  let side: Side | null = firstSide;
   while (side && area(remainder) >= MIN_PIECE_M2) {
     used.add(side);
     const clip = intersect(remainder, stripOf(lot, side, remainder.flat()));
@@ -492,7 +524,10 @@ export function readBandsCounted(
       )?.side ?? null;
   }
   if (!pieces.length) {
-    return whole([make(placed.fit.side, placed.fit.held, 0, placed.unplaced)], placed.unplaced);
+    // read by its vertices on the side it was read on first, when that side holds any
+    const own = firstSide === placed.fit.side ? placed.fit : fitOf(firstSide, placed.points);
+    const fit = own.held.length ? own : placed.fit;
+    return whole([make(fit.side, fit.held, 0, placed.unplaced)], placed.unplaced);
   }
   const left = area(remainder) >= MIN_PIECE_M2 ? remainder.flat().length : 0;
   return whole(pieces, placed.stray + left);

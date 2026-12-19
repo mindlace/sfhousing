@@ -4,7 +4,9 @@ import { floorAreaM2, STORY_M, type Box } from '../geom/massing';
 import type { RealBuilding } from '../population/types';
 import sample from '../test/sample.json';
 import { arrangementOf } from '../strategies/part-shapes';
+import * as fixtures from '../test/fixtures';
 import {
+  type FixtureLot,
   bayBuilding,
   boxBuilding,
   buildingOn,
@@ -483,6 +485,84 @@ describe('layoutOf', () => {
     ) as PlatePart;
     expect(plain.outline).toBeUndefined();
   });
+  const barOf = (shape: Ring, facing: SourcePart['facing'], kind = 'street-bar'): SourcePart =>
+    ({
+      index: 0,
+      kind,
+      fromStory: 1,
+      toStory: 3,
+      stories: 3,
+      change: 'kept',
+      shape: [shape],
+      box: {
+        x0: Math.min(...shape.map((p) => p[0])),
+        y0: Math.min(...shape.map((p) => p[1])),
+        x1: Math.max(...shape.map((p) => p[0])),
+        y1: Math.max(...shape.map((p) => p[1]))
+      },
+      facing,
+      axis: 'x',
+      on: null
+    }) as SourcePart;
+
+  it('keeps a row house 6 m wide and 17 m deep on its 7.6 m front, not on a side wall', () => {
+    const lot = labelSides(lotOf(rowLot()));
+    const pieces = readBands(lot, barOf(rect(0, 0, 6, 17.1), 'front'), 'street-bar');
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0].band.side).toEqual({ label: 'street', role: 'front', nth: 0 });
+    expect(pieces[0].band.depthM).toBeCloseTo(17.1, 1);
+  });
+
+  it('reads a corner building bar that runs along the flank street on that street', () => {
+    const lot = labelSides(lotOf(cornerLot()));
+    const pieces = readBands(lot, barOf(rect(0, 0, 10, 50), 'front'), 'street-bar');
+    expect(pieces[0].band.side).toEqual({ label: 'street', role: 'left', nth: 0 });
+    expect(pieces[0].toM - pieces[0].fromM).toBeCloseTo(50, 0);
+    expect(pieces[0].band.depthM).toBeCloseTo(10, 0);
+  });
+
+  it('keeps a near-square shed at the back line on the back', () => {
+    const lot = labelSides(lotOf(rowLot()));
+    const pieces = readBands(lot, barOf(rect(0, 25.9, 4.1, 30.5), null, 'rear-bar'), 'rear-bar');
+    expect(pieces[0].band.side.role).toBe('back');
+  });
+
+  it('reads no street bar on a side labelled side, on any fixture', () => {
+    const fixtureLots = Object.values(fixtures).flatMap((value) => {
+      if (typeof value !== 'function' || value.length !== 0) return [];
+      const made = (value as () => unknown)();
+      if (!made || typeof made !== 'object' || !('outer' in made) || !('streetSides' in made)) {
+        return [];
+      }
+      const lot = lotOf(made as FixtureLot);
+      // the cut needs a lot in its frame's first quadrant
+      return lot.outer.every((p) => p[0] >= 0 && p[1] >= 0) ? [lot] : [];
+    });
+    const buildings = [
+      ...sampleBuildings,
+      ...syntheticPopulation().buildings,
+      ...fixtureLots.map((lot) =>
+        buildingOn(lot, { columns: [{ rings: [lot.outer], topM: three }] })
+      )
+    ];
+    let bars = 0;
+    const onSideWalls: string[] = [];
+    for (const b of buildings) {
+      const lot = sidesOfSource(b);
+      for (const part of arrangementOf(b).parts) {
+        if (part.kind !== 'street-bar' || !part.shape.length) continue;
+        const pieces = readBands(lot, part, 'street-bar');
+        if (!pieces.length) continue;
+        bars++;
+        if (pieces[0].band.side.label === 'side') onSideWalls.push(`${b.id} ${part.index}`);
+      }
+    }
+    expect(bars).toBeGreaterThan(20);
+    // 8707003's bar stands against the 10.7 m side wall that continues its 25 m back street side,
+    // 2.3 m past that street side's end: no street side holds a vertex of it
+    expect(onSideWalls).toEqual(['8707003 0']);
+  });
+
   it('reads a front bar that is within a setback of two streets along the front, not as a deep left wing', () => {
     // lot 7310001 of the population: a 128 m square of four street sides; its bar 48 by 10 m at
     // the front left corner has facing left (its box is 2.7 m from the left side, 3.4 from the front)
