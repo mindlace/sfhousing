@@ -1,5 +1,17 @@
 import { volumeColumns, type BorrowedPart, type Built, type Prism } from '../layout/build';
-import { fitHomes, fitLimitsFor, type Fitted } from '../layout/fit';
+import {
+  floorPerHomeRange,
+  outsideFloorPerHomeRange,
+  type FloorPerHomeBands
+} from '../judge/fitted';
+import {
+  fitHomes,
+  fitLimitsFor,
+  seatLayout,
+  type FitStep,
+  type Fitted,
+  type FloorRange
+} from '../layout/fit';
 import { layoutOf } from '../layout/read';
 import type { BandPart, LayoutPart } from '../layout/types';
 import { meshOfPrisms, toModelSpace } from '../mesh/make';
@@ -13,7 +25,7 @@ import type { Strategy, StrategyInput, StrategyOutput } from './types';
 
 export type LayoutStage = 'volume' | 'pieces' | 'mixed';
 
-/** How many more candidates a spent fit tries after the pick (a fourth rescues nothing: measured). */
+/** How many more candidates are seated after the pick, looking for one inside the range. */
 export const EXTRA_TRIES = 3;
 
 export interface LayoutDescription {
@@ -26,10 +38,22 @@ export interface LayoutDescription {
   swaps: string[];
   /** Ids of library buildings a part was borrowed from. */
   borrowed: string[];
-  fitted: { wantedM2: number; floorM2: number; spent: boolean };
+  /** False when the kept build is a candidate as seated; else what the fit of the pick did. */
+  fitted: false | { steps: FitStep[]; spent: boolean; outOfBuilds: boolean };
+  /**
+   * The floor (whole stories over the built ground) wanted and built, the floor per home built
+   * and the range of floor per home used (the library's for the band, as the guard reads it).
+   */
+  floor: {
+    wantedM2: number;
+    builtM2: number;
+    perHomeM2: number;
+    perHomeLowM2: number;
+    perHomeHighM2: number;
+  };
   /** True when the street bar stood in for a layout that built nothing. */
   fallback: boolean;
-  /** Sources fitted: the pick, then any more tried while the fit ended spent (at most 4). */
+  /** Candidates seated: the pick, then the next by rank until one is inside (at most 4). */
   tried: number;
 }
 
@@ -50,11 +74,6 @@ export function volumeOrFallback(built: Built, lot: Lot): { prisms: Prism[]; fal
 
 const isBand = (part: LayoutPart): part is BandPart => 'fromShare' in part;
 
-interface Attempt {
-  candidate: Candidate;
-  fitted: Fitted;
-}
-
 /**
  * The ids of the borrowed buildings whose part stands in the columns: the `borrowedFrom` of each
  * column the builder made from a borrowed part, each id once, in the order of the prisms.
@@ -66,17 +85,57 @@ export function survivingBorrowed(columns: readonly Prism[]): string[] {
   return [...ids];
 }
 
+/** The candidates in the order they are seated: the pick, then the other kept ones by rank. */
+export function candidateOrder(
+  input: StrategyInput
+): { order: Candidate[]; kept: readonly Candidate[] } | null {
+  const pick = pickSource(input);
+  if (!pick) return null;
+  const { kept } = candidatesOf(input);
+  const order = [pick, ...kept.filter((k) => k !== pick && k.rank !== pick.rank)].slice(
+    0,
+    1 + EXTRA_TRIES
+  );
+  return { order, kept };
+}
+
+/** Floor per home inside the library's range for the band the floor lands in (the guard's). */
+export const insideRange = (floorM2: number, homes: number, bands: FloorPerHomeBands): boolean =>
+  !outsideFloorPerHomeRange(floorM2 / homes, bandOf(floorM2), bands);
+
 /**
- * One candidate's layout fitted to the floor wanted: one fit, borrowing a street side's part from
- * the kept candidates after it; the builder marks each prism of a borrowed part with its source.
+ * The range of floor a seated floor is kept in or fitted into: the homes times the library's
+ * range of floor per home for the band the floor lands in; when the floor is outside it and the
+ * bound nearest lands in another band, that band's range.
  */
-function attemptOf(
+export function floorRangeFor(
+  floorM2: number,
+  homes: number,
+  bands: FloorPerHomeBands
+): FloorRange {
+  const rangeIn = (floor: number): FloorRange => {
+    const perHome = floorPerHomeRange(bands, bandOf(floor));
+    return { lowM2: homes * perHome.lowM2, highM2: homes * perHome.highM2 };
+  };
+  const own = rangeIn(floorM2);
+  if (floorM2 >= own.lowM2 && floorM2 <= own.highM2) return own;
+  const nearest = floorM2 < own.lowM2 ? own.lowM2 : own.highM2;
+  return bandOf(nearest) === bandOf(floorM2) ? own : rangeIn(nearest);
+}
+
+/**
+ * One candidate's layout seated on the lot (`fit` null) or fitted into `fit.range`, borrowing a
+ * street side's part from the kept candidates after it; the builder marks each prism of a
+ * borrowed part with its source. The peak is refit's for the source and the floor aimed at: the
+ * floor wanted when seated, the bound nearest the seated floor when fitted.
+ */
+export function placeCandidate(
   candidate: Candidate,
   kept: readonly Candidate[],
   input: StrategyInput,
   lot: LabelledLot,
-  wanted: number
-): Attempt {
+  fit: { range: FloorRange; aimM2: number } | null
+): Fitted {
   const layout = layoutOf(candidate.source);
   const later = kept.filter((k) => k.rank > candidate.rank);
   const handed = new Map<Side, BorrowedPart | null>();
@@ -98,47 +157,58 @@ function attemptOf(
     }
     return found;
   };
-  const limits = fitLimitsFor(input.library, bandOf(wanted), lot, peakOf(candidate.source, wanted));
-  const fitted = fitHomes(layout, lot, wanted, limits, { mirror: candidate.mirror, borrow });
-  return { candidate, fitted };
+  const aimM2 = fit ? fit.aimM2 : floorWanted(input);
+  const limits = fitLimitsFor(input.library, bandOf(aimM2), lot, peakOf(candidate.source, aimM2));
+  const opts = { mirror: candidate.mirror, borrow };
+  return fit
+    ? fitHomes(layout, lot, fit.range, limits, opts)
+    : seatLayout(layout, lot, limits, opts);
 }
 
 /**
- * The run every stage shares. Null with an empty library, and with a lot whose volume (and
- * street bar) has no column: the run then counts the lot as given nothing.
+ * The run every stage shares. The candidates are seated in order (`candidateOrder`) and the first
+ * whose floor per home is inside the library's range for its band is kept as seated; when none
+ * of them is, the pick is fitted into the range (`floorRangeFor` of its seated floor), aiming at
+ * the bound nearest. Null with an empty library, and with a lot whose volume (and street bar) has
+ * no column: the run then counts the lot as given nothing.
  */
 export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOutput | null {
-  const pick = pickSource(input);
-  if (!pick) return null;
+  const candidates = candidateOrder(input);
+  if (!candidates) return null;
+  const { order, kept } = candidates;
   const lot = labelSides(input.lot);
   const wanted = floorWanted(input);
-  const { kept } = candidatesOf(input);
-  // the pick, then the other kept candidates by rank while the fit ends spent
-  const order = [pick, ...kept.filter((k) => k !== pick && k.rank !== pick.rank)].slice(
-    0,
-    1 + EXTRA_TRIES
-  );
-  const attempts: Attempt[] = [];
-  let chosen: Attempt | null = null;
+  const bands = input.library.floorPerHomeBands;
+  let chosen: { candidate: Candidate; fitted: Fitted; range: FloorRange; seated: boolean } | null =
+    null;
+  let tried = 0;
+  let pickSeated: Fitted | null = null;
   for (const candidate of order) {
-    const attempt = attemptOf(candidate, kept, input, lot, wanted);
-    attempts.push(attempt);
-    if (!attempt.fitted.spent) {
-      chosen = attempt;
+    const seated = placeCandidate(candidate, kept, input, lot, null);
+    pickSeated ??= seated;
+    tried++;
+    if (seated.built.prisms.length && insideRange(seated.floorM2, input.homes, bands)) {
+      chosen = {
+        candidate,
+        fitted: seated,
+        range: floorRangeFor(seated.floorM2, input.homes, bands),
+        seated: true
+      };
       break;
     }
   }
   if (!chosen) {
-    // all spent: the floor closest to the floor wanted, a tie to the earlier rank
-    chosen = attempts.reduce((best, a) => {
-      const off = Math.abs(a.fitted.floorM2 - wanted);
-      const bestOff = Math.abs(best.fitted.floorM2 - wanted);
-      return off < bestOff || (off === bestOff && a.candidate.rank < best.candidate.rank)
-        ? a
-        : best;
-    });
+    const range = floorRangeFor(pickSeated!.floorM2, input.homes, bands);
+    const aimM2 = pickSeated!.floorM2 < range.lowM2 ? range.lowM2 : range.highM2;
+    const candidate = order[0];
+    chosen = {
+      candidate,
+      fitted: placeCandidate(candidate, kept, input, lot, { range, aimM2 }),
+      range,
+      seated: false
+    };
   }
-  const { fitted, candidate } = chosen;
+  const { fitted, candidate, seated } = chosen;
   const { prisms, fallback } = volumeOrFallback(fitted.built, input.lot);
   const columns = volumeColumns(prisms);
   if (!columns.length) return null;
@@ -152,9 +222,18 @@ export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOut
     pieces: [],
     swaps: [],
     borrowed,
-    fitted: { wantedM2: fitted.wantedM2, floorM2: fitted.floorM2, spent: fitted.spent },
+    fitted: seated
+      ? false
+      : { steps: fitted.steps, spent: fitted.spent, outOfBuilds: fitted.outOfBuilds },
+    floor: {
+      wantedM2: wanted,
+      builtM2: fitted.floorM2,
+      perHomeM2: fitted.floorM2 / input.homes,
+      perHomeLowM2: chosen.range.lowM2 / input.homes,
+      perHomeHighM2: chosen.range.highM2 / input.homes
+    },
     fallback,
-    tried: attempts.length
+    tried
   };
   return { solids: [], mesh, description, sources: [candidate.source.id, ...borrowed] };
 }
@@ -174,13 +253,14 @@ export function layoutStrategy(stage: LayoutStage): Strategy {
   return {
     id: IDS[stage],
     name: NAMES[stage],
-    version: 1,
+    version: 2,
     run: (input) => layoutRun(input, stage)
   };
 }
 
 /**
- * A library building picked as `refit` picks one, read as a layout, fitted to the lot and the
- * homes wanted (`fitHomes`), and handed to the judge as a mesh of its volume.
+ * A library building picked as `refit` picks one, read as a layout, seated on the lot and kept
+ * when its floor per home is inside the library's range, else fitted into that range
+ * (`fitHomes`), and handed to the judge as a mesh of its volume.
  */
 export const layoutVolume: Strategy = layoutStrategy('volume');

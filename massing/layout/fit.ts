@@ -1,4 +1,4 @@
-import type { Pt, Ring } from '../geom/frame';
+import type { Ring } from '../geom/frame';
 import { storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
 import {
@@ -9,7 +9,6 @@ import {
   intersect,
   pointInPolygon,
   polygons,
-  region,
   union
 } from '../geom/rings';
 import { LIKE_BUILDINGS } from '../judge/fitted';
@@ -38,42 +37,52 @@ import type {
   OutlinePolygon,
   PartStep,
   RepeatCopy,
-  SideRef,
-  SideShare
+  SideRef
 } from './types';
 
 /**
- * Fitting a layout to the homes wanted on a lot: its parts lowered to the peak, then grown or cut
- * in a fixed order, ground before height, until its floor (whole stories over the built ground,
- * as the builder's result and the judge count it) is within FIT_CLOSE of the floor wanted. The
- * layout is built as it is read: sides chosen by `resolveSide` with the source side's length, a
- * part deeper than the lot clipped by the builder.
+ * Fitting a layout to a range of floor on a lot: its parts lowered to the peak, then changed in a
+ * fixed order, stories first, until its floor (whole stories over the built ground, as the
+ * builder's result and the judge count it) is inside the range, aiming at the bound nearest the
+ * floor it started at. The layout is built as it is read: sides chosen by `resolveSide` with the
+ * source side's length, a part deeper than the lot clipped by the builder.
  */
 
-export type FitStep = 'stories' | 'lengths' | 'repeats' | 'rear-yard' | 'add-part';
-/** Growing runs this order; cutting back runs it reversed (builder's call, written in the doc). */
-export const FIT_ORDER: readonly FitStep[] = [
-  'lengths',
-  'rear-yard',
-  'repeats',
-  'stories',
-  'add-part'
-];
-/** Within this share of the floor wanted, fitting stops. */
+export type FitStep = 'stories' | 'lengths' | 'repeats' | 'add-part';
+/**
+ * Growing runs this order. `stories` (every part's story count scaled together) runs first both
+ * ways; cutting then runs the ground steps reversed (add-part, repeats, lengths). No step deepens
+ * a part toward the rear yard (the controller's ruling).
+ */
+export const FIT_ORDER: readonly FitStep[] = ['stories', 'lengths', 'repeats', 'add-part'];
+/**
+ * Halving on a length stops once the floors at its two ends are within this share of the aim of
+ * each other; the fit itself stops as soon as the floor is inside the range.
+ */
 export const FIT_CLOSE = 0.05;
-/** Bisection rounds for a length or depth taken only as far as the floor needs. */
+/** Bisection rounds for a length taken only as far as the floor needs. */
 export const FIT_ROUNDS = 12;
+/** The story scale is searched between these factors (by halving in log). */
+export const STORY_SCALE_LEAST = 0.05;
+export const STORY_SCALE_MOST = 30;
+/** Halving rounds for the story scale; a round giving the same story counts builds nothing. */
+export const STORY_SCALE_ROUNDS = 18;
+
+/** The floor a fit aims into (m2): it stops as soon as the floor is between the two. */
+export interface FloorRange {
+  lowM2: number;
+  highM2: number;
+}
 
 /** What fitting may do: the library's numbers, passed in so tests can hand-build them. */
 export interface FitLimits {
   ranges: Record<PartKind, KindRange>;
-  /** No part rises past it (refit's peakOf for the source and the floor wanted). */
+  /** No part rises past it (refit's peakOf for the source and the floor aimed at). */
   peakStories: number;
   /**
-   * Growing never takes the rear yard below this (`rearYardLowFor`): the rear-yard step deepens
-   * the front parts only until the yard is this deep, and the lengths step stretches no part into
-   * the strip this deep along the rear side. Null on a lot with no rear side or when the library
-   * has nothing to go by.
+   * Growing never takes the rear yard below this (`rearYardLowFor`): the lengths step stretches
+   * no part into the strip this deep along the rear side. Null on a lot with no rear side or when
+   * the library has nothing to go by.
    */
   rearYardLowM: number | null;
   /**
@@ -91,8 +100,10 @@ export interface Fitted {
   /** Each step that changed something, in the order taken. */
   steps: FitStep[];
   floorM2: number;
-  wantedM2: number;
-  /** True when every step was tried and the floor is still outside FIT_CLOSE. */
+  range: FloorRange;
+  /** The bound of the range nearest the floor the fit started at; that floor when inside. */
+  aimM2: number;
+  /** True when every step was tried and the floor is still outside the range. */
   spent: boolean;
   /** Parts lowered to the peak before the first step. */
   clampedParts: number;
@@ -118,8 +129,6 @@ const STRETCHED: readonly PartKind[] = ['street-bar', 'rear-bar', 'side-wing'];
 export const SLIVER_OPENING_M = 0.75;
 /** Kinds added, in this order; cutting takes off only what this fit added. */
 const ADDED: readonly PartKind[] = ['rear-bar', 'side-wing', 'tower'];
-/** Parts within this of the furthest reach back are the ones the rear-yard step deepens (m). */
-const REACH_TIE_M = 0.5;
 /** Halving toward a change too far stops when its two ends are this near (of the whole). */
 const FAR_AMOUNT = 1 / 32;
 /** Ground in the rear yard strip under this is none (m2). */
@@ -188,7 +197,7 @@ const yardsOf = (library: Library, band: BandIndex): YardRow[] => {
 const YARD_LOW_SHARE = 0.25;
 
 /**
- * The shallowest a fit grows the rear yard to on a lot this deep: the 25th percentile of the
+ * The shallowest rear yard a fit stretches parts into on a lot this deep: the 25th percentile of the
  * yard behind the band's LIKE_BUILDINGS library buildings on lots nearest in depth (by log, ties
  * by id), a building that leaves no yard counted as 0. Null when the band has none.
  */
@@ -321,20 +330,6 @@ function shiftCopy(copy: RepeatCopy, along: (share: number) => number): RepeatCo
   return out;
 }
 
-/** A copy deeper or shallower: its in-coordinates scaled about its street edge (`inM`). */
-function deepenCopy(copy: RepeatCopy, scale: number): RepeatCopy {
-  const inOf = (inM: number): number => copy.inM + (inM - copy.inM) * scale;
-  const point = (p: { alongShare: number; inM: number }) => ({
-    alongShare: p.alongShare,
-    inM: inOf(p.inM)
-  });
-  const out: RepeatCopy = { ...copy, depthM: copy.depthM * scale };
-  if (copy.outline) out.outline = mapOutline(copy.outline, point);
-  const steps = mapSteps(copy.steps, point);
-  if (steps) out.steps = steps;
-  return out;
-}
-
 /** A band from its copies: the first copy is the band's own numbers. */
 function bandOfCopies(part: BandPart, copies: RepeatCopy[], sideM: number): BandPart {
   const [first] = copies;
@@ -384,117 +379,40 @@ function onSide(part: BandPart, lengthM: number, mirror: boolean): BandPart | nu
   return bandOfCopies(part, copies, lengthM);
 }
 
-/** Along shares are taken at this many metres for the boolean operations on outlines. */
-const SHARE_M = 100;
-const toPlane = (ring: SideShare[]): Ring => ring.map((p): Pt => [p.alongShare * SHARE_M, p.inM]);
-const fromPlane = (ring: Ring): SideShare[] =>
-  ring.map(([x, y]) => ({ alongShare: x / SHARE_M, inM: y }));
-/** An outline as one region in side coordinates (along at SHARE_M), holes taken out. */
-const regionOf = (outline: OutlinePolygon[]): Ring[] =>
-  union(
-    ...outline
-      .filter(([outer]) => outer && outer.length >= 3)
-      .map(([outer, ...holes]) => {
-        const solid = region([toPlane(outer)]);
-        const cuts = holes.filter((h) => h.length >= 3).map((h) => region([toPlane(h)]));
-        return cuts.length ? difference(solid, union(...cuts)) : solid;
-      })
-  );
-
-/** A shape's own ground as an outline: its outline, or a band's box in its shares. */
-const groundOf = (shape: {
-  outline?: OutlinePolygon[];
-  fromShare?: number;
-  toShare?: number;
-  inM?: number;
-  depthM?: number;
-}): OutlinePolygon[] | null => {
-  if (shape.outline?.length) return shape.outline;
-  if (shape.fromShare === undefined || shape.toShare === undefined) return null;
-  const [from, to, inM, depthM] = [shape.fromShare, shape.toShare, shape.inM!, shape.depthM!];
-  return [
-    [
-      [
-        { alongShare: from, inM },
-        { alongShare: to, inM },
-        { alongShare: to, inM: inM + depthM },
-        { alongShare: from, inM: inM + depthM }
-      ]
-    ]
-  ];
-};
+/** A range every floor is inside: fitting to it seats the layout (`seatLayout`). */
+const ANY_FLOOR: FloorRange = { lowM2: 0, highM2: Infinity };
 
 /**
- * A shape (a part or a copy) a story more (`by` 1) or less (-1), its steps with it. A step cut to
- * no stories goes with its ground: the shape's outline (its box when it has none) loses that
- * ground, so a cut never builds it at the shape's height. When that would leave no ground the
- * shape keeps the step at 1 story.
+ * A layout as seated on a lot: its parts lowered to the peak and built on the lot's sides, with no
+ * fit step (a fit to a range every floor is inside).
  */
-function restoryShape<
-  T extends {
-    stories?: number;
-    outline?: OutlinePolygon[];
-    steps?: PartStep[];
-    fromShare?: number;
-    toShare?: number;
-    inM?: number;
-    depthM?: number;
-  }
->(shape: T, by: number): T {
-  const out: T = { ...shape };
-  if (shape.stories !== undefined) out.stories = shape.stories + by;
-  if (!shape.steps) return out;
-  const moved = shape.steps.map((s) => ({ stories: s.stories + by, outline: s.outline }));
-  const gone = moved.filter((s) => s.stories <= 0);
-  let kept = moved.filter((s) => s.stories > 0);
-  if (gone.length) {
-    const ground = groundOf(shape);
-    const left = ground
-      ? difference(regionOf(ground), union(...gone.map((s) => regionOf(s.outline))))
-      : [];
-    if (ground && area(left) > 1e-6) {
-      out.outline = polygons(left).map((polygon) => polygon.map(fromPlane));
-    } else {
-      kept = moved.map((s) => ({ stories: Math.max(1, s.stories), outline: s.outline }));
-    }
-  }
-  if (kept.length) out.steps = kept;
-  else delete out.steps;
-  return out;
-}
-
-/** One story more (`by` 1) or less (-1) on a part and each copy of it (`restoryShape`). */
-function restory<T extends LayoutPart>(part: T, by: number): T {
-  const out = restoryShape(part, by);
-  if (isBand(out) && out.repeat?.copies) {
-    out.repeat = {
-      ...out.repeat,
-      copies: out.repeat.copies.map((c) => restoryShape(c, by))
-    };
-  }
-  return out;
-}
+export const seatLayout = (
+  layout: Layout,
+  lot: LabelledLot,
+  limits: FitLimits,
+  opts: FitOptions
+): Fitted => fitHomes(layout, lot, ANY_FLOOR, limits, opts);
 
 /**
- * A layout fitted to the floor wanted on a lot: its parts lowered to the peak, then, while its
- * floor is under the floor wanted less FIT_CLOSE, grown in FIT_ORDER (ground before height), each
- * step only as far as the floor needs (a copy at a time, whole stories, lengths and depths by
- * FIT_ROUNDS of bisection); a step that passes the floor wanted plus FIT_CLOSE (a story round, an
- * added part) is followed by the steps before it cut back. Over it from the start, cut in the
- * reverse order. A step that leaves the floor where it was is not taken. A changed build loses
- * its slivers (`evaluate`).
+ * A layout fitted into a range of floor on a lot: its parts lowered to the peak; when its floor
+ * is then outside the range, every part's story count is scaled together toward the bound
+ * nearest it (the aim), and, while the floor is under the range, the ground steps grow in
+ * FIT_ORDER (lengths, repeats, add-part), or, over it, cut in reverse. Every step stops as soon
+ * as the floor is inside the range and goes only as far as the floor needs (a copy at a time,
+ * lengths by FIT_ROUNDS of bisection); an added part that passes the range is followed by the
+ * steps before it cut back. A step that leaves the floor where it was is not taken. A changed
+ * build loses its slivers (`evaluate`).
  */
 export function fitHomes(
   layout: Layout,
   lot: LabelledLot,
-  wantedM2: number,
+  range: FloorRange,
   limits: FitLimits,
   opts: FitOptions
 ): Fitted {
   const { mirror, builds: budget = FIT_BUILDS, ...rest } = opts;
   const buildOpts: BuildOptions = { mirror, ...rest };
-  const low = wantedM2 * (1 - FIT_CLOSE);
-  const high = wantedM2 * (1 + FIT_CLOSE);
+  const { lowM2: low, highM2: high } = range;
   let builds = 0;
   /** Thrown by `evaluate` when the build budget is spent: the fit returns its closest so far. */
   const outOfBuilds = Symbol('out of builds');
@@ -564,10 +482,15 @@ export function fitHomes(
     return out;
   });
   let state = evaluate(clampedParts ? { ...layout, parts: clamped } : layout, clampedParts > 0);
-  /** The state nearest the floor wanted so far: what an out-of-builds fit returns. */
+  /** The bound nearest the floor as seated; every step settles toward it. */
+  const aimM2 = state.floorM2 < low ? low : state.floorM2 > high ? high : state.floorM2;
+  /** How far a floor is outside the range (0 inside). */
+  const outside = (floor: number): number =>
+    floor < low ? low - floor : floor > high ? floor - high : 0;
+  /** The state nearest the range so far: what an out-of-builds fit returns. */
   let closest = state;
   const remember = (): void => {
-    if (Math.abs(state.floorM2 - wantedM2) < Math.abs(closest.floorM2 - wantedM2)) closest = state;
+    if (outside(state.floorM2) < outside(closest.floorM2)) closest = state;
   };
   const steps: FitStep[] = [];
   const isClose = (floor: number): boolean => floor >= low && floor <= high;
@@ -585,49 +508,43 @@ export function fitHomes(
 
   /**
    * A change by an amount from 0 (none) to 1 (all of it), taken only as far as the floor needs:
-   * all of it when that does not pass the floor wanted, else by bisection the amount nearest it.
+   * all of it when that does not pass the aim, else by bisection the amount nearest it, stopping
+   * as soon as the floor is inside the range.
    */
   const settle = (
     at: (amount: number) => Layout,
     growing: boolean,
     tooFar: (next: ReturnType<typeof evaluate>) => boolean = () => false
   ): boolean => {
-    const floorPasses = (floor: number): boolean => (growing ? floor > wantedM2 : floor < wantedM2);
+    const floorPasses = (floor: number): boolean => (growing ? floor > aimM2 : floor < aimM2);
     const full = evaluate(at(1));
     if (!floorPasses(full.floorM2) && !tooFar(full)) {
       if (growing ? full.floorM2 <= state.floorM2 : full.floorM2 >= state.floorM2) return false;
       return take(full);
     }
-    // an amount too far is never taken; of the rest, the nearest the floor wanted
+    // an amount too far is never taken; of the rest, the nearest the aim
     let best = tooFar(full) ? state : full;
     let [from, to] = [0, 1];
     let [floorFrom, floorTo, toFar] = [state.floorM2, full.floorM2, tooFar(full)];
     // halving stops once a further round could gain little: the floors at the two ends within
-    // FIT_CLOSE of the floor wanted of each other, or, when the far end is too far, the two ends
+    // FIT_CLOSE of the aim of each other, or, when the far end is too far, the two ends
     // within FAR_AMOUNT of each other
     const done = (): boolean =>
-      toFar ? to - from <= FAR_AMOUNT : Math.abs(floorTo - floorFrom) <= wantedM2 * FIT_CLOSE;
+      toFar ? to - from <= FAR_AMOUNT : Math.abs(floorTo - floorFrom) <= aimM2 * FIT_CLOSE;
     for (let round = 0; round < FIT_ROUNDS && !done(); round++) {
       const amount = (from + to) / 2;
       const next = evaluate(at(amount));
       const far = tooFar(next);
-      if (!far && Math.abs(next.floorM2 - wantedM2) < Math.abs(best.floorM2 - wantedM2))
-        best = next;
+      if (!far && Math.abs(next.floorM2 - aimM2) < Math.abs(best.floorM2 - aimM2)) best = next;
       if (!far && isClose(next.floorM2)) break;
       if (far || floorPasses(next.floorM2)) [to, floorTo, toFar] = [amount, next.floorM2, far];
       else [from, floorFrom] = [amount, next.floorM2];
     }
-    if (Math.abs(best.floorM2 - wantedM2) >= Math.abs(state.floorM2 - wantedM2)) return false;
+    if (Math.abs(best.floorM2 - aimM2) >= Math.abs(state.floorM2 - aimM2)) return false;
     return take(best);
   };
 
   const rangeOf = (kind: PartKind): KindRange => limits.ranges[kind];
-  const storyCap = (part: LayoutPart): [number, number] => {
-    const [least, most] = storyLimits(rangeOf(part.kind).stories);
-    // the peak counts from the ground: a part standing higher has fewer stories of its own to go
-    const below = part.kind === 'base' ? 0 : Math.max(0, part.fromStory - 1);
-    return [least, Math.min(most, limits.peakStories - below)];
-  };
 
   /** The strip along the rear side `rearYardLowM` deep; none with no rear side or no low. */
   const yardStrip = (): Ring[] => {
@@ -645,16 +562,14 @@ export function fitHomes(
 
   /**
    * Of `count` changes in one direction, the floor moving monotonically with how many are made
-   * (`layoutAt(k)`, k from 1 to count), the fewest that reach the floor wanted less FIT_CLOSE
-   * (cutting, more FIT_CLOSE), one fewer when that passes the other bound (with `overshoot`,
-   * not), searched by halving; all `count` when none reaches. Null when that is none or does not
-   * move the floor the way wanted.
+   * (`layoutAt(k)`, k from 1 to count), the fewest that reach the range's low (cutting, its
+   * high), one fewer when that passes the other bound, searched by halving; all `count` when none
+   * reaches. Null when that is none or does not move the floor the way wanted.
    */
   const fewest = (
     count: number,
     layoutAt: (k: number) => Layout,
-    growing: boolean,
-    overshoot = false
+    growing: boolean
   ): ReturnType<typeof evaluate> | null => {
     const known = new Map<number, ReturnType<typeof evaluate>>([[0, state]]);
     const at = (k: number) => {
@@ -673,7 +588,7 @@ export function fitHomes(
       }
     }
     let k = to;
-    if (!overshoot && (growing ? at(k).floorM2 > high : at(k).floorM2 < low)) k--;
+    if (growing ? at(k).floorM2 > high : at(k).floorM2 < low) k--;
     if (k < 1) return null;
     const next = at(k);
     if (growing ? next.floorM2 <= state.floorM2 : next.floorM2 >= state.floorM2) return null;
@@ -681,30 +596,84 @@ export function fitHomes(
   };
 
   /**
-   * Whole stories, a round at a time (every part not at its cap one more, or one less): the
-   * fewest rounds that reach the floor wanted less FIT_CLOSE (cutting, more FIT_CLOSE), one fewer
-   * when that passes the other bound (with `overshoot`, not: the ground is cut back after). The
-   * floor never falls with a round more, so the rounds are searched by halving.
+   * A part with every story count scaled by `factor` (rounded, at least 1): its own, its steps'
+   * (never over its own) and, on a part standing higher, the stories under it, so a tower keeps
+   * its ratio to the part it stands on. No part rises past the peak: the stories under a part
+   * stop one under it, and its own stop at it.
    */
-  const stories = (growing: boolean, overshoot = false): boolean => {
-    const rounds: Layout[] = [state.layout];
-    for (;;) {
-      let moved = false;
-      const parts = rounds[rounds.length - 1].parts.map((part) => {
-        const [least, most] = storyCap(part);
-        if (growing ? part.stories + 1 > most : part.stories - 1 < least) return part;
-        moved = true;
-        return restory(part, growing ? 1 : -1);
-      });
-      if (!moved) break;
-      rounds.push({ ...state.layout, parts });
+  const scaledPart = (part: LayoutPart, factor: number): LayoutPart => {
+    const below = part.kind === 'base' ? 0 : Math.max(0, part.fromStory - 1);
+    const scaledBelow = Math.min(Math.round(below * factor), Math.max(0, limits.peakStories - 1));
+    const most = Math.max(1, limits.peakStories - scaledBelow);
+    const scaled = (n: number): number => Math.min(most, Math.max(1, Math.round(n * factor)));
+    const stories = scaled(part.stories);
+    const stepsOf = (own: PartStep[] | undefined): PartStep[] | undefined =>
+      own?.map((x) => ({ stories: Math.min(scaled(x.stories), stories), outline: x.outline }));
+    const out = { ...part, stories } as LayoutPart;
+    if (out.kind !== 'base' && below > 0) out.fromStory = scaledBelow + 1;
+    if (part.steps) out.steps = stepsOf(part.steps);
+    if (isBand(out) && out.repeat?.copies) {
+      out.repeat = {
+        ...out.repeat,
+        copies: out.repeat.copies.map((c) => (c.steps ? { ...c, steps: stepsOf(c.steps) } : c))
+      };
     }
-    if (rounds.length < 2) return false;
-    const next = fewest(rounds.length - 1, (k) => rounds[k], growing, overshoot);
-    return next !== null && take(next);
+    return out;
   };
 
-  /** Each stretched band on the side it is built on, with how far it may scale. */
+  /**
+   * Every part's story count scaled together (`scaledPart`), the factor found by halving in log
+   * between STORY_SCALE_LEAST and STORY_SCALE_MOST toward the aim, stopping as soon as the floor
+   * is inside the range; else the factor whose floor came nearest the aim. Both ways at once.
+   */
+  const stories = (): boolean => {
+    const base = state.layout;
+    // the story counts of every part: a factor giving the same counts builds nothing
+    const keyOf = (parts: readonly LayoutPart[]): string =>
+      JSON.stringify(
+        parts.map((p) => [
+          p.stories,
+          p.kind === 'base' ? 0 : Math.max(1, p.fromStory),
+          p.steps?.map((x) => x.stories),
+          isBand(p) ? p.repeat?.copies?.map((c) => c.steps?.map((x) => x.stories)) : null
+        ])
+      );
+    const known = new Map<string, ReturnType<typeof evaluate>>([[keyOf(base.parts), state]]);
+    const at = (factor: number): ReturnType<typeof evaluate> => {
+      const parts = base.parts.map((part) => scaledPart(part, factor));
+      const key = keyOf(parts);
+      let found = known.get(key);
+      if (!found) known.set(key, (found = evaluate({ ...base, parts })));
+      return found;
+    };
+    let [least, most] = [STORY_SCALE_LEAST, STORY_SCALE_MOST];
+    let best = state;
+    for (let round = 0; round < STORY_SCALE_ROUNDS; round++) {
+      const factor = Math.sqrt(least * most);
+      const next = at(factor);
+      if (Math.abs(next.floorM2 - aimM2) < Math.abs(best.floorM2 - aimM2)) best = next;
+      if (isClose(next.floorM2)) break;
+      if (next.floorM2 < aimM2) least = factor;
+      else most = factor;
+    }
+    return best !== state && take(best);
+  };
+
+  /**
+   * The share of its side a part of the layout as given covers (first copy's start to last copy's
+   * end, in shares of the side it was read on); null for a part the fit added.
+   */
+  const sourceCover = (index: number): number | null => {
+    const part = layout.parts[index];
+    if (!part || !isBand(part)) return null;
+    const copies = copiesOf(part);
+    return Math.max(...copies.map((c) => c.toShare)) - Math.min(...copies.map((c) => c.fromShare));
+  };
+
+  /**
+   * Each stretched band on the side it is built on, with how far it may scale: growing, no
+   * further than the share of the side its source part covered on its own lot (`sourceCover`).
+   */
   const lengths = (growing: boolean): boolean => {
     const plans: { index: number; band: BandPart; scale: number; centre: number }[] = [];
     state.layout.parts.forEach((part, index) => {
@@ -717,8 +686,9 @@ export function fitHomes(
       const to = Math.max(...copies.map((c) => c.toShare));
       const lengthsM = copies.map((c) => (c.toShare - c.fromShare) * lengthM);
       const [least, most] = rangeOf(part.kind).widthM;
+      const cover = Math.min(1, sourceCover(index) ?? 1);
       const scale = growing
-        ? Math.min(1 / Math.max(to - from, 1e-9), most / Math.max(...lengthsM))
+        ? Math.min(cover / Math.max(to - from, 1e-9), most / Math.max(...lengthsM))
         : Math.max(least / Math.max(Math.min(...lengthsM), 1e-9), 0);
       if (growing ? !(scale > 1 + 1e-9) : !(scale < 1 - 1e-9)) return;
       plans.push({ index, band, scale, centre: (from + to) / 2 });
@@ -795,54 +765,6 @@ export function fitHomes(
       if (next && take(next)) changed = true;
     }
     return changed;
-  };
-
-  /** The bands on a front side reaching furthest back, deepened about their street edge. */
-  const rearYard = (growing: boolean): boolean => {
-    const reach: { index: number; band: BandPart; side: Side; reachM: number }[] = [];
-    state.layout.parts.forEach((part, index) => {
-      if (!isBand(part)) return;
-      const side = sideOf(part.side);
-      if (side.role !== 'front') return;
-      const reachM = Math.max(...copiesOf(part).map((c) => c.inM + c.depthM));
-      reach.push({ index, band: part, side, reachM });
-    });
-    if (!reach.length) return false;
-    const furthest = Math.max(...reach.map((r) => r.reachM));
-    const plans: { index: number; band: BandPart; scale: number }[] = [];
-    for (const { index, band, side, reachM } of reach) {
-      if (reachM < furthest - REACH_TIE_M) continue;
-      const [least, most] = rangeOf(band.kind).depthM;
-      const deepest = Math.max(...copiesOf(band).map((c) => c.depthM));
-      const shallowest = Math.min(...copiesOf(band).map((c) => c.depthM));
-      let scale: number;
-      if (growing) {
-        scale = most / Math.max(deepest, 1e-9);
-        if (limits.rearYardLowM !== null) {
-          const lotDepthM = Math.max(...lot.lot.outer.map((p) => distanceToPath(p, side.path)));
-          const roomM = lotDepthM - limits.rearYardLowM;
-          for (const c of copiesOf(band))
-            scale = Math.min(scale, (roomM - c.inM) / Math.max(c.depthM, 1e-9));
-        }
-        if (!(scale > 1 + 1e-9)) continue;
-      } else {
-        scale = least / Math.max(shallowest, 1e-9);
-        if (!(scale < 1 - 1e-9)) continue;
-      }
-      plans.push({ index, band, scale });
-    }
-    if (!plans.length) return false;
-    return settle((amount) => {
-      const parts = [...state.layout.parts];
-      for (const { index, band, scale } of plans) {
-        const by = 1 + amount * (scale - 1);
-        const copies = copiesOf(band).map((c) => deepenCopy(c, by));
-        parts[index] = band.repeat?.copies
-          ? bandOfCopies(band, copies, band.repeat.sideM ?? 0)
-          : { ...band, ...copies[0] };
-      }
-      return withParts(parts);
-    }, growing);
   };
 
   /** The indices of the parts this fit added, in the order added; cutting takes off only these. */
@@ -1007,7 +929,6 @@ export function fitHomes(
     stories,
     lengths,
     repeats,
-    'rear-yard': rearYard,
     'add-part': addPart
   };
   /** The steps before `upTo` in FIT_ORDER, cut back in reverse while the floor is over. */
@@ -1017,36 +938,21 @@ export function fitHomes(
       if (run[step](false)) steps.push(step);
     }
   };
-  /** Grows in FIT_ORDER while under, or cuts in reverse while over. */
+  /** Stories scaled first; then the ground grown in FIT_ORDER while under, or cut while over. */
   const grow = (): void => {
-    if (wantedM2 > 0 && state.floorM2 < low) {
-      for (let at = 0; at < FIT_ORDER.length; at++) {
+    if (isClose(state.floorM2)) return;
+    const [first, ...ground] = FIT_ORDER;
+    if (run[first](state.floorM2 < low)) steps.push(first);
+    if (state.floorM2 < low) {
+      for (let at = 1; at < FIT_ORDER.length; at++) {
         const step = FIT_ORDER[at];
         if (state.floorM2 >= low) break;
-        if (step === 'stories') {
-          // a round more may pass the floor wanted: then the ground taken before is cut back, and
-          // when that does not close, the round is not taken
-          const [before, taken] = [state, steps.length];
-          if (stories(true, true)) {
-            steps.push(step);
-            if (state.floorM2 > high) {
-              cutBack(at);
-              if (!isClose(state.floorM2)) {
-                state = before;
-                remember();
-                steps.length = taken;
-                if (stories(true)) steps.push(step);
-              }
-            }
-          }
-          continue;
-        }
         if (run[step](true)) steps.push(step);
-        // only adding a part passes the floor wanted: the steps before it are cut back
+        // only adding a part passes the range: the steps before it are cut back
         if (state.floorM2 > high) cutBack(at);
       }
-    } else if (wantedM2 > 0 && state.floorM2 > high) {
-      for (const step of [...FIT_ORDER].reverse()) {
+    } else if (state.floorM2 > high) {
+      for (const step of [...ground].reverse()) {
         if (state.floorM2 <= high) break;
         if (run[step](false)) steps.push(step);
       }
@@ -1065,7 +971,8 @@ export function fitHomes(
     built: state.built,
     steps,
     floorM2: state.floorM2,
-    wantedM2,
+    range,
+    aimM2,
     spent: stopped || !isClose(state.floorM2),
     clampedParts,
     slivers: state.slivers,

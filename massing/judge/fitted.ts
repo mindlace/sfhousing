@@ -8,7 +8,7 @@ import {
   type MeasureId,
   type Measures
 } from '../measures';
-import type { RealBuilding } from '../population/types';
+import type { BandIndex, RealBuilding } from '../population/types';
 
 /** Every fit carries the ids of the buildings it was fitted on. */
 export interface Fitted {
@@ -35,6 +35,31 @@ export interface FloorPerHome extends Fitted {
 export interface FloorPerHomeBands extends Fitted {
   p5: number[];
   p95: number[];
+}
+
+/** Floor per home (m2 a home), the low and high of a range. */
+export interface FloorPerHomeRange {
+  lowM2: number;
+  highM2: number;
+}
+
+/**
+ * The library's 5th to 95th percentile of floor per home in a band: the range the judge's guard
+ * reads (`outsideFloorPerHomeRange`) and the layout strategy fits into.
+ */
+export const floorPerHomeRange = (
+  bands: FloorPerHomeBands,
+  band: BandIndex
+): FloorPerHomeRange => ({ lowM2: bands.p5[band], highM2: bands.p95[band] });
+
+/** Floor per home outside the band's range (`floorPerHomeRange`). */
+export function outsideFloorPerHomeRange(
+  perHomeM2: number,
+  band: BandIndex,
+  bands: FloorPerHomeBands
+): boolean {
+  const { lowM2, highM2 } = floorPerHomeRange(bands, band);
+  return perHomeM2 < lowM2 || perHomeM2 > highM2;
 }
 
 /**

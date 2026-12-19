@@ -23,7 +23,8 @@ const PINNED: Record<string, { version: number; digest: string }[]> = {
     { version: 1, digest: '558b1ec321c851de254e2de4163c058108c19f930fdcdab8471f1ac1dd9a23f9' }
   ],
   'layout-volume': [
-    { version: 1, digest: '83688aaad69016cffd0cbdad63c3b340a709d5ce65ba02495dd2828c34d7b2f1' }
+    { version: 1, digest: '83688aaad69016cffd0cbdad63c3b340a709d5ce65ba02495dd2828c34d7b2f1' },
+    { version: 2, digest: 'd3e81973960aa9822501fbd35ce9f5ff2ad0aba55db3deee35d86c0aea7dce61' }
   ]
 };
 
@@ -64,11 +65,12 @@ describe('strategy versions', () => {
     expect(runsDirName('abc', 'def', 0, 0)).toBe('abc-def-0-g0');
   });
 
-  // None of the 12 sample lots borrows a part or tries a second source: these two cases do, so a
-  // change to either moves a pin. A is hand-built (the small corner fixture, fold 0, 40 homes,
-  // seed 0: it borrows a part from Z183001 and ends after four sources, all spent); B is the
-  // fold's hidden copy lot Z214001, whose pick ends spent and whose second source fits.
-  it('pins layout-volume where it borrows and where it tries a second source', () => {
+  // None of the 12 sample lots borrows a part, and none keeps a second source: these two cases
+  // do, so a change to either moves a pin. A is hand-built (the small corner fixture, fold 0, 40
+  // homes, seed 1: it borrows a part from Z183001, seats four sources none inside the range, and
+  // fits the pick, ending spent); B is the fold's hidden copy lot Z214001, whose pick as seated
+  // is outside the range and whose second source as seated is inside.
+  it('pins layout-volume where it borrows and where it keeps a second source', () => {
     const layoutVolume = STRATEGIES.find((s) => s.id === 'layout-volume')!;
     const meshHash = (mesh: { positions: Float32Array; indices: Uint16Array | Uint32Array }) =>
       createHash('sha256')
@@ -83,7 +85,7 @@ describe('strategy versions', () => {
         mirror: d.mirror,
         tried: d.tried,
         borrowed: d.borrowed,
-        spent: d.fitted.spent,
+        fitted: d.fitted && { steps: d.fitted.steps, spent: d.fitted.spent },
         sources: out!.sources,
         mesh: meshHash(out!.mesh!)
       };
@@ -94,18 +96,18 @@ describe('strategy versions', () => {
         layoutVolume.run({
           lot: lotOf(smallCornerLot()),
           homes: 40,
-          seed: 0,
+          seed: 1,
           library: fold0.library
         })
       )
     ).toEqual({
-      source: 'Z136001',
+      source: 'Z216001',
       mirror: false,
       tried: 4,
       borrowed: ['Z183001'],
-      spent: true,
-      sources: ['Z136001', 'Z183001'],
-      mesh: '775fc966b82b3eb5'
+      fitted: { steps: ['stories'], spent: true },
+      sources: ['Z216001', 'Z183001'],
+      mesh: '5b142fa887976651'
     });
     const fold = folds.find((f) => f.hidden.some((b) => b.id === 'Z214001'))!;
     const b = fold.hidden.find((x) => x.id === 'Z214001')!;
@@ -123,9 +125,9 @@ describe('strategy versions', () => {
       mirror: true,
       tried: 2,
       borrowed: [],
-      spent: false,
+      fitted: false,
       sources: ['Z54001'],
-      mesh: '6da3b186f2440560'
+      mesh: '4cbdced100bd9c32'
     });
   });
 });

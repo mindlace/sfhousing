@@ -12,8 +12,12 @@ import type { RealBuilding } from '../population/types';
 import { labelSides } from '../sides/label';
 import { cornerLot, lotOf, rowLot, SAMPLE_IDS, sampleWithCopies } from '../test/fixtures';
 import {
+  candidateOrder,
   EXTRA_TRIES,
+  floorRangeFor,
+  insideRange,
   layoutVolume,
+  placeCandidate,
   survivingBorrowed,
   volumeOrFallback,
   type LayoutDescription
@@ -106,16 +110,19 @@ describe('the layout-volume strategy', () => {
     }
   });
 
-  it('fits the floor wanted unless every step is spent, and the mesh keeps it', () => {
-    for (const { b, out, d } of runs) {
-      const { fitted } = d;
-      expect(fitted.spent || Math.abs(fitted.floorM2 / fitted.wantedM2 - 1) <= 0.05).toBe(true);
+  it('builds a floor per home inside the range unless the fit is spent, and the mesh keeps it', () => {
+    for (const { b, input, out, d } of runs) {
+      const { floor } = d;
+      const inside =
+        floor.perHomeM2 >= floor.perHomeLowM2 && floor.perHomeM2 <= floor.perHomeHighM2;
+      expect(inside || (d.fitted !== false && d.fitted.spent)).toBe(true);
+      expect(floor.perHomeM2).toBeCloseTo(floor.builtM2 / input.homes, 9);
       // whole stories over the ground, as the fit and the judge count (floorAreaM2 is continuous)
       const flat = solidsToMassing(meshSolids(out.mesh!, b.lot)).columns.reduce(
         (sum, c) => sum + area(c.rings) * storiesOf(c.topM),
         0
       );
-      expect(Math.abs(flat / fitted.floorM2 - 1)).toBeLessThan(0.02);
+      expect(Math.abs(flat / floor.builtM2 - 1)).toBeLessThan(0.02);
     }
   });
 
@@ -160,5 +167,93 @@ describe('the layout-volume strategy', () => {
     const { prisms, fallback } = volumeOrFallback(empty, lot);
     expect(fallback).toBe(true);
     expect(prisms.map((p) => p.rings)).toEqual(streetBar(lot).map((c) => c.rings));
+  });
+});
+
+describe('the range fit', () => {
+  /** A hidden lot of the sample's folds as the run gives it to the strategy. */
+  const inputFor = (id: string): StrategyInput => {
+    const fold = runsFolds.find((f) => f.hidden.some((x) => x.id === id))!;
+    const b = fold.hidden.find((x) => x.id === id)!;
+    return {
+      lot: b.lot,
+      homes: homesWanted(b, fold.library.floorPerHome),
+      seed: (fnv1a32(b.id) ^ 0) >>> 0,
+      library: fold.library
+    };
+  };
+  /** Each candidate as seated, in the order the run seats them. */
+  const seatsOf = (input: StrategyInput) => {
+    const { order, kept } = candidateOrder(input)!;
+    const lot = labelSides(input.lot);
+    return order
+      .map((candidate) => ({
+        candidate,
+        seated: placeCandidate(candidate, kept, input, lot, null),
+        inside: false
+      }))
+      .map((x) => ({
+        ...x,
+        inside: insideRange(x.seated.floorM2, input.homes, input.library.floorPerHomeBands)
+      }));
+  };
+  let runsFolds: Fold[];
+  beforeAll(() => {
+    runsFolds = [...new Set(runs.map((r) => r.fold))];
+  });
+
+  it('keeps a seated build inside the range as it is: no step, fitted false', () => {
+    let kept = 0;
+    for (const { input, d } of runs) {
+      if (d.fitted !== false) continue;
+      kept++;
+      const seats = seatsOf(input).slice(0, d.tried);
+      expect(seats.slice(0, -1).every((x) => !x.inside)).toBe(true);
+      const { candidate, seated, inside } = seats.at(-1)!;
+      expect(inside).toBe(true);
+      expect(seated.steps).toEqual([]);
+      expect(d.source).toBe(candidate.source.id);
+      expect(d.parts).toEqual(seated.layout.parts);
+      expect(d.floor.builtM2).toBe(seated.floorM2);
+    }
+    expect(kept).toBeGreaterThan(0);
+  });
+
+  it('keeps the second candidate when the first is outside the range and the second inside', () => {
+    const input = inputFor('Z220001');
+    const seats = seatsOf(input);
+    expect(seats.map((x) => x.inside).slice(0, 2)).toEqual([false, true]);
+    const d = layoutVolume.run(input)!.description as LayoutDescription;
+    expect(d.tried).toBe(2);
+    expect(d.fitted).toBe(false);
+    expect(d.source).toBe(seats[1].candidate.source.id);
+    expect(d.floor.builtM2).toBe(seats[1].seated.floorM2);
+  });
+
+  it('fits the pick to the nearest bound when none of the first four is inside, and stops inside', () => {
+    const input = inputFor('Z92001');
+    const seats = seatsOf(input);
+    expect(seats).toHaveLength(1 + EXTRA_TRIES);
+    expect(seats.some((x) => x.inside)).toBe(false);
+    const d = layoutVolume.run(input)!.description as LayoutDescription;
+    expect(d.tried).toBe(1 + EXTRA_TRIES);
+    expect(d.source).toBe(seats[0].candidate.source.id);
+    expect(d.fitted).not.toBe(false);
+    if (d.fitted === false) return;
+    expect(d.fitted.steps.length).toBeGreaterThan(0);
+    expect(d.fitted.spent).toBe(false);
+    const range = floorRangeFor(
+      seats[0].seated.floorM2,
+      input.homes,
+      input.library.floorPerHomeBands
+    );
+    expect(d.floor.perHomeLowM2).toBeCloseTo(range.lowM2 / input.homes, 9);
+    expect(d.floor.perHomeHighM2).toBeCloseTo(range.highM2 / input.homes, 9);
+    // seated under the range: fitted up to just inside its low, well short of the floor wanted
+    expect(seats[0].seated.floorM2).toBeLessThan(range.lowM2);
+    expect(d.floor.builtM2).toBeGreaterThanOrEqual(range.lowM2);
+    expect(d.floor.builtM2).toBeLessThanOrEqual(range.highM2);
+    expect(d.floor.wantedM2).toBeGreaterThan(range.lowM2 * 1.3);
+    expect(d.floor.builtM2 - range.lowM2).toBeLessThan(d.floor.wantedM2 - d.floor.builtM2);
   });
 });

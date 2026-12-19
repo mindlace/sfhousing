@@ -16,7 +16,13 @@ import {
 } from '../population/types';
 import { auc } from './auc';
 import { blockInterval, differenceInterval, type Interval, type RowStatistic } from './bootstrap';
-import { DISTANCE_MEASURES, distanceBetween, homesWanted, measureReal } from './fitted';
+import {
+  DISTANCE_MEASURES,
+  distanceBetween,
+  homesWanted,
+  measureReal,
+  outsideFloorPerHomeRange
+} from './fitted';
 import { outOfFoldScores, type JudgeRow } from './forest';
 import type { Library } from './library';
 import { foldsFor, type StrategyRun } from './run';
@@ -337,7 +343,7 @@ function nearLibraryBuilding(vector: Float64Array, library: Library): boolean {
 
 /** Outside the library's 5th to 95th percentile of floor per home in the band. */
 const outsideBand = (perHome: number, band: BandIndex, library: Library): boolean =>
-  perHome < library.floorPerHomeBands.p5[band] || perHome > library.floorPerHomeBands.p95[band];
+  outsideFloorPerHomeRange(perHome, band, library.floorPerHomeBands);
 
 const massingStaircases = (m: Massing): number =>
   m.columns.reduce((s, c) => s + c.rings.reduce((t, ring) => t + staircaseRuns(ring), 0), 0);
