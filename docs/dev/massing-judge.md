@@ -120,6 +120,7 @@ The judge's own failures on the simulated side (a guard's geometry throwing on o
 ## Honest grading
 
 - **A library cannot reach a hidden building.** Library buildings lose neighbours on hidden lots before anything is fitted (`makeLibrary`'s `hiddenLots`, `withoutHiddenNeighbours`; `foldsOf` passes `hiddenLotsOf(hidden)`: every id, lot id, outline id and twin id). In the real population 26 sample buildings hidden in one fold were neighbours of another fold's library lots. `score` walks every library on the real population first (`hiddenReached` in `judge/reach.ts`) and stops, `CannotRun`, naming the first ten ids, when any hidden id or object is reachable. A hidden building keeps its own neighbours.
+- **Strategy code imports a short list.** `massing/strategies/imports.spec.ts` reads every non-spec `.ts` file under `massing/strategies`, `sides`, `layout` and `pieces` (a missing folder is skipped) and refuses any relative import outside `massing/geom`, `parts`, `mesh` and those four folders, `src/lib/generator`, `src/lib/sim/choice`, `massing/lib/rng.ts`, `massing/population/types.ts`, `massing/judge/fitted.ts`, `src/lib/data/parcel.ts` and `src/lib/plan/types.ts`. `massing/judge/library.ts` is allowed by `import type` only. The population build, the folds, the measures, the forest and the committed sample are refused.
 
 ## Parts
 
@@ -370,7 +371,6 @@ Yours, in plain words, as leads for the next round; the judge did not find them.
 
 What holds the strategies today by convention, not by code; read before writing the next one.
 
-- **Nothing stops an import.** A strategy can import `population/build`, `judge/folds` or the committed sample; `boundary.spec.ts` checks only imports from outside `massing/`.
 - **Giving nothing can raise a score.** A lot a strategy returns nothing for is dropped from both sides (the real one too), so a strategy that gives up on hard lots scores better; only the report's "Gave nothing" count shows it.
 - **Three specs pin the list to four ids**: `refit.spec.ts:62`, `pieces.spec.ts:59`, `parts-growth.spec.ts:175` each expect `STRATEGIES` to be exactly `today`, `refit`, `pieces`, `parts`; a fifth strategy is one function, one registry line and these three edits.
 - **The run-file key leaves out strategy code.** `<population key>-<measures key>-<seed>` names no strategy version, so a changed strategy under an old id writes over its run file. `score` never reads a run file back; `pairs` does, and a set's own shapes are in its judged file (Blind pairs). `--write-report` needs every strategy scored.
