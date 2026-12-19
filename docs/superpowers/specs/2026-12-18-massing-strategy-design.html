@@ -1,0 +1,402 @@
+<article>
+  <header>
+    <h1>Simulated buildings from a real building's layout</h1>
+    <p>Turn a lot with labelled sides and a number of homes into a building mesh: the layout of a real building rebuilt along this lot's own sides, dressed with simple pieces, and judged as one thing.</p>
+  </header>
+
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>The judge is built and merged. It ranked four ways of making a building, and the partner's blind picks fell in the same order. The best of the four, a whole real building warped onto the lot, is told from real 0.72 of the time, where a coin toss is 0.50. This round builds a fifth way that fuses what the four taught, makes it produce meshes, and improves the judge where it is blind.</p>
+    <section id="sec-said">
+      <h3>What the partner asked for</h3>
+      <ul>
+        <li>A fusion of the strategies. Taking a real building whole and then changing it works best, so start there.</li>
+        <li>One method that turns a closed polygon with labelled edges and a number of homes into one or more structural outlines, built on existing examples of this kind of generator and not invented from nothing. Those examples make a mass first, then fit it from libraries of parts that carry their own constraints.</li>
+        <li>Make the building volume, attach simple facade pieces to it, then reduce the result to what the judge sees. Bay windows and roof equipment are facade-level things that still change the silhouette.</li>
+        <li>The target is real meshes. The map's existing buildings are already a mesh layer, and generated buildings are moving to it now.</li>
+        <li>The whole building gets one judgement. Volume and pieces are not checked apart.</li>
+        <li>The judge may change. It is sent back when a spot check by the partner, or by an Opus-level reader, finds it erring.</li>
+        <li>Our real buildings are mostly extruded footprints, so truly real buildings have more facade detail than ours. If the generated ones are, on the whole, more interesting than the real ones we hold, that is still a win.</li>
+        <li>Blender may join the pipeline if it gets to a better place faster.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-learned">
+    <h2>What the judge round showed</h2>
+    <table id="tbl-scores">
+      <caption>Telling apart by size band (floor area), from the recorded score run; lower is better, real against real reads 0.51</caption>
+      <thead>
+        <tr><th scope="col">Strategy</th><th scope="col">All bands</th><th scope="col">Under 500 m²</th><th scope="col">500 to 3,000 m²</th><th scope="col">3,000 to 10,000 m²</th><th scope="col">10,000 m² or more</th><th scope="col">Fooled the partner</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>today</code></th><td>0.99</td><td>1.00</td><td>0.99</td><td>0.98</td><td>0.98</td><td>1 of 10</td></tr>
+        <tr><th scope="row"><code>pieces</code></th><td>0.82</td><td>0.81</td><td>0.82</td><td>0.82</td><td>0.83</td><td>2 of 10</td></tr>
+        <tr><th scope="row"><code>parts</code></th><td>0.76</td><td>0.83</td><td>0.80</td><td>0.74</td><td>0.66</td><td>3 of 10</td></tr>
+        <tr><th scope="row"><code>refit</code></th><td>0.72</td><td>0.79</td><td>0.77</td><td>0.68</td><td>0.64</td><td>5 of 10</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>Keeping one real building's arrangement whole is what works.</strong> <code>refit</code> and <code>parts</code> each take one real building as their source and lead. <code>pieces</code> mixes 15 m squares from 18 buildings and trails. <code>parts</code> laid as bare rectangles scored 0.97, and real buildings with their own parts squared to rectangles score 0.85: rectangles lose, whatever arranges them.</li>
+      <li><strong>Both leaders place things by bounding box.</strong> <code>refit</code> stretches a building from its lot's box onto this lot's box, so an irregular lot can crush it into the middle. <code>parts</code> places each part by its share of the box. Neither knows a street is curved. The partner's note on lot 7546102 (Glen Park) says the same from the other side: following the road on a large lot, a curved one above all, is what looks right.</li>
+      <li><strong>Real outlines carry edge flair, and the judge does not count it.</strong> The traced footprints hold bays, notched entries, light wells and stepped faces that survive the judge's plain form: about 1 real building in 5 under 3,000 m² has at least one such feature on a street face, 28% at 3,000 to 10,000 m² and 46% above. Real street faces carry 0.24 to 0.32 of them per 10 m. <code>today</code> has none, <code>pieces</code> about two thirds of the real rate, and <code>refit</code> and <code>parts</code> near the real rate only because they copy outlines. None of the judge's 26 measures counts them.</li>
+      <li><strong>Roofs.</strong> In the two largest bands 12% and 25% of real buildings carry a small roof part. No strategy puts one there by design.</li>
+      <li><strong>The partner's eye</strong>, from the 40 pairs: very plain shapes are hard to believe even when real; irregular roof structures give the real side away; some symmetry on a larger lot (1128001) is more believable than a jumble; a big downtown site (3737042) should be allowed to be complex.</li>
+      <li><strong>Today's generator does not know where the street is.</strong> It insets every edge of the lot by the same amount, and the map draws every part from the ground up, with no overhangs. The mesh layer has neither limit.</li>
+    </ul>
+    <figure id="fig-flair">
+      <img src="assets/2026-12-18-massing-strategy-design/0129017-real.png" alt="Plan of lot 0129017 in Chinatown as the judge sees it: a building with two splayed bays on the street face and a notch in each side wall.">
+      <img src="assets/2026-12-18-massing-strategy-design/0129017-simulated.png" alt="Plan of the same lot as the pieces strategy built it: a bare rectangle.">
+      <figcaption>Figure 1. Lot 0129017 (Chinatown, 1912) as the judge sees it, real and then simulated by <code>pieces</code>. The street is the red line. The bays are 2.2 to 2.7 m wide and stand about 0.5 m proud; the side notches are light wells. The partner picked the real one.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals and limits</h2>
+    <section id="sec-goals-in">
+      <h3>Goals</h3>
+      <ul>
+        <li>A fifth strategy, <code>layout</code>, that the judge tells from real less often than <code>refit</code>, in every size band.</li>
+        <li>Its output is a mesh the map's model slot can draw, and a description behind the mesh (volume parts and piece placements) that finer assets can replace later.</li>
+        <li>The judge counts edge flair and small roof parts, and is shown to notice when they are taken away.</li>
+        <li>A standing way to spot-check the judge and send it back, and rules that keep a strategy from being tuned to the judge.</li>
+        <li>Generated buildings can be looked at in the real map, among the real ones.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-out">
+      <h3>Not in this work</h3>
+      <ul>
+        <li>Replacing the map's generator. The simulation keeps making its buildings as it does today. The round after this one puts <code>layout</code> in the simulation, once generated buildings are in the mesh layer (<a href="#sec-map-round">What the map round needs</a>).</li>
+        <li>Any change to the number of homes a building holds, the option set, the dataset version or calibration.</li>
+        <li>Windows, materials, colour, textures. A piece here is a plain solid.</li>
+        <li>Blender. See <a href="#sec-approaches">Approaches considered</a>.</li>
+        <li>Lots of 20,000 m² or more. See the question at the end.</li>
+        <li>The imagery test. The photo tiles stay in the cache for it.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-anti">
+      <h3>What would make this a failure</h3>
+      <ul>
+        <li>A strategy that wins because it was tuned to the judge, or because the judge was changed to suit it.</li>
+        <li>A strategy that copies real buildings so closely that the same building shows up down the street.</li>
+        <li>Pieces sprinkled as noise. Real flair is regular: bays at an even pitch, mirrored sides, a notch where the entry is.</li>
+        <li>A method that cannot run in the browser's simulation worker, where buildings are made today.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-flow">
+    <h2>How it fits together</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 860 334" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">From a lot and a number of homes to a mesh, and from the mesh to the judge's score</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node muted" id="n-library"><rect x="180" y="20" width="150" height="44"/><text x="255" y="42">library</text></g>
+        <g class="node" id="n-lot"><rect x="10" y="100" width="150" height="44"/><text x="85" y="122">lot, sides, homes</text></g>
+        <g class="node" id="n-layout"><rect x="180" y="100" width="150" height="44"/><text x="255" y="122">a real layout</text></g>
+        <g class="node" id="n-volume"><rect x="350" y="100" width="150" height="44"/><text x="425" y="122">volume</text></g>
+        <g class="node" id="n-pieces"><rect x="520" y="100" width="150" height="44"/><text x="595" y="122">pieces</text></g>
+        <g class="node" id="n-mesh"><rect x="690" y="100" width="150" height="44"/><text x="765" y="122">mesh</text></g>
+        <g class="node external" id="n-map"><rect x="690" y="190" width="150" height="44"/><text x="765" y="212">the map</text></g>
+        <g class="node" id="n-flat"><rect x="520" y="190" width="150" height="44"/><text x="595" y="212">flattened form</text></g>
+        <g class="node" id="n-judge"><rect x="350" y="190" width="150" height="44"/><text x="425" y="212">judge</text></g>
+        <g class="node result" id="n-score"><rect x="180" y="190" width="150" height="44"/><text x="255" y="212">score</text></g>
+        <g class="node" id="n-spot"><rect x="180" y="270" width="150" height="44"/><text x="255" y="292">spot checks</text></g>
+        <g class="node muted" id="n-real"><rect x="520" y="270" width="150" height="44"/><text x="595" y="292">real buildings</text></g>
+        <g class="edge" data-from="n-library" data-to="n-layout"><path d="M255 64V98"/></g>
+        <g class="edge" data-from="n-lot" data-to="n-layout"><path d="M160 122H178"/></g>
+        <g class="edge" data-from="n-layout" data-to="n-volume"><path d="M330 122H348"/></g>
+        <g class="edge" data-from="n-volume" data-to="n-pieces"><path d="M500 122H518"/></g>
+        <g class="edge" data-from="n-pieces" data-to="n-mesh"><path d="M670 122H688"/></g>
+        <g class="edge" data-from="n-mesh" data-to="n-map"><path d="M790 144V188"/></g>
+        <g class="edge" data-from="n-mesh" data-to="n-flat"><path d="M720 144V166H595V188"/></g>
+        <g class="edge" data-from="n-flat" data-to="n-judge"><path d="M520 212H502"/></g>
+        <g class="edge" data-from="n-judge" data-to="n-score"><path d="M350 212H332"/></g>
+        <g class="edge" data-from="n-real" data-to="n-judge"><path d="M520 292H460V236"/></g>
+        <g class="edge" data-from="n-spot" data-to="n-judge"><path d="M330 292H390V236"/><text x="360" y="284">send back</text></g>
+      </svg>
+      <figcaption>Figure 2. One building description makes the mesh. The mesh goes to the map as it is, and to the judge flattened to the same plain form real buildings are held in.</figcaption>
+    </figure>
+    <ol>
+      <li><strong>Sides.</strong> The lot's outline is cut into sides and each is labelled street, side or rear.</li>
+      <li><strong>A real layout.</strong> One library building of a similar lot and density is chosen, as <code>refit</code> chooses its source. It is read as a layout: each of its parts placed against the labelled sides of its own lot.</li>
+      <li><strong>Volume.</strong> The layout is rebuilt against this lot's sides and grown or cut back to the floor the homes need.</li>
+      <li><strong>Pieces.</strong> Bays, notches, light wells, face steps and roof boxes are attached where their rules allow, at the rate and rhythm the chosen building had.</li>
+      <li><strong>Mesh.</strong> Volume and pieces become one mesh.</li>
+      <li><strong>Judgement.</strong> The mesh is flattened to its height over each point of the lot, put in the plain form, and judged against the real building of the lot.</li>
+    </ol>
+  </section>
+
+  <section id="sec-sides">
+    <h2>The lot's sides</h2>
+    <p>Today a lot knows which of its edges face a street (<code>streetSides</code>, <code>massing/population/street.ts</code>), its front and a frame. Rear is whichever edge lies deepest, and there is no side label. The new method needs every edge labelled.</p>
+    <ul>
+      <li>A <strong>side</strong> is a run of consecutive edges with one label that keeps one general direction. A curved street frontage is one side of many edges. A corner lot has two street sides.</li>
+      <li><strong>Street</strong> is the existing test. <strong>Rear</strong> is a run that is not a street and faces away from the front. <strong>Side</strong> is the rest. A through lot has two street sides and no rear. A lot with no street side keeps today's fallback: its longest edge is its front.</li>
+      <li>Every side has its own coordinates: how far along it a point lies, and how far in from it. Parts are placed in these, so a part placed along a curved street curves with it.</li>
+      <li>How well the street test works has never been counted. Before anything is built on it, the labels are drawn for 60 lots (corner, through, curved, flag-shaped and fallback lots over-sampled) and read by the partner or an Opus reader, and the report gives the count of lots by pattern. A wrong label is fixed in the labelling rule, never by hand per lot. The bar is at most 3 lots of the 60 with a wrong label; above it the rule is fixed and a new sheet drawn. If two rounds of fixes do not reach it, that comes to the partner before layouts are built on the labels.</li>
+    </ul>
+  </section>
+
+  <section id="sec-layout">
+    <h2>A building as a layout</h2>
+    <p>The judge already cuts every building into parts by what they do: street bar, rear bar, side wing, deep block, base, tower, stepped top, other, court and rear yard (<code>massing/parts/</code>). A <strong>layout</strong> is those parts written against the lot's sides instead of against a grid:</p>
+    <ul>
+      <li>for a bar, wing or block: the side it runs along, where along that side it starts and ends, how far it is set back from it, how deep it is, and its stories;</li>
+      <li>for a base: how far it stands back from each label of side;</li>
+      <li>for a tower or a stepped top: its plate's size, what it stands on, and where its middle lies in the coordinates of its nearest side;</li>
+      <li>for open ground: the rear yard's depth and each court's size and place;</li>
+      <li>the building's flair: for each face, by label, the features found on it (kind, width, depth, and the pitch when they repeat), and its small roof parts.</li>
+    </ul>
+    <p>Two functions do the work. <code>layoutOf</code> reads a library building into a layout. <code>buildLayout</code> builds a layout on a lot. They are inverses on a building's own lot, and that gives the first test of the whole idea.</p>
+    <aside data-kind="decision"><strong>Decision</strong> The round trip is scored before the strategy is written. Every hidden real building is read into a layout and rebuilt on its own lot, and the result is judged against the original. Copies sent down the plain path score 0.50; real buildings squared to rectangles scored 0.85. If the round trip cannot get well under <code>refit</code>'s score, the layout itself loses too much and the strategy built on it cannot win. Work on the strategy stops there and the numbers come to the partner. The second judge, the spot checks, the honest-grading code and the mesh path do not depend on it and are finished either way.</aside>
+    <p>The round trip is a control, like the path control in the proof. Its source is the hidden building itself, so it never enters the list of strategies.</p>
+  </section>
+
+  <section id="sec-volume">
+    <h2>The volume</h2>
+    <p>The volume is made with a small set of operators on the lot's polygon, the ones CityEngine's rule language and its kin use for lots with labelled edges. They are plain 2D polygon work on <code>clipper2-ts</code>, which <code>massing/geom</code> already uses.</p>
+    <table id="tbl-operators">
+      <caption>Volume operators</caption>
+      <thead>
+        <tr><th scope="col">Operator</th><th scope="col">Gives</th><th scope="col">Used for</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Band</th><td>The ground between two distances in from a side, between two points along it. Its inner edge runs parallel to the side, so it follows a curve; its ends are cut square to the side.</td><td>Street bars, rear bars, side wings, the legs of an L, U or ring</td></tr>
+        <tr><th scope="row">Set back</th><td>The lot less a strip along chosen sides</td><td>Rear yards, bases, the ground a deep block fills</td></tr>
+        <tr><th scope="row">Inner rectangle</th><td>A rectangle of a given size inside a region, one edge parallel to a chosen side</td><td>Tower plates, stepped tops</td></tr>
+        <tr><th scope="row">Remainder</th><td>What the parts leave open</td><td>Courts and yards, checked against the layout's own</td></tr>
+        <tr><th scope="row">Repeat</th><td>Like copies of a part along a side, at the gap the source building had, arranged the same either side of the side's middle</td><td>Rows of wings or bars on a long frontage</td></tr>
+      </tbody>
+    </table>
+    <section id="sec-volume-rebuild">
+      <h3>Rebuilding a layout on another lot</h3>
+      <ul>
+        <li>Depths and setbacks are kept in metres. A bar 14 m deep stays 14 m deep on a wider lot.</li>
+        <li>Lengths along a side stretch, with the ends kept true as <code>refit</code>'s warp keeps them, for kinds that real buildings show in many lengths (the <code>stretched</code> kinds). Towers keep their size.</li>
+        <li>A side the source has no counterpart for (a corner lot from a mid-block source) takes the part a near library building has on such a side.</li>
+        <li>Where two bands meet at a corner, the taller takes the shared ground.</li>
+        <li>A part with no ground of its own on this lot is dropped with what stands on it.</li>
+      </ul>
+    </section>
+    <section id="sec-volume-homes">
+      <h3>Fitting the homes</h3>
+      <p>The homes set the floor wanted, as they do for the other strategies (<code>floorWanted</code>). The volume is then grown or cut to it, in an order fixed in code, each step only as far as the floor needs and inside the range real parts of that kind show in the library:</p>
+      <ol>
+        <li>stories, up to the peak the source allows;</li>
+        <li>lengths of bars and wings along their sides;</li>
+        <li>repeats of a wing or bar;</li>
+        <li>the rear yard, no shallower than real yards on lots of this depth;</li>
+        <li>a part the source lacks, only when the library shows that kind beside the kinds already there, in this size band.</li>
+      </ol>
+      <p>Cutting back runs the same list the other way. A small lot runs out of ground first and so goes up sooner, which is the relation the partner first asked for.</p>
+    </section>
+    <section id="sec-volume-mix">
+      <h3>Changing it</h3>
+      <p>Rebuilt as it is, a layout is still one real building's arrangement on a new lot. Two changes make it less of a copy, each scored as its own stage so the report shows whether it helps or hurts:</p>
+      <ul>
+        <li><strong>Mirror</strong>, as <code>refit</code> does: at random mid-block, to meet the corner on a corner lot.</li>
+        <li><strong>Swap</strong>: one part's cross-section (depth, stories) or one face's flair is taken from the same kind of part in another near library building, allowed only when the library shows those two kinds side by side. This is the rule of model synthesis: only joins seen in the examples.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-pieces">
+    <h2>Pieces</h2>
+    <p>A piece is a small solid with a rule for where it may go. Each kind is one parametric shape, so a modelled asset can stand in for it later without the placement changing.</p>
+    <table id="tbl-pieces">
+      <caption>The first piece kinds</caption>
+      <thead>
+        <tr><th scope="col">Kind</th><th scope="col">Shape</th><th scope="col">Where it may go</th><th scope="col">What the judge sees of it</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Bay</th><td>A box or splayed box standing proud of a wall, from the second story up</td><td>Street faces; at a pitch, or one at each end of a narrow face</td><td>A projection to the ground, when 1.5 m wide or more</td></tr>
+        <tr><th scope="row">Notch</th><td>A recess cut into a wall, square or V-shaped, full height</td><td>Street faces (an entry); court and rear faces at a pitch</td><td>All of it</td></tr>
+        <tr><th scope="row">Light well</th><td>A deeper recess in a wall on a side line</td><td>Side faces, behind the front rooms</td><td>All of it</td></tr>
+        <tr><th scope="row">Face step</th><td>A wall plane set forward or back from the next by under a metre</td><td>Long faces, in a mirrored or repeating run</td><td>Steps of 0.25 m or more</td></tr>
+        <tr><th scope="row">Roof box</th><td>A box on a roof: a stair or lift head, plant</td><td>Roofs with room for it, set back from the street edge</td><td>Only when 20 m² or more and a story high</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>Where the numbers come from.</strong> How many pieces a face gets, their sizes and their pitch are the chosen building's own, read into its layout. A building with flat faces gives flat faces. Most real buildings have none, and the median building here will have none too.</li>
+      <li><strong>Regular, not sprinkled.</strong> Pieces on one face share a size and sit at an even pitch, centred on the face. Opposite faces of a symmetric volume mirror each other.</li>
+      <li><strong>The face finder.</strong> Reading flair from a real outline uses the profile finder written for the bays check (a face seen from outside, cut into planes that agree within 0.3 m). That finder is a research script, not yet in the repository: <code>feat.ts</code> in the main checkout's git-ignored <code>.superpowers/brainstorm/strategy-research/bays/scripts/</code>, with its findings beside it. It is written into <code>massing/geom</code> with tests, and the judge's new measures use the same code. Every flair figure in this document came from that script and is measured again by the committed code before anything rests on it.</li>
+      <li><strong>Finer than the judge sees.</strong> The mesh may carry detail the flattened form loses: a bay that starts at the second story, a roof box of 6 m², a bay 1.2 m wide. The judge neither rewards nor punishes it, because our real buildings do not hold it either. This is where generated buildings are allowed to be more interesting than the real ones we have. It is checked by eye in the map.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Decision</strong> At the level the judge sees, pieces aim at the real rate, not above it. Below that level they are free. A building is still judged whole: the flattened mesh, pieces and all.</aside>
+  </section>
+
+  <section id="sec-mesh">
+    <h2>The mesh</h2>
+    <ul>
+      <li><strong>Format.</strong> A strategy may return a mesh in the map's own model form (<code>ModelMesh</code> in <code>src/lib/map/mesh/</code>: positions, unit normals and triangle indices, in metres, x east, y north, z up), with the lot's label point as its origin. The map's default anchor is another point (the lot's tile centre), so whoever places the mesh passes the label point as the anchor. The four existing strategies keep returning solids and are judged exactly as before.</li>
+      <li><strong>Sound.</strong> No face lies on another: where a piece meets a wall the two are joined in plan before they are extruded, so nothing flickers. A guard counts triangles per building beside the old counts of solids and corners.</li>
+      <li><strong>Flattening.</strong> One function reads any mesh into its height over each point of the lot: the highest surface above the point, down to the ground. An overhang reads as solid under it, which is how a traced footprint records a real bay. The result goes through the same plain form as everything else.</li>
+      <li><strong>Proof of the path.</strong> A real building's solids turned into a mesh and flattened again must come back as the same plain form (ground and floor within 1%), and scored against itself must read 0.45 to 0.55, as the path control does today.</li>
+      <li><strong>In the map.</strong> A new command writes a strategy's buildings for named lots as <code>.glb</code> files with a list of them, into a folder the dev server serves and git ignores. The map's dev model hook (<code>__sfhMap.models.assign</code>) puts each on its lot in place of the real building. The command prints the lines to paste. Nothing in <code>src/</code> changes.</li>
+    </ul>
+  </section>
+
+  <section id="sec-judge">
+    <h2>The judge, second version</h2>
+    <section id="sec-judge-measures">
+      <h3>New measures</h3>
+      <p>Three measures are added. They read the plain form's outline, not the 1 m grid: a notch under a metre deep can fall inside one cell, and on lot 1082028 the grid loses most of the street face's notches.</p>
+      <ul>
+        <li><code>streetFeatures</code>: features per 10 m of street face. A feature is a wall plane 1 to 6 m wide standing 0.3 to 2 m proud of, or back from, the planes on both sides.</li>
+        <li><code>edgeJogs</code>: steps of 0.3 to 2 m between wall planes, per 10 m of outline, all faces.</li>
+        <li><code>smallRoofParts</code>: roof parts under 40 m² that rise one or two stories above the roof they stand on.</li>
+      </ul>
+      <p>One more is tried and kept only if it passes the test below: <code>mirrorFit</code>, the share of the built ground that lies on its own mirror image across the middle of the front. It answers the partner's note that some symmetry on a large lot is more believable than a jumble.</p>
+    </section>
+    <section id="sec-judge-detail">
+      <h3>The level of detail stays</h3>
+      <p>The plain form stays <code>flat-3.1m-20m2-tidy</code>. It already keeps what the footprints hold: projections 1.5 m wide and 0.25 m deep or more, and every recess. Roof parts under 20 m² cannot be let in, because the LiDAR boxes hold no step smaller than 20 m² (<code>BOXES.stepMinAreaM2</code>): there is nothing real to compare against. The level moves when a real source carries more.</p>
+    </section>
+    <section id="sec-judge-admit">
+      <h3>Letting a measure in</h3>
+      <p>A measure joins the judge only when all of these hold, and they are decided on real buildings alone, before any strategy is scored with it:</p>
+      <ol>
+        <li>Real against real still reads 0.45 to 0.55 overall, each band's interval holds 0.50, and the path control holds.</li>
+        <li>A new damage that removes just what the measure counts is noticed: telling apart rises and variety falls as more buildings are damaged, and the measure is among the top three giveaways when all are. The damages are <code>straighten-faces</code> (each wall drawn straight between its ends), <code>clear-roofs</code> (small roof parts removed) and, for <code>mirrorFit</code>, <code>shuffle-parts</code> (repeated parts moved off their even spacing).</li>
+        <li>The old damages are still noticed.</li>
+      </ol>
+      <p>Then every strategy is scored again and the report is a new baseline. Scores under the first judge and the second are never compared.</p>
+    </section>
+    <section id="sec-judge-picks">
+      <h3>The partner's picks</h3>
+      <ul>
+        <li>The first 40 picks are checked against the second judge too. The four strategies' shapes do not change, so the set gets a second judged file under the new keys and check 4 runs on it.</li>
+        <li>At the end the partner reads 40 new pairs on lots not shown before: 20 of <code>layout</code> and 20 of <code>refit</code>, the one to beat.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-spot">
+    <h2>Spot checks, and sending the judge back</h2>
+    <p>The judge sees only what it measures. The bays were found by the partner's eye, not by the judge. This makes that a routine.</p>
+    <ul>
+      <li><strong>A sheet</strong> is 20 blind pairs, drawn as the pairs page draws them, written as numbered pictures with the answers kept in a separate file.</li>
+      <li><strong>A reader</strong> is the partner on the pairs page, or an Opus-level reader given only the pictures: a subagent started by whoever is doing the work, with no model call from code and no key. The commands only write sheets and record readings. The reader gives a pick and one line of reason for each pair. Sheets and readings are committed under <code>massing/data/spot/</code>, the reader named.</li>
+      <li><strong>The Opus reader is checked first.</strong> It reads the first 40 pairs, whose answers and whose partner's picks are known. Its share right and its agreement with the partner are recorded. It gives leads. It is never a score.</li>
+      <li><strong>A lead</strong> is one reason given on three or more pairs where the reader was right and the judge was not (it scored the simulated building as more real than the median real one).</li>
+      <li><strong>A lead is measured before it is believed</strong>, across the whole sample, as the bays check was. If real and simulated buildings differ on it, a measure is written and goes through <a href="#sec-judge-admit">the test above</a>. If they do not, the lead is recorded as not borne out.</li>
+      <li>A sheet is read after each scored stage of <code>layout</code>, and by the partner whenever they like.</li>
+    </ul>
+  </section>
+
+  <section id="sec-honest">
+    <h2>Keeping the grading honest</h2>
+    <p>A strategy that is tuned against a judge cannot be graded by it. The first round held this by convention. This round puts it in code, before the new strategy is written.</p>
+    <ul>
+      <li><strong>The library cannot reach a hidden building.</strong> Where a fold's library is made (<code>massing/judge/library.ts</code>, so the population and its key do not change), a library building's neighbours are stripped of any shape standing on a hidden lot (26 such cases exist today), and the reachability walk runs on the real population, not only on synthetic copies.</li>
+      <li><strong>A strategy cannot import the judge.</strong> A spec lists what files under <code>massing/strategies/</code> may import: geometry, parts, the library's types and each other. Not the population, the folds, the measures, the forest or the committed sample.</li>
+      <li><strong>Giving up never helps.</strong> A lot a strategy returns nothing for stays in the score as a building told apart for certain. Today it is dropped from both sides. Of the four, only <code>pieces</code> gave nothing anywhere (8 lots), so only its score can move. The committed report is rewritten once, with the second judge, not for this change alone.</li>
+      <li><strong>A changed strategy cannot hide under an old name.</strong> Run files name the strategy's version, and a spec pins each strategy's output on the test sample, so changed output forces a new version.</li>
+      <li><strong>No search on the score.</strong> The strategy never calls the judge. The survey's last step, a random search that climbs the judge's score, is left out for this reason.</li>
+      <li><strong>Constants are set on group 0's library and frozen</strong>, as the part rules were. Anything fitted to real buildings is fitted again per library.</li>
+      <li><strong>Work in progress is scored on one group.</strong> While <code>layout</code> is being worked on, it is scored on group 0's hidden lots only. The five-group score is run once per recorded version, and every recorded version stays in the doc with its score, as <code>parts</code>' four did.</li>
+      <li><strong>The judge is changed for reasons found on real buildings.</strong> Every judge version is listed with every strategy's score under it. The partner's new pairs are the check the strategy never saw.</li>
+    </ul>
+  </section>
+
+  <section id="sec-done">
+    <h2>When this round has worked</h2>
+    <ol>
+      <li>The second judge passes its proof: checks 1 to 3 with the new damages, and no disagreement with the first 40 picks.</li>
+      <li>The round trip scores under 0.60 overall and under <code>refit</code> in every band.</li>
+      <li><code>layout</code> scores under <code>refit</code> overall and over the three larger bands, with the difference's interval clear of zero, and is not above it in any band.</li>
+      <li>Its variety is at least <code>refit</code>'s (0.37 today; real against real reads 0.49), and its near copies and neighbour copies are no more than <code>refit</code>'s.</li>
+      <li>It passes the guards: under 2% invalid, floor per home in range, nothing returned on under 1% of lots.</li>
+      <li>On the partner's 40 new pairs it fools them no less often than <code>refit</code> does, and check 4 finds no disagreement. Forty pairs can show a direction, not a margin.</li>
+      <li>It costs under 3 ms a lot at the median and under 250 ms on the slowest lot: the whole strategy call, mesh included, in Node on this machine when it is quiet. Flattening is the judge's cost and is not counted.</li>
+    </ol>
+    <p>If it matches <code>refit</code> without beating it, the numbers come to the partner. A method that is level with <code>refit</code> but follows streets, copies less and yields a description meshes can be made from may still be the one to take to the map. That choice is theirs.</p>
+  </section>
+
+  <section id="sec-map-round">
+    <h2>What the map round needs</h2>
+    <p>Not built here. Written down so this round does not close a door, and so the mesh layer's second stage, in progress now, can take it as input.</p>
+    <ul>
+      <li><strong>Buildings are made in the simulation's worker</strong>, at run time, from a lot, a form and a number of stories, and memoised. The paint preview makes them for up to 300 lots in a 50 ms slice. So <code>layout</code> is plain TypeScript with no native code, and its two stages give two levels of detail: the volume alone for the preview, pieces added for buildings that stand.</li>
+      <li><strong>The homes do not move.</strong> The pipeline runs today's generator on every option to count its homes, and calibration rests on those counts. The new generator draws a building for a number of homes it is given. It never sets the number.</li>
+      <li><strong>The dataset must carry each lot's labelled sides</strong>, and a library of layouts small enough to ship. A layout is a short list of numbers; <code>refit</code> would need every real outline whole.</li>
+      <li><strong>From the mesh layer:</strong> many buildings that are each their own model, where today each model is one draw; meshes passed from the simulation's worker to the layer (the layer already takes a mesh in memory; the dev hook fetches files); and, if pieces are to be shared assets, an instance that can be stretched in width, depth and height apart. Simulated buildings drawn by deck today have no base height, so they cannot overhang. Meshes can.</li>
+    </ul>
+  </section>
+
+  <section id="sec-where">
+    <h2>Where it lives</h2>
+    <ul>
+      <li>Everything stays under <code>massing/</code>, outside the dataset version. Nothing in <code>src/</code> or <code>pipeline/</code> imports it.</li>
+      <li>New: <code>massing/sides/</code> (labels and side coordinates), <code>massing/layout/</code> (<code>layoutOf</code>, <code>buildLayout</code>, the operators), <code>massing/pieces/</code> (kinds, placement, the face finder's use), <code>massing/mesh/</code> (making, flattening and writing meshes), <code>massing/strategies/layout.ts</code>, and the spot-check commands beside the pairs page.</li>
+      <li><code>docs/dev/massing-judge.md</code> gains the second judge, the new strategy with every recorded version, the spot checks and the map look.</li>
+      <li>Signoff for <code>massing/**</code> stays lint, check and unit. Scoring is a report, never a gate.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches considered</h2>
+    <table id="tbl-approaches">
+      <caption>Ways to make the building</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">A real building's layout rebuilt along the lot's sides, with pieces (picked)</th><td>Keeps one real building's arrangement whole, which is what scored best. Follows the lot's own edges. Yields a description a mesh, and later real assets, can be made from. Small enough to ship and fast enough for the worker.</td><td>Most new code. Stands on the side labels and the part cut being right. May only match <code>refit</code>.</td></tr>
+        <tr><th scope="row">Polish <code>refit</code>: a better warp, with a frame that follows curved streets</th><td>Best score today. Least work.</td><td>Its output is a stretched footprint with nothing to dress. It needs whole real outlines at run time. It copies, and it distorts bays as it stretches.</td></tr>
+        <tr><th scope="row">A rule grammar that picks the building type from the lot and homes</th><td>No library at run time. The classic CityEngine pattern.</td><td>No source says how to pick a type from homes and lot shape; the published rules use aspect ratio and chance. Our own bare-rectangle version scored 0.97. Building-code minimums describe new construction, not the city.</td></tr>
+        <tr><th scope="row">Blender in the pipeline (geometry nodes, PBG-style dressing)</th><td>Rich facade assets quickly.</td><td>Those tools dress a mass someone else made; they do not make one. It cannot run in the worker, so it could only pre-make assets. Our pieces are boxes and wedges, which are a few lines of code each.</td></tr>
+        <tr><th scope="row">Search that climbs the judge's score</th><td>Would post the best numbers.</td><td>It cannot be graded by the judge it climbs.</td></tr>
+        <tr><th scope="row">A learned generator</th><td>Could capture what no rule names.</td><td>Needs training data by the thousand; there are 215 real buildings in the largest band.</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision</strong> The partner set the direction in conversation: fuse the strategies, start from a real building taken whole, labelled edges and homes in, structural outlines out, volume then simple pieces, one judgement, meshes as the target. This document's own calls on top of that are listed next.</aside>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Calls made here, open to correction</h2>
+    <ul>
+      <li><strong>No Blender this round.</strong> The volume is 2D polygon rules and the pieces are simple solids, so code gets there faster. The description behind the mesh (which piece, where, what size) is the seam where modelled assets, made in Blender or anywhere, come in later.</li>
+      <li><strong>A layout, not a warped outline.</strong> The fusion takes <code>refit</code>'s choice of one real building and <code>parts</code>' reading of it, and replaces both of their box-based placements with the lot's own sides.</li>
+      <li><strong>Pieces are parametric shapes with numbers read from the chosen building</strong>, not cut-outs of real walls.</li>
+      <li><strong>The round trip is a gate</strong> at 0.60, before the strategy is written.</li>
+      <li><strong><code>refit</code> is the one to beat</strong>, and the partner's 40 new pairs are split between it and <code>layout</code>.</li>
+      <li><strong>The judge's detail level stays</strong>; three measures are added and a fourth tried.</li>
+      <li><strong>The Opus reader</strong> gives leads and never a score, and is checked against the partner's picks first.</li>
+      <li><strong>This round stays in the lab</strong> and looks at its buildings in the map through the dev hook. Feeding the simulation is the next round, after generated buildings are in the mesh layer.</li>
+      <li><strong>Flat roofs only.</strong> A pitched roof would be a piece kind, and the real side cannot grade it while real buildings are flat boxes.</li>
+      <li>The strategy is named <code>layout</code>; its stages are scored as <code>layout-volume</code> (no pieces), <code>layout</code> and <code>layout-mixed</code> (with swaps).</li>
+    </ul>
+    <aside data-kind="question"><strong>Question</strong> Lots of 20,000 m² or more were left to this spec by the last one, and I have left them out again. The judge holds no real building on such a lot, so nothing built there could be graded. Doing it properly means letting those lots into the real population first, split into building sites, which changes every baseline. My call is to do that as its own round after this one. If the very large sites are what you most want fixed, say so and it comes first instead.</aside>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>How sides are cut where a label holds but the direction turns, and the angles that decide rear from side, set on group 0's library and shown on the 60-lot sheet.</li>
+      <li>How a band's inner edge is joined at bends and how two bands meet at an acute corner, with tests on a curved frontage and a flatiron lot.</li>
+      <li>The exact order and limits inside "fitting the homes", and which swaps are allowed, set on group 0's library and written down.</li>
+      <li>How a mesh is flattened (by its upward faces or on a fine grid), as long as the path proof holds and no stair steps are left in outlines.</li>
+      <li>How pictures are written for the Opus reader.</li>
+      <li>The triangle count above which a building is counted as heavy.</li>
+      <li>How a lot given nothing enters the score, as long as it cannot help.</li>
+    </ul>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <ol>
+      <li><strong>Honest grading in code</strong>: the library's reach, the import list, nothing counted against, strategy versions, scoring on one group. The four strategies are scored again; only lots given nothing may move a score.</li>
+      <li><strong>The second judge</strong>: the face finder, the new measures and damages, the proof, the first 40 picks checked, and all four strategies scored as the new baseline.</li>
+      <li><strong>Spot checks</strong>: sheets, the Opus reader checked on the first 40 pairs.</li>
+      <li><strong>Sides</strong>: labels, side coordinates, the 60-lot sheet.</li>
+      <li><strong>Layouts and the round trip</strong>: <code>layoutOf</code>, the operators, <code>buildLayout</code>, the round trip scored. The gate.</li>
+      <li><strong>The mesh path</strong>: making, flattening, the path proof, <code>.glb</code> files and the look in the map.</li>
+      <li><strong><code>layout-volume</code></strong>: a library building's layout on another lot, fitted to the homes. Scored; a sheet read.</li>
+      <li><strong><code>layout</code></strong>: pieces. Scored; a sheet read; looked at in the map.</li>
+      <li><strong><code>layout-mixed</code></strong>: swaps. Scored; kept only if it helps.</li>
+      <li><strong>The partner's 40 new pairs</strong>, check 4, the comparison written up, and the needs sent to the mesh layer's session.</li>
+    </ol>
+  </section>
+</article>
