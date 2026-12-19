@@ -134,6 +134,16 @@ export interface FaceFlair {
   /** Median gap between the middles of like flair features; null with fewer than two. */
   pitchM: number | null;
 }
+/**
+ * Plain numbers about the lot a layout was read on, for seating it on another (`seatLayout`):
+ * nothing about the building.
+ */
+export interface SourceLot {
+  /** The lot's depth front to back (`lotDepthM`). */
+  depthM: number;
+  /** The length of each side a part or court references, m, by `sideKey`. */
+  sideLengthsM: Record<string, number>;
+}
 export interface Layout {
   sourceId: string;
   parts: LayoutPart[];
@@ -147,4 +157,6 @@ export interface Layout {
   peakStories: number;
   /** Vertices of band parts, plates and courts that no side holds, in all. */
   unplaced: number;
+  /** The source lot's numbers; the reader always gives them, a layout made by hand may not. */
+  source?: SourceLot;
 }

@@ -15,7 +15,7 @@ import {
 import { sidePoints } from '../sides/coords';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { band, innerRect, remainder, setBack } from './operators';
-import { sideOfRef } from './sides-ref';
+import { sideKey, sideOfRef } from './sides-ref';
 import type {
   BandPart,
   BasePart,
@@ -115,45 +115,76 @@ function labelsNear(label: SideLabel): SideLabel[] {
   );
 }
 
+/** A candidate side shorter than this is skipped when a longer one is there (m). */
+export const SHORT_SIDE_M = 3;
+/** A candidate side shorter than this share of the source side is skipped likewise. */
+export const SHORT_SIDE_SHARE = 0.3;
+
 /**
- * The side a reference names on a lot (`role` swapped left for right under a mirror): the side
- * with the same label, role and `nth`, or the last one when there are fewer. With none of that
- * label and role, a `back` reference takes the lot's `rear`/`back` side when it has one (a rear
- * bar read on a through lot's back street or a back side wall). Then, in this order: the same label on the nearest role (itself, then the next in
- * ring order, the one before, the opposite; the first two the other way round under a mirror);
- * the same role on the nearest label (street, side, rear by distance along that line, the later
- * on a tie); the nearest role on the nearest label; at last the longest side. So a through lot's
- * `rear` reference takes its `back` street side and a lot with no `left` takes its `front` or
- * `back`.
+ * Too short for a part read on a side of `sourceLengthM`: under 0.3 of it, or under 3 m (under
+ * the source side's own length when that is shorter, so the side a part was read on is never too
+ * short for it on its own lot). With no source length, under 3 m.
  */
-export function resolveSide(lot: LabelledLot, ref: SideRef, mirror: boolean): Side {
+const tooShort = (side: Side, sourceLengthM: number | undefined): boolean =>
+  side.lengthM <
+  Math.max(
+    SHORT_SIDE_SHARE * (sourceLengthM ?? 0),
+    Math.min(SHORT_SIDE_M, sourceLengthM ?? Infinity)
+  );
+
+/**
+ * The side a reference names on a lot (`role` swapped left for right under a mirror), from the
+ * candidates in this order: the side with the same label, role and `nth` (the last one when there
+ * are fewer), then the other sides of that label and role. With none of that label and role, a
+ * `back` reference takes the lot's `rear`/`back` side when it has one (a rear bar read on a
+ * through lot's back street or a back side wall). Then: the same label on the nearest role
+ * (itself, then the next in ring order, the one before, the opposite; the first two the other
+ * way round under a mirror); the same role on the nearest label (street, side, rear by distance
+ * along that line, the later on a tie); the nearest role on the nearest label; at last the
+ * longest side. In every step after the first the longest side of a label and role comes first.
+ * The first candidate that is not too short (`tooShort`: under 3 m, or under 0.3 of the source
+ * side's length `sourceLengthM`) is taken; when every one is, the longest. So a through lot's
+ * `rear` reference takes its `back` street side, a lot with no `left` takes its `front` or `back`,
+ * and a bar read on a 25 m front does not go onto a 1 m chamfer.
+ */
+export function resolveSide(
+  lot: LabelledLot,
+  ref: SideRef,
+  mirror: boolean,
+  sourceLengthM?: number
+): Side {
   const role = mirror ? MIRRORED[ref.role] : ref.role;
-  const pick = (label: SideLabel, wanted: SideRole): Side | null => {
-    return sideOfRef(lot.sides, { label, role: wanted, nth: ref.nth }) ?? null;
+  let best: Side | null = null;
+  const seen = new Set<Side>();
+  // true when the side is taken
+  const offer = (side: Side): boolean => {
+    if (seen.has(side)) return false;
+    seen.add(side);
+    if (!tooShort(side, sourceLengthM)) return true;
+    if (!best || side.lengthM > best.lengthM) best = side;
+    return false;
   };
+  const longestFirst = (label: SideLabel, wanted: SideRole): Side[] =>
+    lot.sides
+      .filter((s) => s.label === label && s.role === wanted)
+      .sort((a, b) => b.lengthM - a.lengthM);
+  const exact = sideOfRef(lot.sides, { label: ref.label, role, nth: ref.nth });
+  if (exact && offer(exact)) return exact;
+  for (const side of longestFirst(ref.label, role)) if (offer(side)) return side;
+  // a part read on a back side of another label (a lot with no rear side) goes to a rear back
+  if (role === 'back' && !exact) {
+    for (const side of longestFirst('rear', 'back')) if (offer(side)) return side;
+  }
   const roles = rolesNear(role, mirror);
   const labels = labelsNear(ref.label);
-  // a part read on a back side of another label (a lot with no rear side) goes to a rear back
-  const exact = pick(ref.label, role);
-  if (exact) return exact;
-  if (role === 'back') {
-    const rear = pick('rear', 'back');
-    if (rear) return rear;
-  }
-  for (const wanted of roles) {
-    const found = pick(ref.label, wanted);
-    if (found) return found;
-  }
-  for (const label of labels) {
-    const found = pick(label, role);
-    if (found) return found;
-  }
+  for (const wanted of roles)
+    for (const side of longestFirst(ref.label, wanted)) if (offer(side)) return side;
   for (const label of labels)
-    for (const wanted of roles) {
-      const found = pick(label, wanted);
-      if (found) return found;
-    }
-  return lot.sides.reduce((best, s) => (s.lengthM > best.lengthM ? s : best));
+    for (const side of longestFirst(label, role)) if (offer(side)) return side;
+  for (const label of labels)
+    for (const wanted of roles)
+      for (const side of longestFirst(label, wanted)) if (offer(side)) return side;
+  return best ?? lot.sides.reduce((most, s) => (s.lengthM > most.lengthM ? s : most));
 }
 
 /**
@@ -228,7 +259,7 @@ function alongOf(part: RepeatCopy, lengthM: number, mirror: boolean): Span {
  * A repeat with no copies read (a layout made by hand) is its first copy laid forward count
  * times, `gapM` apart (under a mirror, before it), scaled down to fit and shifted onto the side.
  */
-function spansOf(
+export function spansOf(
   part: BandPart,
   lengthM: number,
   mirror: boolean
@@ -310,7 +341,7 @@ function outlineRings(
 }
 
 /** A band copy's along mapping: its shares onto its span; null when its shares are empty. */
-function copyAlong(
+export function copyAlong(
   copy: RepeatCopy,
   span: Span,
   mirror: boolean
@@ -435,9 +466,15 @@ function plateGround(
  * The base: its outline on the side it was read on (along as a share of the side) when it has
  * one that maps to a simple ring, else the lot less the least distance from each label's sides.
  */
-function baseGround(lot: LabelledLot, part: BasePart, mirror: boolean, tally: Tally): Footing {
+function baseGround(
+  lot: LabelledLot,
+  part: BasePart,
+  mirror: boolean,
+  tally: Tally,
+  sourceLengthM: number | undefined
+): Footing {
   if (part.outline?.length) {
-    const side = resolveSide(lot, part.side, mirror);
+    const side = resolveSide(lot, part.side, mirror, sourceLengthM);
     const along = (share: number): number => share * side.lengthM;
     const rings = outlineRings(side, part.outline, mirror, along);
     if (rings) {
@@ -458,9 +495,10 @@ const floorOf = (columns: readonly Prism[]): number =>
 function courtBox(
   lot: LabelledLot,
   court: Layout['open']['courts'][number],
-  mirror: boolean
+  mirror: boolean,
+  sourceLengthM: number | undefined
 ): Ring[] {
-  const side = resolveSide(lot, court.side, mirror);
+  const side = resolveSide(lot, court.side, mirror, sourceLengthM);
   const share = mirror ? 1 - court.centre.alongShare : court.centre.alongShare;
   return band(lot, side, {
     fromM: share * side.lengthM - court.widthM / 2,
@@ -486,6 +524,7 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
   const dropped: number[] = [];
   const ground = new Map<number, Ring[] | null>();
   const named = new Set<Side>();
+  const lengthOf = (ref: SideRef): number | undefined => layout.source?.sideLengthsM[sideKey(ref)];
   const groundOf = (index: number | null, active: Set<number>): Ring[] | null | undefined => {
     if (index === null) return undefined;
     if (ground.has(index)) return ground.get(index);
@@ -497,19 +536,19 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
     let fromStory: number;
     let stories: number;
     if (part.kind === 'base') {
-      const footing = baseGround(lot, part, mirror, tally);
+      const footing = baseGround(lot, part, mirror, tally, lengthOf(part.side));
       footings = area(footing.rings) >= MIN_GROUND_M2 ? [footing] : [];
       fromStory = 0;
       stories = part.stories;
     } else if (!('fromShare' in part)) {
-      const at = side ?? resolveSide(lot, part.side, mirror);
+      const at = side ?? resolveSide(lot, part.side, mirror, lengthOf(part.side));
       named.add(at);
       const footing = plateGround(lot, at, part, side ? false : mirror, under, tally);
       footings = footing ? [footing] : [];
       fromStory = part.fromStory;
       stories = part.stories;
     } else {
-      const at = side ?? resolveSide(lot, part.side, mirror);
+      const at = side ?? resolveSide(lot, part.side, mirror, lengthOf(part.side));
       named.add(at);
       footings = bandGround(lot, at, part, side ? false : mirror, under, tally);
       fromStory = part.fromStory;
@@ -591,7 +630,7 @@ export function buildLayout(layout: Layout, lot: LabelledLot, opts: BuildOptions
   let skippedCuts = 0;
   for (const court of layout.open.courts) {
     if (!court.enclosed) continue;
-    const box = courtBox(lot, court, mirror);
+    const box = courtBox(lot, court, mirror, lengthOf(court.side));
     boxes.push(box);
     const here = floorOf(columns.map((c) => ({ ...c, rings: intersect(c.rings, box) })));
     const cut = removed + here <= COURT_CUT_LIMIT * totalM2;

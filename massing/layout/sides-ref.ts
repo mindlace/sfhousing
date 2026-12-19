@@ -1,6 +1,6 @@
 import type { Pt } from '../geom/frame';
 import { byPosition } from '../sides/simplify';
-import type { Side } from '../sides/types';
+import type { LabelledLot, Side } from '../sides/types';
 import type { SideRef } from './types';
 
 /**
@@ -65,4 +65,31 @@ export function refOfSide(sides: readonly Side[], side: Side): SideRef {
 export function sideOfRef(sides: readonly Side[], ref: SideRef): Side | undefined {
   const same = fromFront(sides).filter((s) => s.label === ref.label && s.role === ref.role);
   return same.length ? same[Math.min(ref.nth, same.length - 1)] : undefined;
+}
+
+/** A reference as a key: `label|role|nth`. */
+export const sideKey = (ref: SideRef): string => `${ref.label}|${ref.role}|${ref.nth}`;
+
+/** The least distance from a point to a polyline. */
+export function distanceToPath(p: Pt, path: readonly Pt[]): number {
+  let best = Infinity;
+  for (let i = 0; i + 1 < path.length; i++) {
+    const [ax, ay] = path[i];
+    const dx = path[i + 1][0] - ax;
+    const dy = path[i + 1][1] - ay;
+    const len2 = dx * dx + dy * dy;
+    const t =
+      len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / len2));
+    best = Math.min(best, Math.hypot(p[0] - (ax + t * dx), p[1] - (ay + t * dy)));
+  }
+  return best;
+}
+
+/**
+ * The lot's depth front to back: the greatest distance of a lot vertex from its first side (the
+ * front side whose outward normal faces the frame's front most, the count's first side).
+ */
+export function lotDepthM(lot: LabelledLot): number {
+  const first = fromFront(lot.sides)[0];
+  return Math.max(...lot.lot.outer.map((p) => distanceToPath(p, first.path)));
 }

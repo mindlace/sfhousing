@@ -37,7 +37,7 @@ import { labelSides } from '../sides/label';
 import type { LabelledLot, Side, SideLabel, SideRole } from '../sides/types';
 import { arrangementOf, type SourcePart } from '../strategies/part-shapes';
 import { band } from './operators';
-import { refOfSide, sideOfRef } from './sides-ref';
+import { distanceToPath, lotDepthM, refOfSide, sideKey, sideOfRef } from './sides-ref';
 import type {
   BandKind,
   BandPart,
@@ -285,21 +285,6 @@ const median = (values: number[]): number => {
   const mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
-
-/** The least distance from a point to a polyline. */
-function distanceToPath(p: Pt, path: readonly Pt[]): number {
-  let best = Infinity;
-  for (let i = 0; i + 1 < path.length; i++) {
-    const [ax, ay] = path[i];
-    const dx = path[i + 1][0] - ax;
-    const dy = path[i + 1][1] - ay;
-    const len2 = dx * dx + dy * dy;
-    const t =
-      len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / len2));
-    best = Math.min(best, Math.hypot(p[0] - (ax + t * dx), p[1] - (ay + t * dy)));
-  }
-  return best;
-}
 
 const BAND_KINDS: readonly string[] = ['street-bar', 'rear-bar', 'side-wing', 'deep-block'];
 
@@ -1010,6 +995,11 @@ export function layoutOf(b: RealBuilding): Layout {
     }
   }
   for (const item of parts) if ('unplaced' in item) unplaced += item.unplaced;
+  // the source lot's depth and each referenced side's length: what seating needs, nothing more
+  const sideLengthsM: Record<string, number> = {};
+  for (const ref of [...parts.map((p) => p.side), ...courts.map((c) => c.side)]) {
+    sideLengthsM[sideKey(ref)] = sideOfRef(lot.sides, ref)!.lengthM;
+  }
   const layout: Layout = {
     sourceId: b.id,
     parts,
@@ -1020,7 +1010,8 @@ export function layoutOf(b: RealBuilding): Layout {
       .map((r) => ({ areaM2: r.areaM2, riseStories: r.riseStories })),
     floorM2: floorAreaM2(b.massing),
     peakStories: Math.max(0, ...cut.map((p) => p.toStory)),
-    unplaced
+    unplaced,
+    source: { depthM: lotDepthM(lot), sideLengthsM }
   };
   layouts.set(b, layout);
   return layout;

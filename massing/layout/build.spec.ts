@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { storiesOf } from '../geom/grid';
 import { STORY_M } from '../geom/massing';
@@ -5,7 +6,7 @@ import { area, boundsOf, difference, intersect, union } from '../geom/rings';
 import type { RealBuilding } from '../population/types';
 import type { Ring } from '../geom/frame';
 import { labelSides } from '../sides/label';
-import type { Side } from '../sides/types';
+import type { LabelledLot, Side } from '../sides/types';
 import sample from '../test/sample.json';
 import {
   buildingOn,
@@ -62,6 +63,25 @@ const layoutWith = (parts: LayoutPart[]): Layout => ({
 const EXCEPTIONS: Record<string, [number, number]> = {
   '4715012': [0.06, 0.9],
   '4715013': [0.05, 0.89]
+};
+/**
+ * The first 16 hex digits of the sha-256 of each sample building's own-lot prisms (JSON), as the
+ * builder gave them before the source lot was recorded and sides were chosen by length: seating
+ * and the side choice change nothing on a building's own lot.
+ */
+const OWN_LOT_PRISMS: Record<string, string> = {
+  '5802038': '1f569cce81a34d49',
+  '1265041': '8b04464fab8af0e5',
+  '1843035': '1d78a63c0c4acf96',
+  '0503112': '56f0d42bb6979f5c',
+  '6582031': 'e9489bbee46dcd29',
+  '3556020': '73e444090b01c4f8',
+  '0617005': '27ca6a9edb921c5e',
+  '0590001': '9810305de640b7d6',
+  '4715012': '8a409c11d4b99540',
+  '8707003': '6f71a5997ae0ee20',
+  '4715013': '953cd0249300552e',
+  '3556072': '7cc8fb505269e342'
 };
 const wide = labelSides(lotOf(wideRowLot())); // 11 by 30 m
 const row = labelSides(lotOf(rowLot()));
@@ -487,6 +507,74 @@ describe('buildLayout', () => {
     const wall = resolveSide(row, { label: 'side', role: 'back', nth: 0 }, false);
     expect([wall.label, wall.role]).toEqual(['rear', 'back']);
   });
+
+  /** A hand-made labelled lot: each side a straight path, its normal the given one. */
+  const sidesLot = (
+    sides: {
+      label: Side['label'];
+      role: Side['role'];
+      from: [number, number];
+      to: [number, number];
+    }[]
+  ): LabelledLot => ({
+    lot: row.lot,
+    sides: sides.map((s, index) => {
+      const lengthM = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
+      const along = [(s.to[0] - s.from[0]) / lengthM, (s.to[1] - s.from[1]) / lengthM];
+      return {
+        index,
+        label: s.label,
+        role: s.role,
+        edges: [index],
+        path: [s.from, s.to],
+        lengthM,
+        normal: [along[1], -along[0]]
+      };
+    })
+  });
+  // a 1 m chamfer at the front corner, a 20 m street flank, a side wall and a rear
+  const chamfered = sidesLot([
+    { label: 'street', role: 'front', from: [0, 0], to: [1, 0] },
+    { label: 'street', role: 'left', from: [1, 0], to: [1, 20] },
+    { label: 'rear', role: 'back', from: [1, 20], to: [-10, 20] },
+    { label: 'side', role: 'right', from: [-10, 20], to: [0, 0] }
+  ]);
+
+  it('skips a side under 3 m, or under 0.3 of the source side, when a longer one is there', () => {
+    const front = { label: 'street', role: 'front', nth: 0 } as const;
+    expect(resolveSide(chamfered, front, false).lengthM).toBeCloseTo(20, 6);
+    expect(resolveSide(chamfered, front, false, 20).lengthM).toBeCloseTo(20, 6);
+    // the side the part was read on, on its own lot, is never skipped
+    expect(resolveSide(chamfered, front, false, 1).lengthM).toBeCloseTo(1, 6);
+    // 0.3 of a 40 m source side is 12 m: a 10 m candidate is skipped for a longer one
+    const narrow = sidesLot([
+      { label: 'street', role: 'front', from: [0, 0], to: [10, 0] },
+      { label: 'street', role: 'left', from: [10, 0], to: [10, 30] },
+      { label: 'rear', role: 'back', from: [10, 30], to: [0, 30] },
+      { label: 'side', role: 'right', from: [0, 30], to: [0, 0] }
+    ]);
+    expect(resolveSide(narrow, front, false, 40).lengthM).toBeCloseTo(30, 6);
+    expect(resolveSide(narrow, front, false, 30).lengthM).toBeCloseTo(10, 6);
+  });
+
+  it('takes the longest side of a label and role in its fallbacks', () => {
+    const twoFlanks = sidesLot([
+      { label: 'street', role: 'left', from: [0, 0], to: [0, 10] },
+      { label: 'street', role: 'left', from: [0, 10], to: [0, 30] },
+      { label: 'rear', role: 'back', from: [0, 30], to: [-10, 30] },
+      { label: 'side', role: 'right', from: [-10, 30], to: [0, 0] }
+    ]);
+    const front = { label: 'street', role: 'front', nth: 0 } as const;
+    expect(resolveSide(twoFlanks, front, false).lengthM).toBeCloseTo(20, 6);
+  });
+
+  it('builds every sample building on its own lot as it did before seating', () => {
+    for (const b of sampleBuildings) {
+      const built = buildLayout(layoutOf(b), labelSides(b.lot), { mirror: false });
+      const hash = createHash('sha256').update(JSON.stringify(built.prisms)).digest('hex');
+      expect(hash.slice(0, 16), b.id).toBe(OWN_LOT_PRISMS[b.id]);
+    }
+  }, 20_000);
 
   it('builds the clipped box when an outline keeps under half its ground, and counts it', () => {
     const square = (from: number, to: number, inFrom: number, inTo: number) => [
