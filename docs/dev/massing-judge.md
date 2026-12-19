@@ -567,6 +567,22 @@ No pair of strategies disagrees. The partner's side is the same 40 picks; only t
 - Patterns (`patterns.ts`): street sides of 2 m or more (all of them when none is) are grouped by the way they face (outward normals within cosine 0.7): `through` when one faces the back, `corner` with two groups or more, else `mid-block` (a frontage with an unflagged hole stays one frontage), `curved`, `curved` (one street side whose path, kinks taken out, has four or more edges and a heading that swings more than 15°, an S-curve included), `flag` (a narrow street side with sides facing the front behind it, to its left and right) and `fallback`.
 - The code is guarded by `strategies/imports.spec.ts` like the strategies.
 
+### The sheet, read
+
+`sides sheet` draws 60 sampled lots (20 mid-block, 10 each of corner, through, curved and no-street lots, as the sample gives them) with their labels; a reader marks each lot `ok` or names the sides that are wrong; `sides report` passes at 3 lots wrong or fewer. The reader is Opus (`opus-1`), given only the pictures. Three sheets were read on 2026-12-19, each on other lots:
+
+| Sheet  | Labels at   | Wrong of 60 | What was wrong                                                                                                                                                                                                                                           |
+| ------ | ----------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| seed 0 | `e9549150a` | 8           | a through lot's street-to-street edge read rear (2); a jog in a side wall read rear (1); a flagged edge inside a longer run lost its street, which only kept it at half the length (2); alleys of 4.0 to 4.6 m the street data does not call streets (3) |
+| seed 1 | `f803de54f` | 7           | through lots still read rear on shoulders and jogs between their streets (6); a step between two rear runs read side (1)                                                                                                                                 |
+| seed 2 | `ea418eb79` | 1           | a piece of a curved lot's back boundary read side                                                                                                                                                                                                        |
+
+The third sheet passes. The rules the first two changed are the ones above: sides cut where the street flag changes, no rear on a through lot, a side between two rears is rear, a short jog in a side wall is side.
+
+From the second sheet on, the reader was given the lab's definitions with the pictures: a street is open ground 5 m out (`population/street.ts`), so an alley under 5 m is not one; a lot with a street on its back has no rear. The three alley lots of the first sheet are therefore the street data's reading, not a labelling fault. About 74 of the sample's 4,448 lots have an open strip under 5 m beside an edge, and 60 have no street edge at all; a layout treats such an alley as a neighbour. Counting alleys as streets would change `POPULATION_RULES_VERSION` and the judge's street measures, and is left for a later round.
+
+Known and left: a street frontage that turns a corner through a chamfer longer than 8 m, each turn under 50°, is one street side and the lot reads `curved` (lot 3773100A).
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.
