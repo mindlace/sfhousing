@@ -1,0 +1,585 @@
+// GPU tests of the mesh layer's sim cells (spec sec-shader): the port of the deck timelapse GPU
+// spec (timelapse/timelapse-extension.gpu.svelte.spec.ts) onto the gpu-map harness. Fog is off
+// unless a test asks for it; the part grid stands about 1 km north of the fixture's buildings.
+// The pixel at each part's centre must fall in the class that evalPart (the CPU oracle) gives
+// for the part built from its project row: evalPart(rowPartAttrs(row, revision, tallGround)).
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { appearanceColor } from '../appearance';
+import { TOKENS } from '../palette';
+import { TYPOLOGY_ORDER, type CameraFrame, type Theme, type TimedPackedCell } from '../types';
+import { timelineLookups } from '../fixtures/timeline-lookups';
+import { GHOST_ALPHA, PULSE_MS } from '../timelapse/constants';
+import { TALL_GROUND } from '../timelapse/encode';
+import { evalPart } from '../timelapse/state';
+import type { PartAttrs, PartEval, TimelineClock } from '../timelapse/types';
+import { easeOutCubic, RISE_MS } from '../generated-controller';
+import { packTimedCell } from '../pack-timed';
+import { localFrame } from '$lib/generator/geo';
+import { createLotRuntime } from './lot-control';
+import { fadeForZoom, lightUniform, type Vec3 } from './look';
+import { revisionsOf, rowPartAttrs } from './project-rows';
+import { mountMeshMap, type MeshMap } from './test/gpu-map';
+import {
+  B,
+  SIM_CENTRE,
+  STATE_CELL,
+  STATE_DAYS,
+  bigCell,
+  building,
+  item,
+  stateItems
+} from './test/sim-cells';
+
+type Rgb = [number, number, number];
+type PixelClass = 'hidden' | 'planning' | 'permit' | 'ready' | 'palette' | 'dying' | 'dying-floor';
+
+/** Per-channel tolerance (0–255) for a pixel to match its class prototype. */
+const TOL = 6;
+const TOP: CameraFrame = { center: SIM_CENTRE, zoom: 16, pitch: 0, bearing: 0 };
+const PARTS = STATE_CELL.partCount;
+const REVISION = revisionsOf(STATE_CELL).partRevision;
+
+const hexRgb = (hex: string): Rgb => {
+  const h = hex.replace('#', '');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+};
+const land = (theme: Theme): Rgb => hexRgb(TOKENS[theme].land);
+const diff = (a: readonly number[], b: readonly number[]) =>
+  Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+const to01 = (c: Rgb): Vec3 => c.map((v) => v / 255) as Vec3;
+const to255 = (c: Vec3): Rgb => c.map((v) => v * 255) as Rgb;
+
+/**
+ * The shader's fill-extrusion lighting (shaders.ts FILL_EXTRUSION_LIGHT_GLSL) of a 0–1 colour on
+ * a face with outward normal n (tile frame: x east, y south); a wall's gradient is the clamp's
+ * floor, as for every part under about 100 m.
+ */
+function lit(rgb: Vec3, n: Vec3, bearing: number): Vec3 {
+  const { dir, intensity } = lightUniform(undefined, bearing);
+  const lum = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+  const d = Math.min(1, Math.max(0, -n[0] * dir[0] - n[1] * dir[1] + n[2] * dir[2]));
+  let directional = 1 - intensity + (Math.max(1 - lum + intensity, 1) - (1 - intensity)) * d;
+  if (Math.abs(n[2]) < 0.01) directional *= 0.7 + (0.98 - 0.7) * (1 - intensity);
+  return rgb.map((v) => Math.min(1, Math.max(0, (v + 0.03) * directional))) as Vec3;
+}
+const ROOF: Vec3 = [0, 0, 1];
+
+/** `c` (0–1) at alpha `a` over the opaque background `bg` (0–255). */
+const over = (c: Vec3, a: number, bg: Rgb): Rgb =>
+  c.map((v, i) => a * v * 255 + (1 - a) * bg[i]) as Rgb;
+
+function fillOf(theme: Theme, cell: TimedPackedCell, k: number): Vec3 {
+  const rgba = appearanceColor(theme, TYPOLOGY_ORDER[cell.partTypology[k]], cell.partAppearance[k]);
+  return to01(rgba.slice(0, 3) as Rgb);
+}
+
+/** Each class's expected pixel for part k on a face with normal n, where evalPart gives e. */
+function prototypes(
+  theme: Theme,
+  bg: Rgb,
+  cell: TimedPackedCell,
+  k: number,
+  e: PartEval,
+  n: Vec3 = ROOF,
+  bearing = 0,
+  looks: Theme = theme
+): Record<PixelClass, Rgb> {
+  const t = TOKENS[looks];
+  const a = GHOST_ALPHA[looks];
+  const f = e.state === 'dying' ? e.alpha : 1;
+  const fill = lit(fillOf(looks, cell, k), n, bearing);
+  const tint = (name: 'planning' | 'permit' | 'ready' | 'dying') =>
+    to01(hexRgb(t[`tl-ghost-${name}`]));
+  const dying = tint('dying');
+  return {
+    hidden: bg,
+    planning: over(lit(tint('planning'), n, bearing), a, bg),
+    permit: over(lit(tint('permit'), n, bearing), a, bg),
+    ready: over(lit(tint('ready'), n, bearing), a, bg),
+    palette: to255(fill),
+    dying: over(lit(dying, n, bearing), 1.5 * a * f, bg),
+    'dying-floor': over(fill.map((v, i) => 0.4 * v + 0.6 * dying[i]) as Vec3, f, bg)
+  };
+}
+
+function classify(px: readonly number[], protos: Record<PixelClass, Rgb>): string {
+  let best = 'unmatched';
+  let bestD = Infinity;
+  for (const [name, p] of Object.entries(protos)) {
+    const d = diff(p, px);
+    if (d < bestD) [best, bestD] = [name, d];
+  }
+  return bestD <= TOL ? best : 'unmatched';
+}
+
+/** The class seen top-down: a constructing part shows its ghost (ready) roof above zCut. */
+function expectedClass(e: PartEval): PixelClass {
+  if (e.state === 'constructing') return 'ready';
+  if (e.state === 'complete') return 'palette';
+  return e.state;
+}
+
+/** The class of a side-wall point h metres up, seen from outside. */
+function expectedSideClass(e: PartEval, h: number): PixelClass {
+  if (e.state === 'constructing') return h < e.zCutM ? 'palette' : 'ready';
+  if (e.state === 'dying' && h < e.zCutM) return 'dying-floor';
+  return expectedClass(e);
+}
+
+/** Part k's ring as lng/lat. */
+function ringOf(cell: TimedPackedCell, k: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let v = cell.startIndices[k]; v < cell.startIndices[k + 1]; v++)
+    out.push([cell.positions[2 * v], cell.positions[2 * v + 1]]);
+  return out;
+}
+const lo = (r: [number, number][], i: 0 | 1) => Math.min(...r.map((v) => v[i]));
+const hi = (r: [number, number][], i: 0 | 1) => Math.max(...r.map((v) => v[i]));
+const mid = (r: [number, number][], i: 0 | 1) => (lo(r, i) + hi(r, i)) / 2;
+/** The centre of part k's bounding box: a closing duplicate vertex cannot bias it. */
+const centreOf = (cell: TimedPackedCell, k: number): [number, number] => {
+  const r = ringOf(cell, k);
+  return [mid(r, 0), mid(r, 1)];
+};
+
+let open: MeshMap | null = null;
+afterEach(() => {
+  open?.destroy();
+  open = null;
+});
+
+/** Frames until no sim op waits (every cell swapped in), then the map settles. */
+async function simSettled(m: MeshMap): Promise<void> {
+  for (let i = 0; i < 400 && m.runtime.simBuildings.pending > 0; i++) await m.frame();
+  expect(m.runtime.simBuildings.pending).toBe(0);
+  await m.settle();
+}
+
+interface Mount {
+  theme?: Theme;
+  camera?: CameraFrame;
+  fog?: boolean;
+  now?: () => number;
+  cell?: TimedPackedCell | null;
+}
+async function mountSim(o: Mount = {}): Promise<MeshMap> {
+  const runtime = createLotRuntime(o.now ? { now: o.now } : {});
+  const m = await mountMeshMap({
+    theme: o.theme ?? 'light',
+    fog: o.fog ?? false,
+    camera: o.camera ?? TOP,
+    runtime
+  });
+  open = m;
+  await m.settle();
+  const cell = o.cell === undefined ? STATE_CELL : o.cell;
+  if (cell) {
+    runtime.simBuildings.setTimelineCell(cell, timelineLookups);
+    await simSettled(m);
+  }
+  return m;
+}
+
+function setDay(m: MeshMap, day: number, theme: Theme, pulse: TimelineClock['pulse'] = null) {
+  m.runtime.simBuildings.setClock({ day, theme, pulse });
+}
+
+/** What the shader builds for part k of the state cell from its live row. */
+function attrsOf(m: MeshMap, cell: TimedPackedCell, k: number): PartAttrs {
+  const s = cell.partSlot[k];
+  const row = m.runtime.rows.rowOf(cell.slotProjectIds[s])!;
+  const tall = TALL_GROUND.has(cell.partTypology[k]);
+  return rowPartAttrs(m.runtime.rows.read(row), revisionsOf(cell).partRevision[k], tall);
+}
+
+/** Each part's class on `day`, as got and as evalPart wants it. */
+async function classesOn(
+  m: MeshMap,
+  cell: TimedPackedCell,
+  day: number,
+  theme: Theme,
+  bg: Rgb,
+  looks: Theme = theme
+): Promise<{ got: string[]; want: string[] }> {
+  setDay(m, day, theme);
+  await m.frame();
+  const got: string[] = [];
+  const want: string[] = [];
+  for (let k = 0; k < cell.partCount; k++) {
+    const e = evalPart(attrsOf(m, cell, k), day);
+    const px = m.pixelAt(centreOf(cell, k), cell.partTopM[k]);
+    got.push(
+      `${day - B} part ${k}: ${classify(px, prototypes(theme, bg, cell, k, e, ROOF, 0, looks))} rgb(${px})`
+    );
+    want.push(`${day - B} part ${k}: ${expectedClass(e)} rgb(${px})`);
+  }
+  return { got, want };
+}
+
+describe('the mesh layer draws sim cells', () => {
+  it('the 12 days cover every evalPart rule', () => {
+    // The oracle as the GPU test reads it: the row the store holds for each project.
+    const runtime = createLotRuntime();
+    runtime.simBuildings.setTimelineCell(STATE_CELL, timelineLookups);
+    const attrs = (k: number) => {
+      const s = STATE_CELL.partSlot[k];
+      const row = runtime.rows.rowOf(STATE_CELL.slotProjectIds[s])!;
+      const tall = TALL_GROUND.has(STATE_CELL.partTypology[k]);
+      return rowPartAttrs(runtime.rows.read(row), REVISION[k], tall);
+    };
+    expect(PARTS).toBe(5);
+    expect([...STATE_CELL.partSlot]).toEqual([0, 1, 1, 2, 3]);
+    const seen = new Set<string>();
+    for (const day of STATE_DAYS)
+      for (let k = 0; k < PARTS; k++) {
+        const a = attrs(k);
+        const e = evalPart(a, day);
+        seen.add(e.state);
+        if (e.state === 'hidden' && day < a.ghostFrom) seen.add('hidden:before');
+        if (e.state === 'hidden' && a.endKind === 2 && day >= a.endDay) seen.add('hidden:dead');
+        const byWindow = day >= a.ghostFrom && (day < a.partFrom || day >= a.partTo);
+        const sibling = [...STATE_CELL.partSlot].some(
+          (s, j) =>
+            j !== k && s === STATE_CELL.partSlot[k] && evalPart(attrs(j), day).state !== 'hidden'
+        );
+        if (e.state === 'hidden' && byWindow && sibling)
+          seen.add(day < a.partFrom ? 'window:before' : 'window:after');
+        if (e.state === 'constructing') seen.add(e.zCutM === 0 ? 'cut:zero' : 'cut:floors');
+        if (
+          e.state === 'constructing' &&
+          e.zCutM > 0 &&
+          (day - a.constructionDay) / a.constructionTypicalDays > 0.9
+        )
+          seen.add('cut:cap');
+        if (e.state === 'dying') seen.add(e.alpha === 1 ? 'dying:hold' : 'dying:fade');
+        if (e.state === 'dying' && e.zCutM > 0) seen.add('dying:floors');
+        if (a.stories === 0 && day >= a.completeDay) seen.add(`footprint-complete:${e.state}`);
+      }
+    expect([...seen].sort()).toEqual(
+      [
+        'complete',
+        'constructing',
+        'cut:cap',
+        'cut:floors',
+        'cut:zero',
+        'dying',
+        'dying:fade',
+        'dying:floors',
+        'dying:hold',
+        'footprint-complete:ready',
+        'hidden',
+        'hidden:before',
+        'hidden:dead',
+        'permit',
+        'planning',
+        'ready',
+        'window:after',
+        'window:before'
+      ].sort()
+    );
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    it(`each part's centre pixel has the evalPart class on all 12 days (${theme})`, async () => {
+      const m = await mountSim({ theme });
+      expect(m.layer!.stats().simCells).toBe(1);
+      const got: string[] = [];
+      const want: string[] = [];
+      for (const day of STATE_DAYS) {
+        const r = await classesOn(m, STATE_CELL, day, theme, land(theme));
+        got.push(...r.got);
+        want.push(...r.want);
+      }
+      expect(got).toEqual(want);
+    });
+  }
+
+  // Seen from outside at pitch 60, a wall point h metres up shows the solid/ghost split at zCut.
+  // fx-1 (SW) is seen on its west wall from the west (bearing 90); fx-3 (NW) on its north wall
+  // from the north (bearing 180). The probe is the middle of the wall's bounding-box side.
+  const SIDE_CASES: { k: number; bearing: 90 | 180; h: number; day: number }[] = [
+    { k: 0, bearing: 90, h: 6, day: B + 320 }, // ready ghost
+    { k: 0, bearing: 90, h: 6, day: B + 600 }, // constructing, zCut 3.1: ghost above the cut
+    { k: 0, bearing: 90, h: 2, day: B + 600 }, // constructing, zCut 3.1: solid below the cut
+    { k: 0, bearing: 90, h: 6, day: B + 1100 }, // constructing, capped zCut 12.4: solid
+    { k: 0, bearing: 90, h: 6, day: B + 1250 }, // complete: solid
+    { k: 3, bearing: 180, h: 3, day: B + 600 }, // constructing, zCut 4.5: solid
+    { k: 3, bearing: 180, h: 9, day: B + 800 }, // dying above the frozen zCut 7.6: red ghost
+    { k: 3, bearing: 180, h: 3, day: B + 800 }, // dying below the frozen zCut: red-tinted floors
+    { k: 3, bearing: 180, h: 3, day: B + 950 }, // the same floors, fading
+    { k: 3, bearing: 180, h: 3, day: B + 1100 } // hidden after death: vacant lot
+  ];
+
+  it('side walls split solid below zCut and ghost above it, as evalPart gives', async () => {
+    const m = await mountSim();
+    const got: string[] = [];
+    const want: string[] = [];
+    for (const { k, bearing, h, day } of SIDE_CASES) {
+      m.map.jumpTo({ center: SIM_CENTRE, zoom: 16, pitch: 60, bearing });
+      setDay(m, day, 'light');
+      await m.frame();
+      const ring = ringOf(STATE_CELL, k);
+      // West wall: the smallest longitude, outward normal west; north wall: the largest latitude.
+      const at: [number, number] =
+        bearing === 90 ? [lo(ring, 0), mid(ring, 1)] : [mid(ring, 0), hi(ring, 1)];
+      const n: Vec3 = bearing === 90 ? [-1, 0, 0] : [0, -1, 0];
+      const [x, y] = m.screen(at, h);
+      expect(x > 2 && x < 254 && y > 2 && y < 254).toBe(true);
+      const e = evalPart(attrsOf(m, STATE_CELL, k), day);
+      const px = m.pixelAt(at, h);
+      const protos = prototypes('light', land('light'), STATE_CELL, k, e, n, bearing);
+      const tag = `${day - B} part ${k} h ${h}`;
+      got.push(`${tag}: ${classify(px, protos)} rgb(${px})`);
+      want.push(`${tag}: ${expectedSideClass(e, h)} rgb(${px})`);
+    }
+    expect(got).toEqual(want);
+  });
+
+  /**
+   * The roof's far edge in part k's column, seen from the south at pitch 60 centred on the part:
+   * scanning up from the part's ground centre, the last row that is not background.
+   */
+  async function roofRow(
+    m: MeshMap,
+    cell: TimedPackedCell,
+    k: number,
+    day: number,
+    pulse: TimelineClock['pulse']
+  ): Promise<number> {
+    const centre = centreOf(cell, k);
+    m.map.jumpTo({ center: centre, zoom: 16, pitch: 60, bearing: 0 });
+    setDay(m, day, 'light', pulse);
+    await m.frame();
+    const [x, y0] = m.screen(centre, 0);
+    const buf = m.pixels();
+    const w = Math.sqrt(buf.length / 4);
+    const bg = land('light');
+    let y = Math.floor(y0);
+    for (; y > 0; y--) {
+      const i = ((w - 1 - (y - 1)) * w + Math.floor(x)) * 4;
+      if (diff([buf[i], buf[i + 1], buf[i + 2]], bg) <= TOL) break;
+    }
+    return y;
+  }
+  const pulseAt = (nowMs: number, centre: [number, number]) => ({
+    centre,
+    startMs: 0,
+    durationMs: PULSE_MS,
+    nowMs
+  });
+
+  it('the pulse raises a complete part, not a ghost one, and settles', async () => {
+    const m = await mountSim();
+    const times = Array.from({ length: PULSE_MS / 25 }, (_, i) => 25 * i);
+    const c0 = centreOf(STATE_CELL, 0);
+    const c3 = centreOf(STATE_CELL, 3);
+    const completeRest = await roofRow(m, STATE_CELL, 0, B + 1250, null);
+    let completeMid = Infinity;
+    for (const t of times)
+      completeMid = Math.min(
+        completeMid,
+        await roofRow(m, STATE_CELL, 0, B + 1250, pulseAt(t, c0))
+      );
+    const completeEnd = await roofRow(m, STATE_CELL, 0, B + 1250, pulseAt(PULSE_MS, c0));
+    const ghostRest = await roofRow(m, STATE_CELL, 3, B + 320, null);
+    const ghostRows = new Set<number>();
+    for (const t of times) ghostRows.add(await roofRow(m, STATE_CELL, 3, B + 320, pulseAt(t, c3)));
+    expect(completeRest).toBeGreaterThan(0);
+    expect(completeRest).toBeLessThan(256);
+    expect(ghostRest).toBeLessThan(256);
+    // Rows count down from the top: a taller part's roof is a smaller row.
+    expect(completeMid).toBeLessThan(completeRest - 1);
+    expect(completeEnd).toBe(completeRest);
+    expect([...ghostRows]).toEqual([ghostRest]);
+  });
+
+  it('the pulse sweeps out from its centre', async () => {
+    const m = await mountSim();
+    const c0 = centreOf(STATE_CELL, 0);
+    const away: [number, number] = [c0[0] + 0.05, c0[1] + 0.05];
+    const rest = await roofRow(m, STATE_CELL, 0, B + 1250, null);
+    const near = (t: number) => roofRow(m, STATE_CELL, 0, B + 1250, pulseAt(t, c0));
+    const far = (t: number) => roofRow(m, STATE_CELL, 0, B + 1250, pulseAt(t, away));
+    expect(await near(300)).toBeLessThan(rest - 1);
+    expect(await far(300)).toBe(rest);
+    expect(await near(600)).toBe(rest);
+    expect(await far(600)).toBeLessThan(rest - 1);
+  });
+
+  it("a rising /p part grows over RISE_MS from its row's rise start", async () => {
+    let now = 5000;
+    const m = await mountSim({ cell: null, now: () => now });
+    const cell = bigCell(10, 'gen-rise');
+    const T0 = 5000;
+    m.runtime.simBuildings.setGeneratedCell(cell, { fromSlot: 0, startMs: T0 });
+    await simSettled(m);
+    const ring = ringOf(cell, 0);
+    const far: [number, number] = [mid(ring, 0), hi(ring, 1)];
+    const topM = cell.partTopM[0];
+    const rows: string[] = [];
+    const want: string[] = [];
+    for (const dt of [50, 100, 200, 300, 400, 800]) {
+      now = T0 + dt;
+      const got = await roofRow(m, cell, 0, B, null);
+      const h = topM * easeOutCubic(Math.min(1, dt / RISE_MS));
+      const expected = Math.round(m.screen(far, h)[1]);
+      rows.push(`${dt}: ${Math.abs(got - expected) <= 2 ? 'ok' : `row ${got}`}`);
+      want.push(`${dt}: ok`);
+    }
+    expect(rows).toEqual(want);
+    // Grown: still at full height long after.
+    now = T0 + 10 * RISE_MS;
+    expect(
+      Math.abs((await roofRow(m, cell, 0, B, null)) - Math.round(m.screen(far, topM)[1]))
+    ).toBeLessThanOrEqual(2);
+  });
+
+  it('the preview draws at its opacity', async () => {
+    const m = await mountSim({ cell: null });
+    const cell = bigCell(10, 'preview');
+    m.runtime.simBuildings.setPreview({ pack: cell, opacity: 0.5 });
+    await simSettled(m);
+    const at = centreOf(cell, 0);
+    const fill = lit(fillOf('light', cell, 0), ROOF, 0);
+    const half = m.pixelAt(at, cell.partTopM[0]);
+    expect(diff(half, over(fill, 0.5, land('light'))), `${half}`).toBeLessThanOrEqual(TOL);
+    const uploads = vi.spyOn(m.runtime.simBuildings, 'takeSwaps');
+    m.runtime.simBuildings.setPreview({ pack: cell, opacity: 0.25 });
+    await m.frame();
+    const quarter = m.pixelAt(at, cell.partTopM[0]);
+    expect(diff(quarter, over(fill, 0.25, land('light'))), `${quarter}`).toBeLessThanOrEqual(TOL);
+    expect(uploads.mock.results.every((r) => (r.value as unknown[]).length === 0)).toBe(true);
+  });
+
+  it('a date-only change redraws from the row: no cell upload', async () => {
+    const m = await mountSim();
+    const before = await classesOn(m, STATE_CELL, B + 1250, 'light', land('light'));
+    expect(before.got).toEqual(before.want);
+    const sim = m.runtime.simBuildings;
+    const remeshes = sim.stats().remeshes;
+    const cells = m.layer!.stats().simCells;
+    const uploads = vi.spyOn(sim, 'takeSwaps');
+    const shifted = packTimedCell(STATE_CELL.cellId, stateItems(700));
+    sim.setTimelineCell(shifted, timelineLookups);
+    expect(sim.pending).toBe(0);
+    expect(sim.stats().remeshes).toBe(remeshes);
+    const after = await classesOn(m, shifted, B + 1250, 'light', land('light'));
+    expect(after.got).toEqual(after.want);
+    // The classes did follow the new dates: fx-1 is no longer complete on the same day.
+    expect(after.want).not.toEqual(before.want);
+    expect(m.layer!.stats().simCells).toBe(cells);
+    expect(uploads.mock.results.length).toBeGreaterThan(0);
+    expect(uploads.mock.results.every((r) => (r.value as unknown[]).length === 0)).toBe(true);
+  });
+
+  it('at zoom 11.5 sim parts draw whole while the tiles are faded out', async () => {
+    const cell = bigCell(300, 'gpu-far-zoom');
+    const m = await mountSim({
+      cell,
+      camera: { center: SIM_CENTRE, zoom: 11.5, pitch: 0, bearing: 0 }
+    });
+    expect(fadeForZoom(11.5)).toBe(0);
+    setDay(m, B + 10, 'light');
+    await m.frame();
+    expect(m.layer!.stats().simCellsDrawn).toBe(1);
+    const want = to255(lit(fillOf('light', cell, 0), ROOF, 0));
+    const [cx, cy] = m.screen(SIM_CENTRE, cell.partTopM[0]);
+    const buf = m.pixels();
+    const w = Math.sqrt(buf.length / 4);
+    const off: string[] = [];
+    // A 6×6 block: no screen-door dither drops any of it.
+    for (let dy = -3; dy < 3; dy++)
+      for (let dx = -3; dx < 3; dx++) {
+        const x = Math.floor(cx) + dx;
+        const y = Math.floor(cy) + dy;
+        const i = ((w - 1 - y) * w + x) * 4;
+        const px = [buf[i], buf[i + 1], buf[i + 2]];
+        if (diff(px, want) > TOL) off.push(`${dx},${dy}: ${px}`);
+      }
+    expect(off).toEqual([]);
+  });
+
+  it('past the draw distance a sim cell is not drawn', async () => {
+    // At pitch 80 a part 1.5 km north of the map centre is on screen but past the draw distance
+    // (5 camera-to-centre distances); 100 m north it is well inside it.
+    const cell = bigCell(10, 'gpu-draw-distance');
+    const south = (m: number) => [SIM_CENTRE[0], SIM_CENTRE[1] - m / 111_320] as [number, number];
+    const camera = (m: number): CameraFrame => ({
+      center: south(m),
+      zoom: 17,
+      pitch: 80,
+      bearing: 0
+    });
+    const m = await mountSim({ cell, fog: true, camera: camera(1500) });
+    setDay(m, B + 10, 'light');
+    await m.frame();
+    const [x, y] = m.screen(SIM_CENTRE, 0);
+    expect(x > 0 && x < 256 && y > 0 && y < 256, `${x}, ${y}`).toBe(true);
+    expect(m.centreMultiple(SIM_CENTRE)).toBeGreaterThan(5);
+    expect(m.layer!.stats().simCellsDrawn).toBe(0);
+    // With fog off nothing limits the draw: the same view draws it.
+    m.layer!.setFog(false);
+    await m.frame();
+    expect(m.layer!.stats().simCellsDrawn).toBe(1);
+    m.layer!.setFog(true);
+    m.map.jumpTo(camera(100));
+    await m.frame();
+    expect(m.layer!.stats().simCellsDrawn).toBe(1);
+  });
+
+  it('a theme switch recolours sim parts with no upload', async () => {
+    const m = await mountSim();
+    const uploads = vi.spyOn(m.runtime.simBuildings, 'takeSwaps');
+    const remeshes = m.runtime.simBuildings.stats().remeshes;
+    m.layer!.setTheme('dark');
+    // The background stays light: only the sim colours change.
+    const r = await classesOn(m, STATE_CELL, B + 1250, 'light', land('light'), 'dark');
+    expect(r.got).toEqual(r.want);
+    const px = m.pixelAt(centreOf(STATE_CELL, 0), STATE_CELL.partTopM[0]);
+    expect(diff(px, to255(lit(fillOf('dark', STATE_CELL, 0), ROOF, 0)))).toBeLessThanOrEqual(TOL);
+    expect(m.runtime.simBuildings.stats().remeshes).toBe(remeshes);
+    expect(uploads.mock.results.every((x) => (x.value as unknown[]).length === 0)).toBe(true);
+  });
+
+  // Ruling S15: the ghost pass runs at the end of the mesh layer's render, after the tiles, the
+  // models and the sim solids, so a ghost in front of a building blends over it and one behind it
+  // is hidden by the building's depth. Fixture parcel 3512014 is a 60 m tower with nothing north.
+  it('the ghost pass draws after every opaque draw: over a building before it, hidden behind it', async () => {
+    const AT: [number, number] = [-122.4179679, 37.7601348];
+    const local = localFrame(AT);
+    const box = (y: number) =>
+      [
+        [-10, y - 10],
+        [-10, y + 10],
+        [10, y + 10],
+        [10, y - 10]
+      ].map(([x, yy]) => local.to(x, yy));
+    const planned = (id: string, y: number) =>
+      item(id, 'discretionary', { filed: B + 100, entitled: B + 200 }, { kind: 'open' }, [
+        building('tower', 23, box(y), id)
+      ]);
+    const camera: CameraFrame = { center: AT, zoom: 16, pitch: 60, bearing: 0 };
+    const m = await mountSim({ cell: null, camera });
+    const tower = m.pixelAt(AT, 30);
+    expect(diff(tower, land('light'))).toBeGreaterThan(20);
+    const front = packTimedCell('gpu-front', [planned('gh-front', -50)]);
+    const behind = packTimedCell('gpu-behind', [planned('gh-behind', 50)]);
+    setDay(m, B + 120, 'light');
+    m.runtime.simBuildings.setTimelineCell(behind, timelineLookups);
+    await simSettled(m);
+    expect(evalPart(attrsOf(m, behind, 0), B + 120).state).toBe('planning');
+    // Behind the tower: the tower's depth hides it.
+    expect(diff(m.pixelAt(AT, 30), tower)).toBeLessThanOrEqual(2);
+    m.runtime.simBuildings.setTimelineCell(front, timelineLookups);
+    await simSettled(m);
+    const blended = m.pixelAt(AT, 30);
+    // In front: the ghost tints the tower, not the ground behind it.
+    const ghostOverLand = over(
+      lit(to01(hexRgb(TOKENS.light['tl-ghost-planning'])), [0, 1, 0], 0),
+      GHOST_ALPHA.light,
+      land('light')
+    );
+    expect(diff(blended, tower), `${blended} vs tower ${tower}`).toBeGreaterThan(8);
+    expect(diff(blended, ghostOverLand), `${blended}`).toBeGreaterThan(8);
+  });
+});

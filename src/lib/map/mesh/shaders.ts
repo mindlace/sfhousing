@@ -37,6 +37,25 @@ export const UNIFORMS = [
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
 
+/**
+ * MapLibre's fill-extrusion shading (fill_extrusion.vertex.glsl) of `color` on a face with outward
+ * normal `n` and vertical gradient factor `gradient`; the host declares u_lightDir and
+ * u_lightIntensity. Its bucket's wall normals are the edge's left perpendicular, which for the
+ * archive's rings points into the solid: the outward normals here are flipped in x and y to match.
+ * Shared by the tile, model and sim shaders.
+ */
+export const FILL_EXTRUSION_LIGHT_GLSL = `
+vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
+  float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color += 0.03;
+  float directional = clamp(dot(vec3(-n.xy, n.z), u_lightDir), 0.0, 1.0);
+  directional = mix(1.0 - u_lightIntensity, max(1.0 - colorvalue + u_lightIntensity, 1.0), directional);
+  if (abs(n.z) < 0.01) {
+    directional *= clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
+  }
+  return clamp(color * directional, 0.0, 1.0);
+}`;
+
 export const VERTEX_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
@@ -69,6 +88,7 @@ flat out uint v_lot;
 
 const int W = ${STATE_W};
 const vec4 OUTSIDE = vec4(2.0, 2.0, 2.0, 1.0);
+${FILL_EXTRUSION_LIGHT_GLSL}
 
 void main() {
 #ifdef MODEL
@@ -108,19 +128,17 @@ void main() {
   vec3 color = st.r == 1u ? u_replaced : u_existing;
   if (st.b > 0u) color = u_palette[min(int(st.b), 7)];
 
-  // MapLibre's fill-extrusion shading (fill_extrusion.vertex.glsl). Its bucket's wall normals are
-  // the edge's left perpendicular, which for the archive's rings points into the solid: the
-  // outward normals here are flipped in x and y to match.
-  float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color += 0.03;
-  float directional = clamp(dot(vec3(-n.xy, n.z), u_lightDir), 0.0, 1.0);
-  directional = mix(1.0 - u_lightIntensity, max(1.0 - colorvalue + u_lightIntensity, 1.0), directional);
-  if (abs(n.z) < 0.01) {
-    directional *= clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
-  }
-  vec3 rgb = clamp(color * directional, 0.0, 1.0);
-  v_color = rgb;
+  v_color = fillExtrusionLit(color, n, gradient);
   v_w = gl_Position.w;
+}`;
+
+/**
+ * Interleaved gradient noise in [0, 1) (Jimenez 2014): the fog band's dither. Unlike the 4×4
+ * matrix it has no visible grid, so a thinning building reads as a fade, not a halftone. Shared by
+ * the tile, model and sim shaders.
+ */
+export const FOG_DITHER_GLSL = `float ign(vec2 p) {
+  return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
 }`;
 
 export const FRAGMENT_SHADER = `#version 300 es
@@ -144,11 +162,7 @@ float bayer4(vec2 p) {
   return (float(m[i.y * 4 + i.x]) + 0.5) / 16.0;
 }
 
-// Interleaved gradient noise in [0, 1) (Jimenez 2014): the fog band's dither. Unlike the 4×4
-// matrix it has no visible grid, so a thinning building reads as a fade, not a halftone.
-float ign(vec2 p) {
-  return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
-}
+${FOG_DITHER_GLSL}
 
 void main() {
   if (bayer4(gl_FragCoord.xy) >= u_fade) discard;

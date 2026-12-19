@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { TOKENS } from '../palette';
 import { skySpec } from '../style';
-import { fadeForZoom, fogRange, lightUniform, meshLook, tokenRgb } from './look';
+import { appearanceColor } from '../appearance';
+import { GHOST_ALPHA } from '../timelapse/constants';
+import { TYPOLOGY_ORDER } from '../types';
+import { fadeForZoom, fogRange, lightUniform, meshLook, simLook, tokenRgb } from './look';
 
 describe('mesh look', () => {
   it('highlight is the rgba token composited over existing', () => {
@@ -62,5 +65,32 @@ describe('mesh look', () => {
   it('the fog band starts past the farthest ground a pitch-60 view shows', () => {
     // MapLibre's farZ at pitch 60 is 1013.48 for a centre distance of 384 (1.01 × the far ground).
     expect(fogRange(384)[0]).toBeGreaterThan(1013.48 / 1.01);
+  });
+  it('simLook: appearance entries are appearanceColor; tints are the tl-ghost tokens', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const look = simLook(theme);
+      expect(look.appearance.length).toBe(48 * 3);
+      for (let t = 0; t < 6; t++)
+        for (let code = 0; code < 8; code++) {
+          const i = (t * 8 + code) * 3;
+          const got = Array.from(look.appearance.slice(i, i + 3));
+          const want = [0, 1, 2, 4, 5, 6].includes(code)
+            ? appearanceColor(theme, TYPOLOGY_ORDER[t], code)
+                .slice(0, 3)
+                .map((v) => Math.fround(v / 255))
+            : [0, 0, 0];
+          expect(got, `${theme} ${TYPOLOGY_ORDER[t]} ${code}`).toEqual(want);
+        }
+      expect(look.tints).toEqual({
+        planning: tokenRgb(theme, 'tl-ghost-planning'),
+        permit: tokenRgb(theme, 'tl-ghost-permit'),
+        ready: tokenRgb(theme, 'tl-ghost-ready'),
+        dying: tokenRgb(theme, 'tl-ghost-dying')
+      });
+      expect(look.tints.dying).toEqual(
+        [1, 3, 5].map((o) => parseInt(TOKENS[theme]['tl-ghost-dying'].slice(o, o + 2), 16) / 255)
+      );
+      expect(look.ghostAlpha).toBe(GHOST_ALPHA[theme]);
+    }
   });
 });

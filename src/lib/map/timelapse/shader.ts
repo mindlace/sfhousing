@@ -26,6 +26,18 @@ export type TimelapseModuleProps = {
 /** A float literal GLSL accepts (always has a decimal point). */
 const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
+/** PartState codes, shared by both stages (and by the mesh layer's sim shaders). */
+export const TL_STATE_GLSL = /* glsl */ `
+// PartState codes, shared by both stages.
+const float TL_HIDDEN = 0.0;
+const float TL_PLANNING = 1.0;
+const float TL_PERMIT = 2.0;
+const float TL_READY = 3.0;
+const float TL_CONSTRUCTING = 4.0;
+const float TL_COMPLETE = 5.0;
+const float TL_DYING = 6.0;
+`;
+
 // std140; field order matches `uniformTypes` (luma lays the block out from that order).
 const uniformBlock = /* glsl */ `\
 layout(std140) uniform timelapseUniforms {
@@ -44,15 +56,7 @@ layout(std140) uniform timelapseUniforms {
   float pulseDurationMs;
 } timelapse;
 
-// PartState codes, shared by both stages.
-const float TL_HIDDEN = 0.0;
-const float TL_PLANNING = 1.0;
-const float TL_PERMIT = 2.0;
-const float TL_READY = 3.0;
-const float TL_CONSTRUCTING = 4.0;
-const float TL_COMPLETE = 5.0;
-const float TL_DYING = 6.0;
-`;
+${TL_STATE_GLSL}`;
 
 export const timelapseModule = {
   name: 'timelapse',
@@ -75,21 +79,13 @@ export const timelapseModule = {
   }
 } as const satisfies ShaderModule<TimelapseModuleProps>;
 
-// Vertex declarations: the §4.2.1 attributes, the varyings, and the port of `evalPart`.
-const vsDecl = /* glsl */ `
-in vec4 tlA; // partFrom, partTo, ghostFrom, endDay
-in vec4 tlB; // permitDay, readyDay, constructionDay, completeDay
-in vec4 tlC; // endKind, constructionTypicalDays, stories, groundFtfM
-
-out float tl_heightM;
-flat out float tl_zCut;
-flat out float tl_mode;
-flat out float tl_fade;
-out vec4 tl_ghost;
-
+/**
+ * The port of `evalPart` and its floor cut, shared with the mesh layer's sim shaders
+ * (mesh/sim-shaders.ts) so the two cannot drift. It reads `timelapse.dyingHoldDays`,
+ * `timelapse.dyingFadeDays` and `timelapse.ftfM`, and the TL_* state codes, from its host.
+ */
+export const TL_EVAL_GLSL = /* glsl */ `
 const float TL_FLOOR_CAP = ${glslFloat(FLOOR_CAP)};
-const float TL_PULSE_RISE = ${glslFloat(PULSE_RISE)};
-const float TL_PULSE_FRONT_MS = ${glslFloat(PULSE_FRONT_MS)};
 
 struct TlPartAttrs {
   float partFrom;
@@ -117,25 +113,6 @@ float tl_cutAt(TlPartAttrs a, float at) {
   float p = min((at - a.constructionDay) / a.constructionTypicalDays, TL_FLOOR_CAP);
   float n = floor(p * a.stories);
   return n == 0.0 ? 0.0 : a.groundFtfM + (n - 1.0) * timelapse.ftfM;
-}
-
-// The win's pulse at a vertex whose ground point (its common position at height 0) is 'ground':
-// the share of its height it rises now. A front sweeps out on screen from the centre to the
-// farthest corner over the pulse less PULSE_FRONT_MS; each point rises and settles (half a sine)
-// in the PULSE_FRONT_MS after the front reaches it. Read at the ground, a roof rises with its own
-// footprint. Uniforms only: no per-building work per frame.
-float tl_pulseRise(vec4 ground) {
-  vec4 clip = project_common_position_to_clipspace(ground);
-  vec3 centre = vec3(timelapse.pulseCentre, 0.0);
-  vec4 origin = project_position_to_clipspace(centre, vec3(0.0), vec3(0.0));
-  vec2 aspect = vec2(project.viewportSize.x / project.viewportSize.y, 1.0);
-  vec2 from = origin.xy / max(origin.w, 1e-6) * aspect;
-  vec2 at = clip.xy / max(clip.w, 1e-6) * aspect;
-  float reach = length(abs(from) + aspect);
-  float d = clamp(length(at - from) / reach, 0.0, 1.0);
-  float sweep = max(timelapse.pulseDurationMs - TL_PULSE_FRONT_MS, 0.0);
-  float u = clamp((timelapse.pulseElapsedMs - d * sweep) / TL_PULSE_FRONT_MS, 0.0, 1.0);
-  return TL_PULSE_RISE * sin(3.14159265 * u);
 }
 
 // The state, fade factor and solid/ghost cut height of one part on day t.
@@ -176,6 +153,43 @@ TlPartEval tl_evalPart(TlPartAttrs a, float t) {
   if (t >= a.permitDay) return TlPartEval(TL_PERMIT, 1.0, 0.0);
   return TlPartEval(TL_PLANNING, 1.0, 0.0);
 }
+`;
+
+// Vertex declarations: the §4.2.1 attributes, the varyings, and the port of `evalPart`.
+const vsDecl = /* glsl */ `
+in vec4 tlA; // partFrom, partTo, ghostFrom, endDay
+in vec4 tlB; // permitDay, readyDay, constructionDay, completeDay
+in vec4 tlC; // endKind, constructionTypicalDays, stories, groundFtfM
+
+out float tl_heightM;
+flat out float tl_zCut;
+flat out float tl_mode;
+flat out float tl_fade;
+out vec4 tl_ghost;
+
+const float TL_PULSE_RISE = ${glslFloat(PULSE_RISE)};
+const float TL_PULSE_FRONT_MS = ${glslFloat(PULSE_FRONT_MS)};
+
+${TL_EVAL_GLSL}
+// The win's pulse at a vertex whose ground point (its common position at height 0) is 'ground':
+// the share of its height it rises now. A front sweeps out on screen from the centre to the
+// farthest corner over the pulse less PULSE_FRONT_MS; each point rises and settles (half a sine)
+// in the PULSE_FRONT_MS after the front reaches it. Read at the ground, a roof rises with its own
+// footprint. Uniforms only: no per-building work per frame.
+float tl_pulseRise(vec4 ground) {
+  vec4 clip = project_common_position_to_clipspace(ground);
+  vec3 centre = vec3(timelapse.pulseCentre, 0.0);
+  vec4 origin = project_position_to_clipspace(centre, vec3(0.0), vec3(0.0));
+  vec2 aspect = vec2(project.viewportSize.x / project.viewportSize.y, 1.0);
+  vec2 from = origin.xy / max(origin.w, 1e-6) * aspect;
+  vec2 at = clip.xy / max(clip.w, 1e-6) * aspect;
+  float reach = length(abs(from) + aspect);
+  float d = clamp(length(at - from) / reach, 0.0, 1.0);
+  float sweep = max(timelapse.pulseDurationMs - TL_PULSE_FRONT_MS, 0.0);
+  float u = clamp((timelapse.pulseElapsedMs - d * sweep) / TL_PULSE_FRONT_MS, 0.0, 1.0);
+  return TL_PULSE_RISE * sin(3.14159265 * u);
+}
+
 `;
 
 // End of the vertex main: evaluate the part, hide it, or pass the state and lit ghost colour on.
@@ -229,11 +243,15 @@ flat in float tl_zCut;
 flat in float tl_mode;
 flat in float tl_fade;
 in vec4 tl_ghost;
+#define TL_GHOST_PASS (timelapse.pass > 0.5)
 `;
 
-// The §4.2.3 fragment table. 'color' arrives as the layer's lit palette colour (vColor).
-const fsFilterColor = /* glsl */ `
-  bool tl_ghostPass = timelapse.pass > 0.5;
+/**
+ * The §4.2.3 fragment table, shared with the mesh layer's sim shaders. 'color' arrives as the
+ * layer's lit palette colour (vColor); the host defines TL_GHOST_PASS and the tl_* varyings.
+ */
+export const TL_FRAGMENT_TABLE_GLSL = /* glsl */ `
+  bool tl_ghostPass = TL_GHOST_PASS;
   bool tl_below = tl_heightM < tl_zCut;
   if (tl_mode == TL_COMPLETE) {
     if (tl_ghostPass) discard;
@@ -256,5 +274,5 @@ export const TIMELAPSE_INJECT = {
   'vs:#decl': vsDecl,
   'vs:#main-end': vsMainEnd,
   'fs:#decl': fsDecl,
-  'fs:DECKGL_FILTER_COLOR': fsFilterColor
+  'fs:DECKGL_FILTER_COLOR': TL_FRAGMENT_TABLE_GLSL
 };

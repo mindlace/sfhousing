@@ -8,6 +8,8 @@ import type {
   Map as MapLibreMap
 } from 'maplibre-gl';
 import type { ParcelId } from '$lib/data/parcel';
+import { FTF_M } from '$lib/generator/constants';
+import { DYING_FADE_DAYS, DYING_HOLD_DAYS } from '../timelapse/constants';
 import type { Theme } from '../types';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
@@ -15,10 +17,21 @@ import {
   fogRange,
   lightUniform,
   meshLook,
+  simLook,
   type LightInput,
-  type MeshLook
+  type MeshLook,
+  type SimLook
 } from './look';
 import { INSTANCE_BYTES, MODEL_REF_TILE } from './models';
+import type { SimCell } from './sim-buildings';
+import { cellInView, type CellFrame } from './sim-frame';
+import {
+  SIM_ATTR,
+  SIM_FRAGMENT_SHADER,
+  SIM_UNIFORMS,
+  SIM_VERTEX_SHADER,
+  type SimUniformName
+} from './sim-shaders';
 import {
   ATTR,
   FRAGMENT_SHADER,
@@ -39,6 +52,7 @@ import {
 } from './tiles';
 import {
   MAPLIBRE_EXTENT,
+  SIM_STRIDE,
   STATE_W,
   STRIDE,
   type FromWorker,
@@ -51,6 +65,12 @@ import {
 
 export const MESH_LAYER_ID = 'mesh-lots';
 
+/**
+ * The most sim cell bytes (vertices and indices) uploaded in one frame; a swap past it waits for
+ * the next frame. Provisional: plan Task 12 sets it by measurement.
+ */
+export const SIM_UPLOAD_BYTES_PER_FRAME = 8 * 1024 * 1024;
+
 export interface MeshLotsOptions {
   /** Resolved against location.href before it goes to the worker. */
   archiveUrl: string;
@@ -62,6 +82,11 @@ export interface MeshLotsOptions {
   onTileLoaded?: () => void;
   onArchiveError?: (message: string) => void;
   onPendingChange?: (pending: number) => void;
+  /**
+   * A sim program failed to compile or link: called once, and no sim cell is drawn (the tiles
+   * keep drawing).
+   */
+  onSimProgramError?: (e: Error) => void;
   /** Tests. */
   createWorker?: () => Worker;
 }
@@ -81,6 +106,14 @@ export interface MeshStats {
   gpuBytes: number;
   /** The drawn tiles' triangles plus every model instance's (instances × the model's triangles). */
   triangles: number;
+  /** Sim cells on the GPU. */
+  simCells: number;
+  /** Sim cells drawn last frame (in view and inside the draw distance). */
+  simCellsDrawn: number;
+  /** The drawn sim cells' triangles. */
+  simTriangles: number;
+  /** Project rows held. */
+  rows: number;
 }
 
 export interface RenderedBox {
@@ -93,6 +126,24 @@ export interface RenderedBox {
 interface Program {
   program: WebGLProgram;
   u: Record<UniformName, WebGLUniformLocation | null>;
+}
+
+interface SimProgram {
+  program: WebGLProgram;
+  u: Record<SimUniformName, WebGLUniformLocation | null>;
+}
+
+interface GpuSimCell {
+  kind: SimCell['kind'];
+  vao: WebGLVertexArrayObject;
+  buffers: WebGLBuffer[];
+  /** Cell-local slot → project row (R32UI). */
+  slotRows: WebGLTexture;
+  indexCount: number;
+  indexType: number;
+  frame: CellFrame;
+  triangles: number;
+  bytes: number;
 }
 
 interface GpuPart {
@@ -225,6 +276,42 @@ function restoreGl(gl: WebGL2RenderingContext, s: SavedGl): void {
   gl.activeTexture(s.activeTexture);
 }
 
+/** Compiles and links one program; throws with the info log on failure (deleting what it made). */
+function linkProgram(
+  gl: WebGL2RenderingContext,
+  vsSource: string,
+  fsSource: string,
+  defines: string[],
+  label: string
+): WebGLProgram {
+  const made: WebGLShader[] = [];
+  const shader = (type: number, source: string): WebGLShader => {
+    const s = gl.createShader(type)!;
+    made.push(s);
+    gl.shaderSource(s, withDefines(source, defines));
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      for (const m of made) gl.deleteShader(m);
+      throw new Error(`${label} shader (${defines.join(' ')}): ${gl.getShaderInfoLog(s)}`);
+    }
+    return s;
+  };
+  const vs = shader(gl.VERTEX_SHADER, vsSource);
+  const fs = shader(gl.FRAGMENT_SHADER, fsSource);
+  const program = gl.createProgram()!;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const log = gl.getProgramInfoLog(program);
+    gl.deleteProgram(program);
+    throw new Error(`${label} program (${defines.join(' ')}): ${log}`);
+  }
+  return program;
+}
+
 /** The first layer after `id` that is not a custom layer: a restored style still holds it. */
 function nextStyleLayer(map: MapLibreMap, id: string): string | undefined {
   const order = map.getLayersOrder();
@@ -259,6 +346,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   readonly #opts: MeshLotsOptions;
   #look: MeshLook;
+  #simLook: SimLook;
   #fog: boolean;
   #map: MapLibreMap | null = null;
   #gl: WebGL2RenderingContext | null = null;
@@ -292,10 +380,25 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * back, before this layer if the restored style has it, once the context is restored.
    */
   #readd: { before: string | undefined } | null = null;
+  // ---- sim cells (spec sec-shader) ----
+  #simPrograms: { solid: SimProgram; ghost: SimProgram } | null = null;
+  /** A sim program failed to build: reported once, and sim cells are not drawn. */
+  #simFailed = false;
+  readonly #simCells = new Map<string, GpuSimCell>();
+  /** The GPU lost every sim cell (a context loss): the next prerender uploads the live ones. */
+  #simReupload = false;
+  #simVisible = true;
+  #simDrawn = 0;
+  #simTrianglesDrawn = 0;
+  #rowsTex: WebGLTexture | null = null;
+  #rowLines = 0;
+  #revTex: WebGLTexture | null = null;
+  #revLines = 0;
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
     this.#look = meshLook(opts.theme);
+    this.#simLook = simLook(opts.theme);
     this.#fog = opts.fog ?? true;
     const deviceMemory = (globalThis.navigator as { deviceMemory?: number } | undefined)
       ?.deviceMemory;
@@ -324,6 +427,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     worker.onmessage = (e: MessageEvent<FromWorker>) => this.#onWorker(e.data);
     this.#worker = worker;
     this.#post({ type: 'init', url: new URL(this.#opts.archiveUrl, location.href).href });
+    // After init, so the worker opens the archive first; attach posts every unanswered sim op.
+    this.#opts.runtime.simBuildings.attach({
+      post: (m, transfer) => this.#worker?.postMessage(m, transfer),
+      repaint: () => this.#map?.triggerRepaint()
+    });
   }
 
   onRemove(map: MapLibreMap, gl: WebGL2RenderingContext): void {
@@ -353,6 +461,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #teardown(gl: WebGL2RenderingContext | null): void {
     this.#unlisten();
     this.#readd = null;
+    this.#opts.runtime.simBuildings.attach(null);
     this.#worker?.terminate();
     this.#worker = null;
     if (gl) this.#releaseGl(gl);
@@ -374,7 +483,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    // Swaps first: a swap writes its deferred rows and lot state, which then go up this frame.
+    this.#uploadSim(gl);
     this.#uploadState(gl);
+    this.#uploadRows(gl);
     this.#uploadModels(gl);
     for (const mesh of this.#arrived.splice(0)) this.#uploadTile(gl, mesh);
 
@@ -418,6 +530,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (!this.#map || !this.#programs || !this.#stateTex) return;
     this.#lastInput = input;
     this.#drawScene(gl, input, false);
+    this.#drawSim(gl, input);
     gl.disable(gl.CULL_FACE);
     gl.frontFace(gl.CCW);
     gl.bindVertexArray(null);
@@ -465,11 +578,18 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   setTheme(theme: Theme): void {
     this.#look = meshLook(theme);
+    this.#simLook = simLook(theme);
     this.#map?.triggerRepaint();
   }
 
   setFog(on: boolean): void {
     this.#fog = on;
+    this.#map?.triggerRepaint();
+  }
+
+  /** Dev renderer switch (plan Tasks 9–12; Task 13 deletes it): false draws no sim cell. */
+  setSimVisible(on: boolean): void {
+    this.#simVisible = on;
     this.#map?.triggerRepaint();
   }
 
@@ -497,7 +617,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   stats(): MeshStats {
-    let gpuBytes = this.#tiles.bytes + this.#stateRows * STATE_W * 4;
+    let gpuBytes =
+      this.#tiles.bytes +
+      this.#stateRows * STATE_W * 4 +
+      this.#rowLines * STATE_W * 16 +
+      this.#revLines * STATE_W * 8;
+    for (const c of this.#simCells.values()) gpuBytes += c.bytes;
     let triangles = 0;
     for (const key of this.#drawn) triangles += this.#peekTile(key)?.triangles ?? 0;
     for (const m of this.#models.values()) {
@@ -510,7 +635,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
       pending: this.#pendingCount(),
       loads: this.#loads,
       gpuBytes,
-      triangles
+      triangles,
+      simCells: this.#simCells.size,
+      simCellsDrawn: this.#simDrawn,
+      simTriangles: this.#simTrianglesDrawn,
+      rows: this.#opts.runtime.rows.size
     };
   }
 
@@ -634,20 +763,44 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#stateRows = 0;
     for (const p of Object.values(this.#programs ?? {})) gl.deleteProgram(p.program);
     this.#programs = null;
+    for (const key of [...this.#simCells.keys()]) this.#freeSimCell(gl, key);
+    // The live cells go up again with the next GL (the rows from their full texels).
+    this.#simReupload = true;
+    for (const p of Object.values(this.#simPrograms ?? {})) gl.deleteProgram(p.program);
+    this.#simPrograms = null;
+    if (this.#rowsTex) gl.deleteTexture(this.#rowsTex);
+    if (this.#revTex) gl.deleteTexture(this.#revTex);
+    this.#rowsTex = this.#revTex = null;
+    this.#rowLines = this.#revLines = 0;
+    this.#simDrawn = this.#simTrianglesDrawn = 0;
     this.#freePickTarget(gl);
     this.#drawn = [];
     this.#lastInput = null;
   }
 
-  /** Compiles the programs if there are none; the state texture, models and tiles follow in prerender. */
+  /**
+   * Compiles the programs if there are none; the state texture, models and tiles follow in
+   * prerender. A sim program that fails is reported once and leaves the tiles drawing.
+   */
   #setupGl(gl: WebGL2RenderingContext): void {
-    if (this.#programs) return;
-    this.#programs = {
-      tile: this.#compile(gl, []),
-      model: this.#compile(gl, ['MODEL']),
-      tilePick: this.#compile(gl, ['PICK']),
-      modelPick: this.#compile(gl, ['MODEL', 'PICK'])
-    };
+    if (!this.#programs) {
+      this.#programs = {
+        tile: this.#compile(gl, []),
+        model: this.#compile(gl, ['MODEL']),
+        tilePick: this.#compile(gl, ['PICK']),
+        modelPick: this.#compile(gl, ['MODEL', 'PICK'])
+      };
+    }
+    if (this.#simPrograms || this.#simFailed) return;
+    try {
+      this.#simPrograms = {
+        solid: this.#compileSim(gl, []),
+        ghost: this.#compileSim(gl, ['GHOST'])
+      };
+    } catch (e) {
+      this.#simFailed = true;
+      this.#opts.onSimProgramError?.(e instanceof Error ? e : new Error(String(e)));
+    }
   }
 
   readonly #onContextLost = (): void => {
@@ -700,14 +853,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   #onWorker(m: FromWorker): void {
-    // Sim cell and looks replies are taken by the sim layer's own handler.
+    // Sim cell and looks replies go to SimBuildings; their swaps come back through takeSwaps.
     if (
       m.type === 'simCell' ||
       m.type === 'looks' ||
       m.type === 'simCellError' ||
       m.type === 'looksError'
-    )
+    ) {
+      this.#opts.runtime.simBuildings.onWorker(m);
       return;
+    }
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
     if (!this.#pending.delete(key)) return;
@@ -753,28 +908,22 @@ export class MeshLotsLayer implements CustomLayerInterface {
   // ---- GPU resources --------------------------------------------------------------------------
 
   #compile(gl: WebGL2RenderingContext, defines: string[]): Program {
-    const shader = (type: number, source: string): WebGLShader => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, withDefines(source, defines));
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        throw new Error(`mesh-lots shader (${defines.join(' ')}): ${gl.getShaderInfoLog(s)}`);
-      }
-      return s;
-    };
-    const vs = shader(gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    const program = gl.createProgram()!;
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(`mesh-lots program (${defines.join(' ')}): ${gl.getProgramInfoLog(program)}`);
-    }
+    const program = linkProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER, defines, 'mesh-lots');
     const u = {} as Program['u'];
     for (const name of UNIFORMS) u[name] = gl.getUniformLocation(program, name);
+    return { program, u };
+  }
+
+  #compileSim(gl: WebGL2RenderingContext, defines: string[]): SimProgram {
+    const program = linkProgram(
+      gl,
+      SIM_VERTEX_SHADER,
+      SIM_FRAGMENT_SHADER,
+      defines,
+      'mesh-lots sim'
+    );
+    const u = {} as SimProgram['u'];
+    for (const name of SIM_UNIFORMS) u[name] = gl.getUniformLocation(program, name);
     return { program, u };
   }
 
@@ -1031,5 +1180,300 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.deleteTexture(p.lookup);
     }
     t.parts = [];
+  }
+
+  // ---- sim cells (spec sec-shader) -----------------------------------------------------------
+
+  /**
+   * Swaps the queued sim cells in, at most SIM_UPLOAD_BYTES_PER_FRAME a frame; a cell's old
+   * buffers go in the frame its new ones arrive. After a context loss, the live cells first.
+   */
+  #uploadSim(gl: WebGL2RenderingContext): void {
+    const sim = this.#opts.runtime.simBuildings;
+    if (this.#simReupload) {
+      this.#simReupload = false;
+      for (const cell of sim.cells()) this.#uploadSimCell(gl, cell);
+    }
+    for (const swap of sim.takeSwaps(SIM_UPLOAD_BYTES_PER_FRAME)) {
+      this.#freeSimCell(gl, swap.key);
+      if (swap.cell) this.#uploadSimCell(gl, swap.cell);
+    }
+  }
+
+  #uploadSimCell(gl: WebGL2RenderingContext, cell: SimCell): void {
+    this.#freeSimCell(gl, cell.key);
+    const { mesh } = cell;
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
+    const A = SIM_ATTR;
+    gl.enableVertexAttribArray(A.pos);
+    gl.vertexAttribPointer(A.pos, 2, gl.SHORT, false, SIM_STRIDE, 0);
+    gl.enableVertexAttribArray(A.z);
+    gl.vertexAttribPointer(A.z, 1, gl.UNSIGNED_SHORT, false, SIM_STRIDE, 4);
+    gl.enableVertexAttribArray(A.slot);
+    gl.vertexAttribIPointer(A.slot, 1, gl.UNSIGNED_SHORT, SIM_STRIDE, 6);
+    gl.enableVertexAttribArray(A.normal);
+    gl.vertexAttribPointer(A.normal, 3, gl.BYTE, true, SIM_STRIDE, 8);
+    gl.enableVertexAttribArray(A.gradient);
+    gl.vertexAttribPointer(A.gradient, 1, gl.UNSIGNED_BYTE, true, SIM_STRIDE, 11);
+    gl.enableVertexAttribArray(A.revision);
+    gl.vertexAttribIPointer(A.revision, 1, gl.UNSIGNED_SHORT, SIM_STRIDE, 12);
+    gl.enableVertexAttribArray(A.tag);
+    gl.vertexAttribIPointer(A.tag, 1, gl.UNSIGNED_BYTE, SIM_STRIDE, 14);
+    gl.enableVertexAttribArray(A.tall);
+    gl.vertexAttribIPointer(A.tall, 1, gl.UNSIGNED_BYTE, SIM_STRIDE, 15);
+    const ibo = gl.createBuffer()!;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+
+    // The cell-local slot → project row lookup, wrapped at STATE_W texels a line.
+    const n = Math.max(1, cell.slotRows.length);
+    const width = Math.min(n, STATE_W);
+    const height = Math.ceil(n / STATE_W);
+    const rows = new Uint32Array(width * height);
+    rows.set(cell.slotRows);
+    const slotRows = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, slotRows);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.R32UI,
+      width,
+      height,
+      0,
+      gl.RED_INTEGER,
+      gl.UNSIGNED_INT,
+      rows
+    );
+    gl.activeTexture(gl.TEXTURE0);
+    this.#simCells.set(cell.key, {
+      kind: cell.kind,
+      vao,
+      buffers: [vbo, ibo],
+      slotRows,
+      indexCount: mesh.indices.length,
+      indexType: mesh.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+      frame: mesh.frame,
+      triangles: mesh.triangles,
+      bytes: cell.bytes + rows.byteLength
+    });
+  }
+
+  #freeSimCell(gl: WebGL2RenderingContext, key: string): void {
+    const c = this.#simCells.get(key);
+    if (!c) return;
+    gl.deleteVertexArray(c.vao);
+    for (const b of c.buffers) gl.deleteBuffer(b);
+    gl.deleteTexture(c.slotRows);
+    this.#simCells.delete(key);
+  }
+
+  /** The project rows (RGBA32F) and revision windows (RG32F): their dirty lines, or whole on growth. */
+  #uploadRows(gl: WebGL2RenderingContext): void {
+    const rows = this.#opts.runtime.rows;
+    const lineTex = (tex: WebGLTexture | null): WebGLTexture => {
+      const t = tex ?? gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      if (!tex) {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      return t;
+    };
+    gl.activeTexture(gl.TEXTURE0);
+
+    const dirtyRows = rows.takeDirtyLines();
+    this.#rowsTex = lineTex(this.#rowsTex);
+    if (rows.lines !== this.#rowLines) {
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA32F,
+        STATE_W,
+        rows.lines,
+        0,
+        gl.RGBA,
+        gl.FLOAT,
+        rows.texels
+      );
+      this.#rowLines = rows.lines;
+    } else if (dirtyRows) {
+      const [lo, hi] = dirtyRows;
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        lo,
+        STATE_W,
+        hi - lo + 1,
+        gl.RGBA,
+        gl.FLOAT,
+        rows.texels.subarray(lo * STATE_W * 4, (hi + 1) * STATE_W * 4)
+      );
+    }
+
+    const dirtyRev = rows.takeDirtyRevisionLines();
+    this.#revTex = lineTex(this.#revTex);
+    if (rows.revisionLines !== this.#revLines) {
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RG32F,
+        STATE_W,
+        rows.revisionLines,
+        0,
+        gl.RG,
+        gl.FLOAT,
+        rows.revisionTexels
+      );
+      this.#revLines = rows.revisionLines;
+    } else if (dirtyRev) {
+      const [lo, hi] = dirtyRev;
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        lo,
+        STATE_W,
+        hi - lo + 1,
+        gl.RG,
+        gl.FLOAT,
+        rows.revisionTexels.subarray(lo * STATE_W * 2, (hi + 1) * STATE_W * 2)
+      );
+    }
+  }
+
+  /**
+   * The sim cells in view, one draw each per pass: the solid pass in the opaque state after the
+   * tiles and models, then the ghost pass, blended with no depth writes, after every opaque draw
+   * of the frame (ruling S15: nothing opaque and 3D draws after this layer). Cull is off in both,
+   * as deck drew them: a constructing part's inner walls show above its floors.
+   */
+  #drawSim(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
+    this.#simDrawn = 0;
+    this.#simTrianglesDrawn = 0;
+    const programs = this.#simPrograms;
+    if (!this.#simVisible || !programs || !this.#rowsTex || !this.#revTex) return;
+    if (this.#simCells.size === 0) return;
+    const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
+    const shown: [GpuSimCell, Float32Array][] = [];
+    for (const c of this.#simCells.values()) {
+      const m = this.#matrix(input, c.frame.tile);
+      if (!cellInView(m, c.frame, fogEnd)) continue;
+      shown.push([c, m]);
+      this.#simDrawn++;
+      this.#simTrianglesDrawn += c.triangles;
+    }
+    if (shown.length === 0) return;
+    const previewOpacity = this.#opts.runtime.simBuildings.previewOpacity;
+    const draw = (p: SimProgram, c: GpuSimCell, m: Float32Array) => {
+      gl.uniformMatrix4fv(p.u.u_matrix, false, m);
+      gl.uniform2f(p.u.u_cellOrigin, c.frame.ox, c.frame.oy);
+      gl.uniform1f(p.u.u_cellScale, c.frame.scale);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, c.slotRows);
+      gl.bindVertexArray(c.vao);
+      gl.drawElements(gl.TRIANGLES, c.indexCount, c.indexType, 0);
+    };
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.CULL_FACE);
+
+    // Solid: complete parts, constructing parts below the cut. The preview draws only blended.
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    this.#useSim(gl, programs.solid, input, fogStart, fogEnd);
+    gl.uniform1f(programs.solid.u.u_preview, 0);
+    for (const [c, m] of shown) if (c.kind !== 'preview') draw(programs.solid, c, m);
+
+    // Ghost: depth test on, no depth writes, unsorted; deck's default blend.
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const ghost = programs.ghost;
+    this.#useSim(gl, ghost, input, fogStart, fogEnd);
+    for (const [c, m] of shown) {
+      if (c.kind === 'preview') {
+        if (previewOpacity <= 0) continue;
+        gl.uniform1f(ghost.u.u_preview, previewOpacity);
+      } else gl.uniform1f(ghost.u.u_preview, 0);
+      draw(ghost, c, m);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  /** The frame's sim uniforms and textures for one program. */
+  #useSim(
+    gl: WebGL2RenderingContext,
+    p: SimProgram,
+    input: CustomRenderMethodInput,
+    fogStart: number,
+    fogEnd: number
+  ): void {
+    const map = this.#map!;
+    const sim = this.#opts.runtime.simBuildings;
+    const look = this.#simLook;
+    const u = p.u;
+    gl.useProgram(p.program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.#rowsTex);
+    gl.uniform1i(u.u_rows, 0);
+    gl.uniform1i(u.u_slotRows, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.#revTex);
+    gl.uniform1i(u.u_revisions, 2);
+    const light = lightUniform(lightOf(map.getLight()), map.getBearing());
+    gl.uniform3fv(u.u_lightDir, light.dir);
+    gl.uniform1f(u.u_lightIntensity, light.intensity);
+    gl.uniform3fv(u.u_appearance, look.appearance);
+    gl.uniform2f(u.u_fog, fogStart, fogEnd);
+    gl.uniform1f(u.u_clockMs, sim.nowMs());
+    const clock = sim.clock;
+    gl.uniform1f(u['timelapse.day'], clock.day);
+    gl.uniform1f(u['timelapse.ghostAlpha'], look.ghostAlpha);
+    gl.uniform1f(u['timelapse.dyingHoldDays'], DYING_HOLD_DAYS);
+    gl.uniform1f(u['timelapse.dyingFadeDays'], DYING_FADE_DAYS);
+    gl.uniform1f(u['timelapse.ftfM'], FTF_M);
+    gl.uniform3fv(u['timelapse.tintPlanning'], look.tints.planning);
+    gl.uniform3fv(u['timelapse.tintPermit'], look.tints.permit);
+    gl.uniform3fv(u['timelapse.tintReady'], look.tints.ready);
+    gl.uniform3fv(u['timelapse.tintDying'], look.tints.dying);
+    gl.uniform1f(u['timelapse.aspect'], gl.drawingBufferWidth / gl.drawingBufferHeight);
+    const pulse = clock.pulse;
+    if (pulse) {
+      const [x, y] = this.#ndcOf(input, pulse.centre);
+      gl.uniform2f(u['timelapse.pulseOrigin'], x, y);
+      gl.uniform1f(u['timelapse.pulseElapsedMs'], Math.max(0, pulse.nowMs - pulse.startMs));
+      gl.uniform1f(u['timelapse.pulseDurationMs'], pulse.durationMs);
+    } else {
+      gl.uniform2f(u['timelapse.pulseOrigin'], 0, 0);
+      gl.uniform1f(u['timelapse.pulseElapsedMs'], -1);
+      gl.uniform1f(u['timelapse.pulseDurationMs'], 0);
+    }
+  }
+
+  /** A lng/lat on the ground in NDC (x, y), through its z15 tile's matrix; w floored as deck does. */
+  #ndcOf(input: CustomRenderMethodInput, [lng, lat]: [number, number]): [number, number] {
+    const n = 2 ** 15;
+    const mx = ((lng + 180) / 360) * n;
+    const r = (lat * Math.PI) / 180;
+    const my = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
+    const t = { z: 15, x: Math.floor(mx), y: Math.floor(my) };
+    const m = this.#matrix(input, t);
+    const x = (mx - t.x) * MAPLIBRE_EXTENT;
+    const y = (my - t.y) * MAPLIBRE_EXTENT;
+    const w = Math.max(m[3] * x + m[7] * y + m[15], 1e-6);
+    return [(m[0] * x + m[4] * y + m[12]) / w, (m[1] * x + m[5] * y + m[13]) / w];
   }
 }

@@ -13,7 +13,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { TOKENS } from '../../palette';
 import type { CameraFrame, Theme } from '../../types';
-import { MeshLotsLayer } from '../layer';
+import { MeshLotsLayer, type MeshLotsOptions } from '../layer';
 import { createLotRuntime, type LotRuntime } from '../lot-control';
 import { MAPLIBRE_EXTENT } from '../types';
 import { REFERENCE_SOURCE, referenceFillExtrusion } from './reference-fill-extrusion';
@@ -63,6 +63,8 @@ export async function mountMeshMap(o: {
   withMesh?: boolean;
   withReference?: boolean;
   runtime?: LotRuntime;
+  /** More layer options (onSimProgramError, ...). */
+  layerOptions?: Partial<MeshLotsOptions>;
 }): Promise<MeshMap> {
   const theme = o.theme ?? 'light';
   const runtime = o.runtime ?? createLotRuntime();
@@ -111,7 +113,8 @@ export async function mountMeshMap(o: {
           runtime,
           theme,
           coarse: false,
-          fog: o.fog
+          fog: o.fog,
+          ...o.layerOptions
         });
   if (layer) map.addLayer(layer);
   const probe = new ProbeLayer();
