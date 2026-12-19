@@ -96,12 +96,12 @@ export function meshPathStrategy(pop: Population): Strategy {
   };
 }
 
-/** One lot's ground and floor through the mesh path, as the share by which they differ from real. */
+/** One lot's ground and floor through the mesh path, as the share by which they differ from the plain path's. */
 export interface MeshPathLot {
   lotId: string;
-  /** The built ground less the real building's, over the real building's. */
+  /** The mesh path's built ground less the plain path's, over the plain path's. */
   groundOff: number;
-  /** The floor area less the real building's, over the real building's. */
+  /** The mesh path's floor area less the plain path's, over the plain path's. */
   floorOff: number;
 }
 
@@ -114,23 +114,31 @@ export interface MeshPathReading {
 const groundM2 = (columns: { rings: Parameters<typeof area>[0] }[]): number =>
   area(union(...columns.map((c) => c.rings)));
 
-/** The mesh path run, scored against the real buildings, with each lot's ground and floor off. */
+/**
+ * The mesh path run, scored against the real buildings, with each lot's ground and floor against
+ * the plain path's for the same lot (`copyStrategy`: the same tidy, no mesh). The tidy
+ * (`cleanSolids`) is not idempotent and moves a lot's areas on its own, so what the mesh loses is
+ * what the plain path keeps and the mesh path does not.
+ */
 export function meshPathRun(
   pop: Population,
   opts: { groups?: readonly number[] } = {}
 ): MeshPathReading {
   const run = runStrategy(pop, meshPathStrategy(pop), 0, opts);
-  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+  const plain = new Map(
+    runStrategy(pop, copyStrategy(pop), 0, opts).lots.map((lot) => [lot.lotId, lot.massing])
+  );
   const lots = run.lots.map((lot): MeshPathLot => {
-    const real = byId.get(lot.lotId)!.massing;
+    const reference = plain.get(lot.lotId);
     if (!lot.massing) return { lotId: lot.lotId, groundOff: -1, floorOff: -1 };
-    // a real ground or floor of zero has no share to differ by: not a number, so out
+    // no plain ground or floor to differ from has no share: not a number, so out
     const off = (own: number, wanted: number): number =>
       wanted > 0 ? (own - wanted) / wanted : NaN;
+    if (!reference) return { lotId: lot.lotId, groundOff: NaN, floorOff: NaN };
     return {
       lotId: lot.lotId,
-      groundOff: off(groundM2(lot.massing.columns), groundM2(real.columns)),
-      floorOff: off(floorAreaM2(lot.massing), floorAreaM2(real))
+      groundOff: off(groundM2(lot.massing.columns), groundM2(reference.columns)),
+      floorOff: off(floorAreaM2(lot.massing), floorAreaM2(reference))
     };
   });
   const score = scoreRun(pop, run);

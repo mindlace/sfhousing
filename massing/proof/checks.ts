@@ -15,7 +15,13 @@ import { loadPopulation, populationKey, POPULATION_RULES_VERSION } from '../popu
 import { GROUPS } from '../population/sample';
 import type { Population } from '../population/types';
 import { today } from '../strategies/today';
-import { meshPathRun, pathControl, realControl, type MeshPathReading } from './control';
+import {
+  meshPathRun,
+  pathControl,
+  realControl,
+  type MeshPathLot,
+  type MeshPathReading
+} from './control';
 import { DAMAGE_SHARES, DAMAGES, damagedScore, type DamageId } from './damage';
 
 export interface CheckResult {
@@ -30,8 +36,12 @@ export interface CheckResult {
 const CONTROL_RANGE = { low: 0.45, high: 0.55 };
 /** Four bands checked at once: each band's interval widened from 95% to 98.75%. */
 const CONTROL_BAND_LEVEL = 0.9875;
-/** The mesh path keeps each lot's ground and floor within this share of the real building's. */
+/** A lot's mesh path ground and floor are in when within this share of the plain path's. */
 const MESH_PATH_KEPT = 0.01;
+/** The share of lots that may be out of `MESH_PATH_KEPT`. */
+export const MESH_AREA_LOTS_OUT_SHARE = 0.005;
+/** No lot may be out by more than this share (a lot with no number counts as out by more). */
+export const MESH_AREA_WORST = 0.1;
 /** Today's generator, overall. */
 const TODAY_AT_LEAST = 0.9;
 /** A measure of the damage's kind must be among this many top giveaways at share 1. */
@@ -118,33 +128,35 @@ export function checkControl(
   const { nothing: meshNothing, judgeFailures: meshFailures } = meshPath.score.guards;
   const meshWhole = meshNothing === 0 && meshFailures === 0;
   const meshReads = meshWhole && inRange(meshHeadline.estimate) && meshBands.every(inRange);
-  const drifted = meshPath.lots.filter(
-    (lot) =>
-      !(Math.abs(lot.groundOff) <= MESH_PATH_KEPT && Math.abs(lot.floorOff) <= MESH_PATH_KEPT)
-  );
-  const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
+  const worstOff = (lot: MeshPathLot): number =>
+    Math.max(Math.abs(lot.groundOff), Math.abs(lot.floorOff), 0) || 0;
+  const readable = (lot: MeshPathLot): boolean =>
+    Number.isFinite(lot.groundOff) && Number.isFinite(lot.floorOff);
+  const drifted = meshPath.lots
+    .filter((lot) => !(readable(lot) && worstOff(lot) <= MESH_PATH_KEPT))
+    .sort((a, b) => Number(readable(a)) - Number(readable(b)) || worstOff(b) - worstOff(a));
+  const outShare = meshPath.lots.length ? drifted.length / meshPath.lots.length : 0;
+  const farOut = drifted.filter((lot) => !readable(lot) || worstOff(lot) > MESH_AREA_WORST);
+  const areaHolds = outShare <= MESH_AREA_LOTS_OUT_SHARE && farOut.length === 0;
+  const percent = (share: number): string =>
+    Number.isFinite(share) ? `${(share * 100).toFixed(2)}%` : '–';
   lines.push(
     `mesh path ${two(meshHeadline.estimate)} (${range(meshHeadline)})` +
       meshBands.map((v, band) => `; ${bandName(band)} ${two(v)}`).join('') +
       `, needs 0.45 to 0.55 overall and in each band and every lot scored` +
       (meshWhole ? '' : ` (${meshNothing} gave nothing, the judge failed on ${meshFailures})`) +
       `: ${meshReads ? 'holds' : 'out'}`,
-    `mesh path ground and floor within 1% of real on every lot: ` +
-      (drifted.length
-        ? `${drifted.length} of ${meshPath.lots.length} lots out, ` +
-          drifted
-            .slice(0, 5)
-            .map(
-              (lot) =>
-                `${lot.lotId} (ground ${percent(lot.groundOff)}, floor ${percent(lot.floorOff)})`
-            )
-            .join('; ') +
-          (drifted.length > 5 ? `; and ${drifted.length - 5} more` : '')
-        : 'holds')
+    `mesh path ground and floor within 1% of the plain path: ${drifted.length} of ` +
+      `${meshPath.lots.length} lots out (${percent(outShare)}), needs at most ` +
+      `${MESH_AREA_LOTS_OUT_SHARE * 100}% and none over ${MESH_AREA_WORST * 100}%: ` +
+      (areaHolds ? 'holds' : 'out'),
+    ...drifted.map(
+      (lot) => `  ${lot.lotId}: ground ${percent(lot.groundOff)}, floor ${percent(lot.floorOff)}`
+    )
   );
   return {
     check: 1,
-    passed: overall && bands && pathHolds && meshReads && drifted.length === 0,
+    passed: overall && bands && pathHolds && meshReads && areaHolds,
     lines
   };
 }

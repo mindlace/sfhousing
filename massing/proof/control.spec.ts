@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Interval } from '../judge/bootstrap';
+import { floorAreaM2 } from '../geom/massing';
 import { foldsFor, runStrategy } from '../judge/run';
 import type { StrategyScore } from '../judge/score';
 import { CannotRun } from '../lib/cannot-run';
-import { syntheticPopulation } from '../test/fixtures';
+import { rect, syntheticPopulation } from '../test/fixtures';
 import {
   BAND_NAMES,
   meshPathControl,
   meshPathRun,
   meshPathStrategy,
+  copyStrategy,
   PIECES_STAGE_MESSAGE,
   ROUND_TRIP_BAR,
   roundTripGate,
@@ -101,7 +103,7 @@ describe('roundTripStrategy', () => {
 describe('the mesh path control', () => {
   const pop = syntheticPopulation();
 
-  it('sends real solids to a mesh and back, within 1% of real on every lot', () => {
+  it('sends real solids to a mesh and back, within 1% of the plain path on every lot', () => {
     const reading = meshPathRun(pop);
     expect(meshPathControl(pop).strategy).toBe('real through a mesh');
     expect(reading.lots).toHaveLength(300);
@@ -127,5 +129,35 @@ describe('the mesh path control', () => {
     const reading = meshPathRun(empty, { groups: [0] });
     for (const lot of reading.lots)
       expect(Math.abs(lot.floorOff) <= 0.01 && Math.abs(lot.groundOff) <= 0.01).toBe(false);
+  }, 60_000);
+
+  it('measures a lot against the plain path, not the real building before its tidy', () => {
+    // a 3 m2 step beside the main block: the tidy changes it, the plain and mesh paths alike
+    const stepped = {
+      ...pop,
+      buildings: pop.buildings.map((b) =>
+        b.id === foldsFor(pop)[0].hidden[0].id
+          ? {
+              ...b,
+              massing: {
+                columns: [
+                  { rings: [b.massing.columns[0].rings[0]], topM: b.massing.columns[0].topM },
+                  { rings: [rect(-3, 0, 0, 1)], topM: 3.1 }
+                ]
+              }
+            }
+          : b
+      )
+    };
+    const first = stepped.buildings.find((b) => b.id === foldsFor(pop)[0].hidden[0].id)!;
+    const reading = meshPathRun(stepped, { groups: [0] });
+    const lot = reading.lots.find((l) => l.lotId === first.id)!;
+    const plain = runStrategy(stepped, copyStrategy(stepped), 0, { groups: [0] }).lots.find(
+      (l) => l.lotId === first.id
+    )!;
+    const realFloor = floorAreaM2(first.massing);
+    // the plain path moved the floor off the real building's, and the mesh path did not move it more
+    expect(Math.abs(floorAreaM2(plain.massing!) - realFloor) / realFloor).toBeGreaterThan(1e-6);
+    expect(Math.abs(lot.floorOff)).toBeLessThan(0.01);
   }, 60_000);
 });

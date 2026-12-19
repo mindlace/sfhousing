@@ -153,6 +153,59 @@ describe('the proof checks', () => {
     expect(checkControl(control, scoreWith({}), fairMesh()).lines.join('\n')).toMatch(/mesh path/);
   });
 
+  /** A reading of `total` lots, the first ones out by the given ground and floor shares. */
+  const readingWith = (total: number, out: [number, number][]): MeshPathReading => ({
+    score: scoreWith({}),
+    lots: Array.from({ length: total }, (_unused, k) => ({
+      lotId: `L${String(k).padStart(4, '0')}`,
+      groundOff: out[k]?.[0] ?? 0,
+      floorOff: out[k]?.[1] ?? 0
+    }))
+  });
+
+  it('passes check 1 with 0.4% of lots out of 1%, printing each of them, most out first', () => {
+    const outs: [number, number][] = [
+      [0, 0.02],
+      [0.05, 0],
+      [0, -0.03],
+      [0.015, 0.015]
+    ];
+    const result = checkControl(
+      scoreWith({ headline: 0.5 }),
+      scoreWith({}),
+      readingWith(1000, outs)
+    );
+    expect(result.passed).toBe(true);
+    const text = result.lines.join('\n');
+    expect(text).toContain(
+      'mesh path ground and floor within 1% of the plain path: 4 of 1000 lots out (0.40%), ' +
+        'needs at most 0.5% and none over 10%: holds'
+    );
+    const named = [...text.matchAll(/L\d{4}/g)].map((m) => m[0]);
+    expect(named).toEqual(['L0001', 'L0002', 'L0000', 'L0003']);
+  });
+
+  it('fails check 1 with 0.6% of lots out of 1%', () => {
+    const outs: [number, number][] = Array.from({ length: 6 }, () => [0, 0.02]);
+    const result = checkControl(
+      scoreWith({ headline: 0.5 }),
+      scoreWith({}),
+      readingWith(1000, outs)
+    );
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toContain('6 of 1000 lots out (0.60%)');
+  });
+
+  it('fails check 1 when one lot is out by 11%, even among thousands', () => {
+    const result = checkControl(
+      scoreWith({ headline: 0.5 }),
+      scoreWith({}),
+      readingWith(4448, [[0, 0.11]])
+    );
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toContain('L0000');
+  });
+
   it('fails check 1 when a lot’s ground or floor is not a number', () => {
     const off = fairMesh();
     off.lots = [{ lotId: 'L0007', groundOff: NaN, floorOff: 0 }];
