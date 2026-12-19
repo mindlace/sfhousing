@@ -1,8 +1,11 @@
 import { cleanSolids, columnsToSolids } from '../geom/clean';
+import { floorAreaM2 } from '../geom/massing';
+import { area, union } from '../geom/rings';
 import { measureReal } from '../judge/fitted';
 import type { JudgeRow } from '../judge/forest';
 import { foldsFor, runStrategy } from '../judge/run';
 import { sameGroups, scoreRows, scoreRun, type StrategyScore } from '../judge/score';
+import { meshOfPrisms, toModelSpace } from '../mesh/make';
 import { buildLayout, prismsToSolids, volumeColumns } from '../layout/build';
 import { layoutOf, sidesOfSource } from '../layout/read';
 import { CannotRun } from '../lib/cannot-run';
@@ -62,6 +65,82 @@ export function copyStrategy(pop: Population): Strategy {
 export function pathControl(pop: Population): StrategyScore {
   const score = scoreRun(pop, runStrategy(pop, copyStrategy(pop), 0));
   return { ...score, strategy: 'real through the path' };
+}
+
+/**
+ * Each hidden building's real solids made a mesh in model space, as a mesh strategy would give
+ * it, and sent down the run's mesh path (flattened back to solids, tidied, made a height field).
+ * Its source is the hidden building itself, outside the library by design, so it is never
+ * registered.
+ */
+export function meshPathStrategy(pop: Population): Strategy {
+  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+  return {
+    id: 'mesh-path',
+    version: 1,
+    name: 'The real building through a mesh and back',
+    run: ({ lot }) => {
+      const b = byId.get(lot.id);
+      if (!b) return null;
+      const solids = cleanSolids(columnsToSolids(b.massing), lot.rings);
+      const mesh = meshOfPrisms(
+        solids.map((solid, partIndex) => ({
+          rings: [solid.ring],
+          bottomM: solid.bottomM,
+          topM: solid.topM,
+          partIndex
+        }))
+      );
+      return { solids: [], sources: [b.id], mesh: toModelSpace(mesh, lot) };
+    }
+  };
+}
+
+/** One lot's ground and floor through the mesh path, as the share by which they differ from real. */
+export interface MeshPathLot {
+  lotId: string;
+  /** The built ground less the real building's, over the real building's. */
+  groundOff: number;
+  /** The floor area less the real building's, over the real building's. */
+  floorOff: number;
+}
+
+/** The mesh path control's score and how far each lot's ground and floor moved. */
+export interface MeshPathReading {
+  score: StrategyScore;
+  lots: MeshPathLot[];
+}
+
+const groundM2 = (columns: { rings: Parameters<typeof area>[0] }[]): number =>
+  area(union(...columns.map((c) => c.rings)));
+
+/** The mesh path run, scored against the real buildings, with each lot's ground and floor off. */
+export function meshPathRun(
+  pop: Population,
+  opts: { groups?: readonly number[] } = {}
+): MeshPathReading {
+  const run = runStrategy(pop, meshPathStrategy(pop), 0, opts);
+  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+  const lots = run.lots.map((lot): MeshPathLot => {
+    const real = byId.get(lot.lotId)!.massing;
+    if (!lot.massing) return { lotId: lot.lotId, groundOff: -1, floorOff: -1 };
+    const off = (own: number, wanted: number): number => (own - wanted) / wanted;
+    return {
+      lotId: lot.lotId,
+      groundOff: off(groundM2(lot.massing.columns), groundM2(real.columns)),
+      floorOff: off(floorAreaM2(lot.massing), floorAreaM2(real))
+    };
+  });
+  const score = scoreRun(pop, run);
+  return { score: { ...score, strategy: 'real through a mesh' }, lots };
+}
+
+/** The mesh path control: real solids to a mesh and back, scored against the real buildings. */
+export function meshPathControl(
+  pop: Population,
+  opts: { groups?: readonly number[] } = {}
+): StrategyScore {
+  return meshPathRun(pop, opts).score;
 }
 
 /** Why the pieces stage cannot run. */

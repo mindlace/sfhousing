@@ -20,7 +20,7 @@ import { makeSpotSheet } from '../pairs/spot';
 import { newestFinishedPicks } from '../pairs/sets';
 import { openPicks } from '../pairs/server';
 import { pairsFixture, scoresOf } from '../pairs/test-runs';
-import { copyStrategy, pathControl, realControl } from './control';
+import { copyStrategy, pathControl, realControl, type MeshPathReading } from './control';
 import { STRATEGIES } from '../strategies/registry';
 import { DAMAGES, type DamageId } from './damage';
 
@@ -89,16 +89,22 @@ function scoreWith(over: {
   };
 }
 
+/** A mesh path reading whose every lot is exact. */
+const fairMesh = (score: StrategyScore = scoreWith({})): MeshPathReading => ({
+  score,
+  lots: [{ lotId: 'L0001', groundOff: 0, floorOff: 0 }]
+});
+
 describe('the proof checks', () => {
   it("passes check 1 only when the overall score is 0.45 to 0.55 and every band's 98.75% interval holds 0.5", () => {
     const path = scoreWith({});
-    expect(checkControl(scoreWith({ headline: 0.5 }), path).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.45 }), path).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.55 }), path).passed).toBe(true);
-    expect(checkControl(scoreWith({ headline: 0.449 }), path).passed).toBe(false);
-    expect(checkControl(scoreWith({ headline: 0.551 }), path).passed).toBe(false);
+    expect(checkControl(scoreWith({ headline: 0.5 }), path, fairMesh()).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.45 }), path, fairMesh()).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.55 }), path, fairMesh()).passed).toBe(true);
+    expect(checkControl(scoreWith({ headline: 0.449 }), path, fairMesh()).passed).toBe(false);
+    expect(checkControl(scoreWith({ headline: 0.551 }), path, fairMesh()).passed).toBe(false);
     // the headline holds, but one band tells every pair apart
-    const banded = checkControl(scoreWith({ headline: 0.5, separated: [2] }), path);
+    const banded = checkControl(scoreWith({ headline: 0.5, separated: [2] }), path, fairMesh());
     expect(banded.passed).toBe(false);
     expect(banded.check).toBe(1);
     expect(banded.lines.join('\n')).toMatch(/98\.75%/);
@@ -106,15 +112,15 @@ describe('the proof checks', () => {
 
   it('passes check 1 only when the path control reads 0.45 to 0.55 overall and in each band', () => {
     const control = scoreWith({ headline: 0.5 });
-    const fair = checkControl(control, scoreWith({ headline: 0.5 }));
+    const fair = checkControl(control, scoreWith({ headline: 0.5 }), fairMesh());
     expect(fair.passed).toBe(true);
     expect(fair.lines.join('\n')).toMatch(/path/);
-    expect(checkControl(control, scoreWith({ headline: 0.56 })).passed).toBe(false);
-    expect(checkControl(control, scoreWith({ headline: 0.44 })).passed).toBe(false);
+    expect(checkControl(control, scoreWith({ headline: 0.56 }), fairMesh()).passed).toBe(false);
+    expect(checkControl(control, scoreWith({ headline: 0.44 }), fairMesh()).passed).toBe(false);
     // the overall holds, one band gives the copies away
     const band = scoreWith({ headline: 0.5 });
     band.tellingApart.byBand[3] = at(0.57);
-    const out = checkControl(control, band);
+    const out = checkControl(control, band, fairMesh());
     expect(out.passed).toBe(false);
     expect(out.lines.join('\n')).toMatch(/path.*10,000 m² or more 0\.57/s);
   });
@@ -125,10 +131,36 @@ describe('the proof checks', () => {
     empty.guards = { ...emptyGuards(), nothing: 1 };
     const failed = scoreWith({ headline: 0.5 });
     failed.guards = { ...emptyGuards(), invalid: 1, judgeFailures: 1 };
-    const one = checkControl(control, empty);
+    const one = checkControl(control, empty, fairMesh());
     expect(one.passed).toBe(false);
     expect(one.lines.join('\n')).toMatch(/1 gave nothing/);
-    expect(checkControl(control, failed).passed).toBe(false);
+    expect(checkControl(control, failed, fairMesh()).passed).toBe(false);
+  });
+
+  it('fails check 1 when the mesh path keeps 2% too much floor on a lot, naming it', () => {
+    const control = scoreWith({ headline: 0.5 });
+    const off = fairMesh();
+    off.lots = [
+      { lotId: 'L0001', groundOff: 0, floorOff: 0.004 },
+      { lotId: 'L0099', groundOff: 0, floorOff: -0.02 }
+    ];
+    const result = checkControl(control, scoreWith({}), off);
+    expect(result.passed).toBe(false);
+    expect(result.lines.join('\n')).toMatch(/mesh path.*L0099/s);
+    expect(result.lines.join('\n')).not.toMatch(/L0001/);
+    off.lots = [{ lotId: 'L0005', groundOff: 0.02, floorOff: 0 }];
+    expect(checkControl(control, scoreWith({}), off).passed).toBe(false);
+    expect(checkControl(control, scoreWith({}), fairMesh()).lines.join('\n')).toMatch(/mesh path/);
+  });
+
+  it('fails check 1 when the mesh path reads outside 0.45 to 0.55 or dropped a lot', () => {
+    const control = scoreWith({ headline: 0.5 });
+    expect(
+      checkControl(control, scoreWith({}), fairMesh(scoreWith({ headline: 0.58 }))).passed
+    ).toBe(false);
+    const dropped = scoreWith({ headline: 0.5 });
+    dropped.guards = { ...emptyGuards(), nothing: 2 };
+    expect(checkControl(control, scoreWith({}), fairMesh(dropped)).passed).toBe(false);
   });
 
   it('passes check 2 at 0.90 and fails at 0.89', () => {

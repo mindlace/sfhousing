@@ -1,7 +1,14 @@
 import { ERAS, type Population } from '../population/types';
 import { blockInterval, type Interval } from './bootstrap';
 import type { JudgeRow } from './forest';
-import { compare, LARGER_BANDS, meanOfBands, sameGroups, type StrategyScore } from './score';
+import {
+  compare,
+  HEAVY_TRIANGLES,
+  LARGER_BANDS,
+  meanOfBands,
+  sameGroups,
+  type StrategyScore
+} from './score';
 
 /** A band resting on fewer pairs than this is marked wide. */
 const FEW_PAIRS = 100;
@@ -231,6 +238,15 @@ export function reportMarkdown(
         `Invalid lots of ${score.strategy} by reason: ` +
           reasons.map(([reason, n]) => `${reason} ${count(n)}`).join('; ') +
           '.',
+        ''
+      );
+  }
+  for (const score of scores) {
+    const t = score.guards.triangles;
+    if (t)
+      lines.push(
+        `Triangles of ${score.strategy}: median ${count(t.median)}, most ${count(t.max)}, ` +
+          `${count(t.heavy)} over ${count(HEAVY_TRIANGLES)}.`,
         ''
       );
   }

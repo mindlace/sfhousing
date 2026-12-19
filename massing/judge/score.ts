@@ -63,7 +63,15 @@ export interface Guards {
   realStaircases: number;
   medianMs: number;
   slowestMs: number;
+  /**
+   * The triangles of the meshes strategies gave, over the lots that gave one; null when none
+   * did. `heavy` counts buildings over `HEAVY_TRIANGLES`, a load the map must be asked to draw.
+   */
+  triangles: { median: number; max: number; heavy: number } | null;
 }
+
+/** Counted, not failed: a mesh over this many triangles is heavy for the map to draw. */
+export const HEAVY_TRIANGLES = 5000;
 
 export interface StrategyScore {
   strategy: string;
@@ -169,7 +177,8 @@ export function emptyGuards(): Guards {
     staircases: 0,
     realStaircases: 0,
     medianMs: 0,
-    slowestMs: 0
+    slowestMs: 0,
+    triangles: null
   };
 }
 
@@ -475,6 +484,13 @@ export function scoreRun(pop: Population, run: StrategyRun): StrategyScore {
   const times = run.lots.map((lot) => lot.ms);
   guards.medianMs = times.length ? median(times) : 0;
   guards.slowestMs = times.length ? Math.max(...times) : 0;
+  const triangles = run.lots.flatMap((lot) => (lot.triangles == null ? [] : [lot.triangles]));
+  if (triangles.length)
+    guards.triangles = {
+      median: median(triangles),
+      max: Math.max(...triangles),
+      heavy: triangles.filter((n) => n > HEAVY_TRIANGLES).length
+    };
   return scoreRows(pop, rows, { strategy: run.strategy, guards });
 }
 

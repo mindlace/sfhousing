@@ -1,5 +1,6 @@
 import type { Solid } from '../geom/massing';
 import type { Library } from '../judge/library';
+import type { ModelMesh } from '../mesh/types';
 import type { Lot } from '../population/types';
 
 export type StrategyId =
@@ -22,6 +23,10 @@ export interface StrategyOutput {
   solids: Solid[];
   /** Library ids it drew on; any outside `library.ids` makes the lot invalid. */
   sources: string[];
+  /** Model space at the lot's label point; when given, solids is [] and the run judges meshSolids. */
+  mesh?: ModelMesh;
+  /** What the strategy chose, kept beside the lot's run; the judge never reads it. */
+  description?: unknown;
 }
 
 export interface Strategy {

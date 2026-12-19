@@ -15,7 +15,7 @@ import { loadPopulation, populationKey, POPULATION_RULES_VERSION } from '../popu
 import { GROUPS } from '../population/sample';
 import type { Population } from '../population/types';
 import { today } from '../strategies/today';
-import { pathControl, realControl } from './control';
+import { meshPathRun, pathControl, realControl, type MeshPathReading } from './control';
 import { DAMAGE_SHARES, DAMAGES, damagedScore, type DamageId } from './damage';
 
 export interface CheckResult {
@@ -30,6 +30,8 @@ export interface CheckResult {
 const CONTROL_RANGE = { low: 0.45, high: 0.55 };
 /** Four bands checked at once: each band's interval widened from 95% to 98.75%. */
 const CONTROL_BAND_LEVEL = 0.9875;
+/** The mesh path keeps each lot's ground and floor within this share of the real building's. */
+const MESH_PATH_KEPT = 0.01;
 /** Today's generator, overall. */
 const TODAY_AT_LEAST = 0.9;
 /** A measure of the damage's kind must be among this many top giveaways at share 1. */
@@ -71,9 +73,15 @@ const inRange = (value: number): boolean =>
 /**
  * Check 1, two controls. Real against real reads 0.45 to 0.55 overall and each band's 98.75%
  * interval holds 0.50. The path control, the real buildings' copies sent down the path every
- * strategy takes, reads 0.45 to 0.55 overall and in each band.
+ * strategy takes, reads 0.45 to 0.55 overall and in each band. The mesh path control, the same
+ * copies made a mesh and flattened back, reads the same and keeps every lot's ground and floor
+ * within 1% of the real building's.
  */
-export function checkControl(control: StrategyScore, path: StrategyScore): CheckResult {
+export function checkControl(
+  control: StrategyScore,
+  path: StrategyScore,
+  meshPath: MeshPathReading
+): CheckResult {
   const headline = control.tellingApart.headline.estimate;
   const overall = inRange(headline);
   const lines = [
@@ -105,7 +113,39 @@ export function checkControl(control: StrategyScore, path: StrategyScore): Check
       (whole ? '' : ` (${nothing} gave nothing, the judge failed on ${judgeFailures})`) +
       `: ${pathHolds ? 'holds' : 'out'}`
   );
-  return { check: 1, passed: overall && bands && pathHolds, lines };
+  const meshHeadline = meshPath.score.tellingApart.headline;
+  const meshBands = meshPath.score.tellingApart.byBand.map((b) => b.estimate);
+  const { nothing: meshNothing, judgeFailures: meshFailures } = meshPath.score.guards;
+  const meshWhole = meshNothing === 0 && meshFailures === 0;
+  const meshReads = meshWhole && inRange(meshHeadline.estimate) && meshBands.every(inRange);
+  const drifted = meshPath.lots.filter(
+    (lot) => Math.abs(lot.groundOff) > MESH_PATH_KEPT || Math.abs(lot.floorOff) > MESH_PATH_KEPT
+  );
+  const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
+  lines.push(
+    `mesh path ${two(meshHeadline.estimate)} (${range(meshHeadline)})` +
+      meshBands.map((v, band) => `; ${bandName(band)} ${two(v)}`).join('') +
+      `, needs 0.45 to 0.55 overall and in each band and every lot scored` +
+      (meshWhole ? '' : ` (${meshNothing} gave nothing, the judge failed on ${meshFailures})`) +
+      `: ${meshReads ? 'holds' : 'out'}`,
+    `mesh path ground and floor within 1% of real on every lot: ` +
+      (drifted.length
+        ? `${drifted.length} of ${meshPath.lots.length} lots out, ` +
+          drifted
+            .slice(0, 5)
+            .map(
+              (lot) =>
+                `${lot.lotId} (ground ${percent(lot.groundOff)}, floor ${percent(lot.floorOff)})`
+            )
+            .join('; ') +
+          (drifted.length > 5 ? `; and ${drifted.length - 5} more` : '')
+        : 'holds')
+  );
+  return {
+    check: 1,
+    passed: overall && bands && pathHolds && meshReads && drifted.length === 0,
+    lines
+  };
 }
 
 /** Check 2: today's generator is told apart at 0.90 or more overall. */
@@ -283,7 +323,7 @@ export async function proofCommand(opts: {
     const started = performance.now();
     const result =
       check === 1
-        ? checkControl(realControl(pop!), pathControl(pop!))
+        ? checkControl(realControl(pop!), pathControl(pop!), meshPathRun(pop!))
         : check === 2
           ? checkToday(scoreRun(pop!, runStrategy(pop!, today, PROOF_SEED)))
           : check === 3

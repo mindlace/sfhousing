@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { STORY_M } from '../geom/massing';
+import { meshOfPrisms, toModelSpace, triangleCount } from '../mesh/make';
+import { meshSolids } from '../mesh/flatten';
+import { STRATEGIES } from '../strategies/registry';
+import type { Strategy } from '../strategies/types';
+import { sampleWithCopies, syntheticPopulation } from '../test/fixtures';
+import { solidsToMassing, simplifyToDetail } from '../geom/massing';
+import { homesWanted } from './fitted';
+import { foldsFor, runStrategy } from './run';
+import { reportMarkdown } from './report';
+import { HEAVY_TRIANGLES, scoreRun } from './score';
+import { fnv1a32 } from '../../src/lib/generator/seed';
+
+const pop = syntheticPopulation();
+
+/** A box on the lot's outline as a mesh in model space, with a description. */
+const boxMesh: Strategy = {
+  id: 'box-mesh',
+  name: 'box-mesh',
+  version: 1,
+  run: ({ lot }) => ({
+    solids: [],
+    sources: [],
+    mesh: toModelSpace(
+      meshOfPrisms([{ rings: [lot.outer], bottomM: 0, topM: 3 * STORY_M, partIndex: 0 }]),
+      lot
+    ),
+    description: { lot: lot.id }
+  })
+};
+
+describe('a strategy that returns a mesh', () => {
+  it('is judged on the mesh flattened, with its triangles and description kept and no mesh', () => {
+    const run = runStrategy(pop, boxMesh, 0, { groups: [0] });
+    const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+    expect(run.lots.length).toBeGreaterThan(0);
+    for (const lot of run.lots) {
+      const b = byId.get(lot.lotId)!;
+      const mesh = boxMesh.run({
+        lot: b.lot,
+        homes: lot.homes,
+        seed: 0,
+        library: foldsFor(pop)[0].library
+      })!.mesh!;
+      expect(lot.error, lot.lotId).toBeNull();
+      expect(lot.invalidReason, lot.lotId).toBeNull();
+      expect(lot.output!.solids).toEqual(meshSolids(mesh, b.lot));
+      expect(lot.output!.solids.length).toBeGreaterThan(0);
+      expect(lot.triangles).toBe(triangleCount(mesh));
+      expect(lot.description).toEqual({ lot: lot.lotId });
+      expect(lot.massing).not.toBeNull();
+    }
+    const text = JSON.stringify(run);
+    expect(text).not.toContain('positions');
+    expect(text).not.toContain('"mesh"');
+  });
+
+  it('counts a mesh that flattens to nothing as nothing, keeping its triangles', () => {
+    const empty: Strategy = {
+      id: 'empty-mesh',
+      name: 'empty-mesh',
+      version: 1,
+      run: () => ({
+        solids: [],
+        sources: [],
+        mesh: {
+          positions: new Float32Array(),
+          normals: new Float32Array(),
+          indices: new Uint16Array()
+        }
+      })
+    };
+    const run = runStrategy(pop, empty, 0, { groups: [0] });
+    expect(run.lots.every((lot) => lot.output === null && lot.triangles === 0)).toBe(true);
+  });
+
+  it('leaves a strategy with no mesh with null triangles and description', () => {
+    const plain: Strategy = {
+      id: 'plain',
+      name: 'plain',
+      version: 1,
+      run: ({ lot }) => ({
+        solids: [{ ring: lot.outer, bottomM: 0, topM: STORY_M, stories: 1 }],
+        sources: []
+      })
+    };
+    const run = runStrategy(pop, plain, 0, { groups: [0] });
+    expect(run.lots.every((l) => l.triangles === null && l.description === null)).toBe(true);
+    expect(scoreRun(pop, { ...run, groups: [0] }).guards.triangles).toBeNull();
+  });
+});
+
+describe('the triangle guard', () => {
+  it('reports the median, the most and the buildings over 5,000', () => {
+    const run = runStrategy(pop, boxMesh, 0, { groups: [0] });
+    const counts = [100, 200, 300, 5000, 5001, 9000];
+    const lots = run.lots.map((lot, k) => ({ ...lot, triangles: counts[k % counts.length] }));
+    const guards = scoreRun(pop, { ...run, lots }).guards;
+    const all = lots.map((l) => l.triangles).sort((a, b) => a - b);
+    expect(HEAVY_TRIANGLES).toBe(5000);
+    expect(guards.triangles).toEqual({
+      median:
+        all.length % 2
+          ? all[(all.length - 1) / 2]
+          : (all[all.length / 2 - 1] + all[all.length / 2]) / 2,
+      max: 9000,
+      heavy: lots.filter((l) => l.triangles > 5000).length
+    });
+  });
+
+  it('prints a triangles line in the report only when a strategy gave meshes', () => {
+    const meshed = scoreRun(pop, runStrategy(pop, boxMesh, 0, { groups: [0] }));
+    const plain = {
+      ...meshed,
+      strategy: 'no-mesh',
+      guards: { ...meshed.guards, triangles: null }
+    };
+    expect(reportMarkdown([plain], pop)).not.toMatch(/triangles/i);
+    const report = reportMarkdown([meshed], pop);
+    expect(report).toMatch(/Triangles of box-mesh: median \d+, most \d+, \d+ over 5,000\./);
+  });
+});
+
+describe('the path for a strategy that returns no mesh', () => {
+  it.each(STRATEGIES.map((s) => [s.id, s] as const))(
+    'keeps %s output and massing as solidsToMassing made them',
+    (_id, strategy) => {
+      const samples = sampleWithCopies();
+      const run = runStrategy(samples, strategy, 0, { groups: [0, 1, 2, 3, 4] });
+      const fold = foldsFor(samples);
+      let read = 0;
+      for (const f of fold)
+        for (const b of f.hidden.slice(0, 3)) {
+          const lot = run.lots.find((l) => l.lotId === b.id)!;
+          const homes = homesWanted(b, f.library.floorPerHome);
+          const direct = strategy.run({
+            lot: b.lot,
+            homes,
+            seed: (fnv1a32(b.id) ^ 0) >>> 0,
+            library: f.library
+          });
+          expect(lot.triangles).toBeNull();
+          expect(lot.description).toBeNull();
+          if (!direct || !direct.solids.length) {
+            expect(lot.output).toBeNull();
+            continue;
+          }
+          expect(lot.output).toEqual(direct);
+          expect(lot.massing).toEqual(simplifyToDetail(solidsToMassing(direct.solids)));
+          read++;
+        }
+      expect(read).toBeGreaterThan(0);
+    },
+    120_000
+  );
+});

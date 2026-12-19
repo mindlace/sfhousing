@@ -63,7 +63,9 @@ export function syntheticRuns(pop: Population, ids: string[] = STRATEGY_IDS): St
         error: null,
         invalidReason: null,
         ms: 1,
-        massing
+        massing,
+        triangles: null,
+        description: null
       };
     })
   }));

@@ -6,6 +6,9 @@ import { CannotRun } from '../lib/cannot-run';
 import { syntheticPopulation } from '../test/fixtures';
 import {
   BAND_NAMES,
+  meshPathControl,
+  meshPathRun,
+  meshPathStrategy,
   PIECES_STAGE_MESSAGE,
   ROUND_TRIP_BAR,
   roundTripGate,
@@ -93,4 +96,26 @@ describe('roundTripStrategy', () => {
     expect(() => roundTripStrategy(pop, 'pieces')).toThrow(CannotRun);
     expect(() => roundTripStrategy(pop, 'pieces')).toThrow(/Task 35/);
   });
+});
+
+describe('the mesh path control', () => {
+  const pop = syntheticPopulation();
+
+  it('sends real solids to a mesh and back, within 1% of real on every lot', () => {
+    const reading = meshPathRun(pop);
+    expect(meshPathControl(pop).strategy).toBe('real through a mesh');
+    expect(reading.lots).toHaveLength(300);
+    for (const lot of reading.lots) {
+      expect(Math.abs(lot.groundOff), lot.lotId).toBeLessThan(0.01);
+      expect(Math.abs(lot.floorOff), lot.lotId).toBeLessThan(0.01);
+    }
+    expect(reading.score.guards.nothing).toBe(0);
+    expect(reading.score.guards.triangles!.median).toBeGreaterThan(0);
+    expect(meshPathStrategy(pop).run).toBeTypeOf('function');
+  }, 120_000);
+
+  it('reads one group when asked', () => {
+    expect(meshPathControl(pop, { groups: [0] }).rows.length).toBeLessThan(600);
+    expect(meshPathControl(pop, { groups: [0] }).groups).toEqual([0]);
+  }, 60_000);
 });
