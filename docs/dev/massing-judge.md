@@ -683,6 +683,18 @@ A strategy may give `StrategyOutput.mesh` (model space at the lot's label point)
 
 `writeGlb(mesh)` (`mesh/glb.ts`) writes one mesh, one primitive (POSITION, NORMAL and indices, 16-bit or 32-bit as the mesh has them), as a glb that `readGlb` (`src/lib/map/mesh/glb.ts`) reads back to the same positions (to float32), normals and indices. The mesh is z up and glTF y up, so a point is written `(x, z, -y)`, which `readGlb` turns back. `writeModels(dir, [{ lot, mesh }])` (`mesh/models.ts`) writes `<dir>/<lot>.glb` for each and `<dir>/models.json` (lot id, absolute file, anchor, triangles), and returns the lines to paste in the browser's console on `npm run dev` (the dev model hook, mesh-lots.md): a camera line, `__sfhMap.map.jumpTo({ center: [lng, lat], zoom: 18, pitch: 60 })`, then `__sfhMap.models.assign('<lot>', '/@fs<abs file>', { anchor: [lng, lat], bearingDeg: 0, scale: 1 })` for each lot. The anchor is the lot's label point (`labelLngLat`), the origin of model space. `mesh` on the command line makes the meshes (`meshOfLot`) and writes them to `scratch/massing-models/<way>/`; `scratch/` is not committed. Only a spec may read the map's `glb.ts` (`boundary.spec.ts`).
 
+### Proved and looked at
+
+`npx tsx massing/cli.ts proof --checks 1` at `53f367c32`, 2026-12-19, 3 min 50 s: check 1 passed. Copies 0.51; path 0.50; mesh path 0.50 overall and 0.50, 0.50, 0.50 and 0.51 by band, every lot scored. Mesh path ground and floor within 1% of the real solids tidied twice: 10 of 4,448 lots out (0.22%, the bar is 0.5% and none over 10%), all floor only, +1.01% to +5.89% (4207045, 3779175, 3983037, 3585132, 4207043, 0453013A, 0735093, 2719B009, 1549058, 4094081): the hairline strips above.
+
+Looked at in the map on 2026-12-19 (`npm run dev` on port 5173, dataset `2026-12-04-fd00b53d`, `mesh copy 0129017 7546102 1128001 3737042`, each assigned with `__sfhMap.models.assign` at its label point, bearing 0, scale 1):
+
+- Vite refuses `/@fs/…/scratch/massing-models/…` (403), so the files are served from `static/massing-models/` (ignored by git; copy the folder `mesh` writes there) at `/massing-models/<mode>/<lot>.glb`. The paste lines `mesh` prints still name `/@fs`: change the path by hand until the command writes there.
+- 0129017 (880 Vallejo Street, 72 triangles): the copy cannot be told from the tile's building at bearing 0; turned to bearing 30 it turns in place, so it stands on its lot, the right way round, at the right height.
+- 7546102 (Glen Park, the curved rows; 6,614 triangles, 66 pinched edges, over the heavy line): stands on the lot along the curve; smoother than the tile's buildings, whose roofs step house by house, because a copy is the plain form.
+- 1128001 (Western Addition, 1,184 triangles) and 3737042 (South Beach tower, 3,342 triangles): no difference to the eye from the tile's buildings.
+- Nothing flickered. Assigning a lot again with another scale and no `remove` between left the picture as it was; `remove` then `assign` took the new placement.
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.
