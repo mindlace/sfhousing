@@ -279,7 +279,13 @@ export class SimBuildings {
         slotRows: new Uint32Array(slots),
         deferred: new Map(),
         commits: new Set(),
-        parcels: new Set(cell.parcelIds)
+        // The lots the swap changes: the new pack's, the live mesh's (projects it drops stay drawn
+        // until the swap) and the replaced op's.
+        parcels: new Set([
+          ...cell.parcelIds,
+          ...(entry.live?.parcels ?? []),
+          ...(superseded?.parcels ?? [])
+        ])
       };
       entry.op = op;
       this.#queue.push(op);
@@ -374,7 +380,11 @@ export class SimBuildings {
           c.slotCohort[s] as 0 | 1
         );
         const d = entry.op?.deferred.get(p);
-        if (d) d.dates.constructionTypicalDays = days;
+        // A deferred shape's row changes with its swap (ruling B1); the live mesh keeps the old.
+        if (d) {
+          d.dates.constructionTypicalDays = days;
+          continue;
+        }
         const row = this.#rows.rowOf(p);
         if (row !== undefined) this.#rows.setTypicalDays(row, days);
       }

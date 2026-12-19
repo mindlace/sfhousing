@@ -319,6 +319,71 @@ describe('SimBuildings: timeline cells', () => {
     expect(lotDays.clearedAt(p, 1)).toBe(true);
   });
 
+  it('a restore for a lot only the live mesh holds waits for the swap', () => {
+    const { sim, port, answer, lotDays } = setup();
+    const p = SLOT.e.parcelId;
+    sim.setHides({ replace: [{ parcelId: p, day: 0 }] });
+    expect(lotDays.clearedAt(p, 1)).toBe(true);
+    sim.setTimelineCell(cellA(), timelineLookups);
+    answer(port.cells()[0]);
+    sim.takeSwaps(Infinity);
+    // The re-mesh drops (e) and its lot: the old mesh still draws (e) until the swap.
+    const a = cellA();
+    const e = slotOf(a, SLOT.e.projectId);
+    a.parcelIds[e] = SLOT.a.parcelId;
+    a.slotProjectIds[e] = 'fx-moved';
+    sim.setTimelineCell(a, timelineLookups);
+    sim.setHides({ add: [], restore: [p] });
+    expect(lotDays.clearedAt(p, 1)).toBe(true);
+    answer(port.cells()[1]);
+    sim.takeSwaps(Infinity);
+    expect(lotDays.clearedAt(p, 1)).toBe(false);
+  });
+
+  it("clearTimeline then a set keeps the old cell's lots hidden until the swap", () => {
+    const { sim, port, answer, lotDays } = setup();
+    const p = SLOT.f.parcelId; // tl-B's only
+    sim.setTimelineCell(cellB(), timelineLookups);
+    sim.setHides({ replace: [{ parcelId: p, day: 0 }] });
+    answer(port.cells()[0]);
+    sim.takeSwaps(Infinity);
+    expect(lotDays.clearedAt(p, 1)).toBe(true);
+    sim.clearTimeline();
+    // A snapshot that no longer holds (f): its cell comes back without (f)'s lot.
+    const b = cellB();
+    const f = slotOf(b, SLOT.f.projectId);
+    b.parcelIds[f] = SLOT.g.parcelId;
+    b.slotProjectIds[f] = 'fx-moved';
+    sim.setTimelineCell(b, timelineLookups);
+    sim.setHides({ replace: [] });
+    expect(lotDays.clearedAt(p, 1)).toBe(true);
+    answer(port.cells()[1]);
+    sim.takeSwaps(Infinity);
+    expect(lotDays.clearedAt(p, 1)).toBe(false);
+  });
+
+  it('setLookups leaves the live row of a deferred shape until its swap', () => {
+    const { sim, port, answer, rows } = setup();
+    sim.setTimelineCell(cellA(), timelineLookups);
+    answer(port.cells()[0]);
+    sim.takeSwaps(Infinity);
+    const row = rowOf(rows, SLOT.a.projectId);
+    const before = rows.read(row);
+    const a = cellA();
+    editRing(a, slotOf(a, SLOT.a.projectId));
+    sim.setTimelineCell(a, timelineLookups);
+    const lookups = structuredClone(timelineLookups);
+    for (const p of Object.values(lookups.typicalMonths))
+      if (p.construction !== undefined) p.construction *= 2;
+    sim.setLookups(lookups);
+    expect(rows.read(row)).toEqual(before);
+    answer(port.cells()[1]);
+    sim.takeSwaps(Infinity);
+    expect(rows.read(row).values.constructionTypicalDays).not.toBe(
+      before.values.constructionTypicalDays
+    );
+  });
+
   it('setLookups rewrites typical days only where slotBuildDays has none; posts nothing', () => {
     const { sim, port, answerAll, rows } = setup();
     const a = cellA();
