@@ -1072,7 +1072,7 @@ For the maintainers of the mesh layer, as facts of this round:
 - Cost a lot: median 4.0 ms in the recorded run; slowest first call about 1.7 s after the scanline fill; repeat calls 0.05 to 0.3 s.
 - Two things met looking at four lots in the map with the dev hook: assigning a model again with a new scale and no `remove` first did not update its placement (`remove` then `assign` did); and the dev server refuses `/@fs` paths outside its allowed folders, so models are served from `static/massing-models/`.
 
-This list has not yet been sent to the mesh layer's maintainers.
+This list was sent to the mesh layer's maintainers on 19 December 2026.
 
 ## Meshes
 
