@@ -14,7 +14,7 @@ import {
 import type { Pt } from '../geom/frame';
 import type { Massing } from '../geom/massing';
 import { area, boundsOf, intersect, outerPerimeter } from '../geom/rings';
-import type { Lot } from '../population/types';
+import type { MeasuredLot } from '../population/types';
 import type { OUTLINE_MEASURE_IDS } from './registry';
 
 export type OutlineMeasures = Record<(typeof OUTLINE_MEASURE_IDS)[number], number>;
@@ -99,7 +99,7 @@ export function countEdgeJogs(profiles: readonly FaceProfile[]): number {
  * The outline measures of a building taken to the detail level: street features per 10 m of
  * street face, edge jogs per 10 m of outline on every face, small roof parts, and the mirror fit.
  */
-export function measureOutline(detailed: Massing, lot: Lot): OutlineMeasures {
+export function measureOutline(detailed: Massing, lot: MeasuredLot): OutlineMeasures {
   const footprint = footprintOf(detailed);
   const profiles = faceProfiles(footprint, streetDirections(lot));
   const street = profiles.filter((p) => p.street);

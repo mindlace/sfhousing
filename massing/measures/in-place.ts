@@ -3,7 +3,7 @@ import type { HeightGrid } from '../geom/grid';
 import { storiesOf } from '../geom/grid';
 import type { Massing } from '../geom/massing';
 import { area } from '../geom/rings';
-import type { Lot } from '../population/types';
+import type { MeasuredLot } from '../population/types';
 import type { IN_PLACE_MEASURE_IDS } from './registry';
 
 export type InPlaceMeasures = Record<(typeof IN_PLACE_MEASURE_IDS)[number], number>;
@@ -50,7 +50,11 @@ function segmentDistance(p: Pt, a: Pt, b: Pt): number {
  * built cell's near edge; its depth is the far edge of its farthest cell. With no such neighbour
  * every measure is 0.
  */
-export function measureInPlace(g: HeightGrid, lot: Lot, neighbours: Massing): InPlaceMeasures {
+export function measureInPlace(
+  g: HeightGrid,
+  lot: MeasuredLot,
+  neighbours: Massing
+): InPlaceMeasures {
   const sides = lot.outer
     .map((a, i): [Pt, Pt] => [a, lot.outer[(i + 1) % lot.outer.length]])
     .filter((_, i) => lot.streetSides[i])

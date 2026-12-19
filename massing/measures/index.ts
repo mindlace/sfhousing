@@ -3,7 +3,7 @@ import { rasterize } from '../geom/grid';
 import { simplifyToDetail, type Massing } from '../geom/massing';
 import { cutParts } from '../parts/cut';
 import type { PartRecord } from '../parts/types';
-import type { Lot } from '../population/types';
+import type { Lot, MeasuredLot } from '../population/types';
 import { outlineHullFill } from './hull';
 import { measureInPlace } from './in-place';
 import { measureLot } from './lot';
@@ -28,22 +28,38 @@ interface Measured {
 const MEMO_LIMIT = 4096;
 const memo = new Map<string, Measured>();
 
+/** The fields of a lot a measuring reads, and nothing else of it. */
+const measuredOf = (lot: Lot): MeasuredLot => ({
+  outer: lot.outer,
+  streetSides: lot.streetSides,
+  areaM2: lot.areaM2,
+  neighbours: lot.neighbours
+});
+
+/** JSON that tells -0 from 0 and refuses a number that is not finite. */
+function exactJson(value: unknown): string {
+  return JSON.stringify(value, (_, v: unknown) => {
+    if (typeof v !== 'number') return v;
+    if (!Number.isFinite(v)) throw new Error(`a measuring cannot be keyed on ${v}`);
+    return Object.is(v, -0) ? '-0' : v;
+  });
+}
+
 /**
- * The key of a measuring: the only things it reads (the massing, the lot's outline, street sides,
- * area and neighbours), never an id or the homes (which only `logHomes` reads), so a building
- * and its copy on another lot of the same shape share one measuring.
+ * The key of a measuring: the massing and a `MeasuredLot`, which is all a measuring is given, so
+ * a building and its copy on another lot of the same shape share one measuring.
  */
-const keyOf = (m: Massing, lot: Lot): string =>
+const keyOf = (m: Massing, lot: MeasuredLot): string =>
   createHash('sha1')
-    .update(JSON.stringify([m, lot.outer, lot.streetSides, lot.areaM2, lot.neighbours]))
+    .update(exactJson([m, lot]))
     .digest('hex');
 
 /** `measureBuilding` without the memo: the one measuring, whatever was measured before. */
 export function measureBuildingFresh(m: Massing, lot: Lot, homes: number): Measures {
-  return measured(m, lot, homes).measures;
+  return measured(m, measuredOf(lot), homes).measures;
 }
 
-function measured(m: Massing, lot: Lot, homes: number): Measured {
+function measured(m: Massing, lot: MeasuredLot, homes: number): Measured {
   const detailed = simplifyToDetail(m);
   const grid = rasterize(detailed, lot.outer, lot.streetSides);
   const cut = cutParts(grid, lot);
@@ -54,7 +70,6 @@ function measured(m: Massing, lot: Lot, homes: number): Measured {
     stories: p.floorAreaM2 > 0 ? p.toStory - p.fromStory + 1 : 0,
     change: p.change
   }));
-  cutSizes.set(m, { lot, sizes });
   return {
     sizes,
     measures: {
@@ -74,14 +89,15 @@ function measured(m: Massing, lot: Lot, homes: number): Measured {
  * measured once (the last 4,096 kept), whatever the ids and homes.
  */
 export function measureBuilding(m: Massing, lot: Lot, homes: number): Measures {
-  const key = keyOf(m, lot);
+  const read = measuredOf(lot);
+  const key = keyOf(m, read);
   let found = memo.get(key);
-  if (found) cutSizes.set(m, { lot, sizes: found.sizes });
-  else {
-    found = measured(m, lot, homes);
+  if (!found) {
+    found = measured(m, read, homes);
     if (memo.size >= MEMO_LIMIT) memo.delete(memo.keys().next().value!);
     memo.set(key, found);
   }
+  cutSizes.set(m, { lot, sizes: found.sizes });
   return { ...found.measures, logHomes: Math.log(Math.max(1, homes)) };
 }
 
