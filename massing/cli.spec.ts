@@ -219,16 +219,16 @@ describe('the massing judge command line', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['score', 'refit', '--write-report'])).toBe(2);
     expect(err.mock.calls.map((c) => String(c[0])).join('\n')).toContain(
-      '--write-report needs every strategy scored (today refit pieces parts): ' +
+      '--write-report needs every strategy scored (today refit pieces parts layout-volume): ' +
         'the report would hold refit alone and replace the committed one'
     );
     expect(reportRefusal(['parts', 'today'])).toBe(
-      '--write-report needs every strategy scored (today refit pieces parts): ' +
+      '--write-report needs every strategy scored (today refit pieces parts layout-volume): ' +
         'the report would hold today parts alone and replace the committed one'
     );
-    // none named is every strategy; all four named, in any order, is too
+    // none named is every strategy; all five named, in any order, is too
     expect(reportRefusal([])).toBeNull();
-    expect(reportRefusal(['parts', 'pieces', 'refit', 'today'])).toBeNull();
+    expect(reportRefusal(['layout-volume', 'parts', 'pieces', 'refit', 'today'])).toBeNull();
   });
 
   it('exits 2 when --checks has no value', async () => {

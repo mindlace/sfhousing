@@ -4,12 +4,14 @@ import { rngFor } from '../lib/rng';
 import { groupOf } from '../population/sample';
 import type { PartRecord } from '../parts/types';
 import type { RealBuilding } from '../population/types';
+import { layoutVolume } from '../strategies/layout';
 import type { Strategy, StrategyInput } from '../strategies/types';
 import { copyOn, populationOf, sampleWithCopies } from '../test/fixtures';
 import sample from '../test/sample.json';
 import { homesWanted, measureReal } from './fitted';
 import { foldsOf, type Fold } from './folds';
 import { hiddenReached, reachable } from './reach';
+import { runStrategy } from './run';
 import type { Library } from './library';
 
 const real = (sample as unknown as { buildings: RealBuilding[] }).buildings;
@@ -283,4 +285,14 @@ describe('the folds and the leak rule', () => {
       expect(homesWanted(recent, curve)).toBe(recent.homesRoll);
     }
   });
+
+  it('lets layout-volume name only library buildings of its fold', () => {
+    const run = runStrategy(pop, layoutVolume, 0);
+    for (const fold of folds) {
+      for (const b of fold.hidden) {
+        const lot = run.lots.find((l) => l.lotId === b.id)!;
+        expect(lot.output!.sources.every((id) => fold.library.ids.has(id))).toBe(true);
+      }
+    }
+  }, 60_000);
 });

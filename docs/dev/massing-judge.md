@@ -753,6 +753,21 @@ Looked at in the map on 2026-12-19 (`npm run dev` on port 5173, dataset `2026-12
 - 1128001 (Western Addition, 1,184 triangles) and 3737042 (South Beach tower, 3,342 triangles): no difference to the eye from the tile's buildings.
 - Nothing flickered. Assigning a lot again with another scale and no `remove` between left the picture as it was; `remove` then `assign` took the new placement.
 
+## layout
+
+`massing/strategies/layout.ts`: the strategies that read a library building as a layout, fit it to the lot and the homes wanted, and give the judge a mesh. `layoutRun(input, stage)` is the run every stage shares; `layoutStrategy(stage)` makes the strategy; `layoutVolume` (id `layout-volume`, name "Layout, volume only", version 1, in `STRATEGIES` after `parts`) is the first stage. `massing/pieces/types.ts` holds the piece types a later stage places (`PiecePlacement`, `PieceKind`; types only).
+
+### The volume stage
+
+- The source is `pickSource(input)` (refit's pick: one of the first five kept by `candidatesOf`, by the seed); its mirror is the candidate's. Null with an empty library, the only time the run gives nothing.
+- The lot is labelled (`labelSides`); the layout is `layoutOf(source)`; the floor wanted is `floorWanted(input)`; the fit is `fitHomes` with `fitLimitsFor(library, bandOf(wanted), lot, peakOf(source, wanted))` and `{ mirror, borrow }`.
+- `borrow(side)`: a street side no part names takes the first of the kept candidates after the source (higher rank) whose layout has a band part on a side of the same label and role; that part is built on the side and its source's id goes to `borrowed` and `sources` (only the ones the kept fit's own build asked for).
+- When the fit of the pick ends `spent`, the next kept candidates are tried by rank, at most 4 more (`EXTRA_TRIES`), each with its own mirror, peak and borrow; the first whose fit is not spent is kept. When all are spent, the one whose floor is closest to the floor wanted is kept, a tie to the earlier rank. `description.source` and `mirror` are the kept one's, `description.tried` counts the sources fitted (1 to 5). Nothing here depends on anything but the input, so the run is deterministic.
+- `volumeOrFallback(built, lot)`: the built prisms, or, when the built volume has none, the street bar (`streetBar(lot)`, three stories 15 m deep on each street side) as prisms from the ground, with `fallback: true`. The prisms go through `volumeColumns` (the taller keeps shared ground, every column from the ground), `meshOfPrisms` and `toModelSpace` to a mesh; the output is `{ solids: [], mesh, description, sources: [source, ...borrowed] }`. A lot with no street side and no built prism gives nothing (null).
+- `LayoutDescription`: `stage`, `source`, `mirror`, the fitted `parts`, `pieces` (empty at this stage), `swaps` (empty), `borrowed`, `fitted { wantedM2, floorM2, spent }`, `fallback` and `tried`. `fitted.floorM2` is in whole stories over the built ground (`storiesOf`), the fit's count; `floorAreaM2` of the flattened mesh counts continuous heights and reads higher.
+- Measured (scratch, 363 hidden lots spread over the four size bands of the population a56acd89…'s cache, each through its fold as the run does): all given a mesh, none fell back to the street bar, 13 fits spent, sources tried 1/2/3/4/5 = 305/29/7/7/15, triangles median 72 and most 4,287 (none over 5,000), 13 open and 126 pinched meshes, 96% of floors within 5% of the floor wanted. Time per lot: median 8.5 ms, 99th percentile 2.4 s, slowest 10.6 s, of which the slowest lots are the first of a library and band (`partRangesFor` and the other per-library tables are made then: 3 to 10 s); with those made, median 4.0 ms, 99th percentile 323 ms, slowest 1.3 s. The 3 ms median and 250 ms slowest bars are missed.
+- The mesh stays in the plain form's reach: the run flattens it with `meshSolids`, and `imports.spec.ts` and `leak.spec.ts` hold the strategy to the library (`lets layout-volume name only library buildings of its fold`).
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.

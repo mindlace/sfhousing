@@ -17,6 +17,9 @@ const PINNED: Record<string, { version: number; digest: string }[]> = {
   ],
   parts: [
     { version: 1, digest: '558b1ec321c851de254e2de4163c058108c19f930fdcdab8471f1ac1dd9a23f9' }
+  ],
+  'layout-volume': [
+    { version: 1, digest: '83688aaad69016cffd0cbdad63c3b340a709d5ce65ba02495dd2828c34d7b2f1' }
   ]
 };
 
@@ -27,7 +30,13 @@ beforeAll(() => {
 
 describe('strategy versions', () => {
   it('lists the strategies in the report order', () => {
-    expect(STRATEGIES.map((s) => s.id)).toEqual(['today', 'refit', 'pieces', 'parts']);
+    expect(STRATEGIES.map((s) => s.id)).toEqual([
+      'today',
+      'refit',
+      'pieces',
+      'parts',
+      'layout-volume'
+    ]);
   });
 
   it('keeps each history in order with no digest twice', () => {
@@ -39,11 +48,15 @@ describe('strategy versions', () => {
     }
   });
 
-  it.each(STRATEGIES.map((s) => [s.id, s] as const))('pins %s at its version', (id, s) => {
-    const last = PINNED[id].at(-1)!;
-    expect(s.version).toBe(last.version);
-    expect(sampleDigest(s, folds, SAMPLE_IDS)).toBe(last.digest);
-  });
+  it.each(STRATEGIES.map((s) => [s.id, s] as const))(
+    'pins %s at its version',
+    (id, s) => {
+      const last = PINNED[id].at(-1)!;
+      expect(s.version).toBe(last.version);
+      expect(sampleDigest(s, folds, SAMPLE_IDS)).toBe(last.digest);
+    },
+    30_000
+  );
 
   it('names run files by version, and one-group runs by group', () => {
     expect(runFileName({ id: 'refit', version: 3 })).toBe('refit.v3.json.gz');

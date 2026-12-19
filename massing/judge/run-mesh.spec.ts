@@ -223,7 +223,8 @@ describe('the triangle guard', () => {
 });
 
 describe('the path for a strategy that returns no mesh', () => {
-  it.each(STRATEGIES.map((s) => [s.id, s] as const))(
+  // the layout strategies return a mesh, the other path
+  it.each(STRATEGIES.filter((s) => !s.id.startsWith('layout')).map((s) => [s.id, s] as const))(
     'keeps %s output and massing as solidsToMassing made them',
     (_id, strategy) => {
       const samples = sampleWithCopies();
