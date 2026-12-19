@@ -148,12 +148,10 @@ describe('flairReport', () => {
     });
     const warnings: string[] = [];
     const table = flairReport(pop, dir, (line) => warnings.push(line));
-    expect(warnings).toEqual(
-      [
-        ...STRATEGIES.slice(1).map((s) => `${s.id}: no run file`),
-        `${first.id}: 2 lots skipped (no massing)`
-      ].sort((a, b) => warnings.indexOf(a) - warnings.indexOf(b))
-    );
+    expect(warnings).toEqual([
+      `${first.id}: 2 lots skipped (no massing)`,
+      ...STRATEGIES.slice(1).map((s) => `${s.id}: no run file`)
+    ]);
     expect(table).toContain(`| ${first.id} |`);
     expect(table.split('\n').filter((l) => l.includes('| real |'))).toHaveLength(1);
   });
