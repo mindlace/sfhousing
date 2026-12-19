@@ -446,6 +446,32 @@ Four measures of kind `outline` (`massing/measures/outline.ts`, `measureOutline`
 
 The design's figures beside these: "about 1 real building in 5 under 3,000 m² has a feature on a street face" (19.8% and 23.8%), "28% at 3,000 to 10,000 m²" (27.6%), "46% above" (45.6%); "0.24 to 0.32 per 10 m" (0.24 to 0.32); `today` near none (0.00 to 0.01 per 10 m); `pieces` "about two thirds of the real rate" (0.53 to 0.77 of it by band); small roof parts on "12% and 25%" of real buildings in the two largest bands (12.3% and 24.7%). None is off by more than 0.02 or 2 points.
 
+### The recorded proof
+
+`time npx tsx massing/cli.ts proof --checks 1,2,3` at commit `6572ee320`, 2026-12-18: exit 0, 8 min 53 s. The judge here has 30 measures: the first judge's 26 and `streetFeatures`, `edgeJogs`, `smallRoofParts` and `mirrorFit`.
+
+```text
+check 1 passed (116.9 s)
+  overall 0.51 (0.48 to 0.54), needs 0.45 to 0.55: holds
+  under 500 m²: 0.48, 98.75% interval 0.43 to 0.52, holds 0.50
+  500 to 3,000 m²: 0.49, 98.75% interval 0.45 to 0.54, holds 0.50
+  3,000 to 10,000 m²: 0.53, 98.75% interval 0.47 to 0.59, holds 0.50
+  10,000 m² or more: 0.54, 98.75% interval 0.43 to 0.66, holds 0.50
+  path 0.50 (0.50 to 0.50); under 500 m² 0.50; 500 to 3,000 m² 0.50; 3,000 to 10,000 m² 0.50; 10,000 m² or more 0.50, needs 0.45 to 0.55 overall and in each band and every lot scored: holds
+check 2 passed (68.9 s)
+  today 0.99 (0.99 to 0.99), needs 0.90 or more; under 500 m² 1.00; 500 to 3,000 m² 0.99; 3,000 to 10,000 m² 0.98; 10,000 m² or more 0.99
+check 3 passed (346.9 s)
+  fill-courts (112 buildings): telling apart 0.63, 0.69, 0.97 rising; variety 0.83, 0.66, 0.19 falling; top three at 1: enclosedCourt 0.99, wallPerArea 0.85, courtWidth 0.83 (a court measure)
+  level-roofs (828 buildings): telling apart 0.62, 0.74, 1.00 rising; variety 0.78, 0.55, 0.16 falling; top three at 1: roofLevels 0.95, stepPerArea 0.91, crownShare 0.79 (a roof measure)
+  push-front (4448 buildings): telling apart 0.60, 0.70, 0.92 rising; variety 0.76, 0.55, 0.15 falling; top three at 1: builtNearStreet 0.90, frontLineUp 0.84, builtRear 0.63 (a street measure)
+  other-lot (4448 buildings): telling apart 0.60, 0.69, 0.90 rising; variety 0.78, 0.58, 0.26 falling; top three at 1: builtMiddle 0.60, builtNearStreet 0.60, courtWidth 0.58
+  straighten-faces (3281 buildings): telling apart 0.59, 0.69, 0.91 rising; variety 0.81, 0.63, 0.31 falling; top three at 1: edgeJogs 0.79, hullFill 0.70, streetFeatures 0.64 (a face measure)
+  clear-roofs (147 buildings): telling apart 0.61, 0.73, 1.00 rising; variety 0.80, 0.50, 0.08 falling; top three at 1: smallRoofParts 1.00, stepPerArea 0.74, roofLevels 0.61 (a roof-part measure)
+  shuffle-parts (268 buildings): telling apart 0.51, 0.53, 0.61 rising; variety 0.86, 0.73, 0.49 falling; top three at 1: builtNearStreet 0.57, edgeJogs 0.57, mirrorFit 0.56 (a symmetry measure)
+```
+
+All four measures are let in; none was tried and left out. Real against real stays a coin toss (0.51, each band's interval holds 0.50), the four damages of the first judge are still noticed, and each new damage is noticed by its own measures: `straighten-faces` by `edgeJogs` and `streetFeatures`, `clear-roofs` by `smallRoofParts`, `shuffle-parts` by `mirrorFit`. `shuffle-parts` is the weakest of the seven (telling apart 0.61 at full strength, on 268 buildings): `mirrorFit` is in its top three, at 0.56, which is what the test asks and no more.
+
 ## Before adding a strategy
 
 The checklist a new strategy follows.
