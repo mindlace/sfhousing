@@ -6,6 +6,15 @@ import {
   arcLot,
   chamferedNarrowLot,
   diagonalThroughLot,
+  backScrapsLot,
+  bottleLot,
+  corneredTriangleLot,
+  diagonalStepBackLot,
+  holedFrontLot,
+  joggedThroughLot,
+  lThroughLot,
+  steppedBackLot,
+  threeStreetLot,
   flaggedWallLot,
   joggedWallLot,
   nearlyStraightFrontLot,
@@ -246,6 +255,18 @@ describe('labelSides cuts where the street flag changes', () => {
     expect(pattern(flaggedWallLot())).toBe('corner');
   });
 
+  it('keeps a short street side between two street sides street', () => {
+    expect(brief(steppedFrontLot(1))).toEqual([
+      'street[0]',
+      'street[1]',
+      'street[2]',
+      'side[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+    expect(pattern(steppedFrontLot(1))).toBe('mid-block');
+  });
+
   it('makes a flagged piece a street side only from 2 m', () => {
     expect(brief(shortFlaggedPieceLot(1.5))).toEqual([
       'street[0]',
@@ -273,6 +294,67 @@ describe('labelSides finds the rear', () => {
     expect(brief(cornerLot())).toContain('rear[2]');
   });
 
+  it('gives a through lot no rear, whatever lies between its streets', () => {
+    expect(brief(bottleLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'side[2]',
+      'side[3]',
+      'street[4]',
+      'side[5]',
+      'side[6]',
+      'side[7]'
+    ]);
+    expect(pattern(bottleLot())).toBe('through');
+    for (const fixture of [lThroughLot(), joggedThroughLot()]) {
+      expect(
+        brief(fixture).filter((s) => s.startsWith('rear')),
+        fixture.id
+      ).toEqual([]);
+      expect(pattern(fixture), fixture.id).toBe('through');
+    }
+  });
+
+  it('keeps the rear of a lot with no street facing the back', () => {
+    expect(brief(threeStreetLot())).toEqual(['street[0]', 'street[1]', 'rear[2]', 'street[3]']);
+    expect(brief(corneredTriangleLot())).toEqual(['street[0]', 'rear[1]', 'street[2]']);
+    expect(brief(backScrapsLot())).toContain('rear[3]');
+  });
+
+  it('makes a side between two rear runs rear', () => {
+    expect(brief(diagonalStepBackLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'rear[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+  });
+
+  it('keeps both pieces of a stepped back line rear', () => {
+    expect(brief(steppedBackLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'rear[2]',
+      'rear[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+  });
+
+  it('calls a frontage with a hole one frontage', () => {
+    expect(brief(holedFrontLot())).toEqual([
+      'street[0]',
+      'side[1]',
+      'street[2]',
+      'side[3]',
+      'rear[4]',
+      'side[5]'
+    ]);
+    expect(pattern(holedFrontLot())).toBe('mid-block');
+  });
+
   it('does not take a short jog in a side wall for the rear', () => {
     expect(brief(joggedWallLot(1))).toEqual([
       'street[0]',
@@ -294,11 +376,11 @@ function describeSides(lot: Lot): string[] {
     const b = lot.outer[(k + 1) % lot.outer.length].map((v) => v.toFixed(6)).join(',');
     return a === b ? '' : [a, b].sort().join('|');
   };
-  return labelSides(lot)
-    .sides.map(
-      (s) => `${s.label}/${s.role}/${s.edges.map(edgeKey).filter(Boolean).sort().join(';')}`
-    )
-    .sort();
+  const labelled = labelSides(lot);
+  return labelled.sides
+    .map((s) => `${s.label}/${s.role}/${s.edges.map(edgeKey).filter(Boolean).sort().join(';')}`)
+    .sort()
+    .concat(`pattern ${patternOf(labelled)}`);
 }
 
 describe('labelSides does not depend on the ring', () => {
@@ -341,6 +423,15 @@ describe('labelSides does not depend on the ring', () => {
     lotOf(diagonalThroughLot()),
     lotOf(joggedWallLot(1)),
     lotOf(joggedWallLot(3.5)),
+    lotOf(bottleLot()),
+    lotOf(lThroughLot()),
+    lotOf(joggedThroughLot()),
+    lotOf(threeStreetLot()),
+    lotOf(corneredTriangleLot()),
+    lotOf(backScrapsLot()),
+    lotOf(diagonalStepBackLot()),
+    lotOf(holedFrontLot()),
+    lotOf(steppedBackLot()),
     fallbackLot(),
     repeatedPointLot()
   ];

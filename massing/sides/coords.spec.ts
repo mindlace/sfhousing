@@ -244,20 +244,30 @@ describe('the domain of the sides', () => {
     }
   });
 
-  it('keeps most of a deep 90 degree arc lot in its street side own domain', () => {
-    const lot = lotOf(arcLot(90, 'tight', 12));
-    const street = labelSides(lot).sides.find((s) => s.label === 'street')!;
-    const xs = lot.outer.map((p) => p[0]);
-    const ys = lot.outer.map((p) => p[1]);
-    let inside = 0;
-    let own = 0;
-    for (let x = Math.min(...xs) + 0.03; x <= Math.max(...xs); x += 0.25) {
-      for (let y = Math.min(...ys) + 0.03; y <= Math.max(...ys); y += 0.25) {
-        if (!pointInRing([x, y], lot.outer)) continue;
-        inside++;
-        if (sideCoords(street, [x, y]).inDomain) own++;
-      }
+  it('keeps most of a deep 90 degree arc lot and of an S-curve lot in the street side own domain', () => {
+    for (const [fixture, share] of [
+      [arcLot(90, 'tight', 12), 0.9],
+      [sCurveLot(), 0.95]
+    ] as const) {
+      expect(ownShare(fixture), fixture.id).toBeGreaterThan(share);
     }
-    expect(own / inside).toBeGreaterThan(0.9);
   });
 });
+
+/** The share of a 0.25 m grid inside the lot in its street side's own domain. */
+function ownShare(fixture: Parameters<typeof lotOf>[0]): number {
+  const lot = lotOf(fixture);
+  const street = labelSides(lot).sides.find((s) => s.label === 'street')!;
+  const xs = lot.outer.map((p) => p[0]);
+  const ys = lot.outer.map((p) => p[1]);
+  let inside = 0;
+  let own = 0;
+  for (let x = Math.min(...xs) + 0.03; x <= Math.max(...xs); x += 0.25) {
+    for (let y = Math.min(...ys) + 0.03; y <= Math.max(...ys); y += 0.25) {
+      if (!pointInRing([x, y], lot.outer)) continue;
+      inside++;
+      if (sideCoords(street, [x, y]).inDomain) own++;
+    }
+  }
+  return own / inside;
+}

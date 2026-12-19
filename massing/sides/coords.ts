@@ -21,11 +21,15 @@ export interface SideCoords extends SidePoint {
  * a straight side and continuous on a bent one; `sideCoords` inverts it exactly (a quadratic in
  * the position along each segment), so `sidePoint(sideCoords(p))` returns p to rounding.
  *
- * The domain: a point with an exact preimage inside the path, where the map stretches a metre of
- * along to no more than 1 / 0.15 m, in no deeper than 0.85 of the depth where the segment's two
- * end normals meet, and where along skips no closed patch (a segment whose own limit is passed)
- * of 2 m or more between it and the next open one; or a point behind an end's line whose nearest
- * point on the path is that end (along continues the end segment). A point with no preimage
+ * The domain: a point with an exact preimage inside the path where the map stretches a metre of
+ * along to no more than 1 / 0.15 m. With these normals the stretch at depth h is exactly
+ * 1 - h / meet, the meet being the depth where the segment's two end normals meet, so this is
+ * one condition: in no deeper than 0.85 of the meet. A segment past that depth is closed there.
+ * Where the next open patch lies past closed ones of 2 m or more in all, along would jump by
+ * their length, so a strip by that end of the segment is refused: 2 m wide on the ground, wider
+ * by as much as the closed patches fold over, the whole segment where they fold far enough. Or
+ * a point behind an end's line whose nearest point on the path is that end (along continues the
+ * end segment). A point with no preimage
  * inside the path, about as near both ends (within 0.5 m) and near or behind both ends' lines, or
  * whose candidates lie more than half the path apart, is outside it: past the centre of a curve
  * the two ends both reach it and along would jump. Where candidates lie nearer, the one whose
@@ -41,9 +45,9 @@ export interface SideCoords extends SidePoint {
 export const ROUND_TRIP_TOLERANCE_M = 0.05;
 /** The map may stretch a metre of along into at most 1 / this many metres on the ground. */
 const MIN_STRETCH = 0.15;
-/** In no deeper than this share of the depth where a segment's two end normals meet. */
-const DEEPEST_CURVE = 0.85;
-/** Along may skip closed patches only this long in all, so it jumps by less between neighbours. */
+/** The same limit as a depth: a patch is closed deeper than this share of its meet. */
+const DEEPEST_CURVE = 1 - MIN_STRETCH;
+/** Closed patches this long in all, between two open ones, get a refused strip beside them. */
 const LARGEST_SKIP_M = 2;
 /** Both ends of a side this near equally far from a point: no side coordinate for it. */
 const END_TIE_M = 0.5;
@@ -169,20 +173,28 @@ interface Candidate {
 const open = (segment: Segment, h: number): boolean => h <= DEEPEST_CURVE * segment.meetM;
 
 /**
- * Whether segment k's patch reaches depth h without along jumping: its own patch is open there,
- * and on each side the next open patch is its neighbour, or lies past closed ones shorter than
- * LARGEST_SKIP_M in all, or there is none to the end of the path.
+ * Whether the point t along segment k and h in is clear of a jump in along. On each side of the
+ * segment, when the next open patch lies past closed ones of LARGEST_SKIP_M or more in all,
+ * along would jump by their length between the two open patches; so a strip of the segment by
+ * that end is refused, LARGEST_SKIP_M wide on the ground, and wider by as much as the closed
+ * patches have folded over (their points h in overlap rather than leave a gap). Where they fold
+ * far enough, the strip is the whole segment.
  */
-function reaches(segments: Segment[], k: number, h: number): boolean {
-  if (!open(segments[k], h)) return false;
+function reaches(segments: Segment[], k: number, t: number, h: number, stretch: number): boolean {
   for (const step of [-1, 1]) {
     let skipped = 0;
+    // the ground between the two open patches at this depth, negative where they overlap
+    let gap = 0;
     let j = k + step;
     while (j >= 0 && j < segments.length && !open(segments[j], h)) {
       skipped += segments[j].lengthM;
+      gap += segments[j].lengthM * (1 - h / segments[j].meetM);
       j += step;
     }
-    if (j >= 0 && j < segments.length && skipped >= LARGEST_SKIP_M) return false;
+    if (j < 0 || j >= segments.length || skipped < LARGEST_SKIP_M) continue;
+    // on the ground, at this depth: the line of points h in is the segment's length times stretch
+    const toEnd = (step < 0 ? t : segments[k].lengthM - t) * stretch;
+    if (toEnd < LARGEST_SKIP_M + Math.max(0, -gap)) return false;
   }
   return true;
 }
@@ -218,7 +230,7 @@ function invertIn(segments: Segment[], k: number, p: Pt): Candidate[] {
     const slope: Pt = [delta[0] / lengthM, delta[1] / lengthM];
     const jacobian =
       segment.sign * cross([direction[0] + h * slope[0], direction[1] + h * slope[1]], n);
-    if (jacobian >= MIN_STRETCH && reaches(segments, k, h)) out.push({ t, h });
+    if (jacobian >= MIN_STRETCH && reaches(segments, k, t, h, jacobian)) out.push({ t, h });
   }
   return out;
 }

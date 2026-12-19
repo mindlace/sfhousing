@@ -248,11 +248,15 @@ const changes = <T>(labels: readonly T[]): boolean[] =>
 function streetOf(lot: Lot, outline: Outline, outwardTurn: number): boolean[] {
   const street = gapsClosed(outline);
   const { cutsFor, runsOf, lengthOf } = cutterOf(lot, outline, outwardTurn);
-  const streetSides = runsOf(cutsFor(changes(street))).filter((run) => street[run[0]]);
-  if (streetSides.some((run) => lengthOf(run) >= SIDES.streetRunM)) {
-    for (const run of streetSides) {
-      if (lengthOf(run) < SIDES.streetRunM) for (const j of run) street[j] = false;
-    }
+  const runs = runsOf(cutsFor(changes(street)));
+  const n = runs.length;
+  const short = runs.filter((run, r) => {
+    if (!street[run[0]] || lengthOf(run) >= SIDES.streetRunM) return false;
+    // a short street side between two street sides stays: only a run's end scrap goes
+    return !street[runs[(r - 1 + n) % n][0]] || !street[runs[(r + 1) % n][0]];
+  });
+  if (runs.some((run) => street[run[0]] && lengthOf(run) >= SIDES.streetRunM)) {
+    for (const run of short) for (const j of run) street[j] = false;
   }
   return street;
 }
@@ -339,20 +343,38 @@ export function labelSides(lot: Lot): LabelledLot {
   const { cutsFor, runsOf, lengthOf } = cutterOf(lot, outline, outwardTurn);
   const streetCut = changes(street);
 
-  // a run from one street side to another is a side, never rear: a through lot has no rear
-  const neverRear = units.map(() => false);
-  const streetRuns = runsOf(cutsFor(streetCut));
-  streetRuns.forEach((run, r) => {
-    const n = streetRuns.length;
-    if (n < 3 || street[run[0]]) return;
-    if (street[streetRuns[(r - 1 + n) % n][0]] && street[streetRuns[(r + 1) % n][0]]) {
-      for (const j of run) neverRear[j] = true;
+  /** The role of a run of original edges: the nearest of the four directions to its normal. */
+  const normalOf = (edges: number[]): Pt => {
+    let sum: Pt = [0, 0];
+    for (const edge of edges) {
+      const n = outwardOf(facts[edge].direction);
+      sum = [sum[0] + n[0] * facts[edge].lengthM, sum[1] + n[1] * facts[edge].lengthM];
     }
-  });
+    const size = Math.hypot(sum[0], sum[1]);
+    return size === 0 ? [0, 0] : [sum[0] / size, sum[1] / size];
+  };
+  const roleOf = (normal: Pt): SideRole => {
+    const turned = turnToFront(normal);
+    let role: SideRole = 'front';
+    let best = -Infinity;
+    for (const [name, direction] of ROLE_NORMALS) {
+      const alignment = turned[0] * direction[0] + turned[1] * direction[1];
+      if (alignment > best + EPSILON) {
+        best = alignment;
+        role = name;
+      }
+    }
+    return role;
+  };
+
+  // a through lot (a street side facing the back) has no rear
+  const through = runsOf(cutsFor(streetCut)).some(
+    (run) => street[run[0]] && roleOf(normalOf(run.flatMap((j) => covers[j]))) === 'back'
+  );
 
   // rear edges: facing the back squarely, else the non-street ones most nearly opposite the street
   const angleToBack = edgeNormal.map((n) => angleBetweenDeg(n, [0, 1]));
-  const open = units.map((_, j) => j).filter((j) => !street[j] && !neverRear[j]);
+  const open = through ? [] : units.map((_, j) => j).filter((j) => !street[j]);
   const rear = units.map(
     (_, j) => open.includes(j) && angleToBack[j] <= SIDES.rearFacingDeg + 1e-6
   );
@@ -367,24 +389,46 @@ export function labelSides(lot: Lot): LabelledLot {
   const labelOf = (j: number): SideLabel => (street[j] ? 'street' : rear[j] ? 'rear' : 'side');
   const labelCuts = (): boolean[] => changes(units.map((_, j) => labelOf(j)));
   let runs = runsOf(cutsFor(labelCuts()));
-
-  // a short rear run with a side at both ends is a jog in a side wall, when a longer rear exists
-  const rearRuns = runs.filter((run) => rear[run[0]]);
-  const jogs = runs.filter((run, r) => {
+  const neighbours = (r: number): [number, number] => {
     const n = runs.length;
-    if (n < 3 || !rear[run[0]] || lengthOf(run) >= SIDES.wallJogM) return false;
-    const before = runs[(r - 1 + n) % n][0];
-    const after = runs[(r + 1) % n][0];
+    return [runs[(r - 1 + n) % n][0], runs[(r + 1) % n][0]];
+  };
+
+  // how far back a run lies: its middle along the frame's back, the length-weighted mean
+  const depthOf = (run: number[]): number =>
+    run.reduce(
+      (sum, j) =>
+        sum -
+        (units[j].middle[0] * reference[0] + units[j].middle[1] * reference[1]) * units[j].lengthM,
+      0
+    ) / Math.max(lengthOf(run), EPSILON);
+
+  // a short rear run with a side at both ends, lying more than wallJogM in front of the longest
+  // rear run, is a jog in a side wall
+  const rearRuns = runs.filter((run) => rear[run[0]]);
+  const longestRear = rearRuns.reduce<number[] | null>(
+    (best, run) => (best === null || lengthOf(run) > lengthOf(best) ? run : best),
+    null
+  );
+  const jogs = runs.filter((run, r) => {
+    if (runs.length < 3 || !rear[run[0]] || lengthOf(run) >= SIDES.wallJogM) return false;
+    if (longestRear === null || longestRear === run) return false;
+    const [before, after] = neighbours(r);
     return (
       labelOf(before) === 'side' &&
       labelOf(after) === 'side' &&
-      rearRuns.some((other) => other !== run && lengthOf(other) > lengthOf(run))
+      depthOf(run) < depthOf(longestRear) - SIDES.wallJogM
     );
   });
-  if (jogs.length > 0) {
-    for (const run of jogs) for (const j of run) rear[j] = false;
-    runs = runsOf(cutsFor(labelCuts()));
-  }
+  for (const run of jogs) for (const j of run) rear[j] = false;
+  // on a lot with a rear, a side run between two rear runs is rear
+  const between = runs.filter((run, r) => {
+    if (runs.length < 3 || labelOf(run[0]) !== 'side') return false;
+    const [before, after] = neighbours(r);
+    return rear[before] && rear[after];
+  });
+  for (const run of between) for (const j of run) rear[j] = true;
+  if (jogs.length > 0 || between.length > 0) runs = runsOf(cutsFor(labelCuts()));
 
   const sides: Side[] = runs.map((run) => {
     const edges = run.flatMap((j) => covers[j]);
@@ -395,23 +439,8 @@ export function labelSides(lot: Lot): LabelledLot {
       if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 1e-12) path.push(p);
     }
     if (path.length === 1) path.push(path[0]);
-    let sum: Pt = [0, 0];
-    for (const edge of edges) {
-      const n = outwardOf(facts[edge].direction);
-      sum = [sum[0] + n[0] * facts[edge].lengthM, sum[1] + n[1] * facts[edge].lengthM];
-    }
-    const size = Math.hypot(sum[0], sum[1]);
-    const normal: Pt = size === 0 ? [0, 0] : [sum[0] / size, sum[1] / size];
-    const turned = turnToFront(normal);
-    let role: SideRole = 'front';
-    let best = -Infinity;
-    for (const [name, direction] of ROLE_NORMALS) {
-      const alignment = turned[0] * direction[0] + turned[1] * direction[1];
-      if (alignment > best + EPSILON) {
-        best = alignment;
-        role = name;
-      }
-    }
+    const normal = normalOf(edges);
+    let role = roleOf(normal);
     const label = labelOf(run[0]);
     if (label === 'rear') role = 'back';
     return { index: 0, label, role, edges, path, lengthM: lengthOf(run), normal };

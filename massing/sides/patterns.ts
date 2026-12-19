@@ -50,12 +50,38 @@ function isFlag(l: LabelledLot, street: Side): boolean {
   );
 }
 
-/** The kind of lot its labelled sides make. */
+/** Street sides whose outward normals are this close (cosine) face one frontage. */
+const SAME_FRONTAGE = 0.7;
+
+/**
+ * How many frontages the street sides make: sides facing the same way, linked in chains (a side
+ * joins every group it faces like), so the count does not depend on the order of the sides.
+ */
+function frontages(streets: readonly Side[]): number {
+  const parent = streets.map((_, k) => k);
+  const root = (k: number): number => (parent[k] === k ? k : (parent[k] = root(parent[k])));
+  streets.forEach((a, i) => {
+    streets.forEach((b, j) => {
+      if (a.normal[0] * b.normal[0] + a.normal[1] * b.normal[1] > SAME_FRONTAGE)
+        parent[root(i)] = root(j);
+    });
+  });
+  return new Set(streets.map((_, k) => root(k))).size;
+}
+
+/**
+ * The kind of lot its labelled sides make. Street sides of `SIDES.streetRunM` or more (all of
+ * them when none is) are grouped by the way they face: one facing the back makes a through lot,
+ * two groups a corner, and a frontage with a hole in it stays one frontage.
+ */
 export function patternOf(l: LabelledLot): LotPattern {
   const streets = l.sides.filter((side) => side.label === 'street');
   if (l.lot.frameFallback || streets.length === 0) return 'fallback';
-  if (streets.length >= 2)
-    return streets.some((side) => side.role === 'back') ? 'through' : 'corner';
+  const long = streets.filter((side) => side.lengthM >= SIDES.streetRunM);
+  const counted = long.length > 0 ? long : streets;
+  if (counted.some((side) => side.role === 'back')) return 'through';
+  if (frontages(counted) >= 2) return 'corner';
+  if (streets.length >= 2) return 'mid-block';
   if (streets[0].path.length > 4 && swingDeg(streets[0].path) > CURVED_SWING_DEG) {
     return 'curved';
   }

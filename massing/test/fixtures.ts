@@ -324,6 +324,140 @@ export const diagonalThroughLot = (): FixtureLot => {
   return lot('diagonal-through', outer, Math.abs(area([outer])), [true, false, true, false]);
 };
 
+/** A ring of `points` with the street on the edges `streets` lists, as a fixture lot. */
+const ringLot = (id: string, outer: Ring, streets: number[]): FixtureLot =>
+  lot(
+    id,
+    outer,
+    Math.abs(area([outer])),
+    outer.map((_, k) => streets.includes(k))
+  );
+
+/** A bottle: a 20 by 20 m body, shoulders to a 6 m neck 11 m long; streets at the bottom and the neck's top. */
+export const bottleLot = (): FixtureLot =>
+  ringLot(
+    'bottle',
+    [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+      [13, 24],
+      [13, 35],
+      [7, 35],
+      [7, 24],
+      [0, 20]
+    ],
+    [0, 4]
+  );
+
+/** An L-shaped through lot: the 10 m front street and a 12 m back street offset by jogs. */
+export const lThroughLot = (): FixtureLot =>
+  ringLot(
+    'l-through',
+    [
+      [0, 0],
+      [10, 0],
+      [10, 15],
+      [14, 15],
+      [14, 40],
+      [2, 40],
+      [2, 25],
+      [0, 25]
+    ],
+    [0, 4]
+  );
+
+/** A 10 by 40 m through lot whose left wall jogs 1 m half way back. */
+export const joggedThroughLot = (): FixtureLot =>
+  ringLot(
+    'jogged-through',
+    [
+      [0, 0],
+      [10, 0],
+      [10, 40],
+      [1, 40],
+      [1, 20],
+      [0, 20]
+    ],
+    [0, 2]
+  );
+
+/** A 20 by 30 m lot with streets on its front and both flanks. */
+export const threeStreetLot = (): FixtureLot =>
+  ringLot('three-street', rect(0, 0, 20, 30), [0, 1, 3]);
+
+/** A right triangle cornered by two streets, its 36 m hypotenuse facing the back. */
+export const corneredTriangleLot = (): FixtureLot =>
+  ringLot(
+    'cornered-triangle',
+    [
+      [0, 0],
+      [20, 0],
+      [0, 30]
+    ],
+    [0, 2]
+  );
+
+/** A 10 by 30 m row lot whose side walls are flagged for their back 2.5 m. */
+export const backScrapsLot = (): FixtureLot =>
+  ringLot(
+    'back-scraps',
+    [
+      [0, 0],
+      [10, 0],
+      [10, 27.5],
+      [10, 30],
+      [0, 30],
+      [0, 27.5]
+    ],
+    [0, 2, 4]
+  );
+
+/** A 20 m wide lot whose back line steps 6 m deeper by a steep diagonal (72° off the back). */
+export const diagonalStepBackLot = (): FixtureLot =>
+  ringLot(
+    'diagonal-step-back',
+    [
+      [0, 0],
+      [20, 0],
+      [20, 30],
+      [12, 30],
+      [10, 36],
+      [0, 36]
+    ],
+    [0]
+  );
+
+/** A 20 by 30 m lot whose front street has an unflagged 3 m hole, 8 m along. */
+export const holedFrontLot = (): FixtureLot =>
+  ringLot(
+    'holed-front',
+    [
+      [0, 0],
+      [8, 0],
+      [11, 0],
+      [20, 0],
+      [20, 30],
+      [0, 30]
+    ],
+    [0, 2]
+  );
+
+/** A 10 m wide lot whose back line steps 1 m deeper 2.5 m from its right wall. */
+export const steppedBackLot = (): FixtureLot =>
+  ringLot(
+    'stepped-back',
+    [
+      [0, 0],
+      [10, 0],
+      [10, 30],
+      [7.5, 30],
+      [7.5, 31],
+      [0, 31]
+    ],
+    [0]
+  );
+
 /** A 10 by 30 m row lot whose left wall jogs `jogM` sideways half way back, the jog facing the back. */
 export const joggedWallLot = (jogM: number): FixtureLot => {
   const outer: Ring = [
