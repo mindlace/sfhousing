@@ -62,6 +62,14 @@ export const area = (rings: Ring[]): number => rings.reduce((s, r) => s + ringAr
 export const region = (rings: Ring[]): Ring[] =>
   fromPaths(unionD(toPaths(rings), [], FillRule.EvenOdd, PRECISION));
 
+/**
+ * A ring that may cross itself as a region: every point it winds round, by non-zero, so each lobe
+ * of a bow tie and both turns of a loop are kept. Its own signed area is not tested going in (a
+ * bow tie's is near zero); what comes out is.
+ */
+export const fillRing = (ring: Ring): Ring[] =>
+  ring.length >= 3 ? fromPaths(unionD([toPath(ring)], [], FillRule.NonZero, PRECISION)) : [];
+
 export const union = (...regions: Ring[][]): Ring[] =>
   fromPaths(unionD(toPaths(regions.flat()), [], FillRule.NonZero, PRECISION));
 

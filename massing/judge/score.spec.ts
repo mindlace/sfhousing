@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { splitHoles } from '../geom/clean';
 import { storiesOf } from '../geom/grid';
-import { STORY_M, type Massing, type Solid } from '../geom/massing';
+import { floorAreaM2, STORY_M, type Massing, type Solid } from '../geom/massing';
 import type { Ring } from '../geom/frame';
 import { area } from '../geom/rings';
 import { rngFor } from '../lib/rng';
 import { measureVector } from '../measures';
-import { ERAS, type Population, type ShapeSource } from '../population/types';
+import { bandOf, ERAS, type Population, type ShapeSource } from '../population/types';
 import type { Strategy } from '../strategies/types';
 import { rect, SKEW_SHIFT_M, syntheticPopulation } from '../test/fixtures';
 import { auc } from './auc';
@@ -358,6 +358,10 @@ describe('scoreRun', () => {
     expect(oneHeightOver(slab, 2, library)).toBe(true);
     // the same ground at its real homes' floor in stories is not counted for many homes
     expect(oneHeightOver(slab, 1000, library)).toBe(false);
+    // a band with no library building has no maximum: nothing in it is counted
+    const band = bandOf(floorAreaM2(slab));
+    const without = { ...library, buildings: library.buildings.filter((b) => b.band !== band) };
+    expect(oneHeightOver(slab, 2, without)).toBe(false);
   });
 
   it('counts one-height slabs for each strategy and for real buildings under the same test', () => {

@@ -380,15 +380,17 @@ const oneHeightHighest = new WeakMap<Library, number[]>();
 /**
  * By band, the largest one-height ground per home among the library's real buildings
  * (`oneHeightGroundM2` over the homes the judge asks of each, `homesWanted`), made once per
- * library; 0 for a band with none.
+ * library; NaN for a band with none, so nothing in it is counted.
  */
 export function oneHeightPerHomeHighest(library: Library): number[] {
   let highest = oneHeightHighest.get(library);
   if (!highest) {
-    highest = BAND_INDICES.map(() => 0);
+    highest = BAND_INDICES.map(() => NaN);
     for (const b of library.buildings) {
       const perHome = oneHeightGroundM2(b.massing) / homesWanted(b, library.floorPerHome);
-      highest[b.band] = Math.max(highest[b.band], perHome);
+      highest[b.band] = Number.isNaN(highest[b.band])
+        ? perHome
+        : Math.max(highest[b.band], perHome);
     }
     oneHeightHighest.set(library, highest);
   }
@@ -398,7 +400,7 @@ export function oneHeightPerHomeHighest(library: Library): number[] {
 /**
  * One-height ground per home over the band's real maximum: the massing's ground at its most
  * common story count over its homes is above the largest such figure among the library's real
- * buildings of the band of its floor.
+ * buildings of the band of its floor; never in a band the library has no building of.
  */
 export const oneHeightOver = (m: Massing, homes: number, library: Library): boolean =>
   oneHeightGroundM2(m) / homes > oneHeightPerHomeHighest(library)[bandOf(floorAreaM2(m))];

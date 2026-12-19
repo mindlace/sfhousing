@@ -5,6 +5,7 @@ import {
   area,
   boundsOf,
   difference,
+  fillRing,
   inflate,
   intersect,
   isSimpleRing,
@@ -471,8 +472,100 @@ function plateGround(
 }
 
 /**
- * The base: its outline on the side it was read on (along as a share of the side) when it has
- * one that maps to a simple ring, else the lot less the least distance from each label's sides.
+ * A base's along stretches with its side up to this many times its source side's length, and its
+ * ground on any lot is kept within this many times its own (`BasePart.groundM2`).
+ */
+export const BASE_GROWTH_MOST = 1.5;
+/** At most this many rounds narrow a base whose ground is over BASE_GROWTH_MOST times its own. */
+const BASE_NARROW_ROUNDS = 8;
+
+/**
+ * A base outline's along mapping on a side at `metresPerShare`: each share times the side's length
+ * when that is the side's length, else stretched by `metresPerShare` about the middle of the
+ * outline's own shares (mirror applied) placed at its share of this side.
+ */
+function baseAlong(
+  side: Side,
+  outline: OutlinePolygon[],
+  mirror: boolean,
+  metresPerShare: number
+): (share: number) => number {
+  const lengthM = side.lengthM;
+  if (metresPerShare === lengthM) return (share) => share * lengthM;
+  const shares = outline.flat(2).map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
+  const middle = (Math.min(...shares) + Math.max(...shares)) / 2;
+  return (share) => middle * lengthM + (share - middle) * metresPerShare;
+}
+
+/**
+ * An outline whose mapped rings are not all simple, repaired: each outer ring as the outer
+ * boundary of what it winds round (`fillRing`, non-zero), less its holes so repaired. Null with no
+ * ground.
+ */
+function repairedOutlineRings(
+  side: Side,
+  outline: OutlinePolygon[],
+  mirror: boolean,
+  alongM: (share: number) => number
+): Ring[] | null {
+  const mapped = (ring: SideShare[]): Ring =>
+    sidePoints(
+      side,
+      ring.map((p) => ({ alongM: alongM(mirror ? 1 - p.alongShare : p.alongShare), inM: p.inM }))
+    );
+  // the outer boundary of what the ring winds round: holes its crossings make are filled
+  const filled = (ring: Ring): Ring[] => {
+    const outers = polygons(fillRing(ring)).map((p) => p[0]);
+    return outers.length ? union(outers) : [];
+  };
+  const blocks: Ring[][] = [];
+  for (const [outer, ...holes] of outline) {
+    if (!outer || outer.length < 3) continue;
+    const solid = filled(mapped(outer));
+    if (!solid.length) continue;
+    const cuts = holes.filter((h) => h.length >= 3).flatMap((h) => filled(mapped(h)));
+    blocks.push(cuts.length ? difference(solid, union(cuts)) : solid);
+  }
+  const rings = blocks.length ? union(...blocks) : [];
+  return area(rings) >= MIN_GROUND_M2 ? rings : null;
+}
+
+/**
+ * An outline's box on a side at the outline's own extent in metres (its shares at
+ * `metresPerShare`), about the middle of its shares on this side, from its least to its greatest
+ * in, clipped to the lot.
+ */
+function outlineBox(
+  lot: LabelledLot,
+  side: Side,
+  outline: OutlinePolygon[],
+  mirror: boolean,
+  metresPerShare: number
+): Ring[] {
+  const points = outline.flat(2);
+  const shares = points.map((p) => (mirror ? 1 - p.alongShare : p.alongShare));
+  const [least, most] = [Math.min(...shares), Math.max(...shares)];
+  const widthM = (most - least) * metresPerShare;
+  const middleM = ((least + most) / 2) * side.lengthM;
+  const ins = points.map((p) => p.inM);
+  const inM = Math.min(...ins);
+  return band(lot, side, {
+    fromM: middleM - widthM / 2,
+    toM: middleM + widthM / 2,
+    inM,
+    depthM: Math.max(...ins) - inM
+  });
+}
+
+/**
+ * The base. One with an outline is built from it on the side it was read on, along as a share of
+ * that side, stretched at most BASE_GROWTH_MOST times its source side's length (`baseAlong`),
+ * clipped to the lot; when a mapped ring is not simple, from the outline repaired
+ * (`repairedOutlineRings`), and when that leaves nothing, from its box (`outlineBox`): never the
+ * lot less set-backs. A base whose ground comes out over BASE_GROWTH_MOST times its own
+ * (`groundM2`) is narrowed along, its stretch scaled by the share over, for at most
+ * BASE_NARROW_ROUNDS rounds. One with no outline (the reader found it the lot less its set-backs)
+ * is the lot less the least distance from each label's sides.
  */
 function baseGround(
   lot: LabelledLot,
@@ -481,17 +574,34 @@ function baseGround(
   tally: Tally,
   sourceLengthM: number | undefined
 ): Footing {
-  if (part.outline?.length) {
-    const side = resolveSide(lot, part.side, mirror, sourceLengthM);
-    const along = (share: number): number => share * side.lengthM;
-    const rings = outlineRings(side, part.outline, mirror, along);
-    if (rings) {
-      const ground = intersect(rings, lot.lot.rings);
-      if (area(ground) < MIN_GROUND_M2) tally.emptyOutlines++;
-      return { rings: ground, steps: stepFootings(side, part.steps, mirror, along, ground) };
+  const outline = part.outline;
+  if (!outline?.length) return { rings: setBackFrom(lot, part.backFrom), steps: [] };
+  const side = resolveSide(lot, part.side, mirror, sourceLengthM);
+  const footingAt = (metresPerShare: number): Footing => {
+    const along = baseAlong(side, outline, mirror, metresPerShare);
+    const simple = outlineRings(side, outline, mirror, along);
+    let ground: Ring[];
+    if (simple) ground = intersect(simple, lot.lot.rings);
+    else {
+      const repaired = repairedOutlineRings(side, outline, mirror, along);
+      ground = repaired ? intersect(repaired, lot.lot.rings) : [];
+      if (area(ground) < MIN_GROUND_M2)
+        ground = outlineBox(lot, side, outline, mirror, Math.min(metresPerShare, side.lengthM));
     }
+    return { rings: ground, steps: stepFootings(side, part.steps, mirror, along, ground) };
+  };
+  let metresPerShare =
+    sourceLengthM === undefined
+      ? side.lengthM
+      : Math.min(side.lengthM, BASE_GROWTH_MOST * sourceLengthM);
+  let footing = footingAt(metresPerShare);
+  const mostM2 = part.groundM2 === undefined ? Infinity : BASE_GROWTH_MOST * part.groundM2;
+  for (let round = 0; round < BASE_NARROW_ROUNDS && area(footing.rings) > mostM2; round++) {
+    metresPerShare *= mostM2 / area(footing.rings);
+    footing = footingAt(metresPerShare);
   }
-  return { rings: setBackFrom(lot, part.backFrom), steps: [] };
+  if (area(footing.rings) < MIN_GROUND_M2) tally.emptyOutlines++;
+  return footing;
 }
 
 const floorOf = (columns: readonly Prism[]): number =>

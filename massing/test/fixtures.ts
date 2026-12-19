@@ -1093,3 +1093,20 @@ export const lowBaseBuilding = (): RealBuilding =>
       { rings: [rect(5, 5, 20, 20)], topM: 60 }
     ]
   });
+
+/**
+ * On `arcLot(90, 'curved-base')` (its street a 62.8 m arc of 40 m radius, 30 m deep): a two-story
+ * base over the lot's ground with x under 30 m and a 12 by 12 m tower on it to 60 m. The base is
+ * read on the curved front, an outline point off that side's domain (along -0.19).
+ */
+export const curvedBaseBuilding = (): RealBuilding => {
+  const fixture = arcLot(90, 'curved-base');
+  const tower = rect(9, 14, 21, 26);
+  const base = intersect([fixture.outer], [rect(0, 0, 30, 30)]);
+  return buildingOn(lotOf(fixture), {
+    columns: [
+      { rings: [...base, [...tower].reverse()], topM: 2 * STORY_M },
+      { rings: [tower], topM: 60 }
+    ]
+  });
+};

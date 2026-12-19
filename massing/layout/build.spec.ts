@@ -11,6 +11,7 @@ import sample from '../test/sample.json';
 import {
   buildingOn,
   cornerLot,
+  curvedBaseBuilding,
   lotOf,
   lowBaseBuilding,
   rect,
@@ -745,8 +746,60 @@ describe('buildLayout', () => {
     expect(judgedGroundM2(builtOn(lowBaseBuilding(), larger))).toBeCloseTo(1125, -1);
   });
 
+  it('seats a base read on a curved side on a larger lot within 1.5 times its ground', () => {
+    const b = curvedBaseBuilding();
+    const layout = layoutOf(b);
+    const index = layout.parts.findIndex((p) => p.kind === 'base');
+    const baseM2 = (built: Built) =>
+      built.prisms.filter((p) => p.partIndex === index).reduce((s, p) => s + area(p.rings), 0);
+    // the base's own ground on its source lot, as read; rebuilt there within 2% of it
+    const own = (layout.parts[index] as BasePart).groundM2!;
+    expect(own).toBeGreaterThan(700);
+    expect(Math.abs(baseM2(ownLotBuilt(b)) / own - 1)).toBeLessThan(0.02);
+    const outer = rect(0, 0, 120, 60);
+    const larger = labelSides(
+      lotOf({
+        id: 'larger',
+        outer,
+        rings: [outer],
+        areaM2: 7200,
+        streetSides: [true, false, false, false]
+      })
+    );
+    for (const mirror of [false, true]) {
+      const seated = baseM2(buildLayout(layout, larger, { mirror }));
+      expect(seated, `mirror ${mirror}`).toBeGreaterThan(0);
+      expect(seated / own, `mirror ${mirror}`).toBeLessThanOrEqual(1.5 + 1e-6);
+    }
+  });
+
+  it('builds a base outline that maps crossed from it repaired, never the set-backs', () => {
+    // a bow tie on the 11 m front, 14 m deep: two triangles of 38.5 m2; the lot less no
+    // set-backs would be all 330 m2
+    const bowtie: BasePart = {
+      kind: 'base',
+      side: { label: 'street', role: 'front', nth: 0 },
+      backFrom: {},
+      stories: 2,
+      outline: [
+        [
+          [
+            { alongShare: 0, inM: 0 },
+            { alongShare: 1, inM: 14 },
+            { alongShare: 1, inM: 0 },
+            { alongShare: 0, inM: 14 }
+          ]
+        ]
+      ]
+    };
+    for (const mirror of [false, true]) {
+      const built = buildLayout(layoutWith([bowtie]), wide, { mirror });
+      expect(built.prisms.reduce((s, p) => s + area(p.rings), 0)).toBeCloseTo(77, 0);
+    }
+  });
+
   it('rebuilds every sample building on its own lot within 0.9 to 1.1 of its real ground', () => {
-    for (const b of sampleBuildings) {
+    for (const b of [...sampleBuildings, lowBaseBuilding()]) {
       const ratio = ownLotGroundRatio(b);
       expect(ratio, b.id).toBeGreaterThanOrEqual(OWN_LOT_GROUND_BOUNDS.low);
       expect(ratio, b.id).toBeLessThanOrEqual(OWN_LOT_GROUND_BOUNDS.high);

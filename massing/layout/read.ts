@@ -816,7 +816,7 @@ export function readBase(lot: LabelledLot, part: SourcePart, grounds?: StoryGrou
     side: refOf(lot, side),
     backFrom,
     stories: part.stories,
-    ...(outline ? { outline } : {}),
+    ...(outline ? { outline, groundM2: area(ground) } : {}),
     ...(steps ? { steps } : {})
   };
 }

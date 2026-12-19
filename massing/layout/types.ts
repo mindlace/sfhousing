@@ -87,6 +87,11 @@ export interface BasePart {
   outline?: OutlinePolygon[];
   /** Lower steps, as a band's (a base with steps always carries its outline). */
   steps?: PartStep[];
+  /**
+   * The base's own ground on its source lot (m²), given with an outline: the builder keeps the
+   * base within `BASE_GROWTH_MOST` times it on any lot. A layout made by hand may leave it out.
+   */
+  groundM2?: number;
   /** Least distance in from the nearest side of each label the lot has, metres. */
   backFrom: Partial<Record<SideLabel, number>>;
   stories: number;

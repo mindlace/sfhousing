@@ -537,7 +537,7 @@ describe('version 3, fix round 1', () => {
     // the order after the first rule: measured not a copy, measured a copy, unmeasured
     const pick = (readings: ('copy' | 'not-copy' | 'unmeasured')[]) => {
       const r = keptAfterFootprint(
-        readings.map((reading, at) => ({ reading, at })),
+        readings.map((reading, at) => ({ reading, at, share: 1 })),
         (x) => x.reading
       )!;
       return [r.keptBy, r.seat.at];
@@ -546,5 +546,45 @@ describe('version 3, fix round 1', () => {
     expect(pick(['unmeasured', 'copy', 'copy'])).toEqual(['copy-fallback', 1]);
     expect(pick(['unmeasured', 'unmeasured'])).toEqual(['unmeasured', 0]);
     expect(keptAfterFootprint([], () => 'copy')).toBeNull();
+  });
+});
+
+describe('version 4, fix round 1: the range rules keep no spread build beside another', () => {
+  const pick = (seats: { share: number; reading: 'copy' | 'not-copy' | 'unmeasured' }[]) => {
+    const r = keptAfterFootprint(
+      seats.map((seat, at) => ({ ...seat, at })),
+      (x) => x.reading
+    );
+    return r && [r.keptBy, r.seat.at];
+  };
+
+  it('passes over a seat over 1.5 of its footprint for one under it, by either rule', () => {
+    expect(
+      pick([
+        { share: 2.9, reading: 'not-copy' },
+        { share: 0.7, reading: 'not-copy' }
+      ])
+    ).toEqual(['range', 1]);
+    expect(
+      pick([
+        { share: 2.9, reading: 'copy' },
+        { share: 0.7, reading: 'copy' }
+      ])
+    ).toEqual(['copy-fallback', 1]);
+    expect(
+      pick([
+        { share: 2.9, reading: 'not-copy' },
+        { share: 1.5, reading: 'copy' }
+      ])
+    ).toEqual(['copy-fallback', 1]);
+  });
+
+  it('keeps none when every seat inside is over 1.5: the pick goes to the fit', () => {
+    expect(
+      pick([
+        { share: 2.9, reading: 'not-copy' },
+        { share: 1.6, reading: 'copy' }
+      ])
+    ).toBeNull();
   });
 });

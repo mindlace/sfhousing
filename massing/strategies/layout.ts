@@ -48,7 +48,9 @@ export const keepsFootprint = (share: number): boolean =>
  * its source and keeping its footprint (`keepsFootprint`); `range`, the first inside and not
  * a copy; `copy-fallback`, the first inside that is a copy when no candidate inside is measured
  * not a copy; `unmeasured`, the first inside when no candidate inside could be measured (the lot
- * does not lie in its frame); `fitted`, the pick fitted into the range when none is inside.
+ * does not lie in its frame); `range`, `copy-fallback` and `unmeasured` only among seats keeping
+ * no more than FOOTPRINT_KEPT_MAX_SHARE of the footprint; `fitted`, the pick fitted into the range
+ * when none is inside, or every one inside is over that share.
  */
 export type KeptBy = 'footprint' | 'range' | 'copy-fallback' | 'unmeasured' | 'fitted';
 
@@ -287,15 +289,17 @@ interface Seat {
 }
 
 /**
- * The kept one of the seats inside the range when none met the first rule: the first measured not
- * a copy (`range`), else the first measured a copy (`copy-fallback`), else the first
- * (`unmeasured`). `reading` is asked in order and only as far as the choice needs. Null with no
- * seat.
+ * The kept one of the seats inside the range when none met the first rule, among those keeping no
+ * more than FOOTPRINT_KEPT_MAX_SHARE of their source's footprint: the first measured not a copy
+ * (`range`), else the first measured a copy (`copy-fallback`), else the first (`unmeasured`).
+ * `reading` is asked in order and only as far as the choice needs. Null with no seat, and when
+ * every seat is over that share (the pick then goes to the fit).
  */
-export function keptAfterFootprint<T>(
-  inside: readonly T[],
+export function keptAfterFootprint<T extends { share: number }>(
+  seats: readonly T[],
   reading: (seat: T) => CopyReading
 ): { seat: T; keptBy: KeptBy } | null {
+  const inside = seats.filter((seat) => seat.share <= FOOTPRINT_KEPT_MAX_SHARE);
   if (!inside.length) return null;
   let firstCopy: T | null = null;
   for (const seat of inside) {
@@ -312,10 +316,11 @@ export function keptAfterFootprint<T>(
  * The run every stage shares. The candidates are seated in order (`candidateOrder`) with no part
  * lowered; of those whose floor per home is inside the library's range for its band, the kept
  * one is the first not a copy of its source (`copyOfSource`) that keeps its source's footprint
- * (`keepsFootprint`: 0.9 to 1.5 of it; seating stops there), else the first not a copy, else the
- * first. When none is inside, the pick is fitted into the range (`floorRangeFor` of its seated
- * floor), aiming at the bound nearest, its parts lowered to the peak at that bound. A candidate is
- * tested for a copy only when it would otherwise be kept. Null with an empty library, and with a
+ * (`keepsFootprint`: 0.9 to 1.5 of it; seating stops there), else, of those keeping no more than
+ * 1.5 of it, the first not a copy, else the first. When none is inside, or every one inside keeps
+ * over 1.5, the pick is fitted into the range (`floorRangeFor` of its seated floor), aiming at the
+ * bound nearest, its parts lowered to the peak at that bound. A candidate is tested for a copy
+ * only when it would otherwise be kept. Null with an empty library, and with a
  * lot whose volume (and street bar) has no column: the run then counts the lot as given nothing.
  */
 export function layoutRun(input: StrategyInput, stage: LayoutStage): StrategyOutput | null {
