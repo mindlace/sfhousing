@@ -338,6 +338,22 @@ export function sidePoint(side: Side, at: SidePoint): Pt {
   return pointOn(segments[k], at.alongM - segments[k].startM, at.inM);
 }
 
+/** `sidePoint` for each of `ats`, the side's segments built once. */
+export function sidePoints(side: Side, ats: readonly SidePoint[]): Pt[] {
+  const segments = segmentsOf(side);
+  return ats.map((at) => {
+    if (segments.length === 0) return [side.path[0][0], side.path[0][1]];
+    let k = segments.length - 1;
+    for (let i = 0; i < segments.length; i++) {
+      if (at.alongM < segments[i].startM + segments[i].lengthM) {
+        k = i;
+        break;
+      }
+    }
+    return pointOn(segments[k], at.alongM - segments[k].startM, at.inM);
+  });
+}
+
 /** The side whose path is nearest p; the first at a tie. */
 export function nearestSide(sides: readonly Side[], p: Pt): Side {
   let best = sides[0];

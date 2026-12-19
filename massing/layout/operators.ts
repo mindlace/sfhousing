@@ -1,4 +1,3 @@
-import * as ClipperLib from 'clipper2-ts';
 import type { Pt, Ring } from '../geom/frame';
 import {
   area,
@@ -7,9 +6,10 @@ import {
   intersect,
   pointInRing,
   polygons,
+  sweepBoundary,
   union
 } from '../geom/rings';
-import { sidePoint } from '../sides/coords';
+import { sidePoints } from '../sides/coords';
 import type { LabelledLot, Side } from '../sides/types';
 
 /**
@@ -46,20 +46,37 @@ export function band(
   if (!(toM > fromM) || !(depthM > 0)) return [];
   const alongs = [fromM, ...vertexAlongs(side).filter((a) => a > fromM && a < toM), toM];
   const centreIn = inM + depthM / 2;
-  const centreline = alongs.map((alongM) => sidePoint(side, { alongM, inM: centreIn }));
+  const centreline = sidePoints(
+    side,
+    alongs.map((alongM) => ({ alongM, inM: centreIn }))
+  );
   return intersect(inflateOpen(centreline, depthM / 2), lot.lot.rings);
 }
 
-/** The lot less a strip of the given depth along each named side (keyed by side index). */
+/** The lot's rings as a region of its own, so a caller may change what it gets back. */
+const copyOf = (rings: readonly Ring[]): Ring[] =>
+  rings.map((ring) => ring.map((p): Pt => [p[0], p[1]]));
+
+/**
+ * The lot less a strip of the given depth along each named side (keyed by side index). A strip
+ * runs past an end of its side only where the side at that end is set back too, and then by the
+ * smaller of the two depths, so the two strips meet at the corner; where the neighbour is not
+ * set back the strip stops at the end and takes nothing from it.
+ */
 export function setBack(lot: LabelledLot, depths: ReadonlyMap<number, number>): Ring[] {
   const strips: Ring[][] = [];
+  const count = lot.sides.length;
+  const depthOf = (index: number): number => Math.max(0, depths.get(index) ?? 0);
   for (const side of lot.sides) {
-    const depthM = depths.get(side.index);
-    if (!depthM || depthM <= 0) continue;
-    // each strip runs on past the side's ends by its depth, so it meets the next side's strip
-    strips.push(band(lot, side, { fromM: -depthM, toM: side.lengthM + depthM, inM: 0, depthM }));
+    const depthM = depthOf(side.index);
+    if (depthM <= 0) continue;
+    const before = depthOf(lot.sides[(side.index + count - 1) % count].index);
+    const after = depthOf(lot.sides[(side.index + 1) % count].index);
+    const startM = before > 0 ? Math.min(before, depthM) : 0;
+    const endM = after > 0 ? Math.min(after, depthM) : 0;
+    strips.push(band(lot, side, { fromM: -startM, toM: side.lengthM + endM, inM: 0, depthM }));
   }
-  return strips.length === 0 ? lot.lot.rings : difference(lot.lot.rings, union(...strips));
+  return strips.length === 0 ? copyOf(lot.lot.rings) : difference(lot.lot.rings, union(...strips));
 }
 
 /** A rectangle's own slack, so one that fits exactly is not refused for touching the edge. */
@@ -102,21 +119,13 @@ export function innerRect(
   const local = region.map((ring) => ring.map(toLocal));
   const halfW = Math.max(0, widthM / 2 - FIT_SLACK_M);
   const halfD = Math.max(0, depthM / 2 - FIT_SLACK_M);
-  const pattern = [
-    { x: -halfW, y: -halfD },
-    { x: halfW, y: -halfD },
-    { x: halfW, y: halfD },
-    { x: -halfW, y: halfD }
+  const pattern: Ring = [
+    [-halfW, -halfD],
+    [halfW, -halfD],
+    [halfW, halfD],
+    [-halfW, halfD]
   ];
-  const swept: Ring[] = [];
-  for (const ring of local) {
-    const closed = ClipperLib.Clipper.minkowskiSumD(
-      pattern,
-      ring.map(([x, y]) => ({ x, y })),
-      true
-    );
-    for (const path of closed) swept.push(path.map((q): Pt => [q.x, q.y]));
-  }
+  const swept = sweepBoundary(local, pattern);
   const reachable = difference(local, union(swept));
   if (reachable.length === 0) return null;
   const aim = toLocal(centre);
@@ -154,7 +163,7 @@ export function innerRect(
 
 /** The lot less the parts' ground. */
 export function remainder(lot: LabelledLot, parts: readonly (readonly Ring[])[]): Ring[] {
-  if (parts.length === 0) return lot.lot.rings;
+  if (parts.length === 0) return copyOf(lot.lot.rings);
   return difference(lot.lot.rings, union(...parts.map((part) => [...part])));
 }
 

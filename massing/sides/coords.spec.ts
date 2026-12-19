@@ -33,7 +33,7 @@ import {
   tabLot,
   throughLot
 } from '../test/fixtures';
-import { ROUND_TRIP_TOLERANCE_M, nearestSide, sideCoords, sidePoint } from './coords';
+import { ROUND_TRIP_TOLERANCE_M, nearestSide, sideCoords, sidePoint, sidePoints } from './coords';
 import { labelSides } from './label';
 import type { Side } from './types';
 
@@ -251,6 +251,17 @@ describe('the domain of the sides', () => {
     ] as const) {
       expect(ownShare(fixture), fixture.id).toBeGreaterThan(share);
     }
+  });
+});
+
+describe('side points in a batch', () => {
+  it('gives what sidePoint gives for each, on a curve and beyond its ends', () => {
+    const side = labelSides(lotOf(curvedLot())).sides.find((s) => s.label === 'street')!;
+    const ats = [-3, 0, 5.5, 12, side.lengthM, side.lengthM + 4].map((alongM) => ({
+      alongM,
+      inM: 3
+    }));
+    expect(sidePoints(side, ats)).toEqual(ats.map((at) => sidePoint(side, at)));
   });
 });
 

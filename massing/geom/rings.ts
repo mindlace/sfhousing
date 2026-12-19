@@ -1,5 +1,6 @@
 import {
   booleanOpDWithPolyTree,
+  Clipper,
   ClipType,
   differenceD,
   EndType,
@@ -82,6 +83,21 @@ export const inflateOpen = (path: readonly Pt[], deltaM: number): Ring[] =>
   fromPaths(
     inflatePathsD([toPath(path as Ring)], deltaM, JoinType.Miter, EndType.Butt, 2, PRECISION)
   );
+
+/**
+ * The ground `pattern` (a ring about its own origin) covers as it is moved along the boundary of
+ * each of `rings`: a Minkowski sum with each ring as a closed path, the paths as clipper gives
+ * them (their union is the swept band).
+ */
+export function sweepBoundary(rings: readonly Ring[], pattern: Ring): Ring[] {
+  const out: Ring[] = [];
+  for (const ring of rings) {
+    for (const path of Clipper.minkowskiSumD(toPath(pattern), toPath(ring), true)) {
+      out.push(fromPath(path));
+    }
+  }
+  return out;
+}
 
 /** Vertices within `epsilonM` of the line through their neighbours removed, then made a region. */
 export const simplify = (rings: Ring[], epsilonM: number): Ring[] =>

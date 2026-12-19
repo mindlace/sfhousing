@@ -9,8 +9,10 @@ import {
   curvedLot,
   flatironLot,
   lotOf,
+  partStreetFrontLot,
   rect,
   rowLot,
+  slantedBackLot,
   type FixtureLot
 } from '../test/fixtures';
 import { band, innerRect, remainder, repeatAlong, setBack } from './operators';
@@ -81,6 +83,39 @@ describe('layout operators', () => {
     const streets = corner.sides.filter((s) => s.label === 'street');
     const depths = new Map(streets.map((s) => [s.index, 4]));
     expect(area(setBack(corner, depths))).toBeCloseTo(46 * 56, 1);
+  });
+
+  it('takes nothing from a neighbour that is not set back, collinear or not', () => {
+    const part = labelSides(lotOf(partStreetFrontLot(8)));
+    const street = streetOf(part);
+    expect(area(setBack(part, new Map([[street.index, 4]])))).toBeCloseTo(600 - 8 * 4, 1);
+    const slanted = labelSides(lotOf(slantedBackLot(30)));
+    const second = slanted.sides[1];
+    const strip = band(slanted, second, { fromM: 0, toM: second.lengthM, inM: 0, depthM: 3 });
+    expect(area(setBack(slanted, new Map([[second.index, 3]])))).toBeCloseTo(
+      area(slanted.lot.rings) - area(strip),
+      3
+    );
+  });
+
+  it('leaves no sliver at the corner of two set-back sides on a slanted lot', () => {
+    const slanted = labelSides(lotOf(slantedBackLot(30)));
+    const depths = new Map(slanted.sides.map((s) => [s.index, 2]));
+    const left = setBack(slanted, depths);
+    // everything left is at least 2 m from every side: eroding by 1.99 m leaves it whole
+    expect(area(left)).toBeGreaterThan(0);
+    for (const side of slanted.sides) {
+      for (const p of left.flat()) {
+        expect(sideCoords(side, p).inM).toBeGreaterThan(2 - 0.05);
+      }
+    }
+  });
+
+  it('returns a region of its own when there is nothing to take away', () => {
+    expect(setBack(row, new Map())).toEqual(row.lot.rings);
+    expect(setBack(row, new Map())[0]).not.toBe(row.lot.rings[0]);
+    expect(remainder(row, [])).toEqual(row.lot.rings);
+    expect(remainder(row, [])[0]).not.toBe(row.lot.rings[0]);
   });
 
   it('fits a tower plate parallel to the street, or says it cannot', () => {
