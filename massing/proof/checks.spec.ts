@@ -178,7 +178,7 @@ describe('the proof checks', () => {
     expect(result.passed).toBe(true);
     const text = result.lines.join('\n');
     expect(text).toContain(
-      'mesh path ground and floor within 1% of the plain path: 4 of 1000 lots out (0.40%), ' +
+      'mesh path ground and floor within 1% of the real solids tidied twice: 4 of 1000 lots out (0.40%), ' +
         'needs at most 0.5% and none over 10%: holds'
     );
     const named = [...text.matchAll(/L\d{4}/g)].map((m) => m[0]);

@@ -36,7 +36,7 @@ export interface CheckResult {
 const CONTROL_RANGE = { low: 0.45, high: 0.55 };
 /** Four bands checked at once: each band's interval widened from 95% to 98.75%. */
 const CONTROL_BAND_LEVEL = 0.9875;
-/** A lot's mesh path ground and floor are in when within this share of the plain path's. */
+/** A lot's mesh path ground and floor are in when within this share of the reference's (the real solids tidied twice). */
 const MESH_PATH_KEPT = 0.01;
 /** The share of lots that may be out of `MESH_PATH_KEPT`. */
 export const MESH_AREA_LOTS_OUT_SHARE = 0.005;
@@ -146,7 +146,7 @@ export function checkControl(
       `, needs 0.45 to 0.55 overall and in each band and every lot scored` +
       (meshWhole ? '' : ` (${meshNothing} gave nothing, the judge failed on ${meshFailures})`) +
       `: ${meshReads ? 'holds' : 'out'}`,
-    `mesh path ground and floor within 1% of the plain path: ${drifted.length} of ` +
+    `mesh path ground and floor within 1% of the real solids tidied twice: ${drifted.length} of ` +
       `${meshPath.lots.length} lots out (${percent(outShare)}), needs at most ` +
       `${MESH_AREA_LOTS_OUT_SHARE * 100}% and none over ${MESH_AREA_WORST * 100}%: ` +
       (areaHolds ? 'holds' : 'out'),

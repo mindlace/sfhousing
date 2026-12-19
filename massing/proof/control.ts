@@ -1,5 +1,5 @@
 import { cleanSolids, columnsToSolids } from '../geom/clean';
-import { floorAreaM2 } from '../geom/massing';
+import { floorAreaM2, simplifyToDetail, solidsToMassing, type Massing } from '../geom/massing';
 import { area, union } from '../geom/rings';
 import { measureReal } from '../judge/fitted';
 import type { JudgeRow } from '../judge/forest';
@@ -12,7 +12,7 @@ import { CannotRun } from '../lib/cannot-run';
 import type { Strategy } from '../strategies/types';
 import { rngFor } from '../lib/rng';
 import { measureVector } from '../measures';
-import { BANDS, type Population } from '../population/types';
+import { BANDS, type Population, type RealBuilding } from '../population/types';
 
 /** The half of the city blocks labelled simulated: a stream per block, never a bit of a hash. */
 export const controlHalf = (block: string): 0 | 1 => (rngFor('control', block)() < 0.5 ? 1 : 0);
@@ -96,12 +96,12 @@ export function meshPathStrategy(pop: Population): Strategy {
   };
 }
 
-/** One lot's ground and floor through the mesh path, as the share by which they differ from the plain path's. */
+/** One lot's ground and floor through the mesh path, as the share by which they differ from `meshPathReference`. */
 export interface MeshPathLot {
   lotId: string;
-  /** The mesh path's built ground less the plain path's, over the plain path's. */
+  /** The mesh path's built ground less the reference's, over the reference's. */
   groundOff: number;
-  /** The mesh path's floor area less the plain path's, over the plain path's. */
+  /** The mesh path's floor area less the reference's, over the reference's. */
   floorOff: number;
 }
 
@@ -115,26 +115,37 @@ const groundM2 = (columns: { rings: Parameters<typeof area>[0] }[]): number =>
   area(union(...columns.map((c) => c.rings)));
 
 /**
+ * What the mesh path keeps when the mesh loses nothing: the building's columns as solids,
+ * tidied (`cleanSolids` against the lot) twice, as the mesh path tidies them (once before the
+ * mesh, once in `meshSolids` after it), then the run's height field and detail level. The tidy is
+ * not idempotent, so a reference tidied once would carry the second tidy's drift into the area
+ * test. Used by the area test only; `copyStrategy` and the path control are as they were.
+ */
+export function meshPathReference(building: RealBuilding): Massing {
+  const once = cleanSolids(columnsToSolids(building.massing), building.lot.rings);
+  return simplifyToDetail(solidsToMassing(cleanSolids(once, building.lot.rings)));
+}
+
+/**
  * The mesh path run, scored against the real buildings, with each lot's ground and floor against
- * the plain path's for the same lot (`copyStrategy`: the same tidy, no mesh). The tidy
- * (`cleanSolids`) is not idempotent and moves a lot's areas on its own, so what the mesh loses is
- * what the plain path keeps and the mesh path does not.
+ * the same solids tidied twice with no mesh between (`meshPathReference`): what the mesh loses.
+ * The tidy (`cleanSolids`) is not idempotent and moves a lot's areas on its own, and the cleaned
+ * solids hold hairline strips narrower than the mesh's tolerance.
  */
 export function meshPathRun(
   pop: Population,
   opts: { groups?: readonly number[] } = {}
 ): MeshPathReading {
   const run = runStrategy(pop, meshPathStrategy(pop), 0, opts);
-  const plain = new Map(
-    runStrategy(pop, copyStrategy(pop), 0, opts).lots.map((lot) => [lot.lotId, lot.massing])
-  );
+  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
   const lots = run.lots.map((lot): MeshPathLot => {
-    const reference = plain.get(lot.lotId);
+    const building = byId.get(lot.lotId);
     if (!lot.massing) return { lotId: lot.lotId, groundOff: -1, floorOff: -1 };
-    // no plain ground or floor to differ from has no share: not a number, so out
+    // no reference ground or floor to differ from has no share: not a number, so out
     const off = (own: number, wanted: number): number =>
       wanted > 0 ? (own - wanted) / wanted : NaN;
-    if (!reference) return { lotId: lot.lotId, groundOff: NaN, floorOff: NaN };
+    if (!building) return { lotId: lot.lotId, groundOff: NaN, floorOff: NaN };
+    const reference = meshPathReference(building);
     return {
       lotId: lot.lotId,
       groundOff: off(groundM2(lot.massing.columns), groundM2(reference.columns)),
