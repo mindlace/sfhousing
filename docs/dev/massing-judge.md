@@ -290,9 +290,52 @@ check 4 passed (15.1 s)
 
 No pair of strategies disagrees. With 10 pairs a strategy the partner's intervals are wide, 0.30 to 0.60 across, and no pair of strategies is separated by the partner's picks: all six are too close to call (the judge separates all six). In every pair the partner's estimate points the same way as the judge's (refit most fooling, `today` least), so the picks do not contradict the judge; they are too few to confirm it. The hand count (fooled `refit` 5 of 10, `parts` 3, `pieces` 2, `today` 1) is the shares above. One edge: `today` against `refit` reads partner -0.40 with the interval's high end at 0.00 to two places, so it holds zero.
 
-### The recorded score run
+### The recorded score run, five strategies
 
-The committed `massing/data/report.md` is now the second judge's run (see The second judge, The new baseline). What follows records the first judge's run, whose report is in the history at `addaef509`.
+`massing/data/report.md` is now this run: `score today refit pieces parts layout-volume --write-report` on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots), under the second judge, with `layout-volume` at version 4 (written after commit `4dd542a3`). The tables are the ones the first run's section lists, with real against real beside them. Telling apart, lower is better:
+
+| Strategy          | All bands | Under 500 m² | 500 to 3,000 m² | 3,000 to 10,000 m² | 10,000 m² or more | Three larger bands | Without size | Variety |
+| ----------------- | --------: | -----------: | --------------: | -----------------: | ----------------: | -----------------: | -----------: | ------: |
+| `today`           |      0.99 |         1.00 |            0.99 |               0.98 |              0.99 |               0.99 |         0.99 |    0.10 |
+| `refit`           |      0.72 |         0.79 |            0.77 |               0.69 |              0.64 |               0.70 |         0.66 |    0.37 |
+| `pieces`          |      0.83 |         0.81 |            0.81 |               0.84 |              0.86 |               0.84 |         0.81 |    0.35 |
+| `parts`           |      0.77 |         0.83 |            0.80 |               0.75 |              0.69 |               0.75 |         0.73 |    0.35 |
+| `layout-volume`   |      0.65 |         0.70 |            0.70 |               0.61 |              0.59 |               0.63 |         0.66 |    0.43 |
+| real against real |      0.51 |         0.48 |            0.49 |               0.53 |              0.54 |               0.52 |         0.50 |    0.48 |
+
+By era (1901 to 1945, 1946 to 1989, 1990 to 2022): `layout-volume` 0.67, 0.68, 0.69; `refit` 0.76 in each; real against real 0.50, 0.47, 0.52. Sameness nearby, simulated against real (real 0.2%, and 0.4% in the real-against-real run): `layout-volume` 0.3% (0.1% to 0.5%), the others 0.1% to 0.2%. Odd buildings: 10, 69, 119, 103 and 54 of 4,448 (`today`, `refit`, `pieces`, `parts`, `layout-volume`), real against real 23 of 2,220.
+
+Comparisons, the first less the second over the same block draws, all bands and then the three larger bands:
+
+| First           | Second            | All bands, 95% interval | Three larger bands, 95% interval |
+| --------------- | ----------------- | ----------------------- | -------------------------------- |
+| `refit`         | `layout-volume`   | 0.07 (0.05 to 0.09)     | 0.06 (0.04 to 0.09)              |
+| `parts`         | `layout-volume`   | 0.12 (0.10 to 0.14)     | 0.11 (0.09 to 0.14)              |
+| `pieces`        | `layout-volume`   | 0.18 (0.16 to 0.20)     | 0.21 (0.18 to 0.23)              |
+| `today`         | `layout-volume`   | 0.34 (0.32 to 0.36)     | 0.36 (0.34 to 0.38)              |
+| `layout-volume` | real against real | 0.14 (0.11 to 0.17)     | 0.11 (0.07 to 0.15)              |
+| `refit`         | real against real | 0.21 (0.18 to 0.24)     | 0.18 (0.14 to 0.22)              |
+
+Every pair is separated, with the second ahead in each row above. `refit` is ahead of `pieces` (-0.11, -0.14) and of `parts` (-0.05, -0.05). No strategy is unfit.
+
+Guards, 4,448 lots (a dash where the guard does not apply):
+
+| Strategy        | Floor per home outside | Near copies | Neighbour copies | Staircases | One-height over maximum | Median ms | Slowest ms |
+| --------------- | ---------------------: | ----------: | ---------------: | ---------: | ----------------------: | --------: | ---------: |
+| `today`         |                    544 |           0 |               65 |          1 |                       - |       0.9 |      808.8 |
+| `refit`         |                    591 |           4 |               27 |     13,351 |                       6 |       1.0 |      123.3 |
+| `pieces`        |                    574 |           2 |               30 |      5,815 |                       - |       2.0 |      731.7 |
+| `parts`         |                    462 |           1 |               20 |      7,117 |                       - |       1.7 |    1,840.9 |
+| `layout-volume` |                     29 |           2 |               40 |      2,674 |                       1 |       4.0 |    2,256.0 |
+| Real            |           158 of 1,477 |           5 |              471 |     19,035 |                       2 |         - |          - |
+
+The last guard column is new: the ground a building covers at its most common story count, over its homes, above the largest such figure among the library's real buildings of its band (Guards, above). Triangles of `layout-volume`: median 44, most 5,969, 2 over 5,000, 23 open. `pieces` gave nothing on 8 lots and 1 was invalid (overlapping solids).
+
+The bars for the layout strategy at version 4 are under "Against the bar, version 4" (Layouts, Versions): all met but cost.
+
+### The recorded score run, first judge
+
+What follows records the first judge's run, whose report is in the history at `addaef509`.
 
 `time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `addaef509` (sameness intervals), 2026-12-17: exit 0, 7 min 47.0 s in all (the machine at a load of about 3.3), on the proof's population (key `a56acd89…`, source `building-boxes`, detail `flat-3.1m-20m2-tidy`, seed 0, 4,448 lots). The tables are in `massing/data/report.md` (telling apart by band, without size, by era, variety, sameness, odd, what gives it away, guards, every comparison over all bands and over the three larger bands, with the real-against-real control beside them).
 
@@ -514,11 +557,13 @@ check 3 passed (346.9 s)
   shuffle-parts (268 buildings): telling apart 0.51, 0.53, 0.61 rising; variety 0.86, 0.73, 0.49 falling; top three at 1: builtNearStreet 0.57, edgeJogs 0.57, mirrorFit 0.56 (a symmetry measure)
 ```
 
+Proof checks 1 to 3 passed again at commit `4dd542a3` (exit 0; check 1 215.4 s, check 2 68.5 s, check 3 345.5 s; `layout-volume` version 4 is not in them). Every figure above is the same: check 1 overall 0.51 (0.48 to 0.54) and by band 0.48, 0.49, 0.53 and 0.54, the path control 0.50 in every band, today 0.99 in check 2, and all seven damages rising in telling apart and falling in variety. Two lines are new in check 1: the mesh path control reads 0.50 (0.50 to 0.50) overall, 0.50 in the first three bands and 0.51 in the largest, holds, and its area check reads "10 of 4448 lots out (0.22%)", needs at most 0.5% and none over 10%, holds.
+
 All four measures are let in; none was tried and left out. Real against real stays a coin toss (0.51, each band's interval holds 0.50), the four damages of the first judge are still noticed, and each new damage is noticed by its own measures: `straighten-faces` by `edgeJogs` and `streetFeatures`, `clear-roofs` by `smallRoofParts`, `shuffle-parts` by `mirrorFit`. `shuffle-parts` is the weakest of the seven (telling apart 0.61 at full strength, on 268 buildings): `mirrorFit` is in its top three, at 0.56, which is what the test asks and no more.
 
 ### The new baseline
 
-`time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `d7eed7c71`, 2026-12-18: exit 0, 7 min 33.6 s (runs 70.2, 70.1, 98.4 and 113.4 s), under the second judge (measures key `d096edbd`, 30 measures), on the same population (key `a56acd89…`, seed 0, 4,448 lots). `massing/data/report.md` is this run. Scores under the first judge and the second are never compared: a strategy is held only to other strategies under the same judge.
+`time npx tsx massing/cli.ts score today refit pieces parts --write-report` at commit `d7eed7c71`, 2026-12-18: exit 0, 7 min 33.6 s (runs 70.2, 70.1, 98.4 and 113.4 s), under the second judge (measures key `d096edbd`, 30 measures), on the same population (key `a56acd89…`, seed 0, 4,448 lots). `massing/data/report.md` was this run until the five-strategy run above replaced it; its four strategies read the same there. Scores under the first judge and the second are never compared: a strategy is held only to other strategies under the same judge.
 
 | Strategy          | All bands | Under 500 m² | 500 to 3,000 m² | 3,000 to 10,000 m² | 10,000 m² or more | Three larger bands | Variety |
 | ----------------- | --------: | -----------: | --------------: | -----------------: | ----------------: | -----------------: | ------: |
@@ -947,6 +992,20 @@ Known limits:
 - Mirroring flips a part along its side, not about the lot: 28 of the 84 outlined bases come out under 0.9 of their own ground when mirrored on their own lot. On other lots the loss is the same mirrored or not (526 of 840 builds under 0.9 of the base's own ground unmirrored, 525 mirrored), so it is the lot's size.
 - 23 open meshes and 2 meshes over 5,000 triangles (the most 5,969).
 - A building's floor runs from about 0.55 to 1.8 times the floor its homes imply.
+
+### The five-group score
+
+Each recorded version of `layout-volume` on the five groups, telling apart (lower is better), beside refit. The figures are in Versions above; the last row is the run recorded under "The recorded score run, five strategies".
+
+| Version | Commit      | All bands | Three larger bands |
+| ------- | ----------- | --------: | -----------------: |
+| 1       | `decb771c9` |      0.71 |                  - |
+| 2       | `d1de01b3f` |      0.68 |               0.67 |
+| 3       | `f18e6035`  |      0.65 |               0.64 |
+| 4       | `d91007fb`  |      0.65 |               0.63 |
+| Refit   |             |      0.72 |               0.70 |
+
+Version 1 was scored on group 0 only (932 lots; refit 0.71 there). Whether version 4 meets its bars is under "Against the bar, version 4".
 
 ## Meshes
 
