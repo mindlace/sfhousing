@@ -17,7 +17,7 @@ import { CannotRun } from './lib/cannot-run';
 import { readJsonGz, writeJsonGz } from './lib/gz';
 import { massingCacheDir } from './lib/paths';
 import { proofCommand } from './proof/checks';
-import { realControl } from './proof/control';
+import { realControl, roundTripGate, roundTripRun, type RoundTripStage } from './proof/control';
 import {
   buildPopulation,
   loadAllLots,
@@ -27,7 +27,8 @@ import {
   writeSample
 } from './population/build';
 import { cutParts } from './parts/cut';
-import { BANDS, type RealBuilding } from './population/types';
+import { BANDS, type Population, type RealBuilding } from './population/types';
+import { refit } from './strategies/refit';
 import { STRATEGIES } from './strategies/registry';
 import { runFileName, runsDirName } from './judge/run-files';
 import { coverage, parseSizes, readTileIndex, withSizes } from './imagery/look';
@@ -87,7 +88,7 @@ export { picksSets };
 
 const USAGE =
   'usage: npx tsx massing/cli.ts build [--force] [--write-sample] | ' +
-  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
+  'score [<strategy>...] [--seed <n>] [--reuse] [--group <g>] [--write-report] | pairs [--port <n>] [--new] [--strategies <a,b> --per-strategy <10|20>] [--file <path>] | spot sheet <strategy> [--group <g>] | spot pictures <set> | spot take <set> --reader <name> [--model <id>] <file> | spot leads <set> --reader <name|partner> | pairs keep [--rejudge] [--file <path>] | proof [--checks 1,2,3,4] [--file <set>] | roundtrip [--group <g>] [--stage volume|pieces] | flair [--run <runs dir name>] | sides sheet [--seed <n>] | sides take <sheet> --reader <name> [--model <id>] <file> | sides report <sheet> --reader <name> | imagery look [--sizes <file>] <tile-index>...';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 export const SAMPLE_PATH = resolve(repoRoot, 'massing/test/sample.json');
@@ -298,6 +299,79 @@ async function proof(flags: string[]): Promise<number> {
     picksFile,
     out: (line) => console.log(line)
   });
+}
+
+/**
+ * The round trip scored beside refit on the same groups (refit's run file in `runsDir`, else
+ * scored again), a table by band, the builds' counts and the gate's lines, through `out`. Returns
+ * 1 when the volume gate fails; the pieces stage prints and never fails.
+ */
+export function roundTripReport(
+  pop: Population,
+  runsDir: string,
+  stage: RoundTripStage,
+  groups: readonly number[] | undefined,
+  out: (line: string) => void
+): number {
+  const { score: trip, tally } = roundTripRun(pop, stage, { groups });
+  const file = join(runsDir, runFileName(refit));
+  const refitScore = existsSync(file)
+    ? readJsonGz<{ run: StrategyRun; score: StrategyScore }>(file).score
+    : scoreRun(pop, runStrategy(pop, refit, 0, { groups }));
+  const two = (v: number): string => (Number.isFinite(v) ? v.toFixed(2) : '-');
+  const names = ['under 500 m²', '500 to 3,000 m²', '3,000 to 10,000 m²', '10,000 m² or more'];
+  out(`round trip (${stage}) against refit, groups ${(trip.groups ?? [0, 1, 2, 3, 4]).join(',')}`);
+  out('| Band | Round trip | Refit |');
+  out('| --- | ---: | ---: |');
+  out(
+    `| All bands | ${two(trip.tellingApart.headline.estimate)} | ` +
+      `${two(refitScore.tellingApart.headline.estimate)} |`
+  );
+  names.forEach((name, band) =>
+    out(
+      `| ${name} | ${two(trip.tellingApart.byBand[band].estimate)} | ` +
+        `${two(refitScore.tellingApart.byBand[band].estimate)} |`
+    )
+  );
+  out(
+    `builds: ${tally.lots} lots, ${tally.partsDropped} parts dropped (${tally.lotsDropping} lots), ` +
+      `${tally.courtsSkipped} courts left uncut, ${tally.emptyOutlines} empty outlines, ` +
+      `${tally.openGroundDifferences} open grounds under 90% of the layout's`
+  );
+  const gate = roundTripGate(trip, refitScore);
+  for (const line of gate.lines) out(line);
+  out(`round trip gate: ${gate.passed ? 'passed' : 'failed'}`);
+  return stage === 'volume' && !gate.passed ? 1 : 0;
+}
+
+/** `roundtrip [--group <g>] [--stage volume|pieces]`. */
+function roundtrip(flags: string[]): number {
+  let group: number | undefined;
+  let stage: RoundTripStage = 'volume';
+  for (let k = 0; k < flags.length; k++) {
+    if (flags[k] === '--group') {
+      group = Number(flags[++k]);
+      if (flags[k] === undefined || !Number.isInteger(group) || group < 0 || group >= GROUPS) {
+        console.error(`--group takes one group, 0 to ${GROUPS - 1}\n${USAGE}`);
+        return 2;
+      }
+    } else if (flags[k] === '--stage') {
+      const value = flags[++k];
+      if (value !== 'volume' && value !== 'pieces') {
+        console.error(`--stage takes volume or pieces\n${USAGE}`);
+        return 2;
+      }
+      stage = value;
+    } else {
+      console.error(`unknown flag: ${flags[k]}\n${USAGE}`);
+      return 2;
+    }
+  }
+  const pop = loadTreePopulation();
+  const runsDir = join(massingCacheDir(), 'runs', runsDirName(pop.key, measuresKey(), 0, group));
+  return roundTripReport(pop, runsDir, stage, group === undefined ? undefined : [group], (line) =>
+    console.log(line)
+  );
 }
 
 /**
@@ -828,6 +902,7 @@ export async function main(argv: string[]): Promise<number> {
     if (command === 'spot') return await spot(flags);
     if (command === 'sides') return await sides(flags);
     if (command === 'proof') return await proof(flags);
+    if (command === 'roundtrip') return roundtrip(flags);
     if (command === 'flair') return flair(flags);
     if (command === 'imagery') return await imagery(flags);
     console.error(command ? `unknown command: ${command}\n${USAGE}` : USAGE);

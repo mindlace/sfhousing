@@ -13,7 +13,9 @@ vi.mock('./population/build', () => ({
   writeSample: vi.fn()
 }));
 
-const { main, picksSets, readRuns, reportRefusal } = await import('./cli');
+const { main, picksSets, readRuns, reportRefusal, roundTripReport } = await import('./cli');
+const { syntheticPopulation } = await import('./test/fixtures');
+const { CannotRun: CannotRunError } = await import('./lib/cannot-run');
 const { runFileName } = await import('./judge/run-files');
 const { STRATEGIES } = await import('./strategies/registry');
 
@@ -59,6 +61,40 @@ describe('the massing judge command line', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await main(['score', 'nope', '--reuse'])).toBe(2);
     expect(err).toHaveBeenCalled();
+  });
+
+  it('exits 2 for a roundtrip flag it does not know, a group out of range or a stage it lacks', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await main(['roundtrip', '--bad'])).toBe(2);
+    expect(await main(['roundtrip', '--group', '7'])).toBe(2);
+    expect(await main(['roundtrip', '--stage', 'nope'])).toBe(2);
+    expect(await main(['roundtrip', '--stage'])).toBe(2);
+    expect(err).toHaveBeenCalledTimes(4);
+  });
+
+  it('prints the round trip beside refit and the gate, scoring refit when it has no run file', () => {
+    const lines: string[] = [];
+    const empty = mkdtempSync(join(tmpdir(), 'roundtrip-'));
+    try {
+      const code = roundTripReport(syntheticPopulation(), empty, 'volume', undefined, (l) =>
+        lines.push(l)
+      );
+      expect([0, 1]).toContain(code);
+      const text = lines.join('\n');
+      expect(text).toContain('| Band | Round trip | Refit |');
+      expect(text).toContain('| All bands |');
+      expect(text).toContain('builds:');
+      expect(text).toMatch(/round trip gate: (passed|failed)/);
+      expect(code).toBe(text.includes('round trip gate: failed') ? 1 : 0);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('never exits 1 for the pieces stage: it cannot run yet', () => {
+    expect(() =>
+      roundTripReport(syntheticPopulation(), tmpdir(), 'pieces', undefined, () => {})
+    ).toThrow(CannotRunError);
   });
 
   it('exits 2 for imagery without look and a tile index', async () => {

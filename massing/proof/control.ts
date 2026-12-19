@@ -2,11 +2,14 @@ import { cleanSolids, columnsToSolids } from '../geom/clean';
 import { measureReal } from '../judge/fitted';
 import type { JudgeRow } from '../judge/forest';
 import { foldsFor, runStrategy } from '../judge/run';
-import { scoreRows, scoreRun, type StrategyScore } from '../judge/score';
+import { sameGroups, scoreRows, scoreRun, type StrategyScore } from '../judge/score';
+import { buildLayout, prismsToSolids, volumeColumns } from '../layout/build';
+import { layoutOf, sidesOfSource } from '../layout/read';
+import { CannotRun } from '../lib/cannot-run';
 import type { Strategy } from '../strategies/types';
 import { rngFor } from '../lib/rng';
 import { measureVector } from '../measures';
-import type { Population } from '../population/types';
+import { BANDS, type Population } from '../population/types';
 
 /** The half of the city blocks labelled simulated: a stream per block, never a bit of a hash. */
 export const controlHalf = (block: string): 0 | 1 => (rngFor('control', block)() < 0.5 ? 1 : 0);
@@ -59,4 +62,132 @@ export function copyStrategy(pop: Population): Strategy {
 export function pathControl(pop: Population): StrategyScore {
   const score = scoreRun(pop, runStrategy(pop, copyStrategy(pop), 0));
   return { ...score, strategy: 'real through the path' };
+}
+
+export type RoundTripStage = 'volume' | 'pieces';
+
+/** What the builders did over a round trip's lots, kept beside the score. */
+export interface RoundTripTally {
+  lots: number;
+  /** Parts that found no ground, with those standing on them. */
+  partsDropped: number;
+  /** Lots that dropped a part. */
+  lotsDropping: number;
+  /** Enclosed courts left uncut because the cut would remove over half the built floor. */
+  courtsSkipped: number;
+  /** Outlines whose ground was under 1 m2: copies not built. */
+  emptyOutlines: number;
+  /** Rear yards and courts whose open ground came out under 90% of what the layout names. */
+  openGroundDifferences: number;
+}
+
+/** The share of an open ground's wanted area the build must leave free not to count as a difference. */
+const OPEN_KEPT = 0.9;
+
+const tallies = new WeakMap<Strategy, RoundTripTally>();
+
+/** The tally of a round-trip strategy's runs so far (all its runs add to it). */
+export function roundTripTally(strategy: Strategy): RoundTripTally {
+  const tally = tallies.get(strategy);
+  if (!tally) throw new Error(`${strategy.id} is not a round-trip strategy`);
+  return tally;
+}
+
+/**
+ * Each hidden building read into its layout and built again on its own lot, unmirrored, then sent
+ * down the path every strategy's solids take. Not a library strategy: it reads the hidden
+ * building by design, so it is never registered. Stage 'pieces' is not built yet.
+ */
+export function roundTripStrategy(pop: Population, stage: RoundTripStage): Strategy {
+  if (stage === 'pieces') throw new CannotRun('the pieces round trip needs Task 35');
+  const byId = new Map(pop.buildings.map((b) => [b.id, b]));
+  const tally: RoundTripTally = {
+    lots: 0,
+    partsDropped: 0,
+    lotsDropping: 0,
+    courtsSkipped: 0,
+    emptyOutlines: 0,
+    openGroundDifferences: 0
+  };
+  const strategy: Strategy = {
+    id: 'round-trip',
+    version: 1,
+    name: 'The real building read into a layout and built again',
+    run: ({ lot }) => {
+      const b = byId.get(lot.id);
+      if (!b) return null;
+      const built = buildLayout(layoutOf(b), sidesOfSource(b), { mirror: false });
+      tally.lots++;
+      tally.partsDropped += built.dropped.length;
+      if (built.dropped.length) tally.lotsDropping++;
+      tally.courtsSkipped += built.open.skippedCuts;
+      tally.emptyOutlines += built.emptyOutlines;
+      const { rearYard, courts } = built.open;
+      if (rearYard && rearYard.freeM2 < rearYard.wantedM2 * OPEN_KEPT)
+        tally.openGroundDifferences++;
+      for (const court of courts)
+        if (court.freeM2 < court.wantedM2 * OPEN_KEPT) tally.openGroundDifferences++;
+      const solids = prismsToSolids(volumeColumns(built.prisms));
+      return { solids: cleanSolids(solids, lot.rings), sources: [b.id] };
+    }
+  };
+  tallies.set(strategy, tally);
+  return strategy;
+}
+
+/** A round trip's score with the tally of its builds. */
+export function roundTripRun(
+  pop: Population,
+  stage: RoundTripStage,
+  opts: { groups?: readonly number[] } = {}
+): { score: StrategyScore; tally: RoundTripTally } {
+  const strategy = roundTripStrategy(pop, stage);
+  const score = scoreRun(pop, runStrategy(pop, strategy, 0, opts));
+  return {
+    score: { ...score, strategy: `round trip (${stage})` },
+    tally: roundTripTally(strategy)
+  };
+}
+
+/** The round-trip control: the rebuilt buildings scored against the real ones. */
+export function roundTripControl(
+  pop: Population,
+  stage: RoundTripStage,
+  opts: { groups?: readonly number[] } = {}
+): StrategyScore {
+  return roundTripRun(pop, stage, opts).score;
+}
+
+/** The overall score a volume round trip must stay under. */
+export const ROUND_TRIP_BAR = 0.6;
+
+export interface RoundTripGate {
+  passed: boolean;
+  lines: string[];
+}
+
+const BAND_NAMES = ['under 500 m²', '500 to 3,000 m²', '3,000 to 10,000 m²', '10,000 m² or more'];
+const two = (value: number): string => (Number.isFinite(value) ? value.toFixed(2) : '–');
+
+/** Under ROUND_TRIP_BAR overall and under refit's estimate in every band. */
+export function roundTripGate(roundTrip: StrategyScore, refit: StrategyScore): RoundTripGate {
+  sameGroups([roundTrip, refit]);
+  const overall = roundTrip.tellingApart.headline.estimate;
+  const overallHolds = overall < ROUND_TRIP_BAR;
+  const lines = [
+    `overall ${two(overall)}, needs under ${ROUND_TRIP_BAR.toFixed(2)}: ` +
+      (overallHolds ? 'holds' : 'out')
+  ];
+  let bands = true;
+  BANDS.forEach((_band, index) => {
+    const own = roundTrip.tellingApart.byBand[index].estimate;
+    const theirs = refit.tellingApart.byBand[index].estimate;
+    const holds = own < theirs;
+    bands &&= holds;
+    lines.push(
+      `${BAND_NAMES[index]}: ${two(own)} against refit's ${two(theirs)}, needs under refit's: ` +
+        (holds ? 'holds' : 'out')
+    );
+  });
+  return { passed: overallHolds && bands, lines };
 }

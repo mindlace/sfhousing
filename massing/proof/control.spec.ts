@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import type { Interval } from '../judge/bootstrap';
+import { foldsFor, runStrategy } from '../judge/run';
+import type { StrategyScore } from '../judge/score';
+import { CannotRun } from '../lib/cannot-run';
+import { syntheticPopulation } from '../test/fixtures';
+import { ROUND_TRIP_BAR, roundTripGate, roundTripStrategy, roundTripTally } from './control';
+
+const at = (estimate: number): Interval => ({
+  estimate,
+  low: estimate - 0.01,
+  high: estimate + 0.01,
+  skipped: 0
+});
+
+/** A score with the given overall and band estimates; nothing else is read by the gate. */
+function scoreOf(overall: number, bands: number[], groups = [0, 1, 2, 3, 4]): StrategyScore {
+  return {
+    strategy: 'test',
+    groups,
+    tellingApart: { headline: at(overall), byBand: bands.map(at) }
+  } as unknown as StrategyScore;
+}
+
+const refit = scoreOf(0.72, [0.79, 0.77, 0.68, 0.64]);
+
+describe('roundTripGate', () => {
+  it('passes 0.58 overall with every band under refit', () => {
+    const gate = roundTripGate(scoreOf(0.58, [0.6, 0.6, 0.55, 0.5]), refit);
+    expect(ROUND_TRIP_BAR).toBe(0.6);
+    expect(gate.passed).toBe(true);
+    expect(gate.lines.length).toBeGreaterThan(0);
+  });
+
+  it('fails 0.61 overall', () => {
+    const gate = roundTripGate(scoreOf(0.61, [0.6, 0.6, 0.55, 0.5]), refit);
+    expect(gate.passed).toBe(false);
+    expect(gate.lines.join('\n')).toContain('0.61');
+  });
+
+  it('fails 0.55 overall with one band above refit, naming the band', () => {
+    const gate = roundTripGate(scoreOf(0.55, [0.6, 0.6, 0.7, 0.5]), refit);
+    expect(gate.passed).toBe(false);
+    expect(gate.lines.join('\n')).toContain('3,000 to 10,000 m²');
+  });
+
+  it('throws when the two scores are of different groups', () => {
+    expect(() => roundTripGate(scoreOf(0.5, [0.5, 0.5, 0.5, 0.5], [0]), refit)).toThrow(/groups/);
+  });
+});
+
+describe('roundTripStrategy', () => {
+  const pop = syntheticPopulation();
+
+  it('gives every hidden lot solids on its own lot and tallies the build', () => {
+    const strategy = roundTripStrategy(pop, 'volume');
+    const run = runStrategy(pop, strategy, 0);
+    const hidden = foldsFor(pop).reduce((n, fold) => n + fold.hidden.length, 0);
+    expect(run.lots).toHaveLength(hidden);
+    for (const lot of run.lots) {
+      expect(lot.error, lot.lotId).toBeNull();
+      expect(lot.invalidReason, lot.lotId).toBeNull();
+      expect(lot.output?.solids.length, lot.lotId).toBeGreaterThan(0);
+    }
+    expect(roundTripTally(strategy).lots).toBe(hidden);
+  });
+
+  it('cannot run the pieces stage yet', () => {
+    expect(() => roundTripStrategy(pop, 'pieces')).toThrow(CannotRun);
+    expect(() => roundTripStrategy(pop, 'pieces')).toThrow(/Task 35/);
+  });
+});
