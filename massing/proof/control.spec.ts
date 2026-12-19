@@ -133,9 +133,10 @@ describe('the mesh path control', () => {
   }, 60_000);
 
   it('measures a lot against the real solids tidied as often as the mesh path tidies them', () => {
-    // a 0.5 m strip a story and a half under the block beside it: the tidy raises it, +1.6% floor
+    // a block with two lower columns stepping down beside it: the first tidy merges them into the
+    // block and leaves a 0.2 m notch at its back, the second straightens it, -1.9% floor
     const hiddenId = foldsFor(pop)[0].hidden[0].id;
-    const thin = {
+    const stepped = {
       ...pop,
       buildings: pop.buildings.map((b) =>
         b.id === hiddenId
@@ -143,24 +144,28 @@ describe('the mesh path control', () => {
               ...b,
               massing: {
                 columns: [
-                  { rings: [rect(0, 0, 10, 8)], topM: 9.3 },
-                  { rings: [rect(10, 0, 10.5, 8)], topM: 6.2 }
+                  { rings: [rect(0, 0, 6.4, 4.6)], topM: 10.9 },
+                  { rings: [rect(6.4, 0, 7.5, 5.6)], topM: 4.9 },
+                  { rings: [rect(7.5, 0, 8, 4.4)], topM: 3.2 }
                 ]
               }
             }
           : b
       )
     };
-    const first = thin.buildings.find((b) => b.id === hiddenId)!;
-    const realFloor = floorAreaM2(first.massing);
-    const reference = meshPathReference(first);
+    const first = stepped.buildings.find((b) => b.id === hiddenId)!;
     const once = cleanSolids(columnsToSolids(first.massing), first.lot.rings);
     const twice = cleanSolids(once, first.lot.rings);
-    expect(reference).toEqual(simplifyToDetail(solidsToMassing(twice)));
-    // the old comparison, with the real building before any tidy, calls the lot out
-    expect(Math.abs(floorAreaM2(reference) - realFloor) / realFloor).toBeGreaterThan(0.01);
-    const lot = meshPathRun(thin, { groups: [0] }).lots.find((l) => l.lotId === hiddenId)!;
+    const onceFloor = floorAreaM2(simplifyToDetail(solidsToMassing(once)));
+    const twiceFloor = floorAreaM2(simplifyToDetail(solidsToMassing(twice)));
+    // the tidy is not idempotent here, so tidying once and twice tell apart
+    expect(Math.abs(twiceFloor - onceFloor) / onceFloor).toBeGreaterThan(0.01);
+    expect(meshPathReference(first)).toEqual(simplifyToDetail(solidsToMassing(twice)));
+    const lot = meshPathRun(stepped, { groups: [0] }).lots.find((l) => l.lotId === hiddenId)!;
     expect(Math.abs(lot.floorOff)).toBeLessThan(0.01);
     expect(Math.abs(lot.groundOff)).toBeLessThan(0.01);
+    // against the solids tidied once, as the plain path keeps them, the same lot is out
+    const meshFloor = (1 + lot.floorOff) * twiceFloor;
+    expect(Math.abs(meshFloor - onceFloor) / onceFloor).toBeGreaterThan(0.01);
   }, 60_000);
 });
