@@ -1,0 +1,351 @@
+<article>
+  <header>
+    <h1>Mesh lots stage 2: simulated buildings and lot looks in the mesh layer</h1>
+    <p>Move every simulated building and every lot look that is geometry off deck.gl and into the mesh layer, with each project's stage dates in a texture, so one renderer draws every building and a date change rewrites one row instead of a cell.</p>
+  </header>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>The project exists to give people a <strong>sensory experience of what San Francisco would be like with more housing</strong>. Stage 1 (<a href="2026-12-16-mesh-lots-design.html">the mesh lots design</a>, merged in #216) moved the existing city into one WebGL2 layer with per-lot state and runtime models. The simulated buildings, the ones the whole game is about, are still deck.gl prisms:</p>
+    <ul>
+      <li>A simulated building cannot take a model. The roughly 70,000 pipeline homes with real 3D models can only ever be swapped in where the existing city is drawn, not where the simulation builds them.</li>
+      <li>A project's life (planned, permitted, rising, complete, cleared, stalled) is split over two systems: the timelapse shader on deck parts, deck lot looks on the history page, and the mesh layer's lot state for the building that comes down. Stage models and the eventual animation need one place for all of it.</li>
+      <li>A policy edit that moves a project's dates but not its shape repacks and re-tessellates its whole 1 km cell today (about 4.5 ms of deck tessellation per 1,500-lot cell on the main thread, <code>src/lib/map/hide.ts</code>).</li>
+      <li>Two building renderers is the anti-goal the stage 1 design named. Stage 1 was half of the fix.</li>
+    </ul>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <section id="sec-goals-goals">
+      <h3>Goals</h3>
+      <ul>
+        <li>Every building on every page drawn by the mesh layer: the timeline's solids and ghosts (the simulation at <code>/</code> and <code>/history</code>), the generated and rising buildings of <code>/p</code>, and the paint preview.</li>
+        <li>The lot looks that are geometry (cleared sand, slab, stalled floors) drawn by the mesh layer.</li>
+        <li>Each project's stage dates in a per-project row of a texture. A change of dates with no change of shape rewrites that row and rebuilds nothing.</li>
+        <li>Scrubbing and playback stay GPU-only: a day uniform, no per-frame CPU work per building.</li>
+        <li>A project model, keyed by project id, can stand in for the project's massing at every stage (ghost, rising, solid, dying), and a construction stage model can be shown while a project builds. Slots only.</li>
+        <li>The look of today's timeline kept in both themes: states, tints, the floor-by-floor rise, the dying fade, the win pulse, picking and cards.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-non">
+      <h3>Non-goals</h3>
+      <ul>
+        <li>Removing deck.gl. It keeps the stage bars, the halos, height limits and lid walls, the brush ring, the debug boundaries, and the lot looks that are lines, marks or text (see <a href="#sec-looks">Lot looks</a>).</li>
+        <li>Fixing deck's draw after a WebGL context restore (the stage 1 known gap). It narrows to the overlays that stay on deck.</li>
+        <li>Sourcing or authoring any model: landmark, project or construction. The slots ship empty.</li>
+        <li>Animation beyond what the timeline draws today.</li>
+        <li>Any change to what the simulation or the history computes, or to <code>TimelineUpdate</code>, <code>TimedPackedCell</code>, <code>PackedCell</code> or <code>LotLooks</code> as wire formats.</li>
+      </ul>
+    </section>
+    <section id="sec-goals-anti">
+      <h3>Anti-goals (a failure even if it works)</h3>
+      <ul>
+        <li>The timeline looks different: a state, tint, cut, fade or pulse regresses against deck in either theme.</li>
+        <li>Timeline playback, scrubbing, a policy edit's update, a run swap or the history's install regress in frame time.</li>
+        <li>Picking, tooltips, the project card or the history's project panel change behaviour.</li>
+        <li>A date-only change rebuilds a cell mesh.</li>
+        <li>A building drawn by two systems at once, or a frame where an old building is gone before its replacement draws.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-constraints">
+    <h2>Constraints</h2>
+    <ul>
+      <li><strong>Frame time.</strong> The timeline cases (playback, drag, limits, halos, citywide, pulse, the simulation pan) and the history cases keep p95 ≤ 16.7 ms at DPR 2 (<code>docs/dev/map-perf.md</code>). The pan bar stays p95 ≤ 33.3 ms. A slice of an update stays inside the 50 ms frame gap.</li>
+      <li><strong>Fog.</strong> Fog only hides where drawing stops and tile pop-in (owner, 2026-12-17). Simulated buildings obey the same draw distance and band as the city.</li>
+      <li><strong>One future.</strong> The map shows one timeline; nothing here adds bands or alternatives.</li>
+      <li><strong>Dependencies.</strong> No new packages. deck.gl stays, for the overlays above.</li>
+      <li><strong>Data.</strong> No dataset change, no version bump, no upload chain. The lot registry stays session-scoped.</li>
+      <li><strong>CSP.</strong> Unchanged: the meshing worker is the stage 1 module worker.</li>
+      <li><strong>Accessibility.</strong> The canvas is unchanged for assistive tech; the existing a11y checks pass untouched.</li>
+      <li><strong>No feature flags.</strong> The deck building layers are deleted in the same branch that replaces them.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <section id="sec-approaches-scope">
+      <h3>Scope</h3>
+      <table id="tbl-scope">
+        <caption>How far stage 2 goes</caption>
+        <thead>
+          <tr><th scope="col">Scope</th><th scope="col">Moves</th><th scope="col">Costs</th><th scope="col">Verdict</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">1. Buildings only</th><td>Solids, ghosts, rising, preview</td><td>Lot looks stay on deck, so a project's life stays split</td><td>Dropped</td></tr>
+          <tr><th scope="row">2. Buildings and lot looks</th><td>Also the lot looks, so every lot's appearance is in one place</td><td>Ports part of <code>timeline-lots</code></td><td><strong>Picked by the owner</strong></td></tr>
+          <tr><th scope="row">3. deck removed</th><td>Also bars, halos, limits, ring</td><td>About twice the job, none of it shows more housing</td><td>Dropped</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section id="sec-approaches-how">
+      <h3>Where the dates live</h3>
+      <table id="tbl-approaches">
+        <caption>Approaches considered</caption>
+        <thead>
+          <tr><th scope="col">Approach</th><th scope="col">Gains</th><th scope="col">Costs</th><th scope="col">Verdict</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">A. Dates on every vertex, as deck does</th><td>Closest port of <code>tlA</code>/<code>tlB</code>/<code>tlC</code>; least risk</td><td>A date change rebuilds its cell, the rule stage 1 set out to end</td><td>Dropped</td></tr>
+          <tr><th scope="row">B. Dates in a per-project texture</th><td>A part carries its project's row and its revision window; a date change is one row; stage models and animation become values</td><td>A second texture, a texture read in the vertex shader, row bookkeeping</td><td><strong>Picked by the owner</strong></td></tr>
+          <tr><th scope="row">C. One instanced prism per part</th><td>No tessellation at all</td><td>Only right for simple footprints; the massings' rings are irregular</td><td>Dropped</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </section>
+
+  <section id="sec-flow">
+    <h2>How it fits together</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 780 360" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">Cells become meshes in the worker; dates become project rows; the layer draws both with the lot state</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="group"><rect x="10" y="10" width="190" height="230"/><text x="105" y="28">producers (unchanged)</text></g>
+        <g class="node external" id="n-runner"><rect x="25" y="40" width="160" height="40"/><text x="105" y="60">sim runner: TimelineUpdate</text></g>
+        <g class="node external" id="n-history"><rect x="25" y="100" width="160" height="40"/><text x="105" y="120">history worker: update, looks</text></g>
+        <g class="node external" id="n-gen"><rect x="25" y="160" width="160" height="40"/><text x="105" y="180">/p: GeneratedUpdate, preview</text></g>
+        <g class="node" id="n-sim"><rect x="240" y="90" width="170" height="60"/><text x="325" y="114">SimBuildings</text><text x="325" y="134">diff by slot</text></g>
+        <g class="node" id="n-worker"><rect x="240" y="250" width="170" height="44"/><text x="325" y="272">meshing worker</text></g>
+        <g class="node" id="n-rows"><rect x="460" y="40" width="150" height="40"/><text x="535" y="60">project rows</text></g>
+        <g class="node" id="n-cells"><rect x="460" y="250" width="150" height="44"/><text x="535" y="272">sim cell meshes</text></g>
+        <g class="node" id="n-lots"><rect x="460" y="110" width="150" height="40"/><text x="535" y="130">lot state + lot days</text></g>
+        <g class="node" id="n-models"><rect x="460" y="175" width="150" height="40"/><text x="535" y="195">model instances</text></g>
+        <g class="node result" id="n-layer"><rect x="650" y="140" width="120" height="60"/><text x="710" y="170">MeshLotsLayer</text></g>
+        <g class="node muted" id="n-deck"><rect x="240" y="180" width="170" height="40"/><text x="325" y="200">deck: bars, halos, marks</text></g>
+        <g class="edge" data-from="n-runner" data-to="n-sim"><path d="M185 60 238 105"/></g>
+        <g class="edge" data-from="n-history" data-to="n-sim"><path d="M185 120H238"/></g>
+        <g class="edge" data-from="n-gen" data-to="n-sim"><path d="M185 180 238 140"/></g>
+        <g class="edge" data-from="n-sim" data-to="n-rows"><path d="M410 105 458 62"/><text x="440" y="78">dates</text></g>
+        <g class="edge" data-from="n-sim" data-to="n-lots"><path d="M410 125H458"/><text x="434" y="118">hides</text></g>
+        <g class="edge" data-from="n-sim" data-to="n-worker"><path d="M325 150V248"/><text x="362" y="240">shapes</text></g>
+        <g class="edge" data-from="n-worker" data-to="n-cells"><path d="M410 272H458"/></g>
+        <g class="edge" data-from="n-rows" data-to="n-layer"><path d="M610 60 670 138"/></g>
+        <g class="edge" data-from="n-lots" data-to="n-layer"><path d="M610 130 648 158"/></g>
+        <g class="edge" data-from="n-models" data-to="n-layer"><path d="M610 195 648 180"/></g>
+        <g class="edge" data-from="n-cells" data-to="n-layer"><path d="M610 272 670 202"/></g>
+        <g class="edge" data-from="n-sim" data-to="n-deck"><path d="M325 150V178"/></g>
+      </svg>
+      <figcaption>Figure 1. The producers and their messages stay as they are. <code>SimBuildings</code> splits each update: shapes go to the worker and come back as cell meshes; dates go to project rows; hides go to the lot days. Bars, halos and marks stay on deck and read the same cells.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-design">
+    <h2>Design</h2>
+
+    <section id="sec-sim">
+      <h3>SimBuildings: the receiving end</h3>
+      <p>A new module, <code>src/lib/map/mesh/sim-buildings.ts</code>, owned by the <code>LotRuntime</code> beside <code>LotControl</code>. It takes what the deck controllers take today and is the only writer of sim meshes and project rows.</p>
+      <ul>
+        <li><code>TimelineController</code> stays the orchestrator of the timeline (revision order, resync, slices, bars, halos, the city feed, lot looks), and loses its building layers: where it built <code>timeline-solid-*</code> and <code>timeline-ghost-*</code> it hands the cell to <code>SimBuildings</code>.</li>
+        <li><code>GeneratedController</code> keeps its revision and hide logic and hands its settled and rising packs to <code>SimBuildings</code> in place of <code>generated-*</code> and <code>rising-*</code>.</li>
+        <li>The paint preview's <code>sim-feedback-*</code> goes to <code>SimBuildings</code> as a preview cell.</li>
+        <li><strong>Writer's call: no wire change.</strong> <code>TimelineUpdate</code> and the producers stay as they are. <code>SimBuildings</code> works out what changed. Changing the runner to send date-only deltas would touch MapStream, the runner's flush and the history worker for a saving the diff already gives on the main thread; it can follow if the runner's own repack cost shows.</li>
+      </ul>
+    </section>
+
+    <section id="sec-diff">
+      <h3>Shape or dates: the diff per slot</h3>
+      <p>When a cell arrives, <code>SimBuildings</code> compares each slot (one project) with what it holds for that project.</p>
+      <ul>
+        <li><strong>The shape key</strong> of a slot is a hash of its parts' rings, tops, appearance, typology and revision windows. Equal keys: the slot's dates may have moved, so its row is rewritten and nothing else.</li>
+        <li><strong>A changed shape key, a new slot or a dropped slot</strong> marks the cell for re-meshing. The old cell mesh draws until the new one is uploaded, then both swap in one frame, with the cell's demolitions (see <a href="#sec-lotdays">Lot days</a>), as today's slices do.</li>
+        <li>A <code>removedCells</code> entry drops the cell's mesh and frees its rows.</li>
+        <li><strong>Writer's call:</strong> the revision windows are part of the shape key, not the row, because a project can have several revisions with different parts. A policy edit that keeps every revision's shape but moves when a revision starts re-meshes the cell. It is rare: dates of stages move far more often than revisions.</li>
+      </ul>
+    </section>
+
+    <section id="sec-rows">
+      <h3>Project rows</h3>
+      <p>A second state texture, <code>RGBA32F</code>, <strong>3 texels per project row</strong>, rows wrapped at 2,048 texels per texture row like the lot texture (682 projects per texture row; rows double as needed). Each row holds the per-slot values <code>encodeParts</code> computes today (<code>src/lib/map/timelapse/encode.ts</code>):</p>
+      <table id="tbl-row">
+        <caption>One project row</caption>
+        <thead>
+          <tr><th scope="col">Texel</th><th scope="col">R</th><th scope="col">G</th><th scope="col">B</th><th scope="col">A</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">0</th><td><code>ghostFrom</code></td><td><code>permitDay</code></td><td><code>readyDay</code></td><td><code>constructionDay</code></td></tr>
+          <tr><th scope="row">1</th><td><code>completeDay</code></td><td><code>endDay</code></td><td><code>endKind</code></td><td><code>constructionTypicalDays</code></td></tr>
+          <tr><th scope="row">2</th><td><code>stories</code></td><td>flags (zoning 1, money 2)</td><td>rise start (ms, <code>/p</code>)</td><td>reserved: stage model</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Row ids.</strong> A row is assigned the first time a project id is seen and freed when its last cell drops it; a freed row goes on a free list and is reused. Row 0 is "no project". Rows are session-scoped like lot indices.</li>
+        <li><strong>Keys.</strong> The timeline's slots are keyed by <code>slotProjectIds</code>. The history's slots carry project ids the same way. <code>/p</code>'s generated slots and the preview have no project: they are keyed <code>gen:&lt;parcelId&gt;</code> and <code>preview:&lt;parcelId&gt;</code>, with a row that is complete from the start of time.</li>
+        <li><strong>Lookups change dates, not shapes.</strong> <code>setTimelineLookups</code> rewrites <code>constructionTypicalDays</code> in every row whose slot has no <code>slotBuildDays</code>; today it re-encodes every part.</li>
+        <li><strong>Writer's call: 32-bit floats, three texels.</strong> Days need more than 16 bits of float precision, and 9 values plus flags fit three texels with room for a stage model id and one more value. One upload per dirty texture row, as the lot texture does.</li>
+        <li>The stage 1 design reserved this second texture <em>per lot</em>. Per project is what B needs: the stage dates belong to the project, and a project spans lots. The per-lot part becomes the lot days below.</li>
+      </ul>
+    </section>
+
+    <section id="sec-cells">
+      <h3>Sim cell meshes</h3>
+      <ul>
+        <li><strong>The meshing worker meshes them.</strong> <code>SimBuildings</code> posts a cell's parts (rings, tops, slot, appearance, typology, window) to the stage 1 worker, which extrudes them with the same code it uses for tiles and posts back vertex and index buffers. Tessellation leaves the main thread. Writer's call: the existing worker, not the sim runner, so neither producer changes and one extrusion path draws every building.</li>
+        <li><strong>Frame.</strong> Coordinates are cell-local: int16 over the cell's bounding box (a 3 km history cell gives about 5 cm steps), with the cell's mercator origin and scale as uniforms.</li>
+        <li><strong>Vertex</strong> (writer's call, 24 bytes): the stage 1 12 bytes (int16 x, y; uint16 z in decimetres; uint16 cell-local slot; int8×3 normal; uint8 gradient), then float32 revision from and to, uint8 appearance (typology and tone into the palette <code>appearanceColor</code> reads), uint8 tall ground storey (the <code>groundFtfM</code> choice), two bytes spare. A cell-local slot maps to its project row through a small lookup texture per cell, as stage 1's part-local lot index maps to the registry.</li>
+        <li>A footprint-only revision stays a 1 m part with stories 0, as <code>pack-timed.ts</code> makes it.</li>
+        <li><strong>Culling.</strong> A cell is drawn when its box is in view and within the draw distance; <code>cull.ts</code> and its pitch-60 limit go.</li>
+        <li><strong>Draw calls.</strong> One per cell per pass. The 0.2 ms of fixed deck overhead per cell layer per frame goes.</li>
+      </ul>
+    </section>
+
+    <section id="sec-shader">
+      <h3>The timelapse shader, ported</h3>
+      <ul>
+        <li><strong>The state.</strong> The vertex shader reads the part's row (three texel fetches) and its window, and runs a port of <code>tl_evalPart</code>: hidden, planning, permit, ready, constructing, complete, dying, in the same rule order. <code>evalPart</code> in <code>timelapse/state.ts</code> stays the CPU twin and the test oracle; the GLSL keeps its names and straight-line shape so the two can be diffed.</li>
+        <li><strong>Uniforms.</strong> <code>day</code>, <code>ghostAlpha</code> (light 0.28, dark 0.35), the dying hold and fade (90 and 180 days), the floor height, the four <code>tl-ghost-*</code> tints from the tokens, the pulse centre, elapsed and duration, and a clock in ms for <code>/p</code>'s rise.</li>
+        <li><strong>The solid pass</strong> draws in the mesh layer's opaque pass, after the tiles: complete parts, and constructing parts below the floor cut. Lighting is the mesh layer's fill-extrusion lighting, coloured by the part's appearance.</li>
+        <li><strong>The ghost pass</strong> is a second, blended pass after every opaque draw (tiles, sim solids, models): depth test on, depth writes off, unsorted, as today. Planning, permit and ready draw tinted; constructing draws the ready tint above the cut; dying draws the palette colour mixed 0.6 with the dying tint below the frozen cut and the dying ghost at 1.5× alpha above it.</li>
+        <li><strong>The win pulse</strong> moves as it is: complete and constructing parts rise by <code>1 + PULSE_RISE · sin(πu)</code> behind a front that sweeps out on screen.</li>
+        <li><strong><code>/p</code>'s rise</strong> scales a rising part's height by <code>easeOutCubic</code> over <code>RISE_MS</code> (400) from its row's rise start, in place of a cloned deck layer per frame.</li>
+        <li><strong>The preview</strong> draws in the ghost pass at the feedback's opacity, never picks.</li>
+        <li>The fog band and the z12–13 fade apply to sim parts as to tiles.</li>
+      </ul>
+    </section>
+
+    <section id="sec-lotdays">
+      <h3>Lot days: demolition on the GPU</h3>
+      <ul>
+        <li>Today <code>DemolishPump</code> (<code>timelapse/demolish.ts</code>) watches the playhead and writes <code>lots.sim.set(id, {view: 'cleared'})</code> as it crosses a <code>HideEntry</code>'s day, and resets it on <code>until</code>.</li>
+        <li><strong>Writer's call:</strong> a per-lot <code>RG32F</code> texture, the lot days, indexed like the lot state: cleared from, cleared until (<code>OPEN_DAY</code> for none). The shader treats a lot as cleared when <code>from ≤ day &lt; until</code>, composed under the sim layer's own view. <code>HideEntry</code> lists and <code>restore</code> write it once per update; the pump goes, and scrubbing writes no lot state.</li>
+        <li>The rule that a building is never hidden before its replacement draws holds: a cell's lot days are written in the frame its new mesh swaps in.</li>
+        <li>The generated controller's <code>hide</code> diff (<code>/p</code>, no timeline) keeps writing <code>lots.sim</code> views directly.</li>
+      </ul>
+    </section>
+
+    <section id="sec-looks">
+      <h3>Lot looks</h3>
+      <table id="tbl-looks">
+        <caption>Where each lot look draws after stage 2</caption>
+        <thead>
+          <tr><th scope="col">Look (<code>LOT_LOOK</code>)</th><th scope="col">Today (in <code>timeline-lots</code>)</th><th scope="col">Stage 2</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><code>cleared</code> (2)</th><td>Flat sand with dots (<code>SandDotsExtension</code>)</td><td>Mesh: a flat record at the look height, dots in the fragment shader</td></tr>
+          <tr><th scope="row"><code>slab</code> (3)</th><td>Flat slab polygon</td><td>Mesh: a flat record</td></tr>
+          <tr><th scope="row"><code>stalledFloors</code> (4)</th><td>Extruded solid, depth bias under its floor lines</td><td>Mesh: an extruded record in the opaque pass</td></tr>
+          <tr><th scope="row"><code>before</code> (0), <code>demolition</code> (1), <code>unbuilt</code> (5)</th><td>Paths: outline, tape, wire; slab edge and floor lines</td><td>Stay on deck</td></tr>
+          <tr><th scope="row"><code>tag</code> (6), <code>mark</code> (7)</th><td>Text pills, screen-space marks</td><td>Stay on deck</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Writer's call: the geometry moves, the line work, marks and tags stay.</strong> The three moved looks are surfaces that sit among buildings and must depth-sort with them. The rest are pixel-width lines, screen-space marks and text that deck draws well and that the mesh layer would need a line and a text renderer to draw. The deck composite keeps those sublayers and their <code>WindowExtension</code> day gating.</li>
+        <li>The moved looks are one static mesh per <code>setLotLooks</code> call, built by the worker, with each record's <code>from</code> and <code>to</code> as vertex attributes and its lot's registry index for picking. They never change by date edit: only the history page sends looks and it has no policy.</li>
+        <li>The floor lines and the slab edge stay deck paths drawn on top; the stalled floors keep a depth offset so the lines win, as <code>FLOOR_DEPTH_BIAS</code> does today.</li>
+      </ul>
+    </section>
+
+    <section id="sec-models">
+      <h3>Stage models (slots only)</h3>
+      <ul>
+        <li><strong>A project model</strong> is registered with <code>registerModel</code> (stage 1) and assigned by project id: <code>sim.assignProjectModel(projectId, model, placement?)</code>. Its instances carry the project row in place of a lot index, so the model takes the project's state: hidden before <code>ghostFrom</code>, ghosted while planned, solid below the cut and ghosted above it while rising, solid when complete, dying after an exit. The project's massing parts draw nothing while a model stands in.</li>
+        <li><strong>A construction stage model</strong> (hoarding, a crane) is one optional model, drawn at each constructing project's anchor while it builds: <code>sim.setConstructionModel(model | null)</code>. It reads the project row like the project model.</li>
+        <li>Default anchor: the project's pick parcel's centre. Placement takes the stage 1 options (anchor, bearing, scale).</li>
+        <li>The dev hook gains <code>models.assignProject(projectId, url)</code> and <code>models.setConstruction(url)</code>; e2e uses them with the synthetic model.</li>
+        <li><strong>Writer's call:</strong> a project model shows whatever revision the simulation builds. Whether it should give way to the massing when a policy changes the project's size is an <a href="#sec-questions">owner question</a>.</li>
+      </ul>
+    </section>
+
+    <section id="sec-pick">
+      <h3>Picking</h3>
+      <ul>
+        <li>The colour-ID pass (stage 1) draws tiles, sim solids, moved lot looks and models, then the ghosts with depth writes on for the pick only, so a ghost in front picks and a ghost behind a solid does not.</li>
+        <li><strong>Ids.</strong> 24 bits as today; the top bit tells a project row (sim part, project model) from a lot index (tile, look). Writer's call: 8 million of each is far beyond the city.</li>
+        <li>A sim hit returns <code>{projectId, parcelId}</code> with the pick parcel and the slot's meta, the shape <code>timeline.lookup</code> returns today, so <code>deliver</code>, the tooltip, the card and the history's project panel see nothing new. A moved look returns its record's <code>projectId</code> and <code>parcelId</code>, as <code>lotLookup</code> does.</li>
+        <li><strong>Order kept:</strong> transit stops, then deck (marks and tags only), then the mesh pass. Today a deck building beat a mesh lot; in one pass the nearest fragment wins, which is what the eye sees.</li>
+        <li>Hidden parts and parts past the fog never pick; preview parts never pick.</li>
+      </ul>
+    </section>
+
+    <section id="sec-slices">
+      <h3>Updates in slices</h3>
+      <ul>
+        <li>The slice planner's cell counts (<code>MAX_CELLS_PER_SLICE</code> 4, <code>SWAP_CELLS_PER_SLICE</code> 16, <code>MAX_PARTS_PER_SLICE</code> 6,000) exist for deck's main-thread tessellation. With meshing in the worker, a slice's main-thread cost is the diff and the GPU upload.</li>
+        <li><strong>Writer's call:</strong> slices close on bytes uploaded per frame and on the meshes the worker has returned; the cell-count constants go. The budget is set by measurement (left to the builder) against the 50 ms frame gap.</li>
+        <li>Revision order, resync on a gap and the never-hidden-before-replaced rule are kept as <code>TimelineController</code> keeps them now.</li>
+      </ul>
+    </section>
+
+    <section id="sec-loss">
+      <h3>Context loss</h3>
+      <ul>
+        <li><code>SimBuildings</code> keeps every cell's CPU vertex and index arrays and the rows, so on restore the layer re-uploads them with the tiles; nothing is re-asked of the producers. Writer's call: memory over a resync, because the history's one install takes seconds and a resync would replay it.</li>
+        <li>Deck's overlays still draw nothing after a restore; the <code>test.fail()</code> in <code>e2e/map.spec.ts</code> moves to an overlay (the bars).</li>
+      </ul>
+    </section>
+
+    <section id="sec-history">
+      <h3>The history page</h3>
+      <p>It sends one revision 0 of 3 km cells of up to 1,500 slots, with <code>partWindow.to</code> cut to each slot's drawn-until day, plus its lot looks and hides. All of it takes the paths above unchanged. Its <code>historyLots</code> input stays accepted and inert.</p>
+    </section>
+
+    <section id="sec-delete">
+      <h3>What goes</h3>
+      <ul>
+        <li><code>timelapse/extension.ts</code>, <code>timelapse/shader.ts</code> (ported), <code>packedCellLayer</code> and the deck parts of <code>generated-controller.ts</code>, the building half of <code>timeline-controller.ts</code>, <code>cull.ts</code>, the tessellation budgets in <code>hide.ts</code>, the pump in <code>demolish.ts</code>, and the sand, slab and stalled-floor sublayers of <code>lot-looks-layer.ts</code>. About 2,300 lines.</li>
+        <li><code>encode.ts</code> stays for <code>typicalDays</code> and as the row encoder; <code>pack.ts</code> and <code>pack-timed.ts</code> stay as the wire format; <code>state.ts</code> stays as the oracle.</li>
+      </ul>
+    </section>
+
+    <section id="sec-tests">
+      <h3>Tests and measurement</h3>
+      <ul>
+        <li><strong>Shader against the oracle.</strong> The timelapse GPU spec (<code>timelapse-extension.gpu.svelte.spec.ts</code>, 622 lines) is ported to the mesh layer: for a grid of parts and days, the drawn state, cut and fade match <code>evalPart</code>.</li>
+        <li><strong>Diff.</strong> Unit tests that a date-only change writes rows and meshes nothing, that a shape change re-meshes one cell, that rows are freed and reused, and that lot days follow <code>HideEntry</code>, <code>until</code> and <code>restore</code>.</li>
+        <li><strong>Parity before deletion.</strong> Screenshots of the timeline at several days (planning, rising, complete, dying, a pulse) and of the history, light and dark, deck against mesh, mean channel difference over building pixels at most 6% (the stage 1 bar), ghost pixels included. Measured, and recorded with shots, before the deck layers are deleted.</li>
+        <li><strong>Benches.</strong> Every timeline and history case of <code>bench:map</code>, the pan cases, and a policy edit's update time and a run swap's frame gaps, against the bars above.</li>
+        <li>The e2e journeys (game, history, <code>/p</code>, picking, cards) pass unchanged.</li>
+      </ul>
+    </section>
+
+    <section id="sec-docs">
+      <h3>Docs</h3>
+      <p><code>docs/dev/mesh-lots.md</code> gains sim cells, project rows, lot days, stage models and the moved looks; <code>timeline-ui.md</code>, <code>map-interfaces.md</code> (draw order, lot looks, picking), <code>map-stream.md</code> and <code>map-perf.md</code> are brought in line; the stage 1 design's stage 2 section points here.</p>
+    </section>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Open questions for the owner</h2>
+    <aside data-kind="question"><strong>Project models under a policy</strong> When a policy changes a pipeline project's size (more stories, more homes), should its real model still stand in, or should the generated massing show in its place? This spec shows the model whatever the revision.</aside>
+    <aside data-kind="question"><strong>Deck after a context restore</strong> The bars, halos, marks and tags will still vanish after a WebGL context restore. Fix that in stage 2 (a deck-side fix, scope beyond buildings), or leave it as a known gap?</aside>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions and what is left to the builder</h2>
+    <section id="sec-owner">
+      <h3>Owner decisions</h3>
+      <ul>
+        <li>Scope 2: simulated buildings and lot looks move; deck keeps bars, halos, limits and the brush ring.</li>
+        <li>Approach B: stage dates per project in a texture; a date-only change rewrites a row.</li>
+        <li>Carried from stage 1: fog only hides the draw edge; pan bar 33.3 ms; timeline cases 16.7 ms; model content out of scope, slots in.</li>
+      </ul>
+    </section>
+    <section id="sec-calls">
+      <h3>Writer's calls (above, marked)</h3>
+      <ul>
+        <li>No wire change: <code>SimBuildings</code> diffs each slot's shape key.</li>
+        <li>Revision windows are part of the shape, not the row.</li>
+        <li>Project rows: <code>RGBA32F</code>, three texels a row, free list.</li>
+        <li>The stage 1 meshing worker meshes sim cells and moved looks; 24-byte vertex, cell-local frame.</li>
+        <li>Lot days texture replaces <code>DemolishPump</code>.</li>
+        <li>Lot looks: sand, slab and stalled floors move; lines, marks and tags stay on deck.</li>
+        <li>Project model shows any revision; one construction model for all.</li>
+        <li>One pick pass, nearest fragment wins; top id bit for project rows.</li>
+        <li>Slices by upload bytes, not cell counts.</li>
+        <li>CPU copies kept for context restore.</li>
+      </ul>
+    </section>
+    <section id="sec-builder">
+      <h3>Left to the builder</h3>
+      <ul>
+        <li>The upload budget per slice, after measurement.</li>
+        <li>The shape key's hash.</li>
+        <li>Whether ghosts draw per cell or batched, provided the order (all opaque first) holds.</li>
+        <li>How the sand's dots are laid in the mesh's fragment shader, provided they match the deck shots.</li>
+        <li>Whether the cell-local slot lookup is a texture or a uniform block.</li>
+      </ul>
+    </section>
+  </section>
+</article>
