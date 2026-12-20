@@ -19,9 +19,11 @@ import {
   pieceCheck,
   repairCrossedPolygon,
   ringCrossesItself,
+  type Mesher,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
 import { simplifyPiece } from '../lib/solids/simplify.js';
+import { cube, roofTriangleIndex, withoutTriangle } from './solid-meshes';
 import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/blob.js';
 
 type Pt = [number, number];
@@ -1048,6 +1050,18 @@ describe('the coverage ladder', () => {
     ];
     const simple = simplifyPiece(grid, { steps: 2, lot: null, insideSteps: 1 });
     expect(sameMesh(counted.pieces[0].mesh, pieceSolid(simple.boxes))).toBe(true);
+  });
+
+  it('fills a small hole and keeps the mesh', () => {
+    // one 10 × 10 step box at the grid's origin, where `cube` stands, on no lot
+    const oneSquare = [
+      row('b40', 0, 'base', null, { polygons: [toLngLat(rect(-X0, -Y0, 10 - X0, 10 - Y0))] })
+    ];
+    const holedMesher: Mesher = () => withoutTriangle(cube(), roofTriangleIndex(cube()));
+    const r = assemblePiecesCounting(oneSquare, lots, holedMesher, 2);
+    expect(r.pieces[0].fallback).toBeNull();
+    expect(solidEdgeUse(r.pieces[0].mesh!).open).toBe(0);
+    expect(r.holeFilled).toBe(1);
   });
 
   it('counts the corners of the rings meshed', () => {

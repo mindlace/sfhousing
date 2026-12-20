@@ -116,7 +116,7 @@ interface RenderRow {
 }
 
 /** The render pieces of the buildings in [first, last], as the assembly reads them. */
-async function renderRows(db: Duck, first: string, last: string): Promise<RenderPieceRow[]> {
+export async function renderRows(db: Duck, first: string, last: string): Promise<RenderPieceRow[]> {
   const rows = await db.all<RenderRow>(`
     SELECT bid, k, src, parcel_id, base_m, height_m, hs, ground_m, ground_min_m,
            ${LNG_LAT('geom')} AS g
@@ -137,7 +137,11 @@ async function renderRows(db: Duck, first: string, last: string): Promise<Render
 }
 
 /** The lots those pieces name, by parcel id, on the grid (unrounded) as the assembly checks them. */
-async function lotsOf(db: Duck, first: string, last: string): Promise<Map<string, Pt[][][]>> {
+export async function lotsOf(
+  db: Duck,
+  first: string,
+  last: string
+): Promise<Map<string, Pt[][][]>> {
   const rows = await db.all<{ id: string; g: string }>(`
     SELECT id, ${LNG_LAT('geom')} AS g FROM parcels
     WHERE id IN (SELECT parcel_id FROM render_pieces WHERE bid BETWEEN ${q(first)} AND ${q(last)})
@@ -233,6 +237,7 @@ function emptyCounts(): SolidsCounts {
     'solids.pieces.simplify_rung.one': 0,
     'solids.pieces.simplify_rung.none': 0,
     'solids.pieces.fallback_simplified': 0,
+    'solids.pieces.hole_filled': 0,
     'solids.triangles.pieces': 0,
     'solids.triangles.prisms': 0,
     'solids.triangles.max_piece': 0
@@ -292,6 +297,7 @@ async function writeSolidRows(
       for (const [rung, n] of Object.entries(assembled.rungs))
         counts[`solids.pieces.simplify_rung.${rung}`] += n;
       counts['solids.pieces.fallback_simplified'] += assembled.fallbackSimplified;
+      counts['solids.pieces.hole_filled'] += assembled.holeFilled;
       holed = [...holed, ...assembled.repairedHoled].sort(byHole).slice(0, HOLED_SHOWN);
       counts['solids.pieces.lot_missing'] += lotMissing;
       for (const p of pieces) {
@@ -325,6 +331,34 @@ const MAX_OBJECT_BYTES = 1 << 30;
 const readRows = (path: string, columns: string): string =>
   `read_json(${q(path)}, format = 'newline_delimited', columns = ${columns},
              maximum_object_size = ${MAX_OBJECT_BYTES})`;
+
+/**
+ * A database holding `render_pieces` and `parcels` as `solids` meshes them: the lock's sources
+ * less building-solids normalised and loaded, the SQL through 50_clip.sql and the render boxes
+ * (76). Checks nothing: the caller verifies the lock and the raw cache first. The normalised files
+ * go in a temporary folder removed once loaded.
+ */
+export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
+  const lock = readLock(o.lockPath);
+  const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
+  const norm = mkdtempSync(join(tmpdir(), 'sfh-solids-norm-'));
+  const db = await openDuck();
+  try {
+    await normaliseAll(db, main, o.rawDir, norm, {
+      byName: o.byName,
+      exemptionsCsv: SB79_EXEMPTIONS_CSV[o.fixture ? 'fixture' : 'live']
+    });
+    await loadNormalised(db, norm);
+    await runSql(db, '50_clip.sql');
+    await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  } finally {
+    rmSync(norm, { recursive: true, force: true });
+  }
+}
 
 /**
  * Refuse without a current building-boxes entry; verify the raw cache (the lock minus
@@ -361,17 +395,8 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   }
 
   const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
-  const db = await openDuck();
+  const db = await loadSolidsDb(o);
   try {
-    const norm = join(work, 'norm');
-    await normaliseAll(db, main, o.rawDir, norm, {
-      byName: o.byName,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV[o.fixture ? 'fixture' : 'live']
-    });
-    await loadNormalised(db, norm);
-    await runSql(db, '50_clip.sql');
-    await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
-
     const rows = { pieces: join(work, 'pieces.ndjson'), buildings: join(work, 'buildings.ndjson') };
     const { counts, holed } = await writeSolidRows(db, rows, o.assemble ?? assemblePiecesCounting);
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);

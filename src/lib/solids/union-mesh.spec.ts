@@ -11,6 +11,8 @@ const square = (x0: number, y0: number, x1: number, y1: number) => [
     [x0, y1]
   ] as Pt[]
 ];
+/** A three-corner ring. */
+const tri = (a: Pt, b: Pt, c: Pt): Pt[] => [a, b, c];
 const podiumAndTower = [
   { rings: square(0, 0, 100, 100), bottomM: 0, topM: 100 },
   { rings: square(20, 20, 60, 60), bottomM: 100, topM: 400 }
@@ -306,6 +308,36 @@ describe('unionMesh on grid units, walls', () => {
       GRID_UNITS
     );
     expect(m.open).toBe(0);
+  });
+
+  it('closes a sliver', () => {
+    // from building 18756213 on no lot: the upper box hangs a fraction of a step over the lower
+    // one's edge, an underside under a square step whose walls are made
+    const prisms = [
+      { rings: [tri([4, 0], [0, 27], [3, 1])], bottomM: 0, topM: 122 },
+      { rings: [tri([4, 1], [0, 27], [3, 1])], bottomM: 122, topM: 133 }
+    ];
+    expect(unionMesh(prisms, GRID_UNITS).open).toBe(0);
+  });
+
+  it('closes a face gap', () => {
+    // from building 13983b1e on lot 0460A018: a thin box on another; rounding to whole steps puts
+    // a corner of the lower one's roof a hair from an edge the face beyond does not split
+    const prisms = [
+      { rings: [tri([186, 29], [0, 0], [206, 32])], bottomM: 0, topM: 93 },
+      { rings: [tri([13, 0], [165, 25], [13, 2])], bottomM: 93, topM: 124 }
+    ];
+    expect(unionMesh(prisms, GRID_UNITS).open).toBe(0);
+  });
+
+  it('closes a seam', () => {
+    // from building 158d0f00 on lot 6758023: a corner rounds onto an edge the face beyond it does
+    // not split
+    const prisms = [
+      { rings: [tri([0, 25], [17, 20], [99, 0])], bottomM: 0, topM: 53 },
+      { rings: [tri([47, 14], [20, 20], [47, 13])], bottomM: 53, topM: 82 }
+    ];
+    expect(unionMesh(prisms, GRID_UNITS).open).toBe(0);
   });
 
   it.each(ANGLES)('closes the block, penthouse and rooftop boxes at %i degrees', (degrees) => {

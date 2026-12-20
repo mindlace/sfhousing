@@ -13,5 +13,9 @@ export const SOLIDS = {
    * Grid steps a box outline's corner may lie from the simplified outline the mesher is given (the
    * z15 MVT unit, as buildings.pmtiles stores them); 0: no simplification.
    */
-  simplifySteps: 2
+  simplifySteps: 2,
+  /** The most edges a hole in a piece's mesh may have and still be filled before it falls back. */
+  holeFillMaxEdges: 8,
+  /** The largest area, in square metres in its own plane, a hole may have and still be filled. */
+  holeFillMaxAreaM2: 1
 } as const;
