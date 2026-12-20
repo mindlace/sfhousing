@@ -90,6 +90,13 @@ export function writeImageryPlanes(t: ImageryTile, dir: string): void {
   for (const k of PLANES) writeFileSync(join(dir, `${k}.u8`), t[k]);
   writeFileSync(
     join(dir, 'tile.json'),
-    JSON.stringify({ tx: t.tx, ty: t.ty, sizeM: t.sizeM, resM: t.resM, n: imageryCells(t) })
+    JSON.stringify({
+      tx: t.tx,
+      ty: t.ty,
+      sizeM: t.sizeM,
+      resM: t.resM,
+      n: imageryCells(t),
+      covered: t.covered.reduce((n, c) => n + c, 0)
+    })
   );
 }

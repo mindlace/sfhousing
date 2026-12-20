@@ -53,7 +53,8 @@ describe('the sfir/1 tile', () => {
         ty: 2,
         sizeM: 0.5,
         resM: 0.125,
-        n: 4
+        n: 4,
+        covered: 16
       });
     } finally {
       rmSync(dir, { recursive: true, force: true });

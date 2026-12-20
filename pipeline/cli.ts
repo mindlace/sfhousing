@@ -25,7 +25,7 @@ import { readLock } from './lib/lock';
 import { parseRefiles, REFILES_JSON } from './enrichment/refiles-schema';
 import { refilesListing } from './project-records/refile';
 import { treeDatasetVersion } from './lib/version';
-import { LIDAR_LOCK, parseTiles, readLidarLock } from './sources/lidar';
+import { LIDAR_LOCK, parseTiles, readRasterLock } from './sources/lidar';
 import { readFreewayLandSet } from './lib/freeway-land';
 import { replaceQualityDocSection } from './lib/quality';
 import { wranglerTarget } from './lib/r2';
@@ -304,7 +304,7 @@ const steps: Record<string, { help: string; run: Step }> = {
         // Fixture datasets have no raw archives to publish (and skip the lockSha256 check).
         lock: lockPath ? readLock(lockPath) : { sources: [] },
         // Fixture versions archive nothing, the LiDAR tiles included.
-        lidarLock: lockPath ? readLidarLock(LIDAR_LOCK.live) : null,
+        lidarLock: lockPath ? readRasterLock(LIDAR_LOCK.live) : null,
         rawDir: raw(),
         target: wranglerTarget({ local: args.flags.local === true }),
         repoRoot: ROOT,

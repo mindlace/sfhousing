@@ -138,6 +138,36 @@ describe('boxesReusing', () => {
     expect(readFileSync(s.lockPath, 'utf8')).toBe(saved);
   });
 
+  it('a raster lock entry whose raw file is missing does not stop a reuse', async () => {
+    const s = setup();
+    const f = fake(s);
+    const out: string[] = [];
+    await boxesReusing(opts(s, out), f.run);
+    s.strip();
+    const lock = JSON.parse(readFileSync(s.lidarLockPath, 'utf8'));
+    lock.sources.push({
+      id: 'sf-irg-2023',
+      files: [
+        {
+          url: 'u',
+          sha256: 'f'.repeat(64),
+          bytes: 1,
+          archiveKey: 'sources/x.sfir',
+          name: 'sf-irg-2023/0_0.sfir'
+        }
+      ],
+      retrievedAt: 't',
+      upstreamVersion: 'v',
+      rowCount: 1,
+      license: 'l',
+      homepage: 'h'
+    });
+    writeFileSync(s.lidarLockPath, JSON.stringify(lock));
+    expect(await boxesReusing(opts(s, out), f.run)).toBe(0);
+    expect(f.state.calls).toBe(1);
+    expect(out.some((l) => l.startsWith('boxes: reused '))).toBe(true);
+  });
+
   it('a probe goes straight to the command and leaves the lock bytes unchanged', async () => {
     const s = setup();
     const f = fake(s);

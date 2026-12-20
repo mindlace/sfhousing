@@ -7,7 +7,7 @@ import type { Lock, LockEntry } from '../lib/lock';
 import { decodeImageryTile, writeImageryPlanes } from '../lib/roofs/imagery-tile';
 import { DEFAULT_FETCH_IDS, FETCH_IDS, fetchAll } from '../steps/fetch';
 import { IMAGERY_ID, IMAGERY_LAYER, imageryTilesOf } from '../sources/imagery';
-import { lidarTilesOf, readLidarLock, writeLidarLock } from '../sources/lidar';
+import { lidarTilesOf, readLidarLock, readRasterLock, writeLidarLock } from '../sources/lidar';
 
 const made: string[] = [];
 afterEach(() => {
@@ -64,11 +64,17 @@ describe('the infrared photos as a locked source', () => {
   it('writeLidarLock replaces only its own entry', () => {
     const p = tmpLock({ sources: [lidarEntry(['101_50']), imageryEntry(['101_50'])] });
     writeLidarLock(p, lidarEntry(['101_51']));
-    const lock = readLidarLock(p)!;
+    const lock = readRasterLock(p)!;
     expect(lock.sources.map((s) => s.id).sort()).toEqual(['sf-irg-2023', 'usgs-lidar-sf']);
     expect(lidarTilesOf(lock, '/raw', true).has('101_51')).toBe(true);
     expect(lidarTilesOf(lock, '/raw', true).has('101_50')).toBe(false);
     expect(imageryTilesOf(lock, '/raw', true).has('101_50')).toBe(true);
+  });
+
+  it('readLidarLock keeps the LiDAR entry alone; readRasterLock keeps both', () => {
+    const p = tmpLock({ sources: [lidarEntry(['101_50']), imageryEntry(['101_50'])] });
+    expect(readLidarLock(p)!.sources.map((s) => s.id)).toEqual(['usgs-lidar-sf']);
+    expect(readRasterLock(p)!.sources).toHaveLength(2);
   });
 });
 
@@ -91,8 +97,6 @@ function fakeResampler() {
         covered: new Uint8Array(16).fill(on)
       };
       writeImageryPlanes(tile, join(out, name));
-      const meta = JSON.parse(readFileSync(join(out, name, 'tile.json'), 'utf8'));
-      writeFileSync(join(out, name, 'tile.json'), JSON.stringify({ ...meta, covered: 16 * on }));
     }
     return { stdout: '', stderr: '', code: 0 };
   };
@@ -137,7 +141,7 @@ describe('fetch --only sf-irg-2023', () => {
     expect(calls[0]).toEqual(
       expect.arrayContaining(['--zoom', '19', '--cache', join(dir, 'photos')])
     );
-    const lock = readLidarLock(lockPath)!;
+    const lock = readRasterLock(lockPath)!;
     expect(lock.sources.map((s) => s.id).sort()).toEqual([IMAGERY_ID, 'usgs-lidar-sf']);
     const entry = lock.sources.find((s) => s.id === IMAGERY_ID)!;
     expect(entry.files.map((f) => f.name)).toEqual(['sf-irg-2023/0_0.sfir']);
