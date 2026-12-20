@@ -674,6 +674,60 @@ describe('crossed rings', () => {
     expect(repairCrossedPolygon([BOW_TIE], rounded)).toEqual([]);
   });
 
+  it('measures only the hole the repair added, not one the polygon had', MESH_TEST, () => {
+    // the looped ring of building 4bccf53b, with a 6 × 4 courtyard it already had
+    const looped: Pt[] = [
+      [21, 0],
+      [31, 0],
+      [31, 3],
+      [20, 5],
+      [20, 7],
+      [22, 7],
+      [22, 4],
+      [26, 4],
+      [26, 7],
+      [26, 9],
+      [26, 10],
+      [2, 14],
+      [0, 3]
+    ];
+    const court: Pt[] = [
+      [6, 6],
+      [12, 6],
+      [12, 10],
+      [6, 10]
+    ];
+    const close = (ring: Pt[]): Pt[] => [...ring, ring[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const holed = row('b15', 0, 'base', 'L1', {
+      polygons: [toLngLat([close(looped), close(court)])]
+    });
+    const counted = assemblePiecesCounting([holed], lots);
+    expect(counted.repairedHoled).toEqual([{ bid: 'b15', parcelId: 'L1', holeArea: 4 }]);
+  });
+
+  it('counts no added hole when the repair keeps the hole the polygon had', MESH_TEST, () => {
+    // a bow-tie whose right lobe holds a 4 × 4 hole: two polygons, the hole as it was
+    const tie: Pt[] = [
+      [0, 0],
+      [40, 40],
+      [40, 0],
+      [0, 40]
+    ];
+    const hole: Pt[] = [
+      [30, 18],
+      [34, 18],
+      [34, 22],
+      [30, 22]
+    ];
+    const close = (ring: Pt[]): Pt[] => [...ring, ring[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const crossed = row('b16', 0, 'base', 'L1', {
+      polygons: [toLngLat([close(tie), close(hole)])]
+    });
+    const counted = assemblePiecesCounting([crossed], lots);
+    expect(counted.ringsRepaired).toBe(1);
+    expect(counted.repairedHoled).toEqual([]);
+  });
+
   it('counts a repair that leaves a polygon with a hole, and names it', MESH_TEST, () => {
     // from building 4bccf53b on lot 0217023: the ring loops over itself round a 2 × 2 hole
     const looped: Pt[] = [

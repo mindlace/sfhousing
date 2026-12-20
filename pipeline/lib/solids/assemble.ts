@@ -279,16 +279,29 @@ export function repairCrossedPolygon(
 
 type Bbox = [number, number, number, number];
 
-/** The largest hole of the polygons, in square steps; 0 with none. */
-const largestHole = (polygons: Pt[][][]): number =>
-  Math.max(0, ...polygons.flatMap((p) => p.slice(1).map((hole) => Math.abs(ringArea(hole)))));
+/** A ring's corners as a set, whichever corner it starts at and whichever way round. */
+const cornerSet = (ring: Pt[]): string =>
+  ring
+    .map(([x, y]) => `${x},${y}`)
+    .sort()
+    .join(';');
+
+/**
+ * The holes of the repaired polygons that are not among the holes the polygon went in with (by
+ * their corners): the holes the repair added. Their largest area in square steps, 0 with none.
+ */
+function largestAddedHole(input: Pt[][], polygons: Pt[][][]): number {
+  const had = new Set(input.slice(1).map(cornerSet));
+  const added = polygons.flatMap((p) => p.slice(1)).filter((hole) => !had.has(cornerSet(hole)));
+  return Math.max(0, ...added.map((hole) => Math.abs(ringArea(hole))));
+}
 
 /**
  * A row on the grid: its box for the lot table, its meshable polygons (collapsed ones gone, a
  * polygon with a crossed ring repaired into simple ones) and the bbox of its snapped corners
  * (Infinity with none), how many of its rings were cleaned of a fold-back and how many crossed
- * themselves; the crossed polygons the repair kept as they were, and the largest hole of each
- * repaired polygon that came out with more holes than it went in with.
+ * themselves; the crossed polygons the repair kept as they were, and the largest added hole of
+ * each repaired polygon the repair gave a hole it did not have (`largestAddedHole`).
  */
 function snapRow(row: RenderPieceRow): {
   box: PieceBox;
@@ -328,8 +341,8 @@ function snapRow(row: RenderPieceRow): {
       // keeps the polygon as it was
       if (simple.length > 0) {
         repaired += crossed.length;
-        const holesOut = simple.reduce((sum, s) => sum + s.length - 1, 0);
-        if (holesOut > toRepair.length - 1) holes.push(largestHole(simple));
+        const added = largestAddedHole(toRepair, simple);
+        if (added > 0) holes.push(added);
         for (const s of simple) grid.push({ rings: s, baseM, heightM });
         continue;
       }
@@ -552,7 +565,7 @@ function meshLadder(
   return { ...last!, rung: null };
 }
 
-/** A repaired polygon that gained a hole: its building, lot and largest hole in square steps. */
+/** A repaired polygon the repair gave a hole: its building, lot and largest added hole in step². */
 export interface HoledRepair {
   bid: string;
   parcelId: string | null;
