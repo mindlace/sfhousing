@@ -11,10 +11,11 @@ on every side (EPSG:7131 metres, x in [tx*size - pad, (tx+1)*size + pad) and lik
 writes <out>/<tx>_<ty>/:
 
 - points.laz: the points of the EPT nodes that intersect the window, transformed EPSG:3857 ->
-  EPSG:7131 as `rasterize` does, noise classes 7 and 18 dropped. Class 2 (ground) is kept whole;
-  every other point passes the top filter (a point below its cell's highest by more than the
-  band is a facade or a wall: dropped) and then the canopy filter (`--canopy`): `raster` is
-  today's vegetation rule (`rasterize.veg_mask`, kept at keep-above metres and over), `none`
+  EPSG:7131 as `rasterize` does, noise classes 7 and 18 dropped. Only classes 1 and 2 are
+  written, never another. Class 2 (ground) is kept whole; class 1 passes the top filter (a point
+  below its cell's highest by more than the band is a facade or a wall: dropped) and then the
+  canopy filter (`--canopy`): `raster` is today's vegetation rule (`rasterize.veg_mask`, kept at
+  keep-above metres and over; class 3-5 points mark canopy cells but are never written), `none`
   keeps everything. Scale 0.001 m.
 - footprints.geojson: the tile's candidates, each moved by +shift, with bid and ground_m.
 - stats.ndjson: per candidate bid, points (kept points inside the moved footprint), top_dropped,
@@ -183,7 +184,7 @@ def footprint_stats(points, keep, top_ok, candidates, tile_bounds, pad_m):
     flat = [p for poly in polygons for ring in poly for p in ring]
     xs, ys = [p[0] for p in flat], [p[1] for p in flat]
     near = index.near(min(xs), min(ys), max(xs), max(ys))
-    near = near[points['classification'][near] != GROUND]
+    near = near[points['classification'][near] == 1]
     inside = near[_in_footprint(points['x'][near], points['y'][near], polygons)]
     rows.append(
       {
@@ -277,9 +278,13 @@ def roofpoints_tile(args, tx, ty, source=None):
   top_ok = top_filter(
     points['x'], points['y'], points['z'], points['classification'], args.top_cell, args.top_band
   )
-  canopy = CANOPY[args.canopy](points[top_ok], args)
+  # Only class 1 and 2 are written. The filters see classes 3-5 too, so they mark canopy cells.
+  cls = points['classification']
+  top_ok = top_ok & np.isin(cls, (1, GROUND))
+  seen = top_ok | np.isin(cls, rasterize.VEG_CLASSES)
+  canopy = CANOPY[args.canopy](points[seen], args)
   keep = top_ok.copy()
-  keep[np.flatnonzero(top_ok)[canopy]] = False
+  keep[np.flatnonzero(seen)[canopy]] = False
   tmp = os.path.join(args.out, f'.{name}.tmp')
   shutil.rmtree(tmp, ignore_errors=True)
   os.makedirs(tmp)

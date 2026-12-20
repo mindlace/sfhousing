@@ -45,7 +45,7 @@ describe('roof-fit candidates on the mini fixture', () => {
     const b01 = (await roofCandidates(db, { sample: false })).find((c) => c.bid === 'b01')!;
     expect([b01.tx, b01.ty]).toEqual([101, 50]);
     expect([b01.shiftDx, b01.shiftDy, b01.groundM]).toEqual([0.9, -0.36, 20]);
-    expect(b01.areaM2).toBeCloseTo(120, 0);
+    expect(b01.areaM2).toBeCloseTo(120.02, 1);
     expect(b01.polygons7131).toHaveLength(1);
   });
 

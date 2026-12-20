@@ -2,16 +2,7 @@
 
 import numpy as np
 
-POINTS = np.dtype(
-  [
-    ('x', 'f8'),
-    ('y', 'f8'),
-    ('z', 'f8'),
-    ('classification', 'u1'),
-    ('return_number', 'u1'),
-    ('number_of_returns', 'u1'),
-  ]
-)
+from sfh_lidar.roofpoints import POINT_DTYPE as POINTS
 
 
 def _lattice(x0, x1, y0, y1, step):
