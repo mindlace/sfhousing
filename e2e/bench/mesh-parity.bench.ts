@@ -1,13 +1,13 @@
 // bench:map mesh lighting parity and fog screenshots (docs/dev/map-perf.md "Mesh lots cases").
 // At three cameras, light and dark, fog off: the mesh layer against the fill-extrusion layer the
 // map drew before it (the test reference copy, `referenceFillExtrusion`), each over the bare
-// ground; `parityStats` must stay at or under 6%. The bar covers flat-roofed prisms only (in stage 1
-// every building is one) and holds with the mesh drawn from the prebuilt mesh tiles: at the cameras
-// whose zoom reaches z14 the bench asserts `meshStats().meshTiles` > 0, and at all three that no
-// tile fell back (`meshFallbacks` 0), each number annotated. Then fog on, the mesh alone, one screenshot per
-// camera and theme, two more at pitch 70 and one at 45, into the design's asset folder. The parity shots go
-// to the test's output folder: the committed parity-*.jpg are the record taken before
-// fill-extrusion was removed.
+// ground; `parityStats` must stay at or under 6%. The bar covers flat-roofed prisms only (in
+// stage 1 every building is one) and holds with the mesh drawn from the prebuilt mesh tiles: at
+// the cameras whose zoom reaches z14 the bench asserts `meshStats().meshTiles` > 0, and at all
+// three that no tile fell back (`meshFallbacks` 0), each number annotated. Then fog on, the mesh
+// alone, one screenshot per camera and theme, two more at pitch 70 and one at 45, into the
+// design's asset folder. The parity shots go to the test's output folder: the committed
+// parity-*.jpg are the record taken before fill-extrusion was removed.
 // Needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map -- 'mesh-parity\.bench'.
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -170,8 +170,9 @@ for (const scheme of ['light', 'dark'] as const) {
       console.log(line);
       info.annotations.push({ type: 'bench:map', description: line });
       expect(stats.buildingPx, line).toBeGreaterThan(0);
-      const meshTilesDrawn = applied.zoom < MESH_TILE_CAMERA_MIN_ZOOM || meshStats.meshTiles > 0;
-      expect(meshTilesDrawn, line).toBe(true);
+      if (applied.zoom >= MESH_TILE_CAMERA_MIN_ZOOM) {
+        expect(meshStats.meshTiles, line).toBeGreaterThan(0);
+      }
       expect(meshStats.meshFallbacks, line).toBe(0);
       expect.soft(stats.meanPct, line).toBeLessThanOrEqual(PARITY_MAX_PCT);
     }

@@ -1,8 +1,9 @@
 // bench:map mesh lots cases (docs/dev/map-perf.md "Mesh lots cases"): the mesh layer's existing
-// buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every frame, and with
-// 1,000 lots drawn as models. The two pan cases also assert the layer draws prebuilt mesh tiles
-// (`meshTiles` > 0 where the camera's zoom reaches z14) and that none fell back (`meshFallbacks`). Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels,
-// so every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
+// buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every
+// frame, and with 1,000 lots drawn as models. The pitch-70 pan also asserts the layer draws
+// prebuilt mesh tiles (`meshTiles` > 0, the camera's zoom reaching z14) and that none fell back
+// (`meshFallbacks` 0). Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels, so
+// every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
 import type { ParcelId } from '../../src/lib/data/parcel';
@@ -88,6 +89,8 @@ async function report(
   extra = '',
   meshTilesExpected = false
 ): Promise<void> {
+  // The frames are timed; settle the layer before the stats that are asserted are read.
+  if (meshTilesExpected) await meshSettled(page);
   const stats = await page.evaluate(() => (window as Win).__sfhMap!.meshStats()!);
   const sorted = [...deltas].sort((a, b) => a - b);
   const p50 = pct(sorted, 50);
