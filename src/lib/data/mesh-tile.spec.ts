@@ -138,3 +138,49 @@ describe('mesh tile grid', () => {
     expect(() => meshTileExtent(13)).toThrow(/^mesh tile: /);
   });
 });
+
+describe('mesh tile codec, bad input', () => {
+  it('refuses indices whose width disagrees with the vertex count', () => {
+    const narrow = tileWithVertices(65_537);
+    narrow.parts[0].indices = new Uint16Array([0, 1, 2]);
+    expect(() => encodeMeshTile(narrow)).toThrow(/^mesh tile: .*indices/);
+    const wide = tileWithVertices(65_536);
+    wide.parts[0].indices = new Uint32Array([0, 1, 2]);
+    expect(() => encodeMeshTile(wide)).toThrow(/^mesh tile: .*indices/);
+  });
+
+  it('refuses more than 255 parts and a z, x or y that does not fit', () => {
+    const many = sampleTile();
+    many.parts = Array.from({ length: 256 }, () => many.parts[1]);
+    expect(() => encodeMeshTile(many)).toThrow(/^mesh tile: .*256 parts/);
+    expect(() => encodeMeshTile({ ...sampleTile(), z: 256 })).toThrow(/^mesh tile: /);
+    expect(() => encodeMeshTile({ ...sampleTile(), x: -1 })).toThrow(/^mesh tile: /);
+    expect(() => encodeMeshTile({ ...sampleTile(), y: 2 ** 32 })).toThrow(/^mesh tile: /);
+  });
+
+  it('turns every corrupt lot table into a mesh tile error', () => {
+    const decodeWithTable = (json: string) => {
+      const t = sampleTile();
+      t.parts = [t.parts[1]];
+      const bytes = encodeMeshTile(t);
+      const tableBytes = new DataView(bytes.buffer).getUint32(20 + 12, true);
+      const at = bytes.length - ((tableBytes + 3) & ~3);
+      bytes.set(new TextEncoder().encode(json.padEnd(tableBytes)), at);
+      return () => decodeMeshTile(bytes);
+    };
+    expect(decodeWithTable('x')).toThrow(/^mesh tile: .*lot table/);
+    expect(decodeWithTable('{"a":1}')).toThrow(/^mesh tile: .*lot table/);
+    expect(decodeWithTable('[[1,2]]')).toThrow(/^mesh tile: .*lot table/);
+  });
+
+  it('refuses a piece reaching past the part vertices', () => {
+    const t = sampleTile();
+    t.parts[1].lots[0].pieces[0] = {
+      firstVertex: 2,
+      vertexCount: 5,
+      groundM: null,
+      groundMinM: null
+    };
+    expect(() => decodeMeshTile(encodeMeshTile(t))).toThrow(/^mesh tile: .*piece/);
+  });
+});

@@ -80,6 +80,9 @@ export function gridTileOf(gx: number, gy: number, z: number): [number, number] 
   return [Math.floor(gx / size), Math.floor(gy / size)];
 }
 
+const isUint = (n: number, max: number): boolean => Number.isInteger(n) && n >= 0 && n <= max;
+/** Bytes an index takes: 2 while the largest index (count - 1) fits uint16, else 4. */
+const indexWidth = (vertexCount: number): number => (vertexCount <= 65_536 ? 2 : 4);
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 const pad4 = (n: number): number => (n + 3) & ~3;
 
@@ -99,6 +102,11 @@ export function encodeMeshTile(tile: MeshTile): Uint8Array {
   const encoder = new TextEncoder();
   const tables: Uint8Array[] = [];
   let total = HEADER_BYTES;
+  if (tile.parts.length > 255) throw new MeshTileError(`${tile.parts.length} parts, at most 255`);
+  if (!isUint(tile.z, 255) || !isUint(tile.x, 0xffffffff) || !isUint(tile.y, 0xffffffff)) {
+    throw new MeshTileError(`tile ${tile.z}/${tile.x}/${tile.y} does not fit the header`);
+  }
+  if (!isUint(tile.extent, 0xffffffff)) throw new MeshTileError(`extent ${tile.extent}`);
   for (const part of tile.parts) {
     if (part.vertices.length % MESH_VERTEX_BYTES !== 0) {
       throw new MeshTileError('vertex bytes are not a whole number of vertices');
@@ -121,7 +129,12 @@ export function encodeMeshTile(tile: MeshTile): Uint8Array {
       )
     );
     tables.push(table);
-    const width = part.indices instanceof Uint32Array ? 4 : 2;
+    const width = indexWidth(part.vertices.length / MESH_VERTEX_BYTES);
+    if (part.indices.BYTES_PER_ELEMENT !== width) {
+      throw new MeshTileError(
+        `indices are ${part.indices.BYTES_PER_ELEMENT * 8}-bit but ${part.vertices.length / MESH_VERTEX_BYTES} vertices need ${width * 8}-bit`
+      );
+    }
     total += PART_HEADER_BYTES + part.vertices.length + pad4(part.indices.length * width);
     total += pad4(table.length);
   }
@@ -137,8 +150,7 @@ export function encodeMeshTile(tile: MeshTile): Uint8Array {
   let at = HEADER_BYTES;
   tile.parts.forEach((part, p) => {
     const table = tables[p];
-    const wide = part.indices.length > 0 && part.vertices.length / MESH_VERTEX_BYTES > 65_536;
-    const width = wide ? 4 : 2;
+    const width = indexWidth(part.vertices.length / MESH_VERTEX_BYTES);
     view.setUint32(at, part.lots.length, true);
     view.setUint32(at + 4, part.vertices.length / MESH_VERTEX_BYTES, true);
     view.setUint32(at + 8, part.indices.length, true);
@@ -196,24 +208,69 @@ export function decodeMeshTile(bytes: Uint8Array): MeshTile {
     const indexSource = bytes.slice(at, at + indexLength).buffer;
     const indices = width === 4 ? new Uint32Array(indexSource) : new Uint16Array(indexSource);
     at += pad4(indexLength);
-    const rows = JSON.parse(decoder.decode(bytes.subarray(at, at + tableBytes))) as unknown[][];
+    const lots = readLots(bytes.subarray(at, at + tableBytes), decoder, vertexCount);
     at += pad4(tableBytes);
-    const lots = rows.map((r): MeshTileLot => ({
-      key: r[0] as string,
-      parcelId: r[1] as string | null,
-      cx: r[2] as number,
-      cy: r[3] as number,
-      heightM: r[4] as number,
-      hs: r[5] as number | null,
-      boxes: r[6] as [number, number][],
-      pieces: (r[7] as (number | null)[][]).map((q) => ({
-        firstVertex: q[0] as number,
-        vertexCount: q[1] as number,
-        groundM: q[2],
-        groundMinM: q[3]
-      }))
-    }));
     tile.parts.push({ vertices, indices, lots });
   }
   return tile;
+}
+
+function readLots(table: Uint8Array, decoder: TextDecoder, vertexCount: number): MeshTileLot[] {
+  const bad = (why: string) => new MeshTileError(`bad lot table: ${why}`);
+  let rows: unknown;
+  try {
+    rows = JSON.parse(decoder.decode(table));
+  } catch {
+    throw bad('not JSON');
+  }
+  if (!Array.isArray(rows)) throw bad('not an array');
+  const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  const isNumOrNull = (v: unknown): v is number | null => v === null || isNum(v);
+  return rows.map((r: unknown): MeshTileLot => {
+    if (!Array.isArray(r) || r.length !== 8) throw bad('a lot is not an 8-field row');
+    const [key, parcelId, cx, cy, heightM, hs, boxes, pieces] = r as unknown[];
+    if (
+      typeof key !== 'string' ||
+      !(parcelId === null || typeof parcelId === 'string') ||
+      !isNum(cx) ||
+      !isNum(cy) ||
+      !isNum(heightM) ||
+      !isNumOrNull(hs) ||
+      !Array.isArray(boxes) ||
+      !boxes.every((b) => Array.isArray(b) && b.length === 2 && isNum(b[0]) && isNum(b[1])) ||
+      !Array.isArray(pieces)
+    ) {
+      throw bad(`lot ${String(key)} has a wrong field`);
+    }
+    return {
+      key,
+      parcelId,
+      cx,
+      cy,
+      heightM,
+      hs,
+      boxes: boxes as [number, number][],
+      pieces: pieces.map((q: unknown) => {
+        if (!Array.isArray(q) || q.length !== 4) throw bad(`lot ${key} has a bad piece`);
+        const [firstVertex, count, groundM, groundMinM] = q as unknown[];
+        if (
+          !isUint(firstVertex as number, 0xffffffff) ||
+          !isUint(count as number, 0xffffffff) ||
+          !isNumOrNull(groundM) ||
+          !isNumOrNull(groundMinM)
+        ) {
+          throw bad(`lot ${key} has a bad piece`);
+        }
+        if ((firstVertex as number) + (count as number) > vertexCount) {
+          throw new MeshTileError(`piece of lot ${key} reaches past the part's vertices`);
+        }
+        return {
+          firstVertex: firstVertex as number,
+          vertexCount: count as number,
+          groundM,
+          groundMinM
+        };
+      })
+    };
+  });
 }
