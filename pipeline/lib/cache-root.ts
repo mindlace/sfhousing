@@ -25,6 +25,8 @@ export interface SharedCache {
   raw: string;
   ept: string;
   lidarWork: string;
+  /** Downloaded aerial photos: the infrared photo tiles under `sf-irg-2023`, the image sites. */
+  imagery: string;
   boxesIndex: string;
   solidsIndex: string;
   /** Pinned programs installed on demand (roofer): not a download cache, so not a shared dir. */
@@ -37,6 +39,7 @@ export function sharedCache(root: string = cacheRoot()): SharedCache {
     raw: join(root, 'raw'),
     ept: join(root, 'ept'),
     lidarWork: join(root, 'lidar-work'),
+    imagery: join(root, 'imagery'),
     boxesIndex: join(root, 'boxes-index'),
     solidsIndex: join(root, 'solids-index'),
     tools: join(root, 'tools')

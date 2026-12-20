@@ -12,7 +12,15 @@ import { fetchGtfs } from '../sources/gtfs';
 import { archiveSpec, fetchGtfsArchive } from '../sources/gtfs-archive';
 import { fetchCensus, fetchDmv } from '../sources/census';
 import { CENSUS_IDS, DMV_ID } from '../census-config';
-import { LIDAR_ID, LIDAR_LOCK, fetchLidar, writeLidarLock, type LidarOpts } from '../sources/lidar';
+import {
+  LIDAR_ID,
+  LIDAR_LOCK,
+  fetchLidar,
+  readLidarLock,
+  writeLidarLock,
+  type LidarOpts
+} from '../sources/lidar';
+import { IMAGERY_ID, fetchImagery } from '../sources/imagery';
 import { run as realRun } from '../lib/exec';
 import { fetchBasemap, fetchFonts } from '../sources/protomaps';
 import { SFBOS_EXEMPTIONS_ID, fetchSfbosExemptions } from '../sources/sfbos';
@@ -40,6 +48,7 @@ export const FETCH_IDS = [
   DGS_CCCI_ID,
   CTCAC_PROJECTS_ID,
   LIDAR_ID,
+  IMAGERY_ID,
   ...GTFS_ARCHIVE_IDS
 ] as const;
 
@@ -47,13 +56,14 @@ export const FETCH_IDS = [
 export const GTFS_ARCHIVE_GROUP = 'gtfs-archive';
 
 /**
- * What a plain `fetch` refreshes. The LiDAR is a slow, explicit fetch (`--only usgs-lidar-sf`);
+ * What a plain `fetch` refreshes. The LiDAR and the infrared photos are slow, explicit fetches
+ * (`--only usgs-lidar-sf`, `--only sf-irg-2023`);
  * the parts come with `overture-buildings` (same release), so they are not listed twice. The
  * archived GTFS feeds are fixed past versions, fetched only when asked for
  * (`--only gtfs-archive`).
  */
 export const DEFAULT_FETCH_IDS: readonly string[] = FETCH_IDS.filter(
-  (i) => i !== LIDAR_ID && i !== PARTS_ID && !GTFS_ARCHIVE_IDS.includes(i)
+  (i) => i !== LIDAR_ID && i !== IMAGERY_ID && i !== PARTS_ID && !GTFS_ARCHIVE_IDS.includes(i)
 );
 
 export interface FetchOpts {
@@ -70,6 +80,15 @@ export interface FetchOpts {
   dryRun?: boolean;
   /** Injected rasterizer runner (and work dir) for tests. */
   lidarDeps?: { run: typeof realRun; workDir?: string };
+  /** Injected resampler runner, work dir, photo cache and capabilities for the infrared photos. */
+  imageryDeps?: {
+    run: typeof realRun;
+    workDir?: string;
+    photoDir?: string;
+    capabilities?: () => Promise<Uint8Array>;
+    sizeM?: number;
+    resM?: number;
+  };
   lockPath?: string;
   lidarLockPath?: string;
   rawDir?: string;
@@ -172,6 +191,30 @@ export async function fetchAll(opts: FetchOpts = {}): Promise<number> {
         console.log(`  ${id}: ${e.files.length} tile(s), ${e.upstreamVersion}`);
         console.log(`wrote ${lidarLockPath}`);
       }
+      continue;
+    }
+    if (id === IMAGERY_ID) {
+      const d = opts.imageryDeps;
+      const { entry: e, empty } = await fetchImagery(
+        rawDir,
+        {
+          tiles: opts.tiles,
+          lidarLock: readLidarLock(lidarLockPath),
+          jobs: opts.jobs,
+          workDir: d?.workDir,
+          photoDir: d?.photoDir,
+          sizeM: d?.sizeM,
+          resM: d?.resM
+        },
+        d ? { run: d.run, capabilities: d.capabilities } : undefined
+      );
+      const bytes = e.files.reduce((n, f) => n + f.bytes, 0);
+      writeLidarLock(lidarLockPath, e);
+      console.log(
+        `  ${id}: ${e.files.length} tile(s), ${empty} with no imagery, ${bytes} bytes, ${e.upstreamVersion}`
+      );
+      console.log(`wrote ${lidarLockPath}`);
+      console.log(`${id}: complete`);
       continue;
     }
     if (id in DATASF) entry = await fetchDatasf(id as DatasfId, rawDir, http);

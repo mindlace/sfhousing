@@ -268,7 +268,12 @@ async function fetchLocked(
   };
 }
 
-/** Write the LiDAR lock: this entry alone; sources.lock.json is never touched. */
+/**
+ * Write one entry into the raster lock (pipeline/lidar.lock.json), replacing the entry with that
+ * id and keeping the rest (the LiDAR and the infrared photos share the file); sources.lock.json is
+ * never touched.
+ */
 export function writeLidarLock(path: string, entry: LockEntry): void {
-  writeLock(path, { sources: [entry] });
+  const kept = readLidarLock(path)?.sources.filter((s) => s.id !== entry.id) ?? [];
+  writeLock(path, { sources: [...kept, entry] });
 }

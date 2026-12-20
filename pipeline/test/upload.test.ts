@@ -350,6 +350,27 @@ describe('upload', () => {
         'usgs-lidar-sf: usgs-lidar-sf/1_0.sfhl is neither archived nor in the raw cache'
       );
     });
+    it('archives a raster lock with two entries under one marker', async () => {
+      const l = lidarLock(['t0']);
+      l.sources.push({
+        ...l.sources[0],
+        id: 'sf-irg-2023',
+        files: [
+          {
+            url: 'u',
+            sha256: 'i0',
+            bytes: 1,
+            archiveKey: 'sources/i0.sfir',
+            name: 'sf-irg-2023/0_0.sfir'
+          }
+        ]
+      });
+      const { t, calls } = fakeTarget();
+      expect(await upload(opts(t, { lidarLock: l, rawDir: rawWith('t0', 'i0') }))).toBe(0);
+      expect(puts(calls)).toContain('put sources/t0.sfhl');
+      expect(puts(calls)).toContain('put sources/i0.sfir');
+      expect(puts(calls).filter((c) => c.includes('lidar-lock-'))).toHaveLength(1);
+    });
     it('a tile missing locally but already archived is not re-uploaded', async () => {
       const l = lidarLock(['t0', 't1']);
       const { t, calls } = fakeTarget(['sources/t1.sfhl']);

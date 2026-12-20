@@ -19,7 +19,7 @@ const fakeRun = (outputs: Record<string, string>) => async (cmd: string, args: s
 const PROBE = [
   'uv run --project',
   LIDAR_PROJECT,
-  '--frozen python -c import laspy, lazrs, numpy, scipy, pyproj'
+  '--frozen python -c import laspy, lazrs, numpy, scipy, pyproj, PIL'
 ].join(' ');
 
 describe('doctor', () => {

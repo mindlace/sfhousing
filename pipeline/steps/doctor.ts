@@ -20,7 +20,7 @@ import {
 
 const LIVE_LOCK = join(resolve(import.meta.dirname, '../..'), 'pipeline/sources.lock.json');
 
-const LIDAR_IMPORTS = 'import laspy, lazrs, numpy, scipy, pyproj';
+const LIDAR_IMPORTS = 'import laspy, lazrs, numpy, scipy, pyproj, PIL';
 
 /** The command that installs the rasterizer's pinned Python into LIDAR_VENV. */
 export function lidarSyncHint(): string {
@@ -169,7 +169,7 @@ export async function doctor(
       ok,
       optional: true,
       found: ok
-        ? 'laspy lazrs numpy scipy pyproj'
+        ? 'laspy lazrs numpy scipy pyproj pillow'
         : probe.stderr.trim().split('\n').at(-1) || undefined,
       // Absolute paths: uv resolves a relative UV_PROJECT_ENVIRONMENT against the project root.
       hint: ok ? undefined : lidarSyncHint()
