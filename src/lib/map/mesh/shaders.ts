@@ -301,6 +301,9 @@ void main() {
   if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
   float z = view == 1u ? 0.0 : a_z * 0.1;
+  // The face's own plane, before a clip caps it: the derived normal reads this, as the vertex
+  // normal did, so an off-plane wall clipped short stays a wall.
+  float planeZ = z;
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
@@ -313,7 +316,7 @@ void main() {
   v_color = fillExtrusionLit(color, n, gradient);
 #else
   v_base = color;
-  v_tilePos = vec3(a_pos * u_unitMetres, z);
+  v_tilePos = vec3(a_pos * u_unitMetres, planeZ);
   v_gradient = wallGradient(a_gradient);
 #endif
   v_w = gl_Position.w;

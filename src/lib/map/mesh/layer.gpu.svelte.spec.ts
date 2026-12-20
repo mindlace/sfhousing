@@ -908,6 +908,68 @@ const isRoof = (f: Face) => (normalOf(f)?.[2] ?? 0) > 0.99;
 const lowest = (faces: Face[]) => Math.min(...faces.flatMap((f) => f.corners.map((c) => c.zM)));
 const brightness = (c: Rgb) => c[0] + c[1] + c[2];
 
+/** A stand-in worker that answers the one tile `mesh` with it and every other tile with nothing. */
+function oneTileWorker(mesh: TileMeshData): () => Worker {
+  return () => {
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'tile') return;
+        const mine = msg.z === mesh.z && msg.x === mesh.x && msg.y === mesh.y;
+        const reply: FromWorker = {
+          type: 'tile',
+          z: msg.z,
+          x: msg.x,
+          y: msg.y,
+          mesh: mine ? mesh : null,
+          source: 'mvt',
+          decodeMs: 0
+        };
+        queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    return worker as unknown as Worker;
+  };
+}
+
+/** AT in a tile's own units. */
+function unitsOf(tile: { z: number; x: number; y: number; extent: number }): [number, number] {
+  const n = 2 ** tile.z;
+  const r = (AT[1] * Math.PI) / 180;
+  return [
+    (((AT[0] + 180) / 360) * n - tile.x) * tile.extent,
+    (((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n - tile.y) * tile.extent
+  ];
+}
+
+/** One part of one lot, `parcelId`, from corners in (tile x, tile y, decimetres) and a gradient. */
+function oneLotPart(
+  parcelId: string,
+  corners: number[][],
+  indices: number[],
+  gradient: number,
+  at: [number, number]
+): TileMeshData['parts'][number] {
+  const vertices = new ArrayBuffer(corners.length * STRIDE);
+  const dv = new DataView(vertices);
+  corners.forEach(([x, y, zDm], i) => {
+    dv.setInt16(i * STRIDE, x, true);
+    dv.setInt16(i * STRIDE + 2, y, true);
+    dv.setUint16(i * STRIDE + 4, zDm, true);
+    dv.setUint16(i * STRIDE + 6, 0, true);
+    dv.setUint8(i * STRIDE + 11, gradient);
+  });
+  const topM = Math.max(...corners.map((c) => c[2])) / 10;
+  return {
+    vertices,
+    indices: new Uint16Array(indices),
+    lots: [
+      { key: parcelId, parcelId, cx: at[0], cy: at[1], heightM: topM, hs: null, boxes: [[topM, 0]] }
+    ]
+  };
+}
+
 describe('MeshLotsLayer face lighting', () => {
   it('the linked tile programs read no normal; the model programs do', () => {
     const gl = document.createElement('canvas').getContext('webgl2')!;
@@ -1087,27 +1149,9 @@ describe('MeshLotsLayer face lighting', () => {
       ],
       triangles: 2
     };
-    const worker = {
-      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
-      postMessage(msg: ToWorker) {
-        if (msg.type !== 'tile') return;
-        const mine = msg.z === tile.z && msg.x === tile.x && msg.y === tile.y;
-        const reply: FromWorker = {
-          type: 'tile',
-          z: msg.z,
-          x: msg.x,
-          y: msg.y,
-          mesh: mine ? mesh : null,
-          source: 'mvt',
-          decodeMs: 0
-        };
-        queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
-      },
-      terminate() {}
-    };
     const m = await mount({
       camera: { center: AT, zoom: 17, pitch: 0, bearing: 0 },
-      layerOptions: { createWorker: () => worker as unknown as Worker }
+      layerOptions: { createWorker: oneTileWorker(mesh) }
     });
     const run = side * UNIT_M;
     const rise = riseDm / 10;
@@ -1224,5 +1268,59 @@ describe('MeshLotsLayer face lighting', () => {
       const px = m.pixelAt(p.at, p.zM);
       expect(diff(px, before), `clipped ${px} vs ${before} at ${p.px}`).toBeLessThanOrEqual(2);
     }
+  });
+
+  it('an off-plane wall clipped to 2 m is lit as its unclipped self', async () => {
+    // A south wall 20 m tall whose top leans 4 units (about 0.94 m) north: |n.z| about 0.05, a
+    // wall. Clipped to 2 m the drawn face rises 2 m over the same lean (|n.z| about 0.43), so a
+    // normal taken from the capped corners would read it as a slope, not a wall.
+    const tile = { z: 15, x: 5241, y: 12667, extent: 4096 };
+    const [ux, uy] = unitsOf(tile);
+    const [x0, y0] = [Math.round(ux - 64), Math.round(uy)];
+    const [length, lean, topDm] = [128, 4, 200];
+    const corners = [
+      [x0, y0, 0],
+      [x0 + length, y0, 0],
+      [x0 + length, y0 - lean, topDm],
+      [x0, y0 - lean, topDm]
+    ];
+    // Wound so cross(b − a, c − a) points south and up, along the face's outward normal.
+    const indices = [0, 2, 1, 0, 3, 2];
+    // Gradient 0: a wall takes the darkest wall gradient, a slope none.
+    const part = oneLotPart('leaning', corners, indices, 0, [ux, uy]);
+    const mesh: TileMeshData = { ...tile, parts: [part], triangles: 2 };
+    const camera: CameraFrame = {
+      center: tilePointLngLat(mesh, ux, y0 - lean / 2),
+      zoom: 19,
+      pitch: 60,
+      bearing: 0
+    };
+    const m = await mount({ camera, layerOptions: { createWorker: oneTileWorker(mesh) } });
+    m.runtime.control.sim.set('leaning', { clipM: 2 });
+    await m.settle();
+    const face = (ids: number[]): Face => ({
+      tile: mesh,
+      corners: ids.map((i) => ({
+        x: corners[i][0],
+        y: corners[i][1],
+        zM: corners[i][2] / 10,
+        gradient: 0
+      })) as Face['corners']
+    });
+    const whole = face([0, 2, 1]);
+    expect(isWall(whole), 'the unclipped face is a wall').toBe(true);
+    const drawn = clipped(whole, 2);
+    expect(isWall(drawn), 'the clipped corners alone make a slope').toBe(false);
+    const probe = probeOf(m, drawn);
+    expect(probe.area).toBeGreaterThan(0);
+    expect(probe.margin).toBeGreaterThanOrEqual(2);
+    const existing = meshLook('light').existing;
+    const expected = expectedAt(whole, existing, camera.bearing);
+    const asSlope = expectedAt(drawn, existing, camera.bearing);
+    expect(diff(expected, asSlope), 'the two lightings differ').toBeGreaterThan(6);
+    const px = m.pixelAt(probe.at, probe.zM);
+    expect(diff(px, expected), `${px} vs ${expected} (as a slope ${asSlope})`).toBeLessThanOrEqual(
+      2
+    );
   });
 });
