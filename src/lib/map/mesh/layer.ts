@@ -133,11 +133,11 @@ export interface MeshStats {
   simTriangles: number;
   /** Project rows held. */
   rows: number;
-  /** Loaded tiles that came from the mesh archive. */
+  /** Loaded tiles that came from the mesh archive (a tile it does not hold is not counted). */
   meshTiles: number;
   /** Mesh tiles that failed and were drawn from the buildings archive, since the layer started. */
   meshFallbacks: number;
-  /** Mesh archive tiles decoded by the worker since the layer started. */
+  /** Mesh archive tiles decoded by the worker since the layer started (empty tiles not counted). */
   meshDecodes: number;
   /** The milliseconds those decodes took, in all. */
   meshDecodeMsTotal: number;
@@ -1059,7 +1059,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (m.source === 'mvt' && this.#opts.meshArchiveUrl && m.z >= MESH_TILE_MIN_Z) {
       this.#meshFallbacks++;
     }
-    if (m.source === 'mesh') {
+    // A tile the mesh archive does not hold (a null mesh) was neither decoded nor drawn from it.
+    const decoded = m.source === 'mesh' && m.mesh !== null;
+    if (decoded) {
       this.#meshDecodes++;
       this.#meshDecodeMsTotal += m.decodeMs;
       this.#meshDecodeMsMax = Math.max(this.#meshDecodeMsMax, m.decodeMs);
@@ -1081,7 +1083,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         }
       }
     }
-    this.#arrived.push({ mesh, fromMesh: m.source === 'mesh' });
+    this.#arrived.push({ mesh, fromMesh: decoded });
     this.#notePending();
     this.#map?.triggerRepaint();
   }

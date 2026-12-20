@@ -73,6 +73,16 @@ function nonLand(m: MeshMap, theme: Theme = 'light'): { low: number; high: numbe
   return out;
 }
 
+/** A mesh tile as decoded, holding no part: what the stats tests answer for a held tile. */
+const decoded = (t: { z: number; x: number; y: number }): TileMeshData => ({
+  z: t.z,
+  x: t.x,
+  y: t.y,
+  extent: 8192,
+  parts: [],
+  triangles: 0
+});
+
 describe('MeshLotsLayer on the GPU', () => {
   it('renders the fixture: the control pixel is a lit roof, not ground', async () => {
     const m = await mount({ camera: TOP });
@@ -564,7 +574,7 @@ describe('MeshLotsLayer on the GPU', () => {
           z: msg.z,
           x: msg.x,
           y: msg.y,
-          mesh: null,
+          mesh: source === 'mesh' ? decoded(msg) : null,
           source,
           decodeMs: 0
         };
@@ -596,7 +606,7 @@ describe('MeshLotsLayer on the GPU', () => {
       bearing: 0
     };
     const m = await mount({ camera, withMesh: false });
-    const replies: { source: 'mesh' | 'mvt'; decodeMs: number }[] = [
+    const replies: { source: 'mesh' | 'mvt'; decodeMs: number; empty?: boolean }[] = [
       { source: 'mesh', decodeMs: 2 },
       { source: 'mesh', decodeMs: 5 }
     ];
@@ -605,13 +615,13 @@ describe('MeshLotsLayer on the GPU', () => {
       onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
       postMessage(msg: ToWorker) {
         if (msg.type !== 'tile' || msg.z !== 15 || next >= replies.length) return;
-        const r = replies[next++];
+        const { empty, ...r } = replies[next++];
         const reply: FromWorker = {
           type: 'tile',
           z: msg.z,
           x: msg.x,
           y: msg.y,
-          mesh: null,
+          mesh: empty ? null : decoded(msg),
           ...r
         };
         queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
@@ -633,6 +643,56 @@ describe('MeshLotsLayer on the GPU', () => {
       meshDecodes: 2,
       meshDecodeMsTotal: 7,
       meshDecodeMsMax: 5
+    });
+  });
+
+  it('an empty mesh tile counts neither as a decode nor as a mesh tile', async () => {
+    const camera: CameraFrame = {
+      center: [-122.40966796875, AT[1]],
+      zoom: 16,
+      pitch: 0,
+      bearing: 0
+    };
+    const m = await mount({ camera, withMesh: false });
+    // The first z15 tile decoded; the second one the archive does not hold.
+    const replies = [decoded, () => null];
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'tile' || msg.z !== 15) return;
+        const reply = replies.shift();
+        if (!reply) return;
+        const mesh = reply(msg);
+        const message: FromWorker = {
+          type: 'tile',
+          z: msg.z,
+          x: msg.x,
+          y: msg.y,
+          mesh,
+          source: 'mesh',
+          decodeMs: mesh ? 3 : 0
+        };
+        queueMicrotask(() => worker.onmessage?.({ data: message } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      meshArchiveUrl: FIXTURE_MESH_TILES,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker as unknown as Worker
+    });
+    m.map.addLayer(layer);
+    for (let i = 0; i < 100 && layer.stats().tilesLoaded < 2; i++) await m.frame();
+    expect(layer.stats()).toMatchObject({
+      tilesLoaded: 2,
+      meshTiles: 1,
+      meshDecodes: 1,
+      meshDecodeMsTotal: 3,
+      meshFallbacks: 0
     });
   });
 

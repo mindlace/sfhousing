@@ -51,8 +51,9 @@ export function createWorkerCore(
   }
 
   /**
-   * The mesh archive's tile and its decode time, a null mesh for none there (an empty tile), or undefined when the fetch or
-   * the decode failed and the buildings archive should draw it.
+   * The mesh archive's tile and its decode time, a null mesh for none there (an empty tile, which
+   * the layer counts neither as a decode nor as a mesh tile), or undefined when the fetch or the
+   * decode failed and the buildings archive should draw it.
    */
   async function fromMesh(
     archive: TileSource,
