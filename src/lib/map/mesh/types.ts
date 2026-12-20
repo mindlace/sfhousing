@@ -1,7 +1,6 @@
+import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import type { CellFrame } from './sim-frame';
-
-import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '../../data/mesh-tile';
 
 /**
  * Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; bytes 8 to 10 unread (the shader
