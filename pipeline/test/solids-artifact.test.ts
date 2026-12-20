@@ -62,7 +62,9 @@ describe('building-solids artifact', () => {
       coverageMin: 0.98,
       insideSteps: 1,
       pieceTriangleCap: 65_536,
-      simplifySteps: 2
+      simplifySteps: 2,
+      holeFillMaxEdges: 8,
+      holeFillMaxAreaM2: 1
     });
     expect(solidsConfigHash()).toMatch(/^[0-9a-f]{64}$/);
     expect(SOLIDS_GATED).toEqual([
