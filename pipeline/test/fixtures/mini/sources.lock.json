@@ -35,6 +35,38 @@
     {
       "files": [
         {
+          "archiveKey": "sources/1d2ce6bcfdb529318556cdbc3df9e766800932cbb94f3b92628b476b9c252904.parquet",
+          "bytes": 7982,
+          "name": "building-solids/buildings.parquet",
+          "sha256": "1d2ce6bcfdb529318556cdbc3df9e766800932cbb94f3b92628b476b9c252904",
+          "url": "derived:building-solids/buildings.parquet"
+        },
+        {
+          "archiveKey": "sources/093d70339cf16b1779288e0d8f9894ad86546dc7a4a63596cd36e71206761511.parquet",
+          "bytes": 11001,
+          "name": "building-solids/pieces.parquet",
+          "sha256": "093d70339cf16b1779288e0d8f9894ad86546dc7a4a63596cd36e71206761511",
+          "url": "derived:building-solids/pieces.parquet"
+        },
+        {
+          "archiveKey": "sources/6f5eb3e5324001709a9883af124330c82e7c8509ae52af1070b09992405734c4.json",
+          "bytes": 877,
+          "name": "building-solids/inputs.json",
+          "sha256": "6f5eb3e5324001709a9883af124330c82e7c8509ae52af1070b09992405734c4",
+          "url": "derived:building-solids/inputs.json"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "building-solids",
+      "label": "Building solids (from the building boxes)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 14,
+      "upstreamVersion": "solids/1 code=65f275c91b8e config=d4656a50f0b2 building-boxes=7c86fc16c566 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/d7e0d57316e90401e88bb87d9fdc61d4bd5f22fb0835e183afd66be118db98a9.csv",
           "bytes": 4333,
           "name": "census-acs5-bg-2024.csv",
