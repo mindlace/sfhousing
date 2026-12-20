@@ -1,0 +1,491 @@
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PMTiles } from 'pmtiles';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  GRID_EXTENT,
+  MESH_VERTEX_BYTES,
+  decodeMeshTile,
+  gridTileOf,
+  type MeshTile,
+  type MeshTileLot
+} from '../../src/lib/data/mesh-tile';
+import { prismsSolid, type GridBox } from '../../src/lib/solids/piece';
+import { FIXTURE_PROFILE } from '../config';
+import { openDuck, type Duck } from '../lib/duck';
+import { readLock, writeLock } from '../lib/lock';
+import { NodeFileSource } from '../lib/pmtiles-file';
+import { solidsFilesOf } from '../lib/solids/artifact';
+import { runSql } from '../lib/sql';
+import { BuildError, build } from '../steps/build';
+import { loadRenderBoxes } from '../steps/render-boxes';
+import { boxesFilesOf } from '../lib/lidar/artifact';
+import { MINI, openMiniDuck } from './helpers';
+import {
+  MESH_TILES_PMTILES,
+  formatMeshTilesDump,
+  groundFloorTriangles,
+  meshTilesFromPieces,
+  solidsContentProblem,
+  writeMeshTiles,
+  type ArtifactPieceRow
+} from '../steps/mesh-tiles';
+
+/** The z15 tile (5240, 12662): the north-west child of z14 (2620, 6331). */
+const X0 = 5240 * GRID_EXTENT;
+const Y0 = 12662 * GRID_EXTENT;
+
+interface BoxSpec {
+  /** West and north edges in grid steps from the tile origin (X0, Y0), and the size. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  heightM: number;
+  baseM?: number;
+}
+
+/** A prism piece as the artifact stores one: its boxes meshed by prismsSolid, on the grid. */
+function piece(
+  bid: string,
+  parcelId: string | null,
+  specs: BoxSpec[],
+  o: { hs?: number | null; ordinal?: number } = {}
+): ArtifactPieceRow {
+  const grid: GridBox[] = specs.map((s) => ({
+    rings: [
+      [
+        [X0 + s.x, Y0 + s.y],
+        [X0 + s.x + s.w, Y0 + s.y],
+        [X0 + s.x + s.w, Y0 + s.y + s.h],
+        [X0 + s.x, Y0 + s.y + s.h]
+      ]
+    ],
+    baseM: s.baseM ?? 0,
+    heightM: s.heightM
+  }));
+  const mesh = prismsSolid(grid);
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let v = 0; v < mesh.x.length; v++) {
+    minX = Math.min(minX, mesh.x[v]);
+    maxX = Math.max(maxX, mesh.x[v]);
+    minY = Math.min(minY, mesh.y[v]);
+    maxY = Math.max(maxY, mesh.y[v]);
+  }
+  const centreX = Math.floor((minX + maxX) / 2);
+  const centreY = Math.floor((minY + maxY) / 2);
+  const [tileX, tileY] = gridTileOf(centreX, centreY, 15);
+  return {
+    parcelId,
+    bid,
+    ordinal: o.ordinal ?? 0,
+    method: 'prisms',
+    fallback: null,
+    hs: o.hs ?? null,
+    groundM: 3,
+    groundMinM: 2,
+    boxes: specs.map((s, k) => ({
+      k,
+      heightM: s.heightM,
+      baseM: s.baseM ?? 0,
+      cx: Math.floor(X0 + s.x + s.w / 2),
+      cy: Math.floor(Y0 + s.y + s.h / 2)
+    })),
+    centreX,
+    centreY,
+    tileX,
+    tileY,
+    openEdges: 0,
+    outsideVertices: 0,
+    triangles: mesh.indices.length / 3,
+    prismTriangles: mesh.indices.length / 3,
+    mesh
+  };
+}
+
+const box = (x: number, y: number, heightM = 10, baseM = 0): BoxSpec => ({
+  x,
+  y,
+  w: 200,
+  h: 200,
+  heightM,
+  baseM
+});
+
+interface TileVertex {
+  x: number;
+  y: number;
+  zDm: number;
+  lot: number;
+  nz: number;
+}
+
+function vertexAt(part: MeshTile['parts'][number], v: number): TileVertex {
+  const view = new DataView(part.vertices.buffer, part.vertices.byteOffset);
+  const at = v * MESH_VERTEX_BYTES;
+  return {
+    x: view.getInt16(at, true),
+    y: view.getInt16(at + 2, true),
+    zDm: view.getUint16(at + 4, true),
+    lot: view.getUint16(at + 6, true),
+    nz: view.getInt8(at + 10)
+  };
+}
+
+const allVertices = (t: MeshTile): TileVertex[] =>
+  t.parts.flatMap((p) =>
+    Array.from({ length: p.vertices.length / MESH_VERTEX_BYTES }, (_, v) => vertexAt(p, v))
+  );
+const minLocalX = (t: MeshTile): number => Math.min(...allVertices(t).map((v) => v.x));
+const lotKeys = (t: MeshTile): string[] => t.parts.flatMap((p) => p.lots.map((l) => l.key));
+const sortedLotKeys = (tiles: MeshTile[]): string[] => tiles.flatMap(lotKeys).sort();
+const triangles = (t: MeshTile): number => t.parts.reduce((s, p) => s + p.indices.length / 3, 0);
+const sum = (xs: number[]): number => xs.reduce((s, x) => s + x, 0);
+const tileAt = (tiles: MeshTile[], z: number, x: number, y: number): MeshTile => {
+  const t = tiles.find((u) => u.z === z && u.x === x && u.y === y);
+  if (!t) throw new Error(`no tile ${z}/${x}/${y}`);
+  return t;
+};
+const childrenOf = (tiles: MeshTile[], z: number, x: number, y: number): MeshTile[] =>
+  tiles.filter((t) => t.z === z + 1 && t.x >> 1 === x && t.y >> 1 === y);
+const lotOf = (t: MeshTile, key: string): MeshTileLot => {
+  const lot = t.parts.flatMap((p) => p.lots).find((l) => l.key === key);
+  if (!lot) throw new Error(`no lot ${key}`);
+  return lot;
+};
+
+/** Down-facing triangles (cross z below 0) at ground, and above it. */
+function downFacing(t: MeshTile): { atGround: number; above: number } {
+  let atGround = 0;
+  let above = 0;
+  for (const part of t.parts)
+    for (let i = 0; i < part.indices.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => vertexAt(part, part.indices[i + k]));
+      const cz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      if (cz >= 0) continue;
+      if (a.zDm === 0 && b.zDm === 0 && c.zDm === 0) atGround++;
+      else above++;
+    }
+  return { atGround, above };
+}
+
+const pieceAcrossEdge = piece('b1', 'L1', [{ x: -100, y: 1000, w: 400, h: 200, heightM: 10 }]);
+const westHalfOfL1 = piece('b1', 'L1', [box(8000, 1000)]);
+const eastHalfOfL1 = piece('b2', 'L1', [box(8300, 1000)]);
+const noLotPiece = (bid: string) => piece(bid, null, [box(1000, 1000)]);
+const raisedPart = piece('b5', 'L5', [box(1000, 1000, 12), box(1000, 1000, 30, 12)]);
+const threeLots = [
+  piece('b1', 'L1', [box(100, 100)]),
+  piece('b2', 'L2', [box(400, 100)]),
+  piece('b3', 'L3', [box(700, 100)])
+];
+const twoBuildingsOnL2 = [
+  piece('ba', 'L2', [box(1000, 1000, 12), box(1000, 1000, 30, 12)], { hs: null }),
+  piece('bb', 'L2', [box(1300, 1000, 9)], { hs: 4 })
+];
+// One piece in each z15 child of z14 (2620, 6331), two in one of them, and one in (5242, 12662).
+const spread = [
+  piece('b1', 'L1', [box(1000, 1000)]),
+  piece('b2', 'L2', [box(9000, 1000)]),
+  piece('b3', 'L3', [box(1000, 9000)]),
+  piece('b4', 'L4', [box(9000, 9000)]),
+  piece('b5', 'L5', [box(9500, 9500)]),
+  piece('b6', 'L6', [box(17000, 1000)])
+];
+const hugePiece = piece('b9', 'L9', [{ x: -40000, y: 1000, w: 80400, h: 200, heightM: 10 }]);
+
+describe('meshTilesFromPieces', () => {
+  it("stores a piece once, in its centre's tile, reaching past the edge", () => {
+    const tiles = meshTilesFromPieces([pieceAcrossEdge]);
+    const z15 = tiles.filter((t) => t.z === 15);
+    expect(z15).toHaveLength(1);
+    expect(minLocalX(z15[0])).toBeLessThan(0);
+  });
+
+  it("holds exactly its four z15 tiles' pieces at z14", () => {
+    const tiles = meshTilesFromPieces(spread);
+    expect(lotKeys(tileAt(tiles, 14, 2620, 6331))).toEqual(
+      sortedLotKeys(childrenOf(tiles, 14, 2620, 6331))
+    );
+    expect(triangles(tileAt(tiles, 14, 2620, 6331))).toBe(
+      sum(childrenOf(tiles, 14, 2620, 6331).map(triangles))
+    );
+    expect(childrenOf(tiles, 14, 2620, 6331)).toHaveLength(4);
+    expect(lotKeys(tileAt(tiles, 14, 2621, 6331))).toEqual(['L6']);
+  });
+
+  it('orders tiles by z, x, y and re-bases z14 on its own extent', () => {
+    const tiles = meshTilesFromPieces(spread);
+    expect(tiles.map((t) => [t.z, t.x, t.y, t.extent])).toEqual([
+      [14, 2620, 6331, 16384],
+      [14, 2621, 6331, 16384],
+      [15, 5240, 12662, 8192],
+      [15, 5240, 12663, 8192],
+      [15, 5241, 12662, 8192],
+      [15, 5241, 12663, 8192],
+      [15, 5242, 12662, 8192]
+    ]);
+    // b4's box starts 9000 steps east of the z14 tile's west edge, 808 into its z15 tile.
+    const b4At = (t: MeshTile) => Math.min(...allVertices(t).map((v) => v.x));
+    expect(b4At(tileAt(tiles, 15, 5241, 12663))).toBe(808);
+    expect(Math.min(...allVertices(tileAt(tiles, 15, 5242, 12662)).map((v) => v.x))).toBe(
+      17000 - 2 * 8192
+    );
+    const z14 = tileAt(tiles, 14, 2620, 6331);
+    expect(Math.max(...allVertices(z14).map((v) => v.x))).toBe(9700);
+  });
+
+  it('a lot split across two tiles keeps one key', () => {
+    const tiles = meshTilesFromPieces([westHalfOfL1, eastHalfOfL1]);
+    expect(tiles.filter((t) => t.z === 15).map((t) => lotKeys(t))).toEqual([['L1'], ['L1']]);
+    expect(lotKeys(tiles.filter((t) => t.z === 14)[0])).toEqual(['L1']);
+  });
+
+  it('keys a building on no lot by its id and ordinal', () => {
+    expect(lotKeys(meshTilesFromPieces([noLotPiece('bpier')])[0])).toEqual(['~bpier/0']);
+    expect(lotOf(meshTilesFromPieces([noLotPiece('bpier')])[0], '~bpier/0').parcelId).toBe(null);
+  });
+
+  it('drops ground floors and keeps raised undersides', () => {
+    const t = meshTilesFromPieces([raisedPart])[0];
+    expect(downFacing(t).atGround).toBe(0);
+    expect(downFacing(t).above).toBeGreaterThan(0);
+    // two boxes of 8 wall and 2 roof triangles, the upper one's 2-triangle underside
+    expect(triangles(t)).toBe(22);
+    expect(groundFloorTriangles(raisedPart.mesh)).toBe(2);
+  });
+
+  it('removes the vertices only the ground floors used', () => {
+    const t = meshTilesFromPieces([raisedPart])[0];
+    const vertices = allVertices(t);
+    const used = new Set(t.parts.flatMap((p) => Array.from(p.indices)));
+    expect(used.size).toBe(vertices.length);
+    expect(t.parts[0].lots[0].pieces).toEqual([
+      { firstVertex: 0, vertexCount: vertices.length, groundM: 3, groundMinM: 2 }
+    ]);
+    expect(t.parts[0].indices).toBeInstanceOf(Uint16Array);
+  });
+
+  it('splits parts by lots, never a lot', () => {
+    expect(meshTilesFromPieces(threeLots, 2)[0].parts.map((p) => p.lots.length)).toEqual([2, 1]);
+    const split = meshTilesFromPieces([...twoBuildingsOnL2, threeLots[2]], 1)[0];
+    expect(split.parts.map((p) => p.lots.map((l) => l.key))).toEqual([['L2'], ['L3']]);
+    expect(split.parts[0].lots[0].pieces).toHaveLength(2);
+  });
+
+  it('writes each vertex with its part-local lot', () => {
+    const t = meshTilesFromPieces(threeLots)[0];
+    const lots = new Set(allVertices(t).map((v) => v.lot));
+    expect([...lots].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("gives the lot today's fields", () => {
+    const t = meshTilesFromPieces(twoBuildingsOnL2)[0];
+    expect(lotOf(t, 'L2')).toMatchObject({
+      heightM: 30,
+      hs: 4,
+      boxes: [
+        [12, 0],
+        [30, 12],
+        [9, 0]
+      ],
+      parcelId: 'L2'
+    });
+    // the boxes' centres in tile units: (1100, 1100) twice and (1400, 1100)
+    expect(lotOf(t, 'L2').cx).toBeCloseTo(1200, 6);
+    expect(lotOf(t, 'L2').cy).toBe(1100);
+  });
+
+  it('throws on a piece outside int16 reach', () => {
+    expect(() => meshTilesFromPieces([hugePiece])).toThrow(/piece b9\|L9/);
+  });
+});
+
+describe('solidsContentProblem', () => {
+  let dir: string;
+  let db: Duck;
+  let piecesFile: string;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-'));
+    db = await openDuck();
+    piecesFile = join(dir, 'pieces.parquet');
+    // b14 has two boxes, the second with no height or base; bpier is on no lot.
+    await db.run(`
+      CREATE TABLE render_rows AS SELECT * FROM (VALUES
+        ('b14', 0, '3512014', 20.0, 0.0, 0),
+        ('b14', 1, '3512014', NULL, NULL, 0),
+        ('bpier', 0, NULL, 12.0, 0.0, NULL)
+      ) t(bid, k, parcel_id, height_m, base_m, hs)`);
+    await db.run(`
+      COPY (SELECT * FROM (VALUES
+        ('3512014', 'b14', 0, 0,
+         [{'k': 0, 'height_m': 20.0, 'base_m': 0.0, 'cx': 1, 'cy': 1},
+          {'k': 1, 'height_m': 6.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}]),
+        (NULL, 'bpier', 0, NULL,
+         [{'k': 0, 'height_m': 12.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}])
+      ) t(parcel_id, bid, ordinal, hs, boxes))
+      TO '${piecesFile}' (FORMAT parquet)`);
+  });
+  afterAll(() => {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const renderPieces = async (sql: string) => {
+    await db.run(`CREATE OR REPLACE TABLE render_pieces AS ${sql}`);
+  };
+
+  it('passes pieces that are the render pieces, reading a missing height as 6 and base as 0', async () => {
+    await renderPieces('SELECT * FROM render_rows');
+    expect(await solidsContentProblem(db, piecesFile)).toBe(null);
+  });
+
+  it("stops on pieces that are not the build's render pieces", async () => {
+    await renderPieces(
+      `SELECT * REPLACE (CASE WHEN bid = 'b14' AND k = 0 THEN 21.0 ELSE height_m END AS height_m)
+       FROM render_rows`
+    );
+    expect(await solidsContentProblem(db, piecesFile)).toMatch(
+      /piece b14\|3512014.*run npm run pipeline -- solids$/
+    );
+  });
+
+  it('stops on a changed hs', async () => {
+    await renderPieces(
+      `SELECT * REPLACE (CASE WHEN bid = 'bpier' THEN 2 ELSE hs END AS hs) FROM render_rows`
+    );
+    expect(await solidsContentProblem(db, piecesFile)).toMatch(
+      /piece bpier\|~.*run npm run pipeline -- solids$/
+    );
+  });
+
+  it('stops on a render piece the artifact lacks, and on an artifact piece with no render piece', async () => {
+    await renderPieces(
+      `SELECT * FROM render_rows UNION ALL SELECT 'bnew', 0, '3512001', 5.0, 0.0, 0`
+    );
+    expect(await solidsContentProblem(db, piecesFile)).toMatch(
+      /piece bnew\|3512001.*run npm run pipeline -- solids$/
+    );
+    await renderPieces(`SELECT * FROM render_rows WHERE bid <> 'bpier'`);
+    expect(await solidsContentProblem(db, piecesFile)).toMatch(
+      /piece bpier\|~.*run npm run pipeline -- solids$/
+    );
+  });
+});
+
+describe('writeMeshTiles on the mini fixture', () => {
+  let db: Duck;
+  let outDir: string;
+  let result: Awaited<ReturnType<typeof writeMeshTiles>>;
+  beforeAll(async () => {
+    outDir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-out-'));
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    db = await openMiniDuck();
+    await runSql(db, '50_clip.sql');
+    await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
+    result = await writeMeshTiles({
+      db,
+      files: solidsFilesOf(lock, join(MINI, 'raw'), true),
+      outDir,
+      profile: FIXTURE_PROFILE,
+      fixture: true
+    });
+  });
+  afterAll(() => {
+    db?.close();
+    rmSync(outDir, { recursive: true, force: true });
+  });
+
+  it('writes the archive and counts the artifact and the tiles', () => {
+    expect(result.written).toBe(true);
+    expect(existsSync(join(outDir, MESH_TILES_PMTILES))).toBe(true);
+    expect(result.counts).toMatchObject({
+      'solids.buildings': 12,
+      'solids.pieces': 14,
+      'solids.pieces.fallback': 0,
+      'solids.pieces.open': 0,
+      'solids.pieces.outside': 0,
+      'solids.pieces.over_cap': 0,
+      'solids.buildings.no_pieces': 0,
+      'solids.audit.missing': 0,
+      'mesh_tiles.z14': 2,
+      'mesh_tiles.z15': 2,
+      'mesh_tiles.over_cap': 0
+    });
+    // gzip bytes are live-only
+    expect(result.counts['mesh_tiles.bytes']).toBeUndefined();
+    expect(result.counts['mesh_tiles.max_bytes_z14']).toBeUndefined();
+  });
+
+  it("counts tile triangles and today's prisms both without ground floors", async () => {
+    const [artifact] = await db.all<{ triangles: number; prisms: number }>(
+      `SELECT sum(triangles)::INTEGER AS triangles, sum(prism_triangles)::INTEGER AS prisms
+       FROM read_parquet('${join(MINI, 'raw/building-solids/pieces.parquet')}')`
+    );
+    const tiles = result.counts['mesh_tiles.triangles_no_ground'];
+    const prisms = result.counts['mesh_tiles.prism_triangles_no_ground'];
+    expect(tiles).toBeGreaterThan(0);
+    expect(tiles).toBeLessThan(artifact.triangles);
+    expect(prisms).toBeLessThan(artifact.prisms);
+  });
+
+  it('reads back: every tile decodes, keyed lots and no ground floors', async () => {
+    const archive = new PMTiles(new NodeFileSource(join(outDir, MESH_TILES_PMTILES)));
+    const metadata = await archive.getMetadata();
+    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 1 });
+    const dump = await formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES));
+    const lines = dump
+      .trimEnd()
+      .split('\n')
+      .map((l) => JSON.parse(l) as MeshTile);
+    // in tile id order: z14 first, each zoom along the Hilbert curve
+    expect(lines.map((t) => [t.z, t.x, t.y])).toEqual([
+      [14, 2621, 6333],
+      [14, 2620, 6333],
+      [15, 5242, 12667],
+      [15, 5241, 12667]
+    ]);
+    const got = await archive.getZxy(15, 5241, 12667);
+    const tile = decodeMeshTile(new Uint8Array(got!.data));
+    expect(lotKeys(tile)).toContain('~bpier/0');
+    expect(lotKeys(tile)).toContain('~b06/0');
+    expect(downFacing(tile).atGround).toBe(0);
+    await expect(formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES))).resolves.toBe(dump);
+  });
+});
+
+describe('build and the building-solids lock entry', () => {
+  it('stops before writing anything when the solids were derived from other parcels', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-stale-'));
+    const outRoot = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-stale-out-'));
+    try {
+      cpSync(MINI, root, { recursive: true });
+      const lockPath = join(root, 'sources.lock.json');
+      const lock = readLock(lockPath);
+      const entry = lock.sources.find((s) => s.id === 'building-solids')!;
+      entry.upstreamVersion = entry.upstreamVersion.replace(
+        /datasf-parcels=[0-9a-f]{12}/,
+        'datasf-parcels=000000000000'
+      );
+      writeLock(lockPath, lock);
+      const run = build({
+        lockPath,
+        rawDir: join(root, 'raw'),
+        rawByName: true,
+        outRoot,
+        derivedRoot: join(outRoot, 'derived'),
+        datasetVersion: 'fixture-0',
+        builtAt: '2026-10-10T00:00:00.000Z',
+        profile: FIXTURE_PROFILE,
+        skipTiles: true
+      });
+      await expect(run).rejects.toBeInstanceOf(BuildError);
+      await expect(run).rejects.toThrow(/datasf-parcels.*run npm run pipeline -- solids$/);
+      expect(existsSync(join(outRoot, 'fixture-0'))).toBe(false);
+      expect(readFileSync(lockPath, 'utf8')).toContain('datasf-parcels=000000000000');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(outRoot, { recursive: true, force: true });
+    }
+  });
+});

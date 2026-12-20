@@ -46,6 +46,8 @@ const ManifestBaseSchema = z.object({
   sources: z.array(ManifestSourceSchema),
   chunks: z.array(ChunkSchema),
   buildingsTiles: RootRelativeUrl,
+  /** Prebuilt building mesh tiles at z14 and z15 (sfh-mesh-tile/1). Optional: older datasets have none. */
+  meshTiles: RootRelativeUrl.optional(),
   basemapTiles: RootRelativeUrl,
   glyphs: RootRelativeUrl,
   sprite: RootRelativeUrl.optional(),
@@ -160,6 +162,7 @@ export function manifestFiles(m: Manifest, glyphs?: GlyphSet): ManifestFile[] {
     if (url !== undefined) out.push({ key, url, optional });
   };
   add('buildingsTiles', m.buildingsTiles);
+  add('meshTiles', m.meshTiles);
   add('basemapTiles', m.basemapTiles);
   if (glyphs) {
     for (const stack of glyphs.stacks) {

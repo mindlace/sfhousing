@@ -81,6 +81,39 @@ describe('verify', () => {
     expect(r).toEqual({ ok: true, failures: [] });
     expect(seen.filter((s) => s.includes('/scenarios/lesscars/'))).toEqual([]);
   });
+  it('range-reads mesh-tiles.pmtiles for 206 when the manifest names it', async () => {
+    const withMesh = {
+      ...(JSON.parse(golden) as object),
+      meshTiles: `/data/${V}/mesh-tiles.pmtiles`
+    };
+    const { f, seen } = fakeFetch(undefined, JSON.stringify(withMesh));
+    const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
+    expect(r).toEqual({ ok: true, failures: [] });
+    expect(seen).toContain(`GET /data/${V}/mesh-tiles.pmtiles`);
+    expect(seen).toContain(`HEAD /data/${V}/mesh-tiles.pmtiles`);
+  });
+  it('fails a mesh-tiles.pmtiles that ignores Range', async () => {
+    const withMesh = {
+      ...(JSON.parse(golden) as object),
+      meshTiles: `/data/${V}/mesh-tiles.pmtiles`
+    };
+    const { f } = fakeFetch(
+      (p, init) =>
+        p === `/data/${V}/mesh-tiles.pmtiles` && init.method !== 'HEAD'
+          ? new Response('x', { status: 200 })
+          : undefined,
+      JSON.stringify(withMesh)
+    );
+    const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
+    expect(r.failures).toEqual([`GET /data/${V}/mesh-tiles.pmtiles: expected 206, got 200`]);
+  });
+  it('does not request mesh tiles when the manifest lacks them', async () => {
+    const without = JSON.parse(golden) as Record<string, unknown>;
+    delete without.meshTiles;
+    const { f, seen } = fakeFetch(undefined, JSON.stringify(without));
+    await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
+    expect(seen.some((s) => s.includes('mesh-tiles'))).toBe(false);
+  });
   it('does not request policy when the manifest lacks it', async () => {
     const without = JSON.parse(golden) as { scenarios: { fzp: Record<string, string> } };
     delete without.scenarios.fzp.policy;

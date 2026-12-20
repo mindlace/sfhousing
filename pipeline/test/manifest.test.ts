@@ -74,6 +74,21 @@ describe('buildManifest', () => {
     expect(m.transit).toBe('/data/fixture-3/transit.json');
   });
 
+  it('names mesh-tiles.pmtiles after buildings.pmtiles only when the build wrote it', () => {
+    const base = {
+      datasetVersion: 'fixture-3',
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock: { sources: [] },
+      chunks: [],
+      overtureContrib: []
+    };
+    const m = buildManifest({ ...base, meshTiles: true });
+    expect(m.meshTiles).toBe('/data/fixture-3/mesh-tiles.pmtiles');
+    expect(Object.keys(m).indexOf('meshTiles')).toBe(Object.keys(m).indexOf('buildingsTiles') + 1);
+    expect('meshTiles' in buildManifest(base)).toBe(false);
+    expect('meshTiles' in buildManifest({ ...base, meshTiles: false })).toBe(false);
+  });
+
   it('buildManifest omits scenarios by default', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',

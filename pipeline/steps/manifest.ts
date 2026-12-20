@@ -22,6 +22,8 @@ export function buildManifest(a: {
   lock: Lock;
   chunks: ChunkOut[];
   overtureContrib: { dataset: string; n: number }[];
+  /** The build wrote `mesh-tiles.pmtiles`. */
+  meshTiles?: boolean;
   /** The build wrote `transit.json`. */
   transit?: boolean;
   /** The build wrote all of `scenarios/fzp/{parcels.bin,projects.json,calibration.json}`. */
@@ -72,6 +74,7 @@ export function buildManifest(a: {
       parcelCount: c.parcelCount
     })),
     buildingsTiles: `${base}/buildings.pmtiles`,
+    ...(a.meshTiles ? { meshTiles: `${base}/mesh-tiles.pmtiles` } : {}),
     basemapTiles: `${base}/basemap.pmtiles`,
     glyphs: `${base}/fonts/{fontstack}/{range}.pbf`,
     neighborhoods: `${base}/neighborhoods.geojson`,

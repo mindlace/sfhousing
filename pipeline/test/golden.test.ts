@@ -123,7 +123,7 @@ describe('pipeline fixture', () => {
     );
     // Spec §4.12: the report states the ODbL offer for the derived artifacts.
     expect(JSON.parse(readFileSync(join(a, 'report.json'), 'utf8')).license).toEqual({
-      artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'parcels/*'],
+      artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'mesh-tiles.pmtiles', 'parcels/*'],
       derivedData: 'ODbL-1.0',
       notice:
         'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'
