@@ -2,7 +2,7 @@
 // lot snapped to the z15 grid and meshed into one closed piece, checked, and drawn as that lot's
 // plain prisms with the reason when a check fails; and one audit row a building.
 import { booleanOpD, ClipType, FillRule } from 'clipper2-ts';
-import { DEFAULT_HEIGHT_M, gridTileOf, lngLatToGrid } from '../../../src/lib/data/mesh-tile';
+import { DEFAULT_HEIGHT_M, gridTileOf, lngLatToGrid } from '../../../src/lib/data/mesh-grid';
 import {
   decimetres,
   groundFloorTriangles,

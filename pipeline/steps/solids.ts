@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lngLatToGrid } from '../../src/lib/data/mesh-tile';
+import { lngLatToGrid } from '../../src/lib/data/mesh-grid';
 import { solidTriangles } from '../../src/lib/solids/piece';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';

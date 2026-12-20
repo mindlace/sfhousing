@@ -99,7 +99,7 @@ export const BOXES_CODE_PATHS = [
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
  * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the load
- * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76) and the mesh tile codec.
+ * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76) and the z15 grid.
  */
 export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
@@ -108,7 +108,7 @@ export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
   'src/lib/solids',
-  'src/lib/data/mesh-tile.ts'
+  'src/lib/data/mesh-grid.ts'
 ];
 
 async function git(root: string, args: string[]): Promise<string> {

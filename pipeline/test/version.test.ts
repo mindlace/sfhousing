@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
@@ -197,8 +197,28 @@ describe('solidsCodeHash', () => {
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
       'src/lib/solids',
-      'src/lib/data/mesh-tile.ts'
+      'src/lib/data/mesh-grid.ts'
     ]);
+  });
+
+  it('records the grid, not the codec, as solids code', () => {
+    expect(SOLIDS_CODE_PATHS).toContain('src/lib/data/mesh-grid.ts');
+    expect(SOLIDS_CODE_PATHS).not.toContain('src/lib/data/mesh-tile.ts');
+  });
+
+  it('no solids code imports the mesh tile codec', () => {
+    const root = join(__dirname, '../..');
+    const files = (path: string): string[] => {
+      const abs = join(root, path);
+      if (!statSync(abs).isDirectory()) return [path];
+      return readdirSync(abs).flatMap((name) => files(join(path, name)));
+    };
+    const solidsFiles = SOLIDS_CODE_PATHS.flatMap(files).filter((f) => f.endsWith('.ts'));
+    expect(solidsFiles.length).toBeGreaterThan(5);
+    const importers = solidsFiles.filter((f) =>
+      /from '[^']*data\/mesh-tile'/.test(readFileSync(join(root, f), 'utf8'))
+    );
+    expect(importers).toEqual([]);
   });
 });
 

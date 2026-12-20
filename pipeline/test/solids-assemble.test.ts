@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE, gridTileOf, lngLatToGrid } from '../../src/lib/data/mesh-tile';
+import { GRID_SIZE, gridTileOf, lngLatToGrid } from '../../src/lib/data/mesh-grid';
 import {
   pieceSolid,
   prismsSolid,

@@ -3,17 +3,15 @@
  * worker decodes. Relative imports only; the pipeline runs this under tsx.
  */
 
+import { GRID_EXTENT } from './mesh-grid';
+
+export { DEFAULT_HEIGHT_M, GRID_EXTENT, GRID_SIZE, gridTileOf, lngLatToGrid } from './mesh-grid';
+
 export const MESH_TILE_VERSION = 1;
 /** Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 part-local lot; int8×3 normal; uint8 gradient. */
 export const MESH_VERTEX_BYTES = 12;
 export const MESH_TILE_MIN_Z = 14;
 export const MESH_TILE_MAX_Z = 15;
-/** Tile extent at z15; z14 holds twice that. */
-export const GRID_EXTENT = 8192;
-/** The grid is the world in 2 ** 28 units a side: one z15 tile is GRID_EXTENT units. */
-export const GRID_SIZE = 2 ** 28;
-/** The height a building feature with none draws at, as fill-extrusion did. */
-export const DEFAULT_HEIGHT_M = 6;
 /**
  * The furthest a piece may reach past its tile's 0..extent box, in z15 grid steps: a piece is never
  * cut at a tile edge but stored whole in the tile holding its centre. A z14 tile's coordinates are
@@ -72,20 +70,6 @@ export function meshTileExtent(z: number): number {
   if (z === 14) return GRID_EXTENT * 2;
   if (z === 15) return GRID_EXTENT;
   throw new MeshTileError(`no tiles at zoom ${z}`);
-}
-
-/** Spherical Mercator on the grid: floats, x east from -180, y south from the top. */
-export function lngLatToGrid(lng: number, lat: number): [number, number] {
-  const sin = Math.sin((lat * Math.PI) / 180);
-  const gx = ((lng + 180) / 360) * GRID_SIZE;
-  // The top edge lands a rounding error above zero at the Mercator limit; hold it at 0.
-  const gy = Math.max(0, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * GRID_SIZE);
-  return [gx, gy];
-}
-
-export function gridTileOf(gx: number, gy: number, z: number): [number, number] {
-  const size = 2 ** (28 - z);
-  return [Math.floor(gx / size), Math.floor(gy / size)];
 }
 
 const isUint = (n: number, max: number): boolean => Number.isInteger(n) && n >= 0 && n <= max;
