@@ -19,6 +19,12 @@ import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
 import { boxesFilesOf, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
+import {
+  SOLIDS_ID,
+  solidsFilesOf,
+  solidsLockProblem,
+  solidsStaleWarnings
+} from '../lib/solids/artifact';
 import { QUALITY_REPORT_MD, createQualityTables, writeQualityReport } from '../lib/quality';
 import { Report } from '../lib/report';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON, roadLotProblems } from '../lib/road-lots';
@@ -31,7 +37,7 @@ import {
   POLICY_BIN,
   readParcelsBin
 } from '../lib/scenario-files';
-import { boxesCodeHash, codeTreeHash, computeDatasetVersion } from '../lib/version';
+import { boxesCodeHash, codeTreeHash, computeDatasetVersion, solidsCodeHash } from '../lib/version';
 import { asOfFromLock } from '../project-records/parse';
 import { LIDAR_LOCK, readLidarLock } from '../sources/lidar';
 import { loadNormalised, normaliseAll } from '../sources/normalise';
@@ -51,6 +57,7 @@ import { readOptionsBin, writeOptions } from './options';
 import { buildManifest, writeManifest } from './manifest';
 import { writePolicy } from './policy';
 import { PERMITS_PARQUET, writeProjectRecords } from './projects';
+import { MESH_TILES_PMTILES, writeMeshTiles, type MeshTilesResult } from './mesh-tiles';
 import { writeRenderBoxes } from './render-boxes';
 import { writeScenario } from './scenario';
 import { installFonts, parcelIdsAtZoom, writeBasemap, writeBuildingsTiles } from './tiles';
@@ -113,7 +120,7 @@ const SCENARIO_FILES = ['parcels.bin', 'projects.json', 'calibration.json'];
 /** Spec §4.12: derivative databases of ODbL data are offered under ODbL-1.0 (share-alike). */
 const DERIVED_LICENSE = {
   derivedData: 'ODbL-1.0',
-  artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'parcels/*'],
+  artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'mesh-tiles.pmtiles', 'parcels/*'],
   notice:
     'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'
 };
@@ -202,6 +209,9 @@ export async function build(
   // Stale boxes would sit on the wrong footprints: stop before anything is written.
   const boxesProblem = boxesLockProblem(lock);
   if (boxesProblem) throw new BuildError(boxesProblem);
+  // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
+  const solidsProblem = solidsLockProblem(lock);
+  if (solidsProblem) throw new BuildError(solidsProblem);
   const datasetVersion =
     opts.datasetVersion ??
     computeDatasetVersion({
@@ -214,7 +224,13 @@ export async function build(
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).
   if (!fixtureMode)
     report.warnings.push(
-      ...boxesStaleWarnings(lock, readLidarLock(LIDAR_LOCK.live), await boxesCodeHash(REPO_ROOT))
+      ...boxesStaleWarnings(lock, readLidarLock(LIDAR_LOCK.live), await boxesCodeHash(REPO_ROOT)),
+      ...solidsStaleWarnings(lock, await solidsCodeHash(REPO_ROOT))
+    );
+  const solidsFiles = solidsFilesOf(lock, opts.rawDir, byName);
+  if (!solidsFiles)
+    report.warnings.push(
+      `no ${SOLIDS_ID} artifact: ${MESH_TILES_PMTILES} not written (run npm run pipeline -- solids)`
     );
   // funding.json failures come before any step runs (finance-data spec 4.10); the calibration
   // step reads the same file again.
@@ -432,6 +448,7 @@ export async function build(
     writeQualityReport(join(derivedDir, QUALITY_REPORT_MD), datasetVersion, counts, [
       await landClipSection(db)
     ]);
+    let meshTiles: MeshTilesResult = { written: false, counts: {}, warnings: [] };
     if (!opts.skipTiles) {
       // With the building-boxes artifact, z14+ carry the render boxes (docs/dev/building-boxes.md);
       // without it the archive is today's, byte for byte, and the report gains no drop count.
@@ -448,7 +465,22 @@ export async function build(
       if (!fixtureMode) {
         counts['tiles.buildings.bytes'] = statSync(join(outDir, 'buildings.pmtiles')).size;
       }
+      // The prebuilt mesh tiles z14 and z15 draw from (docs/dev/pipeline.md); checked against
+      // render_pieces first. Without the building-solids artifact nothing is written.
+      meshTiles = await report.time('mesh-tiles', () =>
+        writeMeshTiles({
+          db,
+          files: solidsFiles,
+          outDir,
+          profile: opts.profile,
+          fixture: fixtureMode
+        })
+      );
+    } else if (solidsFiles) {
+      // the invariant reads this: the tiles were skipped, the artifact is there
+      meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 }, warnings: [] };
     }
+    report.warnings.push(...meshTiles.warnings);
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
     await materialiseFonts(lock, opts.rawDir, byName, join(work, 'fonts'));
@@ -463,6 +495,7 @@ export async function build(
       lock,
       chunks,
       overtureContrib,
+      meshTiles: meshTiles.written,
       transit: true,
       scenarios: SCENARIO_FILES.every((f) => existsSync(join(outDir, 'scenarios/fzp', f))),
       policy: existsSync(join(outDir, POLICY_BIN)),
@@ -484,6 +517,7 @@ export async function build(
       ...options.counts,
       ...policy.counts,
       ...renderBoxes.counts,
+      ...meshTiles.counts,
       ...Object.fromEntries(overtureContrib.map((o) => [`overture.contrib.${o.dataset}`, o.n])),
       'units.total': totals.units,
       'parcels.height_max_m': totals.hmax,

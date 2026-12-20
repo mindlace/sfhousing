@@ -3,12 +3,17 @@ import {
   beyondFog,
   cacheCapBytes,
   MAX_IN_FLIGHT,
+  boxMeetsView,
+  meshNeighbours,
+  meshOverhangUnits,
   MIN_TILE_Z,
   planFrame,
   TileCache,
   tileKey,
   tileZoomToHorizon
 } from './tiles';
+import { MESH_TILE_OVERHANG } from '../../data/mesh-tile';
+import type { TileRef } from './types';
 
 describe('tile cache', () => {
   it('caps: 256 MB, 96 MB on small or coarse devices', () => {
@@ -133,6 +138,24 @@ describe('fog cull', () => {
     expect(beyondFog(m, 5_000, 600)).toBe(false);
     expect(beyondFog(m, 5_000, 400)).toBe(true);
   });
+
+  it('widens the box by a margin, for mesh tile pieces that reach past the tile edge', () => {
+    const m = new Float64Array(16);
+    m[7] = 1;
+    m[15] = 10_000; // clip w = y + 10,000: the near edge (y 0) at 10,000
+    expect(beyondFog(m, 9_000)).toBe(true);
+    // A piece reaching 2,048 units north of the tile edge stands at w 7,952.
+    expect(beyondFog(m, 9_000, 600, meshOverhangUnits(15))).toBe(false);
+    expect(beyondFog(m, 7_000, 600, meshOverhangUnits(15))).toBe(true);
+    // z14 tiles are twice as wide: the same reach is half as many of MapLibre's units.
+    expect(beyondFog(m, 8_500, 600, meshOverhangUnits(14))).toBe(true);
+    expect(beyondFog(m, 9_500, 600, meshOverhangUnits(14))).toBe(false);
+  });
+
+  it('reads the overhang from the codec: 2048 units at z15, 1024 at z14', () => {
+    expect(MESH_TILE_OVERHANG).toBe(2048);
+    expect([meshOverhangUnits(15), meshOverhangUnits(14)]).toEqual([2048, 1024]);
+  });
 });
 
 describe('tile zoom to the horizon', () => {
@@ -153,5 +176,223 @@ describe('tile zoom to the horizon', () => {
     // MapLibre drops a tile whose zoom falls below the minzoom: the buildings stopped short.
     expect(tileZoomToHorizon(13, 1000, 1, 1, FOV)).toBe(MIN_TILE_Z);
     expect(tileZoomToHorizon(15, 60, 1, 1.4, FOV)).toBe(MIN_TILE_Z);
+  });
+});
+
+describe('mesh tile neighbours', () => {
+  /**
+   * An overhead orthographic view of a square of half-width `half` around a point given in z15
+   * MapLibre units from the world's corner (8192 a z15 tile): a tile's matrix maps its own units
+   * to clip x and y in -1..1 over the view, z to 0.
+   */
+  function view(cx: number, cy: number, half: number) {
+    return (t: TileRef): Float64Array => {
+      const scale = 2 ** (15 - t.z); // z15 units per unit of this tile
+      const m = new Float64Array(16);
+      m[0] = scale / half;
+      m[12] = (t.x * 8192 * scale - cx) / half;
+      m[5] = scale / half;
+      m[13] = (t.y * 8192 * scale - cy) / half;
+      m[15] = 1;
+      return m;
+    };
+  }
+  const T = { z: 15, x: 5241, y: 12667 };
+  const origin = (t: TileRef, lx: number, ly: number): [number, number] => {
+    const scale = 2 ** (15 - t.z);
+    return [(t.x * 8192 + lx) * scale, (t.y * 8192 + ly) * scale];
+  };
+  const keys = (refs: TileRef[]) => refs.map(tileKey);
+
+  it('a view well inside a tile asks for no neighbour', () => {
+    const [cx, cy] = origin(T, 4096, 4096);
+    expect(meshNeighbours([T], view(cx, cy, 1000))).toEqual([]);
+  });
+
+  it('a view near a tile edge asks for the neighbour across it, and only that one', () => {
+    // The view ends 500 units short of the east edge: inside the east neighbour's widened box.
+    const [cx, cy] = origin(T, 8192 - 1500, 4096);
+    expect(keys(meshNeighbours([T], view(cx, cy, 1000)))).toEqual(['15/5242/12667']);
+    // 2,500 short: past the 2,048 reach, no neighbour.
+    const [fx, fy] = origin(T, 8192 - 3500, 4096);
+    expect(meshNeighbours([T], view(fx, fy, 1000))).toEqual([]);
+  });
+
+  it('near a corner asks for the two edge neighbours and the diagonal one', () => {
+    const [cx, cy] = origin(T, 1500, 1500);
+    expect(keys(meshNeighbours([T], view(cx, cy, 1000))).sort()).toEqual(
+      ['15/5240/12666', '15/5240/12667', '15/5241/12666'].sort()
+    );
+  });
+
+  it('at z14 the reach is half the tile units: 500 short asks, 1,500 short does not', () => {
+    const z14 = { z: 14, x: 2620, y: 6333 };
+    // z14 local units are 2 z15 units each; the view helper works in z15 units.
+    const near = origin(z14, 8192 - 500, 4096);
+    expect(keys(meshNeighbours([z14], view(near[0] - 2000, near[1], 2000)))).toEqual([
+      '14/2621/6333'
+    ]);
+    const far = origin(z14, 8192 - 1500, 4096);
+    expect(meshNeighbours([z14], view(far[0] - 2000, far[1], 2000))).toEqual([]);
+  });
+
+  it('never repeats a tile or returns a covering one', () => {
+    const east = { ...T, x: T.x + 1 };
+    // A view over the shared edge, near the north edge of both.
+    const [cx, cy] = origin(east, 0, 1500);
+    const got = keys(meshNeighbours([T, east], view(cx, cy, 1000)));
+    expect(new Set(got).size).toBe(got.length);
+    expect(got).not.toContain(tileKey(T));
+    expect(got).not.toContain(tileKey(east));
+    expect(got.sort()).toEqual(['15/5241/12666', '15/5242/12666']);
+  });
+
+  /** True when one tile's area holds the other's (same tile, or parent and child). */
+  const overlaps = (a: TileRef, b: TileRef): boolean => {
+    const [hi, lo] = a.z >= b.z ? [a, b] : [b, a];
+    const s = hi.z - lo.z;
+    return hi.x >> s === lo.x && hi.y >> s === lo.y;
+  };
+  const everyBox = () => new Float64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+
+  it('with a mixed z14 and z15 cover, never asks for a tile whose area is covered', () => {
+    // z15 (0, 1) beside z14 (0, 1), which holds z15 x 0..1, y 2..3.
+    const covering = [
+      { z: 15, x: 0, y: 1 },
+      { z: 14, x: 0, y: 1 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    // z15 (0, 2) and (1, 2) lie inside z14 (0, 1): dropped. z14 (0, 0) holds z15 (0, 1): it gives
+    // way to its other children, which z15 (0, 1) asked for already.
+    expect(keys(got).sort()).toEqual(
+      ['15/0/0', '15/1/0', '15/1/1', '14/1/0', '14/1/1', '14/0/2', '14/1/2'].sort()
+    );
+    for (const n of got)
+      for (const c of covering) expect(overlaps(n, c), `${tileKey(n)} ${tileKey(c)}`).toBe(false);
+  });
+
+  it('replaces a z14 neighbour holding a covering z15 tile by its children in view only', () => {
+    // A z15 cover in z14 (2620, 6333)'s north-east child; z14 (2621, 6333) beside it covers.
+    const covering = [
+      { z: 15, x: 5241, y: 12666 },
+      { z: 14, x: 2621, y: 6333 }
+    ];
+    // The view near the z15 tile's north-west corner.
+    const [cx, cy] = origin({ z: 15, x: 5241, y: 12666 }, 1500, 1500);
+    const got = meshNeighbours(covering, view(cx, cy, 1000));
+    for (const n of got)
+      for (const c of [...covering, ...got.filter((o) => o !== n)])
+        expect(overlaps(n, c), `${tileKey(n)} ${tileKey(c)}`).toBe(false);
+    // North-west of the corner only: z15 neighbours, no z14 tile.
+    expect(keys(got).sort()).toEqual(['15/5240/12665', '15/5240/12666', '15/5241/12665'].sort());
+  });
+
+  it('in a cover of both zooms the neighbours overlap neither the cover nor each other', () => {
+    const covering: TileRef[] = [
+      { z: 15, x: 10, y: 10 },
+      { z: 15, x: 11, y: 10 },
+      { z: 14, x: 5, y: 4 },
+      { z: 14, x: 6, y: 5 },
+      { z: 15, x: 14, y: 11 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    expect(got.length).toBeGreaterThan(0);
+    got.forEach((n, i) => {
+      for (const c of covering) expect(overlaps(n, c), `${tileKey(n)} ${tileKey(c)}`).toBe(false);
+      got.forEach((o, j) => {
+        if (i !== j) expect(overlaps(n, o), `${tileKey(n)} ${tileKey(o)}`).toBe(false);
+      });
+    });
+  });
+
+  /** Every candidate source of a lot: the cover and the neighbours, none holding another's area. */
+  const expectNoLotFromTwoSources = (covering: TileRef[], got: TileRef[]) => {
+    const all = [...covering, ...got];
+    all.forEach((n, i) =>
+      all.forEach((o, j) => {
+        if (i !== j) expect(overlaps(n, o), `${tileKey(n)} ${tileKey(o)}`).toBe(false);
+      })
+    );
+  };
+
+  it('asks for no z14 neighbour inside a z13 covering tile beside it', () => {
+    // A pitched cover: z13 (1310, 3165) holds z14 x 2620..2621, y 6330..6331; z14 (2620, 6332)
+    // lies just south of it.
+    const covering = [
+      { z: 13, x: 1310, y: 3165 },
+      { z: 14, x: 2620, y: 6332 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    expect(keys(got)).not.toContain('14/2620/6331');
+    expect(keys(got)).not.toContain('14/2621/6331');
+    expect(keys(got).sort()).toEqual(
+      [
+        '14/2619/6331',
+        '14/2619/6332',
+        '14/2621/6332',
+        '14/2619/6333',
+        '14/2620/6333',
+        '14/2621/6333'
+      ].sort()
+    );
+    expectNoLotFromTwoSources(covering, got);
+  });
+
+  it('asks for no z15 neighbour inside a z13 or z12 covering tile beside it', () => {
+    // z15 (5240, 12664) sits just south of z13 (1310, 3165) (z15 y 12660..12663) and just east of
+    // z12 (654, 1583) (z15 x 5232..5239, y 12664..12671).
+    const covering = [
+      { z: 13, x: 1310, y: 3165 },
+      { z: 12, x: 654, y: 1583 },
+      { z: 15, x: 5240, y: 12664 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    // 15/5239/12663 lies in neither: kept.
+    expect(keys(got).sort()).toEqual(
+      ['15/5239/12663', '15/5241/12664', '15/5240/12665', '15/5241/12665'].sort()
+    );
+    expectNoLotFromTwoSources(covering, got);
+  });
+
+  it('in a cover of z12 to z15 together, no lot can come from two sources', () => {
+    const covering: TileRef[] = [
+      { z: 12, x: 654, y: 1583 },
+      { z: 13, x: 1310, y: 3165 },
+      { z: 14, x: 2620, y: 6332 },
+      { z: 14, x: 2621, y: 6332 },
+      { z: 15, x: 5240, y: 12666 },
+      { z: 15, x: 5243, y: 12666 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    expect(got.length).toBeGreaterThan(0);
+    expectNoLotFromTwoSources(covering, got);
+  });
+
+  it('leaves z12 and z13 alone, and stays inside the world', () => {
+    const all = () => new Float64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    expect(
+      meshNeighbours(
+        [
+          { z: 13, x: 10, y: 10 },
+          { z: 12, x: 5, y: 5 }
+        ],
+        all
+      )
+    ).toEqual([]);
+    // Every point maps to the clip origin, so every box meets the view.
+    expect(keys(meshNeighbours([{ z: 15, x: 0, y: 0 }], all)).sort()).toEqual(
+      ['15/0/1', '15/1/0', '15/1/1'].sort()
+    );
+  });
+
+  it('a box past one frustum plane does not meet the view; a box across it does', () => {
+    const m = new Float64Array(16);
+    m[0] = 1 / 1000;
+    m[12] = -20; // clip x = x / 1000 - 20: the tile box (0..8192) lies at x 8.2 and less, w 1
+    m[15] = 1;
+    // x from -20 to -11.8: past x < -w everywhere.
+    expect(boxMeetsView(m, 0)).toBe(false);
+    m[12] = -9; // x from -9 to -0.8: inside
+    expect(boxMeetsView(m, 0)).toBe(true);
   });
 });

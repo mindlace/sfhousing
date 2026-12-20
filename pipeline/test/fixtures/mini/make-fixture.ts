@@ -1188,9 +1188,14 @@ fs.writeFileSync(
 }
 const lock: Lock = { sources: entries };
 const lockFile = path.join(here, 'sources.lock.json');
-if (fs.existsSync(lockFile) && readLock(lockFile).sources.some((e) => e.id === 'building-boxes')) {
+const derived = ['building-boxes', 'building-solids'];
+const dropped = fs.existsSync(lockFile)
+  ? readLock(lockFile).sources.filter((e) => derived.includes(e.id))
+  : [];
+if (dropped.length > 0) {
   console.log(
-    'dropped building-boxes: run npm run pipeline -- boxes --fixture, then fixture --update-golden'
+    `dropped ${dropped.map((e) => e.id).join(' and ')}: run npm run pipeline -- boxes --fixture, ` +
+      'solids --fixture, then fixture --update-golden'
   );
 }
 writeLock(lockFile, lock);

@@ -266,6 +266,33 @@ describe('scenarios.fzp.cars and carZones', () => {
   });
 });
 
+describe('meshTiles', () => {
+  const v = '2026-10-10-3fa9c2d1';
+  const u = (p: string) => `/data/${v}/${p}`;
+
+  it('parses, and manifestFiles lists it after buildingsTiles, not optional', () => {
+    const m = parseManifest({ ...g(), meshTiles: u('mesh-tiles.pmtiles') });
+    expect(m.meshTiles).toBe(u('mesh-tiles.pmtiles'));
+    const files = manifestFiles(m);
+    expect(files.slice(0, 2)).toEqual([
+      { key: 'buildingsTiles', url: u('buildings.pmtiles'), optional: false },
+      { key: 'meshTiles', url: u('mesh-tiles.pmtiles'), optional: false }
+    ]);
+  });
+
+  it('is optional: a manifest without it parses and lists none', () => {
+    const m = parseManifest(g());
+    expect(m.meshTiles).toBeUndefined();
+    expect(manifestFiles(m).some((f) => f.key === 'meshTiles')).toBe(false);
+  });
+
+  it('rejects one outside the version', () => {
+    expect(issuePaths({ ...g(), meshTiles: '/data/other/mesh-tiles.pmtiles' })).toEqual([
+      ['meshTiles']
+    ]);
+  });
+});
+
 describe('manifestFiles', () => {
   const v = '2026-10-10-3fa9c2d1';
   const u = (p: string) => `/data/${v}/${p}`;
@@ -273,6 +300,7 @@ describe('manifestFiles', () => {
     parseManifest({
       ...g(),
       sprite: u('sprite/basemap'),
+      meshTiles: u('mesh-tiles.pmtiles'),
       transit: u('transit.json'),
       scenarios: {
         fzp: {

@@ -165,6 +165,7 @@ whenever a raw file, the boxes code (`BOXES_CODE_PATHS` in `pipeline/lib/version
 ```
 npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files change
 npm run pipeline -- boxes --fixture
+npm run pipeline -- solids --fixture
 npm run pipeline -- fixture --update-golden
 ```
 
@@ -175,6 +176,17 @@ longer matches a fresh derivation.
 tippecanoe input) and `buildings.pmtiles` (byte-identical to main's `e2e/fixtures/data/fixture-0` copy,
 tippecanoe 2.79.0). `tiles.test.ts` checks that a build without the artifact still writes exactly these
 bytes. Never regenerate them: a difference means the no-artifact path moved.
+
+## Building solids
+
+`raw/building-solids/` (`buildings.parquet`, `pieces.parquet`, `inputs.json`) is the fixture's locked
+`building-solids` artifact: every building's render boxes on each lot meshed into one closed solid, derived
+from the files above and the building boxes by `npm run pipeline -- solids --fixture` and listed in
+`sources.lock.json` with `retrievedAt` 2026-10-10. The derivation is deterministic. Regenerate it after the
+building boxes (the order above) whenever a raw file, the boxes, the solids code (`SOLIDS_CODE_PATHS` in
+`pipeline/lib/version.ts`) or `SOLIDS` (`pipeline/solids-config.ts`) changes. The fixture draws b14 as its
+parts, bpier as a piece on no lot and b06 as one closed solid round its courtyard
+(`solids-command.test.ts`).
 
 ## Streets
 

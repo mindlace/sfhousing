@@ -49,6 +49,8 @@ export async function verify(a: VerifyArgs): Promise<{ ok: boolean; failures: st
     .filter((f) => !f.optional && f.key !== 'scenarios.fzp.frontage')
     .map((f) => f.url);
   for (const p of heads) await check('HEAD', p, 200);
-  for (const p of [m.buildingsTiles, m.basemapTiles]) await check('GET', p, 206, '0-126');
+  for (const p of [m.buildingsTiles, m.meshTiles, m.basemapTiles]) {
+    if (p !== undefined) await check('GET', p, 206, '0-126');
+  }
   return { ok: failures.length === 0, failures };
 }

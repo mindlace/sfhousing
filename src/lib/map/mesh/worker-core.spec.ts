@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createWorkerCore, type TileSource } from './worker-core';
 import type { FromWorker, LooksInput, SimCellInput, TileMeshData } from './types';
 import { fixtureTile, lngLatToTile } from './test/fixture-tiles';
+import { encodeMeshTile, type MeshTile } from '../../data/mesh-tile';
 
 const REF = lngLatToTile([-122.4179679, 37.7601348], 15);
+const REF_13 = lngLatToTile([-122.4179679, 37.7601348], 13);
+const REF_14 = lngLatToTile([-122.4179679, 37.7601348], 14);
 
 type Posted = [FromWorker, Transferable[]];
 
@@ -39,7 +42,7 @@ describe('worker core', () => {
 
   it('posts a tile mesh with every buffer in the transfer list', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'u' });
+    await handle({ type: 'init', url: 'u', meshUrl: null });
     await handle({ type: 'tile', ...REF });
     const [m, t] = posts[0];
     expect(m).toMatchObject({ type: 'tile', ...REF });
@@ -51,9 +54,9 @@ describe('worker core', () => {
   it('posts mesh null for a tile the archive does not have', async () => {
     source = { getZxy: async () => undefined };
     const handle = make();
-    await handle({ type: 'init', url: 'u' });
+    await handle({ type: 'init', url: 'u', meshUrl: null });
     await handle({ type: 'tile', ...REF });
-    expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null }, []]]);
+    expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null, source: 'mvt', decodeMs: 0 }, []]]);
   });
 
   it('posts an error with the message when the fetch throws', async () => {
@@ -63,7 +66,7 @@ describe('worker core', () => {
       }
     };
     const handle = make();
-    await handle({ type: 'init', url: 'u' });
+    await handle({ type: 'init', url: 'u', meshUrl: null });
     await handle({ type: 'tile', ...REF });
     expect(posts[0][0]).toEqual({ type: 'error', ...REF, message: 'boom' });
   });
@@ -78,7 +81,7 @@ describe('worker core', () => {
       }
     };
     const handle = make();
-    await handle({ type: 'init', url: 'u' });
+    await handle({ type: 'init', url: 'u', meshUrl: null });
     const pending = handle({ type: 'tile', ...REF });
     await handle({ type: 'cancel', ...REF });
     expect(signal?.aborted).toBe(true);
@@ -92,7 +95,7 @@ describe('worker core', () => {
 
   it('retry opens the archive again with the same url', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'u' });
+    await handle({ type: 'init', url: 'u', meshUrl: null });
     await handle({ type: 'retry' });
     expect(opened).toEqual(['u', 'u']);
   });
@@ -101,6 +104,236 @@ describe('worker core', () => {
     const handle = make();
     await handle({ type: 'tile', ...REF });
     expect(posts[0][0]).toEqual({ type: 'error', ...REF, message: 'worker: no archive' });
+  });
+});
+
+/** A one-part mesh tile at `ref`: one triangle of lot 3512014, its vertices all zero. */
+function meshTileAt(ref: { z: number; x: number; y: number }): ArrayBuffer {
+  const tile: MeshTile = {
+    ...ref,
+    extent: ref.z === 14 ? 16384 : 8192,
+    parts: [
+      {
+        vertices: new Uint8Array(36),
+        indices: new Uint16Array([0, 1, 2]),
+        lots: [
+          {
+            key: '3512014',
+            parcelId: '3512014',
+            cx: 100,
+            cy: -20,
+            heightM: 60,
+            hs: 40,
+            boxes: [[60, 0]],
+            pieces: [{ firstVertex: 0, vertexCount: 3, groundM: 31.5, groundMinM: null }]
+          }
+        ]
+      }
+    ]
+  };
+  const bytes = encodeMeshTile(tile);
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+describe('worker core: the mesh archive', () => {
+  let posts: Posted[];
+  let opened: string[];
+  let asked: Record<'buildings' | 'mesh', string[]>;
+  let meshGet: TileSource['getZxy'];
+  const buildings: TileSource = {
+    async getZxy(z, x, y) {
+      asked.buildings.push(`${z}/${x}/${y}`);
+      const bytes = await fixtureTile({ z, x, y });
+      return {
+        data: bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength
+        ) as ArrayBuffer
+      };
+    }
+  };
+  const mesh: TileSource = {
+    getZxy(z, x, y, signal) {
+      asked.mesh.push(`${z}/${x}/${y}`);
+      return meshGet(z, x, y, signal);
+    }
+  };
+  const make = () =>
+    createWorkerCore(
+      (url) => {
+        opened.push(url);
+        return url === 'mesh-url' ? mesh : buildings;
+      },
+      (m, t) => void posts.push([m, t])
+    );
+  const ready = async () => {
+    const handle = make();
+    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url' });
+    return handle;
+  };
+
+  beforeEach(() => {
+    posts = [];
+    opened = [];
+    asked = { buildings: [], mesh: [] };
+    meshGet = async (z, x, y) => ({ data: meshTileAt({ z, x, y }) });
+  });
+
+  it('reads z15 from the mesh archive', async () => {
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    expect(posts).toHaveLength(1);
+    const [m, t] = posts[0];
+    expect(m).toMatchObject({ type: 'tile', ...REF, source: 'mesh' });
+    const data = (m as { mesh: TileMeshData }).mesh;
+    expect(data).toMatchObject({ ...REF, extent: 8192, triangles: 1 });
+    expect(data.parts[0].lots[0]).toEqual({
+      key: '3512014',
+      parcelId: '3512014',
+      cx: 100,
+      cy: -20,
+      heightM: 60,
+      hs: 40,
+      boxes: [[60, 0]]
+    });
+    expect(t).toEqual([data.parts[0].vertices, data.parts[0].indices.buffer]);
+    expect(asked).toEqual({ buildings: [], mesh: [`${REF.z}/${REF.x}/${REF.y}`] });
+  });
+
+  it('reports the decode time of a mesh tile', async () => {
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    const m = posts[0][0] as { source: string; decodeMs: number };
+    expect(m.source).toBe('mesh');
+    expect(Number.isFinite(m.decodeMs) && m.decodeMs >= 0).toBe(true);
+  });
+
+  it('reports a decode time of 0 for an empty tile', async () => {
+    meshGet = async () => undefined;
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    expect(posts[0][0]).toMatchObject({ source: 'mesh', mesh: null, decodeMs: 0 });
+  });
+
+  it('reads z14 from the mesh archive too', async () => {
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_14 });
+    expect(posts[0][0]).toMatchObject({ type: 'tile', ...REF_14, source: 'mesh' });
+    expect((posts[0][0] as { mesh: TileMeshData }).mesh.extent).toBe(16384);
+    expect(asked.buildings).toEqual([]);
+  });
+
+  it('reads z13 from the buildings archive with a mesh archive open', async () => {
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_13 });
+    expect(posts).toHaveLength(1);
+    expect(posts[0][0]).toMatchObject({ type: 'tile', ...REF_13, source: 'mvt' });
+    expect((posts[0][0] as { mesh: TileMeshData }).mesh.parts.length).toBeGreaterThan(0);
+    expect(asked).toEqual({ buildings: [`${REF_13.z}/${REF_13.x}/${REF_13.y}`], mesh: [] });
+  });
+
+  it('falls back to the buildings archive on a bad mesh tile or a failed fetch', async () => {
+    const handle = await ready();
+    const bad = new Uint8Array(meshTileAt(REF));
+    bad[0] = 0;
+    const failures: TileSource['getZxy'][] = [
+      async () => ({ data: bad.buffer }),
+      async () => ({ data: meshTileAt(REF).slice(0, 30) }),
+      async () => ({ data: meshTileAt({ ...REF, x: REF.x + 1 }) }),
+      async () => {
+        throw new Error('network down');
+      }
+    ];
+    for (const failure of failures) {
+      meshGet = failure;
+      await handle({ type: 'tile', ...REF });
+    }
+    expect(posts).toHaveLength(failures.length);
+    for (const [m] of posts) {
+      expect(m).toMatchObject({ type: 'tile', ...REF, source: 'mvt' });
+      expect((m as { mesh: TileMeshData }).mesh.parts.length).toBeGreaterThan(0);
+    }
+    expect(posts.some(([m]) => m.type === 'error')).toBe(false);
+    expect(asked.buildings).toHaveLength(failures.length);
+  });
+
+  it('falls back to the buildings archive on a version 1 tile', async () => {
+    const handle = await ready();
+    const old = new Uint8Array(meshTileAt(REF));
+    new DataView(old.buffer).setUint16(4, 1, true);
+    meshGet = async () => ({ data: old.buffer });
+    await handle({ type: 'tile', ...REF });
+    expect(posts).toHaveLength(1);
+    expect(posts[0][0]).toMatchObject({ type: 'tile', ...REF, source: 'mvt' });
+    expect((posts[0][0] as { mesh: TileMeshData }).mesh.parts.length).toBeGreaterThan(0);
+    expect(posts.some(([m]) => m.type === 'error')).toBe(false);
+    expect(asked.buildings).toEqual([`${REF.z}/${REF.x}/${REF.y}`]);
+  });
+
+  it('posts an error only when the buildings archive fails after the mesh archive', async () => {
+    meshGet = async () => {
+      throw new Error('mesh down');
+    };
+    const handle = createWorkerCore(
+      (url) =>
+        url === 'mesh-url'
+          ? mesh
+          : {
+              getZxy: async () => {
+                throw new Error('buildings down');
+              }
+            },
+      (m, t) => void posts.push([m, t])
+    );
+    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url' });
+    await handle({ type: 'tile', ...REF });
+    expect(posts).toEqual([[{ type: 'error', ...REF, message: 'buildings down' }, []]]);
+  });
+
+  it('takes an absent mesh tile as empty', async () => {
+    meshGet = async () => undefined;
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    expect(posts).toEqual([
+      [{ type: 'tile', ...REF, mesh: null, source: 'mesh', decodeMs: 0 }, []]
+    ]);
+    expect(asked.buildings).toEqual([]);
+  });
+
+  it('reads every zoom from the buildings archive without a mesh URL', async () => {
+    const handle = make();
+    await handle({ type: 'init', url: 'buildings-url', meshUrl: null });
+    for (const ref of [REF_13, REF_14, REF]) await handle({ type: 'tile', ...ref });
+    expect(opened).toEqual(['buildings-url']);
+    expect(asked.mesh).toEqual([]);
+    expect(posts.map(([m]) => [m.type, (m as { source?: string }).source])).toEqual([
+      ['tile', 'mvt'],
+      ['tile', 'mvt'],
+      ['tile', 'mvt']
+    ]);
+  });
+
+  it('reopens both archives on retry', async () => {
+    const handle = await ready();
+    await handle({ type: 'retry' });
+    expect(opened).toEqual(['buildings-url', 'mesh-url', 'buildings-url', 'mesh-url']);
+  });
+
+  it('cancel aborts a mesh tile fetch and posts nothing, not even a fallback', async () => {
+    let signal: AbortSignal | undefined;
+    let settle!: (v: { data: ArrayBuffer } | undefined) => void;
+    meshGet = (_z, _x, _y, s) => {
+      signal = s;
+      return new Promise((r) => (settle = r));
+    };
+    const handle = await ready();
+    const pending = handle({ type: 'tile', ...REF });
+    await handle({ type: 'cancel', ...REF });
+    expect(signal?.aborted).toBe(true);
+    settle({ data: new ArrayBuffer(4) });
+    await pending;
+    expect(posts).toEqual([]);
+    expect(asked.buildings).toEqual([]);
   });
 });
 

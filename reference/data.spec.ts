@@ -71,7 +71,7 @@ describe('the committed data', () => {
     // the imagery pass: every image reading, site document and partner check in the evidence
     expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('a098cc726002638c');
     expect(readLotsManifest(dataDir(repoRoot)).key).toBe('7c6296a03784fbcb');
-    expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-04-fd00b53d');
+    expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-20-ebbec61e');
   });
 
   it('names only files that exist, and holds no clock time', () => {

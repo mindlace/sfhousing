@@ -28,6 +28,7 @@ const credit = (page: Page) => page.getByTestId('map-root').locator('.maplibregl
 const creditToggle = (page: Page) => page.getByTestId('map-root').getByLabel('Map credits');
 const OPEN = /maplibregl-compact-show/;
 const BUILDINGS = '**/data/fixture-0/buildings.pmtiles';
+const MESH_TILES = '**/data/fixture-0/mesh-tiles.pmtiles';
 // Fixture parcel 3512014 (e2e/fixtures/data/fixture-0/parcels/50_25.json): label point and a
 // 60 m existing building.
 const PARCEL_3512014: [number, number] = [-122.4179679, 37.7601348];
@@ -307,13 +308,16 @@ test.describe('map view', () => {
   }) => {
     await gotoReady(page);
     await waitIdle(page);
-    await page.route(BUILDINGS, async (r) => {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      await r.continue();
-    });
+    // Both archives: the z15 tile comes from the mesh archive, the buildings archive behind it.
+    for (const archive of [BUILDINGS, MESH_TILES]) {
+      await page.route(archive, async (r) => {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await r.continue();
+      });
+    }
     const bar = page.getByTestId('map-root').locator('.sim-map-bar');
     await expect(bar).toHaveCount(0);
-    // z16 needs the buildings archive's z15 tile, which neither default frame loaded.
+    // z16 needs the z15 tile, which neither default frame loaded.
     await page.evaluate((center) => {
       (window as Win).__sfhMap!.map!.jumpTo({ center, zoom: 16 });
     }, PARCEL_3512014);

@@ -36,6 +36,7 @@ import {
   checkDataset as checkDatasetOf,
   checkV30,
   checkV37,
+  checkV43,
   maxOf,
   type CheckExtras,
   type InvariantResult
@@ -1278,6 +1279,143 @@ describe('V37 render boxes', () => {
       id: 'V37',
       ok: false,
       detail: `z14+ tile drop reports 1; ${FIXTURE_DETAIL}`
+    });
+  });
+});
+
+describe('V43 solids and mesh tiles', () => {
+  // The golden report's solids and mesh tile counts, tiles built.
+  const passing: Record<string, number> = {
+    'solids.buildings': 12,
+    'solids.buildings.prisms': 10,
+    'solids.buildings.parts': 2,
+    'solids.buildings.no_pieces': 0,
+    'solids.pieces': 14,
+    'solids.pieces.fallback': 0,
+    'solids.pieces.open': 0,
+    'solids.pieces.outside': 0,
+    'solids.pieces.over_cap': 0,
+    'solids.pieces.fallback_open': 0,
+    'solids.pieces.fallback_over_cap': 0,
+    'solids.audit.missing': 0,
+    'mesh_tiles.pieces.collapsed': 0,
+    'mesh_tiles.over_cap': 0,
+    'mesh_tiles.over_overhang': 0,
+    'mesh_tiles.max_overhang': 120,
+    'mesh_tiles.pieces.mismatched': 0,
+    'mesh_tiles.pieces.emptied': 0,
+    'mesh_tiles.triangles_degenerate': 2,
+    'mesh_tiles.vertices': 323,
+    'mesh_tiles.parts_32bit': 0,
+    'mesh_tiles.triangles.normal_differs': 0,
+    'mesh_tiles.triangles_no_ground': 518,
+    'mesh_tiles.prism_triangles_no_ground': 497
+  };
+  const SUMMARY =
+    'buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; ' +
+    'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497';
+
+  it('V43 is OK without the artifact', () => {
+    expect(checkV43({}, false)).toEqual({ id: 'V43', ok: true, detail: 'no solids artifact' });
+  });
+
+  it('V43 says the mesh tiles were skipped when build ran without tiles', async () => {
+    const skipped = { id: 'V43', ok: true, detail: 'mesh tiles skipped' };
+    expect(checkV43({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
+    // the invariants fixture is built with --skip-tiles and has the artifact
+    expect(await result(base, 'V43')).toMatchObject(skipped);
+  });
+
+  it('V43 fails on an open piece, a missing building or an oversize tile', () => {
+    for (const k of [
+      'solids.pieces.open',
+      'solids.buildings.no_pieces',
+      'solids.audit.missing',
+      'solids.pieces.outside',
+      'solids.pieces.over_cap',
+      'mesh_tiles.over_cap'
+    ])
+      expect(checkV43({ ...passing, [k]: 1 }, false).ok, k).toBe(false);
+    expect(checkV43({ ...passing, 'mesh_tiles.over_cap': 1 }, true).ok).toBe(true);
+    expect(checkV43({ ...passing, 'mesh_tiles.over_overhang': 3 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `pieces past the overhang bound of 2048 grid steps 3; ${SUMMARY}`
+    });
+    expect(checkV43({ ...passing, 'solids.pieces.open': 2 }, false).detail).toBe(
+      `open pieces 2; ${SUMMARY}`
+    );
+    const { ['mesh_tiles.over_cap']: _measured, ...unmeasured } = passing;
+    expect(checkV43(unmeasured, false)).toMatchObject({
+      ok: false,
+      detail: `mesh tile sizes not measured; ${SUMMARY}`
+    });
+  });
+
+  it('V43 fails on a piece whose tile triangles differ', () => {
+    expect(checkV43({ ...passing, 'mesh_tiles.pieces.mismatched': 1 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `pieces whose tile triangles differ from the artifact 1; ${SUMMARY}`
+    });
+  });
+
+  it('V43 fails on a piece left with no triangle to draw, and quotes the slivers dropped', () => {
+    expect(checkV43({ ...passing, 'mesh_tiles.pieces.emptied': 3 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `pieces with no triangle left to draw 3; ${SUMMARY}`
+    });
+    expect(checkV43({ ...passing, 'mesh_tiles.triangles_degenerate': 40 }, false)).toMatchObject({
+      ok: true,
+      detail: expect.stringContaining('degenerate 40, normals off 0;')
+    });
+  });
+
+  it('V43 quotes vertices and normals that differ, and passes with them', () => {
+    const r = checkV43({ ...passing, 'mesh_tiles.triangles.normal_differs': 12 }, false);
+    expect(r.ok).toBe(true);
+    expect(r.detail).toMatch(/normals off 12; triangles \d+ of \d+$/);
+    expect(checkV43({ ...passing, 'mesh_tiles.parts_32bit': 2 }, false)).toMatchObject({
+      ok: true,
+      detail: expect.stringContaining('vertices 323, 32-bit parts 2, degenerate 2, normals off 0;')
+    });
+  });
+
+  it("V43 reports the triangles against today's", () => {
+    expect(checkV43(passing, false).detail).toMatch(/triangles \d+ of \d+$/);
+    expect(checkV43(passing, false)).toEqual({ id: 'V43', ok: true, detail: SUMMARY });
+  });
+
+  it('V43 passes with more mesh triangles than prisms, and with collapsed pieces', () => {
+    const c = {
+      ...passing,
+      'mesh_tiles.triangles_no_ground': 900,
+      'solids.pieces.fallback': 2,
+      'mesh_tiles.pieces.collapsed': 1
+    };
+    expect(checkV43(c, false)).toEqual({
+      id: 'V43',
+      ok: true,
+      detail:
+        'buildings prisms/parts 10/2; pieces 14, fallback 1 (open 0, over the cap 0), ' +
+        'collapsed 1; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 900 of 497'
+    });
+  });
+
+  it('V43 passes on fallback pieces whose own prisms are open or over the cap, and quotes them', () => {
+    const c = {
+      ...passing,
+      'solids.pieces.fallback': 5,
+      'solids.pieces.fallback_open': 4,
+      'solids.pieces.fallback_over_cap': 2
+    };
+    expect(checkV43(c, false)).toEqual({
+      id: 'V43',
+      ok: true,
+      detail:
+        'buildings prisms/parts 10/2; pieces 14, fallback 5 (open 4, over the cap 2), ' +
+        'collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
     });
   });
 });

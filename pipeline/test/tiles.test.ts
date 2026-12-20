@@ -11,6 +11,7 @@ import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import type { Duck } from '../lib/duck';
 import { BOXES_ID, boxesFilesOf } from '../lib/lidar/artifact';
+import { SOLIDS_ID } from '../lib/solids/artifact';
 import { readLock, writeLock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { build } from '../steps/build';
@@ -195,7 +196,8 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     cpSync(MINI, root, { recursive: true });
     const lockPath = join(root, 'sources.lock.json');
     const lock = readLock(lockPath);
-    lock.sources = lock.sources.filter((s) => s.id !== BOXES_ID);
+    // the solids sit on the boxes: a lock without boxes has no solids either
+    lock.sources = lock.sources.filter((s) => s.id !== BOXES_ID && s.id !== SOLIDS_ID);
     writeLock(lockPath, lock);
     const outRoot = mkdtempSync(join(tmpdir(), 'sfh-tiles-nobox-out-'));
     const { outDir, results } = await build({
@@ -215,8 +217,19 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     ).toBe(true);
     const counts = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')).counts;
     expect(
-      Object.keys(counts).filter((k) => /^(boxes|render)\.|^tiles\.buildings/.test(k))
+      Object.keys(counts).filter((k) =>
+        /^(boxes|render|solids|mesh_tiles)\.|^tiles\.buildings/.test(k)
+      )
     ).toEqual([]);
+    expect(existsSync(join(outDir, 'mesh-tiles.pmtiles'))).toBe(false);
+    const report = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {
+      warnings: string[];
+    };
+    expect(report.warnings).toContain(
+      'no building-solids artifact: mesh-tiles.pmtiles not written (run npm run pipeline -- solids)'
+    );
+    const manifest = JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')) as object;
+    expect('meshTiles' in manifest).toBe(false);
     expect(results.find((r) => r.id === 'V37')).toEqual({
       id: 'V37',
       ok: true,

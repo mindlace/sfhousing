@@ -50,7 +50,8 @@ vi.mock('./deck-loader', async (importOriginal) => {
 });
 
 // The mesh layer's real worker, behind a wrapper that records what the layer posts and, with
-// `brokenArchive`, opens that archive first and the real one from the first retry on.
+// `brokenArchive`, opens that archive (and no mesh archive) first and the real ones from the first
+// retry on.
 vi.mock('./mesh/layer', async (importOriginal) => {
   const real = await importOriginal<typeof import('./mesh/layer')>();
   class Layer extends real.MeshLotsLayer {
@@ -60,16 +61,21 @@ vi.mock('./mesh/layer', async (importOriginal) => {
         ...o,
         createWorker: () => {
           const w = new Worker(new URL('./mesh/worker.ts', import.meta.url), { type: 'module' });
-          let good: string | null = null;
+          let good: Extract<ToWorker, { type: 'init' }> | null = null;
           const post = w.postMessage.bind(w) as (m: ToWorker) => void;
           w.postMessage = ((m: ToWorker) => {
             flags.posted.push(m);
             if (m.type === 'init' && flags.brokenArchive) {
-              good = m.url;
-              return post({ type: 'init', url: new URL(flags.brokenArchive, location.href).href });
+              good = m;
+              // No mesh archive either: every tile comes from the broken buildings archive.
+              return post({
+                type: 'init',
+                url: new URL(flags.brokenArchive, location.href).href,
+                meshUrl: null
+              });
             }
             if (m.type === 'retry' && good) {
-              post({ type: 'init', url: good });
+              post(good);
               good = null;
               return;
             }

@@ -4,6 +4,7 @@
 // programs. Every lot reads its texel and its lot days (the
 // hidden-day windows, spec sec-lotdays); a model instance whose lot field carries MODEL_ROW_BIT
 // reads a project row instead and takes its state (spec sec-models).
+import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
@@ -19,7 +20,7 @@ export const ATTR = {
   z: 1,
   /** Tile: uint16 part-local lot. */
   lot: 2,
-  /** Tile: int8×3 normalized. Model: float×3, the model frame (y north). */
+  /** Model: float×3, the model frame (y north). A tile has none: its fragments derive theirs. */
   normal: 3,
   /** Tile: uint8 normalized vertical gradient factor. */
   gradient: 4,
@@ -47,6 +48,7 @@ export const TIMELAPSE_UNIFORMS = [
 export const UNIFORMS = [
   'u_matrix',
   'u_xyScale',
+  'u_unitMetres',
   'u_state',
   'u_lotLookup',
   'u_lotDays',
@@ -119,16 +121,21 @@ bool lotDayCleared(int g) {
  * normal `n` and vertical gradient factor `gradient`; the host declares u_lightDir and
  * u_lightIntensity. Its bucket's wall normals are the edge's left perpendicular, which for the
  * archive's rings points into the solid: the outward normals here are flipped in x and y to match.
- * Shared by the tile, model and sim shaders.
+ * A face with |n.z| below WALL_NORMAL_Z is a wall. `wallGradient` is the clamp a wall's gradient
+ * takes, which the tile pass applies at the corners, as fill-extrusion does, before its fragments
+ * light. Shared by the tile, model and sim shaders.
  */
 export const FILL_EXTRUSION_LIGHT_GLSL = `
+float wallGradient(float gradient) {
+  return clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
+}
 vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
   float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
   color += 0.03;
   float directional = clamp(dot(vec3(-n.xy, n.z), u_lightDir), 0.0, 1.0);
   directional = mix(1.0 - u_lightIntensity, max(1.0 - colorvalue + u_lightIntensity, 1.0), directional);
-  if (abs(n.z) < 0.01) {
-    directional *= clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
+  if (abs(n.z) < ${glslFloat(WALL_NORMAL_Z)}) {
+    directional *= wallGradient(gradient);
   }
   return clamp(color * directional, 0.0, 1.0);
 }`;
@@ -157,10 +164,15 @@ flat out float v_row;          // 1: a row instance (a sim part: no zoom fade, t
 layout(location = ${ATTR.pos}) in vec2 a_pos;
 layout(location = ${ATTR.z}) in float a_z;
 layout(location = ${ATTR.lot}) in uint a_lot;
-layout(location = ${ATTR.normal}) in vec3 a_normal;
 layout(location = ${ATTR.gradient}) in float a_gradient;
 uniform usampler2D u_lotLookup;
 uniform float u_xyScale;   // MapLibre's 8192 over the tile's own extent
+uniform float u_unitMetres; // ground metres a tile unit
+// The fragment lights the face: its point in tile-local metres (x east, y south, z up), the
+// wall gradient clamped at the corner, and the lot's colour before light.
+out vec3 v_tilePos;
+out float v_gradient;
+flat out vec3 v_base;
 #endif
 uniform mat4 u_matrix;
 uniform usampler2D u_state;
@@ -169,7 +181,9 @@ uniform float u_lightIntensity;
 uniform vec3 u_existing;
 uniform vec3 u_replaced;
 uniform vec3 u_palette[8];
+#ifdef MODEL
 out vec3 v_color;
+#endif
 out float v_w;
 flat out uint v_lot;
 
@@ -286,9 +300,10 @@ void main() {
   // A cleared lot is drawn flat but never picks.
   if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
-  vec3 n = a_normal;
   float z = view == 1u ? 0.0 : a_z * 0.1;
-  float gradient = a_gradient;
+  // The face's own plane, before a clip caps it: the derived normal reads this, as the vertex
+  // normal did, so an off-plane wall clipped short stays a wall.
+  float planeZ = z;
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
@@ -297,7 +312,13 @@ void main() {
   vec3 color = view == 1u ? u_replaced : u_existing;
   if (st.b > 0u) color = u_palette[min(int(st.b), 7)];
 
+#ifdef MODEL
   v_color = fillExtrusionLit(color, n, gradient);
+#else
+  v_base = color;
+  v_tilePos = vec3(a_pos * u_unitMetres, planeZ);
+  v_gradient = wallGradient(a_gradient);
+#endif
   v_w = gl_Position.w;
 }`;
 
@@ -318,10 +339,10 @@ export const FOG_DITHER_GLSL = `float ign(vec2 p) {
 export const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
-in vec3 v_color;
 in float v_w;
 flat in uint v_lot;
 #ifdef MODEL
+in vec3 v_color;
 in float tl_heightM;
 flat in float tl_zCut;
 flat in float tl_mode;
@@ -329,6 +350,23 @@ flat in float tl_fade;
 in vec4 tl_ghost;
 flat in float v_row;
 ${TIMELAPSE_UNIFORMS_GLSL}
+#else
+in vec3 v_tilePos;
+in float v_gradient;
+flat in vec3 v_base;
+#ifndef PICK
+uniform vec3 u_lightDir;
+uniform float u_lightIntensity;
+${FILL_EXTRUSION_LIGHT_GLSL}
+// The tile frame (x east, y south, z up) is a mirror image of the screen's (x right, y up, z
+// towards the eye), so the cross of the screen derivatives points into the face.
+const float FACE_SIGN = -1.0;
+// The face's outward normal from how its tile-local point changes across the screen: one value
+// for every fragment of a flat face, so faces may share corners.
+vec3 derivedNormal(vec3 p) {
+  return FACE_SIGN * normalize(cross(dFdx(p), dFdy(p)));
+}
+#endif
 #endif
 #ifdef GHOST
 #define TL_GHOST_PASS true
@@ -354,6 +392,12 @@ ${FOG_DITHER_GLSL}
 ${PICK_COLOR_GLSL}
 
 void main() {
+#ifndef MODEL
+#ifndef PICK
+  // Before any discard: a derivative is undefined once a neighbouring fragment has left.
+  vec3 n = derivedNormal(v_tilePos);
+#endif
+#endif
   bool simPart = false;
 #ifdef MODEL
   simPart = v_row > 0.5;
@@ -361,7 +405,15 @@ void main() {
   // Sim parts (row models) take no zoom fade; the fog band applies to everything.
   if (!simPart && bayer4(gl_FragCoord.xy) >= u_fade) discard;
   if (u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
+#ifdef MODEL
   vec4 color = vec4(v_color, 1.0);
+#else
+#ifdef PICK
+  vec4 color = vec4(1.0);
+#else
+  vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);
+#endif
+#endif
 #ifdef MODEL
   // A row instance's pass table: what it discards never picks either.
   if (simPart) {

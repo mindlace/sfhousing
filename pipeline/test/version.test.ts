@@ -1,16 +1,18 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { TOOL_VERSIONS } from '../config';
 import {
   BOXES_CODE_PATHS,
+  SOLIDS_CODE_PATHS,
   boxesCodeHash,
   codePathsDirty,
   codeTreeHash,
   computeDatasetVersion,
   treeDatasetVersion
 } from '../lib/version';
+import { runtimeModules } from './helpers/import-walk';
 import { lock, tempRepo, writeLock } from './helpers/temp-repo';
 
 const tools = { tippecanoe: '2.79.0', pmtiles: '1.31.2' };
@@ -184,6 +186,62 @@ describe('treeHash refactor', () => {
         '33c7af423bbd34db2bd634dbdc009ffe7e642a922904ccaba46f44f58f2f53f2' +
         'e22445c7c5ef7b19b64996dfd7c78b39a0f9436fb265185ae056d4f7b93f51a2'
     );
+  });
+});
+
+describe('solidsCodeHash', () => {
+  it('covers the solids step, its builders, the render boxes load and 76 and the grid', () => {
+    expect(SOLIDS_CODE_PATHS).toEqual([
+      'pipeline/steps/solids.ts',
+      'pipeline/lib/solids',
+      'pipeline/solids-config.ts',
+      'pipeline/steps/render-boxes.ts',
+      'pipeline/sql/76_render_boxes.sql',
+      'src/lib/solids',
+      'src/lib/data/mesh-grid.ts',
+      'src/lib/generator/poly.ts',
+      'src/lib/generator/constants.ts'
+    ]);
+  });
+
+  it('holds every module outside pipeline/ whose code the solids code runs', () => {
+    const root = join(__dirname, '../..');
+    const covers = (entry: string, mod: string) =>
+      /\.(ts|sql)$/.test(entry) ? mod === entry : mod.startsWith(`${entry}/`);
+    const covered = (mod: string) => SOLIDS_CODE_PATHS.some((p) => covers(p, mod));
+    const files = (path: string): string[] => {
+      const abs = join(root, path);
+      if (!statSync(abs).isDirectory()) return [path];
+      return readdirSync(abs).flatMap((name) => files(join(path, name)));
+    };
+    const entries = SOLIDS_CODE_PATHS.flatMap(files).filter(
+      (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts')
+    );
+    // The step's own infrastructure under pipeline/ (lock, duck, config) is not followed: the
+    // hash records the derivation, and those modules are not part of it.
+    const reached = runtimeModules(root, entries, covered);
+    const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
+    expect(outside).toEqual([]);
+  });
+
+  it('records the grid, not the codec, as solids code', () => {
+    expect(SOLIDS_CODE_PATHS).toContain('src/lib/data/mesh-grid.ts');
+    expect(SOLIDS_CODE_PATHS).not.toContain('src/lib/data/mesh-tile.ts');
+  });
+
+  it('no solids code imports the mesh tile codec', () => {
+    const root = join(__dirname, '../..');
+    const files = (path: string): string[] => {
+      const abs = join(root, path);
+      if (!statSync(abs).isDirectory()) return [path];
+      return readdirSync(abs).flatMap((name) => files(join(path, name)));
+    };
+    const solidsFiles = SOLIDS_CODE_PATHS.flatMap(files).filter((f) => f.endsWith('.ts'));
+    expect(solidsFiles.length).toBeGreaterThan(5);
+    const importers = solidsFiles.filter((f) =>
+      /from ['"][^'"]*data\/mesh-tile(\.js)?['"]/.test(readFileSync(join(root, f), 'utf8'))
+    );
+    expect(importers).toEqual([]);
   });
 });
 

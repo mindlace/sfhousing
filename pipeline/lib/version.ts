@@ -66,6 +66,7 @@ export const PATHS: readonly string[] = [
   'src/lib/sim/world/months.ts',
   'src/lib/sim/world/rules/funding.ts',
   'src/lib/sim/world/rules/rng.ts',
+  'src/lib/solids',
   'src/lib/transit'
 ];
 /** Inputs, outputs and tests under `pipeline`, not code that shapes the data: not in the code hash. */
@@ -93,6 +94,25 @@ export const BOXES_CODE_PATHS = [
   'pipeline/project-records/union-find.ts',
   'pipeline/lib/road-lots.ts',
   'pipeline/geom.ts'
+];
+
+/**
+ * The derivation code of the `solids` command, recorded in the building-solids artifact: the
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the load
+ * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76), the z15 grid and the ring
+ * area the builders import (`src/lib/generator/poly.ts` and its constants). version.test walks the
+ * builders' imports so a module outside `pipeline/` they run cannot be left out.
+ */
+export const SOLIDS_CODE_PATHS = [
+  'pipeline/steps/solids.ts',
+  'pipeline/lib/solids',
+  'pipeline/solids-config.ts',
+  'pipeline/steps/render-boxes.ts',
+  'pipeline/sql/76_render_boxes.sql',
+  'src/lib/solids',
+  'src/lib/data/mesh-grid.ts',
+  'src/lib/generator/poly.ts',
+  'src/lib/generator/constants.ts'
 ];
 
 async function git(root: string, args: string[]): Promise<string> {
@@ -170,6 +190,14 @@ export async function codeTreeHash(repoRoot: string): Promise<string> {
  */
 export async function boxesCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, BOXES_CODE_PATHS, []));
+}
+
+/**
+ * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-solids artifact.
+ */
+export async function solidsCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
 }
 
 /** The datasetVersion this tree computes: repo lock, code hash (dirty trees included), TOOL_VERSIONS. */

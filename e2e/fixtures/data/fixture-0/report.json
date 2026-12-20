@@ -206,7 +206,21 @@
     "locationValue.neighborhoods": 3,
     "locationValue.no_area": 0,
     "locationValue.thin": 3,
-    "manifest.bytes": 8831,
+    "manifest.bytes": 9069,
+    "mesh_tiles.max_overhang": 0,
+    "mesh_tiles.over_cap": 0,
+    "mesh_tiles.over_overhang": 0,
+    "mesh_tiles.parts_32bit": 0,
+    "mesh_tiles.pieces.collapsed": 0,
+    "mesh_tiles.pieces.emptied": 0,
+    "mesh_tiles.pieces.mismatched": 0,
+    "mesh_tiles.prism_triangles_no_ground": 497,
+    "mesh_tiles.triangles.normal_differs": 0,
+    "mesh_tiles.triangles_degenerate": 2,
+    "mesh_tiles.triangles_no_ground": 518,
+    "mesh_tiles.vertices": 323,
+    "mesh_tiles.z14": 2,
+    "mesh_tiles.z15": 2,
     "multiphase.descendants.2007.0001PRX": 1,
     "multiphase.descendants.2010.0002PRX": 1,
     "multiphase.descendants.2012-000020PRX": 1,
@@ -687,6 +701,24 @@
     "scenario.v18.basecap_mismatch": 0,
     "scenario.v18.cap_period_differs": 0,
     "sizes.resized": 0,
+    "solids.audit.missing": 0,
+    "solids.buildings": 12,
+    "solids.buildings.no_pieces": 0,
+    "solids.buildings.parts": 2,
+    "solids.buildings.prisms": 10,
+    "solids.pieces": 14,
+    "solids.pieces.fallback": 0,
+    "solids.pieces.fallback.collapsed": 0,
+    "solids.pieces.fallback.coverage": 0,
+    "solids.pieces.fallback.mesher": 0,
+    "solids.pieces.fallback.open": 0,
+    "solids.pieces.fallback.outside": 0,
+    "solids.pieces.fallback.triangles": 0,
+    "solids.pieces.fallback_open": 0,
+    "solids.pieces.fallback_over_cap": 0,
+    "solids.pieces.open": 0,
+    "solids.pieces.outside": 0,
+    "solids.pieces.over_cap": 0,
     "tiles.buildings.drops_z14plus": 0,
     "tiles.buildings.z12_parcels": 11,
     "tiles.buildings.z13_parcels": 11,
@@ -753,7 +785,7 @@
       "ok": true
     },
     {
-      "detail": "manifest 8831/64000 B; neighborhoods 709/150000 B",
+      "detail": "manifest 9069/64000 B; neighborhoods 709/150000 B",
       "id": "V11",
       "ok": true
     },
@@ -883,6 +915,11 @@
       "ok": true
     },
     {
+      "detail": "buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497",
+      "id": "V43",
+      "ok": true
+    },
+    {
       "detail": "3 zones, 69 households, 0 lots in no zone",
       "id": "V38",
       "ok": true
@@ -907,12 +944,13 @@
     "artifacts": [
       "basemap.pmtiles",
       "buildings.pmtiles",
+      "mesh-tiles.pmtiles",
       "parcels/*"
     ],
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "cb07c6d3035d8a137686062b5e2806ac3959f6a110b0ac95a5a171354ac239b4",
+  "lockSha256": "08b2c3707d0275d90df24f8d26a1489d2609922d95ffd80a68a2f9138d1f971b",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",

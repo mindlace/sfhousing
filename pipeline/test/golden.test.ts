@@ -14,6 +14,7 @@ import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, dumpPermits } from '../
 import { POLICY_BIN, POLICY_DUMP, formatPolicyDump, readPolicyBin } from '../steps/policy';
 import { OPTIONS_BIN, OPTIONS_DUMP, formatOptionsDump, readOptionsBin } from '../steps/options';
 import { CARS_DUMP, formatCarsDump, readCarsBin } from '../steps/cars';
+import { MESH_TILES_DUMP, MESH_TILES_PMTILES, formatMeshTilesDump } from '../steps/mesh-tiles';
 import { CARS_BIN, CAR_ZONES_JSON } from '../lib/scenario-files';
 import { PARCELS_BIN, SCENARIO_DUMP, formatScenarioDump, readParcelsBin } from '../steps/scenario';
 import { which } from '../lib/exec';
@@ -50,6 +51,7 @@ const policyDumpOf = (dir: string) =>
 const optionsDumpOf = (dir: string) => formatOptionsDump(readOptionsBin(join(dir, OPTIONS_BIN)));
 const carsDumpOf = (dir: string) =>
   formatCarsDump(readCarsBin(join(dir, CARS_BIN), decodeBin(dir).count));
+const meshTilesDumpOf = (dir: string) => formatMeshTilesDump(join(dir, MESH_TILES_PMTILES));
 
 describe('pipeline fixture', () => {
   const a = mkdtempSync(join(tmpdir(), 'sfh-fx-a-'));
@@ -87,6 +89,12 @@ describe('pipeline fixture', () => {
     // cars.bin: the decoded payload too.
     expect(carsDumpOf(a)).toBe(readFileSync(join(golden, CARS_DUMP), 'utf8'));
     expect(carsDumpOf(b)).toBe(readFileSync(join(golden, CARS_DUMP), 'utf8'));
+    // mesh-tiles.pmtiles: its tiles decoded, since gzip bytes may differ across zlib builds.
+    if (!skipTiles) {
+      const meshTiles = await meshTilesDumpOf(a);
+      expect(meshTiles).toBe(readFileSync(join(golden, MESH_TILES_DUMP), 'utf8'));
+      expect(await meshTilesDumpOf(b)).toBe(meshTiles);
+    }
     // Project-records spec §4.9: the histories byte for byte, permits.parquet by row values.
     const histories = (root: string) =>
       readFileSync(join(root, 'fixture-0', HISTORIES_JSON), 'utf8');
@@ -123,7 +131,7 @@ describe('pipeline fixture', () => {
     );
     // Spec §4.12: the report states the ODbL offer for the derived artifacts.
     expect(JSON.parse(readFileSync(join(a, 'report.json'), 'utf8')).license).toEqual({
-      artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'parcels/*'],
+      artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'mesh-tiles.pmtiles', 'parcels/*'],
       derivedData: 'ODbL-1.0',
       notice:
         'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'

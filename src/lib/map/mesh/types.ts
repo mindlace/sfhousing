@@ -1,15 +1,16 @@
+import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import type { CellFrame } from './sim-frame';
 
-/** Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; int8×3 normal; uint8 gradient. */
-export const STRIDE = 12;
+/**
+ * Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; bytes 8 to 10 unread (the shader
+ * derives each face's normal; the buildings path leaves them zero); uint8 gradient.
+ */
+export const STRIDE = MESH_VERTEX_BYTES;
+export { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART };
 /** Texels per row: the state texture and the lot lookup textures. */
 export const STATE_W = 2048;
 export const MAPLIBRE_EXTENT = 8192;
-/** The height a building feature with none draws at, as fill-extrusion did. */
-export const DEFAULT_HEIGHT_M = 6;
-/** The most lots a mesh part holds: its vertices address them by a uint16 part-local index. */
-export const MAX_LOTS_PER_PART = 65_535;
 
 /**
  * The pick pass's 24-bit ids (RGB, alpha 255; spec sec-pick). A sim part or a project model
@@ -66,7 +67,8 @@ export interface MeshFeature {
 }
 
 export type ToWorker =
-  | { type: 'init'; url: string }
+  /** The buildings archive, and the mesh tile archive when the dataset has one. */
+  | { type: 'init'; url: string; meshUrl: string | null }
   | ({ type: 'tile' } & TileRef)
   | ({ type: 'cancel' } & TileRef)
   | { type: 'retry' }
@@ -74,7 +76,14 @@ export type ToWorker =
   | { type: 'looks'; looks: LooksInput };
 
 export type FromWorker =
-  | ({ type: 'tile'; mesh: TileMeshData | null } & TileRef)
+  /** `source`: the archive the tile came from ('mvt' at a mesh zoom is a fallback). */
+  | ({
+      type: 'tile';
+      mesh: TileMeshData | null;
+      source: 'mesh' | 'mvt';
+      /** Milliseconds the worker spent turning a mesh tile's inflated bytes into `mesh` (0 for an empty or buildings tile). */
+      decodeMs: number;
+    } & TileRef)
   | ({ type: 'error'; message: string } & TileRef)
   | { type: 'simCell'; mesh: SimCellMesh }
   | { type: 'looks'; mesh: LooksMesh }

@@ -3,6 +3,7 @@
 // see the mesh worker's tiles, so a read after a camera move awaits `meshSettled` too.
 import { expect, type Page } from '@playwright/test';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
+import type { MeshStats } from '../../src/lib/map/mesh/layer';
 import type { LotView } from '../../src/lib/map/mesh/lot-control';
 
 type Win = Window & { __sfhMap?: SfhMapDebug };
@@ -66,4 +67,20 @@ export function buildingsDrawn(page: Page): Promise<number> {
 /** The mesh layer's tile loads so far (0 before it exists). */
 export function meshLoads(page: Page): Promise<number> {
   return page.evaluate(() => (window as Win).__sfhMap?.meshStats()?.loads ?? 0);
+}
+
+/** The mesh layer's stats after a fresh frame; fails before the layer exists. */
+export function meshStats(page: Page): Promise<MeshStats> {
+  return page.evaluate(
+    () =>
+      new Promise<MeshStats>((resolve, reject) => {
+        const hook = (window as Win).__sfhMap!;
+        hook.map!.once('render', () => {
+          const s = hook.meshStats();
+          if (s) resolve(s);
+          else reject(new Error('no mesh layer'));
+        });
+        hook.map!.triggerRepaint();
+      })
+  );
 }

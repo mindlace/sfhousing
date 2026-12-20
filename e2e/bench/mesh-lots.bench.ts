@@ -1,7 +1,9 @@
 // bench:map mesh lots cases (docs/dev/map-perf.md "Mesh lots cases"): the mesh layer's existing
-// buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every frame, and with
-// 1,000 lots drawn as models. Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels,
-// so every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
+// buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every
+// frame, and with 1,000 lots drawn as models. The pitch-70 pan also asserts the layer draws
+// prebuilt mesh tiles (`meshTiles` > 0, the camera's zoom reaching z14) and that none fell back
+// (`meshFallbacks` 0). Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels, so
+// every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
 import type { ParcelId } from '../../src/lib/data/parcel';
@@ -84,8 +86,11 @@ async function report(
   name: string,
   deltas: number[],
   env: { renderer: string; dpr: number },
-  extra = ''
+  extra = '',
+  meshTilesExpected = false
 ): Promise<void> {
+  // The frames are timed; settle the layer before the stats that are asserted are read.
+  if (meshTilesExpected) await meshSettled(page);
   const stats = await page.evaluate(() => (window as Win).__sfhMap!.meshStats()!);
   const sorted = [...deltas].sort((a, b) => a - b);
   const p50 = pct(sorted, 50);
@@ -93,11 +98,18 @@ async function report(
   const line =
     `bench:map case="${name}" frames=${deltas.length} p50=${p50.toFixed(1)}ms ` +
     `p95=${p95.toFixed(1)}ms bar=${PAN_BAR_MS}ms ${verdict(p95, PAN_BAR_MS)} ` +
-    `tiles=${stats.tilesDrawn} triangles=${stats.triangles}${extra} dpr=${env.dpr} ` +
+    `tiles=${stats.tilesDrawn} triangles=${stats.triangles} meshTiles=${stats.meshTiles} ` +
+    `meshFallbacks=${stats.meshFallbacks} meshDecodes=${stats.meshDecodes} ` +
+    `decodeMeanMs=${(stats.meshDecodes === 0 ? 0 : stats.meshDecodeMsTotal / stats.meshDecodes).toFixed(2)} ` +
+    `decodeMaxMs=${stats.meshDecodeMsMax.toFixed(2)}${extra} dpr=${env.dpr} ` +
     `renderer="${env.renderer}"`;
   console.log(line);
   test.info().annotations.push({ type: 'bench:map', description: line });
   expect(p95, line).toBeLessThanOrEqual(PAN_BAR_MS);
+  if (meshTilesExpected) {
+    expect(stats.meshTiles, line).toBeGreaterThan(0);
+    expect(stats.meshFallbacks, line).toBe(0);
+  }
 }
 
 test('bench:map: mesh pan at the default camera', async ({ page }) => {
@@ -112,7 +124,7 @@ test('bench:map: mesh pan at pitch 70', async ({ page }) => {
   const env = await open(page);
   await jump(page, { center: [-122.401, 37.789], zoom: 15, pitch: 70, bearing: 225 });
   const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
-  await report(page, 'mesh pan at pitch 70', deltas, env);
+  await report(page, 'mesh pan at pitch 70', deltas, env, '', true);
 });
 
 test('bench:map: lot churn', async ({ page }) => {
