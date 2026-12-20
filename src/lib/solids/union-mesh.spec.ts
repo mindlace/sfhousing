@@ -145,6 +145,179 @@ function wallTrianglesInsideRing(m: LevelledMesh, ring: Pt[], belowZ: number, ma
 
 const ANGLES = [0, 3, 7, 13, 22, 30, 37, 45, 52, 60, 67, 75, 83, 90, 120, 200, 315];
 
+/** Triangles whose three normals are level: walls. */
+const wallTriangles = (m: LevelledMesh): number[][] =>
+  trianglesOf(m).filter((t) => t.every((v) => Math.abs(normalZ(m, v)) < 1e-6));
+
+/** The wall triangles each box's prism draws on its own: two an edge. */
+const prismWallTriangles = (prisms: { rings: Pt[][] }[]): number =>
+  prisms.reduce((sum, p) => sum + p.rings.reduce((s, ring) => s + 2 * ring.length, 0), 0);
+
+/** Wall triangles whose centroid is on the line y = `y`, between x0 and x1. */
+const wallTrianglesOnY = (m: LevelledMesh, y: number, x0: number, x1: number): number =>
+  wallTriangles(m).filter((t) => {
+    const [cx, cy] = centroid(m, t);
+    return Math.abs(cy - y) < 1e-6 && cx > x0 && cx < x1;
+  }).length;
+
+/**
+ * A block, an 8-corner penthouse on it and two small rooftop boxes elsewhere on the roof that stop
+ * part way up the penthouse (decimetres up).
+ */
+const PENTHOUSE: Pt[] = [
+  [100, 100],
+  [200, 100],
+  [200, 120],
+  [220, 120],
+  [220, 200],
+  [120, 200],
+  [120, 180],
+  [100, 180]
+];
+const blockWithPenthouse = [
+  { rings: square(0, 0, 400, 300), bottomM: 0, topM: 302 },
+  { rings: [PENTHOUSE], bottomM: 302, topM: 352 },
+  { rings: square(20, 20, 50, 50), bottomM: 302, topM: 315 },
+  { rings: square(300, 220, 330, 250), bottomM: 302, topM: 315 }
+];
+
+describe('unionMesh on grid units, walls', () => {
+  it('cuts no wall where a box elsewhere on the roof stops', () => {
+    const m = unionMesh(blockWithPenthouse, GRID_UNITS);
+    expect(m.open).toBe(0);
+    expect(wallTriangles(m).length).toBeLessThanOrEqual(prismWallTriangles(blockWithPenthouse));
+  });
+
+  it('draws a tower on a podium with no more walls than their prisms', () => {
+    const m = unionMesh(podiumAndTower, GRID_UNITS);
+    expect(m.open).toBe(0);
+    expect(wallTriangles(m).length).toBeLessThanOrEqual(prismWallTriangles(podiumAndTower));
+  });
+
+  it('closes a tower standing on the edge of its podium from the ground', () => {
+    const m = unionMesh(
+      [
+        { rings: square(0, 0, 100, 100), bottomM: 0, topM: 100 },
+        { rings: square(0, 0, 40, 40), bottomM: 0, topM: 400 }
+      ],
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+    expect(rangesAtWallCorner(m, [40, 40])).toEqual([[100, 400]]);
+  });
+
+  it('draws one quad a wall up slabs whose outline there does not change', () => {
+    // the block stands across three slabs, cut by two boxes beside it that stop lower
+    const m = unionMesh(
+      [
+        { rings: square(0, 0, 100, 100), bottomM: 0, topM: 300 },
+        { rings: square(200, 0, 250, 50), bottomM: 0, topM: 100 },
+        { rings: square(300, 0, 350, 50), bottomM: 0, topM: 200 }
+      ],
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+    expect(wallTrianglesOnY(m, 0, 0, 100)).toBe(2);
+    expect(wallTrianglesOnY(m, 100, 0, 100)).toBe(2);
+  });
+
+  it('gives a merged wall the height range of its run', () => {
+    const m = unionMesh(blockWithPenthouse, GRID_UNITS);
+    expect(rangesAtWallCorner(m, [220, 200])).toEqual([[302, 352]]);
+    expect(rangesAtWallCorner(m, [400, 300])).toEqual([[0, 302]]);
+  });
+
+  it('draws a straight wall through a collinear corner as one quad', () => {
+    const m = unionMesh(
+      [
+        {
+          rings: [
+            [
+              [0, 0],
+              [50, 0],
+              [100, 0],
+              [100, 100],
+              [0, 100]
+            ]
+          ],
+          bottomM: 0,
+          topM: 100
+        }
+      ],
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+    expect(wallTrianglesOnY(m, 0, 0, 100)).toBe(2);
+  });
+
+  it('keeps the pass-through corners of a piece that dropping them leaves open', () => {
+    // from building 5fa4db51 on lot 5409031: two rings of one slab touch at a point that rounds
+    // off the straight edge above, through which a corner is dropped
+    const m = unionMesh(
+      [
+        {
+          rings: [
+            [
+              [37, 122],
+              [15, 126],
+              [14, 122],
+              [29, 119],
+              [29, 124]
+            ]
+          ],
+          bottomM: 57,
+          topM: 77
+        },
+        {
+          rings: [
+            [
+              [6, 48],
+              [19, 121],
+              [14, 122],
+              [15, 126],
+              [15, 123],
+              [2, 49],
+              [0, 38],
+              [4, 37]
+            ]
+          ],
+          bottomM: 57,
+          topM: 76
+        },
+        {
+          rings: [
+            [
+              [34, 106],
+              [37, 122],
+              [29, 124],
+              [29, 119],
+              [34, 118],
+              [34, 116],
+              [34, 109],
+              [32, 109],
+              [32, 107],
+              [34, 107]
+            ]
+          ],
+          bottomM: 57,
+          topM: 89
+        }
+      ],
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+  });
+
+  it.each(ANGLES)('closes the block, penthouse and rooftop boxes at %i degrees', (degrees) => {
+    const m = unionMesh(
+      blockWithPenthouse.map((p) => ({ ...p, rings: turned(degrees, p.rings) })),
+      GRID_UNITS
+    );
+    expect(m.open).toBe(0);
+    expect([...m.positions].every(Number.isInteger)).toBe(true);
+  });
+});
+
 describe('unionMesh on grid units, plans turned off the grid', () => {
   it.each(ANGLES)('unions overlapping boxes from the ground at %i degrees', (degrees) => {
     const buried = turned(degrees, square(0, 0, 100, 5));

@@ -43,6 +43,16 @@ export interface SolidUnits {
    * stays shared, and a triangle it collapses goes.
    */
   snapDecimals: number | null;
+  /**
+   * Whether a wall edge that recurs in consecutive slabs is drawn as one quad up the whole run,
+   * not one a slab: a wall is then cut only where its own outline changes.
+   */
+  mergeWallRuns: boolean;
+  /**
+   * A slab corner this close to the line through its neighbours, between them, is dropped before
+   * the walls and faces are made (the union keeps such pass-through corners); 0 keeps every corner.
+   */
+  collinearTolerance: number;
 }
 
 /** Lot-frame metres, the massing judge's: millimetre corners, a 5 mm tolerance. */
@@ -55,7 +65,9 @@ export const METRE_UNITS: SolidUnits = {
   sameGround: 0.1,
   retrySteps: [1, 2, 4, 8, 16],
   weldCell: 2,
-  snapDecimals: null
+  snapDecimals: null,
+  mergeWallRuns: false,
+  collinearTolerance: 0
 };
 
 /**
@@ -64,7 +76,8 @@ export const METRE_UNITS: SolidUnits = {
  * only the closed mesh is put on whole steps: made on whole steps, clipper truncates each crossing
  * up to a step off its edges, and the slabs' walls and faces round their crossings apart. The
  * tolerance, tidy and retries are the metres' own at that scale (5, then 10 hundredths), the
- * retries stopping at 8 times the tolerance, under half a step.
+ * retries stopping at 8 times the tolerance, under half a step. Walls run whole up the slabs
+ * where their outline does not change, and corners on a straight edge go (a millionth of a step).
  */
 export const GRID_UNITS: SolidUnits = {
   precision: 2,
@@ -75,7 +88,9 @@ export const GRID_UNITS: SolidUnits = {
   sameGround: 1,
   retrySteps: [1, 2, 4, 8],
   weldCell: 16,
-  snapDecimals: 0
+  snapDecimals: 0,
+  mergeWallRuns: true,
+  collinearTolerance: 1e-6
 };
 
 /**
@@ -188,7 +203,41 @@ function slabsOf(
     if (last && sameGround(context, last.ground, slab.ground)) last.topM = slab.topM;
     else slabs.push(slab);
   }
-  return slabs.filter((s) => ops.area(s.ground) > units.crumb);
+  const kept = slabs.filter((s) => ops.area(s.ground) > units.crumb);
+  return units.collinearTolerance > 0
+    ? kept.map((s) => ({
+        ...s,
+        ground: s.ground.map((ring) => withoutPassThroughs(ring, units.collinearTolerance))
+      }))
+    : kept;
+}
+
+/**
+ * The ring without the corners that lie within `tolerance` of the line through their neighbours
+ * and between them, taken off one at a time until none is left (never under three corners): the
+ * same outline, so the same area.
+ */
+export function withoutPassThroughs(ring: Ring, tolerance: number): Ring {
+  const out = ring.slice();
+  let changed = true;
+  while (changed && out.length > 3) {
+    changed = false;
+    for (let i = 0; i < out.length && out.length > 3; i++) {
+      const a = out[(i + out.length - 1) % out.length];
+      const b = out[i];
+      const c = out[(i + 1) % out.length];
+      const length2 = (c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2;
+      if (length2 === 0) continue;
+      const off = Math.abs(cross2(a, c, b)) / Math.sqrt(length2);
+      const along = ((b[0] - a[0]) * (c[0] - a[0]) + (b[1] - a[1]) * (c[1] - a[1])) / length2;
+      if (off <= tolerance && along > 0 && along < 1) {
+        out.splice(i, 1);
+        i--;
+        changed = true;
+      }
+    }
+  }
+  return out;
 }
 
 /** Triangles of a polygon (outer, then holes), from its own points. */
@@ -242,10 +291,30 @@ export function earcutTriangles(polygon: Ring[]): [number, number][][] {
   return out;
 }
 
-/** Every face of the slabs: top and bottom where the ground differs, a wall along each edge. */
+/**
+ * Every face of the slabs: top and bottom where the ground differs, a wall along each edge. With
+ * `mergeWallRuns` a wall edge (its rounded corners, one way round) that recurs in slabs one on
+ * another is one wall from the first slab's bottom to the last one's top, its range that run.
+ */
 function trianglesOf(context: Context, slabs: Slab[], triangulator: Triangulator): Triangle[] {
   const { ops, units, round } = context;
   const out: Triangle[] = [];
+  const wall = (a: [number, number], b: [number, number], normal: Vec, range: SlabRange): void => {
+    const a0: Vec = [a[0], a[1], range[0]];
+    const b0: Vec = [b[0], b[1], range[0]];
+    const a1: Vec = [a[0], a[1], range[1]];
+    const b1: Vec = [b[0], b[1], range[1]];
+    // the diagonal is inside the wall
+    out.push(
+      { at: [a0, b0, b1], normal, boundary: [true, true, false], range },
+      { at: [a0, b1, a1], normal, boundary: [false, true, true], range }
+    );
+  };
+  /** Each wall edge's runs, in the order the edges are first met. */
+  const runs = new Map<
+    string,
+    { a: [number, number]; b: [number, number]; normal: Vec; ranges: SlabRange[] }
+  >();
   const flatFaces = (ground: Ring[], z: number, up: boolean): void => {
     if (ops.area(ground) <= units.crumb) return;
     for (const polygon of ops.polygons(ground)) {
@@ -301,17 +370,22 @@ function trianglesOf(context: Context, slabs: Slab[], triangulator: Triangulator
         const length = Math.hypot(bx - ax, by - ay);
         if (length < 1e-6) continue;
         const normal: Vec = [(by - ay) / length, -(bx - ax) / length, 0];
-        const a0: Vec = [round(ax), round(ay), slab.bottomM];
-        const b0: Vec = [round(bx), round(by), slab.bottomM];
-        const a1: Vec = [round(ax), round(ay), slab.topM];
-        const b1: Vec = [round(bx), round(by), slab.topM];
-        // the diagonal is inside the wall
-        out.push(
-          { at: [a0, b0, b1], normal, boundary: [true, true, false], range },
-          { at: [a0, b1, a1], normal, boundary: [false, true, true], range }
-        );
+        const a: [number, number] = [round(ax), round(ay)];
+        const b: [number, number] = [round(bx), round(by)];
+        if (!units.mergeWallRuns) {
+          wall(a, b, normal, range);
+          continue;
+        }
+        const key = `${a[0]},${a[1]},${b[0]},${b[1]}`;
+        const run = runs.get(key);
+        const last = run?.ranges[run.ranges.length - 1];
+        if (last && Math.abs(last[1] - slab.bottomM) < units.level) last[1] = slab.topM;
+        else if (run) run.ranges.push([slab.bottomM, slab.topM]);
+        else runs.set(key, { a, b, normal, ranges: [[slab.bottomM, slab.topM]] });
       }
   });
+  for (const run of runs.values())
+    for (const range of run.ranges) wall(run.a, run.b, run.normal, range);
   return out;
 }
 
@@ -581,8 +655,35 @@ function edgeUse(triangles: Triangle[]): EdgeUse {
 const RETRY_VOLUME_SHARE = 0.005;
 const RETRIES_WITHOUT_GAIN = 3;
 
-/** The best pass's triangles and how their edges are used. */
+/**
+ * The best pass's triangles and how their edges are used. A mesh left open with its pass-through
+ * corners dropped is made again keeping them (`collinearTolerance` 0), and that one kept when it
+ * has fewer gaps: a corner where two rings touch can round off the straight edge it was on.
+ */
 function bestPass(
+  prisms: readonly SolidPrism[],
+  units: SolidUnits,
+  triangulatorGiven: Triangulator | undefined,
+  maxSplits: number
+): { triangles: Triangle[]; use: EdgeUse } {
+  const best = bestPassAt(prisms, units, triangulatorGiven, maxSplits);
+  if (best.use.open === 0 || units.collinearTolerance === 0) return best;
+  try {
+    const kept = bestPassAt(
+      prisms,
+      { ...units, collinearTolerance: 0 },
+      triangulatorGiven,
+      maxSplits
+    );
+    return kept.use.open < best.use.open ? kept : best;
+  } catch (error) {
+    if (!(error instanceof MeshWeldError)) throw error;
+    return best;
+  }
+}
+
+/** `bestPass` at the units as they are. */
+function bestPassAt(
   prisms: readonly SolidPrism[],
   units: SolidUnits,
   triangulatorGiven: Triangulator | undefined,
