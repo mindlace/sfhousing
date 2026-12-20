@@ -247,6 +247,64 @@ describe('mesh tile neighbours', () => {
     expect(got.sort()).toEqual(['15/5241/12666', '15/5242/12666']);
   });
 
+  /** True when one tile's area holds the other's (same tile, or parent and child). */
+  const overlaps = (a: TileRef, b: TileRef): boolean => {
+    const [hi, lo] = a.z >= b.z ? [a, b] : [b, a];
+    const s = hi.z - lo.z;
+    return hi.x >> s === lo.x && hi.y >> s === lo.y;
+  };
+  const everyBox = () => new Float64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+
+  it('with a mixed z14 and z15 cover, never asks for a tile whose area is covered', () => {
+    // z15 (0, 1) beside z14 (0, 1), which holds z15 x 0..1, y 2..3.
+    const covering = [
+      { z: 15, x: 0, y: 1 },
+      { z: 14, x: 0, y: 1 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    // z15 (0, 2) and (1, 2) lie inside z14 (0, 1): dropped. z14 (0, 0) holds z15 (0, 1): it gives
+    // way to its other children, which z15 (0, 1) asked for already.
+    expect(keys(got).sort()).toEqual(
+      ['15/0/0', '15/1/0', '15/1/1', '14/1/0', '14/1/1', '14/0/2', '14/1/2'].sort()
+    );
+    for (const n of got)
+      for (const c of covering) expect(overlaps(n, c), `${tileKey(n)} ${tileKey(c)}`).toBe(false);
+  });
+
+  it('replaces a z14 neighbour holding a covering z15 tile by its children in view only', () => {
+    // A z15 cover in z14 (2620, 6333)'s north-east child; z14 (2621, 6333) beside it covers.
+    const covering = [
+      { z: 15, x: 5241, y: 12666 },
+      { z: 14, x: 2621, y: 6333 }
+    ];
+    // The view near the z15 tile's north-west corner.
+    const [cx, cy] = origin({ z: 15, x: 5241, y: 12666 }, 1500, 1500);
+    const got = meshNeighbours(covering, view(cx, cy, 1000));
+    for (const n of got)
+      for (const c of [...covering, ...got.filter((o) => o !== n)])
+        expect(overlaps(n, c), `${tileKey(n)} ${tileKey(c)}`).toBe(false);
+    // North-west of the corner only: z15 neighbours, no z14 tile.
+    expect(keys(got).sort()).toEqual(['15/5240/12665', '15/5240/12666', '15/5241/12665'].sort());
+  });
+
+  it('in a cover of both zooms the neighbours overlap neither the cover nor each other', () => {
+    const covering: TileRef[] = [
+      { z: 15, x: 10, y: 10 },
+      { z: 15, x: 11, y: 10 },
+      { z: 14, x: 5, y: 4 },
+      { z: 14, x: 6, y: 5 },
+      { z: 15, x: 14, y: 11 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    expect(got.length).toBeGreaterThan(0);
+    got.forEach((n, i) => {
+      for (const c of covering) expect(overlaps(n, c), `${tileKey(n)} ${tileKey(c)}`).toBe(false);
+      got.forEach((o, j) => {
+        if (i !== j) expect(overlaps(n, o), `${tileKey(n)} ${tileKey(o)}`).toBe(false);
+      });
+    });
+  });
+
   it('leaves z12 and z13 alone, and stays inside the world', () => {
     const all = () => new Float64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
     expect(
