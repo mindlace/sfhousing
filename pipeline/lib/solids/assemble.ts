@@ -1,0 +1,386 @@
+// The render-piece rows to the `building-solids` artifact's rows: each building's boxes on each
+// lot snapped to the z15 grid and meshed into one closed piece, checked, and drawn as that lot's
+// plain prisms with the reason when a check fails; and one audit row a building.
+import { DEFAULT_HEIGHT_M, gridTileOf, lngLatToGrid } from '../../../src/lib/data/mesh-tile';
+import {
+  pieceSolid,
+  prismsSolid,
+  solidEdgeUse,
+  solidTriangles,
+  type GridBox,
+  type SolidMesh
+} from '../../../src/lib/solids/piece';
+import { ringArea, ringOps, type Ring } from '../../../src/lib/solids/rings';
+import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
+import { SOLIDS } from '../../solids-config.js';
+
+type Pt = [number, number];
+
+/** One render box of one building on one lot (or on none), as the SQL through 50_clip.sql gives it. */
+export interface RenderPieceRow {
+  bid: string;
+  k: number;
+  src: string;
+  parcelId: string | null;
+  baseM: number | null;
+  heightM: number | null;
+  hs: number | null;
+  groundM: number | null;
+  groundMinM: number | null;
+  /** Polygons (outer, then holes) in lng/lat. */
+  polygons: Pt[][][];
+}
+
+export type PieceFallback = 'mesher' | 'open' | 'coverage' | 'outside' | 'triangles';
+
+export interface PieceBox {
+  k: number;
+  heightM: number;
+  baseM: number;
+  /** The box polygon's bbox centre in grid steps, floored. */
+  cx: number;
+  cy: number;
+}
+
+export interface ArtifactPiece {
+  parcelId: string | null;
+  bid: string;
+  ordinal: number;
+  method: 'prisms' | 'parts';
+  fallback: PieceFallback | null;
+  hs: number | null;
+  groundM: number | null;
+  groundMinM: number | null;
+  boxes: PieceBox[];
+  centreX: number;
+  centreY: number;
+  tileX: number;
+  tileY: number;
+  openEdges: number;
+  outsideVertices: number;
+  prismTriangles: number;
+  mesh: SolidMesh;
+}
+
+export interface ArtifactBuilding {
+  bid: string;
+  method: 'prisms' | 'parts';
+  pieces: number;
+  piecesFallback: number;
+  triangles: number;
+  pieceTriangles: number;
+  prismTriangles: number;
+  mesh: SolidMesh;
+}
+
+export type Mesher = (boxes: readonly GridBox[]) => SolidMesh;
+
+const TILE_Z = 15;
+const gridOps = ringOps(GRID_UNITS.precision);
+
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+/** Parcel ids in order, no lot last. */
+const compareParcel = (a: string | null, b: string | null): number =>
+  a === b ? 0 : a === null ? 1 : b === null ? -1 : compareText(a, b);
+
+/** Metres to the layer's decimetres, as `pieceSolid` rounds them. */
+const decimetres = (m: number): number => Math.max(0, Math.min(65535, Math.round(m * 10)));
+
+/** A ring on the grid: corners rounded, consecutive repeats (the closing one too) dropped. */
+function snapRing(ring: Pt[]): Pt[] {
+  const out: Pt[] = [];
+  for (const [lng, lat] of ring) {
+    const [gx, gy] = lngLatToGrid(lng, lat);
+    const p: Pt = [Math.round(gx), Math.round(gy)];
+    const last = out[out.length - 1];
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) out.push(p);
+  }
+  while (
+    out.length > 1 &&
+    out[0][0] === out[out.length - 1][0] &&
+    out[0][1] === out[out.length - 1][1]
+  )
+    out.pop();
+  return out;
+}
+
+/** A row on the grid: its box for the lot table and its meshable polygons (collapsed ones gone). */
+function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[] } {
+  const baseM = row.baseM ?? 0;
+  const heightM = row.heightM ?? DEFAULT_HEIGHT_M;
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  const grid: GridBox[] = [];
+  for (const polygon of row.polygons) {
+    const rings = polygon.map(snapRing);
+    for (const ring of rings)
+      for (const [x, y] of ring) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    const kept = rings.filter((ring) => ring.length >= 3 && ringArea(ring) !== 0);
+    if (kept.length > 0 && kept[0] === rings[0]) grid.push({ rings: kept, baseM, heightM });
+  }
+  const box: PieceBox = {
+    k: row.k,
+    heightM,
+    baseM,
+    cx: minX === Infinity ? 0 : Math.floor((minX + maxX) / 2),
+    cy: minY === Infinity ? 0 : Math.floor((minY + maxY) / 2)
+  };
+  return { box, grid };
+}
+
+const hasHeight = (b: GridBox): boolean => decimetres(b.heightM) > decimetres(b.baseM);
+
+/** Rings moved by (−x0, −y0), the outer counter-clockwise and the holes clockwise. */
+function localRings(rings: Pt[][], x0: number, y0: number): Ring[] {
+  return rings.map((ring, k) => {
+    const local: Ring = ring.map(([x, y]) => [x - x0, y - y0]);
+    const area = ringArea(local);
+    return (k === 0 ? area < 0 : area > 0) ? local.reverse() : local;
+  });
+}
+
+/** The area the mesh covers in plan: the union of its triangles that are not walls. */
+function meshPlanArea(m: SolidMesh, x0: number, y0: number): number {
+  const triangles: Ring[] = [];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const tri: Ring = [0, 1, 2].map((c) => {
+      const v = m.indices[t + c];
+      return [m.x[v] - x0, m.y[v] - y0];
+    });
+    const area = ringArea(tri);
+    if (area !== 0) triangles.push(area < 0 ? tri.reverse() : tri);
+  }
+  return triangles.length ? gridOps.area(gridOps.union(triangles)) : 0;
+}
+
+/** The area the boxes with height cover in plan. */
+function boxesPlanArea(boxes: readonly GridBox[], x0: number, y0: number): number {
+  const rings = boxes.filter(hasHeight).flatMap((b) => localRings(b.rings, x0, y0));
+  return rings.length ? gridOps.area(gridOps.union(rings)) : 0;
+}
+
+function insideLot(p: Pt, lot: Pt[][][]): boolean {
+  return lot.some(
+    (polygon) =>
+      polygon.length > 0 &&
+      ringHolds(polygon[0], p) &&
+      !polygon.slice(1).some((hole) => ringHolds(hole, p))
+  );
+}
+
+/** Even-odd ray cast; a point on an edge counts either way, and is 0 from the edge anyway. */
+function ringHolds(ring: Pt[], [px, py]: Pt): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function distanceToEdges([px, py]: Pt, lot: Pt[][][]): number {
+  let best = Infinity;
+  for (const polygon of lot)
+    for (const ring of polygon)
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [ax, ay] = ring[j];
+        const [bx, by] = ring[i];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const length2 = dx * dx + dy * dy;
+        const t =
+          length2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length2));
+        best = Math.min(best, Math.hypot(px - (ax + t * dx), py - (ay + t * dy)));
+      }
+  return best;
+}
+
+/** The mesh's plan corners (distinct x, y) more than `insideSteps` outside the lot. */
+function outsideCount(m: SolidMesh, lot: Pt[][][] | null): number {
+  if (!lot) return 0;
+  const seen = new Set<string>();
+  let outside = 0;
+  for (let v = 0; v < m.x.length; v++) {
+    const key = `${m.x[v]},${m.y[v]}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const p: Pt = [m.x[v], m.y[v]];
+    if (!insideLot(p, lot) && distanceToEdges(p, lot) > SOLIDS.insideSteps) outside++;
+  }
+  return outside;
+}
+
+/**
+ * The first check the piece's mesh fails, in order: `open` (an edge not closed), `coverage` (its
+ * plan under `coverageMin` of the boxes' union), `outside` (a corner more than `insideSteps`
+ * outside the lot; no lot, no check), `triangles` (over `pieceTriangleCap`); null when it passes.
+ */
+export function pieceCheck(
+  mesh: SolidMesh,
+  boxes: readonly GridBox[],
+  lot: Pt[][][] | null
+): PieceFallback | null {
+  if (solidEdgeUse(mesh).open > 0) return 'open';
+  let x0 = Infinity;
+  let y0 = Infinity;
+  for (const b of boxes)
+    for (const ring of b.rings)
+      for (const [x, y] of ring) {
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+      }
+  if (x0 !== Infinity) {
+    // in a frame at the boxes' corner: shoelace sums of global grid steps lose precision
+    const need = boxesPlanArea(boxes, x0, y0) * SOLIDS.coverageMin;
+    if (meshPlanArea(mesh, x0, y0) < need) return 'coverage';
+  }
+  if (outsideCount(mesh, lot) > 0) return 'outside';
+  if (solidTriangles(mesh) > SOLIDS.pieceTriangleCap) return 'triangles';
+  return null;
+}
+
+/** The midpoint of the mesh's vertex bbox, floored; null for an empty mesh. */
+function meshCentre(m: SolidMesh): Pt | null {
+  if (m.x.length === 0) return null;
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let v = 0; v < m.x.length; v++) {
+    minX = Math.min(minX, m.x[v]);
+    maxX = Math.max(maxX, m.x[v]);
+    minY = Math.min(minY, m.y[v]);
+    maxY = Math.max(maxY, m.y[v]);
+  }
+  return [Math.floor((minX + maxX) / 2), Math.floor((minY + maxY) / 2)];
+}
+
+const byK = (a: RenderPieceRow, b: RenderPieceRow): number => a.k - b.k;
+
+/** Buildings with any `part` box. */
+function partsBuildings(rows: readonly RenderPieceRow[]): Set<string> {
+  return new Set(rows.filter((r) => r.src === 'part').map((r) => r.bid));
+}
+
+function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return groups;
+}
+
+/**
+ * One piece a (building, parcel id), ordinal 0, ordered by parcel id (no lot last), bid and
+ * ordinal; `dropped` counts the pieces left out because every box snapped shut or nothing drew.
+ */
+export function assemblePiecesCounting(
+  rows: RenderPieceRow[],
+  lots: ReadonlyMap<string, Pt[][][]>,
+  mesher: Mesher = pieceSolid
+): { pieces: ArtifactPiece[]; dropped: number } {
+  const parts = partsBuildings(rows);
+  const pieces: ArtifactPiece[] = [];
+  let dropped = 0;
+  for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
+    const ordered = [...group].sort(byK);
+    const first = ordered[0];
+    const snapped = ordered.map(snapRow);
+    const grid = snapped.flatMap((s) => s.grid);
+    const lot = first.parcelId === null ? null : (lots.get(first.parcelId) ?? null);
+    const prisms = prismsSolid(grid);
+    let mesh: SolidMesh | null = null;
+    let fallback: PieceFallback | null = null;
+    if (grid.length > 0) {
+      try {
+        mesh = mesher(grid);
+      } catch (error) {
+        if (!(error instanceof MeshWeldError)) throw error;
+        fallback = 'mesher';
+      }
+      if (mesh) fallback = pieceCheck(mesh, grid, lot);
+      if (fallback) mesh = prisms;
+    }
+    const centre = mesh ? meshCentre(mesh) : null;
+    if (!mesh || !centre || solidTriangles(mesh) === 0) {
+      dropped++;
+      continue;
+    }
+    const [tileX, tileY] = gridTileOf(centre[0], centre[1], TILE_Z);
+    pieces.push({
+      parcelId: first.parcelId,
+      bid: first.bid,
+      ordinal: 0,
+      method: parts.has(first.bid) ? 'parts' : 'prisms',
+      fallback,
+      hs: first.hs,
+      groundM: first.groundM,
+      groundMinM: first.groundMinM,
+      boxes: snapped.map((s) => s.box),
+      centreX: centre[0],
+      centreY: centre[1],
+      tileX,
+      tileY,
+      openEdges: solidEdgeUse(mesh).open,
+      outsideVertices: outsideCount(mesh, lot),
+      prismTriangles: solidTriangles(prisms),
+      mesh
+    });
+  }
+  pieces.sort(
+    (a, b) =>
+      compareParcel(a.parcelId, b.parcelId) || compareText(a.bid, b.bid) || a.ordinal - b.ordinal
+  );
+  return { pieces, dropped };
+}
+
+/** `assemblePiecesCounting` without the count. */
+export function assemblePieces(
+  rows: RenderPieceRow[],
+  lots: ReadonlyMap<string, Pt[][][]>,
+  mesher: Mesher = pieceSolid
+): ArtifactPiece[] {
+  return assemblePiecesCounting(rows, lots, mesher).pieces;
+}
+
+/**
+ * One audit row a building, ordered by bid: its boxes on every lot meshed together with
+ * `pieceSolid` (its prisms when the mesher throws `MeshWeldError`), and its pieces summed.
+ */
+export function assembleBuildings(
+  rows: RenderPieceRow[],
+  pieces: ArtifactPiece[]
+): ArtifactBuilding[] {
+  const parts = partsBuildings(rows);
+  const piecesOf = groupBy(pieces, (p) => p.bid);
+  const out: ArtifactBuilding[] = [];
+  const bids = [...groupBy(rows, (r) => r.bid).entries()].sort(([a], [b]) => compareText(a, b));
+  for (const [bid, group] of bids) {
+    const ordered = [...group].sort((a, b) => a.k - b.k || compareParcel(a.parcelId, b.parcelId));
+    const grid = ordered.flatMap((r) => snapRow(r).grid);
+    let mesh: SolidMesh;
+    try {
+      mesh = pieceSolid(grid);
+    } catch (error) {
+      if (!(error instanceof MeshWeldError)) throw error;
+      mesh = prismsSolid(grid);
+    }
+    const own = piecesOf.get(bid) ?? [];
+    out.push({
+      bid,
+      method: parts.has(bid) ? 'parts' : 'prisms',
+      pieces: own.length,
+      piecesFallback: own.filter((p) => p.fallback !== null).length,
+      triangles: solidTriangles(mesh),
+      pieceTriangles: own.reduce((s, p) => s + solidTriangles(p.mesh), 0),
+      prismTriangles: own.reduce((s, p) => s + p.prismTriangles, 0),
+      mesh
+    });
+  }
+  return out;
+}
