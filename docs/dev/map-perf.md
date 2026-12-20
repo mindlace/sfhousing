@@ -251,7 +251,7 @@ The four cases are skipped unless `SFH_BENCH_DATASET` names a live dataset in lo
 lots.
 
 **Parity and fog.** `e2e/bench/mesh-parity.bench.ts` (also skipped without `SFH_BENCH_DATASET`)
-holds the mesh's lighting to the fill-extrusion layer the map drew before it. The bar is restated for mesh tiles (z14 and z15 draw from `mesh-tiles.pmtiles`, [lot-solids.md](lot-solids.md)): at most 6% (`PARITY_MAX_PCT`) at the same three cameras, light and dark, fog off, over flat-roofed prisms only; in this stage every building is one. Results with mesh tiles are recorded at the branch's end. At three cameras
+holds the mesh's lighting to the fill-extrusion layer the map drew before it. The bar is restated for mesh tiles (z14 and z15 draw from `mesh-tiles.pmtiles`, [lot-solids.md](lot-solids.md)): at most 6% (`PARITY_MAX_PCT`) at the same three cameras, light and dark, fog off, over flat-roofed prisms only; in this stage every building is one. The parity bench asserts `meshFallbacks` is 0 at every camera and `meshStats().meshTiles` above 0 at the cameras whose zoom reaches z14 (`MESH_TILE_CAMERA_MIN_ZOOM`), annotating both. In `mesh-lots.bench.ts` the pan at pitch 70 asserts the same pair after the layer settles (`meshSettled`); the default-camera pan (zoom 13) draws from the buildings archive and only annotates `meshTiles` and `meshFallbacks`. Results with mesh tiles are recorded at the branch's end. At three cameras
 (the bench view; the default camera; Salesforce Tower, `[-122.3972, 37.7897]`, zoom 15.2, pitch
 80, which the app caps at 70), light and dark (`page.emulateMedia({ colorScheme })`), with fog off
 (`setMeshFog(false)`), it screenshots the mesh alone; the reference fill-extrusion alone
