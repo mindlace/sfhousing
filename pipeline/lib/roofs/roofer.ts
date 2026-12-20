@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { moveIntoPlace, tempSibling } from '../atomic';
 import type { SharedCache } from '../cache-root';
@@ -71,6 +72,12 @@ export function rooferReceipt(dir: string): string | null {
   }
 }
 
+/**
+ * Every roofer run takes an explicit cwd outside the repository: the program writes
+ * `roofer.log.json` into its working directory.
+ */
+export const ROOFER_PROBE_CWD = tmpdir();
+
 async function fetchArchive(url: string): Promise<Uint8Array> {
   const res = await nodeHttp.get(url);
   if (res.status !== 200) throw new Error(`GET ${url}: HTTP ${res.status}`);
@@ -121,11 +128,21 @@ export async function ensureRoofer(
     mkdirSync(stage, { recursive: true });
     await (deps.unpack ?? untar)(archive, stage);
     const staged = join(stage, pin.executable);
+    if (!existsSync(staged)) throw new Error(`roofer archive holds no ${pin.executable}`);
     // The release tarball does not carry the executable bit.
-    if (existsSync(staged)) chmodSync(staged, 0o755);
+    chmodSync(staged, 0o755);
     writeFileSync(join(stage, 'receipt.json'), JSON.stringify({ sha256 }));
+    // Another install may have finished while this one downloaded: leave it be.
+    if (rooferReceipt(dir) === sha256) return runtime;
     rmSync(dir, { recursive: true, force: true });
-    moveIntoPlace(stage, dir);
+    try {
+      moveIntoPlace(stage, dir);
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if ((code === 'ENOTEMPTY' || code === 'EEXIST') && rooferReceipt(dir) === sha256)
+        return runtime;
+      throw e;
+    }
   } finally {
     rmSync(archive, { force: true });
     rmSync(stage, { recursive: true, force: true });

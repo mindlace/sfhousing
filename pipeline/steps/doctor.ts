@@ -8,6 +8,7 @@ import { BOXES_ID, boxesLockProblem } from '../lib/lidar/artifact';
 import { LIDAR_PROJECT, LIDAR_VENV, uvRun } from '../lib/lidar/python';
 import { readLock } from '../lib/lock';
 import {
+  ROOFER_PROBE_CWD,
   ROOFER_VERSION_TEXT,
   type RooferPlatform,
   readRooferPin,
@@ -206,7 +207,7 @@ async function rooferCheck(
       hint: ROOFER_HINT
     };
   const { bin, env } = rooferRuntime(dir, pin);
-  const v = await run(bin, ['--version'], { env });
+  const v = await run(bin, ['--version'], { env, cwd: ROOFER_PROBE_CWD });
   const out = v.stdout.trim();
   const ok = v.code === 0 && out === ROOFER_VERSION_TEXT;
   return {

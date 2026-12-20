@@ -14,7 +14,7 @@ import { boxesCommand } from './steps/boxes';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
-import { ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
+import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
 import { solidsReusing } from './steps/solids-reuse';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
@@ -217,7 +217,7 @@ const steps: Record<string, { help: string; run: Step }> = {
         return 1;
       }
       const { bin, env } = await ensureRoofer(sharedCache());
-      const v = await runProgram(bin, ['--version'], { env });
+      const v = await runProgram(bin, ['--version'], { env, cwd: ROOFER_PROBE_CWD });
       console.log(dirname(dirname(bin)));
       console.log(v.stdout.trim() || v.stderr.trim());
       return v.code;

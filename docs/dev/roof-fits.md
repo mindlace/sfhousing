@@ -9,6 +9,7 @@ Stage 2 of the building meshes fits roof shapes to LiDAR with roofer, a separate
 - **Pin.** `pipeline/roofer.json`: version, and per platform (`darwin-arm64`, `linux-x64`) the release archive's URL, byte count and sha256. The archive has no top-level folder: `bin/roofer` and `share/` sit at its root.
 - **Install.** `npm run pipeline -- roofer-install` downloads the archive to a temporary name, checks its bytes and sha256, unpacks it into `<cache root>/tools/roofer/<version>/<platform>`, makes `bin/roofer` executable (the tarball does not carry the bit) and writes `receipt.json` (`{ sha256 }`). A matching receipt means no download. `doctor` lists `roofer` as optional.
 - **Environment.** Set `PROJ_DATA=<install>/share/proj` and `GDAL_DATA=<install>/share/gdal`; `ensureRoofer` returns both. `--version` prints `roofer 1.0.0 (bb2a85a)`.
+- **Working directory.** Roofer writes `roofer.log.json` into its working directory, so every roofer run takes an explicit cwd outside the repository (`ROOFER_PROBE_CWD`, the temp directory, for the `--version` probes).
 - **Help text.** `pipeline/test/fixtures/roofer/help-1.0.0.txt` is `roofer --help-all` for 1.0.0 with the colour codes removed. The test that builds the argument list checks every option against it. In the help a boolean option reads `--[no-]name`.
 
 ### Options settled from the help text
