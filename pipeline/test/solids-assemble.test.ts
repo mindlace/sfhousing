@@ -25,9 +25,6 @@ import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/
 
 type Pt = [number, number];
 
-/** Clipper calls that meet odd rings get a bound: a hang fails the test instead of spinning. */
-const MESH_TEST = { timeout: 10_000 };
-
 /** The grid step nearest (−122.4, 37.78): every shape below is offset from it. */
 const [X0, Y0] = lngLatToGrid(-122.4, 37.78).map(Math.round);
 
@@ -674,7 +671,7 @@ describe('crossed rings', () => {
     expect(repairCrossedPolygon([BOW_TIE], rounded)).toEqual([]);
   });
 
-  it('measures only the hole the repair added, not one the polygon had', MESH_TEST, () => {
+  it('measures only the hole the repair added, not one the polygon had', () => {
     // the looped ring of building 4bccf53b, with a 6 × 4 courtyard it already had
     const looped: Pt[] = [
       [21, 0],
@@ -705,7 +702,7 @@ describe('crossed rings', () => {
     expect(counted.repairedHoled).toEqual([{ bid: 'b15', parcelId: 'L1', holeArea: 4 }]);
   });
 
-  it('counts no added hole when the repair keeps the hole the polygon had', MESH_TEST, () => {
+  it('counts no added hole when the repair keeps the hole the polygon had', () => {
     // a bow-tie whose right lobe holds a 4 × 4 hole: two polygons, the hole as it was
     const tie: Pt[] = [
       [0, 0],
@@ -728,7 +725,7 @@ describe('crossed rings', () => {
     expect(counted.repairedHoled).toEqual([]);
   });
 
-  it('counts a repair that leaves a polygon with a hole, and names it', MESH_TEST, () => {
+  it('counts a repair that leaves a polygon with a hole, and names it', () => {
     // from building 4bccf53b on lot 0217023: the ring loops over itself round a 2 × 2 hole
     const looped: Pt[] = [
       [21, 0],
@@ -780,7 +777,7 @@ describe('simplified outlines', () => {
   const corners = (boxes: readonly GridBox[]): number =>
     boxes.reduce((s, b) => s + b.rings.reduce((t, r) => t + r.length, 0), 0);
 
-  it('meshes the simplified boxes, keeps the box keys and heights, and counts', MESH_TEST, () => {
+  it('meshes the simplified boxes, keeps the box keys and heights, and counts', () => {
     const seen: number[] = [];
     const spy = (boxes: readonly GridBox[]): SolidMesh => {
       seen.push(corners(boxes));
@@ -799,7 +796,7 @@ describe('simplified outlines', () => {
     expect(p.boxes).toEqual([expect.objectContaining({ k: 0, heightM: 10, baseM: 0 })]);
   });
 
-  it('meshes the boxes as they are at 0 steps', MESH_TEST, () => {
+  it('meshes the boxes as they are at 0 steps', () => {
     const seen: number[] = [];
     const spy = (boxes: readonly GridBox[]): SolidMesh => {
       seen.push(corners(boxes));
@@ -846,7 +843,7 @@ const sameMesh = (a: SolidMesh, b: SolidMesh): boolean =>
   );
 
 describe('the coverage ladder', () => {
-  it('meshes at one step a piece that loses too much at the full steps', MESH_TEST, () => {
+  it('meshes at one step a piece that loses too much at the full steps', () => {
     // 30 two-step treads: the straight edge takes 60 of 1,860 square steps; at 1 step none go
     const ring = stairRing(0, 30, 2);
     const counted = assemblePiecesCounting([ringRow('b30', ring)], lots);
@@ -862,7 +859,7 @@ describe('the coverage ladder', () => {
     expect(pieceCheck(p.mesh, [grid], null)).toBeNull();
   });
 
-  it('meshes unsimplified a piece that loses too much at one step too', MESH_TEST, () => {
+  it('meshes unsimplified a piece that loses too much at one step too', () => {
     // 20 one-step treads: their straight edge takes 10 of 210 square steps at 2 steps and at 1
     const r = ringRow('b31', stairRing(0, 20, 1));
     const counted = assemblePiecesCounting([r], lots);
@@ -923,7 +920,7 @@ describe('the coverage ladder', () => {
     }
   });
 
-  it('leaves a piece that passes at the full steps as it was', MESH_TEST, () => {
+  it('leaves a piece that passes at the full steps as it was', () => {
     let call = 0;
     const counted = assemblePiecesCounting([ringRow('b32', STAIRS)], lots, (boxes) => {
       call++;
@@ -938,7 +935,7 @@ describe('the coverage ladder', () => {
     expect(sameMesh(counted.pieces[0].mesh, pieceSolid(simple.boxes))).toBe(true);
   });
 
-  it('counts the corners of the rings meshed', MESH_TEST, () => {
+  it('counts the corners of the rings meshed', () => {
     const ring = stairRing(0, 20, 1);
     const counted = assemblePiecesCounting([ringRow('b31', ring)], lots);
     expect(counted.cornersAfter).toBe(ring.length);

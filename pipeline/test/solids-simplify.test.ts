@@ -10,9 +10,6 @@ const [X0, Y0] = [42935709, 103738707];
 const at = (ring: Pt[]): Pt[] => ring.map(([x, y]): Pt => [X0 + x, Y0 + y]);
 const local = (ring: Pt[]): Pt[] => ring.map(([x, y]): Pt => [x - X0, y - Y0]);
 
-/** Clipper calls that meet odd rings get a bound: a hang fails the test instead of spinning. */
-const MESH_TEST = { timeout: 10_000 };
-
 /**
  * A 45° staircase of `treads` treads `tread` steps long from (x, y), each tread east then a riser
  * south (y grows): its corners in order, both ends included.
@@ -75,23 +72,19 @@ describe('simplifyPiece', () => {
     expect(out.cornersAfter).toBe(STAIR_RING.length);
   });
 
-  it(
-    'makes a staircase of 40 two-step treads one straight edge, its wall one quad',
-    MESH_TEST,
-    () => {
-      const boxes = [box([STAIR_RING])];
-      const out = simplifyPiece(boxes, { steps: 2, lot: null, insideSteps: 1 });
-      const ring = local(out.boxes[0].rings[0]);
-      expect(ring.map(keyOf).sort()).toEqual(['0,0', '0,80', '80,80']);
-      expect(out.ringsSimplified).toBe(1);
-      expect(out.cornersBefore).toBe(STAIR_RING.length);
-      expect(out.cornersAfter).toBe(3);
-      // 82 wall quads before; after, three walls, the straight one a single quad
-      expect(wallTriangles(boxes)).toEqual({ walls: 164, diagonal: 0 });
-      expect(wallTriangles(out.boxes)).toEqual({ walls: 6, diagonal: 2 });
-      expect(solidEdgeUse(pieceSolid(out.boxes)).open).toBe(0);
-    }
-  );
+  it('makes a staircase of 40 two-step treads one straight edge, its wall one quad', () => {
+    const boxes = [box([STAIR_RING])];
+    const out = simplifyPiece(boxes, { steps: 2, lot: null, insideSteps: 1 });
+    const ring = local(out.boxes[0].rings[0]);
+    expect(ring.map(keyOf).sort()).toEqual(['0,0', '0,80', '80,80']);
+    expect(out.ringsSimplified).toBe(1);
+    expect(out.cornersBefore).toBe(STAIR_RING.length);
+    expect(out.cornersAfter).toBe(3);
+    // 82 wall quads before; after, three walls, the straight one a single quad
+    expect(wallTriangles(boxes)).toEqual({ walls: 164, diagonal: 0 });
+    expect(wallTriangles(out.boxes)).toEqual({ walls: 6, diagonal: 2 });
+    expect(solidEdgeUse(pieceSolid(out.boxes)).open).toBe(0);
+  });
 
   it('keeps a real corner exactly', () => {
     // an L: a staircase run, then a 90° turn with legs of 10 and 30 steps
@@ -225,7 +218,7 @@ describe('simplifyPiece', () => {
     expect(alone.boxes[0].rings[0]).toHaveLength(4);
   });
 
-  it("lets a box's notch fall onto its neighbour's straight edge", MESH_TEST, () => {
+  it("lets a box's notch fall onto its neighbour's straight edge", () => {
     // b pokes a step into a between (40, 8) and (40, 12); simplified, it runs along a's edge
     const a: Pt[] = [
       [0, 0],
@@ -272,7 +265,7 @@ describe('simplifyPiece', () => {
     expect(out.boxes[1]).toMatchObject({ heightM: 33, baseM: 4 });
   });
 
-  it('simplifies a staircase two boxes share once, so it stays shared', MESH_TEST, () => {
+  it('simplifies a staircase two boxes share once, so it stays shared', () => {
     // side by side at 10 m and 30 m; between them (40, -10) to (40, 0), a staircase to (80, 40)
     // and (80, 50)
     const shared: Pt[] = [[40, -10], ...stair(40, 0, 20), [80, 50]];
@@ -291,7 +284,7 @@ describe('simplifyPiece', () => {
     expect(solidEdgeUse(pieceSolid(out.boxes)).open).toBe(0);
   });
 
-  it('simplifies a tower on the edge of its podium as one with it', MESH_TEST, () => {
+  it('simplifies a tower on the edge of its podium as one with it', () => {
     // the podium's diagonal is a staircase; the tower stands on it from (20, 20) to (60, 60)
     const diagonal = stair(0, 0, 50);
     const podium: Pt[] = [...diagonal, [0, 100]];
