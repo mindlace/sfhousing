@@ -8,7 +8,9 @@ import { join } from 'node:path';
 import { PMTiles, tileIdToZxy } from 'pmtiles';
 import {
   DEFAULT_HEIGHT_M,
+  GRID_EXTENT,
   MAX_LOTS_PER_PART,
+  MESH_TILE_OVERHANG,
   MESH_VERTEX_BYTES,
   MeshTileError,
   decodeMeshTile,
@@ -97,6 +99,23 @@ function trimGroundFloors(m: SolidMesh): Trimmed {
     vertices: Uint32Array.from(vertices),
     indices: Uint32Array.from(kept, (v) => remap[v])
   };
+}
+
+/**
+ * How far the piece's drawn vertices (its ground floors dropped) reach past the 0..extent box of
+ * the z15 tile holding its centre, in grid steps, each coordinate rounded as it is packed; 0
+ * inside. A z14 tile's box holds its z15 tiles', so this bounds the piece's reach there too.
+ */
+export function pieceOverhang(p: ArtifactPieceRow): number {
+  const trimmed = trimGroundFloors(p.mesh);
+  const [originX, originY] = [p.tileX * GRID_EXTENT, p.tileY * GRID_EXTENT];
+  let reach = 0;
+  for (const v of trimmed.vertices) {
+    const x = Math.round(p.mesh.x[v] - originX);
+    const y = Math.round(p.mesh.y[v] - originY);
+    reach = Math.max(reach, -x, x - GRID_EXTENT, -y, y - GRID_EXTENT);
+  }
+  return reach;
 }
 
 interface TileLotPieces {
@@ -427,6 +446,8 @@ export async function writeMeshTiles(a: {
   const maxBytes = { 14: 0, 15: 0 };
   let triangles = 0;
   let overCap = 0;
+  let maxOverhang = 0;
+  let overOverhang = 0;
   for (const parent of parents) {
     const records = await db.all<PieceRecord>(
       `SELECT * EXCLUDE (file_row_number) FROM ${pieces}
@@ -437,6 +458,10 @@ export async function writeMeshTiles(a: {
     for (const p of rows) {
       if (solidEdgeUse(p.mesh).open > 0) counts['solids.pieces.open']++;
       if (p.mesh.indices.length / 3 > SOLIDS.pieceTriangleCap) counts['solids.pieces.over_cap']++;
+      if (p.fallback === 'collapsed') continue;
+      const reach = pieceOverhang(p);
+      maxOverhang = Math.max(maxOverhang, reach);
+      if (reach > MESH_TILE_OVERHANG) overOverhang++;
     }
     for (const tile of meshTilesFromPieces(rows)) {
       const data = new Uint8Array(gzipSync(encodeMeshTile(tile), { level: GZIP_LEVEL }));
@@ -457,6 +482,9 @@ export async function writeMeshTiles(a: {
     `SELECT coalesce(sum(prism_triangles_no_ground), 0)::BIGINT AS n FROM ${pieces}`
   );
   counts['mesh_tiles.over_cap'] = overCap;
+  // the map widens its culls by MESH_TILE_OVERHANG: V43 fails on a piece past it
+  counts['mesh_tiles.max_overhang'] = maxOverhang;
+  counts['mesh_tiles.over_overhang'] = overOverhang;
   if (tiles.length === 0) {
     const warning = `${SOLIDS_ID} artifact has no piece to draw: ${MESH_TILES_PMTILES} not written`;
     return { written: false, counts, warnings: [warning] };

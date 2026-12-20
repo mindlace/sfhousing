@@ -15,6 +15,7 @@ import {
   encodeScenarioPayload,
   type ScenarioParcels
 } from '../../src/lib/data/scenario-codec';
+import { MESH_TILE_OVERHANG } from '../../src/lib/data/mesh-tile';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
@@ -1044,10 +1045,12 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * artifact (no `solids.buildings`) OK with `no solids artifact`. Otherwise it passes iff every
  * building with a render piece has a piece with a mesh (`solids.buildings.no_pieces`; a collapsed
  * piece accounts for its building), no piece with a mesh is open, outside its lot or over the
- * triangle cap, every render building is in the artifact (`solids.audit.missing`) and, unless
- * tiles were skipped, no mesh tile is over its byte cap (`mesh_tiles.over_cap`, measured). The
- * detail ends with `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`:
- * more mesh triangles than today's prisms is judged by a person, never a failure.
+ * triangle cap, no piece reaches past its tile by more than MESH_TILE_OVERHANG
+ * (`mesh_tiles.over_overhang`), every render building is in the artifact
+ * (`solids.audit.missing`) and, unless tiles were skipped, no mesh tile is over its byte cap
+ * (`mesh_tiles.over_cap`, measured). The detail ends with `mesh_tiles.triangles_no_ground` of
+ * `mesh_tiles.prism_triangles_no_ground`: more mesh triangles than today's prisms is judged by a
+ * person, never a failure.
  */
 export function checkV43(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['mesh_tiles.skipped'] === 1) return { id: 'V43', ok: true, detail: 'mesh tiles skipped' };
@@ -1063,6 +1066,11 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['solids.pieces.over_cap', 'pieces over the triangle cap']
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
+  if (n('mesh_tiles.over_overhang') !== 0)
+    problems.push(
+      `pieces past the overhang bound of ${MESH_TILE_OVERHANG} grid steps ` +
+        `${n('mesh_tiles.over_overhang')}`
+    );
   if (!tilesSkipped) {
     const over = c['mesh_tiles.over_cap'];
     if (over === undefined) problems.push('mesh tile sizes not measured');

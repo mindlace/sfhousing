@@ -1298,6 +1298,8 @@ describe('V43 solids and mesh tiles', () => {
     'solids.audit.missing': 0,
     'mesh_tiles.pieces.collapsed': 0,
     'mesh_tiles.over_cap': 0,
+    'mesh_tiles.over_overhang': 0,
+    'mesh_tiles.max_overhang': 120,
     'mesh_tiles.triangles_no_ground': 535,
     'mesh_tiles.prism_triangles_no_ground': 497
   };
@@ -1326,6 +1328,11 @@ describe('V43 solids and mesh tiles', () => {
     ])
       expect(checkV43({ ...passing, [k]: 1 }, false).ok, k).toBe(false);
     expect(checkV43({ ...passing, 'mesh_tiles.over_cap': 1 }, true).ok).toBe(true);
+    expect(checkV43({ ...passing, 'mesh_tiles.over_overhang': 3 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `pieces past the overhang bound of 2048 grid steps 3; ${SUMMARY}`
+    });
     expect(checkV43({ ...passing, 'solids.pieces.open': 2 }, false).detail).toBe(
       `open pieces 2; ${SUMMARY}`
     );

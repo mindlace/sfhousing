@@ -14,6 +14,14 @@ export const GRID_EXTENT = 8192;
 export const GRID_SIZE = 2 ** 28;
 /** The height a building feature with none draws at, as fill-extrusion did. */
 export const DEFAULT_HEIGHT_M = 6;
+/**
+ * The furthest a piece may reach past its tile's 0..extent box, in z15 grid steps: a piece is never
+ * cut at a tile edge but stored whole in the tile holding its centre. A z14 tile's coordinates are
+ * grid steps too (extent 16384), so the bound is the same number there; in MapLibre's 8192 units a
+ * tile it is 2048 at z15 and 1024 at z14. The build counts pieces past it (V43); the map widens its
+ * fog cull and asks for neighbouring tiles by it.
+ */
+export const MESH_TILE_OVERHANG = 2048;
 /** The most lots a mesh part holds: its vertices address them by a uint16 part-local index. */
 export const MAX_LOTS_PER_PART = 65_535;
 

@@ -5,6 +5,7 @@ import { PMTiles } from 'pmtiles';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   GRID_EXTENT,
+  MESH_TILE_OVERHANG,
   MESH_VERTEX_BYTES,
   decodeMeshTile,
   gridTileOf,
@@ -26,6 +27,7 @@ import {
   MESH_TILES_PMTILES,
   formatMeshTilesDump,
   meshTilesFromPieces,
+  pieceOverhang,
   solidsContentProblem,
   writeMeshTiles,
   type ArtifactPieceRow
@@ -214,6 +216,25 @@ function collapsed(bid: string, parcelId: string | null): ArtifactPieceRow {
   };
 }
 const hugePiece = piece('b9', 'L9', [{ x: -40000, y: 1000, w: 80400, h: 200, heightM: 10 }]);
+
+describe('pieceOverhang', () => {
+  it('is how far the piece reaches past its z15 tile box, in grid steps', () => {
+    expect(pieceOverhang(pieceAcrossEdge)).toBe(100);
+    expect(pieceOverhang(westHalfOfL1)).toBe(8);
+    expect(pieceOverhang(eastHalfOfL1)).toBe(0);
+    expect(pieceOverhang(noLotPiece('b5'))).toBe(0);
+    // North of the tile: y from -700, centre still inside.
+    expect(
+      pieceOverhang(piece('b6', 'L6', [{ x: 1000, y: -700, w: 200, h: 1600, heightM: 9 }]))
+    ).toBe(700);
+  });
+
+  it('measures a piece past the bound', () => {
+    const wide = piece('b7', 'L7', [{ x: -3000, y: 1000, w: 6400, h: 200, heightM: 10 }]);
+    expect(pieceOverhang(wide)).toBe(3000);
+    expect(pieceOverhang(wide)).toBeGreaterThan(MESH_TILE_OVERHANG);
+  });
+});
 
 describe('meshTilesFromPieces', () => {
   it("stores a piece once, in its centre's tile, reaching past the edge", () => {
@@ -451,9 +472,13 @@ describe('writeMeshTiles on the mini fixture', () => {
       'mesh_tiles.z14': 2,
       'mesh_tiles.z15': 2,
       'mesh_tiles.over_cap': 0,
+      'mesh_tiles.over_overhang': 0,
       'mesh_tiles.pieces.collapsed': 0,
       'solids.pieces.fallback.collapsed': 0
     });
+    // the mini fixture's pieces sit inside their tiles or reach a little past
+    expect(result.counts['mesh_tiles.max_overhang']).toBeGreaterThanOrEqual(0);
+    expect(result.counts['mesh_tiles.max_overhang']).toBeLessThanOrEqual(MESH_TILE_OVERHANG);
     expect(result.counts['mesh_tiles.skipped']).toBeUndefined();
     // gzip bytes are live-only
     expect(result.counts['mesh_tiles.bytes']).toBeUndefined();
