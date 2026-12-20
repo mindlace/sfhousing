@@ -696,8 +696,6 @@ describe('MeshLotsLayer on the GPU', () => {
 
 /** z16, pitched and turned so two walls of the tower's lowest box face the camera. */
 const TURNED: CameraFrame = { center: AT, zoom: 16, pitch: 60, bearing: 30 };
-/** Below this |n.z| the lighting takes a face for a wall and applies the vertical gradient. */
-const WALL_Z = WALL_NORMAL_Z;
 
 type Corner = { x: number; y: number; zM: number; gradient: number };
 /** One triangle of LOT as the worker sent it: tile units in x, y; metres in z. */
@@ -800,7 +798,7 @@ function litCorner(color: Vec3, n: Vec3, gradient: number, bearing: number): Vec
   const lum = color[0] * 0.2126 + color[1] * 0.7152 + color[2] * 0.0722;
   const facing = clamp01(-n[0] * dir[0] - n[1] * dir[1] + n[2] * dir[2]);
   let directional = 1 - intensity + (Math.max(1 - lum + intensity, 1) - (1 - intensity)) * facing;
-  if (Math.abs(n[2]) < WALL_Z) {
+  if (Math.abs(n[2]) < WALL_NORMAL_Z) {
     directional *= clamp01(gradient, 0.7 + (0.98 - 0.7) * (1 - intensity), 1);
   }
   return color.map((v) => clamp01((v + 0.03) * directional)) as Vec3;
@@ -854,7 +852,7 @@ const lotOf = (m: MeshMap, [x, y]: [number, number]) => {
   const hit = m.layer!.pick(x, y);
   return hit?.kind === 'lot' ? hit.parcelId : null;
 };
-const isWall = (f: Face) => Math.abs(normalOf(f)?.[2] ?? 1) < WALL_Z;
+const isWall = (f: Face) => Math.abs(normalOf(f)?.[2] ?? 1) < WALL_NORMAL_Z;
 const isRoof = (f: Face) => (normalOf(f)?.[2] ?? 0) > 0.99;
 const lowest = (faces: Face[]) => Math.min(...faces.flatMap((f) => f.corners.map((c) => c.zM)));
 const brightness = (c: Rgb) => c[0] + c[1] + c[2];
@@ -919,46 +917,166 @@ describe('MeshLotsLayer face lighting', () => {
   }
 
   it("the two triangles of one wall shade alike across the wall's diagonal", async () => {
+    // z17, so a wall of the tower's lowest boxes is tens of px on each side of its diagonal.
+    const camera: CameraFrame = { ...TURNED, zoom: 17 };
     const cap = capturingWorker();
-    const m = await mount({ camera: TURNED, layerOptions: { createWorker: cap.createWorker } });
+    const m = await mount({ camera, layerOptions: { createWorker: cap.createWorker } });
     const faces = lotFaces(cap.tiles);
     const existing = meshLook('light').existing;
     const base = lowest(faces);
-    const [wall] = seen(
-      m,
-      faces.filter((f) => isWall(f) && lowest([f]) === base),
-      2
-    );
-    expect(wall, 'a visible wall').toBeDefined();
-    // The wall's quad: its two ends on the ground plan, its base and its top.
-    const f = wall.face;
-    const ends = f.corners.filter(
-      (c, i) => f.corners.findIndex((d) => d.x === c.x && d.y === c.y) === i
-    );
-    expect(ends).toHaveLength(2);
-    const zs = f.corners.map((c) => c.zM);
-    const [lo, hi] = [Math.min(...zs), Math.max(...zs)];
-    const gradientAt = (zM: number) => f.corners.find((c) => c.zM === zM)!.gradient;
-    // Half way up, a quarter and three quarters along: either diagonal puts them in different
-    // triangles. Their colour is the base's and the top's colours half and half.
-    const quad = (along: number): Face => {
-      const x = ends[0].x + (ends[1].x - ends[0].x) * along;
-      const y = ends[0].y + (ends[1].y - ends[0].y) * along;
-      const c = (zM: number) => ({ x, y, zM, gradient: gradientAt(zM) });
-      return { tile: f.tile, corners: [c(lo), c(hi), c(hi)] };
+    // A wall's two triangles: the same two ends on the plan, the same base and top.
+    const wallKey = (f: Face) => {
+      const xy = [...new Set(f.corners.map((c) => `${c.x},${c.y}`))].sort().join(' ');
+      const zs = f.corners.map((c) => c.zM);
+      return `${xy} ${Math.min(...zs)} ${Math.max(...zs)}`;
     };
-    const shades = [0.25, 0.75].map((along) => {
-      const point = quad(along);
-      const p = probeOf(m, point, [0.5, 0.5, 0]);
-      const bottom = litCorner(existing, normalOf(f)!, gradientAt(lo), TURNED.bearing);
-      const topLit = litCorner(existing, normalOf(f)!, gradientAt(hi), TURNED.bearing);
-      return {
-        px: m.pixelAt(p.at, p.zM),
-        expected: to255(bottom.map((v, k) => (v + topLit[k]) / 2) as Vec3)
-      };
-    });
+    const quads = new Map<string, Face[]>();
+    for (const f of faces.filter((f) => isWall(f) && lowest([f]) === base)) {
+      quads.set(wallKey(f), [...(quads.get(wallKey(f)) ?? []), f]);
+    }
+    /**
+     * A point half way up `t`, in the middle of t's cut at that height, as weights of t's corners;
+     * both triangles of a wall are cut there, so their two points share a height and a colour.
+     */
+    const halfWay = (t: Face): number[] => {
+      const zs = t.corners.map((c) => c.zM);
+      const mid = (Math.min(...zs) + Math.max(...zs)) / 2;
+      // Each edge that crosses the half-way height, as the weights of its crossing point.
+      const cuts: number[][] = [];
+      for (let i = 0; i < 3; i++) {
+        const j = (i + 1) % 3;
+        const [zi, zj] = [t.corners[i].zM, t.corners[j].zM];
+        if ((zi - mid) * (zj - mid) >= 0) continue;
+        const w = [0, 0, 0];
+        w[i] = (zj - mid) / (zj - zi);
+        w[j] = 1 - w[i];
+        cuts.push(w);
+      }
+      expect(cuts).toHaveLength(2);
+      return [0, 1, 2].map((k) => (cuts[0][k] + cuts[1][k]) / 2);
+    };
+    let pair: { face: Face; w: number[]; probe: Probe }[] | null = null;
+    for (const quad of quads.values()) {
+      if (quad.length !== 2) continue;
+      const probes = quad.map((face) => {
+        const w = halfWay(face);
+        return { face, w, probe: probeOf(m, face, w) };
+      });
+      // Each point a px inside its own triangle (so the two lie either side of the diagonal),
+      // on a face towards the camera, and picking as the lot.
+      const onWall = probes.every(
+        ({ probe }) => probe.area > 0 && probe.margin >= 1 && lotOf(m, probe.px) === LOT
+      );
+      if (onWall) {
+        pair = probes;
+        break;
+      }
+    }
+    expect(pair, 'a wall with a probe in each triangle').not.toBeNull();
+    const shades = pair!.map(({ face, w, probe }) => ({
+      px: m.pixelAt(probe.at, probe.zM),
+      expected: expectedAt(face, existing, camera.bearing, w),
+      zM: probe.zM
+    }));
+    expect(shades[0].zM).toBeCloseTo(shades[1].zM, 6);
     for (const s of shades) expect(diff(s.px, s.expected), `${s.px}`).toBeLessThanOrEqual(2);
     expect(diff(shades[0].px, shades[1].px)).toBeLessThanOrEqual(1);
+  });
+
+  it('a sloped face is lit by its normal in ground metres (the tile unit scale)', async () => {
+    // Tile 15/5241/12667 at extent 4096: its middle row lies at 37.7577° N, so one unit spans
+    // 40,075,016.686 m × cos(37.7577°) / 2^15 / 4096 = 0.23606 m. Stated here, not from the
+    // layer's code, so a wrong u_unitMetres cannot pass with it.
+    const tile = { z: 15, x: 5241, y: 12667, extent: 4096 };
+    const UNIT_M = 0.23606;
+    // A square plane rising 1 m for each metre southward: 128 units (30.2 m) of ground under a
+    // 30.2 m rise, so its normal leans 45° to the north.
+    const n = 2 ** tile.z;
+    const r = (AT[1] * Math.PI) / 180;
+    const ux = (((AT[0] + 180) / 360) * n - tile.x) * tile.extent;
+    const uy =
+      (((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n - tile.y) * tile.extent;
+    const side = 128;
+    const riseDm = Math.round(side * UNIT_M * 10);
+    const [x0, y0] = [Math.round(ux - side / 2), Math.round(uy - side / 2)];
+    const corners = [
+      [x0, y0, 0],
+      [x0 + side, y0, 0],
+      [x0 + side, y0 + side, riseDm],
+      [x0, y0 + side, riseDm]
+    ];
+    const vertices = new ArrayBuffer(corners.length * STRIDE);
+    const dv = new DataView(vertices);
+    corners.forEach(([x, y, zDm], i) => {
+      dv.setInt16(i * STRIDE, x, true);
+      dv.setInt16(i * STRIDE + 2, y, true);
+      dv.setUint16(i * STRIDE + 4, zDm, true);
+      dv.setUint16(i * STRIDE + 6, 0, true);
+      dv.setUint8(i * STRIDE + 11, 255);
+    });
+    // Wound so cross(b − a, c − a) points along the face's outward normal.
+    const mesh: TileMeshData = {
+      ...tile,
+      parts: [
+        {
+          vertices,
+          indices: new Uint16Array([0, 1, 2, 0, 2, 3]),
+          lots: [
+            {
+              key: 'slope',
+              parcelId: 'slope',
+              cx: ux,
+              cy: uy,
+              heightM: riseDm / 10,
+              hs: null,
+              boxes: [[riseDm / 10, 0]]
+            }
+          ]
+        }
+      ],
+      triangles: 2
+    };
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'tile') return;
+        const mine = msg.z === tile.z && msg.x === tile.x && msg.y === tile.y;
+        const reply: FromWorker = {
+          type: 'tile',
+          z: msg.z,
+          x: msg.x,
+          y: msg.y,
+          mesh: mine ? mesh : null,
+          source: 'mvt'
+        };
+        queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const m = await mount({
+      camera: { center: AT, zoom: 17, pitch: 0, bearing: 0 },
+      layerOptions: { createWorker: () => worker as unknown as Worker }
+    });
+    const run = side * UNIT_M;
+    const rise = riseDm / 10;
+    const len = Math.hypot(run, rise);
+    const normal: Vec3 = [0, -rise / len, run / len];
+    const expected = to255(litCorner(meshLook('light').existing, normal, 1, 0));
+    const face: Face = {
+      tile: mesh,
+      corners: [0, 1, 2].map((i) => ({
+        x: corners[i][0],
+        y: corners[i][1],
+        zM: corners[i][2] / 10,
+        gradient: 1
+      })) as Face['corners']
+    };
+    const probe = probeOf(m, face);
+    expect(probe.area).toBeGreaterThan(0);
+    expect(probe.margin).toBeGreaterThanOrEqual(4);
+    const px = m.pixelAt(probe.at, probe.zM);
+    expect(diff(px, land()), `${px}`).toBeGreaterThan(20);
+    expect(diff(px, expected), `${px} vs ${expected}`).toBeLessThanOrEqual(2);
   });
 
   it('a wall seen nearly edge-on at zoom 18 keeps its wall colour', async () => {
