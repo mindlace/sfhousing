@@ -279,21 +279,22 @@ export function repairCrossedPolygon(
 
 type Bbox = [number, number, number, number];
 
-/** A ring's corners as a set, whichever corner it starts at and whichever way round. */
-const cornerSet = (ring: Pt[]): string =>
-  ring
-    .map(([x, y]) => `${x},${y}`)
-    .sort()
-    .join(';');
+/** The area of a ring's even-odd region in square steps: a crossed ring's lobes all count. */
+const regionArea = (ring: Pt[]): number =>
+  Math.abs(evenOddRegion([ring]).reduce((sum, r) => sum + ringArea(r), 0));
 
 /**
- * The holes of the repaired polygons that are not among the holes the polygon went in with (by
- * their corners): the holes the repair added. Their largest area in square steps, 0 with none.
+ * The hole area the repair added, in square steps: the repaired polygons' hole area less the hole
+ * area the polygon went in with (each input hole by its even-odd region), floored at 0. A
+ * courtyard the repair re-cut with other corners adds only what its area grew by. Rounded to
+ * hundredths: a crossing's corners are not on whole steps.
  */
-function largestAddedHole(input: Pt[][], polygons: Pt[][][]): number {
-  const had = new Set(input.slice(1).map(cornerSet));
-  const added = polygons.flatMap((p) => p.slice(1)).filter((hole) => !had.has(cornerSet(hole)));
-  return Math.max(0, ...added.map((hole) => Math.abs(ringArea(hole))));
+function addedHoleArea(input: Pt[][], polygons: Pt[][][]): number {
+  const before = input.slice(1).reduce((sum, hole) => sum + regionArea(hole), 0);
+  const after = polygons
+    .flatMap((p) => p.slice(1))
+    .reduce((sum, hole) => sum + Math.abs(ringArea(hole)), 0);
+  return Math.max(0, Math.round((after - before) * 100) / 100);
 }
 
 /**
@@ -301,7 +302,7 @@ function largestAddedHole(input: Pt[][], polygons: Pt[][][]): number {
  * polygon with a crossed ring repaired into simple ones) and the bbox of its snapped corners
  * (Infinity with none), how many of its rings were cleaned of a fold-back and how many crossed
  * themselves; the crossed polygons the repair kept as they were, and the largest added hole of
- * each repaired polygon the repair gave a hole it did not have (`largestAddedHole`).
+ * each repaired polygon whose repair added hole area (`addedHoleArea`).
  */
 function snapRow(row: RenderPieceRow): {
   box: PieceBox;
@@ -341,7 +342,7 @@ function snapRow(row: RenderPieceRow): {
       // keeps the polygon as it was
       if (simple.length > 0) {
         repaired += crossed.length;
-        const added = largestAddedHole(toRepair, simple);
+        const added = addedHoleArea(toRepair, simple);
         if (added > 0) holes.push(added);
         for (const s of simple) grid.push({ rings: s, baseM, heightM });
         continue;
@@ -565,7 +566,7 @@ function meshLadder(
   return { ...last!, rung: null };
 }
 
-/** A repaired polygon the repair gave a hole: its building, lot and largest added hole in step². */
+/** A repaired polygon whose repair added hole area: its building, lot and the area added in step². */
 export interface HoledRepair {
   bid: string;
   parcelId: string | null;
@@ -578,8 +579,8 @@ export interface HoledRepair {
  * as `collapsed` rows with no mesh), `lotMissing` the other pieces whose parcel id names no lot in
  * `lots` (drawn with no lot check), `ringsCleaned` the rings a fold-back was taken off,
  * `ringsRepaired` the rings that crossed themselves (`repairCrossedPolygon`), `crossedKept` the
- * crossed polygons the repair kept as they were, `repairedHoled` each repaired polygon that gained
- * a hole. The mesher is given the piece's boxes simplified at `simplifySteps` (`simplifyPiece`);
+ * crossed polygons the repair kept as they were, `repairedHoled` each repaired polygon whose
+ * repair added hole area (`addedHoleArea`, its `holeArea`). The mesher is given the piece's boxes simplified at `simplifySteps` (`simplifyPiece`);
  * the checks' coverage and a fallback's prisms are the boxes as they were. `ringsSimplified`,
  * `cornersBefore`, `cornersAfter` and `simplifyKept` (chains left as they were) sum
  * `simplifyPiece`'s counts over every piece with a box, from the last rung meshed (`meshLadder`);

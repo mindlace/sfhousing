@@ -287,6 +287,15 @@ describe('assemblePieces', () => {
     expect(() => solidFromBlobs(new Uint8Array(13), new Uint8Array(0))).toThrow();
     expect(() => solidFromBlobs(new Uint8Array(14), new Uint8Array(3))).toThrow();
   });
+
+  it('refuses an index past the vertex count', () => {
+    // one whole vertex (14 bytes) and one index naming vertex 1
+    const index = new Uint8Array(4);
+    new DataView(index.buffer).setUint32(0, 1, true);
+    expect(() => solidFromBlobs(new Uint8Array(14), index)).toThrow('index 1 past 1 vertices');
+    new DataView(index.buffer).setUint32(0, 0, true);
+    expect(solidFromBlobs(new Uint8Array(14), index).indices).toEqual(new Uint32Array([0]));
+  });
 });
 
 describe('pieceCheck', () => {
@@ -700,6 +709,33 @@ describe('crossed rings', () => {
     });
     const counted = assemblePiecesCounting([holed], lots);
     expect(counted.repairedHoled).toEqual([{ bid: 'b15', parcelId: 'L1', holeArea: 4 }]);
+  });
+
+  it('counts no added hole when the repair re-cuts a courtyard the polygon had', () => {
+    // a 100 × 75 courtyard whose own ring crosses at one corner: the repair gives it back with
+    // other corners (about 7,425 square steps and a 2 square step lobe), no hole area added
+    const outer: Pt[] = [
+      [0, 0],
+      [200, 0],
+      [200, 200],
+      [0, 200]
+    ];
+    const court: Pt[] = (
+      [
+        [50, 50],
+        [150, 50],
+        [150, 125],
+        [50, 125],
+        [52, 48]
+      ] as Pt[]
+    ).reverse();
+    const close = (ring: Pt[]): Pt[] => [...ring, ring[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const recut = row('b17', 0, 'base', 'L1', {
+      polygons: [toLngLat([close(outer), close(court)])]
+    });
+    const counted = assemblePiecesCounting([recut], lots);
+    expect(counted.ringsRepaired).toBe(1);
+    expect(counted.repairedHoled).toEqual([]);
   });
 
   it('counts no added hole when the repair keeps the hole the polygon had', () => {
