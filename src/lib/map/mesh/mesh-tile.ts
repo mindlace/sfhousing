@@ -18,7 +18,7 @@ export function tileMeshFromMeshTile(bytes: Uint8Array, ref: TileRef): TileMeshD
   const parts = tile.parts.map((p): MeshPart => {
     triangles += p.indices.length / 3;
     return {
-      // The codec slices both out of the tile's bytes, so each owns a whole buffer already.
+      // The codec writes both into buffers of their own, so each is a whole buffer already.
       vertices: wholeBuffer(p.vertices),
       indices: p.indices,
       lots: p.lots.map(({ key, parcelId, cx, cy, heightM, hs, boxes }) => ({

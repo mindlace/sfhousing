@@ -11,6 +11,7 @@ import {
   GRID_EXTENT,
   MAX_LOTS_PER_PART,
   MESH_TILE_OVERHANG,
+  MESH_TILE_VERSION,
   MESH_VERTEX_BYTES,
   MeshTileError,
   decodeMeshTile,
@@ -189,9 +190,7 @@ function buildPart(
           view.setInt16(at + 2, int16Coordinate(lot.key, p.mesh.y[v] - originY), true);
           view.setUint16(at + 4, p.mesh.zDm[v], true);
           view.setUint16(at + 6, lotIndex, true);
-          view.setInt8(at + 8, p.mesh.normals[3 * v]);
-          view.setInt8(at + 9, p.mesh.normals[3 * v + 1]);
-          view.setInt8(at + 10, p.mesh.normals[3 * v + 2]);
+          // bytes 8 to 10 stay zero: the tile pass derives each face's normal from its corners
           view.setUint8(at + 11, p.mesh.gradient[v]);
           nextVertex++;
         }
@@ -507,7 +506,7 @@ export async function writeMeshTiles(a: {
     return { written: false, counts, warnings: [warning] };
   }
   const { bytes } = writePmtiles(join(a.outDir, MESH_TILES_PMTILES), tiles, {
-    metadata: { format: 'sfh-mesh-tile', version: 1 },
+    metadata: { format: 'sfh-mesh-tile', version: MESH_TILE_VERSION },
     bounds: [BBOX.w, BBOX.s, BBOX.e, BBOX.n],
     center: [(BBOX.w + BBOX.e) / 2, (BBOX.s + BBOX.n) / 2, 14]
   });

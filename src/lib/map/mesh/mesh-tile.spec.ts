@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { encodeMeshTile, type MeshTile, type MeshTileLot } from '../../data/mesh-tile';
+import {
+  MESH_VERTEX_BYTES,
+  encodeMeshTile,
+  type MeshTile,
+  type MeshTileLot
+} from '../../data/mesh-tile';
 import { tileMeshFromMeshTile } from './mesh-tile';
 import { transferables } from './worker-core';
 
-function lot(key: string, parcelId: string | null, vertexCount: number): MeshTileLot {
+function lot(
+  key: string,
+  parcelId: string | null,
+  firstVertex: number,
+  vertexCount: number
+): MeshTileLot {
   return {
     key,
     parcelId,
@@ -15,13 +25,25 @@ function lot(key: string, parcelId: string | null, vertexCount: number): MeshTil
       [14.5, 0],
       [6, 2.5]
     ],
-    pieces: [{ firstVertex: 0, vertexCount, groundM: 12.5, groundMinM: null }]
+    pieces: [{ firstVertex, vertexCount, groundM: 12.5, groundMinM: null }]
   };
 }
 
-function vertexBytes(count: number, seed: number): Uint8Array {
-  const bytes = new Uint8Array(count * 12);
-  for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 7 + seed) & 255;
+/**
+ * GPU vertices whose lot is `lots[i]` for vertex i: x, y, z and gradient from the seed, bytes 8
+ * to 10 zero as the codec requires.
+ */
+function vertexBytes(lots: number[], seed: number): Uint8Array {
+  const bytes = new Uint8Array(lots.length * MESH_VERTEX_BYTES);
+  const view = new DataView(bytes.buffer);
+  lots.forEach((lotIndex, i) => {
+    const at = i * MESH_VERTEX_BYTES;
+    view.setInt16(at, seed * 100 - i * 37, true);
+    view.setInt16(at + 2, seed * 50 + i * 13, true);
+    view.setUint16(at + 4, seed + i * 9, true);
+    view.setUint16(at + 6, lotIndex, true);
+    view.setUint8(at + 11, (seed * 3 + i * 40) & 255);
+  });
   return bytes;
 }
 
@@ -32,14 +54,14 @@ const sample: MeshTile = {
   extent: 8192,
   parts: [
     {
-      vertices: vertexBytes(6, 1),
+      vertices: vertexBytes([0, 0, 0, 1, 1, 1], 1),
       indices: new Uint16Array([0, 1, 2, 3, 4, 5]),
-      lots: [lot('3512014', '3512014', 6), lot('~15/5241/12663/0', null, 6)]
+      lots: [lot('3512014', '3512014', 0, 3), lot('~15/5241/12663/0', null, 3, 3)]
     },
     {
-      vertices: vertexBytes(3, 9),
+      vertices: vertexBytes([0, 0, 0], 9),
       indices: new Uint16Array([0, 1, 2]),
-      lots: [lot('0001/002', '0001002', 3)]
+      lots: [lot('0001/002', '0001002', 0, 3)]
     }
   ]
 };

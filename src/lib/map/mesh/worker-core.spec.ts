@@ -107,7 +107,7 @@ describe('worker core', () => {
   });
 });
 
-/** A one-part mesh tile at `ref`: one triangle of lot 3512014. */
+/** A one-part mesh tile at `ref`: one triangle of lot 3512014, its vertices all zero. */
 function meshTileAt(ref: { z: number; x: number; y: number }): ArrayBuffer {
   const tile: MeshTile = {
     ...ref,
@@ -240,6 +240,19 @@ describe('worker core: the mesh archive', () => {
     }
     expect(posts.some(([m]) => m.type === 'error')).toBe(false);
     expect(asked.buildings).toHaveLength(failures.length);
+  });
+
+  it('falls back to the buildings archive on a version 1 tile', async () => {
+    const handle = await ready();
+    const old = new Uint8Array(meshTileAt(REF));
+    new DataView(old.buffer).setUint16(4, 1, true);
+    meshGet = async () => ({ data: old.buffer });
+    await handle({ type: 'tile', ...REF });
+    expect(posts).toHaveLength(1);
+    expect(posts[0][0]).toMatchObject({ type: 'tile', ...REF, source: 'mvt' });
+    expect((posts[0][0] as { mesh: TileMeshData }).mesh.parts.length).toBeGreaterThan(0);
+    expect(posts.some(([m]) => m.type === 'error')).toBe(false);
+    expect(asked.buildings).toEqual([`${REF.z}/${REF.x}/${REF.y}`]);
   });
 
   it('posts an error only when the buildings archive fails after the mesh archive', async () => {

@@ -121,7 +121,6 @@ interface TileVertex {
   y: number;
   zDm: number;
   lot: number;
-  nz: number;
 }
 
 function vertexAt(part: MeshTile['parts'][number], v: number): TileVertex {
@@ -131,8 +130,7 @@ function vertexAt(part: MeshTile['parts'][number], v: number): TileVertex {
     x: view.getInt16(at, true),
     y: view.getInt16(at + 2, true),
     zDm: view.getUint16(at + 4, true),
-    lot: view.getUint16(at + 6, true),
-    nz: view.getInt8(at + 10)
+    lot: view.getUint16(at + 6, true)
   };
 }
 
@@ -287,6 +285,17 @@ describe('meshTilesFromPieces', () => {
   it('keys a building on no lot by its id and ordinal', () => {
     expect(lotKeys(meshTilesFromPieces([noLotPiece('bpier')])[0])).toEqual(['~bpier/0']);
     expect(lotOf(meshTilesFromPieces([noLotPiece('bpier')])[0], '~bpier/0').parcelId).toBe(null);
+  });
+
+  it('writes no normal: bytes 8 to 10 of every vertex are zero', () => {
+    const t = meshTilesFromPieces([raisedPart, ...twoBuildingsOnL2])[0];
+    const reserved = t.parts.flatMap((p) =>
+      Array.from({ length: p.vertices.length / MESH_VERTEX_BYTES }, (_, v) =>
+        Array.from(p.vertices.subarray(v * MESH_VERTEX_BYTES + 8, v * MESH_VERTEX_BYTES + 11))
+      )
+    );
+    expect(reserved.length).toBeGreaterThan(0);
+    expect(reserved.every((bytes) => bytes.every((b) => b === 0))).toBe(true);
   });
 
   it('drops ground floors and keeps raised undersides', () => {
@@ -505,7 +514,7 @@ describe('writeMeshTiles on the mini fixture', () => {
   it('reads back: every tile decodes, keyed lots and no ground floors', async () => {
     const archive = new PMTiles(new NodeFileSource(join(outDir, MESH_TILES_PMTILES)));
     const metadata = await archive.getMetadata();
-    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 1 });
+    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 2 });
     const dump = await formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES));
     const lines = dump
       .trimEnd()
