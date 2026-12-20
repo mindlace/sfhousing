@@ -1044,8 +1044,10 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (build ran with --skip-tiles and the artifact is there) OK with `mesh tiles skipped`; without the
  * artifact (no `solids.buildings`) OK with `no solids artifact`. Otherwise it passes iff every
  * building with a render piece has a piece with a mesh (`solids.buildings.no_pieces`; a collapsed
- * piece accounts for its building), no piece with a mesh is open, outside its lot or over the
- * triangle cap, no piece reaches past its tile by more than MESH_TILE_OVERHANG
+ * piece accounts for its building), no piece that kept its mesh is open or over the triangle cap
+ * (a fallback piece's own prisms being either, `solids.pieces.fallback_open` and
+ * `solids.pieces.fallback_over_cap`, is quoted in the detail, never a failure: they are today's
+ * drawing), no piece is outside its lot, no piece reaches past its tile by more than MESH_TILE_OVERHANG
  * (`mesh_tiles.over_overhang`), every render building is in the artifact
  * (`solids.audit.missing`) and, unless tiles were skipped, no mesh tile is over its byte cap
  * (`mesh_tiles.over_cap`, measured). The detail ends with `mesh_tiles.triangles_no_ground` of
@@ -1079,8 +1081,9 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
   const collapsed = n('mesh_tiles.pieces.collapsed');
   const summary =
     `buildings prisms/parts ${n('solids.buildings.prisms')}/${n('solids.buildings.parts')}; ` +
-    `pieces ${n('solids.pieces')}, fallback ${n('solids.pieces.fallback') - collapsed}, ` +
-    `collapsed ${collapsed}; ` +
+    `pieces ${n('solids.pieces')}, fallback ${n('solids.pieces.fallback') - collapsed} ` +
+    `(open ${n('solids.pieces.fallback_open')}, ` +
+    `over the cap ${n('solids.pieces.fallback_over_cap')}), collapsed ${collapsed}; ` +
     `triangles ${n('mesh_tiles.triangles_no_ground')} of ` +
     `${n('mesh_tiles.prism_triangles_no_ground')}`;
   return { id: 'V43', ok: problems.length === 0, detail: [...problems, summary].join('; ') };

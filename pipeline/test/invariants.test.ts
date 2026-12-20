@@ -1295,6 +1295,8 @@ describe('V43 solids and mesh tiles', () => {
     'solids.pieces.open': 0,
     'solids.pieces.outside': 0,
     'solids.pieces.over_cap': 0,
+    'solids.pieces.fallback_open': 0,
+    'solids.pieces.fallback_over_cap': 0,
     'solids.audit.missing': 0,
     'mesh_tiles.pieces.collapsed': 0,
     'mesh_tiles.over_cap': 0,
@@ -1304,7 +1306,8 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.prism_triangles_no_ground': 497
   };
   const SUMMARY =
-    'buildings prisms/parts 10/2; pieces 14, fallback 0, collapsed 0; triangles 535 of 497';
+    'buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; ' +
+    'triangles 535 of 497';
 
   it('V43 is OK without the artifact', () => {
     expect(checkV43({}, false)).toEqual({ id: 'V43', ok: true, detail: 'no solids artifact' });
@@ -1359,7 +1362,24 @@ describe('V43 solids and mesh tiles', () => {
       id: 'V43',
       ok: true,
       detail:
-        'buildings prisms/parts 10/2; pieces 14, fallback 1, collapsed 1; triangles 900 of 497'
+        'buildings prisms/parts 10/2; pieces 14, fallback 1 (open 0, over the cap 0), ' +
+        'collapsed 1; triangles 900 of 497'
+    });
+  });
+
+  it('V43 passes on fallback pieces whose own prisms are open or over the cap, and quotes them', () => {
+    const c = {
+      ...passing,
+      'solids.pieces.fallback': 5,
+      'solids.pieces.fallback_open': 4,
+      'solids.pieces.fallback_over_cap': 2
+    };
+    expect(checkV43(c, false)).toEqual({
+      id: 'V43',
+      ok: true,
+      detail:
+        'buildings prisms/parts 10/2; pieces 14, fallback 5 (open 4, over the cap 2), ' +
+        'collapsed 0; triangles 535 of 497'
     });
   });
 });

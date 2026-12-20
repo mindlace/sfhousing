@@ -418,6 +418,22 @@ function pieceOf(r: PieceRecord): ArtifactPieceRow {
 }
 
 /**
+ * Adds one piece to the counts of open pieces and pieces over the triangle cap: a piece that kept
+ * its mesh to `solids.pieces.open` and `solids.pieces.over_cap` (V43 fails on either), a fallback
+ * piece, whose prisms are today's drawing, to `solids.pieces.fallback_open` and
+ * `solids.pieces.fallback_over_cap` (quoted, never a failure). The checks themselves are what send
+ * a piece to its prisms, so its own prisms are not held to them.
+ */
+export function countPieceFlaws(
+  counts: Record<string, number>,
+  p: Pick<ArtifactPieceRow, 'fallback' | 'mesh'>
+): void {
+  const prefix = p.fallback === null ? 'solids.pieces.' : 'solids.pieces.fallback_';
+  if (solidEdgeUse(p.mesh).open > 0) counts[`${prefix}open`]++;
+  if (p.mesh.indices.length / 3 > SOLIDS.pieceTriangleCap) counts[`${prefix}over_cap`]++;
+}
+
+/**
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
  * its pieces into z14 and z15 tiles one z14 tile at a time, gzip each and write
  * MESH_TILES_PMTILES into outDir; returns the counts, and a warning when the artifact has no piece
@@ -437,6 +453,8 @@ export async function writeMeshTiles(a: {
   const counts = await solidsCounts(db, files);
   counts['solids.pieces.open'] = 0;
   counts['solids.pieces.over_cap'] = 0;
+  counts['solids.pieces.fallback_open'] = 0;
+  counts['solids.pieces.fallback_over_cap'] = 0;
   const pieces = `read_parquet(${q(files.pieces)}, file_row_number = true)`;
   const parents = await db.all<{ x: number; y: number }>(
     `SELECT DISTINCT tile_x // 2 AS x, tile_y // 2 AS y FROM ${pieces} ORDER BY x, y`
@@ -456,8 +474,7 @@ export async function writeMeshTiles(a: {
     );
     const rows = records.map(pieceOf);
     for (const p of rows) {
-      if (solidEdgeUse(p.mesh).open > 0) counts['solids.pieces.open']++;
-      if (p.mesh.indices.length / 3 > SOLIDS.pieceTriangleCap) counts['solids.pieces.over_cap']++;
+      countPieceFlaws(counts, p);
       if (p.fallback === 'collapsed') continue;
       const reach = pieceOverhang(p);
       maxOverhang = Math.max(maxOverhang, reach);

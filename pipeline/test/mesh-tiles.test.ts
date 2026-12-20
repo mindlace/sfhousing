@@ -25,6 +25,7 @@ import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
 import {
   MESH_TILES_PMTILES,
+  countPieceFlaws,
   formatMeshTilesDump,
   meshTilesFromPieces,
   pieceOverhang,
@@ -467,6 +468,8 @@ describe('writeMeshTiles on the mini fixture', () => {
       'solids.pieces.open': 0,
       'solids.pieces.outside': 0,
       'solids.pieces.over_cap': 0,
+      'solids.pieces.fallback_open': 0,
+      'solids.pieces.fallback_over_cap': 0,
       'solids.buildings.no_pieces': 0,
       'solids.audit.missing': 0,
       'mesh_tiles.z14': 2,
@@ -638,5 +641,60 @@ describe('build with --skip-tiles', () => {
     } finally {
       rmSync(outRoot, { recursive: true, force: true });
     }
+  });
+});
+
+describe('countPieceFlaws', () => {
+  const box = (x0: number, x1: number): GridBox => ({
+    rings: [
+      [
+        [x0, 0],
+        [x1, 0],
+        [x1, 10],
+        [x0, 10]
+      ]
+    ],
+    baseM: 0,
+    heightM: 10
+  });
+  const closed = prismsSolid([box(0, 10)]);
+  const open = { ...closed, indices: closed.indices.slice(0, -3) };
+  // 2,000 boxes of 12 triangles: over the 16,384 cap, each box closed
+  const overCap = prismsSolid(Array.from({ length: 2000 }, (_, i) => box(20 * i, 20 * i + 10)));
+  const zero = (): Record<string, number> => ({
+    'solids.pieces.open': 0,
+    'solids.pieces.over_cap': 0,
+    'solids.pieces.fallback_open': 0,
+    'solids.pieces.fallback_over_cap': 0
+  });
+
+  it('counts a piece that kept its mesh as open or over the cap', () => {
+    const counts = zero();
+    countPieceFlaws(counts, { fallback: null, mesh: open });
+    countPieceFlaws(counts, { fallback: null, mesh: overCap });
+    countPieceFlaws(counts, { fallback: null, mesh: closed });
+    expect(counts).toEqual({
+      'solids.pieces.open': 1,
+      'solids.pieces.over_cap': 1,
+      'solids.pieces.fallback_open': 0,
+      'solids.pieces.fallback_over_cap': 0
+    });
+  });
+
+  it("counts a fallback piece's own prisms apart", () => {
+    const counts = zero();
+    countPieceFlaws(counts, { fallback: 'open', mesh: open });
+    countPieceFlaws(counts, { fallback: 'triangles', mesh: overCap });
+    countPieceFlaws(counts, { fallback: 'coverage', mesh: closed });
+    countPieceFlaws(counts, {
+      fallback: 'collapsed',
+      mesh: { ...closed, indices: new Uint32Array(0) }
+    });
+    expect(counts).toEqual({
+      'solids.pieces.open': 0,
+      'solids.pieces.over_cap': 0,
+      'solids.pieces.fallback_open': 1,
+      'solids.pieces.fallback_over_cap': 1
+    });
   });
 });
