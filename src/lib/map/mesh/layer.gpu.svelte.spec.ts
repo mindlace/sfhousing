@@ -472,6 +472,49 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(diff(m.pixelAt(AT), land())).toBeLessThanOrEqual(4);
   });
 
+  it('with mesh tiles it also asks for the neighbours whose pieces may reach into view', async () => {
+    // AT lies about 2,000 units from its z15 tile's west and north edges; at zoom 16 the 256 px
+    // view reaches about 1,000 units from AT, inside the 2,048-unit overhang of those neighbours.
+    const camera: CameraFrame = { center: AT, zoom: 16, pitch: 0, bearing: 0 };
+    const askedWith = async (meshArchiveUrl: string | null): Promise<Set<string>> => {
+      const m = await mount({ camera, withMesh: false });
+      const asked = new Set<string>();
+      const silent = {
+        onmessage: null,
+        postMessage(msg: ToWorker) {
+          if (msg.type === 'tile') asked.add(`${msg.z}/${msg.x}/${msg.y}`);
+        },
+        terminate() {}
+      };
+      const layer = new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        meshArchiveUrl,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        fog: false,
+        createWorker: () => silent as unknown as Worker
+      });
+      m.map.addLayer(layer);
+      await m.frame();
+      await m.frame();
+      const covering = new Set(
+        m.map
+          .coveringTiles({ tileSize: 512, minzoom: 12, maxzoom: 15 })
+          .map((id) => `${id.canonical.z}/${id.canonical.x}/${id.canonical.y}`)
+      );
+      for (const k of covering) expect(asked.has(k), k).toBe(true);
+      for (const k of covering) asked.delete(k);
+      m.destroy();
+      open = null;
+      return asked;
+    };
+    expect([...(await askedWith(null))]).toEqual([]);
+    expect([...(await askedWith(FIXTURE_MESH_TILES))].sort()).toEqual(
+      ['15/5240/12666', '15/5240/12667', '15/5241/12666'].sort()
+    );
+  });
+
   it('counts mesh tiles and fallbacks in stats', async () => {
     // Centred on the edge between z15 columns 5241 and 5242, so the view wants two z15 tiles.
     const camera: CameraFrame = {

@@ -47,7 +47,8 @@ import {
   MIN_TILE_Z,
   TileCache,
   beyondFog,
-  MESH_TILE_OVERHANG,
+  meshNeighbours,
+  meshOverhangUnits,
   cacheCapBytes,
   planFrame,
   tileZoomToHorizon,
@@ -575,12 +576,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
         maxzoom: MAX_TILE_Z,
         calculateTileZoom: tileZoomToHorizon
       };
+      const tiles: TileRef[] = [];
       for (const id of map.coveringTiles(covering)) {
         const t = { z: id.canonical.z, x: id.canonical.x, y: id.canonical.y };
         const key = tileKey(t);
         if (seen.has(key)) continue;
         seen.add(key);
-        const margin = this.#opts.meshArchiveUrl && t.z >= MESH_TILE_MIN_Z ? MESH_TILE_OVERHANG : 0;
+        tiles.push(t);
+      }
+      // A mesh tile keeps each piece whole in the tile holding its centre: a tile just off screen
+      // may hold a piece that reaches into view.
+      const mesh = !!this.#opts.meshArchiveUrl;
+      if (mesh) tiles.push(...meshNeighbours(tiles, (t) => this.#matrix(input, t)));
+      for (const t of tiles) {
+        const margin = mesh && t.z >= MESH_TILE_MIN_Z ? meshOverhangUnits(t.z) : 0;
         if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, undefined, margin)) continue;
         want.push(t);
       }
