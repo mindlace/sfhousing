@@ -838,8 +838,10 @@
         graded. They become a new locked source, never published: only derived meshes ship. The
         photo marks a point as canopy only where the LiDAR is already rough and well above the
         roof. It is graded on the sample: wrongly removed roof at most 2%, and canopy left over
-        roofs down at least 80%. If either bar is missed, the stage ships on today's raster mask
-        and says so.</p>
+        roofs down at least 80%. The photos are checked against the LiDAR tile by tile, at canopy
+        height, with the 90th-percentile offset at most 0.5 m, since an orthophoto that is not a
+        true ortho leans raised things differently across the city; no correction is applied in
+        this stage. If any bar is missed, the stage ships on today's raster mask and says so.</p>
     </section>
     <section id="sec-fr-ladder">
       <h3>Repair before fallback</h3>
