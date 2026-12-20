@@ -50,6 +50,33 @@ const vertices = (p: MeshPart): Vertex[] => {
   return out;
 };
 
+interface Triangle {
+  corners: [Vertex, Vertex, Vertex];
+  /** The unit normal the winding gives: cross(b − a, c − a) in (x, y-south, z dm). */
+  n: [number, number, number];
+}
+/** Each triangle of a part with the normal its winding gives, as the tile shader derives it. */
+const triangles = (p: MeshPart): Triangle[] => {
+  const vs = vertices(p);
+  const out: Triangle[] = [];
+  for (let t = 0; t < p.indices.length; t += 3) {
+    const [a, b, c] = [vs[p.indices[t]], vs[p.indices[t + 1]], vs[p.indices[t + 2]]];
+    const u = [b.x - a.x, b.y - a.y, b.z - a.z];
+    const w = [c.x - a.x, c.y - a.y, c.z - a.z];
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const len = Math.hypot(n[0], n[1], n[2]);
+    // + 0: no −0 components
+    out.push({ corners: [a, b, c], n: [n[0] / len + 0, n[1] / len + 0, n[2] / len + 0] });
+  }
+  return out;
+};
+const isWall = (t: Triangle) => t.n[2] === 0;
+/** The middle of a triangle's corners on the plan. */
+const planMid = (t: Triangle) => [
+  (t.corners[0].x + t.corners[1].x + t.corners[2].x) / 3,
+  (t.corners[0].y + t.corners[1].y + t.corners[2].y) / 3
+];
+
 /** The square with a square hole, outer and hole in opposite orientations as classifyRings gives. */
 const holed = () => [[sq(0, 0, 100), sq(25, 25, 50).reverse()]];
 
@@ -79,72 +106,82 @@ describe('meshFeatures', () => {
     expect([...zs].sort((a, b) => a - b)).toEqual([30, 123]);
   });
 
-  it('wall normals are horizontal unit vectors pointing out; roof normals point up', () => {
-    const [p] = meshFeatures([feature('a', [[sq(0, 0, 100)]])]);
-    const vs = vertices(p);
-    const walls = vs.filter((v) => v.n[2] === 0);
-    const roof = vs.filter((v) => v.n[2] !== 0);
-    expect(walls).toHaveLength(16);
-    expect(roof).toHaveLength(4);
-    for (const v of walls)
-      expect(Math.abs(Math.hypot(v.n[0], v.n[1]) - 127)).toBeLessThanOrEqual(2);
-    // The wall along y = 0 is the north edge (y runs south): its normal points north.
-    const northWall = walls.filter((v) => v.n[1] < 0);
-    expect(northWall).toHaveLength(4);
-    for (const v of northWall) {
-      expect(v.y).toBe(0);
-      expect(v.n).toEqual([0, -127, 0]);
+  it('leaves bytes 8 to 10 of every tile vertex zero: the shader derives each normal', async () => {
+    const features = [
+      feature('a', [[sq(0, 0, 100)]]),
+      feature('b', holed(), 12, 3),
+      feature('c', [[sq(0, 0, 100).reverse()]], 30)
+    ];
+    const parts = [...meshFeatures(features), ...meshTile(await fixtureTile(ref), ref).parts];
+    for (const p of parts) {
+      for (let o = 0; o < p.vertices.byteLength; o += STRIDE)
+        expect([8, 9, 10].map((b) => read(p).getUint8(o + b))).toEqual([0, 0, 0]);
     }
-    for (const v of roof) {
-      expect(v.z).toBe(120);
-      expect(v.n).toEqual([0, 0, 127]);
+  });
+
+  it('winds each wall horizontal and outward, each roof up', () => {
+    const [p] = meshFeatures([feature('a', [[sq(0, 0, 100)]])]);
+    const ts = triangles(p);
+    const walls = ts.filter(isWall);
+    const roof = ts.filter((t) => !isWall(t));
+    expect(walls).toHaveLength(8);
+    expect(roof).toHaveLength(2);
+    for (const t of walls) expect(Math.hypot(t.n[0], t.n[1])).toBeCloseTo(1, 9);
+    // The wall along y = 0 is the north edge (y runs south): it faces north.
+    const northWall = walls.filter((t) => t.n[1] < 0);
+    expect(northWall).toHaveLength(2);
+    for (const t of northWall) {
+      expect(t.corners.map((v) => v.y)).toEqual([0, 0, 0]);
+      expect(t.n).toEqual([0, -1, 0]);
+    }
+    for (const t of roof) {
+      expect(t.corners.map((v) => v.z)).toEqual([120, 120, 120]);
+      expect(t.n).toEqual([0, 0, 1]);
     }
   });
 
   it("a hole's walls face into the hole", () => {
     const [p] = meshFeatures([feature('a', holed())]);
-    const inner = vertices(p).filter(
-      (v) => v.n[2] === 0 && v.x >= 25 && v.x <= 75 && v.y >= 25 && v.y <= 75
-    );
-    expect(inner).toHaveLength(16);
-    for (const v of inner) {
+    const inner = triangles(p).filter((t) => {
+      const [x, y] = planMid(t);
+      return isWall(t) && x >= 25 && x <= 75 && y >= 25 && y <= 75;
+    });
+    expect(inner).toHaveLength(8);
+    for (const t of inner) {
+      const [x, y] = planMid(t);
       // Away from the solid ring, towards the hole's centre (50, 50).
-      expect((50 - v.x) * v.n[0] + (50 - v.y) * v.n[1]).toBeGreaterThan(0);
+      expect((50 - x) * t.n[0] + (50 - y) * t.n[1]).toBeGreaterThan(0);
     }
   });
 
   it('every triangle faces outward (front-face winding the layer culls with)', () => {
     for (const polygons of [[[sq(0, 0, 100)]], holed(), [[sq(0, 0, 100).reverse()]]]) {
       const [p] = meshFeatures([feature('a', polygons, 12, 3)]);
-      const vs = vertices(p);
-      expect(p.indices.length).toBeGreaterThan(0);
-      for (let t = 0; t < p.indices.length; t += 3) {
-        const [a, b, c] = [vs[p.indices[t]], vs[p.indices[t + 1]], vs[p.indices[t + 2]]];
-        const u = [b.x - a.x, b.y - a.y, b.z - a.z];
-        const w = [c.x - a.x, c.y - a.y, c.z - a.z];
-        const cross = [
-          u[1] * w[2] - u[2] * w[1],
-          u[2] * w[0] - u[0] * w[2],
-          u[0] * w[1] - u[1] * w[0]
-        ];
-        for (const v of [a, b, c]) {
-          expect(cross[0] * v.n[0] + cross[1] * v.n[1] + cross[2] * v.n[2]).toBeGreaterThan(0);
+      const ts = triangles(p);
+      expect(ts.length).toBeGreaterThan(0);
+      for (const t of ts) {
+        if (!isWall(t)) {
+          expect(t.n).toEqual([0, 0, 1]);
+          continue;
         }
+        const [x, y] = planMid(t);
+        const inHole = x >= 25 && x <= 75 && y >= 25 && y <= 75;
+        // Outer walls face away from the square's centre; a hole's walls face towards it.
+        const away = (x - 50) * t.n[0] + (y - 50) * t.n[1];
+        expect(inHole ? -away : away).toBeGreaterThan(0);
       }
     }
   });
 
   it('writes the vertical-gradient factor: walls from base to top, roofs 1', () => {
     const [p] = meshFeatures([feature('a', [[sq(0, 0, 100)]], 37.5, 0)]);
-    const vs = vertices(p);
+    const ts = triangles(p);
+    const wallCorners = ts.filter(isWall).flatMap((t) => t.corners);
+    const roofCorners = ts.filter((t) => !isWall(t)).flatMap((t) => t.corners);
     // sqrt(37.5 / 150) = 0.5: wall base 0, wall top 0.5, roof 1.
-    expect(new Set(vs.filter((v) => v.n[2] === 0 && v.z === 0).map((v) => v.g))).toEqual(
-      new Set([0])
-    );
-    expect(new Set(vs.filter((v) => v.n[2] === 0 && v.z === 375).map((v) => v.g))).toEqual(
-      new Set([128])
-    );
-    expect(new Set(vs.filter((v) => v.n[2] !== 0).map((v) => v.g))).toEqual(new Set([255]));
+    expect(new Set(wallCorners.filter((v) => v.z === 0).map((v) => v.g))).toEqual(new Set([0]));
+    expect(new Set(wallCorners.filter((v) => v.z === 375).map((v) => v.g))).toEqual(new Set([128]));
+    expect(new Set(roofCorners.map((v) => v.g))).toEqual(new Set([255]));
   });
 
   it('splits lots into parts of at most maxLotsPerPart; no lot spans two parts', () => {

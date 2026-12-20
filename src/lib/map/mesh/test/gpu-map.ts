@@ -64,6 +64,8 @@ export async function mountMeshMap(o: {
   withMesh?: boolean;
   withReference?: boolean;
   runtime?: LotRuntime;
+  /** Multisampled, as the page draws below a device pixel ratio of 2. */
+  antialias?: boolean;
   /** More layer options (onSimProgramError, ...). */
   layerOptions?: Partial<MeshLotsOptions>;
 }): Promise<MeshMap> {
@@ -102,7 +104,7 @@ export async function mountMeshMap(o: {
     interactive: false,
     attributionControl: false,
     fadeDuration: 0,
-    canvasContextAttributes: { preserveDrawingBuffer: true, antialias: false }
+    canvasContextAttributes: { preserveDrawingBuffer: true, antialias: o.antialias ?? false }
   });
   await new Promise<void>((r) => map.once('load', () => r()));
 

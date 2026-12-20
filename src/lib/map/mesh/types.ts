@@ -3,7 +3,10 @@ import type { CellFrame } from './sim-frame';
 
 import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '../../data/mesh-tile';
 
-/** Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; int8×3 normal; uint8 gradient. */
+/**
+ * Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; bytes 8 to 10 unread (the shader
+ * derives each face's normal; the buildings path leaves them zero); uint8 gradient.
+ */
 export const STRIDE = MESH_VERTEX_BYTES;
 export { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART };
 /** Texels per row: the state texture and the lot lookup textures. */

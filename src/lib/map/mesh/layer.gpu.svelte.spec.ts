@@ -2,13 +2,16 @@
 // real module worker meshing its tiles. Each test probes the pixel at fixture parcel 3512014's
 // label point (a 60 m tower in 8 stacked boxes, nothing standing north of it).
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tileUnitMetres } from '$lib/data/mesh-grid';
+import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { TOKENS } from '../palette';
 import type { CameraFrame, HideEntry, Theme } from '../types';
 import { createLotRuntime, type ModelId } from './lot-control';
 import { MeshLotsLayer } from './layer';
+import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
 import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
-import type { FromWorker, ToWorker } from './types';
+import { STRIDE, type FromWorker, type TileMeshData, type ToWorker } from './types';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
@@ -686,5 +689,370 @@ describe('MeshLotsLayer on the GPU', () => {
     m.map.addLayer(layer);
     await frame();
     expect(calls).toEqual([1, 0, 1]);
+  });
+});
+
+// ---- face lighting: each face is lit by its own outward normal ----
+
+/** z16, pitched and turned so two walls of the tower's lowest box face the camera. */
+const TURNED: CameraFrame = { center: AT, zoom: 16, pitch: 60, bearing: 30 };
+/** Below this |n.z| the lighting takes a face for a wall and applies the vertical gradient. */
+const WALL_Z = WALL_NORMAL_Z;
+
+type Corner = { x: number; y: number; zM: number; gradient: number };
+/** One triangle of LOT as the worker sent it: tile units in x, y; metres in z. */
+interface Face {
+  corners: [Corner, Corner, Corner];
+  tile: TileMeshData;
+}
+/** Where a point of a face lands on the canvas, and how far inside the face that pixel is. */
+interface Probe {
+  at: [number, number];
+  zM: number;
+  /** The probed pixel's centre, CSS px. */
+  px: [number, number];
+  /** Its distance inside the face's screen triangle, px (negative: outside). */
+  margin: number;
+  /** The face's screen area, px²; positive when it faces the camera. */
+  area: number;
+}
+
+/** A real module worker whose tile replies the test reads too. */
+function capturingWorker(): { createWorker: () => Worker; tiles: TileMeshData[] } {
+  const tiles: TileMeshData[] = [];
+  return {
+    tiles,
+    createWorker: () => {
+      const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.addEventListener('message', (e: MessageEvent<FromWorker>) => {
+        if (e.data.type === 'tile' && e.data.mesh) tiles.push(e.data.mesh);
+      });
+      return worker;
+    }
+  };
+}
+
+function tileOf([lng, lat]: [number, number], z: number): { x: number; y: number } {
+  const n = 2 ** z;
+  const r = (lat * Math.PI) / 180;
+  return {
+    x: Math.floor(((lng + 180) / 360) * n),
+    y: Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)
+  };
+}
+
+function tilePointLngLat(t: TileMeshData, x: number, y: number): [number, number] {
+  const n = 2 ** t.z;
+  const lng = ((t.x + x / t.extent) / n) * 360 - 180;
+  const lat =
+    (Math.atan(Math.sinh(Math.PI * (1 - (2 * (t.y + y / t.extent)) / n))) * 180) / Math.PI;
+  return [lng, lat];
+}
+
+/** Every triangle of LOT in the last z15 tile holding AT that the worker sent. */
+function lotFaces(tiles: TileMeshData[]): Face[] {
+  const ref = tileOf(AT, 15);
+  const tile = [...tiles].reverse().find((t) => t.z === 15 && t.x === ref.x && t.y === ref.y);
+  if (!tile) throw new Error('no z15 tile holding the lot arrived');
+  const faces: Face[] = [];
+  for (const part of tile.parts) {
+    const local = part.lots.findIndex((l) => l.parcelId === LOT);
+    if (local < 0) continue;
+    const dv = new DataView(part.vertices);
+    const corner = (i: number): Corner => ({
+      x: dv.getInt16(i * STRIDE, true),
+      y: dv.getInt16(i * STRIDE + 2, true),
+      zM: dv.getUint16(i * STRIDE + 4, true) / 10,
+      gradient: dv.getUint8(i * STRIDE + 11) / 255
+    });
+    for (let t = 0; t < part.indices.length; t += 3) {
+      const [a, b, c] = [part.indices[t], part.indices[t + 1], part.indices[t + 2]];
+      if (dv.getUint16(a * STRIDE + 6, true) !== local) continue;
+      faces.push({ corners: [corner(a), corner(b), corner(c)], tile });
+    }
+  }
+  expect(faces.length).toBeGreaterThan(0);
+  return faces;
+}
+
+/** The face with every corner at most `clipM` up, as a clip or a clear draws it. */
+const clipped = (f: Face, clipM: number): Face => ({
+  ...f,
+  corners: f.corners.map((c) => ({ ...c, zM: Math.min(c.zM, clipM) })) as Face['corners']
+});
+
+/** The outward unit normal from the winding, in (x east, y south, z up) metres; null if flat. */
+function normalOf(f: Face): Vec3 | null {
+  const u = tileUnitMetres(f.tile.z, f.tile.y, f.tile.extent);
+  const [a, b, c] = f.corners.map((k) => [k.x * u, k.y * u, k.zM]);
+  const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const g = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]];
+  const len = Math.hypot(n[0], n[1], n[2]);
+  return len < 1e-9 ? null : [n[0] / len, n[1] / len, n[2] / len];
+}
+
+const clamp01 = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+
+/** fill-extrusion's shading of `color` at a corner with this normal and gradient (0–1). */
+function litCorner(color: Vec3, n: Vec3, gradient: number, bearing: number): Vec3 {
+  const { dir, intensity } = lightUniform(undefined, bearing);
+  const lum = color[0] * 0.2126 + color[1] * 0.7152 + color[2] * 0.0722;
+  const facing = clamp01(-n[0] * dir[0] - n[1] * dir[1] + n[2] * dir[2]);
+  let directional = 1 - intensity + (Math.max(1 - lum + intensity, 1) - (1 - intensity)) * facing;
+  if (Math.abs(n[2]) < WALL_Z) {
+    directional *= clamp01(gradient, 0.7 + (0.98 - 0.7) * (1 - intensity), 1);
+  }
+  return color.map((v) => clamp01((v + 0.03) * directional)) as Vec3;
+}
+
+/** The colour at barycentric weights `w` of a face: its corners' colours so weighted (0–255). */
+function expectedAt(f: Face, color: Vec3, bearing: number, w = [1 / 3, 1 / 3, 1 / 3]): Rgb {
+  const n = normalOf(f);
+  if (!n) throw new Error('a flat face has no colour');
+  const out: Vec3 = [0, 0, 0];
+  f.corners.forEach((c, i) => {
+    const lit = litCorner(color, n, c.gradient, bearing);
+    for (let k = 0; k < 3; k++) out[k] += lit[k] * w[i];
+  });
+  return to255(out);
+}
+
+/** The point at barycentric weights `w` of a face, where it lands, and how far inside. */
+function probeOf(m: MeshMap, f: Face, w = [1 / 3, 1 / 3, 1 / 3]): Probe {
+  const [a, b, c] = f.corners;
+  const x = a.x * w[0] + b.x * w[1] + c.x * w[2];
+  const y = a.y * w[0] + b.y * w[1] + c.y * w[2];
+  const zM = a.zM * w[0] + b.zM * w[1] + c.zM * w[2];
+  const at = tilePointLngLat(f.tile, x, y);
+  const s = f.corners.map((k) => m.screen(tilePointLngLat(f.tile, k.x, k.y), k.zM));
+  const [sx, sy] = m.screen(at, zM);
+  const px: [number, number] = [Math.floor(sx) + 0.5, Math.floor(sy) + 0.5];
+  // Screen y runs down as tile y does, so a face wound outward has a positive area.
+  const cross = (p: number[], q: number[], r: number[]) =>
+    (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const area = cross(s[0], s[1], s[2]) / 2;
+  let margin = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const p = s[i];
+    const q = s[(i + 1) % 3];
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    margin = Math.min(margin, (Math.sign(area) * cross(p, q, px)) / (len || 1));
+  }
+  return { at, zM, px, margin, area };
+}
+
+/** Faces facing the camera whose centroid pixel lies inside them and picks as LOT. */
+function seen(m: MeshMap, faces: Face[], minMargin: number, pick = true) {
+  return faces
+    .map((face) => ({ face, probe: probeOf(m, face) }))
+    .filter(({ probe }) => probe.area > 0 && probe.margin >= minMargin)
+    .filter(({ probe }) => !pick || lotOf(m, probe.px) === LOT)
+    .sort((p, q) => q.probe.area - p.probe.area);
+}
+const lotOf = (m: MeshMap, [x, y]: [number, number]) => {
+  const hit = m.layer!.pick(x, y);
+  return hit?.kind === 'lot' ? hit.parcelId : null;
+};
+const isWall = (f: Face) => Math.abs(normalOf(f)?.[2] ?? 1) < WALL_Z;
+const isRoof = (f: Face) => (normalOf(f)?.[2] ?? 0) > 0.99;
+const lowest = (faces: Face[]) => Math.min(...faces.flatMap((f) => f.corners.map((c) => c.zM)));
+const brightness = (c: Rgb) => c[0] + c[1] + c[2];
+
+describe('MeshLotsLayer face lighting', () => {
+  it('the linked tile programs read no normal; the model programs do', () => {
+    const gl = document.createElement('canvas').getContext('webgl2')!;
+    const link = (defines: string[]) => {
+      const program = gl.createProgram()!;
+      for (const [type, source] of [
+        [gl.VERTEX_SHADER, VERTEX_SHADER],
+        [gl.FRAGMENT_SHADER, FRAGMENT_SHADER]
+      ] as const) {
+        const shader = gl.createShader(type)!;
+        gl.shaderSource(shader, withDefines(source, defines));
+        gl.compileShader(shader);
+        gl.attachShader(program, shader);
+      }
+      gl.linkProgram(program);
+      expect(gl.getProgramParameter(program, gl.LINK_STATUS), gl.getProgramInfoLog(program)!).toBe(
+        true
+      );
+      return program;
+    };
+    for (const defines of [[], ['PICK']])
+      expect(gl.getAttribLocation(link(defines), 'a_normal')).toBe(-1);
+    for (const defines of [['MODEL'], ['MODEL', 'PICK']])
+      expect(gl.getAttribLocation(link(defines), 'a_normal')).toBe(ATTR.normal);
+  });
+
+  for (const antialias of [false, true]) {
+    it(`lights a roof and two walls as the vertex normals did${antialias ? ' (MSAA)' : ''}`, async () => {
+      const cap = capturingWorker();
+      const m = await mount({
+        camera: TURNED,
+        antialias,
+        layerOptions: { createWorker: cap.createWorker }
+      });
+      const faces = lotFaces(cap.tiles);
+      const existing = meshLook('light').existing;
+      // The tower's faces are a few px at z16: a pixel a px inside a face is taken as on it.
+      const [roof] = seen(m, faces.filter(isRoof), 1);
+      const walls = seen(m, faces.filter(isWall), 1).map((s) => ({
+        ...s,
+        expected: expectedAt(s.face, existing, TURNED.bearing)
+      }));
+      walls.sort((p, q) => brightness(q.expected) - brightness(p.expected));
+      const lit = walls[0];
+      const shaded = walls[walls.length - 1];
+      expect(roof, 'a visible roof').toBeDefined();
+      expect(brightness(lit.expected) - brightness(shaded.expected)).toBeGreaterThan(15);
+      const FACE_CONTROLS: [Probe, Rgb][] = [
+        [roof.probe, expectedAt(roof.face, existing, TURNED.bearing)],
+        [lit.probe, lit.expected],
+        [shaded.probe, shaded.expected]
+      ];
+      for (const [p, before] of FACE_CONTROLS) {
+        const px = m.pixelAt(p.at, p.zM);
+        expect(diff(px, before), `${px} vs ${before} at ${p.px}`).toBeLessThanOrEqual(2);
+      }
+    });
+  }
+
+  it("the two triangles of one wall shade alike across the wall's diagonal", async () => {
+    const cap = capturingWorker();
+    const m = await mount({ camera: TURNED, layerOptions: { createWorker: cap.createWorker } });
+    const faces = lotFaces(cap.tiles);
+    const existing = meshLook('light').existing;
+    const base = lowest(faces);
+    const [wall] = seen(
+      m,
+      faces.filter((f) => isWall(f) && lowest([f]) === base),
+      2
+    );
+    expect(wall, 'a visible wall').toBeDefined();
+    // The wall's quad: its two ends on the ground plan, its base and its top.
+    const f = wall.face;
+    const ends = f.corners.filter(
+      (c, i) => f.corners.findIndex((d) => d.x === c.x && d.y === c.y) === i
+    );
+    expect(ends).toHaveLength(2);
+    const zs = f.corners.map((c) => c.zM);
+    const [lo, hi] = [Math.min(...zs), Math.max(...zs)];
+    const gradientAt = (zM: number) => f.corners.find((c) => c.zM === zM)!.gradient;
+    // Half way up, a quarter and three quarters along: either diagonal puts them in different
+    // triangles. Their colour is the base's and the top's colours half and half.
+    const quad = (along: number): Face => {
+      const x = ends[0].x + (ends[1].x - ends[0].x) * along;
+      const y = ends[0].y + (ends[1].y - ends[0].y) * along;
+      const c = (zM: number) => ({ x, y, zM, gradient: gradientAt(zM) });
+      return { tile: f.tile, corners: [c(lo), c(hi), c(hi)] };
+    };
+    const shades = [0.25, 0.75].map((along) => {
+      const point = quad(along);
+      const p = probeOf(m, point, [0.5, 0.5, 0]);
+      const bottom = litCorner(existing, normalOf(f)!, gradientAt(lo), TURNED.bearing);
+      const topLit = litCorner(existing, normalOf(f)!, gradientAt(hi), TURNED.bearing);
+      return {
+        px: m.pixelAt(p.at, p.zM),
+        expected: to255(bottom.map((v, k) => (v + topLit[k]) / 2) as Vec3)
+      };
+    });
+    for (const s of shades) expect(diff(s.px, s.expected), `${s.px}`).toBeLessThanOrEqual(2);
+    expect(diff(shades[0].px, shades[1].px)).toBeLessThanOrEqual(1);
+  });
+
+  it('a wall seen nearly edge-on at zoom 18 keeps its wall colour', async () => {
+    const cap = capturingWorker();
+    const m = await mount({ camera: TURNED, layerOptions: { createWorker: cap.createWorker } });
+    const faces = lotFaces(cap.tiles);
+    const existing = meshLook('light').existing;
+    const base = lowest(faces);
+    const walls = faces.filter((f) => isWall(f) && lowest([f]) === base);
+    const lengthOf = (f: Face) => {
+      const xs = f.corners.map((c) => c.x);
+      const ys = f.corners.map((c) => c.y);
+      return Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    };
+    walls.sort((p, q) => lengthOf(q) - lengthOf(p));
+    let GRAZING_CONTROLS: [Probe, Rgb][] = [];
+    for (const wall of walls) {
+      const n = normalOf(wall)!;
+      for (const sense of [1, -1]) {
+        // Looking along the wall, turned 4° towards its face so it stays a front face.
+        const turn = (4 * Math.PI) / 180;
+        const along = [-n[1] * sense, n[0] * sense];
+        const view = [
+          along[0] * Math.cos(turn) - n[0] * Math.sin(turn),
+          along[1] * Math.cos(turn) - n[1] * Math.sin(turn)
+        ];
+        const bearing = (Math.atan2(view[0], -view[1]) * 180) / Math.PI;
+        const cs = wall.corners;
+        const mid = tilePointLngLat(
+          wall.tile,
+          (Math.min(...cs.map((c) => c.x)) + Math.max(...cs.map((c) => c.x))) / 2,
+          (Math.min(...cs.map((c) => c.y)) + Math.max(...cs.map((c) => c.y))) / 2
+        );
+        m.map.jumpTo({ center: mid, zoom: 18, pitch: 80, bearing });
+        await m.settle();
+        const [hit] = seen(m, [wall], 1);
+        if (hit) {
+          GRAZING_CONTROLS = [[hit.probe, expectedAt(wall, existing, bearing)]];
+          break;
+        }
+      }
+      if (GRAZING_CONTROLS.length > 0) break;
+    }
+    expect(GRAZING_CONTROLS, 'a wall seen edge-on').toHaveLength(1);
+    for (const [p, before] of GRAZING_CONTROLS) {
+      const px = m.pixelAt(p.at, p.zM);
+      expect(diff(px, before), `${px} vs ${before} at ${p.px}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('a cleared and a clipped lot keep their colours', async () => {
+    const cap = capturingWorker();
+    const m = await mount({ camera: TOP, layerOptions: { createWorker: cap.createWorker } });
+    const faces = lotFaces(cap.tiles);
+    const look = meshLook('light');
+    m.runtime.control.sim.set(LOT, { view: 'cleared' });
+    await m.settle();
+    // A cleared lot never picks: its flattened roofs are all that is drawn there.
+    const [flat] = seen(
+      m,
+      faces.filter(isRoof).map((f) => clipped(f, 0)),
+      2,
+      false
+    );
+    expect(flat, 'a flattened roof').toBeDefined();
+    const FLATTENED_CONTROLS: [Probe, Rgb][] = [
+      [flat.probe, expectedAt(flat.face, look.replaced, TOP.bearing)]
+    ];
+    const px = m.pixelAt(flat.probe.at, flat.probe.zM);
+    expect(diff(px, FLATTENED_CONTROLS[0][1]), `cleared ${px}`).toBeLessThanOrEqual(2);
+
+    m.runtime.control.sim.reset(LOT);
+    m.runtime.control.sim.set(LOT, { clipM: 2 });
+    // z18, so the 2 m left of a wall spans several px.
+    m.map.jumpTo({ ...TURNED, zoom: 18 });
+    await m.settle();
+    // What is left of the walls that stand on the ground, and the roofs, all now 2 m up.
+    const base = lowest(faces);
+    const low = faces.filter((f) => isWall(f) && lowest([f]) === base).map((f) => clipped(f, 2));
+    const [wall] = seen(m, low, 1);
+    const [roof] = seen(
+      m,
+      faces.filter(isRoof).map((f) => clipped(f, 2)),
+      2
+    );
+    expect(wall, 'a clipped wall').toBeDefined();
+    expect(roof, 'the clipped roof').toBeDefined();
+    FLATTENED_CONTROLS.push(
+      [wall.probe, expectedAt(wall.face, look.existing, TURNED.bearing)],
+      [roof.probe, expectedAt(roof.face, look.existing, TURNED.bearing)]
+    );
+    for (const [p, before] of FLATTENED_CONTROLS.slice(1)) {
+      const px = m.pixelAt(p.at, p.zM);
+      expect(diff(px, before), `clipped ${px} vs ${before} at ${p.px}`).toBeLessThanOrEqual(2);
+    }
   });
 });

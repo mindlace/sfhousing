@@ -7,6 +7,7 @@ import type {
   LightSpecification,
   Map as MapLibreMap
 } from 'maplibre-gl';
+import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
@@ -656,6 +657,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       if (!t || t.parts.length === 0) continue;
       gl.uniformMatrix4fv(tile.u.u_matrix, false, this.#matrix(input, t));
       gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
+      gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, t.extent));
       for (const p of t.parts) {
         gl.activeTexture(gl.TEXTURE0 + UNIT.lookup);
         gl.bindTexture(gl.TEXTURE_2D, p.lookup);
@@ -1329,8 +1331,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.vertexAttribPointer(ATTR.z, 1, gl.UNSIGNED_SHORT, false, STRIDE, 4);
     gl.enableVertexAttribArray(ATTR.lot);
     gl.vertexAttribIPointer(ATTR.lot, 1, gl.UNSIGNED_SHORT, STRIDE, 6);
-    gl.enableVertexAttribArray(ATTR.normal);
-    gl.vertexAttribPointer(ATTR.normal, 3, gl.BYTE, true, STRIDE, 8);
+    // Bytes 8 to 10 are not read: the fragments derive each face's normal.
     gl.enableVertexAttribArray(ATTR.gradient);
     gl.vertexAttribPointer(ATTR.gradient, 1, gl.UNSIGNED_BYTE, true, STRIDE, 11);
     const ibo = gl.createBuffer()!;

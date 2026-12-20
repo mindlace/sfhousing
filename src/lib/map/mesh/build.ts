@@ -35,15 +35,27 @@ export interface VertexSink {
   readonly n: number;
 }
 
-/** Growable vertex buffer in the 12-byte tile vertex layout. */
+/**
+ * Growable vertex buffer in the 12-byte tile vertex layout. Bytes 8 to 10 stay zero: the tile
+ * shader derives each face's normal from its corners, so the normal given is not stored.
+ */
 class Writer implements VertexSink {
   buf = new ArrayBuffer(1024 * STRIDE);
   dv = new DataView(this.buf);
   n = 0;
   idx: number[] = [];
 
-  /** Appends a vertex; normal components in −1…1, gradient factor clamped to 0…1. */
-  v(x: number, y: number, zM: number, nx: number, ny: number, nz: number, lot: number, g: number) {
+  /** Appends a vertex; gradient factor clamped to 0…1. */
+  v(
+    x: number,
+    y: number,
+    zM: number,
+    _nx: number,
+    _ny: number,
+    _nz: number,
+    lot: number,
+    g: number
+  ) {
     if ((this.n + 1) * STRIDE > this.buf.byteLength) {
       const next = new ArrayBuffer(this.buf.byteLength * 2);
       new Uint8Array(next).set(new Uint8Array(this.buf));
@@ -56,9 +68,6 @@ class Writer implements VertexSink {
     dv.setInt16(o + 2, Math.round(y), true);
     dv.setUint16(o + 4, Math.max(0, Math.min(65535, Math.round(zM * 10))), true);
     dv.setUint16(o + 6, lot, true);
-    dv.setInt8(o + 8, Math.round(nx * 127));
-    dv.setInt8(o + 9, Math.round(ny * 127));
-    dv.setInt8(o + 10, Math.round(nz * 127));
     dv.setUint8(o + 11, Math.round(Math.max(0, Math.min(1, g)) * 255));
     return this.n++;
   }

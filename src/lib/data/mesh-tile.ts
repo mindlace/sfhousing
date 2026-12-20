@@ -10,6 +10,12 @@ export { DEFAULT_HEIGHT_M, GRID_EXTENT, GRID_SIZE, gridTileOf, lngLatToGrid } fr
 export const MESH_TILE_VERSION = 1;
 /** Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 part-local lot; int8×3 normal; uint8 gradient. */
 export const MESH_VERTEX_BYTES = 12;
+/**
+ * Below this |n.z| a face is a wall and its lighting takes the vertical gradient. The tile shader
+ * derives each normal from the face's corners, whose decimetre z and whole-unit x, y leave a
+ * wall's n.z a little off 0; no roof the solids make is that steep.
+ */
+export const WALL_NORMAL_Z = 0.1;
 export const MESH_TILE_MIN_Z = 14;
 export const MESH_TILE_MAX_Z = 15;
 /**
