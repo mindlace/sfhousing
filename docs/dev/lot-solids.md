@@ -184,7 +184,7 @@ z14 tiles=52 triangles=10551376 vertices=7381133 stored=27248138 median=380865 p
 z15 tiles=167 triangles=10551376 vertices=7381133 stored=27389445 median=166138 p90=338522 max=556665 bytes/triangle=2.60 (lots=0.69 x=0.42 y=0.40 z=0.18 gradient=0.12 indices=0.73) decode p50=3.99ms p95=8.78ms max=10.20ms
 ```
 
-The page's decode, which adds the vertex build, is in [map-perf.md](map-perf.md) (measured on `a46b6e93`).
+The page's decode, which adds the vertex build, is in [map-perf.md](map-perf.md) (measured on `ebbec61e`).
 
 **Model.** The model did not move against main's published `2026-12-04-fd00b53d`: every decoded dump, `projects.json`, `calibration.json`, `car-zones.json` and the `buildings.pmtiles` bytes are equal; only the deflated sizes of `options`, `policy` and `scenario` differ.
 
