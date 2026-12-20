@@ -496,4 +496,20 @@ describe('a box with a fold-back', () => {
     expect(pieces[0].fallback).toBeNull();
     expect(solidEdgeUse(pieces[0].mesh).open).toBe(0);
   });
+
+  it('counts no ring that snaps to under three corners, and keeps its corners in the box centre', () => {
+    // two corners there and back: dropped as before, not a cleaned ring
+    const sliver: Pt[] = [
+      [X0 + 10, Y0 + 5],
+      [X0 + 10, Y0 + 5],
+      [X0 + 60, Y0 + 9],
+      [X0 + 10, Y0 + 5]
+    ];
+    const speck = row('b10', 0, 'base', null, {
+      polygons: [toLngLat(rect(0, 0, 40, 30)), toLngLat([sliver])]
+    });
+    const { pieces, ringsCleaned } = assemblePiecesCounting([speck], lots);
+    expect(ringsCleaned).toBe(0);
+    expect(pieces[0].boxes[0]).toMatchObject({ cx: X0 + 30, cy: Y0 + 15 });
+  });
 });

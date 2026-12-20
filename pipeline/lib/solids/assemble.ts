@@ -146,16 +146,23 @@ function cleanRingCounting(ring: readonly Pt[]): { ring: Pt[]; foldBacks: number
 export const cleanRing = (ring: readonly Pt[]): Pt[] => cleanRingCounting(ring).ring;
 
 /**
- * A ring on the grid: corners rounded, then cleaned (`cleanRingCounting`); `cleaned` when a
- * fold-back was taken off.
+ * A ring on the grid: corners rounded, consecutive repeats (the closing one too) dropped; a ring
+ * left with three corners or more is then cleaned (`cleanRingCounting`), `cleaned` when a
+ * fold-back was taken off. One left with fewer is dropped by the caller either way, its corners
+ * kept for the box's centre as they were.
  */
 function snapRing(ring: Pt[]): { ring: Pt[]; cleaned: boolean } {
-  const rounded = ring.map(([lng, lat]): Pt => {
+  const out: Pt[] = [];
+  for (const [lng, lat] of ring) {
     const [gx, gy] = lngLatToGrid(lng, lat);
-    return [Math.round(gx), Math.round(gy)];
-  });
-  const { ring: out, foldBacks } = cleanRingCounting(rounded);
-  return { ring: out, cleaned: foldBacks > 0 };
+    const p: Pt = [Math.round(gx), Math.round(gy)];
+    const last = out[out.length - 1];
+    if (!last || !samePoint(last, p)) out.push(p);
+  }
+  while (out.length > 1 && samePoint(out[0], out[out.length - 1])) out.pop();
+  if (out.length < 3) return { ring: out, cleaned: false };
+  const { ring: cleaned, foldBacks } = cleanRingCounting(out);
+  return { ring: cleaned, cleaned: foldBacks > 0 };
 }
 
 type Bbox = [number, number, number, number];
