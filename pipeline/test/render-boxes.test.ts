@@ -12,6 +12,7 @@ import { build } from '../steps/build';
 import {
   BUILDING_ROOFS_PARQUET,
   RENDER_PIECES_PARQUET,
+  loadRenderBoxes,
   writeRenderBoxes
 } from '../steps/render-boxes';
 import { MINI, openMiniDuck } from './helpers';
@@ -200,6 +201,16 @@ describe('render boxes', () => {
     expect(pier).toEqual([{ k: 0 }]);
   });
 
+  it('low_export keeps its rows after the split into 77_low_export.sql', async () => {
+    // The fingerprint of low_export when 76_render_boxes.sql still wrote it (before the split).
+    const [r] = await db.all<{ h: string; n: number }>(
+      `SELECT md5(string_agg(concat_ws('|', parcel_id, bid, k, height_m, base_m, hs, geojson4326),
+              ';' ORDER BY parcel_id NULLS LAST, bid, k)) AS h, count(*)::INTEGER AS n
+       FROM low_export`
+    );
+    expect(r).toEqual({ h: '7019c006859c62d813bef14bad3e04f7', n: 21 });
+  });
+
   it('derived files', async () => {
     const [roofs] = await db.all<{ n: number }>(
       `SELECT count(*)::INTEGER AS n FROM read_parquet('${join(derivedDir, BUILDING_ROOFS_PARQUET)}')`
@@ -270,6 +281,24 @@ describe('render boxes without the artifact or with a parts fallback', () => {
       "SELECT k FROM low_export WHERE bid = 'b14' ORDER BY k"
     );
     expect(low.map((r) => r.k)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+});
+
+describe('the render boxes on the SQL through 50_clip.sql', () => {
+  let db: Duck;
+  beforeAll(async () => {
+    db = await openMiniDuck();
+    await runSql(db, '50_clip.sql');
+  });
+  afterAll(() => db?.close());
+
+  it('loadRenderBoxes needs no export and leaves low_export to 77_low_export.sql', async () => {
+    await loadRenderBoxes(db, files()!);
+    const names = await tables(db);
+    for (const t of ['bx_boxes', 'bx_roofs', 'render_boxes', 'render_pieces', 'render_export'])
+      expect(names).toContain(t);
+    expect(names).not.toContain('buildings_export');
+    expect(names).not.toContain('low_export');
   });
 });
 

@@ -66,6 +66,7 @@ export const PATHS: readonly string[] = [
   'src/lib/sim/world/months.ts',
   'src/lib/sim/world/rules/funding.ts',
   'src/lib/sim/world/rules/rng.ts',
+  'src/lib/solids',
   'src/lib/transit'
 ];
 /** Inputs, outputs and tests under `pipeline`, not code that shapes the data: not in the code hash. */

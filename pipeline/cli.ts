@@ -13,6 +13,7 @@ import {
 import { boxesCommand } from './steps/boxes';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
+import { solidsReusing } from './steps/solids-reuse';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -125,6 +126,21 @@ const steps: Record<string, { help: string; run: Step }> = {
       return boxesReusing({
         ...cmd,
         indexDir: fixture ? null : sharedCache().boxesIndex,
+        force: args.flags.force === true
+      });
+    }
+  },
+  solids: {
+    help: 'mesh every building on each lot from the locked building boxes and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture]',
+    run: async (args) => {
+      const fixture = args.flags.fixture === true;
+      return solidsReusing({
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : LOCK,
+        rawDir: fixture ? join(MINI, 'raw') : raw(),
+        byName: fixture,
+        repoRoot: ROOT,
+        fixture,
+        indexDir: fixture ? null : sharedCache().solidsIndex,
         force: args.flags.force === true
       });
     }

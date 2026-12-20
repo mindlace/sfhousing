@@ -29,6 +29,7 @@ export default defineConfig({
         'src/lib/sim/world/months.ts',
         'src/lib/sim/world/rules/rng.ts',
         'src/lib/sim/cars/**',
+        'src/lib/solids/**',
         'src/lib/transit/**'
       ],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
