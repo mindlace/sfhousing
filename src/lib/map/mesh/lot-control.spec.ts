@@ -317,4 +317,49 @@ describe('createLotRuntime', () => {
       false
     );
   });
+
+  describe('change listeners (the layer repaints on them)', () => {
+    let stateChanges = 0;
+    let modelChanges = 0;
+    beforeEach(() => {
+      stateChanges = 0;
+      modelChanges = 0;
+      rt.store.onChange = () => stateChanges++;
+      rt.models.onChange = () => modelChanges++;
+      rt.noteCentre('a', CENTRE);
+    });
+
+    it('re-assigning the same model with a new placement reports a model change', () => {
+      rt.control.city.assignModel('a', M, { scale: 1 });
+      modelChanges = 0;
+      rt.control.city.assignModel('a', M, { scale: 3 });
+      expect(modelChanges).toBeGreaterThan(0);
+    });
+
+    it('removeModel reports a state and a model change', () => {
+      rt.control.city.assignModel('a', M);
+      stateChanges = modelChanges = 0;
+      rt.control.city.removeModel('a');
+      expect(stateChanges).toBeGreaterThan(0);
+      expect(modelChanges).toBeGreaterThan(0);
+    });
+
+    it('setModelHidden reports a state change', () => {
+      rt.control.city.assignModel('a', M);
+      stateChanges = 0;
+      rt.control.city.setModelHidden('a', true);
+      expect(stateChanges).toBeGreaterThan(0);
+    });
+
+    it('a sim view reports a state change; a cleared listener is not called', () => {
+      rt.control.sim.set('a', { view: 'cleared' });
+      expect(stateChanges).toBe(1);
+      rt.store.onChange = null;
+      rt.models.onChange = null;
+      rt.control.sim.reset('a');
+      rt.control.city.assignModel('a', M);
+      expect(stateChanges).toBe(1);
+      expect(modelChanges).toBe(0);
+    });
+  });
 });

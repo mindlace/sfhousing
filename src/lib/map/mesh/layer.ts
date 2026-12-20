@@ -471,6 +471,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#tiles = new TileCache<GpuTile>(cacheCapBytes(deviceMemory, opts.coarse));
   }
 
+  readonly #repaint = (): void => this.#map?.triggerRepaint();
+
   onAdd(map: MapLibreMap, gl: WebGL2RenderingContext): void {
     this.#map = map;
     this.#gl = gl;
@@ -485,6 +487,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#listening = map;
     }
     this.#setupGl(gl);
+    // MapLibre draws on request: a lot's state or a model written while the map is idle asks.
+    const { store, models } = this.#opts.runtime;
+    store.onChange = models.onChange = this.#repaint;
     // A layer re-added after a context loss keeps its worker and the tiles it asked for.
     if (this.#worker) return;
     const worker =
@@ -533,6 +538,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#unlisten();
     this.#readd = null;
     this.#opts.runtime.simBuildings.attach(null);
+    this.#opts.runtime.store.onChange = this.#opts.runtime.models.onChange = null;
     this.#worker?.terminate();
     this.#worker = null;
     if (gl) this.#releaseGl(gl);

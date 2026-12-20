@@ -35,7 +35,7 @@ Every building on every page is the mesh layer's: the map's existing buildings, 
 
 ## State
 
-`lot-state.ts`. `LotStateStore` holds two sparse layers per lot, `city` and `sim`, and composes them into one RGBA8 texel per registry index. The texture is `STATE_W` (2048) texels wide; rows double as the registry grows. A write rewrites one texel and marks its row dirty; the layer uploads the dirty row range before the next draw.
+`lot-state.ts`. `LotStateStore` holds two sparse layers per lot, `city` and `sim`, and composes them into one RGBA8 texel per registry index. The texture is `STATE_W` (2048) texels wide; rows double as the registry grows. A write rewrites one texel and marks its row dirty; the layer uploads the dirty row range before the next draw. A texel write, and any change to a model's mesh or instances in `ModelRegistry`, calls that store's `onChange` (each has one), which the layer sets to `triggerRepaint` while it is added, so a change made while the map is idle is drawn without waiting for a pan.
 
 | Texel | Holds                                                                                                          |
 | ----- | -------------------------------------------------------------------------------------------------------------- |

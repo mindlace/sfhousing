@@ -138,6 +138,27 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(diff(m.pixelAt(AT, 30), land())).toBeGreaterThan(20);
   });
 
+  it('a new placement on an idle map is drawn with no other repaint', async () => {
+    const m = await mount({ camera: PITCHED });
+    const model = m.runtime.control.registerModel(syntheticModel(500, 120));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT, scale: 0.25 });
+    await m.settle();
+    // 50 m up: inside the 120 m model at full scale, above its 30 m top at a quarter.
+    expect(diff(m.pixelAt(AT, 50), land())).toBeLessThanOrEqual(4);
+    const repaint = vi.spyOn(m.map, 'triggerRepaint');
+    const drawn = new Promise<void>((r) => m.map.once('render', () => r()));
+    m.runtime.control.city.assignModel(LOT, model, { anchor: AT, scale: 1 });
+    expect(repaint).toHaveBeenCalled();
+    await drawn;
+    expect(diff(m.pixelAt(AT, 50), land())).toBeGreaterThan(20);
+    repaint.mockClear();
+    m.runtime.control.city.setModelHidden(LOT, true);
+    expect(repaint).toHaveBeenCalled();
+    repaint.mockClear();
+    m.runtime.control.city.removeModel(LOT);
+    expect(repaint).toHaveBeenCalled();
+  });
+
   it("a model's roof faces the camera from above (fails if model culling is inverted)", async () => {
     const m = await mount({ camera: TOP });
     const model = m.runtime.control.registerModel(syntheticModel(500, 120));
