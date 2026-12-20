@@ -42,6 +42,7 @@ describe('collectDataPaths', () => {
         'basemap.pmtiles',
         'buildings.pmtiles',
         'manifest.json',
+        'mesh-tiles.pmtiles',
         'neighborhoods.geojson',
         'parcels/0_0.json',
         'parcels/0_1.json',
@@ -65,6 +66,14 @@ describe('collectDataPaths', () => {
     const withoutTransit = { ...manifest };
     delete withoutTransit.transit;
     expect(collectDataPaths(withoutTransit, 'fixture-0')).not.toContain('transit.json');
+  });
+
+  it('copies mesh-tiles.pmtiles, required, only when the manifest names it', () => {
+    expect(collectDataPaths(manifest, 'fixture-0')).toContain('mesh-tiles.pmtiles');
+    expect(isOptionalPath(manifest, 'fixture-0', 'mesh-tiles.pmtiles')).toBe(false);
+    const withoutMesh = { ...manifest };
+    delete withoutMesh.meshTiles;
+    expect(collectDataPaths(withoutMesh, 'fixture-0')).not.toContain('mesh-tiles.pmtiles');
   });
 
   it('de-duplicates repeated chunk urls', () => {
