@@ -16,7 +16,19 @@ This stage draws the same shapes as today. Each piece is the union of its boxes,
 
 **Method.** `parts` when the building has any box with `src` `part`, else `prisms`. It labels the piece and the count; the same mesher runs on both, and every piece is meshed from the boxes of its (building, lot).
 
-**Pieces.** The render pieces (`render_pieces`, [pipeline.md](pipeline.md) "Building boxes in build") are grouped by (building, lot id); the group's boxes, in `k` order, are one piece. Box corners are rounded to whole grid steps (`snapRing`), and the rounded ring loses its repeated corners and its fold-backs (a corner where the ring runs straight back over itself, around the closing edge too, until none is left: no area goes, and clipper's union can run without end on one; `solids.rings.cleaned` counts the rings). A cleaned ring that crosses itself (two edges passing through each other, as rounding a sliver's corners can make a bow-tie) is found in whole-number arithmetic and only then given to clipper, which makes the polygon's even-odd region at hundredths of a step (`repairCrossedPolygon`; at whole steps clipper truncates a crossing up to a step and a half off its edges); its corners are rounded back to whole steps and cleaned as a snapped ring is, and the box holds the simple polygons that come out, rings of no area gone. `solids.rings.repaired` counts the rings. A repair that leaves nothing (lobes under a step across), whose rounded rings cross again, or with a hole no polygon holds keeps the polygon as it was. A ring that collapses to under three corners or no area is dropped, and so is a box with none left. A piece with no box left, or whose mesh has no triangle, is kept as a row with an empty mesh and `fallback` `collapsed`; nothing draws it.
+**Pieces.** The render pieces (`render_pieces`, [pipeline.md](pipeline.md) "Building boxes in build") are grouped by (building, lot id); the group's boxes, in `k` order, are one piece. Box corners are rounded to whole grid steps (`snapRing`), and the rounded ring loses its repeated corners and its fold-backs (a corner where the ring runs straight back over itself, around the closing edge too, until none is left: no area goes, and clipper's union can run without end on one; `solids.rings.cleaned` counts the rings). A cleaned ring that crosses itself (two edges passing through each other, as rounding a sliver's corners can make a bow-tie) is found in whole-number arithmetic and only then given to clipper, which makes the polygon's even-odd region at hundredths of a step (`repairCrossedPolygon`; at whole steps clipper truncates a crossing up to a step and a half off its edges); its corners are rounded back to whole steps and cleaned as a snapped ring is, and the box holds the simple polygons that come out, rings of no area gone. `solids.rings.repaired` counts the rings, and `solids.rings.repaired_holed` the repaired polygons that come out with more holes than they went in with (a ring that loops over itself round an even-odd hole); `solids` names the 20 with the largest holes, building and lot, so they can be looked at on the map. A repair that leaves nothing (lobes under a step across), whose rounded rings cross again, or with a hole no polygon holds keeps the polygon as it was (`solids.rings.crossed_kept` counts these polygons). A ring that collapses to under three corners or no area is dropped, and so is a box with none left. A piece with no box left, or whose mesh has no triangle, is kept as a row with an empty mesh and `fallback` `collapsed`; nothing draws it.
+
+## Simplified outlines
+
+The boxes keep the LiDAR's staircase at full grid resolution: a diagonal wall drawn as treads two steps (0.24 m) wide, each about a pixel at ordinary zooms, reads as a stipple. Before meshing, every piece's outlines are simplified (`simplifyPiece`, `pipeline/lib/solids/simplify.ts`) so a wall's faces are about as coarse as `buildings.pmtiles` draws them (tippecanoe stores z15 at one unit to two grid steps, then simplifies):
+
+- **Once a piece.** All of the piece's boxes are simplified together, after snapping and the ring repair. Every ring is first noded against the others: a corner of one ring that lies on another's edge is put into that edge, so two boxes running along one boundary have the same corners on it.
+- **Fixed corners and chains.** A corner stays fixed unless the same rings, each once and two at most, run through it along both its edges: so a corner where two boxes part, where a ring only touches another, where three rings meet or where a ring meets itself stays. Each ring is cut into chains at its fixed corners; a ring with none (most single boxes) is cut at its least corner and the corner farthest from it. A chain shared by two rings is one chain.
+- **Each chain once.** A chain is simplified by Ramer–Douglas–Peucker at `SOLIDS.simplifySteps` (2, the z15 MVT unit) and written back into every ring along it, so a boundary two boxes share stays shared, with no gap, overlap, ledge or T-junction between them. Its corners are a subset of its own, so every corner is an original corner, on the grid, and no dropped corner is farther than `simplifySteps` from the new outline. A corner noding gave a ring and that is still a straight pass-through is taken out again.
+- **Refused.** A chain is kept as it was (`solids.rings.simplify_kept` counts the chains) when a ring along it would fall under three corners, to no area or turn over; when a new edge would cross, overlap or touch an edge of its own box, or cross an edge of another box, that the old chain did not (other than at the chain's own ends); or when a new edge would pass more than `SOLIDS.insideSteps` outside the piece's lot. Running along or touching another box is allowed: the union already has it. The lot test samples the edge every 1/32 step against `insideSteps` less half that spacing, so no point between the samples can be farther out; `insideSteps` is not widened.
+- **What it leaves alone.** Box keys, heights and bases. The coverage check compares the mesh with the boxes as they were, so a simplification that loses too much area falls back; a fallback piece draws the prisms of its boxes as they were. The audit's whole-building meshes are not simplified. At `simplifySteps` 0 the boxes go to the mesher as given.
+
+`solids` prints `solids.rings.simplified` (rings that lost a corner), `solids.corners.before` and `solids.corners.after` (over every piece with a box) and `solids.rings.simplify_kept`. The massing judge does not use it: its meshes are as they were.
 
 ## The mesher
 
@@ -46,7 +58,7 @@ The reasons a piece is not its mesher's solid are one exported list, `PIECE_FALL
 
 A piece naming a lot the parcel read lacks (`solids.pieces.lot_missing`) stops the command: nothing is written and the exit code is 1.
 
-`SOLIDS` (`pipeline/solids-config.ts`) holds the three thresholds; its canonical JSON is hashed into the artifact's inputs.
+`SOLIDS` (`pipeline/solids-config.ts`) holds the three thresholds and `simplifySteps`; its canonical JSON is hashed into the artifact's inputs.
 
 ## The gate, the content check and reuse
 
@@ -95,10 +107,11 @@ A part: a 20-byte header (uint32 lot count, vertex count, index count, lot table
 
 ## Counts and V43
 
-`solids` prints one line a count, in key order, then `building-solids <bytes> B (<file> <bytes>, …), <seconds> s` and `wrote the building-solids entry of <lock>`:
+`solids` prints one line a count, in key order, then up to 20 lines `repaired with a hole: <bid> lot <parcel id or none> hole <square steps> step²`, largest hole first, then `building-solids <bytes> B (<file> <bytes>, …), <seconds> s` and `wrote the building-solids entry of <lock>`:
 
 - `solids.buildings`, `solids.buildings.prisms`, `solids.buildings.parts`
-- `solids.pieces`, `solids.pieces.dropped` (the collapsed ones), `solids.pieces.lot_missing` (non-zero stops the command), `solids.rings.cleaned` (rings a fold-back was taken off), `solids.rings.repaired` (rings that crossed themselves, repaired)
+- `solids.pieces`, `solids.pieces.dropped` (the collapsed ones), `solids.pieces.lot_missing` (non-zero stops the command), `solids.rings.cleaned` (rings a fold-back was taken off), `solids.rings.repaired` (rings that crossed themselves, repaired), `solids.rings.crossed_kept` (crossed polygons the repair kept as they were), `solids.rings.repaired_holed` (repaired polygons that gained a hole)
+- `solids.rings.simplified`, `solids.rings.simplify_kept`, `solids.corners.before`, `solids.corners.after` (see Simplified outlines)
 - `solids.pieces.fallback.<reason>` for each of `PIECE_FALLBACKS`
 - `solids.triangles.pieces` (what the pieces keep), `solids.triangles.prisms` (the prisms of the same boxes), `solids.triangles.max_piece`
 
@@ -120,8 +133,8 @@ Live figures (counts, fallback shares, triangle counts against today's, tile siz
 ## Tuning loop
 
 1. `npm run pipeline -- boxes` if the boxes changed; commit the lock.
-2. Edit `SOLIDS` or the solids code. Commit it: the code hash of an uncommitted tree is not the committed one.
-3. `npm run pipeline -- solids`. The `building-solids` entry in `sources.lock.json` changes; read the fallback shares and `solids.triangles.pieces` against `solids.triangles.prisms`.
+2. Edit `SOLIDS` (`simplifySteps` among them) or the solids code. Commit it: the code hash of an uncommitted tree is not the committed one.
+3. `npm run pipeline -- solids`. The `building-solids` entry in `sources.lock.json` changes; read the fallback shares, `solids.triangles.pieces` against `solids.triangles.prisms`, and `solids.corners.after` against `solids.corners.before` with `solids.rings.simplify_kept`. A larger `simplifySteps` makes coarser walls and fewer triangles, and more pieces fall back on coverage.
 4. Commit the lock.
 5. `npm run pipeline -- build`; every invariant must pass, V43 included. Review the tiles in the page against the before shots (`scripts/building-review.ts`).
 6. `npm run pipeline -- upload <v>`, then `npm run signoff`.
