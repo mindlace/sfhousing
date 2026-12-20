@@ -905,6 +905,11 @@
       "ok": true
     },
     {
+      "detail": "buildings prisms/parts 10/2; pieces 14, fallback 0, collapsed 0; triangles 535 of 497",
+      "id": "V43",
+      "ok": true
+    },
+    {
       "detail": "3 zones, 69 households, 0 lots in no zone",
       "id": "V38",
       "ok": true
@@ -935,7 +940,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "f11403d854327e2add005d437701c6c12b98df0bc728a2abbc898d48698f28e5",
+  "lockSha256": "ea2d3772841a549aa8e58d9113558f9e14a512169e55a845bbf0c97bb20e762c",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
