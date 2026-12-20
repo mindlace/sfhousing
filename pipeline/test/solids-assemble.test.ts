@@ -8,6 +8,7 @@ import {
   type GridBox,
   type SolidMesh
 } from '../../src/lib/solids/piece';
+import { ringArea } from '../../src/lib/solids/rings';
 import { MeshWeldError } from '../../src/lib/solids/union-mesh';
 import {
   assembleBuildings,
@@ -579,12 +580,13 @@ describe('crossed rings', () => {
   });
 
   it('keeps a crossed sliver with nothing left at whole steps as it was, uncounted', () => {
-    // from building 04f9487c: two thin lobes meeting off the grid
+    // from building 024a69b6 on lot 1797027: a sliver a step or so wide whose lobes round away
     const sliver: Pt[] = [
-      [0, 0],
-      [6, 67],
-      [5, 67],
-      [1, 10]
+      [147, 0],
+      [97, 3],
+      [76, 4],
+      [32, 6],
+      [0, 8]
     ];
     expect(ringCrossesItself(sliver)).toBe(true);
     expect(repairCrossedPolygon([sliver])).toEqual([]);
@@ -596,8 +598,8 @@ describe('crossed rings', () => {
     expect(pieces[0].fallback).not.toBe('collapsed');
   });
 
-  it('keeps a crossed ring whose whole-step repair has a lobe it cannot place as it was', () => {
-    // from building 3d373a18: at whole steps clipper turns one lobe round, a hole in no polygon
+  it('repairs a thin ring whose lobes clipper turns round at whole steps', () => {
+    // from building 3d373a18: made at whole steps, one lobe came back as a hole in no polygon
     const thin: Pt[] = [
       [0, 0],
       [6, 40],
@@ -607,15 +609,45 @@ describe('crossed rings', () => {
       [22, 136],
       [4, 24]
     ];
-    expect(ringCrossesItself(thin)).toBe(true);
-    expect(repairCrossedPolygon([thin])).toEqual([]);
-    const ring = [...thin, thin[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
-    const { pieces, ringsRepaired, dropped } = assemblePiecesCounting(
-      [row('b13', 0, 'base', null, { polygons: [toLngLat([ring])] })],
-      lots
-    );
-    expect(ringsRepaired).toBe(0);
-    expect(dropped).toBe(0);
-    expect(pieces[0].fallback).not.toBe('collapsed');
+    const repaired = repairCrossedPolygon([thin]);
+    expect(repaired.length).toBeGreaterThan(0);
+    for (const polygon of repaired) {
+      expect(ringArea(polygon[0])).toBeGreaterThan(0);
+      for (const ring of polygon) expect(ringCrossesItself(ring)).toBe(false);
+    }
+  });
+
+  it('gives no repair for a region with a hole no polygon holds, and passes other errors', () => {
+    const unplaced = {
+      region: (rings: Pt[][]) => rings,
+      polygons: (): never => {
+        throw new Error('no polygon holds the hole at 1, 2');
+      }
+    };
+    expect(repairCrossedPolygon([BOW_TIE], unplaced)).toEqual([]);
+    const broken = {
+      region: (rings: Pt[][]) => rings,
+      polygons: (): never => {
+        throw new Error('something else');
+      }
+    };
+    expect(() => repairCrossedPolygon([BOW_TIE], broken)).toThrow('something else');
+  });
+
+  it('puts a repaired corner within a step of where the edges cross, on the grid', () => {
+    // from building 03402c44 on lot 5531001: the edges cross at about (0.97, 94.97)
+    const tie: Pt[] = [
+      [16, 1],
+      [0, 101],
+      [0, 102],
+      [14, 0]
+    ];
+    const repaired = repairCrossedPolygon([tie]);
+    const corners = repaired.flat(2);
+    expect(corners.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y))).toBe(true);
+    const nearest = Math.min(...corners.map(([x, y]) => Math.hypot(x - 0.965, y - 94.97)));
+    expect(nearest).toBeLessThanOrEqual(Math.SQRT1_2);
+    for (const polygon of repaired)
+      for (const ring of polygon) expect(ringCrossesItself(ring)).toBe(false);
   });
 });

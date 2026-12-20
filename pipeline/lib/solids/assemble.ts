@@ -195,12 +195,15 @@ export function ringCrossesItself(ring: readonly Pt[]): boolean {
   return false;
 }
 
-/** The polygon library at whole grid steps: a repaired ring's corners stay on the grid. */
-const wholeStepOps = ringOps(0);
+/**
+ * The repair's clipper precision: hundredths of a step, where a crossing lies on both its edges.
+ * At whole steps clipper truncates a crossing up to a step and a half off them.
+ */
+const REPAIR_PRECISION = 2;
 
 /**
- * Rings to their even-odd region at whole grid steps. Clipper directly: `RingOps.region` drops a
- * ring of no signed area going in, and a bow-tie of two equal lobes has none.
+ * Rings to their even-odd region. Clipper directly: `RingOps.region` drops a ring of no signed
+ * area going in, and a bow-tie of two equal lobes has none.
  */
 const evenOddRegion = (rings: Ring[]): Ring[] =>
   booleanOpD(
@@ -208,7 +211,7 @@ const evenOddRegion = (rings: Ring[]): Ring[] =>
     rings.map((ring) => ring.map(([x, y]) => ({ x, y }))),
     [],
     FillRule.EvenOdd,
-    0
+    REPAIR_PRECISION
   )
     .filter((path) => path.length >= 3)
     .map((path) => path.map((p): Pt => [p.x, p.y]));
@@ -218,15 +221,29 @@ const NO_POLYGON_HOLDS = 'no polygon holds the hole';
 
 const repairOps: Pick<RingOps, 'region' | 'polygons'> = {
   region: evenOddRegion,
-  polygons: wholeStepOps.polygons
+  polygons: ringOps(REPAIR_PRECISION).polygons
 };
 
+/** A ring's corners rounded to whole steps, repeats and fold-backs taken off as `snapRing` does. */
+function onWholeSteps(ring: Ring): Pt[] {
+  const out: Pt[] = [];
+  for (const [x, y] of ring) {
+    const p: Pt = [Math.round(x), Math.round(y)];
+    const last = out[out.length - 1];
+    if (!last || !samePoint(last, p)) out.push(p);
+  }
+  while (out.length > 1 && samePoint(out[0], out[out.length - 1])) out.pop();
+  return out.length < 3 ? out : cleanRingCounting(out).ring;
+}
+
 /**
- * A polygon (outer, then holes) as simple polygons: when a ring crosses itself
+ * A polygon (outer, then holes) as simple polygons on the grid: when a ring crosses itself
  * (`ringCrossesItself`, as rounding to whole steps can make a sliver's ring do), the polygon's
- * even-odd region as polygons, in a frame at its least corner, parts of no area gone; otherwise the
- * polygon itself, the polygon library not called. None when nothing is left, or when the region
- * has a hole no polygon holds (at whole steps clipper can turn a thin lobe round).
+ * even-odd region as polygons, made at hundredths of a step in a frame at its least corner, then
+ * rounded to whole steps and cleaned as a snapped ring is; a ring left with under three corners or
+ * no area goes, and a polygon whose outer goes. Otherwise the polygon itself, the polygon library
+ * not called. None when nothing is left, when a rounded ring crosses itself again, or when the
+ * region has a hole no polygon holds.
  */
 export function repairCrossedPolygon(
   polygon: Pt[][],
@@ -247,13 +264,15 @@ export function repairCrossedPolygon(
     if (error instanceof Error && error.message.startsWith(NO_POLYGON_HOLDS)) return [];
     throw error;
   }
-  return placed
-    .map((rings) =>
-      rings
-        .map((ring) => ring.map(([x, y]): Pt => [x + x0, y + y0]))
-        .filter((ring) => ring.length >= 3 && ringArea(ring) !== 0)
-    )
-    .filter((rings) => rings.length > 0);
+  const out: Pt[][][] = [];
+  for (const rings of placed) {
+    const snapped = rings.map(onWholeSteps);
+    const kept = snapped.filter((ring) => ring.length >= 3 && ringArea(ring) !== 0);
+    if (kept.length === 0 || kept[0] !== snapped[0]) continue;
+    if (kept.some(ringCrossesItself)) return [];
+    out.push(kept.map((ring) => ring.map(([x, y]): Pt => [x + x0, y + y0])));
+  }
+  return out;
 }
 
 type Bbox = [number, number, number, number];
