@@ -111,12 +111,12 @@ A tile stores no normal and no per-vertex lot: the shader derives each face's no
 **The weld** (`pipeline/lib/mesh-weld.ts`, `weldPiece`). Each piece is welded alone, so a shared corner never crosses pieces or lots. The piece's drawn triangles are the artifact's less its ground floors and less any triangle of zero 3D area; the zero-area ones are counted (`mesh_tiles.triangles_degenerate`). A corner is stored once for its position and gradient:
 
 - A **wall** triangle keeps its own gradients, so a wall corner is keyed by (x, y, z, its gradient). A wall is what the tile shader calls one: the face's normal in metres, with x and y in grid steps times the metres a step spans in the piece's z15 tile (`tileUnitMetres`) and z in decimetres over 10, has |n.z| below `WALL_NORMAL_Z` (0.1) of its length. The weld also keeps the gradients of a face within 0.01 above that (`SHADER_WALL_MARGIN`), since the shader reads a float32 derivative and a face near the threshold may go either way there: kept gradients are right whichever way it goes.
-- Any other face is **flat**, and the shader never reads a flat face's gradient. A flat corner takes the lowest wall gradient at its position, or 255 when no wall meets it, so a roof corner shares the vertex of the wall below it.
+- Any other face is **flat**, and the shader never reads a flat face's gradient. A flat corner takes the lowest gradient among the faces at its position that keep their own gradients (the walls and the near-wall faces the margin keeps), or 255 when none meets it, so a roof corner shares the vertex of the wall below it.
 - Vertices are numbered by first use in the artifact's triangle order. Then each triangle is turned, winding kept, to the start whose three index differences cost the fewest varint bytes (ties to the smaller sum, then the earliest turn).
 
 **The round trip** (`checkTilePieces`, `pieceRoundTrip`). `build` decodes every tile it encodes (the bytes before gzip, what the worker reads) and holds every piece in it to its artifact row. A decoded lot's pieces, in table order, are its key's rows in artifact order. For each piece the decoded triangles must equal the artifact's drawn triangles as a multiset of corner cycles (positions in global grid steps, winding kept, the start free), each corner with its gradient as the weld rule gives it, stated from the artifact's own corners and not from the weld's output. A piece whose triangles differ, a row the tile lacks and a decoded piece with no row are each `mesh_tiles.pieces.mismatched`; the first ten are named in the build's warnings. The check also counts decoded triangles whose normal from positions is more than 3° off the artifact's stored normal (`mesh_tiles.triangles.normal_differs`; a report, never a failure).
 
-**Measuring.** `npx tsx scripts/mesh-tile-measure.ts <datasetDir> [--json]` reads `mesh-tiles.pmtiles` and prints a line a zoom (z14, then z15): tiles, triangles, vertices, stored bytes, the median, 90th percentile and largest stored tile, the stored bytes a triangle, and the time `decodeMeshTile` takes on an inflated tile (p50, p95, max). The section figures in brackets (`lots`, `x`, `y`, `z`, `gradient`, `indices`) are bytes a triangle of each section's bytes over all the tiles' parts, joined and gzipped alone at level 9 for each tile. They are not the tile's own bytes: gzip spends its fixed cost again on each section, so the sections do not sum to the tile's figure. Read the whole-tile figure for what the archive costs, and the sections for where it goes. A report, never a gate; exit 2 when the archive is missing or cannot be read, and a version 1 archive is named as one. Live figures (bytes a triangle, tile sizes, decode times) are measured on the live build and recorded here at the branch's end.
+**Measuring.** `npx tsx scripts/mesh-tile-measure.ts <datasetDir> [--json]` reads `mesh-tiles.pmtiles` and prints a line a zoom (z14, then z15): tiles, triangles, vertices, stored bytes, the median, 90th percentile and largest stored tile, the stored bytes a triangle, and the time `decodeMeshTile` takes on an inflated tile (p50, p95, max). The section figures in brackets (`lots`, `x`, `y`, `z`, `gradient`, `indices`) are bytes a triangle of each section's bytes over all the tiles' parts, joined and gzipped alone at level 9 for each tile. They are not the tile's own bytes: gzip spends its fixed cost again on each section, so the sections do not sum to the tile's figure. Read the whole-tile figure for what the archive costs, and the sections for where it goes. A report, never a gate; exit 2 when the archive is missing or cannot be read, and a version 1 archive is named as one. The live figures are under "Live build" below.
 
 ## What the tile drops and the gradient
 
@@ -138,7 +138,7 @@ A tile stores no normal and no per-vertex lot: the shader derives each face's no
 
 - `solids.buildings*` and `solids.pieces` again; `solids.pieces.fallback` (every piece with a reason, collapsed ones included), `solids.pieces.fallback.<reason>`, `solids.pieces.outside` (pieces with an outside corner), `solids.pieces.open`, `solids.pieces.over_cap` (pieces that kept their mesh and are open or over `pieceTriangleCap`), `solids.pieces.fallback_open`, `solids.pieces.fallback_over_cap` (fallback pieces whose own prisms are)
 - `solids.buildings.no_pieces` (buildings with a render piece and no piece with a mesh), `solids.audit.missing` (render buildings the artifact lacks), `mesh_tiles.pieces.collapsed`
-- `mesh_tiles.z14`, `mesh_tiles.z15`, `mesh_tiles.triangles_no_ground` (the z15 tiles' triangles, so each piece once), `mesh_tiles.vertices` (the z15 tiles' welded vertices), `mesh_tiles.parts_32bit` (z15 parts with more than `MAX_PART_VERTICES` vertices), `mesh_tiles.pieces.mismatched` (see The round trip), `mesh_tiles.pieces.emptied` (pieces that kept a mesh and have no triangle left after the drops; such a piece goes in no tile), `mesh_tiles.triangles_degenerate` (zero-area triangles the weld drops, over every piece that kept a mesh), `mesh_tiles.triangles.normal_differs` (z15 triangles whose normal from positions is more than 3° off the artifact's), `mesh_tiles.prism_triangles_no_ground`, `mesh_tiles.over_cap` (tiles over `meshTileMaxBytes`, 8 MiB, about three times the largest tile expected), `mesh_tiles.max_overhang` (the largest `pieceOverhang`, grid steps) and `mesh_tiles.over_overhang` (pieces past `MESH_TILE_OVERHANG`); on live builds also `mesh_tiles.bytes`, `mesh_tiles.max_bytes_z14` and `mesh_tiles.max_bytes_z15`
+- `mesh_tiles.z14`, `mesh_tiles.z15`, `mesh_tiles.triangles_no_ground` (the z15 tiles' triangles, so each piece once), `mesh_tiles.vertices` (the z15 tiles' welded vertices), `mesh_tiles.parts_32bit` (z15 parts with more than `MAX_PART_VERTICES` vertices), `mesh_tiles.pieces.mismatched` (see The round trip), `mesh_tiles.pieces.emptied` (pieces that kept a mesh and have no triangle left after the drops; such a piece goes in no tile), `mesh_tiles.triangles_degenerate` (zero-area triangles the weld drops, over every piece that kept a mesh), `mesh_tiles.triangles.normal_differs` (z15 triangles whose normal from positions is more than 3° off the artifact's), `mesh_tiles.prism_triangles_no_ground`, `mesh_tiles.over_cap` (tiles over `meshTileMaxBytes`, 8 MiB, 8,388,608 B; the largest tile on the live build is 1,584,176 B, see "Live build"), `mesh_tiles.max_overhang` (the largest `pieceOverhang`, grid steps) and `mesh_tiles.over_overhang` (pieces past `MESH_TILE_OVERHANG`); on live builds also `mesh_tiles.bytes`, `mesh_tiles.max_bytes_z14` and `mesh_tiles.max_bytes_z15`
 - `mesh_tiles.skipped` 1 when `build --skip-tiles` ran with the artifact present
 
 Without the artifact `build` writes no mesh tiles, warns (`no building-solids artifact: mesh-tiles.pmtiles not written (run npm run pipeline -- solids)`), and the manifest has no `meshTiles`; the page then draws from `buildings.pmtiles` as before.
@@ -147,7 +147,38 @@ Without the artifact `build` writes no mesh tiles, warns (`no building-solids ar
 
 The golden pins the decoded mesh tiles of the mini fixture (`pipeline/test/fixtures/mini/golden/mesh-tiles.decoded.json`, `formatMeshTilesDump`).
 
-Live figures (counts, fallback shares, triangle counts against today's, vertices a triangle, bytes a triangle, tile sizes, decode times and step times) are filled in at the branch's end, from the first live `solids` and `build` runs.
+## Live build
+
+The first live build with version 2 tiles, 2026-12-20, on one machine (Apple M5 Pro): dataset `2026-12-20-a46b6e93`, from the `building-solids` artifact locked in `0fafc7f7`. The counts are from `solids`' output and `report.json`, which agree.
+
+**`solids`.** 394.71 s wall (the step printed 393.5 s), peak memory 5,875,433,472 B. The artifact is 242,442,290 B: `buildings.parquet` 127,389,488, `pieces.parquet` 115,051,925 and `inputs.json` 877. The last version 1 build (`2026-12-20-bf9d266b`) took 402.88 s and peaked at 7,644,545,024 B.
+
+- 162,732 buildings: 162,533 of prisms and 199 of parts. 371,389 pieces, 830 of them dropped as collapsed.
+- Fallbacks by reason: collapsed 830, open 360, coverage 83, triangles 1, mesher 0, outside 0; no lot is missing. In `report.json` 1,274 pieces carry a reason, collapsed ones included; 444 are not collapsed (V43: open 85, over the cap 8).
+- Outlines: 229,276 rings simplified, 49,902 chains kept. Corners 5,564,624 before, 3,780,092 after. Rungs: 328,655 pieces full, 15,895 at one step, 25,565 unsimplified.
+- Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 449 repaired polygons with a hole they did not have (357 on `bf9d266b`; a diagnostic that feeds no check). The largest added hole is 7,508 step².
+- Triangles: 12,610,254 in the pieces against 20,043,760 in their prisms; the largest piece has 108,834.
+
+**`build`.** 437.64 s wall, peak memory 11,024,711,680 B. 41 invariants OK, 0 failed, V43 included: `mismatched` 0, `emptied` 0, no stale-solids warning. V43's detail: `pieces 371389, fallback 444 (open 85, over the cap 8), collapsed 830; vertices 7516586, 32-bit parts 0, degenerate 1279, normals off 3198; triangles 10841657 of 17913162`.
+
+**Mesh tiles.** 52 z14 tiles and 167 z15 tiles. The archive is 55,376,714 B; version 1 on `bf9d266b` was 270,950,530 B, and 377,056,362 B on `2026-12-20-68068ae9`, before outline simplification.
+
+|                 | z14        | z15        | version 1 z14 | version 1 z15 |
+| --------------- | ---------- | ---------- | ------------- | ------------- |
+| tiles           | 52         | 167        | 52            | 167           |
+| stored bytes    | 27,622,886 | 27,752,913 |               |               |
+| median tile     | 381,369    | 166,198    | 1,999,395     | 787,509       |
+| 90th percentile | 1,319,898  | 339,039    |               |               |
+| largest tile    | 1,584,176  | 585,229    | 7,595,424     | 2,986,142     |
+
+- Triangles drawn: 10,841,657 (`triangles_no_ground`), against 17,913,162 for the prisms without their ground floors. Today's `buildings.pmtiles` draws about 11.5 million at z15.
+- Welded vertices: 7,516,586, 0.6933 a triangle. No part has more than 65,536. 1,279 zero-area triangles dropped; 3,198 triangles have a normal more than 3° off the artifact's.
+- Largest overhang 879 steps (bound 2,048); no tile over the cap, no piece past the overhang bound.
+- Bytes a triangle at z15 are 2.56 (z14 2.55): lot table 0.68, x 0.41, y 0.39, z 0.18, gradient 0.11, indices 0.74. Vertex sections together are 1.09.
+
+**Decode.** `scripts/mesh-tile-measure.ts` on 2026-12-20, re-run with the machine's load average at 1.7 (a quiet but not idle machine, so the times are close, not exact): z14 p50 9.58 ms, p95 29.39 ms, max 36.31 ms; z15 p50 3.57 ms, p95 8.81 ms, max 10.37 ms. The page's decode, which adds the vertex build, is in [map-perf.md](map-perf.md).
+
+**Model.** The model did not move against main's published `2026-12-04-fd00b53d`: every decoded dump, `projects.json`, `calibration.json`, `car-zones.json` and the `buildings.pmtiles` bytes are equal; only the deflated sizes of `policy` and `scenario` differ.
 
 ## Tuning loop
 
