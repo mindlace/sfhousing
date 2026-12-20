@@ -1,6 +1,7 @@
 // The render-piece rows to the `building-solids` artifact's rows: each building's boxes on each
 // lot snapped to the z15 grid and meshed into one closed piece, checked, and drawn as that lot's
 // plain prisms with the reason when a check fails; and one audit row a building.
+import { booleanOpD, ClipType, FillRule } from 'clipper2-ts';
 import { DEFAULT_HEIGHT_M, gridTileOf, lngLatToGrid } from '../../../src/lib/data/mesh-tile';
 import {
   decimetres,
@@ -13,7 +14,7 @@ import {
   type GridBox,
   type SolidMesh
 } from '../../../src/lib/solids/piece';
-import { ringArea, ringOps, type Ring } from '../../../src/lib/solids/rings';
+import { ringArea, ringOps, type Ring, type RingOps } from '../../../src/lib/solids/rings';
 import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
 import { SOLIDS } from '../../solids-config.js';
 
@@ -165,24 +166,107 @@ function snapRing(ring: Pt[]): { ring: Pt[]; cleaned: boolean } {
   return { ring: cleaned, cleaned: foldBacks > 0 };
 }
 
+/** The sign of cross(b − a, c − a), from differences: exact for the corners of one building. */
+const turn = (a: Pt, b: Pt, c: Pt): number =>
+  Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+
+/**
+ * Whether two edges of the ring that share no corner cross, each passing strictly through the
+ * other, in whole-number arithmetic. Rings that only touch (a corner on a corner or on an edge) do
+ * not cross.
+ */
+export function ringCrossesItself(ring: readonly Pt[]): boolean {
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % n];
+    const [ax0, ax1] = a[0] < b[0] ? [a[0], b[0]] : [b[0], a[0]];
+    const [ay0, ay1] = a[1] < b[1] ? [a[1], b[1]] : [b[1], a[1]];
+    // edge j shares a corner with edge i when j is i - 1, i or i + 1 (around the ring)
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const c = ring[j];
+      const d = ring[(j + 1) % n];
+      if (Math.max(c[0], d[0]) < ax0 || Math.min(c[0], d[0]) > ax1) continue;
+      if (Math.max(c[1], d[1]) < ay0 || Math.min(c[1], d[1]) > ay1) continue;
+      if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) return true;
+    }
+  }
+  return false;
+}
+
+/** The polygon library at whole grid steps: a repaired ring's corners stay on the grid. */
+const wholeStepOps = ringOps(0);
+
+/**
+ * Rings to their even-odd region at whole grid steps. Clipper directly: `RingOps.region` drops a
+ * ring of no signed area going in, and a bow-tie of two equal lobes has none.
+ */
+const evenOddRegion = (rings: Ring[]): Ring[] =>
+  booleanOpD(
+    ClipType.Union,
+    rings.map((ring) => ring.map(([x, y]) => ({ x, y }))),
+    [],
+    FillRule.EvenOdd,
+    0
+  )
+    .filter((path) => path.length >= 3)
+    .map((path) => path.map((p): Pt => [p.x, p.y]));
+
+const repairOps: Pick<RingOps, 'region' | 'polygons'> = {
+  region: evenOddRegion,
+  polygons: wholeStepOps.polygons
+};
+
+/**
+ * A polygon (outer, then holes) as simple polygons: when a ring crosses itself
+ * (`ringCrossesItself`, as rounding to whole steps can make a sliver's ring do), the polygon's
+ * even-odd region as polygons, in a frame at its least corner, parts of no area gone; otherwise the
+ * polygon itself, the polygon library not called.
+ */
+export function repairCrossedPolygon(
+  polygon: Pt[][],
+  ops: Pick<RingOps, 'region' | 'polygons'> = repairOps
+): Pt[][][] {
+  if (!polygon.some(ringCrossesItself)) return [polygon];
+  let [x0, y0] = [Infinity, Infinity];
+  for (const ring of polygon)
+    for (const [x, y] of ring) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+    }
+  const local = polygon.map((ring) => ring.map(([x, y]): Pt => [x - x0, y - y0]));
+  return ops
+    .polygons(ops.region(local))
+    .map((rings) =>
+      rings
+        .map((ring) => ring.map(([x, y]): Pt => [x + x0, y + y0]))
+        .filter((ring) => ring.length >= 3 && ringArea(ring) !== 0)
+    )
+    .filter((rings) => rings.length > 0);
+}
+
 type Bbox = [number, number, number, number];
 
 /**
- * A row on the grid: its box for the lot table, its meshable polygons (collapsed ones gone) and
- * the bbox of its snapped corners (Infinity with none), and how many of its rings were cleaned of a
- * fold-back.
+ * A row on the grid: its box for the lot table, its meshable polygons (collapsed ones gone, a
+ * polygon with a crossed ring repaired into simple ones) and the bbox of its snapped corners
+ * (Infinity with none), how many of its rings were cleaned of a fold-back and how many crossed
+ * themselves.
  */
 function snapRow(row: RenderPieceRow): {
   box: PieceBox;
   grid: GridBox[];
   bbox: Bbox;
   cleaned: number;
+  repaired: number;
 } {
   const baseM = row.baseM ?? 0;
   const heightM = row.heightM ?? DEFAULT_HEIGHT_M;
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
   const grid: GridBox[] = [];
   let cleaned = 0;
+  let repaired = 0;
   for (const polygon of row.polygons) {
     const snapped = polygon.map(snapRing);
     cleaned += snapped.filter((s) => s.cleaned).length;
@@ -194,7 +278,20 @@ function snapRow(row: RenderPieceRow): {
         if (x > maxX) maxX = x;
         if (y > maxY) maxY = y;
       }
-    const kept = rings.filter((ring) => ring.length >= 3 && ringArea(ring) !== 0);
+    const meshable = (ring: Pt[]): boolean => ring.length >= 3 && ringArea(ring) !== 0;
+    const crossed = rings.filter((ring) => ring.length >= 3 && ringCrossesItself(ring));
+    if (crossed.length > 0) {
+      // a crossed ring goes to its repair whatever its signed area: a bow-tie's lobes cancel
+      const toRepair = rings.filter((ring) => meshable(ring) || crossed.includes(ring));
+      const simple = toRepair[0] === rings[0] ? repairCrossedPolygon(toRepair) : [];
+      // a repair with nothing left (a sliver under a step across) keeps the polygon as it was
+      if (simple.length > 0) {
+        repaired += crossed.length;
+        for (const s of simple) grid.push({ rings: s, baseM, heightM });
+        continue;
+      }
+    }
+    const kept = rings.filter(meshable);
     if (kept.length > 0 && kept[0] === rings[0]) grid.push({ rings: kept, baseM, heightM });
   }
   const box: PieceBox = {
@@ -204,7 +301,7 @@ function snapRow(row: RenderPieceRow): {
     cx: minX === Infinity ? 0 : Math.floor((minX + maxX) / 2),
     cy: minY === Infinity ? 0 : Math.floor((minY + maxY) / 2)
   };
-  return { box, grid, bbox: [minX, minY, maxX, maxY], cleaned };
+  return { box, grid, bbox: [minX, minY, maxX, maxY], cleaned, repaired };
 }
 
 /** A box `pieceSolid` draws: its top above its base in the layer's decimetres. */
@@ -404,23 +501,32 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
  * One piece a (building, parcel id), ordinal 0, ordered by parcel id (no lot last), bid and
  * ordinal; `dropped` counts the pieces with nothing to draw because every box snapped shut (kept
  * as `collapsed` rows with no mesh), `lotMissing` the other pieces whose parcel id names no lot in
- * `lots` (drawn with no lot check), `ringsCleaned` the rings a fold-back was taken off.
+ * `lots` (drawn with no lot check), `ringsCleaned` the rings a fold-back was taken off,
+ * `ringsRepaired` the rings that crossed themselves (`repairCrossedPolygon`).
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
   lots: ReadonlyMap<string, Pt[][][]>,
   mesher: Mesher = pieceSolid
-): { pieces: ArtifactPiece[]; dropped: number; lotMissing: number; ringsCleaned: number } {
+): {
+  pieces: ArtifactPiece[];
+  dropped: number;
+  lotMissing: number;
+  ringsCleaned: number;
+  ringsRepaired: number;
+} {
   const parts = partsBuildings(rows);
   const pieces: ArtifactPiece[] = [];
   let dropped = 0;
   let lotMissing = 0;
   let ringsCleaned = 0;
+  let ringsRepaired = 0;
   for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
     const snapped = ordered.map(snapRow);
     ringsCleaned += snapped.reduce((sum, s) => sum + s.cleaned, 0);
+    ringsRepaired += snapped.reduce((sum, s) => sum + s.repaired, 0);
     const grid = snapped.flatMap((s) => s.grid);
     const lot = first.parcelId === null ? null : (lots.get(first.parcelId) ?? null);
     const prisms = prismsSolid(grid);
@@ -471,7 +577,7 @@ export function assemblePiecesCounting(
     (a, b) =>
       compareParcel(a.parcelId, b.parcelId) || compareText(a.bid, b.bid) || a.ordinal - b.ordinal
   );
-  return { pieces, dropped, lotMissing, ringsCleaned };
+  return { pieces, dropped, lotMissing, ringsCleaned, ringsRepaired };
 }
 
 /** `assemblePiecesCounting` without the count. */

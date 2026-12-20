@@ -15,6 +15,8 @@ import {
   assemblePiecesCounting,
   cleanRing,
   pieceCheck,
+  repairCrossedPolygon,
+  ringCrossesItself,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
 import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/blob.js';
@@ -511,5 +513,86 @@ describe('a box with a fold-back', () => {
     const { pieces, ringsCleaned } = assemblePiecesCounting([speck], lots);
     expect(ringsCleaned).toBe(0);
     expect(pieces[0].boxes[0]).toMatchObject({ cx: X0 + 30, cy: Y0 + 15 });
+  });
+});
+
+/** A bow-tie: its two lobes meet where its second and fourth edges cross, at (5, 5). */
+const BOW_TIE: Pt[] = [
+  [0, 0],
+  [10, 10],
+  [10, 0],
+  [0, 10]
+];
+
+/** Ring operations that fail the test when called: the polygon library is not reached. */
+const UNREACHED = {
+  region: (): never => {
+    throw new Error('the polygon library was called');
+  },
+  polygons: (): never => {
+    throw new Error('the polygon library was called');
+  }
+};
+
+describe('crossed rings', () => {
+  it('finds a crossing with whole numbers, and none in a clean ring or at a shared corner', () => {
+    expect(ringCrossesItself(BOW_TIE)).toBe(true);
+    expect(ringCrossesItself(FOLDED.slice(0, 5))).toBe(false);
+    // a figure eight whose loops touch at one corner does not cross
+    expect(
+      ringCrossesItself([
+        [0, 0],
+        [5, 5],
+        [10, 0],
+        [10, 10],
+        [5, 5],
+        [0, 10]
+      ])
+    ).toBe(false);
+  });
+
+  it('repairs a bow-tie into simple rings with its even-odd area', () => {
+    const repaired = repairCrossedPolygon([BOW_TIE]);
+    expect(repaired).toHaveLength(2);
+    for (const polygon of repaired) {
+      expect(polygon).toHaveLength(1);
+      expect(ringCrossesItself(polygon[0])).toBe(false);
+    }
+    const area = repaired.reduce((sum, [outer]) => sum + Math.abs(shoelace(outer)), 0);
+    expect(area).toBe(50);
+  });
+
+  it('leaves a polygon with no crossing ring as it is, never calling the polygon library', () => {
+    const clean = [cleanRing(FOLDED)];
+    expect(repairCrossedPolygon(clean, UNREACHED)).toEqual([clean]);
+    expect(repairCrossedPolygon(clean, UNREACHED)[0]).toBe(clean);
+  });
+
+  it('assembles a box with a bow-tie ring into a closed piece and counts the ring repaired', () => {
+    const tie = [...BOW_TIE, BOW_TIE[0]].map(([x, y]): Pt => [X0 + 4 * x, Y0 + 4 * y]);
+    const crossed = row('b11', 0, 'base', null, { polygons: [toLngLat([tie])] });
+    const { pieces, ringsRepaired } = assemblePiecesCounting([crossed], lots);
+    expect(ringsRepaired).toBe(1);
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0].fallback).toBeNull();
+    expect(solidEdgeUse(pieces[0].mesh).open).toBe(0);
+  });
+
+  it('keeps a crossed sliver with nothing left at whole steps as it was, uncounted', () => {
+    // from building 04f9487c: two thin lobes meeting off the grid
+    const sliver: Pt[] = [
+      [0, 0],
+      [6, 67],
+      [5, 67],
+      [1, 10]
+    ];
+    expect(ringCrossesItself(sliver)).toBe(true);
+    expect(repairCrossedPolygon([sliver])).toEqual([]);
+    const ring = [...sliver, sliver[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const thin = row('b12', 0, 'base', null, { polygons: [toLngLat([ring])] });
+    const { pieces, ringsRepaired, dropped } = assemblePiecesCounting([thin], lots);
+    expect(ringsRepaired).toBe(0);
+    expect(dropped).toBe(0);
+    expect(pieces[0].fallback).not.toBe('collapsed');
   });
 });
