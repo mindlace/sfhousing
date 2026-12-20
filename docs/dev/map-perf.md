@@ -246,6 +246,8 @@ tiles drawn and `triangles` the drawn tiles' triangles plus every model instance
 - **models**: the bench view, `loadSyntheticModel(5000)` assigned through the city layer to 1,000
   distinct drawn lots (the line prints `models=1000x5000`).
 
+Every case's line also carries the mesh decode stats from `meshStats()`: `meshDecodes` (mesh archive tiles the worker decoded since the page started), `decodeMeanMs` (their mean) and `decodeMaxMs` (the longest), beside `meshTiles` and `meshFallbacks`. They are annotations, never asserted. The decode is the worker's `decodeMeshTile` and the vertex build around it ([lot-solids.md](lot-solids.md) "Mesh tiles"; `scripts/mesh-tile-measure.ts` times the codec alone). Decode times on the live build: measured on the live build, recorded at the branch's end.
+
 The four cases are skipped unless `SFH_BENCH_DATASET` names a live dataset in local R2
 (`npm run data:local -- <v>`): fixture-0 has 18 parcels, too few to load the mesh or to find 5,000
 lots.
