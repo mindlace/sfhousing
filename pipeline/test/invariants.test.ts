@@ -1302,12 +1302,12 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.over_cap': 0,
     'mesh_tiles.over_overhang': 0,
     'mesh_tiles.max_overhang': 120,
-    'mesh_tiles.triangles_no_ground': 535,
+    'mesh_tiles.triangles_no_ground': 520,
     'mesh_tiles.prism_triangles_no_ground': 497
   };
   const SUMMARY =
     'buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; ' +
-    'triangles 535 of 497';
+    'triangles 520 of 497';
 
   it('V43 is OK without the artifact', () => {
     expect(checkV43({}, false)).toEqual({ id: 'V43', ok: true, detail: 'no solids artifact' });
@@ -1379,7 +1379,7 @@ describe('V43 solids and mesh tiles', () => {
       ok: true,
       detail:
         'buildings prisms/parts 10/2; pieces 14, fallback 5 (open 4, over the cap 2), ' +
-        'collapsed 0; triangles 535 of 497'
+        'collapsed 0; triangles 520 of 497'
     });
   });
 });
