@@ -26,6 +26,7 @@ import {
   type ArtifactBuilding,
   PIECE_FALLBACKS,
   type ArtifactPiece,
+  type HoledRepair,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
 import {
@@ -47,6 +48,8 @@ import { loadRenderBoxes } from './render-boxes.js';
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 /** Buildings read and meshed at a time (an engineering batch size, not a data parameter). */
 const BATCH_BUILDINGS = 2000;
+/** Repaired polygons that gained a hole named in the output, to look at on the map. */
+const HOLED_SHOWN = 20;
 /** The transform render_export uses: EPSG:7131 to lng/lat. */
 const LNG_LAT = (g: string) =>
   `ST_AsGeoJSON(ST_Transform(${g}, 'EPSG:7131', 'EPSG:4326', always_xy := true))`;
@@ -220,6 +223,12 @@ function emptyCounts(): SolidsCounts {
     'solids.pieces.lot_missing': 0,
     'solids.rings.cleaned': 0,
     'solids.rings.repaired': 0,
+    'solids.rings.crossed_kept': 0,
+    'solids.rings.repaired_holed': 0,
+    'solids.rings.simplified': 0,
+    'solids.rings.simplify_kept': 0,
+    'solids.corners.before': 0,
+    'solids.corners.after': 0,
     'solids.triangles.pieces': 0,
     'solids.triangles.prisms': 0,
     'solids.triangles.max_piece': 0
@@ -228,16 +237,33 @@ function emptyCounts(): SolidsCounts {
   return c;
 }
 
+const byHole = (a: HoledRepair, b: HoledRepair): number =>
+  b.holeArea - a.holeArea ||
+  (a.bid < b.bid ? -1 : a.bid > b.bid ? 1 : 0) ||
+  (a.parcelId ?? '').localeCompare(b.parcelId ?? '');
+
+/** The repaired polygons that gained a hole, largest hole first, one line each, at most 20. */
+export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
+  return [...repairs]
+    .sort(byHole)
+    .slice(0, HOLED_SHOWN)
+    .map(
+      (r) => `repaired with a hole: ${r.bid} lot ${r.parcelId ?? 'none'} hole ${r.holeArea} step²`
+    );
+}
+
 /**
  * Mesh render_pieces a batch of buildings at a time into the two NDJSON files (blobs as base64),
- * so only one batch's meshes are in memory; returns the counts.
+ * so only one batch's meshes are in memory; returns the counts and the repaired polygons that
+ * gained a hole (the largest 20).
  */
 async function writeSolidRows(
   db: Duck,
   files: { pieces: string; buildings: string },
   assemble: Assemble
-): Promise<SolidsCounts> {
+): Promise<{ counts: SolidsCounts; holed: HoledRepair[] }> {
   const counts = emptyCounts();
+  let holed: HoledRepair[] = [];
   const bids = (
     await db.all<{ bid: string }>('SELECT DISTINCT bid FROM render_pieces ORDER BY bid')
   ).map((r) => r.bid);
@@ -248,13 +274,18 @@ async function writeSolidRows(
       const batch = bids.slice(at, at + BATCH_BUILDINGS);
       const [first, last] = [batch[0], batch[batch.length - 1]];
       const rows = await renderRows(db, first, last);
-      const { pieces, dropped, lotMissing, ringsCleaned, ringsRepaired } = assemble(
-        rows,
-        await lotsOf(db, first, last)
-      );
+      const assembled = assemble(rows, await lotsOf(db, first, last));
+      const { pieces, dropped, lotMissing, ringsCleaned, ringsRepaired } = assembled;
       counts['solids.pieces.dropped'] += dropped;
       counts['solids.rings.cleaned'] += ringsCleaned;
       counts['solids.rings.repaired'] += ringsRepaired;
+      counts['solids.rings.crossed_kept'] += assembled.crossedKept;
+      counts['solids.rings.repaired_holed'] += assembled.repairedHoled.length;
+      counts['solids.rings.simplified'] += assembled.ringsSimplified;
+      counts['solids.rings.simplify_kept'] += assembled.simplifyKept;
+      counts['solids.corners.before'] += assembled.cornersBefore;
+      counts['solids.corners.after'] += assembled.cornersAfter;
+      holed = [...holed, ...assembled.repairedHoled].sort(byHole).slice(0, HOLED_SHOWN);
       counts['solids.pieces.lot_missing'] += lotMissing;
       for (const p of pieces) {
         const triangles = solidTriangles(p.mesh);
@@ -278,7 +309,7 @@ async function writeSolidRows(
     pieceOut.close();
     buildingOut.close();
   }
-  return counts;
+  return { counts, holed };
 }
 
 /** Big enough for any one row's base64 mesh. */
@@ -335,8 +366,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
 
     const rows = { pieces: join(work, 'pieces.ndjson'), buildings: join(work, 'buildings.ndjson') };
-    const counts = await writeSolidRows(db, rows, o.assemble ?? assemblePiecesCounting);
+    const { counts, holed } = await writeSolidRows(db, rows, o.assemble ?? assemblePiecesCounting);
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
+    for (const line of holedRepairLines(holed)) out(line);
     const lotMissing = counts['solids.pieces.lot_missing'];
     if (lotMissing > 0) {
       err(`${lotMissing} pieces name a lot the parcel read lacks: ${SOLIDS_ID} not written`);

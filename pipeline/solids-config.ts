@@ -8,5 +8,10 @@ export const SOLIDS = {
   /** Steps a point may sit inside a solid and still count as inside. */
   insideSteps: 1,
   /** The most triangles one piece may hold. */
-  pieceTriangleCap: 16_384
+  pieceTriangleCap: 16_384,
+  /**
+   * Grid steps a box outline's corner may lie from the simplified outline the mesher is given (the
+   * z15 MVT unit, as buildings.pmtiles stores them); 0: no simplification.
+   */
+  simplifySteps: 2
 } as const;

@@ -24,6 +24,9 @@ import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/
 
 type Pt = [number, number];
 
+/** Clipper calls that meet odd rings get a bound: a hang fails the test instead of spinning. */
+const MESH_TEST = { timeout: 10_000 };
+
 /** The grid step nearest (−122.4, 37.78): every shape below is offset from it. */
 const [X0, Y0] = lngLatToGrid(-122.4, 37.78).map(Math.round);
 
@@ -579,7 +582,7 @@ describe('crossed rings', () => {
     expect(solidEdgeUse(pieces[0].mesh).open).toBe(0);
   });
 
-  it('keeps a crossed sliver with nothing left at whole steps as it was, uncounted', () => {
+  it('keeps a crossed sliver with nothing left at whole steps as it was, counted as kept', () => {
     // from building 024a69b6 on lot 1797027: a sliver a step or so wide whose lobes round away
     const sliver: Pt[] = [
       [147, 0],
@@ -592,8 +595,9 @@ describe('crossed rings', () => {
     expect(repairCrossedPolygon([sliver])).toEqual([]);
     const ring = [...sliver, sliver[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
     const thin = row('b12', 0, 'base', null, { polygons: [toLngLat([ring])] });
-    const { pieces, ringsRepaired, dropped } = assemblePiecesCounting([thin], lots);
+    const { pieces, ringsRepaired, crossedKept, dropped } = assemblePiecesCounting([thin], lots);
     expect(ringsRepaired).toBe(0);
+    expect(crossedKept).toBe(1);
     expect(dropped).toBe(0);
     expect(pieces[0].fallback).not.toBe('collapsed');
   });
@@ -649,5 +653,134 @@ describe('crossed rings', () => {
     expect(nearest).toBeLessThanOrEqual(Math.SQRT1_2);
     for (const polygon of repaired)
       for (const ring of polygon) expect(ringCrossesItself(ring)).toBe(false);
+  });
+
+  it('gives no repair when a rounded ring crosses itself again', () => {
+    // the region at hundredths is simple; rounded to whole steps it is the bow-tie again
+    const rounded = {
+      region: (rings: Pt[][]) => rings,
+      polygons: (): Pt[][][] => [
+        [
+          [
+            [0, 0],
+            [10.2, 9.8],
+            [9.9, 0.3],
+            [0.4, 20.1]
+          ]
+        ]
+      ]
+    };
+    expect(repairCrossedPolygon([BOW_TIE], rounded)).toEqual([]);
+  });
+
+  it('counts a repair that leaves a polygon with a hole, and names it', MESH_TEST, () => {
+    // from building 4bccf53b on lot 0217023: the ring loops over itself round a 2 × 2 hole
+    const looped: Pt[] = [
+      [21, 0],
+      [31, 0],
+      [31, 3],
+      [20, 5],
+      [20, 7],
+      [22, 7],
+      [22, 4],
+      [26, 4],
+      [26, 7],
+      [26, 9],
+      [26, 10],
+      [2, 14],
+      [0, 3]
+    ];
+    const repaired = repairCrossedPolygon([looped]);
+    expect(repaired).toHaveLength(1);
+    expect(repaired[0]).toHaveLength(2);
+    expect(Math.abs(ringArea(repaired[0][1]))).toBe(4);
+    const ring = [...looped, looped[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const holed = row('b13', 0, 'base', 'L1', { polygons: [toLngLat([ring])] });
+    const plain = row('b14', 0, 'base', 'L1');
+    const counted = assemblePiecesCounting([holed, plain], lots);
+    expect(counted.ringsRepaired).toBe(1);
+    expect(counted.repairedHoled).toEqual([{ bid: 'b13', parcelId: 'L1', holeArea: 4 }]);
+  });
+});
+
+/**
+ * A 30-tread staircase of 2-step treads from (40, 0) to (100, 60), closed by (0, 60) and (0, 0):
+ * its straight edge takes the treads' 60 square steps off 4,260.
+ */
+const STAIRS: Pt[] = [
+  [40, 0],
+  ...Array.from({ length: 30 }, (_, i): Pt[] => [
+    [40 + 2 * i + 2, 2 * i],
+    [40 + 2 * i + 2, 2 * i + 2]
+  ]).flat(),
+  [0, 60],
+  [0, 0]
+];
+
+describe('simplified outlines', () => {
+  const stairsRow = (): RenderPieceRow =>
+    row('b20', 0, 'base', 'L1', {
+      polygons: [toLngLat([[...STAIRS, STAIRS[0]].map(([x, y]): Pt => [X0 + x, Y0 + y])])]
+    });
+  const corners = (boxes: readonly GridBox[]): number =>
+    boxes.reduce((s, b) => s + b.rings.reduce((t, r) => t + r.length, 0), 0);
+
+  it('meshes the simplified boxes, keeps the box keys and heights, and counts', MESH_TEST, () => {
+    const seen: number[] = [];
+    const spy = (boxes: readonly GridBox[]): SolidMesh => {
+      seen.push(corners(boxes));
+      return pieceSolid(boxes);
+    };
+    const counted = assemblePiecesCounting([stairsRow()], lots, spy);
+    expect(seen).toEqual([4]);
+    expect(counted).toMatchObject({
+      ringsSimplified: 1,
+      cornersBefore: STAIRS.length,
+      cornersAfter: 4,
+      simplifyKept: 0
+    });
+    const [p] = counted.pieces;
+    expect(p.fallback).toBeNull();
+    expect(p.boxes).toEqual([expect.objectContaining({ k: 0, heightM: 10, baseM: 0 })]);
+  });
+
+  it('meshes the boxes as they are at 0 steps', MESH_TEST, () => {
+    const seen: number[] = [];
+    const spy = (boxes: readonly GridBox[]): SolidMesh => {
+      seen.push(corners(boxes));
+      return pieceSolid(boxes);
+    };
+    const counted = assemblePiecesCounting([stairsRow()], lots, spy, 0);
+    expect(seen).toEqual([STAIRS.length]);
+    expect(counted).toMatchObject({ ringsSimplified: 0, cornersAfter: STAIRS.length });
+  });
+
+  it("falls back to the boxes' own prisms, not the simplified ones", () => {
+    const throwing = (): never => {
+      throw new MeshWeldError(1);
+    };
+    const [p] = assemblePieces([stairsRow()], lots, throwing);
+    expect(p.fallback).toBe('mesher');
+    const original: GridBox = {
+      rings: [STAIRS.map(([x, y]): Pt => [X0 + x, Y0 + y])],
+      baseM: 0,
+      heightM: 10
+    };
+    expect(solidTriangles(p.mesh)).toBe(solidTriangles(prismsSolid([original])));
+  });
+
+  it('checks coverage against the boxes as they were', () => {
+    // a mesh of the simplified triangle covers half the 2 × 2 square: under 0.98 of the box
+    const square: Pt[] = [
+      [0, 0],
+      [2, 0],
+      [2, 2],
+      [0, 2]
+    ];
+    const tiny = row('b21', 0, 'base', 'L1', {
+      polygons: [toLngLat([[...square, square[0]].map(([x, y]): Pt => [X0 + x, Y0 + y])])]
+    });
+    const [p] = assemblePieces([tiny], lots);
+    expect(p.fallback).toBe('coverage');
   });
 });

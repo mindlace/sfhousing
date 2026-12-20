@@ -10,7 +10,7 @@ import { SOLIDS_FILES, SOLIDS_ID, solidsUpstreamVersion } from '../lib/solids/ar
 import { runSql } from '../lib/sql';
 import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
-import { solidsCommand, type SolidsCommandOpts } from '../steps/solids';
+import { holedRepairLines, solidsCommand, type SolidsCommandOpts } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -205,6 +205,18 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(lines).toContainEqual('solids.pieces.lot_missing 0');
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.rings\.cleaned \d+$/));
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.rings\.repaired \d+$/));
+    for (const key of [
+      'solids.rings.crossed_kept',
+      'solids.rings.repaired_holed',
+      'solids.rings.simplified',
+      'solids.rings.simplify_kept',
+      'solids.corners.before',
+      'solids.corners.after'
+    ])
+      expect(lines).toContainEqual(expect.stringMatching(new RegExp(`^${key} \\d+$`)));
+    const count = (key: string): number =>
+      Number(lines.find((l) => l.startsWith(`${key} `))!.split(' ')[1]);
+    expect(count('solids.corners.after')).toBeLessThanOrEqual(count('solids.corners.before'));
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.dropped \d+$/));
     expect(lines).toContainEqual('solids.pieces.fallback.collapsed 0');
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.fallback\.open \d+$/));
@@ -278,5 +290,20 @@ describe('the committed mini building-solids artifact', () => {
     expect(inputs.code, 'commit the code, then run npm run pipeline -- solids --fixture').toBe(
       await solidsCodeHash(resolve(import.meta.dirname, '../..'))
     );
+  });
+});
+
+describe('holedRepairLines', () => {
+  it('names up to 20 repaired polygons that gained a hole, largest hole first', () => {
+    const repairs = Array.from({ length: 25 }, (_, i) => ({
+      bid: `b${String(i).padStart(2, '0')}`,
+      parcelId: i === 3 ? null : `L${i}`,
+      holeArea: (i * 7) % 25
+    }));
+    const lines = holedRepairLines(repairs);
+    expect(lines).toHaveLength(20);
+    expect(lines[0]).toBe('repaired with a hole: b07 lot L7 hole 24 step²');
+    expect(lines).toContainEqual('repaired with a hole: b03 lot none hole 21 step²');
+    expect(lines.every((l) => !l.includes(' hole 0 '))).toBe(true);
   });
 });

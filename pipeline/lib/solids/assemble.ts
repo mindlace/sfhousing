@@ -17,6 +17,8 @@ import {
 import { ringArea, ringOps, type Ring, type RingOps } from '../../../src/lib/solids/rings';
 import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
 import { SOLIDS } from '../../solids-config.js';
+import { distanceToEdges, insideLot } from './lot';
+import { simplifyPiece } from './simplify';
 
 type Pt = [number, number];
 
@@ -277,11 +279,16 @@ export function repairCrossedPolygon(
 
 type Bbox = [number, number, number, number];
 
+/** The largest hole of the polygons, in square steps; 0 with none. */
+const largestHole = (polygons: Pt[][][]): number =>
+  Math.max(0, ...polygons.flatMap((p) => p.slice(1).map((hole) => Math.abs(ringArea(hole)))));
+
 /**
  * A row on the grid: its box for the lot table, its meshable polygons (collapsed ones gone, a
  * polygon with a crossed ring repaired into simple ones) and the bbox of its snapped corners
  * (Infinity with none), how many of its rings were cleaned of a fold-back and how many crossed
- * themselves.
+ * themselves; the crossed polygons the repair kept as they were, and the largest hole of each
+ * repaired polygon that came out with more holes than it went in with.
  */
 function snapRow(row: RenderPieceRow): {
   box: PieceBox;
@@ -289,6 +296,8 @@ function snapRow(row: RenderPieceRow): {
   bbox: Bbox;
   cleaned: number;
   repaired: number;
+  crossedKept: number;
+  holes: number[];
 } {
   const baseM = row.baseM ?? 0;
   const heightM = row.heightM ?? DEFAULT_HEIGHT_M;
@@ -296,6 +305,8 @@ function snapRow(row: RenderPieceRow): {
   const grid: GridBox[] = [];
   let cleaned = 0;
   let repaired = 0;
+  let crossedKept = 0;
+  const holes: number[] = [];
   for (const polygon of row.polygons) {
     const snapped = polygon.map(snapRing);
     cleaned += snapped.filter((s) => s.cleaned).length;
@@ -317,9 +328,12 @@ function snapRow(row: RenderPieceRow): {
       // keeps the polygon as it was
       if (simple.length > 0) {
         repaired += crossed.length;
+        const holesOut = simple.reduce((sum, s) => sum + s.length - 1, 0);
+        if (holesOut > toRepair.length - 1) holes.push(largestHole(simple));
         for (const s of simple) grid.push({ rings: s, baseM, heightM });
         continue;
       }
+      crossedKept++;
     }
     const kept = rings.filter(meshable);
     if (kept.length > 0 && kept[0] === rings[0]) grid.push({ rings: kept, baseM, heightM });
@@ -331,7 +345,7 @@ function snapRow(row: RenderPieceRow): {
     cx: minX === Infinity ? 0 : Math.floor((minX + maxX) / 2),
     cy: minY === Infinity ? 0 : Math.floor((minY + maxY) / 2)
   };
-  return { box, grid, bbox: [minX, minY, maxX, maxY], cleaned, repaired };
+  return { box, grid, bbox: [minX, minY, maxX, maxY], cleaned, repaired, crossedKept, holes };
 }
 
 /** A box `pieceSolid` draws: its top above its base in the layer's decimetres. */
@@ -363,43 +377,6 @@ function meshPlanArea(m: SolidMesh, x0: number, y0: number): number {
 function boxesPlanArea(boxes: readonly GridBox[], x0: number, y0: number): number {
   const rings = boxes.filter(hasHeight).flatMap((b) => localRings(b.rings, x0, y0));
   return rings.length ? gridOps.area(gridOps.union(rings)) : 0;
-}
-
-function insideLot(p: Pt, lot: Pt[][][]): boolean {
-  return lot.some(
-    (polygon) =>
-      polygon.length > 0 &&
-      ringHolds(polygon[0], p) &&
-      !polygon.slice(1).some((hole) => ringHolds(hole, p))
-  );
-}
-
-/** Even-odd ray cast; a point on an edge counts either way, and is 0 from the edge anyway. */
-function ringHolds(ring: Pt[], [px, py]: Pt): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function distanceToEdges([px, py]: Pt, lot: Pt[][][]): number {
-  let best = Infinity;
-  for (const polygon of lot)
-    for (const ring of polygon)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [ax, ay] = ring[j];
-        const [bx, by] = ring[i];
-        const dx = bx - ax;
-        const dy = by - ay;
-        const length2 = dx * dx + dy * dy;
-        const t =
-          length2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length2));
-        best = Math.min(best, Math.hypot(px - (ax + t * dx), py - (ay + t * dy)));
-      }
-  return best;
 }
 
 /** The mesh's plan corners (distinct x, y) more than `insideSteps` outside the lot. */
@@ -527,23 +504,42 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
   return groups;
 }
 
+/** A repaired polygon that gained a hole: its building, lot and largest hole in square steps. */
+export interface HoledRepair {
+  bid: string;
+  parcelId: string | null;
+  holeArea: number;
+}
+
 /**
  * One piece a (building, parcel id), ordinal 0, ordered by parcel id (no lot last), bid and
  * ordinal; `dropped` counts the pieces with nothing to draw because every box snapped shut (kept
  * as `collapsed` rows with no mesh), `lotMissing` the other pieces whose parcel id names no lot in
  * `lots` (drawn with no lot check), `ringsCleaned` the rings a fold-back was taken off,
- * `ringsRepaired` the rings that crossed themselves (`repairCrossedPolygon`).
+ * `ringsRepaired` the rings that crossed themselves (`repairCrossedPolygon`), `crossedKept` the
+ * crossed polygons the repair kept as they were, `repairedHoled` each repaired polygon that gained
+ * a hole. The mesher is given the piece's boxes simplified at `simplifySteps` (`simplifyPiece`);
+ * the checks' coverage and a fallback's prisms are the boxes as they were. `ringsSimplified`,
+ * `cornersBefore`, `cornersAfter` and `simplifyKept` (chains left as they were) sum
+ * `simplifyPiece`'s counts over every piece with a box.
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
   lots: ReadonlyMap<string, Pt[][][]>,
-  mesher: Mesher = pieceSolid
+  mesher: Mesher = pieceSolid,
+  simplifySteps: number = SOLIDS.simplifySteps
 ): {
   pieces: ArtifactPiece[];
   dropped: number;
   lotMissing: number;
   ringsCleaned: number;
   ringsRepaired: number;
+  crossedKept: number;
+  repairedHoled: HoledRepair[];
+  ringsSimplified: number;
+  cornersBefore: number;
+  cornersAfter: number;
+  simplifyKept: number;
 } {
   const parts = partsBuildings(rows);
   const pieces: ArtifactPiece[] = [];
@@ -551,20 +547,39 @@ export function assemblePiecesCounting(
   let lotMissing = 0;
   let ringsCleaned = 0;
   let ringsRepaired = 0;
+  let crossedKept = 0;
+  const repairedHoled: HoledRepair[] = [];
+  let ringsSimplified = 0;
+  let cornersBefore = 0;
+  let cornersAfter = 0;
+  let simplifyKept = 0;
   for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
     const snapped = ordered.map(snapRow);
     ringsCleaned += snapped.reduce((sum, s) => sum + s.cleaned, 0);
     ringsRepaired += snapped.reduce((sum, s) => sum + s.repaired, 0);
+    crossedKept += snapped.reduce((sum, s) => sum + s.crossedKept, 0);
+    for (const s of snapped)
+      for (const holeArea of s.holes)
+        repairedHoled.push({ bid: first.bid, parcelId: first.parcelId, holeArea });
     const grid = snapped.flatMap((s) => s.grid);
     const lot = first.parcelId === null ? null : (lots.get(first.parcelId) ?? null);
     const prisms = prismsSolid(grid);
     let mesh: SolidMesh | null = null;
     let fallback: PieceFallback | null = null;
     if (grid.length > 0) {
+      const simple = simplifyPiece(grid, {
+        steps: simplifySteps,
+        lot,
+        insideSteps: SOLIDS.insideSteps
+      });
+      ringsSimplified += simple.ringsSimplified;
+      cornersBefore += simple.cornersBefore;
+      cornersAfter += simple.cornersAfter;
+      simplifyKept += simple.chainsKept;
       try {
-        mesh = mesher(grid);
+        mesh = mesher(simple.boxes);
       } catch (error) {
         if (!(error instanceof MeshWeldError)) throw error;
         fallback = 'mesher';
@@ -607,7 +622,19 @@ export function assemblePiecesCounting(
     (a, b) =>
       compareParcel(a.parcelId, b.parcelId) || compareText(a.bid, b.bid) || a.ordinal - b.ordinal
   );
-  return { pieces, dropped, lotMissing, ringsCleaned, ringsRepaired };
+  return {
+    pieces,
+    dropped,
+    lotMissing,
+    ringsCleaned,
+    ringsRepaired,
+    crossedKept,
+    repairedHoled,
+    ringsSimplified,
+    cornersBefore,
+    cornersAfter,
+    simplifyKept
+  };
 }
 
 /** `assemblePiecesCounting` without the count. */

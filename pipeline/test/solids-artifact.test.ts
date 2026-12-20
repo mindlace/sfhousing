@@ -58,7 +58,12 @@ function lockWithStaleSolids(moved: string): Lock {
 
 describe('building-solids artifact', () => {
   it('names the config and its thresholds', () => {
-    expect(SOLIDS).toEqual({ coverageMin: 0.98, insideSteps: 1, pieceTriangleCap: 16_384 });
+    expect(SOLIDS).toEqual({
+      coverageMin: 0.98,
+      insideSteps: 1,
+      pieceTriangleCap: 16_384,
+      simplifySteps: 2
+    });
     expect(solidsConfigHash()).toMatch(/^[0-9a-f]{64}$/);
     expect(SOLIDS_GATED).toEqual([
       'building-boxes',
