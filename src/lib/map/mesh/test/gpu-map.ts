@@ -19,6 +19,7 @@ import { MAPLIBRE_EXTENT } from '../types';
 import { REFERENCE_SOURCE, referenceFillExtrusion } from './reference-fill-extrusion';
 
 export const FIXTURE_BUILDINGS = '/e2e/fixtures/data/fixture-0/buildings.pmtiles';
+export const FIXTURE_MESH_TILES = '/e2e/fixtures/data/fixture-0/mesh-tiles.pmtiles';
 export const MAP_PX = 256;
 
 export interface MeshMap {

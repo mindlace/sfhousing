@@ -7,7 +7,8 @@ import type { CameraFrame, HideEntry, Theme } from '../types';
 import { createLotRuntime, type ModelId } from './lot-control';
 import { MeshLotsLayer } from './layer';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
-import { FIXTURE_BUILDINGS, mountMeshMap, type MeshMap } from './test/gpu-map';
+import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
+import type { FromWorker, ToWorker } from './types';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
@@ -458,6 +459,141 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(days.lines).toBeGreaterThan(1);
     await m.frame();
     expect(lotLook(m.pixelAt(AT), control)).toBe('cleared');
+  });
+
+  it("draws the fixture's mesh tiles through the real worker: the control pixel is a lit roof", async () => {
+    const m = await mount({ camera: TOP, layerOptions: { meshArchiveUrl: FIXTURE_MESH_TILES } });
+    expect(m.layer!.stats()).toMatchObject({ meshFallbacks: 0 });
+    expect(m.layer!.stats().meshTiles).toBeGreaterThan(0);
+    const c = m.pixelAt(AT);
+    expect(diff(c, litRoof(meshLook('light').existing)), `control ${c}`).toBeLessThanOrEqual(12);
+    m.runtime.control.sim.set(LOT, { view: 'hidden' });
+    await m.settle();
+    expect(diff(m.pixelAt(AT), land())).toBeLessThanOrEqual(4);
+  });
+
+  it('counts mesh tiles and fallbacks in stats', async () => {
+    // Centred on the edge between z15 columns 5241 and 5242, so the view wants two z15 tiles.
+    const camera: CameraFrame = {
+      center: [-122.40966796875, AT[1]],
+      zoom: 16,
+      pitch: 0,
+      bearing: 0
+    };
+    const m = await mount({ camera, withMesh: false });
+    // A worker that answers the first z15 tile from the mesh archive, the second from the
+    // buildings archive (a fallback), and leaves the rest unanswered.
+    const answered: string[] = [];
+    const replies: ('mesh' | 'mvt')[] = ['mesh', 'mvt'];
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'tile' || msg.z !== 15) return;
+        const source = replies.shift();
+        if (!source) return;
+        answered.push(`${msg.z}/${msg.x}/${msg.y}`);
+        const reply: FromWorker = {
+          type: 'tile',
+          z: msg.z,
+          x: msg.x,
+          y: msg.y,
+          mesh: null,
+          source
+        };
+        queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      meshArchiveUrl: FIXTURE_MESH_TILES,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker as unknown as Worker
+    });
+    m.map.addLayer(layer);
+    for (let i = 0; i < 100 && layer.stats().tilesLoaded < 2; i++) await m.frame();
+    expect(answered).toHaveLength(2);
+    expect(layer.stats()).toMatchObject({ tilesLoaded: 2, meshTiles: 1, meshFallbacks: 1 });
+  });
+
+  it('a buildings tile below z14 is not a fallback', async () => {
+    const camera: CameraFrame = { center: AT, zoom: 13, pitch: 0, bearing: 0 };
+    const m = await mount({ camera, withMesh: false });
+    let repliedZ: number | null = null;
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'tile' || repliedZ !== null) return;
+        repliedZ = msg.z;
+        const reply: FromWorker = {
+          type: 'tile',
+          z: msg.z,
+          x: msg.x,
+          y: msg.y,
+          mesh: null,
+          source: 'mvt'
+        };
+        queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      meshArchiveUrl: FIXTURE_MESH_TILES,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker as unknown as Worker
+    });
+    m.map.addLayer(layer);
+    for (let i = 0; i < 100 && layer.stats().tilesLoaded < 1; i++) await m.frame();
+    expect(repliedZ).toBe(13);
+    expect(layer.stats()).toMatchObject({ tilesLoaded: 1, meshTiles: 0, meshFallbacks: 0 });
+  });
+
+  it('posts both archive URLs, resolved against the page, on init', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const posted: ToWorker[] = [];
+    const worker = {
+      onmessage: null,
+      postMessage: (msg: ToWorker) => void posted.push(msg),
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      meshArchiveUrl: FIXTURE_MESH_TILES,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker as unknown as Worker
+    });
+    m.map.addLayer(layer);
+    expect(posted[0]).toEqual({
+      type: 'init',
+      url: new URL(FIXTURE_BUILDINGS, location.href).href,
+      meshUrl: new URL(FIXTURE_MESH_TILES, location.href).href
+    });
+    m.map.removeLayer(layer.id);
+    const plain = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker as unknown as Worker
+    });
+    posted.length = 0;
+    m.map.addLayer(plain);
+    expect(posted[0]).toEqual({
+      type: 'init',
+      url: new URL(FIXTURE_BUILDINGS, location.href).href,
+      meshUrl: null
+    });
   });
 
   it('a removed and re-added layer reports its pending tiles again', async () => {

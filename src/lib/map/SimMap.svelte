@@ -761,6 +761,7 @@
     const runtime = createLotRuntime();
     const mesh = new MeshLotsLayer({
       archiveUrl: m.buildingsTiles,
+      meshArchiveUrl: m.meshTiles ?? null,
       runtime,
       theme: l.appliedTheme,
       coarse,

@@ -65,7 +65,8 @@ export interface MeshFeature {
 }
 
 export type ToWorker =
-  | { type: 'init'; url: string }
+  /** The buildings archive, and the mesh tile archive when the dataset has one. */
+  | { type: 'init'; url: string; meshUrl: string | null }
   | ({ type: 'tile' } & TileRef)
   | ({ type: 'cancel' } & TileRef)
   | { type: 'retry' }
@@ -73,7 +74,8 @@ export type ToWorker =
   | { type: 'looks'; looks: LooksInput };
 
 export type FromWorker =
-  | ({ type: 'tile'; mesh: TileMeshData | null } & TileRef)
+  /** `source`: the archive the tile came from ('mvt' at a mesh zoom is a fallback). */
+  | ({ type: 'tile'; mesh: TileMeshData | null; source: 'mesh' | 'mvt' } & TileRef)
   | ({ type: 'error'; message: string } & TileRef)
   | { type: 'simCell'; mesh: SimCellMesh }
   | { type: 'looks'; mesh: LooksMesh }

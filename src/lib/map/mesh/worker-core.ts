@@ -1,4 +1,6 @@
+import { MESH_TILE_MIN_Z } from '../../data/mesh-tile';
 import { meshTile } from './build';
+import { tileMeshFromMeshTile } from './mesh-tile';
 import { meshLooks, meshSimCell } from './sim-build';
 import type { FromWorker, LooksMesh, SimCellMesh, TileMeshData, TileRef, ToWorker } from './types';
 
@@ -31,8 +33,40 @@ export function createWorkerCore(
   post: (m: FromWorker, transfer: Transferable[]) => void
 ): (m: ToWorker) => Promise<void> {
   let url: string | null = null;
+  let meshUrl: string | null = null;
   let source: TileSource | null = null;
+  let meshSource: TileSource | null = null;
   const inflight = new Map<string, AbortController>();
+
+  function openArchives(): void {
+    if (url === null) return;
+    source = open(url);
+    meshSource = meshUrl === null ? null : open(meshUrl);
+  }
+
+  async function fromBuildings(ref: TileRef, signal: AbortSignal): Promise<TileMeshData | null> {
+    const res = await source!.getZxy(ref.z, ref.x, ref.y, signal);
+    if (signal.aborted) return null;
+    return res ? meshTile(new Uint8Array(res.data), ref) : null;
+  }
+
+  /**
+   * The mesh archive's tile, null for none there (an empty tile), or undefined when the fetch or
+   * the decode failed and the buildings archive should draw it.
+   */
+  async function fromMesh(
+    archive: TileSource,
+    ref: TileRef,
+    signal: AbortSignal
+  ): Promise<TileMeshData | null | undefined> {
+    try {
+      const res = await archive.getZxy(ref.z, ref.x, ref.y, signal);
+      if (signal.aborted) return null;
+      return res ? tileMeshFromMeshTile(new Uint8Array(res.data), ref) : null;
+    } catch {
+      return undefined;
+    }
+  }
 
   async function tile(ref: TileRef): Promise<void> {
     const { z, x, y } = ref;
@@ -45,11 +79,17 @@ export function createWorkerCore(
     const ctl = new AbortController();
     inflight.set(key, ctl);
     try {
-      const res = await source.getZxy(z, x, y, ctl.signal);
+      if (meshSource && z >= MESH_TILE_MIN_Z) {
+        const mesh = await fromMesh(meshSource, ref, ctl.signal);
+        if (ctl.signal.aborted) return;
+        if (mesh !== undefined) {
+          post({ type: 'tile', z, x, y, mesh, source: 'mesh' }, transferables(mesh));
+          return;
+        }
+      }
+      const mesh = await fromBuildings(ref, ctl.signal);
       if (ctl.signal.aborted) return;
-      const mesh = res ? meshTile(new Uint8Array(res.data), ref) : null;
-      if (ctl.signal.aborted) return;
-      post({ type: 'tile', z, x, y, mesh }, transferables(mesh));
+      post({ type: 'tile', z, x, y, mesh, source: 'mvt' }, transferables(mesh));
     } catch (e) {
       if (ctl.signal.aborted) return;
       post({ type: 'error', z, x, y, message: messageOf(e) }, []);
@@ -62,10 +102,11 @@ export function createWorkerCore(
     switch (m.type) {
       case 'init':
         url = m.url;
-        source = open(m.url);
+        meshUrl = m.meshUrl;
+        openArchives();
         return;
       case 'retry':
-        if (url !== null) source = open(url);
+        openArchives();
         return;
       case 'cancel':
         inflight.get(keyOf(m))?.abort();

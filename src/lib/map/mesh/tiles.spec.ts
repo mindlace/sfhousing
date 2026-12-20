@@ -3,6 +3,7 @@ import {
   beyondFog,
   cacheCapBytes,
   MAX_IN_FLIGHT,
+  MESH_TILE_OVERHANG,
   MIN_TILE_Z,
   planFrame,
   TileCache,
@@ -132,6 +133,17 @@ describe('fog cull', () => {
     expect(beyondFog(m, 5_000)).toBe(false); // top at 600 by default: w = 4,000
     expect(beyondFog(m, 5_000, 600)).toBe(false);
     expect(beyondFog(m, 5_000, 400)).toBe(true);
+  });
+
+  it('widens the box by a margin, for mesh tile pieces that reach past the tile edge', () => {
+    const m = new Float64Array(16);
+    m[7] = 1;
+    m[15] = 10_000; // clip w = y + 10,000: the near edge (y 0) at 10,000
+    expect(beyondFog(m, 9_000)).toBe(true);
+    // A piece reaching 2,048 units north of the tile edge stands at w 7,952.
+    expect(beyondFog(m, 9_000, 600, MESH_TILE_OVERHANG)).toBe(false);
+    expect(beyondFog(m, 7_000, 600, MESH_TILE_OVERHANG)).toBe(true);
+    expect(MESH_TILE_OVERHANG).toBe(2048);
   });
 });
 

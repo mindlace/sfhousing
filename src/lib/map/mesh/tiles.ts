@@ -167,11 +167,27 @@ export function planFrame(
   return { draw, request, cancel };
 }
 
-/** True when every corner of the tile's box (xy 0 or 8192, z 0 or topM) lies past fogEndW in clip w. */
-export function beyondFog(matrix: ArrayLike<number>, fogEndW: number, topM = 600): boolean {
+/**
+ * How far, in MapLibre's 8192 units a tile, a mesh tile's pieces may reach past its edge: a piece
+ * is kept whole in the tile holding its centre, so half a building's length (2048 is about 240 m at
+ * z15 in San Francisco, 480 m at z14). The buildings tiles are cut at the edge instead.
+ */
+export const MESH_TILE_OVERHANG = 2048;
+
+/**
+ * True when every corner of the tile's box (xy -margin or 8192 + margin, z 0 or topM) lies past
+ * fogEndW in clip w.
+ */
+export function beyondFog(
+  matrix: ArrayLike<number>,
+  fogEndW: number,
+  topM = 600,
+  margin = 0
+): boolean {
   // column-major: clip w = m[3] x + m[7] y + m[11] z + m[15]
-  for (const x of [0, 8192])
-    for (const y of [0, 8192])
+  const edges = [-margin, 8192 + margin];
+  for (const x of edges)
+    for (const y of edges)
       for (const z of [0, topM]) {
         const w = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15];
         if (w <= fogEndW) return false;

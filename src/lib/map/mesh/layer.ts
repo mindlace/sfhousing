@@ -7,6 +7,7 @@ import type {
   LightSpecification,
   Map as MapLibreMap
 } from 'maplibre-gl';
+import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
@@ -46,6 +47,7 @@ import {
   MIN_TILE_Z,
   TileCache,
   beyondFog,
+  MESH_TILE_OVERHANG,
   cacheCapBytes,
   planFrame,
   tileZoomToHorizon,
@@ -80,6 +82,11 @@ export const SIM_UPLOAD_BYTES_PER_FRAME = 16 * 1024 * 1024;
 export interface MeshLotsOptions {
   /** Resolved against location.href before it goes to the worker. */
   archiveUrl: string;
+  /**
+   * The dataset's mesh tile archive (z14 and z15), resolved as archiveUrl is; absent or null, every
+   * tile is meshed from archiveUrl's buildings tiles.
+   */
+  meshArchiveUrl?: string | null;
   runtime: LotRuntime;
   theme: Theme;
   coarse: boolean;
@@ -124,6 +131,10 @@ export interface MeshStats {
   simTriangles: number;
   /** Project rows held. */
   rows: number;
+  /** Loaded tiles that came from the mesh archive. */
+  meshTiles: number;
+  /** Mesh tiles that failed and were drawn from the buildings archive, since the layer started. */
+  meshFallbacks: number;
 }
 
 export interface RenderedBox {
@@ -181,6 +192,8 @@ interface GpuPart {
 
 interface GpuTile extends TileRef {
   key: string;
+  /** Drawn from the mesh archive, not meshed from the buildings archive. */
+  fromMesh: boolean;
   extent: number;
   parts: GpuPart[];
   triangles: number;
@@ -399,10 +412,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
   readonly #pending = new Set<string>();
   readonly #failed = new Set<string>();
   /** Tiles the worker answered, waiting for the next prerender to upload them. */
-  #arrived: TileMeshData[] = [];
+  #arrived: { mesh: TileMeshData; fromMesh: boolean }[] = [];
   readonly #models = new Map<ModelId, GpuModel>();
   #drawn: string[] = [];
   #loads = 0;
+  #meshFallbacks = 0;
   #reportedPending = 0;
   /** The last frame's projection, for a pick between frames. */
   #lastInput: CustomRenderMethodInput | null = null;
@@ -477,7 +491,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
       new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: MESH_LAYER_ID });
     worker.onmessage = (e: MessageEvent<FromWorker>) => this.#onWorker(e.data);
     this.#worker = worker;
-    this.#post({ type: 'init', url: new URL(this.#opts.archiveUrl, location.href).href });
+    const meshArchive = this.#opts.meshArchiveUrl;
+    this.#post({
+      type: 'init',
+      url: new URL(this.#opts.archiveUrl, location.href).href,
+      meshUrl: meshArchive ? new URL(meshArchive, location.href).href : null
+    });
     // After init, so the worker opens the archive first; attach posts every unanswered sim op.
     this.#opts.runtime.simBuildings.attach({
       post: (m, transfer) => this.#worker?.postMessage(m, transfer),
@@ -539,7 +558,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#uploadState(gl);
     this.#uploadRows(gl);
     this.#uploadModels(gl);
-    for (const mesh of this.#arrived.splice(0)) this.#uploadTile(gl, mesh);
+    for (const { mesh, fromMesh } of this.#arrived.splice(0)) this.#uploadTile(gl, mesh, fromMesh);
     // After the swaps (which commit lot days) and the tiles (whose lots the registry holds).
     this.#uploadLotDays(gl);
     this.#uploadLooks(gl);
@@ -561,7 +580,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
         const key = tileKey(t);
         if (seen.has(key)) continue;
         seen.add(key);
-        if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd)) continue;
+        const margin = this.#opts.meshArchiveUrl && t.z >= MESH_TILE_MIN_Z ? MESH_TILE_OVERHANG : 0;
+        if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, undefined, margin)) continue;
         want.push(t);
       }
     }
@@ -732,6 +752,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gpuBytes += m.meshBytes + m.instanceBytes;
       triangles += m.instanceCount * m.triangles;
     }
+    let meshTiles = 0;
+    for (const t of this.#byKey.values()) if (t.fromMesh) meshTiles++;
     return {
       tilesLoaded: this.#byKey.size,
       tilesDrawn: this.#drawn.length,
@@ -742,7 +764,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
       simCells: this.#simCells.size,
       simCellsDrawn: this.#simDrawn,
       simTriangles: this.#simTrianglesDrawn,
-      rows: this.#opts.runtime.rows.size
+      rows: this.#opts.runtime.rows.size,
+      meshTiles,
+      meshFallbacks: this.#meshFallbacks
     };
   }
 
@@ -1002,6 +1026,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#opts.onArchiveError?.(m.message);
       return;
     }
+    // The worker asks the buildings archive at a mesh zoom only when the mesh tile failed.
+    if (m.source === 'mvt' && this.#opts.meshArchiveUrl && m.z >= MESH_TILE_MIN_Z) {
+      this.#meshFallbacks++;
+    }
     const mesh: TileMeshData = m.mesh ?? {
       z: m.z,
       x: m.x,
@@ -1019,7 +1047,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         }
       }
     }
-    this.#arrived.push(mesh);
+    this.#arrived.push({ mesh, fromMesh: m.source === 'mesh' });
     this.#notePending();
     this.#map?.triggerRepaint();
   }
@@ -1240,7 +1268,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#models.delete(id);
   }
 
-  #uploadTile(gl: WebGL2RenderingContext, mesh: TileMeshData): void {
+  #uploadTile(gl: WebGL2RenderingContext, mesh: TileMeshData, fromMesh: boolean): void {
     const key = tileKey(mesh);
     const { registry } = this.#opts.runtime;
     const parts: GpuPart[] = [];
@@ -1254,6 +1282,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (old) this.#freeTile(gl, old);
     const tile: GpuTile = {
       key,
+      fromMesh,
       z: mesh.z,
       x: mesh.x,
       y: mesh.y,
