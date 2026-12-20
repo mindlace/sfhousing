@@ -1,15 +1,14 @@
 import type { ParcelId } from '$lib/data/parcel';
 import type { CellFrame } from './sim-frame';
 
+import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '../../data/mesh-tile';
+
 /** Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; int8×3 normal; uint8 gradient. */
-export const STRIDE = 12;
+export const STRIDE = MESH_VERTEX_BYTES;
+export { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART };
 /** Texels per row: the state texture and the lot lookup textures. */
 export const STATE_W = 2048;
 export const MAPLIBRE_EXTENT = 8192;
-/** The height a building feature with none draws at, as fill-extrusion did. */
-export const DEFAULT_HEIGHT_M = 6;
-/** The most lots a mesh part holds: its vertices address them by a uint16 part-local index. */
-export const MAX_LOTS_PER_PART = 65_535;
 
 /**
  * The pick pass's 24-bit ids (RGB, alpha 255; spec sec-pick). A sim part or a project model
