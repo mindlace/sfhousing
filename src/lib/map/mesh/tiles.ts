@@ -234,9 +234,10 @@ export function boxMeetsView(matrix: ArrayLike<number>, margin: number, topM = 6
  * overhang meets the view (`matrixOf` gives a tile's matrix). A piece is kept whole in the tile
  * holding its centre, so a tile just off screen may hold one that shows.
  *
- * No tile asked for overlaps another, covering or asked for: a z15 neighbour inside a z14 tile
- * already held is dropped, and a z14 neighbour holding a z15 tile already held gives way to its
- * other z15 children, each passing the widened test at z15. Each once, in the order found.
+ * No tile asked for overlaps another, covering or asked for: a neighbour inside a tile already held
+ * at any zoom (z12 to z14; in pitched views z13 covering tiles sit beside z14 ones) is dropped, and
+ * a z14 neighbour holding a z15 tile already held gives way to its other z15 children, each passing
+ * the widened test at z15. So no lot comes from two sources. Each once, in the order found.
  */
 export function meshNeighbours(
   covering: readonly TileRef[],
@@ -250,9 +251,16 @@ export function meshNeighbours(
     held.add(tileKey(t));
     out.push(t);
   };
-  /** A z15 tile not held and not inside a held z14 tile. */
-  const freeZ15 = (t: TileRef) =>
-    !held.has(tileKey(t)) && !held.has(tileKey({ z: 14, x: t.x >> 1, y: t.y >> 1 }));
+  /** True when a tile at any zoom from t's parent down to MIN_TILE_Z, holding t, is held. */
+  const insideHeld = (t: TileRef) => {
+    for (let z = t.z - 1; z >= MIN_TILE_Z; z--) {
+      const s = t.z - z;
+      if (held.has(tileKey({ z, x: t.x >> s, y: t.y >> s }))) return true;
+    }
+    return false;
+  };
+  /** A z15 tile not held and not inside any held tile. */
+  const freeZ15 = (t: TileRef) => !held.has(tileKey(t)) && !insideHeld(t);
   const childrenOf = (t: TileRef): TileRef[] =>
     [0, 1, 2, 3].map((i) => ({ z: 15, x: t.x * 2 + (i & 1), y: t.y * 2 + (i >> 1) }));
 
@@ -268,6 +276,7 @@ export function meshNeighbours(
         const key = tileKey(ref);
         if (held.has(key) || tried.has(key)) continue;
         tried.add(key);
+        if (insideHeld(ref)) continue;
         if (ref.z === MESH_TILE_MAX_Z) {
           if (freeZ15(ref) && inView(ref)) take(ref);
           continue;

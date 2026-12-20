@@ -305,6 +305,69 @@ describe('mesh tile neighbours', () => {
     });
   });
 
+  /** Every candidate source of a lot: the cover and the neighbours, none holding another's area. */
+  const expectNoLotFromTwoSources = (covering: TileRef[], got: TileRef[]) => {
+    const all = [...covering, ...got];
+    all.forEach((n, i) =>
+      all.forEach((o, j) => {
+        if (i !== j) expect(overlaps(n, o), `${tileKey(n)} ${tileKey(o)}`).toBe(false);
+      })
+    );
+  };
+
+  it('asks for no z14 neighbour inside a z13 covering tile beside it', () => {
+    // A pitched cover: z13 (1310, 3165) holds z14 x 2620..2621, y 6330..6331; z14 (2620, 6332)
+    // lies just south of it.
+    const covering = [
+      { z: 13, x: 1310, y: 3165 },
+      { z: 14, x: 2620, y: 6332 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    expect(keys(got)).not.toContain('14/2620/6331');
+    expect(keys(got)).not.toContain('14/2621/6331');
+    expect(keys(got).sort()).toEqual(
+      [
+        '14/2619/6331',
+        '14/2619/6332',
+        '14/2621/6332',
+        '14/2619/6333',
+        '14/2620/6333',
+        '14/2621/6333'
+      ].sort()
+    );
+    expectNoLotFromTwoSources(covering, got);
+  });
+
+  it('asks for no z15 neighbour inside a z13 or z12 covering tile beside it', () => {
+    // z15 (5240, 12664) sits just south of z13 (1310, 3165) (z15 y 12660..12663) and just east of
+    // z12 (654, 1583) (z15 x 5232..5239, y 12664..12671).
+    const covering = [
+      { z: 13, x: 1310, y: 3165 },
+      { z: 12, x: 654, y: 1583 },
+      { z: 15, x: 5240, y: 12664 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    // 15/5239/12663 lies in neither: kept.
+    expect(keys(got).sort()).toEqual(
+      ['15/5239/12663', '15/5241/12664', '15/5240/12665', '15/5241/12665'].sort()
+    );
+    expectNoLotFromTwoSources(covering, got);
+  });
+
+  it('in a cover of z12 to z15 together, no lot can come from two sources', () => {
+    const covering: TileRef[] = [
+      { z: 12, x: 654, y: 1583 },
+      { z: 13, x: 1310, y: 3165 },
+      { z: 14, x: 2620, y: 6332 },
+      { z: 14, x: 2621, y: 6332 },
+      { z: 15, x: 5240, y: 12666 },
+      { z: 15, x: 5243, y: 12666 }
+    ];
+    const got = meshNeighbours(covering, everyBox);
+    expect(got.length).toBeGreaterThan(0);
+    expectNoLotFromTwoSources(covering, got);
+  });
+
   it('leaves z12 and z13 alone, and stays inside the world', () => {
     const all = () => new Float64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
     expect(
