@@ -1,7 +1,10 @@
 // bench:map mesh lighting parity and fog screenshots (docs/dev/map-perf.md "Mesh lots cases").
 // At three cameras, light and dark, fog off: the mesh layer against the fill-extrusion layer the
 // map drew before it (the test reference copy, `referenceFillExtrusion`), each over the bare
-// ground; `parityStats` must stay at or under 6%. Then fog on, the mesh alone, one screenshot per
+// ground; `parityStats` must stay at or under 6%. The bar covers flat-roofed prisms only (in stage 1
+// every building is one) and holds with the mesh drawn from the prebuilt mesh tiles: at the cameras
+// whose zoom reaches z14 the bench asserts `meshStats().meshTiles` > 0, and at all three that no
+// tile fell back (`meshFallbacks` 0), each number annotated. Then fog on, the mesh alone, one screenshot per
 // camera and theme, two more at pitch 70 and one at 45, into the design's asset folder. The parity shots go
 // to the test's output folder: the committed parity-*.jpg are the record taken before
 // fill-extrusion was removed.
@@ -25,6 +28,8 @@ type CameraFrame = ReturnType<typeof defaultFrame>;
 const DATASET = process.env.SFH_BENCH_DATASET;
 const ASSETS = 'docs/superpowers/specs/assets/2026-12-16-mesh-lots-design';
 const PARITY_MAX_PCT = 6;
+/** Mesh tiles exist at z14 and z15 only (`MESH_TILE_MIN_Z`); a camera below z14 draws none. */
+const MESH_TILE_CAMERA_MIN_ZOOM = 14;
 
 /** The app caps pitch at 70, so the spike's Salesforce pitch 80 lands at 70. */
 const CAMERAS: Record<'bench' | 'default' | 'salesforce', CameraFrame> = {
@@ -135,6 +140,10 @@ for (const scheme of ['light', 'dark'] as const) {
         return { zoom: hook.map!.getZoom(), pitch: hook.map!.getPitch() };
       }, frame);
       await show(page, true, false);
+      const meshStats = await page.evaluate(() => {
+        const s = (window as Win).__sfhMap!.meshStats()!;
+        return { meshTiles: s.meshTiles, meshFallbacks: s.meshFallbacks };
+      });
       const mesh = await canvas.screenshot();
       await canvas.screenshot({
         type: 'jpeg',
@@ -156,10 +165,14 @@ for (const scheme of ['light', 'dark'] as const) {
       const line =
         `bench:map parity camera=${name} theme=${scheme} zoom=${applied.zoom.toFixed(2)} ` +
         `pitch=${applied.pitch.toFixed(1)} meanPct=${stats.meanPct.toFixed(2)} ` +
-        `buildingPx=${stats.buildingPx} bar=${PARITY_MAX_PCT}%`;
+        `buildingPx=${stats.buildingPx} meshTiles=${meshStats.meshTiles} ` +
+        `meshFallbacks=${meshStats.meshFallbacks} bar=${PARITY_MAX_PCT}%`;
       console.log(line);
       info.annotations.push({ type: 'bench:map', description: line });
       expect(stats.buildingPx, line).toBeGreaterThan(0);
+      const meshTilesDrawn = applied.zoom < MESH_TILE_CAMERA_MIN_ZOOM || meshStats.meshTiles > 0;
+      expect(meshTilesDrawn, line).toBe(true);
+      expect(meshStats.meshFallbacks, line).toBe(0);
       expect.soft(stats.meanPct, line).toBeLessThanOrEqual(PARITY_MAX_PCT);
     }
 
