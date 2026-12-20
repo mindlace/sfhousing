@@ -3,7 +3,7 @@
   python -m sfh_lidar.roofpoints --candidates <ndjson> --tiles <tx_ty,...> --out <dir>
     --cache <ept dir> [--pad 50] [--top-cell 1] [--top-band 1.5] [--veg-frac 0.35]
     [--veg-keep-above 60] [--canopy raster|nir|none] [--imagery <dir>] [--nir-config <json>]
-    [--jobs N] [--size 500] [--ept <url>]
+    [--eave-search 2] [--facade-band 0.5] [--jobs N] [--size 500] [--ept <url>]
 
 Candidates are the NDJSON of pipeline/lib/roofs/candidates.ts (one building a line: bid, tx, ty,
 shiftDx, shiftDy, groundM, polygons7131 ...). For each tile (tx, ty), over the tile plus `pad`
@@ -22,8 +22,10 @@ writes <out>/<tx>_<ty>/:
 - footprints.geojson: the tile's candidates, each moved by +shift, with bid and ground_m.
 - stats.ndjson: per candidate bid, points (kept points inside the moved footprint), top_dropped,
   canopy_dropped (points inside it the filters removed), green_share (with `nir`: the share of
-  the footprint's photo pixels in the green mask, else null) and window_ok (the footprint lies
-  inside the padded window).
+  the footprint's photo pixels in the green mask, else null), window_ok (the footprint lies
+  inside the padded window) and the eave measures: eave_reach_p50_m and eave_reach_p90_m (how far
+  roof points reach past the walls, `eave_reach`), exposed_faces, facade_points_min and
+  facade_points_median (points on the walls with no neighbour, `facade_points`).
 
 The tile directory is built under a temporary name and renamed when whole; a finished tile is
 skipped, so a rerun resumes.
@@ -178,19 +180,134 @@ class PointIndex:
     return np.concatenate(out) if out else np.zeros(0, np.int64)
 
 
-def footprint_stats(points, keep, top_ok, candidates, tile_bounds, pad_m, green_share=None):
-  """One stats row per candidate: kept points inside its moved footprint and what the filters
-  took from there. green_share maps a bid to its footprint's green share (None: no photo)."""
+def _edges(polygons):
+  """Every edge (ax, ay, bx, by) of the footprint's rings; a ring's closing repeat is no edge."""
+  out = []
+  for poly in polygons:
+    for ring in poly:
+      corners = [(float(p[0]), float(p[1])) for p in ring]
+      for a, b in zip(corners, corners[1:] + corners[:1]):
+        if a != b:
+          out.append((*a, *b))
+  return out
+
+
+def _along_and_off(px, py, edge):
+  """(t, d) per point: where its foot falls along the edge (0 at a, 1 at b) and its distance from
+  the edge's line."""
+  ax, ay, bx, by = edge
+  dx, dy = bx - ax, by - ay
+  length2 = dx * dx + dy * dy
+  t = ((px - ax) * dx + (py - ay) * dy) / length2
+  d = np.abs((px - ax) * dy - (py - ay) * dx) / np.sqrt(length2)
+  return t, d
+
+
+def _distance_to_polygons(px, py, polygons):
+  """Per point: the distance to the nearest edge of the polygons, 0 inside them."""
+  best = np.full(px.size, np.inf)
+  for ax, ay, bx, by in _edges(polygons):
+    dx, dy = bx - ax, by - ay
+    t = np.clip(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+    best = np.minimum(best, np.hypot(px - (ax + t * dx), py - (ay + t * dy)))
+  best[_in_footprint(px, py, polygons)] = 0.0
+  return best
+
+
+EAVE_BELOW_ROOF_M = 0.5  # how far under the lowest roof height an eave point may be
+FACADE_ABOVE_GROUND_M = 2.0  # facade points start this high, over parked cars and fences
+FACADE_MIN_FACE_M = 2.0  # a shorter edge is a jog, not a face
+FACADE_NEIGHBOUR_M = 1.0  # a face this close to a neighbour along most of it is shared
+FACADE_SAMPLE_M = 0.25  # the spacing of the points along a face tested against neighbours
+
+
+def eave_reach(points, footprint, roof_low_m, search_m):
+  """(p50, p90) over the footprint's edges of each edge's eave reach: the largest distance past
+  it of a class 1 point outside the footprint within search_m, between roof_low_m less 0.5 m and
+  the highest class 1 point inside the footprint, whose foot falls on that edge. An edge with no
+  such point reaches 0; (0, 0) with no point inside the footprint."""
+  cls1 = points['classification'] == 1
+  px, py, pz = points['x'][cls1], points['y'][cls1], points['z'][cls1]
+  edges = _edges(footprint)
+  inside = _in_footprint(px, py, footprint)
+  if not edges or not inside.any():
+    return (0.0, 0.0)
+  band = ~inside & (pz >= roof_low_m - EAVE_BELOW_ROOF_M) & (pz <= pz[inside].max())
+  qx, qy = px[band], py[band]
+  nearest = np.full(qx.size, np.inf)
+  edge_of = np.full(qx.size, -1)
+  for k, edge in enumerate(edges):
+    t, d = _along_and_off(qx, qy, edge)
+    closer = (t >= 0) & (t <= 1) & (d < nearest)
+    nearest[closer], edge_of[closer] = d[closer], k
+  reach = np.zeros(len(edges))
+  within = nearest <= search_m
+  np.maximum.at(reach, edge_of[within], nearest[within])
+  return (round(float(np.percentile(reach, 50)), 3), round(float(np.percentile(reach, 90)), 3))
+
+
+def facade_points(points, footprint, neighbours, ground_m, eave_m, band_m):
+  """(exposed, minimum, median): the footprint's exposed faces (edges at least 2 m long with no
+  neighbour footprint within 1 m along most of them) and the least and median count over them of
+  class 1 points within band_m of the face's vertical plane, from 2 m over ground_m to eave_m less
+  0.5 m. (0, 0, 0) with no exposed face."""
+  cls1 = points['classification'] == 1
+  px, py, pz = points['x'][cls1], points['y'][cls1], points['z'][cls1]
+  rise = (pz >= ground_m + FACADE_ABOVE_GROUND_M) & (pz <= eave_m - EAVE_BELOW_ROOF_M)
+  counts = []
+  for edge in _edges(footprint):
+    ax, ay, bx, by = edge
+    length = np.hypot(bx - ax, by - ay)
+    if length < FACADE_MIN_FACE_M:
+      continue
+    t = np.linspace(0, 1, max(2, int(np.ceil(length / FACADE_SAMPLE_M)) + 1))
+    sx, sy = ax + t * (bx - ax), ay + t * (by - ay)
+    shared = any(
+      (_distance_to_polygons(sx, sy, n) <= FACADE_NEIGHBOUR_M).mean() > 0.5 for n in neighbours
+    )
+    if shared:
+      continue
+    along, off = _along_and_off(px, py, edge)
+    counts.append(int(((along >= 0) & (along <= 1) & (off <= band_m) & rise).sum()))
+  if not counts:
+    return (0, 0, 0)
+  return (len(counts), min(counts), float(np.median(counts)))
+
+
+def footprint_stats(
+  points, keep, top_ok, candidates, tile_bounds, pad_m, green_share=None, eave_search_m=2.0,
+  facade_band_m=0.5,
+):
+  """One stats row per candidate: kept points inside its moved footprint, what the filters took
+  from there and the eave measures. green_share maps a bid to its footprint's green share (None:
+  no photo). The eave reach reads the kept points outside every neighbour's footprint, from the
+  lowest roof height (the 5th percentile of the kept class 1 points inside the footprint); the
+  facade count reads every class 1 point, under that height."""
   green_share = green_share or {}
   index = PointIndex(points['x'], points['y'])
+  reach_m = max(eave_search_m, facade_band_m)
   rows = []
   for c in candidates:
     polygons = _shifted(c['polygons7131'], c['shiftDx'], c['shiftDy'])
+    neighbours = [_shifted(n, c['shiftDx'], c['shiftDy']) for n in c.get('neighbours7131', [])]
     flat = [p for poly in polygons for ring in poly for p in ring]
     xs, ys = [p[0] for p in flat], [p[1] for p in flat]
-    near = index.near(min(xs), min(ys), max(xs), max(ys))
-    near = near[points['classification'][near] == 1]
-    inside = near[_in_footprint(points['x'][near], points['y'][near], polygons)]
+    around = index.near(min(xs) - reach_m, min(ys) - reach_m, max(xs) + reach_m, max(ys) + reach_m)
+    around = around[points['classification'][around] == 1]
+    held = _in_footprint(points['x'][around], points['y'][around], polygons)
+    inside = around[held]
+    kept_inside = inside[keep[inside]]
+    eave = (0.0, 0.0)
+    facade = (0, 0, 0)
+    if kept_inside.size:
+      roof_low = float(np.percentile(points['z'][kept_inside], 5))
+      kept = around[keep[around]]
+      for n in neighbours:
+        kept = kept[~_in_footprint(points['x'][kept], points['y'][kept], n)]
+      eave = eave_reach(points[kept], polygons, roof_low, eave_search_m)
+      facade = facade_points(
+        points[around], polygons, neighbours, c.get('groundM', 0.0), roof_low, facade_band_m
+      )
     rows.append(
       {
         'bid': c['bid'],
@@ -199,6 +316,11 @@ def footprint_stats(points, keep, top_ok, candidates, tile_bounds, pad_m, green_
         'canopy_dropped': int((top_ok[inside] & ~keep[inside]).sum()),
         'green_share': green_share.get(c['bid']),
         'window_ok': bool(window_ok(polygons, tile_bounds, pad_m)),
+        'eave_reach_p50_m': eave[0],
+        'eave_reach_p90_m': eave[1],
+        'exposed_faces': facade[0],
+        'facade_points_min': facade[1],
+        'facade_points_median': facade[2],
       }
     )
   return rows
@@ -381,7 +503,10 @@ def roofpoints_tile(args, tx, ty, source=None):
   os.makedirs(tmp)
   write_laz(os.path.join(tmp, 'points.laz'), points[keep])
   footprints_geojson(mine, os.path.join(tmp, 'footprints.geojson'))
-  rows = footprint_stats(points, keep, top_ok, mine, bounds, args.pad, ctx.green_share)
+  rows = footprint_stats(
+    points, keep, top_ok, mine, bounds, args.pad, ctx.green_share,
+    getattr(args, 'eave_search', 2.0), getattr(args, 'facade_band', 0.5),
+  )
   with open(os.path.join(tmp, 'stats.ndjson'), 'w') as f:
     for r in rows:
       f.write(json.dumps(r) + '\n')
@@ -413,6 +538,8 @@ def build_parser():
   ap.add_argument('--canopy', choices=['raster', 'nir', 'none'], default='raster')
   ap.add_argument('--imagery', help='near-infrared imagery folder (--canopy nir)')
   ap.add_argument('--nir-config', help='JSON of the near-infrared rule (--canopy nir)')
+  ap.add_argument('--eave-search', type=float, default=2.0, help='eave points past a wall (m)')
+  ap.add_argument('--facade-band', type=float, default=0.5, help='facade points by a wall (m)')
   ap.add_argument('--jobs', type=int, default=1, help='tiles in parallel (processes)')
   return ap
 

@@ -10,10 +10,15 @@ import pytest
 from pyproj import Transformer
 from scenes import (
   CFG,
+  SQUARE,
+  WEST_NEIGHBOUR,
   class5_points,
   crown_over_corner,
+  facade_band_points,
   glass_tower_points,
   photo,
+  ring_outside,
+  roof_only,
   roof_with_facade,
   step_neighbours,
   tree_points,
@@ -21,6 +26,8 @@ from scenes import (
 
 from sfh_lidar import rasterize
 from sfh_lidar.roofpoints import (
+  eave_reach,
+  facade_points,
   footprints_geojson,
   nir_canopy,
   raster_canopy,
@@ -246,3 +253,23 @@ def test_a_point_takes_the_verdict_of_the_footprint_that_holds_it(tmp_path):
   # Seen from the low roof alone the same edge is canopy: the margin pass would have dropped it.
   alone = argparse.Namespace(**{**vars(ctx), 'candidates': candidates[:1], 'green_share': {}})
   assert nir_canopy(pts, args, alone)[s['high_edge']].mean() >= 0.5
+
+
+def test_eave_reach_reads_points_past_every_wall():
+  assert eave_reach(ring_outside(0.6, z=6.0), SQUARE, 6.0, 2.0) == pytest.approx(
+    (0.6, 0.6), abs=0.05
+  )
+
+
+def test_eave_reach_is_zero_with_no_point_past_the_walls():
+  assert eave_reach(roof_only(z=6.0), SQUARE, 6.0, 2.0) == (0.0, 0.0)
+
+
+def test_a_face_shared_with_a_neighbour_is_not_exposed():
+  points = facade_band_points(20, faces=('s', 'e', 'n'))
+  assert facade_points(points, SQUARE, [WEST_NEIGHBOUR], 0.0, 6.0, 0.5) == (3, 20, 20)
+
+
+def test_an_exposed_face_with_no_facade_points_counts_zero():
+  points = facade_band_points(20, faces=('s', 'e'))
+  assert facade_points(points, SQUARE, [], 0.0, 6.0, 0.5) == (4, 0, 10)

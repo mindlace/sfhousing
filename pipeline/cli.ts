@@ -16,6 +16,7 @@ import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
 import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
 import { solidsReusing } from './steps/solids-reuse';
+import { roofsReusing } from './steps/roofs-reuse';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -144,6 +145,21 @@ const steps: Record<string, { help: string; run: Step }> = {
         fixture,
         indexDir: fixture ? null : sharedCache().solidsIndex,
         force: args.flags.force === true
+      });
+    }
+  },
+  roofs: {
+    help: 'fit a roof to every candidate building with roofer (needs roofer-install, uv and the LiDAR) and lock the building-roof-fits artifact; resumes: rerun until it prints roofs: complete; reuses an earlier run with the same code, config and inputs [--sample: the sample areas only, needs --lock] [--lock <path>: a scratch lock] [--force: run in full]',
+    run: async (args) => {
+      const lock = str(args.flags.lock);
+      return roofsReusing({
+        lockPath: lock ? resolve(lock) : LOCK,
+        rawDir: raw(),
+        byName: false,
+        repoRoot: ROOT,
+        sample: args.flags.sample === true,
+        force: args.flags.force === true,
+        indexDir: sharedCache().roofsIndex
       });
     }
   },

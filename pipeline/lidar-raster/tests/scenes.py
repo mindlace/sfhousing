@@ -187,3 +187,172 @@ def step_neighbours():
     high=box_ring(8.0, 0.0, 16.0, 8.0),
     high_edge=(pts['x'] >= 8.0) & (pts['x'] < 8.5) & (pts['classification'] == 1),
   )
+
+
+# ---- roofer's CityJSON output, as roofjson reads it ----
+
+GABLE_W, GABLE_D, GABLE_EAVE, GABLE_RIDGE = 10.0, 8.0, 6.0, 9.0
+CITYJSON_SCALE = 0.001
+CITYJSON_TRANSLATE = (3.0, -2.0, 15.0)
+SURFACE_TYPES = {'ground': 'GroundSurface', 'wall': 'WallSurface', 'roof': 'RoofSurface'}
+
+
+def _gable_corners():
+  w, d, e, r = GABLE_W, GABLE_D, GABLE_EAVE, GABLE_RIDGE
+  return {
+    'A': (0.0, 0.0, 0.0), 'B': (w, 0.0, 0.0), 'C': (w, d, 0.0), 'D': (0.0, d, 0.0),
+    'E': (0.0, 0.0, e), 'F': (w, 0.0, e), 'G': (w, d, e), 'H': (0.0, d, e),
+    'R1': (0.0, d / 2, r), 'R2': (w, d / 2, r),
+    'M1': (0.0, d / 2, 0.0), 'M2': (w, d / 2, 0.0),
+  }
+
+
+# Each face wound counter-clockwise seen from outside, as CityJSON winds a solid's faces.
+GABLE_FACES = [
+  ('ground', 'ADCB'), ('wall', 'ABFE'), ('wall', 'CDHG'), ('wall', ['B', 'C', 'G', 'R2', 'F']),
+  ('wall', ['D', 'A', 'E', 'R1', 'H']), ('roof', ['E', 'F', 'R2', 'R1']),
+  ('roof', ['G', 'H', 'R1', 'R2']),
+]
+# The gable cut along its ridge into two halves, each closed with a wall on the cut.
+SOUTH_HALF_FACES = [
+  ('ground', ['A', 'M1', 'M2', 'B']), ('wall', 'ABFE'), ('wall', ['B', 'M2', 'R2', 'F']),
+  ('wall', ['M1', 'A', 'E', 'R1']), ('roof', ['E', 'F', 'R2', 'R1']),
+  ('wall', ['M2', 'M1', 'R1', 'R2']),
+]
+NORTH_HALF_FACES = [
+  ('ground', ['M1', 'D', 'C', 'M2']), ('wall', 'CDHG'), ('wall', ['M2', 'C', 'G', 'R2']),
+  ('wall', ['D', 'M1', 'R1', 'H']), ('roof', ['G', 'H', 'R1', 'R2']),
+  ('wall', ['M1', 'M2', 'R2', 'R1']),
+]
+
+GABLE_ATTRIBUTES = {
+  'rf_extrusion_mode': 'standard',
+  'rf_force_lod11': False,
+  'rf_pointcloud_unusable': False,
+  'rf_rmse_lod22': 0.12,
+  'rf_rmse_lod13': 0.8,
+  'rf_roof_planes': 2,
+}
+
+
+def _cityjson_feature(bid, part, faces, shift, ground, permuted):
+  """One CityJSONFeature: a Building and a BuildingPart holding a LoD 2.2 Solid of `faces` at
+  footprint + shift and ground + z, its vertices integers of the header's transform."""
+  corners = _gable_corners()
+  vertices, index = [], {}
+
+  def vertex(name):
+    if name not in index:
+      x, y, z = corners[name]
+      q = (x + shift[0], y + shift[1], z + ground)
+      index[name] = len(vertices)
+      vertices.append(
+        [round((q[k] - CITYJSON_TRANSLATE[k]) / CITYJSON_SCALE) for k in range(3)]
+      )
+    return index[name]
+
+  order = list(reversed(faces)) if permuted else list(faces)
+  boundaries, values = [], []
+  types = ['GroundSurface', 'WallSurface', 'RoofSurface']
+  for surface, names in order:
+    ring = [vertex(n) for n in names]
+    if permuted:
+      ring = ring[2:] + ring[:2]
+    boundaries.append([ring])
+    values.append(types.index(SURFACE_TYPES[surface]))
+  part_id = f'{bid}-{part}'
+  return {
+    'type': 'CityJSONFeature',
+    'id': bid,
+    'CityObjects': {
+      bid: {
+        'type': 'Building',
+        'attributes': {'bid': bid, 'ground_m': ground, **GABLE_ATTRIBUTES},
+        'children': [part_id],
+        'geometry': [],
+      },
+      part_id: {
+        'type': 'BuildingPart',
+        'parents': [bid],
+        'geometry': [
+          {
+            'type': 'Solid',
+            'lod': '2.2',
+            'boundaries': [boundaries],
+            'semantics': {'surfaces': [{'type': t} for t in types], 'values': [values]},
+          }
+        ],
+      },
+    },
+    'vertices': vertices,
+  }
+
+
+def cityjson_header():
+  return {
+    'type': 'CityJSON',
+    'version': '2.0',
+    'CityObjects': {},
+    'vertices': [],
+    'transform': {'scale': [CITYJSON_SCALE] * 3, 'translate': list(CITYJSON_TRANSLATE)},
+  }
+
+
+def gable_cityjson(shift=(1.2, -0.4), ground=20.0, permuted=False):
+  """(header, [feature]): roofer's output for b1, a 10 x 8 m gable (eave 6 m, ridge 9 m above
+  ground, ridge along x) standing at its footprint + shift, ground at `ground` m."""
+  return cityjson_header(), [_cityjson_feature('b1', 0, GABLE_FACES, shift, ground, permuted)]
+
+
+def half_gables_cityjson(shift=(1.2, -0.4), ground=20.0):
+  """(header, two features with id b1): the gable cut along its ridge, each half closed by a
+  wall on the cut (6 faces each)."""
+  return cityjson_header(), [
+    _cityjson_feature('b1', 0, SOUTH_HALF_FACES, shift, ground, False),
+    _cityjson_feature('b1', 1, NORTH_HALF_FACES, shift, ground, False),
+  ]
+
+
+# ---- the eave measures ----
+
+SQUARE = [[box_ring(0.0, 0.0, 10.0, 10.0)]]
+WEST_NEIGHBOUR = [[box_ring(-6.0, 0.0, -0.5, 10.0)]]
+
+
+def _roof_lattice(z):
+  x, y = _lattice(0.0, 10.0, 0.0, 10.0, 0.5)
+  return _surface(x, y, np.full(x.size, z), 1)
+
+
+def ring_outside(reach_m, z):
+  """The square's roof at z (0.5 m lattice), points at z outside each of its four walls out to
+  reach_m (every 0.1 m, along the wall's middle 8 m) and ground: an eave of that reach."""
+  steps = np.arange(0.1, reach_m + 1e-9, 0.1)
+  along = np.arange(1.0, 9.01, 0.5)
+  a, s = np.meshgrid(along, steps)
+  a, s = a.ravel(), s.ravel()
+  xs = np.concatenate([a, a, -s, 10.0 + s])
+  ys = np.concatenate([-s, 10.0 + s, a, a])
+  return _stack(
+    _roof_lattice(z), _surface(xs, ys, np.full(xs.size, z), 1), _ground(-3.0, 13.0, -3.0, 13.0)
+  )
+
+
+def roof_only(z):
+  """The square's roof at z (0.5 m lattice) and ground, nothing past its walls."""
+  return _stack(_roof_lattice(z), _ground(-3.0, 13.0, -3.0, 13.0))
+
+
+def facade_band_points(per_face, faces=('s', 'e', 'n', 'w')):
+  """per_face points on each named wall of the square (s, e, n, w), 0.2 m outside it, 2.5 to
+  5 m up (class 1), with the roof at 6 m and ground."""
+  t = np.linspace(1.0, 9.0, per_face)
+  z = np.linspace(2.5, 5.0, per_face)
+  walls = {
+    's': (t, np.full(per_face, -0.2)),
+    'n': (t, np.full(per_face, 10.2)),
+    'w': (np.full(per_face, -0.2), t),
+    'e': (np.full(per_face, 10.2), t),
+  }
+  parts = [_surface(*walls[f], z, 1) for f in faces]
+  return _stack(_roof_lattice(6.0), *parts, _ground(-3.0, 13.0, -3.0, 13.0))

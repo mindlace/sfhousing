@@ -115,6 +115,41 @@ export const SOLIDS_CODE_PATHS = [
   'src/lib/generator/constants.ts'
 ];
 
+/**
+ * The derivation code of the `roofs` command, recorded in the building-roof-fits artifact: the
+ * step and its reuse, the roof-fit library (candidates, the fit ladder, the roof error, the photo
+ * codec, the roofer pin's reader), the thresholds and the roofer pin, the hole fill and its
+ * limits, the raster thresholds and the LiDAR mosaic and vegetation test the roof error reads, the
+ * candidates' load (render-boxes.ts), the solid code the fill's edge use comes from and the
+ * shader's wall threshold, and the Python point stream and decoder with their lock. Not covered:
+ * roofs-grade.ts, which writes nothing to the artifact. version.test walks the step's imports so a
+ * module outside `pipeline/` it runs cannot be left out.
+ */
+export const ROOF_FITS_CODE_PATHS = [
+  'pipeline/steps/roofs.ts',
+  'pipeline/steps/roofs-reuse.ts',
+  'pipeline/lib/roofs',
+  'pipeline/roof-fits-config.ts',
+  'pipeline/roofer.json',
+  'pipeline/solids-config.ts',
+  'pipeline/lib/solids/repair.ts',
+  'pipeline/boxes-config.ts',
+  'pipeline/lib/lidar',
+  'pipeline/steps/render-boxes.ts',
+  'src/lib/solids',
+  'src/lib/data/mesh-tile.ts',
+  'pipeline/lidar-raster/sfh_lidar',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/uv.lock'
+];
+
+/** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
+export const ROOF_POINTS_CODE_PATHS = [
+  'pipeline/lidar-raster/sfh_lidar',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/uv.lock'
+];
+
 async function git(root: string, args: string[]): Promise<string> {
   const r = await run('git', args, { cwd: root, input: '' });
   if (r.code !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
@@ -198,6 +233,19 @@ export async function boxesCodeHash(repoRoot: string): Promise<string> {
  */
 export async function solidsCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
+}
+
+/**
+ * The roofs derivation code: a full sha256 hex of the `treeHash` of ROOF_FITS_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-roof-fits artifact.
+ */
+export async function roofFitsCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, ROOF_FITS_CODE_PATHS, []));
+}
+
+/** The point stream's Python: a full sha256 hex of the `treeHash` of ROOF_POINTS_CODE_PATHS. */
+export async function roofPointsCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, ROOF_POINTS_CODE_PATHS, []));
 }
 
 /** The datasetVersion this tree computes: repo lock, code hash (dirty trees included), TOOL_VERSIONS. */

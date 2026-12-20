@@ -1,0 +1,755 @@
+// `npm run pipeline -- roofs [--sample] [--force] [--lock <path>]`: fit a roof to every candidate
+// building with roofer and lock the fits as the `building-roof-fits` artifact (docs/dev/roof-fits.md).
+// Per 500 m LiDAR tile: the point stream (sfh_lidar.roofpoints) writes the points and the eave
+// measures, roofer reconstructs the footprints moved onto the LiDAR, sfh_lidar.roofjson decodes its
+// solids back into the footprint's frame, and each fit goes down the ladder (fit-solid.ts). The
+// tile's points and roofer output are kept under the shared cache's roofs-work, keyed by what they
+// are made from, so a rerun resumes and tuning the acceptance values does not rerun roofer.
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  writeSync
+} from 'node:fs';
+import { cpus, tmpdir, totalmem } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { BOXES } from '../boxes-config.js';
+import { sharedCache } from '../lib/cache-root.js';
+import { openDuck, type Duck } from '../lib/duck.js';
+import { BOXES_ID, boxesLockProblem, entryHash } from '../lib/lidar/artifact.js';
+import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic.js';
+import { uvRun } from '../lib/lidar/python.js';
+import { canonicalJson, readLock, verifyRaw, writeLock, type LockEntry } from '../lib/lock.js';
+import { storeDerivedFile } from '../lib/raw.js';
+import {
+  ROOF_FITS_FILES,
+  ROOF_FITS_HOMEPAGE,
+  ROOF_FITS_ID,
+  ROOF_FITS_LABEL,
+  ROOF_FITS_LICENSE,
+  roofFitsInputsOf,
+  roofFitsUpstreamVersion,
+  rooferPinSha256
+} from '../lib/roofs/artifact.js';
+import {
+  roofCandidates,
+  writeCandidatesNdjson,
+  type RoofCandidate
+} from '../lib/roofs/candidates.js';
+import {
+  ROOF_FIT_REASONS,
+  acceptFit,
+  parseRoofjsonLine,
+  type DecodedFit,
+  type FitContext,
+  type FitMesh,
+  type FitVerdict,
+  type RoofFitReason,
+  type RoofFitRung
+} from '../lib/roofs/fit-solid.js';
+import { decodeImageryTile, writeImageryPlanes } from '../lib/roofs/imagery-tile.js';
+import {
+  roofErrorOfBoxes,
+  roofErrorOfMesh,
+  type RoofErrorResult
+} from '../lib/roofs/roof-error.js';
+import { ensureRoofer, rooferArgs } from '../lib/roofs/roofer.js';
+import { roofFitsCodeHash, roofPointsCodeHash } from '../lib/version.js';
+import { ROOF_FITS } from '../roof-fits-config.js';
+import { imageryTilesOf, IMAGERY_ID } from '../sources/imagery.js';
+import { LIDAR_ID, LIDAR_LOCK, lidarTilesOf, readRasterLock } from '../sources/lidar.js';
+import { loadSolidsDb } from './solids.js';
+
+/** Tiles streamed, fitted and reported together (an engineering batch, not a data parameter). */
+const BATCH_TILES = 16;
+/** A dense downtown tile peaks near 5.5 GB in the point stream: one stream per 8 GB of memory. */
+const POINTS_JOBS = Math.max(1, Math.min(4, Math.floor(totalmem() / 8e9)));
+/** Roofer reconstructs with about jobs - 1 threads. */
+const ROOFER_JOBS = Math.max(2, cpus().length - 1);
+const RUNG_ORDER: RoofFitRung[] = ['detailed', 'filled', 'fewer_planes', 'simpler'];
+
+export interface RoofsDeps {
+  ensureRoofer: typeof ensureRoofer;
+  /** sfh_lidar.roofpoints with these arguments. */
+  runPoints(args: string[]): Promise<void>;
+  /** roofer, its stdout and stderr into `log`, in log's folder. */
+  runRoofer(
+    bin: string,
+    args: string[],
+    env: Record<string, string>,
+    log: string
+  ): Promise<{ code: number }>;
+  /** sfh_lidar.roofjson with these arguments. */
+  runRoofjson(args: string[]): Promise<void>;
+}
+
+export interface RoofsCommandOpts {
+  lockPath: string;
+  rawDir: string;
+  byName: boolean;
+  repoRoot: string;
+  /** The raster lock (LiDAR and photos): default the mini's with byName, else pipeline/lidar.lock.json. */
+  lidarLockPath?: string;
+  now?: Date;
+  /** The mini fixture's SB 79 exemption transcription (loadSolidsDb). */
+  fixture?: boolean;
+  /** Fit only ROOF_SAMPLE_AREAS: needs a lock other than pipeline/sources.lock.json. */
+  sample?: boolean;
+  force?: boolean;
+  deps?: Partial<RoofsDeps>;
+  out?: (line: string) => void;
+  err?: (line: string) => void;
+}
+
+async function python(module: string, args: string[]): Promise<void> {
+  const r = await uvRun(['python', '-m', module, ...args]);
+  if (r.code !== 0) throw new Error(`${module} failed (exit ${r.code}): ${r.stderr.trim()}`);
+}
+
+const defaultDeps: RoofsDeps = {
+  ensureRoofer,
+  runPoints: (args) => python('sfh_lidar.roofpoints', args),
+  runRoofjson: (args) => python('sfh_lidar.roofjson', args),
+  runRoofer: (bin, args, env, log) =>
+    new Promise((done) => {
+      const fd = openSync(log, 'w');
+      const child = spawn(bin, args, {
+        cwd: dirname(log),
+        env: { ...process.env, ...env },
+        stdio: ['ignore', fd, fd]
+      });
+      const finish = (code: number) => {
+        closeSync(fd);
+        done({ code });
+      };
+      child.on('error', () => finish(127));
+      child.on('close', (code) => finish(code ?? 1));
+    })
+};
+
+const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
+const sha256 = (s: string | Buffer): string => createHash('sha256').update(s).digest('hex');
+
+/** The refusal of --sample on the committed lock, or null. */
+export function sampleLockProblem(o: Pick<RoofsCommandOpts, 'sample' | 'lockPath' | 'repoRoot'>) {
+  const committed = resolve(o.repoRoot, 'pipeline/sources.lock.json');
+  if (!o.sample || resolve(o.lockPath) !== committed) return null;
+  return (
+    `roofs --sample writes a sample artifact: give --lock <path> other than ${committed} ` +
+    `(got ${o.lockPath})`
+  );
+}
+
+/** One stats.ndjson row of the point stream. */
+interface StreamStats {
+  bid: string;
+  points: number;
+  top_dropped: number;
+  canopy_dropped: number;
+  green_share: number | null;
+  window_ok: boolean;
+  eave_reach_p50_m: number;
+  eave_reach_p90_m: number;
+  exposed_faces: number;
+  facade_points_min: number;
+  facade_points_median: number;
+}
+
+interface Box {
+  rings7131: [number, number][][];
+  topM: number;
+}
+
+/** A building's render boxes (EPSG:7131 rings, top over its ground), by bid. */
+async function boxesOf(db: Duck, bids: string[]): Promise<Map<string, Box[]>> {
+  const out = new Map<string, Box[]>();
+  if (bids.length === 0) return out;
+  await db.run('CREATE OR REPLACE TEMP TABLE rf_bids (bid VARCHAR)');
+  for (let at = 0; at < bids.length; at += 1000)
+    await db.run(
+      `INSERT INTO rf_bids VALUES ${bids
+        .slice(at, at + 1000)
+        .map((b) => `(${q(b)})`)
+        .join(',')}`
+    );
+  const rows = await db.all<{ bid: string; height_m: number; g: string }>(`
+    SELECT bid, height_m, ST_AsGeoJSON(geom)::VARCHAR AS g FROM render_boxes
+    WHERE bid IN (SELECT bid FROM rf_bids) ORDER BY bid, k`);
+  for (const r of rows) {
+    const g = JSON.parse(r.g) as { type: string; coordinates: unknown };
+    const polys =
+      g.type === 'Polygon'
+        ? [g.coordinates as [number, number][][]]
+        : g.type === 'MultiPolygon'
+          ? (g.coordinates as [number, number][][][])
+          : [];
+    const list = out.get(r.bid) ?? [];
+    for (const p of polys) list.push({ rings7131: p, topM: r.height_m });
+    out.set(r.bid, list);
+  }
+  return out;
+}
+
+/** The footprints roofer reads, moved by +shift, with bid and ground_m (as the stream writes). */
+function footprintsGeojson(cands: RoofCandidate[]): string {
+  return JSON.stringify({
+    type: 'FeatureCollection',
+    features: cands.map((c) => ({
+      type: 'Feature',
+      properties: { bid: c.bid, ground_m: c.groundM },
+      geometry: {
+        type: 'MultiPolygon',
+        coordinates: c.polygons7131.map((poly) =>
+          poly.map((ring) => ring.map(([x, y]) => [x + c.shiftDx, y + c.shiftDy]))
+        )
+      }
+    }))
+  });
+}
+
+const readLines = (file: string): string[] =>
+  existsSync(file)
+    ? readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((l) => l.trim() !== '')
+    : [];
+
+function decodedFits(file: string): Map<string, DecodedFit> {
+  return new Map(
+    readLines(file).map((l) => {
+      const { bid, fit } = parseRoofjsonLine(l);
+      return [bid, fit];
+    })
+  );
+}
+
+/** One fits.parquet row, blobs as base64. */
+type Row = Record<string, string | number | boolean | null>;
+
+const finite = (v: number | null | undefined): number | null =>
+  v === null || v === undefined || !Number.isFinite(v) ? null : v;
+
+const b64 = (a: ArrayBufferView): string =>
+  Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
+
+function rowOf(
+  c: RoofCandidate,
+  stats: StreamStats | undefined,
+  verdict: FitVerdict,
+  fits: {
+    detailed: DecodedFit | null;
+    fewerPlanes?: DecodedFit | null;
+    simpler: DecodedFit | null;
+  },
+  boxes: RoofErrorResult
+): Row {
+  const fitted = verdict.status === 'fitted' ? verdict : null;
+  const used =
+    fitted?.rung === 'simpler'
+      ? fits.simpler
+      : fitted?.rung === 'fewer_planes'
+        ? fits.fewerPlanes
+        : fits.detailed;
+  const error = fitted ? fitted.error : verdict.status === 'fallback' ? verdict.error : undefined;
+  const mesh: FitMesh | null = fitted ? fitted.mesh : null;
+  return {
+    bid: c.bid,
+    status: verdict.status,
+    reason: verdict.status === 'fallback' ? verdict.reason : null,
+    rung: fitted ? fitted.rung : null,
+    roofer_mode: fits.detailed?.mode ?? null,
+    roofer_rmse_m: finite(used?.rmseM),
+    roof_planes: used ? used.planes : null,
+    triangles: mesh ? mesh.indices.length / 3 : null,
+    roof_error_m: finite(error?.rmseM),
+    within_1m_share: error ? error.within1mShare : null,
+    boxes_error_m: finite(boxes.rmseM),
+    boxes_within_1m_share: boxes.cells > 0 ? boxes.within1mShare : null,
+    error_cells: boxes.cells,
+    points: stats?.points ?? null,
+    canopy_dropped: stats?.canopy_dropped ?? null,
+    green_share: stats?.green_share ?? null,
+    eave_reach_p50_m: stats?.eave_reach_p50_m ?? null,
+    eave_reach_p90_m: stats?.eave_reach_p90_m ?? null,
+    exposed_faces: stats?.exposed_faces ?? null,
+    facade_points_min: stats?.facade_points_min ?? null,
+    facade_points_median: stats?.facade_points_median ?? null,
+    lng: c.lng,
+    lat: c.lat,
+    lng_lat: mesh ? b64(mesh.lngLat) : null,
+    z_m: mesh ? b64(mesh.zM) : null,
+    indices: mesh ? b64(mesh.indices) : null,
+    surfaces: mesh ? b64(mesh.surfaces) : null
+  };
+}
+
+const FIT_COLUMNS = `{bid: 'VARCHAR', status: 'VARCHAR', reason: 'VARCHAR', rung: 'VARCHAR',
+  roofer_mode: 'VARCHAR', roofer_rmse_m: 'DOUBLE', roof_planes: 'INTEGER', triangles: 'INTEGER',
+  roof_error_m: 'DOUBLE', within_1m_share: 'DOUBLE', boxes_error_m: 'DOUBLE',
+  boxes_within_1m_share: 'DOUBLE', error_cells: 'INTEGER', points: 'INTEGER',
+  canopy_dropped: 'INTEGER', green_share: 'DOUBLE', eave_reach_p50_m: 'DOUBLE',
+  eave_reach_p90_m: 'DOUBLE', exposed_faces: 'INTEGER', facade_points_min: 'INTEGER',
+  facade_points_median: 'DOUBLE', lng: 'DOUBLE', lat: 'DOUBLE', lng_lat: 'VARCHAR',
+  z_m: 'VARCHAR', indices: 'VARCHAR', surfaces: 'VARCHAR'}`;
+
+function emptyCounts(): Record<string, number> {
+  const c: Record<string, number> = {
+    'roofs.candidates': 0,
+    'roofs.fitted': 0,
+    'roofs.triangles': 0,
+    'roofs.roof_error_median_mm': 0,
+    'roofs.boxes_error_median_mm': 0,
+    'roofs.canopy_dropped': 0
+  };
+  for (const r of RUNG_ORDER) c[`roofs.fitted.rung.${r}`] = 0;
+  for (const r of ROOF_FIT_REASONS) c[`roofs.fallback.${r}`] = 0;
+  return c;
+}
+
+function medianMm(values: number[]): number {
+  if (values.length === 0) return 0;
+  const s = [...values].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return Math.round((s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) * 1000);
+}
+
+/** What a tile's points and roofer output are made from: the key of their folder. */
+async function streamKey(
+  o: RoofsCommandOpts,
+  candidatesNdjson: string,
+  rasterLock: ReturnType<typeof readRasterLock>
+): Promise<string> {
+  const entry = (id: string) => rasterLock?.sources.find((s) => s.id === id);
+  const nir = ROOF_FITS.canopyFilter === 'nir';
+  return sha256(
+    canonicalJson({
+      schema: 1,
+      stream: {
+        sizeM: BOXES.tileSizeM,
+        padM: ROOF_FITS.pointsPadM,
+        topCellM: ROOF_FITS.topCellM,
+        topBandM: ROOF_FITS.topBandM,
+        canopy: ROOF_FITS.canopyFilter,
+        nir: nir ? ROOF_FITS.nir : null,
+        vegFrac: BOXES.vegFracMin,
+        vegKeepAboveM: BOXES.vegKeepAboveM,
+        eaveSearchM: ROOF_FITS.eaveSearchM,
+        facadeBandM: ROOF_FITS.facadeBandM
+      },
+      lidar: entryHash(entry(LIDAR_ID)),
+      imagery: nir ? entryHash(entry(IMAGERY_ID)) : '',
+      candidates: sha256(candidatesNdjson),
+      python: await roofPointsCodeHash(o.repoRoot),
+      roofer: rooferPinSha256(),
+      complexity: [ROOF_FITS.complexityFactor, ROOF_FITS.simplerComplexityFactor]
+    })
+  ).slice(0, 16);
+}
+
+/**
+ * Refuse without a current building-boxes entry, a roofer install, the candidates' LiDAR tiles
+ * and (canopyFilter nir) their photo tiles; fit every candidate a batch of tiles at a time; write
+ * fits.parquet (one row a candidate, by bid) beside inputs.json and replace the lock's
+ * building-roof-fits entry. Prints one line a count, the bytes and seconds, then `roofs: complete`.
+ */
+export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
+  const out = o.out ?? ((l: string) => console.log(l));
+  const err = o.err ?? ((l: string) => console.error(l));
+  const deps: RoofsDeps = { ...defaultDeps, ...o.deps };
+  const t0 = Date.now();
+  const refused = sampleLockProblem(o);
+  if (refused) {
+    err(refused);
+    return 2;
+  }
+  if (!existsSync(o.lockPath)) {
+    err(`no ${o.lockPath}: run npm run pipeline -- fetch first`);
+    return 1;
+  }
+  const lock = readLock(o.lockPath);
+  if (!lock.sources.some((s) => s.id === BOXES_ID)) {
+    err(`no ${BOXES_ID} artifact: run npm run pipeline -- boxes`);
+    return 1;
+  }
+  const boxesProblem = boxesLockProblem(lock);
+  if (boxesProblem) {
+    err(boxesProblem);
+    return 1;
+  }
+  const main = { sources: lock.sources.filter((s) => s.id !== ROOF_FITS_ID) };
+  const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
+  if (bad.length > 0) {
+    err(`raw files do not match the lock:\n  ${bad.join('\n  ')}`);
+    return 1;
+  }
+  const cache = sharedCache();
+  let roofer: { bin: string; env: Record<string, string> };
+  try {
+    roofer = await deps.ensureRoofer(cache, {
+      fetchBytes: async () => {
+        throw new Error('roofer is not installed: run npm run pipeline -- roofer-install');
+      }
+    });
+  } catch (e) {
+    err((e as Error).message);
+    return 1;
+  }
+
+  const rasterLock = readRasterLock(
+    o.lidarLockPath ?? (o.byName ? LIDAR_LOCK.fixture : LIDAR_LOCK.live)
+  );
+  const lidarTiles = lidarTilesOf(rasterLock, o.rawDir, o.byName);
+  const photoTiles = imageryTilesOf(rasterLock, o.rawDir, o.byName);
+  const nir = ROOF_FITS.canopyFilter === 'nir';
+  if (nir && !rasterLock?.sources.some((s) => s.id === IMAGERY_ID)) {
+    err(
+      `canopyFilter nir needs the ${IMAGERY_ID} photos: run npm run pipeline -- fetch --only ${IMAGERY_ID}`
+    );
+    return 1;
+  }
+
+  const db = await loadSolidsDb({
+    lockPath: o.lockPath,
+    rawDir: o.rawDir,
+    byName: o.byName,
+    repoRoot: o.repoRoot,
+    fixture: o.fixture
+  });
+  let candidates: RoofCandidate[];
+  let boxes: Map<string, Box[]>;
+  try {
+    candidates = await roofCandidates(db, { sample: o.sample ?? false });
+    boxes = await boxesOf(
+      db,
+      candidates.map((c) => c.bid)
+    );
+  } finally {
+    db.close();
+  }
+  const tiles = [...new Set(candidates.map((c) => `${c.tx}_${c.ty}`))].sort();
+  const missing = tiles.filter((t) => !lidarTiles.has(t) || !existsSync(lidarTiles.get(t)!));
+  if (missing.length > 0) {
+    err(
+      `the LiDAR tiles ${missing.join(', ')} are not in the raw cache: run npm run pipeline -- ` +
+        'fetch --restore --lidar'
+    );
+    return 1;
+  }
+  const missingPhotos = nir
+    ? tiles.filter((t) => photoTiles.has(t) && !existsSync(photoTiles.get(t)!))
+    : [];
+  if (missingPhotos.length > 0) {
+    err(
+      `the photo tiles ${missingPhotos.join(', ')} are not in the raw cache: run npm run ` +
+        'pipeline -- fetch --restore --lidar'
+    );
+    return 1;
+  }
+
+  const candidatesText = candidates.map((c) => JSON.stringify(c) + '\n').join('');
+  const key = await streamKey(o, candidatesText, rasterLock);
+  const keyDir = join(cache.roofsWork, key);
+  mkdirSync(keyDir, { recursive: true });
+  const candidatesFile = join(keyDir, 'candidates.ndjson');
+  if (!existsSync(candidatesFile) || readFileSync(candidatesFile, 'utf8') !== candidatesText)
+    writeCandidatesNdjson(candidatesFile, candidates);
+  const nirConfig = join(keyDir, 'nir.json');
+  if (nir) writeFileSync(nirConfig, JSON.stringify(ROOF_FITS.nir));
+  const imageryDir = join(cache.roofsWork, 'imagery');
+  const mosaic = openLidarMosaic(lidarTiles) as LidarMosaic;
+  const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-'));
+  const counts = emptyCounts();
+  const fittedErrors: number[] = [];
+  const fittedBoxesErrors: number[] = [];
+  const rowsFile = join(work, 'fits.ndjson');
+  const rows: Row[] = [];
+  try {
+    const byTile = new Map<string, RoofCandidate[]>();
+    for (const c of candidates) {
+      const t = `${c.tx}_${c.ty}`;
+      byTile.set(t, [...(byTile.get(t) ?? []), c]);
+    }
+    for (let at = 0; at < tiles.length; at += BATCH_TILES) {
+      const batch = tiles.slice(at, at + BATCH_TILES);
+      if (nir)
+        for (const t of batch) {
+          const file = photoTiles.get(t);
+          if (file && !existsSync(join(imageryDir, t, 'tile.json')))
+            writeImageryPlanes(
+              decodeImageryTile(new Uint8Array(readFileSync(file))),
+              join(imageryDir, t)
+            );
+        }
+      await deps.runPoints([
+        '--candidates',
+        candidatesFile,
+        '--tiles',
+        batch.join(','),
+        '--out',
+        keyDir,
+        '--cache',
+        cache.ept,
+        '--size',
+        String(BOXES.tileSizeM),
+        '--pad',
+        String(ROOF_FITS.pointsPadM),
+        '--top-cell',
+        String(ROOF_FITS.topCellM),
+        '--top-band',
+        String(ROOF_FITS.topBandM),
+        '--veg-frac',
+        String(BOXES.vegFracMin),
+        '--veg-keep-above',
+        String(BOXES.vegKeepAboveM),
+        '--canopy',
+        ROOF_FITS.canopyFilter,
+        ...(nir ? ['--imagery', imageryDir, '--nir-config', nirConfig] : []),
+        '--eave-search',
+        String(ROOF_FITS.eaveSearchM),
+        '--facade-band',
+        String(ROOF_FITS.facadeBandM),
+        '--jobs',
+        String(POINTS_JOBS)
+      ]);
+      for (const t of batch) {
+        const tileCands = byTile.get(t)!;
+        const tileDir = join(keyDir, t);
+        const stats = new Map(
+          readLines(join(tileDir, 'stats.ndjson')).map((l) => {
+            const s = JSON.parse(l) as StreamStats;
+            return [s.bid, s];
+          })
+        );
+        const rooferRun = async (
+          name: 'detailed' | 'fewer-planes',
+          footprints: string,
+          complexityFactor: number
+        ): Promise<string | null> => {
+          const dir = join(tileDir, name);
+          if (existsSync(dir)) return dir;
+          const tmp = `${dir}.tmp`;
+          rmSync(tmp, { recursive: true, force: true });
+          mkdirSync(tmp, { recursive: true });
+          const args = rooferArgs({
+            pointsDir: join(tileDir, 'points.laz'),
+            footprints,
+            outDir: tmp,
+            complexityFactor,
+            jobs: ROOFER_JOBS
+          });
+          const r = await deps.runRoofer(
+            roofer.bin,
+            args,
+            roofer.env,
+            join(tileDir, `roofer-${name}.log`)
+          );
+          if (r.code !== 0) {
+            rmSync(tmp, { recursive: true, force: true });
+            return null;
+          }
+          renameSync(tmp, dir);
+          return dir;
+        };
+        const decode = async (
+          dir: string,
+          lod: '2.2' | '1.3'
+        ): Promise<Map<string, DecodedFit>> => {
+          const file = join(
+            work,
+            `${t}-${dir.endsWith('detailed') ? 'detailed' : 'fewer'}-${lod}.ndjson`
+          );
+          await deps.runRoofjson([
+            '--in',
+            dir,
+            '--candidates',
+            candidatesFile,
+            '--lod',
+            lod,
+            '--out',
+            file
+          ]);
+          return decodedFits(file);
+        };
+        const detailedDir = await rooferRun(
+          'detailed',
+          join(tileDir, 'footprints.geojson'),
+          ROOF_FITS.complexityFactor
+        );
+        const detailed = detailedDir ? await decode(detailedDir, '2.2') : new Map();
+        const simpler = detailedDir ? await decode(detailedDir, '1.3') : new Map();
+
+        const contexts = new Map<string, { ctx: FitContext; boxes: RoofErrorResult }>();
+        for (const c of tileCands) {
+          const shift = { dx: c.shiftDx, dy: c.shiftDy };
+          const boxesError = roofErrorOfBoxes(
+            boxes.get(c.bid) ?? [],
+            c.polygons7131,
+            shift,
+            mosaic
+          );
+          contexts.set(c.bid, {
+            boxes: boxesError,
+            ctx: {
+              footprint: c.polygons7131,
+              budget: ROOF_FITS.triangleBudget,
+              heightRangeM: ROOF_FITS.heightRangeM,
+              holeFill: ROOF_FITS.holeFill,
+              coplanar: {
+                angleDeg: ROOF_FITS.coplanarAngleDeg,
+                distanceM: ROOF_FITS.coplanarDistanceM
+              },
+              insideToleranceM: ROOF_FITS.insideFootprintM,
+              roofError: (m) => roofErrorOfMesh(m, c.polygons7131, shift, mosaic),
+              boxesError,
+              roofErrorMaxM: ROOF_FITS.roofErrorMaxM,
+              worseThanBoxesM: ROOF_FITS.worseThanBoxesM
+            }
+          });
+        }
+        const verdictOf = (c: RoofCandidate, fewerPlanes?: DecodedFit | null): FitVerdict => {
+          const pre = (reason: RoofFitReason): FitVerdict => ({
+            status: 'fallback',
+            reason,
+            needsFewerPlanes: false
+          });
+          if (!detailedDir) return pre('roofer_failed');
+          const s = stats.get(c.bid);
+          if (!s) return pre('no_output');
+          if (!s.window_ok) return pre('points_window');
+          const fits = {
+            detailed: detailed.get(c.bid) ?? null,
+            simpler: simpler.get(c.bid) ?? null
+          };
+          return acceptFit(
+            fewerPlanes === undefined ? fits : { ...fits, fewerPlanes },
+            contexts.get(c.bid)!.ctx
+          );
+        };
+        const verdicts = new Map(tileCands.map((c) => [c.bid, verdictOf(c)]));
+        const needing = tileCands.filter((c) => {
+          const v = verdicts.get(c.bid)!;
+          return v.status === 'fallback' && v.needsFewerPlanes;
+        });
+        let fewer = new Map<string, DecodedFit>();
+        if (needing.length > 0) {
+          const bids = needing.map((c) => c.bid);
+          const fewerDir = join(tileDir, 'fewer-planes');
+          const bidsFile = join(tileDir, 'fewer-planes.bids.json');
+          if (
+            existsSync(fewerDir) &&
+            (!existsSync(bidsFile) || readFileSync(bidsFile, 'utf8') !== JSON.stringify(bids))
+          )
+            rmSync(fewerDir, { recursive: true, force: true });
+          const footprints = join(tileDir, 'fewer-planes.geojson');
+          writeFileSync(footprints, footprintsGeojson(needing));
+          writeFileSync(bidsFile, JSON.stringify(bids));
+          const dir = await rooferRun(
+            'fewer-planes',
+            footprints,
+            ROOF_FITS.simplerComplexityFactor
+          );
+          if (dir) fewer = await decode(dir, '2.2');
+          for (const c of needing) verdicts.set(c.bid, verdictOf(c, fewer.get(c.bid) ?? null));
+        }
+        for (const c of tileCands) {
+          const v = verdicts.get(c.bid)!;
+          const s = stats.get(c.bid);
+          const { boxes: boxesError } = contexts.get(c.bid)!;
+          rows.push(
+            rowOf(
+              c,
+              s,
+              v,
+              {
+                detailed: detailed.get(c.bid) ?? null,
+                fewerPlanes: fewer.get(c.bid) ?? null,
+                simpler: simpler.get(c.bid) ?? null
+              },
+              boxesError
+            )
+          );
+          counts['roofs.candidates']++;
+          counts['roofs.canopy_dropped'] += s?.canopy_dropped ?? 0;
+          if (v.status === 'fitted') {
+            counts['roofs.fitted']++;
+            counts[`roofs.fitted.rung.${v.rung}`]++;
+            counts['roofs.triangles'] += v.mesh.indices.length / 3;
+            fittedErrors.push(v.error.rmseM);
+            if (Number.isFinite(boxesError.rmseM)) fittedBoxesErrors.push(boxesError.rmseM);
+          } else counts[`roofs.fallback.${v.reason}`]++;
+        }
+      }
+      out(`roofs: tiles ${Math.min(at + BATCH_TILES, tiles.length)} of ${tiles.length}`);
+    }
+    counts['roofs.roof_error_median_mm'] = medianMm(fittedErrors);
+    counts['roofs.boxes_error_median_mm'] = medianMm(fittedBoxesErrors);
+
+    const fd = openSync(rowsFile, 'w');
+    try {
+      for (const r of rows) writeSync(fd, JSON.stringify(r) + '\n');
+    } finally {
+      closeSync(fd);
+    }
+    const art = join(work, 'artifact');
+    mkdirSync(art, { recursive: true });
+    const local = { fits: join(art, 'fits.parquet'), inputs: join(art, 'inputs.json') };
+    const duck = await openDuck();
+    try {
+      // One thread and an ORDER BY: the same inputs give the same bytes.
+      await duck.run('SET threads = 1');
+      await duck.run(
+        `COPY (SELECT * REPLACE (from_base64(lng_lat) AS lng_lat, from_base64(z_m) AS z_m,
+                                 from_base64(indices) AS indices, from_base64(surfaces) AS surfaces)
+               FROM read_json(${q(rowsFile)}, format = 'newline_delimited', columns = ${FIT_COLUMNS},
+                              maximum_object_size = ${1 << 30})
+               ORDER BY bid)
+         TO ${q(local.fits)} (FORMAT parquet, COMPRESSION zstd)`
+      );
+    } finally {
+      duck.close();
+    }
+    const inputs = roofFitsInputsOf(lock, rasterLock, {
+      code: await roofFitsCodeHash(o.repoRoot),
+      roofer: rooferPinSha256(),
+      sample: o.sample ?? false
+    });
+    writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
+    const files = [];
+    for (const k of ['fits', 'inputs'] as const)
+      files.push(await storeDerivedFile(o.rawDir, o.byName, ROOF_FITS_FILES[k], local[k]));
+    const entry: LockEntry = {
+      id: ROOF_FITS_ID,
+      files,
+      retrievedAt: (o.now ?? new Date()).toISOString(),
+      upstreamVersion: roofFitsUpstreamVersion(inputs),
+      rowCount: rows.length,
+      license: ROOF_FITS_LICENSE,
+      label: ROOF_FITS_LABEL,
+      homepage: ROOF_FITS_HOMEPAGE
+    };
+    // The lock may have gained entries while roofer ran: keep them.
+    const now = readLock(o.lockPath);
+    writeLock(o.lockPath, {
+      sources: [...now.sources.filter((s) => s.id !== ROOF_FITS_ID), entry]
+    });
+    for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
+    const bytes = files.reduce((s, f) => s + f.bytes, 0);
+    out(
+      `${ROOF_FITS_ID} ${bytes} B (${files.map((f) => `${f.name} ${f.bytes}`).join(', ')}), ` +
+        `${((Date.now() - t0) / 1000).toFixed(1)} s`
+    );
+    out(`wrote the ${ROOF_FITS_ID} entry of ${o.lockPath}`);
+    out('roofs: complete');
+    return 0;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
