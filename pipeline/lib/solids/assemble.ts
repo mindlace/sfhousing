@@ -3,6 +3,8 @@
 // plain prisms with the reason when a check fails; and one audit row a building.
 import { DEFAULT_HEIGHT_M, gridTileOf, lngLatToGrid } from '../../../src/lib/data/mesh-tile';
 import {
+  decimetres,
+  oriented,
   pieceSolid,
   prismsSolid,
   solidEdgeUse,
@@ -83,9 +85,6 @@ const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 
 const compareParcel = (a: string | null, b: string | null): number =>
   a === b ? 0 : a === null ? 1 : b === null ? -1 : compareText(a, b);
 
-/** Metres to the layer's decimetres, as `pieceSolid` rounds them. */
-const decimetres = (m: number): number => Math.max(0, Math.min(65535, Math.round(m * 10)));
-
 /** A ring on the grid: corners rounded, consecutive repeats (the closing one too) dropped. */
 function snapRing(ring: Pt[]): Pt[] {
   const out: Pt[] = [];
@@ -132,18 +131,18 @@ function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[] } {
   return { box, grid };
 }
 
+/** A box `pieceSolid` draws: its top above its base in the layer's decimetres. */
 const hasHeight = (b: GridBox): boolean => decimetres(b.heightM) > decimetres(b.baseM);
 
-/** Rings moved by (−x0, −y0), the outer counter-clockwise and the holes clockwise. */
-function localRings(rings: Pt[][], x0: number, y0: number): Ring[] {
-  return rings.map((ring, k) => {
-    const local: Ring = ring.map(([x, y]) => [x - x0, y - y0]);
-    const area = ringArea(local);
-    return (k === 0 ? area < 0 : area > 0) ? local.reverse() : local;
-  });
-}
+/** Rings moved by (−x0, −y0), oriented as `pieceSolid` orients them. */
+const localRings = (rings: Pt[][], x0: number, y0: number): Ring[] =>
+  oriented(rings.map((ring) => ring.map(([x, y]): Pt => [x - x0, y - y0])));
 
-/** The area the mesh covers in plan: the union of its triangles that are not walls. */
+/**
+ * The area the mesh covers in plan: the union of its up-facing triangles (cross(b − a, c − a)
+ * pointing up in the tile frame, which is a positive plan area); every point under a closed solid
+ * has one above it.
+ */
 function meshPlanArea(m: SolidMesh, x0: number, y0: number): number {
   const triangles: Ring[] = [];
   for (let t = 0; t < m.indices.length; t += 3) {
@@ -152,7 +151,7 @@ function meshPlanArea(m: SolidMesh, x0: number, y0: number): number {
       return [m.x[v] - x0, m.y[v] - y0];
     });
     const area = ringArea(tri);
-    if (area !== 0) triangles.push(area < 0 ? tri.reverse() : tri);
+    if (area > 0) triangles.push(tri);
   }
   return triangles.length ? gridOps.area(gridOps.union(triangles)) : 0;
 }
@@ -277,16 +276,18 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
 
 /**
  * One piece a (building, parcel id), ordinal 0, ordered by parcel id (no lot last), bid and
- * ordinal; `dropped` counts the pieces left out because every box snapped shut or nothing drew.
+ * ordinal; `dropped` counts the pieces left out because every box snapped shut or nothing drew,
+ * `lotMissing` the pieces kept whose parcel id names no lot in `lots` (drawn with no lot check).
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
   lots: ReadonlyMap<string, Pt[][][]>,
   mesher: Mesher = pieceSolid
-): { pieces: ArtifactPiece[]; dropped: number } {
+): { pieces: ArtifactPiece[]; dropped: number; lotMissing: number } {
   const parts = partsBuildings(rows);
   const pieces: ArtifactPiece[] = [];
   let dropped = 0;
+  let lotMissing = 0;
   for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
@@ -311,6 +312,7 @@ export function assemblePiecesCounting(
       dropped++;
       continue;
     }
+    if (first.parcelId !== null && !lot) lotMissing++;
     const [tileX, tileY] = gridTileOf(centre[0], centre[1], TILE_Z);
     pieces.push({
       parcelId: first.parcelId,
@@ -326,8 +328,9 @@ export function assemblePiecesCounting(
       centreY: centre[1],
       tileX,
       tileY,
-      openEdges: solidEdgeUse(mesh).open,
-      outsideVertices: outsideCount(mesh, lot),
+      // a piece that passed every check is closed and inside: measure only the prisms kept
+      openEdges: fallback ? solidEdgeUse(mesh).open : 0,
+      outsideVertices: fallback ? outsideCount(mesh, lot) : 0,
       prismTriangles: solidTriangles(prisms),
       mesh
     });
@@ -336,7 +339,7 @@ export function assemblePiecesCounting(
     (a, b) =>
       compareParcel(a.parcelId, b.parcelId) || compareText(a.bid, b.bid) || a.ordinal - b.ordinal
   );
-  return { pieces, dropped };
+  return { pieces, dropped, lotMissing };
 }
 
 /** `assemblePiecesCounting` without the count. */

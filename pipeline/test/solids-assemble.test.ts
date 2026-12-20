@@ -198,7 +198,12 @@ describe('assemblePieces', () => {
       polygons: [toLngLat(rect(99.7, 0.2, 140, 60))]
     });
     const [p] = assemblePieces([row('b7', 0, 'base', null), near], lots);
-    expect(p.mesh.x.every((x) => Number.isInteger(x))).toBe(true);
+    expect(p.mesh).toEqual(
+      pieceSolid([
+        { rings: rect(0, 0, 100, 60), baseM: 0, heightM: 10 },
+        { rings: rect(100, 0, 140, 60), baseM: 0, heightM: 4 }
+      ])
+    );
     expect(p.fallback).toBeNull();
     expect(solidEdgeUse(p.mesh).open).toBe(0);
   });
@@ -209,6 +214,16 @@ describe('assemblePieces', () => {
     expect(pieces.map((p) => p.bid)).toEqual(['b1']);
     expect(dropped).toBe(1);
     expect(assemblePieces([speck], lots)).toEqual([]);
+  });
+
+  it('counts pieces whose parcel id names no lot', () => {
+    const { pieces, lotMissing, dropped } = assemblePiecesCounting(
+      [...rows, row('b9', 0, 'base', 'L404'), row('b10', 0, 'base', null)],
+      lots
+    );
+    expect(lotMissing).toBe(1);
+    expect(dropped).toBe(0);
+    expect(pieces.find((p) => p.bid === 'b9')).toMatchObject({ parcelId: 'L404', fallback: null });
   });
 
   it('orders pieces by parcel id (no lot last), bid and ordinal', () => {

@@ -35,7 +35,7 @@ const MAX_DM = 65535;
 const FULL_GRADIENT = 255;
 
 /** Metres to the layer's decimetres, clamped to what a uint16 holds. */
-const decimetres = (m: number): number => Math.max(0, Math.min(MAX_DM, Math.round(m * 10)));
+export const decimetres = (m: number): number => Math.max(0, Math.min(MAX_DM, Math.round(m * 10)));
 
 /**
  * The gradient fill-extrusion gives a wall at height `zM` between `bottomM` and `topM` (as
@@ -88,8 +88,11 @@ const openRing = (ring: [number, number][]): [number, number][] =>
     ? ring.slice(0, -1)
     : ring;
 
-/** The outer ring with positive signed area, the holes negative, in the rings' own frame. */
-const oriented = (rings: [number, number][][]): Ring[] =>
+/**
+ * The outer ring with positive signed area, the holes negative, in the rings' own frame; closing
+ * repeats taken off and rings under three corners dropped.
+ */
+export const oriented = (rings: [number, number][][]): Ring[] =>
   rings
     .map(openRing)
     .filter((ring) => ring.length >= 3)
