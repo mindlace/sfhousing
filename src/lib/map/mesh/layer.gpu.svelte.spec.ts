@@ -565,7 +565,8 @@ describe('MeshLotsLayer on the GPU', () => {
           x: msg.x,
           y: msg.y,
           mesh: null,
-          source
+          source,
+          decodeMs: 0
         };
         queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
       },
@@ -586,6 +587,55 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(layer.stats()).toMatchObject({ tilesLoaded: 2, meshTiles: 1, meshFallbacks: 1 });
   });
 
+  it('keeps the mesh decode count, total and largest in stats', async () => {
+    // Centred on the edge between two z15 columns, so the view wants two z15 tiles.
+    const camera: CameraFrame = {
+      center: [-122.40966796875, AT[1]],
+      zoom: 16,
+      pitch: 0,
+      bearing: 0
+    };
+    const m = await mount({ camera, withMesh: false });
+    const replies: { source: 'mesh' | 'mvt'; decodeMs: number }[] = [
+      { source: 'mesh', decodeMs: 2 },
+      { source: 'mesh', decodeMs: 5 }
+    ];
+    let next = 0;
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'tile' || msg.z !== 15 || next >= replies.length) return;
+        const r = replies[next++];
+        const reply: FromWorker = {
+          type: 'tile',
+          z: msg.z,
+          x: msg.x,
+          y: msg.y,
+          mesh: null,
+          ...r
+        };
+        queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      meshArchiveUrl: FIXTURE_MESH_TILES,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: () => worker as unknown as Worker
+    });
+    m.map.addLayer(layer);
+    for (let i = 0; i < 100 && layer.stats().tilesLoaded < 2; i++) await m.frame();
+    expect(layer.stats()).toMatchObject({
+      meshDecodes: 2,
+      meshDecodeMsTotal: 7,
+      meshDecodeMsMax: 5
+    });
+  });
+
   it('a buildings tile below z14 is not a fallback', async () => {
     const camera: CameraFrame = { center: AT, zoom: 13, pitch: 0, bearing: 0 };
     const m = await mount({ camera, withMesh: false });
@@ -601,7 +651,8 @@ describe('MeshLotsLayer on the GPU', () => {
           x: msg.x,
           y: msg.y,
           mesh: null,
-          source: 'mvt'
+          source: 'mvt',
+          decodeMs: 0
         };
         queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
       },
@@ -1047,7 +1098,8 @@ describe('MeshLotsLayer face lighting', () => {
           x: msg.x,
           y: msg.y,
           mesh: mine ? mesh : null,
-          source: 'mvt'
+          source: 'mvt',
+          decodeMs: 0
         };
         queueMicrotask(() => worker.onmessage?.({ data: reply } as MessageEvent<FromWorker>));
       },

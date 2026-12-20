@@ -51,18 +51,20 @@ export function createWorkerCore(
   }
 
   /**
-   * The mesh archive's tile, null for none there (an empty tile), or undefined when the fetch or
+   * The mesh archive's tile and its decode time, a null mesh for none there (an empty tile), or undefined when the fetch or
    * the decode failed and the buildings archive should draw it.
    */
   async function fromMesh(
     archive: TileSource,
     ref: TileRef,
     signal: AbortSignal
-  ): Promise<TileMeshData | null | undefined> {
+  ): Promise<{ mesh: TileMeshData | null; decodeMs: number } | undefined> {
     try {
       const res = await archive.getZxy(ref.z, ref.x, ref.y, signal);
-      if (signal.aborted) return null;
-      return res ? tileMeshFromMeshTile(new Uint8Array(res.data), ref) : null;
+      if (signal.aborted || !res) return { mesh: null, decodeMs: 0 };
+      const t0 = performance.now();
+      const mesh = tileMeshFromMeshTile(new Uint8Array(res.data), ref);
+      return { mesh, decodeMs: performance.now() - t0 };
     } catch {
       return undefined;
     }
@@ -80,16 +82,17 @@ export function createWorkerCore(
     inflight.set(key, ctl);
     try {
       if (meshSource && z >= MESH_TILE_MIN_Z) {
-        const mesh = await fromMesh(meshSource, ref, ctl.signal);
+        const got = await fromMesh(meshSource, ref, ctl.signal);
         if (ctl.signal.aborted) return;
-        if (mesh !== undefined) {
-          post({ type: 'tile', z, x, y, mesh, source: 'mesh' }, transferables(mesh));
+        if (got !== undefined) {
+          const { mesh, decodeMs } = got;
+          post({ type: 'tile', z, x, y, mesh, source: 'mesh', decodeMs }, transferables(mesh));
           return;
         }
       }
       const mesh = await fromBuildings(ref, ctl.signal);
       if (ctl.signal.aborted) return;
-      post({ type: 'tile', z, x, y, mesh, source: 'mvt' }, transferables(mesh));
+      post({ type: 'tile', z, x, y, mesh, source: 'mvt', decodeMs: 0 }, transferables(mesh));
     } catch (e) {
       if (ctl.signal.aborted) return;
       post({ type: 'error', z, x, y, message: messageOf(e) }, []);

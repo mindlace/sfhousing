@@ -78,7 +78,13 @@ export type ToWorker =
 
 export type FromWorker =
   /** `source`: the archive the tile came from ('mvt' at a mesh zoom is a fallback). */
-  | ({ type: 'tile'; mesh: TileMeshData | null; source: 'mesh' | 'mvt' } & TileRef)
+  | ({
+      type: 'tile';
+      mesh: TileMeshData | null;
+      source: 'mesh' | 'mvt';
+      /** Milliseconds the worker spent turning a mesh tile's inflated bytes into `mesh` (0 for an empty or buildings tile). */
+      decodeMs: number;
+    } & TileRef)
   | ({ type: 'error'; message: string } & TileRef)
   | { type: 'simCell'; mesh: SimCellMesh }
   | { type: 'looks'; mesh: LooksMesh }

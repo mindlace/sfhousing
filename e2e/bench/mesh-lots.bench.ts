@@ -99,7 +99,9 @@ async function report(
     `bench:map case="${name}" frames=${deltas.length} p50=${p50.toFixed(1)}ms ` +
     `p95=${p95.toFixed(1)}ms bar=${PAN_BAR_MS}ms ${verdict(p95, PAN_BAR_MS)} ` +
     `tiles=${stats.tilesDrawn} triangles=${stats.triangles} meshTiles=${stats.meshTiles} ` +
-    `meshFallbacks=${stats.meshFallbacks}${extra} dpr=${env.dpr} ` +
+    `meshFallbacks=${stats.meshFallbacks} meshDecodes=${stats.meshDecodes} ` +
+    `decodeMeanMs=${(stats.meshDecodes === 0 ? 0 : stats.meshDecodeMsTotal / stats.meshDecodes).toFixed(2)} ` +
+    `decodeMaxMs=${stats.meshDecodeMsMax.toFixed(2)}${extra} dpr=${env.dpr} ` +
     `renderer="${env.renderer}"`;
   console.log(line);
   test.info().annotations.push({ type: 'bench:map', description: line });

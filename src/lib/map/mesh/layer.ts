@@ -137,6 +137,12 @@ export interface MeshStats {
   meshTiles: number;
   /** Mesh tiles that failed and were drawn from the buildings archive, since the layer started. */
   meshFallbacks: number;
+  /** Mesh archive tiles decoded by the worker since the layer started. */
+  meshDecodes: number;
+  /** The milliseconds those decodes took, in all. */
+  meshDecodeMsTotal: number;
+  /** The longest single decode, in milliseconds. */
+  meshDecodeMsMax: number;
 }
 
 export interface RenderedBox {
@@ -419,6 +425,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #drawn: string[] = [];
   #loads = 0;
   #meshFallbacks = 0;
+  #meshDecodes = 0;
+  #meshDecodeMsTotal = 0;
+  #meshDecodeMsMax = 0;
   #reportedPending = 0;
   /** The last frame's projection, for a pick between frames. */
   #lastInput: CustomRenderMethodInput | null = null;
@@ -783,7 +792,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       simTriangles: this.#simTrianglesDrawn,
       rows: this.#opts.runtime.rows.size,
       meshTiles,
-      meshFallbacks: this.#meshFallbacks
+      meshFallbacks: this.#meshFallbacks,
+      meshDecodes: this.#meshDecodes,
+      meshDecodeMsTotal: this.#meshDecodeMsTotal,
+      meshDecodeMsMax: this.#meshDecodeMsMax
     };
   }
 
@@ -1046,6 +1058,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     // The worker asks the buildings archive at a mesh zoom only when the mesh tile failed.
     if (m.source === 'mvt' && this.#opts.meshArchiveUrl && m.z >= MESH_TILE_MIN_Z) {
       this.#meshFallbacks++;
+    }
+    if (m.source === 'mesh') {
+      this.#meshDecodes++;
+      this.#meshDecodeMsTotal += m.decodeMs;
+      this.#meshDecodeMsMax = Math.max(this.#meshDecodeMsMax, m.decodeMs);
     }
     const mesh: TileMeshData = m.mesh ?? {
       z: m.z,

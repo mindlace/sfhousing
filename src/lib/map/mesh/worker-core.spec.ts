@@ -56,7 +56,7 @@ describe('worker core', () => {
     const handle = make();
     await handle({ type: 'init', url: 'u', meshUrl: null });
     await handle({ type: 'tile', ...REF });
-    expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null, source: 'mvt' }, []]]);
+    expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null, source: 'mvt', decodeMs: 0 }, []]]);
   });
 
   it('posts an error with the message when the fetch throws', async () => {
@@ -200,6 +200,21 @@ describe('worker core: the mesh archive', () => {
     expect(asked).toEqual({ buildings: [], mesh: [`${REF.z}/${REF.x}/${REF.y}`] });
   });
 
+  it('reports the decode time of a mesh tile', async () => {
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    const m = posts[0][0] as { source: string; decodeMs: number };
+    expect(m.source).toBe('mesh');
+    expect(Number.isFinite(m.decodeMs) && m.decodeMs >= 0).toBe(true);
+  });
+
+  it('reports a decode time of 0 for an empty tile', async () => {
+    meshGet = async () => undefined;
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    expect(posts[0][0]).toMatchObject({ source: 'mesh', mesh: null, decodeMs: 0 });
+  });
+
   it('reads z14 from the mesh archive too', async () => {
     const handle = await ready();
     await handle({ type: 'tile', ...REF_14 });
@@ -279,7 +294,9 @@ describe('worker core: the mesh archive', () => {
     meshGet = async () => undefined;
     const handle = await ready();
     await handle({ type: 'tile', ...REF });
-    expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null, source: 'mesh' }, []]]);
+    expect(posts).toEqual([
+      [{ type: 'tile', ...REF, mesh: null, source: 'mesh', decodeMs: 0 }, []]
+    ]);
     expect(asked.buildings).toEqual([]);
   });
 
