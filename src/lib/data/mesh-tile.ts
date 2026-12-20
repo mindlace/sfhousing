@@ -1,6 +1,7 @@
 /**
- * The mesh tile codec and the integer grid both sides share: the pipeline encodes, the page's
- * worker decodes. Relative imports only; the pipeline runs this under tsx.
+ * The mesh tile codec (format version 2): the pipeline encodes, the page's worker decodes. The
+ * integer grid both sides share is in `mesh-grid.ts`, re-exported here. Relative imports only; the
+ * pipeline runs this under tsx.
  */
 
 import { GRID_EXTENT } from './mesh-grid';

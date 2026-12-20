@@ -110,7 +110,7 @@ export interface InvariantProfile {
   maxHeightRange: [number, number];
   z12BuildingsMax: number;
   z12BasemapMax: number;
-  /** Largest stored (gzip) mesh tile, bytes (`mesh_tiles.over_cap`; tier 4, from the first live report). */
+  /** Largest stored (gzip) mesh tile, bytes (`mesh_tiles.over_cap`; tier 4, invented). */
   meshTileMaxBytes: number;
   manifestMax: number;
   neighborhoodsMax: number;
@@ -185,9 +185,9 @@ export const LIVE_PROFILE: InvariantProfile = {
   maxHeightRange: [300, 340],
   z12BuildingsMax: 2.0e6,
   z12BasemapMax: 1.2e6,
-  // Invented (tier 4): about three times the largest tile the compact format is expected to make
-  // (a z14 tile of the four largest z15 tiles, under 1 MB each in the prototype); the report
-  // prints the largest at each zoom (mesh_tiles.max_bytes_z14, max_bytes_z15).
+  // Invented (tier 4): about five times the largest tile the compact format made live (z14,
+  // 1,584,176 B on 2026-12-20-a46b6e93); the report prints the largest at each zoom
+  // (mesh_tiles.max_bytes_z14, max_bytes_z15).
   meshTileMaxBytes: 8 * 2 ** 20,
   manifestMax: 64e3,
   neighborhoodsMax: 150e3,

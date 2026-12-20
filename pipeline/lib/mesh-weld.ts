@@ -184,8 +184,9 @@ function turnTriangles(indices: Uint32Array): void {
 }
 
 /**
- * The piece's drawn triangles with each corner stored once: a wall triangle's corner (walls as
- * `isWallTriangle` finds them at `unitMetres`, the metres a grid step in the piece's tile) keys on
+ * The piece's drawn triangles with each corner stored once: a wall triangle's corner (walls and
+ * the near-walls the margin keeps, as `keepsGradients` finds them at `unitMetres`, the metres a
+ * grid step in the piece's tile) keys on
  * (x, y, zDm, gradient), a flat triangle's on its position and the weld rule's gradient there
  * (`cornerGradients`), so a roof corner shares the vertex of the wall below it. Vertices are
  * numbered by first use in the source's triangle order; then each triangle is turned to its
