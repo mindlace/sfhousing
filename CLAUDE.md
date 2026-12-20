@@ -50,6 +50,7 @@ Fetch the file when working in the relevant area:
 - **Public money on the simulation (`FinanceLevers`, schema 3 loader, presets and their sources, what each preset does under rounds, the Funding tab, drafts, Details' money and income rows, the round setting, card line, notices)** — [docs/dev/sim-funding.md](docs/dev/sim-funding.md)
 - **Road-like lots (imagery review behind `road-lots.json`, lots beside freed sites, live build measurements)** — [docs/dev/road-lots.md](docs/dev/road-lots.md)
 - **Lot solids and mesh tiles (the `building-solids` artifact, the mesher on the grid and its fallbacks, the gate and reuse, the `mesh-tiles.pmtiles` version 2 format (delta streams, the weld, the per-piece round trip), V43, `mesh-tile-measure`, tuning loop)** — [docs/dev/lot-solids.md](docs/dev/lot-solids.md)
+- **Roof fits (roofer pinned per platform, installed on demand into the shared cache, checked by `doctor`, its options and output files settled from the help text)** — [docs/dev/roof-fits.md](docs/dev/roof-fits.md)
 - **Building boxes (LiDAR fetch → `boxes` → `build`, `BOXES` thresholds, `src` values, the `building-boxes` artifact, z14+ tiles, V37, tuning loop)** — [docs/dev/building-boxes.md](docs/dev/building-boxes.md)
 - **Policies with dates (schema 4 document, compiling to frames, frame ids, the comparison)** — [docs/dev/policy-timeline.md](docs/dev/policy-timeline.md)
 - **Finance model (prototypes, market terms, grant-equivalents, bundles, income tiers, debt and legal limits)** — [docs/dev/finance-model.md](docs/dev/finance-model.md)

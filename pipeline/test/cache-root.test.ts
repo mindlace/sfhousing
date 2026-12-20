@@ -34,7 +34,8 @@ describe('cacheRoot', () => {
       ept: '/c/ept',
       lidarWork: '/c/lidar-work',
       boxesIndex: '/c/boxes-index',
-      solidsIndex: '/c/solids-index'
+      solidsIndex: '/c/solids-index',
+      tools: '/c/tools'
     });
   });
 

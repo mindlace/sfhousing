@@ -1,11 +1,21 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TOOL_VERSIONS } from '../config';
+import { sharedCache, type SharedCache } from '../lib/cache-root';
 import { openDuck } from '../lib/duck';
 import { run as realRun, which as realWhich } from '../lib/exec';
 import { BOXES_ID, boxesLockProblem } from '../lib/lidar/artifact';
 import { LIDAR_PROJECT, LIDAR_VENV, uvRun } from '../lib/lidar/python';
 import { readLock } from '../lib/lock';
+import {
+  ROOFER_VERSION_TEXT,
+  type RooferPlatform,
+  readRooferPin,
+  rooferInstallDir,
+  rooferPlatform,
+  rooferReceipt,
+  rooferRuntime
+} from '../lib/roofs/roofer';
 
 const LIVE_LOCK = join(resolve(import.meta.dirname, '../..'), 'pipeline/sources.lock.json');
 
@@ -58,6 +68,10 @@ export async function doctor(
     nodeVersion?: string;
     /** The main lock (default pipeline/sources.lock.json). */
     lockPath?: string;
+    /** The shared cache roofer installs into (default the machine's). */
+    cache?: SharedCache;
+    /** The roofer build to look for (default this machine's). */
+    rooferTarget?: RooferPlatform;
   } = {
     run: realRun,
     which: realWhich
@@ -161,5 +175,45 @@ export async function doctor(
     });
   }
 
+  checks.push(
+    await rooferCheck(run, deps.cache ?? sharedCache(), deps.rooferTarget ?? rooferPlatform())
+  );
+
   return checks;
+}
+
+const ROOFER_HINT = 'npm run pipeline -- roofer-install (only for npm run pipeline -- roofs)';
+
+/** Optional: roofer is needed only by `roofs`. Absent is a warning; present must match the pin. */
+async function rooferCheck(
+  run: typeof realRun,
+  cache: SharedCache,
+  platform: RooferPlatform | null
+): Promise<DoctorCheck> {
+  const absent: DoctorCheck = { name: 'roofer', ok: false, optional: true, hint: ROOFER_HINT };
+  if (!platform) return { ...absent, found: 'no pinned build for this platform' };
+  const pin = readRooferPin();
+  const dir = rooferInstallDir(cache, platform, pin);
+  const receipt = rooferReceipt(dir);
+  if (receipt === null) return absent;
+  const wanted = pin.platforms[platform].sha256;
+  if (receipt !== wanted)
+    return {
+      name: 'roofer',
+      ok: false,
+      optional: true,
+      found: `sha256 ${receipt}, pinned ${wanted}`,
+      hint: ROOFER_HINT
+    };
+  const { bin, env } = rooferRuntime(dir, pin);
+  const v = await run(bin, ['--version'], { env });
+  const out = v.stdout.trim();
+  const ok = v.code === 0 && out === ROOFER_VERSION_TEXT;
+  return {
+    name: 'roofer',
+    ok,
+    optional: true,
+    found: out || v.stderr.trim().split('\n').at(-1) || undefined,
+    hint: ok ? undefined : `${ROOFER_HINT} (need ${ROOFER_VERSION_TEXT})`
+  };
 }

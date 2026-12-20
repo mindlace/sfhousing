@@ -27,6 +27,8 @@ export interface SharedCache {
   lidarWork: string;
   boxesIndex: string;
   solidsIndex: string;
+  /** Pinned programs installed on demand (roofer): not a download cache, so not a shared dir. */
+  tools: string;
 }
 
 export function sharedCache(root: string = cacheRoot()): SharedCache {
@@ -36,7 +38,8 @@ export function sharedCache(root: string = cacheRoot()): SharedCache {
     ept: join(root, 'ept'),
     lidarWork: join(root, 'lidar-work'),
     boxesIndex: join(root, 'boxes-index'),
-    solidsIndex: join(root, 'solids-index')
+    solidsIndex: join(root, 'solids-index'),
+    tools: join(root, 'tools')
   };
 }
 

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from './config';
 import { localCacheNotice, sharedCache } from './lib/cache-root';
 import { versionCommand } from './lib/dataset-check';
@@ -13,6 +13,8 @@ import {
 import { boxesCommand } from './steps/boxes';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
+import { run as runProgram } from './lib/exec';
+import { ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
 import { solidsReusing } from './steps/solids-reuse';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
@@ -201,6 +203,24 @@ const steps: Record<string, { help: string; run: Step }> = {
         freewayLand: readFreewayLandSet(FREEWAY_LAND_JSON[fixtureV ? 'fixture' : 'live'])
       });
       return printResults(results);
+    }
+  },
+  'roofer-install': {
+    help: 'download the pinned roofer into the shared cache (checked by sha256; only for roofs) and print its folder and version',
+    run: async () => {
+      const platform = rooferPlatform();
+      if (!platform) {
+        const pinned = Object.keys(readRooferPin().platforms).join(' and ');
+        console.error(
+          `roofer is pinned for ${pinned} only; this machine is ${process.platform}-${process.arch}`
+        );
+        return 1;
+      }
+      const { bin, env } = await ensureRoofer(sharedCache());
+      const v = await runProgram(bin, ['--version'], { env });
+      console.log(dirname(dirname(bin)));
+      console.log(v.stdout.trim() || v.stderr.trim());
+      return v.code;
     }
   },
   cache: {
