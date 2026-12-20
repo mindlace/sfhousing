@@ -25,11 +25,13 @@ import { BuildError, build } from '../steps/build';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
+import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { weldPiece } from '../lib/mesh-weld';
 import {
   MESH_TILES_PMTILES,
   checkTilePieces,
   countPieceFlaws,
+  countWeldDrops,
   formatMeshTilesDump,
   meshTilesFromPieces,
   pieceOverhang,
@@ -159,6 +161,9 @@ const lotOf = (t: MeshTile, key: string): MeshTileLot => {
   if (!lot) throw new Error(`no lot ${key}`);
   return lot;
 };
+
+/** A row's piece welded as the packer welds it, at its z15 tile's metres a step. */
+const weld = (p: ArtifactPieceRow) => weldPiece(p.mesh, tileUnitMetres(15, p.tileY, GRID_EXTENT));
 
 /** Triangles whose corners lie in two pieces' vertex ranges. */
 function trianglesCrossingPieces(part: MeshTile['parts'][number]): number {
@@ -370,7 +375,7 @@ describe('meshTilesFromPieces', () => {
   });
 
   it('gives a lot over the vertex cap a part of its own with 32-bit indices', () => {
-    expect(weldPiece(hugeLot.mesh).x.length).toBeGreaterThan(65_536);
+    expect(weld(hugeLot).x.length).toBeGreaterThan(65_536);
     const [t] = meshTilesFromPieces([...smallLots, hugeLot], MAX_LOTS_PER_PART, 20);
     expect(t.parts.map((p) => p.indices instanceof Uint32Array)).toEqual([false, true]);
     expect(t.parts.map((p) => p.lots.map((l) => l.key))).toEqual([['L1', 'L2'], ['L9']]);
@@ -390,8 +395,17 @@ describe('meshTilesFromPieces', () => {
   it("writes a lot's pieces in artifact row order", () => {
     const t = meshTilesFromPieces(twoBuildingsOnL2)[0];
     expect(lotOf(t, 'L2').pieces.map((p) => p.vertexCount)).toEqual(
-      twoBuildingsOnL2.map((p) => weldPiece(p.mesh).x.length)
+      twoBuildingsOnL2.map((p) => weld(p).x.length)
     );
+    // ba's boxes stand at x 1000, bb's at 1300: each piece's vertices are its own row's
+    const westOf = (q: MeshTileLot['pieces'][number]) =>
+      Math.min(
+        ...Array.from(
+          { length: q.vertexCount },
+          (_, v) => vertexAt(t.parts[0], q.firstVertex + v).x
+        )
+      );
+    expect(lotOf(t, 'L2').pieces.map(westOf)).toEqual([1000, 1300]);
   });
 
   it('writes each vertex with its part-local lot', () => {
@@ -467,6 +481,18 @@ describe('checkTilePieces', () => {
     expect(r.problems).toEqual([
       expect.stringMatching(/piece bb\|L2: triangles differ/),
       expect.stringMatching(/piece ba\|L2: triangles differ/)
+    ]);
+  });
+
+  it('names a piece whose decoded triangle is wound the other way', () => {
+    const z15 = decoded.find((t) => t.z === 15 && t.x === 5240 && t.y === 12662)!;
+    const flipped = decodeMeshTile(encodeMeshTile(z15));
+    const indices = flipped.parts[0].indices;
+    [indices[1], indices[2]] = [indices[2], indices[1]];
+    const r = checkTilePieces(flipped, rows);
+    expect(r.mismatched).toBe(1);
+    expect(r.problems).toEqual([
+      expect.stringMatching(/piece b1\|L1: triangles differ: 1 decoded not in the artifact/)
     ]);
   });
 
@@ -605,8 +631,10 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(result.counts['mesh_tiles.vertices']).toBeLessThan(
       result.counts['mesh_tiles.triangles_no_ground']
     );
-    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBeGreaterThanOrEqual(0);
-    expect(result.counts['mesh_tiles.triangles_degenerate']).toBeGreaterThanOrEqual(0);
+    // every mini wall is vertical and every roof flat; the mini mesher leaves two slivers
+    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(0);
+    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(2);
+    expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past
     expect(result.counts['mesh_tiles.max_overhang']).toBeGreaterThanOrEqual(0);
     expect(result.counts['mesh_tiles.max_overhang']).toBeLessThanOrEqual(MESH_TILE_OVERHANG);
@@ -769,6 +797,46 @@ describe('build with --skip-tiles', () => {
     } finally {
       rmSync(outRoot, { recursive: true, force: true });
     }
+  });
+});
+
+describe('countWeldDrops', () => {
+  const zero = (): Record<string, number> => ({
+    'mesh_tiles.triangles_degenerate': 0,
+    'mesh_tiles.pieces.emptied': 0
+  });
+  /** The row with its mesh's triangles all of zero area: three corners on one line. */
+  const slivers = (p: ArtifactPieceRow): ArtifactPieceRow => ({
+    ...p,
+    mesh: {
+      x: Int32Array.from([X0, X0 + 10, X0 + 20]),
+      y: Int32Array.from([Y0, Y0, Y0]),
+      zDm: Uint16Array.from([10, 10, 10]),
+      normals: new Int8Array(9),
+      gradient: Uint8Array.from([255, 255, 255]),
+      indices: Uint32Array.from([0, 1, 2, 2, 1, 0])
+    }
+  });
+
+  it('counts the zero-area triangles and a piece left with nothing to draw', () => {
+    const counts = zero();
+    countWeldDrops(counts, threeLots[0]);
+    expect(counts).toEqual(zero());
+    const emptied = slivers(piece('bs', 'L8', [box(100, 100)]));
+    countWeldDrops(counts, emptied);
+    expect(counts).toEqual({
+      'mesh_tiles.triangles_degenerate': 2,
+      'mesh_tiles.pieces.emptied': 1
+    });
+    // it goes into no tile
+    expect(meshTilesFromPieces([emptied])).toEqual([]);
+  });
+
+  it('counts nothing for a collapsed piece', () => {
+    const counts = zero();
+    countWeldDrops(counts, collapsed('bx', 'L1'));
+    countWeldDrops(counts, { ...slivers(threeLots[0]), fallback: 'collapsed' });
+    expect(counts).toEqual(zero());
   });
 });
 

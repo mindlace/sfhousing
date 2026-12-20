@@ -4,6 +4,7 @@
 // never with each other: a shared corner never crosses pieces, so never lots.
 import {
   MESH_VERTEX_BYTES,
+  WALL_NORMAL_Z,
   type MeshTilePart,
   type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
@@ -31,6 +32,14 @@ export interface RoundTrip {
 
 /** The gradient a corner takes when no wall meets it: roofs ignore the gradient. */
 const NO_WALL_GRADIENT = 255;
+/**
+ * How far past WALL_NORMAL_Z a triangle still keeps its own gradients. The shader classes a face by
+ * a float32 derivative of its corners, good to about 0.1% (design, Decision 1); a face near the
+ * threshold may fall either way there. Below WALL_NORMAL_Z plus this margin the weld keeps the
+ * artifact's gradients, so whichever way the shader falls, it draws what the unwelded mesh would.
+ */
+const SHADER_WALL_MARGIN = 0.01;
+const GRADIENT_KEPT_BELOW = WALL_NORMAL_Z + SHADER_WALL_MARGIN;
 /** A decoded triangle's normal further than this from the artifact's is counted. */
 const NORMAL_TOLERANCE_DEG = 3;
 const COS_TOLERANCE = Math.cos((NORMAL_TOLERANCE_DEG * Math.PI) / 180);
@@ -46,10 +55,53 @@ function crossOf(m: SolidMesh, t: number): [number, number, number] {
 const hasArea = (cross: [number, number, number]): boolean =>
   cross[0] !== 0 || cross[1] !== 0 || cross[2] !== 0;
 
-/** Whether triangle `t` (its first index) is a wall: no area in plan, some area in 3D. */
-export function isWallTriangle(m: SolidMesh, t: number): boolean {
-  const cross = crossOf(m, t);
-  return cross[2] === 0 && hasArea(cross);
+/**
+ * Whether triangle `t` (its first index) is a wall as the tile shader sees it: its face normal in
+ * metres (x and y in grid steps times `unitMetres`, z in decimetres over 10) has |n.z| below
+ * WALL_NORMAL_Z, the shader's test and constant. A triangle of no area is not a wall.
+ */
+export function isWallTriangle(m: SolidMesh, t: number, unitMetres: number): boolean {
+  const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
+  return isWallFace(cornerOf(m, a), cornerOf(m, b), cornerOf(m, c), unitMetres);
+}
+
+/** The face normal of corners in grid steps and decimetres, in metres (not unit length). */
+function metreNormal(
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+  unitMetres: number
+): [number, number, number] {
+  const u = [(b[0] - a[0]) * unitMetres, (b[1] - a[1]) * unitMetres, (b[2] - a[2]) / 10];
+  const w = [(c[0] - a[0]) * unitMetres, (c[1] - a[1]) * unitMetres, (c[2] - a[2]) / 10];
+  return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+}
+
+/** Whether the face of corners in grid steps and decimetres has |n.z| in metres below `below`. */
+function isWallFace(
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+  unitMetres: number,
+  below: number = WALL_NORMAL_Z
+): boolean {
+  const n = metreNormal(a, b, c, unitMetres);
+  const length = Math.hypot(n[0], n[1], n[2]);
+  return length > 0 && Math.abs(n[2]) < below * length;
+}
+
+const cornerOf = (m: SolidMesh, v: number): number[] => [m.x[v], m.y[v], m.zDm[v]];
+
+/** Whether triangle `t` keeps its own gradients: a wall, or within the margin of being one. */
+function keepsGradients(m: SolidMesh, t: number, unitMetres: number): boolean {
+  const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
+  return isWallFace(
+    cornerOf(m, a),
+    cornerOf(m, b),
+    cornerOf(m, c),
+    unitMetres,
+    GRADIENT_KEPT_BELOW
+  );
 }
 
 /** The source's drawn triangles (their first indices, in order) and its zero-area count. */
@@ -67,12 +119,13 @@ function drawnTriangles(m: SolidMesh): { triangles: number[]; degenerate: number
 const positionKey = (m: SolidMesh, v: number): string => `${m.x[v]},${m.y[v]},${m.zDm[v]}`;
 
 /**
- * Each source corner's gradient as the weld rule gives it: a wall triangle's corners keep their
- * own; a flat triangle's corner takes the lowest wall gradient at its position, or 255 when no
- * wall meets it. Three a drawn triangle, in order.
+ * Each source corner's gradient as the weld rule gives it: a wall triangle's corners (walls with
+ * the margin, `keepsGradients`) keep their own; a flat triangle's corner takes the lowest wall
+ * gradient at its position, or 255 when no wall meets it (the shader reads a gradient on walls
+ * only). Three a drawn triangle, in order.
  */
-function cornerGradients(m: SolidMesh, triangles: number[]): Uint8Array {
-  const wall = triangles.map((t) => isWallTriangle(m, t));
+function cornerGradients(m: SolidMesh, triangles: number[], unitMetres: number): Uint8Array {
+  const wall = triangles.map((t) => keepsGradients(m, t, unitMetres));
   const lowest = new Map<string, number>();
   triangles.forEach((t, k) => {
     if (!wall[k]) return;
@@ -131,15 +184,16 @@ function turnTriangles(indices: Uint32Array): void {
 }
 
 /**
- * The piece's drawn triangles with each corner stored once: a wall triangle's corner keys on
+ * The piece's drawn triangles with each corner stored once: a wall triangle's corner (walls as
+ * `isWallTriangle` finds them at `unitMetres`, the metres a grid step in the piece's tile) keys on
  * (x, y, zDm, gradient), a flat triangle's on its position and the weld rule's gradient there
  * (`cornerGradients`), so a roof corner shares the vertex of the wall below it. Vertices are
  * numbered by first use in the source's triangle order; then each triangle is turned to its
  * cheapest start.
  */
-export function weldPiece(m: SolidMesh): WeldedPiece {
+export function weldPiece(m: SolidMesh, unitMetres: number): WeldedPiece {
   const { triangles, degenerate } = drawnTriangles(m);
-  const gradients = cornerGradients(m, triangles);
+  const gradients = cornerGradients(m, triangles, unitMetres);
   const vertexOf = new Map<string, number>();
   const sources: number[] = [];
   const sourceGradients: number[] = [];
@@ -190,35 +244,61 @@ interface Expected {
   triangles: number;
 }
 
-// a source is held to its tile at z15 and again at z14: its expectation is made once
-const expectedCache = new WeakMap<SolidMesh, Expected>();
+// a source is held to its tile at z15 and again at z14: its expectation is made once a unit
+const expectedCache = new WeakMap<SolidMesh, Map<number, Expected>>();
 
-function expectedOf(m: SolidMesh): Expected {
-  const cached = expectedCache.get(m);
+/**
+ * What the source draws, stated from its own corners and not by the weld: each drawn triangle
+ * as the shader would class it at `unitMetres` (a wall, or within SHADER_WALL_MARGIN of one, keeps
+ * the artifact's gradients at its corners). A flat face's gradient is never read by the shader
+ * (src/lib/map/mesh/shaders.spec.ts), so the weld may change it: a flat corner is expected with
+ * the lowest of the artifact's wall-corner gradients at its position, else 255.
+ */
+function expectedOf(m: SolidMesh, unitMetres: number): Expected {
+  let byUnit = expectedCache.get(m);
+  if (!byUnit) {
+    byUnit = new Map();
+    expectedCache.set(m, byUnit);
+  }
+  const cached = byUnit.get(unitMetres);
   if (cached) return cached;
   const { triangles } = drawnTriangles(m);
-  const gradients = cornerGradients(m, triangles);
+  const position = (v: number): number[] => [m.x[v], m.y[v], m.zDm[v]];
+  const corners = triangles.map((t) => [0, 1, 2].map((c) => m.indices[t + c]));
+  const wall = corners.map(([a, b, c]) =>
+    isWallFace(position(a), position(b), position(c), unitMetres, GRADIENT_KEPT_BELOW)
+  );
+  const lowestWallGradient = new Map<string, number>();
+  corners.forEach((vs, k) => {
+    if (!wall[k]) return;
+    for (const v of vs) {
+      const at = position(v).join(',');
+      lowestWallGradient.set(at, Math.min(lowestWallGradient.get(at) ?? 255, m.gradient[v]));
+    }
+  });
   const count = new Map<string, number>();
   const normal = new Map<string, [number, number, number]>();
-  triangles.forEach((t, k) => {
-    const corners = [0, 1, 2].map((c): Corner => {
-      const v = m.indices[t + c];
-      return [m.x[v], m.y[v], m.zDm[v], gradients[3 * k + c]];
-    }) as [Corner, Corner, Corner];
-    const key = cycleKey(corners);
+  corners.forEach((vs, k) => {
+    const key = cycleKey(
+      vs.map((v): Corner => {
+        const [x, y, z] = position(v);
+        const g = wall[k] ? m.gradient[v] : (lowestWallGradient.get(`${x},${y},${z}`) ?? 255);
+        return [x, y, z, g];
+      }) as [Corner, Corner, Corner]
+    );
     count.set(key, (count.get(key) ?? 0) + 1);
     if (!normal.has(key)) {
-      const v = m.indices[t];
+      const v = vs[0];
       normal.set(key, [m.normals[3 * v], m.normals[3 * v + 1], m.normals[3 * v + 2]]);
     }
   });
   const expected = { count, normal, triangles: triangles.length };
-  expectedCache.set(m, expected);
+  byUnit.set(unitMetres, expected);
   return expected;
 }
 
-/** A part's triangles by the piece of their first corner, and the triangles that cross pieces. */
-interface PartTriangles {
+/** A part's triangles by the piece of their corners, and the triangles that cross pieces. */
+export interface PartTriangles {
   ordinal: Map<MeshTilePiece, number>;
   /** Triangle numbers of each piece, by ordinal. */
   byPiece: number[][];
@@ -226,13 +306,8 @@ interface PartTriangles {
   crossing: number[];
 }
 
-// built once a part: the build checks every piece of a part against it; a part is not changed
-// between the checks of its pieces
-const partCache = new WeakMap<MeshTilePart, PartTriangles>();
-
-function partTriangles(part: MeshTilePart): PartTriangles {
-  const cached = partCache.get(part);
-  if (cached) return cached;
+/** Groups a part's triangles by piece, for `pieceRoundTrip` on each of its pieces. */
+export function partTriangles(part: MeshTilePart): PartTriangles {
   const vertexCount = part.vertices.length / MESH_VERTEX_BYTES;
   const pieceOf = new Int32Array(vertexCount).fill(-1);
   const ordinal = new Map<MeshTilePiece, number>();
@@ -256,30 +331,34 @@ function partTriangles(part: MeshTilePart): PartTriangles {
     }
     for (const k of new Set([a, b, c])) if (k >= 0) crossing[k]++;
   }
-  const out = { ordinal, byPiece, crossing };
-  partCache.set(part, out);
-  return out;
+  return { ordinal, byPiece, crossing };
 }
 
 /**
  * Whether a decoded tile piece holds the source's drawn triangles: as multisets of corner cycles
  * of (x, y, zDm, gradient), the decoded positions plus `origin` (the tile's in grid steps), each
- * corner's gradient as the weld rule gives it. Counts the decoded triangles of non-zero area whose
- * normal from positions (x and y times `unitMetres`, z in metres) is more than 3° from the
- * source's. The part's triangles are grouped by piece once; do not change it between calls.
+ * corner's gradient as the source's own corners give it (`expectedOf`). Counts the decoded
+ * triangles of non-zero area whose normal from positions (x and y times `unitMetres`, z in
+ * metres) is more than 3° from the source's.
+ *
+ * Options: `wallUnitMetres`, the metres a step the piece was welded at (`weldPiece`), when it is
+ * not the tile's: the packer welds a piece once, at its z15 tile's, and the z14 tile's differs by
+ * about 1e-4, enough to move a face that sits on the margin. `grouped` is the part's
+ * `partTriangles`, made here when not given; a caller checking every piece of a part makes it once.
  */
 export function pieceRoundTrip(
   source: SolidMesh,
   part: MeshTilePart,
   piece: MeshTilePiece,
   origin: [number, number],
-  unitMetres: number
+  unitMetres: number,
+  options: { wallUnitMetres?: number; grouped?: PartTriangles } = {}
 ): RoundTrip {
-  const grouped = partTriangles(part);
+  const grouped = options.grouped ?? partTriangles(part);
   const k = grouped.ordinal.get(piece);
   if (k === undefined)
     return { problem: 'triangles differ: the piece is not in its part', normalDiffers: 0 };
-  const expected = expectedOf(source);
+  const expected = expectedOf(source, options.wallUnitMetres ?? unitMetres);
   const left = new Map(expected.count);
   const view = new DataView(part.vertices.buffer, part.vertices.byteOffset, part.vertices.length);
   const corner = (v: number): Corner => {
@@ -306,14 +385,7 @@ export function pieceRoundTrip(
       continue;
     }
     left.set(key, n - 1);
-    const [a, b, c] = corners.map((p) => [p[0] * unitMetres, p[1] * unitMetres, p[2] / 10]);
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const derived = [
-      u[1] * w[2] - u[2] * w[1],
-      u[2] * w[0] - u[0] * w[2],
-      u[0] * w[1] - u[1] * w[0]
-    ];
+    const derived = metreNormal(corners[0], corners[1], corners[2], unitMetres);
     const length = Math.hypot(derived[0], derived[1], derived[2]);
     if (length === 0) continue;
     const stored = expected.normal.get(key)!;

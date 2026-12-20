@@ -212,12 +212,13 @@
     "mesh_tiles.over_overhang": 0,
     "mesh_tiles.parts_32bit": 0,
     "mesh_tiles.pieces.collapsed": 0,
+    "mesh_tiles.pieces.emptied": 0,
     "mesh_tiles.pieces.mismatched": 0,
     "mesh_tiles.prism_triangles_no_ground": 497,
     "mesh_tiles.triangles.normal_differs": 0,
     "mesh_tiles.triangles_degenerate": 2,
     "mesh_tiles.triangles_no_ground": 518,
-    "mesh_tiles.vertices": 322,
+    "mesh_tiles.vertices": 323,
     "mesh_tiles.z14": 2,
     "mesh_tiles.z15": 2,
     "multiphase.descendants.2007.0001PRX": 1,
@@ -914,7 +915,7 @@
       "ok": true
     },
     {
-      "detail": "buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; vertices 322, 32-bit parts 0, normals off 0; triangles 518 of 497",
+      "detail": "buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497",
       "id": "V43",
       "ok": true
     },

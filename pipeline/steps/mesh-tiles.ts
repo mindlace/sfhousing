@@ -37,7 +37,7 @@ import { writePmtiles, type PmtilesTile } from '../lib/pmtiles-write';
 import { PIECE_FALLBACKS, type PieceBox, type PieceFallback } from '../lib/solids/assemble';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
-import { pieceRoundTrip, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
+import { partTriangles, pieceRoundTrip, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
 
 export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
@@ -88,10 +88,14 @@ const lotKeyOf = (p: ArtifactPieceRow): string => p.parcelId ?? `~${p.bid}/${p.o
 // z15 and z14 parts); keyed by the row's mesh, so a block's welds go when its rows do
 const weldCache = new WeakMap<SolidMesh, WeldedPiece>();
 
+/** The metres a grid step a piece is welded at: its z15 tile's, at both zooms. */
+const weldUnitMetres = (p: ArtifactPieceRow): number => tileUnitMetres(15, p.tileY, GRID_EXTENT);
+
 function weldedOf(p: ArtifactPieceRow): WeldedPiece {
   let w = weldCache.get(p.mesh);
   if (!w) {
-    w = weldPiece(p.mesh);
+    // walls as the shader finds them, at the metres a grid step in the piece's z15 tile
+    w = weldPiece(p.mesh, weldUnitMetres(p));
     weldCache.set(p.mesh, w);
   }
   return w;
@@ -100,6 +104,19 @@ function weldedOf(p: ArtifactPieceRow): WeldedPiece {
 /** Whether a piece goes into the tiles: a collapsed piece, or one with nothing drawn, does not. */
 const drawn = (p: ArtifactPieceRow): boolean =>
   p.fallback !== 'collapsed' && weldedOf(p).indices.length > 0;
+
+/**
+ * Adds a piece's dropped triangles to the counts: its zero-area triangles to
+ * `mesh_tiles.triangles_degenerate`, and the piece to `mesh_tiles.pieces.emptied` when it is not
+ * collapsed in the artifact but has no triangle left to draw (V43 fails on any: it would vanish
+ * from the map). A collapsed piece counts in neither.
+ */
+export function countWeldDrops(counts: Record<string, number>, p: ArtifactPieceRow): void {
+  if (p.fallback === 'collapsed') return;
+  const w = weldedOf(p);
+  counts['mesh_tiles.triangles_degenerate'] += w.degenerate;
+  if (w.indices.length === 0) counts['mesh_tiles.pieces.emptied']++;
+}
 
 /**
  * How far the piece's welded vertices (its ground floors dropped) reach past the 0..extent box of
@@ -321,7 +338,8 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
     out.problems.push(`${SOLIDS_ID} piece ${name}: ${why}`);
   };
   const seen = new Set<string>();
-  for (const part of tile.parts)
+  for (const part of tile.parts) {
+    const grouped = partTriangles(part);
     for (const lot of part.lots) {
       const rows = seen.has(lot.key) ? [] : (expected.get(lot.key) ?? []);
       seen.add(lot.key);
@@ -332,7 +350,10 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
           mismatch(`${lot.key}#${k}`, `triangles differ: no artifact piece for it`);
           return;
         }
-        const r = pieceRoundTrip(pieces[i].mesh, part, piece, origin, unitMetres);
+        const r = pieceRoundTrip(pieces[i].mesh, part, piece, origin, unitMetres, {
+          wallUnitMetres: weldUnitMetres(pieces[i]),
+          grouped
+        });
         out.normalDiffers += r.normalDiffers;
         if (r.problem) mismatch(pieceName(pieces[i].bid, pieces[i].parcelId), r.problem);
       });
@@ -341,6 +362,7 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
         mismatch(pieceName(pieces[i].bid, pieces[i].parcelId), 'not in its tile');
       }
     }
+  }
   for (const [key, rows] of expected) {
     if (seen.has(key)) continue;
     for (const i of rows) {
@@ -541,6 +563,8 @@ export async function writeMeshTiles(a: {
   counts['solids.pieces.over_cap'] = 0;
   counts['solids.pieces.fallback_open'] = 0;
   counts['solids.pieces.fallback_over_cap'] = 0;
+  counts['mesh_tiles.triangles_degenerate'] = 0;
+  counts['mesh_tiles.pieces.emptied'] = 0;
   const pieces = `read_parquet(${q(files.pieces)}, file_row_number = true)`;
   const parents = await db.all<{ x: number; y: number }>(
     `SELECT DISTINCT tile_x // 2 AS x, tile_y // 2 AS y FROM ${pieces} ORDER BY x, y`
@@ -551,7 +575,6 @@ export async function writeMeshTiles(a: {
   let triangles = 0;
   let vertices = 0;
   let parts32bit = 0;
-  let degenerate = 0;
   let mismatched = 0;
   let normalDiffers = 0;
   const problems: string[] = [];
@@ -567,8 +590,7 @@ export async function writeMeshTiles(a: {
     const rows = records.map(pieceOf);
     for (const p of rows) {
       countPieceFlaws(counts, p);
-      if (p.fallback === 'collapsed') continue;
-      degenerate += weldedOf(p).degenerate;
+      countWeldDrops(counts, p);
       if (!drawn(p)) continue;
       const reach = pieceOverhang(p);
       maxOverhang = Math.max(maxOverhang, reach);
@@ -602,8 +624,6 @@ export async function writeMeshTiles(a: {
   counts['mesh_tiles.triangles_no_ground'] = triangles;
   counts['mesh_tiles.vertices'] = vertices;
   counts['mesh_tiles.parts_32bit'] = parts32bit;
-  // zero-area triangles of the artifact's pieces, dropped: nothing to draw
-  counts['mesh_tiles.triangles_degenerate'] = degenerate;
   // V43 fails on any; normals off by more than 3° are quoted, never a failure
   counts['mesh_tiles.pieces.mismatched'] = mismatched;
   counts['mesh_tiles.triangles.normal_differs'] = normalDiffers;

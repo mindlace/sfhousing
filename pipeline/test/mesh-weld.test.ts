@@ -167,6 +167,19 @@ const offPlaneWall = meshOf(
   [127, 0, 0, 127, 0, 0, 127, 0, 0, 127, 0, 0, 127, 0, 0]
 );
 
+/**
+ * A face just past the wall test (|n.z| 0.104 in metres at UNIT_M): the shader's float32
+ * derivatives could class it either way, so it keeps the artifact's gradients.
+ */
+const nearWall = meshOf(
+  [
+    [0, 0, 0, 0],
+    [0, 10, 0, 0],
+    [4, 10, 45, 77]
+  ],
+  [[0, 1, 2]]
+);
+
 const triangleList = (w: WeldedPiece): number[][] =>
   Array.from({ length: w.indices.length / 3 }, (_, t) => [
     w.indices[3 * t],
@@ -249,30 +262,37 @@ function sameCycles(w: WeldedPiece, m: SolidMesh): boolean {
 }
 
 /**
- * The mesh welded, written as a one-piece part of the z15 tile holding its bounding box's centre,
- * encoded and decoded: the decoded part, its piece and the tile's origin in grid steps.
+ * The meshes welded, written as the pieces of one lot in one part of the z15 tile holding the
+ * first mesh's bounding box centre, encoded and decoded: the decoded part, its pieces and the
+ * tile's origin in grid steps.
  */
-function encodeAndDecodeOne(m: SolidMesh): {
+function encodeAndDecode(meshes: SolidMesh[]): {
   part: MeshTilePart;
-  piece: MeshTilePiece;
+  pieces: MeshTilePiece[];
   origin: [number, number];
 } {
-  const w = weldPiece(m);
+  const welds = meshes.map((m) => weldPiece(m, UNIT_M));
   const centre = (a: Int32Array): number => (Math.min(...a) + Math.max(...a)) / 2;
-  const [tileX, tileY] = [w.x, w.y].map((a) => Math.floor(centre(a) / GRID_EXTENT));
+  const [tileX, tileY] = [welds[0].x, welds[0].y].map((a) => Math.floor(centre(a) / GRID_EXTENT));
   const origin: [number, number] = [tileX * GRID_EXTENT, tileY * GRID_EXTENT];
-  const vertexCount = w.x.length;
+  const vertexCount = welds.reduce((n, w) => n + w.x.length, 0);
   const vertices = new Uint8Array(vertexCount * MESH_VERTEX_BYTES);
   const view = new DataView(vertices.buffer);
-  for (let v = 0; v < vertexCount; v++) {
-    const at = v * MESH_VERTEX_BYTES;
-    view.setInt16(at, w.x[v] - origin[0], true);
-    view.setInt16(at + 2, w.y[v] - origin[1], true);
-    view.setUint16(at + 4, w.zDm[v], true);
-    vertices[at + 11] = w.gradient[v];
+  const indices: number[] = [];
+  const pieces: MeshTilePiece[] = [];
+  let first = 0;
+  for (const w of welds) {
+    for (let v = 0; v < w.x.length; v++) {
+      const at = (first + v) * MESH_VERTEX_BYTES;
+      view.setInt16(at, w.x[v] - origin[0], true);
+      view.setInt16(at + 2, w.y[v] - origin[1], true);
+      view.setUint16(at + 4, w.zDm[v], true);
+      vertices[at + 11] = w.gradient[v];
+    }
+    for (const v of w.indices) indices.push(first + v);
+    pieces.push({ firstVertex: first, vertexCount: w.x.length, groundM: null, groundMinM: null });
+    first += w.x.length;
   }
-  const indices =
-    vertexCount <= MAX_PART_VERTICES ? Uint16Array.from(w.indices) : Uint32Array.from(w.indices);
   const bytes = encodeMeshTile({
     z: 15,
     x: tileX,
@@ -281,7 +301,8 @@ function encodeAndDecodeOne(m: SolidMesh): {
     parts: [
       {
         vertices,
-        indices,
+        indices:
+          vertexCount <= MAX_PART_VERTICES ? Uint16Array.from(indices) : Uint32Array.from(indices),
         lots: [
           {
             key: 'L1',
@@ -291,48 +312,83 @@ function encodeAndDecodeOne(m: SolidMesh): {
             heightM: 10,
             hs: null,
             boxes: [[10, 0]],
-            pieces: [{ firstVertex: 0, vertexCount, groundM: null, groundMinM: null }]
+            pieces
           }
         ]
       }
     ]
   });
   const part = decodeMeshTile(bytes).parts[0];
-  return { part, piece: part.lots[0].pieces[0], origin };
+  return { part, pieces: part.lots[0].pieces, origin };
 }
+
+/** One mesh as `encodeAndDecode` writes it, alone in its part. */
+function encodeAndDecodeOne(m: SolidMesh): {
+  part: MeshTilePart;
+  piece: MeshTilePiece;
+  origin: [number, number];
+} {
+  const { part, pieces, origin } = encodeAndDecode([m]);
+  return { part, piece: pieces[0], origin };
+}
+
+/** The part with its indices replaced (the pieces and vertices kept). */
+const withIndices = (part: MeshTilePart, indices: number[]): MeshTilePart => ({
+  ...part,
+  indices: Uint16Array.from(indices)
+});
 
 describe('weldPiece', () => {
   it('packs a lone box into its 8 corners', () => {
-    const w = weldPiece(prismsSolid([lone]));
+    const w = weldPiece(prismsSolid([lone]), UNIT_M);
     expect([w.x.length, w.indices.length / 3]).toEqual([8, 10]);
   });
 
   it('shares every roof corner with the wall below it', () => {
-    const w = weldPiece(pieceSolid([lone]));
+    const w = weldPiece(pieceSolid([lone]), UNIT_M);
     expect(w.x.length).toBeGreaterThan(0);
     expect(cornersUsedOnlyByFlatFaces(w)).toBe(0);
   });
 
   it('keeps a corner apart where two walls grade it differently', () => {
-    expect(positionsWithTwoVertices(weldPiece(twoGradientsAtOneCorner))).toEqual(['10,0,30']);
+    expect(positionsWithTwoVertices(weldPiece(twoGradientsAtOneCorner, UNIT_M))).toEqual([
+      '10,0,30'
+    ]);
   });
 
   it('gives a corner no wall meets gradient 255', () => {
-    const w = weldPiece(roofOnlyCorner);
+    const w = weldPiece(roofOnlyCorner, UNIT_M);
     expect(gradientAt(w, roofOnlyCornerPosition)).toBe(255);
     // the roof's other corners take the wall's gradient there
     expect(gradientAt(w, [0, 0, 30])).toBe(90);
   });
 
+  it('keeps the gradients of a wall triangle rounded off its plane', () => {
+    const w = weldPiece(offPlaneWall, UNIT_M);
+    expect([
+      gradientAt(w, [0, 0, 0]),
+      gradientAt(w, [0, 10, 0]),
+      gradientAt(w, [1, 10, 20])
+    ]).toEqual([0, 0, 60]);
+  });
+
+  it('keeps the gradients of a face within the margin of the wall test', () => {
+    expect(isWallTriangle(nearWall, 0, UNIT_M)).toBe(false);
+    const w = weldPiece(nearWall, UNIT_M);
+    expect(Array.from(w.gradient)).toEqual([0, 0, 77]);
+    const { part, piece, origin } = encodeAndDecodeOne(nearWall);
+    expect(pieceRoundTrip(nearWall, part, piece, origin, UNIT_M).problem).toBeNull();
+  });
+
   it('numbers corners by first use and keeps every winding', () => {
-    const w = weldPiece(pieceSolid(stepped));
+    const w = weldPiece(pieceSolid(stepped), UNIT_M);
     expect(numberedByFirstUse(w)).toBe(true);
     expect(sameCycles(w, pieceSolid(stepped))).toBe(true);
   });
 
   it('turns a triangle to the start whose deltas cost least', () => {
     // the second triangle (0, 2, 3) after (0, 1, 2) starts best at 2: deltas 0, 1, -3
-    const w = weldPiece(twoGradientsAtOneCorner);
+    const w = weldPiece(twoGradientsAtOneCorner, UNIT_M);
     expect(triangleList(w).slice(0, 2)).toEqual([
       [0, 1, 2],
       [2, 3, 0]
@@ -340,19 +396,28 @@ describe('weldPiece', () => {
   });
 
   it('drops a zero-area triangle and counts it', () => {
-    const w = weldPiece(withDegenerateAndRepeat);
+    const w = weldPiece(withDegenerateAndRepeat, UNIT_M);
     expect([w.indices.length / 3, w.degenerate]).toEqual([11, 1]);
   });
 });
 
 describe('isWallTriangle', () => {
-  it('is a triangle with no plan area and some area', () => {
+  it("is the shader's wall: |n.z| of the metre normal below WALL_NORMAL_Z", () => {
     const m = prismsSolid([lone]);
-    const walls = Array.from({ length: m.indices.length / 3 }, (_, t) => isWallTriangle(m, 3 * t));
+    const walls = Array.from({ length: m.indices.length / 3 }, (_, t) =>
+      isWallTriangle(m, 3 * t, UNIT_M)
+    );
     expect(walls.filter(Boolean)).toHaveLength(8);
     expect(
-      isWallTriangle(withDegenerateAndRepeat, withDegenerateAndRepeat.indices.length - 6)
+      isWallTriangle(withDegenerateAndRepeat, withDegenerateAndRepeat.indices.length - 6, UNIT_M)
     ).toBe(false);
+    // the rounded triangle has plan area, but |n.z| 0.059: a wall to the shader and to the weld
+    expect([
+      isWallTriangle(offPlaneWall, 0, UNIT_M),
+      isWallTriangle(offPlaneWall, 3, UNIT_M)
+    ]).toEqual([true, true]);
+    // at 1 m a step the same triangle is 26.6° off vertical: flat
+    expect(isWallTriangle(offPlaneWall, 0, 1)).toBe(false);
   });
 });
 
@@ -377,12 +442,93 @@ describe('pieceRoundTrip', () => {
     expect(pieceRoundTrip(withDegenerateAndRepeat, part, piece, origin, UNIT_M).problem).toBeNull();
   });
 
+  it('classes walls at the unit the piece was welded at, when the tile has another', () => {
+    // at 0.126 m a step nearWall is past the margin (flat); welded at UNIT_M it kept its gradients
+    const { part, piece, origin } = encodeAndDecodeOne(nearWall);
+    expect(pieceRoundTrip(nearWall, part, piece, origin, 0.126).problem).toMatch(
+      /triangles differ/
+    );
+    expect(
+      pieceRoundTrip(nearWall, part, piece, origin, 0.126, { wallUnitMetres: UNIT_M }).problem
+    ).toBeNull();
+  });
+
   it('names a piece whose decoded triangles differ', () => {
     const { part, piece, origin } = encodeAndDecodeOne(pieceSolid(stepped));
     part.indices[1] = part.indices[2];
     expect(pieceRoundTrip(pieceSolid(stepped), part, piece, origin, UNIT_M).problem).toMatch(
       /triangles differ/
     );
+  });
+
+  describe('on two pieces of one lot, a change to the first', () => {
+    const [a, b] = [pieceSolid(stepped), pieceSolid(stepped)];
+    const decoded = () => encodeAndDecode([a, b]);
+    const check = (part: MeshTilePart, pieces: MeshTilePiece[], origin: [number, number]) =>
+      [a, b].map((m, k) => pieceRoundTrip(m, part, pieces[k], origin, UNIT_M).problem);
+
+    it('passes untouched', () => {
+      const { part, pieces, origin } = decoded();
+      expect(check(part, pieces, origin)).toEqual([null, null]);
+    });
+
+    it('fails on a triangle wound the other way', () => {
+      const { part, pieces, origin } = decoded();
+      [part.indices[1], part.indices[2]] = [part.indices[2], part.indices[1]];
+      expect(check(part, pieces, origin)).toEqual([
+        "triangles differ: 1 decoded not in the artifact, 1 of the artifact's " +
+          `${part.indices.length / 6} not decoded`,
+        null
+      ]);
+    });
+
+    it('fails on a triangle drawn twice', () => {
+      const { part, pieces, origin } = decoded();
+      const twice = withIndices(part, [...part.indices.subarray(0, 3), ...part.indices]);
+      expect(check(twice, pieces, origin)).toEqual([
+        'triangles differ: 1 decoded not in the artifact',
+        null
+      ]);
+    });
+
+    it('fails on a triangle left out', () => {
+      const { part, pieces, origin } = decoded();
+      const dropped = withIndices(part, [...part.indices.subarray(3)]);
+      expect(check(dropped, pieces, origin)).toEqual([
+        `triangles differ: 1 of the artifact's ${part.indices.length / 6} not decoded`,
+        null
+      ]);
+    });
+
+    it('fails on both pieces when a triangle moves to the second', () => {
+      const { part, pieces, origin } = decoded();
+      const shift = pieces[1].firstVertex;
+      for (let k = 0; k < 3; k++) part.indices[k] += shift;
+      expect(check(part, pieces, origin)).toEqual([
+        `triangles differ: 1 of the artifact's ${part.indices.length / 6} not decoded`,
+        'triangles differ: 1 decoded not in the artifact'
+      ]);
+    });
+
+    it("fails on a wall corner's gradient changed", () => {
+      const { part, pieces, origin } = decoded();
+      const view = new DataView(part.vertices.buffer);
+      const at = (v: number, o: number) => view.getInt16(v * MESH_VERTEX_BYTES + o, true);
+      // the first triangle with no plan area is a wall here: every wall of stepped is vertical
+      let t = 0;
+      for (; t < part.indices.length; t += 3) {
+        const [p, q, r] = [0, 1, 2].map((k) => part.indices[t + k]);
+        const plan =
+          (at(q, 0) - at(p, 0)) * (at(r, 2) - at(p, 2)) -
+          (at(q, 2) - at(p, 2)) * (at(r, 0) - at(p, 0));
+        if (plan === 0) break;
+      }
+      const v = part.indices[t];
+      part.vertices[v * MESH_VERTEX_BYTES + 11] ^= 1;
+      const [problemA, problemB] = check(part, pieces, origin);
+      expect(problemA).toMatch(/^triangles differ: \d+ decoded not in the artifact/);
+      expect(problemB).toBeNull();
+    });
   });
 
   it('names a piece whose wall corner lost its gradient', () => {
@@ -395,7 +541,7 @@ describe('pieceRoundTrip', () => {
 
   it('names a piece whose roof corner does not take the weld rule', () => {
     const { part, piece, origin } = encodeAndDecodeOne(roofOnlyCorner);
-    const w = weldPiece(roofOnlyCorner);
+    const w = weldPiece(roofOnlyCorner, UNIT_M);
     const v = [...w.x.keys()].find((k) => w.x[k] === 0 && w.y[k] === 10)!;
     part.vertices[v * MESH_VERTEX_BYTES + 11] = 0;
     expect(pieceRoundTrip(roofOnlyCorner, part, piece, origin, UNIT_M).problem).toMatch(
@@ -412,11 +558,18 @@ describe('pieceRoundTrip', () => {
     );
   });
 
-  it('counts a wall triangle rounded off its plane', () => {
+  it("counts a wall triangle rounded off its plane, and holds it to the artifact's gradients", () => {
     const { part, piece, origin } = encodeAndDecodeOne(offPlaneWall);
     expect(pieceRoundTrip(offPlaneWall, part, piece, origin, UNIT_M)).toEqual({
       problem: null,
       normalDiffers: 1
     });
+    // the gradient the old plan-area rule gave its top corner (none: 255) is a difference now
+    const w = weldPiece(offPlaneWall, UNIT_M);
+    const top = [...w.x.keys()].find((k) => w.x[k] === 1)!;
+    part.vertices[top * MESH_VERTEX_BYTES + 11] = 255;
+    expect(pieceRoundTrip(offPlaneWall, part, piece, origin, UNIT_M).problem).toMatch(
+      /triangles differ/
+    );
   });
 });

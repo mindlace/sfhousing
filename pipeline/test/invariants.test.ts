@@ -1303,7 +1303,9 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.over_overhang': 0,
     'mesh_tiles.max_overhang': 120,
     'mesh_tiles.pieces.mismatched': 0,
-    'mesh_tiles.vertices': 322,
+    'mesh_tiles.pieces.emptied': 0,
+    'mesh_tiles.triangles_degenerate': 2,
+    'mesh_tiles.vertices': 323,
     'mesh_tiles.parts_32bit': 0,
     'mesh_tiles.triangles.normal_differs': 0,
     'mesh_tiles.triangles_no_ground': 518,
@@ -1311,7 +1313,7 @@ describe('V43 solids and mesh tiles', () => {
   };
   const SUMMARY =
     'buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; ' +
-    'vertices 322, 32-bit parts 0, normals off 0; triangles 518 of 497';
+    'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497';
 
   it('V43 is OK without the artifact', () => {
     expect(checkV43({}, false)).toEqual({ id: 'V43', ok: true, detail: 'no solids artifact' });
@@ -1358,13 +1360,25 @@ describe('V43 solids and mesh tiles', () => {
     });
   });
 
+  it('V43 fails on a piece left with no triangle to draw, and quotes the slivers dropped', () => {
+    expect(checkV43({ ...passing, 'mesh_tiles.pieces.emptied': 3 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `pieces with no triangle left to draw 3; ${SUMMARY}`
+    });
+    expect(checkV43({ ...passing, 'mesh_tiles.triangles_degenerate': 40 }, false)).toMatchObject({
+      ok: true,
+      detail: expect.stringContaining('degenerate 40, normals off 0;')
+    });
+  });
+
   it('V43 quotes vertices and normals that differ, and passes with them', () => {
     const r = checkV43({ ...passing, 'mesh_tiles.triangles.normal_differs': 12 }, false);
     expect(r.ok).toBe(true);
     expect(r.detail).toMatch(/normals off 12; triangles \d+ of \d+$/);
     expect(checkV43({ ...passing, 'mesh_tiles.parts_32bit': 2 }, false)).toMatchObject({
       ok: true,
-      detail: expect.stringContaining('vertices 322, 32-bit parts 2, normals off 0;')
+      detail: expect.stringContaining('vertices 323, 32-bit parts 2, degenerate 2, normals off 0;')
     });
   });
 
@@ -1385,7 +1399,7 @@ describe('V43 solids and mesh tiles', () => {
       ok: true,
       detail:
         'buildings prisms/parts 10/2; pieces 14, fallback 1 (open 0, over the cap 0), ' +
-        'collapsed 1; vertices 322, 32-bit parts 0, normals off 0; triangles 900 of 497'
+        'collapsed 1; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 900 of 497'
     });
   });
 
@@ -1401,7 +1415,7 @@ describe('V43 solids and mesh tiles', () => {
       ok: true,
       detail:
         'buildings prisms/parts 10/2; pieces 14, fallback 5 (open 4, over the cap 2), ' +
-        'collapsed 0; vertices 322, 32-bit parts 0, normals off 0; triangles 518 of 497'
+        'collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
     });
   });
 });

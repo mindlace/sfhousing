@@ -51,4 +51,21 @@ describe('the mesh shaders', () => {
   it('applies the wall gradient below WALL_NORMAL_Z', () => {
     expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('abs(n.z) < 0.1');
   });
+
+  it("reads a face's gradient only on a wall, so the packer may change a flat face's", () => {
+    // the tile pass hands v_gradient to fillExtrusionLit and nowhere else
+    const tile = activeSource(FRAGMENT_SHADER, []);
+    const reads = tile.split('\n').filter((l) => /\bv_gradient\b/.test(l) && !/^\s*in /.test(l));
+    expect(reads.map((l) => l.trim())).toEqual([
+      'vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);'
+    ]);
+    // fillExtrusionLit reads its gradient inside the wall test only
+    const body = FILL_EXTRUSION_LIGHT_GLSL.slice(
+      FILL_EXTRUSION_LIGHT_GLSL.indexOf('vec3 fillExtrusionLit(')
+    );
+    const wallBlock = /if \(abs\(n\.z\) < 0\.1\) \{[^}]*\}/;
+    expect(body).toMatch(wallBlock);
+    const outside = body.replace(wallBlock, '').replace(/^vec3 fillExtrusionLit\([^)]*\)/, '');
+    expect(outside).not.toMatch(/\bgradient\b/);
+  });
 });

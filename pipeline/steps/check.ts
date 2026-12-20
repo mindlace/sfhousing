@@ -1050,11 +1050,12 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * drawing), no piece is outside its lot, no piece reaches past its tile by more than
  * MESH_TILE_OVERHANG (`mesh_tiles.over_overhang`), every render building is in the artifact
  * (`solids.audit.missing`), no decoded tile piece's triangles differ from the artifact's
- * (`mesh_tiles.pieces.mismatched`) and, unless tiles were skipped, no mesh tile is over its byte
+ * (`mesh_tiles.pieces.mismatched`), no piece that kept a mesh lost every triangle to the drops
+ * (`mesh_tiles.pieces.emptied`) and, unless tiles were skipped, no mesh tile is over its byte
  * cap (`mesh_tiles.over_cap`, measured). The detail quotes the z15 welded vertices, the parts
- * with 32-bit indices and the triangles whose normal from positions is more than 3° off the
- * artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
- * `mesh_tiles.triangles.normal_differs`; never a failure), and ends with
+ * with 32-bit indices, the zero-area triangles dropped and the triangles whose normal from
+ * positions is more than 3° off the artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
+ * `mesh_tiles.triangles_degenerate`, `mesh_tiles.triangles.normal_differs`; never a failure), and ends with
  * `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`: more mesh triangles
  * than today's prisms is judged by a person, never a failure.
  */
@@ -1070,7 +1071,8 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['solids.pieces.open', 'open pieces'],
     ['solids.pieces.outside', 'pieces outside their lot'],
     ['solids.pieces.over_cap', 'pieces over the triangle cap'],
-    ['mesh_tiles.pieces.mismatched', 'pieces whose tile triangles differ from the artifact']
+    ['mesh_tiles.pieces.mismatched', 'pieces whose tile triangles differ from the artifact'],
+    ['mesh_tiles.pieces.emptied', 'pieces with no triangle left to draw']
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
   if (n('mesh_tiles.over_overhang') !== 0)
@@ -1090,6 +1092,7 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     `(open ${n('solids.pieces.fallback_open')}, ` +
     `over the cap ${n('solids.pieces.fallback_over_cap')}), collapsed ${collapsed}; ` +
     `vertices ${n('mesh_tiles.vertices')}, 32-bit parts ${n('mesh_tiles.parts_32bit')}, ` +
+    `degenerate ${n('mesh_tiles.triangles_degenerate')}, ` +
     `normals off ${n('mesh_tiles.triangles.normal_differs')}; ` +
     `triangles ${n('mesh_tiles.triangles_no_ground')} of ` +
     `${n('mesh_tiles.prism_triangles_no_ground')}`;
