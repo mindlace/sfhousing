@@ -156,6 +156,51 @@ describe('simplifyPiece', () => {
     expect(out.chainsKept).toBe(1);
   });
 
+  it('checks every new edge of a ring cut at one fixed corner against the lot', () => {
+    // b touches a only at (10, 10), a's one fixed corner, so a is one chain from it back to it;
+    // straight, a's top edge would close the notch, 2 steps outside the lot
+    const a: Pt[] = [
+      [0, 0],
+      [20, 0],
+      [20, 10],
+      [16, 10],
+      [16, 8],
+      [12, 8],
+      [12, 10],
+      [9, 10],
+      [0, 10]
+    ];
+    const b: Pt[] = [
+      [10, 10],
+      [14, 16],
+      [6, 16]
+    ];
+    const boxes = [box([a]), box([b], 20)];
+    const lot = [[at(a)], [at(b)]];
+    const free = simplifyPiece(boxes, { steps: 2, lot: null, insideSteps: 1 });
+    expect(free.boxes[0].rings[0]).toHaveLength(4);
+    const held = simplifyPiece(boxes, { steps: 2, lot, insideSteps: 1 });
+    expect(local(held.boxes[0].rings[0])).toEqual(a);
+    expect(held.chainsKept).toBe(1);
+  });
+
+  it('checks the closing edge of a ring cut at its anchors against the lot', () => {
+    // no fixed corner: cut at (0, 0) and (20, 10); the notch lies on the chain that closes the ring
+    const a: Pt[] = [
+      [0, 0],
+      [20, 0],
+      [20, 10],
+      [16, 10],
+      [16, 8],
+      [12, 8],
+      [12, 10],
+      [0, 10]
+    ];
+    const held = simplifyPiece([box([a])], { steps: 2, lot: [[at(a)]], insideSteps: 1 });
+    expect(local(held.boxes[0].rings[0])).toEqual(a);
+    expect(held.chainsKept).toBe(1);
+  });
+
   it("leaves a chain whose straight edge would cross another box's edge", () => {
     // a notch 2 steps deep in a's south side, a spike of b standing in it
     const a: Pt[] = [

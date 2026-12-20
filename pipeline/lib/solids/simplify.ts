@@ -485,11 +485,11 @@ export function simplifyPiece(boxes: readonly GridBox[], o: SimplifyOptions): Si
     );
     let lotHolds = true;
     if (ringsHold && lot) {
-      const position = new Map(chain.points.map((p, i) => [keyOf(p), i]));
-      for (let i = 0; lotHolds && i + 1 < candidate.length; i++) {
-        const [a, b] = [candidate[i], candidate[i + 1]];
-        if (position.get(keyOf(b))! - position.get(keyOf(a))! > 1) lotHolds = nearLot(a, b);
-      }
+      // an edge is new where it spans a dropped corner: by the kept corners' places in the chain,
+      // not by point, since a chain cut at one fixed corner starts and ends on the same point
+      const kept = keep.flatMap((k, i) => (k ? [i] : []));
+      for (let i = 0; lotHolds && i + 1 < kept.length; i++)
+        if (kept[i + 1] - kept[i] > 1) lotHolds = nearLot(candidate[i], candidate[i + 1]);
     }
     if (!ringsHold || !lotHolds || conflicts(id, candidate)) {
       chainsKept++;
