@@ -15,12 +15,15 @@ writes <out>/<tx>_<ty>/:
   written, never another. Class 2 (ground) is kept whole; class 1 passes the top filter (a point
   below its cell's highest by more than the band is a facade or a wall: dropped) and then the
   canopy filter (`--canopy`): `raster` is today's vegetation rule (`rasterize.veg_mask`, kept at
-  keep-above metres and over; class 3-5 points mark canopy cells but are never written), `none`
+  keep-above metres and over; class 3-5 points mark canopy cells but are never written), `nir`
+  is the near-infrared rule of `sfh_lidar.canopy` (needs --imagery, the sfir planes, and
+  --nir-config; run per candidate over the points in its footprint and 1 m around it), `none`
   keeps everything. Scale 0.001 m.
 - footprints.geojson: the tile's candidates, each moved by +shift, with bid and ground_m.
 - stats.ndjson: per candidate bid, points (kept points inside the moved footprint), top_dropped,
-  canopy_dropped (points inside it the filters removed) and window_ok (the footprint lies inside
-  the padded window).
+  canopy_dropped (points inside it the filters removed), green_share (with `nir`: the share of
+  the footprint's photo pixels in the green mask, else null) and window_ok (the footprint lies
+  inside the padded window).
 
 The tile directory is built under a temporary name and renamed when whole; a finished tile is
 skipped, so a rerun resumes.
@@ -36,6 +39,7 @@ from concurrent.futures import ProcessPoolExecutor
 import laspy
 import numpy as np
 
+from sfh_lidar import canopy as nir_rule
 from sfh_lidar import rasterize
 from sfh_lidar.ept import Ept
 
@@ -174,9 +178,10 @@ class PointIndex:
     return np.concatenate(out) if out else np.zeros(0, np.int64)
 
 
-def footprint_stats(points, keep, top_ok, candidates, tile_bounds, pad_m):
+def footprint_stats(points, keep, top_ok, candidates, tile_bounds, pad_m, green_share=None):
   """One stats row per candidate: kept points inside its moved footprint and what the filters
-  took from there."""
+  took from there. green_share maps a bid to its footprint's green share (None: no photo)."""
+  green_share = green_share or {}
   index = PointIndex(points['x'], points['y'])
   rows = []
   for c in candidates:
@@ -192,15 +197,88 @@ def footprint_stats(points, keep, top_ok, candidates, tile_bounds, pad_m):
         'points': int(keep[inside].sum()),
         'top_dropped': int((~top_ok[inside]).sum()),
         'canopy_dropped': int((top_ok[inside] & ~keep[inside]).sum()),
+        'green_share': green_share.get(c['bid']),
         'window_ok': bool(window_ok(polygons, tile_bounds, pad_m)),
       }
     )
   return rows
 
 
+NIR_MARGIN_M = 1.0  # the points around a footprint the near-infrared rule sees
+CROP_MARGIN_M = 3.0  # photo kept around them: the mask's closing and dilation reach 1 m
+
+
+def _near_footprint(px, py, polygons, margin_m):
+  """True for points inside the footprint or within margin_m of one of its edges."""
+  near = _in_footprint(px, py, polygons)
+  for poly in polygons:
+    for ring in poly:
+      for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        dx, dy = bx - ax, by - ay
+        length2 = dx * dx + dy * dy
+        t = np.clip(((px - ax) * dx + (py - ay) * dy) / length2, 0, 1) if length2 else 0.0
+        near |= np.hypot(px - (ax + t * dx), py - (ay + t * dy)) <= margin_m
+  return near
+
+
+def _crop_photo(photo, window, res_m, x0, y0, x1, y1):
+  """The photo cut to the pixels meeting the box (and its window)."""
+  c0 = max(int(np.floor((x0 - window[0]) / res_m)), 0)
+  c1 = min(int(np.ceil((x1 - window[0]) / res_m)), photo[0].shape[1])
+  r0 = max(int(np.floor((y0 - window[1]) / res_m)), 0)
+  r1 = min(int(np.ceil((y1 - window[1]) / res_m)), photo[0].shape[0])
+  sub = tuple(plane[r0:r1, c0:c1] for plane in photo)
+  origin = (window[0] + c0 * res_m, window[1] + r0 * res_m)
+  return sub, (*origin, window[0] + c1 * res_m, window[1] + r1 * res_m)
+
+
+def nir_canopy(points, args, ctx):
+  """Per point: the near-infrared rule's verdict, candidate by candidate. A candidate sees its
+  class 1 points inside its moved footprint and 1 m around; no photo, no canopy. Fills
+  ctx.green_share (bid -> the green mask's share of the footprint's pixels)."""
+  drop = np.zeros(len(points), bool)
+  if ctx.photo is None or not len(points):
+    return drop
+  with open(args.nir_config) as f:
+    cfg = json.load(f)
+  res_m = (ctx.window[2] - ctx.window[0]) / ctx.photo[0].shape[1]
+  index = PointIndex(points['x'], points['y'])
+  for c in ctx.candidates:
+    polygons = _shifted(c['polygons7131'], c['shiftDx'], c['shiftDy'])
+    flat = [p for poly in polygons for ring in poly for p in ring]
+    x0, y0 = min(p[0] for p in flat), min(p[1] for p in flat)
+    x1, y1 = max(p[0] for p in flat), max(p[1] for p in flat)
+    m = CROP_MARGIN_M
+    sub, sub_window = _crop_photo(ctx.photo, ctx.window, res_m, x0 - m, y0 - m, x1 + m, y1 + m)
+    if sub[0].size == 0:
+      continue
+    near = index.near(x0 - NIR_MARGIN_M, y0 - NIR_MARGIN_M, x1 + NIR_MARGIN_M, y1 + NIR_MARGIN_M)
+    near = near[points['classification'][near] == 1]
+    near = near[_near_footprint(points['x'][near], points['y'][near], polygons, NIR_MARGIN_M)]
+    if near.size:
+      xyz = np.column_stack([points[k][near] for k in ('x', 'y', 'z')])
+      cls = points['classification'][near]
+      drop[near] |= nir_rule.canopy_points(xyz, cls, sub, sub_window, cfg)
+    ctx.green_share[c['bid']] = _green_share(sub, sub_window, polygons, cfg, (x0, y0, x1, y1))
+  return drop
+
+
+def _green_share(photo, window, polygons, cfg, box):
+  """The green mask's share of the photo pixels whose centres lie in the footprint (None: none)."""
+  nir, red, covered = photo
+  res_m = (window[2] - window[0]) / nir.shape[1]
+  green = nir_rule.green_mask(nir, red, covered, res_m, cfg)
+  cols = window[0] + (np.arange(nir.shape[1]) + 0.5) * res_m
+  rows = window[1] + (np.arange(nir.shape[0]) + 0.5) * res_m
+  gx, gy = np.meshgrid(cols, rows)
+  inside = _in_footprint(gx.ravel(), gy.ravel(), polygons).reshape(gx.shape)
+  return float(green[inside].mean()) if inside.any() else None
+
+
 CANOPY = {
-  'raster': lambda points, args: raster_canopy(points, args.veg_frac, args.veg_keep_above),
-  'none': lambda points, args: np.zeros(len(points), bool),
+  'raster': lambda points, args, ctx: raster_canopy(points, args.veg_frac, args.veg_keep_above),
+  'nir': nir_canopy,
+  'none': lambda points, args, ctx: np.zeros(len(points), bool),
 }
 
 POINT_DTYPE = np.dtype(
@@ -282,7 +360,10 @@ def roofpoints_tile(args, tx, ty, source=None):
   cls = points['classification']
   top_ok = top_ok & np.isin(cls, (1, GROUND))
   seen = top_ok | np.isin(cls, rasterize.VEG_CLASSES)
-  canopy = CANOPY[args.canopy](points[seen], args)
+  ctx = argparse.Namespace(window=window, candidates=mine, green_share={}, photo=None)
+  if args.canopy == 'nir':
+    ctx.photo = nir_rule.load_photo(args.imagery, window, args.size)
+  canopy = CANOPY[args.canopy](points[seen], args, ctx)
   keep = top_ok.copy()
   keep[np.flatnonzero(seen)[canopy]] = False
   tmp = os.path.join(args.out, f'.{name}.tmp')
@@ -290,7 +371,7 @@ def roofpoints_tile(args, tx, ty, source=None):
   os.makedirs(tmp)
   write_laz(os.path.join(tmp, 'points.laz'), points[keep])
   footprints_geojson(mine, os.path.join(tmp, 'footprints.geojson'))
-  rows = footprint_stats(points, keep, top_ok, mine, bounds, args.pad)
+  rows = footprint_stats(points, keep, top_ok, mine, bounds, args.pad, ctx.green_share)
   with open(os.path.join(tmp, 'stats.ndjson'), 'w') as f:
     for r in rows:
       f.write(json.dumps(r) + '\n')
@@ -329,8 +410,8 @@ def build_parser():
 def main(argv=None):
   ap = build_parser()
   args = ap.parse_args(argv)
-  if args.canopy not in CANOPY:
-    ap.error(f'--canopy {args.canopy} is not available in this build')
+  if args.canopy == 'nir' and not (args.imagery and args.nir_config):
+    ap.error('--canopy nir needs --imagery and --nir-config')
   args.size = rasterize._int_or_float(args.size)
   args.pad = rasterize._int_or_float(args.pad)
   os.makedirs(args.out, exist_ok=True)

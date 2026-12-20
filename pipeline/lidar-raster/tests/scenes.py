@@ -68,3 +68,100 @@ def glass_tower_points():
 def class5_points():
   """Class 5 (high vegetation) points at 4 m, single returns, plus ground."""
   return _block(5, 4.0, 1)
+
+
+# The values of ROOF_FITS.nir (pipeline/roof-fits-config.ts), as the rule's JSON carries them.
+CFG = {
+  'ndviThreshold': 0.15,
+  'darkMin': 40,
+  'cellM': 0.5,
+  'pcaNeighbours': 48,
+  'roughnessP90M': 0.06,
+  'spreadM': 1.5,
+  'smoothRoughnessM': 0.025,
+  'supportNeighbours': 32,
+  'supportDistanceM': 6,
+  'aboveSupportM': 2,
+  'closeM': 0.24,
+  'dilateM': 0.6,
+}
+
+PHOTO_RES_M = 0.125
+WINDOW = (-5.0, -5.0, 15.0, 13.0)
+
+
+def box_ring(x0, y0, x1, y1):
+  """A closed ring of the box, counter-clockwise."""
+  return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+
+
+def photo(window, green_rings):
+  """(near-infrared, red, covered) planes over window at 0.125 m, row 0 south, as sfir tiles hold
+  them: green inside any of the rings (near-infrared 180, red 60), else grey (90, 90)."""
+  from sfh_lidar.roofpoints import _in_ring
+
+  x0, y0, x1, y1 = window
+  nx, ny = round((x1 - x0) / PHOTO_RES_M), round((y1 - y0) / PHOTO_RES_M)
+  cx = x0 + (np.arange(nx) + 0.5) * PHOTO_RES_M
+  cy = y0 + (np.arange(ny) + 0.5) * PHOTO_RES_M
+  gx, gy = np.meshgrid(cx, cy)
+  inside = np.zeros(gx.size, bool)
+  for ring in green_rings:
+    inside |= _in_ring(gx.ravel(), gy.ravel(), [tuple(p) for p in ring[:-1]])
+  inside = inside.reshape(gx.shape)
+  nir = np.where(inside, 180, 90).astype(np.uint8)
+  red = np.where(inside, 60, 90).astype(np.uint8)
+  return nir, red, np.ones(nir.shape, np.uint8)
+
+
+def _surface(x, y, z, cls):
+  return (x, y, z, np.full(np.size(x), cls), np.ones(np.size(x)), np.ones(np.size(x)))
+
+
+def pitched_roof():
+  """A 10 x 8 m gable roof, ridge 9 m along x at y 4, eave 6 m, on a 0.25 m lattice (class 1),
+  plus ground."""
+  x, y = _lattice(0.0, 10.0, 0.0, 8.0, 0.25)
+  z = 6.0 + 3.0 * (1.0 - np.abs(y - 4.0) / 4.0)
+  xyz = _stack(_surface(x, y, z, 1), _ground(WINDOW[0], WINDOW[2], WINDOW[1], WINDOW[3]))
+  return dict(
+    xyz=_xyz(xyz),
+    cls=xyz['classification'],
+    window=WINDOW,
+    footprint=box_ring(0.0, 0.0, 10.0, 8.0),
+  )
+
+
+def _xyz(points):
+  return np.column_stack([points['x'], points['y'], points['z']])
+
+
+def crown_over_corner():
+  """pitched_roof() plus a noisy ellipsoid crown (class 1) centred 5 m above the eave over the
+  north-east 3 x 3 m. The roof under the crown is hidden, as a crown hides it from the sensor."""
+  s = pitched_roof()
+  xyz, cls = s['xyz'], s['cls']
+  hidden = (xyz[:, 0] >= 7.0) & (xyz[:, 1] >= 5.0) & (cls == 1)
+  rng = np.random.default_rng(5)
+  p = rng.uniform(-1.0, 1.0, (4000, 3))
+  p = p[(p**2).sum(axis=1) <= 1.0]
+  crown_xyz = np.column_stack([8.5 + 1.5 * p[:, 0], 6.5 + 1.5 * p[:, 1], 11.0 + 1.5 * p[:, 2]])
+  keep = ~hidden
+  s['xyz'] = np.vstack([xyz[keep], crown_xyz])
+  s['cls'] = np.concatenate([cls[keep], np.ones(len(crown_xyz), cls.dtype)])
+  s['crown'] = np.r_[np.zeros(int(keep.sum()), bool), np.ones(len(crown_xyz), bool)]
+  s['crown_ring'] = box_ring(7.0, 5.0, 10.0, 8.0)
+  return s
+
+
+def flat_roof_garden():
+  """A flat 8 x 8 m roof at 5 m with 0.01 m noise (class 1), plus ground."""
+  x, y = _lattice(1.0, 9.0, 1.0, 9.0, 0.25)
+  z = 5.0 + np.random.default_rng(3).normal(0.0, 0.01, x.size)
+  pts = _stack(_surface(x, y, z, 1), _ground(WINDOW[0], WINDOW[2], WINDOW[1], WINDOW[3]))
+  return dict(
+    xyz=_xyz(pts),
+    cls=pts['classification'],
+    window=WINDOW,
+    footprint=box_ring(1.0, 1.0, 9.0, 9.0),
+  )

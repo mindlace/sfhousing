@@ -8,7 +8,7 @@ import laspy
 import numpy as np
 import pytest
 from pyproj import Transformer
-from scenes import class5_points, glass_tower_points, roof_with_facade, tree_points
+from scenes import CFG, class5_points, glass_tower_points, roof_with_facade, tree_points
 
 from sfh_lidar import rasterize
 from sfh_lidar.roofpoints import (
@@ -129,3 +129,32 @@ def test_only_classes_1_and_2_are_written(tmp_path, canopy):
   assert set(np.unique(written.classification)) == {1, 2}
   low_facade = s['facade'] & (s['z'] < 7.5)
   assert written.header.point_count == int((s['cls'] == 2).sum() + (s['cls'] == 1).sum() - low_facade.sum())
+
+
+def _imagery(tmp_path, tx, ty, size, nir_value, red_value):
+  """A whole-tile sfir folder of one flat colour at 0.125 m."""
+  n = round(size / 0.125)
+  folder = tmp_path / 'imagery' / f'{tx}_{ty}'
+  folder.mkdir(parents=True)
+  for name, value in (('nir', nir_value), ('red', red_value), ('covered', 1)):
+    np.full((n, n), value, np.uint8).tofile(folder / f'{name}.u8')
+  (folder / 'tile.json').write_text(json.dumps({'tx': tx, 'ty': ty, 'sizeM': size, 'resM': 0.125}))
+  (tmp_path / 'nir.json').write_text(json.dumps(CFG))
+
+
+def test_the_nir_rule_keeps_a_smooth_roof_under_green_and_reports_the_green_share(tmp_path):
+  s, args, source, tx, ty = _tile_scene(tmp_path, 'nir')
+  _imagery(tmp_path, tx, ty, args.size, 180, 60)
+  args.imagery, args.nir_config = str(tmp_path / 'imagery'), str(tmp_path / 'nir.json')
+  roofpoints_tile(args, tx, ty, source)
+  row = json.loads((tmp_path / 'out' / f'{tx}_{ty}' / 'stats.ndjson').read_text())
+  assert row['canopy_dropped'] == 0 and row['green_share'] == 1.0
+
+
+def test_the_nir_rule_without_a_photo_drops_nothing_and_has_no_green_share(tmp_path):
+  s, args, source, tx, ty = _tile_scene(tmp_path, 'nir')
+  args.imagery, args.nir_config = str(tmp_path / 'none'), str(tmp_path / 'nir.json')
+  (tmp_path / 'nir.json').write_text(json.dumps(CFG))
+  roofpoints_tile(args, tx, ty, source)
+  row = json.loads((tmp_path / 'out' / f'{tx}_{ty}' / 'stats.ndjson').read_text())
+  assert row['canopy_dropped'] == 0 and row['green_share'] is None
