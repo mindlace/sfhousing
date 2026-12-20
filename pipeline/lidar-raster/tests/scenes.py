@@ -165,3 +165,25 @@ def flat_roof_garden():
     window=WINDOW,
     footprint=box_ring(1.0, 1.0, 9.0, 9.0),
   )
+
+
+def step_neighbours():
+  """Two adjacent flat roofs on a 0.25 m lattice (class 1) plus ground: a smooth one at 5 m over
+  x 0 to 8 (the photo is green over it), and a taller one at 9 m over x 8 to 16 that is noisy
+  (0.1 m) for its first 2 m and smooth beyond. Alone, the taller roof's own smooth part is its
+  support; seen from the low roof, its noisy edge stands 4 m over the low roof's support."""
+  lx, ly = _lattice(0.0, 8.0, 0.0, 8.0, 0.25)
+  hx, hy = _lattice(8.0, 16.0, 0.0, 8.0, 0.25)
+  noise = np.where(hx < 10.0, np.random.default_rng(7).normal(0.0, 0.1, hx.size), 0.0)
+  pts = _stack(
+    _surface(lx, ly, np.full(lx.size, 5.0), 1),
+    _surface(hx, hy, 9.0 + noise, 1),
+    _ground(-5.0, 21.0, -5.0, 13.0),
+  )
+  return dict(
+    points=pts,
+    window=(-5.0, -5.0, 21.0, 13.0),
+    low=box_ring(0.0, 0.0, 8.0, 8.0),
+    high=box_ring(8.0, 0.0, 16.0, 8.0),
+    high_edge=(pts['x'] >= 8.0) & (pts['x'] < 8.5) & (pts['classification'] == 1),
+  )

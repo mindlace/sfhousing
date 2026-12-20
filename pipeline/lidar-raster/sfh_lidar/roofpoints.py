@@ -234,11 +234,17 @@ def _crop_photo(photo, window, res_m, x0, y0, x1, y1):
 
 def nir_canopy(points, args, ctx):
   """Per point: the near-infrared rule's verdict, candidate by candidate. A candidate sees its
-  class 1 points inside its moved footprint and 1 m around; no photo, no canopy. Fills
+  class 1 points inside its moved footprint and 1 m around, the margin as context only: a point
+  takes its verdict from the candidates whose footprint contains it (dropped when any of them
+  drops it, so in overlapping footprints one drop is enough); a point in no footprint is dropped
+  when any candidate's margin pass drops it. No photo, no canopy. Fills
   ctx.green_share (bid -> the green mask's share of the footprint's pixels)."""
   drop = np.zeros(len(points), bool)
   if ctx.photo is None or not len(points):
     return drop
+  owned = np.zeros(len(points), bool)
+  owned_drop = np.zeros(len(points), bool)
+  margin_drop = np.zeros(len(points), bool)
   with open(args.nir_config) as f:
     cfg = json.load(f)
   res_m = (ctx.window[2] - ctx.window[0]) / ctx.photo[0].shape[1]
@@ -258,9 +264,13 @@ def nir_canopy(points, args, ctx):
     if near.size:
       xyz = np.column_stack([points[k][near] for k in ('x', 'y', 'z')])
       cls = points['classification'][near]
-      drop[near] |= nir_rule.canopy_points(xyz, cls, sub, sub_window, cfg)
+      verdict = nir_rule.canopy_points(xyz, cls, sub, sub_window, cfg)
+      inside = _in_footprint(points['x'][near], points['y'][near], polygons)
+      owned[near[inside]] = True
+      owned_drop[near[inside]] |= verdict[inside]
+      margin_drop[near] |= verdict
     ctx.green_share[c['bid']] = _green_share(sub, sub_window, polygons, cfg, (x0, y0, x1, y1))
-  return drop
+  return np.where(owned, owned_drop, margin_drop)
 
 
 def _green_share(photo, window, polygons, cfg, box):

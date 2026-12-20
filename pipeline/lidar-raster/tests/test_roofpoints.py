@@ -8,11 +8,21 @@ import laspy
 import numpy as np
 import pytest
 from pyproj import Transformer
-from scenes import CFG, class5_points, glass_tower_points, roof_with_facade, tree_points
+from scenes import (
+  CFG,
+  class5_points,
+  crown_over_corner,
+  glass_tower_points,
+  photo,
+  roof_with_facade,
+  step_neighbours,
+  tree_points,
+)
 
 from sfh_lidar import rasterize
 from sfh_lidar.roofpoints import (
   footprints_geojson,
+  nir_canopy,
   raster_canopy,
   roofpoints_tile,
   top_filter,
@@ -158,3 +168,81 @@ def test_the_nir_rule_without_a_photo_drops_nothing_and_has_no_green_share(tmp_p
   roofpoints_tile(args, tx, ty, source)
   row = json.loads((tmp_path / 'out' / f'{tx}_{ty}' / 'stats.ndjson').read_text())
   assert row['canopy_dropped'] == 0 and row['green_share'] is None
+
+
+def _crown_stream(tmp_path, canopy):
+  """crown_over_corner() as a one-tile stream (tile 506_266, 100 m): returns the written class 1
+  points as (x, y, z) relative to the scene, with the stats row."""
+  tx, ty, size = 506, 266, 100
+  off_x, off_y = tx * size + 30.4, ty * size + 30.4
+  s = crown_over_corner()
+  x, y, z = s['xyz'][:, 0] + off_x, s['xyz'][:, 1] + off_y, s['xyz'][:, 2]
+  X, Y = Transformer.from_crs('EPSG:7131', 'EPSG:3857', always_xy=True).transform(x, y)
+  header = laspy.LasHeader(point_format=6, version='1.4')
+  header.offsets = [np.floor(X.min()), np.floor(Y.min()), 0.0]
+  header.scales = [0.001, 0.001, 0.001]
+  las = laspy.LasData(header)
+  las.x, las.y, las.z = X, Y, z
+  las.classification = s['cls'].astype(np.uint8)
+  las.return_number = np.ones(X.size, np.uint8)
+  las.number_of_returns = np.ones(X.size, np.uint8)
+  las.write(str(tmp_path / 'scene.las'))
+  ring = [[px + off_x, py + off_y] for px, py in s['footprint']]
+  cand = {
+    'bid': 'r1', 'tx': tx, 'ty': ty, 'shiftDx': 0.0, 'shiftDy': 0.0, 'groundM': 0.0,
+    'polygons7131': [[ring]],
+  }
+  (tmp_path / 'c.ndjson').write_text(json.dumps(cand) + '\n')
+  args = argparse.Namespace(
+    candidates=str(tmp_path / 'c.ndjson'), out=str(tmp_path / canopy), size=size, pad=20,
+    top_cell=1.0, top_band=1.5, veg_frac=0.35, veg_keep_above=60.0, canopy=canopy,
+    imagery=str(tmp_path / 'imagery'), nir_config=str(tmp_path / 'nir.json'),
+  )
+  os.makedirs(args.out)
+  window = (tx * size, ty * size, (tx + 1) * size, (ty + 1) * size)
+  nir, red, covered = photo(window, [[(px + off_x, py + off_y) for px, py in s['crown_ring']]])
+  folder = tmp_path / 'imagery' / f'{tx}_{ty}'
+  folder.mkdir(parents=True, exist_ok=True)
+  for name, plane in (('nir', nir), ('red', red), ('covered', covered)):
+    plane.tofile(folder / f'{name}.u8')
+  (folder / 'tile.json').write_text(json.dumps({'tx': tx, 'ty': ty, 'sizeM': size, 'resM': 0.125}))
+  (tmp_path / 'nir.json').write_text(json.dumps(CFG))
+  roofpoints_tile(args, tx, ty, rasterize.LasSource([str(tmp_path / 'scene.las')]))
+  tile = tmp_path / canopy / f'{tx}_{ty}'
+  las = laspy.read(str(tile / 'points.laz'))
+  kept = np.column_stack([np.asarray(las.x) - off_x, np.asarray(las.y) - off_y, np.asarray(las.z)])
+  kept = kept[np.asarray(las.classification) == 1]
+  return s, kept, json.loads((tile / 'stats.ndjson').read_text())
+
+
+def test_the_nir_rule_drops_the_crown_in_the_stream_and_keeps_the_roof(tmp_path):
+  s, kept_nir, row = _crown_stream(tmp_path, 'nir')
+  _, kept_none, row_none = _crown_stream(tmp_path, 'none')
+  # The crown is the only thing over 9.2 m; the roof tops out at its ridge, 9 m. The top filter
+  # already took the crown's lower points, in both runs.
+  crown_nir, crown_none = int((kept_nir[:, 2] > 9.2).sum()), int((kept_none[:, 2] > 9.2).sum())
+  assert crown_none > 0 and row_none['canopy_dropped'] == 0
+  assert row['canopy_dropped'] > 0 and row['canopy_dropped'] == crown_none - crown_nir
+  assert crown_nir <= 0.1 * crown_none
+  assert int((kept_nir[:, 2] <= 9.2).sum()) == int((kept_none[:, 2] <= 9.2).sum())
+
+
+def test_a_point_takes_the_verdict_of_the_footprint_that_holds_it(tmp_path):
+  s = step_neighbours()
+  pts = s['points']
+  (tmp_path / 'nir.json').write_text(json.dumps(CFG))
+  candidates = [
+    {'bid': bid, 'polygons7131': [[ring]], 'shiftDx': 0.0, 'shiftDy': 0.0}
+    for bid, ring in (('low', s['low']), ('high', s['high']))
+  ]
+  # The photo is green over the low roof (its 0.6 m dilation reaches the high roof's edge).
+  ctx = argparse.Namespace(
+    window=s['window'], candidates=candidates, green_share={}, photo=photo(s['window'], [s['low']])
+  )
+  args = argparse.Namespace(nir_config=str(tmp_path / 'nir.json'))
+  drop = nir_canopy(pts, args, ctx)
+  assert not drop[s['high_edge']].any()
+  assert not drop.any()
+  # Seen from the low roof alone the same edge is canopy: the margin pass would have dropped it.
+  alone = argparse.Namespace(**{**vars(ctx), 'candidates': candidates[:1], 'green_share': {}})
+  assert nir_canopy(pts, args, alone)[s['high_edge']].mean() >= 0.5
