@@ -215,7 +215,9 @@
           <tr>
             <th scope="row">Roof fit</th>
             <td>Not sliced, no trusted Overture parts, footprint under about 1,500 m²</td>
-            <td>Walls on the registered footprint, roof planes fitted to the point cloud</td>
+            <td>Walls on the registered footprint, roof planes fitted to the point cloud<mark
+              id="cor-flush-eaves"> Corrected: walls on the drawn footprint, flush eaves, no
+              overhang; see <a href="#sec-fitted-roofs-addendum">the stage 2 addendum</a>.</mark></td>
           </tr>
           <tr>
             <th scope="row">Loft</th>
@@ -258,17 +260,24 @@
           registered Overture footprints.</li>
         <li><strong>Point filter.</strong> Class 1 points, kept only near the top of their cell
           (the spike's top filter, which removed facade points and gave the better numbers), and
-          dropped where the raster's vegetation mask is set.</li>
-        <li><strong>Output used.</strong> The LoD2.2 solid.</li>
+          dropped where the raster's vegetation mask is set.<mark id="cor-tree-filter"> Corrected:
+          dropped by the near-infrared tree filter when it passes its grade, else by the raster's
+          mask; see <a href="#sec-fr-trees">the stage 2 addendum</a>.</mark></li>
+        <li><strong>Output used.</strong> The LoD2.2 solid.<mark id="cor-lod13"> Corrected: or
+          roofer's LoD1.3 as the ladder's last rung before the prisms.</mark></li>
         <li><strong>Acceptance.</strong> A fit is kept only when all of these hold; otherwise the
           building falls back to prisms with the reason named:
           <ul>
             <li>roofer reports its standard mode (not its glass-roof or forced-box modes);</li>
-            <li>the solid is closed and inside the footprint;</li>
+            <li>the solid is closed and inside the footprint<mark id="cor-closed"> (corrected: an
+              open solid has its small holes filled first; see
+              <a href="#sec-fr-ladder">the ladder</a>)</mark>;</li>
             <li>the roof's error against the height raster is under a threshold, and no worse than
               the prisms' error for the same building;</li>
             <li>heights are within 2.5 to 340 m;</li>
-            <li>the triangle count is under a cap (512 on the branch).</li>
+            <li>the triangle count is under a cap (512 on the branch)<mark id="cor-triangle-cap">
+              (corrected: a budget set from the bench, reached down the ladder before any
+              fallback)</mark>.</li>
           </ul>
         </li>
         <li><strong>False fronts.</strong> Roofer's were less clean than today's <code>front</code>
@@ -809,6 +818,58 @@
     </section>
   </section>
 
+  <section id="sec-fitted-roofs-addendum">
+    <h2>Addendum: fitted roofs (stage 2)</h2>
+    <p>Added 20 December 2026. The owner's decisions for stage 2, binding on its plan
+      (<a href="../plans/2026-12-20-fitted-roofs.html">docs/superpowers/plans/2026-12-20-fitted-roofs.html</a>).
+      Where this section and the design above differ, this section holds.</p>
+    <section id="sec-fr-eaves">
+      <h3>Flush eaves</h3>
+      <p>A fitted building's walls stand on the drawn footprint (the render pieces' outlines),
+        and its roof ends at the wall: no overhang. Roofer is fed the footprint moved by the
+        building's registration shift, so it reads the right points, and its solid is moved back,
+        so its walls meet the footprint exactly.</p>
+    </section>
+    <section id="sec-fr-trees">
+      <h3>The tree filter</h3>
+      <p>The near-infrared tree filter moves into this stage from the later imagery design, and
+        from the NOAA 2022 and 2025 photos to the City's 2023 photos (layer
+        <code>p2023_irg8cm</code>, near-infrared, red and green), the source the October branch
+        graded. They become a new locked source, never published: only derived meshes ship. The
+        photo marks a point as canopy only where the LiDAR is already rough and well above the
+        roof. It is graded on the sample: wrongly removed roof at most 2%, and canopy left over
+        roofs down at least 80%. If either bar is missed, the stage ships on today's raster mask
+        and says so.</p>
+    </section>
+    <section id="sec-fr-ladder">
+      <h3>Repair before fallback</h3>
+      <p>The hard rejections for an open solid and for more than 512 triangles are replaced by a
+        ladder. An open solid has its small holes filled, then is checked again for closure,
+        coverage and roof error. A solid over the triangle budget has its coplanar faces merged
+        and retriangulated, then is refitted preferring fewer planes, then takes roofer's simpler
+        output (LoD1.3). Only then does the building fall back to its boxes, with the reason and
+        the rung recorded. The budget is set from the bench. No generic mesh decimation.</p>
+    </section>
+    <section id="sec-fr-eave-measures">
+      <h3>Eave measurements, roofprints deferred</h3>
+      <p>The stage measures, and only reports, how far roof-height points reach past each
+        footprint and how many facade points each exposed wall has. Footprints grown to the roof
+        edge (roofprints) wait for those numbers and are not in this stage.</p>
+    </section>
+    <section id="sec-fr-corrections">
+      <h3>Corrections made elsewhere</h3>
+      <ul>
+        <li><a href="#cor-flush-eaves">Walls on the registered footprint</a>: the drawn one, flush
+          eaves.</li>
+        <li><a href="#cor-tree-filter">The point filter</a>: the near-infrared filter.</li>
+        <li><a href="#cor-lod13">The output used</a>: LoD1.3 as a rung.</li>
+        <li><a href="#cor-closed">"Closed"</a> and <a href="#cor-triangle-cap">the 512 cap</a>:
+          the ladder.</li>
+        <li><a href="#cor-imagery">Imagery as a later design</a>: the tree mask moved up.</li>
+      </ul>
+    </section>
+  </section>
+
   <section id="sec-stages">
     <h2>Stages</h2>
     <p>Each stage is its own plan and leaves the map no worse than before it.</p>
@@ -831,7 +892,9 @@
       and 2025 NOAA photos (the present mask mistakes glass for trees, and a tree over a house is
       roofer's known spike), and outlines for the 976 buildings built after the LiDAR flight. A
       top-down photo gives an outline but no height, so the second needs its own answer. If
-      stage 2's report shows trees are the main cause of fallbacks, the tree mask moves up.</aside>
+      stage 2's report shows trees are the main cause of fallbacks, the tree mask moves up.<mark
+      id="cor-imagery"> Corrected: the tree mask moved into stage 2, from the City's 2023
+      near-infrared photos; see <a href="#sec-fr-trees">the stage 2 addendum</a>.</mark></aside>
   </section>
 
   <section id="sec-constraints">
