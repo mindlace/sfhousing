@@ -595,4 +595,27 @@ describe('crossed rings', () => {
     expect(dropped).toBe(0);
     expect(pieces[0].fallback).not.toBe('collapsed');
   });
+
+  it('keeps a crossed ring whose whole-step repair has a lobe it cannot place as it was', () => {
+    // from building 3d373a18: at whole steps clipper turns one lobe round, a hole in no polygon
+    const thin: Pt[] = [
+      [0, 0],
+      [6, 40],
+      [9, 52],
+      [10, 63],
+      [16, 100],
+      [22, 136],
+      [4, 24]
+    ];
+    expect(ringCrossesItself(thin)).toBe(true);
+    expect(repairCrossedPolygon([thin])).toEqual([]);
+    const ring = [...thin, thin[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const { pieces, ringsRepaired, dropped } = assemblePiecesCounting(
+      [row('b13', 0, 'base', null, { polygons: [toLngLat([ring])] })],
+      lots
+    );
+    expect(ringsRepaired).toBe(0);
+    expect(dropped).toBe(0);
+    expect(pieces[0].fallback).not.toBe('collapsed');
+  });
 });

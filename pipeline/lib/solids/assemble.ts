@@ -213,6 +213,9 @@ const evenOddRegion = (rings: Ring[]): Ring[] =>
     .filter((path) => path.length >= 3)
     .map((path) => path.map((p): Pt => [p.x, p.y]));
 
+/** How `polygonsOfTree` names a hole it cannot place. */
+const NO_POLYGON_HOLDS = 'no polygon holds the hole';
+
 const repairOps: Pick<RingOps, 'region' | 'polygons'> = {
   region: evenOddRegion,
   polygons: wholeStepOps.polygons
@@ -222,7 +225,8 @@ const repairOps: Pick<RingOps, 'region' | 'polygons'> = {
  * A polygon (outer, then holes) as simple polygons: when a ring crosses itself
  * (`ringCrossesItself`, as rounding to whole steps can make a sliver's ring do), the polygon's
  * even-odd region as polygons, in a frame at its least corner, parts of no area gone; otherwise the
- * polygon itself, the polygon library not called.
+ * polygon itself, the polygon library not called. None when nothing is left, or when the region
+ * has a hole no polygon holds (at whole steps clipper can turn a thin lobe round).
  */
 export function repairCrossedPolygon(
   polygon: Pt[][],
@@ -236,8 +240,14 @@ export function repairCrossedPolygon(
       y0 = Math.min(y0, y);
     }
   const local = polygon.map((ring) => ring.map(([x, y]): Pt => [x - x0, y - y0]));
-  return ops
-    .polygons(ops.region(local))
+  let placed: Ring[][];
+  try {
+    placed = ops.polygons(ops.region(local));
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith(NO_POLYGON_HOLDS)) return [];
+    throw error;
+  }
+  return placed
     .map((rings) =>
       rings
         .map((ring) => ring.map(([x, y]): Pt => [x + x0, y + y0]))
@@ -284,7 +294,8 @@ function snapRow(row: RenderPieceRow): {
       // a crossed ring goes to its repair whatever its signed area: a bow-tie's lobes cancel
       const toRepair = rings.filter((ring) => meshable(ring) || crossed.includes(ring));
       const simple = toRepair[0] === rings[0] ? repairCrossedPolygon(toRepair) : [];
-      // a repair with nothing left (a sliver under a step across) keeps the polygon as it was
+      // a repair with nothing left (a sliver under a step across), or a lobe it cannot place,
+      // keeps the polygon as it was
       if (simple.length > 0) {
         repaired += crossed.length;
         for (const s of simple) grid.push({ rings: s, baseM, heightM });
