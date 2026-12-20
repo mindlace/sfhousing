@@ -105,11 +105,17 @@ const oriented = (rings: [number, number][][]): Ring[] =>
  * through; a mesh the mesher could not close comes back with its gaps (see `solidEdgeUse`).
  */
 export function pieceSolid(boxes: readonly GridBox[]): SolidMesh {
-  const corners = boxes.flatMap((b) => b.rings.flat());
   const out = new SolidWriter();
-  if (corners.length === 0) return out.mesh();
-  const minX = Math.min(...corners.map(([x]) => x));
-  const maxY = Math.max(...corners.map(([, y]) => y));
+  // a loop, not Math.min(...): a large piece's corners exceed the argument limit
+  let minX = Infinity;
+  let maxY = -Infinity;
+  for (const box of boxes)
+    for (const ring of box.rings)
+      for (const [x, y] of ring) {
+        if (x < minX) minX = x;
+        if (y > maxY) maxY = y;
+      }
+  if (minX === Infinity) return out.mesh();
   const prisms: SolidPrism[] = boxes.map((box) => ({
     rings: oriented(box.rings.map((ring) => ring.map(([x, y]) => [x - minX, maxY - y]))),
     bottomM: decimetres(box.baseM),

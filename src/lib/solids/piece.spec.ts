@@ -168,4 +168,44 @@ describe('pieceSolid', () => {
   it('gives roofs a full gradient', () => {
     expect(upFacingGradients(pieceSolid(stepped)).every((g) => g === 255)).toBe(true);
   });
+
+  it('skips a box with no height or under three corners, as the fallback does', () => {
+    const flat: GridBox = { rings: rect(1200, 2000, 1240, 2020), baseM: 10, heightM: 10.02 };
+    const sliver: GridBox = {
+      rings: [
+        [
+          [1000, 2000],
+          [1100, 2060]
+        ]
+      ],
+      baseM: 0,
+      heightM: 30
+    };
+    for (const solid of [pieceSolid, prismsSolid]) {
+      const m = solid([...stepped, flat, sliver]);
+      expect(solidEdgeUse(m).open).toBe(0);
+      expect(signedVolume6(m)).toBe(signedVolume6(solid(stepped)));
+      expect(solidTriangles(m)).toBe(solidTriangles(solid(stepped)));
+    }
+  });
+
+  it('leaves a courtyard open, closed and wound outward', () => {
+    const courtyard: GridBox = {
+      rings: [rect(0, 0, 100, 100)[0], rect(30, 30, 70, 70)[0]],
+      baseM: 0,
+      heightM: 9
+    };
+    for (const m of [pieceSolid([courtyard]), prismsSolid([courtyard])]) {
+      expect(solidEdgeUse(m).open).toBe(0);
+      expect(trianglesAgainstNormal(m)).toBe(0);
+      expect(signedVolume6(m)).toBeGreaterThan(0);
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const v = [0, 1, 2].map((k) => m.indices[t + k]);
+        if (m.normals[3 * v[0] + 2] === 0) continue;
+        const cx = v.reduce((s, i) => s + m.x[i], 0) / 3;
+        const cy = v.reduce((s, i) => s + m.y[i], 0) / 3;
+        expect(cx > 30 && cx < 70 && cy > 30 && cy < 70).toBe(false);
+      }
+    }
+  });
 });
