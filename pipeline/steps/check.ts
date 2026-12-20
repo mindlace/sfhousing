@@ -362,7 +362,8 @@ export function maxOf(xs: readonly number[]): number {
  * Spec §4.9 invariants V1–V13, transit spec §4.3 V14, scenario-data spec §4.10 V15–V19 and
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
- * V37 (render boxes), V38 (cars.bin) and V39 (car-zones.json). Never throws.
+ * V37 (render boxes), V43 (solids and mesh tiles), V38 (cars.bin) and V39 (car-zones.json).
+ * Never throws.
  */
 export async function checkDataset(
   outDir: string,
@@ -878,7 +879,11 @@ export async function checkDataset(
   out.push(v36);
 
   // V37 the render boxes, when the build had a building-boxes artifact.
-  out.push(checkV37(c, extras.skipTiles ?? !existsSync(join(outDir, 'buildings.pmtiles'))));
+  const tilesSkipped = extras.skipTiles ?? !existsSync(join(outDir, 'buildings.pmtiles'));
+  out.push(checkV37(c, tilesSkipped));
+
+  // V43 the solids and their mesh tiles, when the build had a building-solids artifact.
+  out.push(checkV43(c, tilesSkipped));
 
   // V38 cars.bin and V39 car-zones.json, when the build had Census data.
   out.push(...checkCars(outDir, m, p));
@@ -1031,4 +1036,44 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
     `fallback ${pct(ratio(fallback, c['boxes.buildings']))}; ` +
     `reg fit ${pct(ratio(c['boxes.reg.fit'], c['boxes.reg.clusters']))}`;
   return { id: 'V37', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+}
+
+/**
+ * V43 solids and mesh tiles (docs/dev/pipeline.md), from the counts. With `mesh_tiles.skipped`
+ * (build ran with --skip-tiles and the artifact is there) OK with `mesh tiles skipped`; without the
+ * artifact (no `solids.buildings`) OK with `no solids artifact`. Otherwise it passes iff every
+ * building with a render piece has a piece with a mesh (`solids.buildings.no_pieces`; a collapsed
+ * piece accounts for its building), no piece with a mesh is open, outside its lot or over the
+ * triangle cap, every render building is in the artifact (`solids.audit.missing`) and, unless
+ * tiles were skipped, no mesh tile is over its byte cap (`mesh_tiles.over_cap`, measured). The
+ * detail ends with `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`:
+ * more mesh triangles than today's prisms is judged by a person, never a failure.
+ */
+export function checkV43(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (c['mesh_tiles.skipped'] === 1) return { id: 'V43', ok: true, detail: 'mesh tiles skipped' };
+  if (c['solids.buildings'] === undefined)
+    return { id: 'V43', ok: true, detail: 'no solids artifact' };
+  const n = (k: string) => c[k] ?? 0;
+  const problems: string[] = [];
+  const zero: [string, string][] = [
+    ['solids.buildings.no_pieces', 'buildings without a mesh piece'],
+    ['solids.audit.missing', 'render buildings missing from the artifact'],
+    ['solids.pieces.open', 'open pieces'],
+    ['solids.pieces.outside', 'pieces outside their lot'],
+    ['solids.pieces.over_cap', 'pieces over the triangle cap']
+  ];
+  for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
+  if (!tilesSkipped) {
+    const over = c['mesh_tiles.over_cap'];
+    if (over === undefined) problems.push('mesh tile sizes not measured');
+    else if (over !== 0) problems.push(`mesh tiles over the byte cap ${over}`);
+  }
+  const collapsed = n('mesh_tiles.pieces.collapsed');
+  const summary =
+    `buildings prisms/parts ${n('solids.buildings.prisms')}/${n('solids.buildings.parts')}; ` +
+    `pieces ${n('solids.pieces')}, fallback ${n('solids.pieces.fallback') - collapsed}, ` +
+    `collapsed ${collapsed}; ` +
+    `triangles ${n('mesh_tiles.triangles_no_ground')} of ` +
+    `${n('mesh_tiles.prism_triangles_no_ground')}`;
+  return { id: 'V43', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }

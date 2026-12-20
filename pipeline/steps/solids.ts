@@ -24,8 +24,8 @@ import {
   assembleBuildings,
   assemblePiecesCounting,
   type ArtifactBuilding,
+  PIECE_FALLBACKS,
   type ArtifactPiece,
-  type PieceFallback,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
 import {
@@ -47,14 +47,6 @@ import { loadRenderBoxes } from './render-boxes.js';
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 /** Buildings read and meshed at a time (an engineering batch size, not a data parameter). */
 const BATCH_BUILDINGS = 2000;
-const FALLBACKS: readonly PieceFallback[] = [
-  'mesher',
-  'open',
-  'coverage',
-  'outside',
-  'triangles',
-  'collapsed'
-];
 /** The transform render_export uses: EPSG:7131 to lng/lat. */
 const LNG_LAT = (g: string) =>
   `ST_AsGeoJSON(ST_Transform(${g}, 'EPSG:7131', 'EPSG:4326', always_xy := true))`;
@@ -230,7 +222,7 @@ function emptyCounts(): SolidsCounts {
     'solids.triangles.prisms': 0,
     'solids.triangles.max_piece': 0
   };
-  for (const f of FALLBACKS) c[`solids.pieces.fallback.${f}`] = 0;
+  for (const f of PIECE_FALLBACKS) c[`solids.pieces.fallback.${f}`] = 0;
   return c;
 }
 

@@ -57,7 +57,7 @@ import { readOptionsBin, writeOptions } from './options';
 import { buildManifest, writeManifest } from './manifest';
 import { writePolicy } from './policy';
 import { PERMITS_PARQUET, writeProjectRecords } from './projects';
-import { MESH_TILES_PMTILES, writeMeshTiles } from './mesh-tiles';
+import { MESH_TILES_PMTILES, writeMeshTiles, type MeshTilesResult } from './mesh-tiles';
 import { writeRenderBoxes } from './render-boxes';
 import { writeScenario } from './scenario';
 import { installFonts, parcelIdsAtZoom, writeBasemap, writeBuildingsTiles } from './tiles';
@@ -448,7 +448,7 @@ export async function build(
     writeQualityReport(join(derivedDir, QUALITY_REPORT_MD), datasetVersion, counts, [
       await landClipSection(db)
     ]);
-    let meshTiles: Awaited<ReturnType<typeof writeMeshTiles>> = { written: false, counts: {} };
+    let meshTiles: MeshTilesResult = { written: false, counts: {}, warnings: [] };
     if (!opts.skipTiles) {
       // With the building-boxes artifact, z14+ carry the render boxes (docs/dev/building-boxes.md);
       // without it the archive is today's, byte for byte, and the report gains no drop count.
@@ -478,8 +478,9 @@ export async function build(
       );
     } else if (solidsFiles) {
       // the invariant reads this: the tiles were skipped, the artifact is there
-      meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 } };
+      meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 }, warnings: [] };
     }
+    report.warnings.push(...meshTiles.warnings);
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
     await materialiseFonts(lock, opts.rawDir, byName, join(work, 'fonts'));

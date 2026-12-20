@@ -1,6 +1,6 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
@@ -8,6 +8,7 @@ import { rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
 import { SOLIDS_FILES, SOLIDS_ID, solidsUpstreamVersion } from '../lib/solids/artifact';
 import { runSql } from '../lib/sql';
+import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import { solidsCommand, type SolidsCommandOpts } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
@@ -113,7 +114,7 @@ describe('solids command on a copy of the mini fixture', () => {
     db = await openDuck();
     c = miniCopy();
     code = await solidsCommand({ ...c, fixture: true, out, err });
-  }, 300_000);
+  });
   afterAll(() => {
     db?.close();
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -128,7 +129,7 @@ describe('solids command on a copy of the mini fixture', () => {
     const inputs = JSON.parse(readFileSync(fileOf(c, e, SOLIDS_FILES.inputs), 'utf8'));
     expect(e.upstreamVersion).toBe(solidsUpstreamVersion(inputs));
     expect(e.retrievedAt).toBe('2026-10-10T00:00:00.000Z');
-  }, 300_000);
+  });
 
   it('writes the columns of the plan, buildings by bid and pieces by lot', async () => {
     const e = solidsEntry(c);
@@ -213,7 +214,7 @@ describe('solids command on a copy of the mini fixture', () => {
     const first = shas(c);
     expect(await solidsCommand({ ...c, fixture: true, out: () => {}, err })).toBe(0);
     expect(shas(c)).toEqual(first);
-  }, 300_000);
+  });
 
   it('refuses without building-boxes', async () => {
     const seen: string[] = [];
@@ -251,7 +252,7 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(await solidsCommand(opts)).toBe(1);
     expect(seen.join('\n')).toMatch(/[1-9]\d* pieces name a lot the parcel read lacks/);
     expect(readLock(d.lockPath).sources.some((s) => s.id === SOLIDS_ID)).toBe(false);
-  }, 300_000);
+  });
 
   it('reuses an earlier run with the same inputs', async () => {
     const d = miniCopy();
@@ -264,5 +265,16 @@ describe('solids command on a copy of the mini fixture', () => {
     ).toBe(0);
     expect(seen).toContainEqual(expect.stringMatching(/^solids: reused [0-9a-f]{64}$/));
     expect(shas(d)).toEqual(first);
-  }, 300_000);
+  });
+});
+
+describe('the committed mini building-solids artifact', () => {
+  it('is current: derived by the solids code of this tree', async () => {
+    const inputs = JSON.parse(readFileSync(join(MINI, 'raw', SOLIDS_FILES.inputs), 'utf8')) as {
+      code: string;
+    };
+    expect(inputs.code, 'commit the code, then run npm run pipeline -- solids --fixture').toBe(
+      await solidsCodeHash(resolve(import.meta.dirname, '../..'))
+    );
+  });
 });

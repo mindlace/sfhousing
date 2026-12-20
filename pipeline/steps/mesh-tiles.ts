@@ -27,7 +27,7 @@ import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { writePmtiles, type PmtilesTile } from '../lib/pmtiles-write';
-import type { PieceBox, PieceFallback } from '../lib/solids/assemble';
+import { PIECE_FALLBACKS, type PieceBox, type PieceFallback } from '../lib/solids/assemble';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 
@@ -35,15 +35,14 @@ export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
 
 const HINT = 'run npm run pipeline -- solids';
-const FALLBACKS: readonly PieceFallback[] = [
-  'mesher',
-  'open',
-  'coverage',
-  'outside',
-  'triangles',
-  'collapsed'
-];
 const GZIP_LEVEL = 9;
+
+/** What writeMeshTiles did: whether the archive was written, its counts and the build's warnings. */
+export interface MeshTilesResult {
+  written: boolean;
+  counts: Record<string, number>;
+  warnings: string[];
+}
 
 /** One row of the artifact's pieces.parquet, its blobs read back into a mesh. */
 export interface ArtifactPieceRow {
@@ -338,7 +337,7 @@ async function solidsCounts(
        WHERE bid NOT IN (SELECT bid FROM ${buildings})`
     )
   };
-  for (const f of FALLBACKS)
+  for (const f of PIECE_FALLBACKS)
     counts[`solids.pieces.fallback.${f}`] = await countOf(
       db,
       `SELECT count(*) AS n FROM ${pieces} WHERE fallback = '${f}'`
@@ -402,7 +401,8 @@ function pieceOf(r: PieceRecord): ArtifactPieceRow {
 /**
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
  * its pieces into z14 and z15 tiles one z14 tile at a time, gzip each and write
- * MESH_TILES_PMTILES into outDir; returns the counts. Without the artifact nothing is written.
+ * MESH_TILES_PMTILES into outDir; returns the counts, and a warning when the artifact has no piece
+ * to draw (so the manifest has no meshTiles). Without the artifact nothing is written.
  */
 export async function writeMeshTiles(a: {
   db: Duck;
@@ -410,9 +410,9 @@ export async function writeMeshTiles(a: {
   outDir: string;
   profile: InvariantProfile;
   fixture: boolean;
-}): Promise<{ written: boolean; counts: Record<string, number> }> {
+}): Promise<MeshTilesResult> {
   const { db, files } = a;
-  if (!files) return { written: false, counts: {} };
+  if (!files) return { written: false, counts: {}, warnings: [] };
   const problem = await solidsContentProblem(db, files.pieces);
   if (problem) throw new BuildError(problem);
   const counts = await solidsCounts(db, files);
@@ -457,7 +457,10 @@ export async function writeMeshTiles(a: {
     `SELECT coalesce(sum(prism_triangles_no_ground), 0)::BIGINT AS n FROM ${pieces}`
   );
   counts['mesh_tiles.over_cap'] = overCap;
-  if (tiles.length === 0) return { written: false, counts };
+  if (tiles.length === 0) {
+    const warning = `${SOLIDS_ID} artifact has no piece to draw: ${MESH_TILES_PMTILES} not written`;
+    return { written: false, counts, warnings: [warning] };
+  }
   const { bytes } = writePmtiles(join(a.outDir, MESH_TILES_PMTILES), tiles, {
     metadata: { format: 'sfh-mesh-tile', version: 1 },
     bounds: [BBOX.w, BBOX.s, BBOX.e, BBOX.n],
@@ -469,7 +472,7 @@ export async function writeMeshTiles(a: {
     counts['mesh_tiles.max_bytes_z14'] = maxBytes[14];
     counts['mesh_tiles.max_bytes_z15'] = maxBytes[15];
   }
-  return { written: true, counts };
+  return { written: true, counts, warnings: [] };
 }
 
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString('hex');

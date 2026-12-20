@@ -35,7 +35,15 @@ export interface RenderPieceRow {
 }
 
 /** Why a piece is not its mesher's solid; `collapsed`: every box snapped shut, so no mesh at all. */
-export type PieceFallback = 'mesher' | 'open' | 'coverage' | 'outside' | 'triangles' | 'collapsed';
+export const PIECE_FALLBACKS = [
+  'mesher',
+  'open',
+  'coverage',
+  'outside',
+  'triangles',
+  'collapsed'
+] as const;
+export type PieceFallback = (typeof PIECE_FALLBACKS)[number];
 
 export interface PieceBox {
   k: number;

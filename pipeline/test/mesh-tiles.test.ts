@@ -438,6 +438,7 @@ describe('writeMeshTiles on the mini fixture', () => {
   it('writes the archive and counts the artifact and the tiles', () => {
     expect(result.written).toBe(true);
     expect(existsSync(join(outDir, MESH_TILES_PMTILES))).toBe(true);
+    expect(result.warnings).toEqual([]);
     expect(result.counts).toMatchObject({
       'solids.buildings': 12,
       'solids.pieces': 14,
@@ -495,6 +496,58 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(lotKeys(tile)).toContain('~b06/0');
     expect(downFacing(tile).atGround).toBe(0);
     await expect(formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES))).resolves.toBe(dump);
+  });
+});
+
+describe('writeMeshTiles with an artifact that has nothing to draw', () => {
+  it('writes no archive and warns that the manifest has no mesh tiles', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-collapsed-'));
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    const db = await openMiniDuck();
+    try {
+      await runSql(db, '50_clip.sql');
+      await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
+      const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
+      // every piece collapsed: the artifact is the build's, with no mesh to draw
+      const pieces = join(dir, 'pieces.parquet');
+      await db.run(
+        `COPY (SELECT * REPLACE ('collapsed' AS fallback, ''::BLOB AS vertices, ''::BLOB AS indices)
+               FROM read_parquet('${mini.pieces}'))
+         TO '${pieces}' (FORMAT parquet)`
+      );
+      const result = await writeMeshTiles({
+        db,
+        files: { buildings: mini.buildings, pieces },
+        outDir: dir,
+        profile: FIXTURE_PROFILE,
+        fixture: true
+      });
+      expect(result.written).toBe(false);
+      expect(existsSync(join(dir, MESH_TILES_PMTILES))).toBe(false);
+      expect(result.warnings).toEqual([
+        'building-solids artifact has no piece to draw: mesh-tiles.pmtiles not written'
+      ]);
+      expect(result.counts['mesh_tiles.pieces.collapsed']).toBe(14);
+    } finally {
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('warns about nothing without an artifact', async () => {
+    const db = await openDuck();
+    try {
+      const none = await writeMeshTiles({
+        db,
+        files: null,
+        outDir: tmpdir(),
+        profile: FIXTURE_PROFILE,
+        fixture: true
+      });
+      expect(none).toEqual({ written: false, counts: {}, warnings: [] });
+    } finally {
+      db.close();
+    }
   });
 });
 
