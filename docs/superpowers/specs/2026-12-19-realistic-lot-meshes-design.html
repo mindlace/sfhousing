@@ -150,7 +150,10 @@
           <th scope="row">B. Prebuilt mesh tiles, shapes made in the pipeline</th>
           <td>Any shape. Buried faces removed once, offline. Street-level detail can later fill
             the same format.</td>
-          <td>A larger artifact (estimated 60 to 130 MB) and a longer pipeline run.</td>
+          <td>A larger artifact (estimated 60 to 130 MB<mark id="cor-artifact-size">; corrected:
+            the first tile format measured 377 MB, the compact tile is estimated at about 70 MB,
+            see <a href="#sec-compact-encoding">the addendum</a></mark>) and a longer pipeline
+            run.</td>
         </tr>
         <tr>
           <th scope="row">C. One model file per building</th>
@@ -234,7 +237,11 @@
       <p>Parts win: a building with trusted parts keeps them even when it is sliced, and the area
         its parts do not cover gets what <code>boxes</code> gives it today. The prisms method
         alone, for every building, is the parity stage: the same shapes as today, as closed
-        solids.</p>
+        solids.<mark id="cor-same-shapes"> Corrected: today's shapes are the boxes as
+        <code>buildings.pmtiles</code> stores them, quantised to a 4096 extent and simplified by
+        tippecanoe. The raw boxes are a finer staircase. So the solids' outlines are simplified to
+        today's coarseness (2 grid steps) before meshing; see
+        <a href="#sec-ce-why">the addendum</a>.</mark></p>
     </section>
 
     <section id="sec-roof-fit">
@@ -332,7 +339,10 @@
         other readers and as the fallback when a mesh tile fails to load.</aside>
       <p>A tile holds, for its parts of at most 65,535 lots:</p>
       <ul>
-        <li>the vertex buffer in the layer's 12-byte layout, ready to upload, and the indices;</li>
+        <li><mark id="cor-vertex-buffer">corrected: each corner once, as delta-coded streams that
+          the worker expands into the layer's 12-byte layout, and delta-coded indices (see
+          <a href="#sec-ce-layout">the addendum</a>; the first format stored the layer's buffer
+          ready to upload)</mark>;</li>
         <li>the lot table, in the part's local order: everything the layer's <code>TileLot</code>
           holds today (key, parcel id, centre, height, height source, box count), so picking,
           tooltips and cards are unchanged, and per building piece its ground height and lowest
@@ -352,7 +362,11 @@
         tile worker that opens two archives. The <code>pmtiles</code> reader already returns
         inflated bytes for any tile type through the browser's own gzip.</p>
       <p>Flat normals per face. The gradient byte keeps today's meaning on walls and is full on
-        roofs. Whether lofted walls get smooth normals is the builder's call, by eye.</p>
+        roofs. Whether lofted walls get smooth normals is the builder's call, by eye.<mark
+        id="cor-normals"> Corrected: the tile stores no normals. The tile pass derives each face's
+        normal in the fragment shader, so every face is flat. The gradient is ignored on roofs,
+        whatever its value. Smooth lofted walls would need a new tile version; see
+        <a href="#sec-ce-questions">the addendum's question</a>.</mark></p>
     </section>
 
     <section id="sec-client">
@@ -362,7 +376,9 @@
           the MVT decode and <code>extrudePolygon</code> remain for z12 and z13 and for the
           fallback.</li>
         <li>Lot registry, state texel, lot days, picking, the LRU cache and the draw are
-          unchanged. Cleared, clip, pulse and rise act on z per vertex and need nothing new.</li>
+          unchanged<mark id="cor-draw">, except that the tile pass lights each fragment from its
+          face's derived normal (corrected; see <a href="#sec-ce-gpu">the addendum</a>)</mark>.
+          Cleared, clip, pulse and rise act on z per vertex and need nothing new.</li>
         <li>The light is the map's viewport light, as today; sloped roofs will shade as the map
           turns. A sun is not in scope.</li>
         <li>The lighting parity bench compares against fill-extrusion, which cannot draw a slope.
@@ -418,13 +434,389 @@
     </section>
   </section>
 
+  <section id="sec-compact-encoding">
+    <h2>Addendum: compact mesh tiles (stage 1)</h2>
+    <p>Added 19 December 2026. The owner included a compact tile encoding in stage 1. This section
+      is binding for it. Where it disagrees with an earlier section, the earlier text is corrected
+      in place and marked (<a href="#sec-ce-corrections">list</a>).</p>
+
+    <section id="sec-ce-why">
+      <h3>Why</h3>
+      <p>The first tile format stored the layer's GPU buffer as it is: 12 bytes a vertex, a vertex
+        per face corner, and the indices. The second live build (before outline simplification)
+        measured:</p>
+      <ul>
+        <li>16.3 M triangles; an archive of 377 MB over z14 and z15. A median stored tile of
+          1.11 MB at z15 and 2.48 MB at z14; the largest 15.7 MB (z14). Today's
+          <code>buildings.pmtiles</code> is 11 to 13 MB a zoom.</li>
+        <li>About 11.2 stored bytes a triangle: vertices 48%, indices 49%, lot table 3%.</li>
+        <li>Each position is stored about 3.4 times, because every face carries its own normal in
+          the vertex. 1.7 vertices a triangle.</li>
+        <li>Most z15 tiles need 32-bit indices, because a part holds more than 65,536
+          vertices.</li>
+      </ul>
+      <p>Two findings changed stage 1:</p>
+      <ul>
+        <li><strong>The wrong baseline.</strong> The design promised fewer triangles than today. It
+          counted against prisms of the raw boxes (17.9 M). Today's map draws 11.5 M at z15 and
+          9.1 M at z14, because tippecanoe stores the boxes at a 4096 extent and simplifies them.
+          The raw boxes keep the LiDAR staircase at 0.24 m.</li>
+        <li><strong>Outline simplification is a parity fix.</strong> The staircase drew as a
+          stipple on tall walls (faces about one device pixel wide, alternating normals). So the
+          mesher's outlines are now simplified to today's coarseness (2 grid steps) before
+          meshing. That joined stage 1 before this addendum.</li>
+      </ul>
+      <p>The case for compactness is not megabytes; the link is fast. It is:</p>
+      <ul>
+        <li><strong>Memory.</strong> A triangle costs about 30 bytes of GPU memory today (20 of
+          vertices, about 10 of mostly 32-bit indices). The tile cache is capped at 256 MB, and 96
+          MB on phones and small devices (<code>src/lib/map/mesh/tiles.ts:40-43</code>).</li>
+        <li><strong>Upload.</strong> Tiles go to the GPU in one <code>bufferData</code> each, on
+          the main thread, with no budget (<code>layer.ts:1316-1338</code>). Smaller buffers mean
+          shorter hitches.</li>
+        <li><strong>Pop-in and decode.</strong> A multi-megabyte tile is inflated and copied before
+          it draws. Fewer bytes per tile means a tile appears sooner.</li>
+        <li><strong>Later stages.</strong> Fitted roofs, lofts and generated meshes add triangles.
+          The format should not cost 11 bytes each.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ce-goals">
+      <h3>Goals and non-goals</h3>
+      <ul>
+        <li>Each corner stored once per piece, not once per face.</li>
+        <li>A few stored bytes a triangle: targets 3.0 or less for the whole tile at z15, 1.2 or
+          less for the vertices and 1.2 or less for the indices. Totals are measured on the live
+          build, not promised here.</li>
+        <li>Less GPU memory and upload: about 0.75 vertices a triangle or fewer, and 16-bit indices
+          in nearly every part.</li>
+        <li>Decode in plain TypeScript in the worker. No wasm, no new package, no CSP change.</li>
+        <li>Serve sloped roofs, lofted walls and generated meshes, not only flat-roofed
+          prisms.</li>
+        <li>The decoded triangles equal the artifact's drawn triangles, proved on every piece of
+          every build.</li>
+        <li>A committed way to measure bytes a triangle and decode time a tile.</li>
+      </ul>
+      <p>Non-goals: any change to the solids artifact or its geometry; level of detail at z14;
+        smooth normals; a second format kept alive beside this one.</p>
+    </section>
+
+    <section id="sec-ce-decisions">
+      <h3>Decisions</h3>
+
+      <section id="sec-ce-normals">
+        <h4>1. Normals</h4>
+        <p>What the tile pass needs from a vertex: its position, its height, its lot (state texel,
+          lot days, view, clip, tint, picking) and, for light, the face's normal and the wall
+          gradient (<code>shaders.ts:157-164</code>, <code>:270-300</code>). The normal is used
+          twice: the directional term, and the test <code>abs(n.z) &lt; 0.01</code> that applies
+          the gradient to walls only (<code>shaders.ts:124-134</code>). Picking reads only the lot.
+          The ghost, preview, pulse and rise passes never touch tile vertices: they are the model
+          and sim cell programs, with their own layouts (<code>layer.ts:1232-1239</code>,
+          <code>:1408-1438</code>).</p>
+        <ul>
+          <li><strong>A. Derived in the fragment shader.</strong> n = normalize(cross(dFdx(p),
+            dFdy(p))) from the fragment's position in metres. No normal anywhere in the tile or the
+            vertex. Any plane works, sloped roofs and lofts included. Costs a few fragment
+            instructions. Every face is flat; smooth normals are impossible without a new
+            attribute.</li>
+          <li><strong>B. Flat attribute on the provoking vertex.</strong> Keep a normal in the
+            vertex, read as <code>flat</code>; order each triangle so its last corner carries the
+            face's normal, duplicating a corner where faces compete. Exact normals as today. But
+            the encoder must solve that assignment, the wire must carry or recompute normals, and
+            on Windows ANGLE emulates GL's last-vertex rule over D3D's first-vertex rule.</li>
+          <li><strong>C. A normal index per triangle.</strong> WebGL2 has no
+            <code>gl_PrimitiveID</code>. It would need unindexed triangles, which undoes the
+            sharing. Rejected.</li>
+        </ul>
+        <aside data-kind="decision"><strong>Decision (writer's call)</strong> A. It removes the
+          normal from the tile and the GPU vertex, so faces meeting at a corner can share it. The
+          z12 and z13 tiles meshed in the worker use the same program and lose their normals
+          too.</aside>
+        <p>What it rests on:</p>
+        <ul>
+          <li><strong>Small and grazing faces.</strong> A derivative of a varying is the difference
+            across the 2×2 quad, and helper pixels outside the triangle interpolate on the same
+            triangle's plane. Two points on a plane differ by a vector in that plane, so the cross
+            product is the plane's normal however small the triangle is on screen. MSAA (on when
+            the device pixel ratio is under 2, <code>SimMap.svelte:698</code>) shades at the pixel
+            centre, still on the plane. Nothing uses <code>centroid</code>.</li>
+          <li><strong>Precision.</strong> GLSL ES 3.00 gives highp floats in the fragment shader.
+            Positions are tile-local metres, at most about 2.4 km (z14 extent and overhang), so a
+            float is good to about 0.12 mm. The camera stops at zoom 18
+            (<code>src/lib/map/camera.ts:7</code>), where a device pixel is about 0.12 m: the
+            error in a normal is about 0.1%.</li>
+          <li><strong>The wall test.</strong> Its threshold rises from 0.01 to 0.1
+            (<code>WALL_NORMAL_Z</code>), so float noise on a near edge-on wall cannot flip it. In
+            stage 1 every face is exactly vertical or flat, so the change is invisible. The model
+            program passes a gradient of 1, and sim walls are vertical, so neither changes.</li>
+          <li><strong>The sign.</strong> Back faces are culled, so every drawn face faces the
+            camera, and the derived normal has one fixed sign for the frame. A GPU test pins
+            it.</li>
+          <li><strong>Lighting moves to the fragment.</strong> The colour is lit per fragment from
+            the derived normal and the interpolated gradient, not per vertex. The two differ only
+            where the gradient's clamp falls inside a triangle. The parity bench holds it.</li>
+        </ul>
+      </section>
+
+      <section id="sec-ce-positions">
+        <h4>2. Positions</h4>
+        <ul>
+          <li><strong>Quantisation stays.</strong> x and y in whole grid steps relative to the tile
+            (int16, with the bounded overhang), z in decimetres (uint16). The grid is where the
+            pieces are closed; coarser steps would open them.</li>
+          <li><strong>Sharing per piece.</strong> The packer welds each piece's corners. A corner
+            used by a wall keeps that wall's gradient. A corner used only by flat faces takes the
+            lowest wall gradient at that position, or 255 when no wall meets it: roofs ignore the
+            gradient. A piece is one building on one lot, so a shared corner never crosses lots.
+            Pieces are not welded to each other, even on one lot.</li>
+          <li><strong>Order and coding.</strong> Vertices are numbered by first use. x, y and z are
+            each a separate stream of zig-zag varint deltas from the vertex before; the gradient is
+            a stream of bytes. The tile is gzipped whole, as now.</li>
+        </ul>
+        <p>Options considered: interleaved raw vertices (simplest, about 1.26 stored bytes a
+          triangle with sharing, measured); streams with deltas (about 0.82, measured below);
+          quantising z14 coarser (cuts bytes, opens pieces: rejected).</p>
+        <aside data-kind="decision"><strong>Decision (writer's call)</strong> Weld per piece, then
+          delta streams. The weld cuts both the wire and the GPU. The streams and gzip are wire
+          only: the worker expands them into the 12-byte GPU vertex.</aside>
+      </section>
+
+      <section id="sec-ce-indices">
+        <h4>3. Indices</h4>
+        <ul>
+          <li><strong>Raw uint16 per piece</strong> and gzip: about 4.3 stored bytes a triangle on
+            the largest tile (investigation).</li>
+          <li><strong>High-watermark varint</strong> (0 for the next new vertex, else the distance
+            back) and gzip: 1.31, measured below.</li>
+          <li><strong>Zig-zag delta from the previous index</strong>, varint and gzip: 0.95; with
+            each triangle turned (winding kept) to the start whose deltas are smallest: 0.89.</li>
+          <li><strong>Strips or a generalised strip.</strong> The caps come from earcut and CDT and
+            make short strips. More encoder work for less than deltas give. Rejected.</li>
+        </ul>
+        <aside data-kind="decision"><strong>Decision (writer's call)</strong> Zig-zag deltas over
+          the part's indices, varint, gzip. The packer turns each triangle to its cheapest start.
+          Decoding is one loop with an add. On the GPU, a part holds at most 65,536 vertices, so
+          its indices are 16-bit; only a lot that alone has more gets a 32-bit part.</aside>
+      </section>
+
+      <section id="sec-ce-lots">
+        <h4>4. Lots</h4>
+        <p>A lot's pieces are written one after another, and each piece's triangles use only its
+          own vertices (<code>pipeline/steps/mesh-tiles.ts:155-231</code>). Welding stays inside
+          a piece, so this holds.</p>
+        <ul>
+          <li><strong>On the wire</strong> the lot leaves the vertex. The lot table already gives
+            each piece's vertex range; the decoder writes each vertex's lot from it.</li>
+          <li><strong>On the GPU</strong> the lot stays in the vertex. The alternative,
+            <code>gl_VertexID</code> searched against a table of ranges, costs a texture search a
+            vertex to save 2 bytes.</li>
+          <li>The lot table stays JSON, in the same rows as now. It becomes about a fifth of the
+            tile (0.40 stored bytes a triangle). A binary table is a later choice, not this
+            one.</li>
+        </ul>
+      </section>
+
+      <section id="sec-ce-z14">
+        <h4>5. z14 duplicating z15</h4>
+        <p>A z14 tile holds exactly its four z15 tiles' pieces, so it repeats their bytes. Drawing
+          z15 tiles at zoom 14 instead would halve the archive. The code does not make that cheap:
+          the covering tiles, the fallback to ancestors and children, the cap of 6 requests in
+          flight and the overhang neighbours all assume one tile zoom per covering tile
+          (<code>tiles.ts:123-174</code>, <code>:241-289</code>). Four times the requests at zoom
+          14 would fill slower. The duplication costs only archive bytes, which are not a
+          constraint.</p>
+        <aside data-kind="decision"><strong>Decision (writer's call)</strong> Out of scope. z14
+          stays. The real gain at z14 would be a coarser level of detail, which is a design
+          question for later.</aside>
+      </section>
+
+      <section id="sec-ce-proof">
+        <h4>6. The check and the golden</h4>
+        <ul>
+          <li><strong>In the build.</strong> Every encoded tile is decoded again, and each piece's
+            decoded triangles are compared with the artifact's drawn triangles (ground floors
+            dropped) as a multiset: each triangle as its corner cycle of x, y and z, so winding
+            counts and the starting corner does not, with the three gradients on a wall
+            triangle. Any difference counts the piece in
+            <code>mesh_tiles.pieces.mismatched</code>; V43 fails on any.</li>
+          <li><strong>Normals.</strong> The same pass derives each decoded triangle's normal from
+            its positions and counts those more than 3° from the artifact's normal
+            (<code>mesh_tiles.triangles.normal_differs</code>). V43 quotes it and never fails on
+            it: a wall triangle whose corners were rounded off its plane is drawn with its own
+            plane now.</li>
+          <li><strong>The golden.</strong> <code>mesh-tiles.decoded.json</code> keeps one line a
+            tile, now the decoded GPU vertices as hex, the indices and the lots. It compares
+            decoded tiles, so it stays stable across zlib builds.</li>
+          <li><strong>Unit tests</strong> hold <code>decodeMeshTile(encodeMeshTile(t))</code>
+            equal to <code>t</code>, and the weld's round trip on stepped, holed and overhanging
+            pieces.</li>
+        </ul>
+      </section>
+
+      <section id="sec-ce-measure">
+        <h4>7. Measurement</h4>
+        <ul>
+          <li><code>npx tsx scripts/mesh-tile-measure.ts &lt;datasetDir&gt;</code> prints, per zoom:
+            tiles, triangles, vertices, stored bytes (total, median, p90, largest), stored bytes a
+            triangle for the whole tile and for each section gzipped alone, and decode time a tile
+            in Node (p50, p95, largest). A report, never a gate.</li>
+          <li>The worker times each tile's decode and the layer's stats keep the count, total and
+            largest. The pan bench annotates them.</li>
+          <li>The build counts welded vertices and parts with 32-bit indices.</li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="sec-ce-layout">
+      <h3>The version 2 tile</h3>
+      <table id="tbl-ce-layout">
+        <caption>Mesh tile byte layout, little-endian, version 2</caption>
+        <thead>
+          <tr><th scope="col">Bytes</th><th scope="col">Field</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">0 to 19</th><td>As version 1: magic <code>SFMT</code>, uint16
+            version (2), uint8 z, uint8 part count, uint32 x, y, extent</td></tr>
+          <tr><th scope="row">per part, 32 bytes</th><td>uint32 lot count, vertex count, index
+            count, then the byte lengths of the lot table, x, y, z and index sections</td></tr>
+          <tr><th scope="row">then, per part</th><td>the lot table; x; y; z; gradient (one byte a
+            vertex); indices. No padding.</td></tr>
+          <tr><th scope="row">lot table</th><td>As version 1: UTF-8 JSON, a lot as
+            <code>[key, parcelId, cx, cy, heightM, hs, boxes, pieces]</code>, a piece as
+            <code>[firstVertex, vertexCount, groundM, groundMinM]</code>. The pieces, in table
+            order, cover the part's vertices from 0 without a gap.</td></tr>
+          <tr><th scope="row">x, y, z</th><td>One varint a vertex: the zig-zag delta from the
+            vertex before in the part (the first from 0). LEB128, at most 5 bytes.</td></tr>
+          <tr><th scope="row">indices</th><td>One varint an index: the zig-zag delta from the index
+            before in the part (the first from 0).</td></tr>
+        </tbody>
+      </table>
+      <table id="tbl-ce-gpu">
+        <caption>The decoded vertex, 12 bytes, as the GPU reads it</caption>
+        <thead>
+          <tr><th scope="col">Bytes</th><th scope="col">Field</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">0 to 3</th><td>int16 x, y in the tile's units</td></tr>
+          <tr><th scope="row">4 to 5</th><td>uint16 z in decimetres</td></tr>
+          <tr><th scope="row">6 to 7</th><td>uint16 part-local lot, written from the pieces</td></tr>
+          <tr><th scope="row">8 to 10</th><td>zero (were the normal)</td></tr>
+          <tr><th scope="row">11</th><td>uint8 gradient</td></tr>
+        </tbody>
+      </table>
+      <p>The stride stays 12 bytes. Metal wants vertex strides in multiples of 4, and ANGLE
+        converts a buffer that is not, so 10 or 9 would cost an upload pass on Macs. The saving on
+        the GPU comes from the vertex count and the index width. Indices decode as
+        <code>Uint16Array</code> when the part has at most 65,536 vertices, else
+        <code>Uint32Array</code>.</p>
+      <p>Only version 2 is read. Published versions are immutable, the client reads only its own
+        tree's dataset (<code>docs/dev/deploy.md</code>, "Datasets ship with their code"), and no
+        published dataset has mesh tiles yet. A version 1 tile, as in an unpublished local build,
+        fails to decode and the worker draws that tile from <code>buildings.pmtiles</code>
+        (<code>worker-core.ts:57-69</code>). The fixture <code>fixture-0</code> keeps its name and
+        is regenerated with version 2 tiles.</p>
+    </section>
+
+    <section id="sec-ce-gpu">
+      <h3>What changes on the GPU</h3>
+      <ul>
+        <li>The tile program reads no normal. The vertex shader passes the position in tile-local
+          metres (a per-tile uniform gives metres a tile unit), the gradient and the lot's flat
+          base colour. The fragment shader derives the normal and lights the fragment.</li>
+        <li>The model program keeps its vertex normals and its per-vertex light. The sim cell
+          program is untouched.</li>
+        <li>The z12 and z13 tiles meshed in the worker write zeros where the normal was.</li>
+        <li>Cleared lots flatten to z 0 and clipped lots to the clip height, as now. A flattened
+          roof derives an up normal; flattened walls have no area and are not drawn.</li>
+        <li>Per triangle on the GPU, about 13.6 bytes against about 30 now (estimate below).</li>
+      </ul>
+    </section>
+
+    <section id="sec-ce-estimates">
+      <h3>Estimates</h3>
+      <p>A scratch prototype re-encoded all 167 z15 tiles of the second live build this way. It
+        is an estimate: outline simplification will change the triangles, and the plan measures
+        the real build.</p>
+      <table id="tbl-ce-estimates">
+        <caption>Prototype on the second live build, z15, 16.3 M triangles</caption>
+        <thead>
+          <tr><th scope="col">Measure</th><th scope="col">Version 1</th><th scope="col">Version 2</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Vertices a triangle</th><td>1.71</td><td>0.64</td></tr>
+          <tr><th scope="row">Stored bytes a triangle, whole tile</th><td>11.55</td><td>2.13</td></tr>
+          <tr><th scope="row">Of which, each section gzipped alone</th><td>vertices about 5.5,
+            indices about 5.7 (the first build's shares)</td><td>x 0.31, y 0.30, z 0.13, gradient 0.08, indices 0.89, lot table 0.40</td></tr>
+          <tr><th scope="row">z15 archive</th><td>188 MB</td><td>34.6 MB</td></tr>
+          <tr><th scope="row">Largest z15 tile</th><td>5.6 MB</td><td>0.92 MB</td></tr>
+          <tr><th scope="row">Decode in Node, z15</th><td>copies only</td><td>p50 1.5 ms, largest
+            about 12 ms, plus about 4 ms to inflate</td></tr>
+          <tr><th scope="row">GPU bytes a triangle</th><td>about 30</td><td>about 13.6</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="sec-ce-risks">
+      <h3>Risks</h3>
+      <ul>
+        <li><strong>Off-plane wall triangles.</strong> A wall triangle with a corner rounded off
+          its wall's plane is now lit with its own plane, not the wall's normal. Thin bands could
+          show as lines. The build counts them (<code>normal_differs</code>), and the owner's
+          shots look for them.</li>
+        <li><strong>Sloped faces in stage 2.</strong> Rounding to the grid tilts each triangle of a
+          sloped face a little. Under 1° on faces over about 5 m; more on small faces, which are
+          few pixels from the air.</li>
+        <li><strong>Lighting per fragment.</strong> Small colour shifts where the gradient's clamp
+          falls inside a triangle. The parity bar (6% of building pixels) holds it.</li>
+        <li><strong>Decode on slow phones.</strong> The worker now parses varints instead of
+          copying. About 12 ms for the largest z15 tile in Node; a phone may take several times
+          that, off the main thread. The stats measure it.</li>
+        <li><strong>More draws.</strong> Parts capped at 65,536 vertices mean several draws per
+          large tile, about a hundred in a full view. Draw calls at that count are cheap; the
+          bench holds the frame bar.</li>
+        <li><strong>The solids hash.</strong> The codec file is in the solids code paths today
+          (<code>pipeline/lib/version.ts:104-112</code>), so a codec change marks the artifact
+          stale. The grid moves to its own file first; after that, tile format changes leave the
+          artifact alone. The move itself changes the hash once.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ce-questions">
+      <h3>Open questions for the owner</h3>
+      <aside data-kind="question"><strong>Flat faces only</strong> The approved design left smooth
+        normals on lofted walls to the builder. With normals derived from the faces, every face is
+        flat, and smooth walls would need a new tile version. A tapering tower of 64 sides shows
+        its facets close up. Recommendation: accept flat faces; from the air the facets are a few
+        pixels wide, and a version 3 can add a normal if stage 3 shows the need.</aside>
+    </section>
+
+    <section id="sec-ce-corrections">
+      <h3>Corrections made elsewhere</h3>
+      <ul>
+        <li><a href="#cor-artifact-size">Approach B's size estimate</a>.</li>
+        <li><a href="#cor-same-shapes">"The same shapes as today"</a>: today's outlines are
+          simplified.</li>
+        <li><a href="#cor-vertex-buffer">The tile's vertex buffer "ready to upload"</a>.</li>
+        <li><a href="#cor-normals">Flat normals and smooth lofted walls</a>.</li>
+        <li><a href="#cor-draw">"The draw unchanged"</a>: shading moves to the fragment.</li>
+        <li><a href="#cor-stage-one">Stage 1's "fewer triangles"</a>: the baseline.</li>
+        <li><a href="#cor-byte-layout">The byte layout left to the builder</a>.</li>
+      </ul>
+    </section>
+  </section>
+
   <section id="sec-stages">
     <h2>Stages</h2>
     <p>Each stage is its own plan and leaves the map no worse than before it.</p>
     <ol>
       <li><strong>Format and parity.</strong> The solids artifact with the prisms and parts
         methods only, the lot clip, mesh tiles, the manifest key, the invariant, and the layer
-        reading them. The map looks as it does today, with fewer triangles.</li>
+        reading them. The map looks as it does today, with fewer triangles.<mark
+        id="cor-stage-one"> Corrected: "fewer triangles" was counted against prisms of the raw
+        boxes (17.9 M), not against what today's map draws (11.5 M at z15). Stage 1 also simplifies
+        the outlines to today's coarseness and ships the compact tile of
+        <a href="#sec-compact-encoding">the addendum</a>.</mark></li>
       <li><strong>Fitted roofs.</strong> Roofer, the point stream, the acceptance checks, the
         report.</li>
       <li><strong>Lofted towers.</strong></li>
@@ -459,7 +851,9 @@
     <h2>Left to the builder</h2>
     <ul>
       <li>The solid-geometry library and whether the clip runs in TypeScript or Python.</li>
-      <li>The solids artifact's file layout, and the tile's exact byte layout.</li>
+      <li>The solids artifact's file layout, and the tile's exact byte layout<mark
+        id="cor-byte-layout"> (corrected: the tile's layout is now fixed by
+        <a href="#sec-ce-layout">the addendum</a>)</mark>.</li>
       <li>The values of the acceptance thresholds, tuned against the report and the named
         views.</li>
       <li>Whether the cut by lot runs in the solids step or in <code>build</code>, by measured

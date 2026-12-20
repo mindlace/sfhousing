@@ -1,0 +1,515 @@
+<article>
+  <header>
+    <h1>Compact mesh tiles: implementation plan</h1>
+    <p>Stage 1 of the realistic lot meshes design, its compact encoding addendum: each corner stored once, a few bytes a triangle, normals derived on the GPU.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>Version 2 of the <code>SFMT</code> mesh tile: corners welded per piece, positions and indices as zig-zag varint delta streams, no normals and no per-vertex lot on the wire; the worker expands it into the layer's 12-byte vertex (normal bytes zero) with 16-bit indices in nearly every part; the tile pass derives each face's normal in the fragment shader; the build proves every piece's round trip; a committed script measures bytes a triangle and decode time.</dd>
+      <dt>Architecture</dt>
+      <dd>The grid functions leave the codec file first, so later codec changes stop marking the solids artifact stale. The tile pass then lights from <code>cross(dFdx(p), dFdy(p))</code>, which works with version 1 and 2 tiles alike. The codec goes to version 2 with the same in-memory <code>MeshTile</code> type (vertices in the GPU layout), so the worker and layer change only in the shader. The packer welds each piece's drawn triangles in a new <code>pipeline/lib/mesh-weld.ts</code>, splits parts at 65,536 vertices, decodes every tile it wrote and compares each piece's triangles with the artifact's; V43 fails on any difference. The solids artifact and its geometry do not change.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript (Node 24, tsx), WebGL2 / GLSL ES 3.00 (<code>dFdx</code>, <code>dFdy</code> are core), <code>node:zlib</code> gzip, the <code>pmtiles</code> 4.5 reader in the worker, DuckDB for the artifact, Vitest (server, client, pipeline projects), Playwright.</dd>
+      <dt>Spec</dt>
+      <dd><a href="../specs/2026-12-19-realistic-lot-meshes-design.html#sec-compact-encoding">docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html</a>, section "Addendum: compact mesh tiles (stage 1)". Follows <a href="2026-12-19-lot-mesh-tiles-parity.html">the stage 1 plan</a>, whose Tasks 1 to 12 and outline simplification are done.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <p>Carried verbatim from the stage 1 plan where they still bind:</p>
+    <ul>
+      <li>Model outputs stay byte-identical: <code>buildings</code>, <code>pieces</code>, <code>parcel_out</code>, <code>buildings_export</code> and every scenario file. <code>50_clip.sql</code> never changes.</li>
+      <li><code>buildings.pmtiles</code> is unchanged (z12 and z13 are drawn from it; its z14 and z15 render boxes stay for other readers and as the fallback).</li>
+      <li>V37 and V11 keep passing, untouched.</li>
+      <li>No wasm decoder in the page and no CSP change. No new runtime package ships in the page (none is added; any that were would need a <code>SOFTWARE</code> credit in <code>src/lib/attribution.ts</code>).</li>
+      <li>No per-lot change (hide, clear, tint, clip, lot days) may trigger a tile rebuild. Picking, tooltips and cards are unchanged.</li>
+      <li>No feature flag: a dataset with <code>meshTiles</code> in its manifest is drawn from them.</li>
+      <li>Descriptive names; no Greek letters in code, specs or plans.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns (Prettier and ESLint).</li>
+      <li>Vitest runs with <code>expect.requireAssertions</code>: every test calls <code>expect</code>.</li>
+      <li>chreode signoff fails on server stderr, on timing crutches (sleeps, raised timeouts to mask slowness) and on retried flakes. No test may print to stderr or depend on wall-clock speed.</li>
+      <li>Timing (bench:map, step timings quoted in docs) is measured only on a quiet machine; otherwise record ballpark numbers and say so.</li>
+      <li>Conventional Commits. No Claude attribution of any kind, no <code>Co-Authored-By</code> trailers.</li>
+      <li>All work stays in the worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/realistic-lot-meshes</code>. Port 4173 belongs to whichever session started the preview: never kill it, wait for it.</li>
+      <li>Files under <code>src/lib/</code> that the pipeline imports (<code>src/lib/solids/</code>, <code>src/lib/data/mesh-tile.ts</code>) use relative imports only: the pipeline runs under tsx without the <code>$lib</code> alias. (This plan adds <code>src/lib/data/mesh-grid.ts</code> to that list.)</li>
+      <li>Tile triangles are wound so that <code>cross(b − a, c − a)</code> in the (x, y-south, z) tile frame points along the face normal, as <code>extrudePolygon</code> winds them (<code>src/lib/map/mesh/build.ts:83-85</code>, <code>:117-119</code>): the tile pass culls back faces with <code>TILE_FRONT</code> = CW (<code>src/lib/map/mesh/layer.ts:218</code>, <code>:603-610</code>).</li>
+      <li>Mesh tiles: z14 and z15 only, extent 16384 at z14 and 8192 at z15, a piece never cut at a tile edge and stored whole in the tile holding its centre, a z14 tile holding exactly its four z15 tiles' pieces, a <code>~</code> piece keyed by its building's id and an ordinal, byte-deterministic on one machine.</li>
+      <li>A dataset changing the version follows docs/dev/pipeline.md, "Finishing a branch that changes the dataset": record check, effect audit, reach check (each exit 0, in that order), upload, verify, then <code>npm run signoff</code>.</li>
+    </ul>
+    <p>Replaced by this plan: the stage 1 constraint "the vertex layout is the layer's 12 bytes, unchanged". New:</p>
+    <ul>
+      <li>The GPU tile vertex stays 12 bytes (Metal wants strides in multiples of 4): int16 x, y at 0; uint16 z in decimetres at 4; uint16 part-local lot at 6; bytes 8 to 10 zero; uint8 gradient at 11. At most 65,535 lots a part.</li>
+      <li>The codec reads version 2 only. A version 1 tile is a decode error, which the worker answers from <code>buildings.pmtiles</code>.</li>
+      <li>No task after Task 1 edits a path in <code>SOLIDS_CODE_PATHS</code> (<code>pipeline/lib/version.ts:104-112</code>): the artifact must stay valid through the format work. No file in those paths imports <code>src/lib/data/mesh-tile.ts</code>.</li>
+      <li>The solids code hash covers uncommitted changes (<code>pipeline/lib/version.ts:134-171</code>), so the mini artifact is re-derived only after the code is committed: commit, then <code>npm run pipeline -- solids --fixture</code>, then <code>npm run pipeline -- fixture --update-golden</code>, then commit the fixture.</li>
+      <li>Byte targets are per triangle, at z15, stored (gzipped): whole tile at most 3.0, vertex sections (x, y, z, gradient) at most 1.2, indices at most 1.2; welded vertices at most 0.75 a triangle. Totals are measured on the live build and never hard-coded.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>A version 1 or damaged mesh tile</strong> (an unpublished local build such as <code>2026-12-20-68068ae9</code>, a truncated body): that tile is drawn from <code>buildings.pmtiles</code>, with no error banner and no hole. Pinned by Task 3 (<code>falls back to the buildings archive on a version 1 tile</code>).</li>
+      <li><strong>A lot with pieces of two buildings, or split across two tiles.</strong> Corners never weld across pieces; every vertex takes its own piece's lot; one state write reaches every piece. Pinned by Task 3 (<code>writes each vertex's lot from the pieces</code>) and Task 4 (<code>never welds two pieces of one lot</code>).</li>
+      <li><strong>A dense tile.</strong> More than 65,536 welded vertices splits into parts with 16-bit indices, never splitting a lot; a lot alone over the cap gets a 32-bit part of its own. Pinned by Task 4.</li>
+      <li><strong>A wall seen nearly edge-on at zoom 18, or a face under a pixel wide.</strong> It shades with the wall's colour, with no roof-coloured flicker. Pinned by Task 2 (<code>a wall seen nearly edge-on at zoom 18 keeps its wall colour</code>).</li>
+      <li><strong>A cleared or clipped lot.</strong> Flattened faces light as an up-facing roof, walls vanish, nothing turns black. Pinned by Task 2 (<code>a cleared and a clipped lot keep their colours</code>).</li>
+    </ol>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Builder's calls made here</h2>
+    <aside data-kind="decision"><strong>Builder's call: the grid gets its own file</strong> <code>lngLatToGrid</code>, <code>gridTileOf</code>, <code>GRID_EXTENT</code>, <code>GRID_SIZE</code> and <code>DEFAULT_HEIGHT_M</code> move to <code>src/lib/data/mesh-grid.ts</code>, which replaces the codec in <code>SOLIDS_CODE_PATHS</code>. The solids step imports only those from the codec today (<code>pipeline/steps/solids.ts:16</code>, <code>pipeline/lib/solids/assemble.ts:5</code>). The move changes the solids hash once; after it, format work leaves the artifact alone.</aside>
+    <aside data-kind="decision"><strong>Builder's call: where the weld lives</strong> <code>pipeline/lib/mesh-weld.ts</code>, not <code>pipeline/lib/solids/</code>: that directory is in <code>SOLIDS_CODE_PATHS</code>, and the weld is packing, not derivation.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the decoded type stays</strong> <code>MeshTile</code>, <code>MeshTilePart</code>, <code>MeshTileLot</code> and <code>MeshTilePiece</code> keep their shapes (<code>src/lib/data/mesh-tile.ts:39-69</code>); only what the vertex bytes hold changes. The lot table's JSON rows are unchanged. The worker adapter and the layer's upload need no new types. The gradient stays at byte 11, so the layer only drops the normal attribute.</aside>
+    <aside data-kind="decision"><strong>Builder's call: triangle starts</strong> The packer turns each triangle (winding kept) to the start whose three index deltas take the fewest varint bytes, ties to the source's start. The prototype measured 0.89 stored bytes a triangle for indices against 0.95 without it. The codec decodes any start.</aside>
+    <aside data-kind="decision"><strong>Builder's call: metres in the shader</strong> A per-tile uniform <code>u_unitMetres</code> from <code>tileUnitMetres(z, y, extent)</code> turns tile units into metres, so the derived normal is true in metres for sloped faces later. Positions stay tile-local: the camera stops at zoom 18 (<code>src/lib/map/camera.ts:7</code>), where float error in a normal is about 0.1%, so no eye-relative origin is needed.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the tile byte cap</strong> <code>meshTileMaxBytes</code> comes down from 32 MiB to 8 MiB in both profiles (<code>pipeline/config.ts:190</code>, <code>:262</code>), about four times the prototype's estimate for the largest z14 tile. The report prints the largest at each zoom.</aside>
+    <aside data-kind="decision"><strong>Builder's call: the normal check</strong> A decoded triangle "differs" when its normal from positions is more than 3° from the artifact's (dot below 0.99863). Counted and quoted by V43, never a failure (spec <a href="../specs/2026-12-19-realistic-lot-meshes-design.html#sec-ce-proof">sec-ce-proof</a>).</aside>
+    <aside data-kind="decision"><strong>Builder's call: the measure script</strong> <code>scripts/mesh-tile-measure.ts</code>, beside <code>cap-measure.ts</code> and <code>money-measure.ts</code>: a report, never a gate. Decode time in Node stands in for the worker; the layer's stats measure the browser.</aside>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions for the owner</h2>
+    <aside data-kind="question"><strong>Flat faces only</strong> Normals derived from faces make every face flat; smooth lofted walls (left to the builder in the approved design) would need a version 3. Recommendation: accept; from the air a tapering tower's facets are a few pixels wide. Nothing in this plan waits on the answer.</aside>
+  </section>
+
+  <section id="sec-contradictions">
+    <h2>Where the design and the code disagree</h2>
+    <ul>
+      <li>Tile format changes alone do move the solids code hash today: the codec is in <code>SOLIDS_CODE_PATHS</code> (<code>pipeline/lib/version.ts:104-112</code>, pinned by <code>pipeline/test/version.test.ts:191-205</code>). The artifact's content would not change, but the mini fixture's drift test (<code>pipeline/test/solids-command.test.ts:291</code>) fails and live builds warn the artifact is stale (<code>pipeline/steps/build.ts:224-229</code>). Task 1 ends this.</li>
+      <li>Models and sim cells do not share the tile's GPU vertex: models are float positions and normals (<code>layer.ts:1232-1239</code>); sim cells and looks are <code>SIM_STRIDE</code> 20 with their own program (<code>types.ts:86</code>, <code>layer.ts:1408-1438</code>, <code>sim-shaders.ts</code>). They share only <code>extrudePolygon</code> through <code>VertexSink</code> (<code>build.ts:22-36</code>), which keeps passing normals. Both are untouched here.</li>
+      <li>The ghost, preview, pulse and rise passes read no tile vertex: the tile vertex shader reads no timelapse uniform (<code>shaders.ts:240-302</code>); those passes are the model and sim programs.</li>
+      <li><code>docs/dev/mesh-lots.md:20</code> documents the version 1 vertex with its normal; Task 6 updates it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File structure</h2>
+    <table id="tbl-files">
+      <caption>Files created or changed, and what each is for</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Responsibility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/data/mesh-grid.ts</code> (new)</th><td>The shared z15 grid and metres a tile unit; the only data file the solids code imports.</td></tr>
+        <tr><th scope="row"><code>src/lib/data/mesh-tile.ts</code></th><td>The version 2 codec, <code>MAX_PART_VERTICES</code>, <code>WALL_NORMAL_Z</code>, <code>meshTileSections</code>; re-exports the grid.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/version.ts</code></th><td><code>SOLIDS_CODE_PATHS</code> names the grid, not the codec.</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/mesh-weld.ts</code> (new)</th><td>Weld a piece's drawn triangles; the round-trip comparison.</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/mesh-tiles.ts</code>, <code>check.ts</code>, <code>config.ts</code></th><td>Welded, vertex-capped parts; the decode check and counts; V43; the byte cap.</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/shaders.ts</code>, <code>layer.ts</code>, <code>build.ts</code>, <code>types.ts</code>, <code>worker-core.ts</code></th><td>Derived normals and lighting per fragment; no normal attribute; zero normal bytes from the worker's own meshing; decode time in replies and stats.</td></tr>
+        <tr><th scope="row"><code>scripts/mesh-tile-measure.ts</code> (new)</th><td>Bytes a triangle and decode time a tile, per zoom.</td></tr>
+        <tr><th scope="row"><code>e2e/bench/mesh-lots.bench.ts</code></th><td>Annotates decode stats.</td></tr>
+        <tr><th scope="row"><code>docs/dev/lot-solids.md</code>, <code>mesh-lots.md</code>, <code>map-perf.md</code>, <code>pipeline.md</code>, <code>CLAUDE.md</code></th><td>The version 2 tile, the shading, V43, the measure script.</td></tr>
+        <tr><th scope="row"><code>pipeline/test/fixtures/mini/</code>, <code>e2e/fixtures/data/fixture-0/</code></th><td>Re-derived mini artifact (Task 1); regenerated goldens and version 2 tiles (Tasks 3, 4).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The grid leaves the codec</h2>
+    <ul>
+      <li>Create: <code>src/lib/data/mesh-grid.ts</code>, <code>src/lib/data/mesh-grid.spec.ts</code></li>
+      <li>Modify: <code>src/lib/data/mesh-tile.ts:9-16</code>, <code>:77-89</code> (the moved names become re-exports); <code>pipeline/steps/solids.ts:16</code> and <code>pipeline/lib/solids/assemble.ts:5</code> (import from <code>mesh-grid</code>); <code>pipeline/test/solids-assemble.test.ts:2</code>; <code>pipeline/lib/version.ts:99-112</code>; <code>pipeline/test/version.test.ts:191-205</code>; the mini fixture's <code>raw/building-solids/inputs.json</code>, its lock entry and the goldens (re-derived)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces (<code>mesh-grid.ts</code>): <code>GRID_EXTENT = 8192</code>, <code>GRID_SIZE = 2 ** 28</code>, <code>DEFAULT_HEIGHT_M = 6</code>, <code>lngLatToGrid(lng: number, lat: number): [number, number]</code> and <code>gridTileOf(gx: number, gy: number, z: number): [number, number]</code>, all moved unchanged; <code>EARTH_CIRCUMFERENCE_M = 40_075_016.686</code>; <code>tileUnitMetres(z: number, y: number, extent: number): number</code>, the ground metres one tile unit spans at the latitude of the tile row's centre (circumference × cos(latitude) ÷ 2<sup>z</sup> ÷ extent).</li>
+      <li><code>mesh-tile.ts</code> re-exports the five moved names, so no other importer changes. <code>SOLIDS_CODE_PATHS</code> lists <code>'src/lib/data/mesh-grid.ts'</code> in place of <code>'src/lib/data/mesh-tile.ts'</code>.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// src/lib/data/mesh-grid.spec.ts
+it('gives about 0.118 m a grid step over San Francisco at z15', () =&gt; {
+  const [, gy] = lngLatToGrid(-122.42, 37.77);
+  expect(tileUnitMetres(15, Math.floor(gy / GRID_EXTENT), 8192)).toBeCloseTo(0.118, 3);
+});
+it('agrees between zooms on one grid and scales with the extent', () =&gt; {
+  const at15 = tileUnitMetres(15, 12663, 8192);
+  expect(tileUnitMetres(14, 12663 &gt;&gt; 1, 16384) / at15).toBeCloseTo(1, 3);
+  expect(tileUnitMetres(12, 12663 &gt;&gt; 3, 4096) / at15).toBeCloseTo(16, 2);
+});
+// pipeline/test/version.test.ts
+it('records the grid, not the codec, as solids code', () =&gt; {
+  expect(SOLIDS_CODE_PATHS).toContain('src/lib/data/mesh-grid.ts');
+  expect(SOLIDS_CODE_PATHS).not.toContain('src/lib/data/mesh-tile.ts');
+});
+it('no solids code imports the mesh tile codec', () =&gt; {
+  // every .ts file under SOLIDS_CODE_PATHS, read from the repository
+  expect(solidsCodeFiles().filter((f) =&gt; /from '[^']*data\/mesh-tile'/.test(read(f)))).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them and see them fail:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/data/mesh-grid.spec.ts
+npx vitest run --project pipeline pipeline/test/version.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Make the move and the path change. No behaviour changes.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the specs above, <code>src/lib/data</code>, <code>src/lib/map/mesh</code> and the solids tests; all pass:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/data src/lib/map/mesh src/lib/solids
+npx vitest run --project pipeline pipeline/test/version.test.ts pipeline/test/solids-assemble.test.ts pipeline/test/mesh-tiles.test.ts</code></pre>
+        <code>solids-command.test.ts</code>'s drift test fails until step 6; that is expected.
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Commit the code:
+        <pre><code data-lang="sh">git add src/lib/data pipeline/lib/version.ts pipeline/steps/solids.ts pipeline/lib/solids/assemble.ts pipeline/test
+git commit -m "refactor(data): the z15 grid gets its own file, so the mesh tile codec leaves the solids code"</code></pre>
+      </li>
+      <li id="t1-s6"><input type="checkbox"> Re-derive the mini artifact and the goldens from the committed code, then read the diff: only the mini artifact's <code>inputs.json</code>, its lock entry and the golden <code>report.json</code> and <code>manifest.json</code> lines that carry the lock may change (the tiles do not):
+        <pre><code data-lang="sh">npm run pipeline -- solids --fixture
+npm run pipeline -- fixture --update-golden
+git status --short pipeline/test/fixtures/mini e2e/fixtures/data/fixture-0
+npm run test:pipeline</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Commit the fixture:
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini e2e/fixtures/data/fixture-0
+git commit -m "chore(pipeline): re-derive the mini building-solids artifact for the grid's own file"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Tile shading from derived normals</h2>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/shaders.spec.ts</code></li>
+      <li>Modify: <code>src/lib/data/mesh-tile.ts</code> (adds <code>WALL_NORMAL_Z</code>); <code>src/lib/map/mesh/shaders.ts:14-32</code> (<code>ATTR.normal</code> is the model's only), <code>:47-65</code> (<code>'u_unitMetres'</code> in <code>UNIFORMS</code>), <code>:124-134</code> (the wall test reads <code>WALL_NORMAL_Z</code>), <code>:136-302</code>, <code>:318-377</code>; <code>src/lib/map/mesh/layer.ts:648-666</code> (sets <code>u_unitMetres</code> per tile), <code>:1316-1338</code> (no normal attribute on tile parts); <code>src/lib/map/mesh/build.ts:39-69</code> (the tile <code>Writer</code> leaves bytes 8 to 10 zero; <code>VertexSink</code> unchanged); <code>src/lib/map/mesh/types.ts:6</code> (the layout comment); <code>src/lib/map/mesh/build.spec.ts</code>; <code>src/lib/map/mesh/layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>tileUnitMetres</code> (Task 1).</li>
+      <li>Produces: <code>WALL_NORMAL_Z = 0.1</code> (codec; Task 4's weld reads it); the uniform <code>u_unitMetres</code> (float, metres a tile unit, set per tile draw); in the fragment shader <code>vec3 derivedNormal(vec3 p)</code> = <code>FACE_SIGN * normalize(cross(dFdx(p), dFdy(p)))</code>, with <code>FACE_SIGN</code> a GLSL constant, 1.0 or −1.0, fixed by the tests below. The tile vertex shader's outputs: <code>out vec3 v_tilePos</code> (tile-local metres, after the view's and clip's flattening), <code>out float v_gradient</code>, <code>flat out vec3 v_base</code> (the lot's colour before light). The model path keeps <code>a_normal</code> and its per-vertex <code>v_color</code>; the pick path does no lighting.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> On the current shader, write the GPU regression tests in <code>layer.gpu.svelte.spec.ts</code> with control colours read from this build (run once, paste the RGB values as literals); they pass now:
+        <pre><code data-lang="ts">it('lights a roof and two walls as the vertex normals did', async () =&gt; {
+  // fixture lot at zoom 16, pitch 60, bearing 30: a roof, a lit wall and a shaded wall pixel
+  for (const [at, before] of FACE_CONTROLS) expect(maxChannelDiff(await pixelAt(at), before)).toBeLessThanOrEqual(3);
+});
+it('a wall seen nearly edge-on at zoom 18 keeps its wall colour', async () =&gt; {
+  // zoom 18, pitch 80, bearing within 5° of one wall's direction
+  for (const [at, before] of GRAZING_CONTROLS) expect(maxChannelDiff(await pixelAt(at), before)).toBeLessThanOrEqual(3);
+});
+it('a cleared and a clipped lot keep their colours', async () =&gt; {
+  // the same lot cleared (view 1) from above, then clipped at 2 m in the pitched view
+  for (const [at, before] of FLATTENED_CONTROLS) expect(maxChannelDiff(await pixelAt(at), before)).toBeLessThanOrEqual(3);
+});</code></pre>
+        Use the spec's existing camera and pixel helpers; name new ones locally. Record each <code>parity.gpu.svelte.spec.ts</code> case's mean difference from this run in the task report.
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing unit tests:
+        <pre><code data-lang="ts">// src/lib/map/mesh/shaders.spec.ts
+it('the tile program reads no normal; the model program still does', () =&gt; {
+  expect(withDefines(VERTEX_SHADER, [])).not.toMatch(/in vec3 a_normal/);
+  expect(withDefines(VERTEX_SHADER, ['MODEL'])).toMatch(/in vec3 a_normal/);
+  expect(withDefines(FRAGMENT_SHADER, [])).toMatch(/dFdx\(v_tilePos\)/);
+});
+it('applies the wall gradient below WALL_NORMAL_Z', () =&gt; {
+  expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('abs(n.z) &lt; 0.1');
+});
+// src/lib/map/mesh/build.spec.ts
+it('leaves bytes 8 to 10 of every tile vertex zero', () =&gt; {
+  for (const p of meshFeatures(features)) for (let o = 0; o &lt; p.vertices.byteLength; o += STRIDE)
+    expect([8, 9, 10].map((b) =&gt; read(p).getUint8(o + b))).toEqual([0, 0, 0]);
+});</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Run them and see them fail:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/map/mesh/shaders.spec.ts src/lib/map/mesh/build.spec.ts</code></pre>
+      </li>
+      <li id="t2-s4"><input type="checkbox"> Implement. The tile vertex shader computes the view, clip, colour and tint as now, writes <code>v_base</code> from them and <code>v_tilePos = vec3(a_pos * u_unitMetres, z)</code> with the final z; the fragment shader lights with <code>fillExtrusionLit(v_base, derivedNormal(v_tilePos), v_gradient)</code> (it declares <code>u_lightDir</code> and <code>u_lightIntensity</code>). <code>#drawTiles</code> sets <code>u_unitMetres</code> to <code>tileUnitMetres(t.z, t.y, t.extent)</code> beside <code>u_xyScale</code>. Choose <code>FACE_SIGN</code> so step 1's tests pass.</li>
+      <li id="t2-s5"><input type="checkbox"> Run the unit tests, the GPU specs and parity; all pass, and each parity mean is within 0.5 points of step 1's:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/map/mesh
+npx vitest run --project client src/lib/map/mesh/layer.gpu.svelte.spec.ts src/lib/map/mesh/parity.gpu.svelte.spec.ts src/lib/map/mesh/pick.gpu.svelte.spec.ts</code></pre>
+      </li>
+      <li id="t2-s6"><input type="checkbox"> Run the map e2e specs on the fixture (the preview port may be another session's: wait, never kill it):
+        <pre><code data-lang="sh">npm run data:fixture
+npx playwright test e2e/mesh-tiles.spec.ts e2e/map.spec.ts e2e/timelapse-render.spec.ts</code></pre>
+      </li>
+      <li id="t2-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/data/mesh-tile.ts src/lib/map/mesh
+git commit -m "feat(map): the tile pass derives each face's normal in the fragment shader"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The version 2 codec</h2>
+    <ul>
+      <li>Modify: <code>src/lib/data/mesh-tile.ts:6-8</code>, <code>:91-224</code> (version 2 encode and decode, <code>MAX_PART_VERTICES</code>, <code>meshTileSections</code>); <code>src/lib/data/mesh-tile.spec.ts</code>; <code>pipeline/steps/mesh-tiles.ts:187-195</code> (bytes 8 to 10 written zero), <code>:510</code> (archive metadata <code>version: 2</code>); <code>pipeline/test/mesh-tiles.test.ts:120-145</code> (face normals from positions, not vertex bytes); <code>src/lib/map/mesh/mesh-tile.spec.ts</code>, <code>src/lib/map/mesh/worker-core.spec.ts</code> (samples with zero reserved bytes); <code>pipeline/test/fixtures/mini/golden/</code>, <code>e2e/fixtures/data/fixture-0/</code> (regenerated)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: nothing new.</li>
+      <li>Produces: <code>MESH_TILE_VERSION = 2</code>; <code>MESH_VERTEX_BYTES = 12</code> (the decoded GPU vertex of the Global Constraints); <code>MAX_PART_VERTICES = 65_536</code> (indices decode as <code>Uint16Array</code> at or under it, else <code>Uint32Array</code>); the types of <code>mesh-tile.ts:39-69</code> unchanged; <code>encodeMeshTile(tile: MeshTile): Uint8Array</code>; <code>decodeMeshTile(bytes: Uint8Array): MeshTile</code>; <code>type MeshTileSection = 'lots' | 'x' | 'y' | 'z' | 'gradient' | 'indices'</code>; <code>meshTileSections(bytes: Uint8Array): Record&lt;MeshTileSection, Uint8Array[]&gt;</code> (each part's raw section bytes, headers checked, sections not decoded).</li>
+      <li>The layout is the spec's <a href="../specs/2026-12-19-realistic-lot-meshes-design.html#tbl-ce-layout">table</a>: the 20-byte header of version 1; per part 32 bytes (uint32 lot count, vertex count, index count, then the byte lengths of the lot table, x, y, z and index sections); then per part the lot table, x, y, z, gradient (vertex count bytes) and indices, no padding. x, y, z and indices are LEB128 varints (at most 5 bytes) of zig-zag deltas from the value before in the part, the first from 0.</li>
+      <li><code>encodeMeshTile</code> throws a <code>MeshTileError</code> when a vertex's bytes 8 to 10 are not zero, a vertex's lot (bytes 6 to 7) is not its piece's lot, the pieces in table order do not cover the vertices from 0 without a gap, an index is at or past the vertex count, the index array is not the width the vertex count gives, there are more than 255 parts, or a header value does not fit. <code>decodeMeshTile</code> throws on version other than 2 (<code>unsupported version N</code>), truncation, a varint over 5 bytes, a section with bytes left over, a decoded x or y outside int16 or z outside uint16, an index past the vertex count, or pieces that do not cover the vertices; it writes each vertex's lot from the pieces.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests (adapt the version 1 cases that still apply). New helpers are local to the spec: <code>rawTile</code> writes a one-part version 2 tile of three vertices from overridable sections (<code>x</code>, <code>indices</code>, <code>pieces</code>) or with one byte added to a named section; <code>stepTile(n, step)</code> is one lot whose vertex <code>i</code> sits at x = <code>i × step</code>; <code>varints</code>, <code>zigzag</code> and the <code>with…</code> mutators build inputs.
+        <pre><code data-lang="ts">it('round-trips two parts with a two-piece lot, a lot on no parcel and coordinates past the edge', () =&gt; {
+  const t = sampleTile({ negativeX: -120, overX: 8300 });
+  expect(decodeMeshTile(encodeMeshTile(t))).toEqual(t);
+});
+it('writes each vertex\'s lot from the pieces', () =&gt; {
+  const t = decodeMeshTile(encodeMeshTile(sampleTile()));
+  expect(lotOfEachVertex(t.parts[0])).toEqual(lotOfEachVertexByPieces(sampleTile().parts[0]));
+});
+it('decodes 16-bit indices up to 65,536 vertices and 32-bit from 65,537', () =&gt; {
+  expect(decodeMeshTile(encodeMeshTile(tileWithVertices(65_536))).parts[0].indices).toBeInstanceOf(Uint16Array);
+  expect(decodeMeshTile(encodeMeshTile(tileWithVertices(65_537))).parts[0].indices).toBeInstanceOf(Uint32Array);
+});
+it('codes a step of 63 in one byte and 64 in two', () =&gt; {
+  expect(meshTileSections(encodeMeshTile(stepTile(500, 63))).x[0].length).toBe(500);
+  expect(meshTileSections(encodeMeshTile(stepTile(500, 64))).x[0].length).toBe(1 + 499 * 2);
+});
+it('is byte-deterministic', () =&gt; {
+  expect(encodeMeshTile(sampleTile())).toEqual(encodeMeshTile(sampleTile()));
+});
+it('names what is wrong in a tile', () =&gt; {
+  expect(() =&gt; decodeMeshTile(withVersion(encodeMeshTile(sampleTile()), 1))).toThrow(/unsupported version 1/);
+  expect(() =&gt; decodeMeshTile(encodeMeshTile(sampleTile()).slice(0, 40))).toThrow(/truncated/);
+  expect(() =&gt; decodeMeshTile(rawTile({ trailingByteIn: 'x' }))).toThrow(/section x of part 0/);
+  expect(() =&gt; decodeMeshTile(rawTile({ indices: varints([0, 0, 9]) }))).toThrow(/index 9 .*past/);
+  expect(() =&gt; decodeMeshTile(rawTile({ x: [0x80, 0x80, 0x80, 0x80, 0x80, 0x01] }))).toThrow(/bad varint/);
+  expect(() =&gt; decodeMeshTile(rawTile({ x: varints([zigzag(40_000)]) }))).toThrow(/outside int16/);
+  expect(() =&gt; decodeMeshTile(rawTile({ pieces: [[1, 3, null, null]] }))).toThrow(/pieces/);
+});
+it('refuses to encode a reserved byte, a lot that is not its piece\'s, or pieces with a gap', () =&gt; {
+  expect(() =&gt; encodeMeshTile(withVertexByte(sampleTile(), 0, 9, 1))).toThrow(/reserved/);
+  expect(() =&gt; encodeMeshTile(withVertexLot(sampleTile(), 0, 1))).toThrow(/lot/);
+  expect(() =&gt; encodeMeshTile(withPieceStart(sampleTile(), 1))).toThrow(/pieces/);
+});
+// src/lib/map/mesh/worker-core.spec.ts
+it('falls back to the buildings archive on a version 1 tile', ...source 'mvt', no 'error');</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run them and see them fail:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/data/mesh-tile.spec.ts src/lib/map/mesh/worker-core.spec.ts</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Implement the codec per the layout; the packer writes zeros at bytes 8 to 10 and metadata version 2; <code>mesh-tiles.test.ts</code> derives face normals from positions (cross product in the tile frame) where it read vertex normals.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the server and pipeline tests on the codec, worker and packer; all pass:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/data src/lib/map/mesh
+npx vitest run --project pipeline pipeline/test/mesh-tiles.test.ts</code></pre>
+      </li>
+      <li id="t3-s5"><input type="checkbox"> Regenerate and read the diff: only <code>mesh-tiles.decoded.json</code> and fixture-0's <code>mesh-tiles.pmtiles</code> may change (and <code>report.json</code> or <code>README.md</code> lines that quote them); anything under <code>parcels/</code>, <code>scenarios/</code>, <code>derived/</code>, <code>neighborhoods.geojson</code> or <code>transit.json</code> means a model input moved: stop and find it.
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+git status --short pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0
+npm run test:pipeline</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Run the mesh tiles e2e on the regenerated fixture; <code>meshTiles</code> is above 0:
+        <pre><code data-lang="sh">npm run data:fixture
+npx playwright test e2e/mesh-tiles.spec.ts</code></pre>
+      </li>
+      <li id="t3-s7"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add src/lib/data src/lib/map/mesh pipeline e2e/fixtures/data/fixture-0
+git commit -m "feat(data): mesh tile version 2, delta streams with no normals and no lot a vertex"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The packer welds, splits and proves the round trip</h2>
+    <ul>
+      <li>Create: <code>pipeline/lib/mesh-weld.ts</code>, <code>pipeline/test/mesh-weld.test.ts</code></li>
+      <li>Modify: <code>pipeline/steps/mesh-tiles.ts:79-268</code> (<code>weldPiece</code> replaces <code>trimGroundFloors</code>; parts split at <code>MAX_PART_VERTICES</code>; <code>pieceOverhang</code> reads welded positions), <code>:442-521</code> (each written tile decoded and its pieces checked; counts); <code>pipeline/steps/check.ts:1042-1090</code> (V43); <code>pipeline/config.ts:190</code>, <code>:262</code> (<code>meshTileMaxBytes: 8 * 2 ** 20</code>); <code>pipeline/test/mesh-tiles.test.ts</code>; <code>pipeline/test/invariants.test.ts</code>; goldens and fixture-0 (regenerated)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>SolidMesh</code>, <code>isGroundFloor</code> (<code>src/lib/solids/piece.ts</code>, unchanged); <code>WALL_NORMAL_Z</code> (Task 2); <code>encodeMeshTile</code>, <code>decodeMeshTile</code>, <code>MAX_PART_VERTICES</code> (Task 3); <code>tileUnitMetres</code> (Task 1).</li>
+      <li>Produces (<code>mesh-weld.ts</code>): <code>interface WeldedPiece { x: Int32Array; y: Int32Array; zDm: Uint16Array; gradient: Uint8Array; indices: Uint32Array }</code> (global grid steps; ground floors dropped; corners numbered by first use in the source's triangle order; indices piece-local; each triangle turned, winding kept, to its cheapest start); <code>isWallTriangle(m: SolidMesh, t: number): boolean</code> (the normal at the triangle's first corner has |z| below <code>WALL_NORMAL_Z</code> times its length); <code>weldPiece(m: SolidMesh): WeldedPiece</code>; <code>interface RoundTrip { problem: string | null; normalDiffers: number }</code>; <code>pieceRoundTrip(source: SolidMesh, part: MeshTilePart, piece: MeshTilePiece, origin: [number, number], unitMetres: number): RoundTrip</code>.</li>
+      <li>The weld rule: a corner of a wall triangle keys on (x, y, zDm, gradient); a corner of a flat triangle keys on (x, y, zDm) and takes the vertex with the lowest wall gradient at that position, or a new vertex with gradient 255 when no wall corner is there. Pieces are welded alone, never with each other.</li>
+      <li><code>pieceRoundTrip</code>: <code>problem</code> is null when the decoded piece's triangles (positions plus <code>origin</code>) equal the source's drawn triangles as a multiset, each triangle its corner cycle of (x, y, zDm) taken from its smallest corner, with the three gradients on a wall triangle; else a message containing <code>triangles differ</code>. <code>normalDiffers</code> counts decoded triangles of non-zero area whose normal from positions (x and y times <code>unitMetres</code>, z in metres) is more than 3° from the source's.</li>
+      <li>Produces (<code>mesh-tiles.ts</code>): <code>meshTilesFromPieces(pieces: ArtifactPieceRow[], maxLotsPerPart: number = MAX_LOTS_PER_PART, maxPartVertices: number = MAX_PART_VERTICES): MeshTile[]</code> (a part closes before a lot that would take it past either cap; a lot alone over the vertex cap gets a part of its own). Counts: <code>mesh_tiles.vertices</code> (z15 welded vertices), <code>mesh_tiles.parts_32bit</code> (z15 parts over <code>MAX_PART_VERTICES</code>), <code>mesh_tiles.pieces.mismatched</code> (pieces with a <code>problem</code>, both zooms), <code>mesh_tiles.triangles.normal_differs</code> (z15).</li>
+      <li>Produces (<code>check.ts</code>): <code>checkV43</code> also fails on <code>mesh_tiles.pieces.mismatched</code> above 0 (<code>pieces whose tile triangles differ from the artifact N</code>); its summary gains <code>vertices V, 32-bit parts P, normals off N</code> before the closing <code>triangles T of M</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// pipeline/test/mesh-weld.test.ts (lone, stepped, courtyard as in src/lib/solids/piece.spec.ts)
+it('packs a lone box into its 8 corners', () =&gt; {
+  const w = weldPiece(prismsSolid([lone]));
+  expect([w.x.length, w.indices.length / 3]).toEqual([8, 10]);
+});
+it('shares every roof corner with the wall below it', () =&gt; {
+  expect(cornersUsedOnlyByFlatFaces(weldPiece(pieceSolid([lone])))).toBe(0);
+});
+it('keeps a corner apart where two walls grade it differently', () =&gt; {
+  expect(positionsWithTwoVertices(weldPiece(twoGradientsAtOneCorner))).toHaveLength(1);
+});
+it('gives a corner no wall meets gradient 255', () =&gt; {
+  expect(gradientAt(weldPiece(roofOnlyCorner), roofOnlyCornerPosition)).toBe(255);
+});
+it('numbers corners by first use and keeps every winding', () =&gt; {
+  const w = weldPiece(pieceSolid(stepped));
+  expect(numberedByFirstUse(w)).toBe(true);
+  expect(sameCycles(w, pieceSolid(stepped))).toBe(true);
+});
+it('round-trips stepped, holed and overhanging pieces through the codec', () =&gt; {
+  for (const m of [pieceSolid(stepped), pieceSolid([courtyard]), prismsSolid(stepped), pastEdge]) {
+    const { part, piece, origin } = encodeAndDecodeOne(m);
+    expect(pieceRoundTrip(m, part, piece, origin, 0.118)).toEqual({ problem: null, normalDiffers: 0 });
+  }
+});
+it('keeps a zero-area triangle and a repeated triangle', () =&gt; {
+  const { part, piece, origin } = encodeAndDecodeOne(withDegenerateAndRepeat);
+  expect(pieceRoundTrip(withDegenerateAndRepeat, part, piece, origin, 0.118).problem).toBeNull();
+});
+it('names a piece whose decoded triangles differ', () =&gt; {
+  const { part, piece, origin } = encodeAndDecodeOne(pieceSolid(stepped));
+  part.indices[1] = part.indices[2];
+  expect(pieceRoundTrip(pieceSolid(stepped), part, piece, origin, 0.118).problem).toMatch(/triangles differ/);
+});
+it('counts a wall triangle rounded off its plane', () =&gt; {
+  const { part, piece, origin } = encodeAndDecodeOne(offPlaneWall);
+  expect(pieceRoundTrip(offPlaneWall, part, piece, origin, 0.118).normalDiffers).toBe(1);
+});
+// pipeline/test/mesh-tiles.test.ts
+it('splits parts at the vertex cap, never a lot', () =&gt; {
+  expect(meshTilesFromPieces(threeLots, MAX_LOTS_PER_PART, 20)[0].parts.map((p) =&gt; p.lots.length)).toEqual([2, 1]);
+});
+it('gives a lot over the vertex cap a part of its own with 32-bit indices', () =&gt; {
+  const [t] = meshTilesFromPieces([...smallLots, hugeLot], MAX_LOTS_PER_PART, 20);
+  expect(t.parts.map((p) =&gt; p.indices instanceof Uint32Array)).toEqual([false, true]);
+});
+it('never welds two pieces of one lot', () =&gt; {
+  const part = meshTilesFromPieces(twoBuildingsOnL2)[0].parts[0];
+  expect(trianglesCrossingPieces(part)).toBe(0);
+});
+// pipeline/test/invariants.test.ts
+it('V43 fails on a piece whose tile triangles differ', () =&gt; {
+  expect(checkV43({ ...passing, 'mesh_tiles.pieces.mismatched': 1 }, false).ok).toBe(false);
+});
+it('V43 quotes vertices and normals that differ, and passes with them', () =&gt; {
+  const r = checkV43({ ...passing, 'mesh_tiles.triangles.normal_differs': 12 }, false);
+  expect(r.ok).toBe(true);
+  expect(r.detail).toMatch(/normals off 12; triangles \d+ of \d+$/);
+});</code></pre>
+        Adapt the stage 1 cases in <code>mesh-tiles.test.ts</code> that counted unwelded vertices (<code>removes the vertices only the ground floors used</code>, <code>writes each vertex with its part-local lot</code>) to welded ones.
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run them and see them fail:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/mesh-weld.test.ts pipeline/test/mesh-tiles.test.ts pipeline/test/invariants.test.ts</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Implement the weld, the comparison, the vertex cap, the decode check in <code>writeMeshTiles</code> (after each <code>encodeMeshTile</code>, decode the bytes and run <code>pieceRoundTrip</code> for every piece with <code>tileUnitMetres</code> of that tile), the counts, V43 and the byte cap.</li>
+      <li id="t4-s4"><input type="checkbox"> Run the tests and see them pass.</li>
+      <li id="t4-s5"><input type="checkbox"> Regenerate and read the diff: the decoded dump, fixture-0's tiles and <code>report.json</code>'s <code>mesh_tiles.*</code> lines change; <code>mesh_tiles.pieces.mismatched</code> is 0; no model file moves (as Task 3 step 5).
+        <pre><code data-lang="sh">npm run pipeline -- fixture --update-golden
+git status --short pipeline/test/fixtures/mini/golden e2e/fixtures/data/fixture-0
+npm run test:pipeline
+npm run data:fixture &amp;&amp; npx playwright test e2e/mesh-tiles.spec.ts</code></pre>
+      </li>
+      <li id="t4-s6"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add pipeline e2e/fixtures/data/fixture-0
+git commit -m "feat(pipeline): weld mesh tile corners per piece, cap parts at 65,536 vertices and check every round trip"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Measuring bytes and decode time</h2>
+    <ul>
+      <li>Create: <code>scripts/mesh-tile-measure.ts</code>, <code>scripts/mesh-tile-measure.spec.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/types.ts:76-78</code> (the tile reply gains <code>decodeMs</code>); <code>src/lib/map/mesh/worker-core.ts:47-92</code>; <code>src/lib/map/mesh/worker-core.spec.ts</code>; <code>src/lib/map/mesh/layer.ts:111-140</code> (<code>MeshStats</code>), the tile reply handler, <code>:760-790</code> (stats); <code>src/lib/map/mesh/layer.gpu.svelte.spec.ts</code>; <code>e2e/bench/mesh-lots.bench.ts:99-116</code> (annotations)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>decodeMeshTile</code>, <code>meshTileSections</code>, <code>MeshTileSection</code> (Task 3); <code>NodeFileSource</code> (<code>pipeline/lib/pmtiles-file.ts</code>).</li>
+      <li>Produces (script): <code>interface ZoomMeasure { z: number; tiles: number; triangles: number; vertices: number; storedBytes: number; medianBytes: number; p90Bytes: number; maxBytes: number; bytesPerTriangle: number; sectionBytesPerTriangle: Record&lt;MeshTileSection, number&gt;; decodeMs: { p50: number; p95: number; max: number } }</code>; <code>measureMeshTiles(archive: string): Promise&lt;ZoomMeasure[]&gt;</code> (z14 then z15; stored bytes are the gzipped tiles as the archive holds them; a section's bytes are that section gzipped alone at level 9; decode time is <code>decodeMeshTile</code> on the inflated tile); <code>formatMeshTileMeasure(m: ZoomMeasure[]): string</code> (one line per zoom). CLI: <code>npx tsx scripts/mesh-tile-measure.ts &lt;datasetDir&gt; [--json]</code>; exit 2 when <code>&lt;datasetDir&gt;/mesh-tiles.pmtiles</code> is missing.</li>
+      <li>Produces (client): the tile reply <code>{ type: 'tile'; mesh; source; decodeMs: number }</code> (milliseconds the worker spent turning the inflated bytes into <code>TileMeshData</code>, 0 for an empty tile); <code>MeshStats.meshDecodes</code>, <code>meshDecodeMsTotal</code>, <code>meshDecodeMsMax</code> (mesh-archive tiles since the layer started).</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// scripts/mesh-tile-measure.spec.ts, on e2e/fixtures/data/fixture-0/mesh-tiles.pmtiles
+it('counts the fixture archive\'s triangles and bytes per zoom', async () =&gt; {
+  const [z14, z15] = await measureMeshTiles(FIXTURE_ARCHIVE);
+  expect([z14.z, z15.z]).toEqual([14, 15]);
+  expect(z15.triangles).toBe(await decodedTriangles(FIXTURE_ARCHIVE, 15));
+  expect(z14.triangles).toBe(z15.triangles);
+  expect(z15.bytesPerTriangle).toBeCloseTo(z15.storedBytes / z15.triangles, 6);
+  expect(Object.keys(z15.sectionBytesPerTriangle).sort()).toEqual(['gradient', 'indices', 'lots', 'x', 'y', 'z']);
+  expect(Number.isFinite(z15.decodeMs.max) &amp;&amp; z15.decodeMs.max &gt;= 0).toBe(true);
+});
+it('prints one line per zoom', async () =&gt; {
+  expect(formatMeshTileMeasure(await measureMeshTiles(FIXTURE_ARCHIVE)).trim().split('\n')).toHaveLength(2);
+});
+// src/lib/map/mesh/worker-core.spec.ts
+it('reports the decode time of a mesh tile', ...decodeMs &gt;= 0 on source 'mesh', 0 on an empty tile);
+// src/lib/map/mesh/layer.gpu.svelte.spec.ts
+it('keeps the mesh decode count, total and largest in stats', ...meshDecodes 1, total and max equal the reply's decodeMs);</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run them and see them fail:
+        <pre><code data-lang="sh">npx vitest run --project server scripts/mesh-tile-measure.spec.ts src/lib/map/mesh/worker-core.spec.ts
+npx vitest run --project client src/lib/map/mesh/layer.gpu.svelte.spec.ts</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement the script, the reply field, the stats, and the pan bench's annotations (<code>meshDecodes</code>, mean and largest decode ms beside <code>meshTiles</code> and <code>triangles</code>).</li>
+      <li id="t5-s4"><input type="checkbox"> Run the tests, lint and check; all pass. Run the script on the fixture and read its two lines:
+        <pre><code data-lang="sh">npx eslint scripts/mesh-tile-measure.ts e2e/bench/mesh-lots.bench.ts &amp;&amp; npm run check
+npx tsx scripts/mesh-tile-measure.ts e2e/fixtures/data/fixture-0</code></pre>
+      </li>
+      <li id="t5-s5"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add scripts/mesh-tile-measure.ts scripts/mesh-tile-measure.spec.ts src/lib/map/mesh e2e/bench
+git commit -m "feat(map): measure mesh tile bytes a triangle and decode time"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Docs</h2>
+    <ul>
+      <li>Modify: <code>docs/dev/lot-solids.md</code> ("Mesh tiles": the version 2 table and the decoded vertex, the weld rule, the vertex cap, the round-trip check; "What the tile drops and the gradient": the gradient ignored on flat faces; "Counts and V43": the four new counts and the V43 line); <code>docs/dev/mesh-lots.md</code> ("Tiles, worker and cache" vertex line at <code>:20</code>: zero normal bytes, 16-bit parts; "Lighting and parity": normals derived per fragment, <code>WALL_NORMAL_Z</code>, <code>u_unitMetres</code>, the precision argument; "The debug hook": the decode stats); <code>docs/dev/map-perf.md</code> ("Mesh lots cases": the decode annotations; results land in Task 7); <code>docs/dev/pipeline.md</code> (Invariants: V43's mismatch line; Fixture: the order commit, <code>solids --fixture</code>, <code>fixture --update-golden</code>, commit); <code>CLAUDE.md</code> (the commands table row for <code>scripts/mesh-tile-measure.ts</code>, "A report, never a gate"; the <code>lot-solids.md</code> index entry names the version 2 tile)</li>
+    </ul>
+    <p>Each doc links the spec addendum. Placeholders for live figures read "measured on the live build" until Task 7.</p>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the docs.</li>
+      <li id="t6-s2"><input type="checkbox"> Run the doc checks:
+        <pre><code data-lang="sh">npx prettier --check docs/dev CLAUDE.md &amp;&amp; npx vitest run --project server src/lib/docs-index.spec.ts &amp;&amp; npx vitest run --project pipeline pipeline/test/quality.test.ts</code></pre>
+        (Find the index spec with <code>rg -l docs-index</code> if its path differs.)
+      </li>
+      <li id="t6-s3"><input type="checkbox"> Commit
+        <pre><code data-lang="sh">git add docs/dev CLAUDE.md
+git commit -m "docs(map): mesh tile version 2, derived normals and the measure script"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The live build, checks, benches and figures</h2>
+    <ul>
+      <li>Modify: <code>pipeline/sources.lock.json</code> (the live <code>building-solids</code> entry), <code>docs/dev/lot-solids.md</code>, <code>docs/dev/map-perf.md</code>, <code>docs/dev/mesh-lots.md</code> (live figures)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: everything above.</li>
+      <li>Produces: a built, checked local dataset <code>&lt;v&gt;</code> with version 2 mesh tiles, its figures in the docs. Upload, verify and signoff are not this task's: they follow the final whole-branch review, as in the stage 1 plan's Task 13 split.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Merge main first (the version hashes the merged code): <code>git merge origin/main</code>.</li>
+      <li id="t7-s2"><input type="checkbox"> Make the live artifact again (Task 1 moved the solids code hash, so it runs in full: about 7.5 minutes and 8 GB on the last run) and commit the lock. Expected: exit 0, the same piece and fallback counts as the last live run with outline simplification.
+        <pre><code data-lang="sh">npm run pipeline -- solids
+git add pipeline/sources.lock.json
+git commit -m "build(pipeline): lock the live building-solids artifact"</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Build without <code>--skip-tiles</code>. Every invariant passes; V37 and V11 read as on main; V43 OK with <code>mesh_tiles.pieces.mismatched</code> 0 and no stale-solids warning.
+        <pre><code data-lang="sh">npm run pipeline -- build</code></pre>
+      </li>
+      <li id="t7-s4"><input type="checkbox"> Hold the targets. From <code>pipeline/out/&lt;v&gt;/report.json</code>: <code>mesh_tiles.vertices</code> ÷ <code>mesh_tiles.triangles_no_ground</code> at most 0.75. From the script, at z15: <code>bytesPerTriangle</code> at most 3.0, x + y + z + gradient sections at most 1.2, indices at most 1.2. Quote <code>mesh_tiles.parts_32bit</code>, <code>mesh_tiles.triangles.normal_differs</code>, the lot table's share and the decode times. If a target is missed, stop: the conductor takes the numbers to the owner.
+        <pre><code data-lang="sh">npx tsx scripts/mesh-tile-measure.ts pipeline/out/&lt;v&gt;</code></pre>
+      </li>
+      <li id="t7-s5"><input type="checkbox"> Check the model did not move, as the stage 1 plan's Task 13 step 5 did (decoded dumps of <code>parcels.bin</code>, <code>policy.bin</code>, <code>options.bin</code>, <code>cars.bin</code> and the JSON outputs equal to main's published version apart from the version; <code>buildings.pmtiles</code> bytes equal). The script lives in the scratchpad, not the repo.</li>
+      <li id="t7-s6"><input type="checkbox"> The three upload checks, each exit 0, in this order (an effect-audit exit 1 whose only flags are verdicts naming main's version goes to the conductor, as on the second live build):
+        <pre><code data-lang="sh">npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;</code></pre>
+      </li>
+      <li id="t7-s7"><input type="checkbox"> Load it locally and take the before-and-after shots of the stage 1 plan's views plus downtown Rincon Hill's walls, against main's version and against the last version 1 build. Expected: no stipple, no lines on walls, no black or roof-coloured faces, the pairs alike.
+        <pre><code data-lang="sh">npm run pipeline -- upload &lt;v&gt; --local
+npx tsx scripts/building-review.ts --before &lt;m&gt; --after &lt;v&gt;</code></pre>
+      </li>
+      <li id="t7-s8"><input type="checkbox"> On a quiet machine (else defer and record ballpark numbers), run the parity and mesh lots benches yourself: parity at most 6% at every camera and theme, pan p95 at most 33.3 ms at the default camera and pitch 70, <code>meshTiles</code> above 0 and <code>meshFallbacks</code> 0, with the decode annotations.
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;v&gt; npm run bench:map -- 'mesh-parity\.bench|mesh-lots\.bench'</code></pre>
+      </li>
+      <li id="t7-s9"><input type="checkbox"> Put the live figures in the docs (the script's lines, the counts, triangles, archive bytes against version 1's 377 MB, GPU bytes a triangle, decode times, the bench numbers) and commit:
+        <pre><code data-lang="sh">git add docs/dev
+git commit -m "docs(map): live mesh tile version 2 measurements"</code></pre>
+      </li>
+    </ol>
+  </section>
+</article>
