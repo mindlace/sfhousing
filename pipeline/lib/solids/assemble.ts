@@ -4,6 +4,7 @@
 import { DEFAULT_HEIGHT_M, gridTileOf, lngLatToGrid } from '../../../src/lib/data/mesh-tile';
 import {
   decimetres,
+  groundFloorTriangles,
   oriented,
   pieceSolid,
   prismsSolid,
@@ -33,7 +34,8 @@ export interface RenderPieceRow {
   polygons: Pt[][][];
 }
 
-export type PieceFallback = 'mesher' | 'open' | 'coverage' | 'outside' | 'triangles';
+/** Why a piece is not its mesher's solid; `collapsed`: every box snapped shut, so no mesh at all. */
+export type PieceFallback = 'mesher' | 'open' | 'coverage' | 'outside' | 'triangles' | 'collapsed';
 
 export interface PieceBox {
   k: number;
@@ -61,6 +63,8 @@ export interface ArtifactPiece {
   openEdges: number;
   outsideVertices: number;
   prismTriangles: number;
+  /** The prisms' triangles less their ground floors: what today's extrusion draws. */
+  prismTrianglesNoGround: number;
   mesh: SolidMesh;
 }
 
@@ -103,8 +107,13 @@ function snapRing(ring: Pt[]): Pt[] {
   return out;
 }
 
-/** A row on the grid: its box for the lot table and its meshable polygons (collapsed ones gone). */
-function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[] } {
+type Bbox = [number, number, number, number];
+
+/**
+ * A row on the grid: its box for the lot table, its meshable polygons (collapsed ones gone) and
+ * the bbox of its snapped corners (Infinity with none).
+ */
+function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[]; bbox: Bbox } {
   const baseM = row.baseM ?? 0;
   const heightM = row.heightM ?? DEFAULT_HEIGHT_M;
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -128,7 +137,7 @@ function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[] } {
     cx: minX === Infinity ? 0 : Math.floor((minX + maxX) / 2),
     cy: minY === Infinity ? 0 : Math.floor((minY + maxY) / 2)
   };
-  return { box, grid };
+  return { box, grid, bbox: [minX, minY, maxX, maxY] };
 }
 
 /** A box `pieceSolid` draws: its top above its base in the layer's decimetres. */
@@ -258,6 +267,56 @@ function meshCentre(m: SolidMesh): Pt | null {
 
 const byK = (a: RenderPieceRow, b: RenderPieceRow): number => a.k - b.k;
 
+const EMPTY_MESH = (): SolidMesh => ({
+  x: new Int32Array(0),
+  y: new Int32Array(0),
+  zDm: new Uint16Array(0),
+  normals: new Int8Array(0),
+  gradient: new Uint8Array(0),
+  indices: new Uint32Array(0)
+});
+
+/**
+ * A piece whose every box snapped shut (or drew nothing): its boxes kept, no mesh, no triangles,
+ * its centre and z15 tile those of its boxes' own snapped bbox (0 with no corner at all).
+ */
+function collapsedPiece(
+  first: RenderPieceRow,
+  parts: boolean,
+  snapped: { box: PieceBox; bbox: Bbox }[]
+): ArtifactPiece {
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { bbox } of snapped) {
+    minX = Math.min(minX, bbox[0]);
+    minY = Math.min(minY, bbox[1]);
+    maxX = Math.max(maxX, bbox[2]);
+    maxY = Math.max(maxY, bbox[3]);
+  }
+  const centreX = minX === Infinity ? 0 : Math.floor((minX + maxX) / 2);
+  const centreY = minY === Infinity ? 0 : Math.floor((minY + maxY) / 2);
+  const [tileX, tileY] = gridTileOf(centreX, centreY, TILE_Z);
+  return {
+    parcelId: first.parcelId,
+    bid: first.bid,
+    ordinal: 0,
+    method: parts ? 'parts' : 'prisms',
+    fallback: 'collapsed',
+    hs: first.hs,
+    groundM: first.groundM,
+    groundMinM: first.groundMinM,
+    boxes: snapped.map((s) => s.box),
+    centreX,
+    centreY,
+    tileX,
+    tileY,
+    openEdges: 0,
+    outsideVertices: 0,
+    prismTriangles: 0,
+    prismTrianglesNoGround: 0,
+    mesh: EMPTY_MESH()
+  };
+}
+
 /** Buildings with any `part` box. */
 function partsBuildings(rows: readonly RenderPieceRow[]): Set<string> {
   return new Set(rows.filter((r) => r.src === 'part').map((r) => r.bid));
@@ -276,8 +335,9 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
 
 /**
  * One piece a (building, parcel id), ordinal 0, ordered by parcel id (no lot last), bid and
- * ordinal; `dropped` counts the pieces left out because every box snapped shut or nothing drew,
- * `lotMissing` the pieces kept whose parcel id names no lot in `lots` (drawn with no lot check).
+ * ordinal; `dropped` counts the pieces with nothing to draw because every box snapped shut (kept
+ * as `collapsed` rows with no mesh), `lotMissing` the other pieces whose parcel id names no lot in
+ * `lots` (drawn with no lot check).
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
@@ -309,7 +369,9 @@ export function assemblePiecesCounting(
     }
     const centre = mesh ? meshCentre(mesh) : null;
     if (!mesh || !centre || solidTriangles(mesh) === 0) {
+      // nothing to draw: kept as a row, so the artifact holds every render piece
       dropped++;
+      pieces.push(collapsedPiece(first, parts.has(first.bid), snapped));
       continue;
     }
     if (first.parcelId !== null && !lot) lotMissing++;
@@ -332,6 +394,7 @@ export function assemblePiecesCounting(
       openEdges: fallback ? solidEdgeUse(mesh).open : 0,
       outsideVertices: fallback ? outsideCount(mesh, lot) : 0,
       prismTriangles: solidTriangles(prisms),
+      prismTrianglesNoGround: solidTriangles(prisms) - groundFloorTriangles(prisms),
       mesh
     });
   }

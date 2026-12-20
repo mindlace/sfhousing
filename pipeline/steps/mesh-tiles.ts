@@ -20,20 +20,14 @@ import {
   type MeshTilePart,
   type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
-import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
-import { MeshWeldError } from '../../src/lib/solids/union-mesh';
+import { isGroundFloor, solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { BBOX, type InvariantProfile } from '../config';
 import { SOLIDS } from '../solids-config';
 import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { writePmtiles, type PmtilesTile } from '../lib/pmtiles-write';
-import {
-  assemblePiecesCounting,
-  type PieceBox,
-  type PieceFallback,
-  type RenderPieceRow
-} from '../lib/solids/assemble';
+import type { PieceBox, PieceFallback } from '../lib/solids/assemble';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 
@@ -41,9 +35,14 @@ export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
 
 const HINT = 'run npm run pipeline -- solids';
-const FALLBACKS: readonly PieceFallback[] = ['mesher', 'open', 'coverage', 'outside', 'triangles'];
-/** Buildings read at a time for today's prisms (an engineering batch size, not a data parameter). */
-const BATCH_BUILDINGS = 2000;
+const FALLBACKS: readonly PieceFallback[] = [
+  'mesher',
+  'open',
+  'coverage',
+  'outside',
+  'triangles',
+  'collapsed'
+];
 const GZIP_LEVEL = 9;
 
 /** One row of the artifact's pieces.parquet, its blobs read back into a mesh. */
@@ -66,31 +65,15 @@ export interface ArtifactPieceRow {
   outsideVertices: number;
   triangles: number;
   prismTriangles: number;
+  /** The prisms' triangles less their ground floors: today's extrusion's count. */
+  prismTrianglesNoGround: number;
+  /** Empty for a `collapsed` piece. */
   mesh: SolidMesh;
 }
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 const pieceName = (bid: string, parcelId: string | null): string => `${bid}|${parcelId ?? '~'}`;
 const lotKeyOf = (p: ArtifactPieceRow): string => p.parcelId ?? `~${p.bid}/${p.ordinal}`;
-
-/**
- * A ground floor: a triangle whose three corners are at z 0 and whose normal points straight down.
- * Flat at z 0, its normal is cross(b − a, c − a) in the (x, y-south, z) frame, all z; down when
- * that is negative.
- */
-function isGroundFloor(m: SolidMesh, t: number): boolean {
-  const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
-  if (m.zDm[a] !== 0 || m.zDm[b] !== 0 || m.zDm[c] !== 0) return false;
-  const crossZ = (m.x[b] - m.x[a]) * (m.y[c] - m.y[a]) - (m.y[b] - m.y[a]) * (m.x[c] - m.x[a]);
-  return crossZ < 0;
-}
-
-/** The mesh's ground floors, in triangles. */
-export function groundFloorTriangles(m: SolidMesh): number {
-  let n = 0;
-  for (let t = 0; t < m.indices.length; t += 3) if (isGroundFloor(m, t)) n++;
-  return n;
-}
 
 /** A mesh without its ground floors: the vertices kept (in order) and the triangles on them. */
 interface Trimmed {
@@ -256,6 +239,8 @@ export function meshTilesFromPieces(
     else byTile.set(key, { z, x, y, members: [i] });
   };
   pieces.forEach((p, i) => {
+    // a collapsed piece has nothing to draw: no tile, and no lot entry from it
+    if (p.fallback === 'collapsed') return;
     add(15, p.tileX, p.tileY, i);
     add(14, Math.floor(p.tileX / 2), Math.floor(p.tileY / 2), i);
   });
@@ -337,10 +322,15 @@ async function solidsCounts(
       db,
       `SELECT count(*) AS n FROM ${pieces} WHERE outside_vertices > 0`
     ),
+    // buildings with a render piece and nothing to draw: every piece collapsed (or none at all)
     'solids.buildings.no_pieces': await countOf(
       db,
       `SELECT count(DISTINCT bid) AS n FROM render_pieces
-       WHERE bid NOT IN (SELECT bid FROM ${pieces})`
+       WHERE bid NOT IN (SELECT bid FROM ${pieces} WHERE fallback IS DISTINCT FROM 'collapsed')`
+    ),
+    'mesh_tiles.pieces.collapsed': await countOf(
+      db,
+      `SELECT count(*) AS n FROM ${pieces} WHERE fallback = 'collapsed'`
     ),
     'solids.audit.missing': await countOf(
       db,
@@ -374,6 +364,7 @@ interface PieceRecord {
   outside_vertices: number;
   triangles: number;
   prism_triangles: number;
+  prism_triangles_no_ground: number;
   vertices: Uint8Array;
   indices: Uint8Array;
 }
@@ -403,66 +394,9 @@ function pieceOf(r: PieceRecord): ArtifactPieceRow {
     outsideVertices: r.outside_vertices,
     triangles: r.triangles,
     prismTriangles: r.prism_triangles,
+    prismTrianglesNoGround: r.prism_triangles_no_ground,
     mesh: solidFromBlobs(r.vertices, r.indices)
   };
-}
-
-/** GeoJSON Polygon or MultiPolygon as polygons of rings (outer, then holes). */
-function polygonsOf(geojson: string): [number, number][][][] {
-  const g = JSON.parse(geojson) as { type: string; coordinates: unknown };
-  const ring = (r: number[][]): [number, number][] => r.map((p) => [p[0], p[1]]);
-  if (g.type === 'Polygon') return [(g.coordinates as number[][][]).map(ring)];
-  if (g.type === 'MultiPolygon')
-    return (g.coordinates as number[][][][]).map((polygon) => polygon.map(ring));
-  if (g.type === 'GeometryCollection') return [];
-  throw new BuildError(`render piece: unsupported geometry ${g.type}`);
-}
-
-/**
- * Today's triangles: every render piece drawn as its plain prisms, the boxes snapped as the solids
- * snap them, ground floors not counted (today's extrusion draws none). The prisms come from the
- * assembly's own fallback, a mesher that always gives up.
- */
-async function todayPrismTriangles(db: Duck): Promise<number> {
-  const bids = (
-    await db.all<{ bid: string }>('SELECT DISTINCT bid FROM render_pieces ORDER BY bid')
-  ).map((r) => r.bid);
-  const prismsOnly = (): never => {
-    throw new MeshWeldError(0);
-  };
-  let total = 0;
-  for (let at = 0; at < bids.length; at += BATCH_BUILDINGS) {
-    const batch = bids.slice(at, at + BATCH_BUILDINGS);
-    const rows = await db.all<{
-      bid: string;
-      k: number;
-      src: string;
-      parcel_id: string | null;
-      base_m: number | null;
-      height_m: number | null;
-      hs: number | null;
-      g: string;
-    }>(`
-      SELECT bid, k, src, parcel_id, base_m, height_m, hs,
-             ST_AsGeoJSON(ST_Transform(geom, 'EPSG:7131', 'EPSG:4326', always_xy := true)) AS g
-      FROM render_pieces WHERE bid BETWEEN ${q(batch[0])} AND ${q(batch[batch.length - 1])}
-      ORDER BY bid, k, parcel_id NULLS LAST`);
-    const renderRows: RenderPieceRow[] = rows.map((r) => ({
-      bid: r.bid,
-      k: r.k,
-      src: r.src,
-      parcelId: r.parcel_id,
-      baseM: r.base_m,
-      heightM: r.height_m,
-      hs: r.hs,
-      groundM: null,
-      groundMinM: null,
-      polygons: polygonsOf(r.g)
-    }));
-    for (const p of assemblePiecesCounting(renderRows, new Map(), prismsOnly).pieces)
-      total += p.mesh.indices.length / 3 - groundFloorTriangles(p.mesh);
-  }
-  return total;
 }
 
 /**
@@ -517,7 +451,11 @@ export async function writeMeshTiles(a: {
   counts['mesh_tiles.z14'] = tileCount[14];
   counts['mesh_tiles.z15'] = tileCount[15];
   counts['mesh_tiles.triangles_no_ground'] = triangles;
-  counts['mesh_tiles.prism_triangles_no_ground'] = await todayPrismTriangles(db);
+  // today's prisms less their ground floors, measured by the solids step where the rings are
+  counts['mesh_tiles.prism_triangles_no_ground'] = await countOf(
+    db,
+    `SELECT coalesce(sum(prism_triangles_no_ground), 0)::BIGINT AS n FROM ${pieces}`
+  );
   counts['mesh_tiles.over_cap'] = overCap;
   if (tiles.length === 0) return { written: false, counts };
   const { bytes } = writePmtiles(join(a.outDir, MESH_TILES_PMTILES), tiles, {

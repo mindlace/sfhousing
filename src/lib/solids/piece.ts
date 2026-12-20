@@ -234,3 +234,23 @@ export function solidEdgeUse(m: SolidMesh): { open: number; pinched: number } {
 
 /** The mesh's triangle count. */
 export const solidTriangles = (m: SolidMesh): number => m.indices.length / 3;
+
+/**
+ * Whether triangle `t` (its first index) is a ground floor: its three corners at z 0 and its
+ * normal straight down. Flat at z 0, its normal is cross(b − a, c − a) in the (x, y-south, z)
+ * frame, all z; down when that is negative. Nothing sees it under a building on the ground, and
+ * the client's extrusion draws none.
+ */
+export function isGroundFloor(m: SolidMesh, t: number): boolean {
+  const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
+  if (m.zDm[a] !== 0 || m.zDm[b] !== 0 || m.zDm[c] !== 0) return false;
+  const crossZ = (m.x[b] - m.x[a]) * (m.y[c] - m.y[a]) - (m.y[b] - m.y[a]) * (m.x[c] - m.x[a]);
+  return crossZ < 0;
+}
+
+/** The mesh's ground floors, in triangles. */
+export function groundFloorTriangles(m: SolidMesh): number {
+  let n = 0;
+  for (let t = 0; t < m.indices.length; t += 3) if (isGroundFloor(m, t)) n++;
+  return n;
+}

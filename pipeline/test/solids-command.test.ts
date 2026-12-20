@@ -167,6 +167,7 @@ describe('solids command on a copy of the mini fixture', () => {
       'outside_vertices',
       'triangles',
       'prism_triangles',
+      'prism_triangles_no_ground',
       'vertices',
       'indices'
     ]);
@@ -202,6 +203,7 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.buildings \d+$/));
     expect(lines).toContainEqual('solids.pieces.lot_missing 0');
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.dropped \d+$/));
+    expect(lines).toContainEqual('solids.pieces.fallback.collapsed 0');
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.fallback\.open \d+$/));
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.triangles\.max_piece \d+$/));
     expect(lines.some((l) => l.startsWith('solids.triangles.prisms '))).toBe(true);

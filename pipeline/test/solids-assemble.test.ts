@@ -208,12 +208,36 @@ describe('assemblePieces', () => {
     expect(solidEdgeUse(p.mesh).open).toBe(0);
   });
 
-  it('drops a piece whose every box snaps shut, and counts it', () => {
+  it('records a piece whose every box snaps shut as collapsed, and counts it', () => {
     const speck = row('b8', 0, 'box', 'L1', { polygons: [toLngLat(rect(5.1, 5.1, 5.3, 5.2))] });
     const { pieces, dropped } = assemblePiecesCounting([...rows, speck], lots);
-    expect(pieces.map((p) => p.bid)).toEqual(['b1']);
+    expect(pieces.map((p) => p.bid)).toEqual(['b1', 'b8']);
     expect(dropped).toBe(1);
-    expect(assemblePieces([speck], lots)).toEqual([]);
+    const [p] = assemblePieces([speck], lots);
+    expect(p).toMatchObject({
+      parcelId: 'L1',
+      bid: 'b8',
+      ordinal: 0,
+      fallback: 'collapsed',
+      openEdges: 0,
+      outsideVertices: 0,
+      prismTriangles: 0,
+      prismTrianglesNoGround: 0
+    });
+    expect(p.mesh.x).toHaveLength(0);
+    expect(p.mesh.indices).toHaveLength(0);
+    expect(p.boxes.map((b) => [b.k, b.heightM, b.baseM])).toEqual([[0, 10, 0]]);
+    // the centre and tile of the boxes' own bbox: the speck snaps to a point or a sliver
+    expect(Math.abs(p.centreX - (X0 + 5))).toBeLessThanOrEqual(1);
+    expect(Math.abs(p.centreY - (Y0 + 5))).toBeLessThanOrEqual(1);
+    expect([p.tileX, p.tileY]).toEqual(gridTileOf(p.centreX, p.centreY, 15));
+  });
+
+  it("counts the piece's prisms with and without their ground floors", () => {
+    const [p] = assemblePieces(rows, lots);
+    // two boxes of 8 wall, 2 roof and 2 floor triangles; only k 0's floor is on the ground
+    expect(p.prismTriangles).toBe(24);
+    expect(p.prismTrianglesNoGround).toBe(22);
   });
 
   it('counts pieces whose parcel id names no lot', () => {
@@ -297,9 +321,9 @@ describe('assembleBuildings', () => {
     expect(solidEdgeUse(b.mesh).open).toBe(0);
   });
 
-  it('lists a building whose every piece dropped', () => {
+  it('lists a building whose every piece collapsed', () => {
     const speck = row('b8', 0, 'box', 'L1', { polygons: [toLngLat(rect(5.1, 5.1, 5.3, 5.2))] });
     const [b] = assembleBuildings([speck], assemblePieces([speck], lots));
-    expect(b).toMatchObject({ bid: 'b8', pieces: 0, piecesFallback: 0, triangles: 0 });
+    expect(b).toMatchObject({ bid: 'b8', pieces: 1, piecesFallback: 1, triangles: 0 });
   });
 });

@@ -11,7 +11,7 @@ import {
   type MeshTile,
   type MeshTileLot
 } from '../../src/lib/data/mesh-tile';
-import { prismsSolid, type GridBox } from '../../src/lib/solids/piece';
+import { groundFloorTriangles, prismsSolid, type GridBox } from '../../src/lib/solids/piece';
 import { FIXTURE_PROFILE } from '../config';
 import { openDuck, type Duck } from '../lib/duck';
 import { readLock, writeLock } from '../lib/lock';
@@ -25,7 +25,6 @@ import { MINI, openMiniDuck } from './helpers';
 import {
   MESH_TILES_PMTILES,
   formatMeshTilesDump,
-  groundFloorTriangles,
   meshTilesFromPieces,
   solidsContentProblem,
   writeMeshTiles,
@@ -100,6 +99,7 @@ function piece(
     outsideVertices: 0,
     triangles: mesh.indices.length / 3,
     prismTriangles: mesh.indices.length / 3,
+    prismTrianglesNoGround: mesh.indices.length / 3 - groundFloorTriangles(mesh),
     mesh
   };
 }
@@ -193,6 +193,26 @@ const spread = [
   piece('b5', 'L5', [box(9500, 9500)]),
   piece('b6', 'L6', [box(17000, 1000)])
 ];
+/** A piece whose every box snapped shut: its boxes kept, no mesh. */
+function collapsed(bid: string, parcelId: string | null): ArtifactPieceRow {
+  const p = piece(bid, parcelId, [box(3000, 3000, 7)]);
+  const empty = new Uint32Array(0);
+  return {
+    ...p,
+    fallback: 'collapsed',
+    triangles: 0,
+    prismTriangles: 0,
+    prismTrianglesNoGround: 0,
+    mesh: {
+      x: new Int32Array(0),
+      y: new Int32Array(0),
+      zDm: new Uint16Array(0),
+      normals: new Int8Array(0),
+      gradient: new Uint8Array(0),
+      indices: empty
+    }
+  };
+}
 const hugePiece = piece('b9', 'L9', [{ x: -40000, y: 1000, w: 80400, h: 200, heightM: 10 }]);
 
 describe('meshTilesFromPieces', () => {
@@ -297,6 +317,22 @@ describe('meshTilesFromPieces', () => {
     expect(lotOf(t, 'L2').cy).toBe(1100);
   });
 
+  it('leaves a collapsed piece out of every tile, and its lot when nothing else is on it', () => {
+    const tiles = meshTilesFromPieces([
+      threeLots[0],
+      collapsed('bx', 'L1'),
+      collapsed('by', 'L2'),
+      collapsed('bz', null)
+    ]);
+    expect(tiles.map((t) => [t.z, lotKeys(t)])).toEqual([
+      [14, ['L1']],
+      [15, ['L1']]
+    ]);
+    expect(lotOf(tiles[1], 'L1').pieces).toHaveLength(1);
+    expect(lotOf(tiles[1], 'L1').boxes).toEqual([[10, 0]]);
+    expect(meshTilesFromPieces([collapsed('by', 'L2')])).toEqual([]);
+  });
+
   it('throws on a piece outside int16 reach', () => {
     expect(() => meshTilesFromPieces([hugePiece])).toThrow(/piece b9\|L9/);
   });
@@ -315,16 +351,19 @@ describe('solidsContentProblem', () => {
       CREATE TABLE render_rows AS SELECT * FROM (VALUES
         ('b14', 0, '3512014', 20.0, 0.0, 0),
         ('b14', 1, '3512014', NULL, NULL, 0),
-        ('bpier', 0, NULL, 12.0, 0.0, NULL)
+        ('bpier', 0, NULL, 12.0, 0.0, NULL),
+        ('bspeck', 0, '3512001', 4.0, 0.0, 0)
       ) t(bid, k, parcel_id, height_m, base_m, hs)`);
     await db.run(`
       COPY (SELECT * FROM (VALUES
         ('3512014', 'b14', 0, 0,
          [{'k': 0, 'height_m': 20.0, 'base_m': 0.0, 'cx': 1, 'cy': 1},
-          {'k': 1, 'height_m': 6.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}]),
+          {'k': 1, 'height_m': 6.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}], NULL),
         (NULL, 'bpier', 0, NULL,
-         [{'k': 0, 'height_m': 12.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}])
-      ) t(parcel_id, bid, ordinal, hs, boxes))
+         [{'k': 0, 'height_m': 12.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}], NULL),
+        ('3512001', 'bspeck', 0, 0,
+         [{'k': 0, 'height_m': 4.0, 'base_m': 0.0, 'cx': 1, 'cy': 1}], 'collapsed')
+      ) t(parcel_id, bid, ordinal, hs, boxes, fallback))
       TO '${piecesFile}' (FORMAT parquet)`);
   });
   afterAll(() => {
@@ -335,7 +374,7 @@ describe('solidsContentProblem', () => {
     await db.run(`CREATE OR REPLACE TABLE render_pieces AS ${sql}`);
   };
 
-  it('passes pieces that are the render pieces, reading a missing height as 6 and base as 0', async () => {
+  it('passes pieces that are the render pieces, a collapsed one too, reading a missing height as 6 and base as 0', async () => {
     await renderPieces('SELECT * FROM render_rows');
     expect(await solidsContentProblem(db, piecesFile)).toBe(null);
   });
@@ -410,16 +449,20 @@ describe('writeMeshTiles on the mini fixture', () => {
       'solids.audit.missing': 0,
       'mesh_tiles.z14': 2,
       'mesh_tiles.z15': 2,
-      'mesh_tiles.over_cap': 0
+      'mesh_tiles.over_cap': 0,
+      'mesh_tiles.pieces.collapsed': 0,
+      'solids.pieces.fallback.collapsed': 0
     });
+    expect(result.counts['mesh_tiles.skipped']).toBeUndefined();
     // gzip bytes are live-only
     expect(result.counts['mesh_tiles.bytes']).toBeUndefined();
     expect(result.counts['mesh_tiles.max_bytes_z14']).toBeUndefined();
   });
 
   it("counts tile triangles and today's prisms both without ground floors", async () => {
-    const [artifact] = await db.all<{ triangles: number; prisms: number }>(
-      `SELECT sum(triangles)::INTEGER AS triangles, sum(prism_triangles)::INTEGER AS prisms
+    const [artifact] = await db.all<{ triangles: number; prisms: number; noGround: number }>(
+      `SELECT sum(triangles)::INTEGER AS triangles, sum(prism_triangles)::INTEGER AS prisms,
+              sum(prism_triangles_no_ground)::INTEGER AS noGround
        FROM read_parquet('${join(MINI, 'raw/building-solids/pieces.parquet')}')`
     );
     const tiles = result.counts['mesh_tiles.triangles_no_ground'];
@@ -427,6 +470,7 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(tiles).toBeGreaterThan(0);
     expect(tiles).toBeLessThan(artifact.triangles);
     expect(prisms).toBeLessThan(artifact.prisms);
+    expect(prisms).toBe(artifact.noGround);
   });
 
   it('reads back: every tile decodes, keyed lots and no ground floors', async () => {
@@ -485,6 +529,35 @@ describe('build and the building-solids lock entry', () => {
       expect(readFileSync(lockPath, 'utf8')).toContain('datasf-parcels=000000000000');
     } finally {
       rmSync(root, { recursive: true, force: true });
+      rmSync(outRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('build with --skip-tiles', () => {
+  it('writes no mesh tiles and says the step was skipped', async () => {
+    const outRoot = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-skip-out-'));
+    try {
+      const { outDir } = await build({
+        lockPath: join(MINI, 'sources.lock.json'),
+        rawDir: join(MINI, 'raw'),
+        rawByName: true,
+        outRoot,
+        derivedRoot: join(outRoot, 'derived'),
+        datasetVersion: 'fixture-0',
+        builtAt: '2026-10-10T00:00:00.000Z',
+        profile: FIXTURE_PROFILE,
+        skipTiles: true
+      });
+      const report = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {
+        counts: Record<string, number>;
+      };
+      expect(report.counts['mesh_tiles.skipped']).toBe(1);
+      expect(Object.keys(report.counts).filter((k) => /^(solids|mesh_tiles)\./.test(k))).toEqual([
+        'mesh_tiles.skipped'
+      ]);
+      expect(existsSync(join(outDir, MESH_TILES_PMTILES))).toBe(false);
+    } finally {
       rmSync(outRoot, { recursive: true, force: true });
     }
   });

@@ -47,7 +47,14 @@ import { loadRenderBoxes } from './render-boxes.js';
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 /** Buildings read and meshed at a time (an engineering batch size, not a data parameter). */
 const BATCH_BUILDINGS = 2000;
-const FALLBACKS: readonly PieceFallback[] = ['mesher', 'open', 'coverage', 'outside', 'triangles'];
+const FALLBACKS: readonly PieceFallback[] = [
+  'mesher',
+  'open',
+  'coverage',
+  'outside',
+  'triangles',
+  'collapsed'
+];
 /** The transform render_export uses: EPSG:7131 to lng/lat. */
 const LNG_LAT = (g: string) =>
   `ST_AsGeoJSON(ST_Transform(${g}, 'EPSG:7131', 'EPSG:4326', always_xy := true))`;
@@ -153,7 +160,8 @@ const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER'
   boxes: 'STRUCT(k INTEGER, height_m DOUBLE, base_m DOUBLE, cx INTEGER, cy INTEGER)[]',
   centre_x: 'INTEGER', centre_y: 'INTEGER', tile_x: 'INTEGER', tile_y: 'INTEGER',
   open_edges: 'INTEGER', outside_vertices: 'INTEGER', triangles: 'INTEGER',
-  prism_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
+  prism_triangles: 'INTEGER', prism_triangles_no_ground: 'INTEGER', vertices: 'VARCHAR',
+  indices: 'VARCHAR'}`;
 const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', pieces: 'INTEGER',
   pieces_fallback: 'INTEGER', triangles: 'INTEGER', piece_triangles: 'INTEGER',
   prism_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
@@ -184,6 +192,7 @@ function pieceRow(p: ArtifactPiece): Record<string, unknown> {
     outside_vertices: p.outsideVertices,
     triangles: solidTriangles(p.mesh),
     prism_triangles: p.prismTriangles,
+    prism_triangles_no_ground: p.prismTrianglesNoGround,
     vertices: vertices.toString('base64'),
     indices: indices.toString('base64')
   };

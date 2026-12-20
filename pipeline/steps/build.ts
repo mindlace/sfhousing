@@ -476,6 +476,9 @@ export async function build(
           fixture: fixtureMode
         })
       );
+    } else if (solidsFiles) {
+      // the invariant reads this: the tiles were skipped, the artifact is there
+      meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 } };
     }
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
