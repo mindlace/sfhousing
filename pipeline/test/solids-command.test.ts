@@ -211,7 +211,10 @@ describe('solids command on a copy of the mini fixture', () => {
       'solids.rings.simplified',
       'solids.rings.simplify_kept',
       'solids.corners.before',
-      'solids.corners.after'
+      'solids.corners.after',
+      'solids.pieces.simplify_rung.full',
+      'solids.pieces.simplify_rung.one',
+      'solids.pieces.simplify_rung.none'
     ])
       expect(lines).toContainEqual(expect.stringMatching(new RegExp(`^${key} \\d+$`)));
     const count = (key: string): number =>

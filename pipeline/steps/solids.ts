@@ -229,6 +229,9 @@ function emptyCounts(): SolidsCounts {
     'solids.rings.simplify_kept': 0,
     'solids.corners.before': 0,
     'solids.corners.after': 0,
+    'solids.pieces.simplify_rung.full': 0,
+    'solids.pieces.simplify_rung.one': 0,
+    'solids.pieces.simplify_rung.none': 0,
     'solids.triangles.pieces': 0,
     'solids.triangles.prisms': 0,
     'solids.triangles.max_piece': 0
@@ -285,6 +288,8 @@ async function writeSolidRows(
       counts['solids.rings.simplify_kept'] += assembled.simplifyKept;
       counts['solids.corners.before'] += assembled.cornersBefore;
       counts['solids.corners.after'] += assembled.cornersAfter;
+      for (const [rung, n] of Object.entries(assembled.rungs))
+        counts[`solids.pieces.simplify_rung.${rung}`] += n;
       holed = [...holed, ...assembled.repairedHoled].sort(byHole).slice(0, HOLED_SHOWN);
       counts['solids.pieces.lot_missing'] += lotMissing;
       for (const p of pieces) {

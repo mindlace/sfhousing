@@ -20,6 +20,7 @@ import {
   ringCrossesItself,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
+import { simplifyPiece } from '../lib/solids/simplify.js';
 import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/blob.js';
 
 type Pt = [number, number];
@@ -768,19 +769,124 @@ describe('simplified outlines', () => {
     };
     expect(solidTriangles(p.mesh)).toBe(solidTriangles(prismsSolid([original])));
   });
+});
 
-  it('checks coverage against the boxes as they were', () => {
-    // a mesh of the simplified triangle covers half the 2 × 2 square: under 0.98 of the box
-    const square: Pt[] = [
-      [0, 0],
-      [2, 0],
-      [2, 2],
-      [0, 2]
-    ];
-    const tiny = row('b21', 0, 'base', 'L1', {
-      polygons: [toLngLat([[...square, square[0]].map(([x, y]): Pt => [X0 + x, Y0 + y])])]
+/** A ring from (x0, y0): a staircase of `treads` treads `tread` steps long, then (0, y1), (0, 0). */
+function stairRing(x0: number, treads: number, tread: number): Pt[] {
+  const ring: Pt[] = [[x0, 0]];
+  for (let i = 0; i < treads; i++)
+    ring.push([x0 + (i + 1) * tread, i * tread], [x0 + (i + 1) * tread, (i + 1) * tread]);
+  ring.push([0, treads * tread]);
+  if (x0 > 0) ring.push([0, 0]);
+  return ring;
+}
+
+const ringRow = (bid: string, ring: Pt[]): RenderPieceRow =>
+  row(bid, 0, 'base', 'L1', {
+    polygons: [toLngLat([[...ring, ring[0]].map(([x, y]): Pt => [X0 + x, Y0 + y])])]
+  });
+
+const sameMesh = (a: SolidMesh, b: SolidMesh): boolean =>
+  (['x', 'y', 'zDm', 'normals', 'gradient', 'indices'] as const).every(
+    (k) => a[k].length === b[k].length && a[k].every((v, i) => v === b[k][i])
+  );
+
+describe('the coverage ladder', () => {
+  it('meshes at one step a piece that loses too much at the full steps', MESH_TEST, () => {
+    // 30 two-step treads: the straight edge takes 60 of 1,860 square steps; at 1 step none go
+    const ring = stairRing(0, 30, 2);
+    const counted = assemblePiecesCounting([ringRow('b30', ring)], lots);
+    const [p] = counted.pieces;
+    expect(p.fallback).toBeNull();
+    expect(counted.rungs).toEqual({ full: 0, one: 1, none: 0 });
+    expect(solidEdgeUse(p.mesh).open).toBe(0);
+    const grid: GridBox = {
+      rings: [ring.map(([x, y]): Pt => [X0 + x, Y0 + y])],
+      baseM: 0,
+      heightM: 10
+    };
+    expect(pieceCheck(p.mesh, [grid], null)).toBeNull();
+  });
+
+  it('meshes unsimplified a piece that loses too much at one step too', MESH_TEST, () => {
+    // 20 one-step treads: their straight edge takes 10 of 210 square steps at 2 steps and at 1
+    const r = ringRow('b31', stairRing(0, 20, 1));
+    const counted = assemblePiecesCounting([r], lots);
+    expect(counted.pieces[0].fallback).toBeNull();
+    expect(counted.rungs).toEqual({ full: 0, one: 0, none: 1 });
+    const [plain] = assemblePieces([r], lots, pieceSolid, 0);
+    expect(sameMesh(counted.pieces[0].mesh, plain.mesh)).toBe(true);
+  });
+
+  it('falls back to the prisms for coverage when every rung fails it', () => {
+    const calls: number[] = [];
+    const short = (boxes: readonly GridBox[]): SolidMesh => {
+      calls.push(boxes.length);
+      return halfCoverage;
+    };
+    const counted = assemblePiecesCounting([row('b1', 0, 'base', 'L1')], lots, short);
+    expect(calls).toHaveLength(3);
+    expect(counted.pieces[0].fallback).toBe('coverage');
+    expect(counted.rungs).toEqual({ full: 0, one: 0, none: 0 });
+    expect(solidTriangles(counted.pieces[0].mesh)).toBe(counted.pieces[0].prismTriangles);
+  });
+
+  it('goes on past a rung that fails another way, and gives the last reason', () => {
+    const meshes = [halfCoverage, openMesh, openMesh];
+    let call = 0;
+    const counted = assemblePiecesCounting(
+      [row('b1', 0, 'base', 'L1')],
+      lots,
+      () => meshes[call++]
+    );
+    expect(call).toBe(3);
+    expect(counted.pieces[0].fallback).toBe('open');
+  });
+
+  it('starts no ladder for another reason at the full steps', () => {
+    let call = 0;
+    const [p] = assemblePieces([row('b1', 0, 'base', 'L1')], lots, () => {
+      call++;
+      return openMesh;
     });
-    const [p] = assemblePieces([tiny], lots);
-    expect(p.fallback).toBe('coverage');
+    expect(call).toBe(1);
+    expect(p.fallback).toBe('open');
+  });
+
+  it('runs one step, then none, at simplifySteps 1, and no ladder at 0', () => {
+    for (const [steps, calls] of [
+      [1, 2],
+      [0, 1]
+    ]) {
+      let call = 0;
+      assemblePiecesCounting(
+        [row('b1', 0, 'base', 'L1')],
+        lots,
+        () => (call++, halfCoverage),
+        steps
+      );
+      expect(call).toBe(calls);
+    }
+  });
+
+  it('leaves a piece that passes at the full steps as it was', MESH_TEST, () => {
+    let call = 0;
+    const counted = assemblePiecesCounting([ringRow('b32', STAIRS)], lots, (boxes) => {
+      call++;
+      return pieceSolid(boxes);
+    });
+    expect(call).toBe(1);
+    expect(counted.rungs).toEqual({ full: 1, one: 0, none: 0 });
+    const grid: GridBox[] = [
+      { rings: [STAIRS.map(([x, y]): Pt => [X0 + x, Y0 + y])], baseM: 0, heightM: 10 }
+    ];
+    const simple = simplifyPiece(grid, { steps: 2, lot: null, insideSteps: 1 });
+    expect(sameMesh(counted.pieces[0].mesh, pieceSolid(simple.boxes))).toBe(true);
+  });
+
+  it('counts the corners of the rings meshed', MESH_TEST, () => {
+    const ring = stairRing(0, 20, 1);
+    const counted = assemblePiecesCounting([ringRow('b31', ring)], lots);
+    expect(counted.cornersAfter).toBe(ring.length);
   });
 });

@@ -18,7 +18,7 @@ import { ringArea, ringOps, type Ring, type RingOps } from '../../../src/lib/sol
 import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
 import { SOLIDS } from '../../solids-config.js';
 import { distanceToEdges, insideLot } from './lot';
-import { simplifyPiece } from './simplify';
+import { simplifyPiece, type SimplifiedPiece } from './simplify';
 
 type Pt = [number, number];
 
@@ -504,6 +504,54 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
   return groups;
 }
 
+/** The rung of the coverage ladder a piece kept its mesh at. */
+export type Rung = 'full' | 'one' | 'none';
+
+/** The ladder's steps after `simplifySteps`: 1, then 0, each only when below the step before. */
+const ladderSteps = (simplifySteps: number): [Rung, number][] => [
+  ['full', simplifySteps],
+  ...(simplifySteps > 1 ? [['one', 1] as [Rung, number]] : []),
+  ...(simplifySteps > 0 ? [['none', 0] as [Rung, number]] : [])
+];
+
+/**
+ * The piece's mesh from its boxes simplified at `simplifySteps`, checked (`pieceCheck`, coverage
+ * against the boxes as they were). A mesh that fails coverage there is made again at 1 step, then
+ * from the boxes as they are; once on the ladder a rung failing any check goes on to the next. The
+ * first mesh to pass is kept with its rung; when none does, the reason of the last rung tried. A
+ * first rung failing another way than coverage is not retried. `simple` is the last rung's
+ * simplification, the rings meshed.
+ */
+function meshLadder(
+  grid: readonly GridBox[],
+  lot: Pt[][][] | null,
+  mesher: Mesher,
+  simplifySteps: number
+): {
+  mesh: SolidMesh | null;
+  fallback: PieceFallback | null;
+  rung: Rung | null;
+  simple: SimplifiedPiece;
+} {
+  let last: { mesh: SolidMesh | null; fallback: PieceFallback | null; simple: SimplifiedPiece };
+  for (const [rung, steps] of ladderSteps(simplifySteps)) {
+    const simple = simplifyPiece(grid, { steps, lot, insideSteps: SOLIDS.insideSteps });
+    let mesh: SolidMesh | null = null;
+    let fallback: PieceFallback | null = null;
+    try {
+      mesh = mesher(simple.boxes);
+    } catch (error) {
+      if (!(error instanceof MeshWeldError)) throw error;
+      fallback = 'mesher';
+    }
+    if (mesh) fallback = pieceCheck(mesh, grid, lot);
+    if (!fallback) return { mesh, fallback, rung, simple };
+    last = { mesh, fallback, simple };
+    if (rung === 'full' && fallback !== 'coverage') break;
+  }
+  return { ...last!, rung: null };
+}
+
 /** A repaired polygon that gained a hole: its building, lot and largest hole in square steps. */
 export interface HoledRepair {
   bid: string;
@@ -521,7 +569,8 @@ export interface HoledRepair {
  * a hole. The mesher is given the piece's boxes simplified at `simplifySteps` (`simplifyPiece`);
  * the checks' coverage and a fallback's prisms are the boxes as they were. `ringsSimplified`,
  * `cornersBefore`, `cornersAfter` and `simplifyKept` (chains left as they were) sum
- * `simplifyPiece`'s counts over every piece with a box.
+ * `simplifyPiece`'s counts over every piece with a box, from the last rung meshed (`meshLadder`);
+ * `rungs` counts the pieces that kept a mesh at each rung.
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
@@ -540,6 +589,7 @@ export function assemblePiecesCounting(
   cornersBefore: number;
   cornersAfter: number;
   simplifyKept: number;
+  rungs: Record<Rung, number>;
 } {
   const parts = partsBuildings(rows);
   const pieces: ArtifactPiece[] = [];
@@ -553,6 +603,7 @@ export function assemblePiecesCounting(
   let cornersBefore = 0;
   let cornersAfter = 0;
   let simplifyKept = 0;
+  const rungs: Record<Rung, number> = { full: 0, one: 0, none: 0 };
   for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
@@ -569,22 +620,14 @@ export function assemblePiecesCounting(
     let mesh: SolidMesh | null = null;
     let fallback: PieceFallback | null = null;
     if (grid.length > 0) {
-      const simple = simplifyPiece(grid, {
-        steps: simplifySteps,
-        lot,
-        insideSteps: SOLIDS.insideSteps
-      });
-      ringsSimplified += simple.ringsSimplified;
-      cornersBefore += simple.cornersBefore;
-      cornersAfter += simple.cornersAfter;
-      simplifyKept += simple.chainsKept;
-      try {
-        mesh = mesher(simple.boxes);
-      } catch (error) {
-        if (!(error instanceof MeshWeldError)) throw error;
-        fallback = 'mesher';
-      }
-      if (mesh) fallback = pieceCheck(mesh, grid, lot);
+      const ladder = meshLadder(grid, lot, mesher, simplifySteps);
+      ringsSimplified += ladder.simple.ringsSimplified;
+      cornersBefore += ladder.simple.cornersBefore;
+      cornersAfter += ladder.simple.cornersAfter;
+      simplifyKept += ladder.simple.chainsKept;
+      if (ladder.rung) rungs[ladder.rung]++;
+      mesh = ladder.mesh;
+      fallback = ladder.fallback;
       if (fallback) mesh = prisms;
     }
     const centre = mesh ? meshCentre(mesh) : null;
@@ -633,7 +676,8 @@ export function assemblePiecesCounting(
     ringsSimplified,
     cornersBefore,
     cornersAfter,
-    simplifyKept
+    simplifyKept,
+    rungs
   };
 }
 
@@ -641,9 +685,10 @@ export function assemblePiecesCounting(
 export function assemblePieces(
   rows: RenderPieceRow[],
   lots: ReadonlyMap<string, Pt[][][]>,
-  mesher: Mesher = pieceSolid
+  mesher: Mesher = pieceSolid,
+  simplifySteps: number = SOLIDS.simplifySteps
 ): ArtifactPiece[] {
-  return assemblePiecesCounting(rows, lots, mesher).pieces;
+  return assemblePiecesCounting(rows, lots, mesher, simplifySteps).pieces;
 }
 
 /**
