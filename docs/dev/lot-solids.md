@@ -16,7 +16,7 @@ This stage draws the same shapes as today. Each piece is the union of its boxes,
 
 **Method.** `parts` when the building has any box with `src` `part`, else `prisms`. It labels the piece and the count; the same mesher runs on both, and every piece is meshed from the boxes of its (building, lot).
 
-**Pieces.** The render pieces (`render_pieces`, [pipeline.md](pipeline.md) "Building boxes in build") are grouped by (building, lot id); the group's boxes, in `k` order, are one piece. Box corners are rounded to whole grid steps (`snapRing`); a ring that collapses to under three corners or no area is dropped, and so is a box with none left. A piece with no box left, or whose mesh has no triangle, is kept as a row with an empty mesh and `fallback` `collapsed`; nothing draws it.
+**Pieces.** The render pieces (`render_pieces`, [pipeline.md](pipeline.md) "Building boxes in build") are grouped by (building, lot id); the group's boxes, in `k` order, are one piece. Box corners are rounded to whole grid steps (`snapRing`), and the rounded ring loses its repeated corners and its fold-backs (a corner where the ring runs straight back over itself, around the closing edge too, until none is left: no area goes, and clipper's union can run without end on one; `solids.rings.cleaned` counts the rings); a ring that collapses to under three corners or no area is dropped, and so is a box with none left. A piece with no box left, or whose mesh has no triangle, is kept as a row with an empty mesh and `fallback` `collapsed`; nothing draws it.
 
 ## The mesher
 
@@ -93,7 +93,7 @@ A part: a 20-byte header (uint32 lot count, vertex count, index count, lot table
 `solids` prints one line a count, in key order, then `building-solids <bytes> B (<file> <bytes>, …), <seconds> s` and `wrote the building-solids entry of <lock>`:
 
 - `solids.buildings`, `solids.buildings.prisms`, `solids.buildings.parts`
-- `solids.pieces`, `solids.pieces.dropped` (the collapsed ones), `solids.pieces.lot_missing` (non-zero stops the command)
+- `solids.pieces`, `solids.pieces.dropped` (the collapsed ones), `solids.pieces.lot_missing` (non-zero stops the command), `solids.rings.cleaned` (rings a fold-back was taken off)
 - `solids.pieces.fallback.<reason>` for each of `PIECE_FALLBACKS`
 - `solids.triangles.pieces` (what the pieces keep), `solids.triangles.prisms` (the prisms of the same boxes), `solids.triangles.max_piece`
 

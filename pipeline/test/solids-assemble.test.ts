@@ -13,6 +13,7 @@ import {
   assembleBuildings,
   assemblePieces,
   assemblePiecesCounting,
+  cleanRing,
   pieceCheck,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
@@ -325,5 +326,174 @@ describe('assembleBuildings', () => {
     const speck = row('b8', 0, 'box', 'L1', { polygons: [toLngLat(rect(5.1, 5.1, 5.3, 5.2))] });
     const [b] = assembleBuildings([speck], assemblePieces([speck], lots));
     expect(b).toMatchObject({ bid: 'b8', pieces: 1, piecesFallback: 1, triangles: 0 });
+  });
+});
+
+/** Shoelace area of a ring of grid steps (no closing repeat); CCW positive with y up. */
+const shoelace = (ring: Pt[]): number =>
+  ring.reduce((s, [x, y], i) => {
+    const [nx, ny] = ring[(i + 1) % ring.length];
+    return s + x * ny - nx * y;
+  }, 0) / 2;
+
+/** A corner where the ring turns straight back on itself (cyclic, the closing edge too). */
+const hasFoldBack = (ring: Pt[]): boolean =>
+  ring.some((b, i) => {
+    const a = ring[(i + ring.length - 1) % ring.length];
+    const c = ring[(i + 1) % ring.length];
+    const [ux, uy, vx, vy] = [b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]];
+    return ux * vy - uy * vx === 0 && ux * vx + uy * vy < 0;
+  });
+
+/** The live ring that hung clipper's union (local grid steps): a 2 × 1 rectangle and a spike. */
+const FOLDED: Pt[] = [
+  [76, 6],
+  [76, 7],
+  [75, 7],
+  [74, 7],
+  [74, 6],
+  [73, 6],
+  [72, 6]
+];
+
+describe('cleanRing', () => {
+  it('takes the spike off the ring that hung clipper, keeping straight-through corners', () => {
+    const cleaned = cleanRing(FOLDED);
+    expect(cleaned).toEqual([
+      [76, 6],
+      [76, 7],
+      [75, 7],
+      [74, 7],
+      [74, 6]
+    ]);
+    expect(shoelace(cleaned)).toBe(shoelace(FOLDED));
+    expect(hasFoldBack(cleaned)).toBe(false);
+  });
+
+  it('takes a spike off the closing edge', () => {
+    const ring: Pt[] = [
+      [5, 0],
+      [0, 0],
+      [0, 3],
+      [4, 3],
+      [4, 0],
+      [8, 0]
+    ];
+    expect(cleanRing(ring)).toEqual([
+      [0, 0],
+      [0, 3],
+      [4, 3],
+      [4, 0]
+    ]);
+  });
+
+  it('takes off a spike on a spike', () => {
+    const ring: Pt[] = [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [4, 7],
+      [3, 7],
+      [5, 7],
+      [4, 7],
+      [4, 9],
+      [4, 4],
+      [0, 4]
+    ];
+    expect(cleanRing(ring)).toEqual([
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [0, 4]
+    ]);
+  });
+
+  it('takes a spike off a hole as off an outer', () => {
+    const hole: Pt[] = [
+      [2, 2],
+      [2, 4],
+      [2, 6],
+      [2, 4],
+      [4, 4],
+      [4, 2]
+    ];
+    expect(cleanRing(hole)).toEqual([
+      [2, 2],
+      [2, 4],
+      [4, 4],
+      [4, 2]
+    ]);
+  });
+
+  it('leaves under three corners of a ring that is only a spike', () => {
+    expect(
+      cleanRing([
+        [0, 0],
+        [5, 0],
+        [9, 0],
+        [5, 0]
+      ]).length
+    ).toBeLessThan(3);
+  });
+
+  it('leaves a clean ring as it is', () => {
+    const ring: Pt[] = [
+      [0, 0],
+      [10, 0],
+      [10, 5],
+      [5, 5],
+      [5, 8],
+      [0, 8]
+    ];
+    expect(cleanRing(ring)).toEqual(ring);
+  });
+
+  it('leaves no fold-back and the same area on seeded random rings with spikes put in', () => {
+    let seed = 20261219;
+    const next = (n: number): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    for (let t = 0; t < 300; t++) {
+      // a star-shaped ring: corners at rising angles, integer radii
+      const n = 3 + next(10);
+      const ring: Pt[] = [];
+      for (let i = 0; i < n; i++) {
+        const angle = (2 * Math.PI * (i + next(100) / 200)) / n;
+        const radius = 20 + next(60);
+        ring.push([Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))]);
+      }
+      const area = shoelace(ring);
+      const spiked: Pt[] = [];
+      for (const p of ring) {
+        spiked.push(p);
+        if (next(3) === 0) {
+          // out and straight back along an integer direction, sometimes two deep
+          const [dx, dy] = [next(7) - 3, next(7) - 3];
+          if (dx === 0 && dy === 0) continue;
+          const len = 1 + next(4);
+          spiked.push([p[0] + dx * len, p[1] + dy * len]);
+          if (next(2) === 0) spiked.push([p[0] + dx * (len + 2), p[1] + dy * (len + 2)]);
+          spiked.push([p[0] + dx * len, p[1] + dy * len], p);
+        }
+      }
+      const cleaned = cleanRing(spiked);
+      expect(hasFoldBack(cleaned), JSON.stringify(spiked)).toBe(false);
+      expect(shoelace(cleaned), JSON.stringify(spiked)).toBe(area);
+    }
+  });
+});
+
+describe('a box with a fold-back', () => {
+  it('assembles from the cleaned ring, passes every check and counts the ring cleaned', () => {
+    const folded = [...FOLDED, FOLDED[0]].map(([x, y]): Pt => [X0 + x, Y0 + y]);
+    const spiky = row('b9', 0, 'base', null, {
+      polygons: [toLngLat(rect(0, 0, 40, 30)), toLngLat([folded])]
+    });
+    const { pieces, ringsCleaned } = assemblePiecesCounting([spiky], lots);
+    expect(ringsCleaned).toBe(1);
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0].fallback).toBeNull();
+    expect(solidEdgeUse(pieces[0].mesh).open).toBe(0);
   });
 });

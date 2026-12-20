@@ -203,6 +203,7 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces \d+$/));
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.buildings \d+$/));
     expect(lines).toContainEqual('solids.pieces.lot_missing 0');
+    expect(lines).toContainEqual(expect.stringMatching(/^solids\.rings\.cleaned \d+$/));
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.dropped \d+$/));
     expect(lines).toContainEqual('solids.pieces.fallback.collapsed 0');
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.fallback\.open \d+$/));

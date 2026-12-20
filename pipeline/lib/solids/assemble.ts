@@ -97,37 +97,89 @@ const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 
 const compareParcel = (a: string | null, b: string | null): number =>
   a === b ? 0 : a === null ? 1 : b === null ? -1 : compareText(a, b);
 
-/** A ring on the grid: corners rounded, consecutive repeats (the closing one too) dropped. */
-function snapRing(ring: Pt[]): Pt[] {
+const samePoint = (a: Pt, b: Pt): boolean => a[0] === b[0] && a[1] === b[1];
+
+/** B a fold-back: A, B, C on one line and B → C running back over A → B. */
+function foldsBack(a: Pt, b: Pt, c: Pt): boolean {
+  const [ux, uy, vx, vy] = [b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]];
+  return ux * vy - uy * vx === 0 && ux * vx + uy * vy < 0;
+}
+
+/**
+ * A ring of grid steps with its consecutive repeats and fold-backs (zero-width spikes) taken off,
+ * over and over and around the closing edge, and the count of fold-backs taken. A spike has no
+ * area, so the ring's signed area is unchanged; clipper's union can run without end on one.
+ */
+function cleanRingCounting(ring: readonly Pt[]): { ring: Pt[]; foldBacks: number } {
   const out: Pt[] = [];
-  for (const [lng, lat] of ring) {
-    const [gx, gy] = lngLatToGrid(lng, lat);
-    const p: Pt = [Math.round(gx), Math.round(gy)];
-    const last = out[out.length - 1];
-    if (!last || last[0] !== p[0] || last[1] !== p[1]) out.push(p);
+  let foldBacks = 0;
+  const settleEnd = (): void => {
+    for (;;) {
+      const n = out.length;
+      if (n >= 2 && samePoint(out[n - 2], out[n - 1])) out.pop();
+      else if (n >= 3 && foldsBack(out[n - 3], out[n - 2], out[n - 1])) {
+        out.splice(n - 2, 1);
+        foldBacks++;
+      } else return;
+    }
+  };
+  for (const p of ring) {
+    out.push(p);
+    settleEnd();
   }
-  while (
-    out.length > 1 &&
-    out[0][0] === out[out.length - 1][0] &&
-    out[0][1] === out[out.length - 1][1]
-  )
-    out.pop();
-  return out;
+  // around the closing edge: the last corner, then the first, until neither changes
+  for (;;) {
+    const n = out.length;
+    if (n >= 2 && samePoint(out[0], out[n - 1])) out.pop();
+    else if (n >= 3 && foldsBack(out[n - 2], out[n - 1], out[0])) {
+      out.pop();
+      foldBacks++;
+    } else if (n >= 3 && foldsBack(out[n - 1], out[0], out[1])) {
+      out.shift();
+      foldBacks++;
+    } else break;
+  }
+  return { ring: out, foldBacks };
+}
+
+/** `cleanRingCounting`'s ring. */
+export const cleanRing = (ring: readonly Pt[]): Pt[] => cleanRingCounting(ring).ring;
+
+/**
+ * A ring on the grid: corners rounded, then cleaned (`cleanRingCounting`); `cleaned` when a
+ * fold-back was taken off.
+ */
+function snapRing(ring: Pt[]): { ring: Pt[]; cleaned: boolean } {
+  const rounded = ring.map(([lng, lat]): Pt => {
+    const [gx, gy] = lngLatToGrid(lng, lat);
+    return [Math.round(gx), Math.round(gy)];
+  });
+  const { ring: out, foldBacks } = cleanRingCounting(rounded);
+  return { ring: out, cleaned: foldBacks > 0 };
 }
 
 type Bbox = [number, number, number, number];
 
 /**
  * A row on the grid: its box for the lot table, its meshable polygons (collapsed ones gone) and
- * the bbox of its snapped corners (Infinity with none).
+ * the bbox of its snapped corners (Infinity with none), and how many of its rings were cleaned of a
+ * fold-back.
  */
-function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[]; bbox: Bbox } {
+function snapRow(row: RenderPieceRow): {
+  box: PieceBox;
+  grid: GridBox[];
+  bbox: Bbox;
+  cleaned: number;
+} {
   const baseM = row.baseM ?? 0;
   const heightM = row.heightM ?? DEFAULT_HEIGHT_M;
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
   const grid: GridBox[] = [];
+  let cleaned = 0;
   for (const polygon of row.polygons) {
-    const rings = polygon.map(snapRing);
+    const snapped = polygon.map(snapRing);
+    cleaned += snapped.filter((s) => s.cleaned).length;
+    const rings = snapped.map((s) => s.ring);
     for (const ring of rings)
       for (const [x, y] of ring) {
         if (x < minX) minX = x;
@@ -145,7 +197,7 @@ function snapRow(row: RenderPieceRow): { box: PieceBox; grid: GridBox[]; bbox: B
     cx: minX === Infinity ? 0 : Math.floor((minX + maxX) / 2),
     cy: minY === Infinity ? 0 : Math.floor((minY + maxY) / 2)
   };
-  return { box, grid, bbox: [minX, minY, maxX, maxY] };
+  return { box, grid, bbox: [minX, minY, maxX, maxY], cleaned };
 }
 
 /** A box `pieceSolid` draws: its top above its base in the layer's decimetres. */
@@ -345,21 +397,23 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
  * One piece a (building, parcel id), ordinal 0, ordered by parcel id (no lot last), bid and
  * ordinal; `dropped` counts the pieces with nothing to draw because every box snapped shut (kept
  * as `collapsed` rows with no mesh), `lotMissing` the other pieces whose parcel id names no lot in
- * `lots` (drawn with no lot check).
+ * `lots` (drawn with no lot check), `ringsCleaned` the rings a fold-back was taken off.
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
   lots: ReadonlyMap<string, Pt[][][]>,
   mesher: Mesher = pieceSolid
-): { pieces: ArtifactPiece[]; dropped: number; lotMissing: number } {
+): { pieces: ArtifactPiece[]; dropped: number; lotMissing: number; ringsCleaned: number } {
   const parts = partsBuildings(rows);
   const pieces: ArtifactPiece[] = [];
   let dropped = 0;
   let lotMissing = 0;
+  let ringsCleaned = 0;
   for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
     const snapped = ordered.map(snapRow);
+    ringsCleaned += snapped.reduce((sum, s) => sum + s.cleaned, 0);
     const grid = snapped.flatMap((s) => s.grid);
     const lot = first.parcelId === null ? null : (lots.get(first.parcelId) ?? null);
     const prisms = prismsSolid(grid);
@@ -410,7 +464,7 @@ export function assemblePiecesCounting(
     (a, b) =>
       compareParcel(a.parcelId, b.parcelId) || compareText(a.bid, b.bid) || a.ordinal - b.ordinal
   );
-  return { pieces, dropped, lotMissing };
+  return { pieces, dropped, lotMissing, ringsCleaned };
 }
 
 /** `assemblePiecesCounting` without the count. */

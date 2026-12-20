@@ -218,6 +218,7 @@ function emptyCounts(): SolidsCounts {
     'solids.pieces': 0,
     'solids.pieces.dropped': 0,
     'solids.pieces.lot_missing': 0,
+    'solids.rings.cleaned': 0,
     'solids.triangles.pieces': 0,
     'solids.triangles.prisms': 0,
     'solids.triangles.max_piece': 0
@@ -246,8 +247,12 @@ async function writeSolidRows(
       const batch = bids.slice(at, at + BATCH_BUILDINGS);
       const [first, last] = [batch[0], batch[batch.length - 1]];
       const rows = await renderRows(db, first, last);
-      const { pieces, dropped, lotMissing } = assemble(rows, await lotsOf(db, first, last));
+      const { pieces, dropped, lotMissing, ringsCleaned } = assemble(
+        rows,
+        await lotsOf(db, first, last)
+      );
       counts['solids.pieces.dropped'] += dropped;
+      counts['solids.rings.cleaned'] += ringsCleaned;
       counts['solids.pieces.lot_missing'] += lotMissing;
       for (const p of pieces) {
         const triangles = solidTriangles(p.mesh);
