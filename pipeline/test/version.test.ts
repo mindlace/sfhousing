@@ -5,6 +5,7 @@ import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { TOOL_VERSIONS } from '../config';
 import {
   BOXES_CODE_PATHS,
+  SOLIDS_CODE_PATHS,
   boxesCodeHash,
   codePathsDirty,
   codeTreeHash,
@@ -184,6 +185,20 @@ describe('treeHash refactor', () => {
         '33c7af423bbd34db2bd634dbdc009ffe7e642a922904ccaba46f44f58f2f53f2' +
         'e22445c7c5ef7b19b64996dfd7c78b39a0f9436fb265185ae056d4f7b93f51a2'
     );
+  });
+});
+
+describe('solidsCodeHash', () => {
+  it('covers the solids step, its builders, the render boxes load and 76 and the tile codec', () => {
+    expect(SOLIDS_CODE_PATHS).toEqual([
+      'pipeline/steps/solids.ts',
+      'pipeline/lib/solids',
+      'pipeline/solids-config.ts',
+      'pipeline/steps/render-boxes.ts',
+      'pipeline/sql/76_render_boxes.sql',
+      'src/lib/solids',
+      'src/lib/data/mesh-tile.ts'
+    ]);
   });
 });
 

@@ -98,13 +98,14 @@ export const BOXES_CODE_PATHS = [
 
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
- * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the SQL
- * that renders the boxes and the mesh tile codec.
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the load
+ * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76) and the mesh tile codec.
  */
 export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
   'pipeline/lib/solids',
   'pipeline/solids-config.ts',
+  'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
   'src/lib/solids',
   'src/lib/data/mesh-tile.ts'
