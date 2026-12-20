@@ -16,7 +16,7 @@ This stage draws the same shapes as today. Each piece is the union of its boxes,
 
 **Method.** `parts` when the building has any box with `src` `part`, else `prisms`. It labels the piece and the count; the same mesher runs on both, and every piece is meshed from the boxes of its (building, lot).
 
-**Pieces.** The render pieces (`render_pieces`, [pipeline.md](pipeline.md) "Building boxes in build") are grouped by (building, lot id); the group's boxes, in `k` order, are one piece. Box corners are rounded to whole grid steps (`snapRing`), and the rounded ring loses its repeated corners and its fold-backs (a corner where the ring runs straight back over itself, around the closing edge too, until none is left: no area goes, and clipper's union can run without end on one; `solids.rings.cleaned` counts the rings); a ring that collapses to under three corners or no area is dropped, and so is a box with none left. A piece with no box left, or whose mesh has no triangle, is kept as a row with an empty mesh and `fallback` `collapsed`; nothing draws it.
+**Pieces.** The render pieces (`render_pieces`, [pipeline.md](pipeline.md) "Building boxes in build") are grouped by (building, lot id); the group's boxes, in `k` order, are one piece. Box corners are rounded to whole grid steps (`snapRing`), and the rounded ring loses its repeated corners and its fold-backs (a corner where the ring runs straight back over itself, around the closing edge too, until none is left: no area goes, and clipper's union can run without end on one; `solids.rings.cleaned` counts the rings). A cleaned ring that crosses itself (two edges passing through each other, as rounding a sliver's corners can make a bow-tie) is found in whole-number arithmetic and only then given to clipper, which makes the polygon's even-odd region at whole steps (`repairCrossedPolygon`): the box holds the simple polygons that come out, parts of no area gone, and `solids.rings.repaired` counts the rings; a repair that leaves nothing (two lobes under a step across) keeps the polygon as it was. A ring that collapses to under three corners or no area is dropped, and so is a box with none left. A piece with no box left, or whose mesh has no triangle, is kept as a row with an empty mesh and `fallback` `collapsed`; nothing draws it.
 
 ## The mesher
 
@@ -24,9 +24,14 @@ This stage draws the same shapes as today. Each piece is the union of its boxes,
 
 The mesher does not work on whole grid steps. It works at hundredths of a step (`GRID_UNITS.precision` 2), where the points clipper adds at crossing edges lie on both edges to the tolerance, retries with a larger tolerance when a pass leaves open edges (`retrySteps` 1, 2, 4, 8, stopping under half a step), and snaps the closed mesh to whole steps at the end (`snapDecimals` 0): the same corner to the same step, so shared edges stay shared, and a triangle that collapses goes. Made on whole steps from the start, a crossing is truncated up to a step off its edges and the slabs' walls and faces round their crossings apart.
 
+Two `GRID_UNITS` settings keep the triangles down; `METRE_UNITS` has both off, so the judge's meshes are as they were:
+
+- `mergeWallRuns`: a wall edge (its rounded corners, one way round) that recurs in slabs one on another is one quad from the first slab's bottom to the last one's top, so a wall is cut only where its own outline changes, not wherever any box of the piece starts or stops. Its gradient range is that run; a wall that is one box's is today's value exactly. The weld then splits a wall where another face has a corner on its edge, as before.
+- `collinearTolerance` (a millionth of a step): a slab corner on the straight line between its neighbours (clipper's union keeps such pass-through corners) is dropped before the walls and faces are made. The outline does not change. A mesh this leaves open is made again keeping them, and that one kept when it has fewer gaps: two rings touching at a corner that rounds off the straight edge above can open a gap of one step.
+
 It is not exact. The mesher does not close every arrangement of rotated, overlapping boxes. A piece that stays open after the retries (`solidEdgeUse(mesh).open > 0`) falls back to that lot's prisms.
 
-**Prisms** (`prismsSolid`): each box alone, as the client's extrusion draws it (walls, an earcut roof) plus an earcut floor, so it is closed on its own. A prisms piece is today's drawing, with floors.
+**Prisms** (`prismsSolid`): each box alone, as the client's extrusion draws it (walls, an earcut roof) plus an earcut floor. A prisms piece is today's drawing, with floors. Its own prisms need not be closed (a dense staircase ring's earcut faces can miss its walls) nor under the triangle cap: those checks are what send a piece to its prisms.
 
 ## The clip and the checks
 
@@ -37,7 +42,7 @@ A piece is its mesher's solid only if it passes, in this order (`pieceCheck`, `p
 3. `outside`: no plan corner more than `SOLIDS.insideSteps` (1) outside its lot. A piece on no lot has no check.
 4. `triangles`: at most `SOLIDS.pieceTriangleCap` (16,384).
 
-The reasons a piece is not its mesher's solid are one exported list, `PIECE_FALLBACKS`: `mesher` (it threw `MeshWeldError`), `open`, `coverage`, `outside`, `triangles` and `collapsed`. The first four draw the prisms of the same boxes; `collapsed` draws nothing and is left out of the tiles. The prisms are not checked again for the reason that sent the piece to them; `open_edges` and `outside_vertices` record what the kept mesh has, and V43 requires none (see Counts).
+The reasons a piece is not its mesher's solid are one exported list, `PIECE_FALLBACKS`: `mesher` (it threw `MeshWeldError`), `open`, `coverage`, `outside`, `triangles` and `collapsed`. The first four draw the prisms of the same boxes; `collapsed` draws nothing and is left out of the tiles. The prisms are not checked again for the reason that sent the piece to them; `open_edges` and `outside_vertices` record what the kept mesh has; V43 requires a piece that kept its mesh to be closed and under the cap, and quotes the fallback pieces whose prisms are not (see Counts).
 
 A piece naming a lot the parcel read lacks (`solids.pieces.lot_missing`) stops the command: nothing is written and the exit code is 1.
 
@@ -93,20 +98,20 @@ A part: a 20-byte header (uint32 lot count, vertex count, index count, lot table
 `solids` prints one line a count, in key order, then `building-solids <bytes> B (<file> <bytes>, …), <seconds> s` and `wrote the building-solids entry of <lock>`:
 
 - `solids.buildings`, `solids.buildings.prisms`, `solids.buildings.parts`
-- `solids.pieces`, `solids.pieces.dropped` (the collapsed ones), `solids.pieces.lot_missing` (non-zero stops the command), `solids.rings.cleaned` (rings a fold-back was taken off)
+- `solids.pieces`, `solids.pieces.dropped` (the collapsed ones), `solids.pieces.lot_missing` (non-zero stops the command), `solids.rings.cleaned` (rings a fold-back was taken off), `solids.rings.repaired` (rings that crossed themselves, repaired)
 - `solids.pieces.fallback.<reason>` for each of `PIECE_FALLBACKS`
 - `solids.triangles.pieces` (what the pieces keep), `solids.triangles.prisms` (the prisms of the same boxes), `solids.triangles.max_piece`
 
 `build` reads the artifact back and adds, to `report.json` and the quality report's counts:
 
-- `solids.buildings*` and `solids.pieces` again; `solids.pieces.fallback` (every piece with a reason, collapsed ones included), `solids.pieces.fallback.<reason>`, `solids.pieces.outside` (pieces with an outside corner), `solids.pieces.open`, `solids.pieces.over_cap` (measured on the meshes kept)
+- `solids.buildings*` and `solids.pieces` again; `solids.pieces.fallback` (every piece with a reason, collapsed ones included), `solids.pieces.fallback.<reason>`, `solids.pieces.outside` (pieces with an outside corner), `solids.pieces.open`, `solids.pieces.over_cap` (pieces that kept their mesh and are open or over `pieceTriangleCap`), `solids.pieces.fallback_open`, `solids.pieces.fallback_over_cap` (fallback pieces whose own prisms are)
 - `solids.buildings.no_pieces` (buildings with a render piece and no piece with a mesh), `solids.audit.missing` (render buildings the artifact lacks), `mesh_tiles.pieces.collapsed`
 - `mesh_tiles.z14`, `mesh_tiles.z15`, `mesh_tiles.triangles_no_ground` (the z15 tiles' triangles, so each piece once), `mesh_tiles.prism_triangles_no_ground`, `mesh_tiles.over_cap` (tiles over `meshTileMaxBytes`, 32 MiB), `mesh_tiles.max_overhang` (the largest `pieceOverhang`, grid steps) and `mesh_tiles.over_overhang` (pieces past `MESH_TILE_OVERHANG`); on live builds also `mesh_tiles.bytes`, `mesh_tiles.max_bytes_z14` and `mesh_tiles.max_bytes_z15`
 - `mesh_tiles.skipped` 1 when `build --skip-tiles` ran with the artifact present
 
 Without the artifact `build` writes no mesh tiles, warns (`no building-solids artifact: mesh-tiles.pmtiles not written (run npm run pipeline -- solids)`), and the manifest has no `meshTiles`; the page then draws from `buildings.pmtiles` as before.
 
-**V43** "solids and mesh tiles" (`checkV43`): `mesh tiles skipped` OK under `mesh_tiles.skipped`; `no solids artifact` OK without `solids.buildings`. Otherwise it passes iff `solids.buildings.no_pieces`, `solids.audit.missing`, `solids.pieces.open`, `solids.pieces.outside` and `solids.pieces.over_cap` and `mesh_tiles.over_overhang` are 0 and, unless tiles were skipped, `mesh_tiles.over_cap` is 0. The detail ends with the counts `buildings prisms/parts`, `pieces`, `fallback` (not counting collapsed), `collapsed` and `triangles <mesh> of <prisms>`: more mesh triangles than today's prisms is for a person to judge, never a failure.
+**V43** "solids and mesh tiles" (`checkV43`): `mesh tiles skipped` OK under `mesh_tiles.skipped`; `no solids artifact` OK without `solids.buildings`. Otherwise it passes iff `solids.buildings.no_pieces`, `solids.audit.missing`, `solids.pieces.open`, `solids.pieces.outside` and `solids.pieces.over_cap` and `mesh_tiles.over_overhang` are 0 and, unless tiles were skipped, `mesh_tiles.over_cap` is 0. A fallback piece's prisms open or over the cap (`solids.pieces.fallback_open`, `solids.pieces.fallback_over_cap`) do not fail it: they are what the map draws today. The detail ends with the counts `buildings prisms/parts`, `pieces`, `fallback` (not counting collapsed) with `(open <n>, over the cap <n>)`, `collapsed` and `triangles <mesh> of <prisms>`: more mesh triangles than today's prisms is for a person to judge, never a failure.
 
 The golden pins the decoded mesh tiles of the mini fixture (`pipeline/test/fixtures/mini/golden/mesh-tiles.decoded.json`, `formatMeshTilesDump`).
 

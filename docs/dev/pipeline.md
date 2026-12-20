@@ -214,7 +214,7 @@ Lots that are road (street remnants, medians, slopes, undedicated streets, strip
 - **Stale check.** Before normalising, `build` stops with a `BuildError` naming `npm run pipeline -- solids` when the artifact's recorded `building-boxes`, `overture-buildings`, `datasf-parcels` or `protomaps-basemap` prefix differs from the lock; the other recorded inputs and the code and config hashes only warn, on live builds only.
 - **Content check.** Before packing, every artifact piece's boxes and `hs` are compared with the build's own `render_pieces` (see [lot-solids.md](lot-solids.md)); a difference is a `BuildError` naming the piece.
 - **Without the artifact** nothing is written, the manifest has no `meshTiles` and `build` warns; the page draws from `buildings.pmtiles` at every zoom.
-- **Counts.** `solids.*` and `mesh_tiles.*`, listed in [lot-solids.md](lot-solids.md) "Counts and V43", checked by V43. `mesh_tiles.bytes` and the two `max_bytes` counts are live builds only, so the fixture report stays stable.
+- **Counts.** `solids.*` and `mesh_tiles.*`, listed in [lot-solids.md](lot-solids.md) "Counts and V43", checked by V43: a piece that kept its mesh must be closed and under the triangle cap; a fallback piece's own prisms open or over it are counted apart and quoted, never a failure. `mesh_tiles.bytes` and the two `max_bytes` counts are live builds only, so the fixture report stays stable.
 - **Packing.** One z14 tile's pieces at a time (read by `tile_x // 2`, `tile_y // 2`), so only a z14 tile's meshes are in memory. A piece is stored whole in the z15 tile holding its centre, and each z14 tile holds its four z15 tiles' pieces. Each tile is gzipped and the archive written by `pipeline/lib/pmtiles-write.ts`.
 
 ## Invariants
