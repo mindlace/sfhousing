@@ -8,12 +8,15 @@
 // cannot run.
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { gridTileOf, tileUnitMetres } from '../src/lib/data/mesh-grid';
 import { pieceSolid, solidEdgeUse, type GridBox, type SolidMesh } from '../src/lib/solids/piece';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
 import { readLock } from '../pipeline/lib/lock';
-import { assemblePiecesCounting } from '../pipeline/lib/solids/assemble';
+import {
+  assemblePiecesCounting,
+  boxesUnitMetres,
+  pieceGrid
+} from '../pipeline/lib/solids/assemble';
 import { solidsFilesOf } from '../pipeline/lib/solids/artifact';
 import {
   loopAreaM2,
@@ -83,7 +86,8 @@ export function loopKind(l: LoopShape): string {
 
 /**
  * The piece's cause: its loops' one kind, `mixed` for several; `closed` when the mesher now leaves
- * no open edge, `no loop` when its open edges chain into none.
+ * no open edge, `no loop` when its open edges chain into none. (The caller labels a piece whose
+ * last rung threw `MeshWeldError` `mesher`, and one never meshed `collapsed`.)
  */
 export function causeOf(openEdges: number, loops: readonly LoopShape[]): string {
   if (openEdges === 0) return 'closed';
@@ -134,28 +138,24 @@ export async function main(argv: string[]): Promise<number> {
       const rows = (await renderRows(db, bid, bid)).filter((r) => r.parcelId === parcelId);
       let meshed: GridBox[] = [];
       let mesh: SolidMesh | null = null;
+      let calls = 0;
       // the last mesher call is the rung whose reason the piece kept: the full rung, or the
-      // last rung of the coverage ladder
+      // last rung of the coverage ladder; a call that throws leaves no mesh
       const spy = (boxes: readonly GridBox[]): SolidMesh => {
+        calls++;
+        [meshed, mesh] = [[...boxes], null];
         const made = pieceSolid(boxes);
-        [meshed, mesh] = [[...boxes], made];
+        mesh = made;
         return made;
       };
       const rerun = assemblePiecesCounting(rows, await lotsOf(db, bid, bid), spy);
-      if (!mesh) continue;
-      const full: SolidMesh = mesh;
-      let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const b of meshed)
-        for (const ring of b.rings)
-          for (const [x, y] of ring) {
-            [minX, minY] = [Math.min(minX, x), Math.min(minY, y)];
-            [maxX, maxY] = [Math.max(maxX, x), Math.max(maxY, y)];
-          }
-      const [, tileY] = gridTileOf((minX + maxX) / 2, (minY + maxY) / 2, 15);
-      const unitMetres = tileUnitMetres(15, tileY, 8192);
-      const structure = solidStructure(full, unitMetres);
-      const loops = openLoops(structure).map((loop) => loopShape(structure, loop, unitMetres));
-      const openEdges = solidEdgeUse(full).open;
+      const last: SolidMesh | null = mesh;
+      const unitMetres = boxesUnitMetres(pieceGrid(rows));
+      const structure = last ? solidStructure(last, unitMetres) : null;
+      const loops = structure
+        ? openLoops(structure).map((loop) => loopShape(structure, loop, unitMetres))
+        : [];
+      const openEdges = last ? solidEdgeUse(last).open : 0;
       pieces.push({
         bid,
         parcelId,
@@ -163,7 +163,7 @@ export async function main(argv: string[]): Promise<number> {
         boxes: meshed.length,
         openEdges,
         loops,
-        cause: causeOf(openEdges, loops),
+        cause: calls === 0 ? 'collapsed' : last ? causeOf(openEdges, loops) : 'mesher',
         holeFilled: rerun.holeFilled > 0,
         fallback: rerun.pieces[0]?.fallback ?? null,
         meshed
@@ -181,6 +181,7 @@ export async function main(argv: string[]): Promise<number> {
       `${p.bid} ${p.parcelId ?? 'none'} ${p.rings} ${p.boxes} ${p.openEdges} ` +
         `loops=[${p.loops.map(fmt).join(',')}] cause=${p.cause}`
     );
+  console.log(`pieces: ${pieces.length} of ${Math.min(open.length, limit)} given`);
   console.log(`open edges a piece: ${histogram(pieces.map((p) => p.openEdges))}`);
   console.log(`loop edges: ${histogram(pieces.flatMap((p) => p.loops.map((l) => l.edges)))}`);
   const causes = new Map<string, number>();

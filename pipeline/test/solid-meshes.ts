@@ -1,6 +1,7 @@
 // Small solids for the repair and assembly tests: closed prisms, the same with triangles taken
 // away, and one tilted face. Plain grid steps from the origin, y south, as `SolidMesh` holds them.
 import { prismsSolid, type SolidMesh } from '../../src/lib/solids/piece';
+import type { StructuralMesh } from '../lib/solids/repair.js';
 
 type Pt = [number, number];
 
@@ -120,4 +121,16 @@ export function tiltedFace(degrees: number): SolidMesh {
     gradient: Uint8Array.from([255, 255, 255]),
     indices: Uint32Array.from([0, 1, 2])
   };
+}
+
+/**
+ * A pyramid over a flat loop of grid steps (at z 0) with its apex 1 m up over the loop's first
+ * corner, at 0.12 m a step: a surface whose one hole is the loop, its open edges running in the
+ * loop's order.
+ */
+export function surfaceAroundLoop(corners: readonly Pt[]): StructuralMesh {
+  const apex = corners.length;
+  const positions = [...corners.flatMap(([x, y]) => [x, y, 0]), corners[0][0], corners[0][1], 10];
+  const indices = corners.flatMap((_, i) => [i, (i + 1) % corners.length, apex]);
+  return { positions, indices, scale: [0.12, 0.12, 0.1] };
 }

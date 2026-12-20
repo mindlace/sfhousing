@@ -610,7 +610,7 @@ export function meshLadder(
  * The metres a grid step spans at the centre of the boxes' bounding box: the z15 tile row's
  * (`tileUnitMetres`).
  */
-function boxesUnitMetres(grid: readonly GridBox[]): number {
+export function boxesUnitMetres(grid: readonly GridBox[]): number {
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const b of grid)
     for (const ring of b.rings)
@@ -670,6 +670,13 @@ function fallbackPrisms(
   if (outlines.every((box, i) => box === grid[i])) return own;
   return { mesh: prismsSolid(outlines), simplified: true };
 }
+
+/**
+ * The boxes the ladder meshes for one piece's rows (one building on one lot): the rows in `k` order
+ * on the grid, as `assemblePiecesCounting` makes them.
+ */
+export const pieceGrid = (rows: readonly RenderPieceRow[]): GridBox[] =>
+  [...rows].sort(byK).flatMap((row) => snapRow(row).grid);
 
 /** A repaired polygon whose repair added hole area: its building, lot and the area added in step². */
 export interface HoledRepair {

@@ -198,6 +198,9 @@ function crossesItself(flat: number[]): boolean {
   return false;
 }
 
+/** A loop under this area in square metres has none: its corners are on one line. */
+const NO_AREA_M2 = 1e-6;
+
 /** A loop's area in its Newell plane, in square metres. */
 export const loopAreaM2 = (m: StructuralMesh, loop: readonly number[]): number =>
   Math.hypot(...newell(cornersInMetres(m, loop))) / 2;
@@ -206,10 +209,10 @@ export const loopAreaM2 = (m: StructuralMesh, loop: readonly number[]): number =
  * The patches that close the mesh's small holes (`openLoops`): a loop of at most `maxEdges` edges
  * whose area in its Newell plane, in metres, is at most `maxAreaM2` and that does not cross itself
  * there is earcut in that plane, each triangle wound against the loop's direction so the patch
- * faces out, as triangles over `m`'s vertex indices (`added`). Where earcut leaves part of the
- * loop out (corners on one line have no area), the loop is fanned from its first corner instead,
- * each triangle against the loop's order, triangles of no area included. Any other loop is
- * `refused`.
+ * faces out, as triangles over `m`'s vertex indices (`added`). A loop of no area (under
+ * `NO_AREA_M2`: corners on one line, a seam), which earcut gives no triangle, is fanned from its
+ * first corner instead, each triangle against the loop's order. Any other loop, a loop with area
+ * that earcut does not cover whole among them, is `refused`.
  */
 export function fillSmallHoles(
   m: StructuralMesh,
@@ -240,10 +243,15 @@ export function fillSmallHoles(
         if (facing > 0) added.push(loop[a], loop[c], loop[b]);
         else added.push(loop[a], loop[b], loop[c]);
       }
-    } else {
-      // earcut leaves out what has no area (corners on one line): a fan from the first corner,
-      // each triangle against the loop's order, closes it whatever the triangles' areas
+    } else if (areaM2 < NO_AREA_M2) {
+      // corners on one line, which earcut leaves out: a fan from the first corner, each triangle
+      // against the loop's order, closes it with triangles of no area
       for (let i = 1; i + 1 < loop.length; i++) added.push(loop[0], loop[i + 1], loop[i]);
+    } else {
+      // earcut left out part of a loop with area (a spike folding back along an edge): a fan
+      // there could overlap or face in
+      refused++;
+      continue;
     }
     filled++;
   }

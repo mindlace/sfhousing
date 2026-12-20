@@ -14,6 +14,7 @@ import {
   roofTriangleIndex,
   upFacingArea,
   withoutRoof,
+  surfaceAroundLoop,
   withoutTriangle,
   withRoofSeam
 } from './solid-meshes';
@@ -62,6 +63,19 @@ describe('openLoops and fillSmallHoles', () => {
     const r = fillSmallHoles(s(seamed), LIMITS);
     expect([r.filled, r.refused, r.added.length]).toEqual([1, 0, 3]);
     expect(solidEdgeUse(withAddedTriangles(seamed, r.added, 0.12)).open).toBe(0);
+  });
+
+  it('refuses a loop with area that earcut does not cover whole, rather than fanning it', () => {
+    // from building f65ef832 on lot 8711028: a triangle with a spike folding back along an edge
+    const spiked = surfaceAroundLoop([
+      [0, 0],
+      [-1, -11],
+      [3, 37],
+      [2, 25]
+    ]);
+    expect(openLoops(spiked)).toHaveLength(1);
+    const r = fillSmallHoles(spiked, LIMITS);
+    expect([r.filled, r.refused, r.added.length]).toEqual([0, 1, 0]);
   });
 
   it("classes a patch as a wall by the tile shader's threshold", () => {
