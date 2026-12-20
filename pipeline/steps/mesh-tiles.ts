@@ -2,7 +2,9 @@
 // build's own render pieces, packed into z14 and z15 tiles (src/lib/data/mesh-tile.ts) and written
 // as mesh-tiles.pmtiles. A piece is stored whole in the z15 tile holding its centre, and a z14 tile
 // holds exactly its four z15 tiles' pieces. Ground floors are dropped: nothing sees under a
-// building standing on the ground, and today's extrusion draws none.
+// building standing on the ground, and today's extrusion draws none. Each piece's corners are
+// welded (pipeline/lib/mesh-weld.ts), and every tile written is decoded again and each of its
+// pieces held to the artifact's triangles.
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { PMTiles, tileIdToZxy } from 'pmtiles';
@@ -10,6 +12,7 @@ import {
   DEFAULT_HEIGHT_M,
   GRID_EXTENT,
   MAX_LOTS_PER_PART,
+  MAX_PART_VERTICES,
   MESH_TILE_OVERHANG,
   MESH_TILE_VERSION,
   MESH_VERTEX_BYTES,
@@ -23,7 +26,8 @@ import {
   type MeshTilePart,
   type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
-import { isGroundFloor, solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
+import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { BBOX, type InvariantProfile } from '../config';
 import { SOLIDS } from '../solids-config';
 import { BuildError } from '../lib/build-error';
@@ -33,12 +37,15 @@ import { writePmtiles, type PmtilesTile } from '../lib/pmtiles-write';
 import { PIECE_FALLBACKS, type PieceBox, type PieceFallback } from '../lib/solids/assemble';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
+import { pieceRoundTrip, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
 
 export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
 
 const HINT = 'run npm run pipeline -- solids';
 const GZIP_LEVEL = 9;
+/** Mismatched pieces named in the build's warnings; the rest are counted in one line. */
+const MISMATCH_WARNINGS = 10;
 
 /** What writeMeshTiles did: whether the archive was written, its counts and the build's warnings. */
 export interface MeshTilesResult {
@@ -77,43 +84,35 @@ const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 const pieceName = (bid: string, parcelId: string | null): string => `${bid}|${parcelId ?? '~'}`;
 const lotKeyOf = (p: ArtifactPieceRow): string => p.parcelId ?? `~${p.bid}/${p.ordinal}`;
 
-/** A mesh without its ground floors: the vertices kept (in order) and the triangles on them. */
-interface Trimmed {
-  vertices: Uint32Array;
-  indices: Uint32Array;
+// a piece is welded once however many tiles hold it and whatever reads it (its overhang, its
+// z15 and z14 parts); keyed by the row's mesh, so a block's welds go when its rows do
+const weldCache = new WeakMap<SolidMesh, WeldedPiece>();
+
+function weldedOf(p: ArtifactPieceRow): WeldedPiece {
+  let w = weldCache.get(p.mesh);
+  if (!w) {
+    w = weldPiece(p.mesh);
+    weldCache.set(p.mesh, w);
+  }
+  return w;
 }
 
-function trimGroundFloors(m: SolidMesh): Trimmed {
-  const kept: number[] = [];
-  for (let t = 0; t < m.indices.length; t += 3)
-    if (!isGroundFloor(m, t)) kept.push(m.indices[t], m.indices[t + 1], m.indices[t + 2]);
-  const used = new Uint8Array(m.x.length);
-  for (const v of kept) used[v] = 1;
-  const remap = new Int32Array(m.x.length).fill(-1);
-  const vertices: number[] = [];
-  for (let v = 0; v < m.x.length; v++)
-    if (used[v]) {
-      remap[v] = vertices.length;
-      vertices.push(v);
-    }
-  return {
-    vertices: Uint32Array.from(vertices),
-    indices: Uint32Array.from(kept, (v) => remap[v])
-  };
-}
+/** Whether a piece goes into the tiles: a collapsed piece, or one with nothing drawn, does not. */
+const drawn = (p: ArtifactPieceRow): boolean =>
+  p.fallback !== 'collapsed' && weldedOf(p).indices.length > 0;
 
 /**
- * How far the piece's drawn vertices (its ground floors dropped) reach past the 0..extent box of
- * the z15 tile holding its centre, in grid steps, each coordinate rounded as it is packed; 0
- * inside. A z14 tile's box holds its z15 tiles', so this bounds the piece's reach there too.
+ * How far the piece's welded vertices (its ground floors dropped) reach past the 0..extent box of
+ * the z15 tile holding its centre, in grid steps; 0 inside. A z14 tile's box holds its z15 tiles',
+ * so this bounds the piece's reach there too.
  */
 export function pieceOverhang(p: ArtifactPieceRow): number {
-  const trimmed = trimGroundFloors(p.mesh);
+  const w = weldedOf(p);
   const [originX, originY] = [p.tileX * GRID_EXTENT, p.tileY * GRID_EXTENT];
   let reach = 0;
-  for (const v of trimmed.vertices) {
-    const x = Math.round(p.mesh.x[v] - originX);
-    const y = Math.round(p.mesh.y[v] - originY);
+  for (let v = 0; v < w.x.length; v++) {
+    const x = w.x[v] - originX;
+    const y = w.y[v] - originY;
     reach = Math.max(reach, -x, x - GRID_EXTENT, -y, y - GRID_EXTENT);
   }
   return reach;
@@ -122,21 +121,15 @@ export function pieceOverhang(p: ArtifactPieceRow): number {
 interface TileLotPieces {
   key: string;
   parcelId: string | null;
+  /** Indices into the artifact order, ascending. */
   pieces: number[];
 }
 
-/** One tile of `pieces` (indices into the artifact order, ascending). */
-function buildTile(
-  z: number,
-  x: number,
-  y: number,
-  members: number[],
-  pieces: ArtifactPieceRow[],
-  trimmed: (i: number) => Trimmed,
-  maxLotsPerPart: number
-): MeshTile {
-  const extent = meshTileExtent(z);
-  const [originX, originY] = [x * extent, y * extent];
+/**
+ * The lots of one tile's members (indices into the artifact order, ascending): keyed by parcel id,
+ * else `~<bid>/<ordinal>`, in order of their first piece, each lot's pieces in artifact order.
+ */
+function tileLots(members: number[], pieces: ArtifactPieceRow[]): TileLotPieces[] {
   const lots = new Map<string, TileLotPieces>();
   for (const i of members) {
     const key = lotKeyOf(pieces[i]);
@@ -144,19 +137,46 @@ function buildTile(
     if (lot) lot.pieces.push(i);
     else lots.set(key, { key, parcelId: pieces[i].parcelId, pieces: [i] });
   }
-  const ordered = [...lots.values()];
+  return [...lots.values()];
+}
+
+/** One tile of `members`, cut into parts at either cap, never splitting a lot. */
+function buildTile(
+  z: number,
+  x: number,
+  y: number,
+  members: number[],
+  pieces: ArtifactPieceRow[],
+  maxLotsPerPart: number,
+  maxPartVertices: number
+): MeshTile {
+  const extent = meshTileExtent(z);
+  const [originX, originY] = [x * extent, y * extent];
   const parts: MeshTilePart[] = [];
-  for (let at = 0; at < ordered.length; at += maxLotsPerPart)
-    parts.push(
-      buildPart(ordered.slice(at, at + maxLotsPerPart), pieces, trimmed, originX, originY)
-    );
+  let lots: TileLotPieces[] = [];
+  let vertices = 0;
+  for (const lot of tileLots(members, pieces)) {
+    let lotVertices = 0;
+    for (const i of lot.pieces) lotVertices += weldedOf(pieces[i]).x.length;
+    // a part closes before a lot that would take it past either cap; a lot alone over the vertex
+    // cap gets a part of its own
+    if (
+      lots.length > 0 &&
+      (lots.length === maxLotsPerPart || vertices + lotVertices > maxPartVertices)
+    ) {
+      parts.push(buildPart(lots, pieces, originX, originY));
+      [lots, vertices] = [[], 0];
+    }
+    lots.push(lot);
+    vertices += lotVertices;
+  }
+  if (lots.length > 0) parts.push(buildPart(lots, pieces, originX, originY));
   return { z, x, y, extent, parts };
 }
 
 function buildPart(
   lots: TileLotPieces[],
   pieces: ArtifactPieceRow[],
-  trimmed: (i: number) => Trimmed,
   originX: number,
   originY: number
 ): MeshTilePart {
@@ -164,13 +184,14 @@ function buildPart(
   let indexCount = 0;
   for (const lot of lots)
     for (const i of lot.pieces) {
-      vertexCount += trimmed(i).vertices.length;
-      indexCount += trimmed(i).indices.length;
+      vertexCount += weldedOf(pieces[i]).x.length;
+      indexCount += weldedOf(pieces[i]).indices.length;
     }
   const vertices = new Uint8Array(vertexCount * MESH_VERTEX_BYTES);
   const view = new DataView(vertices.buffer);
   // the codec's widths: 16-bit while the largest index (count - 1) fits
-  const indices = vertexCount <= 65_536 ? new Uint16Array(indexCount) : new Uint32Array(indexCount);
+  const indices =
+    vertexCount <= MAX_PART_VERTICES ? new Uint16Array(indexCount) : new Uint32Array(indexCount);
   let nextVertex = 0;
   let nextIndex = 0;
   const tableLots: MeshTileLot[] = lots.map((lot, lotIndex) => {
@@ -181,17 +202,17 @@ function buildPart(
     let [sumX, sumY] = [0, 0];
     for (const i of lot.pieces) {
       const p = pieces[i];
-      const t = trimmed(i);
+      const w = weldedOf(p);
       const firstVertex = nextVertex;
       try {
-        for (const v of t.vertices) {
+        for (let v = 0; v < w.x.length; v++) {
           const at = nextVertex * MESH_VERTEX_BYTES;
-          view.setInt16(at, int16Coordinate(lot.key, p.mesh.x[v] - originX), true);
-          view.setInt16(at + 2, int16Coordinate(lot.key, p.mesh.y[v] - originY), true);
-          view.setUint16(at + 4, p.mesh.zDm[v], true);
+          view.setInt16(at, int16Coordinate(lot.key, w.x[v] - originX), true);
+          view.setInt16(at + 2, int16Coordinate(lot.key, w.y[v] - originY), true);
+          view.setUint16(at + 4, w.zDm[v], true);
           view.setUint16(at + 6, lotIndex, true);
           // bytes 8 to 10 stay zero: the tile pass derives each face's normal from its corners
-          view.setUint8(at + 11, p.mesh.gradient[v]);
+          view.setUint8(at + 11, w.gradient[v]);
           nextVertex++;
         }
       } catch (error) {
@@ -200,7 +221,7 @@ function buildPart(
           `${SOLIDS_ID} piece ${pieceName(p.bid, p.parcelId)}: ${error.message}`
         );
       }
-      for (const v of t.indices) indices[nextIndex++] = firstVertex + v;
+      for (const v of w.indices) indices[nextIndex++] = firstVertex + v;
       tilePieces.push({
         firstVertex,
         vertexCount: nextVertex - firstVertex,
@@ -229,41 +250,105 @@ function buildPart(
   return { vertices, indices, lots: tableLots };
 }
 
+/** The tiles a piece goes into: its z15 tile and that tile's z14 parent. */
+const tilesOf = (p: ArtifactPieceRow): [number, number, number][] => [
+  [15, p.tileX, p.tileY],
+  [14, Math.floor(p.tileX / 2), Math.floor(p.tileY / 2)]
+];
+
+/** Each tile's members (indices into `pieces`, ascending), keyed `z/x/y`. */
+function membersByTile(
+  pieces: ArtifactPieceRow[]
+): Map<string, { z: number; x: number; y: number; members: number[] }> {
+  const byTile = new Map<string, { z: number; x: number; y: number; members: number[] }>();
+  pieces.forEach((p, i) => {
+    // a collapsed piece has nothing to draw: no tile, and no lot entry from it
+    if (!drawn(p)) return;
+    for (const [z, x, y] of tilesOf(p)) {
+      const key = `${z}/${x}/${y}`;
+      const tile = byTile.get(key);
+      if (tile) tile.members.push(i);
+      else byTile.set(key, { z, x, y, members: [i] });
+    }
+  });
+  return byTile;
+}
+
 /**
  * The tiles of `pieces` (in artifact order): each z15 tile its pieces, each z14 tile its four z15
- * tiles' pieces back in artifact order; lots keyed by parcel id, else `~<bid>/<ordinal>`, cut into
- * parts of at most `maxLotsPerPart` lots, never splitting a lot. Ordered z, x, y. Throws a
- * BuildError naming the piece when a vertex is beyond int16 of its tile.
+ * tiles' pieces back in artifact order; each piece welded alone (`weldPiece`); lots keyed by
+ * parcel id, else `~<bid>/<ordinal>`, cut into parts of at most `maxLotsPerPart` lots and
+ * `maxPartVertices` vertices, never splitting a lot (a lot alone over the vertex cap gets a part
+ * of its own, with 32-bit indices past MAX_PART_VERTICES). A collapsed piece, or one with no drawn
+ * triangle, goes into no tile. Ordered z, x, y. Throws a BuildError naming the piece when a vertex
+ * is beyond int16 of its tile.
  */
 export function meshTilesFromPieces(
   pieces: ArtifactPieceRow[],
-  maxLotsPerPart: number = MAX_LOTS_PER_PART
+  maxLotsPerPart: number = MAX_LOTS_PER_PART,
+  maxPartVertices: number = MAX_PART_VERTICES
 ): MeshTile[] {
-  const cache = new Map<number, Trimmed>();
-  const trimmed = (i: number): Trimmed => {
-    let t = cache.get(i);
-    if (!t) {
-      t = trimGroundFloors(pieces[i].mesh);
-      cache.set(i, t);
-    }
-    return t;
-  };
-  const byTile = new Map<string, { z: number; x: number; y: number; members: number[] }>();
-  const add = (z: number, x: number, y: number, i: number): void => {
-    const key = `${z}/${x}/${y}`;
-    const tile = byTile.get(key);
-    if (tile) tile.members.push(i);
-    else byTile.set(key, { z, x, y, members: [i] });
-  };
-  pieces.forEach((p, i) => {
-    // a collapsed piece has nothing to draw: no tile, and no lot entry from it
-    if (p.fallback === 'collapsed') return;
-    add(15, p.tileX, p.tileY, i);
-    add(14, Math.floor(p.tileX / 2), Math.floor(p.tileY / 2), i);
-  });
-  return [...byTile.values()]
+  return [...membersByTile(pieces).values()]
     .sort((a, b) => a.z - b.z || a.x - b.x || a.y - b.y)
-    .map((t) => buildTile(t.z, t.x, t.y, t.members, pieces, trimmed, maxLotsPerPart));
+    .map((t) => buildTile(t.z, t.x, t.y, t.members, pieces, maxLotsPerPart, maxPartVertices));
+}
+
+/** What `checkTilePieces` found in one decoded tile. */
+export interface TilePiecesCheck {
+  /** Pieces held to the artifact: the tile's own and any it lacks. */
+  pieces: number;
+  /** Pieces whose decoded triangles are not the artifact's, or missing, or not the artifact's. */
+  mismatched: number;
+  normalDiffers: number;
+  /** One line a mismatched piece, naming it. */
+  problems: string[];
+}
+
+/**
+ * Holds every piece of a decoded tile to its artifact row (`pieceRoundTrip`). The rows the tile
+ * should hold are found from `pieces` as the packer finds them, without the tile: a decoded lot's
+ * pieces, in table order, are its key's rows in artifact order. A row the tile lacks, a decoded
+ * piece with no row and a lot whose piece count differs are each counted as mismatched.
+ */
+export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): TilePiecesCheck {
+  const members = membersByTile(pieces).get(`${tile.z}/${tile.x}/${tile.y}`)?.members ?? [];
+  const expected = new Map(tileLots(members, pieces).map((l) => [l.key, l.pieces]));
+  const origin: [number, number] = [tile.x * tile.extent, tile.y * tile.extent];
+  const unitMetres = tileUnitMetres(tile.z, tile.y, tile.extent);
+  const out: TilePiecesCheck = { pieces: 0, mismatched: 0, normalDiffers: 0, problems: [] };
+  const mismatch = (name: string, why: string): void => {
+    out.mismatched++;
+    out.problems.push(`${SOLIDS_ID} piece ${name}: ${why}`);
+  };
+  const seen = new Set<string>();
+  for (const part of tile.parts)
+    for (const lot of part.lots) {
+      const rows = seen.has(lot.key) ? [] : (expected.get(lot.key) ?? []);
+      seen.add(lot.key);
+      lot.pieces.forEach((piece, k) => {
+        out.pieces++;
+        const i = rows[k];
+        if (i === undefined) {
+          mismatch(`${lot.key}#${k}`, `triangles differ: no artifact piece for it`);
+          return;
+        }
+        const r = pieceRoundTrip(pieces[i].mesh, part, piece, origin, unitMetres);
+        out.normalDiffers += r.normalDiffers;
+        if (r.problem) mismatch(pieceName(pieces[i].bid, pieces[i].parcelId), r.problem);
+      });
+      for (const i of rows.slice(lot.pieces.length)) {
+        out.pieces++;
+        mismatch(pieceName(pieces[i].bid, pieces[i].parcelId), 'not in its tile');
+      }
+    }
+  for (const [key, rows] of expected) {
+    if (seen.has(key)) continue;
+    for (const i of rows) {
+      out.pieces++;
+      mismatch(pieceName(pieces[i].bid, pieces[i].parcelId), 'not in its tile');
+    }
+  }
+  return out;
 }
 
 /**
@@ -434,9 +519,11 @@ export function countPieceFlaws(
 
 /**
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
- * its pieces into z14 and z15 tiles one z14 tile at a time, gzip each and write
- * MESH_TILES_PMTILES into outDir; returns the counts, and a warning when the artifact has no piece
- * to draw (so the manifest has no meshTiles). Without the artifact nothing is written.
+ * its pieces into z14 and z15 tiles one z14 tile at a time, decode each tile again and hold its
+ * pieces to the artifact (`checkTilePieces`), gzip each and write MESH_TILES_PMTILES into outDir;
+ * returns the counts, a warning naming each of the first mismatched pieces and a warning when the
+ * artifact has no piece to draw (so the manifest has no meshTiles). Without the artifact nothing
+ * is written.
  */
 export async function writeMeshTiles(a: {
   db: Duck;
@@ -462,6 +549,12 @@ export async function writeMeshTiles(a: {
   const tileCount = { 14: 0, 15: 0 };
   const maxBytes = { 14: 0, 15: 0 };
   let triangles = 0;
+  let vertices = 0;
+  let parts32bit = 0;
+  let degenerate = 0;
+  let mismatched = 0;
+  let normalDiffers = 0;
+  const problems: string[] = [];
   let overCap = 0;
   let maxOverhang = 0;
   let overOverhang = 0;
@@ -475,23 +568,45 @@ export async function writeMeshTiles(a: {
     for (const p of rows) {
       countPieceFlaws(counts, p);
       if (p.fallback === 'collapsed') continue;
+      degenerate += weldedOf(p).degenerate;
+      if (!drawn(p)) continue;
       const reach = pieceOverhang(p);
       maxOverhang = Math.max(maxOverhang, reach);
       if (reach > MESH_TILE_OVERHANG) overOverhang++;
     }
     for (const tile of meshTilesFromPieces(rows)) {
-      const data = new Uint8Array(gzipSync(encodeMeshTile(tile), { level: GZIP_LEVEL }));
+      const encoded = encodeMeshTile(tile);
+      // what the worker will read, held to the artifact piece by piece
+      const check = checkTilePieces(decodeMeshTile(encoded), rows);
+      mismatched += check.mismatched;
+      problems.push(...check.problems);
+      const data = new Uint8Array(gzipSync(encoded, { level: GZIP_LEVEL }));
       const z = tile.z as 14 | 15;
       tileCount[z]++;
       maxBytes[z] = Math.max(maxBytes[z], data.length);
       if (data.length > a.profile.meshTileMaxBytes) overCap++;
-      if (z === 15) for (const part of tile.parts) triangles += part.indices.length / 3;
+      if (z === 15) {
+        normalDiffers += check.normalDiffers;
+        for (const part of tile.parts) {
+          const partVertices = part.vertices.length / MESH_VERTEX_BYTES;
+          triangles += part.indices.length / 3;
+          vertices += partVertices;
+          if (partVertices > MAX_PART_VERTICES) parts32bit++;
+        }
+      }
       tiles.push({ z: tile.z, x: tile.x, y: tile.y, data });
     }
   }
   counts['mesh_tiles.z14'] = tileCount[14];
   counts['mesh_tiles.z15'] = tileCount[15];
   counts['mesh_tiles.triangles_no_ground'] = triangles;
+  counts['mesh_tiles.vertices'] = vertices;
+  counts['mesh_tiles.parts_32bit'] = parts32bit;
+  // zero-area triangles of the artifact's pieces, dropped: nothing to draw
+  counts['mesh_tiles.triangles_degenerate'] = degenerate;
+  // V43 fails on any; normals off by more than 3° are quoted, never a failure
+  counts['mesh_tiles.pieces.mismatched'] = mismatched;
+  counts['mesh_tiles.triangles.normal_differs'] = normalDiffers;
   // today's prisms less their ground floors, measured by the solids step where the rings are
   counts['mesh_tiles.prism_triangles_no_ground'] = await countOf(
     db,
@@ -501,9 +616,12 @@ export async function writeMeshTiles(a: {
   // the map widens its culls by MESH_TILE_OVERHANG: V43 fails on a piece past it
   counts['mesh_tiles.max_overhang'] = maxOverhang;
   counts['mesh_tiles.over_overhang'] = overOverhang;
+  const warnings = problems.slice(0, MISMATCH_WARNINGS);
+  if (problems.length > MISMATCH_WARNINGS)
+    warnings.push(`${problems.length - MISMATCH_WARNINGS} more mesh tile pieces differ`);
   if (tiles.length === 0) {
     const warning = `${SOLIDS_ID} artifact has no piece to draw: ${MESH_TILES_PMTILES} not written`;
-    return { written: false, counts, warnings: [warning] };
+    return { written: false, counts, warnings: [...warnings, warning] };
   }
   const { bytes } = writePmtiles(join(a.outDir, MESH_TILES_PMTILES), tiles, {
     metadata: { format: 'sfh-mesh-tile', version: MESH_TILE_VERSION },
@@ -516,7 +634,7 @@ export async function writeMeshTiles(a: {
     counts['mesh_tiles.max_bytes_z14'] = maxBytes[14];
     counts['mesh_tiles.max_bytes_z15'] = maxBytes[15];
   }
-  return { written: true, counts, warnings: [] };
+  return { written: true, counts, warnings };
 }
 
 const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString('hex');

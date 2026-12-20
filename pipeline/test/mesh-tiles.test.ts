@@ -5,9 +5,11 @@ import { PMTiles } from 'pmtiles';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   GRID_EXTENT,
+  MAX_LOTS_PER_PART,
   MESH_TILE_OVERHANG,
   MESH_VERTEX_BYTES,
   decodeMeshTile,
+  encodeMeshTile,
   gridTileOf,
   type MeshTile,
   type MeshTileLot
@@ -23,8 +25,10 @@ import { BuildError, build } from '../steps/build';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
+import { weldPiece } from '../lib/mesh-weld';
 import {
   MESH_TILES_PMTILES,
+  checkTilePieces,
   countPieceFlaws,
   formatMeshTilesDump,
   meshTilesFromPieces,
@@ -156,6 +160,22 @@ const lotOf = (t: MeshTile, key: string): MeshTileLot => {
   return lot;
 };
 
+/** Triangles whose corners lie in two pieces' vertex ranges. */
+function trianglesCrossingPieces(part: MeshTile['parts'][number]): number {
+  const pieceOf = new Int32Array(part.vertices.length / MESH_VERTEX_BYTES).fill(-1);
+  let k = 0;
+  for (const lot of part.lots)
+    for (const p of lot.pieces) {
+      pieceOf.fill(k++, p.firstVertex, p.firstVertex + p.vertexCount);
+    }
+  let n = 0;
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((j) => pieceOf[part.indices[i + j]]);
+    if (a !== b || b !== c) n++;
+  }
+  return n;
+}
+
 /** Down-facing triangles (cross z below 0) at ground, and above it. */
 function downFacing(t: MeshTile): { atGround: number; above: number } {
   let atGround = 0;
@@ -214,6 +234,21 @@ function collapsed(bid: string, parcelId: string | null): ArtifactPieceRow {
     }
   };
 }
+/** Two buildings on one lot, side by side: they share a wall's corners. */
+const adjacentOnL2 = [piece('ba', 'L2', [box(1000, 1000)]), piece('bb', 'L2', [box(1200, 1000)])];
+const smallLots = threeLots.slice(0, 2);
+/** 8,200 boxes apart on one lot: 65,600 welded corners, past what 16-bit indices address. */
+const hugeLot = piece(
+  'b9',
+  'L9',
+  Array.from({ length: 8200 }, (_, i) => ({
+    x: 100 + 8 * (i % 91),
+    y: 2000 + 8 * Math.floor(i / 91),
+    w: 4,
+    h: 4,
+    heightM: 10
+  }))
+);
 const hugePiece = piece('b9', 'L9', [{ x: -40000, y: 1000, w: 80400, h: 200, heightM: 10 }]);
 
 describe('pieceOverhang', () => {
@@ -307,13 +342,16 @@ describe('meshTilesFromPieces', () => {
     expect(groundFloorTriangles(raisedPart.mesh)).toBe(2);
   });
 
-  it('removes the vertices only the ground floors used', () => {
+  it('welds the corners each piece uses into one vertex each', () => {
     const t = meshTilesFromPieces([raisedPart])[0];
     const vertices = allVertices(t);
     const used = new Set(t.parts.flatMap((p) => Array.from(p.indices)));
     expect(used.size).toBe(vertices.length);
+    // the lower box's 4 floor and 4 roof corners, the upper box's 4 and 4: the lower roof and the
+    // upper underside share the lower walls' top corners
+    expect(vertices).toHaveLength(16);
     expect(t.parts[0].lots[0].pieces).toEqual([
-      { firstVertex: 0, vertexCount: vertices.length, groundM: 3, groundMinM: 2 }
+      { firstVertex: 0, vertexCount: 16, groundM: 3, groundMinM: 2 }
     ]);
     expect(t.parts[0].indices).toBeInstanceOf(Uint16Array);
   });
@@ -325,10 +363,48 @@ describe('meshTilesFromPieces', () => {
     expect(split.parts[0].lots[0].pieces).toHaveLength(2);
   });
 
+  it('splits parts at the vertex cap, never a lot', () => {
+    expect(
+      meshTilesFromPieces(threeLots, MAX_LOTS_PER_PART, 20)[0].parts.map((p) => p.lots.length)
+    ).toEqual([2, 1]);
+  });
+
+  it('gives a lot over the vertex cap a part of its own with 32-bit indices', () => {
+    expect(weldPiece(hugeLot.mesh).x.length).toBeGreaterThan(65_536);
+    const [t] = meshTilesFromPieces([...smallLots, hugeLot], MAX_LOTS_PER_PART, 20);
+    expect(t.parts.map((p) => p.indices instanceof Uint32Array)).toEqual([false, true]);
+    expect(t.parts.map((p) => p.lots.map((l) => l.key))).toEqual([['L1', 'L2'], ['L9']]);
+    // under the default cap the huge lot still needs 32-bit indices, in a part apart
+    const [whole] = meshTilesFromPieces([...smallLots, hugeLot]);
+    expect(whole.parts.map((p) => p.indices instanceof Uint32Array)).toEqual([false, true]);
+  });
+
+  it('never welds two pieces of one lot', () => {
+    const part = meshTilesFromPieces(adjacentOnL2)[0].parts[0];
+    expect(part.lots[0].pieces).toHaveLength(2);
+    expect(trianglesCrossingPieces(part)).toBe(0);
+    // each piece keeps its own copy of the corners on the wall the two share
+    expect(allVertices(meshTilesFromPieces(adjacentOnL2)[0])).toHaveLength(16);
+  });
+
+  it("writes a lot's pieces in artifact row order", () => {
+    const t = meshTilesFromPieces(twoBuildingsOnL2)[0];
+    expect(lotOf(t, 'L2').pieces.map((p) => p.vertexCount)).toEqual(
+      twoBuildingsOnL2.map((p) => weldPiece(p.mesh).x.length)
+    );
+  });
+
   it('writes each vertex with its part-local lot', () => {
     const t = meshTilesFromPieces(threeLots)[0];
     const lots = new Set(allVertices(t).map((v) => v.lot));
     expect([...lots].sort()).toEqual([0, 1, 2]);
+    expect(allVertices(t)).toHaveLength(24);
+  });
+
+  it('packs byte-identical tiles twice', () => {
+    const once = meshTilesFromPieces([...spread, ...twoBuildingsOnL2]).map(encodeMeshTile);
+    const twice = meshTilesFromPieces([...spread, ...twoBuildingsOnL2]).map(encodeMeshTile);
+    expect(twice).toEqual(once);
   });
 
   it("gives the lot today's fields", () => {
@@ -366,6 +442,40 @@ describe('meshTilesFromPieces', () => {
 
   it('throws on a piece outside int16 reach', () => {
     expect(() => meshTilesFromPieces([hugePiece])).toThrow(/piece b9\|L9/);
+  });
+});
+
+describe('checkTilePieces', () => {
+  const rows = [...spread, ...twoBuildingsOnL2, raisedPart];
+  const decoded = meshTilesFromPieces(rows).map((t) => decodeMeshTile(encodeMeshTile(t)));
+
+  it("holds every decoded piece to the artifact row the lot table's order names", () => {
+    for (const t of decoded)
+      expect(checkTilePieces(t, rows), `${t.z}/${t.x}/${t.y}`).toEqual({
+        pieces: t.parts.reduce((s, p) => s + p.lots.reduce((u, l) => u + l.pieces.length, 0), 0),
+        mismatched: 0,
+        normalDiffers: 0,
+        problems: []
+      });
+  });
+
+  it('names the pieces of a lot whose rows come in another order', () => {
+    const swapped = [...spread, twoBuildingsOnL2[1], twoBuildingsOnL2[0], raisedPart];
+    const z15 = decoded.find((t) => t.z === 15 && t.x === 5240 && t.y === 12662)!;
+    const r = checkTilePieces(z15, swapped);
+    expect(r.mismatched).toBe(2);
+    expect(r.problems).toEqual([
+      expect.stringMatching(/piece bb\|L2: triangles differ/),
+      expect.stringMatching(/piece ba\|L2: triangles differ/)
+    ]);
+  });
+
+  it('names a piece the tile lacks', () => {
+    const z15 = decoded.find((t) => t.z === 15 && t.x === 5240 && t.y === 12662)!;
+    const extra = piece('bnew', 'L7', [box(3000, 3000)]);
+    const r = checkTilePieces(z15, [...rows, extra]);
+    expect(r.mismatched).toBe(1);
+    expect(r.problems).toEqual([expect.stringMatching(/piece bnew\|L7: .*not in its tile/)]);
   });
 });
 
@@ -486,8 +596,17 @@ describe('writeMeshTiles on the mini fixture', () => {
       'mesh_tiles.over_cap': 0,
       'mesh_tiles.over_overhang': 0,
       'mesh_tiles.pieces.collapsed': 0,
+      'mesh_tiles.pieces.mismatched': 0,
+      'mesh_tiles.parts_32bit': 0,
       'solids.pieces.fallback.collapsed': 0
     });
+    // welded: fewer vertices than triangles
+    expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
+    expect(result.counts['mesh_tiles.vertices']).toBeLessThan(
+      result.counts['mesh_tiles.triangles_no_ground']
+    );
+    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBeGreaterThanOrEqual(0);
+    expect(result.counts['mesh_tiles.triangles_degenerate']).toBeGreaterThanOrEqual(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past
     expect(result.counts['mesh_tiles.max_overhang']).toBeGreaterThanOrEqual(0);
     expect(result.counts['mesh_tiles.max_overhang']).toBeLessThanOrEqual(MESH_TILE_OVERHANG);

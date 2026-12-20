@@ -1302,12 +1302,16 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.over_cap': 0,
     'mesh_tiles.over_overhang': 0,
     'mesh_tiles.max_overhang': 120,
-    'mesh_tiles.triangles_no_ground': 520,
+    'mesh_tiles.pieces.mismatched': 0,
+    'mesh_tiles.vertices': 322,
+    'mesh_tiles.parts_32bit': 0,
+    'mesh_tiles.triangles.normal_differs': 0,
+    'mesh_tiles.triangles_no_ground': 518,
     'mesh_tiles.prism_triangles_no_ground': 497
   };
   const SUMMARY =
     'buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; ' +
-    'triangles 520 of 497';
+    'vertices 322, 32-bit parts 0, normals off 0; triangles 518 of 497';
 
   it('V43 is OK without the artifact', () => {
     expect(checkV43({}, false)).toEqual({ id: 'V43', ok: true, detail: 'no solids artifact' });
@@ -1346,6 +1350,24 @@ describe('V43 solids and mesh tiles', () => {
     });
   });
 
+  it('V43 fails on a piece whose tile triangles differ', () => {
+    expect(checkV43({ ...passing, 'mesh_tiles.pieces.mismatched': 1 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `pieces whose tile triangles differ from the artifact 1; ${SUMMARY}`
+    });
+  });
+
+  it('V43 quotes vertices and normals that differ, and passes with them', () => {
+    const r = checkV43({ ...passing, 'mesh_tiles.triangles.normal_differs': 12 }, false);
+    expect(r.ok).toBe(true);
+    expect(r.detail).toMatch(/normals off 12; triangles \d+ of \d+$/);
+    expect(checkV43({ ...passing, 'mesh_tiles.parts_32bit': 2 }, false)).toMatchObject({
+      ok: true,
+      detail: expect.stringContaining('vertices 322, 32-bit parts 2, normals off 0;')
+    });
+  });
+
   it("V43 reports the triangles against today's", () => {
     expect(checkV43(passing, false).detail).toMatch(/triangles \d+ of \d+$/);
     expect(checkV43(passing, false)).toEqual({ id: 'V43', ok: true, detail: SUMMARY });
@@ -1363,7 +1385,7 @@ describe('V43 solids and mesh tiles', () => {
       ok: true,
       detail:
         'buildings prisms/parts 10/2; pieces 14, fallback 1 (open 0, over the cap 0), ' +
-        'collapsed 1; triangles 900 of 497'
+        'collapsed 1; vertices 322, 32-bit parts 0, normals off 0; triangles 900 of 497'
     });
   });
 
@@ -1379,7 +1401,7 @@ describe('V43 solids and mesh tiles', () => {
       ok: true,
       detail:
         'buildings prisms/parts 10/2; pieces 14, fallback 5 (open 4, over the cap 2), ' +
-        'collapsed 0; triangles 520 of 497'
+        'collapsed 0; vertices 322, 32-bit parts 0, normals off 0; triangles 518 of 497'
     });
   });
 });
