@@ -21,6 +21,7 @@ Every building on every page is the mesh layer's: the map's existing buildings, 
 - **A lot** (`TileLot`) is the features sharing a key (the `parcelId`, or `~z/x/y/featureIndex` for a feature with none). Its `heightM` is its tallest box, its `hs` the first non-null `hs` among its features, its centre the mean of its features' bbox centres.
 - **Wanted tiles** come from `map.coveringTiles` with `tileZoomToHorizon` as `calculateTileZoom` (see Fog). `planFrame` turns them into draw, request and cancel lists. A tile not yet loaded draws its nearest loaded ancestor, else its loaded children, so a pan shows no holes. At most `MAX_IN_FLIGHT` (6) requests; pending tiles no longer wanted are cancelled; a failed tile is not asked for again until `retry`.
 - **GPU cache.** `TileCache` is LRU by bytes: 256 MB, or 96 MB when `deviceMemory` ≤ 4 or the pointer is coarse (`cacheCapBytes`). Tiles in the current draw plan are never evicted. A tile with no buildings counts 64 bytes.
+- **Mesh tiles.** The dataset can also carry `mesh-tiles.pmtiles` (manifest key `meshTiles`): z14 and z15 tiles in the layer's own vertex, made in the pipeline from the building solids, each piece whole in the tile holding its centre. A lot there with no parcel is keyed `~<bid>/<ordinal>`. The format and how the pipeline makes it are in [lot-solids.md](lot-solids.md).
 - `MeshStats` (`stats()`): `tilesLoaded`, `tilesDrawn`, `pending`, `loads`, `gpuBytes`, `triangles` (the drawn tiles' triangles plus every model instance's: instances × the model's triangles).
 
 ## The lot registry
@@ -189,7 +190,7 @@ Every GL binding the pass touches is put back as MapLibre left it. `SimMap` call
 
 `look.ts`. The shader reproduces fill-extrusion's lighting: `map.getLight()` (anchor, position, intensity; `lightUniform`), the vertical gradient, and the `existing` and `replaced` token colours (`meshLook`). A theme switch updates the colour and palette uniforms.
 
-**Parity bar:** at three cameras (the bench view, the default camera, Salesforce Tower at pitch 80), light and dark, with fog off, the mesh's mean channel difference over building pixels against the reference fill-extrusion is at most 6%. Measured 2026-12-17: 1.1 to 2.9%. To re-run:
+**Parity bar:** at three cameras (the bench view, the default camera, Salesforce Tower at pitch 80), light and dark, with fog off, the mesh's mean channel difference over building pixels against the reference fill-extrusion is at most 6%. Measured 2026-12-17: 1.1 to 2.9%. The bar stands with mesh tiles ([lot-solids.md](lot-solids.md)): the same three cameras, themes and 6%, covering flat-roofed prisms only (every building is one at this stage, since a piece is the union of its boxes). Measured again at the branch's end. To re-run:
 
 ```sh
 SFH_BENCH_DATASET=<live dataset> npm run bench:map -- 'mesh-parity\.bench'
@@ -238,4 +239,5 @@ Pan bar: p95 ≤ 33.3 ms (30 fps; the owner relaxed it for the pan cases only). 
 - **Texel 2 A** of a project row (`stageModel`) is reserved and always 0: the id of a stage model drawn by the shader, for animation beyond the one construction model.
 - The tint palette has eight entries; only `highlight` is claimed, seven are free.
 - Lots with no parcel (`~` keys) are state-addressable by key only; no caller writes them.
+- **Seam between mesh tiles and MVT tiles.** A piece is stored whole in the tile holding its centre and never cut, so at z14 a mesh tile can hold a piece whose overhang reaches into the next tile's area. Where a z14 mesh tile meets a z13 buildings tile the overhang draws over the neighbour's box.
 - `lookGeometry` (`timelapse/lot-looks.ts`) still builds the sand and floor geometry that deck no longer draws.
