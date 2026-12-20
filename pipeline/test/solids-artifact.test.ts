@@ -61,7 +61,7 @@ describe('building-solids artifact', () => {
     expect(SOLIDS).toEqual({
       coverageMin: 0.98,
       insideSteps: 1,
-      pieceTriangleCap: 16_384,
+      pieceTriangleCap: 65_536,
       simplifySteps: 2
     });
     expect(solidsConfigHash()).toMatch(/^[0-9a-f]{64}$/);

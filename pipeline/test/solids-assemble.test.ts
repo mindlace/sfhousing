@@ -15,6 +15,7 @@ import {
   assemblePieces,
   assemblePiecesCounting,
   cleanRing,
+  fallbackOutlines,
   pieceCheck,
   repairCrossedPolygon,
   ringCrossesItself,
@@ -109,7 +110,8 @@ const oneVertexTwoStepsOut = prismsSolid([
     heightM: 10
   }
 ]);
-const overCap = prismsSolid(Array.from({ length: 700 }, () => boxes).flat());
+/** 2,800 copies of the two boxes' prisms: over the 65,536 triangle cap. */
+const overCap = prismsSolid(Array.from({ length: 2800 }, () => boxes).flat());
 
 const distinctBids = (rs: RenderPieceRow[]): string[] => [...new Set(rs.map((r) => r.bid))].sort();
 
@@ -843,18 +845,95 @@ describe('simplified outlines', () => {
     expect(counted).toMatchObject({ ringsSimplified: 0, cornersAfter: STAIRS.length });
   });
 
-  it("falls back to the boxes' own prisms, not the simplified ones", () => {
+  const original = (): GridBox => ({
+    rings: [STAIRS.map(([x, y]): Pt => [X0 + x, Y0 + y])],
+    baseM: 0,
+    heightM: 10
+  });
+  /** The full rung's outlines of the stairs, as the ladder made them. */
+  const fullRung = () =>
+    simplifyPiece([original()], { steps: 2, lot: lots.get('L1')!, insideSteps: 1 }).boxes;
+  /** The mesh's distinct plan corners. */
+  const planCorners = (m: SolidMesh): Set<string> =>
+    new Set(Array.from(m.x, (x, v) => `${x},${m.y[v]}`));
+
+  it("draws an open piece's prisms from the full rung's outlines: one straight wall", () => {
+    const counted = assemblePiecesCounting([stairsRow()], lots, () => openMesh);
+    const [p] = counted.pieces;
+    expect(p.fallback).toBe('open');
+    expect(corners(fullRung())).toBe(4);
+    expect(sameMesh(p.mesh, prismsSolid(fullRung()))).toBe(true);
+    // the 61-corner staircase is one wall: four corners in plan, closed, as the box's own were
+    expect(planCorners(p.mesh).size).toBe(4);
+    expect(solidEdgeUse(p.mesh).open).toBe(0);
+    expect(counted.fallbackSimplified).toBe(1);
+    // the keys, heights and bases, and today's prism count, are the boxes' own
+    expect(p.boxes).toEqual([expect.objectContaining({ k: 0, heightM: 10, baseM: 0 })]);
+    expect(p.prismTriangles).toBe(solidTriangles(prismsSolid([original()])));
+    // every corner drawn is a corner of the boxes, so none is farther out of the lot
+    const own = planCorners(prismsSolid([original()]));
+    expect([...planCorners(p.mesh)].every((c) => own.has(c))).toBe(true);
+    expect(p.outsideVertices).toBe(0);
+  });
+
+  it('draws a mesher, outside or triangles fallback from the full rung too', () => {
     const throwing = (): never => {
       throw new MeshWeldError(1);
     };
     const [p] = assemblePieces([stairsRow()], lots, throwing);
     expect(p.fallback).toBe('mesher');
-    const original: GridBox = {
-      rings: [STAIRS.map(([x, y]): Pt => [X0 + x, Y0 + y])],
-      baseM: 0,
-      heightM: 10
-    };
-    expect(solidTriangles(p.mesh)).toBe(solidTriangles(prismsSolid([original])));
+    expect(sameMesh(p.mesh, prismsSolid(fullRung()))).toBe(true);
+    const [over] = assemblePieces([stairsRow()], lots, () => overCap);
+    expect(over.fallback).toBe('triangles');
+    expect(sameMesh(over.mesh, prismsSolid(fullRung()))).toBe(true);
+    const [out] = assemblePieces([stairsRow()], lots, () => oneVertexTwoStepsOut);
+    expect(out.fallback).toBe('outside');
+    expect(sameMesh(out.mesh, prismsSolid(fullRung()))).toBe(true);
+  });
+
+  it("keeps a coverage fallback on the boxes' own prisms, as before", () => {
+    const counted = assemblePiecesCounting([stairsRow()], lots, () => halfCoverage);
+    const [p] = counted.pieces;
+    expect(p.fallback).toBe('coverage');
+    expect(sameMesh(p.mesh, prismsSolid([original()]))).toBe(true);
+    expect(counted.fallbackSimplified).toBe(0);
+  });
+
+  it("keeps the boxes' own prisms after the ladder went down for coverage", () => {
+    const meshes = [halfCoverage, openMesh, openMesh];
+    let call = 0;
+    const counted = assemblePiecesCounting([stairsRow()], lots, () => meshes[call++]);
+    const [p] = counted.pieces;
+    expect(call).toBe(3);
+    expect(p.fallback).toBe('open');
+    expect(sameMesh(p.mesh, prismsSolid([original()]))).toBe(true);
+    expect(counted.fallbackSimplified).toBe(0);
+  });
+
+  it('keeps a box whose simplified ring is degenerate, or whose rings differ in number', () => {
+    const own = original();
+    const square: Pt[] = [
+      [X0, Y0],
+      [X0 + 10, Y0],
+      [X0 + 10, Y0 + 10],
+      [X0, Y0 + 10]
+    ];
+    const line: Pt[] = [
+      [X0, Y0],
+      [X0 + 10, Y0],
+      [X0 + 20, Y0]
+    ];
+    expect(fallbackOutlines([own], [{ ...own, rings: [square] }])[0].rings).toEqual([square]);
+    expect(fallbackOutlines([own], [{ ...own, rings: [square.slice(0, 2)] }])[0]).toBe(own);
+    expect(fallbackOutlines([own], [{ ...own, rings: [line] }])[0]).toBe(own);
+    expect(fallbackOutlines([own], [{ ...own, rings: [square, square] }])[0]).toBe(own);
+  });
+
+  it("keeps the boxes' own prisms when simplification changed no ring", () => {
+    const counted = assemblePiecesCounting([row('b1', 0, 'base', 'L1')], lots, () => openMesh);
+    expect(counted.pieces[0].fallback).toBe('open');
+    expect(counted.pieces[0].mesh).toEqual(prismsSolid([boxes[0]]));
+    expect(counted.fallbackSimplified).toBe(0);
   });
 });
 

@@ -855,8 +855,8 @@ describe('countPieceFlaws', () => {
   });
   const closed = prismsSolid([box(0, 10)]);
   const open = { ...closed, indices: closed.indices.slice(0, -3) };
-  // 2,000 boxes of 12 triangles: over the 16,384 cap, each box closed
-  const overCap = prismsSolid(Array.from({ length: 2000 }, (_, i) => box(20 * i, 20 * i + 10)));
+  // 6,000 boxes of 12 triangles: over the 65,536 cap, each box closed
+  const overCap = prismsSolid(Array.from({ length: 6000 }, (_, i) => box(20 * i, 20 * i + 10)));
   const zero = (): Record<string, number> => ({
     'solids.pieces.open': 0,
     'solids.pieces.over_cap': 0,

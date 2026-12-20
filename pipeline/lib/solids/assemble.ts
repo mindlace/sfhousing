@@ -534,7 +534,7 @@ const ladderSteps = (simplifySteps: number): [Rung, number][] => [
  * from the boxes as they are; once on the ladder a rung failing any check goes on to the next. The
  * first mesh to pass is kept with its rung; when none does, the reason of the last rung tried. A
  * first rung failing another way than coverage is not retried. `simple` is the last rung's
- * simplification, the rings meshed.
+ * simplification, the rings meshed, and `lastRung` the rung it was made at.
  */
 function meshLadder(
   grid: readonly GridBox[],
@@ -546,8 +546,14 @@ function meshLadder(
   fallback: PieceFallback | null;
   rung: Rung | null;
   simple: SimplifiedPiece;
+  lastRung: Rung;
 } {
-  let last: { mesh: SolidMesh | null; fallback: PieceFallback | null; simple: SimplifiedPiece };
+  let last: {
+    mesh: SolidMesh | null;
+    fallback: PieceFallback | null;
+    simple: SimplifiedPiece;
+    lastRung: Rung;
+  };
   for (const [rung, steps] of ladderSteps(simplifySteps)) {
     const simple = simplifyPiece(grid, { steps, lot, insideSteps: SOLIDS.insideSteps });
     let mesh: SolidMesh | null = null;
@@ -559,11 +565,58 @@ function meshLadder(
       fallback = 'mesher';
     }
     if (mesh) fallback = pieceCheck(mesh, grid, lot);
-    if (!fallback) return { mesh, fallback, rung, simple };
-    last = { mesh, fallback, simple };
+    if (!fallback) return { mesh, fallback, rung, simple, lastRung: rung };
+    last = { mesh, fallback, simple, lastRung: rung };
     if (rung === 'full' && fallback !== 'coverage') break;
   }
   return { ...last!, rung: null };
+}
+
+/** The fallback reasons whose prisms are drawn from the full rung's simplified outlines. */
+const SIMPLIFIED_FALLBACKS: ReadonlySet<PieceFallback> = new Set<PieceFallback>([
+  'open',
+  'triangles',
+  'outside',
+  'mesher'
+]);
+
+/** A ring of fewer than three corners or no area. */
+const degenerate = (ring: Ring): boolean => ring.length < 3 || ringArea(ring) === 0;
+
+/**
+ * The boxes a fallback piece draws as prisms: each box's simplified rings, or the box as it was
+ * when the simplification left it a degenerate ring or a different number of rings.
+ */
+export function fallbackOutlines(grid: readonly GridBox[], simple: readonly GridBox[]): GridBox[] {
+  return grid.map((box, i) => {
+    const rings = simple[i]?.rings;
+    if (!rings || rings.length !== box.rings.length || rings.some(degenerate)) return box;
+    return { ...box, rings };
+  });
+}
+
+/**
+ * A fallback piece's prisms. For `open`, `triangles`, `outside` or `mesher` at the full rung (the
+ * ladder stops there for any reason but coverage), the prisms of the full rung's outlines, which
+ * already passed the lot check chain by chain, so their walls are straight where the boxes' were a
+ * staircase; for `coverage`, or after the ladder went down for coverage, the boxes' own prisms.
+ * The simplified prisms cannot reach farther out of the lot than the boxes' own: every corner of a
+ * simplified ring is a corner of one of the piece's boxes (`simplifyPiece` keeps a subset of each
+ * chain's corners, and its noding adds only other rings' corners), and the outside count is taken
+ * at corners (`outsideCount`).
+ */
+function fallbackPrisms(
+  grid: readonly GridBox[],
+  prisms: SolidMesh,
+  ladder: { fallback: PieceFallback; simple: SimplifiedPiece; lastRung: Rung }
+): { mesh: SolidMesh; simplified: boolean } {
+  const own = { mesh: prisms, simplified: false };
+  if (!SIMPLIFIED_FALLBACKS.has(ladder.fallback) || ladder.lastRung !== 'full') return own;
+  // no ring lost a corner: the boxes' own prisms, byte for byte
+  if (ladder.simple.ringsSimplified === 0) return own;
+  const outlines = fallbackOutlines(grid, ladder.simple.boxes);
+  if (outlines.every((box, i) => box === grid[i])) return own;
+  return { mesh: prismsSolid(outlines), simplified: true };
 }
 
 /** A repaired polygon whose repair added hole area: its building, lot and the area added in step². */
@@ -580,11 +633,12 @@ export interface HoledRepair {
  * `lots` (drawn with no lot check), `ringsCleaned` the rings a fold-back was taken off,
  * `ringsRepaired` the rings that crossed themselves (`repairCrossedPolygon`), `crossedKept` the
  * crossed polygons the repair kept as they were, `repairedHoled` each repaired polygon whose
- * repair added hole area (`addedHoleArea`, its `holeArea`). The mesher is given the piece's boxes simplified at `simplifySteps` (`simplifyPiece`);
- * the checks' coverage and a fallback's prisms are the boxes as they were. `ringsSimplified`,
- * `cornersBefore`, `cornersAfter` and `simplifyKept` (chains left as they were) sum
- * `simplifyPiece`'s counts over every piece with a box, from the last rung meshed (`meshLadder`);
- * `rungs` counts the pieces that kept a mesh at each rung.
+ * repair added hole area (`addedHoleArea`, its `holeArea`). The mesher is given the piece's
+ * boxes simplified at `simplifySteps` (`simplifyPiece`); the checks' coverage is the boxes as they
+ * were, and a fallback's prisms are `fallbackPrisms`' (`fallbackSimplified` counts the pieces drawn
+ * from simplified outlines). `prismTriangles` stays the boxes' own prisms, today's drawing. `ringsSimplified`, `cornersBefore`, `cornersAfter` and `simplifyKept` (chains
+ * left as they were) sum `simplifyPiece`'s counts over every piece with a box, from the last rung
+ * meshed (`meshLadder`); `rungs` counts the pieces that kept a mesh at each rung.
  */
 export function assemblePiecesCounting(
   rows: RenderPieceRow[],
@@ -604,6 +658,7 @@ export function assemblePiecesCounting(
   cornersAfter: number;
   simplifyKept: number;
   rungs: Record<Rung, number>;
+  fallbackSimplified: number;
 } {
   const parts = partsBuildings(rows);
   const pieces: ArtifactPiece[] = [];
@@ -618,6 +673,7 @@ export function assemblePiecesCounting(
   let cornersAfter = 0;
   let simplifyKept = 0;
   const rungs: Record<Rung, number> = { full: 0, one: 0, none: 0 };
+  let fallbackSimplified = 0;
   for (const group of groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId])).values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
@@ -642,7 +698,11 @@ export function assemblePiecesCounting(
       if (ladder.rung) rungs[ladder.rung]++;
       mesh = ladder.mesh;
       fallback = ladder.fallback;
-      if (fallback) mesh = prisms;
+      if (fallback) {
+        const drawn = fallbackPrisms(grid, prisms, { ...ladder, fallback });
+        mesh = drawn.mesh;
+        if (drawn.simplified) fallbackSimplified++;
+      }
     }
     const centre = mesh ? meshCentre(mesh) : null;
     if (!mesh || !centre || solidTriangles(mesh) === 0) {
@@ -691,7 +751,8 @@ export function assemblePiecesCounting(
     cornersBefore,
     cornersAfter,
     simplifyKept,
-    rungs
+    rungs,
+    fallbackSimplified
   };
 }
 
