@@ -269,6 +269,57 @@ describe('fetch wiring', () => {
     expect(gets).toEqual([`sources/${lidarOnly.sources[0].files[0].sha256}.x`]);
     expect(existsSync(join(dir, 'b', sha))).toBe(true);
   });
+
+  it('--restore --lidar restores a file of each entry of a two-entry raster lock', async () => {
+    const dir = tmp();
+    const file = (text: string, name: string) => {
+      const sha = createHash('sha256').update(text).digest('hex');
+      return { url: 'u', sha256: sha, bytes: text.length, archiveKey: `sources/${sha}.x`, name };
+    };
+    const entry = (id: string, f: ReturnType<typeof file>) => ({
+      id,
+      files: [f],
+      retrievedAt: 't',
+      upstreamVersion: 'v',
+      rowCount: 1,
+      license: 'l',
+      homepage: 'h'
+    });
+    const tile = file('lidar bytes', 'usgs-lidar-sf/0_0.sfhl');
+    const photo = file('photo bytes', 'sf-irg-2023/0_0.sfir');
+    const lidarLockPath = join(dir, 'lidar.lock.json');
+    writeFileSync(
+      lidarLockPath,
+      JSON.stringify({ sources: [entry(LIDAR_ID, tile), entry('sf-irg-2023', photo)] })
+    );
+    const bodies = new Map([
+      [tile.archiveKey, 'lidar bytes'],
+      [photo.archiveKey, 'photo bytes']
+    ]);
+    const gets: string[] = [];
+    const r2: R2Target = {
+      exists: async () => true,
+      put: async () => {},
+      get: async (key, out) => {
+        gets.push(key);
+        writeFileSync(out, bodies.get(key)!);
+        return true;
+      }
+    };
+    const rawDir = join(dir, 'raw');
+    const code = await fetchAll({
+      lockPath: join(dir, 'sources.lock.json'),
+      lidarLockPath,
+      rawDir,
+      r2,
+      restore: true,
+      lidar: true
+    });
+    expect(code).toBe(0);
+    expect(gets.sort()).toEqual([tile.archiveKey, photo.archiveKey].sort());
+    expect(existsSync(join(rawDir, tile.sha256))).toBe(true);
+    expect(existsSync(join(rawDir, photo.sha256))).toBe(true);
+  });
 });
 
 describe('lidarTilesOf', () => {

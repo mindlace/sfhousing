@@ -72,7 +72,10 @@ export interface FetchOpts {
   basemapDate?: string;
   restore?: boolean;
   local?: boolean;
-  /** `--restore --lidar`: restore the LiDAR lock's tiles instead of the main lock's files. */
+  /**
+   * `--restore --lidar`: restore every file of the raster lock (the LiDAR tiles and the infrared
+   * photos) instead of the main lock's files.
+   */
   lidar?: boolean;
   /** usgs-lidar-sf: tiles to rasterize (default the city's), parallel jobs, report only. */
   tiles?: [number, number][];
@@ -142,7 +145,8 @@ export async function fetchAll(opts: FetchOpts = {}): Promise<number> {
   const lidarLockPath = opts.lidarLockPath ?? LIDAR_LOCK_PATH;
   const rawDir = opts.rawDir ?? sharedCache().raw;
   if (opts.restore) {
-    // Plain --restore never reads the LiDAR lock; --lidar reads only it.
+    // Plain --restore never reads the raster lock; --lidar reads only it, every entry (LiDAR tiles
+    // and infrared photos), so this reads the whole file rather than readLidarLock's LiDAR entry.
     const from = opts.lidar ? lidarLockPath : lockPath;
     if (!existsSync(from)) {
       console.error(`no ${from} to restore from`);
