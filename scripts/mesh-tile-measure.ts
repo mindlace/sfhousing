@@ -2,8 +2,10 @@
 // line per zoom (z14 then z15): its tiles, triangles and vertices, the bytes the archive stores
 // (each tile gzipped, as the archive holds it) in all, a median tile, the 90th percentile and the
 // largest, the stored bytes a triangle and each section's share of that (a section's bytes are
-// its parts' bytes joined and gzipped alone at level 9), and the time `decodeMeshTile` takes on
-// an inflated tile. A report, never a gate. Exit 2 when the archive is missing or cannot be read
+// its parts' bytes joined and gzipped alone at level 9, so the sections need not sum to the stored
+// bytes a triangle: the header and piece table are in none, and the stored tile is one gzip
+// stream over every section), and the time `decodeMeshTile` takes on an inflated tile. A report,
+// never a gate. Exit 2 when the archive is missing or cannot be read
 // (a version 1 archive is named as such).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
