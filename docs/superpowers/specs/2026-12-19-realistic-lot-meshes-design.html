@@ -548,7 +548,10 @@
             error in a normal is about 0.1%.</li>
           <li><strong>The wall test.</strong> Its threshold rises from 0.01 to 0.1
             (<code>WALL_NORMAL_Z</code>), so float noise on a near edge-on wall cannot flip it. In
-            stage 1 every face is exactly vertical or flat, so the change is invisible. The model
+            stage 1 almost every face is vertical or flat; the live build (2026-12-20) has 85,119
+            off-plane wall triangles (0.8%), about 200 of them within float noise of 0.1, where the
+            class can differ per 2×2 quad; the weld's margin keeps that to the choice of gradient,
+            a faint speckle at most. The model
             program passes a gradient of 1, and sim walls are vertical, so neither changes.</li>
           <li><strong>The sign.</strong> Back faces are culled, so every drawn face faces the
             camera, and the derived normal has one fixed sign for the frame. A GPU test pins
