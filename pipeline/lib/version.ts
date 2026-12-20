@@ -95,6 +95,20 @@ export const BOXES_CODE_PATHS = [
   'pipeline/geom.ts'
 ];
 
+/**
+ * The derivation code of the `solids` command, recorded in the building-solids artifact: the
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the SQL
+ * that renders the boxes and the mesh tile codec.
+ */
+export const SOLIDS_CODE_PATHS = [
+  'pipeline/steps/solids.ts',
+  'pipeline/lib/solids',
+  'pipeline/solids-config.ts',
+  'pipeline/sql/76_render_boxes.sql',
+  'src/lib/solids',
+  'src/lib/data/mesh-tile.ts'
+];
+
 async function git(root: string, args: string[]): Promise<string> {
   const r = await run('git', args, { cwd: root, input: '' });
   if (r.code !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
@@ -170,6 +184,14 @@ export async function codeTreeHash(repoRoot: string): Promise<string> {
  */
 export async function boxesCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, BOXES_CODE_PATHS, []));
+}
+
+/**
+ * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-solids artifact.
+ */
+export async function solidsCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
 }
 
 /** The datasetVersion this tree computes: repo lock, code hash (dirty trees included), TOOL_VERSIONS. */

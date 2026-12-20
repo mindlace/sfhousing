@@ -26,6 +26,7 @@ export interface SharedCache {
   ept: string;
   lidarWork: string;
   boxesIndex: string;
+  solidsIndex: string;
 }
 
 export function sharedCache(root: string = cacheRoot()): SharedCache {
@@ -34,7 +35,8 @@ export function sharedCache(root: string = cacheRoot()): SharedCache {
     raw: join(root, 'raw'),
     ept: join(root, 'ept'),
     lidarWork: join(root, 'lidar-work'),
-    boxesIndex: join(root, 'boxes-index')
+    boxesIndex: join(root, 'boxes-index'),
+    solidsIndex: join(root, 'solids-index')
   };
 }
 
