@@ -942,7 +942,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "8c48d6cdcbf8b9ae4d7e7af9a6bde435930302bf8aa823411afcce0e243219d6",
+  "lockSha256": "b530071f4c570e8d49c50f9306b994670700d534d6660de6988808b22031b286",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
