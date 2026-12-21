@@ -35,6 +35,8 @@ Run on a gable-roof house (one footprint, EPSG:7131) with `--lod13 --lod22`:
 
 ## The roof-error test
 
+Before it, each rung's fit falls back as `height` when its highest point is outside `ROOF_FITS.heightRangeM` (2.5 to 340 m) or stands more than `ROOF_FITS.aboveBoxesMaxM` (5 m) over the highest top of its render boxes: such a fit has taken a tree or a neighbour for the roof (on the sample, a 100 m² house off 27th Street fitted at 25.5 m over boxes of 5.2 m).
+
 The last step of the fit ladder measures the fit against the 0.25 m height raster on the same cells as the boxes' error (raised, not vegetation, more than `BOXES.marginM` inside the footprint). A fit passes when either clause holds:
 
 - `rmse`: its RMSE is at most `ROOF_FITS.roofErrorMaxM` (1.0 m);

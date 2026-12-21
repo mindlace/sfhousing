@@ -161,6 +161,13 @@ describe('the fit ladder', () => {
     expect(r(gable({ eaveM: 1, ridgeM: 2 }))).toMatchObject({ reason: 'height' });
   });
 
+  it("refuses a fit whose highest roof point stands more than 5 m over its boxes' highest top", () => {
+    const r = (f: DecodedFit) =>
+      acceptFit({ detailed: f, simpler: null }, ctx({ boxesTopM: 5, aboveBoxesMaxM: 5 }));
+    expect(r(flatBox(10, 8, 11))).toMatchObject({ status: 'fallback', reason: 'height' });
+    expect(r(flatBox(10, 8, 9))).toMatchObject({ status: 'fitted' });
+  });
+
   it('gives no_output for a building roofer did not write or wrote with no solid', () => {
     expect(acceptFit({ detailed: null, simpler: null }, ctx())).toMatchObject({
       reason: 'no_output'

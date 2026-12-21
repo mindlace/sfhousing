@@ -359,6 +359,10 @@ export interface FitContext {
   footprint: [number, number][][][];
   budget: number;
   heightRangeM: readonly [number, number];
+  /** The highest top of the building's render boxes, metres over ground; null with no boxes. */
+  boxesTopM: number | null;
+  /** A fit whose highest point stands more than this over `boxesTopM` is refused as `height`. */
+  aboveBoxesMaxM: number;
   holeFill: HoleFillLimits;
   coplanar: { angleDeg: number; distanceM: number };
   insideToleranceM: number;
@@ -393,7 +397,10 @@ type Checked =
   | { ok: true; mesh: FitMesh; filled: boolean; triangles: number }
   | { ok: false; reason: RoofFitReason };
 
-/** A fit from closure on: merged, closed (filled if it must be), inside, at a height, counted. */
+/**
+ * A fit from closure on: merged, closed (filled if it must be), inside, at a height (within the
+ * range and no more than `aboveBoxesMaxM` over its boxes' highest top), counted.
+ */
 function checkFit(fit: DecodedFit, ctx: FitContext): Checked {
   if (fit.faces.length === 0) return { ok: false, reason: 'no_output' };
   let mesh = triangulateFaces(
@@ -411,6 +418,9 @@ function checkFit(fit: DecodedFit, ctx: FitContext): Checked {
   let top = -Infinity;
   for (const z of mesh.zM) top = Math.max(top, z);
   if (!(top >= ctx.heightRangeM[0] && top <= ctx.heightRangeM[1]))
+    return { ok: false, reason: 'height' };
+  // Far over the boxes, the fit has taken a tree or a neighbour for the roof.
+  if (ctx.boxesTopM !== null && top > ctx.boxesTopM + ctx.aboveBoxesMaxM)
     return { ok: false, reason: 'height' };
   return { ok: true, mesh, filled, triangles: mesh.indices.length / 3 };
 }

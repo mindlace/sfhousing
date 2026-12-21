@@ -348,6 +348,8 @@ export function ctx(over: Partial<FitContext> = {}): FitContext {
     footprint: FOOTPRINT,
     budget: 1024,
     heightRangeM: [2.5, 340],
+    boxesTopM: null,
+    aboveBoxesMaxM: 5,
     holeFill: { maxEdges: 8, maxAreaM2: 1 },
     coplanar: { angleDeg: 1, distanceM: 0.02 },
     insideToleranceM: 0.25,

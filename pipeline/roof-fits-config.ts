@@ -42,6 +42,8 @@ export const ROOF_FITS = {
   /** A fit this much worse than its boxes is refused (equal, as a flat roof is, is not worse). */
   worseThanBoxesM: 0.01,
   heightRangeM: [2.5, 340] as [number, number],
+  /** A fit whose highest point stands more than this over its boxes' highest top is refused. */
+  aboveBoxesMaxM: 5,
   holeFill: { maxEdges: SOLIDS.holeFillMaxEdges, maxAreaM2: SOLIDS.holeFillMaxAreaM2 },
   coplanarAngleDeg: 1,
   coplanarDistanceM: 0.02,

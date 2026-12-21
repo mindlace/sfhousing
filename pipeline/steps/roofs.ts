@@ -367,6 +367,8 @@ function fitContextOf(
       footprint: c.polygons7131,
       budget: ROOF_FITS.triangleBudget,
       heightRangeM: ROOF_FITS.heightRangeM,
+      boxesTopM: boxes.length > 0 ? Math.max(...boxes.map((b) => b.topM)) : null,
+      aboveBoxesMaxM: ROOF_FITS.aboveBoxesMaxM,
       holeFill: ROOF_FITS.holeFill,
       coplanar: {
         angleDeg: ROOF_FITS.coplanarAngleDeg,
