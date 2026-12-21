@@ -8,16 +8,18 @@ import {
 } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
-import { createCutter, MANIFOLD_VERSION } from '../lib/solids/cut';
+import { createCutter, MANIFOLD_VERSION, unionFronts } from '../lib/solids/cut';
 import { localFit, snapFit } from '../lib/solids/fitted';
 import { courtyardFit, flatBox, gable, lngLatOf, ORIGIN } from './fit-faces';
 import {
   courtyardRows,
   fitRowOf,
+  frontBox,
   localVolumeM3,
   lotOver,
   regionOf,
-  wallAreaOnLineM2
+  wallAreaOnLineM2,
+  zOnFace
 } from './fit-rows';
 
 const [originX, originY] = lngLatToGrid(ORIGIN[0], ORIGIN[1]);
@@ -92,5 +94,13 @@ describe('createCutter', () => {
       ])
     );
     for (const p of pieces) expect(solidEdgeUse(p.mesh!).open).toBe(0);
+  });
+
+  it('a fitted house with a front box draws the strip above its eave', async () => {
+    const f = unionFronts(localFit(fitRowOf('b', flatBox(10, 8, 6))), [
+      frontBox(0, 0, 10, 0.4, 6, 7.5)
+    ]);
+    expect(Math.max(...zOnFace(f!, 'south'))).toBe(75); // 7.5 m in decimetres
+    expect(solidEdgeUse(snapFit(f!)).open).toBe(0);
   });
 });

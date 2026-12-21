@@ -134,3 +134,9 @@ roofs grade: complete
 **The bars met.** The photo offset's 90th percentile is 0.395 m (median 0.280 m, largest 0.451 m, all 31 tiles measured), inside the bar and the mask's 0.6 m dilation. The vectors lean one way: every tile's north component is 0.125 to 0.375 m and the east component -0.125 to 0.25 m, so a later correction could start from a single shift. Wrongly removed roof is 0.013%: 7,737 of 59,633,404 points on well-fitted roof patches.
 
 Beside the grade, `nir` fits 7,823 of 9,023 (57 fewer than `raster`; 380 by the `within_1m` clause against 425) and drops 448,801 points inside footprints where `raster` drops 1,894,476: over the photo, `raster` takes points along roof edges and in patches inside roofs away from any crown, and `nir` takes them where crowns overhang the roof.
+
+## False fronts
+
+Fitted houses keep stage 1's false-front strips. Roofer carries a house's gable or hip down to its street wall, so the parapet that hides the roof from the street is lost: on the sample, about 52 of 74 front-box houses checked by eye in five review views had their front wall missing or ragged. Before the snap, `assemblePiecesCounting` joins each piece's `front` boxes to its fit, whole or cut (`unionFronts` in `pipeline/lib/solids/cut.ts`, with manifold-3d). Each strip stands from the fit's lowest corner to the box's top, so a strip above the roof draws as stage 1 drew it, and a strip below it adds nothing. The strips' own faces are roofs facing up, floors facing down and walls otherwise. A strip the library cannot join is left off. A building with no `front` box keeps its fit's mesh unchanged.
+
+The review compared main's `2026-12-20-ebbec61e` with a sample dataset built from the scratch lock (`build --lock`, uploaded `--local` only). Views at zoom 18, pitch 60: `noe-false-fronts`, `mission-false-fronts`, `rows-noe-diamond`, `rows-noe-church` and `rows-mission-treat` (before, after and after2 shots in the PR).

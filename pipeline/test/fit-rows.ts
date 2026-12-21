@@ -8,7 +8,7 @@ import {
   lngLatToGrid,
   tileUnitMetres
 } from '../../src/lib/data/mesh-grid';
-import type { SolidMesh } from '../../src/lib/solids/piece';
+import type { GridBox, SolidMesh } from '../../src/lib/solids/piece';
 import type { RenderPieceRow } from '../lib/solids/assemble';
 import type { FitRow, LocalFit } from '../lib/solids/fitted';
 import { triangulateFaces, type DecodedFit } from '../lib/roofs/fit-solid';
@@ -369,4 +369,37 @@ export function wallAreaOnLineM2(f: LocalFit, x: number, unitMetres: number): nu
     sum += Math.hypot(...cross3(minus(b, a), minus(c, a))) / 2;
   }
   return sum;
+}
+
+/**
+ * A false-front box `w` x `d` metres from (`x`, `y`) metres east and north of gable()'s corner,
+ * from `baseM` to `heightM`, on the global grid as a render piece's front box snaps.
+ */
+export function frontBox(
+  x: number,
+  y: number,
+  w: number,
+  d: number,
+  baseM: number,
+  heightM: number
+): GridBox {
+  const at = (e: number, n: number): Pt => {
+    const [gx, gy] = lngLatToGrid(...lngLatOf([e, n]));
+    return [Math.round(gx), Math.round(gy)];
+  };
+  return {
+    rings: [[at(x, y), at(x + w, y), at(x + w, y + d), at(x, y + d)]],
+    baseM,
+    heightM
+  };
+}
+
+/** How near a corner must be to a face's extreme to lie on it, in steps. */
+const ON_FACE_STEPS = 1;
+
+/** The heights in decimetres of the fit's corners on its southern (or northern) extreme. */
+export function zOnFace(f: LocalFit, side: 'south' | 'north'): number[] {
+  const ys = Array.from(f.y);
+  const edge = side === 'south' ? Math.max(...ys) : Math.min(...ys);
+  return ys.flatMap((y, v) => (Math.abs(y - edge) <= ON_FACE_STEPS ? [f.zDm[v]] : []));
 }
