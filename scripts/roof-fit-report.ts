@@ -10,11 +10,19 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck, type Duck } from '../pipeline/lib/duck';
-import { readLock } from '../pipeline/lib/lock';
-import { roofFitsFileOf } from '../pipeline/lib/roofs/artifact';
+import { readLock, type Lock } from '../pipeline/lib/lock';
+import {
+  ROOF_FITS_ID,
+  parseRoofFitsUpstreamVersion,
+  roofFitsConfigHash,
+  roofFitsFileOf
+} from '../pipeline/lib/roofs/artifact';
 import { ROOF_FIT_REASONS } from '../pipeline/lib/roofs/fit-solid';
 import { FIT_PIECE_FALLBACKS } from '../pipeline/lib/solids/assemble';
 import { solidsFilesOf } from '../pipeline/lib/solids/artifact';
+import { ROOF_FITS } from '../pipeline/roof-fits-config';
+
+type CanopyFilter = (typeof ROOF_FITS)['canopyFilter'];
 
 /** A fit with this share of its footprint's photo pixels green is counted as under trees. */
 export const GREEN_SHARE_TREES = 0.1;
@@ -55,6 +63,8 @@ export interface RoofFitReport {
   eaveReachP50Deciles: number[];
   eaveReachP90Deciles: number[];
   facadePointsPerFaceDeciles: number[];
+  /** The canopy filter the fits were made with; null when unknown. */
+  canopyFilter: CanopyFilter | null;
   trees: {
     /** Buildings with a green_share (measured only under the near-infrared filter). */
     measuredFallbacks: number;
@@ -106,6 +116,8 @@ export function treesAsCause(fallbackShare: number, fittedShare: number): boolea
 export async function roofFitReport(files: {
   fits: string;
   pieces?: string;
+  /** The canopy filter the fits were made with (fitsCanopyFilter); unknown when left out. */
+  canopyFilter?: CanopyFilter | null;
 }): Promise<RoofFitReport> {
   const fits = q(files.fits);
   const db = await openDuck();
@@ -213,6 +225,7 @@ export async function roofFitReport(files: {
         fits,
         'CASE WHEN exposed_faces > 0 THEN facade_points_median END'
       ),
+      canopyFilter: files.canopyFilter ?? null,
       trees: {
         measuredFallbacks: green.mf,
         measuredFitted: green.mt,
@@ -278,7 +291,8 @@ export function formatRoofFitReport(r: RoofFitReport): string {
   const t = r.trees;
   lines.push(
     t.measuredFallbacks + t.measuredFitted === 0
-      ? `trees: green_share is not measured (canopy filter raster)`
+      ? 'trees: green_share is not measured' +
+          (r.canopyFilter ? ` (canopy filter ${r.canopyFilter})` : '')
       : `trees: green_share >= ${GREEN_SHARE_TREES} on ${t.fallbacksUnderTrees} of ` +
           `${t.measuredFallbacks} fallbacks (${m2(t.fallbackShare)}) and ` +
           `${t.fittedUnderTrees} of ` +
@@ -289,6 +303,23 @@ export function formatRoofFitReport(r: RoofFitReport): string {
   for (const w of r.worst)
     lines.push(`  ${w.bid} ${w.lng.toFixed(5)} ${w.lat.toFixed(5)} ${m2(w.roofErrorM)}`);
   return lines.join('\n');
+}
+
+/**
+ * The canopy filter the lock's building-roof-fits entry was made with: this tree's
+ * `ROOF_FITS.canopyFilter` when the entry's config prefix is this tree's, else null (the artifact
+ * records the config by its hash only).
+ */
+export function fitsCanopyFilter(lock: Lock): CanopyFilter | null {
+  const entry = lock.sources.find((s) => s.id === ROOF_FITS_ID);
+  if (!entry) return null;
+  let config: string;
+  try {
+    config = parseRoofFitsUpstreamVersion(entry.upstreamVersion).config;
+  } catch {
+    return null;
+  }
+  return config === roofFitsConfigHash().slice(0, 12) ? ROOF_FITS.canopyFilter : null;
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -309,7 +340,8 @@ export async function main(argv: string[]): Promise<number> {
   const solids = solidsFilesOf(lock, rawDir, false);
   const report = await roofFitReport({
     fits,
-    pieces: solids && existsSync(solids.pieces) ? solids.pieces : undefined
+    pieces: solids && existsSync(solids.pieces) ? solids.pieces : undefined,
+    canopyFilter: fitsCanopyFilter(lock)
   });
   console.log(json ? JSON.stringify(report) : formatRoofFitReport(report));
   return 0;

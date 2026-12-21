@@ -1,11 +1,11 @@
 // `npx tsx scripts/solids-open-pieces.ts <lockPath> [--limit n] [--json]`: why the locked
 // building-solids pieces that fell back as `open` are open. It reads those pieces, rebuilds their
 // render rows as `solids` does (`loadSolidsDb`, `renderRows`, `lotsOf`), reruns `meshLadder` from
-// the full rung to the rung whose reason the piece kept (this tree's mesher and fill), and prints one line a piece, `bid lot rings boxes openEdges loops=[edges/areaM2,…]
-// cause=<label>` for the last rung's mesh as the mesher makes it, then a histogram of open edges a
-// piece and of loop sizes (edges), the causes, and what becomes of the pieces now: closed by the
-// mesher, filled, or falling back with their reasons. A report, never a gate. Exit 2 when it
-// cannot run.
+// the full rung to the rung whose reason the piece kept (this tree's mesher and fill), and prints
+// one line a piece, `bid lot rings boxes openEdges loops=[edges/areaM2,…] cause=<label>` for the
+// last rung's mesh as the mesher makes it, then a histogram of open edges a piece and of loop sizes
+// (edges), the causes, and what becomes of the pieces now: closed by the mesher, filled, or falling
+// back with their reasons. A report, never a gate. Exit 2 when it cannot run.
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { pieceSolid, solidEdgeUse, type GridBox, type SolidMesh } from '../src/lib/solids/piece';
@@ -46,7 +46,9 @@ export interface OpenPiece {
   openEdges: number;
   loops: LoopShape[];
   cause: string;
-  /** Whether the ladder, rerun with this tree's code, fills the piece's holes and keeps its mesh. */
+  /**
+   * Whether the ladder, rerun with this tree's code, fills the piece's holes and keeps its mesh.
+   */
   holeFilled: boolean;
   /** The reason the piece falls back with this tree's code; null when it keeps its mesh. */
   fallback: string | null;

@@ -37,7 +37,10 @@ export const GRADE_BARS = {
   wronglyRemovedMax: 0.02,
   canopyDecreaseMin: 0.8
 };
-/** As roofs.ts: a dense tile peaks near 5.5 GB, so one tile per 8 GB of memory. */
+/**
+ * A grade tile peaks near 6.2 GB (measured, three jobs on 24 GB), so one tile per 8 GB of memory,
+ * as roofs.ts.
+ */
 const GRADE_JOBS = Math.max(1, Math.min(4, Math.floor(totalmem() / 8e9)));
 
 type Filter = 'raster' | 'nir';
@@ -195,7 +198,10 @@ const fromB64 = (s: string): ArrayBuffer => {
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 };
 
-/** The fitted rows of a fits.parquet as roofgrade's meshes NDJSON (roof triangles only), and their count. */
+/**
+ * The fitted rows of a fits.parquet as roofgrade's meshes NDJSON (roof triangles only), and their
+ * count.
+ */
 export async function meshesOf(parquet: string): Promise<{ fitted: number; text: string }> {
   const duck = await openDuck();
   try {

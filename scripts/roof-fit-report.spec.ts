@@ -3,7 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDuck } from '../pipeline/lib/duck';
-import { formatRoofFitReport, roofFitReport, treesAsCause, worstFitted } from './roof-fit-report';
+import type { Lock } from '../pipeline/lib/lock';
+import { ROOF_FITS_ID, roofFitsConfigHash } from '../pipeline/lib/roofs/artifact';
+import { ROOF_FITS } from '../pipeline/roof-fits-config';
+import {
+  fitsCanopyFilter,
+  formatRoofFitReport,
+  roofFitReport,
+  treesAsCause,
+  worstFitted
+} from './roof-fit-report';
 
 const dir = mkdtempSync(join(tmpdir(), 'roof-fit-report-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -85,8 +94,17 @@ describe('roofFitReport', () => {
   it('measures no trees without green shares', async () => {
     const rows = THREE.map((r) => ({ ...r, green_share: undefined }));
     const out = formatRoofFitReport(await roofFitReport({ fits: await fitsParquet(rows) }));
-    expect(out).toContain('trees: green_share is not measured');
+    expect(out).toContain('trees: green_share is not measured\n');
     expect(out).toContain('trees as cause: not measured');
+  });
+
+  it('names the canopy filter the fits were made with when it is known', async () => {
+    const rows = THREE.map((r) => ({ ...r, green_share: undefined }));
+    const fits = await fitsParquet(rows);
+    for (const filter of ['raster', 'nir'] as const)
+      expect(formatRoofFitReport(await roofFitReport({ fits, canopyFilter: filter }))).toContain(
+        `trees: green_share is not measured (canopy filter ${filter})\n`
+      );
   });
 
   it('lists the fitted buildings with the highest roof error first', async () => {
@@ -145,5 +163,31 @@ describe('treesAsCause', () => {
     expect(treesAsCause(0.6, 0.3)).toBe(true);
     expect(treesAsCause(0.6, 0.31)).toBe(false);
     expect(treesAsCause(0.4, 0)).toBe(false);
+  });
+});
+
+describe('fitsCanopyFilter', () => {
+  const lockWithConfig = (config: string): Lock => ({
+    sources: [
+      {
+        id: ROOF_FITS_ID,
+        files: [],
+        retrievedAt: 't',
+        upstreamVersion:
+          `roof-fits/1 code=- config=${config} roofer=- sample=0 building-boxes=- ` +
+          'overture-buildings=- usgs-lidar-sf=- sf-irg-2023=-',
+        rowCount: 0,
+        license: 'l',
+        homepage: 'h'
+      }
+    ]
+  });
+
+  it("is this tree's filter when the fits were made under this tree's ROOF_FITS, else null", () => {
+    expect(fitsCanopyFilter(lockWithConfig(roofFitsConfigHash().slice(0, 12)))).toBe(
+      ROOF_FITS.canopyFilter
+    );
+    expect(fitsCanopyFilter(lockWithConfig('000000000000'))).toBeNull();
+    expect(fitsCanopyFilter({ sources: [] })).toBeNull();
   });
 });
