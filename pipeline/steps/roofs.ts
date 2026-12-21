@@ -233,21 +233,27 @@ async function boxesOf(db: Duck, bids: string[]): Promise<Map<string, Box[]>> {
   return out;
 }
 
-/** The footprints roofer reads, moved by +shift, with bid and ground_m (as the stream writes). */
-function footprintsGeojson(cands: RoofCandidate[]): string {
-  return JSON.stringify({
-    type: 'FeatureCollection',
-    features: cands.map((c) => ({
-      type: 'Feature',
-      properties: { bid: c.bid, ground_m: c.groundM },
-      geometry: {
-        type: 'MultiPolygon',
-        coordinates: c.polygons7131.map((poly) =>
-          poly.map((ring) => ring.map(([x, y]) => [x + c.shiftDx, y + c.shiftDy]))
-        )
-      }
-    }))
+/**
+ * The footprints roofer reads, moved by +shift, with bid and ground_m (as the stream writes).
+ * ground_m is written as a real literal (13.0, never 13): roofer reads the file through GDAL,
+ * which types a field Integer when every value in it is written whole, and roofer then finds no
+ * h_ground and fails the run (a lone footprint on a whole-metre ground did).
+ */
+export function footprintsGeojson(cands: RoofCandidate[]): string {
+  const real = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+  const features = cands.map((c) => {
+    const geometry = JSON.stringify({
+      type: 'MultiPolygon',
+      coordinates: c.polygons7131.map((poly) =>
+        poly.map((ring) => ring.map(([x, y]) => [x + c.shiftDx, y + c.shiftDy]))
+      )
+    });
+    return (
+      `{"type":"Feature","properties":{"bid":${JSON.stringify(c.bid)},` +
+      `"ground_m":${real(c.groundM)}},"geometry":${geometry}}`
+    );
   });
+  return `{"type":"FeatureCollection","features":[${features.join(',')}]}`;
 }
 
 const readLines = (file: string): string[] =>

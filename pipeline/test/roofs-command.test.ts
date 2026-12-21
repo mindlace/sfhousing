@@ -17,6 +17,7 @@ import type { RoofCandidate } from '../lib/roofs/candidates';
 import { encodeImageryTile } from '../lib/roofs/imagery-tile';
 import type { LockEntry } from '../lib/lock';
 import {
+  footprintsGeojson,
   imageryPlanes,
   roofsCommand,
   sampleLockProblem,
@@ -267,6 +268,59 @@ describe('roofs command on a copy of the mini fixture', () => {
     } finally {
       process.env.SFH_CACHE_DIR = saved;
     }
+  });
+});
+
+describe('the fewer-planes footprints', () => {
+  const candidate = (bid: string, groundM: number): RoofCandidate => ({
+    bid,
+    tx: 102,
+    ty: 47,
+    shiftDx: 0.5,
+    shiftDy: -0.25,
+    groundM,
+    eaveM: null,
+    ridgeM: null,
+    areaM2: 100,
+    lng: 0,
+    lat: 0,
+    polygons7131: [
+      [
+        [
+          [0, 0],
+          [10, 0],
+          [10, 10],
+          [0, 0]
+        ]
+      ]
+    ],
+    neighbours7131: []
+  });
+
+  it('write every ground_m as a real literal, whole metres too', () => {
+    // GDAL types a GeoJSON field Integer when every value is written whole, and roofer then
+    // finds no h_ground: a lone footprint on a whole-metre ground failed its roofer run.
+    const text = footprintsGeojson([candidate('whole', 13), candidate('part', 13.25)]);
+    expect(text).toContain('"bid":"whole","ground_m":13.0}');
+    expect(text).toContain('"bid":"part","ground_m":13.25}');
+    const parsed = JSON.parse(text);
+    expect(parsed.features.map((f: { properties: object }) => f.properties)).toEqual([
+      { bid: 'whole', ground_m: 13 },
+      { bid: 'part', ground_m: 13.25 }
+    ]);
+    expect(parsed.features[0].geometry).toEqual({
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [0.5, -0.25],
+            [10.5, -0.25],
+            [10.5, 9.75],
+            [0.5, -0.25]
+          ]
+        ]
+      ]
+    });
   });
 });
 
