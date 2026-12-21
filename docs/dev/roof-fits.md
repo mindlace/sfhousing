@@ -28,3 +28,55 @@ Run on a gable-roof house (one footprint, EPSG:7131) with `--lod13 --lod22`:
 - `--split-cjseq` off: one `<tile-min-x>_<tile-min-y>.city.jsonl` in the output directory (here `6000000_2100000.city.jsonl`, named by the tile's origin, so read it by the `.city.jsonl` suffix). Line 0 is the `CityJSON` header (`transform`, `metadata`); each later line is a `CityJSONFeature`.
 - `--split-cjseq` on: `metadata.json` and, per building, `objects/<id>/reconstruct/<id>.city.jsonl` (a single `CityJSONFeature` line, no header; the scale and translate are in `metadata.json`).
 - In both, the feature holds a `Building` (attributes: the `--id-attribute` and `--h-terrain-attribute` fields, `rf_extrusion_mode`, `rf_h_ground`, ...) and a `BuildingPart` `<id>-0` with a `Solid` per level: geometry `lod` `"1.3"` is the simpler one and `"2.2"` the detailed one.
+
+## Sample, first run
+
+2026-12-20, Apple M5 Pro (15 cores, 24 GB), load average 1.9 at the start. `npm run pipeline -- roofs --sample --lock pipeline/.cache/sample/sources.lock.json` on a copy of `pipeline/sources.lock.json`, canopy filter `nir`. One run, 599 s wall, 1,407 s user, 6.1 GB peak resident (the node process; the point stream's Python runs beside it). 31 tiles; the work folder (points, footprints and roofer output) is 2.0 GB. The first try sat for over 10 minutes in the candidates' neighbour query (a nested-loop `ST_DWithin` join over every building in the city), stopped and replaced by a grid join before this run.
+
+```
+roofs: tiles 16 of 31
+roofs: tiles 31 of 31
+roofs.boxes_error_median_mm 736
+roofs.candidates 9023
+roofs.canopy_dropped 1894476
+roofs.fallback.height 13
+roofs.fallback.lod11 13
+roofs.fallback.no_output 0
+roofs.fallback.not_closed 74
+roofs.fallback.outside_footprint 0
+roofs.fallback.points_window 0
+roofs.fallback.roof_error 1544
+roofs.fallback.roofer_failed 0
+roofs.fallback.skip 297
+roofs.fallback.triangles 0
+roofs.fallback.worse_than_boxes 794
+roofs.fitted 6288
+roofs.fitted.rung.detailed 5989
+roofs.fitted.rung.fewer_planes 1
+roofs.fitted.rung.filled 298
+roofs.fitted.rung.simpler 0
+roofs.roof_error_median_mm 373
+roofs.triangles 505716
+building-roof-fits 4588656 B (building-roof-fits/fits.parquet 4588058, building-roof-fits/inputs.json 598), 597.5 s
+roofs: complete
+```
+
+6,288 of 9,023 candidates fitted (70%). On the fitted ones the roof error's median is 0.37 m against the boxes' 0.74 m; the median fit has 6 roof planes and 72 triangles.
+
+**Walls on the footprint.** Every fitted mesh's ground vertices, back in EPSG:7131: their distance to the drawn footprint's edges has median 1.4 mm (p99 2.0 m), the same for shifts over 1.5 m as for all, and the ground faces' area over the footprint's area has median 1.000, p10 0.991, p01 0.937. The shift is applied with the right sign. 31 fits cover under 0.9 of their footprint: roofer runs with clip-terrain on (its default), which cuts footprint parts where it finds ground points; `--no-clip-terrain` is settled above but not yet in `rooferArgs`.
+
+**Fallbacks.** `roof_error` fallbacks have a median roof error of 1.31 m, beside the boxes' 1.27 m on the same buildings: the raster is rough there for both. Their RMSE is pulled up by few cells; the one below has 95% of its cells within 1 m and an RMSE of 1.70 m. `worse_than_boxes` fallbacks: 0.70 m against the boxes' 0.45 m.
+
+**Eaves.** Over fitted buildings the eave reach's p50 has median 0.24 m and its p90 1.77 m, near the 2 m search: the p90 picks up more than eaves (stairs, decks, a neighbour with no footprint) and the p50 is the measure to read.
+
+Seven buildings by hash order within each group (planes, triangles, roof error beside the boxes' error, eave reach p50 / p90):
+
+| bid (first 8) | where                | result           | planes | triangles | roof / boxes error | eave reach    | reads as                                                          |
+| ------------- | -------------------- | ---------------- | ------ | --------- | ------------------ | ------------- | ----------------------------------------------------------------- |
+| ced66ee4      | -122.41790, 37.76048 | detailed         | 1      | 12        | 0.29 / 0.30 m      | 0.16 / 1.14 m | flat roof, a box: no better than the boxes, plausible             |
+| ef927deb      | -122.42708, 37.74979 | detailed         | 2      | 28        | 0.13 / 0.17 m      | 0.16 / 1.50 m | a gable, plausible SF house                                       |
+| a503d216      | -122.43380, 37.75023 | detailed         | 4      | 28        | 0.19 / 0.68 m      | 1.32 / 2.00 m | hip or two gables, much better than the boxes; plausible          |
+| 2586c088      | -122.42673, 37.75033 | filled           | 7      | 62        | 0.69 / 4.07 m      | 1.89 / 1.99 m | a stepped house whose boxes miss a level; plausible, holes filled |
+| 5ecc6910      | -122.42027, 37.75165 | fewer_planes     | 82     | 464       | 0.93 / 1.99 m      | 0.29 / 0.74 m | a large building (about 1,200 m²), not a house                    |
+| 36a77e10      | -122.43784, 37.75123 | roof_error       | 7      | none      | 1.70 / 1.59 m      | 0.51 / 1.95 m | 95% of cells within 1 m: a few tall cells (a tree or chimney)     |
+| 7c232986      | -122.43603, 37.74622 | worse_than_boxes | 5      | none      | 0.89 / 0.30 m      | 0.11 / 1.93 m | the boxes already fit; roofer's planes do worse                   |
