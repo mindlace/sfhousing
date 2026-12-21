@@ -1,8 +1,8 @@
 // Review script for the building boxes (docs/dev/building-boxes.md "Review a round"): before and
 // after street-level captures of the spec's ten review areas, a phantom-step spot-check sample and
 // the stats, as one static page; `--fitted-worst <lockPath>` adds the ten fitted buildings with the
-// highest roof error (docs/dev/roof-fits.md). Drives the VITE_E2E build against two dataset versions already in
-// local R2.
+// highest roof error (docs/dev/roof-fits.md). Drives the VITE_E2E build against two dataset
+// versions already in local R2.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -411,7 +411,8 @@ async function main(): Promise<void> {
   const after = flag(args, '--after');
   if (!before || !after) {
     console.error(
-      'usage: building-review.ts --before <v> --after <v> [--out <dir>] [--sample 20] [--roofs <parquet>] [--bids a,b,c] [--fitted-worst <lockPath>]'
+      'usage: building-review.ts --before <v> --after <v> [--out <dir>] [--sample 20] ' +
+        '[--roofs <parquet>] [--bids a,b,c] [--fitted-worst <lockPath>]'
     );
     process.exit(2);
   }

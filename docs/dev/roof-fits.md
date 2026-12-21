@@ -54,7 +54,7 @@ Run on a gable-roof house (one footprint, EPSG:7131) with `--lod13 --lod22`:
 `sfh_lidar.roofpoints` (`pipeline/lidar-raster/sfh_lidar/roofpoints.py`) reads the EPT node cache the LiDAR fetch filled and writes, per tile, `points.laz`, `footprints.geojson` and `stats.ndjson` under the tile's work folder. The window is the tile plus `ROOF_FITS.pointsPadM` (50 m) on every side, in EPSG:7131; a candidate whose footprint is not inside it falls back as `points_window`. Only classes 1 (building) and 2 (ground) are written, noise classes dropped.
 
 - **Top filter.** A class 1 point more than `ROOF_FITS.topBandM` (1.5 m) below the highest class 1 point in its `topCellM` (1 m) cell is a facade or a wall and is dropped.
-- **Canopy filter** (`ROOF_FITS.canopyFilter`): `raster` removes class 1 points in the cells today's vegetation rule (`rasterize.veg_mask`) marks, and class 3 to 5 points; `nir` removes points by the near-infrared photo and the point cloud's shape (`sfh_lidar.canopy`, `ROOF_FITS.nir`); `none` keeps everything. The setting is `raster`: see The tree filter.
+- **Canopy filter** (`ROOF_FITS.canopyFilter`): `raster` removes class 1 points in the cells today's vegetation rule (`rasterize.veg_mask`) marks, and class 3 to 5 points; `nir` removes points by the near-infrared photo and the point cloud's shape (`sfh_lidar.canopy`, `ROOF_FITS.nir`); the point stream and the grade also take `none` (keep everything), which `ROOF_FITS.canopyFilter` (`raster` or `nir`) does not. The setting is `raster`: see The tree filter.
 - **Stats.** Per candidate: `points` kept inside its moved footprint, `top_dropped`, `canopy_dropped`, `green_share` (the share of the footprint's photo pixels in the green mask, under `nir` only, else null), `window_ok` and the eave and facade measures (see Eave and facade measures).
 
 The tile's folder is built under a temporary name and renamed when whole, so a rerun skips a finished tile.
@@ -78,7 +78,7 @@ The rungs are `detailed`, `filled`, `fewer_planes` and `simpler`. A refused cand
 The ladder's roof-error step measures the fit against the 0.25 m height raster on the same cells as the boxes' error (raised, not vegetation, more than `BOXES.marginM` inside the footprint). A fit passes when either clause holds:
 
 - `rmse`: its RMSE is at most `ROOF_FITS.roofErrorMaxM` (1.0 m);
-- `within_1m`: at least `ROOF_FITS.within1mShareMin` (0.90, a starting value to tune) of its cells are within 1 m of the raster, and its RMSE is no worse than the boxes' RMSE. A few tall cells (a tree over the roof, a chimney) pull the RMSE of both up. A fit over `roofErrorMaxM` that is worse than its boxes falls back as `worse_than_boxes`.
+- `within_1m`: at least `ROOF_FITS.within1mShareMin` (0.90, a starting value to tune) of its cells are within 1 m of the raster, and its RMSE is no worse than the boxes' RMSE. A few tall cells (a tree over the roof, a chimney) pull the RMSE of both up. A fit over `roofErrorMaxM` with that share of its cells within 1 m but an RMSE over the boxes' falls back as `worse_than_boxes`; with under that share it falls back as `roof_error`.
 
 Otherwise it falls back as `roof_error` (as does a fit with no measured cell). After either clause, a fit whose RMSE is over the boxes' by more than `ROOF_FITS.worseThanBoxesM` falls back as `worse_than_boxes`. `fits.parquet`'s `accepted_by` names the clause (`rmse` or `within_1m`, null on fallbacks), and the run prints `roofs.fitted.accepted.<clause>`.
 
@@ -252,7 +252,7 @@ eave reach p50 deciles (m, 10th to 90th) 0.03 0.09 0.14 0.18 0.23 0.32 0.50 0.85
 eave reach p90 deciles (m, 10th to 90th) 0.49 0.97 1.30 1.56 1.77 1.90 1.96 1.99 2.00
 facade points per exposed face deciles (10th to 90th) 11.0 45.0 73.6 102.0 126.8 156.0 189.5 239.0 317.0
 trees: green_share is not measured (canopy filter raster)
-trees as cause: no
+trees as cause: not measured
 highest roof error, fitted (bid, lng, lat, error m):
   10e750b8-c135-4a07-9b2b-44f00c8776ac -122.42162 37.75866 2.47
   1bdb2810-a64b-47a9-8c58-77d67a0f2e0b -122.42213 37.76443 2.32
@@ -269,14 +269,14 @@ highest roof error, fitted (bid, lng, lat, error m):
 Read from it:
 
 - **Roof error.** Over the 7,797 fitted buildings the median is 0.38 m against the same buildings' boxes at 0.75 m, and the 90th percentile 0.85 m against 1.61 m. The median share of cells within 1 m is 0.98 against 0.90.
-- **Triangles.** The fits are 619,440 triangles. The 18,261 pieces drawn from fits hold 1,766,614 triangles where stage 1's meshes of the same pieces hold 489,848 (3.6 times). The city's pieces hold 13,480,290 against 12,203,524 with stage 1 for every piece (10% more).
+- **Triangles.** The fits are 619,440 triangles. The 18,261 pieces drawn from fits hold 1,766,614 triangles where stage 1's meshes of the same pieces hold 489,848 (3.6 times), mainly because a building's pieces are one a lot: 7,792 fitted buildings give 18,261 pieces, each the fit cut to its own region with its own cut walls and ground, and a cut re-meshes the fit (the largest piece of a split building holds 1.7 times the fit's triangles). The city's pieces hold 13,480,290 against 12,203,524 with stage 1 for every piece (10% more).
 - **Fit fallbacks.** 888 of the 19,149 pieces of fitted buildings draw stage 1 for their own reason: `coverage` 825 (the fit's plan covers under `SOLIDS.coverageMin` of the boxes' union), `cut` 55 and `outside` 8. None is `open` or `triangles`.
-- **Trees.** `green_share` is null under `raster`, so `trees as cause: no` is for want of a measure, not a measured no. Its two shares come only from a run under `nir`.
+- **Trees.** `green_share` is null under `raster`, so `trees as cause` is `not measured`. Its two shares come only from a run under `nir`.
 - **Eaves.** Across fitted buildings the eave reach's p50 runs from 0.03 m (10th decile) to 1.32 m (90th), with 0.23 m at the 50th. Its p90 runs from 0.49 m to 2.00 m, the search's limit.
 
 ## The report and the review views
 
-`npx tsx scripts/roof-fit-report.ts <lockPath> [--json]` reads the lock's `building-roof-fits` and, when present, its `building-solids` artifact and prints: the candidates; the fitted buildings by rung and by accepting clause; the fallbacks by reason; the roof error's median and 90th percentile for the fitted buildings beside the same buildings' boxes, and the median share of cells within 1 m; the fitted pieces and the fit fallbacks by reason; the triangles of the fitted pieces beside the `stage1_triangles` of the same pieces, and the city's totals; the eave reach's p50 and p90 and the facade points per exposed face by decile; `trees as cause` (yes when the fallbacks' share with `green_share` at least 0.1 is at least twice the fitted buildings' share and at least half; no with `green_share` unmeasured, as under `raster`); and the ten fitted buildings with the highest roof error (bid, lng, lat, error). A report, never a gate; exit 2 when it cannot run.
+`npx tsx scripts/roof-fit-report.ts <lockPath> [--json]` reads the lock's `building-roof-fits` and, when present, its `building-solids` artifact and prints: the candidates; the fitted buildings by rung and by accepting clause; the fallbacks by reason; the roof error's median and 90th percentile for the fitted buildings beside the same buildings' boxes, and the median share of cells within 1 m; the fitted pieces and the fit fallbacks by reason; the triangles of the fitted pieces beside the `stage1_triangles` of the same pieces, and the city's totals; the eave reach's p50 and p90 and the facade points per exposed face by decile; `trees as cause` (yes when the fallbacks' share with `green_share` at least 0.1 is at least twice the fitted buildings' share and at least half; otherwise no; `not measured` unless both the fitted buildings and the fallbacks have green shares, as under `raster` where it is always `not measured`); and the ten fitted buildings with the highest roof error (bid, lng, lat, error). A report, never a gate; exit 2 when it cannot run.
 
 `scripts/building-review.ts` ([building-boxes.md](building-boxes.md), "Review a round") has four views for this stage in `REVIEW_VIEWS` (`mission-false-fronts`, `noe-hillside-houses`, `oracle-park`, `california-345`), and `--fitted-worst <lockPath>` adds a view at zoom 18, pitch 55 on each of those ten buildings (`fitted-worst-1` to `fitted-worst-10`).
 

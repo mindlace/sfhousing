@@ -1,11 +1,11 @@
-// `npx tsx scripts/roof-fit-report.ts <lockPath> [--json]`: what the locked roof fits did, read from
-// the building-roof-fits artifact (fits.parquet) and, when the lock has it, the building-solids
-// artifact (pieces.parquet, buildings.parquet). Prints the candidates, the fitted buildings and the
-// fallbacks by reason and by rung, the roof error of the fitted buildings against their boxes, the
-// fitted pieces and the fit fallbacks, the triangles of the fitted pieces against stage 1's, the
-// eave and facade measures by decile, whether trees explain the fallbacks and the ten fitted
-// buildings with the highest roof error. A report, never a gate. Exit 2 when it cannot run.
-// (docs/dev/roof-fits.md)
+// `npx tsx scripts/roof-fit-report.ts <lockPath> [--json]`: what the locked roof fits did, read
+// from the building-roof-fits artifact (fits.parquet) and, when the lock has it, the
+// building-solids artifact (pieces.parquet, buildings.parquet). Prints the candidates, the
+// fitted buildings and the fallbacks by reason and by rung, the roof error of the fitted
+// buildings against their boxes, the fitted pieces and the fit fallbacks, the triangles of the
+// fitted pieces against stage 1's, the eave and facade measures by decile, whether trees explain
+// the fallbacks (yes, no, or not measured) and the ten fitted buildings with the highest roof
+// error. A report, never a gate. Exit 2 when it cannot run. (docs/dev/roof-fits.md)
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -63,7 +63,8 @@ export interface RoofFitReport {
     fittedUnderTrees: number;
     fallbackShare: number;
     fittedShare: number;
-    asCause: boolean;
+    /** Null unless both the fitted buildings and the fallbacks have green shares. */
+    asCause: boolean | null;
   };
   worst: WorstFit[];
 }
@@ -148,8 +149,10 @@ export async function roofFitReport(files: {
       const [p] = await db.all<Record<string, number>>(
         `SELECT
            count(*) FILTER (method = 'fitted' AND fit_fallback IS NULL)::INTEGER AS fitted,
-           coalesce(sum(triangles) FILTER (method = 'fitted' AND fit_fallback IS NULL), 0)::DOUBLE AS ft,
-           coalesce(sum(stage1_triangles) FILTER (method = 'fitted' AND fit_fallback IS NULL), 0)::DOUBLE AS fs,
+           coalesce(sum(triangles) FILTER (WHERE method = 'fitted' AND fit_fallback IS NULL),
+                    0)::DOUBLE AS ft,
+           coalesce(sum(stage1_triangles) FILTER (WHERE method = 'fitted' AND fit_fallback IS NULL),
+                    0)::DOUBLE AS fs,
            coalesce(sum(triangles), 0)::DOUBLE AS ct,
            coalesce(sum(stage1_triangles), 0)::DOUBLE AS cs
          FROM read_parquet('${q(files.pieces)}')`
@@ -179,8 +182,10 @@ export async function roofFitReport(files: {
     }>(
       `SELECT count(*) FILTER (status = 'fallback' AND green_share IS NOT NULL)::INTEGER AS mf,
               count(*) FILTER (status = 'fitted' AND green_share IS NOT NULL)::INTEGER AS mt,
-              count(*) FILTER (status = 'fallback' AND green_share >= ${GREEN_SHARE_TREES})::INTEGER AS uf,
-              count(*) FILTER (status = 'fitted' AND green_share >= ${GREEN_SHARE_TREES})::INTEGER AS ut
+              count(*) FILTER (status = 'fallback'
+                               AND green_share >= ${GREEN_SHARE_TREES})::INTEGER AS uf,
+              count(*) FILTER (status = 'fitted'
+                               AND green_share >= ${GREEN_SHARE_TREES})::INTEGER AS ut
        FROM read_parquet('${fits}')`
     );
     const fallbackShare = green.mf > 0 ? green.uf / green.mf : 0;
@@ -215,7 +220,7 @@ export async function roofFitReport(files: {
         fittedUnderTrees: green.ut,
         fallbackShare,
         fittedShare,
-        asCause: green.mf > 0 && treesAsCause(fallbackShare, fittedShare)
+        asCause: green.mf > 0 && green.mt > 0 ? treesAsCause(fallbackShare, fittedShare) : null
       },
       worst: await worstFitted(files.fits)
     };
@@ -250,7 +255,8 @@ export function formatRoofFitReport(r: RoofFitReport): string {
   } else lines.push('roof error: no fitted building');
   if (r.within1m)
     lines.push(
-      `cells within 1 m, median share ${m2(r.within1m.median)} (boxes ${m2(r.within1m.boxesMedian)})`
+      `cells within 1 m, median share ${m2(r.within1m.median)} ` +
+        `(boxes ${m2(r.within1m.boxesMedian)})`
     );
   if (r.pieces) {
     const p = r.pieces;
@@ -258,8 +264,10 @@ export function formatRoofFitReport(r: RoofFitReport): string {
     for (const [k, n] of Object.entries(p.fitFallbackByReason))
       lines.push(`pieces.fit_fallback.${k} ${n}`);
     lines.push(
-      `triangles of fitted pieces ${int(p.fittedTriangles)} (stage 1, same pieces ${int(p.stage1TrianglesOfFitted)})`,
-      `triangles, city ${int(p.cityTriangles)} (stage 1 for every piece ${int(p.cityStage1Triangles)})`
+      `triangles of fitted pieces ${int(p.fittedTriangles)} ` +
+        `(stage 1, same pieces ${int(p.stage1TrianglesOfFitted)})`,
+      `triangles, city ${int(p.cityTriangles)} ` +
+        `(stage 1 for every piece ${int(p.cityStage1Triangles)})`
     );
   } else lines.push('pieces: the lock has no building-solids artifact');
   lines.push(
@@ -271,9 +279,11 @@ export function formatRoofFitReport(r: RoofFitReport): string {
   lines.push(
     t.measuredFallbacks + t.measuredFitted === 0
       ? `trees: green_share is not measured (canopy filter raster)`
-      : `trees: green_share >= ${GREEN_SHARE_TREES} on ${t.fallbacksUnderTrees} of ${t.measuredFallbacks} fallbacks ` +
-          `(${m2(t.fallbackShare)}) and ${t.fittedUnderTrees} of ${t.measuredFitted} fitted (${m2(t.fittedShare)})`,
-    `trees as cause: ${t.asCause ? 'yes' : 'no'}`,
+      : `trees: green_share >= ${GREEN_SHARE_TREES} on ${t.fallbacksUnderTrees} of ` +
+          `${t.measuredFallbacks} fallbacks (${m2(t.fallbackShare)}) and ` +
+          `${t.fittedUnderTrees} of ` +
+          `${t.measuredFitted} fitted (${m2(t.fittedShare)})`,
+    `trees as cause: ${t.asCause === null ? 'not measured' : t.asCause ? 'yes' : 'no'}`,
     'highest roof error, fitted (bid, lng, lat, error m):'
   );
   for (const w of r.worst)
