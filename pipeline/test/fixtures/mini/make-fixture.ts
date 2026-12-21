@@ -1195,7 +1195,7 @@ const dropped = fs.existsSync(lockFile)
 if (dropped.length > 0) {
   console.log(
     `dropped ${dropped.map((e) => e.id).join(' and ')}: run npm run pipeline -- boxes --fixture, ` +
-      'solids --fixture, then fixture --update-golden'
+      'roofs --fixture, solids --fixture, then fixture --update-golden'
   );
 }
 writeLock(lockFile, lock);

@@ -30,7 +30,11 @@ function fakeTarget(existing: string[] = [], failKeys: Record<string, number> = 
 const STACKS = ['NotoSans-Regular', 'NotoSans-Medium', 'NotoSans-Italic'];
 const ok = (id: string) => ({ id, ok: true, detail: '' });
 /** A minimal publishable dataset: every file the manifest names, all invariants passing. */
-function outDir(v = 'fixture-7', report: Record<string, unknown> = {}) {
+function outDir(
+  v = 'fixture-7',
+  report: Record<string, unknown> = {},
+  manifestExtra: Record<string, unknown> = {}
+) {
   const d = mkdtempSync(join(tmpdir(), 'sfh-up-'));
   mkdirSync(join(d, 'parcels'));
   writeFileSync(join(d, 'parcels', '50_25.json'), '{}');
@@ -77,7 +81,8 @@ function outDir(v = 'fixture-7', report: Record<string, unknown> = {}) {
           calibration: `${base}/scenarios/fzp/calibration.json`,
           policy: `${base}/scenarios/fzp/policy.bin`
         }
-      }
+      },
+      ...manifestExtra
     })
   );
   return d;
@@ -111,6 +116,23 @@ describe('upload', () => {
     expect(await upload(opts(fakeTarget().t, { repoRoot: dir, local: true }))).toBe(0);
     const clean = tempRepo();
     expect(await upload(opts(fakeTarget().t, { repoRoot: clean.dir }))).toBe(0);
+  });
+  it('refuses a dataset built from a scratch lock, sending nothing', async () => {
+    const { t, calls } = fakeTarget();
+    const logs: string[] = [];
+    const o = opts(t, {
+      outDir: outDir('fixture-7', {}, { scratch: true }),
+      log: (s: string) => logs.push(s)
+    });
+    expect(await upload(o)).toBe(1);
+    expect(calls).toEqual([]);
+    expect(logs).toEqual(['refusing to upload: fixture-7 was built from a scratch lock']);
+  });
+  it('--local uploads a dataset built from a scratch lock', async () => {
+    const { t, store } = fakeTarget();
+    const o = opts(t, { outDir: outDir('fixture-7', {}, { scratch: true }), local: true });
+    expect(await upload(o)).toBe(0);
+    expect(store.has('data/fixture-7/manifest.json')).toBe(true);
   });
   it('V13: aborts before any put when the version is already published', async () => {
     const { t, calls } = fakeTarget(['data/fixture-7/manifest.json']);
@@ -349,6 +371,27 @@ describe('upload', () => {
       expect(msgs.join('\n')).toContain(
         'usgs-lidar-sf: usgs-lidar-sf/1_0.sfhl is neither archived nor in the raw cache'
       );
+    });
+    it('archives a raster lock with two entries under one marker', async () => {
+      const l = lidarLock(['t0']);
+      l.sources.push({
+        ...l.sources[0],
+        id: 'sf-irg-2023',
+        files: [
+          {
+            url: 'u',
+            sha256: 'i0',
+            bytes: 1,
+            archiveKey: 'sources/i0.sfir',
+            name: 'sf-irg-2023/0_0.sfir'
+          }
+        ]
+      });
+      const { t, calls } = fakeTarget();
+      expect(await upload(opts(t, { lidarLock: l, rawDir: rawWith('t0', 'i0') }))).toBe(0);
+      expect(puts(calls)).toContain('put sources/t0.sfhl');
+      expect(puts(calls)).toContain('put sources/i0.sfir');
+      expect(puts(calls).filter((c) => c.includes('lidar-lock-'))).toHaveLength(1);
     });
     it('a tile missing locally but already archived is not re-uploaded', async () => {
       const l = lidarLock(['t0', 't1']);

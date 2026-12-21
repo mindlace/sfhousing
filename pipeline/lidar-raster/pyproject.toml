@@ -9,6 +9,7 @@ dependencies = [
   "laspy==2.7.0",
   "lazrs==0.8.2",
   "pyproj==3.8.0",
+  "pillow==12.3.0",
 ]
 
 [dependency-groups]

@@ -26,6 +26,11 @@ import {
   solidsStaleWarnings
 } from '../lib/solids/artifact';
 import { QUALITY_REPORT_MD, createQualityTables, writeQualityReport } from '../lib/quality';
+import {
+  ROOF_FITS_ID,
+  parseRoofFitsUpstreamVersion,
+  roofFitsStaleWarnings
+} from '../lib/roofs/artifact';
 import { Report } from '../lib/report';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON, roadLotProblems } from '../lib/road-lots';
 import { runSql } from '../lib/sql';
@@ -37,9 +42,15 @@ import {
   POLICY_BIN,
   readParcelsBin
 } from '../lib/scenario-files';
-import { boxesCodeHash, codeTreeHash, computeDatasetVersion, solidsCodeHash } from '../lib/version';
+import {
+  boxesCodeHash,
+  codeTreeHash,
+  computeDatasetVersion,
+  roofFitsCodeHash,
+  solidsCodeHash
+} from '../lib/version';
 import { asOfFromLock } from '../project-records/parse';
-import { LIDAR_LOCK, readLidarLock } from '../sources/lidar';
+import { LIDAR_LOCK, readLidarLock, readRasterLock } from '../sources/lidar';
 import { loadNormalised, normaliseAll } from '../sources/normalise';
 import { overtureReleaseProblem } from '../sources/overture';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
@@ -66,6 +77,11 @@ import { lockTransitYears, transitTargetDate, writeTransit } from './transit';
 export interface BuildOpts {
   lockPath: string;
   rawDir: string;
+  /**
+   * Built from a lock other than pipeline/sources.lock.json: the manifest says `"scratch": true`
+   * and `upload` refuses it except to local R2.
+   */
+  scratch?: boolean;
   /** Raw files are `<rawDir>/<lock file name>` (fixture) instead of `<rawDir>/<sha256>`. */
   rawByName?: boolean;
   outRoot: string;
@@ -83,6 +99,44 @@ export interface BuildOpts {
 export { BuildError };
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
+
+/**
+ * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
+ * the boxes, the solids and the roof fits, against the raster lock at `rasterLockPath`. The roof
+ * fits' roofer pin is left out: build may run on a machine with another pin or none.
+ */
+export async function staleWarnings(
+  lock: Lock,
+  rasterLockPath: string,
+  repoRoot: string
+): Promise<string[]> {
+  return [
+    ...boxesStaleWarnings(lock, readLidarLock(rasterLockPath), await boxesCodeHash(repoRoot)),
+    ...solidsStaleWarnings(lock, await solidsCodeHash(repoRoot)),
+    ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
+      rasterLock: readRasterLock(rasterLockPath)
+    })
+  ];
+}
+
+/**
+ * The refusal of a building-roof-fits entry from a sample run in a build that is not scratch, or
+ * null: sample fits are for scratch locks only, whatever path the lock was reached by. A malformed
+ * entry is the solids gate's to report.
+ */
+export function roofFitsSampleProblem(lock: Lock, scratch: boolean): string | null {
+  const entry = lock.sources.find((s) => s.id === ROOF_FITS_ID);
+  if (!entry || scratch) return null;
+  let sample: boolean;
+  try {
+    sample = parseRoofFitsUpstreamVersion(entry.upstreamVersion).sample;
+  } catch {
+    return null;
+  }
+  return sample
+    ? `${ROOF_FITS_ID} is a sample run: build it only from a scratch lock (--lock <path>)`
+    : null;
+}
 /** SF housing stock (2023 Housing Inventory, Table 1); spec §4.9 V1. */
 const HOUSING_STOCK = { end2022: 413208, end2023: 415803 };
 const FIXTURE_RE = /^fixture-\d+$/;
@@ -206,6 +260,9 @@ export async function build(
   }
   const releaseProblem = overtureReleaseProblem(lock);
   if (releaseProblem) throw new BuildError(releaseProblem);
+  // Sample fits would ship a dataset fitted on the sample areas only.
+  const sampleProblem = roofFitsSampleProblem(lock, opts.scratch ?? false);
+  if (sampleProblem) throw new BuildError(sampleProblem);
   // Stale boxes would sit on the wrong footprints: stop before anything is written.
   const boxesProblem = boxesLockProblem(lock);
   if (boxesProblem) throw new BuildError(boxesProblem);
@@ -223,10 +280,7 @@ export async function build(
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).
   if (!fixtureMode)
-    report.warnings.push(
-      ...boxesStaleWarnings(lock, readLidarLock(LIDAR_LOCK.live), await boxesCodeHash(REPO_ROOT)),
-      ...solidsStaleWarnings(lock, await solidsCodeHash(REPO_ROOT))
-    );
+    report.warnings.push(...(await staleWarnings(lock, LIDAR_LOCK.live, REPO_ROOT)));
   const solidsFiles = solidsFilesOf(lock, opts.rawDir, byName);
   if (!solidsFiles)
     report.warnings.push(
@@ -503,7 +557,7 @@ export async function build(
       cars: existsSync(join(outDir, CARS_BIN)) && existsSync(join(outDir, CAR_ZONES_JSON)),
       warn: (w) => report.warnings.push(w)
     });
-    const manifestBytes = writeManifest(outDir, manifest);
+    const manifestBytes = writeManifest(outDir, manifest, { scratch: opts.scratch });
     const [totals] = await db.all<{ units: number; hmax: number }>(
       'SELECT coalesce(sum(units), 0)::BIGINT AS units, coalesce(max(height_m), 0) AS hmax FROM parcel_out'
     );

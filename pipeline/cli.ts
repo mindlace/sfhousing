@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from './config';
 import { localCacheNotice, sharedCache } from './lib/cache-root';
 import { versionCommand } from './lib/dataset-check';
@@ -13,17 +13,22 @@ import {
 import { boxesCommand } from './steps/boxes';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
+import { run as runProgram } from './lib/exec';
+import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
 import { solidsReusing } from './steps/solids-reuse';
+import { roofsReusing } from './steps/roofs-reuse';
+import { roofsGrade } from './steps/roofs-grade';
+import { roofsFixtureCommand } from './steps/roofs';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
 import { upload } from './steps/upload';
 import { verify } from './steps/verify';
-import { readLock } from './lib/lock';
+import { isCommittedLock, readLock } from './lib/lock';
 import { parseRefiles, REFILES_JSON } from './enrichment/refiles-schema';
 import { refilesListing } from './project-records/refile';
 import { treeDatasetVersion } from './lib/version';
-import { LIDAR_LOCK, parseTiles, readLidarLock } from './sources/lidar';
+import { LIDAR_LOCK, parseTiles, readRasterLock } from './sources/lidar';
 import { readFreewayLandSet } from './lib/freeway-land';
 import { replaceQualityDocSection } from './lib/quality';
 import { wranglerTarget } from './lib/r2';
@@ -66,12 +71,17 @@ const str = (v: string | true | undefined): string | undefined =>
   typeof v === 'string' ? v : undefined;
 
 async function runBuild(args: ParsedArgs): Promise<number> {
-  if (!existsSync(LOCK)) {
-    console.error(`no ${LOCK}: run \`npm run pipeline -- fetch\` first`);
+  const lock = str(args.flags.lock);
+  const lockPath = lock ? resolve(lock) : LOCK;
+  if (!existsSync(lockPath)) {
+    console.error(`no ${lockPath}: run \`npm run pipeline -- fetch\` first`);
     return 1;
   }
   const { outDir, results } = await build({
-    lockPath: LOCK,
+    lockPath,
+    // Any other lock (a sample's scratch lock) builds a dataset only local R2 takes; a symlink to
+    // the committed lock is the committed lock.
+    scratch: !isCommittedLock(lockPath, ROOT),
     rawDir: raw(),
     outRoot: OUT,
     profile: LIVE_PROFILE,
@@ -131,17 +141,49 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   solids: {
-    help: 'mesh every building on each lot from the locked building boxes and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture]',
+    help: 'mesh every building on each lot from the locked building boxes, or from its accepted roof fit where the lock has building-roof-fits, and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
     run: async (args) => {
       const fixture = args.flags.fixture === true;
+      const lock = str(args.flags.lock);
       return solidsReusing({
-        lockPath: fixture ? join(MINI, 'sources.lock.json') : LOCK,
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
         rawDir: fixture ? join(MINI, 'raw') : raw(),
         byName: fixture,
         repoRoot: ROOT,
         fixture,
         indexDir: fixture ? null : sharedCache().solidsIndex,
         force: args.flags.force === true
+      });
+    }
+  },
+  roofs: {
+    help: 'fit a roof to every candidate building with roofer (needs roofer-install, uv and the LiDAR) and lock the building-roof-fits artifact; resumes: rerun until it prints roofs: complete; reuses an earlier run with the same code, config and inputs [--sample: the sample areas only, needs --lock] [--lock <path>: a scratch lock] [--force: run in full] [--fixture: the mini fixture from its hand-made fits, pipeline/test/fixtures/mini/roof-fits.json; runs no roofer]. `roofs grade [--json]`: grade the near-infrared tree filter on the sample against the three bars (reads the committed lock, writes no lock; resumes: rerun until it prints roofs grade: complete)',
+    run: async (args) => {
+      if (args.positional[0] === 'grade')
+        return roofsGrade({
+          lockPath: LOCK,
+          rawDir: raw(),
+          byName: false,
+          repoRoot: ROOT,
+          json: args.flags.json === true
+        });
+      if (args.flags.fixture === true)
+        return roofsFixtureCommand({
+          lockPath: join(MINI, 'sources.lock.json'),
+          rawDir: join(MINI, 'raw'),
+          repoRoot: ROOT,
+          fitsJson: join(MINI, 'roof-fits.json'),
+          lidarLockPath: LIDAR_LOCK.fixture
+        });
+      const lock = str(args.flags.lock);
+      return roofsReusing({
+        lockPath: lock ? resolve(lock) : LOCK,
+        rawDir: raw(),
+        byName: false,
+        repoRoot: ROOT,
+        sample: args.flags.sample === true,
+        force: args.flags.force === true,
+        indexDir: sharedCache().roofsIndex
       });
     }
   },
@@ -167,7 +209,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   build: {
-    help: 'verify the lock, build out/<v>/ and run the invariants (offline) [--skip-tiles]',
+    help: 'verify the lock, build out/<v>/ and run the invariants (offline) [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
     run: runBuild
   },
   check: {
@@ -203,6 +245,24 @@ const steps: Record<string, { help: string; run: Step }> = {
       return printResults(results);
     }
   },
+  'roofer-install': {
+    help: 'download the pinned roofer into the shared cache (checked by sha256; only for roofs) and print its folder and version',
+    run: async () => {
+      const platform = rooferPlatform();
+      if (!platform) {
+        const pinned = Object.keys(readRooferPin().platforms).join(' and ');
+        console.error(
+          `roofer is pinned for ${pinned} only; this machine is ${process.platform}-${process.arch}`
+        );
+        return 1;
+      }
+      const { bin, env } = await ensureRoofer(sharedCache());
+      const v = await runProgram(bin, ['--version'], { env, cwd: ROOFER_PROBE_CWD });
+      console.log(dirname(dirname(bin)));
+      console.log(v.stdout.trim() || v.stderr.trim());
+      return v.code;
+    }
+  },
   cache: {
     help: "move an old pipeline/.cache's raw, ept and lidar-work into the shared cache and index its boxes artifact <dir> [--lock <path>]",
     run: async (args) => {
@@ -232,7 +292,7 @@ const steps: Record<string, { help: string; run: Step }> = {
       })
   },
   fetch: {
-    help: 'fetch live sources into the shared raw cache and write the lock [--only <id,...>] [--release <rel>] [--basemap-date YYYYMMDD] | --restore [--lidar] [--local]; --only usgs-lidar-sf [--tiles a_b,...] [--jobs n] [--dry-run] (needs uv; locks pipeline/lidar.lock.json)',
+    help: 'fetch live sources into the shared raw cache and write the lock [--only <id,...>] [--release <rel>] [--basemap-date YYYYMMDD] | --restore [--lidar] [--local]; --only usgs-lidar-sf [--tiles a_b,...] [--jobs n] [--dry-run] (needs uv; locks pipeline/lidar.lock.json); --only sf-irg-2023 [--tiles a_b,...] [--jobs n] (the City infrared photos, resumes: rerun until it prints complete)',
     run: async (args) => {
       const tiles = str(args.flags.tiles);
       const jobs = str(args.flags.jobs);
@@ -261,11 +321,11 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, manifest last [--local]',
+    help: 'publish out/<v>/ to R2, manifest last [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
-        console.error('usage: upload <datasetVersion> [--local]');
+        console.error('usage: upload <datasetVersion> [--local] [--lock <path>]');
         return 2;
       }
       const outDir = join(OUT, v);
@@ -273,7 +333,12 @@ const steps: Record<string, { help: string; run: Step }> = {
         console.error(`no built dataset ${v} under ${OUT}`);
         return 1;
       }
-      const lockPath = v.startsWith('fixture-') ? undefined : LOCK;
+      const scratchLock = str(args.flags.lock);
+      const lockPath = v.startsWith('fixture-')
+        ? undefined
+        : scratchLock
+          ? resolve(scratchLock)
+          : LOCK;
       if (lockPath && !existsSync(lockPath)) {
         console.error(`no ${lockPath}: run \`npm run pipeline -- fetch\` first`);
         return 1;
@@ -284,7 +349,7 @@ const steps: Record<string, { help: string; run: Step }> = {
         // Fixture datasets have no raw archives to publish (and skip the lockSha256 check).
         lock: lockPath ? readLock(lockPath) : { sources: [] },
         // Fixture versions archive nothing, the LiDAR tiles included.
-        lidarLock: lockPath ? readLidarLock(LIDAR_LOCK.live) : null,
+        lidarLock: lockPath ? readRasterLock(LIDAR_LOCK.live) : null,
         rawDir: raw(),
         target: wranglerTarget({ local: args.flags.local === true }),
         repoRoot: ROOT,

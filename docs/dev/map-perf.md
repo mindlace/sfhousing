@@ -192,6 +192,33 @@ Add a row when you run the bench on new hardware or after a change to the render
 
 The two 2026-11-14 rows compare the existing buildings before and after the building boxes (`SFH_BENCH_DATASET=<v> npm run bench:map`, both versions copied from staging with `data:local`). The after dataset's `buildings.pmtiles` is 65% larger (16.4 to 27.1 MB) and its z14 tiles reach 680 KB; the bench camera (downtown, zoom 15) loads those box tiles. The machine was not quiet (1-minute load 5 to 6.4 on 15 cores, from other sessions' lint and type checks), so the numbers are ballpark; they match the earlier quiet rows. The rest of the sweep also passed on both versions: timeline playback / drag / playback + limits p95 10.1 / 9.9 / 10.0 ms before and 9.6 / 9.8 / 10.0 ms after, and every run-slider case.
 
+2026-12-21, `worktree-fitted-roofs` (stage 2 of the building mesh: roofs fitted to the LiDAR, so the mesh tiles draw 21,979,898 triangles where stage 1 drew 10,551,376), Apple M5 Pro, Playwright Chromium on Metal, DPR 2, dataset `2026-12-21-ca7f8fbc`. The full sweep: load average 1.39 before and 2.24 after (the log's per-case loads ran 1.98 to 2.83), 31 passed, 1 failed (`history-install`, below). Every case met its bar. p50 / p95, in ms:
+
+| Case                             | Bar     | p50 | p95  |
+| -------------------------------- | ------- | --- | ---- |
+| pan, representative              | 33.3 ms | 8.3 | 9.9  |
+| pan, worst                       | 33.3 ms | 8.4 | 17.4 |
+| mesh pan at the default camera   | 33.3 ms | 8.3 | 8.9  |
+| mesh pan at pitch 70             | 33.3 ms | 8.3 | 8.8  |
+| lot churn (5,000 lots a frame)   | 33.3 ms | 8.3 | 8.9  |
+| models (1,000 x 5,000 triangles) | 33.3 ms | 8.3 | 8.6  |
+| timeline playback                | 16.7 ms | 8.3 | 8.9  |
+| timeline drag                    | 16.7 ms | 8.3 | 9.5  |
+| timeline playback + limits       | 16.7 ms | 8.3 | 9.9  |
+| timeline playback + halos        | 16.7 ms | 8.3 | 9.8  |
+| timeline citywide playback       | 16.7 ms | 8.3 | 8.9  |
+| timeline playback + pulse        | 16.7 ms | 8.3 | 9.5  |
+| timeline playback, phone default | 16.7 ms | 8.3 | 9.4  |
+| timeline playback + hover        | 16.7 ms | 8.3 | 9.2  |
+| simulation docked pan            | 16.7 ms | 8.3 | 9.2  |
+
+- **Triangles drawn at pitch 70:** 10,650,244 in 29 tiles and 32 mesh tiles (`meshFallbacks` 0). The doc's figure for stage 1's tiles is 8,579,295 in 44 mesh tiles (dataset `2026-12-20-a46b6e93`, 2026-12-20; the entry for `ebbec61e` recorded the decode but not the triangle count). The default-camera pan draws 1,615,677 (20 tiles), as before; lot churn 3,077,731 (23 mesh tiles; 2,266,497 on `a46b6e93`); models 8,085,731 (7,274,497).
+- **Decode** (`decodeMeanMs` / `decodeMaxMs`, annotations): pitch 70 decoded 32 mesh tiles at a mean of 15.01 ms and a longest of 52.30 ms (`ebbec61e`: 8.11 and 31.30 ms); lot churn 23 at 5.17 and 14.20 ms (3.26 and 8.30); models 23 at 5.11 and 13.80 ms (3.34 and 8.30). The default-camera pan decodes none.
+- **Parity** (mean channel difference, bar 6%, `meshFallbacks` 0): light, 3.08% at the bench camera, 1.87% at the default and 3.63% at Salesforce; dark, 1.71%, 1.26% and 2.04%.
+- **Simulation and history:** the simulation docked pan 8.3 / 9.2 ms; fill install 551 installs, `longtask_ms` 0; open painted first full 7,844 ms, open empty 4,031 ms (cold, three reps each). The four history gate cases (playback and drag at zoom 15.5 and at the desktop default), the whole-city case and the 12,000-hide stress case passed at p50 8.3 and p95 8.5 to 9.3 ms; the two `/history` page cases at p95 8.9 ms. The run swap's gate case (bars off) passed at a longest gap of 25.1 ms; the report-only run swap with bars on had 83.4 ms.
+- **`history-install`** failed in the sweep at a longest gap of 151.6 ms against its 150 ms one-frame bar. Reruns of the one case on `ca7f8fbc` gave 141.6 ms (pass) and 159.9 ms (fail); on main's `ebbec61e` they gave 159.1 ms (fail), 150.0 and 149.8 ms (pass). It sits on its bar on both datasets and the branch did not cause it.
+- The triangle budget was not lowered.
+
 ## Timeline cases (FZP timelapse renderer)
 
 Spec: `docs/superpowers/specs/2026-10-16-timelapse-render-design.md` §4.7 and §6.

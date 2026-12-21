@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { writeFileAtomic } from './atomic.js';
 import { BOXES_FILES, BOXES_ID } from './lidar/artifact.js';
 import { canonicalJson, verifyRaw, type LockEntry, type LockFile } from './lock.js';
+import { ROOF_FITS_FILES, ROOF_FITS_ID } from './roofs/artifact.js';
 import { SOLIDS_FILES, SOLIDS_ID } from './solids/artifact.js';
 
 /** An artifact the index can hold: its lock id and the name of its inputs.json. */
@@ -13,6 +14,10 @@ export interface IndexedArtifact {
 }
 export const BOXES_INDEXED: IndexedArtifact = { id: BOXES_ID, inputsName: BOXES_FILES.inputs };
 export const SOLIDS_INDEXED: IndexedArtifact = { id: SOLIDS_ID, inputsName: SOLIDS_FILES.inputs };
+export const ROOF_FITS_INDEXED: IndexedArtifact = {
+  id: ROOF_FITS_ID,
+  inputsName: ROOF_FITS_FILES.inputs
+};
 
 export interface BoxesIndexRecord {
   schema: 1;

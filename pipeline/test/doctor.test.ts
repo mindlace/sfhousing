@@ -1,8 +1,10 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { boxesLockProblem, BOXES_ID } from '../lib/lidar/artifact';
+import { sharedCache } from '../lib/cache-root';
+import { ROOFER_VERSION_TEXT, readRooferPin, rooferInstallDir } from '../lib/roofs/roofer';
 import { LIDAR_PROJECT, LIDAR_VENV } from '../lib/lidar/python';
 import { readLock, writeLock, type Lock } from '../lib/lock';
 import { doctor, lidarSyncHint, reportDoctor, type DoctorCheck } from '../steps/doctor';
@@ -17,7 +19,7 @@ const fakeRun = (outputs: Record<string, string>) => async (cmd: string, args: s
 const PROBE = [
   'uv run --project',
   LIDAR_PROJECT,
-  '--frozen python -c import laspy, lazrs, numpy, scipy, pyproj'
+  '--frozen python -c import laspy, lazrs, numpy, scipy, pyproj, PIL'
 ].join(' ');
 
 describe('doctor', () => {
@@ -26,6 +28,8 @@ describe('doctor', () => {
       nodeVersion: 'v24.2.0',
       // The mini lock and its current artifact: the live lock's building-boxes entry may go stale.
       lockPath: join(MINI, 'sources.lock.json'),
+      cache: sharedCache(mkdtempSync(join(tmpdir(), 'sfh-doctor-roofer-'))),
+      rooferTarget: 'darwin-arm64',
       which: async (c) => `/opt/homebrew/bin/${c}`,
       run: fakeRun({
         'tippecanoe --version': 'tippecanoe v2.79.0\n',
@@ -36,7 +40,7 @@ describe('doctor', () => {
         [PROBE]: ''
       })
     });
-    expect(checks.filter((c) => !c.ok)).toEqual([]);
+    expect(checks.filter((c) => !c.ok).map((c) => c.name)).toEqual(['roofer']);
     expect(checks.find((c) => c.name === 'boxes-lock')).toMatchObject({
       ok: true,
       found: 'building-boxes current'
@@ -75,6 +79,71 @@ describe('doctor', () => {
       hint: 'brew install uv (only for fetch --only usgs-lidar-sf)'
     });
     expect(checks.find((c) => c.name === 'lidar-python')).toBeUndefined();
+  });
+
+  it('flags a missing roofer as an optional failure with its install hint', async () => {
+    const checks = await doctor({
+      nodeVersion: 'v24.2.0',
+      which: async (c) => `/bin/${c}`,
+      run: fakeRun({}),
+      cache: sharedCache(mkdtempSync(join(tmpdir(), 'sfh-doctor-roofer-'))),
+      rooferTarget: 'darwin-arm64'
+    });
+    expect(checks.find((c) => c.name === 'roofer')).toEqual({
+      name: 'roofer',
+      ok: false,
+      optional: true,
+      hint: 'npm run pipeline -- roofer-install (only for npm run pipeline -- roofs)'
+    });
+  });
+
+  it('probes an installed roofer from a cwd outside the process cwd', async () => {
+    const cache = sharedCache(mkdtempSync(join(tmpdir(), 'sfh-doctor-roofer-')));
+    const dir = rooferInstallDir(cache, 'darwin-arm64');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, 'receipt.json'),
+      JSON.stringify({ sha256: readRooferPin().platforms['darwin-arm64'].sha256 })
+    );
+    const cwds: (string | undefined)[] = [];
+    const checks = await doctor({
+      nodeVersion: 'v24.2.0',
+      which: async (c) => `/bin/${c}`,
+      run: async (cmd, _args, opts) => {
+        if (cmd.startsWith(dir)) cwds.push(opts?.cwd);
+        return {
+          stdout: cmd.startsWith(dir) ? `${ROOFER_VERSION_TEXT}\n` : '',
+          stderr: '',
+          code: 0
+        };
+      },
+      cache,
+      rooferTarget: 'darwin-arm64'
+    });
+    expect(checks.find((c) => c.name === 'roofer')).toMatchObject({ ok: true });
+    expect(cwds).toHaveLength(1);
+    expect(cwds[0]).toBeTruthy();
+    expect(cwds[0]).not.toBe(process.cwd());
+    expect(cwds[0]).not.toContain(process.cwd());
+  });
+
+  it('fails an installed roofer whose receipt is not the pinned sha256', async () => {
+    const cache = sharedCache(mkdtempSync(join(tmpdir(), 'sfh-doctor-roofer-')));
+    const dir = rooferInstallDir(cache, 'darwin-arm64');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'receipt.json'), JSON.stringify({ sha256: 'abc' }));
+    const checks = await doctor({
+      nodeVersion: 'v24.2.0',
+      which: async (c) => `/bin/${c}`,
+      run: fakeRun({}),
+      cache,
+      rooferTarget: 'darwin-arm64'
+    });
+    expect(checks.find((c) => c.name === 'roofer')).toMatchObject({
+      ok: false,
+      optional: true,
+      found: expect.stringContaining('sha256')
+    });
   });
 
   it('flags a failed import probe as an optional lidar-python failure', async () => {

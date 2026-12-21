@@ -165,6 +165,7 @@ whenever a raw file, the boxes code (`BOXES_CODE_PATHS` in `pipeline/lib/version
 ```
 npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files change
 npm run pipeline -- boxes --fixture
+npm run pipeline -- roofs --fixture
 npm run pipeline -- solids --fixture
 npm run pipeline -- fixture --update-golden
 ```
@@ -176,6 +177,34 @@ longer matches a fresh derivation.
 tippecanoe input) and `buildings.pmtiles` (byte-identical to main's `e2e/fixtures/data/fixture-0` copy,
 tippecanoe 2.79.0). `tiles.test.ts` checks that a build without the artifact still writes exactly these
 bytes. Never regenerate them: a difference means the no-artifact path moved.
+
+## Roof fits
+
+`roof-fits.json` holds hand-made roof fits in place of roofer, so no test runs it; `make-roof-fits.ts`
+writes it deterministically (faces drawn in local metres from O and converted to EPSG:7131 and lng/lat by
+`make-fixture.ts`'s projection), one entry a bid with its LoD 2.2 fit (`detailed`) and its LoD 1.3
+(`simpler`, or null):
+
+```
+npx tsx pipeline/test/fixtures/mini/make-roof-fits.ts
+```
+
+`npm run pipeline -- roofs --fixture` reads it and takes each candidate down the fit ladder against the
+synthetic LiDAR (no Python, no roofer), writing `raw/building-roof-fits/` (`fits.parquet`, `inputs.json`):
+the fixture's locked `building-roof-fits` artifact, listed in `sources.lock.json` with `retrievedAt`
+2026-10-10 and no roofer pin. A candidate with no entry is `no_output`; an entry that is not a candidate
+exits 2. Rerun it after the building boxes (the order above) whenever the roofs code
+(`ROOF_FITS_CODE_PATHS` in `pipeline/lib/version.ts`), `ROOF_FITS` or `roof-fits.json` changes;
+`make-fixture.ts` drops the entry with the others. `roofs-fixture.test.ts` checks it is current.
+
+| Building | Hand fit                                                                                                                                                              | Verdict                                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `b01`    | flat box 6 x 20 m at 12 m                                                                                                                                             | fitted, rung `detailed`                                                                                                            |
+| `b02`    | LoD 2.2: a faceted roof of 1,046 triangles (eaves 15 and 15.5 m), over the 1,024 budget; LoD 1.3: 15 m with the 1.2 m band at 16.5 m along y = 5, as the LiDAR has it | fitted, rung `simpler` (no fewer-planes fit)                                                                                       |
+| `b04`    | a gable 12 to 16 m, ridge along y, over its flat 12 m roof                                                                                                            | fallback `roof_error` (2.45 m RMSE, 17% of cells within 1 m)                                                                       |
+| `b06`    | the flat 9 m courtyard x[51,59] y[5,25] round x[54,56] y[12,18]                                                                                                       | fitted, rung `detailed`; solids cuts it through lot 6's hole x[53,57] y[10,20] into the lot's piece and the no-lot ring (`~b06/0`) |
+| `b13`    | gable over x[122,128] y[5,25], eave 6 m, ridge 10 m along y at x = 125                                                                                                | fitted, rung `detailed`: the fixture's pitched roof                                                                                |
+| `broad`  | none                                                                                                                                                                  | fallback `no_output`                                                                                                               |
 
 ## Building solids
 

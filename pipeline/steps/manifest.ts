@@ -98,9 +98,17 @@ export function buildManifest(a: {
   });
 }
 
-/** Write `<outDir>/manifest.json` with no whitespace; returns its size in bytes. */
-export function writeManifest(outDir: string, m: Manifest): number {
-  const buf = Buffer.from(JSON.stringify(m, null, 0));
+/**
+ * Write `<outDir>/manifest.json` with no whitespace; returns its size in bytes. `scratch` marks a
+ * dataset built from a lock other than pipeline/sources.lock.json, which `upload` sends only to
+ * local R2.
+ */
+export function writeManifest(
+  outDir: string,
+  m: Manifest,
+  opts: { scratch?: boolean } = {}
+): number {
+  const buf = Buffer.from(JSON.stringify(opts.scratch ? { ...m, scratch: true } : m, null, 0));
   writeFileSync(join(outDir, 'manifest.json'), buf);
   return buf.length;
 }

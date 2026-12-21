@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   REVIEW_VIEWS,
+  fittedWorstViews,
   pickBuildings,
   renderReviewHtml,
   reviewStats,
@@ -55,13 +56,42 @@ const roof = (bid: string, nStep: number, nFront = 0): RoofRow => ({
 
 describe('REVIEW_VIEWS', () => {
   it("covers the spec's ten areas", () => {
-    expect(REVIEW_VIEWS.map((v) => v.id)).toEqual(IDS);
-    for (const v of REVIEW_VIEWS) {
+    expect(REVIEW_VIEWS.map((v) => v.id).slice(0, IDS.length)).toEqual(IDS);
+    for (const v of REVIEW_VIEWS.slice(0, IDS.length)) {
       expect(v.pitch).toBeGreaterThanOrEqual(60);
       expect(v.pitch).toBeLessThanOrEqual(70);
       expect(v.zoom).toBeGreaterThanOrEqual(16);
       expect(v.zoom).toBeLessThanOrEqual(17);
     }
+  });
+});
+
+/** The city's bounds, loosely: the views' centres must be on the map's land. */
+const insideCity = ([lng, lat]: [number, number]): boolean =>
+  lng > -122.52 && lng < -122.35 && lat > 37.7 && lat < 37.84;
+
+describe('stage 2 views', () => {
+  it('adds the four stage 2 views, unique and inside the city', () => {
+    const ids = REVIEW_VIEWS.map((v) => v.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'mission-false-fronts',
+        'noe-hillside-houses',
+        'oracle-park',
+        'california-345'
+      ])
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const v of REVIEW_VIEWS) expect(insideCity(v.center)).toBe(true);
+  });
+
+  it('frames the fitted-worst buildings at their centres', () => {
+    const views = fittedWorstViews([
+      { bid: 'a', lng: -122.4, lat: 37.77, roofErrorM: 1.5 },
+      { bid: 'b', lng: -122.41, lat: 37.76, roofErrorM: 1.2 }
+    ]);
+    expect(views.map((v) => v.id)).toEqual(['fitted-worst-1', 'fitted-worst-2']);
+    expect(views[1]).toMatchObject({ center: [-122.41, 37.76], zoom: 18, pitch: 55, bearing: 0 });
   });
 });
 

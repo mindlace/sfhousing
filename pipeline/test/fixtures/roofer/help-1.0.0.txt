@@ -1,0 +1,192 @@
+Automatic LoD 2.2 building reconstruction from airborne lidar pointclouds
+
+Usage:
+  roofer [options] <pointcloud-path>... <polygon-source> <output-directory>
+  roofer [options] (-c | --config) <config-file> [(<pointcloud-path>... <polygon-source>)] <output-directory>
+  roofer -h | --help
+  roofer -H | --help-all
+  roofer -a | --attributes
+  roofer -v | --version
+
+Positional arguments:
+  <pointcloud-path>            Path to pointcloud file (.LAS or .LAZ) or folder that contains pointcloud files.
+  <polygon-source>             Path to roofprint polygons source. Can be an OGR supported file (eg. GPKG) or database connection string.
+  <output-directory>           Output directory.
+
+General options:
+  -h, --help                         Show help message
+                                     Default: false
+  -H, --help-all                     Show full help message
+                                     Default: false
+  -a, --attributes                   List output attributes
+                                     Default: false
+  -v, --version                      Show version
+                                     Default: false
+  -j, --jobs <int>                   Number of worker jobs to use. Reconstruction uses roughly jobs
+                                     - 1 threads.
+                                     Default: 15
+  -c, --config <string>              Configuration file
+                                     Default: <no value>
+  --trace-interval <int>             Interval for tracing in seconds
+                                     Default: 10
+  --loglevel (trace|debug|info)      Specify loglevel
+                                     Default: info
+
+Input options:
+  --id-attribute <string>            Building ID attribute to be used as identifier in CityJSONSeq
+                                     output.
+                                     Default: <no value>
+  --force-lod11-attribute <string>   Input attribute (boolean) to force individual buildings to
+                                     always be reconstructed using simple extrusion (LoD 1.1).
+                                     Default: <no value>
+  --yoc-attribute <string>           Input attribute (integer) containing the building's year of
+                                     construction. Only relevant when multiple pointclouds are
+                                     provided.
+                                     Default: <no value>
+  --h-terrain-attribute <string>     Input attribute (float) with fallback terrain elevation for
+                                     each building. Used in case no terrain elevation can be derived
+                                     from the pointcloud. See also --h-terrain-strategy
+                                     Default: <no value>
+  --h-roof-attribute <string>        Input attribute (float) containing fallback roof height for
+                                     buildings in case no roof height can be derived from the
+                                     pointcloud.
+                                     Default: <no value>
+  --polygon-source-layer <string>    Select this layer name from `<polygon-source>`. By default the
+                                     first layer is used.
+                                     Default: <no value>
+  --filter <string>                  Specify WHERE clause in OGR SQL to select specfic features from
+                                     `<polygon-source>`. See
+                                     https://gdal.org/en/stable/user/ogr_sql_dialect.html#where
+                                     Default: <no value>
+  --box (xmin ymin xmax ymax)        Axis aligned bounding box specifying the region of interest.
+                                     Data outside of this region will be ignored.
+                                     Default: <no value>
+  --srs <string>                     Manually set or override Spatial Reference System for input
+                                     data.
+                                     Default: <no value>
+  --bld-class <int>                  LAS classification code that contains the building points.
+                                     Default: 6
+  --grnd-class <int>                 LAS classification code that constains the ground points.
+                                     Default: 2
+  --[no-]skip-pc-check               Disable/enable check if all supplied pointcloud files exist.
+                                     Default: false
+
+Crop options:
+  --[no-]simplify                    Simplify input footprints to remove (nearly) duplicated
+                                     vertices.
+                                     Default: true
+  --ceil-point-density <float>       Enforce this point density ceiling on each building pointcloud.
+                                     Default: 20
+  --cellsize <float>                 Cellsize used for quick pointcloud analysis (eg. point density
+                                     and nodata regions).
+                                     Default: 0.5
+  --terrain-grid-cellsize <float>    Cellsize used for the crop phase terrain fallback grid.
+                                     Default: 10
+  --terrain-grid-search-radius <int>
+                                     Number of terrain grid cells to search around a building when
+                                     its local fallback cells do not contain terrain points.
+                                     Default: 3
+  --lod11-fallback-area <int>        LoD 1.1 fallback threshold area in square meters. If the area
+                                     of the roofprint is larger than this value, the building will
+                                     be always be reconstructed using a LoD 1.1 extrusion.
+                                     Default: 69000
+  --[no-]clear-insufficient          Do not attempt to reconstruct buildings with insufficient
+                                     pointcloud data. If `--h-roof-attribute` is set, an LoD 1.1
+                                     extrusion will be performed, otherwise no 3D model will be
+                                     generated.
+                                     Default: true
+  --[no-]compute-pc-98p              Compute and output the 98th percentile of pointcloud height for
+                                     each building.
+                                     Default: false
+  --[no-]crop-only                   Only perform the crop phase, do not perform reconstruction,
+                                     Default: false
+  --[no-]crop-output                 Output building pointclouds from crop phase as LAS files.
+                                     Default: false
+  --[no-]crop-output-all             Output building pointclouds for each pointcloud. Only relevant
+                                     when multiple pointclouds are provided.Implies `--crop-output`
+                                     Default: false
+  --[no-]crop-rasters                Output rasterised pointcloud analytics from crop phase as
+                                     GeoTIFF files. Implies `--crop-output`
+                                     Default: false
+  --[no-]index                       Output index.gpkg file with quick pointcloud analystics from
+                                     crop phase.
+                                     Default: false
+
+Reconstruction options:
+  --[no-]lod12                       Generate LoD 1.2 geometries in CityJSONSeq output.
+                                     Default: false
+  --[no-]lod13                       Generate LoD 1.3 geometries in CityJSONSeq output.
+                                     Default: false
+  --[no-]lod22                       Generate LoD 2.2 geometries in CityJSONSeq output.
+                                     Default: true
+  --complexity-factor <float>        Complexity factor for building model geometry. A number between
+                                     0.0 and 1.0. Higher values lead to more detailed building
+                                     models, lower values to simpler models.
+                                     Default: 0.888
+  --[no-]clip-terrain                Set to true to activate the procedure that clips parts from the
+                                     input roofprint wherever patches of ground points are
+                                     detected.May cause irregular outlines in reconstruction result.
+                                     Default: true
+  --lod13-step-height <float>        Step height in meters, used for LoD 1.3 generalisation.Adjacent
+                                     roofparts with a height discontinuity that is smaller than this
+                                     value are merged. Only affects LoD 1.3 geometry.
+                                     Default: 3
+  --plane-detect-k <int>             Number of points used in nearest neighbour queries for plane
+                                     detection. Higher values will lead to longer processing times,
+                                     but may help with growing plane regions through areas with a
+                                     poor point distribution.
+                                     Default: 15
+  --plane-detect-min-points <int>    Minimum number of points required for detecting a plane in the
+                                     pointcloud.
+                                     Default: 15
+  --plane-detect-epsilon <float>     Maximum distance (in meters) from inliers to plane during plane
+                                     fitting procedure. Higher values offer more robustness against
+                                     oversegmentation, but may result in less accurate plane
+                                     detection.
+                                     Default: 0.3
+  --h-terrain-strategy (buffer_tile|buffer_user|user)
+                                     Strategy to determine terrain elevation that is used to set the
+                                     height of building floors. `buffer_tile`: use the 5th
+                                     percentile lowest elevation point in a 4 meter buffer around
+                                     the roofprint. If no points are found, we fall back to the
+                                     local terrain grid minimum. If no local terrain grid cells are
+                                     found, we fall back to the lowest elevation point in the
+                                     current tile. This may give undesired results for hilly areas.
+                                     `buffer_user`: use the same buffered pointcloud value, then
+                                     fall back to `--h-terrain-attribute`, then the local terrain
+                                     grid minimum, then the tile minimum. `user`: use
+                                     `--h-terrain-attribute`, then the local terrain grid minimum,
+                                     then the tile minimum.
+                                     Default: buffer_tile
+  --lod11-fallback-planes <int>      Number of planes required for LoD 1.1 fallback. When more than
+                                     this number of planes is detected, abort the reconstruction
+                                     process and fallback to LoD 1.1 extrusion. Primarily used to
+                                     limit the reconstruction time per building.
+                                     Default: 900
+  --lod11-fallback-time <int>        Time for LOD 1.1 fallback in milliseconds. When more than this
+                                     time is spent on expensive parts of the reconstruction
+                                     algorithm, abort and fallback to LoD 1.1 extrusion.
+                                     Default: 1800000
+
+Output options:
+  --[no-]tiling                      Enable or disable output tiling.
+                                     Default: false
+  --tilesize (x y)                   Tilesize for rectangular output tiles in meters.
+                                     Default: [1000,1000]
+  --[no-]split-cjseq                 Output CityJSONSequence file for each building instead of one
+                                     file per tile.
+                                     Default: false
+  --[no-]omit-metadata               Omit metadata line in CityJSONSequence output.
+                                     Default: false
+  --cj-scale (x y z)                 Scaling applied to CityJSON output vertices
+                                     Default: [0.001,0.001,0.001]
+  --cj-translate (x y z)             Translation applied to CityJSON output vertices. Uses dataset
+                                     center by default.
+                                     Default: <no value>
+  --attribute-rename key=value[,...]
+                                     Rename output attributes. If no value is provided, the
+                                     attribute will not be written. See the list of available
+                                     attributes with `--attributes`. By default attribute names are
+                                     prefixed with `rf_`.
+                                     Default:
+                                     azimuth=rf_azimuth,extrusion_mode=rf_extrusion_mode,force_lo...

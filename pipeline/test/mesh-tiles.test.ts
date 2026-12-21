@@ -631,9 +631,11 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(result.counts['mesh_tiles.vertices']).toBeLessThan(
       result.counts['mesh_tiles.triangles_no_ground']
     );
-    // every mini wall is vertical and every roof flat; the mini mesher leaves two slivers
+    // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
+    // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
+    // b02, where the strip's face meets the fit's wall (the cut's faces merged, b06 has none)
     expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(0);
-    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(2);
+    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(5);
     expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past
     expect(result.counts['mesh_tiles.max_overhang']).toBeGreaterThanOrEqual(0);
@@ -680,6 +682,112 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(lotKeys(tile)).toContain('~b06/0');
     expect(downFacing(tile).atGround).toBe(0);
     await expect(formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES))).resolves.toBe(dump);
+  });
+});
+
+describe("the mini's golden mesh tiles", () => {
+  /** The artifact's pieces in file order: which lot key and place in its lot each piece takes. */
+  let artifact: {
+    parcel_id: string | null;
+    bid: string;
+    ordinal: number;
+    fallback: string | null;
+  }[];
+  beforeAll(async () => {
+    const db = await openDuck();
+    try {
+      artifact = await db.all(
+        `SELECT parcel_id, bid, ordinal, fallback
+         FROM read_parquet('${join(MINI, 'raw/building-solids/pieces.parquet')}')`
+      );
+    } finally {
+      db.close();
+    }
+  });
+
+  /** A golden file of the mini's build: the mesh tile dump as decoded tiles. */
+  const golden = (name: string): MeshTile[] =>
+    readFileSync(join(MINI, 'golden', name), 'utf8')
+      .trimEnd()
+      .split('\n')
+      .map((l) => {
+        const t = JSON.parse(l) as {
+          z: number;
+          x: number;
+          y: number;
+          extent: number;
+          parts: { vertices: string; indices: number[]; lots: MeshTileLot[] }[];
+        };
+        return {
+          ...t,
+          parts: t.parts.map((p) => ({
+            vertices: new Uint8Array(Buffer.from(p.vertices, 'hex')),
+            indices: Uint32Array.from(p.indices),
+            lots: p.lots
+          }))
+        };
+      });
+
+  interface TilePiece {
+    /** The lot key the piece is filed under: its parcel id, else `~<bid>/<ordinal>`. */
+    lot: string;
+    tile: MeshTile;
+    part: MeshTile['parts'][number];
+    firstVertex: number;
+    vertexCount: number;
+  }
+
+  /** A building's drawn pieces in the z15 tiles, found through the artifact's piece order. */
+  function piecesOf(tiles: MeshTile[], bid: string): TilePiece[] {
+    const placeInLot = new Map<string, number>();
+    const out: TilePiece[] = [];
+    for (const r of artifact) {
+      if (r.fallback === 'collapsed') continue;
+      const lot = r.parcel_id ?? `~${r.bid}/${r.ordinal}`;
+      const k = placeInLot.get(lot) ?? 0;
+      placeInLot.set(lot, k + 1);
+      if (r.bid !== bid) continue;
+      for (const tile of tiles.filter((t) => t.z === 15))
+        for (const part of tile.parts) {
+          const entry = part.lots.find((l) => l.key === lot);
+          if (entry) out.push({ lot, tile, part, ...entry.pieces[k] });
+        }
+    }
+    return out;
+  }
+
+  /** The unit normal's z of each of a piece's triangles, in metres (x, y-south, z frame). */
+  function normalsZ(p: TilePiece): number[] {
+    const unit = tileUnitMetres(15, p.tile.y, GRID_EXTENT);
+    const end = p.firstVertex + p.vertexCount;
+    const out: number[] = [];
+    for (let i = 0; i < p.part.indices.length; i += 3) {
+      const ids = [0, 1, 2].map((k) => p.part.indices[i + k]);
+      if (ids.some((v) => v < p.firstVertex || v >= end)) continue;
+      const [a, b, c] = ids.map((v) => {
+        const t = vertexAt(p.part, v);
+        return [t.x * unit, t.y * unit, t.zDm / 10];
+      });
+      const [u, w] = [b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])];
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const length = Math.hypot(...n);
+      if (length > 0) out.push(n[2] / length);
+    }
+    return out;
+  }
+
+  it('draws b13 with sloped roof faces and b06 as two pieces', () => {
+    const d = golden('mesh-tiles.decoded.json');
+    expect(
+      piecesOf(d, 'b13')
+        .flatMap(normalsZ)
+        .filter((z) => z > 0.1 && z < 0.99).length
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      piecesOf(d, 'b06')
+        .map((p) => p.lot)
+        .sort()
+    ).toEqual(['3512006', '~b06/0']);
   });
 });
 

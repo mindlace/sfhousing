@@ -53,6 +53,12 @@ export interface SolidUnits {
    * the walls and faces are made (the union keeps such pass-through corners); 0 keeps every corner.
    */
   collinearTolerance: number;
+  /**
+   * A mesh left open is made again keeping flat faces down to this area, and that one kept when it
+   * has fewer gaps: the underside of a box hanging a fraction of a step over the one below can be
+   * under `crumb` while its walls are made. Null makes no such pass.
+   */
+  openRetryFaceCrumb: number | null;
 }
 
 /** Lot-frame metres, the massing judge's: millimetre corners, a 5 mm tolerance. */
@@ -67,7 +73,8 @@ export const METRE_UNITS: SolidUnits = {
   weldCell: 2,
   snapDecimals: null,
   mergeWallRuns: false,
-  collinearTolerance: 0
+  collinearTolerance: 0,
+  openRetryFaceCrumb: null
 };
 
 /**
@@ -78,6 +85,7 @@ export const METRE_UNITS: SolidUnits = {
  * tolerance, tidy and retries are the metres' own at that scale (5, then 10 hundredths), the
  * retries stopping at 8 times the tolerance, under half a step. Walls run whole up the slabs
  * where their outline does not change, and corners on a straight edge go (a millionth of a step).
+ * A mesh still open is made again keeping every flat face, however small.
  */
 export const GRID_UNITS: SolidUnits = {
   precision: 2,
@@ -90,7 +98,8 @@ export const GRID_UNITS: SolidUnits = {
   weldCell: 16,
   snapDecimals: 0,
   mergeWallRuns: true,
-  collinearTolerance: 1e-6
+  collinearTolerance: 1e-6,
+  openRetryFaceCrumb: 0
 };
 
 /**
@@ -123,11 +132,18 @@ interface Context {
   ops: RingOps;
   /** A flat corner rounded to the units' precision. */
   round: (v: number) => number;
+  /** A flat face of no more than this area is not made: `crumb`, or a retry's own. */
+  faceCrumb: number;
 }
 
-const contextOf = (units: SolidUnits): Context => {
+const contextOf = (units: SolidUnits, faceCrumb: number = units.crumb): Context => {
   const scale = 10 ** units.precision;
-  return { units, ops: ringOps(units.precision), round: (v) => Math.round(v * scale) / scale };
+  return {
+    units,
+    ops: ringOps(units.precision),
+    round: (v) => Math.round(v * scale) / scale,
+    faceCrumb
+  };
 };
 
 const keyOf = (p: Vec): string => `${p[0]},${p[1]},${p[2]}`;
@@ -297,7 +313,7 @@ export function earcutTriangles(polygon: Ring[]): [number, number][][] {
  * another is one wall from the first slab's bottom to the last one's top, its range that run.
  */
 function trianglesOf(context: Context, slabs: Slab[], triangulator: Triangulator): Triangle[] {
-  const { ops, units, round } = context;
+  const { ops, units, round, faceCrumb } = context;
   const out: Triangle[] = [];
   const wall = (a: [number, number], b: [number, number], normal: Vec, range: SlabRange): void => {
     const a0: Vec = [a[0], a[1], range[0]];
@@ -316,7 +332,7 @@ function trianglesOf(context: Context, slabs: Slab[], triangulator: Triangulator
     { a: [number, number]; b: [number, number]; normal: Vec; ranges: SlabRange[] }
   >();
   const flatFaces = (ground: Ring[], z: number, up: boolean): void => {
-    if (ops.area(ground) <= units.crumb) return;
+    if (ops.area(ground) <= faceCrumb) return;
     for (const polygon of ops.polygons(ground)) {
       const faces = triangulate(polygon, triangulator).map(([a, b, c]) => {
         const at: [Vec, Vec, Vec] = up
@@ -655,41 +671,76 @@ function edgeUse(triangles: Triangle[]): EdgeUse {
 const RETRY_VOLUME_SHARE = 0.005;
 const RETRIES_WITHOUT_GAIN = 3;
 
+/** A pass's triangles and how their edges are used. */
+type Pass = { triangles: Triangle[]; use: EdgeUse };
+
 /**
  * The best pass's triangles and how their edges are used. A mesh left open with its pass-through
  * corners dropped is made again keeping them (`collinearTolerance` 0), and that one kept when it
- * has fewer gaps: a corner where two rings touch can round off the straight edge it was on.
+ * has fewer gaps: a corner where two rings touch can round off the straight edge it was on. A mesh
+ * still open on the lattice is welded again there (`latticeWelded`); one still open after that is
+ * made again keeping flat faces down to `openRetryFaceCrumb`, welded again on the lattice when
+ * open, and kept when it has fewer gaps. A mesh closed before these last two steps is as it was.
  */
 function bestPass(
   prisms: readonly SolidPrism[],
   units: SolidUnits,
   triangulatorGiven: Triangulator | undefined,
   maxSplits: number
-): { triangles: Triangle[]; use: EdgeUse } {
-  const best = bestPassAt(prisms, units, triangulatorGiven, maxSplits);
-  if (best.use.open === 0 || units.collinearTolerance === 0) return best;
+): Pass {
+  let best: Pass = bestPassAt(prisms, units, triangulatorGiven, maxSplits);
+  const onLatticeWelded = (pass: Pass): Pass =>
+    pass.use.open > 0 && units.snapDecimals !== null ? latticeWelded(units, pass, maxSplits) : pass;
+  const retry = (again: SolidUnits, faceCrumb: number | undefined, weldAgain: boolean): void => {
+    try {
+      const made = bestPassAt(prisms, again, triangulatorGiven, maxSplits, faceCrumb);
+      const pass = weldAgain ? onLatticeWelded(made) : made;
+      if (pass.use.open < best.use.open) best = pass;
+    } catch (error) {
+      if (!(error instanceof MeshWeldError)) throw error;
+    }
+  };
+  if (best.use.open > 0 && units.collinearTolerance > 0)
+    retry({ ...units, collinearTolerance: 0 }, undefined, false);
+  best = onLatticeWelded(best);
+  if (best.use.open > 0 && units.openRetryFaceCrumb !== null)
+    retry(units, units.openRetryFaceCrumb, true);
+  return best;
+}
+
+/**
+ * An open mesh on the lattice welded again there, every edge split at a corner within the
+ * tolerance of it (`weld` with each edge taken for the face's): rounding moves a corner onto, or
+ * to a hair from, an edge the face beyond does not split. Kept when it has fewer gaps.
+ */
+function latticeWelded(units: SolidUnits, best: Pass, maxSplits: number): Pass {
+  const everyEdge: [boolean, boolean, boolean] = [true, true, true];
   try {
-    const kept = bestPassAt(
-      prisms,
-      { ...units, collinearTolerance: 0 },
-      triangulatorGiven,
-      maxSplits
+    const triangles = cancelSeams(
+      weld(
+        contextOf(units),
+        best.triangles.map((t) => ({ ...t, boundary: everyEdge, lineage: undefined })),
+        maxSplits,
+        units.tolerance
+      )
     );
-    return kept.use.open < best.use.open ? kept : best;
+    const use = edgeUse(triangles);
+    return use.open < best.use.open ? { triangles, use } : best;
   } catch (error) {
     if (!(error instanceof MeshWeldError)) throw error;
     return best;
   }
 }
 
-/** `bestPass` at the units as they are. */
+/** `bestPass` at the units as they are, flat faces kept above `faceCrumb` (default `crumb`). */
 function bestPassAt(
   prisms: readonly SolidPrism[],
   units: SolidUnits,
   triangulatorGiven: Triangulator | undefined,
-  maxSplits: number
+  maxSplits: number,
+  faceCrumb?: number
 ): { triangles: Triangle[]; use: EdgeUse } {
-  const context = contextOf(units);
+  const context = contextOf(units, faceCrumb);
   const triangulator = triangulatorGiven ?? clipperTriangles(context);
   let best: { triangles: Triangle[]; use: EdgeUse } | null = null;
   let firstVolume = 0;

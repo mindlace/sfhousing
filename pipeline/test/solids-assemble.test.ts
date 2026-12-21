@@ -19,9 +19,15 @@ import {
   pieceCheck,
   repairCrossedPolygon,
   ringCrossesItself,
+  signedVolume6,
+  type Mesher,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
+import { createCutter } from '../lib/solids/cut';
 import { simplifyPiece } from '../lib/solids/simplify.js';
+import { flatBox, gable, rotated } from './fit-faces';
+import { fitRowOf, lotOver, slantedStripRows, squareRows } from './fit-rows';
+import { cube, roofTriangleIndex, withoutTriangle } from './solid-meshes';
 import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/blob.js';
 
 type Pt = [number, number];
@@ -297,6 +303,55 @@ describe('assemblePieces', () => {
     expect(() => solidFromBlobs(new Uint8Array(14), index)).toThrow('index 1 past 1 vertices');
     new DataView(index.buffer).setUint32(0, 0, true);
     expect(solidFromBlobs(new Uint8Array(14), index).indices).toEqual(new Uint32Array([0]));
+  });
+
+  it('a sliver whose box snaps shut has no region to cut and falls back with cut', async () => {
+    // a lot line 0.4 steps inside the gable's west wall: a 0.38 m² piece that rounds to nothing
+    const rows = [...squareRows('b', 0.048, 8), ...squareRows('b', 9.952, 8, [0.048, 0])];
+    const { pieces } = assemblePiecesCounting(
+      rows,
+      lotOver(rows),
+      undefined,
+      2,
+      new Map([['b', fitRowOf('b', gable())]]),
+      await createCutter()
+    );
+    expect(['open', 'coverage', 'outside', 'cut']).toContain(pieces[0].fitFallback);
+    expect(pieces[1].fitFallback).toBeNull();
+  });
+
+  it('a thin cut piece that snaps inside out draws stage 1 and counts under cut', async () => {
+    // a strip a few centimetres wide along a wall at 5.6°: its long walls' corners round past
+    // each other, so its snapped cut is closed but wound inward (negative volume)
+    const rows = slantedStripRows(5.6, 0.02, 0.07, 0.03);
+    const { pieces, counts } = assemblePiecesCounting(
+      rows,
+      lotOver(rows),
+      undefined,
+      2,
+      new Map([['b', fitRowOf('b', rotated(flatBox(10, 8, 6), 5.6))]]),
+      await createCutter()
+    );
+    const strip = pieces.find((p) => p.parcelId === 'A')!;
+    expect(strip).toMatchObject({ method: 'fitted', fitFallback: 'cut', fallback: null });
+    expect(solidTriangles(strip.mesh)).toBe(strip.stage1Triangles);
+    expect(signedVolume6(strip.mesh)).toBeGreaterThan(0);
+    expect(counts.fitFallbacks.cut).toBe(1);
+    expect(pieces.find((p) => p.parcelId === 'B')!.fitFallback).toBeNull();
+  });
+
+  it('gives the same bytes twice', async () => {
+    const rows = [...squareRows('b', 5, 8), ...squareRows('b', 5, 8, [5, 0])];
+    const run = async () =>
+      assemblePiecesCounting(
+        rows,
+        lotOver(rows),
+        undefined,
+        2,
+        new Map([['b', fitRowOf('b', gable())]]),
+        await createCutter()
+      ).pieces.map((p) => p.mesh);
+    expect(await run()).toEqual(await run());
   });
 });
 
@@ -1048,6 +1103,37 @@ describe('the coverage ladder', () => {
     ];
     const simple = simplifyPiece(grid, { steps: 2, lot: null, insideSteps: 1 });
     expect(sameMesh(counted.pieces[0].mesh, pieceSolid(simple.boxes))).toBe(true);
+  });
+
+  it('fills a small hole and keeps the mesh', () => {
+    // one 10 × 10 step box at the grid's origin, where `cube` stands, on no lot
+    const oneSquare = [
+      row('b40', 0, 'base', null, { polygons: [toLngLat(rect(-X0, -Y0, 10 - X0, 10 - Y0))] })
+    ];
+    const holedMesher: Mesher = () => withoutTriangle(cube(), roofTriangleIndex(cube()));
+    const r = assemblePiecesCounting(oneSquare, lots, holedMesher, 2);
+    expect(r.pieces[0].fallback).toBeNull();
+    expect(solidEdgeUse(r.pieces[0].mesh!).open).toBe(0);
+    expect(r.holeFilled).toBe(1);
+  });
+
+  it("reads the fill's area limit in metres at the boxes' tile row", () => {
+    // a roof triangle of a `side`-step square cube is side² / 2 steps²: about 0.118 m a step at
+    // (X0, Y0), so 0.7 m² at 10 steps and 2.8 m² at 20 (over holeFillMaxAreaM2, 1 m²); 0.013 m a
+    // step on the grid's top row, so 0.03 m² at 20
+    const holed =
+      (side: number): Mesher =>
+      () =>
+        withoutTriangle(cube(side), roofTriangleIndex(cube(side)));
+    const filled = (side: number, x0: number, y0: number): number => {
+      const square = [
+        row('b41', 0, 'base', null, { polygons: [toLngLat(rect(x0, y0, x0 + side, y0 + side))] })
+      ];
+      return assemblePiecesCounting(square, lots, holed(side), 2).holeFilled;
+    };
+    expect(filled(10, 0, 0)).toBe(1);
+    expect(filled(20, 0, 0)).toBe(0);
+    expect(filled(20, -X0, -Y0)).toBe(1);
   });
 
   it('counts the corners of the rings meshed', () => {

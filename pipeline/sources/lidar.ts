@@ -70,9 +70,18 @@ export function parseTiles(s: string): [number, number][] {
   });
 }
 
-/** The LiDAR lock, or null when the file is absent. */
-export function readLidarLock(path: string): Lock | null {
+/** Every entry of the raster lock (the LiDAR and the infrared photos), or null when absent. */
+export function readRasterLock(path: string): Lock | null {
   return existsSync(path) ? readLock(path) : null;
+}
+
+/**
+ * The LiDAR lock: the raster lock's usgs-lidar-sf entry alone (its meaning before the photos
+ * shared the file), or null when the file is absent. Boxes verifies and hashes only this.
+ */
+export function readLidarLock(path: string): Lock | null {
+  const lock = readRasterLock(path);
+  return lock && { sources: lock.sources.filter((s) => s.id === LIDAR_ID) };
 }
 
 /** "tx_ty" -> raw file path of each locked tile; empty for a null lock or one without LIDAR_ID. */
@@ -268,7 +277,12 @@ async function fetchLocked(
   };
 }
 
-/** Write the LiDAR lock: this entry alone; sources.lock.json is never touched. */
+/**
+ * Write one entry into the raster lock (pipeline/lidar.lock.json), replacing the entry with that
+ * id and keeping the rest (the LiDAR and the infrared photos share the file); sources.lock.json is
+ * never touched.
+ */
 export function writeLidarLock(path: string, entry: LockEntry): void {
-  writeLock(path, { sources: [entry] });
+  const kept = readRasterLock(path)?.sources.filter((s) => s.id !== entry.id) ?? [];
+  writeLock(path, { sources: [...kept, entry] });
 }

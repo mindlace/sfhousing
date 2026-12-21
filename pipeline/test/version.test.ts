@@ -5,6 +5,7 @@ import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { TOOL_VERSIONS } from '../config';
 import {
   BOXES_CODE_PATHS,
+  ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
   boxesCodeHash,
   codePathsDirty,
@@ -242,6 +243,45 @@ describe('solidsCodeHash', () => {
       /from ['"][^'"]*data\/mesh-tile(\.js)?['"]/.test(readFileSync(join(root, f), 'utf8'))
     );
     expect(importers).toEqual([]);
+  });
+});
+
+describe('roofFitsCodeHash', () => {
+  it('covers the roofs step, its library, the thresholds, roofer, the fill, the raster and the Python', () => {
+    expect(ROOF_FITS_CODE_PATHS).toEqual([
+      'pipeline/steps/roofs.ts',
+      'pipeline/steps/roofs-reuse.ts',
+      'pipeline/lib/roofs',
+      'pipeline/roof-fits-config.ts',
+      'pipeline/roofer.json',
+      'pipeline/solids-config.ts',
+      'pipeline/lib/solids/repair.ts',
+      'pipeline/boxes-config.ts',
+      'pipeline/lib/lidar',
+      'pipeline/steps/render-boxes.ts',
+      'src/lib/solids',
+      'src/lib/data/mesh-tile.ts',
+      'pipeline/lidar-raster/sfh_lidar',
+      'pipeline/lidar-raster/pyproject.toml',
+      'pipeline/lidar-raster/uv.lock'
+    ]);
+  });
+
+  it('holds every module outside pipeline/ whose code the roofs step runs', () => {
+    const root = join(__dirname, '../..');
+    const covers = (entry: string, mod: string) =>
+      /\.(ts|json|toml|lock)$/.test(entry) ? mod === entry : mod.startsWith(`${entry}/`);
+    const covered = (mod: string) => ROOF_FITS_CODE_PATHS.some((p) => covers(p, mod));
+    // The step's own infrastructure under pipeline/ (lock, duck, the solids db load) is not
+    // followed: the hash records the derivation, and those modules are not part of it.
+    const reached = runtimeModules(
+      root,
+      ['pipeline/steps/roofs.ts', 'pipeline/steps/roofs-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('pipeline/lib/roofs/fit-solid.ts');
+    const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
+    expect(outside).toEqual([]);
   });
 });
 

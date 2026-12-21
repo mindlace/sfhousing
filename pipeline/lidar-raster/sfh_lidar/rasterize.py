@@ -189,6 +189,25 @@ def _dtm(zmin, gn, gres):
   return dtm
 
 
+def veg_mask(classed, first, multi, hag, veg_frac):
+  """The vegetation rule over an n x n window (flat or square accumulators, hag square): any
+  class 3-5 point in the cell, or the share of first returns from multi-return pulses in a
+  VEG_WINDOW x VEG_WINDOW cell window > veg_frac with hag > VEG_MIN_HAG_M, then one binary
+  opening. `raster` and the roof point stream (sfh_lidar.roofpoints) both call it."""
+  n = hag.shape[0]
+
+  def window(a):
+    return ndimage.uniform_filter(a.reshape(n, n).astype(np.float64), VEG_WINDOW, mode='nearest')
+
+  cnt = window(first)
+  multi = window(multi)
+  frac = multi / np.maximum(cnt, 1.0 / VEG_WINDOW**2)
+  with np.errstate(invalid='ignore'):
+    tall = hag > VEG_MIN_HAG_M
+  veg = classed.reshape(n, n) | ((frac > veg_frac) & tall)
+  return ndimage.binary_opening(veg, iterations=1)
+
+
 def raster(grids, veg_frac):
   """hag (m, NaN = no data), ground (m) and veg (bool) over the padded window."""
   n, res, gn, gres = grids.n, grids.res, grids.gn, grids.gres
@@ -202,16 +221,7 @@ def raster(grids, veg_frac):
   ground = _dtm(grids.gmin, gn, gres)
   hag = dsm - _resample(ground, int(round(gres / res)))
 
-  def window(a):
-    return ndimage.uniform_filter(a.reshape(n, n).astype(np.float64), VEG_WINDOW, mode='nearest')
-
-  cnt = window(grids.first)
-  multi = window(grids.multi)
-  frac = multi / np.maximum(cnt, 1.0 / VEG_WINDOW**2)
-  with np.errstate(invalid='ignore'):
-    tall = hag > VEG_MIN_HAG_M
-  veg = grids.classed.reshape(n, n) | ((frac > veg_frac) & tall)
-  veg = ndimage.binary_opening(veg, iterations=1)
+  veg = veg_mask(grids.classed, grids.first, grids.multi, hag, veg_frac)
   return hag, ground, veg
 
 
