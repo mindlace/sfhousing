@@ -18,7 +18,8 @@ export const SOLIDS_GATED = [
   'building-boxes',
   'overture-buildings',
   'datasf-parcels',
-  'protomaps-basemap'
+  'protomaps-basemap',
+  'building-roof-fits'
 ] as const;
 /** Every recorded source (the SQL through 50_clip.sql reads them, plus the boxes); the rest only warn. */
 export const SOLIDS_RECORDED = [

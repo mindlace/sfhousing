@@ -135,11 +135,12 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   solids: {
-    help: 'mesh every building on each lot from the locked building boxes and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture]',
+    help: 'mesh every building on each lot from the locked building boxes, or from its accepted roof fit where the lock has building-roof-fits, and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
     run: async (args) => {
       const fixture = args.flags.fixture === true;
+      const lock = str(args.flags.lock);
       return solidsReusing({
-        lockPath: fixture ? join(MINI, 'sources.lock.json') : LOCK,
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
         rawDir: fixture ? join(MINI, 'raw') : raw(),
         byName: fixture,
         repoRoot: ROOT,

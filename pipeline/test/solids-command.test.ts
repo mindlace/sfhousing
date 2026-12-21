@@ -1,10 +1,11 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
+import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
 import { SOLIDS_FILES, SOLIDS_ID, solidsUpstreamVersion } from '../lib/solids/artifact';
 import { runSql } from '../lib/sql';
@@ -142,6 +143,7 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(await cols(SOLIDS_FILES.buildings)).toEqual([
       'bid',
       'method',
+      'fit_reason',
       'pieces',
       'pieces_fallback',
       'triangles',
@@ -156,6 +158,7 @@ describe('solids command on a copy of the mini fixture', () => {
       'ordinal',
       'method',
       'fallback',
+      'fit_fallback',
       'hs',
       'ground_m',
       'ground_min_m',
@@ -169,6 +172,7 @@ describe('solids command on a copy of the mini fixture', () => {
       'triangles',
       'prism_triangles',
       'prism_triangles_no_ground',
+      'stage1_triangles',
       'vertices',
       'indices'
     ]);
@@ -226,6 +230,38 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.pieces\.fallback\.open \d+$/));
     expect(lines).toContainEqual(expect.stringMatching(/^solids\.triangles\.max_piece \d+$/));
     expect(lines.some((l) => l.startsWith('solids.triangles.prisms '))).toBe(true);
+  });
+
+  it('meshes every building from its boxes without a building-roof-fits entry', () => {
+    expect(lines).toContainEqual('no building-roof-fits: every building is meshed from its boxes');
+    expect(solidsEntry(c).upstreamVersion).toContain('building-roof-fits=-');
+    expect(lines).toContainEqual('solids.pieces.fitted 0');
+    expect(lines).toContainEqual('solids.buildings.fitted 0');
+  });
+
+  it('refuses a sample building-roof-fits entry in the committed lock', async () => {
+    const d = miniCopy();
+    // a repository whose committed lock is the copy
+    mkdirSync(join(d.dir, 'pipeline'));
+    const lockPath = join(d.dir, 'pipeline', 'sources.lock.json');
+    const lock = readLock(d.lockPath);
+    const fits: LockEntry = {
+      id: ROOF_FITS_ID,
+      files: [],
+      retrievedAt: '2026-12-20T00:00:00.000Z',
+      upstreamVersion: roofFitsUpstreamVersion(
+        roofFitsInputsOf(lock, null, { code: '', roofer: '', sample: true })
+      ),
+      rowCount: 0,
+      license: 'ODbL-1.0',
+      label: 'sample fits',
+      homepage: 'https://example.org'
+    };
+    writeLock(lockPath, { sources: [...lock.sources, fits] });
+    const seen: string[] = [];
+    const opts = { ...d, lockPath, repoRoot: d.dir, fixture: true, out };
+    expect(await solidsCommand({ ...opts, err: (l) => seen.push(l) })).toBe(1);
+    expect(seen).toEqual(['building-roof-fits is a sample run: run npm run pipeline -- roofs']);
   });
 
   it('writes the same bytes twice', async () => {

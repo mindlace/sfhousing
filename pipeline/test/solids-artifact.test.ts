@@ -71,7 +71,8 @@ describe('building-solids artifact', () => {
       'building-boxes',
       'overture-buildings',
       'datasf-parcels',
-      'protomaps-basemap'
+      'protomaps-basemap',
+      'building-roof-fits'
     ]);
   });
 
