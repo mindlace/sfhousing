@@ -101,9 +101,11 @@ function groupsOf(count: number, joins: [number, number][]): Int32Array {
 }
 
 /**
- * The fit as a piece's mesh: corners rounded to whole grid steps and decimetres, triangles left
- * with no area dropped, a vertex per triangle corner carrying the triangle's normal from its rounded
- * corners (in metres, ×127). Turning y south mirrors the fit, so each triangle's last two corners
+ * The fit as a piece's mesh: corners rounded to whole grid steps and decimetres, a triangle left
+ * with a repeated corner dropped, a vertex per triangle corner carrying the triangle's normal from
+ * its rounded corners (in metres, ×127). A triangle whose rounded corners are distinct but on one
+ * line is kept, so its neighbours' edges stay paired (dropping it would open a T-junction); it
+ * draws nothing, and its normal is its unrounded corners' (0, 0, 0 if those are on a line too). Turning y south mirrors the fit, so each triangle's last two corners
  * swap to keep cross(b − a, c − a) outward. A wall is graded by `wallGradient` over its face, the
  * walls it meets edge to edge (a building's wall band from its lowest corner to its highest); roofs
  * and floors are 255.
@@ -132,28 +134,31 @@ export function snapFit(f: LocalFit): SolidMesh {
           GRID_EXTENT
         );
 
+  // the cross of (a, b, c) in metres: steps by the step's metres, decimetres by a tenth
+  const metresCross = (x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>) => {
+    return (a: number, b: number, c: number): number[] => {
+      const [ux, uy, uz] = [(x[b] - x[a]) * unit, (y[b] - y[a]) * unit, (z[b] - z[a]) / 10];
+      const [wx, wy, wz] = [(x[c] - x[a]) * unit, (y[c] - y[a]) * unit, (z[c] - z[a]) / 10];
+      return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+    };
+  };
+  const roundedCross = metresCross(px, py, pz);
+  const unroundedCross = metresCross(f.x, f.y, f.zDm);
+  const same = (p: number, q: number): boolean =>
+    px[p] === px[q] && py[p] === py[q] && pz[p] === pz[q];
+
   // the kept triangles, each as (a, c, b): wound outward with y south
   const kept: number[] = [];
   const normals: number[] = [];
   for (let t = 0; t < f.indices.length; t += 3) {
     const [a, b, c] = [f.indices[t], f.indices[t + 2], f.indices[t + 1]];
-    const u = [px[b] - px[a], py[b] - py[a], pz[b] - pz[a]];
-    const w = [px[c] - px[a], py[c] - py[a], pz[c] - pz[a]];
-    if (u[1] * w[2] === u[2] * w[1] && u[2] * w[0] === u[0] * w[2] && u[0] * w[1] === u[1] * w[0])
-      continue;
-    // the same cross in metres: steps by the step's metres, decimetres by a tenth
-    const [ux, uy, uz, wx, wy, wz] = [
-      u[0] * unit,
-      u[1] * unit,
-      u[2] / 10,
-      w[0] * unit,
-      w[1] * unit,
-      w[2] / 10
-    ];
-    const cross = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+    if (same(a, b) || same(b, c) || same(a, c)) continue;
+    // a sliver whose rounded corners fall on one line takes its unrounded corners' normal
+    let cross = roundedCross(a, b, c);
+    if (cross.every((x) => x === 0)) cross = unroundedCross(a, b, c);
     const length = Math.hypot(cross[0], cross[1], cross[2]);
     kept.push(t);
-    normals.push(...cross.map((x) => Math.round((x / length) * 127) + 0));
+    normals.push(...cross.map((x) => (length === 0 ? 0 : Math.round((x / length) * 127)) + 0));
   }
 
   // walls joined edge to edge into faces, each graded over its own lowest and highest corner

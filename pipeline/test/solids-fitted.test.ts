@@ -3,7 +3,15 @@ import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
 import { fitRowFromBlobs, localFit, snapFit } from '../lib/solids/fitted';
 import { gable } from './fit-faces';
-import { fitRowOf, gradientAt, halfGable, lotOver, roofNormalsZ, squareRows } from './fit-rows';
+import {
+  fitRowOf,
+  gradientAt,
+  halfGable,
+  lotOver,
+  roofNormalsZ,
+  slivered,
+  squareRows
+} from './fit-rows';
 
 const ROWS = squareRows('b1', 10, 8);
 
@@ -58,6 +66,27 @@ describe('fitted pieces', () => {
   it('snaps a fitted gable to a closed piece wound outward', () => {
     const m = snapFit(localFit(fitRowOf('b1', gable())));
     expect(solidEdgeUse(m).open).toBe(0);
+    expect(roofNormalsZ(m).every((z) => z > 0)).toBe(true);
+  });
+
+  it('keeps a sliver rounding leaves on one line, so the piece stays closed', () => {
+    const m = snapFit(slivered());
+    expect(solidEdgeUse(m).open).toBe(0);
+    expect(m.indices.length / 3).toBe(14);
+    // the sliver: its rounded corners on one line, its normal from its unrounded corners, up
+    const flat = [];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
+      const u = [m.x[b] - m.x[a], m.y[b] - m.y[a], m.zDm[b] - m.zDm[a]];
+      const w = [m.x[c] - m.x[a], m.y[c] - m.y[a], m.zDm[c] - m.zDm[a]];
+      const cross = [
+        u[1] * w[2] - u[2] * w[1],
+        u[2] * w[0] - u[0] * w[2],
+        u[0] * w[1] - u[1] * w[0]
+      ];
+      if (cross.every((x) => x === 0)) flat.push([...m.normals.slice(3 * a, 3 * a + 3)]);
+    }
+    expect(flat).toEqual([[0, 0, 127]]);
     expect(roofNormalsZ(m).every((z) => z > 0)).toBe(true);
   });
 
