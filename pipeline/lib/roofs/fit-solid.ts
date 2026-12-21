@@ -392,11 +392,22 @@ export interface FitContext {
   roofError: (m: FitMesh) => RoofErrorResult;
   boxesError: RoofErrorResult;
   roofErrorMaxM: number;
+  /** Over roofErrorMaxM, a fit still passes with this share of cells within 1 m, no worse than its boxes. */
+  within1mShareMin: number;
   worseThanBoxesM: number;
 }
 
+/** Which clause of the roof-error test passed a fit: its RMSE, or its share within 1 m. */
+export type RoofErrorClause = 'rmse' | 'within_1m';
+
 export type FitVerdict =
-  | { status: 'fitted'; rung: RoofFitRung; mesh: FitMesh; error: RoofErrorResult }
+  | {
+      status: 'fitted';
+      rung: RoofFitRung;
+      mesh: FitMesh;
+      error: RoofErrorResult;
+      accepted: RoofErrorClause;
+    }
   | {
       status: 'fallback';
       reason: RoofFitReason;
@@ -435,9 +446,11 @@ function checkFit(fit: DecodedFit, ctx: FitContext): Checked {
  * The fit ladder. Roofer's mode first (skip, lod11), then the detailed fit from closure (filled
  * holes give rung `filled`, an open one `not_closed`), inside the footprint, heights and triangles
  * after the coplanar merge. Over the budget: ask for the fewer-planes pass when it has not run,
- * else try it (from closure), then LoD 1.3, else `triangles`. Last, the roof error: over
- * `roofErrorMaxM` is `roof_error`, an RMSE over the boxes' by more than `worseThanBoxesM` is
- * `worse_than_boxes`, an error no cell measured is `roof_error`.
+ * else try it (from closure), then LoD 1.3, else `triangles`. Last, the roof error: it passes
+ * with an RMSE at most `roofErrorMaxM` (clause `rmse`), or with at least `within1mShareMin` of its
+ * cells within 1 m and an RMSE no worse than the boxes' (clause `within_1m`; worse than the boxes
+ * is `worse_than_boxes`); else `roof_error` (as is an error no cell measured). Then an RMSE over
+ * the boxes' by more than `worseThanBoxesM` is `worse_than_boxes`.
  */
 export function acceptFit(c: FitCandidates, ctx: FitContext): FitVerdict {
   const fallback = (reason: RoofFitReason, needsFewerPlanes = false): FitVerdict => ({
@@ -468,10 +481,16 @@ export function acceptFit(c: FitCandidates, ctx: FitContext): FitVerdict {
     else return fallback('triangles');
   }
   const error = ctx.roofError(chosen.mesh);
-  if (!(error.rmseM <= ctx.roofErrorMaxM)) return { ...fallback('roof_error'), error };
+  let accepted: RoofErrorClause;
+  if (error.rmseM <= ctx.roofErrorMaxM) accepted = 'rmse';
+  else if (Number.isFinite(error.rmseM) && error.within1mShare >= ctx.within1mShareMin) {
+    // Close on most cells: it stands or falls by the boxes.
+    if (!(error.rmseM <= ctx.boxesError.rmseM)) return { ...fallback('worse_than_boxes'), error };
+    accepted = 'within_1m';
+  } else return { ...fallback('roof_error'), error };
   if (error.rmseM > ctx.boxesError.rmseM + ctx.worseThanBoxesM)
     return { ...fallback('worse_than_boxes'), error };
-  return { status: 'fitted', rung: chosen.rung, mesh: chosen.mesh, error };
+  return { status: 'fitted', rung: chosen.rung, mesh: chosen.mesh, error, accepted };
 }
 
 /** A roofjson line as the bid and its DecodedFit. */

@@ -267,7 +267,11 @@ export function moved(f: DecodedFit, dx: number, dy: number): DecodedFit {
   };
 }
 
-export const err = (rmseM: number): RoofErrorResult => ({ cells: 100, rmseM, within1mShare: 1 });
+export const err = (rmseM: number, within1mShare = 1): RoofErrorResult => ({
+  cells: 100,
+  rmseM,
+  within1mShare
+});
 
 /** The 10 x 8 m footprint of gable() and flatBox(10, 8, …). */
 export const FOOTPRINT: [number, number][][][] = [
@@ -293,6 +297,7 @@ export function ctx(over: Partial<FitContext> = {}): FitContext {
     roofError: () => err(0.3),
     boxesError: err(0.9),
     roofErrorMaxM: 1.0,
+    within1mShareMin: 0.9,
     worseThanBoxesM: 0.01,
     ...over
   };

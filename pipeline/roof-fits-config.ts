@@ -33,6 +33,12 @@ export const ROOF_FITS = {
   simplerComplexityFactor: 0.4,
   triangleBudget: 1024,
   roofErrorMaxM: 1.0,
+  /**
+   * Over roofErrorMaxM, a fit still passes when this share of its cells is within 1 m of the raster
+   * and its RMSE is no worse than its boxes' (a few tall cells, a tree or a chimney, pull the RMSE
+   * up for both). A starting value to tune.
+   */
+  within1mShareMin: 0.9,
   /** A fit this much worse than its boxes is refused (equal, as a flat roof is, is not worse). */
   worseThanBoxesM: 0.01,
   heightRangeM: [2.5, 340] as [number, number],

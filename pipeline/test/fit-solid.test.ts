@@ -115,9 +115,41 @@ describe('the fit ladder', () => {
     expect(
       acceptFit(
         { detailed: gable(), simpler: null },
-        ctx({ roofError: () => err(1.2), boxesError: err(1.5) })
+        ctx({ roofError: () => err(1.2, 0.8), boxesError: err(1.5) })
       )
     ).toMatchObject({ reason: 'roof_error' });
+  });
+
+  it('accepts a fit over the error limit when 90% of its cells are within 1 m and the boxes are as bad', () => {
+    const fit = { detailed: gable(), simpler: null };
+    expect(
+      acceptFit(fit, ctx({ roofError: () => err(1.4, 0.95), boxesError: err(1.4) }))
+    ).toMatchObject({
+      status: 'fitted',
+      accepted: 'within_1m'
+    });
+    expect(acceptFit(fit, ctx({ roofError: () => err(0.3), boxesError: err(0.9) }))).toMatchObject({
+      status: 'fitted',
+      accepted: 'rmse'
+    });
+  });
+
+  it('refuses that fit as worse_than_boxes when the boxes are clearly better', () => {
+    expect(
+      acceptFit(
+        { detailed: gable(), simpler: null },
+        ctx({ roofError: () => err(1.4, 0.95), boxesError: err(0.6) })
+      )
+    ).toMatchObject({ status: 'fallback', reason: 'worse_than_boxes' });
+  });
+
+  it('refuses a fit over the error limit with 80% of its cells within 1 m as roof_error', () => {
+    expect(
+      acceptFit(
+        { detailed: gable(), simpler: null },
+        ctx({ roofError: () => err(1.4, 0.8), boxesError: err(1.6) })
+      )
+    ).toMatchObject({ status: 'fallback', reason: 'roof_error' });
   });
 
   it('refuses other roofer modes, a solid outside the footprint, and heights outside 2.5 to 340 m', () => {

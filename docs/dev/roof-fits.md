@@ -15,7 +15,7 @@ Stage 2 of the building meshes fits roof shapes to LiDAR with roofer, a separate
 ### Options settled from the help text
 
 - Jobs: `-j, --jobs <int>` (the run uses `--jobs`; reconstruction uses about jobs - 1 threads: `--jobs 2` gave one worker thread).
-- Negated clip-terrain: `--no-clip-terrain` (`--[no-]clip-terrain`, default on).
+- Negated clip-terrain: `--no-clip-terrain` (`--[no-]clip-terrain`, default on). The run passes it: walls stand on the drawn footprint, and with clipping on roofer cut footprint parts where it found ground points (31 of 6,288 fits in the first sample run covered under 0.9 of their footprint).
 - Complexity: `--complexity-factor` is between 0.0 and 1.0; higher values give more detailed models, lower values simpler ones (default 0.888). Fewer roof planes: lower it (0.4 was the October branch's "simplified" fit).
 - Both LoD 1.3 and 2.2: `--lod13 --lod22` (`--lod22` is on by default, `--lod13` off).
 - Terrain from the footprints' own attribute: `--h-terrain-attribute <name> --h-terrain-strategy user`.
@@ -28,6 +28,15 @@ Run on a gable-roof house (one footprint, EPSG:7131) with `--lod13 --lod22`:
 - `--split-cjseq` off: one `<tile-min-x>_<tile-min-y>.city.jsonl` in the output directory (here `6000000_2100000.city.jsonl`, named by the tile's origin, so read it by the `.city.jsonl` suffix). Line 0 is the `CityJSON` header (`transform`, `metadata`); each later line is a `CityJSONFeature`.
 - `--split-cjseq` on: `metadata.json` and, per building, `objects/<id>/reconstruct/<id>.city.jsonl` (a single `CityJSONFeature` line, no header; the scale and translate are in `metadata.json`).
 - In both, the feature holds a `Building` (attributes: the `--id-attribute` and `--h-terrain-attribute` fields, `rf_extrusion_mode`, `rf_h_ground`, ...) and a `BuildingPart` `<id>-0` with a `Solid` per level: geometry `lod` `"1.3"` is the simpler one and `"2.2"` the detailed one.
+
+## The roof-error test
+
+The last step of the fit ladder measures the fit against the 0.25 m height raster on the same cells as the boxes' error (raised, not vegetation, more than `BOXES.marginM` inside the footprint). A fit passes when either clause holds:
+
+- `rmse`: its RMSE is at most `ROOF_FITS.roofErrorMaxM` (1.0 m);
+- `within_1m`: at least `ROOF_FITS.within1mShareMin` (0.90, a starting value to tune) of its cells are within 1 m of the raster, and its RMSE is no worse than the boxes' RMSE. A few tall cells (a tree over the roof, a chimney) pull the RMSE of both up; such a fit that is worse than its boxes falls back as `worse_than_boxes`.
+
+Otherwise it falls back as `roof_error` (as does a fit with no measured cell). After either clause, a fit whose RMSE is over the boxes' by more than `ROOF_FITS.worseThanBoxesM` falls back as `worse_than_boxes`. `fits.parquet`'s `accepted_by` names the clause (`rmse` or `within_1m`, null on fallbacks), and the run prints `roofs.fitted.accepted.<clause>`.
 
 ## Sample, first run
 

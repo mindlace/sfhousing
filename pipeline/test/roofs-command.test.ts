@@ -157,13 +157,14 @@ describe('roofs command on a copy of the mini fixture', () => {
     expect(await roofsCommand({ ...opts(d), out: (l) => lines.push(l) })).toBe(0);
     const [b01] = await parquetRows(
       fits(d),
-      'status, rung, triangles, octet_length(indices) AS ib, octet_length(surfaces) AS sb',
+      'status, rung, accepted_by, triangles, octet_length(indices) AS ib, octet_length(surfaces) AS sb',
       "bid = 'b01'"
     );
-    expect(b01).toMatchObject({ status: 'fitted', rung: 'detailed' });
+    expect(b01).toMatchObject({ status: 'fitted', rung: 'detailed', accepted_by: 'rmse' });
     expect(Number(b01.ib)).toBe(12 * Number(b01.triangles));
     expect(Number(b01.sb)).toBe(Number(b01.triangles));
     expect(lines).toContain('roofs.candidates 6');
+    expect(lines).toContain('roofs.fitted.accepted.within_1m 0');
     expect(lines).toContain('roofs.fallback.no_output 4');
     expect(lines).toContain('roofs.canopy_dropped 18');
     expect(lines[lines.length - 1]).toBe('roofs: complete');

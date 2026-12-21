@@ -265,6 +265,7 @@ function rowOf(
     status: verdict.status,
     reason: verdict.status === 'fallback' ? verdict.reason : null,
     rung: fitted ? fitted.rung : null,
+    accepted_by: fitted ? fitted.accepted : null,
     roofer_mode: fits.detailed?.mode ?? null,
     roofer_rmse_m: finite(used?.rmseM),
     roof_planes: used ? used.planes : null,
@@ -291,7 +292,7 @@ function rowOf(
   };
 }
 
-const FIT_COLUMNS = `{bid: 'VARCHAR', status: 'VARCHAR', reason: 'VARCHAR', rung: 'VARCHAR',
+const FIT_COLUMNS = `{bid: 'VARCHAR', status: 'VARCHAR', reason: 'VARCHAR', rung: 'VARCHAR', accepted_by: 'VARCHAR',
   roofer_mode: 'VARCHAR', roofer_rmse_m: 'DOUBLE', roof_planes: 'INTEGER', triangles: 'INTEGER',
   roof_error_m: 'DOUBLE', within_1m_share: 'DOUBLE', boxes_error_m: 'DOUBLE',
   boxes_within_1m_share: 'DOUBLE', error_cells: 'INTEGER', points: 'INTEGER',
@@ -310,6 +311,7 @@ function emptyCounts(): Record<string, number> {
     'roofs.canopy_dropped': 0
   };
   for (const r of RUNG_ORDER) c[`roofs.fitted.rung.${r}`] = 0;
+  for (const a of ['rmse', 'within_1m']) c[`roofs.fitted.accepted.${a}`] = 0;
   for (const r of ROOF_FIT_REASONS) c[`roofs.fallback.${r}`] = 0;
   return c;
 }
@@ -618,6 +620,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
               roofError: (m) => roofErrorOfMesh(m, c.polygons7131, shift, mosaic),
               boxesError,
               roofErrorMaxM: ROOF_FITS.roofErrorMaxM,
+              within1mShareMin: ROOF_FITS.within1mShareMin,
               worseThanBoxesM: ROOF_FITS.worseThanBoxesM
             }
           });
@@ -689,6 +692,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
           if (v.status === 'fitted') {
             counts['roofs.fitted']++;
             counts[`roofs.fitted.rung.${v.rung}`]++;
+            counts[`roofs.fitted.accepted.${v.accepted}`]++;
             counts['roofs.triangles'] += v.mesh.indices.length / 3;
             fittedErrors.push(v.error.rmseM);
             if (Number.isFinite(boxesError.rmseM)) fittedBoxesErrors.push(boxesError.rmseM);
