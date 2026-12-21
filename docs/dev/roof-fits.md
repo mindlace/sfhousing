@@ -29,6 +29,10 @@ Run on a gable-roof house (one footprint, EPSG:7131) with `--lod13 --lod22`:
 - `--split-cjseq` on: `metadata.json` and, per building, `objects/<id>/reconstruct/<id>.city.jsonl` (a single `CityJSONFeature` line, no header; the scale and translate are in `metadata.json`).
 - In both, the feature holds a `Building` (attributes: the `--id-attribute` and `--h-terrain-attribute` fields, `rf_extrusion_mode`, `rf_h_ground`, ...) and a `BuildingPart` `<id>-0` with a `Solid` per level: geometry `lod` `"1.3"` is the simpler one and `"2.2"` the detailed one.
 
+## Reruns and failures
+
+`roofs` keeps each tile's points, footprints and roofer output under `<cache root>/roofs-work/<key>/<tx_ty>/`, keyed by what they are made from (the stream's settings, the LiDAR and photo entries, the candidates, the point stream's code, roofer's pin, options and complexity factors). With canopy filter `nir`, the decoded photo planes go under `roofs-work/imagery/<photo entry key>/`. When roofer fails on a tile, its candidates read `roofer_failed`, the run prints the counts and the failed tiles, keeps `fits.parquet` in the work folder for inspection and exits 1 without a lock entry or an index record; the next run retries only those tiles.
+
 ## The roof-error test
 
 The last step of the fit ladder measures the fit against the 0.25 m height raster on the same cells as the boxes' error (raised, not vegetation, more than `BOXES.marginM` inside the footprint). A fit passes when either clause holds:

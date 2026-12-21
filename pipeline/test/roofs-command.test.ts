@@ -1,12 +1,22 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDuck } from '../lib/duck';
 import { rawPath, readLock } from '../lib/lock';
 import { ROOF_FITS_FILES, ROOF_FITS_ID } from '../lib/roofs/artifact';
 import type { RoofCandidate } from '../lib/roofs/candidates';
-import { roofsCommand, type RoofsCommandOpts, type RoofsDeps } from '../steps/roofs';
+import { encodeImageryTile } from '../lib/roofs/imagery-tile';
+import type { LockEntry } from '../lib/lock';
+import { imageryPlanes, roofsCommand, type RoofsCommandOpts, type RoofsDeps } from '../steps/roofs';
 import { roofsReusing } from '../steps/roofs-reuse';
 import { flatBox, gable, moved, toRoofjsonLine } from './fit-faces';
 import { MINI } from './helpers';
@@ -203,5 +213,92 @@ describe('roofs command on a copy of the mini fixture', () => {
     expect(await roofsReusing({ ...opts(d), indexDir, out: (l) => seen.push(l) })).toBe(0);
     expect(seen).toContainEqual(expect.stringMatching(/^roofs: reused [0-9a-f]{64}$/));
     expect(readFileSync(fits(d))).toEqual(first);
+  });
+
+  it('fails a run whose roofer failed on a tile, locks and indexes nothing, and retries that tile', async () => {
+    // A cache root of its own: the other tests' roofer output must not stand in for the retry.
+    const saved = process.env.SFH_CACHE_DIR;
+    const root = mkdtempSync(join(tmpdir(), 'sfh-roofs-fail-'));
+    dirs.push(root);
+    process.env.SFH_CACHE_DIR = root;
+    try {
+      const d = miniCopy();
+      const indexDir = join(d, 'index');
+      let fail = true;
+      const calls: string[] = [];
+      const runRoofer: RoofsDeps['runRoofer'] = async (_bin, _args, _env, log) => {
+        calls.push(`${basename(dirname(log))}/${basename(log)}`);
+        return { code: fail ? 1 : 0 };
+      };
+      const run = (out: string[], errors: string[]) =>
+        roofsReusing({
+          ...opts(d),
+          indexDir,
+          deps: { ...deps, runRoofer },
+          out: (l) => out.push(l),
+          err: (l) => errors.push(l)
+        });
+      const [out1, err1] = [[] as string[], [] as string[]];
+      expect(await run(out1, err1)).toBe(1);
+      expect(calls).toHaveLength(1);
+      const tile = calls[0].split('/')[0];
+      expect(out1).not.toContain('roofs: complete');
+      expect(err1.join('\n')).toContain(`roofs: roofer failed on 1 tile: ${tile}`);
+      expect(err1.join('\n')).toMatch(/fits\.parquet for inspection/);
+      expect(readLock(lockOf(d)).sources.some((s) => s.id === ROOF_FITS_ID)).toBe(false);
+
+      fail = false;
+      calls.length = 0;
+      const [out2, err2] = [[] as string[], [] as string[]];
+      expect(await run(out2, err2)).toBe(0);
+      expect(out2).not.toContainEqual(expect.stringMatching(/^roofs: reused/));
+      expect(out2.at(-1)).toBe('roofs: complete');
+      expect(calls).toEqual([`${tile}/roofer-detailed.log`]);
+      expect(err2).toEqual([]);
+      expect(readLock(lockOf(d)).sources.some((s) => s.id === ROOF_FITS_ID)).toBe(true);
+    } finally {
+      process.env.SFH_CACHE_DIR = saved;
+    }
+  });
+});
+
+describe('the decoded photo planes', () => {
+  const tileFile = (dir: string, fill: number): string => {
+    const n = 4;
+    const file = join(dir, `${fill}.sfir`);
+    writeFileSync(
+      file,
+      encodeImageryTile({
+        tx: 101,
+        ty: 50,
+        sizeM: 2,
+        resM: 0.5,
+        nir: new Uint8Array(n * n).fill(fill),
+        red: new Uint8Array(n * n).fill(1),
+        covered: new Uint8Array(n * n).fill(1)
+      })
+    );
+    return file;
+  };
+  const entryOf = (sha: string): LockEntry =>
+    ({
+      id: 'sf-irg-2023',
+      files: [{ name: 'sf-irg-2023/101_50.sfir', sha256: sha, bytes: 1, url: 'x' }]
+    }) as unknown as LockEntry;
+
+  it('are keyed on the photo entry: a changed entry decodes its own planes', () => {
+    const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-planes-'));
+    dirs.push(work);
+    const a = imageryPlanes(work, entryOf('a'.repeat(64)));
+    a.ensure('101_50', tileFile(work, 200));
+    expect(readFileSync(join(a.dir, '101_50', 'nir.u8'))[0]).toBe(200);
+    // The same entry keeps its planes (a different file is not read again).
+    imageryPlanes(work, entryOf('a'.repeat(64))).ensure('101_50', tileFile(work, 9));
+    expect(readFileSync(join(a.dir, '101_50', 'nir.u8'))[0]).toBe(200);
+    const b = imageryPlanes(work, entryOf('b'.repeat(64)));
+    expect(b.dir).not.toBe(a.dir);
+    expect(existsSync(join(b.dir, '101_50'))).toBe(false);
+    b.ensure('101_50', tileFile(work, 30));
+    expect(readFileSync(join(b.dir, '101_50', 'nir.u8'))[0]).toBe(30);
   });
 });

@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   closeSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -137,6 +138,25 @@ const defaultDeps: RoofsDeps = {
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 const sha256 = (s: string | Buffer): string => createHash('sha256').update(s).digest('hex');
+
+/**
+ * The decoded photo planes the point stream reads (`<dir>/<tx_ty>/`), in a folder keyed on the
+ * photo entry, so a refreshed entry never reuses planes decoded from its old files.
+ */
+export function imageryPlanes(
+  roofsWork: string,
+  entry: LockEntry | undefined
+): { dir: string; ensure(tile: string, file: string): void } {
+  const dir = join(roofsWork, 'imagery', entryHash(entry).slice(0, 16));
+  return {
+    dir,
+    ensure(tile, file) {
+      // tile.json is written last: its presence means the tile's planes are whole.
+      if (!existsSync(join(dir, tile, 'tile.json')))
+        writeImageryPlanes(decodeImageryTile(new Uint8Array(readFileSync(file))), join(dir, tile));
+    }
+  };
+}
 
 /** The refusal of --sample on the committed lock, or null. */
 export function sampleLockProblem(o: Pick<RoofsCommandOpts, 'sample' | 'lockPath' | 'repoRoot'>) {
@@ -369,6 +389,8 @@ async function streamKey(
  * and (canopyFilter nir) their photo tiles; fit every candidate a batch of tiles at a time; write
  * fits.parquet (one row a candidate, by bid) beside inputs.json and replace the lock's
  * building-roof-fits entry. Prints one line a count, the bytes and seconds, then `roofs: complete`.
+ * When a roofer run failed on any tile: the counts, the failed tiles and where fits.parquet was
+ * kept for inspection, exit 1, and no lock entry (so no index record either); a rerun retries them.
  */
 export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -473,7 +495,12 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
     writeCandidatesNdjson(candidatesFile, candidates);
   const nirConfig = join(keyDir, 'nir.json');
   if (nir) writeFileSync(nirConfig, JSON.stringify(ROOF_FITS.nir));
-  const imageryDir = join(cache.roofsWork, 'imagery');
+  const photos = imageryPlanes(
+    cache.roofsWork,
+    rasterLock?.sources.find((e) => e.id === IMAGERY_ID)
+  );
+  /** Tiles a roofer run failed on: the run is not locked, and a rerun retries them. */
+  const failedTiles = new Set<string>();
   const mosaic = openLidarMosaic(lidarTiles) as LidarMosaic;
   const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-'));
   const counts = emptyCounts();
@@ -492,11 +519,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
       if (nir)
         for (const t of batch) {
           const file = photoTiles.get(t);
-          if (file && !existsSync(join(imageryDir, t, 'tile.json')))
-            writeImageryPlanes(
-              decodeImageryTile(new Uint8Array(readFileSync(file))),
-              join(imageryDir, t)
-            );
+          if (file) photos.ensure(t, file);
         }
       await deps.runPoints([
         '--candidates',
@@ -521,7 +544,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
         String(BOXES.vegKeepAboveM),
         '--canopy',
         ROOF_FITS.canopyFilter,
-        ...(nir ? ['--imagery', imageryDir, '--nir-config', nirConfig] : []),
+        ...(nir ? ['--imagery', photos.dir, '--nir-config', nirConfig] : []),
         '--eave-search',
         String(ROOF_FITS.eaveSearchM),
         '--facade-band',
@@ -563,6 +586,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
           );
           if (r.code !== 0) {
             rmSync(tmp, { recursive: true, force: true });
+            failedTiles.add(t);
             return null;
           }
           renameSync(tmp, dir);
@@ -727,6 +751,19 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
       );
     } finally {
       duck.close();
+    }
+    if (failedTiles.size > 0) {
+      // Kept for inspection, never locked or indexed: a rerun retries the failed tiles.
+      const kept = join(keyDir, 'fits.parquet');
+      copyFileSync(local.fits, kept);
+      for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
+      const failed = [...failedTiles].sort();
+      err(
+        `roofs: roofer failed on ${failed.length} tile${failed.length === 1 ? '' : 's'}: ` +
+          `${failed.join(', ')} (logs: roofer-*.log in each tile's folder under ${keyDir}); ` +
+          `wrote ${kept} for inspection; nothing locked: rerun to retry them`
+      );
+      return 1;
     }
     const inputs = roofFitsInputsOf(lock, rasterLock, {
       code: await roofFitsCodeHash(o.repoRoot),
