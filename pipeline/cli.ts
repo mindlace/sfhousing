@@ -24,7 +24,7 @@ import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
 import { upload } from './steps/upload';
 import { verify } from './steps/verify';
-import { readLock } from './lib/lock';
+import { isCommittedLock, readLock } from './lib/lock';
 import { parseRefiles, REFILES_JSON } from './enrichment/refiles-schema';
 import { refilesListing } from './project-records/refile';
 import { treeDatasetVersion } from './lib/version';
@@ -79,8 +79,9 @@ async function runBuild(args: ParsedArgs): Promise<number> {
   }
   const { outDir, results } = await build({
     lockPath,
-    // Any other lock (a sample's scratch lock) builds a dataset only local R2 takes.
-    scratch: lockPath !== LOCK,
+    // Any other lock (a sample's scratch lock) builds a dataset only local R2 takes; a symlink to
+    // the committed lock is the committed lock.
+    scratch: !isCommittedLock(lockPath, ROOT),
     rawDir: raw(),
     outRoot: OUT,
     profile: LIVE_PROFILE,
