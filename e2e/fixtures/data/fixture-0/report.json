@@ -216,9 +216,9 @@
     "mesh_tiles.pieces.mismatched": 0,
     "mesh_tiles.prism_triangles_no_ground": 497,
     "mesh_tiles.triangles.normal_differs": 0,
-    "mesh_tiles.triangles_degenerate": 4,
-    "mesh_tiles.triangles_no_ground": 577,
-    "mesh_tiles.vertices": 354,
+    "mesh_tiles.triangles_degenerate": 10,
+    "mesh_tiles.triangles_no_ground": 582,
+    "mesh_tiles.vertices": 358,
     "mesh_tiles.z14": 2,
     "mesh_tiles.z15": 2,
     "multiphase.descendants.2007.0001PRX": 1,
@@ -923,7 +923,7 @@
       "ok": true
     },
     {
-      "detail": "buildings prisms/parts/fitted 6/2/4 (fit fell back 0); pieces 14 (from fits 5), fallback 0 (open 0, over the cap 0), collapsed 0; vertices 354, 32-bit parts 0, degenerate 4, normals off 0; triangles 577 of 497",
+      "detail": "buildings prisms/parts/fitted 6/2/4 (fit fell back 0); pieces 14 (from fits 5), fallback 0 (open 0, over the cap 0), collapsed 0; vertices 358, 32-bit parts 0, degenerate 10, normals off 0; triangles 582 of 497",
       "id": "V43",
       "ok": true
     },
@@ -958,7 +958,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "2fe8721ca4e50ae9d439a7a085eb96ca0a62c8ed9a02b8901880b3d1d7b53816",
+  "lockSha256": "b2efcbcc82a7a76fe8874ea77a9f1de84f7da5ce60b80da81b3a590b4b33c054",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
