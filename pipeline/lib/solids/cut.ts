@@ -25,10 +25,11 @@ const GROUND = 2;
 const MARGIN_DM = 10;
 
 /**
- * Two edge-joined triangles of one surface whose normals are within this many degrees lie on one
- * face: the angle the fits' coplanar merge joined faces at (ROOF_FITS.coplanarAngleDeg).
+ * Two edge-joined triangles of one surface whose normals, taken in the fit's frame (grid steps
+ * across, decimetres up), are within this many degrees get one face id (`facesOf`). Equal to
+ * ROOF_FITS.coplanarAngleDeg, a test holds them so; cut.ts does not import the config.
  */
-const FACE_ANGLE_DEG = 1;
+export const FACE_ANGLE_DEG = 1;
 
 /** The library as `Module()` gives it, set up. */
 type Library = Awaited<ReturnType<typeof Module>>;
@@ -44,8 +45,11 @@ async function loadLibrary(): Promise<Library> {
 }
 
 /**
- * Each triangle's face: the least triangle number among the triangles joined to it edge to edge
- * on one surface, their normals within `FACE_ANGLE_DEG`. Corners are joined by `keyOf`.
+ * Each triangle's face id: the least triangle number of its group. Two triangles that share an
+ * edge (corners joined by `keyOf`), have one surface and have normals within `FACE_ANGLE_DEG` are
+ * joined, and the joins are transitive, so a chain of such pairs is one group however far its ends
+ * turn. No distance from a plane is checked (unlike the fits' coplanar merge): faces meeting at a
+ * fold under the angle share an id. The library still keeps such a fold's edge where it bends.
  */
 function facesOf(fit: LocalFit, keyOf: (v: number) => number): Uint32Array {
   const count = fit.indices.length / 3;

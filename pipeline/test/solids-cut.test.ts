@@ -10,7 +10,13 @@ import {
 } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
-import { createCutter, createFrontsUnion, MANIFOLD_VERSION } from '../lib/solids/cut';
+import { ROOF_FITS } from '../roof-fits-config';
+import {
+  createCutter,
+  createFrontsUnion,
+  FACE_ANGLE_DEG,
+  MANIFOLD_VERSION
+} from '../lib/solids/cut';
 import { localFit, snapFit } from '../lib/solids/fitted';
 import { courtyardFit, flatBox, gable, lngLatOf, ORIGIN } from './fit-faces';
 import {
@@ -72,6 +78,28 @@ describe('createCutter', () => {
     // ground, south and north walls, two roof slopes: four corners each, 2 triangles; the west
     // gable end and the cut wall: five corners each, 3 triangles
     expect(half!.indices.length / 3).toBe(5 * 2 + 2 * 3);
+  });
+
+  it("joins faces at the fits' coplanar angle", () => {
+    expect(FACE_ANGLE_DEG).toBe(ROOF_FITS.coplanarAngleDeg);
+  });
+
+  it('keeps the ridge of a gable folded under the face angle, cut in the middle', async () => {
+    // slopes of 0.02 m over 4 m: a fold of about 0.7° in the fit's frame, so both slopes share
+    // one face id
+    const f = localFit(fitRowOf('b', gable({ eaveM: 6, ridgeM: 6.02 })));
+    const ridgeDm = Math.max(...f.zDm);
+    const ridgeY = f.y[f.zDm.indexOf(ridgeDm)];
+    const half = (await createCutter())(f, regionOf(0, 0, LINE, 9999))!;
+    expect(Math.max(...half.zDm)).toBe(ridgeDm);
+    // no roof triangle reaches across the ridge line: each lies on one slope
+    const across = [];
+    for (let t = 0; t < half.indices.length / 3; t++) {
+      if (half.surfaces[t] !== 1) continue;
+      const ys = [0, 1, 2].map((k) => half.y[half.indices[3 * t + k]] - ridgeY);
+      if (Math.min(...ys) < -1e-9 && Math.max(...ys) > 1e-9) across.push(t);
+    }
+    expect(across).toEqual([]);
   });
 
   it('gives the same cut from a cutter reused across buildings', async () => {
