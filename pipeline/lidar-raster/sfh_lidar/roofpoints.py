@@ -474,12 +474,10 @@ def tile_bounds(args, tx, ty):
   return (tx * args.size, ty * args.size, (tx + 1) * args.size, (ty + 1) * args.size)
 
 
-def roofpoints_tile(args, tx, ty, source=None):
-  """Write one tile's directory; returns the number of points in points.laz (0 if skipped)."""
-  name = f'{tx}_{ty}'
-  final = os.path.join(args.out, name)
-  if os.path.exists(os.path.join(final, 'stats.ndjson')):
-    return 0
+def tile_input(args, tx, ty, source=None):
+  """One tile as the stream reads it: its candidates, bounds and padded window, the window's
+  points, top_ok (class 1 or 2 and passing the top filter) and seen (top_ok or class 3-5: the
+  points the canopy filters see, so classed vegetation marks canopy cells)."""
   mine = [c for c in _candidates(args.candidates) if (c['tx'], c['ty']) == (tx, ty)]
   source = source or Ept(args.ept, args.cache)
   bounds = tile_bounds(args, tx, ty)
@@ -488,23 +486,47 @@ def roofpoints_tile(args, tx, ty, source=None):
   top_ok = top_filter(
     points['x'], points['y'], points['z'], points['classification'], args.top_cell, args.top_band
   )
-  # Only class 1 and 2 are written. The filters see classes 3-5 too, so they mark canopy cells.
   cls = points['classification']
   top_ok = top_ok & np.isin(cls, (1, GROUND))
   seen = top_ok | np.isin(cls, rasterize.VEG_CLASSES)
-  ctx = argparse.Namespace(window=window, candidates=mine, green_share={}, photo=None)
+  return argparse.Namespace(
+    candidates=mine, bounds=bounds, window=window, points=points, top_ok=top_ok, seen=seen
+  )
+
+
+def canopy_drop(args, name, tile, photo=None):
+  """(drop, ctx): per point of tile.points, True where the canopy filter `name` removes it, and
+  the filter's context (ctx.green_share filled by `nir`). `photo` is the window's sfir planes."""
+  ctx = argparse.Namespace(
+    window=tile.window, candidates=tile.candidates, green_share={}, photo=photo
+  )
+  canopy = CANOPY[name](tile.points[tile.seen], args, ctx)
+  drop = np.zeros(len(tile.points), bool)
+  drop[np.flatnonzero(tile.seen)[canopy]] = True
+  return drop, ctx
+
+
+def roofpoints_tile(args, tx, ty, source=None):
+  """Write one tile's directory; returns the number of points in points.laz (0 if skipped)."""
+  name = f'{tx}_{ty}'
+  final = os.path.join(args.out, name)
+  if os.path.exists(os.path.join(final, 'stats.ndjson')):
+    return 0
+  tile = tile_input(args, tx, ty, source)
+  points, top_ok, mine = tile.points, tile.top_ok, tile.candidates
+  photo = None
   if args.canopy == 'nir':
-    ctx.photo = nir_rule.load_photo(args.imagery, window, args.size)
-  canopy = CANOPY[args.canopy](points[seen], args, ctx)
-  keep = top_ok.copy()
-  keep[np.flatnonzero(seen)[canopy]] = False
+    photo = nir_rule.load_photo(args.imagery, tile.window, args.size)
+  drop, ctx = canopy_drop(args, args.canopy, tile, photo)
+  # Only class 1 and 2 are written. The filters see classes 3-5 too, so they mark canopy cells.
+  keep = top_ok & ~drop
   tmp = os.path.join(args.out, f'.{name}.tmp')
   shutil.rmtree(tmp, ignore_errors=True)
   os.makedirs(tmp)
   write_laz(os.path.join(tmp, 'points.laz'), points[keep])
   footprints_geojson(mine, os.path.join(tmp, 'footprints.geojson'))
   rows = footprint_stats(
-    points, keep, top_ok, mine, bounds, args.pad, ctx.green_share,
+    points, keep, top_ok, mine, tile.bounds, args.pad, ctx.green_share,
     getattr(args, 'eave_search', 2.0), getattr(args, 'facade_band', 0.5),
   )
   with open(os.path.join(tmp, 'stats.ndjson'), 'w') as f:

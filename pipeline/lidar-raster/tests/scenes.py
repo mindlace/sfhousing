@@ -136,6 +136,27 @@ def _xyz(points):
   return np.column_stack([points['x'], points['y'], points['z']])
 
 
+def _points(xyz, cls):
+  """Points as a structured array from xyz and classes, each a single return."""
+  n = len(xyz)
+  return _stack((xyz[:, 0], xyz[:, 1], xyz[:, 2], cls, np.ones(n), np.ones(n)))
+
+
+def gable_triangles(x0, x1, y0, y1, eave_m, ridge_m):
+  """The roof triangles (n, 3, 3) of a gable over the box, ridge along x at its middle."""
+  ym = (y0 + y1) / 2
+  e, f = (x0, y0, eave_m), (x1, y0, eave_m)
+  g, h = (x1, y1, eave_m), (x0, y1, eave_m)
+  r1, r2 = (x0, ym, ridge_m), (x1, ym, ridge_m)
+  return np.array([(e, f, r2), (e, r2, r1), (g, h, r1), (g, r1, r2)], float)
+
+
+def gable_height(x, y, y0, y1, eave_m, ridge_m):
+  """The gable's roof height at (x, y)."""
+  half = (y1 - y0) / 2
+  return eave_m + (ridge_m - eave_m) * (1.0 - np.abs(np.asarray(y) - (y0 + half)) / half)
+
+
 def crown_over_corner():
   """pitched_roof() plus a noisy ellipsoid crown (class 1) centred 5 m above the eave over the
   north-east 3 x 3 m. The roof under the crown is hidden, as a crown hides it from the sensor."""
@@ -151,7 +172,40 @@ def crown_over_corner():
   s['cls'] = np.concatenate([cls[keep], np.ones(len(crown_xyz), cls.dtype)])
   s['crown'] = np.r_[np.zeros(int(keep.sum()), bool), np.ones(len(crown_xyz), bool)]
   s['crown_ring'] = box_ring(7.0, 5.0, 10.0, 8.0)
+  # As the grade reads it: the points, the fitted roof, green under each point (the crown's
+  # ring) and the local smooth roof under each point (the gable).
+  s['points'] = _points(s['xyz'], s['cls'])
+  s['roof_mesh'] = gable_triangles(0.0, 10.0, 0.0, 8.0, 6.0, 9.0)
+  from sfh_lidar.roofpoints import _in_ring
+
+  s['green'] = _in_ring(s['xyz'][:, 0], s['xyz'][:, 1], s['crown_ring'][:-1])
+  s['support'] = gable_height(s['xyz'][:, 0], s['xyz'][:, 1], 0.0, 8.0, 6.0, 9.0)
   return s
+
+
+def pitched_roof_100():
+  """A 10 x 10 m gable (eave 6 m, ridge 9 m along x at y 5) with 100 class 1 points on it on a
+  1 m lattice, its fitted roof, ground, and `three_roof`: three of the roof points."""
+  x, y = _lattice(0.0, 10.0, 0.0, 10.0, 1.0)
+  z = gable_height(x, y, 0.0, 10.0, 6.0, 9.0)
+  pts = _stack(_surface(x, y, z, 1), _ground(-2.0, 12.0, -2.0, 12.0))
+  three = np.zeros(len(pts), bool)
+  three[[5, 47, 93]] = True
+  return dict(
+    points=pts, roof_mesh=gable_triangles(0.0, 10.0, 0.0, 10.0, 6.0, 9.0), three_roof=three
+  )
+
+
+def veg_cells(n=240, seed=11):
+  """A boolean grid of vegetation cells (rows south to north): scattered crowns of 4 to 20
+  cells across, no two alike, so its overlap with a shifted copy peaks at one shift."""
+  rng = np.random.default_rng(seed)
+  rows, cols = np.mgrid[0:n, 0:n]
+  veg = np.zeros((n, n), bool)
+  for _ in range(60):
+    r, c, radius = rng.uniform(0, n), rng.uniform(0, n), rng.uniform(2, 10)
+    veg |= (rows - r) ** 2 + (cols - c) ** 2 <= radius**2
+  return veg
 
 
 def flat_roof_garden():
