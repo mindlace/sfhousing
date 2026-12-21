@@ -196,44 +196,51 @@ The golden pins the decoded mesh tiles of the mini fixture (`pipeline/test/fixtu
 
 ## Live build
 
-The live build, 2026-12-20, on one machine (Apple M5 Pro): dataset `2026-12-20-ebbec61e`, from the `building-solids` artifact locked in `039d6049`. The counts are from `solids`' output and `report.json`, which agree. The figures in brackets are the build before it (`2026-12-20-a46b6e93`, the first with version 2 tiles), whose fallback pieces drew the prisms of their unsimplified boxes under a 16,384-triangle cap.
+The live build, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-ca7f8fbc`, the first with fitted roofs ([roof-fits.md](roof-fits.md) "Live build"). The counts are from `solids`' output and the build's V43 line. The figures in brackets are main's published `2026-12-20-ebbec61e` (stage 1: every piece from boxes), whose figures were recorded here before.
 
-**`solids`.** 391.53 s wall (the step printed 390.5 s), peak memory 7,496,335,360 B. The artifact is 240,329,894 B: `buildings.parquet` 127,389,441, `pieces.parquet` 112,939,576 and `inputs.json` 877.
+**`solids`.** 482.3 s wall (391.53 s), peak memory 8,899,117,056 B (7,496,335,360). The artifact is 466,351,595 B (240,329,894): `buildings.parquet` 169,463,080, `pieces.parquet` 296,887,550 and `inputs.json` 965.
 
-- 162,732 buildings: 162,533 of prisms and 199 of parts. 371,389 pieces, 830 of them dropped as collapsed.
-- Fallbacks by reason: collapsed 830, open 360, coverage 83, triangles 0 (1), mesher 0, outside 0; no lot is missing. 317 of the 360 open pieces draw the prisms of their full rung's outlines (`solids.pieces.fallback_simplified`); the other 43 went down the ladder for coverage first, or their outlines did not change, and draw their own boxes. In `report.json` 1,273 pieces carry a reason, collapsed ones included; 443 (444) are not collapsed. `open 360` is the reason the mesher's solid was refused; V43's `open 67` (85) counts the fallback prisms that are themselves open, a different thing.
-- Outlines: 229,276 rings simplified, 49,902 chains kept. Corners 5,564,624 before, 3,780,092 after. Rungs: 328,656 (328,655) pieces full, 15,895 at one step, 25,565 unsimplified.
-- Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area (a diagnostic that feeds no check; the 449 on `a46b6e93` counted a courtyard the repair re-cut as wholly added, so the two are not comparable). The most added area is 198.5 step².
-- Triangles: 12,319,422 (12,610,254) in the pieces against 20,043,760 in their prisms; the largest piece has 50,624 (108,834, a fallback's raw prisms).
-- Building `a7f4dc7e` on lot 3722367 is now its mesh, 20,848 triangles, where it drew 108,834 prism triangles over the cap; its wall triangles go from 56,394 to 11,620. Building `da94f5e9` on lot 3719018, an open fallback, draws 6,746 triangles from its simplified outlines where it drew 15,982, wall triangles 8,396 to 3,410; the median wall triangle's plan width goes from 0.24 m (a LiDAR step) to 0.47 m on both.
+- 162,732 buildings: 23,600 of prisms, 199 of parts and 138,570 fitted; 363 fits fell back. 371,389 pieces, 300,293 of them from fits, 830 dropped as collapsed.
+- Fit fallbacks by reason: coverage 14,070, cut 1,271, outside 930, open 0, triangles 0.
+- Fallbacks of the prism path by reason: collapsed 830, open 5 (360), coverage 21 (83), triangles 0, mesher 0, outside 0; no lot is missing. `solids.pieces.fallback_simplified` is 6 (317); 39 pieces were hole-filled.
+- Outlines: 229,245 rings simplified (229,276), 49,883 chains kept (49,902). Corners 5,564,624 before, 3,780,155 after (3,780,092). Rungs: 328,969 pieces full (328,656), 15,912 at one step (15,895), 25,589 unsimplified (25,565).
+- Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area, as on `ebbec61e`.
+- Triangles: 25,474,100 (12,319,422) in the pieces against 20,043,760 in their prisms; 21,668,874 of them in fitted pieces, where stage 1 drew 8,398,298 for the same pieces, and 12,203,524 for every piece. The largest piece has 20,848 (50,624).
 
-**`build`.** 433.03 s wall, peak memory 11,294,801,920 B. 41 invariants OK, 0 failed, V43 included: `mismatched` 0, `emptied` 0, no stale-solids warning. V43's detail: `pieces 371389, fallback 443 (open 67, over the cap 0), collapsed 830; vertices 7381133, 32-bit parts 0, degenerate 1284, normals off 3198; triangles 10551376 of 17913162`.
+**`build`.** 41 invariants OK, 0 failed, V43 included: `mismatched` 0, `emptied` 0, no stale-solids warning. V43's detail: `buildings prisms/parts/fitted 23600/199/138570 (fit fell back 363); pieces 371389 (from fits 300293), fallback 26 (open 4, over the cap 0), collapsed 830; vertices 13888509, 32-bit parts 0, degenerate 536317, normals off 685099; triangles 21979898 of 17913162` (`pieces 371389, fallback 443 (open 67, over the cap 0), collapsed 830; vertices 7381133, 32-bit parts 0, degenerate 1284, normals off 3198; triangles 10551376 of 17913162`).
 
-**Mesh tiles.** 52 z14 tiles and 167 z15 tiles. The archive is 54,638,495 B (55,376,714); version 1 on `bf9d266b` was 270,950,530 B, and 377,056,362 B on `2026-12-20-68068ae9`, before outline simplification.
+**Mesh tiles.** 52 z14 tiles and 167 z15 tiles, as before. The archive is 168,401,902 B against 54,638,495 B on `ebbec61e`, 3.1 times larger; it was 270,950,530 B in version 1 on `bf9d266b`.
 
-|                 | z14                     | z15                     | version 1 z14 | version 1 z15 |
-| --------------- | ----------------------- | ----------------------- | ------------- | ------------- |
-| tiles           | 52                      | 167                     | 52            | 167           |
-| stored bytes    | 27,248,138 (27,622,886) | 27,389,445 (27,752,913) |               |               |
-| median tile     | 380,865 (381,369)       | 166,138 (166,198)       | 1,999,395     | 787,509       |
-| 90th percentile | 1,302,648 (1,319,898)   | 338,522 (339,039)       |               |               |
-| largest tile    | 1,571,887 (1,584,176)   | 556,665 (585,229)       | 7,595,424     | 2,986,142     |
+|                 | z14, new   | z14, `ebbec61e` | z15, new   | z15, `ebbec61e` |
+| --------------- | ---------- | --------------- | ---------- | --------------- |
+| tiles           | 52         | 52              | 167        | 167             |
+| triangles       | 21,979,898 | 10,551,376      | 21,979,898 | 10,551,376      |
+| vertices        | 13,888,509 | 7,381,133       | 13,888,509 | 7,381,133       |
+| stored bytes    | 84,171,267 | 27,248,138      | 84,229,686 | 27,389,445      |
+| median tile     | 1,283,401  | 380,865         | 466,268    | 166,138         |
+| 90th percentile | 3,784,659  | 1,302,648       | 1,106,105  | 338,522         |
+| largest tile    | 5,288,641  | 1,571,887       | 1,483,912  | 556,665         |
 
-- Triangles drawn: 10,551,376 (10,841,657) (`triangles_no_ground`), against 17,913,162 for the prisms without their ground floors. Today's `buildings.pmtiles` draws about 11.5 million at z15: measured on 2026-12-19 on dataset `2026-12-04-fd00b53d` by decoding its z15 tiles and extruding them as the worker does (a scratch investigation; that file has not changed since, its bytes being equal on every build of this branch).
-- Welded vertices: 7,381,133 (7,516,586), 0.6995 a triangle. No part has more than 65,536. 1,284 zero-area triangles dropped; 3,198 triangles have a normal more than 3° off the artifact's.
-- Largest overhang 879 steps (bound 2,048); no tile over the cap, no piece past the overhang bound.
-- Bytes a triangle at z15 are 2.60 (2.56; z14 2.58): lot table 0.69, x 0.42, y 0.40, z 0.18, gradient 0.12, indices 0.73. Vertex sections together are 1.12 (1.09). The fallbacks' simplified outlines cut triangles more than bytes, so bytes a triangle rose a little while the archive shrank.
+- Bytes a triangle at z15 are 3.83 (2.60; z14 3.83, 2.58). Sections, new against `ebbec61e` at z15: lot table 0.34 (0.69), x 0.49 (0.42), y 0.48 (0.40), z 0.42 (0.18), gradient 0.31 (0.12), indices 1.75 (0.73). Roofs draw more triangles a lot, so the lot table's share per triangle falls and the vertex and index sections grow.
+- Triangles drawn: 21,979,898 (`triangles_no_ground`), against 17,913,162 for the prisms without their ground floors and 10,551,376 on `ebbec61e`. Welded vertices: 13,888,509, 0.6319 a triangle. No part has more than 65,536. 536,317 zero-area triangles dropped; 685,099 triangles have a normal more than 3° off the artifact's.
 
-**Decode.** `npx tsx scripts/mesh-tile-measure.ts pipeline/out/2026-12-20-ebbec61e`, 2026-12-20 01:32 PST, Apple M5 Pro, load average 2.29 / 4.53 / 3.89 just after the build: rough, the machine was not quiet. Its output:
+**Decode.** `npx tsx scripts/mesh-tile-measure.ts` on each dataset, 2026-12-21 06:12, Apple M5 Pro, load average 1.39 / 2.21 / 2.65. The new dataset's output:
 
 ```
-z14 tiles=52 triangles=10551376 vertices=7381133 stored=27248138 median=380865 p90=1302648 max=1571887 bytes/triangle=2.58 (lots=0.69 x=0.42 y=0.40 z=0.17 gradient=0.11 indices=0.73) decode p50=8.53ms p95=28.24ms max=33.39ms
-z15 tiles=167 triangles=10551376 vertices=7381133 stored=27389445 median=166138 p90=338522 max=556665 bytes/triangle=2.60 (lots=0.69 x=0.42 y=0.40 z=0.18 gradient=0.12 indices=0.73) decode p50=3.99ms p95=8.78ms max=10.20ms
+z14 tiles=52 triangles=21979898 vertices=13888509 stored=84171267 median=1283401 p90=3784659 max=5288641 bytes/triangle=3.83 (lots=0.34 x=0.49 y=0.48 z=0.42 gradient=0.31 indices=1.74) decode p50=17.45ms p95=55.65ms max=73.01ms
+z15 tiles=167 triangles=21979898 vertices=13888509 stored=84229686 median=466268 p90=1106105 max=1483912 bytes/triangle=3.83 (lots=0.34 x=0.49 y=0.48 z=0.42 gradient=0.31 indices=1.75) decode p50=7.23ms p95=15.83ms max=20.75ms
 ```
 
-The page's decode, which adds the vertex build, is in [map-perf.md](map-perf.md) (measured on `ebbec61e`).
+and `ebbec61e`'s, for comparison:
 
-**Model.** The model did not move against main's published `2026-12-04-fd00b53d`: every decoded dump, `projects.json`, `calibration.json`, `car-zones.json` and the `buildings.pmtiles` bytes are equal; only the deflated sizes of `options`, `policy` and `scenario` differ.
+```
+z14 tiles=52 triangles=10551376 vertices=7381133 stored=27248138 median=380865 p90=1302648 max=1571887 bytes/triangle=2.58 (lots=0.69 x=0.42 y=0.40 z=0.17 gradient=0.11 indices=0.73) decode p50=7.37ms p95=26.45ms max=32.22ms
+z15 tiles=167 triangles=10551376 vertices=7381133 stored=27389445 median=166138 p90=338522 max=556665 bytes/triangle=2.60 (lots=0.69 x=0.42 y=0.40 z=0.18 gradient=0.12 indices=0.73) decode p50=3.26ms p95=7.74ms max=8.89ms
+```
+
+Decode of the codec alone at z15: p50 7.23 ms (3.26), p95 15.83 ms (7.74), longest 20.75 ms (8.89); at z14 p50 17.45 ms (7.37), p95 55.65 ms (26.45), longest 73.01 ms (32.22). The page's decode, which adds the vertex build, is in [map-perf.md](map-perf.md) (measured on `ca7f8fbc`).
+
+**Model.** The model did not move against main's published `2026-12-20-ebbec61e`: 920 of 927 files are byte-equal, `projects.json`, `calibration.json`, `car-zones.json`, `buildings.pmtiles`, the basemap, `transit.json`, `neighborhoods.geojson`, the fonts and `scenarios/fzp/cars.bin` among them, and the decoded parcels, options, policy and cars dumps are equal. 144 `parcels/*.json` chunks differ only in the embedded dataset version string. The other differences: `manifest.json` (48,682 to 48,873 B), `mesh-tiles.pmtiles` (54,638,495 to 168,401,902 B), and the deflated sizes of `scenarios/fzp/options.bin` (4,055,170, same size), `parcels.bin` (1,869,855 to 1,869,856) and `policy.bin` (202,777 to 202,779), whose headers carry the version. `report.json` is only in the new build.
 
 ## Tuning loop
 

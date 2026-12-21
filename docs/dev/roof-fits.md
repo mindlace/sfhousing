@@ -300,4 +300,67 @@ Read from it (the pieces' figures are from before the face-id merge; the latest 
 
 ## Live build
 
-Not yet run on the committed lock.
+Stage 2's citywide run, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-ca7f8fbc`, built on the committed lock (main's published dataset is `2026-12-20-ebbec61e`). The "Sample" sections above are the sample's runs, not these.
+
+**`roofs`.** 159,451 candidates, 138,933 fitted (134,691 at the detailed rung, 4,238 filled, 4 on fewer planes, 0 simpler) and 10,267,218 triangles. The fallbacks by reason: skip 5,175, lod11 155, points window 2, height 2,347, not closed 701, roof error 3,500, worse than boxes 8,638; roofer failed, no output, outside footprint and triangles 0. 134,615 fitted roofs were accepted on the fit's RMSE and 4,318 on cells within 1 m. The canopy filter stayed `raster`; it dropped 36,340,986 points. The first two runs fitted all 530 tiles and exited 1 on tile `102_47`, whose fewer-planes footprints file wrote a whole-metre ground as an integer; commit `39eb2dde1` writes it as a real literal, and the third run reused every tile and locked.
+
+**Roof bars.** The median roof error of fitted buildings is 0.30 m (299 mm), against the bar of at most 0.48 m: met. The boxes' median is 0.53 m (533 mm). The 90th percentile is 0.73 m against the boxes' 1.38 m; the median share of cells within 1 m is 0.98 against 0.96.
+
+**`solids` on the fits.** 482.3 s wall, peak memory 8,899,117,056 B; the artifact is 466,351,595 B (`buildings.parquet` 169,463,080, `pieces.parquet` 296,887,550, `inputs.json` 965).
+
+- 162,732 buildings: 23,600 of prisms, 199 of parts and 138,570 fitted; 363 fits fell back. 371,389 pieces, 300,293 of them from fits, 830 dropped as collapsed.
+- Fit fallbacks by reason: coverage 14,070, cut 1,271, outside 930, open 0, triangles 0.
+- Triangles: the fitted pieces draw 21,668,874 where stage 1 drew 8,398,298 for the same pieces. The city draws 25,474,100 in its pieces where stage 1 for every piece drew 12,203,524. The largest piece has 20,848.
+
+The report's full output (`npx tsx scripts/roof-fit-report.ts pipeline/sources.lock.json`):
+
+```
+roofs.candidates 159451
+roofs.fitted 138933
+roofs.triangles 10267218
+roofs.fitted.rung.detailed 134691
+roofs.fitted.rung.filled 4238
+roofs.fitted.rung.fewer_planes 4
+roofs.fitted.rung.simpler 0
+roofs.fitted.accepted.rmse 134615
+roofs.fitted.accepted.within_1m 4318
+roofs.fallback.roofer_failed 0
+roofs.fallback.no_output 0
+roofs.fallback.skip 5175
+roofs.fallback.lod11 155
+roofs.fallback.points_window 2
+roofs.fallback.height 2347
+roofs.fallback.not_closed 701
+roofs.fallback.outside_footprint 0
+roofs.fallback.triangles 0
+roofs.fallback.roof_error 3500
+roofs.fallback.worse_than_boxes 8638
+roof error median 0.30 m (boxes 0.53 m), p90 0.73 m (boxes 1.38 m)
+cells within 1 m, median share 0.98 (boxes 0.96)
+pieces.fitted 300293
+pieces.fit_fallback.open 0
+pieces.fit_fallback.coverage 14070
+pieces.fit_fallback.outside 930
+pieces.fit_fallback.triangles 0
+pieces.fit_fallback.cut 1271
+triangles of fitted pieces 21,668,874 (stage 1, same pieces 8,398,298)
+triangles, city 25,474,100 (stage 1 for every piece 12,203,524)
+eave reach p50 deciles (m, 10th to 90th) 0.04 0.09 0.14 0.17 0.22 0.28 0.40 0.69 1.16
+eave reach p90 deciles (m, 10th to 90th) 0.47 0.89 1.21 1.46 1.67 1.84 1.93 1.98 1.99
+facade points per exposed face deciles (10th to 90th) 13.0 51.0 79.0 103.0 128.0 156.0 190.0 239.5 325.0
+trees: green_share is not measured (canopy filter raster)
+trees as cause: not measured
+highest roof error, fitted (bid, lng, lat, error m):
+  501fff86-6388-41b9-962b-b0278fd02bcb -122.39935 37.79024 11.65
+  50709eae-4eec-47e4-a400-813d427dde46 -122.48166 37.73631 11.06
+  6b341f74-a3d5-4af5-8a8e-dee66881598a -122.40993 37.78840 7.35
+  1bfa1c8c-ef2f-45bb-a1bb-5fc2810a5d3a -122.38371 37.74705 6.09
+  a92d8999-112b-47d8-b790-d90d627ed1ac -122.41799 37.78778 5.56
+  97a9ef83-34f5-46c6-90bc-788c5b2a243a -122.41852 37.79944 5.09
+  6558f092-2e04-4c33-975d-a03e02814c18 -122.42494 37.80093 4.94
+  abeffc46-a0b9-4f05-811f-1c382a6ac37e -122.46165 37.75474 4.78
+  8c8605e6-5fe4-4429-b8e3-bdd9785c5012 -122.41736 37.79804 4.61
+  bd9f419e-5620-4522-bada-c2c72425fc4a -122.40907 37.78568 4.60
+```
+
+The triangle budget was not lowered: every bench bar was met ([map-perf.md](map-perf.md)). The build's invariants all held and V43 is in [lot-solids.md](lot-solids.md) "Live build".
