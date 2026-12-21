@@ -35,6 +35,31 @@
     {
       "files": [
         {
+          "archiveKey": "sources/a9767f0ee02a2b124f3032a1ea92f6a155f7efaa469bc880de1805506035ecb1.parquet",
+          "bytes": 91291801,
+          "name": "building-roof-fits/fits.parquet",
+          "sha256": "a9767f0ee02a2b124f3032a1ea92f6a155f7efaa469bc880de1805506035ecb1",
+          "url": "derived:building-roof-fits/fits.parquet"
+        },
+        {
+          "archiveKey": "sources/3461cf018cae62423bf166c5980417409cf1ffe29bb7dbbbeb6c9b225fdd6a23.json",
+          "bytes": 598,
+          "name": "building-roof-fits/inputs.json",
+          "sha256": "3461cf018cae62423bf166c5980417409cf1ffe29bb7dbbbeb6c9b225fdd6a23",
+          "url": "derived:building-roof-fits/inputs.json"
+        }
+      ],
+      "homepage": "https://github.com/3DBAG/roofer",
+      "id": "building-roof-fits",
+      "label": "Building roof fits (roofer on the USGS 3DEP LiDAR)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-21T13:45:11.629Z",
+      "rowCount": 159451,
+      "upstreamVersion": "roof-fits/1 code=e35dffd2b93d config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-boxes=336787778b7f overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/2aec92b6965f619064315164ff30b6dc9b2bfab992811ce8f78aff4589fca143.parquet",
           "bytes": 127389441,
           "name": "building-solids/buildings.parquet",
