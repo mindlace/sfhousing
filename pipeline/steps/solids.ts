@@ -53,6 +53,7 @@ import {
   solidsInputsOf,
   solidsUpstreamVersion
 } from '../lib/solids/artifact.js';
+import { createCutter } from '../lib/solids/cut.js';
 import { fitRowFromBlobs, type FitRow } from '../lib/solids/fitted.js';
 import { runSql } from '../lib/sql.js';
 import { solidsCodeHash } from '../lib/version.js';
@@ -325,8 +326,9 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
 /**
  * Mesh render_pieces a batch of buildings at a time into the two NDJSON files (blobs as base64),
  * so only one batch's meshes are in memory, the batch's roof fits read beside its render rows
- * (none without `fitsParquet`); returns the counts and the repaired polygons that gained a hole
- * (the largest 20).
+ * (none without `fitsParquet`), and the cutter for buildings with several pieces made once
+ * when there are fits; returns the counts and the repaired polygons that gained a hole (the
+ * largest 20).
  */
 async function writeSolidRows(
   db: Duck,
@@ -339,6 +341,7 @@ async function writeSolidRows(
   const bids = (
     await db.all<{ bid: string }>('SELECT DISTINCT bid FROM render_pieces ORDER BY bid')
   ).map((r) => r.bid);
+  const cutter = fitsParquet ? await createCutter() : undefined;
   const pieceOut = new Ndjson(files.pieces);
   const buildingOut = new Ndjson(files.buildings);
   try {
@@ -349,7 +352,8 @@ async function writeSolidRows(
       const { fits, reasons } = fitsParquet
         ? await fitsOf(db, fitsParquet, first, last)
         : { fits: new Map<string, FitRow>(), reasons: new Map<string, RoofFitReason>() };
-      const assembled = assemble(rows, await lotsOf(db, first, last), undefined, undefined, fits);
+      const lots = await lotsOf(db, first, last);
+      const assembled = assemble(rows, lots, undefined, undefined, fits, cutter);
       const { pieces, dropped, lotMissing, ringsCleaned, ringsRepaired } = assembled;
       counts['solids.pieces.dropped'] += dropped;
       counts['solids.rings.cleaned'] += ringsCleaned;

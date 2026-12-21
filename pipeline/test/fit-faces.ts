@@ -20,10 +20,11 @@ export const ORIGIN: [number, number] = [-122.4195, 37.76];
 const M_PER_DEG_LAT = 111_320;
 const mPerDegLng = (lat: number) => M_PER_DEG_LAT * Math.cos((lat * Math.PI) / 180);
 
-const lngLatOf = (p: readonly number[], origin: [number, number]): [number, number] => [
-  origin[0] + p[0] / mPerDegLng(origin[1]),
-  origin[1] + p[1] / M_PER_DEG_LAT
-];
+/** lng, lat of a point `p` metres east and north of `origin`, by the local scale. */
+export const lngLatOf = (
+  p: readonly number[],
+  origin: [number, number] = ORIGIN
+): [number, number] => [origin[0] + p[0] / mPerDegLng(origin[1]), origin[1] + p[1] / M_PER_DEG_LAT];
 
 function face(surface: Surface, rings: P[][], origin: [number, number] = ORIGIN): FitFace {
   return { surface, rings, lngLat: rings.map((r) => r.map((p) => lngLatOf(p, origin))) };
@@ -92,6 +93,45 @@ export function flatBox(w: number, d: number, topM: number): DecodedFit {
       face('wall', [ring(c, 'C D H G')]),
       face('wall', [ring(c, 'D A E H')]),
       face('roof', [ring(c, 'E F G H')])
+    ],
+    1
+  );
+}
+
+/**
+ * The mini's b06 as a fit: a flat 9 m roof over x[51, 59] y[5, 25] round a courtyard x[54, 56]
+ * y[12, 18], in metres from the origin corner.
+ */
+export function courtyardFit(): DecodedFit {
+  const topM = 9;
+  // outer counter-clockwise, courtyard clockwise in plan: the solid on each ring's left
+  const outer: [number, number][] = [
+    [51, 5],
+    [59, 5],
+    [59, 25],
+    [51, 25]
+  ];
+  const court: [number, number][] = [
+    [54, 12],
+    [54, 18],
+    [56, 18],
+    [56, 12]
+  ];
+  const at =
+    (z: number) =>
+    (ring: [number, number][]): P[] =>
+      ring.map(([x, y]) => [x, y, z]);
+  const walls = [outer, court].flatMap((ring) =>
+    ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      return face('wall', [[...at(0)([a, b]), ...at(topM)([b, a])]]);
+    })
+  );
+  return fit(
+    [
+      face('ground', [at(0)([...outer].reverse()), at(0)([...court].reverse())]),
+      ...walls,
+      face('roof', [at(topM)(outer), at(topM)(court)])
     ],
     1
   );

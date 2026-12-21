@@ -24,7 +24,8 @@ import { ringArea, ringOps, type Ring, type RingOps } from '../../../src/lib/sol
 import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
 import { SOLIDS } from '../../solids-config.js';
 import type { RoofFitReason } from '../roofs/fit-solid';
-import { localFit, snapFit, type FitRow } from './fitted';
+import type { Cutter } from './cut';
+import { localFit, snapFit, type FitRow, type LocalFit } from './fitted';
 import { distanceToEdges, insideLot } from './lot';
 import { fillSmallHoles, solidStructure, withAddedTriangles } from './repair';
 import { simplifyPiece, type SimplifiedPiece } from './simplify';
@@ -397,6 +398,15 @@ const localRings = (rings: Pt[][], x0: number, y0: number): Ring[] =>
   oriented(rings.map((ring) => ring.map(([x, y]): Pt => [x - x0, y - y0])));
 
 /**
+ * A piece's region for its cut: the union of its boxes with height in the fit's frame at (x0, y0),
+ * outers counter-clockwise and holes clockwise; empty when no box has height.
+ */
+function cutRegion(grid: readonly GridBox[], x0: number, y0: number): Ring[] {
+  const rings = grid.filter(hasHeight).flatMap((b) => localRings(b.rings, x0, y0));
+  return rings.length ? gridOps.union(rings) : [];
+}
+
+/**
  * The area the mesh covers in plan: the union of its up-facing triangles (cross(b − a, c − a)
  * pointing up in the tile frame, which is a positive plan area); every point under a closed solid
  * has one above it.
@@ -743,8 +753,11 @@ export interface HoledRepair {
  * `fits` holds the accepted roof fits by bid. A building with a fit and one render piece with a
  * box is `fitted`: its snapped fit (`snapFit`) is checked as any piece (`pieceCheck` against the
  * piece's own boxes and lot) and drawn when it passes; when it fails, the piece draws stage 1's
- * mesh and records the check in `fitFallback`. A building with several render pieces stays stage
- * 1 until its fit can be cut to them. Stage 1's mesh is made for every piece (`stage1Triangles`).
+ * mesh and records the check in `fitFallback`. A building with a fit and several render pieces is
+ * `fitted` in every piece when `cutter` is given (stage 1 without one): each piece's fit is the fit
+ * cut to the union of its boxes (`cutRegion`), snapped and checked the same way; a piece with no
+ * box to cut by, or whose cut is null, falls back with `cut`. Stage 1's mesh is made for every
+ * piece (`stage1Triangles`).
  * `counts`: `fittedPieces` the pieces drawn from their fit, `fittedBuildings` the buildings with
  * one, `fitFellBack` the fitted buildings with none, `fitFallbacks` the fitted pieces by reason.
  */
@@ -753,7 +766,8 @@ export function assemblePiecesCounting(
   lots: ReadonlyMap<string, Pt[][][]>,
   mesher: Mesher = pieceSolid,
   simplifySteps: number = SOLIDS.simplifySteps,
-  fits: ReadonlyMap<string, FitRow> = new Map()
+  fits: ReadonlyMap<string, FitRow> = new Map(),
+  cutter?: Cutter
 ): {
   pieces: ArtifactPiece[];
   dropped: number;
@@ -791,6 +805,13 @@ export function assemblePiecesCounting(
   const rungs: Record<Rung, number> = { full: 0, one: 0, none: 0 };
   let fallbackSimplified = 0;
   let holeFilled = 0;
+  // each fitted building's fit on the grid, made once for all its pieces
+  const localFits = new Map<string, LocalFit>();
+  const localFitOf = (row: FitRow): LocalFit => {
+    let f = localFits.get(row.bid);
+    if (!f) localFits.set(row.bid, (f = localFit(row)));
+    return f;
+  };
   for (const group of groups.values()) {
     const ordered = [...group].sort(byK);
     const first = ordered[0];
@@ -824,14 +845,22 @@ export function assemblePiecesCounting(
     }
     const stage1Triangles = mesh ? solidTriangles(mesh) : 0;
     const fit = fits.get(first.bid);
-    const fitted = fit !== undefined && grid.length > 0 && piecesOfBid.get(first.bid) === 1;
+    const several = piecesOfBid.get(first.bid)! > 1;
+    const fitted = fit !== undefined && (several ? cutter !== undefined : grid.length > 0);
     let fitFallback: FitPieceFallback | null = null;
     if (fitted) {
-      const fitMesh = snapFit(localFit(fit));
+      const whole = localFitOf(fit);
+      let fitMesh: SolidMesh | null = null;
+      if (several) {
+        const region = cutRegion(grid, whole.x0, whole.y0);
+        const cut = region.length ? cutter!(whole, region) : null;
+        if (cut) fitMesh = snapFit(cut);
+        else fitFallback = 'cut';
+      } else fitMesh = snapFit(whole);
       // pieceCheck gives only open, coverage, outside or triangles: each a fit fallback too
-      fitFallback = pieceCheck(fitMesh, grid, lot) as FitPieceFallback | null;
+      if (fitMesh) fitFallback = pieceCheck(fitMesh, grid, lot) as FitPieceFallback | null;
       if (fitFallback) counts.fitFallbacks[fitFallback]++;
-      else {
+      else if (fitMesh) {
         mesh = fitMesh;
         fallback = null;
         counts.fittedPieces++;

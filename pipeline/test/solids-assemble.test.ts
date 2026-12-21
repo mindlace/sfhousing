@@ -22,7 +22,10 @@ import {
   type Mesher,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
+import { createCutter } from '../lib/solids/cut';
 import { simplifyPiece } from '../lib/solids/simplify.js';
+import { gable } from './fit-faces';
+import { fitRowOf, lotOver, squareRows } from './fit-rows';
 import { cube, roofTriangleIndex, withoutTriangle } from './solid-meshes';
 import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/blob.js';
 
@@ -299,6 +302,35 @@ describe('assemblePieces', () => {
     expect(() => solidFromBlobs(new Uint8Array(14), index)).toThrow('index 1 past 1 vertices');
     new DataView(index.buffer).setUint32(0, 0, true);
     expect(solidFromBlobs(new Uint8Array(14), index).indices).toEqual(new Uint32Array([0]));
+  });
+
+  it('a sliver cut that snaps open falls back to stage 1 for that lot', async () => {
+    // a lot line 0.4 steps inside the gable's west wall: a 0.38 m² piece that rounds to nothing
+    const rows = [...squareRows('b', 0.048, 8), ...squareRows('b', 9.952, 8, [0.048, 0])];
+    const { pieces } = assemblePiecesCounting(
+      rows,
+      lotOver(rows),
+      undefined,
+      2,
+      new Map([['b', fitRowOf('b', gable())]]),
+      await createCutter()
+    );
+    expect(['open', 'coverage', 'outside', 'cut']).toContain(pieces[0].fitFallback);
+    expect(pieces[1].fitFallback).toBeNull();
+  });
+
+  it('gives the same bytes twice', async () => {
+    const rows = [...squareRows('b', 5, 8), ...squareRows('b', 5, 8, [5, 0])];
+    const run = async () =>
+      assemblePiecesCounting(
+        rows,
+        lotOver(rows),
+        undefined,
+        2,
+        new Map([['b', fitRowOf('b', gable())]]),
+        await createCutter()
+      ).pieces.map((p) => p.mesh);
+    expect(await run()).toEqual(await run());
   });
 });
 

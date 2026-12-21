@@ -1,6 +1,7 @@
 // Roof-fit rows and the render pieces under them for the fitted-piece tests: a decoded fit as the
 // row `solids` reads from fits.parquet, one square render piece and its lot matching gable()'s
-// footprint, and readers of a snapped mesh's roof normals and gradients.
+// footprint, the mini's courtyard building on its holed lot, readers of a snapped mesh's roof
+// normals and gradients, and measures of a fit not yet rounded.
 import {
   GRID_EXTENT,
   gridTileOf,
@@ -11,7 +12,7 @@ import type { SolidMesh } from '../../src/lib/solids/piece';
 import type { RenderPieceRow } from '../lib/solids/assemble';
 import type { FitRow, LocalFit } from '../lib/solids/fitted';
 import { triangulateFaces, type DecodedFit } from '../lib/roofs/fit-solid';
-import { gable, moved, ORIGIN } from './fit-faces';
+import { gable, lngLatOf, moved, ORIGIN } from './fit-faces';
 
 type Pt = [number, number];
 
@@ -203,4 +204,87 @@ export function slivered(): LocalFit {
     indices: Uint32Array.from(triangles.flat()),
     surfaces: Uint8Array.from(surfaces)
   };
+}
+
+/**
+ * The mini's b06 and lot 6 as render pieces of building `bc` (`courtyardFit`'s footprint): on lot
+ * `L6` (x[50, 60] y[0, 30] round a hole x[53, 57] y[10, 20]) the building outside the lot's hole,
+ * and on no lot the ring between the lot's hole and the courtyard x[54, 56] y[12, 18]; 9 m tall.
+ */
+export function courtyardRows(): RenderPieceRow[] {
+  const rect = (x0: number, y0: number, x1: number, y1: number): Pt[] =>
+    [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+      [x0, y0]
+    ].map((p) => lngLatOf(p));
+  const row = (k: number, parcelId: string | null, polygon: Pt[][]): RenderPieceRow => ({
+    bid: 'bc',
+    k,
+    src: 'lidar',
+    parcelId,
+    baseM: 0,
+    heightM: 9,
+    hs: null,
+    groundM: 20,
+    groundMinM: 20,
+    polygons: [polygon]
+  });
+  return [
+    row(0, 'L6', [rect(51, 5, 59, 25), rect(53, 10, 57, 20)]),
+    row(1, null, [rect(53, 10, 57, 20), rect(54, 12, 56, 18)])
+  ];
+}
+
+/** A rectangle in grid steps in a fit's frame, counter-clockwise by the shoelace: a region. */
+export const regionOf = (x0: number, y0: number, x1: number, y1: number): Pt[][] => [
+  [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1]
+  ]
+];
+
+/** A corner of the fit in metres east, north and up of its frame's corner. */
+const metresAt = (f: LocalFit, v: number, unitMetres: number): number[] => [
+  f.x[v] * unitMetres,
+  -f.y[v] * unitMetres,
+  f.zDm[v] / 10
+];
+
+const minus = (a: number[], b: number[]): number[] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross3 = (u: number[], w: number[]): number[] => [
+  u[1] * w[2] - u[2] * w[1],
+  u[2] * w[0] - u[0] * w[2],
+  u[0] * w[1] - u[1] * w[0]
+];
+
+/** The fit's volume in m³, `unitMetres` a step: its triangles wound outward (x east, y north). */
+export function localVolumeM3(f: LocalFit, unitMetres: number): number {
+  let sum = 0;
+  for (let t = 0; t < f.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => metresAt(f, f.indices[t + k], unitMetres));
+    const n = cross3(b, c);
+    sum += a[0] * n[0] + a[1] * n[1] + a[2] * n[2];
+  }
+  return sum / 6;
+}
+
+/** How near a corner's x must be to a grid line to lie on it, in steps. */
+const ON_LINE_STEPS = 1e-6;
+
+/** The area in m² of the fit's wall triangles with every corner at grid x `x` (the fit's frame). */
+export function wallAreaOnLineM2(f: LocalFit, x: number, unitMetres: number): number {
+  let sum = 0;
+  for (let t = 0; t < f.indices.length; t += 3) {
+    if (f.surfaces[t / 3] !== 0) continue;
+    const ids = [f.indices[t], f.indices[t + 1], f.indices[t + 2]];
+    if (ids.some((v) => Math.abs(f.x[v] - x) > ON_LINE_STEPS)) continue;
+    const [a, b, c] = ids.map((v) => metresAt(f, v, unitMetres));
+    sum += Math.hypot(...cross3(minus(b, a), minus(c, a))) / 2;
+  }
+  return sum;
 }
