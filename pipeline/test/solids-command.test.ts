@@ -32,15 +32,19 @@ interface Copy {
   repoRoot: string;
 }
 
-/** A copy of the mini fixture's lock and raw files, without any building-solids entry. */
-function miniCopy(): Copy {
+/**
+ * A copy of the mini fixture's lock and raw files, without any building-solids entry, and
+ * without its building-roof-fits entry unless `fits` (the stage 1 copy the tests here start from).
+ */
+function miniCopy(fits = false): Copy {
   const dir = mkdtempSync(join(tmpdir(), 'sfh-solids-cmd-'));
   dirs.push(dir);
   cpSync(join(MINI, 'sources.lock.json'), join(dir, 'sources.lock.json'));
   cpSync(join(MINI, 'raw'), join(dir, 'raw'), { recursive: true });
   const lockPath = join(dir, 'sources.lock.json');
   const lock = readLock(lockPath);
-  writeLock(lockPath, { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) });
+  const dropped = fits ? [SOLIDS_ID] : [SOLIDS_ID, ROOF_FITS_ID];
+  writeLock(lockPath, { sources: lock.sources.filter((s) => !dropped.includes(s.id)) });
   return { dir, lockPath, rawDir: join(dir, 'raw'), byName: true, repoRoot: process.cwd() };
 }
 
@@ -429,6 +433,22 @@ describe('the committed mini building-solids artifact', () => {
     expect(inputs.code, 'commit the code, then run npm run pipeline -- solids --fixture').toBe(
       await solidsCodeHash(resolve(import.meta.dirname, '../..'))
     );
+  });
+
+  it('is what solids writes from the roof fits: the same files', async () => {
+    const d = miniCopy(true);
+    const seen: string[] = [];
+    const code = await solidsCommand({
+      ...d,
+      fixture: true,
+      out: () => {},
+      err: (l) => seen.push(l)
+    });
+    expect([code, seen]).toEqual([0, []]);
+    const committed = readLock(join(MINI, 'sources.lock.json')).sources.find(
+      (s) => s.id === SOLIDS_ID
+    )!;
+    expect(solidsEntry(d).files).toEqual(committed.files);
   });
 });
 

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { openDuck } from '../lib/duck';
-import { rawPath, readLock } from '../lib/lock';
+import { rawPath, readLock, writeLock } from '../lib/lock';
 import { ROOF_FITS_FILES, ROOF_FITS_ID } from '../lib/roofs/artifact';
 import type { RoofCandidate } from '../lib/roofs/candidates';
 import { encodeImageryTile } from '../lib/roofs/imagery-tile';
@@ -26,12 +26,16 @@ afterAll(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-/** A copy of the mini fixture's lock and raw files. */
+/** A copy of the mini fixture's lock and raw files, without its building-roof-fits entry. */
 function miniCopy(): string {
   const dir = mkdtempSync(join(tmpdir(), 'sfh-roofs-cmd-'));
   dirs.push(dir);
   cpSync(join(MINI, 'sources.lock.json'), join(dir, 'sources.lock.json'));
   cpSync(join(MINI, 'raw'), join(dir, 'raw'), { recursive: true });
+  const lock = readLock(join(dir, 'sources.lock.json'));
+  writeLock(join(dir, 'sources.lock.json'), {
+    sources: lock.sources.filter((s) => s.id !== ROOF_FITS_ID)
+  });
   return dir;
 }
 
