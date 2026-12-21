@@ -49,10 +49,10 @@
           "url": "derived:building-solids/pieces.parquet"
         },
         {
-          "archiveKey": "sources/bcf4394b5a2e5fed3a6aa8f248992051e8a526e112c642e7bcbbca495e6dec01.json",
+          "archiveKey": "sources/a7ea913c146bbe862276f7e84fff36cb8226e501b3904e641450e2d38885fb74.json",
           "bytes": 901,
           "name": "building-solids/inputs.json",
-          "sha256": "bcf4394b5a2e5fed3a6aa8f248992051e8a526e112c642e7bcbbca495e6dec01",
+          "sha256": "a7ea913c146bbe862276f7e84fff36cb8226e501b3904e641450e2d38885fb74",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -62,7 +62,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 14,
-      "upstreamVersion": "solids/1 code=f67f231993a4 config=e467e0b4c921 building-boxes=7c86fc16c566 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 building-roof-fits=- overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804"
+      "upstreamVersion": "solids/1 code=89b1aeea9d3c config=e467e0b4c921 building-boxes=7c86fc16c566 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 building-roof-fits=- overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804"
     },
     {
       "files": [
