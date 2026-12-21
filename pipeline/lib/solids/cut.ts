@@ -24,6 +24,12 @@ const GROUND = 2;
 /** Decimetres the cutting prism reaches below the fit's lowest corner and above its highest. */
 const MARGIN_DM = 10;
 
+/**
+ * Two edge-joined triangles of one surface whose normals are within this many degrees lie on one
+ * face: the angle the fits' coplanar merge joined faces at (ROOF_FITS.coplanarAngleDeg).
+ */
+const FACE_ANGLE_DEG = 1;
+
 /** The library as `Module()` gives it, set up. */
 type Library = Awaited<ReturnType<typeof Module>>;
 
@@ -38,8 +44,52 @@ async function loadLibrary(): Promise<Library> {
 }
 
 /**
+ * Each triangle's face: the least triangle number among the triangles joined to it edge to edge
+ * on one surface, their normals within `FACE_ANGLE_DEG`. Corners are joined by `keyOf`.
+ */
+function facesOf(fit: LocalFit, keyOf: (v: number) => number): Uint32Array {
+  const count = fit.indices.length / 3;
+  const unit = (t: number): number[] => {
+    const [a, b, c] = [0, 1, 2].map((k) => fit.indices[3 * t + k]);
+    const u = [fit.x[b] - fit.x[a], fit.y[b] - fit.y[a], fit.zDm[b] - fit.zDm[a]];
+    const w = [fit.x[c] - fit.x[a], fit.y[c] - fit.y[a], fit.zDm[c] - fit.zDm[a]];
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const length = Math.hypot(n[0], n[1], n[2]);
+    return length === 0 ? [0, 0, 0] : n.map((x) => x / length);
+  };
+  const normals = Array.from({ length: count }, (_, t) => unit(t));
+  const parent = Uint32Array.from({ length: count }, (_, t) => t);
+  const find = (t: number): number => {
+    while (parent[t] !== t) t = parent[t] = parent[parent[t]];
+    return t;
+  };
+  const least = Math.cos((FACE_ANGLE_DEG * Math.PI) / 180);
+  const owner = new Map<string, number>();
+  for (let t = 0; t < count; t++)
+    for (let k = 0; k < 3; k++) {
+      const p = keyOf(fit.indices[3 * t + k]);
+      const q = keyOf(fit.indices[3 * t + ((k + 1) % 3)]);
+      const edge = p < q ? `${p},${q}` : `${q},${p}`;
+      const other = owner.get(edge);
+      if (other === undefined) {
+        owner.set(edge, t);
+        continue;
+      }
+      if (fit.surfaces[other] !== fit.surfaces[t]) continue;
+      const [m, n] = [normals[other], normals[t]];
+      if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] < least) continue;
+      const [ra, rb] = [find(other), find(t)];
+      if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb);
+    }
+  return Uint32Array.from({ length: count }, (_, t) => find(t));
+}
+
+/**
  * The fit's solid, its corners welded by position, in (x, −y, z): turning y north keeps a fit's
- * triangles wound outward, as the library reads them. Gives its lowest and highest z too.
+ * triangles wound outward, as the library reads them. Each triangle's face id is its face
+ * (`facesOf`), so the library may lay a face's triangles out anew after a cut or a union, keeping
+ * every edge between faces and no more; the id names the face's first triangle, whose surface the
+ * result's triangles take. Gives its lowest and highest z too.
  */
 function fitSolid(
   wasm: Library,
@@ -70,7 +120,7 @@ function fitSolid(
     triVerts: Uint32Array.from(fit.indices, (v) => welded[v]),
     runIndex: Uint32Array.from([0, 3 * triangles]),
     runOriginalID: Uint32Array.from([fitId]),
-    faceID: Uint32Array.from({ length: triangles }, (_, t) => t)
+    faceID: facesOf(fit, (v) => welded[v])
   });
   return { solid: keep(new wasm.Manifold(mesh)), minZ, maxZ };
 }

@@ -64,6 +64,16 @@ describe('createCutter', () => {
     expect(wallAreaOnLineM2(cut(f, regionOf(LINE, 0, 9999, 9999))!, LINE, U)).toBeCloseTo(60, 0);
   });
 
+  it('a cut gable half has no more triangles than its faces need', async () => {
+    const half = (await createCutter())(
+      localFit(fitRowOf('b', gable())),
+      regionOf(0, 0, LINE, 9999)
+    );
+    // ground, south and north walls, two roof slopes: four corners each, 2 triangles; the west
+    // gable end and the cut wall: five corners each, 3 triangles
+    expect(half!.indices.length / 3).toBe(5 * 2 + 2 * 3);
+  });
+
   it('gives the same cut from a cutter reused across buildings', async () => {
     const gableFit = localFit(fitRowOf('b', gable()));
     const fresh = (await createCutter())(gableFit, regionOf(0, 0, LINE, 9999));
@@ -122,6 +132,15 @@ describe('createCutter', () => {
     expect(sides.length).toBeGreaterThan(0);
     expect(new Set(top)).toEqual(new Set([1]));
     expect(new Set(sides)).toEqual(new Set([0]));
+  });
+
+  it('gives the same union from a fronts union reused across buildings', async () => {
+    const fit = localFit(fitRowOf('b', flatBox(10, 8, 6)));
+    const strip = [frontBox(0, 0, 10, 0.4, 6, 7.5)];
+    const fresh = (await createFrontsUnion())(fit, strip);
+    const reused = await createFrontsUnion();
+    expect(reused(localFit(fitRowOf('bc', courtyardFit())), strip)).not.toBeNull();
+    expect(reused(fit, strip)).toEqual(fresh);
   });
 
   it("skips a front box whose top is at or below the fit's base, giving the fit back", async () => {
