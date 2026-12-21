@@ -60,7 +60,8 @@ export type PieceFallback = (typeof PIECE_FALLBACKS)[number];
 
 /**
  * Why a piece of a fitted building draws stage 1's mesh: its fit failed a piece check (`open`,
- * `coverage`, `outside`, `triangles`), or the fit could not be cut to the piece (`cut`).
+ * `coverage`, `outside`, `triangles`), or the fit could not be cut to the piece, or snapped inside
+ * out or flat (`cut`).
  */
 export const FIT_PIECE_FALLBACKS = ['open', 'coverage', 'outside', 'triangles', 'cut'] as const;
 export type FitPieceFallback = (typeof FIT_PIECE_FALLBACKS)[number];
@@ -474,6 +475,28 @@ export function pieceCheck(
   return null;
 }
 
+/**
+ * Six times the mesh's signed volume in steps² × decimetres, from its first corner: positive for a
+ * closed solid wound outward in the tile frame (cross(b − a, c − a) outward), negative when the
+ * grid snap turned it inside out, 0 for one that snapped flat.
+ */
+export function signedVolume6(m: SolidMesh): number {
+  if (m.x.length === 0) return 0;
+  const [ox, oy, oz] = [m.x[0], m.y[0], m.zDm[0]];
+  let sum = 0;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => {
+      const v = m.indices[t + k];
+      return [m.x[v] - ox, m.y[v] - oy, m.zDm[v] - oz];
+    });
+    sum +=
+      a[0] * (b[1] * c[2] - b[2] * c[1]) +
+      a[1] * (b[2] * c[0] - b[0] * c[2]) +
+      a[2] * (b[0] * c[1] - b[1] * c[0]);
+  }
+  return sum;
+}
+
 /** The midpoint of the mesh's vertex bbox, floored; null for an empty mesh. */
 function meshCentre(m: SolidMesh): Pt | null {
   if (m.x.length === 0) return null;
@@ -756,8 +779,10 @@ export interface HoledRepair {
  * mesh and records the check in `fitFallback`. A building with a fit and several render pieces is
  * `fitted` in every piece when `cutter` is given (stage 1 without one): each piece's fit is the fit
  * cut to the union of its boxes (`cutRegion`), snapped and checked the same way; a piece with no
- * box to cut by, or whose cut is null, falls back with `cut`. Stage 1's mesh is made for every
- * piece (`stage1Triangles`).
+ * box to cut by, or whose cut is null, falls back with `cut`. A fitted piece, whole or cut, that
+ * passes `pieceCheck` with a signed volume not above 0 (`signedVolume6`: the snap turned it inside
+ * out or flat) also falls back with `cut`. Stage 1's mesh is made for every piece
+ * (`stage1Triangles`).
  * `counts`: `fittedPieces` the pieces drawn from their fit, `fittedBuildings` the buildings with
  * one, `fitFellBack` the fitted buildings with none, `fitFallbacks` the fitted pieces by reason.
  */
@@ -859,6 +884,8 @@ export function assemblePiecesCounting(
       } else fitMesh = snapFit(whole);
       // pieceCheck gives only open, coverage, outside or triangles: each a fit fallback too
       if (fitMesh) fitFallback = pieceCheck(fitMesh, grid, lot) as FitPieceFallback | null;
+      // closed but turned inside out (or flat) by the snap: no solid to draw
+      if (fitMesh && !fitFallback && signedVolume6(fitMesh) <= 0) fitFallback = 'cut';
       if (fitFallback) counts.fitFallbacks[fitFallback]++;
       else if (fitMesh) {
         mesh = fitMesh;

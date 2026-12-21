@@ -19,13 +19,14 @@ import {
   pieceCheck,
   repairCrossedPolygon,
   ringCrossesItself,
+  signedVolume6,
   type Mesher,
   type RenderPieceRow
 } from '../lib/solids/assemble.js';
 import { createCutter } from '../lib/solids/cut';
 import { simplifyPiece } from '../lib/solids/simplify.js';
-import { gable } from './fit-faces';
-import { fitRowOf, lotOver, squareRows } from './fit-rows';
+import { flatBox, gable, rotated } from './fit-faces';
+import { fitRowOf, lotOver, slantedStripRows, squareRows } from './fit-rows';
 import { cube, roofTriangleIndex, withoutTriangle } from './solid-meshes';
 import { SOLID_VERTEX_BYTES, solidFromBlobs, solidToBlobs } from '../lib/solids/blob.js';
 
@@ -317,6 +318,26 @@ describe('assemblePieces', () => {
     );
     expect(['open', 'coverage', 'outside', 'cut']).toContain(pieces[0].fitFallback);
     expect(pieces[1].fitFallback).toBeNull();
+  });
+
+  it('a thin cut piece that snaps inside out draws stage 1 and counts under cut', async () => {
+    // a strip a few centimetres wide along a wall at 5.6°: its long walls' corners round past
+    // each other, so its snapped cut is closed but wound inward (negative volume)
+    const rows = slantedStripRows(5.6, 0.02, 0.07, 0.03);
+    const { pieces, counts } = assemblePiecesCounting(
+      rows,
+      lotOver(rows),
+      undefined,
+      2,
+      new Map([['b', fitRowOf('b', rotated(flatBox(10, 8, 6), 5.6))]]),
+      await createCutter()
+    );
+    const strip = pieces.find((p) => p.parcelId === 'A')!;
+    expect(strip).toMatchObject({ method: 'fitted', fitFallback: 'cut', fallback: null });
+    expect(solidTriangles(strip.mesh)).toBe(strip.stage1Triangles);
+    expect(signedVolume6(strip.mesh)).toBeGreaterThan(0);
+    expect(counts.fitFallbacks.cut).toBe(1);
+    expect(pieces.find((p) => p.parcelId === 'B')!.fitFallback).toBeNull();
   });
 
   it('gives the same bytes twice', async () => {

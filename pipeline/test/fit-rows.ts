@@ -12,7 +12,7 @@ import type { SolidMesh } from '../../src/lib/solids/piece';
 import type { RenderPieceRow } from '../lib/solids/assemble';
 import type { FitRow, LocalFit } from '../lib/solids/fitted';
 import { triangulateFaces, type DecodedFit } from '../lib/roofs/fit-solid';
-import { gable, lngLatOf, moved, ORIGIN } from './fit-faces';
+import { gable, lngLatOf, moved, ORIGIN, turned } from './fit-faces';
 
 type Pt = [number, number];
 
@@ -235,6 +235,45 @@ export function courtyardRows(): RenderPieceRow[] {
   return [
     row(0, 'L6', [rect(51, 5, 59, 25), rect(53, 10, 57, 20)]),
     row(1, null, [rect(53, 10, 57, 20), rect(54, 12, 56, 18)])
+  ];
+}
+
+/**
+ * Building `b`, flatBox(10, 8, ·)'s footprint turned `degrees` (as `rotated` turns its fit), on two
+ * lots split by a line from (`southM`, 0) to (`northM`, 8) metres before turning: lot `A` the strip
+ * west of it from `westM` metres outside the west wall, lot `B` the rest; 9 m tall.
+ */
+export function slantedStripRows(
+  degrees: number,
+  westM: number,
+  southM: number,
+  northM: number
+): RenderPieceRow[] {
+  const row = (k: number, parcelId: string, corners: Pt[]): RenderPieceRow => ({
+    bid: 'b',
+    k,
+    src: 'lidar',
+    parcelId,
+    baseM: 0,
+    heightM: 9,
+    hs: null,
+    groundM: 20,
+    groundMinM: 20,
+    polygons: [[[...corners, corners[0]].map((p) => lngLatOf(turned(degrees)(p)))]]
+  });
+  return [
+    row(0, 'A', [
+      [-westM, 0],
+      [southM, 0],
+      [northM, 8],
+      [-westM, 8]
+    ]),
+    row(1, 'B', [
+      [southM, 0],
+      [10, 0],
+      [10, 8],
+      [northM, 8]
+    ])
   ];
 }
 

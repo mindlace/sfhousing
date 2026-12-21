@@ -11,6 +11,12 @@ import type { LocalFit } from './fitted';
  */
 export type Cutter = (fit: LocalFit, region: [number, number][][]) => LocalFit | null;
 
+/**
+ * The manifold-3d release the cut is made with, as package.json pins it (a test holds them
+ * equal): a bump edits this file, so the solids code hash moves with it.
+ */
+export const MANIFOLD_VERSION = '4.0.0';
+
 const WALL = 0;
 /** Decimetres the cutting prism reaches below the fit's lowest corner and above its highest. */
 const MARGIN_DM = 10;

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   GRID_EXTENT,
@@ -7,7 +8,7 @@ import {
 } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
-import { createCutter } from '../lib/solids/cut';
+import { createCutter, MANIFOLD_VERSION } from '../lib/solids/cut';
 import { localFit, snapFit } from '../lib/solids/fitted';
 import { courtyardFit, flatBox, gable, lngLatOf, ORIGIN } from './fit-faces';
 import {
@@ -26,6 +27,11 @@ const U = tileUnitMetres(15, gridTileOf(originX, originY, 15)[1], GRID_EXTENT);
 const LINE = lngLatToGrid(...lngLatOf([5, 0]))[0] - Math.floor(originX);
 
 describe('createCutter', () => {
+  it("pins the library's version to package.json's", () => {
+    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+    expect(pkg.devDependencies['manifold-3d']).toBe(MANIFOLD_VERSION);
+  });
+
   it('loads under tsx and halves a box', async () => {
     const half = (await createCutter())(
       localFit(fitRowOf('b', flatBox(10, 8, 6))),

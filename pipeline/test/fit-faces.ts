@@ -290,6 +290,23 @@ export function manyPlanes(triangles: number): DecodedFit {
   );
 }
 
+/** A point (x, y) metres turned `degrees` counter-clockwise about the origin corner. */
+export function turned(degrees: number): (p: readonly number[]) => [number, number] {
+  const r = (degrees * Math.PI) / 180;
+  return ([x, y]) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
+}
+
+/** The fit turned `degrees` counter-clockwise about the origin corner, its lng/lat recomputed. */
+export function rotated(f: DecodedFit, degrees: number): DecodedFit {
+  return {
+    ...f,
+    faces: f.faces.map((x) => {
+      const rings = x.rings.map((r) => r.map((p): P => [...turned(degrees)(p), p[2]]));
+      return { surface: x.surface, rings, lngLat: rings.map((r) => r.map((p) => lngLatOf(p))) };
+    })
+  };
+}
+
 /** The fit moved by (dx, dy) metres, its lng/lat by the same local scale. */
 export function moved(f: DecodedFit, dx: number, dy: number): DecodedFit {
   return {
