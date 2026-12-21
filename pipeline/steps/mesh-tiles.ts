@@ -34,7 +34,13 @@ import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { writePmtiles, type PmtilesTile } from '../lib/pmtiles-write';
-import { PIECE_FALLBACKS, type PieceBox, type PieceFallback } from '../lib/solids/assemble';
+import {
+  FIT_PIECE_FALLBACKS,
+  PIECE_FALLBACKS,
+  type PieceBox,
+  type PieceFallback,
+  type PieceMethod
+} from '../lib/solids/assemble';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import { partTriangles, pieceRoundTrip, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
@@ -59,7 +65,7 @@ export interface ArtifactPieceRow {
   parcelId: string | null;
   bid: string;
   ordinal: number;
-  method: 'prisms' | 'parts';
+  method: PieceMethod;
   fallback: PieceFallback | null;
   hs: number | null;
   groundM: number | null;
@@ -437,7 +443,23 @@ async function solidsCounts(
       db,
       `SELECT count(*) AS n FROM ${buildings} WHERE method = 'parts'`
     ),
+    // a fitted building (one offered its roof fit) is fitted when a piece drew from the fit, else
+    // it fell back: every piece drew stage 1's mesh
+    'solids.buildings.fitted': await countOf(
+      db,
+      `SELECT count(DISTINCT bid) AS n FROM ${pieces}
+       WHERE method = 'fitted' AND fit_fallback IS NULL`
+    ),
+    'solids.buildings.fit_fell_back': await countOf(
+      db,
+      `SELECT count(*) AS n FROM ${buildings} WHERE method = 'fitted' AND bid NOT IN
+         (SELECT bid FROM ${pieces} WHERE method = 'fitted' AND fit_fallback IS NULL)`
+    ),
     'solids.pieces': await countOf(db, `SELECT count(*) AS n FROM ${pieces}`),
+    'solids.pieces.fitted': await countOf(
+      db,
+      `SELECT count(*) AS n FROM ${pieces} WHERE method = 'fitted' AND fit_fallback IS NULL`
+    ),
     'solids.pieces.fallback': await countOf(
       db,
       `SELECT count(*) AS n FROM ${pieces} WHERE fallback IS NOT NULL`
@@ -467,6 +489,11 @@ async function solidsCounts(
       db,
       `SELECT count(*) AS n FROM ${pieces} WHERE fallback = '${f}'`
     );
+  for (const f of FIT_PIECE_FALLBACKS)
+    counts[`solids.pieces.fit_fallback.${f}`] = await countOf(
+      db,
+      `SELECT count(*) AS n FROM ${pieces} WHERE fit_fallback = '${f}'`
+    );
   return counts;
 }
 
@@ -474,7 +501,7 @@ interface PieceRecord {
   parcel_id: string | null;
   bid: string;
   ordinal: number;
-  method: 'prisms' | 'parts';
+  method: PieceMethod;
   fallback: PieceFallback | null;
   hs: number | null;
   ground_m: number | null;

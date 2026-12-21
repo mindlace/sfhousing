@@ -8,7 +8,7 @@ import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
 import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
-import { assemblePiecesCounting } from '../lib/solids/assemble';
+import { FIT_PIECE_FALLBACKS, assemblePiecesCounting } from '../lib/solids/assemble';
 import {
   SOLIDS_FILES,
   SOLIDS_ID,
@@ -429,6 +429,23 @@ describe('the committed mini building-solids artifact', () => {
     expect(inputs.code, 'commit the code, then run npm run pipeline -- solids --fixture').toBe(
       await solidsCodeHash(resolve(import.meta.dirname, '../..'))
     );
+  });
+});
+
+describe("the mini's golden report", () => {
+  const golden = (name: string) =>
+    JSON.parse(readFileSync(join(MINI, 'golden', name), 'utf8')) as {
+      counts: Record<string, number>;
+    };
+
+  it("counts the mini's fitted buildings and pieces", () => {
+    const c = golden('report.json').counts;
+    expect([
+      c['solids.buildings.fitted'],
+      c['solids.pieces.fitted'],
+      c['solids.buildings.fit_fell_back']
+    ]).toEqual([4, 5, 0]);
+    for (const r of FIT_PIECE_FALLBACKS) expect(c[`solids.pieces.fit_fallback.${r}`]).toBe(0);
   });
 });
 

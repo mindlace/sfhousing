@@ -18,6 +18,7 @@ import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from '.
 import { solidsReusing } from './steps/solids-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
+import { roofsFixtureCommand } from './steps/roofs';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -151,7 +152,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   roofs: {
-    help: 'fit a roof to every candidate building with roofer (needs roofer-install, uv and the LiDAR) and lock the building-roof-fits artifact; resumes: rerun until it prints roofs: complete; reuses an earlier run with the same code, config and inputs [--sample: the sample areas only, needs --lock] [--lock <path>: a scratch lock] [--force: run in full]. `roofs grade [--json]`: grade the near-infrared tree filter on the sample against the three bars (reads the committed lock, writes no lock; resumes: rerun until it prints roofs grade: complete)',
+    help: 'fit a roof to every candidate building with roofer (needs roofer-install, uv and the LiDAR) and lock the building-roof-fits artifact; resumes: rerun until it prints roofs: complete; reuses an earlier run with the same code, config and inputs [--sample: the sample areas only, needs --lock] [--lock <path>: a scratch lock] [--force: run in full] [--fixture: the mini fixture from its hand-made fits, pipeline/test/fixtures/mini/roof-fits.json; runs no roofer]. `roofs grade [--json]`: grade the near-infrared tree filter on the sample against the three bars (reads the committed lock, writes no lock; resumes: rerun until it prints roofs grade: complete)',
     run: async (args) => {
       if (args.positional[0] === 'grade')
         return roofsGrade({
@@ -160,6 +161,14 @@ const steps: Record<string, { help: string; run: Step }> = {
           byName: false,
           repoRoot: ROOT,
           json: args.flags.json === true
+        });
+      if (args.flags.fixture === true)
+        return roofsFixtureCommand({
+          lockPath: join(MINI, 'sources.lock.json'),
+          rawDir: join(MINI, 'raw'),
+          repoRoot: ROOT,
+          fitsJson: join(MINI, 'roof-fits.json'),
+          lidarLockPath: LIDAR_LOCK.fixture
         });
       const lock = str(args.flags.lock);
       return roofsReusing({

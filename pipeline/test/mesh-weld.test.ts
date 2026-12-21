@@ -10,6 +10,7 @@ import {
 } from '../../src/lib/data/mesh-tile';
 import { pieceSolid, prismsSolid, type GridBox, type SolidMesh } from '../../src/lib/solids/piece';
 import { isWallTriangle, pieceRoundTrip, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
+import { tiltedFace } from './solid-meshes';
 
 type Pt = [number, number];
 
@@ -418,6 +419,12 @@ describe('isWallTriangle', () => {
     ]).toEqual([true, true]);
     // at 1 m a step the same triangle is 26.6° off vertical: flat
     expect(isWallTriangle(offPlaneWall, 0, 1)).toBe(false);
+  });
+
+  it('classes roof slopes up to about 84° as roofs', () => {
+    expect(isWallTriangle(tiltedFace(45), 0, 0.12)).toBe(false);
+    expect(isWallTriangle(tiltedFace(80), 0, 0.12)).toBe(false);
+    expect(isWallTriangle(tiltedFace(85), 0, 0.12)).toBe(true); // |n.z| = cos 85° ≈ 0.087 < 0.1
   });
 });
 

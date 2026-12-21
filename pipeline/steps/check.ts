@@ -1052,7 +1052,10 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (`solids.audit.missing`), no decoded tile piece's triangles differ from the artifact's
  * (`mesh_tiles.pieces.mismatched`), no piece that kept a mesh lost every triangle to the drops
  * (`mesh_tiles.pieces.emptied`) and, unless tiles were skipped, no mesh tile is over its byte
- * cap (`mesh_tiles.over_cap`, measured). The detail quotes the z15 welded vertices, the parts
+ * cap (`mesh_tiles.over_cap`, measured); a piece drawn from its roof fit is held to the same
+ * checks. The detail begins with the buildings by method (`solids.buildings.prisms`, `.parts`,
+ * `.fitted`, and `.fit_fell_back`: fitted buildings none of whose pieces drew from the fit) and the
+ * pieces drawn from fits (`solids.pieces.fitted`), then quotes the z15 welded vertices, the parts
  * with 32-bit indices, the zero-area triangles dropped and the triangles whose normal from
  * positions is more than 3° off the artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
  * `mesh_tiles.triangles_degenerate`, `mesh_tiles.triangles.normal_differs`; never a failure), and ends with
@@ -1087,8 +1090,11 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
   }
   const collapsed = n('mesh_tiles.pieces.collapsed');
   const summary =
-    `buildings prisms/parts ${n('solids.buildings.prisms')}/${n('solids.buildings.parts')}; ` +
-    `pieces ${n('solids.pieces')}, fallback ${n('solids.pieces.fallback') - collapsed} ` +
+    `buildings prisms/parts/fitted ${n('solids.buildings.prisms')}/` +
+    `${n('solids.buildings.parts')}/${n('solids.buildings.fitted')} ` +
+    `(fit fell back ${n('solids.buildings.fit_fell_back')}); ` +
+    `pieces ${n('solids.pieces')} (from fits ${n('solids.pieces.fitted')}), ` +
+    `fallback ${n('solids.pieces.fallback') - collapsed} ` +
     `(open ${n('solids.pieces.fallback_open')}, ` +
     `over the cap ${n('solids.pieces.fallback_over_cap')}), collapsed ${collapsed}; ` +
     `vertices ${n('mesh_tiles.vertices')}, 32-bit parts ${n('mesh_tiles.parts_32bit')}, ` +

@@ -28,7 +28,14 @@ import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesLockProblem, entryHash } from '../lib/lidar/artifact.js';
 import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic.js';
 import { uvRun } from '../lib/lidar/python.js';
-import { canonicalJson, readLock, verifyRaw, writeLock, type LockEntry } from '../lib/lock.js';
+import {
+  canonicalJson,
+  readLock,
+  verifyRaw,
+  writeLock,
+  type Lock,
+  type LockEntry
+} from '../lib/lock.js';
 import { storeDerivedFile } from '../lib/raw.js';
 import {
   ROOF_FITS_FILES,
@@ -50,6 +57,7 @@ import {
   acceptFit,
   parseRoofjsonLine,
   type DecodedFit,
+  type FitCandidates,
   type FitContext,
   type FitMesh,
   type FitVerdict,
@@ -76,6 +84,8 @@ const POINTS_JOBS = Math.max(1, Math.min(4, Math.floor(totalmem() / 8e9)));
 /** Roofer reconstructs with about jobs - 1 threads. */
 const ROOFER_JOBS = Math.max(2, cpus().length - 1);
 const RUNG_ORDER: RoofFitRung[] = ['detailed', 'filled', 'fewer_planes', 'simpler'];
+/** The mini fixture's fixed retrieval date (make-fixture.ts); `roofs --fixture` stamps it. */
+const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 
 export interface RoofsDeps {
   ensureRoofer: typeof ensureRoofer;
@@ -343,6 +353,183 @@ function medianMm(values: number[]): number {
   return Math.round((s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) * 1000);
 }
 
+/** A candidate's fit context and its boxes' roof error, both read from the LiDAR mosaic. */
+function fitContextOf(
+  c: RoofCandidate,
+  boxes: Box[],
+  mosaic: LidarMosaic
+): { ctx: FitContext; boxes: RoofErrorResult } {
+  const shift = { dx: c.shiftDx, dy: c.shiftDy };
+  const boxesError = roofErrorOfBoxes(boxes, c.polygons7131, shift, mosaic);
+  return {
+    boxes: boxesError,
+    ctx: {
+      footprint: c.polygons7131,
+      budget: ROOF_FITS.triangleBudget,
+      heightRangeM: ROOF_FITS.heightRangeM,
+      holeFill: ROOF_FITS.holeFill,
+      coplanar: {
+        angleDeg: ROOF_FITS.coplanarAngleDeg,
+        distanceM: ROOF_FITS.coplanarDistanceM
+      },
+      insideToleranceM: ROOF_FITS.insideFootprintM,
+      roofError: (m) => roofErrorOfMesh(m, c.polygons7131, shift, mosaic),
+      boxesError,
+      roofErrorMaxM: ROOF_FITS.roofErrorMaxM,
+      within1mShareMin: ROOF_FITS.within1mShareMin,
+      worseThanBoxesM: ROOF_FITS.worseThanBoxesM
+    }
+  };
+}
+
+/** The run's counts and the roof errors their medians are taken from. */
+interface Tally {
+  counts: Record<string, number>;
+  fittedErrors: number[];
+  fittedBoxesErrors: number[];
+}
+
+const emptyTally = (): Tally => ({
+  counts: emptyCounts(),
+  fittedErrors: [],
+  fittedBoxesErrors: []
+});
+
+/** One candidate's verdict into the tally. */
+function tallyVerdict(
+  t: Tally,
+  v: FitVerdict,
+  s: StreamStats | undefined,
+  boxesError: RoofErrorResult
+): void {
+  const { counts } = t;
+  counts['roofs.candidates']++;
+  counts['roofs.canopy_dropped'] += s?.canopy_dropped ?? 0;
+  if (v.status === 'fitted') {
+    counts['roofs.fitted']++;
+    counts[`roofs.fitted.rung.${v.rung}`]++;
+    counts[`roofs.fitted.accepted.${v.accepted}`]++;
+    counts['roofs.triangles'] += v.mesh.indices.length / 3;
+    t.fittedErrors.push(v.error.rmseM);
+    if (Number.isFinite(boxesError.rmseM)) t.fittedBoxesErrors.push(boxesError.rmseM);
+  } else counts[`roofs.fallback.${v.reason}`]++;
+}
+
+/** The tally's counts with their medians, by key. */
+function tallyCounts(t: Tally): Record<string, number> {
+  t.counts['roofs.roof_error_median_mm'] = medianMm(t.fittedErrors);
+  t.counts['roofs.boxes_error_median_mm'] = medianMm(t.fittedBoxesErrors);
+  return t.counts;
+}
+
+/** fits.parquet from the rows in `work`, by bid; one thread, so the same rows give the same bytes. */
+async function writeFitsParquet(rows: Row[], work: string): Promise<string> {
+  const rowsFile = join(work, 'fits.ndjson');
+  const fd = openSync(rowsFile, 'w');
+  try {
+    for (const r of rows) writeSync(fd, JSON.stringify(r) + '\n');
+  } finally {
+    closeSync(fd);
+  }
+  const art = join(work, 'artifact');
+  mkdirSync(art, { recursive: true });
+  const fits = join(art, 'fits.parquet');
+  const duck = await openDuck();
+  try {
+    await duck.run('SET threads = 1');
+    await duck.run(
+      `COPY (SELECT * REPLACE (from_base64(lng_lat) AS lng_lat, from_base64(z_m) AS z_m,
+                               from_base64(indices) AS indices, from_base64(surfaces) AS surfaces)
+             FROM read_json(${q(rowsFile)}, format = 'newline_delimited', columns = ${FIT_COLUMNS},
+                            maximum_object_size = ${1 << 30})
+             ORDER BY bid)
+       TO ${q(fits)} (FORMAT parquet, COMPRESSION zstd)`
+    );
+  } finally {
+    duck.close();
+  }
+  return fits;
+}
+
+/**
+ * Stores fits.parquet and inputs.json (written beside it) and replaces the lock's
+ * building-roof-fits entry, keeping any entry the lock gained meanwhile; returns the files stored.
+ */
+async function lockFits(
+  o: Pick<RoofsCommandOpts, 'lockPath' | 'rawDir' | 'byName'>,
+  fitsFile: string,
+  rowCount: number,
+  inputs: ReturnType<typeof roofFitsInputsOf>,
+  retrievedAt: Date
+): Promise<LockEntry['files']> {
+  const local = { fits: fitsFile, inputs: join(dirname(fitsFile), 'inputs.json') };
+  writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
+  const files = [];
+  for (const k of ['fits', 'inputs'] as const)
+    files.push(await storeDerivedFile(o.rawDir, o.byName, ROOF_FITS_FILES[k], local[k]));
+  const entry: LockEntry = {
+    id: ROOF_FITS_ID,
+    files,
+    retrievedAt: retrievedAt.toISOString(),
+    upstreamVersion: roofFitsUpstreamVersion(inputs),
+    rowCount,
+    license: ROOF_FITS_LICENSE,
+    label: ROOF_FITS_LABEL,
+    homepage: ROOF_FITS_HOMEPAGE
+  };
+  const now = readLock(o.lockPath);
+  writeLock(o.lockPath, {
+    sources: [...now.sources.filter((s) => s.id !== ROOF_FITS_ID), entry]
+  });
+  return files;
+}
+
+/** The refusal of a lock roofs cannot fit on (no current building-boxes, raw files off), or null. */
+async function fitsLockProblem(
+  o: Pick<RoofsCommandOpts, 'lockPath' | 'rawDir' | 'byName'>
+): Promise<{ lock: Lock } | { problem: string }> {
+  if (!existsSync(o.lockPath))
+    return { problem: `no ${o.lockPath}: run npm run pipeline -- fetch first` };
+  const lock = readLock(o.lockPath);
+  if (!lock.sources.some((s) => s.id === BOXES_ID))
+    return { problem: `no ${BOXES_ID} artifact: run npm run pipeline -- boxes` };
+  const boxesProblem = boxesLockProblem(lock);
+  if (boxesProblem) return { problem: boxesProblem };
+  const main = { sources: lock.sources.filter((s) => s.id !== ROOF_FITS_ID) };
+  const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
+  if (bad.length > 0) return { problem: `raw files do not match the lock:\n  ${bad.join('\n  ')}` };
+  return { lock };
+}
+
+/** The candidates (loadSolidsDb's buildings) and their render boxes. */
+async function candidatesAndBoxes(
+  o: Pick<RoofsCommandOpts, 'lockPath' | 'rawDir' | 'byName' | 'repoRoot' | 'fixture' | 'sample'>
+): Promise<{ candidates: RoofCandidate[]; boxes: Map<string, Box[]> }> {
+  const db = await loadSolidsDb({
+    lockPath: o.lockPath,
+    rawDir: o.rawDir,
+    byName: o.byName,
+    repoRoot: o.repoRoot,
+    fixture: o.fixture
+  });
+  try {
+    const candidates = await roofCandidates(db, { sample: o.sample ?? false });
+    const boxes = await boxesOf(
+      db,
+      candidates.map((c) => c.bid)
+    );
+    return { candidates, boxes };
+  } finally {
+    db.close();
+  }
+}
+
+/** The LiDAR tiles the candidates stand on that the raw cache lacks, by name. */
+function missingLidarTiles(candidates: RoofCandidate[], lidarTiles: Map<string, string>): string[] {
+  const tiles = [...new Set(candidates.map((c) => `${c.tx}_${c.ty}`))].sort();
+  return tiles.filter((t) => !lidarTiles.has(t) || !existsSync(lidarTiles.get(t)!));
+}
+
 /** What a tile's points and roofer output are made from: the key of their folder. */
 async function streamKey(
   o: RoofsCommandOpts,
@@ -402,26 +589,12 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
     err(refused);
     return 2;
   }
-  if (!existsSync(o.lockPath)) {
-    err(`no ${o.lockPath}: run npm run pipeline -- fetch first`);
+  const checked = await fitsLockProblem(o);
+  if ('problem' in checked) {
+    err(checked.problem);
     return 1;
   }
-  const lock = readLock(o.lockPath);
-  if (!lock.sources.some((s) => s.id === BOXES_ID)) {
-    err(`no ${BOXES_ID} artifact: run npm run pipeline -- boxes`);
-    return 1;
-  }
-  const boxesProblem = boxesLockProblem(lock);
-  if (boxesProblem) {
-    err(boxesProblem);
-    return 1;
-  }
-  const main = { sources: lock.sources.filter((s) => s.id !== ROOF_FITS_ID) };
-  const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
-  if (bad.length > 0) {
-    err(`raw files do not match the lock:\n  ${bad.join('\n  ')}`);
-    return 1;
-  }
+  const { lock } = checked;
   const cache = sharedCache();
   let roofer: { bin: string; env: Record<string, string> };
   try {
@@ -448,26 +621,9 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
     return 1;
   }
 
-  const db = await loadSolidsDb({
-    lockPath: o.lockPath,
-    rawDir: o.rawDir,
-    byName: o.byName,
-    repoRoot: o.repoRoot,
-    fixture: o.fixture
-  });
-  let candidates: RoofCandidate[];
-  let boxes: Map<string, Box[]>;
-  try {
-    candidates = await roofCandidates(db, { sample: o.sample ?? false });
-    boxes = await boxesOf(
-      db,
-      candidates.map((c) => c.bid)
-    );
-  } finally {
-    db.close();
-  }
+  const { candidates, boxes } = await candidatesAndBoxes(o);
   const tiles = [...new Set(candidates.map((c) => `${c.tx}_${c.ty}`))].sort();
-  const missing = tiles.filter((t) => !lidarTiles.has(t) || !existsSync(lidarTiles.get(t)!));
+  const missing = missingLidarTiles(candidates, lidarTiles);
   if (missing.length > 0) {
     err(
       `the LiDAR tiles ${missing.join(', ')} are not in the raw cache: run npm run pipeline -- ` +
@@ -503,10 +659,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
   const failedTiles = new Set<string>();
   const mosaic = openLidarMosaic(lidarTiles) as LidarMosaic;
   const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-'));
-  const counts = emptyCounts();
-  const fittedErrors: number[] = [];
-  const fittedBoxesErrors: number[] = [];
-  const rowsFile = join(work, 'fits.ndjson');
+  const tally = emptyTally();
   const rows: Row[] = [];
   try {
     const byTile = new Map<string, RoofCandidate[]>();
@@ -620,35 +773,9 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
         const detailed = detailedDir ? await decode(detailedDir, '2.2') : new Map();
         const simpler = detailedDir ? await decode(detailedDir, '1.3') : new Map();
 
-        const contexts = new Map<string, { ctx: FitContext; boxes: RoofErrorResult }>();
-        for (const c of tileCands) {
-          const shift = { dx: c.shiftDx, dy: c.shiftDy };
-          const boxesError = roofErrorOfBoxes(
-            boxes.get(c.bid) ?? [],
-            c.polygons7131,
-            shift,
-            mosaic
-          );
-          contexts.set(c.bid, {
-            boxes: boxesError,
-            ctx: {
-              footprint: c.polygons7131,
-              budget: ROOF_FITS.triangleBudget,
-              heightRangeM: ROOF_FITS.heightRangeM,
-              holeFill: ROOF_FITS.holeFill,
-              coplanar: {
-                angleDeg: ROOF_FITS.coplanarAngleDeg,
-                distanceM: ROOF_FITS.coplanarDistanceM
-              },
-              insideToleranceM: ROOF_FITS.insideFootprintM,
-              roofError: (m) => roofErrorOfMesh(m, c.polygons7131, shift, mosaic),
-              boxesError,
-              roofErrorMaxM: ROOF_FITS.roofErrorMaxM,
-              within1mShareMin: ROOF_FITS.within1mShareMin,
-              worseThanBoxesM: ROOF_FITS.worseThanBoxesM
-            }
-          });
-        }
+        const contexts = new Map(
+          tileCands.map((c) => [c.bid, fitContextOf(c, boxes.get(c.bid) ?? [], mosaic)])
+        );
         const verdictOf = (c: RoofCandidate, fewerPlanes?: DecodedFit | null): FitVerdict => {
           const pre = (reason: RoofFitReason): FitVerdict => ({
             status: 'fallback',
@@ -711,51 +838,17 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
               boxesError
             )
           );
-          counts['roofs.candidates']++;
-          counts['roofs.canopy_dropped'] += s?.canopy_dropped ?? 0;
-          if (v.status === 'fitted') {
-            counts['roofs.fitted']++;
-            counts[`roofs.fitted.rung.${v.rung}`]++;
-            counts[`roofs.fitted.accepted.${v.accepted}`]++;
-            counts['roofs.triangles'] += v.mesh.indices.length / 3;
-            fittedErrors.push(v.error.rmseM);
-            if (Number.isFinite(boxesError.rmseM)) fittedBoxesErrors.push(boxesError.rmseM);
-          } else counts[`roofs.fallback.${v.reason}`]++;
+          tallyVerdict(tally, v, s, boxesError);
         }
       }
       out(`roofs: tiles ${Math.min(at + BATCH_TILES, tiles.length)} of ${tiles.length}`);
     }
-    counts['roofs.roof_error_median_mm'] = medianMm(fittedErrors);
-    counts['roofs.boxes_error_median_mm'] = medianMm(fittedBoxesErrors);
-
-    const fd = openSync(rowsFile, 'w');
-    try {
-      for (const r of rows) writeSync(fd, JSON.stringify(r) + '\n');
-    } finally {
-      closeSync(fd);
-    }
-    const art = join(work, 'artifact');
-    mkdirSync(art, { recursive: true });
-    const local = { fits: join(art, 'fits.parquet'), inputs: join(art, 'inputs.json') };
-    const duck = await openDuck();
-    try {
-      // One thread and an ORDER BY: the same inputs give the same bytes.
-      await duck.run('SET threads = 1');
-      await duck.run(
-        `COPY (SELECT * REPLACE (from_base64(lng_lat) AS lng_lat, from_base64(z_m) AS z_m,
-                                 from_base64(indices) AS indices, from_base64(surfaces) AS surfaces)
-               FROM read_json(${q(rowsFile)}, format = 'newline_delimited', columns = ${FIT_COLUMNS},
-                              maximum_object_size = ${1 << 30})
-               ORDER BY bid)
-         TO ${q(local.fits)} (FORMAT parquet, COMPRESSION zstd)`
-      );
-    } finally {
-      duck.close();
-    }
+    const counts = tallyCounts(tally);
+    const fitsFile = await writeFitsParquet(rows, work);
     if (failedTiles.size > 0) {
       // Kept for inspection, never locked or indexed: a rerun retries the failed tiles.
       const kept = join(keyDir, 'fits.parquet');
-      copyFileSync(local.fits, kept);
+      copyFileSync(fitsFile, kept);
       for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
       const failed = [...failedTiles].sort();
       err(
@@ -770,25 +863,8 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
       roofer: rooferPinSha256(),
       sample: o.sample ?? false
     });
-    writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
-    const files = [];
-    for (const k of ['fits', 'inputs'] as const)
-      files.push(await storeDerivedFile(o.rawDir, o.byName, ROOF_FITS_FILES[k], local[k]));
-    const entry: LockEntry = {
-      id: ROOF_FITS_ID,
-      files,
-      retrievedAt: (o.now ?? new Date()).toISOString(),
-      upstreamVersion: roofFitsUpstreamVersion(inputs),
-      rowCount: rows.length,
-      license: ROOF_FITS_LICENSE,
-      label: ROOF_FITS_LABEL,
-      homepage: ROOF_FITS_HOMEPAGE
-    };
-    // The lock may have gained entries while roofer ran: keep them.
-    const now = readLock(o.lockPath);
-    writeLock(o.lockPath, {
-      sources: [...now.sources.filter((s) => s.id !== ROOF_FITS_ID), entry]
-    });
+    // The lock may have gained entries while roofer ran: lockFits keeps them.
+    const files = await lockFits(o, fitsFile, rows.length, inputs, o.now ?? new Date());
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
     const bytes = files.reduce((s, f) => s + f.bytes, 0);
     out(
@@ -801,4 +877,85 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+export interface RoofsFixtureOpts {
+  lockPath: string;
+  rawDir: string;
+  repoRoot: string;
+  /** The hand-made fits, `{ "<bid>": { detailed, simpler, fewerPlanes? } }` (make-roof-fits.ts). */
+  fitsJson: string;
+  /** The raster lock: default the mini's. */
+  lidarLockPath?: string;
+  now?: Date;
+  out?: (line: string) => void;
+  err?: (line: string) => void;
+}
+
+/**
+ * `roofs --fixture`: the mini fixture's building-roof-fits from its hand-made fits in place of
+ * roofer (no Python, no roofer). Each candidate's entry goes down the fit ladder (`acceptFit`)
+ * against the mini's LiDAR tile, the fewer-planes rung from the entry's `fewerPlanes` (none when
+ * absent); a candidate with no entry is `no_output`, an entry that is not a candidate exits 2
+ * naming it. Writes a row a candidate and the lock's entry, stamped with the fixture's date and no
+ * roofer pin, so the same inputs give the same bytes on every platform.
+ */
+export async function roofsFixtureCommand(o: RoofsFixtureOpts): Promise<number> {
+  const out = o.out ?? ((l: string) => console.log(l));
+  const err = o.err ?? ((l: string) => console.error(l));
+  const at = { lockPath: o.lockPath, rawDir: o.rawDir, byName: true };
+  const checked = await fitsLockProblem(at);
+  if ('problem' in checked) {
+    err(checked.problem);
+    return 1;
+  }
+  const rasterLock = readRasterLock(o.lidarLockPath ?? LIDAR_LOCK.fixture);
+  const lidarTiles = lidarTilesOf(rasterLock, o.rawDir, true);
+  const { candidates, boxes } = await candidatesAndBoxes({
+    ...at,
+    repoRoot: o.repoRoot,
+    fixture: true
+  });
+  const hand = JSON.parse(readFileSync(o.fitsJson, 'utf8')) as Record<string, FitCandidates>;
+  const bids = new Set(candidates.map((c) => c.bid));
+  const strays = Object.keys(hand).filter((bid) => !bids.has(bid));
+  if (strays.length > 0) {
+    for (const bid of strays) err(`${o.fitsJson}: ${bid} is not a roof-fit candidate`);
+    return 2;
+  }
+  const missing = missingLidarTiles(candidates, lidarTiles);
+  if (missing.length > 0) {
+    err(`the LiDAR tiles ${missing.join(', ')} are not in ${o.rawDir}`);
+    return 1;
+  }
+  const mosaic = openLidarMosaic(lidarTiles) as LidarMosaic;
+  const tally = emptyTally();
+  const rows: Row[] = [];
+  for (const c of candidates) {
+    const entry = hand[c.bid];
+    const fits = { detailed: entry?.detailed ?? null, simpler: entry?.simpler ?? null };
+    const { ctx, boxes: boxesError } = fitContextOf(c, boxes.get(c.bid) ?? [], mosaic);
+    let v = acceptFit(fits, ctx);
+    const fewerPlanes = entry?.fewerPlanes ?? null;
+    if (v.status === 'fallback' && v.needsFewerPlanes) v = acceptFit({ ...fits, fewerPlanes }, ctx);
+    rows.push(rowOf(c, undefined, v, { ...fits, fewerPlanes }, boxesError));
+    tallyVerdict(tally, v, undefined, boxesError);
+  }
+  const counts = tallyCounts(tally);
+  const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-fixture-'));
+  try {
+    const fitsFile = await writeFitsParquet(rows, work);
+    const inputs = roofFitsInputsOf(checked.lock, rasterLock, {
+      code: await roofFitsCodeHash(o.repoRoot),
+      roofer: '',
+      sample: false
+    });
+    await lockFits(at, fitsFile, rows.length, inputs, o.now ?? new Date(FIXTURE_RETRIEVED_AT));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
+  out(`wrote the ${ROOF_FITS_ID} entry of ${o.lockPath}`);
+  out('roofs: complete');
+  return 0;
 }

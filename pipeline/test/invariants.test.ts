@@ -42,6 +42,8 @@ import {
   type InvariantResult
 } from '../steps/check';
 import { fixture } from '../steps/fixture';
+import { countPieceFlaws } from '../steps/mesh-tiles';
+import { cube, withoutTriangle } from './solid-meshes';
 import { PROJECTS_JSON } from '../steps/projects';
 import { miniProjectInput } from './fixtures/mini/projects-raw';
 import { PARCELS_BIN, POLICY_BIN } from '../lib/scenario-files';
@@ -1312,7 +1314,8 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.prism_triangles_no_ground': 497
   };
   const SUMMARY =
-    'buildings prisms/parts 10/2; pieces 14, fallback 0 (open 0, over the cap 0), collapsed 0; ' +
+    'buildings prisms/parts/fitted 10/2/0 (fit fell back 0); pieces 14 (from fits 0), ' +
+    'fallback 0 (open 0, over the cap 0), collapsed 0; ' +
     'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497';
 
   it('V43 is OK without the artifact', () => {
@@ -1398,9 +1401,35 @@ describe('V43 solids and mesh tiles', () => {
       id: 'V43',
       ok: true,
       detail:
-        'buildings prisms/parts 10/2; pieces 14, fallback 1 (open 0, over the cap 0), ' +
+        'buildings prisms/parts/fitted 10/2/0 (fit fell back 0); pieces 14 (from fits 0), ' +
+        'fallback 1 (open 0, over the cap 0), ' +
         'collapsed 1; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 900 of 497'
     });
+  });
+
+  /**
+   * The golden report's counts with the mini's four fitted buildings (five pieces drawn from their
+   * fits); with `fittedOpenEdges` above 0, one more fitted piece drawn with open edges, counted as
+   * the tile step counts it.
+   */
+  function fixtureWith(o: { fittedOpenEdges?: number }): Record<string, number> {
+    const c = {
+      ...passing,
+      'solids.buildings.prisms': 6,
+      'solids.buildings.fitted': 4,
+      'solids.buildings.fit_fell_back': 0,
+      'solids.pieces.fitted': 5
+    };
+    if ((o.fittedOpenEdges ?? 0) > 0)
+      countPieceFlaws(c, { fallback: null, mesh: withoutTriangle(cube(), 0) });
+    return c;
+  }
+
+  it('V43 summarises fitted buildings and fails a fitted piece that is open', () => {
+    expect(checkV43(fixtureWith({}), false).detail).toMatch(
+      /^buildings prisms\/parts\/fitted \d+\/\d+\/4/
+    );
+    expect(checkV43(fixtureWith({ fittedOpenEdges: 1 }), false).ok).toBe(false);
   });
 
   it('V43 passes on fallback pieces whose own prisms are open or over the cap, and quotes them', () => {
@@ -1414,7 +1443,8 @@ describe('V43 solids and mesh tiles', () => {
       id: 'V43',
       ok: true,
       detail:
-        'buildings prisms/parts 10/2; pieces 14, fallback 5 (open 4, over the cap 2), ' +
+        'buildings prisms/parts/fitted 10/2/0 (fit fell back 0); pieces 14 (from fits 0), ' +
+        'fallback 5 (open 4, over the cap 2), ' +
         'collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
     });
   });
