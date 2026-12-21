@@ -5,6 +5,7 @@ import { fitRowFromBlobs, localFit, snapFit } from '../lib/solids/fitted';
 import { gable } from './fit-faces';
 import {
   fitRowOf,
+  foldedNeedle,
   gradientAt,
   halfGable,
   lotOver,
@@ -88,6 +89,22 @@ describe('fitted pieces', () => {
     }
     expect(flat).toEqual([[0, 0, 127]]);
     expect(roofNormalsZ(m).every((z) => z > 0)).toBe(true);
+  });
+
+  it('lights a needle the snap folds over as its unrounded face', () => {
+    const m = snapFit(foldedNeedle());
+    // the needle: the top triangle over x 0, 10, 20 at 6 m, its rounded corners facing down
+    const needle = [];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const ids = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
+      if (ids.some((v) => m.zDm[v] !== 60) || new Set(ids.map((v) => m.x[v])).size !== 3) continue;
+      if (Math.max(...ids.map((v) => m.y[v])) - Math.min(...ids.map((v) => m.y[v])) !== 1) continue;
+      needle.push({ normal: [...m.normals.slice(3 * ids[0], 3 * ids[0] + 3)] });
+    }
+    expect(needle).toHaveLength(1);
+    // up, as the roof it belongs to: the unrounded normal, nearly (0, 0, 1)
+    expect(needle[0].normal[2]).toBeGreaterThan(120);
+    expect(solidEdgeUse(m).open).toBe(0);
   });
 
   it('winds every wall of a snapped gable outward, its stored normal with it', () => {

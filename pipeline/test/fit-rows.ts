@@ -165,6 +165,49 @@ function barycentric(p: V, a: V, b: V, c: V): [number, number, number] | null {
 }
 
 /**
+ * A 20-step box, 6 m tall, on the grid as a fit not yet rounded: its south edge from (0, 0.55) to
+ * (20, 0.45) steps north, its top bent out 0.001 of a step at M (9.6, 0.501). The top's needle
+ * A M B rounds to (0, 1), (10, 1), (20, 0): M lands north of A B, so the needle folds over and its
+ * rounded corners face down.
+ */
+export function foldedNeedle(): LocalFit {
+  // x east, n north in steps, z in decimetres
+  const corners: [number, number, number][] = [
+    [0, 0.55, 0], // A0
+    [20, 0.45, 0], // B0
+    [20, 20, 0], // C0
+    [0, 20, 0], // D0
+    [0, 0.55, 60], // A
+    [20, 0.45, 60], // B
+    [20, 20, 60], // C
+    [0, 20, 60], // D
+    [9.6, 0.501, 60] // M
+  ];
+  const [A0, B0, C0, D0, A, B, C, D, M] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  // wound outward in (x east, y north, z up), as roofer's fits are
+  const triangles = [
+    [A0, D0, C0, A0, C0, B0], // ground
+    [A, M, B, A, B, C, A, C, D], // roof, A M B the needle
+    [A0, B0, B, A0, B, M, A0, M, A], // south wall
+    [B0, C0, C, B0, C, B], // east wall
+    [C0, D0, D, C0, D, C], // north wall
+    [D0, A0, A, D0, A, D] // west wall
+  ];
+  const surfaces = [2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const [x0, y0] = lngLatToGrid(ORIGIN[0], ORIGIN[1]).map(Math.floor);
+  return {
+    x0,
+    y0,
+    x: Float64Array.from(corners.map((c) => c[0])),
+    // y south: north turned round
+    y: Float64Array.from(corners.map((c) => -c[1])),
+    zDm: Float64Array.from(corners.map((c) => c[2])),
+    indices: Uint32Array.from(triangles.flat()),
+    surfaces: Uint8Array.from(surfaces)
+  };
+}
+
+/**
  * A 20 x 20 step, 6 m box on the grid as a fit not yet rounded, its south edge's top bent 0.3 of a
  * step out at its middle corner M: the top's triangle A M B rounds to three distinct corners on
  * one line, a sliver of no area that the south wall's triangles share edges with.

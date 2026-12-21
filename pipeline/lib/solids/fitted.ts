@@ -106,6 +106,8 @@ function groupsOf(count: number, joins: [number, number][]): Int32Array {
  * its rounded corners (in metres, ×127). A triangle whose rounded corners are distinct but on one
  * line is kept, so its neighbours' edges stay paired (dropping it would open a T-junction); it
  * draws nothing, and its normal is its unrounded corners' (0, 0, 0 if those are on a line too).
+ * A needle the rounding folds over (its rounded normal against its unrounded one) keeps its rounded
+ * corners and takes its unrounded normal too, so it is lit as the face it belongs to.
  * Turning y south mirrors the fit, so each triangle's last two corners swap to keep
  * cross(b − a, c − a) outward. A wall is graded by `wallGradient` over its face, the walls it meets
  * edge to edge (a building's wall band from its lowest corner to its highest): graded plane by
@@ -155,9 +157,12 @@ export function snapFit(f: LocalFit): SolidMesh {
   for (let t = 0; t < f.indices.length; t += 3) {
     const [a, b, c] = [f.indices[t], f.indices[t + 2], f.indices[t + 1]];
     if (same(a, b) || same(b, c) || same(a, c)) continue;
-    // a sliver whose rounded corners fall on one line takes its unrounded corners' normal
+    // a sliver whose rounded corners fall on one line, or a needle the rounding folds over (its
+    // rounded normal against its unrounded one), takes its unrounded corners' normal
     let cross = roundedCross(a, b, c);
-    if (cross.every((x) => x === 0)) cross = unroundedCross(a, b, c);
+    const unrounded = unroundedCross(a, b, c);
+    const dot = cross[0] * unrounded[0] + cross[1] * unrounded[1] + cross[2] * unrounded[2];
+    if (cross.every((x) => x === 0) || dot < 0) cross = unrounded;
     const length = Math.hypot(cross[0], cross[1], cross[2]);
     kept.push(t);
     normals.push(...cross.map((x) => (length === 0 ? 0 : Math.round((x / length) * 127)) + 0));
