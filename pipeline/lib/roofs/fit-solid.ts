@@ -11,6 +11,7 @@ import {
   type StructuralMesh
 } from '../solids/repair.js';
 import type { RoofErrorResult } from './roof-error.js';
+import { distanceToEdges, insidePolygons } from './polygons.js';
 
 export type Surface = 'wall' | 'roof' | 'ground';
 
@@ -309,35 +310,7 @@ export function mergeCoplanar(faces: FitFace[], angleDeg: number, distanceM: num
   return out;
 }
 
-/** The distance from (x, y) to the nearest edge of the polygons. */
-function distanceToEdges(x: number, y: number, polygons: [number, number][][][]): number {
-  let best = Infinity;
-  for (const poly of polygons)
-    for (const ring of poly)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [ax, ay] = ring[j];
-        const [bx, by] = ring[i];
-        const [dx, dy] = [bx - ax, by - ay];
-        const length2 = dx * dx + dy * dy;
-        const t =
-          length2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / length2)) : 0;
-        best = Math.min(best, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
-      }
-  return best;
-}
-
-/** Even-odd: inside the outer ring and no hole. */
-export function insidePolygons(x: number, y: number, polygons: [number, number][][][]): boolean {
-  let inside = false;
-  for (const poly of polygons)
-    for (const ring of poly)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i];
-        const [xj, yj] = ring[j];
-        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-      }
-  return inside;
-}
+export { insidePolygons };
 
 /** The vertices that stand outside the footprint by more than `toleranceM`. */
 export function outsideFootprint(

@@ -6,6 +6,7 @@ import type { LidarMosaic, RasterWindow } from '../lidar/mosaic.js';
 import { cellMask } from '../lidar/raster.js';
 import type { Shift } from '../lidar/register.js';
 import type { FitMesh } from './fit-solid.js';
+import { distanceToEdges, insidePolygons } from './polygons.js';
 
 export interface RoofErrorResult {
   /** Cells measured; 0 leaves rmseM NaN. */
@@ -20,23 +21,6 @@ type Footprint = MultiPolygon;
 
 /** A cell 1 m off is still "within 1 m". */
 const WITHIN_M = 1;
-
-/** The distance from (x, y) to the nearest edge of the polygons. */
-function distanceToEdges(x: number, y: number, polygons: MultiPolygon): number {
-  let best = Infinity;
-  for (const poly of polygons)
-    for (const ring of poly)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [ax, ay] = ring[j];
-        const [bx, by] = ring[i];
-        const [dx, dy] = [bx - ax, by - ay];
-        const length2 = dx * dx + dy * dy;
-        const t =
-          length2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / length2)) : 0;
-        best = Math.min(best, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
-      }
-  return best;
-}
 
 /**
  * The measured cells: the footprint's cells farther than BOXES.marginM inside its edges, read at
@@ -145,17 +129,6 @@ export function roofErrorOfMesh(
   return resultOf(cells, (c) => (top[c] === -Infinity ? 0 : top[c]));
 }
 
-function inRings(x: number, y: number, rings: [number, number][][]): boolean {
-  let inside = false;
-  for (const ring of rings)
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i];
-      const [xj, yj] = ring[j];
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-  return inside;
-}
-
 /** The boxes' roof error: at each measured cell, the highest box top over it (0 under none). */
 export function roofErrorOfBoxes(
   boxes: { rings7131: [number, number][][]; topM: number }[],
@@ -170,7 +143,7 @@ export function roofErrorOfBoxes(
     const x = w.x0 + ((c % w.nx) + 0.5) * w.res - shift.dx;
     const y = w.y0 + (Math.floor(c / w.nx) + 0.5) * w.res - shift.dy;
     let top = 0;
-    for (const b of boxes) if (b.topM > top && inRings(x, y, b.rings7131)) top = b.topM;
+    for (const b of boxes) if (b.topM > top && insidePolygons(x, y, [b.rings7131])) top = b.topM;
     return top;
   });
 }
