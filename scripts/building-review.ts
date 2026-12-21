@@ -1,6 +1,7 @@
 // Review script for the building boxes (docs/dev/building-boxes.md "Review a round"): before and
 // after street-level captures of the spec's ten review areas, a phantom-step spot-check sample and
-// the stats, as one static page. Drives the VITE_E2E build against two dataset versions already in
+// the stats, as one static page; `--fitted-worst <lockPath>` adds the ten fitted buildings with the
+// highest roof error (docs/dev/roof-fits.md). Drives the VITE_E2E build against two dataset versions already in
 // local R2.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -8,8 +9,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
+import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
+import { readLock } from '../pipeline/lib/lock';
+import { roofFitsFileOf } from '../pipeline/lib/roofs/artifact';
 import type { SfhMapDebug } from '../src/lib/map/debug';
+import { worstFitted, type WorstFit } from './roof-fit-report';
 
 export interface ReviewView {
   id: string;
@@ -54,8 +59,41 @@ export const REVIEW_VIEWS: ReviewView[] = [
   ),
   view('outer-sunset-rows', 'Outer Sunset rowhouses', [-122.49858, 37.7542], 17),
   view('presidio-heights-trees', 'Presidio Heights (tree cover)', [-122.449, 37.7895], 17),
-  view('russian-hill-slope', 'Russian Hill slope', [-122.4187, 37.8015], 17, 68)
+  view('russian-hill-slope', 'Russian Hill slope', [-122.4187, 37.8015], 17, 68),
+  // stage 2, fitted roofs
+  view(
+    'mission-false-fronts',
+    'Mission false fronts (24th and Mission)',
+    [-122.4132, 37.7543],
+    17,
+    65
+  ),
+  view(
+    'noe-hillside-houses',
+    'Noe Valley detached houses (hillside)',
+    [-122.4305, 37.7518],
+    17.5,
+    60
+  ),
+  view('oracle-park', 'Oracle Park', [-122.3893, 37.7786]),
+  view('california-345', '345 California', [-122.4006, 37.7929])
 ];
+
+/**
+ * `--fitted-worst`: a view on each of the fitted buildings with the highest roof error, in the
+ * order given (`fitted-worst-1` is the worst).
+ */
+export function fittedWorstViews(worst: readonly WorstFit[]): ReviewView[] {
+  return worst.map((w, i) =>
+    view(
+      `fitted-worst-${i + 1}`,
+      `Fitted building ${w.bid.slice(0, 8)}, roof error ${w.roofErrorM.toFixed(2)} m`,
+      [w.lng, w.lat],
+      18,
+      55
+    )
+  );
+}
 
 /** The columns of building-roofs.parquet this script reads. */
 export interface RoofRow {
@@ -373,7 +411,7 @@ async function main(): Promise<void> {
   const after = flag(args, '--after');
   if (!before || !after) {
     console.error(
-      'usage: building-review.ts --before <v> --after <v> [--out <dir>] [--sample 20] [--roofs <parquet>] [--bids a,b,c]'
+      'usage: building-review.ts --before <v> --after <v> [--out <dir>] [--sample 20] [--roofs <parquet>] [--bids a,b,c] [--fitted-worst <lockPath>]'
     );
     process.exit(2);
   }
@@ -400,8 +438,14 @@ async function main(): Promise<void> {
   });
   if (built.status !== 0) throw new Error('build failed');
 
+  const lockPath = flag(args, '--fitted-worst');
+  const fits = lockPath ? roofFitsFileOf(readLock(lockPath), sharedCache().raw, false) : null;
+  if (lockPath && (!fits || !existsSync(fits)))
+    throw new Error(`no building-roof-fits for ${lockPath}: run npm run pipeline -- roofs`);
+  const views = [...REVIEW_VIEWS, ...(fits ? fittedWorstViews(await worstFitted(fits)) : [])];
+
   const frames = [
-    ...REVIEW_VIEWS.map((v) => ({ file: `${v.id}.png`, v })),
+    ...views.map((v) => ({ file: `${v.id}.png`, v })),
     ...sample.map((s) => ({
       file: sampleImage(s.bid),
       v: { center: [s.lng, s.lat] as [number, number], zoom: 17, pitch: 65, bearing: 0 }
@@ -415,7 +459,7 @@ async function main(): Promise<void> {
   mkdirSync(out, { recursive: true });
   writeFileSync(
     join(out, 'index.html'),
-    renderReviewHtml({ before, after, views: REVIEW_VIEWS, sample, stats, tiles })
+    renderReviewHtml({ before, after, views, sample, stats, tiles })
   );
   writeFileSync(
     join(out, 'stats.json'),
