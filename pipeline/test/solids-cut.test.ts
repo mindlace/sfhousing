@@ -59,6 +59,15 @@ describe('createCutter', () => {
     expect(wallAreaOnLineM2(cut(f, regionOf(LINE, 0, 9999, 9999))!, LINE, U)).toBeCloseTo(60, 0);
   });
 
+  it('gives the same cut from a cutter reused across buildings', async () => {
+    const gableFit = localFit(fitRowOf('b', gable()));
+    const fresh = (await createCutter())(gableFit, regionOf(0, 0, LINE, 9999));
+    const reused = await createCutter();
+    const courtyard = localFit(fitRowOf('bc', courtyardFit()));
+    expect(reused(courtyard, regionOf(0, 0, 9999, 9999))).not.toBeNull();
+    expect(reused(gableFit, regionOf(0, 0, LINE, 9999))).toEqual(fresh);
+  });
+
   it('returns null for a region the fit does not reach', async () => {
     expect(
       (await createCutter())(localFit(fitRowOf('b', gable())), regionOf(50000, 50000, 50010, 50010))

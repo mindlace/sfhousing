@@ -26,7 +26,9 @@ const MARGIN_DM = 10;
  * position, in (x, −y, z): turning y north keeps a fit's triangles wound outward, as the library
  * reads them. The cutter is the region's cross-section extruded from below the fit's lowest z to
  * above its highest. A triangle of the result keeps its fit triangle's surface; the cut's new faces
- * are walls. The result's corners are not rounded: `snapFit` puts them on the grid.
+ * are walls. The result's corners are not rounded: `snapFit` puts them on the grid. Only the
+ * library's own error (`ManifoldError`) gives null; any other exception is thrown on and stops the
+ * run, because after a wasm abort the module's state cannot be trusted for the next cut.
  */
 export async function createCutter(): Promise<Cutter> {
   const wasm = await Module();

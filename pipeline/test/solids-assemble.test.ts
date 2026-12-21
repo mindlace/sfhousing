@@ -305,7 +305,7 @@ describe('assemblePieces', () => {
     expect(solidFromBlobs(new Uint8Array(14), index).indices).toEqual(new Uint32Array([0]));
   });
 
-  it('a sliver cut that snaps open falls back to stage 1 for that lot', async () => {
+  it('a sliver whose box snaps shut has no region to cut and falls back with cut', async () => {
     // a lot line 0.4 steps inside the gable's west wall: a 0.38 m² piece that rounds to nothing
     const rows = [...squareRows('b', 0.048, 8), ...squareRows('b', 9.952, 8, [0.048, 0])];
     const { pieces } = assemblePiecesCounting(
