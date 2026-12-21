@@ -225,7 +225,9 @@ export async function createFrontsUnion(): Promise<FrontsUnion> {
 /**
  * A triangle's surface by its normal: a roof when it faces up more than sideways, a floor when it
  * faces down so, a wall otherwise. Corners in the fit's frame (y south, so the tilt reads from the
- * plan-flipped cross product's sign).
+ * plan-flipped cross product's sign). The plan is in grid steps and the height in decimetres, so
+ * a slope is not read at its true angle: this only classes the faces the fronts' union adds, its
+ * extruded strips' flat tops and upright sides, whose class the units do not change.
  */
 function surfaceByNormal(
   x: Float64Array,

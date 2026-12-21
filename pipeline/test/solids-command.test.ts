@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,7 +26,13 @@ import {
 import { runSql } from '../lib/sql';
 import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
-import { fitsOf, holedRepairLines, solidsCommand, type SolidsCommandOpts } from '../steps/solids';
+import {
+  fitsOf,
+  holedRepairLines,
+  roofFitsProblem,
+  solidsCommand,
+  type SolidsCommandOpts
+} from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -281,6 +295,19 @@ describe('solids command on a copy of the mini fixture', () => {
     const seen: string[] = [];
     expect(await solidsCommand({ ...d, fixture: true, out, err: (l) => seen.push(l) })).toBe(1);
     expect(seen).toEqual(['building-roof-fits is a sample run: run npm run pipeline -- roofs']);
+  });
+
+  it('refuses a sample building-roof-fits entry through a symlink to the committed lock', () => {
+    const d = committedCopy(true);
+    const link = join(d.dir, 'linked.lock.json');
+    symlinkSync(d.lockPath, link);
+    const opts = { ...d, lockPath: link, fixture: true };
+    expect(roofFitsProblem(readLock(link), opts)).toBe(
+      'building-roof-fits is a sample run: run npm run pipeline -- roofs'
+    );
+    const copy = join(d.dir, 'copy.lock.json');
+    cpSync(d.lockPath, copy);
+    expect(roofFitsProblem(readLock(copy), { ...opts, lockPath: copy })).toBeNull();
   });
 
   it('refuses a sample building-roof-fits entry in the committed lock on a reuse hit', async () => {

@@ -1,5 +1,6 @@
 // `npm run pipeline -- roofs [--sample] [--force] [--lock <path>]`: fit a roof to every candidate
-// building with roofer and lock the fits as the `building-roof-fits` artifact (docs/dev/roof-fits.md).
+// building with roofer and lock the fits as the `building-roof-fits` artifact
+// (docs/dev/roof-fits.md).
 // Per 500 m LiDAR tile: the point stream (sfh_lidar.roofpoints) writes the points and the eave
 // measures, roofer reconstructs the footprints moved onto the LiDAR, sfh_lidar.roofjson decodes its
 // solids back into the footprint's frame, and each fit goes down the ladder (fit-solid.ts). The
@@ -30,6 +31,7 @@ import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic.js';
 import { uvRun } from '../lib/lidar/python.js';
 import {
   canonicalJson,
+  isCommittedLock,
   readLock,
   verifyRaw,
   writeLock,
@@ -107,7 +109,10 @@ export interface RoofsCommandOpts {
   rawDir: string;
   byName: boolean;
   repoRoot: string;
-  /** The raster lock (LiDAR and photos): default the mini's with byName, else pipeline/lidar.lock.json. */
+  /**
+   * The raster lock (LiDAR and photos): default the mini's with byName, else
+   * pipeline/lidar.lock.json.
+   */
   lidarLockPath?: string;
   now?: Date;
   /** The mini fixture's SB 79 exemption transcription (loadSolidsDb). */
@@ -168,10 +173,10 @@ export function imageryPlanes(
   };
 }
 
-/** The refusal of --sample on the committed lock, or null. */
+/** The refusal of --sample on the committed lock (by real path, a symlink to it too), or null. */
 export function sampleLockProblem(o: Pick<RoofsCommandOpts, 'sample' | 'lockPath' | 'repoRoot'>) {
+  if (!o.sample || !isCommittedLock(o.lockPath, o.repoRoot)) return null;
   const committed = resolve(o.repoRoot, 'pipeline/sources.lock.json');
-  if (!o.sample || resolve(o.lockPath) !== committed) return null;
   return (
     `roofs --sample writes a sample artifact: give --lock <path> other than ${committed} ` +
     `(got ${o.lockPath})`
@@ -424,7 +429,9 @@ function tallyCounts(t: Tally): Record<string, number> {
   return t.counts;
 }
 
-/** fits.parquet from the rows in `work`, by bid; one thread, so the same rows give the same bytes. */
+/**
+ * fits.parquet from the rows in `work`, by bid; one thread, so the same rows give the same bytes.
+ */
 async function writeFitsParquet(rows: Row[], work: string): Promise<string> {
   const rowsFile = join(work, 'fits.ndjson');
   const fd = openSync(rowsFile, 'w');
@@ -486,7 +493,9 @@ async function lockFits(
   return files;
 }
 
-/** The refusal of a lock roofs cannot fit on (no current building-boxes, raw files off), or null. */
+/**
+ * The refusal of a lock roofs cannot fit on (no current building-boxes, raw files off), or null.
+ */
 async function fitsLockProblem(
   o: Pick<RoofsCommandOpts, 'lockPath' | 'rawDir' | 'byName'>
 ): Promise<{ lock: Lock } | { problem: string }> {

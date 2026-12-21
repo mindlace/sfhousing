@@ -22,7 +22,12 @@ export interface FitRow {
   surfaces: Uint8Array;
 }
 
-/** A fit on the grid before rounding: vertices in grid steps from (x0, y0), y south, decimetres. */
+/**
+ * A fit on the grid before rounding: vertices in grid steps from (x0, y0), y south, decimetres.
+ * Its `indices` keep the fit's winding, outward in (x, y north, z), not in its vertices' y-south
+ * frame: `snapFit` swaps each triangle's last two corners for the tile, so a mesh wound outward in
+ * y south put here comes out inside out.
+ */
 export interface LocalFit {
   x0: number;
   y0: number;

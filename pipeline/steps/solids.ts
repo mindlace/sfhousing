@@ -12,13 +12,14 @@ import {
   writeSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { lngLatToGrid } from '../../src/lib/data/mesh-grid';
 import { solidTriangles } from '../../src/lib/solids/piece';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';
 import {
   canonicalJson,
+  isCommittedLock,
   readLock,
   verifyRaw,
   writeLock,
@@ -154,7 +155,9 @@ export async function renderRows(db: Duck, first: string, last: string): Promise
   }));
 }
 
-/** The lots those pieces name, by parcel id, on the grid (unrounded) as the assembly checks them. */
+/**
+ * The lots those pieces name, by parcel id, on the grid (unrounded) as the assembly checks them.
+ */
 export async function lotsOf(
   db: Duck,
   first: string,
@@ -327,8 +330,8 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
  * Mesh render_pieces a batch of buildings at a time into the two NDJSON files (blobs as base64),
  * so only one batch's meshes are in memory, the batch's roof fits read beside its render rows
  * (none without `fitsParquet`), and the cutter for buildings with several pieces and the false
- * fronts' union made once when there are fits; returns the counts and the repaired polygons that gained a hole (the
- * largest 20).
+ * fronts' union made once when there are fits; returns the counts and the repaired polygons that
+ * gained a hole (the largest 20).
  */
 async function writeSolidRows(
   db: Duck,
@@ -440,17 +443,16 @@ export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
 /**
  * Why the lock's building-roof-fits entry cannot be drawn, or null (no entry, or a usable one): a
  * gated input it was fitted on has moved (`roofFitsLockProblem`), or it is a sample run and the
- * lock is the committed one (a sample is for scratch locks only).
+ * lock is the committed one by real path (a sample is for scratch locks only).
  */
 export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null {
   const entry = lock.sources.find((s) => s.id === ROOF_FITS_ID);
   if (!entry) return null;
   const problem = roofFitsLockProblem(lock);
   if (problem) return problem;
-  const committed = resolve(o.repoRoot, 'pipeline', 'sources.lock.json');
   if (
     parseRoofFitsUpstreamVersion(entry.upstreamVersion).sample &&
-    resolve(o.lockPath) === committed
+    isCommittedLock(o.lockPath, o.repoRoot)
   )
     return `${ROOF_FITS_ID} is a sample run: run npm run pipeline -- roofs`;
   return null;
@@ -500,8 +502,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
 
   const fitsParquet = roofFitsFileOf(lock, o.rawDir, o.byName);
   if (!fitsParquet) out(`no ${ROOF_FITS_ID}: every building is meshed from its boxes`);
-  const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
   const db = await loadSolidsDb(o);
+  // made once the load has returned, so a failed load leaves no work folder behind
+  const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
   try {
     const rows = { pieces: join(work, 'pieces.ndjson'), buildings: join(work, 'buildings.ndjson') };
     const { counts, holed } = await writeSolidRows(

@@ -55,6 +55,19 @@ export function readLock(p: string): Lock {
   return JSON.parse(fs.readFileSync(p, 'utf8')) as Lock;
 }
 
+/** A path by its real path where it exists (symlinks followed), else resolved. */
+function realPathOf(p: string): string {
+  return fs.existsSync(p) ? fs.realpathSync(p) : path.resolve(p);
+}
+
+/**
+ * Whether `lockPath` is the repository's committed lock, `<repoRoot>/pipeline/sources.lock.json`,
+ * by real path: a symlink or another spelling of it is the committed lock too.
+ */
+export function isCommittedLock(lockPath: string, repoRoot: string): boolean {
+  return realPathOf(lockPath) === realPathOf(path.join(repoRoot, 'pipeline', 'sources.lock.json'));
+}
+
 /** Canonical JSON, 2-space indent, trailing newline; sources sorted by id. */
 export function writeLock(p: string, lock: Lock): void {
   const sorted: Lock = {

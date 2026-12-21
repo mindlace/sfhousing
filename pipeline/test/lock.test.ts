@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   archiveKeyFor,
   canonicalJson,
+  isCommittedLock,
   readLock,
   sha256File,
   verifyRaw,
@@ -96,5 +97,25 @@ describe('lock', () => {
     expect(text.endsWith('}\n')).toBe(true);
     expect(text).toContain('\n  "sources"');
     expect(readLock(p)).toEqual(lock);
+  });
+});
+
+describe('isCommittedLock', () => {
+  it('names the committed lock by real path, a symlink to it included', () => {
+    const repo = setup();
+    fs.mkdirSync(path.join(repo, 'pipeline'));
+    const committed = path.join(repo, 'pipeline', 'sources.lock.json');
+    fs.writeFileSync(committed, '{"sources":[]}\n');
+    const link = path.join(setup(), 'linked.lock.json');
+    fs.symlinkSync(committed, link);
+    const copy = path.join(setup(), 'copy.lock.json');
+    fs.copyFileSync(committed, copy);
+    expect(isCommittedLock(committed, repo)).toBe(true);
+    expect(
+      isCommittedLock(path.join(repo, 'pipeline', '..', 'pipeline', 'sources.lock.json'), repo)
+    ).toBe(true);
+    expect(isCommittedLock(link, repo)).toBe(true);
+    expect(isCommittedLock(copy, repo)).toBe(false);
+    expect(isCommittedLock(path.join(repo, 'absent.lock.json'), repo)).toBe(false);
   });
 });

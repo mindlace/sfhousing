@@ -15,7 +15,9 @@ import { distanceToEdges, insidePolygons } from './polygons.js';
 
 export type Surface = 'wall' | 'roof' | 'ground';
 
-/** A face of the solid: rings in EPSG:7131 metres and metres over ground, and the same in lng/lat. */
+/**
+ * A face of the solid: rings in EPSG:7131 metres and metres over ground, and the same in lng/lat.
+ */
 export interface FitFace {
   surface: Surface;
   rings: [number, number, number][][];
@@ -149,7 +151,9 @@ export function fitStructure(m: FitMesh): StructuralMesh {
 
 const corner = (m: FitMesh, v: number): Vec => [m.xy7131[2 * v], m.xy7131[2 * v + 1], m.zM[v]];
 
-/** The surface a triangle's normal gives it: wall by the tile shader's test, else roof or ground. */
+/**
+ * The surface a triangle's normal gives it: wall by the tile shader's test, else roof or ground.
+ */
 function surfaceOfNormal(n: Vec): number {
   const length = Math.hypot(...n);
   if (length === 0 || Math.abs(n[2]) < REPAIR_WALL_NORMAL_Z * length) return SURFACE_CODE.wall;
@@ -186,7 +190,9 @@ function groupsOf(count: number, joins: [number, number][]): number[] {
   return parent.map((_, i) => find(i));
 }
 
-/** A group's faces as one face: their edges with every shared pair cancelled, chained into rings. */
+/**
+ * A group's faces as one face: their edges with every shared pair cancelled, chained into rings.
+ */
 function mergedFace(group: FitFace[], unit: Vec): FitFace | null {
   const point = new Map<string, [number, number, number]>();
   const lngLat = new Map<string, [number, number]>();
@@ -369,7 +375,10 @@ export interface FitContext {
   roofError: (m: FitMesh) => RoofErrorResult;
   boxesError: RoofErrorResult;
   roofErrorMaxM: number;
-  /** Over roofErrorMaxM, a fit still passes with this share of cells within 1 m, no worse than its boxes. */
+  /**
+   * Over roofErrorMaxM, a fit still passes with this share of cells within 1 m, no worse than its
+   * boxes.
+   */
   within1mShareMin: number;
   worseThanBoxesM: number;
 }

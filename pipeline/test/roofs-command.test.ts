@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +17,13 @@ import { ROOF_FITS_FILES, ROOF_FITS_ID } from '../lib/roofs/artifact';
 import type { RoofCandidate } from '../lib/roofs/candidates';
 import { encodeImageryTile } from '../lib/roofs/imagery-tile';
 import type { LockEntry } from '../lib/lock';
-import { imageryPlanes, roofsCommand, type RoofsCommandOpts, type RoofsDeps } from '../steps/roofs';
+import {
+  imageryPlanes,
+  roofsCommand,
+  sampleLockProblem,
+  type RoofsCommandOpts,
+  type RoofsDeps
+} from '../steps/roofs';
 import { roofsReusing } from '../steps/roofs-reuse';
 import { flatBox, gable, moved, toRoofjsonLine } from './fit-faces';
 import { MINI } from './helpers';
@@ -188,6 +195,19 @@ describe('roofs command on a copy of the mini fixture', () => {
     expect(
       await roofsCommand({ ...opts(dirA), sample: true, lockPath: 'pipeline/sources.lock.json' })
     ).toBe(2);
+  });
+
+  it('refuses --sample on a symlink to the committed lock', () => {
+    const repo = miniCopy();
+    mkdirSync(join(repo, 'pipeline'));
+    const committed = join(repo, 'pipeline', 'sources.lock.json');
+    cpSync(lockOf(repo), committed);
+    const link = join(repo, 'linked.lock.json');
+    symlinkSync(committed, link);
+    expect(sampleLockProblem({ sample: true, lockPath: link, repoRoot: repo })).toMatch(
+      /^roofs --sample writes a sample artifact/
+    );
+    expect(sampleLockProblem({ sample: true, lockPath: lockOf(repo), repoRoot: repo })).toBeNull();
   });
 
   it('refuses without a roofer install, naming roofer-install', async () => {
