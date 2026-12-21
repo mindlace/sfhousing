@@ -81,7 +81,7 @@ export interface ArtifactPiece {
   bid: string;
   ordinal: number;
   method: PieceMethod;
-  /** Stage 1's fallback when the mesh drawn is stage 1's; null when it passed or the fit is drawn. */
+  /** Stage 1's fallback when the mesh drawn is stage 1's; null when it passed or the fit drawn. */
   fallback: PieceFallback | null;
   /** A piece of a fitted building that draws stage 1's mesh: why. */
   fitFallback: FitPieceFallback | null;

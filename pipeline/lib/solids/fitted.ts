@@ -105,10 +105,12 @@ function groupsOf(count: number, joins: [number, number][]): Int32Array {
  * with a repeated corner dropped, a vertex per triangle corner carrying the triangle's normal from
  * its rounded corners (in metres, ×127). A triangle whose rounded corners are distinct but on one
  * line is kept, so its neighbours' edges stay paired (dropping it would open a T-junction); it
- * draws nothing, and its normal is its unrounded corners' (0, 0, 0 if those are on a line too). Turning y south mirrors the fit, so each triangle's last two corners
- * swap to keep cross(b − a, c − a) outward. A wall is graded by `wallGradient` over its face, the
- * walls it meets edge to edge (a building's wall band from its lowest corner to its highest); roofs
- * and floors are 255.
+ * draws nothing, and its normal is its unrounded corners' (0, 0, 0 if those are on a line too).
+ * Turning y south mirrors the fit, so each triangle's last two corners swap to keep
+ * cross(b − a, c − a) outward. A wall is graded by `wallGradient` over its face, the walls it meets
+ * edge to edge (a building's wall band from its lowest corner to its highest): graded plane by
+ * plane, two walls meeting at a corner would put two shades on that corner. Roofs and floors are
+ * 255.
  */
 export function snapFit(f: LocalFit): SolidMesh {
   const n = f.zDm.length;

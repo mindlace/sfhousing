@@ -1,17 +1,24 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
-import { rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
+import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
+import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
-import { SOLIDS_FILES, SOLIDS_ID, solidsUpstreamVersion } from '../lib/solids/artifact';
+import {
+  SOLIDS_FILES,
+  SOLIDS_ID,
+  solidsInputsOf,
+  solidsUpstreamVersion
+} from '../lib/solids/artifact';
 import { runSql } from '../lib/sql';
 import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
-import { holedRepairLines, solidsCommand, type SolidsCommandOpts } from '../steps/solids';
+import { fitsOf, holedRepairLines, solidsCommand, type SolidsCommandOpts } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -35,6 +42,32 @@ function miniCopy(): Copy {
   const lock = readLock(lockPath);
   writeLock(lockPath, { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) });
   return { dir, lockPath, rawDir: join(dir, 'raw'), byName: true, repoRoot: process.cwd() };
+}
+
+/**
+ * A copy whose lock sits where a repository's committed lock does (`<dir>/pipeline/
+ * sources.lock.json`, the copy's dir its repository root), with a building-roof-fits entry on
+ * the lock's own boxes and buildings, a sample run or not; its files are none.
+ */
+function committedCopy(sample: boolean): Copy {
+  const d = miniCopy();
+  mkdirSync(join(d.dir, 'pipeline'));
+  const lockPath = join(d.dir, 'pipeline', 'sources.lock.json');
+  const lock = readLock(d.lockPath);
+  const fits: LockEntry = {
+    id: ROOF_FITS_ID,
+    files: [],
+    retrievedAt: '2026-12-20T00:00:00.000Z',
+    upstreamVersion: roofFitsUpstreamVersion(
+      roofFitsInputsOf(lock, null, { code: '', roofer: '', sample })
+    ),
+    rowCount: 0,
+    license: 'ODbL-1.0',
+    label: 'test fits',
+    homepage: 'https://example.org'
+  };
+  writeLock(lockPath, { sources: [...lock.sources, fits] });
+  return { ...d, lockPath, repoRoot: d.dir };
 }
 
 function withoutBoxes(c: Copy): Copy {
@@ -240,28 +273,94 @@ describe('solids command on a copy of the mini fixture', () => {
   });
 
   it('refuses a sample building-roof-fits entry in the committed lock', async () => {
-    const d = miniCopy();
-    // a repository whose committed lock is the copy
-    mkdirSync(join(d.dir, 'pipeline'));
-    const lockPath = join(d.dir, 'pipeline', 'sources.lock.json');
-    const lock = readLock(d.lockPath);
-    const fits: LockEntry = {
-      id: ROOF_FITS_ID,
-      files: [],
+    const d = committedCopy(true);
+    const seen: string[] = [];
+    expect(await solidsCommand({ ...d, fixture: true, out, err: (l) => seen.push(l) })).toBe(1);
+    expect(seen).toEqual(['building-roof-fits is a sample run: run npm run pipeline -- roofs']);
+  });
+
+  it('refuses a sample building-roof-fits entry in the committed lock on a reuse hit', async () => {
+    const d = committedCopy(true);
+    // a repository the code hash can read: one empty commit
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], {
+        cwd: d.dir,
+        stdio: 'ignore'
+      });
+    git('init', '-q');
+    git('commit', '-q', '--allow-empty', '-m', 'empty');
+    // an index hit for exactly this lock: its inputs file in raw and its record
+    const inputs = solidsInputsOf(readLock(d.lockPath), await solidsCodeHash(d.dir));
+    const text = canonicalJson(inputs) + '\n';
+    const key = boxesKey(inputs);
+    mkdirSync(join(d.rawDir, 'building-solids'), { recursive: true });
+    writeFileSync(join(d.rawDir, SOLIDS_FILES.inputs), text);
+    const reused: LockEntry = {
+      id: SOLIDS_ID,
+      files: [
+        {
+          url: `derived:${SOLIDS_FILES.inputs}`,
+          sha256: key,
+          bytes: Buffer.byteLength(text),
+          archiveKey: `sources/${key}.json`,
+          name: SOLIDS_FILES.inputs
+        }
+      ],
       retrievedAt: '2026-12-20T00:00:00.000Z',
-      upstreamVersion: roofFitsUpstreamVersion(
-        roofFitsInputsOf(lock, null, { code: '', roofer: '', sample: true })
-      ),
+      upstreamVersion: solidsUpstreamVersion(inputs),
       rowCount: 0,
       license: 'ODbL-1.0',
-      label: 'sample fits',
+      label: 'seeded',
       homepage: 'https://example.org'
     };
-    writeLock(lockPath, { sources: [...lock.sources, fits] });
+    const indexDir = join(d.dir, 'index');
+    writeArtifactIndex(indexDir, key, reused);
+    expect(
+      await reusableEntry(indexDir, key, d.rawDir, true, SOLIDS_INDEXED),
+      'the seeded record is a hit'
+    ).not.toBeNull();
     const seen: string[] = [];
-    const opts = { ...d, lockPath, repoRoot: d.dir, fixture: true, out };
-    expect(await solidsCommand({ ...opts, err: (l) => seen.push(l) })).toBe(1);
+    const opts = { ...d, indexDir, fixture: true, out: () => {}, err: (l: string) => seen.push(l) };
+    expect(await solidsReusing(opts)).toBe(1);
     expect(seen).toEqual(['building-roof-fits is a sample run: run npm run pipeline -- roofs']);
+    expect(readLock(d.lockPath).sources.some((s) => s.id === SOLIDS_ID)).toBe(false);
+  });
+
+  it('refuses a building-roof-fits entry fitted on other building boxes', async () => {
+    const d = committedCopy(false);
+    const lock = readLock(d.lockPath);
+    const fits = lock.sources.find((s) => s.id === ROOF_FITS_ID)!;
+    fits.upstreamVersion = fits.upstreamVersion.replace(
+      /building-boxes=[0-9a-f]{12}/,
+      'building-boxes=000000000000'
+    );
+    writeLock(d.lockPath, lock);
+    const seen: string[] = [];
+    expect(await solidsCommand({ ...d, fixture: true, out, err: (l) => seen.push(l) })).toBe(1);
+    expect(seen).toEqual([
+      expect.stringMatching(
+        new RegExp(
+          '^building-roof-fits were derived from building-boxes 000000000000, ' +
+            'the lock has [0-9a-f]{12}: run npm run pipeline -- roofs$'
+        )
+      )
+    ]);
+    expect(readLock(d.lockPath).sources.some((s) => s.id === SOLIDS_ID)).toBe(false);
+  });
+
+  it('names the building of a fitted fits.parquet row with a missing blob', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-solids-fits-'));
+    dirs.push(dir);
+    const parquet = join(dir, 'fits.parquet');
+    await db.run(
+      `COPY (SELECT 'b1' AS bid, 'fitted' AS status, NULL::VARCHAR AS reason,
+                    from_hex('00') AS lng_lat, NULL::BLOB AS z_m, from_hex('00') AS indices,
+                    from_hex('00') AS surfaces)
+       TO ${q(parquet)} (FORMAT parquet)`
+    );
+    await expect(fitsOf(db, parquet, 'a', 'c')).rejects.toThrow(
+      'fits.parquet row b1 is fitted with a missing blob'
+    );
   });
 
   it('writes the same bytes twice', async () => {

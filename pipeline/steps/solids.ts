@@ -197,31 +197,26 @@ export async function fitsOf(
   const fits = new Map<string, FitRow>();
   const reasons = new Map<string, RoofFitReason>();
   for (const r of rows) {
-    if (r.status === 'fitted')
-      fits.set(
-        r.bid,
-        fitRowFromBlobs(r.bid, {
-          lngLat: r.lng_lat!,
-          zM: r.z_m!,
-          indices: r.indices!,
-          surfaces: r.surfaces!
-        })
-      );
-    else if (r.reason !== null) reasons.set(r.bid, r.reason as RoofFitReason);
+    if (r.status === 'fitted') {
+      const { lng_lat: lngLat, z_m: zM, indices, surfaces } = r;
+      if (!lngLat || !zM || !indices || !surfaces)
+        throw new Error(`fits.parquet row ${r.bid} is fitted with a missing blob`);
+      fits.set(r.bid, fitRowFromBlobs(r.bid, { lngLat, zM, indices, surfaces }));
+    } else if (r.reason !== null) reasons.set(r.bid, r.reason as RoofFitReason);
   }
   return { fits, reasons };
 }
 
 const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER',
-  method: 'VARCHAR', fallback: 'VARCHAR', fit_fallback: 'VARCHAR', hs: 'INTEGER', ground_m: 'DOUBLE',
-  ground_min_m: 'DOUBLE',
+  method: 'VARCHAR', fallback: 'VARCHAR', fit_fallback: 'VARCHAR', hs: 'INTEGER',
+  ground_m: 'DOUBLE', ground_min_m: 'DOUBLE',
   boxes: 'STRUCT(k INTEGER, height_m DOUBLE, base_m DOUBLE, cx INTEGER, cy INTEGER)[]',
   centre_x: 'INTEGER', centre_y: 'INTEGER', tile_x: 'INTEGER', tile_y: 'INTEGER',
   open_edges: 'INTEGER', outside_vertices: 'INTEGER', triangles: 'INTEGER',
   prism_triangles: 'INTEGER', prism_triangles_no_ground: 'INTEGER',
   stage1_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
-const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', fit_reason: 'VARCHAR', pieces: 'INTEGER',
-  pieces_fallback: 'INTEGER', triangles: 'INTEGER', piece_triangles: 'INTEGER',
+const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', fit_reason: 'VARCHAR',
+  pieces: 'INTEGER', pieces_fallback: 'INTEGER', triangles: 'INTEGER', piece_triangles: 'INTEGER',
   prism_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
 
 function pieceRow(p: ArtifactPiece): Record<string, unknown> {
@@ -442,7 +437,7 @@ export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
  * gated input it was fitted on has moved (`roofFitsLockProblem`), or it is a sample run and the
  * lock is the committed one (a sample is for scratch locks only).
  */
-function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null {
+export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null {
   const entry = lock.sources.find((s) => s.id === ROOF_FITS_ID);
   if (!entry) return null;
   const problem = roofFitsLockProblem(lock);
@@ -458,12 +453,13 @@ function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null {
 
 /**
  * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot
- * draw (`roofFitsProblem`); verify the raw cache (the lock minus building-solids); normalise, run the SQL through 50_clip and the render boxes (76); mesh the
- * render pieces into buildings.parquet and pieces.parquet beside inputs.json; store them and
- * replace the lock's building-solids entry. A building with an accepted roof fit is drawn from it
- * where the assembly can (`assemblePiecesCounting`); without a building-roof-fits entry every
- * building is meshed from its boxes, as the step says. Prints one line a count, the bytes and the seconds.
- * A piece naming a lot the parcel read lacks stops it: nothing is written. Returns the exit code.
+ * draw (`roofFitsProblem`); verify the raw cache (the lock minus building-solids); normalise, run
+ * the SQL through 50_clip and the render boxes (76); mesh the render pieces into buildings.parquet
+ * and pieces.parquet beside inputs.json; store them and replace the lock's building-solids entry.
+ * A building with an accepted roof fit is drawn from it where the assembly can
+ * (`assemblePiecesCounting`); without a building-roof-fits entry every building is meshed from
+ * its boxes, as the step says. Prints one line a count, the bytes and the seconds. A piece naming
+ * a lot the parcel read lacks stops it: nothing is written. Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));

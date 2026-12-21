@@ -11,7 +11,7 @@ import { withKeyLock, type KeyLockDeps } from '../lib/key-lock.js';
 import { readLock, verifyRaw, writeLock } from '../lib/lock.js';
 import { SOLIDS_ID, solidsInputsOf } from '../lib/solids/artifact.js';
 import { solidsCodeHash } from '../lib/version.js';
-import { solidsCommand, type SolidsCommandOpts } from './solids.js';
+import { roofFitsProblem, solidsCommand, type SolidsCommandOpts } from './solids.js';
 
 export interface SolidsReuseOpts extends SolidsCommandOpts {
   /** null: no skip and no index (the --fixture run). */
@@ -23,7 +23,8 @@ export interface SolidsReuseOpts extends SolidsCommandOpts {
 
 /**
  * solidsCommand, skipped when an earlier run with the same code, config and inputs left its
- * files in raw: the lock entry is restored from the index and nothing is derived.
+ * files in raw: the lock entry is restored from the index and nothing is derived. A lock whose
+ * building-roof-fits entry the command refuses (`roofFitsProblem`) always goes to the command.
  */
 export async function solidsReusing(
   o: SolidsReuseOpts,
@@ -33,6 +34,8 @@ export async function solidsReusing(
   if (indexDir === null || !existsSync(o.lockPath)) return run(cmd);
   const out = o.out ?? ((l: string) => console.log(l));
   const lock = readLock(o.lockPath);
+  // A roof-fit entry the command refuses is never reused: let it print the refusal.
+  if (roofFitsProblem(lock, cmd)) return run(cmd);
   const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
   // Let the command print its usual errors.
   if ((await verifyRaw(main, o.rawDir, { byName: o.byName })).length > 0) return run(cmd);
