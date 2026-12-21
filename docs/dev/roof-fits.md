@@ -40,52 +40,54 @@ Otherwise it falls back as `roof_error` (as does a fit with no measured cell). A
 
 ## Sample, first run
 
-2026-12-20, Apple M5 Pro (15 cores, 24 GB), load average 1.9 at the start. `npm run pipeline -- roofs --sample --lock pipeline/.cache/sample/sources.lock.json` on a copy of `pipeline/sources.lock.json`, canopy filter `nir`. One run, 599 s wall, 1,407 s user, 6.1 GB peak resident (the node process; the point stream's Python runs beside it). 31 tiles; the work folder (points, footprints and roofer output) is 2.0 GB. The first try sat for over 10 minutes in the candidates' neighbour query (a nested-loop `ST_DWithin` join over every building in the city), stopped and replaced by a grid join before this run.
+2026-12-20, Apple M5 Pro (15 cores, 24 GB), load average 1.7 at the start. `npm run pipeline -- roofs --sample --lock pipeline/.cache/sample/sources.lock.json` on a copy of `pipeline/sources.lock.json`, canopy filter `raster` (today's mask; `green_share` is measured only under `nir`, so it is null throughout). Roofer runs with `--no-clip-terrain` and the roof-error test has its `within_1m` clause. One run, 586 s wall, 1,393 s user, 7.1 GB peak resident (the node process; the point stream's Python runs beside it). 31 tiles; the work folder is 2.0 GB.
+
+The run before these two changes (clip-terrain on, the RMSE clause only): 6,288 of 9,023 fitted, `roof_error` 1,544, `worse_than_boxes` 794, `not_closed` 74, roof error median 373 mm against the boxes' 736 mm, 505,716 triangles, 599 s.
 
 ```
 roofs: tiles 16 of 31
 roofs: tiles 31 of 31
-roofs.boxes_error_median_mm 736
+roofs.boxes_error_median_mm 759
 roofs.candidates 9023
 roofs.canopy_dropped 1894476
 roofs.fallback.height 13
 roofs.fallback.lod11 13
 roofs.fallback.no_output 0
-roofs.fallback.not_closed 74
+roofs.fallback.not_closed 61
 roofs.fallback.outside_footprint 0
 roofs.fallback.points_window 0
-roofs.fallback.roof_error 1544
+roofs.fallback.roof_error 263
 roofs.fallback.roofer_failed 0
 roofs.fallback.skip 297
 roofs.fallback.triangles 0
-roofs.fallback.worse_than_boxes 794
-roofs.fitted 6288
-roofs.fitted.rung.detailed 5989
+roofs.fallback.worse_than_boxes 496
+roofs.fitted 7880
+roofs.fitted.accepted.rmse 7455
+roofs.fitted.accepted.within_1m 425
+roofs.fitted.rung.detailed 7456
 roofs.fitted.rung.fewer_planes 1
-roofs.fitted.rung.filled 298
+roofs.fitted.rung.filled 423
 roofs.fitted.rung.simpler 0
-roofs.roof_error_median_mm 373
-roofs.triangles 505716
-building-roof-fits 4588656 B (building-roof-fits/fits.parquet 4588058, building-roof-fits/inputs.json 598), 597.5 s
+roofs.roof_error_median_mm 380
+roofs.triangles 628318
+building-roof-fits 5544055 B (building-roof-fits/fits.parquet 5543457, building-roof-fits/inputs.json 598), 584.7 s
 roofs: complete
 ```
 
-6,288 of 9,023 candidates fitted (70%). On the fitted ones the roof error's median is 0.37 m against the boxes' 0.74 m; the median fit has 6 roof planes and 72 triangles.
+7,880 of 9,023 candidates fitted (87%). On the fitted ones the roof error's median is 0.38 m against the boxes' 0.76 m. Of the 1,592 more fits than the run before, 425 pass by the `within_1m` clause; the rest pass by RMSE because the whole footprint now holds the solid (with clipping, roofer cut footprint parts where it found ground points, and those parts read as large errors against the raster).
 
-**Walls on the footprint.** Every fitted mesh's ground vertices, back in EPSG:7131: their distance to the drawn footprint's edges has median 1.4 mm (p99 2.0 m), the same for shifts over 1.5 m as for all, and the ground faces' area over the footprint's area has median 1.000, p10 0.991, p01 0.937. The shift is applied with the right sign. 31 fits cover under 0.9 of their footprint: roofer runs with clip-terrain on (its default), which cuts footprint parts where it finds ground points; `--no-clip-terrain` is settled above but not yet in `rooferArgs`.
+**Walls on the footprint.** Every fitted mesh's ground vertices, back in EPSG:7131: their distance to the drawn footprint's edges has median 1.4 mm and p99 8.7 mm, the same for shifts over 1.5 m; the ground faces' area over the footprint's area has p01 0.999 and median 1.000. No fit covers under 0.9 of its footprint (31 did with clipping). The few ground vertices up to 3.3 m from an edge lie inside the footprint (no fit falls back as `outside_footprint`): ground-level corners of inner walls, a light well. The shift is applied with the right sign.
 
-**Fallbacks.** `roof_error` fallbacks have a median roof error of 1.31 m, beside the boxes' 1.27 m on the same buildings: the raster is rough there for both. Their RMSE is pulled up by few cells; the one below has 95% of its cells within 1 m and an RMSE of 1.70 m. `worse_than_boxes` fallbacks: 0.70 m against the boxes' 0.45 m.
+**The `within_1m` fits.** 425: RMSE 1.00 to 3.70 m (median 1.17), within-1 m share median 0.94, the boxes' RMSE median 1.81 m on the same buildings; median 9 planes and 88 triangles. Five across the RMSE range:
 
-**Eaves.** Over fitted buildings the eave reach's p50 has median 0.24 m and its p90 1.77 m, near the 2 m search: the p90 picks up more than eaves (stairs, decks, a neighbour with no footprint) and the p50 is the measure to read.
+| bid (first 8) | where                | rung     | planes | triangles | RMSE   | within 1 m | boxes' RMSE | roof heights                                | reads as                                                                                      |
+| ------------- | -------------------- | -------- | ------ | --------- | ------ | ---------- | ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 6feaeb1a      | -122.43249, 37.75528 | filled   | 9      | 122       | 1.01 m | 0.954      | 1.59 m      | -0.3 to 12.4 m (boxes eave 8.7, ridge 12.5) | a pitched house; one roof face at ground level, likely a yard or light well read as roof      |
+| 9849a6b4      | -122.43572, 37.75186 | detailed | 10     | 150       | 1.08 m | 0.943      | 1.71 m      | 6.4 to 16.0 m                               | 16 m is tall for a 139 m² house: possibly a tree over part of it                              |
+| 55a1b096      | -122.41767, 37.75778 | detailed | 6      | 44        | 1.17 m | 0.933      | 1.99 m      | 5.6 to 11.8 m                               | a stepped roof, plausible                                                                     |
+| 699b961a      | -122.42251, 37.75066 | detailed | 9      | 58        | 1.36 m | 0.919      | 1.37 m      | 7.4 to 10.1 m                               | low-relief roof, plausible; no better than the boxes                                          |
+| 93768b99      | -122.42053, 37.75714 | detailed | 19     | 104       | 2.25 m | 0.943      | 5.11 m      | 0 to 25.5 m                                 | 426 m², 2,225 canopy points dropped, eave reach 1.9 m: a roof at 25.5 m looks like a tree fit |
 
-Seven buildings by hash order within each group (planes, triangles, roof error beside the boxes' error, eave reach p50 / p90):
+**Fallbacks.** `roof_error` (263): median RMSE 1.36 m, within-1 m share 0.87, the boxes' RMSE 1.80 m. `worse_than_boxes` (496): 0.78 m against the boxes' 0.59 m, share 0.95.
 
-| bid (first 8) | where                | result           | planes | triangles | roof / boxes error | eave reach    | reads as                                                          |
-| ------------- | -------------------- | ---------------- | ------ | --------- | ------------------ | ------------- | ----------------------------------------------------------------- |
-| ced66ee4      | -122.41790, 37.76048 | detailed         | 1      | 12        | 0.29 / 0.30 m      | 0.16 / 1.14 m | flat roof, a box: no better than the boxes, plausible             |
-| ef927deb      | -122.42708, 37.74979 | detailed         | 2      | 28        | 0.13 / 0.17 m      | 0.16 / 1.50 m | a gable, plausible SF house                                       |
-| a503d216      | -122.43380, 37.75023 | detailed         | 4      | 28        | 0.19 / 0.68 m      | 1.32 / 2.00 m | hip or two gables, much better than the boxes; plausible          |
-| 2586c088      | -122.42673, 37.75033 | filled           | 7      | 62        | 0.69 / 4.07 m      | 1.89 / 1.99 m | a stepped house whose boxes miss a level; plausible, holes filled |
-| 5ecc6910      | -122.42027, 37.75165 | fewer_planes     | 82     | 464       | 0.93 / 1.99 m      | 0.29 / 0.74 m | a large building (about 1,200 m²), not a house                    |
-| 36a77e10      | -122.43784, 37.75123 | roof_error       | 7      | none      | 1.70 / 1.59 m      | 0.51 / 1.95 m | 95% of cells within 1 m: a few tall cells (a tree or chimney)     |
-| 7c232986      | -122.43603, 37.74622 | worse_than_boxes | 5      | none      | 0.89 / 0.30 m      | 0.11 / 1.93 m | the boxes already fit; roofer's planes do worse                   |
+**Eaves.** Over fitted buildings the eave reach's p50 has median 0.24 m and its p90 near the 2 m search: the p90 picks up more than eaves (stairs, decks, a neighbour with no footprint) and the p50 is the measure to read.
