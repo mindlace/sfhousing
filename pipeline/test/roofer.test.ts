@@ -42,6 +42,10 @@ describe('roofer', () => {
     expect(args.slice(-3)).toEqual(['/p', '/f.geojson', '/o']);
   });
 
+  it('keeps the drawn footprint whole: no terrain clipping', () => {
+    expect(rooferArgs(RUN)).toContain('--no-clip-terrain');
+  });
+
   it('asks for LoD 1.3 and 2.2, class 1 buildings, class 2 ground, the user ground, EPSG:7131', () => {
     expect(rooferArgs(RUN)).toEqual(
       expect.arrayContaining([

@@ -161,11 +161,13 @@ export interface RooferRun {
 /**
  * The argument list for one batch: LoD 1.3 and 2.2 in one run, class 1 buildings and class 2
  * ground, the footprints' `bid` as the id and their `ground_m` as the floor (strategy `user`), in
- * EPSG:7131. A lower `complexityFactor` gives simpler models. Every option is in the pinned help.
+ * EPSG:7131, with no terrain clipping (walls stand on the drawn footprint). A lower
+ * `complexityFactor` gives simpler models. Every option is in the pinned help.
  */
 export function rooferArgs(r: RooferRun): string[] {
   return [
     '--lod13',
+    '--no-clip-terrain',
     '--lod22',
     '--srs',
     'EPSG:7131',
