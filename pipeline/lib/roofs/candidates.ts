@@ -7,6 +7,9 @@ import { tileIndexOf } from '../lidar/tile.js';
 
 type MultiPolygon = [number, number][][][];
 
+/** The grid cell the neighbour search joins footprints through (an engineering size). */
+const NEIGHBOUR_CELL_M = 50;
+
 export interface RoofCandidate {
   bid: string;
   /** The LiDAR tile holding the footprint's centroid. */
@@ -80,13 +83,37 @@ export async function roofCandidates(
       AND ST_Area(b.geom) < ${maxArea} AND (${inSample})
     ORDER BY b.bid`);
   if (rows.length === 0) return [];
+  // The candidates' neighbours, joined through a grid of NEIGHBOUR_CELL_M cells on the footprints'
+  // grown bounding boxes: a plain ST_DWithin join is a nested loop over every pair in the city.
+  await db.run('CREATE OR REPLACE TEMP TABLE rc_candidates (bid VARCHAR)');
+  for (let at = 0; at < rows.length; at += 1000)
+    await db.run(
+      `INSERT INTO rc_candidates VALUES ${rows
+        .slice(at, at + 1000)
+        .map((r) => `('${r.bid.replaceAll("'", "''")}')`)
+        .join(',')}`
+    );
   const near = await db.all<NeighbourRow>(`
-    SELECT a.bid, ST_AsGeoJSON(n.geom)::VARCHAR AS g
-    FROM buildings a JOIN bx_roofs r ON r.bid = a.bid
-    JOIN buildings n ON n.bid <> a.bid AND ST_DWithin(a.geom, n.geom, 1)
-    WHERE r.fallback IS NULL AND NOT r.sliced AND (r.n_parts = 0 OR r.parts_rejected)
-      AND ST_Area(a.geom) < ${maxArea}
-    ORDER BY a.bid, n.bid`);
+    WITH box AS (
+      SELECT bid, geom, ST_XMin(geom) - 1 AS x0, ST_YMin(geom) - 1 AS y0,
+             ST_XMax(geom) + 1 AS x1, ST_YMax(geom) + 1 AS y1
+      FROM buildings
+    ), cell AS (
+      SELECT bid, cx, cy FROM box,
+        unnest(range(floor(x0 / ${NEIGHBOUR_CELL_M})::BIGINT,
+                     floor(x1 / ${NEIGHBOUR_CELL_M})::BIGINT + 1)) AS t(cx),
+        unnest(range(floor(y0 / ${NEIGHBOUR_CELL_M})::BIGINT,
+                     floor(y1 / ${NEIGHBOUR_CELL_M})::BIGINT + 1)) AS u(cy)
+    ), pairs AS (
+      SELECT DISTINCT ca.bid AS a, cn.bid AS n
+      FROM cell ca JOIN cell cn ON cn.cx = ca.cx AND cn.cy = ca.cy AND cn.bid <> ca.bid
+      WHERE ca.bid IN (SELECT bid FROM rc_candidates)
+    )
+    SELECT p.a AS bid, ST_AsGeoJSON(bn.geom)::VARCHAR AS g
+    FROM pairs p JOIN box ba ON ba.bid = p.a JOIN box bn ON bn.bid = p.n
+    WHERE bn.x0 <= ba.x1 AND bn.x1 >= ba.x0 AND bn.y0 <= ba.y1 AND bn.y1 >= ba.y0
+      AND ST_DWithin(ba.geom, bn.geom, 1)
+    ORDER BY p.a, p.n`);
   const neighbours = new Map<string, MultiPolygon[]>();
   for (const n of near) {
     const list = neighbours.get(n.bid) ?? [];
