@@ -1,4 +1,6 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   GRID_EXTENT,
@@ -8,7 +10,7 @@ import {
 } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
-import { createCutter, MANIFOLD_VERSION, unionFronts } from '../lib/solids/cut';
+import { createCutter, createFrontsUnion, MANIFOLD_VERSION } from '../lib/solids/cut';
 import { localFit, snapFit } from '../lib/solids/fitted';
 import { courtyardFit, flatBox, gable, lngLatOf, ORIGIN } from './fit-faces';
 import {
@@ -22,6 +24,7 @@ import {
   zOnFace
 } from './fit-rows';
 
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const [originX, originY] = lngLatToGrid(ORIGIN[0], ORIGIN[1]);
 /** Metres a grid step spans at ORIGIN. */
 const U = tileUnitMetres(15, gridTileOf(originX, originY, 15)[1], GRID_EXTENT);
@@ -97,10 +100,63 @@ describe('createCutter', () => {
   });
 
   it('a fitted house with a front box draws the strip above its eave', async () => {
-    const f = unionFronts(localFit(fitRowOf('b', flatBox(10, 8, 6))), [
+    const f = (await createFrontsUnion())(localFit(fitRowOf('b', flatBox(10, 8, 6))), [
       frontBox(0, 0, 10, 0.4, 6, 7.5)
     ]);
     expect(Math.max(...zOnFace(f!, 'south'))).toBe(75); // 7.5 m in decimetres
     expect(solidEdgeUse(snapFit(f!)).open).toBe(0);
+  });
+
+  it("classes the strip's top as roof and its sides above the eave as wall", async () => {
+    const f = (await createFrontsUnion())(localFit(fitRowOf('b', flatBox(10, 8, 6))), [
+      frontBox(0, 0, 10, 0.4, 6, 7.5)
+    ])!;
+    const top: number[] = [];
+    const sides: number[] = [];
+    for (let t = 0; t < f.indices.length / 3; t++) {
+      const z = [0, 1, 2].map((k) => f.zDm[f.indices[3 * t + k]]);
+      if (Math.min(...z) < 60 || Math.max(...z) !== 75) continue;
+      (z.every((v) => v === 75) ? top : sides).push(f.surfaces[t]);
+    }
+    expect(top.length).toBeGreaterThan(0);
+    expect(sides.length).toBeGreaterThan(0);
+    expect(new Set(top)).toEqual(new Set([1]));
+    expect(new Set(sides)).toEqual(new Set([0]));
+  });
+
+  it("skips a front box whose top is at or below the fit's base, giving the fit back", async () => {
+    const union = await createFrontsUnion();
+    const fit = localFit(fitRowOf('b', flatBox(10, 8, 6)));
+    expect(union(fit, [frontBox(0, 0, 10, 0.4, 0, 0)])).toBe(fit);
+    expect(union(fit, [])).toBe(fit);
+  });
+
+  it('importing the mesh tiles step loads no manifold-3d; the solids step does', () => {
+    const resolved = (module: string): string[] => {
+      const r = spawnSync(
+        process.execPath,
+        [
+          '--import',
+          'tsx',
+          '--input-type=module',
+          '-e',
+          [
+            "import { registerHooks } from 'node:module';",
+            'const seen = [];',
+            'registerHooks({ resolve(spec, ctx, next) {',
+            "  if (spec.includes('manifold-3d')) seen.push(spec);",
+            '  return next(spec, ctx);',
+            '} });',
+            `await import(${JSON.stringify(module)});`,
+            'console.log(JSON.stringify(seen));'
+          ].join('\n')
+        ],
+        { encoding: 'utf8', cwd: REPO_ROOT }
+      );
+      expect(r.stderr).toBe('');
+      return JSON.parse(r.stdout) as string[];
+    };
+    expect(resolved('./pipeline/steps/mesh-tiles.ts')).toEqual([]);
+    expect(resolved('./pipeline/steps/solids.ts')).toEqual(['manifold-3d']);
   });
 });

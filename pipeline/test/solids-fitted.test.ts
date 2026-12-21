@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
+import type { FrontsUnion } from '../lib/solids/cut';
 import { fitRowFromBlobs, localFit, snapFit } from '../lib/solids/fitted';
 import { gable } from './fit-faces';
 import {
   fitRowOf,
   foldedNeedle,
+  frontRow,
   gradientAt,
   halfGable,
   lotOver,
@@ -120,6 +122,30 @@ describe('fitted pieces', () => {
     expect(gradientAt(m, 0, 4, 90, true)).toBe(62); // wallGradient(9, 0, 9)
     expect(gradientAt(m, 0, 0, 60, true)).toBe(42); // wallGradient(6, 0, 9)
     expect(gradientAt(m, 5, 4, 90, false)).toBe(255);
+  });
+
+  it('draws the plain fit when its front strips cannot be joined', () => {
+    const rows = [...ROWS, frontRow(ROWS[0])];
+    const fits = new Map([['b1', fitRowOf('b1', gable())]]);
+    const seen: number[] = [];
+    const failing: FrontsUnion = (_, fronts) => {
+      seen.push(fronts.length);
+      return null;
+    };
+    const plain = assemblePiecesCounting(rows, lotOver(ROWS), undefined, 2, fits).pieces;
+    const failed = assemblePiecesCounting(
+      rows,
+      lotOver(ROWS),
+      undefined,
+      2,
+      fits,
+      undefined,
+      failing
+    ).pieces;
+    expect(seen).toEqual([1]);
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ method: 'fitted', fitFallback: null });
+    expect(failed[0].mesh).toEqual(plain[0].mesh);
   });
 
   it('draws a fitted building with one render piece from its fit', () => {

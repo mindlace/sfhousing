@@ -53,6 +53,27 @@ export function squareRows(
   ];
 }
 
+/**
+ * A `front` render row of `row`'s building on its lot: a strip `w` x `d` metres from gable()'s
+ * corner (along its south face at the defaults), from `baseM` to `heightM`.
+ */
+export function frontRow(
+  row: RenderPieceRow,
+  w = 10,
+  d = 0.4,
+  baseM = 6,
+  heightM = 7.5
+): RenderPieceRow {
+  const ring = [
+    [0, 0],
+    [w, 0],
+    [w, d],
+    [0, d],
+    [0, 0]
+  ].map((p) => lngLatOf(p));
+  return { ...row, k: row.k + 1, src: 'front', baseM, heightM, polygons: [[ring]] };
+}
+
 /** Each row's lot: its own polygons on the grid, unrounded, as the step's lot read gives them. */
 export function lotOver(rows: readonly RenderPieceRow[]): Map<string, Pt[][][]> {
   const lots = new Map<string, Pt[][][]>();

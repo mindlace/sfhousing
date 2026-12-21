@@ -24,7 +24,7 @@ import { ringArea, ringOps, type Ring, type RingOps } from '../../../src/lib/sol
 import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
 import { SOLIDS } from '../../solids-config.js';
 import type { RoofFitReason } from '../roofs/fit-solid';
-import { unionFronts, type Cutter } from './cut';
+import type { Cutter, FrontsUnion } from './cut';
 import { localFit, snapFit, type FitRow, type LocalFit } from './fitted';
 import { distanceToEdges, insideLot } from './lot';
 import { fillSmallHoles, solidStructure, withAddedTriangles } from './repair';
@@ -779,8 +779,8 @@ export interface HoledRepair {
  * mesh and records the check in `fitFallback`. A building with a fit and several render pieces is
  * `fitted` in every piece when `cutter` is given (stage 1 without one): each piece's fit is the fit
  * cut to the union of its boxes (`cutRegion`), snapped and checked the same way. Before the snap,
- * whole or cut, the piece's `front` boxes are joined to its fit (`unionFronts`; left off when the
- * library cannot join them); a piece with no
+ * whole or cut, the piece's `front` boxes are joined to its fit by `unionFronts` when it is given
+ * (`createFrontsUnion`; left off without it, or when the library cannot join them); a piece with no
  * box to cut by, or whose cut is null, falls back with `cut`. A fitted piece, whole or cut, that
  * passes `pieceCheck` with a signed volume not above 0 (`signedVolume6`: the snap turned it inside
  * out or flat) also falls back with `cut`. Stage 1's mesh is made for every piece
@@ -794,7 +794,8 @@ export function assemblePiecesCounting(
   mesher: Mesher = pieceSolid,
   simplifySteps: number = SOLIDS.simplifySteps,
   fits: ReadonlyMap<string, FitRow> = new Map(),
-  cutter?: Cutter
+  cutter?: Cutter,
+  unionFronts?: FrontsUnion
 ): {
   pieces: ArtifactPiece[];
   dropped: number;
@@ -879,7 +880,8 @@ export function assemblePiecesCounting(
       const whole = localFitOf(fit);
       // stage 1's false-front strips stand on the fit too (a strip the library cannot join is left off)
       const fronts = ordered.flatMap((r, i) => (r.src === 'front' ? snapped[i].grid : []));
-      const withFronts = (f: LocalFit): LocalFit => unionFronts(f, fronts) ?? f;
+      const withFronts = (f: LocalFit): LocalFit =>
+        (unionFronts && fronts.length ? unionFronts(f, fronts) : null) ?? f;
       let fitMesh: SolidMesh | null = null;
       if (several) {
         const region = cutRegion(grid, whole.x0, whole.y0);

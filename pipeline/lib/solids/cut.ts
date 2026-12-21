@@ -24,23 +24,29 @@ const GROUND = 2;
 /** Decimetres the cutting prism reaches below the fit's lowest corner and above its highest. */
 const MARGIN_DM = 10;
 
-/** The library, loaded once for the cutter and the fronts' union. */
-const wasm = await Module();
-wasm.setup();
-const { CrossSection, Manifold, Mesh64 } = wasm;
+/** The library as `Module()` gives it, set up. */
+type Library = Awaited<ReturnType<typeof Module>>;
 
 /** The library's solids and sections live in the wasm heap until deleted. */
 type Owned = { delete(): void };
+
+/** A fresh instance of the library, loaded only by the factories below. */
+async function loadLibrary(): Promise<Library> {
+  const wasm = await Module();
+  wasm.setup();
+  return wasm;
+}
 
 /**
  * The fit's solid, its corners welded by position, in (x, −y, z): turning y north keeps a fit's
  * triangles wound outward, as the library reads them. Gives its lowest and highest z too.
  */
 function fitSolid(
+  wasm: Library,
   fit: LocalFit,
   fitId: number,
   keep: <T extends Owned>(o: T) => T
-): { solid: InstanceType<typeof Manifold>; minZ: number; maxZ: number } {
+): { solid: InstanceType<Library['Manifold']>; minZ: number; maxZ: number } {
   const index = new Map<string, number>();
   const welded = new Uint32Array(fit.zDm.length);
   const positions: number[] = [];
@@ -58,7 +64,7 @@ function fitSolid(
     maxZ = Math.max(maxZ, fit.zDm[v]);
   }
   const triangles = fit.indices.length / 3;
-  const mesh = new Mesh64({
+  const mesh = new wasm.Mesh64({
     numProp: 3,
     vertProperties: Float64Array.from(positions),
     triVerts: Uint32Array.from(fit.indices, (v) => welded[v]),
@@ -66,7 +72,7 @@ function fitSolid(
     runOriginalID: Uint32Array.from([fitId]),
     faceID: Uint32Array.from({ length: triangles }, (_, t) => t)
   });
-  return { solid: keep(new Manifold(mesh)), minZ, maxZ };
+  return { solid: keep(new wasm.Manifold(mesh)), minZ, maxZ };
 }
 
 /**
@@ -74,7 +80,10 @@ function fitSolid(
  * (`ManifoldError`) gives null; any other exception is thrown on and stops the run, because after
  * a wasm abort the module's state cannot be trusted for the next call.
  */
-function withLibrary<T>(make: (keep: <O extends Owned>(o: O) => O) => T | null): T | null {
+function withLibrary<T>(
+  wasm: Library,
+  make: (keep: <O extends Owned>(o: O) => O) => T | null
+): T | null {
   const owned: Owned[] = [];
   const keep = <O extends Owned>(o: O): O => {
     owned.push(o);
@@ -91,22 +100,23 @@ function withLibrary<T>(make: (keep: <O extends Owned>(o: O) => O) => T | null):
 }
 
 /**
- * Gives the cutter (the library is loaded once, when this module is). The cutter is the region's
- * cross-section extruded from below the fit's lowest z to above its highest. A triangle of the
- * result keeps its fit triangle's surface; the cut's new faces are walls. The result's corners are
- * not rounded: `snapFit` puts them on the grid. The library's own error gives null.
+ * Loads the library and gives the cutter. The cutter is the region's cross-section extruded from
+ * below the fit's lowest z to above its highest. A triangle of the result keeps its fit triangle's
+ * surface; the cut's new faces are walls. The result's corners are not rounded: `snapFit` puts
+ * them on the grid. The library's own error gives null.
  */
 export async function createCutter(): Promise<Cutter> {
-  const fitId = Manifold.reserveIDs(1);
+  const wasm = await loadLibrary();
+  const fitId = wasm.Manifold.reserveIDs(1);
   return (fit, region) => {
     const rings = region
       .filter((ring) => ring.length >= 3)
       .map((ring) => ring.map(([x, y]): [number, number] => [x, -y]).reverse());
     if (fit.indices.length === 0 || rings.length === 0) return null;
-    return withLibrary((keep) => {
-      const { solid, minZ, maxZ } = fitSolid(fit, fitId, keep);
-      const section = keep(new CrossSection(rings));
-      const prism = keep(Manifold.extrude(section, maxZ - minZ + 2 * MARGIN_DM));
+    return withLibrary(wasm, (keep) => {
+      const { solid, minZ, maxZ } = fitSolid(wasm, fit, fitId, keep);
+      const section = keep(new wasm.CrossSection(rings));
+      const prism = keep(wasm.Manifold.extrude(section, maxZ - minZ + 2 * MARGIN_DM));
       const placed = keep(prism.translate([0, 0, minZ - MARGIN_DM]));
       const cut = keep(solid.intersect(placed));
       if (cut.status() !== 'NoError' || cut.isEmpty()) return null;
@@ -116,36 +126,46 @@ export async function createCutter(): Promise<Cutter> {
 }
 
 /**
- * Stage 1's false fronts on a fit: each `front` box (rings in global grid steps, y south) stood
- * from the fit's lowest z to its top and joined to the fit, so a strip the fit's roof falls below
- * draws above the eave as stage 1 drew it. A triangle of the result keeps its fit triangle's
- * surface; a strip's own faces are roofs facing up, floors facing down, walls otherwise. A box
- * with no rings is skipped; with none left the fit is given back as it is. The corners are not
- * rounded (`snapFit` puts them on the grid). The library's own error gives null.
+ * Stage 1's false fronts joined to a fit: front boxes (rings in global grid steps, y south) and
+ * the fit in its frame; null when the library cannot join them.
  */
-export function unionFronts(fit: LocalFit, fronts: GridBox[]): LocalFit | null {
-  const boxes = fronts.filter((b) => b.rings.some((ring) => ring.length >= 3));
-  if (boxes.length === 0 || fit.indices.length === 0) return fit;
-  const fitId = Manifold.reserveIDs(1);
-  return withLibrary((keep) => {
-    const { solid, minZ } = fitSolid(fit, fitId, keep);
-    let joined = solid;
-    for (const b of boxes) {
-      const topDm = b.heightM * 10;
-      if (!(topDm > minZ)) continue;
-      // outers counter-clockwise and holes clockwise as the cutter's regions, then y turned north
-      const rings = oriented(
-        b.rings
-          .filter((ring) => ring.length >= 3)
-          .map((ring) => ring.map(([x, y]): [number, number] => [x - fit.x0, y - fit.y0]))
-      ).map((ring) => ring.map(([x, y]): [number, number] => [x, -y]).reverse());
-      const section = keep(new CrossSection(rings));
-      const strip = keep(keep(Manifold.extrude(section, topDm - minZ)).translate([0, 0, minZ]));
-      joined = keep(joined.add(strip));
-    }
-    if (joined.status() !== 'NoError' || joined.isEmpty()) return null;
-    return localOf(fit, joined.getMesh64(), fitId, true);
-  });
+export type FrontsUnion = (fit: LocalFit, fronts: GridBox[]) => LocalFit | null;
+
+/**
+ * Loads the library and gives the fronts' union. Each `front` box is stood from the fit's lowest z
+ * to its top and joined to the fit, so a strip the fit's roof falls below draws above the eave as
+ * stage 1 drew it. A triangle of the result keeps its fit triangle's surface; a strip's own faces
+ * are roofs facing up, floors facing down, walls otherwise. A box with no rings, or whose top is
+ * at or below the fit's lowest z, is skipped; with none left the fit is given back as it is. The
+ * corners are not rounded (`snapFit` puts them on the grid). The library's own error gives null.
+ */
+export async function createFrontsUnion(): Promise<FrontsUnion> {
+  const wasm = await loadLibrary();
+  const fitId = wasm.Manifold.reserveIDs(1);
+  return (fit, fronts) => {
+    let minZ = Infinity;
+    for (const z of fit.zDm) minZ = Math.min(minZ, z);
+    const boxes = fronts.filter(
+      (b) => b.rings.some((ring) => ring.length >= 3) && b.heightM * 10 > minZ
+    );
+    if (boxes.length === 0 || fit.indices.length === 0) return fit;
+    return withLibrary(wasm, (keep) => {
+      let joined = fitSolid(wasm, fit, fitId, keep).solid;
+      for (const b of boxes) {
+        // outers counter-clockwise and holes clockwise as the cutter's regions, then y turned north
+        const rings = oriented(
+          b.rings
+            .filter((ring) => ring.length >= 3)
+            .map((ring) => ring.map(([x, y]): [number, number] => [x - fit.x0, y - fit.y0]))
+        ).map((ring) => ring.map(([x, y]): [number, number] => [x, -y]).reverse());
+        const section = keep(new wasm.CrossSection(rings));
+        const extruded = keep(wasm.Manifold.extrude(section, b.heightM * 10 - minZ));
+        joined = keep(joined.add(keep(extruded.translate([0, 0, minZ]))));
+      }
+      if (joined.status() !== 'NoError' || joined.isEmpty()) return null;
+      return localOf(fit, joined.getMesh64(), fitId, true);
+    });
+  };
 }
 
 /**
