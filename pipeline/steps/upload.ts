@@ -37,7 +37,7 @@ export interface UploadArgs {
    * the code-hash paths have uncommitted changes, since the built version would match no commit.
    */
   repoRoot?: string;
-  /** Local R2 (fixtures, dev loads): exempt from the dirty-tree guard. */
+  /** Local R2 (fixtures, dev loads): exempt from the dirty-tree guard and the scratch refusal. */
   local?: boolean;
   /** Backoff wait; injectable for tests. */
   sleep?: (ms: number) => Promise<void>;
@@ -163,6 +163,10 @@ export async function upload(a: UploadArgs): Promise<number> {
   const local = (raw as { datasetVersion?: unknown } | null)?.datasetVersion;
   if (local !== v) {
     log(`refusing to upload: ${a.outDir}/manifest.json is version '${String(local)}', not '${v}'`);
+    return 1;
+  }
+  if ((raw as { scratch?: unknown }).scratch === true && !a.local) {
+    log(`refusing to upload: ${v} was built from a scratch lock`);
     return 1;
   }
   const problems = datasetProblems(a.outDir, v, raw, a.lock);

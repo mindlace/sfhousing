@@ -123,7 +123,10 @@ describe('pipeline fixture', () => {
       prx_case_no: '2010.0002PRX',
       project_id: 'PRJ:2010.0002'
     });
-    const m = parseManifest(JSON.parse(readFileSync(join(a, 'manifest.json'), 'utf8')));
+    const rawManifest = JSON.parse(readFileSync(join(a, 'manifest.json'), 'utf8')) as object;
+    // Built from the committed mini lock, never a scratch one.
+    expect('scratch' in rawManifest).toBe(false);
+    const m = parseManifest(rawManifest);
     const ids = m.chunks.flatMap((c) =>
       decodeParcelChunk(readFileSync(join(a, c.url.replace('/data/fixture-0/', '')), 'utf8')).map(
         (r) => r.id

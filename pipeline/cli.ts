@@ -71,12 +71,16 @@ const str = (v: string | true | undefined): string | undefined =>
   typeof v === 'string' ? v : undefined;
 
 async function runBuild(args: ParsedArgs): Promise<number> {
-  if (!existsSync(LOCK)) {
-    console.error(`no ${LOCK}: run \`npm run pipeline -- fetch\` first`);
+  const lock = str(args.flags.lock);
+  const lockPath = lock ? resolve(lock) : LOCK;
+  if (!existsSync(lockPath)) {
+    console.error(`no ${lockPath}: run \`npm run pipeline -- fetch\` first`);
     return 1;
   }
   const { outDir, results } = await build({
-    lockPath: LOCK,
+    lockPath,
+    // Any other lock (a sample's scratch lock) builds a dataset only local R2 takes.
+    scratch: lockPath !== LOCK,
     rawDir: raw(),
     outRoot: OUT,
     profile: LIVE_PROFILE,
@@ -204,7 +208,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   build: {
-    help: 'verify the lock, build out/<v>/ and run the invariants (offline) [--skip-tiles]',
+    help: 'verify the lock, build out/<v>/ and run the invariants (offline) [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
     run: runBuild
   },
   check: {
@@ -316,11 +320,11 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, manifest last [--local]',
+    help: 'publish out/<v>/ to R2, manifest last [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
-        console.error('usage: upload <datasetVersion> [--local]');
+        console.error('usage: upload <datasetVersion> [--local] [--lock <path>]');
         return 2;
       }
       const outDir = join(OUT, v);
@@ -328,7 +332,12 @@ const steps: Record<string, { help: string; run: Step }> = {
         console.error(`no built dataset ${v} under ${OUT}`);
         return 1;
       }
-      const lockPath = v.startsWith('fixture-') ? undefined : LOCK;
+      const scratchLock = str(args.flags.lock);
+      const lockPath = v.startsWith('fixture-')
+        ? undefined
+        : scratchLock
+          ? resolve(scratchLock)
+          : LOCK;
       if (lockPath && !existsSync(lockPath)) {
         console.error(`no ${lockPath}: run \`npm run pipeline -- fetch\` first`);
         return 1;

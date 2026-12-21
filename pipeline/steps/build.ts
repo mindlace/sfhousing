@@ -66,6 +66,11 @@ import { lockTransitYears, transitTargetDate, writeTransit } from './transit';
 export interface BuildOpts {
   lockPath: string;
   rawDir: string;
+  /**
+   * Built from a lock other than pipeline/sources.lock.json: the manifest says `"scratch": true`
+   * and `upload` refuses it except to local R2.
+   */
+  scratch?: boolean;
   /** Raw files are `<rawDir>/<lock file name>` (fixture) instead of `<rawDir>/<sha256>`. */
   rawByName?: boolean;
   outRoot: string;
@@ -503,7 +508,7 @@ export async function build(
       cars: existsSync(join(outDir, CARS_BIN)) && existsSync(join(outDir, CAR_ZONES_JSON)),
       warn: (w) => report.warnings.push(w)
     });
-    const manifestBytes = writeManifest(outDir, manifest);
+    const manifestBytes = writeManifest(outDir, manifest, { scratch: opts.scratch });
     const [totals] = await db.all<{ units: number; hmax: number }>(
       'SELECT coalesce(sum(units), 0)::BIGINT AS units, coalesce(max(height_m), 0) AS hmax FROM parcel_out'
     );

@@ -1,7 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Lock } from '../lib/lock';
-import { buildManifest } from '../steps/manifest';
+import { buildManifest, writeManifest } from '../steps/manifest';
 
 const lock: Lock = {
   sources: [
@@ -162,6 +164,28 @@ describe('buildManifest', () => {
     expect('cars' in at(true, false).scenarios!.fzp).toBe(false);
     expect('carZones' in at(true, false).scenarios!.fzp).toBe(false);
     expect('scenarios' in at(false, true)).toBe(false);
+  });
+});
+
+describe('writeManifest', () => {
+  const m = buildManifest({
+    datasetVersion: 'fixture-3',
+    builtAt: '2026-10-10T00:00:00.000Z',
+    lock,
+    chunks: [],
+    overtureContrib: []
+  });
+  const written = (scratch?: boolean) => {
+    const d = mkdtempSync(join(tmpdir(), 'sfh-manifest-'));
+    writeManifest(d, m, { scratch });
+    return JSON.parse(readFileSync(join(d, 'manifest.json'), 'utf8')) as Record<string, unknown>;
+  };
+  it('marks a manifest built from a scratch lock', () => {
+    expect(written(true)).toEqual({ ...m, scratch: true });
+  });
+  it('writes no scratch field for the committed lock', () => {
+    expect('scratch' in written(false)).toBe(false);
+    expect('scratch' in written()).toBe(false);
   });
 });
 

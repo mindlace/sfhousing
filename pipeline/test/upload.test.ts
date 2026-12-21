@@ -30,7 +30,11 @@ function fakeTarget(existing: string[] = [], failKeys: Record<string, number> = 
 const STACKS = ['NotoSans-Regular', 'NotoSans-Medium', 'NotoSans-Italic'];
 const ok = (id: string) => ({ id, ok: true, detail: '' });
 /** A minimal publishable dataset: every file the manifest names, all invariants passing. */
-function outDir(v = 'fixture-7', report: Record<string, unknown> = {}) {
+function outDir(
+  v = 'fixture-7',
+  report: Record<string, unknown> = {},
+  manifestExtra: Record<string, unknown> = {}
+) {
   const d = mkdtempSync(join(tmpdir(), 'sfh-up-'));
   mkdirSync(join(d, 'parcels'));
   writeFileSync(join(d, 'parcels', '50_25.json'), '{}');
@@ -77,7 +81,8 @@ function outDir(v = 'fixture-7', report: Record<string, unknown> = {}) {
           calibration: `${base}/scenarios/fzp/calibration.json`,
           policy: `${base}/scenarios/fzp/policy.bin`
         }
-      }
+      },
+      ...manifestExtra
     })
   );
   return d;
@@ -111,6 +116,23 @@ describe('upload', () => {
     expect(await upload(opts(fakeTarget().t, { repoRoot: dir, local: true }))).toBe(0);
     const clean = tempRepo();
     expect(await upload(opts(fakeTarget().t, { repoRoot: clean.dir }))).toBe(0);
+  });
+  it('refuses a dataset built from a scratch lock, sending nothing', async () => {
+    const { t, calls } = fakeTarget();
+    const logs: string[] = [];
+    const o = opts(t, {
+      outDir: outDir('fixture-7', {}, { scratch: true }),
+      log: (s: string) => logs.push(s)
+    });
+    expect(await upload(o)).toBe(1);
+    expect(calls).toEqual([]);
+    expect(logs).toEqual(['refusing to upload: fixture-7 was built from a scratch lock']);
+  });
+  it('--local uploads a dataset built from a scratch lock', async () => {
+    const { t, store } = fakeTarget();
+    const o = opts(t, { outDir: outDir('fixture-7', {}, { scratch: true }), local: true });
+    expect(await upload(o)).toBe(0);
+    expect(store.has('data/fixture-7/manifest.json')).toBe(true);
   });
   it('V13: aborts before any put when the version is already published', async () => {
     const { t, calls } = fakeTarget(['data/fixture-7/manifest.json']);
