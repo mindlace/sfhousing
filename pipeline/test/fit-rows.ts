@@ -22,7 +22,10 @@ export function fitRowOf(bid: string, f: DecodedFit): FitRow {
   return { bid, lngLat: m.lngLat, zM: m.zM, indices: m.indices, surfaces: m.surfaces };
 }
 
-/** gable() cut at x = 5 m and closed: its western half, a 5 x 8 m gable. */
+/**
+ * A whole 5 x 8 m gable, built as gable({ w: 5 }) rather than cut from gable(): the same solid as
+ * gable()'s western half cut at x = 5 m and closed, since its ridge runs along x.
+ */
 export const halfGable = (): DecodedFit => gable({ w: 5 });
 
 /**

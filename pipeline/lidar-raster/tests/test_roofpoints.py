@@ -88,7 +88,8 @@ def test_window_ok_needs_the_footprint_inside_the_padded_tile():
 def _tile_scene(tmp_path, canopy, extra_classes=()):
   """A roof-with-facade scene (plus one point of each extra class) as a LAS source and args."""
   s = roof_with_facade()
-  # The scene sits 0.4 m off a metre line, so rounding to millimetres never moves a point across one.
+  # The scene sits 0.4 m off a metre line, so rounding to millimetres never moves a point across
+  # one.
   tx, ty, size = 506, 266, 100
   x, y, z, cls = s['x'], s['y'], s['z'], s['cls']
   for c in extra_classes:
@@ -126,7 +127,9 @@ def test_a_tile_is_written_whole_with_its_stats_and_skipped_once_done(tmp_path):
   s, args, source, tx, ty = _tile_scene(tmp_path, 'raster')
   kept = roofpoints_tile(args, tx, ty, source)
   tile = tmp_path / 'out' / f'{tx}_{ty}'
-  assert sorted(p.name for p in tile.iterdir()) == ['footprints.geojson', 'points.laz', 'stats.ndjson']
+  assert sorted(p.name for p in tile.iterdir()) == [
+    'footprints.geojson', 'points.laz', 'stats.ndjson'
+  ]
   assert not (tmp_path / 'out' / f'.{tx}_{ty}.tmp').exists()
   row = json.loads((tile / 'stats.ndjson').read_text())
   assert row['bid'] == 'r1' and row['window_ok'] is True
@@ -145,7 +148,8 @@ def test_only_classes_1_and_2_are_written(tmp_path, canopy):
   written = laspy.read(str(tmp_path / 'out' / f'{tx}_{ty}' / 'points.laz'))
   assert set(np.unique(written.classification)) == {1, 2}
   low_facade = s['facade'] & (s['z'] < 7.5)
-  assert written.header.point_count == int((s['cls'] == 2).sum() + (s['cls'] == 1).sum() - low_facade.sum())
+  kept = (s['cls'] == 2).sum() + (s['cls'] == 1).sum() - low_facade.sum()
+  assert written.header.point_count == int(kept)
 
 
 def _imagery(tmp_path, tx, ty, size, nir_value, red_value):

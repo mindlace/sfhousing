@@ -1117,6 +1117,25 @@ describe('the coverage ladder', () => {
     expect(r.holeFilled).toBe(1);
   });
 
+  it("reads the fill's area limit in metres at the boxes' tile row", () => {
+    // a roof triangle of a `side`-step square cube is side² / 2 steps²: about 0.118 m a step at
+    // (X0, Y0), so 0.7 m² at 10 steps and 2.8 m² at 20 (over holeFillMaxAreaM2, 1 m²); 0.013 m a
+    // step on the grid's top row, so 0.03 m² at 20
+    const holed =
+      (side: number): Mesher =>
+      () =>
+        withoutTriangle(cube(side), roofTriangleIndex(cube(side)));
+    const filled = (side: number, x0: number, y0: number): number => {
+      const square = [
+        row('b41', 0, 'base', null, { polygons: [toLngLat(rect(x0, y0, x0 + side, y0 + side))] })
+      ];
+      return assemblePiecesCounting(square, lots, holed(side), 2).holeFilled;
+    };
+    expect(filled(10, 0, 0)).toBe(1);
+    expect(filled(20, 0, 0)).toBe(0);
+    expect(filled(20, -X0, -Y0)).toBe(1);
+  });
+
   it('counts the corners of the rings meshed', () => {
     const ring = stairRing(0, 20, 1);
     const counted = assemblePiecesCounting([ringRow('b31', ring)], lots);

@@ -22,7 +22,7 @@ function entry(id: string, ext: string, tiles: string[]): LockEntry {
       sha256: `${id}-${t}`,
       bytes: 1,
       archiveKey: `sources/${id}-${t}.${ext}`,
-      name: `${id === 'usgs-lidar-sf' ? id : 'sf-irg-2023'}/${t}.${ext}`
+      name: `${id}/${t}.${ext}`
     })),
     retrievedAt: 't',
     upstreamVersion: 'v',

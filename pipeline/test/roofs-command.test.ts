@@ -11,7 +11,6 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { openDuck } from '../lib/duck';
 import { rawPath, readLock, writeLock } from '../lib/lock';
 import { ROOF_FITS_FILES, ROOF_FITS_ID } from '../lib/roofs/artifact';
 import type { RoofCandidate } from '../lib/roofs/candidates';
@@ -26,7 +25,7 @@ import {
 } from '../steps/roofs';
 import { roofsReusing } from '../steps/roofs-reuse';
 import { flatBox, gable, moved, toRoofjsonLine } from './fit-faces';
-import { MINI } from './helpers';
+import { MINI, parquetRows } from './helpers';
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -137,21 +136,6 @@ const fits = (dir: string): string => {
     true
   );
 };
-
-async function parquetRows(
-  file: string,
-  columns: string,
-  where = 'true'
-): Promise<Record<string, unknown>[]> {
-  const db = await openDuck();
-  try {
-    return await db.all(
-      `SELECT ${columns} FROM read_parquet('${file}') WHERE ${where} ORDER BY bid`
-    );
-  } finally {
-    db.close();
-  }
-}
 
 describe('roofs command on a copy of the mini fixture', () => {
   const dirA = miniCopy();

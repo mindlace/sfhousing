@@ -63,3 +63,19 @@ export function miniDuck(): Promise<Duck> {
   memo ??= openMiniDuck();
   return memo;
 }
+
+/** The rows of a parquet file (a fits.parquet), `columns` of those matching `where`, by bid. */
+export async function parquetRows(
+  file: string,
+  columns: string,
+  where = 'true'
+): Promise<Record<string, unknown>[]> {
+  const db = await openDuck();
+  try {
+    return await db.all(
+      `SELECT ${columns} FROM read_parquet('${file}') WHERE ${where} ORDER BY bid`
+    );
+  } finally {
+    db.close();
+  }
+}

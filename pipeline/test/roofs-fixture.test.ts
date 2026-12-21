@@ -2,12 +2,11 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { openDuck } from '../lib/duck';
 import { readLock } from '../lib/lock';
 import { ROOF_FITS_ID, roofFitsConfigHash } from '../lib/roofs/artifact';
 import { roofFitsCodeHash } from '../lib/version';
 import { roofsFixtureCommand, type RoofsFixtureOpts } from '../steps/roofs';
-import { MINI } from './helpers';
+import { MINI, parquetRows } from './helpers';
 
 const REPO = resolve(import.meta.dirname, '../..');
 const MINI_RAW = join(MINI, 'raw');
@@ -16,15 +15,6 @@ const dirs: string[] = [];
 afterAll(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
-
-async function parquetRows(file: string, columns: string): Promise<Record<string, unknown>[]> {
-  const db = await openDuck();
-  try {
-    return await db.all(`SELECT ${columns} FROM read_parquet('${file}') ORDER BY bid`);
-  } finally {
-    db.close();
-  }
-}
 
 /** A copy of the mini fixture's lock, raw files and hand fits, as roofs --fixture reads them. */
 function miniCopy(): RoofsFixtureOpts & { errs: string[] } {

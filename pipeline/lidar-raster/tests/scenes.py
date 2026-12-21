@@ -32,7 +32,9 @@ def roof_with_facade():
 
   The facade runs y 0 to 9.5: a cell past the roof's far edge would hold facade points only."""
   rx, ry = _lattice(0.0, 10.0, 0.0, 10.0, 0.5)
-  fx, fy, fz = np.meshgrid(np.arange(0.0, 0.25, 0.1), np.arange(0.0, 10.0, 0.5), np.arange(2.0, 8.25, 0.5))
+  fx, fy, fz = np.meshgrid(
+    np.arange(0.0, 0.25, 0.1), np.arange(0.0, 10.0, 0.5), np.arange(2.0, 8.25, 0.5)
+  )
   fx, fy, fz = fx.ravel(), fy.ravel(), fz.ravel()
   gx, gy, gz, gc, gr, gn = _ground(-2.0, 12.0, -2.0, 12.0)
   x = np.concatenate([rx, fx, gx])
