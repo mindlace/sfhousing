@@ -38,8 +38,16 @@ const TILE_Z = 15;
 const MAX_DM = 65535;
 const FULL_GRADIENT = 255;
 
-/** A blob's bytes in a buffer of their own (a typed array needs its element alignment). */
-const own = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer;
+/**
+ * A blob's bytes copied into a buffer of their own (a typed array needs its element alignment).
+ * Not `bytes.slice()`: the reader hands over Buffers viewing a shared chunk, and a Buffer's slice
+ * is another view of that chunk.
+ */
+function own(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
 
 /** A fitted row's blobs, copied out of the reader's bytes. */
 export function fitRowFromBlobs(

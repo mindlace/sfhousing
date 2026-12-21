@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { assemblePiecesCounting } from '../lib/solids/assemble';
-import { localFit, snapFit } from '../lib/solids/fitted';
+import { fitRowFromBlobs, localFit, snapFit } from '../lib/solids/fitted';
 import { gable } from './fit-faces';
 import { fitRowOf, gradientAt, halfGable, lotOver, roofNormalsZ, squareRows } from './fit-rows';
 
@@ -30,6 +30,29 @@ function wallFacing(m: SolidMesh): { crossXY: number[]; outward: number[]; store
   }
   return out;
 }
+
+describe('fitRowFromBlobs', () => {
+  it("copies each blob out of the reader's shared bytes", () => {
+    const row = fitRowOf('b1', gable());
+    // as the reader hands blobs over: Buffers viewing one larger chunk, at odd offsets
+    const chunk = Buffer.alloc(4096);
+    let at = 1;
+    const view = (a: ArrayBufferView): Buffer => {
+      const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      chunk.set(bytes, at);
+      const out = chunk.subarray(at, at + bytes.byteLength);
+      at += bytes.byteLength + 3;
+      return out;
+    };
+    const decoded = fitRowFromBlobs('b1', {
+      lngLat: view(row.lngLat),
+      zM: view(row.zM),
+      indices: view(row.indices),
+      surfaces: view(row.surfaces)
+    });
+    expect(decoded).toEqual(row);
+  });
+});
 
 describe('fitted pieces', () => {
   it('snaps a fitted gable to a closed piece wound outward', () => {
