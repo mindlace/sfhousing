@@ -349,7 +349,15 @@ async function streamKey(
       candidates: sha256(candidatesNdjson),
       python: await roofPointsCodeHash(o.repoRoot),
       roofer: rooferPinSha256(),
-      complexity: [ROOF_FITS.complexityFactor, ROOF_FITS.simplerComplexityFactor]
+      complexity: [ROOF_FITS.complexityFactor, ROOF_FITS.simplerComplexityFactor],
+      // roofer's options (paths, factor and jobs stand in): a new option reruns roofer.
+      rooferOptions: rooferArgs({
+        pointsDir: '',
+        footprints: '',
+        outDir: '',
+        complexityFactor: 0,
+        jobs: 0
+      })
     })
   ).slice(0, 16);
 }
