@@ -95,3 +95,40 @@ roofs: complete
 **Fallbacks.** `roof_error` (263): median RMSE 1.36 m, within-1 m share 0.87, the boxes' RMSE 1.80 m. `worse_than_boxes` (496): 0.78 m against the boxes' 0.59 m, share 0.95.
 
 **Eaves.** Over fitted buildings the eave reach's p50 has median 0.24 m and its p90 near the 2 m search: the p90 picks up more than eaves (stairs, decks, a neighbour with no footprint) and the p50 is the measure to read.
+
+## The tree filter
+
+`ROOF_FITS.canopyFilter` stays `raster` (today's LiDAR-only vegetation mask): the near-infrared filter `nir` missed the canopy bar on the sample.
+
+`npm run --silent pipeline -- roofs grade [--json]` (without `--silent`, npm's two banner lines come before the JSON) grades `nir` on the sample against today's mask, as the October branch graded it (`pipeline/roofs/city/pilot.py` on `docs/roof-city-local`). It reads the committed lock and writes no lock: it fits the sample under `raster` and under `nir` as `roofs --sample` does, on a scratch copy of the lock, so it shares their per-tile points and roofer output under `roofs-work/<key>/`; then `sfh_lidar.roofgrade` grades each tile into `roofs-work/grade/<key>/<tx_ty>.json` (a rerun skips finished tiles; rerun until it prints `roofs grade: complete`). It sets nothing. The checks, on the point stream's own points (class 1 inside each fitted footprint, after the top filter) and its filters' verdicts:
+
+- **Photo offset** (bar: 90th percentile at most 0.5 m). Per 500 m tile, the shift of the photo's green pixels (NDVI over `ndviThreshold`, total over `darkMin`, undilated) against the LiDAR's vegetation cells (the raster rule's 0.25 m cells) over ±2 m in 0.125 m steps that overlaps most; a tile with under 2,000 vegetation cells is left out. Measured at canopy height, where the filter reads the photo, as a vector per tile because the photo need not be a true orthophoto. No correction is applied in this stage.
+- **Wrongly removed** (bar: at most 2%). Points `nir` removes within 0.15 m of a fitted roof patch (the `nir` fit's roof triangles of one plane) whose kept points fit it with RMS at most 0.10 m, over all points within 0.15 m of such patches.
+- **Canopy left** (bar: down at least 80% against `raster`, by the owner's decision; the no-filter figure beside it). Kept points more than 1.0 m above the higher of the fitted roof and the local smooth roof (the canopy rule's support: the median height of the nearest 32 smooth, non-green points, within 6 m), under a green pixel. Every filter is counted against the same roof (the `nir` fit, else the `raster` fit) and the same support.
+
+2026-12-20, Apple M5 Pro (15 cores, 24 GB), load average 1.1 at the start and about 3 during. Cold, the grade is about 10 minutes for the `raster` fits, 11 for the `nir` fits and 22 for the tiles' grade (31 tiles, 3 at a time, about 2 minutes and 6.2 GB each); it ran over several foreground passes (the tiles' grade partly by `sfh_lidar.roofgrade` directly with the same arguments, into the same folder). The last pass, every tile cached, took 246 s wall at 6.5 GB peak resident for its largest process; the largest seen in any pass was 7.7 GB.
+
+```
+grade.photo_offset.median_m 0.280
+grade.photo_offset.p90_m 0.395
+grade.photo_offset.max_m 0.451
+grade.photo_offset.tiles 31
+grade.wrongly_removed_share 0.0001
+grade.canopy_left.raster 51471
+grade.canopy_left.nir 31345
+grade.canopy_left.none 132540
+grade.canopy_decrease_vs_raster 0.3910
+grade.canopy_decrease_vs_none 0.7635
+grade.fitted.raster 7880
+grade.fitted.nir 7823
+grade.bars_met 0
+grade.missed canopy left
+roofs grade: 245.6 s
+roofs grade: complete
+```
+
+**The bar missed.** Canopy left falls from 51,471 points under `raster` to 31,345 under `nir`: down 39.1% against the 80% bar, 40.9 percentage points short. Against no filter (132,540) `nir` is down 76.4%, and `raster` 61.2%.
+
+**The bars met.** The photo offset's 90th percentile is 0.395 m (median 0.280 m, largest 0.451 m, all 31 tiles measured), inside the bar and the mask's 0.6 m dilation. The vectors lean one way: every tile's north component is 0.125 to 0.375 m and the east component -0.125 to 0.25 m, so a later correction could start from a single shift. Wrongly removed roof is 0.013%: 7,737 of 59,633,404 points on well-fitted roof patches.
+
+Beside the grade, `nir` fits 7,823 of 9,023 (57 fewer than `raster`; 380 by the `within_1m` clause against 425) and drops 448,801 points inside footprints where `raster` drops 1,894,476: over the photo, `raster` takes points along roof edges and in patches inside roofs away from any crown, and `nir` takes them where crowns overhang the roof.
