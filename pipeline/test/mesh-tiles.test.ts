@@ -632,10 +632,10 @@ describe('writeMeshTiles on the mini fixture', () => {
       result.counts['mesh_tiles.triangles_no_ground']
     );
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
-    // keeps; the mini mesher leaves two slivers in bpier, the cut two in b06's no-lot ring and
-    // the front strip's union six in b02, where the strip's face meets the fit's wall
+    // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
+    // b02, where the strip's face meets the fit's wall (the cut's faces merged, b06 has none)
     expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(0);
-    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(10);
+    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(5);
     expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past
     expect(result.counts['mesh_tiles.max_overhang']).toBeGreaterThanOrEqual(0);
