@@ -196,13 +196,15 @@ def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
   covered samples, or of all when none is, and never less than sea_m: USGS has the water's own
   height under those the survey missed.
 
-  Land below sea_m that reaches the sea through other such land, as a beach at low tide does, is
-  raised to it. A hollow with higher land round it stays as measured."""
+  Land below sea_m that reaches the sea, a pier or a lake at sea_m through other such land, as a
+  beach at low tide does, is raised to it. A hollow with higher land round it stays as measured."""
   z = z.copy()
   sea = ~land & ~piers
+  shores = sea | piers  # what low land is raised beside
   for window, lake, around in _groups(lakes):
     if (sea[window] & (lake | around)).any():
       z[window][lake] = sea_m
+      shores[window] |= lake
       continue
     shore = z[window][around if around.any() else lake]
     shore = shore[np.isfinite(shore)]
@@ -216,7 +218,7 @@ def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
       z[window][pier] = max(level, sea_m)
   z[sea] = sea_m
   low, _ = ndimage.label(land & (z < sea_m), EIGHT)
-  beside = np.unique(low[ndimage.binary_dilation(sea, EIGHT)])
+  beside = np.unique(low[ndimage.binary_dilation(shores, EIGHT)])
   z[np.isin(low, beside[beside > 0])] = sea_m
   return z
 

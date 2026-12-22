@@ -125,14 +125,14 @@ EVERYWHERE = [box(-3000, -3000, 3000, 3000)]
 class Scene:
   """What a run of the command wrote."""
 
-  def __init__(self, folder, grid, tiles, points, usgs, masks, jobs=1):
+  def __init__(self, folder, grid, tiles, points, usgs, masks, jobs=1, **usgs_extent):
     x0, y0, width, height = grid
     (folder / 'masks.json').write_text(json.dumps(masks))
     self.out = folder / f'out-{jobs}'
     request = {
       'grid': {'x0': x0, 'y0': y0, 'width': width, 'height': height},
       'tiles': tiles,
-      'usgs': write_usgs(folder / 'usgs.tif', usgs),
+      'usgs': write_usgs(folder / 'usgs.tif', usgs, **usgs_extent),
       'masks': str(folder / 'masks.json'),
       'ept': {'url': 'unused', 'cache': 'unused'},
       'jobs': jobs,
@@ -367,6 +367,22 @@ def test_the_shore_is_never_under_the_sea():
   assert np.array_equal(got[kept], before[kept])
 
 
+def test_low_land_behind_a_pier_or_a_creek_is_never_under_the_sea():
+  z, land, piers, lakes, covered = water_scene()
+  piers[17:20, 3:12], z[17:20, 3:12] = True, 2.3  # between the low land and the sea
+  z[12:17, 5:9] = -0.8
+  lakes[5:20, 20:23] = True  # a creek, with a low bank away from the sea
+  z[7:10, 23:26] = -0.5
+  z[7:10, 32:35] = -0.5  # a hollow by neither
+  lakes[4:6, 32:35] = True  # and one beside a lake lower than the sea
+  z[4:6, 32:35] = z[3, 31:36] = -0.6
+  got = flatten_water(z, land, piers, lakes, 1.0, 0.1, covered)
+  assert np.all(got[12:17, 5:9] == 1.0)
+  assert np.all(got[17:20, 3:12] == 2.3)
+  assert np.all(got[7:10, 23:26] == 1.0)
+  assert np.all(got[7:10, 32:35] == -0.5) and np.all(got[4:6, 32:35] == -0.6)
+
+
 def test_water_with_no_height_gets_one():
   z, land, piers, lakes, covered = water_scene()
   lakes[5:15, 30:33] = True
@@ -462,6 +478,23 @@ def test_a_pier_does_not_lift_the_land_past_the_survey(tmp_path):
   s = Scene(tmp_path, grid, tiles, points, usgs, masks)
   assert np.abs(s.z[(s.y > 210) & (s.x < 240)] - 5).max() <= 0.1
   assert np.all(s.z[(s.x > 262) & (s.x < 288)] == 3.8)
+
+
+def test_a_grid_past_the_tiles_and_the_usgs_file_is_refused(tmp_path):
+  grid = grid_over(-200, 100, 200, 300)
+  usgs_west = ring([(-100, 100), (-100, 300)])[0][0]
+  lng, lat = lnglat(grid[0] + 0.5, grid[1] + 0.5)
+  with pytest.raises(ValueError, match=f'no height, the first at {lng:.5f}, {lat:.5f}'):
+    Scene(
+      tmp_path,
+      grid,
+      [write_sfhl(tmp_path / 'a.sfhl', TX, TY, np.full((500, 500), 5.0))],
+      lattice(0, 100, 200, 300, 3, 5),
+      lambda lng, lat: 10,
+      mask_tiles(grid, land=[EVERYWHERE]),
+      west=usgs_west,
+    )
+  assert not (tmp_path / 'out-1').exists()
 
 
 def street(x):
