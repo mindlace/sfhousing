@@ -679,7 +679,7 @@ it('hands the map the stored ground', () =&gt; {
 it('gives a stalled look of that building the same ground', …);</code></pre></li>
       <li id="t12-s2"><input type="checkbox"> Run them. Expect failures. Implement. <code>GeneratedBuilding</code> is hashed code, so the feed fills <code>partGroundM</code> after packing, where it already sets <code>partWindow</code>, by slot and by the part's place in its slot.</li>
       <li id="t12-s3"><input type="checkbox"> Run them. Expect pass. Regenerate the hand-built file with <code>npx tsx scripts/history-page/cli.ts fixture</code>. Commit <code>feat(history): copied buildings carry their stored ground</code>.</li>
-      <li id="t12-s4"><input type="checkbox"> Build the real file on step 1's dataset: <code>npx tsx scripts/history-page/cli.ts build --dataset pipeline/out/&lt;v&gt;</code>, load it with <code>npm run data:history -- &lt;dir&gt;</code>, and print the upload plan with <code>cli.ts upload &lt;out&gt;/&lt;key&gt;</code>, which sends nothing. Hand the key to the controller (<a href="#sec-open">Open questions</a>, 1).</li>
+      <li id="t12-s4"><input type="checkbox"> Build the real file on step 1's published dataset: <code>npx tsx scripts/history-page/cli.ts build --version &lt;v&gt; --out &lt;dir&gt;</code>, and load it with <code>npm run data:history -- &lt;dir&gt;</code>. It is uploaded in Task 14, after the checks of Task 13 have seen it.</li>
     </ul>
   </section>
 
@@ -738,14 +738,14 @@ test('painting on the slope changes the room', …); // a stroke whose screen po
       <li id="t14-s2"><input type="checkbox"> On a quiet machine (<code>uptime</code>, load under 3), with the port free, run <code>npm run bench:map</code>, then <code>SFH_BENCH_DATASET=&lt;v&gt; npm run bench:map</code>, here, not by the owner. Bars: pan and mesh cases p95 at most 33.3 ms; timeline and simulation pan p95 at most 16.7 ms; mesh parity 6%. Also record: the first building's time against <code>origin/main</code>'s, the hand-over step's longest time, and the page's and worker's memory with the grid decoded. If the machine is not quiet, wait. A missed bar is fixed or reported, never waived.</li>
       <li id="t14-s3"><input type="checkbox"> Update the docs. <code>mesh-lots.md</code>: the vertex bytes, the lift, the nudge, the pick's depth, culling, where step 3's decks go in the draw order. <code>map-interfaces.md</code>: <code>SimMapHandle.ground</code> and <code>groundAtPixel</code>, looks, bars, lids, steady zoom. <code>map-perf.md</code>: the results. <code>history-page.md</code>: <code>ground</code> on a part. <code>testing.md</code>: <code>ground-check.bench</code>. Commit <code>docs(map): the map on the ground</code>.</li>
       <li id="t14-s4"><input type="checkbox"> Check the simulation is untouched: <code>npm run pipeline -- version</code> prints <code>origin/main</code>'s version, and <code>git diff --stat origin/main -- src/lib/sim src/lib/generator src/lib/data pipeline</code> prints nothing.</li>
-      <li id="t14-s5"><input type="checkbox"> Run <code>npm run signoff</code>, then open the PR, merge, and remove the worktree. The PR says that overpasses are squashed on staging until step 3, that production waits for all three steps, and that the owner's tries on an M2 Air and a phone come before the production release.</li>
+      <li id="t14-s5"><input type="checkbox"> Publish the history file (<code>docs/dev/history-page.md</code>, "Publishing a new file"): rebuild it if anything it is made from changed since Task 12, read the plan <code>npx tsx scripts/history-page/cli.ts upload &lt;dir&gt;/&lt;key&gt;</code> prints, run it again with <code>--really-upload</code>, and set <code>PUBLISHED</code> in <code>src/lib/history/published.ts</code>. Open <code>/history</code> locally on that key and look. Commit <code>feat(history): the page's file on the ground dataset</code>.</li>
+      <li id="t14-s6"><input type="checkbox"> Run <code>npm run signoff</code>, then open the PR, merge, and remove the worktree. The PR says that overpasses are squashed on staging until step 3, that production waits for all three steps, and that the owner's tries on an M2 Air and a phone come before the production release.</li>
     </ul>
   </section>
 
   <section id="sec-open">
-    <h2>Open questions</h2>
+    <h2>Known costs</h2>
     <ol>
-      <li><strong>Who uploads the new history file?</strong> <code>/history</code> draws on the dataset its file was built from, today's flat <code>2026-12-04-fd00b53d</code>, so it stays flat until the file is rebuilt and <code>PUBLISHED</code> moves. <code>CLAUDE.md</code> calls <code>--really-upload</code> the owner's step. Recommendation: the owner agrees to the printed plan once, then the agent uploads and moves <code>PUBLISHED</code> in this branch. If not, everything else can merge, and the history page follows.</li>
       <li><strong>Memory on phones.</strong> The decoded grid is 42 MB (4,608 by 4,608 samples) and is held twice, in the page and in the mesh worker. Recommendation: accept it, measure in Task 14, and have the owner's phone try settle it. If it is too much, the page can keep every second sample and lose some accuracy on steep ground.</li>
     </ol>
   </section>

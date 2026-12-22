@@ -863,7 +863,15 @@ it('V44 fails on each row of its table', () => { … });   // one case a row, na
       <li id="t11-s6"><input type="checkbox"> Prove the archive: with <code>SFH_CACHE_DIR</code> set
         to an empty scratch directory, <code>npm run pipeline -- fetch --restore</code> brings back
         <code>usgs-3dep-13</code> and <code>ground-surface</code> with matching hashes.</li>
-      <li id="t11-s7"><input type="checkbox"> <code>npm run signoff</code>. If it merges a newer
+      <li id="t11-s7"><input type="checkbox"> Bring the history page onto this dataset
+        (<code>docs/dev/history-page.md</code>, "Publishing a new file"):
+        <code>npx tsx scripts/history-page/cli.ts build --version &lt;v&gt; --out &lt;dir&gt;</code>,
+        read its <code>report.md</code> beside the current file's and explain any change in counts,
+        read the plan <code>cli.ts upload &lt;dir&gt;/&lt;key&gt;</code> prints, run it again with
+        <code>--really-upload</code>, and set <code>PUBLISHED</code> in
+        <code>src/lib/history/published.ts</code>. Look at <code>/history</code> locally on that
+        key. Commit: <code>feat(history): the page's file on the ground dataset</code>.</li>
+      <li id="t11-s8"><input type="checkbox"> <code>npm run signoff</code>. If it merges a newer
         <code>main</code> and the dataset step fails, go back to the build. Then open the pull
         request, squash-merge and remove the worktree. Production waits for all three
         steps.</li>
@@ -871,10 +879,9 @@ it('V44 fails on each row of its table', () => { … });   // one case a row, na
   </section>
 
   <section id="sec-open-questions">
-    <h2>Open questions</h2>
-    <aside data-kind="question"><strong>Bridges with no deck points</strong> Bumps may stay in the
+    <h2>What this step leaves</h2>
+    <aside data-kind="note"><strong>Bridges with no deck points</strong> Bumps may stay in the
       ground under about a third of footbridges and some street and rail bridges until step 3 knows
-      where they are. Recommendation: accept that here, and let step 3 pass its bridge lines to the
-      same fill.</aside>
+      where they are. Step 3 passes its bridge lines to the same fill.</aside>
   </section>
 </article>
