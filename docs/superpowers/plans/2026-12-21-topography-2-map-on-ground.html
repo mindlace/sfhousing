@@ -17,7 +17,7 @@
       <dt>Spec</dt>
       <dd><a href="../specs/2026-12-21-topography-design.html">docs/superpowers/specs/2026-12-21-topography-design.html</a>, sections "The map on the ground" and "How we know it works". Read it first. Read <code>docs/dev/mesh-lots.md</code> before Tasks 3 to 9 and <code>docs/dev/map-interfaces.md</code> before Tasks 6, 8, 10 and 11.</dd>
       <dt>From step 1, already merged</dt>
-      <dd><code>src/lib/data/ground-codec.ts</code>: <code>GroundGrid { x0, y0, width, height, dm: Int16Array }</code> (centres of z15 256 px pixels, decimetres), <code>decodeGround(bytes)</code>, <code>groundAt(g, lng, lat)</code>, <code>groundUnder(g, rings): { medianM, minM }</code>. Manifest <code>terrain?</code> and <code>ground?</code>. The file at <code>ground</code> is the codec's bytes, raw-deflated: read it with <code>decodeGround(await inflateRawBody(body))</code> (<code>src/lib/data/column-file.ts</code>). <code>groundM</code> and <code>groundMinM</code> are on <code>buildings.pmtiles</code> features at z12 to z15 and on mesh tile pieces. In the full dataset no piece lacks them; in the fixture, buildings with no LiDAR do. The fixture dataset has real slopes.</dd>
+      <dd><code>src/lib/data/ground-codec.ts</code>: <code>GroundGrid { x0, y0, width, height, dm: Int16Array }</code> (centres of z15 256 px pixels, decimetres), <code>decodeGround(bytes)</code>, <code>groundAt(g, lng, lat)</code>, <code>groundUnder(g, rings): { medianM, minM }</code>. Manifest <code>terrain?</code> and <code>ground?</code>. The file at <code>ground</code> is the codec's bytes, raw-deflated: read it with <code>decodeGround(await inflateRawBody(body))</code> (<code>src/lib/data/column-file.ts</code>). <code>groundM</code> and <code>groundMinM</code> are on <code>buildings.pmtiles</code> features at z14 and z15 only, and on mesh tile pieces. In the full dataset no piece lacks them; in the fixture, buildings with no LiDAR do. The fixture dataset has real slopes.</dd>
     </dl>
   </section>
 
@@ -302,6 +302,7 @@ it('stands a tile piece on its stored ground and its feet 10 m under the lowest'
 it('does the same for a buildings tile', …); // same assertions through meshFeatures
 it('stands a piece with no stored ground on the ground under its footprint', …);
 // groundM null on hillGrid(() =&gt; 78): standM 78 above, 68 at the feet; the same through meshFeatures
+it('stands every feature of a real z12 buildings tile, which has no ground values, on groundUnder its footprint', …); // with a building in parts and one cut by a tile edge
 it('leaves bytes 8 to 10 zero with no ground url', …);
 it('meshes no tile before the ground is in, and sends the page one copy', …);
 it('still meshes when the ground fails', …); // one groundFailed, then the tile, bits zero

@@ -1,6 +1,6 @@
 # The ground surface
 
-One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, which MapLibre draws the ground from, and `ground.bin`, which the page reads heights from. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
+One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, elevation tiles for MapLibre, and `ground.bin`, the grid itself. No page reads either file yet: the map on the ground, step 2 of the topography work, will. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
 
 The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 5231, 12658, so 4,608 by 4,608 samples, each about 3.8 m across. Heights are decimetres, NAVD88.
 
@@ -32,7 +32,7 @@ At -122.3624, 37.7311 and -122.3632, 37.7317 (two piers at Hunters Point) and at
 | `rimCells`     | 2     | The width, in 1 m cells, of the measured ground round a deck that the fill is drawn from                                                                                        |
 | `lowShare`     | 0.1   | With less of the rim than this below the abutment, or under 3 cells, the deck lies on the ground and is left alone. Otherwise a deck with one low corner has a pit dug under it |
 | `scanDepth`    | 7     | The deepest point cloud level read to find decks and the survey's edge                                                                                                          |
-| `surveyGapM`   | 60    | Closes the gaps of all but the largest buildings. 200 would reach the shed above, and 3,400 samples more                                                                        |
+| `surveyGapM`   | 60    | Closes the gaps of all but the largest buildings. 200 would also reach the shed, but adds 2,127 samples elsewhere                                                               |
 | `blendM`       | 100   | The city is 0.4 m under to 1.3 m over USGS along Daly City (10th to 90th percentile)                                                                                            |
 | `seaM`         | 1     | The sea and the bay, flat at about their mean level                                                                                                                             |
 | `lakeRimShare` | 0.1   | Banks rise within one sample, so a median reads high. Gives Lake Merced 5.7 m                                                                                                   |
@@ -74,7 +74,7 @@ groundUnder(grid, rings); // { medianM, minM } of the samples in a footprint
 
 Both are optional manifest entries, `terrain` and `ground`, present when the lock has the artifact.
 
-**Buildings.** Features of `buildings.pmtiles` carry `groundM` and `groundMinM` from zoom 14 only. At 12 and 13 the two values made each feature 27% larger. Tiles there are at tippecanoe's size limit, so it dropped 19.0% of the parcels at zoom 12 and 22.3% at 13. The page has the whole grid, so there it reads `groundUnder` the footprint.
+**Buildings.** Features of `buildings.pmtiles` carry `groundM` and `groundMinM` from zoom 14 only. With them at 12 and 13 too, the larger features (27% at zoom 12) made tippecanoe drop more small buildings in nearly every tile, small tiles included: 19.0% of the parcels at zoom 12 and 22.3% at 13. Step 2 will have the whole grid in the page, and will read `groundUnder` the footprint there.
 
 ## The command
 
@@ -108,7 +108,7 @@ The probes are in `pipeline/ground-probes.ts`; a warning names each that is off.
 | Pier 30-32                          | 3.80             | 3.8 ± 0.5            |
 | Geary under Fillmore, off its grade | 0.20, 0.22, 0.21 | 0.5 on each of three |
 
-**The building comparison** is each building's stored ground less the grid's median under its footprint: 162,732 buildings, median 0.05 m by size, 90% within 0.26, 99% within 0.79, the largest 3.66. V44 quotes how many are over 1 m, 794, and does not judge it. 783 of them are no fault in the surface: they stand on slopes, and their stored ground was read at the footprint moved by its LiDAR shift (1.4 m, median). The other 11 are on or beside piers, where the pier's level or the flat sea applies.
+**The building comparison** is each building's stored ground less the grid's median under its footprint: 162,732 buildings, median 0.05 m by size, 90% within 0.26, 99% within 0.79, the largest 3.66. V44 quotes how many are over 1 m, 794, and does not judge it. 783 of them are over 1 m off the LiDAR tiles' own ground too, so the surface's rules did not cause them. The LiDAR shift explains most: they stand on slopes, and their stored ground was read at the footprint moved by that shift (1.4 m, median). Read there, 759 of the first run's 795 agree within 0.25 m. The other 11 are on or beside piers, where the pier's level or the flat sea applies.
 
 About 20 houseboats on Mission Creek stand at 1.0, the water's level, where about 0 is stored.
 
