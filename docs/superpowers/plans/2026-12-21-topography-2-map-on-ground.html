@@ -727,7 +727,7 @@ test('screenshots', …); // five places x five zooms x light and dark, /, /sim,
     <h3>Steps</h3>
     <ul>
       <li id="t14-s1"><input type="checkbox"> Add the end-to-end tests to <code>e2e/map.spec.ts</code> and <code>e2e/brush.spec.ts</code>, on the fixture.
-        <pre><code data-lang="ts">test('the map stands on the fixture’s hill', …); // drawnGround at the hill &gt; 20; parcel 3512014 (b14, on the 1:10 ramp at 29.6 m) picks
+        <pre><code data-lang="ts">test('the map stands on the fixture’s hill', …); // drawnGround at the hill &gt; 60 (23 m without it); parcel 3512014 (b14, on the 1:10 ramp at 29.6 m) picks
 test('a missing ground file draws the flat map and warns once', async ({ page }) =&gt; {
   await page.route('**/ground.bin', (r) =&gt; r.fulfill({ status: 404 }));
   await page.goto('/'); await meshSettled(page);
