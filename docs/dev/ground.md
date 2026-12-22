@@ -1,0 +1,120 @@
+# The ground surface
+
+One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, which MapLibre draws the ground from, and `ground.bin`, which the page reads heights from. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
+
+The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 5231, 12658, so 4,608 by 4,608 samples, each about 3.8 m across. Heights are decimetres, NAVD88.
+
+## What it is made of, in order
+
+`pipeline/lidar-raster/sfh_ground/compose.py` takes the city's LiDAR tiles (`usgs-lidar-sf`, 1 m ground cells), the point cloud they came from, the USGS 1/3 arc-second elevation (`usgs-3dep-13`) and the land, piers and lakes of the basemap (`pipeline/lib/ground/masks.ts`).
+
+1. **Deck fill.** The ground cells under bridge decks are filled again (below).
+2. **City samples.** Each sample is the mean of 16 reads of the 1 m cells.
+3. **USGS samples.** One read a sample, for everything the survey does not cover.
+4. **Cover.** The survey covers a sample when a ground point falls in it, or when it lies in a gap up to `surveyGapM` wide or in an enclosed hole. The LiDAR tiles are not enough to tell: they carry their edge values out into the sea and Daly City as false flats.
+5. **Blend.** Covered land is the city's height, unchanged. Past it is USGS, plus the city's offset from USGS at the nearest covered sample, fading to nothing over `blendM`.
+6. **Behind piers.** Land whose gap closes only when the drawn piers count as survey takes the city's height, where USGS has it below `seaM` and the city has it at or above. This is for sheds: a roof leaves no ground points, and a gap open to the bay is no enclosed hole. The case is -122.36988, 37.74036, 24,573 m², which stood at 1.0 m and now stands at 2.3.
+7. **Water.** A lake takes the `lakeRimShare` quantile of the ground touching it, or `seaM` where it touches the sea. A pier takes the median of its measured surface, at least `seaM`. All that is not land takes `seaM`, and so does low land joined to it, as a beach is at low tide. A hollow with higher land round it stays as measured.
+8. **Slits.** An enclosed group of up to 8 samples of sea is a gap between a pier's outline and the land's, and takes the median height round it (`SLIT_SAMPLES`, `surface.py`). The largest slit had 5 samples; the smallest real dock has 34.
+
+### Open water that the basemap draws as land
+
+At -122.3624, 37.7311 and -122.3632, 37.7317 (two piers at Hunters Point) and at -122.3579, 37.7293 (past a wharf's end) the basemap has land and aerial photos show water. They stay at sea level: USGS has the water there, no survey point covers them, and no pier closes the gap. The LiDAR tiles invent ground at 3 to 4 m there, so step 6 without its pier condition would raise them. It would also stand single samples of the Marin beach at 11 and 15.9 m.
+
+## The numbers
+
+`GROUND` in `pipeline/ground-config.ts`; its hash is in the artifact.
+
+| Number         | Value | Why                                                                                                                                                                             |
+| -------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `abutmentM`    | 2     | Ground less than this below the deck is its abutment. Filling from it made a ridge under Geary at Fillmore, 3.4 m off the grade; without it, 0.23 m                             |
+| `shadowM`      | 4     | A deck shades a strip 2 to 3 m wide beside it that has no ground points either                                                                                                  |
+| `rimCells`     | 2     | The width, in 1 m cells, of the measured ground round a deck that the fill is drawn from                                                                                        |
+| `lowShare`     | 0.1   | With less of the rim than this below the abutment, or under 3 cells, the deck lies on the ground and is left alone. Otherwise a deck with one low corner has a pit dug under it |
+| `scanDepth`    | 7     | The deepest point cloud level read to find decks and the survey's edge                                                                                                          |
+| `surveyGapM`   | 60    | Closes the gaps of all but the largest buildings. 200 would reach the shed above, and 3,400 samples more                                                                        |
+| `blendM`       | 100   | The city is 0.4 m under to 1.3 m over USGS along Daly City (10th to 90th percentile)                                                                                            |
+| `seaM`         | 1     | The sea and the bay, flat at about their mean level                                                                                                                             |
+| `lakeRimShare` | 0.1   | Banks rise within one sample, so a median reads high. Gives Lake Merced 5.7 m                                                                                                   |
+
+## The deck fill
+
+The LiDAR tiles fill unmeasured ground from every point round it. Under an overpass that takes in the abutments, so the street beneath rises towards the deck. `refill.py` takes a deck to be a group of class 17 cells and the unmeasured cells within `shadowM`, finds the measured cells round it, drops the abutments, and fills between the low ones at a straight grade. Cells past them whose nearest neighbour is abutment keep the old fill. Measured cells never change. A deck across tile edges is filled in one window.
+
+`refills.json` has a record a deck, the largest change first: `lngLat`, `cells`, `changeM`, `rule` (`grade` or `as-measured`), `lowRim` and `rim`. The live run finds 124 decks, grades 110 and refills 824,036 cells.
+
+What it misses:
+
+- **Bridges with no deck points.** By length, about 18% of street, 32% of foot and cycle and 40% of rail bridges. The ground under them keeps the tiles' fill, which can have bumps.
+- **101 over a street at -122.3955, 37.7109.** The unmeasured strip is wider than `shadowM`, so the fill sees only the embankment: a 3 m notch at 18 m where the street is at 8, and about 58 cells at its ends raised, by 5.7 m at most. `shadowM` 6, 8 and 10 do not mend it.
+- **Two levels.** Where decks cross, only the higher is seen, so an abutment of the lower can pass as low ground.
+
+**Bridge lines (step 3 of the topography work).** `refill` takes the deck cells as an argument. Step 3 can add cells along its bridge lines to those of class 17 in `fill_under_decks`, and run `ground` again. That needs a deck height a cell, since the abutment rule compares with it.
+
+## The files
+
+**`ground.bin`** is the codec's bytes (`src/lib/data/ground-codec.ts`), raw-deflated:
+
+| Bytes            | Content                                                             |
+| ---------------- | ------------------------------------------------------------------- |
+| 0 to 3           | `SFHG`                                                              |
+| 4 to 23          | u32 little endian: version (1), `x0`, `y0`, `width`, `height`       |
+| `width × height` | the low byte of each sample's value, row by row from the north-west |
+| `width × height` | the high byte of each                                               |
+
+`x0`, `y0` is the north-west sample's pixel in the zoom 15 world of 2^23 pixels; a sample is its pixel's centre. A value is the zigzag of the sample less its prediction (west + north - north-west), modulo 2^16.
+
+```ts
+const grid = decodeGround(await inflateRawBody(body)); // src/lib/data/column-file.ts
+groundAt(grid, lng, lat); // metres, bilinear
+groundUnder(grid, rings); // { medianM, minM } of the samples in a footprint
+```
+
+**`terrain.pmtiles`** is the same heights as Terrarium tiles in lossless WebP, zoom 10 to 15, 466 tiles (`pipeline/lib/ground/terrain.ts`). Zoom 15 is the grid exactly; each zoom out is a mean of 2 by 2.
+
+Both are optional manifest entries, `terrain` and `ground`, present when the lock has the artifact.
+
+**Buildings.** Features of `buildings.pmtiles` carry `groundM` and `groundMinM` from zoom 14 only. At 12 and 13 the two values made each feature 27% larger. Tiles there are at tippecanoe's size limit, so it dropped 19.0% of the parcels at zoom 12 and 22.3% at 13. The page has the whole grid, so there it reads `groundUnder` the footprint.
+
+## The command
+
+`npm run pipeline -- ground [--force] [--jobs <n>] [--fixture]`. It needs uv, the three sources locked and in the raw cache, and the network for points not yet in `ept/`. `--jobs` is the number of processes, 12 unless given; the bytes do not depend on it. `--fixture` locks the mini fixture's ground from `pipeline/test/fixtures/mini/ground.bin` and runs no Python.
+
+**The artifact** is the lock entry `ground-surface`: `ground.bin`, `refills.json` and `inputs.json`. Its `upstreamVersion` (`ground/1 code=<12> config=<12> protomaps-basemap=<12> usgs-3dep-13=<12> usgs-lidar-sf=<12>`) has a hash prefix of each input. `code` covers `GROUND_CODE_PATHS` (`pipeline/lib/version.ts`), uncommitted changes included, so commit a change to those files before the run. The terrain tiles and the probes are outside it.
+
+**The gate.** `build` stops when the basemap or the USGS file in the lock is not the one recorded. Another LiDAR lock, code or config only warns, on live builds. Each names `ground`.
+
+**Reuse.** An earlier run with the same code, config and inputs is restored from `ground-index/<key>.json` in the shared cache (`ground: reused <key>`). `--force` runs in full.
+
+**Time and size** (M5 Pro, 12 processes, points cached): 157 s, 6.0 GB at the peak over all processes. `ground.bin` is 4,216,102 B and `terrain.pmtiles` 7,821,904 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m.
+
+## V44
+
+`checkV44` (`pipeline/steps/check.ts`) holds:
+
+- the lowest ground to -15 m or more and the highest to 420 m or less;
+- every zoom 15 sample of `terrain.pmtiles`, read back, to `ground.bin`'s;
+- the median difference from the buildings' stored ground to 0.1 m;
+- on a live build: 466 terrain tiles, the corners of `BBOX` on the grid, some buildings compared, and no probe off.
+
+The probes are in `pipeline/ground-probes.ts`; a warning names each that is off.
+
+| Probe                               | Live grid        | Held to              |
+| ----------------------------------- | ---------------- | -------------------- |
+| Ocean, bay                          | 1.00             | 1, exactly           |
+| Lake Merced                         | 5.70             | 5.7 ± 0.5            |
+| Twin Peaks                          | 280.48           | 281 ± 2              |
+| Mount Davidson                      | 284.09           | 283 ± 2              |
+| Pier 30-32                          | 3.80             | 3.8 ± 0.5            |
+| Geary under Fillmore, off its grade | 0.20, 0.22, 0.21 | 0.5 on each of three |
+
+**The building comparison** is each building's stored ground less the grid's median under its footprint: 162,732 buildings, median 0.05 m by size, 90% within 0.26, 99% within 0.79, the largest 3.66. V44 quotes how many are over 1 m, 794, and does not judge it. 783 of them are no fault in the surface: they stand on slopes, and their stored ground was read at the footprint moved by its LiDAR shift (1.4 m, median). The other 11 are on or beside piers, where the pier's level or the flat sea applies.
+
+About 20 houseboats on Mission Creek stand at 1.0, the water's level, where about 0 is stored.
+
+## After a change
+
+- A LiDAR, basemap or USGS change, or one to `GROUND` or `GROUND_CODE_PATHS`: run `ground`, commit the lock, then `build`. For code or `GROUND`, also `ground --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
+- Compare the new grid with the old one. List each connected place that changed, and look at the large ones on an aerial photo: the basemap and the LiDAR tiles are both wrong in places along the shore.
+- `npx tsx scripts/scenario-diff.ts <datasetDir> --against <version>` shows that the simulation's files did not move.
+- `npx tsx scripts/low-zoom-gate.ts --before <pmtiles> --after <pmtiles>` shows that zooms 12 and 13 lost no buildings.
