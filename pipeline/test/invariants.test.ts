@@ -1,5 +1,13 @@
 // Each invariant fails on a mutated fixture.
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  readdirSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
@@ -37,6 +45,7 @@ import {
   checkV30,
   checkV37,
   checkV43,
+  checkV44,
   maxOf,
   type CheckExtras,
   type InvariantResult
@@ -1447,5 +1456,95 @@ describe('V43 solids and mesh tiles', () => {
         'fallback 5 (open 4, over the cap 2), ' +
         'collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
     });
+  });
+});
+
+describe('V44 ground', () => {
+  /** A live build's counts. */
+  const passing: Record<string, number> = {
+    'ground.tiles': 466,
+    'ground.bytes': 4000000,
+    'ground.terrain_bytes': 6300000,
+    'ground.min_m': -2.1,
+    'ground.max_m': 283.4,
+    'ground.uncovered': 0,
+    'ground.terrain_differs': 0,
+    'ground.buildings.compared': 150000,
+    'ground.buildings.median_diff_m': 0.03,
+    'ground.buildings.over_1m': 900,
+    'ground.probes_off': 0
+  };
+  const SUMMARY =
+    'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+    'buildings 150000, median difference 0.03 m, over 1 m 900';
+  /** A fixture build's: no WebP size and nothing measured only live. */
+  const fixtureCounts: Record<string, number> = {
+    'ground.tiles': 18,
+    'ground.bytes': 3303,
+    'ground.min_m': 1,
+    'ground.max_m': 90,
+    'ground.terrain_differs': 0,
+    'ground.buildings.compared': 11,
+    'ground.buildings.median_diff_m': 0,
+    'ground.buildings.over_1m': 0
+  };
+
+  it('V44 is OK without the artifact and with tiles skipped', async () => {
+    expect(checkV44({}, false)).toEqual({ id: 'V44', ok: true, detail: 'no ground artifact' });
+    const skipped = { id: 'V44', ok: true, detail: 'ground skipped' };
+    expect(checkV44({ 'ground.skipped': 1 }, true)).toEqual(skipped);
+    // the invariants fixture is built with --skip-tiles and has the artifact
+    expect(await result(base, 'V44')).toEqual(skipped);
+    const manifest = JSON.parse(readFileSync(join(base, 'manifest.json'), 'utf8')) as object;
+    expect(manifest).not.toHaveProperty('terrain');
+    expect(manifest).not.toHaveProperty('ground');
+    for (const f of ['terrain.pmtiles', 'ground.bin'])
+      expect(existsSync(join(base, f))).toBe(false);
+  });
+
+  it('V44 passes and quotes a live build and a fixture build', () => {
+    expect(checkV44(passing, false)).toEqual({ id: 'V44', ok: true, detail: SUMMARY });
+    expect(checkV44(fixtureCounts, false)).toEqual({
+      id: 'V44',
+      ok: true,
+      detail:
+        'tiles 18, ground.bin 3303 B; 1 to 90 m; ' +
+        'buildings 11, median difference 0 m, over 1 m 0'
+    });
+  });
+
+  it.each([
+    ['ground.tiles', 465, 'terrain tiles 465, not 466'],
+    ['ground.min_m', -15.1, 'lowest ground -15.1 m, under -15'],
+    ['ground.max_m', 420.1, 'highest ground 420.1 m, over 420'],
+    ['ground.uncovered', 1, 'corners of the map area off the grid 1'],
+    ['ground.terrain_differs', 3, 'terrain samples that differ from ground.bin 3'],
+    ['ground.buildings.median_diff_m', 0.101, 'median building difference 0.101 m, over 0.1'],
+    ['ground.buildings.median_diff_m', -0.101, 'median building difference -0.101 m, over 0.1'],
+    ['ground.probes_off', 2, 'ground probes off 2']
+  ])('V44 fails on each row of its table: %s %d', (key, value, problem) => {
+    const r = checkV44({ ...passing, [key]: value }, false);
+    expect(r.ok).toBe(false);
+    expect(r.detail.split('; ')[0]).toBe(problem);
+  });
+
+  it('V44 passes at each bound, and quotes buildings over 1 m', () => {
+    for (const [key, value] of [
+      ['ground.min_m', -15],
+      ['ground.max_m', 420],
+      ['ground.buildings.median_diff_m', 0.1],
+      ['ground.buildings.median_diff_m', -0.1],
+      ['ground.buildings.over_1m', 90000]
+    ] as const)
+      expect(checkV44({ ...passing, [key]: value }, false).ok, `${key} ${value}`).toBe(true);
+  });
+
+  it('V44 fails when the terrain was not read back and tiles were built', () => {
+    const { ['ground.terrain_differs']: _read, ...unread } = passing;
+    expect(checkV44(unread, false)).toMatchObject({
+      ok: false,
+      detail: `terrain tiles not read back; ${SUMMARY}`
+    });
+    expect(checkV44(unread, true).ok).toBe(true);
   });
 });

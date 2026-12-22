@@ -18,7 +18,12 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
-import { groundLockProblem, groundStaleWarnings } from '../lib/ground/artifact';
+import {
+  GROUND_ID,
+  groundFileOf,
+  groundLockProblem,
+  groundStaleWarnings
+} from '../lib/ground/artifact';
 import { boxesFilesOf, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import {
   SOLIDS_ID,
@@ -66,6 +71,7 @@ import { readFundingFile, readPermits, writeCalibration } from './calibration';
 import { carsStep } from './cars';
 import { checkDataset, type InvariantResult } from './check';
 import { readParcelRecords, writeChunks, writeNeighborhoods, type ChunkOut } from './chunks';
+import { GROUND_BIN, TERRAIN_PMTILES, writeGroundFiles } from './ground-files';
 import { readOptionsBin, writeOptions } from './options';
 import { buildManifest, writeManifest } from './manifest';
 import { writePolicy } from './policy';
@@ -179,7 +185,13 @@ const SCENARIO_FILES = ['parcels.bin', 'projects.json', 'calibration.json'];
 /** Spec §4.12: derivative databases of ODbL data are offered under ODbL-1.0 (share-alike). */
 const DERIVED_LICENSE = {
   derivedData: 'ODbL-1.0',
-  artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'mesh-tiles.pmtiles', 'parcels/*'],
+  artifacts: [
+    'basemap.pmtiles',
+    'buildings.pmtiles',
+    'ground-surface',
+    'mesh-tiles.pmtiles',
+    'parcels/*'
+  ],
   notice:
     'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'
 };
@@ -249,7 +261,7 @@ function chunkCounts(chunks: ChunkOut[]): Record<string, number> {
  * neighborhoods, transit, the car step (scenarios/fzp/cars.bin and car-zones.json, with Census
  * data), the calibration (scenarios/fzp/calibration.json; calibration-report.md into the derived
  * cache), the policy step (scenarios/fzp/policy.bin), the T14 quality report
- * (quality-report.md into the derived cache), tiles,
+ * (quality-report.md into the derived cache), tiles, the ground files (ground.bin, terrain.pmtiles),
  * basemap, fonts, manifest, invariants and report.json into `<outRoot>/<datasetVersion>/`.
  * Throws BuildError when a raw file does not match the lock.
  */
@@ -293,6 +305,12 @@ export async function build(
   if (!solidsFiles)
     report.warnings.push(
       `no ${SOLIDS_ID} artifact: ${MESH_TILES_PMTILES} not written (run npm run pipeline -- solids)`
+    );
+  const groundFile = groundFileOf(lock, opts.rawDir, byName);
+  if (!groundFile)
+    report.warnings.push(
+      `no ${GROUND_ID} artifact: ${TERRAIN_PMTILES} and ${GROUND_BIN} not written ` +
+        '(run npm run pipeline -- ground)'
     );
   // funding.json failures come before any step runs (finance-data spec 4.10); the calibration
   // step reads the same file again.
@@ -543,6 +561,19 @@ export async function build(
       meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 }, warnings: [] };
     }
     report.warnings.push(...meshTiles.warnings);
+    // The locked ground and the elevation tiles drawn from it, checked by V44. Without the
+    // ground-surface artifact, or without tiles, neither file nor manifest key is written.
+    const ground = opts.skipTiles
+      ? { written: false, counts: groundFile ? { 'ground.skipped': 1 } : {} }
+      : await report.time('ground', () =>
+          writeGroundFiles({
+            db,
+            groundFile,
+            outDir,
+            boxes: renderBoxes.written,
+            live: !fixtureMode
+          })
+        );
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
     await materialiseFonts(lock, opts.rawDir, byName, join(work, 'fonts'));
@@ -558,6 +589,7 @@ export async function build(
       chunks,
       overtureContrib,
       meshTiles: meshTiles.written,
+      ground: ground.written,
       transit: true,
       scenarios: SCENARIO_FILES.every((f) => existsSync(join(outDir, 'scenarios/fzp', f))),
       policy: existsSync(join(outDir, POLICY_BIN)),
@@ -580,6 +612,7 @@ export async function build(
       ...policy.counts,
       ...renderBoxes.counts,
       ...meshTiles.counts,
+      ...ground.counts,
       ...Object.fromEntries(overtureContrib.map((o) => [`overture.contrib.${o.dataset}`, o.n])),
       'units.total': totals.units,
       'parcels.height_max_m': totals.hmax,

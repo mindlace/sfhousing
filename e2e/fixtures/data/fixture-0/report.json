@@ -149,6 +149,14 @@
     "floor_area.rule2": 8,
     "floor_area.rule3": 3,
     "floor_area.rule4": 10,
+    "ground.buildings.compared": 11,
+    "ground.buildings.median_diff_m": 0,
+    "ground.buildings.over_1m": 0,
+    "ground.bytes": 3292,
+    "ground.max_m": 82.2,
+    "ground.min_m": 1,
+    "ground.terrain_differs": 0,
+    "ground.tiles": 18,
     "height.max_m": 60,
     "histories.droppedNoDates": 0,
     "histories.ppaLagDays": 75,
@@ -206,7 +214,7 @@
     "locationValue.neighborhoods": 3,
     "locationValue.no_area": 0,
     "locationValue.thin": 3,
-    "manifest.bytes": 9483,
+    "manifest.bytes": 9565,
     "mesh_tiles.max_overhang": 0,
     "mesh_tiles.over_cap": 0,
     "mesh_tiles.over_overhang": 0,
@@ -793,7 +801,7 @@
       "ok": true
     },
     {
-      "detail": "manifest 9483/64000 B; neighborhoods 709/150000 B",
+      "detail": "manifest 9565/64000 B; neighborhoods 709/150000 B",
       "id": "V11",
       "ok": true
     },
@@ -928,6 +936,11 @@
       "ok": true
     },
     {
+      "detail": "tiles 18, ground.bin 3292 B; 1 to 82.2 m; buildings 11, median difference 0 m, over 1 m 0",
+      "id": "V44",
+      "ok": true
+    },
+    {
       "detail": "3 zones, 69 households, 0 lots in no zone",
       "id": "V38",
       "ok": true
@@ -952,6 +965,7 @@
     "artifacts": [
       "basemap.pmtiles",
       "buildings.pmtiles",
+      "ground-surface",
       "mesh-tiles.pmtiles",
       "parcels/*"
     ],

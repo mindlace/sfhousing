@@ -71,6 +71,37 @@ describe('writePmtiles', () => {
     expect(readFileSync(f1).equals(readFileSync(f2))).toBe(true);
   });
 
+  it('is unchanged without a tile type or compression: unknown and gzip', () => {
+    const tiles = [tile(15, 5241, 12663, a), tile(14, 2620, 6331, b)];
+    writePmtiles(f1, tiles, opts);
+    writePmtiles(f2, tiles, {
+      ...opts,
+      tileType: TileType.Unknown,
+      tileCompression: Compression.Gzip
+    });
+    const bytes = readFileSync(f1);
+    expect(bytes.equals(readFileSync(f2))).toBe(true);
+    // header bytes 97 to 99: the directories' compression, the tiles', their type
+    expect([...bytes.subarray(97, 100)]).toEqual([2, 2, 0]);
+  });
+
+  it('names the tile type and compression it is given, in the header only', async () => {
+    const stored: PmtilesTile = { z: 15, x: 5241, y: 12663, data: a };
+    writePmtiles(f1, [stored], opts);
+    writePmtiles(f2, [stored], {
+      ...opts,
+      tileType: TileType.Webp,
+      tileCompression: Compression.None
+    });
+    const [plain, webp] = [readFileSync(f1), readFileSync(f2)];
+    expect([...webp.subarray(97, 100)]).toEqual([2, 1, 4]);
+    webp.set(plain.subarray(98, 100), 98);
+    expect(webp.equals(plain)).toBe(true);
+    writePmtiles(f2, [stored], { ...opts, tileCompression: Compression.None });
+    const read = await new PMTiles(new NodeFileSource(f2)).getZxy(15, 5241, 12663);
+    expect(new Uint8Array(read!.data)).toEqual(a);
+  });
+
   it('refuses a duplicate tile', () => {
     const t1 = tile(15, 5241, 12663, a);
     expect(() => writePmtiles(f1, [t1, t1], opts)).toThrow(/duplicate tile 15\/5241\/12663/);
