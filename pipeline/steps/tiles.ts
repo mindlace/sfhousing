@@ -18,10 +18,13 @@ interface ExportRow {
   geojson4326: string;
 }
 
-interface RenderExportRow extends ExportRow {
-  src: string;
+interface GroundRow extends ExportRow {
   ground_m: number | null;
   ground_min_m: number | null;
+}
+
+interface RenderExportRow extends GroundRow {
+  src: string;
 }
 
 /** The buildings layer's attributes and tippecanoe types (`-y`, `-T`), in argument order. */
@@ -31,12 +34,18 @@ const TODAY_FIELDS: [string, string][] = [
   ['baseM', 'float'],
   ['hs', 'int']
 ];
-/** The z14+ render boxes' extra attributes. */
+/** The split archive's extra attributes: `src` on the z14+ render boxes, the ground on every zoom. */
 const SPLIT_FIELDS: [string, string][] = [
   ['src', 'string'],
   ['groundM', 'float'],
   ['groundMinM', 'float']
 ];
+
+/** `groundM` and `groundMinM`, each left out when null or not selected. */
+function addGround(properties: Record<string, unknown>, r: Partial<GroundRow>): void {
+  if (r.ground_m != null) properties.groundM = r.ground_m;
+  if (r.ground_min_m != null) properties.groundMinM = r.ground_min_m;
+}
 
 /** tippecanoe's tile-too-big reports: `tile z/x/y size is N …` or `tile z/x/y has N features, …`. */
 const TILE_REPORT = /(?:^|\s)tile (\d+)\/\d+\/\d+ (?:size is \d+|has \d+ features)/;
@@ -73,11 +82,12 @@ export const SPLIT_MAX_TILE_BYTES = 1_000_000;
  *   boxes work (same input bytes and tippecanoe arguments).
  * - With `split`: two tippecanoe runs joined by tile-join. buildings.geojsonseq holds
  *   low_export at z12–13 (a parts building as its render boxes, every other building as
- *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties),
- *   tiled under MAX_TILE_BYTES as before; boxes.geojsonseq holds render_export at z14–15
- *   (`BOXES.splitZoom`), which adds `src`, `groundM` and `groundMinM` (each left out when null),
- *   tiled under `maxTileBytes` (default SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles the
- *   second run reported over its limit (it then drops their smallest features); 0 without split.
+ *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties plus
+ *   `groundM` and `groundMinM` to 0.1 m), tiled under MAX_TILE_BYTES as before;
+ *   boxes.geojsonseq holds render_export at z14–15 (`BOXES.splitZoom`), which adds `src`,
+ *   `groundM` and `groundMinM`. A null ground value is left out. Tiled under `maxTileBytes`
+ *   (default SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles the second run reported over its
+ *   limit (it then drops their smallest features); 0 without split.
  */
 export async function writeBuildingsTiles(
   db: Duck,
@@ -87,9 +97,10 @@ export async function writeBuildingsTiles(
   deps: { run: typeof run } = { run }
 ): Promise<{ dropsAtSplit: number }> {
   const split = opts.split ?? false;
-  const rows = await db.all<ExportRow>(
+  const rows = await db.all<ExportRow & Partial<GroundRow>>(
     split
-      ? 'SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM low_export ORDER BY parcel_id NULLS LAST, bid, k'
+      ? `SELECT parcel_id, height_m, base_m, hs, ground_m, ground_min_m, geojson4326
+         FROM low_export ORDER BY parcel_id NULLS LAST, bid, k`
       : 'SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM buildings_export ORDER BY parcel_id NULLS LAST, bid'
   );
   const lines = rows.map((r) => {
@@ -98,6 +109,7 @@ export async function writeBuildingsTiles(
     properties.heightM = r.height_m;
     properties.baseM = r.base_m;
     properties.hs = r.hs;
+    addGround(properties, r);
     const geometry = JSON.parse(r.geojson4326);
     return JSON.stringify(
       split
@@ -123,8 +135,7 @@ export async function writeBuildingsTiles(
       properties.baseM = r.base_m;
       properties.hs = r.hs;
       properties.src = r.src;
-      if (r.ground_m !== null) properties.groundM = r.ground_m;
-      if (r.ground_min_m !== null) properties.groundMinM = r.ground_min_m;
+      addGround(properties, r);
       boxLines.push(
         JSON.stringify({
           type: 'Feature',

@@ -107,7 +107,8 @@ const MAIN_ARGS = [
   'buildings.geojsonseq'
 ];
 const TODAY_FIELDS = ['parcelId', 'heightM', 'baseM', 'hs'];
-const SPLIT_FIELDS = [...TODAY_FIELDS, 'src', 'groundM', 'groundMinM'];
+const LOW_FIELDS = [...TODAY_FIELDS, 'groundM', 'groundMinM'];
+const SPLIT_FIELDS = [...LOW_FIELDS, 'src'];
 /** Label points of the mini lots the checks below look at. */
 const LOT: Record<string, [number, number]> = {
   '3512001': [-122.4194432, 37.7601351],
@@ -254,7 +255,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
       const fs = await tileFeatures(splitFile, z, LOT['3512014']);
       expect(fs.length, `z${z}`).toBeGreaterThan(0);
       for (const f of fs)
-        expect(Object.keys(f.props).filter((k) => !TODAY_FIELDS.includes(k))).toEqual([]);
+        expect(Object.keys(f.props).filter((k) => !LOW_FIELDS.includes(k))).toEqual([]);
       // b14's z13 features are a subset of its z15 boxes (F9: tippecanoe may merge or drop some).
       const b14 = pairs(fs, '3512014');
       expect(b14.length, `z${z}`).toBeGreaterThan(1);
@@ -265,19 +266,63 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
         new Set(fs.filter((f) => f.props.parcelId === id).map((f) => f.props.heightM));
       expect(heights('3512010'), `z${z}`).toEqual(new Set([18]));
       expect(heights('3512011'), `z${z}`).toEqual(new Set([18, 26]));
-      // Every other building (no part boxes) is as in the archive without the artifact.
+      // Every other building (no part boxes) is as in the archive without the artifact, plus its
+      // ground values.
       const rest = (fs: TileFeature[]) =>
         sortedFeatures(
-          fs.filter(
-            (f) =>
-              f.props.parcelId !== undefined && !partParcels.includes(f.props.parcelId as string)
-          )
+          fs
+            .filter(
+              (f) =>
+                f.props.parcelId !== undefined && !partParcels.includes(f.props.parcelId as string)
+            )
+            .map((f) => ({
+              ...f,
+              props: Object.fromEntries(
+                Object.entries(f.props).filter(([k]) => TODAY_FIELDS.includes(k))
+              )
+            }))
         );
       for (const at of Object.values(LOT)) {
         const r = rest(await tileFeatures(plainFile, z, at));
         expect(r.length, `z${z}`).toBeGreaterThan(0);
         expect(rest(await tileFeatures(splitFile, z, at)), `z${z}`).toEqual(r);
       }
+    }
+  });
+
+  it('z12-13 carry the ground values to 0.1 m, left out when null', async () => {
+    for (const z of [12, 13]) {
+      const of = async (id: string) =>
+        (await tileFeatures(splitFile, z, LOT[id]))
+          .filter((f) => f.props.parcelId === id)
+          .map((f) => f.props);
+      // b01 is drawn from buildings_export, b10 and b14 from their render boxes.
+      for (const [id, ground, min] of [
+        ['3512001', 20, 20],
+        ['3512010', 26, 26],
+        ['3512014', 29.6, 29.3]
+      ] as const) {
+        const props = await of(id);
+        expect(props.length, `z${z} ${id}`).toBeGreaterThan(0);
+        for (const p of props) {
+          // tighter than 0.01: the unrounded 29.59 of b14 does not pass.
+          expect(Math.abs((p.groundM as number) - ground), `z${z} ${id}`).toBeLessThan(0.001);
+          expect(Math.abs((p.groundMinM as number) - min), `z${z} ${id}`).toBeLessThan(0.001);
+        }
+      }
+      for (const at of Object.values(LOT)) {
+        for (const { props } of await tileFeatures(splitFile, z, at)) {
+          for (const v of [props.groundM, props.groundMinM]) {
+            if (v === undefined) continue;
+            const tenths = (v as number) * 10;
+            expect(Math.abs(tenths - Math.round(tenths)), `z${z} ${v}`).toBeLessThan(0.001);
+          }
+        }
+      }
+      // bbay has no ground: neither key.
+      const bbay = await of('3512015');
+      expect(bbay.length, `z${z}`).toBeGreaterThan(0);
+      for (const p of bbay) expect('groundM' in p || 'groundMinM' in p).toBe(false);
     }
   });
 
