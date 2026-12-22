@@ -81,6 +81,24 @@ function roundSquare({ x: x0, y: y0, size }: Square, x: number, y: number): numb
  * points along a square's side, and sheets share `splitEdge`'s along an edge.
  */
 export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number): Sheet {
+  const steps = drapeSheetSteps(g, rings, offsetM);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** Edges or squares between two yields of `drapeSheetSteps`: about 1 ms. */
+const SHEET_UNIT = 256;
+
+/** `drapeSheet` in short steps, for a polygon that may be the whole view. */
+export function* drapeSheetSteps(
+  g: GroundGrid,
+  rings: number[][][],
+  offsetM: number
+): Generator<void, Sheet, void> {
+  let worked = 0;
+  const isUnitDone = () => ++worked % SHEET_UNIT === 0;
   const squares = squaresOf(g);
   const positions: number[] = [];
   const points = { xs: [] as number[], ys: [] as number[] };
@@ -117,12 +135,12 @@ export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number):
   // per row of cells: where the rings cross its middle
   const rows = new Map<number, number[]>();
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  rings.forEach((given, r) => {
+  for (const [r, given] of rings.entries()) {
     const ring = given.filter(([lng, lat], i) => {
       const [beforeLng, beforeLat] = given[(i + given.length - 1) % given.length];
       return lng !== beforeLng || lat !== beforeLat;
     });
-    if (ring.length < 3) return;
+    if (ring.length < 3) continue;
     const corners = ring.map(([lng, lat]) => onRing(lng, lat, ...cornerSamples(g, lng, lat)));
     // the inside is on the left: outer rings run counter-clockwise, holes clockwise
     if (doubleArea(points, corners) > 0 !== (r === 0)) {
@@ -132,7 +150,7 @@ export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number):
     let run: number[] = [];
     let piece: Piece | null = null;
     let first: number[] = [];
-    corners.forEach((from, i) => {
+    for (const [i, from] of corners.entries()) {
       const next = (i + 1) % ring.length;
       const [ax, ay] = [points.xs[from], points.ys[from]];
       const [bx, by] = [points.xs[corners[next]], points.ys[corners[next]]];
@@ -155,10 +173,11 @@ export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number):
         piece = pieceAt(c.cellX, c.cellY);
         run = [v];
       }
-    });
-    if (piece) (piece as Piece).runs.push([...run, ...first]);
+      if (isUnitDone()) yield;
+    }
+    if (piece) piece.runs.push([...run, ...first]);
     else pieceAt(Math.floor(points.xs[run[0]]), Math.floor(points.ys[run[0]])).rings.push(run);
-  });
+  }
 
   const isCellInside = (x: number, y: number) =>
     (rows.get(y) ?? []).filter((at) => at < x + 0.5).length % 2 === 1;
@@ -233,8 +252,10 @@ export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number):
           : holes.filter(([v]) => isInside(points, outline, points.xs[v], points.ys[v]));
       triangulate(points, outline, own, indices);
     }
+    if (isUnitDone()) yield;
   }
   for (const square of squares.within(x0, y0, x1, y1)) {
+    if (isUnitDone()) yield;
     if (pieces.has(squares.keyAt(square.x, square.y)) || !isCellInside(square.x, square.y))
       continue;
     const outline = samplesRound(square).map((s) => sampleVertex(s.x, s.y));

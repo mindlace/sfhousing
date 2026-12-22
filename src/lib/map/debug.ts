@@ -3,6 +3,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ControllerSnapshot, GeneratedController } from './generated-controller';
 import type { TimelineController, TimelinePartLookup } from './timeline-controller';
+import type { MapGround } from './ground/map-ground';
 import type { TimelineLookups, TimelineSnapshot } from './timelapse/types';
 import type {
   BarMode,
@@ -257,6 +258,8 @@ export function installDebug(
     mesh: MeshLotsLayer | null;
     pendingGenerated: number;
     theme: Theme;
+    /** The map's; none is flat. */
+    ground?: MapGround | null;
   },
   timeline: TimelineHandleFns,
   partAt: (x: number, y: number) => TimelinePartLookup | null,
@@ -516,8 +519,9 @@ export function installDebug(
         import('./test/synthetic-limits')
       ]);
       const { city, lids } = makeSyntheticLimits(seed);
+      const { theme, ground = null } = get();
       timeline.setOverlayLayers([
-        heightLimitsLayer({ city, lids, mode: { kind: 'plain' }, theme: get().theme })
+        heightLimitsLayer({ city, lids, mode: { kind: 'plain' }, theme, ground })
       ]);
       return {
         faces: lids.faces.length,

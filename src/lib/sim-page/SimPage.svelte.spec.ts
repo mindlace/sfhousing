@@ -956,7 +956,7 @@ const toolKey = async (key: 'b' | 'e' | 'v') => {
 describe('SimPage map overlays', () => {
   type LimitsLayerLike = {
     id: string;
-    props: { city: unknown; lids: unknown; mode: unknown; theme: string };
+    props: { city: unknown; lids: unknown; mode: unknown; theme: string; ground: unknown };
   };
   const overlays = () => (callsOf('setOverlayLayers').at(-1)?.[0] ?? []) as LimitsLayerLike[];
   const overlayIds = () => overlays().map((l) => l.id);
@@ -991,6 +991,15 @@ describe('SimPage map overlays', () => {
     emitHeights();
     await expect.poll(overlayIds).toContain(LIMITS_LAYER_ID);
     expect(lastLayer()!.props).toMatchObject({ lids: null, mode: { kind: 'plain' } });
+  });
+
+  it('hands the limits layer the map’s ground', async () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    stub.ground = ground;
+    await opened();
+    emitHeights();
+    await expect.poll(overlayIds).toContain(LIMITS_LAYER_ID);
+    expect(lastLayer()!.props.ground).toBe(ground);
   });
 
   it('at zoom ≥ 14.5 the page asks heightLids for the view; below, it asks nothing', async () => {

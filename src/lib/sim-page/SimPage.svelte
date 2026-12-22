@@ -816,7 +816,7 @@
   let mapHandle: SimMapHandle | null = null;
   let deckLayers = $state.raw<OverlayCtors | null>(null);
   let overlay = $state.raw<ReturnType<typeof createOverlayMux> | null>(null);
-  /** The current map's ground, which the outlines lie on. */
+  /** The current map's ground, which the outlines and the height limits lie on. */
   let mapGround = $state.raw<MapGround | null>(null);
   let dead = false;
   let paletteStrip = $state<PaletteStrip>();
@@ -1049,7 +1049,15 @@
     const c = city;
     const layers =
       M && c && limitsOn
-        ? [M.heightLimitsLayer({ city: c, lids, mode: limitsMode, theme: systemTheme.current })]
+        ? [
+            M.heightLimitsLayer({
+              city: c,
+              lids,
+              mode: limitsMode,
+              theme: systemTheme.current,
+              ground: mapGround
+            })
+          ]
         : [];
     untrack(() => o.slot('limits')(layers));
   });

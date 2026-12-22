@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { installDebug } from './debug';
+import { createMapGround, type MapGround } from './ground/map-ground';
 import type { Theme } from './types';
 import type { ParcelId } from '$lib/data/parcel';
 import type { MeshLotsLayer } from './mesh/layer';
@@ -20,6 +21,7 @@ describe('installDebug loadSyntheticLimits', () => {
     it(`draws sim-height-limits in the resolved theme (${theme})`, async () => {
       vi.stubEnv('VITE_E2E', '1');
       const setOverlayLayers = vi.fn<(l: Layer[]) => void>();
+      const ground = createMapGround(null);
       const uninstall = installDebug(
         () => ({
           map: null,
@@ -28,7 +30,8 @@ describe('installDebug loadSyntheticLimits', () => {
           runtime: null,
           mesh: null,
           pendingGenerated: 0,
-          theme
+          theme,
+          ground
         }),
         {
           applyTimeline: vi.fn(),
@@ -45,9 +48,13 @@ describe('installDebug loadSyntheticLimits', () => {
       try {
         const counts = await window.__sfhMap!.loadSyntheticLimits(1);
         expect(counts.rimPaths).toBeGreaterThan(10_000);
-        const layer = setOverlayLayers.mock.calls[0][0][0] as Layer<{ theme: Theme }>;
+        const layer = setOverlayLayers.mock.calls[0][0][0] as Layer<{
+          theme: Theme;
+          ground: MapGround;
+        }>;
         expect(layer.id).toBe('sim-height-limits');
         expect(layer.props.theme).toBe(theme);
+        expect(layer.props.ground).toBe(ground);
       } finally {
         uninstall();
       }

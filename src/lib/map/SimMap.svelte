@@ -633,7 +633,8 @@
         runtime: live?.runtime ?? null,
         mesh: live?.mesh ?? null,
         pendingGenerated: pendingApplies.length,
-        theme
+        theme,
+        ground: live?.ground ?? null
       }),
       {
         applyTimeline,
