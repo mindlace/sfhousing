@@ -6,6 +6,7 @@
 // reads a project row instead and takes its state (spec sec-models).
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
+import { GROUND_BITS_GLSL } from './ground-bits';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
 import { MODEL_BUILD_BIT, MODEL_ROW_BIT } from './sim-buildings';
@@ -29,7 +30,9 @@ export const ATTR = {
   /** Model instance: xy scale (ref-tile units per metre), z scale. */
   instScale: 6,
   /** Model instance: uint32 global lot index, or a project row with MODEL_ROW_BIT. */
-  instLot: 7
+  instLot: 7,
+  /** Tile: the three bytes of the ground bits (ground-bits.ts), 0 to 255 each. */
+  ground: 8
 } as const;
 
 /** The deck timelapse module's uniforms the mesh shaders read, by their struct member names. */
@@ -63,6 +66,8 @@ export const UNIFORMS = [
   'u_palette',
   'u_fog',
   'u_fade',
+  'u_lift',
+  'u_nudge',
   ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -165,9 +170,12 @@ layout(location = ${ATTR.pos}) in vec2 a_pos;
 layout(location = ${ATTR.z}) in float a_z;
 layout(location = ${ATTR.lot}) in uint a_lot;
 layout(location = ${ATTR.gradient}) in float a_gradient;
+layout(location = ${ATTR.ground}) in vec3 a_ground;
 uniform usampler2D u_lotLookup;
 uniform float u_xyScale;   // MapLibre's 8192 over the tile's own extent
 uniform float u_unitMetres; // ground metres a tile unit
+uniform float u_lift;       // 1 on the ground, 0 with the map flat
+uniform float u_nudge;      // clip z that draws a cleared lot nearer than the drawn ground
 // The fragment lights the face: its point in tile-local metres (x east, y south, z up), the
 // wall gradient clamped at the corner, and the lot's colour before light.
 out vec3 v_tilePos;
@@ -189,6 +197,9 @@ flat out uint v_lot;
 
 const int W = ${STATE_W};
 const vec4 OUTSIDE = vec4(2.0, 2.0, 2.0, 1.0);
+#ifndef MODEL
+${GROUND_BITS_GLSL}
+#endif
 ${FILL_EXTRUSION_LIGHT_GLSL}
 ${LOT_DAYS_GLSL}
 #ifdef MODEL
@@ -300,14 +311,25 @@ void main() {
   // A cleared lot is drawn flat but never picks.
   if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
-  float z = view == 1u ? 0.0 : a_z * 0.1;
+  bool cleared = view == 1u;
+  // Heights are above the building's own ground until the lift is added, last.
+  float z = cleared ? 0.0 : a_z * 0.1;
+  vec2 ground = groundBits(a_ground);
+  float lift = u_lift * (cleared ? ground.y : ground.x);
   // The face's own plane, before a clip caps it: the derived normal reads this, as the vertex
-  // normal did, so an off-plane wall clipped short stays a wall.
-  float planeZ = z;
+  // normal did, so an off-plane wall clipped short stays a wall. A wall's foot is sunk, so its
+  // plane takes the lift; a cleared lot is lit as level ground, whatever its slope.
+  float planeZ = cleared ? 0.0 : z + lift;
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
+#ifndef MODEL
+  z += lift;
+#endif
   gl_Position = u_matrix * vec4(tileXY, z, 1.0);
+#ifndef MODEL
+  if (cleared) gl_Position.z += u_nudge;
+#endif
 
   vec3 color = view == 1u ? u_replaced : u_existing;
   if (st.b > 0u) color = u_palette[min(int(st.b), 7)];

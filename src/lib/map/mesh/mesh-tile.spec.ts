@@ -5,7 +5,11 @@ import {
   type MeshTile,
   type MeshTileLot
 } from '../../data/mesh-tile';
+import { groundUnder } from '$lib/data/ground-codec';
+import { hillGrid, RUSSIAN_HILL, square } from '../test/hill-grid';
 import { tileMeshFromMeshTile } from './mesh-tile';
+import { lngLatToTile } from './test/fixture-tiles';
+import { featureIn, groundVertices, meshTileOf, noGroundBits } from './test/ground-vertices';
 import { transferables } from './worker-core';
 
 function lot(
@@ -145,5 +149,68 @@ describe('tileMeshFromMeshTile', () => {
     expect(() => tileMeshFromMeshTile(bad, { z: 15, x: 5241, y: 12663 })).toThrow(
       /mesh tile: bad magic/
     );
+  });
+});
+
+describe('tileMeshFromMeshTile on the ground', () => {
+  const tile = lngLatToTile(RUSSIAN_HILL, 15);
+  const box = square(0, 0, 20);
+  const bitsOf = (features: ReturnType<typeof featureIn>[], grid = hillGrid(() => 78)) =>
+    tileMeshFromMeshTile(meshTileOf(tile, features), tile, grid).parts.flatMap(groundVertices);
+
+  it('stands a tile piece on its stored ground and its feet 10 m under the lowest', () => {
+    const bits = bitsOf([featureIn(tile, 8192, 'a', [box], { groundM: 80, groundMinM: 74.5 })]);
+    expect(bits.some((b) => b.z === 0) && bits.some((b) => b.z > 0)).toBe(true);
+    expect(bits.filter((b) => b.z === 0).every((b) => b.standM === 64.5)).toBe(true);
+    expect(bits.filter((b) => b.z > 0).every((b) => b.standM === 80)).toBe(true);
+    expect(bits.every((b) => b.groundM === 78)).toBe(true);
+  });
+
+  it('stands each piece on its own ground', () => {
+    const bits = bitsOf([
+      featureIn(tile, 8192, 'a', [box], { groundM: 80, groundMinM: 74.5 }),
+      featureIn(tile, 8192, 'b', [square(40, 0, 20)], { groundM: 91, groundMinM: 90 })
+    ]);
+    const roofs = [0, 1].map((lot) => bits.filter((b) => b.lot === lot && b.z > 0));
+    expect(roofs.map((r) => [...new Set(r.map((b) => b.standM))])).toEqual([[80], [91]]);
+  });
+
+  it('stands a piece with no stored ground on the ground under its footprint', () => {
+    for (const stored of [{}, { groundM: 80 }, { groundMinM: 74.5 }]) {
+      const bits = bitsOf([featureIn(tile, 8192, 'a', [box], stored)]);
+      expect(bits.filter((b) => b.z === 0).every((b) => b.standM === 68)).toBe(true);
+      expect(bits.filter((b) => b.z > 0).every((b) => b.standM === 78)).toBe(true);
+    }
+  });
+
+  it.each([
+    ['a box over another', [[square(0, 0, 40)], [square(8, 0, 16)]], [0, 20], 0],
+    ['two that share a wall', [[square(-10, 0, 20)], [square(10, 0, 20)]], [0, 0], 0],
+    ['a court', [[square(0, 0, 40), square(6, 0, 24).reverse()]], [0], 0],
+    ['a box with no foot', [[square(0, 0, 40)]], [5], 0],
+    ['a shed', [[square(1, 1, 1)]], [0], 0.3]
+  ])('finds the footprint of %s in its mesh', (_, boxes, bases, slackM) => {
+    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9));
+    const bits = bitsOf(
+      boxes.map((rings, i) =>
+        featureIn(tile, 8192, 'a', rings, { baseM: bases[i], heightM: bases[i] + 20 })
+      ),
+      grid
+    );
+    const onGround = boxes.filter((_rings, i) => bases[i] === Math.min(...bases));
+    const under = groundUnder(grid, onGround.flat());
+    const [roof] = new Set(bits.filter((b) => b.z > 0).map((b) => b.standM));
+    expect(Math.abs(roof - under.medianM)).toBeLessThanOrEqual(0.051 + slackM);
+    for (const b of bits.filter((v) => v.z === 0))
+      expect(Math.abs(b.standM - (under.minM - 10))).toBeLessThanOrEqual(0.051 + slackM);
+  });
+
+  it('leaves bytes 8 to 10 zero with no grid', () => {
+    const bytes = meshTileOf(tile, [
+      featureIn(tile, 8192, 'a', [box], { groundM: 80, groundMinM: 74.5 })
+    ]);
+    const { parts } = tileMeshFromMeshTile(bytes, tile);
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.every(noGroundBits)).toBe(true);
   });
 });

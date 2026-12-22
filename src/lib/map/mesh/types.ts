@@ -1,10 +1,11 @@
 import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
+import type { GroundGrid } from '$lib/data/ground-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import type { CellFrame } from './sim-frame';
 
 /**
- * Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; bytes 8 to 10 unread (the shader
- * derives each face's normal; the buildings path leaves them zero); uint8 gradient.
+ * Bytes per tile vertex: int16 x, y; uint16 z (dm); uint16 lot; bytes 8 to 10 the ground bits
+ * (ground-bits.ts; zero with no ground); uint8 gradient.
  */
 export const STRIDE = MESH_VERTEX_BYTES;
 export { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART };
@@ -61,14 +62,17 @@ export interface MeshFeature {
   heightM: number;
   baseM: number;
   hs: number | null;
+  /** The building's stored ground and the lowest point of it, NAVD88 metres; none at z12 and z13. */
+  groundM: number | null;
+  groundMinM: number | null;
   /** classifyRings output: polygons, each an outer ring then its holes. */
   polygons: { x: number; y: number }[][][];
   bbox: [number, number, number, number];
 }
 
 export type ToWorker =
-  /** The buildings archive, and the mesh tile archive when the dataset has one. */
-  | { type: 'init'; url: string; meshUrl: string | null }
+  /** The buildings archive, and the mesh tile archive and the ground when the dataset has them. */
+  | { type: 'init'; url: string; meshUrl: string | null; groundUrl: string | null }
   | ({ type: 'tile' } & TileRef)
   | ({ type: 'cancel' } & TileRef)
   | { type: 'retry' }
@@ -85,6 +89,10 @@ export type FromWorker =
       decodeMs: number;
     } & TileRef)
   | ({ type: 'error'; message: string } & TileRef)
+  /** The page's copy of the ground, before any tile that stands on it. */
+  | { type: 'ground'; grid: GroundGrid }
+  /** The ground did not load: the tiles that follow have none. */
+  | { type: 'groundFailed'; message: string }
   | { type: 'simCell'; mesh: SimCellMesh }
   | { type: 'looks'; mesh: LooksMesh }
   | { type: 'simCellError'; key: string; seq: number; message: string }

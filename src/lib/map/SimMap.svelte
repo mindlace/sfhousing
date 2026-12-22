@@ -824,6 +824,8 @@
     const mesh = new MeshLotsLayer({
       archiveUrl: m.buildingsTiles,
       meshArchiveUrl: m.meshTiles ?? null,
+      ground: l.ground,
+      groundUrl: m.ground ?? null,
       runtime,
       theme: l.appliedTheme,
       coarse,

@@ -12,7 +12,10 @@ import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
+import { depthNudge } from '../ground/depth';
+import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import type { Theme } from '../types';
+import { tileToLngLat } from './ground-bits';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
   fadeForZoom,
@@ -89,6 +92,13 @@ export interface MeshLotsOptions {
    * tile is meshed from archiveUrl's buildings tiles.
    */
   meshArchiveUrl?: string | null;
+  /** The map's ground: the layer tells it when the grid arrives or fails. Absent: a flat map. */
+  ground?: MapGroundOwner;
+  /**
+   * The dataset's ground grid, resolved as archiveUrl is; absent or null, or with `ground` flat
+   * already, the worker asks for none.
+   */
+  groundUrl?: string | null;
   runtime: LotRuntime;
   theme: Theme;
   coarse: boolean;
@@ -374,13 +384,6 @@ function nextStyleLayer(map: MapLibreMap, id: string): string | undefined {
   return order.slice(order.indexOf(id) + 1).find((l) => map.getLayer(l)?.type !== 'custom');
 }
 
-function tileToLngLat(t: TileRef, extent: number, cx: number, cy: number): [number, number] {
-  const n = 2 ** t.z;
-  const lng = ((t.x + cx / extent) / n) * 360 - 180;
-  const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (t.y + cy / extent)) / n))) * 180) / Math.PI;
-  return [lng, lat];
-}
-
 function lightOf(spec: LightSpecification | undefined): LightInput | undefined {
   if (!spec) return undefined;
   const position = Array.isArray(spec.position) ? spec.position : undefined;
@@ -401,6 +404,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   readonly renderingMode = '3d';
 
   readonly #opts: MeshLotsOptions;
+  readonly #ground: MapGroundOwner;
+  #unsubscribeGround: (() => void) | null = null;
   #look: MeshLook;
   #simLook: SimLook;
   #fog: boolean;
@@ -473,6 +478,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
+    this.#ground = opts.ground ?? createMapGround(null);
     this.#look = meshLook(opts.theme);
     this.#simLook = simLook(opts.theme);
     this.#fog = opts.fog ?? true;
@@ -507,11 +513,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
       new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: MESH_LAYER_ID });
     worker.onmessage = (e: MessageEvent<FromWorker>) => this.#onWorker(e.data);
     this.#worker = worker;
-    const meshArchive = this.#opts.meshArchiveUrl;
+    this.#unsubscribeGround = this.#ground.subscribe(this.#repaint);
+    const { archiveUrl, meshArchiveUrl, groundUrl } = this.#opts;
+    const resolved = (url: string | null | undefined) =>
+      url ? new URL(url, location.href).href : null;
     this.#post({
       type: 'init',
-      url: new URL(this.#opts.archiveUrl, location.href).href,
-      meshUrl: meshArchive ? new URL(meshArchive, location.href).href : null
+      url: new URL(archiveUrl, location.href).href,
+      meshUrl: resolved(meshArchiveUrl),
+      groundUrl: this.#ground.state === 'flat' ? null : resolved(groundUrl)
     });
     // After init, so the worker opens the archive first; attach posts every unanswered sim op.
     this.#opts.runtime.simBuildings.attach({
@@ -549,6 +559,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#readd = null;
     this.#opts.runtime.simBuildings.attach(null);
     this.#opts.runtime.store.onChange = this.#opts.runtime.models.onChange = null;
+    this.#unsubscribeGround?.();
+    this.#unsubscribeGround = null;
     this.#worker?.terminate();
     this.#worker = null;
     if (gl) this.#releaseGl(gl);
@@ -661,10 +673,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const tile = pick ? programs.tilePick : programs.tile;
     this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
+    const lifted = this.#ground.state !== 'flat';
     for (const key of this.#drawn) {
       const t = this.#tiles.get(key);
       if (!t || t.parts.length === 0) continue;
-      gl.uniformMatrix4fv(tile.u.u_matrix, false, this.#matrix(input, t));
+      const matrix = this.#matrix(input, t);
+      gl.uniformMatrix4fv(tile.u.u_matrix, false, matrix);
+      gl.uniform1f(tile.u.u_nudge, lifted ? depthNudge(matrix, this.#ground.view.nearerShare) : 0);
       gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
       gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, t.extent));
       for (const p of t.parts) {
@@ -1046,6 +1061,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#opts.runtime.simBuildings.onWorker(m);
       return;
     }
+    if (m.type === 'ground') return this.#ground.arrive(m.grid);
+    if (m.type === 'groundFailed') return this.#ground.fail(m.message);
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
     if (!this.#pending.delete(key)) return;
@@ -1148,6 +1165,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
     gl.uniform1f(p.u.u_fade, fadeForZoom(map.getZoom()));
+    gl.uniform1f(p.u.u_lift, this.#ground.state === 'flat' ? 0 : 1);
   }
 
   /** The timelapse uniforms every program shares (unused ones have no location). */
@@ -1350,7 +1368,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.vertexAttribPointer(ATTR.z, 1, gl.UNSIGNED_SHORT, false, STRIDE, 4);
     gl.enableVertexAttribArray(ATTR.lot);
     gl.vertexAttribIPointer(ATTR.lot, 1, gl.UNSIGNED_SHORT, STRIDE, 6);
-    // Bytes 8 to 10 are not read: the fragments derive each face's normal.
+    gl.enableVertexAttribArray(ATTR.ground);
+    gl.vertexAttribPointer(ATTR.ground, 3, gl.UNSIGNED_BYTE, false, STRIDE, 8);
     gl.enableVertexAttribArray(ATTR.gradient);
     gl.vertexAttribPointer(ATTR.gradient, 1, gl.UNSIGNED_BYTE, true, STRIDE, 11);
     const ibo = gl.createBuffer()!;

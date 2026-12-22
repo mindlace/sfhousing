@@ -90,7 +90,8 @@ vi.mock('./mesh/layer', async (importOriginal) => {
               return post({
                 type: 'init',
                 url: new URL(flags.brokenArchive, location.href).href,
-                meshUrl: null
+                meshUrl: null,
+                groundUrl: null
               });
             }
             if (m.type === 'retry' && good) {
@@ -282,7 +283,7 @@ describe('SimMap goes flat when the ground fails', () => {
     return { ...m, handle, map: handle.getMap()! };
   }
 
-  it('lifts the map, on the archive’s own bounds, while the ground loads', async () => {
+  it('lifts the map, on the archive’s own bounds, and reads the grid', async () => {
     const warn = warnings();
     const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
     expect(map.getTerrain()).toEqual({ source: 'terrain', exaggeration: 1 });
@@ -291,7 +292,8 @@ describe('SimMap goes flat when the ground fails', () => {
         -122.4316406,
         6
       );
-    expect(handle.ground.state).toBe('loading');
+    await expect.poll(() => handle.ground.state).toBe('ready');
+    expect(map.getTerrain()).not.toBeNull();
     expect(groundWarnings(warn)).toEqual([]);
   });
 
@@ -383,9 +385,10 @@ describe('SimMap goes flat when the ground fails', () => {
     const warn = warnings();
     const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
     expect(loadedTerrain(map)).toBeGreaterThan(0);
+    await expect.poll(() => handle.ground.state).toBe('ready');
     fireError(map, 'terrain');
     fireError(map, 'terrain');
-    expect(handle.ground.state).toBe('loading');
+    expect(handle.ground.state).toBe('ready');
     expect(map.getTerrain()).not.toBeNull();
     expect(groundWarnings(warn)).toEqual(['[map] source "terrain" failed: no answer']);
   });
@@ -407,7 +410,7 @@ describe('SimMap goes flat when the ground fails', () => {
     await screen.rerender({ manifest });
     await expect.poll(() => handle.getMap()?.loaded(), { timeout: 20_000 }).toBe(true);
     expect(handle.getMap()!.getTerrain()).not.toBeNull();
-    expect(handle.ground.state).toBe('loading');
+    await expect.poll(() => handle.ground.state).toBe('ready');
   });
 
   it('a failure while the context is lost flattens the restored style', async () => {

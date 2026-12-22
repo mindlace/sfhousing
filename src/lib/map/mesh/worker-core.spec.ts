@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
+import { hillGrid } from '../test/hill-grid';
 import { createWorkerCore, type TileSource } from './worker-core';
 import type { FromWorker, LooksInput, SimCellInput, TileMeshData } from './types';
 import { fixtureTile, lngLatToTile } from './test/fixture-tiles';
+import { groundBody, groundVertices, noGroundBits } from './test/ground-vertices';
 import { encodeMeshTile, type MeshTile } from '../../data/mesh-tile';
 
 const REF = lngLatToTile([-122.4179679, 37.7601348], 15);
@@ -42,7 +45,7 @@ describe('worker core', () => {
 
   it('posts a tile mesh with every buffer in the transfer list', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
     await handle({ type: 'tile', ...REF });
     const [m, t] = posts[0];
     expect(m).toMatchObject({ type: 'tile', ...REF });
@@ -54,7 +57,7 @@ describe('worker core', () => {
   it('posts mesh null for a tile the archive does not have', async () => {
     source = { getZxy: async () => undefined };
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
     await handle({ type: 'tile', ...REF });
     expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null, source: 'mvt', decodeMs: 0 }, []]]);
   });
@@ -66,7 +69,7 @@ describe('worker core', () => {
       }
     };
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
     await handle({ type: 'tile', ...REF });
     expect(posts[0][0]).toEqual({ type: 'error', ...REF, message: 'boom' });
   });
@@ -81,7 +84,7 @@ describe('worker core', () => {
       }
     };
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
     const pending = handle({ type: 'tile', ...REF });
     await handle({ type: 'cancel', ...REF });
     expect(signal?.aborted).toBe(true);
@@ -95,7 +98,7 @@ describe('worker core', () => {
 
   it('retry opens the archive again with the same url', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
     await handle({ type: 'retry' });
     expect(opened).toEqual(['u', 'u']);
   });
@@ -168,7 +171,7 @@ describe('worker core: the mesh archive', () => {
     );
   const ready = async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url' });
+    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url', groundUrl: null });
     return handle;
   };
 
@@ -285,7 +288,7 @@ describe('worker core: the mesh archive', () => {
             },
       (m, t) => void posts.push([m, t])
     );
-    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url' });
+    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url', groundUrl: null });
     await handle({ type: 'tile', ...REF });
     expect(posts).toEqual([[{ type: 'error', ...REF, message: 'buildings down' }, []]]);
   });
@@ -302,7 +305,7 @@ describe('worker core: the mesh archive', () => {
 
   it('reads every zoom from the buildings archive without a mesh URL', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'buildings-url', meshUrl: null });
+    await handle({ type: 'init', url: 'buildings-url', meshUrl: null, groundUrl: null });
     for (const ref of [REF_13, REF_14, REF]) await handle({ type: 'tile', ...ref });
     expect(opened).toEqual(['buildings-url']);
     expect(asked.mesh).toEqual([]);
@@ -334,6 +337,122 @@ describe('worker core: the mesh archive', () => {
     await pending;
     expect(posts).toEqual([]);
     expect(asked.buildings).toEqual([]);
+  });
+});
+
+describe('worker core: the ground', () => {
+  const grid = hillGrid(() => 78, { at: [-122.4179679, 37.7601348], spanM: 600 });
+  const source: TileSource = {
+    getZxy: async (z, x, y) => ({ data: (await fixtureTile({ z, x, y })).slice().buffer })
+  };
+  let posts: Posted[];
+  let asked: string[];
+  /** Answers the ground request the core made. */
+  let answer: (r: Response | Error) => void;
+
+  beforeEach(() => {
+    posts = [];
+    asked = [];
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(url);
+      return new Promise<Response>((resolve, reject) => {
+        answer = (r) => (r instanceof Error ? reject(r) : resolve(r));
+      });
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const make = async (groundUrl: string | null, open: () => TileSource = () => source) => {
+    const handle = createWorkerCore(open, (m, t) => void posts.push([m, t]));
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl });
+    return handle;
+  };
+  const types = () => posts.map(([m]) => m.type);
+  const partsOf = (i: number) => (posts[i][0] as { mesh: TileMeshData }).mesh.parts;
+
+  it('meshes no tile before the ground is in, and sends the page one copy', async () => {
+    const served = vi.fn(source.getZxy);
+    const handle = await make('ground-url', () => ({ getZxy: served }));
+    const tiles = [REF, REF_14].map((t) => handle({ type: 'tile', ...t }));
+    // the tiles are fetched beside the ground, and held
+    expect(served).toHaveBeenCalledTimes(2);
+    await Promise.all(served.mock.results.map((r) => r.value));
+    expect(posts).toEqual([]);
+    answer(new Response(await groundBody(grid)));
+    await Promise.all(tiles);
+    await handle({ type: 'tile', ...REF_13 });
+    expect(types()).toEqual(['ground', 'tile', 'tile', 'tile']);
+    expect(asked).toEqual(['ground-url']);
+    const [m, transfer] = posts[0] as [{ grid: GroundGrid }, Transferable[]];
+    expect(m.grid).toEqual(grid);
+    expect(transfer).toEqual([m.grid.dm.buffer]);
+    // a copy: taking it from the worker leaves the worker's own grid whole
+    structuredClone(m.grid.dm.buffer, { transfer });
+    await handle({ type: 'tile', ...REF });
+    for (const i of [1, 2, 3, 4])
+      for (const v of partsOf(i).flatMap(groundVertices))
+        expect(v.groundM).toBeCloseTo(groundAt(grid, -122.4179679, 37.7601348), 1);
+  });
+
+  it.each([
+    ['a missing file', async () => new Response('', { status: 404 }), /404/],
+    ['a failed request', async () => new Error('network down'), /network down/],
+    ['bytes that are no grid', async () => new Response('not deflated'), /./]
+  ])('still meshes when the ground fails: %s', async (_, reply, message) => {
+    const handle = await make('ground-url');
+    const pending = handle({ type: 'tile', ...REF });
+    answer(await reply());
+    await pending;
+    await handle({ type: 'tile', ...REF_14 });
+    expect(types()).toEqual(['groundFailed', 'tile', 'tile']);
+    expect((posts[0][0] as { message: string }).message).toMatch(message);
+    expect([1, 2].flatMap(partsOf).every(noGroundBits)).toBe(true);
+  });
+
+  it('leaves bytes 8 to 10 zero with no ground url', async () => {
+    const handle = await make(null);
+    await handle({ type: 'tile', ...REF });
+    expect(types()).toEqual(['tile']);
+    expect(partsOf(0).length).toBeGreaterThan(0);
+    expect(partsOf(0).every(noGroundBits)).toBe(true);
+    expect(asked).toEqual([]);
+  });
+
+  it('a tile cancelled while the ground is on its way posts nothing', async () => {
+    const handle = await make('ground-url');
+    const pending = handle({ type: 'tile', ...REF });
+    await handle({ type: 'cancel', ...REF });
+    answer(new Response(await groundBody(grid)));
+    await pending;
+    expect(types()).toEqual(['ground']);
+  });
+
+  it('a retry reopens the archive and keeps the ground', async () => {
+    const handle = await make('ground-url');
+    answer(new Response(await groundBody(grid)));
+    await handle({ type: 'tile', ...REF });
+    await handle({ type: 'retry' });
+    await handle({ type: 'tile', ...REF });
+    expect(asked).toHaveLength(1);
+    expect(types()).toEqual(['ground', 'tile', 'tile']);
+    expect(partsOf(2).every(noGroundBits)).toBe(false);
+  });
+
+  it('stands a mesh tile too', async () => {
+    const handle = createWorkerCore(
+      () => ({ getZxy: async () => ({ data: meshTileAt(REF) }) }),
+      (m, t) => void posts.push([m, t])
+    );
+    await handle({ type: 'init', url: 'u', meshUrl: 'mesh-url', groundUrl: 'ground-url' });
+    answer(new Response(await groundBody(grid)));
+    await handle({ type: 'tile', ...REF });
+    expect(posts[1][0]).toMatchObject({ type: 'tile', source: 'mesh' });
+    // its three vertices are feet, and it has no lowest ground stored
+    expect(
+      partsOf(1)
+        .flatMap(groundVertices)
+        .map((v) => v.standM)
+    ).toEqual([68, 68, 68]);
   });
 });
 

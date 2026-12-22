@@ -1,3 +1,5 @@
+import { inflateRawBody } from '../../data/column-file';
+import { decodeGround, type GroundGrid } from '../../data/ground-codec';
 import { MESH_TILE_MIN_Z } from '../../data/mesh-tile';
 import { meshTile } from './build';
 import { tileMeshFromMeshTile } from './mesh-tile';
@@ -28,6 +30,12 @@ export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | nul
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+async function fetchGround(url: string): Promise<GroundGrid> {
+  const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`ground: HTTP ${res.status}`);
+  return decodeGround(await inflateRawBody(res.body));
+}
+
 export function createWorkerCore(
   open: (url: string) => TileSource,
   post: (m: FromWorker, transfer: Transferable[]) => void
@@ -36,6 +44,8 @@ export function createWorkerCore(
   let meshUrl: string | null = null;
   let source: TileSource | null = null;
   let meshSource: TileSource | null = null;
+  /** Settles once the ground is in or has failed (null), and never rejects: every tile waits. */
+  let ground: Promise<GroundGrid | null> = Promise.resolve(null);
   const inflight = new Map<string, AbortController>();
 
   function openArchives(): void {
@@ -44,10 +54,24 @@ export function createWorkerCore(
     meshSource = meshUrl === null ? null : open(meshUrl);
   }
 
+  /** Fetches the ground and posts the page its own copy. */
+  async function loadGround(groundUrl: string): Promise<GroundGrid | null> {
+    try {
+      const grid = await fetchGround(groundUrl);
+      const dm = grid.dm.slice();
+      post({ type: 'ground', grid: { ...grid, dm } }, [dm.buffer]);
+      return grid;
+    } catch (e) {
+      // a bad deflate stream may throw with no message
+      post({ type: 'groundFailed', message: messageOf(e) || 'ground: not readable' }, []);
+      return null;
+    }
+  }
+
   async function fromBuildings(ref: TileRef, signal: AbortSignal): Promise<TileMeshData | null> {
-    const res = await source!.getZxy(ref.z, ref.x, ref.y, signal);
+    const [res, grid] = await Promise.all([source!.getZxy(ref.z, ref.x, ref.y, signal), ground]);
     if (signal.aborted) return null;
-    return res ? meshTile(new Uint8Array(res.data), ref) : null;
+    return res ? meshTile(new Uint8Array(res.data), ref, grid) : null;
   }
 
   /**
@@ -61,10 +85,10 @@ export function createWorkerCore(
     signal: AbortSignal
   ): Promise<{ mesh: TileMeshData | null; decodeMs: number } | undefined> {
     try {
-      const res = await archive.getZxy(ref.z, ref.x, ref.y, signal);
+      const [res, grid] = await Promise.all([archive.getZxy(ref.z, ref.x, ref.y, signal), ground]);
       if (signal.aborted || !res) return { mesh: null, decodeMs: 0 };
       const t0 = performance.now();
-      const mesh = tileMeshFromMeshTile(new Uint8Array(res.data), ref);
+      const mesh = tileMeshFromMeshTile(new Uint8Array(res.data), ref, grid);
       return { mesh, decodeMs: performance.now() - t0 };
     } catch {
       return undefined;
@@ -108,6 +132,7 @@ export function createWorkerCore(
         url = m.url;
         meshUrl = m.meshUrl;
         openArchives();
+        ground = m.groundUrl ? loadGround(m.groundUrl) : Promise.resolve(null);
         return;
       case 'retry':
         openArchives();

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { groundUnder } from '$lib/data/ground-codec';
+import { hillGrid, RUSSIAN_HILL, square } from '../test/hill-grid';
 import { decodeFeatures, meshFeatures, meshTile } from './build';
-import { DEFAULT_HEIGHT_M, STRIDE, type MeshFeature, type MeshPart } from './types';
+import { DEFAULT_HEIGHT_M, STRIDE, type MeshFeature, type MeshPart, type TileRef } from './types';
 import { encodeTile, fixtureTile, lngLatToTile } from './test/fixture-tiles';
+import { featureIn, groundVertices, noGroundBits, ringInTile } from './test/ground-vertices';
 
 const sq = (x0: number, y0: number, s: number) => [
   { x: x0, y: y0 },
@@ -21,6 +24,8 @@ const feature = (
   heightM,
   baseM,
   hs: null,
+  groundM: null,
+  groundMinM: null,
   polygons,
   bbox: [0, 0, 100, 100]
 });
@@ -106,7 +111,7 @@ describe('meshFeatures', () => {
     expect([...zs].sort((a, b) => a - b)).toEqual([30, 123]);
   });
 
-  it('leaves bytes 8 to 10 of every tile vertex zero: the shader derives each normal', async () => {
+  it('leaves bytes 8 to 10 of every tile vertex zero with no ground', async () => {
     const features = [
       feature('a', [[sq(0, 0, 100)]]),
       feature('b', holed(), 12, 3),
@@ -331,5 +336,168 @@ describe('decodeFeatures', () => {
       expect(Number.isFinite(f.heightM)).toBe(true);
       expect(Number.isFinite(f.baseM)).toBe(true);
     }
+  });
+});
+
+describe('meshFeatures on the ground', () => {
+  const tile = lngLatToTile(RUSSIAN_HILL, 15);
+  const box = square(0, 0, 20);
+  const level = { grid: hillGrid(() => 78), tile, extent: 4096 };
+
+  it('stands a feature on its stored ground and its feet 10 m under the lowest', () => {
+    const f = featureIn(tile, 4096, 'a', [box], { groundM: 80, groundMinM: 74.5 });
+    const [part] = meshFeatures([f], undefined, level);
+    const bits = groundVertices(part);
+    expect(bits.some((b) => b.z === 0) && bits.some((b) => b.z > 0)).toBe(true);
+    expect(bits.filter((b) => b.z === 0).every((b) => b.standM === 64.5)).toBe(true);
+    expect(bits.filter((b) => b.z > 0).every((b) => b.standM === 80)).toBe(true);
+    expect(bits.every((b) => b.groundM === 78)).toBe(true);
+  });
+
+  it('stands a feature with no stored ground on the ground under its footprint', () => {
+    for (const stored of [{}, { groundM: 80 }, { groundMinM: 74.5 }]) {
+      const [part] = meshFeatures([featureIn(tile, 4096, 'a', [box], stored)], undefined, level);
+      const bits = groundVertices(part);
+      expect(bits.filter((b) => b.z === 0).every((b) => b.standM === 68)).toBe(true);
+      expect(bits.filter((b) => b.z > 0).every((b) => b.standM === 78)).toBe(true);
+    }
+  });
+
+  it('gives each vertex the ground at its own place', () => {
+    const grid = hillGrid((e) => 100 + e / 4);
+    const [part] = meshFeatures([featureIn(tile, 4096, 'a', [square(0, 0, 40)])], undefined, {
+      ...level,
+      grid
+    });
+    const bits = groundVertices(part);
+    const middle = bits.reduce((sum, b) => sum + b.x, 0) / bits.length;
+    for (const b of bits) expect(b.groundM).toBeCloseTo(b.x > middle ? 105 : 95, 0);
+  });
+
+  it('changes nothing else in a vertex', async () => {
+    const data = await fixtureTile(ref);
+    const [flat] = meshTile(data, ref).parts;
+    const [lifted] = meshTile(
+      data,
+      ref,
+      hillGrid(() => 78)
+    ).parts;
+    const rest = (p: MeshPart) =>
+      new Uint8Array(p.vertices).filter((_, i) => i % STRIDE < 8 || i % STRIDE > 10);
+    expect(rest(lifted)).toEqual(rest(flat));
+    expect(lifted.indices).toEqual(flat.indices);
+    expect(noGroundBits(flat)).toBe(true);
+    expect(noGroundBits(lifted)).toBe(false);
+  });
+});
+
+describe('meshTile where no feature has stored ground', () => {
+  const AT: [number, number] = [-122.4179679, 37.7601348];
+  const grid = hillGrid((e, n) => 100 + e / 4 - n / 10, { at: AT, spanM: 2400 });
+
+  /** A feature's rings as lng/lat, from its tile's units. */
+  const toLngLat = (t: TileRef, extent: number, f: MeshFeature) =>
+    f.polygons.flat().map((ring) =>
+      ring.map(({ x, y }) => {
+        const n = 2 ** t.z;
+        const south = Math.PI * (1 - (2 * (t.y + y / extent)) / n);
+        return [
+          ((t.x + x / extent) / n) * 360 - 180,
+          (Math.atan(Math.sinh(south)) * 180) / Math.PI
+        ];
+      })
+    );
+
+  /** The stand of each feature's roof and feet, features in tile order, each lot whole. */
+  function standsIn(data: Uint8Array, t: TileRef) {
+    const { extent, features } = decodeFeatures(data, t);
+    const out = new Map<MeshFeature, { roof: Set<number>; feet: Set<number> }>();
+    for (const f of features) {
+      const [part] = meshFeatures([f], undefined, { grid, tile: t, extent });
+      const bits = groundVertices(part);
+      out.set(f, {
+        roof: new Set(bits.filter((b) => b.z > 0).map((b) => b.standM)),
+        feet: new Set(bits.filter((b) => b.z === 0).map((b) => b.standM))
+      });
+    }
+    // the tile whole is its features, lot by lot
+    const whole = meshTile(data, t, grid).parts.flatMap(groundVertices);
+    const alone = features.flatMap((f) =>
+      meshFeatures([f], undefined, { grid, tile: t, extent }).flatMap(groundVertices)
+    );
+    const places = (vs: typeof whole) =>
+      vs.map((v) => [v.x, v.y, v.z, v.standM, v.groundM].join(' ')).sort();
+    expect(places(whole)).toEqual(places(alone));
+    return { extent, stands: out };
+  }
+
+  it('stands every feature of a real z12 buildings tile, which has no ground values, on groundUnder its footprint', async () => {
+    const t = lngLatToTile(AT, 12);
+    const { extent, stands } = standsIn(await fixtureTile(t), t);
+    expect(stands.size).toBe(18);
+    const levels = new Set<number>();
+    for (const [f, { roof, feet }] of stands) {
+      expect([f.groundM, f.groundMinM], f.key).toEqual([null, null]);
+      const under = groundUnder(grid, toLngLat(t, extent, f));
+      expect(roof.size, f.key).toBe(1);
+      expect(Math.abs([...roof][0] - under.medianM), f.key).toBeLessThanOrEqual(0.051);
+      // a box over another has no feet
+      expect(feet.size, f.key).toBe(f.baseM > 0 ? 0 : 1);
+      for (const foot of feet)
+        expect(Math.abs(foot - (under.minM - 10)), f.key).toBeLessThanOrEqual(0.051);
+      levels.add([...roof][0]);
+    }
+    expect(levels.size).toBeGreaterThan(8);
+    // a building in parts: each part on the ground under itself
+    const tower = [...stands].filter(([f]) => f.key === '3512014');
+    expect(tower.length).toBeGreaterThan(4);
+  });
+
+  it('stands a building cut by a tile edge the same from both tiles', async () => {
+    // real: 3512015 is whole in the buffer of two z14 tiles, with no ground in either
+    const west = lngLatToTile(AT, 14);
+    const pair = [];
+    for (const t of [west, { ...west, x: west.x + 1 }]) {
+      const { stands } = standsIn(await fixtureTile(t), t);
+      const [, stand] = [...stands].find(([f]) => f.key === '3512015')!;
+      pair.push(stand);
+    }
+    expect(pair[0].roof.size).toBe(1);
+    expect(pair[0]).toEqual(pair[1]);
+
+    // made: a 60 m building over the edge between two z12 tiles, in both tiles' buffers
+    const left = lngLatToTile(AT, 12);
+    const right = { ...left, x: left.x + 1 };
+    const edge: [number, number] = [(right.x / 2 ** 12) * 360 - 180, AT[1]];
+    const slope = hillGrid((e) => 100 + e / 4, { at: edge });
+    const [a, b] = [left, right].map((t) => {
+      const points = ringInTile(square(12, 0, 60, edge), t, 4096);
+      const ring = points.map((p): [number, number] => [p.x, p.y]);
+      const data = encodeTile('buildings', 4096, [
+        { type: 3, rings: [ring], properties: { parcelId: 'cut', heightM: 9 } }
+      ]);
+      const bits = meshTile(data, t, slope).parts.flatMap(groundVertices);
+      return { bits, xs: ring.map((p) => p[0]), stands: new Set(bits.map((v) => v.standM)) };
+    });
+    // over the edge in each, and neither half at the ground under itself alone
+    expect(Math.min(...a.xs)).toBeLessThan(4096);
+    expect(Math.max(...a.xs)).toBeGreaterThan(4096);
+    expect(Math.min(...b.xs)).toBeLessThan(0);
+    expect(a.stands.size).toBe(2);
+    expect(a.stands).toEqual(b.stands);
+    expect(a.bits.map((v) => v.groundM)).toEqual(b.bits.map((v) => v.groundM));
+    expect(Math.max(...a.stands)).toBeCloseTo(103, 0);
+  });
+});
+
+describe('decodeFeatures: stored ground', () => {
+  it('reads both values where a feature has them, null where not', async () => {
+    const { features } = decodeFeatures(await fixtureTile(ref), ref);
+    const groundOf = (key: string) => {
+      const f = features.find((g) => g.key === key)!;
+      return [f.groundM, f.groundMinM];
+    };
+    expect(groundOf('3512001')).toEqual([20, 20]);
+    expect(groundOf('3512015')).toEqual([null, null]);
   });
 });
