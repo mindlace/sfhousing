@@ -27,7 +27,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { BrushController, type ControllerMap } from '$lib/brush/BrushController.svelte';
   import { ANNOUNCE_MS } from '$lib/brush/messages';
-  import type { OverlayCtors } from '$lib/brush/overlay';
+  import { loadOverlayCtors, type OverlayCtors } from '$lib/brush/overlay';
   import { actionForKey, canPaint } from '$lib/brush/shortcuts';
   import { BrushState } from '$lib/brush/state.svelte';
   import type { Manifest } from '$lib/data/manifest';
@@ -41,6 +41,8 @@
   import type { GameStore } from '$lib/game/store.svelte';
   import RewardDialog from '$lib/game/ui/RewardDialog.svelte';
   import { landedWords } from '$lib/game/ui/round-words';
+  import type { MapGround } from '$lib/map/ground/map-ground';
+  import { tracked } from '$lib/map/ground/tracked';
   import { LID_MAX_SPAN_M } from '$lib/map/height/lids';
   import { LIDS_FADE, type LimitsView } from '$lib/map/height/limits-style';
   import type { HeightCity, HeightLids } from '$lib/map/height/types';
@@ -814,6 +816,8 @@
   let mapHandle: SimMapHandle | null = null;
   let deckLayers = $state.raw<OverlayCtors | null>(null);
   let overlay = $state.raw<ReturnType<typeof createOverlayMux> | null>(null);
+  /** The current map's ground, which the outlines lie on. */
+  let mapGround = $state.raw<MapGround | null>(null);
   let dead = false;
   let paletteStrip = $state<PaletteStrip>();
   /** The map handle whose overlay mux exists (either mode); a new handle gets a new mux. */
@@ -826,6 +830,7 @@
       overlayHandle = h;
       overlay = createOverlayMux((l) => h.setOverlayLayers(l));
     }
+    mapGround = h.ground;
     // In a game there is never a brush: the tool stays Move (game-sim #tbl-replacements).
     if (readonly || !limits.open || controller) return;
     const map = h.getMap();
@@ -833,6 +838,8 @@
     controllerMap = map;
     controller = new BrushController({
       handle: {
+        ground: h.ground,
+        groundAtPixel: (x, y) => h.groundAtPixel(x, y),
         setPanEnabled: (b) => h.setPanEnabled(b),
         setOverlayLayers: overlay.slot('ring')
       },
@@ -1172,7 +1179,8 @@
     if (!o) return;
     const out = outlines;
     const L = deckLayers;
-    const layers = out && L ? paintedOutlineLayers(L, out, systemTheme.current) : [];
+    const ground = mapGround && tracked(mapGround);
+    const layers = out && L ? paintedOutlineLayers(L, out, systemTheme.current, ground) : [];
     untrack(() => o.slot('outline')(layers));
   });
 
@@ -1274,10 +1282,10 @@
     if (autosave) detach = autosave.attach();
     // Before the game changes, the document still waiting is written to its record (G2).
     const offLeave = game?.beforeLeave(leave) ?? null;
-    import('@deck.gl/layers').then(
-      (mod) => {
+    loadOverlayCtors().then(
+      (ctors) => {
         if (dead) return;
-        deckLayers = mod;
+        deckLayers = ctors;
         attachController();
       },
       (e) => console.error('[sim] overlay layers failed to load', e)

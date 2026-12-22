@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
-import { SF_BBOX, quantize, type PlanOp } from '$lib/plan';
+import { SF_BBOX, project, quantize, type PlanOp } from '$lib/plan';
+import { tracked } from '$lib/map/ground/tracked';
 import type { SimMapHandle } from '$lib/map/types';
 import type { SimClient } from '$lib/sim/client';
 import type { DiffResponse } from '$lib/sim/protocol';
@@ -16,7 +17,6 @@ export interface ControllerMap {
   // the subset of maplibre Map the controller uses (stubbed in tests)
   getCanvas(): HTMLCanvasElement;
   getCanvasContainer(): HTMLElement;
-  unproject(p: [number, number]): { lng: number; lat: number };
   getCenter(): { lng: number; lat: number };
   getZoom(): number;
   getBounds(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number };
@@ -25,7 +25,7 @@ export interface ControllerMap {
 }
 
 export interface BrushControllerDeps {
-  handle: Pick<SimMapHandle, 'setPanEnabled' | 'setOverlayLayers'>;
+  handle: Pick<SimMapHandle, 'setPanEnabled' | 'setOverlayLayers' | 'ground' | 'groundAtPixel'>;
   map: ControllerMap;
   /**
    * No `preview`: no previews and no preview gating; strokes commit on pointer-up. /sim's preview
@@ -35,7 +35,7 @@ export interface BrushControllerDeps {
     Partial<Pick<SimClient, 'preview' | 'cancelPreview'>>;
   editor: Pick<Editor, 'commit' | 'undo' | 'redo' | 'readOnly'>;
   state: BrushState;
-  layers: OverlayCtors; // from import('@deck.gl/layers')
+  layers: OverlayCtors; // from loadOverlayCtors()
   raf(cb: () => void): number;
   cancelRaf(h: number): void;
   dark?(): boolean; // default matchMedia('(prefers-color-scheme: dark)')
@@ -55,6 +55,8 @@ interface Stroke {
   sampler: StrokeSampler;
   sentPreview: boolean;
   lastSent: LngLat[] | null;
+  /** The pointer is off the ground, over the sky. */
+  inSky: boolean;
 }
 
 const MEASURE = import.meta.env.DEV || import.meta.env.VITE_E2E === '1';
@@ -74,6 +76,12 @@ function samePath(a: LngLat[], b: LngLat[] | null): boolean {
   return a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1]);
 }
 
+const metresBetween = (a: LngLat, b: LngLat): number => {
+  const [ax, ay] = project(a[0], a[1]);
+  const [bx, by] = project(b[0], b[1]);
+  return Math.hypot(bx - ax, by - ay);
+};
+
 const inBBox = (p: LngLat) =>
   p[0] >= SF_BBOX[0] && p[1] >= SF_BBOX[1] && p[0] <= SF_BBOX[2] && p[1] <= SF_BBOX[3];
 
@@ -82,7 +90,8 @@ const inBBox = (p: LngLat) =>
  * rate-limited previews with at most one in flight, commit through the editor, cancel, undo/redo,
  * the keyboard stamp, the ring overlay, pan mode and viewport prefetch. The ring and the live
  * building previews are the in-stroke feedback; no stroke swath is drawn (partner ruling
- * 2026-10-12).
+ * 2026-10-12). Only the drawn ground is painted: over the sky there is no ring and no point, and
+ * a stroke that comes back from it further off than its brush reaches goes on as a second op.
  */
 export class BrushController {
   #d: BrushControllerDeps;
@@ -107,6 +116,11 @@ export class BrushController {
   #markedCommitRev: number | null = null;
   #lastPan: boolean | null = null;
   #overlayEmpty = false;
+  /** The class of the ring layer the map has; null with none. */
+  #ringClass: unknown = null;
+  /** The frame that waits for deck to let a ring of another class go. */
+  #ringSwap: number | null = null;
+  #ringSwaps = $state(0);
   #disposeEffects: (() => void) | null = null;
 
   constructor(deps: BrushControllerDeps) {
@@ -117,6 +131,11 @@ export class BrushController {
 
   get stroking(): boolean {
     return this.#stroking;
+  }
+
+  /** Where the ring is: the ground under the pointer or, with the crosshair, the map's centre. */
+  get ring(): [lng: number, lat: number] | null {
+    return this.#ring;
   }
 
   /** rev of the last commit sent (a stroke, a stamp or a redo). */
@@ -177,6 +196,8 @@ export class BrushController {
     map.off('zoom', this.#onZoom);
     this.#disposeEffects();
     this.#disposeEffects = null;
+    if (this.#ringSwap !== null) this.#d.cancelRaf(this.#ringSwap);
+    this.#ringSwap = null;
     this.#endStroke(); // the client may already be disposed: send nothing
     box.style.cursor = '';
     box.style.touchAction = '';
@@ -312,7 +333,9 @@ export class BrushController {
     const stroking = this.#stroking;
     const radiusM = stroking && this.#stroke ? this.#stroke.radiusM : state.radiusM;
     const tool = state.tool;
+    const ground = tracked(handle.ground);
     void this.#zoomTick;
+    void this.#ringSwaps;
     untrack(() => {
       const lat = ring ? ring[1] : map.getCenter().lat;
       const mpp = metersPerPixel(lat, map.getZoom());
@@ -320,17 +343,34 @@ export class BrushController {
       if (!canPaint || tool === 'move' || !ring) {
         if (!this.#overlayEmpty) handle.setOverlayLayers([]);
         this.#overlayEmpty = true;
+        this.#ringClass = null;
         return;
       }
+      if (this.#ringSwap !== null) return; // drawn when it ends
       const layers = buildOverlayLayers(this.#d.layers, {
         tool,
         ring,
         radiusM,
         metersPerPixel: mpp,
-        dark: this.#dark()
+        dark: this.#dark(),
+        ground
       });
+      // Deck hands a layer the state of the last one with its id, which breaks another class's
+      // (the flat paint ring's circle, the others' path): the old one goes first, for a frame.
+      const ringClass = layers[0].constructor;
+      if (this.#ringClass !== null && this.#ringClass !== ringClass) {
+        handle.setOverlayLayers([]);
+        this.#overlayEmpty = true;
+        this.#ringClass = null;
+        this.#ringSwap = this.#d.raf(() => {
+          this.#ringSwap = null;
+          this.#ringSwaps++;
+        });
+        return;
+      }
       handle.setOverlayLayers(layers);
-      this.#overlayEmpty = layers.length === 0;
+      this.#overlayEmpty = false;
+      this.#ringClass = ringClass;
     });
   }
 
@@ -357,11 +397,11 @@ export class BrushController {
 
   // ---- strokes ----
 
-  #lngLat(e: PointerEvent): LngLat {
-    const { map } = this.#d;
+  /** The drawn ground under the pointer; null in the sky. A ray cast: once per event. */
+  #lngLat(e: PointerEvent): LngLat | null {
+    const { map, handle } = this.#d;
     const rect = map.getCanvasContainer().getBoundingClientRect();
-    const p = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-    return [p.lng, p.lat];
+    return handle.groundAtPixel(e.clientX - rect.left, e.clientY - rect.top);
   }
 
   #beginStroke(
@@ -383,7 +423,8 @@ export class BrushController {
       id: newOpId(),
       sampler: createSampler(base.radiusM),
       sentPreview: false,
-      lastSent: null
+      lastSent: null,
+      inSky: false
     };
     this.#stroking = true;
     this.#dirty = false;
@@ -449,15 +490,40 @@ export class BrushController {
     this.#endStroke();
   }
 
-  /** PATH_MAX_POINTS reached: commit this piece and continue from its last point (spec §4.4). */
-  #split(s: Stroke): void {
+  /**
+   * The next point of a stroke, or null for the sky. Back on the ground within the brush's reach of
+   * the last point, the run between is ground already covered: the stroke goes on. Further off,
+   * a straight run would paint ground nobody swept: the piece is committed and a new one begun.
+   */
+  #follow(s: Stroke, p: LngLat | null): void {
+    if (!p) {
+      this.#ring = null;
+      s.inSky = true;
+      return;
+    }
+    if (s.inSky) {
+      s.inSky = false;
+      const last = s.sampler.path().at(-1);
+      if (last && metresBetween(last, p) > s.radiusM) {
+        this.#split(s, p);
+        return;
+      }
+    }
+    this.#push(s, p);
+    if (s.sampler.full()) this.#split(s);
+  }
+
+  /**
+   * Commits this piece and continues from `from`: its last point once PATH_MAX_POINTS is reached
+   * (spec §4.4).
+   */
+  #split(s: Stroke, from?: LngLat): void {
     const path = s.sampler.path();
-    const last = path[path.length - 1];
     if (!this.#commitOp(this.#buildOp(s, path), s.sentPreview)) {
       this.#endStroke();
       return;
     }
-    this.#beginStroke(s, last);
+    this.#beginStroke(s, from ?? path[path.length - 1]);
   }
 
   #endStroke(): void {
@@ -525,6 +591,9 @@ export class BrushController {
     ) {
       return;
     }
+    e.preventDefault();
+    const first = this.#lngLat(e);
+    if (!first) return; // the sky
     this.#beginStroke(
       {
         pointerId: e.pointerId,
@@ -533,7 +602,7 @@ export class BrushController {
         stories: state.stories,
         radiusM: state.radiusM
       },
-      this.#lngLat(e)
+      first
     );
     try {
       this.#d.map.getCanvasContainer().setPointerCapture(e.pointerId);
@@ -541,7 +610,6 @@ export class BrushController {
       // synthetic or already-released pointers cannot be captured
     }
     this.#schedulePreview();
-    e.preventDefault();
   };
 
   #onMove = (e: PointerEvent): void => {
@@ -552,8 +620,7 @@ export class BrushController {
       for (const ev of events) {
         const cur = this.#stroke;
         if (!cur) return;
-        this.#push(cur, this.#lngLat(ev));
-        if (cur.sampler.full()) this.#split(cur);
+        this.#follow(cur, this.#lngLat(ev));
       }
       this.#schedulePreview();
       return;

@@ -29,6 +29,8 @@
   import Dock from '$lib/dock/Dock.svelte';
   import { DockState } from '$lib/dock/dock-state.svelte';
   import { DOCK_ICONS } from '$lib/dock/icons';
+  import type { MapGround } from '$lib/map/ground/map-ground';
+  import { tracked } from '$lib/map/ground/tracked';
   import MapKeyControl from '$lib/map/key/MapKeyControl.svelte';
   import { createOverlayMux } from '$lib/map/overlay-mux';
   import SimMap from '$lib/map/SimMap.svelte';
@@ -60,7 +62,7 @@
   import { createEditor, type Editor } from './editor.svelte';
   import { HeightLots } from './height-lots.svelte';
   import { MSG } from './messages';
-  import type { OverlayCtors } from './overlay';
+  import { loadOverlayCtors, type OverlayCtors } from './overlay';
   import type { BrushTool } from './sampler';
   import { BrushState, defaultTool } from './state.svelte';
 
@@ -209,6 +211,8 @@
   let layers = $state.raw<OverlayCtors | null>(null);
   /** SimMap's one `setOverlayLayers`, shared: the controller's ring and the row outline. */
   let overlay = $state.raw<ReturnType<typeof createOverlayMux> | null>(null);
+  /** The current map's ground, which the row outline lies on. */
+  let mapGround = $state.raw<MapGround | null>(null);
   /** The map handle whose overlay mux exists; a new handle gets a new mux. */
   let overlayHandle: SimMapHandle | null = null;
   let controller: BrushController | null = null;
@@ -376,12 +380,18 @@
       overlayHandle = h;
       overlay = createOverlayMux((l) => h.setOverlayLayers(l));
     }
+    mapGround = h.ground;
     if (controller || !overlay) return;
     const map = h.getMap();
     if (!map) return;
     controllerMap = map;
     controller = new BrushController({
-      handle: { setPanEnabled: (b) => h.setPanEnabled(b), setOverlayLayers: overlay.slot('ring') },
+      handle: {
+        ground: h.ground,
+        groundAtPixel: (x, y) => h.groundAtPixel(x, y),
+        setPanEnabled: (b) => h.setPanEnabled(b),
+        setOverlayLayers: overlay.slot('ring')
+      },
       map,
       client,
       editor,
@@ -490,7 +500,8 @@
     const out = heightLots.outline;
     const L = layers;
     if (!o) return;
-    const next = out && L ? paintedOutlineLayers(L, out, systemTheme.current) : [];
+    const ground = mapGround && tracked(mapGround);
+    const next = out && L ? paintedOutlineLayers(L, out, systemTheme.current, ground) : [];
     if (next.length === 0 && !outlined) return;
     outlined = next.length > 0;
     untrack(() => o.slot('outline')(next));
@@ -516,10 +527,10 @@
     client = new SimClient(createWorker(), events, () => editor.plan);
     if (manifest && !needManifest) client.init(manifest);
 
-    import('@deck.gl/layers').then(
-      (mod) => {
+    loadOverlayCtors().then(
+      (ctors) => {
         if (dead) return;
-        layers = mod;
+        layers = ctors;
         attachController();
       },
       (e) => console.error('[brush] overlay layers failed to load', e)

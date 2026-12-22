@@ -45,7 +45,6 @@ function fakeMap(): ControllerMap {
   return {
     getCanvas: () => canvas,
     getCanvasContainer: () => box,
-    unproject: ([x, y]) => ({ lng: -122.42 + x * 1e-5, lat: 37.76 - y * 1e-5 }),
     getCenter: () => ({ lng: -122.42, lat: 37.76 }),
     getZoom: () => 17,
     getBounds: () => ({
@@ -85,6 +84,10 @@ beforeEach(() => {
   document.body.appendChild(box);
   const map = fakeMap();
   stubHandle.getMap = (() => map) as unknown as SimMapHandle['getMap'];
+  vi.spyOn(stubHandle, 'groundAtPixel').mockImplementation((x, y) => [
+    -122.42 + x * 1e-5,
+    37.76 - y * 1e-5
+  ]);
 });
 
 afterEach(() => {

@@ -1,7 +1,9 @@
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { OPS_MAX, emptyPlan, quantize, type Plan, type PlanOp } from '$lib/plan';
+import { createMapGround, type MapGroundOwner } from '$lib/map/ground/map-ground';
+import { hillGrid } from '$lib/map/test/hill-grid';
 import type { DiffResponse, OpStats } from '$lib/sim/protocol';
 import {
   BrushController,
@@ -25,14 +27,30 @@ function fakeCtors(): OverlayCtors {
         this.id = props.id as string;
       }
     } as unknown as new (props: Record<string, unknown>) => Layer;
-  return { ScatterplotLayer: mk(), PathLayer: mk() };
+  return {
+    ScatterplotLayer: mk(),
+    PathLayer: mk(),
+    GroundHugExtension: class {} as unknown as OverlayCtors['GroundHugExtension']
+  };
 }
 
 interface Fixture {
   box: HTMLDivElement;
   canvas: HTMLCanvasElement;
-  map: ControllerMap & { zoom: number; fire(ev: Ev): void; outOfBox: boolean };
-  handle: { pan: boolean[]; overlays: Layer[][] };
+  map: ControllerMap & {
+    zoom: number;
+    fire(ev: Ev): void;
+    outOfBox: boolean;
+    unproject(p: [number, number]): { lng: number; lat: number };
+  };
+  handle: {
+    pan: boolean[];
+    overlays: Layer[][];
+    ground: MapGroundOwner;
+    /** Whether the pixel is sky; every one of `groundAtPixel`'s points, in order. */
+    sky(x: number, y: number): boolean;
+    asked: [number, number][];
+  };
   client: {
     rev: number;
     previews: { rev: number; op: PlanOp }[];
@@ -45,12 +63,13 @@ interface Fixture {
   state: BrushState;
   crosshair: boolean[];
   flushRaf(): number;
+  layers: OverlayCtors;
   ctl: BrushController;
 }
 
 let fx: Fixture;
 
-function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
+function setup(opts: { plan?: Plan; noPreview?: boolean; ground?: MapGroundOwner } = {}): Fixture {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px';
   const canvas = document.createElement('canvas');
@@ -84,7 +103,13 @@ function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
     fire: (ev) => listeners.get(ev)?.forEach((fn) => fn())
   };
 
-  const handle: Fixture['handle'] = { pan: [], overlays: [] };
+  const handle: Fixture['handle'] = {
+    pan: [],
+    overlays: [],
+    ground: opts.ground ?? createMapGround(null),
+    sky: () => false,
+    asked: []
+  };
   const client: Fixture['client'] = {
     rev: 0,
     previews: [],
@@ -135,16 +160,24 @@ function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
   };
   const crosshair: boolean[] = [];
 
+  const layers = fakeCtors();
   const ctl = new BrushController({
     handle: {
       setPanEnabled: (b) => void handle.pan.push(b),
-      setOverlayLayers: (l) => void handle.overlays.push(l)
+      setOverlayLayers: (l) => void handle.overlays.push(l),
+      ground: handle.ground,
+      groundAtPixel: (x, y) => {
+        handle.asked.push([x, y]);
+        if (handle.sky(x, y)) return null;
+        const { lng, lat } = map.unproject([x, y]);
+        return [lng, lat];
+      }
     },
     map,
     client: clientApi,
     editor,
     state,
-    layers: fakeCtors(),
+    layers,
     raf: (cb) => {
       rafQ.set(++seq, cb);
       return seq;
@@ -155,7 +188,7 @@ function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
   });
   ctl.attach();
   flushSync();
-  return { box, canvas, map, handle, client, editor, state, crosshair, flushRaf, ctl };
+  return { box, canvas, map, handle, client, editor, state, crosshair, flushRaf, layers, ctl };
 }
 
 interface P {
@@ -713,6 +746,8 @@ describe('BrushController overlay, crosshair, prefetch', () => {
   it('draws only the ring during a stroke, never a swath (partner ruling 2026-10-12)', () => {
     for (const tool of ['paint', 'erase'] as const) {
       fx.ctl.setTool(tool);
+      flushSync();
+      fx.flushRaf(); // the other tool's ring is gone
       const n = fx.handle.overlays.length;
       down(0, 0);
       move(40, 0);
@@ -914,5 +949,189 @@ describe('BrushController without previews (/sim)', () => {
     expect(fx.client.commits).toHaveLength(1);
     expect(fx.client.commits[0].op.path.length).toBeGreaterThan(1);
     expect(fx.editor.plan.ops).toHaveLength(1);
+  });
+});
+
+describe('BrushController in the sky', () => {
+  const at = (x: number, y: number): [number, number] => {
+    const { lng, lat } = fx.map.unproject([x, y]);
+    return [quantize(lng), quantize(lat)];
+  };
+  const rowOf = ([, lat]: number[]) => Math.round((37.76 - lat) * 1e5);
+  const paths = () => fx.client.commits.map((c) => c.op.path);
+
+  beforeEach(() => {
+    fx.handle.sky = (_, y) => y < 20;
+  });
+
+  it('starts no stroke in the sky', () => {
+    down(600, 10);
+    expect(fx.ctl.stroking).toBe(false);
+    move(620, 12);
+    fx.flushRaf();
+    up(620, 12);
+    expect(fx.client.commits).toHaveLength(0);
+    expect(fx.client.previews).toHaveLength(0);
+    expect(fx.ctl.ring).toBeNull();
+    expect(fx.editor.plan.ops).toHaveLength(0);
+  });
+
+  it('hides the ring over the sky and brings it back on the ground', () => {
+    move(60, 40);
+    flushSync();
+    expect(fx.ctl.ring).not.toBeNull();
+    expect(ids(fx.handle.overlays.at(-1))).toEqual(['brush-ring']);
+    move(60, 10);
+    flushSync();
+    expect(fx.ctl.ring).toBeNull();
+    expect(fx.handle.overlays.at(-1)).toEqual([]);
+    move(60, 40);
+    flushSync();
+    expect(ids(fx.handle.overlays.at(-1))).toEqual(['brush-ring']);
+  });
+
+  it('paints only the ground part of a stroke that crosses the skyline', () => {
+    down(0, 60);
+    for (let y = 50; y >= 0; y -= 10) move(0, y);
+    flushSync();
+    expect(fx.ctl.stroking).toBe(true); // the button is still down
+    expect(fx.ctl.ring).toBeNull();
+    up(0, 0);
+    expect(paths()).toHaveLength(1);
+    expect(paths()[0][0]).toEqual(at(0, 60));
+    expect(Math.min(...paths()[0].map(rowOf))).toBe(20);
+  });
+
+  it('does not join the two sides of a stroke across ground it never swept', () => {
+    down(0, 40);
+    move(0, 20);
+    move(100, 5); // the sky, far along
+    move(200, 5);
+    move(200, 20);
+    move(200, 60);
+    up(200, 60);
+    expect(paths()).toHaveLength(2);
+    expect(paths()[0][0]).toEqual(at(0, 40));
+    expect(paths()[0].at(-1)).toEqual(at(0, 20));
+    expect(paths()[1][0]).toEqual(at(200, 20));
+    expect(paths()[1].at(-1)).toEqual(at(200, 60));
+    const [a, b] = fx.client.commits.map((c) => c.op);
+    expect(b.id).not.toBe(a.id);
+    expect([b.kind, b.radiusM]).toEqual([a.kind, a.radiusM]);
+  });
+
+  it('keeps one stroke when it comes back inside the ring it left', () => {
+    down(0, 40);
+    move(0, 20);
+    move(5, 15);
+    move(20, 20); // about 18 m along, under a 30 m brush
+    move(60, 20);
+    up(60, 20);
+    expect(paths()).toHaveLength(1);
+    expect(paths()[0].at(-1)).toEqual(at(60, 20));
+  });
+
+  it('gives no ring to a touch that lifts in the sky', () => {
+    const t = { type: 'touch', id: 4 };
+    down(0, 40, t);
+    move(0, 10, t);
+    up(0, 10, t);
+    expect(paths()).toHaveLength(1);
+    expect(fx.ctl.ring).toBeNull();
+  });
+
+  it('asks for the ground once per pointer event', () => {
+    move(60, 40);
+    flushSync();
+    expect(fx.handle.asked).toEqual([[60, 40]]);
+    down(60, 40);
+    move(80, 40);
+    move(90, 40);
+    fx.flushRaf();
+    flushSync();
+    up(90, 40);
+    expect(fx.handle.asked).toHaveLength(4);
+  });
+});
+
+describe('BrushController on the ground', () => {
+  const RING: [number, number] = [-122.42, 37.76];
+  const ringZ = () =>
+    ((fx.handle.overlays.at(-1)![0].props as unknown as { data: number[][][] }).data[0][0] ??
+      [])[2];
+
+  function remake(ground: MapGroundOwner): void {
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    fx = setup({ ground });
+  }
+
+  it('draws the ring again when the ground arrives, and as today when it goes', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    remake(ground);
+    move(20, 20);
+    flushSync();
+    const { ScatterplotLayer: Flat } = fx.layers;
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(Flat);
+
+    // Deck matches layers by id and keeps the old one's state, so another class waits until the
+    // old layer is gone: one frame.
+    const n = fx.handle.overlays.length;
+    ground.arrive(hillGrid(() => 80, { at: RING }));
+    flushSync();
+    move(22, 20);
+    flushSync();
+    expect(fx.handle.overlays.slice(n)).toEqual([[]]);
+    fx.flushRaf();
+    flushSync();
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
+    expect(ringZ()).toBeCloseTo(80, 1);
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    ground.fail('no terrain');
+    vi.restoreAllMocks();
+    flushSync();
+    expect(fx.handle.overlays.at(-1)).toEqual([]);
+    fx.flushRaf();
+    flushSync();
+    const [l] = fx.handle.overlays.at(-1)!;
+    expect(l).toBeInstanceOf(Flat);
+    expect((l.props as unknown as { getRadius: number }).getRadius).toBe(fx.state.radiusM);
+  });
+
+  it('takes the flat paint ring off for a frame before the erase ring', () => {
+    move(20, 20);
+    flushSync();
+    const n = fx.handle.overlays.length;
+    key('e');
+    flushSync();
+    expect(fx.handle.overlays.slice(n)).toEqual([[]]);
+    fx.flushRaf();
+    flushSync();
+    expect(fx.handle.overlays.slice(n + 1).map(ids)).toEqual([['brush-ring']]);
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
+  });
+
+  it('swaps the paint and erase rings in place on the ground', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid(() => 80, { at: RING }));
+    remake(ground);
+    move(20, 20);
+    flushSync();
+    const n = fx.handle.overlays.length;
+    key('e');
+    flushSync();
+    expect(fx.handle.overlays.slice(n).map(ids)).toEqual([['brush-ring']]);
+  });
+
+  it('covers the same path of points on a hill as on the flat map', () => {
+    stroke();
+    const flat = fx.client.commits[0].op.path;
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid((e, n) => 80 + e / 3 + n / 4, { at: RING }));
+    remake(ground);
+    stroke();
+    expect(fx.client.commits[0].op.path).toEqual(flat);
   });
 });
