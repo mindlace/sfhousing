@@ -159,6 +159,21 @@ it('leaves out the valley behind a crest the stroke goes over', async () => {
   }
 });
 
+it('paints the near brow and the far slope of a jump over a valley, and not the valley', async () => {
+  // a brow that falls 1 in 10 for 80 m, 1 in 1 to a floor, then the far hill
+  const { at, drag } = await mount((n) => {
+    if (n < 0) return Math.max(0, 150 + 0.3 * n);
+    if (n < 80) return 150 - 0.1 * n;
+    if (n < 200) return 142 - (n - 80);
+    return n < 350 ? 22 : Math.min(180, 22 + 0.4 * (n - 350));
+  });
+  const ops = drag([at(-100), at(500)]);
+  expect(ops).toHaveLength(2);
+  const lots = between(-100, 500);
+  expect(lots.filter((n) => (n <= 60 || n >= 320) && !paints(ops, n))).toEqual([]);
+  expect(lots.filter((n) => n >= 120 && n <= 240 && paints(ops, n))).toEqual([]);
+});
+
 it('joins a fast move up a plain slope and one down into a valley in sight', async () => {
   const up = await mount((n) => Math.max(0, 80 + 0.3 * n));
   const climb = up.drag([up.at(-200), up.at(400)]);

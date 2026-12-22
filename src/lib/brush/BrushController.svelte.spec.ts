@@ -1171,6 +1171,35 @@ describe('BrushController over a ridge', () => {
     ]);
   });
 
+  it('keeps the ends of the run that show, looking at no place twice', () => {
+    fx.handle.hides = (lng) => xOf([lng, 0]) > 150 && xOf([lng, 0]) < 250;
+    down(26, 0);
+    move(400, 0); // 10 places, 34 apart
+    up(400, 0);
+    expect(paths().map((path) => path.map(xOf))).toEqual([
+      [26, 128],
+      [264, 400]
+    ]);
+    const places = fx.handle.looked.map(xOf);
+    expect(places.length).toBeLessThanOrEqual(10);
+    expect(new Set(places).size).toBe(places.length);
+  });
+
+  it('keeps only the two ends of a run with two hidden stretches', () => {
+    const inside = (x: number, from: number, to: number) => x > from && x < to;
+    fx.handle.hides = (lng) => {
+      const x = xOf([lng, 0]);
+      return inside(x, 120, 140) || inside(x, 250, 280);
+    };
+    down(26, 0);
+    move(400, 0);
+    up(400, 0);
+    expect(paths().map((path) => path.map(xOf))).toEqual([
+      [26, 94],
+      [298, 400]
+    ]);
+  });
+
   it('joins a fast move over ground in sight', () => {
     down(0, 0);
     move(300, 0);

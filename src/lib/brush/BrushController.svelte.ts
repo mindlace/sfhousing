@@ -505,8 +505,8 @@ export class BrushController {
   /**
    * The next point of a stroke, or null for the sky. Within the brush's reach of the last point the
    * stroke goes on. Further off, a straight run from the sky, or over ground a hill hides, would
-   * paint what nobody saw swept: the piece is committed and a new one begun. `looks` is the most
-   * places to look at along the run; returns how many were.
+   * paint what nobody saw swept: the piece is committed and a new one begun, each with its end of
+   * the run that shows. `looks` is the most places to look at along the run; returns how many were.
    */
   #follow(s: Stroke, p: LngLat | null, looks: number): number {
     if (!p) {
@@ -518,11 +518,17 @@ export class BrushController {
     s.inSky = false;
     let looked = 0;
     if (s.last && metresBetween(s.last, p) > s.radiusM) {
-      const run = fromSky ? { hidden: true, looked } : this.#look(s.last, p, s.radiusM, looks);
+      if (fromSky) {
+        this.#split(s, p);
+        return 0;
+      }
+      const run = this.#look(s.last, p, s.radiusM, looks);
       looked = run.looked;
       if (run.hidden) {
-        this.#split(s, p);
-        return looked;
+        if (run.before) this.#push(s, run.before);
+        this.#split(s, run.after ?? p);
+        if (!run.after || !this.#stroke) return looked;
+        s = this.#stroke;
       }
     }
     this.#push(s, p);
@@ -532,20 +538,33 @@ export class BrushController {
 
   /**
    * Whether a hill hides any of the straight run between two points, looked at a brush radius
-   * apart, or further to stay within `looks`. Never on a flat map.
+   * apart, or further to stay within `looks`: from its start to the first hidden place, then from
+   * its end back to the last. `before` and `after` are the places in sight next to those, if any.
+   * Never on a flat map.
    */
   #look(from: LngLat, to: LngLat, radiusM: number, looks: number) {
     const { handle } = this.#d;
-    let looked = 0;
-    if (!handle.ground.grid || !inBBox(to)) return { hidden: false, looked };
+    const run = {
+      hidden: false,
+      looked: 0,
+      before: null as LngLat | null,
+      after: null as LngLat | null
+    };
+    if (!handle.ground.grid || !inBBox(to)) return run;
     const places = Math.min(looks, Math.ceil(metresBetween(from, to) / radiusM) - 1);
-    while (looked < places) {
-      const t = ++looked / (places + 1);
-      const lng = from[0] + (to[0] - from[0]) * t;
-      const lat = from[1] + (to[1] - from[1]) * t;
-      if (!handle.groundInSight(lng, lat)) return { hidden: true, looked };
-    }
-    return { hidden: false, looked };
+    /** The place, if it is in sight. */
+    const seen = (i: number): LngLat | null => {
+      run.looked++;
+      const t = i / (places + 1);
+      const at: LngLat = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+      return handle.groundInSight(...at) ? at : null;
+    };
+    let first = 1;
+    for (let at; first <= places && (at = seen(first)); first++) run.before = at;
+    if (first > places) return run;
+    run.hidden = true;
+    for (let i = places, at; i > first && (at = seen(i)); i--) run.after = at;
+    return run;
   }
 
   /**
