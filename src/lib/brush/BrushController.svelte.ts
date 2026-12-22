@@ -309,8 +309,12 @@ export class BrushController {
     if (this.#inFlightRev !== null) this.#barrierAfterInFlight = true;
   }
 
-  #commit(op: PlanOp): void {
-    this.#lastCommitRev = this.#d.client.commit(op);
+  /** `earlier`: the pieces of the same drag before this one, whose lots are counted already. */
+  #commit(op: PlanOp, earlier: readonly PlanOp[] = []): void {
+    this.#lastCommitRev = this.#d.client.commit(
+      op,
+      earlier.map((e) => e.id)
+    );
     if (this.#inFlightRev !== null) this.#barrierAfterInFlight = true;
   }
 
@@ -536,7 +540,7 @@ export class BrushController {
             // measurement is best-effort
           }
         }
-        this.#commit(last);
+        this.#commit(last, drag.sent);
         this.#markedCommitRev = this.#lastCommitRev;
       }
       this.#counting = { sent: ops, stats: drag.stats };
@@ -645,8 +649,8 @@ export class BrushController {
   #split(s: Stroke, from?: LngLat): void {
     const path = s.sampler.path();
     const op = this.#buildOp(s, path);
+    this.#commit(op, this.sent);
     this.#drag?.sent.push(op);
-    this.#commit(op);
     this.#beginStroke(s, from ?? path[path.length - 1]);
   }
 

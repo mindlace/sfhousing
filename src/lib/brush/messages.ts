@@ -21,10 +21,7 @@ const fmt = new Intl.NumberFormat('en-US');
 const n = (v: number) => fmt.format(v);
 const plural = (v: number, one: string, many: string) => (v === 1 ? one : many);
 
-/**
- * The stats of one stroke from those of its pieces (at least one). A lot that two pieces cover
- * counts in both: the stats name no lots.
- */
+/** The stats of one stroke from those of its pieces (at least one). */
 export function sumStats(pieces: readonly OpStats[]): OpStats {
   const sum = (of: (s: OpStats) => number) => pieces.reduce((n, s) => n + of(s), 0);
   return {

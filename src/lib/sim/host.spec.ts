@@ -748,6 +748,70 @@ describe('(g) op stats', () => {
     assertScores(h);
   });
 
+  describe('a piece of a split drag', () => {
+    // Two pieces along row 2, columns 2 to 5 and 4 to 8: columns 4 and 5 lie in both.
+    const pieceA = paint('a', 6, [
+      [2, 2],
+      [5, 2]
+    ]);
+    const pieceB = paint('b', 6, [
+      [4, 2],
+      [8, 2]
+    ]);
+    const whole = paint('whole', 6, [
+      [2, 2],
+      [8, 2]
+    ]);
+    /** The answers to `ops`, the last sent with `earlier`, and everything the host posted. */
+    async function run(ops: PlanOp[], earlier?: string[]) {
+      const h = makeHarness();
+      start(h);
+      await prefetchAll(h);
+      const stats = ops.map((op, i) => {
+        const last = i === ops.length - 1 && earlier;
+        h.host.handle({ type: 'commit', rev: h.next(), op, ...(last ? { earlier } : {}) });
+        return statsOf(h);
+      });
+      assertScores(h);
+      return { h, stats };
+    }
+    const COUNTS = [
+      'covered',
+      'ineligible',
+      'underwater',
+      'built',
+      'notBigger',
+      'removed'
+    ] as const;
+    const total = (all: OpStats[]) => COUNTS.map((k) => all.reduce((n, s) => n + s[k], 0));
+
+    it('leaves out the lots of the earlier pieces', async () => {
+      const { stats } = await run([pieceA, pieceB], ['a']);
+      expect(total(stats)).toEqual(total((await run([whole])).stats));
+      expect(stats[1]).toMatchObject({ opId: 'b', covered: 3 }); // columns 6 to 8
+    });
+
+    it('leaves out the lots of an erase the same way', async () => {
+      const wipe = (op: PlanOp): PlanOp => ({ ...erase(op.id, []), path: op.path });
+      const base = paint('base', 6, [[5, 2]], 60);
+      const { stats } = await run([base, wipe(pieceA), wipe(pieceB)], ['a']);
+      const [, one] = (await run([base, wipe(whole)])).stats;
+      expect(total(stats.slice(1))).toEqual(total([one]));
+      expect(one.removed).toBeGreaterThan(0);
+    });
+
+    it('changes the stats alone, and nothing without the field', async () => {
+      const plain = await run([pieceA, pieceB]);
+      expect(plain.stats[1].covered).toBe(5); // columns 4 to 8
+      const none = await run([pieceA, pieceB], []);
+      expect(JSON.stringify(none.h.sent)).toBe(JSON.stringify(plain.h.sent));
+      const split = await run([pieceA, pieceB], ['a', 'unknown']);
+      const bare = (h: Harness) => h.diffs().map((d) => ({ ...d, stats: undefined }));
+      expect(bare(split.h)).toEqual(bare(plain.h));
+      expect(serialise(split.h.display())).toBe(serialise(direct(planOf([pieceA, pieceB]))));
+    });
+  });
+
   it('a 2-story paint over a 6-story building is notBigger and removes it', async () => {
     const h = makeHarness();
     start(h);

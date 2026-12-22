@@ -4,7 +4,12 @@ import type { Layer } from '@deck.gl/core';
 import { OPS_MAX, emptyPlan, quantize, type Plan, type PlanOp } from '$lib/plan';
 import { createMapGround, type MapGroundOwner } from '$lib/map/ground/map-ground';
 import { hillGrid } from '$lib/map/test/hill-grid';
-import type { DiffResponse, OpStats } from '$lib/sim/protocol';
+import type { Manifest } from '$lib/data/manifest';
+import { GRID_ORIGIN, gridLngLat } from '$lib/plan/fixtures/grid-20x20';
+import { SimClient, type WorkerLike } from '$lib/sim/client';
+import manifest1 from '$lib/sim/fixtures/data/fixture-1/manifest.json';
+import { createSimHost } from '$lib/sim/host';
+import type { ChunksResponse, DiffResponse, OpStats } from '$lib/sim/protocol';
 import {
   BrushController,
   type BrushControllerDeps,
@@ -72,7 +77,15 @@ interface Fixture {
 
 let fx: Fixture;
 
-function setup(opts: { plan?: Plan; noPreview?: boolean; ground?: MapGroundOwner } = {}): Fixture {
+interface SetupOpts {
+  plan?: Plan;
+  noPreview?: boolean;
+  ground?: MapGroundOwner;
+  /** In place of the recording client. */
+  client?: BrushControllerDeps['client'];
+}
+
+function setup(opts: SetupOpts = {}): Fixture {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px';
   const canvas = document.createElement('canvas');
@@ -183,7 +196,7 @@ function setup(opts: { plan?: Plan; noPreview?: boolean; ground?: MapGroundOwner
       }
     },
     map,
-    client: clientApi,
+    client: opts.client ?? clientApi,
     editor,
     state,
     layers,
@@ -1471,5 +1484,70 @@ describe('BrushController: a split drag is one act', () => {
     expect(fx.ctl.sent.map((op) => op.id)).toEqual(fx.client.commits.map((c) => c.op.id));
     up(200, 60);
     expect(fx.ctl.sent).toEqual([]);
+  });
+
+  it('split at PATH_MAX_POINTS, counts what the same stroke unsplit does (the real worker host)', async () => {
+    const commits: string[] = [];
+    const chunks: ChunksResponse['status'] = {};
+    const worker: WorkerLike = {
+      onmessage: null,
+      postMessage: (msg) => {
+        if (msg.type === 'commit') commits.push(msg.op.id);
+        host.handle(msg);
+      },
+      terminate: () => host.dispose()
+    };
+    const host = createSimHost({
+      // the fixture's chunk files, off the test server
+      fetch: (url) =>
+        fetch(url.replace('/data/fixture-1/', '/src/lib/sim/fixtures/data/fixture-1/')),
+      // a worker's answers come after the call that asked
+      post: (msg) => queueMicrotask(() => worker.onmessage?.({ data: msg })),
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimeout: (h) => window.clearTimeout(h as number),
+      generate: () => null
+    });
+    const plan = emptyPlan('fixture-1');
+    const client = new SimClient(
+      worker,
+      {
+        onDiff: (d) => fx.ctl.onDiff(d, client.isStalePreview(d)),
+        onChunks: (c) => void Object.assign(chunks, c.status)
+      },
+      () => plan
+    );
+    client.init(manifest1 as unknown as Manifest);
+    client.load(plan);
+    const [east, north] = gridLngLat(20, 20);
+    client.prefetch([...GRID_ORIGIN, east, north]);
+    await expect.poll(() => Object.values(chunks)).toEqual(Array(4).fill('ready'));
+
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    fx = setup({ plan, client });
+    fx.state.setRadius(5);
+    // canvas px as metres on the fixture's grid of lots, the stroke along its third row
+    fx.map.unproject = ([x, y]) => {
+      const [lng, lat] = gridLngLat(x / 10, y / 10);
+      return { lng, lat };
+    };
+    /** `n` moves of 3 m, to and fro over the row's 189 m. */
+    const sweep = async (n: number) => {
+      down(0, 20);
+      let x = 0;
+      for (let i = 1; i <= n; i++) move((x = 3 * Math.abs(((i + 63) % 126) - 63)), 20);
+      up(x, 20);
+      await expect.poll(() => fx.state.announcement).toContain('lots');
+      const said = fx.state.announcement;
+      key('z', { ctrlKey: true });
+      return said;
+    };
+    const once = await sweep(63);
+    expect(once).toBe('6 stories on 17 lots · 3 not eligible');
+    expect(commits).toHaveLength(1);
+    expect(await sweep(2010)).toBe(once);
+    expect(commits).toHaveLength(3); // two pieces
+    client.dispose();
   });
 });
