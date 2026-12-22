@@ -170,8 +170,6 @@ describe('render boxes', () => {
       'height_m',
       'base_m',
       'hs',
-      'ground_m',
-      'ground_min_m',
       'geojson4326'
     ]);
     const parts = "SELECT bid FROM render_boxes WHERE src = 'part'";
@@ -193,18 +191,6 @@ describe('render boxes', () => {
       `SELECT count(*)::INTEGER AS n FROM low_export WHERE bid NOT IN (${parts})`
     );
     expect(n).toBeGreaterThan(0);
-    // their ground values are bx_roofs' to 0.1 m, null where it has none.
-    const off = await db.all(
-      `SELECT l.bid FROM low_export l LEFT JOIN bx_roofs r USING (bid)
-       WHERE l.bid NOT IN (${parts})
-         AND (l.ground_m IS DISTINCT FROM round(r.ground_m, 1)
-           OR l.ground_min_m IS DISTINCT FROM round(r.ground_min_m, 1))`
-    );
-    expect(off).toEqual([]);
-    const [{ g }] = await db.all<{ g: number }>(
-      `SELECT count(ground_m)::INTEGER AS g FROM low_export WHERE bid NOT IN (${parts})`
-    );
-    expect(g).toBeGreaterThan(0);
     const b14 = (t: string) =>
       print(
         `SELECT parcel_id, bid, k, height_m, base_m, hs, geojson4326 FROM ${t} WHERE bid = 'b14'`
