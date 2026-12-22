@@ -40,6 +40,7 @@ export interface ModelPlacement {
   anchor?: [lng: number, lat: number]; // default: the lot's label point, else its tile bbox centre
   bearingDeg?: number; // default 0 (model +y is north)
   scale?: number; // default 1
+  whenSeen?: boolean; // place only once a tile has carried the lot, even with an anchor
 }
 
 /** One owner's handle. Writes touch only this owner's layer. */
@@ -93,7 +94,7 @@ export interface LotRuntime {
 /**
  * One map's lot state: the registry, the two owner layers and their texels, and the models with
  * their instances. A model's instance is placed at `placement.anchor`, else the lot's first-seen
- * tile centre; with neither, it waits for `noteCentre`. `opts.now` is the sim's clock in ms
+ * tile centre; with neither, or with `whenSeen` and no tile yet, it waits for `noteCentre`. `opts.now` is the sim's clock in ms
  * (default `performance.now`).
  */
 export function createLotRuntime(opts: { now?: () => number } = {}): LotRuntime {
@@ -117,8 +118,9 @@ export function createLotRuntime(opts: { now?: () => number } = {}): LotRuntime 
   const modelLots = new Set<string>();
 
   function place(key: string, model: ModelId, placement: ModelPlacement): void {
-    const anchor = placement.anchor ?? centres.get(key);
-    if (anchor) {
+    const centre = centres.get(key);
+    const anchor = placement.anchor ?? centre;
+    if (anchor && (centre || !placement.whenSeen)) {
       pending.delete(key);
       models.put(model, key, placeInstance(anchor, placement, registry.indexOf(key)));
     } else {

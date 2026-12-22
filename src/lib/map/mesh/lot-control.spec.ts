@@ -30,6 +30,15 @@ describe('createLotRuntime', () => {
     M = rt.control.registerModel(syntheticModel(100));
   });
 
+  it('whenSeen holds an anchored model until a tile carries its lot', () => {
+    rt.control.city.assignModel('a', M, { anchor: CENTRE, whenSeen: true });
+    expect(rt.models.instances(M).count).toBe(0);
+    rt.noteCentre('a', [0, 0]);
+    expect(rt.models.instances(M).count).toBe(1);
+    const [u, v] = new Float32Array(rt.models.instances(M).data, 0, 2);
+    expect([Math.round(u), Math.round(v)]).toEqual([4096, 4096]);
+  });
+
   it('assignModel hides the box and draws the model', () => {
     rt.noteCentre('a', CENTRE);
     rt.control.city.assignModel('a', M);
