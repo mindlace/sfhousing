@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { parseManifest } from '$lib/data/manifest';
+import { hillGrid } from '../test/hill-grid';
+import { createMapGround, groundFiles } from './map-ground';
+
+const manifest = parseManifest(
+  JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/manifest.json', 'utf8'))
+);
+const files = { terrain: '/data/v/t', ground: '/data/v/g' };
+const grid = hillGrid(() => 78, { spanM: 40 });
+
+let warn: MockInstance;
+beforeEach(() => {
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('groundFiles', () => {
+  it('needs both files', () => {
+    expect(groundFiles({ ...manifest, terrain: '/data/v/t', ground: undefined })).toBeNull();
+    expect(groundFiles({ ...manifest, terrain: undefined, ground: '/data/v/g' })).toBeNull();
+    expect(groundFiles({ ...manifest, ...files })).toEqual(files);
+  });
+});
+
+describe('createMapGround', () => {
+  it('is flat with no files, and stays so', () => {
+    const g = createMapGround(null);
+    const changed = vi.fn();
+    g.subscribe(changed);
+    g.arrive(grid);
+    g.fail('404');
+    expect([g.state, g.grid]).toEqual(['flat', null]);
+    expect(changed).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('is ready once the grid is in, and keeps the first', () => {
+    const g = createMapGround(files);
+    expect([g.state, g.grid]).toEqual(['loading', null]);
+    expect(g.view).toEqual({ nearerShare: 0, gateShift: 0 });
+    g.arrive(grid);
+    g.arrive(hillGrid(() => 5, { spanM: 40 }));
+    expect(g.state).toBe('ready');
+    expect(g.grid).toBe(grid);
+  });
+
+  it('goes flat for good on a failure, warning once', () => {
+    const g = createMapGround(files);
+    g.fail('404');
+    g.fail('404');
+    g.arrive(grid);
+    expect([g.state, g.grid, warn.mock.calls.length]).toEqual(['flat', null, 1]);
+  });
+
+  it('goes flat when it fails after the grid is in', () => {
+    const g = createMapGround(files);
+    g.arrive(grid);
+    g.fail('terrain tiles');
+    expect([g.state, g.grid]).toEqual(['flat', null]);
+  });
+
+  it('tells its subscribers of each change, with the new state in place', () => {
+    const g = createMapGround(files);
+    const seen: string[] = [];
+    const stop = g.subscribe(() => {
+      seen.push(g.state);
+      stop();
+    });
+    g.subscribe(() => seen.push(`${g.state} ${g.grid === grid}`));
+    g.arrive(grid);
+    g.arrive(grid);
+    g.fail('404');
+    g.fail('404');
+    expect(seen).toEqual(['ready', 'ready true', 'flat false']);
+  });
+});

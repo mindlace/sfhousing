@@ -1,0 +1,128 @@
+// What level a building stands at, and how far down its walls run. Worker-safe.
+import { groundUnder, type GroundGrid } from '$lib/data/ground-codec';
+import {
+  boxesIntersect,
+  pathBox,
+  projectPath,
+  segDist2,
+  type XY,
+  type XYBox
+} from '$lib/plan/geometry';
+import { pointInRings } from '$lib/sim/world/runner/lot-at';
+import { FOOTPRINT_M } from '../pack-timed';
+import type { PackedCell } from '../types';
+
+/** Walls run this far below the lowest ground under the building. */
+export const WALL_FOOT_M = 10;
+/** Parts whose rings come this near are one building. */
+const TOUCH_M = 0.3;
+
+export interface Stand {
+  baseM: number;
+  /** The lowest ground less WALL_FOOT_M. */
+  footM: number;
+}
+
+export type StandInput = Pick<
+  PackedCell,
+  'partCount' | 'startIndices' | 'positions' | 'partTopM' | 'partSlot'
+> & {
+  /** Per part: [fromDay, toDay) of its revision. */
+  partWindow?: Float32Array;
+  /** Per part: its stored ground and the lowest point of it; NaN for none. */
+  partGroundM?: Float32Array;
+};
+
+/** A part of some height: its ring in degrees and in metres, and the metres' box. */
+interface Solid {
+  k: number;
+  ring: [number, number][];
+  metres: XY[];
+  box: XYBox;
+}
+
+/** Twice the signed area of a, b, c. */
+const turn = (a: XY, b: XY, c: XY) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
+const cross = (a: XY, b: XY, c: XY, d: XY) =>
+  turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0;
+
+/** Whether two rings overlap or come within TOUCH_M. */
+function touch(a: Solid, b: Solid): boolean {
+  if (!boxesIntersect(a.box, b.box)) return false;
+  const near = TOUCH_M * TOUCH_M;
+  for (let i = 1; i < a.metres.length; i++)
+    for (let j = 1; j < b.metres.length; j++) {
+      const [a0, a1, b0, b1] = [a.metres[i - 1], a.metres[i], b.metres[j - 1], b.metres[j]];
+      if (cross(a0, a1, b0, b1)) return true;
+      if (segDist2(a1, b0, b1) <= near || segDist2(b1, a0, a1) <= near) return true;
+    }
+  // apart at every edge: one is inside the other, or they are apart
+  return pointInRings(a.metres[0], [b.metres]) || pointInRings(b.metres[0], [a.metres]);
+}
+
+const areaOf = ({ metres }: Solid) =>
+  Math.abs(
+    metres.reduce((sum, p, i) => sum + turn(metres[0], p, metres[(i + 1) % metres.length]), 0)
+  );
+
+/** The parts of one slot and revision as buildings: each the parts that touch, one through another. */
+function buildingsOf(parts: Solid[]): Solid[][] {
+  const left = new Set(parts);
+  const out: Solid[][] = [];
+  for (const first of parts) {
+    if (!left.delete(first)) continue;
+    const building = [first];
+    for (const part of building)
+      for (const other of left)
+        if (touch(part, other)) {
+          left.delete(other);
+          building.push(other);
+        }
+    out.push(building);
+  }
+  return out;
+}
+
+/**
+ * Two floats a part: baseM, footM. footM NaN: the part is flat and follows the ground.
+ *
+ * Parts of one slot and revision that touch are one building: it stands at the median ground under
+ * its largest footprint, its foot under the lowest ground of any. A part with a stored ground
+ * takes that instead, and joins no other.
+ */
+export function standsOf(g: GroundGrid, c: StandInput): Float32Array {
+  const out = new Float32Array(2 * c.partCount);
+  const groups = new Map<string, Solid[]>();
+  for (let k = 0; k < c.partCount; k++) {
+    const flat = !(c.partTopM[k] > FOOTPRINT_M);
+    const storedM = c.partGroundM?.[2 * k] ?? NaN;
+    const storedLowM = c.partGroundM?.[2 * k + 1] ?? NaN;
+    if (Number.isFinite(storedM) && Number.isFinite(storedLowM)) {
+      out.set([storedM, flat ? NaN : storedLowM - WALL_FOOT_M], 2 * k);
+      continue;
+    }
+    const ring: [number, number][] = [];
+    for (let v = c.startIndices[k]; v < c.startIndices[k + 1]; v++)
+      ring.push([c.positions[2 * v], c.positions[2 * v + 1]]);
+    if (flat) {
+      out.set([groundUnder(g, [ring]).medianM, NaN], 2 * k);
+      continue;
+    }
+    const metres = projectPath(ring);
+    const key = `${c.partSlot[k]} ${c.partWindow?.[2 * k]} ${c.partWindow?.[2 * k + 1]}`;
+    const solid: Solid = { k, ring, metres, box: pathBox(metres, TOUCH_M / 2) };
+    const group = groups.get(key);
+    if (group) group.push(solid);
+    else groups.set(key, [solid]);
+  }
+  for (const group of groups.values())
+    for (const building of buildingsOf(group)) {
+      const under = building.map((part) => groundUnder(g, [part.ring]));
+      const areas = building.map(areaOf);
+      const { medianM } = under[areas.indexOf(Math.max(...areas))];
+      const footM = Math.min(...under.map((u) => u.minM)) - WALL_FOOT_M;
+      for (const { k } of building) out.set([medianM, footM], 2 * k);
+    }
+  return out;
+}

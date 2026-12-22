@@ -1,0 +1,71 @@
+// The page's ground: whether the map is lifted, and the grid once it is in.
+import type { GroundGrid } from '$lib/data/ground-codec';
+import type { Manifest } from '$lib/data/manifest';
+
+export interface GroundFiles {
+  terrain: string;
+  ground: string;
+}
+
+/** Both files or null: one without the other is a flat map. */
+export function groundFiles(m: Manifest): GroundFiles | null {
+  return m.terrain && m.ground ? { terrain: m.terrain, ground: m.ground } : null;
+}
+
+/** Written once a frame by the mesh layer's prerender, read by every layer that draws after it. */
+export interface GroundView {
+  nearerShare: number;
+  gateShift: number;
+}
+
+export interface MapGround {
+  readonly state: 'flat' | 'loading' | 'ready';
+  /** Non-null only when 'ready'. */
+  readonly grid: GroundGrid | null;
+  readonly view: GroundView;
+  /** Calls `fn` on each state change; returns the unsubscribe. */
+  subscribe(fn: () => void): () => void;
+}
+
+export interface MapGroundOwner extends MapGround {
+  /** 'loading' → 'ready'; ignored once ready or flat. */
+  arrive(g: GroundGrid): void;
+  /** → 'flat' for good; warns once. */
+  fail(message: string): void;
+}
+
+class Ground implements MapGroundOwner {
+  state: MapGround['state'];
+  grid: GroundGrid | null = null;
+  readonly view: GroundView = { nearerShare: 0, gateShift: 0 };
+  #listeners = new Set<() => void>();
+
+  constructor(files: GroundFiles | null) {
+    this.state = files ? 'loading' : 'flat';
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.#listeners.add(fn);
+    return () => this.#listeners.delete(fn);
+  }
+
+  arrive(g: GroundGrid): void {
+    if (this.state === 'loading') this.#become('ready', g);
+  }
+
+  fail(message: string): void {
+    if (this.state === 'flat') return;
+    console.warn(`map ground: ${message}; the map is flat`);
+    this.#become('flat', null);
+  }
+
+  #become(state: MapGround['state'], grid: GroundGrid | null): void {
+    this.state = state;
+    this.grid = grid;
+    for (const fn of [...this.#listeners]) fn();
+  }
+}
+
+export function createMapGround(files: GroundFiles | null): MapGroundOwner {
+  return new Ground(files);
+}
