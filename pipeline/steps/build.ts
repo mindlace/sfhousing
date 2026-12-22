@@ -18,6 +18,7 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
+import { groundLockProblem, groundStaleWarnings } from '../lib/ground/artifact';
 import { boxesFilesOf, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import {
   SOLIDS_ID,
@@ -46,6 +47,7 @@ import {
   boxesCodeHash,
   codeTreeHash,
   computeDatasetVersion,
+  groundCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
 } from '../lib/version';
@@ -102,20 +104,23 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the solids and the roof fits, against the raster lock at `rasterLockPath`. The roof
- * fits' roofer pin is left out: build may run on a machine with another pin or none.
+ * the boxes, the solids, the roof fits and the ground, against the raster lock at
+ * `rasterLockPath`. The roof fits' roofer pin is left out: build may run on a machine with another
+ * pin or none.
  */
 export async function staleWarnings(
   lock: Lock,
   rasterLockPath: string,
   repoRoot: string
 ): Promise<string[]> {
+  const lidarLock = readLidarLock(rasterLockPath);
   return [
-    ...boxesStaleWarnings(lock, readLidarLock(rasterLockPath), await boxesCodeHash(repoRoot)),
+    ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
     ...solidsStaleWarnings(lock, await solidsCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
-    })
+    }),
+    ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot))
   ];
 }
 
@@ -269,6 +274,9 @@ export async function build(
   // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
   const solidsProblem = solidsLockProblem(lock);
   if (solidsProblem) throw new BuildError(solidsProblem);
+  // Ground made for another basemap would have its shores and lakes in the wrong places.
+  const groundProblem = groundLockProblem(lock);
+  if (groundProblem) throw new BuildError(groundProblem);
   const datasetVersion =
     opts.datasetVersion ??
     computeDatasetVersion({

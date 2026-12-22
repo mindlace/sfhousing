@@ -32,6 +32,7 @@ export interface SharedCache {
   roofsIndex: string;
   /** The roofs command's per-tile point streams and roofer runs, kept to resume and to reuse. */
   roofsWork: string;
+  groundIndex: string;
   /** Pinned programs installed on demand (roofer): not a download cache, so not a shared dir. */
   tools: string;
 }
@@ -47,6 +48,7 @@ export function sharedCache(root: string = cacheRoot()): SharedCache {
     solidsIndex: join(root, 'solids-index'),
     roofsIndex: join(root, 'roofs-index'),
     roofsWork: join(root, 'roofs-work'),
+    groundIndex: join(root, 'ground-index'),
     tools: join(root, 'tools')
   };
 }

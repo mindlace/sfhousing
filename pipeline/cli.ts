@@ -15,6 +15,8 @@ import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
 import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
+import { groundFixtureCommand } from './steps/ground';
+import { groundReusing } from './steps/ground-reuse';
 import { solidsReusing } from './steps/solids-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
@@ -184,6 +186,34 @@ const steps: Record<string, { help: string; run: Step }> = {
         sample: args.flags.sample === true,
         force: args.flags.force === true,
         indexDir: sharedCache().roofsIndex
+      });
+    }
+  },
+  ground: {
+    help: 'compose the ground surface of the map area from the LiDAR, the USGS elevation and the basemap and lock the ground-surface artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default 12] [--fixture: the mini fixture from its grid file, pipeline/test/fixtures/mini/ground.bin; runs no Python]',
+    run: async (args) => {
+      if (args.flags.fixture === true)
+        return groundFixtureCommand({
+          lockPath: join(MINI, 'sources.lock.json'),
+          rawDir: join(MINI, 'raw'),
+          gridFile: join(MINI, 'ground.bin')
+        });
+      const jobs = args.flags.jobs ?? '12';
+      if (typeof jobs !== 'string' || !/^[1-9]\d*$/.test(jobs)) {
+        console.error('--jobs wants a positive integer');
+        return 2;
+      }
+      const cache = sharedCache();
+      return groundReusing({
+        lockPath: LOCK,
+        lidarLockPath: LIDAR_LOCK.live,
+        rawDir: cache.raw,
+        byName: false,
+        eptDir: cache.ept,
+        jobs: Number(jobs),
+        now: new Date().toISOString(),
+        indexDir: cache.groundIndex,
+        force: args.flags.force === true
       });
     }
   },

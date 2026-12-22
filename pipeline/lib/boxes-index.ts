@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFileAtomic } from './atomic.js';
+import { GROUND_FILES, GROUND_ID } from './ground/artifact.js';
 import { BOXES_FILES, BOXES_ID } from './lidar/artifact.js';
 import { canonicalJson, verifyRaw, type LockEntry, type LockFile } from './lock.js';
 import { ROOF_FITS_FILES, ROOF_FITS_ID } from './roofs/artifact.js';
@@ -18,6 +19,7 @@ export const ROOF_FITS_INDEXED: IndexedArtifact = {
   id: ROOF_FITS_ID,
   inputsName: ROOF_FITS_FILES.inputs
 };
+export const GROUND_INDEXED: IndexedArtifact = { id: GROUND_ID, inputsName: GROUND_FILES.inputs };
 
 export interface BoxesIndexRecord {
   schema: 1;

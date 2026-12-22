@@ -38,6 +38,7 @@ describe('cacheRoot', () => {
       solidsIndex: '/c/solids-index',
       roofsIndex: '/c/roofs-index',
       roofsWork: '/c/roofs-work',
+      groundIndex: '/c/ground-index',
       tools: '/c/tools'
     });
   });
