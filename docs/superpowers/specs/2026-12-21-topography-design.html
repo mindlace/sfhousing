@@ -1,0 +1,427 @@
+<article>
+  <header>
+    <h1>Topography</h1>
+    <p>The map's ground becomes San Francisco's real hills, with streets, buildings, simulated
+      homes and overlays standing on them, and bridges and overpasses drawn as decks at their real
+      height.</p>
+  </header>
+
+  <section id="sec-intent">
+    <h2>Intent</h2>
+    <p>The map is flat today. San Francisco is not, and the hills are how people know where they
+      are in it. The owner wants the map to follow the city's actual topography, judged
+      <strong>from the air</strong>, as the camera is today.</p>
+    <p>It is the planned step after realistic lot meshes, towards two later things: a walking mode,
+      and a map camera that lines up with a real one.</p>
+    <p>The owner also wants bridges and overpasses to have a way out of being squashed onto the
+      ground: ideally a rule that handles over- and underpasses in general, with room for made
+      models later.</p>
+    <figure id="fig-flat-and-hills">
+      <img src="assets/2026-12-21-topography-design/flat-and-hills.jpg" alt="Three views of the city, each flat on the left and with shaded terrain on the right">
+      <figcaption>Figure 1. The throwaway test: today on the left, real ground with shading on the
+        right.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals, non-goals, anti-goals</h2>
+    <section id="sec-goals-list">
+      <h3>Goals</h3>
+      <ul>
+        <li>True-scale ground on every page with the map: the game, <code>/p</code>,
+          <code>/s</code> and <code>/history</code>, in light and dark.</li>
+        <li>Everything drawn on the map stands on that ground: existing, simulated, painted and
+          previewed buildings, models, cleared lots, height limits, stage bars, halos, outlines
+          and the brush ring.</li>
+        <li>Every bridge and overpass is a deck at its real height, with the street beneath it on
+          the ground.</li>
+        <li>One rule makes the decks. A made model can replace any one of them later without
+          touching the rule.</li>
+        <li>The ground is stored finely enough that a walking mode can add detail without a new
+          format.</li>
+      </ul>
+    </section>
+    <section id="sec-non-goals">
+      <h3>Non-goals</h3>
+      <ul>
+        <li>The simulation. Slope does not change what is feasible, what it costs or what gets
+          built.</li>
+        <li>Street-level ground: kerbs, steps, building entrances, retaining walls.</li>
+        <li>Bridge towers, cables, columns and railings, and any made bridge model. This project
+          leaves the place for them.</li>
+        <li>Buildings stepped down a slope. Each keeps one level base, as LiDAR heights already
+          assume.</li>
+        <li>Shadows, trees, and any change to the camera's limits.</li>
+        <li>How the Planning Code measures height on a sloping lot. Limits are drawn above the
+          ground directly under them.</li>
+      </ul>
+    </section>
+    <section id="sec-anti-goals">
+      <h3>Anti-goals</h3>
+      <ul>
+        <li>A building floats, or shows a gap under its downhill wall, at any zoom.</li>
+        <li>The model's outputs change. Every scenario file stays byte-identical, apart from the
+          dataset version it carries.</li>
+        <li>A bridge road disappears because it was taken off the ground and got no deck.</li>
+        <li>Clicking a hill selects a building behind it.</li>
+        <li>Exaggerated hills.</li>
+        <li>Any case in the map benchmark fails its pass bar.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-found">
+    <h2>What we know</h2>
+    <p>A throwaway test ran real terrain over the full city, and a separate study measured the
+      bridges. Neither is code to keep.</p>
+    <table id="tbl-found">
+      <caption>What was measured</caption>
+      <thead>
+        <tr><th scope="col">Question</th><th scope="col">Answer</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Frame time</th><td>No measurable cost on the M5 Pro. Panning stayed at
+          the 120 Hz cap (95th percentile 9.8 to 10.3 ms, terrain on or off). The M2 Air the pass
+          bar names, and phones, are untested.</td></tr>
+        <tr><th scope="row">Size</th><td>466 elevation tiles, zoom 10 to 15, 6.3 MB as lossless
+          WebP in 0.1 m steps. Zoom 15 is about 4 m a pixel.</td></tr>
+        <tr><th scope="row">Which height lifts a building</th><td>The ground already stored with
+          each building piece. No piece lacks it, and its median difference from the elevation
+          tiles is 0.03 m. Lifting by lot would break the 35,728 lots whose pieces stand on ground
+          over 1 m apart. Lifting each vertex tilts roofs.</td></tr>
+        <tr><th scope="row">Gaps under walls</th><td>The drawn ground dips below a building's
+          lowest stored ground by up to 9.7 m at zoom 12.2, 5.4 m at 13, 3.7 m at 14 and 2.2 m from
+          15.5. Walls run 10 m further down covered every case.</td></tr>
+        <tr><th scope="row">Do hills read?</th><td>Barely, without shading. With it, clearly
+          (<a href="#fig-flat-and-hills">Figure 1</a>).</td></tr>
+        <tr><th scope="row">Deck heights in the LiDAR</th><td>99% of motorway and ramp bridge
+          length, 82% of street bridges, 68% of foot and cycle bridges, 60% of rail.</td></tr>
+        <tr><th scope="row">Lower decks</th><td>Almost never seen. The Bay Bridge's is about 8 m
+          under the upper one.</td></tr>
+        <tr><th scope="row">Bridge ends</th><td>The mapped end is often not where the deck meets
+          the ground: typically 1.3 m apart, over 3 m at 18% of road ends.</td></tr>
+        <tr><th scope="row">Ground under decks</th><td>Mostly filled in from nearby points, which
+          can leave bumps: about 3.5 m on Geary under Fillmore.</td></tr>
+      </tbody>
+    </table>
+    <figure id="fig-sag">
+      <img src="assets/2026-12-21-topography-design/sagging-overpasses.jpg" alt="The 101 and 280 interchange with every overpass lying on the ground">
+      <figcaption>Figure 2. The 101/280 interchange with roads simply laid on the ground: every
+        overpass is squashed. This is what the decks fix.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-ground-approaches">
+      <caption>Drawing the ground</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">A. MapLibre's terrain, plus our own lifting</th>
+          <td>Lays streets and parks on the ground, and handles labels, camera and pointer.</td>
+          <td>Everything we draw ourselves has to be lifted.</td></tr>
+        <tr><th scope="row">B. Our own ground mesh</th>
+          <td>Full control; might suit walking later.</td>
+          <td>Streets, parks, labels and painting would all be rebuilt.</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-bridge-approaches">
+      <caption>Bridges and overpasses</caption>
+      <thead>
+        <tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1. Generated decks</th>
+          <td>One rule for every bridge, from measured heights; a model can replace any
+            deck.</td>
+          <td>A new pipeline step and a new thing to draw.</td></tr>
+        <tr><th scope="row">2. Raise the ground under bridges</th>
+          <td>Cheap.</td>
+          <td>Every overpass becomes an embankment that buries the street below.</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision (owner)</strong> A and 1, judged from the air.
+      Road data may be updated as needed.</aside>
+  </section>
+
+  <section id="sec-data">
+    <h2>The ground data</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 270" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">LiDAR and road data become three files that the map draws from</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node external" id="n-lidar"><rect x="10" y="30" width="170" height="44"/><text x="95" y="52">LiDAR ground, 1 m</text></g>
+        <g class="node external" id="n-outside"><rect x="10" y="100" width="170" height="44"/><text x="95" y="122">USGS, outside the city</text></g>
+        <g class="node external" id="n-roads"><rect x="10" y="200" width="170" height="44"/><text x="95" y="222">Bridge roads, deck points</text></g>
+        <g class="node missing" id="n-ground"><rect x="240" y="65" width="150" height="44"/><text x="315" y="87">ground step</text></g>
+        <g class="node missing" id="n-decks"><rect x="240" y="200" width="150" height="44"/><text x="315" y="222">decks step</text></g>
+        <g class="node missing" id="n-terrain"><rect x="460" y="30" width="130" height="44"/><text x="525" y="52">terrain.pmtiles</text></g>
+        <g class="node missing" id="n-bin"><rect x="460" y="100" width="130" height="44"/><text x="525" y="122">ground.bin</text></g>
+        <g class="node missing" id="n-deckfile"><rect x="460" y="200" width="130" height="44"/><text x="525" y="222">decks.bin</text></g>
+        <g class="node result" id="n-map"><rect x="655" y="100" width="95" height="44"/><text x="702" y="122">the map</text></g>
+        <g class="edge" data-from="n-lidar" data-to="n-ground"><path d="M180 52 238 80"/></g>
+        <g class="edge" data-from="n-outside" data-to="n-ground"><path d="M180 122 238 94"/></g>
+        <g class="edge" data-from="n-roads" data-to="n-decks"><path d="M180 222H238"/></g>
+        <g class="edge" data-from="n-ground" data-to="n-decks"><path d="M315 109V198"/><text x="352" y="156">ends</text></g>
+        <g class="edge" data-from="n-ground" data-to="n-terrain"><path d="M390 80 458 54"/></g>
+        <g class="edge" data-from="n-ground" data-to="n-bin"><path d="M390 94 458 120"/></g>
+        <g class="edge" data-from="n-decks" data-to="n-deckfile"><path d="M390 222H458"/></g>
+        <g class="edge" data-from="n-terrain" data-to="n-map"><path d="M590 52 653 108"/></g>
+        <g class="edge" data-from="n-bin" data-to="n-map"><path d="M590 122H653"/></g>
+        <g class="edge" data-from="n-deckfile" data-to="n-map"><path d="M590 222 653 140"/></g>
+      </svg>
+      <figcaption>Figure 3. Two new pipeline steps and three new files. Dashed boxes do not exist
+        yet.</figcaption>
+    </figure>
+    <section id="sec-ground-surface">
+      <h3>One ground surface</h3>
+      <p>A new pipeline command, <code>ground</code>, builds one surface for the whole map area
+        and locks it as an artifact, the way <code>boxes</code> does. <code>build</code> reads the
+        artifact and never the LiDAR. All heights are NAVD88 metres.</p>
+      <ul>
+        <li><strong>In the city:</strong> the 1 m bare-earth grid already in the LiDAR tiles, the
+          same one building heights are measured from.</li>
+        <li><strong>Outside it</strong> (Marin, Daly City): the USGS seamless 1/3 arc-second
+          elevation data, blended in over about 100 m. The test filled this area from the nearest
+          known ground and got false ridges.</li>
+        <li><strong>Sea and bay:</strong> flat at 1 m, about mean sea level, using the land mask the
+          build already makes.</li>
+        <li><strong>Lakes and reservoirs:</strong> each flat at the level of its shore.</li>
+        <li><strong>Piers:</strong> flat at the pier's measured surface.</li>
+        <li><strong>Under decks:</strong> cells with no ground points of their own are filled again
+          so the street below runs at a straight grade between the ground on either side. Geary
+          under Fillmore must end within 0.5 m of that grade.</li>
+      </ul>
+    </section>
+    <section id="sec-ground-files">
+      <h3>What ships</h3>
+      <dl>
+        <dt><code>terrain.pmtiles</code></dt>
+        <dd>The elevation tiles MapLibre draws the ground and its shading from. Zoom 10 to 15,
+          lossless WebP, 0.1 m steps, about 6 MB. Finer zooms can be added later for walking.</dd>
+        <dt><code>ground.bin</code></dt>
+        <dd>What our own drawing needs, in one small file: the median, lowest and highest ground
+          under each lot, in the order of <code>parcels.bin</code>; and an 8 m grid of the city's
+          ground, for anything that follows the surface. Estimated at 1 to 3 MB.</dd>
+      </dl>
+      <p><code>buildings.pmtiles</code> gains the ground values at zooms 12 and 13. They are there
+        from 14 today.</p>
+      <p>Both files are optional in the manifest. A dataset without them draws the flat map, so
+        older published datasets still open.</p>
+      <aside data-kind="note"><strong>My call</strong> Lot ground is worked out in the pipeline, not
+        sampled in the browser. Both looked right in the test. Stored values are the same in every
+        worker and can be checked at build.</aside>
+    </section>
+  </section>
+
+  <section id="sec-map">
+    <h2>The map on the ground</h2>
+    <section id="sec-shading">
+      <h3>Shading</h3>
+      <p>MapLibre's hillshade is drawn over land and parks, and under water, roads and
+        buildings. Its light comes from the same direction as the buildings' light, and stays put
+        when the map turns. It is subtle, as in <a href="#fig-flat-and-hills">Figure 1</a>, with
+        its own colours in light and dark. It is always on, with no layer switch.</p>
+    </section>
+    <section id="sec-lifting">
+      <h3>What stands where</h3>
+      <table id="tbl-lifting">
+        <caption>How each thing meets the ground</caption>
+        <thead>
+          <tr><th scope="col">Thing</th><th scope="col">Its base</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Existing buildings</th><td>Their own stored ground
+            (<code>groundM</code>), one level for the whole building.</td></tr>
+          <tr><th scope="row">Simulated, painted and previewed buildings</th><td>The median ground
+            of their lot.</td></tr>
+          <tr><th scope="row">Models</th><td>The median ground of their lot.</td></tr>
+          <tr><th scope="row">Walls</th><td>Run down to 10 m below the lowest ground under the
+            building or lot, so no slope or zoom shows a gap.</td></tr>
+          <tr><th scope="row">Cleared lots, slabs, tape and lot outlines</th><td>Follow the ground
+            point by point.</td></tr>
+          <tr><th scope="row">Stalled floors, stage bars, halos and marks</th><td>The base of the
+            building they belong to.</td></tr>
+          <tr><th scope="row">Painted outlines, the brush ring and contour lines</th><td>Follow the
+            ground point by point.</td></tr>
+          <tr><th scope="row">Height-limit lids</th><td>A sheet parallel to the ground, at the limit
+            above it, within 1 m everywhere. Large lids are split so they bend over
+            hills.</td></tr>
+          <tr><th scope="row">Streets, parks, water and flat fills</th><td>Laid on the ground by
+            MapLibre.</td></tr>
+        </tbody>
+      </table>
+      <p>Heights in the interface do not change: stories and metres are still counted from a
+        building's base. Clipping, the rise of a new building and its pulse work on height above
+        the base, and the base is added last.</p>
+      <p>Lines on the ground are never hidden by the ground they lie on, and are still hidden by
+        buildings.</p>
+      <figure id="fig-painted">
+        <img src="assets/2026-12-21-topography-design/painted.jpg" alt="Russian Hill flat and with terrain, with painted six-story buildings below">
+        <figcaption>Figure 4. Russian Hill in the test, flat and on real ground, with painted
+          buildings below. On large lots the downhill wall is taller, as it would be.</figcaption>
+      </figure>
+    </section>
+    <section id="sec-behind-hills">
+      <h3>Hills hide things</h3>
+      <p>Hills hide buildings, bars and halos behind them, as buildings already do. At the normal
+        camera angle few slopes in the city are steep enough to hide much. Labels keep MapLibre's
+        behaviour.</p>
+      <p>Picking has to agree with what is seen. In the test, up to 4% of clicks on a hillside
+        selected a building behind the hill. A lot can be picked only where it is in front of the
+        ground at that pixel.</p>
+    </section>
+    <section id="sec-camera">
+      <h3>Camera, fog and culling</h3>
+      <ul>
+        <li>Fog and draw distance are measured from the ground at the centre of the view.</li>
+        <li>What is skipped as off-screen allows for ground up to 290 m.</li>
+        <li>Zoom drifts a little when dragging over a hill (15.00 to 15.14 up Twin Peaks). That is
+          accepted. Nothing that switches on by zoom may flicker during a drag.</li>
+        <li>At steep camera angles MapLibre failed to find the ground under about 4% of points.
+          The cause is not known. Finding it is part of the work, because painting depends on
+          it.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-decks">
+    <h2>Bridges and overpasses</h2>
+    <figure id="fig-deck">
+      <svg class="diagram" viewBox="0 0 720 190" role="img" aria-labelledby="fig-deck-t">
+        <title id="fig-deck-t">A deck runs level over a street and carries on past its mapped ends until it meets the ground</title>
+        <g class="edge"><path d="M20 120H150L250 150H470L570 120H700" marker-end=""/></g>
+        <g class="node"><rect x="190" y="70" width="340" height="14"/><text x="360" y="56">deck, at its LiDAR height</text></g>
+        <g class="edge"><path d="M190 77 100 118"/><path d="M530 77 620 118"/></g>
+        <text x="80" y="92">run on to</text><text x="80" y="106">the ground</text>
+        <text x="640" y="92">run on to</text><text x="640" y="106">the ground</text>
+        <text x="360" y="142">street stays on the ground</text>
+      </svg>
+      <figcaption>Figure 5. A deck in section. Its mapped ends are often short of the ground, so it
+        carries on along its road until it lands.</figcaption>
+    </figure>
+    <section id="sec-deck-source">
+      <h3>Sources</h3>
+      <ul>
+        <li><strong>Which roads, and what is over what:</strong> Overture's transportation data,
+          which carries the bridge and tunnel flags, the stacking level and the OpenStreetMap
+          ids. It is fetched at the newest release, and locked and archived like every other
+          source, because Overture deletes old releases.</li>
+        <li><strong>Heights and widths:</strong> the bridge-deck points in the cached LiDAR.</li>
+        <li><strong>Buildings stay on their current Overture release</strong>, so no footprint
+          changes.</li>
+      </ul>
+      <p>The basemap's roads and Overture's may be from different dates. If that leaves bridges
+        unmatched, the basemap is updated too.</p>
+    </section>
+    <section id="sec-deck-rule">
+      <h3>The rule</h3>
+      <p>A new command, <code>decks</code>, makes one deck for each continuous run of bridge at one
+        level, for roads, ramps, rail, foot and cycle bridges:</p>
+      <ol>
+        <li><strong>Measured.</strong> Along the centreline, take the height of the deck points
+          within the deck's width, smoothed. Short holes are filled from either side.</li>
+        <li><strong>Recovered.</strong> Many footbridges and some street and rail bridges have no
+          deck points, but do have unclassified points in a flat strip 3 to 15 m above the ground.
+          Use those.</li>
+        <li><strong>Worked out.</strong> With neither, run a smooth line from end to end, high
+          enough to clear what it crosses by 4.9 m, the typical clearance in the national bridge
+          inventory.</li>
+        <li><strong>Lower decks.</strong> Where two runs share a plan position and the lower has no
+          height, it sits a fixed distance below the upper: 8 m on the Bay Bridge, 6 m
+          elsewhere.</li>
+        <li><strong>Joins.</strong> Decks that meet, such as a ramp and its freeway, share one
+          height where they meet.</li>
+        <li><strong>Ends.</strong> A deck carries on along its road until it is within 0.3 m of the
+          ground. If it has not landed after 60 m, it ends in a solid face down to the
+          ground.</li>
+      </ol>
+      <p>Width is measured from the deck points across the road, cut at the halfway line where two
+        decks run side by side. Foot and cycle bridges, whose measured width is unreliable, are 3 m
+        wide. Without a measurement, a deck takes the typical width of its class.</p>
+      <p>Each deck records which rule gave its heights. The build report counts them and lists the
+        longest that were worked out, so they can be looked at.</p>
+      <aside data-kind="note"><strong>My call</strong> The numbers in this rule (3 to 15 m, 6 m,
+        0.3 m, 60 m, 3 m wide) are starting points, to be tuned against the LiDAR and by
+        eye.</aside>
+    </section>
+    <section id="sec-deck-draw">
+      <h3>Drawing them</h3>
+      <ul>
+        <li>All decks ship in one small file, <code>decks.bin</code>, loaded once and drawn by the
+          mesh layer in one batch. It is an optional manifest entry. Without it, bridge roads stay
+          on the ground.</li>
+        <li>A deck is a slab about 1.5 m thick with a top, sides and underside, lit like the
+          buildings, and open beneath.</li>
+        <li><strong>The road is painted on the slab</strong> in the same colour, casing and
+          on-screen width as the road on the ground, so a street runs on and off a bridge without a
+          break. The slab is its real width, or the painted road's when that is wider.</li>
+        <li>Bridge roads and rail leave the ground layers at every zoom where decks are
+          drawn.</li>
+        <li>Names of roads are not drawn along bridges, since MapLibre would put them on the ground
+          below. The road's name still shows on either side.</li>
+        <li>Decks hide what is under them and can be hidden by buildings and hills. They cannot be
+          picked: a click on one selects nothing.</li>
+        <li>Tunnels keep today's faint line, on the hill above them.</li>
+      </ul>
+    </section>
+    <section id="sec-deck-models">
+      <h3>The place for made models</h3>
+      <p>Every deck has a stable id from its OpenStreetMap ways, and belongs to a named structure
+        where there is one, such as the Golden Gate Bridge. A small table in the repository can
+        point a structure at a model file, with its position and bearing. The map then hides the
+        generated decks of that structure and draws the model through the existing model path. The
+        table ships empty; one test model proves it works.</p>
+    </section>
+  </section>
+
+  <section id="sec-checks">
+    <h2>How we know it works</h2>
+    <ul>
+      <li><strong>No gaps.</strong> At Russian Hill, Nob Hill, Twin Peaks, Bernal and downtown,
+        zoom 12 to 17, no building's walls end above the drawn ground.</li>
+      <li><strong>Every bridge has a deck.</strong> The build fails if a bridge road in the basemap
+        has no deck along it, unless it is on a short reviewed list.</li>
+      <li><strong>Decks are where they should be.</strong> Where the LiDAR sees a deck, the drawn
+        one is within 0.5 m for 95% of its length. The Golden Gate, the Bay Bridge, the Central
+        Freeway and the 101/280 interchange are checked by eye.</li>
+      <li><strong>Picking matches sight.</strong> The test's hillside check at Bernal and Twin Peaks
+        finds no lot picked through a hill.</li>
+      <li><strong>The simulation is untouched.</strong> Scenario files match the last dataset, and
+        the record check, effect audit and reach check pass.</li>
+      <li><strong>Speed.</strong> <code>npm run bench:map</code> passes with terrain and decks on,
+        on this machine. An M2 Air and a phone are tried before the production release.</li>
+      <li><strong>The small test dataset</strong> gains real slopes and one overpass. Its map
+        screenshots are remade.</li>
+    </ul>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <ol>
+      <li><strong>Ground data.</strong> The <code>ground</code> step and its two files. Nothing
+        changes on the map.</li>
+      <li><strong>The map on the ground.</strong> Terrain, shading, everything lifted, picking and
+        camera.</li>
+      <li><strong>Decks.</strong> The road data, the <code>decks</code> step, drawing them, and the
+        place for models.</li>
+    </ol>
+    <p>Each merges on its own. Between the second and the third, overpasses are squashed on staging.
+      Production waits for all three.</p>
+  </section>
+
+  <section id="sec-left">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The layout of <code>ground.bin</code> and <code>decks.bin</code>, and where the lift goes
+        in the vertex. The tile vertex has 2 to 3 spare bytes and the simulated one has 4.</li>
+      <li>How ground lines are kept from sinking into the ground, and which become MapLibre
+        layers.</li>
+      <li>How picking learns the ground's depth.</li>
+      <li>The hillshade colours, matched to Figure 1.</li>
+      <li>How decks are smoothed and joined, within the checks above.</li>
+    </ul>
+  </section>
+</article>
