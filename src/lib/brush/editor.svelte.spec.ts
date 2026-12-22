@@ -54,16 +54,16 @@ describe('editor state machine', () => {
     expect(ed.canUndo).toBe(true);
     expect(ed.canRedo).toBe(false);
 
-    expect(ed.undo()).toEqual({ kind: 'op', op: b });
+    expect(ed.undo()).toEqual({ ops: [b] });
     expect(ed.plan.ops.map((o) => o.id)).toEqual(['a']);
     expect(ed.canRedo).toBe(true);
-    expect(ed.undo()).toEqual({ kind: 'op', op: a });
+    expect(ed.undo()).toEqual({ ops: [a] });
     expect(ed.plan.ops).toEqual([]);
     expect(ed.canUndo).toBe(false);
     expect(ed.undo()).toBeNull();
 
-    expect(ed.redo()).toEqual({ kind: 'op', op: a });
-    expect(ed.redo()).toEqual({ kind: 'op', op: b });
+    expect(ed.redo()).toEqual({ ops: [a] });
+    expect(ed.redo()).toEqual({ ops: [b] });
     expect(ed.plan.ops.map((o) => o.id)).toEqual(['a', 'b']);
     expect(ed.canRedo).toBe(false);
     expect(ed.redo()).toBeNull();
@@ -102,7 +102,7 @@ describe('editor state machine', () => {
     expect(ed.canRedo).toBe(false);
     expect(ed.plan.ops.map((o) => o.id)).toEqual(['x', 'y']);
     // Undo depth includes ops from a loaded plan.
-    expect(ed.undo()).toEqual({ kind: 'op', op: stamp('y') });
+    expect(ed.undo()).toEqual({ ops: [stamp('y')] });
   });
 });
 
@@ -139,7 +139,7 @@ describe('editor refusals', () => {
     const ops = Array.from({ length: OPS_MAX + 2 }, (_, i) => stamp(`s${i}`));
     const ed = createEditor(plan0(ops));
     const top = ed.undo();
-    expect(top).toMatchObject({ kind: 'op', op: { id: `s${OPS_MAX + 1}` } });
+    expect(top).toMatchObject({ ops: [{ id: `s${OPS_MAX + 1}` }] });
     const before = ed.plan;
     expect(ed.redo()).toBeNull();
     expect(ed.plan).toBe(before);
@@ -293,9 +293,9 @@ describe('setTitle', () => {
     e.undo();
     e.setTitle('t');
     expect(e.canRedo).toBe(true);
-    expect(e.redo()).toMatchObject({ kind: 'op', op: { id: 'b' } });
+    expect(e.redo()).toMatchObject({ ops: [{ id: 'b' }] });
     expect(e.plan.title).toBe('t');
-    expect(e.undo()).toMatchObject({ kind: 'op', op: { id: 'b' } });
+    expect(e.undo()).toMatchObject({ ops: [{ id: 'b' }] });
   });
   it('is a no-op when read-only', () => {
     const e = createEditor(plan0(), { readOnly: true });
@@ -327,9 +327,9 @@ describe('history across a load', () => {
     const e = createEditor(plan0());
     e.load(plan0([a, b1, c]));
     expect(e.canUndo).toBe(true);
-    expect(e.undo()).toEqual({ kind: 'op', op: c });
-    expect(e.undo()).toEqual({ kind: 'op', op: b1 });
-    expect(e.undo()).toEqual({ kind: 'op', op: a });
+    expect(e.undo()).toEqual({ ops: [c] });
+    expect(e.undo()).toEqual({ ops: [b1] });
+    expect(e.undo()).toEqual({ ops: [a] });
     expect(e.canUndo).toBe(false);
     expect(e.undo()).toBeNull();
   });
@@ -340,7 +340,7 @@ describe('history across a load', () => {
     expect(e.canRedo).toBe(true);
     e.load(plan0([c]));
     expect(e.canRedo).toBe(false);
-    expect(e.undo()).toEqual({ kind: 'op', op: c });
+    expect(e.undo()).toEqual({ ops: [c] });
     expect(e.undo()).toBeNull();
   });
 
@@ -348,8 +348,20 @@ describe('history across a load', () => {
     const e = createEditor(plan0([a, b1]));
     e.commit(c);
     for (const step of [e.undo(), e.undo(), e.redo(), e.redo(), e.undo()]) {
-      expect(step?.kind).toBe('op');
+      expect(step?.ops).toHaveLength(1);
     }
     expect(e.plan.ops).toEqual([a, b1]);
+  });
+
+  it('ops committed together are one step', () => {
+    const e = createEditor(plan0([a]));
+    expect(e.commit([b1, c])).toEqual({ ok: true });
+    expect(e.plan.ops).toEqual([a, b1, c]);
+    expect(e.undo()).toEqual({ ops: [b1, c] });
+    expect(e.plan.ops).toEqual([a]);
+    expect(e.redo()).toEqual({ ops: [b1, c] });
+    expect(e.plan.ops).toEqual([a, b1, c]);
+    expect(e.undo()).toEqual({ ops: [b1, c] });
+    expect(e.undo()).toEqual({ ops: [a] });
   });
 });

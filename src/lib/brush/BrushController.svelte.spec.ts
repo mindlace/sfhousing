@@ -386,11 +386,12 @@ describe('BrushController drag, previews and commit', () => {
     fx.state.setRadius(5); // spacing 2.5 m; 3 px ≈ 2.6 m, so every move is kept
     down(0, 0);
     for (let i = 1; i <= 2010; i++) move(i * 3, (i % 2) * 0.5);
-    expect(fx.editor.plan.ops).toHaveLength(1);
-    const a = fx.editor.plan.ops[0];
-    expect(a.path).toHaveLength(2000);
+    expect(fx.client.commits).toHaveLength(1);
+    expect(fx.editor.plan.ops).toEqual([]); // the plan takes the drag whole, on release
     up(2010 * 3, 0);
     expect(fx.editor.plan.ops).toHaveLength(2);
+    const a = fx.editor.plan.ops[0];
+    expect(a.path).toHaveLength(2000);
     const b = fx.editor.plan.ops[1];
     expect(b.id).not.toBe(a.id);
     expect(b.path[0]).toEqual(a.path.at(-1));
@@ -1122,6 +1123,46 @@ describe('BrushController on the ground', () => {
     expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
   });
 
+  it('waits that frame too when the ring left and came back within one', () => {
+    move(20, 20);
+    flushSync();
+    ptr('pointerleave', 20, 20);
+    flushSync();
+    key('e');
+    const n = fx.handle.overlays.length;
+    move(20, 20);
+    flushSync();
+    expect(fx.handle.overlays.slice(n).flat()).toEqual([]);
+    fx.flushRaf();
+    flushSync();
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
+  });
+
+  it('asks again, once, for the ground under a resting pointer when the ground changes', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    remake(ground);
+    move(20, 20);
+    flushSync();
+    const at = fx.ctl.ring!;
+    const flat = fx.map.unproject;
+    fx.map.unproject = (p) => ({ lng: flat(p).lng, lat: flat(p).lat + 1e-3 }); // a hill's shift
+    ground.arrive(hillGrid(() => 80, { at: RING }));
+    flushSync();
+    expect(fx.handle.asked).toEqual([
+      [20, 20],
+      [20, 20]
+    ]);
+    expect(fx.ctl.ring![1]).toBeCloseTo(at[1] + 1e-3, 9);
+
+    ptr('pointerleave', 20, 20);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    ground.fail('no terrain');
+    vi.restoreAllMocks();
+    flushSync();
+    expect(fx.handle.asked).toHaveLength(2); // no pointer over the map
+    expect(fx.ctl.ring).toBeNull();
+  });
+
   it('swaps the paint and erase rings in place on the ground', () => {
     const ground = createMapGround({ terrain: 't', ground: 'g' });
     ground.arrive(hillGrid(() => 80, { at: RING }));
@@ -1245,5 +1286,190 @@ describe('BrushController over a ridge', () => {
     fx.canvas.dispatchEvent(e);
     expect(fx.handle.looked).toHaveLength(32);
     up(1000, 0);
+  });
+});
+
+describe('BrushController: a split drag is one act', () => {
+  const statsOf = (op: PlanOp, covered: number, more: Partial<OpStats> = {}): OpStats => ({
+    opId: op.id,
+    kind: op.kind,
+    ...(op.kind === 'paint' ? { stories: op.stories } : {}),
+    covered,
+    ineligible: 0,
+    underwater: 0,
+    built: covered,
+    notBigger: 0,
+    removed: 0,
+    partial: false,
+    ...more
+  });
+  /** The worker's answer to the nth commit. */
+  const answer = (n: number, covered: number, more?: Partial<OpStats>) => {
+    const { rev, op } = fx.client.commits[n];
+    fx.ctl.onDiff(diff(rev, 'commit', statsOf(op, covered, more)), false);
+  };
+
+  interface Case {
+    prepare(): void;
+    /** The moves between the two sides. */
+    across(p?: P): void;
+  }
+  const SKY: Case = {
+    prepare: () => (fx.handle.sky = (x, y) => x > 90 && y < 20),
+    across: (p) => void move(100, 5, p)
+  };
+  const RIDGE: Case = {
+    prepare() {
+      fx.ctl.destroy();
+      fx.state.destroy();
+      fx.box.remove();
+      const ground = createMapGround({ terrain: 't', ground: 'g' });
+      ground.arrive(hillGrid(() => 80, { at: [-122.42, 37.76] }));
+      fx = setup({ ground });
+      const xOf = (lng: number) => (lng + 122.42) * 1e5;
+      fx.handle.hides = (lng) => xOf(lng) > 40 && xOf(lng) < 180;
+    },
+    across: () => {}
+  };
+  const CASES: [name: string, c: Case][] = [
+    ['the sky', SKY],
+    ['a ridge', RIDGE]
+  ];
+
+  /** A drag in two pieces, the button still down at (200, 60). */
+  function drag(c: Case, p?: P): void {
+    down(0, 40, p);
+    move(0, 20, p);
+    c.across(p);
+    move(200, 20, p);
+    move(200, 60, p);
+    expect(fx.ctl.stroking).toBe(true);
+  }
+
+  it.each(CASES)('over %s: one message, after the last answer, for all its pieces', (_, c) => {
+    c.prepare();
+    drag(c);
+    answer(0, 40, { ineligible: 1 });
+    expect(fx.state.announcement).toBe('');
+    up(200, 60);
+    expect(fx.client.commits).toHaveLength(2);
+    expect(fx.state.announcement).toBe('');
+    answer(1, 3, { ineligible: 2, partial: true });
+    expect(fx.state.announcement).toBe('6 stories on 43 lots · 3 not eligible · still loading');
+  });
+
+  it.each(CASES)('over %s: a last piece with no lots, answered first, hides nothing', (_, c) => {
+    c.prepare();
+    drag(c);
+    up(200, 60);
+    answer(1, 0);
+    expect(fx.state.announcement).toBe('');
+    answer(0, 40);
+    expect(fx.state.announcement).toBe('6 stories on 40 lots');
+  });
+
+  it('says so when no piece covers a lot', () => {
+    SKY.prepare();
+    drag(SKY);
+    up(200, 60);
+    answer(0, 0);
+    answer(1, 0);
+    expect(fx.state.announcement).toBe('No lots under that stroke');
+  });
+
+  it('counts the pieces of a drag that ends off the map', () => {
+    SKY.prepare();
+    drag(SKY);
+    fx.map.outOfBox = true;
+    fx.handle.sky = () => true;
+    move(200, 5);
+    fx.handle.sky = () => false;
+    move(210, 60); // a new piece, with no point in the box
+    expect(fx.client.commits).toHaveLength(2);
+    up(210, 60);
+    expect(fx.editor.plan.ops).toHaveLength(2);
+    answer(0, 4);
+    answer(1, 5);
+    expect(fx.state.announcement).toBe('6 stories on 9 lots');
+  });
+
+  const CANCELS: [name: string, cancel: () => void][] = [
+    ['Escape', () => void key('Escape')],
+    ['a second finger', () => void down(50, 50, { type: 'touch', id: 9, primary: false })],
+    ['a window blur', () => void window.dispatchEvent(new Event('blur'))],
+    ['a pointer cancel', () => void ptr('pointercancel', 200, 60)],
+    ['a tool key', () => void key('v')]
+  ];
+
+  it.each(CASES.flatMap(([d, c]) => CANCELS.map(([n, cancel]) => [d, n, c, cancel] as const)))(
+    'over %s, cancelled by %s: every piece goes, the plan and its history as they were',
+    (_, name, c, cancel) => {
+      c.prepare();
+      stroke();
+      stroke();
+      key('z', { ctrlKey: true });
+      const { plan } = fx.editor;
+      fx.client.commits.length = fx.client.undos.length = 0;
+      drag(c, name === 'a second finger' ? { type: 'touch', id: 3 } : {});
+      expect(fx.client.commits).toHaveLength(1);
+      expect(fx.editor.plan).toBe(plan); // so nothing is saved
+      cancel();
+      expect(fx.ctl.stroking).toBe(false);
+      expect(fx.client.undos).toEqual([fx.client.commits[0].op.id]);
+      expect(fx.editor.plan).toBe(plan);
+      expect([fx.editor.canUndo, fx.editor.canRedo]).toEqual([true, true]);
+      const said = fx.state.announcement;
+      answer(0, 7);
+      expect(fx.state.announcement).toBe(said);
+      key('z', { ctrlKey: true, shiftKey: true });
+      expect(fx.editor.plan.ops).toHaveLength(2);
+    }
+  );
+
+  it.each(CASES)('over %s: one step to undo and one to redo', (_, c) => {
+    c.prepare();
+    drag(c);
+    up(200, 60);
+    const ids = fx.client.commits.map((c) => c.op.id);
+    expect(fx.editor.plan.ops.map((op) => op.id)).toEqual(ids);
+    key('z', { ctrlKey: true });
+    expect(fx.editor.plan.ops).toEqual([]);
+    expect(fx.client.undos).toEqual([ids[1], ids[0]]); // the worker takes back its last op only
+    expect(fx.state.announcement).toBe('Undid paint, 6 stories');
+    key('z', { ctrlKey: true, shiftKey: true });
+    expect(fx.editor.plan.ops.map((op) => op.id)).toEqual(ids);
+    expect(fx.client.commits.slice(2).map((c) => c.op.id)).toEqual(ids);
+    expect(fx.state.announcement).toBe('Redid paint, 6 stories');
+  });
+
+  it('a drag the plan has no room for is refused whole', () => {
+    const plan: Plan = {
+      ...emptyPlan('fixture-0'),
+      ops: Array.from({ length: OPS_MAX - 1 }, (_, i) => ({
+        kind: 'erase' as const,
+        radiusM: 5,
+        path: [[-122.42, 37.76]] as [number, number][],
+        id: `s${i}`
+      }))
+    };
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    fx = setup({ plan });
+    SKY.prepare();
+    drag(SKY);
+    up(200, 60);
+    expect(fx.editor.plan).toBe(plan);
+    expect(fx.client.commits).toHaveLength(1);
+    expect(fx.client.undos).toEqual([fx.client.commits[0].op.id]);
+    expect(fx.state.announcement).toBe(MSG.tooLarge);
+  });
+
+  it('names the pieces the plan does not hold yet', () => {
+    SKY.prepare();
+    drag(SKY);
+    expect(fx.ctl.sent.map((op) => op.id)).toEqual(fx.client.commits.map((c) => c.op.id));
+    up(200, 60);
+    expect(fx.ctl.sent).toEqual([]);
   });
 });

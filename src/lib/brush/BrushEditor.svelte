@@ -364,9 +364,17 @@
     if (simMap) untrack(applyInset);
   });
 
+  /** What the worker should hold: the plan, and the pieces of a drag still under way. */
+  function workerPlan(): Plan {
+    const { plan } = editor;
+    const sent = controller?.sent ?? [];
+    return sent.length > 0 ? { ...plan, ops: [...plan.ops, ...sent] } : plan;
+  }
+
   /** SimMap remounted its map (a new manifest): move the controller to the new one. */
   function rebindController(): void {
     if (controller && handle && handle.getMap() !== controllerMap) {
+      controller.cancelStroke();
       controller.destroy();
       controller = null;
     }
@@ -525,7 +533,7 @@
   untrack(() => oneditor?.(editor));
 
   onMount(() => {
-    client = new SimClient(createWorker(), events, () => editor.plan);
+    client = new SimClient(createWorker(), events, workerPlan);
     if (manifest && !needManifest) client.init(manifest);
 
     loadOverlayCtors().then(

@@ -3,10 +3,10 @@ import { SF_BBOX, project, quantize, type PlanOp } from '$lib/plan';
 import { tracked } from '$lib/map/ground/tracked';
 import type { SimMapHandle } from '$lib/map/types';
 import type { SimClient } from '$lib/sim/client';
-import type { DiffResponse } from '$lib/sim/protocol';
+import type { DiffResponse, OpStats } from '$lib/sim/protocol';
 import type { Editor } from './editor.svelte';
 import { newOpId } from './ids';
-import { ANNOUNCE_MS, MSG, TOO_LARGE_MS, strokeMessage, undoMessage } from './messages';
+import { ANNOUNCE_MS, MSG, TOO_LARGE_MS, strokeMessage, sumStats, undoMessage } from './messages';
 import { buildOverlayLayers, metersPerPixel, type OverlayCtors } from './overlay';
 import { stepRadius } from './radius';
 import { createSampler, type BrushTool, type StrokeSampler } from './sampler';
@@ -48,6 +48,18 @@ export interface BrushControllerDeps {
 
 type LngLat = [number, number];
 
+/**
+ * One press to its release: one act, in more than one op when it splits. The worker is sent each
+ * piece as it ends, to draw it; the plan takes them all on release, as one step.
+ */
+interface Drag {
+  /** The pieces the worker has, in order. */
+  sent: PlanOp[];
+  /** The worker's answers so far, one a piece. */
+  stats: OpStats[];
+}
+
+/** The piece of a drag being drawn. */
 interface Stroke {
   pointerId: number;
   pointerType: string;
@@ -101,7 +113,8 @@ const inBBox = (p: LngLat) =>
  * building previews are the in-stroke feedback; no stroke swath is drawn (partner ruling
  * 2026-10-12). Only the drawn ground is painted: over the sky there is no ring and no point, and
  * a stroke that comes back from it further off than its brush reaches goes on as a second op, as
- * does one that jumps over ground a hill hides.
+ * does one that jumps over ground a hill hides. However many ops, a drag counts, cancels and
+ * undoes as one.
  */
 export class BrushController {
   #d: BrushControllerDeps;
@@ -113,6 +126,9 @@ export class BrushController {
   #zoomTick = $state(0);
 
   #stroke: Stroke | null = null;
+  #drag: Drag | null = null;
+  /** The last drag, stamp or press in the plan, until every answer is in and announced. */
+  #counting: Drag | null = null;
   #touches = new Set<number>(); // eslint-disable-line svelte/prefer-svelte-reactivity
   #touchBlocked = false;
   #rafHandle: number | null = null;
@@ -120,17 +136,19 @@ export class BrushController {
   /** A commit or cancelPreview went out after the in-flight preview: its reply no longer gates. */
   #barrierAfterInFlight = false;
   #dirty = false;
-  #awaitingStats: string | null = null;
   #crosshair = false;
   #lastCommitRev: number | null = null;
   #markedCommitRev: number | null = null;
   #lastPan: boolean | null = null;
   #overlayEmpty = false;
-  /** The class of the ring layer the map has; null with none. */
+  /** The class of the ring layer deck has; null with none. */
   #ringClass: unknown = null;
-  /** The frame that waits for deck to let a ring of another class go. */
-  #ringSwap: number | null = null;
-  #ringSwaps = $state(0);
+  /** The frame in which deck lets a ring that was taken off go. */
+  #ringGone: number | null = null;
+  #ringsGone = $state(0);
+  /** The container point the ring is at: the pointer's last place; null with none over the map. */
+  #place: [x: number, y: number] | null = null;
+  #groundState: SimMapHandle['ground']['state'] | null = null;
   #disposeEffects: (() => void) | null = null;
 
   constructor(deps: BrushControllerDeps) {
@@ -148,7 +166,12 @@ export class BrushController {
     return this.#ring;
   }
 
-  /** rev of the last commit sent (a stroke, a stamp or a redo). */
+  /** The pieces of the drag under way: the worker has them, the plan does not yet. */
+  get sent(): readonly PlanOp[] {
+    return this.#drag?.sent ?? [];
+  }
+
+  /** rev of the last commit sent (a stroke or a piece of one, a stamp or a redo). */
   get lastCommitRev(): number | null {
     return this.#lastCommitRev;
   }
@@ -182,6 +205,7 @@ export class BrushController {
     map.on('zoom', this.#onZoom);
     this.#disposeEffects = $effect.root(() => {
       $effect(() => this.#syncPanMode());
+      $effect(() => this.#syncGround());
       $effect(() => this.#syncOverlay());
     });
   }
@@ -206,8 +230,8 @@ export class BrushController {
     map.off('zoom', this.#onZoom);
     this.#disposeEffects();
     this.#disposeEffects = null;
-    if (this.#ringSwap !== null) this.#d.cancelRaf(this.#ringSwap);
-    this.#ringSwap = null;
+    if (this.#ringGone !== null) this.#d.cancelRaf(this.#ringGone);
+    this.#ringGone = null;
     this.#endStroke(); // the client may already be disposed: send nothing
     box.style.cursor = '';
     box.style.touchAction = '';
@@ -221,10 +245,19 @@ export class BrushController {
 
   onDiff(d: DiffResponse, stale: boolean): void {
     this.previewDone(d.rev);
-    if (!stale && d.phase === 'commit' && d.stats && d.stats.opId === this.#awaitingStats) {
-      this.#awaitingStats = null;
-      this.#d.state.announce(strokeMessage(d.stats), ANNOUNCE_MS);
-    }
+    if (stale || d.phase !== 'commit' || !d.stats) return;
+    const { stats } = d;
+    for (const drag of [this.#drag, this.#counting])
+      if (drag?.sent.some((op) => op.id === stats.opId)) drag.stats.push(stats);
+    this.#announceCount();
+  }
+
+  /** What the last drag did, once the worker has answered for every piece. */
+  #announceCount(): void {
+    const drag = this.#counting;
+    if (!drag || drag.stats.length < drag.sent.length) return;
+    this.#counting = null;
+    this.#d.state.announce(strokeMessage(sumStats(drag.stats)), ANNOUNCE_MS);
   }
 
   /**
@@ -244,11 +277,22 @@ export class BrushController {
     this.#clearInFlight();
   }
 
+  /** Takes back the whole drag, the pieces already sent too; the plan never had them. */
   cancelStroke(): void {
     const s = this.#stroke;
     if (!s) return;
-    if (s.sentPreview) this.#cancelPreview();
+    const split = this.sent.length > 0;
+    this.#takeBack(this.sent);
+    if (s.sentPreview || split) this.#cancelPreview();
     this.#endStroke();
+  }
+
+  /** The worker undoes its last op only, so the last goes first. */
+  #takeBack(ops: readonly PlanOp[]): void {
+    for (const op of ops.toReversed()) {
+      this.#d.client.undo(op.id);
+      if (this.#inFlightRev !== null) this.#barrierAfterInFlight = true;
+    }
   }
 
   #clearInFlight(): void {
@@ -265,10 +309,9 @@ export class BrushController {
     if (this.#inFlightRev !== null) this.#barrierAfterInFlight = true;
   }
 
-  #commit(op: PlanOp): number {
-    const rev = this.#d.client.commit(op);
+  #commit(op: PlanOp): void {
+    this.#lastCommitRev = this.#d.client.commit(op);
     if (this.#inFlightRev !== null) this.#barrierAfterInFlight = true;
-    return rev;
   }
 
   stampAtCenter(): void {
@@ -287,17 +330,17 @@ export class BrushController {
             id: newOpId()
           }
         : { kind: 'erase', radiusM: state.radiusM, path: [q], id: newOpId() };
-    this.#commitOp(op, false);
+    this.#commitDrag({ sent: [], stats: [] }, op, false);
   }
 
   undo(): void {
-    const { editor, client, state } = this.#d;
+    const { editor, state } = this.#d;
     if (this.#stroke || editor.readOnly) return;
     const step = editor.undo();
     if (!step) return;
-    if (this.#awaitingStats === step.op.id) this.#awaitingStats = null;
-    client.undo(step.op.id);
-    state.announce(undoMessage(step.op, 'Undid'), ANNOUNCE_MS);
+    if (this.#counting?.sent[0].id === step.ops[0].id) this.#counting = null;
+    this.#takeBack(step.ops);
+    state.announce(undoMessage(step.ops[0], 'Undid'), ANNOUNCE_MS);
   }
 
   redo(): void {
@@ -305,8 +348,8 @@ export class BrushController {
     if (this.#stroke || editor.readOnly) return;
     const step = editor.redo();
     if (!step) return;
-    this.#lastCommitRev = this.#commit(step.op);
-    state.announce(undoMessage(step.op, 'Redid'), ANNOUNCE_MS);
+    for (const op of step.ops) this.#commit(op);
+    state.announce(undoMessage(step.ops[0], 'Redid'), ANNOUNCE_MS);
   }
 
   // ---- gating, effects ----
@@ -336,6 +379,17 @@ export class BrushController {
     });
   }
 
+  /** The ground changed: what is under a resting pointer now, asked once. */
+  #syncGround(): void {
+    const { state } = tracked(this.#d.handle.ground);
+    untrack(() => {
+      const changed = this.#groundState !== null && this.#groundState !== state;
+      this.#groundState = state;
+      if (changed && this.#place && this.#canPaint())
+        this.#ring = this.#d.handle.groundAtPixel(...this.#place);
+    });
+  }
+
   #syncOverlay(): void {
     const { state, map, handle } = this.#d;
     const canPaint = this.#canPaint();
@@ -345,18 +399,15 @@ export class BrushController {
     const tool = state.tool;
     const ground = tracked(handle.ground);
     void this.#zoomTick;
-    void this.#ringSwaps;
+    void this.#ringsGone;
     untrack(() => {
       const lat = ring ? ring[1] : map.getCenter().lat;
       const mpp = metersPerPixel(lat, map.getZoom());
       state.zoomHint = canPaint && radiusM / mpp < ZOOM_HINT_PX;
       if (!canPaint || tool === 'move' || !ring) {
-        if (!this.#overlayEmpty) handle.setOverlayLayers([]);
-        this.#overlayEmpty = true;
-        this.#ringClass = null;
+        this.#takeRingOff();
         return;
       }
-      if (this.#ringSwap !== null) return; // drawn when it ends
       const layers = buildOverlayLayers(this.#d.layers, {
         tool,
         ring,
@@ -369,19 +420,32 @@ export class BrushController {
       // (the flat paint ring's circle, the others' path): the old one goes first, for a frame.
       const ringClass = layers[0].constructor;
       if (this.#ringClass !== null && this.#ringClass !== ringClass) {
-        handle.setOverlayLayers([]);
-        this.#overlayEmpty = true;
-        this.#ringClass = null;
-        this.#ringSwap = this.#d.raf(() => {
-          this.#ringSwap = null;
-          this.#ringSwaps++;
-        });
+        this.#takeRingOff();
         return;
       }
       handle.setOverlayLayers(layers);
       this.#overlayEmpty = false;
       this.#ringClass = ringClass;
     });
+  }
+
+  /** Deck takes layers once a frame: until then it still has the ring. */
+  #takeRingOff(): void {
+    if (!this.#overlayEmpty) this.#d.handle.setOverlayLayers([]);
+    this.#overlayEmpty = true;
+    if (this.#ringClass === null || this.#ringGone !== null) return;
+    this.#ringGone = this.#d.raf(() => {
+      this.#ringGone = null;
+      if (!this.#overlayEmpty) return; // the same class came back
+      this.#ringClass = null;
+      this.#ringsGone++; // a ring of another class was waiting
+    });
+  }
+
+  /** No pointer has the ring: at the centre with the crosshair, else none. */
+  #ringToCentre(): void {
+    this.#place = null;
+    this.#ring = this.#crosshair ? this.#centre() : null;
   }
 
   #centre(): LngLat {
@@ -401,8 +465,7 @@ export class BrushController {
     const was = this.#crosshair;
     this.#crosshair = visible;
     this.#d.onCrosshair?.(visible);
-    if (visible) this.#ring = this.#centre();
-    else if (was && !this.#stroke) this.#ring = null;
+    if (visible || (was && !this.#stroke)) this.#ringToCentre();
   };
 
   // ---- strokes ----
@@ -411,7 +474,8 @@ export class BrushController {
   #lngLat(e: PointerEvent): LngLat | null {
     const { map, handle } = this.#d;
     const rect = map.getCanvasContainer().getBoundingClientRect();
-    return handle.groundAtPixel(e.clientX - rect.left, e.clientY - rect.top);
+    this.#place = [e.clientX - rect.left, e.clientY - rect.top];
+    return handle.groundAtPixel(...this.#place);
   }
 
   #beginStroke(
@@ -454,38 +518,45 @@ export class BrushController {
       : { kind: 'erase', radiusM: s.radiusM, path, id: s.id };
   }
 
-  /** editor.commit → client.commit, or the refusal handling (spec §4.5). True iff committed. */
-  #commitOp(op: PlanOp, previewSent: boolean): boolean {
+  /**
+   * The whole drag into the plan as one step, then `last`, the one piece the worker does not have,
+   * to it; or the refusal handling (spec §4.5), with the pieces it has taken back.
+   */
+  #commitDrag(drag: Drag, last: PlanOp | null, previewSent: boolean): void {
     const { editor, client, state } = this.#d;
-    const r = editor.commit(op, { datasetVersion: client.datasetVersion ?? undefined });
+    const ops = last ? [...drag.sent, last] : drag.sent;
+    if (ops.length === 0) return;
+    const r = editor.commit(ops, { datasetVersion: client.datasetVersion ?? undefined });
     if (r.ok) {
-      if (MEASURE) {
-        try {
-          performance.mark('sfh-brush-pointerup');
-        } catch {
-          // measurement is best-effort
+      if (last) {
+        if (MEASURE) {
+          try {
+            performance.mark('sfh-brush-pointerup');
+          } catch {
+            // measurement is best-effort
+          }
         }
+        this.#commit(last);
+        this.#markedCommitRev = this.#lastCommitRev;
       }
-      this.#lastCommitRev = this.#commit(op);
-      this.#markedCommitRev = this.#lastCommitRev;
-      this.#awaitingStats = op.id;
-      return true;
+      this.#counting = { sent: ops, stats: drag.stats };
+      this.#announceCount();
+      return;
     }
-    if (r.reason === 'too-large' || r.reason === 'too-many-ops') {
-      this.#cancelPreview();
-      state.announce(MSG.tooLarge, TOO_LARGE_MS);
-    } else if (previewSent) {
-      this.#cancelPreview();
-    }
-    return false;
+    this.#takeBack(drag.sent);
+    const tooLarge = r.reason !== 'read-only';
+    if (tooLarge || previewSent || drag.sent.length > 0) this.#cancelPreview();
+    if (tooLarge) state.announce(MSG.tooLarge, TOO_LARGE_MS);
   }
 
   #finishStroke(): void {
     const s = this.#stroke;
-    if (!s) return;
+    const drag = this.#drag;
+    if (!s || !drag) return;
     const path = s.sampler.path();
     if (path.length === 0) {
       if (s.sentPreview) this.#cancelPreview();
+      this.#commitDrag(drag, null, false);
     } else {
       const op = this.#buildOp(s, path);
       const { preview } = this.#d.client;
@@ -497,7 +568,7 @@ export class BrushController {
         s.lastSent = path;
         s.sentPreview = true;
       }
-      this.#commitOp(op, s.sentPreview);
+      this.#commitDrag(drag, op, s.sentPreview);
     }
     this.#endStroke();
   }
@@ -505,7 +576,7 @@ export class BrushController {
   /**
    * The next point of a stroke, or null for the sky. Within the brush's reach of the last point the
    * stroke goes on. Further off, a straight run from the sky, or over ground a hill hides, would
-   * paint what nobody saw swept: the piece is committed and a new one begun, each with its end of
+   * paint what nobody saw swept: the piece ends and a new one begins, each with its end of
    * the run that shows. `looks` is the most places to look at along the run; returns how many were.
    */
   #follow(s: Stroke, p: LngLat | null, looks: number): number {
@@ -568,15 +639,14 @@ export class BrushController {
   }
 
   /**
-   * Commits this piece and continues from `from`: its last point once PATH_MAX_POINTS is reached
-   * (spec §4.4).
+   * Sends this piece to the worker and continues from `from`: its last point once PATH_MAX_POINTS
+   * is reached (spec §4.4).
    */
   #split(s: Stroke, from?: LngLat): void {
     const path = s.sampler.path();
-    if (!this.#commitOp(this.#buildOp(s, path), s.sentPreview)) {
-      this.#endStroke();
-      return;
-    }
+    const op = this.#buildOp(s, path);
+    this.#drag?.sent.push(op);
+    this.#commit(op);
     this.#beginStroke(s, from ?? path[path.length - 1]);
   }
 
@@ -594,7 +664,8 @@ export class BrushController {
     this.#stroke = null;
     this.#stroking = false;
     this.#dirty = false;
-    if (s.pointerType === 'touch') this.#ring = this.#crosshair ? this.#centre() : null;
+    this.#drag = null;
+    if (s.pointerType === 'touch') this.#ringToCentre();
   }
 
   #schedulePreview(): void {
@@ -648,6 +719,7 @@ export class BrushController {
     e.preventDefault();
     const first = this.#lngLat(e);
     if (!first) return; // the sky
+    this.#drag = { sent: [], stats: [] };
     this.#beginStroke(
       {
         pointerId: e.pointerId,
@@ -706,7 +778,7 @@ export class BrushController {
   };
 
   #onLeave = (): void => {
-    if (!this.#stroke) this.#ring = this.#crosshair ? this.#centre() : null;
+    if (!this.#stroke) this.#ringToCentre();
   };
 
   #onWinBlur = (): void => {
@@ -785,7 +857,7 @@ export class BrushController {
   };
 
   #onMapMove = (): void => {
-    if (this.#crosshair && !this.#stroke) this.#ring = this.#centre();
+    if (this.#crosshair && !this.#stroke) this.#ringToCentre();
   };
 
   #onZoom = (): void => {

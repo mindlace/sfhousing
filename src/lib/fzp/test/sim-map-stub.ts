@@ -1,7 +1,7 @@
 // Recording SimMap double for TimelineMode tests (FzpSimMapStub.svelte): every handle call, the
 // latest props, and a fake MapLibre map whose events a test fires by hand. Reset it per test.
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { createMapGround } from '$lib/map/ground/map-ground';
+import { createMapGround, type MapGroundOwner } from '$lib/map/ground/map-ground';
 import type { SimMapHandle, SimMapProps } from '$lib/map/types';
 
 type Listener = (ev?: unknown) => void;
@@ -132,6 +132,8 @@ export interface Stub {
   autoReady: boolean;
   /** True: every pixel is sky (`groundAtPixel` gives null). */
   sky: boolean;
+  /** The handle's ground: flat, unless a test puts another before it renders. */
+  ground: MapGroundOwner;
   fireReady(): void;
   resyncCb: (() => void) | null;
   handle: SimMapHandle;
@@ -152,12 +154,15 @@ export const stub: Stub = {
   map: new FakeMap(),
   autoReady: true,
   sky: false,
+  ground: createMapGround(null),
   resyncCb: null,
   fireReady() {
     stub.props.onready?.(stub.handle);
   },
   handle: {
-    ground: createMapGround(null),
+    get ground() {
+      return stub.ground;
+    },
     applyGenerated: record('applyGenerated'),
     setChunkStatus: record('setChunkStatus'),
     setPanEnabled: record('setPanEnabled'),
@@ -187,6 +192,7 @@ export const stub: Stub = {
     stub.map = new FakeMap();
     stub.autoReady = true;
     stub.sky = false;
+    stub.ground = createMapGround(null);
     stub.resyncCb = null;
   }
 };
