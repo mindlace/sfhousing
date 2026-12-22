@@ -840,7 +840,11 @@ describe('sim cells on the ground', () => {
   /** The mesh layer on the ground `grid`, meshed by its real worker; null: on a flat map. */
   async function mountOn(
     grid: GroundGrid | null,
-    { camera = SOUTH, now }: { camera?: CameraFrame; now?: () => number } = {}
+    {
+      camera = SOUTH,
+      now,
+      terrain
+    }: { camera?: CameraFrame; now?: () => number; terrain?: GroundGrid } = {}
   ): Promise<Lifted> {
     const ground = createMapGround(grid ? { terrain: 't', ground: 'g' } : null);
     let groundUrl: string | null = null;
@@ -848,6 +852,7 @@ describe('sim cells on the ground', () => {
     const m = await mountMeshMap({
       fog: false,
       camera,
+      terrain,
       runtime: createLotRuntime({ ground, ...(now ? { now } : {}) }),
       layerOptions: { ground, groundUrl }
     });
@@ -977,23 +982,57 @@ describe('sim cells on the ground', () => {
     expect(Math.abs(top - rowAt(m, 30, 87.5 + 1))).toBeLessThanOrEqual(0.7);
     expect(Math.abs(bottom + 1 - rowAt(m, -30, 72.5 + 1))).toBeLessThanOrEqual(0.7);
 
-    // behind a tall building it is hidden until it is drawn nearer
+    m.destroy();
+
+    // the ground is drawn 3 m over it
+    const under = await mountOn(hill, {
+      terrain: hillGrid((_, n) => 83 + n / 4, { at: SIM_CENTRE })
+    });
     let share = 0;
-    Object.defineProperty(m.ground.view, 'nearerShare', { get: () => share, set: () => {} });
-    await withCell(m, house(-45, 20));
-    const covered = m.pixelAt(at(-25), 80 - 25 / 4 + 1);
-    const lifted = m.pixels();
+    Object.defineProperty(under.ground.view, 'nearerShare', { get: () => share, set: () => {} });
+    await withCell(under, lot);
+    const middle = () => under.pixelAt(SIM_CENTRE, 81);
+    expect(diff(middle(), land('light'))).toBeLessThanOrEqual(2);
     share = 0.2;
-    await m.frame();
-    expect(diff(m.pixelAt(at(-25), 80 - 25 / 4 + 1), covered)).toBeGreaterThan(TOL);
-    m.runtime.simBuildings.removeTimelineCell('lot');
-    await simSettled(m);
-    const alone = m.pixels();
+    await under.frame();
+    expect(diff(middle(), land('light'))).toBeGreaterThan(TOL);
+    under.runtime.simBuildings.removeTimelineCell('lot');
+    await withCell(under, HOUSE);
+    const nearer = under.pixels();
     share = 0;
-    await m.frame();
-    expect(m.pixels()).toEqual(alone);
-    expect(lifted).not.toEqual(alone);
+    await under.frame();
+    expect(under.pixels()).toEqual(nearer);
   });
+
+  for (const [from, bearing] of [
+    ['downhill', 0],
+    ['uphill', 180]
+  ] as const)
+    for (const what of ['planned', 'finished'] as const)
+      it(`a ${what} flat footprint does not cut through a building, seen from ${from}`, async () => {
+        const footprint = { footprint: square(0, 0, 20, 20) };
+        const lot = packTimedCell('lot', [
+          what === 'planned'
+            ? item('lot', 'permitOnly', { permitFiled: B }, { kind: 'open' }, [footprint])
+            : item('lot', 'discretionary', HOUSE_DAYS, { kind: 'complete', day: B + 200 }, [
+                footprint
+              ])
+        ]);
+        const camera = { ...SOUTH, bearing };
+        const m = await withCell(await mountOn(hill, { camera, terrain: hill }), lot);
+        const flat = m.pixels();
+        await withCell(m, HOUSE);
+        const both = m.pixels();
+        m.runtime.simBuildings.removeTimelineCell('lot');
+        await simSettled(m);
+        const alone = m.pixels();
+        const want = flat.slice();
+        for (let i = 0; i < alone.length; i += 4)
+          if (diff([alone[i], alone[i + 1], alone[i + 2]], land('light')) > 2)
+            want.set(alone.subarray(i, i + 4), i);
+        expect(both).not.toEqual(alone);
+        expect(both).toEqual(want);
+      });
 
   it('is the same picture as today when flat', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});

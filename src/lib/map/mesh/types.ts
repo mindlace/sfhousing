@@ -120,7 +120,9 @@ export interface SimCellMesh {
   seq: number;
   frame: CellFrame;
   vertices: ArrayBuffer;
+  /** Its flat footprints on the ground first, `sheetIndices` of them, then what stands. */
   indices: Uint16Array | Uint32Array;
+  sheetIndices: number;
   triangles: number;
 }
 

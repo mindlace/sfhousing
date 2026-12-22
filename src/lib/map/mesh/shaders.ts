@@ -68,6 +68,7 @@ export const UNIFORMS = [
   'u_fade',
   'u_lift',
   'u_nudge',
+  'u_clearedLots',
   ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -145,6 +146,9 @@ vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
   return clamp(color * directional, 0.0, 1.0);
 }`;
 
+/** u_clearedLots: every lot, the cleared ones only, or all but them. */
+export const CLEARED_LOTS = { with: 0, only: 1, without: 2 } as const;
+
 export const VERTEX_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
@@ -175,6 +179,7 @@ uniform usampler2D u_lotLookup;
 uniform float u_xyScale;   // MapLibre's 8192 over the tile's own extent
 uniform float u_unitMetres; // ground metres a tile unit
 uniform float u_lift;       // 1 on the ground, 0 with the map flat
+uniform int u_clearedLots;   // which lots draw: CLEARED_LOTS
 uniform float u_nudge;      // clip z that draws a cleared lot nearer than the drawn ground
 // The fragment lights the face: its point in tile-local metres (x east, y south, z up), the
 // wall gradient clamped at the corner, and the lot's colour before light.
@@ -312,6 +317,11 @@ void main() {
   if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
   bool cleared = view == 1u;
+  if (u_clearedLots == (cleared ? ${CLEARED_LOTS.without} : ${CLEARED_LOTS.only})) {
+    gl_Position = OUTSIDE;
+    v_w = 1.0;
+    return;
+  }
   // Heights are above the building's own ground until the lift is added, last.
   float z = cleared ? 0.0 : a_z * 0.1;
   vec2 ground = groundBits(a_ground);

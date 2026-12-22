@@ -242,6 +242,42 @@ describe('meshSimCell on the ground', () => {
     for (const v of verts.filter((v) => v.z === 0)) expect(v.normal[2]).toBe(0);
   });
 
+  it('puts the flat footprints first, their sides before their tops', () => {
+    const grid = hillGrid((_, n) => 70 + n / 4, { at: AT, spanM: 400 });
+    const mesh = meshSimCell(
+      cell({
+        positions: Float64Array.from([...ring(), ...ring(40), ...ring(80)]),
+        startIndices: Uint32Array.from([0, 5, 10, 15]),
+        partTopM: Float32Array.from([1, 12, 1]),
+        partSlot: Uint32Array.from([0, 1, 2]),
+        partAppearance: new Uint8Array(3),
+        partTypology: new Uint8Array(3),
+        partRevision: new Uint16Array(3),
+        partStand: Float32Array.from([70, NaN, 70, 55, 70, NaN])
+      }),
+      grid
+    );
+    const verts = vertices(mesh);
+    const tallest = Array.from({ length: mesh.indices.length / 3 }, (_, t) =>
+      Math.max(...[0, 1, 2].map((k) => verts[mesh.indices[3 * t + k]].z))
+    );
+    const sheets = mesh.sheetIndices / 3;
+    expect(sheets).toBeGreaterThan(16);
+    expect(tallest.slice(0, sheets).every((z) => z === 1)).toBe(true);
+    expect(tallest.slice(sheets)).toEqual(new Array(10).fill(12));
+    const facesUp = Array.from(
+      { length: sheets },
+      (_, t) => verts[mesh.indices[3 * t]].normal[2] > 0
+    );
+    expect(facesUp).toEqual([...facesUp].sort());
+    expect(mesh.triangles).toBe(tallest.length);
+  });
+
+  it('has no sheets on a flat map', () => {
+    const mesh = meshSimCell(cell({ partTopM: Float32Array.from([1]) }));
+    expect(mesh.sheetIndices).toBe(0);
+  });
+
   it('draws a flat footprint as its box when there is no grid to lay it on', () => {
     const flat = { partTopM: Float32Array.from([1]) };
     const lifted = meshSimCell(cell({ ...flat, partStand: Float32Array.from([70, NaN]) }));

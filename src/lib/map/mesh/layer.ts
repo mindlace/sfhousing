@@ -18,6 +18,7 @@ import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
 import type { Theme } from '../types';
+import { ClearedLots } from './cleared-lots';
 import { tileToLngLat } from './ground-bits';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
@@ -42,6 +43,7 @@ import {
 } from './sim-shaders';
 import {
   ATTR,
+  CLEARED_LOTS,
   FRAGMENT_SHADER,
   TIMELAPSE_UNIFORMS,
   UNIFORMS,
@@ -204,6 +206,8 @@ interface GpuSimCell {
   /** Cell-local slot → project row (R32UI). */
   slotRows: WebGLTexture;
   indexCount: number;
+  /** Of those, the first ones, which are its flat footprints on the ground. */
+  sheetIndices: number;
   indexType: number;
   frame: CellFrame;
   triangles: number;
@@ -231,7 +235,11 @@ interface GpuPart {
   indexCount: number;
   indexType: number;
   lots: TileLot[];
+  cleared: ClearedLots;
 }
+
+/** What of the frame a draw takes: all of it, or only the sheets on the ground, or all but them. */
+type Portion = 'all' | 'sheets' | 'standing';
 
 interface GpuTile extends TileRef {
   key: string;
@@ -680,15 +688,19 @@ export class MeshLotsLayer implements CustomLayerInterface {
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
     if (!this.#map || !this.#programs || !this.#stateTex) return;
     this.#lastInput = input;
-    this.#drawTiles(gl, input, false);
-    this.#drawModels(gl, input, false);
     const sim = this.#simFrame(input);
+    // On a flat map a sheet lies at 0 and nothing draws it nearer: it goes with the rest.
+    const lifted = this.#ground.state !== 'flat';
+    const portion = lifted ? 'standing' : 'all';
+    if (lifted) this.#drawSheets(gl, input, sim);
+    this.#drawTiles(gl, input, false, portion);
+    this.#drawModels(gl, input, false);
     this.#simDrawn = sim?.shown.length ?? 0;
     this.#simTrianglesDrawn = 0;
     for (const [c] of sim?.shown ?? []) this.#simTrianglesDrawn += c.triangles;
     if (sim) {
-      this.#drawSimSolids(gl, input, sim, false);
-      this.#drawSimGhosts(gl, input, sim, false);
+      this.#drawSimSolids(gl, input, sim, false, portion);
+      this.#drawSimGhosts(gl, input, sim, false, portion);
     }
     this.#drawModelGhosts(gl, input, false);
     gl.disable(gl.CULL_FACE);
@@ -706,15 +718,48 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.cullFace(gl.BACK);
   }
 
-  /** The drawn tiles, in colour or (pick) as lot ids. */
-  #drawTiles(gl: WebGL2RenderingContext, input: CustomRenderMethodInput, pick: boolean): void {
+  /**
+   * What lies on the ground as a filled sheet, before anything that stands. A sheet is drawn
+   * nearer to clear the drawn ground, so it is tested against that alone and leaves no depth:
+   * whatever stands on it or in front of it covers it.
+   */
+  #drawSheets(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    sim: SimFrame | null
+  ): void {
+    this.#drawTiles(gl, input, false, 'sheets');
+    if (!sim?.shown.some(([c]) => c.sheetIndices > 0)) return;
+    this.#drawSimSolids(gl, input, sim, false, 'sheets');
+    this.#drawSimGhosts(gl, input, sim, false, 'sheets');
+  }
+
+  /** Some of a part's lots are cleared this frame: pads on the ground. */
+  #hasPads(p: GpuPart): boolean {
+    const { store, lotDays, simBuildings } = this.#opts.runtime;
+    return p.cleared.any(simBuildings.clock.day, store, lotDays);
+  }
+
+  /** The drawn tiles, in colour or (pick) as lot ids. The sheets are the cleared lots. */
+  #drawTiles(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    pick: boolean,
+    portion: Portion
+  ): void {
     const programs = this.#programs!;
+    const sheets = portion === 'sheets';
+    const drawn = sheets
+      ? this.#drawn.filter((key) => this.#tiles.get(key)?.parts.some((p) => this.#hasPads(p)))
+      : this.#drawn;
+    if (sheets && drawn.length === 0) return;
     this.#opaque(gl);
+    gl.depthMask(!sheets);
     const tile = pick ? programs.tilePick : programs.tile;
     this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
     const lifted = this.#ground.state !== 'flat';
-    for (const key of this.#drawn) {
+    for (const key of drawn) {
       const t = this.#tiles.get(key);
       if (!t || t.parts.length === 0) continue;
       const matrix = this.#matrix(input, t);
@@ -723,6 +768,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
       gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, t.extent));
       for (const p of t.parts) {
+        const pads = portion !== 'all' && this.#hasPads(p);
+        if (sheets && !pads) continue;
+        const lots = !pads ? 'with' : sheets ? 'only' : 'without';
+        gl.uniform1i(tile.u.u_clearedLots, CLEARED_LOTS[lots]);
         gl.activeTexture(gl.TEXTURE0 + UNIT.lookup);
         gl.bindTexture(gl.TEXTURE_2D, p.lookup);
         gl.bindVertexArray(p.vao);
@@ -911,11 +960,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.clearColor(0, 0, 0, 0);
       gl.clearDepth(1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      this.#drawTiles(gl, input, true);
+      this.#drawTiles(gl, input, true, 'all');
       const sim = this.#simFrame(input);
-      if (sim) this.#drawSimSolids(gl, input, sim, true);
+      if (sim) this.#drawSimSolids(gl, input, sim, true, 'all');
       this.#drawModels(gl, input, true);
-      if (sim) this.#drawSimGhosts(gl, input, sim, true);
+      if (sim) this.#drawSimGhosts(gl, input, sim, true, 'all');
       this.#drawModelGhosts(gl, input, true);
       gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, id);
     } finally {
@@ -1484,7 +1533,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
         lookup,
         indexCount: part.indices.length,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
-        lots: part.lots
+        lots: part.lots,
+        cleared: new ClearedLots(globals.subarray(0, part.lots.length))
       },
       bytes: part.vertices.byteLength + part.indices.byteLength + globals.byteLength
     };
@@ -1599,6 +1649,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       buffers,
       slotRows,
       indexCount: mesh.indices.length,
+      sheetIndices: mesh.sheetIndices,
       indexType: mesh.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
       frame: mesh.frame,
       triangles: mesh.triangles,
@@ -1786,7 +1837,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
     return { shown, fogStart, fogEnd };
   }
 
-  #drawSimCell(gl: WebGL2RenderingContext, p: SimProgram, c: GpuSimCell, m: Float32Array): void {
+  #drawSimCell(
+    gl: WebGL2RenderingContext,
+    p: SimProgram,
+    c: GpuSimCell,
+    m: Float32Array,
+    portion: Portion
+  ): void {
+    const from = portion === 'standing' ? c.sheetIndices : 0;
+    const to = portion === 'sheets' ? c.sheetIndices : c.indexCount;
+    if (from === to) return;
     const lifted = this.#ground.state !== 'flat';
     gl.uniformMatrix4fv(p.u.u_matrix, false, m);
     gl.uniform1f(p.u.u_nudge, lifted ? depthNudge(m, this.#ground.view.nearerShare) : 0);
@@ -1795,7 +1855,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, c.slotRows);
     gl.bindVertexArray(c.vao);
-    gl.drawElements(gl.TRIANGLES, c.indexCount, c.indexType, 0);
+    const indexBytes = c.indexType === gl.UNSIGNED_INT ? 4 : 2;
+    gl.drawElements(gl.TRIANGLES, to - from, c.indexType, from * indexBytes);
   }
 
   /**
@@ -1807,21 +1868,24 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
     sim: SimFrame,
-    pick: boolean
+    pick: boolean,
+    portion: Portion
   ): void {
     const programs = this.#simPrograms!;
     const { shown, fogStart, fogEnd } = sim;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.CULL_FACE);
-    gl.depthMask(true);
+    gl.depthMask(portion !== 'sheets');
     gl.disable(gl.BLEND);
     if (shown.length) {
       const solid = pick ? programs.solidPick : programs.solid;
       this.#useSim(gl, solid, input, fogStart, fogEnd);
       gl.uniform1f(solid.u.u_preview, 0);
-      for (const [c, m] of shown) if (c.kind !== 'preview') this.#drawSimCell(gl, solid, c, m);
+      for (const [c, m] of shown)
+        if (c.kind !== 'preview') this.#drawSimCell(gl, solid, c, m, portion);
     }
+    if (portion === 'sheets') return;
     this.#drawLooks(gl, input, pick ? programs.looksPick : programs.looks, sim, pick);
   }
 
@@ -1829,13 +1893,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * The ghost pass: depth test on, no depth writes, unsorted, deck's default blend; after every
    * opaque draw of the frame (ruling S15: nothing opaque and 3D draws after this layer). A pick
    * draws it with depth writes on and no blend, so a ghost in front picks and one behind a solid
-   * does not; the preview never picks.
+   * does not; the preview never picks. Sheets' ghosts blend onto the ground, before what stands.
    */
   #drawSimGhosts(
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
     sim: SimFrame,
-    pick: boolean
+    pick: boolean,
+    portion: Portion
   ): void {
     const { shown, fogStart, fogEnd } = sim;
     if (shown.length === 0) return;
@@ -1854,7 +1919,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         if (pick || previewOpacity <= 0) continue;
         gl.uniform1f(ghost.u.u_preview, previewOpacity);
       } else gl.uniform1f(ghost.u.u_preview, 0);
-      this.#drawSimCell(gl, ghost, c, m);
+      this.#drawSimCell(gl, ghost, c, m, portion);
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);

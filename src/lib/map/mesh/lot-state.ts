@@ -68,6 +68,7 @@ export class LotStateStore {
   #rows = 1;
   #dirtyLo = Infinity;
   #dirtyHi = -1;
+  #writes = 0;
   /** Called on every texel write (the layer sets it to repaint the map). */
   onChange: (() => void) | null = null;
 
@@ -84,6 +85,11 @@ export class LotStateStore {
   get rows(): number {
     this.#fit();
     return this.#rows;
+  }
+
+  /** Counts the texel writes: what was read from the texels holds while it stays the same. */
+  get writes(): number {
+    return this.#writes;
   }
 
   /** Undefined fields leave the field alone. */
@@ -171,6 +177,7 @@ export class LotStateStore {
     encodeTexel(this.composed(key), this.#texels, index * 4);
     const row = Math.floor(index / STATE_W);
     this.#dirty(row, row);
+    this.#writes++;
     this.onChange?.();
   }
 
