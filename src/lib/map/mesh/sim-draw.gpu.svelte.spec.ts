@@ -1054,9 +1054,8 @@ describe('sim cells on the ground', () => {
     expect(m.layer!.stats().simCellsDrawn).toBe(1);
   });
 
-  it('comes back at its height after a context restore and a layer made again', async () => {
-    const m = await withCell(await mountOn(hill), HOUSE);
-    const want = m.pixels();
+  /** Loses the map's context, and gives it back once `meanwhile` is done. */
+  async function loseContext(m: MeshMap, meanwhile?: Promise<void>): Promise<void> {
     const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
@@ -1064,12 +1063,33 @@ describe('sim cells on the ground', () => {
     const lost = event('webglcontextlost');
     lose.loseContext();
     await lost;
+    await meanwhile;
     const restored = event('webglcontextrestored');
     // Chromium restores a lost context only once the loss has run its course: a frame later.
     await new Promise<void>((r) => requestAnimationFrame(() => r()));
     lose.restoreContext();
     await restored;
     await m.settle();
+  }
+
+  it('draws a cell held for the ground when the context is lost before the ground is in', async () => {
+    const want = (await withCell(await mountOn(hill), HOUSE)).pixels();
+    open!.destroy();
+    const m = await mountOn(hill);
+    const ready = new Promise<void>((r) => m.ground.subscribe(() => r()));
+    m.runtime.simBuildings.setTimelineCell(HOUSE, null);
+    setDay(m, DONE, 'light');
+    expect(m.ground.state).toBe('loading');
+    await loseContext(m, ready);
+    expect(m.ground.state).toBe('ready');
+    await simSettled(m);
+    expect(m.pixels()).toEqual(want);
+  });
+
+  it('comes back at its height after a context restore and a layer made again', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE);
+    const want = m.pixels();
+    await loseContext(m);
     expect(m.pixels()).toEqual(want);
 
     // a new worker, with a cell given while there is none

@@ -155,14 +155,14 @@ export class LotDays {
     return changed;
   }
 
-  /** Counts the commits: what was read from the texels holds while it stays the same. */
+  /** Counts the lots written: what was read from the texels holds while it stays the same. */
   get commits(): number {
     return this.#commits;
   }
 
   commit(ids: Iterable<ParcelId>): void {
-    this.#commits++;
     for (const id of ids) {
+      this.#commits++;
       const index = this.#registry.indexOf(id);
       this.#fit();
       const old = this.#rangeAt(index);

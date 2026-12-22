@@ -7,6 +7,9 @@ import {
   handOverBytes,
   type DebugView
 } from './timeline-controller';
+import { createMapGround } from './ground/map-ground';
+import { STAND_PARTS_PER_STEP } from './mesh/sim-buildings';
+import { hillGrid } from './test/hill-grid';
 import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timeline-deps';
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
@@ -261,6 +264,41 @@ describe('TimelineController stepped hand-over', () => {
       counts.push(c.debugSnapshot().cells);
     }
     expect(counts).toEqual([2, 3, 4, 6]);
+  });
+
+  it('closes a step at STAND_PARTS_PER_STEP parts still to stand on the ground', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid((e) => 90 + e / 20));
+    deps = makeFakeTimelineDeps(ground);
+    // six cells of 0.4 to 0.5 of a step's parts, 2 MB in all
+    const { cells } = makeSyntheticTimeline(
+      3,
+      Math.round(STAND_PARTS_PER_STEP * 0.6),
+      Math.round(STAND_PARTS_PER_STEP / 10),
+      false
+    );
+    const c = controller();
+    const countsOf = (u: TimelineUpdate) => {
+      c.apply(u);
+      const counts = [c.debugSnapshot().cells];
+      while (counts.at(-1)! < cells.length) {
+        deps.flushFrame();
+        counts.push(c.debugSnapshot().cells);
+      }
+      return counts;
+    };
+    expect(countsOf(update(0, { cells, demolish: [{ parcelId: 'last', day: 1 }] }))).toEqual([
+      2, 4, 6
+    ]);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(cells));
+    expect(deps.posted.map((p) => p.key)).toEqual(cells.map((x) => 't:' + x.cellId));
+    expect(deps.sim.lotDays.clearedAt('last', 1)).toBe(true);
+    // the same shapes in other cells stand where they did: one step takes them all
+    const renamed = cells.map((x) => ({ ...x, cellId: 'again-' + x.cellId }));
+    expect(countsOf(update(0, { cells: renamed, swap: true, complete: true }))).toEqual([6]);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(renamed));
   });
 
   it('builds the bars once, after the last step', () => {

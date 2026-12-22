@@ -6,6 +6,7 @@
 import type { Layer } from '@deck.gl/core';
 import type { DebugView, TimelineDeps } from '../timeline-controller';
 import { HaloLayer, LotLooksLayer, StageBarLayer } from '../timelapse/deck';
+import type { MapGround } from '../ground/map-ground';
 import { createLotRuntime, type LotRuntime } from '../mesh/lot-control';
 import { meshSimCell } from '../mesh/sim-build';
 import type { SimBuildings, SimPort } from '../mesh/sim-buildings';
@@ -42,7 +43,8 @@ export interface FakeTimelineDeps extends TimelineDeps {
   flushFrame(): void;
 }
 
-export function makeFakeTimelineDeps(): FakeTimelineDeps {
+/** `ground`: what the buildings stand on; none: a flat map. */
+export function makeFakeTimelineDeps(ground?: MapGround): FakeTimelineDeps {
   let handle = 0;
   /** The real HaloLayer, recording each construction (deck's `clone` constructs one too). */
   class RecordingHaloLayer extends HaloLayer {
@@ -54,7 +56,7 @@ export function makeFakeTimelineDeps(): FakeTimelineDeps {
   }
   let frames = new Map<number, (t: number) => void>();
   let time = 0;
-  const runtime = createLotRuntime({ now: () => f.nowMs });
+  const runtime = createLotRuntime({ now: () => f.nowMs, ground });
   const sim = runtime.simBuildings;
   const port: SimPort = {
     post(m: ToWorker) {

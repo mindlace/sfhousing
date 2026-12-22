@@ -370,6 +370,18 @@ The budget was chosen by measurement on the run swap (the synthetic run is 20 ce
 
 `applyMs` there is the call and the frames it runs in the bench's watch. A step costs about 2.5 ms per MB at that load. 16 MB, nearly the whole run in one step, puts a 55 ms task in the first frame. **8 MB** is the largest that keeps every frame well under 50 ms; it is `HANDOVER_BYTES_PER_STEP`. A live edit's update (about 770 cells; the re-mesh line) takes a frame per 8 MB of its cells instead of one per four cells.
 
+**The ground under a hand-over.** On the ground each new shape's stand is read off the ground grid as its cell goes to the worker (`standsOf`, 1.7 µs a one-part project, 2.9 µs a part of the synthetic run), which bytes do not measure. So a step also closes at `STAND_PARTS_PER_STEP` parts still to be read, and the cells that waited for the ground go out by the same count, a share a frame. Longest step of 30,000 projects over the real controller and `SimBuildings` (Node, Apple silicon, load about 2, 2026-12-22; warm median of 7 runs, and the first run of a new process):
+
+| Case                                        | Before: warm, cold (steps) | At 5,000 parts: warm, cold (steps) |
+| ------------------------------------------- | -------------------------- | ---------------------------------- |
+| one part each, 60 cells, ground in          | 65, 92 ms (1)              | 13, 22 ms (6)                      |
+| one part each, 60 cells, waited             | 49, 65 ms (1)              | 9, 15 ms (6)                       |
+| synthetic run (129,173 parts, 60 cells), in | 195, 235 ms (3)            | 18, 27 ms (31)                     |
+| the same, waited                            | 368, 403 ms (1)            | 18, 24 ms (30)                     |
+| synthetic run in 20 cells, ground in        | 184, 230 ms (3)            | 28, 38 ms (20, each cell alone)    |
+
+On a flat map the one-part case takes 13 ms in one step. 4,000 parts took 8 steps, 6,000 took 5 with 26 to 29 ms cold. A cell is never split, so a cell over the count is the longest step there is.
+
 Before the byte budget, the steps closed at 4 cells or 6,000 parts (load 3.4 to 4.0, ballpark):
 
 | Case                | Apply call | Largest frame (index)        | Drain      | Verdict     |

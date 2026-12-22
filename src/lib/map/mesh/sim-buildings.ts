@@ -170,6 +170,8 @@ interface Op {
   /** The pack's `shapeKeys` (null for a removal). */
   keys: Uint32Array | null;
   slotRows: Uint32Array | null;
+  /** The worker has its input. */
+  sent: boolean;
   deferred: Map<string, Deferred>;
   /** Lot-day ids written when this op swaps. */
   commits: Set<ParcelId>;
@@ -352,6 +354,17 @@ const FNV_PRIME = 0x01000193;
 const SEED_2 = 0x9e3779b9;
 const PRIME_2 = 0x5bd1e995;
 
+/**
+ * The parts whose ground is read in one frame, by a hand-over step (TimelineController) and by the
+ * cells that waited for the ground alike. Measured: a step of 30,000 projects stays under 25 ms
+ * (docs/dev/map-perf.md, "The ground under a hand-over"). A cell with more goes alone.
+ */
+export const STAND_PARTS_PER_STEP = 5000;
+
+/** Whether `own` more parts' ground can be read in a step that has read `parts`. */
+export const fitsStandStep = (parts: number, own: number): boolean =>
+  own === 0 || parts === 0 || parts + own <= STAND_PARTS_PER_STEP;
+
 /** Slots’ stands held before the older half can go. */
 const STANDS_KEPT = 65_536;
 
@@ -405,6 +418,16 @@ export function shapeKeys(c: PackedCell, partRevision: Uint16Array): Uint32Array
   return h;
 }
 
+/** `shapeKeys` with the cell's own revisions. */
+function keysOf(c: PackedCell): Uint32Array {
+  return shapeKeys(
+    c,
+    'partWindow' in c
+      ? revisionsOf(c as TimedPackedCell).partRevision
+      : new Uint16Array(c.partCount)
+  );
+}
+
 const sameShape = (a: Shape | undefined, b: Shape | undefined): boolean =>
   a !== undefined && b !== undefined && a.h1 === b.h1 && a.h2 === b.h2;
 
@@ -447,15 +470,18 @@ export class SimBuildings {
   #stands = new Map<string, Float32Array>();
   #olderStands = new Map<string, Float32Array>();
 
+  /** Cells wait for the ground, or for their share once it is in (`#sendShare`). */
+  #waiting: boolean;
+
   constructor(deps: SimBuildingsDeps) {
     this.#deps = deps;
     this.#rows = deps.rows;
     this.lotDays = deps.lotDays;
-    if (deps.ground.state !== 'loading') return;
-    // The cells given meanwhile were held (#post): they go now, on the ground or flat.
+    this.#waiting = deps.ground.state === 'loading';
+    if (!this.#waiting) return;
     const settled = deps.ground.subscribe(() => {
       settled();
-      for (const op of this.#queue) this.#post(op);
+      this.#port?.repaint();
     });
   }
 
@@ -474,8 +500,10 @@ export class SimBuildings {
   /** Sends every op with no reply yet (never posted, or posted to a worker that is gone). */
   attach(port: SimPort | null): void {
     this.#port = port;
+    for (const op of this.#queue) op.sent = false;
     if (!port) return;
-    for (const op of this.#queue) this.#post(op);
+    for (const op of [...this.#queue]) this.#post(op);
+    if (this.#waiting) port.repaint();
     if (this.#looksOp) this.#postLooks(this.#looksOp);
   }
 
@@ -506,11 +534,16 @@ export class SimBuildings {
    */
   standsOf(cell: PackedCell): Float32Array | null {
     if (!this.#deps.ground.grid) return null;
-    const partRevision =
-      'partWindow' in cell
-        ? revisionsOf(cell as TimedPackedCell).partRevision
-        : new Uint16Array(cell.partCount);
-    return this.#standsOf(cell, shapeKeys(cell, partRevision));
+    return this.#standsOf(cell, keysOf(cell));
+  }
+
+  /**
+   * The parts whose ground `setTimelineCell` would read for the cell: none for a shape measured
+   * before, on a flat map, or while cells wait for the ground.
+   */
+  partsToStand(cell: PackedCell): number {
+    if (this.#waiting || !this.#deps.ground.grid) return 0;
+    return this.#partsToStand(cell, keysOf(cell));
   }
 
   setTimelineCell(cell: TimedPackedCell, lookups: TimelineLookups | null): void {
@@ -821,22 +854,7 @@ export class SimBuildings {
       }
       case 'simCellError': {
         const op = this.#find(m.key, m.seq);
-        if (!op) return;
-        if (import.meta.env.DEV && !this.#warned) {
-          this.#warned = true;
-          console.warn(`[map] sim cell ${m.key} failed to mesh: ${m.message}`);
-        }
-        const entry = this.#entries.get(op.key)!;
-        // Its hooks keep their place in the queue's order: they run with the op before it, or
-        // now when nothing is before it. The cell is not drawn, but what rode with it still happens.
-        const i = this.#queue.indexOf(op);
-        this.#unqueue(op);
-        entry.op = null;
-        this.#reconcile(entry);
-        this.#placeCommits(op.commits);
-        if (i > 0) this.#queue[i - 1].onSwap.push(...op.onSwap);
-        else for (const f of op.onSwap) f();
-        this.#port?.repaint();
+        if (op) this.#fail(op, m.message);
         return;
       }
       case 'looks': {
@@ -868,7 +886,9 @@ export class SimBuildings {
     return !!op && (op.remove || !!op.reply);
   }
 
+  /** Once a frame: the swaps that are ready, and a share of the cells that waited for the ground. */
   takeSwaps(maxBytes: number): SimSwap[] {
+    this.#sendShare();
     const out: SimSwap[] = [];
     let bytes = 0;
     while (this.#queue.length) {
@@ -955,13 +975,27 @@ export class SimBuildings {
     if (timeline) this.#syncModels(row, key, dates.constructionDay, false);
   }
 
+  /** A cell's stands by slot, as far as they are held (`keys`: its `shapeKeys`). */
+  #heldStands(cell: PackedCell, keys: Uint32Array) {
+    const names = cell.parcelIds.map((_, s) => `${keys[2 * s]} ${keys[2 * s + 1]}`);
+    const held = names.map((name) => this.#stands.get(name) ?? this.#olderStands.get(name));
+    return { names, held };
+  }
+
+  #partsToStand(cell: PackedCell & StandInput, keys: Uint32Array): number {
+    const { held } = this.#heldStands(cell, keys);
+    let parts = 0;
+    for (let k = 0; k < cell.partCount; k++)
+      if (!held[cell.partSlot[k]] && !Number.isFinite(cell.partGroundM?.[2 * k])) parts++;
+    return parts;
+  }
+
   /** `standsOf` with the cell's `shapeKeys` in hand. */
   #standsOf(cell: PackedCell, keys: Uint32Array): Float32Array | null {
     const { grid } = this.#deps.ground;
     if (!grid) return null;
     const slots = cell.parcelIds.length;
-    const names = Array.from({ length: slots }, (_, s) => `${keys[2 * s]} ${keys[2 * s + 1]}`);
-    const held = names.map((name) => this.#stands.get(name) ?? this.#olderStands.get(name));
+    const { names, held } = this.#heldStands(cell, keys);
     const missing: number[] = [];
     for (let k = 0; k < cell.partCount; k++) if (!held[cell.partSlot[k]]) missing.push(k);
     if (missing.length) {
@@ -990,12 +1024,65 @@ export class SimBuildings {
     return out;
   }
 
-  /** Sends the op's cell on its stand; one with a reply, and any while the ground loads, stays. */
+  /** Sends the op's cell on its stand, unless it has its reply or waits (`#waiting`). */
   #post(op: Op): void {
-    if (!this.#port || !op.input || this.#deps.ground.state === 'loading') return;
-    op.input.partStand ??= this.#standsOf(op.pack!, op.keys!);
+    if (this.#port && op.input && !this.#waiting) this.#send(op, this.#port);
+  }
+
+  #send(op: Op, port: SimPort): void {
+    const input = op.input!;
+    try {
+      input.partStand ??= this.#standsOf(op.pack!, op.keys!);
+    } catch (e) {
+      this.#fail(op, e instanceof Error ? e.message : String(e));
+      return;
+    }
+    op.sent = true;
     // The input holds copies of the pack's arrays (ruling S7): nothing of the pack is transferred.
-    this.#port.post({ type: 'simCell', cell: op.input }, []);
+    port.post({ type: 'simCell', cell: input }, []);
+  }
+
+  /**
+   * The cells that waited for the ground, in queue order: a frame sends as many as read the ground
+   * under STAND_PARTS_PER_STEP parts, and asks for the next frame while any are left. A cell given
+   * meanwhile waits behind them; once none is left, cells go as they are given.
+   */
+  #sendShare(): void {
+    const port = this.#port;
+    if (!this.#waiting || !port || this.#deps.ground.state === 'loading') return;
+    const flat = !this.#deps.ground.grid;
+    let parts = 0;
+    for (const op of [...this.#queue]) {
+      // a failed cell's hooks may have dropped it
+      if (!op.input || op.sent || this.#entries.get(op.key)?.op !== op) continue;
+      const own = flat || op.input.partStand ? 0 : this.#partsToStand(op.pack!, op.keys!);
+      if (!fitsStandStep(parts, own)) {
+        port.repaint();
+        return;
+      }
+      parts += own;
+      this.#send(op, port);
+    }
+    this.#waiting = false;
+  }
+
+  /** Drops an op whose cell cannot be meshed. */
+  #fail(op: Op, message: string): void {
+    if (import.meta.env.DEV && !this.#warned) {
+      this.#warned = true;
+      console.warn(`[map] sim cell ${op.key} failed to mesh: ${message}`);
+    }
+    const entry = this.#entries.get(op.key)!;
+    // Its hooks keep their place in the queue's order: they run with the op before it, or
+    // now when nothing is before it. The cell is not drawn, but what rode with it still happens.
+    const i = this.#queue.indexOf(op);
+    this.#unqueue(op);
+    entry.op = null;
+    this.#reconcile(entry);
+    this.#placeCommits(op.commits);
+    if (i > 0) this.#queue[i - 1].onSwap.push(...op.onSwap);
+    else for (const f of op.onSwap) f();
+    this.#port?.repaint();
   }
 
   #postLooks(op: LooksOp): void {
@@ -1031,6 +1118,7 @@ export class SimBuildings {
       pack,
       keys,
       slotRows: new Uint32Array(pack.parcelIds.length),
+      sent: false,
       deferred: new Map(),
       commits: new Set(),
       // The lots the swap changes: the new pack's, the live mesh's (projects it drops stay drawn
@@ -1261,6 +1349,7 @@ export class SimBuildings {
         pack: null,
         keys: null,
         slotRows: null,
+        sent: false,
         deferred: new Map(),
         commits: new Set(),
         parcels: new Set(entry.live.parcels),

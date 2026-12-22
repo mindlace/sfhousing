@@ -90,6 +90,9 @@ function signedArea(r: Point[]): number {
 const isClosed = (r: Point[]) =>
   r.length > 1 && r[0].x === r[r.length - 1].x && r[0].y === r[r.length - 1].y;
 
+/** The light at the top of a wall `topM` high standing on the ground: 1 at 150 m. */
+export const wallLight = (topM: number): number => Math.sqrt(topM / 150);
+
 /**
  * Extrudes one polygon (outer ring, then holes wound the other way) between baseM and topM.
  * Every face has its own vertices; each triangle is wound so cross(b − a, c − a), in the
@@ -107,7 +110,7 @@ export function extrudePolygon(
   // the outer ring, so one orientation sign serves every ring of the polygon.
   const s = Math.sign(signedArea(rings[0])) || 1;
   const base = Math.max(0, baseM);
-  const scale = Math.sqrt(topM / 150);
+  const scale = wallLight(topM);
   const gBase = base * scale;
   const gTop = (1 + base) * scale;
   for (const ring of rings) {

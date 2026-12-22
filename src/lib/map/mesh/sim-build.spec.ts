@@ -271,6 +271,10 @@ describe('meshSimCell on the ground', () => {
     );
     expect(facesUp).toEqual([...facesUp].sort());
     expect(mesh.triangles).toBe(tallest.length);
+    // the feet of the building between them are 15 m down, and theirs are not
+    const sinks = [...mesh.indices].map((v) => verts[v].sinkM);
+    expect(new Set(sinks.slice(0, mesh.sheetIndices))).toEqual(new Set([0]));
+    expect(new Set(sinks.slice(mesh.sheetIndices))).toEqual(new Set([0, 15]));
   });
 
   it('has no sheets on a flat map', () => {

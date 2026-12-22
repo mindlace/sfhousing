@@ -32,7 +32,7 @@ import type { LotLooksLayer } from './timelapse/lot-looks-layer';
 import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
 import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
-import type { SimBuildings, TimelinePartLookup } from './mesh/sim-buildings';
+import { fitsStandStep, type SimBuildings, type TimelinePartLookup } from './mesh/sim-buildings';
 
 /** A point in clip space: [x, y, w]. */
 export type Clip = [x: number, y: number, w: number];
@@ -93,11 +93,12 @@ export const HANDOVER_BYTES_PER_STEP = 8 * 1024 * 1024;
 interface Slice {
   /**
    * A step of an update's hand-over (pre-flight S1): cells removed and the update's lot days (the
-   * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes), and on the last step the
-   * update's `complete`. The lot days go in before the first step's cells, held in SimBuildings:
-   * a lot goes with the hand-over of a cell that holds it, on that cell's new op or with its rows
-   * when its shapes are unchanged, so each lot's days change with what draws it. The last step
-   * releases what is left (`release`: lots in no new cell, on a leftover's removal or at once).
+   * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes and STAND_PARTS_PER_STEP
+   * parts read off the ground), and on the last step the update's `complete`. The lot days go in
+   * before the first step's cells, held in SimBuildings: a lot goes with the hand-over of a cell
+   * that holds it, on that cell's new op or with its rows when its shapes are unchanged, so each
+   * lot's days change with what draws it. The last step releases what is left (`release`: lots in
+   * no new cell, on a leftover's removal or at once).
    */
   handOver?: {
     removed: readonly string[];
@@ -583,11 +584,12 @@ export class TimelineController {
 
   /**
    * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, each up to
-   * HANDOVER_BYTES_PER_STEP bytes of packed cells (a cell over it alone), so a run's hand-over is
-   * never one long task. The lot days go in before the first step's cells; a lot no queued mesh
-   * holds waits in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first
-   * step runs in this call and the rest go to the front of the queue; otherwise every step queues
-   * behind the steps already there.
+   * HANDOVER_BYTES_PER_STEP bytes of packed cells and STAND_PARTS_PER_STEP parts whose ground is
+   * still to be read (`runHandOver`; a cell over either alone), so a run's hand-over is never one
+   * long task. The lot days go in before the first step's cells; a lot no queued mesh holds waits
+   * in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first step runs in this
+   * call and the rest go to the front of the queue; otherwise every step queues behind the steps
+   * already there.
    */
   private handOver(u: TimelineUpdate, hides: Hides | null, now: boolean): void {
     const budget = this.deps.handOverBytesPerStep ?? HANDOVER_BYTES_PER_STEP;
@@ -614,7 +616,15 @@ export class TimelineController {
     this.settle();
   }
 
-  private runHandOver(h: NonNullable<Slice['handOver']>): void {
+  private runHandOver(step: NonNullable<Slice['handOver']>): void {
+    const fits = this.cellsThatFit(step.cells);
+    let h = step;
+    if (fits < step.cells.length) {
+      // The cells left are the next step, which then closes the update if this one would have.
+      const rest = { ...step, removed: [], hides: null, cells: step.cells.slice(fits) };
+      this.queue.unshift({ handOver: rest });
+      h = { ...step, cells: step.cells.slice(0, fits), complete: false, release: false };
+    }
     this.removeCells(h.removed);
     // After the removals (a lot they hold rides with them) and before the step's cells: each
     // held lot then goes with its cell's hand-over, on the cell's new op, or at once with its
@@ -623,6 +633,19 @@ export class TimelineController {
     this.installCells(h.cells, h.complete);
     // After the leftovers' removals (`complete`): lots in no new cell.
     if (h.release) this.sim()?.releaseHeld();
+  }
+
+  /** The first cells whose ground can be read in one step: one at least. */
+  private cellsThatFit(cells: readonly TimedPackedCell[]): number {
+    const sim = this.sim();
+    let parts = 0;
+    const over = cells.findIndex((cell) => {
+      const own = sim?.partsToStand(cell) ?? 0;
+      if (!fitsStandStep(parts, own)) return true;
+      parts += own;
+      return false;
+    });
+    return over < 0 ? cells.length : over;
   }
 
   /**

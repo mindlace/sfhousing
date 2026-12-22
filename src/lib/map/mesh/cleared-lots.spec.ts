@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ClearedLots } from './cleared-lots';
 import { LotDays } from './lot-days';
 import { LotStateStore } from './lot-state';
@@ -45,6 +45,20 @@ describe('ClearedLots', () => {
     days.replace([]);
     days.commit(['a', 'b']);
     expect(any(25)).toBe(false);
+  });
+
+  it('reads its lots again only once a lot is written', () => {
+    const { days, any } = setup();
+    days.replace([{ parcelId: 'a', day: 10 }]);
+    days.commit(['a']);
+    expect(any(50)).toBe(true);
+    const read = vi.spyOn(days, 'texels', 'get');
+    days.commit([]);
+    expect(any(50)).toBe(true);
+    expect(read).not.toHaveBeenCalled();
+    days.commit(['b']);
+    expect(any(50)).toBe(true);
+    expect(read).toHaveBeenCalled();
   });
 
   it('leaves a lot the simulation has a view of to that view', () => {

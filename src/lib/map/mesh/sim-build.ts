@@ -10,7 +10,7 @@ import { TALL_GROUND } from '../timelapse/encode';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 import { drapeSheet, splitEdge } from '../ground/drape';
-import { extrudePolygon, flatPolygon, type VertexSink } from './build';
+import { extrudePolygon, flatPolygon, wallLight, type VertexSink } from './build';
 import { frameOf, toFrame, type CellFrame } from './sim-frame';
 import {
   SIM_STRIDE,
@@ -113,7 +113,8 @@ function laySheet(
   const ring: [number, number][] = [];
   for (let i = from; i < to; i++) ring.push([pos[2 * i], pos[2 * i + 1]]);
   const s = Math.sign(signedArea(ring)) || 1;
-  const gTop = Math.sqrt(topM / 150);
+  w.sinkM = 0;
+  const gTop = wallLight(topM);
   for (let i = 0; i < ring.length; i++) {
     const [a, b] = [ring[i], ring[(i + 1) % ring.length]];
     const corners = [a, ...splitEdge(grid, a, b), b];

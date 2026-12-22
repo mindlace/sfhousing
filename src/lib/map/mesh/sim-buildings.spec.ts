@@ -13,6 +13,7 @@ import { standsOf } from '../ground/stand';
 import { concatPacks, packCell } from '../pack';
 import { hillGrid } from '../test/hill-grid';
 import { lotLooksOf, squareLot } from '../test/lot-looks';
+import { makeSyntheticTimeline } from '../test/synthetic-timeline';
 import { typicalDays } from '../timelapse/encode';
 import { MARK_ZOOM, ZOOM_UNBOUNDED } from '../timelapse/look-state';
 import { evalPart } from '../timelapse/state';
@@ -35,6 +36,7 @@ import {
   MODEL_ROW_BIT,
   shapeKeys,
   SimBuildings,
+  STAND_PARTS_PER_STEP,
   type SimPort
 } from './sim-buildings';
 import { syntheticModel } from './test/synthetic-model';
@@ -1257,12 +1259,16 @@ describe('SimBuildings on the ground', () => {
     // a worker made again meanwhile gets none either
     sim.attach(port);
     expect(port.posts).toHaveLength(0);
+    const repaints = port.repaints;
     ground.arrive(grid);
+    expect(port.repaints).toBeGreaterThan(repaints);
+    sim.takeSwaps(Infinity);
     expect(port.posts).toHaveLength(1);
     expect(port.cells()[0].partStand).toEqual(standsOf(grid, cell));
     // the ground going later sends nothing again
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     ground.fail('terrain failed');
+    sim.takeSwaps(Infinity);
     expect(port.posts).toHaveLength(1);
   });
 
@@ -1276,6 +1282,7 @@ describe('SimBuildings on the ground', () => {
     sim.setTimelineCell(cellB(), null);
     sim.removeTimelineCell('tl-B');
     ground.arrive(grid);
+    sim.takeSwaps(Infinity);
     expect(port.cells().map((c) => c.key)).toEqual(['t:tl-A']);
     expect(port.cells()[0].positions).toEqual(moved.positions);
   });
@@ -1286,8 +1293,147 @@ describe('SimBuildings on the ground', () => {
     const { sim, port } = setup(ground);
     sim.setTimelineCell(cellA(), null);
     ground.fail('ground: HTTP 404');
+    sim.takeSwaps(Infinity);
     expect(port.cells()).toHaveLength(1);
     expect(port.cells()[0].partStand).toBeNull();
+  });
+
+  describe('a large queue held for the ground', () => {
+    /** Cells of 0.3 to 0.5 of a step's parts each. */
+    const many = makeSyntheticTimeline(
+      3,
+      Math.round(STAND_PARTS_PER_STEP * 1.2),
+      Math.round(STAND_PARTS_PER_STEP / 10),
+      false
+    ).cells;
+    const keys = many.map((c) => 't:' + c.cellId);
+    const partsOf = new Map(many.map((c) => ['t:' + c.cellId, c.partCount]));
+    const setupHeld = () => {
+      const ground = createMapGround(files);
+      const held = setup(ground);
+      for (const cell of many) held.sim.setTimelineCell(cell, null);
+      expect(held.port.posts).toHaveLength(0);
+      return { ground, ...held };
+    };
+    /** Runs frames until none is asked for: what each sent. */
+    const frames = (sim: SimBuildings, port: FakePort): string[][] => {
+      const sent: string[][] = [];
+      for (let asked = -1; asked !== port.repaints && sent.length < 100;) {
+        asked = port.repaints;
+        const before = port.cells().length;
+        sim.takeSwaps(Infinity);
+        const share = port.cells().slice(before);
+        if (share.length) sent.push(share.map((c) => c.key));
+      }
+      return sent;
+    };
+
+    it('goes out a share a frame, in order, each cell once', () => {
+      const { sim, port, ground } = setupHeld();
+      ground.arrive(grid);
+      expect(port.posts).toHaveLength(0);
+      const sent = frames(sim, port);
+      expect(sent.length).toBeGreaterThan(3);
+      expect(sent.flat()).toEqual(keys);
+      for (const share of sent)
+        expect(share.reduce((n, key) => n + partsOf.get(key)!, 0)).toBeLessThanOrEqual(
+          STAND_PARTS_PER_STEP
+        );
+      const asked = port.repaints;
+      sim.takeSwaps(Infinity);
+      expect(port.repaints).toBe(asked);
+    });
+
+    it('sends a cell replaced or removed meanwhile only as it is now', () => {
+      const { sim, port, ground } = setupHeld();
+      ground.arrive(grid);
+      sim.takeSwaps(Infinity);
+      expect(port.cells().length).toBeLessThan(many.length - 2);
+      const moved = structuredClone(many.at(-1)!);
+      editRing(moved, 0);
+      sim.setTimelineCell(moved, null);
+      sim.removeTimelineCell(many.at(-2)!.cellId);
+      frames(sim, port);
+      expect(port.cells().map((c) => c.key)).toEqual([...keys.slice(0, -2), keys.at(-1)]);
+      expect(port.cells().at(-1)!.positions).toEqual(moved.positions);
+    });
+
+    it('sends a preview made while it waits, as last given', () => {
+      const { sim, port, ground } = setupHeld();
+      sim.setPreview({ pack: genPack('p', 0, 2), opacity: 0.5 });
+      ground.arrive(grid);
+      sim.takeSwaps(Infinity);
+      const pack = genPack('p', 0, 4);
+      sim.setPreview({ pack, opacity: 0.5 });
+      frames(sim, port);
+      expect(port.cells().map((c) => c.key)).toEqual([...keys, 'preview']);
+      const previews = port.cells().filter((c) => c.key === 'preview');
+      expect(previews.map((c) => c.partStand)).toEqual([standsOf(grid, pack)]);
+    });
+
+    it('goes to a worker made while it goes out whole, a share a frame', () => {
+      const { sim, port, ground } = setupHeld();
+      ground.arrive(grid);
+      sim.takeSwaps(Infinity);
+      const first = port.cells().length;
+      // the map is gone, and nothing is measured for no one
+      sim.attach(null);
+      sim.takeSwaps(Infinity);
+      const next = new FakePort();
+      sim.attach(next);
+      expect(next.repaints).toBeGreaterThan(0);
+      const sent = frames(sim, next);
+      expect(port.cells()).toHaveLength(first);
+      expect(sent.length).toBeGreaterThan(2);
+      expect(sent.flat()).toEqual(keys);
+    });
+  });
+
+  it('counts the parts of a cell whose ground is still to be read', () => {
+    const ground = createMapGround(files);
+    const { sim } = setup(ground);
+    const cell = cellA();
+    expect(sim.partsToStand(cell)).toBe(0);
+    ground.arrive(grid);
+    sim.takeSwaps(Infinity);
+    expect(sim.partsToStand(cell)).toBe(cell.partCount);
+    sim.setTimelineCell(cell, null);
+    expect(sim.partsToStand(cellA())).toBe(0);
+    const next = cellA();
+    editRing(next, 0);
+    expect(sim.partsToStand(next)).toBe(next.partSlot.filter((s) => s === 0).length);
+    // a part with its ground stored reads none
+    const stored = cellB();
+    stored.partGroundM = new Float32Array(2 * stored.partCount).fill(NaN);
+    stored.partGroundM.set([50, 46]);
+    expect(sim.partsToStand(stored)).toBe(stored.partCount - 1);
+    expect(setup().sim.partsToStand(cell)).toBe(0);
+  });
+
+  it('drops a cell whose stands cannot be worked out, and sends the ones after it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bad = cellA();
+    bad.positions[0] = NaN;
+    const after = cellB();
+    const ground = createMapGround(files);
+    const { sim, port, rows, answerAll } = setup(ground);
+    const calls: string[] = [];
+    sim.setTimelineCell(bad, null);
+    sim.setGeneratedCell(genPack('g1', 0, 2), null, () => calls.push('g1'));
+    sim.setTimelineCell(after, null);
+    ground.arrive(grid);
+    sim.takeSwaps(Infinity);
+    expect(port.cells().map((c) => c.key)).toEqual(['g:g1', 't:tl-B']);
+    expect(sim.pending).toBe(2);
+    expect(rows.rowOf(SLOT.a.projectId)).toBeUndefined();
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('sim cell t:tl-A failed to mesh')]]);
+    answerAll();
+    sim.takeSwaps(Infinity);
+    expect(calls).toEqual(['g1']);
+    // and with the ground in: the call that gives it does not throw
+    expect(() => sim.setTimelineCell(bad, null)).not.toThrow();
+    expect(sim.pending).toBe(0);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('stands /p’s cells and the preview too, and sends a new worker the same', () => {
