@@ -157,7 +157,7 @@ prints the commands that bring them back (the order under Building boxes).
 ## Ground
 
 `miniGround(x, y)` in `mini-ground.ts` is the ground in metres at local metres. The LiDAR tile's ground and
-`ground.bin` (`encodeGround`'s bytes, z15 tiles x 5240 to 5242, y 12666 to 12668) are both drawn from it. It is
+`ground.bin` (`encodeGround`'s bytes, raw-deflated, z15 tiles x 5240 to 5242, y 12666 to 12668) are both drawn from it. It is
 20 m plus three parts, linear between the points and level outside them:
 
 - eastward: 0 to x 41; +2 over x[46,60]; +6 over [94,106]; +9 over [121,130]; +10 from 140 (the 1:10 ramp under
@@ -175,10 +175,10 @@ prints the commands that bring them back (the order under Building boxes).
 | `bpier`                 | 16                           |
 | `broad`                 | 25                           |
 
-`npm run pipeline -- ground --fixture` locks `ground.bin` as `raw/ground-surface/` (raw-deflated, with no
+`npm run pipeline -- ground --fixture` locks `ground.bin` in `raw/ground-surface/` (with no
 refills), the fixture's `ground-surface` artifact; it runs no Python. Rerun it whenever the LiDAR tile, the
 ground code (`GROUND_CODE_PATHS` in `pipeline/lib/version.ts`) or `GROUND` changes. `ground-fixture.test.ts`
-checks that it is current and that each building's `ground_m` is the grid's.
+checks that it is current, that it is `miniGround` and that each building's `ground_m` is the grid's.
 
 ## Building boxes
 

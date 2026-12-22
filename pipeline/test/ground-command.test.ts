@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { deflateRawSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inflateRawBody } from '../../src/lib/data/column-file';
 import { decodeGround, encodeGround } from '../../src/lib/data/ground-codec';
@@ -107,7 +108,7 @@ function composer(a: { dm?: Int16Array; fail?: string } = {}) {
       readFileSync(args[args.indexOf('--request') + 1], 'utf8')
     ) as Request;
     calls.push({ args, request, masks: JSON.parse(readFileSync(request.masks, 'utf8')) });
-    if (a.fail) return { stdout: '', stderr: a.fail, code: 1 };
+    if (a.fail) return { stdout: 'decks: 2 in 3 tiles\n', stderr: a.fail, code: 1 };
     mkdirSync(request.out, { recursive: true });
     writeFileSync(join(request.out, 'grid.i16'), new Uint8Array((a.dm ?? DM).slice().buffer));
     writeFileSync(join(request.out, 'refills.json'), REFILLS);
@@ -203,6 +204,7 @@ describe('ground', () => {
     expect(await groundReusing(opts)).toBe(1);
     expect(python.calls).toHaveLength(1);
     expect(lines.err.join('\n')).toContain('no node 7-1-2-3');
+    expect(lines.out).toEqual(['decks: 2 in 3 tiles']);
     expect(readFileSync(s.lockPath)).toEqual(before);
     expect(readdirSync(s.indexDir)).toEqual([]);
   });
@@ -278,7 +280,7 @@ describe('ground', () => {
     cpSync(join(MINI, 'sources.lock.json'), join(dir, 'sources.lock.json'));
     const gridFile = join(dir, 'ground.bin');
     const grid = { x0: 1, y0: 2, width: SIDE, height: SIDE, dm: DM };
-    writeFileSync(gridFile, encodeGround(grid));
+    writeFileSync(gridFile, deflateRawSync(encodeGround(grid)));
     const o = { lockPath: join(dir, 'sources.lock.json'), rawDir: join(dir, 'raw'), gridFile };
     expect(await groundFixtureCommand(o)).toBe(0);
     const first = readFileSync(o.lockPath);

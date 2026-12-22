@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { decodeGround, encodeGround, type GroundGrid } from '../../src/lib/data/ground-codec';
 import { GROUND } from '../ground-config.js';
 import {
@@ -196,12 +196,12 @@ export async function groundCommand(o: GroundCommandOpts): Promise<number> {
     const request = await writeRequest(o, work);
     const run = o.run ?? uvRun;
     const r = await run(['python', '-m', 'sfh_ground.compose', '--request', request]);
+    if (r.stdout.trim()) console.log(r.stdout.trim());
     if (r.code !== 0) {
       console.error(`sfh_ground.compose failed (exit ${r.code}): ${r.stderr.trim()}`);
       if (r.code === 127) console.error(lidarSyncHint());
       return 1;
     }
-    if (r.stdout.trim()) console.log(r.stdout.trim());
     const dm = readSamples(join(work, 'out/grid.i16'));
     const { x0, y0, width, height } = GROUND.grid;
     if (dm.length !== width * height) {
@@ -220,7 +220,7 @@ export async function groundCommand(o: GroundCommandOpts): Promise<number> {
 }
 
 /**
- * Lock the mini fixture's ground, by name, from `gridFile` (encodeGround's bytes, not deflated),
+ * Lock the mini fixture's ground, by name, from `gridFile` (encodeGround's bytes, raw-deflated),
  * with no refills. Runs no Python.
  */
 export async function groundFixtureCommand(o: {
@@ -228,7 +228,7 @@ export async function groundFixtureCommand(o: {
   rawDir: string;
   gridFile: string;
 }): Promise<number> {
-  const grid = decodeGround(new Uint8Array(readFileSync(o.gridFile)));
+  const grid = decodeGround(new Uint8Array(inflateRawSync(readFileSync(o.gridFile))));
   const inputs = await groundInputsNow({
     lockPath: o.lockPath,
     lidarLockPath: LIDAR_LOCK.fixture

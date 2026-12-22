@@ -13,6 +13,7 @@ import {
 import { readLock } from '../lib/lock';
 import { groundCodeHash } from '../lib/version';
 import { LIDAR_LOCK, readLidarLock } from '../sources/lidar';
+import { miniGroundGrid } from './fixtures/mini/mini-ground';
 import { MINI, parquetRows } from './helpers';
 
 const REPO = resolve(import.meta.dirname, '../..');
@@ -63,6 +64,13 @@ describe('the mini ground', () => {
   it('has a hill and a shore', () => {
     expect(grid.dm.reduce((a, b) => Math.max(a, b))).toBeGreaterThan(700);
     expect(grid.dm[grid.dm.length - 1]).toBe(10);
+  });
+
+  it('is miniGround on the grid', () => {
+    const { dm, ...place } = miniGroundGrid();
+    const { dm: committed, ...at } = grid;
+    expect(at).toEqual(place);
+    expect(Buffer.from(committed.buffer).equals(Buffer.from(dm.buffer))).toBe(true);
   });
 
   it('is current: locked by the ground code of this tree', async () => {

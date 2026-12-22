@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 import proj4 from 'proj4';
 import { BASEMAP_BUILD, FONTS_COMMIT, FONT_STACKS } from '../../../config';
 import {
@@ -1170,7 +1171,10 @@ fs.writeFileSync(
   console.log(`${LIDAR_ID}: ${names.length}`);
 }
 // The same ground as a grid: `ground --fixture` locks it.
-fs.writeFileSync(path.join(here, 'ground.bin'), encodeGround(miniGroundGrid()));
+fs.writeFileSync(
+  path.join(here, 'ground.bin'),
+  deflateRawSync(encodeGround(miniGroundGrid()), { level: 9 })
+);
 const lock: Lock = { sources: entries };
 const lockFile = path.join(here, 'sources.lock.json');
 const derived = ['building-boxes', 'building-solids', 'ground-surface'];
