@@ -60,7 +60,13 @@
   import { installDebug } from './debug';
   import { debugViewOf } from './timelapse/debug-view';
   import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
-  import { groundAtPixel as drawnGroundAt, type PixelGround } from './ground/pixel';
+  import {
+    groundAtPixel as drawnGroundAt,
+    groundInSight as drawnInSight,
+    type PixelGround
+  } from './ground/pixel';
+  import { sightLiftM } from './ground/depth';
+  import { groundAt } from '$lib/data/ground-codec';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
   import type { TimelineLookups } from './timelapse/types';
@@ -531,6 +537,19 @@
     return (live && groundOf(live, x, y)?.lngLat) ?? null;
   }
 
+  export function groundInSight(lng: number, lat: number): boolean {
+    const { map, mesh, ground } = live ?? {};
+    if (!map || !ground?.grid) return true;
+    const { clientWidth: width, clientHeight: height } = map.getCanvas();
+    const heightM = groundAt(ground.grid, lng, lat) + sightLiftM(map.getZoom());
+    return drawnInSight(
+      map,
+      { width, height },
+      [lng, lat, heightM],
+      (p) => mesh?.clipOf(p) ?? null
+    );
+  }
+
   const handle: SimMapHandle = {
     get ground() {
       return live?.ground ?? noGround;
@@ -541,6 +560,7 @@
     setBottomInset,
     getMap,
     groundAtPixel,
+    groundInSight,
     setOverlayLayers,
     onResyncNeeded,
     applyTimeline,

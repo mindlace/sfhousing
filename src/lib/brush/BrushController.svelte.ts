@@ -25,7 +25,10 @@ export interface ControllerMap {
 }
 
 export interface BrushControllerDeps {
-  handle: Pick<SimMapHandle, 'setPanEnabled' | 'setOverlayLayers' | 'ground' | 'groundAtPixel'>;
+  handle: Pick<
+    SimMapHandle,
+    'setPanEnabled' | 'setOverlayLayers' | 'ground' | 'groundAtPixel' | 'groundInSight'
+  >;
   map: ControllerMap;
   /**
    * No `preview`: no previews and no preview gating; strokes commit on pointer-up. /sim's preview
@@ -57,11 +60,17 @@ interface Stroke {
   lastSent: LngLat[] | null;
   /** The pointer is off the ground, over the sky. */
   inSky: boolean;
+  /** The last ground point the stroke took. */
+  last: LngLat | null;
 }
 
 const MEASURE = import.meta.env.DEV || import.meta.env.VITE_E2E === '1';
 const PREFETCH_MIN_ZOOM = 14;
 const ZOOM_HINT_PX = 4;
+/** The most places looked at along one run between two samples: a ray cast each. */
+const RUN_LOOKS_MAX = 16;
+/** The most for one pointer event, shared among its coalesced samples. */
+const EVENT_LOOKS_MAX = 32;
 
 function defaultDark(): boolean {
   try {
@@ -91,7 +100,8 @@ const inBBox = (p: LngLat) =>
  * the keyboard stamp, the ring overlay, pan mode and viewport prefetch. The ring and the live
  * building previews are the in-stroke feedback; no stroke swath is drawn (partner ruling
  * 2026-10-12). Only the drawn ground is painted: over the sky there is no ring and no point, and
- * a stroke that comes back from it further off than its brush reaches goes on as a second op.
+ * a stroke that comes back from it further off than its brush reaches goes on as a second op, as
+ * does one that jumps over ground a hill hides.
  */
 export class BrushController {
   #d: BrushControllerDeps;
@@ -424,7 +434,8 @@ export class BrushController {
       sampler: createSampler(base.radiusM),
       sentPreview: false,
       lastSent: null,
-      inSky: false
+      inSky: false,
+      last: null
     };
     this.#stroking = true;
     this.#dirty = false;
@@ -434,6 +445,7 @@ export class BrushController {
   #push(s: Stroke, p: LngLat): void {
     this.#ring = p;
     s.sampler.push(p[0], p[1]);
+    if (inBBox(p)) s.last = p;
   }
 
   #buildOp(s: Stroke, path: LngLat[]): PlanOp {
@@ -491,26 +503,49 @@ export class BrushController {
   }
 
   /**
-   * The next point of a stroke, or null for the sky. Back on the ground within the brush's reach of
-   * the last point, the run between is ground already covered: the stroke goes on. Further off,
-   * a straight run would paint ground nobody swept: the piece is committed and a new one begun.
+   * The next point of a stroke, or null for the sky. Within the brush's reach of the last point the
+   * stroke goes on. Further off, a straight run from the sky, or over ground a hill hides, would
+   * paint what nobody saw swept: the piece is committed and a new one begun. `looks` is the most
+   * places to look at along the run; returns how many were.
    */
-  #follow(s: Stroke, p: LngLat | null): void {
+  #follow(s: Stroke, p: LngLat | null, looks: number): number {
     if (!p) {
       this.#ring = null;
       s.inSky = true;
-      return;
+      return 0;
     }
-    if (s.inSky) {
-      s.inSky = false;
-      const last = s.sampler.path().at(-1);
-      if (last && metresBetween(last, p) > s.radiusM) {
+    const fromSky = s.inSky;
+    s.inSky = false;
+    let looked = 0;
+    if (s.last && metresBetween(s.last, p) > s.radiusM) {
+      const run = fromSky ? { hidden: true, looked } : this.#look(s.last, p, s.radiusM, looks);
+      looked = run.looked;
+      if (run.hidden) {
         this.#split(s, p);
-        return;
+        return looked;
       }
     }
     this.#push(s, p);
     if (s.sampler.full()) this.#split(s);
+    return looked;
+  }
+
+  /**
+   * Whether a hill hides any of the straight run between two points, looked at a brush radius
+   * apart, or further to stay within `looks`. Never on a flat map.
+   */
+  #look(from: LngLat, to: LngLat, radiusM: number, looks: number) {
+    const { handle } = this.#d;
+    let looked = 0;
+    if (!handle.ground.grid || !inBBox(to)) return { hidden: false, looked };
+    const places = Math.min(looks, Math.ceil(metresBetween(from, to) / radiusM) - 1);
+    while (looked < places) {
+      const t = ++looked / (places + 1);
+      const lng = from[0] + (to[0] - from[0]) * t;
+      const lat = from[1] + (to[1] - from[1]) * t;
+      if (!handle.groundInSight(lng, lat)) return { hidden: true, looked };
+    }
+    return { hidden: false, looked };
   }
 
   /**
@@ -617,10 +652,12 @@ export class BrushController {
     if (s && e.pointerId === s.pointerId) {
       const coalesced = e.getCoalescedEvents?.();
       const events = coalesced && coalesced.length > 0 ? coalesced : [e];
-      for (const ev of events) {
+      let left = EVENT_LOOKS_MAX;
+      for (const [i, ev] of events.entries()) {
         const cur = this.#stroke;
         if (!cur) return;
-        this.#follow(cur, this.#lngLat(ev));
+        const share = Math.ceil(left / (events.length - i));
+        left -= this.#follow(cur, this.#lngLat(ev), Math.min(RUN_LOOKS_MAX, share));
       }
       this.#schedulePreview();
       return;

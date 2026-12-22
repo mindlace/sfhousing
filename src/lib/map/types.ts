@@ -252,6 +252,11 @@ export interface SimMapHandle {
    * the first frame) and before the map. A flat map gives its own `unproject`.
    */
   groundAtPixel(x: number, y: number): [lng: number, lat: number] | null;
+  /**
+   * Whether no hill hides the ground at a place as it is drawn now, by one ray cast; buildings do
+   * not count. True where nothing says otherwise: off the view, on a flat map, before the ground.
+   */
+  groundInSight(lng: number, lat: number): boolean;
   setOverlayLayers(layers: Layer[]): void; // I17: brush ring and swath; [] clears
   onResyncNeeded(cb: () => void): void; // revision gap → worker host sends revision 0
   applyTimeline(u: TimelineUpdate): void; // T7: timelapse-render step 1 implements it

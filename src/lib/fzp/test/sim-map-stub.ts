@@ -167,6 +167,7 @@ export const stub: Stub = {
       const { lng, lat } = stub.map.unproject([x, y]);
       return stub.sky ? null : [lng, lat];
     },
+    groundInSight: () => true,
     setOverlayLayers: record('setOverlayLayers'),
     onResyncNeeded: record('onResyncNeeded'),
     applyTimeline: record('applyTimeline'),

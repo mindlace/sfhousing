@@ -774,6 +774,9 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     const middle = along('farOutline')[10];
     const seen = h.groundAtPixel(middle.x, middle.y)!;
     expect(seen[1]).toBeLessThan(offset(0, 10, AT)[1]);
+    // the crest shows, and the ground behind it does not
+    expect(h.groundInSight(...offset(0, 0, AT))).toBe(true);
+    expect(h.groundInSight(...offset(...lots.farOutline, AT))).toBe(false);
     // a big lot over the crest: its near side is seen and pressed, its far side is neither
     h.setLotLooks(
       lotLooksOf([

@@ -1,7 +1,7 @@
 // The rule for the ground under a pixel, on a made-up camera: a map 100 px a degree, drawn to
 // 5 degrees north.
 import { describe, expect, it, vi } from 'vitest';
-import { groundAtPixel, type ClipOf, type PixelMap } from './pixel';
+import { groundAtPixel, groundInSight, type ClipOf, type PixelMap } from './pixel';
 
 /** Column-major: x = 100 lng, y = 100 lat, z = w - 1 + lat / 5, w = 10. */
 const MATRIX = [100, 0, 0, 0, 0, 100, 0.2, 0, 0, 0, 0, 0, 0, 0, 9, 10];
@@ -54,5 +54,46 @@ describe('groundAtPixel', () => {
     const flat = fakeMap({ getTerrain: () => null, queryTerrainElevation: () => null });
     expect(groundAtPixel(flat, 200, 900, noFrame)).toEqual({ lngLat: [2, 9], groundM: 0 });
     expect(noFrame).not.toHaveBeenCalled();
+  });
+});
+
+describe('groundInSight', () => {
+  const SIZE = { width: 200, height: 200 };
+  /** Any point is drawn at the canvas's middle, 10 px of eye distance off. */
+  const middle: ClipOf = () => [0, 0, 1, 10];
+  /** The ray there meets the ground `w` off. */
+  const meeting = (w: number) => {
+    const asked: [number, number][] = [];
+    const map = fakeMap({
+      unproject: (at) => {
+        asked.push(at);
+        return { lng: 5, lat: 5 };
+      },
+      project: () => ({ x: 100, y: 100 })
+    });
+    const clip: ClipOf = ([lng]) => (lng === 5 ? [0, 0, 1, w] : middle([lng, 0, 0]));
+    return { map, clip, asked };
+  };
+
+  it('asks once, at the pixel the point is drawn at', () => {
+    const { map, clip, asked } = meeting(12);
+    expect(groundInSight(map, SIZE, [1, 1, 30], clip)).toBe(true);
+    expect(asked).toEqual([[100, 100]]);
+  });
+
+  it('is hidden by nearer ground only', () => {
+    const near = meeting(9);
+    expect(groundInSight(near.map, SIZE, [1, 1, 30], near.clip)).toBe(false);
+    const same = meeting(10);
+    expect(groundInSight(same.map, SIZE, [1, 1, 30], same.clip)).toBe(true);
+  });
+
+  it('is in sight with no ground drawn there, before a frame and behind the camera', () => {
+    const { map, clip, asked } = meeting(9);
+    const sky = { ...map, unproject: () => undefined };
+    expect(groundInSight(sky, SIZE, [1, 1, 30], clip)).toBe(true);
+    expect(groundInSight(map, SIZE, [1, 1, 30], () => null)).toBe(true);
+    expect(groundInSight(map, SIZE, [1, 1, 30], () => [0, 0, -2, -1])).toBe(true);
+    expect(asked).toEqual([]);
   });
 });

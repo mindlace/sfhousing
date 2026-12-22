@@ -50,6 +50,9 @@ interface Fixture {
     /** Whether the pixel is sky; every one of `groundAtPixel`'s points, in order. */
     sky(x: number, y: number): boolean;
     asked: [number, number][];
+    /** Whether a hill hides the place; every one of `groundInSight`'s, in order. */
+    hides(lng: number, lat: number): boolean;
+    looked: [number, number][];
   };
   client: {
     rev: number;
@@ -108,7 +111,9 @@ function setup(opts: { plan?: Plan; noPreview?: boolean; ground?: MapGroundOwner
     overlays: [],
     ground: opts.ground ?? createMapGround(null),
     sky: () => false,
-    asked: []
+    asked: [],
+    hides: () => false,
+    looked: []
   };
   const client: Fixture['client'] = {
     rev: 0,
@@ -171,6 +176,10 @@ function setup(opts: { plan?: Plan; noPreview?: boolean; ground?: MapGroundOwner
         if (handle.sky(x, y)) return null;
         const { lng, lat } = map.unproject([x, y]);
         return [lng, lat];
+      },
+      groundInSight: (lng, lat) => {
+        handle.looked.push([lng, lat]);
+        return !handle.hides(lng, lat);
       }
     },
     map,
@@ -1133,5 +1142,79 @@ describe('BrushController on the ground', () => {
     remake(ground);
     stroke();
     expect(fx.client.commits[0].op.path).toEqual(flat);
+  });
+});
+
+describe('BrushController over a ridge', () => {
+  const paths = () => fx.client.commits.map((c) => c.op.path);
+  const xOf = ([lng]: number[]) => Math.round((lng + 122.42) * 1e5);
+
+  beforeEach(() => {
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid(() => 80, { at: [-122.42, 37.76] }));
+    fx = setup({ ground });
+  });
+
+  it('ends a piece where the run to the next sample passes hidden ground', () => {
+    fx.handle.hides = (lng) => xOf([lng, 0]) > 40 && xOf([lng, 0]) < 180;
+    down(0, 0);
+    move(30, 0);
+    move(200, 0); // about 150 m on
+    move(220, 0);
+    up(220, 0);
+    expect(paths().map((path) => [xOf(path[0]), xOf(path.at(-1)!)])).toEqual([
+      [0, 30],
+      [200, 220]
+    ]);
+  });
+
+  it('joins a fast move over ground in sight', () => {
+    down(0, 0);
+    move(300, 0);
+    up(300, 0);
+    expect(paths()).toHaveLength(1);
+    expect(fx.handle.looked.length).toBeGreaterThan(5);
+  });
+
+  it('looks at nothing for a move within the radius, nor on a flat map', () => {
+    down(0, 0);
+    for (let x = 30; x <= 210; x += 30) move(x, 0); // 26 m each, under a 30 m brush
+    up(210, 0);
+    expect(fx.handle.looked).toEqual([]);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fx.handle.ground.fail('no terrain');
+    down(0, 0);
+    move(300, 0);
+    up(300, 0);
+    expect(fx.handle.looked).toEqual([]);
+    expect(paths()).toHaveLength(2);
+  });
+
+  it('looks at 16 places at most for a run, 32 for one pointer event', () => {
+    fx.state.setRadius(5);
+    down(0, 0);
+    move(5000, 0);
+    expect(fx.handle.looked).toHaveLength(16);
+    const lngs = fx.handle.looked.map(xOf);
+    const gaps = lngs.slice(1).map((x, i) => x - lngs[i]);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+    fx.handle.looked.length = 0;
+    const e = new PointerEvent('pointermove', {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true
+    });
+    const each = Array.from(
+      { length: 8 },
+      (_, i) => new PointerEvent('pointermove', { clientX: 5000 - 500 * (i + 1), clientY: 0 })
+    );
+    e.getCoalescedEvents = () => each;
+    fx.canvas.dispatchEvent(e);
+    expect(fx.handle.looked).toHaveLength(32);
+    up(1000, 0);
   });
 });

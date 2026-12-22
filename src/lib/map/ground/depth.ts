@@ -26,6 +26,12 @@ export function groundErrorM(zoom: number): number {
   return fromM + ((toM - fromM) * (zoom - fromZoom)) / (toZoom - fromZoom);
 }
 
+/**
+ * How far over the grid a point is tried for being in sight: twice the drawn ground's error, so
+ * ground that shows is not taken for hidden.
+ */
+export const sightLiftM = (zoom: number) => 2 * groundErrorM(zoom);
+
 /** The share of its eye distance a thing on the ground is drawn nearer to clear that error. */
 export function nearerShare(zoom: number, pitchDeg: number, centreDistanceM: number): number {
   const slantM = Math.cos((pitchDeg * Math.PI) / 180) * centreDistanceM;

@@ -46,3 +46,23 @@ export function groundAtPixel(
   const clip = clipOf([...lngLat, groundM]);
   return clip && clip[3] > 0 && clip[2] <= clip[3] ? { lngLat, groundM } : null;
 }
+
+/**
+ * Whether no ground stands in front of a point, by one ray cast at the pixel it is drawn at in a
+ * canvas of that size, CSS px. Give the point its height over the ground by the drawn ground's
+ * error (`groundErrorM`), or the ground it lies on can hide it. True with none drawn at the pixel.
+ */
+export function groundInSight(
+  map: PixelMap,
+  size: { width: number; height: number },
+  point: [lng: number, lat: number, heightM: number],
+  clipOf: ClipOf
+): boolean {
+  const clip = clipOf(point);
+  if (!clip || clip[3] <= 0) return true;
+  const x = ((clip[0] / clip[3] + 1) / 2) * size.width;
+  const y = ((1 - clip[1] / clip[3]) / 2) * size.height;
+  const front = groundAtPixel(map, x, y, clipOf);
+  const frontClip = front && clipOf([...front.lngLat, front.groundM]);
+  return !frontClip || frontClip[3] >= clip[3];
+}

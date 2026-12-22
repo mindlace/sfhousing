@@ -32,6 +32,7 @@ export const stubHandle: SimMapHandle = {
   setBottomInset: () => {},
   getMap: () => null,
   groundAtPixel: () => null,
+  groundInSight: () => true,
   setOverlayLayers: () => {},
   onResyncNeeded: () => {},
   applyTimeline: () => {},

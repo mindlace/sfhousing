@@ -840,6 +840,7 @@
       handle: {
         ground: h.ground,
         groundAtPixel: (x, y) => h.groundAtPixel(x, y),
+        groundInSight: (lng, lat) => h.groundInSight(lng, lat),
         setPanEnabled: (b) => h.setPanEnabled(b),
         setOverlayLayers: overlay.slot('ring')
       },
