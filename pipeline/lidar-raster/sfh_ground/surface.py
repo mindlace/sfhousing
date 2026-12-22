@@ -26,6 +26,7 @@ TILE_PIXELS = 256
 READS = 4  # city reads across a sample
 KNOT_PIXELS = 16  # positions between these are linear, within 0.1 mm
 OFFSET_WINDOW = 5
+SLIT_SAMPLES = 8  # enclosed sea up to this is a gap in the map; the smallest dock has 34
 TO_NAD83 = Transformer.from_crs('EPSG:3857', 'EPSG:4269', always_xy=True)
 TO_LNGLAT = Transformer.from_crs('EPSG:3857', 'EPSG:4326', always_xy=True)
 
@@ -188,6 +189,17 @@ def _groups(mask):
     yield window, group, ndimage.binary_dilation(group, EIGHT) & ~group
 
 
+def _slits(sea):
+  """(window, group, around) of the enclosed groups of up to SLIT_SAMPLES samples of sea."""
+  height, width = sea.shape
+  for window, group, around in _groups(sea):
+    rows, cols = np.nonzero(group)
+    rows, cols = rows + window[0].start, cols + window[1].start
+    inside = min(rows.min(), cols.min()) > 0 and rows.max() < height - 1 and cols.max() < width - 1
+    if inside and len(rows) <= SLIT_SAMPLES:
+      yield window, group, around
+
+
 def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
   """z with lakes, then piers, then all that is not land made flat.
 
@@ -197,9 +209,15 @@ def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
   height under those the survey missed.
 
   Land below sea_m that reaches the sea, a pier or a lake at sea_m through other such land, as a
-  beach at low tide does, is raised to it. A hollow with higher land round it stays as measured."""
+  beach at low tide does, is raised to it. A hollow with higher land round it stays as measured.
+
+  A slit of sea between a pier's outline and the land's (`_slits`) is no water: it takes the median
+  height round it."""
   z = z.copy()
   sea = ~land & ~piers
+  slits = list(_slits(sea))
+  for window, slit, _ in slits:
+    sea[window] &= ~slit
   shores = sea | piers  # what low land is raised beside
   for window, lake, around in _groups(lakes):
     if (sea[window] & (lake | around)).any():
@@ -220,6 +238,8 @@ def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
   low, _ = ndimage.label(land & (z < sea_m), EIGHT)
   beside = np.unique(low[ndimage.binary_dilation(shores, EIGHT)])
   z[np.isin(low, beside[beside > 0])] = sea_m
+  for window, slit, around in slits:
+    z[window][slit] = np.median(z[window][around])
   return z
 
 

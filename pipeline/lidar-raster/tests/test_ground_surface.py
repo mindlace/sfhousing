@@ -383,6 +383,27 @@ def test_low_land_behind_a_pier_or_a_creek_is_never_under_the_sea():
   assert np.all(got[7:10, 32:35] == -0.5) and np.all(got[4:6, 32:35] == -0.6)
 
 
+def test_a_slit_of_sea_between_a_pier_and_land_takes_the_height_round_it():
+  z, land, piers, lakes, covered = water_scene()
+  piers[20:30, 3:30], z[20:30, 3:30] = True, 3.7
+  piers[20, 5:8] = piers[24, 12] = False  # beside the land, and in the deck
+  piers[24:27, 18:21] = False  # a dock is water
+  piers[29, 26] = False  # open to the sea
+  z[~land & ~piers] = -1.0
+  z[19, 3:10] = 3.5
+  got = flatten_water(z, land, piers, lakes, 1.0, 0.1, covered)
+  assert np.all(got[20, 5:8] == 3.7) and got[24, 12] == 3.7
+  assert np.all(got[24:27, 18:21] == 1.0) and got[29, 26] == 1.0
+
+
+def test_a_slit_at_the_grid_edge_stays_sea():
+  z, land, piers, lakes, covered = water_scene()
+  piers[20:], z[20:] = True, 3.7
+  piers[-1, 7:9] = False
+  got = flatten_water(z, land, piers, lakes, 1.0, 0.1, covered)
+  assert np.all(got[-1, 7:9] == 1.0)
+
+
 def test_water_with_no_height_gets_one():
   z, land, piers, lakes, covered = water_scene()
   lakes[5:15, 30:33] = True
