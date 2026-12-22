@@ -1,23 +1,11 @@
 // Lines and sheets that follow the ground. Worker-safe.
-import earcut from 'earcut';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
+import { cornerSamples, crossings, fromSamples, sampleM, squaresOf, type Square } from './squares';
+import { doubleArea, isInside, triangulate } from './triangulate';
 
 export const DRAPE_STEP_M = 8;
-export const SHEET_EDGE_M = 32;
-/** An edge this short is never split: the grid's spacing. */
-const MIN_EDGE_M = 4;
-/** How far the ground may be off an edge at its quarter points, and off a triangle's centre. */
-const EDGE_GAP_M = 0.5;
-const CENTRE_GAP_M = 0.75;
-/**
- * A triangle this thin gets no vertex at its centre, and an edge made inside it stays whole. On
- * steep ground the edge rule alone never ends: a long edge can pass at its quarter points while
- * the edges beside it fail for ever. No other sheet has these edges, so neighbours still agree.
- */
-const MIN_WIDTH_M = 0.5;
-/** In place of an edge's middle vertex: the edge is not split. */
-const WHOLE = -1;
+export { SHEET_EDGE_M } from './squares';
 
 type LngLat = [number, number];
 type LngLatZ = [number, number, number];
@@ -53,30 +41,11 @@ export function drapePath(
 }
 
 /**
- * Whether an edge is split at its middle. Only its own two ends decide, taken in one order, so
- * two sheets that share an edge agree.
- */
-function splits(g: GroundGrid, ax: number, ay: number, bx: number, by: number): boolean {
-  if (bx < ax || (bx === ax && by < ay)) return splits(g, bx, by, ax, ay);
-  const length = lengthM(ax, ay, bx, by);
-  if (length > SHEET_EDGE_M) return true;
-  if (length <= MIN_EDGE_M) return false;
-  const from = groundAt(g, ax, ay);
-  const rise = groundAt(g, bx, by) - from;
-  return [0.25, 0.5, 0.75].some(
-    (t) =>
-      Math.abs(groundAt(g, ax + (bx - ax) * t, ay + (by - ay) * t) - from - rise * t) > EDGE_GAP_M
-  );
-}
-
-/**
- * The points a sheet puts between two ends of an edge, in order from `a`; from `b` they are the
- * same points in reverse.
+ * The points a sheet puts between two ends of an edge: where it passes between squares. In order
+ * from `a`; from `b` they are the same points in reverse.
  */
 export function splitEdge(g: GroundGrid, a: LngLat, b: LngLat): LngLat[] {
-  if (!splits(g, a[0], a[1], b[0], b[1])) return [];
-  const middle: LngLat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  return [...splitEdge(g, a, middle), middle, ...splitEdge(g, middle, b)];
+  return crossings(g, a, b).map(({ lng, lat }) => [lng, lat]);
 }
 
 export interface Sheet {
@@ -86,112 +55,190 @@ export interface Sheet {
   indices: Uint32Array;
 }
 
-const isClosed = (ring: number[][]) => {
-  const last = ring[ring.length - 1];
-  return ring.length > 1 && ring[0][0] === last[0] && ring[0][1] === last[1];
-};
+/** What of a polygon's rings is in one square. */
+interface Piece {
+  square: Square;
+  /** Runs of a ring from where it comes in to where it goes out. */
+  runs: number[][];
+  /** Rings that never leave it. */
+  rings: number[][];
+}
 
-/** A polygon (outer ring first) as triangles that bend with the ground. */
+/** A place's distance round a square's sides, counter-clockwise from the south-west corner. */
+function roundSquare({ x: x0, y: y0, size }: Square, x: number, y: number): number {
+  if (y === y0) return x - x0;
+  if (x === x0 + size) return size + y - y0;
+  if (y === y0 + size) return 2 * size + x0 + size - x;
+  return 3 * size + y0 + size - y;
+}
+
+/**
+ * A polygon (outer ring first) as triangles that bend with the ground.
+ *
+ * It is cut along the grid's squares (squares.ts) and each piece made into triangles on its own,
+ * so none reaches past its square: off the ground by SQUARE_GAP_M at most, or, in a square of one
+ * cell, by a quarter of how far the cell's corners are from lying in a plane. Pieces share their
+ * points along a square's side, and sheets share `splitEdge`'s along an edge.
+ */
 export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number): Sheet {
-  const flat: number[] = [];
-  const holes: number[] = [];
-  rings.forEach((ring, r) => {
-    if (r > 0) holes.push(flat.length / 2);
-    const points = isClosed(ring) ? ring.slice(0, -1) : ring;
-    for (const [lng, lat] of points) flat.push(lng, lat);
+  const squares = squaresOf(g);
+  const positions: number[] = [];
+  const points = { xs: [] as number[], ys: [] as number[] };
+  const addVertex = (lng: number, lat: number, z: number, x: number, y: number): number => {
+    positions.push(lng, lat, z + offsetM);
+    points.ys.push(y);
+    return points.xs.push(x) - 1;
+  };
+  const onRing = (lng: number, lat: number, x: number, y: number) =>
+    addVertex(lng, lat, groundAt(g, lng, lat), x, y);
+  const samples = new Map<number, number>();
+  const sampleVertex = (x: number, y: number): number => {
+    const key = y * 2 ** 26 + x;
+    let v = samples.get(key);
+    if (v === undefined) {
+      const [lng, lat] = fromSamples(g, x, y);
+      samples.set(key, (v = addVertex(lng, lat, sampleM(g, x, y), x, y)));
+    }
+    return v;
+  };
+
+  const pieces = new Map<number, Piece>();
+  const pieceAt = (cellX: number, cellY: number): Piece => {
+    const key = squares.keyAt(cellX, cellY);
+    let piece = pieces.get(key);
+    if (!piece) {
+      const size = squares.sizeAt(cellX, cellY);
+      const [x, y] = [cellX, cellY].map((c) => Math.floor(c / size) * size);
+      pieces.set(key, (piece = { square: { x, y, size }, runs: [], rings: [] }));
+    }
+    return piece;
+  };
+
+  // per row of cells: where the rings cross its middle
+  const rows = new Map<number, number[]>();
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  rings.forEach((given, r) => {
+    const ring = given.filter(([lng, lat], i) => {
+      const [beforeLng, beforeLat] = given[(i + given.length - 1) % given.length];
+      return lng !== beforeLng || lat !== beforeLat;
+    });
+    if (ring.length < 3) return;
+    const corners = ring.map(([lng, lat]) => onRing(lng, lat, ...cornerSamples(g, lng, lat)));
+    // the inside is on the left: outer rings run counter-clockwise, holes clockwise
+    if (doubleArea(points, corners) > 0 !== (r === 0)) {
+      ring.reverse();
+      corners.reverse();
+    }
+    let run: number[] = [];
+    let piece: Piece | null = null;
+    let first: number[] = [];
+    corners.forEach((from, i) => {
+      const next = (i + 1) % ring.length;
+      const [ax, ay] = [points.xs[from], points.ys[from]];
+      const [bx, by] = [points.xs[corners[next]], points.ys[corners[next]]];
+      x0 = Math.min(x0, Math.floor(ax));
+      x1 = Math.max(x1, Math.floor(ax));
+      y0 = Math.min(y0, Math.floor(ay));
+      y1 = Math.max(y1, Math.floor(ay));
+      for (let row = Math.ceil(Math.min(ay, by) - 0.5); row + 0.5 < Math.max(ay, by); row++) {
+        const x = ax + ((bx - ax) * (row + 0.5 - ay)) / (by - ay);
+        const list = rows.get(row);
+        if (list) list.push(x);
+        else rows.set(row, [x]);
+      }
+      run.push(from);
+      for (const c of crossings(g, ring[i], ring[next])) {
+        const v = onRing(c.lng, c.lat, c.x, c.y);
+        run.push(v);
+        if (piece) piece.runs.push(run);
+        else first = run; // the ring began inside a square: its last run goes before this
+        piece = pieceAt(c.cellX, c.cellY);
+        run = [v];
+      }
+    });
+    if (piece) (piece as Piece).runs.push([...run, ...first]);
+    else pieceAt(Math.floor(points.xs[run[0]]), Math.floor(points.ys[run[0]])).rings.push(run);
   });
 
-  const tri = earcut(flat, holes.length ? holes : null, 2);
-  if (tri.length === 0) return { positions: new Float64Array(0), indices: new Uint32Array(0) };
+  const isCellInside = (x: number, y: number) =>
+    (rows.get(y) ?? []).filter((at) => at < x + 0.5).length % 2 === 1;
 
-  const positions: number[] = [];
-  const addVertex = (lng: number, lat: number): number =>
-    positions.push(lng, lat, groundAt(g, lng, lat) + offsetM) / 3 - 1;
-  for (let i = 0; i < flat.length; i += 2) addVertex(flat[i], flat[i + 1]);
-
-  // each edge's middle vertex, or WHOLE
-  const middles = new Map<number, number>();
-  const edgeKey = (a: number, b: number) => Math.min(a, b) * 2 ** 26 + Math.max(a, b);
-  const middleOf = (a: number, b: number): number => {
-    const key = edgeKey(a, b);
-    let middle = middles.get(key);
-    if (middle === undefined) {
-      const [ax, ay] = [positions[3 * a], positions[3 * a + 1]];
-      const [bx, by] = [positions[3 * b], positions[3 * b + 1]];
-      middle = splits(g, ax, ay, bx, by) ? addVertex((ax + bx) / 2, (ay + by) / 2) : WHOLE;
-      middles.set(key, middle);
+  /** The samples on a square's sides that are corners of it or of a neighbour, in order round it. */
+  const samplesRound = ({ x, y, size }: Square): { at: number; x: number; y: number }[] => {
+    const out: { at: number; x: number; y: number }[] = [];
+    // each side: its first corner, the way along it, and the cells past it
+    for (const [side, cx, cy, dx, dy, ox, oy] of [
+      [0, x, y, 1, 0, 0, -1],
+      [1, x + size, y, 0, 1, 0, 0],
+      [2, x + size, y + size, -1, 0, -1, 0],
+      [3, x, y + size, 0, -1, -1, -1]
+    ]) {
+      out.push({ at: side * size, x: cx, y: cy });
+      for (let k = 1; k < size; k++) {
+        const [px, py] = [cx + dx * k, cy + dy * k];
+        const [pastX, pastY] = [px + ox, py + oy];
+        if (squares.keyAt(pastX, pastY) !== squares.keyAt(pastX - dx, pastY - dy))
+          out.push({ at: side * size + k, x: px, y: py });
+      }
     }
-    return middle;
+    return out;
   };
 
-  const edgeM = (a: number, b: number) =>
-    lengthM(positions[3 * a], positions[3 * a + 1], positions[3 * b], positions[3 * b + 1]);
-  /** A triangle's least width: its height over its longest edge. */
-  const widthM = (a: number, b: number, c: number) => {
-    const [ax, ay] = [positions[3 * a], positions[3 * a + 1]];
-    const doubleArea =
-      ((positions[3 * b] - ax) * (positions[3 * c + 1] - ay) -
-        (positions[3 * b + 1] - ay) * (positions[3 * c] - ax)) *
-      M_PER_DEG_LNG *
-      M_PER_DEG_LAT;
-    return Math.abs(doubleArea) / Math.max(edgeM(a, b), edgeM(b, c), edgeM(c, a));
+  /** The outlines of a square's part of the polygon: each run, then the sides to the next one. */
+  const outlinesOf = ({ square, runs }: Piece): number[][] => {
+    const around = 4 * square.size;
+    const round = samplesRound(square);
+    const place = (v: number) => roundSquare(square, points.xs[v], points.ys[v]);
+    const starts = runs.map((run) => place(run[0]));
+    const left = new Set(runs.keys());
+    const out: number[][] = [];
+    for (const begin of left) {
+      const outline: number[] = [];
+      let at = begin;
+      do {
+        left.delete(at);
+        outline.push(...runs[at]);
+        const end = place(runs[at][runs[at].length - 1]);
+        let next = -1;
+        let ahead = Infinity;
+        starts.forEach((start, k) => {
+          let d = (start - end + around) % around;
+          // out where it came in, round what is not the polygon: the rest of the square is
+          if (d === 0 && k === at && doubleArea(points, runs[at]) < 0) d = around;
+          if (d < ahead) [next, ahead] = [k, d];
+        });
+        const passed = round
+          .map((s) => ({ ...s, d: (s.at - end + around) % around }))
+          .filter(({ d }) => d > 0 && d < ahead)
+          .sort((a, b) => a.d - b.d);
+        for (const s of passed) outline.push(sampleVertex(s.x, s.y));
+        at = next;
+      } while (left.has(at));
+      out.push(outline);
+    }
+    return out;
   };
-
-  const todo: [number, number, number][] = [];
-  for (let i = 0; i < tri.length; i += 3) {
-    const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]];
-    const [ax, ay] = [flat[2 * a], flat[2 * a + 1]];
-    const turn =
-      (flat[2 * b] - ax) * (flat[2 * c + 1] - ay) - (flat[2 * b + 1] - ay) * (flat[2 * c] - ax);
-    todo.push(turn > 0 ? [a, b, c] : [a, c, b]);
-  }
 
   const indices: number[] = [];
-  for (let next = todo.pop(); next; next = todo.pop()) {
-    let [a, b, c] = next;
-    let [ab, bc, ca] = [middleOf(a, b), middleOf(b, c), middleOf(c, a)];
-    const isWide = widthM(a, b, c) > MIN_WIDTH_M;
-    // an edge made inside a thin triangle stays whole
-    const inner = (p: number, q: number) => {
-      if (!isWide) middles.set(edgeKey(p, q), WHOLE);
-    };
-
-    if (ab === WHOLE && bc === WHOLE && ca === WHOLE) {
-      const centre = [0, 1, 2].map(
-        (k) => (positions[3 * a + k] + positions[3 * b + k] + positions[3 * c + k]) / 3
-      );
-      const gap = groundAt(g, centre[0], centre[1]) + offsetM - centre[2];
-      if (isWide && Math.abs(gap) > CENTRE_GAP_M) {
-        const m = addVertex(centre[0], centre[1]);
-        todo.push([a, b, m], [b, c, m], [c, a, m]);
-      } else indices.push(a, b, c);
+  for (const piece of pieces.values()) {
+    const outlines = piece.runs.length > 0 ? outlinesOf(piece) : [];
+    const holes: number[][] = [];
+    for (const ring of piece.rings) (doubleArea(points, ring) > 0 ? outlines : holes).push(ring);
+    if (outlines.length === 0 && holes.length > 0)
+      outlines.push(samplesRound(piece.square).map((s) => sampleVertex(s.x, s.y)));
+    for (const outline of outlines) {
+      const own =
+        outlines.length === 1
+          ? holes
+          : holes.filter(([v]) => isInside(points, outline, points.xs[v], points.ys[v]));
+      triangulate(points, outline, own, indices);
+    }
+  }
+  for (const square of squares.within(x0, y0, x1, y1)) {
+    if (pieces.has(squares.keyAt(square.x, square.y)) || !isCellInside(square.x, square.y))
       continue;
-    }
-
-    // turned so that ab is split, and ca only when all three are
-    while (ab === WHOLE || (ca !== WHOLE && bc === WHOLE)) {
-      [a, b, c] = [b, c, a];
-      [ab, bc, ca] = [bc, ca, ab];
-    }
-    if (bc === WHOLE) {
-      inner(ab, c);
-      todo.push([a, ab, c], [ab, b, c]);
-    } else if (ca === WHOLE) {
-      inner(ab, bc);
-      todo.push([ab, b, bc]);
-      if (edgeM(a, bc) < edgeM(ab, c)) {
-        inner(a, bc);
-        todo.push([a, ab, bc], [a, bc, c]);
-      } else {
-        inner(ab, c);
-        todo.push([a, ab, c], [ab, bc, c]);
-      }
-    } else {
-      inner(ab, bc);
-      inner(bc, ca);
-      inner(ca, ab);
-      todo.push([a, ab, ca], [ab, b, bc], [bc, c, ca], [ab, bc, ca]);
-    }
+    const outline = samplesRound(square).map((s) => sampleVertex(s.x, s.y));
+    triangulate(points, outline, [], indices);
   }
   return { positions: Float64Array.from(positions), indices: Uint32Array.from(indices) };
 }

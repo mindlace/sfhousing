@@ -3,6 +3,7 @@ import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 import { hillGrid, offset, RUSSIAN_HILL, square } from '../test/hill-grid';
 import { DRAPE_STEP_M, drapePath, drapeSheet, SHEET_EDGE_M, splitEdge, type Sheet } from './drape';
+import { fromSamples } from './squares';
 
 const waves = hillGrid((e, n) => 60 + 40 * Math.sin(e / 45) * Math.cos(n / 60));
 
@@ -57,6 +58,74 @@ function openEdges(s: Sheet): [number, number][] {
   return [...seen.values()];
 }
 
+/** The points a sheet should have on its rim: each ring's own and `splitEdge`'s. */
+const rimOf = (g: GroundGrid, rings: number[][][]) =>
+  rings
+    .flatMap((ring) =>
+      ring
+        .slice(1)
+        .flatMap((to, k) => [
+          ring[k],
+          ...splitEdge(g, ring[k] as [number, number], to as [number, number])
+        ])
+    )
+    .map((p) => p.slice(0, 2).join(' '))
+    .sort();
+const openRim = (s: Sheet) =>
+  openEdges(s)
+    .map(([a]) => `${s.positions[3 * a]} ${s.positions[3 * a + 1]}`)
+    .sort();
+
+const ringArea = (ring: number[][]) =>
+  Math.abs(
+    ring
+      .slice(1, -1)
+      .reduce(
+        (sum, p, k) => sum + areaM2([ring[0], p, ring[k + 2]] as [number, number, number][]),
+        0
+      )
+  );
+const polygonArea = ([outer, ...holes]: number[][][]) =>
+  ringArea(outer) - holes.reduce((sum, h) => sum + ringArea(h), 0);
+
+/** A closed strip through the centre, turned from east by `turnDeg`. */
+function strip(lengthM: number, widthM: number, turnDeg: number): [number, number][] {
+  const [c, s] = [Math.cos((turnDeg * Math.PI) / 180), Math.sin((turnDeg * Math.PI) / 180)];
+  const [u, v] = [lengthM / 2, widthM / 2];
+  return [[-u, -v], [u, -v], [u, v], [-u, v], [-u, -v]].map(([a, b]) => offset(a * c - b * s, a * s + b * c)); // prettier-ignore
+}
+
+/** A closed ring of `count` points (even), in and out between two radii. */
+function gear(eastM: number, northM: number, radiusM: number, count: number): [number, number][] {
+  return Array.from({ length: count + 1 }, (_, k) => {
+    const turn = (2 * Math.PI * (k % count)) / count;
+    const r = radiusM * (k % 2 ? 0.8 : 1);
+    return offset(eastM + r * Math.cos(turn), northM + r * Math.sin(turn));
+  });
+}
+
+const manySided = [gear(0, 0, 140, 48), gear(-50, 10, 30, 14), gear(55, -20, 25, 10)];
+/** What the 1 m bar is held to: a square, two strips and a many-sided ring with holes. */
+const shapes: [string, [number, number][][]][] = [
+  ['a 300 m square', [square(0, 0, 300)]],
+  ['a 250 x 1 m strip', [strip(250, 1, 0)]],
+  ['a 250 x 1 m strip on the slant', [strip(250, 1, 37)]],
+  ['a 0.3 m strip', [strip(250, 0.3, 118)]],
+  ['a 48-sided ring with two holes', manySided]
+];
+
+/** Four samples are off a plane by this much; a sheet can be a quarter of it off between them. */
+function worstTwistM(g: GroundGrid): number {
+  let worst = 0;
+  for (let k = 0; k + g.width + 1 < g.dm.length; k++)
+    if ((k + 1) % g.width !== 0)
+      worst = Math.max(
+        worst,
+        Math.abs(g.dm[k] - g.dm[k + 1] - g.dm[k + g.width] + g.dm[k + g.width + 1]) / 10
+      );
+  return worst;
+}
+
 describe('hillGrid', () => {
   it('holds the formula at a place, in metres from the centre', () => {
     const g = hillGrid((e, n) => 100 + e / 4 - n / 10);
@@ -103,10 +172,11 @@ describe('drapePath', () => {
 });
 
 describe('drapeSheet', () => {
-  it('keeps every point of a 300 m sheet within 1 m of the ground', () => {
-    const s = drapeSheet(waves, [square(0, 0, 300)], 12);
+  it.each(shapes)('keeps every point of %s within 1 m of the ground', (_, rings) => {
+    const s = drapeSheet(waves, rings, 12);
     expect(worstGap(s, waves, 12)).toBeLessThanOrEqual(1);
-    expect(totalArea(s)).toBeCloseTo(300 * 300, 0);
+    expect(totalArea(s) / polygonArea(rings)).toBeCloseTo(1, 3);
+    expect(openRim(s)).toEqual(rimOf(waves, rings));
   });
 
   it('gives two sheets that share an edge the same points on it', () => {
@@ -130,50 +200,90 @@ describe('drapeSheet', () => {
     expect(corners(reversed).every((t) => areaM2(t) > 0)).toBe(true);
   });
 
-  it('splits only for length on level ground', () => {
+  it('cuts level ground only along the largest squares', () => {
     const level = hillGrid(() => 30);
-    const small = drapeSheet(level, [square(0, 0, 20)], 5);
+    // from samples 9 to 15: inside one square of 8
+    const [west, south] = fromSamples(level, 9, -15);
+    const [east, north] = fromSamples(level, 15, -9);
+    const small = drapeSheet(level, [[[west, south], [east, south], [east, north], [west, north]]], 5); // prettier-ignore
     expect(small.indices).toHaveLength(6);
     expect([...small.positions].filter((_, i) => i % 3 === 2)).toEqual([35, 35, 35, 35]);
-    for (const [a, b, c] of corners(drapeSheet(level, [square(0, 0, 200)], 5)))
+    const s = drapeSheet(level, [square(0, 0, 300)], 5);
+    expect(s.indices.length / 3).toBeLessThan(300);
+    for (const [a, b, c] of corners(s))
       expect(Math.max(metresApart(a, b), metresApart(b, c), metresApart(c, a))).toBeLessThanOrEqual(
-        SHEET_EDGE_M
+        SHEET_EDGE_M * Math.SQRT2
       );
   });
 
-  it('puts a vertex on a knoll that no edge crosses', () => {
-    // 9 m across, at the centre of either half of a 20 m square whichever way it is cut
-    const knolls = [-10 / 3, 10 / 3].flatMap((e) => [-10 / 3, 10 / 3].map((n) => [e, n]));
-    const side = square(0, 0, 20);
-    const whole = drapeSheet(
-      hillGrid(() => 40),
-      [side],
-      0
-    );
-    const cut = corners(whole)[0].map(([lng, lat]) => [lng, lat]);
-    const centre = [0, 1].map((k) => (cut[0][k] + cut[1][k] + cut[2][k]) / 3);
-    const [knollE, knollN] = knolls.find(([e, n]) => metresApart(offset(e, n), centre) < 0.1)!;
-    const g = hillGrid((e, n) => 40 + Math.max(0, 4.5 - Math.hypot(e - knollE, n - knollN)));
-    const s = drapeSheet(g, [side], 0);
-    expect(Math.max(...[...s.positions].filter((_, i) => i % 3 === 2))).toBeGreaterThan(41);
-    expect(s.indices.length).toBeGreaterThan(whole.indices.length);
+  // the bound is a quarter of the worst twist between four samples, or 1 m
+  it.each([
+    ['a cliff', (e: number) => (e < 3 ? 0 : 80), 1],
+    ['a cliff on the slant', (e: number, n: number) => (e + 0.4 * n < 3 ? 0 : 80), 20],
+    [
+      '5 m steps',
+      (e: number, n: number) => 50 + 5 * Math.floor(e / 20) + 5 * Math.floor((n + e / 3) / 30),
+      1.25
+    ],
+    [
+      'rough ground',
+      (e: number, n: number) =>
+        50 + 6 * Math.sin(Math.floor(e / 5) * 12.9) * Math.sin(Math.floor(n / 5) * 78.2),
+      6
+    ]
+  ])('ends on %s, whole and joined', (_, heightAt, boundM) => {
+    const g = hillGrid(heightAt);
+    expect(Math.max(1, worstTwistM(g) / 4)).toBeLessThanOrEqual(boundM);
+    for (const [, rings] of shapes) {
+      const s = drapeSheet(g, rings, 0);
+      // 1 mm over: a side is straight in lng/lat and a square in Mercator, micrometres apart
+      expect(worstGap(s, g, 0)).toBeLessThanOrEqual(boundM + 1e-3);
+      expect(totalArea(s) / polygonArea(rings)).toBeCloseTo(1, 3);
+      expect(openRim(s)).toEqual(rimOf(g, rings));
+    }
   });
 
-  it('ends on a cliff and on rough ground, joined inside and at its rim', () => {
-    const cliff = hillGrid((e) => (e < 3 ? 0 : 80));
-    // steps of up to 12 m every 5 m
-    const rough = hillGrid(
-      (e, n) => 6 * Math.sin(Math.floor(e / 5) * 12.9) * Math.sin(Math.floor(n / 5) * 78.2) + 50
-    );
-    const ring = square(0, 0, 300);
-    for (const g of [cliff, rough]) {
-      const s = drapeSheet(g, [ring], 0);
-      expect(s.indices.length / 3).toBeLessThan(30_000);
-      expect(totalArea(s)).toBeCloseTo(300 * 300, 0);
-      const rim = ring.slice(1).flatMap((to, k) => [ring[k], ...splitEdge(g, ring[k], to)]);
-      const onRim = openEdges(s).map(([a]) => `${s.positions[3 * a]} ${s.positions[3 * a + 1]}`);
-      expect(onRim.sort()).toEqual(rim.map((p) => p.join(' ')).sort());
-    }
+  it('joins two sheets along a slanted edge on rough ground, heights and all', () => {
+    const g = hillGrid((e, n) => 50 + 9 * Math.sin(e / 6) * Math.cos(n / 5));
+    const [a, b] = [offset(-70, -31), offset(64, 48)];
+    const between = new Set([a, ...splitEdge(g, a, b), b].map((p) => p.join(' ')));
+    const [left, right] = [offset(-60, 90), offset(50, -80)].map((c) => {
+      const s = drapeSheet(g, [[a, b, c, a]], 3);
+      return openEdges(s)
+        .map(([v]) => [...s.positions.subarray(3 * v, 3 * v + 3)])
+        .filter((p) => between.has(p.slice(0, 2).join(' ')))
+        .sort((p, q) => p[0] - q[0]);
+    });
+    expect(left).toHaveLength(between.size);
+    expect(left).toEqual(right);
+  });
+
+  it('is whole when its corners and edges are on the squares’ own lines', () => {
+    const at = (points: [number, number][]) =>
+      points.map(([i, j]) => fromSamples(waves, 100 + i, -100 - j));
+    // corners on samples; edges along lines, and through samples on the slant
+    const rings = [
+      at([[0, 0], [24, 0], [16, 8], [24, 16], [8, 24], [0, 16], [0, 0]]), // prettier-ignore
+      at([
+        [4, 4],
+        [4, 12],
+        [12, 12],
+        [12, 4],
+        [4, 4]
+      ])
+    ];
+    const s = drapeSheet(waves, rings, 0);
+    expect(totalArea(s) / polygonArea(rings)).toBeCloseTo(1, 3);
+    expect(openRim(s)).toEqual(rimOf(waves, rings));
+    expect(worstGap(s, waves, 0)).toBeLessThanOrEqual(1);
+  });
+
+  it('leaves a hole open that touches the outline at a corner', () => {
+    const outer = square(0, 0, 20);
+    const hole = [outer[0], offset(3, -2), offset(-2, 5), outer[0]];
+    const s = drapeSheet(waves, [outer, hole], 0);
+    expect(totalArea(s) / polygonArea([outer, hole])).toBeCloseTo(1, 3);
+    expect(corners(s).every((t) => areaM2(t) > -1e-6)).toBe(true);
   });
 
   it('is empty for a ring that encloses nothing', () => {
@@ -192,9 +302,13 @@ describe('splitEdge', () => {
     expect(splitEdge(waves, b, a)).toEqual([...points].reverse());
   });
 
-  it('leaves an edge under the grid’s spacing whole, whatever the ground', () => {
-    const cliff = hillGrid((e) => (e < 1 ? 0 : 80));
-    expect(splitEdge(cliff, offset(0, 0), offset(3.9, 0))).toEqual([]);
-    expect(splitEdge(cliff, offset(0, 0), offset(8, 0)).length).toBeGreaterThan(0);
+  it('splits an edge only where it passes between squares', () => {
+    const level = hillGrid(() => 30);
+    const ends = (x: number, y: number) => fromSamples(level, x, y);
+    expect(splitEdge(level, ends(9.2, -14), ends(15.3, -9.5))).toEqual([]);
+    const across = splitEdge(level, ends(9, -12), ends(35, -12));
+    expect(across.map(([lng]) => lng)).toEqual(
+      [16, 24, 32].map((x) => expect.closeTo(ends(x, -12)[0], 9))
+    );
   });
 });
