@@ -32,7 +32,9 @@ export const ATTR = {
   /** Model instance: uint32 global lot index, or a project row with MODEL_ROW_BIT. */
   instLot: 7,
   /** Tile: the three bytes of the ground bits (ground-bits.ts), 0 to 255 each. */
-  ground: 8
+  ground: 8,
+  /** Model instance: the levels its base and its foot are at, metres. */
+  instStand: 9
 } as const;
 
 /** The deck timelapse module's uniforms the mesh shaders read, by their struct member names. */
@@ -69,6 +71,7 @@ export const UNIFORMS = [
   'u_lift',
   'u_nudge',
   'u_clearedLots',
+  'u_footTop',
   ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -160,6 +163,8 @@ layout(location = ${ATTR.normal}) in vec3 a_normal;
 layout(location = ${ATTR.instPlace}) in vec4 i_place;
 layout(location = ${ATTR.instScale}) in vec2 i_scale;
 layout(location = ${ATTR.instLot}) in uint i_lot;
+layout(location = ${ATTR.instStand}) in vec2 i_stand;
+uniform float u_footTop;       // model metres: a vertex this low is a foot
 uniform sampler2D u_rows;      // ${ROW_TEXELS} RGBA32F texels a project row, ${ROWS_PER_LINE} rows a line
 uniform sampler2D u_revisions; // RG32F [from, to) windows, ${STATE_W} a line
 ${TIMELAPSE_UNIFORMS_GLSL}
@@ -178,7 +183,6 @@ layout(location = ${ATTR.ground}) in vec3 a_ground;
 uniform usampler2D u_lotLookup;
 uniform float u_xyScale;   // MapLibre's 8192 over the tile's own extent
 uniform float u_unitMetres; // ground metres a tile unit
-uniform float u_lift;       // 1 on the ground, 0 with the map flat
 uniform int u_clearedLots;   // which lots draw: CLEARED_LOTS
 uniform float u_nudge;      // clip z that draws a cleared lot nearer than the drawn ground
 // The fragment lights the face: its point in tile-local metres (x east, y south, z up), the
@@ -188,6 +192,7 @@ out float v_gradient;
 flat out vec3 v_base;
 #endif
 uniform mat4 u_matrix;
+uniform float u_lift;       // 1 on the ground, 0 with the map flat
 uniform usampler2D u_state;
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
@@ -275,7 +280,10 @@ void main() {
   // frame (y south): models.ts modelToRef.
   vec2 xy = vec2(a_pos.x * c + a_pos.y * s, a_pos.x * s - a_pos.y * c);
   vec3 n = vec3(a_normal.x * c + a_normal.y * s, a_normal.x * s - a_normal.y * c, a_normal.z);
-  float z = a_pos.z * i_scale.y;
+  // Heights are above the instance's base until the lift is added, last; a foot is under it.
+  float lift = u_lift * i_stand.x;
+  float sinkM = a_pos.z <= u_footTop ? u_lift * (i_stand.x - i_stand.y) : 0.0;
+  float z = a_pos.z * i_scale.y - sinkM;
   vec2 tileXY = i_place.xy + xy * i_scale.x;
   v_row = 0.0;
   if ((i_lot & MODEL_ROW_BIT) != 0u) {
@@ -283,7 +291,7 @@ void main() {
     // A row instance (the project's model or the construction model) picks as its row.
     v_lot = PICK_PROJECT_BIT | uint(row);
     v_row = 1.0;
-    gl_Position = u_matrix * vec4(tileXY, z, 1.0);
+    gl_Position = u_matrix * vec4(tileXY, z + lift, 1.0);
     rowModel(row, (i_lot & MODEL_BUILD_BIT) != 0u, z, n);
     v_w = gl_Position.w;
     return;
@@ -333,9 +341,7 @@ void main() {
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
-#ifndef MODEL
   z += lift;
-#endif
   gl_Position = u_matrix * vec4(tileXY, z, 1.0);
 #ifndef MODEL
   if (cleared) gl_Position.z += u_nudge;

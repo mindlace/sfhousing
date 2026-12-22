@@ -3,7 +3,7 @@ import type { ParcelId } from '$lib/data/parcel';
 import { createMapGround, type MapGround } from '../ground/map-ground';
 import { LotDays } from './lot-days';
 import { LotStateStore, type Owner } from './lot-state';
-import { ModelRegistry, placeInstance } from './models';
+import { ModelRegistry } from './models';
 import { ProjectRowStore } from './project-rows';
 import { LotRegistry } from './registry';
 import { SimBuildings } from './sim-buildings';
@@ -95,14 +95,16 @@ export interface LotRuntime {
  * One map's lot state: the registry, the two owner layers and their texels, and the models with
  * their instances. A model's instance is placed at `placement.anchor`, else the lot's first-seen
  * tile centre; with neither, it waits for `noteCentre`. `opts.now` is the sim's clock in ms
- * (default `performance.now`); `opts.ground` is the map's ground (default flat).
+ * (default `performance.now`); `opts.ground` is the map's ground, which models and simulated
+ * buildings stand on (default flat).
  */
 export function createLotRuntime(
   opts: { now?: () => number; ground?: MapGround } = {}
 ): LotRuntime {
   const registry = new LotRegistry();
   const store = new LotStateStore(registry);
-  const models = new ModelRegistry();
+  const ground = opts.ground ?? createMapGround(null);
+  const models = new ModelRegistry(ground);
   const rows = new ProjectRowStore();
   const lotDays = new LotDays(registry);
   const centres = new Map<string, [number, number]>();
@@ -111,7 +113,7 @@ export function createLotRuntime(
     rows,
     lotDays,
     models,
-    ground: opts.ground ?? createMapGround(null),
+    ground,
     centreOf: (key) => centres.get(key) ?? null,
     now: opts.now ?? (() => performance.now())
   });
@@ -124,7 +126,7 @@ export function createLotRuntime(
     const anchor = placement.anchor ?? centres.get(key);
     if (anchor) {
       pending.delete(key);
-      models.put(model, key, placeInstance(anchor, placement, registry.indexOf(key)));
+      models.place(model, key, anchor, placement, registry.indexOf(key));
     } else {
       models.drop(key);
       pending.set(key, { model, placement });

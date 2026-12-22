@@ -935,6 +935,36 @@ describe('sim cells on the ground', () => {
     expect(solidRows(m)).toEqual([]);
   });
 
+  it('cuts a project model’s floors by height above its base, its foot with the first', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE, B + 100 + 70);
+    const model = m.runtime.control.registerModel(boxModel(10, 30));
+    m.runtime.simBuildings.assignProjectModel('house', model, { anchor: SIM_CENTRE });
+    await m.frame();
+    const e = evalPart(modelAttrsOf(m, 'house'), B + 100 + 70);
+    expect(e.zCutM).toBeGreaterThan(4);
+    const wall = to255(modelProtos(e, [0, 1, 0], 0).palette.map((v) => v / 255) as Vec3);
+    const solid = (): number[] => {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const x = Math.floor(m.screen(at(-10), 80)[0]);
+      return Array.from({ length: w }, (_, y) => y).filter((y) => {
+        const i = ((w - 1 - y) * w + x) * 4;
+        return diff([px[i], px[i + 1], px[i + 2]], wall) <= 2;
+      });
+    };
+    const rows = solid();
+    expect(Math.abs(rows[0] - rowAt(m, -10, 80 + e.zCutM))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(rows.at(-1)! + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
+    // no floor yet, no foot either: the ghost alone, the whole wall
+    setDay(m, B + 100 + 10, 'light');
+    await m.frame();
+    expect(solid()).toEqual([]);
+    expect(rowsOf(m)[1]).toBeGreaterThan(rowAt(m, -10, 80));
+    // and picks at its height
+    const row = m.runtime.rows.rowOf('house');
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 110))).toEqual({ kind: 'sim', row });
+  });
+
   it('rises and pulses from its base', async () => {
     let now = 5000;
     const m = await mountOn(hill, { now: () => now });

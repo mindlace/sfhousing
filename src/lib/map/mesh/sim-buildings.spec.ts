@@ -9,7 +9,7 @@ import parcelsJson from '../fixtures/parcels-small.json';
 import { timelineSmall, SLOT } from '../fixtures/timeline-small';
 import { timelineLookups } from '../fixtures/timeline-lookups';
 import { createMapGround, type MapGround } from '../ground/map-ground';
-import { standsOf } from '../ground/stand';
+import { standOfModel, standsOf } from '../ground/stand';
 import { concatPacks, packCell } from '../pack';
 import { hillGrid } from '../test/hill-grid';
 import { lotLooksOf, squareLot } from '../test/lot-looks';
@@ -78,7 +78,7 @@ function setup(ground: MapGround = createMapGround(null)) {
   const rows = new ProjectRowStore();
   const lotDays = new LotDays(registry);
   let now = 1000;
-  const models = new ModelRegistry();
+  const models = new ModelRegistry(ground);
   const centres = new Map<string, [number, number]>();
   const sim = new SimBuildings({
     registry,
@@ -726,7 +726,9 @@ function instancesOf(models: ModelRegistry, model: ModelId) {
   return Array.from({ length: count }, (_, i) => ({
     u: dv.getFloat32(i * INSTANCE_BYTES, true),
     v: dv.getFloat32(i * INSTANCE_BYTES + 4, true),
-    lot: dv.getUint32(i * INSTANCE_BYTES + 24, true)
+    lot: dv.getUint32(i * INSTANCE_BYTES + 24, true),
+    baseM: dv.getFloat32(i * INSTANCE_BYTES + 28, true),
+    footM: dv.getFloat32(i * INSTANCE_BYTES + 32, true)
   }));
 }
 
@@ -747,6 +749,7 @@ function footprintMean(c: PackedCell, s: number): [number, number] {
 }
 
 const SF: [number, number] = [-122.42, 37.77];
+const FLAT = { baseM: 0, footM: 0 };
 
 /** Every timeline row's current construction day is finite. */
 const constructing = (rows: ProjectRowStore, ids: string[]) =>
@@ -1087,7 +1090,7 @@ describe('SimBuildings: stage models', () => {
     const inst = instancesOf(models, M);
     expect(inst).toHaveLength(1);
     expect(inst[0].lot).toBe((row | MODEL_ROW_BIT) >>> 0);
-    const want = placeInstance(SF, {}, 0);
+    const want = placeInstance(SF, {}, 0, FLAT);
     expect(inst[0].u).toBeCloseTo(want.u, 2);
     expect(inst[0].v).toBeCloseTo(want.v, 2);
     expect(rows.read(row).values.flags & ROW_FLAG.model).toBe(ROW_FLAG.model);
@@ -1096,7 +1099,7 @@ describe('SimBuildings: stage models', () => {
     // A placement anchor wins.
     const anchor: [number, number] = [-122.4, 37.78];
     sim.assignProjectModel(SLOT.a.projectId, M, { anchor });
-    expect(instancesOf(models, M)[0].u).toBeCloseTo(placeInstance(anchor, {}, 0).u, 2);
+    expect(instancesOf(models, M)[0].u).toBeCloseTo(placeInstance(anchor, {}, 0, FLAT).u, 2);
     sim.removeProjectModel(SLOT.a.projectId);
     expect(models.instances(M).count).toBe(0);
     expect(rows.read(row).values.flags & ROW_FLAG.model).toBe(0);
@@ -1176,7 +1179,7 @@ describe('SimBuildings: stage models', () => {
     sim.noteCentre(SLOT.a.parcelId, SF);
     const inst = instancesOf(models, M);
     expect(inst).toHaveLength(1);
-    expect(inst[0].u).toBeCloseTo(placeInstance(SF, {}, 0).u, 2);
+    expect(inst[0].u).toBeCloseTo(placeInstance(SF, {}, 0, FLAT).u, 2);
   });
 
   it("with no tile centre a model stands at its slot's footprint centroid until one comes (S4)", () => {
@@ -1186,12 +1189,12 @@ describe('SimBuildings: stage models', () => {
     const mean = footprintMean(a, slotOf(a, SLOT.a.projectId));
     let inst = instancesOf(models, M);
     expect(inst).toHaveLength(1);
-    expect(inst[0].u).toBeCloseTo(placeInstance(mean, {}, 0).u, 2);
-    expect(inst[0].v).toBeCloseTo(placeInstance(mean, {}, 0).v, 2);
+    expect(inst[0].u).toBeCloseTo(placeInstance(mean, {}, 0, FLAT).u, 2);
+    expect(inst[0].v).toBeCloseTo(placeInstance(mean, {}, 0, FLAT).v, 2);
     sim.noteCentre(SLOT.a.parcelId, SF);
     inst = instancesOf(models, M);
     expect(inst).toHaveLength(1);
-    expect(inst[0].u).toBeCloseTo(placeInstance(SF, {}, 0).u, 2);
+    expect(inst[0].u).toBeCloseTo(placeInstance(SF, {}, 0, FLAT).u, 2);
   });
 
   it('setConstructionModel instances every timeline row with a construction day', () => {
@@ -1508,6 +1511,86 @@ describe('SimBuildings on the ground', () => {
     sim.setTimelineCell(stored(51), null);
     expect(port.cells()).toHaveLength(2);
     expect([...port.cells()[1].partStand!.subarray(0, 2)]).toEqual([51, 37]);
+  });
+
+  describe('stage models', () => {
+    /** The project's model is 4 m across; the crane reaches 60 m further downhill. */
+    const small = scaled(syntheticModel(100), 0.1, 0);
+    const crane = scaled(syntheticModel(100), 0.1, -60);
+    function scaled(mesh: ReturnType<typeof syntheticModel>, by: number, eastM: number) {
+      const positions = mesh.positions.map((v, i) => v * by + (i % 3 === 0 ? eastM : 0));
+      return { ...mesh, positions };
+    }
+    const stand = (mesh: typeof small, at: [number, number], bearingDeg = 0) => {
+      const s = standOfModel(grid, mesh, at, { bearingDeg });
+      return { baseM: Math.fround(s.baseM), footM: Math.fround(s.footM) };
+    };
+    const of = (t: ReturnType<typeof setup>, model: ModelId, row: number) =>
+      instancesOf(t.models, model).find((i) => (i.lot & 0xffff) === row)!;
+
+    it('gives a project model and its construction model one base', () => {
+      const t = setupReady();
+      const a = cellA();
+      t.sim.setTimelineCell(a, timelineLookups);
+      const P = t.models.register(small);
+      const C = t.models.register(crane);
+      t.sim.setConstructionModel(C);
+      const mean = footprintMean(a, slotOf(a, SLOT.a.projectId));
+      const row = rowOf(t.rows, SLOT.a.projectId);
+      const alone = stand(crane, mean);
+      expect(of(t, C, row)).toMatchObject(alone);
+
+      t.sim.assignProjectModel(SLOT.a.projectId, P, { bearingDeg: 30 });
+      const project = stand(small, mean, 30);
+      expect(project.baseM - alone.baseM).toBeGreaterThan(5);
+      expect(of(t, P, row)).toMatchObject(project);
+      // one base, and no gap under the crane, which reaches lower ground
+      expect(of(t, C, row)).toMatchObject({ baseM: project.baseM, footM: alone.footM });
+
+      // the lot's tile centre moves both
+      const centre: [number, number] = [mean[0] + 5e-4, mean[1]];
+      t.sim.noteCentre(SLOT.a.parcelId, centre);
+      const moved = stand(small, centre, 30);
+      expect(moved.baseM).toBeGreaterThan(project.baseM + 5);
+      expect(of(t, P, row)).toMatchObject(moved);
+      expect(of(t, C, row)).toMatchObject({
+        baseM: moved.baseM,
+        footM: stand(crane, centre).footM
+      });
+
+      t.centres.set(SLOT.a.parcelId, centre);
+      t.sim.removeProjectModel(SLOT.a.projectId);
+      expect(of(t, C, row)).toMatchObject(stand(crane, centre));
+    });
+
+    it('stands models placed before the ground came, and none taken back', () => {
+      const ground = createMapGround(files);
+      const t = setup(ground);
+      t.sim.setTimelineCell(cellA(), timelineLookups);
+      const M = t.models.register(small);
+      t.sim.assignProjectModel(SLOT.a.projectId, M);
+      t.sim.assignProjectModel(SLOT.c.projectId, M);
+      t.sim.removeProjectModel(SLOT.c.projectId);
+      expect(t.models.instances(M).count).toBe(0);
+      ground.arrive(grid);
+      t.models.placeShare();
+      const [only, ...rest] = instancesOf(t.models, M);
+      expect(rest).toEqual([]);
+      const a = cellA();
+      expect(only).toMatchObject(stand(small, footprintMean(a, slotOf(a, SLOT.a.projectId))));
+    });
+
+    it('a date change reads no ground for the models', () => {
+      const t = setupReady();
+      const a = cellA();
+      t.sim.setTimelineCell(a, timelineLookups);
+      t.sim.assignProjectModel(SLOT.a.projectId, t.models.register(small));
+      const under = vi.spyOn(codec, 'groundUnder');
+      shiftDates(a, slotOf(a, SLOT.a.projectId), 5);
+      t.sim.setTimelineCell(a, timelineLookups);
+      t.models.placeShare();
+      expect(under).not.toHaveBeenCalled();
+    });
   });
 
   describe('lot looks', () => {

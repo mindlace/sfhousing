@@ -8,6 +8,7 @@ import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { nearerShare } from '../ground/depth';
 import { CENTER } from '../camera';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { standOfModel } from '../ground/stand';
 import { packTimedCell } from '../pack-timed';
 import { metersPerPixel } from '../height/labels';
 import { TOKENS } from '../palette';
@@ -1521,6 +1522,22 @@ describe('MeshLotsLayer on the ground', () => {
   /** The canvas y of a level edge that far north of AT. */
   const rowAt = (m: MeshMap, northM: number, zM: number) => m.screen(offset(0, northM, AT), zM)[1];
 
+  /** Loses the map's context, and gives it back. */
+  async function loseContext(m: MeshMap): Promise<void> {
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
+      new Promise<void>((r) => m.map.once(name, () => r()));
+    const lost = event('webglcontextlost');
+    lose.loseContext();
+    await lost;
+    const restored = event('webglcontextrestored');
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await restored;
+    await m.settle();
+  }
+
   it('draws the box at its height', async () => {
     const m = await onHill([A]);
     expect(m.ground.state).toBe('ready');
@@ -1753,6 +1770,127 @@ describe('MeshLotsLayer on the ground', () => {
     });
   });
 
+  describe('models', () => {
+    /** The model's lot, whose box is out of view; the model stands at AT, 36 by 30 m, 30 m high. */
+    const FAR: Building = { ...A, key: 'M', ring: boxAt(0, 900, 20) };
+    const tower = syntheticModel(100, 30);
+    const place = async (m: MeshMap, bearingDeg = 0) => {
+      const model = m.runtime.control.registerModel(tower);
+      m.runtime.control.city.assignModel('M', model, { anchor: AT, bearingDeg });
+      await m.settle();
+      return model;
+    };
+    /** The rows something is drawn in on the canvas column through the point, top down. */
+    function column(m: MeshMap, at: [number, number], zM: number): number[] {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const x = Math.floor(m.screen(at, zM)[0]);
+      const rows: number[] = [];
+      for (let y = 0; y < w; y++) {
+        const i = ((w - 1 - y) * w + x) * 4;
+        if (diff([px[i], px[i + 1], px[i + 2]], land()) > 2) rows.push(y);
+      }
+      return rows;
+    }
+    const groundM = (northM: number) => groundAt(hill, ...offset(0, northM, AT));
+
+    it('stands a model at its height, its walls down to its foot', async () => {
+      const m = await onHill([FAR]);
+      await place(m);
+      const [top, bottom] = rowsOf(m);
+      // the first section's roof is 4.5 m up; its south wall runs 10 m under its lowest ground
+      const { footM } = standOfModel(hill, tower, AT, {});
+      expect(footM).toBeCloseTo(80 - 15 / 4 - 10, 0);
+      expect(Math.abs(bottom + 1 - rowAt(m, -15, footM))).toBeLessThanOrEqual(0.6);
+      expect(top).toBeLessThan(rowAt(m, 0, 80 + 27));
+      expect(m.layer!.pick(...m.screen(AT, 80 + 27))).toMatchObject({ kind: 'lot', key: 'M' });
+      expect(m.layer!.pick(...m.screen(AT, 10))).toBeNull();
+    });
+
+    for (const [from, bearing, wallM] of [
+      ['downhill', 0, -15],
+      ['uphill', 180, 15]
+    ] as const)
+      it(`leaves no gap under a model on a slope, seen from ${from}`, async () => {
+        const camera = { ...SOUTH, zoom: 17, bearing };
+        const m = await mountOn([FAR], served(await groundBody(hill)), camera, { terrain: hill });
+        await place(m);
+        const wall = offset(0, wallM, AT);
+        const rows = column(m, wall, groundM(wallM));
+        // drawn whole from the top to where the ground meets the wall, with no ground between
+        expect(rows).toEqual(rows.map((_, i) => rows[0] + i));
+        expect(Math.abs(rows.at(-1)! + 1 - rowAt(m, wallM, groundM(wallM)))).toBeLessThanOrEqual(2);
+      });
+
+    it('clips a model from its own ground', async () => {
+      const m = await onHill([FAR]);
+      await place(m);
+      const foot = rowsOf(m)[1];
+      m.runtime.control.city.set('M', { clipM: 4 });
+      await m.settle();
+      const [top, bottom] = rowsOf(m);
+      expect(Math.abs(top - rowAt(m, 15, 80 + 4))).toBeLessThanOrEqual(0.6);
+      expect(bottom).toBe(foot);
+      // level: the near edge of the roof, over lower ground, is as high as the far one
+      const [x, y] = m.screen(offset(0, -15, AT), 80 + 4);
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const lit = (dy: number): Rgb => {
+        const i = ((w - 1 - Math.floor(y + dy)) * w + Math.floor(x)) * 4;
+        return [px[i], px[i + 1], px[i + 2]];
+      };
+      expect(diff(lit(-1.5), litRoof(meshLook('light').existing))).toBeLessThanOrEqual(2);
+      expect(diff(lit(1.5), litRoof(meshLook('light').existing))).toBeGreaterThan(8);
+    });
+
+    it('draws a flat map’s picture when the ground fails, before or after', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const flat = await mountOn([FAR], null);
+      await place(flat, 30);
+      const want = flat.pixels();
+      expect(Math.abs(rowsOf(flat)[1] + 1 - rowAt(flat, 0, 0))).toBeGreaterThan(2);
+      flat.destroy();
+      const never = await mountOn([FAR], served('no grid'));
+      await place(never, 30);
+      expect(never.pixels()).toEqual(want);
+      never.destroy();
+      const m = await onHill([FAR]);
+      await place(m, 30);
+      expect(m.pixels()).not.toEqual(want);
+      m.ground.fail('terrain failed');
+      await m.frame();
+      expect(m.pixels()).toEqual(want);
+    });
+
+    it('stands a model given before the ground, and again after a context restore', async () => {
+      const first = await onHill([FAR]);
+      await place(first);
+      const want = first.pixels();
+      first.destroy();
+
+      const ground = createMapGround(GROUND_FILES);
+      const runtime = createLotRuntime({ ground });
+      const model = runtime.control.registerModel(tower);
+      runtime.control.city.assignModel('M', model, { anchor: AT });
+      expect(runtime.models.instances(model).count).toBe(0);
+      const m = await mount({
+        camera: SOUTH,
+        runtime,
+        layerOptions: {
+          meshArchiveUrl: 'mesh',
+          ground,
+          groundUrl: served(await groundBody(hill)),
+          createWorker: coreWorker([FAR])
+        }
+      });
+      expect(ground.state).toBe('ready');
+      expect(m.pixels()).toEqual(want);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await loseContext(m);
+      expect(m.pixels()).toEqual(want);
+    });
+  });
+
   it('is flat again when the ground fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const B: Building = { key: 'B', ring: boxAt(40, 20, 30), heightM: 30 };
@@ -1786,18 +1924,7 @@ describe('MeshLotsLayer on the ground', () => {
     const want = m.pixels();
     expect(Math.abs(rowsOf(m)[0] - rowAt(m, 10, 100))).toBeLessThanOrEqual(0.51);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
-    const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
-      new Promise<void>((r) => m.map.once(name, () => r()));
-    const lost = event('webglcontextlost');
-    lose.loseContext();
-    await lost;
-    const restored = event('webglcontextrestored');
-    // Chromium restores a lost context only once the loss has run its course: a frame later.
-    await new Promise<void>((r) => requestAnimationFrame(() => r()));
-    lose.restoreContext();
-    await restored;
-    await m.settle();
+    await loseContext(m);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("id 'mesh-lots' cannot be restored"));
     expect(m.layer!.stats().tilesDrawn).toBeGreaterThan(0);
     expect(m.pixels()).toEqual(want);

@@ -15,6 +15,7 @@ import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { meshExtent } from '../ground/stand';
 import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
 import type { Theme } from '../types';
@@ -296,6 +297,8 @@ interface GpuModel {
   indexType: number;
   triangles: number;
   instanceCount: number;
+  /** The height up to which a vertex is its foot (meshExtent). */
+  footTopM: number;
   meshBytes: number;
   instanceBytes: number;
 }
@@ -644,7 +647,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    // Swaps first: a swap writes its deferred rows and lot state, which then go up this frame.
+    // Before the swaps, whose rows place models out of the same share.
+    this.#opts.runtime.models.placeShare();
+    // Swaps before the uploads: a swap writes its deferred rows and lot state, which then go up this
+    // frame.
     this.#uploadSim(gl);
     this.#uploadState(gl);
     this.#uploadRows(gl);
@@ -817,6 +823,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     for (const m of this.#models.values()) {
       if (m.instanceCount === 0) continue;
       gl.bindVertexArray(m.vao);
+      gl.uniform1f(model.u.u_footTop, m.footTopM);
       gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
     }
   }
@@ -848,6 +855,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     for (const m of this.#models.values()) {
       if (m.instanceCount === 0) continue;
       gl.bindVertexArray(m.vao);
+      gl.uniform1f(p.u.u_footTop, m.footTopM);
       gl.drawElementsInstanced(gl.TRIANGLES, m.indexCount, m.indexType, 0, m.instanceCount);
     }
     gl.depthMask(true);
@@ -1435,6 +1443,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.enableVertexAttribArray(ATTR.instLot);
         gl.vertexAttribIPointer(ATTR.instLot, 1, gl.UNSIGNED_INT, INSTANCE_BYTES, 24);
         gl.vertexAttribDivisor(ATTR.instLot, 1);
+        gl.enableVertexAttribArray(ATTR.instStand);
+        gl.vertexAttribPointer(ATTR.instStand, 2, gl.FLOAT, false, INSTANCE_BYTES, 28);
+        gl.vertexAttribDivisor(ATTR.instStand, 1);
         const idx = gl.createBuffer()!;
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
@@ -1447,6 +1458,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
           indexType: mesh.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
           triangles: mesh.indices.length / 3,
           instanceCount: 0,
+          footTopM: meshExtent(mesh).footTopM,
           meshBytes: mesh.positions.byteLength + mesh.normals.byteLength + mesh.indices.byteLength,
           instanceBytes: 0
         };

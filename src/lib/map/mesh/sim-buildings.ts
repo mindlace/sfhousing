@@ -35,7 +35,7 @@ import type { TimelineClock, TimelineLookups } from '../timelapse/types';
 import { RISE_MS } from '../generated-controller';
 import type { ModelId, ModelPlacement } from './lot-control';
 import type { LotDays } from './lot-days';
-import { placeInstance, type ModelRegistry } from './models';
+import type { ModelRegistry, ModelUse } from './models';
 import {
   NO_RISE,
   revisionsOf,
@@ -214,9 +214,9 @@ interface RowSource {
 }
 
 /** A project or construction model's instance, placed or waiting for an anchor. */
-interface Instance {
-  model: ModelId;
-  placement: ModelPlacement;
+interface Instance extends ModelUse {
+  /** The project model on its row: a construction model stands at its level. */
+  project: ModelUse | undefined;
   row: number;
   bits: number;
   /** The row's pick parcel when placed. */
@@ -472,7 +472,7 @@ export class SimBuildings {
    */
   #held = new Set<ParcelId>();
   // Stage models.
-  readonly #projectModels = new Map<string, { model: ModelId; placement: ModelPlacement }>();
+  readonly #projectModels = new Map<string, ModelUse>();
   #slotProjects: ReadonlyMap<string, string> | null = null;
   #construction: ModelId | null = null;
   /** Keyed 'p:' + row key (project model) or 'c:' + row key (construction model). */
@@ -732,13 +732,13 @@ export class SimBuildings {
     if (!this.#deps.models.mesh(model))
       throw new Error(`assignProjectModel: ${model} is not registered`);
     this.#projectModels.set(projectId, { model, placement });
-    this.#resyncModels((key) => this.#projectOf(key) === projectId, true);
+    this.#resyncModels((key) => this.#projectOf(key) === projectId);
     this.#port?.repaint();
   }
 
   removeProjectModel(projectId: string): void {
     if (!this.#projectModels.delete(projectId)) return;
-    this.#resyncModels((key) => this.#projectOf(key) === projectId, false);
+    this.#resyncModels((key) => this.#projectOf(key) === projectId);
     this.#port?.repaint();
   }
 
@@ -751,14 +751,14 @@ export class SimBuildings {
     if (model && !this.#deps.models.mesh(model))
       throw new Error(`setConstructionModel: ${model} is not registered`);
     this.#construction = model;
-    this.#resyncModels(null, false);
+    this.#resyncModels(null);
     this.#port?.repaint();
   }
 
   /** The history feed's `slotOf`: slot id (a row key) → project id. */
   setSlotProjects(m: ReadonlyMap<string, string> | null): void {
     this.#slotProjects = m;
-    this.#resyncModels(null, false);
+    this.#resyncModels(null);
     this.#port?.repaint();
   }
 
@@ -771,11 +771,7 @@ export class SimBuildings {
       const inst = this.#instances.get(ik);
       if (!inst || inst.pick !== key) continue;
       inst.settled = true;
-      this.#deps.models.put(
-        inst.model,
-        ik,
-        placeInstance(lngLat, inst.placement, (inst.row | inst.bits) >>> 0)
-      );
+      this.#placeInstance(ik, inst, lngLat);
     }
     this.#port?.repaint();
   }
@@ -785,7 +781,7 @@ export class SimBuildings {
     for (const [projectId, pm] of [...this.#projectModels])
       if (pm.model === model) this.#projectModels.delete(projectId);
     if (this.#construction === model) this.#construction = null;
-    this.#resyncModels(null, false);
+    this.#resyncModels(null);
     for (const [ik, inst] of [...this.#instances]) if (inst.model === model) this.#dropInstance(ik);
     this.#port?.repaint();
   }
@@ -976,7 +972,7 @@ export class SimBuildings {
       revisions
     );
     this.#src.set(row, src);
-    if (timeline) this.#syncModels(row, key, dates.constructionDay, false);
+    if (timeline) this.#syncModels(row, key, dates.constructionDay);
   }
 
   /** A cell's stands by slot, as far as they are held (`keys`: its `shapeKeys`). */
@@ -1258,64 +1254,59 @@ export class SimBuildings {
     return this.#slotProjects?.get(key) ?? key;
   }
 
-  #modelOf(key: string): { model: ModelId; placement: ModelPlacement } | undefined {
+  #modelOf(key: string): ModelUse | undefined {
     return this.#projectModels.size ? this.#projectModels.get(this.#projectOf(key)) : undefined;
   }
 
   /** Re-follows the models of every timeline row (or those whose key `only` takes). */
-  #resyncModels(only: ((key: string) => boolean) | null, force: boolean): void {
+  #resyncModels(only: ((key: string) => boolean) | null): void {
     for (const [row, src] of this.#src) {
       if (src.kind !== 'timeline') continue;
       const key = this.#rows.keyOf(row);
       if (key === undefined || (only && !only(key))) continue;
       this.#rows.setFlag(row, ROW_FLAG.model, this.#modelOf(key) !== undefined);
-      this.#syncModels(row, key, this.#rows.read(row).values.constructionDay, force);
+      this.#syncModels(row, key, this.#rows.read(row).values.constructionDay);
     }
   }
 
   /** The row's project-model and construction-model instances, as they should be now. */
-  #syncModels(row: number, key: string, constructionDay: number, force: boolean): void {
+  #syncModels(row: number, key: string, constructionDay: number): void {
     if (!this.#projectModels.size && !this.#construction && !this.#instances.size) return;
-    const pm = this.#modelOf(key);
-    this.#syncInstance(
-      'p:' + key,
-      pm?.model ?? null,
-      pm?.placement ?? {},
-      row,
-      MODEL_ROW_BIT,
-      force
-    );
-    const c = this.#construction && constructionDay < OPEN_DAY ? this.#construction : null;
-    const anchor = pm?.placement.anchor;
+    const project = this.#modelOf(key);
+    this.#syncInstance('p:' + key, project ?? null, row, MODEL_ROW_BIT, project);
+    const model = constructionDay < OPEN_DAY ? this.#construction : null;
+    const anchor = project?.placement.anchor;
     this.#syncInstance(
       'c:' + key,
-      c,
-      anchor ? { anchor } : {},
+      model && { model, placement: anchor ? { anchor } : {} },
       row,
       MODEL_ROW_BIT | MODEL_BUILD_BIT,
-      force
+      project
     );
   }
 
   #syncInstance(
     ik: string,
-    model: ModelId | null,
-    placement: ModelPlacement,
+    use: ModelUse | null,
     row: number,
     bits: number,
-    force: boolean
+    project: ModelUse | undefined
   ): void {
     const have = this.#instances.get(ik);
-    if (!model) {
+    if (!use) {
       if (have) this.#dropInstance(ik);
       return;
     }
+    const { model, placement } = use;
     const src = this.#src.get(row);
     const pick = src ? src.pack.parcelIds[src.slot] : null;
-    if (!force && have && have.model === model && have.row === row && have.pick === pick) return;
+    // An assigned project model is a new object, so one assigned again is placed again.
+    if (have?.model === model && have.project === project && have.row === row && have.pick === pick)
+      return;
     if (have) this.#unawait(ik, have.pick);
     let anchor = placement.anchor ?? (pick !== null ? this.#deps.centreOf(pick) : null);
-    const inst: Instance = { model, placement, row, bits, pick, settled: anchor !== null };
+    const settled = anchor !== null;
+    const inst: Instance = { model, placement, project, row, bits, pick, settled };
     // Ruling S4: a lot no tile carries (vacant, parking) never reports a centre; the slot's own
     // footprint stands in until one does.
     if (!anchor && src) anchor = footprintCentroid(src.pack, src.slot);
@@ -1325,9 +1316,14 @@ export class SimBuildings {
       if (!set) this.#awaiting.set(pick, (set = new Set()));
       set.add(ik);
     }
-    if (anchor)
-      this.#deps.models.put(model, ik, placeInstance(anchor, placement, (row | bits) >>> 0));
+    if (anchor) this.#placeInstance(ik, inst, anchor);
     else this.#deps.models.drop(ik);
+  }
+
+  #placeInstance(ik: string, inst: Instance, anchor: [number, number]): void {
+    const { model, placement, row, bits, project } = inst;
+    const on = bits & MODEL_BUILD_BIT ? project : undefined;
+    this.#deps.models.place(model, ik, anchor, placement, (row | bits) >>> 0, on);
   }
 
   #dropInstance(ik: string): void {

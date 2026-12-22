@@ -1,11 +1,24 @@
+import type { GroundGrid } from '$lib/data/ground-codec';
+import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
+import { createMapGround, type MapGround } from '../ground/map-ground';
+import { meshExtent, standOfModel, type Stand } from '../ground/stand';
 import type { ModelId, ModelMesh, ModelPlacement } from './lot-control';
 import { MAPLIBRE_EXTENT, type TileRef } from './types';
 
 /** Models are drawn in this z15 tile's frame (the spike's reference tile, central SF). */
 export const MODEL_REF_TILE: TileRef = { z: 15, x: 5240, y: 12666 };
 export const INSTANCE_FLOATS = 6; // u, v, cos(bearing), sin(bearing), xyScale, zScale
-export const INSTANCE_BYTES = 28; // 6 × float32 + uint32 lot index
+export const INSTANCE_BYTES = 36; // 6 × float32 + uint32 lot index + float32 base, foot (metres)
 export const MODEL_TRIANGLE_WARN = 50_000;
+/**
+ * The ground read under models in one frame: a footprint counts one, and one more for each
+ * FOOTPRINT_UNIT_M2 of it. Measured: about 9 ms for models of 36 by 30 m, less for small ones.
+ */
+export const MODEL_GROUND_PER_FRAME = 4000;
+const FOOTPRINT_UNIT_M2 = 1000;
+
+/** Where a map with no ground stands everything. */
+const FLAT: Stand = { baseM: 0, footM: 0 };
 
 export interface ModelInstance {
   lot: number;
@@ -14,10 +27,12 @@ export interface ModelInstance {
   bearingRad: number;
   xyScale: number;
   zScale: number;
+  /** The level it stands at, metres. */
+  baseM: number;
+  /** How low its walls run, metres; baseM for a model with no foot. */
+  footM: number;
 }
 
-/** The Earth's equatorial circumference, metres (Web Mercator's sphere). */
-const EARTH_CIRCUMFERENCE_M = 40_075_016.686;
 const REF_WORLD_UNITS = MAPLIBRE_EXTENT * 2 ** MODEL_REF_TILE.z;
 
 /** Ref-tile units per metre at a latitude (Web Mercator). */
@@ -37,7 +52,8 @@ function refV(lat: number): number {
 export function placeInstance(
   anchor: [number, number],
   placement: ModelPlacement,
-  lot: number
+  lot: number,
+  stand: Stand
 ): ModelInstance {
   const scale = placement.scale ?? 1;
   return {
@@ -46,7 +62,9 @@ export function placeInstance(
     v: refV(anchor[1]),
     bearingRad: ((placement.bearingDeg ?? 0) * Math.PI) / 180,
     xyScale: scale * unitsPerMetre(anchor[1]),
-    zScale: scale
+    zScale: scale,
+    baseM: stand.baseM,
+    footM: stand.footM
   };
 }
 
@@ -70,6 +88,21 @@ interface InstanceList {
   keyAt: string[];
 }
 
+/** An instance as asked for, its stand still to be read. */
+interface Placing {
+  model: ModelId;
+  anchor: [number, number];
+  placement: ModelPlacement;
+  lot: number;
+  on: ModelUse | undefined;
+}
+
+/** A model as it is placed on something. */
+export interface ModelUse {
+  model: ModelId;
+  placement: ModelPlacement;
+}
+
 const SLOT_WORDS = INSTANCE_BYTES / 4;
 const EMPTY = new ArrayBuffer(0);
 
@@ -87,7 +120,9 @@ function emptyList(): InstanceList {
 
 /**
  * Registered meshes and each one's instances, indexed by lot key: put and drop touch one slot of
- * one model's list (swap-remove), never a scan.
+ * one model's list (swap-remove), never a scan. `place` stands an instance on the map's ground,
+ * read once: one placed before the ground is in, or past a frame's share, is held (and not drawn)
+ * until a `placeShare` gets to it.
  */
 export class ModelRegistry {
   #next = 1;
@@ -96,8 +131,17 @@ export class ModelRegistry {
   /** The model each lot's instance is on. */
   readonly #modelOf = new Map<string, ModelId>();
   readonly #dirty = new Set<ModelId>();
+  readonly #ground: MapGround;
+  /** Instances held, by lot key, in the order they were given. */
+  readonly #held = new Map<string, Placing>();
+  /** The ground read since the last frame (MODEL_GROUND_PER_FRAME). */
+  #read = 0;
   /** Called whenever a model's mesh or instances change (the layer sets it to repaint the map). */
   onChange: (() => void) | null = null;
+
+  constructor(ground: MapGround = createMapGround(null)) {
+    this.#ground = ground;
+  }
 
   /** Dev warning above MODEL_TRIANGLE_WARN. */
   register(mesh: ModelMesh): ModelId {
@@ -114,12 +158,20 @@ export class ModelRegistry {
     return model;
   }
 
-  /** The lot keys it was on. The model stays dirty once more so the layer frees its buffers. */
+  /**
+   * The lot keys it was on, or was to be. The model stays dirty once more so the layer frees its
+   * buffers.
+   */
   unregister(model: ModelId): string[] {
     const list = this.#lists.get(model);
     if (!list) return [];
     const keys = list.keyAt.slice(0, list.count);
     for (const key of keys) this.#modelOf.delete(key);
+    for (const [key, held] of this.#held)
+      if (held.model === model) {
+        this.#held.delete(key);
+        keys.push(key);
+      }
     this.#lists.delete(model);
     this.#meshes.delete(model);
     this.#markDirty(model);
@@ -134,10 +186,75 @@ export class ModelRegistry {
     return this.#meshes.keys();
   }
 
+  /**
+   * Puts the lot's instance on the ground under its own footprint; given `on`, at the level that
+   * model stands at there, its foot under both.
+   */
+  place(
+    model: ModelId,
+    key: string,
+    anchor: [number, number],
+    placement: ModelPlacement,
+    lot: number,
+    on?: ModelUse
+  ): void {
+    const placing = { model, anchor, placement, lot, on };
+    if (!this.#holds && this.#held.size === 0) return this.#stand(key, placing);
+    this.drop(key);
+    this.#held.set(key, placing);
+    this.onChange?.();
+  }
+
+  /** Once a frame: a share of what is held, once the ground is in or has failed. */
+  placeShare(): void {
+    this.#read = 0;
+    for (const [key, placing] of this.#held) {
+      if (this.#holds) {
+        if (this.#ground.grid) this.onChange?.();
+        return;
+      }
+      this.#held.delete(key);
+      this.#stand(key, placing);
+    }
+  }
+
+  /** Whether an instance placed now must wait: for the ground, or for the next frame. */
+  get #holds(): boolean {
+    const { state } = this.#ground;
+    return state === 'loading' || (state === 'ready' && this.#read >= MODEL_GROUND_PER_FRAME);
+  }
+
+  #stand(key: string, { model, anchor, placement, lot, on }: Placing): void {
+    const { grid } = this.#ground;
+    const stand = grid ? this.#standOn(grid, model, anchor, placement, on) : FLAT;
+    this.put(model, key, placeInstance(anchor, placement, lot, stand));
+  }
+
+  #standOn(
+    grid: GroundGrid,
+    model: ModelId,
+    anchor: [number, number],
+    placement: ModelPlacement,
+    on: ModelUse | undefined
+  ): Stand {
+    const read = (use: ModelUse): Stand => {
+      const mesh = this.#meshes.get(use.model)!;
+      const { west, south, east, north } = meshExtent(mesh);
+      const areaM2 = (east - west) * (north - south) * (use.placement.scale ?? 1) ** 2;
+      this.#read += 1 + areaM2 / FOOTPRINT_UNIT_M2;
+      return standOfModel(grid, mesh, anchor, use.placement);
+    };
+    const own = read({ model, placement });
+    if (!on || !this.#meshes.has(on.model)) return own;
+    const { baseM, footM } = read(on);
+    return { baseM, footM: Math.min(footM, own.footM) };
+  }
+
   /** O(1): sets or replaces the lot's instance (swap-remove from any previous model). */
   put(model: ModelId, key: string, inst: ModelInstance): void {
     const list = this.#lists.get(model);
     if (!list) throw new Error(`put: ${model} is not registered`);
+    this.#held.delete(key);
     const prev = this.#modelOf.get(key);
     if (prev !== undefined && prev !== model) this.drop(key);
     let slot = list.slotOf.get(key);
@@ -156,13 +273,17 @@ export class ModelRegistry {
     list.floats[w + 4] = inst.xyScale;
     list.floats[w + 5] = inst.zScale;
     list.uints[w + 6] = inst.lot;
+    list.floats[w + 7] = inst.baseM;
+    list.floats[w + 8] = inst.footM;
     this.#markDirty(model);
   }
 
-  /** O(1): removes the lot's instance; returns its model. */
+  /** O(1): removes the lot's instance, or the one held for it; returns its model. */
   drop(key: string): ModelId | null {
+    const held = this.#held.get(key);
+    this.#held.delete(key);
     const model = this.#modelOf.get(key);
-    if (model === undefined) return null;
+    if (model === undefined) return held?.model ?? null;
     const list = this.#lists.get(model)!;
     const slot = list.slotOf.get(key)!;
     const last = --list.count;

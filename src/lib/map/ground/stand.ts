@@ -1,5 +1,6 @@
 // What level a building stands at, and how far down its walls run. Worker-safe.
 import { groundUnder, type GroundGrid } from '$lib/data/ground-codec';
+import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
 import {
   boxesIntersect,
   pathBox,
@@ -9,6 +10,7 @@ import {
   type XYBox
 } from '$lib/plan/geometry';
 import { pointInRings } from '$lib/sim/world/runner/lot-at';
+import type { ModelMesh, ModelPlacement } from '../mesh/lot-control';
 import { FOOTPRINT_M } from '../pack-timed';
 import type { PackedCell } from '../types';
 
@@ -16,6 +18,8 @@ import type { PackedCell } from '../types';
 export const WALL_FOOT_M = 10;
 /** Parts whose rings come this near are one building. */
 const TOUCH_M = 0.3;
+/** A model's vertices this near its bottom are its foot. */
+const MODEL_FOOT_M = 0.05;
 
 export interface Stand {
   baseM: number;
@@ -125,4 +129,62 @@ export function standsOf(g: GroundGrid, c: StandInput): Float32Array {
       for (const { k } of building) out.set([medianM, footM], 2 * k);
     }
   return out;
+}
+
+/** A mesh's extent in its own metres, and the height up to which a vertex is its foot. */
+export interface MeshExtent {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+  footTopM: number;
+}
+
+const extents = new WeakMap<ModelMesh, MeshExtent>();
+
+/** Read once a mesh. */
+export function meshExtent(mesh: ModelMesh): MeshExtent {
+  const known = extents.get(mesh);
+  if (known) return known;
+  let [west, south, bottom] = [Infinity, Infinity, Infinity];
+  let [east, north] = [-Infinity, -Infinity];
+  const { positions } = mesh;
+  for (let i = 0; i < positions.length; i += 3) {
+    west = Math.min(west, positions[i]);
+    east = Math.max(east, positions[i]);
+    south = Math.min(south, positions[i + 1]);
+    north = Math.max(north, positions[i + 1]);
+    bottom = Math.min(bottom, positions[i + 2]);
+  }
+  const extent = { west, south, east, north, footTopM: bottom + MODEL_FOOT_M };
+  extents.set(mesh, extent);
+  return extent;
+}
+
+/**
+ * A model stands at the median ground under its extent, scaled and turned about its anchor as it is
+ * drawn (mesh/models.ts), its foot under the lowest.
+ */
+export function standOfModel(
+  g: GroundGrid,
+  mesh: ModelMesh,
+  anchor: [number, number],
+  placement: ModelPlacement
+): Stand {
+  const { west, south, east, north } = meshExtent(mesh);
+  const bearing = ((placement.bearingDeg ?? 0) * Math.PI) / 180;
+  const degreesLat = ((placement.scale ?? 1) * 360) / EARTH_CIRCUMFERENCE_M;
+  const degreesLng = degreesLat / Math.cos((anchor[1] * Math.PI) / 180);
+  const [cos, sin] = [Math.cos(bearing), Math.sin(bearing)];
+  const ring = [
+    [west, south],
+    [west, north],
+    [east, north],
+    [east, south]
+  ].map(([x, y]) => [
+    anchor[0] + (x * cos + y * sin) * degreesLng,
+    anchor[1] + (y * cos - x * sin) * degreesLat
+  ]);
+  const { medianM, minM } = groundUnder(g, [ring]);
+  return { baseM: medianM, footM: minM - WALL_FOOT_M };
 }
