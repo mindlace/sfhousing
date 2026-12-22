@@ -48,6 +48,10 @@ const ManifestBaseSchema = z.object({
   buildingsTiles: RootRelativeUrl,
   /** Prebuilt building mesh tiles at z14 and z15 (sfh-mesh-tile/2). Optional: older datasets have none. */
   meshTiles: RootRelativeUrl.optional(),
+  /** Terrain tiles (terrain.pmtiles). Optional: older datasets have none. */
+  terrain: RootRelativeUrl.optional(),
+  /** Ground height grid (ground.bin). Optional: older datasets have none. */
+  ground: RootRelativeUrl.optional(),
   basemapTiles: RootRelativeUrl,
   glyphs: RootRelativeUrl,
   sprite: RootRelativeUrl.optional(),
@@ -163,6 +167,8 @@ export function manifestFiles(m: Manifest, glyphs?: GlyphSet): ManifestFile[] {
   };
   add('buildingsTiles', m.buildingsTiles);
   add('meshTiles', m.meshTiles);
+  add('terrain', m.terrain);
+  add('ground', m.ground);
   add('basemapTiles', m.basemapTiles);
   if (glyphs) {
     for (const stack of glyphs.stacks) {

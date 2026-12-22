@@ -91,6 +91,25 @@ describe('buildManifest', () => {
     expect('meshTiles' in buildManifest({ ...base, meshTiles: false })).toBe(false);
   });
 
+  it('names terrain.pmtiles and ground.bin after mesh tiles only when the build wrote them', () => {
+    const base = {
+      datasetVersion: 'fixture-3',
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock: { sources: [] },
+      chunks: [],
+      overtureContrib: []
+    };
+    const m = buildManifest({ ...base, meshTiles: true, ground: true });
+    expect(m.terrain).toBe('/data/fixture-3/terrain.pmtiles');
+    expect(m.ground).toBe('/data/fixture-3/ground.bin');
+    const keys = Object.keys(m);
+    const at = keys.indexOf('meshTiles');
+    expect(keys.slice(at, at + 3)).toEqual(['meshTiles', 'terrain', 'ground']);
+    for (const none of [buildManifest(base), buildManifest({ ...base, ground: false })]) {
+      expect('terrain' in none || 'ground' in none).toBe(false);
+    }
+  });
+
   it('buildManifest omits scenarios by default', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
