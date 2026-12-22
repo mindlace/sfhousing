@@ -179,7 +179,8 @@
       <h3>One ground surface</h3>
       <p>A new pipeline command, <code>ground</code>, builds one surface for the whole map area
         and locks it as an artifact, the way <code>boxes</code> does. <code>build</code> reads the
-        artifact and never the LiDAR. All heights are NAVD88 metres.</p>
+        artifact and never the LiDAR. Making it needs the raw point cloud, which is cached on
+        this machine. All heights are NAVD88 metres.</p>
       <ul>
         <li><strong>In the city:</strong> the 1 m bare-earth grid already in the LiDAR tiles, the
           same one building heights are measured from.</li>
@@ -190,8 +191,9 @@
           build already makes.</li>
         <li><strong>Lakes and reservoirs:</strong> each flat at the level of its shore.</li>
         <li><strong>Piers:</strong> flat at the pier's measured surface.</li>
-        <li><strong>Under decks:</strong> cells with no ground points of their own are filled again
-          so the street below runs at a straight grade between the ground on either side. Geary
+        <li><strong>Under decks:</strong> the LiDAR tiles do not record which cells were measured
+          and which were filled in, so this step goes back to the cached point cloud. Cells with no
+          ground points of their own are filled again so the street below runs at a straight grade between the ground on either side. Geary
           under Fillmore must end within 0.5 m of that grade.</li>
       </ul>
     </section>
@@ -202,17 +204,17 @@
         <dd>The elevation tiles MapLibre draws the ground and its shading from. Zoom 10 to 15,
           lossless WebP, 0.1 m steps, about 6 MB. Finer zooms can be added later for walking.</dd>
         <dt><code>ground.bin</code></dt>
-        <dd>What our own drawing needs, in one small file: the median, lowest and highest ground
-          under each lot, in the order of <code>parcels.bin</code>; and an 8 m grid of the city's
-          ground, for anything that follows the surface. Estimated at 1 to 3 MB.</dd>
+        <dd>What our own drawing needs: a 4 m grid of the same ground, in 0.1 m steps, read by the
+          page and its workers to find the ground under a footprint or along a line. Estimated at
+          3 to 6 MB.</dd>
       </dl>
       <p><code>buildings.pmtiles</code> gains the ground values at zooms 12 and 13. They are there
         from 14 today.</p>
       <p>Both files are optional in the manifest. A dataset without them draws the flat map, so
         older published datasets still open.</p>
-      <aside data-kind="note"><strong>My call</strong> Lot ground is worked out in the pipeline, not
-        sampled in the browser. Both looked right in the test. Stored values are the same in every
-        worker and can be checked at build.</aside>
+      <aside data-kind="note"><strong>My call</strong> A plain grid file, instead of reading heights
+        back out of the image tiles, so workers and tests can use it without decoding
+        images.</aside>
     </section>
   </section>
 
@@ -221,9 +223,12 @@
     <section id="sec-shading">
       <h3>Shading</h3>
       <p>MapLibre's hillshade is drawn over land and parks, and under water, roads and
-        buildings. Its light comes from the same direction as the buildings' light, and stays put
-        when the map turns. It is subtle, as in <a href="#fig-flat-and-hills">Figure 1</a>, with
+        buildings. Its light comes from the same direction as the buildings' light, and turns with
+        the view as theirs does today. It is subtle, as in <a href="#fig-flat-and-hills">Figure 1</a>, with
         its own colours in light and dark. It is always on, with no layer switch.</p>
+      <aside data-kind="note"><strong>My call</strong> A sun that stays put as the map turns would be
+        more real, but it changes how every building looks. It belongs with the walking
+        mode.</aside>
     </section>
     <section id="sec-lifting">
       <h3>What stands where</h3>
@@ -236,10 +241,14 @@
           <tr><th scope="row">Existing buildings</th><td>Their own stored ground
             (<code>groundM</code>), one level for the whole building.</td></tr>
           <tr><th scope="row">Simulated, painted and previewed buildings</th><td>The median ground
-            of their lot.</td></tr>
+            under each separate building's own footprint, the rule existing buildings
+            follow.</td></tr>
+          <tr><th scope="row">Buildings on <code>/history</code></th><td>The stored ground of
+            today's building where the shape is copied from one, so nothing jumps when one takes
+            over from the other. Otherwise, the ground under the footprint.</td></tr>
           <tr><th scope="row">Models</th><td>The median ground of their lot.</td></tr>
           <tr><th scope="row">Walls</th><td>Run down to 10 m below the lowest ground under the
-            building or lot, so no slope or zoom shows a gap.</td></tr>
+            building, so no slope or zoom shows a gap.</td></tr>
           <tr><th scope="row">Cleared lots, slabs, tape and lot outlines</th><td>Follow the ground
             point by point.</td></tr>
           <tr><th scope="row">Stalled floors, stage bars, halos and marks</th><td>The base of the
@@ -253,6 +262,9 @@
             MapLibre.</td></tr>
         </tbody>
       </table>
+      <aside data-kind="note"><strong>My call</strong> New buildings are not based on their lot's
+        median. Existing buildings on one lot stand more than 10 m apart in height on 441 lots, and
+        a three-story building at the median could be wholly underground.</aside>
       <p>Heights in the interface do not change: stories and metres are still counted from a
         building's base. Clipping, the rise of a new building and its pulse work on height above
         the base, and the base is added last.</p>
@@ -266,9 +278,10 @@
     </section>
     <section id="sec-behind-hills">
       <h3>Hills hide things</h3>
-      <p>Hills hide buildings, bars and halos behind them, as buildings already do. At the normal
-        camera angle few slopes in the city are steep enough to hide much. Labels keep MapLibre's
-        behaviour.</p>
+      <p>Hills hide buildings and stage bars behind them, as buildings already do. Halos, and the
+        history page's marks and tags, draw over buildings on purpose today, so they draw over hills
+        too. At the normal camera angle few slopes in the city should be steep enough to hide much.
+        Labels keep MapLibre's behaviour.</p>
       <p>Picking has to agree with what is seen. In the test, up to 4% of clicks on a hillside
         selected a building behind the hill. A lot can be picked only where it is in front of the
         ground at that pixel.</p>
@@ -314,7 +327,8 @@
           changes.</li>
       </ul>
       <p>The basemap's roads and Overture's may be from different dates. If that leaves bridges
-        unmatched, the basemap is updated too.</p>
+        unmatched, a newer basemap is locked for display only. The land mask that clips lots is made
+        from the basemap too, so it stays on the current one and no lot changes shape.</p>
     </section>
     <section id="sec-deck-rule">
       <h3>The rule</h3>
@@ -372,7 +386,8 @@
       <p>Every deck has a stable id from its OpenStreetMap ways, and belongs to a named structure
         where there is one, such as the Golden Gate Bridge. A small table in the repository can
         point a structure at a model file, with its position and bearing. The map then hides the
-        generated decks of that structure and draws the model through the existing model path. The
+        generated decks of that structure and draws the model. The existing model path places models
+        by lot, so it gains a placement without a lot, with its own height. The
         table ships empty; one test model proves it works.</p>
     </section>
   </section>
@@ -382,6 +397,8 @@
     <ul>
       <li><strong>No gaps.</strong> At Russian Hill, Nob Hill, Twin Peaks, Bernal and downtown,
         zoom 12 to 17, no building's walls end above the drawn ground.</li>
+      <li><strong>No buried homes.</strong> No simulated building is wholly under the drawn ground
+        at zoom 15 and closer. The large, steep multi-phase sites are checked by eye.</li>
       <li><strong>Every bridge has a deck.</strong> The build fails if a bridge road in the basemap
         has no deck along it, unless it is on a short reviewed list.</li>
       <li><strong>Decks are where they should be.</strong> Where the LiDAR sees a deck, the drawn
