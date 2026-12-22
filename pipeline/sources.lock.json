@@ -2567,6 +2567,24 @@
       "retrievedAt": "2026-10-29T09:09:29.985Z",
       "rowCount": 2,
       "upstreamVersion": "f0bdb49aebb5,28befd3c9e50"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/73c9935d3b750c01f19b292760547b8c2db0a1c8beb3ee0aaea375425b713538.tif",
+          "bytes": 222936410,
+          "name": "usgs-3dep-13/USGS_13_n38w123_20250826.tif",
+          "sha256": "73c9935d3b750c01f19b292760547b8c2db0a1c8beb3ee0aaea375425b713538",
+          "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n38w123/USGS_13_n38w123_20250826.tif"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "usgs-3dep-13",
+      "label": "USGS 3DEP 1/3 arc-second elevation, n38w123",
+      "license": "public-domain",
+      "retrievedAt": "2026-12-22T05:34:42.323Z",
+      "rowCount": 1,
+      "upstreamVersion": "2025-08-26"
     }
   ]
 }
