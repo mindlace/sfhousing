@@ -41,6 +41,7 @@ describe('collectDataPaths', () => {
       [
         'basemap.pmtiles',
         'buildings.pmtiles',
+        'ground.bin',
         'manifest.json',
         'mesh-tiles.pmtiles',
         'neighborhoods.geojson',
@@ -55,6 +56,7 @@ describe('collectDataPaths', () => {
         'sprite/basemap.png',
         'sprite/basemap@2x.json',
         'sprite/basemap@2x.png',
+        'terrain.pmtiles',
         'transit.json',
         ...glyphPaths
       ].sort()
@@ -74,6 +76,19 @@ describe('collectDataPaths', () => {
     const withoutMesh = { ...manifest };
     delete withoutMesh.meshTiles;
     expect(collectDataPaths(withoutMesh, 'fixture-0')).not.toContain('mesh-tiles.pmtiles');
+  });
+
+  it('copies ground.bin and terrain.pmtiles, required, only when the manifest names them', () => {
+    for (const [key, path] of [
+      ['ground', 'ground.bin'],
+      ['terrain', 'terrain.pmtiles']
+    ] as const) {
+      expect(collectDataPaths(manifest, 'fixture-0')).toContain(path);
+      expect(isOptionalPath(manifest, 'fixture-0', path)).toBe(false);
+      const without = { ...manifest };
+      delete without[key];
+      expect(collectDataPaths(without, 'fixture-0')).not.toContain(path);
+    }
   });
 
   it('de-duplicates repeated chunk urls', () => {
