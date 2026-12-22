@@ -1664,6 +1664,38 @@
     {
       "files": [
         {
+          "archiveKey": "sources/787467e708d6a9d39c238122d8ab57d61fc2520b9c2c87af8249bb0fca93295d.bin",
+          "bytes": 4216102,
+          "name": "ground-surface/ground.bin",
+          "sha256": "787467e708d6a9d39c238122d8ab57d61fc2520b9c2c87af8249bb0fca93295d",
+          "url": "derived:ground-surface/ground.bin"
+        },
+        {
+          "archiveKey": "sources/5e73c88cb12043927868c66feb3c0139bace549693560fe56357e216b6528a73.json",
+          "bytes": 14154,
+          "name": "ground-surface/refills.json",
+          "sha256": "5e73c88cb12043927868c66feb3c0139bace549693560fe56357e216b6528a73",
+          "url": "derived:ground-surface/refills.json"
+        },
+        {
+          "archiveKey": "sources/5acd21f419c0ce4a457e04a4d238edbcb8dae6b4d42403776dafe56dcd87dfac.json",
+          "bytes": 416,
+          "name": "ground-surface/inputs.json",
+          "sha256": "5acd21f419c0ce4a457e04a4d238edbcb8dae6b4d42403776dafe56dcd87dfac",
+          "url": "derived:ground-surface/inputs.json"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "ground-surface",
+      "label": "Ground surface (USGS 3DEP LiDAR 2023, USGS 1/3 arc-second and OpenStreetMap)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-22T07:39:17.167Z",
+      "rowCount": 21233664,
+      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/5bab5e4c29343d2a704d271b31d567d6bf62751d8956b5a6aaf12c9be1f1f462.zip",
           "bytes": 221536,
           "name": "gtfs-archive-bart-2008.zip",
@@ -2567,6 +2599,24 @@
       "retrievedAt": "2026-10-29T09:09:29.985Z",
       "rowCount": 2,
       "upstreamVersion": "f0bdb49aebb5,28befd3c9e50"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/73c9935d3b750c01f19b292760547b8c2db0a1c8beb3ee0aaea375425b713538.tif",
+          "bytes": 222936410,
+          "name": "usgs-3dep-13/USGS_13_n38w123_20250826.tif",
+          "sha256": "73c9935d3b750c01f19b292760547b8c2db0a1c8beb3ee0aaea375425b713538",
+          "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n38w123/USGS_13_n38w123_20250826.tif"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "usgs-3dep-13",
+      "label": "USGS 3DEP 1/3 arc-second elevation, n38w123",
+      "license": "public-domain",
+      "retrievedAt": "2026-12-22T05:34:42.323Z",
+      "rowCount": 1,
+      "upstreamVersion": "2025-08-26"
     }
   ]
 }

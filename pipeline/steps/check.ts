@@ -119,6 +119,13 @@ const HOSTABLE_BASE_STEP_MAX = 0.05;
 /** V19 warns (still passes) when parcels.bin is larger (spec §4.10, tier 4). */
 const SCENARIO_WARN_BYTES = 3.0e6;
 
+/** V44: the tiles of terrain.pmtiles over the whole map area, zoom 10 to 15. */
+const GROUND_TILES = 466;
+/** V44: the heights the map area can hold, in metres. */
+const GROUND_RANGE_M = [-15, 420] as const;
+/** V44: how far buildings' stored ground may be off the grid, at the median. */
+const GROUND_MEDIAN_DIFF_M = 0.1;
+
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const thr = (x: number) => `${Number((x * 100).toFixed(4))}%`;
 const ratio = (num: number | undefined, den: number | undefined) =>
@@ -363,8 +370,8 @@ export function maxOf(xs: readonly number[]): number {
  * Spec §4.9 invariants V1–V13, transit spec §4.3 V14, scenario-data spec §4.10 V15–V19 and
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
- * V37 (render boxes), V43 (solids and mesh tiles), V38 (cars.bin) and V39 (car-zones.json).
- * Never throws.
+ * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V38 (cars.bin) and V39
+ * (car-zones.json). Never throws.
  */
 export async function checkDataset(
   outDir: string,
@@ -886,6 +893,9 @@ export async function checkDataset(
   // V43 the solids and their mesh tiles, when the build had a building-solids artifact.
   out.push(checkV43(c, tilesSkipped));
 
+  // V44 terrain.pmtiles and ground.bin, when the build had a ground-surface artifact.
+  out.push(checkV44(c, tilesSkipped));
+
   // V38 cars.bin and V39 car-zones.json, when the build had Census data.
   out.push(...checkCars(outDir, m, p));
 
@@ -1103,4 +1113,57 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     `triangles ${n('mesh_tiles.triangles_no_ground')} of ` +
     `${n('mesh_tiles.prism_triangles_no_ground')}`;
   return { id: 'V43', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+}
+
+/**
+ * V44 ground (terrain.pmtiles and ground.bin), from the counts `writeGroundFiles` measured. With
+ * `ground.skipped` (build ran with --skip-tiles and the artifact is there) OK with `ground
+ * skipped`; without the artifact (no `ground.tiles`) OK with `no ground artifact`. Otherwise it
+ * passes iff the lowest and highest ground are within GROUND_RANGE_M, every z15 sample read back
+ * from the archive is ground.bin's (`ground.terrain_differs`, measured unless tiles were skipped)
+ * and buildings' stored ground is within GROUND_MEDIAN_DIFF_M of the grid at the median. A live
+ * build, the only one that measures `ground.uncovered` and `ground.probes_off`, must also have
+ * GROUND_TILES tiles, every corner of BBOX on the grid, every probe of ground-probes.ts right and
+ * a building compared, unless it had no boxes artifact (no `ground.buildings.compared`). A count
+ * it needs that is absent is a failure. The detail quotes the rest, never a failure.
+ */
+export function checkV44(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (c['ground.skipped'] === 1) return { id: 'V44', ok: true, detail: 'ground skipped' };
+  if (c['ground.tiles'] === undefined) return { id: 'V44', ok: true, detail: 'no ground artifact' };
+  const n = (k: string) => c[k] ?? 0;
+  const live = c['ground.uncovered'] !== undefined || c['ground.probes_off'] !== undefined;
+  const compared = n('ground.buildings.compared');
+  const [lowest, highest] = GROUND_RANGE_M;
+  const medianDiff = n('ground.buildings.median_diff_m');
+  const needed = ['ground.min_m', 'ground.max_m'];
+  if (live) needed.push('ground.uncovered', 'ground.probes_off');
+  if (compared > 0) needed.push('ground.buildings.median_diff_m');
+  const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
+  if (live && n('ground.tiles') !== GROUND_TILES)
+    problems.push(`terrain tiles ${n('ground.tiles')}, not ${GROUND_TILES}`);
+  if (n('ground.min_m') < lowest)
+    problems.push(`lowest ground ${n('ground.min_m')} m, under ${lowest}`);
+  if (n('ground.max_m') > highest)
+    problems.push(`highest ground ${n('ground.max_m')} m, over ${highest}`);
+  if (n('ground.uncovered') !== 0)
+    problems.push(`corners of the map area off the grid ${n('ground.uncovered')}`);
+  if (c['ground.terrain_differs'] === undefined) {
+    if (!tilesSkipped) problems.push('terrain tiles not read back');
+  } else if (n('ground.terrain_differs') !== 0)
+    problems.push(`terrain samples that differ from ground.bin ${n('ground.terrain_differs')}`);
+  if (live && c['ground.buildings.compared'] === 0) problems.push('buildings compared 0');
+  if (Math.abs(medianDiff) > GROUND_MEDIAN_DIFF_M)
+    problems.push(`median building difference ${medianDiff} m, over ${GROUND_MEDIAN_DIFF_M}`);
+  if (n('ground.probes_off') !== 0) problems.push(`ground probes off ${n('ground.probes_off')}`);
+  const terrainBytes = c['ground.terrain_bytes'];
+  const summary =
+    `tiles ${n('ground.tiles')}, ` +
+    (terrainBytes === undefined ? '' : `terrain ${terrainBytes} B, `) +
+    `ground.bin ${n('ground.bytes')} B; ` +
+    `${c['ground.min_m'] ?? '?'} to ${c['ground.max_m'] ?? '?'} m; ` +
+    (compared === 0
+      ? 'no buildings compared'
+      : `buildings ${compared}, median difference ${medianDiff} m, ` +
+        `over 1 m ${n('ground.buildings.over_1m')}`);
+  return { id: 'V44', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }

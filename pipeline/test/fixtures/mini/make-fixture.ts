@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 import proj4 from 'proj4';
 import { BASEMAP_BUILD, FONTS_COMMIT, FONT_STACKS } from '../../../config';
 import {
@@ -18,6 +19,7 @@ import {
 } from '../../../lib/lock';
 import { PROJECT_SOURCE_IDS } from '../../../project-records/types';
 import { EXEMPTION_HOMEPAGE, EXEMPTION_LICENSE } from '../../../sb79-config';
+import { encodeGround } from '../../../../src/lib/data/ground-codec';
 import { encodeLidarTile, lidarTileName, tilesForBbox } from '../../../lib/lidar/tile';
 import { DATASF } from '../../../sources/datasf';
 import { LIDAR_ID, lidarUpstreamVersion } from '../../../sources/lidar';
@@ -30,13 +32,8 @@ import { censusPages } from './census-raw';
 import { CCCI_CSV } from './ccci-raw';
 import { DGS_CCCI_ID, DGS_CCCI_LABEL, DGS_CCCI_LICENSE, DGS_CCCI_URL } from '../../../sources/dgs';
 import { AFFORDABLE_ROWS, PORTFOLIO_RAW } from './affordable-raw';
+import { E, miniGround, miniGroundGrid, OX, OY } from './mini-ground';
 import { MOHCD_RAW, PROJECT_RAW } from './projects-raw';
-
-proj4.defs(
-  'EPSG:7131',
-  '+proj=tmerc +lat_0=37.75 +lon_0=-122.45 +k=1.000007 +x_0=48000 +y_0=24000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs'
-);
-const [OX, OY] = proj4('EPSG:4326', 'EPSG:7131', [-122.4195, 37.76]);
 
 type Ring = [number, number][];
 type Poly = Ring[];
@@ -112,17 +109,6 @@ const ROAD_LOTS: Record<number, Ring> = {
 };
 
 // ---- shoreline (lots 15-17) ----
-// The basemap extract has z15 earth in tile columns 5240 and 5241 only, so the east edge of 5241
-// is the fixture's shoreline. E is that meridian's local x at y = 15 m, through the projection.
-const TILE_EAST_LNG = (5242 / 2 ** 15) * 360 - 180;
-const E = (() => {
-  let x = 0;
-  for (let k = 0; k < 8; k++) {
-    const [, lat] = proj4('EPSG:7131', 'EPSG:4326', [OX + x, OY + 15]);
-    x = proj4('EPSG:4326', 'EPSG:7131', [TILE_EAST_LNG, lat])[0] - OX;
-  }
-  return x;
-})();
 const BAYVIEW = 'Bayview Hunters Point';
 /** Lots 15-17: across the shoreline, wholly in the water, and grazing it by 0.1 m. */
 const SHORE_LOTS: Record<number, Ring> = {
@@ -1122,10 +1108,8 @@ fs.writeFileSync(
   const A = (x: number, y: number): [number, number] => [OX + x, OY + y];
   const R = (x0: number, y0: number, x1: number, y1: number): Ring =>
     rect(x0, y0, x1, y1).map(([x, y]) => A(x, y));
-  // 1:10 rising east over x[130, 140] (under b14), flat 20 m elsewhere.
-  const ground = (ax: number, _ay: number) => 20 + 0.1 * Math.min(10, Math.max(0, ax - OX - 130));
   const scene: SynthScene = {
-    ground,
+    ground: (ax, ay) => miniGround(ax - OX, ay - OY),
     shift: [1.0, -0.3],
     boxes: [
       { ring: R(2, 5, 8, 25), top: 12 },
@@ -1186,16 +1170,21 @@ fs.writeFileSync(
   writeLock(path.join(here, 'lidar.lock.json'), { sources: [lidarEntry] });
   console.log(`${LIDAR_ID}: ${names.length}`);
 }
+// The same ground as a grid: `ground --fixture` locks it.
+fs.writeFileSync(
+  path.join(here, 'ground.bin'),
+  deflateRawSync(encodeGround(miniGroundGrid()), { level: 9 })
+);
 const lock: Lock = { sources: entries };
 const lockFile = path.join(here, 'sources.lock.json');
-const derived = ['building-boxes', 'building-solids'];
+const derived = ['building-boxes', 'building-solids', 'ground-surface'];
 const dropped = fs.existsSync(lockFile)
   ? readLock(lockFile).sources.filter((e) => derived.includes(e.id))
   : [];
 if (dropped.length > 0) {
   console.log(
-    `dropped ${dropped.map((e) => e.id).join(' and ')}: run npm run pipeline -- boxes --fixture, ` +
-      'roofs --fixture, solids --fixture, then fixture --update-golden'
+    `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- boxes --fixture, ` +
+      'roofs --fixture, solids --fixture, ground --fixture, then fixture --update-golden'
   );
 }
 writeLock(lockFile, lock);

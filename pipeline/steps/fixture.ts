@@ -19,6 +19,7 @@ import { build, printResults } from './build';
 import { CAR_ZONES_JSON, CARS_BIN } from '../lib/scenario-files';
 import { CALIBRATION_JSON, CALIBRATION_REPORT_MD } from './calibration';
 import { CARS_DUMP, formatCarsDump, readCarsBin } from './cars';
+import { GROUND_DUMP, TERRAIN_PMTILES, formatGroundDump } from './ground-files';
 import { MESH_TILES_DUMP, MESH_TILES_PMTILES, formatMeshTilesDump } from './mesh-tiles';
 import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, dumpPermits } from './projects';
 import { OPTIONS_BIN, OPTIONS_DUMP, formatOptionsDump, readOptionsBin } from './options';
@@ -33,7 +34,8 @@ const GOLDEN = join(MINI, 'golden');
  * Deterministic outputs pinned by golden.test.ts (tile bytes and fonts are not compared). The T11
  * file, policy.bin, options.bin and cars.bin are pinned by their decoded dumps, SCENARIO_DUMP,
  * POLICY_DUMP, OPTIONS_DUMP and CARS_DUMP, not by their deflate bytes (spec §4.8), and
- * mesh-tiles.pmtiles by MESH_TILES_DUMP, its tiles decoded, when tiles were built.
+ * mesh-tiles.pmtiles by MESH_TILES_DUMP, its tiles decoded, and terrain.pmtiles and ground.bin by
+ * GROUND_DUMP, their samples, when tiles were built.
  */
 const GOLDEN_FILES = [
   'parcels',
@@ -184,6 +186,8 @@ export async function fixture(opts: FixtureOpts = {}): Promise<number> {
       const meshTiles = join(outDir, MESH_TILES_PMTILES);
       if (existsSync(meshTiles))
         writeFileSync(join(GOLDEN, MESH_TILES_DUMP), await formatMeshTilesDump(meshTiles));
+      if (existsSync(join(outDir, TERRAIN_PMTILES)))
+        writeFileSync(join(GOLDEN, GROUND_DUMP), await formatGroundDump(outDir));
       const derived = join(derivedRoot, version);
       mkdirSync(join(GOLDEN, 'derived'), { recursive: true });
       cpSync(join(derived, HISTORIES_JSON), join(GOLDEN, 'derived', GOLDEN_DERIVED.histories));
