@@ -1009,10 +1009,38 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     const REST = { x: 8, y: 8 }; // empty map in the starting view
     /** Jumps the camera so `ll` lands under canvas point `p`, and waits for the map to draw. */
     async function bring(map: MapLibreMap, ll: [number, number], p: { x: number; y: number }) {
-      const now = map.project(ll);
-      const c = map.project(map.getCenter());
-      const at = map.unproject([c.x + now.x - p.x, c.y + now.y - p.y]);
-      await jumpIdle(map, [at.lng, at.lat], map.getZoom());
+      const centre = (): [number, number] => {
+        const now = map.project(ll);
+        const c = map.project(map.getCenter());
+        const at = map.unproject([c.x + now.x - p.x, c.y + now.y - p.y]);
+        return [at.lng, at.lat];
+      };
+      // The ground at the new centre is at another height, which moves `ll` again: correct for it,
+      // in the same task, so one pick follows.
+      const camera = { zoom: map.getZoom(), pitch: 0, bearing: 0 };
+      for (let i = 0; i < 3; i++) map.jumpTo({ center: centre(), ...camera });
+      await jumpIdle(map, centre(), camera.zoom);
+    }
+    /** Whether the picture shows the lot at canvas point `p`: the pixel changes when it is hidden. */
+    async function shows(map: MapLibreMap, lot: string, p: { x: number; y: number }) {
+      const gl = map.getCanvas().getContext('webgl2')!;
+      const dpr = gl.drawingBufferWidth / map.getCanvas().clientWidth;
+      const pixel = () =>
+        new Promise<string>((r) => {
+          map.once('render', () => {
+            const px = new Uint8Array(4);
+            const row = gl.drawingBufferHeight - 1 - Math.floor(p.y * dpr);
+            gl.readPixels(Math.floor(p.x * dpr), row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            r(px.join());
+          });
+          map.triggerRepaint();
+        });
+      const { sim } = dbg().lots!;
+      const whole = await pixel();
+      sim.set(lot, { view: 'hidden' });
+      const without = await pixel();
+      sim.reset(lot);
+      return whole !== without;
     }
 
     it('(a) a part moved under the mouse is reported as a hover hit, with no new move', async () => {
@@ -1041,6 +1069,7 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
       expect(tooltip()).toBeNull();
       await bring(map, AT, REST);
       await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
+      expect(await shows(map, P, REST), 'the building is drawn under the mouse').toBe(true);
     });
 
     it('(c) moving a part away from the mouse sends one hover miss, and the tooltip follows', async () => {

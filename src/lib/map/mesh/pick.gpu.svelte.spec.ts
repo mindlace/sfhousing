@@ -10,6 +10,7 @@ import { localFrame } from '$lib/generator/geo';
 import { LOT_LOOK, type CameraFrame, type TimedPackedCell } from '../types';
 import { timelineLookups } from '../fixtures/timeline-lookups';
 import { createMapGround } from '../ground/map-ground';
+import { metersPerPixel } from '../height/labels';
 import { groundAtPixel } from '../ground/pixel';
 import { packTimedCell } from '../pack-timed';
 import { hillGrid, offset, square } from '../test/hill-grid';
@@ -623,7 +624,7 @@ describe('MeshLotsLayer.pick on the ground', () => {
     buildings: Building[],
     grid: GroundGrid | null,
     camera = LOW,
-    drawn = grid
+    { drawn = grid, size }: { drawn?: GroundGrid | null; size?: [number, number] } = {}
   ) {
     const ground = createMapGround(grid ? { terrain: 't', ground: 'g' } : null);
     let groundUrl: string | null = null;
@@ -631,6 +632,7 @@ describe('MeshLotsLayer.pick on the ground', () => {
     const m = await mount({
       camera,
       terrain: drawn ?? undefined,
+      size,
       runtime: createLotRuntime({ ground }),
       layerOptions: {
         meshArchiveUrl: 'mesh',
@@ -665,7 +667,7 @@ describe('MeshLotsLayer.pick on the ground', () => {
     expect(keyOf(pickAt(m, roofOf(m, NEAR)))).toBe('A');
   });
 
-  it('picks what the picture shows, and past it only the foot of a lot drawn there', async () => {
+  it('picks what the picture shows, pixel for pixel', async () => {
     const lots = [NEAR, HIDDEN, TOWER];
     const m = await mountOn(lots, RIDGE);
     const whole = m.pixels();
@@ -683,17 +685,11 @@ describe('MeshLotsLayer.pick on the ground', () => {
     expect([...new Set(seen.values())].sort()).toEqual(['A', 'C']);
     const w = MAP_PX;
     const wrong: string[] = [];
-    /** Whether a lot is drawn within 5 px over a pixel. */
-    const drawnNear = (key: string, x: number, y: number) =>
-      Array.from({ length: 6 }, (_, up) => seen.get((w - 1 - y + up) * w + x)).includes(key);
     for (let y = 0; y < w; y += 4)
       for (let x = 0; x < w; x += 4) {
         const drawn = seen.get((w - 1 - y) * w + x) ?? null;
         const picked = keyOf(pickAt(m, [x + 0.5, y + 0.5]));
-        // the ground gives way a little, so the ground just before a wall picks its lot
-        const besideIt = drawn === null && picked !== null && drawnNear(picked, x, y);
-        if (picked !== drawn && !besideIt)
-          wrong.push(`${x},${y}: drawn ${drawn}, picked ${picked}`);
+        if (picked !== drawn) wrong.push(`${x},${y}: drawn ${drawn}, picked ${picked}`);
       }
     expect(wrong).toEqual([]);
   });
@@ -752,7 +748,7 @@ describe('MeshLotsLayer.pick on the ground', () => {
     [70, 0],
     [70, 0.2]
   ])(
-    'zoomed in, sand before a wall picks up to its last rows: pitch %i, slope %f',
+    'zoomed in, sand before a wall picks to its last row: pitch %i, slope %f',
     async (pitch, slope) => {
       const grid = hillGrid((_, n) => 50 + slope * n, { at: AT });
       const wall = onGrid(grid, 'wall', 0, 0);
@@ -763,7 +759,35 @@ describe('MeshLotsLayer.pick on the ground', () => {
       const lost = sand.filter((p) => p.hit?.kind !== 'look');
       expect(sand.length).toBeGreaterThan(3 * 15);
       expect(lost.every((p) => keyOf(p.hit) === 'wall')).toBe(true);
-      expect(lost.length / 3).toBeLessThanOrEqual(2.5);
+      // a row a column, for the edge
+      expect(lost.length).toBeLessThanOrEqual(3);
+    }
+  );
+
+  it.each([
+    [0, 56],
+    [0, 256],
+    [0, 406],
+    [60, 256]
+  ])(
+    'zoomed in, the ground beside a wall that runs up the screen is no wall: pitch %i, row %i',
+    async (pitch, row) => {
+      const plain = hillGrid(() => 50, { at: AT });
+      const camera: CameraFrame = { center: AT, zoom: 18, pitch, bearing: 0 };
+      // its west side near the right edge of a wide map, where sight lines lean most
+      const [eastM, northM] = [
+        620 * metersPerPixel(18),
+        ((256 - row) * metersPerPixel(18)) / Math.cos((pitch * Math.PI) / 180)
+      ];
+      const wall = onGrid(plain, 'wall', eastM, northM);
+      const m = await mountOn([wall], plain, camera, { size: [1440, 512] });
+      const [x, y] = m.screen(offset(eastM - 7, northM, AT), 50);
+      expect(x).toBeGreaterThan(1300);
+      expect(Math.abs(y - row)).toBeLessThan(2);
+      expect(keyOf(pickAt(m, [x + 1, y]))).toBe('wall');
+      const beside = Array.from({ length: 28 }, (_, i) => (i + 1) / 2);
+      const wide = beside.filter((px) => keyOf(pickAt(m, [x - px, y])) === 'wall');
+      expect(Math.max(0, ...wide)).toBeLessThanOrEqual(1);
     }
   );
 
@@ -771,7 +795,7 @@ describe('MeshLotsLayer.pick on the ground', () => {
     const grid = hillGrid(() => 50, { at: AT });
     const high = hillGrid(() => 52, { at: AT });
     const camera: CameraFrame = { center: AT, zoom: 18, pitch: 60, bearing: 0 };
-    const m = await mountOn([], grid, camera, high);
+    const m = await mountOn([], grid, camera, { drawn: high });
     const presses = await sandPresses(m, square(0, 0, 20, AT), [108, 128, 148]);
     const sand = presses.filter((p) => p.drawn);
     expect(sand.length).toBeGreaterThan(3 * 20);
