@@ -7,7 +7,7 @@
 // pieces held to the artifact's triangles.
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { PMTiles, tileIdToZxy } from 'pmtiles';
+import { PMTiles } from 'pmtiles';
 import {
   DEFAULT_HEIGHT_M,
   GRID_EXTENT,
@@ -32,7 +32,7 @@ import { BBOX, type InvariantProfile } from '../config';
 import { SOLIDS } from '../solids-config';
 import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
-import { NodeFileSource } from '../lib/pmtiles-file';
+import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
 import { writePmtiles, type PmtilesTile } from '../lib/pmtiles-write';
 import {
   FIT_PIECE_FALLBACKS,
@@ -688,37 +688,25 @@ const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString('hex');
 
 /** Every tile of a mesh tiles archive decoded, one JSON line a tile in tile id order. */
 export async function formatMeshTilesDump(file: string): Promise<string> {
-  const source = new NodeFileSource(file);
-  const archive = new PMTiles(source);
-  const header = await archive.getHeader();
-  const entries = await archive.cache.getDirectory(
-    source,
-    header.rootDirectoryOffset,
-    header.rootDirectoryLength,
-    header
-  );
+  const archive = new PMTiles(new NodeFileSource(file));
   const lines: string[] = [];
-  for (const entry of entries) {
-    if (entry.runLength === 0) throw new Error(`${file}: a leaf directory, not written by build`);
-    for (let id = entry.tileId; id < entry.tileId + entry.runLength; id++) {
-      const [z, x, y] = tileIdToZxy(id);
-      const got = await archive.getZxy(z, x, y);
-      if (!got) throw new Error(`${file}: tile ${z}/${x}/${y} is listed but not read`);
-      const tile = decodeMeshTile(new Uint8Array(got.data));
-      lines.push(
-        JSON.stringify({
-          z: tile.z,
-          x: tile.x,
-          y: tile.y,
-          extent: tile.extent,
-          parts: tile.parts.map((p) => ({
-            vertices: hex(p.vertices),
-            indices: Array.from(p.indices),
-            lots: p.lots
-          }))
-        })
-      );
-    }
+  for (const [z, x, y] of await archiveTiles(file)) {
+    const got = await archive.getZxy(z, x, y);
+    if (!got) throw new Error(`${file}: tile ${z}/${x}/${y} is listed but not read`);
+    const tile = decodeMeshTile(new Uint8Array(got.data));
+    lines.push(
+      JSON.stringify({
+        z: tile.z,
+        x: tile.x,
+        y: tile.y,
+        extent: tile.extent,
+        parts: tile.parts.map((p) => ({
+          vertices: hex(p.vertices),
+          indices: Array.from(p.indices),
+          lots: p.lots
+        }))
+      })
+    );
   }
   return lines.join('\n') + '\n';
 }

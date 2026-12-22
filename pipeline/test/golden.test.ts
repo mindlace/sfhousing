@@ -15,6 +15,7 @@ import { POLICY_BIN, POLICY_DUMP, formatPolicyDump, readPolicyBin } from '../ste
 import { OPTIONS_BIN, OPTIONS_DUMP, formatOptionsDump, readOptionsBin } from '../steps/options';
 import { CARS_DUMP, formatCarsDump, readCarsBin } from '../steps/cars';
 import { MESH_TILES_DUMP, MESH_TILES_PMTILES, formatMeshTilesDump } from '../steps/mesh-tiles';
+import { GROUND_BIN, GROUND_DUMP, TERRAIN_PMTILES, formatGroundDump } from '../steps/ground-files';
 import { CARS_BIN, CAR_ZONES_JSON } from '../lib/scenario-files';
 import { PARCELS_BIN, SCENARIO_DUMP, formatScenarioDump, readParcelsBin } from '../steps/scenario';
 import { which } from '../lib/exec';
@@ -94,6 +95,10 @@ describe('pipeline fixture', () => {
       const meshTiles = await meshTilesDumpOf(a);
       expect(meshTiles).toBe(readFileSync(join(golden, MESH_TILES_DUMP), 'utf8'));
       expect(await meshTilesDumpOf(b)).toBe(meshTiles);
+      // terrain.pmtiles: its tiles' samples, since WebP bytes may differ by platform.
+      const ground = await formatGroundDump(a);
+      expect(ground).toBe(readFileSync(join(golden, GROUND_DUMP), 'utf8'));
+      expect(await formatGroundDump(b)).toBe(ground);
     }
     // Project-records spec §4.9: the histories byte for byte, permits.parquet by row values.
     const histories = (root: string) =>
@@ -134,7 +139,14 @@ describe('pipeline fixture', () => {
     );
     // Spec §4.12: the report states the ODbL offer for the derived artifacts.
     expect(JSON.parse(readFileSync(join(a, 'report.json'), 'utf8')).license).toEqual({
-      artifacts: ['basemap.pmtiles', 'buildings.pmtiles', 'mesh-tiles.pmtiles', 'parcels/*'],
+      artifacts: [
+        'basemap.pmtiles',
+        'buildings.pmtiles',
+        'ground.bin',
+        'mesh-tiles.pmtiles',
+        'parcels/*',
+        'terrain.pmtiles'
+      ],
       derivedData: 'ODbL-1.0',
       notice:
         'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'
@@ -211,7 +223,7 @@ describe('pipeline fixture', () => {
     }
   });
 
-  it('e2e/fixtures/data/fixture-0 is the committed output of `pipeline fixture`', () => {
+  it('e2e/fixtures/data/fixture-0 is the committed output of `pipeline fixture`', async () => {
     const e2e = 'e2e/fixtures/data/fixture-0';
     for (const f of files(golden).filter(COMPARED)) {
       expect(readFileSync(join(e2e, f), 'utf8'), f).toBe(readFileSync(join(golden, f), 'utf8'));
@@ -219,6 +231,7 @@ describe('pipeline fixture', () => {
     expect(dumpOf(e2e)).toBe(readFileSync(join(golden, SCENARIO_DUMP), 'utf8'));
     expect(optionsDumpOf(e2e)).toBe(readFileSync(join(golden, OPTIONS_DUMP), 'utf8'));
     expect(carsDumpOf(e2e)).toBe(readFileSync(join(golden, CARS_DUMP), 'utf8'));
+    expect(await formatGroundDump(e2e)).toBe(readFileSync(join(golden, GROUND_DUMP), 'utf8'));
   });
 });
 
@@ -540,6 +553,7 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
     JSON.parse(readFileSync(join(e2e, 'report.json'), 'utf8')) as {
       counts: Record<string, number>;
       warnings: string[];
+      invariants: { id: string; ok: boolean }[];
     };
 
   it('carries every project-records count key (plan Task 10)', () => {
@@ -703,6 +717,22 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
       )
     ).toBe(true);
     expect(report().counts).not.toHaveProperty('tiles.basemap_split_changed');
+  });
+
+  it('names terrain.pmtiles and ground.bin, the locked grid byte for byte, in the manifest', () => {
+    const m = parseManifest(JSON.parse(readFileSync(join(e2e, 'manifest.json'), 'utf8')));
+    expect([m.terrain, m.ground]).toEqual([
+      '/data/fixture-0/terrain.pmtiles',
+      '/data/fixture-0/ground.bin'
+    ]);
+    expect(existsSync(join(e2e, TERRAIN_PMTILES))).toBe(true);
+    expect(
+      readFileSync(join(e2e, GROUND_BIN)).equals(
+        readFileSync(join(MINI, 'raw/ground-surface/ground.bin'))
+      )
+    ).toBe(true);
+    expect(report().invariants.find((r) => r.id === 'V44')?.ok).toBe(true);
+    expect(report().warnings.filter((w) => w.includes('ground-surface'))).toEqual([]);
   });
 
   it('fixture-0 parcels.bin is pinned by sha256', () => {

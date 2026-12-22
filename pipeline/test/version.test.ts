@@ -1,16 +1,18 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { TOOL_VERSIONS } from '../config';
 import {
   BOXES_CODE_PATHS,
+  GROUND_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
   boxesCodeHash,
   codePathsDirty,
   codeTreeHash,
   computeDatasetVersion,
+  groundCodeHash,
   treeDatasetVersion
 } from '../lib/version';
 import { runtimeModules } from './helpers/import-walk';
@@ -282,6 +284,60 @@ describe('roofFitsCodeHash', () => {
     expect(reached).toContain('pipeline/lib/roofs/fit-solid.ts');
     const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
     expect(outside).toEqual([]);
+  });
+});
+
+describe('groundCodeHash', () => {
+  it('covers the ground step, its library, the codec, the land read and the Python', () => {
+    expect(GROUND_CODE_PATHS).toEqual([
+      'pipeline/steps/ground.ts',
+      'pipeline/steps/ground-reuse.ts',
+      'pipeline/ground-config.ts',
+      'pipeline/lib/ground/artifact.ts',
+      'pipeline/lib/ground/masks.ts',
+      'pipeline/sources/land.ts',
+      'src/lib/data/ground-codec.ts',
+      'pipeline/lidar-raster/sfh_ground',
+      'pipeline/lidar-raster/sfh_lidar',
+      'pipeline/lidar-raster/pyproject.toml',
+      'pipeline/lidar-raster/uv.lock'
+    ]);
+  });
+
+  it('holds every module outside pipeline/ whose code the ground step runs', () => {
+    const root = join(__dirname, '../..');
+    const covers = (entry: string, mod: string) =>
+      /\.(ts|toml|lock)$/.test(entry) ? mod === entry : mod.startsWith(`${entry}/`);
+    const covered = (mod: string) => GROUND_CODE_PATHS.some((p) => covers(p, mod));
+    // As for the roofs: the step's own infrastructure under pipeline/ is not followed.
+    const reached = runtimeModules(
+      root,
+      ['pipeline/steps/ground.ts', 'pipeline/steps/ground-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('src/lib/data/ground-codec.ts');
+    expect(reached).toContain('pipeline/lib/ground/masks.ts');
+    expect(reached).toContain('pipeline/sources/land.ts');
+    const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
+    expect(outside).toEqual([]);
+  });
+
+  it('changes with an uncommitted edit of the composer and not with one of its tests', async () => {
+    const { dir, git } = tempRepo();
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    const composer = 'pipeline/lidar-raster/sfh_ground/compose.py';
+    write(composer, 'a = 1\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'ground');
+    const clean = await groundCodeHash(dir);
+    expect(clean).toMatch(/^[0-9a-f]{64}$/);
+    write('pipeline/lidar-raster/tests/test_ground.py', 'b = 1\n');
+    expect(await groundCodeHash(dir)).toBe(clean);
+    write(composer, 'a = 2\n');
+    expect(await groundCodeHash(dir)).not.toBe(clean);
   });
 });
 

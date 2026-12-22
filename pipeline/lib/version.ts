@@ -143,6 +143,27 @@ export const ROOF_FITS_CODE_PATHS = [
   'pipeline/lidar-raster/uv.lock'
 ];
 
+/**
+ * The derivation code of the `ground` command, recorded in the ground-surface artifact: the step
+ * and its reuse, the extent and thresholds, the inputs' record, the land, pier and lake masks and
+ * the land read they share with the clip, the grid's codec, and the Python composer with the
+ * decoder it reads the point cloud through and their lock. version.test walks the step's imports
+ * so a module outside `pipeline/` it runs cannot be left out.
+ */
+export const GROUND_CODE_PATHS: string[] = [
+  'pipeline/steps/ground.ts',
+  'pipeline/steps/ground-reuse.ts',
+  'pipeline/ground-config.ts',
+  'pipeline/lib/ground/artifact.ts',
+  'pipeline/lib/ground/masks.ts',
+  'pipeline/sources/land.ts',
+  'src/lib/data/ground-codec.ts',
+  'pipeline/lidar-raster/sfh_ground',
+  'pipeline/lidar-raster/sfh_lidar',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/uv.lock'
+];
+
 /** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
 export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/sfh_lidar',
@@ -246,6 +267,14 @@ export async function roofFitsCodeHash(repoRoot: string): Promise<string> {
 /** The point stream's Python: a full sha256 hex of the `treeHash` of ROOF_POINTS_CODE_PATHS. */
 export async function roofPointsCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, ROOF_POINTS_CODE_PATHS, []));
+}
+
+/**
+ * The ground derivation code: a full sha256 hex of the `treeHash` of GROUND_CODE_PATHS,
+ * uncommitted changes included. Recorded in the ground-surface artifact.
+ */
+export async function groundCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, GROUND_CODE_PATHS, []));
 }
 
 /** The datasetVersion this tree computes: repo lock, code hash (dirty trees included), TOOL_VERSIONS. */

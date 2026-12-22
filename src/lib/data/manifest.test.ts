@@ -293,6 +293,27 @@ describe('meshTiles', () => {
   });
 });
 
+describe('ground files', () => {
+  const v = '2026-10-10-3fa9c2d1';
+  const u = (p: string) => `/data/${v}/${p}`;
+
+  it('lists terrain and ground when present', () => {
+    const m = parseManifest({ ...g(), terrain: u('terrain.pmtiles'), ground: u('ground.bin') });
+    expect(manifestFiles(m)).toEqual(
+      expect.arrayContaining([
+        { key: 'terrain', url: u('terrain.pmtiles'), optional: false },
+        { key: 'ground', url: u('ground.bin'), optional: false }
+      ])
+    );
+  });
+
+  it('parses a dataset from before them', () => {
+    const m = parseManifest(g());
+    expect([m.terrain, m.ground]).toEqual([undefined, undefined]);
+    expect(manifestFiles(m).some((f) => f.key === 'terrain' || f.key === 'ground')).toBe(false);
+  });
+});
+
 describe('manifestFiles', () => {
   const v = '2026-10-10-3fa9c2d1';
   const u = (p: string) => `/data/${v}/${p}`;
@@ -301,6 +322,8 @@ describe('manifestFiles', () => {
       ...g(),
       sprite: u('sprite/basemap'),
       meshTiles: u('mesh-tiles.pmtiles'),
+      terrain: u('terrain.pmtiles'),
+      ground: u('ground.bin'),
       transit: u('transit.json'),
       scenarios: {
         fzp: {

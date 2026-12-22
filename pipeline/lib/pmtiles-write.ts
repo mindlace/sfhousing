@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 import { Compression, TileType, zxyToTileId } from 'pmtiles';
 import { canonicalJson } from './lock.js';
 
-/** One tile; `data` is the tile's bytes already gzip-compressed (the archive says gzip). */
+/** One tile; `data` is the tile's bytes, already in the archive's tileCompression. */
 export interface PmtilesTile {
   z: number;
   x: number;
@@ -17,6 +17,10 @@ export interface PmtilesOptions {
   bounds: [number, number, number, number];
   /** longitude, latitude, zoom. */
   center: [number, number, number];
+  /** Default Unknown. */
+  tileType?: TileType;
+  /** What the tiles' bytes are already compressed with; default Gzip. */
+  tileCompression?: Compression;
 }
 
 const HEADER_BYTES = 127;
@@ -101,8 +105,8 @@ export function writePmtiles(
   u64(88, keyed.length);
   header.writeUInt8(1, 96); // clustered
   header.writeUInt8(Compression.Gzip, 97);
-  header.writeUInt8(Compression.Gzip, 98);
-  header.writeUInt8(TileType.Unknown, 99);
+  header.writeUInt8(o.tileCompression ?? Compression.Gzip, 98);
+  header.writeUInt8(o.tileType ?? TileType.Unknown, 99);
   header.writeUInt8(Math.min(...zooms), 100);
   header.writeUInt8(Math.max(...zooms), 101);
   header.writeInt32LE(e7(o.bounds[0]), 102);

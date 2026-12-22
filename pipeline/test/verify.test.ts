@@ -114,6 +114,24 @@ describe('verify', () => {
     await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
     expect(seen.some((s) => s.includes('mesh-tiles'))).toBe(false);
   });
+  it('range-reads terrain.pmtiles once when the manifest names it', async () => {
+    const withTerrain = {
+      ...(JSON.parse(golden) as object),
+      terrain: `/data/${V}/terrain.pmtiles`
+    };
+    const { f, seen } = fakeFetch(undefined, JSON.stringify(withTerrain));
+    const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
+    expect(r).toEqual({ ok: true, failures: [] });
+    expect(seen.filter((s) => s === `GET /data/${V}/terrain.pmtiles`)).toHaveLength(1);
+  });
+  it('does not request terrain when the manifest lacks it', async () => {
+    const without = JSON.parse(golden) as Record<string, unknown>;
+    delete without.terrain;
+    const { f, seen } = fakeFetch(undefined, JSON.stringify(without));
+    const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
+    expect(r).toEqual({ ok: true, failures: [] });
+    expect(seen.some((s) => s.includes('terrain'))).toBe(false);
+  });
   it('does not request policy when the manifest lacks it', async () => {
     const without = JSON.parse(golden) as { scenarios: { fzp: Record<string, string> } };
     delete without.scenarios.fzp.policy;

@@ -26,6 +26,7 @@ import { fetchBasemap, fetchFonts } from '../sources/protomaps';
 import { SFBOS_EXEMPTIONS_ID, fetchSfbosExemptions } from '../sources/sfbos';
 import { DGS_CCCI_ID, fetchDgsCcci } from '../sources/dgs';
 import { CTCAC_PROJECTS_ID, fetchCtcacProjects } from '../sources/ctcac';
+import { USGS_ELEVATION_ID, fetchUsgsElevation } from '../sources/usgs-elevation';
 import { GTFS_ARCHIVE_IDS, GTFS_IDS, type GtfsLockId } from '../transit-config';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -49,6 +50,7 @@ export const FETCH_IDS = [
   CTCAC_PROJECTS_ID,
   LIDAR_ID,
   IMAGERY_ID,
+  USGS_ELEVATION_ID,
   ...GTFS_ARCHIVE_IDS
 ] as const;
 
@@ -60,10 +62,15 @@ export const GTFS_ARCHIVE_GROUP = 'gtfs-archive';
  * (`--only usgs-lidar-sf`, `--only sf-irg-2023`);
  * the parts come with `overture-buildings` (same release), so they are not listed twice. The
  * archived GTFS feeds are fixed past versions, fetched only when asked for
- * (`--only gtfs-archive`).
+ * (`--only gtfs-archive`), and so is the dated USGS elevation (`--only usgs-3dep-13`).
  */
 export const DEFAULT_FETCH_IDS: readonly string[] = FETCH_IDS.filter(
-  (i) => i !== LIDAR_ID && i !== IMAGERY_ID && i !== PARTS_ID && !GTFS_ARCHIVE_IDS.includes(i)
+  (i) =>
+    i !== LIDAR_ID &&
+    i !== IMAGERY_ID &&
+    i !== PARTS_ID &&
+    i !== USGS_ELEVATION_ID &&
+    !GTFS_ARCHIVE_IDS.includes(i)
 );
 
 export interface FetchOpts {
@@ -255,6 +262,8 @@ export async function fetchAll(opts: FetchOpts = {}): Promise<number> {
       entry = await fetchDgsCcci(rawDir, http);
     } else if (id === CTCAC_PROJECTS_ID) {
       entry = await fetchCtcacProjects(rawDir, http);
+    } else if (id === USGS_ELEVATION_ID) {
+      entry = await fetchUsgsElevation(http, rawDir, new Date().toISOString());
     } else entry = await fetchFonts(rawDir, http);
     console.log(
       `  ${id}: ${entry.files.length} file(s), ${entry.rowCount} rows, ${entry.upstreamVersion} (${((Date.now() - t0) / 1000).toFixed(1)}s)`
