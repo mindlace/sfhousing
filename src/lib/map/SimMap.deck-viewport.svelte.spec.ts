@@ -61,10 +61,10 @@ async function mountWith(atReady: (h: SimMapHandle, map: MapLibreMap) => void) {
   return { h, map, deckReadyAtReady };
 }
 
-/** Screen px of `lngLat` through deck's own (picking) viewport and through MapLibre. */
+/** Screen px of the ground at `lngLat` through deck's own (picking) viewport and through MapLibre. */
 function projections(map: MapLibreMap, lngLat: [number, number]) {
   const vp = deckOf(map).getViewports()[0];
-  const [x, y] = vp.project(lngLat);
+  const [x, y] = vp.project([...lngLat, map.queryTerrainElevation(lngLat) ?? 0]);
   const p = map.project(lngLat);
   return { deck: [x, y], map: [p.x, p.y] };
 }

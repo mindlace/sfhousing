@@ -10,6 +10,7 @@ import type { ViewPrefs } from '$lib/view/prefs';
 import type { chanceTable, typicalMonths } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
 import type { LimitOwner } from '$lib/sim/levers/source';
+import type { MapGround } from './ground/map-ground';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 
 export type Theme = 'light' | 'dark';
@@ -236,6 +237,8 @@ export interface GeneratedUpdate {
 export type ChunkStatus = 'loading' | 'ready' | 'error';
 
 export interface SimMapHandle {
+  /** The current map's ground: another object once a new manifest makes the map again. */
+  readonly ground: MapGround;
   applyGenerated(u: GeneratedUpdate): void;
   setChunkStatus(cellId: string, s: ChunkStatus): void;
   setPanEnabled(enabled: boolean): void; // brush-tool: false in paint mode

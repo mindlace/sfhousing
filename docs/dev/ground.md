@@ -1,6 +1,6 @@
 # The ground surface
 
-One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, elevation tiles for MapLibre, and `ground.bin`, the grid itself. No page reads either file yet: the map on the ground, step 2 of the topography work, will. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
+One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, elevation tiles for MapLibre, and `ground.bin`, the grid itself. The map draws its hills and their shading from the first (`buildStyle`); if either file fails, `SimMap` draws the flat map from then on, with one warning. No page reads `ground.bin` yet: the rest of step 2 of the topography work will. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
 
 The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 5231, 12658, so 4,608 by 4,608 samples, each about 3.8 m across. Heights are decimetres, NAVD88.
 

@@ -58,6 +58,7 @@
   import { loadTimelapse } from './timelapse-loader';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
+  import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
   import type { TimelineLookups } from './timelapse/types';
@@ -75,6 +76,8 @@
     CARS_SOURCE,
     CHUNK_LAYERS,
     CHUNK_SOURCE,
+    HILLSHADE_LAYER,
+    TERRAIN_SOURCES,
     TRANSIT_ACCESS_LAYER,
     TRANSIT_ACCESS_SOURCE,
     TRANSIT_STOP_LAYERS,
@@ -209,6 +212,9 @@
     paintDiff: Record<Theme, PaintSet[]> | null;
     runtime: LotRuntime | null; // the page's lot state, from the style's load
     mesh: MeshLotsLayer | null; // the existing buildings, drawn from `runtime`
+    ground: MapGroundOwner;
+    styleReady: boolean; // a style is in the map: false until it loads and while the context is lost
+    terrainTileLoaded: boolean; // the terrain archive has given heights
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
     pickRaf: number | null;
@@ -249,6 +255,9 @@
   }
 
   let live: Live | null = null;
+  const noGround = createMapGround(null);
+  /** The terrain file of a map whose ground failed: a map made again on it starts flat. */
+  let failedTerrain: string | null = null;
 
   // ---- handle state that outlives a remount -----------------------------------------------------
 
@@ -514,6 +523,9 @@
   }
 
   const handle: SimMapHandle = {
+    get ground() {
+      return live?.ground ?? noGround;
+    },
     applyGenerated,
     setChunkStatus,
     setPanEnabled,
@@ -541,7 +553,7 @@
   const mounted = $derived(manifest);
   $effect(() => {
     const m = mounted;
-    const l = newLive();
+    const l = newLive(m);
     untrack(() => {
       live = l;
       mapState = 'loading';
@@ -616,7 +628,8 @@
 
   // ---- lifecycle --------------------------------------------------------------------------------
 
-  function newLive(): Live {
+  function newLive(m: Manifest): Live {
+    const files = groundFiles(m);
     return {
       dead: false,
       loaded: false,
@@ -633,6 +646,9 @@
       paintDiff: null,
       runtime: null,
       mesh: null,
+      ground: createMapGround(files && files.terrain !== failedTerrain ? files : null),
+      styleReady: false,
+      terrainTileLoaded: false,
       timers: new Set(),
       loadTimer: null,
       pickRaf: null,
@@ -684,7 +700,8 @@
     // (verified by SimMap.svelte.spec.ts "ready", which fails on any map error).
     let style: ReturnType<typeof buildStyle>;
     try {
-      style = buildStyle(m, l.appliedTheme);
+      const flat = l.ground.state === 'flat';
+      style = buildStyle(flat ? { ...m, terrain: undefined } : m, l.appliedTheme);
     } catch (e) {
       return fail(l, e);
     }
@@ -719,7 +736,20 @@
       if (!l.mesh?.stats().pending) clearLoading(l);
       flushDeckGroups(l);
     });
-    map.on('sourcedata', () => flushDeckGroups(l));
+    map.on('sourcedata', (e) => {
+      if (isTerrainSource(e.sourceId) && e.tile?.dem) l.terrainTileLoaded = true;
+      flushDeckGroups(l);
+    });
+    l.ground.subscribe(() => {
+      if (l.ground.state !== 'flat') return;
+      failedTerrain = m.terrain ?? null;
+      flatten(l);
+    });
+    // Every load: a style restored after a context loss has the terrain it was saved with.
+    map.on('style.load', () => {
+      l.styleReady = true;
+      flatten(l);
+    });
     // The style's load, not the map's: `load` waits for the basemap's tiles, which would hold back
     // the first buildings request.
     map.once('style.load', () => addMesh(l, map, m));
@@ -734,6 +764,7 @@
       if (l.pointer) hoverSoon(l);
     });
     map.on('webglcontextlost', () => {
+      l.styleReady = false;
       if (!l.dead) mapState = 'context-lost';
     });
     map.on('webglcontextrestored', () => {
@@ -751,6 +782,20 @@
     );
     installCredit(l, map);
     observeFootprint(map);
+  }
+
+  // ---- the ground (docs/dev/ground.md) -----------------------------------------------------------
+
+  /** The one path to flat, on the ground's failure and again as each later style loads. */
+  function flatten(l: Live): void {
+    const map = l.map;
+    if (l.dead || !map || !l.styleReady || l.ground.state !== 'flat') return;
+    if (map.getTerrain()) map.setTerrain(null);
+    if (map.getLayer(HILLSHADE_LAYER)) map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', 'none');
+  }
+
+  function isTerrainSource(id: string | undefined): boolean {
+    return (TERRAIN_SOURCES as readonly (string | undefined)[]).includes(id);
   }
 
   // ---- the existing buildings (docs/dev/mesh-lots.md) -------------------------------------------
@@ -1475,6 +1520,11 @@
     const msg = err?.message ?? '';
     if (!l.loaded && /webgl/i.test(msg)) return unsupported(l);
     const sourceId = (e as { sourceId?: string }).sourceId;
+    if (isTerrainSource(sourceId)) {
+      if (l.ground.state === 'flat') return;
+      // Once a tile has given heights the archive is good: a tile that fails is only a warning.
+      if (!l.terrainTileLoaded) return l.ground.fail(`terrain failed: ${msg}`);
+    }
     if (sourceId) {
       if (!l.warned.has(sourceId)) {
         l.warned.add(sourceId);

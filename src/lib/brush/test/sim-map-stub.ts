@@ -1,5 +1,6 @@
 // Recording SimMapHandle for SimMapStub.svelte. Tests read `chunkStatus`, `halos` and
 // `barModes`; a test that reads them calls `resetStubHandle()` after each test.
+import { createMapGround } from '$lib/map/ground/map-ground';
 import type { BarMode, ChunkStatus, SimMapHandle, SimMapProps } from '$lib/map/types';
 
 export const chunkStatus = new Map<string, ChunkStatus>();
@@ -24,6 +25,7 @@ export const stubProps: { view: SimMapProps['view']; historyLots: SimMapProps['h
 };
 
 export const stubHandle: SimMapHandle = {
+  ground: createMapGround(null),
   applyGenerated: () => {},
   setChunkStatus: (cellId, s) => void chunkStatus.set(cellId, s),
   setPanEnabled: () => {},

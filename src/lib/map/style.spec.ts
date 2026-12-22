@@ -11,6 +11,7 @@ import {
   rewriteFont,
   firstSymbolLayerId,
   LC_ROADS_SOURCE_LAYER,
+  TERRAIN_SOURCES,
   TRANSIT_ACCESS_LAYER,
   TRANSIT_ACCESS_SOURCE,
   TRANSIT_STOP_LAYERS,
@@ -292,6 +293,66 @@ describe('the roads_lc clones (datasets built before the less-cars removal)', ()
     expect(d.dark.filter(([id]) => id === 'roads_highway__lc').map(([, p, v]) => [p, v])).toEqual(
       own
     );
+  });
+});
+
+describe('terrain and hillshade', () => {
+  const rest = { ...raw };
+  delete rest.terrain;
+  delete rest.ground;
+  const plain: Manifest = parseManifest(rest);
+  const withGround: Manifest = base;
+  const paintOf = (s: ReturnType<typeof buildStyle>, id: string) =>
+    (s.layers.find((l) => l.id === id) as { paint?: Record<string, unknown> }).paint;
+
+  it('draws terrain at true height, shaded under water and roads', () => {
+    const s = buildStyle(withGround, 'light');
+    const ids = s.layers.map((l) => l.id);
+    expect(s.terrain).toEqual({ source: 'terrain', exaggeration: 1 });
+    expect(TERRAIN_SOURCES).toEqual(['terrain', 'hillshade']);
+    // One archive, two sources: MapLibre warns when terrain and hillshade share one. The url's
+    // TileJSON carries the archive's bounds.
+    for (const id of TERRAIN_SOURCES)
+      expect(s.sources[id]).toEqual({
+        type: 'raster-dem',
+        url: 'pmtiles:///data/fixture-0/terrain.pmtiles',
+        encoding: 'terrarium',
+        tileSize: 256,
+        minzoom: 10,
+        maxzoom: 15
+      });
+    expect(ids.indexOf('hillshade')).toBe(ids.indexOf('water') - 1);
+    expect(s.layers.find((l) => l.id === 'hillshade')).toMatchObject({
+      type: 'hillshade',
+      source: 'hillshade'
+    });
+    // The buildings' light (mesh/look.ts lightUniform).
+    expect(paintOf(s, 'hillshade')).toEqual({
+      'hillshade-illumination-anchor': 'viewport',
+      'hillshade-illumination-direction': 210,
+      'hillshade-exaggeration': 0.35,
+      'hillshade-shadow-color': '#5b5648',
+      'hillshade-highlight-color': '#ffffff',
+      'hillshade-accent-color': '#8a8370'
+    });
+  });
+
+  it('changes nothing without both files', () => {
+    const flat = buildStyle(plain, 'light');
+    expect(buildStyle({ ...plain, terrain: '/data/v/t' }, 'light')).toEqual(flat);
+    expect(buildStyle({ ...plain, ground: '/data/v/g' }, 'light')).toEqual(flat);
+    expect('terrain' in flat).toBe(false);
+    for (const id of TERRAIN_SOURCES) expect(Object.keys(flat.sources)).not.toContain(id);
+    expect(flat.layers.map((l) => l.id)).not.toContain('hillshade');
+  });
+
+  it('recolours the shading with the theme', () => {
+    const shading = themePaintDiff(withGround).dark.filter(([id]) => id === 'hillshade');
+    expect(shading).toEqual([
+      ['hillshade', 'hillshade-shadow-color', '#000000'],
+      ['hillshade', 'hillshade-highlight-color', '#5a6270'],
+      ['hillshade', 'hillshade-accent-color', '#10141a']
+    ]);
   });
 });
 
