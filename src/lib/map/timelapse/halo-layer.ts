@@ -14,9 +14,10 @@ import {
 import { Geometry, Model } from '@luma.gl/engine';
 import type { ShaderModule } from '@luma.gl/shadertools';
 import { MARK_AREA_ZOOM, MARK_PX } from './constants';
-import type { HaloAttrs } from './halos';
+import { markZoom, type HaloAttrs } from './halos';
 import type { TimelineClock } from './types';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
+import { FLAT_VIEW, type GroundView } from '../ground/map-ground';
 import type { Theme } from '../types';
 
 type Rgb = [number, number, number];
@@ -24,6 +25,8 @@ type Rgb = [number, number, number];
 /** Uniforms of the `halo` module. Colours are 0–1 sRGB. */
 export type HaloModuleProps = {
   day: number;
+  /** 2 ** markZoom(0, gateShift): what the gate's scale is times project.scale. */
+  gateScale: number;
   policy: Rgb;
   land: Rgb;
 };
@@ -35,6 +38,7 @@ const glslFloat = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v)
 const uniformBlock = /* glsl */ `\
 layout(std140) uniform haloUniforms {
   float day;
+  float gateScale;
   vec3 policy;
   vec3 land;
 } halo;
@@ -46,6 +50,7 @@ const haloModule = {
   fs: uniformBlock,
   uniformTypes: {
     day: 'f32',
+    gateScale: 'f32',
     policy: 'vec3<f32>',
     land: 'vec3<f32>'
   }
@@ -66,17 +71,17 @@ out vec2 vPx;
 flat out float vAlpha;
 
 const float HL_MARK_PX = ${glslFloat(MARK_PX)};
-// 2^MARK_AREA_ZOOM: compared with project.scale, so the gate is exact at an integer zoom.
+// 2^MARK_AREA_ZOOM: compared with a scale, not a zoom, so the gate is exact at an integer zoom.
 const float HL_MARK_AREA_SCALE = ${glslFloat(2 ** MARK_AREA_ZOOM)};
 
-// The mark on day t at map scale 'scale' (2^zoom). Port of evalHalo.
+// The mark on day t at map scale 'scale' (2^markZoom). Port of evalHalo.
 bool hl_evalHalo(float day, float until, float areaFrom, float t, float scale) {
   return day <= t && t < until && (scale >= HL_MARK_AREA_SCALE || t >= areaFrom);
 }
 
 void main(void) {
   bool visible = hl_evalHalo(
-    instanceHalo.x, instanceHalo.y, instanceAreaFrom, halo.day, project.scale
+    instanceHalo.x, instanceHalo.y, instanceAreaFrom, halo.day, project.scale * halo.gateScale
   );
   // Half the diamond's diagonal, plus a pixel of margin.
   float halfPx = HL_MARK_PX / 2.0 + 1.0;
@@ -130,7 +135,7 @@ const srgb01 = (theme: Theme, name: TokenName): Rgb =>
     .map((v) => v / 255) as Rgb;
 
 /** The halo colours, 0-1 sRGB. */
-export type HaloColours = Omit<HaloModuleProps, 'day'>;
+export type HaloColours = Omit<HaloModuleProps, 'day' | 'gateScale'>;
 
 /** Per-theme colour uniforms, built once at module load. */
 export const HALO_COLOURS: Record<Theme, HaloColours> = {
@@ -149,13 +154,16 @@ type _HaloLayerProps = {
   data: HaloAttrs[];
   /** Shared clock, mutated in place by `setTime`; `draw` reads `day` and `theme`. */
   clock: TimelineClock;
+  /** The map's ground view, which the mesh layer writes in place each frame. */
+  view: GroundView;
 };
 
 export type HaloLayerProps = _HaloLayerProps & LayerProps;
 
 const defaultProps: DefaultProps<HaloLayerProps> = {
   // Identity compares: the same clock mutated in place is not a change.
-  clock: { type: 'object', value: null as unknown as TimelineClock }
+  clock: { type: 'object', value: null as unknown as TimelineClock },
+  view: { type: 'object', value: FLAT_VIEW }
 };
 
 /** Fixed props: one halo layer per map, never picked, drawn over everything without depth. */
@@ -189,7 +197,7 @@ export class HaloLayer extends Layer<_HaloLayerProps> {
         size: 3,
         type: 'float64',
         fp64: this.use64bitPositions(),
-        accessor: (h: HaloAttrs) => [h.anchor[0], h.anchor[1], 0]
+        accessor: (h: HaloAttrs) => h.anchor
       },
       instanceHalo: { size: 2, accessor: (h: HaloAttrs) => [h.day, h.until] },
       instanceAreaFrom: { size: 1, accessor: (h: HaloAttrs) => h.areaFrom }
@@ -208,12 +216,13 @@ export class HaloLayer extends Layer<_HaloLayerProps> {
   draw() {
     const { model } = this.state;
     if (!model) return;
-    const { clock } = this.props;
+    const { clock, view } = this.props;
     // luma copies the values, so one object per layer, mutated in place, serves every draw.
-    const u = (this.state.uniforms ??= { halo: { day: 0, ...HALO_COLOURS.light } });
+    const u = (this.state.uniforms ??= { halo: { day: 0, gateScale: 1, ...HALO_COLOURS.light } });
     const h = u.halo;
     const c = HALO_COLOURS[clock.theme];
     h.day = clock.day;
+    h.gateScale = 2 ** markZoom(0, view.gateShift);
     h.policy = c.policy;
     h.land = c.land;
     model.shaderInputs.setProps(u);

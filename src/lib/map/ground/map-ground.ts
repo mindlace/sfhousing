@@ -23,6 +23,9 @@ export interface GroundView {
   gateShift: number;
 }
 
+/** A flat map's: nothing is drawn nearer, no zoom is held. */
+export const FLAT_VIEW: Readonly<GroundView> = { nearerShare: 0, gateShift: 0 };
+
 export interface MapGround {
   readonly state: 'flat' | 'loading' | 'ready';
   /** Non-null only when 'ready'. */

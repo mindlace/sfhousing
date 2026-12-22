@@ -22,7 +22,7 @@ import { LookMarkLayer } from './look-mark-layer';
 import type { LookGeometry, LookPaths, LookPoints } from './lot-looks';
 import type { TimelineClock } from './types';
 import { GroundHugExtension } from './ground-hug-extension';
-import type { GroundView } from '../ground/map-ground';
+import { FLAT_VIEW, type GroundView } from '../ground/map-ground';
 import { WindowExtension } from './window-extension';
 import { TAG_PAD_X_PX, TAG_PAD_Y_PX, TAG_PILL_H_PX, TAG_STEM_PX, TAG_TEXT_PX } from './constants';
 import { LABEL_FONT_FAMILY, LABEL_FONT_WEIGHT } from '../height/labels';
@@ -56,9 +56,6 @@ type _LotLooksLayerProps = {
 };
 
 export type LotLooksLayerProps = _LotLooksLayerProps & CompositeLayerProps;
-
-/** A flat map's: nothing is drawn nearer. */
-const FLAT_VIEW: GroundView = { nearerShare: 0, gateShift: 0 };
 
 const defaultProps: DefaultProps<LotLooksLayerProps> = {
   geometry: { type: 'object', value: null as unknown as LookGeometry },

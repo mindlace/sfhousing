@@ -58,6 +58,7 @@
   import { loadTimelapse } from './timelapse-loader';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
+  import { debugViewOf } from './timelapse/debug-view';
   import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
@@ -1152,34 +1153,8 @@
         ground: l.ground,
         buildings: () => l.runtime?.simBuildings ?? null,
         repaint: () => map.triggerRepaint(),
-        // The debug snapshot's camera: deck's projection of the map's, read on demand only.
-        debugView: () => {
-          const el = map.getCanvas();
-          const c = map.getCenter();
-          const vp = new WebMercatorViewport({
-            width: el.clientWidth,
-            height: el.clientHeight,
-            longitude: c.lng,
-            latitude: c.lat,
-            zoom: map.getZoom(),
-            pitch: map.getPitch(),
-            bearing: map.getBearing()
-          });
-          const m = vp.viewProjectionMatrix;
-          return {
-            zoom: map.getZoom(),
-            centre: [c.lng, c.lat],
-            clip: (lng, lat, alt = 0) => {
-              const [x, y, z] = vp.projectPosition([lng, lat, alt]);
-              // Column-major: clip = M · [x, y, z, 1].
-              return [
-                m[0] * x + m[4] * y + m[8] * z + m[12],
-                m[1] * x + m[5] * y + m[9] * z + m[13],
-                m[3] * x + m[7] * y + m[11] * z + m[15]
-              ];
-            }
-          };
-        }
+        // The debug snapshot's camera, read on demand only.
+        debugView: () => debugViewOf(map, WebMercatorViewport)
       },
       l.appliedTheme,
       firstSymbolLayerId(map.getStyle())

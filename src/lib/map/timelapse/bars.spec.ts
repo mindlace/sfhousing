@@ -141,6 +141,33 @@ describe('buildBars', () => {
     // The downsized revision's bar sits lower.
     expect(barsOf('d')[1].anchor[2]).toBeLessThan(barsOf('d')[0].anchor[2]);
   });
+  it('hangs a bar over the roof of the building it belongs to', () => {
+    // two buildings of one slot, tops 12 and 30 on bases 100 and 90
+    const cell = structuredClone(cellOf('a'));
+    const s = cell.slotProjectIds.indexOf(SLOT.a.projectId);
+    const parts = [...cell.partSlot.keys()].filter((k) => cell.partSlot[k] === s);
+    expect(parts.length).toBeGreaterThan(1);
+    const base = new Float32Array(2 * cell.partCount);
+    parts.forEach((k, i) => {
+      cell.partTopM[k] = [12, 30][i % 2];
+      base.set([[100, 90][i % 2], 80], 2 * k);
+    });
+    const stood = barsOf(
+      'a',
+      buildBars([cell], L, () => base)
+    )[0];
+    expect(stood.anchor[2]).toBeCloseTo(120 + BAR_TOP_GAP_M, 5);
+    // the higher top wins over the lower building when it stands higher
+    parts.forEach((k, i) => (base[2 * k] = [115, 90][i % 2]));
+    expect(
+      barsOf(
+        'a',
+        buildBars([cell], L, () => base)
+      )[0].anchor[2]
+    ).toBeCloseTo(127 + BAR_TOP_GAP_M, 5);
+    // a flat map: today's bars
+    expect(buildBars(timelineSmall.cells, L, () => null)).toEqual(BARS);
+  });
   it('takes units from the final revision and validates each cell', () => {
     const cell = cellOf('d');
     const s = cell.slotProjectIds.indexOf(SLOT.d.projectId);
@@ -491,6 +518,11 @@ describe('bar modes', () => {
     // Behind the camera: never shown.
     expect(barZoomAt(13, 100, 0, 'far')).toBe(-Infinity);
     expect(barZoomAt(13, 100, -5, 'far')).toBe(-Infinity);
+  });
+  it('barZoomAt: a held zoom shifts street and leaves far as it is', () => {
+    expect(barZoomAt(14.98, 100, 50, 'street', 0.02)).toBeCloseTo(15, 9);
+    expect(barZoomAt(14.98, 100, 50, 'far', 0.02)).toBe(barZoomAt(14.98, 100, 50, 'far'));
+    expect(barZoomAt(14.98, 100, 50, 'street', 0)).toBe(14.98);
   });
   it('buildBars sets policy from slotFlags', () => {
     for (const b of BARS) expect(b.policy).toBe(false); // the fixture has no slotFlags

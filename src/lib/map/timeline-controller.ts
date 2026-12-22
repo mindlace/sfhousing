@@ -31,6 +31,7 @@ import type { HaloLayer } from './timelapse/halo-layer';
 import type { LotLooksLayer } from './timelapse/lot-looks-layer';
 import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
 import type { MapGround } from './ground/map-ground';
+import type { StandsOf } from './ground/stand';
 import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
 import { fitsStandStep, type SimBuildings, type TimelinePartLookup } from './mesh/sim-buildings';
@@ -43,7 +44,9 @@ export interface DebugView {
   zoom: number;
   /** The view's centre on the ground. */
   centre: [lng: number, lat: number];
-  /** A point's clip-space [x, y, w] in the map's camera, `alt` metres up (0: the ground). */
+  /** The ground there, metres: the camera is raised by it. */
+  centreM: number;
+  /** A point's clip-space [x, y, w] in the map's camera, `alt` metres above sea level. */
   clip(lng: number, lat: number, alt?: number): Clip;
 }
 
@@ -144,11 +147,12 @@ export class TimelineController {
   private readonly clock: TimelineClock;
   /** The SimBuildings the clock was handed to (`sim()`). */
   private bound: SimBuildings | null = null;
+  private unsubscribeSent: (() => void) | undefined;
   private lookups: TimelineLookups | null = null;
   private chance: ChanceTexture | null = null;
   private bars: BarAttrs[] = [];
   private barsLayer: Layer | null = null;
-  /** Cells changed since the bars were last built. */
+  /** Cells changed since the bars were last built, or their ground did. */
   private barsDirty = false;
   /** `setBarMode`: how the bars declutter and draw ('street', the default, is today's). */
   private barMode: BarMode = 'street';
@@ -163,7 +167,10 @@ export class TimelineController {
   private haloFrom: Day | null = null;
   private halos: HaloAttrs[] = [];
   private halosLayer: Layer | null = null;
-  /** Cells installed or removed since the halos were last built (new lookups do not count). */
+  /**
+   * Cells installed or removed since the halos were last built, or their ground changed (new
+   * lookups do not count).
+   */
   private halosDirty = false;
   /** `setLotLooks`: the records, or null (the default: no layer). */
   private looks: LotLooks | null = null;
@@ -198,20 +205,43 @@ export class TimelineController {
     this.sim();
     // A frame of its own: what else the ground settles reads it in this one.
     this.unsubscribeGround = deps.ground?.subscribe(() => {
-      if (!this.looks || this.destroyed) return;
-      this.looksDue = true;
+      if (this.destroyed) return;
+      if (this.looks) this.looksDue = true;
+      if (deps.ground!.state === 'flat' && this.lastRevision >= 0) {
+        this.cancelBars();
+        this.barsDirty = this.halosDirty = true;
+      }
+      this.standBars();
       this.schedule();
     });
   }
 
   /**
-   * Queued steps, looks not yet built and SimBuildings' ops not yet swapped (the snapshot's
-   * `pending`, O(1)).
+   * Whether bars and halos can be built: the map is flat, or every cell has gone out on the ground,
+   * so SimBuildings holds each one's stands and building reads no ground.
+   */
+  private get stood(): boolean {
+    const { ground } = this.deps;
+    if (!ground || ground.state === 'flat') return true;
+    return ground.state === 'ready' && this.sim()?.waiting === false;
+  }
+
+  /** Bars and halos that waited to stand, in a frame of their own. */
+  private standBars(): void {
+    if (this.destroyed || !(this.barsDirty || this.halosDirty) || !this.stood) return;
+    if (this.drained()) this.queue.push({});
+    this.schedule();
+  }
+
+  /**
+   * Queued steps, looks, bars and halos not yet built and SimBuildings' ops not yet swapped (the
+   * snapshot's `pending`, O(1)).
    */
   get pending(): number {
     const waits = this.looksDue || this.deps.ground?.state === 'loading';
     const looks = this.looks && waits ? 1 : 0;
-    return this.queue.length + looks + (this.sim()?.pending ?? 0);
+    const bars = (this.barsDirty || this.halosDirty) && !this.stood ? 1 : 0;
+    return this.queue.length + looks + bars + (this.sim()?.pending ?? 0);
   }
 
   /** Parcels whose existing building is hidden on the clock's day: the lot days (O(windows)). */
@@ -225,6 +255,8 @@ export class TimelineController {
     if (b && b !== this.bound) {
       b.setClock(this.clock);
       this.bound = b;
+      this.unsubscribeSent?.();
+      this.unsubscribeSent = b.onSent(() => this.standBars());
       // Looks sent before this SimBuildings existed (or to an earlier one).
       if (this.looks) b.setLotLooks(this.looks);
     }
@@ -475,11 +507,12 @@ export class TimelineController {
       for (const s of drawn) if (p.slotFlags[s] !== 0) flagged++;
     }
     const view = this.deps.debugView?.() ?? null;
+    const gateShift = this.deps.ground?.view.gateShift ?? 0;
     const zoom = view ? view.zoom : Infinity;
     const shown = this.halosLayer ? this.halos : [];
     let marksShown = 0;
-    for (const h of shown) if (evalHalo(h, this.clock.day, zoom)) marksShown++;
-    const barsShown = this.barsShown(view);
+    for (const h of shown) if (evalHalo(h, this.clock.day, zoom, gateShift)) marksShown++;
+    const barsShown = this.barsShown(view, gateShift);
     const looks = this.looks?.kind.length ?? 0;
     return {
       revision: this.lastRevision,
@@ -513,15 +546,15 @@ export class TimelineController {
   private looksShown(view: DebugView | null): number {
     const l = this.looks;
     if (!l || !this.lookGeometry) return 0;
-    const { gate } = this.lookGeometry;
+    const { gate, gateGroundM } = this.lookGeometry;
     const t = this.clock.day;
-    const focalW = view ? view.clip(view.centre[0], view.centre[1])[2] : 1;
+    const focalW = view ? view.clip(...view.centre, view.centreM)[2] : 1;
     let n = 0;
     for (let i = 0; i < l.kind.length; i++) {
       if (!lookShown(l.from[i], l.to[i], t)) continue;
       let zoom = Infinity;
       if (view) {
-        const [x, y, w] = view.clip(gate[4 * i], gate[4 * i + 1]);
+        const [x, y, w] = view.clip(gate[4 * i], gate[4 * i + 1], gateGroundM[i]);
         if (!(w > 0 && Math.abs(x) <= w && Math.abs(y) <= w)) continue;
         zoom = barZoomAt(view.zoom, focalW, w, 'far');
       }
@@ -535,11 +568,11 @@ export class TimelineController {
    * Bars `evalBar` shows on the clock's day at the zoom at each anchor, anchors in the view (the
    * raised anchor the shader projects; the bar's px offset above it is ignored). Debug only.
    */
-  private barsShown(view: DebugView | null): number {
+  private barsShown(view: DebugView | null, gateShift: number): number {
     const l = this.lookups;
     if (!this.barsLayer || !l) return 0;
     const mode = this.barMode;
-    const focalW = view ? view.clip(view.centre[0], view.centre[1])[2] : 1;
+    const focalW = view ? view.clip(...view.centre, view.centreM)[2] : 1;
     let n = 0;
     for (const b of this.bars) {
       let zoom = Infinity;
@@ -547,7 +580,7 @@ export class TimelineController {
         // At the bar's raised anchor, as the shader projects it.
         const [x, y, w] = view.clip(b.anchor[0], b.anchor[1], b.anchor[2]);
         if (!(w > 0 && Math.abs(x) <= w && Math.abs(y) <= w)) continue;
-        zoom = barZoomAt(view.zoom, focalW, w, mode);
+        zoom = barZoomAt(view.zoom, focalW, w, mode, gateShift);
       }
       if (evalBar(b, l, this.clock.day, zoom, mode).visible) n++;
     }
@@ -557,6 +590,7 @@ export class TimelineController {
   destroy(): void {
     this.destroyed = true;
     this.unsubscribeGround?.();
+    this.unsubscribeSent?.();
     this.cancelFrame();
     if (this.pulseHandle !== null) this.deps.cancelRaf(this.pulseHandle);
     this.pulseHandle = null;
@@ -768,7 +802,8 @@ export class TimelineController {
   /**
    * Street: builds, declutters and lays out the bars now. Far: builds the bars now and queues
    * the declutter (`bars` slices: its setup, then FAR_UNITS_PER_SLICE units a slice); the bar
-   * layer on the map stays until the last step swaps the new one in.
+   * layer on the map stays until the last step swaps the new one in. While the cells wait for the
+   * ground the bars wait too, dirty (`standBars`).
    */
   private rebuildBars(): void {
     this.barsDirty = false;
@@ -779,8 +814,12 @@ export class TimelineController {
       this.barsLayer = null;
       return;
     }
-    const sorted = [...this.cells].sort(byKey).map(([, c]) => c);
-    const bars = buildBars(sorted, l);
+    if (!this.stood) {
+      this.barsDirty = true;
+      return;
+    }
+    const { cells, stands } = this.standing();
+    const bars = buildBars(cells, l, stands);
     if (this.barMode === 'far') {
       const job: BarJob = { bars, job: null };
       this.barJob = job;
@@ -798,6 +837,7 @@ export class TimelineController {
       chance: this.chance,
       clock: this.clock,
       far: this.barMode === 'far',
+      ...(this.deps.ground ? { view: this.deps.ground.view } : {}),
       ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
     } as ConstructorParameters<TimelineDeps['StageBarLayer']>[0]) as unknown as Layer;
   }
@@ -841,7 +881,27 @@ export class TimelineController {
     return this.queue.every((s) => s.bars);
   }
 
-  /** Halo records from the installed cells, in cellId order; no lookups needed. */
+  /**
+   * The installed cells in cellId order and their stands, held by SimBuildings since each went out
+   * (`stood`). A cell that cannot stand is left out: SimBuildings, which has warned, draws none of it.
+   */
+  private standing(): { cells: TimedPackedCell[]; stands: StandsOf } {
+    const sim = this.sim();
+    const held = new Map<TimedPackedCell, Float32Array | null>();
+    for (const [, cell] of [...this.cells].sort(byKey)) {
+      try {
+        held.set(cell, sim?.standsOf(cell) ?? null);
+      } catch {
+        continue;
+      }
+    }
+    return { cells: [...held.keys()], stands: (cell) => held.get(cell) ?? null };
+  }
+
+  /**
+   * Halo records from the installed cells, in cellId order; no lookups needed. They wait for the
+   * ground as the bars do.
+   */
   private rebuildHalos(): void {
     this.halosDirty = false;
     const from = this.haloFrom;
@@ -850,12 +910,17 @@ export class TimelineController {
       this.halosLayer = null;
       return;
     }
-    const sorted = [...this.cells].sort(byKey).map(([, c]) => c);
-    const halos = buildHalos(sorted, from);
+    if (!this.stood) {
+      this.halosDirty = true;
+      return;
+    }
+    const { cells, stands } = this.standing();
+    const halos = buildHalos(cells, from, stands);
     this.halos = halos;
     this.halosLayer = new this.deps.HaloLayer({
       data: halos,
       clock: this.clock,
+      ...(this.deps.ground ? { view: this.deps.ground.view } : {}),
       ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
     } as ConstructorParameters<TimelineDeps['HaloLayer']>[0]) as unknown as Layer;
   }

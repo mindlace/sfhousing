@@ -35,6 +35,7 @@ import {
 import type { ChanceTexture } from './lookups';
 import type { BarAttrs, TimelineClock } from './types';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
+import { FLAT_VIEW, type GroundView } from '../ground/map-ground';
 import type { Theme } from '../types';
 import { MONTH_DAYS } from '$lib/timelapse/time';
 
@@ -48,6 +49,8 @@ export type StageBarModuleProps = {
   day: number;
   /** 1 in far mode (the `far` prop), else 0. */
   far: number;
+  /** `GroundView.gateShift`: street mode's. */
+  gateShift: number;
   track: Rgb;
   edge: Rgb;
   dead: Rgb;
@@ -66,6 +69,7 @@ const uniformBlock = /* glsl */ `\
 layout(std140) uniform stageBarUniforms {
   float day;
   float far;
+  float gateShift;
   vec3 track;
   vec3 edge;
   vec3 dead;
@@ -83,6 +87,7 @@ const stageBarModule = {
   uniformTypes: {
     day: 'f32',
     far: 'f32',
+    gateShift: 'f32',
     track: 'vec3<f32>',
     edge: 'vec3<f32>',
     dead: 'vec3<f32>',
@@ -276,22 +281,22 @@ vec2 sb_barSize(float zoom, bool far) {
   return vec2(mix(SB_BAR_W_PX.x, SB_BAR_W_PX.y, g), mix(SB_BAR_H_PX.x, SB_BAR_H_PX.y, g));
 }
 
-// barZoomAt: street, the map's zoom; far, the zoom at the anchor (focal depth over its clip w),
-// never shown at or behind the camera.
+// barZoomAt: street, the map's zoom, held through a drag; far, the zoom at the anchor (focal depth
+// over its clip w), never shown at or behind the camera.
 float sb_barZoomAt(float zoom, float w, bool far) {
-  if (!far) return zoom;
+  if (!far) return zoom + stageBar.gateShift;
   return w > 0.0 ? zoom + log2(project.focalDistance / w) : -1.0e9;
 }
 
 void main(void) {
   bool far = stageBar.far > 0.5;
-  // project.scale is 2^zoom (§4.0).
-  float zoom = log2(project.scale);
   vec4 anchorCommon;
   vec4 anchor = project_position_to_clipspace(
     instanceAnchor, instanceAnchor64Low, vec3(0.0), anchorCommon
   );
   geometry.position = anchorCommon;
+  // project.scale is 2^zoom (§4.0).
+  float zoom = sb_barZoomAt(log2(project.scale), anchor.w, far);
   SbBarAttrs a = SbBarAttrs(
     instanceTimes.x,
     instanceTimes.y,
@@ -313,7 +318,7 @@ void main(void) {
     ),
     instanceMeta.z
   );
-  SbBarEval e = sb_evalBar(a, stageBar.day, sb_barZoomAt(zoom, anchor.w, far), far);
+  SbBarEval e = sb_evalBar(a, stageBar.day, zoom, far);
 
   vec2 size = sb_barSize(zoom, far);
   // Bottom edge SB_BAR_OFFSET_PX above the anchor, centred on it. project_pixel_size_to_clipspace
@@ -369,7 +374,10 @@ const srgb01 = (theme: Theme, name: TokenName): Rgb =>
     .map((v) => v / 255) as Rgb;
 
 /** Per-theme colour uniforms (§4.6), built once at module load. */
-const COLOURS: Record<Theme, Omit<StageBarModuleProps, 'day' | 'far' | 'chanceTexture'>> = {
+const COLOURS: Record<
+  Theme,
+  Omit<StageBarModuleProps, 'day' | 'far' | 'gateShift' | 'chanceTexture'>
+> = {
   light: colours('light'),
   dark: colours('dark')
 };
@@ -402,6 +410,8 @@ type _StageBarLayerProps = {
    * and BAR_FAR_PX at every zoom. false (the default): street, today's bars.
    */
   far: boolean;
+  /** The map's ground view, which the mesh layer writes in place each frame. */
+  view: GroundView;
 };
 
 export type StageBarLayerProps = _StageBarLayerProps & LayerProps;
@@ -410,7 +420,8 @@ const defaultProps: DefaultProps<StageBarLayerProps> = {
   // Identity compares: a new object is a change, the same object mutated in place is not.
   chance: { type: 'object', value: null as unknown as ChanceTexture },
   clock: { type: 'object', value: null as unknown as TimelineClock },
-  far: false
+  far: false,
+  view: { type: 'object', value: FLAT_VIEW }
 };
 
 /**
@@ -486,14 +497,17 @@ export class StageBarLayer extends Layer<_StageBarLayerProps> {
   draw() {
     const { model, chanceTexture } = this.state;
     if (!model || !chanceTexture) return;
-    const { clock } = this.props;
+    const { clock, view } = this.props;
     // luma copies the values (`ShaderInputs.setProps` merges them into its own uniforms), so one
     // object per layer, mutated in place, serves every draw.
-    const u = (this.state.uniforms ??= { stageBar: { day: 0, far: 0, ...COLOURS.light } });
+    const u = (this.state.uniforms ??= {
+      stageBar: { day: 0, far: 0, gateShift: 0, ...COLOURS.light }
+    });
     const sb = u.stageBar;
     const c = COLOURS[clock.theme];
     sb.day = clock.day;
     sb.far = this.props.far ? 1 : 0;
+    sb.gateShift = view.gateShift;
     sb.track = c.track;
     sb.edge = c.edge;
     sb.dead = c.dead;

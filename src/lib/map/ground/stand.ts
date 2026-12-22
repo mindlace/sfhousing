@@ -12,7 +12,7 @@ import {
 import { pointInRings } from '$lib/sim/world/runner/lot-at';
 import type { ModelMesh, ModelPlacement } from '../mesh/lot-control';
 import { FOOTPRINT_M } from '../pack-timed';
-import type { PackedCell } from '../types';
+import type { PackedCell, TimedPackedCell } from '../types';
 
 /** Walls run this far below the lowest ground under the building. */
 export const WALL_FOOT_M = 10;
@@ -36,6 +36,9 @@ export type StandInput = Pick<
   /** Per part: its stored ground and the lowest point of it; NaN for none. */
   partGroundM?: Float32Array;
 };
+
+/** A cell's stands, two floats a part (`standsOf`), or null: it stands at 0, on a flat map. */
+export type StandsOf = (c: TimedPackedCell) => Float32Array | null;
 
 /** A part of some height: its ring in degrees and in metres, and the metres' box. */
 interface Solid {

@@ -8,6 +8,7 @@ import { evalHalo, type HaloAttrs } from './halos';
 import { MARK_AREA_ZOOM, MARK_PX } from './constants';
 import type { TimelineClock } from './types';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
+import type { GroundView } from '../ground/map-ground';
 import type { Theme } from '../types';
 import { OPEN_DAY, type Day } from '$lib/timelapse/time';
 
@@ -29,7 +30,7 @@ const tok = (theme: Theme, name: TokenName): Rgb =>
 
 const MARK: HaloAttrs = {
   projectId: 'gpu',
-  anchor: CENTRE,
+  anchor: [...CENTRE, 0],
   day: D - 100,
   until: OPEN_DAY,
   areaFrom: OPEN_DAY // never its square's one diamond
@@ -52,8 +53,8 @@ describe('HaloLayer on the GPU', () => {
   const errors: Error[] = [];
   const clock: TimelineClock = { day: D, theme: 'light', pulse: null };
 
-  function halos(data: HaloAttrs[]): HaloLayer {
-    return new HaloLayer({ data, clock });
+  function halos(data: HaloAttrs[], view?: GroundView): HaloLayer {
+    return new HaloLayer({ data, clock, ...(view ? { view } : {}) });
   }
 
   function linkStatuses(): string[] {
@@ -236,6 +237,55 @@ describe('HaloLayer on the GPU', () => {
       expect(got).toEqual(want);
     } finally {
       zoomTo(VIEW_STATE.zoom);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  it('does not blink at zoom 14 while a drag drifts the zoom', async () => {
+    const policy = tok('light', 'tl-halo-policy');
+    const view: GroundView = { nearerShare: 0, gateShift: 0 };
+    await show([halos([MARK], view)]);
+    const got: string[] = [];
+    const want: string[] = [];
+    try {
+      for (const [zoom, held] of [
+        [14, 14],
+        [13.98, 14],
+        [13.9, 14],
+        [13.77, 14],
+        [14.1, 14],
+        [13.98, 13.98],
+        [14.02, 13.99]
+      ]) {
+        view.gateShift = held - zoom;
+        deck.setProps({ viewState: { ...VIEW_STATE, zoom } });
+        render(D);
+        const e = evalHalo(MARK, D, zoom, view.gateShift);
+        expect(e).toBe(held >= MARK_AREA_ZOOM);
+        got.push(check(`${zoom} held at ${held}`, at(0.5), e ? policy : BG, TOL));
+        want.push(`${zoom} held at ${held}: ok`);
+      }
+    } finally {
+      deck.setProps({ viewState: VIEW_STATE });
+    }
+    expect(got).toEqual(want);
+    expect(errors).toEqual([]);
+  });
+
+  it('stands at its anchor’s height', async () => {
+    const pitched = { ...VIEW_STATE, zoom: 16, pitch: 60 };
+    const raised: HaloAttrs = { ...MARK, anchor: [...CENTRE, 12] };
+    try {
+      deck.setProps({ viewState: pitched });
+      await show([halos([raised])]);
+      render(D);
+      const [x, y] = deck.getViewports()[0].project(raised.anchor);
+      const [x0, y0, x1, y1] = drawnBox()!;
+      expect(Math.abs((x0 + x1 + 1) / 2 - x)).toBeLessThanOrEqual(1);
+      expect(Math.abs((y0 + y1 + 1) / 2 - y)).toBeLessThanOrEqual(1);
+      expect(anchor()[1] - y).toBeGreaterThan(5);
+    } finally {
+      deck.setProps({ viewState: VIEW_STATE });
     }
     expect(errors).toEqual([]);
   });

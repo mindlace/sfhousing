@@ -7,6 +7,7 @@ import { SolidPolygonLayer } from '@deck.gl/layers';
 import { StageBarLayer } from './stage-bar-layer';
 import { barColor, barSizePx, barZoomAt, evalBar } from './bars';
 import { declutter } from './declutter';
+import { HaloLayer } from './halo-layer';
 import {
   BAR_FAR_MIN_ZOOM,
   BAR_MIN_ZOOM,
@@ -21,6 +22,7 @@ import { chanceRow, packChanceTexture, type ChanceTexture } from './lookups';
 import type { BarAttrs, BarEval, TimelineClock, TimelineLookups } from './types';
 import { CHANCE_LEN, timelineLookups } from '../fixtures/timeline-lookups';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
+import type { GroundView } from '../ground/map-ground';
 import type { BarMode, Theme } from '../types';
 import { localFrame } from '$lib/generator/geo';
 import { DYING_DAYS, MONTH_DAYS, OPEN_DAY, monthsIn, type Day } from '$lib/timelapse/time';
@@ -171,8 +173,19 @@ describe('StageBarLayer on the GPU', () => {
   const errors: Error[] = [];
   const clock: TimelineClock = { day: E1, theme: 'light', pulse: null };
 
-  function bars(data: BarAttrs[], chance: ChanceTexture = TEX, far?: boolean): StageBarLayer {
-    return new StageBarLayer({ data, chance, clock, ...(far === undefined ? {} : { far }) });
+  function bars(
+    data: BarAttrs[],
+    chance: ChanceTexture = TEX,
+    far?: boolean,
+    view?: GroundView
+  ): StageBarLayer {
+    return new StageBarLayer({
+      data,
+      chance,
+      clock,
+      ...(far === undefined ? {} : { far }),
+      ...(view ? { view } : {})
+    });
   }
 
   /** Each layer model's pipeline link status (luma WEBGLRenderPipeline). */
@@ -519,6 +532,42 @@ describe('StageBarLayer on the GPU', () => {
     expect(errors).toEqual([]);
   });
 
+  it('does not blink at zoom 15 while a drag drifts the zoom', async () => {
+    const view: GroundView = { nearerShare: 0, gateShift: 0 };
+    await show([bars([P], TEX, false, view)]);
+    const day = E1 + 10;
+    /** The bar's size and its fill, as drawn at `zoom` with the zoom held at `held`. */
+    const drawn = (zoom: number, held: number) => {
+      view.gateShift = held - zoom;
+      render(day, zoom);
+      const box = drawnBox();
+      if (!box) return null;
+      return {
+        w: box[2] - box[0] + 1,
+        h: box[3] - box[1] + 1,
+        fill: readAt(box[0] + 4, box[1] + 3)
+      };
+    };
+    const steady = drawn(15, 15)!;
+    expect([steady.w, steady.h]).toEqual([32, 6]);
+    expect(check('fill', steady.fill, fillRgb(evalBar(P, LQ, day, 15), 'light'))).toBe('fill: ok');
+    // no thinner and no fainter: 14.98 is a drag over a hill, 14.76 the most a drift is held
+    for (const zoom of [14.98, 14.76, 15.2])
+      expect(drawn(zoom, 15), `zoom ${zoom} held at 15`).toEqual(steady);
+    // a zoom that has really changed fades it
+    expect(drawn(14.76, 14.76)).not.toEqual(steady);
+    expect(drawn(14.4, 14.4)).toBeNull();
+    // larger bars hold their size too
+    expect(drawn(16.8, 17)).toMatchObject({ w: 48, h: 8 });
+
+    // far: the zoom at the bar's own distance is steady without the shift
+    await show([bars([{ ...P, minZoom: BAR_FAR_MIN_ZOOM }], TEX, true, view)]);
+    expect(drawn(11.4, 11.4)).toBeNull();
+    expect(drawn(11.4, 12)).toBeNull();
+    expect(drawn(12, 11.4)).toEqual(drawn(12, 12));
+    expect(errors).toEqual([]);
+  });
+
   it('far: a held-back bar draws from the day its winner ends, as its pieces say', async () => {
     // 100 m east of the anchor (about 6.6 px at zoom 13): within a far bar's spacing at zoom 13.
     const east: [number, number, number] = [
@@ -787,6 +836,54 @@ describe('StageBarLayer on the GPU', () => {
       'over a 10 m roof: ok',
       'ground drawn later: ok'
     ]);
+    expect(errors).toEqual([]);
+  });
+
+  it('hides a bar behind a hill and not a halo', async () => {
+    // the camera looks north from 156 m south and 90 m up; the hill rises 60 m, 40 to 60 m south
+    const hill = new SolidPolygonLayer({
+      id: 'hill',
+      data: [
+        {
+          polygon: [
+            [-150, -60, 0],
+            [-150, -40, 60],
+            [150, -40, 60],
+            [150, -60, 0]
+          ].map(([x, y, z]) => [...FRAME.to(x, y), z])
+        }
+      ],
+      _full3d: true,
+      material: { unlit: true } as Material,
+      getPolygon: (d: { polygon: number[][] }) => d.polygon as [number, number, number][],
+      getFillColor: [...BLOCK_RGB, 255]
+    });
+    const halo = new HaloLayer({
+      data: [{ projectId: 'h', anchor: ANCHOR, day: B, until: OPEN_DAY, areaFrom: B }],
+      clock
+    });
+    const day = E1 + 10;
+    const pixels = () => {
+      render(day, 15, 'light', 60);
+      const r = barRect(15);
+      const [x, y] = deck.getViewports()[0].project(ANCHOR);
+      return { bar: readAt(r.left + 4, r.top + r.h / 2), halo: readAt(x + 0.5, y) };
+    };
+    const fill = fillRgb(evalBar(P, LQ, day, 15), 'light');
+    const policy = tok('light', 'tl-halo-policy');
+    await show([bars([P]), halo]);
+    const open = pixels();
+    expect([check('bar', open.bar, fill), check('halo', open.halo, policy)]).toEqual([
+      'bar: ok',
+      'halo: ok'
+    ]);
+    await show([hill, bars([P]), halo.clone({})]);
+    const behind = pixels();
+    expect([check('bar', behind.bar, BLOCK_RGB), check('halo', behind.halo, policy)]).toEqual([
+      'bar: ok',
+      'halo: ok'
+    ]);
+    render(day);
     expect(errors).toEqual([]);
   });
 

@@ -8,7 +8,7 @@ import genJson from '../fixtures/generated-small.json';
 import parcelsJson from '../fixtures/parcels-small.json';
 import { timelineSmall, SLOT } from '../fixtures/timeline-small';
 import { timelineLookups } from '../fixtures/timeline-lookups';
-import { createMapGround, type MapGround } from '../ground/map-ground';
+import { createMapGround, type MapGround, type MapGroundOwner } from '../ground/map-ground';
 import { standOfModel, standsOf } from '../ground/stand';
 import { concatPacks, packCell } from '../pack';
 import { hillGrid } from '../test/hill-grid';
@@ -1492,6 +1492,38 @@ describe('SimBuildings on the ground', () => {
     ground.fail('terrain failed');
     expect(sim.standsOf(cell)).toBeNull();
     expect(setup().sim.standsOf(cell)).toBeNull();
+  });
+
+  it('tells once when the last cell that waited has gone out', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(setup().sim.waiting).toBe(false);
+    for (const settle of [
+      (g: MapGroundOwner) => g.arrive(grid),
+      (g: MapGroundOwner) => g.fail('ground: HTTP 404')
+    ]) {
+      const ground = createMapGround(files);
+      const { sim, port } = setup(ground);
+      const calls: string[] = [];
+      sim.onSent(() => calls.push(`a ${port.cells().length} ${sim.waiting}`));
+      sim.onSent(() => calls.push('b'))();
+      sim.setTimelineCell(cellA(), null);
+      expect(sim.waiting).toBe(true);
+      settle(ground);
+      expect(calls).toEqual([]);
+      for (let i = 0; i < 3; i++) sim.takeSwaps(Infinity);
+      expect(calls).toEqual(['a 1 false']);
+    }
+  });
+
+  it('keeps the stands of a cell it holds', () => {
+    const { sim } = setupReady();
+    const cell = cellA();
+    sim.setTimelineCell(cell, null);
+    expect(sim.standsOf(cell)).toBe(sim.standsOf(cell));
+    // the same shapes given again are stood in the call that gives them
+    const again = cellA();
+    sim.setTimelineCell(again, null);
+    expect(sim.standsOf(again)).toEqual(sim.standsOf(cell));
   });
 
   it('re-meshes a project whose stored ground changes, and only that', () => {

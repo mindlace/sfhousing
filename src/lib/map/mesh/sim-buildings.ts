@@ -482,9 +482,12 @@ export class SimBuildings {
   /** Slots' stands by shape key, and the ones before them: read again they move up, else they go. */
   #stands = new Map<string, Float32Array>();
   #olderStands = new Map<string, Float32Array>();
+  /** The stands of the cells themselves, for as long as each is held. */
+  #cellStands = new WeakMap<PackedCell, Float32Array>();
 
   /** Cells and looks wait for the ground, or for their share once it is in (`#sendShare`). */
   #waiting: boolean;
+  #sentListeners = new Set<() => void>();
 
   constructor(deps: SimBuildingsDeps) {
     this.#deps = deps;
@@ -541,13 +544,25 @@ export class SimBuildings {
     return this.#previewOpacity;
   }
 
+  /** Cells wait for the ground, or for their share once it is in. */
+  get waiting(): boolean {
+    return this.#waiting;
+  }
+
+  /** Calls `fn` once the last cell that waited has gone out; returns the unsubscribe. */
+  onSent(fn: () => void): () => void {
+    this.#sentListeners.add(fn);
+    return () => this.#sentListeners.delete(fn);
+  }
+
   /**
    * Two floats a part, baseM and footM (ground/stand.ts), or null while the map is flat or its
-   * ground on the way. A slot whose shape was measured before is not measured again.
+   * ground on the way. A slot whose shape was measured before is not measured again, and a cell that
+   * has gone out is only looked up; while cells wait, any other is measured here, however many.
    */
   standsOf(cell: PackedCell): Float32Array | null {
     if (!this.#deps.ground.grid) return null;
-    return this.#standsOf(cell, keysOf(cell));
+    return this.#cellStands.get(cell) ?? this.#standsOf(cell, keysOf(cell));
   }
 
   /**
@@ -615,7 +630,11 @@ export class SimBuildings {
       op.input = inputOf(key, op.seq, cell, partRevision);
       this.#remeshes++;
       this.#post(op);
-    } else this.#rowOnly++;
+    } else {
+      this.#rowOnly++;
+      // read in the step that counted it (`partsToStand`)
+      if (!this.#waiting) this.#standsOf(cell, h);
+    }
     this.#reconcile(entry);
     if (superseded) this.#placeCommits(superseded.commits);
     // Lots of this cell whose days waited for it: they ride with its op (at once with no op).
@@ -1021,6 +1040,7 @@ export class SimBuildings {
       const at = 2 * read[s]++;
       out.set(held[s]!.subarray(at, at + 2), 2 * k);
     }
+    this.#cellStands.set(cell, out);
     return out;
   }
 
@@ -1070,6 +1090,7 @@ export class SimBuildings {
     }
     this.#waiting = false;
     if (this.#looksOp) this.#postLooks(this.#looksOp);
+    for (const fn of [...this.#sentListeners]) fn();
   }
 
   /** Drops an op whose cell cannot be meshed. */
