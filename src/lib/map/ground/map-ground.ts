@@ -14,7 +14,12 @@ export function groundFiles(m: Manifest): GroundFiles | null {
 
 /** Written once a frame by the mesh layer's prerender, read by every layer that draws after it. */
 export interface GroundView {
+  /** The share of its eye distance a thing on the ground is drawn nearer; 0 on a flat map. */
   nearerShare: number;
+  /**
+   * The steady zoom less the map's own: added to the map's zoom, it gives the zoom switches read. A
+   * zoom worked out at a point's own distance from the camera is steady without it.
+   */
   gateShift: number;
 }
 

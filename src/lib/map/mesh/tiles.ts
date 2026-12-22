@@ -10,6 +10,9 @@ export const MIN_TILE_Z = 12,
   MAX_TILE_Z = 15,
   MAX_IN_FLIGHT = 6;
 
+/** The most a building stands above its ground, metres: the height of a tile's box. */
+export const TALLEST_M = 600;
+
 /**
  * `coveringTiles`' `calculateTileZoom` for the buildings: a tile keeps the centre's zoom out to a
  * little past the centre (MapLibre's cos(fov/2) allowance), loses one zoom per doubling of its
@@ -183,16 +186,21 @@ export function meshOverhangUnits(z: number): number {
 
 /**
  * Clip coordinates (x, y, z, w) of the eight corners of a tile's box: xy -margin or 8192 + margin
- * (the tile widened on every side by the margin), z 0 or topM metres. The fog cull and the request
- * rule both read the box through this.
+ * (the tile widened on every side by the margin), z lowM or topM metres. The fog cull and the
+ * request rule both read the box through this.
  */
-export function boxCorners(matrix: ArrayLike<number>, margin: number, topM: number): number[][] {
+export function boxCorners(
+  matrix: ArrayLike<number>,
+  margin: number,
+  topM: number,
+  lowM = 0
+): number[][] {
   // column-major: clip[i] = m[i] x + m[4 + i] y + m[8 + i] z + m[12 + i]
   const edges = [-margin, 8192 + margin];
   const out: number[][] = [];
   for (const x of edges)
     for (const y of edges)
-      for (const z of [0, topM])
+      for (const z of [lowM, topM])
         out.push(
           [0, 1, 2, 3].map(
             (i) => matrix[i] * x + matrix[4 + i] * y + matrix[8 + i] * z + matrix[12 + i]
@@ -205,18 +213,24 @@ export function boxCorners(matrix: ArrayLike<number>, margin: number, topM: numb
 export function beyondFog(
   matrix: ArrayLike<number>,
   fogEndW: number,
-  topM = 600,
+  topM = TALLEST_M,
+  lowM = 0,
   margin = 0
 ): boolean {
-  return boxCorners(matrix, margin, topM).every((c) => c[3] > fogEndW);
+  return boxCorners(matrix, margin, topM, lowM).every((c) => c[3] > fogEndW);
 }
 
 /**
  * False when the tile's box (boxCorners) lies wholly outside one plane of the view frustum, in
  * clip space; true otherwise (it may meet the view).
  */
-export function boxMeetsView(matrix: ArrayLike<number>, margin: number, topM = 600): boolean {
-  const corners = boxCorners(matrix, margin, topM);
+export function boxMeetsView(
+  matrix: ArrayLike<number>,
+  margin: number,
+  topM = TALLEST_M,
+  lowM = 0
+): boolean {
+  const corners = boxCorners(matrix, margin, topM, lowM);
   const outside = [
     (c: number[]) => c[0] < -c[3],
     (c: number[]) => c[0] > c[3],
@@ -231,8 +245,9 @@ export function boxMeetsView(matrix: ArrayLike<number>, margin: number, topM = 6
 /**
  * The tiles beside `covering` whose mesh pieces may reach into the view: of each covering tile at a
  * mesh zoom, its 8 neighbours at the same zoom (inside the world's tiles) whose box widened by the
- * overhang meets the view (`matrixOf` gives a tile's matrix). A piece is kept whole in the tile
- * holding its centre, so a tile just off screen may hold one that shows.
+ * overhang meets the view (`matrixOf` gives a tile's matrix; the box runs from lowM to topM). A
+ * piece is kept whole in the tile holding its centre, so a tile just off screen may hold one that
+ * shows.
  *
  * No tile asked for overlaps another, covering or asked for: a neighbour inside a tile already held
  * at any zoom (z12 to z14; in pitched views z13 covering tiles sit beside z14 ones) is dropped, and
@@ -241,12 +256,14 @@ export function boxMeetsView(matrix: ArrayLike<number>, margin: number, topM = 6
  */
 export function meshNeighbours(
   covering: readonly TileRef[],
-  matrixOf: (t: TileRef) => ArrayLike<number>
+  matrixOf: (t: TileRef) => ArrayLike<number>,
+  topM = TALLEST_M,
+  lowM = 0
 ): TileRef[] {
   const held = new Set(covering.map(tileKey));
   const out: TileRef[] = [];
   const tried = new Set<string>();
-  const inView = (t: TileRef) => boxMeetsView(matrixOf(t), meshOverhangUnits(t.z));
+  const inView = (t: TileRef) => boxMeetsView(matrixOf(t), meshOverhangUnits(t.z), topM, lowM);
   const take = (t: TileRef) => {
     held.add(tileKey(t));
     out.push(t);

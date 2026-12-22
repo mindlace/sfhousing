@@ -12,8 +12,10 @@ import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
-import { depthNudge } from '../ground/depth';
+import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { SteadyZoom } from '../ground/steady-zoom';
+import { metersPerPixel } from '../height/labels';
 import type { Theme } from '../types';
 import { tileToLngLat } from './ground-bits';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
@@ -49,6 +51,7 @@ import {
 import {
   MAX_TILE_Z,
   MIN_TILE_Z,
+  TALLEST_M,
   TileCache,
   beyondFog,
   meshNeighbours,
@@ -414,6 +417,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   readonly #opts: MeshLotsOptions;
   readonly #ground: MapGroundOwner;
   #unsubscribeGround: (() => void) | null = null;
+  /** What the layer's own zoom switches read; the map's own zoom on a flat map. */
+  readonly #steadyZoom = new SteadyZoom(0);
   #look: MeshLook;
   #simLook: SimLook;
   #fog: boolean;
@@ -506,6 +511,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       map.on('webglcontextlost', this.#onContextLost);
       map.on('webglcontextrestored', this.#onContextRestored);
       map.on('remove', this.#onMapRemove);
+      map.on('zoomend', this.#onZoomEnd);
+      this.#steadyZoom.take(map.getZoom());
       this.#container = map.getCanvasContainer();
       this.#container.addEventListener('webglcontextlost', this.#onLossCapture, true);
       this.#listening = map;
@@ -599,18 +606,25 @@ export class MeshLotsLayer implements CustomLayerInterface {
     // After the swaps (which commit lot days) and the tiles (whose lots the registry holds).
     this.#uploadLotDays(gl);
     this.#uploadLooks(gl);
+    this.#noteView(map, input);
 
     const want: TileRef[] = [];
-    if (map.getZoom() >= MIN_TILE_Z) {
+    if (this.#steadyZoom.value >= MIN_TILE_Z) {
+      const lifted = this.#ground.state !== 'flat';
+      const lowM = lifted ? GROUND_MIN_M : 0;
+      const topM = lifted ? TALLEST_M + GROUND_MAX_M : TALLEST_M;
       const seen = new Set<string>();
       const fogEnd = fogRange(this.#centreW(input))[1];
       // Map.coveringTiles passes its options on to MapLibre's own coveringTiles, which reads
-      // calculateTileZoom; the public options type leaves it out, hence a variable, not a literal.
+      // calculateTileZoom and terrain (whose heights place the tiles); the public options type
+      // leaves them out, hence a variable, not a literal. calculateTileZoom is given the map's own
+      // zoom: beside the distances, which a release changes with it, it is steady already.
       const covering = {
         tileSize: 512,
         minzoom: MIN_TILE_Z,
         maxzoom: MAX_TILE_Z,
-        calculateTileZoom: tileZoomToHorizon
+        calculateTileZoom: tileZoomToHorizon,
+        terrain: lifted ? map.terrain : undefined
       };
       const tiles: TileRef[] = [];
       for (const id of map.coveringTiles(covering)) {
@@ -623,10 +637,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       // A mesh tile keeps each piece whole in the tile holding its centre: a tile just off screen
       // may hold a piece that reaches into view.
       const mesh = !!this.#opts.meshArchiveUrl;
-      if (mesh) tiles.push(...meshNeighbours(tiles, (t) => this.#matrix(input, t)));
+      if (mesh) tiles.push(...meshNeighbours(tiles, (t) => this.#matrix(input, t), topM, lowM));
       for (const t of tiles) {
         const margin = mesh && t.z >= MESH_TILE_MIN_Z ? meshOverhangUnits(t.z) : 0;
-        if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, undefined, margin)) continue;
+        if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, topM, lowM, margin)) continue;
         want.push(t);
       }
     }
@@ -1022,6 +1036,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#teardown(this.#gl);
   };
 
+  /**
+   * A zoom gesture, ease or jump is over. A drag fires none, nor does its release, where MapLibre
+   * works the zoom out again unannounced.
+   */
+  readonly #onZoomEnd = (): void => {
+    if (this.#listening) this.#steadyZoom.take(this.#listening.getZoom());
+  };
+
   readonly #onContextRestored = (): void => {
     this.#lossSeen = false;
     const map = this.#listening;
@@ -1046,6 +1068,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#listening?.off('webglcontextlost', this.#onContextLost);
     this.#listening?.off('webglcontextrestored', this.#onContextRestored);
     this.#listening?.off('remove', this.#onMapRemove);
+    this.#listening?.off('zoomend', this.#onZoomEnd);
     this.#container?.removeEventListener('webglcontextlost', this.#onLossCapture, true);
     this.#container = null;
     this.#lossSeen = false;
@@ -1172,7 +1195,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(p.u.u_palette, look.palette);
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
-    gl.uniform1f(p.u.u_fade, fadeForZoom(map.getZoom()));
+    gl.uniform1f(p.u.u_fade, fadeForZoom(this.#steadyZoom.value));
     gl.uniform1f(p.u.u_lift, this.#ground.state === 'flat' ? 0 : 1);
   }
 
@@ -1198,16 +1221,38 @@ export class MeshLotsLayer implements CustomLayerInterface {
     return m instanceof Float32Array ? m : new Float32Array(m);
   }
 
-  /** The camera-to-centre distance: clip w of the map centre on the ground. */
+  /** Once a frame, before anything reads them: the steady zoom and the ground's view. */
+  #noteView(map: MapLibreMap, input: CustomRenderMethodInput): void {
+    const { state, view } = this.#ground;
+    const zoom = map.getZoom();
+    if (state === 'flat') {
+      this.#steadyZoom.take(zoom);
+      view.gateShift = view.nearerShare = 0;
+      return;
+    }
+    view.gateShift = this.#steadyZoom.note(zoom, map.isZooming()) - zoom;
+    const centreM = this.#centreW(input) * metersPerPixel(zoom);
+    view.nearerShare = nearerShare(zoom, map.getPitch(), centreM);
+  }
+
+  /** Tests: the last frame's camera-to-centre distance, px; 0 before one. */
+  centreDistance(): number {
+    return this.#map && this.#lastInput ? this.#centreW(this.#lastInput) : 0;
+  }
+
+  /** The camera-to-centre distance: clip w of the map centre at the height it stands at. */
   #centreW(input: CustomRenderMethodInput): number {
-    const { lng, lat } = this.#map!.getCenter();
+    const map = this.#map!;
+    const { lng, lat } = map.getCenter();
     const n = 2 ** MAX_TILE_Z;
     const mx = ((lng + 180) / 360) * n;
     const r = (lat * Math.PI) / 180;
     const my = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
     const t = { z: MAX_TILE_Z, x: Math.floor(mx), y: Math.floor(my) };
     const m = this.#matrix(input, t);
-    return m[3] * (mx - t.x) * MAPLIBRE_EXTENT + m[7] * (my - t.y) * MAPLIBRE_EXTENT + m[15];
+    const x = (mx - t.x) * MAPLIBRE_EXTENT;
+    const y = (my - t.y) * MAPLIBRE_EXTENT;
+    return m[3] * x + m[7] * y + m[11] * map.getCenterElevation() + m[15];
   }
 
   /** The tile without marking it used. */
@@ -1809,8 +1854,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.bindTexture(gl.TEXTURE_2D, this.#recordsTex);
     gl.uniform1i(u.u_records, 3);
     gl.uniform1i(u.u_recordLookup, 4);
-    gl.uniform1f(u.u_zoom, this.#map!.getZoom());
-    gl.uniform1f(u.u_focalW, this.#centreW(input));
+    // A look is gated by the zoom at its own distance, u_zoom + log2(u_focalW / w). The camera
+    // stays where it is as a drag lets go, so the steady zoom goes with its own centre distance.
+    const zoom = this.#steadyZoom.value;
+    gl.uniform1f(u.u_zoom, zoom);
+    gl.uniform1f(u.u_focalW, this.#centreW(input) * 2 ** (this.#map!.getZoom() - zoom));
     gl.uniform3fv(u.u_lookSand, looks.sand);
     gl.uniform3fv(u.u_lookSandDot, looks.sandDot);
     gl.uniform3fv(u.u_lookStalled, looks.stalled);

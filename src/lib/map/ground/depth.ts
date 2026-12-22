@@ -12,6 +12,10 @@ const ERROR_M: readonly (readonly [zoom: number, errorM: number])[] = [
 ];
 const MAX_SHARE = 0.2;
 
+/** The lowest and highest ground of the map area, metres: an off-screen test's box holds both. */
+export const GROUND_MIN_M = -21;
+export const GROUND_MAX_M = 290;
+
 /** The drawn ground's error at a zoom: linear between the measured ones, flat outside. */
 export function groundErrorM(zoom: number): number {
   const next = ERROR_M.findIndex(([z]) => z > zoom);
