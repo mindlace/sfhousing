@@ -11,6 +11,7 @@ import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
+import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
@@ -1548,6 +1549,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.vertexAttribIPointer(A.tag, 1, gl.UNSIGNED_BYTE, SIM_STRIDE, 14);
     gl.enableVertexAttribArray(A.tall);
     gl.vertexAttribIPointer(A.tall, 1, gl.UNSIGNED_BYTE, SIM_STRIDE, 15);
+    gl.enableVertexAttribArray(A.base);
+    gl.vertexAttribPointer(A.base, 1, gl.SHORT, false, SIM_STRIDE, 16);
+    gl.enableVertexAttribArray(A.sink);
+    gl.vertexAttribPointer(A.sink, 1, gl.UNSIGNED_SHORT, false, SIM_STRIDE, 18);
     const ibo = gl.createBuffer()!;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
@@ -1769,16 +1774,22 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (!this.#simPrograms || !this.#rowsTex || !this.#revTex) return null;
     if (this.#simCells.size === 0 && this.#looksParts.length === 0) return null;
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
+    const flat = this.#ground.state === 'flat';
     const shown: [GpuSimCell, Float32Array][] = [];
     for (const c of this.#simCells.values()) {
       const m = this.#matrix(input, c.frame.tile);
-      if (cellInView(m, c.frame, fogEnd)) shown.push([c, m]);
+      // A cell meshed on ground that has gone draws from 0, its parts no taller than its box.
+      const { lowM, topM } = c.frame;
+      const box = flat ? { ...c.frame, lowM: 0, topM: topM - lowM } : c.frame;
+      if (cellInView(m, box, fogEnd)) shown.push([c, m]);
     }
     return { shown, fogStart, fogEnd };
   }
 
   #drawSimCell(gl: WebGL2RenderingContext, p: SimProgram, c: GpuSimCell, m: Float32Array): void {
+    const lifted = this.#ground.state !== 'flat';
     gl.uniformMatrix4fv(p.u.u_matrix, false, m);
+    gl.uniform1f(p.u.u_nudge, lifted ? depthNudge(m, this.#ground.view.nearerShare) : 0);
     gl.uniform2f(p.u.u_cellOrigin, c.frame.ox, c.frame.oy);
     gl.uniform1f(p.u.u_cellScale, c.frame.scale);
     gl.activeTexture(gl.TEXTURE1);
@@ -1934,6 +1945,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(u.u_appearance, look.appearance);
     gl.uniform2f(u.u_fog, fogStart, fogEnd);
     gl.uniform1f(u.u_clockMs, sim.nowMs());
+    gl.uniform1f(u.u_lift, this.#ground.state === 'flat' ? 0 : 1);
     const clock = sim.clock;
     this.#setTimelapse(gl, u);
     gl.uniform1f(u['timelapse.aspect'], gl.drawingBufferWidth / gl.drawingBufferHeight);
@@ -1960,7 +1972,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const m = this.#matrix(input, t);
     const x = (mx - t.x) * MAPLIBRE_EXTENT;
     const y = (my - t.y) * MAPLIBRE_EXTENT;
-    const w = Math.max(m[3] * x + m[7] * y + m[15], 1e-6);
-    return [(m[0] * x + m[4] * y + m[12]) / w, (m[1] * x + m[5] * y + m[13]) / w];
+    const { grid } = this.#ground;
+    const z = grid ? groundAt(grid, lng, lat) : 0;
+    const w = Math.max(m[3] * x + m[7] * y + m[11] * z + m[15], 1e-6);
+    return [
+      (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
+      (m[1] * x + m[5] * y + m[9] * z + m[13]) / w
+    ];
   }
 }

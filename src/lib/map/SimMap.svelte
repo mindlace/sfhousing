@@ -820,7 +820,7 @@
   /** The lot state and the mesh layer, once per map, beneath the chunk layers. */
   function addMesh(l: Live, map: MapLibreMap, m: Manifest): void {
     if (l.dead || l.map !== map || l.mesh) return;
-    const runtime = createLotRuntime();
+    const runtime = createLotRuntime({ ground: l.ground });
     const mesh = new MeshLotsLayer({
       archiveUrl: m.buildingsTiles,
       meshArchiveUrl: m.meshTiles ?? null,

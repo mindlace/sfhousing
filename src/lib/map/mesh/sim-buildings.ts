@@ -5,7 +5,8 @@
 // complete from the start of time. Ops queue in request order and swap in `takeSwaps`, each with
 // its deferred row writes, row releases, lot-day commits and onSwap hooks, so a cell's dates,
 // shapes and demolitions change in one frame. The moved lot looks are one worker op of their own;
-// project and construction models are instances keyed by row.
+// project and construction models are instances keyed by row. A cell goes to the worker with each
+// part's stand on the ground, once the map's ground has settled.
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import { OPEN_DAY } from '$lib/timelapse/time';
@@ -25,6 +26,8 @@ import {
   typicalDays,
   type SlotDates
 } from '../timelapse/encode';
+import type { MapGround } from '../ground/map-ground';
+import { standsOf, type StandInput } from '../ground/stand';
 import { gatePoint } from '../timelapse/lot-looks';
 import { lookZoomRange, ZOOM_UNBOUNDED } from '../timelapse/look-state';
 import type { TimelineClock, TimelineLookups } from '../timelapse/types';
@@ -123,6 +126,7 @@ export interface SimBuildingsDeps {
   rows: ProjectRowStore;
   lotDays: LotDays;
   models: ModelRegistry;
+  ground: MapGround;
   centreOf(key: string): [number, number] | null;
   now(): number;
 }
@@ -163,6 +167,8 @@ interface Op {
   /** The projects of the mesh this op swaps in (empty for a removal). */
   target: Shapes;
   pack: PackedCell | null;
+  /** The pack's `shapeKeys` (null for a removal). */
+  keys: Uint32Array | null;
   slotRows: Uint32Array | null;
   deferred: Map<string, Deferred>;
   /** Lot-day ids written when this op swaps. */
@@ -271,7 +277,36 @@ function inputOf(key: string, seq: number, c: PackedCell, partRevision: Uint16Ar
     partSlot: c.partSlot.slice(),
     partAppearance: c.partAppearance.slice(),
     partTypology: c.partTypology.slice(),
-    partRevision
+    partRevision,
+    partStand: null
+  };
+}
+
+/** Some of a cell's parts (ascending), as `standsOf` reads them. */
+function partsOf(c: PackedCell & StandInput, parts: readonly number[]): StandInput {
+  if (parts.length === c.partCount) return c;
+  const two = (values: Float32Array | undefined) =>
+    values &&
+    Float32Array.from({ length: 2 * parts.length }, (_, i) => values[2 * parts[i >> 1] + (i & 1)]);
+  const startIndices = new Uint32Array(parts.length + 1);
+  parts.forEach(
+    (k, i) => (startIndices[i + 1] = startIndices[i] + c.startIndices[k + 1] - c.startIndices[k])
+  );
+  const positions = new Float64Array(2 * startIndices[parts.length]);
+  parts.forEach((k, i) =>
+    positions.set(
+      c.positions.subarray(2 * c.startIndices[k], 2 * c.startIndices[k + 1]),
+      2 * startIndices[i]
+    )
+  );
+  return {
+    partCount: parts.length,
+    startIndices,
+    positions,
+    partTopM: Float32Array.from(parts, (k) => c.partTopM[k]),
+    partSlot: Uint32Array.from(parts, (k) => c.partSlot[k]),
+    partWindow: two(c.partWindow),
+    partGroundM: two(c.partGroundM)
   };
 }
 
@@ -317,14 +352,17 @@ const FNV_PRIME = 0x01000193;
 const SEED_2 = 0x9e3779b9;
 const PRIME_2 = 0x5bd1e995;
 
+/** Slots’ stands held before the older half can go. */
+const STANDS_KEPT = 65_536;
+
 const EMPTY: Shapes = new Map();
 
 /**
  * Per slot, two 32-bit FNV-1a-style hashes over 32-bit words (ruling S1) of its parts in part
- * order: vertex count, ring coordinates, top, appearance, typology, tall ground and revision
- * index. Returns 2 words a slot.
+ * order: vertex count, ring coordinates, top, appearance, typology, tall ground, revision index
+ * and stored ground. Returns 2 words a slot.
  */
-export function shapeKeys(c: TimedPackedCell, partRevision: Uint16Array): Uint32Array {
+export function shapeKeys(c: PackedCell, partRevision: Uint16Array): Uint32Array {
   const slots = c.parcelIds.length;
   const h = new Uint32Array(2 * slots);
   for (let s = 0; s < slots; s++) {
@@ -333,6 +371,9 @@ export function shapeKeys(c: TimedPackedCell, partRevision: Uint16Array): Uint32
   }
   const pos = new Uint32Array(c.positions.buffer, c.positions.byteOffset, 2 * c.positions.length);
   const top = new Uint32Array(c.partTopM.buffer, c.partTopM.byteOffset, c.partTopM.length);
+  const { partGroundM } = c;
+  const ground =
+    partGroundM && new Uint32Array(partGroundM.buffer, partGroundM.byteOffset, partGroundM.length);
   for (let k = 0; k < c.partCount; k++) {
     const s = c.partSlot[k];
     const from = c.startIndices[k];
@@ -353,6 +394,11 @@ export function shapeKeys(c: TimedPackedCell, partRevision: Uint16Array): Uint32
       Math.imul(Math.imul(b ^ top[k], PRIME_2) ^ look, PRIME_2) ^ partRevision[k],
       PRIME_2
     );
+    if (ground)
+      for (const word of [ground[2 * k], ground[2 * k + 1]]) {
+        a = Math.imul(a ^ word, FNV_PRIME);
+        b = Math.imul(b ^ word, PRIME_2);
+      }
     h[2 * s] = a;
     h[2 * s + 1] = b;
   }
@@ -397,11 +443,20 @@ export class SimBuildings {
   readonly #instances = new Map<string, Instance>();
   /** Instance keys with no placement anchor and no tile centre yet, by pick parcel. */
   readonly #awaiting = new Map<ParcelId, Set<string>>();
+  /** Slots' stands by shape key, and the ones before them: read again they move up, else they go. */
+  #stands = new Map<string, Float32Array>();
+  #olderStands = new Map<string, Float32Array>();
 
   constructor(deps: SimBuildingsDeps) {
     this.#deps = deps;
     this.#rows = deps.rows;
     this.lotDays = deps.lotDays;
+    if (deps.ground.state !== 'loading') return;
+    // The cells given meanwhile were held (#post): they go now, on the ground or flat.
+    const settled = deps.ground.subscribe(() => {
+      settled();
+      for (const op of this.#queue) this.#post(op);
+    });
   }
 
   get clock(): TimelineClock {
@@ -420,7 +475,7 @@ export class SimBuildings {
   attach(port: SimPort | null): void {
     this.#port = port;
     if (!port) return;
-    for (const op of this.#queue) if (op.input) this.#post(op);
+    for (const op of this.#queue) this.#post(op);
     if (this.#looksOp) this.#postLooks(this.#looksOp);
   }
 
@@ -445,6 +500,19 @@ export class SimBuildings {
     return this.#previewOpacity;
   }
 
+  /**
+   * Two floats a part, baseM and footM (ground/stand.ts), or null while the map is flat or its
+   * ground on the way. A slot whose shape was measured before is not measured again.
+   */
+  standsOf(cell: PackedCell): Float32Array | null {
+    if (!this.#deps.ground.grid) return null;
+    const partRevision =
+      'partWindow' in cell
+        ? revisionsOf(cell as TimedPackedCell).partRevision
+        : new Uint16Array(cell.partCount);
+    return this.#standsOf(cell, shapeKeys(cell, partRevision));
+  }
+
   setTimelineCell(cell: TimedPackedCell, lookups: TimelineLookups | null): void {
     const key = 't:' + cell.cellId;
     const entry = this.#entry(key, 'timeline');
@@ -462,7 +530,7 @@ export class SimBuildings {
     let superseded: Op | null = null;
     if (!equal) {
       superseded = this.#dropOp(entry);
-      this.#newOp(entry, cell, next, superseded);
+      this.#newOp(entry, cell, h, next, superseded);
     }
     entry.pack = cell;
 
@@ -887,8 +955,45 @@ export class SimBuildings {
     if (timeline) this.#syncModels(row, key, dates.constructionDay, false);
   }
 
+  /** `standsOf` with the cell's `shapeKeys` in hand. */
+  #standsOf(cell: PackedCell, keys: Uint32Array): Float32Array | null {
+    const { grid } = this.#deps.ground;
+    if (!grid) return null;
+    const slots = cell.parcelIds.length;
+    const names = Array.from({ length: slots }, (_, s) => `${keys[2 * s]} ${keys[2 * s + 1]}`);
+    const held = names.map((name) => this.#stands.get(name) ?? this.#olderStands.get(name));
+    const missing: number[] = [];
+    for (let k = 0; k < cell.partCount; k++) if (!held[cell.partSlot[k]]) missing.push(k);
+    if (missing.length) {
+      const measured = standsOf(grid, partsOf(cell, missing));
+      const bySlot = new Map<number, number[]>();
+      missing.forEach((k, i) => {
+        const stands = bySlot.get(cell.partSlot[k]);
+        const own = [measured[2 * i], measured[2 * i + 1]];
+        if (stands) stands.push(...own);
+        else bySlot.set(cell.partSlot[k], own);
+      });
+      for (const [s, stands] of bySlot) held[s] = Float32Array.from(stands);
+    }
+    held.forEach((stands, s) => stands && this.#stands.set(names[s], stands));
+    if (this.#stands.size > STANDS_KEPT) {
+      this.#olderStands = this.#stands;
+      this.#stands = new Map();
+    }
+    const out = new Float32Array(2 * cell.partCount);
+    const read = new Uint32Array(slots);
+    for (let k = 0; k < cell.partCount; k++) {
+      const s = cell.partSlot[k];
+      const at = 2 * read[s]++;
+      out.set(held[s]!.subarray(at, at + 2), 2 * k);
+    }
+    return out;
+  }
+
+  /** Sends the op's cell on its stand; one with a reply, and any while the ground loads, stays. */
   #post(op: Op): void {
-    if (!this.#port || !op.input) return;
+    if (!this.#port || !op.input || this.#deps.ground.state === 'loading') return;
+    op.input.partStand ??= this.#standsOf(op.pack!, op.keys!);
     // The input holds copies of the pack's arrays (ruling S7): nothing of the pack is transferred.
     this.#port.post({ type: 'simCell', cell: op.input }, []);
   }
@@ -908,7 +1013,13 @@ export class SimBuildings {
   }
 
   /** Queues a mesh op for the entry (the caller fills slotRows and input), after `superseded`. */
-  #newOp(entry: Entry, pack: PackedCell, target: Shapes, superseded: Op | null): Op {
+  #newOp(
+    entry: Entry,
+    pack: PackedCell,
+    keys: Uint32Array,
+    target: Shapes,
+    superseded: Op | null
+  ): Op {
     const op: Op = {
       key: entry.key,
       kind: entry.kind,
@@ -918,6 +1029,7 @@ export class SimBuildings {
       reply: null,
       target,
       pack,
+      keys,
       slotRows: new Uint32Array(pack.parcelIds.length),
       deferred: new Map(),
       commits: new Set(),
@@ -950,7 +1062,8 @@ export class SimBuildings {
     const target: Shapes = new Map();
     for (let s = 0; s < slots; s++)
       target.set(prefix + pack.parcelIds[s], { h1: 0, h2: 0, slot: s });
-    const op = this.#newOp(entry, pack, target, superseded);
+    const partRevision = new Uint16Array(pack.partCount);
+    const op = this.#newOp(entry, pack, shapeKeys(pack, partRevision), target, superseded);
     if (onSwap) op.onSwap.push(onSwap);
     entry.pack = pack;
     for (let s = 0; s < slots; s++) {
@@ -970,7 +1083,7 @@ export class SimBuildings {
         slot: s
       });
     }
-    op.input = inputOf(key, op.seq, pack, new Uint16Array(pack.partCount));
+    op.input = inputOf(key, op.seq, pack, partRevision);
     this.#remeshes++;
     this.#post(op);
     this.#reconcile(entry);
@@ -1146,6 +1259,7 @@ export class SimBuildings {
         reply: null,
         target: EMPTY,
         pack: null,
+        keys: null,
         slotRows: null,
         deferred: new Map(),
         commits: new Set(),

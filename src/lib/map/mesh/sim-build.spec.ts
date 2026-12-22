@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { groundAt } from '$lib/data/ground-codec';
+import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
+import { hillGrid } from '../test/hill-grid';
 import { TYPOLOGY_ORDER } from '../types';
 import { LOT_LOOK } from '../types';
 import { LOOK_FLAT_Z } from '../timelapse/lot-looks';
 import { CELL_M } from '$lib/history/feed';
+import { tileToLngLat } from './ground-bits';
 import { meshLooks, meshSimCell, SIM_CELL_M } from './sim-build';
-import { SIM_STRIDE, type LooksInput, type SimCellInput } from './types';
+import {
+  MAPLIBRE_EXTENT,
+  SIM_STRIDE,
+  type LooksInput,
+  type SimCellInput,
+  type SimCellMesh
+} from './types';
 
 const LNG0 = -122.45;
 const LAT0 = 37.75;
@@ -28,6 +38,7 @@ const cell = (over: Partial<SimCellInput> = {}): SimCellInput => ({
   partAppearance: Uint8Array.from([4]),
   partTypology: Uint8Array.from([TYPOLOGY_ORDER.indexOf('midrise')]),
   partRevision: Uint16Array.from([1]),
+  partStand: null,
   ...over
 });
 const dv = (b: ArrayBuffer) => new DataView(b);
@@ -97,6 +108,145 @@ describe('meshSimCell', () => {
     }
     expect(up).toBe(2);
     expect(out).toBe(8);
+  });
+});
+
+describe('meshSimCell on the ground', () => {
+  interface Vertex {
+    lngLat: [number, number];
+    /** Metres above the base. */
+    z: number;
+    baseM: number;
+    sinkM: number;
+    normal: number[];
+  }
+  const vertices = ({ frame, vertices: bytes }: SimCellMesh): Vertex[] => {
+    const v = dv(bytes);
+    return Array.from({ length: bytes.byteLength / SIM_STRIDE }, (_, i) => {
+      const o = i * SIM_STRIDE;
+      const [x, y] = [0, 2].map((at) => v.getInt16(o + at, true) * frame.scale);
+      return {
+        lngLat: tileToLngLat(frame.tile, MAPLIBRE_EXTENT, frame.ox + x, frame.oy + y),
+        z: v.getUint16(o + 4, true) / 10,
+        baseM: v.getInt16(o + 16, true) / 10,
+        sinkM: v.getUint16(o + 18, true) / 10,
+        normal: [8, 9, 10].map((at) => v.getInt8(o + at))
+      };
+    });
+  };
+  const AT: [number, number] = [LNG0, LAT0];
+  const metres = ([lng, lat]: [number, number]) => [
+    (lng - LNG0) * M_PER_DEG_LNG,
+    (lat - LAT0) * M_PER_DEG_LAT
+  ];
+
+  it('writes one base a building and sinks only its feet', () => {
+    const verts = vertices(meshSimCell(cell({ partStand: Float32Array.from([80, 64.5]) })));
+    expect(verts).toHaveLength(20);
+    expect(verts.map((v) => v.baseM)).toEqual(verts.map(() => 80));
+    expect(verts.filter((v) => v.z === 0).every((v) => v.sinkM === 15.5)).toBe(true);
+    expect(verts.filter((v) => v.z > 0).every((v) => v.sinkM === 0)).toBe(true);
+  });
+
+  it('stands a building below sea level', () => {
+    const verts = vertices(meshSimCell(cell({ partStand: Float32Array.from([-1.2, -13]) })));
+    expect(new Set(verts.map((v) => v.baseM))).toEqual(new Set([-1.2]));
+    expect(new Set(verts.map((v) => v.sinkM))).toEqual(new Set([0, 11.8]));
+  });
+
+  it('lays a flat footprint on the ground point by point', () => {
+    const grid = hillGrid((e, n) => 60 + 12 * Math.sin(e / 15) + n / 3, { at: AT, spanM: 400 });
+    const mesh = meshSimCell(
+      cell({
+        positions: Float64Array.from(ring(0, 0, 60)),
+        partTopM: Float32Array.from([1]),
+        partStand: Float32Array.from([70, NaN])
+      }),
+      grid
+    );
+    const verts = vertices(mesh);
+    expect(verts.length).toBeGreaterThan(20);
+    for (const v of verts) {
+      expect(v.sinkM).toBe(0);
+      expect(Math.abs(v.baseM - groundAt(grid, ...v.lngLat))).toBeLessThanOrEqual(0.11);
+    }
+    let areaM2 = 0;
+    for (let t = 0; t < mesh.indices.length; t += 3) {
+      const three = [0, 1, 2].map((k) => verts[mesh.indices[t + k]]);
+      if (three[0].normal[2] === 0) continue;
+      for (const v of three) expect(v).toMatchObject({ z: 1, normal: [0, 0, 127] });
+      const [a, b, c] = three.map((v) => metres(v.lngLat));
+      // the frame's y runs south, so a face that looks up is clockwise in lng/lat
+      const twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      expect(twice).toBeLessThanOrEqual(0.01);
+      areaM2 -= twice / 2;
+      const middle = [0, 1].map((i) => three.reduce((sum, v) => sum + v.lngLat[i] / 3, 0));
+      const levelM = three.reduce((sum, v) => sum + v.baseM / 3, 0);
+      expect(Math.abs(levelM - groundAt(grid, middle[0], middle[1]))).toBeLessThanOrEqual(1);
+    }
+    expect(areaM2).toBeGreaterThan(3590);
+    expect(areaM2).toBeLessThan(3610);
+    const bases = verts.map((v) => v.baseM);
+    expect(mesh.frame.lowM).toBeCloseTo(Math.min(...bases), 0);
+    expect(mesh.frame.topM).toBeCloseTo(Math.max(...bases) + 1, 0);
+  });
+
+  it('frames the cell from its lowest foot to its highest roof', () => {
+    const two = {
+      positions: Float64Array.from([...ring(), ...ring(60, 0)]),
+      startIndices: Uint32Array.from([0, 5, 10]),
+      partTopM: Float32Array.from([20, 25]),
+      partSlot: Uint32Array.from([0, 1]),
+      partAppearance: Uint8Array.from([0, 0]),
+      partTypology: Uint8Array.from([0, 0]),
+      partRevision: Uint16Array.from([0, 0])
+    };
+    const lifted = cell({ ...two, partStand: Float32Array.from([80, 64.5, 70, 65]) });
+    expect(meshSimCell(lifted).frame).toMatchObject({ lowM: 64.5, topM: 80 + 20 });
+    expect(meshSimCell(cell(two)).frame).toMatchObject({ lowM: 0, topM: 25 });
+  });
+
+  it('writes zeros with no ground', () => {
+    const bytes = new Uint8Array(meshSimCell(cell()).vertices);
+    expect(bytes.filter((b, i) => i % SIM_STRIDE >= 16 && b !== 0)).toHaveLength(0);
+  });
+
+  it('closes a flat footprint’s sides down to the ground', () => {
+    const grid = hillGrid((e, n) => 60 + 12 * Math.sin(e / 15) + n / 3, { at: AT, spanM: 400 });
+    const mesh = meshSimCell(
+      cell({
+        positions: Float64Array.from(ring(0, 0, 60)),
+        partTopM: Float32Array.from([1]),
+        partStand: Float32Array.from([70, NaN])
+      }),
+      grid
+    );
+    const verts = vertices(mesh);
+    const name = (i: number) => `${verts[i].lngLat} ${verts[i].baseM} ${verts[i].z}`;
+    const edges = new Set<string>();
+    const onGround: string[] = [];
+    for (let t = 0; t < mesh.indices.length; t += 3)
+      for (const [k, next] of [
+        [0, 1],
+        [1, 2],
+        [2, 0]
+      ]) {
+        const [a, b] = [mesh.indices[t + k], mesh.indices[t + next]];
+        edges.add(`${name(a)} > ${name(b)}`);
+        if (verts[a].z === 0 && verts[b].z === 0) onGround.push(`${name(a)} > ${name(b)}`);
+      }
+    // every face meets another along each edge, the other way round, but where it is on the ground
+    const open = [...edges].filter((e) => !edges.has(e.split(' > ').reverse().join(' > ')));
+    expect(open.sort()).toEqual(onGround.sort());
+    expect(onGround.length).toBeGreaterThan(4);
+    for (const v of verts.filter((v) => v.z === 0)) expect(v.normal[2]).toBe(0);
+  });
+
+  it('draws a flat footprint as its box when there is no grid to lay it on', () => {
+    const flat = { partTopM: Float32Array.from([1]) };
+    const lifted = meshSimCell(cell({ ...flat, partStand: Float32Array.from([70, NaN]) }));
+    expect(lifted.triangles).toBe(meshSimCell(cell(flat)).triangles);
+    expect(vertices(lifted).every((v) => v.baseM === 70 && v.sinkM === 0)).toBe(true);
   });
 });
 

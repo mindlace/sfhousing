@@ -111,6 +111,8 @@ export interface SimCellInput {
   partAppearance: Uint8Array;
   partTypology: Uint8Array;
   partRevision: Uint16Array;
+  /** Two a part, baseM and footM (ground/stand.ts `standsOf`); null on a flat map. */
+  partStand: Float32Array | null;
 }
 
 export interface SimCellMesh {

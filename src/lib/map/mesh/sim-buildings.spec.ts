@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as codec from '$lib/data/ground-codec';
 import type { ParcelRecord } from '$lib/data/parcel';
 import type { GeneratedBuilding } from '$lib/generator';
 import { OPEN_DAY } from '$lib/timelapse/time';
@@ -7,7 +8,10 @@ import genJson from '../fixtures/generated-small.json';
 import parcelsJson from '../fixtures/parcels-small.json';
 import { timelineSmall, SLOT } from '../fixtures/timeline-small';
 import { timelineLookups } from '../fixtures/timeline-lookups';
+import { createMapGround, type MapGround } from '../ground/map-ground';
+import { standsOf } from '../ground/stand';
 import { concatPacks, packCell } from '../pack';
+import { hillGrid } from '../test/hill-grid';
 import { lotLooksOf, squareLot } from '../test/lot-looks';
 import { typicalDays } from '../timelapse/encode';
 import { MARK_ZOOM, ZOOM_UNBOUNDED } from '../timelapse/look-state';
@@ -66,7 +70,7 @@ class FakePort implements SimPort {
   }
 }
 
-function setup() {
+function setup(ground: MapGround = createMapGround(null)) {
   const registry = new LotRegistry();
   const rows = new ProjectRowStore();
   const lotDays = new LotDays(registry);
@@ -78,6 +82,7 @@ function setup() {
     rows,
     lotDays,
     models,
+    ground,
     centreOf: (k) => centres.get(k) ?? null,
     now: () => now
   });
@@ -1225,5 +1230,136 @@ describe('SimBuildings: stage models', () => {
     sim.noteCentre(SLOT.a.parcelId, SF);
     expect(models.instances(M).count).toBe(0);
     expect(() => sim.assignProjectModel(SLOT.a.projectId, M)).toThrow(/not registered/);
+  });
+});
+
+describe('SimBuildings on the ground', () => {
+  const files = { terrain: 't', ground: 'g' };
+  /** Rises east, 1 in 5, over the fixtures' lots. */
+  const grid = hillGrid((e) => 90 + e / 5, {
+    at: [cellA().positions[0], cellA().positions[1]],
+    spanM: 6000
+  });
+  const setupReady = () => {
+    const ground = createMapGround(files);
+    ground.arrive(grid);
+    return setup(ground);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('holds a cell until the ground settles, then sends it once', () => {
+    const ground = createMapGround(files);
+    const { sim, port } = setup(ground);
+    const cell = cellA();
+    sim.setTimelineCell(cell, null);
+    expect(port.posts).toHaveLength(0);
+    expect(sim.pending).toBe(1);
+    // a worker made again meanwhile gets none either
+    sim.attach(port);
+    expect(port.posts).toHaveLength(0);
+    ground.arrive(grid);
+    expect(port.posts).toHaveLength(1);
+    expect(port.cells()[0].partStand).toEqual(standsOf(grid, cell));
+    // the ground going later sends nothing again
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    ground.fail('terrain failed');
+    expect(port.posts).toHaveLength(1);
+  });
+
+  it('sends only what is still wanted when the ground settles', () => {
+    const ground = createMapGround(files);
+    const { sim, port } = setup(ground);
+    sim.setTimelineCell(cellA(), null);
+    const moved = cellA();
+    editRing(moved, 0);
+    sim.setTimelineCell(moved, null);
+    sim.setTimelineCell(cellB(), null);
+    sim.removeTimelineCell('tl-B');
+    ground.arrive(grid);
+    expect(port.cells().map((c) => c.key)).toEqual(['t:tl-A']);
+    expect(port.cells()[0].positions).toEqual(moved.positions);
+  });
+
+  it('sends it flat when the ground fails', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ground = createMapGround(files);
+    const { sim, port } = setup(ground);
+    sim.setTimelineCell(cellA(), null);
+    ground.fail('ground: HTTP 404');
+    expect(port.cells()).toHaveLength(1);
+    expect(port.cells()[0].partStand).toBeNull();
+  });
+
+  it('stands /p’s cells and the preview too, and sends a new worker the same', () => {
+    const { sim, port } = setupReady();
+    const pack = genPack('g1', 0, 4);
+    sim.setGeneratedCell(pack, null);
+    sim.setPreview({ pack, opacity: 0.5 });
+    const want = standsOf(grid, pack);
+    expect(port.cells().map((c) => c.partStand)).toEqual([want, want]);
+    sim.attach(port);
+    expect(port.cells().map((c) => c.partStand)).toEqual([want, want, want, want]);
+  });
+
+  it('does not measure an unchanged slot again', () => {
+    const { sim, port } = setupReady();
+    const under = vi.spyOn(codec, 'groundUnder');
+    const cell = cellA();
+    sim.setTimelineCell(cell, null);
+    expect(under).toHaveBeenCalledTimes(cell.partCount);
+    under.mockClear();
+    // the next revision: one slot has another shape, and the table another order
+    const next = reorder(
+      cellA(),
+      cellA()
+        .parcelIds.map((_, s) => s)
+        .reverse()
+    );
+    const s = slotOf(next, SLOT.a.projectId);
+    editRing(next, s);
+    sim.setTimelineCell(next, null);
+    expect(under).toHaveBeenCalledTimes(next.partSlot.filter((of) => of === s).length);
+    under.mockRestore();
+    expect(port.cells()[1].partStand).toEqual(standsOf(grid, next));
+    // nor what the preview showed when it is built
+    const pack = genPack('g1', 0, 4);
+    sim.setPreview({ pack, opacity: 0.5 });
+    const again = vi.spyOn(codec, 'groundUnder');
+    sim.setPreview(null);
+    sim.setGeneratedCell(genPack('g1', 0, 4), null);
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it('standsOf is null while the map is flat or the ground on its way', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const ground = createMapGround(files);
+    const { sim } = setup(ground);
+    const cell = cellA();
+    expect(sim.standsOf(cell)).toBeNull();
+    ground.arrive(grid);
+    expect(sim.standsOf(cell)).toEqual(standsOf(grid, cell));
+    expect(sim.standsOf(genPack('g1', 0, 4))).toEqual(standsOf(grid, genPack('g1', 0, 4)));
+    ground.fail('terrain failed');
+    expect(sim.standsOf(cell)).toBeNull();
+    expect(setup().sim.standsOf(cell)).toBeNull();
+  });
+
+  it('re-meshes a project whose stored ground changes, and only that', () => {
+    const { sim, port, answerAll } = setupReady();
+    const stored = (m: number): TimedPackedCell => {
+      const c = cellA();
+      c.partGroundM = new Float32Array(2 * c.partCount).fill(NaN);
+      c.partGroundM.set([m, m - 4]);
+      return c;
+    };
+    sim.setTimelineCell(stored(50), null);
+    expect([...port.cells()[0].partStand!.subarray(0, 2)]).toEqual([50, 36]);
+    answerAll();
+    sim.takeSwaps(Infinity);
+    sim.setTimelineCell(stored(50), null);
+    expect(port.cells()).toHaveLength(1);
+    sim.setTimelineCell(stored(51), null);
+    expect(port.cells()).toHaveLength(2);
+    expect([...port.cells()[1].partStand!.subarray(0, 2)]).toEqual([51, 37]);
   });
 });

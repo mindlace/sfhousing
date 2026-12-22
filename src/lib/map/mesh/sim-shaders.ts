@@ -7,6 +7,7 @@
 // sec-looks: the same vertex, a record per vertex in place of a slot, shown on its days and at its
 // gate zooms).
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
+import { FOOTPRINT_M } from '../pack-timed';
 import { RISE_MS } from '../generated-controller';
 import {
   PULSE_FRONT_MS,
@@ -33,7 +34,7 @@ import { PICK_LOOK_BIT, PICK_PROJECT_BIT, STATE_W } from './types';
 export const SIM_ATTR = {
   /** int16 x, y: frame steps (y south). */
   pos: 0,
-  /** uint16 z in decimetres. */
+  /** uint16 z in decimetres above the base. */
   z: 1,
   /** uint16 cell-local slot. */
   slot: 2,
@@ -46,7 +47,11 @@ export const SIM_ATTR = {
   /** uint8 typology · 8 + appearance code. */
   tag: 6,
   /** uint8 tall ground storey (1) or not (0). */
-  tall: 7
+  tall: 7,
+  /** int16 base in decimetres: the level the part stands at. */
+  base: 8,
+  /** uint16 sink in decimetres: how far under the base a foot is; 0 for every other vertex. */
+  sink: 9
 } as const;
 
 export const SIM_UNIFORMS = [
@@ -62,6 +67,8 @@ export const SIM_UNIFORMS = [
   'u_fog',
   'u_clockMs',
   'u_preview',
+  'u_lift',
+  'u_nudge',
   'u_records',
   'u_recordLookup',
   'u_zoom',
@@ -97,6 +104,8 @@ layout(location = ${SIM_ATTR.gradient}) in float a_gradient;
 layout(location = ${SIM_ATTR.revision}) in uint a_revision;
 layout(location = ${SIM_ATTR.tag}) in uint a_tag;
 layout(location = ${SIM_ATTR.tall}) in uint a_tall;
+layout(location = ${SIM_ATTR.base}) in float a_base;
+layout(location = ${SIM_ATTR.sink}) in float a_sink;
 uniform mat4 u_matrix;      // the tile matrix of the cell frame's tile
 uniform vec2 u_cellOrigin;  // the frame's centre in that tile's units
 uniform float u_cellScale;  // tile units per int16 step
@@ -108,6 +117,8 @@ uniform float u_lightIntensity;
 uniform vec3 u_appearance[48];
 uniform float u_clockMs;    // the sim clock, for /p's rise
 uniform float u_preview;    // the preview's opacity; 0 for every other cell
+uniform float u_lift;       // 1 on the ground, 0 with the map flat
+uniform float u_nudge;      // clip z that draws a flat footprint nearer than the drawn ground
 #ifdef LOOKS
 uniform usampler2D u_recordLookup; // a looks part's local record → global record (R32UI)
 uniform sampler2D u_records;   // RGBA32F, 2 texels a record (SimLooks.records), ${LOOK_RECORDS_PER_LINE} a line
@@ -142,7 +153,7 @@ const float TL_PULSE_FRONT_MS = ${glslFloat(PULSE_FRONT_MS)};
 const float TL_RISE_MS = ${glslFloat(RISE_MS)};
 ${FILL_EXTRUSION_LIGHT_GLSL}
 ${TL_EVAL_GLSL}
-// The win's pulse at a vertex whose ground point projects to 'ground' (clip space): the share
+// The win's pulse at a vertex whose point at its base projects to 'ground' (clip space): the share
 // of its height it rises now. As deck's tl_pulseRise, with the centre projected on the CPU.
 float tl_pulseRise(vec4 ground) {
   vec2 aspect = vec2(timelapse.aspect, 1.0);
@@ -222,13 +233,17 @@ void main() {
     float k = clamp((u_clockMs - r2.z) / TL_RISE_MS, 0.0, 1.0);
     grow = 1.0 - (1.0 - k) * (1.0 - k) * (1.0 - k);
   }
-  float z = zM * grow;
+  // Heights are above the part's base; a foot is under it, whatever rises.
+  float baseM = u_lift * a_base * 0.1;
+  float sinkM = u_lift * a_sink * 0.1;
+  float z = zM * grow - sinkM;
   vec2 tileXY = u_cellOrigin + a_pos * u_cellScale;
-  gl_Position = u_matrix * vec4(tileXY, z, 1.0);
+  gl_Position = u_matrix * vec4(tileXY, z + baseM, 1.0);
   v_color = fillExtrusionLit(u_appearance[min(int(a_tag), 47)], a_normal, a_gradient);
 
-  // The floor cut's measure is the unraised height in metres.
-  tl_heightM = zM;
+  // The floor cut's measure is the unraised height above the base in metres, under it at a foot:
+  // it is interpolated up the wall.
+  tl_heightM = zM - sinkM;
   tl_zCut = tl_e.zCutM;
   tl_mode = tl_e.state;
   tl_fade = tl_e.alpha;
@@ -246,9 +261,12 @@ void main() {
     timelapse.pulseElapsedMs >= 0.0 &&
     (tl_e.state == TL_COMPLETE || tl_e.state == TL_CONSTRUCTING)
   ) {
-    float tl_rise = tl_pulseRise(u_matrix * vec4(tileXY, 0.0, 1.0));
-    if (tl_rise > 0.0) gl_Position = u_matrix * vec4(tileXY, z * (1.0 + tl_rise), 1.0);
+    float tl_rise = tl_pulseRise(u_matrix * vec4(tileXY, baseM, 1.0));
+    z = zM * grow * (1.0 + tl_rise) - sinkM;
+    if (tl_rise > 0.0) gl_Position = u_matrix * vec4(tileXY, z + baseM, 1.0);
   }
+  // A flat footprint: no foot, and too low to be a building's roof.
+  if (a_sink == 0.0 && zM <= ${glslFloat(FOOTPRINT_M)}) gl_Position.z += u_nudge;
   // Rule 1: a hidden part produces no fragments. Past it, a part the pass's fragment table would
   // discard whole is dropped here too (the solid pass draws only complete and constructing).
   if (tl_e.state == TL_HIDDEN) gl_Position = OUTSIDE;

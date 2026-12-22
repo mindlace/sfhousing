@@ -146,7 +146,9 @@ export function createWorkerCore(
         const { key, seq } = m.cell;
         let mesh: SimCellMesh;
         try {
-          mesh = meshSimCell(m.cell);
+          // a cell that stands was sent once the page had the grid, so this one is in, or settling
+          // again in a worker made again
+          mesh = m.cell.partStand ? meshSimCell(m.cell, await ground) : meshSimCell(m.cell);
         } catch (e) {
           post({ type: 'simCellError', key, seq, message: messageOf(e) }, []);
           return;

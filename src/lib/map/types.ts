@@ -44,6 +44,7 @@ export interface PackedCell {
   partSlot: Uint32Array; // per part → parcel slot
   partAppearance: Uint8Array; // tone + 4 for a roof accent
   partTypology: Uint8Array; // per part → index into TYPOLOGY_ORDER (I10 order)
+  partGroundM?: Float32Array; // two a part: its stored ground and the lowest point of it, NaN for none
 }
 
 /** Bits of `TimedPackedCell.slotFlags`. */

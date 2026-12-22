@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { hillGrid } from '../test/hill-grid';
 import { createWorkerCore, type TileSource } from './worker-core';
-import type { FromWorker, LooksInput, SimCellInput, TileMeshData } from './types';
+import {
+  SIM_STRIDE,
+  type FromWorker,
+  type LooksInput,
+  type SimCellInput,
+  type TileMeshData
+} from './types';
 import { fixtureTile, lngLatToTile } from './test/fixture-tiles';
 import { groundBody, groundVertices, noGroundBits } from './test/ground-vertices';
 import { encodeMeshTile, type MeshTile } from '../../data/mesh-tile';
@@ -454,6 +460,49 @@ describe('worker core: the ground', () => {
         .map((v) => v.standM)
     ).toEqual([68, 68, 68]);
   });
+
+  it('lays a sim cell’s flat footprint on the ground, and meshes a flat map’s cell at once', async () => {
+    const handle = await make('ground-url');
+    const [lng, lat] = [-122.4179679, 37.7601348];
+    const d = 0.0005;
+    const cell: SimCellInput = {
+      key: 'lifted',
+      seq: 1,
+      positions: Float64Array.from([
+        lng,
+        lat,
+        lng,
+        lat + d,
+        lng + d,
+        lat + d,
+        lng + d,
+        lat,
+        lng,
+        lat
+      ]),
+      startIndices: Uint32Array.from([0, 5]),
+      partTopM: Float32Array.from([1]),
+      partSlot: Uint32Array.from([0]),
+      partAppearance: Uint8Array.from([0]),
+      partTypology: Uint8Array.from([0]),
+      partRevision: Uint16Array.from([0]),
+      partStand: Float32Array.from([70, NaN])
+    };
+    const lifted = handle({ type: 'simCell', cell });
+    await handle({ type: 'simCell', cell: { ...cell, key: 'flat', partStand: null } });
+    expect(posts.map(([m]) => m.type)).toEqual(['simCell']);
+    expect(posts[0][0]).toMatchObject({ mesh: { key: 'flat', triangles: 10 } });
+    answer(new Response(await groundBody(grid)));
+    await lifted;
+    const { mesh } = posts[2][0] as Extract<FromWorker, { type: 'simCell' }>;
+    expect(mesh.key).toBe('lifted');
+    // on the worker's ground, not the stand: a box would be at 70
+    const bytes = new DataView(mesh.vertices);
+    const bases = new Set<number>();
+    for (let at = 16; at < mesh.vertices.byteLength; at += SIM_STRIDE)
+      bases.add(bytes.getInt16(at, true));
+    expect([...bases]).toEqual([780]);
+  });
 });
 
 describe('worker core: sim cells and looks', () => {
@@ -479,7 +528,8 @@ describe('worker core: sim cells and looks', () => {
         partSlot: Uint32Array.from([0]),
         partAppearance: Uint8Array.from([0]),
         partTypology: Uint8Array.from([0]),
-        partRevision: Uint16Array.from([0])
+        partRevision: Uint16Array.from([0]),
+        partStand: null
       }
     });
     const [m, t] = posts[0];

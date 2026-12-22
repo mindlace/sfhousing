@@ -1931,6 +1931,12 @@ describe('MeshLotsLayer on the ground', () => {
       expect(Math.abs(m.map.getZoom() - 12.6)).toBeGreaterThan(0.01);
       expect(uniforms.u_fade).toBeCloseTo(m.map.getZoom() - 12, 6);
       expect(m.ground.view).toEqual({ nearerShare: 0, gateShift: 0 });
+      // and asks for its tiles as if there were no terrain
+      const covering = vi.spyOn(m.map, 'coveringTiles');
+      await m.frame();
+      expect(covering).toHaveBeenCalled();
+      for (const [options] of covering.mock.calls)
+        expect((options as { terrain?: unknown }).terrain).toBeUndefined();
     });
   });
 });

@@ -38,6 +38,7 @@ export function validateTimedCell(c: TimedPackedCell): void {
   };
   len('slotProjectIds', c.slotProjectIds.length, slots);
   len('partWindow', c.partWindow.length, 2 * c.partCount);
+  if (c.partGroundM) len('partGroundM', c.partGroundM.length, 2 * c.partCount);
   len('slotStages', c.slotStages.length, NS * slots);
   len('slotEnd', c.slotEnd.length, 2 * slots);
   len('slotPathway', c.slotPathway.length, slots);
