@@ -70,5 +70,7 @@ export function transamericaModel(): ModelMesh {
     }
   }
   s.box(-WING_OUT, -WING_HALF, WING_OUT, WING_HALF, WING_FROM_M, WING_TOP_M);
+  // The one-storey wing on the building's east side, on the same lot.
+  s.box(26.4, -10.3, 37.3, 10, 0, 6.7);
   return s.build();
 }

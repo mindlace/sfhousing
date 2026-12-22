@@ -35,6 +35,46 @@ const BUILDING: readonly (readonly [number, number, number, number, number])[] =
   [33.5, -26, 40.5, -11.5, 13]
 ];
 
+/** The low buildings round it on the same lot, as the map's boxes draw them: top, then the ring. */
+const SHEDS: readonly { top: number; ring: readonly Vec2[] }[] = [
+  {
+    top: 3,
+    ring: [
+      [3.3, 29.7],
+      [4.3, 25],
+      [14.5, 27.4],
+      [13.5, 32.1]
+    ]
+  },
+  {
+    top: 3.3,
+    ring: [
+      [-20.7, -44.6],
+      [-9.4, -44.4],
+      [-9.6, -38.5],
+      [-20.7, -38.9]
+    ]
+  },
+  {
+    top: 4.8,
+    ring: [
+      [-25.9, 16.3],
+      [-21.9, 9.7],
+      [-4.6, 20.1],
+      [-7.5, 27.4]
+    ]
+  },
+  {
+    top: 3.8,
+    ring: [
+      [10.7, -38.9],
+      [14, -38.9],
+      [14, -34.7],
+      [10.7, -34.7]
+    ]
+  }
+];
+
 function side(z: number): number {
   const i = z < SIDES[1][0] ? 0 : 1;
   const [[z0, a], [z1, b]] = [SIDES[i], SIDES[i + 1]];
@@ -126,5 +166,11 @@ export function sutroModel(): ModelMesh {
   s.bar(leg(1, mid), [20.5, 22.5, mid], 2);
   mast(s, -4.5, 5.6, top[1] - 1, 286, 0.7);
   for (const [x0, y0, x1, y1, z] of BUILDING) s.box(x0, y0, x1, y1, 0, z);
+  for (const { top: z, ring } of SHEDS) {
+    s.loft([
+      { z: 0, ring },
+      { z, ring }
+    ]);
+  }
   return s.build();
 }

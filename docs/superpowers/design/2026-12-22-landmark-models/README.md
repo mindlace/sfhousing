@@ -2,9 +2,13 @@
 
 **Question.** Can we draw Sutro Tower, Salesforce Tower and the Transamerica Pyramid as outline models (the shape, no facade detail), and would the same work, done by many agents, cover the whole city?
 
-**Short answer.** Yes to the first: three models in code, 1,008 to 1,440 triangles each, measured from the 2023 LiDAR. For the city, no: the shapes are already in the LiDAR, and one rule reads most of a tower's shape in seconds. Hand modelling is worth it for the few shapes a rule cannot read: lattices, spires, domes, bridges.
+**Short answer.** Yes to the first: three models in code, about 1,000 to 1,450 triangles each, measured from the 2023 LiDAR. For the city, no: the shapes are already in the LiDAR, and one rule reads most of a tower's shape in seconds. Hand modelling is worth it for the few shapes a rule cannot read: lattices, spires, domes, bridges.
 
 ![The three models among plain blocks](fig/models.png)
+
+On the real map (dataset `2026-12-21-ca7f8fbc`), before above and after below:
+
+![Before and after on the map](fig/before-after.png)
 
 ## How they were measured
 
@@ -29,6 +33,8 @@ Distance from LiDAR points to the nearest model surface (`scripts/cmp.py`; point
 | Transamerica     | 22 to 260 m      | 0.17 m | 95%        |
 
 ![LiDAR points in red over the models](fig/lidar-overlay.png)
+
+The models stand on lots 2724003, 3720009 and 0207032, checked in that dataset's buildings tiles. A model hides everything its lot draws, so Sutro's holds the transmitter building and four sheds, and Transamerica's the low building beside it. Not kept: slivers of the transit centre's roof (20.8 m) that cross into Salesforce's lot, and two boxes under 3 m at Sutro's legs.
 
 Left out: Sutro's small antennas and dishes, Salesforce's rooftop equipment. Sutro's fourth mast is placed by eye from the points.
 
