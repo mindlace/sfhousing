@@ -63,6 +63,18 @@ describe('createMapGround', () => {
     expect([g.state, g.grid]).toEqual(['flat', null]);
   });
 
+  it('says and changes nothing once its map is gone', () => {
+    const g = createMapGround(files);
+    const changed = vi.fn();
+    g.subscribe(changed);
+    g.close();
+    g.arrive(grid);
+    g.fail('404');
+    expect([g.state, g.grid]).toEqual(['loading', null]);
+    expect(changed).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('tells its subscribers of each change, with the new state in place', () => {
     const g = createMapGround(files);
     const seen: string[] = [];

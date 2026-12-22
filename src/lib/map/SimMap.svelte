@@ -215,6 +215,7 @@
     ground: MapGroundOwner;
     styleReady: boolean; // a style is in the map: false until it loads and while the context is lost
     terrainTileLoaded: boolean; // the terrain archive has given heights
+    movedAtM: number; // the centre's height at the last `move`, where deck's viewport stands
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
     pickRaf: number | null;
@@ -630,7 +631,7 @@
 
   function newLive(m: Manifest): Live {
     const files = groundFiles(m);
-    return {
+    const l: Live = {
       dead: false,
       loaded: false,
       map: null,
@@ -649,6 +650,7 @@
       ground: createMapGround(files && files.terrain !== failedTerrain ? files : null),
       styleReady: false,
       terrainTileLoaded: false,
+      movedAtM: 0,
       timers: new Set(),
       loadTimer: null,
       pickRaf: null,
@@ -670,6 +672,12 @@
       deckGroupsPending: false,
       credit: null
     };
+    l.ground.subscribe(() => {
+      if (l.ground.state !== 'flat') return;
+      failedTerrain = m.terrain ?? null;
+      flatten(l);
+    });
+    return l;
   }
 
   async function start(m: Manifest, l: Live): Promise<void> {
@@ -740,11 +748,10 @@
       if (isTerrainSource(e.sourceId) && e.tile?.dem) l.terrainTileLoaded = true;
       flushDeckGroups(l);
     });
-    l.ground.subscribe(() => {
-      if (l.ground.state !== 'flat') return;
-      failedTerrain = m.terrain ?? null;
-      flatten(l);
+    map.on('move', () => {
+      l.movedAtM = map.getCenterElevation();
     });
+    map.on('render', () => followHeight(l, map));
     // Every load: a style restored after a context loss has the terrain it was saved with.
     map.on('style.load', () => {
       l.styleReady = true;
@@ -792,6 +799,16 @@
     if (l.dead || !map || !l.styleReady || l.ground.state !== 'flat') return;
     if (map.getTerrain()) map.setTerrain(null);
     if (map.getLayer(HILLSHADE_LAYER)) map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', 'none');
+  }
+
+  /**
+   * The centre's height changes as terrain tiles arrive or the terrain goes, and MapLibre fires no
+   * `move` for it, which is all deck's picking viewport follows. One `move` a change: its own
+   * listener notes the height, so the frame it asks for fires no other.
+   */
+  function followHeight(l: Live, map: MapLibreMap): void {
+    if (l.dead || !l.overlay || map.getCenterElevation() === l.movedAtM) return;
+    map.fire('move');
   }
 
   function isTerrainSource(id: string | undefined): boolean {
@@ -1247,6 +1264,7 @@
 
   function teardown(l: Live): void {
     l.dead = true;
+    l.ground.close();
     unobserveFootprint();
     // A remount or error state has no controls until the next map exists: the inset only.
     publishFootprint(0, bottomInset);
@@ -1287,6 +1305,7 @@
 
   function unsupported(l: Live): void {
     if (l.dead) return;
+    l.ground.close();
     l.map?.remove();
     l.map = null;
     mapState = 'unsupported';
@@ -1298,6 +1317,7 @@
 
   function fail(l: Live, e: unknown): void {
     console.error('[map] failed to start', e);
+    l.ground.close();
     if (l.chunkRaf !== null) cancelAnimationFrame(l.chunkRaf);
     l.chunkRaf = null;
     l.mesh?.dispose();

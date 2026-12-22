@@ -6,7 +6,8 @@ import { page } from 'vitest/browser';
 import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
-import type { Map as MapLibreMap } from 'maplibre-gl';
+import { Map as MapLibreMap } from 'maplibre-gl';
+import { TOKENS } from './palette';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import type { LotRuntime, ModelId } from './mesh/lot-control';
 import { syntheticModel } from './mesh/test/synthetic-model';
@@ -21,6 +22,10 @@ const manifest = JSON.parse(
 
 const flags = vi.hoisted(() => ({
   styleThrows: false,
+  /** Runs once a style is built, just before its map is made. */
+  onStyle: null as (() => void) | null,
+  /** Every map's ground, in the order the maps were asked for. */
+  grounds: [] as MapGroundOwner[],
   deckFails: false,
   /** The mesh worker opens this archive until the first retry, then the real one. */
   brokenArchive: null as string | null,
@@ -36,7 +41,20 @@ vi.mock('./style', async (importOriginal) => {
     ...real,
     buildStyle: (...a: Parameters<typeof real.buildStyle>) => {
       if (flags.styleThrows) throw new Error('style build failed');
+      flags.onStyle?.();
       return real.buildStyle(...a);
+    }
+  };
+});
+
+vi.mock('./ground/map-ground', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./ground/map-ground')>();
+  return {
+    ...real,
+    createMapGround: (...a: Parameters<typeof real.createMapGround>) => {
+      const ground = real.createMapGround(...a);
+      flags.grounds.push(ground);
+      return ground;
     }
   };
 });
@@ -97,6 +115,8 @@ afterEach(() => {
   for (const h of hosts) h.remove();
   hosts = [];
   flags.styleThrows = false;
+  flags.onStyle = null;
+  flags.grounds = [];
   flags.deckFails = false;
   flags.brokenArchive = null;
   flags.posted = [];
@@ -287,6 +307,66 @@ describe('SimMap goes flat when the ground fails', () => {
     expect([handle.ground.state, warn.mock.calls.length]).toEqual(['flat', 1]);
     expect(map.getTerrain()).toBeNull();
     expect(shading(map)).toBe('none');
+  });
+
+  it('a theme change leaves the flat map flat', async () => {
+    warnings();
+    const { screen, handle, map } = await ready({
+      initialFrame: { ...ON, center: [...ON.center] }
+    });
+    (handle.ground as MapGroundOwner).fail('no grid');
+    const shadow = () => map.getPaintProperty('hillshade', 'hillshade-shadow-color');
+    for (const theme of ['dark', 'light'] as const) {
+      await screen.rerender({ theme });
+      await expect.poll(shadow).toBe(TOKENS[theme]['hillshade-shadow']);
+      expect([map.getTerrain(), shading(map)]).toEqual([null, 'none']);
+    }
+  });
+
+  it('a failure before the first style loads flattens it as it loads', async () => {
+    const warn = warnings();
+    const setTerrain = vi.spyOn(MapLibreMap.prototype, 'setTerrain');
+    let before = -1;
+    // The style is built with its terrain; the failure comes once its map is made.
+    flags.onStyle = () =>
+      queueMicrotask(() => {
+        before = setTerrain.mock.calls.length;
+        flags.grounds.at(-1)!.fail('no grid');
+      });
+    const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    expect(before).toBe(0);
+    expect(setTerrain.mock.calls.map(([t]) => t)).toEqual([
+      { source: 'terrain', exaggeration: 1 },
+      null
+    ]);
+    expect([map.getTerrain(), shading(map), handle.ground.state]).toEqual([null, 'none', 'flat']);
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  it('a failure before there is a map is remembered by the map made again', async () => {
+    const warn = warnings();
+    const { screen, onready } = await mount({ manifest });
+    expect(onready).not.toHaveBeenCalled();
+    flags.grounds.at(-1)!.fail('no grid');
+    await expect.poll(() => onready.mock.calls.length, { timeout: 20_000 }).toBe(1);
+    const handle = onready.mock.calls[0][0] as SimMapHandle;
+    expect(handle.getMap()!.getTerrain()).toBeNull();
+    const first = handle.ground;
+    await screen.rerender({ manifest: { ...manifest } });
+    expect(handle.ground).not.toBe(first);
+    expect(handle.ground.state).toBe('flat');
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  it('the late failure of a map that is gone says nothing and is not remembered', async () => {
+    const warn = warnings();
+    const { screen, handle } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    const gone = handle.ground as MapGroundOwner;
+    await screen.rerender({ manifest: { ...manifest } });
+    gone.fail('too late');
+    await screen.rerender({ manifest: { ...manifest } });
+    expect(handle.ground.state).toBe('loading');
+    expect(groundWarnings(warn)).toEqual([]);
   });
 
   it('goes flat once when the grid fails', async () => {

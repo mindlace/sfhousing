@@ -388,12 +388,12 @@ export function skySpec(theme: Theme): SkySpecification {
 
 /**
  * Stack: land, hillshade, water, transit-access, cars per household, transit stops, roads, chunk
- * layers, labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at runtime,
- * before the chunk layers. The transit sources and layers exist
- * only when the manifest names a transit network; the car zones' only when it names
- * `scenarios.fzp.carZones`; the terrain and the hillshade only when it names both ground files.
- * The deck layers go beneath the labels at runtime: SimMap gives them
- * `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and icon layers are dropped.
+ * layers, labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at
+ * runtime, before the chunk layers. The transit sources and layers exist only when the manifest
+ * names a transit network; the car zones' only when it names `scenarios.fzp.carZones`; the terrain
+ * and the hillshade only when it names both ground files. The deck layers go beneath the labels at
+ * runtime: SimMap gives them `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever
+ * set: pois and icon layers are dropped.
  */
 export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification {
   const { base, labels } = protomapsLayers(theme, manifest.splitRoads === true);

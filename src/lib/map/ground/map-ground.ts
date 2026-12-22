@@ -32,6 +32,8 @@ export interface MapGroundOwner extends MapGround {
   arrive(g: GroundGrid): void;
   /** → 'flat' for good; warns once. */
   fail(message: string): void;
+  /** The map is gone: the state stays as it is, and later calls do nothing. */
+  close(): void;
 }
 
 class Ground implements MapGroundOwner {
@@ -39,6 +41,7 @@ class Ground implements MapGroundOwner {
   grid: GroundGrid | null = null;
   readonly view: GroundView = { nearerShare: 0, gateShift: 0 };
   #listeners = new Set<() => void>();
+  #closed = false;
 
   constructor(files: GroundFiles | null) {
     this.state = files ? 'loading' : 'flat';
@@ -50,13 +53,18 @@ class Ground implements MapGroundOwner {
   }
 
   arrive(g: GroundGrid): void {
-    if (this.state === 'loading') this.#become('ready', g);
+    if (this.state === 'loading' && !this.#closed) this.#become('ready', g);
   }
 
   fail(message: string): void {
-    if (this.state === 'flat') return;
+    if (this.state === 'flat' || this.#closed) return;
     console.warn(`map ground: ${message}; the map is flat`);
     this.#become('flat', null);
+  }
+
+  close(): void {
+    this.#closed = true;
+    this.#listeners.clear();
   }
 
   #become(state: MapGround['state'], grid: GroundGrid | null): void {
