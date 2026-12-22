@@ -142,7 +142,7 @@ async function meshDrawn(map: MapLibreMap) {
 }
 /** Whether a surveyed building is drawn at canvas point `p` (the mesh layer's pick). */
 const surveyedAt = (map: MapLibreMap, p: { x: number; y: number }) =>
-  meshOf(map)?.pick(p.x, p.y)?.kind === 'lot';
+  meshOf(map)?.pick(p.x, p.y, null)?.kind === 'lot';
 
 /** Deck layers and the mesh layer's sim cells have converged, and the map has drawn them. */
 async function converged(map: MapLibreMap) {
@@ -643,7 +643,7 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     h.setTime(FP_DAY);
     await frames(3);
     const isFloors = (p: { x: number; y: number }) => {
-      const m = meshOf(map)?.pick(p.x, p.y);
+      const m = meshOf(map)?.pick(p.x, p.y, null);
       return m?.kind === 'look' && m.record === 0;
     };
     // A point on the south wall in front of the surveyed building.
@@ -774,6 +774,66 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     const middle = along('farOutline')[10];
     const seen = h.groundAtPixel(middle.x, middle.y)!;
     expect(seen[1]).toBeLessThan(offset(0, 10, AT)[1]);
+    URL.revokeObjectURL(ground);
+    expect(errors).toEqual([]);
+  });
+
+  it('a hover or a press on a hill finds no building or project behind it', async () => {
+    // The surveyed building and the project stand at 30 m; a ridge 95 m higher, 150 m south.
+    const ridge = hillGrid((_, n) => 30 + 95 * Math.max(0, 1 - Math.abs(n + 150) / 100), {
+      at: AT
+    });
+    const ground = URL.createObjectURL(new Blob([await groundBody(ridge)]));
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, map, fire } = await readyOverPart({
+      manifest: { ...manifest, ground },
+      timelinePick,
+      tapCards: true
+    });
+    await expect.poll(() => h.ground.state).toBe('ready');
+    const point = ([lng, lat]: [number, number], heightM: number) => {
+      const [x, y] = deckOf(map).getViewports()[0].project([lng, lat, heightM]);
+      return { x, y };
+    };
+    const look = async (heightOf: typeof ridge, id: string) => {
+      map.addSource(id, terrainSourceOf(heightOf));
+      map.setTerrain({ source: id, exaggeration: 1 });
+      map.jumpTo({ center: AT, zoom: 17, pitch: 70, bearing: 0 });
+      await converged(map);
+      await meshDrawn(map);
+    };
+    const press = (type: string, p: { x: number; y: number }) => {
+      fire('pointerdown', type, p);
+      fire('pointerup', type, p);
+    };
+    await look(ridge, 'ridge');
+    const [building, project] = [point(AT, 70), point(FP, 30.5)];
+    // both are at those points, behind the hill
+    expect(meshOf(map)?.pick(building.x, building.y, null)).toMatchObject({ key: P });
+    expect(meshOf(map)?.pick(project.x, project.y, null)?.kind).toBe('sim');
+    fire('pointermove', 'mouse', building);
+    await frames(3);
+    expect(tooltip()).toBeNull();
+    press('touch', building);
+    const taps = () => timelinePick.mock.calls.map(([p]) => p).filter((p) => p.kind === 'tap');
+    await expect.poll(taps).toEqual([TAP_MISS]);
+    await frames(3);
+    expect(card()).toBeNull();
+    fire('pointermove', 'mouse', project);
+    await frames(3);
+    press('mouse', project);
+    await expect.poll(taps).toEqual([TAP_MISS, TAP_MISS]);
+    expect(timelinePick).toHaveBeenCalledTimes(2); // no hover hit
+    // with the hill gone the same hover and press find them
+    await look(
+      hillGrid(() => 30, { at: AT }),
+      'plain'
+    );
+    fire('pointermove', 'mouse', point(AT, 70));
+    await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
+    press('mouse', point(FP, 30.5));
+    await expect.poll(() => taps().length).toBe(3);
+    expect(taps()[2]).toMatchObject({ projectId: 'fx-p' });
     URL.revokeObjectURL(ground);
     expect(errors).toEqual([]);
   });

@@ -15,7 +15,7 @@ import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
-import type { PixelGround } from '../ground/pixel';
+import { groundAtPixel, type PixelGround } from '../ground/pixel';
 import { meshExtent } from '../ground/stand';
 import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
@@ -311,6 +311,8 @@ const MODEL_FRONT = 0x0901; // gl.CCW
 
 /** Bytes counted for a tile with no buildings, so the cache still ages it out. */
 const EMPTY_TILE_BYTES = 64;
+/** The most ground below a wall's foot on the screen, px up it, that picks the wall. */
+const MAX_FOOT_PX = 2;
 
 /** The GL state a pick touches, as MapLibre left it. */
 interface SavedGl {
@@ -973,7 +975,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * map with ground, nothing behind it picks; null hides nothing. Every GL binding it touches is
    * put back as MapLibre left it.
    */
-  pick(x: number, y: number, ground: PixelGround | null = null): MeshHit | null {
+  pick(x: number, y: number, ground: PixelGround | null): MeshHit | null {
     const gl = this.#gl;
     const map = this.#map;
     const input = this.#lastInput;
@@ -1000,19 +1002,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.clearColor(0, 0, 0, 0);
       const sim = this.#simFrame(input);
       const behind = this.#ground.state === 'flat' ? null : ground;
-      const depth = behind ? this.#groundDepth(gl, input, behind) : 1;
-      gl.clearDepth(depth);
+      const depths = behind && this.#groundDepths(gl, input, x, y, behind);
+      gl.clearDepth(depths?.sheets ?? 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // As the frame draws them: the sheets first, leaving no depth, then what stands over them.
-      if (behind) {
+      if (depths) {
         if (sim) {
           this.#drawSimSolids(gl, input, sim, true, 'sheets');
           this.#drawSimGhosts(gl, input, sim, true, 'sheets');
         }
         gl.depthMask(true);
+        gl.clearDepth(depths.standing);
         gl.clear(gl.DEPTH_BUFFER_BIT);
       }
-      const portion = behind ? 'standing' : 'all';
+      const portion = depths ? 'standing' : 'all';
       this.#drawTiles(gl, input, true, 'all');
       if (sim) this.#drawSimSolids(gl, input, sim, true, portion);
       this.#drawModels(gl, input, true);
@@ -1031,18 +1034,45 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The window depth a pick hides things behind: the ground point's, farther by the share that
-   * clears the drawn ground's error, so a lot's own ground never hides it.
+   * The window depths a pick hides things behind, from the ground at its pixel. `sheets`: that
+   * point, farther by the share the picture draws sheets nearer by. `standing`: the same, but no
+   * farther than where the pixel's sight line passes under the ground MAX_FOOT_PX up the screen,
+   * for the picture draws walls where they are: only so much ground before a wall picks the wall.
    */
-  #groundDepth(
+  #groundDepths(
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
+    x: number,
+    y: number,
     { lngLat, groundM }: PixelGround
-  ): number {
+  ): { sheets: number; standing: number } {
+    const map = this.#map!;
     const { matrix, clip } = this.#clipAt(input, ...lngLat, groundM);
-    const z = clip[2] + depthNudge(matrix, -this.#ground.view.nearerShare);
     const [near, far] = gl.getParameter(gl.DEPTH_RANGE) as Float32Array;
-    return Math.min(1, near + ((z / clip[3] + 1) / 2) * (far - near));
+    const windowDepth = (z: number) => Math.min(1, near + ((z + 1) / 2) * (far - near));
+    const here = clip[2] / clip[3];
+    const pushed = (clip[2] + depthNudge(matrix, -this.#ground.view.nearerShare)) / clip[3];
+    const sheets = windowDepth(pushed);
+
+    // The way a vertical line runs on the screen here: under it the sight line goes.
+    const { clientWidth, clientHeight } = map.getCanvas();
+    const above = this.#clipAt(input, ...lngLat, groundM + 1).clip;
+    const upX = ((above[0] / above[3] - clip[0] / clip[3]) * clientWidth) / 2;
+    const upY = ((clip[1] / clip[3] - above[1] / above[3]) * clientHeight) / 2;
+    // Looking straight down there is no up the screen.
+    if (Math.abs(upY) < 1e-3) return { sheets, standing: sheets };
+    const step = MAX_FOOT_PX / Math.abs(upY);
+    const beyond = groundAtPixel(map, x + upX * step, y + upY * step, (p) => this.clipOf(p));
+    if (!beyond) return { sheets, standing: sheets };
+    // Straight down from there to the sight line: clip is linear in height.
+    const top = this.#clipAt(input, ...beyond.lngLat, beyond.groundM).clip;
+    const next = this.#clipAt(input, ...beyond.lngLat, beyond.groundM - 1).clip;
+    const axis = Math.abs(upY) > Math.abs(upX) ? 1 : 0;
+    const off = (c: typeof clip) => c[axis] - (clip[axis] / clip[3]) * c[3];
+    const downM = off(top) / (off(top) - off(next));
+    const under = (i: number) => top[i] + downM * (next[i] - top[i]);
+    const capped = Math.min(pushed, Math.max(here, under(2) / under(3)));
+    return { sheets, standing: windowDepth(capped) };
   }
 
   /** The lot of a global index, from the lot list of a drawn part that holds its key. */

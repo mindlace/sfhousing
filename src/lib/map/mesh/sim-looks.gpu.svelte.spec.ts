@@ -354,7 +354,7 @@ describe('the moved lot looks on the ground', () => {
     const foot = m.screen(offset(0, -15, ORIGIN), 80 - 5 - 10)[1];
     expect(Math.abs(Math.min(...rows) - north)).toBeLessThanOrEqual(0.7);
     expect(Math.abs(Math.max(...rows) + 1 - foot)).toBeLessThanOrEqual(0.7);
-    expect(m.layer!.pick(...m.screen(ORIGIN, 80 + floorsTopM(3)))).toEqual({
+    expect(m.layer!.pick(...m.screen(ORIGIN, 80 + floorsTopM(3)), null)).toEqual({
       kind: 'look',
       record: 0
     });

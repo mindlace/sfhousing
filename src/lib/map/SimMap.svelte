@@ -60,7 +60,7 @@
   import { installDebug } from './debug';
   import { debugViewOf } from './timelapse/debug-view';
   import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
-  import { groundAtPixel as groundAt, type PixelGround } from './ground/pixel';
+  import { groundAtPixel as drawnGroundAt, type PixelGround } from './ground/pixel';
   import { metersPerPixel } from './height/labels';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
@@ -1570,7 +1570,7 @@
 
   /** The drawn ground at a canvas point; no frame of the mesh layer yet: none, on a lifted map. */
   function groundOf(l: Live, x: number, y: number): PixelGround | null {
-    return l.map && groundAt(l.map, x, y, (p) => l.mesh?.clipOf(p) ?? null);
+    return l.map && drawnGroundAt(l.map, x, y, (p) => l.mesh?.clipOf(p) ?? null);
   }
 
   function pickAt(l: Live, x: number, y: number): PickResult {

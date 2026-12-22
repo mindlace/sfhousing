@@ -1005,7 +1005,7 @@ function seen(m: MeshMap, faces: Face[], minMargin: number, pick = true) {
     .sort((p, q) => q.probe.area - p.probe.area);
 }
 const lotOf = (m: MeshMap, [x, y]: [number, number]) => {
-  const hit = m.layer!.pick(x, y);
+  const hit = m.layer!.pick(x, y, null);
   return hit?.kind === 'lot' ? hit.parcelId : null;
 };
 const isWall = (f: Face) => Math.abs(normalOf(f)?.[2] ?? 1) < WALL_NORMAL_Z;
@@ -1508,8 +1508,8 @@ describe('MeshLotsLayer on the ground', () => {
     expect(Math.abs(top - rowAt(m, 10, 80 + 20))).toBeLessThanOrEqual(0.51);
     expect(Math.abs(bottom + 1 - rowAt(m, -10, 75 - 10))).toBeLessThanOrEqual(0.51);
     // and picks there, not at sea level
-    expect(m.layer!.pick(...m.screen(AT, 100))).toMatchObject({ kind: 'lot', key: 'A' });
-    expect(m.layer!.pick(...m.screen(AT, 10))).toBeNull();
+    expect(m.layer!.pick(...m.screen(AT, 100), null)).toMatchObject({ kind: 'lot', key: 'A' });
+    expect(m.layer!.pick(...m.screen(AT, 10), null)).toBeNull();
   });
 
   it('clips a building from its own ground', async () => {
@@ -1765,8 +1765,11 @@ describe('MeshLotsLayer on the ground', () => {
       expect(footM).toBeCloseTo(80 - 15 / 4 - 10, 0);
       expect(Math.abs(bottom + 1 - rowAt(m, -15, footM))).toBeLessThanOrEqual(0.6);
       expect(top).toBeLessThan(rowAt(m, 0, 80 + 27));
-      expect(m.layer!.pick(...m.screen(AT, 80 + 27))).toMatchObject({ kind: 'lot', key: 'M' });
-      expect(m.layer!.pick(...m.screen(AT, 10))).toBeNull();
+      expect(m.layer!.pick(...m.screen(AT, 80 + 27), null)).toMatchObject({
+        kind: 'lot',
+        key: 'M'
+      });
+      expect(m.layer!.pick(...m.screen(AT, 10), null)).toBeNull();
     });
 
     for (const [from, bearing, wallM] of [

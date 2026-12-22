@@ -891,8 +891,8 @@ describe('sim cells on the ground', () => {
     expect(Math.abs(bottom + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
     // and picks there, not at sea level
     const row = m.runtime.rows.rowOf('house');
-    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 80 + ROOF_M))).toEqual({ kind: 'sim', row });
-    expect(m.layer!.pick(...m.screen(SIM_CENTRE, ROOF_M))).toBeNull();
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 80 + ROOF_M), null)).toEqual({ kind: 'sim', row });
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, ROOF_M), null)).toBeNull();
   });
 
   it('stands the preview on its base', async () => {
@@ -962,7 +962,7 @@ describe('sim cells on the ground', () => {
     expect(rowsOf(m)[1]).toBeGreaterThan(rowAt(m, -10, 80));
     // and picks at its height
     const row = m.runtime.rows.rowOf('house');
-    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 110))).toEqual({ kind: 'sim', row });
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 110), null)).toEqual({ kind: 'sim', row });
   });
 
   it('rises and pulses from its base', async () => {
