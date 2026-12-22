@@ -30,6 +30,7 @@ from sfh_ground.points import TILE_M, deck_tiles, surveyed, tile_cells
 from sfh_ground.refill import refill
 from sfh_ground.surface import (
   blend,
+  built_over_water,
   coverage,
   draw_mask,
   flatten_water,
@@ -147,11 +148,14 @@ def compose(r, source):
 
   city = sample_city(tiles, grid)
   usgs = sample_usgs(r['usgs'], grid)
-  covered = coverage(surveyed(source, grid, r['scanDepth'], r['jobs']), r['surveyGapM'])
-  covered &= np.isfinite(city)
+  measured = surveyed(source, grid, r['scanDepth'], r['jobs'])
+  covered = coverage(measured, r['surveyGapM']) & np.isfinite(city)
   z = blend(city, usgs, covered & land, r['blendM'])
-  # a pier's offset from the water USGS has there says nothing about the land beside it
-  z = np.where(covered & piers, city, z)
+  # the offset of these two from the water USGS has there says nothing about the land beside them
+  behind_piers = coverage(measured | piers, r['surveyGapM']) & ~covered & land & ~piers & ~lakes
+  built = built_over_water(city, usgs, behind_piers, r['seaM'])
+  covered |= built
+  z = np.where(built | covered & piers, city, z)
   z = flatten_water(z, land, piers, lakes, r['seaM'], r['lakeRimShare'], covered)
   dm = to_decimetres(z, grid)
 

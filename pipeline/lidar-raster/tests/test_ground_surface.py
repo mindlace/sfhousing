@@ -501,6 +501,77 @@ def test_a_pier_does_not_lift_the_land_past_the_survey(tmp_path):
   assert np.all(s.z[(s.x > 262) & (s.x < 288)] == 3.8)
 
 
+@pytest.fixture(scope='module')
+def shed(tmp_path_factory):
+  """A yard at 2.6 m south to the bay at y 150 and east to x 350. A shed 120 m wide on it has no
+  points; a pier with points at one end only lies between it and the bay. Under the shed the tile
+  has 2.3, or 0.4 in a dip at the shore, and USGS the water. East of the yard the map has land
+  that is open water: the tile has 3.5 there. Past the tile, at x 500, is land where USGS has the
+  water too."""
+  folder = tmp_path_factory.mktemp('shed')
+  y, x = np.mgrid[0:500, 0:500] + 0.5
+  under = (x > 200) & (x < 320) & (y < 260)
+  ground = np.where(under, 2.3, 2.6)
+  ground[150:180, 250:270] = 0.4
+  ground[300:340, 350:] = 3.5
+  tiles = [write_sfhl(folder / 'a.sfhl', TX, TY, ground)]
+  points = lattice(100, 150, 350, 400, 3, 2.6)
+  points = points[~((points[:, 0] > 200) & (points[:, 0] < 320) & (points[:, 1] < 260))]
+  points = np.vstack([points, lattice(320, 125, 350, 150, 3, 2.3)])
+  land = [[box(-3000, 150, 350, 3000)], [box(350, 300, 460, 340)], [box(510, 200, 3000, 300)]]
+  piers = [[box(180, 120, 350, 150)]]
+  grid = grid_over(110, 110, 560, 390)
+
+  def usgs(lng, lat):
+    X, Y = TO_7131.transform(lng, lat)
+    X, Y = X - X0, Y - Y0
+    yard = (X < 350) & (Y > 150) & ~((X > 200) & (X < 320) & (Y < 260))
+    return np.where(yard, 2.6, -1.1)
+
+  return Scene(folder, grid, tiles, points, usgs, mask_tiles(grid, land=land, piers=piers))
+
+
+def test_a_shed_behind_a_pier_stands_on_the_citys_ground(shed):
+  under = (abs(shed.x - 260) < 60) & (shed.y > 150 + SAMPLE_M) & (shed.y < 260)
+  dip = (abs(shed.x - 260) < 10 + 2 * SAMPLE_M) & (shed.y < 180 + 2 * SAMPLE_M)
+  assert (under & ~dip).sum() > 300
+  assert np.abs(shed.z[under & ~dip] - 2.3).max() <= 0.3
+  # no step at its walls
+  row = (abs(shed.x - 260) < 80) & (abs(shed.y - 240) < SAMPLE_M / 2)
+  assert np.abs(np.diff(shed.z[row])).max() <= 0.4
+
+
+def test_city_ground_below_the_sea_is_not_taken_where_usgs_has_water(shed):
+  dip = (abs(shed.x - 260) < 10 - SAMPLE_M) & (abs(shed.y - 165) < 15 - SAMPLE_M)
+  assert dip.any() and np.all(shed.z[dip] == 1.0)
+
+
+def test_open_water_the_map_draws_as_land_stays_at_sea_level(shed):
+  gone = (shed.x > 350 + SAMPLE_M) & (shed.x < 460) & (abs(shed.y - 320) < 20 - SAMPLE_M)
+  assert gone.sum() > 100 and np.all(shed.z[gone] == 1.0)
+
+
+def test_the_shed_does_not_lift_the_low_land_beside_it(tmp_path):
+  """Inside a frame of piers, uncovered land where USGS has 1.2 m, beside city ground 3.4 m over
+  USGS's water."""
+  tiles = [write_sfhl(tmp_path / 'a.sfhl', TX, TY, np.full((500, 500), 2.3))]
+  points = lattice(100, 100, 150, 400, 3, 2.3)
+  middle = ring([(300, 100), (300, 390)])[0][0]
+  usgs = lambda lng, lat: np.where(lng < middle, -1.1, 1.2)
+  grid = grid_over(110, 110, 490, 390)
+  frame = [box(140, 100, 410, 130), box(140, 370, 410, 400), box(390, 100, 410, 400)]
+  masks = mask_tiles(grid, land=[EVERYWHERE], piers=[[side] for side in frame])
+  s = Scene(tmp_path, grid, tiles, points, usgs, masks)
+  inside = abs(s.y - 250) < 110
+  assert np.all(s.z[inside & (s.x > 160) & (s.x < 290)] == 2.3)
+  assert np.abs(s.z[inside & (s.x > 310) & (s.x < 380)] - 1.2).max() <= 0.1
+
+
+def test_land_past_the_tiles_where_usgs_has_water_is_at_sea_level(shed):
+  past = (shed.x > 510) & (abs(shed.y - 250) < 45)
+  assert past.sum() > 100 and np.all(shed.z[past] == 1.0)
+
+
 def test_a_grid_past_the_tiles_and_the_usgs_file_is_refused(tmp_path):
   grid = grid_over(-200, 100, 200, 300)
   usgs_west = ring([(-100, 100), (-100, 300)])[0][0]

@@ -163,6 +163,16 @@ def coverage(surveyed, gap_m):
   return ndimage.binary_fill_holes(closed)[inner, inner]
 
 
+def built_over_water(city, usgs, behind_piers, sea_m):
+  """The samples of behind_piers where the city has ground at or above sea_m and USGS the water:
+  fill and wharves under a shed.
+
+  behind_piers is land the survey covers only once the piers count as surveyed. Land with no pier
+  before it is left out: the basemap draws some open water as land, and the tiles invent ground
+  there."""
+  return behind_piers & (city >= sea_m) & (usgs < sea_m)
+
+
 def blend(city, usgs, covered, blend_m):
   """The city's height where covered. Elsewhere USGS, plus the city's offset from it at the
   nearest covered sample, fading to nothing over blend_m."""
