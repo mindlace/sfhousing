@@ -118,7 +118,7 @@ uniform vec3 u_appearance[48];
 uniform float u_clockMs;    // the sim clock, for /p's rise
 uniform float u_preview;    // the preview's opacity; 0 for every other cell
 uniform float u_lift;       // 1 on the ground, 0 with the map flat
-uniform float u_nudge;      // clip z that draws a flat footprint nearer than the drawn ground
+uniform float u_nudge;      // clip z that draws a flat part nearer than the drawn ground
 #ifdef LOOKS
 uniform usampler2D u_recordLookup; // a looks part's local record → global record (R32UI)
 uniform sampler2D u_records;   // RGBA32F, 2 texels a record (SimLooks.records), ${LOOK_RECORDS_PER_LINE} a line
@@ -172,11 +172,11 @@ bool lw_lookShown(float from, float to, float t) {
   return from <= t && t < to;
 }
 
-// The zoom at a ground point (the part frame's tile units): the map's zoom less how much deeper
+// The zoom at a point (the part frame's tile units, and metres up): the map's zoom less how much deeper
 // (clip w) than the view's centre it sits; behind the camera, below every range. As the deck
 // window extension's lw_zoomAt (barZoomAt in far mode).
-float lw_zoomAt(vec2 tileXY) {
-  vec4 clip = u_matrix * vec4(tileXY, 0.0, 1.0);
+float lw_zoomAt(vec3 at) {
+  vec4 clip = u_matrix * vec4(at, 1.0);
   return clip.w > 0.0 ? u_zoom + log2(u_focalW / clip.w) : -1.0e10;
 }
 #endif
@@ -187,13 +187,14 @@ void main() {
   int rec = int(texelFetch(u_recordLookup, ivec2(local % W, local / W), 0).r);
   ivec2 at = ivec2((rec % ${LOOK_RECORDS_PER_LINE}) * 2, rec / ${LOOK_RECORDS_PER_LINE});
   vec4 t0 = texelFetch(u_records, at, 0);                 // from, to, gate min, gate max zoom
-  vec4 t1 = texelFetch(u_records, at + ivec2(1, 0), 0);   // gate x, gate y, lot, kind
+  vec4 t1 = texelFetch(u_records, at + ivec2(1, 0), 0);   // gate x, gate y, lot, gate ground
   vec2 tileXY = u_cellOrigin + a_pos * u_cellScale;
-  gl_Position = u_matrix * vec4(tileXY, a_z * 0.1, 1.0);
+  gl_Position = u_matrix * vec4(tileXY, (a_z + u_lift * (a_base - a_sink)) * 0.1, 1.0);
   bool stalled = a_tag == ${LOT_LOOK.stalledFloors}u;
+  if (!stalled) gl_Position.z += u_nudge;
   bool lw_shown = lw_lookShown(t0.x, t0.y, timelapse.day) && stalled == (u_lookPass > 0.5);
   if (lw_shown) {
-    float lw_zoom = lw_zoomAt(t1.xy);
+    float lw_zoom = lw_zoomAt(vec3(t1.xy, u_lift * t1.w));
     lw_shown = t0.z <= lw_zoom && lw_zoom < t0.w;
   }
   if (!lw_shown) gl_Position = OUTSIDE;

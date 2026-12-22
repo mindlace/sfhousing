@@ -141,6 +141,7 @@ export interface LotLooks {
   markOf: Uint8Array; // the look a mark stands for
   projectId: string[]; // picked as TimelinePick.projectId
   parcelId: ParcelId[];
+  groundM?: Float32Array; // two a record, as PackedCell.partGroundM
 }
 
 /**
@@ -168,6 +169,7 @@ export function validateLotLooks(l: LotLooks): void {
     ['projectId', l.projectId.length, n],
     ['parcelId', l.parcelId.length, n]
   ];
+  if (l.groundM) want.push(['groundM', l.groundM.length, 2 * n]);
   for (const [name, got, len] of want)
     if (got !== len) throw new RangeError(`lot looks: ${name} has ${got} entries, want ${len}`);
   const s = l.startIndices;

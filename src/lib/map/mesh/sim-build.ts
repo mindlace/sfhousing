@@ -97,6 +97,43 @@ function signedArea(ring: [number, number][]): number {
 }
 
 /**
+ * A flat ring's top, `zM` over the ground at every point and lit as level; its triangles go to
+ * `tops`. Returns the lowest and highest ground it lies on.
+ */
+function layTop(
+  w: SimWriter,
+  tops: number[],
+  frame: CellFrame,
+  grid: GroundGrid,
+  ring: [number, number][],
+  zM: number
+): [lowM: number, highM: number] {
+  const { positions, indices } = drapeSheet(grid, [ring], 0);
+  const first = w.n;
+  let lowM = Infinity;
+  let highM = -Infinity;
+  w.sinkM = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y] = toFrame(frame, positions[i], positions[i + 1]);
+    w.baseM = positions[i + 2];
+    lowM = Math.min(lowM, w.baseM);
+    highM = Math.max(highM, w.baseM);
+    w.v(x, y, zM, 0, 0, 1, 0, 1);
+  }
+  // counter-clockwise in lng/lat, and the frame's y runs south
+  for (let i = 0; i < indices.length; i += 3)
+    tops.push(first + indices[i], first + indices[i + 2], first + indices[i + 1]);
+  return [lowM, highM];
+}
+
+/** The lng/lat pairs from `from` to `to`. */
+const pairsOf = (pos: Float64Array, from: number, to: number) =>
+  Array.from({ length: to - from }, (_, i): [number, number] => [
+    pos[2 * (from + i)],
+    pos[2 * (from + i) + 1]
+  ]);
+
+/**
  * A flat part's ring (`from` to `to`): its box, bent over the ground. Every vertex is on its own
  * base; the top is lit as level, and the sides run down to the ground along the top's own points.
  * The triangles go to `sheet`. Returns the lowest and highest ground it lies on.
@@ -110,8 +147,7 @@ function laySheet(
   [from, to]: [number, number],
   topM: number
 ): [lowM: number, highM: number] {
-  const ring: [number, number][] = [];
-  for (let i = from; i < to; i++) ring.push([pos[2 * i], pos[2 * i + 1]]);
+  const ring = pairsOf(pos, from, to);
   const s = Math.sign(signedArea(ring)) || 1;
   w.sinkM = 0;
   const gTop = wallLight(topM);
@@ -136,21 +172,7 @@ function laySheet(
       sheet.sides.push(p, q, q + 1, p, q + 1, p + 1);
     }
   }
-  const { positions, indices } = drapeSheet(grid, [ring], 0);
-  const first = w.n;
-  let lowM = Infinity;
-  let highM = -Infinity;
-  for (let i = 0; i < positions.length; i += 3) {
-    const [x, y] = toFrame(frame, positions[i], positions[i + 1]);
-    w.baseM = positions[i + 2];
-    lowM = Math.min(lowM, w.baseM);
-    highM = Math.max(highM, w.baseM);
-    w.v(x, y, topM, 0, 0, 1, 0, 1);
-  }
-  // counter-clockwise in lng/lat, and the frame's y runs south
-  for (let i = 0; i < indices.length; i += 3)
-    sheet.tops.push(first + indices[i], first + indices[i + 2], first + indices[i + 1]);
-  return [lowM, highM];
+  return layTop(w, sheet.tops, frame, grid, ring, topM);
 }
 
 /** `ground`: the grid flat parts are laid on; with none they are boxes. */
@@ -210,7 +232,8 @@ const squareOf = (lng: number, lat: number): string =>
     ((lat - CELL_ORIGIN[1]) * M_PER_DEG_LAT) / SIM_CELL_M
   )}`;
 
-export function meshLooks(l: LooksInput): LooksMesh {
+/** `ground`: the grid sand and slabs are laid on; with none they are level. */
+export function meshLooks(l: LooksInput, ground: GroundGrid | null = null): LooksMesh {
   const groups = new Map<string, number[]>();
   for (let r = 0; r < l.kind.length; r++) {
     const k = l.kind[r];
@@ -239,18 +262,51 @@ export function meshLooks(l: LooksInput): LooksMesh {
         if (l.kind[r] === LOT_LOOK.stalledFloors) top = Math.max(top, l.topM[r]);
       }
       const frame = frameOf(pos, top);
+      if (l.stand) {
+        frame.lowM = Infinity;
+        frame.topM = -Infinity;
+      }
       const w = new SimWriter();
+      const sheets: number[] = [];
       const records = new Uint32Array(chunk.length);
       chunk.forEach((r, local) => {
         records[local] = l.record[r];
         w.slot = local;
         w.tag = l.kind[r];
-        const rings = ringIn(frame, l.positions, l.startIndices[r], l.startIndices[r + 1]);
-        if (l.kind[r] === LOT_LOOK.stalledFloors)
+        const [from, to] = [l.startIndices[r], l.startIndices[r + 1]];
+        const stalled = l.kind[r] === LOT_LOOK.stalledFloors;
+        const standM = l.stand?.[2 * r] ?? 0;
+        const reach = (lowM: number, highM: number) => {
+          if (!l.stand) return;
+          frame.lowM = Math.min(frame.lowM, lowM);
+          frame.topM = Math.max(frame.topM, highM);
+        };
+        if (!stalled && l.stand && ground) {
+          const ring = pairsOf(l.positions, from, to);
+          const [lowM, highM] = layTop(w, sheets, frame, ground, ring, LOOK_FLAT_Z);
+          reach(lowM, highM + LOOK_FLAT_Z);
+          return;
+        }
+        const rings = ringIn(frame, l.positions, from, to);
+        w.baseM = standM;
+        w.sinkM = stalled && l.stand ? standM - l.stand[2 * r + 1] : 0;
+        if (stalled) {
           extrudePolygon(w, rings, l.baseM[r], l.topM[r], 0);
-        else flatPolygon(w, rings, LOOK_FLAT_Z, 0);
+          reach(standM - w.sinkM, standM + l.topM[r]);
+          return;
+        }
+        const first = w.idx.length;
+        flatPolygon(w, rings, LOOK_FLAT_Z, 0);
+        reach(standM, standM + LOOK_FLAT_Z);
+        if (l.stand) sheets.push(...w.idx.splice(first));
       });
-      parts.push({ frame, vertices: w.vertices(), indices: w.indices(), records });
+      parts.push({
+        frame,
+        vertices: w.vertices(),
+        indices: w.indices(sheets),
+        sheetIndices: sheets.length,
+        records
+      });
     }
   }
   return { seq: l.seq, parts };

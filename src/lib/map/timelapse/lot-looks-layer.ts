@@ -3,7 +3,8 @@
 // Paths (the before outline, the tape's base and dashes, the slab's edge, the floor lines, the
 // unbuilt outline), the marks and the tags' stems (one instanced layer, a shape per look) and the
 // tags (text on a pill), every one with the WindowExtension: the GPU hides a look outside its
-// days and zooms, so `setTime` sets no prop and nothing here runs per frame. The sand, the slabs
+// days and zooms, so `setTime` sets no prop and nothing here runs per frame. The lines that lie on
+// the ground also take the GroundHugExtension, so the drawn terrain does not cut them. The sand, the slabs
 // and the stalled floors are the mesh layer's (SimBuildings' looks, mesh lots stage 2). A theme
 // change makes a new layer over the same geometry: only colours change.
 import {
@@ -19,6 +20,8 @@ import { PathLayer, TextLayer } from '@deck.gl/layers';
 import { LookMarkLayer } from './look-mark-layer';
 import type { LookGeometry, LookPaths, LookPoints } from './lot-looks';
 import type { TimelineClock } from './types';
+import { GroundHugExtension } from './ground-hug-extension';
+import type { GroundView } from '../ground/map-ground';
 import { WindowExtension } from './window-extension';
 import { TAG_PAD_X_PX, TAG_PAD_Y_PX, TAG_PILL_H_PX, TAG_STEM_PX, TAG_TEXT_PX } from './constants';
 import { LABEL_FONT_FAMILY, LABEL_FONT_WEIGHT } from '../height/labels';
@@ -45,22 +48,29 @@ type _LotLooksLayerProps = {
   /** Shared clock, mutated in place by `setTime`; the extension reads `day` in `draw`. */
   clock: TimelineClock;
   theme: Theme;
+  /** The map's ground view, which the mesh layer writes in place each frame. */
+  view: GroundView;
   /** The basemap layer to draw under (MapLibre interleaving); passed to every sublayer. */
   beforeId?: string;
 };
 
 export type LotLooksLayerProps = _LotLooksLayerProps & CompositeLayerProps;
 
+/** A flat map's: nothing is drawn nearer. */
+const FLAT_VIEW: GroundView = { nearerShare: 0, gateShift: 0 };
+
 const defaultProps: DefaultProps<LotLooksLayerProps> = {
   geometry: { type: 'object', value: null as unknown as LookGeometry },
   clock: { type: 'object', value: null as unknown as TimelineClock },
-  theme: 'light'
+  theme: 'light',
+  view: { type: 'object', value: FLAT_VIEW }
 };
 
-/** Per-sublayer accessors of the extension: the record's window and gate, read at call time. */
+/** Per-sublayer accessors of the extension: the record's window, gate and the ground at it. */
 interface Reads {
   getLookWindow: Accessor<number[]>;
   getLookGate: Accessor<number[]>;
+  getLookGround: Accessor<number>;
 }
 
 function readsFor(g: LookGeometry, record: Uint32Array): Reads {
@@ -80,7 +90,8 @@ function readsFor(g: LookGeometry, record: Uint32Array): Reads {
       q[2] = g.gate[r + 2];
       q[3] = g.gate[r + 3];
       return q;
-    }
+    },
+    getLookGround: (_, { index }) => g.gateGroundM[record[index]]
   };
 }
 
@@ -97,7 +108,10 @@ type Sublayer =
 /** Each sublayer and the geometry it draws (a slab's edge is its slab's rings). */
 const SOURCE: Record<
   Sublayer,
-  Exclude<keyof LookGeometry, 'records' | 'window' | 'gate' | 'point' | 'floorHeight'>
+  Exclude<
+    keyof LookGeometry,
+    'records' | 'window' | 'gate' | 'point' | 'gateGroundM' | 'floorHeight'
+  >
 > = {
   outlines: 'outlines',
   tapeBase: 'tapeBase',
@@ -119,6 +133,7 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
 
   declare state: {
     ext: WindowExtension;
+    hug: GroundHugExtension;
     /** Per sublayer, built once per geometry: its binary data (null: nothing to draw) and reads. */
     subs: Record<Sublayer, { data: object | null; reads: Reads }>;
     /** Sublayer id → the record of each of its objects (picking). */
@@ -134,6 +149,8 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
   updateState({ props, oldProps }: UpdateParameters<this>) {
     if (props.clock !== oldProps.clock)
       this.setState({ ext: new WindowExtension({ clock: props.clock }) });
+    if (props.view !== oldProps.view)
+      this.setState({ hug: new GroundHugExtension({ view: props.view }) });
     if (props.geometry === oldProps.geometry) return;
     const g = props.geometry;
     const subs = {} as LotLooksLayer['state']['subs'];
@@ -160,7 +177,7 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
 
   renderLayers(): Layer[] {
     const { theme, beforeId } = this.props;
-    const { ext, subs } = this.state;
+    const { ext, hug, subs } = this.state;
     const flat = { parameters: { depthWriteEnabled: false } };
     /** The sublayer's own props, or null when it has nothing to draw. */
     const props = (s: Sublayer) =>
@@ -172,6 +189,7 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
             extensions: [ext],
             getLookWindow: subs[s].reads.getLookWindow,
             getLookGate: subs[s].reads.getLookGate,
+            getLookGround: subs[s].reads.getLookGround,
             ...(beforeId ? { beforeId } : {})
           });
     /** A path on the ground (no depth write) or, `solid`, in the air (writing depth). */
@@ -181,7 +199,7 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
         p &&
         new PathLayer({
           ...p,
-          ...(solid ? {} : flat),
+          ...(solid ? {} : { ...flat, extensions: [ext, hug] }),
           _pathType: 'open',
           getColor: color,
           getWidth: width,

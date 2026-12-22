@@ -221,6 +221,8 @@ interface GpuLooksPart {
   /** Part-local record → global record (R32UI, ruling M7). */
   recordLookup: WebGLTexture;
   indexCount: number;
+  /** Of those, the first ones, which are its sand and slabs on the ground. */
+  sheetIndices: number;
   indexType: number;
   frame: CellFrame;
   /** The frame's tile units per metre at its centre: the sand's dot grid. */
@@ -241,6 +243,25 @@ interface GpuPart {
 /** What of the frame a draw takes: all of it, or only the sheets on the ground, or all but them. */
 type Portion = 'all' | 'sheets' | 'standing';
 
+/** A mesh whose indices are its sheets on the ground, then what stands. */
+type Sheeted = Pick<GpuSimCell, 'indexCount' | 'sheetIndices' | 'indexType'>;
+
+/** Those of a frame's meshes that have some of the portion. */
+const withPortion = <T extends Sheeted>(shown: [T, Float32Array][], portion: Portion) =>
+  shown.filter(
+    ([mesh]) =>
+      portion === 'all' ||
+      (portion === 'sheets' ? mesh.sheetIndices > 0 : mesh.sheetIndices < mesh.indexCount)
+  );
+
+/** Draws the portion of the mesh whose vertex array is bound. */
+function drawPortion(gl: WebGL2RenderingContext, mesh: Sheeted, portion: Portion): void {
+  const from = portion === 'standing' ? mesh.sheetIndices : 0;
+  const to = portion === 'sheets' ? mesh.sheetIndices : mesh.indexCount;
+  const indexBytes = mesh.indexType === gl.UNSIGNED_INT ? 4 : 2;
+  gl.drawElements(gl.TRIANGLES, to - from, mesh.indexType, from * indexBytes);
+}
+
 interface GpuTile extends TileRef {
   key: string;
   /** Drawn from the mesh archive, not meshed from the buildings archive. */
@@ -259,9 +280,10 @@ interface PickTarget {
   h: number;
 }
 
-/** The sim cells a frame draws (with their tile matrices) and its fog band, clip w. */
+/** The sim cells and looks a frame draws (with their tile matrices) and its fog band, clip w. */
 interface SimFrame {
   shown: [GpuSimCell, Float32Array][];
+  looks: [GpuLooksPart, Float32Array][];
   fogStart: number;
   fogEnd: number;
 }
@@ -729,7 +751,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     sim: SimFrame | null
   ): void {
     this.#drawTiles(gl, input, false, 'sheets');
-    if (!sim?.shown.some(([c]) => c.sheetIndices > 0)) return;
+    if (!sim) return;
     this.#drawSimSolids(gl, input, sim, false, 'sheets');
     this.#drawSimGhosts(gl, input, sim, false, 'sheets');
   }
@@ -1766,6 +1788,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         buffers,
         recordLookup,
         indexCount: part.indices.length,
+        sheetIndices: part.sheetIndices,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
         frame: f,
         unitsPerM: unitsPerMetre(lat),
@@ -1818,23 +1841,34 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The sim cells in view (inside the draw distance; fogEndW 0 with fog off, ruling M6) and the
+   * The sim cells and looks in view (inside the draw distance; fogEndW 0 with fog off, ruling M6) and the
    * frame's fog band, or null when no sim pass draws (a failed program, nothing held).
    */
   #simFrame(input: CustomRenderMethodInput): SimFrame | null {
     if (!this.#simPrograms || !this.#rowsTex || !this.#revTex) return null;
     if (this.#simCells.size === 0 && this.#looksParts.length === 0) return null;
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
+    const shown = this.#inView(input, this.#simCells.values(), fogEnd);
+    const looks = this.#inView(input, this.#looksParts, fogEnd);
+    return { shown, looks, fogStart, fogEnd };
+  }
+
+  /** The meshes in view, each with its tile's matrix. */
+  #inView<T extends { frame: CellFrame }>(
+    input: CustomRenderMethodInput,
+    meshes: Iterable<T>,
+    fogEnd: number
+  ): [T, Float32Array][] {
     const flat = this.#ground.state === 'flat';
-    const shown: [GpuSimCell, Float32Array][] = [];
-    for (const c of this.#simCells.values()) {
-      const m = this.#matrix(input, c.frame.tile);
-      // A cell meshed on ground that has gone draws from 0, its parts no taller than its box.
-      const { lowM, topM } = c.frame;
-      const box = flat ? { ...c.frame, lowM: 0, topM: topM - lowM } : c.frame;
-      if (cellInView(m, box, fogEnd)) shown.push([c, m]);
+    const out: [T, Float32Array][] = [];
+    for (const mesh of meshes) {
+      const m = this.#matrix(input, mesh.frame.tile);
+      // One meshed on ground that has gone draws from 0, its parts no taller than its box.
+      const { lowM, topM } = mesh.frame;
+      const box = flat ? { ...mesh.frame, lowM: 0, topM: topM - lowM } : mesh.frame;
+      if (cellInView(m, box, fogEnd)) out.push([mesh, m]);
     }
-    return { shown, fogStart, fogEnd };
+    return out;
   }
 
   #drawSimCell(
@@ -1844,9 +1878,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
     m: Float32Array,
     portion: Portion
   ): void {
-    const from = portion === 'standing' ? c.sheetIndices : 0;
-    const to = portion === 'sheets' ? c.sheetIndices : c.indexCount;
-    if (from === to) return;
     const lifted = this.#ground.state !== 'flat';
     gl.uniformMatrix4fv(p.u.u_matrix, false, m);
     gl.uniform1f(p.u.u_nudge, lifted ? depthNudge(m, this.#ground.view.nearerShare) : 0);
@@ -1855,8 +1886,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, c.slotRows);
     gl.bindVertexArray(c.vao);
-    const indexBytes = c.indexType === gl.UNSIGNED_INT ? 4 : 2;
-    gl.drawElements(gl.TRIANGLES, to - from, c.indexType, from * indexBytes);
+    drawPortion(gl, c, portion);
   }
 
   /**
@@ -1872,7 +1902,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     portion: Portion
   ): void {
     const programs = this.#simPrograms!;
-    const { shown, fogStart, fogEnd } = sim;
+    const { fogStart, fogEnd } = sim;
+    const shown = withPortion(sim.shown, portion);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.CULL_FACE);
@@ -1885,8 +1916,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       for (const [c, m] of shown)
         if (c.kind !== 'preview') this.#drawSimCell(gl, solid, c, m, portion);
     }
-    if (portion === 'sheets') return;
-    this.#drawLooks(gl, input, pick ? programs.looksPick : programs.looks, sim, pick);
+    this.#drawLooks(gl, input, pick ? programs.looksPick : programs.looks, sim, pick, portion);
   }
 
   /**
@@ -1902,7 +1932,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     pick: boolean,
     portion: Portion
   ): void {
-    const { shown, fogStart, fogEnd } = sim;
+    const { fogStart, fogEnd } = sim;
+    const shown = withPortion(sim.shown, portion);
     if (shown.length === 0) return;
     const previewOpacity = this.#opts.runtime.simBuildings.previewOpacity;
     gl.enable(gl.DEPTH_TEST);
@@ -1929,23 +1960,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * The moved lot looks (spec sec-looks), each part in view inside the draw distance: sand and
    * slab flat with depth test and no depth write (as deck drew them), then the stalled floors,
    * writing depth and pushed back by FLOOR_DEPTH_BIAS so deck's floor lines and slab edge, drawn
-   * after at the same height, win. A pick writes depth in both, so the nearest fragment wins.
+   * after at the same height, win. A pick writes depth in both, so the nearest fragment wins. On
+   * the ground the sand and slabs are sheets, the floors what stands.
    */
   #drawLooks(
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
     p: SimProgram,
     sim: SimFrame,
-    pick: boolean
+    pick: boolean,
+    portion: Portion
   ): void {
     const { fogStart, fogEnd } = sim;
-    if (this.#looksParts.length === 0 || !this.#recordsTex) return;
-    const shown: [GpuLooksPart, Float32Array][] = [];
-    for (const part of this.#looksParts) {
-      const m = this.#matrix(input, part.frame.tile);
-      if (cellInView(m, part.frame, fogEnd)) shown.push([part, m]);
-    }
-    if (shown.length === 0) return;
+    const shown = withPortion(sim.looks, portion);
+    if (shown.length === 0 || !this.#recordsTex) return;
     const u = p.u;
     const looks = this.#simLook.looks;
     this.#useSim(gl, p, input, fogStart, fogEnd);
@@ -1960,23 +1988,26 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(u.u_lookSand, looks.sand);
     gl.uniform3fv(u.u_lookSandDot, looks.sandDot);
     gl.uniform3fv(u.u_lookStalled, looks.stalled);
+    const lifted = this.#ground.state !== 'flat';
     const draw = (pass: 0 | 1) => {
       gl.uniform1f(u.u_lookPass, pass);
       for (const [part, m] of shown) {
         gl.uniformMatrix4fv(u.u_matrix, false, m);
+        gl.uniform1f(u.u_nudge, lifted ? depthNudge(m, this.#ground.view.nearerShare) : 0);
         gl.uniform2f(u.u_cellOrigin, part.frame.ox, part.frame.oy);
         gl.uniform1f(u.u_cellScale, part.frame.scale);
         gl.uniform1f(u.u_unitsPerM, part.unitsPerM);
         gl.activeTexture(gl.TEXTURE4);
         gl.bindTexture(gl.TEXTURE_2D, part.recordLookup);
         gl.bindVertexArray(part.vao);
-        gl.drawElements(gl.TRIANGLES, part.indexCount, part.indexType, 0);
+        drawPortion(gl, part, portion);
       }
     };
     gl.disable(gl.BLEND);
     gl.depthMask(pick);
-    draw(0);
+    if (portion !== 'standing') draw(0);
     gl.depthMask(true);
+    if (portion === 'sheets') return;
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(FLOOR_DEPTH_BIAS, FLOOR_DEPTH_BIAS);
     draw(1);

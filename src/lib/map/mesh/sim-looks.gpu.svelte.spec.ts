@@ -4,14 +4,18 @@
 // its gate point lies in lookZoomRange(kind). Fog is off; the lots stand about 1 km north of the
 // fixture's buildings, where nothing else draws.
 import type { CustomLayerInterface, CustomRenderMethodInput } from 'maplibre-gl';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { GroundGrid } from '$lib/data/ground-codec';
+import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import { TOKENS } from '../palette';
 import { floorsTopM, LOT_LOOK, type CameraFrame, type LotLookKind } from '../types';
 import { lookShown, lookZoomRange, MARK_ZOOM } from '../timelapse/look-state';
+import { hillGrid, offset } from '../test/hill-grid';
 import { lotLooksOf, ringMean, squareLot, type Ring } from '../test/lot-looks';
 import { createLotRuntime } from './lot-control';
 import { lightUniform, type Vec3 } from './look';
-import { mountMeshMap, type MeshMap } from './test/gpu-map';
+import { MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
+import { groundBody } from './test/ground-vertices';
 import { MAPLIBRE_EXTENT } from './types';
 
 type Rgb = [number, number, number];
@@ -254,6 +258,146 @@ describe('the mesh layer draws the moved lot looks', () => {
     m.runtime.simBuildings.setLotLooks(null);
     await m.frame();
     expect([at(a), at(b)]).toEqual(['land', 'land']);
+  });
+});
+
+describe('the moved lot looks on the ground', () => {
+  /** A ridge running east through ORIGIN, 1 in 3 down either side. */
+  const ridge = (byM = 0) =>
+    hillGrid((_, n) => 80 + byM - Math.abs(n) / 3, { at: ORIGIN, spanM: 900 });
+  const slope = (byM = 0) => hillGrid((_, n) => 80 + byM + n / 3, { at: ORIGIN, spanM: 900 });
+  const FROM_SOUTH: CameraFrame = { center: ORIGIN, zoom: 15.8, pitch: 45, bearing: 0 };
+  const LOT = squareLot(ORIGIN, 80, -40, -40);
+
+  let urls: string[] = [];
+  afterEach(() => {
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+    vi.restoreAllMocks();
+  });
+
+  type Lifted = MeshMap & { ground: MapGroundOwner };
+  /** The mesh layer on `grid`, the map drawing `terrain`; null: on a flat map. */
+  async function mountOn(
+    grid: GroundGrid | null,
+    terrain?: GroundGrid,
+    camera = FROM_SOUTH
+  ): Promise<Lifted> {
+    const ground = createMapGround(grid ? { terrain: 't', ground: 'g' } : null);
+    let groundUrl: string | null = null;
+    if (grid) urls.push((groundUrl = URL.createObjectURL(new Blob([await groundBody(grid)]))));
+    const m = await mountMeshMap({
+      fog: false,
+      camera,
+      terrain,
+      runtime: createLotRuntime({ ground }),
+      layerOptions: { ground, groundUrl }
+    });
+    open = m;
+    return Object.assign(m, { ground });
+  }
+  /** The canvas pixels, by index, of the colour. */
+  function pixelsOf(m: MeshMap, colour: Rgb): Set<number> {
+    const px = m.pixels();
+    const out = new Set<number>();
+    for (let i = 0; i < px.length; i += 4)
+      if (diff([px[i], px[i + 1], px[i + 2]], colour) <= TOL) out.add(i / 4);
+    return out;
+  }
+  const slab = { kind: LOT_LOOK.slab, ring: LOT, parcelId: 'lot' };
+  const floors = {
+    kind: LOT_LOOK.stalledFloors,
+    ring: squareLot(ORIGIN, 30, -15, -15),
+    topM: floorsTopM(3),
+    floors: 3,
+    parcelId: 'lot'
+  };
+
+  // The map draws its ground over the grid's: 2 m on a slope seen from below, and at a crest 1 m
+  // more than its mesh, whose points are 8 m apart there, already is.
+  for (const [place, ground, overM, bearing] of [
+    ['slope', slope, 2, 0],
+    ['crest', ridge, 1, 90]
+  ] as const)
+    it(`shows all of the sand on a ${place}`, async () => {
+      const m = await mountOn(ground(), ground(overM), { ...FROM_SOUTH, zoom: 15.6, bearing });
+      await setLooks(m, [{ kind: LOT_LOOK.cleared, ring: LOT, parcelId: 'lot' }]);
+      const heightM = (n: number) => (place === 'slope' ? 80 + n / 3 : 80 - Math.abs(n) / 3);
+      const missing = () => {
+        const out: string[] = [];
+        for (let e = -36; e <= 36; e += 4)
+          for (let n = -36; n <= 36; n += 4) {
+            const px = m.pixelAt(offset(e, n, ORIGIN), heightM(n) + 0.3);
+            if (diff(px, SAND) > TOL && diff(px, SAND_DOT) > TOL) out.push(`${e},${n}: ${px}`);
+          }
+        return out;
+      };
+      expect(missing()).toEqual([]);
+      // and no more than the lot
+      for (const n of [-46, 46])
+        expect(diff(m.pixelAt(offset(0, n, ORIGIN), heightM(n)), LAND)).toBeLessThanOrEqual(2);
+      // it is the nearness that shows it
+      Object.defineProperty(m.ground.view, 'nearerShare', { get: () => 0, set: () => {} });
+      await m.frame();
+      expect(missing().length).toBeGreaterThan(100);
+    });
+
+  it('stands the stalled floors on their base, down to their foot', async () => {
+    const m = await mountOn(slope());
+    await setLooks(m, [floors]);
+    const px = m.pixels();
+    const rows: number[] = [];
+    for (let i = 0; i < px.length; i += 4)
+      if (diff([px[i], px[i + 1], px[i + 2]], LAND) > 2)
+        rows.push(MAP_PX - 1 - Math.floor(i / 4 / MAP_PX));
+    const north = m.screen(offset(0, 15, ORIGIN), 80 + floorsTopM(3))[1];
+    const foot = m.screen(offset(0, -15, ORIGIN), 80 - 5 - 10)[1];
+    expect(Math.abs(Math.min(...rows) - north)).toBeLessThanOrEqual(0.7);
+    expect(Math.abs(Math.max(...rows) + 1 - foot)).toBeLessThanOrEqual(0.7);
+    expect(m.layer!.pick(...m.screen(ORIGIN, 80 + floorsTopM(3)))).toEqual({
+      kind: 'look',
+      record: 0
+    });
+  });
+
+  for (const [from, bearing] of [
+    ['downhill', 0],
+    ['uphill', 180]
+  ] as const)
+    it(`a slab does not cut through what stands on it, seen from ${from}`, async () => {
+      const m = await mountOn(slope(), slope(), { ...FROM_SOUTH, pitch: 60, bearing });
+      await setLooks(m, [slab]);
+      const under = m.pixels();
+      await setLooks(m, [floors]);
+      const alone = m.pixels();
+      await setLooks(m, [slab, floors]);
+      const both = m.pixels();
+      const want = under.slice();
+      for (let i = 0; i < alone.length; i += 4)
+        if (diff([alone[i], alone[i + 1], alone[i + 2]], LAND) > 2)
+          want.set(alone.subarray(i, i + 4), i);
+      expect(under).not.toEqual(want);
+      expect(both).toEqual(want);
+    });
+
+  it('is the same picture as today when flat, and when the ground goes', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const flat = await mountOn(null);
+    await setLooks(flat, [slab, floors]);
+    const want = flat.pixels();
+    expect(pixelsOf(flat, STALLED).size).toBeGreaterThan(1000);
+    flat.destroy();
+    const m = await mountOn(hillGrid(() => 80, { at: ORIGIN, spanM: 900 }));
+    await setLooks(m, [slab, floors]);
+    expect(m.pixels()).not.toEqual(want);
+    m.ground.fail('terrain failed');
+    await m.frame();
+    // but for the odd pixel on an edge, which is cut where the ground's squares meet
+    const px = m.pixels();
+    let changed = 0;
+    for (let i = 0; i < px.length; i += 4)
+      if (diff([...px.subarray(i, i + 3)], [...want.subarray(i, i + 3)]) > 2) changed++;
+    expect(changed).toBeLessThan(10);
   });
 });
 

@@ -1,5 +1,6 @@
 // WindowExtension (docs/dev/map-interfaces.md "Lot looks"): shows a lot look's vertices only on
-// its days and at its zooms. Per record: `[from, to)` and a gate (a point and a zoom range);
+// its days and at its zooms. Per record: `[from, to)` and a gate (a point, the ground's height
+// there and a zoom range);
 // uniform: the clock's day. The vertex shader ports `lookShown` and `lookZoomRange`'s test
 // (look-state.ts) and reads the zoom at the gate point as the far bars read theirs
 // (`barZoomAt`): the map's zoom less how much deeper than the view's centre the point sits.
@@ -14,12 +15,15 @@ export interface WindowExtensionProps<DataT = unknown> {
   getLookWindow?: Accessor<DataT, number[]>;
   /** Per record: the gate's lng, lat, and the zooms [min, max) it shows at there. */
   getLookGate?: Accessor<DataT, number[]>;
+  /** Per record: the ground's height at the gate point, metres. */
+  getLookGround?: Accessor<DataT, number>;
 }
 
 const defaultProps = {
   // An all-zero window shows nothing: [0, 0) is empty.
   getLookWindow: { type: 'accessor', value: [0, 0] },
-  getLookGate: { type: 'accessor', value: [0, 0, 0, 0] }
+  getLookGate: { type: 'accessor', value: [0, 0, 0, 0] },
+  getLookGround: { type: 'accessor', value: 0 }
 };
 
 type LotWindowModuleProps = { day: number };
@@ -39,16 +43,17 @@ const lotWindowModule = {
 const vsDecl = /* glsl */ `
 in vec2 lwWindow; // from, to
 in vec4 lwGate; // lng, lat, min zoom, max zoom
+in float lwGroundM; // the ground at the gate
 
 // Port of lookShown: from-inclusive, to-exclusive.
 bool lw_lookShown(float from, float to, float t) {
   return from <= t && t < to;
 }
 
-// The zoom at a ground point: the map's zoom less how much deeper (clip w) than the view's centre
+// The zoom at a lng, lat, height: the map's zoom less how much deeper (clip w) than the view's centre
 // it sits. Port of barZoomAt in far mode; behind the camera, below every range.
-float lw_zoomAt(vec2 lngLat) {
-  vec4 clip = project_position_to_clipspace(vec3(lngLat, 0.0), vec3(0.0), vec3(0.0));
+float lw_zoomAt(vec3 at) {
+  vec4 clip = project_position_to_clipspace(at, vec3(0.0), vec3(0.0));
   return clip.w > 0.0 ? log2(project.scale) + log2(project.focalDistance / clip.w) : -1.0e10;
 }
 `;
@@ -56,7 +61,7 @@ float lw_zoomAt(vec2 lngLat) {
 const vsMainEnd = /* glsl */ `
   bool lw_shown = lw_lookShown(lwWindow.x, lwWindow.y, lotWindow.day);
   if (lw_shown) {
-    float lw_zoom = lw_zoomAt(lwGate.xy);
+    float lw_zoom = lw_zoomAt(vec3(lwGate.xy, lwGroundM));
     lw_shown = lwGate.z <= lw_zoom && lw_zoom < lwGate.w;
   }
   // A hidden look produces no fragments, so it is neither drawn nor picked.
@@ -86,7 +91,8 @@ export class WindowExtension extends LayerExtension<{ clock: TimelineClock }> {
   initializeState(this: WindowLayer, _context: LayerContext, _extension: this) {
     this.getAttributeManager()?.add({
       lwWindow: { size: 2, type: 'float32', stepMode: 'dynamic', accessor: 'getLookWindow' },
-      lwGate: { size: 4, type: 'float32', stepMode: 'dynamic', accessor: 'getLookGate' }
+      lwGate: { size: 4, type: 'float32', stepMode: 'dynamic', accessor: 'getLookGate' },
+      lwGroundM: { size: 1, type: 'float32', stepMode: 'dynamic', accessor: 'getLookGround' }
     });
   }
 

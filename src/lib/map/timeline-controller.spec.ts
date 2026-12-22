@@ -26,6 +26,7 @@ import { PATHWAYS, STAGE_ORDER } from '$lib/timelapse/types';
 import { slotUsesLookups, typicalDays } from './timelapse/encode';
 import { LOT_LOOK, SHARED_BUILDING_MARK } from './types';
 import { lotLooksOf, squareLot } from './test/lot-looks';
+import { LOOK_FLAT_Z, type LookGeometry } from './timelapse/lot-looks';
 
 interface Props {
   id: string;
@@ -1885,6 +1886,110 @@ describe('TimelineController lot looks', () => {
     expect(() => c.setLotLooks(bad)).toThrow(RangeError);
     expect(lots(deps)).toBe(before);
     expect(c.debugSnapshot().looks).toBe(3);
+  });
+
+  describe('on the ground', () => {
+    const files = { terrain: 't', ground: 'g' };
+    const grid = hillGrid((_, n) => 90 + n / 4, { at: CENTRE });
+    const geometryOf = (f: FakeTimelineDeps) =>
+      (lots(f)!.props as unknown as { geometry: LookGeometry }).geometry;
+    const lowest = (g: LookGeometry) =>
+      Math.min(...g.outlines.positions.filter((_, i) => i % 3 === 2));
+    const setup = () => {
+      const ground = createMapGround(files);
+      deps = makeFakeTimelineDeps(ground);
+      const c = controller();
+      c.apply(timelineSmall);
+      return { ground, c };
+    };
+
+    it('draws the looks once the ground is in, built once', () => {
+      const { ground, c } = setup();
+      c.setLotLooks(looks());
+      expect(lots(deps)).toBeUndefined();
+      expect(c.debugSnapshot()).toMatchObject({ looks: 3, looksShown: 0 });
+      expect(c.pending).toBeGreaterThan(0);
+      ground.arrive(grid);
+      // not in the call that brings the ground: its frame is full
+      expect(lots(deps)).toBeUndefined();
+      deps.flushFrame();
+      const first = lots(deps)!;
+      expect(lowest(geometryOf(deps))).toBeGreaterThan(80);
+      expect((first.props as unknown as { view: unknown }).view).toBe(ground.view);
+      deps.flushFrame();
+      deps.flushFrame();
+      expect(lots(deps)).toBe(first);
+    });
+
+    it('with the ground in, builds them in the next frame; without files, flat at once', () => {
+      const { ground, c } = setup();
+      ground.arrive(grid);
+      c.setLotLooks(looks());
+      // the file's first cells stand in the call that brings its looks
+      expect(lots(deps)).toBeUndefined();
+      expect(c.pending).toBeGreaterThan(0);
+      deps.flushFrame();
+      expect(lowest(geometryOf(deps))).toBeGreaterThan(80);
+      // looks taken away before their frame are never built
+      c.setLotLooks(looks());
+      c.setLotLooks(null);
+      deps.flushFrame();
+      expect(lots(deps)).toBeUndefined();
+      deps = makeFakeTimelineDeps();
+      const flat = controller();
+      flat.apply(timelineSmall);
+      flat.setLotLooks(looks());
+      expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
+    });
+
+    it('gives the looks a frame with no step in it', () => {
+      const ground = createMapGround(files);
+      ground.arrive(grid);
+      deps = makeFakeTimelineDeps(ground);
+      deps.handOverBytesPerStep = 4.5 * handOverBytes(manyCells(1)[0]);
+      const c = controller();
+      c.setLotLooks(looks());
+      c.apply(update(0, { cells: manyCells(9) }));
+      expect(c.debugSnapshot().cells).toBe(4);
+      deps.flushFrame();
+      expect(lots(deps)).toBeDefined();
+      expect(c.debugSnapshot().cells).toBe(4);
+      deps.flushFrame();
+      expect(c.debugSnapshot().cells).toBe(8);
+      deps.flushFrame();
+      expect(c.debugSnapshot().cells).toBe(9);
+      expect(deps.pendingFrames()).toBe(0);
+    });
+
+    it('draws them flat when the ground fails, before it came or after', () => {
+      const { ground, c } = setup();
+      c.setLotLooks(looks());
+      ground.fail('ground: HTTP 404');
+      deps.flushFrame();
+      expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
+      const later = setup();
+      later.ground.arrive(grid);
+      later.c.setLotLooks(looks());
+      later.ground.fail('terrain failed');
+      deps.flushFrame();
+      expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
+    });
+
+    it('draws nothing for looks cleared, or a controller stopped, while it waits', () => {
+      const { ground, c } = setup();
+      c.setLotLooks(looks());
+      c.setLotLooks(null);
+      ground.arrive(grid);
+      deps.flushFrame();
+      expect(lots(deps)).toBeUndefined();
+      const stopped = setup();
+      stopped.c.setLotLooks(looks());
+      stopped.c.destroy();
+      const emits = deps.layerHistory.length;
+      stopped.ground.arrive(grid);
+      expect(deps.pendingFrames()).toBe(0);
+      expect(deps.layerHistory).toHaveLength(emits);
+    });
   });
 
   it('counts the looks shown on the clock day at the zoom at each anchor', () => {

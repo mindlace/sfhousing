@@ -12,6 +12,7 @@ import {
   MAPLIBRE_EXTENT,
   SIM_STRIDE,
   type LooksInput,
+  type LooksPart,
   type SimCellInput,
   type SimCellMesh
 } from './types';
@@ -42,6 +43,29 @@ const cell = (over: Partial<SimCellInput> = {}): SimCellInput => ({
   ...over
 });
 const dv = (b: ArrayBuffer) => new DataView(b);
+
+interface Vertex {
+  lngLat: [number, number];
+  /** Metres above the base. */
+  z: number;
+  baseM: number;
+  sinkM: number;
+  normal: number[];
+}
+const vertices = ({ frame, vertices: bytes }: SimCellMesh | LooksPart): Vertex[] => {
+  const v = dv(bytes);
+  return Array.from({ length: bytes.byteLength / SIM_STRIDE }, (_, i) => {
+    const o = i * SIM_STRIDE;
+    const [x, y] = [0, 2].map((at) => v.getInt16(o + at, true) * frame.scale);
+    return {
+      lngLat: tileToLngLat(frame.tile, MAPLIBRE_EXTENT, frame.ox + x, frame.oy + y),
+      z: v.getUint16(o + 4, true) / 10,
+      baseM: v.getInt16(o + 16, true) / 10,
+      sinkM: v.getUint16(o + 18, true) / 10,
+      normal: [8, 9, 10].map((at) => v.getInt8(o + at))
+    };
+  });
+};
 
 describe('meshSimCell', () => {
   it('a square part: 4 walls and a 2-triangle roof, 20-byte vertices', () => {
@@ -112,28 +136,6 @@ describe('meshSimCell', () => {
 });
 
 describe('meshSimCell on the ground', () => {
-  interface Vertex {
-    lngLat: [number, number];
-    /** Metres above the base. */
-    z: number;
-    baseM: number;
-    sinkM: number;
-    normal: number[];
-  }
-  const vertices = ({ frame, vertices: bytes }: SimCellMesh): Vertex[] => {
-    const v = dv(bytes);
-    return Array.from({ length: bytes.byteLength / SIM_STRIDE }, (_, i) => {
-      const o = i * SIM_STRIDE;
-      const [x, y] = [0, 2].map((at) => v.getInt16(o + at, true) * frame.scale);
-      return {
-        lngLat: tileToLngLat(frame.tile, MAPLIBRE_EXTENT, frame.ox + x, frame.oy + y),
-        z: v.getUint16(o + 4, true) / 10,
-        baseM: v.getInt16(o + 16, true) / 10,
-        sinkM: v.getUint16(o + 18, true) / 10,
-        normal: [8, 9, 10].map((at) => v.getInt8(o + at))
-      };
-    });
-  };
   const AT: [number, number] = [LNG0, LAT0];
   const metres = ([lng, lat]: [number, number]) => [
     (lng - LNG0) * M_PER_DEG_LNG,
@@ -299,6 +301,7 @@ describe('meshLooks', () => {
     kind: Uint8Array.from([LOT_LOOK.cleared, LOT_LOOK.stalledFloors]),
     baseM: Float32Array.from([0, 3]),
     topM: Float32Array.from([0, 9]),
+    stand: null,
     ...over
   });
 
@@ -344,6 +347,79 @@ describe('meshLooks', () => {
     const two = parts.find((p) => p.records.length === 2)!;
     const v = dv(two.vertices);
     expect(v.getUint16(4 * SIM_STRIDE + 6, true)).toBe(1);
+  });
+
+  describe('on the ground', () => {
+    const grid = hillGrid((e, n) => 60 + 12 * Math.sin(e / 15) + n / 3, {
+      at: [LNG0, LAT0],
+      spanM: 400
+    });
+    const lifted = looks({
+      positions: Float64Array.from([...ring(), ...ring(30, 0, 60), ...ring(30, 0, 60)]),
+      startIndices: Uint32Array.from([0, 5, 10, 15]),
+      record: Uint32Array.from([40, 41, 42]),
+      kind: Uint8Array.from([LOT_LOOK.stalledFloors, LOT_LOOK.cleared, LOT_LOOK.slab]),
+      baseM: new Float32Array(3),
+      topM: Float32Array.from([9, 0, 0]),
+      stand: Float32Array.from([80, 64.5, 70, NaN, 70, NaN])
+    });
+
+    it('stands the stalled floors on their base, their feet sunk', () => {
+      const verts = vertices(meshLooks(lifted, grid).parts[0]).slice(0, 20);
+      expect(verts.every((v) => v.baseM === 80)).toBe(true);
+      expect(new Set(verts.map((v) => `${v.z} ${v.sinkM}`))).toEqual(new Set(['0 15.5', '9 0']));
+    });
+
+    it('lays sand and slab on the ground point by point, facing up', () => {
+      const [part] = meshLooks(lifted, grid).parts;
+      const verts = vertices(part);
+      const sheets = part.indices.subarray(0, part.sheetIndices);
+      expect(sheets.length).toBeGreaterThan(2 * 6);
+      let twiceM2 = 0;
+      for (let t = 0; t < sheets.length; t += 3) {
+        const three = [0, 1, 2].map((k) => verts[sheets[t + k]]);
+        for (const v of three) {
+          expect(v).toMatchObject({ z: 0.3, sinkM: 0, normal: [0, 0, 127] });
+          expect(Math.abs(v.baseM - groundAt(grid, ...v.lngLat))).toBeLessThanOrEqual(0.11);
+        }
+        const middle = [0, 1].map((i) => three.reduce((sum, v) => sum + v.lngLat[i] / 3, 0));
+        const levelM = three.reduce((sum, v) => sum + v.baseM / 3, 0);
+        expect(Math.abs(levelM - groundAt(grid, middle[0], middle[1]))).toBeLessThanOrEqual(1);
+        const [a, b, c] = three.map(({ lngLat: [x, y] }) => [
+          (x - LNG0) * M_PER_DEG_LNG,
+          (y - LAT0) * M_PER_DEG_LAT
+        ]);
+        // the frame's y runs south, so a face that looks up is clockwise in lng/lat
+        const twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        expect(twice).toBeLessThanOrEqual(0.01);
+        twiceM2 -= twice;
+      }
+      // the lot twice: its sand and its slab
+      expect(Math.abs(twiceM2 / 4 - 3600)).toBeLessThan(15);
+    });
+
+    it('puts the sheets first and frames its lowest foot to its highest roof', () => {
+      const [part] = meshLooks(lifted, grid).parts;
+      const verts = vertices(part);
+      const rest = [...part.indices.subarray(part.sheetIndices)];
+      expect(rest).toHaveLength(3 * 10);
+      expect(rest.every((i) => i < 20)).toBe(true);
+      expect(part.frame.lowM).toBeCloseTo(Math.min(...verts.map((v) => v.baseM - v.sinkM)), 1);
+      expect(part.frame.topM).toBeCloseTo(Math.max(...verts.map((v) => v.baseM + v.z)), 0);
+    });
+
+    it('draws sand level at its stand when there is no grid to lay it on', () => {
+      const [part] = meshLooks(lifted).parts;
+      const verts = vertices(part);
+      expect(part.sheetIndices).toBe(2 * 6);
+      expect(verts.slice(20).every((v) => v.baseM === 70 && v.sinkM === 0)).toBe(true);
+    });
+
+    it('writes zeros on a flat map', () => {
+      const bytes = new Uint8Array(meshLooks(looks()).parts[0].vertices);
+      expect(bytes.filter((b, i) => i % SIM_STRIDE >= 16 && b !== 0)).toHaveLength(0);
+      expect(meshLooks(looks()).parts[0].frame).toMatchObject({ lowM: 0, topM: 9 });
+    });
   });
 
   it('keeps the 3 km square in step with the history feed', () => {

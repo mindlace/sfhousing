@@ -15,6 +15,7 @@ import { hillGrid } from '../test/hill-grid';
 import { lotLooksOf, squareLot } from '../test/lot-looks';
 import { makeSyntheticTimeline } from '../test/synthetic-timeline';
 import { typicalDays } from '../timelapse/encode';
+import { lookStands } from '../timelapse/lot-looks';
 import { MARK_ZOOM, ZOOM_UNBOUNDED } from '../timelapse/look-state';
 import { evalPart } from '../timelapse/state';
 import {
@@ -1012,7 +1013,7 @@ describe('SimBuildings: lot looks', () => {
       expect(t[4]).toBeCloseTo((mx - f.tile.x) * MAPLIBRE_EXTENT, 1);
       expect(t[5]).toBeCloseTo((my - f.tile.y) * MAPLIBRE_EXTENT, 1);
       expect(t[6]).toBe(registry.peek(`lot-${r}`));
-      expect(t[7]).toBe(l.kind[r]);
+      expect(t[7]).toBe(0); // a flat map's ground
     }
     // Records that stay on deck have no texels.
     expect(Array.from(looks.records.subarray(0, 16)).every((x) => x === 0)).toBe(true);
@@ -1507,5 +1508,104 @@ describe('SimBuildings on the ground', () => {
     sim.setTimelineCell(stored(51), null);
     expect(port.cells()).toHaveLength(2);
     expect([...port.cells()[1].partStand!.subarray(0, 2)]).toEqual([51, 37]);
+  });
+
+  describe('lot looks', () => {
+    const at: [number, number] = [cellA().positions[0], cellA().positions[1]];
+    const looks = () =>
+      lotLooksOf([
+        { kind: LOT_LOOK.before, ring: squareLot(at, 20) },
+        { kind: LOT_LOOK.cleared, ring: squareLot(at, 20, 30) },
+        { kind: LOT_LOOK.stalledFloors, ring: squareLot(at, 20, 60), topM: floorsTopM(2) }
+      ]);
+
+    it('waits for the ground, then goes out on it once', () => {
+      const ground = createMapGround(files);
+      const { sim, port } = setup(ground);
+      sim.setLotLooks(looks());
+      expect(sim.pending).toBe(1);
+      sim.attach(port);
+      expect(port.posts).toHaveLength(0);
+      ground.arrive(grid);
+      expect(port.posts).toHaveLength(0);
+      sim.takeSwaps(Infinity);
+      sim.takeSwaps(Infinity);
+      expect(port.looks()).toHaveLength(1);
+      const want = lookStands(looks(), grid);
+      expect([...port.looks()[0].stand!]).toEqual([...want.subarray(2, 6)]);
+    });
+
+    it('sends only the last ones given while it waits, and none once cleared', () => {
+      const ground = createMapGround(files);
+      const { sim, port } = setup(ground);
+      sim.setLotLooks(looks());
+      const last = lotLooksOf([{ kind: LOT_LOOK.slab, ring: squareLot(at, 10) }]);
+      sim.setLotLooks(last);
+      ground.arrive(grid);
+      sim.takeSwaps(Infinity);
+      expect(port.looks().map((l) => [...l.kind])).toEqual([[LOT_LOOK.slab]]);
+
+      const other = createMapGround(files);
+      const cleared = setup(other);
+      cleared.sim.setLotLooks(looks());
+      cleared.sim.setLotLooks(null);
+      other.arrive(grid);
+      cleared.sim.takeSwaps(Infinity);
+      expect(cleared.port.posts).toHaveLength(0);
+    });
+
+    it('takes a frame of its own after the cells held with it', () => {
+      const ground = createMapGround(files);
+      const { sim, port } = setup(ground);
+      const { cells } = makeSyntheticTimeline(3, STAND_PARTS_PER_STEP, 500, false);
+      for (const cell of cells) sim.setTimelineCell(cell, null);
+      sim.setLotLooks(looks());
+      ground.arrive(grid);
+      const sent: string[][] = [];
+      for (let i = 0; i < 20 && port.looks().length === 0; i++) {
+        const before = port.posts.length;
+        sim.takeSwaps(Infinity);
+        sent.push(port.posts.slice(before).map((p) => p.m.type));
+      }
+      expect(port.cells()).toHaveLength(cells.length);
+      expect(sent.at(-1)).toEqual(['looks']);
+    });
+
+    it('sends them flat when the ground fails, and with no ground at all', () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const ground = createMapGround(files);
+      const { sim, port } = setup(ground);
+      sim.setLotLooks(looks());
+      ground.fail('ground: HTTP 404');
+      sim.takeSwaps(Infinity);
+      expect(port.looks().map((l) => l.stand)).toEqual([null]);
+      const flat = setup();
+      flat.sim.setLotLooks(looks());
+      expect(flat.port.looks()[0].stand).toBeNull();
+    });
+
+    it('gives each record’s texels the ground at its gate point', () => {
+      const { sim, port, answerLooks } = setupReady();
+      const l = looks();
+      sim.setLotLooks(l);
+      answerLooks(port.looks()[0]);
+      const { records } = sim.looks()!;
+      for (const r of [1, 2])
+        expect(records[8 * r + 7]).toBeCloseTo(
+          codec.groundAt(grid, l.anchor[2 * r], l.anchor[2 * r + 1]),
+          4
+        );
+    });
+
+    it('drops looks whose stands cannot be worked out', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { sim, port } = setupReady();
+      const bad = looks();
+      bad.positions[2 * bad.startIndices[2]] = NaN;
+      expect(() => sim.setLotLooks(bad)).not.toThrow();
+      expect(port.looks()).toHaveLength(0);
+      expect(sim.pending).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
   });
 });

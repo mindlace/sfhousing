@@ -1,9 +1,10 @@
 // GPU test of LotLooksLayer: a standalone deck over a 128×128 canvas, top-down. Each sampled
 // pixel must match the CPU reference (`lookShown`, `flatShown`, `markShown`): a look draws in its
 // colours only on its days, and a mark stands in for a flat look below MARK_ZOOM.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Deck, MapView, type Layer, type MapViewState } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
+import { MapLibreOverlay } from '@deck.gl/maplibre';
 import { LotLooksLayer } from './lot-looks-layer';
 import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
 import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry } from './lot-looks';
@@ -11,10 +12,17 @@ import { TAG_PILL_H_PX, TAG_STEM_PX } from './lot-looks-layer';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
 import type { TimelineClock } from './types';
+import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { createLotRuntime } from '../mesh/lot-control';
+import { mountMeshMap, type MeshMap } from '../mesh/test/gpu-map';
+import { groundBody } from '../mesh/test/ground-vertices';
+import { hillGrid, offset } from '../test/hill-grid';
+import { groundAt } from '$lib/data/ground-codec';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
 import {
   LOT_LOOK,
   SHARED_BUILDING_MARK,
+  floorsTopM,
   type LotLookKind,
   type LotLooks,
   type Theme
@@ -754,4 +762,167 @@ describe('LotLooksLayer on the GPU', () => {
       expect(errors).toEqual([]);
     }
   );
+});
+
+describe('LotLooksLayer on the ground, in the map', () => {
+  /** Rises north, 1 in 3, from 80 m at CENTRE. */
+  const slope = (byM = 0) => hillGrid((_, n) => 80 + byM + n / 3, { at: CENTRE, spanM: 1600 });
+  const grid = slope();
+  const SOUTH = { center: CENTRE, zoom: 15.6, pitch: 60, bearing: 0 };
+  const LAND = tok('light', 'land');
+  const at = (eastM: number, northM: number) => offset(eastM, northM, CENTRE);
+  const near = (a: Rgb, b: Rgb, tol = 6) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))) <= tol;
+
+  type Lifted = MeshMap & { ground: MapGroundOwner; overlay: MapLibreOverlay };
+  let open: (() => void) | null = null;
+  afterEach(() => {
+    open?.();
+    open = null;
+  });
+
+  /** The page's stack: the ground drawn `overM` over the grid, the mesh layer, deck's looks. */
+  async function mount(looks: LotLooks, overM = 0): Promise<Lifted> {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    const groundUrl = URL.createObjectURL(new Blob([await groundBody(grid)]));
+    const m = await mountMeshMap({
+      fog: false,
+      camera: SOUTH,
+      terrain: slope(overM),
+      runtime: createLotRuntime({ ground }),
+      layerOptions: { ground, groundUrl }
+    });
+    const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
+    open = () => {
+      m.map.removeControl(overlay);
+      m.destroy();
+      URL.revokeObjectURL(groundUrl);
+    };
+    m.map.addControl(overlay);
+    const lifted = Object.assign(m, { ground, overlay });
+    await m.settle();
+    await show(lifted, looks);
+    return lifted;
+  }
+
+  /** Hands the looks to the mesh and to deck, and waits for both to draw them. */
+  async function show(m: Lifted, looks: LotLooks): Promise<void> {
+    const { simBuildings } = m.runtime;
+    const clock: TimelineClock = { day: 1, theme: 'light', pulse: null };
+    simBuildings.setClock(clock);
+    simBuildings.setLotLooks(looks);
+    const layer = new LotLooksLayer({
+      geometry: lookGeometry(looks, grid),
+      clock,
+      theme: 'light',
+      view: m.ground.view
+    });
+    m.overlay.setProps({ layers: [layer] });
+    const linked = () => {
+      const models = (layer.getSubLayers() as Layer[]).flatMap((l) => l.getModels());
+      return (
+        models.length > 0 &&
+        models.every(
+          ({ pipeline }) => (pipeline as { linkStatus?: string }).linkStatus === 'success'
+        )
+      );
+    };
+    for (let i = 0; i < 400 && !(layer.state && linked() && simBuildings.pending === 0); i++)
+      await m.frame();
+    expect(simBuildings.pending).toBe(0);
+    expect(layer.state && linked()).toBe(true);
+    await m.settle();
+  }
+
+  const LOT = squareLot(CENTRE, 80, -40, -40);
+  /** Points each 4 m round LOT, clear of its corners. */
+  const round = Array.from({ length: 19 }, (_, i) => -36 + 4 * i).flatMap((d) => [
+    [d, -40],
+    [d, 40],
+    [-40, d],
+    [40, d]
+  ]);
+  /** The pixels within `reach` of a point zM up. */
+  function pixelsNear(m: MeshMap, p: [number, number], zM: number, reach: number): Rgb[] {
+    const [x, y] = m.screen(p, zM).map(Math.floor);
+    const px = m.pixels();
+    const w = Math.sqrt(px.length / 4);
+    const out: Rgb[] = [];
+    for (let row = y - reach; row <= y + reach; row++)
+      for (let col = x - reach; col <= x + reach; col++) {
+        const i = 4 * ((w - 1 - row) * w + col);
+        out.push([px[i], px[i + 1], px[i + 2]]);
+      }
+    return out;
+  }
+  /** The points of LOT's edge where nothing within a pixel has the colour. */
+  function lost(m: MeshMap, colours: Rgb[]): string[] {
+    return round
+      .filter(
+        ([e, n]) =>
+          !pixelsNear(m, at(e, n), 80 + n / 3 + 0.25, 1).some((px) =>
+            colours.some((c) => near(px, c, 12))
+          )
+      )
+      .map(([e, n]) => `${e},${n}`);
+  }
+
+  it('shows the whole outline over the ground and hides it behind a building', async () => {
+    const outline = { kind: LOT_LOOK.before, ring: LOT };
+    // the ground is drawn 2 m over the grid
+    const m = await mount(lotLooksOf([outline]), 2);
+    const colour = [tok('light', 'look-before')];
+    expect(lost(m, colour)).toEqual([]);
+    // 20 m wide and 18 m high, south of the lot's north edge
+    const building = {
+      kind: LOT_LOOK.stalledFloors,
+      ring: squareLot(CENTRE, 20, -10, 15),
+      topM: floorsTopM(5),
+      floors: 5
+    };
+    await show(m, lotLooksOf([outline, building]));
+    expect(lost(m, colour)).toEqual(['-8,40', '-4,40', '0,40', '4,40', '8,40']);
+    // it is the nearness that shows it
+    Object.defineProperty(m.ground.view, 'nearerShare', { get: () => 0, set: () => {} });
+    await m.frame();
+    expect(lost(m, colour).length).toBe(round.length);
+  });
+
+  it('shows the whole tape and slab edge over the ground', async () => {
+    const m = await mount(lotLooksOf([{ kind: LOT_LOOK.demolition, ring: LOT }]), 2);
+    expect(lost(m, [tok('light', 'look-tape'), tok('light', 'look-tape-dark')])).toEqual([]);
+    await show(m, lotLooksOf([{ kind: LOT_LOOK.slab, ring: LOT }]));
+    expect(lost(m, [tok('light', 'look-stalled-edge')])).toEqual([]);
+  });
+
+  it('swaps a look and its mark at the same drag position on a hill', async () => {
+    // up the hill from the first centres and level with the last
+    const ring = squareLot(CENTRE, 60, -30, 120);
+    const anchor = ringMean(ring);
+    const days = { from: 0, to: 10, parcelId: 'lot', projectId: 'p' };
+    const m = await mount(
+      lotLooksOf([
+        { ...days, kind: LOT_LOOK.slab, ring },
+        { ...days, kind: LOT_LOOK.mark, ring, markOf: LOT_LOOK.slab }
+      ])
+    );
+    const edge = tok('light', 'look-stalled-edge'); // the mark's, and round the slab
+    const seen: string[] = [];
+    const want: string[] = [];
+    for (let north = 0; north <= 200; north += 5) {
+      const center = at(0, north);
+      m.map.jumpTo({ ...SOUTH, center, zoom: 15.55 });
+      await m.frame();
+      const beside = m.pixelAt(at(-22, 150), 80 + 50);
+      const isSlab = near(beside, tok('light', 'look-stalled'));
+      const isMark = pixelsNear(m, anchor, 80 + 50, 8).some((px) => near(px, edge, 12));
+      expect(isSlab || near(beside, LAND)).toBe(true);
+      const centreW = m.clipW(center, m.map.getCenterElevation());
+      const zoom = 15.55 + Math.log2(centreW / m.clipW(anchor, groundAt(grid, ...anchor)));
+      if (Math.abs(zoom - MARK_ZOOM) < 1e-3) continue;
+      seen.push(`${north}: ${[isSlab && 'slab', isMark && 'mark'].filter(Boolean)}`);
+      want.push(`${north}: ${zoom < MARK_ZOOM ? 'mark' : 'slab'}`);
+    }
+    expect(seen).toEqual(want);
+    expect(new Set(want.map((w) => w.split(' ')[1]))).toEqual(new Set(['slab', 'mark']));
+  });
 });

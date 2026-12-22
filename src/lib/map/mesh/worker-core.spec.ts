@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { hillGrid } from '../test/hill-grid';
+import { LOT_LOOK } from '../types';
 import { createWorkerCore, type TileSource } from './worker-core';
 import {
   SIM_STRIDE,
@@ -503,6 +504,43 @@ describe('worker core: the ground', () => {
       bases.add(bytes.getInt16(at, true));
     expect([...bases]).toEqual([780]);
   });
+
+  it('lays a look’s sand on the ground once it is in, and meshes a flat map’s looks at once', async () => {
+    const handle = await make('ground-url');
+    const [lng, lat] = [-122.4179679, 37.7601348];
+    const d = 0.0005;
+    const looks: LooksInput = {
+      seq: 1,
+      positions: Float64Array.from(
+        [
+          [0, 0],
+          [0, d],
+          [d, d],
+          [d, 0],
+          [0, 0]
+        ].flatMap(([x, y]) => [lng + x, lat + y])
+      ),
+      startIndices: Uint32Array.from([0, 5]),
+      record: Uint32Array.from([0]),
+      kind: Uint8Array.from([LOT_LOOK.cleared]),
+      baseM: new Float32Array(1),
+      topM: new Float32Array(1),
+      stand: Float32Array.from([70, NaN])
+    };
+    const lifted = handle({ type: 'looks', looks });
+    await handle({ type: 'looks', looks: { ...looks, seq: 2, stand: null } });
+    expect(posts.map(([m]) => m.type)).toEqual(['looks']);
+    expect(posts[0][0]).toMatchObject({ mesh: { seq: 2 } });
+    answer(new Response(await groundBody(grid)));
+    await lifted;
+    const { mesh } = posts[2][0] as Extract<FromWorker, { type: 'looks' }>;
+    expect(mesh.seq).toBe(1);
+    // on the worker's ground, not the stand
+    const bytes = new DataView(mesh.parts[0].vertices);
+    const bases = new Set<number>();
+    for (let at = 16; at < bytes.byteLength; at += SIM_STRIDE) bases.add(bytes.getInt16(at, true));
+    expect([...bases]).toEqual([780]);
+  });
 });
 
 describe('worker core: sim cells and looks', () => {
@@ -550,7 +588,8 @@ describe('worker core: sim cells and looks', () => {
         record: Uint32Array.from([9]),
         kind: Uint8Array.from([2]),
         baseM: Float32Array.from([0]),
-        topM: Float32Array.from([0])
+        topM: Float32Array.from([0]),
+        stand: null
       }
     });
     const [m, t] = posts[0];

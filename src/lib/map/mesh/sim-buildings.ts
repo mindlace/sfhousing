@@ -7,6 +7,7 @@
 // shapes and demolitions change in one frame. The moved lot looks are one worker op of their own;
 // project and construction models are instances keyed by row. A cell goes to the worker with each
 // part's stand on the ground, once the map's ground has settled.
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import { OPEN_DAY } from '$lib/timelapse/time';
@@ -28,7 +29,7 @@ import {
 } from '../timelapse/encode';
 import type { MapGround } from '../ground/map-ground';
 import { standsOf, type StandInput } from '../ground/stand';
-import { gatePoint } from '../timelapse/lot-looks';
+import { gatePoint, lookStands } from '../timelapse/lot-looks';
 import { lookZoomRange, ZOOM_UNBOUNDED } from '../timelapse/look-state';
 import type { TimelineClock, TimelineLookups } from '../timelapse/types';
 import { RISE_MS } from '../generated-controller';
@@ -62,7 +63,7 @@ export const MODEL_BUILD_BIT = 0x4000_0000;
 /** The moved lot looks: the worker's mesh and a texture of their records. */
 export interface SimLooks {
   mesh: LooksMesh;
-  /** RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile units of the part frame's tile), lot registry index, kind]. */
+  /** RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile units of the part frame's tile), lot registry index, the ground at the gate, metres (0 flat)]. */
   records: Float32Array;
   recordLines: number;
 }
@@ -329,7 +330,8 @@ function looksInputOf(seq: number, l: LotLooks): LooksInput {
     record: new Uint32Array(n),
     kind: new Uint8Array(n),
     baseM: new Float32Array(n),
-    topM: new Float32Array(n)
+    topM: new Float32Array(n),
+    stand: null
   };
   let v = 0;
   moved.forEach((r, i) => {
@@ -345,6 +347,14 @@ function looksInputOf(seq: number, l: LotLooks): LooksInput {
   });
   input.startIndices[n] = v;
   return input;
+}
+
+/** The moved records' stands, in the input's order. */
+function looksStandOf(input: LooksInput, l: LotLooks, grid: GroundGrid): Float32Array {
+  const stands = lookStands(l, grid);
+  const out = new Float32Array(2 * input.record.length);
+  input.record.forEach((r, i) => out.set(stands.subarray(2 * r, 2 * r + 2), 2 * i));
+  return out;
 }
 
 const clampZoom = (z: number) => Math.max(-ZOOM_UNBOUNDED, Math.min(ZOOM_UNBOUNDED, z));
@@ -470,7 +480,7 @@ export class SimBuildings {
   #stands = new Map<string, Float32Array>();
   #olderStands = new Map<string, Float32Array>();
 
-  /** Cells wait for the ground, or for their share once it is in (`#sendShare`). */
+  /** Cells and looks wait for the ground, or for their share once it is in (`#sendShare`). */
   #waiting: boolean;
 
   constructor(deps: SimBuildingsDeps) {
@@ -865,18 +875,9 @@ export class SimBuildings {
         this.#port?.repaint();
         return;
       }
-      case 'looksError': {
-        const op = this.#looksOp;
-        if (!op || m.seq !== op.seq) return;
-        if (import.meta.env.DEV && !this.#warned) {
-          this.#warned = true;
-          console.warn(`[map] lot looks failed to mesh: ${m.message}`);
-        }
-        this.#looksOp = null;
-        this.#looks = null;
-        this.#port?.repaint();
+      case 'looksError':
+        if (this.#looksOp?.seq === m.seq) this.#failLooks(m.message);
         return;
-      }
     }
   }
 
@@ -886,7 +887,7 @@ export class SimBuildings {
     return !!op && (op.remove || !!op.reply);
   }
 
-  /** Once a frame: the swaps that are ready, and a share of the cells that waited for the ground. */
+  /** Once a frame: the swaps that are ready, and a share of what waited for the ground. */
   takeSwaps(maxBytes: number): SimSwap[] {
     this.#sendShare();
     const out: SimSwap[] = [];
@@ -1045,7 +1046,8 @@ export class SimBuildings {
   /**
    * The cells that waited for the ground, in queue order: a frame sends as many as read the ground
    * under STAND_PARTS_PER_STEP parts, and asks for the next frame while any are left. A cell given
-   * meanwhile waits behind them; once none is left, cells go as they are given.
+   * meanwhile waits behind them, and the lot looks go in a frame after the last; once none is left,
+   * both go as they are given.
    */
   #sendShare(): void {
     const port = this.#port;
@@ -1063,7 +1065,12 @@ export class SimBuildings {
       parts += own;
       this.#send(op, port);
     }
+    if (this.#looksOp && !flat && parts > 0) {
+      port.repaint();
+      return;
+    }
     this.#waiting = false;
+    if (this.#looksOp) this.#postLooks(this.#looksOp);
   }
 
   /** Drops an op whose cell cannot be meshed. */
@@ -1085,9 +1092,29 @@ export class SimBuildings {
     this.#port?.repaint();
   }
 
+  /** Sends the looks on their stands, unless they wait (`#waiting`). */
   #postLooks(op: LooksOp): void {
+    if (!this.#port || this.#waiting) return;
+    const { grid } = this.#deps.ground;
+    try {
+      if (grid) op.input.stand ??= looksStandOf(op.input, op.looks, grid);
+    } catch (e) {
+      this.#failLooks(e instanceof Error ? e.message : String(e));
+      return;
+    }
     // Kept (not transferred) so attach can post it again to a new worker.
-    this.#port?.post({ type: 'looks', looks: op.input }, []);
+    this.#port.post({ type: 'looks', looks: op.input }, []);
+  }
+
+  /** Drops the looks op: looks that cannot be meshed are not drawn. */
+  #failLooks(message: string): void {
+    if (import.meta.env.DEV && !this.#warned) {
+      this.#warned = true;
+      console.warn(`[map] lot looks failed to mesh: ${message}`);
+    }
+    this.#looksOp = null;
+    this.#looks = null;
+    this.#port?.repaint();
   }
 
   #entry(key: string, kind: SimKind): Entry {
@@ -1192,12 +1219,13 @@ export class SimBuildings {
     this.#port?.repaint();
   }
 
-  /** The records texture for the looks' mesh: each moved record's days, gate, lot and kind. */
+  /** The records texture for the looks' mesh: each moved record's days, gate, lot and ground. */
   #looksOf(l: LotLooks, mesh: LooksMesh): SimLooks {
     const n = l.kind.length;
     const recordLines = Math.max(1, Math.ceil(n / LOOK_RECORDS_PER_LINE));
     const records = new Float32Array(recordLines * STATE_W * 4);
     const point = new Float64Array(2 * n);
+    const { grid } = this.#deps.ground;
     for (const part of mesh.parts) {
       for (const r of part.records) {
         gatePoint(l, r, l.startIndices[r], l.startIndices[r + 1], point);
@@ -1212,7 +1240,7 @@ export class SimBuildings {
             gx,
             gy,
             this.#deps.registry.indexOf(l.parcelId[r]),
-            l.kind[r]
+            grid ? groundAt(grid, point[2 * r], point[2 * r + 1]) : 0
           ],
           8 * r
         );

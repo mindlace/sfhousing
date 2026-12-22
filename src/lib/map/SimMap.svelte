@@ -1149,6 +1149,7 @@
         StageBarLayer,
         HaloLayer,
         LotLooksLayer,
+        ground: l.ground,
         buildings: () => l.runtime?.simBuildings ?? null,
         repaint: () => map.triggerRepaint(),
         // The debug snapshot's camera: deck's projection of the map's, read on demand only.

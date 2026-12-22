@@ -43,7 +43,7 @@ export interface FakeTimelineDeps extends TimelineDeps {
   flushFrame(): void;
 }
 
-/** `ground`: what the buildings stand on; none: a flat map. */
+/** `ground`: what the buildings and looks stand on; none: a flat map. */
 export function makeFakeTimelineDeps(ground?: MapGround): FakeTimelineDeps {
   let handle = 0;
   /** The real HaloLayer, recording each construction (deck's `clone` constructs one too). */
@@ -81,6 +81,7 @@ export function makeFakeTimelineDeps(ground?: MapGround): FakeTimelineDeps {
     nowMs: 0,
     runtime,
     sim,
+    ground,
     detached: false,
     posted: [],
     now: () => f.nowMs,

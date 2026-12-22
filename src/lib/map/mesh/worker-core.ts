@@ -159,7 +159,8 @@ export function createWorkerCore(
       case 'looks': {
         let mesh: LooksMesh;
         try {
-          mesh = meshLooks(m.looks);
+          // as a cell that stands
+          mesh = m.looks.stand ? meshLooks(m.looks, await ground) : meshLooks(m.looks);
         } catch (e) {
           post({ type: 'looksError', seq: m.looks.seq, message: messageOf(e) }, []);
           return;

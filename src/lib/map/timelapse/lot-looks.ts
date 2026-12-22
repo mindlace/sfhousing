@@ -2,10 +2,14 @@
 // `setLotLooks`, never per frame. Each record's ring becomes the paths, polygons and points of
 // its look's sublayers, each tagged with its record, so a pick maps back and the window extension
 // reads the record's days and zoom gate. One counting pass sizes every typed array, a second
-// writes straight into them: no per-ring arrays, no growing lists.
+// writes straight into them: no per-ring arrays, no growing lists. On the ground, a flat look's
+// ring is first laid on the slope, and what stands keeps its floors level on its lot's base.
 import { dashPath } from '../dash';
+import { drapePath } from '../ground/drape';
+import { standsOf } from '../ground/stand';
 import { LOT_LOOK, floorsTopM, type LotLookKind, type LotLooks } from '../types';
 import { ZOOM_UNBOUNDED, lookZoomRange } from './look-state';
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
 /** The demolition tape: 2 m of yellow, 2 m of its dark base. */
@@ -58,6 +62,8 @@ export interface LookGeometry {
   gate: Float32Array;
   /** Per record: the gate point in double precision (the sand's dots are laid from it). */
   point: Float64Array;
+  /** Per record: the ground at its gate point, metres; 0 on a flat map. */
+  gateGroundM: Float32Array;
   /** Before: the lot's outline. */
   outlines: LookPaths;
   /** Demolition: the ring under the tape, in its dark colour. */
@@ -70,7 +76,7 @@ export interface LookGeometry {
   slabs: LookPaths;
   /** Marks, at their anchors; `markOf` as float for the shader. */
   marks: LookPoints & { markOf: Float32Array };
-  /** Stalled floors: the lot's ring at its base, extruded by `floorHeight`. */
+  /** Stalled floors: the ring at the building's base, extruded by `floorHeight`. */
   floors: LookPaths;
   /** Per floors polygon: topM less baseM. */
   floorHeight: Float32Array;
@@ -78,7 +84,7 @@ export interface LookGeometry {
   floorLines: LookPaths;
   /** The unbuilt outline: `unbuiltWire`'s dashes. */
   wire: LookPaths;
-  /** Tags: their text at the anchor, at topM. */
+  /** Tags: their text at the anchor, topM above the base. */
   tags: LookPoints & { text: string[] };
   /** Each tag's stem, at the same point; `markOf` is TAG_STEM for the mark layer. */
   tagStems: LookPoints & { markOf: Float32Array };
@@ -86,6 +92,10 @@ export interface LookGeometry {
 
 /** The mark layer's shape for a tag's stem (beyond every look a mark stands for). */
 export const TAG_STEM = 8;
+
+/** One height for a whole path, or one per vertex of the array it is read from. */
+type Heights = number | Float64Array;
+const heightAt = (z: Heights, k: number): number => (typeof z === 'number' ? z : z[k]);
 
 /** A sublayer's arrays while they are written. */
 class Paths {
@@ -106,8 +116,8 @@ class Paths {
     this.positions[o + 2] = z;
   }
   /** Copies vertices [a, b) of `p` (lng, lat pairs) at height `z` as one path of `record`. */
-  ring(p: Float64Array, a: number, b: number, record: number, z = LOOK_FLAT_Z): void {
-    for (let k = a; k < b; k++) this.vertex(p[2 * k], p[2 * k + 1], z);
+  ring(p: Float64Array, a: number, b: number, record: number, z: Heights = LOOK_FLAT_Z): void {
+    for (let k = a; k < b; k++) this.vertex(p[2 * k], p[2 * k + 1], heightAt(z, k));
     this.end(record);
   }
   end(record: number): void {
@@ -140,7 +150,7 @@ function dashRing(
   record: number,
   on = TAPE_DASH_M,
   off = TAPE_DASH_M,
-  z = LOOK_FLAT_Z
+  z: Heights = LOOK_FLAT_Z
 ): [number, number] {
   const n = b - a;
   if (n < 2) return [0, 0];
@@ -148,6 +158,7 @@ function dashRing(
   const m = closed ? n : n + 1; // points, the closing one included
   const px = (i: number) => p[2 * (a + (i % n))];
   const py = (i: number) => p[2 * (a + (i % n)) + 1];
+  const pz = (i: number) => heightAt(z, a + (i % n));
   if (cum.length < m) cum = new Float64Array(2 * m);
   cum[0] = 0;
   for (let i = 1; i < m; i++)
@@ -163,7 +174,11 @@ function dashRing(
     if (!out) return;
     const span = cum[seg + 1] - cum[seg];
     const t = span === 0 ? 0 : (d - cum[seg]) / span;
-    out.vertex(px(seg) + (px(seg + 1) - px(seg)) * t, py(seg) + (py(seg + 1) - py(seg)) * t, z);
+    out.vertex(
+      px(seg) + (px(seg + 1) - px(seg)) * t,
+      py(seg) + (py(seg + 1) - py(seg)) * t,
+      pz(seg) + (pz(seg + 1) - pz(seg)) * t
+    );
   };
   for (let s = 0; s < total; s += on + off) {
     const e = Math.min(s + on, total);
@@ -172,7 +187,7 @@ function dashRing(
     for (let i = seg + 1; i < m - 1; i++) {
       if (cum[i] >= e) break;
       if (cum[i] > s) {
-        out?.vertex(px(i), py(i), z);
+        out?.vertex(px(i), py(i), pz(i));
         vertices++;
       }
     }
@@ -276,20 +291,19 @@ function dashUp(
 }
 
 /**
- * The unbuilt outline of the ring [a, b): dashed rings at `baseM` (lifted to LOOK_FLAT_Z, over a
- * slab) and `topM`, dashed verticals at its corners; counted, or written to `out`.
+ * The unbuilt outline of the ring [a, b): dashed rings at `base` and `top`, dashed verticals at its
+ * corners; counted, or written to `out`.
  */
 function wireInto(
   p: Float64Array,
   a: number,
   b: number,
-  baseM: number,
-  topM: number,
+  base: Heights,
+  top: number,
   out: Paths | null,
   record: number,
   at: number[] = cornerIndices(p, a, b)
 ): [number, number] {
-  const base = Math.max(baseM, LOOK_FLAT_Z);
   let dashes = 0;
   let vertices = 0;
   const add = ([d, v]: [number, number]) => {
@@ -297,17 +311,20 @@ function wireInto(
     vertices += v;
   };
   add(dashRing(p, a, b, out, record, UNBUILT_DASH_M, UNBUILT_GAP_M, base));
-  add(dashRing(p, a, b, out, record, UNBUILT_DASH_M, UNBUILT_GAP_M, topM));
-  for (const k of at) add(dashUp(p, k, base, topM, out, record));
+  add(dashRing(p, a, b, out, record, UNBUILT_DASH_M, UNBUILT_GAP_M, top));
+  for (const k of at) add(dashUp(p, k, heightAt(base, k), top, out, record));
   return [dashes, vertices];
 }
+
+/** An outline's base over a slab is lifted to the flat looks. */
+const wireBase = (baseM: number) => Math.max(baseM, LOOK_FLAT_Z);
 
 /** The unbuilt outline: dashed rings at base and top, dashed verticals at the corners (xyz). */
 export function unbuiltWire(ring: Ring, baseM: number, topM: number): Path3[] {
   const p = pack(ring);
   const n = ring.length;
-  return collect(wireInto(p, 0, n, baseM, topM, null, 0), (out) =>
-    wireInto(p, 0, n, baseM, topM, out, 0)
+  return collect(wireInto(p, 0, n, wireBase(baseM), topM, null, 0), (out) =>
+    wireInto(p, 0, n, wireBase(baseM), topM, out, 0)
   );
 }
 
@@ -327,16 +344,147 @@ export function tagText(homes: number): string {
   return homes < 0 ? `−${n}` : `+${n}`;
 }
 
+const STANDING: ReadonlySet<number> = new Set([LOT_LOOK.stalledFloors, LOT_LOOK.unbuilt]);
+
+/** The last stands worked out for a set of looks: the deck lines and the mesh both read them. */
+const standsHeld = new WeakMap<LotLooks, { grid: GroundGrid; stands: Float32Array }>();
+
+/**
+ * Two floats a record, baseM and footM, as `standsOf`: the stalled floors and unbuilt outlines of
+ * a project's lot that touch are one building; sand and slab are flat (footM NaN). A mark or tag
+ * has the base of the building that stalls on its lot in its days, its own project's first, else
+ * the ground at its anchor; an outline or tape, which is only ever laid point by point, the ground
+ * at its gate point. A stored `groundM` wins.
+ */
+export function lookStands(l: LotLooks, g: GroundGrid): Float32Array {
+  const held = standsHeld.get(l);
+  if (held?.grid === g) return held.stands;
+  const n = l.kind.length;
+  const stands = new Float32Array(2 * n);
+  const slots = new Map<string, number>();
+  const stalled = new Map<string, number[]>();
+  const points: number[] = [];
+  const rings: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const kind = l.kind[i];
+    const standing = STANDING.has(kind);
+    if (!standing && kind !== LOT_LOOK.cleared && kind !== LOT_LOOK.slab) {
+      points.push(i);
+      continue;
+    }
+    rings.push(i);
+    if (!standing) continue;
+    const lot = stalled.get(l.parcelId[i]);
+    if (lot) lot.push(i);
+    else stalled.set(l.parcelId[i], [i]);
+  }
+  const startIndices = new Uint32Array(rings.length + 1);
+  rings.forEach(
+    (i, k) => (startIndices[k + 1] = startIndices[k] + l.startIndices[i + 1] - l.startIndices[i])
+  );
+  const positions = new Float64Array(2 * startIndices[rings.length]);
+  rings.forEach((i, k) =>
+    positions.set(
+      l.positions.subarray(2 * l.startIndices[i], 2 * l.startIndices[i + 1]),
+      2 * startIndices[k]
+    )
+  );
+  const two = (of: (i: number, end: 0 | 1) => number) =>
+    Float32Array.from({ length: 2 * rings.length }, (_, k) => of(rings[k >> 1], (k & 1) as 0 | 1));
+  const { groundM } = l;
+  const own = standsOf(g, {
+    partCount: rings.length,
+    startIndices,
+    positions,
+    partTopM: Float32Array.from(rings, (i) => (STANDING.has(l.kind[i]) ? l.topM[i] : 0)),
+    partSlot: Uint32Array.from(rings, (i) => {
+      const key = `${l.projectId[i]} ${l.parcelId[i]}`;
+      if (!slots.has(key)) slots.set(key, slots.size);
+      return slots.get(key)!;
+    }),
+    partWindow: two((i, end) => (end ? l.to : l.from)[i]),
+    partGroundM: groundM && two((i, end) => groundM[2 * i + end])
+  });
+  rings.forEach((i, k) => stands.set(own.subarray(2 * k, 2 * k + 2), 2 * i));
+
+  const point = new Float64Array(2 * n);
+  for (const i of points) {
+    const isSign = l.kind[i] === LOT_LOOK.mark || l.kind[i] === LOT_LOOK.tag;
+    const building = ((isSign && stalled.get(l.parcelId[i])) || [])
+      .filter((b) => l.from[b] < l.to[i] && l.from[i] < l.to[b])
+      .sort(
+        (a, b) =>
+          Number(l.projectId[b] === l.projectId[i]) - Number(l.projectId[a] === l.projectId[i])
+      )[0];
+    gatePoint(l, i, l.startIndices[i], l.startIndices[i + 1], point);
+    const storedM = groundM?.[2 * i] ?? NaN;
+    const baseM = Number.isFinite(storedM)
+      ? storedM
+      : building === undefined
+        ? groundAt(g, point[2 * i], point[2 * i + 1])
+        : stands[2 * building];
+    stands.set([baseM, NaN], 2 * i);
+  }
+  standsHeld.set(l, { grid: g, stands });
+  return stands;
+}
+
+/** The records' rings, those that lie on the ground laid LOOK_FLAT_Z over it. */
+interface LaidRings {
+  positions: Float64Array;
+  startIndices: Uint32Array;
+  /** Per vertex; one height on a flat map. */
+  z: Heights;
+}
+
+/** The flat looks deck draws as lines. */
+const LAID: ReadonlySet<number> = new Set([LOT_LOOK.before, LOT_LOOK.demolition, LOT_LOOK.slab]);
+
+/** An unbuilt outline over a slab: it starts on the ground, with no floors under it. */
+const isWireOnGround = (l: LotLooks, i: number) =>
+  l.kind[i] === LOT_LOOK.unbuilt && l.baseM[i] <= LOOK_FLAT_Z;
+
+function layRings(l: LotLooks, g: GroundGrid): LaidRings {
+  const startIndices = new Uint32Array(l.kind.length + 1);
+  const xyz: number[] = [];
+  for (let i = 0; i < l.kind.length; i++) {
+    const ring: [number, number][] = [];
+    for (let k = l.startIndices[i]; k < l.startIndices[i + 1]; k++)
+      ring.push([l.positions[2 * k], l.positions[2 * k + 1]]);
+    const laid =
+      LAID.has(l.kind[i]) || isWireOnGround(l, i) ? drapePath(g, ring, LOOK_FLAT_Z) : ring;
+    for (const [x, y, z = 0] of laid) xyz.push(x, y, z);
+    startIndices[i + 1] = xyz.length / 3;
+  }
+  const vertices = xyz.length / 3;
+  const positions = new Float64Array(2 * vertices);
+  const z = new Float64Array(vertices);
+  for (let v = 0; v < vertices; v++) {
+    positions[2 * v] = xyz[3 * v];
+    positions[2 * v + 1] = xyz[3 * v + 1];
+    z[v] = xyz[3 * v + 2];
+  }
+  return { positions, startIndices, z };
+}
+
 /**
  * Every record's sublayer geometry. Before: an outline; demolition: the tape's base and dashes;
  * cleared: sand; slab: a slab and its edge; mark: a point at its anchor; stalled floors: a solid
  * from baseM to topM, a line at each floor's top and up each corner; unbuilt: `unbuiltWire`'s
  * dashes; tag: its text and stem at its gate point, at topM. A record's gate point is its anchor
- * when it has one (finite, not 0, 0), else its ring's vertex mean.
+ * when it has one (finite, not 0, 0), else its ring's vertex mean. With a ground the flat looks
+ * follow it and the rest stands at `lookStands`' bases; with none, all is at height 0.
  */
-export function lookGeometry(l: LotLooks): LookGeometry {
+export function lookGeometry(l: LotLooks, g: GroundGrid | null = null): LookGeometry {
   const n = l.kind.length;
-  const { positions: p, startIndices: si } = l;
+  const stands = g ? lookStands(l, g) : null;
+  const {
+    positions: p,
+    startIndices: si,
+    z: flatZ
+  }: LaidRings = g
+    ? layRings(l, g)
+    : { positions: l.positions, startIndices: l.startIndices, z: LOOK_FLAT_Z };
   // Pass 1: count.
   const count = {
     outlines: [0, 0],
@@ -347,6 +495,12 @@ export function lookGeometry(l: LotLooks): LookGeometry {
     floors: [0, 0],
     floorLines: [0, 0],
     wire: [0, 0]
+  };
+  /** An unbuilt outline's base and top, the same as it is counted and as it is written. */
+  const wireHeights = (i: number): [Heights, number] => {
+    const standM = stands?.[2 * i] ?? 0;
+    const base = isWireOnGround(l, i) ? flatZ : standM + wireBase(l.baseM[i]);
+    return [base, standM + l.topM[i]];
   };
   let marks = 0;
   let tags = 0;
@@ -392,7 +546,7 @@ export function lookGeometry(l: LotLooks): LookGeometry {
       }
       case LOT_LOOK.unbuilt: {
         const at = (cornersOf[i] = cornerIndices(p, a, b));
-        sum(count.wire, wireInto(p, a, b, l.baseM[i], l.topM[i], null, i, at));
+        sum(count.wire, wireInto(p, a, b, ...wireHeights(i), null, i, at));
         break;
       }
       case LOT_LOOK.tag:
@@ -422,14 +576,17 @@ export function lookGeometry(l: LotLooks): LookGeometry {
   const window = new Float32Array(2 * n);
   const gate = new Float32Array(4 * n);
   const point = new Float64Array(2 * n);
+  const gateGroundM = new Float32Array(n);
   let k = 0;
   for (let i = 0; i < n; i++) {
     const a = si[i];
     const b = si[i + 1];
+    const standM = stands?.[2 * i] ?? 0;
     const kind = l.kind[i] as LotLookKind;
     window[2 * i] = l.from[i];
     window[2 * i + 1] = l.to[i];
-    gatePoint(l, i, a, b, point);
+    gatePoint(l, i, l.startIndices[i], l.startIndices[i + 1], point);
+    if (g) gateGroundM[i] = groundAt(g, point[2 * i], point[2 * i + 1]);
     gate[4 * i] = point[2 * i];
     gate[4 * i + 1] = point[2 * i + 1];
     const [min, max] = lookZoomRange(kind, l.markOf[i]);
@@ -437,30 +594,30 @@ export function lookGeometry(l: LotLooks): LookGeometry {
     gate[4 * i + 3] = Math.max(-ZOOM_UNBOUNDED, Math.min(ZOOM_UNBOUNDED, max));
     switch (kind) {
       case LOT_LOOK.before:
-        outlines.ring(p, a, b, i);
+        outlines.ring(p, a, b, i, flatZ);
         break;
       case LOT_LOOK.demolition:
-        tapeBase.ring(p, a, b, i);
-        dashRing(p, a, b, dashes, i);
+        tapeBase.ring(p, a, b, i, flatZ);
+        dashRing(p, a, b, dashes, i, TAPE_DASH_M, TAPE_DASH_M, flatZ);
         break;
       case LOT_LOOK.cleared:
-        sand.ring(p, a, b, i);
+        sand.ring(p, a, b, i, standM + LOOK_FLAT_Z);
         break;
       case LOT_LOOK.slab:
-        slabs.ring(p, a, b, i);
+        slabs.ring(p, a, b, i, flatZ);
         break;
       case LOT_LOOK.mark:
         markPositions[3 * k] = l.anchor[2 * i];
         markPositions[3 * k + 1] = l.anchor[2 * i + 1];
-        markPositions[3 * k + 2] = LOOK_FLAT_Z;
+        markPositions[3 * k + 2] = standM + LOOK_FLAT_Z;
         markRecord[k] = i;
         markOf[k++] = l.markOf[i];
         break;
       case LOT_LOOK.stalledFloors: {
-        const base = l.baseM[i];
-        const top = l.topM[i];
+        const base = standM + l.baseM[i];
+        const top = standM + l.topM[i];
         floors.ring(p, a, b, i, base);
-        floorHeight[f++] = top - base;
+        floorHeight[f++] = l.topM[i] - l.baseM[i];
         for (let n = 1; n <= l.floors[i]; n++) floorLines.ring(p, a, b, i, base + floorsTopM(n));
         for (const c of cornersOf[i]) {
           floorLines.vertex(p[2 * c], p[2 * c + 1], base);
@@ -470,12 +627,12 @@ export function lookGeometry(l: LotLooks): LookGeometry {
         break;
       }
       case LOT_LOOK.unbuilt:
-        wireInto(p, a, b, l.baseM[i], l.topM[i], wire, i, cornersOf[i]);
+        wireInto(p, a, b, ...wireHeights(i), wire, i, cornersOf[i]);
         break;
       case LOT_LOOK.tag:
         tagPositions[3 * t] = point[2 * i];
         tagPositions[3 * t + 1] = point[2 * i + 1];
-        tagPositions[3 * t + 2] = l.topM[i];
+        tagPositions[3 * t + 2] = standM + l.topM[i];
         tagRecord[t++] = i;
         texts.push(tagText(l.homes[i]));
         break;
@@ -486,6 +643,7 @@ export function lookGeometry(l: LotLooks): LookGeometry {
     window,
     gate,
     point,
+    gateGroundM,
     outlines: outlines.done(),
     tapeBase: tapeBase.done(),
     tapeDashes: dashes.done(),

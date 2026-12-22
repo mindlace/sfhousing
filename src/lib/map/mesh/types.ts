@@ -136,12 +136,16 @@ export interface LooksInput {
   kind: Uint8Array;
   baseM: Float32Array;
   topM: Float32Array;
+  /** Two a ring, baseM and footM (timelapse/lot-looks.ts `lookStands`); null on a flat map. */
+  stand: Float32Array | null;
 }
 
 export interface LooksPart {
   frame: CellFrame;
   vertices: ArrayBuffer;
+  /** Its sand and slabs on the ground first, `sheetIndices` of them, then the stalled floors. */
   indices: Uint16Array | Uint32Array;
+  sheetIndices: number;
   /** Part-local record index → global record. */
   records: Uint32Array;
 }
