@@ -2,7 +2,7 @@
 
 The LiDAR tiles fill unmeasured ground from every point round it. Under an overpass that takes
 in the abutments, so the street beneath rises towards the deck. Here a deck's cells are filled
-again from the low ground beside it only.
+again from the low ground beside it, and the approaches it lies on are kept.
 """
 
 import numpy as np
@@ -21,26 +21,38 @@ def _near(mask, radius):
   return ndimage.binary_dilation(mask, dy**2 + dx**2 <= radius**2)
 
 
-def _fill(at, z, to):
-  """Heights at `to`: linear over the points, nearest outside their hull."""
+def _fill(rim_at, rim_z, low, to, old):
+  """(heights, refilled) at `to`. Inside the hull of the low rim cells: linear over them. Outside:
+  the nearest rim cell's height if it is low, `old` if it is abutment."""
   try:
-    linear = griddata(at, z, to, method='linear')
-  except QhullError:  # the points are in one line
-    linear = np.full(len(to), np.nan)
-  return np.where(np.isnan(linear), griddata(at, z, to, method='nearest'), linear)
+    z = griddata(rim_at[low], rim_z[low], to, method='linear')
+  except QhullError:  # the low cells are in one line
+    z = np.full(len(to), np.nan)
+  nearest = KDTree(rim_at).query(to)[1]
+  outside = np.isnan(z)
+  kept = outside & ~low[nearest]
+  z = np.where(outside, rim_z[nearest], z)
+  return np.where(kept, old, z), ~kept
 
 
-def refill(ground, deck, filled, abutment_m, shadow_m, rim_cells):
+def refill(ground, deck, filled, abutment_m, shadow_m, rim_cells, low_share):
   """(surface, decks) from 1 m cells: `ground` and `deck` as tile_cells gives them, `filled` the
   tiles' own ground (NaN only over water).
 
   A deck is an 8-connected group of deck cells and unmeasured cells within `shadow_m` of one. Its
-  rim is the measured cells within `rim_cells` of it, less the abutments: those higher than the
-  nearest deck cell less `abutment_m`. The unmeasured cells are filled from the rim. With fewer
-  than 3 rim cells the deck lies on the ground and `filled` stays. Measured cells never change.
+  rim is the measured cells within `rim_cells` (at least 1) of it. Rim cells higher than the
+  nearest deck cell less `abutment_m` are abutment, the others low. The unmeasured cells are
+  filled as `_fill` says when the low cells number at least 3 and `low_share` of the rim; else the
+  deck lies on the ground and `filled` stays. Measured cells never change.
+
+  Where decks cross on two levels `deck` has only the higher, so an abutment of the lower one can
+  pass as low ground.
 
   One record a deck: `cell` (x, y) at its centre, `cells` filled, `changeM` the largest change by
-  size, signed (0 where `filled` had no height), and `rule` 'grade' or 'as-measured'."""
+  size, signed (0 where `filled` had no height), `rule` 'grade' or 'as-measured', and `lowRim` and
+  `rim`, the cells of each."""
+  if rim_cells < 1:
+    raise ValueError(f'rim_cells must be at least 1, got {rim_cells}')
   measured, decked = np.isfinite(ground), np.isfinite(deck)
   groups, _ = ndimage.label(decked | (_near(decked, shadow_m) & ~measured), EIGHT)
   out = filled.copy()
@@ -61,14 +73,23 @@ def refill(ground, deck, filled, abutment_m, shadow_m, rim_cells):
       low = rim_z <= deck[window][over[:, 0], over[:, 1]] - abutment_m
 
     y, x = deck_at[deck_tree.query(deck_at.mean(axis=0))[1]].tolist()
-    record = {'cell': [x0 + x, y0 + y], 'cells': 0, 'changeM': 0.0, 'rule': 'as-measured'}
-    if np.count_nonzero(low) >= MIN_RIM:
-      hole = group & ~measured[window]
-      record |= {'cells': int(np.count_nonzero(hole)), 'rule': 'grade'}
-      if hole.any():
-        z = _fill(rim_at[low], rim_z[low], np.argwhere(hole))
-        change = np.nan_to_num(z - filled[window][hole])
-        record['changeM'] = float(change[np.abs(change).argmax()])
-        out[window][hole] = z
+    low_rim = int(np.count_nonzero(low))
+    grade = low_rim >= MIN_RIM and low_rim >= low_share * len(rim_at)
+    record = {
+      'cell': [x0 + x, y0 + y],
+      'cells': 0,
+      'changeM': 0.0,
+      'rule': 'grade' if grade else 'as-measured',
+      'lowRim': low_rim,
+      'rim': len(rim_at),
+    }
+    hole = group & ~measured[window]
+    if grade and hole.any():
+      old = filled[window][hole]
+      z, refilled = _fill(rim_at, rim_z, low, np.argwhere(hole), old)
+      change = np.nan_to_num(z - old)
+      record['cells'] = int(np.count_nonzero(refilled))
+      record['changeM'] = float(change[np.abs(change).argmax()])
+      out[window][hole] = z
     decks.append(record)
   return out, decks
