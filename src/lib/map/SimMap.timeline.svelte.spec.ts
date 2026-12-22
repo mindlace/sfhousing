@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-svelte';
 import type { Deck, Layer } from '@deck.gl/core';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import { groundUnder } from '$lib/data/ground-codec';
 import type { Manifest } from '$lib/data/manifest';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
@@ -606,12 +607,15 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
         }
       ])
     );
+    await expect.poll(() => h.ground.state).toBe('ready');
     await converged(map);
     await frames(3);
     await meshDrawn(map);
     const deck = deckOf(map);
+    // Heights are above the stalled building's base: the median ground under its ring.
+    const base = groundUnder(h.ground.grid!, [ring]).medianM;
     const screen = (lng: number, lat: number, z: number) => {
-      const [x, y] = deck.getViewports()[0].project([lng, lat, z]);
+      const [x, y] = deck.getViewports()[0].project([lng, lat, base + z]);
       return { x, y };
     };
     const buildingAt = (p: { x: number; y: number }) => surveyedAt(map, p);
