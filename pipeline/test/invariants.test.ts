@@ -1547,4 +1547,47 @@ describe('V44 ground', () => {
     });
     expect(checkV44(unread, true).ok).toBe(true);
   });
+
+  it('V44 fails a live build that compared no building, and not a fixture build', () => {
+    const { ['ground.buildings.median_diff_m']: _median, ...rest } = passing;
+    const none = { ...rest, 'ground.buildings.compared': 0, 'ground.buildings.over_1m': 0 };
+    const r = checkV44(none, false);
+    expect(r.ok).toBe(false);
+    expect(r.detail).toMatch(/^buildings compared 0; .*; no buildings compared$/);
+    const { ['ground.buildings.median_diff_m']: _fixtureMedian, ...fixtureRest } = fixtureCounts;
+    expect(checkV44({ ...fixtureRest, 'ground.buildings.compared': 0 }, false).ok).toBe(true);
+  });
+
+  it('V44 passes without a boxes artifact and says no buildings were compared', () => {
+    const without = Object.fromEntries(
+      Object.entries(passing).filter(([key]) => !key.startsWith('ground.buildings.'))
+    );
+    expect(checkV44(without, false)).toEqual({
+      id: 'V44',
+      ok: true,
+      detail:
+        'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+        'no buildings compared'
+    });
+  });
+
+  it.each([
+    'ground.min_m',
+    'ground.max_m',
+    'ground.uncovered',
+    'ground.probes_off',
+    'ground.buildings.median_diff_m'
+  ])('V44 fails a live build without %s, naming it', (key) => {
+    const without = Object.fromEntries(Object.entries(passing).filter(([k]) => k !== key));
+    const r = checkV44(without, false);
+    expect(r.ok).toBe(false);
+    expect(r.detail.split('; ')[0]).toBe(`${key} not measured`);
+  });
+
+  it('V44 fails a fixture build without its extremes', () => {
+    for (const key of ['ground.min_m', 'ground.max_m']) {
+      const without = Object.fromEntries(Object.entries(fixtureCounts).filter(([k]) => k !== key));
+      expect(checkV44(without, false).detail.split('; ')[0]).toBe(`${key} not measured`);
+    }
+  });
 });

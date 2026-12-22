@@ -1123,17 +1123,22 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
  * from the archive is ground.bin's (`ground.terrain_differs`, measured unless tiles were skipped)
  * and buildings' stored ground is within GROUND_MEDIAN_DIFF_M of the grid at the median. A live
  * build, the only one that measures `ground.uncovered` and `ground.probes_off`, must also have
- * GROUND_TILES tiles, every corner of BBOX on the grid and every probe of ground-probes.ts right.
- * The detail quotes the rest, never a failure.
+ * GROUND_TILES tiles, every corner of BBOX on the grid, every probe of ground-probes.ts right and
+ * a building compared, unless it had no boxes artifact (no `ground.buildings.compared`). A count
+ * it needs that is absent is a failure. The detail quotes the rest, never a failure.
  */
 export function checkV44(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['ground.skipped'] === 1) return { id: 'V44', ok: true, detail: 'ground skipped' };
   if (c['ground.tiles'] === undefined) return { id: 'V44', ok: true, detail: 'no ground artifact' };
   const n = (k: string) => c[k] ?? 0;
-  const live = c['ground.uncovered'] !== undefined;
+  const live = c['ground.uncovered'] !== undefined || c['ground.probes_off'] !== undefined;
+  const compared = n('ground.buildings.compared');
   const [lowest, highest] = GROUND_RANGE_M;
   const medianDiff = n('ground.buildings.median_diff_m');
-  const problems: string[] = [];
+  const needed = ['ground.min_m', 'ground.max_m'];
+  if (live) needed.push('ground.uncovered', 'ground.probes_off');
+  if (compared > 0) needed.push('ground.buildings.median_diff_m');
+  const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
   if (live && n('ground.tiles') !== GROUND_TILES)
     problems.push(`terrain tiles ${n('ground.tiles')}, not ${GROUND_TILES}`);
   if (n('ground.min_m') < lowest)
@@ -1146,6 +1151,7 @@ export function checkV44(c: Record<string, number>, tilesSkipped: boolean): Inva
     if (!tilesSkipped) problems.push('terrain tiles not read back');
   } else if (n('ground.terrain_differs') !== 0)
     problems.push(`terrain samples that differ from ground.bin ${n('ground.terrain_differs')}`);
+  if (live && c['ground.buildings.compared'] === 0) problems.push('buildings compared 0');
   if (Math.abs(medianDiff) > GROUND_MEDIAN_DIFF_M)
     problems.push(`median building difference ${medianDiff} m, over ${GROUND_MEDIAN_DIFF_M}`);
   if (n('ground.probes_off') !== 0) problems.push(`ground probes off ${n('ground.probes_off')}`);
@@ -1154,8 +1160,10 @@ export function checkV44(c: Record<string, number>, tilesSkipped: boolean): Inva
     `tiles ${n('ground.tiles')}, ` +
     (terrainBytes === undefined ? '' : `terrain ${terrainBytes} B, `) +
     `ground.bin ${n('ground.bytes')} B; ` +
-    `${n('ground.min_m')} to ${n('ground.max_m')} m; ` +
-    `buildings ${n('ground.buildings.compared')}, median difference ${medianDiff} m, ` +
-    `over 1 m ${n('ground.buildings.over_1m')}`;
+    `${c['ground.min_m'] ?? '?'} to ${c['ground.max_m'] ?? '?'} m; ` +
+    (compared === 0
+      ? 'no buildings compared'
+      : `buildings ${compared}, median difference ${medianDiff} m, ` +
+        `over 1 m ${n('ground.buildings.over_1m')}`);
   return { id: 'V44', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }

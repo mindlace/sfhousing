@@ -39,11 +39,26 @@ function extremes(dm: Int16Array): { minDm: number; maxDm: number } {
   return { minDm, maxDm };
 }
 
-/** The names of the probes the grid misses: GROUND_PROBES, then `grade 1` to `grade 3`. */
-export function probesOff(g: GroundGrid): string[] {
-  const off: string[] = GROUND_PROBES.filter(
-    (p) => Math.abs(groundAt(g, p.lng, p.lat) - p.metres) > p.tolerance
-  ).map((p) => p.name);
+/** A probe the grid misses: the height read there and the one expected, in metres. */
+export interface ProbeOff {
+  name: string;
+  heightM: number;
+  expectedM: number;
+  toleranceM: number;
+}
+
+/**
+ * The probes the grid misses: GROUND_PROBES, then `grade 1` to `grade 3`, each of those at its
+ * point farthest off the straight grade.
+ */
+export function probesOff(g: GroundGrid): ProbeOff[] {
+  const isOff = (p: ProbeOff) => Math.abs(p.heightM - p.expectedM) > p.toleranceM;
+  const off: ProbeOff[] = GROUND_PROBES.map((p) => ({
+    name: p.name,
+    heightM: groundAt(g, p.lng, p.lat),
+    expectedM: p.metres,
+    toleranceM: p.tolerance
+  })).filter(isOff);
   GRADE_PROBES.forEach(([from, to], k) => {
     const heights = Array.from({ length: GRADE.points }, (_, i) => {
       const t = i / (GRADE.points - 1);
@@ -51,8 +66,15 @@ export function probesOff(g: GroundGrid): string[] {
     });
     const last = heights.length - 1;
     const straight = (i: number) => heights[0] + ((heights[last] - heights[0]) * i) / last;
-    if (heights.some((h, i) => Math.abs(h - straight(i)) > GRADE.toleranceM))
-      off.push(`grade ${k + 1}`);
+    const distance = (i: number) => Math.abs(heights[i] - straight(i));
+    const worst = heights.reduce((at, _, i) => (distance(i) > distance(at) ? i : at), 0);
+    const probe: ProbeOff = {
+      name: `grade ${k + 1}`,
+      heightM: heights[worst],
+      expectedM: straight(worst),
+      toleranceM: GRADE.toleranceM
+    };
+    if (isOff(probe)) off.push(probe);
   });
   return off;
 }
@@ -79,7 +101,11 @@ async function samplesOff(g: GroundGrid, terrainFile: string): Promise<number> {
   return off;
 }
 
-/** Each building's stored ground less the median under its footprint, ascending, in metres. */
+/**
+ * Each building's stored ground less the median under its footprint, ascending, in metres. The
+ * stored ground was read at the footprint plus its LiDAR shift, so on a slope part of a difference
+ * is that shift, not an error.
+ */
 async function buildingDiffs(db: Duck, g: GroundGrid): Promise<number[]> {
   const rows = await db.all<{ ground_m: number; footprint: string }>(`
     SELECT r.ground_m::DOUBLE AS ground_m,
@@ -108,7 +134,8 @@ function medianOf(sorted: number[]): number {
  * its zoom 15 back and return V44's `ground.*` counts. `boxes`: bx_roofs is loaded, so buildings'
  * stored ground is compared. `live` adds the checks only the whole map area can pass
  * (`ground.uncovered`, `ground.probes_off`) and `ground.terrain_bytes`, which varies by platform
- * and would move the fixture report. Without the artifact nothing is written.
+ * and would move the fixture report; its warnings name each probe that misses. Without the artifact
+ * nothing is written.
  */
 export async function writeGroundFiles(a: {
   db: Duck;
@@ -116,8 +143,8 @@ export async function writeGroundFiles(a: {
   outDir: string;
   boxes: boolean;
   live: boolean;
-}): Promise<{ written: boolean; counts: Record<string, number> }> {
-  if (!a.groundFile) return { written: false, counts: {} };
+}): Promise<{ written: boolean; counts: Record<string, number>; warnings: string[] }> {
+  if (!a.groundFile) return { written: false, counts: {}, warnings: [] };
   const groundOut = join(a.outDir, GROUND_BIN);
   const terrainOut = join(a.outDir, TERRAIN_PMTILES);
   copyFileSync(a.groundFile, groundOut);
@@ -138,12 +165,19 @@ export async function writeGroundFiles(a: {
     if (diffs.length > 0)
       counts['ground.buildings.median_diff_m'] = Math.round(medianOf(diffs) * 1000) / 1000;
   }
+  const warnings: string[] = [];
   if (a.live) {
     counts['ground.terrain_bytes'] = terrain.bytes;
     counts['ground.uncovered'] = cornersOff(grid);
-    counts['ground.probes_off'] = probesOff(grid).length;
+    const off = probesOff(grid);
+    counts['ground.probes_off'] = off.length;
+    for (const p of off)
+      warnings.push(
+        `ground probe ${p.name} reads ${p.heightM.toFixed(1)} m, ` +
+          `expected ${p.expectedM.toFixed(1)} m within ${p.toleranceM} m`
+      );
   }
-  return { written: true, counts };
+  return { written: true, counts, warnings };
 }
 
 /**

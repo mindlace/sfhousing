@@ -188,9 +188,10 @@ const DERIVED_LICENSE = {
   artifacts: [
     'basemap.pmtiles',
     'buildings.pmtiles',
-    'ground-surface',
+    'ground.bin',
     'mesh-tiles.pmtiles',
-    'parcels/*'
+    'parcels/*',
+    'terrain.pmtiles'
   ],
   notice:
     'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.'
@@ -564,7 +565,7 @@ export async function build(
     // The locked ground and the elevation tiles drawn from it, checked by V44. Without the
     // ground-surface artifact, or without tiles, neither file nor manifest key is written.
     const ground = opts.skipTiles
-      ? { written: false, counts: groundFile ? { 'ground.skipped': 1 } : {} }
+      ? { written: false, counts: groundFile ? { 'ground.skipped': 1 } : {}, warnings: [] }
       : await report.time('ground', () =>
           writeGroundFiles({
             db,
@@ -574,6 +575,7 @@ export async function build(
             live: !fixtureMode
           })
         );
+    report.warnings.push(...ground.warnings);
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
     await materialiseFonts(lock, opts.rawDir, byName, join(work, 'fonts'));

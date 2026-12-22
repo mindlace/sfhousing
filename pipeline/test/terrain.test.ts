@@ -142,10 +142,17 @@ describe('probesOff', () => {
     const area = { tile: [5231, 12658] as [number, number], size: [18, 18] as [number, number] };
     const sea = gridOf(area.tile, area.size, () => 10);
     // flat at 1 m: the sea is right, the land is not, and a level line is a straight grade
-    expect(probesOff(sea)).toEqual(['Lake Merced', 'Twin Peaks', 'Mount Davidson', 'Pier 30-32']);
+    expect(probesOff(sea)).toEqual([
+      { name: 'Lake Merced', heightM: 1, expectedM: 5.7, toleranceM: 0.5 },
+      { name: 'Twin Peaks', heightM: 1, expectedM: 281, toleranceM: 2 },
+      { name: 'Mount Davidson', heightM: 1, expectedM: 283, toleranceM: 2 },
+      { name: 'Pier 30-32', heightM: 1, expectedM: 3.8, toleranceM: 0.5 }
+    ]);
     // ridges 2 m high, 4 samples wide, break the grade of all three lines
     const ridged = gridOf(area.tile, area.size, (i) => (i % 8 < 4 ? 10 : 30));
-    expect(probesOff(ridged).filter((name) => name.startsWith('grade'))).toHaveLength(3);
+    const grades = probesOff(ridged).filter((p) => p.name.startsWith('grade'));
+    expect(grades.map((p) => p.name)).toEqual(['grade 1', 'grade 2', 'grade 3']);
+    for (const p of grades) expect(Math.abs(p.heightM - p.expectedM)).toBeGreaterThan(0.5);
     expect([GROUND_PROBES.length, GRADE_PROBES.length]).toEqual([6, 3]);
   });
 });
@@ -171,7 +178,7 @@ describe('writeGroundFiles', () => {
       boxes: false,
       live: true
     });
-    expect(r).toEqual({ written: false, counts: {} });
+    expect(r).toEqual({ written: false, counts: {}, warnings: [] });
   });
 
   it('copies ground.bin byte for byte and measures the live checks', async () => {
@@ -188,8 +195,12 @@ describe('writeGroundFiles', () => {
       'ground.max_m': 23.5,
       'ground.terrain_differs': 0,
       'ground.uncovered': 4,
-      'ground.probes_off': expect.any(Number)
+      'ground.probes_off': r.warnings.length
     });
+    // Twin Peaks is west of this grid: the read is held at its west edge
+    expect(r.warnings).toContain(
+      'ground probe Twin Peaks reads -2.0 m, expected 281.0 m within 2 m'
+    );
   });
 
   it('leaves the live checks and the WebP size out of a fixture build', async () => {
@@ -203,6 +214,7 @@ describe('writeGroundFiles', () => {
       'ground.terrain_differs',
       'ground.tiles'
     ]);
+    expect(r.warnings).toEqual([]);
   });
 
   it('compares each building with a stored ground with the ground under its footprint', async () => {

@@ -142,9 +142,10 @@ describe('pipeline fixture', () => {
       artifacts: [
         'basemap.pmtiles',
         'buildings.pmtiles',
-        'ground-surface',
+        'ground.bin',
         'mesh-tiles.pmtiles',
-        'parcels/*'
+        'parcels/*',
+        'terrain.pmtiles'
       ],
       derivedData: 'ODbL-1.0',
       notice:
