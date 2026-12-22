@@ -353,6 +353,20 @@ def test_a_pier_the_survey_missed_is_no_pit_in_the_sea():
   assert np.all(got[~land] == 1.0)
 
 
+def test_the_shore_is_never_under_the_sea():
+  z, land, piers, lakes, covered = water_scene()
+  z[14:20] = np.linspace(4.0, -0.8, 6)[:, None]  # a beach: 4, 3, 2.1, 1.1, 0.2, -0.8
+  z[17, 8], z[16, 9] = 0.5, 0.4  # low ground joined to the beach, once by a corner
+  z[4:8, 20:25] = -0.5  # a hollow inland
+  before = z.copy()
+  got = flatten_water(z, land, piers, lakes, 1.0, 0.1, covered)
+  assert np.all(got[18:20] == 1.0)
+  assert got[17, 8] == got[16, 9] == 1.0
+  assert np.all(got[4:8, 20:25] == -0.5)
+  kept = land & (before >= 1.0)
+  assert np.array_equal(got[kept], before[kept])
+
+
 def test_water_with_no_height_gets_one():
   z, land, piers, lakes, covered = water_scene()
   lakes[5:15, 30:33] = True

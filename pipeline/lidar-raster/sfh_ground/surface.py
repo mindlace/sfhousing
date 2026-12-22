@@ -194,7 +194,10 @@ def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
   A lake takes the rim_share quantile of the ground touching it: banks rise within one sample, so
   a median reads high. One that touches the sea takes sea_m. A pier takes the median of its
   covered samples, or of all when none is, and never less than sea_m: USGS has the water's own
-  height under those the survey missed."""
+  height under those the survey missed.
+
+  Land below sea_m that reaches the sea through other such land, as a beach at low tide does, is
+  raised to it. A hollow with higher land round it stays as measured."""
   z = z.copy()
   sea = ~land & ~piers
   for window, lake, around in _groups(lakes):
@@ -212,6 +215,9 @@ def flatten_water(z, land, piers, lakes, sea_m, rim_share, covered):
       level = np.median(z[window][measured if measured.any() else known])
       z[window][pier] = max(level, sea_m)
   z[sea] = sea_m
+  low, _ = ndimage.label(land & (z < sea_m), EIGHT)
+  beside = np.unique(low[ndimage.binary_dilation(sea, EIGHT)])
+  z[np.isin(low, beside[beside > 0])] = sea_m
   return z
 
 
