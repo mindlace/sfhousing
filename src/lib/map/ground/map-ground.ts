@@ -1,6 +1,7 @@
 // The page's ground: whether the map is lifted, and the grid once it is in.
 import type { GroundGrid } from '$lib/data/ground-codec';
 import type { Manifest } from '$lib/data/manifest';
+import type { PixelGround } from './pixel';
 
 export interface GroundFiles {
   terrain: string;
@@ -21,6 +22,8 @@ export interface GroundView {
    * zoom worked out at a point's own distance from the camera is steady without it.
    */
   gateShift: number;
+  /** During the page's pick, the ground under the pixel; no other time, and none on a flat map. */
+  pressed?: PixelGround;
 }
 
 /** A flat map's: nothing is drawn nearer, no zoom is held. */

@@ -5,13 +5,15 @@
 // tags (text on a pill), every one with the WindowExtension: the GPU hides a look outside its
 // days and zooms, so `setTime` sets no prop and nothing here runs per frame. The lines that lie on
 // the ground (an outline over a slab has its lower ring as one, `wireFeet`) also take the
-// GroundHugExtension, so the drawn terrain does not cut them. The sand, the slabs and the stalled
-// floors are the mesh layer's (SimBuildings' looks, mesh lots stage 2). A theme change makes a new
-// layer over the same geometry: only colours change.
+// GroundHugExtension, so the drawn terrain does not cut them. In a pick the PressedGroundLayer
+// stands for that terrain, which deck's pick buffer does not hold. The sand, the slabs and the
+// stalled floors are the mesh layer's (SimBuildings' looks, mesh lots stage 2). A theme change makes
+// a new layer over the same geometry: only colours change.
 import {
   CompositeLayer,
   type CompositeLayerProps,
   type DefaultProps,
+  type FilterContext,
   type GetPickingInfoParams,
   type Layer,
   type PickingInfo,
@@ -19,6 +21,7 @@ import {
 } from '@deck.gl/core';
 import { PathLayer, TextLayer } from '@deck.gl/layers';
 import { LookMarkLayer } from './look-mark-layer';
+import { PressedGroundLayer } from './pressed-ground-layer';
 import type { LookGeometry, LookPaths, LookPoints } from './lot-looks';
 import type { TimelineClock } from './types';
 import { GroundHugExtension } from './ground-hug-extension';
@@ -175,8 +178,13 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
     return info;
   }
 
+  /** The ground is drawn in a pick that has one, and in nothing else. */
+  filterSubLayer({ layer, isPicking }: FilterContext): boolean {
+    return !(layer instanceof PressedGroundLayer) || (isPicking && !!this.props.view.pressed);
+  }
+
   renderLayers(): Layer[] {
-    const { theme, beforeId } = this.props;
+    const { theme, beforeId, view } = this.props;
     const { ext, hug, subs } = this.state;
     const flat = { parameters: { depthWriteEnabled: false } };
     /** The sublayer's own props, or null when it has nothing to draw. */
@@ -247,7 +255,17 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
           billboard: true
         })
     ];
-    return layers.filter((l) => !!l) as unknown as Layer[];
+    const drawn = layers.filter((l) => !!l) as unknown as Layer[];
+    if (drawn.length === 0) return drawn;
+    const ground = new PressedGroundLayer(
+      this.getSubLayerProps({
+        id: 'pressedGround',
+        view,
+        // 'always' would turn the depth test off, and its writing with it
+        parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' }
+      })
+    );
+    return [ground, ...drawn]; // first, so the looks are tested against it
   }
 }
 

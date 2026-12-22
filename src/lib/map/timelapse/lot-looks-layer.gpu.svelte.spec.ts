@@ -1,23 +1,25 @@
 // GPU test of LotLooksLayer: a standalone deck over a 128×128 canvas, top-down. Each sampled
 // pixel must match the CPU reference (`lookShown`, `flatShown`, `markShown`): a look draws in its
 // colours only on its days, and a mark stands in for a flat look below MARK_ZOOM.
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Deck, MapView, type Layer, type MapViewState } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import { LotLooksLayer } from './lot-looks-layer';
 import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
+import { PressedGroundLayer } from './pressed-ground-layer';
 import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry, lookStands } from './lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './lot-looks-layer';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
 import type { TimelineClock } from './types';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { groundAtPixel } from '../ground/pixel';
 import { createLotRuntime } from '../mesh/lot-control';
 import { mountMeshMap, type MeshMap } from '../mesh/test/gpu-map';
 import { groundBody } from '../mesh/test/ground-vertices';
 import { hillGrid, offset } from '../test/hill-grid';
-import { groundAt } from '$lib/data/ground-codec';
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
 import {
   LOT_LOOK,
@@ -27,7 +29,7 @@ import {
   type LotLooks,
   type Theme
 } from '../types';
-import { lotLooksOf, ringMean, squareLot, type Ring } from '../test/lot-looks';
+import { lotLooksOf, ringMean, squareLot, type LookRecord, type Ring } from '../test/lot-looks';
 import type { Day } from '$lib/timelapse/time';
 import { M_PER_DEG_LNG } from '$lib/plan/geometry';
 
@@ -395,7 +397,7 @@ describe('LotLooksLayer on the GPU', () => {
     const deckSubs = () =>
       (deck as unknown as { layerManager: { getLayers(): Layer[] } }).layerManager
         .getLayers()
-        .filter((l) => l.id.startsWith('timeline-lots-'));
+        .filter((l) => l.id.startsWith('timeline-lots-') && !(l instanceof PressedGroundLayer));
     expect(deckSubs().length).toBeGreaterThan(0);
     const before = new Map(deckSubs().map((l) => [l.id, l.props.data]));
     const windows = new Map(
@@ -773,21 +775,21 @@ describe('LotLooksLayer on the ground, in the map', () => {
   const at = (eastM: number, northM: number) => offset(eastM, northM, CENTRE);
   const near = (a: Rgb, b: Rgb, tol = 6) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))) <= tol;
 
-  type Lifted = MeshMap & { ground: MapGroundOwner; overlay: MapLibreOverlay };
+  type Lifted = MeshMap & { ground: MapGroundOwner; overlay: MapLibreOverlay; hill: GroundGrid };
   let open: (() => void) | null = null;
   afterEach(() => {
     open?.();
     open = null;
   });
 
-  /** The page's stack: the ground drawn `overM` over the grid, the mesh layer, deck's looks. */
-  async function mount(looks: LotLooks, overM = 0): Promise<Lifted> {
+  /** The page's stack: the ground as drawn, the mesh layer, deck's looks on `hill`. */
+  async function mount(looks: LotLooks, drawn = grid, hill = grid): Promise<Lifted> {
     const ground = createMapGround({ terrain: 't', ground: 'g' });
-    const groundUrl = URL.createObjectURL(new Blob([await groundBody(grid)]));
+    const groundUrl = URL.createObjectURL(new Blob([await groundBody(hill)]));
     const m = await mountMeshMap({
       fog: false,
       camera: SOUTH,
-      terrain: slope(overM),
+      terrain: drawn,
       runtime: createLotRuntime({ ground }),
       layerOptions: { ground, groundUrl }
     });
@@ -798,7 +800,7 @@ describe('LotLooksLayer on the ground, in the map', () => {
       URL.revokeObjectURL(groundUrl);
     };
     m.map.addControl(overlay);
-    const lifted = Object.assign(m, { ground, overlay });
+    const lifted = Object.assign(m, { ground, overlay, hill });
     await m.settle();
     await show(lifted, looks);
     return lifted;
@@ -811,7 +813,7 @@ describe('LotLooksLayer on the ground, in the map', () => {
     simBuildings.setClock(clock);
     simBuildings.setLotLooks(looks);
     const layer = new LotLooksLayer({
-      geometry: lookGeometry(looks, grid),
+      geometry: lookGeometry(looks, m.hill),
       clock,
       theme: 'light',
       view: m.ground.view
@@ -869,7 +871,7 @@ describe('LotLooksLayer on the ground, in the map', () => {
   it('shows the whole outline over the ground and hides it behind a building', async () => {
     const outline = { kind: LOT_LOOK.before, ring: LOT };
     // the ground is drawn 2 m over the grid
-    const m = await mount(lotLooksOf([outline]), 2);
+    const m = await mount(lotLooksOf([outline]), slope(2));
     const colour = [tok('light', 'look-before')];
     expect(lost(m, colour)).toEqual([]);
     // 20 m wide and 18 m high, south of the lot's north edge
@@ -888,7 +890,7 @@ describe('LotLooksLayer on the ground, in the map', () => {
   });
 
   it('shows the whole tape and slab edge over the ground', async () => {
-    const m = await mount(lotLooksOf([{ kind: LOT_LOOK.demolition, ring: LOT }]), 2);
+    const m = await mount(lotLooksOf([{ kind: LOT_LOOK.demolition, ring: LOT }]), slope(2));
     expect(lost(m, [tok('light', 'look-tape'), tok('light', 'look-tape-dark')])).toEqual([]);
     await show(m, lotLooksOf([{ kind: LOT_LOOK.slab, ring: LOT }]));
     expect(lost(m, [tok('light', 'look-stalled-edge')])).toEqual([]);
@@ -928,7 +930,7 @@ describe('LotLooksLayer on the ground, in the map', () => {
     const days = { from: 0, to: 10 };
     const slab = { ...days, kind: LOT_LOOK.slab, ring: LOT };
     const wire = { ...days, kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
-    const m = await mount(lotLooksOf([slab, wire]), 2);
+    const m = await mount(lotLooksOf([slab, wire]), slope(2));
     const recordAt = (p: [number, number], zM: number) => {
       const [x, y] = m.screen(p, zM);
       return m.overlay.pickObject({ x, y, radius: 2 })?.index;
@@ -962,6 +964,167 @@ describe('LotLooksLayer on the ground, in the map', () => {
     };
     await show(m, lotLooksOf([slab, wire, building]));
     expect(seen()).toEqual(north.filter((east) => Math.abs(east) > 11));
+  });
+
+  describe('picked with the ground in front', () => {
+    const DAYS = { from: 0, to: 10 };
+    /** 90 m high at CENTRE, down to 10 m in 80 m either side. */
+    const ridge = hillGrid((_, n) => 10 + 80 * Math.max(0, 1 - Math.abs(n) / 80), {
+      at: CENTRE,
+      spanM: 1600
+    });
+    const LOW = { ...SOUTH, zoom: 16.4, pitch: 65 };
+    type Point = [x: number, y: number];
+
+    /** Deck's record at a point, as the page picks: with the ground there, or without. */
+    function recordAt(m: Lifted, [x, y]: Point, withGround = true): number | null {
+      const { view } = m.ground;
+      const ground = withGround ? groundAtPixel(m.map, x, y, (p) => m.layer!.clipOf(p)) : null;
+      view.pressed = ground ?? undefined;
+      const hit = m.overlay.pickObject({ x, y, radius: 2 });
+      view.pressed = undefined;
+      return hit?.index ?? null;
+    }
+    /** A point upM over the hill. */
+    const over = (m: Lifted, [e, n]: [number, number], upM = 0.25): Point => {
+      const p = at(e, n);
+      return m.screen(p, groundAt(m.hill, ...p) + upM);
+    };
+    const shows = (m: Lifted, [x, y]: Point, colours: Rgb[], reach: number) => {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      for (let row = Math.floor(y) - reach; row <= Math.floor(y) + reach; row++)
+        for (let col = Math.floor(x) - reach; col <= Math.floor(x) + reach; col++) {
+          const i = 4 * ((w - 1 - row) * w + col);
+          if (colours.some((c) => near([px[i], px[i + 1], px[i + 2]], c, 12))) return true;
+        }
+      return false;
+    };
+
+    it('picks the half of an outline that shows over a crest, not the half behind', async () => {
+      const outline = { ...DAYS, kind: LOT_LOOK.before, ring: squareLot(CENTRE, 60, -30, -30) };
+      const m = await mount(lotLooksOf([outline]), ridge, ridge);
+      // turned, so the hidden half is not beside the other on screen
+      m.map.jumpTo({ ...LOW, bearing: 35 });
+      await m.settle();
+      const colour = [tok('light', 'look-before')];
+      const sides = Array.from({ length: 31 }, (_, i) => -30 + 2 * i).flatMap((n) =>
+        [-30, 30].map((e): [number, number] => [e, n])
+      );
+      const seen = sides.filter((p) => shows(m, over(m, p), colour, 1));
+      const hidden = sides.filter((p) => !shows(m, over(m, p), colour, 4));
+      expect(seen.length).toBeGreaterThan(20);
+      expect(hidden.length).toBeGreaterThan(20);
+      expect(Math.min(...hidden.map(([, n]) => n))).toBeGreaterThan(0);
+      expect(seen.filter((p) => recordAt(m, over(m, p)) !== 0)).toEqual([]);
+      expect(hidden.filter((p) => recordAt(m, over(m, p)) !== null)).toEqual([]);
+      // deck alone finds all of it
+      expect(sides.filter((p) => recordAt(m, over(m, p), false) !== 0)).toEqual([]);
+    });
+
+    it('loses what is behind a hill, and keeps lines, marks and tags that show over it', async () => {
+      const lot = (e: number) => squareLot(CENTRE, 16, e - 8, 52);
+      const kinds = {
+        tape: { kind: LOT_LOOK.demolition, ring: lot(-75) },
+        wire: { kind: LOT_LOOK.unbuilt, ring: lot(-45), topM: 90 },
+        floors: { kind: LOT_LOOK.stalledFloors, ring: lot(-15), topM: floorsTopM(26), floors: 26 },
+        mark: { kind: LOT_LOOK.mark, ring: lot(15), markOf: SHARED_BUILDING_MARK },
+        tag: { kind: LOT_LOOK.tag, ring: lot(45), topM: 0, homes: 4 }
+      } satisfies Record<string, LookRecord>;
+      const looks = lotLooksOf(Object.values(kinds).map((k) => ({ ...DAYS, ...k })));
+      const m = await mount(looks, ridge, ridge);
+      m.map.jumpTo({ ...LOW, center: at(-15, 0), zoom: 16.2 });
+      await m.settle();
+      const row = Object.keys(kinds);
+      const found = (points: Point[], withGround = true) =>
+        new Set(
+          points.map((p) => recordAt(m, p, withGround)).map((i) => (i === null ? i : row[i]))
+        );
+      /** Along the south side of a lot, upM over the lot's height. */
+      const south = (e: number, zM: number) =>
+        Array.from({ length: 9 }, (_, i) => m.screen(at(e - 8 + 2 * i, 52), zM));
+      const footM = 10 + 80 * (1 - 52 / 80);
+      expect(found(south(-75, footM), false)).toEqual(new Set(['tape']));
+      expect(found(south(-75, footM))).toEqual(new Set([null]));
+      const stands = lookStands(looks, ridge);
+      expect(found(south(-45, footM), false)).toContain('wire');
+      expect(found(south(-45, footM))).toEqual(new Set([null]));
+      expect(found(south(-45, stands[2 * 1] + 90))).toContain('wire');
+      const line = (floor: number) => stands[2 * 2] + GROUND_FTF_M + (floor - 1) * FTF_M;
+      expect(found(south(-15, line(1)), false)).toEqual(new Set(['floors']));
+      expect(found(south(-15, line(1)))).toEqual(new Set([null]));
+      expect(found(south(-15, line(24)))).toEqual(new Set(['floors']));
+      const middle = (e: number) => over(m, [e, 60]);
+      expect(found([middle(15)])).toEqual(new Set(['mark']));
+      const [x, y] = middle(45);
+      expect(found([[x, y - TAG_STEM_PX - TAG_PILL_H_PX / 2]])).toEqual(new Set(['tag']));
+    });
+
+    it('keeps deck’s reach on ground that rises, lies level or falls away', async () => {
+      const outline = { ...DAYS, kind: LOT_LOOK.before, ring: LOT };
+      const lost: string[] = [];
+      for (const rise of [1 / 3, 0, -1 / 4]) {
+        const hill = hillGrid((_, n) => 100 + n * rise, { at: CENTRE, spanM: 1600 });
+        const m = await mount(lotLooksOf([outline]), hill, hill);
+        for (const [zoom, pitch] of [
+          [15.6, 60],
+          [17, 60],
+          [16, 0]
+        ]) {
+          m.map.jumpTo({ ...SOUTH, zoom, pitch });
+          await m.settle();
+          for (const [e, n] of [
+            [0, -40],
+            [0, 40],
+            [-40, 0],
+            [40, 0]
+          ] as [number, number][])
+            for (const [dx, dy] of [
+              [0, -2],
+              [0, -1],
+              [0, 0],
+              [0, 1],
+              [0, 2],
+              [-2, 0],
+              [2, 0]
+            ]) {
+              const [x, y] = over(m, [e, n]);
+              const p: Point = [x + dx, y + dy];
+              if (recordAt(m, p) !== recordAt(m, p, false))
+                lost.push(`rise ${rise}, zoom ${zoom}, pitch ${pitch}: ${e},${n} ${dx},${dy} px`);
+            }
+        }
+        open?.();
+        open = null;
+      }
+      expect(lost).toEqual([]);
+    });
+
+    it('changes no picture and asks for no frame or layer update', async () => {
+      const outline = { ...DAYS, kind: LOT_LOOK.before, ring: squareLot(CENTRE, 60, -30, -30) };
+      const wire = { ...DAYS, kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
+      const m = await mount(lotLooksOf([outline, wire]), ridge, ridge);
+      m.map.jumpTo(LOW);
+      await m.settle();
+      const before = m.pixels();
+      const same = () => {
+        const now = m.pixels();
+        return before.every((v, i) => v === now[i]);
+      };
+      const updates = vi.spyOn(LotLooksLayer.prototype, 'updateState');
+      const renders = vi.spyOn(LotLooksLayer.prototype, 'renderLayers');
+      let frames = 0;
+      m.map.on('render', () => frames++);
+      expect(recordAt(m, over(m, [-30, -20]))).toBe(0);
+      expect(recordAt(m, over(m, [-30, 20]))).toBe(null);
+      for (let i = 0; i < 3; i++) await nextFrame();
+      expect([frames, updates.mock.calls.length, renders.mock.calls.length]).toEqual([0, 0, 0]);
+      expect(same()).toBe(true);
+      // drawn again, even with the ground still set
+      m.ground.view.pressed = { lngLat: at(0, 0), groundM: 90 };
+      await m.frame();
+      expect(same()).toBe(true);
+    });
   });
 
   it('swaps a look and its mark at the same drag position on a hill', async () => {

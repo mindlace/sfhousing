@@ -61,7 +61,6 @@
   import { debugViewOf } from './timelapse/debug-view';
   import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
   import { groundAtPixel as drawnGroundAt, type PixelGround } from './ground/pixel';
-  import { metersPerPixel } from './height/labels';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
   import type { TimelineLookups } from './timelapse/types';
@@ -1573,6 +1572,17 @@
     return l.map && drawnGroundAt(l.map, x, y, (p) => l.mesh?.clipOf(p) ?? null);
   }
 
+  /** Deck's pick, the ground under the pixel in front of what it hides. */
+  function deckPick(l: Live, x: number, y: number, ground: PixelGround | null) {
+    const { view } = l.ground;
+    view.pressed = ground ?? undefined;
+    try {
+      return l.overlay?.pickObject({ x, y, radius: 2 });
+    } finally {
+      view.pressed = undefined;
+    }
+  }
+
   function pickAt(l: Live, x: number, y: number): PickResult {
     const map = l.map;
     if (!map || !l.loaded) return null;
@@ -1592,9 +1602,9 @@
       if (typeof i === 'number')
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
-    const info = l.overlay?.pickObject({ x, y, radius: 2 });
     // On a flat map no ground hides anything.
     const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
+    const info = deckPick(l, x, y, ground);
     // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
     const fromMesh = (): PickResult => {
       const m = l.mesh?.pick(x, y, ground);
@@ -1625,15 +1635,12 @@
     };
     // A deck lot look (the history page): its record's project and lot. Deck draws the marks, tags,
     // lines and the wire (the mesh the sand, slabs and stalled floors). The overlay's pick has no
-    // MapLibre depth, so a flat look on the ground (an outline, the tape) loses to whatever the mesh
-    // draws at the pixel; marks and tags (drawn over buildings), the floor lines and the unbuilt
-    // outline (lines in the air) win. Nor does it know the hills: one that stands behind the ground
-    // here is no hit, but marks and tags are drawn over hills too.
+    // MapLibre depth but the ground's at this pixel (PressedGroundLayer), so a flat look on the
+    // ground (an outline, the tape) loses to whatever the mesh draws at the pixel; marks and tags
+    // (drawn over buildings), the floor lines and the unbuilt outline (lines in the air) win.
     if (info?.layer && l.timeline) {
-      const eyeM = (p: [number, number, number]) =>
-        (l.mesh?.clipOf(p)?.[3] ?? 0) * metersPerPixel(map.getZoom());
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
-      if (lot && !(ground && l.timeline.lookBehind(info.index, ground, eyeM))) {
+      if (lot) {
         if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
         return fromMesh() ?? { lot };
       }

@@ -13,7 +13,6 @@ import { createMapGround } from './ground/map-ground';
 import { debugViewOf } from './timelapse/debug-view';
 import { STAND_PARTS_PER_STEP } from './mesh/sim-buildings';
 import { hillGrid } from './test/hill-grid';
-import { M_PER_DEG_LAT } from '$lib/plan/geometry';
 import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timeline-deps';
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
@@ -1947,55 +1946,6 @@ describe('TimelineController lot looks', () => {
       flat.apply(timelineSmall);
       flat.setLotLooks(looks());
       expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
-    });
-
-    it('finds a look behind the ground at a pixel by its ring’s radius, never a mark or tag', () => {
-      const { ground, c } = setup();
-      ground.arrive(grid);
-      // rings 20 m a side, 14.14 m to a corner; the eye is south, a point's distance its northing
-      const ring = squareLot(CENTRE, 20, -10, 90);
-      const kinds = [
-        LOT_LOOK.before,
-        LOT_LOOK.demolition,
-        LOT_LOOK.slab,
-        LOT_LOOK.stalledFloors,
-        LOT_LOOK.unbuilt,
-        LOT_LOOK.mark,
-        LOT_LOOK.tag
-      ];
-      c.setLotLooks(
-        lotLooksOf(
-          kinds.map((kind) => ({
-            kind,
-            ring,
-            homes: 4,
-            floors: 2,
-            topM: floorsTopM(2)
-          }))
-        )
-      );
-      const heights: number[] = [];
-      const eyeM = ([, lat, heightM]: [number, number, number]) => {
-        heights.push(heightM);
-        return 1000 + (lat - CENTRE[1]) * M_PER_DEG_LAT;
-      };
-      /** Which records are behind ground that many metres north. */
-      const behind = (northM: number) => {
-        const lngLat: [number, number] = [CENTRE[0], CENTRE[1] + northM / M_PER_DEG_LAT];
-        const at = { lngLat, groundM: 7 };
-        return kinds.map((_, i) => c.lookBehind(i, at, eyeM));
-      };
-      // not before the looks are built
-      expect(behind(0)).toEqual(kinds.map(() => false));
-      deps.flushFrame();
-      expect(behind(87)).toEqual(kinds.map(() => false));
-      heights.length = 0;
-      expect(behind(84)).toEqual([true, true, true, true, true, false, false]);
-      // the ground at the gate point, the lot's middle 100 m up the slope, and at the pixel
-      const [gateM, pixelM] = [...new Set(heights)].sort((a, b) => b - a);
-      expect(gateM).toBeCloseTo(90 + 100 / 4, 0);
-      expect(pixelM).toBe(7);
-      expect(c.lookBehind(99, { lngLat: CENTRE, groundM: 0 }, eyeM)).toBe(false);
     });
 
     it('gives the looks a frame with no step in it', () => {

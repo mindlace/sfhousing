@@ -774,6 +774,22 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     const middle = along('farOutline')[10];
     const seen = h.groundAtPixel(middle.x, middle.y)!;
     expect(seen[1]).toBeLessThan(offset(0, 10, AT)[1]);
+    // a big lot over the crest: its near side is seen and pressed, its far side is neither
+    h.setLotLooks(
+      lotLooksOf([
+        { ...days, ring: square(0, 0, 60, AT), projectId: 'crossing', kind: LOT_LOOK.before }
+      ])
+    );
+    await converged(map);
+    await frames(3);
+    const side = (northM: number) =>
+      Array.from({ length: 21 }, (_, k) => {
+        const at = offset(-20 + 2 * k, northM, AT);
+        const [x, y] = deck.getViewports()[0].project([...at, groundAt(ridge, ...at)]);
+        return { x, y };
+      });
+    expect(found(side(-30))).toEqual({ deck: 21, pressed: ['crossing'] });
+    expect(found(side(30))).toEqual({ deck: 21, pressed: [null] });
     URL.revokeObjectURL(ground);
     expect(errors).toEqual([]);
   });
