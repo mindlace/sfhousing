@@ -1664,10 +1664,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/5fc1ab733443bc426b7335801fb1df6efec72889f3c4eeec3bc7d6e9c1a5bfe4.bin",
-          "bytes": 4216024,
+          "archiveKey": "sources/787467e708d6a9d39c238122d8ab57d61fc2520b9c2c87af8249bb0fca93295d.bin",
+          "bytes": 4216102,
           "name": "ground-surface/ground.bin",
-          "sha256": "5fc1ab733443bc426b7335801fb1df6efec72889f3c4eeec3bc7d6e9c1a5bfe4",
+          "sha256": "787467e708d6a9d39c238122d8ab57d61fc2520b9c2c87af8249bb0fca93295d",
           "url": "derived:ground-surface/ground.bin"
         },
         {
@@ -1678,10 +1678,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/89432bf253cfd685c254c9babdbea85318ccd62c05a78f4b1cff16ba8fac36e8.json",
+          "archiveKey": "sources/5acd21f419c0ce4a457e04a4d238edbcb8dae6b4d42403776dafe56dcd87dfac.json",
           "bytes": 416,
           "name": "ground-surface/inputs.json",
-          "sha256": "89432bf253cfd685c254c9babdbea85318ccd62c05a78f4b1cff16ba8fac36e8",
+          "sha256": "5acd21f419c0ce4a457e04a4d238edbcb8dae6b4d42403776dafe56dcd87dfac",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -1689,9 +1689,9 @@
       "id": "ground-surface",
       "label": "Ground surface (USGS 3DEP LiDAR 2023, USGS 1/3 arc-second and OpenStreetMap)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-22T06:59:34.307Z",
+      "retrievedAt": "2026-12-22T07:39:17.167Z",
       "rowCount": 21233664,
-      "upstreamVersion": "ground/1 code=405d69f60abf config=822cbf12cfa5 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [
