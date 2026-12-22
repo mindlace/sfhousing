@@ -9,6 +9,7 @@ import {
   BAR_SEGMENTS,
   barColor,
   barGate,
+  barNearerShare,
   barSizePx,
   barZoomAt,
   buildBars,
@@ -19,6 +20,7 @@ import {
   BAR_FAR_MIN_ZOOM,
   BAR_FAR_PX,
   BAR_MIN_ZOOM,
+  BAR_STEEPEST_GRADE,
   BAR_TOP_GAP_M,
   COMPLETE_FADE_DAYS,
   COMPLETE_HOLD_DAYS,
@@ -518,6 +520,16 @@ describe('bar modes', () => {
     // Behind the camera: never shown.
     expect(barZoomAt(13, 100, 0, 'far')).toBe(-Infinity);
     expect(barZoomAt(13, 100, -5, 'far')).toBe(-Infinity);
+  });
+  it('barNearerShare: the steepest rise over half the width, faded out by pitch 55', () => {
+    // 16 px at a distance of 800 px
+    const above = barNearerShare(0, 32, 800);
+    expect(above).toBeCloseTo((16 * BAR_STEEPEST_GRADE) / 800, 12);
+    expect(barNearerShare(0, 48, 800)).toBeCloseTo(1.5 * above, 12);
+    expect(barNearerShare(0, 32, 1600)).toBeCloseTo(above / 2, 12);
+    const half = Math.cos((27.5 * Math.PI) / 180) / 2;
+    expect(barNearerShare(27.5, 32, 800)).toBeCloseTo(half * above, 12);
+    for (const pitch of [55, 60, 85]) expect(barNearerShare(pitch, 32, 800)).toBe(0);
   });
   it('barZoomAt: a held zoom shifts street and leaves far as it is', () => {
     expect(barZoomAt(14.98, 100, 50, 'street', 0.02)).toBeCloseTo(15, 9);

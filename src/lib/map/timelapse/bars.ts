@@ -11,6 +11,8 @@ import {
   BAR_FAR_PX,
   BAR_H_PX,
   BAR_MIN_ZOOM,
+  BAR_NEARER_MAX_PITCH,
+  BAR_STEEPEST_GRADE,
   BAR_TOP_GAP_M,
   BAR_W_PX,
   BAR_ZOOM_RAMP,
@@ -242,6 +244,19 @@ export function barSizePx(zoom: number, mode: BarMode = 'street'): { w: number; 
     w: BAR_W_PX[0] + (BAR_W_PX[1] - BAR_W_PX[0]) * g,
     h: BAR_H_PX[0] + (BAR_H_PX[1] - BAR_H_PX[0]) * g
   };
+}
+
+/**
+ * The share of its eye distance a bar on the ground is drawn nearer, so that a slope beside it does
+ * not cut its ends seen from above: what the steepest slope rises over half the bar's width, along
+ * the view. It fades with the pitch, where a hill may stand in front, to 0. `centrePx` is the
+ * camera's distance from the view's centre, px. Width and distance shrink alike, so it is one share
+ * at every anchor.
+ */
+export function barNearerShare(pitchDeg: number, widthPx: number, centrePx: number): number {
+  const fade = Math.max(0, 1 - pitchDeg / BAR_NEARER_MAX_PITCH);
+  const alongView = Math.cos((pitchDeg * Math.PI) / 180);
+  return ((widthPx / 2) * BAR_STEEPEST_GRADE * alongView * fade) / centrePx;
 }
 
 const toLinear = (v: number) => {

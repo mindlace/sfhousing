@@ -11,12 +11,13 @@ import {
   project32,
   type DefaultProps,
   type LayerProps,
-  type UpdateParameters
+  type UpdateParameters,
+  type WebMercatorViewport
 } from '@deck.gl/core';
 import type { Texture } from '@luma.gl/core';
 import { Geometry, Model } from '@luma.gl/engine';
 import type { ShaderModule } from '@luma.gl/shadertools';
-import { BAR_GROW_ZOOMS, RAMP } from './bars';
+import { BAR_GROW_ZOOMS, RAMP, barNearerShare, barSizePx } from './bars';
 import {
   BAR_FAR_MIN_ZOOM,
   BAR_FAR_PX,
@@ -35,6 +36,7 @@ import {
 import type { ChanceTexture } from './lookups';
 import type { BarAttrs, TimelineClock } from './types';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
+import { depthNudge } from '../ground/depth';
 import { FLAT_VIEW, type GroundView } from '../ground/map-ground';
 import type { Theme } from '../types';
 import { MONTH_DAYS } from '$lib/timelapse/time';
@@ -51,6 +53,8 @@ export type StageBarModuleProps = {
   far: number;
   /** `GroundView.gateShift`: street mode's. */
   gateShift: number;
+  /** Added to clip z: a lifted map's bars are drawn nearer (`barNearerShare`); else 0. */
+  nearerZ: number;
   track: Rgb;
   edge: Rgb;
   dead: Rgb;
@@ -70,6 +74,7 @@ layout(std140) uniform stageBarUniforms {
   float day;
   float far;
   float gateShift;
+  float nearerZ;
   vec3 track;
   vec3 edge;
   vec3 dead;
@@ -88,6 +93,7 @@ const stageBarModule = {
     day: 'f32',
     far: 'f32',
     gateShift: 'f32',
+    nearerZ: 'f32',
     track: 'vec3<f32>',
     edge: 'vec3<f32>',
     dead: 'vec3<f32>',
@@ -327,6 +333,8 @@ void main(void) {
   vec2 offsetPx = vec2((positions.x - 0.5) * size.x, SB_BAR_OFFSET_PX + positions.y * size.y);
   gl_Position = anchor;
   gl_Position.xy += project_pixel_size_to_clipspace(offsetPx) * (anchor.w / project.focalDistance);
+  // Nearer in depth alone, and no nearer than the near plane.
+  gl_Position.z = max(anchor.z + stageBar.nearerZ, min(anchor.z, -anchor.w));
 
   vPx = positions * size;
   vSize = size;
@@ -376,7 +384,7 @@ const srgb01 = (theme: Theme, name: TokenName): Rgb =>
 /** Per-theme colour uniforms (§4.6), built once at module load. */
 const COLOURS: Record<
   Theme,
-  Omit<StageBarModuleProps, 'day' | 'far' | 'gateShift' | 'chanceTexture'>
+  Omit<StageBarModuleProps, 'day' | 'far' | 'gateShift' | 'nearerZ' | 'chanceTexture'>
 > = {
   light: colours('light'),
   dark: colours('dark')
@@ -501,13 +509,14 @@ export class StageBarLayer extends Layer<_StageBarLayerProps> {
     // luma copies the values (`ShaderInputs.setProps` merges them into its own uniforms), so one
     // object per layer, mutated in place, serves every draw.
     const u = (this.state.uniforms ??= {
-      stageBar: { day: 0, far: 0, gateShift: 0, ...COLOURS.light }
+      stageBar: { day: 0, far: 0, gateShift: 0, nearerZ: 0, ...COLOURS.light }
     });
     const sb = u.stageBar;
     const c = COLOURS[clock.theme];
     sb.day = clock.day;
     sb.far = this.props.far ? 1 : 0;
     sb.gateShift = view.gateShift;
+    sb.nearerZ = view.nearerShare > 0 ? this._nearerZ(view) : 0;
     sb.track = c.track;
     sb.edge = c.edge;
     sb.dead = c.dead;
@@ -518,6 +527,16 @@ export class StageBarLayer extends Layer<_StageBarLayerProps> {
     sb.chanceTexture = chanceTexture;
     model.shaderInputs.setProps(u);
     model.draw(this.context.renderPass);
+  }
+
+  /** `barNearerShare` as clip z: one for every bar, since all are one size. */
+  private _nearerZ(view: GroundView): number {
+    const viewport = this.context.viewport as WebMercatorViewport;
+    const { w } = barSizePx(viewport.zoom + view.gateShift, this.props.far ? 'far' : 'street');
+    // px across a length seen at a distance of that length
+    const centrePx = (viewport.projectionMatrix[5] * viewport.height) / 2;
+    const share = barNearerShare(viewport.pitch, w, centrePx);
+    return depthNudge(viewport.viewProjectionMatrix, share);
   }
 
   /** One r8unorm texture per `chance` object; the previous one is destroyed. */

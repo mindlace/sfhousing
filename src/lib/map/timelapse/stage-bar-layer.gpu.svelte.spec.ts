@@ -13,6 +13,7 @@ import {
   BAR_MIN_ZOOM,
   BAR_ZOOM_RAMP,
   BAR_OFFSET_PX,
+  BAR_STEEPEST_GRADE,
   COMPLETE_FADE_DAYS,
   COMPLETE_HOLD_DAYS,
   DYING_HOLD_DAYS
@@ -877,7 +878,8 @@ describe('StageBarLayer on the GPU', () => {
       'bar: ok',
       'halo: ok'
     ]);
-    await show([hill, bars([P]), halo.clone({})]);
+    // on the ground too: a bar is drawn no nearer at this pitch
+    await show([hill, bars([P], TEX, false, { nearerShare: 0.01, gateShift: 0 }), halo.clone({})]);
     const behind = pixels();
     expect([check('bar', behind.bar, BLOCK_RGB), check('halo', behind.halo, policy)]).toEqual([
       'bar: ok',
@@ -885,6 +887,108 @@ describe('StageBarLayer on the GPU', () => {
     ]);
     render(day);
     expect(errors).toEqual([]);
+  });
+
+  describe('beside a slope', () => {
+    const LIFTED: GroundView = { nearerShare: 0.01, gateShift: 0 };
+    const day = E1 + 10;
+    /** Ground through the anchor, 20 m up, rising east by `grade`. */
+    const slope = (grade: number, reachM = 40) =>
+      new SolidPolygonLayer({
+        id: 'slope',
+        data: [
+          {
+            polygon: [
+              [-reachM, -reachM],
+              [-reachM, reachM],
+              [reachM, reachM],
+              [reachM, -reachM]
+            ].map(([x, y]) => [...FRAME.to(x, y), ANCHOR[2] + grade * x])
+          }
+        ],
+        _full3d: true,
+        material: { unlit: true } as Material,
+        getPolygon: (d: { polygon: number[][] }) => d.polygon as [number, number, number][],
+        getFillColor: [...BLOCK_RGB, 255]
+      });
+    const canvasPixels = () => {
+      const px = new Uint8Array(CW * CH * 4);
+      gl.readPixels(0, 0, CW, CH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return px;
+    };
+    /** A slope that rises in front of an end of the bar at any pitch here. */
+    const STEEP = 4;
+    /** The bar's own pixels, row by row. */
+    const barPixels = (zoom: number, mode: BarMode) => {
+      const [x0, y0, x1, y1] = boxOf(barRect(zoom, mode));
+      const out: string[] = [];
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) out.push(readAt(x + 0.5, y + 0.5).join());
+      return out;
+    };
+    /** Bars far mode shows at any of the zooms here. */
+    const FAR = { ...P, minZoom: BAR_FAR_MIN_ZOOM };
+
+    it.each([
+      [17, 'street'],
+      [15.5, 'street'],
+      [14, 'far']
+    ] as const)(
+      'at zoom %s a slope of the steepest grade leaves a %s bar whole',
+      async (z, mode) => {
+        const drawn = (view?: GroundView) => bars([FAR], TEX, mode === 'far', view);
+        await show([drawn(LIFTED)]);
+        render(day, z);
+        const whole = barPixels(z, mode);
+        await show([slope(BAR_STEEPEST_GRADE, z === 14 ? 200 : 40), drawn(LIFTED)]);
+        render(day, z);
+        expect(barPixels(z, mode)).toEqual(whole);
+        // a flat map's bar takes the depth of its anchor, so the slope is over its east half
+        await show([slope(BAR_STEEPEST_GRADE, z === 14 ? 200 : 40), drawn()]);
+        render(day, z);
+        const cut = barPixels(z, mode).filter((c, i) => c !== whole[i]).length / whole.length;
+        expect(cut).toBeGreaterThan(0.4);
+        expect(errors).toEqual([]);
+      }
+    );
+
+    it.each([0, 30, 55, 60])('keeps its place and size at pitch %s', async (pitch) => {
+      await show([bars([P])]);
+      render(day, 15, 'light', pitch);
+      const flat = canvasPixels();
+      expect(drawnBox()).not.toBeNull();
+      await show([bars([P], TEX, false, LIFTED)]);
+      render(day, 15, 'light', pitch);
+      expect(canvasPixels()).toEqual(flat);
+    });
+
+    it.each([55, 60])('from pitch %s a slope hides what it hides on a flat map', async (pitch) => {
+      const at = () => {
+        render(day, 15, 'light', pitch);
+        return canvasPixels();
+      };
+      await show([slope(STEEP)]);
+      const noBar = at();
+      await show([slope(STEEP), bars([P])]);
+      const flat = at();
+      expect(flat).not.toEqual(noBar);
+      const bar = barPixels(15, 'street');
+      expect(bar.filter((c) => c === BLOCK_RGB.join()).length).toBeGreaterThan(10);
+      await show([slope(STEEP), bars([P], TEX, false, LIFTED)]);
+      expect(at()).toEqual(flat);
+    });
+
+    it('is not drawn out of the clip range', async () => {
+      // the camera is 45.3 m up and draws from 3 m on; the anchor is 3.3 m under it
+      const high = { ...P, anchor: [...CENTRE, 42] as [number, number, number] };
+      await show([bars([high])]);
+      render(day);
+      const flat = canvasPixels();
+      expect(drawnBox()).toEqual(boxOf(barRect(17, 'street', high.anchor)));
+      await show([bars([high], TEX, false, LIFTED)]);
+      render(day);
+      expect(canvasPixels()).toEqual(flat);
+    });
   });
 
   it('is `timeline-bars`, not pickable, and binds 11 attribute locations', async () => {
