@@ -58,6 +58,7 @@ import {
   meshOverhangUnits,
   cacheCapBytes,
   planFrame,
+  tileZoomOnGround,
   tileZoomToHorizon,
   tileKey
 } from './tiles';
@@ -111,6 +112,18 @@ export interface MeshLayerOptions {
   /** Tests. */
   createWorker?: () => Worker;
 }
+
+/**
+ * What MapLibre's covering code asks of a terrain (6.22.0: only this call, for each tile's lowest
+ * and highest point), answered for any ground of the map area and any building on it. The map's
+ * own terrain knows neither a building's height nor, at a tile zoom it has not loaded, the hills.
+ */
+const ANY_GROUND = {
+  getMinMaxElevation: () => ({
+    minElevation: GROUND_MIN_M,
+    maxElevation: TALLEST_M + GROUND_MAX_M
+  })
+};
 
 /** The map's ground and where its grid comes from, given together; neither: a flat map. */
 export type MeshGroundOptions =
@@ -419,6 +432,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #unsubscribeGround: (() => void) | null = null;
   /** What the layer's own zoom switches read; the map's own zoom on a flat map. */
   readonly #steadyZoom = new SteadyZoom(0);
+  /** A zoom has ended and the movement it was part of has not. */
+  #zoomEnded = false;
   #look: MeshLook;
   #simLook: SimLook;
   #fog: boolean;
@@ -512,6 +527,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       map.on('webglcontextrestored', this.#onContextRestored);
       map.on('remove', this.#onMapRemove);
       map.on('zoomend', this.#onZoomEnd);
+      map.on('moveend', this.#onMoveEnd);
       this.#steadyZoom.take(map.getZoom());
       this.#container = map.getCanvasContainer();
       this.#container.addEventListener('webglcontextlost', this.#onLossCapture, true);
@@ -616,15 +632,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const seen = new Set<string>();
       const fogEnd = fogRange(this.#centreW(input))[1];
       // Map.coveringTiles passes its options on to MapLibre's own coveringTiles, which reads
-      // calculateTileZoom and terrain (whose heights place the tiles); the public options type
-      // leaves them out, hence a variable, not a literal. calculateTileZoom is given the map's own
-      // zoom: beside the distances, which a release changes with it, it is steady already.
+      // calculateTileZoom and terrain; the public options type leaves them out, hence a variable,
+      // not a literal.
       const covering = {
         tileSize: 512,
         minzoom: MIN_TILE_Z,
         maxzoom: MAX_TILE_Z,
-        calculateTileZoom: tileZoomToHorizon,
-        terrain: lifted ? map.terrain : undefined
+        calculateTileZoom: lifted
+          ? tileZoomOnGround(map.getPitch(), this.#steadyZoom.value)
+          : tileZoomToHorizon,
+        terrain: lifted ? ANY_GROUND : undefined
       };
       const tiles: TileRef[] = [];
       for (const id of map.coveringTiles(covering)) {
@@ -1036,12 +1053,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#teardown(this.#gl);
   };
 
-  /**
-   * A zoom gesture, ease or jump is over. A drag fires none, nor does its release, where MapLibre
-   * works the zoom out again unannounced.
-   */
   readonly #onZoomEnd = (): void => {
-    if (this.#listening) this.#steadyZoom.take(this.#listening.getZoom());
+    this.#zoomEnded = true;
+  };
+
+  /**
+   * A zoom gesture, ease or jump is over and settled: MapLibre works the zoom out again, over a
+   * hill, between `zoomend` and `moveend`. A plain drag fires no `zoomend`, so its drift is held.
+   */
+  readonly #onMoveEnd = (): void => {
+    if (this.#zoomEnded && this.#listening) this.#steadyZoom.take(this.#listening.getZoom());
+    this.#zoomEnded = false;
   };
 
   readonly #onContextRestored = (): void => {
@@ -1069,6 +1091,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#listening?.off('webglcontextrestored', this.#onContextRestored);
     this.#listening?.off('remove', this.#onMapRemove);
     this.#listening?.off('zoomend', this.#onZoomEnd);
+    this.#listening?.off('moveend', this.#onMoveEnd);
     this.#container?.removeEventListener('webglcontextlost', this.#onLossCapture, true);
     this.#container = null;
     this.#lossSeen = false;
@@ -1854,11 +1877,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.bindTexture(gl.TEXTURE_2D, this.#recordsTex);
     gl.uniform1i(u.u_records, 3);
     gl.uniform1i(u.u_recordLookup, 4);
-    // A look is gated by the zoom at its own distance, u_zoom + log2(u_focalW / w). The camera
-    // stays where it is as a drag lets go, so the steady zoom goes with its own centre distance.
-    const zoom = this.#steadyZoom.value;
-    gl.uniform1f(u.u_zoom, zoom);
-    gl.uniform1f(u.u_focalW, this.#centreW(input) * 2 ** (this.#map!.getZoom() - zoom));
+    // The map's own zoom: a look is gated by the zoom at its own distance, which stays as it is
+    // when a drag lets go, since the camera does.
+    gl.uniform1f(u.u_zoom, this.#map!.getZoom());
+    gl.uniform1f(u.u_focalW, this.#centreW(input));
     gl.uniform3fv(u.u_lookSand, looks.sand);
     gl.uniform3fv(u.u_lookSandDot, looks.sandDot);
     gl.uniform3fv(u.u_lookStalled, looks.stalled);

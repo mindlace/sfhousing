@@ -10,6 +10,7 @@ import {
   planFrame,
   TileCache,
   tileKey,
+  tileZoomOnGround,
   tileZoomToHorizon
 } from './tiles';
 import { MESH_TILE_OVERHANG } from '../../data/mesh-tile';
@@ -185,6 +186,23 @@ describe('tile zoom to the horizon', () => {
     // MapLibre drops a tile whose zoom falls below the minzoom: the buildings stopped short.
     expect(tileZoomToHorizon(13, 1000, 1, 1, FOV)).toBe(MIN_TILE_Z);
     expect(tileZoomToHorizon(15, 60, 1, 1.4, FOV)).toBe(MIN_TILE_Z);
+  });
+});
+
+describe('tile zoom on the ground', () => {
+  const FOV = 36.87;
+  const far = [13, 1000, 1, 1, FOV] as const;
+  it('is one zoom, the steady one, for the whole view up to pitch 60', () => {
+    for (const pitch of [0, 45, 60]) {
+      expect(tileZoomOnGround(pitch, 14.02)(...far)).toBe(14.02);
+      expect(tileZoomOnGround(pitch, 14.02)(13.95, 1, 1, 1.4, FOV)).toBe(14.02);
+    }
+  });
+  it('falls toward the horizon above that', () => {
+    expect(tileZoomOnGround(60.5, 14.02)(...far)).toBe(MIN_TILE_Z);
+    expect(tileZoomOnGround(70, 14.02)(15, 1, 1, 1.4, FOV)).toBe(
+      tileZoomToHorizon(15, 1, 1, 1.4, FOV)
+    );
   });
 });
 

@@ -36,6 +36,20 @@ export function tileZoomToHorizon(
   );
 }
 
+/** The steepest pitch at which MapLibre gives a flat map's whole view one tile zoom, degrees. */
+const ONE_ZOOM_PITCH = 60;
+
+/**
+ * `calculateTileZoom` on the ground. MapLibre asks it for every tile as soon as terrain is given,
+ * where a flat map keeps one zoom up to ONE_ZOOM_PITCH; coarser tiles leave out small buildings, so
+ * this keeps one zoom there too. It is the steady zoom: the one MapLibre gives moves as a drag lets
+ * go, and the whole view would change its tiles. Above that pitch it is tileZoomToHorizon with
+ * MapLibre's zoom, which is steady beside the distances: a release changes them together.
+ */
+export function tileZoomOnGround(pitchDeg: number, steadyZoom: number): typeof tileZoomToHorizon {
+  return pitchDeg <= ONE_ZOOM_PITCH ? () => steadyZoom : tileZoomToHorizon;
+}
+
 export const tileKey = (t: TileRef): string => `${t.z}/${t.x}/${t.y}`;
 
 const MB = 2 ** 20;

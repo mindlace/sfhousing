@@ -112,7 +112,7 @@ uniform float u_preview;    // the preview's opacity; 0 for every other cell
 uniform usampler2D u_recordLookup; // a looks part's local record → global record (R32UI)
 uniform sampler2D u_records;   // RGBA32F, 2 texels a record (SimLooks.records), ${LOOK_RECORDS_PER_LINE} a line
 uniform float u_zoom;          // the map's zoom
-uniform float u_focalW;        // clip w of the view centre on the ground
+uniform float u_focalW;        // clip w of the view centre at the height it stands at
 uniform float u_unitsPerM;     // the part frame's tile units per metre
 uniform float u_lookPass;      // 0: the flat looks (sand, slab); 1: the stalled floors
 uniform vec3 u_lookSand;
