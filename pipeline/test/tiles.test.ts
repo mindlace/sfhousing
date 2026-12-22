@@ -305,7 +305,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
         const props = await of(id);
         expect(props.length, `z${z} ${id}`).toBeGreaterThan(0);
         for (const p of props) {
-          // tighter than 0.01: the unrounded 29.59 of b14 does not pass.
+          // 0.001, so the unrounded 29.59 of b14 fails.
           expect(Math.abs((p.groundM as number) - ground), `z${z} ${id}`).toBeLessThan(0.001);
           expect(Math.abs((p.groundMinM as number) - min), `z${z} ${id}`).toBeLessThan(0.001);
         }
