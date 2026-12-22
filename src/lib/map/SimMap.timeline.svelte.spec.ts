@@ -1122,6 +1122,9 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
       // a hill's worth of ground over the building, as a late terrain tile brings
       map.addSource('plateau', plateau(300));
       map.setTerrain({ source: 'plateau', exaggeration: 1 });
+      // the pick waits for the idle after the tiles, which a busy machine brings seconds later
+      await new Promise<void>((r) => map.once('idle', () => r()));
+      expect(map.getCenterElevation()).toBeCloseTo(300, 0);
       await expect.poll(tooltip).toBeNull();
     });
 
