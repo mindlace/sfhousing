@@ -10,7 +10,7 @@ import { TOKENS } from '../palette';
 import { hillGrid, offset, square } from '../test/hill-grid';
 import type { CameraFrame, HideEntry, Theme } from '../types';
 import { createLotRuntime, type ModelId } from './lot-control';
-import { MeshLotsLayer } from './layer';
+import { MeshLotsLayer, type MeshLotsOptions } from './layer';
 import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
 import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
@@ -812,6 +812,11 @@ describe('MeshLotsLayer on the GPU', () => {
       groundUrl: new URL('/ground.bin', location.href).href
     });
     expect(init(createMapGround(null))).toMatchObject({ groundUrl: null });
+    const half = { archiveUrl: '', runtime: m.runtime, theme: 'light', coarse: false } as const;
+    // @ts-expect-error a ground is given with its url
+    void ((): MeshLotsOptions => ({ ...half, ground: createMapGround(null) }));
+    // @ts-expect-error and a url with its ground
+    void ((): MeshLotsOptions => ({ ...half, groundUrl: '/ground.bin' }));
   });
 
   it('a removed and re-added layer reports its pending tiles again', async () => {

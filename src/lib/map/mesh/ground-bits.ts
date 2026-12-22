@@ -101,19 +101,31 @@ export function buildingGround(
   return { groundM: medianM, groundMinM: minM };
 }
 
-/** Writes the ground bits of one building's vertices, `first` to before `end`; z 0 is its foot. */
+/**
+ * Writes the ground bits of one building's vertices, `first` to before `end`. A vertex at z 0 is
+ * its foot, unless `roofCorners` (1 by vertex) has it: a roof that runs down to 0 meets the ground
+ * there, or stops at the base where the ground is higher.
+ */
 export function standVertices(
   dv: DataView,
   first: number,
   end: number,
   { groundM, groundMinM }: BuildingGround,
-  { grid, tile, extent }: TileGround
+  { grid, tile, extent }: TileGround,
+  roofCorners: Uint8Array | null = null
 ): void {
-  for (let at = first * STRIDE; at < end * STRIDE; at += STRIDE) {
-    const x = dv.getInt16(at, true);
-    const y = dv.getInt16(at + 2, true);
-    const foot = dv.getUint16(at + 4, true) === 0;
-    const standM = foot ? groundMinM - WALL_FOOT_M : groundM;
-    writeGroundBits(dv, at, standM, groundInTile(grid, tile, extent, x, y));
+  for (let v = first; v < end; v++) {
+    const at = v * STRIDE;
+    const hereM = groundInTile(
+      grid,
+      tile,
+      extent,
+      dv.getInt16(at, true),
+      dv.getInt16(at + 2, true)
+    );
+    let standM = groundM;
+    if (dv.getUint16(at + 4, true) === 0)
+      standM = roofCorners?.[v] ? Math.min(groundM, hereM) : groundMinM - WALL_FOOT_M;
+    writeGroundBits(dv, at, standM, hereM);
   }
 }

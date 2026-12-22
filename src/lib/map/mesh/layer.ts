@@ -84,7 +84,7 @@ export { PICK_LOOK_BIT, PICK_PROJECT_BIT };
  */
 export const SIM_UPLOAD_BYTES_PER_FRAME = 16 * 1024 * 1024;
 
-export interface MeshLotsOptions {
+export interface MeshLayerOptions {
   /** Resolved against location.href before it goes to the worker. */
   archiveUrl: string;
   /**
@@ -92,13 +92,6 @@ export interface MeshLotsOptions {
    * tile is meshed from archiveUrl's buildings tiles.
    */
   meshArchiveUrl?: string | null;
-  /** The map's ground: the layer tells it when the grid arrives or fails. Absent: a flat map. */
-  ground?: MapGroundOwner;
-  /**
-   * The dataset's ground grid, resolved as archiveUrl is; absent or null, or with `ground` flat
-   * already, the worker asks for none.
-   */
-  groundUrl?: string | null;
   runtime: LotRuntime;
   theme: Theme;
   coarse: boolean;
@@ -115,6 +108,21 @@ export interface MeshLotsOptions {
   /** Tests. */
   createWorker?: () => Worker;
 }
+
+/** The map's ground and where its grid comes from, given together; neither: a flat map. */
+export type MeshGroundOptions =
+  | {
+      /** The layer tells it when the grid arrives or fails. */
+      ground: MapGroundOwner;
+      /**
+       * The dataset's ground grid, resolved as archiveUrl is; null only for a ground flat from the
+       * start. With `ground` flat already, the worker asks for none.
+       */
+      groundUrl: string | null;
+    }
+  | { ground?: undefined; groundUrl?: undefined };
+
+export type MeshLotsOptions = MeshLayerOptions & MeshGroundOptions;
 
 export interface PickedLot {
   key: string;

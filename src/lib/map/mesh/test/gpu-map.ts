@@ -13,7 +13,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { TOKENS } from '../../palette';
 import type { CameraFrame, Theme } from '../../types';
-import { MeshLotsLayer, type MeshLotsOptions } from '../layer';
+import { MeshLotsLayer, type MeshGroundOptions, type MeshLayerOptions } from '../layer';
 import { createLotRuntime, type LotRuntime } from '../lot-control';
 import { MAPLIBRE_EXTENT } from '../types';
 import { REFERENCE_SOURCE, referenceFillExtrusion } from './reference-fill-extrusion';
@@ -67,7 +67,7 @@ export async function mountMeshMap(o: {
   /** Multisampled, as the page draws below a device pixel ratio of 2. */
   antialias?: boolean;
   /** More layer options (onSimProgramError, ...). */
-  layerOptions?: Partial<MeshLotsOptions>;
+  layerOptions?: Partial<MeshLayerOptions> & MeshGroundOptions;
 }): Promise<MeshMap> {
   const theme = o.theme ?? 'light';
   const runtime = o.runtime ?? createLotRuntime();
