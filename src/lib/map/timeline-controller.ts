@@ -176,6 +176,7 @@ export class TimelineController {
   /** The citywide feed's markers (`TimelineUpdate.city`), by world row. */
   private city = new CityStore();
   private warnedNoLookups = false;
+  private warnedLooks = false;
   /**
    * Cells of earlier runs a swap has not yet installed over. They stay on the map until an
    * update with `complete: true` has installed, then go in that frame. Carried across swaps.
@@ -204,11 +205,12 @@ export class TimelineController {
   }
 
   /**
-   * Queued steps, looks not yet drawn and SimBuildings' ops not yet swapped (the snapshot's
+   * Queued steps, looks not yet built and SimBuildings' ops not yet swapped (the snapshot's
    * `pending`, O(1)).
    */
   get pending(): number {
-    const looks = this.looks && !this.lotsLayer ? 1 : 0;
+    const waits = this.looksDue || this.deps.ground?.state === 'loading';
+    const looks = this.looks && waits ? 1 : 0;
     return this.queue.length + looks + (this.sim()?.pending ?? 0);
   }
 
@@ -340,9 +342,9 @@ export class TimelineController {
   /**
    * The lots' looks between two days (docs/dev/map-interfaces.md "Lot looks"), or none (`null`,
    * the default: no layer). Validates first (`RangeError`: nothing changes), then builds the
-   * geometry once, in a frame after the ground is in; `setTime` never touches it. Before the first `apply` it
-   * is only kept. `checked`: the caller has run `validateLotLooks` on `l` already (SimMap does),
-   * so skip it.
+   * geometry once, in a frame after the ground is in; `setTime` never touches it. Before the first
+   * `apply` it is only kept. `checked`: the caller has run `validateLotLooks` on `l` already
+   * (SimMap does), so skip it.
    */
   setLotLooks(l: LotLooks | null, checked = false): void {
     if (l && !checked) validateLotLooks(l);
@@ -361,12 +363,23 @@ export class TimelineController {
     if (this.lastRevision >= 0) this.emit();
   }
 
-  /** The looks' geometry and layer on the ground as it is; neither while it is on the way. */
+  /**
+   * The looks' geometry and layer on the ground as it is; neither while it is on the way, nor for
+   * looks that cannot be laid on it (warned of once), so the frame they are built in goes on.
+   */
   private buildLooks(): void {
     const { ground } = this.deps;
     this.lookGeometry = this.lotsLayer = null;
     if (!this.looks || ground?.state === 'loading') return;
-    this.lookGeometry = lookGeometry(this.looks, ground?.grid);
+    try {
+      this.lookGeometry = lookGeometry(this.looks, ground?.grid);
+    } catch (e) {
+      if (import.meta.env.DEV && !this.warnedLooks) {
+        this.warnedLooks = true;
+        console.warn(`[map] lot looks not drawn: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      return;
+    }
     this.lotsLayer = new this.deps.LotLooksLayer({
       geometry: this.lookGeometry,
       clock: this.clock,

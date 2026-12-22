@@ -2,8 +2,9 @@
 // `setLotLooks`, never per frame. Each record's ring becomes the paths, polygons and points of
 // its look's sublayers, each tagged with its record, so a pick maps back and the window extension
 // reads the record's days and zoom gate. One counting pass sizes every typed array, a second
-// writes straight into them: no per-ring arrays, no growing lists. On the ground, a flat look's
-// ring is first laid on the slope, and what stands keeps its floors level on its lot's base.
+// writes straight into them: on a flat map no per-ring arrays and no growing lists. On the ground,
+// a flat look's ring is first laid on the slope (`layRings`: an array a ring and one list that
+// grows), and what stands keeps its floors level on its lot's base.
 import { dashPath } from '../dash';
 import { drapePath } from '../ground/drape';
 import { standsOf } from '../ground/stand';
@@ -82,8 +83,10 @@ export interface LookGeometry {
   floorHeight: Float32Array;
   /** Stalled floors: a ring at each floor's top and a solid edge up each corner. */
   floorLines: LookPaths;
-  /** The unbuilt outline: `unbuiltWire`'s dashes. */
+  /** The unbuilt outline: `unbuiltWire`'s dashes, less those in `wireFeet`. */
   wire: LookPaths;
+  /** An unbuilt outline over a slab: its lower ring's dashes, on the ground. None on a flat map. */
+  wireFeet: LookPaths;
   /** Tags: their text at the anchor, topM above the base. */
   tags: LookPoints & { text: string[] };
   /** Each tag's stem, at the same point; `markOf` is TAG_STEM for the mark layer. */
@@ -290,9 +293,20 @@ function dashUp(
   return [dashes, 2 * dashes];
 }
 
+/** A ring of the unbuilt outline, dashed, at height `z`; counted, or written to `out`. */
+const wireRing = (
+  p: Float64Array,
+  a: number,
+  b: number,
+  z: Heights,
+  out: Paths | null,
+  record: number
+) => dashRing(p, a, b, out, record, UNBUILT_DASH_M, UNBUILT_GAP_M, z);
+
 /**
- * The unbuilt outline of the ring [a, b): dashed rings at `base` and `top`, dashed verticals at its
- * corners; counted, or written to `out`.
+ * The unbuilt outline of the ring [a, b): dashed rings at `top` and, unless it lies on the ground
+ * (`onGround`: `wireFeet` has it), at `base`, dashed verticals at its corners; counted, or written
+ * to `out`.
  */
 function wireInto(
   p: Float64Array,
@@ -302,7 +316,8 @@ function wireInto(
   top: number,
   out: Paths | null,
   record: number,
-  at: number[] = cornerIndices(p, a, b)
+  at: number[] = cornerIndices(p, a, b),
+  onGround = false
 ): [number, number] {
   let dashes = 0;
   let vertices = 0;
@@ -310,8 +325,8 @@ function wireInto(
     dashes += d;
     vertices += v;
   };
-  add(dashRing(p, a, b, out, record, UNBUILT_DASH_M, UNBUILT_GAP_M, base));
-  add(dashRing(p, a, b, out, record, UNBUILT_DASH_M, UNBUILT_GAP_M, top));
+  if (!onGround) add(wireRing(p, a, b, base, out, record));
+  add(wireRing(p, a, b, top, out, record));
   for (const k of at) add(dashUp(p, k, heightAt(base, k), top, out, record));
   return [dashes, vertices];
 }
@@ -494,13 +509,20 @@ export function lookGeometry(l: LotLooks, g: GroundGrid | null = null): LookGeom
     slabs: [0, 0],
     floors: [0, 0],
     floorLines: [0, 0],
-    wire: [0, 0]
+    wire: [0, 0],
+    wireFeet: [0, 0]
   };
-  /** An unbuilt outline's base and top, the same as it is counted and as it is written. */
-  const wireHeights = (i: number): [Heights, number] => {
+  /** Record `i`'s unbuilt outline, counted or written: its lower ring apart when on the ground. */
+  const addWire = (i: number, wire: Paths | null, feet: Paths | null) => {
+    const [a, b] = [si[i], si[i + 1]];
     const standM = stands?.[2 * i] ?? 0;
-    const base = isWireOnGround(l, i) ? flatZ : standM + wireBase(l.baseM[i]);
-    return [base, standM + l.topM[i]];
+    const onGround = g !== null && isWireOnGround(l, i);
+    const base = onGround ? flatZ : standM + wireBase(l.baseM[i]);
+    const top = standM + l.topM[i];
+    return {
+      wire: wireInto(p, a, b, base, top, wire, i, cornersOf[i], onGround),
+      feet: onGround ? wireRing(p, a, b, flatZ, feet, i) : ([0, 0] as [number, number])
+    };
   };
   let marks = 0;
   let tags = 0;
@@ -545,8 +567,10 @@ export function lookGeometry(l: LotLooks, g: GroundGrid | null = null): LookGeom
         break;
       }
       case LOT_LOOK.unbuilt: {
-        const at = (cornersOf[i] = cornerIndices(p, a, b));
-        sum(count.wire, wireInto(p, a, b, ...wireHeights(i), null, i, at));
+        cornersOf[i] = cornerIndices(p, a, b);
+        const { wire, feet } = addWire(i, null, null);
+        sum(count.wire, wire);
+        sum(count.wireFeet, feet);
         break;
       }
       case LOT_LOOK.tag:
@@ -567,6 +591,7 @@ export function lookGeometry(l: LotLooks, g: GroundGrid | null = null): LookGeom
   const floorHeight = new Float32Array(count.floors[0]);
   const floorLines = new Paths(count.floorLines[0], count.floorLines[1]);
   const wire = new Paths(count.wire[0], count.wire[1]);
+  const wireFeet = new Paths(count.wireFeet[0], count.wireFeet[1]);
   const tagPositions = new Float64Array(3 * tags);
   const tagRecord = new Uint32Array(tags);
   const texts: string[] = [];
@@ -627,7 +652,7 @@ export function lookGeometry(l: LotLooks, g: GroundGrid | null = null): LookGeom
         break;
       }
       case LOT_LOOK.unbuilt:
-        wireInto(p, a, b, ...wireHeights(i), wire, i, cornersOf[i]);
+        addWire(i, wire, wireFeet);
         break;
       case LOT_LOOK.tag:
         tagPositions[3 * t] = point[2 * i];
@@ -654,6 +679,7 @@ export function lookGeometry(l: LotLooks, g: GroundGrid | null = null): LookGeom
     floorHeight,
     floorLines: floorLines.done(),
     wire: wire.done(),
+    wireFeet: wireFeet.done(),
     tags: { length: tags, positions: tagPositions, record: tagRecord, text: texts },
     tagStems: { length: tags, positions: tagPositions, record: tagRecord, markOf: stemOf }
   };

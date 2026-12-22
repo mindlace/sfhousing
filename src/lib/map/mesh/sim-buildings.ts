@@ -63,7 +63,10 @@ export const MODEL_BUILD_BIT = 0x4000_0000;
 /** The moved lot looks: the worker's mesh and a texture of their records. */
 export interface SimLooks {
   mesh: LooksMesh;
-  /** RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile units of the part frame's tile), lot registry index, the ground at the gate, metres (0 flat)]. */
+  /**
+   * RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile
+   * units of the part frame's tile), lot registry index, the ground at the gate, metres (0 flat)].
+   */
   records: Float32Array;
   recordLines: number;
 }

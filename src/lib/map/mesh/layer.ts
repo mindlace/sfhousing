@@ -1841,8 +1841,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The sim cells and looks in view (inside the draw distance; fogEndW 0 with fog off, ruling M6) and the
-   * frame's fog band, or null when no sim pass draws (a failed program, nothing held).
+   * The sim cells and looks in view (inside the draw distance; fogEndW 0 with fog off, ruling M6)
+   * and the frame's fog band, or null when no sim pass draws (a failed program, nothing held).
    */
   #simFrame(input: CustomRenderMethodInput): SimFrame | null {
     if (!this.#simPrograms || !this.#rowsTex || !this.#revTex) return null;

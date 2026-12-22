@@ -569,10 +569,13 @@ describe('lookGeometry on the ground', () => {
     const dashes = paths(g.wire);
     const isTop = (z: number) => Math.abs(z - under.medianM - 40) < 1e-3;
     const upright = dashes.filter((d) => metres(d[0], d.at(-1)!) < 1e-6);
-    const level = dashes.filter((d) => !upright.includes(d));
-    const top = level.filter((d) => d.every((v) => isTop(v[2])));
+    const top = dashes.filter((d) => !upright.includes(d));
     expect(top.length).toBeGreaterThan(20);
-    for (const [x, y, z] of level.filter((d) => !top.includes(d)).flat())
+    expect(top.flat().every((v) => isTop(v[2]))).toBe(true);
+    // the ring on the ground is a line of its own, with as many dashes as the one above it
+    const feet = paths(g.wireFeet);
+    expect(feet).toHaveLength(top.length);
+    for (const [x, y, z] of feet.flat())
       expect(z - groundAt(grid, x, y)).toBeCloseTo(LOOK_FLAT_Z, 0);
     // a dashed line up each corner, from the ground there
     for (const [x, y] of corners(west)) {
@@ -581,8 +584,16 @@ describe('lookGeometry on the ground', () => {
       expect(Math.max(...up.map((v) => v[2]))).toBeGreaterThan(under.medianM + 40 - 2.5);
     }
     // every place counted is written
-    expect([...g.wire.record].every((i) => i === 1)).toBe(true);
-    expect(g.wire.startIndices.at(-1)! * 3).toBe(g.wire.positions.length);
+    for (const part of [g.wire, g.wireFeet]) {
+      expect(new Set(part.record)).toEqual(new Set([1]));
+      expect(part.startIndices.at(-1)! * 3).toBe(part.positions.length);
+    }
+    // on a flat map the outline is one line, and over floors it has no foot on the ground
+    const flat = lookGeometry(l);
+    expect(flat.wireFeet.length).toBe(0);
+    expect(paths(flat.wire)).toEqual(unbuiltWire(west, 0, 40));
+    const over = lotLooksOf([{ ...wire, baseM: TOP5 }]);
+    expect(lookGeometry(over, grid).wireFeet.length).toBe(0);
   });
 
   it('gives a mark its own building, and the ground where its lot has none', () => {

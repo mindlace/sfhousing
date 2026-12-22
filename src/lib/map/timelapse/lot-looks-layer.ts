@@ -4,9 +4,10 @@
 // unbuilt outline), the marks and the tags' stems (one instanced layer, a shape per look) and the
 // tags (text on a pill), every one with the WindowExtension: the GPU hides a look outside its
 // days and zooms, so `setTime` sets no prop and nothing here runs per frame. The lines that lie on
-// the ground also take the GroundHugExtension, so the drawn terrain does not cut them. The sand, the slabs
-// and the stalled floors are the mesh layer's (SimBuildings' looks, mesh lots stage 2). A theme
-// change makes a new layer over the same geometry: only colours change.
+// the ground (an outline over a slab has its lower ring as one, `wireFeet`) also take the
+// GroundHugExtension, so the drawn terrain does not cut them. The sand, the slabs and the stalled
+// floors are the mesh layer's (SimBuildings' looks, mesh lots stage 2). A theme change makes a new
+// layer over the same geometry: only colours change.
 import {
   CompositeLayer,
   type CompositeLayerProps,
@@ -100,6 +101,7 @@ type Sublayer =
   | 'tapeBase'
   | 'tapeDashes'
   | 'slabEdges'
+  | 'wireFeet'
   | 'floorLines'
   | 'wire'
   | 'marks'
@@ -117,6 +119,7 @@ const SOURCE: Record<
   tapeBase: 'tapeBase',
   tapeDashes: 'tapeDashes',
   slabEdges: 'slabs',
+  wireFeet: 'wireFeet',
   floorLines: 'floorLines',
   wire: 'wire',
   marks: 'marks',
@@ -216,6 +219,7 @@ export class LotLooksLayer extends CompositeLayer<_LotLooksLayerProps> {
     const over = { parameters: { depthWriteEnabled: false, depthCompare: 'always' as const } };
     const layers = [
       path('slabEdges', rgba(theme, 'look-stalled-edge'), SLAB_EDGE_PX),
+      path('wireFeet', rgba(theme, 'look-unbuilt'), WIRE_PX),
       path('outlines', rgba(theme, 'look-before'), BEFORE_PX),
       path('tapeBase', rgba(theme, 'look-tape-dark'), TAPE_BASE_PX),
       path('tapeDashes', rgba(theme, 'look-tape'), TAPE_DASH_PX),

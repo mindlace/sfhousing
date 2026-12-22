@@ -50,8 +50,8 @@ bool lw_lookShown(float from, float to, float t) {
   return from <= t && t < to;
 }
 
-// The zoom at a lng, lat, height: the map's zoom less how much deeper (clip w) than the view's centre
-// it sits. Port of barZoomAt in far mode; behind the camera, below every range.
+// The zoom at a lng, lat, height: the map's zoom less how much deeper (clip w) than the view's
+// centre it sits. Port of barZoomAt in far mode; behind the camera, below every range.
 float lw_zoomAt(vec3 at) {
   vec4 clip = project_position_to_clipspace(at, vec3(0.0), vec3(0.0));
   return clip.w > 0.0 ? log2(project.scale) + log2(project.focalDistance / clip.w) : -1.0e10;

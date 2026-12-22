@@ -172,9 +172,9 @@ bool lw_lookShown(float from, float to, float t) {
   return from <= t && t < to;
 }
 
-// The zoom at a point (the part frame's tile units, and metres up): the map's zoom less how much deeper
-// (clip w) than the view's centre it sits; behind the camera, below every range. As the deck
-// window extension's lw_zoomAt (barZoomAt in far mode).
+// The zoom at a point (the part frame's tile units, and metres up): the map's zoom less how much
+// deeper (clip w) than the view's centre it sits; behind the camera, below every range. As the
+// deck window extension's lw_zoomAt (barZoomAt in far mode).
 float lw_zoomAt(vec3 at) {
   vec4 clip = u_matrix * vec4(at, 1.0);
   return clip.w > 0.0 ? u_zoom + log2(u_focalW / clip.w) : -1.0e10;

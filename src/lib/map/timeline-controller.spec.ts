@@ -24,7 +24,7 @@ import { FAR_UNITS_PER_SLICE, FarDeclutter, declutter } from './timelapse/declut
 import { SYNTHETIC_LOOKUPS, makeSyntheticTimeline } from './test/synthetic-timeline';
 import { PATHWAYS, STAGE_ORDER } from '$lib/timelapse/types';
 import { slotUsesLookups, typicalDays } from './timelapse/encode';
-import { LOT_LOOK, SHARED_BUILDING_MARK } from './types';
+import { LOT_LOOK, SHARED_BUILDING_MARK, floorsTopM } from './types';
 import { lotLooksOf, squareLot } from './test/lot-looks';
 import { LOOK_FLAT_Z, type LookGeometry } from './timelapse/lot-looks';
 
@@ -1959,6 +1959,44 @@ describe('TimelineController lot looks', () => {
       deps.flushFrame();
       expect(c.debugSnapshot().cells).toBe(9);
       expect(deps.pendingFrames()).toBe(0);
+    });
+
+    it('draws no deck looks for a set that cannot stand, warns once, and goes on', () => {
+      const ground = createMapGround(files);
+      ground.arrive(grid);
+      deps = makeFakeTimelineDeps(ground);
+      deps.handOverBytesPerStep = 4.5 * handOverBytes(manyCells(1)[0]);
+      const c = controller();
+      const bad = () => {
+        const l = lotLooksOf([
+          {
+            kind: LOT_LOOK.stalledFloors,
+            ring: squareLot(CENTRE, 10),
+            topM: floorsTopM(2),
+            floors: 2
+          }
+        ]);
+        l.positions[0] = NaN;
+        return l;
+      };
+      const said = () =>
+        warn.mock.calls.filter((c: unknown[]) => String(c[0]).includes('lot looks')).length;
+      c.setLotLooks(bad());
+      const before = said(); // SimBuildings' own
+      c.apply(update(0, { cells: manyCells(9) }));
+      expect(() => deps.flushFrame()).not.toThrow();
+      expect(lots(deps)).toBeUndefined();
+      expect(said()).toBe(before + 1);
+      for (let i = 0; i < 2; i++) deps.flushFrame();
+      expect(c.debugSnapshot()).toMatchObject({ cells: 9, looksShown: 0, pending: 0 });
+      expect(deps.pendingFrames()).toBe(0);
+      c.setLotLooks(bad());
+      deps.flushFrame();
+      expect(said()).toBe(before + 1);
+      // the next set is drawn
+      c.setLotLooks(looks());
+      deps.flushFrame();
+      expect(lots(deps)).toBeDefined();
     });
 
     it('draws them flat when the ground fails, before it came or after', () => {

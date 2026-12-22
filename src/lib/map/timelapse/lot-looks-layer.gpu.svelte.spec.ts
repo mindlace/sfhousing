@@ -7,7 +7,7 @@ import { SolidPolygonLayer } from '@deck.gl/layers';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import { LotLooksLayer } from './lot-looks-layer';
 import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
-import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry } from './lot-looks';
+import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry, lookStands } from './lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './lot-looks-layer';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
@@ -892,6 +892,76 @@ describe('LotLooksLayer on the ground, in the map', () => {
     expect(lost(m, [tok('light', 'look-tape'), tok('light', 'look-tape-dark')])).toEqual([]);
     await show(m, lotLooksOf([{ kind: LOT_LOOK.slab, ring: LOT }]));
     expect(lost(m, [tok('light', 'look-stalled-edge')])).toEqual([]);
+
+    // the outline over a slab: the middle of each dash of its ring on the ground
+    const slab = { kind: LOT_LOOK.slab, ring: LOT };
+    const wire = { kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
+    const looks = lotLooksOf([slab, wire]);
+    await show(m, looks);
+    const step = UNBUILT_DASH_M + UNBUILT_GAP_M;
+    const middles = Array.from({ length: Math.floor(320 / step) }, (_, i): [number, number] => {
+      const d = i * step + UNBUILT_DASH_M / 2;
+      const [k, t] = [Math.floor(d / 80) % 4, (d % 80) / 80];
+      const [a, b] = [LOT[k], LOT[k + 1]];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    });
+    const unbuilt = tok('light', 'look-unbuilt');
+    const gone = () =>
+      middles.filter(
+        (p) => !pixelsNear(m, p, groundAt(grid, ...p) + 0.25, 1).some((px) => near(px, unbuilt, 40))
+      ).length;
+    for (const zoom of [15.6, 17]) {
+      m.map.jumpTo({ ...SOUTH, zoom });
+      await m.settle();
+      expect(gone(), `dashes lost at zoom ${zoom}`).toBe(0);
+    }
+    // it is the nearness that shows them
+    Object.defineProperty(m.ground.view, 'nearerShare', { get: () => 0, set: () => {} });
+    for (const zoom of [15.6, 17]) {
+      m.map.jumpTo({ ...SOUTH, zoom });
+      await m.settle();
+      expect(gone(), `dashes lost at zoom ${zoom}, no nearer`).toBeGreaterThan(middles.length / 2);
+    }
+  });
+
+  it('picks one record from all of an outline, and hides its foot behind a building', async () => {
+    const days = { from: 0, to: 10 };
+    const slab = { ...days, kind: LOT_LOOK.slab, ring: LOT };
+    const wire = { ...days, kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
+    const m = await mount(lotLooksOf([slab, wire]), 2);
+    const recordAt = (p: [number, number], zM: number) => {
+      const [x, y] = m.screen(p, zM);
+      return m.overlay.pickObject({ x, y, radius: 2 })?.index;
+    };
+    const [w, e, s] = [LOT[0][0], LOT[2][0], LOT[0][1]];
+    const foot: [number, number] = [(w + e) / 2, s];
+    const base = lookStands(lotLooksOf([slab, wire]), grid)[2];
+    expect(recordAt(foot, groundAt(grid, ...foot) + 0.25)).toBe(1);
+    expect(recordAt(foot, base + 40)).toBe(1);
+    expect(recordAt([w, s], base + 20)).toBe(1);
+
+    // the foot's north side, and a building 20 m wide and 18 m high south of it
+    const unbuilt = tok('light', 'look-unbuilt');
+    const north = Array.from({ length: 9 }, (_, i) => -16 + 4 * i);
+    const seen = () =>
+      north.filter((east) => {
+        const p = at(east, 40);
+        const zM = groundAt(grid, ...p) + 0.25;
+        // a dash or its gap: the nearest dash is within 2 m
+        return pixelsNear(m, p, zM, 2).some((px) => near(px, unbuilt, 40));
+      });
+    expect(seen()).toEqual(north);
+    const building = {
+      ...days,
+      kind: LOT_LOOK.stalledFloors,
+      ring: squareLot(CENTRE, 20, -10, 15),
+      topM: floorsTopM(5),
+      floors: 5,
+      projectId: 'other',
+      parcelId: 'other'
+    };
+    await show(m, lotLooksOf([slab, wire, building]));
+    expect(seen()).toEqual(north.filter((east) => Math.abs(east) > 11));
   });
 
   it('swaps a look and its mark at the same drag position on a hill', async () => {
