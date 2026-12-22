@@ -748,6 +748,9 @@ it('V44 fails on each row of its table', () => { … });   // one case a row, na
 
   <section id="sec-task-9">
     <h2>Task 9: Ground values on buildings at zoom 12 and 13</h2>
+    <aside data-kind="note"><strong>Reverted</strong> Zooms 12 and 13 carry no ground values. On the
+      live build they cost a fifth of the buildings drawn there (19.0% of the parcels at 12, 22.3% at
+      13). The page reads them from the grid, with <code>groundUnder</code>.</aside>
     <p><strong>Files</strong></p>
     <ul>
       <li>Modify: <code>pipeline/sql/77_low_export.sql</code>,
