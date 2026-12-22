@@ -139,7 +139,7 @@ six parts. Local metres, as the lots:
 
 | what    | scene                                                                                                                                                                                |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ground  | 20.00 m; a 1:10 slope rising east over x[130,140] (21 m east of it), under `b14`, whose part heights do not read the LiDAR                                                           |
+| ground  | `miniGround` (below): level under every building but `b14`, whose part heights do not read the LiDAR                                                                                 |
 | `b01`   | flat 12 m                                                                                                                                                                            |
 | `b02`   | 15 m; its Mission-St face (y = 5, Mission St at y = -8) stands 1.5 m higher (16.5 m) over a 1.2 m band                                                                               |
 | `b03`   | hag 0 (a building newer than the flight)                                                                                                                                             |
@@ -151,8 +151,34 @@ six parts. Local metres, as the lots:
 | `broad` | 4 m                                                                                                                                                                                  |
 | `bpier` | Salesforce in small: 12 m over its footprint x[20,40] y[-40,-32], then 24, 36, 48 and 60 m over x[22,38], [24,36], [26,34] and [28,32], full depth: four terraces 2 m per side apart |
 
-`make-fixture.ts` writes `sources.lock.json` from scratch, so it drops any `building-boxes` entry; it then
-prints `run npm run pipeline -- boxes --fixture, then fixture --update-golden`.
+`make-fixture.ts` writes `sources.lock.json` from scratch, so it drops the derived artifacts' entries; it then
+prints the commands that bring them back (the order under Building boxes).
+
+## Ground
+
+`miniGround(x, y)` in `mini-ground.ts` is the ground in metres at local metres. The LiDAR tile's ground and
+`ground.bin` (`encodeGround`'s bytes, z15 tiles x 5240 to 5242, y 12666 to 12668) are both drawn from it. It is
+20 m plus three parts, linear between the points and level outside them:
+
+- eastward: 0 to x 41; +2 over x[46,60]; +6 over [94,106]; +9 over [121,130]; +10 from 140 (the 1:10 ramp under
+  `b14`). From x 300 the ground falls to 3 m at the shoreline (`E`); past it, 1 m;
+- northward: −4 up to y −31; 0 over y[3,27]; +3 from 42;
+- a cone 60 m high and 200 m across at (−300, 300), under no building.
+
+| building                | ground, m                    |
+| ----------------------- | ---------------------------- |
+| `b01` `b02` `b03` `b04` | 20                           |
+| `b06` `besri`           | 22                           |
+| `b10`                   | 26                           |
+| `b13`                   | 29                           |
+| `b14`                   | 29.6 (median), 29.3 (lowest) |
+| `bpier`                 | 16                           |
+| `broad`                 | 25                           |
+
+`npm run pipeline -- ground --fixture` locks `ground.bin` as `raw/ground-surface/` (raw-deflated, with no
+refills), the fixture's `ground-surface` artifact; it runs no Python. Rerun it whenever the LiDAR tile, the
+ground code (`GROUND_CODE_PATHS` in `pipeline/lib/version.ts`) or `GROUND` changes. `ground-fixture.test.ts`
+checks that it is current and that each building's `ground_m` is the grid's.
 
 ## Building boxes
 
@@ -167,6 +193,7 @@ npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files 
 npm run pipeline -- boxes --fixture
 npm run pipeline -- roofs --fixture
 npm run pipeline -- solids --fixture
+npm run pipeline -- ground --fixture
 npm run pipeline -- fixture --update-golden
 ```
 
