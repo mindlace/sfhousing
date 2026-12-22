@@ -130,6 +130,8 @@ export interface Stub {
   map: FakeMap;
   /** False: the stub waits for `fireReady()` before calling `onready`. */
   autoReady: boolean;
+  /** True: every pixel is sky (`groundAtPixel` gives null). */
+  sky: boolean;
   fireReady(): void;
   resyncCb: (() => void) | null;
   handle: SimMapHandle;
@@ -149,6 +151,7 @@ export const stub: Stub = {
   props: {},
   map: new FakeMap(),
   autoReady: true,
+  sky: false,
   resyncCb: null,
   fireReady() {
     stub.props.onready?.(stub.handle);
@@ -160,6 +163,10 @@ export const stub: Stub = {
     setPanEnabled: record('setPanEnabled'),
     setBottomInset: record('setBottomInset'),
     getMap: record('getMap') as SimMapHandle['getMap'],
+    groundAtPixel: (x, y) => {
+      const { lng, lat } = stub.map.unproject([x, y]);
+      return stub.sky ? null : [lng, lat];
+    },
     setOverlayLayers: record('setOverlayLayers'),
     onResyncNeeded: record('onResyncNeeded'),
     applyTimeline: record('applyTimeline'),
@@ -178,6 +185,7 @@ export const stub: Stub = {
     stub.props = {};
     stub.map = new FakeMap();
     stub.autoReady = true;
+    stub.sky = false;
     stub.resyncCb = null;
   }
 };

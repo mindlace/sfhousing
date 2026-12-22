@@ -15,6 +15,7 @@ import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import type { PixelGround } from '../ground/pixel';
 import { meshExtent } from '../ground/stand';
 import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
@@ -762,6 +763,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#drawSimGhosts(gl, input, sim, false, 'sheets');
   }
 
+  /**
+   * What draws a sheet nearer through a matrix, to clear the drawn ground. A pick has no drawn
+   * ground to clear, and would find the sheet through the foot of what stands on it.
+   */
+  #sheetNudge(matrix: Float32Array, pick: boolean): number {
+    const lifted = !pick && this.#ground.state !== 'flat';
+    return lifted ? depthNudge(matrix, this.#ground.view.nearerShare) : 0;
+  }
+
   /** Some of a part's lots are cleared this frame: pads on the ground. */
   #hasPads(p: GpuPart): boolean {
     const { store, lotDays, simBuildings } = this.#opts.runtime;
@@ -786,13 +796,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const tile = pick ? programs.tilePick : programs.tile;
     this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
-    const lifted = this.#ground.state !== 'flat';
     for (const key of drawn) {
       const t = this.#tiles.get(key);
       if (!t || t.parts.length === 0) continue;
       const matrix = this.#matrix(input, t);
       gl.uniformMatrix4fv(tile.u.u_matrix, false, matrix);
-      gl.uniform1f(tile.u.u_nudge, lifted ? depthNudge(matrix, this.#ground.view.nearerShare) : 0);
+      gl.uniform1f(tile.u.u_nudge, this.#sheetNudge(matrix, pick));
       gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
       gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, t.extent));
       for (const p of t.parts) {
@@ -960,10 +969,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * sec-pick): the tiles, the sim solids, the moved looks and the models (city and row), then the
    * sim ghosts and the row models' ghosts with depth writes on, so the nearest fragment wins; the
    * preview is never drawn. A fragment the fade or the fog drops, a cleared or hidden lot, a hidden
-   * part and a cell past the draw distance never pick. Every GL binding it touches is put back as
-   * MapLibre left it.
+   * part and a cell past the draw distance never pick. `ground` is the ground at the pixel: on a
+   * map with ground, nothing behind it picks; null hides nothing. Every GL binding it touches is
+   * put back as MapLibre left it.
    */
-  pick(x: number, y: number): MeshHit | null {
+  pick(x: number, y: number, ground: PixelGround | null = null): MeshHit | null {
     const gl = this.#gl;
     const map = this.#map;
     const input = this.#lastInput;
@@ -988,13 +998,25 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.colorMask(true, true, true, true);
       gl.depthMask(true);
       gl.clearColor(0, 0, 0, 0);
-      gl.clearDepth(1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      this.#drawTiles(gl, input, true, 'all');
       const sim = this.#simFrame(input);
-      if (sim) this.#drawSimSolids(gl, input, sim, true, 'all');
+      const behind = this.#ground.state === 'flat' ? null : ground;
+      const depth = behind ? this.#groundDepth(gl, input, behind) : 1;
+      gl.clearDepth(depth);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      // As the frame draws them: the sheets first, leaving no depth, then what stands over them.
+      if (behind) {
+        if (sim) {
+          this.#drawSimSolids(gl, input, sim, true, 'sheets');
+          this.#drawSimGhosts(gl, input, sim, true, 'sheets');
+        }
+        gl.depthMask(true);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+      }
+      const portion = behind ? 'standing' : 'all';
+      this.#drawTiles(gl, input, true, 'all');
+      if (sim) this.#drawSimSolids(gl, input, sim, true, portion);
       this.#drawModels(gl, input, true);
-      if (sim) this.#drawSimGhosts(gl, input, sim, true, 'all');
+      if (sim) this.#drawSimGhosts(gl, input, sim, true, portion);
       this.#drawModelGhosts(gl, input, true);
       gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, id);
     } finally {
@@ -1006,6 +1028,21 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (index & PICK_LOOK_BIT) return { kind: 'look', record: index & (PICK_LOOK_BIT - 1) };
     const lot = this.#pickedLot(index);
     return lot ? { kind: 'lot', ...lot } : null;
+  }
+
+  /**
+   * The window depth a pick hides things behind: the ground point's, farther by the share that
+   * clears the drawn ground's error, so a lot's own ground never hides it.
+   */
+  #groundDepth(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    { lngLat, groundM }: PixelGround
+  ): number {
+    const { matrix, clip } = this.#clipAt(input, ...lngLat, groundM);
+    const z = clip[2] + depthNudge(matrix, -this.#ground.view.nearerShare);
+    const [near, far] = gl.getParameter(gl.DEPTH_RANGE) as Float32Array;
+    return Math.min(1, near + ((z / clip[3] + 1) / 2) * (far - near));
   }
 
   /** The lot of a global index, from the lot list of a drawn part that holds its key. */
@@ -1347,6 +1384,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #centreW(input: CustomRenderMethodInput): number {
     const map = this.#map!;
     const { lng, lat } = map.getCenter();
+    return this.#clipAt(input, lng, lat, map.getCenterElevation()).clip[3];
+  }
+
+  /** A lng, lat, height in metres through its z15 tile's matrix. */
+  #clipAt(
+    input: CustomRenderMethodInput,
+    lng: number,
+    lat: number,
+    heightM: number
+  ): { matrix: Float32Array; clip: [x: number, y: number, z: number, w: number] } {
     const n = 2 ** MAX_TILE_Z;
     const mx = ((lng + 180) / 360) * n;
     const r = (lat * Math.PI) / 180;
@@ -1355,7 +1402,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const m = this.#matrix(input, t);
     const x = (mx - t.x) * MAPLIBRE_EXTENT;
     const y = (my - t.y) * MAPLIBRE_EXTENT;
-    return m[3] * x + m[7] * y + m[11] * map.getCenterElevation() + m[15];
+    const row = (i: number) => m[i] * x + m[4 + i] * y + m[8 + i] * heightM + m[12 + i];
+    return { matrix: m, clip: [row(0), row(1), row(2), row(3)] };
+  }
+
+  /** A lng, lat, height in metres in the last drawn frame's clip space; null before one. */
+  clipOf([lng, lat, heightM]: [number, number, number]):
+    [x: number, y: number, z: number, w: number] | null {
+    return this.#map && this.#lastInput
+      ? this.#clipAt(this.#lastInput, lng, lat, heightM).clip
+      : null;
   }
 
   /** The tile without marking it used. */
@@ -1888,11 +1944,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     p: SimProgram,
     c: GpuSimCell,
     m: Float32Array,
+    pick: boolean,
     portion: Portion
   ): void {
-    const lifted = this.#ground.state !== 'flat';
     gl.uniformMatrix4fv(p.u.u_matrix, false, m);
-    gl.uniform1f(p.u.u_nudge, lifted ? depthNudge(m, this.#ground.view.nearerShare) : 0);
+    gl.uniform1f(p.u.u_nudge, this.#sheetNudge(m, pick));
     gl.uniform2f(p.u.u_cellOrigin, c.frame.ox, c.frame.oy);
     gl.uniform1f(p.u.u_cellScale, c.frame.scale);
     gl.activeTexture(gl.TEXTURE1);
@@ -1919,14 +1975,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.CULL_FACE);
-    gl.depthMask(portion !== 'sheets');
+    gl.depthMask(pick || portion !== 'sheets');
     gl.disable(gl.BLEND);
     if (shown.length) {
       const solid = pick ? programs.solidPick : programs.solid;
       this.#useSim(gl, solid, input, fogStart, fogEnd);
       gl.uniform1f(solid.u.u_preview, 0);
       for (const [c, m] of shown)
-        if (c.kind !== 'preview') this.#drawSimCell(gl, solid, c, m, portion);
+        if (c.kind !== 'preview') this.#drawSimCell(gl, solid, c, m, pick, portion);
     }
     this.#drawLooks(gl, input, pick ? programs.looksPick : programs.looks, sim, pick, portion);
   }
@@ -1962,7 +2018,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         if (pick || previewOpacity <= 0) continue;
         gl.uniform1f(ghost.u.u_preview, previewOpacity);
       } else gl.uniform1f(ghost.u.u_preview, 0);
-      this.#drawSimCell(gl, ghost, c, m, portion);
+      this.#drawSimCell(gl, ghost, c, m, pick, portion);
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -2000,12 +2056,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(u.u_lookSand, looks.sand);
     gl.uniform3fv(u.u_lookSandDot, looks.sandDot);
     gl.uniform3fv(u.u_lookStalled, looks.stalled);
-    const lifted = this.#ground.state !== 'flat';
     const draw = (pass: 0 | 1) => {
       gl.uniform1f(u.u_lookPass, pass);
       for (const [part, m] of shown) {
         gl.uniformMatrix4fv(u.u_matrix, false, m);
-        gl.uniform1f(u.u_nudge, lifted ? depthNudge(m, this.#ground.view.nearerShare) : 0);
+        gl.uniform1f(u.u_nudge, this.#sheetNudge(m, pick));
         gl.uniform2f(u.u_cellOrigin, part.frame.ox, part.frame.oy);
         gl.uniform1f(u.u_cellScale, part.frame.scale);
         gl.uniform1f(u.u_unitsPerM, part.unitsPerM);
@@ -2072,20 +2127,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /** A lng/lat on the ground in NDC (x, y), through its z15 tile's matrix; w floored as deck does. */
   #ndcOf(input: CustomRenderMethodInput, [lng, lat]: [number, number]): [number, number] {
-    const n = 2 ** 15;
-    const mx = ((lng + 180) / 360) * n;
-    const r = (lat * Math.PI) / 180;
-    const my = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
-    const t = { z: 15, x: Math.floor(mx), y: Math.floor(my) };
-    const m = this.#matrix(input, t);
-    const x = (mx - t.x) * MAPLIBRE_EXTENT;
-    const y = (my - t.y) * MAPLIBRE_EXTENT;
     const { grid } = this.#ground;
-    const z = grid ? groundAt(grid, lng, lat) : 0;
-    const w = Math.max(m[3] * x + m[7] * y + m[11] * z + m[15], 1e-6);
-    return [
-      (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
-      (m[1] * x + m[5] * y + m[9] * z + m[13]) / w
-    ];
+    const heightM = grid ? groundAt(grid, lng, lat) : 0;
+    const [x, y, , clipW] = this.#clipAt(input, lng, lat, heightM).clip;
+    const w = Math.max(clipW, 1e-6);
+    return [x / w, y / w];
   }
 }

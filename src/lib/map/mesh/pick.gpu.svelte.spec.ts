@@ -1,17 +1,24 @@
 // GPU tests of MeshLotsLayer.pick and its recovery from a lost WebGL context, on the fixture's
 // buildings.pmtiles around parcel 3512014 (a 60 m tower in 8 stacked boxes, nothing north of it),
 // and of the one pick pass over tiles, sim parts, the moved looks and models (spec sec-pick): the
-// nearest fragment wins, hidden parts, the preview and parts past the draw distance never pick.
+// nearest fragment wins, hidden parts, the preview and parts past the draw distance never pick. On
+// the ground, a hill hides what is behind it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import { localFrame } from '$lib/generator/geo';
 import { LOT_LOOK, type CameraFrame, type TimedPackedCell } from '../types';
 import { timelineLookups } from '../fixtures/timeline-lookups';
+import { createMapGround } from '../ground/map-ground';
+import { groundAtPixel } from '../ground/pixel';
 import { packTimedCell } from '../pack-timed';
+import { hillGrid, offset, square } from '../test/hill-grid';
 import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
 import { MeshLotsLayer, PICK_LOOK_BIT, PICK_PROJECT_BIT, type MeshHit } from './layer';
 import { createLotRuntime, type LotRuntime } from './lot-control';
+import { coreWorker, type Building } from './test/core-worker';
 import { FIXTURE_BUILDINGS, MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
+import { groundBody } from './test/ground-vertices';
 import { B, SIM_CENTRE, STATE_CELL, bigCell, building, item } from './test/sim-cells';
 import { syntheticModel } from './test/synthetic-model';
 
@@ -570,5 +577,194 @@ describe('MeshLotsLayer.pick over sim cells, looks and models', () => {
     expect(posted.filter((p) => p.type === 'simCell' || p.type === 'looks').length).toBe(
       sentBefore
     );
+  });
+});
+
+// ---- on the ground: the terrain hides what is behind it ----
+
+describe('MeshLotsLayer.pick on the ground', () => {
+  /** A ridge running east through AT, 60 m high, down to 10 m in 80 m either side. */
+  const RIDGE = hillGrid((_, n) => 10 + 50 * Math.max(0, 1 - Math.abs(n) / 80), { at: AT });
+  /** Low from the south: the ridge hides 10 m houses on its far side. */
+  const LOW: CameraFrame = { center: AT, zoom: 16.5, pitch: 70, bearing: 0 };
+  const DAY = B + 10;
+
+  /** A 14 m square building on `grid`, metres from AT. */
+  function onGrid(
+    grid: GroundGrid,
+    key: string,
+    eastM: number,
+    northM: number,
+    heightM = 10
+  ): Building & { eastM: number; northM: number; roofM: number } {
+    const ring = square(eastM, northM, 14, AT);
+    const groundM = groundAt(grid, ...offset(eastM, northM, AT));
+    const groundMinM = Math.min(...ring.map((p) => groundAt(grid, ...p)));
+    const roofM = groundM + heightM;
+    return { key, ring, heightM, groundM, groundMinM, eastM, northM, roofM };
+  }
+  /** On the near slope; hidden by the ridge; the same with a roof that clears it. */
+  const NEAR = onGrid(RIDGE, 'A', -40, -40);
+  const HIDDEN = onGrid(RIDGE, 'B', -40, 60);
+  const TOWER = onGrid(RIDGE, 'C', 40, 60, 60);
+
+  let urls: string[] = [];
+  afterEach(() => {
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+  });
+
+  /** The buildings on `grid`, which the map draws too; null: a flat map. */
+  async function mountOn(buildings: Building[], grid: GroundGrid | null, camera = LOW) {
+    const ground = createMapGround(grid ? { terrain: 't', ground: 'g' } : null);
+    let groundUrl: string | null = null;
+    if (grid) urls.push((groundUrl = URL.createObjectURL(new Blob([await groundBody(grid)]))));
+    const m = await mount({
+      camera,
+      terrain: grid ?? undefined,
+      runtime: createLotRuntime({ ground }),
+      layerOptions: {
+        meshArchiveUrl: 'mesh',
+        ground,
+        groundUrl,
+        createWorker: coreWorker(buildings)
+      }
+    });
+    await onDay(m, DAY);
+    return m;
+  }
+  const pickAt = (m: MeshMap, [x, y]: [number, number]) =>
+    m.layer!.pick(
+      x,
+      y,
+      groundAtPixel(m.map, x, y, (p) => m.layer!.clipOf(p))
+    );
+  const roofOf = (m: MeshMap, b: typeof NEAR) => m.screen(offset(b.eastM, b.northM, AT), b.roofM);
+  const keyOf = (h: MeshHit | null) => (h?.kind === 'lot' ? h.key : null);
+
+  it('never picks a lot through the hill', async () => {
+    const m = await mountOn([NEAR, HIDDEN, TOWER], RIDGE);
+    const at = roofOf(m, HIDDEN);
+    expect(pickAt(m, at)).toBeNull();
+    // it is there: with no ground to hide it, the pick finds it
+    expect(keyOf(m.layer!.pick(...at, null))).toBe('B');
+  });
+
+  it('picks the roof that shows over the ridge, and lot A on the slope', async () => {
+    const m = await mountOn([NEAR, HIDDEN, TOWER], RIDGE);
+    expect(keyOf(pickAt(m, roofOf(m, TOWER)))).toBe('C');
+    expect(keyOf(pickAt(m, roofOf(m, NEAR)))).toBe('A');
+  });
+
+  it('picks what the picture shows, and past it only the foot of a lot drawn there', async () => {
+    const lots = [NEAR, HIDDEN, TOWER];
+    const m = await mountOn(lots, RIDGE);
+    const whole = m.pixels();
+    /** Pixel index → the lot whose hiding changes it. */
+    const seen = new Map<number, string>();
+    for (const { key } of lots) {
+      m.runtime.control.sim.set(key, { view: 'hidden' });
+      await m.settle();
+      const without = m.pixels();
+      for (let i = 0; i < whole.length; i += 4)
+        if ([0, 1, 2].some((c) => whole[i + c] !== without[i + c])) seen.set(i / 4, key);
+      m.runtime.control.sim.set(key, { view: 'standing' });
+      await m.settle();
+    }
+    expect([...new Set(seen.values())].sort()).toEqual(['A', 'C']);
+    const w = MAP_PX;
+    const wrong: string[] = [];
+    /** Whether a lot is drawn within 24 px over a pixel. */
+    const drawnNear = (key: string, x: number, y: number) =>
+      Array.from({ length: 24 }, (_, up) => seen.get((w - 1 - y + up) * w + x)).includes(key);
+    for (let y = 0; y < w; y += 4)
+      for (let x = 0; x < w; x += 4) {
+        const drawn = seen.get((w - 1 - y) * w + x) ?? null;
+        const picked = keyOf(pickAt(m, [x + 0.5, y + 0.5]));
+        // the ground gives way a little, so the ground just before a wall picks its lot
+        const besideIt = drawn === null && picked !== null && drawnNear(picked, x, y);
+        if (picked !== drawn && !besideIt)
+          wrong.push(`${x},${y}: drawn ${drawn}, picked ${picked}`);
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  it('picks sand and a slab on the slope, not one behind it', async () => {
+    const m = await mountOn([], RIDGE);
+    const lot = (eastM: number, northM: number) => square(eastM, northM, 24, AT);
+    const [sand, slab, sandBehind, slabBehind] = [
+      [-40, -40],
+      [40, -40],
+      [-40, 50],
+      [40, 50]
+    ];
+    m.runtime.simBuildings.setLotLooks(
+      lotLooksOf([
+        { kind: LOT_LOOK.cleared, ring: lot(...(sand as [number, number])) },
+        { kind: LOT_LOOK.slab, ring: lot(...(slab as [number, number])) },
+        { kind: LOT_LOOK.cleared, ring: lot(...(sandBehind as [number, number])) },
+        { kind: LOT_LOOK.slab, ring: lot(...(slabBehind as [number, number])) }
+      ])
+    );
+    await simSettled(m);
+    const on = ([e, n]: number[]): [number, number] => {
+      const at = offset(e, n, AT);
+      return m.screen(at, groundAt(RIDGE, ...at));
+    };
+    expect(pickAt(m, on(sand))).toEqual({ kind: 'look', record: 0 });
+    expect(pickAt(m, on(slab))).toEqual({ kind: 'look', record: 1 });
+    expect(pickAt(m, on(sandBehind))).toBeNull();
+    expect(pickAt(m, on(slabBehind))).toBeNull();
+    expect(m.layer!.pick(...on(sandBehind), null)).toEqual({ kind: 'look', record: 2 });
+    expect(m.layer!.pick(...on(slabBehind), null)).toEqual({ kind: 'look', record: 3 });
+  });
+
+  it('a press low on a wall picks the building, not the sheets behind it', async () => {
+    const plain = hillGrid(() => 50, { at: AT });
+    // here the picture draws a sheet 4 m nearer
+    const camera: CameraFrame = { center: AT, zoom: 15.6, pitch: 60, bearing: 0 };
+    const [west, east] = [onGrid(plain, 'west', -40, 0), onGrid(plain, 'east', 40, 0)];
+    const m = await mountOn([west, east], plain, camera);
+    // sand all round one, a flat footprint all round the other
+    m.runtime.simBuildings.setLotLooks(
+      lotLooksOf([{ kind: LOT_LOOK.cleared, ring: square(-40, 0, 40, AT) }])
+    );
+    const footprint = { footprint: square(40, 0, 40, AT).slice(0, 4) };
+    m.runtime.simBuildings.setTimelineCell(
+      packTimedCell('pick-flat', [
+        item('flat', 'discretionary', { filed: B }, { kind: 'open' }, [footprint])
+      ]),
+      timelineLookups
+    );
+    await simSettled(m);
+    await m.frame();
+    for (const { key, eastM } of [west, east])
+      for (const upM of [0.6, 1.2, 1.8]) {
+        const at = m.screen(offset(eastM, -7, AT), 50 + upM);
+        expect(keyOf(pickAt(m, at)), `${key}, ${upM} m up`).toBe(key);
+      }
+    // the sheets pick beside them
+    const beside = (eastM: number) => m.screen(offset(eastM, -14, AT), 50);
+    expect(pickAt(m, beside(-40))).toEqual({ kind: 'look', record: 0 });
+    expect(pickAt(m, beside(40))).toEqual(simHit(m, 'flat'));
+  });
+
+  it('picks as today with no ground point', async () => {
+    const m = await mountOn([NEAR, HIDDEN, TOWER], null);
+    m.runtime.simBuildings.setLotLooks(
+      lotLooksOf([{ kind: LOT_LOOK.cleared, ring: square(0, 0, 40, AT) }])
+    );
+    await simSettled(m);
+    const found = new Set<string>();
+    for (let y = 1; y < MAP_PX; y += 6)
+      for (let x = 1; x < MAP_PX; x += 6) {
+        const hit = m.layer!.pick(x, y, null);
+        // a flat map's ground hides nothing, whatever point it is given
+        const ground = groundAtPixel(m.map, x, y, (p) => m.layer!.clipOf(p));
+        expect(ground).toMatchObject({ groundM: 0 });
+        expect(m.layer!.pick(x, y, ground)).toEqual(hit);
+        if (hit) found.add(hit.kind === 'lot' ? hit.key : hit.kind);
+      }
+    expect([...found].sort()).toEqual(['A', 'B', 'C', 'look']);
   });
 });

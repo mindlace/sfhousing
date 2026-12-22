@@ -7,6 +7,7 @@
 // timelapse GPU code (timelapse/deck.ts) stay lazy.
 import type { Layer } from '@deck.gl/core';
 import type { ParcelId } from '$lib/data/parcel';
+import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 import type { Day } from '$lib/timelapse/time';
 import { sliceByBytes } from './hide';
 import {
@@ -31,6 +32,7 @@ import type { HaloLayer } from './timelapse/halo-layer';
 import type { LotLooksLayer } from './timelapse/lot-looks-layer';
 import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
 import type { MapGround } from './ground/map-ground';
+import type { PixelGround } from './ground/pixel';
 import type { StandsOf } from './ground/stand';
 import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
@@ -488,6 +490,36 @@ export class TimelineController {
   lotWinsOverBuildings(index: number): boolean {
     const kind = this.looks?.kind[index];
     return kind !== undefined && !FLAT_LOOKS.has(kind as LotLookKind);
+  }
+
+  /**
+   * Whether the ground at a pixel stands in front of lot look record `index` deck found there: the
+   * record's gate point is farther than it by more than the ring reaches. A mark or tag never is:
+   * they are drawn over hills. `clipW`: how far from the eye a point is, in metres.
+   */
+  lookBehind(
+    index: number,
+    ground: PixelGround,
+    clipW: (point: [lng: number, lat: number, heightM: number]) => number
+  ): boolean {
+    const l = this.looks;
+    const g = this.lookGeometry;
+    const kind = l?.kind[index];
+    if (!l || !g || kind === undefined || kind === LOT_LOOK.mark || kind === LOT_LOOK.tag)
+      return false;
+    const [lng, lat] = [g.point[2 * index], g.point[2 * index + 1]];
+    let radiusM = 0;
+    for (let k = l.startIndices[index]; k < l.startIndices[index + 1]; k++)
+      radiusM = Math.max(
+        radiusM,
+        Math.hypot(
+          (l.positions[2 * k] - lng) * M_PER_DEG_LNG,
+          (l.positions[2 * k + 1] - lat) * M_PER_DEG_LAT
+        )
+      );
+    return (
+      clipW([lng, lat, g.gateGroundM[index]]) > clipW([...ground.lngLat, ground.groundM]) + radiusM
+    );
   }
 
   /**

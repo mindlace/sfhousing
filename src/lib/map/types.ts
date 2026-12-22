@@ -247,6 +247,11 @@ export interface SimMapHandle {
   setPanEnabled(enabled: boolean): void; // brush-tool: false in paint mode
   setBottomInset(px: number): void; // mobile sheets → map.setPadding
   getMap(): MapLibreMap | null; // brush-tool projects its ring
+  /**
+   * The place of the drawn ground at canvas CSS px; null where none is drawn (in the sky, before
+   * the first frame) and before the map. A flat map gives its own `unproject`.
+   */
+  groundAtPixel(x: number, y: number): [lng: number, lat: number] | null;
   setOverlayLayers(layers: Layer[]): void; // I17: brush ring and swath; [] clears
   onResyncNeeded(cb: () => void): void; // revision gap → worker host sends revision 0
   applyTimeline(u: TimelineUpdate): void; // T7: timelapse-render step 1 implements it

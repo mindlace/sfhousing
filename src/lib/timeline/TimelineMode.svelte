@@ -1137,8 +1137,8 @@
     }
     hideTooltip();
     cardMonth = monthStart(day);
-    const ll = map?.unproject([p.x, p.y]);
-    cardTap = { x: p.x, y: p.y, lngLat: ll ? [ll.lng, ll.lat] : null, parcelId: p.parcelId };
+    const lngLat = handle?.groundAtPixel(p.x, p.y) ?? null;
+    cardTap = { x: p.x, y: p.y, lngLat, parcelId: p.parcelId };
     cardReq.request(q);
     session?.watchCard(day);
   }

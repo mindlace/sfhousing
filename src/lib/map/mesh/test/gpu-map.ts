@@ -1,5 +1,5 @@
-// Client test harness: a 256×256 MapLibre map over a background in the theme's land colour, with
-// the mesh layer on the fixture's buildings.pmtiles (the real module worker) and, if asked, the
+// Client test harness: a MapLibre map (256×256 unless told) over a background in the theme's land
+// colour, with the mesh layer on the fixture's buildings.pmtiles (the real module worker) and, if asked, the
 // reference fill-extrusion layer on the same archive through the pmtiles protocol.
 import * as maplibregl from 'maplibre-gl';
 import type {
@@ -72,6 +72,8 @@ export async function mountMeshMap(o: {
   antialias?: boolean;
   /** Draws the map over this ground. */
   terrain?: GroundGrid;
+  /** The canvas, CSS px; default MAP_PX square. */
+  size?: [width: number, height: number];
   /** The map answers the pointer. */
   interactive?: boolean;
   /** More layer options (onSimProgramError, ...). */
@@ -87,7 +89,8 @@ export async function mountMeshMap(o: {
   }
 
   const host = document.createElement('div');
-  host.style.cssText = `width:${MAP_PX}px;height:${MAP_PX}px`;
+  const [width, height] = o.size ?? [MAP_PX, MAP_PX];
+  host.style.cssText = `width:${width}px;height:${height}px`;
   document.body.appendChild(host);
 
   const style: StyleSpecification = {

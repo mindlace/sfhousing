@@ -60,6 +60,8 @@
   import { installDebug } from './debug';
   import { debugViewOf } from './timelapse/debug-view';
   import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
+  import { groundAtPixel as groundAt, type PixelGround } from './ground/pixel';
+  import { metersPerPixel } from './height/labels';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
   import type { TimelineLookups } from './timelapse/types';
@@ -222,6 +224,8 @@
     pickRaf: number | null;
     chunkRaf: number | null;
     pointer: { x: number; y: number } | null;
+    /** The ground's height changed since the last idle frame: terrain came, or the grid or its loss. */
+    groundChanged: boolean;
     touches: number; // active touch pointers (a tap needs exactly one)
     tap: { id: number; x: number; y: number; t: number } | null;
     click: { id: number; x: number; y: number; t: number } | null; // mouse/pen, timelinePick only
@@ -524,6 +528,10 @@
     live?.runtime?.simBuildings.setPreview(p);
   }
 
+  export function groundAtPixel(x: number, y: number): [number, number] | null {
+    return (live && groundOf(live, x, y)?.lngLat) ?? null;
+  }
+
   const handle: SimMapHandle = {
     get ground() {
       return live?.ground ?? noGround;
@@ -533,6 +541,7 @@
     setPanEnabled,
     setBottomInset,
     getMap,
+    groundAtPixel,
     setOverlayLayers,
     onResyncNeeded,
     applyTimeline,
@@ -657,6 +666,7 @@
       pickRaf: null,
       chunkRaf: null,
       pointer: null,
+      groundChanged: false,
       touches: 0,
       tap: null,
       click: null,
@@ -674,6 +684,7 @@
       credit: null
     };
     l.ground.subscribe(() => {
+      l.groundChanged = true;
       if (l.ground.state !== 'flat') return;
       failedTerrain = m.terrain ?? null;
       flatten(l);
@@ -744,8 +755,12 @@
       // MapLibre's idle does not see the mesh worker's tiles.
       if (!l.mesh?.stats().pending) clearLoading(l);
       flushDeckGroups(l);
+      // The ground rose or fell under a resting mouse: pick again, as after a camera move.
+      if (l.groundChanged && l.pointer) hoverSoon(l);
+      l.groundChanged = false;
     });
     map.on('sourcedata', (e) => {
+      if (e.tile?.dem) l.groundChanged = true;
       if (isTerrainSource(e.sourceId) && e.tile?.dem) l.terrainTileLoaded = true;
       flushDeckGroups(l);
     });
@@ -1553,6 +1568,11 @@
 
   // ---- picking (spec §4.7) ----------------------------------------------------------------------
 
+  /** The drawn ground at a canvas point; no frame of the mesh layer yet: none, on a lifted map. */
+  function groundOf(l: Live, x: number, y: number): PixelGround | null {
+    return l.map && groundAt(l.map, x, y, (p) => l.mesh?.clipOf(p) ?? null);
+  }
+
   function pickAt(l: Live, x: number, y: number): PickResult {
     const map = l.map;
     if (!map || !l.loaded) return null;
@@ -1573,9 +1593,11 @@
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
     const info = l.overlay?.pickObject({ x, y, radius: 2 });
+    // On a flat map no ground hides anything.
+    const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
     // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
     const fromMesh = (): PickResult => {
-      const m = l.mesh?.pick(x, y);
+      const m = l.mesh?.pick(x, y, ground);
       if (m?.kind === 'sim') {
         const row = l.runtime?.simBuildings.rowHit(m.row) ?? null;
         // /p's generated building: the generated card. A timeline row: its project.
@@ -1592,8 +1614,8 @@
         return lot ? { lot } : null;
       }
       if (m?.kind !== 'lot') return null;
-      const ll = map.unproject([x, y]);
-      const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
+      const at = ground?.lngLat ?? (map.unproject([x, y]).toArray() as [number, number]);
+      const cell = cellAt(manifest.chunks, at);
       const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
       // No hidden set: the mesh never picks a cleared or hidden lot (the lot days and the
       // controller's hides are cleared lots, §4.5 "Picking").
@@ -1605,10 +1627,13 @@
     // lines and the wire (the mesh the sand, slabs and stalled floors). The overlay's pick has no
     // MapLibre depth, so a flat look on the ground (an outline, the tape) loses to whatever the mesh
     // draws at the pixel; marks and tags (drawn over buildings), the floor lines and the unbuilt
-    // outline (lines in the air) win.
+    // outline (lines in the air) win. Nor does it know the hills: one that stands behind the ground
+    // here is no hit, but marks and tags are drawn over hills too.
     if (info?.layer && l.timeline) {
+      const eyeM = (p: [number, number, number]) =>
+        (l.mesh?.clipOf(p)?.[3] ?? 0) * metersPerPixel(map.getZoom());
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
-      if (lot) {
+      if (lot && !(ground && l.timeline.lookBehind(info.index, ground, eyeM))) {
         if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
         return fromMesh() ?? { lot };
       }

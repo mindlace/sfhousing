@@ -20,17 +20,10 @@ import { MeshLotsLayer, type MeshLotsOptions } from './layer';
 import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
 import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
-import { featureIn, groundBody, meshTileOf } from './test/ground-vertices';
+import { coreWorker, type Building } from './test/core-worker';
+import { groundBody } from './test/ground-vertices';
 import { B as BASE_DAY, building, item } from './test/sim-cells';
-import {
-  STRIDE,
-  type FromWorker,
-  type MeshFeature,
-  type TileMeshData,
-  type TileRef,
-  type ToWorker
-} from './types';
-import { createWorkerCore, type TileSource } from './worker-core';
+import { STRIDE, type FromWorker, type TileMeshData, type TileRef, type ToWorker } from './types';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
@@ -1443,7 +1436,6 @@ describe('MeshLotsLayer on the ground', () => {
   /** Rises north, 1 in 4, from 80 m at AT. */
   const hill = hillGrid((_, n) => 80 + n / 4, { at: AT });
   const SOUTH: CameraFrame = { center: AT, zoom: 15.5, pitch: 60, bearing: 0 };
-  type Building = { key: string; ring: [number, number][] } & Partial<MeshFeature>;
   const boxAt = (eastM: number, northM: number, sideM: number) => square(eastM, northM, sideM, AT);
   const A: Building = { key: 'A', ring: boxAt(0, 0, 20), heightM: 20, groundM: 80, groundMinM: 75 };
 
@@ -1456,36 +1448,6 @@ describe('MeshLotsLayer on the ground', () => {
   function served(body: BlobPart): string {
     urls.push(URL.createObjectURL(new Blob([body])));
     return urls[urls.length - 1];
-  }
-
-  /** A worker that runs the core here, over mesh tiles of these buildings. */
-  function coreWorker(buildings: Building[]): () => Worker {
-    const tiles: TileSource = {
-      async getZxy(z, x, y) {
-        if (z < 14) return undefined;
-        const t: TileRef = { z, x, y };
-        const extent = z === 14 ? 16384 : 8192;
-        const here = buildings
-          .map(({ key, ring, ...o }) => featureIn(t, extent, key, [ring], o))
-          .filter(({ bbox: [x0, y0, x1, y1] }) => {
-            const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-            return cx >= 0 && cx < extent && cy >= 0 && cy < extent;
-          });
-        return here.length ? { data: meshTileOf(t, here).buffer } : undefined;
-      }
-    };
-    return () => {
-      const worker = {
-        onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
-        postMessage: (msg: ToWorker) => void handle(msg),
-        terminate() {}
-      };
-      const handle = createWorkerCore(
-        () => tiles,
-        (msg) => worker.onmessage?.({ data: msg } as MessageEvent<FromWorker>)
-      );
-      return worker as unknown as Worker;
-    };
   }
 
   /** The buildings on the ground at `groundUrl`, or on none. */
