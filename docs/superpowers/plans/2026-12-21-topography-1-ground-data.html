@@ -1,0 +1,880 @@
+<article>
+  <header>
+    <h1>Topography 1: ground data implementation plan</h1>
+    <p>One surface for the whole map area, locked as an artifact and shipped as
+      <code>terrain.pmtiles</code> and <code>ground.bin</code>. Nothing changes on the map.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use
+      superpowers:subagent-driven-development to implement this plan task-by-task. Steps are
+      checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> the pipeline makes, checks and publishes the ground that the map
+      (step 2) and the decks (step 3) will stand on.</p>
+    <p><strong>Architecture:</strong> a new command, <code>ground</code>, does the numeric work in a
+      new Python package beside the rasterizer, from the locked LiDAR tiles, the cached point cloud,
+      a locked USGS elevation file and the basemap's water, land and piers. It locks one grid as the
+      artifact <code>ground-surface</code>. <code>build</code> reads only that artifact: it copies
+      the grid out as <code>ground.bin</code> and draws <code>terrain.pmtiles</code> from the same
+      samples, so the two always agree.</p>
+    <p><strong>Tech stack:</strong> TypeScript pipeline (tsx, DuckDB, <code>pmtiles</code>,
+      <code>fflate</code>, <code>sharp</code> for WebP), Python 3.14 under uv (numpy, scipy, laspy,
+      pyproj, Pillow), Vitest, pytest.</p>
+    <p><strong>Spec:</strong>
+      <a href="../specs/2026-12-21-topography-design.html">2026-12-21-topography-design.html</a>,
+      "The ground data", "How we know it works" and "Order of work" step 1. Read both.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>All heights are NAVD88 metres. The grid is a 4 m grid in 0.1 m steps.</li>
+      <li><code>build</code> and <code>fetch --restore</code> never read the LiDAR or the point
+        cloud.</li>
+      <li>Sea and bay: flat at 1 m. Lakes and reservoirs: each flat at the level of its shore.
+        Piers: flat at the pier's measured surface.</li>
+      <li>Outside the city: USGS seamless 1/3 arc-second, blended in over about 100 m.</li>
+      <li>Under decks the street runs at a straight grade between the ground on either side. Geary
+        under Fillmore ends within 0.5 m of that grade.</li>
+      <li><code>terrain.pmtiles</code>: zoom 10 to 15, 256 px, terrarium, lossless WebP, 0.1 m
+        steps.</li>
+      <li>Both files are optional in the manifest. A dataset without them still opens.</li>
+      <li>Every scenario file stays byte-identical, apart from the dataset version it carries.</li>
+      <li>Do not edit <code>pipeline/lib/lidar/</code>, <code>pipeline/boxes-config.ts</code>,
+        <code>pipeline/lidar-raster/sfh_lidar/</code>, its <code>pyproject.toml</code> or
+        <code>uv.lock</code>, <code>pipeline/lib/solids/</code>,
+        <code>pipeline/sql/76_render_boxes.sql</code> or <code>src/lib/data/mesh-grid.ts</code>.
+        They are in the recorded code of the boxes, roof fits and solids
+        (<code>pipeline/lib/version.ts:106-152</code>); a change there means deriving those
+        again.</li>
+      <li>Conventional Commits; messages by <code>-m</code> flags or a file, never a heredoc. No
+        Claude attribution in commits, code, docs or the pull request.</li>
+      <li>Descriptive names, not Greek letters. Docs and comments stay terse.</li>
+      <li>Run everything in the foreground. Never stop what holds port 4173. No full suite before
+        signoff; signoff runs it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A dataset published before this one, with neither file: it still parses, checks, uploads
+        and verifies (Task 2).</li>
+      <li>A <code>ground</code> run that stops part way or cannot fetch a node: it exits 1 and locks
+        nothing (Task 6).</li>
+      <li>A deck lying on the ground, or with no low ground beside it: the ground stays as measured,
+        with no pit dug under it (Task 4).</li>
+      <li>LiDAR tiles hold invented ground beyond the survey's edge: that ground is never used
+        (Task 5).</li>
+      <li>A footprint smaller than the sample spacing, or a point past the grid's edge: a height
+        comes back, never <code>NaN</code> (Task 1).</li>
+    </ol>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left open</h2>
+    <table id="tbl-decisions">
+      <caption>Builder's calls, with reasons</caption>
+      <thead><tr><th scope="col">Call</th><th scope="col">Reason</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>ground.bin</code> on disk is the codec's bytes, raw-deflated</th>
+          <td>The repository's rule for its binaries
+            (<code>src/lib/data/column-file.ts:194</code>). A page reads it with
+            <code>decodeGround(await inflateRawBody(body))</code>. 4.7 MB on a trial grid.</td></tr>
+        <tr><th scope="row">The grid is the z15 tiles covering the pipeline's <code>BBOX</code>:
+            x 5231 to 5248, y 12658 to 12675, 4,608 by 4,608 samples</th>
+          <td>The same tiles the basemap extract has. 466 terrain tiles, as in the
+            test.</td></tr>
+        <tr><th scope="row">USGS file pinned to its dated copy, 2025-08-26</th>
+          <td>The "current" address is overwritten in place. The dated one has the same
+            content and does not move.</td></tr>
+        <tr><th scope="row">Deck footprint: the class 17 cells plus unmeasured cells within
+            4 m</th>
+          <td>Decks shade a strip 2 to 3 m wide beside them that has no ground points
+            either.</td></tr>
+        <tr><th scope="row">Rim ground less than 2 m below the deck is left out of the fill</th>
+          <td>It is the abutment. Using it made the Geary ridge. Tried on real points: 3.4 m off the
+            grade before, 0.23 m after.</td></tr>
+        <tr><th scope="row">The city's ground is trusted only within the survey's own points, gaps
+            up to 60 m closed and enclosed holes filled</th>
+          <td>The 500 m tiles extend their edge values into sea and Daly City as false
+            flats.</td></tr>
+        <tr><th scope="row">The blend changes the USGS side only: its offset from the LiDAR at the
+            edge fades out over 100 m</th>
+          <td>City ground stays exactly what buildings were measured from. The offset is
+            &#8722;0.4 to 1.3 m (10th to 90th percentile) along Daly City.</td></tr>
+        <tr><th scope="row">A lake's level is the 10th percentile of the ground touching it; one
+            that touches the sea takes the sea's level</th>
+          <td>Banks rise within one 4 m sample, so a median reads high. Gives Lake Merced 5.7 m and
+            Stow Lake 87.5 m. Mission and Islais Creeks are tidal.</td></tr>
+        <tr><th scope="row"><code>sharp</code> 0.35.5 becomes a pinned dev dependency</th>
+          <td>Node has no WebP encoder. It is already installed through miniflare.</td></tr>
+        <tr><th scope="row">Ground values at z12 and z13 are rounded to 0.1 m</th>
+          <td>z12 tiles are near their size limit, and drop their smallest buildings when
+            over it.</td></tr>
+        <tr><th scope="row">In the small test dataset, buildings stand on level benches with ramps
+            in the gaps between them</th>
+          <td>Real slopes, while every box, roof fit and solid keeps its shape; only ground values
+            move.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New files and what each is for</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Responsibility</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/data/ground-codec.ts</code></th>
+          <td>The grid, its bytes, and reading heights from it. Shared by pipeline and
+            page.</td></tr>
+        <tr><th scope="row"><code>pipeline/ground-config.ts</code></th>
+          <td><code>GROUND</code>: every number the command uses, and the probe points
+            <code>V44</code> checks.</td></tr>
+        <tr><th scope="row"><code>pipeline/sources/usgs-elevation.ts</code></th>
+          <td>The locked USGS source.</td></tr>
+        <tr><th scope="row"><code>pipeline/lidar-raster/sfh_ground/</code></th>
+          <td><code>points.py</code> (deck and ground cells from the point cloud),
+            <code>refill.py</code> (the fill), <code>surface.py</code> (city, USGS, water, piers),
+            <code>compose.py</code> (the command line).</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/ground/</code></th>
+          <td><code>artifact.ts</code> (names, inputs, gate, warnings), <code>masks.ts</code> (land,
+            piers and lakes by tile), <code>terrain.ts</code> (elevation tiles).</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/ground.ts</code>,
+            <code>ground-reuse.ts</code></th>
+          <td>The command, its fixture form, and reuse of an earlier run.</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/ground-files.ts</code></th>
+          <td>What <code>build</code> writes and counts.</td></tr>
+        <tr><th scope="row"><code>scripts/scenario-diff.ts</code></th>
+          <td>Compares scenario files with a published dataset. Steps 2 and 3 use it
+            too.</td></tr>
+        <tr><th scope="row"><code>docs/dev/ground.md</code></th>
+          <td>The reference doc.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The ground codec</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/data/ground-codec.ts</code></li>
+      <li>Test: <code>src/lib/data/ground-codec.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: nothing.</li>
+      <li>Produces (fixed; step 2 is written against it):</li>
+    </ul>
+    <pre><code data-lang="ts">/** A sample is the centre of one Web Mercator zoom 15 pixel of a 256 px tile. (x0, y0) is the
+ * global pixel index of the north-west sample; rows run north to south; decimetres NAVD88. */
+export interface GroundGrid { x0: number; y0: number; width: number; height: number; dm: Int16Array }
+export function encodeGround(g: GroundGrid): Uint8Array;
+export function decodeGround(bytes: Uint8Array): GroundGrid;   // throws on a bad header
+export function groundAt(g: GroundGrid, lng: number, lat: number): number;   // metres
+export function groundUnder(g: GroundGrid, rings: number[][][]): { medianM: number; minM: number };</code></pre>
+    <p>Layout, little endian: <code>SFHG</code>, u32 version 1, u32 <code>x0</code>,
+      <code>y0</code>, <code>width</code>, <code>height</code> (24 bytes); then one u16 a sample,
+      all low bytes first and all high bytes after. The u16 is the zigzag of the sample minus its
+      prediction, west + north &#8722; north-west (west alone on the first row, north alone in the
+      first column, 0 for the first sample). The bytes are not compressed here.</p>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">const X0 = 5241 * 256, Y0 = 12667 * 256;
+const lngOf = (i: number) => ((X0 + i + 0.5) / 2 ** 23) * 360 - 180;
+const latOf = (j: number) =>
+  (Math.atan(Math.sinh(Math.PI * (1 - (2 * (Y0 + j + 0.5)) / 2 ** 23))) * 180) / Math.PI;
+// 4 x 3: 10.0 m in the north-west, 1.0 m a sample east, 2.0 m a sample south
+const g: GroundGrid = { x0: X0, y0: Y0, width: 4, height: 3,
+  dm: Int16Array.from([100, 110, 120, 130, 120, 130, 140, 150, 140, 150, 160, 170]) };
+const box = (i0: number, j0: number, i1: number, j1: number) => [[
+  [lngOf(i0), latOf(j0)], [lngOf(i1), latOf(j0)], [lngOf(i1), latOf(j1)],
+  [lngOf(i0), latOf(j1)], [lngOf(i0), latOf(j0)]]];
+
+it('round-trips a grid with negative and extreme values', () => {
+  const odd = { ...g, dm: Int16Array.from([-108, 3992, 10, 10, 0, -1, 1, 4200, 10, 10, 10, -150]) };
+  expect(decodeGround(encodeGround(odd))).toEqual(odd);
+});
+it('throws on another magic, another version and a short body', () => {
+  const b = encodeGround(g);
+  expect(() => decodeGround(Uint8Array.from(b, (v, i) => (i === 0 ? 0 : v)))).toThrow(/not a ground/);
+  expect(() => decodeGround(Uint8Array.from(b, (v, i) => (i === 4 ? 2 : v)))).toThrow(/version 2/);
+  expect(() => decodeGround(b.subarray(0, b.length - 1))).toThrow(/length/);
+});
+it('reads bilinearly and holds the edge past it', () => {
+  expect(groundAt(g, lngOf(1), latOf(1))).toBeCloseTo(13, 5);
+  expect(groundAt(g, lngOf(0.5), latOf(0))).toBeCloseTo(10.5, 3);
+  expect(groundAt(g, lngOf(-50), latOf(-50))).toBeCloseTo(10, 5);
+  expect(groundAt(g, lngOf(90), latOf(90))).toBeCloseTo(17, 5);
+});
+it('gives the median and lowest sample under a footprint, holes left out', () => {
+  expect(groundUnder(g, box(-0.4, -0.4, 2.4, 1.4))).toEqual({ medianM: 12, minM: 10 });
+  const holed = [...box(-0.4, -0.4, 2.4, 1.4), ...box(-0.3, -0.3, 0.3, 0.3)];
+  expect(groundUnder(g, holed)).toEqual({ medianM: 12, minM: 11 });
+});
+it('falls back to the centroid for a footprint between samples or off the grid', () => {
+  const small = groundUnder(g, box(1.2, 1.2, 1.4, 1.4));
+  expect(small.medianM).toBeCloseTo(13.9, 2);
+  expect(small.minM).toBe(small.medianM);
+  expect(groundUnder(g, box(80, 80, 90, 90)).medianM).toBeCloseTo(17, 5);
+});</code></pre></li>
+      <li id="t1-s2"><input type="checkbox"> Run
+        <code>npx vitest --run --project server src/lib/data/ground-codec.spec.ts</code>. Expected:
+        FAIL, module not found. (A fresh worktree needs <code>npm install</code> first.)</li>
+      <li id="t1-s3"><input type="checkbox"> Implement the four functions. A sample counts as under
+        a footprint when its centre is inside by the even-odd rule over all rings. An even count of
+        samples takes the mean of the middle two. No imports beyond the language: the module runs in
+        a worker. <code>encodeGround</code> throws when <code>dm.length</code> is not width times
+        height.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the same command. Expected: PASS.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit:
+        <code>feat(data): ground grid codec</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Optional manifest entries</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/data/manifest.ts:50</code> and <code>:165</code>,
+        <code>pipeline/steps/manifest.ts:26,77</code>, <code>pipeline/steps/verify.ts:52</code></li>
+      <li>Test: <code>src/lib/data/manifest.test.ts</code>,
+        <code>pipeline/test/verify.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: manifest keys <code>terrain?: string</code> and <code>ground?: string</code>,
+        in that order after <code>meshTiles</code>; <code>manifestFiles</code> lists each when
+        present, so <code>upload</code> and <code>verify</code> check them with no further change.
+        <code>buildManifest</code> takes <code>ground?: boolean</code>, which writes both:
+        <code>/data/&lt;v&gt;/terrain.pmtiles</code> and <code>/data/&lt;v&gt;/ground.bin</code>.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests, beside the
+        <code>meshTiles</code> ones (<code>manifest.test.ts:269</code>).
+        <pre><code data-lang="ts">describe('ground files', () => {
+  it('lists terrain and ground when present', () => {
+    const m = parseManifest({ ...g(), terrain: u('terrain.pmtiles'), ground: u('ground.bin') });
+    expect(manifestFiles(m)).toEqual(expect.arrayContaining([
+      { key: 'terrain', url: u('terrain.pmtiles'), optional: false },
+      { key: 'ground', url: u('ground.bin'), optional: false }]));
+  });
+  it('parses a dataset from before them', () => {
+    const m = parseManifest(g());
+    expect([m.terrain, m.ground]).toEqual([undefined, undefined]);
+    expect(manifestFiles(m).some((f) => f.key === 'terrain' || f.key === 'ground')).toBe(false);
+  });
+});</code></pre>
+        In verify's tests: a manifest with <code>terrain</code> makes one range request for
+        <code>terrain.pmtiles</code>; one without makes none and passes.</li>
+      <li id="t2-s2"><input type="checkbox"> Run both files with <code>npx vitest --run</code>.
+        Expected: FAIL on the new cases.</li>
+      <li id="t2-s3"><input type="checkbox"> Add the two keys as
+        <code>RootRelativeUrl.optional()</code> with a one-line comment each, the two
+        <code>add</code> calls, the <code>buildManifest</code> flag, and <code>m.terrain</code> in
+        verify's range-read list.</li>
+      <li id="t2-s4"><input type="checkbox"> Run again. Expected: PASS.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit:
+        <code>feat(data): optional terrain and ground files in the manifest</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The USGS elevation source</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/sources/usgs-elevation.ts</code></li>
+      <li>Modify: <code>pipeline/steps/fetch.ts:38-67</code> and its per-id dispatch,
+        <code>pipeline/sources.lock.json</code> (by the command)</li>
+      <li>Test: <code>pipeline/test/usgs-elevation.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Http.get</code>, <code>storeBytes(rawDir, name, url, bytes)</code>
+        (<code>pipeline/lib/raw.ts:8</code>); <code>pipeline/sources/dgs.ts</code> is the
+        pattern.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">export const USGS_ELEVATION_ID = 'usgs-3dep-13';
+export const USGS_ELEVATION_FILE = 'usgs-3dep-13/USGS_13_n38w123_20250826.tif';
+export const USGS_ELEVATION_URL =
+  'https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n38w123/USGS_13_n38w123_20250826.tif';
+export async function fetchUsgsElevation(http: Http, rawDir: string, now: string): Promise&lt;LockEntry&gt;;</code></pre>
+    <p>The file: 222,936,410 bytes, float32 metres, 10,812 by 10,812 at 1/10,800 degree, NAD83
+      (EPSG:4269), vertical datum NAVD88 by its metadata, nodata &#8722;999999, public domain. It
+      covers 37 to 38 N, 123 to 122 W, so the whole map area.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests with a fake <code>Http</code>:
+        the entry has id <code>usgs-3dep-13</code>, <code>upstreamVersion</code>
+        <code>2025-08-26</code>, <code>license</code> <code>public-domain</code>, the file above
+        with its URL and hash; a body whose first four bytes are not a TIFF's
+        (<code>49 49 2a 00</code>) throws <code>BuildError</code>; <code>FETCH_IDS</code> has the id
+        and <code>DEFAULT_FETCH_IDS</code> does not.</li>
+      <li id="t3-s2"><input type="checkbox"> Run
+        <code>npx vitest --run --project pipeline pipeline/test/usgs-elevation.test.ts</code>.
+        Expected: FAIL.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement. It is a fixed version, so a plain
+        <code>fetch</code> leaves it alone, as it does the archived GTFS feeds.
+        <code>restoreRaw</code> and <code>upload</code> already handle every file of the main lock,
+        so it is archived and restored with no change there.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the test. Expected: PASS. Then run
+        <code>npm run pipeline -- fetch --only usgs-3dep-13</code> and check that
+        <code>git diff --stat</code> shows only <code>sources.lock.json</code>, that the only entry
+        added is this one, and that its <code>bytes</code> is 222936410.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit:
+        <code>feat(pipeline): lock the USGS 1/3 arc-second elevation</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Ground under decks</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lidar-raster/sfh_ground/__init__.py</code>,
+        <code>points.py</code>, <code>refill.py</code></li>
+      <li>Test: <code>pipeline/lidar-raster/tests/test_ground_refill.py</code>,
+        <code>test_ground_points.py</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>sfh_lidar.ept.Ept(url, cache)</code> with <code>nodes_for(bbox)</code> and
+        <code>node_path(key)</code>; <code>sfh_lidar.rasterize.LasSource</code>,
+        <code>TO_7131</code>, <code>_bbox_3857</code>. Imported, never edited.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="python"># points.py. Cells are 1 m, EPSG:7131, row 0 = south. A tile is 500 m, (tx, ty) as in sfhl/1.
+def deck_tiles(source, bbox_7131, depth, jobs) -> list[tuple[int, int]]
+    """Tiles with a class 17 point in the nodes down to `depth`."""
+def surveyed(source, grid, depth, jobs) -> np.ndarray
+    """Per z15 sample, whether a class 2 point of those nodes falls in its pixel."""
+def tile_cells(source, tx, ty) -> tuple[np.ndarray, np.ndarray]
+    """(ground, deck), 500 x 500 float: lowest class 2 and highest class 17 z; NaN where none."""
+
+# refill.py
+def refill(ground, deck, filled, abutment_m, shadow_m, rim_cells) -> tuple[np.ndarray, list[dict]]
+    """`filled` is the tiles' own ground (NaN only over water). Returns it with the cells under decks filled
+    again, and one record a deck: cell (x, y) of its centre, cells filled, largest change,
+    `rule` 'grade' or 'as-measured'."""</code></pre>
+    <p>The rule, for each 8-connected group of deck cells and unmeasured cells within
+      <code>shadow_m</code> of one:</p>
+    <ol>
+      <li>Rim: measured cells within <code>rim_cells</code> of the group. The rim cells higher than
+        the nearest deck cell less <code>abutment_m</code> are abutment and are left out.</li>
+      <li>With at least 3 rim cells left, fill the group's unmeasured cells by linear interpolation
+        over them (<code>scipy.interpolate.griddata</code>, nearest outside their hull). With fewer,
+        the deck lies on the ground: keep <code>filled</code>, rule
+        <code>as-measured</code>.</li>
+      <li>A cell with its own ground point is never changed.</li>
+    </ol>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing refill tests on 60 by 60 arrays.
+        <pre><code data-lang="python">def test_street_under_a_deck_runs_at_a_straight_grade():
+  # a street falling 1 in 20 eastward, a deck 10 m wide across it at z 30, embankments at z 29
+  # on both sides of the street, no ground points under the deck or 2 m beside it
+  out, decks = refill(ground, deck, filled, 2.0, 4, 2)
+  assert np.abs(out[STREET] - grade[STREET]).max() &lt;= 0.1
+  assert [d['rule'] for d in decks] == ['grade']
+
+def test_a_measured_cell_is_never_changed():
+  assert np.array_equal(out[np.isfinite(ground)], filled[np.isfinite(ground)])
+
+def test_a_deck_lying_on_the_ground_digs_no_pit():
+  # deck 0.3 m above the ground all round
+  assert np.array_equal(out, filled) and decks[0]['rule'] == 'as-measured'
+
+def test_unmeasured_ground_away_from_a_deck_is_left_alone():
+  # a building-sized gap 20 m from the deck
+  assert np.array_equal(out[GAP], filled[GAP])
+
+def test_a_deck_across_a_tile_seam_is_one_deck():
+  # same scene, cut in two and joined: one record</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Write the failing points tests on synthetic LAS files,
+        using <code>write_las</code> of <code>tests/test_rasterize.py</code>: a tile with class 17
+        points is listed and one without is not; <code>tile_cells</code> returns the lowest class 2
+        and highest class 17 z in a cell; noise classes 7 and 18 count as neither.</li>
+      <li id="t4-s3"><input type="checkbox"> Run
+        <code>npx vitest --run --project pipeline pipeline/test/lidar-python.test.ts</code>, which
+        runs the whole pytest folder. Expected: FAIL, <code>No module named
+        'sfh_ground'</code>.</li>
+      <li id="t4-s4"><input type="checkbox"> Implement. Read nodes in worker processes, as
+        <code>rasterize.main</code> does, and combine by minimum, maximum and "any", so the result
+        does not depend on their order. A node that cannot be fetched raises. The caller joins the
+        deck tiles, and the tiles touching them, into one window before <code>refill</code>, so
+        seams do not matter.</li>
+      <li id="t4-s5"><input type="checkbox"> Run again. Expected: PASS.</li>
+      <li id="t4-s6"><input type="checkbox"> Commit:
+        <code>feat(pipeline): fill the ground under decks at a straight grade</code>.</li>
+    </ol>
+    <aside data-kind="note"><strong>What class 17 misses</strong> By length, about 18% of street, 32%
+      of foot and cycle and 40% of rail bridges have no deck points. The ground under those keeps
+      today's fill. <code>refill</code> takes the deck cells as an argument, so step 3 can add its
+      bridge lines to them and run <code>ground</code> again.</aside>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The whole surface</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lidar-raster/sfh_ground/surface.py</code>,
+        <code>compose.py</code>; <code>pipeline/lib/ground/masks.ts</code></li>
+      <li>Test: <code>pipeline/lidar-raster/tests/test_ground_surface.py</code>,
+        <code>pipeline/test/ground-masks.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 4's functions; <code>landFeaturesFromTile(tile, z, x, y)</code>
+        (<code>pipeline/sources/land.ts:43</code>), the features the build's land mask is made
+        from.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// pipeline/lib/ground/masks.ts
+export interface MaskTile { x: number; y: number;   // z15; polygons in lng/lat, outer ring first
+  land: number[][][][]; piers: number[][][][]; lakes: number[][][][] }
+/** Lakes: basemap `water` polygons of kind `water` or `basin`. Pools, fountains, reefs and docks are not. */
+export function maskTiles(basemapPmtiles: string, tiles: { x: number; y: number }[]): Promise&lt;MaskTile[]&gt;;</code></pre>
+    <pre><code data-lang="python"># surface.py. A grid is (x0, y0, width, height) in z15 pixels, arrays row 0 = north.
+def read_sfhl_ground(path) -> tuple[int, int, np.ndarray]      # tx, ty, metres, NaN for nodata
+def sample_city(tiles, grid) -> np.ndarray                     # mean of 4 x 4 bilinear reads a sample
+def sample_usgs(tif_path, grid) -> np.ndarray                  # bilinear, metres
+def draw_mask(mask_tiles, key, grid) -> np.ndarray             # bool, each tile's polygons in its own 256 x 256
+def coverage(surveyed, gap_m) -> np.ndarray                    # close gaps, fill enclosed holes
+def blend(city, usgs, covered, blend_m) -> np.ndarray
+def flatten_water(z, land, piers, lakes, sea_m, rim_share) -> np.ndarray
+
+# compose.py:  python -m sfh_ground.compose --request request.json [--las file ...]
+# request.json: grid, tiles [{tx, ty, path}], usgs, masks (path), ept {url, cache}, jobs, out, and
+# GROUND's numbers. Writes out/grid.i16 (decimetres, little endian), out/refills.json,
+# out/stats.json, each to a temporary name first.</code></pre>
+    <p>Order in <code>compose</code>: fill under decks on the 1 m cells, sample the city, sample
+      USGS, blend, then <code>flatten_water</code>: lakes first, then piers, then everything that is
+      not land to <code>sea_m</code>.</p>
+    <ul>
+      <li><code>blend</code>: inside <code>covered</code> the city's value, untouched. Outside, USGS
+        plus the offset at the nearest covered land sample (city less USGS, averaged over 5 by 5
+        samples) times 1 &#8722; distance / <code>blend_m</code>, never below 0.</li>
+      <li>Lakes and piers are 8-connected groups of the drawn mask, so one cut by a tile edge is
+        still one. A pier's level is the median of its covered samples, or of all when none is
+        covered.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing Python tests.
+        <pre><code data-lang="python">def test_reads_the_ground_of_a_sfhl_tile():
+  # the mini's committed tile 101_50: 20.0 m in the cell holding (50692, 25125), under b01
+def test_invented_ground_past_the_survey_is_not_used():
+  # city tiles say 40 m everywhere, points cover the west half, USGS says 10 m:
+  # west of the edge 40 exactly; at 50 m past it 25 +- 2; at 100 m and beyond 10
+def test_a_building_sized_gap_in_the_points_stays_city_ground():
+def test_a_lake_is_flat_at_its_shore():
+  # banks rising 45 degrees from 5.7: every lake sample 5.7 +- 0.3, one value, across a tile edge
+def test_a_creek_touching_the_sea_is_at_sea_level():        # 1.0
+def test_a_pier_is_flat_at_its_measured_surface():          # points at 3.8 under half of it: 3.8
+def test_sea_is_one_metre_wherever_there_is_no_land():      # USGS -5.9 there: 1.0
+def test_no_sample_is_missing():                            # NaN in both inputs raises, naming a place
+def test_the_same_request_gives_the_same_bytes():           # jobs 1 and 4</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Write the failing mask test on the mini's committed
+        basemap: tiles (5240, 12667) and (5241, 12667) each have land; every ring lies inside its
+        tile's bounds within the tile buffer; a hand-made tile with water kinds
+        <code>ocean</code>, <code>water</code>, <code>basin</code>, <code>swimming_pool</code> and
+        <code>dock</code> gives two lakes.</li>
+      <li id="t5-s3"><input type="checkbox"> Run both (<code>lidar-python.test.ts</code> and
+        <code>ground-masks.test.ts</code>). Expected: FAIL.</li>
+      <li id="t5-s4"><input type="checkbox"> Implement. Read the TIFF with Pillow
+        (<code>Image.MAX_IMAGE_PIXELS = None</code>; it reads this file's compression correctly) and
+        crop before converting. The sfhl/1 layout is at the top of
+        <code>pipeline/lib/lidar/tile.ts</code>. Move points with pyproj, EPSG:3857 to EPSG:7131 and
+        to EPSG:4269.</li>
+      <li id="t5-s5"><input type="checkbox"> Run again. Expected: PASS.</li>
+      <li id="t5-s6"><input type="checkbox"> Commit:
+        <code>feat(pipeline): compose the ground surface</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The <code>ground</code> command and its artifact</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/ground-config.ts</code>,
+        <code>pipeline/lib/ground/artifact.ts</code>, <code>pipeline/steps/ground.ts</code>,
+        <code>pipeline/steps/ground-reuse.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts</code> (<code>steps</code>, beside <code>boxes</code>),
+        <code>pipeline/lib/version.ts</code>, <code>pipeline/lib/boxes-index.ts:15-20</code>,
+        <code>pipeline/lib/cache-root.ts:23-50</code>,
+        <code>pipeline/steps/build.ts:236-262</code></li>
+      <li>Test: <code>pipeline/test/ground-command.test.ts</code>,
+        <code>ground-artifact.test.ts</code>, <code>version.test.ts</code>,
+        <code>version-paths.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>encodeGround</code>; <code>maskTiles</code>;
+        <code>sfh_ground.compose</code> through <code>uvRun</code>
+        (<code>pipeline/lib/lidar/python.ts:20</code>); <code>lidarTilesOf</code>,
+        <code>readLidarLock</code>; <code>storeDerivedFile</code>; <code>reusableEntry</code>,
+        <code>boxesKey</code>, <code>writeArtifactIndex</code>. <code>steps/solids.ts</code> and
+        <code>solids-reuse.ts</code> are the pattern.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// pipeline/ground-config.ts
+export const GROUND = {
+  grid: { x0: 5231 * 256, y0: 12658 * 256, width: 4608, height: 4608 },
+  abutmentM: 2, shadowM: 4, rimCells: 2, scanDepth: 7,
+  surveyGapM: 60, blendM: 100, seaM: 1, lakeRimShare: 0.1
+} as const;
+
+// pipeline/lib/ground/artifact.ts
+export const GROUND_ID = 'ground-surface';
+export const GROUND_FILES = { ground: 'ground-surface/ground.bin',
+  refills: 'ground-surface/refills.json', inputs: 'ground-surface/inputs.json' } as const;
+export const GROUND_GATED = ['protomaps-basemap', 'usgs-3dep-13'] as const;
+export interface GroundInputs { code: string; config: string; sources: Record&lt;string, string&gt; }
+export function groundInputsOf(lock: Lock, lidarLock: Lock | null, code: string): GroundInputs;
+export function groundUpstreamVersion(i: GroundInputs): string;
+export function groundLockProblem(lock: Lock): string | null;
+export function groundStaleWarnings(lock: Lock, lidarLock: Lock | null, code: string): string[];
+export function groundFileOf(lock: Lock, rawDir: string, byName: boolean): string | null;
+
+// pipeline/lib/version.ts
+export const GROUND_CODE_PATHS: string[];   // the new files, ground-codec.ts, sources/land.ts, the lidar-raster project
+export function groundCodeHash(repoRoot: string): Promise&lt;string&gt;;
+
+// pipeline/steps/ground.ts, ground-reuse.ts
+export interface GroundCommandOpts { lockPath: string; lidarLockPath: string; rawDir: string;
+  byName: boolean; eptDir: string; jobs: number; now: string; run?: typeof uvRun }
+export function groundCommand(o: GroundCommandOpts): Promise&lt;number&gt;;
+export function groundReusing(o: GroundCommandOpts & { indexDir: string; force: boolean }): Promise&lt;number&gt;;
+export function groundFixtureCommand(o: { lockPath: string; rawDir: string; gridFile: string }): Promise&lt;number&gt;;</code></pre>
+    <p>The entry's license is <code>ODbL-1.0</code> (its shores and piers are OpenStreetMap's), its
+      label "Ground surface (USGS 3DEP LiDAR 2023, USGS 1/3 arc-second and OpenStreetMap)". A source
+      absent from the lock is recorded as <code>none</code>. The gate stops <code>build</code> when
+      a gated source changed; the LiDAR lock, code and config only warn, as for the
+      boxes.</p>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests, with <code>run</code> replaced
+        by a fake that writes a 256 by 256 <code>grid.i16</code>.
+        <pre><code data-lang="ts">it('locks the grid, the refills and the inputs', …)
+  // exit 0; the entry has the three files; inflating ground.bin and decodeGround gives the fake grid
+it('locks nothing when the Python run fails', …)      // exit 1, lock file bytes unchanged, no index record
+it('locks nothing when the grid has the wrong size', …) // exit 1, names both sizes
+it('exits 2 naming the source when one is not locked', …) // usgs-3dep-13, protomaps-basemap, usgs-lidar-sf
+it('reuses an earlier run with the same inputs, and --force runs again', …)
+it('gates on the basemap and the USGS file, warns on the rest', …)
+  // groundLockProblem is a string for a changed basemap; null for a changed LiDAR lock,
+  // which groundStaleWarnings names; both are empty without the artifact</code></pre>
+        In <code>version.test.ts</code>, walk the step's imports as the roofs case does.</li>
+      <li id="t6-s2"><input type="checkbox"> Run the four files. Expected: FAIL.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement. CLI:
+        <code>ground [--force] [--fixture] [--jobs &lt;n&gt;]</code>, default 12 jobs. The key lock
+        and index work as for solids, with <code>SharedCache.groundIndex</code> at
+        <code>ground-index/</code>. The work dir is a temporary one, removed at the end: the slow
+        part is the node cache, which already keeps what it fetched. Add the gate and the warnings
+        to <code>build</code> beside the solids' ones.</li>
+      <li id="t6-s4"><input type="checkbox"> Run again. Expected: PASS. Then
+        <code>npm run pipeline -- boxes</code>, <code>roofs</code> and <code>solids</code> must each
+        report a reused run, which shows no other artifact went stale.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit:
+        <code>feat(pipeline): ground command and its locked artifact</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Slopes in the small test dataset</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/test/fixtures/mini/make-fixture.ts:1117-1202</code>; generated: the
+        mini's LiDAR tile, locks, artifacts and golden files,
+        <code>e2e/fixtures/data/fixture-0/</code></li>
+      <li>Create: <code>pipeline/test/fixtures/mini/mini-ground.ts</code>,
+        <code>pipeline/test/fixtures/mini/ground.bin</code> (generated)</li>
+      <li>Test: <code>pipeline/test/ground-fixture.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>groundFixtureCommand</code>, <code>encodeGround</code>.</li>
+      <li>Produces: <code>miniGround(x: number, y: number): number</code>, metres at local metres
+        from the mini's origin. The LiDAR tile and the mini's grid (z15 tiles x 5240 to 5242, y
+        12666 to 12668) are both drawn from it.</li>
+    </ul>
+    <p><code>miniGround</code> is 20 m plus three parts, linear between the points given and level
+      outside them:</p>
+    <ul>
+      <li>eastward: 0 to x 41; +2 at 46; +2 to 60; +6 at 94; +6 to 106; +9 at 121; +9 to 130; +10 at
+        140 (today's ramp under <code>b14</code>); +10 to 300; down to 3 m in all at the shore;</li>
+      <li>northward: &#8722;4 up to y &#8722;31; 0 at 3; 0 to 27; +3 at 42; +3 to 110;</li>
+      <li>a hill, 60 m high and 200 m across, centred at (&#8722;300, 300), under no building.</li>
+    </ul>
+    <p>Past the shore it is 1 m. The lot row at x 0 to 41, y 5 to 25 stays at 20 m, so tests that
+      name 20 keep their value.</p>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing test.
+        <pre><code data-lang="ts">it('gives each building the ground the grid has under it', async () => {
+  // every bx_roofs row with a ground_m, against groundUnder(grid, its footprint)
+  for (const b of rows) expect(Math.abs(b.ground_m - groundUnder(grid, b.rings).medianM)).toBeLessThanOrEqual(0.3);
+  expect(new Set(rows.map((b) => Math.round(b.ground_m))).size).toBeGreaterThanOrEqual(4);
+});
+it('has a hill and a shore', () => {
+  expect(Math.max(...grid.dm)).toBeGreaterThan(700);
+  expect(grid.dm[grid.dm.length - 1]).toBe(10);
+});</code></pre></li>
+      <li id="t7-s2"><input type="checkbox"> Run it. Expected: FAIL, no
+        <code>ground-surface</code> entry.</li>
+      <li id="t7-s3"><input type="checkbox"> Write <code>mini-ground.ts</code>, use it in
+        <code>make-fixture.ts</code>, add <code>ground-surface</code> to its list of dropped
+        artifacts, then regenerate in this order:
+        <pre><code data-lang="bash">npx tsx pipeline/test/fixtures/mini/make-fixture.ts
+npm run pipeline -- boxes --fixture
+npm run pipeline -- roofs --fixture
+npm run pipeline -- solids --fixture
+npm run pipeline -- ground --fixture
+npm run pipeline -- fixture --update-golden</code></pre></li>
+      <li id="t7-s4"><input type="checkbox"> Read the golden diff. Only ground values, hashes and
+        the new lock and source entries may differ. A changed box height, roof, solid or triangle
+        count means a ramp crosses a building: move the ramp, not the expectation.</li>
+      <li id="t7-s5"><input type="checkbox"> Run
+        <code>npx vitest --run --project pipeline</code> on
+        <code>ground-fixture</code>, <code>golden</code>, <code>tiles</code>,
+        <code>boxes-command</code>, <code>roof-candidates</code>, <code>roofs-fixture</code>,
+        <code>solids-command</code> and <code>mesh-tiles</code>. Expected: PASS. Correct only
+        expectations that name a building's ground.</li>
+      <li id="t7-s6"><input type="checkbox"> Commit:
+        <code>test(pipeline): real slopes in the mini dataset</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The two files in the build, and V44</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/ground/terrain.ts</code>,
+        <code>pipeline/steps/ground-files.ts</code></li>
+      <li>Modify: <code>pipeline/lib/pmtiles-write.ts</code>,
+        <code>pipeline/steps/build.ts:505-595</code>, <code>pipeline/steps/check.ts</code> (after
+        <code>checkV43</code>), <code>pipeline/steps/fixture.ts:38-47,184</code>,
+        <code>pipeline/ground-config.ts</code>, <code>package.json</code></li>
+      <li>Test: <code>pipeline/test/terrain.test.ts</code>, <code>pmtiles-write.test.ts</code>,
+        <code>invariants.test.ts</code>, <code>golden.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>groundFileOf</code>, <code>decodeGround</code>, <code>groundAt</code>,
+        <code>groundUnder</code>, <code>buildManifest({ ground })</code>.</li>
+      <li>Produces:</li>
+    </ul>
+    <pre><code data-lang="ts">// pipeline/lib/pmtiles-write.ts: PmtilesOptions gains two; without them the bytes are as today
+tileType?: TileType; tileCompression?: Compression;   // default Unknown, Gzip
+
+// pipeline/lib/ground/terrain.ts
+/** The next zoom out: 2 x 2 means, grown to whole 256 px tiles by holding the edge. */
+export function halveGrid(g: GroundGrid): GroundGrid;
+/** Terrarium: v = metres + 32768; red v / 256, green v mod 256, blue the fraction x 256. */
+export function terrariumRgb(dm: Int16Array): Uint8Array;
+export function writeTerrain(g: GroundGrid, file: string): Promise&lt;{ tiles: number; bytes: number }&gt;;
+export function readTerrainTile(file: string, z: number, x: number, y: number): Promise&lt;Int16Array&gt;;
+
+// pipeline/steps/ground-files.ts
+export function writeGroundFiles(a: { db: Duck; groundFile: string | null; outDir: string;
+  boxes: boolean; live: boolean }): Promise&lt;{ written: boolean; counts: Record&lt;string, number&gt; }&gt;;
+
+// pipeline/steps/check.ts
+export function checkV44(c: Record&lt;string, number&gt;, tilesSkipped: boolean): InvariantResult;</code></pre>
+    <table id="tbl-v44">
+      <caption>V44, ground: counts and what fails</caption>
+      <thead><tr><th scope="col">Count</th><th scope="col">Fails when</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>ground.tiles</code>, <code>ground.bytes</code>,
+            <code>ground.terrain_bytes</code></th><td>Quoted. Live: tiles is not 466.</td></tr>
+        <tr><th scope="row"><code>ground.min_m</code>, <code>ground.max_m</code></th>
+          <td>Outside &#8722;15 to 420.</td></tr>
+        <tr><th scope="row"><code>ground.uncovered</code></th>
+          <td>Live: a corner of <code>BBOX</code> is off the grid.</td></tr>
+        <tr><th scope="row"><code>ground.terrain_differs</code></th>
+          <td>Any z15 sample, read back from the archive, differs from
+            <code>ground.bin</code>.</td></tr>
+        <tr><th scope="row"><code>ground.buildings.compared</code>, <code>.median_diff_m</code>,
+            <code>.over_1m</code></th>
+          <td>The median difference between a building's stored ground and
+            <code>groundUnder</code> its footprint is over 0.1 m either way. The rest is
+            quoted.</td></tr>
+        <tr><th scope="row"><code>ground.probes_off</code></th>
+          <td>Live: a probe is off.</td></tr>
+      </tbody>
+    </table>
+    <p>Probes, in <code>GROUND_PROBES</code> (lng, lat, metres, tolerance): ocean &#8722;122.52,
+      37.76, 1.0, 0; bay &#8722;122.37, 37.79, 1.0, 0; Lake Merced &#8722;122.4941, 37.7191, 5.7,
+      0.5; Twin Peaks &#8722;122.44771, 37.75163, 281, 2; Mount Davidson &#8722;122.45475, 37.73833,
+      283, 2; Pier 30-32 &#8722;122.3868, 37.7885, 3.8, 0.5. And <code>GRADE_PROBES</code>: three
+      lines along Geary under Fillmore, each read at 21 points and never more than 0.5 m from the
+      straight line between its ends:</p>
+    <pre><code data-lang="ts">[[-122.433141, 37.784272], [-122.43269, 37.784315]]
+[[-122.433152, 37.784343], [-122.432701, 37.784387]]
+[[-122.433163, 37.784415], [-122.432712, 37.784458]]</code></pre>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('encodes tenths of a metre exactly', async () => {
+  // a 256 x 256 grid holding -108, 0, 1, 10, 57, 2806, 3992 written and read back: equal
+});
+it('writes every zoom from 10 to 15 over the grid, as WebP', async () => {
+  // a 3 x 3 tile grid at 5240, 12666: header tileType Webp, tileCompression None, minZoom 10,
+  // maxZoom 15, bounds of the grid; z15 9 tiles, z14 4, z13 to z10 as the parents give
+});
+it('means four samples a zoom and holds the edge', () => { … });
+it('gives the same bytes twice', async () => { … });
+it('V44 is OK without the artifact and with tiles skipped', () => {
+  expect(checkV44({}, false)).toEqual({ id: 'V44', ok: true, detail: 'no ground artifact' });
+  expect(checkV44({ 'ground.skipped': 1 }, true)).toEqual({ id: 'V44', ok: true, detail: 'ground skipped' });
+});
+it('V44 fails on each row of its table', () => { … });   // one case a row, naming the count</code></pre>
+        In <code>pmtiles-write.test.ts</code>: an archive written without the new options is
+        byte-identical to today's.</li>
+      <li id="t8-s2"><input type="checkbox"> Run them. Expected: FAIL.</li>
+      <li id="t8-s3"><input type="checkbox"> <code>npm install -D --save-exact sharp@0.35.5</code>,
+        then implement. <code>build</code> copies <code>ground.bin</code> from the artifact byte for
+        byte and draws the tiles from it. Without the artifact, or with <code>--skip-tiles</code>,
+        neither file nor manifest key is written; without it <code>build</code> also warns
+        <code>no ground-surface artifact: … (run npm run pipeline -- ground)</code>. Counts join the
+        build's others, and <code>ground-surface</code> joins the derived license's artifact
+        list.</li>
+      <li id="t8-s4"><input type="checkbox"> Add a golden dump, <code>ground.json</code>: the grid's
+        header and extremes, and for each terrain tile its lowest and highest value and the sha256
+        of its decoded samples. Not the WebP bytes, which may differ by platform. Run
+        <code>npm run pipeline -- fixture --update-golden</code>.</li>
+      <li id="t8-s5"><input type="checkbox"> Run the four test files. Expected: PASS, and
+        <code>e2e/fixtures/data/fixture-0/</code> has both files, named in its manifest.</li>
+      <li id="t8-s6"><input type="checkbox"> Commit:
+        <code>feat(pipeline): terrain.pmtiles and ground.bin, checked by V44</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Ground values on buildings at zoom 12 and 13</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/sql/77_low_export.sql</code>,
+        <code>pipeline/steps/tiles.ts:27-112</code></li>
+      <li>Test: <code>pipeline/test/tiles.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>bx_roofs.ground_m</code>, <code>ground_min_m</code> by <code>bid</code>;
+        <code>render_export</code>'s own for buildings drawn by parts.</li>
+      <li>Produces: float properties <code>groundM</code> and <code>groundMinM</code> on z12 and z13
+        features, to 0.1 m, left out when null. z14 and up stay as they are.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests: at z12 and z13
+        <code>b01</code> has both values within 0.1 of 20; <code>b10</code>'s <code>groundM</code>
+        is within 0.1 of 26; a building with no LiDAR has neither key; each value is a multiple of
+        0.1; without the boxes artifact the tiles still equal
+        <code>fixtures/mini/tiles-no-boxes/</code>.</li>
+      <li id="t9-s2"><input type="checkbox"> Run
+        <code>npx vitest --run --project pipeline pipeline/test/tiles.test.ts</code>. Expected:
+        FAIL.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement: a left join on <code>bx_roofs</code> in the
+        first half of <code>low_export</code>, <code>round(…, 1)</code> on both halves, and the two
+        properties in the low rows. tippecanoe's field types already cover them when split
+        (<code>tiles.ts:143</code>).</li>
+      <li id="t9-s4"><input type="checkbox"> Update the golden files, run the test and
+        <code>golden.test.ts</code>. Expected: PASS.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit:
+        <code>feat(pipeline): ground values on buildings at z12 and z13</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The live surface and the docs</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>docs/dev/ground.md</code>, <code>scripts/scenario-diff.ts</code>; test:
+        <code>scripts/scenario-diff.spec.ts</code></li>
+      <li>Modify: <code>pipeline/sources.lock.json</code> (by the command),
+        <code>docs/dev/pipeline.md</code>, <code>docs/dev/building-boxes.md:133</code>,
+        <code>CLAUDE.md</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: <code>npx tsx scripts/scenario-diff.ts &lt;datasetDir&gt; --against
+        &lt;version&gt; [--from &lt;origin&gt;]</code>, default origin staging. It compares every
+        file under <code>scenarios/fzp/</code> of both manifests: bytes for JSON, inflated bytes for
+        <code>.bin</code>, each with its own dataset version replaced by the same text. One line a
+        file; exit 1 on a difference or a file only one side has, 2 when it cannot run.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write <code>scenario-diff</code>'s failing test: two
+        copies of <code>fixture-0</code>'s scenario files under different versions exit 0; one
+        changed number in <code>calibration.json</code>, or one changed byte in an inflated
+        <code>parcels.bin</code>, exits 1 and names the file. Implement it, run it, and commit:
+        <code>feat(scripts): compare scenario files with a published dataset</code>.</li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run pipeline -- ground</code> in the
+        foreground. It needs the node cache in <code>~/.cache/sfhousing/ept</code>. Expected: exit
+        0, about 129 tiles with decks, and <code>ground.bin</code> of 3 to 6 MB. Note its time and
+        memory.</li>
+      <li id="t10-s3"><input type="checkbox"> Run <code>npm run pipeline -- build</code>. Every
+        invariant passes. Compare <code>report.json</code> with the last published dataset's:
+        <code>tiles.buildings.z12_parcels</code> and <code>z13_parcels</code> may fall by at most
+        0.5%, and V11's z12 bytes must pass. If they fall further, stop and report it.</li>
+      <li id="t10-s4"><input type="checkbox"> Look at the surface. In the scratchpad, never the
+        repository, draw shaded relief from <code>ground.bin</code> of the whole area and of six
+        places: Daly City's edge, the Marin headlands, Geary at Fillmore, the 101/280 interchange,
+        Lake Merced and the Embarcadero piers. Look for steps at the survey's edge, ridges under
+        decks, tile seams and pits. In <code>refills.json</code> read the ten largest changes: each
+        should lower a ridge under a real deck. Fix and run again if not; a change to a number in
+        <code>GROUND</code> goes in the doc with its reason.</li>
+      <li id="t10-s5"><input type="checkbox"> Write <code>docs/dev/ground.md</code>: what the
+        surface is made of and in what order, the numbers and why, the deck fill and what it misses,
+        the codec's layout and how to read the file, the artifact, gate and reuse, V44, the measured
+        sizes and times, and how step 3 adds bridge lines. In <code>pipeline.md</code>: the command,
+        the source, both outputs, V44 (the text says "V36 to V43" today), the fixture's order, the
+        shared cache's <code>ground-index/</code>, and that a LiDAR, basemap or USGS change needs
+        <code>ground</code>. In <code>building-boxes.md</code>: the z12 and z13 properties. In
+        <code>CLAUDE.md</code>: the doc's line and the commands' rows
+        (<code>docs-index.spec.ts</code> fails without the link).</li>
+      <li id="t10-s6"><input type="checkbox"> Run <code>npm run lint</code>,
+        <code>npm run check</code> and
+        <code>npx vitest --run docs-index</code>. Expected: PASS. Commit the lock and the docs:
+        <code>feat(pipeline): lock the live ground surface</code>,
+        <code>docs(pipeline): the ground surface</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Publish and sign off</h2>
+    <p>Follow <code>docs/dev/pipeline.md</code>, "Finishing a branch that changes the dataset". No
+      new code. If any step fails, fix it in its own commit and start again from the build.</p>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Note the version <code>main</code> publishes: run
+        <code>npm run pipeline -- version</code> on <code>origin/main</code>'s tree, or read it from
+        staging. Then <code>git merge origin/main</code>.</li>
+      <li id="t11-s2"><input type="checkbox"> <code>npm run pipeline -- build</code>. Every
+        invariant passes, with no ground or stale warning.</li>
+      <li id="t11-s3"><input type="checkbox"> Prove the simulation is untouched:
+        <code>npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;main's
+        version&gt;</code>. Expected: every file <code>same</code>, exit 0. A difference stops the
+        upload.</li>
+      <li id="t11-s4"><input type="checkbox"> In this order, each exit 0:
+        <code>npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt;</code>,
+        <code>npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;</code>,
+        <code>npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;</code>.</li>
+      <li id="t11-s5"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>. It
+        also archives the USGS file (223 MB) and the artifact. Then
+        <code>npm run pipeline -- verify &lt;v&gt; --origin
+        https://sfhousing-staging.mindlace.net</code>. Expected: both files listed and
+        served.</li>
+      <li id="t11-s6"><input type="checkbox"> Prove the archive: with <code>SFH_CACHE_DIR</code> set
+        to an empty scratch directory, <code>npm run pipeline -- fetch --restore</code> brings back
+        <code>usgs-3dep-13</code> and <code>ground-surface</code> with matching hashes.</li>
+      <li id="t11-s7"><input type="checkbox"> <code>npm run signoff</code>. If it merges a newer
+        <code>main</code> and the dataset step fails, go back to the build. Then open the pull
+        request, squash-merge and remove the worktree. Production waits for all three
+        steps.</li>
+    </ol>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>Bridges with no deck points</strong> Bumps may stay in the
+      ground under about a third of footbridges and some street and rail bridges until step 3 knows
+      where they are. Recommendation: accept that here, and let step 3 pass its bridge lines to the
+      same fill.</aside>
+  </section>
+</article>

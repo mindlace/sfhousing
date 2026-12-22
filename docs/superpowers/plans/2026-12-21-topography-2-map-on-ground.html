@@ -1,0 +1,752 @@
+<article>
+  <header>
+    <h1>The map on the ground: implementation plan</h1>
+    <p>Step 2 of the topography design: terrain and shading, every building and overlay standing on it, picking and camera that agree with it. Bridge decks are step 3.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task (never superpowers:executing-plans, by the owner's standing rule). Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>On a dataset with ground files the map draws San Francisco's real hills, and buildings, simulated homes, overlays, lids, picking and painting all agree with them. On a dataset without them the map is the flat one of today.</dd>
+      <dt>Architecture</dt>
+      <dd>MapLibre draws terrain and hillshade from <code>terrain.pmtiles</code> and drapes its own streets, parks, water and fills. The mesh worker loads <code>ground.bin</code>, writes each building's base into its vertices' spare bytes, and hands the page a copy; the page places deck anchors and lines from the same grid. Anything lying on the ground keeps its true height and is drawn slightly nearer the eye in depth, so the coarser drawn ground never hides it. A pick starts from the ground's depth at the pixel.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, Svelte 5, MapLibre GL 6.22.0, deck.gl 9.4 through <code>@deck.gl/maplibre</code>, WebGL2 custom layer, earcut 2.2.4 (already a dependency), Vitest, Playwright. No new dependency.</dd>
+      <dt>Spec</dt>
+      <dd><a href="../specs/2026-12-21-topography-design.html">docs/superpowers/specs/2026-12-21-topography-design.html</a>, sections "The map on the ground" and "How we know it works". Read it first. Read <code>docs/dev/mesh-lots.md</code> before Tasks 3 to 9 and <code>docs/dev/map-interfaces.md</code> before Tasks 6, 8, 10 and 11.</dd>
+      <dt>From step 1, already merged</dt>
+      <dd><code>src/lib/data/ground-codec.ts</code>: <code>GroundGrid { x0, y0, width, height, dm: Int16Array }</code> (centres of z15 256 px pixels, decimetres), <code>decodeGround(bytes)</code>, <code>groundAt(g, lng, lat)</code>, <code>groundUnder(g, rings): { medianM, minM }</code>. Manifest <code>terrain?</code> and <code>ground?</code>. The file at <code>ground</code> is the codec's bytes, raw-deflated: read it with <code>decodeGround(await inflateRawBody(body))</code> (<code>src/lib/data/column-file.ts</code>). <code>groundM</code> and <code>groundMinM</code> are on <code>buildings.pmtiles</code> features at z12 to z15 and on mesh tile pieces. In the full dataset no piece lacks them; in the fixture, buildings with no LiDAR do. The fixture dataset has real slopes.</dd>
+    </dl>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Walls run down to 10 m below the lowest ground under the building, so no slope or zoom shows a gap.</li>
+      <li>Height-limit lids are a sheet parallel to the ground, at the limit above it, within 1 m everywhere.</li>
+      <li>What is skipped as off-screen allows for ground up to 290 m. Fog and draw distance are measured from the ground at the centre of the view.</li>
+      <li>Heights in the interface do not change. Clipping, the rise and the pulse work on height above the base, and the base is added last.</li>
+      <li>Lines on the ground are never hidden by the ground they lie on, and are still hidden by buildings. Halos and the history page's marks and tags draw over buildings and hills. Labels keep MapLibre's behaviour.</li>
+      <li>A lot can be picked only where it is in front of the ground at that pixel.</li>
+      <li>Zoom may drift when dragging over a hill (15.00 to 15.14 up Twin Peaks). Nothing that switches on by zoom may flicker during a drag.</li>
+      <li>The hills are drawn at true height (exaggeration 1). Hillshade is subtle, always on, with no layer switch, and its light turns with the view as the buildings' light does.</li>
+      <li>No feature flag. A manifest without <code>terrain</code> and <code>ground</code> is the only off state, and must draw today's map.</li>
+      <li>A per-lot change writes one texel. It never rebuilds a tile.</li>
+      <li>No simulation output changes. Do not edit <code>src/lib/data/**</code>, <code>src/lib/generator/**</code>, <code>src/lib/timelapse/**</code>, <code>src/lib/solids/**</code> or <code>pipeline/**</code>: they are hashed into the dataset version (<code>chreode.config.ts</code>), and this step ships no new dataset. <code>npm run pipeline -- version</code> must print the same version as <code>origin/main</code> at the end.</li>
+      <li>Leave room for step 3: it adds one opaque batch of decks between the models and the simulated solids in <code>MeshLotsLayer.render</code>. Keep that order, and keep the depth and ground helpers of Task 1 free of buildings.</li>
+      <li>Descriptive names, never Greek letters. 2-space indent, single quotes, no trailing commas, 100 columns.</li>
+      <li>Conventional Commits. No Claude or AI attribution in code, docs, commits or the PR. Multi-line messages with several <code>-m</code> flags or <code>-F &lt;file&gt;</code>, never a heredoc. Stage by explicit path.</li>
+      <li>Everything runs in the foreground. Port 4173 is shared: check <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>, wait while it is taken, never kill what holds it.</li>
+      <li>Run only the spec files a step names. No full suite before signoff. Signoff also fails on server stderr, on sleeps and raised timeouts, and on retried flakes. Every test calls <code>expect</code>. A test written here with <code>…</code> for its body asserts exactly what its name and its comment say, with the numbers given.</li>
+      <li>Vitest: <code>npx vitest --run --project server &lt;file&gt;</code>, or <code>--project client</code> for <code>*.svelte.spec.ts</code> (the GPU specs are <code>*.gpu.svelte.spec.ts</code>). In this plan "Run it" means that, on the files the task lists.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong>The ground file or the terrain archive fails, or comes late.</strong> The whole map goes flat with one console warning and stays usable. It never leaves buildings floating over flat ground or sunk in hills. Pinned in Tasks 2 and 5.</li>
+      <li><strong>A stroke or press in the sky.</strong> At steep pitch the top rows hold no ground. A stroke there paints nothing, and one that crosses the skyline paints only its part on the ground. Pinned in Tasks 9 and 10.</li>
+      <li><strong>One project, many buildings on a steep site.</strong> Each stands at its own height, and a tower stands on its podium's base, not its own. Pinned in Task 5.</li>
+      <li><strong>Resting exactly at a switch zoom.</strong> Dragging back and forth over a hill at zoom 15.0 never blinks the stage bars or the history looks. Pinned in Task 4.</li>
+      <li><strong>A lost graphics context or a map remount.</strong> The buildings come back at their height, not flat. Pinned in Task 3.</li>
+    </ol>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec left open</h2>
+    <ul>
+      <li><strong>The lift in the vertex (builder's call).</strong> Tile vertices have 24 spare bits (bytes 8 to 10, <code>src/lib/map/mesh/build.ts</code>). They hold two 12-bit heights in decimetres from -60 m: where the vertex stands (the building's base, or for a foot vertex the lowest ground less 10 m) and the true ground at the vertex, which a cleared lot is drawn on. Range -60 to 349.5 m, so nothing is capped. Simulated vertices have 32 (bytes 16 to 19, <code>sim-build.ts</code>): base as int16 and sink below it as uint16, because the floor cut needs height above the base at the foot too.</li>
+      <li><strong>Keeping flat things out of the ground (builder's call).</strong> Not a height offset, which would float them. For a perspective matrix, drawing as if a share <code>s</code> nearer is adding one constant to clip z, so it costs one uniform. The share is the drawn ground's known error at this zoom over the distance to the view's centre. Side effect: such a line can show through the lowest few metres of a building in front of it.</li>
+      <li><strong>Which lines become MapLibre layers (builder's call): none.</strong> Streets and fills are draped already. The ring, outlines, tape and contours stay on deck, because they change every frame or carry days, and a change to a draped layer redraws its tiles.</li>
+      <li><strong>How picking learns the ground (builder's call).</strong> The one-pixel pick pass clears its depth to the ground's depth at that pixel instead of 1. No shader changes.</li>
+      <li><strong>The unfound 4% of points.</strong> MapLibre cuts its far plane at a horizon 0.85 × tan(90° - pitch) camera distances above the centre. At pitch 70 and 800 px that is y = 28.8, so the test's rows y = 10 and 26, 2 of 50, had no ground: exactly 4%. Nothing is drawn there, and <code>unproject</code> falls back to a level plane. Those rows are sky, so they get no ground point. Found by arithmetic; Task 9 confirms it on the map.</li>
+      <li><strong>Lids drape on the page (builder's call),</strong> not in the timeline worker, which would need a third copy of the grid.</li>
+      <li><strong>Flat footprints (builder's call).</strong> A part <code>FOOTPRINT_M</code> (1 m) tall or less, which <code>/history</code> uses for a lot whose building has no known shape, is a lot outline and not a building. It follows the ground.</li>
+      <li><strong>Models get walls' depth too (builder's call).</strong> Their bottom vertices run down as walls do, or a model on a slope would float on its downhill side.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New files, and the existing ones each task changes</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Holds</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>src/lib/map/ground/map-ground.ts</code></td><td>The page's ground: files, state, grid, per-frame view values</td><td>1</td></tr>
+        <tr><td><code>src/lib/map/ground/drape.ts</code></td><td>Paths and sheets laid on the grid</td><td>1</td></tr>
+        <tr><td><code>src/lib/map/ground/stand.ts</code></td><td>The base and foot of buildings, looks and models</td><td>1</td></tr>
+        <tr><td><code>src/lib/map/ground/depth.ts</code></td><td>The drawn ground's error and the depth nudge</td><td>1</td></tr>
+        <tr><td><code>src/lib/map/test/hill-grid.ts</code></td><td>Made-up grids for tests</td><td>1</td></tr>
+        <tr><td><code>src/lib/map/style.ts</code>, <code>palette.ts</code>, <code>SimMap.svelte</code></td><td>Terrain, hillshade, going flat</td><td>2</td></tr>
+        <tr><td><code>src/lib/map/mesh/ground-bits.ts</code></td><td>The 24 bits: write, read, GLSL</td><td>3</td></tr>
+        <tr><td><code>src/lib/map/mesh/{build,mesh-tile,worker-core,types,shaders,layer}.ts</code></td><td>Tiles on the ground</td><td>3</td></tr>
+        <tr><td><code>src/lib/map/ground/steady-zoom.ts</code>; <code>mesh/{tiles,sim-frame,layer}.ts</code></td><td>Camera, fog, culling, zoom switches</td><td>4</td></tr>
+        <tr><td><code>src/lib/map/mesh/{sim-build,sim-buildings,sim-shaders}.ts</code></td><td>Simulated, painted and previewed buildings</td><td>5</td></tr>
+        <tr><td><code>src/lib/map/timelapse/{ground-hug-extension,lot-looks,lot-looks-layer,window-extension}.ts</code></td><td>The history looks</td><td>6</td></tr>
+        <tr><td><code>src/lib/map/mesh/{models,lot-control}.ts</code></td><td>Models</td><td>7</td></tr>
+        <tr><td><code>src/lib/map/timelapse/{bars,halos,stage-bar-layer,halo-layer}.ts</code>, <code>timeline-controller.ts</code></td><td>Bars and halos</td><td>8</td></tr>
+        <tr><td><code>src/lib/map/ground/pixel.ts</code></td><td>The ground under a pixel</td><td>9</td></tr>
+        <tr><td><code>src/lib/brush/*</code>, <code>src/lib/paint/outline-layers.ts</code></td><td>Painting on the ground</td><td>10</td></tr>
+        <tr><td><code>src/lib/map/height/{drape-lids,limits-layer,wall-layer}.ts</code></td><td>Lids and contours</td><td>11</td></tr>
+        <tr><td><code>scripts/history-page/{tiles,shapes}.ts</code>, <code>src/lib/history/{file,feed}.ts</code></td><td>The stored ground of copied buildings</td><td>12</td></tr>
+        <tr><td><code>e2e/bench/ground-check.bench.ts</code>, <code>src/lib/map/debug.ts</code></td><td>The spec's checks, run on the full dataset</td><td>13</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The ground in the browser</h2>
+    <p>Pure code with no map. Everything later uses these names.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/ground/{map-ground,drape,stand,depth}.ts</code>, <code>src/lib/map/test/hill-grid.ts</code></li>
+      <li>Test: <code>src/lib/map/ground/{map-ground,drape,stand,depth}.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>GroundGrid</code>, <code>groundAt</code>, <code>groundUnder</code>, <code>Manifest</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// map-ground.ts
+export interface GroundFiles { terrain: string; ground: string }
+/** Both files or null: one without the other is a flat map. */
+export function groundFiles(m: Manifest): GroundFiles | null;
+/** Written once a frame by the mesh layer's prerender, read by every layer that draws after it. */
+export interface GroundView { nearerShare: number; gateShift: number }
+export interface MapGround {
+  readonly state: 'flat' | 'loading' | 'ready';
+  readonly grid: GroundGrid | null; // non-null only when 'ready'
+  readonly view: GroundView;
+  subscribe(fn: () =&gt; void): () =&gt; void; // each state change
+}
+export interface MapGroundOwner extends MapGround {
+  arrive(g: GroundGrid): void; // 'loading' → 'ready'; ignored once ready or flat
+  fail(message: string): void; // → 'flat' for good; warns once
+}
+export function createMapGround(files: GroundFiles | null): MapGroundOwner;
+
+// drape.ts
+export const DRAPE_STEP_M = 8;
+export const SHEET_EDGE_M = 32;
+/** lng/lat(/z) points resampled to at most DRAPE_STEP_M, each at ground + offsetM + its own z.
+ *  A null grid adds no points and uses ground 0. */
+export function drapePath(
+  g: GroundGrid | null, path: readonly (readonly number[])[], offsetM: number
+): [number, number, number][];
+export interface Sheet { positions: Float64Array /* lng, lat, z */; indices: Uint32Array }
+/** A polygon (outer ring first) as triangles that bend with the ground. */
+export function drapeSheet(g: GroundGrid, rings: number[][][], offsetM: number): Sheet;
+/** The points a sheet puts between two ends of an edge, the same for either direction. */
+export function splitEdge(g: GroundGrid, a: [number, number], b: [number, number]): [number, number][];
+
+// stand.ts
+export const WALL_FOOT_M = 10;
+export interface Stand { baseM: number; footM: number } // footM = lowest ground - WALL_FOOT_M
+/** Two floats a part: baseM, footM. footM NaN: the part is flat and follows the ground. */
+export function standsOf(g: GroundGrid, c: StandInput): Float32Array;
+export type StandInput = Pick&lt;PackedCell,
+  'partCount' | 'startIndices' | 'positions' | 'partTopM' | 'partSlot'&gt; &amp;
+  { partWindow?: Float32Array; partGroundM?: Float32Array };
+
+// depth.ts
+export function groundErrorM(zoom: number): number;
+export function nearerShare(zoom: number, pitchDeg: number, centreDistanceM: number): number;
+/** Added to clip z, draws a point as if `share` of its eye distance nearer; negative: farther. */
+export function depthNudge(matrix: ArrayLike&lt;number&gt;, share: number): number;</code></pre>
+      </li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t1-s1"><input type="checkbox"> Run <code>npm ci</code>, then <code>node -p "require('maplibre-gl/package.json').version"</code>. Expect <code>6.22.0</code>. The main checkout can hold an older one, and this plan relies on 6.22's behaviour. If it is older, stop and report.</li>
+      <li id="t1-s2"><input type="checkbox"> Write <code>hillGrid(heightAt: (eastM: number, northM: number) =&gt; number, opts?: { at?: [number, number]; spanM?: number }): GroundGrid</code> (default centre Russian Hill <code>[-122.4187, 37.8015]</code>, span 1,200 m) and the failing tests. <code>offset(e, n)</code> is the lng/lat that many metres from the centre and <code>square(e, n, side)</code> a closed ring round it.
+        <pre><code data-lang="ts">it('needs both files', () =&gt; {
+  expect(groundFiles({ ...manifest, terrain: '/data/v/t', ground: undefined })).toBeNull();
+});
+it('goes flat for good on a failure, warning once', () =&gt; {
+  const g = createMapGround(files); g.fail('404'); g.fail('404'); g.arrive(grid);
+  expect([g.state, g.grid, warn.mock.calls.length]).toEqual(['flat', null, 1]);
+});
+it('resamples a path and follows a crest between its ends', () =&gt; {
+  const g = hillGrid((e) =&gt; 50 - Math.abs(e) / 2);
+  const p = drapePath(g, [offset(-40, 0), offset(40, 0)], 0.25);
+  expect(p.length).toBeGreaterThanOrEqual(11);
+  expect(Math.max(...p.map((v) =&gt; v[2]))).toBeGreaterThan(49);
+});
+it('keeps every point of a 300 m sheet within 1 m of the ground', () =&gt; {
+  const g = hillGrid((e, n) =&gt; 60 + 40 * Math.sin(e / 45) * Math.cos(n / 60));
+  expect(worstGap(drapeSheet(g, [square(0, 0, 300)], 12), g, 12)).toBeLessThanOrEqual(1);
+});
+it('gives two sheets that share an edge the same points on it', () =&gt; {
+  expect(pointsOnLine(east, 0)).toEqual(pointsOnLine(west, 0));
+});
+it('stands a tower on its podium and two far buildings on their own ground', () =&gt; {
+  const g = hillGrid((e) =&gt; 100 + e / 4);
+  const s = standsOf(g, cellOf([podium(0), towerOn(0), house(200)])); // one slot, one revision
+  expect(s[2]).toBe(s[0]);
+  expect(s[4] - s[0]).toBeCloseTo(50, 0);
+  expect(s[1]).toBeLessThanOrEqual(lowestUnder(g, podium(0)) - 10);
+});
+it('leaves a flat footprint to follow the ground', () =&gt; {
+  expect(standsOf(g, cellOf([{ ...house(0), topM: 1 }]))[1]).toBeNaN();
+});
+it('uses a stored ground where the part has one', () =&gt; {
+  expect([...standsOf(g, { ...one, partGroundM: Float32Array.of(80, 75) })]).toEqual([80, 65]);
+});
+it('nudges as moving the eye would', () =&gt; {
+  // m: perspective(37°, 1.5, 20, 9000) × a pitched view; p at eye depth w, q at w * 0.98 on its ray
+  expect((clip(m, p).z + depthNudge(m, 0.02)) / clip(m, p).w)
+    .toBeCloseTo(clip(m, q).z / clip(m, q).w, 6);
+});
+it('knows the drawn ground’s error', () =&gt; {
+  expect([12.2, 13, 14, 15.5, 17].map(groundErrorM)).toEqual([9.7, 5.4, 3.7, 2.2, 2.2]);
+});</code></pre></li>
+      <li id="t1-s3"><input type="checkbox"> Run them. Expect failures on missing modules.</li>
+      <li id="t1-s4"><input type="checkbox"> Implement the four files. What the signatures leave open:
+        <ul>
+          <li><code>drapeSheet</code>: earcut, then split edges at their middle. Whether an edge splits depends only on its own two ends taken in a fixed order: it is longer than <code>SHEET_EDGE_M</code>, or the ground at 1/4, 1/2 or 3/4 is more than 0.5 m off the straight line, and never below 4 m long (the grid's spacing). That is what keeps neighbours joined. A triangle whose edges are done but whose centre is over 0.75 m off gets a vertex at its centre.</li>
+          <li><code>standsOf</code>: parts of one slot and one <code>partWindow</code> whose rings overlap or come within 0.3 m are one building. Its base is <code>groundUnder</code> its largest footprint (<code>medianM</code>), its foot the lowest <code>minM</code> of its parts less <code>WALL_FOOT_M</code>.</li>
+          <li><code>groundErrorM</code>: linear between (12.2, 9.7), (13, 5.4), (14, 3.7) and (15.5, 2.2), the errors the spec's test measured, flat outside.</li>
+          <li><code>nearerShare</code> = <code>groundErrorM(zoom) / (cos(pitch) * centreDistanceM)</code>, at most 0.2.</li>
+          <li><code>depthNudge</code>: with rows <code>r2</code>, <code>r3</code> of the matrix, <code>A = dot(r2.xyz, r3.xyz) / dot(r3.xyz, r3.xyz)</code>, <code>B = m[14] - A * m[15]</code>, result <code>B * share / (1 - share)</code>.</li>
+        </ul></li>
+      <li id="t1-s5"><input type="checkbox"> Run them. Expect pass. Commit <code>feat(map): ground grid helpers for the page and the mesh worker</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Terrain and shading</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/style.ts</code> (<code>buildStyle</code>, <code>themePaintDiff</code> at 410), <code>src/lib/map/palette.ts</code>, <code>src/lib/map/SimMap.svelte</code> (<code>start()</code>, <code>onMapError</code> at 1472), <code>src/lib/map/types.ts:238</code></li>
+      <li>Test: <code>src/lib/map/style.spec.ts</code>, <code>src/lib/map/SimMap.errors.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>groundFiles</code>, <code>createMapGround</code>.</li>
+      <li>Produces: style sources <code>terrain</code> and <code>hillshade</code>, layer <code>hillshade</code>, exported <code>TERRAIN_SOURCES = ['terrain', 'hillshade']</code>; palette tokens <code>hillshade-shadow</code>, <code>hillshade-highlight</code>, <code>hillshade-accent</code>; <code>SimMapHandle.ground: MapGround</code>; one <code>MapGroundOwner</code> per map in <code>SimMap</code>'s <code>Live</code>.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('draws terrain at true height, shaded under water and roads', () =&gt; {
+  const s = buildStyle(withGround, 'light');
+  const ids = s.layers.map((l) =&gt; l.id);
+  expect(s.terrain).toEqual({ source: 'terrain', exaggeration: 1 });
+  expect(s.sources.terrain).toMatchObject({
+    type: 'raster-dem', encoding: 'terrarium', tileSize: 256, minzoom: 10, maxzoom: 15
+  });
+  expect(ids.indexOf('hillshade')).toBe(ids.indexOf('water') - 1);
+  expect(paintOf(s, 'hillshade')).toMatchObject({
+    'hillshade-illumination-anchor': 'viewport', 'hillshade-illumination-direction': 210
+  });
+});
+it('changes nothing without both files', () =&gt; {
+  expect(buildStyle({ ...plain, terrain: '/data/v/t' }, 'light')).toEqual(buildStyle(plain, 'light'));
+});
+it('recolours the shading with the theme', () =&gt; {
+  expect(themePaintDiff(withGround).dark.filter(([id]) =&gt; id === 'hillshade').length).toBeGreaterThan(0);
+});
+// SimMap.errors.svelte.spec.ts
+it('goes flat once when the terrain fails', async () =&gt; {
+  fireError({ sourceId: 'terrain' }); fireError({ sourceId: 'hillshade' });
+  expect(map.setTerrain.mock.calls).toEqual([[null]]);
+  expect([handle.ground.state, warn.mock.calls.length]).toEqual(['flat', 1]);
+});</code></pre></li>
+      <li id="t2-s2"><input type="checkbox"> Run them. Expect failures on <code>s.terrain</code> and <code>handle.ground</code>.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement. Two <code>raster-dem</code> sources on the same archive, because MapLibre warns when terrain and hillshade share one, each with the archive's bounds. Light: <code>hillshade-exaggeration</code> 0.35, shadow <code>#5b5648</code>, highlight <code>#ffffff</code>, accent <code>#8a8370</code>, the values behind the spec's Figure 1. Dark starts at shadow <code>#000000</code>, highlight <code>#5a6270</code>, accent <code>#10141a</code> and is settled by eye in Task 13. The direction 210 is the buildings' light (<code>mesh/look.ts:100</code>). A failure of the terrain source, or <code>fail()</code> on the ground, sets terrain to null and hides the hillshade layer; a subscriber in <code>SimMap</code> does both, so there is one path to flat. A single missing tile outside the archive's bounds is not a failure: only call <code>fail</code> when no terrain tile has loaded.</li>
+      <li id="t2-s4"><input type="checkbox"> Run them, then <code>palette.spec.ts</code> and <code>SimMap.svelte.spec.ts</code>. Expect pass. Commit <code>feat(map): terrain and hillshade from the dataset's ground files</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Existing buildings and cleared lots</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/ground-bits.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/types.ts</code> (<code>ToWorker</code>, <code>FromWorker</code>), <code>build.ts</code> (<code>decodeFeatures</code>, <code>meshFeatures</code>), <code>mesh-tile.ts</code> (<code>tileMeshFromMeshTile</code>), <code>worker-core.ts</code>, <code>shaders.ts:303-322</code>, <code>layer.ts</code> (attributes, uniforms, worker messages), <code>SimMap.svelte:753</code></li>
+      <li>Test: <code>ground-bits.spec.ts</code>, <code>build.spec.ts</code>, <code>mesh-tile.spec.ts</code>, <code>worker-core.spec.ts</code>, <code>layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>MapGroundOwner</code>, <code>depthNudge</code>, <code>WALL_FOOT_M</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// ground-bits.ts: bytes 8 to 10 of a tile vertex
+export const GROUND_BITS_LOW_M = -60; // 12 bits each, decimetres above this
+export function writeGroundBits(dv: DataView, at: number, standM: number, groundM: number): void;
+export function readGroundBits(dv: DataView, at: number): { standM: number; groundM: number };
+export const GROUND_BITS_GLSL: string; // vec2 groundBits(vec3 bytes) → stand, ground, metres
+/** The grid at a tile's own coordinates; no trigonometry a vertex. */
+export function groundInTile(g: GroundGrid, t: TileRef, extent: number, x: number, y: number): number;
+// types.ts
+type ToWorker = … | { type: 'init'; url: string; meshUrl: string | null; groundUrl: string | null };
+type FromWorker = … | { type: 'ground'; grid: GroundGrid } | { type: 'groundFailed'; message: string };
+// MeshLotsOptions
+ground: MapGroundOwner; groundUrl: string | null;</code></pre>
+      </li>
+      <li>Vertex attribute 8 is the ground bits (three unsigned bytes). Attribute 9 is taken in Task 5. Uniforms <code>u_lift</code> (0 flat, 1 lifted) and <code>u_nudge</code> are shared by every mesh program.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it.each([[-12, -3], [0, 0], [281.4, 282.9], [349.5, -60]])('keeps %f and %f to 0.05 m', …);
+it('stands a tile piece on its stored ground and its feet 10 m under the lowest', () =&gt; {
+  // a piece with groundM 80, groundMinM 74.5 on hillGrid(() =&gt; 78)
+  expect(bits.filter((b) =&gt; b.z === 0).every((b) =&gt; b.standM === 64.5)).toBe(true);
+  expect(bits.filter((b) =&gt; b.z &gt; 0).every((b) =&gt; b.standM === 80)).toBe(true);
+  expect(bits.every((b) =&gt; b.groundM === 78)).toBe(true);
+});
+it('does the same for a buildings tile', …); // same assertions through meshFeatures
+it('stands a piece with no stored ground on the ground under its footprint', …);
+// groundM null on hillGrid(() =&gt; 78): standM 78 above, 68 at the feet; the same through meshFeatures
+it('leaves bytes 8 to 10 zero with no ground url', …);
+it('meshes no tile before the ground is in, and sends the page one copy', …);
+it('still meshes when the ground fails', …); // one groundFailed, then the tile, bits zero
+// layer.gpu: one 20 m box on lot A, groundM 80, slope 1 in 4, pitch 60
+it('draws the box at its height', () =&gt; {
+  expect(topRowOf(A)).toBeCloseTo(projectY(80 + 20), 0);
+});
+it('draws a cleared lot on the slope, not level', …); // the pad's uphill and downhill edges project at groundAt
+it('is flat again when the ground fails', …); // same pixels as a layer built with groundUrl null
+it('comes back lifted after a context restore', …);</code></pre></li>
+      <li id="t3-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement. The worker fetches <code>groundUrl</code> once, inflates it with <code>inflateRawBody</code> and decodes it, beside opening the archives, and every tile waits for it to settle. It posts a copy to the page, which calls <code>ground.arrive</code> or <code>ground.fail</code>. A foot vertex is one with z 0. A piece or feature whose <code>groundM</code> or <code>groundMinM</code> is missing takes both from <code>groundUnder</code> its footprint. In the shader: height above the base as today (<code>z</code>, clip included), then <code>u_lift * (view == 1u ? ground : stand)</code> added last, and <code>u_nudge</code> added to clip z when <code>view == 1u</code>. <code>planeZ</code> takes the stand for a standing building, so sunk walls stay walls, and stays 0 for a cleared lot, so its colour does not change with the slope. <code>u_lift</code> is 1 while <code>ground.state !== 'flat'</code>.</li>
+      <li id="t3-s4"><input type="checkbox"> Run them, then <code>parity.spec.ts</code>, <code>parity.gpu.svelte.spec.ts</code> and <code>pick.gpu.svelte.spec.ts</code>, which use no ground and must pass unchanged. Commit <code>feat(map): existing buildings stand on the ground</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Camera, fog, culling and steady zoom</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/ground/steady-zoom.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/layer.ts</code> (<code>prerender</code> 584-600, <code>#centreW</code> 1176, <code>u_fade</code> 1150, <code>u_zoom</code> 1785), <code>mesh/tiles.ts</code> (<code>beyondFog</code>, <code>boxMeetsView</code>), <code>mesh/sim-frame.ts</code> (<code>CellFrame</code>, <code>cellInView</code>)</li>
+      <li>Test: <code>src/lib/map/ground/steady-zoom.spec.ts</code>, <code>mesh/tiles.spec.ts</code>, <code>mesh/sim-frame.spec.ts</code>, <code>mesh/layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>nearerShare</code>, <code>MapGroundOwner.view</code>.</li>
+      <li>Produces: <code>GROUND_MIN_M = -20</code> and <code>GROUND_MAX_M = 290</code> (<code>depth.ts</code>); <code>beyondFog</code> and <code>boxMeetsView</code> take a <code>lowM</code> after <code>topM</code>, default 0; <code>CellFrame.lowM</code>;
+        <pre><code data-lang="ts">export const ZOOM_DRIFT_MAX = 0.25;
+/** The zoom that switches read: the map's own, less the drift a hill puts into a drag. */
+export class SteadyZoom {
+  constructor(zoom: number);
+  readonly value: number;
+  /** Once a frame. Follows while `zooming`, or when off by ZOOM_DRIFT_MAX; else holds. */
+  note(zoom: number, zooming: boolean): number;
+  /** A finished zoom gesture or jump: takes the zoom as it is. */
+  take(zoom: number): void;
+}</code></pre>
+      </li>
+      <li>From here <code>ground.view</code> is fresh each frame after the mesh layer's <code>prerender</code>: <code>nearerShare</code> (0 when flat) and <code>gateShift</code> (steady zoom less map zoom).</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('holds through a hill’s drift and follows a real zoom', () =&gt; {
+  const s = new SteadyZoom(15);
+  expect([15.05, 14.97, 15.14].map((z) =&gt; s.note(z, false))).toEqual([15, 15, 15]);
+  expect(s.note(15.1, true)).toBe(15.1);
+  s.take(15.02); expect(s.value).toBe(15.02);
+  expect(s.note(15.4, false)).toBe(15.4);
+});
+it('keeps a tile whose hill reaches into the view', …); // out at topM 600, in at 890
+it('keeps a sim cell standing at 270 m', …);
+// layer.gpu, real map on hillGrid, centre at 200 m, pitch 60
+it('measures the fog from the ground at the centre', () =&gt; {
+  expect(layer.centreDistance()).toBeCloseTo(cameraToCentre(map), 1);
+});
+it('does not move the switches in a drag over a hill', async () =&gt; {
+  await dragOver(map, { from: 0, toM: 200 }); // pointer events, released on the slope
+  expect(Math.abs(map.getZoom() - 15)).toBeGreaterThan(0.01);
+  expect(map.getZoom() + ground.view.gateShift).toBeCloseTo(15, 6);
+});</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t4-s3"><input type="checkbox"> Implement. <code>#centreW</code> adds <code>m[11] * map.getCenterElevation()</code>, and gains the read-only test accessor <code>centreDistance()</code>. Pass <code>terrain: map.terrain</code> in the covering options, untyped as <code>calculateTileZoom</code> already is, else tiles under a high centre are picked for the wrong place. Tile boxes run from <code>GROUND_MIN_M</code> to 600 + <code>GROUND_MAX_M</code> when lifted and stay as today when flat. MapLibre holds the centre's height during a drag and settles it on release, so the zoom moves in one step then; <code>note</code> runs in <code>prerender</code> with <code>map.isZooming()</code>, and <code>take</code> on <code>zoomend</code>. If the drag's own release fires <code>zoomend</code>, ignore one that comes with a <code>dragend</code>. MapLibre's own layers and labels keep reading the map's zoom. The mesh layer's own zoom reads (the z12 floor, <code>fadeForZoom</code>, <code>u_zoom</code>) use the steady value.</li>
+      <li id="t4-s4"><input type="checkbox"> Run them. Expect pass. Commit <code>feat(map): fog, culling and zoom switches measured from the ground</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Simulated, painted and previewed buildings</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/types.ts:35</code> (<code>PackedCell</code>), <code>src/lib/map/timelapse/encode.ts:46</code> (<code>validateTimedCell</code>), <code>src/lib/map/pack-timed.ts:197</code> (<code>packTimedTransferables</code>), <code>src/lib/map/mesh/types.ts</code> (<code>SimCellInput</code>), <code>sim-build.ts</code>, <code>sim-buildings.ts</code> (<code>inputOf</code> 264, <code>#post</code> 890), <code>sim-shaders.ts:213-265</code>, <code>layer.ts</code> (<code>#simVao</code>, <code>#useSim</code>, <code>#ndcOf</code>), <code>lot-control.ts</code> (<code>createLotRuntime</code>)</li>
+      <li>Test: <code>sim-build.spec.ts</code>, <code>sim-buildings.spec.ts</code>, <code>sim-draw.gpu.svelte.spec.ts</code>, <code>timelapse/encode.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>standsOf</code>, <code>drapeSheet</code>, <code>MapGround</code>, <code>u_lift</code>, <code>u_nudge</code>, <code>CellFrame.lowM</code>.</li>
+      <li>Produces: <code>PackedCell.partGroundM?: Float32Array</code> (two a part, stored ground and its lowest point, NaN for none); <code>SimCellInput.partStand: Float32Array | null</code>; <code>createLotRuntime({ now?, ground?: MapGround })</code>; <code>SimBuildings.standsOf(cell: PackedCell): Float32Array | null</code> (null when flat or loading), kept by each slot's shape hash so an unchanged shape is not measured again; sim vertex attributes 8 (int16 base, dm, byte 16) and 9 (uint16 sink, dm, byte 18).</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('writes one base a building and sinks only its feet', () =&gt; {
+  // partStand [80, 64.5]
+  expect(verts.map((v) =&gt; v.baseM)).toEqual(verts.map(() =&gt; 80));
+  expect(verts.filter((v) =&gt; v.z === 0).every((v) =&gt; v.sinkM === 15.5)).toBe(true);
+  expect(verts.filter((v) =&gt; v.z &gt; 0).every((v) =&gt; v.sinkM === 0)).toBe(true);
+});
+it('lays a flat footprint on the ground point by point', …); // sinkM 0, baseM = groundAt within 1 m
+it('frames the cell from its lowest foot to its highest roof', …); // lowM 64.5, topM 80 + 20
+it('writes zeros with no ground', …);
+it('holds a cell until the ground settles, then sends it once', () =&gt; {
+  sim.setTimelineCell(cell, null); expect(port.posts).toHaveLength(0);
+  ground.arrive(grid); expect(port.posts).toHaveLength(1);
+  expect(port.posts[0].cell.partStand).not.toBeNull();
+});
+it('sends it flat when the ground fails', …); // partStand null
+it('does not measure an unchanged slot again', …); // spy on groundUnder across two revisions
+// sim-draw.gpu, base 80, slope 1 in 4
+it('cuts floors by height above the base', …); // 3 floors built: the solid's top row at 80 + floorsTopM(3)
+it('rises and pulses from its base', …); // half-way through a rise the roof is at 80 + h/2, the feet unmoved
+it('is the same picture as today when flat', …);</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement. The order in the shader is: height above base (rise and pulse scale it), or <code>-sink</code> at a foot, then <code>+ base</code>, the whole times <code>u_lift</code>. <code>tl_heightM</code> is <code>-sink</code> at a foot, not 0: it is interpolated up the wall, so a 0 there would cut the floors at the wrong height. The pulse and <code>#ndcOf</code> read their ground point at the base and at the centre's ground. A vertex with sink 0 and height at most <code>FOOTPRINT_M</code> takes <code>u_nudge</code>. The page works the stands out in the step that hands a cell over; measure that step on the full dataset in Task 14 (50 ms is the bar for a step, <code>map-perf.md</code> "Sim mesh cases").</li>
+      <li id="t5-s4"><input type="checkbox"> Run them, then <code>sim-draw-broken.gpu.svelte.spec.ts</code> and <code>pack-timed.spec.ts</code>. Expect pass. Commit <code>feat(map): simulated and painted buildings stand on the ground</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The history looks</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/timelapse/ground-hug-extension.ts</code></li>
+      <li>Modify: <code>src/lib/map/types.ts</code> (<code>LotLooks</code>), <code>timelapse/lot-looks.ts</code> (<code>lookGeometry</code> 326), <code>lot-looks-layer.ts</code>, <code>window-extension.ts</code> (<code>lwGate</code>, <code>lw_zoomAt</code>), <code>timeline-controller.ts</code>, <code>mesh/sim-build.ts</code> (<code>meshLooks</code>), <code>mesh/sim-buildings.ts</code> (<code>looksInputOf</code> 280, <code>#looksOf</code> 995), <code>mesh/sim-shaders.ts</code> (LOOKS), <code>mesh/worker-core.ts</code></li>
+      <li>Test: <code>lot-looks.spec.ts</code>, <code>lot-looks-layer.gpu.svelte.spec.ts</code>, <code>mesh/sim-build.spec.ts</code>, <code>mesh/sim-looks.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>drapePath</code>, <code>drapeSheet</code>, <code>standsOf</code>, <code>GroundView</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Draws a deck layer's vertices view.nearerShare nearer in depth. No effect at 0. */
+export class GroundHugExtension extends LayerExtension&lt;{ view: GroundView }&gt; {}
+/** Per record: base and foot, as standsOf. A mark or tag: its lot's stalled building's base, else the ground at its anchor. */
+export function lookStands(l: LotLooks, g: GroundGrid): Float32Array;
+export function lookGeometry(l: LotLooks, g?: GroundGrid | null): LookGeometry; // gains gateGroundM: Float32Array
+LotLooks.groundM?: Float32Array; // per record, two values, as partGroundM
+LooksInput.stand: Float32Array | null;</code></pre>
+      </li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('lays the outline and the tape on the slope', () =&gt; {
+  const g = lookGeometry(looks, grid);
+  for (const [x, y, z] of [...points(g.outlines), ...points(g.tapeDashes)])
+    expect(z - groundAt(grid, x, y)).toBeCloseTo(LOOK_FLAT_Z, 0);
+});
+it('keeps the tape’s dashes 2 m on and 2 m off, and a stalled building’s floors level', …);
+it('stands a stalled building, its lines, its wire and its mark on one base', …);
+it('puts a tag above the roof', …); // z = base + topM
+it('is today’s geometry with no ground', () =&gt; {
+  expect(lookGeometry(looks, null)).toMatchObject(lookGeometry(looks));
+});
+// GPU, slope 1 in 3, the drawn ground raised 2 m over the grid at z15.5
+it('shows the whole outline over the ground and hides it behind a building', …);
+it('shows all of the sand on a crest', …);
+it('swaps a look and its mark at the same drag position on a hill', …); // never both, never neither</code></pre></li>
+      <li id="t6-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement. Sand and slab go through <code>drapeSheet</code> in the worker; the edge and dashes through <code>drapePath</code> before they are dashed (<code>dashPath</code> already carries z). The extension injects at <code>vs:#main-end</code>, <code>gl_Position.z += depthNudge(viewProjection, share)</code>, with <code>B = z - A * w</code> taken from <code>project.viewProjectionMatrix</code>. It goes on the outline, tape and slab edge only. Marks, stems and tags keep <code>depthCompare: 'always'</code> and only gain a height. The two gates read the ground at their gate point: <code>lwGroundM</code> on deck, and in the mesh the records texel's fourth value (<code>t1.w</code>, the kind, which the shader takes from the vertex instead). Both add <code>gateShift</code> or read the steady zoom.</li>
+      <li id="t6-s4"><input type="checkbox"> Run them, then <code>timeline-controller.spec.ts</code> and <code>src/lib/history/feed.svelte.spec.ts</code>. Commit <code>feat(map): history looks follow the ground</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Models</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/models.ts:5-51</code>, <code>lot-control.ts:125</code> (<code>place</code>), <code>sim-buildings.ts</code> (<code>noteCentre</code> 652, <code>#syncInstance</code> 1064), <code>shaders.ts</code> (MODEL), <code>layer.ts</code> (<code>#uploadModels</code>), <code>src/lib/map/ground/stand.ts</code></li>
+      <li>Test: <code>models.spec.ts</code>, <code>lot-control.spec.ts</code>, <code>sim-buildings.spec.ts</code>, <code>layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: <code>INSTANCE_BYTES = 36</code> (base and foot appended as float32); <code>ModelInstance.baseM</code>, <code>.footM</code>; <code>placeInstance(anchor, placement, lot, stand: Stand)</code>; <code>standOfModel(g: GroundGrid, mesh: ModelMesh, anchor: [number, number], placement: ModelPlacement): Stand</code>. Step 3 places bridge models by passing its own <code>Stand</code>.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('stands a turned model on the median under its own footprint', () =&gt; {
+  // 40 x 10 m model, bearing 90, ground rising east 1 in 4
+  expect(standOfModel(g, mesh, at, { bearingDeg: 90 }).baseM).toBeCloseTo(100, 0);
+  expect(standOfModel(g, mesh, at, { bearingDeg: 90 }).footM).toBeLessThanOrEqual(88.9);
+});
+it('stands models placed before the ground came', …); // assign, then arrive: instance bytes change
+it('gives a project model and its construction model one base', …);
+it('leaves no gap under a model on a slope', …); // GPU: no ground pixel between wall and downhill ground
+it('keeps bytes 28 to 35 zero when flat', …);</code></pre></li>
+      <li id="t7-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t7-s3"><input type="checkbox"> Implement. The footprint is the mesh's x, y bounding rectangle, scaled and turned. A vertex within 0.05 m of the mesh's bottom is a foot. Heights above the base stay as they are for the clip and the row model's floor cut, with <code>tl_heightM</code> negative at a foot as in Task 5.</li>
+      <li id="t7-s4"><input type="checkbox"> Run them. Expect pass. Commit <code>feat(map): models stand on the ground under their footprint</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Stage bars and halos</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/timelapse/bars.ts:96-140</code>, <code>halos.ts:13,55-83</code>, <code>halo-layer.ts:192</code>, <code>stage-bar-layer.ts</code>, <code>timeline-controller.ts</code>, <code>SimMap.svelte:1090-1115</code></li>
+      <li>Test: <code>bars.spec.ts</code>, <code>halos.spec.ts</code>, <code>stage-bar-layer.gpu.svelte.spec.ts</code>, <code>halo-layer.gpu.svelte.spec.ts</code>, <code>timeline-controller.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>SimBuildings.standsOf</code>, <code>GroundView.gateShift</code>, <code>MapGround.subscribe</code>.</li>
+      <li>Produces: <code>type StandsOf = (c: TimedPackedCell) =&gt; Float32Array | null</code>; <code>buildBars(cells, l, stands?: StandsOf)</code>; <code>buildHalos(cells, from, stands?: StandsOf)</code>; <code>HaloAttrs.anchor: [lng, lat, z]</code>; <code>TimelineDeps.ground?: MapGround</code>.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('hangs a bar over the roof of the building it belongs to', () =&gt; {
+  // two buildings of one slot, tops 12 and 30 on bases 100 and 90
+  expect(buildBars([cell], l, stands)[0].anchor[2]).toBeCloseTo(120 + BAR_TOP_GAP_M, 5);
+});
+it('puts a halo at its building’s base', …);
+it('rebuilds bars, halos and looks once when the ground arrives', …);
+it('does not blink at zoom 15 while a drag drifts the zoom', () =&gt; {
+  // viewport zoom 14.98, gateShift 0.02
+  expect(barPixels()).toBeGreaterThan(0);
+});
+it('hides a bar behind a hill and not a halo', …); // GPU: a depth-writing slope in front
+it('counts bars in view from the raised camera', …); // debugView with centre elevation 200</code></pre></li>
+      <li id="t8-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t8-s3"><input type="checkbox"> Implement. A bar's height is the highest of base + top over its parts. Bars and halos add <code>gateShift</code> to <code>log2(project.scale)</code>. The debug camera's <code>WebMercatorViewport</code> takes <code>position: [0, 0, map.getCenterElevation()]</code>, as <code>@deck.gl/maplibre</code> already does for the drawn layers. Bars keep <code>depthCompare: 'less-equal'</code>, so MapLibre's terrain depth hides them; halos keep <code>'always'</code>.</li>
+      <li id="t8-s4"><input type="checkbox"> Run them. Expect pass. Commit <code>feat(map): stage bars and halos stand with their buildings</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The ground under a pixel, and picking</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/ground/pixel.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/layer.ts:811-862</code> (<code>pick</code>), <code>SimMap.svelte:1505-1580</code> (<code>pickAt</code>), <code>timeline-controller.ts:398</code>, <code>src/lib/map/types.ts:238</code>, <code>src/lib/timeline/TimelineMode.svelte:1140</code>, <code>src/routes/history/+page.svelte:216</code></li>
+      <li>Test: <code>ground/pixel.spec.ts</code>, <code>ground/pixel.gpu.svelte.spec.ts</code>, <code>mesh/pick.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface PixelGround { lngLat: [number, number]; groundM: number }
+/** The screen row of MapLibre's horizon: above it no ground is drawn. */
+export function horizonRow(centreY: number, heightPx: number, pitchDeg: number, fovDeg: number): number;
+/** The drawn ground at canvas CSS px, or null in the sky. With no terrain: unproject, 0. */
+export function groundAtPixel(map: PixelMap, x: number, y: number): PixelGround | null;
+SimMapHandle.groundAtPixel(x: number, y: number): [number, number] | null;
+MeshLotsLayer.pick(x: number, y: number, ground: PixelGround | null): MeshHit | null;
+TimelineController.lookBehind(record: number, ground: PixelGround, clipW: (p: [number, number, number]) =&gt; number): boolean;</code></pre>
+      </li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('puts the horizon where MapLibre cuts its far plane', () =&gt; {
+  expect(horizonRow(400, 800, 70, 36.87)).toBeCloseTo(28.8, 0);
+  expect(horizonRow(400, 800, 60, 36.87)).toBeLessThan(0);
+});
+// pixel.gpu, real map with hillGrid terrain, 1200 x 800, pitch 70
+it('finds the ground in every row below the horizon, and none above', () =&gt; {
+  expect([10, 26].map((y) =&gt; groundAtPixel(map, 600, y))).toEqual([null, null]);
+  for (let y = 42; y &lt; 800; y += 16) {
+    const g = groundAtPixel(map, 600, y)!;
+    expect(Math.abs(map.project(g.lngLat).y - y)).toBeLessThan(3);
+  }
+});
+// pick.gpu: a ridge between the camera and lot B, lot A on the near slope
+it('never picks a lot through the hill', () =&gt; {
+  expect(pickAt(pixelOf(B))).toBeNull();
+});
+it('picks the roof that shows over the ridge, and lot A on the slope', …);
+it('picks sand and a slab on the slope, not one behind it', …);
+it('picks as today with no ground point', …);
+it('loses an outline behind the hill and keeps a mark', …); // through SimMap's pickAt</code></pre></li>
+      <li id="t9-s2"><input type="checkbox"> Run them. Expect failures. The GPU test of rows 10 and 26 is the check on the cause given above: before implementing, log <code>map.unproject</code> there and confirm it returns a point whose projection is not that row. If it is something else, stop and report.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement. <code>horizonRow</code> = <code>centreY - (heightPx / 2 / tan(fov / 2)) * min(0.85 * tan(90° - pitch), tan(89.25° - pitch))</code>, with <code>centreY</code> the row of <code>map.project(map.getCenter())</code> so a bottom inset is counted. Below it, take <code>unproject</code> and <code>queryTerrainElevation</code>, and return null when either is missing or the point projects back over 3 px away. The pick clears depth to the ground point's window depth, taken through the last frame's matrix with <code>depthNudge(m, -share)</code>, so a lot's own ground never hides it. Deck's pick has no MapLibre depth: an outline, tape, floor line or wire whose gate point is farther (clip w) than the ground at the pixel by more than its ring's radius is dropped, and the mesh pick decides.</li>
+      <li id="t9-s4"><input type="checkbox"> Move the two page callers to <code>handle.groundAtPixel</code>; a null leaves the card with no place, and the history page does not move. Run the listed specs and <code>src/routes/history/page.svelte.spec.ts</code>. Commit <code>feat(map): picking agrees with the hills</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Painting on the ground</h2>
+    <p>The brush ring was never seen in the test, so look at it early: this task ends with a screenshot.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/brush/BrushController.svelte.ts:19,360-395</code>, <code>brush/overlay.ts:73-110</code>, <code>brush/BrushEditor.svelte:488-499</code>, <code>src/lib/paint/outline-layers.ts:19</code>, <code>src/lib/sim-page/SimPage.svelte:825-845,1170-1178,1277</code> and <code>BrushEditor.svelte:519</code> (both load the deck classes lazily: the extension loads beside them, never in the first bundle)</li>
+      <li>Test: <code>brush/overlay.spec.ts</code>, <code>brush/BrushController.svelte.spec.ts</code>, <code>paint/outline-layers.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>SimMapHandle.ground</code>, <code>.groundAtPixel</code>, <code>drapePath</code>, <code>GroundHugExtension</code>.</li>
+      <li>Produces: <code>OverlayCtors.GroundHugExtension</code>; <code>OverlayInput.ground: MapGround | null</code>; <code>paintedOutlineLayers(L, o, theme, ground: MapGround | null)</code>.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('lays the paint ring on the hill, closed, and keeps its radius', () =&gt; {
+  const [l] = buildOverlayLayers(L, { ...paint, radiusM: 60, ground });
+  const ring = l.props.data[0];
+  expect(l.id).toBe('brush-ring');
+  expect(ring[0]).toEqual(ring.at(-1));
+  for (const p of ring) {
+    expect(p[2]).toBeCloseTo(groundAt(grid, p[0], p[1]), 1);
+    expect(metresFrom(centre, p)).toBeCloseTo(60, 0);
+  }
+});
+it('draws the erase ring dashed on the hill', …);
+it('is the flat ring of today with no ground', …); // ScatterplotLayer, same props
+it('dashes a painted outline over the ground', …); // 4 m on, 3 m off, every z on the ground
+it('starts no stroke in the sky', () =&gt; {
+  press(600, 10); move(620, 12); release();
+  expect(client.commits).toHaveLength(0);
+  expect(controller.ring).toBeNull();
+});
+it('paints only the ground part of a stroke that crosses the skyline', …); // path has no point from the sky rows</code></pre></li>
+      <li id="t10-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t10-s3"><input type="checkbox"> Implement. On the ground the paint ring is a closed <code>PathLayer</code> of 128 points at <code>max(radiusM, RING_MIN_PX * metersPerPixel)</code>. The controller's <code>#lngLat(e)</code> returns null in the sky: no ring, no sample, no stroke begun. Rebuild the outline and ring when the ground arrives.</li>
+      <li id="t10-s4"><input type="checkbox"> Run them. Then <code>npm run dev</code> on the fixture (stop the server you started afterwards), take a screenshot of each ring on its steepest slope at zoom 15 and 17, and look at it: the whole ring shows, lies on the slope, and goes behind buildings. Fix what does not. Commit <code>feat(brush): the ring, strokes and painted outlines follow the ground</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Height-limit lids and contours</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/height/drape-lids.ts</code></li>
+      <li>Modify: <code>height/limits-layer.ts</code> (<code>HeightLimitsProps</code> 72, <code>lidData</code>, <code>contourData</code> 161), <code>height/wall-layer.ts:52,128</code>, <code>sim-page/SimPage.svelte:1031-1044</code>, <code>src/lib/map/debug.ts</code> (<code>loadSyntheticLimits</code>)</li>
+      <li>Test: <code>height/drape-lids.spec.ts</code>, <code>height/limits-layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>HeightLids</code> as the worker sends it, unchanged; <code>drapeSheet</code>, <code>splitEdge</code>, <code>drapePath</code>, <code>GroundHugExtension</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface LidSheet { piece: number; sheet: Sheet }
+export interface WallData { count: number; a: Float64Array; b: Float64Array; piece: Uint32Array;
+  z: Float32Array /* per wall: low and high at a, low and high at b */ }
+export interface DrapedLids { sheets: LidSheet[]; rims: LidRims; walls: WallData;
+  labels: LabelSet; paintLabels: LabelSet }
+export function drapeLids(l: HeightLids, g: GroundGrid): DrapedLids;
+export function flatWalls(w: LidWalls): WallData;
+HeightLimitsProps.ground: MapGround | null;</code></pre>
+      </li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests. <code>lids</code> is <code>makeSyntheticLimits(1)</code> moved onto a hilly grid.
+        <pre><code data-lang="ts">it('keeps every lid within 1 m of its limit above the ground', () =&gt; {
+  for (const s of drapeLids(lids, g).sheets)
+    expect(worstGap(s.sheet, g, storiesToM(lids.pieces.stories[s.piece]))).toBeLessThanOrEqual(1);
+});
+it('leaves no crack between two lids that share an edge', …);
+it('ends each wall on the lids it joins, at both ends', …);
+it('keeps rims and labels on their lid', …);
+it('drapes contours on the ground', …);
+it('sends the worker’s heights as they are with no ground', …); // same sublayer props as today
+it('drapes once for a set of lids', …); // a pan, a theme change and a mode change call drapeLids no more
+it('drapes a full 3 km view', () =&gt; {
+  expect(drapeLids(full, g).sheets.reduce((n, s) =&gt; n + s.sheet.indices.length / 3, 0)).toBeLessThan(120_000);
+});</code></pre></li>
+      <li id="t11-s2"><input type="checkbox"> Run them. Expect failures.</li>
+      <li id="t11-s3"><input type="checkbox"> Implement. One <code>SolidPolygonLayer</code> takes the sheets as binary data with its own indices (<code>_normalize: false</code>). Rims and wall segments split with <code>splitEdge</code>, so shared edges match the sheets'. Memoize on the lids and the grid, beside <code>lidData</code>. Contours take the extension; lids, rims and walls do not, being in the air. If a drape of the full view takes over 50 ms on the page, spread it by pieces over frames, as the worker's staged build does.</li>
+      <li id="t11-s4"><input type="checkbox"> Run them, then <code>limits-maplibre.gpu.svelte.spec.ts</code> and <code>sim-page/lid-request.spec.ts</code>. Expect pass. Commit <code>feat(map): height limits follow the ground</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: The history page's copied buildings</h2>
+    <p>The page file does not hold the ground of the building a shape was copied from. Without it the stand would come from the drawn ring and could differ a little from the tile building that takes over. The file gains it; an older file still reads and falls back to the ground under the footprint.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>scripts/history-page/tiles.ts:17,33,147</code>, <code>scripts/history-page/shapes.ts:592,660</code>, <code>src/lib/history/file.ts:157,386</code>, <code>src/lib/history/feed.ts:203-222,280-330</code></li>
+      <li>Test: <code>scripts/history-page/{tiles,shapes}.spec.ts</code>, <code>src/lib/history/{file,feed}.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>PackedCell.partGroundM</code>, <code>LotLooks.groundM</code>.</li>
+      <li>Produces: <code>shapes.buildings[id].parts[].ground?: [groundM: number, groundMinM: number]</code>, written for <code>by: 'survey'</code> only.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('keeps two buildings of one height on different ground apart', …); // unionByHeight
+it('writes the stored ground for a copied shape and none for a made one', …);
+it('reads a file without it', …);
+it('hands the map the stored ground', () =&gt; {
+  const c = historyFeed(file).update.cells[0];
+  expect([...c.partGroundM!.subarray(0, 2)]).toEqual([82.4, 79.1]);
+});
+it('gives a stalled look of that building the same ground', …);</code></pre></li>
+      <li id="t12-s2"><input type="checkbox"> Run them. Expect failures. Implement. <code>GeneratedBuilding</code> is hashed code, so the feed fills <code>partGroundM</code> after packing, where it already sets <code>partWindow</code>, by slot and by the part's place in its slot.</li>
+      <li id="t12-s3"><input type="checkbox"> Run them. Expect pass. Regenerate the hand-built file with <code>npx tsx scripts/history-page/cli.ts fixture</code>. Commit <code>feat(history): copied buildings carry their stored ground</code>.</li>
+      <li id="t12-s4"><input type="checkbox"> Build the real file on step 1's dataset: <code>npx tsx scripts/history-page/cli.ts build --dataset pipeline/out/&lt;v&gt;</code>, load it with <code>npm run data:history -- &lt;dir&gt;</code>, and print the upload plan with <code>cli.ts upload &lt;out&gt;/&lt;key&gt;</code>, which sends nothing. Hand the key to the controller (<a href="#sec-open">Open questions</a>, 1).</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The spec's checks, on the full dataset</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>e2e/bench/ground-check.bench.ts</code></li>
+      <li>Modify: <code>src/lib/map/debug.ts:68</code>, <code>src/lib/map/debug.svelte.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces: <code>__sfhMap.drawnGround(points: [number, number][]): (number | null)[]</code> (<code>queryTerrainElevation</code>); <code>__sfhMap.simStands(): { projectId: string; baseM: number; footM: number; topM: number; ring: [number, number][] }[]</code>; <code>__sfhMap.pickAt(x, y)</code> if the hook has no such call yet.</li>
+      <li>The run: <code>SFH_BENCH_DATASET=&lt;v&gt; npm run bench:map -- 'ground-check\.bench'</code>, with step 1's dataset in local R2. Screenshots and <code>ground-check.json</code> go to the test's output folder, never into git.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t13-s1"><input type="checkbox"> Write the hook's tests, see them fail, implement, see them pass.</li>
+      <li id="t13-s2"><input type="checkbox"> Write the check. Places, as <code>[lng, lat]</code> and bearing: Russian Hill <code>[-122.4187, 37.8015]</code> -20, Nob Hill <code>[-122.4125, 37.7925]</code> -60, Twin Peaks <code>[-122.4477, 37.7544]</code> 45, Bernal <code>[-122.4155, 37.743]</code> 0, downtown <code>[-122.399, 37.7915]</code> -20. Zooms 12.2, 13, 14, 15.5 and 17 at pitch 60, waiting on <code>meshSettled</code>.
+        <pre><code data-lang="ts">test('no gaps: no wall ends above the drawn ground', …);
+// every piece in view, from mesh-tiles.pmtiles: at each foot vertex, groundMinM - 10 - drawn
+expect(gaps).toEqual([]); // each entry: place, zoom, piece, metres
+test('no buried homes: no simulated building wholly under the drawn ground', …);
+// painted city run to its last month, zooms 15.5 and 17: buried when baseM + topM &lt;= drawn at every ring point
+expect(buried).toEqual([]);
+test('picking matches sight', …);
+// Bernal [-122.4155, 37.741] z16 pitch 70 bearing 0; Twin Peaks [-122.4495, 37.7515] z15.5 pitch 70 bearing 45;
+// Russian Hill z16 pitch 60 bearing 180. A 16 px grid: a hit whose lot centre lies over 60 m past the
+// ground at that pixel, along the view, and whose roof is under the sight line, is through the hill
+expect(through).toEqual([]);
+test('screenshots', …); // five places x five zooms x light and dark, /, /sim, /history and lids on</code></pre></li>
+      <li id="t13-s3"><input type="checkbox"> Run it. Each list must be empty. For a failure, fix the cause in the task that owns it, with a test there. Do not raise a bar. Report the drawn ground's worst error per zoom beside <code>groundErrorM</code>'s table, and correct the table if the real terrain differs.</li>
+      <li id="t13-s4"><input type="checkbox"> Open every screenshot with the Read tool and look. Check: no light under a wall; no building or painted home sunk; the shading as subtle as Figure 1 in light, and hills readable in dark; lids level with the ground; outlines, tape and ring whole; streets and labels not torn; fog covering only the far cut-off. Then the largest steep multi-phase sites one by one (the <code>/history</code> projects with the most buildings on slopes: Candlestick Point, Hunters View, Sunnydale, Potrero). Write down each place, zoom and what was seen.</li>
+      <li id="t13-s5"><input type="checkbox"> Settle the dark shading colours, and the light ones if Figure 1 is not matched. Commit <code>test(map): checks for gaps, buried homes and picks through hills</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Speed, screenshots, docs, signoff</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>e2e/map.spec.ts</code> and its snapshots, <code>e2e/brush.spec.ts</code>, <code>docs/dev/{mesh-lots,map-interfaces,map-perf,history-page,testing}.md</code></li>
+    </ul>
+    <h3>Steps</h3>
+    <ul>
+      <li id="t14-s1"><input type="checkbox"> Add the end-to-end tests to <code>e2e/map.spec.ts</code> and <code>e2e/brush.spec.ts</code>, on the fixture.
+        <pre><code data-lang="ts">test('the map stands on the fixture’s hill', …); // drawnGround at the hill &gt; 20; a lot there picks
+test('a missing ground file draws the flat map and warns once', async ({ page }) =&gt; {
+  await page.route('**/ground.bin', (r) =&gt; r.fulfill({ status: 404 }));
+  await page.goto('/'); await meshSettled(page);
+  expect(await page.evaluate(() =&gt; window.__sfhMap!.map!.getTerrain())).toBeNull();
+  expect(warnings).toHaveLength(1);
+});
+test('painting on the slope changes the room', …); // a stroke whose screen points are on the slope</code></pre>
+        Run the two files, then remake the map's screenshots (<code>docs/dev/testing.md</code>, <code>--update-snapshots=all</code> on macOS) and look at each.</li>
+      <li id="t14-s2"><input type="checkbox"> On a quiet machine (<code>uptime</code>, load under 3), with the port free, run <code>npm run bench:map</code>, then <code>SFH_BENCH_DATASET=&lt;v&gt; npm run bench:map</code>, here, not by the owner. Bars: pan and mesh cases p95 at most 33.3 ms; timeline and simulation pan p95 at most 16.7 ms; mesh parity 6%. Also record: the first building's time against <code>origin/main</code>'s, the hand-over step's longest time, and the page's and worker's memory with the grid decoded. If the machine is not quiet, wait. A missed bar is fixed or reported, never waived.</li>
+      <li id="t14-s3"><input type="checkbox"> Update the docs. <code>mesh-lots.md</code>: the vertex bytes, the lift, the nudge, the pick's depth, culling, where step 3's decks go in the draw order. <code>map-interfaces.md</code>: <code>SimMapHandle.ground</code> and <code>groundAtPixel</code>, looks, bars, lids, steady zoom. <code>map-perf.md</code>: the results. <code>history-page.md</code>: <code>ground</code> on a part. <code>testing.md</code>: <code>ground-check.bench</code>. Commit <code>docs(map): the map on the ground</code>.</li>
+      <li id="t14-s4"><input type="checkbox"> Check the simulation is untouched: <code>npm run pipeline -- version</code> prints <code>origin/main</code>'s version, and <code>git diff --stat origin/main -- src/lib/sim src/lib/generator src/lib/data pipeline</code> prints nothing.</li>
+      <li id="t14-s5"><input type="checkbox"> Run <code>npm run signoff</code>, then open the PR, merge, and remove the worktree. The PR says that overpasses are squashed on staging until step 3, that production waits for all three steps, and that the owner's tries on an M2 Air and a phone come before the production release.</li>
+    </ul>
+  </section>
+
+  <section id="sec-open">
+    <h2>Open questions</h2>
+    <ol>
+      <li><strong>Who uploads the new history file?</strong> <code>/history</code> draws on the dataset its file was built from, today's flat <code>2026-12-04-fd00b53d</code>, so it stays flat until the file is rebuilt and <code>PUBLISHED</code> moves. <code>CLAUDE.md</code> calls <code>--really-upload</code> the owner's step. Recommendation: the owner agrees to the printed plan once, then the agent uploads and moves <code>PUBLISHED</code> in this branch. If not, everything else can merge, and the history page follows.</li>
+      <li><strong>Memory on phones.</strong> The decoded grid is 42 MB (4,608 by 4,608 samples) and is held twice, in the page and in the mesh worker. Recommendation: accept it, measure in Task 14, and have the owner's phone try settle it. If it is too much, the page can keep every second sample and lose some accuracy on steep ground.</li>
+    </ol>
+  </section>
+</article>
