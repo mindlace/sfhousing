@@ -79,12 +79,12 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 | 3732101 | 921 Howard Street               | the last 3 m of the podium                                       |
 | 0277025 | Saint Francis Memorial Hospital | the east edge of the terrace podium                              |
 
-**The shape looks right and loses the contest.** Today's shape is drawn for these three until the owner accepts them (`accepted`).
+**The shape is right and loses the contest.** These three are drawn because the owner accepted them (`accepted`, 2026-12-23). Each loses for a reason that is not in the shape.
 
-| lot                  | building           | what it loses on |
-| -------------------- | ------------------ | ---------------- |
-| 8719A009             | Verde              | walls            |
-| 0269001 (`d0ab9cb6`) | 350 Bush Street    | walls            |
-| 0204019              | One Maritime Plaza | walls and roofs  |
+| lot                  | building           | loses on        | why                                                                                                       |
+| -------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------- |
+| 8719A009             | Verde              | walls           | it was still being built when the LiDAR was flown in 2023: the points show its crane and stop at floor 18 |
+| 0269001 (`d0ab9cb6`) | 350 Bush Street    | walls           | its mapped ground takes in walls of the Russ Building                                                     |
+| 0204019              | One Maritime Plaza | walls and roofs | the trees on its podium count as building                                                                 |
 
-Verde was still being built when the LiDAR was flown in 2023: the points stop at its 18th floor.
+No file falls back: all 152 are drawn.
