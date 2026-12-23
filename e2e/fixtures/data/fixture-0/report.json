@@ -232,7 +232,7 @@
     "mesh_tiles.pieces.mismatched": 0,
     "mesh_tiles.prism_triangles_no_ground": 497,
     "mesh_tiles.towers": 1,
-    "mesh_tiles.towers.unpaired": 0,
+    "mesh_tiles.towers.not_whole": 0,
     "mesh_tiles.triangles.normal_differs": 0,
     "mesh_tiles.triangles_degenerate": 5,
     "mesh_tiles.triangles_no_ground": 536,
@@ -988,7 +988,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "d6911c60e60676fa8d214e5dc9922e9d66859899ea8f909767c907a24d39370f",
+  "lockSha256": "cd22e6d3b8f7b080f40ce46ebfcd6929f9f2b61732fc4be1272b35a071d4991f",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
