@@ -1,5 +1,5 @@
 {
-  "format": "sfh-shape/1",
+  "format": "sfh-shape/2",
   "bid": "f2170db5-bfaf-4473-8ff6-b7e858d2a1b5",
   "lots": ["0207032"],
   "name": {"text":"Transamerica Pyramid","source":"https://en.wikipedia.org/wiki/Transamerica_Pyramid"},
@@ -34,7 +34,7 @@
   ],
   "accepted": "owner, 2026-12-22",
   "join": false,
-  "plain": {
+  "shape": {
     "solids": [
       {"name":"shaft and spire","levels":[{"z":18.5,"outline":[[-22.045,-22.963],[22.045,-22.963],[22.963,-22.045],[22.963,22.045],[22.045,22.963],[-22.045,22.963],[-22.963,22.045],[-22.963,-22.045]]},{"z":259.4,"outline":[[-1.294,-1.348],[1.294,-1.348],[1.348,-1.294],[1.348,1.294],[1.294,1.348],[-1.294,1.348],[-1.348,1.294],[-1.348,-1.294]]},{"z":260.4,"outline":[[-0.48,-0.5],[0.48,-0.5],[0.5,-0.48],[0.5,0.48],[0.48,0.5],[-0.48,0.5],[-0.5,0.48],[-0.5,-0.48]]}]},
       {"name":"lobby","box":[-19,-19,0,19,19,19.5]},
@@ -114,10 +114,9 @@
       {"name":"low wing +x","box":[26.4,-10.3,0,37.3,10,6.7]}
     ]
   },
-  "detailed": null,
   "scores": {
     "hashes": {
-      "shape": "184c54c41421371f9d2498b88246c5bcfffd850756996bfadeb6c864fbcf5b82",
+      "shape": "7c593ed65ae8eda40e539f17f21919bf9e8fa1e857e3cf7c067c28b91af516fb",
       "today": "15f50f2475803fbaa03036c4b4748351d5cba6c18d209ae9079713a0b6225d39",
       "points": "d33b1785dcd3e087208bb119f592070aab1dc70f5e43350797bef1464ba7a2f8"
     },
@@ -127,12 +126,11 @@
       "roofM": 0.858,
       "triangles": 178
     },
-    "plain": {
+    "model": {
       "wallM": 0.549,
       "roofM": 0.735,
       "triangles": 944
     },
-    "detailed": null,
     "pastFootprintM": 1.1,
     "pastSupportM": 1.375,
     "pastSilentShare": 1

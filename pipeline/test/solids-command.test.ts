@@ -535,7 +535,7 @@ describe('solids command on a copy of the mini fixture', () => {
 });
 
 describe('hand-made towers', () => {
-  const FROM = { today: 1, plain: 0.5, detailed: 0.3 };
+  const FROM = { today: 1, model: 0.3 };
   const box = (...sides: [number, number, number, number, number, number]): ShapeSolid => ({
     name: 'box',
     box: sides
@@ -565,7 +565,7 @@ describe('hand-made towers', () => {
   /** The mini's roof fits are not in `miniCopy()`'s lock, so today's shape is read from a copy. */
   let plainLock: SolidsCommandOpts;
 
-  /** A file on the building's footprint: `plain` and a roof box, about its middle. */
+  /** A file on the building's footprint: the solid and a roof box, about its middle. */
   async function shapeOf(
     bid: string,
     lots: string[],
@@ -574,15 +574,14 @@ describe('hand-made towers', () => {
     lock = plainLock
   ): Promise<ShapeFile> {
     const file: ShapeFile = {
-      format: 'sfh-shape/1',
+      format: 'sfh-shape/2',
       bid,
       lots,
       sources: ['LiDAR'],
       guesses: [],
       frame: { crs: 'EPSG:7131', origin: (await siteOf(city, bid)).origin, angle: 0 },
       pastFootprintM: 0,
-      plain: { solids: [solid] },
-      detailed: { solids: [solid, box(-1, -2, 0, 1, 2, 64)] },
+      shape: { solids: [solid, box(-1, -2, 0, 1, 2, 64)] },
       ...over
     };
     const site = await siteOf(city, bid, replacedBy(file));
@@ -594,8 +593,7 @@ describe('hand-made towers', () => {
         hashes: { shape: shapeHash(file), ...scoreHashes(lock, site, today) },
         points: 1000,
         today: errors(FROM.today),
-        plain: errors(FROM.plain),
-        detailed: errors(FROM.detailed),
+        model: errors(FROM.model),
         pastFootprintM: 0,
         pastSupportM: null,
         pastSilentShare: null
@@ -678,22 +676,19 @@ describe('hand-made towers', () => {
       'stage1_triangles'
     ])
       expect(row[kept], kept).toEqual(was[kept]);
-    expect(row.triangles).toBe(12);
-    expect(row.detail_triangles).toBeGreaterThan(row.triangles);
-    const plain = solidFromBlobs(row.vertices, row.indices);
-    expect(Math.max(...plain.zDm)).toBe(580);
-    const near = solidFromBlobs(
-      row.detail_vertices as Uint8Array,
-      row.detail_indices as Uint8Array
-    );
-    expect(Math.max(...near.zDm)).toBe(640);
+    // a box and a smaller one through its roof: 12 triangles, and the roof is a ring
+    expect(row.triangles).toBe(28);
+    expect(Math.max(...solidFromBlobs(row.vertices, row.indices).zDm)).toBe(640);
+    // the artifact still has a shape for far and one for near: the one shape is both
+    expect(row.detail_triangles).toBe(row.triangles);
+    expect([row.detail_vertices, row.detail_indices]).toEqual([row.vertices, row.indices]);
     expect(own(buildings, 'b14')[0]).toMatchObject({
       method: 'modelled',
       model_near: 'detailed',
       model_reason: null,
       model_overlaps: [],
-      piece_triangles: 12,
-      triangles: 12
+      piece_triangles: 28,
+      triangles: 28
     });
     for (const line of [
       'solids.buildings.modelled 1',
@@ -753,19 +748,9 @@ describe('hand-made towers', () => {
     );
   });
 
-  it('draws the plain shape near too when only the detailed one loses', async () => {
-    const file = await tower();
-    file.scores!.detailed = { wallM: 2, roofM: 2, triangles: 12 };
-    const { rows, buildings, out } = await solidsWith([file]);
-    const [row] = own(rows, 'b14');
-    expect([row.triangles, row.detail_triangles]).toEqual([12, 12]);
-    expect(own(buildings, 'b14')[0]).toMatchObject({ model_near: 'plain', model_reason: 'score' });
-    expect(out).toContainEqual(expect.stringMatching(/3512014_b14\.json: .*detailed.*score/));
-  });
-
   it('draws nothing on no lot, and keeps the row', async () => {
     const file = await shapeOf('b06', ['3512006'], box(-3, -3, 0, 3, 3, 8), {
-      detailed: { solids: [box(-3, -3, 0, 3, 3, 8), box(-1, -1, 0, 1, 1, 9)] }
+      shape: { solids: [box(-3, -3, 0, 3, 3, 8), box(-1, -1, 0, 1, 1, 9)] }
     });
     const { rows, out } = await solidsWith([file]);
     const loose = own(rows, 'b06').find((r) => r.parcel_id === null)!;
@@ -800,7 +785,7 @@ describe('hand-made towers', () => {
 
   it('draws a replaced building as today when the model falls back', async () => {
     const file = await tower(replacing);
-    file.scores!.plain = { wallM: 2, roofM: 2, triangles: 12 };
+    file.scores!.model = { wallM: 2, roofM: 2, triangles: 12 };
     const { rows, buildings } = await solidsWith([file]);
     expect(own(rows, 'b13')).toEqual(own(before, 'b13'));
     expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
@@ -827,7 +812,7 @@ describe('hand-made towers', () => {
 
   it('stops on an old score, naming the tower and the command', async () => {
     const file = await tower();
-    file.plain = { solids: [box(-3, -10, 0, 3, 10, 57)] };
+    file.shape = { solids: [box(-3, -10, 0, 3, 10, 57)] };
     const { c, code, err } = await solidsWith([file]);
     expect(code).toBe(1);
     expect(err).toMatch(/3512014.*towers score/s);

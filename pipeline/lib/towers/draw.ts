@@ -108,16 +108,12 @@ export async function modelTowers(
       footprint,
       ...neighbours.map((n) => n.rings)
     ]);
-    const fitOf = async (version: 'plain' | 'detailed') => {
-      const mesh = await shapeMesh(file, version);
-      return modelFit(mesh, await modelLngLat(db, mesh, file.frame));
-    };
-    const plain = await fitOf('plain');
+    const mesh = await shapeMesh(file);
+    const fit = modelFit(mesh, await modelLngLat(db, mesh, file.frame));
     const lots = await lotsOf(db, bid, bid);
     const built = modelBuilding({
       file,
-      plain,
-      detailed: file.detailed ? await fitOf('detailed') : plain,
+      fit,
       lots: new Map([...lots].map(([lot, polygons]) => [lot, polygons.flat()])),
       footprint: ownGround,
       neighbours: neighbours.map((n, i) => ({ bid: n.bid, rings: theirs[i] })),
@@ -132,18 +128,16 @@ export async function modelTowers(
     }
     towers.drawn.set(bid, built);
     towers.audits.set(bid, {
-      near: built.near,
-      reason: built.detailedFallback,
+      near: 'detailed',
+      reason: null,
       pastM: toHundredth(built.pastFootprintM),
       overlaps: built.overlaps.map((o) => ({ bid: o.bid, areaM2: toHundredth(o.areaM2) })),
-      mesh: snapModel(plain)
+      mesh: snapModel(fit)
     });
     for (const replaced of replacedBy(file)) towers.replaced.add(replaced);
-    if (built.detailedFallback)
-      towers.notes.push(`${name}: the detailed shape is not drawn: ${built.detailedFallback}`);
-    for (const { lot, version, volumeM3 } of built.leftOut)
+    for (const { lot, volumeM3 } of built.leftOut)
       towers.notes.push(
-        `${name}: ${volumeM3.toFixed(3)} m³ of the ${version} shape on lot ${lot} is too thin to draw`
+        `${name}: ${volumeM3.toFixed(3)} m³ of it on lot ${lot} is too thin to draw`
       );
   }
   return towers;
@@ -152,7 +146,8 @@ export async function modelTowers(
 /**
  * The pieces with the towers in: a modelled building's pieces have their lots' parts of the model,
  * the one on no lot nothing, and a replaced building's draw nothing. Each keeps its row: its lot,
- * ground, boxes and centre.
+ * ground, boxes and centre. The artifact and the tiles still hold a shape for far (`mesh`) and one
+ * for near (`detailed`), and the one shape is given as both; `near` in the audits says the same.
  */
 export function withTowers(
   pieces: readonly ArtifactPiece[],
@@ -164,10 +159,8 @@ export function withTowers(
     if (replaced.has(bid)) return { ...piece, ...noFault, replaced: true, mesh: EMPTY_MESH };
     const model = drawn.get(bid);
     if (!model) return piece;
-    const part =
-      parcelId === null ? { plain: EMPTY_MESH, detailed: EMPTY_MESH } : model.pieces.get(parcelId);
-    if (!part) throw new Error(`${bid}: its model has no part for lot ${parcelId}`);
-    const { plain: mesh, detailed } = part;
-    return { ...piece, ...noFault, method: 'modelled', mesh, detailed };
+    const mesh = parcelId === null ? EMPTY_MESH : model.pieces.get(parcelId);
+    if (!mesh) throw new Error(`${bid}: its model has no part for lot ${parcelId}`);
+    return { ...piece, ...noFault, method: 'modelled', mesh, detailed: mesh };
   });
 }

@@ -1,4 +1,4 @@
-// Every hand-made tower's plain shape on the coarser grids of the z13 and z12 tiles.
+// Every hand-made tower's shape on the coarser grids of the z13 and z12 tiles.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GRID_EXTENT, gridTileOf, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { gridStepsPerUnit } from '../../src/lib/data/mesh-tile';
@@ -117,7 +117,7 @@ function silhouetteParts(m: SolidMesh, side: Side): number {
 const heightOf = (m: SolidMesh): number =>
   m.indices.reduce((most, v) => Math.max(most, m.zDm[v]), 0);
 
-/** Each file's plain shape on the z15 grid, by its first lot. */
+/** Each file's shape on the z15 grid, by its first lot. */
 const near = new Map<string, SolidMesh>();
 /** Sutro's bars, each alone on the z15 grid. */
 const bars = new Map<string, SolidMesh>();
@@ -126,10 +126,9 @@ beforeAll(async () => {
   try {
     const onGrid = async (mesh: LocalMesh, { frame }: ShapeFile) =>
       snapModel(modelFit(mesh, await modelLngLat(db, mesh, frame)));
-    for (const file of FILES)
-      near.set(file.lots[0], await onGrid(await shapeMesh(file, 'plain'), file));
+    for (const file of FILES) near.set(file.lots[0], await onGrid(await shapeMesh(file), file));
     const sutro = FILES.find((f) => f.lots[0] === SUTRO)!;
-    const solids = sutro.plain.solids.filter((solid) => 'bar' in solid);
+    const solids = sutro.shape.solids.filter((solid) => 'bar' in solid);
     for (const { name, mesh } of solidMeshes({ solids })) bars.set(name, await onGrid(mesh, sutro));
   } finally {
     db.close();

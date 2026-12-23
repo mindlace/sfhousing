@@ -21,7 +21,7 @@ afterEach(() => {
 
 interface Building {
   bid: string;
-  near?: 'today' | 'plain' | 'detailed';
+  near?: 'today' | 'detailed';
   reason?: string;
   pastM?: number;
   overlaps?: { bid: string; areaM2: number }[];
@@ -54,21 +54,19 @@ const score = (wallM: number, roofM: number, triangles: number): VersionScore =>
   triangles
 });
 const fileOf = (bid: string, lots: string[], over: Partial<ShapeFile> = {}): ShapeFile => ({
-  format: 'sfh-shape/1',
+  format: 'sfh-shape/2',
   bid,
   lots,
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
   pastFootprintM: 0,
-  plain: { solids: [] },
-  detailed: { solids: [] },
+  shape: { solids: [] },
   scores: {
     hashes: { shape: '', today: '', points: '' },
     points: 10,
     today: score(1, 2, 300),
-    plain: score(0.5, 0.6, 40),
-    detailed: score(0.2, 0.3, 900),
+    model: score(0.2, 0.3, 900),
     pastFootprintM: 0,
     pastSupportM: null,
     pastSilentShare: null
@@ -92,19 +90,17 @@ describe('towerReport', () => {
       lots: ['001', '002'],
       name: 'One Tower',
       today: score(1, 2, 300),
-      plain: score(0.5, 0.6, 40),
-      detailed: score(0.2, 0.3, 900),
-      far: 'plain',
-      near: 'detailed',
-      why: "both are closer than today's shape",
+      model: score(0.2, 0.3, 900),
+      drawn: 'model',
+      why: "it is closer than today's shape",
       pastFootprintM: 5.87,
       overlaps: []
     });
     const text = formatTowerReport([row]);
     expect(text).toContain('001_a.json One Tower, lots 001, 002');
     expect(text).toContain('today 1.000 / 2.000 (300)');
-    expect(text).toContain('detailed 0.200 / 0.300 (900)');
-    expect(text).toContain('draws plain far, detailed near');
+    expect(text).toContain('model 0.200 / 0.300 (900)');
+    expect(text).toContain("draws the model: it is closer than today's shape");
     expect(text).toContain('5.87 m past the footprint');
     // a line a tower
     expect(text.split('\n').filter((l) => l.includes('001_a.json'))).toHaveLength(1);
@@ -115,7 +111,7 @@ describe('towerReport', () => {
       { bid: 'x', areaM2: 5 },
       { bid: 'y', areaM2: 5.01 }
     ];
-    const rows = [{ bid: 'a', near: 'plain' as const, pastM: 0, overlaps }];
+    const rows = [{ bid: 'a', near: 'detailed' as const, pastM: 0, overlaps }];
     const report = await reportOf([fileOf('a', ['001'])], rows);
     expect(report[0].overlaps).toEqual([
       { bid: 'x', areaM2: 5, look: false },
@@ -126,43 +122,39 @@ describe('towerReport', () => {
     expect(text).toContain('y 5.01 m² look');
   });
 
-  it('says why a tower, or its detailed shape alone, is not drawn', async () => {
+  it('says why a tower is not drawn', async () => {
     const worse = fileOf('b', ['002']);
-    worse.scores!.plain = score(1, 0.6, 40);
-    const [a, b, c] = await reportOf(
-      [fileOf('a', ['001']), worse, fileOf('c', ['003'])],
+    worse.scores!.model = score(1, 0.6, 40);
+    const [a, b] = await reportOf(
+      [fileOf('a', ['001']), worse],
       [
         { bid: 'a', near: 'today', reason: 'open' },
-        { bid: 'b', near: 'today', reason: 'score' },
-        { bid: 'c', near: 'plain', reason: 'triangles', pastM: 0, overlaps: [] }
+        { bid: 'b', near: 'today', reason: 'score' }
       ]
     );
-    expect(a).toMatchObject({ far: 'today', near: 'today', why: 'the model fell back: open' });
+    expect(a).toMatchObject({ drawn: 'today', why: 'the model fell back: open' });
     expect(a.pastFootprintM).toBeNull();
     expect(b).toMatchObject({
-      near: 'today',
-      why: "the plain shape is no closer than today's on its wall error"
+      drawn: 'today',
+      why: "it is no closer than today's shape on its wall error"
     });
-    expect(c).toMatchObject({ far: 'plain', why: 'the detailed shape fell back: triangles' });
   });
 
-  it('gives a landmark with one shape no detailed errors', async () => {
-    const file = fileOf('a', ['001'], { detailed: null, accepted: 'the owner, 2026-12-21' });
-    file.scores!.detailed = null;
-    const rows = [{ bid: 'a', near: 'plain' as const, pastM: 0, overlaps: [] }];
-    const report = await reportOf([file], rows);
-    expect(report[0]).toMatchObject({
-      detailed: null,
+  it('names who accepted a landmark that lost on its errors', async () => {
+    const file = fileOf('a', ['001'], { accepted: 'the owner, 2026-12-21' });
+    file.scores!.model = score(3, 3, 900);
+    const rows = [{ bid: 'a', near: 'detailed' as const, pastM: 0, overlaps: [] }];
+    expect((await reportOf([file], rows))[0]).toMatchObject({
+      drawn: 'model',
       why: 'a landmark accepted by the owner, 2026-12-21'
     });
-    expect(formatTowerReport(report)).toContain('detailed none');
   });
 
   it('names a file the artifact was made without', async () => {
     const report = await reportOf([fileOf('a', ['001']), fileOf('b', ['002'])], [{ bid: 'a' }]);
-    expect(report.map((r) => [r.far, r.near, r.why])).toEqual([
-      [null, null, 'the solids were made without this file'],
-      [null, null, 'the solids were made without this file']
+    expect(report.map((r) => [r.drawn, r.why])).toEqual([
+      [null, 'the solids were made without this file'],
+      [null, 'the solids were made without this file']
     ]);
   });
 });

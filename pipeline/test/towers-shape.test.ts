@@ -16,23 +16,21 @@ import {
 } from '../lib/towers/shape.js';
 
 const good = (): ShapeFile => ({
-  format: 'sfh-shape/1',
+  format: 'sfh-shape/2',
   bid: 'a',
   lots: ['0001', '0002'],
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
   pastFootprintM: 0,
-  plain: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] },
-  detailed: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30.5] }] }
+  shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] }
 });
 
 const scores = (): ShapeScores => ({
   hashes: { shape: '1'.repeat(64), today: '2'.repeat(64), points: '3'.repeat(64) },
   points: 5000,
   today: { wallM: 1.2, roofM: 0.9, triangles: 800 },
-  plain: { wallM: 0.3, roofM: 0.4, triangles: 24 },
-  detailed: null,
+  model: { wallM: 0.3, roofM: 0.4, triangles: 24 },
   pastFootprintM: 1.5,
   pastSupportM: null,
   pastSilentShare: null
@@ -47,7 +45,7 @@ const full = (): ShapeFile => ({
   accepted: 'owner, 2026-12-22',
   lots: ['0001'],
   join: false,
-  plain: {
+  shape: {
     solids: [
       { name: 'leg', bar: { from: [0, 0, 0], to: [3, 4, 12], width: 0.5 } },
       {
@@ -60,13 +58,12 @@ const full = (): ShapeFile => ({
       }
     ]
   },
-  detailed: null,
   scores: scores()
 });
 
 const withSolid = (f: ShapeFile, solid: unknown): unknown => ({
   ...f,
-  plain: { solids: [solid as ShapeSolid] }
+  shape: { solids: [solid as ShapeSolid] }
 });
 const withLevels = (f: ShapeFile, levels: unknown[], more: object = {}): unknown =>
   withSolid(f, { name: 'shaft', levels, ...more });
@@ -81,7 +78,7 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
   [
     'an unknown key in a solid',
     (f) => withSolid(f, { name: 'shaft', box: [0, 0, 0, 1, 1, 1], curved: true }),
-    /plain, shaft: unknown key "curved"/
+    /shape, shaft: unknown key "curved"/
   ],
   [
     'an unknown key in a level',
@@ -90,7 +87,8 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
   ],
   ['a solid of no kind', (f) => withSolid(f, { name: 'shaft' }), /shaft.*levels, box or bar/],
   ['a solid with no name', (f) => withSolid(f, { box: [0, 0, 0, 1, 1, 1] }), /solid 1.*name/],
-  ['no solids', (f) => ({ ...f, plain: { solids: [] } }), /plain: no solids/],
+  ['no solids', (f) => ({ ...f, shape: { solids: [] } }), /shape: no solids/],
+  ['no shape', ({ shape: _, ...f }) => f, /shape: no solids/],
   ['fewer than two levels', (f) => withLevels(f, [{ z: 0, outline: square }]), /shaft.*two levels/],
   [
     'a level lower than the one before',
@@ -250,21 +248,17 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
     (f) => ({ ...f, accepted: 'owner, 2026-12-22', join: false }),
     /join.*one lot/
   ],
-  [
-    'no detailed shape and no one accepted it',
-    (f) => ({ ...f, detailed: null }),
-    /detailed.*accep/
-  ],
+  ['a second shape', (f) => ({ ...f, detailed: f.shape }), /unknown key "detailed"/],
   ['no sources', (f) => ({ ...f, sources: [] }), /sources/],
   ['no lots', (f) => ({ ...f, lots: [] }), /lots/],
   ['lots out of order', (f) => ({ ...f, lots: ['0002', '0001'] }), /lots.*sorted/],
   ['a guess without a reason', (f) => ({ ...f, guesses: [{ what: 'core' }] }), /guess 1.*why/],
   ...(
     [
-      ['a score that is no number', { plain: { wallM: null, roofM: 1, triangles: 2 } }, /plain/],
+      ['a score that is no number', { model: { wallM: null, roofM: 1, triangles: 2 } }, /model/],
       ['a score of no points', { points: 0 }, /points/],
       ['a hash that is none', { hashes: { ...scores().hashes, today: 'x' } }, /today/],
-      ['no score of the detailed shape', {}, /detailed/],
+      ['no score of the shape', { model: undefined }, /model: no score/],
       ['an unknown key in the scores', { detail: 1 }, /unknown key "detail"/],
       ['a distance past that is no number', { pastFootprintM: 'far' }, /pastFootprintM/],
       ['a support that is no number', { pastSupportM: 'near' }, /pastSupportM/],
@@ -311,6 +305,12 @@ describe('the shape file', () => {
 
   it.each(BAD)('names the problem: %s', (_, change, message) => {
     expect(shapeProblems(change(good())).join('\n')).toMatch(message);
+  });
+
+  it('refuses a file of the format before, and says only that', () => {
+    const { shape, ...rest } = good();
+    const old = { ...rest, format: 'sfh-shape/1', plain: shape, detailed: shape };
+    expect(shapeProblems(old)).toEqual([expect.stringMatching(/sfh-shape\/1.*only sfh-shape\/2/)]);
   });
 
   it('throws every problem at once, with the file', () => {

@@ -1,9 +1,9 @@
 /**
  * Writes the mini fixture's hand-made tower, `towers/3512014_b14.json`, which `npm run pipeline --
  * solids --fixture` draws b14 from (the real build reads `pipeline/towers/`, never this folder).
- * Plain is a box with one setback; detailed adds four fins and a rounded corner. The errors are
- * made up: `towers score` measures a point cloud and the mini has only rasters. The hashes are the
- * mini's own, as `solids` refuses a file whose scores are older than its data.
+ * It is a podium with a tower set back on it, four fins and a rounded corner. The errors are made
+ * up: `towers score` measures a point cloud and the mini has only rasters. The hashes are the mini's
+ * own, as `solids` refuses a file whose scores are older than its data.
  * Run after `roofs --fixture`: `npx tsx pipeline/test/fixtures/mini/make-towers.ts`.
  */
 import fs from 'node:fs';
@@ -50,27 +50,14 @@ const db = await loadSolidsDb(mini);
 try {
   const site = await siteOf(db, 'b14');
   const file: ShapeFile = {
-    format: 'sfh-shape/1',
+    format: 'sfh-shape/2',
     bid: 'b14',
     lots: ['3512014'],
     sources: ['made up for the fixture'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: site.origin, angle: 0 },
     pastFootprintM: 0,
-    plain: {
-      solids: [
-        {
-          name: 'tower',
-          levels: [
-            { z: 0, rect: [-3, -10, 3, 10] },
-            { z: 20 },
-            { z: 20, rect: [-2, -4, 2, 9] },
-            { z: 60 }
-          ]
-        }
-      ]
-    },
-    detailed: {
+    shape: {
       solids: [
         podium,
         {
@@ -93,8 +80,7 @@ try {
       hashes: { shape: shapeHash(file), ...scoreHashes(mini, site, today) },
       points: 1000,
       today: errors(1, 60),
-      plain: errors(0.5, 24),
-      detailed: errors(0.3, 120),
+      model: errors(0.3, 120),
       pastFootprintM: 0,
       pastSupportM: null,
       pastSilentShare: null

@@ -318,13 +318,9 @@ export function fewestTriangles(m: LocalMesh): number {
 
 /**
  * The file's shape as one mesh, as everything after this step takes it: joined and cleaned, or
- * only set side by side when the file says not to join. The plain shape's when there is no
- * detailed one.
+ * only set side by side when the file says not to join.
  */
-export async function shapeMesh(
-  file: ShapeFile,
-  version: 'plain' | 'detailed'
-): Promise<LocalMesh> {
-  const solids = solidMeshes(file[version] ?? file.plain).map((s) => s.mesh);
+export async function shapeMesh(file: ShapeFile): Promise<LocalMesh> {
+  const solids = solidMeshes(file.shape).map((s) => s.mesh);
   return file.join === false ? concatSolids(solids) : cleanFaces(await joinSolids(solids));
 }

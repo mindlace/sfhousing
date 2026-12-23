@@ -48,17 +48,15 @@ export interface VersionScore {
   triangles: number;
 }
 
-/** Written by `towers score`: today's shape and the file's two, all on the same points. */
+/** Written by `towers score`: today's shape and the file's, on the same points. */
 export interface ShapeScores {
   /** What was scored: `shapeHash`, and `todayHash` and `pointsHash` (scores.ts). */
   hashes: { shape: string; today: string; points: string };
   /** How many points were scored. */
   points: number;
   today: VersionScore;
-  plain: VersionScore;
-  /** Null when the file has no detailed shape. */
-  detailed: VersionScore | null;
-  /** The furthest either shape passes the mapped footprint, to 0.1 m. */
+  model: VersionScore;
+  /** The furthest the shape passes the mapped footprint, to 0.1 m. */
   pastFootprintM: number;
   /**
    * Mean distance to a point from the walls over 1 m past, each metre of wall at the height band
@@ -69,8 +67,11 @@ export interface ShapeScores {
   pastSilentShare: number | null;
 }
 
+/** Before it, `sfh-shape/1` held a shape for far and one for near. */
+export const SHAPE_FORMAT = 'sfh-shape/2';
+
 export interface ShapeFile {
-  format: 'sfh-shape/1';
+  format: typeof SHAPE_FORMAT;
   bid: string;
   /** Every lot the building stands on, sorted. */
   lots: string[];
@@ -87,9 +88,8 @@ export interface ShapeFile {
   accepted?: string;
   /** The solids are drawn as they are, not joined into one. */
   join?: false;
-  plain: Shape;
-  /** Null when the plain shape is drawn near too. */
-  detailed: Shape | null;
+  /** What is drawn, at every zoom. */
+  shape: Shape;
   scores?: ShapeScores;
 }
 
@@ -350,13 +350,13 @@ function shapeSolidsProblems(shape: unknown, problems: Problems): void {
 const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
 const isDistance = (v: unknown): boolean => Number.isFinite(v) && (v as number) >= 0;
 
-function scoresProblems(scores: unknown, hasDetailed: boolean, problems: Problems): void {
+function scoresProblems(scores: unknown, problems: Problems): void {
   if (!isFields(scores)) {
     problems.add('not an object');
     return;
   }
-  const { hashes, points, detailed, pastFootprintM, pastSupportM, pastSilentShare } = scores;
-  const versions = ['today', 'plain', 'detailed'];
+  const { hashes, points, pastFootprintM, pastSupportM, pastSilentShare } = scores;
+  const versions = ['today', 'model'];
   const past = ['pastFootprintM', 'pastSupportM', 'pastSilentShare'];
   problems.keys(scores, ['hashes', 'points', ...versions, ...past]);
   const hashNames = ['shape', 'today', 'points'];
@@ -365,8 +365,7 @@ function scoresProblems(scores: unknown, hasDetailed: boolean, problems: Problem
     if (!isFields(hashes) || !/^[0-9a-f]{64}$/.test(String(hashes[name])))
       problems.add(`no hash of ${name}`);
   if (!isPositive(points)) problems.add('points is not a count');
-  if (!hasDetailed && detailed !== null) problems.add('detailed: the file has no such shape');
-  for (const name of hasDetailed ? versions : versions.slice(0, 2)) {
+  for (const name of versions) {
     const here = problems.at(name);
     const score = scores[name];
     if (!isFields(score)) {
@@ -398,8 +397,7 @@ const FILE_KEYS = [
   'replaces',
   'accepted',
   'join',
-  'plain',
-  'detailed',
+  'shape',
   'scores'
 ] as const satisfies readonly (keyof ShapeFile)[];
 
@@ -407,8 +405,12 @@ const FILE_KEYS = [
 export function shapeProblems(value: unknown): string[] {
   const problems = new Problems();
   if (!isFields(value)) return ['not an object'];
+  if (value.format !== SHAPE_FORMAT)
+    return [
+      `the format is ${JSON.stringify(value.format)}, and only ${SHAPE_FORMAT} is read: ` +
+        'one shape, under the key "shape"'
+    ];
   problems.keys(value, FILE_KEYS);
-  if (value.format !== 'sfh-shape/1') problems.add('the format is not sfh-shape/1');
   if (!isText(value.bid)) problems.add('no bid');
 
   const { lots, name, sources, guesses, frame, pastFootprintM, replaces, accepted } = value;
@@ -470,12 +472,8 @@ export function shapeProblems(value: unknown): string[] {
     if (!isText(accepted)) problems.add('join: false is only for an accepted landmark');
     if (Array.isArray(lots) && lots.length > 1) problems.add('join: false is only for one lot');
   }
-  shapeSolidsProblems(value.plain, problems.at('plain'));
-  if (value.detailed !== null) shapeSolidsProblems(value.detailed, problems.at('detailed'));
-  else if (!isText(accepted))
-    problems.add('detailed: null is only for a landmark someone accepted');
-  if (value.scores !== undefined)
-    scoresProblems(value.scores, value.detailed !== null, problems.at('scores'));
+  shapeSolidsProblems(value.shape, problems.at('shape'));
+  if (value.scores !== undefined) scoresProblems(value.scores, problems.at('scores'));
   return problems.found;
 }
 
@@ -519,17 +517,15 @@ export function shapeHash(file: ShapeFile): string {
     .digest('hex');
 }
 
-const shapeText = (shape: Shape | null): string =>
-  shape
-    ? `{\n    "solids": [\n${shape.solids.map((s) => `      ${JSON.stringify(s)}`).join(',\n')}\n    ]\n  }`
-    : 'null';
+const shapeText = (shape: Shape): string =>
+  `{\n    "solids": [\n${shape.solids.map((s) => `      ${JSON.stringify(s)}`).join(',\n')}\n    ]\n  }`;
 
 /** The file as it is committed: its keys in the format's order, one line a solid. */
 export function formatShapeFile(file: ShapeFile): string {
   const lines = FILE_KEYS.filter((key) => file[key] !== undefined).map((key) => {
     const text =
-      key === 'plain' || key === 'detailed'
-        ? shapeText(file[key])
+      key === 'shape'
+        ? shapeText(file.shape)
         : key === 'lots' || key === 'frame' || key === 'name'
           ? JSON.stringify(file[key])
           : JSON.stringify(file[key], null, 2).replaceAll('\n', '\n  ');

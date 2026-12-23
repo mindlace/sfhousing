@@ -248,9 +248,9 @@ its shape file (below), bpier as a piece on no lot and b06 as one closed solid r
 ## Hand-made tower
 
 `towers/3512014_b14.json` is the fixture's one shape file ([format](../../../towers/README.md)); `solids
---fixture` reads this folder and never `pipeline/towers/`, and the real build never reads this one. Plain is
-the 20 m podium with a 60 m tower set back on it; detailed rounds the tower's north-east corner and adds two
-fins on each of its long sides. `make-towers.ts` writes it:
+--fixture` reads this folder and never `pipeline/towers/`, and the real build never reads this one. Its shape
+is the 20 m podium with a 60 m tower set back on it, the tower's north-east corner rounded and two fins on
+each of its long sides. `make-towers.ts` writes it:
 
 ```
 npx tsx pipeline/test/fixtures/mini/make-towers.ts

@@ -26,7 +26,7 @@ import {
   type WallFace
 } from '../solids/fitted.js';
 import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
-import { pastFootprint, triangleLimit } from './check.js';
+import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
 import { drawnVersions } from './scores.js';
 import type { Point2, ShapeFile } from './shape.js';
@@ -340,7 +340,9 @@ const MOST_OUT_M = 0.05;
 
 /**
  * Metres under a model's base that the page draws its foot: 10 under the lowest ground
- * (`WALL_FOOT_M`, src/lib/map/ground/stand.ts), which is up to 5 lower than the base.
+ * (`WALL_FOOT_M`, src/lib/map/ground/stand.ts), which is 5 lower than the base at most lots. On a
+ * steep one it is deeper (Sutro Tower's is 39 to 44), and a tall leaning wall there can stand
+ * further out than `MOST_OUT_M` before it gets its ring.
  */
 const FOOT_DEPTH_M = 15;
 
@@ -622,16 +624,13 @@ function unfold(surface: RoundedSurface): void {
 }
 
 export interface ModelledBuilding {
-  near: 'plain' | 'detailed';
   /** By lot, sorted. A lot the model misses, or reaches by less than the grid holds, is empty. */
-  pieces: Map<string, { plain: SolidMesh; detailed: SolidMesh }>;
-  /** Why the detailed shape is not drawn; null when it is, or when the file has none. */
-  detailedFallback: ModelFallback | null;
-  /** The furthest a drawn version passes the footprint. */
+  pieces: Map<string, SolidMesh>;
+  /** The furthest the model passes the footprint. */
   pastFootprintM: number;
   /** The parts too thin for the grid, which are not drawn: no more than `sum` lets by. */
-  leftOut: { lot: string; version: 'plain' | 'detailed'; volumeM3: number }[];
-  /** The neighbours a drawn version stands in, the ones it replaces left out. */
+  leftOut: { lot: string; volumeM3: number }[];
+  /** The neighbours it stands in, the ones it replaces left out. */
   overlaps: { bid: string; areaM2: number }[];
 }
 
@@ -640,16 +639,11 @@ const LEAST_OVERLAP_M2 = 0.1;
 /** Square metres of a lot under which a model does not reach it. */
 const LEAST_PIECE_M2 = 0.01;
 
-interface Cut {
-  pieces: Map<string, SolidMesh>;
-  leftOut: ModelledBuilding['leftOut'];
-}
 interface Fallback {
   fallback: ModelFallback;
   why: string;
 }
 const fallbackOf = (fallback: ModelFallback, why: string): Fallback => ({ fallback, why });
-const isFallback = (v: object): v is Fallback => 'fallback' in v;
 
 /** The fit in metres about (x0, y0); its y runs south, which no distance minds. */
 const inMetres = (f: LocalFit, x0: number, y0: number, unit: number): LocalMesh => ({
@@ -705,15 +699,13 @@ export const EMPTY_MESH: SolidMesh = {
 };
 
 /**
- * The building's model as a closed piece a lot, near and far, or why it is not drawn. The plain
- * version decides for the whole building; a detailed one that fails leaves the plain one near.
- * Throws when the file is not scored; whether its scores are in date is `staleScores`' question.
+ * The building's model as a closed piece a lot, or why it is not drawn. Throws when the file is not
+ * scored; whether its scores are in date is `staleScores`' question.
  */
 export function modelBuilding(i: {
   file: ShapeFile;
-  /** The meshes of `shapeMesh`; `detailed` is not read when the file has no detailed shape. */
-  plain: LocalFit;
-  detailed: LocalFit;
+  /** The mesh of `shapeMesh`. */
+  fit: LocalFit;
   /** Every ring is in grid steps, read even-odd. The lots' order makes no difference. */
   lots: ReadonlyMap<string, Ring[]>;
   /** The ground of the buildings the file replaces is part of it. */
@@ -721,102 +713,65 @@ export function modelBuilding(i: {
   neighbours: { bid: string; rings: Ring[] }[];
   cutter: Cutter;
 }): ModelledBuilding | Fallback {
-  const { file, plain, detailed } = i;
+  const { file, fit } = i;
   if (!i.lots.size) throw new Error(`${file.bid}: a model needs a lot to stand on`);
-  const { x0, y0 } = plain;
+  const { x0, y0 } = fit;
   const unit = tileUnitMetres(15, gridTileOf(x0, y0, 15)[1], GRID_EXTENT);
-  const footprint = moved(i.footprint, x0, y0, unit);
 
   const scored = drawnVersions(file);
-  if (scored.far === 'today') return fallbackOf('score', scored.why);
+  if (scored.drawn === 'today') return fallbackOf('score', scored.why);
+  const count = fit.surfaces.length;
+  if (count > TOWERS.triangles)
+    return fallbackOf('triangles', `${count} triangles, ${TOWERS.triangles} at most`);
+  const whole = inMetres(fit, x0, y0, unit);
+  const { furthestM } = pastFootprint(whole, moved(i.footprint, x0, y0, unit));
+  if (furthestM > TOWERS.pastFootprintM)
+    return fallbackOf(
+      'past',
+      `${furthestM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`
+    );
+  const support = file.accepted === undefined ? (file.scores?.pastSupportM ?? null) : null;
+  if (support !== null && support > TOWERS.pastSupportM)
+    return fallbackOf(
+      'support',
+      `its walls past the footprint are ${support} m from a point, ${TOWERS.pastSupportM} m at most`
+    );
+  const openEdges = openEdgeCount(whole);
+  if (openEdges) return fallbackOf('open', `${openEdges} open edges`);
 
-  /** How far the version passes the footprint, or the first check it fails before it is cut. */
-  const looked = (version: 'plain' | 'detailed', fit: LocalFit): { pastM: number } | Fallback => {
-    const count = fit.surfaces.length;
-    const most = triangleLimit(file.lots, version);
-    if (count > most) return fallbackOf('triangles', `${count} triangles, ${most} at most`);
-    const mesh = inMetres(fit, x0, y0, unit);
-    const { furthestM } = pastFootprint(mesh, footprint);
-    if (furthestM > TOWERS.pastFootprintM)
-      return fallbackOf(
-        'past',
-        `${furthestM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`
-      );
-    // measured on both versions together, so it speaks for the building
-    const support = file.accepted === undefined ? (file.scores?.pastSupportM ?? null) : null;
-    if (support !== null && support > TOWERS.pastSupportM)
-      return fallbackOf(
-        'support',
-        `its walls past the footprint are ${support} m from a point, ${TOWERS.pastSupportM} m at most`
-      );
-    const open = openEdgeCount(mesh);
-    if (open) return fallbackOf('open', `${open} open edges`);
-    return { pastM: furthestM };
-  };
-
-  const plainLook = looked('plain', plain);
-  if (isFallback(plainLook)) return plainLook;
-  let detailedLook: { pastM: number } | Fallback | null = null;
-  if (file.detailed)
-    detailedLook =
-      scored.near === 'detailed' ? looked('detailed', detailed) : fallbackOf('score', scored.why);
-
-  const plans = {
-    plain: planOf(plain, x0, y0),
-    detailed: detailedLook && !isFallback(detailedLook) ? planOf(detailed, x0, y0) : []
-  };
+  const plan = planOf(fit, x0, y0);
   // sorted, since the first lot holds the ground where two overlap
   const lots = new Map(
     [...i.lots.keys()].sort().map((lot) => [lot, moved(i.lots.get(lot)!, x0, y0)])
   );
-  const regions =
-    lots.size > 1
-      ? lotRegions(lots, ops.union(plans.plain, plans.detailed), TOWERS.regionStepM / unit)
-      : null;
+  const regions = lots.size > 1 ? lotRegions(lots, plan, TOWERS.regionStepM / unit) : null;
 
-  /** The version's piece on each lot and what no piece holds, or why it cannot be cut. */
-  const cut = (version: 'plain' | 'detailed', fit: LocalFit): Cut | Fallback => {
-    const plan = plans[version];
-    const pieces = new Map<string, SolidMesh>();
-    const leftOut: ModelledBuilding['leftOut'] = [];
-    const faces = modelFaces(fit);
-    let sum = 0;
-    for (const lot of lots.keys()) {
-      let piece: LocalFit | null = fit;
-      if (regions) {
-        const region = regions.get(lot)!;
-        const reached = ops.area(plan) - ops.area(ops.difference(plan, region));
-        piece = i.cutter(fit, moved(region, fit.x0 - x0, fit.y0 - y0));
-        if (!piece && reached * unit ** 2 > LEAST_PIECE_M2)
-          return fallbackOf('cut', `the part on lot ${lot} cannot be cut out`);
-      }
-      const mesh = piece ? snapModel(piece, faces) : EMPTY_MESH;
-      const { open } = solidEdgeUse(mesh);
-      if (open) return fallbackOf('open', `the piece on lot ${lot} has ${open} open edges`);
-      // a part thinner than the grid can round to nothing: it is left out, and the sum misses it
-      const hasInside = signedVolume6(mesh) > 0;
-      if (piece && hasInside) sum += volume6(piece);
-      else if (piece) leftOut.push({ lot, version, volumeM3: (volume6(piece) * unit ** 2) / 60 });
-      pieces.set(lot, hasInside ? mesh : EMPTY_MESH);
+  const pieces = new Map<string, SolidMesh>();
+  const leftOut: ModelledBuilding['leftOut'] = [];
+  const faces = modelFaces(fit);
+  let sum = 0;
+  for (const lot of lots.keys()) {
+    let piece: LocalFit | null = fit;
+    if (regions) {
+      const region = regions.get(lot)!;
+      const reached = ops.area(plan) - ops.area(ops.difference(plan, region));
+      piece = i.cutter(fit, region);
+      if (!piece && reached * unit ** 2 > LEAST_PIECE_M2)
+        return fallbackOf('cut', `the part on lot ${lot} cannot be cut out`);
     }
-    const share = sum / volume6(fit) - 1;
-    if (!(Math.abs(share) <= TOWERS.volumeShare))
-      return fallbackOf('sum', `the pieces add up to ${(100 * share).toFixed(2)}% off the whole`);
-    return { pieces, leftOut };
-  };
-
-  const plainCut = cut('plain', plain);
-  if (isFallback(plainCut)) return plainCut;
-  let detailedCut: Cut | null = null;
-  if (detailedLook && !isFallback(detailedLook)) {
-    const cutOut = cut('detailed', detailed);
-    if (isFallback(cutOut)) detailedLook = cutOut;
-    else detailedCut = cutOut;
+    const mesh = piece ? snapModel(piece, faces) : EMPTY_MESH;
+    const { open } = solidEdgeUse(mesh);
+    if (open) return fallbackOf('open', `the piece on lot ${lot} has ${open} open edges`);
+    // a part thinner than the grid can round to nothing: it is left out, and the sum misses it
+    const hasInside = signedVolume6(mesh) > 0;
+    if (piece && hasInside) sum += volume6(piece);
+    else if (piece) leftOut.push({ lot, volumeM3: (volume6(piece) * unit ** 2) / 60 });
+    pieces.set(lot, hasInside ? mesh : EMPTY_MESH);
   }
-  const detailedPastM =
-    detailedCut && detailedLook && !isFallback(detailedLook) ? detailedLook.pastM : 0;
+  const share = sum / volume6(fit) - 1;
+  if (!(Math.abs(share) <= TOWERS.volumeShare))
+    return fallbackOf('sum', `the pieces add up to ${(100 * share).toFixed(2)}% off the whole`);
 
-  const plan = detailedCut ? ops.union(plans.plain, plans.detailed) : plans.plain;
   const replaced = new Set((file.replaces ?? []).map((r) => r.bid));
   const overlaps = i.neighbours
     .filter(({ bid }) => !replaced.has(bid))
@@ -825,18 +780,5 @@ export function modelBuilding(i: {
       return { bid, areaM2: (ops.area(plan) - ops.area(beyond)) * unit ** 2 };
     })
     .filter(({ areaM2 }) => areaM2 >= LEAST_OVERLAP_M2);
-
-  return {
-    near: detailedCut ? 'detailed' : 'plain',
-    pieces: new Map(
-      [...plainCut.pieces].map(([lot, mesh]) => [
-        lot,
-        { plain: mesh, detailed: detailedCut?.pieces.get(lot) ?? mesh }
-      ])
-    ),
-    detailedFallback: detailedLook && isFallback(detailedLook) ? detailedLook.fallback : null,
-    leftOut: [...plainCut.leftOut, ...(detailedCut?.leftOut ?? [])],
-    pastFootprintM: Math.max(plainLook.pastM, detailedPastM),
-    overlaps
-  };
+  return { pieces, leftOut, pastFootprintM: furthestM, overlaps };
 }

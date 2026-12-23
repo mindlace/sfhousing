@@ -26,28 +26,25 @@ import {
 const now = { today: 'a'.repeat(64), points: 'b'.repeat(64) };
 type Errors = [wallM: number, roofM: number];
 
-/** A file whose shapes scored these errors, its scores in date. */
-function scored(today: Errors, plain: Errors, detailed: Errors | null): ShapeFile {
-  const box = { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] } as ShapeFile['plain'];
+/** A file whose shape scored these errors, its scores in date. */
+function scored(today: Errors, model: Errors, accepted?: string): ShapeFile {
   const file: ShapeFile = {
-    format: 'sfh-shape/1',
+    format: 'sfh-shape/2',
     bid: 'a',
     lots: ['0001'],
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
     pastFootprintM: 0,
-    plain: box,
-    detailed: detailed && box,
-    ...(detailed ? {} : { accepted: 'owner, 2026-12-22' })
+    ...(accepted ? { accepted } : {}),
+    shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] }
   };
   const version = ([wallM, roofM]: Errors) => ({ wallM, roofM, triangles: 12 });
   const scores: ShapeScores = {
     hashes: { shape: shapeHash(file), ...now },
     points: 5000,
     today: version(today),
-    plain: version(plain),
-    detailed: detailed && version(detailed),
+    model: version(model),
     pastFootprintM: 0,
     pastSupportM: null,
     pastSilentShare: null
@@ -56,36 +53,36 @@ function scored(today: Errors, plain: Errors, detailed: Errors | null): ShapeFil
 }
 
 describe('drawnVersions', () => {
-  it.each<[Errors, Errors, Errors, string, string]>([
-    // today, plain, detailed [wall, roof] -> far, near
-    [[1, 1], [0.5, 0.5], [0.3, 0.3], 'plain', 'detailed'],
-    [[1, 1], [0.5, 0.5], [0.3, 1.0], 'plain', 'plain'], // a tie is not a win
-    [[1, 1], [0.5, 1.2], [0.3, 0.3], 'today', 'today'], // plain fails: today's stays
-    [[1, 1], [0.5, 0.5], [0.6, 0.6], 'plain', 'detailed'] // detailed has to beat today, not plain
-  ])('draws by both errors: %j %j %j', (today, plain, detailed, far, near) => {
-    expect(drawnVersions(scored(today, plain, detailed))).toMatchObject({ far, near });
+  it.each<[Errors, Errors, string]>([
+    // today, model [wall, roof]
+    [[1, 1], [0.5, 0.5], 'model'],
+    [[1, 1], [0.3, 1.0], 'today'], // a tie is not a win
+    [[1, 1], [0.5, 1.2], 'today'],
+    [[1, 1], [1.2, 0.5], 'today']
+  ])('draws the shape when both its errors are lower: %j %j', (today, model, drawn) => {
+    expect(drawnVersions(scored(today, model)).drawn).toBe(drawn);
   });
 
   it('says which error lost', () => {
-    expect(drawnVersions(scored([1, 1], [0.5, 1.2], [0.3, 0.3])).why).toMatch(/plain.*roof/);
-    expect(drawnVersions(scored([1, 1], [0.5, 0.5], [1, 0.3])).why).toMatch(/detailed.*wall/);
+    expect(drawnVersions(scored([1, 1], [0.5, 1.2])).why).toMatch(/its roof error$/);
+    expect(drawnVersions(scored([1, 1], [1, 2])).why).toMatch(/its wall and roof error$/);
   });
 
   it('an accepted landmark skips the contest', () => {
-    const losing = scored([1, 1], [4, 4], null);
-    expect(drawnVersions(losing)).toMatchObject({ far: 'plain', near: 'plain' });
+    const losing = scored([1, 1], [4, 4], 'owner, 2026-12-22');
+    expect(drawnVersions(losing).drawn).toBe('model');
     expect(drawnVersions(losing).why).toMatch(/owner, 2026-12-22/);
   });
 
   it('will not choose without scores', () => {
-    const { scores, ...file } = scored([1, 1], [0.5, 0.5], [0.3, 0.3]);
+    const { scores, ...file } = scored([1, 1], [0.5, 0.5]);
     expect(scores).toBeDefined();
     expect(() => drawnVersions(file)).toThrow(/0001_a\.json.*not scored/);
   });
 });
 
 describe('staleScores', () => {
-  const file = scored([1, 1], [0.5, 0.5], [0.3, 0.3]);
+  const file = scored([1, 1], [0.5, 0.5]);
 
   it("a changed today's mesh is stale, and so is a changed shape or point source", () => {
     expect(staleScores(file, now)).toBeNull();
@@ -187,15 +184,14 @@ describe('the mesh that is scored', () => {
     { name: 'brace', bar: { from: [-15, 2, 1], to: [3, -1, 40], width: 0.8 } }
   ];
   const made: ShapeFile = {
-    ...scored([1, 1], [0.5, 0.5], [0.3, 0.3]),
-    plain: { solids },
-    detailed: null,
+    ...scored([1, 1], [0.5, 0.5]),
+    shape: { solids },
     accepted: 'owner, 2026-12-22'
   };
 
   /** The triangles to 1 mm with their curved groups, in an order of their own. */
   async function digest(file: ShapeFile) {
-    const { positions, indices, groups } = await shapeMesh(file, 'plain');
+    const { positions, indices, groups } = await shapeMesh(file);
     const corner = (v: number) =>
       [...positions.subarray(3 * v, 3 * v + 3)].map((m) => Math.round(m * 1000) + 0).join();
     const triangles = [...groups].map((group, t) => {
@@ -234,16 +230,15 @@ describe('the mesh that is scored', () => {
 describe('pastFootprint', () => {
   const box = (...sides: [number, number, number, number, number, number]): ShapeFile => {
     const solids: ShapeSolid[] = [{ name: 'tower', box: sides }];
-    return { ...scored([1, 1], [0.5, 0.5], [0.3, 0.3]), plain: { solids } };
+    return { ...scored([1, 1], [0.5, 0.5]), shape: { solids } };
   };
   // 20 by 10 m, with a notch 6 m wide and 4 m deep in its +y side
   const notched: Point2[] = [[0, 0], [20, 0], [20, 10], [13, 10], [13, 6], [7, 6], [7, 10], [0, 10]]; // prettier-ignore
 
   it('finds a wall that crosses a notch between two corners on the footprint', async () => {
-    const { corners, furthestM, at } = pastFootprint(
-      await shapeMesh(box(0, 0, 0, 20, 10, 30), 'plain'),
-      [notched]
-    );
+    const { corners, furthestM, at } = pastFootprint(await shapeMesh(box(0, 0, 0, 20, 10, 30)), [
+      notched
+    ]);
     expect(corners).toBe(0);
     // halfway across, 3 m from the notch's sides and 4 m from its end
     expect(Math.abs(furthestM - 3)).toBeLessThanOrEqual(0.01);
@@ -258,7 +253,7 @@ describe('pastFootprint', () => {
       [2, 2, 0, 9, 9, 30]
     ];
     for (const sides of boxes)
-      expect(pastFootprint(await shapeMesh(box(...sides), 'plain'), [square]).furthestM).toBe(0);
+      expect(pastFootprint(await shapeMesh(box(...sides)), [square]).furthestM).toBe(0);
   });
 });
 
@@ -274,13 +269,10 @@ describe('the committed scores', () => {
 
   it.each(files)('%s still makes as many triangles as were scored', async (_, file) => {
     // the made shape above has few of the near-flat faces and close corners that cleaning settles
-    const count = async (version: 'plain' | 'detailed') =>
-      (await shapeMesh(file, version)).indices.length / 3;
-    const { plain, detailed } = file.scores!;
     expect(
-      { plain: await count('plain'), detailed: file.detailed && (await count('detailed')) },
+      (await shapeMesh(file)).indices.length / 3,
       'the code no longer makes the mesh that was scored (solids.ts, join.ts): raise SCORE_RULES ' +
         'and score every tower again (towers score --all)'
-    ).toEqual({ plain: plain.triangles, detailed: detailed && detailed.triangles });
+    ).toBe(file.scores!.model.triangles);
   });
 });

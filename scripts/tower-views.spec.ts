@@ -73,14 +73,8 @@ describe('towerViews', () => {
   });
 });
 
-it('measures a tower to the top of the higher of its shapes', () => {
+it('measures a tower to its top', () => {
   expect(towerHeightM(SUTRO)).toBeCloseTo(297.8, 1);
-  const box = (top: number) => ({
-    solids: [
-      { name: 'a', box: [0, 0, 0, 9, 9, top] as [number, number, number, number, number, number] }
-    ]
-  });
-  expect(towerHeightM({ ...SUTRO, plain: box(20), detailed: box(23) })).toBe(23);
 });
 
 describe('shapesNamed', () => {

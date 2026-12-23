@@ -1,6 +1,5 @@
 // What `towers check` finds in a shape before it is scored: faults that stop it being drawn, and
 // notes on what is likely a slip.
-import { TOWERS } from '../../solids-config.js';
 import { inflate, pointInRing, region } from '../../../src/lib/solids/rings.js';
 import { solidMeshes, stagesOf, type LocalMesh } from './solids.js';
 import type { Point2, Point3, Shape, ShapeSolid } from './shape.js';
@@ -9,12 +8,6 @@ import type { Point2, Point3, Shape, ShapeSolid } from './shape.js';
 const LEAST_THICKNESS_M = 0.3;
 /** Thin solids `check` names; the rest are counted. */
 const THIN_NAMED = 8;
-
-/** The most triangles a version of the building on these lots may have. */
-export function triangleLimit(lots: readonly string[], version: 'plain' | 'detailed'): number {
-  if (version === 'detailed') return TOWERS.detailedTriangles;
-  return TOWERS.plainTrianglesOf[lots[0]] ?? TOWERS.plainTriangles;
-}
 
 export interface Findings {
   faults: string[];

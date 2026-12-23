@@ -1,8 +1,7 @@
-// The three landmarks' shape files, held to the shapes the owner accepted. The numbers and hashes
-// are the files' own. They were checked against the models in code before those went: every corner
-// of a file is one of its model's, within 0.7 mm on Sutro Tower's beams and to the millimetre on
-// everything else. The models had more corners, which change no surface: one in the middle of each
-// flat end, and on Sutro Tower's legs a ring over the foot, which the pipeline now makes.
+// The landmarks' shape files. Sutro Tower's is held to the shape the owner accepted: the numbers and
+// the hash are the file's own, checked against the model in code before that went (every corner is
+// one of the model's, within 0.7 mm on its beams and to the millimetre elsewhere). Salesforce Tower
+// and the Transamerica Pyramid are open to be modelled again, and are held only to where they stand.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { concatSolids } from '../lib/towers/join';
@@ -42,87 +41,39 @@ function cornersHash({ positions }: LocalMesh): string {
     .digest('hex');
 }
 
-const ACCEPTED = [
-  {
-    name: 'Sutro Tower',
-    lot: '2724003',
-    triangles: 1206,
-    corners: 'a7c7c499d5073cd3c85c9bf469669e7b31ca3ce922cef0ad1c7cf25f37b082ef',
-    volumeM3: 22_882.4,
-    least: [-28.13, -44.6, 0],
-    greatest: [62.5, 32.1, 297.8],
-    origin: [47750.75, 24581.105],
-    angle: 0
-  },
-  {
-    name: 'Salesforce Tower',
-    lot: '3720009',
-    triangles: 1436,
-    corners: '4a46c2722c9009ac41d1e2d245378746a0dd8f6c6e5bacd9a884cf4e0ef3de35',
-    volumeM3: 720_400.5,
-    least: [-31.6, -31.6, 0],
-    greatest: [31.6, 31.6, 326.1],
-    origin: [52675.968, 28415.904],
-    angle: 0
-  },
-  {
-    name: 'Transamerica Pyramid',
-    lot: '0207032',
-    triangles: 944,
-    corners: 'de348566bddc4c20682b772b1088877c018f5e482d70170bd6f761f8cb41d67e',
-    volumeM3: 228_126.8,
-    least: [-27.54, -27.54, 0],
-    greatest: [37.3, 27.54, 260.4],
-    origin: [52159.331, 29013.947],
-    angle: 9.1
-  }
-];
+describe('Sutro Tower', () => {
+  const file = fileOf('Sutro Tower');
 
-describe.each(ACCEPTED)('$name', (accepted) => {
-  const { name, lot, triangles, corners, volumeM3, least, greatest, ...at } = accepted;
   it('is closed and the shape it was accepted at', () => {
-    const mesh = concatSolids(solidMeshes(fileOf(name).plain).map((s) => s.mesh));
+    const mesh = concatSolids(solidMeshes(file.shape).map((s) => s.mesh));
     expect(openEdges(mesh)).toBe(0);
-    expect(mesh.indices.length / 3).toBe(triangles);
-    expect(cornersHash(mesh)).toBe(corners);
-    expect(volume(mesh)).toBeCloseTo(volumeM3, 0);
-    expect(bounds(mesh)).toEqual([...least, ...greatest]);
+    expect(mesh.indices.length / 3).toBe(1206);
+    expect(cornersHash(mesh)).toBe(
+      'a7c7c499d5073cd3c85c9bf469669e7b31ca3ce922cef0ad1c7cf25f37b082ef'
+    );
+    expect(volume(mesh)).toBeCloseTo(22_882.4, 0);
+    expect(bounds(mesh)).toEqual([-28.13, -44.6, 0, 62.5, 32.1, 297.8]);
   });
 
-  it('stands on its lot where the LiDAR has it', () => {
-    const { lots, frame } = fileOf(name);
-    expect(lots).toEqual([lot]);
-    expect(frame).toEqual({ crs: 'EPSG:7131', ...at });
-  });
-
-  it('is an accepted landmark, drawn as it is and the same near and far', () => {
-    const { accepted, join, detailed } = fileOf(name);
-    expect({ accepted, join, detailed }).toEqual({
+  it('stands on its lot where the LiDAR has it, drawn as it is', () => {
+    expect(file).toMatchObject({
+      lots: ['2724003'],
+      frame: { crs: 'EPSG:7131', origin: [47750.75, 24581.105], angle: 0 },
       accepted: 'owner, 2026-12-22',
-      join: false,
-      detailed: null
+      join: false
     });
   });
-});
 
-it.each([
-  ['Sutro Tower', 84],
-  ['Salesforce Tower', 1],
-  ['Transamerica Pyramid', 76]
-])('%s has %i solids, no two the same', (name, count) => {
-  const meshes = solidMeshes(fileOf(name).plain).map(({ mesh }) =>
-    trianglesOf(mesh).map(String).sort().join(' ')
-  );
-  expect(meshes).toHaveLength(count);
-  expect(new Set(meshes).size).toBe(count);
-});
+  it('has 84 solids, no two the same', () => {
+    const meshes = solidMeshes(file.shape).map(({ mesh }) =>
+      trianglesOf(mesh).map(String).sort().join(' ')
+    );
+    expect(meshes).toHaveLength(84);
+    expect(new Set(meshes).size).toBe(84);
+  });
 
-describe('what the landmarks replace', () => {
-  const replaced = (name: string) =>
-    (fileOf(name).replaces ?? []).map(({ bid, alsoOn }) => [bid.slice(0, 8), alsoOn]);
-
-  it("Sutro Tower: its lot's low buildings, but not the one it has no shed for", () => {
-    expect(replaced('Sutro Tower')).toEqual(
+  it("replaces its lot's low buildings, but not the one it has no shed for", () => {
+    expect(file.replaces?.map(({ bid, alsoOn }) => [bid.slice(0, 8), alsoOn])).toEqual(
       [
         '85d92a75',
         'cf0b504e',
@@ -135,18 +86,41 @@ describe('what the landmarks replace', () => {
       ].map((bid) => [bid, undefined])
     );
   });
-
-  it('Salesforce Tower: nothing, so the transit centre stays', () => {
-    expect(fileOf('Salesforce Tower').replaces).toBeUndefined();
-  });
-
-  it('Transamerica Pyramid: the low wing', () => {
-    expect(replaced('Transamerica Pyramid')).toEqual([['a2b3c8ac', undefined]]);
-  });
 });
 
-it("Salesforce Tower's wall is one curved surface, its roof flat", () => {
-  const [{ mesh }] = solidMeshes(fileOf('Salesforce Tower').plain);
-  const isLevel = trianglesOf(mesh).map(([a, b, c]) => a[2] === b[2] && b[2] === c[2]);
-  expect([...mesh.groups]).toEqual(isLevel.map((level) => (level ? 0 : 1)));
+/** Metres an open landmark's axis and its top may move. */
+const STANDS_WITHIN_M = 0.5;
+
+/** The middle of what stands in the top twentieth, in EPSG:7131, and the top; metres. */
+function topOf({ shape, frame }: ShapeFile): { place: [number, number]; heightM: number } {
+  const { positions } = concatSolids(solidMeshes(shape).map((s) => s.mesh));
+  const corners = Array.from({ length: positions.length / 3 }, (_, v) =>
+    positions.subarray(3 * v, 3 * v + 3)
+  );
+  const heightM = corners.reduce((most, [, , z]) => Math.max(most, z), 0);
+  const high = corners.filter(([, , z]) => z >= 0.95 * heightM);
+  const [x, y] = [0, 1].map((k) => {
+    const along = high.map((corner) => corner[k]);
+    return (Math.min(...along) + Math.max(...along)) / 2;
+  });
+  const turn = (frame.angle * Math.PI) / 180;
+  const [east, north] = frame.origin;
+  return {
+    place: [
+      east + x * Math.cos(turn) - y * Math.sin(turn),
+      north + x * Math.sin(turn) + y * Math.cos(turn)
+    ],
+    heightM
+  };
+}
+
+// the owner wants more of their surface than the accepted shapes had, so only their place is held
+it.each([
+  { name: 'Salesforce Tower', place: [52675.968, 28415.904], heightM: 326.1 },
+  { name: 'Transamerica Pyramid', place: [52159.331, 29013.947], heightM: 260.4 }
+])('$name stands where the LiDAR has it, as tall as it was', ({ name, place, heightM }) => {
+  const top = topOf(fileOf(name));
+  const moved = Math.hypot(top.place[0] - place[0], top.place[1] - place[1]);
+  expect(moved).toBeLessThanOrEqual(STANDS_WITHIN_M);
+  expect(Math.abs(top.heightM - heightM)).toBeLessThanOrEqual(STANDS_WITHIN_M);
 });

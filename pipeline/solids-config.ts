@@ -22,12 +22,8 @@ export const SOLIDS = {
 
 /** Limits of the hand-made towers (`pipeline/towers/`), for `towers` and for their pieces alike. */
 export const TOWERS = {
-  /** The most triangles a plain shape may have once it is cleaned. */
-  plainTriangles: 1500,
-  /** The most a detailed shape may have. */
-  detailedTriangles: 25_000,
-  /** Plain limits of their own, by the file's first lot: Sutro Tower's lattice. */
-  plainTrianglesOf: { '2724003': 1346 } as Readonly<Record<string, number>>,
+  /** The most triangles a shape may have once it is cleaned. */
+  triangles: 25_000,
   /** Metres a shape may pass its mapped footprint. */
   pastFootprintM: 8,
   /** Metres the walls past the footprint may stand from the LiDAR's points (`pastSupportM`). */

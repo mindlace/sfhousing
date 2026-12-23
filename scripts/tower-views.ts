@@ -24,7 +24,7 @@ const TILTS = [
   { name: 'level', pitch: 0 },
   { name: 'tilted', pitch: 60 }
 ] as const;
-/** 16.6, not 16.5: there a tower is just at the size that brings its detailed shape in. */
+/** From where a tower is a mark on the skyline to where it fills the frame. */
 const ZOOMS = [13, 15, 16.6, 18] as const;
 
 /** MapLibre's camera stands 1.5 frame heights from the centre, in the pixels of the zoom. */
@@ -36,12 +36,11 @@ const LEVEL_CLEAR = 0.5;
 
 export type TowerView = ReviewView & { theme: Theme };
 
-/** Metres above its ground, of the higher of a file's two shapes. */
-export function towerHeightM({ plain, detailed }: ShapeFile): number {
+/** Metres above its ground. */
+export function towerHeightM({ shape }: ShapeFile): number {
   let top = 0;
-  for (const shape of detailed ? [plain, detailed] : [plain])
-    for (const { mesh } of solidMeshes(shape))
-      for (let i = 2; i < mesh.positions.length; i += 3) top = Math.max(top, mesh.positions[i]);
+  for (const { mesh } of solidMeshes(shape))
+    for (let i = 2; i < mesh.positions.length; i += 3) top = Math.max(top, mesh.positions[i]);
   return top;
 }
 

@@ -1,6 +1,5 @@
 // The joined shape cleaned: its flat faces in as few triangles as they need, and nothing moved.
 import { describe, expect, it } from 'vitest';
-import { triangleLimit } from '../lib/towers/check';
 import {
   cleanFaces,
   concatSolids,
@@ -17,6 +16,7 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { TOWERS } from '../solids-config';
 import {
   againstFaces,
   areaByGroup,
@@ -207,87 +207,67 @@ describe('the check for folds', () => {
 
 describe('shapeMesh', () => {
   const file = (over: Partial<ShapeFile>): ShapeFile => ({
-    format: 'sfh-shape/1',
+    format: 'sfh-shape/2',
     bid: 'b',
     lots: ['0001001'],
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
     pastFootprintM: 0,
-    plain: { solids: [box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10)] },
-    detailed: { solids: [box(0, 0, 0, 5, 5, 5)] },
+    shape: { solids: [box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10)] },
     ...over
   });
 
-  it('joins and cleans the version asked for', async () => {
-    expect(volume(await shapeMesh(file({}), 'plain'))).toBeCloseTo(2000, 6);
-    expect(triangles(await shapeMesh(file({}), 'plain'))).toBe(12);
-    expect(volume(await shapeMesh(file({}), 'detailed'))).toBeCloseTo(125, 6);
-  });
-
-  it('gives the plain mesh when there is no detailed shape', async () => {
-    const none = file({ detailed: null });
-    expect(await shapeMesh(none, 'detailed')).toEqual(await shapeMesh(none, 'plain'));
+  it('joins and cleans the solids', async () => {
+    const mesh = await shapeMesh(file({}));
+    expect(volume(mesh)).toBeCloseTo(2000, 6);
+    expect(triangles(mesh)).toBe(12);
   });
 
   it('only sets the solids side by side when the file says not to join', async () => {
     const apart = file({ join: false });
-    expect(await shapeMesh(apart, 'plain')).toEqual(concatSolids(meshesOf(apart.plain.solids)));
+    expect(await shapeMesh(apart)).toEqual(concatSolids(meshesOf(apart.shape.solids)));
   });
 });
 
 const joinedFiles = [...readShapeFiles(TOWERS_DIR).values()].filter((f) => f.join !== false);
 const JOINED_FILES = await Promise.all(
-  joinedFiles.flatMap((file) =>
-    (['plain', 'detailed'] as const).map(
-      async (version): Promise<[string, 'plain' | 'detailed', LocalMesh, LocalMesh]> => [
-        file.lots[0],
-        version,
-        await shapeMesh(file, version),
-        await joinSolids(meshesOf((file[version] ?? file.plain).solids))
-      ]
-    )
-  )
+  joinedFiles.map(async (file): Promise<[lot: string, LocalMesh, LocalMesh]> => [
+    file.lots[0],
+    await shapeMesh(file),
+    await joinSolids(meshesOf(file.shape.solids))
+  ])
 );
 
 describe('the joined files', () => {
-  it.each(JOINED_FILES)(
-    '%s %s is closed, within its limit and near the fewest',
-    (lot, version, m, raw) => {
-      expect(openEdges(m)).toBe(0);
-      expect(triangles(m)).toBeLessThanOrEqual(triangleLimit([lot], version));
-      // cleaning can part what was one face, and then counts what it parted as needed
-      const fewest = Math.min(fewestTriangles(m), fewestTriangles(raw));
-      expect(triangles(m)).toBeLessThanOrEqual(1.05 * fewest);
-    }
-  );
+  it.each(JOINED_FILES)('%s is closed, within the limit and near the fewest', (_, m, raw) => {
+    expect(openEdges(m)).toBe(0);
+    expect(triangles(m)).toBeLessThanOrEqual(TOWERS.triangles);
+    // cleaning can part what was one face, and then counts what it parted as needed
+    const fewest = Math.min(fewestTriangles(m), fewestTriangles(raw));
+    expect(triangles(m)).toBeLessThanOrEqual(1.05 * fewest);
+  });
 
-  it.each(JOINED_FILES)('%s %s keeps its volume', (_, __, m, raw) => {
+  it.each(JOINED_FILES)('%s keeps its volume', (_, m, raw) => {
     expect(Math.abs(volume(m) / volume(raw) - 1)).toBeLessThan(0.0005);
   });
 
-  it.each(JOINED_FILES)('%s %s keeps its surface where it was', (_, __, m, raw) => {
+  it.each(JOINED_FILES)('%s keeps its surface where it was', (_, m, raw) => {
     expect(furthestCorner(m, raw)).toBeLessThanOrEqual(TOLERANCE_M);
     expect(furthestCorner(raw, m)).toBeLessThanOrEqual(TOLERANCE_M);
     // two corners in one place would leave a triangle with no side to face by
     expect(shortestEdge(m)).toBeGreaterThan(0.001);
   });
 
-  it.each(JOINED_FILES)('%s %s has no triangle turned over or over another', (_, __, m, raw) => {
+  it.each(JOINED_FILES)('%s has no triangle turned over or over another', (_, m, raw) => {
     const { turned, added } = againstFaces(m, raw, facesOf(raw), TOLERANCE_M);
     expect(turned).toEqual([]);
     expect(Math.max(...added)).toBeLessThan(MOST_ADDED_M2);
   });
 
-  it('allows a landmark what it has: 1,346 for Sutro Tower, 1,500 for the others', () => {
-    expect(triangleLimit(['2724003'], 'plain')).toBe(1346);
-    expect(triangleLimit(['3720009'], 'plain')).toBe(1500);
-    expect(triangleLimit(['2724003'], 'detailed')).toBe(25_000);
-  });
-
   it('comes out the same each time', async () => {
     const file = joinedFiles.find((f) => f.lots[0] === '0233035')!;
-    const [, , first] = JOINED_FILES.find(([lot, v]) => lot === '0233035' && v === 'detailed')!;
-    expect(await shapeMesh(file, 'detailed')).toEqual(first);
+    const [, first] = JOINED_FILES.find(([lot]) => lot === '0233035')!;
+    expect(await shapeMesh(file)).toEqual(first);
   });
 });

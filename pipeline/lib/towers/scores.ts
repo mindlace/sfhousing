@@ -1,5 +1,5 @@
 // The scores a shape file keeps (`towers score` writes them): the hashes that say what was scored,
-// when a score is old, and which version it has drawn. Nothing here reads the LiDAR.
+// when a score is old, and whether the file's shape is drawn. Nothing here reads the LiDAR.
 import { createHash } from 'node:crypto';
 import { canonicalJson } from '../lock.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
@@ -72,44 +72,29 @@ export function staleScores(
 }
 
 export interface Drawn {
-  far: 'today' | 'plain';
-  near: 'today' | 'plain' | 'detailed';
+  /** Today's shape or the file's, at every zoom. */
+  drawn: 'today' | 'model';
   why: string;
 }
 
-/** The errors in which a version is no better than today's shape; a tie is not better. */
-const lostErrors = (version: VersionScore, today: VersionScore): string[] => [
-  ...(version.wallM < today.wallM ? [] : ['wall']),
-  ...(version.roofM < today.roofM ? [] : ['roof'])
-];
+/** What is drawn, as `score` and tower-report say it. */
+export const describeDrawn = (drawn: Drawn['drawn']): string =>
+  drawn === 'model' ? 'the model' : "today's shape";
 
 /**
- * What the scores have drawn, far and near. A version has to be closer to the LiDAR than today's
- * shape on the walls and on the roofs; an accepted landmark does not compete. Whether the scores
- * are in date is `staleScores`' question.
+ * Which of the two the scores have drawn. The file's shape has to be closer to the LiDAR than
+ * today's on the walls and on the roofs, and a tie is not closer; an accepted landmark does not
+ * compete. Whether the scores are in date is `staleScores`' question.
  */
 export function drawnVersions(file: ShapeFile): Drawn {
-  if (file.accepted !== undefined) {
-    const near = file.detailed ? 'detailed' : 'plain';
-    return { far: 'plain', near, why: `a landmark accepted by ${file.accepted}` };
-  }
+  if (file.accepted !== undefined)
+    return { drawn: 'model', why: `a landmark accepted by ${file.accepted}` };
   if (!file.scores) throw new Error(`${shapeFileName(file)}: not scored`);
-  const { today, plain, detailed } = file.scores;
-  const lost = lostErrors(plain, today);
-  if (lost.length)
-    return {
-      far: 'today',
-      near: 'today',
-      why: `the plain shape is no closer than today's on its ${lost.join(' and ')} error`
-    };
-  const lostNear = detailed ? lostErrors(detailed, today) : [];
-  if (!detailed || lostNear.length)
-    return {
-      far: 'plain',
-      near: 'plain',
-      why: detailed
-        ? `the detailed shape is no closer than today's on its ${lostNear.join(' and ')} error`
-        : 'there is no detailed shape'
-    };
-  return { far: 'plain', near: 'detailed', why: "both are closer than today's shape" };
+  const { today, model } = file.scores;
+  const lost = [model.wallM < today.wallM ? '' : 'wall', model.roofM < today.roofM ? '' : 'roof']
+    .filter(Boolean)
+    .join(' and ');
+  return lost
+    ? { drawn: 'today', why: `it is no closer than today's shape on its ${lost} error` }
+    : { drawn: 'model', why: "it is closer than today's shape" };
 }

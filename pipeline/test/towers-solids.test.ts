@@ -314,7 +314,7 @@ describe('solidMeshes', () => {
 
 describe('the committed towers', () => {
   it.each([...readShapeFiles(TOWERS_DIR)])('%s: every solid is closed and has size', (_, f) => {
-    for (const s of [f.plain, f.detailed].flatMap((x) => (x ? solidMeshes(x) : []))) {
+    for (const s of solidMeshes(f.shape)) {
       expect(openEdges(s.mesh), s.name).toBe(0);
       expect(volume(s.mesh), s.name).toBeGreaterThan(0.01);
     }

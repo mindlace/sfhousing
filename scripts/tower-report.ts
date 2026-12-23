@@ -1,7 +1,6 @@
 // `npx tsx scripts/tower-report.ts <lockPath> [--json]`: what became of each hand-made tower: a
-// line each with its lots, name, today's, the plain and the detailed errors and triangles (from
-// its shape file), and what the locked building-solids draw of it far and near and why, how far it
-// passes its footprint and the neighbours it stands in (buildings.parquet). An overlap over
+// line each with its lots, name, today's errors and triangles and its own (from its shape file),
+// which of the two the locked building-solids draw and why, how far it passes its footprint and the neighbours it stands in (buildings.parquet). An overlap over
 // `TOWERS.overlapLookM2` is marked `look`. A solids artifact older than this tree's
 // shapes, code or sources is said on stderr. A report, never a gate; exit 2 when it cannot run.
 // (docs/dev/lot-solids.md, pipeline/towers/README.md)
@@ -16,7 +15,7 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../pipeline/lib/solids/artifact';
-import { drawnVersions } from '../pipeline/lib/towers/scores';
+import { describeDrawn, drawnVersions } from '../pipeline/lib/towers/scores';
 import {
   readShapeFiles,
   shapeFileName,
@@ -28,18 +27,14 @@ import { solidsCodeHash } from '../pipeline/lib/version';
 import { TOWERS } from '../pipeline/solids-config';
 import { LIDAR_LOCK, readLidarLock } from '../pipeline/sources/lidar';
 
-type Near = 'today' | 'plain' | 'detailed';
-
 export interface TowerRow {
   file: string;
   lots: string[];
   name: string | null;
   today: VersionScore | null;
-  plain: VersionScore | null;
-  detailed: VersionScore | null;
-  /** What is drawn; null when the solids were made without the file, as `near` is. */
-  far: 'today' | 'plain' | null;
-  near: Near | null;
+  model: VersionScore | null;
+  /** Null when the solids were made without the file. */
+  drawn: 'today' | 'model' | null;
   why: string;
   /** Metres; null when the model is not drawn. */
   pastFootprintM: number | null;
@@ -49,16 +44,18 @@ export interface TowerRow {
 
 interface BuildingRow {
   bid: string;
-  model_near: Near | null;
+  /** `today`, or that the model is drawn. */
+  model_near: string;
   model_reason: string | null;
   model_past_m: number | null;
   model_overlaps: { bid: string; area_m2: number }[] | null;
 }
 
 function whyDrawn(file: ShapeFile, built: BuildingRow): string {
-  const { model_near: near, model_reason: reason } = built;
-  if (reason === null || reason === 'score') return drawnVersions(file).why;
-  return `the ${near === 'today' ? 'model' : 'detailed shape'} fell back: ${reason}`;
+  const { model_reason: reason } = built;
+  return reason === null || reason === 'score'
+    ? drawnVersions(file).why
+    : `the model fell back: ${reason}`;
 }
 
 /** A row a shape file, in the files' order. */
@@ -79,16 +76,14 @@ export async function towerReport(i: {
   }
   return [...i.files].map(([bid, file]): TowerRow => {
     const own = built.get(bid);
-    const { today = null, plain = null, detailed = null } = file.scores ?? {};
+    const { today = null, model = null } = file.scores ?? {};
     return {
       file: shapeFileName(file),
       lots: file.lots,
       name: file.name?.text ?? null,
       today,
-      plain,
-      detailed,
-      far: own ? (own.model_near === 'today' ? 'today' : 'plain') : null,
-      near: own?.model_near ?? null,
+      model,
+      drawn: own ? (own.model_near === 'today' ? 'today' : 'model') : null,
       why: own ? whyDrawn(file, own) : 'the solids were made without this file',
       pastFootprintM: own?.model_past_m ?? null,
       overlaps: (own?.model_overlaps ?? []).map(({ bid: neighbour, area_m2: areaM2 }) => ({
@@ -108,13 +103,13 @@ const errorsOf = (version: string, score: VersionScore | null): string =>
 /** A line a tower under a line that says how to read them. */
 export function formatTowerReport(rows: readonly TowerRow[]): string {
   const lines = rows.map((r) => {
-    const drawn = r.near ? `draws ${r.far} far, ${r.near} near: ${r.why}` : r.why;
+    const drawn = r.drawn ? `draws ${describeDrawn(r.drawn)}: ${r.why}` : r.why;
     const overlaps = r.overlaps.map(
       (o) => `${o.bid} ${o.areaM2.toFixed(2)} m²${o.look ? ' look' : ''}`
     );
     return [
       `${r.file}${r.name ? ` ${r.name}` : ''}, lots ${r.lots.join(', ')}`,
-      [errorsOf('today', r.today), errorsOf('plain', r.plain), errorsOf('detailed', r.detailed)],
+      [errorsOf('today', r.today), errorsOf('model', r.model)],
       drawn,
       r.pastFootprintM === null ? [] : `${r.pastFootprintM.toFixed(2)} m past the footprint`,
       overlaps.length ? `stands in ${overlaps.join(', ')}` : []

@@ -49,7 +49,7 @@ import {
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import { weldPiece, type WeldedPiece } from '../lib/mesh-weld';
-import { triangleLimit } from '../lib/towers/check';
+import { TOWERS } from '../solids-config';
 import {
   checkFarTiles,
   checkTilePieces,
@@ -564,22 +564,17 @@ async function countOf(db: Duck, sql: string): Promise<number> {
 }
 
 /**
- * The towers over their file's triangle limits, a second look at what `solids` holds: the plain
- * shape whole, before its cuts by lot add faces, and the detailed one a piece at a time, since the
- * artifact has it only cut. A detailed shape over the limit whose pieces are each under it passes
- * here; `solids` judges it whole before the cut and falls back.
+ * The towers over the triangle limit, a second look at what `solids` holds: the shape whole, before
+ * its cuts by lot add faces, and each piece of it for near, which the artifact has only cut.
  */
 async function towersOverLimit(db: Duck, buildings: string, pieces: string): Promise<number> {
-  const towers = await db.all<{ first_lot: string; plain: number; detailed: number | null }>(
-    `SELECT min(p.parcel_id) AS first_lot, any_value(b.triangles)::INTEGER AS plain,
-            max(p.detail_triangles)::INTEGER AS detailed
-     FROM ${buildings} b JOIN ${pieces} p USING (bid) WHERE b.method = 'modelled' GROUP BY bid`
+  return countOf(
+    db,
+    `SELECT count(*) AS n FROM (
+       SELECT bid FROM ${buildings} b JOIN ${pieces} p USING (bid) WHERE b.method = 'modelled'
+       GROUP BY bid
+       HAVING greatest(any_value(b.triangles), max(p.detail_triangles)) > ${TOWERS.triangles})`
   );
-  return towers.filter(
-    (t) =>
-      t.plain > triangleLimit([t.first_lot], 'plain') ||
-      (t.detailed ?? 0) > triangleLimit([t.first_lot], 'detailed')
-  ).length;
 }
 
 /** The artifact's counts that need no blobs. */

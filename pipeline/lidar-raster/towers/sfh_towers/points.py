@@ -66,7 +66,7 @@ class Request:
   frame: Frame
   footprint: shapely.Geometry
   neighbours: list[Neighbour]
-  meshes: dict[str, np.ndarray]  # (triangles, 3, 3) by name: today, plain, detailed
+  meshes: dict[str, np.ndarray]  # (triangles, 3, 3) by name: today, model
 
   @staticmethod
   def load(path):

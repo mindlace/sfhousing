@@ -34,15 +34,14 @@ afterAll(() => {
 
 const DRAFT = { angle: 12.3, topM: 58.4, bounds: [-6.1, -7.2, 6.3, 7.4] };
 
-/** What the fake Python measures, every shape alike but today's. */
+/** What the fake Python measures, the shape better than today's. */
 const MEASURED = {
   points: 5000,
   pastSupportM: null as number | null,
   pastSilentShare: null as number | null,
   versions: {
     today: { wallM: 1, roofM: 1 as number | null, triangles: 12 },
-    plain: { wallM: 0.5, roofM: 0.5, triangles: 12 },
-    detailed: { wallM: 0.3, roofM: 0.3, triangles: 12 }
+    model: { wallM: 0.3, roofM: 0.3, triangles: 12 }
   }
 };
 
@@ -92,15 +91,14 @@ const meshesOf = (...solids: ShapeSolid[]): LocalMesh[] =>
   solidMeshes({ solids }).map((s) => s.mesh);
 
 const fileOf = (bid: string, lots: string[], shape: Shape): ShapeFile => ({
-  format: 'sfh-shape/1',
+  format: 'sfh-shape/2',
   bid,
   lots,
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
   pastFootprintM: 0,
-  plain: shape,
-  detailed: shape
+  shape
 });
 
 function writeFile(dir: string, file: ShapeFile): void {
@@ -164,8 +162,8 @@ describe('the request', () => {
     const { request, mesh } = readRequest(own.workDir, 'b14');
     expect(own.asked.map((a) => a[3])).toEqual(['score']);
     expect(request.frame).toEqual({ crs: 'EPSG:7131', origin: [0, 0], angle: -7.5 });
-    expect(Object.keys(request.meshes)).toEqual(['today', 'plain', 'detailed']);
-    expect(mesh('plain')).toHaveLength(12 * 9);
+    expect(Object.keys(request.meshes)).toEqual(['today', 'model']);
+    expect(mesh('model')).toHaveLength(12 * 9);
   });
 
   it('counts the ground of a building the file replaces as its own, not as a neighbour', async () => {
@@ -242,7 +240,7 @@ describe('finding a building', () => {
     [['score', '--dry-run'], /Usage/],
     [['score', 'b14', '--all'], /Usage/],
     [['score', 'b14', '--fix'], /--fix/],
-    [['score', 'b14', '--version'], /--version/],
+    [['score', 'b14', '--version', 'plain'], /--version/],
     [['profile', 'b14', '--work'], /--work/]
   ])('%j is refused', async (args, message) => {
     const { code, err } = await towers(args);
@@ -260,7 +258,7 @@ describe('new', () => {
     expect(file.lots).toEqual(['3512010', '3512011']);
     expect(file.frame.angle).toBe(12.3);
     expect(file.frame.origin.map((v) => Math.round(v * 1000) / 1000)).toEqual(file.frame.origin);
-    expect(file.plain.solids).toEqual([
+    expect(file.shape.solids).toEqual([
       { name: 'tower', levels: [{ z: 0, rect: [-6.1, -7.2, 6.3, 7.4] }, { z: 58.4 }] }
     ]);
   });
@@ -286,14 +284,14 @@ describe('score', () => {
     const path = join(o.towersDir, NAME);
     const read = () => parseShapeFile(readFileSync(path, 'utf8'), NAME);
     const shape: Shape = { solids: [box(-3, -3, 0, 3, 3, 20)] };
-    writeFileSync(path, formatShapeFile(change({ ...read(), plain: shape, detailed: shape })));
+    writeFileSync(path, formatShapeFile(change({ ...read(), shape })));
     return { ...o, path, read };
   }
 
   it('writes the scores with their hashes and the measured distance past the footprint', async () => {
     const o = await withFile((file) => ({
       ...file,
-      detailed: { solids: [box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 13, 9)] }
+      shape: { solids: [box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 13, 9)] }
     }));
     expect(o.read().pastFootprintM).toBe(0);
     const { code, out } = await towers(['score', 'b14'], {
@@ -302,7 +300,7 @@ describe('score', () => {
     });
     expect(code).toBe(0);
     const { scores, pastFootprintM, ...file } = o.read();
-    // the detailed shape's canopy, measured whatever the plain one does
+    // the canopy
     expect(pastFootprintM).toBeGreaterThan(1);
     expect(Math.round(pastFootprintM * 10) / 10).toBe(pastFootprintM);
     expect(scores).toEqual({
@@ -318,7 +316,7 @@ describe('score', () => {
       pastSilentShare: 0.25
     });
     expect(out).toMatch(/0\.4 m from a point, 25% of them with none within 1 m/);
-    expect(out).toMatch(/plain far, detailed near/);
+    expect(out).toMatch(/draws the model: /);
   });
 
   it('--stale scores what changed and nothing else', async () => {
@@ -339,13 +337,9 @@ describe('score', () => {
   it('--dry-run prints and writes nothing', async () => {
     const o = await withFile();
     const before = readFileSync(o.path, 'utf8');
-    const { code, out, asked } = await towers(
-      ['score', 'b14', '--dry-run', '--version', 'plain'],
-      o
-    );
+    const { code, out } = await towers(['score', 'b14', '--dry-run'], o);
     expect(code).toBe(0);
-    expect(out).toMatch(/plain far, detailed near/);
-    expect(asked.at(-1)!.slice(-2)).toEqual(['--version', 'plain']);
+    expect(out).toMatch(/draws the model: /);
     expect(readFileSync(o.path, 'utf8')).toBe(before);
   });
 
@@ -432,39 +426,25 @@ describe('check', () => {
     await towers(['new', 'b14'], { towersDir });
     const path = join(towersDir, '3512014_b14.json');
     const file = parseShapeFile(readFileSync(path, 'utf8'), path);
-    writeFileSync(path, formatShapeFile({ ...file, plain: { solids }, ...over }));
+    writeFileSync(path, formatShapeFile({ ...file, shape: { solids }, ...over }));
     return towers(['check', 'b14'], { towersDir });
   }
 
   it('passes a sound shape and counts its triangles', async () => {
     const { code, out } = await checked([box(-3, -3, 0, 3, 3, 20)]);
     expect(code).toBe(0);
-    expect(out).toMatch(/plain: closed, 12 triangles of at most 1500/);
+    expect(out).toMatch(/^closed, 12 triangles of at most 25000$/m);
     expect(out).toMatch(/check: ok/);
   });
 
-  // 144 posts on a slab: 10 triangles each, and the slab's top around them
-  const posts = [
-    box(-3, -3, 0, 3, 3, 2),
-    ...Array.from({ length: 144 }, (_, i) => {
-      const [x, y] = [-2.9 + 0.5 * (i % 12), -2.9 + 0.5 * Math.floor(i / 12)];
-      return box(x, y, 1, x + 0.3, y + 0.3, 3);
-    })
-  ];
-
-  it('fails a shape over its triangle limit', async () => {
-    const { code, out } = await checked(posts);
-    expect(code).toBe(1);
-    expect(out).toMatch(/FAULT \d+ triangles over the limit/);
-    expect(out).toMatch(/check: 1 fault/);
-  });
-
   it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
-    const landmark = { join: false, accepted: 'owner, 2026-12-22', detailed: null } as const;
-    const { code, out } = await checked(posts, landmark);
+    const boxes = Array.from({ length: 2100 }, (_, i) => box(-3, -3, 0, 3, 3, 3 + 0.01 * i));
+    const landmark = { join: false, accepted: 'owner, 2026-12-22' } as const;
+    const { code, out } = await checked(boxes, landmark);
     expect(code).toBe(1);
-    expect(out).toMatch(/plain: closed, 1740 triangles of at most 1500/);
-    expect(out).toMatch(/FAULT 240 triangles over the limit/);
+    expect(out).toMatch(/^closed, 25200 triangles of at most 25000$/m);
+    expect(out).toMatch(/FAULT 200 triangles over the limit/);
+    expect(out).toMatch(/check: 1 fault/);
     expect(out).not.toMatch(/the fewest/);
   });
 
@@ -478,12 +458,9 @@ describe('check', () => {
       ]);
       return { z: i, outline };
     });
-    const { out } = await checked([box(-3, -3, 0, 3, 3, 20)], {
-      detailed: { solids: [{ name: 'barrel', levels }] }
-    });
-    const [plain, detailed] = out.split('detailed:');
-    expect(plain).not.toMatch(/the fewest/);
-    expect(detailed).toMatch(/note {2}\d+% over the fewest triangles its faces need, \d+/);
+    expect((await checked([box(-3, -3, 0, 3, 3, 20)])).out).not.toMatch(/the fewest/);
+    const { out } = await checked([{ name: 'barrel', levels }]);
+    expect(out).toMatch(/note {2}\d+% over the fewest triangles its faces need, \d+/);
   });
 
   it('gives the furthest corner past the footprint, and fails one past 8 m', async () => {

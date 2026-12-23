@@ -109,15 +109,14 @@ def scored(tmp_path, monkeypatch, meshes, points=None):
 def test_every_shape_is_written_with_its_errors(tmp_path, monkeypatch, capsys):
   meshes = {
     'today': triangles(grown(BOX, 0.5)),
-    'plain': triangles(BOX),
-    'detailed': triangles(BOX),
+    'model': triangles(BOX),
   }
   read = scored(tmp_path, monkeypatch, meshes)
   assert read['points'] == len(points_on(BOX))
   assert read['pastSupportM'] is None and read['pastSilentShare'] is None
-  assert list(read['versions']) == ['today', 'plain', 'detailed']
+  assert list(read['versions']) == ['today', 'model']
   assert read['versions']['today']['wallM'] == pytest.approx(0.5, abs=0.05)
-  assert read['versions']['plain'] == {'wallM': 0, 'roofM': 0, 'triangles': 12}
+  assert read['versions']['model'] == {'wallM': 0, 'roofM': 0, 'triangles': 12}
   assert 'wall and' in capsys.readouterr().out
 
 
@@ -129,11 +128,10 @@ def test_an_error_of_no_points_is_written_as_nothing(tmp_path, monkeypatch):
   assert read['versions']['today']['roofM'] == 0
 
 
-def test_past_support_is_that_of_the_worse_shape(tmp_path, monkeypatch):
+def test_past_support_is_that_of_the_file_and_not_of_today(tmp_path, monkeypatch):
   meshes = {
-    'today': triangles(BOX),
-    'plain': triangles(BOX),
-    'detailed': triangles(grown(BOX, 5)),
+    'today': triangles(grown(BOX, 9)),
+    'model': triangles(grown(BOX, 5)),
   }
   read = scored(tmp_path, monkeypatch, meshes)
   assert read['pastSupportM'] > 1 and read['pastSilentShare'] > 0.9

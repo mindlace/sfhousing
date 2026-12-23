@@ -19,10 +19,11 @@ from sfh_towers.raster import Cloud
 
 
 def cloud_of(request, cache):
-  """The building's points; its ground takes in the plans of the file's shapes."""
+  """The building's points; its ground takes in the plan of the file's shape."""
   from sfh_towers.measure import plan_outline
 
-  outlines = [plan_outline(m) for name, m in request.meshes.items() if name != 'today']
+  model = request.meshes.get('model')
+  outlines = [] if model is None else [plan_outline(model)]
   points = building_points(request, cache)
   if not len(points):
     raise SystemExit(f'{request.bid}: the survey has no points here')
@@ -69,7 +70,7 @@ def score(request, args):
   from sfh_towers.score import print_score, score_numbers
 
   cloud = cloud_of(request, args.cache)
-  errors = print_score(cloud, request.meshes, args.version)
+  errors = print_score(cloud, request.meshes)
   if args.scores:
     numbers = score_numbers(cloud, request.footprint, request.meshes, errors)
     args.scores.write_text(json.dumps(numbers, allow_nan=False))
@@ -79,7 +80,7 @@ def look(request, args):
   from sfh_towers import draw
 
   cloud = cloud_of(request, args.cache)
-  model = request.meshes.get(args.version)
+  model = request.meshes.get('model')
   folder = args.request.parent
   every = args.what == 'all'
   if every or args.what == 'slices':
@@ -110,10 +111,6 @@ def parser():
     c.set_defaults(run=run)
     return c
 
-  def with_version(c):
-    c.add_argument('--version', choices=['plain', 'detailed'], default='detailed')
-    return c
-
   command(angle, 'the frame of a building with no file yet')
   c = command(profile, 'plan area and extents by height, roof heights')
   c.add_argument('--step', type=float, default=6)
@@ -126,9 +123,9 @@ def parser():
   c = command(photo, "the City's aerial from above")
   c.add_argument('--year', type=year, nargs='+', default=['2023'])
   c.add_argument('--margin', type=float, default=12)
-  c = with_version(command(score, 'score today and both shapes, and say where one is wrong'))
+  c = command(score, "score today's shape and the file's, and say where that one is wrong")
   c.add_argument('--scores', type=Path, help='write the numbers to this file too')
-  c = with_version(command(look, 'draw the points and the shapes'))
+  c = command(look, 'draw the points and the shapes')
   c.add_argument(
     'what', nargs='?', default='all', choices=['all', 'slices', 'sides', 'roof', '3d']
   )

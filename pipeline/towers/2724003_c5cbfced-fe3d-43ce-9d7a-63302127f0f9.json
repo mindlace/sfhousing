@@ -1,5 +1,5 @@
 {
-  "format": "sfh-shape/1",
+  "format": "sfh-shape/2",
   "bid": "c5cbfced-fe3d-43ce-9d7a-63302127f0f9",
   "lots": ["2724003"],
   "name": {"text":"Sutro Tower","source":"https://en.wikipedia.org/wiki/Sutro_Tower"},
@@ -71,7 +71,7 @@
   ],
   "accepted": "owner, 2026-12-22",
   "join": false,
-  "plain": {
+  "shape": {
     "solids": [
       {"name":"leg west","levels":[{"z":0,"outline":[[-28.135,0],[-25.51,-1.516],[-25.51,1.516]]},{"z":169,"outline":[[-12.316,0],[-9.691,-1.516],[-9.691,1.516]]},{"z":233.5,"outline":[[-19.071,0],[-16.446,-1.516],[-16.446,1.516]]}]},
       {"name":"leg north-east","levels":[{"z":0,"outline":[[14.067,24.366],[11.442,22.85],[14.067,21.334]]},{"z":169,"outline":[[6.158,10.666],[3.533,9.15],[6.158,7.634]]},{"z":233.5,"outline":[[9.535,16.516],[6.91,15],[9.535,13.484]]}]},
@@ -159,10 +159,9 @@
       {"name":"shed south","levels":[{"z":0,"outline":[[10.7,-38.9],[14,-38.9],[14,-34.7],[10.7,-34.7]]},{"z":3.8}]}
     ]
   },
-  "detailed": null,
   "scores": {
     "hashes": {
-      "shape": "aad09ca19f7c8967de2364d99126fd8bf7419cb77dcf38628728856f3ae7d723",
+      "shape": "010b5174c70f992939b03a9703b7d571f966529b5c97ac44ef9e647f6b1f518f",
       "today": "1202aa33495c00e2d40fc0192d93ce19f53d6f95a5660b9d517dbb4275d2d7ea",
       "points": "8b96e7048a6977cf4d6c68876606049bde63449101277b2aa5058603b485e75b"
     },
@@ -172,12 +171,11 @@
       "roofM": 1.597,
       "triangles": 1572
     },
-    "plain": {
+    "model": {
       "wallM": 1.211,
       "roofM": 1.269,
       "triangles": 1206
     },
-    "detailed": null,
     "pastFootprintM": 3.5,
     "pastSupportM": 2.594,
     "pastSilentShare": 0.78

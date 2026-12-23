@@ -68,9 +68,7 @@ describe('building-solids artifact', () => {
       holeFillMaxAreaM2: 1
     });
     expect(TOWERS).toEqual({
-      plainTriangles: 1500,
-      detailedTriangles: 25_000,
-      plainTrianglesOf: { '2724003': 1346 },
+      triangles: 25_000,
       pastFootprintM: 8,
       pastSupportM: 1,
       overlapLookM2: 5,

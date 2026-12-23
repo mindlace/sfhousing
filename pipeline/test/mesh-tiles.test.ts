@@ -1284,16 +1284,16 @@ describe('writeMeshTiles on the mini with towers', () => {
     }
   });
 
-  it("holds each tower to its file's limits", async () => {
-    // the plain shape whole, before it is cut by lot; the detailed one a piece at a time
-    const plain = await writeWith({
-      buildings: `CASE WHEN bid = 'b10' THEN 1501 ELSE triangles END`
+  it('holds each tower to the limit', async () => {
+    // the shape whole, before it is cut by lot; the one for near a piece at a time
+    const whole = await writeWith({
+      buildings: `CASE WHEN bid = 'b10' THEN 25001 ELSE triangles END`
     });
-    expect(plain.counts['solids.modelled.over_limit']).toBe(1);
-    const detailed = await writeWith({
+    expect(whole.counts['solids.modelled.over_limit']).toBe(1);
+    const pieces = await writeWith({
       pieces: `CASE WHEN bid IN ('b06', 'b10') THEN 25001 END`
     });
-    expect(detailed.counts['solids.modelled.over_limit']).toBe(2);
+    expect(pieces.counts['solids.modelled.over_limit']).toBe(2);
     const other = await writeWith({
       buildings: `CASE WHEN bid = 'b02' THEN 9000 ELSE triangles END`
     });

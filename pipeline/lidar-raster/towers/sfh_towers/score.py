@@ -1,5 +1,5 @@
-"""The score: today's shape and the file's two on the same points, as numbers for the shape file
-and as text, then where one of them is wrong."""
+"""The score: today's shape and the file's on the same points, as numbers for the shape file and as
+text, then where the file's is wrong."""
 
 import math
 
@@ -37,16 +37,14 @@ def _known(metres):
 
 def score_numbers(cloud, footprint, meshes, errors):
   """What the pipeline keeps of a score; `errors` is what print_score gives. An error no point
-  measured is None. The support past the footprint, and the share of silent wall, are each the
-  worse of the file's shapes; None when no wall stands so far out."""
-  past = [
-    past_support(cloud.scored, footprint, m) for name, m in meshes.items() if name != 'today'
-  ]
-  past = [p for p in past if p is not None]
+  measured is None. The support past the footprint, and the share of silent wall, are the file's
+  shape's; None when no wall of it stands so far out."""
+  model = meshes.get('model')
+  past = None if model is None else past_support(cloud.scored, footprint, model)
   return {
     'points': len(cloud.scored),
-    'pastSupportM': _known(max(p.away_m for p in past)) if past else None,
-    'pastSilentShare': round(max(p.silent for p in past), 2) if past else None,
+    'pastSupportM': _known(past.away_m) if past else None,
+    'pastSilentShare': round(past.silent, 2) if past else None,
     'versions': {
       name: {'wallM': _known(e.wall), 'roofM': _known(e.roof), 'triangles': len(meshes[name])}
       for name, e in errors.items()
@@ -54,8 +52,8 @@ def score_numbers(cloud, footprint, meshes, errors):
   }
 
 
-def print_score(cloud, meshes, detail):
-  """The table for every mesh, then plan, wall offsets and patches for the one named `detail`.
+def print_score(cloud, meshes):
+  """The table for every mesh, then plan, wall offsets and patches for the file's.
   Gives each mesh's errors."""
   measured = WallsAndRoofs(cloud)
   cell = cloud.grid.cell_area
@@ -82,14 +80,14 @@ def print_score(cloud, meshes, detail):
       f'{_error(e.roof, e.roof_median, e.roof_near)}   {far:>13s}  '
       f'{100 * differ.mean() / area.mean():18.1f}%  {outside:6.0f} m2  {len(triangles):8d}'
     )
-  if detail not in meshes:
-    has_file = any(name != 'today' for name in meshes)
-    print(f'the file has no {detail} shape' if has_file else 'no shape file yet: run towers new')
+  model = meshes.get('model')
+  if model is None:
+    print('no shape file yet: run towers new')
     return errors
-  print(f'\nWhere {detail} differs from the points')
-  _print_plan_areas(measured.heights, area, *wrong[detail])
-  _print_wall_offsets(measured, meshes[detail])
-  _print_patches(cloud, meshes[detail], area.mean() * (measured.heights[-1] + STEP_M / 2))
+  print('\nWhere the model differs from the points')
+  _print_plan_areas(measured.heights, area, *wrong['model'])
+  _print_wall_offsets(measured, model)
+  _print_patches(cloud, model, area.mean() * (measured.heights[-1] + STEP_M / 2))
   return errors
 
 
