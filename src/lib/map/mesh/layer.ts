@@ -1345,7 +1345,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
     gl.uniform1f(p.u.u_fade, fadeForZoom(this.#steadyZoom.value));
-    gl.uniform1f(p.u.u_lift, this.#ground.state === 'flat' ? 0 : 1);
+    gl.uniform1f(p.u.u_lift, this.#ground.state === 'ready' ? 1 : 0);
   }
 
   /** The timelapse uniforms every program shares (unused ones have no location). */
@@ -2117,7 +2117,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(u.u_appearance, look.appearance);
     gl.uniform2f(u.u_fog, fogStart, fogEnd);
     gl.uniform1f(u.u_clockMs, sim.nowMs());
-    gl.uniform1f(u.u_lift, this.#ground.state === 'flat' ? 0 : 1);
+    gl.uniform1f(u.u_lift, this.#ground.state === 'ready' ? 1 : 0);
     const clock = sim.clock;
     this.#setTimelapse(gl, u);
     gl.uniform1f(u['timelapse.aspect'], gl.drawingBufferWidth / gl.drawingBufferHeight);

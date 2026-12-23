@@ -53,6 +53,9 @@ export interface MapGround {
 export interface MapGroundOwner extends MapGround {
   /** 'loading' → 'ready'; ignored once ready or flat. */
   arrive(g: GroundGrid): void;
+  /** A grid that comes is kept back until `release`: there is no terrain under it yet. */
+  hold(): void;
+  release(): void;
   /** → 'flat' for good; warns once. */
   fail(message: string): void;
   /** The map is gone: the state stays as it is, and later calls do nothing. */
@@ -65,6 +68,8 @@ class Ground implements MapGroundOwner {
   readonly view: GroundView = { nearerShare: 0, gateShift: 0 };
   #listeners = new Set<() => void>();
   #closed = false;
+  #held = false;
+  #kept: GroundGrid | null = null;
 
   constructor(files: GroundFiles | null) {
     this.state = files ? 'loading' : 'flat';
@@ -76,7 +81,20 @@ class Ground implements MapGroundOwner {
   }
 
   arrive(g: GroundGrid): void {
-    if (this.state === 'loading' && !this.#closed) this.#become('ready', g);
+    if (this.state !== 'loading' || this.#closed) return;
+    if (this.#held) this.#kept ??= g;
+    else this.#become('ready', g);
+  }
+
+  hold(): void {
+    this.#held = true;
+  }
+
+  release(): void {
+    this.#held = false;
+    const kept = this.#kept;
+    this.#kept = null;
+    if (kept) this.arrive(kept);
   }
 
   fail(message: string): void {

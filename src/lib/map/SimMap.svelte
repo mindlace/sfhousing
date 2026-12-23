@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { Protocol as PmtilesProtocol } from 'pmtiles';
+  import type { PMTiles, Protocol as PmtilesProtocol } from 'pmtiles';
   import { TOKENS as THEME_TOKENS, tokenCss, type TokenName } from './palette';
   import { creditHtml } from './attribution';
 
@@ -18,6 +18,7 @@
   // One pmtiles protocol per page (spec §4.1). Removed only on a real unload, never when the
   // page enters the back/forward cache (a restored page keeps its live map).
   let protocol: PmtilesProtocol | null = null;
+  let Archive: typeof PMTiles | null = null;
 
   // MapLibre v6 derives its worker URL from import.meta.url + './maplibre-gl-worker.mjs'.
   // Bundlers (Vite's dep pre-bundling in dev, Rollup in build) move maplibre-gl.mjs away from
@@ -47,7 +48,12 @@
   import { SvelteMap } from 'svelte/reactivity';
   import type { Layer } from '@deck.gl/core';
   import type { MapLibreOverlay } from '@deck.gl/maplibre';
-  import type { ErrorEvent as MapErrorEvent, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+  import type {
+    ErrorEvent as MapErrorEvent,
+    GeoJSONSource,
+    Map as MapLibreMap,
+    RasterDEMTileSource
+  } from 'maplibre-gl';
   import type { ParcelId } from '$lib/data/parcel';
   import type { Manifest } from '$lib/data/manifest';
   import type { Day } from '$lib/timelapse/time';
@@ -60,6 +66,7 @@
   import { installDebug } from './debug';
   import { debugViewOf } from './timelapse/debug-view';
   import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
+  import { terrainWaitMs } from './ground/terrain-retry';
   import {
     groundAtPixel as drawnGroundAt,
     groundInSight as drawnInSight,
@@ -224,6 +231,8 @@
     ground: MapGroundOwner;
     styleReady: boolean; // a style is in the map: false until it loads and while the context is lost
     terrainTileLoaded: boolean; // the terrain archive has given heights
+    terrainAsked: number; // how often the terrain was asked for again
+    terrainTimer: ReturnType<typeof setTimeout> | null; // until it is asked again
     movedAtM: number; // the centre's height at the last `move`, where deck's viewport stands
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
@@ -692,6 +701,8 @@
       ground: createMapGround(files && files.terrain !== failedTerrain ? files : null),
       styleReady: false,
       terrainTileLoaded: false,
+      terrainAsked: 0,
+      terrainTimer: null,
       movedAtM: 0,
       timers: new Set(),
       loadTimer: null,
@@ -715,9 +726,12 @@
       deckGroupsPending: false,
       credit: null
     };
+    // Nothing stands on the hills before they are drawn.
+    l.ground.hold();
     l.ground.subscribe(() => {
       l.groundChanged = true;
       if (l.ground.state !== 'flat') return;
+      stopTerrainTimer(l);
       failedTerrain = m.terrain ?? null;
       flatten(l);
     });
@@ -732,7 +746,7 @@
     try {
       ml = await import('maplibre-gl');
       if (l.dead) return;
-      ({ Protocol } = await import('pmtiles'));
+      ({ Protocol, PMTiles: Archive } = await import('pmtiles'));
       if (l.dead) return;
       ({ default: workerUrl } = await import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'));
       if (l.dead) return;
@@ -793,7 +807,10 @@
     });
     map.on('sourcedata', (e) => {
       if (e.tile?.dem) l.groundChanged = true;
-      if (isTerrainSource(e.sourceId) && e.tile?.dem) l.terrainTileLoaded = true;
+      if (e.sourceId === TERRAIN_SOURCES[0] && e.tile?.dem) {
+        l.terrainTileLoaded = true;
+        l.ground.release();
+      }
       flushDeckGroups(l);
     });
     map.on('move', () => {
@@ -828,7 +845,11 @@
       mapState = l.timelineFailed || l.generatedFailed ? 'error' : l.loaded ? 'ready' : 'loading';
       restoreMesh(l, map);
     });
-    map.once('load', () => void onLoad(l, map));
+    map.once('load', () => {
+      // No terrain tile in view, and none still to come.
+      if (l.terrainTimer === null) l.ground.release();
+      void onLoad(l, map);
+    });
 
     if (!coarse) map.addControl(new ml.NavigationControl({ showCompass: true }), 'bottom-left');
     map.addControl(
@@ -1290,6 +1311,7 @@
   function teardown(l: Live): void {
     l.dead = true;
     l.ground.close();
+    stopTerrainTimer(l);
     unobserveFootprint();
     // A remount or error state has no controls until the next map exists: the inset only.
     publishFootprint(0, bottomInset);
@@ -1331,6 +1353,7 @@
   function unsupported(l: Live): void {
     if (l.dead) return;
     l.ground.close();
+    stopTerrainTimer(l);
     l.map?.remove();
     l.map = null;
     mapState = 'unsupported';
@@ -1343,6 +1366,7 @@
   function fail(l: Live, e: unknown): void {
     console.error('[map] failed to start', e);
     l.ground.close();
+    stopTerrainTimer(l);
     if (l.chunkRaf !== null) cancelAnimationFrame(l.chunkRaf);
     l.chunkRaf = null;
     l.mesh?.dispose();
@@ -1552,6 +1576,37 @@
     });
   }
 
+  /**
+   * The terrain failed with no heights yet: ask again in a while, or go flat. Both sources and every
+   * tile of theirs report the same failure, so the first starts the wait and the rest say nothing.
+   */
+  function onTerrainFailure(l: Live, msg: string): void {
+    if (l.terrainTimer !== null) return;
+    const waitMs = terrainWaitMs(l.terrainAsked, msg);
+    if (waitMs === null) return l.ground.fail(`terrain failed: ${msg}`);
+    l.terrainTimer = setTimeout(() => {
+      l.terrainTimer = null;
+      l.terrainAsked++;
+      askTerrainAgain(l);
+    }, waitMs);
+  }
+
+  /** From the archive's header on: pmtiles keeps a failed read of it for as long as the archive. */
+  function askTerrainAgain(l: Live): void {
+    for (const id of TERRAIN_SOURCES) {
+      const source = l.map?.getSource<RasterDEMTileSource>(id);
+      if (!source?.url || !Archive) continue;
+      if (id === TERRAIN_SOURCES[0])
+        protocol?.add(new Archive(source.url.slice('pmtiles://'.length)));
+      source.setUrl(source.url);
+    }
+  }
+
+  function stopTerrainTimer(l: Live): void {
+    if (l.terrainTimer !== null) clearTimeout(l.terrainTimer);
+    l.terrainTimer = null;
+  }
+
   function clearLoading(l: Live): void {
     for (const t of l.timers) clearTimeout(t);
     l.timers.clear();
@@ -1569,7 +1624,7 @@
     if (isTerrainSource(sourceId)) {
       if (l.ground.state === 'flat') return;
       // Once a tile has given heights the archive is good: a tile that fails is only a warning.
-      if (!l.terrainTileLoaded) return l.ground.fail(`terrain failed: ${msg}`);
+      if (!l.terrainTileLoaded) return onTerrainFailure(l, msg);
     }
     if (sourceId) {
       if (!l.warned.has(sourceId)) {

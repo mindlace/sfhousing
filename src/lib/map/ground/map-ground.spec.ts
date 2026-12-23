@@ -48,6 +48,34 @@ describe('createMapGround', () => {
     expect(g.grid).toBe(grid);
   });
 
+  it('keeps a grid that comes while it is held until it is let go', () => {
+    const g = createMapGround(files);
+    const changed = vi.fn();
+    g.subscribe(changed);
+    g.hold();
+    g.arrive(grid);
+    expect([g.state, g.grid]).toEqual(['loading', null]);
+    expect(changed).not.toHaveBeenCalled();
+    g.release();
+    expect([g.state, g.grid, changed.mock.calls.length]).toEqual(['ready', grid, 1]);
+    g.release();
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('let go with no grid yet, takes the grid as it comes; failed while held, is flat', () => {
+    const early = createMapGround(files);
+    early.hold();
+    early.release();
+    early.arrive(grid);
+    expect(early.state).toBe('ready');
+    const failed = createMapGround(files);
+    failed.hold();
+    failed.arrive(grid);
+    failed.fail('terrain failed');
+    failed.release();
+    expect([failed.state, failed.grid]).toEqual(['flat', null]);
+  });
+
   it('goes flat for good on a failure, warning once', () => {
     const g = createMapGround(files);
     g.fail('404');

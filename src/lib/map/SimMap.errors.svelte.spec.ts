@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import { groundAt } from '$lib/data/ground-codec';
 import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
@@ -27,6 +28,8 @@ const flags = vi.hoisted(() => ({
   /** Every map's ground, in the order the maps were asked for. */
   grounds: [] as MapGroundOwner[],
   deckFails: false,
+  /** The waits before the terrain is asked for again. */
+  retryMs: [1000, 3000, 9000],
   /** The mesh worker opens this archive until the first retry, then the real one. */
   brokenArchive: null as string | null,
   /** Every message the layer posted to its worker. */
@@ -56,6 +59,14 @@ vi.mock('./ground/map-ground', async (importOriginal) => {
       flags.grounds.push(ground);
       return ground;
     }
+  };
+});
+
+vi.mock('./ground/terrain-retry', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./ground/terrain-retry')>();
+  return {
+    terrainWaitMs: (asked: number, message: string) =>
+      real.terrainWaitMs(asked, message, flags.retryMs)
   };
 });
 
@@ -119,6 +130,7 @@ afterEach(() => {
   flags.onStyle = null;
   flags.grounds = [];
   flags.deckFails = false;
+  flags.retryMs = [1000, 3000, 9000];
   flags.brokenArchive = null;
   flags.posted = [];
   flags.runtime = null;
@@ -273,8 +285,29 @@ describe('SimMap goes flat when the ground fails', () => {
   const shading = (map: MapLibreMap) => map.getLayoutProperty('hillshade', 'visibility');
   const loadedTerrain = (map: MapLibreMap) =>
     map.style.tileManagers.terrain.getRenderableIds().length;
-  const fireError = (map: MapLibreMap, sourceId: string) =>
-    map.fire('error', { error: new Error('no answer'), sourceId });
+  const fireError = (map: MapLibreMap, sourceId: string, message = 'no answer') =>
+    map.fire('error', { error: new Error(message), sourceId });
+  /**
+   * A dataset whose terrain archive's first `failures` requests answer `status`, and the requests'
+   * count. Its own address: the page keeps what it has read of an archive.
+   */
+  function failing(status: number, failures: number) {
+    const terrain = `${manifest.terrain}?${status}-${failures}-${Math.random()}`;
+    const real = window.fetch;
+    let asked = 0;
+    vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.endsWith(terrain)) return real(input, init);
+      return ++asked <= failures
+        ? Promise.resolve(new Response('', { status }))
+        : real(input, init);
+    });
+    const frame = { ...ON, center: [...ON.center] as [number, number] };
+    return {
+      props: { manifest: { ...manifest, terrain }, initialFrame: frame },
+      asked: () => asked
+    };
+  }
 
   async function ready(props: Partial<SimMapProps>) {
     const m = await mount(props);
@@ -303,12 +336,72 @@ describe('SimMap goes flat when the ground fails', () => {
     expect(loadedTerrain(map)).toBe(0);
     warn.mockClear();
     const setTerrain = vi.spyOn(map, 'setTerrain');
-    fireError(map, 'terrain');
-    fireError(map, 'hillshade');
+    fireError(map, 'terrain', 'Bad response code: 404');
+    fireError(map, 'hillshade', 'Bad response code: 404');
     expect(setTerrain.mock.calls).toEqual([[null]]);
     expect([handle.ground.state, warn.mock.calls.length]).toEqual(['flat', 1]);
     expect(map.getTerrain()).toBeNull();
     expect(shading(map)).toBe('none');
+  });
+
+  it('one failed request: asks again, and stands on the hills once they come', async () => {
+    const warn = warnings();
+    flags.retryMs = [600, 600, 600];
+    const { props, asked } = failing(503, 1);
+    const { handle, map } = await ready(props);
+    // the map is up and flat underfoot: the grid, already in, is held back
+    expect([handle.ground.state, handle.ground.grid, asked()]).toEqual(['loading', null, 1]);
+    expect(map.getTerrain()).not.toBeNull();
+    // in one step: the first frame with things on the hills has the hills
+    const drawn = new Promise((resolve) =>
+      handle.ground.subscribe(() =>
+        map.once('render', () =>
+          resolve([handle.ground.state, map.queryTerrainElevation([...ON.center])])
+        )
+      )
+    );
+    expect(await drawn).toEqual([
+      'ready',
+      expect.closeTo(groundAt(handle.ground.grid!, ...ON.center), 0)
+    ]);
+    expect(shading(map)).not.toBe('none');
+    expect(groundWarnings(warn)).toEqual([]);
+  });
+
+  it('asks three times more, then goes flat and asks no more', async () => {
+    const warn = warnings();
+    flags.retryMs = [20, 20, 20];
+    const { props, asked } = failing(503, Infinity);
+    const { handle, map } = await ready(props);
+    await expect.poll(() => handle.ground.state, { timeout: 5000 }).toBe('flat');
+    expect([map.getTerrain(), shading(map), asked()]).toEqual([null, 'none', 4]);
+    expect(groundWarnings(warn)).toHaveLength(1);
+    const idle = new Promise((r) => map.once('idle', r));
+    map.jumpTo({ center: [-122.415, 37.758], zoom: 14 });
+    await idle;
+    expect(asked()).toBe(4);
+  });
+
+  it('goes flat at once when the archive is missing', async () => {
+    const warn = warnings();
+    flags.retryMs = [60_000, 60_000, 60_000];
+    const { props, asked } = failing(404, Infinity);
+    const { handle, map } = await ready(props);
+    expect([handle.ground.state, map.getTerrain(), asked()]).toEqual(['flat', null, 1]);
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  it('a map that goes while it waits to ask again leaves no timer', async () => {
+    warnings();
+    flags.retryMs = [54_321, 54_321, 54_321];
+    const { props } = failing(503, Infinity);
+    const set = vi.spyOn(window, 'setTimeout');
+    const clear = vi.spyOn(window, 'clearTimeout');
+    const { screen, handle } = await ready(props);
+    const waits = set.mock.results.filter((_, i) => set.mock.calls[i][1] === 54_321);
+    expect([waits.length, handle.ground.state]).toEqual([1, 'loading']);
+    await screen.unmount();
+    expect(clear.mock.calls.map(([id]) => id)).toContain(waits[0].value);
   });
 
   it('a theme change leaves the flat map flat', async () => {
