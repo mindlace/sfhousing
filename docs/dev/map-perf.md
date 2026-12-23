@@ -546,7 +546,7 @@ Measured 2026-12-23 on the machine the tables above name, dataset `2026-12-23-b6
 | towers, z16.8, 70    | 2.66 (3.60) | 3.21 (4.30) | 3.90 (5.65)              | 5.53 M to 6.58 M          | 105 to 145             |
 | towers, z18, 60      | 1.46 (2.45) | 1.75 (2.95) | 1.95 (3.00)              | 1.45 M to 2.39 M          | 20 to 52               |
 
-The far z13.4 row takes the second run alone for the towers without multisampling: the first read 5.06 (6.30) with 177 draws a frame against 105. The towers add 15 to 36% to a frame, and downtown at z15 stays under the 8.3 ms of a 120 Hz display. The mesh lots cases pass with the cap on: p50 8.3 ms, p95 9.3 ms in all four (8.6 to 9.0 before). No phone was measured.
+The far z13.4 row takes the second run alone for the towers without multisampling: the first read 5.06 (6.30) with 177 draws a frame against 105. The towers add 15 to 36% to a frame, and downtown at z15 the mean is under the 8.3 ms of a 120 Hz display. These are times between the page's frame callbacks, not frames shown: watching the runs, the owner saw more dropped frames than on main. What reaches the screen, and how much of it is the models and how much the overlays, is still to be measured. The mesh lots cases pass with the cap on: p50 8.3 ms, p95 9.3 ms in all four (8.6 to 9.0 before). No phone was measured.
 
 Multisampling is off at a pixel ratio of 2 and over (`antialias` in `SimMap.svelte`). One shape at every zoom puts detail under a pixel wide in far tilted views, which shimmers as the map moves; multisampling takes most of that away at the cost in the table.
 
