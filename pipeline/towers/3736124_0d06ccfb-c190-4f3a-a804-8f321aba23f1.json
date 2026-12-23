@@ -8,7 +8,7 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[52834.704,28136.445],"angle":44.9},
-  "pastFootprintM": 8,
+  "pastFootprintM": 2.4,
   "plain": {
     "solids": [
       {"name":"parapet -x -y","levels":[{"z":123.5,"outline":[[-16.3,-17.9],[-7.8,-17.9],[-7.8,-16.7],[-15.1,-16.7],[-15.1,8.9],[-16.3,8.9]]},{"z":128}]},
@@ -91,5 +91,30 @@
       {"name":"bed","box":[-27.9,-12,25,-15.5,-6.2,26.05]},
       {"name":"bed","box":[-27.5,-4.6,25,-15.5,-2.8,26.1]}
     ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1f5fd15fb27013174b949fbd5873bb1be79710707bd87840bbceca9f6f7480a2",
+      "today": "0ecdd5f3acae295e066603a563b307936c2ec4f469a9d088b6cdcfdc693036e0",
+      "points": "e12c4e5d3ffa90e2ba13b5154abbe1745e242593641b5c39be20e2e042e008b3"
+    },
+    "points": 651235,
+    "today": {
+      "wallM": 0.84,
+      "roofM": 1.119,
+      "triangles": 1196
+    },
+    "plain": {
+      "wallM": 0.263,
+      "roofM": 0.6,
+      "triangles": 460
+    },
+    "detailed": {
+      "wallM": 0.152,
+      "roofM": 0.437,
+      "triangles": 12854
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.303
   }
 }

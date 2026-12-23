@@ -11,6 +11,7 @@ import {
   shapeHash,
   shapeProblems,
   type ShapeFile,
+  type ShapeScores,
   type ShapeSolid
 } from '../lib/towers/shape.js';
 
@@ -24,6 +25,16 @@ const good = (): ShapeFile => ({
   pastFootprintM: 0,
   plain: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] },
   detailed: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30.5] }] }
+});
+
+const scores = (): ShapeScores => ({
+  hashes: { shape: '1'.repeat(64), today: '2'.repeat(64), points: '3'.repeat(64) },
+  points: 5000,
+  today: { wallM: 1.2, roofM: 0.9, triangles: 800 },
+  plain: { wallM: 0.3, roofM: 0.4, triangles: 24 },
+  detailed: null,
+  pastFootprintM: 1.5,
+  pastSupportM: null
 });
 
 /** Every optional field in use. */
@@ -49,7 +60,7 @@ const full = (): ShapeFile => ({
     ]
   },
   detailed: null,
-  scores: { plain: { wallM: 0.3 } }
+  scores: scores()
 });
 
 const withSolid = (f: ShapeFile, solid: unknown): unknown => ({
@@ -191,6 +202,21 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
     /shaft.*curved/
   ],
   [
+    'curved corners on a solid whose corner count changes',
+    (f) =>
+      withLevels(
+        f,
+        [
+          { z: 0, outline: square },
+          { z: 5 },
+          { z: 5, outline: [[0, 0], [5, 0], [9, 5], [9, 9], [0, 9]] }, // prettier-ignore
+          { z: 8 }
+        ],
+        { curved: [[0, 2]] }
+      ),
+    /shaft: curved.*4 corners.*5/
+  ],
+  [
     'a box of no size',
     (f) => withSolid(f, { name: 'shaft', box: [0, 0, 5, 1, 1, 5] }),
     /shaft.*size/
@@ -232,6 +258,21 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
   ['no lots', (f) => ({ ...f, lots: [] }), /lots/],
   ['lots out of order', (f) => ({ ...f, lots: ['0002', '0001'] }), /lots.*sorted/],
   ['a guess without a reason', (f) => ({ ...f, guesses: [{ what: 'core' }] }), /guess 1.*why/],
+  ...(
+    [
+      ['a score that is no number', { plain: { wallM: null, roofM: 1, triangles: 2 } }, /plain/],
+      ['a score of no points', { points: 0 }, /points/],
+      ['a hash that is none', { hashes: { ...scores().hashes, today: 'x' } }, /today/],
+      ['no score of the detailed shape', {}, /detailed/],
+      ['an unknown key in the scores', { detail: 1 }, /unknown key "detail"/],
+      ['a distance past that is no number', { pastFootprintM: 'far' }, /pastFootprintM/],
+      ['a support that is no number', { pastSupportM: 'near' }, /pastSupportM/]
+    ] as const
+  ).map(([name, over, message]): (typeof BAD)[number] => [
+    name,
+    (f) => ({ ...f, scores: { ...scores(), ...over } }),
+    new RegExp(`scores.*${message.source}`)
+  ]),
   ['a replaced building equal to its own', (f) => ({ ...f, replaces: [{ bid: 'a' }] }), /replaces/]
 ];
 
@@ -256,7 +297,7 @@ describe('the shape file', () => {
   });
 
   it('leaves the scores out of the hash and nothing else', () => {
-    expect(shapeHash({ ...good(), scores: { a: 1 } })).toBe(shapeHash(good()));
+    expect(shapeHash({ ...good(), scores: scores() })).toBe(shapeHash(good()));
     expect(shapeHash({ ...good(), pastFootprintM: 1 })).not.toBe(shapeHash(good()));
   });
 

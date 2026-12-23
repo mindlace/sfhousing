@@ -123,6 +123,16 @@ class Cloud:
     own_heights = self.heights[self.mask]
     self.top = float(np.percentile(own_heights, 99.8)) if own_heights.size else 0.0
 
+  @property
+  def counted(self):
+    """Per point: whether it is the building's and no stray."""
+    return self.inside & self.kept
+
+  @property
+  def scored(self):
+    """The points shapes are measured against."""
+    return self.points[self.counted]
+
   def plan(self, z):
     """The building's cells whose top reaches z, thin gaps closed and thin spikes dropped."""
     reached = (self.heights >= z) & self.mask

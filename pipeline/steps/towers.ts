@@ -7,21 +7,27 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join, resolve } from 'node:path';
 import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
+import { entryHash } from '../lib/lidar/artifact.js';
 import { canonicalJson } from '../lib/lock.js';
+import type { ArtifactPiece } from '../lib/solids/assemble.js';
 import { pastFootprint, solidFindings, triangleLimit } from '../lib/towers/check.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { towersRun } from '../lib/towers/python.js';
+import { drawnVersions, pointsHash, staleScores, todayHash } from '../lib/towers/scores.js';
 import {
   formatShapeFile,
   MAX_PAST_FOOTPRINT_M,
   parseShapeFile,
   shapeFileName,
+  shapeHash,
   TOWERS_DIR,
   type Shape,
-  type ShapeFile
+  type ShapeFile,
+  type VersionScore
 } from '../lib/towers/shape.js';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids.js';
 import { treeHash } from '../lib/version.js';
+import { LIDAR_ID, LIDAR_LOCK, readRasterLock } from '../sources/lidar.js';
 import type { SolidsCommandOpts } from './solids.js';
 import {
   buildingsAt,
@@ -44,6 +50,8 @@ export interface TowersCommandOpts extends Omit<SolidsCommandOpts, 'assemble' | 
   towersDir?: string;
   /** The shared cache's LiDAR nodes; missing ones are downloaded into it. */
   eptDir: string;
+  /** The lock that names the survey (default the live one; the mini's with `byName`). */
+  lidarLockPath?: string;
   python?: typeof towersRun;
 }
 
@@ -80,8 +88,10 @@ const USAGE = `Usage: npm run pipeline -- towers <command> <lot or building id> 
                                     the City's aerial from above
   new <lot>                         a shape file to start from
   check <lot>                       faults, corners past the footprint, triangles
-  score <lot> [--version plain|detailed]
-                                    today and both shapes on the same points, then where one is wrong
+  score <lot>... | --all | --stale [--dry-run] [--version plain|detailed]
+                                    today and both shapes on the same points, written to the file;
+                                    of one tower, also where a shape is wrong. --stale: only files
+                                    changed since they were scored. --dry-run: writes nothing
   look <lot> [slices|sides|roof|3d] [--version plain|detailed] [--z 5 40 90] [--above 100]
                                     pictures`;
 
@@ -145,6 +155,8 @@ interface Draft {
 
 class Tower {
   private site?: TowerSite;
+  private today?: ArtifactPiece[];
+  private readonly meshes = new Map<Version, LocalMesh>();
 
   constructor(
     private readonly o: TowersCommandOpts,
@@ -159,6 +171,35 @@ class Tower {
     const replaced = (this.file?.replaces ?? []).map((r) => r.bid);
     this.site ??= await siteOf(this.db, this.building.bid, replaced);
     return this.site;
+  }
+
+  /** What is drawn today where the model stands: its own building and the ones it replaces. */
+  async readToday(): Promise<ArtifactPiece[]> {
+    if (!this.today) {
+      await this.readSite(); // names a replaced building the data does not have
+      const replaced = (this.file?.replaces ?? []).map((r) => r.bid);
+      this.today = await todayPieces(this.db, this.o, [this.building.bid, ...replaced]);
+    }
+    return this.today;
+  }
+
+  /** The file's shape as it is drawn; undefined when it has none of that version. */
+  async mesh(version: Version): Promise<LocalMesh | undefined> {
+    if (!this.file?.[version]) return undefined;
+    const mesh = this.meshes.get(version) ?? (await shapeMesh(this.file, version));
+    this.meshes.set(version, mesh);
+    return mesh;
+  }
+
+  /** The hashes a score is held to, from today's data; the LiDAR's points are not read. */
+  async hashes(): Promise<{ today: string; points: string }> {
+    const lock = this.o.lidarLockPath ?? LIDAR_LOCK[this.o.byName ? 'fixture' : 'live'];
+    const survey = readRasterLock(lock)?.sources.find((s) => s.id === LIDAR_ID);
+    if (!survey) throw new Error(`${lock} has no ${LIDAR_ID}`);
+    return {
+      today: todayHash(await this.readToday()),
+      points: pointsHash({ lidar: entryHash(survey), ...(await this.readSite()) })
+    };
   }
 
   /** The request in that frame, naming today's mesh alone; no mesh is written yet. */
@@ -197,7 +238,7 @@ class Tower {
   /** Writes the request and its meshes, and gives its path. */
   async writeRequest(): Promise<string> {
     const request = await this.bare(await this.frame());
-    const pieces = await todayPieces(this.db, this.o, this.building.bid);
+    const pieces = await this.readToday();
     const today = await gridCorners(
       this.db,
       pieces.map((p) => p.mesh),
@@ -205,12 +246,10 @@ class Tower {
     );
     writeCorners(join(this.work, request.meshes.today), today);
     for (const version of VERSIONS) {
-      if (!this.file?.[version]) continue;
+      const mesh = await this.mesh(version);
+      if (!mesh) continue;
       request.meshes[version] = `${version}.bin`;
-      writeCorners(
-        join(this.work, `${version}.bin`),
-        cornersOf(await shapeMesh(this.file, version))
-      );
+      writeCorners(join(this.work, `${version}.bin`), cornersOf(mesh));
     }
     const path = join(this.work, 'request.json');
     writeFileAtomic(path, JSON.stringify(request, null, 1) + '\n');
@@ -311,6 +350,126 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
   return faultCount === 0;
 }
 
+/** What sfh_towers writes for `score --scores`; null for an error no point measured. */
+interface Measured {
+  points: number;
+  pastSupportM: number | null;
+  versions: Record<
+    'today' | Version,
+    { wallM: number | null; roofM: number | null; triangles: number }
+  >;
+}
+
+/** The furthest either of the file's shapes passes the footprint, to 0.1 m. */
+async function measurePast(tower: Tower, file: ShapeFile): Promise<number> {
+  const { footprint } = await tower.readSite();
+  const inFrame = footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
+  const past = [0];
+  for (const version of VERSIONS) {
+    const mesh = await tower.mesh(version);
+    if (mesh) past.push(pastFootprint(mesh, inFrame).furthestM);
+  }
+  return Math.round(Math.max(...past) * 10) / 10;
+}
+
+/** The file with what was measured, its hashes and its distance past the footprint. */
+async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Promise<ShapeFile> {
+  const name = shapeFileName(file);
+  const known = (version: 'today' | Version): VersionScore => {
+    const { wallM, roofM, triangles } = measured.versions[version];
+    if (wallM === null || roofM === null) {
+      const whose = version === 'today' ? "today's" : `the ${version} shape's`;
+      const what = [wallM === null && 'walls', roofM === null && 'roofs'].filter(Boolean);
+      throw new Refused(`${name}: no point measures ${whose} ${what.join(' and ')}: no score`, 1);
+    }
+    return { wallM, roofM, triangles };
+  };
+  const pastFootprintM = await measurePast(tower, file);
+  if (pastFootprintM > MAX_PAST_FOOTPRINT_M)
+    throw new Refused(
+      `${name}: ${pastFootprintM} m past the footprint, and ${MAX_PAST_FOOTPRINT_M} m is the most: no score`,
+      1
+    );
+  const measuredFile: ShapeFile = { ...file, pastFootprintM };
+  return {
+    ...measuredFile,
+    scores: {
+      hashes: { shape: shapeHash(measuredFile), ...(await tower.hashes()) },
+      points: measured.points,
+      today: known('today'),
+      plain: known('plain'),
+      detailed: file.detailed && known('detailed'),
+      pastFootprintM,
+      pastSupportM: measured.pastSupportM
+    }
+  };
+}
+
+/** A tower's errors and what they have drawn, on one line. */
+function describeScores(file: ShapeFile): string {
+  const { points, today, plain, detailed, pastFootprintM, pastSupportM } = file.scores!;
+  const errors = Object.entries({ today, plain, detailed }).flatMap(([version, score]) =>
+    score ? [`${version} ${score.wallM.toFixed(3)} / ${score.roofM.toFixed(3)}`] : []
+  );
+  const support = pastSupportM === null ? '' : `, its walls there ${pastSupportM} m from a point`;
+  const { far, near, why } = drawnVersions(file);
+  return (
+    `${shapeFileName(file)}: wall / roof error in metres on ${points} points: ${errors.join(', ')}; ` +
+    `${pastFootprintM} m past the footprint${support}; draws ${far} far, ${near} near: ${why}`
+  );
+}
+
+interface ScoreOptions {
+  dryRun: boolean;
+  /** Print where a shape is wrong too, and which one (`--version`). */
+  whole: boolean;
+  version?: string;
+}
+
+/** Scores one tower and writes its file, unless it is a dry run or there is none. */
+async function score(
+  tower: Tower,
+  dir: string,
+  { dryRun, whole, version }: ScoreOptions,
+  out: (line: string) => void
+): Promise<void> {
+  const { file } = tower;
+  const request = await tower.writeRequest();
+  const numbers = join(tower.work, 'scores.json');
+  // a landmark's one shape is its plain one
+  const asked = version ?? (file?.detailed === null ? 'plain' : undefined);
+  const wanted = asked ? ['--version', asked] : [];
+  const text = await tower.python('score', request, ['--scores', numbers, ...wanted]);
+  if (whole) out(text.trimEnd());
+  if (!file) return;
+  const measured = JSON.parse(readFileSync(numbers, 'utf8')) as Measured;
+  const scored = await withScores(tower, file, measured);
+  out(describeScores(scored));
+  if (!dryRun) writeFileAtomic(join(dir, shapeFileName(file)), formatShapeFile(scored));
+}
+
+/** The words after `score`. */
+function parseScore(words: readonly string[]) {
+  const left = [...words];
+  const take = (flag: string): boolean => {
+    const at = left.indexOf(flag);
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  };
+  const [all, stale, dryRun] = [take('--all'), take('--stale'), take('--dry-run')];
+  let version: string | undefined;
+  const at = left.indexOf('--version');
+  if (at >= 0) {
+    version = left.splice(at, 2)[1];
+    if (!VERSIONS.includes(version as Version))
+      throw new Refused('--version wants plain or detailed', 2);
+  }
+  const unknown = left.filter((word) => word.startsWith('--'));
+  if (unknown.length) throw new Refused(`score does not take ${unknown.join(' ')}`, 2);
+  if (all ? left.length : !left.length && !stale) throw new Refused(USAGE, 2);
+  return { lotsOrBids: left, stale, dryRun, version };
+}
+
 /** The words after `towers`, with `--work` taken out. */
 function parse(args: readonly string[]): {
   command: string;
@@ -327,6 +486,8 @@ function parse(args: readonly string[]): {
     words.splice(at, 2);
   }
   const [command, lotOrBid, ...rest] = words;
+  // it takes several towers, or none and a flag that says which
+  if (command === 'score') return { command, rest: words.slice(1), work };
   const named = lotOrBid !== undefined && !lotOrBid.startsWith('--');
   if (!COMMANDS.includes(command) || (!named && (command !== 'list' || lotOrBid !== undefined)))
     throw new Refused(USAGE, 2);
@@ -335,12 +496,73 @@ function parse(args: readonly string[]): {
   return { command, lotOrBid, rest, work };
 }
 
-async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Promise<number> {
-  const { command, lotOrBid, rest, work } = parse(o.args);
+const readShape = (dir: string, name: string): ShapeFile =>
+  parseShapeFile(readFileSync(join(dir, name), 'utf8'), name);
+
+/** The tower with its work folder made: the one `--work` names, or its own. */
+function towerAt(
+  o: TowersCommandOpts,
+  db: Duck,
+  building: CityBuilding,
+  file: ShapeFile | undefined,
+  work: string | undefined
+): Tower {
+  const folder = work ? resolve(work) : join(o.workDir, building.bid);
+  mkdirSync(folder, { recursive: true });
+  return new Tower(o, db, building, file, folder);
+}
+
+/**
+ * Scores the towers asked for, or every file. One that cannot be scored is named and the others
+ * go on; 1 when there was one.
+ */
+async function scoreCommand(
+  o: TowersCommandOpts,
+  asked: ReturnType<typeof parseScore>,
+  work: string | undefined,
+  out: (line: string) => void
+): Promise<number> {
   const dir = o.towersDir ?? TOWERS_DIR;
   const names = shapeFileNames(dir);
-  const read = (name: string): ShapeFile =>
-    parseShapeFile(readFileSync(join(dir, name), 'utf8'), name);
+  const { lotsOrBids, stale, dryRun, version } = asked;
+  const db = await openCity(o, o.workDir);
+  try {
+    const towers: Tower[] = [];
+    for (const lotOrBid of lotsOrBids.length ? lotsOrBids : names.keys()) {
+      const building = await findBuilding(db, lotOrBid, names);
+      const name = names.get(building.bid);
+      const tower = towerAt(o, db, building, name ? readShape(dir, name) : undefined, work);
+      if (stale) {
+        const why = tower.file && staleScores(tower.file, await tower.hashes());
+        if (!why) continue;
+        out(`${name}: ${why}`);
+      }
+      towers.push(tower);
+    }
+    const whole = !stale && lotsOrBids.length === 1;
+    if (!whole) out(`${towers.length} to score`);
+    let unscored = 0;
+    for (const tower of towers) {
+      try {
+        await score(tower, dir, { dryRun, whole, version }, out);
+      } catch (error) {
+        if (!(error instanceof Refused) || towers.length === 1) throw error;
+        o.err?.(error.message);
+        unscored++;
+      }
+    }
+    return unscored ? 1 : 0;
+  } finally {
+    db.close();
+  }
+}
+
+async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Promise<number> {
+  const { command, lotOrBid, rest, work } = parse(o.args);
+  if (command === 'score') return scoreCommand(o, parseScore(rest), work, out);
+  const dir = o.towersDir ?? TOWERS_DIR;
+  const names = shapeFileNames(dir);
+  const read = (name: string): ShapeFile => readShape(dir, name);
   if (lotOrBid === undefined) {
     for (const name of names.values()) out(`${name}  ${read(name).name?.text ?? ''}`.trimEnd());
     return 0;
@@ -368,9 +590,7 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
       for (const problem of problems) out(`  FAULT ${problem.trim()}`);
       return 1;
     }
-    const folder = work ? resolve(work) : join(o.workDir, building.bid);
-    mkdirSync(folder, { recursive: true });
-    const tower = new Tower(o, db, building, file, folder);
+    const tower = towerAt(o, db, building, file, work);
     if (command === 'new') {
       await newFile(tower, dir, out);
       return 0;
@@ -382,7 +602,7 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
         "note: this building's LiDAR-to-footprint shift is doubted: trust the points, not the footprint"
       );
     // a landmark's one shape is its plain one
-    const onlyPlain = ['score', 'look'].includes(command) && file?.detailed === null;
+    const onlyPlain = command === 'look' && file?.detailed === null;
     const version = onlyPlain && !rest.includes('--version') ? ['--version', 'plain'] : [];
     out((await tower.python(command, request, [...rest, ...version])).trimEnd());
     return 0;

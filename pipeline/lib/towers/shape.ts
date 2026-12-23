@@ -40,9 +40,27 @@ export interface ShapeGuess {
   why: string;
 }
 
-/** Written by `towers score`. */
+/** One mesh against the LiDAR: its mean distances from the wall and the roof points, metres. */
+export interface VersionScore {
+  wallM: number;
+  roofM: number;
+  triangles: number;
+}
+
+/** Written by `towers score`: today's shape and the file's two, all on the same points. */
 export interface ShapeScores {
-  [key: string]: unknown;
+  /** What was scored: `shapeHash`, and `todayHash` and `pointsHash` (scores.ts). */
+  hashes: { shape: string; today: string; points: string };
+  /** How many points were scored. */
+  points: number;
+  today: VersionScore;
+  plain: VersionScore;
+  /** Null when the file has no detailed shape. */
+  detailed: VersionScore | null;
+  /** The furthest either shape passes the mapped footprint, to 0.1 m. */
+  pastFootprintM: number;
+  /** Mean distance to a point from the walls over 1 m past; null when there is none so far out. */
+  pastSupportM: number | null;
 }
 
 export interface ShapeFile {
@@ -238,7 +256,7 @@ function levelsProblems(solid: Fields, problems: Problems): void {
     return;
   }
   let [below, belowZ]: [Point2[][] | null, number] = [null, -Infinity];
-  let leastCorners = Infinity;
+  const cornerCounts = new Set<number>();
   const heights: number[] = [];
   for (const [i, level] of levels.entries()) {
     if (!isFields(level) || !Number.isFinite(level.z)) {
@@ -253,7 +271,7 @@ function levelsProblems(solid: Fields, problems: Problems): void {
     if (rings) {
       ringProblems(rings, here);
       if (below && z > belowZ) slopeProblems(below, rings, here);
-      leastCorners = Math.min(leastCorners, rings[0].length);
+      cornerCounts.add(rings[0].length);
     } else if (i === 0) problems.add('the first level has no outline');
     below = rings ?? below;
     belowZ = z;
@@ -267,7 +285,13 @@ function levelsProblems(solid: Fields, problems: Problems): void {
     if (heights[end] === heights[next])
       problems.at(`z ${heights[end]}`).add('the outline at this end has no height');
   if (curved === undefined || curved === true) return;
-  const isCorner = (c: number) => Number.isInteger(c) && c >= 0 && c < leastCorners;
+  // a pair counts corners from the outline's first, so it can mark other walls on another outline
+  const [corners, ...others] = cornerCounts;
+  if (others.length)
+    problems.add(
+      `curved pairs on outlines of ${corners} corners and of ${others.join(', ')}: split the solid`
+    );
+  const isCorner = (c: number) => Number.isInteger(c) && c >= 0 && c < Math.min(corners, ...others);
   if (
     !Array.isArray(curved) ||
     !curved.length ||
@@ -317,6 +341,40 @@ function shapeSolidsProblems(shape: unknown, problems: Problems): void {
   }
   problems.keys(shape, ['solids']);
   shape.solids.forEach((solid, i) => solidProblems(solid, i + 1, problems));
+}
+
+const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
+const isDistance = (v: unknown): boolean => Number.isFinite(v) && (v as number) >= 0;
+
+function scoresProblems(scores: unknown, hasDetailed: boolean, problems: Problems): void {
+  if (!isFields(scores)) {
+    problems.add('not an object');
+    return;
+  }
+  const { hashes, points, detailed, pastFootprintM, pastSupportM } = scores;
+  const versions = ['today', 'plain', 'detailed'];
+  problems.keys(scores, ['hashes', 'points', ...versions, 'pastFootprintM', 'pastSupportM']);
+  const hashNames = ['shape', 'today', 'points'];
+  if (isFields(hashes)) problems.at('hashes').keys(hashes, hashNames);
+  for (const name of hashNames)
+    if (!isFields(hashes) || !/^[0-9a-f]{64}$/.test(String(hashes[name])))
+      problems.add(`no hash of ${name}`);
+  if (!isPositive(points)) problems.add('points is not a count');
+  if (!hasDetailed && detailed !== null) problems.add('detailed: the file has no such shape');
+  for (const name of hasDetailed ? versions : versions.slice(0, 2)) {
+    const here = problems.at(name);
+    const score = scores[name];
+    if (!isFields(score)) {
+      here.add('no score');
+      continue;
+    }
+    here.keys(score, ['wallM', 'roofM', 'triangles']);
+    if (!isDistance(score.wallM) || !isDistance(score.roofM) || !isPositive(score.triangles))
+      here.add('needs wallM, roofM and triangles');
+  }
+  if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not a distance');
+  if (pastSupportM !== null && !isDistance(pastSupportM))
+    problems.add('pastSupportM is neither a distance nor null');
 }
 
 const FILE_KEYS = [
@@ -407,7 +465,8 @@ export function shapeProblems(value: unknown): string[] {
   if (value.detailed !== null) shapeSolidsProblems(value.detailed, problems.at('detailed'));
   else if (!isText(accepted))
     problems.add('detailed: null is only for a landmark someone accepted');
-  if (value.scores !== undefined && !isFields(value.scores)) problems.add('scores is no object');
+  if (value.scores !== undefined)
+    scoresProblems(value.scores, value.detailed !== null, problems.at('scores'));
   return problems.found;
 }
 

@@ -1,0 +1,112 @@
+"""Which points a tower's shapes are scored on, and what stands by the walls past its footprint."""
+
+import json
+
+import numpy as np
+import pytest
+import shapely
+
+from scenes import BOX, grown, points_on, request, triangles, with_strays
+from sfh_towers import cli
+from sfh_towers.measure import past_support, plan_outline, score_points
+from sfh_towers.raster import Cloud
+
+FOOTPRINT = shapely.box(-10, -10, 10, 10)
+# a wall 15 m from the middle, 5 m past the footprint
+FAR_WALL = points_on(grown(BOX, 5))
+FAR_WALL = FAR_WALL[FAR_WALL[:, 0] == 15]
+POINTS = np.concatenate([points_on(BOX), FAR_WALL])
+NEAR_MODEL = plan_outline(triangles(BOX))
+FAR_MODEL = plan_outline(triangles(grown(BOX, 4.5)))  # half a metre short of the wall
+
+
+def far_points(outlines, neighbours=()):
+  scored = score_points(POINTS, FOOTPRINT, outlines, neighbours)
+  return int((scored[:, 0] == 15).sum())
+
+
+def test_a_point_past_the_footprint_counts_when_a_model_reaches_it():
+  assert far_points([]) == 0
+  assert far_points([FAR_MODEL]) == len(FAR_WALL)
+
+
+def test_the_same_point_counts_when_only_the_other_model_reaches_it():
+  assert far_points([FAR_MODEL, NEAR_MODEL]) == len(FAR_WALL)
+  assert far_points([NEAR_MODEL, FAR_MODEL]) == len(FAR_WALL)
+
+
+def test_points_inside_a_neighbour_are_left_out_even_within_a_metre():
+  neighbour = shapely.box(14.75, -20, 30, 20)
+  scored = score_points(POINTS, FOOTPRINT, [FAR_MODEL], [neighbour])
+  assert not (scored[:, 0] == 15).any()
+  assert len(scored) == len(points_on(BOX))
+
+
+def test_stray_points_are_not_scored():
+  strays = with_strays(points_on(BOX), 5)
+  strays[-5:, :2] = [9.5, 10.5]  # within the metre, and 5 m apart up the wall
+  strays[-5:, 2] += 60
+  assert len(score_points(strays, FOOTPRINT, [], [])) == len(points_on(BOX))
+
+
+def test_past_support_is_near_when_the_points_stand_by_the_wall():
+  model = triangles(grown(BOX, 5))
+  assert past_support(points_on(grown(BOX, 5)), FOOTPRINT, model) < 0.3
+
+
+def test_past_support_is_far_when_no_point_stands_by_the_wall():
+  assert past_support(points_on(BOX), FOOTPRINT, triangles(grown(BOX, 5))) > 1.0
+
+
+def test_past_support_is_unknown_when_no_wall_is_a_metre_past():
+  model = triangles(grown(BOX, 0.7))  # 0.99 m at the corners
+  assert past_support(points_on(BOX), FOOTPRINT, model) is None
+
+
+def scored(tmp_path, monkeypatch, meshes, points=None):
+  """What `score --scores` writes for the box's building."""
+  made = request(meshes=meshes)
+  points = points_on(BOX) if points is None else points
+  monkeypatch.setattr(cli, 'building_points', lambda *_: points)
+  monkeypatch.setattr(cli.Request, 'load', staticmethod(lambda _: made))
+  out = tmp_path / 'scores.json'
+  monkeypatch.setattr('sys.argv', ['towers', 'score', '--request', 'x', '--scores', str(out)])
+  assert cli.main() == 0
+  return json.loads(out.read_text())
+
+
+def test_every_shape_is_written_with_its_errors(tmp_path, monkeypatch, capsys):
+  meshes = {
+    'today': triangles(grown(BOX, 0.5)),
+    'plain': triangles(BOX),
+    'detailed': triangles(BOX),
+  }
+  read = scored(tmp_path, monkeypatch, meshes)
+  assert read['points'] == len(points_on(BOX))
+  assert read['pastSupportM'] is None
+  assert list(read['versions']) == ['today', 'plain', 'detailed']
+  assert read['versions']['today']['wallM'] == pytest.approx(0.5, abs=0.05)
+  assert read['versions']['plain'] == {'wallM': 0, 'roofM': 0, 'triangles': 12}
+  assert 'wall and' in capsys.readouterr().out
+
+
+def test_an_error_of_no_points_is_written_as_nothing(tmp_path, monkeypatch):
+  points = points_on(BOX)
+  roof = points[points[:, 2] == 50]
+  read = scored(tmp_path, monkeypatch, {'today': triangles(BOX)}, roof)
+  assert read['versions']['today']['wallM'] is None
+  assert read['versions']['today']['roofM'] == 0
+
+
+def test_past_support_is_that_of_the_worse_shape(tmp_path, monkeypatch):
+  meshes = {
+    'today': triangles(BOX),
+    'plain': triangles(BOX),
+    'detailed': triangles(grown(BOX, 5)),
+  }
+  assert scored(tmp_path, monkeypatch, meshes)['pastSupportM'] > 1
+
+
+def test_the_measures_use_the_points_that_are_scored():
+  cloud = Cloud(POINTS, FOOTPRINT, outlines=[FAR_MODEL])
+  assert np.array_equal(cloud.scored, score_points(POINTS, FOOTPRINT, [FAR_MODEL], []))

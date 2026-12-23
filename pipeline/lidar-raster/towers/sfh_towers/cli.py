@@ -66,9 +66,13 @@ def photo(request, args):
 
 
 def score(request, args):
-  from sfh_towers.score import print_score
+  from sfh_towers.score import print_score, score_numbers
 
-  print_score(cloud_of(request, args.cache), request.meshes, args.version)
+  cloud = cloud_of(request, args.cache)
+  errors = print_score(cloud, request.meshes, args.version)
+  if args.scores:
+    numbers = score_numbers(cloud, request.footprint, request.meshes, errors)
+    args.scores.write_text(json.dumps(numbers, allow_nan=False))
 
 
 def look(request, args):
@@ -122,7 +126,8 @@ def parser():
   c = command(photo, "the City's aerial from above")
   c.add_argument('--year', type=year, nargs='+', default=['2023'])
   c.add_argument('--margin', type=float, default=12)
-  with_version(command(score, 'score today and both shapes, and say where one is wrong'))
+  c = with_version(command(score, 'score today and both shapes, and say where one is wrong'))
+  c.add_argument('--scores', type=Path, help='write the numbers to this file too')
   c = with_version(command(look, 'draw the points and the shapes'))
   c.add_argument(
     'what', nargs='?', default='all', choices=['all', 'slices', 'sides', 'roof', '3d']

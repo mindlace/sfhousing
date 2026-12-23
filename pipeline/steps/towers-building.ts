@@ -235,7 +235,7 @@ export async function siteOf(
       `${bid} replaces ${missing.join(', ')}, and the data has no building of that id`
     );
   const ground = replaced.length
-    ? `(SELECT ST_Union_Agg(geom) FROM buildings WHERE ${own})`
+    ? `(SELECT ST_Union_Agg(geom ORDER BY bid) FROM buildings WHERE ${own})`
     : `(SELECT geom FROM buildings WHERE ${own})`;
   const [building] = await db.all<{
     g: string;
@@ -269,12 +269,18 @@ export async function siteOf(
   };
 }
 
-/** The pieces `solids` makes of the building today, no shape file read. */
+/** The pieces `solids` makes of the buildings today, no shape file read, in the order given. */
 export async function todayPieces(
   db: Duck,
   o: SolidsCommandOpts,
-  bid: string
+  bids: readonly string[]
 ): Promise<ArtifactPiece[]> {
+  const pieces: ArtifactPiece[] = [];
+  for (const bid of bids) pieces.push(...(await piecesOfOne(db, o, bid)));
+  return pieces;
+}
+
+async function piecesOfOne(db: Duck, o: SolidsCommandOpts, bid: string): Promise<ArtifactPiece[]> {
   const rows = await renderRows(db, bid, bid);
   const lots = await lotsOf(db, bid, bid);
   const fitsParquet = roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);

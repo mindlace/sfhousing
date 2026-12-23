@@ -1,11 +1,20 @@
-"""The score as text: today's shape and the file's two on the same points, then where one of them
-is wrong."""
+"""The score: today's shape and the file's two on the same points, as numbers for the shape file
+and as text, then where one of them is wrong."""
+
+import math
 
 import numpy as np
 import shapely
 from scipy import ndimage
 
-from sfh_towers.measure import STEP_M, WallsAndRoofs, height_map, section, section_mask
+from sfh_towers.measure import (
+  STEP_M,
+  WallsAndRoofs,
+  height_map,
+  past_support,
+  section,
+  section_mask,
+)
 from sfh_towers.raster import CELL_M, opened
 
 SIDES = ('+x', '-x', '+y', '-y')
@@ -21,8 +30,30 @@ def _error(mean, median, near):
   return f'{mean:5.2f} / {median:.2f} m  {near:4.0f}%'
 
 
+def _known(metres):
+  """To 1 mm; None for a distance nothing measured."""
+  return round(metres, 3) if metres is not None and math.isfinite(metres) else None
+
+
+def score_numbers(cloud, footprint, meshes, errors):
+  """What the pipeline keeps of a score; `errors` is what print_score gives. An error no point
+  measured is None. The support past the footprint is that of the worse of the file's shapes."""
+  past = [
+    past_support(cloud.scored, footprint, m) for name, m in meshes.items() if name != 'today'
+  ]
+  return {
+    'points': len(cloud.scored),
+    'pastSupportM': _known(max((p for p in past if p is not None), default=None)),
+    'versions': {
+      name: {'wallM': _known(e.wall), 'roofM': _known(e.roof), 'triangles': len(meshes[name])}
+      for name, e in errors.items()
+    },
+  }
+
+
 def print_score(cloud, meshes, detail):
-  """The table for every mesh, then plan, wall offsets and patches for the one named `detail`."""
+  """The table for every mesh, then plan, wall offsets and patches for the one named `detail`.
+  Gives each mesh's errors."""
   measured = WallsAndRoofs(cloud)
   cell = cloud.grid.cell_area
   area = np.array([plan.sum() for plan in measured.plans]) * cell
@@ -34,9 +65,9 @@ def print_score(cloud, meshes, detail):
     '            wall mean/median  <1 m    roof mean/median  <1 m   '
     'surface >1.5 m from points   area err   outside   triangles'
   )
-  wrong = {}
+  wrong, errors = {}, {}
   for name, triangles in meshes.items():
-    e = measured.errors(triangles)
+    e = errors[name] = measured.errors(triangles)
     far = 'none' if np.isnan(e.surface_far) else f'{e.surface_far:.0f}%'
     drawn = [section_mask(cloud.grid, triangles, z) for z in measured.heights]
     outside = np.mean([(d & ~cloud.mask).sum() for d in drawn]) * cell
@@ -51,11 +82,12 @@ def print_score(cloud, meshes, detail):
   if detail not in meshes:
     has_file = any(name != 'today' for name in meshes)
     print(f'the file has no {detail} shape' if has_file else 'no shape file yet: run towers new')
-    return
+    return errors
   print(f'\nWhere {detail} differs from the points')
   _print_plan_areas(measured.heights, area, *wrong[detail])
   _print_wall_offsets(measured, meshes[detail])
   _print_patches(cloud, meshes[detail], area.mean() * (measured.heights[-1] + STEP_M / 2))
+  return errors
 
 
 def _print_plan_areas(heights, points, model, differ):

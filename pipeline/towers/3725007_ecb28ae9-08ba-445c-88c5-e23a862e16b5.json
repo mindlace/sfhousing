@@ -8,7 +8,7 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[51902.985,27486.654],"angle":44.8},
-  "pastFootprintM": 8,
+  "pastFootprintM": 1.4,
   "plain": {
     "solids": [
       {"name":"podium base","levels":[{"z":0,"outline":[[-37.3,-25.8],[20.94,-25.8],[20.94,-16.35],[40.6,-16.35],[40.6,22.95],[-37.3,22.95]]},{"z":7.2}]},
@@ -156,5 +156,30 @@
       {"name":"plant -y","box":[-9.5,-3.5,110.5,-1.6,0.8,114.7]},
       {"name":"plant corner","box":[-26.4,13,110.5,-20.5,19.7,114.6]}
     ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3bc28c75933f45be9eeb18ab898501b4202264472d51bd4537d7fa5d5dbf1072",
+      "today": "143de6285abc9cf0477a80c1cf06435be87f84b7a4c88a189a24c40389ebbe39",
+      "points": "a6ade875ba0accd7067ff8c59924e65eba5f1ffcc6c11422a0c8f7b202c04f86"
+    },
+    "points": 538775,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 0.552,
+      "triangles": 4934
+    },
+    "plain": {
+      "wallM": 0.181,
+      "roofM": 0.454,
+      "triangles": 306
+    },
+    "detailed": {
+      "wallM": 0.156,
+      "roofM": 0.178,
+      "triangles": 5366
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.902
   }
 }

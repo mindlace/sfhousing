@@ -12,6 +12,7 @@ import { TOWERS_PROJECT, TOWERS_VENV, towersRun } from '../lib/towers/python';
 import {
   formatShapeFile,
   parseShapeFile,
+  shapeHash,
   type Shape,
   type ShapeFile,
   type ShapeSolid
@@ -33,8 +34,22 @@ afterAll(() => {
 
 const DRAFT = { angle: 12.3, topM: 58.4, bounds: [-6.1, -7.2, 6.3, 7.4] };
 
-/** Runs the command on the mini fixture; its Python only notes what it was asked. */
-async function towers(args: string[], o: { towersDir?: string; workDir?: string } = {}) {
+/** What the fake Python measures, every shape alike but today's. */
+const MEASURED = {
+  points: 5000,
+  pastSupportM: null as number | null,
+  versions: {
+    today: { wallM: 1, roofM: 1 as number | null, triangles: 12 },
+    plain: { wallM: 0.5, roofM: 0.5, triangles: 12 },
+    detailed: { wallM: 0.3, roofM: 0.3, triangles: 12 }
+  }
+};
+
+/** Runs the command on the mini fixture; its Python only notes what it was asked, and scores. */
+async function towers(
+  args: string[],
+  o: { towersDir?: string; workDir?: string; measured?: typeof MEASURED } = {}
+) {
   const towersDir = o.towersDir ?? folder();
   const workDir = o.workDir ?? folder();
   const [out, err]: string[][] = [[], []];
@@ -51,6 +66,8 @@ async function towers(args: string[], o: { towersDir?: string; workDir?: string 
     eptDir: '/ept',
     python: async (asks: string[]): Promise<RunResult> => {
       asked.push(asks);
+      const scores = asks.indexOf('--scores');
+      if (scores >= 0) writeFileSync(asks[scores + 1], JSON.stringify(o.measured ?? MEASURED));
       return { code: 0, stdout: asks.includes('angle') ? JSON.stringify(DRAFT) : '', stderr: '' };
     },
     out: (line) => out.push(line),
@@ -135,7 +152,7 @@ describe('the request', () => {
     expect(again.asked.map((a) => a[3])).toEqual(['profile']);
     const file = fileOf('b14', ['3512014'], { solids: [box(0, 0, 0, 5, 5, 5)] });
     writeFile(first.towersDir, { ...file, frame: { ...file.frame, angle: -7.5 } });
-    const own = await towers(['score', 'b14'], first);
+    const own = await towers(['score', 'b14', '--dry-run'], first);
     const { request, mesh } = readRequest(own.workDir, 'b14');
     expect(own.asked.map((a) => a[3])).toEqual(['score']);
     expect(request.frame).toEqual({ crs: 'EPSG:7131', origin: [0, 0], angle: -7.5 });
@@ -154,7 +171,7 @@ describe('the request', () => {
     expect((await towers(['check', 'b14'], first)).out).toMatch(/past the footprint/);
     writeFile(first.towersDir, { ...file, replaces: [{ bid }] });
     expect((await towers(['check', 'b14'], first)).out).not.toMatch(/past the footprint/);
-    await towers(['score', 'b14'], first);
+    await towers(['look', 'b14'], first);
     const { request } = readRequest(first.workDir, 'b14');
     expect(request.neighbours.map((n) => n.bid)).toEqual(
       before.neighbours.slice(1).map((n) => n.bid)
@@ -213,6 +230,11 @@ describe('finding a building', () => {
     [['profile'], /Usage/],
     [['carve', 'b14'], /Usage/],
     [['check', 'b14', '--fix'], /--fix/],
+    [['score'], /Usage/],
+    [['score', '--dry-run'], /Usage/],
+    [['score', 'b14', '--all'], /Usage/],
+    [['score', 'b14', '--fix'], /--fix/],
+    [['score', 'b14', '--version'], /--version/],
     [['profile', 'b14', '--work'], /--work/]
   ])('%j is refused', async (args, message) => {
     const { code, err } = await towers(args);
@@ -243,6 +265,118 @@ describe('new', () => {
     expect(code).toBe(2);
     expect(err).toMatch(/3512014_b14\.json/);
     expect(readFileSync(join(towersDir, '3512014_b14.json'), 'utf8')).toBe(before);
+  });
+});
+
+describe('score', () => {
+  const NAME = '3512014_b14.json';
+
+  /** A folder with b14's file, a box at its middle, and a way to read the file back. */
+  async function withFile(change: (file: ShapeFile) => ShapeFile = (file) => file) {
+    const o = { towersDir: folder(), workDir: folder() };
+    await towers(['new', 'b14'], o);
+    const path = join(o.towersDir, NAME);
+    const read = () => parseShapeFile(readFileSync(path, 'utf8'), NAME);
+    const shape: Shape = { solids: [box(-3, -3, 0, 3, 3, 20)] };
+    writeFileSync(path, formatShapeFile(change({ ...read(), plain: shape, detailed: shape })));
+    return { ...o, path, read };
+  }
+
+  it('writes the scores with their hashes and the measured distance past the footprint', async () => {
+    const o = await withFile((file) => ({
+      ...file,
+      detailed: { solids: [box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 13, 9)] }
+    }));
+    expect(o.read().pastFootprintM).toBe(0);
+    const { code, out } = await towers(['score', 'b14'], {
+      ...o,
+      measured: { ...MEASURED, pastSupportM: 0.4 }
+    });
+    expect(code).toBe(0);
+    const { scores, pastFootprintM, ...file } = o.read();
+    // the detailed shape's canopy, measured whatever the plain one does
+    expect(pastFootprintM).toBeGreaterThan(1);
+    expect(Math.round(pastFootprintM * 10) / 10).toBe(pastFootprintM);
+    expect(scores).toEqual({
+      hashes: {
+        shape: shapeHash({ ...file, pastFootprintM }),
+        today: expect.stringMatching(/^[0-9a-f]{64}$/),
+        points: expect.stringMatching(/^[0-9a-f]{64}$/)
+      },
+      points: 5000,
+      ...MEASURED.versions,
+      pastFootprintM,
+      pastSupportM: 0.4
+    });
+    expect(out).toMatch(/plain far, detailed near/);
+  });
+
+  it('--stale scores what changed and nothing else', async () => {
+    const o = await withFile();
+    const first = await towers(['score', '--stale'], o);
+    expect(first.out).toMatch(/^1 to score$/m);
+    expect(first.out).toMatch(/3512014_b14\.json.*not scored/);
+    const again = await towers(['score', '--stale'], o);
+    expect(again.out).toBe('0 to score');
+    expect(again.asked).toEqual([]);
+    writeFileSync(o.path, formatShapeFile({ ...o.read(), guesses: [{ what: 'a', why: 'b' }] }));
+    const changed = await towers(['score', '--stale', 'b14'], o);
+    expect(changed.out).toMatch(/^1 to score$/m);
+    expect(changed.out).toMatch(/its shape/);
+    expect((await towers(['score', '--all'], o)).out).toMatch(/^1 to score$/m);
+  });
+
+  it('--dry-run prints and writes nothing', async () => {
+    const o = await withFile();
+    const before = readFileSync(o.path, 'utf8');
+    const { code, out, asked } = await towers(
+      ['score', 'b14', '--dry-run', '--version', 'plain'],
+      o
+    );
+    expect(code).toBe(0);
+    expect(out).toMatch(/plain far, detailed near/);
+    expect(asked.at(-1)!.slice(-2)).toEqual(['--version', 'plain']);
+    expect(readFileSync(o.path, 'utf8')).toBe(before);
+  });
+
+  it('refuses an error that no point measured, naming the tower, and scores the rest', async () => {
+    const o = await withFile();
+    writeFile(o.towersDir, fileOf('b10', ['3512010'], { solids: [box(-3, -3, 0, 3, 3, 9)] }));
+    const today = { ...MEASURED.versions.today, roofM: null };
+    const before = readFileSync(o.path, 'utf8');
+    const { code, err } = await towers(['score', 'b14'], {
+      ...o,
+      measured: { ...MEASURED, versions: { ...MEASURED.versions, today } }
+    });
+    expect(code).toBe(1);
+    expect(err).toMatch(/3512014_b14\.json.*no point.*today's roof/);
+    expect(readFileSync(o.path, 'utf8')).toBe(before);
+    // b10's file stands at the frame's origin, far off its building
+    const all = await towers(['score', '--all'], o);
+    expect(all.code).toBe(1);
+    expect(all.err).toMatch(/3512010_b10\.json.*past the footprint/);
+    expect(o.read().scores).toBeDefined();
+  });
+
+  it("counts a replaced building's pieces in today's shape and its hash", async () => {
+    const alone = await withFile();
+    await towers(['score', 'b14'], alone);
+    const before = readRequest(alone.workDir, 'b14');
+    const bid = before.request.neighbours[0].bid;
+    const both = await withFile((file) => ({ ...file, replaces: [{ bid }] }));
+    await towers(['score', 'b14'], both);
+    const today = readRequest(both.workDir, 'b14').mesh('today');
+    const own = before.mesh('today');
+    expect(today.length).toBeGreaterThan(own.length);
+    expect(today.subarray(0, own.length)).toEqual(own);
+    expect(both.read().scores!.hashes.today).not.toBe(alone.read().scores!.hashes.today);
+  });
+
+  it('needs no shape file to score today', async () => {
+    const { code, asked, towersDir } = await towers(['score', 'b14']);
+    expect(code).toBe(0);
+    expect(asked.at(-1)![3]).toBe('score');
+    expect(readdirSync(towersDir)).toEqual([]);
   });
 });
 

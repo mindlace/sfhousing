@@ -26,7 +26,7 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52159.331,29013.947],"angle":9.1},
-  "pastFootprintM": 1.2,
+  "pastFootprintM": 1.1,
   "replaces": [
     {
       "bid": "a2b3c8ac-5e5d-4283-a46c-2f18b8b4e152"
@@ -42,7 +42,7 @@
       {"name":"ring beam -x","box":[-27.2,-25.6,6,-25.6,25.6,7]},
       {"name":"ring beam +y","box":[-27.2,25.6,6,27.2,27.2,7]},
       {"name":"ring beam +x","box":[25.6,-25.6,6,27.2,25.6,7]},
-      {"name":"strut -y, 1 left","bar":{"from":[-26.4,-26.4,6.6],"to":[-21.9,-21.9,19.5],"width":1.7}},
+      {"name":"strut -x -y corner","bar":{"from":[-26.4,-26.4,6.6],"to":[-21.9,-21.9,19.5],"width":1.7}},
       {"name":"strut -y, 1 right","bar":{"from":[-17.6,-26.4,6.6],"to":[-21.9,-21.9,19.5],"width":1.7}},
       {"name":"post -y, 1","bar":{"from":[-26.4,-26.4,0],"to":[-26.4,-26.4,6.6],"width":1.7}},
       {"name":"strut -y, 2 left","bar":{"from":[-17.6,-26.4,6.6],"to":[-13.14,-21.9,19.5],"width":1.7}},
@@ -58,9 +58,8 @@
       {"name":"strut -y, 5 right","bar":{"from":[17.6,-26.4,6.6],"to":[13.14,-21.9,19.5],"width":1.7}},
       {"name":"post -y, 5","bar":{"from":[8.8,-26.4,0],"to":[8.8,-26.4,6.6],"width":1.7}},
       {"name":"strut -y, 6 left","bar":{"from":[17.6,-26.4,6.6],"to":[21.9,-21.9,19.5],"width":1.7}},
-      {"name":"strut -y, 6 right","bar":{"from":[26.4,-26.4,6.6],"to":[21.9,-21.9,19.5],"width":1.7}},
+      {"name":"strut +x -y corner","bar":{"from":[26.4,-26.4,6.6],"to":[21.9,-21.9,19.5],"width":1.7}},
       {"name":"post -y, 6","bar":{"from":[17.6,-26.4,0],"to":[17.6,-26.4,6.6],"width":1.7}},
-      {"name":"strut +x, 1 left","bar":{"from":[26.4,-26.4,6.6],"to":[21.9,-21.9,19.5],"width":1.7}},
       {"name":"strut +x, 1 right","bar":{"from":[26.4,-17.6,6.6],"to":[21.9,-21.9,19.5],"width":1.7}},
       {"name":"post +x, 1","bar":{"from":[26.4,-26.4,0],"to":[26.4,-26.4,6.6],"width":1.7}},
       {"name":"strut +x, 2 left","bar":{"from":[26.4,-17.6,6.6],"to":[21.9,-13.14,19.5],"width":1.7}},
@@ -76,9 +75,8 @@
       {"name":"strut +x, 5 right","bar":{"from":[26.4,17.6,6.6],"to":[21.9,13.14,19.5],"width":1.7}},
       {"name":"post +x, 5","bar":{"from":[26.4,8.8,0],"to":[26.4,8.8,6.6],"width":1.7}},
       {"name":"strut +x, 6 left","bar":{"from":[26.4,17.6,6.6],"to":[21.9,21.9,19.5],"width":1.7}},
-      {"name":"strut +x, 6 right","bar":{"from":[26.4,26.4,6.6],"to":[21.9,21.9,19.5],"width":1.7}},
+      {"name":"strut +x +y corner","bar":{"from":[26.4,26.4,6.6],"to":[21.9,21.9,19.5],"width":1.7}},
       {"name":"post +x, 6","bar":{"from":[26.4,17.6,0],"to":[26.4,17.6,6.6],"width":1.7}},
-      {"name":"strut +y, 1 left","bar":{"from":[26.4,26.4,6.6],"to":[21.9,21.9,19.5],"width":1.7}},
       {"name":"strut +y, 1 right","bar":{"from":[17.6,26.4,6.6],"to":[21.9,21.9,19.5],"width":1.7}},
       {"name":"post +y, 1","bar":{"from":[26.4,26.4,0],"to":[26.4,26.4,6.6],"width":1.7}},
       {"name":"strut +y, 2 left","bar":{"from":[17.6,26.4,6.6],"to":[13.14,21.9,19.5],"width":1.7}},
@@ -94,9 +92,8 @@
       {"name":"strut +y, 5 right","bar":{"from":[-17.6,26.4,6.6],"to":[-13.14,21.9,19.5],"width":1.7}},
       {"name":"post +y, 5","bar":{"from":[-8.8,26.4,0],"to":[-8.8,26.4,6.6],"width":1.7}},
       {"name":"strut +y, 6 left","bar":{"from":[-17.6,26.4,6.6],"to":[-21.9,21.9,19.5],"width":1.7}},
-      {"name":"strut +y, 6 right","bar":{"from":[-26.4,26.4,6.6],"to":[-21.9,21.9,19.5],"width":1.7}},
+      {"name":"strut -x +y corner","bar":{"from":[-26.4,26.4,6.6],"to":[-21.9,21.9,19.5],"width":1.7}},
       {"name":"post +y, 6","bar":{"from":[-17.6,26.4,0],"to":[-17.6,26.4,6.6],"width":1.7}},
-      {"name":"strut -x, 1 left","bar":{"from":[-26.4,26.4,6.6],"to":[-21.9,21.9,19.5],"width":1.7}},
       {"name":"strut -x, 1 right","bar":{"from":[-26.4,17.6,6.6],"to":[-21.9,21.9,19.5],"width":1.7}},
       {"name":"post -x, 1","bar":{"from":[-26.4,26.4,0],"to":[-26.4,26.4,6.6],"width":1.7}},
       {"name":"strut -x, 2 left","bar":{"from":[-26.4,17.6,6.6],"to":[-21.9,13.14,19.5],"width":1.7}},
@@ -112,11 +109,31 @@
       {"name":"strut -x, 5 right","bar":{"from":[-26.4,-17.6,6.6],"to":[-21.9,-13.14,19.5],"width":1.7}},
       {"name":"post -x, 5","bar":{"from":[-26.4,-8.8,0],"to":[-26.4,-8.8,6.6],"width":1.7}},
       {"name":"strut -x, 6 left","bar":{"from":[-26.4,-17.6,6.6],"to":[-21.9,-21.9,19.5],"width":1.7}},
-      {"name":"strut -x, 6 right","bar":{"from":[-26.4,-26.4,6.6],"to":[-21.9,-21.9,19.5],"width":1.7}},
       {"name":"post -x, 6","bar":{"from":[-26.4,-17.6,0],"to":[-26.4,-17.6,6.6],"width":1.7}},
       {"name":"wings","box":[-13.7,-3.5,122,13.7,3.5,206]},
       {"name":"low wing +x","box":[26.4,-10.3,0,37.3,10,6.7]}
     ]
   },
-  "detailed": null
+  "detailed": null,
+  "scores": {
+    "hashes": {
+      "shape": "184c54c41421371f9d2498b88246c5bcfffd850756996bfadeb6c864fbcf5b82",
+      "today": "15f50f2475803fbaa03036c4b4748351d5cba6c18d209ae9079713a0b6225d39",
+      "points": "74a19e64af8d4ae6d3c69e0c1d0722c69fa59c1d25a85921e3b6834643283c2d"
+    },
+    "points": 642179,
+    "today": {
+      "wallM": 2.293,
+      "roofM": 0.858,
+      "triangles": 178
+    },
+    "plain": {
+      "wallM": 0.549,
+      "roofM": 0.735,
+      "triangles": 944
+    },
+    "detailed": null,
+    "pastFootprintM": 1.1,
+    "pastSupportM": 1.19
+  }
 }

@@ -23,6 +23,8 @@ MOST_SURFACE_SAMPLES = 30_000
 SURFACE_LEAST_Z_M = 5.0
 SURFACE_FAR_M = 1.5
 NEAREST_SAMPLES = 8
+PAST_LEAST_M = 1.0  # a wall this far past the footprint has to have points by it
+WALL_LEAN = 0.7  # the upward part of a wall's normal is at most this: about 45 degrees
 SECTION_NUDGE_M = 0.00137  # keeps a cut off the levels a shape is drawn at
 
 
@@ -133,6 +135,27 @@ def plan_outline(triangles):
   return shadow(triangles[:, :, :2])
 
 
+def score_points(points, footprint, outlines, neighbours):
+  """The points every shape of a building is scored on: those within 1 m of the mapped footprint or
+  of a model's plan outline, less the ones on a neighbour's ground and the strays. A change to this
+  set, or to a measure, raises SCORE_RULES in pipeline/lib/towers/scores.ts."""
+  return Cloud(points, footprint, neighbours, outlines).scored
+
+
+def past_support(points, footprint, triangles):
+  """Mean distance to a point from the model's walls that stand over PAST_LEAST_M past the
+  footprint, over LEAST_Z_M up as in the errors; None when it has none."""
+  samples, of, triangles = _surface_samples(triangles, np.random.default_rng(1))
+  normal = normals(triangles)
+  is_wall = np.abs(normal[:, 2]) <= WALL_LEAN * np.linalg.norm(normal, axis=1)
+  samples = samples[is_wall[of] & (samples[:, 2] > LEAST_Z_M)]
+  shapely.prepare(footprint)
+  samples = samples[shapely.distance(footprint, shapely.points(samples[:, :2])) > PAST_LEAST_M]
+  if not len(samples):
+    return None
+  return float(cKDTree(points[points[:, 2] > LEAST_Z_M]).query(samples)[0].mean())
+
+
 def _surface_samples(triangles, random):
   """Points spread over the model's surface, the triangle of each, and the triangles with size."""
   area = np.linalg.norm(normals(triangles), axis=1) / 2
@@ -175,7 +198,7 @@ class WallsAndRoofs:
     self.heights = np.arange(LEAST_Z_M + 0.5, max(cloud.top, LEAST_Z_M) + STEP_M / 2, STEP_M)
     self.plans = [cloud.plan(height) for height in self.heights]
     own_top = cloud.heights[cloud.cells]
-    counted = cloud.inside & cloud.kept & (z > LEAST_Z_M) & (own_top > LEAST_Z_M)
+    counted = cloud.counted & (z > LEAST_Z_M) & (own_top > LEAST_Z_M)
     self.on_wall = np.zeros(len(points), bool)
     for height, plan in zip(self.heights, self.plans):
       k = np.flatnonzero(counted & cloud.on_wall & (np.abs(z - height) <= STEP_M / 2))
