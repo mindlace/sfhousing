@@ -173,7 +173,7 @@ A piece is in the tile its centre is in at every zoom, and `MESH_TILE_OVERHANG` 
 - **Normals**, only in a part of kind 1 or 2: every vertex's x, then every y, then every z, a signed byte each (x east, y south, z up, 127 to the unit), so the length is three times the vertex count and the header does not store it. They are the solids' own, unchanged. Decoded, they are `MeshTilePart.normals`, four bytes a vertex with a 0 last; an ordinary part has neither `kind` nor `normals`.
 - **Indices**: a varint per index, again the zig-zag of the difference from the index before (the first from 0). Each triangle is wound so that cross(b − a, c − a) in the (x, y-south, z) frame points along the face's normal, as `extrudePolygon` winds them; the layer culls back faces.
 
-A tile stores no per-vertex lot, and no normal in an ordinary part: the shader derives each face's normal ([mesh-lots.md](mesh-lots.md) "Lighting and parity") and the lot comes from the lot table.
+A tile stores no per-vertex lot, and no normal in an ordinary part: the shader derives each face's normal there, and lights a tower's part by the stored ones ([mesh-lots.md](mesh-lots.md) "Lighting and parity") and the lot comes from the lot table.
 
 **The decoded vertex** (`MESH_VERTEX_BYTES` 12) is the layer's own: int16 x, int16 y, uint16 z, uint16 part-local lot, bytes 8 to 10 the ground, uint8 gradient. The stored tile has no ground: the encoder refuses a vertex whose bytes 8 to 10 are not zero, the decoder leaves them zero, and the page's worker writes the ground into them ([mesh-lots.md](mesh-lots.md), "On the ground"). The decoder builds it, and builds the index array: `Uint16Array` while the part's vertex count is at most 65,536, else `Uint32Array`.
 

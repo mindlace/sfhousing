@@ -41,6 +41,13 @@ describe('the mesh shaders', () => {
     expect(activeSource(FRAGMENT_SHADER, ['PICK'])).not.toMatch(/dFdx|fillExtrusionLit\(/);
   });
 
+  it('the smooth tile program lights by the stored normal and derives none', () => {
+    expect(activeSource(VERTEX_SHADER, ['SMOOTH'])).toMatch(/in vec3 a_normal/);
+    const fragment = activeSource(FRAGMENT_SHADER, ['SMOOTH']);
+    expect(fragment).toMatch(/vec3 n = normalize\(v_normal\);/);
+    expect(fragment).not.toMatch(/dFdx|v_tilePos/);
+  });
+
   it('derives the normal before any fragment is discarded', () => {
     const tile = activeSource(FRAGMENT_SHADER, []);
     const main = tile.slice(tile.indexOf('void main()'));
@@ -54,11 +61,13 @@ describe('the mesh shaders', () => {
 
   it("reads a face's gradient only on a wall, so the packer may change a flat face's", () => {
     // the tile pass hands v_gradient to fillExtrusionLit and nowhere else
-    const tile = activeSource(FRAGMENT_SHADER, []);
-    const reads = tile.split('\n').filter((l) => /\bv_gradient\b/.test(l) && !/^\s*in /.test(l));
-    expect(reads.map((l) => l.trim())).toEqual([
-      'vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);'
-    ]);
+    for (const defines of [[], ['SMOOTH']]) {
+      const lines = activeSource(FRAGMENT_SHADER, defines).split('\n');
+      const reads = lines.filter((l) => /\bv_gradient\b/.test(l) && !/^\s*in /.test(l));
+      expect(reads.map((l) => l.trim())).toEqual([
+        'vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);'
+      ]);
+    }
     // fillExtrusionLit reads its gradient inside the wall test only
     const body = FILL_EXTRUSION_LIGHT_GLSL.slice(
       FILL_EXTRUSION_LIGHT_GLSL.indexOf('vec3 fillExtrusionLit(')

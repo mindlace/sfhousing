@@ -15,9 +15,9 @@ export function coreWorker(buildings: Building[]): () => Worker {
       const extent = z === 14 ? 16384 : 8192;
       const here = buildings
         .filter(({ kind }) => z === 15 || kind !== 'detailed')
-        .map(({ key, ring, kind, ...o }): TowerFeature => {
+        .map(({ key, ring, kind, curved, ...o }): TowerFeature => {
           const feature = featureIn(t, extent, key, [ring], o);
-          return z === 15 && kind ? { ...feature, kind } : feature;
+          return z === 15 && kind ? { ...feature, kind, curved } : feature;
         })
         .filter(({ bbox: [x0, y0, x1, y1] }) => {
           const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
