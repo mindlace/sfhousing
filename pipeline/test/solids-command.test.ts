@@ -49,6 +49,7 @@ import {
 } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
 import { towersCommand } from '../steps/towers';
+import { drums } from './tower-meshes';
 import { MINI, openMiniDuck } from './helpers';
 
 const dirs: string[] = [];
@@ -778,6 +779,19 @@ describe('hand-made towers', () => {
     expect(own(rows, 'b13')).toEqual(own(before, 'b13'));
     expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
     expect(own(buildings, 'b14')[0]).toMatchObject({ model_reason: 'score' });
+  });
+
+  it('draws the others when one file has more curved walls than a mesh keeps', async () => {
+    const drummed = await shapeOf('b14', ['3512014'], box(-3, -10, 0, 3, 10, 58), {
+      shape: { solids: drums(254) }
+    });
+    const files = [drummed, await shapeOf('b13', ['3512013'], box(-3, -10, 0, 3, 10, 7))];
+    const { code, err, out, rows, buildings } = await solidsWith(files);
+    expect([code, err]).toEqual([0, '']);
+    expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
+    expect(own(buildings, 'b14')[0]).toMatchObject({ model_reason: 'curved' });
+    expect(own(buildings, 'b13')[0]).toMatchObject({ method: 'modelled' });
+    expect(out.join('\n')).toMatch(/3512014_b14\.json: not drawn: curved: 254 curved walls/);
   });
 
   it('counts no replaced or modelled piece as drawn from its roof fit', async () => {

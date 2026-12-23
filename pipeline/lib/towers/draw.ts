@@ -6,6 +6,7 @@ import type { Cutter } from '../solids/cut.js';
 import { lotsOf } from '../solids/read.js';
 import { shapeMesh } from './join.js';
 import {
+  curvedFallback,
   EMPTY_MESH,
   modelBuilding,
   modelFit,
@@ -14,7 +15,7 @@ import {
   snapModel,
   type ModelledBuilding
 } from './pieces.js';
-import { staleScores } from './scores.js';
+import { staleScores, type Fallback } from './scores.js';
 import { replacedElsewhere, shapeFileName, type ShapeFile } from './shape.js';
 import { replacedBy, scoreHashes, siteOf, todayPieces, type RawFiles } from './site.js';
 
@@ -101,14 +102,22 @@ export async function modelTowers(
   cutter: Cutter
 ): Promise<Towers> {
   const towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
+  const notDrawn = (file: ShapeFile, { fallback, why }: Fallback): void => {
+    towers.audits.set(file.bid, { reason: fallback, pastM: null, overlaps: null, mesh: null });
+    towers.notes.push(`${shapeFileName(file)}: not drawn: ${fallback}: ${why}`);
+  };
   for (const [bid, file] of files) {
-    const name = shapeFileName(file);
+    const mesh = await shapeMesh(file);
+    const tooCurved = curvedFallback(mesh);
+    if (tooCurved) {
+      notDrawn(file, tooCurved);
+      continue;
+    }
     const { footprint, neighbours } = await siteOf(db, bid, replacedBy(file));
     const [ownGround, ...theirs] = await ringsOnGrid(db, [
       footprint,
       ...neighbours.map((n) => n.rings)
     ]);
-    const mesh = await shapeMesh(file);
     const fit = modelFit(mesh, await modelLngLat(db, mesh, file.frame));
     const lots = await lotsOf(db, bid, bid);
     const built = modelBuilding({
@@ -120,9 +129,7 @@ export async function modelTowers(
       cutter
     });
     if ('fallback' in built) {
-      const { fallback, why } = built;
-      towers.audits.set(bid, { reason: fallback, pastM: null, overlaps: null, mesh: null });
-      towers.notes.push(`${name}: not drawn: ${fallback}: ${why}`);
+      notDrawn(file, built);
       continue;
     }
     towers.drawn.set(bid, built);
@@ -135,7 +142,7 @@ export async function modelTowers(
     for (const replaced of replacedBy(file)) towers.replaced.add(replaced);
     for (const { lot, volumeM3 } of built.leftOut)
       towers.notes.push(
-        `${name}: ${volumeM3.toFixed(3)} m³ of it on lot ${lot} is too thin to draw`
+        `${shapeFileName(file)}: ${volumeM3.toFixed(3)} m³ of it on lot ${lot} is too thin to draw`
       );
   }
   return towers;

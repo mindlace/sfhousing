@@ -11,6 +11,7 @@ import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
 import { pastFootprint, solidFindings } from '../lib/towers/check.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
+import { curvedFallback } from '../lib/towers/pieces.js';
 import { towersRun } from '../lib/towers/python.js';
 import { describeDrawn, drawnVersions, scoreFallbacks, staleScores } from '../lib/towers/scores.js';
 import {
@@ -363,6 +364,8 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
     out(`${open ? 'OPEN' : 'closed'}, ${count} triangles of at most ${TOWERS.triangles}`);
     if (count > TOWERS.triangles)
       faults.push(`${count - TOWERS.triangles} triangles over the limit`);
+    const tooCurved = curvedFallback(mesh);
+    if (tooCurved) faults.push(tooCurved.why);
     if (!open && file.join !== false) {
       const fewest = await fewestOf(shape, mesh);
       const over = Math.round((count / fewest - 1) * 100);

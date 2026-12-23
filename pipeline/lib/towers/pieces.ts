@@ -40,6 +40,7 @@ import type { LocalMesh } from './solids.js';
 
 /** Why a model is not drawn, in the order its checks run. */
 export const MODEL_FALLBACKS = [
+  'curved',
   'score',
   'triangles',
   'past',
@@ -56,6 +57,15 @@ const GROUND = 2;
 /** The first curved wall's surface; the others follow it. */
 const CURVED = 3;
 const MOST_SURFACES = 256;
+/** The most curved walls a shape may have: a mesh keeps each triangle's surface in a byte. */
+const MOST_CURVED_WALLS = MOST_SURFACES - CURVED;
+
+/** Null for a mesh with no more curved walls than `modelFit` takes. */
+export function curvedFallback({ groups }: LocalMesh): Fallback | null {
+  const curved = groups.reduce((most, group) => Math.max(most, group), 0);
+  if (curved <= MOST_CURVED_WALLS) return null;
+  return fallbackOf('curved', `${curved} curved walls, ${MOST_CURVED_WALLS} at most`);
+}
 
 /** Clipper at a thousandth of a grid step. */
 const ops = ringOps(3);
@@ -65,7 +75,7 @@ const dot = (a: readonly number[], b: readonly number[]): number =>
 
 /**
  * The model in the grid frame (x east, y south, zDm). Surfaces 0 wall, 1 roof, 2 ground, 3 and up a
- * curved wall.
+ * curved wall. Throws at a mesh that `curvedFallback` refuses.
  */
 export function modelFit(m: LocalMesh, lngLat: Float64Array): LocalFit {
   const { positions, indices, groups } = m;
@@ -73,7 +83,7 @@ export function modelFit(m: LocalMesh, lngLat: Float64Array): LocalFit {
     if (group) {
       const surface = CURVED - 1 + group;
       if (surface >= MOST_SURFACES)
-        throw new Error(`more curved walls than ${MOST_SURFACES - CURVED}, the most a mesh keeps`);
+        throw new Error(`more curved walls than ${MOST_CURVED_WALLS}, the most a mesh keeps`);
       return surface;
     }
     const [a, b, c] = indices.subarray(3 * t, 3 * t + 3);
@@ -611,7 +621,7 @@ export function swapToTake<T extends { surface: number; less: number }>(
 /**
  * Swaps edges while that leaves less of the surface facing away from the unrounded one. A swap can
  * open one for a triangle already passed over, so the turned ones are gone through again until none
- * is taken. That comes to an end: a swap changes two triangles, and takes at least `LEAST_TURNED_BACK`
+ * is taken. That comes to an end: a swap changes two triangles and takes `LEAST_TURNED_BACK` or more
  * off what they had turned, so the whole turned area falls by as much each time.
  */
 function unfold(surface: RoundedSurface): void {

@@ -21,7 +21,7 @@ import {
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { NOT_TOWERS, towersCommand, towersToModel, type TowerRequest } from '../steps/towers';
 import { MINI } from './helpers';
-import { openEdges, volume } from './tower-meshes';
+import { drums, openEdges, volume } from './tower-meshes';
 
 const folders: string[] = [];
 const folder = (): string => {
@@ -527,6 +527,13 @@ describe('check', () => {
     expect(out).toMatch(/FAULT 200 triangles over the limit/);
     expect(out).toMatch(/check: 1 fault/);
     expect(out).not.toMatch(/the fewest/);
+  });
+
+  it('fails a shape with more curved walls than a mesh keeps', async () => {
+    expect((await checked(drums(253))).out).not.toMatch(/curved walls/);
+    const { code, out } = await checked(drums(254));
+    expect(code).toBe(1);
+    expect(out).toMatch(/FAULT 254 curved walls, 253 at most/);
   });
 
   it('notes a mesh well over the fewest triangles its faces need', async () => {

@@ -1,6 +1,7 @@
 // Measures of a hand-made tower's local meshes, for the towers tests.
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import type { LocalFit } from '../lib/solids/fitted.js';
+import type { Point2, ShapeSolid } from '../lib/towers/shape.js';
 import type { LocalMesh } from '../lib/towers/solids.js';
 
 type Corner = [number, number, number];
@@ -299,3 +300,14 @@ const cross = (a: Corner, b: Corner): Corner => [
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0]
 ];
+
+/** Six-sided drums 0.6 m across that stand apart in rows of 16, each a curved wall of its own. */
+export const drums = (count: number): ShapeSolid[] =>
+  Array.from({ length: count }, (_, i): ShapeSolid => {
+    const [x, y] = [0.8 * (i % 16) - 6, 0.8 * Math.floor(i / 16) - 6];
+    const outline = Array.from({ length: 6 }, (_, k): Point2 => {
+      const turn = (k * Math.PI) / 3;
+      return [x + 0.3 * Math.cos(turn), y + 0.3 * Math.sin(turn)];
+    });
+    return { name: `drum ${i}`, levels: [{ z: 0, outline }, { z: 5 }], curved: true };
+  });
