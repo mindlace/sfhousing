@@ -130,7 +130,9 @@ def barycentric(x, y, at_x, at_y):
 def shadow(corners):
   """The ground under triangles given by two of their coordinates, (n, 3, 2)."""
   size = np.abs(cross2(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]))
-  return shapely.union_all(shapely.polygons(corners[size > 1e-3])).buffer(0.02).buffer(-0.02)
+  # to a tenth of a millimetre: triangles that meet at less than that can break the exact union
+  ground = shapely.union_all(shapely.polygons(corners[size > 1e-3]), grid_size=1e-4)
+  return ground.buffer(0.02).buffer(-0.02)
 
 
 def plan_outline(triangles):
