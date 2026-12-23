@@ -533,6 +533,23 @@ What the check does not cover: a wall vertex at height 0 that stands above its f
 - **`/history` playback, zoom 15.5, on the fixture's synthetic file** (56,363 looks) failed at p95 16.7000000000007 ms against 16.7, and passed at the default camera at 16.7. On the real file, the run that decides, both pass.
 - **Not measured**: the memory of the page and the worker with the grid decoded, and a phone.
 
+## Hand-made towers: speed
+
+Measured 2026-12-23 on the machine the tables above name, dataset `2026-12-23-b67dcf17` (152 towers) against main (`3909cf0ee` on `2026-12-22-8eef2d67`), two runs each in turn, 10 s pans at 1280 by 800 and DPR 2 with the frame cap off (`--disable-gpu-vsync --disable-frame-rate-limit`), so a frame takes what it costs. Mean ms a frame, 95th percentile in brackets, both the mean of the two runs:
+
+| view                 | main        | towers      | towers, multisampling on | triangles, main to towers | GPU MB, main to towers |
+| -------------------- | ----------- | ----------- | ------------------------ | ------------------------- | ---------------------- |
+| far, z12.6, pitch 60 | 1.42 (2.40) | 1.76 (3.00) | 2.27 (3.40)              | 0.71 M to 2.16 M          | 25 to 68               |
+| far, z13.4, pitch 60 | 1.44 (2.35) | 1.96 (3.20) | 2.55 (3.80)              | 0.90 M to 3.09 M          | 31 to 99               |
+| downtown, z15, 70    | 4.23 (5.45) | 4.87 (6.40) | 6.47 (8.70)              | 10.65 M to 11.74 M        | 188 to 243             |
+| towers, z16.8, 60    | 1.45 (2.35) | 1.82 (3.05) | 2.21 (3.40)              | 1.45 M to 2.39 M          | 20 to 52               |
+| towers, z16.8, 70    | 2.66 (3.60) | 3.21 (4.30) | 3.90 (5.65)              | 5.53 M to 6.58 M          | 105 to 145             |
+| towers, z18, 60      | 1.46 (2.45) | 1.75 (2.95) | 1.95 (3.00)              | 1.45 M to 2.39 M          | 20 to 52               |
+
+The far z13.4 row takes the second run alone for the towers without multisampling: the first read 5.06 (6.30) with 177 draws a frame against 105. The towers add 15 to 36% to a frame, and downtown at z15 stays under the 8.3 ms of a 120 Hz display. The mesh lots cases pass with the cap on: p50 8.3 ms, p95 9.3 ms in all four (8.6 to 9.0 before). No phone was measured.
+
+Multisampling is off at a pixel ratio of 2 and over (`antialias` in `SimMap.svelte`). One shape at every zoom puts detail under a pixel wide in far tilted views, which shimmers as the map moves; multisampling takes most of that away at the cost in the table.
+
 ## Run slider switch (removed)
 
 `e2e/bench/run-slider.bench.ts` is deleted with the run slider (timeline-ui): the simulation has no run to switch, and `window.__sfhFzp.selectRank` and `switchTrace` are gone. The swap reroll it measured (`SWAP_CELLS_PER_SLICE`) is not driven by the simulation any more. Its deferred result rows are dropped with it.
