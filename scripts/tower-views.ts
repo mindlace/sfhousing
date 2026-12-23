@@ -2,8 +2,9 @@
 // pictures of the hand-made towers (pipeline/towers/) on the map, to look at and to compare two
 // runs by. Each tower is seen at every zoom named, or at a zoom for each of the tiles it is in, z13
 // to z15, and two closer; from above and tilted, in the light and the dark theme, with no labels,
-// height limits or stage bars over it. Writes a PNG a view and an index.html with a row a tower. Builds with VITE_E2E=1 and serves <version>,
-// which must be in local R2, on port 4174. (docs/dev/lot-solids.md, "Hand-made towers")
+// height limits or stage bars over it. Writes a PNG a view and an index.html with a row a tower.
+// Builds with VITE_E2E=1 and serves <version>, which must be in local R2, on port 4174.
+// (docs/dev/lot-solids.md, "Hand-made towers")
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

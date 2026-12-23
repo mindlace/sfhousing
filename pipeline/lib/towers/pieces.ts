@@ -60,9 +60,15 @@ const MOST_SURFACES = 256;
 /** The most curved walls a shape may have: a mesh keeps each triangle's surface in a byte. */
 const MOST_CURVED_WALLS = MOST_SURFACES - CURVED;
 
+/** The mesh's curved walls numbered from 1 without gaps: joining takes whole walls away. */
+function curvedWalls(groups: Uint32Array): Map<number, number> {
+  const held = [...new Set(groups)].filter((group) => group !== 0).sort((a, b) => a - b);
+  return new Map(held.map((group, i) => [group, i + 1]));
+}
+
 /** Null for a mesh with no more curved walls than `modelFit` takes. */
 export function curvedFallback({ groups }: LocalMesh): Fallback | null {
-  const curved = groups.reduce((most, group) => Math.max(most, group), 0);
+  const curved = curvedWalls(groups).size;
   if (curved <= MOST_CURVED_WALLS) return null;
   return fallbackOf('curved', `${curved} curved walls, ${MOST_CURVED_WALLS} at most`);
 }
@@ -79,9 +85,10 @@ const dot = (a: readonly number[], b: readonly number[]): number =>
  */
 export function modelFit(m: LocalMesh, lngLat: Float64Array): LocalFit {
   const { positions, indices, groups } = m;
+  const walls = curvedWalls(groups);
   const surfaces = Uint8Array.from(groups, (group, t) => {
     if (group) {
-      const surface = CURVED - 1 + group;
+      const surface = CURVED - 1 + walls.get(group)!;
       if (surface >= MOST_SURFACES)
         throw new Error(`more curved walls than ${MOST_CURVED_WALLS}, the most a mesh keeps`);
       return surface;
@@ -752,7 +759,9 @@ export function modelBuilding(i: {
   if (tooMany) return tooMany;
   const whole = inMetres(fit, x0, y0, unit);
   const { furthestM } = pastFootprint(whole, moved(i.footprint, x0, y0, unit));
-  const beyond = pastFallback(furthestM) ?? supportFallback(file);
+  // `score` held the shape itself to the limit; the grid's metre is up to 0.3% off the file's and
+  // rounding is a step, so only past one step more is it another shape
+  const beyond = pastFallback(furthestM, unit) ?? supportFallback(file);
   if (beyond) return beyond;
   const openEdges = openEdgeCount(whole);
   if (openEdges) return fallbackOf('open', `${openEdges} open edges`);

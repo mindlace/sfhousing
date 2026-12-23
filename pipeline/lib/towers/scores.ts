@@ -113,8 +113,9 @@ export const trianglesFallback = (triangles: number): Fallback | null =>
     ? { fallback: 'triangles', why: `${triangles} triangles, ${TOWERS.triangles} at most` }
     : null;
 
-export const pastFallback = (pastFootprintM: number): Fallback | null =>
-  pastFootprintM > TOWERS.pastFootprintM
+/** `spareM`: how far over the limit is still at it, where the measure is not the file's own. */
+export const pastFallback = (pastFootprintM: number, spareM = 0): Fallback | null =>
+  pastFootprintM > TOWERS.pastFootprintM + spareM
     ? {
         fallback: 'past',
         why: `${pastFootprintM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`

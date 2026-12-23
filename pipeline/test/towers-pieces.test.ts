@@ -9,6 +9,7 @@ import { signedVolume6 } from '../lib/solids/assemble';
 import { createCutter, type Cutter } from '../lib/solids/cut';
 import { snapFit, type LocalFit } from '../lib/solids/fitted';
 import {
+  curvedFallback,
   lotRegions,
   modelBuilding,
   modelFit,
@@ -280,6 +281,19 @@ describe('the cut', () => {
     expect([...one.pieces.keys()]).toEqual(['east', 'west']);
   });
 
+  it('takes a shape that rounding alone puts past the 8 m', () => {
+    expect(drawn({ pastFootprintM: 8.05 }).pastFootprintM).toBeGreaterThan(8);
+  });
+
+  it('counts the curved walls the mesh has, whatever they are numbered', () => {
+    const m = drum(5, 12);
+    const gapped = { ...m, groups: m.groups.map((group) => group * 280) };
+    expect(curvedFallback(gapped)).toBeNull();
+    expect(placed(gapped).surfaces).toEqual(placed(m).surfaces);
+    const walls = { ...m, groups: Uint32Array.from({ length: 254 }, (_, i) => i + 1) };
+    expect(curvedFallback(walls)).toMatchObject({ fallback: 'curved' });
+  });
+
   it('leaves out a part thinner than the grid holds', () => {
     // 1 cm of the box stands on the lot to its east
     const east = rect(11.69, 0, 30, 20);
@@ -333,7 +347,7 @@ describe('the cut', () => {
 
 describe('the checks', () => {
   it.each<[string, Change]>([
-    ['past', { pastFootprintM: 8.1 }],
+    ['past', { pastFootprintM: 8.3 }],
     ['support', { pastSupportM: 1.4 }],
     ['triangles', { triangles: 25_001 }],
     ['score', { wallM: 9 }],
@@ -351,7 +365,7 @@ describe('the checks', () => {
     expect(model({ accepted, wallM: 9, pastSupportM: 3 })).not.toHaveProperty('fallback');
     for (const [reason, change] of [
       ['triangles', { triangles: 25_001 }],
-      ['past', { pastFootprintM: 8.1 }],
+      ['past', { pastFootprintM: 8.3 }],
       ['open', { hole: true }]
     ] as const)
       expect(model({ accepted, ...change })).toMatchObject({ fallback: reason });
@@ -653,7 +667,12 @@ describe('a model on the map', () => {
     const at = new Float64Array(2 * (m.positions.length / 3));
     const two = { ...m, groups: m.groups.map((g, t) => (g ? 1 + (t % 2) : 0)) };
     expect(new Set(modelFit(two, at).surfaces)).toEqual(new Set([1, 2, 3, 4]));
-    const many = { ...m, groups: m.groups.map((g) => (g ? 254 : 0)) };
+    const triangle = [...m.indices.subarray(0, 3)];
+    const many = {
+      ...m,
+      indices: Uint32Array.from(Array.from({ length: 254 }, () => triangle).flat()),
+      groups: Uint32Array.from({ length: 254 }, (_, t) => t + 1)
+    };
     expect(() => modelFit(many, at)).toThrow(/curved walls/);
   });
 });

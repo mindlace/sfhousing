@@ -156,7 +156,7 @@ A piece is in the tile its centre is in at every zoom, and `MESH_TILE_OVERHANG` 
 **The limits.** Many towers in one downtown tile meet two:
 
 - **65,536 vertices.** The towers' parts are cut before the lot that would pass it, so each keeps 16-bit indices; a lot alone over it gets a part with 32-bit ones. Nothing is dropped at either. A tile holds at most 255 parts, and the encoder fails the build past that. `mesh-tiles.test.ts` packs a made-up downtown past the limit at every zoom.
-- **8 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles.
+- **8 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With 135 towers drawn from their files the largest, 14/2621/6331, is 5.76 MB, and the largest z15 tile 2.76 MB.
 
 **Format** (`src/lib/data/mesh-tile.ts`, version 4, little-endian, the codec the pipeline writes and the page's worker reads; design in [the spec addendum](../superpowers/specs/2026-12-19-realistic-lot-meshes-design.html#sec-compact-encoding)):
 
