@@ -70,10 +70,9 @@ describe('the mesh shaders', () => {
       const manifest = parseManifest(
         JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/manifest.json', 'utf8'))
       );
-      const { light } = buildStyle(manifest, theme);
       // a style that names no light has MapLibre's own
-      expect(light).toBeUndefined();
-      const { intensity } = lightUniform(light, 0);
+      expect(buildStyle(manifest, theme).light).toBeUndefined();
+      const { intensity } = lightUniform(undefined, 0);
       expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('return clamp(gradient, darkest, 1.0);');
       const floor = /float darkest = mix\(([\d.]+), ([\d.]+), 1\.0 - u_lightIntensity\);/;
       const [strong, none] = floor.exec(FILL_EXTRUSION_LIGHT_GLSL)!.slice(1).map(Number);
