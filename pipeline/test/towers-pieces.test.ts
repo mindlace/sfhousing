@@ -1,23 +1,18 @@
 // A hand-made tower cut by lot: on made shapes and lots, then the committed files on the live ones.
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse, uncutWallGradient, type SolidMesh } from '../../src/lib/solids/piece';
 import { WALL_LIGHT_FLOOR } from '../../src/lib/solids/wall-light';
 import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
-import { cacheRoot, sharedCache } from '../lib/cache-root';
 import { openDuck, type Duck } from '../lib/duck';
 import { signedVolume6 } from '../lib/solids/assemble';
 import { createCutter, type Cutter } from '../lib/solids/cut';
 import { snapFit, type LocalFit } from '../lib/solids/fitted';
-import { shapeMesh } from '../lib/towers/join';
 import {
   lotRegions,
   modelBuilding,
   modelFit,
   modelLngLat,
-  ringsOnGrid,
   snapModel,
   swapToTake,
   type ModelledBuilding
@@ -25,12 +20,10 @@ import {
 import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeFile } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { TOWERS } from '../solids-config';
-import { lotsOf } from '../lib/solids/read';
-import { siteOf } from '../lib/towers/site';
-import type { SolidsCommandOpts } from '../steps/solids';
-import { gridCorners, openCity } from '../steps/towers-building';
+import { gridCorners } from '../steps/towers-building';
 import { foldedNeedle, roofNormalsZ, slivered } from './fit-rows';
 import { foldedTriangles, storedNormalsOff, turnedTriangles, volume } from './tower-meshes';
+import { CITY, flatTriangles, hasRaw, modelled, openLiveCity } from './tower-files';
 
 /** A place downtown on the grid: whole steps in z15 tile row 12664. */
 const [X0, Y0] = [42_950_000, 103_750_000];
@@ -616,32 +609,8 @@ describe('snapModel', () => {
 const mostOff = (normals: { degrees: number }[]): number =>
   normals.reduce((most, { degrees }) => Math.max(most, degrees), 0);
 
-/** Triangles lit as a roof or a floor that carry a wall's gradient. */
-function gradedLevels(m: SolidMesh): number {
-  let graded = 0;
-  for (let t = 0; t < m.indices.length; t += 3) {
-    const corners = [...m.indices.subarray(t, t + 3)];
-    const isLevel = Math.abs(m.normals[3 * corners[0] + 2]) > 95; // well under 45 degrees
-    if (isLevel && corners.some((v) => m.gradient[v] !== 255)) graded++;
-  }
-  return graded;
-}
-
 const cornersOf = (m: SolidMesh): Set<string> =>
   new Set(Array.from(m.x, (x, v) => `${x},${m.y[v]},${m.zDm[v]}`));
-
-/** Triangles whose corners are on one line. */
-function flatTriangles(m: SolidMesh): number {
-  let flat = 0;
-  for (let t = 0; t < m.indices.length; t += 3) {
-    const [a, b, c] = m.indices.subarray(t, t + 3);
-    const u = [m.x[b] - m.x[a], m.y[b] - m.y[a], m.zDm[b] - m.zDm[a]];
-    const w = [m.x[c] - m.x[a], m.y[c] - m.y[a], m.zDm[c] - m.zDm[a]];
-    const cross = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    if (cross.every((v) => v === 0)) flat++;
-  }
-  return flat;
-}
 
 describe('a model on the map', () => {
   it('stands where its frame puts it, turned, wound outward and sorted into surfaces', async () => {
@@ -689,112 +658,29 @@ describe('a model on the map', () => {
   });
 });
 
-const ROOT = resolve(import.meta.dirname, '../..');
-/** The machine's own cache, only read: a test's setup points the shared one at an empty folder. */
-const LIVE_CACHE = sharedCache(cacheRoot({ ...process.env, SFH_CACHE_DIR: undefined }));
-const CITY: SolidsCommandOpts = {
-  lockPath: join(ROOT, 'pipeline/sources.lock.json'),
-  rawDir: LIVE_CACHE.raw,
-  byName: false,
-  repoRoot: ROOT
-};
-/** Metres: the widest a triangle that rounding turned over may be; under one grid step, 0.118 m. */
-const MOST_TURNED_M = 0.11;
-/** Degrees: the most a stored normal may be off the unrounded face under it. */
-const MOST_NORMAL_OFF = 1;
-/**
- * Square metres each file's turned triangles may add up to, a little over what they do: a tower that
- * goes past it has changed. 0 where none is named.
- */
-const MOST_TURNED_M2: Record<string, number> = {
-  '0233035': 55,
-  '0240002': 1.2,
-  '3719003': 21,
-  '3722079': 5.7,
-  '3725007': 17,
-  '3736124': 170,
-  '3748028': 1.6
-};
-const hasRaw = existsSync(CITY.rawDir);
 const FILES = [...readShapeFiles(TOWERS_DIR).values()];
+const fileOn = (lot: string): ShapeFile => FILES.find((f) => f.lots.includes(lot))!;
 
-/** A committed file on the live lots: what was built, and what from. */
-async function modelled(db: Duck, lot: string) {
-  const file = FILES.find((f) => f.lots.includes(lot))!;
-  const { footprint, neighbours } = await siteOf(
-    db,
-    file.bid,
-    (file.replaces ?? []).map((r) => r.bid)
-  );
-  const [ownRings, ...theirs] = await ringsOnGrid(db, [
-    footprint,
-    ...neighbours.map((n) => n.rings)
-  ]);
-  const onLots = await lotsOf(db, file.bid, file.bid);
-  const mesh = await shapeMesh(file);
-  const whole = modelFit(mesh, await modelLngLat(db, mesh, file.frame));
-  const cutter = await createCutter();
-  /** The pieces before they are rounded; the whole model on one lot. */
-  const cuts: (LocalFit | null)[] = [];
-  const built = modelBuilding({
-    file,
-    fit: whole,
-    lots: new Map([...onLots].map(([id, polygons]) => [id, polygons.flat()])),
-    footprint: ownRings,
-    neighbours: neighbours.map(({ bid }, i) => ({ bid, rings: theirs[i] })),
-    cutter: (fit, region) => {
-      cuts.push(cutter(fit, region));
-      return cuts[cuts.length - 1];
-    }
-  });
-  if (!cuts.length) cuts.push(whole);
-  return { built, file, cuts, whole };
-}
-
-describe.skipIf(!hasRaw)(`the files on the live lots (needs ${CITY.rawDir})`, () => {
+describe.skipIf(!hasRaw)(`two files on the live lots (needs ${CITY.rawDir})`, () => {
   let db: Duck;
   beforeAll(async () => {
-    db = await openCity(CITY, join(ROOT, 'pipeline/.cache/towers'));
+    db = await openLiveCity();
   }, 600_000);
   afterAll(() => db?.close());
 
   it('181 Fremont keeps every wall past its lot line', async () => {
-    const { built: b, whole } = await modelled(db, '3719450');
+    const { built: b, whole } = await modelled(db, fileOn('3719450'));
     if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
     expect(b.pastFootprintM).toBeGreaterThan(4);
     expect(b.pastFootprintM).toBeLessThanOrEqual(8);
     expect(planAreaM2(b.pieces.values()) / planAreaM2([whole])).toBeCloseTo(1, 2);
   });
 
-  it.each(FILES.map((f) => [f.lots[0], f] as const))(
-    '%s is drawn, a closed piece a lot, nothing facing the wrong way',
-    async (lot, file) => {
-      const { built: b, cuts } = await modelled(db, lot);
-      if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
-      // the file's is rounded to 0.1 m, and a metre of the grid is up to 0.3% off one of the file's
-      const offRecord = Math.abs(b.pastFootprintM - file.pastFootprintM);
-      expect(offRecord).toBeLessThanOrEqual(0.05 + 0.003 * file.pastFootprintM);
-      expect([...b.pieces.keys()].sort()).toEqual(file.lots);
-      let turnedM2 = 0;
-      for (const [i, piece] of [...b.pieces.values()].entries()) {
-        if (!piece.indices.length) continue;
-        expect(solidEdgeUse(piece).open).toBe(0);
-        expect(signedVolume6(piece)).toBeGreaterThan(0);
-        expect(flatTriangles(piece)).toBe(0);
-        const off = storedNormalsOff(piece, cuts[i]!, UNIT);
-        expect(off.filter((n) => n.degrees > MOST_NORMAL_OFF)).toEqual([]);
-        expect(gradedLevels(piece)).toBe(0);
-        const turned = turnedTriangles(piece, cuts[i]!, UNIT);
-        expect(turned.filter((t) => t.widthM > MOST_TURNED_M)).toEqual([]);
-        turnedM2 += turned.reduce((sum, { areaM2 }) => sum + areaM2, 0);
-      }
-      expect(turnedM2).toBeLessThanOrEqual(MOST_TURNED_M2[lot] ?? 0);
-    },
-    60_000
-  );
-
   it('comes out the same each time', async () => {
-    const [one, two] = [await modelled(db, '3725129'), await modelled(db, '3725129')];
+    const [one, two] = [
+      await modelled(db, fileOn('3725129')),
+      await modelled(db, fileOn('3725129'))
+    ];
     expect(one.built).toEqual(two.built);
   });
 });

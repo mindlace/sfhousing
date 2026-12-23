@@ -1,4 +1,5 @@
 // Measures of a hand-made tower's local meshes, for the towers tests.
+import Module from 'manifold-3d';
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import type { LocalFit } from '../lib/solids/fitted.js';
 import type { Point2, ShapeSolid } from '../lib/towers/shape.js';
@@ -130,9 +131,6 @@ export function furthestCorner(from: LocalMesh, to: LocalMesh): number {
   return furthest;
 }
 
-/** Metres: a triangle flatter than this is a sliver, whose direction says nothing. */
-const SLIVER_M = 0.001;
-
 /** A triangle's direction, its area and its height over its longest side. */
 function measured([a, b, c]: [Corner, Corner, Corner]) {
   const across = cross(minus(b, a), minus(c, a));
@@ -155,10 +153,12 @@ export function againstFaces(
   rawFaces: Uint32Array,
   toleranceM: number
 ): {
-  /** The areas of the triangles with no such face, slivers left out. */
+  /** The areas of the triangles with no such face, those narrower than the tolerance left out. */
   turned: number[];
   /** Square metres by which each face's triangles add up to more than the face. */
   added: number[];
+  /** Metres round each face, in the same order. */
+  outlineM: number[];
 } {
   const surface = trianglesOf(raw);
   const measures = surface.map(measured);
@@ -179,9 +179,84 @@ export function againstFaces(
       if (away <= nearest) [nearest, face] = [away, rawFaces[t]];
     }
     if (face >= 0) add(face, area);
-    else if (height >= SLIVER_M) turned.push(area);
+    else if (height >= toleranceM) turned.push(area);
   }
-  return { turned, added: [...added.values()] };
+  const outlines = outlineLengths(raw, rawFaces);
+  return {
+    turned,
+    added: [...added.values()],
+    outlineM: [...added.keys()].map((face) => outlines.get(face) ?? 0)
+  };
+}
+
+/** Metres round each face of a closed mesh, its holes' edges among them. */
+function outlineLengths(
+  { positions, indices }: LocalMesh,
+  faces: Uint32Array
+): Map<number, number> {
+  const corners = positions.length / 3;
+  const to = (edge: number) => indices[edge % 3 === 2 ? edge - 2 : edge + 1];
+  const edgeAt = new Map<number, number>();
+  indices.forEach((from, edge) => edgeAt.set(from * corners + to(edge), edge));
+  const lengths = new Map<number, number>();
+  indices.forEach((from, edge) => {
+    const back = edgeAt.get(to(edge) * corners + from);
+    const face = faces[Math.floor(edge / 3)];
+    if (back !== undefined && faces[Math.floor(back / 3)] === face) return;
+    const side = [0, 1, 2].map((k) => positions[3 * to(edge) + k] - positions[3 * from + k]);
+    lengths.set(face, (lengths.get(face) ?? 0) + Math.hypot(...side));
+  });
+  return lengths;
+}
+
+/** How many times a closed mesh goes round a point: 1 inside, 0 outside. */
+function turnsRound(triangles: [Corner, Corner, Corner][], point: Corner): number {
+  let angle = 0;
+  for (const triangle of triangles) {
+    const [a, b, c] = triangle.map((corner) => minus(corner, point));
+    const [x, y, z] = [a, b, c].map((v) => Math.hypot(...v));
+    const across = x * y * z + dot(a, b) * z + dot(b, c) * x + dot(c, a) * y;
+    angle += 2 * Math.atan2(dot(a, cross(b, c)), across);
+  }
+  return Math.round(angle / (4 * Math.PI));
+}
+
+/**
+ * Where cleaning took away or added more than a skin `depthM` thick: the points that deep under the
+ * middle of a face of what only one of the two meshes holds, which that part still holds. A corner's
+ * distance to the other surface would not do: where two solids leave a wedge thinner than the
+ * tolerance between them, closing it moves its tip along the wedge, by 0.36 m in one file.
+ */
+export async function movedDeeper(m: LocalMesh, raw: LocalMesh, depthM: number): Promise<Corner[]> {
+  const wasm = await Module();
+  wasm.setup();
+  const solid = ({ positions, indices }: LocalMesh) =>
+    new wasm.Manifold(
+      new wasm.Mesh64({ numProp: 3, vertProperties: positions, triVerts: indices })
+    );
+  const [cleaned, joined] = [solid(m), solid(raw)];
+  const deep: Corner[] = [];
+  for (const only of [joined.subtract(cleaned), cleaned.subtract(joined)])
+    for (const part of only.isEmpty() ? [] : only.decompose()) {
+      const { vertProperties, triVerts } = part.getMesh64();
+      const part3: LocalMesh = {
+        positions: Float64Array.from(vertProperties),
+        indices: Uint32Array.from(triVerts),
+        groups: new Uint32Array()
+      };
+      const triangles = trianglesOf(part3);
+      for (const triangle of triangles) {
+        const { normal, height } = measured(triangle);
+        if (height < depthM) continue; // the skin's own edge
+        const under = [0, 1, 2].map(
+          (k) => triangle.reduce((sum, c) => sum + c[k], 0) / 3 - depthM * normal[k]
+        ) as Corner;
+        if (turnsRound(triangles, under) !== 0) deep.push(under);
+      }
+      part.delete();
+    }
+  for (const mesh of [cleaned, joined]) mesh.delete();
+  return deep;
 }
 
 /** Metres a corner may move when it is rounded to the grid: half a step each way, half a decimetre. */
@@ -189,8 +264,18 @@ const ROUNDED_M = 0.1;
 /** Two directions with less than this in common are square to each other: 84 degrees apart. */
 const LEAST_ALONG = 0.1;
 
-/** The unrounded surface a piece was made from, in metres about its corner, y north. */
-function surfaceOf(whole: LocalFit, unit: number) {
+type Surface = ReturnType<typeof makeSurface>;
+const surfaces = new WeakMap<LocalFit, Surface>();
+
+/** The unrounded surface a piece was made from; made once for each. */
+function surfaceOf(whole: LocalFit, unit: number): Surface {
+  const surface = surfaces.get(whole) ?? makeSurface(whole, unit);
+  surfaces.set(whole, surface);
+  return surface;
+}
+
+/** In metres about its corner, y north. */
+function makeSurface(whole: LocalFit, unit: number) {
   const triangles = trianglesOf({
     positions: Float64Array.from(
       [...whole.zDm].flatMap((z, v) => [whole.x[v] * unit, -whole.y[v] * unit, z / 10])
@@ -254,6 +339,10 @@ export function foldedTriangles(
     return isFolded ? [{ widthM: height, areaM2: area, at: middle }] : [];
   });
 }
+
+/** Square metres of a piece's triangles. */
+export const pieceArea = (piece: SolidMesh, whole: LocalFit, unit: number): number =>
+  placedTriangles(piece, whole, unit).reduce((sum, { area }) => sum + area, 0);
 
 /** The first surface number of a curved wall, whose stored normals are blended. */
 const CURVED = 3;
