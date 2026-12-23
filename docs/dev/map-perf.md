@@ -506,6 +506,10 @@ On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groun
 
 What the check does not cover: a wall vertex at height 0 that stands above its foot level is counted as a roof's corner and left out, so a building whose feet were never sunk would pass; `drawnGround` is MapLibre's sampler, which lies up to 14 m off the triangles it draws at level 11; and it sees its own views alone, a view's ground being the ring of the canvas's four corners.
 
+## On the ground: speed
+
+Not measured yet.
+
 ## Run slider switch (removed)
 
 `e2e/bench/run-slider.bench.ts` is deleted with the run slider (timeline-ui): the simulation has no run to switch, and `window.__sfhFzp.selectRank` and `switchTrace` are gone. The swap reroll it measured (`SWAP_CELLS_PER_SLICE`) is not driven by the simulation any more. Its deferred result rows are dropped with it.

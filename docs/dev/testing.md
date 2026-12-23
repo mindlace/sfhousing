@@ -87,6 +87,10 @@ Auth specs (see [auth.md](auth.md)) use the e2e-only seams, which exist only in 
 
 Signoff's `test:e2e` step runs `npm run test:e2e`, every project; no workflow runs Playwright. Single spec: `npx playwright test e2e/data-route.spec.ts --project=chromium`.
 
+**The ground in e2e.** The fixture has a small hill near Dolores and 16th. `e2e/map.spec.ts` holds that the map stands on it, and that a missing `ground.bin` gives the flat map and one warning; `e2e/brush.spec.ts` paints on its slope. Headless Chromium draws in software, where MapLibre's terrain (about 33,000 triangles a tile) makes a frame 75 to 170 ms, against 17 to 19 flat. With other work on the machine, name the workers: `SFH_E2E_WORKERS=4`.
+
+**`ground-check.bench`** (`e2e/bench/`, [map-perf.md](map-perf.md), "Ground checks") holds a live dataset's buildings, simulated ones and presses to the drawn ground. It measures no time, but a bare `npm run bench:map` with `SFH_BENCH_DATASET` runs it too, for about 27 minutes; for the timed cases alone, name their files: `npm run bench:map -- 'map-(pan|timeline)\.bench' 'mesh-(lots|parity)\.bench' 'sim-timeline\.bench'`.
+
 ## The game in tests
 
 The game's rules are in [game.md](game.md), saved games in [game-save.md](game-save.md).
