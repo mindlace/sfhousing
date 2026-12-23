@@ -51,7 +51,7 @@ import {
   type InvariantResult
 } from '../steps/check';
 import { fixture } from '../steps/fixture';
-import { countPieceFlaws } from '../steps/mesh-tiles';
+import { countPieceFlaws } from '../steps/mesh-tile-checks';
 import { cube, withoutTriangle } from './solid-meshes';
 import { PROJECTS_JSON } from '../steps/projects';
 import { miniProjectInput } from './fixtures/mini/projects-raw';
@@ -1331,7 +1331,9 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.far.tiles': 0,
     'mesh_tiles.far.missing': 0,
     'mesh_tiles.far.extra': 0,
-    'mesh_tiles.far.collapsed': 0
+    'mesh_tiles.far.collapsed': 0,
+    'mesh_tiles.far.unnamed': 0,
+    'mesh_tiles.lots.row_differs': 0
   };
   const BUILDINGS =
     'buildings prisms/parts/fitted/modelled 10/2/0/0 (fit fell back 0, replaced 0); ' +
@@ -1458,14 +1460,16 @@ describe('V43 solids and mesh tiles', () => {
     expect(checkV43(fixtureWith({ fittedOpenEdges: 1 }), false).ok).toBe(false);
   });
 
-  /** The towers' counts that must be 0, and what the detail says of one that is not. */
+  /** The towers' and the lot rows' counts that must be 0, and what the detail says of one that is not. */
   const ZERO_COUNTS: [count: string, says: string][] = [
     ['solids.modelled.open', 'open tower pieces 1'],
     ['solids.modelled.over_limit', 'towers over the triangle limit 1'],
-    ['mesh_tiles.towers.unpaired', 'tower lots in one kind of part only 1'],
+    ['mesh_tiles.towers.unpaired', 'towers or lots of theirs without a shape near 1'],
     ['mesh_tiles.far.missing', 'pieces of tower lots missing from the far tiles 1'],
     ['mesh_tiles.far.extra', 'far lots with no tower 1'],
-    ['mesh_tiles.far.collapsed', 'tower pieces with nothing left in a far tile 1']
+    ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],
+    ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name 1'],
+    ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings' 1"]
   ];
 
   it.each(ZERO_COUNTS)('V43 fails on %s', (count, says) => {

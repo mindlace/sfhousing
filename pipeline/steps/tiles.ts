@@ -10,6 +10,8 @@ import type { Duck } from '../lib/duck';
 import { run } from '../lib/exec';
 import { NodeFileSource } from '../lib/pmtiles-file';
 
+export const BUILDINGS_PMTILES = 'buildings.pmtiles';
+
 interface ExportRow {
   parcel_id: string | null;
   height_m: number;
@@ -258,14 +260,14 @@ export async function z12TileBytes(pmtilesFile: string, bbox: typeof BBOX): Prom
 }
 
 /**
- * Distinct parcelId values in the decoded `buildings` features of every z tile over bbox (absent
- * tiles add none): how many parcels the zoom still draws.
+ * The parcelId values of the decoded `buildings` features of each z tile over bbox, by `z/x/y`: a
+ * tile's own and those whose polygons reach over its edge. A tile with none is not listed.
  */
-export async function parcelIdsAtZoom(
+export async function parcelIdsByTile(
   pmtilesFile: string,
   z: number,
   bbox: typeof BBOX
-): Promise<number> {
+): Promise<Map<string, Set<string>>> {
   const n = 2 ** z;
   const tx = (lng: number) => Math.floor(((lng + 180) / 360) * n);
   const ty = (lat: number) => {
@@ -273,17 +275,29 @@ export async function parcelIdsAtZoom(
     return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
   };
   const archive = new PMTiles(new NodeFileSource(pmtilesFile));
-  const ids = new Set<string>();
+  const tiles = new Map<string, Set<string>>();
   for (let x = tx(bbox.w); x <= tx(bbox.e); x++) {
     for (let y = ty(bbox.n); y <= ty(bbox.s); y++) {
       const t = await archive.getZxy(z, x, y);
       if (!t) continue;
       const layer = new VectorTile(new Pbf(new Uint8Array(t.data))).layers.buildings;
+      const ids = new Set<string>();
       for (let i = 0; i < (layer?.length ?? 0); i++) {
         const id = layer.feature(i).properties.parcelId;
         if (id !== undefined && id !== null) ids.add(String(id));
       }
+      if (ids.size) tiles.set(`${z}/${x}/${y}`, ids);
     }
   }
-  return ids.size;
+  return tiles;
+}
+
+/** Distinct parcelId values over every z tile of bbox: how many parcels the zoom still draws. */
+export async function parcelIdsAtZoom(
+  pmtilesFile: string,
+  z: number,
+  bbox: typeof BBOX
+): Promise<number> {
+  const tiles = await parcelIdsByTile(pmtilesFile, z, bbox);
+  return new Set([...tiles.values()].flatMap((ids) => [...ids])).size;
 }

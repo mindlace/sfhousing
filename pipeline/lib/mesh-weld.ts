@@ -253,6 +253,38 @@ function cycleKey<C extends Corner | NormalCorner>(corners: [C, C, C]): string {
   return [0, 1, 2].map((k) => corners[(start + k) % 3].join(',')).join('|');
 }
 
+/** A mesh's triangles by what a tile makes of them, each by its first index; ground floors in neither. */
+export interface DrawableTriangles {
+  /** Those with an area. */
+  triangles: number[];
+  /** Those with none, which a tile leaves out. */
+  flat: number[];
+}
+
+const drawableCache = new WeakMap<SolidMesh, DrawableTriangles>();
+
+/**
+ * What a tile must draw of a mesh, as the checks state it: found apart from `weldPiece`'s own list
+ * (`drawnTriangles`), so that a triangle the weld loses is missed.
+ */
+export function drawableTriangles(m: SolidMesh): DrawableTriangles {
+  let out = drawableCache.get(m);
+  if (out) return out;
+  out = { triangles: [], flat: [] };
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = m.indices.subarray(t, t + 3);
+    const [east1, south1, up1] = [m.x[b] - m.x[a], m.y[b] - m.y[a], m.zDm[b] - m.zDm[a]];
+    const [east2, south2, up2] = [m.x[c] - m.x[a], m.y[c] - m.y[a], m.zDm[c] - m.zDm[a]];
+    const facing = east1 * south2 - south1 * east2;
+    const isAtGround = !m.zDm[a] && !m.zDm[b] && !m.zDm[c];
+    if (isAtGround && facing < 0) continue;
+    const isFlat = !facing && south1 * up2 === up1 * south2 && up1 * east2 === east1 * up2;
+    (isFlat ? out.flat : out.triangles).push(t);
+  }
+  drawableCache.set(m, out);
+  return out;
+}
+
 /** The source's drawn triangles as cycle keys with their counts, and each key's normal. */
 interface Expected {
   count: Map<string, number>;
@@ -278,7 +310,7 @@ function expectedOf(m: SolidMesh, unitMetres: number): Expected {
   }
   const cached = byUnit.get(unitMetres);
   if (cached) return cached;
-  const { triangles } = drawnTriangles(m);
+  const { triangles } = drawableTriangles(m);
   const position = (v: number): number[] => [m.x[v], m.y[v], m.zDm[v]];
   const corners = triangles.map((t) => [0, 1, 2].map((c) => m.indices[t + c]));
   const wall = corners.map(([a, b, c]) =>
@@ -316,7 +348,7 @@ function expectedOf(m: SolidMesh, unitMetres: number): Expected {
 /** The source's drawn triangles as cycle keys of positions and normals, with their counts. */
 function expectedNormals(m: SolidMesh): Map<string, number> {
   const count = new Map<string, number>();
-  for (const t of drawnTriangles(m).triangles) {
+  for (const t of drawableTriangles(m).triangles) {
     const corners = [0, 1, 2].map((c) => {
       const v = m.indices[t + c];
       return [...cornerOf(m, v), ...normalOf(m, v)] as NormalCorner;

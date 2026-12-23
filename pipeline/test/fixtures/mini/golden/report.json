@@ -220,6 +220,8 @@
     "mesh_tiles.far.lots": 0,
     "mesh_tiles.far.missing": 0,
     "mesh_tiles.far.tiles": 0,
+    "mesh_tiles.far.unnamed": 0,
+    "mesh_tiles.lots.row_differs": 0,
     "mesh_tiles.max_overhang": 0,
     "mesh_tiles.over_cap": 0,
     "mesh_tiles.over_overhang": 0,

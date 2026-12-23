@@ -1064,16 +1064,18 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (`mesh_tiles.pieces.emptied`) and, unless tiles were skipped, no mesh tile is over its byte
  * cap (`mesh_tiles.over_cap`, measured); a piece drawn from its roof fit is held to the same
  * checks. A hand-made tower must also be closed in both shapes (`solids.modelled.open`) and within
- * its triangle limits (`solids.modelled.over_limit`), be in both kinds of z15 part on each of its
- * lots (`mesh_tiles.towers.unpaired`) and leave something on the far grids
+ * its triangle limits (`solids.modelled.over_limit`), be drawn near in both its shapes, on each lot
+ * as the artifact has them (`mesh_tiles.towers.unpaired`), and keep its lots and its height on the far grids
  * (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
- * (`mesh_tiles.far.missing`) and no other lot (`mesh_tiles.far.extra`). A building a tower
+ * (`mesh_tiles.far.missing`), no other lot (`mesh_tiles.far.extra`), and name each of them wherever
+ * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`). Every lot row must be its
+ * buildings' (`mesh_tiles.lots.row_differs`). A building a tower
  * replaces, and a tower's piece where its model has no part, draw nothing and are no fault. The
  * detail begins with the buildings by method (`solids.buildings.prisms`, `.parts`, `.fitted`,
  * `.modelled`, `.fit_fell_back`: fitted buildings none of whose pieces drew from the fit, and
  * `.replaced`) and the pieces drawn from fits (`solids.pieces.fitted`), then quotes the towers, the
- * far lots and tiles (`mesh_tiles.towers`, `mesh_tiles.far.lots`, `mesh_tiles.far.tiles`), the z15 welded vertices, the parts
- * with 32-bit indices, the zero-area triangles dropped and the triangles whose normal from
+ * far lots and tiles (`mesh_tiles.towers`, `mesh_tiles.far.lots`, `mesh_tiles.far.tiles`), the z15
+ * welded vertices, the parts with 32-bit indices, the zero-area triangles dropped and the triangles whose normal from
  * positions is more than 3° off the artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
  * `mesh_tiles.triangles_degenerate`, `mesh_tiles.triangles.normal_differs`; never a failure), and ends with
  * `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`: more mesh triangles
@@ -1093,12 +1095,14 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['solids.pieces.over_cap', 'pieces over the triangle cap'],
     ['mesh_tiles.pieces.mismatched', 'pieces whose tile triangles differ from the artifact'],
     ['mesh_tiles.pieces.emptied', 'pieces with no triangle left to draw'],
+    ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings'"],
     ['solids.modelled.open', 'open tower pieces'],
     ['solids.modelled.over_limit', 'towers over the triangle limit'],
-    ['mesh_tiles.towers.unpaired', 'tower lots in one kind of part only'],
+    ['mesh_tiles.towers.unpaired', 'towers or lots of theirs without a shape near'],
     ['mesh_tiles.far.missing', 'pieces of tower lots missing from the far tiles'],
     ['mesh_tiles.far.extra', 'far lots with no tower'],
-    ['mesh_tiles.far.collapsed', 'tower pieces with nothing left in a far tile']
+    ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile'],
+    ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name']
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
   if (n('mesh_tiles.over_overhang') !== 0)
