@@ -809,16 +809,21 @@
     });
     map.on('sourcedata', (e) => {
       if (e.tile?.dem) l.groundChanged = true;
-      if (e.sourceId === TERRAIN_SOURCES[0] && e.tile?.dem) {
-        l.terrainTileLoaded = true;
-        l.ground.release();
-      }
+      if (e.sourceId === TERRAIN_SOURCES[0] && e.tile?.dem) l.terrainTileLoaded = true;
       flushDeckGroups(l);
     });
     map.on('move', () => {
       l.movedAtM = map.getCenterElevation();
     });
-    map.on('render', () => followHeight(l, map));
+    map.on('render', () => {
+      // Not at the first tile that loads: MapLibre may draw the ground from another, still to come.
+      if (
+        l.terrainTileLoaded &&
+        map.terrain?.getDrawnElevationForLngLat(map.getCenter()) !== undefined
+      )
+        l.ground.release();
+      followHeight(l, map);
+    });
     // Every load: a style restored after a context loss has the terrain it was saved with.
     map.on('style.load', () => {
       l.styleReady = true;
@@ -865,7 +870,7 @@
   // ---- the ground (docs/dev/ground.md) -----------------------------------------------------------
 
   /**
-   * Lets go of a grid that no terrain tile let go: none in view, and none still to come. Called as
+   * Lets go of a grid that no drawn ground let go: none in view, and none still to come. Called as
    * the map loads and at each idle: neither comes while a source is being asked for, and a retry
    * not yet made holds it here.
    */
