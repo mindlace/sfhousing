@@ -77,6 +77,12 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
 - A model over `MODEL_TRIANGLE_WARN` (50,000 triangles) warns in dev.
 - `renderedBoxes()` lists the boxes of the drawn tiles (`parcelId`, `heightM`, `baseM`, `view`), each lot once.
 
+## Landmarks
+
+`src/lib/map/landmarks/`. A landmark is a model written in code: `solid.ts` builds closed solids (lofts, boxes, bars), a file a tower makes its `ModelMesh`, and `LANDMARKS` (`index.ts`) names the lot, anchor and bearing. `SimMap` calls `placeLandmarks` as it adds the layer. The model replaces everything the lot draws, so it must hold every building on the lot (Sutro's includes the transmitter building). `placement.whenSeen` holds a model until a tile carries its lot, so a dataset without the lot (the fixture) shows none.
+
+Placed: Sutro Tower (lot 2724003), Salesforce Tower (3720009) and the Transamerica Pyramid (0207032). How they were measured, how close they are and the scripts: `docs/superpowers/design/2026-12-22-landmark-models/README.md`.
+
 ## The dev model hook
 
 `window.__sfhMap.models`, in `npm run dev` and e2e (`VITE_E2E=1`) builds only; stripped from production. Same-origin URLs only (the CSP's `connect-src` is `'self'`); a model is kept per lot state and a failed load is tried again on the next call.
