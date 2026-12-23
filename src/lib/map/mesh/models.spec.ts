@@ -290,6 +290,20 @@ describe('ModelRegistry on the ground', () => {
     expect(standAt(models, M, 3)).toEqual(standFor(-40));
   });
 
+  it('refuses a model that is not registered at once, held or not', () => {
+    const { ground, models, M } = loading();
+    const gone = models.register(mesh);
+    models.unregister(gone);
+    const place = () => models.place(gone, 'a', at(0), {}, 1);
+    models.place(M, 'a', at(0), {}, 1);
+    expect(place).toThrow(`place: ${gone} is not registered`);
+    ground.arrive(grid);
+    models.placeShare();
+    expect(place).toThrow(`place: ${gone} is not registered`);
+    // the lot's own instance stays
+    expect(lotsOf(models, M)).toEqual([1]);
+  });
+
   it('places what is held as last given, and nothing dropped or unregistered', () => {
     const { ground, models, M } = loading();
     const N = models.register(mesh);

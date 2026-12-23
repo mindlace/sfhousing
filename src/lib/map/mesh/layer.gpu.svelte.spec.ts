@@ -1767,8 +1767,8 @@ describe('MeshLotsLayer on the ground', () => {
     /** The model's lot, whose box is out of view; the model stands at AT, 36 by 30 m, 30 m high. */
     const FAR: Building = { ...A, key: 'M', ring: boxAt(0, 900, 20) };
     const tower = syntheticModel(100, 30);
-    const place = async (m: MeshMap, bearingDeg = 0) => {
-      const model = m.runtime.control.registerModel(tower);
+    const place = async (m: MeshMap, bearingDeg = 0, mesh = tower) => {
+      const model = m.runtime.control.registerModel(mesh);
       m.runtime.control.city.assignModel('M', model, { anchor: AT, bearingDeg });
       await m.settle();
       return model;
@@ -1801,6 +1801,19 @@ describe('MeshLotsLayer on the ground', () => {
         key: 'M'
       });
       expect(m.layer!.pick(...m.screen(AT, 10), null)).toBeNull();
+    });
+
+    it('runs a model’s walls down whatever height its mesh’s bottom is at', async () => {
+      const raised = {
+        ...tower,
+        positions: tower.positions.map((v, i) => v + (i % 3 === 2 ? 2 : 0))
+      };
+      const m = await onHill([FAR]);
+      await place(m, 0, raised);
+      // as deep as the tower's, from 2 m higher up
+      const { footM } = standOfModel(hill, raised, AT, {});
+      expect(footM).toBeCloseTo(80 - 15 / 4 - 10, 0);
+      expect(Math.abs(rowsOf(m)[1] + 1 - rowAt(m, -15, footM + 2))).toBeLessThanOrEqual(0.6);
     });
 
     for (const [from, bearing, wallM] of [

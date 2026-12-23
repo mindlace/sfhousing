@@ -1595,6 +1595,31 @@ describe('SimBuildings on the ground', () => {
       expect(of(t, C, row)).toMatchObject(stand(crane, centre));
     });
 
+    it('puts the construction model back at its own anchor when the project’s model goes', () => {
+      const t = setupReady();
+      const a = cellA();
+      t.sim.setTimelineCell(a, timelineLookups);
+      // its lowest vertices 2 m over its origin, 3 m wide of it
+      const raised = {
+        ...small,
+        positions: small.positions.map((v, i) => v + [3, 0, 2][i % 3])
+      };
+      const P = t.models.register(raised);
+      const C = t.models.register(crane);
+      t.sim.setConstructionModel(C);
+      const row = rowOf(t.rows, SLOT.a.projectId);
+      const before = of(t, C, row);
+      const mean = footprintMean(a, slotOf(a, SLOT.a.projectId));
+      const anchor: [number, number] = [mean[0] + 5e-4, mean[1]];
+      t.sim.assignProjectModel(SLOT.a.projectId, P, { anchor });
+      expect(of(t, P, row)).toMatchObject(stand(raised, anchor));
+      expect(of(t, C, row).u).toBeCloseTo(placeInstance(anchor, {}, 0, FLAT).u, 2);
+      expect(of(t, C, row).u).not.toBeCloseTo(before.u, 0);
+      t.sim.removeProjectModel(SLOT.a.projectId);
+      expect(t.models.instances(P).count).toBe(0);
+      expect(of(t, C, row)).toEqual(before);
+    });
+
     it('stands models placed before the ground came, and none taken back', () => {
       const ground = createMapGround(files);
       const t = setup(ground);

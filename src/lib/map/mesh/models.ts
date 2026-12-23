@@ -29,7 +29,10 @@ export interface ModelInstance {
   zScale: number;
   /** The level it stands at, metres. */
   baseM: number;
-  /** How low its walls run, metres; baseM for a model with no foot. */
+  /**
+   * How low its walls run, metres; baseM for a model with no foot. They end at this plus the mesh's
+   * own bottom, scaled: a foot is lowered by baseM less footM from its own height.
+   */
   footM: number;
 }
 
@@ -188,7 +191,7 @@ export class ModelRegistry {
 
   /**
    * Puts the lot's instance on the ground under its own footprint; given `on`, at the level that
-   * model stands at there, its foot under both.
+   * model stands at there, its foot under both. Throws on a model that is not registered.
    */
   place(
     model: ModelId,
@@ -198,6 +201,7 @@ export class ModelRegistry {
     lot: number,
     on?: ModelUse
   ): void {
+    if (!this.#meshes.has(model)) throw new Error(`place: ${model} is not registered`);
     const placing = { model, anchor, placement, lot, on };
     if (!this.#holds && this.#held.size === 0) return this.#stand(key, placing);
     this.drop(key);
