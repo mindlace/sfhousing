@@ -1,14 +1,16 @@
 # Hand-made towers
 
-One file a building, `<first lot>_<building id>.json`, in the format `sfh-shape/1`. Each holds two shapes: `plain`, the building's masses, and `detailed`, every real change in its surface. `pipeline/lib/towers/shape.ts` reads, checks and writes the files; `solids.ts` turns their solids into closed meshes. The writer (`formatShapeFile`) owns the files' form, so Prettier leaves them alone.
+One file a building, `<first lot>_<building id>.json`, in the format `sfh-shape/2`. Each holds one shape, `shape`, which the map draws at every zoom: the building's masses and every real change in its surface. `pipeline/lib/towers/shape.ts` reads, checks and writes the files; `solids.ts` turns their solids into closed meshes. The writer (`formatShapeFile`) owns the files' form, so Prettier leaves them alone.
 
-The design is the addendum "Hand-made towers" in `docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html`. The pilot, its scripts and its pictures are in `docs/superpowers/design/2026-12-22-tower-shapes/`.
+The design is the addendum "Hand-made towers" in `docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html`. The pilot, its scripts and its pictures are in `docs/superpowers/design/2026-12-22-tower-shapes/`; its files hold a plain and a detailed shape, which the tools no longer read.
+
+To model one tower, follow [The work order](#the-work-order).
 
 ## The file
 
 ```json
 {
-  "format": "sfh-shape/1",
+  "format": "sfh-shape/2",
   "bid": "8a0c28c7-f9c6-4ec2-ba97-5e4f675592ee",
   "lots": ["3719003", "3719450"],
   "name": { "text": "181 Fremont", "source": "https://en.wikipedia.org/wiki/181_Fremont" },
@@ -18,8 +20,7 @@ The design is the addendum "Hand-made towers" in `docs/superpowers/specs/2026-12
   ],
   "frame": { "crs": "EPSG:7131", "origin": [52815.284, 28415.071], "angle": 44.9 },
   "pastFootprintM": 8,
-  "plain": { "solids": [{ "name": "tower", "box": [-18, -23, 0, 12, 15, 147] }] },
-  "detailed": { "solids": [{ "name": "tower", "box": [-18, -23, 0, 12, 15, 147] }] }
+  "shape": { "solids": [{ "name": "tower", "box": [-18, -23, 0, 12, 15, 147] }] }
 }
 ```
 
@@ -31,10 +32,11 @@ The design is the addendum "Hand-made towers" in `docs/superpowers/specs/2026-12
 | `sources`        | What the shape was read from: the LiDAR, the City's aerial photos, openly licensed photos. Never Google Earth, Google Maps or Street View.                              |
 | `guesses`        | Everything drawn that no source settles: `what`, the `value` drawn, and `why` nothing settles it. An empty list says there is none.                                     |
 | `frame`          | Metres. `origin` is a point of EPSG:7131, and +x is `angle` degrees anticlockwise of its east, turned so that most walls run along x or y. z is above the lot's ground. |
-| `pastFootprintM` | How far the shapes pass the mapped footprint, 0 to 8. `score` measures and writes it.                                                                                   |
+| `pastFootprintM` | How far the shape passes the mapped footprint, 0 to 8. `score` measures and writes it.                                                                                  |
 | `replaces`       | Optional. Other buildings the model stands in for: `[{ "bid": "...", "alsoOn": ["<lot>"] }]`. `alsoOn` lists the lots such a building has outside `lots`.               |
-| `accepted`       | Optional, for a landmark: who accepted it and when. It allows `"detailed": null` (the plain shape is drawn near too) and `"join": false`.                               |
+| `accepted`       | Optional, for a landmark: who accepted it and when. It is drawn whatever its scores, and may have `"join": false`.                                                      |
 | `join`           | Optional, only `false`: the solids are drawn as they are, not joined into one. Only for an accepted landmark on one lot.                                                |
+| `shape`          | The building: its `solids` (see Solids).                                                                                                                                |
 | `scores`         | Written by `score`, never by hand (see The scores). Left out of the file's hash.                                                                                        |
 
 ## Solids
@@ -69,61 +71,57 @@ A gable or a hip is a slope up to a strip about 0.1 m wide.
 
 ## The landmarks
 
-Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted. Their files hold the same shapes, one each: every corner is one of the model's, within 0.7 mm on Sutro Tower's beams and to the millimetre elsewhere. `pipeline/test/towers-landmarks.test.ts` holds the files to those corners. Do not improve them without asking the owner.
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
 
-- They stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `score` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
+- **Sutro Tower** keeps the model's shape, every corner within 0.7 mm. Do not change it without asking the owner.
+- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model that beats today's shape on both errors needs no `accepted`; `"join": false` is only for a shape on one lot, so drop it if the new one is cut or should be joined.
+
+- All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `score` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
 - Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
 
 ## The tools
 
-`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds. Before several people or agents start at once, run one command and let it finish: it installs the Python environment and reads the city, and two first installs side by side can fail.
+`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds. Before several people or agents start at once, run one command and let it finish: it installs the Python environment and reads the city, and two first installs side by side can fail, and each first read of the city takes about 5 GB. After that twenty at once are safe, each with its own `--work`: a run takes 0.6 to 1.6 GB, twenty about 13 GB, and a file they share is put in place whole.
 
 A lot is any lot the building stands on. When a lot has two towers (40 m or more, or with a file here), the command names them and stops: give the building's id. Pictures and working files go to `pipeline/.cache/towers/<building id>/`, or the folder `--work <dir>` names; open the pictures and look at them.
 
-| command                                                  | gives                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list [<lot>]`                                           | every file here, or the buildings on a lot                                                                                                                                                                                                                                                                                         |
-| `profile <lot> [--step 6]`                               | plan area, x and y extents by height, steps, roof heights, neighbours                                                                                                                                                                                                                                                              |
-| `walls <lot> <z0> <z1> [--turn deg] [--tol 0.5]`         | the lines the wall points gather on between two heights (positions to use directly), and the LiDAR outline halfway. `--turn` for walls not along the axes; `--all` keeps the points well inside too                                                                                                                                |
-| `photo <lot> [--year 2023 2025] [--margin 12]`           | the City's aerial from above, the footprint in green                                                                                                                                                                                                                                                                               |
-| `new <lot>`                                              | a file to start from, with the frame. Never writes over one                                                                                                                                                                                                                                                                        |
-| `check <lot>`                                            | open solids, outlines that cross themselves, twisted slopes, corners past the footprint and the furthest, solids thinner than 0.3 m, triangles once cleaned against the limits (1,500 plain, 1,346 for Sutro Tower's, 25,000 detailed; over is a `FAULT`) and the fewest its faces need. Exits 1 on a `FAULT`; a `note` is to read |
-| `score <lot> [--dry-run] [--version plain]`              | today's shape and both of the file's on the same points, then where the detailed one (or the plain one) is wrong; writes the scores into the file, or nothing with `--dry-run`. Several lots, `--all` or `--stale` (only files changed since they were scored) give a line a tower                                                 |
-| `look <lot> [slices\|sides\|roof\|3d] [--version plain]` | the pictures, with or without a file. `slices`: points and outline at the heights in `--z 5 40 90`. `sides`: two elevations. `roof`: heights from above, and LiDAR minus model; `--above 100` spends the colours on the top. `3d`: points, today, plain, detailed                                                                  |
-
-The order of work:
-
-1. `profile`, `photo`, `look`. Read the slices, sides, roof and photo.
-2. Decide what was designed, then `walls` in a band of heights inside each mass, away from its setbacks.
-3. `new`, edit the file (a short script that writes it is fine), `check`, `score --dry-run`, `look`.
-4. Fix what the score names, the biggest first. Stop after about four rounds, or when what is left is noise.
-5. `score`, last: any later edit makes the scores old.
+| command                                          | gives                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list [--json]`                                  | the towers still to model, tallest first: building id, height, footprint area, today's triangles, lots. These are the buildings the boxes cut into slabs, with a box of 40 m or more, that no file here draws or replaces, less `NOT_TOWERS` in `pipeline/steps/towers.ts`         |
+| `list <lot>`                                     | the buildings on a lot, each with its height, its lots and its file, or `no file`                                                                                                                                                                                                  |
+| `profile <lot> [--step 6]`                       | plan area, x and y extents by height, steps, roof heights, neighbours                                                                                                                                                                                                              |
+| `walls <lot> <z0> <z1> [--turn deg] [--tol 0.5]` | the lines the wall points gather on between two heights (positions to use directly), and the LiDAR outline halfway. `--turn` for walls not along the axes; `--all` keeps the points well inside too                                                                                |
+| `photo <lot> [--year 2023 2025] [--margin 12]`   | the City's aerial from above, the footprint in green                                                                                                                                                                                                                               |
+| `new <lot>`                                      | a file to start from, with the frame. Never writes over one                                                                                                                                                                                                                        |
+| `check <lot>`                                    | open solids, outlines that cross themselves, twisted slopes, corners past the footprint and the furthest, solids thinner than 0.3 m, triangles once cleaned against the limit (25,000; over is a `FAULT`) and the fewest its faces need. Exits 1 on a `FAULT`; a `note` is to read |
+| `score <lot> [--dry-run]`                        | today's shape and the file's on the same points, then where the file's is wrong; writes the scores into the file, or nothing with `--dry-run`. Several lots, `--all` or `--stale` (only files changed since they were scored) give a line a tower                                  |
+| `look <lot> [slices\|sides\|roof\|3d]`           | the pictures, with or without a file. `slices`: points and outline at the heights in `--z 5 40 90`. `sides`: two elevations. `roof`: heights from above, and LiDAR minus model; `--above 100` spends the colours on the top. `3d`: points, today, model                            |
 
 For a file that `replaces` other buildings, the tools count their ground as part of the footprint, not as neighbours, and their shapes as part of `today`.
 
-Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each picture has a north arrow. Points count within 1 m of the mapped footprint or of either shape's outline, less the neighbours' ground (the others are grey in the slices). So where the footprint is wrong, draw the walls where the points stand and score again: the points there then count, for today's shape too.
+Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each picture has a north arrow. Points count within 1 m of the mapped footprint or of the outline of today's shape or the file's, less the neighbours' ground (the others are grey in the slices). So where the footprint is wrong, draw the walls where the points stand and score again: the points there then count, for today's shape too.
 
 ## The scores
 
 `score` keeps in the file, all measured on the same points:
 
-- `today`, `plain`, `detailed`: the wall and the roof error in metres, and the triangles. `points` is how many points there were.
-- `pastFootprintM`: the furthest either shape passes the mapped footprint, at a corner or anywhere along an edge (to 1 cm), also written to the file's own key. Over 8 m, nothing is written.
+- `today`, `model`: the wall and the roof error in metres, and the triangles. `points` is how many points there were.
+- `pastFootprintM`: the furthest the shape passes the mapped footprint, at a corner or anywhere along an edge (to 1 cm), also written to the file's own key. Over 8 m, nothing is written.
 - `pastSupportM`: whether points stand by the walls that are over 1 m past the footprint and over 4 m up. Each metre of such a wall is taken at the 10 m of height where the points are nearest, and the mean distance to a point is averaged over the walls. An invented wall has no points at any height, so it reads over 1. Null when no wall stands so far out.
-- `pastSilentShare`: the share of those walls, 0 to 1, with no point within 1 m. It decides nothing. High with a low `pastSupportM`, the walls are right where they were seen, mostly near the top, and the LiDAR says nothing of the rest: look at the photos. Both figures are those of the worse of the two shapes.
+- `pastSilentShare`: the share of those walls, 0 to 1, with no point within 1 m. It decides nothing. High with a low `pastSupportM`, the walls are right where they were seen, mostly near the top, and the LiDAR says nothing of the rest: look at the photos.
 - `hashes`: of the shape file, of today's meshes and of what decides the points (the survey, the building's ground and shift, the footprint, the neighbours and `SCORE_RULES`). When one no longer matches, the scores are old: `score --stale` finds and scores those files. The hashes do not see the code, so raise `SCORE_RULES` in `pipeline/lib/towers/scores.ts` when a change to it can change a score: the mesh a file makes (`solids.ts`, `join.ts`), the point set or a measure (`sfh_towers`, `pastFootprint` in `check.ts`). Two tests on made shapes fail when it was forgotten.
 
 An error that no point measures is not written, and neither are the scores of a file that changed while it was measured. Of several towers, each that fails is named, the rest go on, and the command exits 1.
 
 The filter that drops stray points also drops real points on a wall in a narrow court, where few beams reach. It drops them for every shape alike, so the contest is fair, but such a wall can be right and read as silent.
 
-`drawnVersions` decides from them. A shape is drawn when both its errors are lower than today's; a tie is not lower. If the plain one is not, today's shape stays at every zoom; if only the detailed one is not, the plain one is drawn near too. An accepted landmark is drawn whatever its scores.
+`drawnVersions` decides from them. The model is drawn, at every zoom, when both its errors are lower than today's; a tie is not lower. Otherwise today's shape stays. An accepted landmark is drawn whatever its scores.
 
 ## Cut by lot
 
 The map colours, hides and picks buildings by lot, so `pipeline/lib/towers/pieces.ts` makes a shape into one closed piece a lot on the tile grid (steps of 0.118 m, heights to 0.1 m). A shape on one lot is not cut. On several, the cut follows the lines between them, and ground outside all of them goes to the nearest.
 
-`modelBuilding` checks first. When the plain shape fails, today's shape stays on every lot; when only the detailed one does, the plain one is drawn near too. The reasons, in order: `score`, `triangles`, `past`, `support` (`pastSupportM` over 1), `open`, `cut`, and `sum` (the pieces' volumes miss the whole's by over 0.1%; a part lost to rounding under that is in `leftOut`). An accepted landmark skips `score` and `support`. The limits are `TOWERS` in `pipeline/solids-config.ts`.
+`modelBuilding` checks first. When the shape fails, today's stays on every lot. The reasons, in order: `score`, `triangles`, `past`, `support` (`pastSupportM` over 1), `open`, `cut`, and `sum` (the pieces' volumes miss the whole's by over 0.1%; a part lost to rounding under that is in `leftOut`). An accepted landmark skips `score` and `support`. The limits are `TOWERS` in `pipeline/solids-config.ts`.
 
 A wall or band keeps the direction it was drawn with, and so its light, whatever rounding does to its corners. Relief shallower than a grid step may still lose its depth, and a strip under one wide may lie at a slant. A curved wall is blended piece by piece, so a cut through one would show as a crease; none of the files here has that.
 
@@ -133,10 +131,44 @@ A wall or band keeps the direction it was drawn with, and so its light, whatever
 
 The shape files are in the solids code hash: after a change to one `build` warns until `solids` has run again. Commit first, then run it. This README is not in it.
 
+## The work order
+
+For one modelling agent on one tower. The conductor gives the building id and its lots, has a second agent look at the result, and commits.
+
+**Read** this file, and `3719003_8a0c28c7-f9c6-4ec2-ba97-5e4f675592ee.json` (181 Fremont) as the example.
+
+**Your files** are the tower's one JSON file here, and one work folder, `pipeline/.cache/towers/<building id>/`, named with `--work` in every command. Give the tools the building id, not a lot. You run no `git`, change no tool, edit no other file and start no command in the background. A fault in a tool is reported, not worked round.
+
+**Sources.** Measures come from the LiDAR; photos only say what a form is.
+
+- The City's aerials, through `towers photo`.
+- Openly licensed photos: public domain, CC0, CC BY or CC BY-SA. Each goes in `sources` with its page, author and licence.
+- No Google Earth, Google Maps or Street View, and no photo without an open licence.
+
+**What matters.** The one shape is seen from zoom 12 to zoom 20. Its big forms come first: the masses, open floors, setbacks, tapers, the crown. Relief comes after, from about 0.3 m deep: ribs, piers, bays, fins, balconies, deeply set windows. Leave out what is shallower.
+
+**The steps**
+
+1. `profile`, `photo`, `look`. Open the pictures: the slices, sides, roof and photo.
+2. Decide what was designed: the masses, straight walls, setbacks, tapers and crown. Then `walls` in a band of heights inside each mass, away from its setbacks.
+3. `new`, then write the big forms (a short script in your work folder that writes the file is fine). `check`, `score --dry-run`, `look`.
+4. Fix what the score names and the pictures show, the biggest first. Add the relief when the big forms are right.
+5. Stop after about 6 rounds of `check`, `score --dry-run` and `look`, or sooner when what is left is noise.
+6. `score`, last: any later edit makes the scores old.
+
+**The bar**
+
+- The shape beats today's on wall error and on roof error. Aim for walls within 0.3 m on each side. Never add a corner only to win score.
+- `check` has no `FAULT`: solids closed, 25,000 triangles at most, 8 m past the footprint at most, and points where a wall stands past it.
+- Every guess is in `guesses`. `name` is given only with an open source.
+- When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
+
+**Report** the score lines and the triangles, the rounds, the guesses, what was left out, what still looks wrong, and every neighbour the tower stands in by over 5 m² as far as the pictures show it.
+
 ## Style
 
 - Decide what was designed first: how many masses, straight walls, square corners, true setbacks, real taper. Mirrored numbers where the building is symmetric.
-- `detailed` has every change in the surface that the LiDAR can place, about 0.3 m deep or more: bays, piers, fins, balconies, recesses, parapets, setbacks, bracing, open floors, spires. Never relief the points do not show.
+- The shape has every change in the surface that the LiDAR can place, about 0.3 m deep or more: bays, piers, fins, balconies, recesses, parapets, setbacks, bracing, open floors, spires. Never relief the points do not show.
 - Never add a corner only to win score, and no slivers under 0.3 m, spikes or ragged edges.
 - Leave out what is flat (glazing, window grids, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.
@@ -145,7 +177,7 @@ The shape files are in the solids code hash: after a change to one `build` warns
 
 ## Reading the score
 
-- Wall and roof errors are the mean distance in metres from the points to the shape, each point's capped at 5 m. Both have to beat today's for a shape to be drawn. `no points` means nothing measured it: it is not a good score.
+- Wall and roof errors are the mean distance in metres from the points to the shape, each point's capped at 5 m. Both have to beat today's for the shape to be drawn. `no points` means nothing measured it: it is not a good score.
 - `surface >1.5 m from points`, when it is high for a model: a wall or roof you made up, or a blind wall against a neighbour.
 - Trust the wall offsets by side: aim for under 0.3 m.
 - `area err` is the cells where the LiDAR's plan and the shape's disagree, averaged over height. It never reaches zero, since the LiDAR's plan holds the points' scatter and the street's clutter, and it marks down a shape that shows open floors and balconies. It is not used to choose: do not swell the walls to chase it.
@@ -155,4 +187,4 @@ The shape files are in the solids code hash: after a change to one `build` warns
 
 The first half of the tools is `pipeline/steps/towers.ts` (the building, the meshes, `check`), the second a Python project, `pipeline/lidar-raster/towers/` (the points, the measures, the pictures), with its own lock so the pipeline's other Python keeps its. Between them is `<work>/request.json`, described at `TowerRequest`.
 
-`pipeline/test/towers-command.test.ts` holds the tools' tests. `pipeline/test/towers-solids.test.ts` checks that every solid of every file here is closed and has size, and `pipeline/test/towers-far.test.ts` that every plain shape keeps its height and outline on the coarser grids of the z13 and z12 tiles (steps of 0.24 m and 0.47 m).
+`pipeline/test/towers-command.test.ts` holds the tools' tests. `pipeline/test/towers-solids.test.ts` checks that every solid of every file here is closed and has size, and `pipeline/test/towers-far.test.ts` that every shape keeps its height and outline on the coarser grids of the z13 and z12 tiles (steps of 0.24 m and 0.47 m).
