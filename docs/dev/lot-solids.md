@@ -156,7 +156,7 @@ A piece is in the tile its centre is in at every zoom, and `MESH_TILE_OVERHANG` 
 **The limits.** Many towers in one downtown tile meet two:
 
 - **65,536 vertices.** The towers' parts are cut before the lot that would pass it, so each keeps 16-bit indices; a lot alone over it gets a part with 32-bit ones. Nothing is dropped at either. A tile holds at most 255 parts, and the encoder fails the build past that. `mesh-tiles.test.ts` packs a made-up downtown past the limit at every zoom.
-- **8 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With 135 towers drawn from their files the largest, 14/2621/6331, is 5.76 MB, and the largest z15 tile 2.76 MB.
+- **8 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With the 152 towers drawn from their files the largest is 6.36 MB, and the largest z15 tile 3.36 MB.
 
 **Format** (`src/lib/data/mesh-tile.ts`, version 4, little-endian, the codec the pipeline writes and the page's worker reads; design in [the spec addendum](../superpowers/specs/2026-12-19-realistic-lot-meshes-design.html#sec-compact-encoding)):
 
@@ -256,14 +256,14 @@ The live build, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-c
 - Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area, as on `ebbec61e`.
 - Triangles: 25,474,100 (12,319,422) in the pieces against 20,043,760 in their prisms; 21,668,874 of them in fitted pieces, where stage 1 drew 8,398,298 for the same pieces, and 12,203,524 for every piece. The largest piece has 20,848 (50,624).
 
-**With the first eleven hand-made towers**, 2026-12-22 (schema `solids/2`, dataset `2026-12-23-de086be6`, not published). `solids`: 11 buildings modelled, none fell back, 9 replaced; 28 modelled pieces, 7 of them on no lot; 23,591 buildings of prisms, 190 of parts, 138,568 fitted. The pieces have 25,446,216 triangles; the artifact is 466,274,434 B; 572.3 s. `build`: every invariant OK, V43's detail `buildings prisms/parts/fitted/modelled 23591/190/138568/11 (fit fell back 363, replaced 9); pieces 371389 (from fits 300291), fallback 26 (open 4, over the cap 0), collapsed 830; towers 11, far lots 21 in 6 tiles; vertices 13881555, 32-bit parts 0, degenerate 536311, normals off 685096; triangles 21952005 of 17913162`. `buildings.pmtiles` and every file under `scenarios/fzp/` are the published dataset's. The far tiles name 9 lots more for their old polygons alone, 5 at z12 and 4 at z13. `mesh-tiles.pmtiles` is 168,761,773 B (168,401,902 without towers):
+**With the 152 hand-made towers**, 2026-12-23 (schema `solids/2`, dataset `2026-12-23-b67dcf17`). `solids`: 152 buildings modelled, none fell back, 41 replaced; 441 modelled pieces, 107 of them on no lot; 23,483 buildings of prisms, 145 of parts, 138,548 fitted. The pieces have 26,575,756 triangles, the largest 24,932; the artifact is 483,378,456 B; 581 s. `build`: every invariant OK, V43's detail `buildings prisms/parts/fitted/modelled 23483/145/138548/152 (fit fell back 363, replaced 41); pieces 371389 (from fits 300268), fallback 26 (open 4, over the cap 0), collapsed 828; towers 152, far lots 299 in 11 tiles; vertices 16024305, 32-bit parts 0, degenerate 536055, normals off 684943; triangles 23076441 of 17913162`. Every file under `scenarios/fzp/` is the published `2026-12-22-8eef2d67`'s. `buildings.pmtiles` differs at z12 and z13 only (Old boxes on no lot). `mesh-tiles.pmtiles` is 198,661,654 B (168,401,902 without towers):
 
 | zoom | tiles | triangles  | vertices   | stored bytes | largest tile |
 | ---- | ----- | ---------- | ---------- | ------------ | ------------ |
-| z12  | 3     | 11,266     | 6,209      | 32,579       | 15,781       |
-| z13  | 3     | 11,693     | 6,487      | 33,393       | 16,392       |
-| z14  | 52    | 21,952,005 | 13,874,507 | 84,123,301   | 5,288,647    |
-| z15  | 167   | 22,013,155 | 13,969,737 | 84,571,522   | 1,483,912    |
+| z12  | 4     | 1,482,274  | 2,184,128  | 7,319,850    | 4,521,726    |
+| z13  | 7     | 1,629,809  | 2,392,123  | 8,222,920    | 5,090,815    |
+| z14  | 52    | 23,076,441 | 16,024,305 | 91,522,957   | 6,355,695    |
+| z15  | 167   | 23,076,441 | 16,024,305 | 91,594,929   | 3,355,411    |
 
 The figures below are of `ca7f8fbc`, without towers.
 
