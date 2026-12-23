@@ -7,6 +7,7 @@ import { shapeMesh } from '../lib/towers/join';
 import {
   drawnVersions,
   pointsHash,
+  scoreFallbacks,
   SCORE_RULES,
   staleScores,
   todayHash,
@@ -78,6 +79,38 @@ describe('drawnVersions', () => {
     const { scores, ...file } = scored([1, 1], [0.5, 0.5]);
     expect(scores).toBeDefined();
     expect(() => drawnVersions(file)).toThrow(/0001_a\.json.*not scored/);
+  });
+});
+
+describe('scoreFallbacks', () => {
+  const near = scored([1, 1], [0.5, 0.5]);
+  const withScores = (file: ShapeFile, change: Partial<ShapeScores>): ShapeFile => ({
+    ...file,
+    scores: { ...file.scores!, ...change }
+  });
+  const reasons = (file: ShapeFile) => scoreFallbacks(file).map((f) => f.fallback);
+
+  it('finds nothing against a shape that the scores let be drawn', () => {
+    expect(scoreFallbacks(near)).toEqual([]);
+    expect(scoreFallbacks(withScores(near, { pastFootprintM: 8, pastSupportM: 1 }))).toEqual([]);
+  });
+
+  it('names every check the scores already say it fails, in the order they are made', () => {
+    const model = { wallM: 0.5, roofM: 3, triangles: 25_001 };
+    const all = withScores(near, { model, pastFootprintM: 8.4, pastSupportM: 1.4 });
+    expect(reasons(all)).toEqual(['score', 'triangles', 'past', 'support']);
+    expect(scoreFallbacks(all).map((f) => f.why)).toEqual([
+      "it is no closer than today's shape on its roof error",
+      '25001 triangles, 25000 at most',
+      '8.40 m past the footprint, 8 m at most',
+      'its walls past the footprint are 1.4 m from a point, 1 m at most'
+    ]);
+  });
+
+  it('holds an accepted landmark to neither its errors nor its support', () => {
+    const accepted = scored([1, 1], [4, 4], 'owner, 2026-12-22');
+    expect(reasons(withScores(accepted, { pastSupportM: 3 }))).toEqual([]);
+    expect(reasons(withScores(accepted, { pastFootprintM: 9 }))).toEqual(['past']);
   });
 });
 

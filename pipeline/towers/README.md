@@ -74,14 +74,14 @@ A gable or a hip is a slope up to a strip about 0.1 m wide.
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
 
 - **Sutro Tower** keeps the model's shape, every corner within 0.7 mm. Do not change it without asking the owner.
-- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model that beats today's shape on both errors needs no `accepted`; `"join": false` is only for a shape on one lot, so drop it if the new one is cut or should be joined.
+- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model keeps `accepted`: it stands up to 2 m off the footprint the points are moved to, so the contest with today's shape is not a fair one. `"join": false` is only for a shape on one lot, so drop it if the new one is cut or should be joined.
 
 - All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `score` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
 - Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
 
 ## The tools
 
-`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds. Before several people or agents start at once, run one command and let it finish: it installs the Python environment and reads the city, and two first installs side by side can fail, and each first read of the city takes about 5 GB. After that twenty at once are safe, each with its own `--work`: a run takes 0.6 to 1.6 GB, twenty about 13 GB, and a file they share is put in place whole.
+`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds. Before several people or agents start at once, run one command and let it finish: it installs the Python environment and reads the city, and two first installs side by side can fail, and the read takes about 5 GB, while other runs wait for it. After that twenty at once are safe, each with its own `--work`: a run takes 0.6 to 1.6 GB, twenty about 13 GB, and a file they share is put in place whole.
 
 A lot is any lot the building stands on. When a lot has two towers (40 m or more, or with a file here), the command names them and stops: give the building's id. Pictures and working files go to `pipeline/.cache/towers/<building id>/`, or the folder `--work <dir>` names; open the pictures and look at them.
 
@@ -99,7 +99,7 @@ A lot is any lot the building stands on. When a lot has two towers (40 m or more
 
 For a file that `replaces` other buildings, the tools count their ground as part of the footprint, not as neighbours, and their shapes as part of `today`.
 
-Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each picture has a north arrow. Points count within 1 m of the mapped footprint or of the outline of today's shape or the file's, less the neighbours' ground (the others are grey in the slices). So where the footprint is wrong, draw the walls where the points stand and score again: the points there then count, for today's shape too.
+Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each picture has a north arrow. Points count within 1 m of the mapped footprint or of the file's outline, less the neighbours' ground (the others are grey in the slices). So where the footprint is wrong, draw the walls where the points stand and score again: the points there then count, for today's shape too.
 
 ## The scores
 
@@ -159,7 +159,8 @@ For one modelling agent on one tower. The conductor gives the building id and it
 **The bar**
 
 - The shape beats today's on wall error and on roof error. Aim for walls within 0.3 m on each side. Never add a corner only to win score.
-- `check` has no `FAULT`: solids closed, 25,000 triangles at most, 8 m past the footprint at most, and points where a wall stands past it.
+- `check` has no `FAULT`: solids closed, 25,000 triangles at most, 8 m past the footprint at most.
+- The last line of `score` says `draws the model`. Where it says `draws today's shape`, it names each reason: `score` (an error is no lower), `triangles`, `past` or `support` (no points where a wall stands past the footprint). `check` does not look at support.
 - Every guess is in `guesses`. `name` is given only with an open source.
 - When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
 

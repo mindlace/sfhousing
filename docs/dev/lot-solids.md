@@ -115,7 +115,7 @@ A tower with a shape file in `pipeline/towers/` ([its README](../../pipeline/tow
 - A modelled piece keeps its row: lot, ground, `hs`, boxes, centre, tile, `prism_triangles` and `stage1_triangles` are today's, so the simulation's files, `buildings.pmtiles` and the content check do not change. Its method, meshes and triangle counts are the model's, its fallbacks null, and `outside_vertices` 0 (a model may pass its lot). Its piece on no lot draws nothing; so does a lot the model does not reach, whose meshes are empty.
 - The buildings the file `replaces` keep their rows with empty meshes and `replaced` true.
 - When the model fails a check of `modelBuilding`, today's shape stays on every lot of the building, and the buildings it would replace are drawn as today. `model_near` is `today` and `model_reason` the check. Else `model_near` is `detailed` and `model_reason` null.
-- `model_past_m` is the furthest the drawn shape passes the footprint and `model_overlaps` the neighbours they stand in (`bid`, `area_m2`), both to 0.01 and null when the model is not drawn.
+- `model_past_m` is the furthest the drawn shape passes the footprint and `model_overlaps` the neighbours it stands in (`bid`, `area_m2`), both to 0.01 and null when the model is not drawn.
 
 **Before anything is meshed** `towerProblems` checks every file and prints everything wrong at once: a building the data lacks, lots that are not the data's, a replaced building that is gone, has a file of its own, is replaced twice or stands on a lot the file does not name, and scores made before a change, with the `towers score` command to run. Any of them stops the command.
 

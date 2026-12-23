@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid.js';
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import { openDuck, type Duck } from '../lib/duck.js';
+import { withKeyLock } from '../lib/key-lock.js';
 import { boxesLockProblem } from '../lib/lidar/artifact.js';
 import { canonicalJson, readLock, verifyRaw } from '../lib/lock.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
@@ -42,6 +43,7 @@ export const CITY_CODE_PATHS = [
   'pipeline/sb79-config.ts',
   'pipeline/lib/atomic.ts',
   'pipeline/lib/duck.ts',
+  'pipeline/lib/key-lock.ts',
   'pipeline/lib/lidar/artifact.ts',
   'pipeline/lib/lock.ts',
   'pipeline/lib/pmtiles-file.ts',
@@ -128,14 +130,22 @@ async function makeCity(o: SolidsCommandOpts, dir: string, file: string): Promis
 /**
  * A database with the city's buildings, lots and render pieces. Making them from the sources takes
  * about a minute, so they are kept in `dir`, one file for the lock and code they came from; an
- * earlier one is taken away. Several commands may make it or read it at once: a file taken away
+ * earlier one is taken away. Several commands may ask at once: one makes it, and a file taken away
  * under a reader stays whole for that reader.
  */
 export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck> {
   if (!existsSync(o.lockPath)) throw new Error((await cityProblem(o))!);
   const file = join(dir, `city-${await cityKey(o)}.duckdb`);
   for (let tries = 1; ; tries++) {
-    if (!existsSync(file)) await makeCity(o, dir, file);
+    // one process makes it and the others wait for it: the live city takes about 5 GB to read
+    if (!existsSync(file))
+      await withKeyLock(
+        `${file}.lock`,
+        async () => {
+          if (!existsSync(file)) await makeCity(o, dir, file);
+        },
+        { pollMs: 500 }
+      );
     const db = await openDuck();
     try {
       await db.run(`ATTACH ${q(file)} AS city (READ_ONLY)`);

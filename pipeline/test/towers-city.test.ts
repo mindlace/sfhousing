@@ -135,10 +135,14 @@ describe('putting a file in place', () => {
     expect(cityFiles(dir)).toEqual([current]);
   });
 
-  it('two at once both read', async () => {
+  it('two at once both read what one of them makes', async () => {
     const dir = folder();
     writeFileSync(join(dir, OLD), 'old');
-    const both = await Promise.all([openCity(mini, dir), openCity(mini, dir)]);
+    const said: string[] = [];
+    const o = { ...mini, err: (line: string) => said.push(line) };
+    const both = await Promise.all([openCity(o, dir), openCity(o, dir)]);
+    // the second waits for the first's file: the live city takes 5 GB to read
+    expect(said.filter((line) => /reading the city/.test(line))).toHaveLength(1);
     for (const db of both) {
       const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INT AS n FROM render_pieces');
       expect(n).toBeGreaterThan(0);

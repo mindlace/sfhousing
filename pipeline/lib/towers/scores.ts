@@ -1,9 +1,11 @@
 // The scores a shape file keeps (`towers score` writes them): the hashes that say what was scored,
 // when a score is old, and whether the file's shape is drawn. Nothing here reads the LiDAR.
 import { createHash } from 'node:crypto';
+import { TOWERS } from '../../solids-config.js';
 import { canonicalJson } from '../lock.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { solidToBlobs } from '../solids/blob.js';
+import type { ModelFallback } from './pieces.js';
 import {
   shapeFileName,
   shapeHash,
@@ -97,4 +99,46 @@ export function drawnVersions(file: ShapeFile): Drawn {
   return lost
     ? { drawn: 'today', why: `it is no closer than today's shape on its ${lost} error` }
     : { drawn: 'model', why: "it is closer than today's shape" };
+}
+
+/** A reason a model is not drawn, and what a person is told of it. */
+export interface Fallback {
+  fallback: ModelFallback;
+  why: string;
+}
+
+/** The checks that need no more than a number: null for a model that passes. */
+export const trianglesFallback = (triangles: number): Fallback | null =>
+  triangles > TOWERS.triangles
+    ? { fallback: 'triangles', why: `${triangles} triangles, ${TOWERS.triangles} at most` }
+    : null;
+
+export const pastFallback = (pastFootprintM: number): Fallback | null =>
+  pastFootprintM > TOWERS.pastFootprintM
+    ? {
+        fallback: 'past',
+        why: `${pastFootprintM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`
+      }
+    : null;
+
+/** Whether points stand by the walls past the footprint; an accepted landmark is not asked. */
+export function supportFallback({ accepted, scores }: ShapeFile): Fallback | null {
+  const support = accepted === undefined ? (scores?.pastSupportM ?? null) : null;
+  if (support === null || support <= TOWERS.pastSupportM) return null;
+  const why = `its walls past the footprint are ${support} m from a point, ${TOWERS.pastSupportM} m at most`;
+  return { fallback: 'support', why };
+}
+
+/**
+ * Everything the file's scores already say will stop `modelBuilding` drawing it, in the order it
+ * looks. Only `solids`, which cuts the model by lot, can find the rest.
+ */
+export function scoreFallbacks(file: ShapeFile): Fallback[] {
+  const { drawn, why } = drawnVersions(file);
+  return [
+    drawn === 'today' ? { fallback: 'score' as const, why } : null,
+    file.scores ? trianglesFallback(file.scores.model.triangles) : null,
+    file.scores ? pastFallback(file.scores.pastFootprintM) : null,
+    supportFallback(file)
+  ].filter((f) => f !== null);
 }

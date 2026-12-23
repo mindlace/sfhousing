@@ -28,7 +28,13 @@ import {
 import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
-import { drawnVersions } from './scores.js';
+import {
+  drawnVersions,
+  pastFallback,
+  supportFallback,
+  trianglesFallback,
+  type Fallback
+} from './scores.js';
 import type { Point2, ShapeFile } from './shape.js';
 import type { LocalMesh } from './solids.js';
 
@@ -57,7 +63,10 @@ const ops = ringOps(3);
 const dot = (a: readonly number[], b: readonly number[]): number =>
   a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** The model in the grid frame (x east, y south, zDm). Surfaces 0 wall, 1 roof, 2 ground, 3 and up a curved wall. */
+/**
+ * The model in the grid frame (x east, y south, zDm). Surfaces 0 wall, 1 roof, 2 ground, 3 and up a
+ * curved wall.
+ */
 export function modelFit(m: LocalMesh, lngLat: Float64Array): LocalFit {
   const { positions, indices, groups } = m;
   const surfaces = Uint8Array.from(groups, (group, t) => {
@@ -639,10 +648,6 @@ const LEAST_OVERLAP_M2 = 0.1;
 /** Square metres of a lot under which a model does not reach it. */
 const LEAST_PIECE_M2 = 0.01;
 
-interface Fallback {
-  fallback: ModelFallback;
-  why: string;
-}
 const fallbackOf = (fallback: ModelFallback, why: string): Fallback => ({ fallback, why });
 
 /** The fit in metres about (x0, y0); its y runs south, which no distance minds. */
@@ -720,22 +725,12 @@ export function modelBuilding(i: {
 
   const scored = drawnVersions(file);
   if (scored.drawn === 'today') return fallbackOf('score', scored.why);
-  const count = fit.surfaces.length;
-  if (count > TOWERS.triangles)
-    return fallbackOf('triangles', `${count} triangles, ${TOWERS.triangles} at most`);
+  const tooMany = trianglesFallback(fit.surfaces.length);
+  if (tooMany) return tooMany;
   const whole = inMetres(fit, x0, y0, unit);
   const { furthestM } = pastFootprint(whole, moved(i.footprint, x0, y0, unit));
-  if (furthestM > TOWERS.pastFootprintM)
-    return fallbackOf(
-      'past',
-      `${furthestM.toFixed(2)} m past the footprint, ${TOWERS.pastFootprintM} m at most`
-    );
-  const support = file.accepted === undefined ? (file.scores?.pastSupportM ?? null) : null;
-  if (support !== null && support > TOWERS.pastSupportM)
-    return fallbackOf(
-      'support',
-      `its walls past the footprint are ${support} m from a point, ${TOWERS.pastSupportM} m at most`
-    );
+  const beyond = pastFallback(furthestM) ?? supportFallback(file);
+  if (beyond) return beyond;
   const openEdges = openEdgeCount(whole);
   if (openEdges) return fallbackOf('open', `${openEdges} open edges`);
 
@@ -776,8 +771,8 @@ export function modelBuilding(i: {
   const overlaps = i.neighbours
     .filter(({ bid }) => !replaced.has(bid))
     .map(({ bid, rings }) => {
-      const beyond = ops.difference(plan, ops.region(moved(rings, x0, y0)));
-      return { bid, areaM2: (ops.area(plan) - ops.area(beyond)) * unit ** 2 };
+      const clear = ops.difference(plan, ops.region(moved(rings, x0, y0)));
+      return { bid, areaM2: (ops.area(plan) - ops.area(clear)) * unit ** 2 };
     })
     .filter(({ areaM2 }) => areaM2 >= LEAST_OVERLAP_M2);
   return { pieces, leftOut, pastFootprintM: furthestM, overlaps };

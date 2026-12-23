@@ -299,6 +299,19 @@ describe('the towers still to model', () => {
     writeFile(towersDir, fileOf('bpier', ['3512001'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
     expect((await towers(['list'], { towersDir })).out).toBe('0 to model');
   });
+
+  it('names a file it cannot read, takes its building as begun, and goes on', async () => {
+    const towersDir = folder();
+    writeFileSync(join(towersDir, '3512014_b14.json'), '{ "format": "sfh-sh');
+    const first = await towers(['list'], { towersDir });
+    expect(first.code).toBe(0);
+    expect(first.err).toMatch(/3512014_b14\.json/);
+    expect(first.out).toMatch(/^bpier .*\n1 to model$/);
+    writeFileSync(join(towersDir, '3512001_bpier.json'), '');
+    const second = await towers(['list'], { towersDir });
+    expect(second.err).toMatch(/3512001_bpier\.json/);
+    expect(second.out).toBe('0 to model');
+  });
 });
 
 describe('new', () => {
@@ -369,6 +382,22 @@ describe('score', () => {
     });
     expect(out).toMatch(/0\.4 m from a point, 25% of them with none within 1 m/);
     expect(out).toMatch(/draws the model: /);
+  });
+
+  it('does not say that a shape is drawn whose walls no point supports', async () => {
+    const o = await withFile();
+    const measured = { ...MEASURED, pastSupportM: 1.4, pastSilentShare: 0.9 };
+    const { out } = await towers(['score', 'b14', '--dry-run'], { ...o, measured });
+    expect(out).not.toMatch(/draws the model/);
+    expect(out).toMatch(
+      /draws today's shape: support: its walls past the footprint are 1\.4 m from a point, 1 m at most$/m
+    );
+    const accept = (file: ShapeFile) => ({ ...file, accepted: 'owner, 2026-12-22' });
+    const landmark = await towers(['score', 'b14', '--dry-run'], {
+      ...(await withFile(accept)),
+      measured
+    });
+    expect(landmark.out).toMatch(/draws the model: a landmark accepted/);
   });
 
   it('--stale scores what changed and nothing else', async () => {

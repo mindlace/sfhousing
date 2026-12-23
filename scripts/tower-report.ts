@@ -1,9 +1,10 @@
 // `npx tsx scripts/tower-report.ts <lockPath> [--json]`: what became of each hand-made tower: a
 // line each with its lots, name, today's errors and triangles and its own (from its shape file),
-// which of the two the locked building-solids draw and why, how far it passes its footprint and the neighbours it stands in (buildings.parquet). An overlap over
-// `TOWERS.overlapLookM2` is marked `look`. A solids artifact older than this tree's
-// shapes, code or sources is said on stderr. A report, never a gate; exit 2 when it cannot run.
-// (docs/dev/lot-solids.md, pipeline/towers/README.md)
+// which of the two the locked building-solids draw and why, how far it passes its footprint and the
+// neighbours it stands in (buildings.parquet). An overlap over `TOWERS.overlapLookM2` is marked
+// `look`. A solids artifact older than this tree's shapes, code or sources is said on stderr. A
+// report, never a gate; exit 2 when it cannot run. (docs/dev/lot-solids.md,
+// pipeline/towers/README.md)
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

@@ -12,7 +12,7 @@ import type { ArtifactPiece } from '../lib/solids/assemble.js';
 import { pastFootprint, solidFindings } from '../lib/towers/check.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { towersRun } from '../lib/towers/python.js';
-import { describeDrawn, drawnVersions, staleScores } from '../lib/towers/scores.js';
+import { describeDrawn, drawnVersions, scoreFallbacks, staleScores } from '../lib/towers/scores.js';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -146,18 +146,21 @@ interface TowerToModel {
 
 /**
  * The buildings the boxes slice into slabs, with a box of 40 m or more, that no file draws or
- * replaces and `NOT_TOWERS` does not name: the tallest first.
+ * replaces and `NOT_TOWERS` does not name: the tallest first. Null is a file that cannot be read.
  */
 export async function towersToModel(
   db: Duck,
-  files: ReadonlyMap<string, ShapeFile>
+  files: ReadonlyMap<string, ShapeFile | null>
 ): Promise<TowerToModel[]> {
   const rows = await db.all<{ bid: string; lots: string[] | null; height_m: number; m2: number }>(`
     SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots,
            max(height_m)::DOUBLE AS height_m, round(any_value(ST_Area(b.geom)))::DOUBLE AS m2
     FROM render_pieces JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
     WHERE sliced GROUP BY bid HAVING max(height_m) >= ${TOWER_M} ORDER BY height_m DESC, bid`);
-  const done = new Set([...files.keys(), ...[...files.values()].flatMap(replacedBy)]);
+  const done = new Set([
+    ...files.keys(),
+    ...[...files.values()].flatMap((file) => (file ? replacedBy(file) : []))
+  ]);
   return rows
     .filter(({ bid }) => !done.has(bid) && !NOT_TOWERS.has(bid))
     .map((r) => ({ bid: r.bid, lots: r.lots ?? [], heightM: r.height_m, areaM2: r.m2 }));
@@ -435,7 +438,7 @@ async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Pr
   };
 }
 
-/** A tower's errors and what they have drawn, on one line. */
+/** A tower's errors and what is drawn, with every reason the scores give against it: one line. */
 function describeScores(file: ShapeFile): string {
   const { points, today, model, pastFootprintM, pastSupportM } = file.scores!;
   const silent = Math.round((file.scores!.pastSilentShare ?? 0) * 100);
@@ -446,7 +449,9 @@ function describeScores(file: ShapeFile): string {
     pastSupportM === null
       ? ''
       : `, its walls there ${pastSupportM} m from a point, ${silent}% of them with none within 1 m`;
-  const { drawn, why } = drawnVersions(file);
+  const against = scoreFallbacks(file).map((f) => `${f.fallback}: ${f.why}`);
+  const drawn = against.length ? 'today' : 'model';
+  const why = against.join('; ') || drawnVersions(file).why;
   return (
     `${shapeFileName(file)}: wall / roof error in metres on ${points} points: ${errors.join(', ')}; ` +
     `${pastFootprintM} m past the footprint${support}; draws ${describeDrawn(drawn)}: ${why}`
@@ -599,7 +604,7 @@ async function scoreCommand(
 async function listToModel(
   o: TowersCommandOpts,
   db: Duck,
-  files: ReadonlyMap<string, ShapeFile>,
+  files: ReadonlyMap<string, ShapeFile | null>,
   { json, out }: { json: boolean; out: (line: string) => void }
 ): Promise<void> {
   const towers: (TowerToModel & { triangles: number })[] = [];
@@ -629,10 +634,15 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
   const db = await openCity(o, o.workDir);
   try {
     if (lotOrBid === undefined) {
-      await listToModel(o, db, new Map([...names].map(([bid, name]) => [bid, read(name)])), {
-        json: rest.includes('--json'),
-        out
-      });
+      const files = new Map<string, ShapeFile | null>();
+      for (const [bid, name] of names)
+        try {
+          files.set(bid, read(name));
+        } catch (error) {
+          files.set(bid, null);
+          o.err?.(`not read: ${(error as Error).message}`);
+        }
+      await listToModel(o, db, files, { json: rest.includes('--json'), out });
       return 0;
     }
     if (command === 'list') {
