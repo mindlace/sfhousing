@@ -69,7 +69,7 @@ A gable or a hip is a slope up to a strip about 0.1 m wide.
 
 ## The tools
 
-`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds.
+`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds. Before several people or agents start at once, run one command and let it finish: it installs the Python environment and reads the city, and two first installs side by side can fail.
 
 A lot is any lot the building stands on. When a lot has two towers (40 m or more, or with a file here), the command names them and stops: give the building's id. Pictures and working files go to `pipeline/.cache/towers/<building id>/`, or the folder `--work <dir>` names; open the pictures and look at them.
 
@@ -105,7 +105,7 @@ Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each 
 
 ## Reading the score
 
-- Wall and roof errors are the mean distance in metres from the points to the shape, each point's capped at 5 m. Both have to beat today's for a shape to be drawn.
+- Wall and roof errors are the mean distance in metres from the points to the shape, each point's capped at 5 m. Both have to beat today's for a shape to be drawn. `no points` means nothing measured it: it is not a good score.
 - `surface >1.5 m from points`, when it is high for a model: a wall or roof you made up, or a blind wall against a neighbour.
 - Trust the wall offsets by side: aim for under 0.3 m.
 - `area err` is the cells where the LiDAR's plan and the shape's disagree, averaged over height. It never reaches zero, since the LiDAR's plan holds the points' scatter and the street's clutter, and it marks down a shape that shows open floors and balconies. It is not used to choose: do not swell the walls to chase it.

@@ -2,8 +2,10 @@
 tile.sf.gov and nothing else."""
 
 import io
+import os
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -21,23 +23,41 @@ HALF_WORLD_M = 20037508.342789244
 TILE_M = 2 * HALF_WORLD_M / 2**ZOOM
 
 
+def pixels_of(data):
+  """The image's pixels; None when the bytes are not a whole image."""
+  try:
+    return np.asarray(Image.open(io.BytesIO(data)).convert('RGB'))
+  except OSError:
+    return None
+
+
 def fetch_tile(year, x, y, folder):
-  """The tile's pixels, downloaded once into the folder; None where the City has no photo."""
+  """The tile's pixels, kept in the folder once they are known to be an image; None where the City
+  has no photo, which is asked again the next time."""
   path = Path(folder) / f'p{year}_{ZOOM}_{x}_{y}'
-  if not path.exists():
-    address = TILE_URL.format(year=year, zoom=ZOOM, x=x, y=y)
-    asked = urllib.request.Request(address, headers={'User-Agent': USER_AGENT})
-    try:
-      with urllib.request.urlopen(asked, timeout=60) as answer:
-        data = answer.read()
-    except urllib.error.HTTPError as error:
-      if error.code != 404:
-        raise
-      data = b''
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
-  data = path.read_bytes()
-  return np.asarray(Image.open(io.BytesIO(data)).convert('RGB')) if data else None
+  kept = pixels_of(path.read_bytes()) if path.exists() else None
+  if kept is not None:
+    return kept
+  address = TILE_URL.format(year=year, zoom=ZOOM, x=x, y=y)
+  asked = urllib.request.Request(address, headers={'User-Agent': USER_AGENT})
+  try:
+    with urllib.request.urlopen(asked, timeout=60) as answer:
+      data = answer.read()
+  except urllib.error.HTTPError as error:
+    if error.code != 404:
+      raise
+    return None
+  pixels = pixels_of(data)
+  if pixels is None:
+    raise ValueError(f'{address} is not an image: try again later')
+  path.parent.mkdir(parents=True, exist_ok=True)
+  part = path.with_name(f'{path.name}.{uuid.uuid4().hex}')
+  try:
+    part.write_bytes(data)
+    os.replace(part, path)
+  finally:
+    part.unlink(missing_ok=True)
+  return pixels
 
 
 def draw_photo(request, year, folder, path, margin=12.0):

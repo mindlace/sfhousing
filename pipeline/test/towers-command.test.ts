@@ -1,6 +1,6 @@
 // `npm run pipeline -- towers`: on the mini fixture with a fake Python, and the join of a shape's
 // solids. The Python project's own suite runs last, tagged `tools`: it skips when uv is absent.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -146,7 +146,13 @@ describe('the request', () => {
     const work = join(folder(), 'mine');
     const { code } = await towers(['walls', 'b14', '3', '9', '--work', work]);
     expect(code).toBe(0);
-    expect(existsSync(join(work, 'request.json'))).toBe(true);
+    // each written under another name first, and none of those left
+    expect(readdirSync(work).sort()).toEqual([
+      'draft-request.json',
+      'draft.json',
+      'request.json',
+      'today.bin'
+    ]);
   });
 });
 

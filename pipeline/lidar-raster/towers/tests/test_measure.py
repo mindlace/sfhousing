@@ -28,6 +28,15 @@ def test_errors_are_capped_at_five_metres():
   assert e.wall == pytest.approx(5) and e.roof == pytest.approx(5)
 
 
+def test_no_points_is_not_a_perfect_score():
+  points = points_on(BOX)
+  footprint = polygon_of([[(-10, -10), (10, -10), (10, 10), (-10, 10)]])
+  roof_only = Cloud(points[points[:, 2] == 50], footprint)
+  e = wall_roof_errors(roof_only.points, triangles(grown(BOX, 3)), roof_only)
+  assert np.isnan([e.wall, e.wall_median, e.wall_near]).all()
+  assert e.roof < 0.02 and e.roof_near == 100
+
+
 def test_a_wall_no_point_stands_by_is_far():
   near = wall_roof_errors(points_on(BOX), triangles(BOX)).surface_far
   both = np.concatenate([triangles(BOX), triangles((30, 30, 0, 50, 50, 50))])

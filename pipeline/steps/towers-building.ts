@@ -1,8 +1,8 @@
 // What the towers command reads of a building: its lots, ground, footprint and neighbours, and
 // the shape the map draws of it today, from the same tables and assembly `solids` runs.
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { GRID_SIZE } from '../../src/lib/data/mesh-grid.js';
 import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import { openDuck, type Duck } from '../lib/duck.js';
@@ -31,18 +31,40 @@ const NEIGHBOUR_M = 12;
 /** Half the width of the EPSG:3857 square, in its metres. */
 const HALF_WORLD_M = 20037508.342789244;
 
-/** The tables a building is read from, and what they are made of beside the lock's files. */
+/** The tables a building is read from, and the columns kept of each. */
 const CITY_TABLES = {
   buildings: 'bid, geom',
   parcels: 'id, geom',
   render_pieces: '*',
   bx_roofs: 'bid, ground_m, shift_dx, shift_dy, reg_flagged'
 };
-const CITY_CODE_PATHS = [
+/**
+ * Every module that decides what the tables hold, this file with its list of them among the rest;
+ * towers-city.test walks the imports. A change to any of them makes the tables again.
+ */
+export const CITY_CODE_PATHS = [
+  'pipeline/steps/solids.ts',
+  'pipeline/steps/towers-building.ts',
+  'pipeline/steps/render-boxes.ts',
   'pipeline/sources',
   'pipeline/sql',
+  'pipeline/enrichment/sb79-exemptions.csv',
   'pipeline/config.ts',
-  'pipeline/steps/render-boxes.ts'
+  'pipeline/boxes-config.ts',
+  'pipeline/census-config.ts',
+  'pipeline/sb79-config.ts',
+  'pipeline/lib/atomic.ts',
+  'pipeline/lib/duck.ts',
+  'pipeline/lib/lidar/artifact.ts',
+  'pipeline/lib/lock.ts',
+  'pipeline/lib/pmtiles-file.ts',
+  'pipeline/lib/quality.ts',
+  'pipeline/lib/quality-rules',
+  'pipeline/lib/raw.ts',
+  'pipeline/lib/road-lots.ts',
+  'pipeline/lib/sql.ts',
+  'src/lib/generator/constants.ts',
+  'src/lib/timelapse'
 ];
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
@@ -59,23 +81,46 @@ async function cityProblem(o: SolidsCommandOpts): Promise<string | null> {
   return `raw files do not match the lock (npm run pipeline -- fetch --restore):\n  ${bad.join('\n  ')}`;
 }
 
-/**
- * A database with the city's buildings, lots and render pieces. Making them from the sources takes
- * about a minute, so they are kept in `dir`, one file for the lock and code they came from; an
- * earlier one is taken away. Several commands may read it at once.
- */
-export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck> {
-  if (!existsSync(o.lockPath)) throw new Error((await cityProblem(o))!);
+/** What the city's tables are made of, as 16 hex digits: the lock's files and the code. */
+export async function cityKey(o: SolidsCommandOpts): Promise<string> {
   const sources = readLock(o.lockPath).sources.filter((s) => s.id !== SOLIDS_ID);
   const code = await treeHash(o.repoRoot, CITY_CODE_PATHS, []);
   const key = createHash('sha256').update(canonicalJson({ sources, code })).digest('hex');
-  const file = join(dir, `city-${key.slice(0, 16)}.duckdb`);
-  if (!existsSync(file)) {
-    const problem = await cityProblem(o);
-    if (problem) throw new Error(problem);
-    o.err?.('reading the city, once for these sources (about a minute)');
-    mkdirSync(dir, { recursive: true });
-    const part = `${file}.${process.pid}`;
+  return key.slice(0, 16);
+}
+
+const CITY_FILE = /^city-[0-9a-f]{16}\.duckdb$/;
+/** A file still being made, or its write-ahead log: the city file's name, then the process's id. */
+const PART_FILE = /^city-[0-9a-f]{16}\.duckdb\.(\d+)(-[0-9a-f]+)?(\.wal)?$/;
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it runs, as another user
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** Takes away the parts that processes no longer running left in `dir`. */
+function clearDeadParts(dir: string): void {
+  for (const name of readdirSync(dir)) {
+    const pid = PART_FILE.exec(name)?.[1];
+    if (pid && !isRunning(Number(pid))) rmSync(join(dir, name), { force: true });
+  }
+}
+
+/** Makes the city's tables and puts them at `file`; the other city files go once it is there. */
+async function makeCity(o: SolidsCommandOpts, dir: string, file: string): Promise<void> {
+  const problem = await cityProblem(o);
+  if (problem) throw new Error(problem);
+  o.err?.('reading the city, once for these sources (about a minute)');
+  mkdirSync(dir, { recursive: true });
+  clearDeadParts(dir);
+  // a name no earlier process used, even one with this one's id
+  const part = `${file}.${process.pid}-${randomBytes(6).toString('hex')}`;
+  try {
     const full = await loadSolidsDb(o);
     try {
       await full.run(`ATTACH ${q(part)} AS kept`);
@@ -85,14 +130,36 @@ export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck>
     } finally {
       full.close();
     }
-    for (const name of readdirSync(dir))
-      if (/^city-[0-9a-f]{16}\.duckdb$/.test(name)) rmSync(join(dir, name));
     renameSync(part, file);
+  } finally {
+    for (const left of [part, `${part}.wal`]) rmSync(left, { force: true });
   }
-  const db = await openDuck();
-  await db.run(`ATTACH ${q(file)} AS city (READ_ONLY)`);
-  await db.run('USE city');
-  return db;
+  for (const name of readdirSync(dir))
+    if (CITY_FILE.test(name) && name !== basename(file)) rmSync(join(dir, name), { force: true });
+}
+
+/**
+ * A database with the city's buildings, lots and render pieces. Making them from the sources takes
+ * about a minute, so they are kept in `dir`, one file for the lock and code they came from; an
+ * earlier one is taken away. Several commands may make it or read it at once: a file taken away
+ * under a reader stays whole for that reader.
+ */
+export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck> {
+  if (!existsSync(o.lockPath)) throw new Error((await cityProblem(o))!);
+  const file = join(dir, `city-${await cityKey(o)}.duckdb`);
+  for (let tries = 1; ; tries++) {
+    if (!existsSync(file)) await makeCity(o, dir, file);
+    const db = await openDuck();
+    try {
+      await db.run(`ATTACH ${q(file)} AS city (READ_ONLY)`);
+      await db.run('USE city');
+      return db;
+    } catch (error) {
+      db.close();
+      // a process on other code took it away after it was found: make it again, once
+      if (tries > 1 || existsSync(file)) throw error;
+    }
+  }
 }
 
 /** A building as `list` and a lot's search give it. */

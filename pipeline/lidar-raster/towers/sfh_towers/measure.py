@@ -30,7 +30,7 @@ SECTION_NUDGE_M = 0.00137  # keeps a cut off the levels a shape is drawn at
 class Errors:
   """Mean distance in metres of the wall and the roof points from the model, each point's capped
   at ERROR_CAP_M; `surface_far` is the share of the model's surface, %, over SURFACE_FAR_M from
-  any point."""
+  any point. NaN where there is nothing to measure: an error with no points is not a good one."""
 
   wall: float
   roof: float
@@ -200,7 +200,7 @@ class WallsAndRoofs:
 
     def away(points):
       if not len(points):
-        return np.zeros(1)
+        return np.full(1, np.nan)
       _, nearest = tree.query(points, k=NEAREST_SAMPLES)
       return np.min([_to_triangles(points, triangles[of[k]]) for k in nearest.T], 0)
 
@@ -208,16 +208,21 @@ class WallsAndRoofs:
     surface = samples[samples[:, 2] > SURFACE_LEAST_Z_M]
     if len(surface) > MOST_SURFACE_SAMPLES:
       surface = surface[random.choice(len(surface), MOST_SURFACE_SAMPLES, replace=False)]
-    far = self._near.query(surface)[0] > SURFACE_FAR_M if len(surface) else np.zeros(1)
+    far = self._near.query(surface)[0] if len(surface) else np.full(1, np.nan)
     return Errors(
       wall=float(np.minimum(wall, ERROR_CAP_M).mean()),
       roof=float(np.minimum(roof, ERROR_CAP_M).mean()),
-      surface_far=float(100 * far.mean()),
+      surface_far=_share(far > SURFACE_FAR_M, far),
       wall_median=float(np.median(wall)),
       roof_median=float(np.median(roof)),
-      wall_near=float(100 * (wall < 1).mean()),
-      roof_near=float(100 * (roof < 1).mean()),
+      wall_near=_share(wall < 1, wall),
+      roof_near=_share(roof < 1, roof),
     )
+
+
+def _share(holds, distances):
+  """The share of the distances for which it holds, %; NaN when they are not known."""
+  return float('nan') if np.isnan(distances).any() else float(100 * holds.mean())
 
 
 def _thinned(points, random):

@@ -14,6 +14,13 @@ LEAST_PATCH_M2 = 4
 MOST_PATCHES = 10
 
 
+def _error(mean, median, near):
+  """A wall or a roof error's three columns."""
+  if np.isnan(mean):
+    return f'{"no points":>19s}'
+  return f'{mean:5.2f} / {median:.2f} m  {near:4.0f}%'
+
+
 def print_score(cloud, meshes, detail):
   """The table for every mesh, then plan, wall offsets and patches for the one named `detail`."""
   measured = WallsAndRoofs(cloud)
@@ -30,18 +37,20 @@ def print_score(cloud, meshes, detail):
   wrong = {}
   for name, triangles in meshes.items():
     e = measured.errors(triangles)
+    far = 'none' if np.isnan(e.surface_far) else f'{e.surface_far:.0f}%'
     drawn = [section_mask(cloud.grid, triangles, z) for z in measured.heights]
     outside = np.mean([(d & ~cloud.mask).sum() for d in drawn]) * cell
     drawn = [d & cloud.mask for d in drawn]
     differ = np.array([(d ^ p).sum() for d, p in zip(drawn, measured.plans)]) * cell
     wrong[name] = (np.array([d.sum() for d in drawn]) * cell, differ)
     print(
-      f'  {name:9s} {e.wall:5.2f} / {e.wall_median:.2f} m  {e.wall_near:4.0f}%   '
-      f'{e.roof:5.2f} / {e.roof_median:.2f} m  {e.roof_near:4.0f}%   {e.surface_far:12.0f}%  '
+      f'  {name:9s} {_error(e.wall, e.wall_median, e.wall_near)}   '
+      f'{_error(e.roof, e.roof_median, e.roof_near)}   {far:>13s}  '
       f'{100 * differ.mean() / area.mean():18.1f}%  {outside:6.0f} m2  {len(triangles):8d}'
     )
   if detail not in meshes:
-    print('no model yet: run towers new')
+    has_file = any(name != 'today' for name in meshes)
+    print(f'the file has no {detail} shape' if has_file else 'no shape file yet: run towers new')
     return
   print(f'\nWhere {detail} differs from the points')
   _print_plan_areas(measured.heights, area, *wrong[detail])

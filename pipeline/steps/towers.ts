@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import { pastFootprint, solidFindings, TRIANGLE_LIMITS } from '../lib/towers/check.js';
@@ -133,10 +134,11 @@ const cornersOf = (mesh: LocalMesh): Float64Array =>
     [...mesh.indices].flatMap((v) => [...mesh.positions.subarray(3 * v, 3 * v + 3)])
   );
 
+/** Written whole or not at all, as another command on the building may be reading it. */
 function writeCorners(path: string, corners: Float64Array): void {
   const bytes = Buffer.alloc(corners.length * 8);
   corners.forEach((v, i) => bytes.writeDoubleLE(v, i * 8));
-  writeFileSync(path, bytes);
+  writeFileAtomic(path, bytes);
 }
 
 /** What the points say of a building with no file: the frame's turn, its top and its plan. */
@@ -184,11 +186,10 @@ class Tower {
       if (was === of) return draft;
     }
     const request = await this.bare({ crs: 'EPSG:7131', origin: site.origin, angle: 0 });
-    writeCorners(join(this.work, 'today.bin'), new Float64Array());
     const path = join(this.work, 'draft-request.json');
-    writeFileSync(path, JSON.stringify(request));
+    writeFileAtomic(path, JSON.stringify({ ...request, meshes: {} }));
     const draft = JSON.parse(await this.python('angle', path, [])) as Draft;
-    writeFileSync(kept, JSON.stringify({ of, draft }));
+    writeFileAtomic(kept, JSON.stringify({ of, draft }));
     return draft;
   }
 
@@ -215,7 +216,7 @@ class Tower {
       writeCorners(join(this.work, `${version}.bin`), cornersOf(await meshOf(this.file, shape)));
     }
     const path = join(this.work, 'request.json');
-    writeFileSync(path, JSON.stringify(request, null, 1) + '\n');
+    writeFileAtomic(path, JSON.stringify(request, null, 1) + '\n');
     return path;
   }
 
