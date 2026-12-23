@@ -33,7 +33,7 @@ export const SOLIDS_LICENSE = 'ODbL-1.0';
 export const SOLIDS_LABEL = 'Building solids (from the building boxes)';
 export const SOLIDS_HOMEPAGE = 'https://www.usgs.gov/3d-elevation-program';
 
-const SCHEMA = 'solids/1';
+const SCHEMA = 'solids/2';
 const HINT = 'run npm run pipeline -- solids';
 
 /** Full sha256 hex of every recorded input; '' = the source is absent from the lock. */
@@ -63,7 +63,7 @@ export function solidsInputsOf(lock: Lock, code: string): SolidsInputs {
 const prefix = (h: string): string => (h === '' ? '-' : h.slice(0, 12));
 
 /**
- * 'solids/1 code=<12> config=<12> building-boxes=<12> overture-buildings=<12> …' in
+ * 'solids/2 code=<12> config=<12> building-boxes=<12> overture-buildings=<12> …' in
  * SOLIDS_RECORDED order ('-' when absent).
  */
 export function solidsUpstreamVersion(i: SolidsInputs): string {

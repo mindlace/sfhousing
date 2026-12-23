@@ -26,7 +26,9 @@ type Ring = Point2[];
 export const SCORE_RULES = 2;
 
 /** sha256 of the pieces drawn today: each one's lot, number and mesh, in order. */
-export function todayHash(pieces: readonly ArtifactPiece[]): string {
+export function todayHash(
+  pieces: readonly Pick<ArtifactPiece, 'parcelId' | 'ordinal' | 'mesh'>[]
+): string {
   const hash = createHash('sha256');
   for (const { parcelId, ordinal, mesh } of pieces) {
     const { vertices, indices } = solidToBlobs(mesh);

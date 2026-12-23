@@ -98,7 +98,8 @@ export const BOXES_CODE_PATHS = [
 
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
- * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the load
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
+ * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the thresholds, the load
  * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76), the z15 grid and the ring
  * area the builders import (`src/lib/generator/poly.ts` and its constants). version.test walks the
  * builders' imports so a module outside `pipeline/` they run cannot be left out.
@@ -106,6 +107,8 @@ export const BOXES_CODE_PATHS = [
 export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
   'pipeline/lib/solids',
+  'pipeline/lib/towers',
+  'pipeline/towers',
   'pipeline/solids-config.ts',
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',

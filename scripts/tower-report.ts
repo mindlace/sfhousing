@@ -1,0 +1,152 @@
+// `npx tsx scripts/tower-report.ts <lockPath> [--json]`: what became of each hand-made tower: a
+// line each with its lots, name, today's, the plain and the detailed errors and triangles (from
+// its shape file), and what the locked building-solids draw of it far and near and why, how far it
+// passes its footprint and the neighbours it stands in (buildings.parquet). An overlap over
+// `TOWERS.overlapLookM2` is marked `look`. A report, never a gate; exit 2 when it cannot run.
+// (docs/dev/lot-solids.md, pipeline/towers/README.md)
+import { existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { sharedCache } from '../pipeline/lib/cache-root';
+import { openDuck } from '../pipeline/lib/duck';
+import { readLock } from '../pipeline/lib/lock';
+import { solidsFilesOf, solidsLockProblem } from '../pipeline/lib/solids/artifact';
+import { drawnVersions } from '../pipeline/lib/towers/scores';
+import {
+  readShapeFiles,
+  shapeFileName,
+  TOWERS_DIR,
+  type ShapeFile,
+  type VersionScore
+} from '../pipeline/lib/towers/shape';
+import { TOWERS } from '../pipeline/solids-config';
+
+type Near = 'today' | 'plain' | 'detailed';
+
+export interface TowerRow {
+  file: string;
+  lots: string[];
+  name: string | null;
+  today: VersionScore | null;
+  plain: VersionScore | null;
+  detailed: VersionScore | null;
+  /** What is drawn; null when the solids were made without the file, as `near` is. */
+  far: 'today' | 'plain' | null;
+  near: Near | null;
+  why: string;
+  /** Metres; null when the model is not drawn. */
+  pastFootprintM: number | null;
+  /** The neighbours it stands in; `look` when a person has to. */
+  overlaps: { bid: string; areaM2: number; look: boolean }[];
+}
+
+interface BuildingRow {
+  bid: string;
+  model_near: Near | null;
+  model_reason: string | null;
+  model_past_m: number | null;
+  model_overlaps: { bid: string; area_m2: number }[] | null;
+}
+
+function whyDrawn(file: ShapeFile, built: BuildingRow): string {
+  const { model_near: near, model_reason: reason } = built;
+  if (reason === null || reason === 'score') return drawnVersions(file).why;
+  return `the ${near === 'today' ? 'model' : 'detailed shape'} fell back: ${reason}`;
+}
+
+/** A row a shape file, in the files' order. */
+export async function towerReport(i: {
+  files: ReadonlyMap<string, ShapeFile>;
+  /** The artifact's buildings.parquet. */
+  buildings: string;
+}): Promise<TowerRow[]> {
+  const db = await openDuck();
+  let built: Map<string, BuildingRow>;
+  try {
+    const rows = await db.all<BuildingRow>(`
+      SELECT bid, model_near, model_reason, model_past_m, model_overlaps
+      FROM read_parquet('${i.buildings.replaceAll("'", "''")}') WHERE model_near IS NOT NULL`);
+    built = new Map(rows.map((r) => [r.bid, r]));
+  } finally {
+    db.close();
+  }
+  return [...i.files].map(([bid, file]): TowerRow => {
+    const own = built.get(bid);
+    const { today = null, plain = null, detailed = null } = file.scores ?? {};
+    return {
+      file: shapeFileName(file),
+      lots: file.lots,
+      name: file.name?.text ?? null,
+      today,
+      plain,
+      detailed,
+      far: own ? (own.model_near === 'today' ? 'today' : 'plain') : null,
+      near: own?.model_near ?? null,
+      why: own ? whyDrawn(file, own) : 'the solids were made without this file',
+      pastFootprintM: own?.model_past_m ?? null,
+      overlaps: (own?.model_overlaps ?? []).map(({ bid: neighbour, area_m2: areaM2 }) => ({
+        bid: neighbour,
+        areaM2,
+        look: areaM2 > TOWERS.overlapLookM2
+      }))
+    };
+  });
+}
+
+const errorsOf = (version: string, score: VersionScore | null): string =>
+  score
+    ? `${version} ${score.wallM.toFixed(3)} / ${score.roofM.toFixed(3)} (${score.triangles})`
+    : `${version} none`;
+
+/** A line a tower under a line that says how to read them. */
+export function formatTowerReport(rows: readonly TowerRow[]): string {
+  const lines = rows.map((r) => {
+    const drawn = r.near ? `draws ${r.far} far, ${r.near} near: ${r.why}` : r.why;
+    const overlaps = r.overlaps.map(
+      (o) => `${o.bid} ${o.areaM2.toFixed(2)} m²${o.look ? ' look' : ''}`
+    );
+    return [
+      `${r.file}${r.name ? ` ${r.name}` : ''}, lots ${r.lots.join(', ')}`,
+      [errorsOf('today', r.today), errorsOf('plain', r.plain), errorsOf('detailed', r.detailed)],
+      drawn,
+      r.pastFootprintM === null ? [] : `${r.pastFootprintM.toFixed(2)} m past the footprint`,
+      overlaps.length ? `stands in ${overlaps.join(', ')}` : []
+    ]
+      .flat()
+      .join('; ');
+  });
+  return ['wall / roof error in metres (triangles)', ...lines].join('\n');
+}
+
+export async function main(argv: string[]): Promise<number> {
+  const lockPath = argv.find((a) => !a.startsWith('--'));
+  if (!lockPath || !existsSync(lockPath)) {
+    console.error('usage: tower-report.ts <lockPath> [--json]');
+    return 2;
+  }
+  const lock = readLock(lockPath);
+  const problem = solidsLockProblem(lock);
+  if (problem) {
+    console.error(problem);
+    return 2;
+  }
+  const solids = solidsFilesOf(lock, sharedCache().raw, false);
+  if (!solids || !existsSync(solids.buildings)) {
+    console.error(`no building-solids for ${lockPath}: run npm run pipeline -- solids`);
+    return 2;
+  }
+  const rows = await towerReport({
+    files: readShapeFiles(TOWERS_DIR),
+    buildings: solids.buildings
+  });
+  console.log(argv.includes('--json') ? JSON.stringify(rows) : formatTowerReport(rows));
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (error: unknown) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exit(2);
+    }
+  );

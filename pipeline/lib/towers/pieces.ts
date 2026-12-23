@@ -529,7 +529,8 @@ function planOf(f: LocalFit, x0: number, y0: number): Ring[] {
   return up.length ? ops.union(up) : [];
 }
 
-const EMPTY_MESH: SolidMesh = {
+/** A piece that draws nothing. */
+export const EMPTY_MESH: SolidMesh = {
   x: new Int32Array(),
   y: new Int32Array(),
   zDm: new Uint16Array(),

@@ -127,6 +127,12 @@ The map colours, hides and picks buildings by lot, so `pipeline/lib/towers/piece
 
 A wall or band keeps the direction it was drawn with, and so its light, whatever rounding does to its corners. Relief shallower than a grid step may still lose its depth, and a strip under one wide may lie at a slant. A curved wall is blended piece by piece, so a cut through one would show as a crease; none of the files here has that.
 
+## Into the map
+
+`npm run pipeline -- solids` draws every file here ([docs/dev/lot-solids.md](../../docs/dev/lot-solids.md), Hand-made towers). It stops, naming each file at fault, when a building or a replaced one is not in the data, the lots differ from the data's, or the scores are old. The scores' `today` is the shape without the model, before and after the tower is on the map. Then `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` says what became of each: look on the map at every overlap it marks `look`.
+
+This folder, README included, is in the solids code hash: after any change here `build` warns until `solids` has run again. Commit first, then run it.
+
 ## Style
 
 - Decide what was designed first: how many masses, straight walls, square corners, true setbacks, real taper. Mirrored numbers where the building is symmetric.

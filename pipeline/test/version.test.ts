@@ -197,6 +197,8 @@ describe('solidsCodeHash', () => {
     expect(SOLIDS_CODE_PATHS).toEqual([
       'pipeline/steps/solids.ts',
       'pipeline/lib/solids',
+      'pipeline/lib/towers',
+      'pipeline/towers',
       'pipeline/solids-config.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',

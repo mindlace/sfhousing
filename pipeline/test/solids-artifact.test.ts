@@ -90,7 +90,7 @@ describe('building-solids artifact', () => {
   it('round-trips the upstream version', () => {
     const i = solidsInputsOf(lockWith({ 'building-boxes': 'a', 'datasf-parcels': 'b' }), code);
     const text = solidsUpstreamVersion(i);
-    expect(text.startsWith('solids/1 code=cccccccccccc config=')).toBe(true);
+    expect(text.startsWith('solids/2 code=cccccccccccc config=')).toBe(true);
     expect(text).toContain('overture-buildings=-');
     const parsed = parseSolidsUpstreamVersion(text);
     expect(parsed.sources['datasf-parcels']).toBe(i.sources['datasf-parcels'].slice(0, 12));
@@ -99,8 +99,8 @@ describe('building-solids artifact', () => {
   });
 
   it('refuses another version format', () => {
-    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/1/);
-    expect(() => parseSolidsUpstreamVersion('solids/1 code=zz')).toThrow(/bad field/);
+    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/2/);
+    expect(() => parseSolidsUpstreamVersion('solids/2 code=zz')).toThrow(/bad field/);
   });
 
   it('stops build on a gated source that moved', () => {
