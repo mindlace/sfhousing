@@ -27,11 +27,9 @@ const mobile = {
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  workers: perfRun
-    ? 1
-    : process.env.SFH_E2E_WORKERS
-      ? Number(process.env.SFH_E2E_WORKERS)
-      : undefined,
+  // Four, not half the cores: a frame on the ground takes 75 to 168 ms in software GL (17 to 19
+  // flat), and at 7 workers a brush test passed its 30 s.
+  workers: perfRun ? 1 : Number(process.env.SFH_E2E_WORKERS || 4),
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a retried pass still passes, but chreode's reporter records it, and
   // from the third occurrence on, a signoff run that sees the same flake fails.
