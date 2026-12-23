@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { groundUnder, type GroundGrid } from '$lib/data/ground-codec';
+import { lngLatToGrid } from '$lib/data/mesh-grid';
 import { hillGrid, square } from '../test/hill-grid';
-import { standsOf, WALL_FOOT_M, type StandInput } from './stand';
+import { farGroundM } from './far';
+import { FAR_FOOT_M, standsOf, WALL_FOOT_M, type StandInput } from './stand';
 
 interface Part {
   ring: [number, number][];
@@ -54,6 +56,20 @@ describe('standsOf', () => {
     const s = standsOf(g, cellOf([podium(0), low]));
     expect(s[1]).toBeCloseTo(lowestUnder(g, low) - WALL_FOOT_M, 3);
     expect(s[3]).toBe(s[1]);
+  });
+
+  it('runs the walls over a cliff down to the ground its far tiles draw', () => {
+    const cliff = hillGrid((e) => (e < 0 ? 0 : 80));
+    const top = house(10);
+    const cell = cellOf([top]);
+    const lowestDrawnM = Math.min(...top.ring.map((p) => farGroundM(cliff, ...lngLatToGrid(...p))));
+    expect(lowestDrawnM).toBeLessThan(80 - WALL_FOOT_M);
+    const [baseM, footM] = standsOf(cliff, cell);
+    expect(baseM).toBe(80);
+    expect(footM).toBeCloseTo(lowestDrawnM - FAR_FOOT_M, 3);
+    // a part with its ground stored too
+    const stored = standsOf(cliff, { ...cell, partGroundM: Float32Array.of(80, 80) });
+    expect([...stored]).toEqual([baseM, footM]);
   });
 
   it('joins parts up to 0.3 m apart, and through a part between them', () => {

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { groundAt } from '$lib/data/ground-codec';
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
+import { lngLatToGrid } from '$lib/data/mesh-grid';
+import { farGroundM } from '../ground/far';
+import { FAR_FOOT_M } from '../ground/stand';
 import { hillGrid, offset } from '../test/hill-grid';
-import { GROUND_BITS_LOW_M, groundInTile, readGroundBits, writeGroundBits } from './ground-bits';
+import {
+  GROUND_BITS_LOW_M,
+  groundInTile,
+  readGroundBits,
+  standVertices,
+  writeGroundBits
+} from './ground-bits';
 import { lngLatToTile } from './test/fixture-tiles';
 import { STRIDE } from './types';
 
@@ -57,5 +66,39 @@ describe('groundInTile', () => {
         worst = Math.max(worst, Math.abs(groundInTile(g, t, extent, x, y) - groundAt(g, lng, lat)));
       }
     expect(worst).toBeLessThan(1e-4);
+  });
+});
+
+describe('standVertices', () => {
+  const tile = lngLatToTile(offset(0, 0), 15);
+  const extent = 8192;
+  /** Two vertices at one place, a foot and 9 m up. */
+  const wallAt = (eastM: number) => {
+    const [lng, lat] = offset(eastM, 0);
+    const [gx, gy] = lngLatToGrid(lng, lat);
+    const dv = twoVertices();
+    for (const [v, up] of [0, 90].entries()) {
+      dv.setInt16(v * STRIDE, Math.round(gx - tile.x * extent), true);
+      dv.setInt16(v * STRIDE + 2, Math.round(gy - tile.y * extent), true);
+      dv.setUint16(v * STRIDE + 4, up, true);
+    }
+    return { dv, drawnM: (g: GroundGrid) => farGroundM(g, gx, gy) };
+  };
+
+  it('ends a wall 10 m under its lowest ground', () => {
+    const grid = hillGrid((e) => 100 + e / 4);
+    const { dv } = wallAt(20);
+    standVertices(dv, 0, 2, { groundM: 105, groundMinM: 103 }, { grid, tile, extent });
+    expect(readGroundBits(dv, 0).standM).toBe(93);
+    expect(readGroundBits(dv, STRIDE).standM).toBe(105);
+  });
+
+  it('ends a wall over a cliff under the ground its far tiles draw', () => {
+    const grid = hillGrid((e) => (e < 0 ? 0 : 80));
+    const { dv, drawnM } = wallAt(10);
+    standVertices(dv, 0, 2, { groundM: 80, groundMinM: 80 }, { grid, tile, extent });
+    expect(drawnM(grid)).toBeLessThan(70);
+    expect(Math.abs(readGroundBits(dv, 0).standM - (drawnM(grid) - FAR_FOOT_M))).toBeLessThan(0.1);
+    expect(readGroundBits(dv, STRIDE).standM).toBe(80);
   });
 });

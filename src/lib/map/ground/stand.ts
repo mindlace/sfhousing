@@ -1,6 +1,6 @@
 // What level a building stands at, and how far down its walls run. Worker-safe.
 import { groundUnder, type GroundGrid } from '$lib/data/ground-codec';
-import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
+import { EARTH_CIRCUMFERENCE_M, lngLatToGrid } from '$lib/data/mesh-grid';
 import {
   boxesIntersect,
   pathBox,
@@ -13,9 +13,12 @@ import { pointInRings } from '$lib/sim/world/runner/lot-at';
 import type { ModelMesh, ModelPlacement } from '../mesh/lot-control';
 import { FOOTPRINT_M } from '../pack-timed';
 import type { PackedCell, TimedPackedCell } from '../types';
+import { farGroundM } from './far';
 
 /** Walls run this far below the lowest ground under the building. */
 export const WALL_FOOT_M = 10;
+/** ... and this far under the ground drawn far off, where that is lower (far.ts): over a cliff. */
+export const FAR_FOOT_M = 5;
 /** Parts whose rings come this near are one building. */
 const TOUCH_M = 0.3;
 /** A model's vertices this near its bottom are its foot. */
@@ -23,8 +26,16 @@ const MODEL_FOOT_M = 0.05;
 
 export interface Stand {
   baseM: number;
-  /** The lowest ground less WALL_FOOT_M. */
+  /** Where its walls end (`footUnder`). */
   footM: number;
+}
+
+/** Where walls round these places end, over ground no lower than `lowestM`. */
+function footUnder(g: GroundGrid, ring: readonly [number, number][], lowestM: number): number {
+  let footM = lowestM - WALL_FOOT_M;
+  for (const [lng, lat] of ring)
+    footM = Math.min(footM, farGroundM(g, ...lngLatToGrid(lng, lat)) - FAR_FOOT_M);
+  return footM;
 }
 
 export type StandInput = Pick<
@@ -103,15 +114,15 @@ export function standsOf(g: GroundGrid, c: StandInput): Float32Array {
   const groups = new Map<string, Solid[]>();
   for (let k = 0; k < c.partCount; k++) {
     const flat = !(c.partTopM[k] > FOOTPRINT_M);
-    const storedM = c.partGroundM?.[2 * k] ?? NaN;
-    const storedLowM = c.partGroundM?.[2 * k + 1] ?? NaN;
-    if (Number.isFinite(storedM) && Number.isFinite(storedLowM)) {
-      out.set([storedM, flat ? NaN : storedLowM - WALL_FOOT_M], 2 * k);
-      continue;
-    }
     const ring: [number, number][] = [];
     for (let v = c.startIndices[k]; v < c.startIndices[k + 1]; v++)
       ring.push([c.positions[2 * v], c.positions[2 * v + 1]]);
+    const storedM = c.partGroundM?.[2 * k] ?? NaN;
+    const storedLowM = c.partGroundM?.[2 * k + 1] ?? NaN;
+    if (Number.isFinite(storedM) && Number.isFinite(storedLowM)) {
+      out.set([storedM, flat ? NaN : footUnder(g, ring, storedLowM)], 2 * k);
+      continue;
+    }
     if (flat) {
       out.set([groundUnder(g, [ring]).medianM, NaN], 2 * k);
       continue;
@@ -128,7 +139,7 @@ export function standsOf(g: GroundGrid, c: StandInput): Float32Array {
       const under = building.map((part) => groundUnder(g, [part.ring]));
       const areas = building.map(areaOf);
       const { medianM } = under[areas.indexOf(Math.max(...areas))];
-      const footM = Math.min(...under.map((u) => u.minM)) - WALL_FOOT_M;
+      const footM = Math.min(...building.map((part, i) => footUnder(g, part.ring, under[i].minM)));
       for (const { k } of building) out.set([medianM, footM], 2 * k);
     }
   return out;
@@ -184,10 +195,10 @@ export function standOfModel(
     [west, north],
     [east, north],
     [east, south]
-  ].map(([x, y]) => [
+  ].map(([x, y]): [number, number] => [
     anchor[0] + (x * cos + y * sin) * degreesLng,
     anchor[1] + (y * cos - x * sin) * degreesLat
   ]);
   const { medianM, minM } = groundUnder(g, [ring]);
-  return { baseM: medianM, footM: minM - WALL_FOOT_M };
+  return { baseM: medianM, footM: footUnder(g, ring, minM) };
 }

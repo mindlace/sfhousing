@@ -1,7 +1,9 @@
 // Bytes 8 to 10 of a tile vertex: the level it is drawn from when its lot stands, and the ground at
 // its own place, which it is drawn on when the lot is cleared. All zero with no ground.
 import { groundUnder, type GroundGrid } from '$lib/data/ground-codec';
-import { WALL_FOOT_M } from '../ground/stand';
+import { GRID_SIZE } from '$lib/data/mesh-grid';
+import { farGroundM } from '../ground/far';
+import { FAR_FOOT_M, WALL_FOOT_M } from '../ground/stand';
 import { STRIDE, type TileRef } from './types';
 
 /** 12 bits each, decimetres above this. */
@@ -106,8 +108,9 @@ export function buildingGround(
 
 /**
  * Writes the ground bits of one building's vertices, `first` to before `end`. A vertex at z 0 is
- * its foot, unless `roofCorners` (1 by vertex) has it: a roof that runs down to 0 meets the ground
- * there, or stops at the base where the ground is higher.
+ * its foot: WALL_FOOT_M under the building's lowest ground, and under the ground drawn far off.
+ * Unless `roofCorners` (1 by vertex) has it: a roof that runs down to 0 meets the ground there, or
+ * stops at the base where the ground is higher.
  */
 export function standVertices(
   dv: DataView,
@@ -117,18 +120,20 @@ export function standVertices(
   { grid, tile, extent }: TileGround,
   roofCorners: Uint8Array | null = null
 ): void {
+  const units = GRID_SIZE / 2 ** tile.z;
   for (let v = first; v < end; v++) {
     const at = v * STRIDE;
-    const hereM = groundInTile(
-      grid,
-      tile,
-      extent,
-      dv.getInt16(at, true),
-      dv.getInt16(at + 2, true)
-    );
+    const x = dv.getInt16(at, true);
+    const y = dv.getInt16(at + 2, true);
+    const hereM = groundInTile(grid, tile, extent, x, y);
     let standM = groundM;
-    if (dv.getUint16(at + 4, true) === 0)
-      standM = roofCorners?.[v] ? Math.min(groundM, hereM) : groundMinM - WALL_FOOT_M;
+    if (dv.getUint16(at + 4, true) === 0) {
+      const gx = (tile.x + x / extent) * units;
+      const gy = (tile.y + y / extent) * units;
+      standM = roofCorners?.[v]
+        ? Math.min(groundM, hereM)
+        : Math.min(groundMinM - WALL_FOOT_M, farGroundM(grid, gx, gy) - FAR_FOOT_M);
+    }
     writeGroundBits(dv, at, standM, hereM);
   }
 }
