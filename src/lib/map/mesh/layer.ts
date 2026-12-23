@@ -14,6 +14,7 @@ import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
+import { holdFarGround } from '../ground/far';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import type { PixelGround } from '../ground/pixel';
 import { meshExtent } from '../ground/stand';
@@ -1237,7 +1238,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#opts.runtime.simBuildings.onWorker(m);
       return;
     }
-    if (m.type === 'ground') return this.#ground.arrive(m.grid);
+    if (m.type === 'ground') {
+      holdFarGround(m.grid, m.far);
+      return this.#ground.arrive(m.grid);
+    }
     if (m.type === 'groundFailed') return this.#ground.fail(m.message);
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.

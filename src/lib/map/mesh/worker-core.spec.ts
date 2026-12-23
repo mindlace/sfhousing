@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
+import { farGround, type FarGround } from '../ground/far';
 import { hillGrid } from '../test/hill-grid';
 import { LOT_LOOK } from '../types';
 import { createWorkerCore, type TileSource } from './worker-core';
@@ -390,11 +391,12 @@ describe('worker core: the ground', () => {
     await handle({ type: 'tile', ...REF_13 });
     expect(types()).toEqual(['ground', 'tile', 'tile', 'tile']);
     expect(asked).toEqual(['ground-url']);
-    const [m, transfer] = posts[0] as [{ grid: GroundGrid }, Transferable[]];
+    const [m, transfer] = posts[0] as [{ grid: GroundGrid; far: FarGround }, Transferable[]];
     expect(m.grid).toEqual(grid);
-    expect(transfer).toEqual([m.grid.dm.buffer]);
-    // a copy: taking it from the worker leaves the worker's own grid whole
-    structuredClone(m.grid.dm.buffer, { transfer });
+    expect(m.far).toEqual(farGround(grid));
+    expect(transfer).toEqual([m.grid.dm.buffer, m.far.metres.buffer]);
+    // copies: taking them from the worker leaves the worker's own whole
+    structuredClone(m, { transfer });
     await handle({ type: 'tile', ...REF });
     for (const i of [1, 2, 3, 4])
       for (const v of partsOf(i).flatMap(groundVertices))

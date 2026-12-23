@@ -6,6 +6,7 @@ import { groundAt } from '$lib/data/ground-codec';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { nearerShare } from '../ground/depth';
+import { farGround } from '../ground/far';
 import { CENTER } from '../camera';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import { standOfModel } from '../ground/stand';
@@ -561,6 +562,36 @@ describe('MeshLotsLayer on the GPU', () => {
     expect([...(await askedWith(FIXTURE_MESH_TILES))].sort()).toEqual(
       ['15/5240/12666', '15/5240/12667', '15/5241/12666'].sort()
     );
+  });
+
+  it("keeps the worker's far ground with the grid: the page makes none", async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const grid = hillGrid(() => 90);
+    const far = farGround(hillGrid(() => 40));
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'init') return;
+        const data: FromWorker = { type: 'ground', grid, far };
+        queueMicrotask(() => worker.onmessage?.({ data } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const ground = createMapGround(GROUND_FILES);
+    m.map.addLayer(
+      new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        fog: false,
+        ground,
+        groundUrl: '/ground.bin',
+        createWorker: () => worker as unknown as Worker
+      })
+    );
+    await expect.poll(() => ground.state).toBe('ready');
+    expect(farGround(ground.grid!)).toBe(far);
   });
 
   it('counts mesh tiles and fallbacks in stats', async () => {

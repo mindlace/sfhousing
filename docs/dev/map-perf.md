@@ -502,7 +502,7 @@ Five places (Russian Hill, Nob Hill, Twin Peaks, Bernal, downtown) at zooms 12.2
 
 The lists are written to `ground-check.json` in the test's output folder. About 27 minutes in all; the three lists take about 11.
 
-On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). Without that, 39 lots on cliffs showed gaps of up to 7.6 m at zooms 12.2 to 14.
+On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest: level 10 where the view runs along the city from its edge or is steeply tilted. A foot made for level 11 alone left 4,826 pieces on 2,998 lots over level 10, by up to 18.2 m. Held to every foot of the city (3,853,092 on 370,559 pieces) offline, the least a wall stands in the ground is 3.4 m at level 10, 3.8 at 11, 4.1 at 12, 6.3 at 13, 6.5 at 14 and 7.0 at 15, over every mesh a level can be drawn with and with or without its neighbours at a tile's edge.
 
 ## Run slider switch (removed)
 

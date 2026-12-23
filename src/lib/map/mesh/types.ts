@@ -1,5 +1,6 @@
 import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
 import type { GroundGrid } from '$lib/data/ground-codec';
+import type { FarGround } from '../ground/far';
 import type { ParcelId } from '$lib/data/parcel';
 import type { CellFrame } from './sim-frame';
 
@@ -89,8 +90,8 @@ export type FromWorker =
       decodeMs: number;
     } & TileRef)
   | ({ type: 'error'; message: string } & TileRef)
-  /** The page's copy of the ground, before any tile that stands on it. */
-  | { type: 'ground'; grid: GroundGrid }
+  /** The page's copy of the ground and of the far ground made of it, before any tile that stands on it. */
+  | { type: 'ground'; grid: GroundGrid; far: FarGround }
   /** The ground did not load: the tiles that follow have none. */
   | { type: 'groundFailed'; message: string }
   | { type: 'simCell'; mesh: SimCellMesh }

@@ -1,6 +1,7 @@
 import { inflateRawBody } from '../../data/column-file';
 import { decodeGround, type GroundGrid } from '../../data/ground-codec';
 import { MESH_TILE_MIN_Z } from '../../data/mesh-tile';
+import { farGround } from '../ground/far';
 import { meshTile } from './build';
 import { tileMeshFromMeshTile } from './mesh-tile';
 import { meshLooks, meshSimCell } from './sim-build';
@@ -54,12 +55,17 @@ export function createWorkerCore(
     meshSource = meshUrl === null ? null : open(meshUrl);
   }
 
-  /** Fetches the ground and posts the page its own copy. */
+  /** Fetches the ground, makes the far one, and posts the page its own copy of both. */
   async function loadGround(groundUrl: string): Promise<GroundGrid | null> {
     try {
       const grid = await fetchGround(groundUrl);
+      const far = farGround(grid);
       const dm = grid.dm.slice();
-      post({ type: 'ground', grid: { ...grid, dm } }, [dm.buffer]);
+      const metres = far.metres.slice();
+      post({ type: 'ground', grid: { ...grid, dm }, far: { ...far, metres } }, [
+        dm.buffer,
+        metres.buffer
+      ]);
       return grid;
     } catch (e) {
       // a bad deflate stream may throw with no message
