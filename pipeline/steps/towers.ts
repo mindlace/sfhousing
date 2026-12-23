@@ -43,7 +43,10 @@ import {
   type CityBuilding
 } from './towers-building.js';
 
-export interface TowersCommandOpts extends Omit<SolidsCommandOpts, 'assemble' | 'now'> {
+export interface TowersCommandOpts extends Omit<
+  SolidsCommandOpts,
+  'assemble' | 'cutter' | 'now' | 'shapesDir'
+> {
   /** The words after `towers`. */
   args: string[];
   /** Holds the city's tables and a folder a building; `--work` names another folder. */

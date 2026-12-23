@@ -58,6 +58,7 @@ import type { FitRow } from '../lib/solids/fitted.js';
 import { fitsOf, lotsOf, renderRows } from '../lib/solids/read.js';
 import { runSql } from '../lib/sql.js';
 import { modelTowers, towerProblems, withTowers, type Towers } from '../lib/towers/draw.js';
+import { surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { loadNormalised, normaliseAll } from '../sources/normalise.js';
@@ -473,7 +474,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       return 1;
     }
 
-    const inputs = solidsInputsOf(lock, await solidsCodeHash(o.repoRoot));
+    const inputs = solidsInputsOf(lock, surveyLock(o), await solidsCodeHash(o.repoRoot));
     const art = join(work, 'artifact');
     mkdirSync(art, { recursive: true });
     const local = {

@@ -122,7 +122,7 @@ export async function staleWarnings(
   const lidarLock = readLidarLock(rasterLockPath);
   return [
     ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
-    ...solidsStaleWarnings(lock, await solidsCodeHash(repoRoot)),
+    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
     }),

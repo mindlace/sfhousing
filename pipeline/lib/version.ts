@@ -252,11 +252,11 @@ export async function boxesCodeHash(repoRoot: string): Promise<string> {
 }
 
 /**
- * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS,
- * uncommitted changes included. Recorded in the building-solids artifact.
+ * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS less the
+ * towers' README, uncommitted changes included. Recorded in the building-solids artifact.
  */
 export async function solidsCodeHash(repoRoot: string): Promise<string> {
-  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
+  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, ['pipeline/towers/README.md']));
 }
 
 /**

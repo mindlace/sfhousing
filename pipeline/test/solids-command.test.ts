@@ -342,7 +342,11 @@ describe('solids command on a copy of the mini fixture', () => {
     git('init', '-q');
     git('commit', '-q', '--allow-empty', '-m', 'empty');
     // an index hit for exactly this lock: its inputs file in raw and its record
-    const inputs = solidsInputsOf(readLock(d.lockPath), await solidsCodeHash(d.dir));
+    const inputs = solidsInputsOf(
+      readLock(d.lockPath),
+      readLock(join(MINI, 'lidar.lock.json')),
+      await solidsCodeHash(d.dir)
+    );
     const text = canonicalJson(inputs) + '\n';
     const key = boxesKey(inputs);
     mkdirSync(join(d.rawDir, 'building-solids'), { recursive: true });
@@ -470,6 +474,26 @@ describe('solids command on a copy of the mini fixture', () => {
     ).toBe(0);
     expect(seen).toContainEqual(expect.stringMatching(/^solids: reused [0-9a-f]{64}$/));
     expect(shas(d)).toEqual(first);
+  });
+
+  it('runs in full when the survey has moved, though nothing else has', async () => {
+    const d = miniCopy();
+    const lidarLockPath = join(d.dir, 'lidar.lock.json');
+    cpSync(join(MINI, 'lidar.lock.json'), lidarLockPath);
+    const ran: string[] = [];
+    const reuse = () =>
+      solidsReusing(
+        { ...d, indexDir: join(d.dir, 'index'), fixture: true, lidarLockPath, out: () => {}, err },
+        (o) => {
+          ran.push(o.lidarLockPath!);
+          return solidsCommand(o);
+        }
+      );
+    expect([await reuse(), await reuse(), ran.length]).toEqual([0, 0, 1]);
+    const lidar = readLock(lidarLockPath);
+    lidar.sources.find((s) => s.id === 'usgs-lidar-sf')!.files[0].sha256 = 'f'.repeat(64);
+    writeLock(lidarLockPath, lidar);
+    expect([await reuse(), ran.length]).toEqual([0, 2]);
   });
 });
 

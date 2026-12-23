@@ -3,13 +3,13 @@
 // artifact nor a shape file is read, so a tower the last run drew by hand changes nothing here.
 import type { Duck } from '../duck.js';
 import { entryHash } from '../lidar/artifact.js';
-import { readLock } from '../lock.js';
+import { readLock, type Lock } from '../lock.js';
 import { roofFitsFileOf } from '../roofs/artifact.js';
 import { assemblePiecesCounting, type ArtifactPiece } from '../solids/assemble.js';
 import { createCutter, createFrontsUnion } from '../solids/cut.js';
 import type { FitRow } from '../solids/fitted.js';
 import { fitsOf, lotsOf, renderRows } from '../solids/read.js';
-import { LIDAR_ID, LIDAR_LOCK, readRasterLock } from '../../sources/lidar.js';
+import { LIDAR_ID, LIDAR_LOCK, readLidarLock } from '../../sources/lidar.js';
 import { pointsHash, todayHash } from './scores.js';
 import type { Point2, ShapeFile } from './shape.js';
 
@@ -24,6 +24,13 @@ export interface RawFiles {
   /** The lock that names the survey (default the live one; the mini's with `byName`). */
   lidarLockPath?: string;
 }
+
+const surveyLockPath = (o: Pick<RawFiles, 'byName' | 'lidarLockPath'>): string =>
+  o.lidarLockPath ?? LIDAR_LOCK[o.byName ? 'fixture' : 'live'];
+
+/** The survey's lock, or null when there is none. */
+export const surveyLock = (o: Pick<RawFiles, 'byName' | 'lidarLockPath'>): Lock | null =>
+  readLidarLock(surveyLockPath(o));
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 
@@ -143,9 +150,8 @@ export function scoreHashes(
   site: TowerSite,
   today: readonly ArtifactPiece[]
 ): { today: string; points: string } {
-  const lock = o.lidarLockPath ?? LIDAR_LOCK[o.byName ? 'fixture' : 'live'];
-  const survey = readRasterLock(lock)?.sources.find((s) => s.id === LIDAR_ID);
-  if (!survey) throw new Error(`${lock} has no ${LIDAR_ID}`);
+  const survey = surveyLock(o)?.sources.find((s) => s.id === LIDAR_ID);
+  if (!survey) throw new Error(`${surveyLockPath(o)} has no ${LIDAR_ID}`);
   return {
     today: todayHash(today),
     points: pointsHash({ lidar: entryHash(survey), ...site })

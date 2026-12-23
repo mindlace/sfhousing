@@ -13,6 +13,7 @@ import {
   codeTreeHash,
   computeDatasetVersion,
   groundCodeHash,
+  solidsCodeHash,
   treeDatasetVersion
 } from '../lib/version';
 import { runtimeModules } from './helpers/import-walk';
@@ -227,6 +228,24 @@ describe('solidsCodeHash', () => {
     const reached = runtimeModules(root, entries, covered);
     const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
     expect(outside).toEqual([]);
+  });
+
+  it("covers the towers' shapes but not their README, which stays in the dataset version", async () => {
+    const { dir, git } = tempRepo();
+    mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
+    const readme = join(dir, 'pipeline/towers/README.md');
+    writeFileSync(readme, 'one\n');
+    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{}\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'towers');
+    const [solids, tree] = [await solidsCodeHash(dir), await codeTreeHash(dir)];
+    writeFileSync(readme, 'two\n');
+    expect(await solidsCodeHash(dir)).toBe(solids);
+    expect(await codeTreeHash(dir)).not.toBe(tree);
+    git('commit', '-qam', 'readme');
+    expect(await solidsCodeHash(dir)).toBe(solids);
+    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{"a":1}\n');
+    expect(await solidsCodeHash(dir)).not.toBe(solids);
   });
 
   it('records the grid, not the codec, as solids code', () => {

@@ -21,13 +21,19 @@ export const SOLIDS_GATED = [
   'protomaps-basemap',
   'building-roof-fits'
 ] as const;
-/** Every recorded source (the SQL through 50_clip.sql reads them, plus the boxes); the rest only warn. */
+/** Held in the LiDAR lock: the towers' scores were measured on it, and no solid reads it. */
+const LIDAR_SOURCE = 'usgs-lidar-sf';
+/**
+ * Every recorded source (the SQL through 50_clip.sql reads them, plus the boxes, plus the survey);
+ * the rest only warn.
+ */
 export const SOLIDS_RECORDED = [
   ...SOLIDS_GATED,
   'overture-building-parts',
   'datasf-footprints',
   'datasf-landuse-2023',
-  'datasf-neighborhoods'
+  'datasf-neighborhoods',
+  LIDAR_SOURCE
 ] as const;
 export const SOLIDS_LICENSE = 'ODbL-1.0';
 export const SOLIDS_LABEL = 'Building solids (from the building boxes)';
@@ -54,9 +60,13 @@ export function solidsConfigHash(): string {
 const entryOf = (lock: Lock, id: string): LockEntry | undefined =>
   lock.sources.find((s) => s.id === id);
 
-export function solidsInputsOf(lock: Lock, code: string): SolidsInputs {
+/** The inputs of a run on `lock`, the survey's hash from `lidarLock`. */
+export function solidsInputsOf(lock: Lock, lidarLock: Lock | null, code: string): SolidsInputs {
   const sources: Record<string, string> = {};
-  for (const id of SOLIDS_RECORDED) sources[id] = entryHash(entryOf(lock, id));
+  for (const id of SOLIDS_RECORDED) {
+    const from = id === LIDAR_SOURCE ? lidarLock : lock;
+    sources[id] = from ? entryHash(entryOf(from, id)) : '';
+  }
   return { schema: 1, code, config: solidsConfigHash(), sources };
 }
 
@@ -86,10 +96,15 @@ export function parseSolidsUpstreamVersion(s: string): {
     if (!m) throw new Error(`${SOLIDS_ID} upstreamVersion has a bad field '${f}'`);
     kv.set(m[1], m[2]);
   }
+  // an artifact locked before the survey was recorded reads as made without one, which warns
   for (const k of ['code', 'config', ...SOLIDS_RECORDED])
-    if (!kv.has(k)) throw new Error(`${SOLIDS_ID} upstreamVersion lacks '${k}'`);
+    if (!kv.has(k) && k !== LIDAR_SOURCE)
+      throw new Error(`${SOLIDS_ID} upstreamVersion lacks '${k}'`);
   const sources: Record<string, string> = {};
-  for (const id of SOLIDS_RECORDED) if (kv.get(id) !== '-') sources[id] = kv.get(id)!;
+  for (const id of SOLIDS_RECORDED) {
+    const hash = kv.get(id) ?? '-';
+    if (hash !== '-') sources[id] = hash;
+  }
   return { code: kv.get('code')!, config: kv.get('config')!, sources };
 }
 
@@ -127,7 +142,7 @@ export function solidsLockProblem(lock: Lock): string | null {
  * pipeline -- solids to refresh`. [] without a building-solids entry; a malformed entry is
  * solidsLockProblem's to report.
  */
-export function solidsStaleWarnings(lock: Lock, code: string): string[] {
+export function solidsStaleWarnings(lock: Lock, lidarLock: Lock | null, code: string): string[] {
   const entry = entryOf(lock, SOLIDS_ID);
   if (!entry) return [];
   let rec: ReturnType<typeof parseSolidsUpstreamVersion>;
@@ -136,7 +151,7 @@ export function solidsStaleWarnings(lock: Lock, code: string): string[] {
   } catch {
     return [];
   }
-  const now = solidsInputsOf(lock, code);
+  const now = solidsInputsOf(lock, lidarLock, code);
   const out: string[] = [];
   const tail = `: ${HINT} to refresh`;
   for (const id of SOLIDS_RECORDED) {
@@ -144,7 +159,8 @@ export function solidsStaleWarnings(lock: Lock, code: string): string[] {
     const is = prefix(now.sources[id]);
     if (recorded(rec, id) !== is)
       out.push(
-        `${SOLIDS_ID} were derived from ${id} ${recorded(rec, id)}, the lock has ${is}${tail}`
+        `${SOLIDS_ID} were derived from ${id} ${recorded(rec, id)}, ` +
+          `the ${id === LIDAR_SOURCE ? 'LiDAR lock' : 'lock'} has ${is}${tail}`
       );
   }
   if (rec.code !== prefix(now.code))
@@ -153,7 +169,7 @@ export function solidsStaleWarnings(lock: Lock, code: string): string[] {
     );
   if (rec.config !== prefix(now.config))
     out.push(
-      `${SOLIDS_ID} were derived from SOLIDS config ${rec.config}, this tree has ${prefix(now.config)}${tail}`
+      `${SOLIDS_ID} were derived from SOLIDS and TOWERS config ${rec.config}, this tree has ${prefix(now.config)}${tail}`
     );
   return out;
 }

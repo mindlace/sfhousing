@@ -131,7 +131,7 @@ A wall or band keeps the direction it was drawn with, and so its light, whatever
 
 `npm run pipeline -- solids` draws every file here ([docs/dev/lot-solids.md](../../docs/dev/lot-solids.md), Hand-made towers). It stops, naming each file at fault, when a building or a replaced one is not in the data, the lots differ from the data's, or the scores are old. The scores' `today` is the shape without the model, before and after the tower is on the map. Then `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` says what became of each: look on the map at every overlap it marks `look`.
 
-This folder, README included, is in the solids code hash: after any change here `build` warns until `solids` has run again. Commit first, then run it.
+The shape files are in the solids code hash: after a change to one `build` warns until `solids` has run again. Commit first, then run it. This README is not in it.
 
 ## Style
 

@@ -1,14 +1,23 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
+import {
+  SOLIDS_FILES,
+  solidsInputsOf,
+  solidsUpstreamVersion
+} from '../pipeline/lib/solids/artifact';
 import type { ShapeFile, VersionScore } from '../pipeline/lib/towers/shape';
 import { formatTowerReport, main, towerReport } from './tower-report';
 
 const dir = mkdtempSync(join(tmpdir(), 'tower-report-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 interface Building {
   bid: string;
@@ -168,5 +177,32 @@ describe('main', () => {
     writeFileSync(lock, JSON.stringify({ sources: [] }));
     expect(await main([lock])).toBe(2);
     expect(err).toHaveBeenLastCalledWith(expect.stringContaining('npm run pipeline -- solids'));
+  });
+
+  it("says when the artifact is older than this tree's shapes", async () => {
+    vi.stubEnv('SFH_CACHE_DIR', join(dir, 'cache'));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const out = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { raw } = sharedCache();
+    mkdirSync(raw, { recursive: true });
+    const sha256 = 'a'.repeat(64);
+    copyFileSync(await buildingsParquet([]), join(raw, sha256));
+    const file = (name: string) => ({ name, sha256, bytes: 1, url: 'u', archiveKey: 'k' });
+    const lock = join(dir, 'stale.lock.json');
+    const inputs = solidsInputsOf({ sources: [] }, null, 'e'.repeat(64));
+    const entry = {
+      id: 'building-solids',
+      files: Object.values(SOLIDS_FILES).map(file),
+      retrievedAt: '2026-12-22T00:00:00.000Z',
+      upstreamVersion: solidsUpstreamVersion(inputs),
+      rowCount: 0,
+      license: 'x'
+    };
+    writeFileSync(lock, JSON.stringify({ sources: [entry] }));
+    expect(await main([lock, '--json'])).toBe(0);
+    expect(err).toHaveBeenCalledWith(
+      expect.stringMatching(/derived from solids code eeeeeeeeeeee, this tree has \w{12}/)
+    );
+    expect(JSON.parse(out.mock.calls[0][0] as string)).not.toEqual([]);
   });
 });

@@ -2,14 +2,20 @@
 // line each with its lots, name, today's, the plain and the detailed errors and triangles (from
 // its shape file), and what the locked building-solids draw of it far and near and why, how far it
 // passes its footprint and the neighbours it stands in (buildings.parquet). An overlap over
-// `TOWERS.overlapLookM2` is marked `look`. A report, never a gate; exit 2 when it cannot run.
+// `TOWERS.overlapLookM2` is marked `look`. A solids artifact older than this tree's
+// shapes, code or sources is said on stderr. A report, never a gate; exit 2 when it cannot run.
 // (docs/dev/lot-solids.md, pipeline/towers/README.md)
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
 import { readLock } from '../pipeline/lib/lock';
-import { solidsFilesOf, solidsLockProblem } from '../pipeline/lib/solids/artifact';
+import {
+  solidsFilesOf,
+  solidsLockProblem,
+  solidsStaleWarnings
+} from '../pipeline/lib/solids/artifact';
 import { drawnVersions } from '../pipeline/lib/towers/scores';
 import {
   readShapeFiles,
@@ -18,7 +24,9 @@ import {
   type ShapeFile,
   type VersionScore
 } from '../pipeline/lib/towers/shape';
+import { solidsCodeHash } from '../pipeline/lib/version';
 import { TOWERS } from '../pipeline/solids-config';
+import { LIDAR_LOCK, readLidarLock } from '../pipeline/sources/lidar';
 
 type Near = 'today' | 'plain' | 'detailed';
 
@@ -134,6 +142,10 @@ export async function main(argv: string[]): Promise<number> {
     console.error(`no building-solids for ${lockPath}: run npm run pipeline -- solids`);
     return 2;
   }
+  // an edited file beside what the older one drew: say so
+  const code = await solidsCodeHash(resolve(import.meta.dirname, '..'));
+  for (const line of solidsStaleWarnings(lock, readLidarLock(LIDAR_LOCK.live), code))
+    console.error(line);
   const rows = await towerReport({
     files: readShapeFiles(TOWERS_DIR),
     buildings: solids.buildings
