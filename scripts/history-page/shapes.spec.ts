@@ -225,11 +225,15 @@ describe('shapes', () => {
       const stands = (foot: boolean) => [
         ...new Set(vertices.filter((v) => (v.z === 0) === foot).map((v) => v.standM))
       ];
-      expect([stands(false).length, stands(true).length]).toEqual([1, 1]);
-      return [stands(false)[0], stands(true)[0]];
+      expect(stands(false)).toHaveLength(1);
+      // A tile's wall goes down vertex by vertex, in decimetres; a copy's is as deep as its deepest.
+      return [stands(false)[0], Math.min(...stands(true))];
     });
     expect(drawn.map(([baseM]) => baseM)).toEqual([82.5, 85.3, 82.5]);
-    expect([...copied]).toEqual(drawn.flat().map(Math.fround));
+    drawn.forEach(([baseM, footM], k) => {
+      expect(copied[2 * k]).toBe(Math.fround(baseM));
+      expect(Math.abs(copied[2 * k + 1] - footM)).toBeLessThan(0.1);
+    });
   });
 
   it("takes the generator's shape for one delivered after it, with homes and stories", () => {
