@@ -14,6 +14,7 @@ import { openDuck } from '../pipeline/lib/duck';
 import { readLock } from '../pipeline/lib/lock';
 import { roofFitsFileOf } from '../pipeline/lib/roofs/artifact';
 import type { SfhMapDebug } from '../src/lib/map/debug';
+import type { Theme } from '../src/lib/map/types';
 import { worstFitted, type WorstFit } from './roof-fit-report';
 
 export interface ReviewView {
@@ -23,6 +24,10 @@ export interface ReviewView {
   zoom: number;
   pitch: number;
   bearing: number;
+  /** Metres the centre is held above the ground under it; none leaves it on the ground. */
+  raiseM?: number;
+  /** CSS px of padding at the top, which moves the centre half as far down the frame. */
+  paddingTop?: number;
 }
 
 const view = (
@@ -317,49 +322,123 @@ async function startServer(version: string): Promise<{ stop: () => void }> {
   }
 }
 
-async function jumpAndIdle(page: Page, f: Omit<ReviewView, 'id' | 'name'>): Promise<void> {
-  await page.evaluate(
-    (frame) =>
-      new Promise<void>((resolve, reject) => {
-        const map = (window as Win).__sfhMap!.map!;
+/** On a Mac headless Chromium draws in software unless told to use the graphics card. */
+const GPU_ARGS = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [];
+
+/** The captured frame, CSS px. */
+export const FRAME = { width: 1280, height: 800 };
+
+type Camera = Pick<ReviewView, 'center' | 'zoom' | 'pitch' | 'bearing'> & {
+  padding?: { top: number; right: number; bottom: number; left: number };
+};
+
+/**
+ * Moves there, and waits until the map is still and every building asked for is drawn. The centre
+ * stands on the ground, or at `elevation`, metres above sea level. Gives the centre's elevation.
+ */
+function moveAndIdle(page: Page, camera: Camera, elevation?: number): Promise<number> {
+  return page.evaluate(
+    ([to, heldAt]) =>
+      new Promise<number>((resolve, reject) => {
+        const hook = (window as Win).__sfhMap!;
+        const map = hook.map!;
         const t = setTimeout(() => reject(new Error('map did not go idle in 60 s')), 60_000);
-        map.once('idle', () => {
+        const idle = map.on('idle', () => {
+          if (hook.meshStats()?.pending) return map.triggerRepaint();
           clearTimeout(t);
-          resolve();
+          idle.unsubscribe();
+          resolve(map.getCenterElevation());
         });
-        map.jumpTo(frame);
+        map.setCenterClampedToGround(heldAt === undefined);
+        map.jumpTo(heldAt === undefined ? to : { ...to, elevation: heldAt });
       }),
-    f
+    [camera, elevation] as const
   );
 }
 
-/** Capture every frame of `frames` into `<out>/<tag>/`; returns the buildings.pmtiles byte size. */
-async function captureVersion(
+async function show(page: Page, v: Omit<ReviewView, 'id' | 'name'>): Promise<void> {
+  const { center, zoom, pitch, bearing, raiseM = 0, paddingTop } = v;
+  const padding =
+    paddingTop === undefined ? undefined : { top: paddingTop, right: 0, bottom: 0, left: 0 };
+  const camera = { center, zoom, pitch, bearing, ...(padding && { padding }) };
+  // The ground's height is known once the terrain there has loaded: go there, then up.
+  const groundM = await moveAndIdle(page, camera);
+  if (raiseM > 0) await moveAndIdle(page, camera, groundM + raiseM);
+}
+
+export interface CaptureOptions {
+  theme?: Theme;
+  /** The map without what is drawn over its buildings: labels, height limits and stage bars. */
+  bare?: boolean;
+}
+
+/** Takes off the labels and the stage bars; the height limits are off from the page's start. */
+function clearLabels(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    const { map, setBarMode } = (window as Win).__sfhMap!;
+    setBarMode('off');
+    for (const { id, type } of map!.getStyle().layers)
+      if (type === 'symbol') map!.setLayoutProperty(id, 'visibility', 'none');
+  });
+}
+
+/** The picture once two in a row are the same: some layers come in after the map is idle. */
+async function stillPicture(page: Page): Promise<Buffer> {
+  const canvas = page.locator('canvas.maplibregl-canvas');
+  let last = await canvas.screenshot();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(300);
+    const next = await canvas.screenshot();
+    if (next.equals(last)) return next;
+    last = next;
+  }
+  throw new Error('the picture did not settle');
+}
+
+/** Captures every frame of `frames` into `out`; returns the buildings.pmtiles byte size. */
+export async function captureVersion(
   version: string,
   out: string,
-  frames: { file: string; v: Omit<ReviewView, 'id' | 'name'> }[]
+  frames: { file: string; v: Omit<ReviewView, 'id' | 'name'> }[],
+  { theme = 'light', bare = false }: CaptureOptions = {}
 ): Promise<number> {
   const server = await startServer(version);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: GPU_ARGS });
   try {
     const ctx = await browser.newContext({
-      viewport: { width: 1280, height: 800 },
-      deviceScaleFactor: 2
+      viewport: FRAME,
+      deviceScaleFactor: 2,
+      colorScheme: theme
     });
+    if (bare)
+      await ctx.addInitScript(() =>
+        localStorage.setItem('sfhousing:view', JSON.stringify({ heightLimits: false }))
+      );
     const page = await ctx.newPage();
     await page.goto(`${BASE}/`);
     await page.waitForSelector('[data-testid=map-root][data-state=ready]', { timeout: 30_000 });
     await page.waitForFunction(() => !!(window as Win).__sfhMap?.map);
-    // The editor's side panel and the map controls sit over the map: capture the canvas alone.
+    // The page's panels sit over the map and beside it: the map takes the whole frame, alone.
     await page.addStyleTag({
       content: `body * { visibility: hidden !important; }
         [data-testid=map-root], [data-testid=map-root] * { visibility: visible !important; }
+        [data-testid=map-root] { position: fixed !important; inset: 0 !important;
+          width: auto !important; height: auto !important; }
         .maplibregl-control-container { display: none !important; }`
     });
+    await page.waitForFunction(({ width, height }) => {
+      const canvas = (window as Win).__sfhMap!.map!.getCanvas();
+      return canvas.clientWidth === width && canvas.clientHeight === height;
+    }, FRAME);
+    if (bare) {
+      // The simulation's own buildings come in after the map; every picture is to have them.
+      await page.waitForFunction(() => (window as Win).__sfhMap!.timelinePending() === 0);
+      await clearLabels(page);
+    }
     mkdirSync(out, { recursive: true });
     for (const f of frames) {
-      await jumpAndIdle(page, f.v);
-      await page.locator('canvas.maplibregl-canvas').screenshot({ path: join(out, f.file) });
+      await show(page, f.v);
+      writeFileSync(join(out, f.file), await stillPicture(page));
     }
     const head = await fetch(`${BASE}/data/${version}/buildings.pmtiles`, { method: 'HEAD' });
     const len = Number(head.headers.get('content-length'));
