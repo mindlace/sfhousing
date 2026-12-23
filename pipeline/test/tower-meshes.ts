@@ -278,7 +278,11 @@ function surfaceOf(whole: LocalFit, unit: number): Surface {
 function makeSurface(whole: LocalFit, unit: number) {
   const triangles = trianglesOf({
     positions: Float64Array.from(
-      [...whole.zDm].flatMap((z, v) => [whole.x[v] * unit, -whole.y[v] * unit, z / 10])
+      [...whole.zDm].flatMap((z, v) => [
+        whole.x[v] * unit,
+        -whole.y[v] * unit,
+        Math.max(0, z / 10) // the tiles hold nothing below the ground
+      ])
     ),
     indices: whole.indices,
     groups: new Uint32Array()
