@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { SolidBuilder } from '../../src/lib/map/landmarks/solid';
 import {
   readShapeFiles,
   TOWERS_DIR,
@@ -283,28 +282,33 @@ describe('solidMeshes', () => {
     expect(m.indices.length / 3).toBe(12);
   });
 
+  // `across` is square to the bar: level, or square to x too for a bar that stands nearly upright
   it.each([
-    ['upright', [0, 0, 5]],
-    ['hanging', [0, 0, -5]],
-    ['level', [3, 4, 0]],
-    ['nearly upright', [0.5, 0, 5]],
-    ['slanted', [-4, 2, 9]]
-  ] as [string, Point3][])('turns the sides of an %s bar as the coded models do', (_, to) => {
+    ['upright', [0, 0, 5], [0, 1, 0]],
+    ['hanging', [0, 0, -5], [0, 1, 0]],
+    ['level', [3, 4, 0], [0.8, -0.6, 0]],
+    ['nearly upright', [0.3, 0.4, 5], [0, 5 / Math.hypot(5, 0.4), -0.4 / Math.hypot(5, 0.4)]],
+    ['slanted', [-4, 2, 9], [1 / Math.sqrt(5), 2 / Math.sqrt(5), 0]]
+  ] as [string, Point3, Point3][])('turns the sides of an %s bar', (_, to, across) => {
     const from: Point3 = [1, 2, 3];
-    const end = to.map((v, axis) => v + from[axis]) as Point3;
-    const coded = new SolidBuilder();
-    coded.bar(from, end, 2);
-    const corners = (positions: Iterable<number>) => {
-      const all = [...positions].map((v) => (Math.round(v * 1e4) / 1e4 + 0).toFixed(4));
-      const points = Array.from({ length: all.length / 3 }, (_, i) =>
-        all.slice(3 * i, 3 * i + 3).join()
-      );
-      return [...new Set(points)].sort();
-    };
-    const m = meshOf({ name: 'brace', bar: { from, to: end, width: 2 } });
-    expect(corners(m.positions)).toEqual(corners(coded.build().positions));
+    const length = Math.hypot(...to);
+    const [x, y, z] = to.map((v) => v / length);
+    const [ax, ay, az] = across;
+    const up = [ay * z - az * y, az * x - ax * z, ax * y - ay * x];
+    const key = (p: number[]) => p.map((v) => (Math.round(v * 1e4) / 1e4 + 0).toFixed(4)).join();
+    const expected = [0, 1].flatMap((end) =>
+      [-1, 1].flatMap((s) =>
+        [-1, 1].map((u) => key(from.map((v, k) => v + end * to[k] + s * across[k] + u * up[k])))
+      )
+    );
+    const m = meshOf({
+      name: 'brace',
+      bar: { from, to: from.map((v, k) => v + to[k]) as Point3, width: 2 }
+    });
+    const corners = new Set(trianglesOf(m).flat().map(key));
+    expect([...corners].sort()).toEqual(expected.sort());
     expect(openEdges(m)).toBe(0);
-    expect(volume(m)).toBeCloseTo(4 * Math.hypot(...to), 6);
+    expect(volume(m)).toBeCloseTo(4 * length, 6);
   });
 });
 

@@ -1,15 +1,9 @@
-// The three landmarks' shape files against the models in code they were taken from.
-import proj4 from 'proj4';
+// The three landmarks' shape files, held to the numbers the owner accepted them at.
 import { describe, expect, it } from 'vitest';
-import { LANDMARKS } from '../../src/lib/map/landmarks/index';
-import type { ModelMesh } from '../../src/lib/map/mesh/lot-control';
 import { concatSolids } from '../lib/towers/join';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
-import { distanceToSurface, openEdges, trianglesOf, volume } from './tower-meshes';
-
-const EPSG_7131 =
-  '+proj=tmerc +lat_0=37.75 +lon_0=-122.45 +k=1.000007 +x_0=48000 +y_0=24000 +ellps=GRS80 +units=m +no_defs';
+import { openEdges, trianglesOf, volume } from './tower-meshes';
 
 const files = readShapeFiles(TOWERS_DIR);
 const BUILDINGS: Record<string, string> = {
@@ -23,55 +17,62 @@ const fileOf = (name: string): ShapeFile => {
   return file;
 };
 
-const localMesh = (m: ModelMesh): LocalMesh => ({
-  positions: Float64Array.from(m.positions),
-  indices: Uint32Array.from(m.indices),
-  groups: new Uint32Array(m.indices.length / 3)
-});
-
-/** The least and the greatest x, y and z. */
+/** The least x, y and z, then the greatest, to the centimetre. */
 function bounds({ positions }: LocalMesh): number[] {
   const out = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   positions.forEach((v, i) => {
     out[i % 3] = Math.min(out[i % 3], v);
     out[3 + (i % 3)] = Math.max(out[3 + (i % 3)], v);
   });
-  return out;
+  return out.map((v) => Math.round(v * 100) / 100 + 0);
 }
 
-/** The furthest any corner of one mesh stands from the surface of the other. */
-function furthestCorner(from: LocalMesh, to: LocalMesh): number {
-  const surface = trianglesOf(to);
-  const corners = new Map(
-    trianglesOf(from)
-      .flat()
-      .map((c) => [c.join(), c])
-  );
-  return Math.max(...[...corners.values()].map((c) => distanceToSurface(c, surface)));
-}
+const ACCEPTED = [
+  {
+    name: 'Sutro Tower',
+    lot: '2724003',
+    triangles: 1206,
+    volumeM3: 22_882.4,
+    least: [-28.13, -44.6, 0],
+    greatest: [62.5, 32.1, 297.8],
+    origin: [47750.75, 24581.105],
+    angle: 0
+  },
+  {
+    name: 'Salesforce Tower',
+    lot: '3720009',
+    triangles: 1436,
+    volumeM3: 720_400.5,
+    least: [-31.6, -31.6, 0],
+    greatest: [31.6, 31.6, 326.1],
+    origin: [52675.968, 28415.904],
+    angle: 0
+  },
+  {
+    name: 'Transamerica Pyramid',
+    lot: '0207032',
+    triangles: 944,
+    volumeM3: 228_126.8,
+    least: [-27.54, -27.54, 0],
+    greatest: [37.3, 27.54, 260.4],
+    origin: [52159.331, 29013.947],
+    angle: 9.1
+  }
+];
 
-describe.each(LANDMARKS.map((l) => [l.name, l] as const))('%s', (name, landmark) => {
-  it('matches the coded model', () => {
-    const own = concatSolids(solidMeshes(fileOf(name).plain).map((s) => s.mesh));
-    const coded = localMesh(landmark.model());
-    expect(openEdges(own)).toBe(0);
-    expect(Math.abs(volume(own) / volume(coded) - 1)).toBeLessThan(0.001);
-    const codedBounds = bounds(coded);
-    const boundsDifferences = bounds(own).map((v, i) => Math.abs(v - codedBounds[i]));
-    expect(Math.max(...boundsDifferences)).toBeLessThan(0.01);
-    expect(furthestCorner(own, coded)).toBeLessThan(0.02);
-    expect(furthestCorner(coded, own)).toBeLessThan(0.02);
-    expect(own.indices.length).toBeLessThanOrEqual(coded.indices.length);
+describe.each(ACCEPTED)('$name', ({ name, lot, triangles, volumeM3, least, greatest, ...at }) => {
+  it('is closed and has the triangles, the volume and the extent it was accepted at', () => {
+    const mesh = concatSolids(solidMeshes(fileOf(name).plain).map((s) => s.mesh));
+    expect(openEdges(mesh)).toBe(0);
+    expect(mesh.indices.length / 3).toBe(triangles);
+    expect(volume(mesh)).toBeCloseTo(volumeM3, 0);
+    expect(bounds(mesh)).toEqual([...least, ...greatest]);
   });
 
-  it('stands where the coded model does, turned as it is', () => {
+  it('stands on its lot where the LiDAR has it', () => {
     const { lots, frame } = fileOf(name);
-    const { anchor, bearingDeg = 0 } = landmark.placement;
-    const [x, y] = proj4('EPSG:4326', EPSG_7131, anchor);
-    expect(Math.hypot(frame.origin[0] - x, frame.origin[1] - y)).toBeLessThan(0.1);
-    // a bearing runs clockwise, a frame's angle anticlockwise
-    expect(frame.angle).toBeCloseTo(-bearingDeg, 9);
-    expect(lots).toEqual([landmark.parcelId]);
+    expect(lots).toEqual([lot]);
+    expect(frame).toEqual({ crs: 'EPSG:7131', ...at });
   });
 
   it('is an accepted landmark, drawn as it is and the same near and far', () => {
