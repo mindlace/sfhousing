@@ -40,6 +40,8 @@ const CENTRE: [number, number] = [-122.42, 37.77];
 const BG: Rgb = [255, 0, 255];
 /** Per-channel tolerance (0–255) for opaque pixels. */
 const TOL = 2;
+/** Off a zoom gate by enough for a float32 to tell, and by nothing to the eye. */
+const GATE_HAIR = 1e-4;
 
 type Rgb = [number, number, number];
 const tok = (theme: Theme, name: TokenName): Rgb =>
@@ -238,8 +240,14 @@ describe('LotLooksLayer on the GPU', () => {
       expect(Math.abs((box[1] + box[3]) / 2 - cy)).toBeLessThanOrEqual(1.5);
       render(200, theme);
       expect(drawnBox()).toBeNull();
-      // At the gate itself the mark goes and the outline returns.
-      await zoomTo(MARK_ZOOM);
+      // At the gate the mark goes and the outline returns. A hair to either side: the shader's
+      // zoom is a float32 logarithm, which one renderer rounds up at the gate itself and another down.
+      await zoomTo(MARK_ZOOM - GATE_HAIR);
+      render(150, theme);
+      const under = drawnBox()!;
+      expect(under[2] - under[0], 'the mark under the gate').toBeLessThanOrEqual(16);
+      expect(check('under the gate edge', at(west), BG)).toBe('under the gate edge: ok');
+      await zoomTo(MARK_ZOOM + GATE_HAIR);
       render(150, theme);
       expect(check('gate middle', at(centre), BG)).toBe('gate middle: ok');
       expect(check('gate edge', at(west), before)).toBe('gate edge: ok');
@@ -567,7 +575,11 @@ describe('LotLooksLayer on the GPU', () => {
       const seen: string[] = [];
       for (let k = 1; k < 32; k++) {
         const [x, y] = px([ring[0][0] + ((ring[3][0] - ring[0][0]) * k) / 32, south]);
-        const c = readAt(x, y);
+        // The nearest to the wire of three rows: the point's own may be the wire's antialiased
+        // side, half the slab's edge.
+        const c = [-1, 0, 1]
+          .map((d) => readAt(x, y + d))
+          .reduce((a, b) => (dist(b, wire) < dist(a, wire) ? b : a));
         if (dist(c, wire) < 0.5 * dist(wire, edge)) dash++;
         else if (dist(c, edge) < 0.5 * dist(wire, edge)) line++;
         seen.push(c.join(','));
