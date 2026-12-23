@@ -35,7 +35,8 @@
           draw per tile part).</li>
         <li>Ordinary buildings get fitted roof planes: gables, hips, sheds, cross-gables.</li>
         <li>Tall tapering buildings get sloped walls lofted between measured outlines, in place of
-          stacked slabs.</li>
+          stacked slabs.<mark id="cor-goal-towers"> Corrected: towers are modelled by hand; see
+          <a href="#sec-hand-towers-addendum">the stage 3 addendum</a>.</mark></li>
         <li>Any building whose fit fails a stated check falls back to today's prisms, with a named
           reason in an audit file.</li>
         <li>Generated housing is drawn to the same standard: the simulation's cells accept a ready
@@ -48,11 +49,15 @@
     <section id="sec-non-goals">
       <h3>Non-goals</h3>
       <ul>
-        <li>Facades, windows, textures, materials or colour per building.</li>
+        <li>Facades, windows, textures, materials or colour per building.<mark id="cor-facades">
+          Corrected: on towers, anything on a facade that changes its shape is modelled. Textures,
+          materials and colour stay out; see <a href="#sec-hand-towers-addendum">the stage 3 addendum</a>.</mark></li>
         <li>Street-level detail: bay windows, ground-floor setbacks, wall planes from the raw point
           cloud for ordinary buildings.</li>
         <li>Topography, a walking camera, or any change to the camera's limits.</li>
-        <li>Hand-sourced landmark models.</li>
+        <li>Hand-sourced landmark models.<mark id="cor-landmarks"> Corrected: Sutro Tower,
+          Salesforce Tower and the Transamerica Pyramid are hand-made models, and stage 3 moves
+          them into the tiles; see <a href="#sec-hand-towers-addendum">the stage 3 addendum</a>.</mark></li>
         <li>Rooftop equipment.</li>
         <li>The low zooms: z12 and z13 keep one box per building from
           <code>buildings.pmtiles</code>.</li>
@@ -289,6 +294,9 @@
 
     <section id="sec-loft">
       <h3>Tower loft</h3>
+      <aside data-kind="warning" id="cor-loft"><strong>Superseded</strong> Towers are modelled by
+        hand instead. A trial of this section's loft gave slopes to only 25 buildings, for a median
+        gain of 0.7 m² of plan area; see <a href="#sec-hand-towers-addendum">the stage 3 addendum</a>.</aside>
       <p>For a sliced building, outlines are measured at levels up its height and joined by sloped
         walls. Today each level becomes a slab with a ledge; here consecutive outlines become one
         continuous wall, and a ledge is drawn only where the plan really steps (a podium, a
@@ -872,6 +880,281 @@
     </section>
   </section>
 
+  <section id="sec-hand-towers-addendum">
+    <h2>Addendum: hand-made towers (stage 3)</h2>
+    <p>Added 22 December 2026, not yet approved. Where this section and the design above differ,
+      this section holds.</p>
+
+    <section id="sec-ht-intent">
+      <h3>What and why</h3>
+      <p>About 170 towers are drawn today as stacked slabs cut from LiDAR heights. They lose tapers,
+        crowns, open floors and ribs. The three landmarks already replaced by hand-made models look
+        right. This stage models the rest the same way: an agent reads the LiDAR and the photos,
+        writes the building's shape, and is scored against the LiDAR. The three landmarks and the
+        new towers all go into the mesh tiles, so no tower costs a draw call of its own.</p>
+      <figure id="fig-ht-hyatt">
+        <img src="assets/2026-12-19-realistic-lot-meshes-design/hyatt-today-detailed.png" alt="The Hyatt Regency drawn as today's stepped blocks on the left and as a hand-made model with sloped wings, balconies and a round crown on the right">
+        <figcaption>The pilot's Hyatt Regency: today, and hand-made in detail.</figcaption>
+      </figure>
+      <aside data-kind="decision"><strong>Decision (owner)</strong> Towers are modelled by hand.
+        Every facade feature that changes the shape is modelled: ribs, fins, balconies, open floors,
+        setbacks. Nothing is textured.</aside>
+      <aside data-kind="decision"><strong>Decision (owner)</strong> The landmarks go in the map
+        tiles too. The plain version of each tower is its far level of detail.</aside>
+      <aside data-kind="decision"><strong>Decision (owner)</strong> A hand-made tower competes with
+        today's shape, trusted Overture parts included. The closer to the LiDAR is drawn.</aside>
+    </section>
+
+    <section id="sec-ht-goals">
+      <h3>Goals and limits</h3>
+      <ul>
+        <li><strong>Goals.</strong> Towers recognisable from their real shape, near and far; no draw
+          call per building; a smooth picture at every zoom.</li>
+        <li><strong>Non-goals.</strong> Textures, colour and glass; buildings under the 40 m tower
+          rule; topography, which is the terrain branch's work; any change to
+          the simulation's inputs.</li>
+        <li><strong>Failures, even if it works.</strong> Fins that shimmer as the map moves. A
+          landmark that turns back into blocks at any zoom where it is a model today. A tower
+          standing through its neighbour. A model that looks invented.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-pilot">
+      <h3>What the pilot showed</h3>
+      <p>Eight towers were modelled twice, plain and detailed. Errors are the mean distance from
+        LiDAR points to the model.</p>
+      <table id="tbl-ht-pilot">
+        <caption>Wall error / roof error in metres, and triangles before cleanup</caption>
+        <thead>
+          <tr><th scope="col">Lot</th><th scope="col">Today</th><th scope="col">Plain</th><th scope="col">Detailed</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">3719450 (181 Fremont)</th><td>1.50 / 1.56, 3,136</td><td>0.34 / 0.84, 310</td><td>0.29 / 0.91, 1,540</td></tr>
+          <tr><th scope="row">0259026 (555 California)</th><td>0.78 / 1.04, 2,358</td><td>0.17 / 0.59, 1,224</td><td>0.13 / 0.38, 2,814</td></tr>
+          <tr><th scope="row">3722080 (140 New Montgomery)</th><td>0.49 / 2.10, 2,292</td><td>0.27 / 0.39, 362</td><td>0.14 / 0.23, 6,816</td></tr>
+          <tr><th scope="row">3725129</th><td>0.52 / 0.53, 4,934</td><td>0.19 / 0.38, 352</td><td>0.16 / 0.13, 6,148</td></tr>
+          <tr><th scope="row">3748033</th><td>1.92 / 3.09, 894</td><td>0.57 / 1.20, 1,012</td><td>0.38 / 0.86, 4,980</td></tr>
+          <tr><th scope="row">3736A001</th><td>0.90 / 1.13, 1,196</td><td>0.28 / 0.57, 544</td><td>0.15 / 0.40, 18,062</td></tr>
+          <tr><th scope="row">0240003</th><td>1.02 / 1.30, 488</td><td>0.20 / 0.52, 146</td><td>0.16 / 0.36, 1,356</td></tr>
+          <tr><th scope="row">0234017 (Hyatt Regency)</th><td>0.59 / 0.89, 8,954</td><td>0.21 / 0.52, 944</td><td>0.15 / 0.17, 22,594</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Plan-area error is not used to choose. It fills open floors and balconies, so it marks
+          down the models that show them.</li>
+        <li>Fine relief shimmers when it is smaller than a pixel. The fins on lot 3736A001 show
+          moiré bands from a middle distance.</li>
+        <li>About 23% of the detailed triangles are waste: joins leave extra corners on flat
+          faces.</li>
+        <li>Not tested yet: cutting by lot, rounding to the tile grid, and the real map.</li>
+      </ul>
+      <figure id="fig-ht-fins">
+        <img src="assets/2026-12-19-realistic-lot-meshes-design/fins-moire.png" alt="Lot 3736A001 today as a plain block, and hand-made with vertical fins that show curved moiré bands">
+        <figcaption>Lot 3736A001. The curved bands in the fins on the right are moiré, not part of
+          the building.</figcaption>
+      </figure>
+      <p>The pilot's shapes, tools and pictures are in
+        <code>docs/superpowers/design/2026-12-22-tower-shapes/</code>.</p>
+    </section>
+
+    <section id="sec-ht-approaches">
+      <h3>Approaches</h3>
+      <p><strong>How the shapes are made.</strong> The automatic loft gained almost nothing
+        (<a href="#sec-loft">Tower loft</a>). Hand modelling won.</p>
+      <p><strong>How the two versions reach the map.</strong></p>
+      <table id="tbl-ht-approaches">
+        <caption>Three ways to carry two levels of detail</caption>
+        <thead>
+          <tr><th scope="col">Way</th><th scope="col">For</th><th scope="col">Against</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Plain in z14 tiles, detailed in z15</th><td>No format change</td><td>z15
+            tiles take over at zoom 15, where a pixel is 1.9 m wide. Ribs and fins are smaller than
+            that, so they would shimmer until about zoom 16.5</td></tr>
+          <tr><th scope="row">A new z16 level</th><td>Detail loads only when near</td><td>A z16 tile
+            replaces its whole z15 tile, so every ordinary building is stored a third time</td></tr>
+          <tr><th scope="row">z15 tiles carry both, the layer draws one (chosen)</th><td>The switch
+            can sit at any zoom, tuned by eye; ordinary buildings are stored once</td><td>A small
+            format change; tiles with towers hold both versions in memory</td></tr>
+        </tbody>
+      </table>
+      <aside data-kind="decision"><strong>Decision (writer's call)</strong> The third way. In the
+        conversation I had suggested the first; the pixel size at zoom 15 rules it out.</aside>
+    </section>
+
+    <section id="sec-ht-shapes">
+      <h3>The shape files</h3>
+      <ul>
+        <li>One committed JSON file a building, named by its lot, holding a plain and a detailed
+          shape in the pilot's format: solids made of outlines at heights, joined together. A
+          building on several lots has one file, listing them. The files are pipeline inputs, so
+          they are in the dataset version.</li>
+        <li>Each file records its sources, its scores, and every guess (a hidden core, a recess
+          depth, a rib's width). A building is named only when the name has a source.</li>
+        <li><strong>Sources.</strong> The LiDAR, the City's aerial photos and openly licensed
+          photos. No Google Earth, Maps or Street View.</li>
+        <li>The three landmarks become shape files too. Their models are written in code with bars
+          and lofts, so the format gains what they need. Sutro keeps its lattice in both
+          versions.</li>
+        <li>The profile, photo, check and score tools move into the repository beside the
+          pipeline's LiDAR code. The eight pilot shapes are the first files, with the faults listed
+          in <a href="#sec-ht-faults">Known faults</a> fixed.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-pipeline">
+      <h3>From shape to tile</h3>
+      <figure id="fig-ht-flow">
+        <svg class="diagram" viewBox="0 0 760 170" role="img" aria-labelledby="fig-ht-flow-t">
+          <title id="fig-ht-flow-t">Shape files are joined, cleaned, cut by lot and packed as plain and detailed parts</title>
+          <g class="node missing" id="n-ht-files"><rect x="10" y="60" width="120" height="44"/><text x="70" y="82">shape files</text></g>
+          <g class="node missing" id="n-ht-join"><rect x="170" y="60" width="130" height="44"/><text x="235" y="82">join and clean</text></g>
+          <g class="node" id="n-ht-cut"><rect x="340" y="60" width="120" height="44"/><text x="400" y="82">cut by lot</text></g>
+          <g class="node result" id="n-ht-plain"><rect x="560" y="15" width="180" height="44"/><text x="650" y="37">plain: z12 to z15</text></g>
+          <g class="node result" id="n-ht-detail"><rect x="560" y="105" width="180" height="44"/><text x="650" y="127">detailed: z15 only</text></g>
+          <g class="edge" data-from="n-ht-files" data-to="n-ht-join"><path d="M130 82H168"/></g>
+          <g class="edge" data-from="n-ht-join" data-to="n-ht-cut"><path d="M300 82H338"/></g>
+          <g class="edge" data-from="n-ht-cut" data-to="n-ht-plain"><path d="M460 76L558 40"/></g>
+          <g class="edge" data-from="n-ht-cut" data-to="n-ht-detail"><path d="M460 88L558 124"/></g>
+        </svg>
+        <figcaption>The <code>solids</code> command makes the pieces; <code>build</code> packs
+          them.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>A fourth piece method, <code>modelled</code>.</strong> It enters
+          <code>solids</code> where fitted roofs do and reuses their cut, grid rounding and
+          checks. A piece keeps its lot, ground and boxes as they are, so the simulation's files
+          and <code>buildings.pmtiles</code> do not change.</li>
+        <li><strong>Clean flat faces.</strong> After joining, faces in one plane are merged and
+          triangulated again. Bar: triangles within 5% of the fewest the faces need.</li>
+        <li><strong>Which shape is drawn.</strong> A version must beat today's shape on wall error
+          and on roof error. If the detailed version fails and the plain one passes, plain is drawn
+          at every zoom. If plain fails, today's shape stays. The three landmarks skip the contest:
+          the owner has accepted them, and LiDAR barely sees a lattice.</li>
+        <li><strong>Fallback.</strong> A piece that fails a check draws today's shape, with the
+          reason in the audit file. All of a building's pieces fall back together, so no tower is
+          half modelled. A shape file whose building is no longer in the data stops the command and
+          names the file.</li>
+        <li><strong>Limits.</strong> 1,500 triangles for a plain shape and 25,000 for a detailed
+          one, after cleaning; Sutro's plain limit is its present count. The 8 MiB tile limit
+          stays.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-footprints">
+      <h3>Wrong footprints</h3>
+      <p>Four of the eight pilot towers stand outside their mapped footprint, by 1 m to 5.9 m. The
+        LiDAR shows where the walls are, so the model follows the LiDAR.</p>
+      <ul>
+        <li>The model may pass its footprint and its lots by up to 8 m where LiDAR wall points
+          support it. The file states how far. Past 8 m the check fails.</li>
+        <li>A building on several lots is cut along the lines between them. What lies outside all of
+          its lots stays with the nearest one, so no wall is cut off.</li>
+        <li>The check that a mesh covers its boxes is replaced, for this method, by one that the cut
+          pieces add up to the whole model.</li>
+        <li>Neighbours are not changed. Where a model enters a neighbour, the report gives the
+          area, and any overlap over 5 m² is looked at by eye. The tower's own old footprint is
+          simply left empty.</li>
+        <li>Lot lines, the simulation and picking by lot are unchanged.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-tiles">
+      <h3>In the tiles and on the map</h3>
+      <ul>
+        <li><strong>z15.</strong> A tile's modelled towers sit in parts of their own: one kind
+          plain, one detailed. The layer draws one kind. Tile format version 3 adds the kind to the
+          part's header. Cost: about one more draw for each visible tile that holds a tower, however
+          many towers it holds.</li>
+        <li><strong>z14.</strong> Plain only, among the other buildings.</li>
+        <li><strong>z12 and z13.</strong> Today's landmark models show at these zooms, and far tiles
+          in a tilted view use them. So the mesh archive gains z12 and z13 tiles holding only the
+          plain modelled towers. The worker draws them and leaves those lots out of the ordinary
+          buildings tile. The grid is coarser there (0.24 m and 0.49 m).</li>
+        <li><strong>The switch.</strong> By how large the tile appears, so a distant tile in a
+          tilted view stays plain. It starts at the size a tile has at zoom 16.5, with a small gap
+          between switching in and out so it does not flicker. The value is set by eye on the real
+          map.</li>
+        <li><strong>State.</strong> Tint, clearing, picking and height clipping work by lot, as for
+          any other building, and are the same in both versions.</li>
+        <li><strong>The landmark models are removed</strong> from the page's code, with
+          <code>placeLandmarks</code>. The general model path stays for other uses.</li>
+        <li><strong>Salesforce loses its smooth shading.</strong> Tiles draw flat faces, and the
+          terrain branch has taken the spare vertex bytes a normal could have used. Its curved
+          corners get enough faces to read as round. It is compared with today's model side by side
+          before the old one goes.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-low">
+      <h3>Buildings that are not towers</h3>
+      <p>Of the 190 buildings drawn as slabs, 19 are low ones with a neighbour's wall inside their
+        footprint: lot 3711013 is about 18 m tall and is drawn with a 148 m wall. They get no model.
+        The boxes rule is changed to ignore a neighbour's wall. Bar: those 19 are corrected and no
+        other building's boxes change. Three more buildings of 52 to 235 m² stay as they
+        are.</p>
+    </section>
+
+    <section id="sec-ht-order">
+      <h3>Order of work</h3>
+      <ol>
+        <li>Take the eight pilot towers and the three landmarks all the way to the real map: the
+          format, both versions, the far zooms, the cut.</li>
+        <li><strong>Stop and look.</strong> The owner sees those eleven on the map, near and far,
+          moving. Shimmer, the switch and the outline of Sutro are judged here. If relief still
+          shimmers after the switch, the smallest relief allowed is raised before more towers are
+          made.</li>
+        <li>Model the rest, about 160. Each gets a plain and a detailed shape, its scores, and a
+          second agent's look at pictures beside the photos. Eight agents at a time take about three
+          hours and about 40 million tokens, going by the pilot.</li>
+        <li>Correct the 19 low buildings, rebuild, run the checks, upload.</li>
+      </ol>
+      <p>The terrain branch changes the same tile worker, shaders and layer. This stage starts from
+        main after that branch merges. If it is late, the shape files and pipeline work go first,
+        since they do not touch its files.</p>
+    </section>
+
+    <section id="sec-ht-checks">
+      <h3>How it is checked</h3>
+      <ul>
+        <li>V43 covers modelled pieces: closed, within the triangle limits, within the tile size,
+          and both versions present for the same lots.</li>
+        <li>A report lists each tower's scores for today, plain and detailed, what is drawn and why,
+          how far it passes its footprint, and its overlap with neighbours.</li>
+        <li>Named views: the pilot eight and the three landmarks, at zooms 13, 15, 16.5 and 18,
+          level and tilted, light and dark.</li>
+        <li><code>bench:map</code> on a quiet machine: draws and frame time downtown against main.
+          Frame time may not rise by more than 5%.</li>
+        <li>The simulation's files are the same bytes as the published dataset's, apart from the
+          version.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-faults">
+      <h3>Known faults in the pilot shapes</h3>
+      <ul>
+        <li>181 Fremont: a 5 cm ledge at 214.3 m; its open floor's recess (5.5 m) and rib width
+          (1.6 m) are estimates.</li>
+        <li>Hyatt Regency: a piece of no thickness at 38.4 m and about 1,200 thin triangles; the
+          core under its crown is a guess.</li>
+        <li>140 New Montgomery: the court roof has no posts, and its 0.2 m wall panels are cut
+          0.35 m deep.</li>
+        <li>3748033: louvred canopies drawn solid; specks at some joints.</li>
+        <li>555 California: a 3.75 m canopy left out; 0.34 m rails that may shimmer.</li>
+      </ul>
+    </section>
+
+    <section id="sec-ht-builder">
+      <h3>Left to the builder</h3>
+      <ul>
+        <li>The merge method for flat faces, and where the join runs.</li>
+        <li>The part header's byte layout and how z12 and z13 tiles are read.</li>
+        <li>The boxes rule for a neighbour's wall.</li>
+        <li>The size of the gap at the switch.</li>
+      </ul>
+    </section>
+  </section>
+
   <section id="sec-stages">
     <h2>Stages</h2>
     <p>Each stage is its own plan and leaves the map no worse than before it.</p>
@@ -885,7 +1168,8 @@
         <a href="#sec-compact-encoding">the addendum</a>.</mark></li>
       <li><strong>Fitted roofs.</strong> Roofer, the point stream, the acceptance checks, the
         report.</li>
-      <li><strong>Lofted towers.</strong></li>
+      <li><strong>Lofted towers.</strong><mark id="cor-stage-three"> Corrected: hand-made towers;
+        see <a href="#sec-hand-towers-addendum">the stage 3 addendum</a>.</mark></li>
       <li><strong>Meshes in simulation cells.</strong> Independent of 1 to 3; it can run beside
         them, and first if the massing round is ready for it.</li>
     </ol>
@@ -927,7 +1211,7 @@
       <li>Whether the cut by lot runs in the solids step or in <code>build</code>, by measured
         time.</li>
       <li>How many triangles a lofted tower may have (the branch allowed 16,384 for
-        landmarks).</li>
+        landmarks).<mark id="cor-tower-triangles"> Corrected: set in <a href="#sec-hand-towers-addendum">the stage 3 addendum</a>.</mark></li>
     </ul>
   </section>
 
