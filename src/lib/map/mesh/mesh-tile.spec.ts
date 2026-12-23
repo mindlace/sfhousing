@@ -3,9 +3,20 @@ import {
   MESH_VERTEX_BYTES,
   encodeMeshTile,
   type MeshTile,
-  type MeshTileLot
+  type MeshTileLot,
+  type MeshTilePiece
 } from '../../data/mesh-tile';
+import { groundUnder } from '$lib/data/ground-codec';
+import { hillGrid, offset, RUSSIAN_HILL, square } from '../test/hill-grid';
 import { tileMeshFromMeshTile } from './mesh-tile';
+import { lngLatToTile } from './test/fixture-tiles';
+import {
+  featureIn,
+  groundVertices,
+  meshTileOf,
+  noGroundBits,
+  ringInTile
+} from './test/ground-vertices';
 import { transferables } from './worker-core';
 
 function lot(
@@ -145,5 +156,175 @@ describe('tileMeshFromMeshTile', () => {
     expect(() => tileMeshFromMeshTile(bad, { z: 15, x: 5241, y: 12663 })).toThrow(
       /mesh tile: bad magic/
     );
+  });
+});
+
+describe('tileMeshFromMeshTile on the ground', () => {
+  const tile = lngLatToTile(RUSSIAN_HILL, 15);
+  const box = square(0, 0, 20);
+  const bitsOf = (features: ReturnType<typeof featureIn>[], grid = hillGrid(() => 78)) =>
+    tileMeshFromMeshTile(meshTileOf(tile, features), tile, grid).parts.flatMap(groundVertices);
+
+  it('stands a tile piece on its stored ground and its feet 10 m under the lowest', () => {
+    const bits = bitsOf([featureIn(tile, 8192, 'a', [box], { groundM: 80, groundMinM: 74.5 })]);
+    expect(bits.some((b) => b.z === 0) && bits.some((b) => b.z > 0)).toBe(true);
+    expect(bits.filter((b) => b.z === 0).every((b) => b.standM === 64.5)).toBe(true);
+    expect(bits.filter((b) => b.z > 0).every((b) => b.standM === 80)).toBe(true);
+    expect(bits.every((b) => b.groundM === 78)).toBe(true);
+  });
+
+  it('stands each piece on its own ground', () => {
+    const bits = bitsOf([
+      featureIn(tile, 8192, 'a', [box], { groundM: 80, groundMinM: 74.5 }),
+      featureIn(tile, 8192, 'b', [square(40, 0, 20)], { groundM: 91, groundMinM: 90 })
+    ]);
+    const roofs = [0, 1].map((lot) => bits.filter((b) => b.lot === lot && b.z > 0));
+    expect(roofs.map((r) => [...new Set(r.map((b) => b.standM))])).toEqual([[80], [91]]);
+  });
+
+  it('stands a piece with no stored ground on the ground under its footprint', () => {
+    for (const stored of [{}, { groundM: 80 }, { groundMinM: 74.5 }]) {
+      const bits = bitsOf([featureIn(tile, 8192, 'a', [box], stored)]);
+      expect(bits.filter((b) => b.z === 0).every((b) => b.standM === 68)).toBe(true);
+      expect(bits.filter((b) => b.z > 0).every((b) => b.standM === 78)).toBe(true);
+    }
+  });
+
+  it.each([
+    ['a box over another', [[square(0, 0, 40)], [square(8, 0, 16)]], [0, 20], 0],
+    ['two that share a wall', [[square(-10, 0, 20)], [square(10, 0, 20)]], [0, 0], 0],
+    ['a court', [[square(0, 0, 40), square(6, 0, 24).reverse()]], [0], 0],
+    ['a box with no foot', [[square(0, 0, 40)]], [5], 0],
+    ['a shed', [[square(1, 1, 1)]], [0], 0.3]
+  ])('finds the footprint of %s in its mesh', (_, boxes, bases, slackM) => {
+    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9));
+    const bits = bitsOf(
+      boxes.map((rings, i) =>
+        featureIn(tile, 8192, 'a', rings, { baseM: bases[i], heightM: bases[i] + 20 })
+      ),
+      grid
+    );
+    const onGround = boxes.filter((_rings, i) => bases[i] === Math.min(...bases));
+    const under = groundUnder(grid, onGround.flat());
+    const [roof] = new Set(bits.filter((b) => b.z > 0).map((b) => b.standM));
+    expect(Math.abs(roof - under.medianM)).toBeLessThanOrEqual(0.051 + slackM);
+    for (const b of bits.filter((v) => v.z === 0))
+      expect(Math.abs(b.standM - (under.minM - 10))).toBeLessThanOrEqual(0.051 + slackM);
+  });
+
+  /** A corner: metres east and north of the place, metres above the building's base. */
+  type Corner = [number, number, number];
+  type Solid = Partial<Pick<MeshTilePiece, 'groundM' | 'groundMinM'>> & {
+    corners: Corner[];
+    faces: number[][];
+  };
+  /** Solids given corner by corner, one lot a solid, as the worker stands them. */
+  const standSolids = (solids: Solid[], grid: ReturnType<typeof hillGrid>) => {
+    const bytes = new Uint8Array(solids.flatMap((s) => s.corners).length * MESH_VERTEX_BYTES);
+    const dv = new DataView(bytes.buffer);
+    const indices: number[] = [];
+    let firstVertex = 0;
+    const lots = solids.map(({ corners, faces, groundM = null, groundMinM = null }, i) => {
+      const points = ringInTile(
+        corners.map(([e, n]) => offset(e, n)),
+        tile,
+        8192
+      );
+      points.forEach(({ x, y }, c) => {
+        const at = (firstVertex + c) * MESH_VERTEX_BYTES;
+        dv.setInt16(at, x, true);
+        dv.setInt16(at + 2, y, true);
+        dv.setUint16(at + 4, Math.round(corners[c][2] * 10), true);
+        dv.setUint16(at + 6, i, true);
+      });
+      indices.push(...faces.flat().map((c) => firstVertex + c));
+      const piece = { firstVertex, vertexCount: corners.length, groundM, groundMinM };
+      firstVertex += corners.length;
+      return { ...lot(`s${i}`, null, 0, 0), pieces: [piece] };
+    });
+    const parts = [{ vertices: bytes, indices: new Uint16Array(indices), lots }];
+    const encoded = encodeMeshTile({ ...tile, extent: 8192, parts }).slice();
+    return tileMeshFromMeshTile(encoded, tile, grid).parts.flatMap(groundVertices);
+  };
+  /** 20 m square, 4 m high on its west side, its roof running down to 0 along its east side. */
+  const leanTo = (east = 0): Omit<Solid, 'groundM' | 'groundMinM'> => ({
+    corners: [
+      [east - 10, 10, 0],
+      [east - 10, -10, 0],
+      [east - 10, 10, 4],
+      [east - 10, -10, 4],
+      [east + 10, 10, 0],
+      [east + 10, -10, 0]
+    ],
+    faces: [
+      [2, 4, 5], // the roof
+      [2, 5, 3],
+      [0, 3, 1], // the west wall
+      [0, 2, 3],
+      [0, 4, 2], // the north and south walls
+      [1, 3, 5]
+    ]
+  });
+
+  it.each([
+    ['below the base', 80, 78],
+    ['above the base', 76, 76]
+  ])('keeps a roof that runs down to 0 on ground %s', (_, groundM, cornerM) => {
+    // 78 m under the roof's low side, 74 m under the high one
+    const grid = hillGrid((e) => 76 + e / 5);
+    const bits = standSolids([{ ...leanTo(), groundM, groundMinM: 74 }], grid);
+    const roofFoot = bits.slice(4);
+    expect(roofFoot.map((b) => b.z)).toEqual([0, 0]);
+    for (const b of roofFoot) expect(Math.abs(b.standM - cornerM)).toBeLessThanOrEqual(0.11);
+    // the walls beside it still run down to the foot
+    expect(bits.slice(0, 2).map((b) => [b.z, b.standM])).toEqual([
+      [0, 64],
+      [0, 64]
+    ]);
+    expect(bits.slice(2, 4).map((b) => b.standM)).toEqual([groundM, groundM]);
+  });
+
+  it.each([
+    ['a roof 1 in 5', [0, 0, 1], [5, 5, 0], false],
+    ['a roof 5 in 1', [0, 0, 5], [1, 1, 0], false],
+    ['a wall that leans 1 in 20', [0, 0, 20], [1, 1, 0], true],
+    ['a sloping underside', [0, 1, 0], [5, 0, 5], true],
+    ['a level face', [0, 0, 0], [5, 5, 0], true]
+  ])('takes the z 0 corners of %s for a foot or not', (_, heights, easts, foot) => {
+    // the corners turn clockwise from above, which faces up, except the underside's
+    const north = heights[1] ? [0, 0, -5] : [5, -5, 0];
+    const corners = heights.map((z, i): Corner => [easts[i], north[i], z]);
+    const bits = standSolids(
+      [{ corners, faces: [[0, 1, 2]], groundM: 80, groundMinM: 77 }],
+      hillGrid(() => 78)
+    );
+    const low = bits.filter((b) => b.z === 0);
+    expect(low.length).toBeGreaterThan(0);
+    expect(low.every((b) => b.standM === (foot ? 67 : 78))).toBe(true);
+  });
+
+  it('finds each footprint of several pieces with no stored ground, a roof at 0 included', () => {
+    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9));
+    const stored = { groundM: 90, groundMinM: 88 };
+    const bits = standSolids([leanTo(-60), { ...leanTo(), ...stored }, leanTo(60)], grid);
+    for (const [i, east] of [
+      [0, -60],
+      [2, 60]
+    ]) {
+      const under = groundUnder(grid, [square(east, 0, 20)]);
+      const [foot, , top] = bits.slice(i * 6, i * 6 + 6);
+      expect(Math.abs(foot.standM - (under.minM - 10))).toBeLessThanOrEqual(0.051);
+      expect(Math.abs(top.standM - under.medianM)).toBeLessThanOrEqual(0.051);
+    }
+    expect([bits[6].standM, bits[8].standM]).toEqual([78, 90]);
+  });
+
+  it('leaves bytes 8 to 10 zero with no grid', () => {
+    const bytes = meshTileOf(tile, [
+      featureIn(tile, 8192, 'a', [box], { groundM: 80, groundMinM: 74.5 })
+    ]);
+    const { parts } = tileMeshFromMeshTile(bytes, tile);
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.every(noGroundBits)).toBe(true);
   });
 });

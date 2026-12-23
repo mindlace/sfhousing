@@ -5,7 +5,9 @@
 // complete from the start of time. Ops queue in request order and swap in `takeSwaps`, each with
 // its deferred row writes, row releases, lot-day commits and onSwap hooks, so a cell's dates,
 // shapes and demolitions change in one frame. The moved lot looks are one worker op of their own;
-// project and construction models are instances keyed by row.
+// project and construction models are instances keyed by row. A cell goes to the worker with each
+// part's stand on the ground, once the map's ground has settled.
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import type { TypologyId } from '$lib/generator';
 import { OPEN_DAY } from '$lib/timelapse/time';
@@ -25,13 +27,15 @@ import {
   typicalDays,
   type SlotDates
 } from '../timelapse/encode';
-import { gatePoint } from '../timelapse/lot-looks';
+import type { MapGround } from '../ground/map-ground';
+import { standsOf, type StandInput } from '../ground/stand';
+import { gatePoint, lookStands } from '../timelapse/lot-looks';
 import { lookZoomRange, ZOOM_UNBOUNDED } from '../timelapse/look-state';
 import type { TimelineClock, TimelineLookups } from '../timelapse/types';
 import { RISE_MS } from '../generated-controller';
 import type { ModelId, ModelPlacement } from './lot-control';
 import type { LotDays } from './lot-days';
-import { placeInstance, type ModelRegistry } from './models';
+import type { ModelRegistry, ModelUse } from './models';
 import {
   NO_RISE,
   revisionsOf,
@@ -59,7 +63,10 @@ export const MODEL_BUILD_BIT = 0x4000_0000;
 /** The moved lot looks: the worker's mesh and a texture of their records. */
 export interface SimLooks {
   mesh: LooksMesh;
-  /** RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile units of the part frame's tile), lot registry index, kind]. */
+  /**
+   * RGBA32F, 2 texels a record: [from, to, gate min zoom, gate max zoom], [gate x, gate y (z15 tile
+   * units of the part frame's tile), lot registry index, the ground at the gate, metres (0 flat)].
+   */
   records: Float32Array;
   recordLines: number;
 }
@@ -123,6 +130,7 @@ export interface SimBuildingsDeps {
   rows: ProjectRowStore;
   lotDays: LotDays;
   models: ModelRegistry;
+  ground: MapGround;
   centreOf(key: string): [number, number] | null;
   now(): number;
 }
@@ -163,7 +171,11 @@ interface Op {
   /** The projects of the mesh this op swaps in (empty for a removal). */
   target: Shapes;
   pack: PackedCell | null;
+  /** The pack's `shapeKeys` (null for a removal). */
+  keys: Uint32Array | null;
   slotRows: Uint32Array | null;
+  /** The worker has its input. */
+  sent: boolean;
   deferred: Map<string, Deferred>;
   /** Lot-day ids written when this op swaps. */
   commits: Set<ParcelId>;
@@ -202,9 +214,9 @@ interface RowSource {
 }
 
 /** A project or construction model's instance, placed or waiting for an anchor. */
-interface Instance {
-  model: ModelId;
-  placement: ModelPlacement;
+interface Instance extends ModelUse {
+  /** The project model on its row: a construction model stands at its level. */
+  project: ModelUse | undefined;
   row: number;
   bits: number;
   /** The row's pick parcel when placed. */
@@ -271,7 +283,36 @@ function inputOf(key: string, seq: number, c: PackedCell, partRevision: Uint16Ar
     partSlot: c.partSlot.slice(),
     partAppearance: c.partAppearance.slice(),
     partTypology: c.partTypology.slice(),
-    partRevision
+    partRevision,
+    partStand: null
+  };
+}
+
+/** Some of a cell's parts (ascending), as `standsOf` reads them. */
+function partsOf(c: PackedCell & StandInput, parts: readonly number[]): StandInput {
+  if (parts.length === c.partCount) return c;
+  const two = (values: Float32Array | undefined) =>
+    values &&
+    Float32Array.from({ length: 2 * parts.length }, (_, i) => values[2 * parts[i >> 1] + (i & 1)]);
+  const startIndices = new Uint32Array(parts.length + 1);
+  parts.forEach(
+    (k, i) => (startIndices[i + 1] = startIndices[i] + c.startIndices[k + 1] - c.startIndices[k])
+  );
+  const positions = new Float64Array(2 * startIndices[parts.length]);
+  parts.forEach((k, i) =>
+    positions.set(
+      c.positions.subarray(2 * c.startIndices[k], 2 * c.startIndices[k + 1]),
+      2 * startIndices[i]
+    )
+  );
+  return {
+    partCount: parts.length,
+    startIndices,
+    positions,
+    partTopM: Float32Array.from(parts, (k) => c.partTopM[k]),
+    partSlot: Uint32Array.from(parts, (k) => c.partSlot[k]),
+    partWindow: two(c.partWindow),
+    partGroundM: two(c.partGroundM)
   };
 }
 
@@ -292,7 +333,8 @@ function looksInputOf(seq: number, l: LotLooks): LooksInput {
     record: new Uint32Array(n),
     kind: new Uint8Array(n),
     baseM: new Float32Array(n),
-    topM: new Float32Array(n)
+    topM: new Float32Array(n),
+    stand: null
   };
   let v = 0;
   moved.forEach((r, i) => {
@@ -310,6 +352,14 @@ function looksInputOf(seq: number, l: LotLooks): LooksInput {
   return input;
 }
 
+/** The moved records' stands, in the input's order. */
+function looksStandOf(input: LooksInput, l: LotLooks, grid: GroundGrid): Float32Array {
+  const stands = lookStands(l, grid);
+  const out = new Float32Array(2 * input.record.length);
+  input.record.forEach((r, i) => out.set(stands.subarray(2 * r, 2 * r + 2), 2 * i));
+  return out;
+}
+
 const clampZoom = (z: number) => Math.max(-ZOOM_UNBOUNDED, Math.min(ZOOM_UNBOUNDED, z));
 
 const FNV_BASIS = 0x811c9dc5;
@@ -317,14 +367,28 @@ const FNV_PRIME = 0x01000193;
 const SEED_2 = 0x9e3779b9;
 const PRIME_2 = 0x5bd1e995;
 
+/**
+ * The parts whose ground is read in one frame, by a hand-over step (TimelineController) and by the
+ * cells that waited for the ground alike. Measured: a step of 30,000 projects stays under 25 ms
+ * (docs/dev/map-perf.md, "The ground under a hand-over"). A cell with more goes alone.
+ */
+export const STAND_PARTS_PER_STEP = 5000;
+
+/** Whether `own` more parts' ground can be read in a step that has read `parts`. */
+export const fitsStandStep = (parts: number, own: number): boolean =>
+  own === 0 || parts === 0 || parts + own <= STAND_PARTS_PER_STEP;
+
+/** Slots’ stands held before the older half can go. */
+const STANDS_KEPT = 65_536;
+
 const EMPTY: Shapes = new Map();
 
 /**
  * Per slot, two 32-bit FNV-1a-style hashes over 32-bit words (ruling S1) of its parts in part
- * order: vertex count, ring coordinates, top, appearance, typology, tall ground and revision
- * index. Returns 2 words a slot.
+ * order: vertex count, ring coordinates, top, appearance, typology, tall ground, revision index
+ * and stored ground. Returns 2 words a slot.
  */
-export function shapeKeys(c: TimedPackedCell, partRevision: Uint16Array): Uint32Array {
+export function shapeKeys(c: PackedCell, partRevision: Uint16Array): Uint32Array {
   const slots = c.parcelIds.length;
   const h = new Uint32Array(2 * slots);
   for (let s = 0; s < slots; s++) {
@@ -333,6 +397,9 @@ export function shapeKeys(c: TimedPackedCell, partRevision: Uint16Array): Uint32
   }
   const pos = new Uint32Array(c.positions.buffer, c.positions.byteOffset, 2 * c.positions.length);
   const top = new Uint32Array(c.partTopM.buffer, c.partTopM.byteOffset, c.partTopM.length);
+  const { partGroundM } = c;
+  const ground =
+    partGroundM && new Uint32Array(partGroundM.buffer, partGroundM.byteOffset, partGroundM.length);
   for (let k = 0; k < c.partCount; k++) {
     const s = c.partSlot[k];
     const from = c.startIndices[k];
@@ -353,10 +420,25 @@ export function shapeKeys(c: TimedPackedCell, partRevision: Uint16Array): Uint32
       Math.imul(Math.imul(b ^ top[k], PRIME_2) ^ look, PRIME_2) ^ partRevision[k],
       PRIME_2
     );
+    if (ground)
+      for (const word of [ground[2 * k], ground[2 * k + 1]]) {
+        a = Math.imul(a ^ word, FNV_PRIME);
+        b = Math.imul(b ^ word, PRIME_2);
+      }
     h[2 * s] = a;
     h[2 * s + 1] = b;
   }
   return h;
+}
+
+/** `shapeKeys` with the cell's own revisions. */
+function keysOf(c: PackedCell): Uint32Array {
+  return shapeKeys(
+    c,
+    'partWindow' in c
+      ? revisionsOf(c as TimedPackedCell).partRevision
+      : new Uint16Array(c.partCount)
+  );
 }
 
 const sameShape = (a: Shape | undefined, b: Shape | undefined): boolean =>
@@ -390,18 +472,33 @@ export class SimBuildings {
    */
   #held = new Set<ParcelId>();
   // Stage models.
-  readonly #projectModels = new Map<string, { model: ModelId; placement: ModelPlacement }>();
+  readonly #projectModels = new Map<string, ModelUse>();
   #slotProjects: ReadonlyMap<string, string> | null = null;
   #construction: ModelId | null = null;
   /** Keyed 'p:' + row key (project model) or 'c:' + row key (construction model). */
   readonly #instances = new Map<string, Instance>();
   /** Instance keys with no placement anchor and no tile centre yet, by pick parcel. */
   readonly #awaiting = new Map<ParcelId, Set<string>>();
+  /** Slots' stands by shape key, and the ones before them: read again they move up, else they go. */
+  #stands = new Map<string, Float32Array>();
+  #olderStands = new Map<string, Float32Array>();
+  /** The stands of the cells themselves, for as long as each is held. */
+  #cellStands = new WeakMap<PackedCell, Float32Array>();
+
+  /** Cells and looks wait for the ground, or for their share once it is in (`#sendShare`). */
+  #waiting: boolean;
+  #sentListeners = new Set<() => void>();
 
   constructor(deps: SimBuildingsDeps) {
     this.#deps = deps;
     this.#rows = deps.rows;
     this.lotDays = deps.lotDays;
+    this.#waiting = deps.ground.state === 'loading';
+    if (!this.#waiting) return;
+    const settled = deps.ground.subscribe(() => {
+      settled();
+      this.#port?.repaint();
+    });
   }
 
   get clock(): TimelineClock {
@@ -419,8 +516,10 @@ export class SimBuildings {
   /** Sends every op with no reply yet (never posted, or posted to a worker that is gone). */
   attach(port: SimPort | null): void {
     this.#port = port;
+    for (const op of this.#queue) op.sent = false;
     if (!port) return;
-    for (const op of this.#queue) if (op.input) this.#post(op);
+    for (const op of [...this.#queue]) this.#post(op);
+    if (this.#waiting) port.repaint();
     if (this.#looksOp) this.#postLooks(this.#looksOp);
   }
 
@@ -445,6 +544,36 @@ export class SimBuildings {
     return this.#previewOpacity;
   }
 
+  /** Cells wait for the ground, or for their share once it is in. */
+  get waiting(): boolean {
+    return this.#waiting;
+  }
+
+  /** Calls `fn` once the last cell that waited has gone out; returns the unsubscribe. */
+  onSent(fn: () => void): () => void {
+    this.#sentListeners.add(fn);
+    return () => this.#sentListeners.delete(fn);
+  }
+
+  /**
+   * Two floats a part, baseM and footM (ground/stand.ts), or null while the map is flat or its
+   * ground on the way. A slot whose shape was measured before is not measured again, and a cell that
+   * has gone out is only looked up; while cells wait, any other is measured here, however many.
+   */
+  standsOf(cell: PackedCell): Float32Array | null {
+    if (!this.#deps.ground.grid) return null;
+    return this.#cellStands.get(cell) ?? this.#standsOf(cell, keysOf(cell));
+  }
+
+  /**
+   * The parts whose ground `setTimelineCell` would read for the cell: none for a shape measured
+   * before, on a flat map, or while cells wait for the ground.
+   */
+  partsToStand(cell: PackedCell): number {
+    if (this.#waiting || !this.#deps.ground.grid) return 0;
+    return this.#partsToStand(cell, keysOf(cell));
+  }
+
   setTimelineCell(cell: TimedPackedCell, lookups: TimelineLookups | null): void {
     const key = 't:' + cell.cellId;
     const entry = this.#entry(key, 'timeline');
@@ -462,7 +591,7 @@ export class SimBuildings {
     let superseded: Op | null = null;
     if (!equal) {
       superseded = this.#dropOp(entry);
-      this.#newOp(entry, cell, next, superseded);
+      this.#newOp(entry, cell, h, next, superseded);
     }
     entry.pack = cell;
 
@@ -501,7 +630,11 @@ export class SimBuildings {
       op.input = inputOf(key, op.seq, cell, partRevision);
       this.#remeshes++;
       this.#post(op);
-    } else this.#rowOnly++;
+    } else {
+      this.#rowOnly++;
+      // read in the step that counted it (`partsToStand`)
+      if (!this.#waiting) this.#standsOf(cell, h);
+    }
     this.#reconcile(entry);
     if (superseded) this.#placeCommits(superseded.commits);
     // Lots of this cell whose days waited for it: they ride with its op (at once with no op).
@@ -618,13 +751,13 @@ export class SimBuildings {
     if (!this.#deps.models.mesh(model))
       throw new Error(`assignProjectModel: ${model} is not registered`);
     this.#projectModels.set(projectId, { model, placement });
-    this.#resyncModels((key) => this.#projectOf(key) === projectId, true);
+    this.#resyncModels((key) => this.#projectOf(key) === projectId);
     this.#port?.repaint();
   }
 
   removeProjectModel(projectId: string): void {
     if (!this.#projectModels.delete(projectId)) return;
-    this.#resyncModels((key) => this.#projectOf(key) === projectId, false);
+    this.#resyncModels((key) => this.#projectOf(key) === projectId);
     this.#port?.repaint();
   }
 
@@ -637,14 +770,14 @@ export class SimBuildings {
     if (model && !this.#deps.models.mesh(model))
       throw new Error(`setConstructionModel: ${model} is not registered`);
     this.#construction = model;
-    this.#resyncModels(null, false);
+    this.#resyncModels(null);
     this.#port?.repaint();
   }
 
   /** The history feed's `slotOf`: slot id (a row key) → project id. */
   setSlotProjects(m: ReadonlyMap<string, string> | null): void {
     this.#slotProjects = m;
-    this.#resyncModels(null, false);
+    this.#resyncModels(null);
     this.#port?.repaint();
   }
 
@@ -657,11 +790,7 @@ export class SimBuildings {
       const inst = this.#instances.get(ik);
       if (!inst || inst.pick !== key) continue;
       inst.settled = true;
-      this.#deps.models.put(
-        inst.model,
-        ik,
-        placeInstance(lngLat, inst.placement, (inst.row | inst.bits) >>> 0)
-      );
+      this.#placeInstance(ik, inst, lngLat);
     }
     this.#port?.repaint();
   }
@@ -671,7 +800,7 @@ export class SimBuildings {
     for (const [projectId, pm] of [...this.#projectModels])
       if (pm.model === model) this.#projectModels.delete(projectId);
     if (this.#construction === model) this.#construction = null;
-    this.#resyncModels(null, false);
+    this.#resyncModels(null);
     for (const [ik, inst] of [...this.#instances]) if (inst.model === model) this.#dropInstance(ik);
     this.#port?.repaint();
   }
@@ -753,22 +882,7 @@ export class SimBuildings {
       }
       case 'simCellError': {
         const op = this.#find(m.key, m.seq);
-        if (!op) return;
-        if (import.meta.env.DEV && !this.#warned) {
-          this.#warned = true;
-          console.warn(`[map] sim cell ${m.key} failed to mesh: ${m.message}`);
-        }
-        const entry = this.#entries.get(op.key)!;
-        // Its hooks keep their place in the queue's order: they run with the op before it, or
-        // now when nothing is before it. The cell is not drawn, but what rode with it still happens.
-        const i = this.#queue.indexOf(op);
-        this.#unqueue(op);
-        entry.op = null;
-        this.#reconcile(entry);
-        this.#placeCommits(op.commits);
-        if (i > 0) this.#queue[i - 1].onSwap.push(...op.onSwap);
-        else for (const f of op.onSwap) f();
-        this.#port?.repaint();
+        if (op) this.#fail(op, m.message);
         return;
       }
       case 'looks': {
@@ -779,18 +893,9 @@ export class SimBuildings {
         this.#port?.repaint();
         return;
       }
-      case 'looksError': {
-        const op = this.#looksOp;
-        if (!op || m.seq !== op.seq) return;
-        if (import.meta.env.DEV && !this.#warned) {
-          this.#warned = true;
-          console.warn(`[map] lot looks failed to mesh: ${m.message}`);
-        }
-        this.#looksOp = null;
-        this.#looks = null;
-        this.#port?.repaint();
+      case 'looksError':
+        if (this.#looksOp?.seq === m.seq) this.#failLooks(m.message);
         return;
-      }
     }
   }
 
@@ -800,7 +905,9 @@ export class SimBuildings {
     return !!op && (op.remove || !!op.reply);
   }
 
+  /** Once a frame: the swaps that are ready, and a share of what waited for the ground. */
   takeSwaps(maxBytes: number): SimSwap[] {
+    this.#sendShare();
     const out: SimSwap[] = [];
     let bytes = 0;
     while (this.#queue.length) {
@@ -817,6 +924,11 @@ export class SimBuildings {
 
   *cells(): IterableIterator<SimCell> {
     for (const e of this.#entries.values()) if (e.live) yield e.live.cell;
+  }
+
+  /** The newest pack of every cell held; a queued one is drawn from its swap on. */
+  *packs(): IterableIterator<PackedCell> {
+    for (const e of this.#entries.values()) if (e.pack) yield e.pack;
   }
 
   /** A timeline row's project, a generated row's slot (no project); null for preview rows. */
@@ -884,18 +996,150 @@ export class SimBuildings {
       revisions
     );
     this.#src.set(row, src);
-    if (timeline) this.#syncModels(row, key, dates.constructionDay, false);
+    if (timeline) this.#syncModels(row, key, dates.constructionDay);
   }
 
+  /** A cell's stands by slot, as far as they are held (`keys`: its `shapeKeys`). */
+  #heldStands(cell: PackedCell, keys: Uint32Array) {
+    const names = cell.parcelIds.map((_, s) => `${keys[2 * s]} ${keys[2 * s + 1]}`);
+    const held = names.map((name) => this.#stands.get(name) ?? this.#olderStands.get(name));
+    return { names, held };
+  }
+
+  #partsToStand(cell: PackedCell & StandInput, keys: Uint32Array): number {
+    const { held } = this.#heldStands(cell, keys);
+    let parts = 0;
+    for (let k = 0; k < cell.partCount; k++)
+      if (!held[cell.partSlot[k]] && !Number.isFinite(cell.partGroundM?.[2 * k])) parts++;
+    return parts;
+  }
+
+  /** `standsOf` with the cell's `shapeKeys` in hand. */
+  #standsOf(cell: PackedCell, keys: Uint32Array): Float32Array | null {
+    const { grid } = this.#deps.ground;
+    if (!grid) return null;
+    const slots = cell.parcelIds.length;
+    const { names, held } = this.#heldStands(cell, keys);
+    const missing: number[] = [];
+    for (let k = 0; k < cell.partCount; k++) if (!held[cell.partSlot[k]]) missing.push(k);
+    if (missing.length) {
+      const measured = standsOf(grid, partsOf(cell, missing));
+      const bySlot = new Map<number, number[]>();
+      missing.forEach((k, i) => {
+        const stands = bySlot.get(cell.partSlot[k]);
+        const own = [measured[2 * i], measured[2 * i + 1]];
+        if (stands) stands.push(...own);
+        else bySlot.set(cell.partSlot[k], own);
+      });
+      for (const [s, stands] of bySlot) held[s] = Float32Array.from(stands);
+    }
+    held.forEach((stands, s) => stands && this.#stands.set(names[s], stands));
+    if (this.#stands.size > STANDS_KEPT) {
+      this.#olderStands = this.#stands;
+      this.#stands = new Map();
+    }
+    const out = new Float32Array(2 * cell.partCount);
+    const read = new Uint32Array(slots);
+    for (let k = 0; k < cell.partCount; k++) {
+      const s = cell.partSlot[k];
+      const at = 2 * read[s]++;
+      out.set(held[s]!.subarray(at, at + 2), 2 * k);
+    }
+    this.#cellStands.set(cell, out);
+    return out;
+  }
+
+  /** Sends the op's cell on its stand, unless it has its reply or waits (`#waiting`). */
   #post(op: Op): void {
-    if (!this.#port || !op.input) return;
-    // The input holds copies of the pack's arrays (ruling S7): nothing of the pack is transferred.
-    this.#port.post({ type: 'simCell', cell: op.input }, []);
+    if (this.#port && op.input && !this.#waiting) this.#send(op, this.#port);
   }
 
+  #send(op: Op, port: SimPort): void {
+    const input = op.input!;
+    try {
+      input.partStand ??= this.#standsOf(op.pack!, op.keys!);
+    } catch (e) {
+      this.#fail(op, e instanceof Error ? e.message : String(e));
+      return;
+    }
+    op.sent = true;
+    // The input holds copies of the pack's arrays (ruling S7): nothing of the pack is transferred.
+    port.post({ type: 'simCell', cell: input }, []);
+  }
+
+  /**
+   * The cells that waited for the ground, in queue order: a frame sends as many as read the ground
+   * under STAND_PARTS_PER_STEP parts, and asks for the next frame while any are left. A cell given
+   * meanwhile waits behind them, and the lot looks go in a frame after the last; once none is left,
+   * both go as they are given.
+   */
+  #sendShare(): void {
+    const port = this.#port;
+    if (!this.#waiting || !port || this.#deps.ground.state === 'loading') return;
+    const flat = !this.#deps.ground.grid;
+    let parts = 0;
+    for (const op of [...this.#queue]) {
+      // a failed cell's hooks may have dropped it
+      if (!op.input || op.sent || this.#entries.get(op.key)?.op !== op) continue;
+      const own = flat || op.input.partStand ? 0 : this.#partsToStand(op.pack!, op.keys!);
+      if (!fitsStandStep(parts, own)) {
+        port.repaint();
+        return;
+      }
+      parts += own;
+      this.#send(op, port);
+    }
+    if (this.#looksOp && !flat && parts > 0) {
+      port.repaint();
+      return;
+    }
+    this.#waiting = false;
+    if (this.#looksOp) this.#postLooks(this.#looksOp);
+    for (const fn of [...this.#sentListeners]) fn();
+  }
+
+  /** Drops an op whose cell cannot be meshed. */
+  #fail(op: Op, message: string): void {
+    if (import.meta.env.DEV && !this.#warned) {
+      this.#warned = true;
+      console.warn(`[map] sim cell ${op.key} failed to mesh: ${message}`);
+    }
+    const entry = this.#entries.get(op.key)!;
+    // Its hooks keep their place in the queue's order: they run with the op before it, or
+    // now when nothing is before it. The cell is not drawn, but what rode with it still happens.
+    const i = this.#queue.indexOf(op);
+    this.#unqueue(op);
+    entry.op = null;
+    this.#reconcile(entry);
+    this.#placeCommits(op.commits);
+    if (i > 0) this.#queue[i - 1].onSwap.push(...op.onSwap);
+    else for (const f of op.onSwap) f();
+    this.#port?.repaint();
+  }
+
+  /** Sends the looks on their stands, unless they wait (`#waiting`). */
   #postLooks(op: LooksOp): void {
+    if (!this.#port || this.#waiting) return;
+    const { grid } = this.#deps.ground;
+    try {
+      if (grid) op.input.stand ??= looksStandOf(op.input, op.looks, grid);
+    } catch (e) {
+      this.#failLooks(e instanceof Error ? e.message : String(e));
+      return;
+    }
     // Kept (not transferred) so attach can post it again to a new worker.
-    this.#port?.post({ type: 'looks', looks: op.input }, []);
+    this.#port.post({ type: 'looks', looks: op.input }, []);
+  }
+
+  /** Drops the looks op: looks that cannot be meshed are not drawn. */
+  #failLooks(message: string): void {
+    if (import.meta.env.DEV && !this.#warned) {
+      this.#warned = true;
+      console.warn(`[map] lot looks failed to mesh: ${message}`);
+    }
+    this.#looksOp = null;
+    this.#looks = null;
+    this.#port?.repaint();
   }
 
   #entry(key: string, kind: SimKind): Entry {
@@ -908,7 +1152,13 @@ export class SimBuildings {
   }
 
   /** Queues a mesh op for the entry (the caller fills slotRows and input), after `superseded`. */
-  #newOp(entry: Entry, pack: PackedCell, target: Shapes, superseded: Op | null): Op {
+  #newOp(
+    entry: Entry,
+    pack: PackedCell,
+    keys: Uint32Array,
+    target: Shapes,
+    superseded: Op | null
+  ): Op {
     const op: Op = {
       key: entry.key,
       kind: entry.kind,
@@ -918,7 +1168,9 @@ export class SimBuildings {
       reply: null,
       target,
       pack,
+      keys,
       slotRows: new Uint32Array(pack.parcelIds.length),
+      sent: false,
       deferred: new Map(),
       commits: new Set(),
       // The lots the swap changes: the new pack's, the live mesh's (projects it drops stay drawn
@@ -950,7 +1202,8 @@ export class SimBuildings {
     const target: Shapes = new Map();
     for (let s = 0; s < slots; s++)
       target.set(prefix + pack.parcelIds[s], { h1: 0, h2: 0, slot: s });
-    const op = this.#newOp(entry, pack, target, superseded);
+    const partRevision = new Uint16Array(pack.partCount);
+    const op = this.#newOp(entry, pack, shapeKeys(pack, partRevision), target, superseded);
     if (onSwap) op.onSwap.push(onSwap);
     entry.pack = pack;
     for (let s = 0; s < slots; s++) {
@@ -970,7 +1223,7 @@ export class SimBuildings {
         slot: s
       });
     }
-    op.input = inputOf(key, op.seq, pack, new Uint16Array(pack.partCount));
+    op.input = inputOf(key, op.seq, pack, partRevision);
     this.#remeshes++;
     this.#post(op);
     this.#reconcile(entry);
@@ -991,12 +1244,13 @@ export class SimBuildings {
     this.#port?.repaint();
   }
 
-  /** The records texture for the looks' mesh: each moved record's days, gate, lot and kind. */
+  /** The records texture for the looks' mesh: each moved record's days, gate, lot and ground. */
   #looksOf(l: LotLooks, mesh: LooksMesh): SimLooks {
     const n = l.kind.length;
     const recordLines = Math.max(1, Math.ceil(n / LOOK_RECORDS_PER_LINE));
     const records = new Float32Array(recordLines * STATE_W * 4);
     const point = new Float64Array(2 * n);
+    const { grid } = this.#deps.ground;
     for (const part of mesh.parts) {
       for (const r of part.records) {
         gatePoint(l, r, l.startIndices[r], l.startIndices[r + 1], point);
@@ -1011,7 +1265,7 @@ export class SimBuildings {
             gx,
             gy,
             this.#deps.registry.indexOf(l.parcelId[r]),
-            l.kind[r]
+            grid ? groundAt(grid, point[2 * r], point[2 * r + 1]) : 0
           ],
           8 * r
         );
@@ -1026,64 +1280,59 @@ export class SimBuildings {
     return this.#slotProjects?.get(key) ?? key;
   }
 
-  #modelOf(key: string): { model: ModelId; placement: ModelPlacement } | undefined {
+  #modelOf(key: string): ModelUse | undefined {
     return this.#projectModels.size ? this.#projectModels.get(this.#projectOf(key)) : undefined;
   }
 
   /** Re-follows the models of every timeline row (or those whose key `only` takes). */
-  #resyncModels(only: ((key: string) => boolean) | null, force: boolean): void {
+  #resyncModels(only: ((key: string) => boolean) | null): void {
     for (const [row, src] of this.#src) {
       if (src.kind !== 'timeline') continue;
       const key = this.#rows.keyOf(row);
       if (key === undefined || (only && !only(key))) continue;
       this.#rows.setFlag(row, ROW_FLAG.model, this.#modelOf(key) !== undefined);
-      this.#syncModels(row, key, this.#rows.read(row).values.constructionDay, force);
+      this.#syncModels(row, key, this.#rows.read(row).values.constructionDay);
     }
   }
 
   /** The row's project-model and construction-model instances, as they should be now. */
-  #syncModels(row: number, key: string, constructionDay: number, force: boolean): void {
+  #syncModels(row: number, key: string, constructionDay: number): void {
     if (!this.#projectModels.size && !this.#construction && !this.#instances.size) return;
-    const pm = this.#modelOf(key);
-    this.#syncInstance(
-      'p:' + key,
-      pm?.model ?? null,
-      pm?.placement ?? {},
-      row,
-      MODEL_ROW_BIT,
-      force
-    );
-    const c = this.#construction && constructionDay < OPEN_DAY ? this.#construction : null;
-    const anchor = pm?.placement.anchor;
+    const project = this.#modelOf(key);
+    this.#syncInstance('p:' + key, project ?? null, row, MODEL_ROW_BIT, project);
+    const model = constructionDay < OPEN_DAY ? this.#construction : null;
+    const anchor = project?.placement.anchor;
     this.#syncInstance(
       'c:' + key,
-      c,
-      anchor ? { anchor } : {},
+      model && { model, placement: anchor ? { anchor } : {} },
       row,
       MODEL_ROW_BIT | MODEL_BUILD_BIT,
-      force
+      project
     );
   }
 
   #syncInstance(
     ik: string,
-    model: ModelId | null,
-    placement: ModelPlacement,
+    use: ModelUse | null,
     row: number,
     bits: number,
-    force: boolean
+    project: ModelUse | undefined
   ): void {
     const have = this.#instances.get(ik);
-    if (!model) {
+    if (!use) {
       if (have) this.#dropInstance(ik);
       return;
     }
+    const { model, placement } = use;
     const src = this.#src.get(row);
     const pick = src ? src.pack.parcelIds[src.slot] : null;
-    if (!force && have && have.model === model && have.row === row && have.pick === pick) return;
+    // An assigned project model is a new object, so one assigned again is placed again.
+    if (have?.model === model && have.project === project && have.row === row && have.pick === pick)
+      return;
     if (have) this.#unawait(ik, have.pick);
     let anchor = placement.anchor ?? (pick !== null ? this.#deps.centreOf(pick) : null);
-    const inst: Instance = { model, placement, row, bits, pick, settled: anchor !== null };
+    const settled = anchor !== null;
+    const inst: Instance = { model, placement, project, row, bits, pick, settled };
     // Ruling S4: a lot no tile carries (vacant, parking) never reports a centre; the slot's own
     // footprint stands in until one does.
     if (!anchor && src) anchor = footprintCentroid(src.pack, src.slot);
@@ -1093,9 +1342,14 @@ export class SimBuildings {
       if (!set) this.#awaiting.set(pick, (set = new Set()));
       set.add(ik);
     }
-    if (anchor)
-      this.#deps.models.put(model, ik, placeInstance(anchor, placement, (row | bits) >>> 0));
+    if (anchor) this.#placeInstance(ik, inst, anchor);
     else this.#deps.models.drop(ik);
+  }
+
+  #placeInstance(ik: string, inst: Instance, anchor: [number, number]): void {
+    const { model, placement, row, bits, project } = inst;
+    const on = bits & MODEL_BUILD_BIT ? project : undefined;
+    this.#deps.models.place(model, ik, anchor, placement, (row | bits) >>> 0, on);
   }
 
   #dropInstance(ik: string): void {
@@ -1146,7 +1400,9 @@ export class SimBuildings {
         reply: null,
         target: EMPTY,
         pack: null,
+        keys: null,
         slotRows: null,
+        sent: false,
         deferred: new Map(),
         commits: new Set(),
         parcels: new Set(entry.live.parcels),

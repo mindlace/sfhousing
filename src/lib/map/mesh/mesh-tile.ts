@@ -1,13 +1,27 @@
-import { MeshTileError, decodeMeshTile } from '../../data/mesh-tile';
+import type { GroundGrid } from '../../data/ground-codec';
+import {
+  MESH_VERTEX_BYTES,
+  MeshTileError,
+  WALL_NORMAL_Z,
+  decodeMeshTile,
+  type MeshTilePart,
+  type MeshTilePiece
+} from '../../data/mesh-tile';
+import { tileUnitMetres } from '../../data/mesh-grid';
+import { buildingGround, standVertices, type TileGround } from './ground-bits';
 import type { MeshPart, TileMeshData, TileRef } from './types';
 
 /**
  * One prebuilt mesh tile as the layer's tile data: each part's vertices and indices in buffers
- * of their own (the transfer list's), each lot without its pieces (nothing reads them yet), and
- * the triangles of every part. Throws a MeshTileError for a malformed tile or one that is not
- * `ref`'s.
+ * of their own (the transfer list's), each lot without its pieces (the page reads none), and the
+ * triangles of every part. With `grid`, each piece stands on its own ground. Throws a MeshTileError
+ * for a malformed tile or one that is not `ref`'s.
  */
-export function tileMeshFromMeshTile(bytes: Uint8Array, ref: TileRef): TileMeshData {
+export function tileMeshFromMeshTile(
+  bytes: Uint8Array,
+  ref: TileRef,
+  grid: GroundGrid | null = null
+): TileMeshData {
   const tile = decodeMeshTile(bytes);
   if (tile.z !== ref.z || tile.x !== ref.x || tile.y !== ref.y) {
     throw new MeshTileError(
@@ -17,6 +31,7 @@ export function tileMeshFromMeshTile(bytes: Uint8Array, ref: TileRef): TileMeshD
   let triangles = 0;
   const parts = tile.parts.map((p): MeshPart => {
     triangles += p.indices.length / 3;
+    if (grid) standPieces(p, { grid, tile: ref, extent: tile.extent });
     return {
       // The codec writes both into buffers of their own, so each is a whole buffer already.
       vertices: wholeBuffer(p.vertices),
@@ -33,6 +48,118 @@ export function tileMeshFromMeshTile(bytes: Uint8Array, ref: TileRef): TileMeshD
     };
   });
   return { z: tile.z, x: tile.x, y: tile.y, extent: tile.extent, parts, triangles };
+}
+
+function standPieces(part: MeshTilePart, ground: TileGround): void {
+  const { buffer, byteOffset, byteLength } = part.vertices;
+  const dv = new DataView(buffer, byteOffset, byteLength);
+  const pieces = part.lots.flatMap((lot) => lot.pieces);
+  const { roofCorners, outlines } = readFaces(dv, part.indices, pieces, ground);
+  for (const piece of pieces) {
+    const under = buildingGround(ground, piece, () => footprintOf(outlines.get(piece)!));
+    const end = piece.firstVertex + piece.vertexCount;
+    standVertices(dv, piece.firstVertex, end, under, ground, roofCorners);
+  }
+}
+
+type Point = { x: number; y: number };
+
+/** What a piece with no stored ground shows of its footprint. */
+interface Outline {
+  /** Its lowest level, decimetres above its base. */
+  lowest: number;
+  west: number;
+  north: number;
+  east: number;
+  south: number;
+  /** The edges its faces have at that level. */
+  edges: [Point, Point][];
+}
+
+/**
+ * One pass over a part's triangles: the vertices at z 0 that a sloping, upward face uses (1 in
+ * `roofCorners`), and the outline of each piece with no stored ground. A wall is the shader's, by
+ * the same normal in metres; a level face has its three corners at one z, as the ground floors the
+ * tiles drop do.
+ */
+function readFaces(
+  dv: DataView,
+  indices: Uint16Array | Uint32Array,
+  pieces: MeshTilePiece[],
+  { tile, extent }: TileGround
+): { roofCorners: Uint8Array; outlines: Map<MeshTilePiece, Outline> } {
+  const xOf = (v: number) => dv.getInt16(v * MESH_VERTEX_BYTES, true);
+  const yOf = (v: number) => dv.getInt16(v * MESH_VERTEX_BYTES + 2, true);
+  const levelOf = (v: number) => dv.getUint16(v * MESH_VERTEX_BYTES + 4, true);
+
+  const outlines = new Map<MeshTilePiece, Outline>();
+  // by vertex; null when every piece has its ground
+  let outlineAt: (Outline | undefined)[] | null = null;
+  for (const piece of pieces) {
+    if (piece.groundM !== null && piece.groundMinM !== null) continue;
+    const [low, high] = [Infinity, -Infinity];
+    const o: Outline = { lowest: low, west: low, north: low, east: high, south: high, edges: [] };
+    outlineAt ??= new Array<Outline | undefined>(dv.byteLength / MESH_VERTEX_BYTES);
+    for (let v = piece.firstVertex; v < piece.firstVertex + piece.vertexCount; v++) {
+      o.lowest = Math.min(o.lowest, levelOf(v));
+      [o.west, o.north] = [Math.min(o.west, xOf(v)), Math.min(o.north, yOf(v))];
+      [o.east, o.south] = [Math.max(o.east, xOf(v)), Math.max(o.south, yOf(v))];
+      outlineAt[v] = o;
+    }
+    outlines.set(piece, o);
+  }
+
+  const roofCorners = new Uint8Array(dv.byteLength / MESH_VERTEX_BYTES);
+  const unitMetres = tileUnitMetres(tile.z, tile.y, extent);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i];
+    const b = indices[i + 1];
+    const c = indices[i + 2];
+    const aLevel = levelOf(a);
+    const bLevel = levelOf(b);
+    const cLevel = levelOf(c);
+    const outline = outlineAt?.[a];
+    if (outline) {
+      const low = [a, b, c].filter((v) => levelOf(v) === outline.lowest);
+      // all three: a floor
+      if (low.length === 2) {
+        const [p, q] = low.map((v) => ({ x: xOf(v), y: yOf(v) }));
+        outline.edges.push([p, q]);
+      }
+    }
+    if (aLevel !== 0 && bLevel !== 0 && cLevel !== 0) continue;
+    if (aLevel === bLevel && bLevel === cLevel) continue;
+    const ux = (xOf(b) - xOf(a)) * unitMetres;
+    const uy = (yOf(b) - yOf(a)) * unitMetres;
+    const wx = (xOf(c) - xOf(a)) * unitMetres;
+    const wy = (yOf(c) - yOf(a)) * unitMetres;
+    const up = ux * wy - uy * wx;
+    if (up <= 0) continue; // undersides, and most walls
+    const uz = (bLevel - aLevel) / 10;
+    const wz = (cLevel - aLevel) / 10;
+    if (up < WALL_NORMAL_Z * Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, up)) continue;
+    if (aLevel === 0) roofCorners[a] = 1;
+    if (bLevel === 0) roofCorners[b] = 1;
+    if (cLevel === 0) roofCorners[c] = 1;
+  }
+  return { roofCorners, outlines };
+}
+
+/**
+ * An outline as rings for an even-odd reading: each edge with one shared point, so the edges need
+ * not be put in order. With no edge, its bounding box.
+ */
+function footprintOf({ west, north, east, south, edges }: Outline): Point[][] {
+  const middle = { x: (west + east) / 2, y: (north + south) / 2 };
+  if (edges.length) return edges.map(([p, q]) => [middle, p, q]);
+  return [
+    [
+      { x: west, y: north },
+      { x: east, y: north },
+      { x: east, y: south },
+      { x: west, y: south }
+    ]
+  ];
 }
 
 /** The view's bytes as an ArrayBuffer of their own, copied only when the view is not one. */

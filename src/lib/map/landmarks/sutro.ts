@@ -13,6 +13,8 @@ const SIDES: readonly Vec2[] = [
 /** One leg stands due west of the centre, the others 120° round. */
 const LEG_ANGLES = [180, 60, -60].map((d) => (d * Math.PI) / 180);
 const LEG_RADIUS = 1.75;
+/** A ring just over what is drawn as the model's foot (0.05 m), which goes straight down. */
+const LEG_FOOT_M = 0.06;
 const BRACE_M = 0.55;
 const MAST_TOP_M = 297.8;
 
@@ -133,7 +135,7 @@ export function sutroModel(): ModelMesh {
   const s = new SolidBuilder();
   const top = BELTS[BELTS.length - 1];
   for (let i = 0; i < 3; i++) {
-    s.loft([0, SIDES[1][0], top[1]].map((z) => ({ z, ring: section(i, z) })));
+    s.loft([0, LEG_FOOT_M, SIDES[1][0], top[1]].map((z) => ({ z, ring: section(i, z) })));
     const [x, y] = leg(i, top[1], 0.8);
     mast(s, x, y, top[1], MAST_TOP_M, 0.9);
   }

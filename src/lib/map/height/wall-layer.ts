@@ -2,7 +2,7 @@
  * LidWallLayer (height-lids spec, "Walls"): a faint neutral face where the limit steps between two
  * adjacent regions, one vertical quad per wall segment from the lower lid height to the higher.
  * One instance per LidWalls segment: a triangle-strip unit quad whose u runs from end a to end b
- * and v from zLo to zHi.
+ * and v from the low to the high, each its own at either end.
  *
  * Depth tested against the buildings drawn before it but never written, both faces drawn: a
  * building in front hides the wall, and later layers are not cut by it.
@@ -12,10 +12,12 @@ import type { Attribute } from '@deck.gl/core';
 import { Geometry, Model } from '@luma.gl/engine';
 import type { ShaderModule } from '@luma.gl/shadertools';
 import type { RGBA } from '../palette';
+import { flatWalls, type WallData } from './drape-lids';
 import type { LidWalls } from './types';
 
 export interface LidWallLayerProps extends LayerProps {
-  data: LidWalls;
+  /** The worker's walls as they are, or on the ground. */
+  data: LidWalls | WallData;
   /** 0–255, from the 'limit-wall' token. */
   color: RGBA;
   /** Per wall, × the colour's alpha. */
@@ -41,17 +43,18 @@ const vs = /* glsl */ `\
 #version 300 es
 #define SHADER_NAME lid-wall-layer-vertex-shader
 
-in vec2 positions; // quad corner (u, v): u 0 at end a → 1 at end b, v 0 at zLo → 1 at zHi
+in vec2 positions; // quad corner (u, v): u 0 at end a → 1 at end b, v 0 at the low → 1 at the high
 in vec2 instanceA; // end a, lng/lat
 in vec2 instanceA64Low;
 in vec2 instanceDelta; // b − a, degrees
-in vec2 instanceZ; // zLo, zHi metres
+in vec4 instanceZ; // metres: low and high at a, low and high at b
 in float instanceAlpha;
 
 out vec4 vColor;
 
 void main(void) {
-  float z = mix(instanceZ.x, instanceZ.y, positions.y);
+  vec2 lowHigh = mix(instanceZ.xy, instanceZ.zw, positions.x);
+  float z = mix(lowHigh.x, lowHigh.y, positions.y);
   // The along-wall offset goes on the low part, so a wall end shared by two
   // segments comes out the same from both. Below zoom 12 deck projects without offsets and
   // ignores the low part: there the offset joins the high part.
@@ -134,15 +137,10 @@ export class LidWallLayer extends Layer<LidWallLayerProps> {
         }
       },
       instanceZ: {
-        size: 2,
+        size: 4,
         update: (attribute: Attribute, { props }: { props: LidWallLayerProps }) => {
-          const { zLo, zHi, count } = props.data;
-          const z = new Float32Array(2 * count);
-          for (let i = 0; i < count; i++) {
-            z[2 * i] = zLo[i];
-            z[2 * i + 1] = zHi[i];
-          }
-          attribute.value = z;
+          const { data } = props;
+          attribute.value = ('z' in data ? data : flatWalls(data)).z;
         }
       },
       instanceAlpha: {

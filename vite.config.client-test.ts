@@ -12,6 +12,14 @@ if (!(ENGINES as readonly string[]).includes(engine)) {
   throw new Error(`SFH_BROWSER must be one of ${ENGINES.join(', ')}, got "${engine}"`);
 }
 
+/**
+ * On a Mac headless Chromium draws in software unless told to use the graphics card; the map's
+ * terrain is then five to ten times slower. client-perf stays in software, where its budgets were
+ * measured.
+ */
+const drawsOnCard = engine === 'chromium' && process.platform === 'darwin';
+const CARD_ARGS = ['--use-angle=metal', '--enable-gpu'];
+
 /** Browser specs whose assertions are wall-clock budgets: project client-perf (`npm run test:perf`). */
 export const CLIENT_PERF_SPECS = 'src/**/*.perf.svelte.{test,spec}.ts';
 
@@ -59,7 +67,10 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
       expect: { requireAssertions: true },
       browser: {
         enabled: true,
-        provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
+        provider: playwright({
+          contextOptions: { reducedMotion: 'reduce' },
+          launchOptions: drawsOnCard && !perf ? { args: CARD_ARGS } : {}
+        }),
         instances: [{ browser: engine as (typeof ENGINES)[number], headless: true }]
       },
       include: perf ? [CLIENT_PERF_SPECS] : ['src/**/*.svelte.{test,spec}.ts'],

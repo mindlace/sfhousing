@@ -13,6 +13,8 @@ The pipeline project (`npm run test:pipeline`) runs `pipeline/test/setup-cache-r
 
 Test files are colocated with the code. `expect.requireAssertions` is on: every test must call `expect` (wrap `fc.assert` in `expect(() => ...).not.toThrow()`).
 
+**The renderer.** On a Mac the client project and `test:e2e` start headless Chromium with `--use-angle=metal --enable-gpu`, so the map draws on the graphics card (`vite.config.client-test.ts`, `playwright.config.ts`); without them it draws in software (SwiftShader) even where there is a card. MapLibre's terrain is about 33,000 triangles a tile: a frame on the ground takes 17 ms on an M5 Pro, as flat, and 80 to 170 ms in software, where the whole e2e run passes signoff's 15 minutes. `SFH_E2E_WORKERS` sets the e2e workers (default half the cores). Signoff, the merge gate, runs on a Mac; anywhere else Chromium keeps its own choice. The e2e budgets of `test:perf` draw on the card too (in software the ground takes the 500-parcel display past its 150 ms); `client-perf` stays in software, where its budgets were measured. So a pixel test must hold on both: sample inside a line, not on its antialiased side, and a hair off a zoom gate, not at it (a shader's float32 rounds either way). To see which one drew, read `UNMASKED_RENDERER_WEBGL`.
+
 The client project needs the Playwright chromium browser: run `npx playwright install chromium` once (the one download beyond npm; `test:e2e` needs it too).
 
 Cross-engine goldens (AC-11): `SFH_BROWSER=chromium|webkit|firefox` selects the client project's single browser (default `chromium`; anything else throws). Install the engines once with `npx playwright install webkit firefox`, then run for example `SFH_BROWSER=webkit npm run test:unit -- src/lib/timelapse/math.golden.svelte.spec.ts src/lib/timelapse/model.golden.svelte.spec.ts` (and `SFH_BROWSER=firefox` likewise). Vitest's own `--browser.name` only filters the configured instances, so it cannot switch engines here. The server project still runs in the same invocation; the engine run is the `client (webkit)` / `client (firefox)` lines.
@@ -87,6 +89,10 @@ Auth specs (see [auth.md](auth.md)) use the e2e-only seams, which exist only in 
 
 Signoff's `test:e2e` step runs `npm run test:e2e`, every project; no workflow runs Playwright. Single spec: `npx playwright test e2e/data-route.spec.ts --project=chromium`.
 
+**The ground in e2e.** The fixture has a small hill near Dolores and 16th. `e2e/map.spec.ts` holds that the map stands on it, and that a missing `ground.bin` gives the flat map and one warning; `e2e/brush.spec.ts` paints on its slope.
+
+**`ground-check.bench`** (`e2e/bench/`, [map-perf.md](map-perf.md), "Ground checks") holds a live dataset's buildings, simulated ones and presses to the drawn ground. It measures no time, but a bare `npm run bench:map` with `SFH_BENCH_DATASET` runs it too, for about 27 minutes; for the timed cases alone, name their files: `npm run bench:map -- 'map-(pan|timeline)\.bench' 'mesh-(lots|parity)\.bench' 'sim-timeline\.bench'`.
+
 ## The game in tests
 
 The game's rules are in [game.md](game.md), saved games in [game-save.md](game-save.md).
@@ -97,7 +103,7 @@ The game's rules are in [game.md](game.md), saved games in [game-save.md](game-s
 - `e2e/helpers/header-text.ts` writes the widest header words (`WIDEST_PINNED`, `widestGameHeader`) and measures the phone goal line (`goalLine`, `expectGoalLineWhole`); `e2e/game-shell.spec.ts` uses them ([game.md](game.md), "The e2e seams").
 - A spec knows a game's page is the simulation tool when `tl-dock` shows (`waitSim`), and a round's result by `goal-headline`'s `data-state`.
 - The rounds play at `FIXTURE_AMOUNT` (451 homes), where current law reaches the goal in Nov 2040 and the rail rule alone in Mar 2039 on fixture-0. The constants come from a probe over `openEngine` and `catalogueDoc`; re-run it when the engine or the fixture moves those months ([game.md](game.md), "The e2e seams").
-- Playback runs on the wall clock (3 years a second at 3x) and steps fewer months when frames are slow, and a loaded game opens on the whole city in 3D, which software GL draws slowly. A spec that plays or presses much calls `frameMap(page)` first, and the journeys are cut at round 1 to keep each test well inside 30 s with no raised timeout.
+- Playback runs on the wall clock (3 years a second at 3x) and steps fewer months when frames are slow, and a loaded game opens on the whole city in 3D, which software GL draws slowly (see "The renderer"). A spec that plays or presses much calls `frameMap(page)` first, and the journeys are cut at round 1 to keep each test well inside 30 s with no raised timeout.
 - The game specs run with reduced motion (`test.use({ reducedMotion: 'reduce' })`): the reward dialog opens at Accept and settles at once. One spec, `e2e/gift-reveal.spec.ts`, runs the win's reveal in full motion on both projects. It waits on states, never time: the goal's `data-arrival`, `reward-dialog`'s and `tl-timeline`'s `data-phase`, `goal-headline`'s `data-state`; a short beat is caught with `waitForFunction` polling on `raf`, and the landing's end with a `waitForFunction` that has no timeout of its own, bounded by the test's, as flights and scrolls take as long as they take. Component specs of the reveal do the same (the dialog's `data-phase`, an animation's `finished`) and set the page's motion with the `prefers-reduced-motion` media emulation.
 - A component test with no provider gets the open game from `useGame()` (`openGame()`, `src/lib/game/store.svelte.ts`).
 

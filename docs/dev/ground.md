@@ -1,6 +1,6 @@
 # The ground surface
 
-One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, elevation tiles for MapLibre, and `ground.bin`, the grid itself. No page reads either file yet: the map on the ground, step 2 of the topography work, will. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
+One grid of ground heights for the whole map area, locked as the `ground-surface` artifact and served as two files: `terrain.pmtiles`, elevation tiles for MapLibre, and `ground.bin`, the grid itself. The map draws its hills and their shading from the first (`buildStyle`); if either file fails, `SimMap` draws the flat map from then on, with one warning. A terrain request that fails before any heights have come is made again after 1, 3 and 9 s (`ground/terrain-retry.ts`), and only the last failure, or a 404, makes the map flat. The mesh worker asks for `ground.bin` again after 1 and 3 s in the same way (every building waits for it, so two tries, not three); a file that does not decode is not asked for again. Until the ground is drawn with heights at the view's centre (not at the first tile that loads: MapLibre may draw from another), or the map is idle with none in view and no retry waiting, the page's grid is held back (`MapGround.hold`): existing buildings are drawn flat, simulated ones, bars and limits wait, and all of them take the hills in one step. The mesh worker reads the second, stands every existing building and cleared lot on it, and gives the page its copy. `npm run pipeline -- ground` makes the artifact; `build` only reads it.
 
 The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 5231, 12658, so 4,608 by 4,608 samples, each about 3.8 m across. Heights are decimetres, NAVD88.
 
@@ -74,7 +74,7 @@ groundUnder(grid, rings); // { medianM, minM } of the samples in a footprint
 
 Both are optional manifest entries, `terrain` and `ground`, present when the lock has the artifact.
 
-**Buildings.** Features of `buildings.pmtiles` carry `groundM` and `groundMinM` from zoom 14 only. With them at 12 and 13 too, the larger features (27% at zoom 12) made tippecanoe drop more small buildings in nearly every tile, small tiles included: 19.0% of the parcels at zoom 12 and 22.3% at 13. Step 2 will have the whole grid in the page, and will read `groundUnder` the footprint there.
+**Buildings.** Features of `buildings.pmtiles` carry `groundM` and `groundMinM` from zoom 14 only. With them at 12 and 13 too, the larger features (27% at zoom 12) made tippecanoe drop more small buildings in nearly every tile, small tiles included: 19.0% of the parcels at zoom 12 and 22.3% at 13. The mesh worker reads `groundUnder` the footprint there.
 
 ## The command
 

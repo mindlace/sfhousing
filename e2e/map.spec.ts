@@ -32,6 +32,8 @@ const MESH_TILES = '**/data/fixture-0/mesh-tiles.pmtiles';
 // Fixture parcel 3512014 (e2e/fixtures/data/fixture-0/parcels/50_25.json): label point and a
 // 60 m existing building.
 const PARCEL_3512014: [number, number] = [-122.4179679, 37.7601348];
+/** Near the top of the fixture's hill: 82 m, and 23 m without it. */
+const HILL: [number, number] = [-122.4229, 37.7627];
 
 type Win = Window & {
   __sfhMap?: SfhMapDebug;
@@ -280,6 +282,42 @@ test.describe('map view', () => {
     await expect(banner).toBeHidden();
   });
 
+  // ---- the ground (docs/dev/ground.md) ----------------------------------------------------------
+
+  test('the map stands on the fixture’s hill', async ({ page }) => {
+    await gotoReady(page);
+    await jumpAndIdle(page, { center: HILL, zoom: 16, pitch: 0, bearing: 0 });
+    const heightAt = (at: [number, number]) =>
+      page.evaluate((p) => (window as Win).__sfhMap!.drawnGround([p])[0], at);
+    await expect.poll(() => heightAt(HILL)).toBeGreaterThan(60);
+
+    // On the 1:10 ramp, seen from the side: a press high on the building, which passes over the top
+    // of one left at height 0.
+    await jumpAndIdle(page, { center: PARCEL_3512014, zoom: 17, pitch: 60, bearing: 0 });
+    await meshSettled(page);
+    await expect.poll(() => heightAt(PARCEL_3512014)).toBeCloseTo(29.6, 0);
+    const picked = await page.evaluate((at) => {
+      const hook = (window as Win).__sfhMap!;
+      const { x, y } = hook.map!.project(at);
+      return hook.pickAt(x, y - 80);
+    }, PARCEL_3512014);
+    expect(picked).toEqual({ kind: 'existing', parcelId: '3512014' });
+  });
+
+  test('a missing ground file draws the flat map and warns once', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'warning' && m.text().startsWith('map ground:')) warnings.push(m.text());
+    });
+    await page.route('**/ground.bin', (r) => r.fulfill({ status: 404 }));
+    await gotoReady(page);
+    await jumpAndIdle(page, { center: PARCEL_3512014, zoom: 17, pitch: 60, bearing: 0 });
+    await meshSettled(page);
+    expect(await page.evaluate(() => (window as Win).__sfhMap!.map!.getTerrain())).toBeNull();
+    expect((await renderedBoxesOf(page, ['3512014']))['3512014']).toBeDefined();
+    expect(warnings).toEqual(['map ground: ground: HTTP 404; the map is flat']);
+  });
+
   test('context lost: overlay with Reload; restoring the context returns to ready', async ({
     page
   }) => {
@@ -303,15 +341,16 @@ test.describe('map view', () => {
     await expect(overlay).toBeHidden();
   });
 
-  test('loading bar: shows after 300 ms while tiles are slow, gone once the mesh settles', async ({
-    page
-  }) => {
+  test('loading bar: shows while tiles are slow, gone once the mesh settles', async ({ page }) => {
     await gotoReady(page);
     await waitIdle(page);
     // Both archives: the z15 tile comes from the mesh archive, the buildings archive behind it.
+    // Held until the bar has been seen, however slowly the frames come.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
     for (const archive of [BUILDINGS, MESH_TILES]) {
       await page.route(archive, async (r) => {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
+        await held;
         await r.continue();
       });
     }
@@ -321,9 +360,10 @@ test.describe('map view', () => {
     await page.evaluate((center) => {
       (window as Win).__sfhMap!.map!.jumpTo({ center, zoom: 16 });
     }, PARCEL_3512014);
-    await expect(bar).toHaveAttribute('aria-hidden', 'true', { timeout: 1400 });
+    await expect(bar).toHaveAttribute('aria-hidden', 'true');
     const said = page.getByTestId('map-root').locator('p[aria-live="polite"]');
     await expect(said).toHaveText('Loading buildings…');
+    release();
     // The mesh worker's tiles are past MapLibre's idle: the bar and the words clear once its
     // pending count reaches 0.
     await meshSettled(page);
@@ -791,7 +831,7 @@ test.describe('map view', () => {
   // ---- E9 golden screenshots, E10 first-paint budget -------------------------------------------
 
   test.describe('goldens', () => {
-    // Goldens are Chromium SwiftShader only (spec §6 E9); the mobile project has a different frame.
+    // Goldens are Chromium's on a Mac's graphics card; the mobile project has a different frame.
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(({ isMobile }) => isMobile, 'chromium project only');
     // eslint-disable-next-line playwright/no-skipped-test

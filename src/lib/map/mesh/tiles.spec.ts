@@ -10,9 +10,11 @@ import {
   planFrame,
   TileCache,
   tileKey,
+  tileZoomOnGround,
   tileZoomToHorizon
 } from './tiles';
 import { MESH_TILE_OVERHANG } from '../../data/mesh-tile';
+import { GROUND_MAX_M, GROUND_MIN_M } from '../ground/depth';
 import type { TileRef } from './types';
 
 describe('tile cache', () => {
@@ -139,17 +141,25 @@ describe('fog cull', () => {
     expect(beyondFog(m, 5_000, 400)).toBe(true);
   });
 
+  it('counts the bottom of the box', () => {
+    const m = new Float64Array(16);
+    m[11] = 10; // clip w = 10,000 + 10 z: the ground falls away toward the camera
+    m[15] = 10_000;
+    expect(beyondFog(m, 9_900)).toBe(true);
+    expect(beyondFog(m, 9_900, 600, GROUND_MIN_M)).toBe(false); // w = 9,790 at -21
+  });
+
   it('widens the box by a margin, for mesh tile pieces that reach past the tile edge', () => {
     const m = new Float64Array(16);
     m[7] = 1;
     m[15] = 10_000; // clip w = y + 10,000: the near edge (y 0) at 10,000
     expect(beyondFog(m, 9_000)).toBe(true);
     // A piece reaching 2,048 units north of the tile edge stands at w 7,952.
-    expect(beyondFog(m, 9_000, 600, meshOverhangUnits(15))).toBe(false);
-    expect(beyondFog(m, 7_000, 600, meshOverhangUnits(15))).toBe(true);
+    expect(beyondFog(m, 9_000, 600, 0, meshOverhangUnits(15))).toBe(false);
+    expect(beyondFog(m, 7_000, 600, 0, meshOverhangUnits(15))).toBe(true);
     // z14 tiles are twice as wide: the same reach is half as many of MapLibre's units.
-    expect(beyondFog(m, 8_500, 600, meshOverhangUnits(14))).toBe(true);
-    expect(beyondFog(m, 9_500, 600, meshOverhangUnits(14))).toBe(false);
+    expect(beyondFog(m, 8_500, 600, 0, meshOverhangUnits(14))).toBe(true);
+    expect(beyondFog(m, 9_500, 600, 0, meshOverhangUnits(14))).toBe(false);
   });
 
   it('reads the overhang from the codec: 2048 units at z15, 1024 at z14', () => {
@@ -176,6 +186,23 @@ describe('tile zoom to the horizon', () => {
     // MapLibre drops a tile whose zoom falls below the minzoom: the buildings stopped short.
     expect(tileZoomToHorizon(13, 1000, 1, 1, FOV)).toBe(MIN_TILE_Z);
     expect(tileZoomToHorizon(15, 60, 1, 1.4, FOV)).toBe(MIN_TILE_Z);
+  });
+});
+
+describe('tile zoom on the ground', () => {
+  const FOV = 36.87;
+  const far = [13, 1000, 1, 1, FOV] as const;
+  it('is one zoom, the steady one, for the whole view up to pitch 60', () => {
+    for (const pitch of [0, 45, 60]) {
+      expect(tileZoomOnGround(pitch, 14.02)(...far)).toBe(14.02);
+      expect(tileZoomOnGround(pitch, 14.02)(13.95, 1, 1, 1.4, FOV)).toBe(14.02);
+    }
+  });
+  it('falls toward the horizon above that', () => {
+    expect(tileZoomOnGround(60.5, 14.02)(...far)).toBe(MIN_TILE_Z);
+    expect(tileZoomOnGround(70, 14.02)(15, 1, 1, 1.4, FOV)).toBe(
+      tileZoomToHorizon(15, 1, 1, 1.4, FOV)
+    );
   });
 });
 
@@ -394,5 +421,38 @@ describe('mesh tile neighbours', () => {
     expect(boxMeetsView(m, 0)).toBe(false);
     m[12] = -9; // x from -9 to -0.8: inside
     expect(boxMeetsView(m, 0)).toBe(true);
+  });
+
+  it('keeps a tile whose hill reaches into the view', () => {
+    const lifted = 600 + GROUND_MAX_M;
+    expect(lifted).toBe(890);
+    // y = z / 100 - 7: the view (y from -1) starts 600 m up
+    const under = new Float64Array(16);
+    under[9] = 1 / 100;
+    under[13] = -7.01;
+    under[15] = 1;
+    expect(boxMeetsView(under, 0, 600)).toBe(false);
+    expect(boxMeetsView(under, 0, lifted)).toBe(true);
+    // the fog ends at a w only a point 601 m up is nearer than
+    const far = new Float64Array(16);
+    far[11] = -10;
+    far[15] = 10_000;
+    expect(beyondFog(far, 3_990, 600)).toBe(true);
+    expect(beyondFog(far, 3_990, lifted)).toBe(false);
+    // and a tile beside a covering one is asked for by the same box
+    const T = { z: 15, x: 5241, y: 12667 };
+    expect(meshNeighbours([T], () => under)).toEqual([]);
+    expect(meshNeighbours([T], () => under, lifted)).toHaveLength(8);
+  });
+
+  it('keeps a tile whose ground is under sea level', () => {
+    // y = z / 10 + 2: above the view (y to 1) until 10 m under
+    const m = new Float64Array(16);
+    m[9] = 1 / 10;
+    m[13] = 2;
+    m[15] = 1;
+    expect(boxMeetsView(m, 0, 890)).toBe(false);
+    expect(boxMeetsView(m, 0, 890, GROUND_MIN_M)).toBe(true);
+    expect(GROUND_MIN_M).toBe(-21);
   });
 });

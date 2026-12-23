@@ -3,6 +3,7 @@
 // `evalBar`'s rule order and straight-line shape; do not restructure one without the other.
 import type { RGBA } from '../palette';
 import { TOKENS, hexToRgba } from '../palette';
+import type { StandsOf } from '../ground/stand';
 import type { BarMode, Theme, TimedPackedCell } from '../types';
 import { typicalDays, validateTimedCell } from './encode';
 import {
@@ -10,6 +11,8 @@ import {
   BAR_FAR_PX,
   BAR_H_PX,
   BAR_MIN_ZOOM,
+  BAR_NEARER_MAX_PITCH,
+  BAR_STEEPEST_GRADE,
   BAR_TOP_GAP_M,
   BAR_W_PX,
   BAR_ZOOM_RAMP,
@@ -91,12 +94,18 @@ function slotBar(c: TimedPackedCell, s: number, l: TimelineLookups): SlotBar {
 
 /**
  * One bar per (slot, revision) with parts, in cell order, then first-part order. Validates each
- * cell. `minZoom` is `BAR_MIN_ZOOM` until declutter fills it.
+ * cell. `minZoom` is `BAR_MIN_ZOOM` until declutter fills it. A bar hangs over the highest roof of
+ * its parts, each on its base.
  */
-export function buildBars(cells: Iterable<TimedPackedCell>, l: TimelineLookups): BarAttrs[] {
+export function buildBars(
+  cells: Iterable<TimedPackedCell>,
+  l: TimelineLookups,
+  stands?: StandsOf
+): BarAttrs[] {
   const out: BarAttrs[] = [];
   for (const c of cells) {
     validateTimedCell(c);
+    const stand = stands?.(c) ?? null;
     const groups = new Map<string, number[]>();
     for (let k = 0; k < c.partCount; k++) {
       const key = `${c.partSlot[k]}|${c.partWindow[2 * k]}|${c.partWindow[2 * k + 1]}`;
@@ -111,7 +120,7 @@ export function buildBars(cells: Iterable<TimedPackedCell>, l: TimelineLookups):
       if (!sb) slots.set(s, (sb = slotBar(c, s, l)));
       let [x0, y0, x1, y1, top] = [Infinity, Infinity, -Infinity, -Infinity, -Infinity];
       for (const k of parts) {
-        top = Math.max(top, c.partTopM[k]);
+        top = Math.max(top, (stand ? stand[2 * k] : 0) + c.partTopM[k]);
         for (let v = c.startIndices[k]; v < c.startIndices[k + 1]; v++) {
           const x = c.positions[2 * v];
           const y = c.positions[2 * v + 1];
@@ -157,13 +166,19 @@ export function barGate(mode: BarMode): number {
 }
 
 /**
- * The zoom `evalBar` reads for a bar: in street mode the map's; in far mode the zoom at the
- * anchor, `zoom + log2(focalW / w)`, where `w` is the anchor's clip w and `focalW` the view
+ * The zoom `evalBar` reads for a bar: in street mode the map's, held through a drag by `gateShift`
+ * (`GroundView`; the bar's size reads it too); in far mode, steady without it, the zoom at the anchor, `zoom + log2(focalW / w)`, where `w` is the anchor's clip w and `focalW` the view
  * centre's (deck's `project.focalDistance`). Toward the horizon a ground metre spans fewer px, so
  * a far bar there needs the gate a nearer one would. -Infinity at or behind the camera.
  */
-export function barZoomAt(zoom: number, focalW: number, w: number, mode: BarMode): number {
-  if (mode !== 'far') return zoom;
+export function barZoomAt(
+  zoom: number,
+  focalW: number,
+  w: number,
+  mode: BarMode,
+  gateShift = 0
+): number {
+  if (mode !== 'far') return zoom + gateShift;
   return w > 0 ? zoom + Math.log2(focalW / w) : -Infinity;
 }
 
@@ -229,6 +244,19 @@ export function barSizePx(zoom: number, mode: BarMode = 'street'): { w: number; 
     w: BAR_W_PX[0] + (BAR_W_PX[1] - BAR_W_PX[0]) * g,
     h: BAR_H_PX[0] + (BAR_H_PX[1] - BAR_H_PX[0]) * g
   };
+}
+
+/**
+ * The share of its eye distance a bar on the ground is drawn nearer, so that a slope beside it does
+ * not cut its ends seen from above: what the steepest slope rises over half the bar's width, along
+ * the view. It fades with the pitch, where a hill may stand in front, to 0. `centrePx` is the
+ * camera's distance from the view's centre, px. Width and distance shrink alike, so it is one share
+ * at every anchor.
+ */
+export function barNearerShare(pitchDeg: number, widthPx: number, centrePx: number): number {
+  const fade = Math.max(0, 1 - pitchDeg / BAR_NEARER_MAX_PITCH);
+  const alongView = Math.cos((pitchDeg * Math.PI) / 180);
+  return ((widthPx / 2) * BAR_STEEPEST_GRADE * alongView * fade) / centrePx;
 }
 
 const toLinear = (v: number) => {

@@ -7,6 +7,7 @@ import { render } from 'vitest-browser-svelte';
 import type { Deck, Layer } from '@deck.gl/core';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import { groundAt, groundUnder } from '$lib/data/ground-codec';
 import type { Manifest } from '$lib/data/manifest';
 import '../../routes/layout.css';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
@@ -16,10 +17,14 @@ import { timelineLookups } from './fixtures/timeline-lookups';
 import { packTimedCell } from './pack-timed';
 import type { TimelineClock } from './timelapse/types';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
+import { groundBody } from './mesh/test/ground-vertices';
+import { terrainSourceOf } from './mesh/test/terrain-tiles';
+import { hillGrid, offset, square } from './test/hill-grid';
 import { lotLooksOf, squareLot } from './test/lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './timelapse/lot-looks-layer';
 import {
   LOT_LOOK,
+  SHARED_BUILDING_MARK,
   floorsTopM,
   SLOT_FLAG,
   type CityDelta,
@@ -137,7 +142,7 @@ async function meshDrawn(map: MapLibreMap) {
 }
 /** Whether a surveyed building is drawn at canvas point `p` (the mesh layer's pick). */
 const surveyedAt = (map: MapLibreMap, p: { x: number; y: number }) =>
-  meshOf(map)?.pick(p.x, p.y)?.kind === 'lot';
+  meshOf(map)?.pick(p.x, p.y, null)?.kind === 'lot';
 
 /** Deck layers and the mesh layer's sim cells have converged, and the map has drawn them. */
 async function converged(map: MapLibreMap) {
@@ -606,12 +611,15 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
         }
       ])
     );
+    await expect.poll(() => h.ground.state).toBe('ready');
     await converged(map);
     await frames(3);
     await meshDrawn(map);
     const deck = deckOf(map);
+    // Heights are above the stalled building's base: the median ground under its ring.
+    const base = groundUnder(h.ground.grid!, [ring]).medianM;
     const screen = (lng: number, lat: number, z: number) => {
-      const [x, y] = deck.getViewports()[0].project([lng, lat, z]);
+      const [x, y] = deck.getViewports()[0].project([lng, lat, base + z]);
       return { x, y };
     };
     const buildingAt = (p: { x: number; y: number }) => surveyedAt(map, p);
@@ -635,7 +643,7 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     h.setTime(FP_DAY);
     await frames(3);
     const isFloors = (p: { x: number; y: number }) => {
-      const m = meshOf(map)?.pick(p.x, p.y);
+      const m = meshOf(map)?.pick(p.x, p.y, null);
       return m?.kind === 'look' && m.record === 0;
     };
     // A point on the south wall in front of the surveyed building.
@@ -695,6 +703,157 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     expect(timelinePick).toHaveBeenLastCalledWith(
       expect.objectContaining({ projectId: 'alt-p', parcelId: P, kind: 'tap' })
     );
+    expect(errors).toEqual([]);
+  });
+
+  it('loses an outline behind the hill and keeps a mark', async () => {
+    // 60 m high at AT, down to 10 m in 80 m either side; seen low from the south.
+    const ridge = hillGrid((_, n) => 10 + 50 * Math.max(0, 1 - Math.abs(n) / 80), { at: AT });
+    const ground = URL.createObjectURL(new Blob([await groundBody(ridge)]));
+    const { h, map } = await readyOverPart({ manifest: { ...manifest, ground } });
+    map.addSource('ridge', terrainSourceOf(ridge));
+    map.setTerrain({ source: 'ridge', exaggeration: 1 });
+    map.jumpTo({ center: AT, zoom: 16.8, pitch: 70, bearing: 0 });
+    type Lot = 'nearOutline' | 'farOutline' | 'farTape' | 'farWire' | 'tallWire' | 'farMark';
+    /** Each lot's middle, metres east and north of AT. */
+    const lots: Record<Lot, [number, number]> = {
+      nearOutline: [-60, -40],
+      farOutline: [-60, 60],
+      farTape: [-20, 60],
+      farWire: [20, 60],
+      tallWire: [60, 60],
+      farMark: [100, 60]
+    };
+    const ringOf = (id: Lot) => square(...lots[id], 24, AT);
+    const days = { from: FP_DAY - 10, to: FP_DAY + 10 };
+    const of = (id: Lot) => ({ ...days, ring: ringOf(id), projectId: id });
+    h.setLotLooks(
+      lotLooksOf([
+        { ...of('nearOutline'), kind: LOT_LOOK.before },
+        { ...of('farOutline'), kind: LOT_LOOK.before },
+        { ...of('farTape'), kind: LOT_LOOK.demolition },
+        { ...of('farWire'), kind: LOT_LOOK.unbuilt, topM: 12 },
+        { ...of('tallWire'), kind: LOT_LOOK.unbuilt, topM: 70 },
+        { ...of('farMark'), kind: LOT_LOOK.mark, markOf: SHARED_BUILDING_MARK }
+      ])
+    );
+    await expect.poll(() => h.ground.state).toBe('ready');
+    await converged(map);
+    await frames(3);
+    const deck = deckOf(map);
+    /** Canvas points along the south side of a lot's ring, upM over its ground. */
+    const along = (id: Lot, upM = 0) =>
+      Array.from({ length: 21 }, (_, k) => {
+        const at = offset(lots[id][0] - 12 + (24 * k) / 20, lots[id][1] - 12, AT);
+        const [x, y] = deck.getViewports()[0].project([...at, groundAt(ridge, ...at) + upM]);
+        return { x, y };
+      });
+    /** The projects deck finds along those points, and the ones a press there opens. */
+    const found = (points: { x: number; y: number }[]) => ({
+      deck: points.filter(
+        (p) => deck.pickObject({ ...p, radius: 2 })?.layer?.id === 'timeline-lots'
+      ).length,
+      pressed: [...new Set(points.map((p) => dbg().lotAt(p.x, p.y)?.projectId ?? null))]
+    });
+    expect(found(along('nearOutline')).pressed).toEqual(['nearOutline']);
+    for (const id of ['farOutline', 'farTape', 'farWire'] as const) {
+      const { deck: hits, pressed } = found(along(id));
+      expect(hits, `${id}: deck finds it through the hill`).toBeGreaterThan(5);
+      expect(pressed, id).toEqual([null]);
+    }
+    // a line in the air over the ridge, up from the same ground, stays
+    const { medianM } = groundUnder(ridge, [ringOf('tallWire')]);
+    const south = offset(lots.tallWire[0], lots.tallWire[1] - 12, AT);
+    const top = along('tallWire', medianM + 70 - groundAt(ridge, ...south));
+    expect(found(top).pressed).toContain('tallWire');
+    // a mark is drawn over hills
+    const anchor = offset(...lots.farMark, AT);
+    const [x, y] = deck.getViewports()[0].project([...anchor, groundAt(ridge, ...anchor)]);
+    expect(dbg().lotAt(x, y)?.projectId).toBe('farMark');
+    // and the hill is the ground a page is told of there
+    const middle = along('farOutline')[10];
+    const seen = h.groundAtPixel(middle.x, middle.y)!;
+    expect(seen[1]).toBeLessThan(offset(0, 10, AT)[1]);
+    // the crest shows, and the ground behind it does not
+    expect(h.groundInSight(...offset(0, 0, AT))).toBe(true);
+    expect(h.groundInSight(...offset(...lots.farOutline, AT))).toBe(false);
+    // a big lot over the crest: its near side is seen and pressed, its far side is neither
+    h.setLotLooks(
+      lotLooksOf([
+        { ...days, ring: square(0, 0, 60, AT), projectId: 'crossing', kind: LOT_LOOK.before }
+      ])
+    );
+    await converged(map);
+    await frames(3);
+    const side = (northM: number) =>
+      Array.from({ length: 21 }, (_, k) => {
+        const at = offset(-20 + 2 * k, northM, AT);
+        const [x, y] = deck.getViewports()[0].project([...at, groundAt(ridge, ...at)]);
+        return { x, y };
+      });
+    expect(found(side(-30))).toEqual({ deck: 21, pressed: ['crossing'] });
+    expect(found(side(30))).toEqual({ deck: 21, pressed: [null] });
+    URL.revokeObjectURL(ground);
+    expect(errors).toEqual([]);
+  });
+
+  it('a hover or a press on a hill finds no building or project behind it', async () => {
+    // The surveyed building and the project stand at 30 m; a ridge 95 m higher, 150 m south.
+    const ridge = hillGrid((_, n) => 30 + 95 * Math.max(0, 1 - Math.abs(n + 150) / 100), {
+      at: AT
+    });
+    const ground = URL.createObjectURL(new Blob([await groundBody(ridge)]));
+    const timelinePick = vi.fn<(p: TimelinePick) => void>();
+    const { h, map, fire } = await readyOverPart({
+      manifest: { ...manifest, ground },
+      timelinePick,
+      tapCards: true
+    });
+    await expect.poll(() => h.ground.state).toBe('ready');
+    const point = ([lng, lat]: [number, number], heightM: number) => {
+      const [x, y] = deckOf(map).getViewports()[0].project([lng, lat, heightM]);
+      return { x, y };
+    };
+    const look = async (heightOf: typeof ridge, id: string) => {
+      map.addSource(id, terrainSourceOf(heightOf));
+      map.setTerrain({ source: id, exaggeration: 1 });
+      map.jumpTo({ center: AT, zoom: 17, pitch: 70, bearing: 0 });
+      await converged(map);
+      await meshDrawn(map);
+    };
+    const press = (type: string, p: { x: number; y: number }) => {
+      fire('pointerdown', type, p);
+      fire('pointerup', type, p);
+    };
+    await look(ridge, 'ridge');
+    const [building, project] = [point(AT, 70), point(FP, 30.5)];
+    // both are at those points, behind the hill
+    expect(meshOf(map)?.pick(building.x, building.y, null)).toMatchObject({ key: P });
+    expect(meshOf(map)?.pick(project.x, project.y, null)?.kind).toBe('sim');
+    fire('pointermove', 'mouse', building);
+    await frames(3);
+    expect(tooltip()).toBeNull();
+    press('touch', building);
+    const taps = () => timelinePick.mock.calls.map(([p]) => p).filter((p) => p.kind === 'tap');
+    await expect.poll(taps).toEqual([TAP_MISS]);
+    await frames(3);
+    expect(card()).toBeNull();
+    fire('pointermove', 'mouse', project);
+    await frames(3);
+    press('mouse', project);
+    await expect.poll(taps).toEqual([TAP_MISS, TAP_MISS]);
+    expect(timelinePick).toHaveBeenCalledTimes(2); // no hover hit
+    // with the hill gone the same hover and press find them
+    await look(
+      hillGrid(() => 30, { at: AT }),
+      'plain'
+    );
+    fire('pointermove', 'mouse', point(AT, 70));
+    await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
+    press('mouse', point(FP, 30.5));
+    await expect.poll(() => taps().length).toBe(3);
+    expect(taps()[2]).toMatchObject({ projectId: 'fx-p' });
+    URL.revokeObjectURL(ground);
     expect(errors).toEqual([]);
   });
 
@@ -869,10 +1028,38 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
     const REST = { x: 8, y: 8 }; // empty map in the starting view
     /** Jumps the camera so `ll` lands under canvas point `p`, and waits for the map to draw. */
     async function bring(map: MapLibreMap, ll: [number, number], p: { x: number; y: number }) {
-      const now = map.project(ll);
-      const c = map.project(map.getCenter());
-      const at = map.unproject([c.x + now.x - p.x, c.y + now.y - p.y]);
-      await jumpIdle(map, [at.lng, at.lat], map.getZoom());
+      const centre = (): [number, number] => {
+        const now = map.project(ll);
+        const c = map.project(map.getCenter());
+        const at = map.unproject([c.x + now.x - p.x, c.y + now.y - p.y]);
+        return [at.lng, at.lat];
+      };
+      // The ground at the new centre is at another height, which moves `ll` again: correct for it,
+      // in the same task, so one pick follows.
+      const camera = { zoom: map.getZoom(), pitch: 0, bearing: 0 };
+      for (let i = 0; i < 3; i++) map.jumpTo({ center: centre(), ...camera });
+      await jumpIdle(map, centre(), camera.zoom);
+    }
+    /** Whether the picture shows the lot at canvas point `p`: the pixel changes when it is hidden. */
+    async function shows(map: MapLibreMap, lot: string, p: { x: number; y: number }) {
+      const gl = map.getCanvas().getContext('webgl2')!;
+      const dpr = gl.drawingBufferWidth / map.getCanvas().clientWidth;
+      const pixel = () =>
+        new Promise<string>((r) => {
+          map.once('render', () => {
+            const px = new Uint8Array(4);
+            const row = gl.drawingBufferHeight - 1 - Math.floor(p.y * dpr);
+            gl.readPixels(Math.floor(p.x * dpr), row, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            r(px.join());
+          });
+          map.triggerRepaint();
+        });
+      const { sim } = dbg().lots!;
+      const whole = await pixel();
+      sim.set(lot, { view: 'hidden' });
+      const without = await pixel();
+      sim.reset(lot);
+      return whole !== without;
     }
 
     it('(a) a part moved under the mouse is reported as a hover hit, with no new move', async () => {
@@ -901,6 +1088,7 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
       expect(tooltip()).toBeNull();
       await bring(map, AT, REST);
       await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
+      expect(await shows(map, P, REST), 'the building is drawn under the mouse').toBe(true);
     });
 
     it('(c) moving a part away from the mouse sends one hover miss, and the tooltip follows', async () => {
@@ -920,6 +1108,24 @@ describe('SimMap timeline picking', { timeout: 60_000 }, () => {
       await expect.poll(tooltip).toBeNull();
       await frames(3);
       expect(timelinePick).toHaveBeenCalledTimes(2);
+    });
+
+    it('ground that rises under a resting mouse is picked again', async () => {
+      const { fire, map } = await readyOverPart();
+      const plateau = (heightM: number) =>
+        terrainSourceOf(hillGrid(() => heightM, { at: AT, spanM: 400 }));
+      map.jumpTo({ center: AT, zoom: 17, pitch: 60, bearing: 0 });
+      await converged(map);
+      const roof = map.project(AT);
+      fire('pointermove', 'mouse', roof);
+      await expect.poll(() => tooltip()?.textContent ?? '').toContain(`Parcel ${P}`);
+      // a hill's worth of ground over the building, as a late terrain tile brings
+      map.addSource('plateau', plateau(300));
+      map.setTerrain({ source: 'plateau', exaggeration: 1 });
+      // the pick waits for the idle after the tiles, which a busy machine brings seconds later
+      await new Promise<void>((r) => map.once('idle', () => r()));
+      expect(map.getCenterElevation()).toBeCloseTo(300, 0);
+      await expect.poll(tooltip).toBeNull();
     });
 
     it('a drag-pan picks under the released mouse when the move ends', async () => {

@@ -27,7 +27,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { BrushController, type ControllerMap } from '$lib/brush/BrushController.svelte';
   import { ANNOUNCE_MS } from '$lib/brush/messages';
-  import type { OverlayCtors } from '$lib/brush/overlay';
+  import { loadOverlayCtors, type OverlayCtors } from '$lib/brush/overlay';
   import { actionForKey, canPaint } from '$lib/brush/shortcuts';
   import { BrushState } from '$lib/brush/state.svelte';
   import type { Manifest } from '$lib/data/manifest';
@@ -41,6 +41,8 @@
   import type { GameStore } from '$lib/game/store.svelte';
   import RewardDialog from '$lib/game/ui/RewardDialog.svelte';
   import { landedWords } from '$lib/game/ui/round-words';
+  import type { MapGround } from '$lib/map/ground/map-ground';
+  import { tracked } from '$lib/map/ground/tracked';
   import { LID_MAX_SPAN_M } from '$lib/map/height/lids';
   import { LIDS_FADE, type LimitsView } from '$lib/map/height/limits-style';
   import type { HeightCity, HeightLids } from '$lib/map/height/types';
@@ -108,6 +110,7 @@
   import { fundingNotices, limitAlert } from './funding-copy';
   import { FundingDrafts } from './funding-drafts.svelte';
   import { LidRequest, clampBbox } from './lid-request';
+  import { watchMapView, type MapView, type ViewMap } from './map-view';
   import { OutlineRequest } from './outline-request';
   import { customQuery, paintedLots, queryKey, type Lots } from './policy';
   import { PolicyStore } from './policy-store.svelte';
@@ -814,6 +817,8 @@
   let mapHandle: SimMapHandle | null = null;
   let deckLayers = $state.raw<OverlayCtors | null>(null);
   let overlay = $state.raw<ReturnType<typeof createOverlayMux> | null>(null);
+  /** The current map's ground, which the outlines and the height limits lie on. */
+  let mapGround = $state.raw<MapGround | null>(null);
   let dead = false;
   let paletteStrip = $state<PaletteStrip>();
   /** The map handle whose overlay mux exists (either mode); a new handle gets a new mux. */
@@ -826,6 +831,7 @@
       overlayHandle = h;
       overlay = createOverlayMux((l) => h.setOverlayLayers(l));
     }
+    mapGround = h.ground;
     // In a game there is never a brush: the tool stays Move (game-sim #tbl-replacements).
     if (readonly || !limits.open || controller) return;
     const map = h.getMap();
@@ -833,6 +839,9 @@
     controllerMap = map;
     controller = new BrushController({
       handle: {
+        ground: h.ground,
+        groundAtPixel: (x, y) => h.groundAtPixel(x, y),
+        groundInSight: (lng, lat) => h.groundInSight(lng, lat),
         setPanEnabled: (b) => h.setPanEnabled(b),
         setOverlayLayers: overlay.slot('ring')
       },
@@ -848,7 +857,7 @@
   }
 
   function onMapReady(h: SimMapHandle, m: MapLike): void {
-    const map = m as unknown as ControllerMap & ClickMap;
+    const map = m as unknown as ControllerMap & ViewMap & ClickMap;
     if (controller && map !== controllerMap) {
       controller.destroy();
       controller = null;
@@ -856,7 +865,7 @@
       strokePreview.cancel();
     }
     mapHandle = h;
-    watchView(map);
+    watchView(map, h.ground);
     watchClicks(map);
     attachController();
   }
@@ -978,34 +987,17 @@
   let lids = $state.raw<HeightLids | null>(null);
   /** `limits-layer`, lazy-loaded on mount (it pulls in deck's layers). */
   let limitsModule = $state.raw<typeof import('$lib/map/height/limits-layer') | null>(null);
-  /** The map's view at its latest `moveend` (or when it became ready). */
-  let mapView = $state.raw<{
-    zoom: number;
-    bbox: [number, number, number, number];
-    centre: [number, number];
-  } | null>(null);
-  let viewMap: ControllerMap | null = null;
+  /** The map's view at the end of its latest move (or when it became ready). */
+  let mapView = $state.raw<MapView | null>(null);
+  let viewMap: ViewMap | null = null;
+  let unwatchView = () => {};
 
-  /** The map's view, read at each `moveend`. */
-  function readView(): void {
-    const m = viewMap;
-    if (!m) return;
-    const b = m.getBounds();
-    const c = m.getCenter();
-    mapView = {
-      zoom: m.getZoom(),
-      bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
-      centre: [c.lng, c.lat]
-    };
-  }
-
-  /** Follows `map`'s view on `moveend` (a new map replaces the old one's listener). */
-  function watchView(map: ControllerMap): void {
+  /** Follows `map`'s view (a new map takes over from the old one). */
+  function watchView(map: ViewMap, ground: MapGround): void {
     if (map === viewMap) return;
-    viewMap?.off('moveend', readView);
+    unwatchView();
     viewMap = map;
-    map.on('moveend', readView);
-    readView();
+    unwatchView = watchMapView(map, ground, (v) => (mapView = v));
   }
 
   const lidRequest = new LidRequest({
@@ -1041,7 +1033,15 @@
     const c = city;
     const layers =
       M && c && limitsOn
-        ? [M.heightLimitsLayer({ city: c, lids, mode: limitsMode, theme: systemTheme.current })]
+        ? [
+            M.heightLimitsLayer({
+              city: c,
+              lids,
+              mode: limitsMode,
+              theme: systemTheme.current,
+              ground: mapGround
+            })
+          ]
         : [];
     untrack(() => o.slot('limits')(layers));
   });
@@ -1172,7 +1172,8 @@
     if (!o) return;
     const out = outlines;
     const L = deckLayers;
-    const layers = out && L ? paintedOutlineLayers(L, out, systemTheme.current) : [];
+    const ground = mapGround && tracked(mapGround);
+    const layers = out && L ? paintedOutlineLayers(L, out, systemTheme.current, ground) : [];
     untrack(() => o.slot('outline')(layers));
   });
 
@@ -1274,10 +1275,10 @@
     if (autosave) detach = autosave.attach();
     // Before the game changes, the document still waiting is written to its record (G2).
     const offLeave = game?.beforeLeave(leave) ?? null;
-    import('@deck.gl/layers').then(
-      (mod) => {
+    loadOverlayCtors().then(
+      (ctors) => {
         if (dead) return;
-        deckLayers = mod;
+        deckLayers = ctors;
         attachController();
       },
       (e) => console.error('[sim] overlay layers failed to load', e)
@@ -1295,7 +1296,7 @@
       offLeave?.();
       detach?.();
       strokePreview.reset();
-      viewMap?.off('moveend', readView);
+      unwatchView();
       viewMap = null;
       unwatchClicks();
       clickMap = null;

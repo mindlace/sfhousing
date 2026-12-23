@@ -7,12 +7,16 @@ const FRAME_Z = 15;
 /** The smallest step, tile units: a tiny part still quantises sanely. */
 const MIN_SCALE = 1e-3;
 
-/** A cell's frame: the z15 tile holding its box centre, the centre in that tile's units, and tile units per int16 step. */
+/**
+ * A cell's frame: the z15 tile holding its box centre, the centre in that tile's units, tile units
+ * per int16 step, and its box's lowest and highest metres.
+ */
 export interface CellFrame {
   tile: TileRef;
   ox: number;
   oy: number;
   scale: number;
+  lowM: number;
   topM: number;
 }
 
@@ -26,7 +30,7 @@ function mercator(lng: number, lat: number): [number, number] {
   ];
 }
 
-export function frameOf(lngLat: Float64Array, topM: number): CellFrame {
+export function frameOf(lngLat: Float64Array, topM: number, lowM = 0): CellFrame {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -50,6 +54,7 @@ export function frameOf(lngLat: Float64Array, topM: number): CellFrame {
     ox: (cx - tile.x) * MAPLIBRE_EXTENT,
     oy: (cy - tile.y) * MAPLIBRE_EXTENT,
     scale: Math.max(MIN_SCALE, (half * MAPLIBRE_EXTENT) / SIM_Q),
+    lowM,
     topM
   };
 }
@@ -68,7 +73,7 @@ export function toFrame(f: CellFrame, lng: number, lat: number): [qx: number, qy
 }
 
 /**
- * False when the frame's box (ground to topM) is wholly behind the camera, wholly outside one
+ * False when the frame's box (lowM to topM) is wholly behind the camera, wholly outside one
  * side of the clip volume, or wholly past fogEndW (≤ 0: no limit). A box that straddles the view
  * with no corner inside it (the camera over a big cell) still counts as in view.
  */
@@ -80,7 +85,7 @@ export function cellInView(tileMatrix: ArrayLike<number>, f: CellFrame, fogEndW:
   const outside = [true, true, true, true, true, true]; // −x, +x, −y, +y, −z, +z
   for (const sx of [-1, 1])
     for (const sy of [-1, 1])
-      for (const z of [0, f.topM]) {
+      for (const z of [f.lowM, f.topM]) {
         const x = f.ox + sx * half;
         const y = f.oy + sy * half;
         const cx = m[0] * x + m[4] * y + m[8] * z + m[12];

@@ -10,6 +10,7 @@ import type { ViewPrefs } from '$lib/view/prefs';
 import type { chanceTable, typicalMonths } from '$lib/timelapse/model';
 import type { Day } from '$lib/timelapse/time';
 import type { LimitOwner } from '$lib/sim/levers/source';
+import type { MapGround } from './ground/map-ground';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 
 export type Theme = 'light' | 'dark';
@@ -43,6 +44,7 @@ export interface PackedCell {
   partSlot: Uint32Array; // per part → parcel slot
   partAppearance: Uint8Array; // tone + 4 for a roof accent
   partTypology: Uint8Array; // per part → index into TYPOLOGY_ORDER (I10 order)
+  partGroundM?: Float32Array; // two a part: its stored ground and the lowest point of it, NaN for none
 }
 
 /** Bits of `TimedPackedCell.slotFlags`. */
@@ -139,6 +141,7 @@ export interface LotLooks {
   markOf: Uint8Array; // the look a mark stands for
   projectId: string[]; // picked as TimelinePick.projectId
   parcelId: ParcelId[];
+  groundM?: Float32Array; // two a record, as PackedCell.partGroundM
 }
 
 /**
@@ -166,6 +169,7 @@ export function validateLotLooks(l: LotLooks): void {
     ['projectId', l.projectId.length, n],
     ['parcelId', l.parcelId.length, n]
   ];
+  if (l.groundM) want.push(['groundM', l.groundM.length, 2 * n]);
   for (const [name, got, len] of want)
     if (got !== len) throw new RangeError(`lot looks: ${name} has ${got} entries, want ${len}`);
   const s = l.startIndices;
@@ -236,11 +240,23 @@ export interface GeneratedUpdate {
 export type ChunkStatus = 'loading' | 'ready' | 'error';
 
 export interface SimMapHandle {
+  /** The current map's ground: another object once a new manifest makes the map again. */
+  readonly ground: MapGround;
   applyGenerated(u: GeneratedUpdate): void;
   setChunkStatus(cellId: string, s: ChunkStatus): void;
   setPanEnabled(enabled: boolean): void; // brush-tool: false in paint mode
   setBottomInset(px: number): void; // mobile sheets → map.setPadding
   getMap(): MapLibreMap | null; // brush-tool projects its ring
+  /**
+   * The place of the drawn ground at canvas CSS px; null where none is drawn (in the sky, before
+   * the first frame) and before the map. A flat map gives its own `unproject`.
+   */
+  groundAtPixel(x: number, y: number): [lng: number, lat: number] | null;
+  /**
+   * Whether no hill hides the ground at a place as it is drawn now, by one ray cast; buildings do
+   * not count. True where nothing says otherwise: off the view, on a flat map, before the ground.
+   */
+  groundInSight(lng: number, lat: number): boolean;
   setOverlayLayers(layers: Layer[]): void; // I17: brush ring and swath; [] clears
   onResyncNeeded(cb: () => void): void; // revision gap → worker host sends revision 0
   applyTimeline(u: TimelineUpdate): void; // T7: timelapse-render step 1 implements it

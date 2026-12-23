@@ -1,8 +1,9 @@
 /**
  * The dataset's surveyed buildings by lot, read from `buildings.pmtiles` at its highest zoom (the
  * render boxes of docs/dev/building-boxes.md, each with its lot's `parcelId` and its top,
- * `heightM`). A lot's pieces of one height are unioned, so a building that tiles cut at an edge
- * is one ring again. Holes (a courtyard) are dropped: a shape part is one outer ring.
+ * `heightM`). A lot's pieces of one height on one stored ground are unioned, so a building that
+ * tiles cut at an edge is one ring again. Holes (a courtyard) are dropped: a shape part is one
+ * outer ring.
  */
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
@@ -13,13 +14,25 @@ import { PMTiles } from 'pmtiles';
 import { NodeFileSource } from '../../pipeline/lib/pmtiles-file';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 
-/** By lot: its tile building's rings ([lng, lat], open), one or more per height. */
-export type TileParts = Map<string, { ring: [number, number][]; topM: number }[]>;
+/** A building's stored ground and the lowest point of it, NAVD88 metres. */
+export type StoredGround = [groundM: number, groundMinM: number];
+
+export interface TilePart {
+  /** [lng, lat], open. */
+  ring: [number, number][];
+  topM: number;
+  /** Absent where the tiles store none. */
+  ground?: StoredGround;
+}
+
+/** By lot: its tile building's rings, one or more per height and stored ground. */
+export type TileParts = Map<string, TilePart[]>;
 
 /** One feature's polygon on a lot: its outer ring and its holes, [lng, lat]. */
 export interface TilePiece {
   lot: string;
   topM: number;
+  ground?: StoredGround;
   polygon: [number, number][][];
 }
 
@@ -27,13 +40,14 @@ export interface TilePiece {
 const PRECISION = 3;
 
 /**
- * The pieces of each lot unioned per height, in metres around the first piece's first vertex.
- * Each lot's parts are sorted by height, then by their first vertex.
+ * The pieces of each lot unioned per height and stored ground (two buildings of one height up a
+ * hill stay two), in metres around the first piece's first vertex. Each lot's parts are sorted by
+ * height, then by their first vertex.
  */
 export function unionByHeight(pieces: TilePiece[]): TileParts {
   const groups = new Map<string, TilePiece[]>();
   for (const p of pieces) {
-    const key = `${p.lot}\u0000${p.topM}`;
+    const key = `${p.lot}\u0000${p.topM}\u0000${p.ground}`;
     const list = groups.get(key);
     if (list) list.push(p);
     else groups.set(key, [p]);
@@ -51,7 +65,8 @@ export function unionByHeight(pieces: TilePiece[]): TileParts {
     // Outer rings share the orientation of the largest; holes have the other.
     const largest = merged.reduce((a, b) => (Math.abs(areaD(b)) > Math.abs(areaD(a)) ? b : a));
     const outerSign = Math.sign(areaD(largest));
-    const parts = out.get(list[0].lot) ?? [];
+    const { lot, topM, ground } = list[0];
+    const parts = out.get(lot) ?? [];
     for (const path of merged) {
       if (Math.sign(areaD(path)) !== outerSign) continue;
       const ring = withoutStraightVertices(path);
@@ -61,10 +76,11 @@ export function unionByHeight(pieces: TilePiece[]): TileParts {
           origin[0] + x / M_PER_DEG_LNG,
           origin[1] + y / M_PER_DEG_LAT
         ]),
-        topM: list[0].topM
+        topM,
+        ...(ground ? { ground } : {})
       });
     }
-    out.set(list[0].lot, parts);
+    out.set(lot, parts);
   }
   for (const parts of out.values())
     parts.sort(
@@ -150,12 +166,19 @@ export async function tileBuildings(pmtilesPath: string, lots: Set<string>): Pro
     const lot = feature.properties.parcelId;
     const topM = Number(feature.properties.heightM);
     if (typeof lot !== 'string' || !lots.has(lot) || !(topM > 0)) return;
+    const { groundM, groundMinM } = feature.properties;
+    const stored = typeof groundM === 'number' && typeof groundMinM === 'number';
+    const building: Omit<TilePiece, 'polygon'> = {
+      lot,
+      topM,
+      ...(stored ? { ground: [groundM, groundMinM] } : {})
+    };
     const geometry = feature.toGeoJSON(x, y, z).geometry;
     if (geometry.type === 'Polygon')
-      pieces.push({ lot, topM, polygon: geometry.coordinates as [number, number][][] });
+      pieces.push({ ...building, polygon: geometry.coordinates as [number, number][][] });
     else if (geometry.type === 'MultiPolygon')
       for (const polygon of geometry.coordinates)
-        pieces.push({ lot, topM, polygon: polygon as [number, number][][] });
+        pieces.push({ ...building, polygon: polygon as [number, number][][] });
   });
   return unionByHeight(pieces);
 }

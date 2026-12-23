@@ -6,9 +6,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appearanceColor } from '../appearance';
 import { TOKENS } from '../palette';
-import { TYPOLOGY_ORDER, type CameraFrame, type Theme, type TimedPackedCell } from '../types';
+import {
+  floorsTopM,
+  TYPOLOGY_ORDER,
+  type CameraFrame,
+  type Theme,
+  type TimedPackedCell
+} from '../types';
+import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { hillGrid, offset } from '../test/hill-grid';
 import { timelineLookups } from '../fixtures/timeline-lookups';
-import { GHOST_ALPHA, PULSE_MS } from '../timelapse/constants';
+import { GHOST_ALPHA, PULSE_FRONT_MS, PULSE_MS, PULSE_RISE } from '../timelapse/constants';
 import { TALL_GROUND } from '../timelapse/encode';
 import { evalPart } from '../timelapse/state';
 import type { PartAttrs, PartEval, TimelineClock } from '../timelapse/types';
@@ -16,10 +24,12 @@ import { easeOutCubic, RISE_MS } from '../generated-controller';
 import { packTimedCell } from '../pack-timed';
 import { localFrame } from '$lib/generator/geo';
 import { GROUND_FTF_M } from '$lib/generator/constants';
+import type { GroundGrid } from '$lib/data/ground-codec';
 import type { ModelMesh } from './lot-control';
 import { createLotRuntime } from './lot-control';
 import { fadeForZoom, lightUniform, meshLook, type Vec3 } from './look';
 import { revisionsOf, rowPartAttrs } from './project-rows';
+import { groundBody } from './test/ground-vertices';
 import { mountMeshMap, type MeshMap } from './test/gpu-map';
 import {
   B,
@@ -29,6 +39,7 @@ import {
   bigCell,
   building,
   item,
+  square,
   stateItems
 } from './test/sim-cells';
 
@@ -787,5 +798,336 @@ describe('the mesh layer draws stage models from project rows', () => {
     setDay(m, B + 600, 'light');
     await m.frame();
     expect(diff(m.pixelAt(c0, H), crane)).toBeGreaterThan(TOL);
+  });
+});
+
+// ---- the ground: the same cells on a made hill (the canvas itself stays bare) -------------------
+
+describe('sim cells on the ground', () => {
+  /** Rises north, 1 in 4, from 80 m at SIM_CENTRE. */
+  const hill = hillGrid((_, n) => 80 + n / 4, { at: SIM_CENTRE });
+  const SOUTH: CameraFrame = { center: SIM_CENTRE, zoom: 15.5, pitch: 60, bearing: 0 };
+  /** Built on the days after B: a midrise, 20 m each way round SIM_CENTRE. */
+  const HOUSE_DAYS = {
+    filed: B,
+    entitled: B + 1,
+    permitIssued: B + 2,
+    construction: B + 100,
+    complete: B + 200
+  };
+  const house = (northM = 0, stories = 5) =>
+    packTimedCell(`house-${northM}`, [
+      {
+        ...item('house', 'discretionary', HOUSE_DAYS, { kind: 'complete', day: B + 200 }, [
+          building('midrise', stories, square(0, northM))
+        ]),
+        // a floor each 20 days, the first on the 20th
+        buildDays: 100
+      }
+    ]);
+  const HOUSE = house();
+  const ROOF_M = HOUSE.partTopM[0];
+  const DONE = B + 300;
+
+  let urls: string[] = [];
+  afterEach(() => {
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+    vi.restoreAllMocks();
+  });
+
+  type Lifted = MeshMap & { ground: MapGroundOwner };
+  /** The mesh layer on the ground `grid`, meshed by its real worker; null: on a flat map. */
+  async function mountOn(
+    grid: GroundGrid | null,
+    {
+      camera = SOUTH,
+      now,
+      terrain
+    }: { camera?: CameraFrame; now?: () => number; terrain?: GroundGrid } = {}
+  ): Promise<Lifted> {
+    const ground = createMapGround(grid ? { terrain: 't', ground: 'g' } : null);
+    let groundUrl: string | null = null;
+    if (grid) urls.push((groundUrl = URL.createObjectURL(new Blob([await groundBody(grid)]))));
+    const m = await mountMeshMap({
+      fog: false,
+      camera,
+      terrain,
+      runtime: createLotRuntime({ ground, ...(now ? { now } : {}) }),
+      layerOptions: { ground, groundUrl }
+    });
+    open = m;
+    return Object.assign(m, { ground });
+  }
+  async function withCell(m: Lifted, cell: TimedPackedCell, day = DONE): Promise<Lifted> {
+    m.runtime.simBuildings.setTimelineCell(cell, null);
+    await simSettled(m);
+    setDay(m, day, 'light');
+    await m.frame();
+    return m;
+  }
+
+  /** The first and last canvas rows something is drawn in, top down. */
+  function rowsOf(m: MeshMap): [top: number, bottom: number] {
+    const px = m.pixels();
+    const w = Math.sqrt(px.length / 4);
+    const rows = new Set<number>();
+    for (let i = 0; i < px.length; i += 4)
+      if (diff([px[i], px[i + 1], px[i + 2]], land('light')) > 2)
+        rows.add(w - 1 - Math.floor(i / 4 / w));
+    return [Math.min(...rows), Math.max(...rows)];
+  }
+  const at = (northM: number) => offset(0, northM, SIM_CENTRE);
+  /** The canvas y of a level edge that far north of SIM_CENTRE. */
+  const rowAt = (m: MeshMap, northM: number, zM: number) => m.screen(at(northM), zM)[1];
+  /** The lowest ground under the house is 77.5 m, and its walls run 10 m further down. */
+  const FOOT_M = 77.5 - 10;
+  const southWall = (bearing = 0): Rgb => to255(lit(fillOf('light', HOUSE, 0), [0, 1, 0], bearing));
+
+  it('stands a building on its base, its walls down to its foot', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE);
+    const [top, bottom] = rowsOf(m);
+    expect(Math.abs(top - rowAt(m, 10, 80 + ROOF_M))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(bottom + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
+    // and picks there, not at sea level
+    const row = m.runtime.rows.rowOf('house');
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 80 + ROOF_M), null)).toEqual({ kind: 'sim', row });
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, ROOF_M), null)).toBeNull();
+  });
+
+  it('stands the preview on its base', async () => {
+    const m = await mountOn(hill);
+    m.runtime.simBuildings.setPreview({ pack: HOUSE, opacity: 0.5 });
+    await simSettled(m);
+    const roof = over(lit(fillOf('light', HOUSE, 0), ROOF, 0), 0.5, land('light'));
+    const [top, bottom] = rowsOf(m);
+    expect(Math.abs(top - rowAt(m, 10, 80 + ROOF_M))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(bottom + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
+    // the walls behind the roof show through it, darker
+    const px = m.pixelAt(SIM_CENTRE, 80 + ROOF_M);
+    expect(diff(px, land('light'))).toBeGreaterThan(TOL);
+    expect(px[0]).toBeLessThanOrEqual(roof[0] + TOL);
+  });
+
+  /** The rows of the south wall's middle column drawn in its built colour, from the top down. */
+  function solidRows(m: MeshMap): number[] {
+    const px = m.pixels();
+    const w = Math.sqrt(px.length / 4);
+    const x = Math.floor(m.screen(at(-10), 80)[0]);
+    const rows: number[] = [];
+    for (let y = 0; y < w; y++) {
+      const i = ((w - 1 - y) * w + x) * 4;
+      if (diff([px[i], px[i + 1], px[i + 2]], southWall()) <= 2) rows.push(y);
+    }
+    return rows;
+  }
+
+  it('cuts floors by height above the base', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE, B + 100 + 70);
+    const rows = solidRows(m);
+    expect(Math.abs(rows[0] - rowAt(m, -10, 80 + floorsTopM(3)))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(rows.at(-1)! + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
+  });
+
+  it('builds no foot before the first floor', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE, B + 100 + 10);
+    expect(rowsOf(m)[1]).toBeGreaterThan(rowAt(m, -10, 80));
+    expect(solidRows(m)).toEqual([]);
+  });
+
+  it('cuts a project model’s floors by height above its base, its foot with the first', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE, B + 100 + 70);
+    const model = m.runtime.control.registerModel(boxModel(10, 30));
+    m.runtime.simBuildings.assignProjectModel('house', model, { anchor: SIM_CENTRE });
+    await m.frame();
+    const e = evalPart(modelAttrsOf(m, 'house'), B + 100 + 70);
+    expect(e.zCutM).toBeGreaterThan(4);
+    const wall = to255(modelProtos(e, [0, 1, 0], 0).palette.map((v) => v / 255) as Vec3);
+    const solid = (): number[] => {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const x = Math.floor(m.screen(at(-10), 80)[0]);
+      return Array.from({ length: w }, (_, y) => y).filter((y) => {
+        const i = ((w - 1 - y) * w + x) * 4;
+        return diff([px[i], px[i + 1], px[i + 2]], wall) <= 2;
+      });
+    };
+    const rows = solid();
+    expect(Math.abs(rows[0] - rowAt(m, -10, 80 + e.zCutM))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(rows.at(-1)! + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
+    // no floor yet, no foot either: the ghost alone, the whole wall
+    setDay(m, B + 100 + 10, 'light');
+    await m.frame();
+    expect(solid()).toEqual([]);
+    expect(rowsOf(m)[1]).toBeGreaterThan(rowAt(m, -10, 80));
+    // and picks at its height
+    const row = m.runtime.rows.rowOf('house');
+    expect(m.layer!.pick(...m.screen(SIM_CENTRE, 110), null)).toEqual({ kind: 'sim', row });
+  });
+
+  it('rises and pulses from its base', async () => {
+    let now = 5000;
+    const m = await mountOn(hill, { now: () => now });
+    m.runtime.simBuildings.setGeneratedCell(HOUSE, { fromSlot: 0, startMs: now });
+    await simSettled(m);
+    const rowsAt = async (ms: number) => {
+      now = 5000 + ms;
+      await m.frame();
+      return rowsOf(m);
+    };
+    const [grownTop, foot] = await rowsAt(RISE_MS);
+    expect(Math.abs(grownTop - rowAt(m, 10, 80 + ROOF_M))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(foot + 1 - rowAt(m, -10, FOOT_M))).toBeLessThanOrEqual(0.6);
+    const half = RISE_MS * (1 - Math.cbrt(0.5));
+    expect(easeOutCubic(half / RISE_MS)).toBeCloseTo(0.5, 9);
+    const [halfTop, halfFoot] = await rowsAt(half);
+    expect(Math.abs(halfTop - rowAt(m, 10, 80 + ROOF_M / 2))).toBeLessThanOrEqual(0.6);
+    expect(halfFoot).toBe(foot);
+
+    // the pulse's front is over its centre: all of its rise there, none 80 m up the screen
+    now = 5000 + 10 * RISE_MS;
+    const pulse = {
+      centre: SIM_CENTRE,
+      startMs: 0,
+      durationMs: PULSE_MS,
+      nowMs: PULSE_FRONT_MS / 2
+    };
+    setDay(m, DONE, 'light', pulse);
+    await m.frame();
+    const [pulseTop, pulseFoot] = rowsOf(m);
+    expect(Math.abs(pulseTop - rowAt(m, 10, 80 + ROOF_M * (1 + PULSE_RISE)))).toBeLessThanOrEqual(
+      0.8
+    );
+    expect(pulseFoot).toBe(foot);
+  });
+
+  it('draws a flat footprint on the slope, nearer by the view’s share, and a building not', async () => {
+    const lot = packTimedCell('lot', [
+      item('lot', 'permitOnly', { permitFiled: B }, { kind: 'open' }, [
+        { footprint: square(0, 0, 30, 30) }
+      ])
+    ]);
+    const m = await withCell(await mountOn(hill), lot);
+    const [top, bottom] = rowsOf(m);
+    expect(Math.abs(top - rowAt(m, 30, 87.5 + 1))).toBeLessThanOrEqual(0.7);
+    expect(Math.abs(bottom + 1 - rowAt(m, -30, 72.5 + 1))).toBeLessThanOrEqual(0.7);
+
+    m.destroy();
+
+    // the ground is drawn 3 m over it
+    const under = await mountOn(hill, {
+      terrain: hillGrid((_, n) => 83 + n / 4, { at: SIM_CENTRE })
+    });
+    let share = 0;
+    Object.defineProperty(under.ground.view, 'nearerShare', { get: () => share, set: () => {} });
+    await withCell(under, lot);
+    const middle = () => under.pixelAt(SIM_CENTRE, 81);
+    expect(diff(middle(), land('light'))).toBeLessThanOrEqual(2);
+    share = 0.2;
+    await under.frame();
+    expect(diff(middle(), land('light'))).toBeGreaterThan(TOL);
+    under.runtime.simBuildings.removeTimelineCell('lot');
+    await withCell(under, HOUSE);
+    const nearer = under.pixels();
+    share = 0;
+    await under.frame();
+    expect(under.pixels()).toEqual(nearer);
+  });
+
+  for (const [from, bearing] of [
+    ['downhill', 0],
+    ['uphill', 180]
+  ] as const)
+    for (const what of ['planned', 'finished'] as const)
+      it(`a ${what} flat footprint does not cut through a building, seen from ${from}`, async () => {
+        const footprint = { footprint: square(0, 0, 20, 20) };
+        const lot = packTimedCell('lot', [
+          what === 'planned'
+            ? item('lot', 'permitOnly', { permitFiled: B }, { kind: 'open' }, [footprint])
+            : item('lot', 'discretionary', HOUSE_DAYS, { kind: 'complete', day: B + 200 }, [
+                footprint
+              ])
+        ]);
+        const camera = { ...SOUTH, bearing };
+        const m = await withCell(await mountOn(hill, { camera, terrain: hill }), lot);
+        const flat = m.pixels();
+        await withCell(m, HOUSE);
+        const both = m.pixels();
+        m.runtime.simBuildings.removeTimelineCell('lot');
+        await simSettled(m);
+        const alone = m.pixels();
+        const want = flat.slice();
+        for (let i = 0; i < alone.length; i += 4)
+          if (diff([alone[i], alone[i + 1], alone[i + 2]], land('light')) > 2)
+            want.set(alone.subarray(i, i + 4), i);
+        expect(both).not.toEqual(alone);
+        expect(both).toEqual(want);
+      });
+
+  it('is the same picture as today when flat', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const CLOSE = { ...SOUTH, zoom: 17, pitch: 30 };
+    const flat = await withCell(await mountOn(null, { camera: CLOSE }), HOUSE);
+    const want = flat.pixels();
+    expect(Math.abs(rowsOf(flat)[0] - rowAt(flat, 10, ROOF_M))).toBeLessThanOrEqual(0.6);
+    flat.destroy();
+    // the ground goes with the cell over the camera's head, where it is not drawn
+    const top = hillGrid(() => 289, { at: SIM_CENTRE });
+    const m = await withCell(await mountOn(top, { camera: { ...CLOSE, zoom: 18 } }), HOUSE);
+    expect(m.layer!.stats().simCellsDrawn).toBe(0);
+    m.map.jumpTo(CLOSE);
+    m.ground.fail('terrain failed');
+    await m.frame();
+    expect(m.pixels()).toEqual(want);
+    m.map.jumpTo({ ...CLOSE, zoom: 18 });
+    await m.frame();
+    expect(m.layer!.stats().simCellsDrawn).toBe(1);
+  });
+
+  /** Loses the map's context, and gives it back once `meanwhile` is done. */
+  async function loseContext(m: MeshMap, meanwhile?: Promise<void>): Promise<void> {
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
+      new Promise<void>((r) => m.map.once(name, () => r()));
+    const lost = event('webglcontextlost');
+    lose.loseContext();
+    await lost;
+    await meanwhile;
+    const restored = event('webglcontextrestored');
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await restored;
+    await m.settle();
+  }
+
+  it('draws a cell held for the ground when the context is lost before the ground is in', async () => {
+    const want = (await withCell(await mountOn(hill), HOUSE)).pixels();
+    open!.destroy();
+    const m = await mountOn(hill);
+    const ready = new Promise<void>((r) => m.ground.subscribe(() => r()));
+    m.runtime.simBuildings.setTimelineCell(HOUSE, null);
+    setDay(m, DONE, 'light');
+    expect(m.ground.state).toBe('loading');
+    await loseContext(m, ready);
+    expect(m.ground.state).toBe('ready');
+    await simSettled(m);
+    expect(m.pixels()).toEqual(want);
+  });
+
+  it('comes back at its height after a context restore and a layer made again', async () => {
+    const m = await withCell(await mountOn(hill), HOUSE);
+    const want = m.pixels();
+    await loseContext(m);
+    expect(m.pixels()).toEqual(want);
+
+    // a new worker, with a cell given while there is none
+    m.map.removeLayer(m.layer!.id);
+    m.runtime.simBuildings.setTimelineCell(house(30), null);
+    m.runtime.simBuildings.removeTimelineCell(HOUSE.cellId);
+    m.map.addLayer(m.layer!, 'gpu-map-probe');
+    await simSettled(m);
+    expect(Math.abs(rowsOf(m)[0] - rowAt(m, 40, 80 + 7.5 + ROOF_M))).toBeLessThanOrEqual(0.6);
   });
 });

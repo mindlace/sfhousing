@@ -1,8 +1,15 @@
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { OPS_MAX, emptyPlan, quantize, type Plan, type PlanOp } from '$lib/plan';
-import type { DiffResponse, OpStats } from '$lib/sim/protocol';
+import { createMapGround, type MapGroundOwner } from '$lib/map/ground/map-ground';
+import { hillGrid } from '$lib/map/test/hill-grid';
+import type { Manifest } from '$lib/data/manifest';
+import { GRID_ORIGIN, gridLngLat } from '$lib/plan/fixtures/grid-20x20';
+import { SimClient, type WorkerLike } from '$lib/sim/client';
+import manifest1 from '$lib/sim/fixtures/data/fixture-1/manifest.json';
+import { createSimHost } from '$lib/sim/host';
+import type { ChunksResponse, DiffResponse, OpStats } from '$lib/sim/protocol';
 import {
   BrushController,
   type BrushControllerDeps,
@@ -25,14 +32,33 @@ function fakeCtors(): OverlayCtors {
         this.id = props.id as string;
       }
     } as unknown as new (props: Record<string, unknown>) => Layer;
-  return { ScatterplotLayer: mk(), PathLayer: mk() };
+  return {
+    ScatterplotLayer: mk(),
+    PathLayer: mk(),
+    GroundHugExtension: class {} as unknown as OverlayCtors['GroundHugExtension']
+  };
 }
 
 interface Fixture {
   box: HTMLDivElement;
   canvas: HTMLCanvasElement;
-  map: ControllerMap & { zoom: number; fire(ev: Ev): void; outOfBox: boolean };
-  handle: { pan: boolean[]; overlays: Layer[][] };
+  map: ControllerMap & {
+    zoom: number;
+    fire(ev: Ev): void;
+    outOfBox: boolean;
+    unproject(p: [number, number]): { lng: number; lat: number };
+  };
+  handle: {
+    pan: boolean[];
+    overlays: Layer[][];
+    ground: MapGroundOwner;
+    /** Whether the pixel is sky; every one of `groundAtPixel`'s points, in order. */
+    sky(x: number, y: number): boolean;
+    asked: [number, number][];
+    /** Whether a hill hides the place; every one of `groundInSight`'s, in order. */
+    hides(lng: number, lat: number): boolean;
+    looked: [number, number][];
+  };
   client: {
     rev: number;
     previews: { rev: number; op: PlanOp }[];
@@ -45,12 +71,21 @@ interface Fixture {
   state: BrushState;
   crosshair: boolean[];
   flushRaf(): number;
+  layers: OverlayCtors;
   ctl: BrushController;
 }
 
 let fx: Fixture;
 
-function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
+interface SetupOpts {
+  plan?: Plan;
+  noPreview?: boolean;
+  ground?: MapGroundOwner;
+  /** In place of the recording client. */
+  client?: BrushControllerDeps['client'];
+}
+
+function setup(opts: SetupOpts = {}): Fixture {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px';
   const canvas = document.createElement('canvas');
@@ -84,7 +119,15 @@ function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
     fire: (ev) => listeners.get(ev)?.forEach((fn) => fn())
   };
 
-  const handle: Fixture['handle'] = { pan: [], overlays: [] };
+  const handle: Fixture['handle'] = {
+    pan: [],
+    overlays: [],
+    ground: opts.ground ?? createMapGround(null),
+    sky: () => false,
+    asked: [],
+    hides: () => false,
+    looked: []
+  };
   const client: Fixture['client'] = {
     rev: 0,
     previews: [],
@@ -135,16 +178,28 @@ function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
   };
   const crosshair: boolean[] = [];
 
+  const layers = fakeCtors();
   const ctl = new BrushController({
     handle: {
       setPanEnabled: (b) => void handle.pan.push(b),
-      setOverlayLayers: (l) => void handle.overlays.push(l)
+      setOverlayLayers: (l) => void handle.overlays.push(l),
+      ground: handle.ground,
+      groundAtPixel: (x, y) => {
+        handle.asked.push([x, y]);
+        if (handle.sky(x, y)) return null;
+        const { lng, lat } = map.unproject([x, y]);
+        return [lng, lat];
+      },
+      groundInSight: (lng, lat) => {
+        handle.looked.push([lng, lat]);
+        return !handle.hides(lng, lat);
+      }
     },
     map,
-    client: clientApi,
+    client: opts.client ?? clientApi,
     editor,
     state,
-    layers: fakeCtors(),
+    layers,
     raf: (cb) => {
       rafQ.set(++seq, cb);
       return seq;
@@ -155,7 +210,7 @@ function setup(opts: { plan?: Plan; noPreview?: boolean } = {}): Fixture {
   });
   ctl.attach();
   flushSync();
-  return { box, canvas, map, handle, client, editor, state, crosshair, flushRaf, ctl };
+  return { box, canvas, map, handle, client, editor, state, crosshair, flushRaf, layers, ctl };
 }
 
 interface P {
@@ -344,11 +399,12 @@ describe('BrushController drag, previews and commit', () => {
     fx.state.setRadius(5); // spacing 2.5 m; 3 px ≈ 2.6 m, so every move is kept
     down(0, 0);
     for (let i = 1; i <= 2010; i++) move(i * 3, (i % 2) * 0.5);
-    expect(fx.editor.plan.ops).toHaveLength(1);
-    const a = fx.editor.plan.ops[0];
-    expect(a.path).toHaveLength(2000);
+    expect(fx.client.commits).toHaveLength(1);
+    expect(fx.editor.plan.ops).toEqual([]); // the plan takes the drag whole, on release
     up(2010 * 3, 0);
     expect(fx.editor.plan.ops).toHaveLength(2);
+    const a = fx.editor.plan.ops[0];
+    expect(a.path).toHaveLength(2000);
     const b = fx.editor.plan.ops[1];
     expect(b.id).not.toBe(a.id);
     expect(b.path[0]).toEqual(a.path.at(-1));
@@ -713,6 +769,8 @@ describe('BrushController overlay, crosshair, prefetch', () => {
   it('draws only the ring during a stroke, never a swath (partner ruling 2026-10-12)', () => {
     for (const tool of ['paint', 'erase'] as const) {
       fx.ctl.setTool(tool);
+      flushSync();
+      fx.flushRaf(); // the other tool's ring is gone
       const n = fx.handle.overlays.length;
       down(0, 0);
       move(40, 0);
@@ -741,7 +799,27 @@ describe('BrushController overlay, crosshair, prefetch', () => {
     expect(fx.crosshair.at(-1)).toBe(false);
   });
 
+  it('asks for the lots of a view already in place: attached, ready, or back from Move', () => {
+    const view = [-122.43, 37.75, -122.41, 37.77];
+    expect(fx.client.prefetches, 'attached to a map that has already moved').toEqual([view]);
+    fx.ctl.setTool('move');
+    flushSync();
+    expect(fx.client.prefetches).toHaveLength(1);
+    fx.ctl.setTool('paint');
+    flushSync();
+    expect(fx.client.prefetches, 'back from Move').toEqual([view, view]);
+    fx.state.phase = 'loading';
+    flushSync();
+    fx.state.phase = 'ready';
+    flushSync();
+    expect(fx.client.prefetches, 'ready again').toEqual([view, view, view]);
+    fx.ctl.setTool('erase');
+    flushSync();
+    expect(fx.client.prefetches, 'Paint to Erase: the same lots').toHaveLength(3);
+  });
+
   it('prefetches the viewport on moveend at zoom ≥ 14 in paint mode only', () => {
+    fx.client.prefetches.length = 0; // attaching asked for the view it found
     fx.map.fire('moveend');
     expect(fx.client.prefetches).toEqual([[-122.43, 37.75, -122.41, 37.77]]);
     fx.map.zoom = 13;
@@ -753,6 +831,7 @@ describe('BrushController overlay, crosshair, prefetch', () => {
   });
 
   it('removes its listeners on destroy', () => {
+    fx.client.prefetches.length = 0;
     fx.ctl.destroy();
     down(0, 0);
     expect(fx.ctl.stroking).toBe(false);
@@ -914,5 +993,582 @@ describe('BrushController without previews (/sim)', () => {
     expect(fx.client.commits).toHaveLength(1);
     expect(fx.client.commits[0].op.path.length).toBeGreaterThan(1);
     expect(fx.editor.plan.ops).toHaveLength(1);
+  });
+});
+
+describe('BrushController in the sky', () => {
+  const at = (x: number, y: number): [number, number] => {
+    const { lng, lat } = fx.map.unproject([x, y]);
+    return [quantize(lng), quantize(lat)];
+  };
+  const rowOf = ([, lat]: number[]) => Math.round((37.76 - lat) * 1e5);
+  const paths = () => fx.client.commits.map((c) => c.op.path);
+
+  beforeEach(() => {
+    fx.handle.sky = (_, y) => y < 20;
+  });
+
+  it('starts no stroke in the sky', () => {
+    down(600, 10);
+    expect(fx.ctl.stroking).toBe(false);
+    move(620, 12);
+    fx.flushRaf();
+    up(620, 12);
+    expect(fx.client.commits).toHaveLength(0);
+    expect(fx.client.previews).toHaveLength(0);
+    expect(fx.ctl.ring).toBeNull();
+    expect(fx.editor.plan.ops).toHaveLength(0);
+  });
+
+  it('hides the ring over the sky and brings it back on the ground', () => {
+    move(60, 40);
+    flushSync();
+    expect(fx.ctl.ring).not.toBeNull();
+    expect(ids(fx.handle.overlays.at(-1))).toEqual(['brush-ring']);
+    move(60, 10);
+    flushSync();
+    expect(fx.ctl.ring).toBeNull();
+    expect(fx.handle.overlays.at(-1)).toEqual([]);
+    move(60, 40);
+    flushSync();
+    expect(ids(fx.handle.overlays.at(-1))).toEqual(['brush-ring']);
+  });
+
+  it('paints only the ground part of a stroke that crosses the skyline', () => {
+    down(0, 60);
+    for (let y = 50; y >= 0; y -= 10) move(0, y);
+    flushSync();
+    expect(fx.ctl.stroking).toBe(true); // the button is still down
+    expect(fx.ctl.ring).toBeNull();
+    up(0, 0);
+    expect(paths()).toHaveLength(1);
+    expect(paths()[0][0]).toEqual(at(0, 60));
+    expect(Math.min(...paths()[0].map(rowOf))).toBe(20);
+  });
+
+  it('does not join the two sides of a stroke across ground it never swept', () => {
+    down(0, 40);
+    move(0, 20);
+    move(100, 5); // the sky, far along
+    move(200, 5);
+    move(200, 20);
+    move(200, 60);
+    up(200, 60);
+    expect(paths()).toHaveLength(2);
+    expect(paths()[0][0]).toEqual(at(0, 40));
+    expect(paths()[0].at(-1)).toEqual(at(0, 20));
+    expect(paths()[1][0]).toEqual(at(200, 20));
+    expect(paths()[1].at(-1)).toEqual(at(200, 60));
+    const [a, b] = fx.client.commits.map((c) => c.op);
+    expect(b.id).not.toBe(a.id);
+    expect([b.kind, b.radiusM]).toEqual([a.kind, a.radiusM]);
+  });
+
+  it('keeps one stroke when it comes back inside the ring it left', () => {
+    down(0, 40);
+    move(0, 20);
+    move(5, 15);
+    move(20, 20); // about 18 m along, under a 30 m brush
+    move(60, 20);
+    up(60, 20);
+    expect(paths()).toHaveLength(1);
+    expect(paths()[0].at(-1)).toEqual(at(60, 20));
+  });
+
+  it('gives no ring to a touch that lifts in the sky', () => {
+    const t = { type: 'touch', id: 4 };
+    down(0, 40, t);
+    move(0, 10, t);
+    up(0, 10, t);
+    expect(paths()).toHaveLength(1);
+    expect(fx.ctl.ring).toBeNull();
+  });
+
+  it('asks for the ground once per pointer event', () => {
+    move(60, 40);
+    flushSync();
+    expect(fx.handle.asked).toEqual([[60, 40]]);
+    down(60, 40);
+    move(80, 40);
+    move(90, 40);
+    fx.flushRaf();
+    flushSync();
+    up(90, 40);
+    expect(fx.handle.asked).toHaveLength(4);
+  });
+});
+
+describe('BrushController on the ground', () => {
+  const RING: [number, number] = [-122.42, 37.76];
+  const ringZ = () =>
+    ((fx.handle.overlays.at(-1)![0].props as unknown as { data: number[][][] }).data[0][0] ??
+      [])[2];
+
+  function remake(ground: MapGroundOwner): void {
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    fx = setup({ ground });
+  }
+
+  it('draws the ring again when the ground arrives, and as today when it goes', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    remake(ground);
+    move(20, 20);
+    flushSync();
+    const { ScatterplotLayer: Flat } = fx.layers;
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(Flat);
+
+    // Deck matches layers by id and keeps the old one's state, so another class waits until the
+    // old layer is gone: one frame.
+    const n = fx.handle.overlays.length;
+    ground.arrive(hillGrid(() => 80, { at: RING }));
+    flushSync();
+    move(22, 20);
+    flushSync();
+    expect(fx.handle.overlays.slice(n)).toEqual([[]]);
+    fx.flushRaf();
+    flushSync();
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
+    expect(ringZ()).toBeCloseTo(80, 1);
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    ground.fail('no terrain');
+    vi.restoreAllMocks();
+    flushSync();
+    expect(fx.handle.overlays.at(-1)).toEqual([]);
+    fx.flushRaf();
+    flushSync();
+    const [l] = fx.handle.overlays.at(-1)!;
+    expect(l).toBeInstanceOf(Flat);
+    expect((l.props as unknown as { getRadius: number }).getRadius).toBe(fx.state.radiusM);
+  });
+
+  it('takes the flat paint ring off for a frame before the erase ring', () => {
+    move(20, 20);
+    flushSync();
+    const n = fx.handle.overlays.length;
+    key('e');
+    flushSync();
+    expect(fx.handle.overlays.slice(n)).toEqual([[]]);
+    fx.flushRaf();
+    flushSync();
+    expect(fx.handle.overlays.slice(n + 1).map(ids)).toEqual([['brush-ring']]);
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
+  });
+
+  it('waits that frame too when the ring left and came back within one', () => {
+    move(20, 20);
+    flushSync();
+    ptr('pointerleave', 20, 20);
+    flushSync();
+    key('e');
+    const n = fx.handle.overlays.length;
+    move(20, 20);
+    flushSync();
+    expect(fx.handle.overlays.slice(n).flat()).toEqual([]);
+    fx.flushRaf();
+    flushSync();
+    expect(fx.handle.overlays.at(-1)![0]).toBeInstanceOf(fx.layers.PathLayer);
+  });
+
+  it('asks again, once, for the ground under a resting pointer when the ground changes', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    remake(ground);
+    move(20, 20);
+    flushSync();
+    const at = fx.ctl.ring!;
+    const flat = fx.map.unproject;
+    fx.map.unproject = (p) => ({ lng: flat(p).lng, lat: flat(p).lat + 1e-3 }); // a hill's shift
+    ground.arrive(hillGrid(() => 80, { at: RING }));
+    flushSync();
+    expect(fx.handle.asked).toEqual([
+      [20, 20],
+      [20, 20]
+    ]);
+    expect(fx.ctl.ring![1]).toBeCloseTo(at[1] + 1e-3, 9);
+
+    ptr('pointerleave', 20, 20);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    ground.fail('no terrain');
+    vi.restoreAllMocks();
+    flushSync();
+    expect(fx.handle.asked).toHaveLength(2); // no pointer over the map
+    expect(fx.ctl.ring).toBeNull();
+  });
+
+  it('swaps the paint and erase rings in place on the ground', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid(() => 80, { at: RING }));
+    remake(ground);
+    move(20, 20);
+    flushSync();
+    const n = fx.handle.overlays.length;
+    key('e');
+    flushSync();
+    expect(fx.handle.overlays.slice(n).map(ids)).toEqual([['brush-ring']]);
+  });
+
+  it('covers the same path of points on a hill as on the flat map', () => {
+    stroke();
+    const flat = fx.client.commits[0].op.path;
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid((e, n) => 80 + e / 3 + n / 4, { at: RING }));
+    remake(ground);
+    stroke();
+    expect(fx.client.commits[0].op.path).toEqual(flat);
+  });
+});
+
+describe('BrushController over a ridge', () => {
+  const paths = () => fx.client.commits.map((c) => c.op.path);
+  const xOf = ([lng]: number[]) => Math.round((lng + 122.42) * 1e5);
+
+  beforeEach(() => {
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid(() => 80, { at: [-122.42, 37.76] }));
+    fx = setup({ ground });
+  });
+
+  it('ends a piece where the run to the next sample passes hidden ground', () => {
+    fx.handle.hides = (lng) => xOf([lng, 0]) > 40 && xOf([lng, 0]) < 180;
+    down(0, 0);
+    move(30, 0);
+    move(200, 0); // about 150 m on
+    move(220, 0);
+    up(220, 0);
+    expect(paths().map((path) => [xOf(path[0]), xOf(path.at(-1)!)])).toEqual([
+      [0, 30],
+      [200, 220]
+    ]);
+  });
+
+  it('keeps the ends of the run that show, looking at no place twice', () => {
+    fx.handle.hides = (lng) => xOf([lng, 0]) > 150 && xOf([lng, 0]) < 250;
+    down(26, 0);
+    move(400, 0); // 10 places, 34 apart
+    up(400, 0);
+    expect(paths().map((path) => path.map(xOf))).toEqual([
+      [26, 128],
+      [264, 400]
+    ]);
+    const places = fx.handle.looked.map(xOf);
+    expect(places.length).toBeLessThanOrEqual(10);
+    expect(new Set(places).size).toBe(places.length);
+  });
+
+  it('keeps only the two ends of a run with two hidden stretches', () => {
+    const inside = (x: number, from: number, to: number) => x > from && x < to;
+    fx.handle.hides = (lng) => {
+      const x = xOf([lng, 0]);
+      return inside(x, 120, 140) || inside(x, 250, 280);
+    };
+    down(26, 0);
+    move(400, 0);
+    up(400, 0);
+    expect(paths().map((path) => path.map(xOf))).toEqual([
+      [26, 94],
+      [298, 400]
+    ]);
+  });
+
+  it('joins a fast move over ground in sight', () => {
+    down(0, 0);
+    move(300, 0);
+    up(300, 0);
+    expect(paths()).toHaveLength(1);
+    expect(fx.handle.looked.length).toBeGreaterThan(5);
+  });
+
+  it('looks at nothing for a move within the radius, nor on a flat map', () => {
+    down(0, 0);
+    for (let x = 30; x <= 210; x += 30) move(x, 0); // 26 m each, under a 30 m brush
+    up(210, 0);
+    expect(fx.handle.looked).toEqual([]);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fx.handle.ground.fail('no terrain');
+    down(0, 0);
+    move(300, 0);
+    up(300, 0);
+    expect(fx.handle.looked).toEqual([]);
+    expect(paths()).toHaveLength(2);
+  });
+
+  it('looks at 16 places at most for a run, 32 for one pointer event', () => {
+    fx.state.setRadius(5);
+    down(0, 0);
+    move(5000, 0);
+    expect(fx.handle.looked).toHaveLength(16);
+    const lngs = fx.handle.looked.map(xOf);
+    const gaps = lngs.slice(1).map((x, i) => x - lngs[i]);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+    fx.handle.looked.length = 0;
+    const e = new PointerEvent('pointermove', {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true
+    });
+    const each = Array.from(
+      { length: 8 },
+      (_, i) => new PointerEvent('pointermove', { clientX: 5000 - 500 * (i + 1), clientY: 0 })
+    );
+    e.getCoalescedEvents = () => each;
+    fx.canvas.dispatchEvent(e);
+    expect(fx.handle.looked).toHaveLength(32);
+    up(1000, 0);
+  });
+});
+
+describe('BrushController: a split drag is one act', () => {
+  const statsOf = (op: PlanOp, covered: number, more: Partial<OpStats> = {}): OpStats => ({
+    opId: op.id,
+    kind: op.kind,
+    ...(op.kind === 'paint' ? { stories: op.stories } : {}),
+    covered,
+    ineligible: 0,
+    underwater: 0,
+    built: covered,
+    notBigger: 0,
+    removed: 0,
+    partial: false,
+    ...more
+  });
+  /** The worker's answer to the nth commit. */
+  const answer = (n: number, covered: number, more?: Partial<OpStats>) => {
+    const { rev, op } = fx.client.commits[n];
+    fx.ctl.onDiff(diff(rev, 'commit', statsOf(op, covered, more)), false);
+  };
+
+  interface Case {
+    prepare(): void;
+    /** The moves between the two sides. */
+    across(p?: P): void;
+  }
+  const SKY: Case = {
+    prepare: () => (fx.handle.sky = (x, y) => x > 90 && y < 20),
+    across: (p) => void move(100, 5, p)
+  };
+  const RIDGE: Case = {
+    prepare() {
+      fx.ctl.destroy();
+      fx.state.destroy();
+      fx.box.remove();
+      const ground = createMapGround({ terrain: 't', ground: 'g' });
+      ground.arrive(hillGrid(() => 80, { at: [-122.42, 37.76] }));
+      fx = setup({ ground });
+      const xOf = (lng: number) => (lng + 122.42) * 1e5;
+      fx.handle.hides = (lng) => xOf(lng) > 40 && xOf(lng) < 180;
+    },
+    across: () => {}
+  };
+  const CASES: [name: string, c: Case][] = [
+    ['the sky', SKY],
+    ['a ridge', RIDGE]
+  ];
+
+  /** A drag in two pieces, the button still down at (200, 60). */
+  function drag(c: Case, p?: P): void {
+    down(0, 40, p);
+    move(0, 20, p);
+    c.across(p);
+    move(200, 20, p);
+    move(200, 60, p);
+    expect(fx.ctl.stroking).toBe(true);
+  }
+
+  it.each(CASES)('over %s: one message, after the last answer, for all its pieces', (_, c) => {
+    c.prepare();
+    drag(c);
+    answer(0, 40, { ineligible: 1 });
+    expect(fx.state.announcement).toBe('');
+    up(200, 60);
+    expect(fx.client.commits).toHaveLength(2);
+    expect(fx.state.announcement).toBe('');
+    answer(1, 3, { ineligible: 2, partial: true });
+    expect(fx.state.announcement).toBe('6 stories on 43 lots · 3 not eligible · still loading');
+  });
+
+  it.each(CASES)('over %s: a last piece with no lots, answered first, hides nothing', (_, c) => {
+    c.prepare();
+    drag(c);
+    up(200, 60);
+    answer(1, 0);
+    expect(fx.state.announcement).toBe('');
+    answer(0, 40);
+    expect(fx.state.announcement).toBe('6 stories on 40 lots');
+  });
+
+  it('says so when no piece covers a lot', () => {
+    SKY.prepare();
+    drag(SKY);
+    up(200, 60);
+    answer(0, 0);
+    answer(1, 0);
+    expect(fx.state.announcement).toBe('No lots under that stroke');
+  });
+
+  it('counts the pieces of a drag that ends off the map', () => {
+    SKY.prepare();
+    drag(SKY);
+    fx.map.outOfBox = true;
+    fx.handle.sky = () => true;
+    move(200, 5);
+    fx.handle.sky = () => false;
+    move(210, 60); // a new piece, with no point in the box
+    expect(fx.client.commits).toHaveLength(2);
+    up(210, 60);
+    expect(fx.editor.plan.ops).toHaveLength(2);
+    answer(0, 4);
+    answer(1, 5);
+    expect(fx.state.announcement).toBe('6 stories on 9 lots');
+  });
+
+  const CANCELS: [name: string, cancel: () => void][] = [
+    ['Escape', () => void key('Escape')],
+    ['a second finger', () => void down(50, 50, { type: 'touch', id: 9, primary: false })],
+    ['a window blur', () => void window.dispatchEvent(new Event('blur'))],
+    ['a pointer cancel', () => void ptr('pointercancel', 200, 60)],
+    ['a tool key', () => void key('v')]
+  ];
+
+  it.each(CASES.flatMap(([d, c]) => CANCELS.map(([n, cancel]) => [d, n, c, cancel] as const)))(
+    'over %s, cancelled by %s: every piece goes, the plan and its history as they were',
+    (_, name, c, cancel) => {
+      c.prepare();
+      stroke();
+      stroke();
+      key('z', { ctrlKey: true });
+      const { plan } = fx.editor;
+      fx.client.commits.length = fx.client.undos.length = 0;
+      drag(c, name === 'a second finger' ? { type: 'touch', id: 3 } : {});
+      expect(fx.client.commits).toHaveLength(1);
+      expect(fx.editor.plan).toBe(plan); // so nothing is saved
+      cancel();
+      expect(fx.ctl.stroking).toBe(false);
+      expect(fx.client.undos).toEqual([fx.client.commits[0].op.id]);
+      expect(fx.editor.plan).toBe(plan);
+      expect([fx.editor.canUndo, fx.editor.canRedo]).toEqual([true, true]);
+      const said = fx.state.announcement;
+      answer(0, 7);
+      expect(fx.state.announcement).toBe(said);
+      key('z', { ctrlKey: true, shiftKey: true });
+      expect(fx.editor.plan.ops).toHaveLength(2);
+    }
+  );
+
+  it.each(CASES)('over %s: one step to undo and one to redo', (_, c) => {
+    c.prepare();
+    drag(c);
+    up(200, 60);
+    const ids = fx.client.commits.map((c) => c.op.id);
+    expect(fx.editor.plan.ops.map((op) => op.id)).toEqual(ids);
+    key('z', { ctrlKey: true });
+    expect(fx.editor.plan.ops).toEqual([]);
+    expect(fx.client.undos).toEqual([ids[1], ids[0]]); // the worker takes back its last op only
+    expect(fx.state.announcement).toBe('Undid paint, 6 stories');
+    key('z', { ctrlKey: true, shiftKey: true });
+    expect(fx.editor.plan.ops.map((op) => op.id)).toEqual(ids);
+    expect(fx.client.commits.slice(2).map((c) => c.op.id)).toEqual(ids);
+    expect(fx.state.announcement).toBe('Redid paint, 6 stories');
+  });
+
+  it('a drag the plan has no room for is refused whole', () => {
+    const plan: Plan = {
+      ...emptyPlan('fixture-0'),
+      ops: Array.from({ length: OPS_MAX - 1 }, (_, i) => ({
+        kind: 'erase' as const,
+        radiusM: 5,
+        path: [[-122.42, 37.76]] as [number, number][],
+        id: `s${i}`
+      }))
+    };
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    fx = setup({ plan });
+    SKY.prepare();
+    drag(SKY);
+    up(200, 60);
+    expect(fx.editor.plan).toBe(plan);
+    expect(fx.client.commits).toHaveLength(1);
+    expect(fx.client.undos).toEqual([fx.client.commits[0].op.id]);
+    expect(fx.state.announcement).toBe(MSG.tooLarge);
+  });
+
+  it('names the pieces the plan does not hold yet', () => {
+    SKY.prepare();
+    drag(SKY);
+    expect(fx.ctl.sent.map((op) => op.id)).toEqual(fx.client.commits.map((c) => c.op.id));
+    up(200, 60);
+    expect(fx.ctl.sent).toEqual([]);
+  });
+
+  it('split at PATH_MAX_POINTS, counts what the same stroke unsplit does (the real worker host)', async () => {
+    const commits: string[] = [];
+    const chunks: ChunksResponse['status'] = {};
+    const worker: WorkerLike = {
+      onmessage: null,
+      postMessage: (msg) => {
+        if (msg.type === 'commit') commits.push(msg.op.id);
+        host.handle(msg);
+      },
+      terminate: () => host.dispose()
+    };
+    const host = createSimHost({
+      // the fixture's chunk files, off the test server
+      fetch: (url) =>
+        fetch(url.replace('/data/fixture-1/', '/src/lib/sim/fixtures/data/fixture-1/')),
+      // a worker's answers come after the call that asked
+      post: (msg) => queueMicrotask(() => worker.onmessage?.({ data: msg })),
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimeout: (h) => window.clearTimeout(h as number),
+      generate: () => null
+    });
+    const plan = emptyPlan('fixture-1');
+    const client = new SimClient(
+      worker,
+      {
+        onDiff: (d) => fx.ctl.onDiff(d, client.isStalePreview(d)),
+        onChunks: (c) => void Object.assign(chunks, c.status)
+      },
+      () => plan
+    );
+    client.init(manifest1 as unknown as Manifest);
+    client.load(plan);
+    const [east, north] = gridLngLat(20, 20);
+    client.prefetch([...GRID_ORIGIN, east, north]);
+    await expect.poll(() => Object.values(chunks)).toEqual(Array(4).fill('ready'));
+
+    fx.ctl.destroy();
+    fx.state.destroy();
+    fx.box.remove();
+    fx = setup({ plan, client });
+    fx.state.setRadius(5);
+    // canvas px as metres on the fixture's grid of lots, the stroke along its third row
+    fx.map.unproject = ([x, y]) => {
+      const [lng, lat] = gridLngLat(x / 10, y / 10);
+      return { lng, lat };
+    };
+    /** `n` moves of 3 m, to and fro over the row's 189 m. */
+    const sweep = async (n: number) => {
+      down(0, 20);
+      let x = 0;
+      for (let i = 1; i <= n; i++) move((x = 3 * Math.abs(((i + 63) % 126) - 63)), 20);
+      up(x, 20);
+      await expect.poll(() => fx.state.announcement).toContain('lots');
+      const said = fx.state.announcement;
+      key('z', { ctrlKey: true });
+      return said;
+    };
+    const once = await sweep(63);
+    expect(once).toBe('6 stories on 17 lots · 3 not eligible');
+    expect(commits).toHaveLength(1);
+    expect(await sweep(2010)).toBe(once);
+    expect(commits).toHaveLength(3); // two pieces
+    client.dispose();
   });
 });

@@ -54,6 +54,18 @@ function setup(events: SimClientEvents = {}) {
 }
 
 describe('SimClient', () => {
+  it('names the earlier pieces of a drag only when there are some', () => {
+    const { w, client } = setup();
+    client.commit(OP);
+    client.commit(OP, []);
+    client.commit(OP, ['a', 'b']);
+    expect(w.posts).toEqual([
+      { type: 'commit', op: OP, rev: 1 },
+      { type: 'commit', op: OP, rev: 2 },
+      { type: 'commit', op: OP, earlier: ['a', 'b'], rev: 3 }
+    ]);
+  });
+
   it('numbers rev requests from 1, incrementing per request', () => {
     const { w, client } = setup();
     expect(client.init(MANIFEST)).toBe(1);

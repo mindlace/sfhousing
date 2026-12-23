@@ -3,18 +3,23 @@ import type {
   ExpressionSpecification,
   GeoJSONSourceSpecification,
   LayerSpecification,
+  RasterDEMSourceSpecification,
   SkySpecification,
   StyleSpecification
 } from 'maplibre-gl';
 import type { Manifest } from '$lib/data/manifest';
 import type { StopClass } from '$lib/transit';
 import { CARS_BINS } from './cars-layer';
+import { groundFiles } from './ground/map-ground';
 import { CARS_OPACITY, TOKENS, TRANSIT_ACCESS_OPACITY } from './palette';
 import type { Theme } from './types';
 
 export const CHUNK_SOURCE = 'chunk-status';
 export const CHUNK_LAYERS = ['chunk-fill', 'chunk-loading-line', 'chunk-error-line'] as const;
 export const OVERLAY_ANCHOR = 'overlay-anchor';
+export const HILLSHADE_LAYER = 'hillshade';
+/** Two sources on one archive: MapLibre warns when terrain and hillshade share one. */
+export const TERRAIN_SOURCES = ['terrain', 'hillshade'] as const;
 export const TRANSIT_ACCESS_SOURCE = 'transit-access';
 export const TRANSIT_STOPS_SOURCE = 'transit-stops';
 export const TRANSIT_ACCESS_LAYER = 'transit-access';
@@ -335,6 +340,34 @@ export function transitStopLayers(theme: Theme): LayerSpecification[] {
   });
 }
 
+/** The archive's bounds come with its TileJSON, so no tile outside them is asked for. */
+const terrainSource = (terrainTiles: string): RasterDEMSourceSpecification => ({
+  type: 'raster-dem',
+  url: 'pmtiles://' + terrainTiles,
+  encoding: 'terrarium',
+  tileSize: 256,
+  minzoom: 10,
+  maxzoom: 15
+});
+
+/** The hills' shading, lit from the buildings' direction (`lightUniform` in mesh/look.ts). */
+function hillshadeLayer(theme: Theme): LayerSpecification {
+  const t = TOKENS[theme];
+  return {
+    id: HILLSHADE_LAYER,
+    type: 'hillshade',
+    source: TERRAIN_SOURCES[1],
+    paint: {
+      'hillshade-illumination-anchor': 'viewport',
+      'hillshade-illumination-direction': 210,
+      'hillshade-exaggeration': 0.35,
+      'hillshade-shadow-color': t['hillshade-shadow'],
+      'hillshade-highlight-color': t['hillshade-highlight'],
+      'hillshade-accent-color': t['hillshade-accent']
+    }
+  };
+}
+
 const emptyCollection = (): GeoJSONSourceSpecification => ({
   type: 'geojson',
   data: { type: 'FeatureCollection', features: [] }
@@ -354,18 +387,20 @@ export function skySpec(theme: Theme): SkySpecification {
 }
 
 /**
- * Stack: terrain and water, transit-access, cars per household, transit stops, roads, chunk layers,
- * labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at runtime,
- * before the chunk layers. The transit sources and layers exist
- * only when the manifest names a transit network; the car zones' only when it names
- * `scenarios.fzp.carZones`. The deck layers go beneath the labels at runtime: SimMap gives them
- * `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and icon layers are dropped.
+ * Stack: land, hillshade, water, transit-access, cars per household, transit stops, roads, chunk
+ * layers, labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at
+ * runtime, before the chunk layers. The transit sources and layers exist only when the manifest
+ * names a transit network; the car zones' only when it names `scenarios.fzp.carZones`; the terrain
+ * and the hillshade only when it names both ground files. The deck layers go beneath the labels at
+ * runtime: SimMap gives them `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever
+ * set: pois and icon layers are dropped.
  */
 export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification {
   const { base, labels } = protomapsLayers(theme, manifest.splitRoads === true);
   const transit = manifest.transit !== undefined;
   const cars = manifest.scenarios?.fzp.carZones !== undefined;
-  // Stops and the cars fill sit above terrain, landuse and water but beneath the roads. Airport
+  const ground = groundFiles(manifest);
+  // Stops and the cars fill sit above land, landuse and water but beneath the roads. Airport
   // runways draw before water, so look for the first road after it (the tunnels).
   const water = base.findIndex((l) => l.id === 'water');
   const roads = base.findIndex((l, i) => i > water && l.id.startsWith('roads_'));
@@ -374,8 +409,19 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
     version: 8,
     glyphs: manifest.glyphs,
     sky: skySpec(theme),
+    // MapLibre draws the ground's picture again when a paint change starts, not as it fades: with
+    // its 300 ms a theme change would leave the ground in the old theme's colours.
+    ...(ground
+      ? {
+          terrain: { source: TERRAIN_SOURCES[0], exaggeration: 1 },
+          transition: { duration: 0, delay: 0 }
+        }
+      : {}),
     sources: {
       protomaps: { type: 'vector', url: 'pmtiles://' + manifest.basemapTiles },
+      ...(ground
+        ? Object.fromEntries(TERRAIN_SOURCES.map((id) => [id, terrainSource(ground.terrain)]))
+        : {}),
       [CHUNK_SOURCE]: emptyCollection(),
       ...(transit
         ? { [TRANSIT_ACCESS_SOURCE]: emptyCollection(), [TRANSIT_STOPS_SOURCE]: emptyCollection() }
@@ -383,7 +429,9 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
       ...(cars ? { [CARS_SOURCE]: emptyCollection() } : {})
     },
     layers: [
-      ...base.slice(0, split),
+      ...base.slice(0, water),
+      ...(ground ? [hillshadeLayer(theme)] : []),
+      ...base.slice(water, split),
       ...(transit ? [transitAccessLayer(theme)] : []),
       ...(cars ? [carsLayer(theme)] : []),
       ...(transit ? transitStopLayers(theme) : []),

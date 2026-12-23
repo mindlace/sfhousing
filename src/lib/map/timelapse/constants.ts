@@ -36,6 +36,14 @@ export const BAR_FAR_GAP_PX = 12;
 export const BAR_OFFSET_PX = 10;
 /** Tier 4: this spec; metres above the revision's highest part top for the bar anchor. */
 export const BAR_TOP_GAP_M = 2;
+/**
+ * The steepest slope a bar allows for, rise over run. Measured on the ground grid (2026-12-22): from
+ * 121,531 points over 5 m, the most the ground rises within half a bar's width, over that half. At
+ * every zoom from 12.3 to 17, 99% rise 0.77 or less.
+ */
+export const BAR_STEEPEST_GRADE = 0.8;
+/** The pitch from which a bar is drawn no nearer than its anchor. */
+export const BAR_NEARER_MAX_PITCH = 55;
 /** Tier 4: this spec; days a completed project's bar holds at full fill. */
 export const COMPLETE_HOLD_DAYS = 90;
 /** Tier 4: this spec; days a completed project's bar then takes to fade out. */

@@ -349,6 +349,12 @@ describe('packTimedTransferables', () => {
     delete old.slotFlags;
     expect(packTimedTransferables(old)).toHaveLength(12);
   });
+
+  it('lists the parts’ stored ground when a cell has it', () => {
+    const p = packTimedCell('c', [item('a', [B[4]])]);
+    const partGroundM = new Float32Array(2 * p.partCount);
+    expect(packTimedTransferables({ ...p, partGroundM })).toContain(partGroundM.buffer);
+  });
 });
 
 describe('packTimedCell district lots', () => {

@@ -4,36 +4,66 @@
  * Zoomed in, glass lids from the worker's HeightLids: a faint glaze face per piece at its limit
  * height, walls where the limit steps, ink rims along the lid edges and one label per region.
  * Zoomed out, the city's contour chains flat on the ground with their labels. Lids fade in over
- * LIDS_FADE and contours fade out over it. A sublayer at opacity 0 is hidden (`visible: false`),
- * never dropped, so deck keeps its GPU state and a zoom across the fade re-tessellates nothing.
+ * LIDS_FADE and contours fade out over it. Every zoom read here is the one held through a drag
+ * (`GroundView.gateShift`), so a pan over a hill changes nothing. A sublayer at opacity 0 is hidden
+ * (`visible: false`), never dropped, so deck keeps its GPU state and a zoom across the fade
+ * re-tessellates nothing.
  *
- * The look per mode (plain, paint, rule) comes from limits-style. Filtered and dashed data is
- * memoized per (lids | city, mode, theme), so a pan or a zoom inside one integer zoom outside the
- * fade does no work here. Labels are a LimitLabelsLayer each: the worker's per-zoom placement,
- * then a screen-space collision pass (`declutter`) on the current view, rerun only when its
- * labelKey changes (integer zoom, pitch and bearing steps, and a coarse pan step when pitched) and
- * only for itself; an unchanged kept set keeps its array, so the TextLayer keeps its attributes.
+ * On a lifted map both are draped (drape-lids) over some frames (Draping), once per (lids | city,
+ * grid): the lids lie their limit above the slope, in the air, and the contours on it. Positions go
+ * up once; a mode or a theme sends colours. On a flat map the worker's data is drawn as it came.
+ *
+ * The look per mode (plain, paint, rule) comes from limits-style, the lines from limits-lines.
+ * Filtered and dashed data is memoized per (lids | city, mode, theme), so a pan or a zoom inside one
+ * integer zoom outside the fade does no work here. Labels are a LimitLabelsLayer each: the worker's
+ * per-zoom placement, then a screen-space collision pass (`declutter`) on the current view, rerun
+ * only when its labelKey changes (integer zoom, pitch and bearing steps, and a coarse pan step when
+ * pitched) and only for itself; an unchanged kept set keeps its array, so the TextLayer keeps its
+ * attributes.
  */
-import { CompositeLayer, type Layer, type LayerProps, type UpdateParameters } from '@deck.gl/core';
+import {
+  CompositeLayer,
+  type AccessorContext,
+  type Layer,
+  type LayerContext,
+  type LayerProps,
+  type UpdateParameters
+} from '@deck.gl/core';
 import { PathLayer, SolidPolygonLayer, TextLayer } from '@deck.gl/layers';
-import { OUTLINE_DASH_M, OUTLINE_GAP_M, dashPath } from '$lib/map/dash';
 import { TOKENS, hexToRgba, type RGBA } from '$lib/map/palette';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
+import { gateShiftOf, heldZoom, type MapGround } from '$lib/map/ground/map-ground';
+import { GroundHugExtension } from '$lib/map/timelapse/ground-hug-extension';
 import type { Theme } from '$lib/map/types';
+import type { StagedBuild } from './city';
+import { createContourDrape, createLidDrape, type LidSheet, type WallData } from './drape-lids';
+import { Draping, FrameShare } from './draping';
+import {
+  contourStrokes,
+  groundDashes,
+  groundPaths,
+  groundStyle,
+  laid,
+  lineSets,
+  paintOf,
+  rimStrokes,
+  type Dash,
+  type GroundPaths,
+  type GroundStyle,
+  type Line,
+  type LineSets,
+  type Strokes
+} from './limits-lines';
 import {
   DIM_ALPHA,
   LIDS_FADE,
-  chainLook,
-  chainWidthPx,
   glazeAlpha,
   labelDim,
   lidsOpacity,
   resolveMode,
-  rimLook,
   wallAlpha,
   type LimitsMode,
-  type LimitsView,
-  type Look
+  type LimitsView
 } from './limits-style';
 import { LABEL_FONT_FAMILY, LABEL_FONT_WEIGHT, declutter, metersPerPixel } from './labels';
 import { storiesToM } from './room';
@@ -42,12 +72,6 @@ import { LidWallLayer } from './wall-layer';
 
 export const LIMITS_LAYER_ID = 'sim-height-limits';
 
-/** Rims dash as the eraser's painted-lot outline; contours with longer dashes, read from afar. */
-export const RIM_DASH_M = OUTLINE_DASH_M;
-export const RIM_GAP_M = OUTLINE_GAP_M;
-export const CONTOUR_DASH_M = 40;
-export const CONTOUR_GAP_M = 30;
-export const RIM_WIDTH_PX = 1;
 export const LABEL_SIZE_PX = 12;
 /** The halo round each glyph, in screen px: rims, walls and bars never cut through a label. */
 export const LABEL_HALO_PX = 2;
@@ -69,15 +93,11 @@ export interface HeightLimitsProps {
   lids: HeightLids | null;
   mode: LimitsView;
   theme: Theme;
+  /** The map's; the layer follows it by itself. Flat on null. */
+  ground: MapGround | null;
 }
 
 type Props = HeightLimitsProps & LayerProps;
-
-interface Line {
-  path: Float64Array | number[][];
-  color: RGBA;
-  width: number;
-}
 
 interface Label {
   text: string;
@@ -87,15 +107,71 @@ interface Label {
   owners?: Uint16Array;
 }
 
-interface LineSets {
-  solid: Line[];
-  dashed: Line[];
-}
-
-interface LidData extends LineSets {
+interface Glass {
   /** Glaze colour per piece. */
   glaze: RGBA[];
   wallAlpha: Float32Array;
+}
+
+/** Every lid's sheet as one mesh, a row a sheet. */
+interface GroundGlaze {
+  length: number;
+  startIndices: Uint32Array;
+  attributes: {
+    getPolygon: { value: Float64Array; size: 3 };
+    indices: { value: Uint32Array; size: 1 };
+  };
+}
+
+interface GroundLids {
+  glaze: GroundGlaze;
+  /** Per row of the glaze. */
+  piece: Uint32Array;
+  rims: GroundPaths;
+  walls: WallData;
+  labels: LabelSet;
+  paintLabels: LabelSet;
+}
+
+interface GroundContours {
+  chains: GroundPaths;
+  labels: LabelSet;
+}
+
+function glazeOf(sheets: readonly LidSheet[]): GroundGlaze {
+  const startIndices = new Uint32Array(sheets.length + 1);
+  let indexCount = 0;
+  sheets.forEach(({ sheet }, i) => {
+    startIndices[i + 1] = startIndices[i] + sheet.positions.length / 3;
+    indexCount += sheet.indices.length;
+  });
+  const positions = new Float64Array(3 * startIndices[sheets.length]);
+  const indices = new Uint32Array(indexCount);
+  let at = 0;
+  sheets.forEach(({ sheet }, i) => {
+    positions.set(sheet.positions, 3 * startIndices[i]);
+    for (const v of sheet.indices) indices[at++] = startIndices[i] + v;
+  });
+  return {
+    length: sheets.length,
+    startIndices,
+    attributes: {
+      getPolygon: { value: positions, size: 3 },
+      indices: { value: indices, size: 1 }
+    }
+  };
+}
+
+/** `build` with its result made into what the layer draws; what is not drawn is let go. */
+function finished<A, B>(build: StagedBuild<A>, finish: (a: A) => B): StagedBuild<B> {
+  let value: B | null = null;
+  return {
+    step(budgetMs, now) {
+      if (value === null && build.step(budgetMs, now)) value = finish(build.result());
+      return value !== null;
+    },
+    result: () => value!
+  };
 }
 
 interface Memo<T> {
@@ -108,79 +184,22 @@ function memo<T>(m: Memo<T> | undefined, src: unknown, key: string, make: () => 
   return m && m.src === src && m.key === key ? m : { src, key, value: make() };
 }
 
-const colorOf = (look: Look, ink: RGBA, paint: RGBA): RGBA => {
-  const c = look.tone === 'paint' ? paint : ink;
-  return [c[0], c[1], c[2], Math.round(c[3] * look.alpha)];
-};
-
 const modeKey = (m: LimitsMode, theme: Theme) =>
   `${m.kind}:${m.kind === 'rule' ? m.source : ''}:${theme}`;
 
-/**
- * Rims, glaze colours and wall alphas for `lids` in `mode`. Paint-touching rims are dashed here on
- * the main thread: styling, accepted because it runs once per (lids, mode) via the memo, never
- * per frame (R10).
- */
-function lidData(lids: HeightLids, mode: LimitsMode, theme: Theme): LidData {
-  const t = TOKENS[theme];
-  const ink = hexToRgba(t['limit-edge']);
-  const paint = hexToRgba(t['painted-outline']);
-  const glazeToken = hexToRgba(t['limit-glaze']);
-  const { pieces, rims, walls } = lids;
-
-  const solid: Line[] = [];
-  const dashed: Line[] = [];
-  for (let k = 0; k + 1 < rims.starts.length; k++) {
-    const look = rimLook(rims.kind[k], pieces.source[rims.piece[k]], mode);
-    if (!look.show) continue;
-    const path = rims.positions.subarray(3 * rims.starts[k], 3 * rims.starts[k + 1]);
-    const color = colorOf(look, ink, paint);
-    const width = look.widthPx ?? RIM_WIDTH_PX;
-    if (!look.dashed) {
-      solid.push({ path, color, width });
-      continue;
-    }
-    const pts: number[][] = [];
-    for (let i = 0; i < path.length; i += 3) pts.push([path[i], path[i + 1], path[i + 2]]);
-    for (const d of dashPath(pts, RIM_DASH_M, RIM_GAP_M, false))
-      dashed.push({ path: d, color, width });
-  }
-
+/** Glaze colours and wall alphas for `lids` in `mode`; `wallPiece` is each wall's higher side. */
+function glassOf(lids: HeightLids, wallPiece: Uint32Array, mode: LimitsMode, theme: Theme): Glass {
+  const { pieces } = lids;
+  const token = hexToRgba(TOKENS[theme]['limit-glaze']);
   const glaze = Array.from(pieces.stories, (_, p): RGBA => [
-    glazeToken[0],
-    glazeToken[1],
-    glazeToken[2],
-    Math.round(glazeToken[3] * glazeAlpha(pieces.source[p], pieces.glaze[p], mode))
+    token[0],
+    token[1],
+    token[2],
+    Math.round(token[3] * glazeAlpha(pieces.source[p], pieces.glaze[p], mode))
   ]);
-  const wa = new Float32Array(walls.count);
-  for (let i = 0; i < walls.count; i++) wa[i] = wallAlpha(pieces.source[walls.piece[i]], mode);
-  return { solid, dashed, glaze, wallAlpha: wa };
-}
-
-/** Contour chains for `city` in `mode`; paint-touching chains dashed once per (city, mode) (R10). */
-function contourData(city: HeightCity, mode: LimitsMode, theme: Theme): LineSets {
-  const t = TOKENS[theme];
-  const ink = hexToRgba(t['limit-edge']);
-  const paint = hexToRgba(t['painted-outline']);
-  const c = city.chains;
-  const solid: Line[] = [];
-  const dashed: Line[] = [];
-  for (let k = 0; k + 1 < c.starts.length; k++) {
-    const look = chainLook(c.kind[k], c.srcA[k], c.srcB[k], mode);
-    if (!look.show) continue;
-    const path = c.positions.subarray(2 * c.starts[k], 2 * c.starts[k + 1]);
-    const color = colorOf(look, ink, paint);
-    const width = look.widthPx ?? chainWidthPx(c.hi[k], c.lo[k]);
-    if (!look.dashed) {
-      solid.push({ path, color, width });
-      continue;
-    }
-    const pts: number[][] = [];
-    for (let i = 0; i < path.length; i += 2) pts.push([path[i], path[i + 1]]);
-    for (const d of dashPath(pts, CONTOUR_DASH_M, CONTOUR_GAP_M, false))
-      dashed.push({ path: d, color, width });
-  }
-  return { solid, dashed };
+  const alphas = new Float32Array(wallPiece.length);
+  for (let i = 0; i < alphas.length; i++) alphas[i] = wallAlpha(pieces.source[wallPiece[i]], mode);
+  return { glaze, wallAlpha: alphas };
 }
 
 /** The labels of `set` shown at integer zoom `z` (minZoom ≤ z). */
@@ -222,20 +241,21 @@ const FLAT_PITCH = 1;
 
 /**
  * The labels of `all` (in placement order) kept on `viewport`: any whose box would overlap an
- * earlier one is dropped. Positions are scaled about the view centre to the integer zoom, where
+ * earlier one is dropped. Positions are scaled about the view centre to the held integer zoom, where
  * labels sit closest together, so zooming in inside the step only spreads them. Pitched, only the
  * labels within reach of the view across one pan step are considered (the rest cannot show
  * before the key changes): the step is PAN_STEP_PX at the integer zoom, so 2^(zoom − z) times
  * that on screen, magnified up to 1 / cos(pitch) toward the near edge. Flat, all of them (a pan
  * moves them all alike).
  */
-function declutterOn(all: Label[], viewport: ViewLike): Label[] {
+function declutterOn(all: Label[], viewport: ViewLike, gateShift: number): Label[] {
   const project = viewport.project?.bind(viewport);
   if (!project) return all;
   const [w, h] = [viewport.width ?? 0, viewport.height ?? 0];
   const [cx, cy] = [w / 2, h / 2];
-  const z = Math.floor(viewport.zoom);
-  const k = 2 ** (z - viewport.zoom) / DECLUTTER_SLACK;
+  const held = heldZoom(viewport.zoom, gateShift);
+  const z = Math.floor(held);
+  const k = 2 ** (z - held) / DECLUTTER_SLACK;
   const pitch = viewport.pitch ?? 0;
   const m =
     pitch < FLAT_PITCH
@@ -264,6 +284,8 @@ interface LabelsProps {
   mode?: LimitsMode;
   ink: RGBA;
   halo: RGBA;
+  /** Whose view holds the zoom; none on a flat map. */
+  ground?: MapGround | null;
 }
 
 /**
@@ -289,11 +311,11 @@ export class LimitLabelsLayer extends CompositeLayer<LabelsProps & LayerProps> {
   };
 
   /**
-   * When the collision must run again: the integer zoom, 5° of pitch, 10° of bearing and, pitched,
-   * a pan of PAN_STEP_PX at the integer zoom (each axis at its own scale).
+   * When the collision must run again: the integer zoom (held through a drag by `gateShift`), 5° of
+   * pitch, 10° of bearing and, pitched, a pan of PAN_STEP_PX at the integer zoom (each axis at its own scale).
    */
-  static labelKey(v: ViewLike): string {
-    const z = Math.floor(v.zoom);
+  static labelKey(v: ViewLike, gateShift = 0): string {
+    const z = Math.floor(heldZoom(v.zoom, gateShift));
     const pitch = v.pitch ?? 0;
     const parts: (number | string)[] = [
       z,
@@ -313,21 +335,26 @@ export class LimitLabelsLayer extends CompositeLayer<LabelsProps & LayerProps> {
   shouldUpdateState({ changeFlags, context }: UpdateParameters<this>): boolean {
     if (changeFlags.propsOrDataChanged || changeFlags.updateTriggersChanged) return true;
     if (!changeFlags.viewportChanged) return false;
-    return this.state.key !== LimitLabelsLayer.labelKey(context.viewport);
+    return this.state.key !== LimitLabelsLayer.labelKey(context.viewport, this.gateShift());
+  }
+
+  private gateShift(): number {
+    return gateShiftOf(this.props.ground);
   }
 
   renderLayers(): Layer[] {
     const { set, ink, halo, mode = { kind: 'plain' } } = this.props;
     const viewport = this.context.viewport;
-    const key = (this.state.key = LimitLabelsLayer.labelKey(viewport));
-    const z = Math.floor(viewport.zoom);
+    const gateShift = this.gateShift();
+    const key = (this.state.key = LimitLabelsLayer.labelKey(viewport, gateShift));
+    const z = Math.floor(heldZoom(viewport.zoom, gateShift));
     const before = this.state.shown;
     const shown = (this.state.shown = memo(before, set, key, () => {
       const all = (this.state.all = memo(this.state.all, set, String(z), () =>
         labelsAt(set, z).sort((a, b) => a.minZoom - b.minZoom)
       )).value;
       LimitLabelsLayer.collisions++;
-      const next = declutterOn(all, viewport);
+      const next = declutterOn(all, viewport, gateShift);
       return before && sameItems(before.value, next) ? before.value : next;
     })).value;
     const modeK = mode.kind === 'rule' ? `rule:${mode.source}` : mode.kind;
@@ -374,31 +401,101 @@ export class LimitLabelsLayer extends CompositeLayer<LabelsProps & LayerProps> {
 /** Never written to depth, so the overlays drawn after are never cut by a lid. */
 const NO_DEPTH_WRITE = { depthWriteEnabled: false } as const;
 
+/** What one line set's sublayers were last made of. */
+interface LineMemos {
+  flat?: Memo<LineSets>;
+  style?: Memo<GroundStyle>;
+  dashes?: Memo<Dash[]>;
+}
+
 export class HeightLimitsLayer extends CompositeLayer<Props> {
   static layerName = 'HeightLimitsLayer';
 
+  /** Drapes begun, all instances (tests: a pan, a theme or a mode must not add one). */
+  static drapes = 0;
+
   declare state: {
-    /** The zoom the sublayers were last rendered at. */
+    /** The held zoom the sublayers were last rendered at. */
     zoom?: number;
-    lid?: Memo<LidData>;
-    contours?: Memo<LineSets>;
+    lids: Draping<HeightLids, GroundLids>;
+    city: Draping<HeightCity, GroundContours>;
+    hug?: GroundHugExtension;
+    unsubscribe?: () => void;
+    glass?: Memo<Glass>;
+    rims?: LineMemos;
+    contours?: LineMemos;
     /** Ink and halo per theme, kept so the label layers' props stay equal across renders. */
     colors?: Memo<{ ink: RGBA; halo: RGBA }>;
   };
 
+  initializeState() {
+    // deck hands this state to each new instance: only the one drawn now may be woken
+    const wake = () => this.getCurrentLayer()?.setNeedsUpdate();
+    const share = new FrameShare();
+    this.state = {
+      lids: new Draping(
+        (lids, grid) => {
+          HeightLimitsLayer.drapes++;
+          return finished(createLidDrape(lids, grid), ({ sheets, rims, ...rest }) => ({
+            glaze: glazeOf(sheets),
+            piece: Uint32Array.from(sheets, (s) => s.piece),
+            rims: groundPaths(rims.starts, rims.positions),
+            ...rest
+          }));
+        },
+        wake,
+        share
+      ),
+      city: new Draping(
+        (city, grid) => {
+          HeightLimitsLayer.drapes++;
+          return finished(createContourDrape(city, grid), ({ starts, positions, labels }) => ({
+            chains: groundPaths(starts, positions),
+            labels
+          }));
+        },
+        wake,
+        share
+      )
+    };
+  }
+
+  finalizeState(context: LayerContext) {
+    this.state.unsubscribe?.();
+    this.state.lids.stop();
+    this.state.city.stop();
+    super.finalizeState(context);
+  }
+
   shouldUpdateState({ changeFlags, context }: UpdateParameters<this>): boolean {
     if (changeFlags.propsOrDataChanged || changeFlags.updateTriggersChanged) return true;
     if (!changeFlags.viewportChanged) return false;
-    const z = context.viewport.zoom;
+    const z = this.heldZoomAt(context.viewport);
     const was = this.state.zoom;
     if (was === undefined) return true;
     // a pan at a fixed zoom never re-renders, not even inside the fade
     return Math.floor(z) !== Math.floor(was) || (z !== was && (inFade(z) || inFade(was)));
   }
 
+  /** What the fade and the re-render test read, so a drag over a hill changes neither. */
+  private heldZoomAt({ zoom }: { zoom: number }): number {
+    return heldZoom(zoom, gateShiftOf(this.props.ground));
+  }
+
+  updateState({ props, oldProps }: UpdateParameters<this>) {
+    const { ground, lids, city } = props;
+    if (ground !== oldProps.ground) {
+      this.state.unsubscribe?.();
+      this.state.unsubscribe = ground?.subscribe(() => this.getCurrentLayer()?.setNeedsUpdate());
+      this.state.hug = ground ? new GroundHugExtension({ view: ground.view }) : undefined;
+    }
+    this.state.lids.want(lids, ground);
+    this.state.city.want(city, ground);
+  }
+
   renderLayers(): Layer[] {
-    const { city, lids, mode: view, theme } = this.props;
-    const zoom = this.context.viewport.zoom;
+    const { mode: view, theme } = this.props;
+    const zoom = this.heldZoomAt(this.context.viewport);
     this.state.zoom = zoom;
     const lidsOp = lidsOpacity(zoom);
     const t = TOKENS[theme];
@@ -408,28 +505,26 @@ export class HeightLimitsLayer extends CompositeLayer<Props> {
     }))).value;
     const out: Layer[] = [];
 
-    if (lids) {
+    const shownLids = this.state.lids.shown;
+    if (shownLids) {
+      const { src: lids, value: laidLids } = shownLids;
       // lids and city may come from different limit revisions: each maps the rule id itself (R5)
       const mode = resolveMode(view, lids.sourceIds);
       const key = modeKey(mode, theme);
-      const lid = (this.state.lid = memo(this.state.lid, lids, key, () =>
-        lidData(lids, mode, theme)
+      const walls = laidLids?.walls ?? lids.walls;
+      const { glaze, wallAlpha: alpha } = (this.state.glass = memo(
+        this.state.glass,
+        walls,
+        key,
+        () => glassOf(lids, walls.piece, mode, theme)
       )).value;
-      const labelSet = mode.kind === 'paint' ? lids.paintLabels : lids.labels;
+      const { labels, paintLabels } = laidLids ?? lids;
+      const labelSet = mode.kind === 'paint' ? paintLabels : labels;
       out.push(
         new SolidPolygonLayer(
           this.getSubLayerProps({
             id: 'glaze',
-            data: lids.faces,
-            getPolygon: (f: HeightLids['faces'][number]) => {
-              const z = storiesToM(lids.pieces.stories[f.piece]);
-              return f.rings.map((r) => {
-                const ring: number[][] = [];
-                for (let i = 0; i < r.length; i += 2) ring.push([r[i], r[i + 1], z]);
-                return ring;
-              });
-            },
-            getFillColor: (f: HeightLids['faces'][number]) => lid.glaze[f.piece],
+            ...(laidLids ? groundGlaze(laidLids, glaze) : flatGlaze(lids, glaze)),
             updateTriggers: { getFillColor: key },
             extruded: false,
             opacity: lidsOp,
@@ -440,35 +535,55 @@ export class HeightLimitsLayer extends CompositeLayer<Props> {
         new LidWallLayer(
           this.getSubLayerProps({
             id: 'walls',
-            data: lids.walls,
+            data: walls,
             color: hexToRgba(t['limit-wall']),
-            alpha: lid.wallAlpha,
+            alpha,
             opacity: lidsOp,
             visible: lidsOp > 0
           })
         )
       );
-      out.push(...this.lineLayers('rims', lid, lidsOp));
+      const strokes = rimStrokes(lids, mode);
+      out.push(
+        ...(laidLids
+          ? this.groundLines('rims', strokes, laidLids.rims, mode, lidsOp)
+          : this.flatLines('rims', strokes, lids, mode, lidsOp))
+      );
       if (labelSet.text.length)
         out.push(this.labelLayer('lid-labels', labelSet, mode, lidsOp, ink, halo));
     }
 
     const contourOp = 1 - lidsOp;
-    if (city) {
+    const shownCity = this.state.city.shown;
+    if (shownCity) {
+      const { src: city, value: laidCity } = shownCity;
       const mode = resolveMode(view, city.sourceIds);
-      const key = modeKey(mode, theme);
-      const lines = (this.state.contours = memo(this.state.contours, city, key, () =>
-        contourData(city, mode, theme)
-      )).value;
-      out.push(...this.lineLayers('contours', lines, contourOp));
-      if (city.labels.text.length)
-        out.push(this.labelLayer('contour-labels', city.labels, mode, contourOp, ink, halo));
+      const strokes = contourStrokes(city, mode);
+      out.push(
+        ...(laidCity
+          ? this.groundLines('contours', strokes, laidCity.chains, mode, contourOp)
+          : this.flatLines('contours', strokes, city, mode, contourOp))
+      );
+      const { labels } = laidCity ?? city;
+      if (labels.text.length)
+        out.push(this.labelLayer('contour-labels', labels, mode, contourOp, ink, halo));
     }
     return out;
   }
 
   /** `-<id>` (solid) and `-<id>-dashed`, each only when it has lines. */
-  private lineLayers(id: string, sets: LineSets, opacity: number): Layer[] {
+  private flatLines(
+    id: 'rims' | 'contours',
+    strokes: Strokes,
+    src: object,
+    mode: LimitsMode,
+    opacity: number
+  ): Layer[] {
+    const { theme } = this.props;
+    const memos = (this.state[id] ??= {});
+    const sets = (memos.flat = memo(memos.flat, src, modeKey(mode, theme), () =>
+      lineSets(strokes, theme)
+    )).value;
     const out: Layer[] = [];
     for (const [suffix, data] of [
       ['', sets.solid],
@@ -495,6 +610,67 @@ export class HeightLimitsLayer extends CompositeLayer<Props> {
     return out;
   }
 
+  /** `flatLines` on a lifted map: rims in the air, contours lying on the ground. */
+  private groundLines(
+    id: 'rims' | 'contours',
+    given: Strokes,
+    paths: GroundPaths,
+    mode: LimitsMode,
+    opacity: number
+  ): Layer[] {
+    const { theme } = this.props;
+    const memos = (this.state[id] ??= {});
+    const strokes = laid(given, paths);
+    const key = modeKey(mode, theme);
+    const { color, width } = (memos.style = memo(memos.style, paths, key, () =>
+      groundStyle(strokes, theme, key)
+    )).value;
+    const dashes = (memos.dashes = memo(memos.dashes, paths, mode.kind, () =>
+      groundDashes(strokes)
+    )).value;
+    const shared = {
+      widthUnits: 'pixels',
+      positionFormat: 'XYZ',
+      opacity,
+      visible: opacity > 0,
+      parameters: NO_DEPTH_WRITE,
+      ...(id === 'contours'
+        ? { extensions: [this.state.hug], jointRounded: true, billboard: true }
+        : {})
+    };
+    const rgba: RGBA = [0, 0, 0, 0];
+    const out: Layer[] = [
+      new PathLayer(
+        this.getSubLayerProps({
+          ...shared,
+          id,
+          data: paths,
+          _pathType: 'open',
+          getColor: (_: unknown, { index }: AccessorContext<unknown>) => {
+            for (let c = 0; c < 4; c++) rgba[c] = color[4 * index + c];
+            return rgba;
+          },
+          getWidth: (_: unknown, { index }: AccessorContext<unknown>) => width[index],
+          updateTriggers: { getColor: key, getWidth: key }
+        })
+      )
+    ];
+    if (dashes.length)
+      out.push(
+        new PathLayer<Dash>(
+          this.getSubLayerProps({
+            ...shared,
+            id: `${id}-dashed`,
+            data: dashes,
+            getPath: (d: Dash) => d.path,
+            getColor: paintOf(theme),
+            getWidth: (d: Dash) => d.width
+          })
+        )
+      );
+    return out;
+  }
+
   private labelLayer(
     id: string,
     set: LabelSet,
@@ -504,10 +680,41 @@ export class HeightLimitsLayer extends CompositeLayer<Props> {
     halo: RGBA
   ): Layer {
     return new LimitLabelsLayer(
-      this.getSubLayerProps({ id, set, mode, ink, halo, opacity, visible: opacity > 0 })
+      this.getSubLayerProps({
+        id,
+        set,
+        mode,
+        ink,
+        halo,
+        ground: this.props.ground,
+        opacity,
+        visible: opacity > 0
+      })
     ) as unknown as Layer;
   }
 }
+
+type Face = HeightLids['faces'][number];
+
+const flatGlaze = (lids: HeightLids, color: RGBA[]) => ({
+  data: lids.faces,
+  getPolygon: (f: Face) => {
+    const z = storiesToM(lids.pieces.stories[f.piece]);
+    return f.rings.map((r) => {
+      const ring: number[][] = [];
+      for (let i = 0; i < r.length; i += 2) ring.push([r[i], r[i + 1], z]);
+      return ring;
+    });
+  },
+  getFillColor: (f: Face) => color[f.piece]
+});
+
+/** The sheets as they are, with their own triangles: deck cuts nothing. */
+const groundGlaze = ({ glaze, piece }: GroundLids, color: RGBA[]) => ({
+  data: glaze,
+  _normalize: false,
+  getFillColor: (_: unknown, { index }: AccessorContext<unknown>) => color[piece[index]]
+});
 
 /** The limits layer for `p`, with id LIMITS_LAYER_ID. */
 export function heightLimitsLayer(p: HeightLimitsProps): HeightLimitsLayer {

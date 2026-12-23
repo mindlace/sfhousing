@@ -16,9 +16,13 @@ const perf = '**/*.perf.spec.ts';
 const perfRun = process.env.SFH_E2E_PERF === '1';
 // bench/** is the headed GPU benchmark, run only via `npm run bench:map`.
 const ignored = ['fixtures/**', 'helpers/**', 'bench/**', perf];
-const desktop = devices['Desktop Chrome'];
+// On a Mac headless Chromium draws in software unless told to use the graphics card, and a frame on
+// the ground then takes 75 to 168 ms, not 17. Elsewhere it keeps its own choice.
+const launchOptions =
+  process.platform === 'darwin' ? { args: ['--use-angle=metal', '--enable-gpu'] } : {};
+const desktop = { ...devices['Desktop Chrome'], launchOptions };
 const mobile = {
-  ...devices['Desktop Chrome'],
+  ...desktop,
   viewport: { width: 375, height: 812 },
   isMobile: true,
   hasTouch: true

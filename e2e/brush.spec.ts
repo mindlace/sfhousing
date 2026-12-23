@@ -159,6 +159,38 @@ test.describe('brush tool', () => {
       await expect.poll(() => generated(page)).toBeGreaterThanOrEqual(1);
     });
 
+    test('painting on the slope changes the room', async ({ page }) => {
+      await gotoEditor(page);
+      // Along the 1:10 ramp, 29 to 30 m up, seen from the side: read off flat ground, the same
+      // points would lie about 50 m north.
+      const from: LngLat = [-122.4183, 37.76014];
+      const to: LngLat = [-122.4179, 37.76014];
+      await jumpAndIdle(page, { ...FRAME, zoom: 17.5, pitch: 60 });
+      const before = await settledNet(page);
+
+      await mouseDrag(page, from, to);
+
+      await expect(strokeChip(page)).toHaveText(/^6 stories on \d+ lots/);
+      expect(await settledNet(page)).not.toBe(before);
+      const path = () =>
+        page.evaluate(
+          (k) =>
+            JSON.parse(JSON.parse(localStorage.getItem(k) ?? '{"plan":"{}"}').plan).ops?.[0]
+              .path as LngLat[] | undefined,
+          PLAN_KEY
+        );
+      await expect.poll(path).toBeDefined();
+      const painted = (await path())!;
+      for (const [at, want] of [
+        [painted[0], from],
+        [painted[painted.length - 1], to]
+      ]) {
+        // Within 5e-5 of a degree: about 5 m.
+        expect(at[0]).toBeCloseTo(want[0], 4);
+        expect(at[1]).toBeCloseTo(want[1], 4);
+      }
+    });
+
     test('undo and redo by keyboard revert and restore the counts', async ({ page }) => {
       await gotoEditor(page);
       await jumpAndIdle(page, FRAME);

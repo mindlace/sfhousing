@@ -15,6 +15,9 @@ export type TokenName =
   | 'highlight'
   | 'fog'
   | 'sky'
+  | 'hillshade-shadow'
+  | 'hillshade-highlight'
+  | 'hillshade-accent'
   | 'chunkLoading'
   | 'chunkError'
   | `gen-${TypologyId}`
@@ -77,6 +80,9 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     highlight: 'rgba(255,255,255,0.45)',
     fog: '#E6E6EA',
     sky: '#CFE0F0',
+    'hillshade-shadow': '#5b5648',
+    'hillshade-highlight': '#ffffff',
+    'hillshade-accent': '#8a8370',
     chunkLoading: '#8A8478',
     chunkError: '#B3261E',
     'gen-adu': '#E9A487',
@@ -142,6 +148,9 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     highlight: 'rgba(255,255,255,0.30)',
     fog: '#2A2C30',
     sky: '#15171A',
+    'hillshade-shadow': '#000000',
+    'hillshade-highlight': '#b5b4ad',
+    'hillshade-accent': '#10141a',
     chunkLoading: '#8F8A80',
     chunkError: '#F2B8B5',
     'gen-adu': '#6E3B22',

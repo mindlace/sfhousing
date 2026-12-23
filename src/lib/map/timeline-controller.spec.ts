@@ -7,6 +7,12 @@ import {
   handOverBytes,
   type DebugView
 } from './timeline-controller';
+import { WebMercatorViewport } from '@deck.gl/core';
+import * as codec from '$lib/data/ground-codec';
+import { createMapGround } from './ground/map-ground';
+import { debugViewOf } from './timelapse/debug-view';
+import { STAND_PARTS_PER_STEP } from './mesh/sim-buildings';
+import { hillGrid } from './test/hill-grid';
 import { makeFakeTimelineDeps, type FakeTimelineDeps } from './test/fake-timeline-deps';
 import { DAYS, SLOT, timelineSmall, timelineSmallRev1 } from './fixtures/timeline-small';
 import { timelineLookups } from './fixtures/timeline-lookups';
@@ -21,8 +27,9 @@ import { FAR_UNITS_PER_SLICE, FarDeclutter, declutter } from './timelapse/declut
 import { SYNTHETIC_LOOKUPS, makeSyntheticTimeline } from './test/synthetic-timeline';
 import { PATHWAYS, STAGE_ORDER } from '$lib/timelapse/types';
 import { slotUsesLookups, typicalDays } from './timelapse/encode';
-import { LOT_LOOK, SHARED_BUILDING_MARK } from './types';
+import { LOT_LOOK, SHARED_BUILDING_MARK, floorsTopM } from './types';
 import { lotLooksOf, squareLot } from './test/lot-looks';
+import { LOOK_FLAT_Z, type LookGeometry } from './timelapse/lot-looks';
 
 interface Props {
   id: string;
@@ -261,6 +268,41 @@ describe('TimelineController stepped hand-over', () => {
       counts.push(c.debugSnapshot().cells);
     }
     expect(counts).toEqual([2, 3, 4, 6]);
+  });
+
+  it('closes a step at STAND_PARTS_PER_STEP parts still to stand on the ground', () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid((e) => 90 + e / 20));
+    deps = makeFakeTimelineDeps(ground);
+    // six cells of 0.4 to 0.5 of a step's parts, 2 MB in all
+    const { cells } = makeSyntheticTimeline(
+      3,
+      Math.round(STAND_PARTS_PER_STEP * 0.6),
+      Math.round(STAND_PARTS_PER_STEP / 10),
+      false
+    );
+    const c = controller();
+    const countsOf = (u: TimelineUpdate) => {
+      c.apply(u);
+      const counts = [c.debugSnapshot().cells];
+      while (counts.at(-1)! < cells.length) {
+        deps.flushFrame();
+        counts.push(c.debugSnapshot().cells);
+      }
+      return counts;
+    };
+    expect(countsOf(update(0, { cells, demolish: [{ parcelId: 'last', day: 1 }] }))).toEqual([
+      2, 4, 6
+    ]);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(cells));
+    expect(deps.posted.map((p) => p.key)).toEqual(cells.map((x) => 't:' + x.cellId));
+    expect(deps.sim.lotDays.clearedAt('last', 1)).toBe(true);
+    // the same shapes in other cells stand where they did: one step takes them all
+    const renamed = cells.map((x) => ({ ...x, cellId: 'again-' + x.cellId }));
+    expect(countsOf(update(0, { cells: renamed, swap: true, complete: true }))).toEqual([6]);
+    drain(c);
+    expect(onMap(deps)).toEqual(idsOf(renamed));
   });
 
   it('builds the bars once, after the last step', () => {
@@ -1146,6 +1188,7 @@ describe('TimelineController city', () => {
     return {
       zoom,
       centre: MISSION,
+      centreM: 0,
       clip: (lng, lat) => [(lng - MISSION[0]) / 0.02, (lat - MISSION[1]) / 0.02, 1]
     };
   }
@@ -1258,7 +1301,7 @@ describe('TimelineController city', () => {
     for (const t of [DAYS.start, DAYS.a.construction, DAYS.horizon - 1]) {
       c.setTime(t);
       const standing = marks.filter((h) => evalHalo(h, t));
-      const squares = new Set(standing.map((h) => cityGroup(...h.anchor))).size;
+      const squares = new Set(standing.map((h) => cityGroup(h.anchor[0], h.anchor[1]))).size;
       deps.view = viewAt(13);
       expect(c.debugSnapshot()).toMatchObject({ marks: marks.length, marksShown: squares });
       deps.view = viewAt(14);
@@ -1318,6 +1361,7 @@ describe('TimelineController bar modes', () => {
     return {
       zoom,
       centre: CENTRE,
+      centreM: 0,
       clip: (lng, lat) => [(lng - CENTRE[0]) / half, (lat - CENTRE[1]) / half, 1]
     };
   }
@@ -1735,6 +1779,7 @@ describe('TimelineController lot looks', () => {
   const viewAt = (zoom: number): DebugView => ({
     zoom,
     centre: CENTRE,
+    centreM: 0,
     clip: (lng, lat) => [(lng - CENTRE[0]) / 0.02, (lat - CENTRE[1]) / 0.02, 1]
   });
 
@@ -1849,6 +1894,148 @@ describe('TimelineController lot looks', () => {
     expect(c.debugSnapshot().looks).toBe(3);
   });
 
+  describe('on the ground', () => {
+    const files = { terrain: 't', ground: 'g' };
+    const grid = hillGrid((_, n) => 90 + n / 4, { at: CENTRE });
+    const geometryOf = (f: FakeTimelineDeps) =>
+      (lots(f)!.props as unknown as { geometry: LookGeometry }).geometry;
+    const lowest = (g: LookGeometry) =>
+      Math.min(...g.outlines.positions.filter((_, i) => i % 3 === 2));
+    const setup = () => {
+      const ground = createMapGround(files);
+      deps = makeFakeTimelineDeps(ground);
+      const c = controller();
+      c.apply(timelineSmall);
+      return { ground, c };
+    };
+
+    it('draws the looks once the ground is in, built once', () => {
+      const { ground, c } = setup();
+      c.setLotLooks(looks());
+      expect(lots(deps)).toBeUndefined();
+      expect(c.debugSnapshot()).toMatchObject({ looks: 3, looksShown: 0 });
+      expect(c.pending).toBeGreaterThan(0);
+      ground.arrive(grid);
+      // not in the call that brings the ground: its frame is full
+      expect(lots(deps)).toBeUndefined();
+      deps.flushFrame();
+      const first = lots(deps)!;
+      expect(lowest(geometryOf(deps))).toBeGreaterThan(80);
+      expect((first.props as unknown as { view: unknown }).view).toBe(ground.view);
+      deps.flushFrame();
+      deps.flushFrame();
+      expect(lots(deps)).toBe(first);
+    });
+
+    it('with the ground in, builds them in the next frame; without files, flat at once', () => {
+      const { ground, c } = setup();
+      ground.arrive(grid);
+      c.setLotLooks(looks());
+      // the file's first cells stand in the call that brings its looks
+      expect(lots(deps)).toBeUndefined();
+      expect(c.pending).toBeGreaterThan(0);
+      deps.flushFrame();
+      expect(lowest(geometryOf(deps))).toBeGreaterThan(80);
+      // looks taken away before their frame are never built
+      c.setLotLooks(looks());
+      c.setLotLooks(null);
+      deps.flushFrame();
+      expect(lots(deps)).toBeUndefined();
+      deps = makeFakeTimelineDeps();
+      const flat = controller();
+      flat.apply(timelineSmall);
+      flat.setLotLooks(looks());
+      expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
+    });
+
+    it('gives the looks a frame with no step in it', () => {
+      const ground = createMapGround(files);
+      ground.arrive(grid);
+      deps = makeFakeTimelineDeps(ground);
+      deps.handOverBytesPerStep = 4.5 * handOverBytes(manyCells(1)[0]);
+      const c = controller();
+      c.setLotLooks(looks());
+      c.apply(update(0, { cells: manyCells(9) }));
+      expect(c.debugSnapshot().cells).toBe(4);
+      deps.flushFrame();
+      expect(lots(deps)).toBeDefined();
+      expect(c.debugSnapshot().cells).toBe(4);
+      deps.flushFrame();
+      expect(c.debugSnapshot().cells).toBe(8);
+      deps.flushFrame();
+      expect(c.debugSnapshot().cells).toBe(9);
+      expect(deps.pendingFrames()).toBe(0);
+    });
+
+    it('draws no deck looks for a set that cannot stand, warns once, and goes on', () => {
+      const ground = createMapGround(files);
+      ground.arrive(grid);
+      deps = makeFakeTimelineDeps(ground);
+      deps.handOverBytesPerStep = 4.5 * handOverBytes(manyCells(1)[0]);
+      const c = controller();
+      const bad = () => {
+        const l = lotLooksOf([
+          {
+            kind: LOT_LOOK.stalledFloors,
+            ring: squareLot(CENTRE, 10),
+            topM: floorsTopM(2),
+            floors: 2
+          }
+        ]);
+        l.positions[0] = NaN;
+        return l;
+      };
+      const said = () =>
+        warn.mock.calls.filter((c: unknown[]) => String(c[0]).includes('lot looks')).length;
+      c.setLotLooks(bad());
+      const before = said(); // SimBuildings' own
+      c.apply(update(0, { cells: manyCells(9) }));
+      expect(() => deps.flushFrame()).not.toThrow();
+      expect(lots(deps)).toBeUndefined();
+      expect(said()).toBe(before + 1);
+      for (let i = 0; i < 2; i++) deps.flushFrame();
+      expect(c.debugSnapshot()).toMatchObject({ cells: 9, looksShown: 0, pending: 0 });
+      expect(deps.pendingFrames()).toBe(0);
+      c.setLotLooks(bad());
+      deps.flushFrame();
+      expect(said()).toBe(before + 1);
+      // the next set is drawn
+      c.setLotLooks(looks());
+      deps.flushFrame();
+      expect(lots(deps)).toBeDefined();
+    });
+
+    it('draws them flat when the ground fails, before it came or after', () => {
+      const { ground, c } = setup();
+      c.setLotLooks(looks());
+      ground.fail('ground: HTTP 404');
+      deps.flushFrame();
+      expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
+      const later = setup();
+      later.ground.arrive(grid);
+      later.c.setLotLooks(looks());
+      later.ground.fail('terrain failed');
+      deps.flushFrame();
+      expect(lowest(geometryOf(deps))).toBe(LOOK_FLAT_Z);
+    });
+
+    it('draws nothing for looks cleared, or a controller stopped, while it waits', () => {
+      const { ground, c } = setup();
+      c.setLotLooks(looks());
+      c.setLotLooks(null);
+      ground.arrive(grid);
+      deps.flushFrame();
+      expect(lots(deps)).toBeUndefined();
+      const stopped = setup();
+      stopped.c.setLotLooks(looks());
+      stopped.c.destroy();
+      const emits = deps.layerHistory.length;
+      stopped.ground.arrive(grid);
+      expect(deps.pendingFrames()).toBe(0);
+      expect(deps.layerHistory).toHaveLength(emits);
+    });
+  });
+
   it('counts the looks shown on the clock day at the zoom at each anchor', () => {
     const c = controller();
     c.apply(timelineSmall);
@@ -1883,5 +2070,259 @@ describe('TimelineController lot looks', () => {
     expect(c.debugSnapshot().looksShown).toBe(1);
     deps.view = viewAt(18);
     expect(c.debugSnapshot().looksShown).toBe(1);
+  });
+});
+
+describe('TimelineController bars and halos on the ground', () => {
+  const files = { terrain: 't', ground: 'g' };
+  /** The fixture's bbox centre. */
+  const CENTRE: [number, number] = [-122.4194, 37.7599];
+  /** Rises north over the fixture. */
+  const grid = hillGrid((_, n) => 120 + n / 50, { at: CENTRE, spanM: 3000 });
+  const FROM = DAYS.start - 10_000;
+  const flagged: TimelineUpdate = {
+    ...timelineSmall,
+    cells: timelineSmall.cells.map((cell) => ({
+      ...cell,
+      slotFlags: new Uint8Array(cell.slotProjectIds.length).fill(SLOT_FLAG.zoning)
+    }))
+  };
+  const looks = () => lotLooksOf([{ kind: LOT_LOOK.before, ring: squareLot(CENTRE, 10) }]);
+  /** A controller on its own ground, halos on, before or after the ground is in. */
+  const setup = (ready = false) => {
+    const ground = createMapGround(files);
+    if (ready) ground.arrive(grid);
+    deps = makeFakeTimelineDeps(ground);
+    const c = controller();
+    c.setHalos({ from: FROM });
+    return { ground, c };
+  };
+  /** Frames until none is asked for (the fake worker answers no looks, so `drain` would not end). */
+  const settleFrames = () => {
+    for (let i = 0; i < 100 && (i < 3 || deps.pendingFrames() > 0); i++) deps.flushFrame();
+    expect(deps.pendingFrames()).toBe(0);
+  };
+  /** Each layer emitted under an id, once. */
+  const built = (id: string) => new Set(deps.layerHistory.flat().filter((l) => l.id === id)).size;
+  const bySlot = (cells: readonly TimedPackedCell[]) => {
+    const l = timelineLookups;
+    const stands = (cell: TimedPackedCell) => deps.sim.standsOf(cell);
+    return { bars: declutter(buildBars(cells, l, stands)), halos: buildHalos(cells, FROM, stands) };
+  };
+
+  it('rebuilds bars, halos and looks once when the ground arrives', () => {
+    const { ground, c } = setup();
+    c.apply(flagged);
+    c.setLotLooks(looks());
+    deps.flushFrame();
+    // as the buildings, they wait for it
+    expect(ids(deps)).toEqual([]);
+    expect(c.debugSnapshot()).toMatchObject({ bars: 0, marks: 0 });
+    expect(c.pending).toBeGreaterThan(0);
+    ground.arrive(grid);
+    expect(ids(deps)).toEqual([]); // not in the call that brings the ground
+    settleFrames();
+    expect(ids(deps)).toEqual(['timeline-lots', 'timeline-bars', 'timeline-halos']);
+    for (const id of ids(deps)) expect(built(id), id).toBe(1);
+    const want = bySlot(flagged.cells);
+    expect(barsOf(deps)).toEqual(want.bars);
+    expect(halosOf(deps)).toEqual(want.halos);
+    // the ground is far above the sea here: nothing is left at a height of its own
+    expect(Math.min(...barsOf(deps).map((b) => b.anchor[2]))).toBeGreaterThan(50);
+    expect(Math.min(...halosOf(deps).map((h) => h.anchor[2]))).toBeGreaterThan(50);
+  });
+
+  it('reads no more ground in a frame than a share, and builds bars after the last', () => {
+    const { ground, c } = setup();
+    const { cells } = makeSyntheticTimeline(
+      3,
+      Math.round(STAND_PARTS_PER_STEP * 1.2),
+      Math.round(STAND_PARTS_PER_STEP / 10),
+      false
+    );
+    c.apply(update(0, { cells }));
+    for (let i = 0; c.debugSnapshot().cells < cells.length && i < 100; i++) deps.flushFrame();
+    const reads = vi.spyOn(codec, 'groundUnder');
+    ground.arrive(grid);
+    expect(reads).not.toHaveBeenCalled();
+    const frames: number[] = [];
+    while (c.pending > 0 && frames.length < 100) {
+      reads.mockClear();
+      deps.flushFrame();
+      frames.push(reads.mock.calls.length);
+      if (deps.posted.length < cells.length) expect(built('timeline-bars')).toBe(0);
+    }
+    const parts = cells.reduce((n, cell) => n + cell.partCount, 0);
+    expect(Math.max(...frames)).toBeLessThanOrEqual(STAND_PARTS_PER_STEP);
+    expect(frames.reduce((a, b) => a + b, 0)).toBe(parts);
+    expect(built('timeline-bars')).toBe(1);
+    expect(built('timeline-halos')).toBe(1);
+    // nor again: the same shapes in new cells, new lookups, a mode and back
+    reads.mockClear();
+    const again = cells.map((x) => ({ ...x }));
+    c.apply(update(1, { cells: again }));
+    c.setLookups({ ...timelineLookups });
+    c.setBarMode('off');
+    c.setBarMode('street');
+    drain(c);
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('with the ground in, stands them in the call that brings the last cells', () => {
+    const { c } = setup(true);
+    c.apply(flagged);
+    expect(barsOf(deps)).toEqual(bySlot(flagged.cells).bars);
+    expect(halosOf(deps)).toEqual(bySlot(flagged.cells).halos);
+  });
+
+  it('draws the flat map’s bars and halos when the ground fails, before it came or after', () => {
+    deps = makeFakeTimelineDeps();
+    const flat = controller();
+    flat.setHalos({ from: FROM });
+    flat.apply(flagged);
+    const want = { bars: barsOf(deps), halos: halosOf(deps) };
+    expect(want.halos.every((h) => h.anchor[2] === 0)).toBe(true);
+    for (const arrives of [false, true])
+      for (const mode of ['street', 'far'] as const) {
+        const { ground, c } = setup();
+        c.apply(flagged);
+        if (arrives) ground.arrive(grid);
+        if (arrives) drain(c);
+        // far: a declutter in flight on the ground is dropped with it
+        c.setBarMode(mode);
+        ground.fail('terrain failed');
+        drain(c);
+        const bars =
+          mode === 'street'
+            ? want.bars
+            : declutter(buildBars(flagged.cells, timelineLookups), 'far');
+        expect(barsOf(deps), `${mode} ${arrives}`).toEqual(bars);
+        expect(halosOf(deps), `${mode} ${arrives}`).toEqual(want.halos);
+      }
+  });
+
+  it('draws no bar or halo of a cell that cannot stand, and goes on', () => {
+    const { c } = setup(true);
+    const bad = structuredClone(flagged.cells[0]);
+    bad.positions[0] = NaN;
+    expect(() => c.apply({ ...flagged, cells: [bad, flagged.cells[1]] })).not.toThrow();
+    expect(barsOf(deps)).toEqual(bySlot([flagged.cells[1]]).bars);
+    expect(halosOf(deps)).toEqual(bySlot([flagged.cells[1]]).halos);
+  });
+
+  it('draws nothing for a controller stopped while it waits', () => {
+    const { ground, c } = setup();
+    c.apply(flagged);
+    c.destroy();
+    const emits = deps.layerHistory.length;
+    ground.arrive(grid);
+    for (let i = 0; i < 5; i++) deps.flushFrame();
+    expect(deps.layerHistory).toHaveLength(emits);
+  });
+
+  it('gives both layers the ground’s view, which the counts read too', () => {
+    const { ground, c } = setup(true);
+    c.apply(flagged);
+    for (const id of ids(deps))
+      expect((byId(deps, id).props as unknown as { view: unknown }).view, id).toBe(ground.view);
+    c.setTime(DAYS.a.construction);
+    const at = (zoom: number): DebugView => ({
+      zoom,
+      centre: CENTRE,
+      centreM: 0,
+      clip: () => [0, 0, 1]
+    });
+    deps.view = at(15);
+    const steady = c.debugSnapshot();
+    expect(steady.barsShown).toBeGreaterThan(0);
+    // the most a drag's drift is held
+    deps.view = at(14.4);
+    expect(c.debugSnapshot().barsShown).toBe(0);
+    ground.view.gateShift = 0.6;
+    expect(c.debugSnapshot().barsShown).toBe(steady.barsShown);
+    deps.view = at(14);
+    ground.view.gateShift = 0;
+    const marks = c.debugSnapshot().marksShown;
+    deps.view = at(13.9);
+    expect(c.debugSnapshot().marksShown).toBeLessThan(marks);
+    ground.view.gateShift = 0.1;
+    expect(c.debugSnapshot().marksShown).toBe(marks);
+    // far reads the zoom at each bar's own distance, which does not drift
+    c.setBarMode('far');
+    drain(c);
+    deps.view = at(11.4);
+    ground.view.gateShift = 0.6;
+    expect(c.debugSnapshot().barsShown).toBe(0);
+  });
+
+  it('counts bars in view from the raised camera', () => {
+    const level = hillGrid(() => 200, { at: CENTRE, spanM: 3000 });
+    const ground = createMapGround(files);
+    ground.arrive(level);
+    deps = makeFakeTimelineDeps(ground);
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setBarMode('far');
+    drain(c);
+    c.setTime(DAYS.a.construction);
+    c.setLotLooks(looks());
+    settleFrames();
+    const [bar] = barsOf(deps).filter(
+      (b) => evalBar(b, timelineLookups, DAYS.a.construction, 17, 'far').visible
+    );
+    // a close look at one bar: 200 m of height is out of the view
+    const view = (centreM: number) =>
+      debugViewOf(
+        {
+          getCanvas: () => ({ clientWidth: 400, clientHeight: 300 }),
+          getCenter: () => ({ lng: bar.anchor[0], lat: bar.anchor[1] }),
+          getZoom: () => 17,
+          getPitch: () => 60,
+          getBearing: () => 0,
+          getCenterElevation: () => centreM
+        },
+        WebMercatorViewport
+      );
+    deps.view = view(200);
+    const raised = c.debugSnapshot().barsShown;
+    expect(raised).toBeGreaterThan(0);
+    // the centre is where the camera looks, one zoom unit from it
+    const [x, y, w] = view(200).clip(bar.anchor[0], bar.anchor[1], 200);
+    expect([x / w, y / w].map((v) => Math.abs(v) < 1e-6)).toEqual([true, true]);
+    expect(view(200).centreM).toBe(200);
+    deps.view = view(0);
+    expect(c.debugSnapshot().barsShown).toBe(0);
+    // what a flat map at sea level counts: the same bars, 200 m lower
+    deps = makeFakeTimelineDeps();
+    const flat = controller();
+    flat.apply(timelineSmall);
+    flat.setBarMode('far');
+    drain(flat);
+    flat.setTime(DAYS.a.construction);
+    deps.view = view(0);
+    expect(flat.debugSnapshot().barsShown).toBe(raised);
+  });
+
+  it('counts the looks at the ground under their gate points', () => {
+    const ground = createMapGround(files);
+    ground.arrive(hillGrid(() => 200, { at: CENTRE, spanM: 3000 }));
+    deps = makeFakeTimelineDeps(ground);
+    const c = controller();
+    c.apply(timelineSmall);
+    c.setLotLooks(lotLooksOf([{ kind: LOT_LOOK.before, ring: squareLot(CENTRE, 10), to: 10 }]));
+    settleFrames();
+    c.setTime(5);
+    const heights: (number | undefined)[] = [];
+    deps.view = {
+      zoom: 17,
+      centre: CENTRE,
+      centreM: 200,
+      clip: (_lng, _lat, alt) => {
+        heights.push(alt);
+        return [0, 0, 1];
+      }
+    };
+    expect(c.debugSnapshot().looksShown).toBe(1);
+    expect(heights.slice(-2)).toEqual([200, 200]); // the centre, then the look
   });
 });

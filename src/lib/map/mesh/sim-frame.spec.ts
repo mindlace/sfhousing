@@ -31,7 +31,7 @@ describe('frameOf', () => {
     const [qx0, qy0] = toFrame(f, LNG0, LAT0);
     const [qx1, qy1] = toFrame(f, LNG0 + 3000 / M_LNG, LAT0 + 3000 / M_LAT);
     for (const q of [qx0, qy0, qx1, qy1]) expect(Math.abs(q)).toBeLessThanOrEqual(SIM_Q);
-    expect(f.topM).toBe(50);
+    expect([f.lowM, f.topM]).toEqual([0, 50]);
   });
 
   it('toFrame round-trips through the frame to within half a step', () => {
@@ -78,5 +78,24 @@ describe('cellInView', () => {
     const aside = Float64Array.from(inView);
     aside[12] = (-ox + 100_000) / 8192;
     expect(cellInView(aside, f, 0)).toBe(false);
+  });
+
+  it('keeps a sim cell standing at 270 m', () => {
+    // y = z / 100 - 3.5: the view (y from -1 to 1) spans 250 to 450 m
+    const m = new Float64Array(16);
+    m[9] = 1 / 100;
+    m[13] = -3.5;
+    m[15] = 1;
+    expect(cellInView(m, f, 0)).toBe(false);
+    const standing = frameOf(square(100), 300, 270);
+    expect([standing.lowM, standing.topM]).toEqual([270, 300]);
+    expect(cellInView(m, standing, 0)).toBe(true);
+    // wholly over the view, though its box down to sea level would cross it
+    const over = frameOf(square(100), 600, 460);
+    expect(cellInView(m, over, 0)).toBe(false);
+    // under sea level: w = 5 + z / 10 is 3 at its foot
+    const low = Float64Array.from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.1, 0, 0, 0, 5]);
+    expect(cellInView(low, frameOf(square(100), 30), 4)).toBe(false);
+    expect(cellInView(low, frameOf(square(100), 30, -20), 4)).toBe(true);
   });
 });

@@ -111,6 +111,29 @@ describe('the page file', () => {
     expect(() => parseHistoryFile(twice)).toThrow(/twins.*twin of two lots/);
   });
 
+  it("takes a copied shape's stored ground, and reads a file without it", () => {
+    const shapeBy = (file: Any, by: string): Any =>
+      Object.values<Any>(file.shapes.buildings).find((s) => s.by === by)!;
+    const older = handCopy();
+    for (const s of Object.values<Any>(older.shapes.buildings))
+      for (const p of s.parts) delete p.ground;
+    const read = parseHistoryFile(older);
+    expect(shapeBy(read, 'survey').parts[0]).not.toHaveProperty('ground');
+
+    const newer = structuredClone(older);
+    shapeBy(newer, 'survey').parts[0].ground = [82.4, 79.1];
+    expect(shapeBy(parseHistoryFile(newer), 'survey').parts[0].ground).toEqual([82.4, 79.1]);
+    // Both or none, and never on a shape that was made.
+    const half = structuredClone(older);
+    shapeBy(half, 'survey').parts[0].ground = [82.4];
+    expect(() => parseHistoryFile(half)).toThrow(/parts\[0\]\.ground/);
+    for (const by of ['generator', 'lot']) {
+      const made = structuredClone(older);
+      shapeBy(made, by).parts[0].ground = [82.4, 79.1];
+      expect(() => parseHistoryFile(made)).toThrow(/parts\[0\]\.ground: .*not copied/);
+    }
+  });
+
   it('refuses a thing filed under another project, and a repeated thing id', () => {
     const wrong = handCopy();
     thingOf(wrong, 'stalled-slab').project = 'stalled-floors';

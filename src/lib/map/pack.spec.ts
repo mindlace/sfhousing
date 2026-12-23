@@ -149,8 +149,18 @@ describe('packCell (U1)', () => {
     expect(c.startIndices[c.partCount]).toBe(c.positions.length / 2);
     expect(concatPacks(emptyPack('c'), a).partCount).toBe(a.partCount);
   });
+  it('concatPacks keeps the parts’ stored ground, NaN for a pack without', () => {
+    const a = packCell('c', items.slice(0, 6));
+    const b = packCell('c', items.slice(6));
+    expect(concatPacks(a, b).partGroundM).toBeUndefined();
+    const partGroundM = Float32Array.from({ length: 2 * b.partCount }, (_, i) => i);
+    const { partGroundM: both } = concatPacks(a, { ...b, partGroundM });
+    expect([...both!]).toEqual([...Array(2 * a.partCount).fill(NaN), ...partGroundM]);
+  });
   it('packTransferables lists every buffer', () => {
     expect(packTransferables(p)).toHaveLength(7);
+    const partGroundM = new Float32Array(2 * p.partCount);
+    expect(packTransferables({ ...p, partGroundM })).toContain(partGroundM.buffer);
   });
 });
 it('coalesces identical consecutive occupied slabs without changing parcel totals', () => {

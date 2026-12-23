@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { Protocol as PmtilesProtocol } from 'pmtiles';
+  import type { PMTiles, Protocol as PmtilesProtocol } from 'pmtiles';
   import { TOKENS as THEME_TOKENS, tokenCss, type TokenName } from './palette';
   import { creditHtml } from './attribution';
 
@@ -18,6 +18,7 @@
   // One pmtiles protocol per page (spec §4.1). Removed only on a real unload, never when the
   // page enters the back/forward cache (a restored page keeps its live map).
   let protocol: PmtilesProtocol | null = null;
+  let Archive: typeof PMTiles | null = null;
 
   // MapLibre v6 derives its worker URL from import.meta.url + './maplibre-gl-worker.mjs'.
   // Bundlers (Vite's dep pre-bundling in dev, Rollup in build) move maplibre-gl.mjs away from
@@ -47,7 +48,12 @@
   import { SvelteMap } from 'svelte/reactivity';
   import type { Layer } from '@deck.gl/core';
   import type { MapLibreOverlay } from '@deck.gl/maplibre';
-  import type { ErrorEvent as MapErrorEvent, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+  import type {
+    ErrorEvent as MapErrorEvent,
+    GeoJSONSource,
+    Map as MapLibreMap,
+    RasterDEMTileSource
+  } from 'maplibre-gl';
   import type { ParcelId } from '$lib/data/parcel';
   import type { Manifest } from '$lib/data/manifest';
   import type { Day } from '$lib/timelapse/time';
@@ -58,6 +64,17 @@
   import { loadTimelapse } from './timelapse-loader';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
+  import { debugViewOf } from './timelapse/debug-view';
+  import { createMapGround, groundFiles, type MapGroundOwner } from './ground/map-ground';
+  import { terrainWaitMs } from './ground/terrain-retry';
+  import {
+    groundAtPixel as drawnGroundAt,
+    groundInSight as drawnInSight,
+    type PixelGround
+  } from './ground/pixel';
+  import { sightLiftM } from './ground/depth';
+  import { repaintGround } from './ground/repaint';
+  import { groundAt } from '$lib/data/ground-codec';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
   import type { TimelineLookups } from './timelapse/types';
@@ -76,6 +93,8 @@
     CARS_SOURCE,
     CHUNK_LAYERS,
     CHUNK_SOURCE,
+    HILLSHADE_LAYER,
+    TERRAIN_SOURCES,
     TRANSIT_ACCESS_LAYER,
     TRANSIT_ACCESS_SOURCE,
     TRANSIT_STOP_LAYERS,
@@ -210,11 +229,19 @@
     paintDiff: Record<Theme, PaintSet[]> | null;
     runtime: LotRuntime | null; // the page's lot state, from the style's load
     mesh: MeshLotsLayer | null; // the existing buildings, drawn from `runtime`
+    ground: MapGroundOwner;
+    styleReady: boolean; // a style is in the map: false until it loads and while the context is lost
+    terrainTileLoaded: boolean; // the terrain archive has given heights
+    terrainAsked: number; // how often the terrain was asked for again
+    terrainTimer: ReturnType<typeof setTimeout> | null; // until it is asked again
+    movedAtM: number; // the centre's height at the last `move`, where deck's viewport stands
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
     pickRaf: number | null;
     chunkRaf: number | null;
     pointer: { x: number; y: number } | null;
+    /** The ground's height changed since the last idle frame: terrain came, or the grid or its loss. */
+    groundChanged: boolean;
     touches: number; // active touch pointers (a tap needs exactly one)
     tap: { id: number; x: number; y: number; t: number } | null;
     click: { id: number; x: number; y: number; t: number } | null; // mouse/pen, timelinePick only
@@ -250,6 +277,9 @@
   }
 
   let live: Live | null = null;
+  const noGround = createMapGround(null);
+  /** The terrain file of a map whose ground failed: a map made again on it starts flat. */
+  let failedTerrain: string | null = null;
 
   // ---- handle state that outlives a remount -----------------------------------------------------
 
@@ -514,12 +544,34 @@
     live?.runtime?.simBuildings.setPreview(p);
   }
 
+  export function groundAtPixel(x: number, y: number): [number, number] | null {
+    return (live && groundOf(live, x, y)?.lngLat) ?? null;
+  }
+
+  export function groundInSight(lng: number, lat: number): boolean {
+    const { map, mesh, ground } = live ?? {};
+    if (!map || !ground?.grid) return true;
+    const { clientWidth: width, clientHeight: height } = map.getCanvas();
+    const heightM = groundAt(ground.grid, lng, lat) + sightLiftM(map.getZoom());
+    return drawnInSight(
+      map,
+      { width, height },
+      [lng, lat, heightM],
+      (p) => mesh?.clipOf(p) ?? null
+    );
+  }
+
   const handle: SimMapHandle = {
+    get ground() {
+      return live?.ground ?? noGround;
+    },
     applyGenerated,
     setChunkStatus,
     setPanEnabled,
     setBottomInset,
     getMap,
+    groundAtPixel,
+    groundInSight,
     setOverlayLayers,
     onResyncNeeded,
     applyTimeline,
@@ -542,7 +594,7 @@
   const mounted = $derived(manifest);
   $effect(() => {
     const m = mounted;
-    const l = newLive();
+    const l = newLive(m);
     untrack(() => {
       live = l;
       mapState = 'loading';
@@ -592,7 +644,8 @@
         runtime: live?.runtime ?? null,
         mesh: live?.mesh ?? null,
         pendingGenerated: pendingApplies.length,
-        theme
+        theme,
+        ground: live?.ground ?? null
       }),
       {
         applyTimeline,
@@ -611,14 +664,26 @@
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
         return r && 'lot' in r ? r.lot : null;
+      },
+      (x, y) => {
+        const r = live ? pickAt(live, x, y) : null;
+        if (!r) return null;
+        if ('hit' in r) {
+          const { hit } = r;
+          return { kind: hit.kind, parcelId: 'parcelId' in hit ? hit.parcelId : null };
+        }
+        const kind = 'timeline' in r ? 'timeline' : 'lot';
+        const { projectId, parcelId } = 'timeline' in r ? r.timeline : r.lot;
+        return { kind, parcelId, projectId };
       }
     )
   );
 
   // ---- lifecycle --------------------------------------------------------------------------------
 
-  function newLive(): Live {
-    return {
+  function newLive(m: Manifest): Live {
+    const files = groundFiles(m);
+    const l: Live = {
       dead: false,
       loaded: false,
       map: null,
@@ -634,11 +699,18 @@
       paintDiff: null,
       runtime: null,
       mesh: null,
+      ground: createMapGround(files && files.terrain !== failedTerrain ? files : null),
+      styleReady: false,
+      terrainTileLoaded: false,
+      terrainAsked: 0,
+      terrainTimer: null,
+      movedAtM: 0,
       timers: new Set(),
       loadTimer: null,
       pickRaf: null,
       chunkRaf: null,
       pointer: null,
+      groundChanged: false,
       touches: 0,
       tap: null,
       click: null,
@@ -655,6 +727,16 @@
       deckGroupsPending: false,
       credit: null
     };
+    // Nothing stands on the hills before they are drawn.
+    l.ground.hold();
+    l.ground.subscribe(() => {
+      l.groundChanged = true;
+      if (l.ground.state !== 'flat') return;
+      stopTerrainTimer(l);
+      failedTerrain = m.terrain ?? null;
+      flatten(l);
+    });
+    return l;
   }
 
   async function start(m: Manifest, l: Live): Promise<void> {
@@ -665,7 +747,7 @@
     try {
       ml = await import('maplibre-gl');
       if (l.dead) return;
-      ({ Protocol } = await import('pmtiles'));
+      ({ Protocol, PMTiles: Archive } = await import('pmtiles'));
       if (l.dead) return;
       ({ default: workerUrl } = await import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'));
       if (l.dead) return;
@@ -685,7 +767,8 @@
     // (verified by SimMap.svelte.spec.ts "ready", which fails on any map error).
     let style: ReturnType<typeof buildStyle>;
     try {
-      style = buildStyle(m, l.appliedTheme);
+      const flat = l.ground.state === 'flat';
+      style = buildStyle(flat ? { ...m, terrain: undefined } : m, l.appliedTheme);
     } catch (e) {
       return fail(l, e);
     }
@@ -719,8 +802,33 @@
       // MapLibre's idle does not see the mesh worker's tiles.
       if (!l.mesh?.stats().pending) clearLoading(l);
       flushDeckGroups(l);
+      // The ground rose or fell under a resting mouse: pick again, as after a camera move.
+      if (l.groundChanged && l.pointer) hoverSoon(l);
+      l.groundChanged = false;
+      letGroundGo(l);
     });
-    map.on('sourcedata', () => flushDeckGroups(l));
+    map.on('sourcedata', (e) => {
+      if (e.tile?.dem) l.groundChanged = true;
+      if (e.sourceId === TERRAIN_SOURCES[0] && e.tile?.dem) l.terrainTileLoaded = true;
+      flushDeckGroups(l);
+    });
+    map.on('move', () => {
+      l.movedAtM = map.getCenterElevation();
+    });
+    map.on('render', () => {
+      // Not at the first tile that loads: MapLibre may draw the ground from another, still to come.
+      if (
+        l.terrainTileLoaded &&
+        map.terrain?.getDrawnElevationForLngLat(map.getCenter()) !== undefined
+      )
+        l.ground.release();
+      followHeight(l, map);
+    });
+    // Every load: a style restored after a context loss has the terrain it was saved with.
+    map.on('style.load', () => {
+      l.styleReady = true;
+      flatten(l);
+    });
     // The style's load, not the map's: `load` waits for the basemap's tiles, which would hold back
     // the first buildings request.
     map.once('style.load', () => addMesh(l, map, m));
@@ -735,6 +843,8 @@
       if (l.pointer) hoverSoon(l);
     });
     map.on('webglcontextlost', () => {
+      l.styleReady = false;
+      dropDrapes(map);
       if (!l.dead) mapState = 'context-lost';
     });
     map.on('webglcontextrestored', () => {
@@ -743,7 +853,10 @@
       mapState = l.timelineFailed || l.generatedFailed ? 'error' : l.loaded ? 'ready' : 'loading';
       restoreMesh(l, map);
     });
-    map.once('load', () => void onLoad(l, map));
+    map.once('load', () => {
+      letGroundGo(l);
+      void onLoad(l, map);
+    });
 
     if (!coarse) map.addControl(new ml.NavigationControl({ showCompass: true }), 'bottom-left');
     map.addControl(
@@ -754,15 +867,60 @@
     observeFootprint(map);
   }
 
+  // ---- the ground (docs/dev/ground.md) -----------------------------------------------------------
+
+  /**
+   * Lets go of a grid that no drawn ground let go: none in view, and none still to come. Called as
+   * the map loads and at each idle: neither comes while a source is being asked for, and a retry
+   * not yet made holds it here.
+   */
+  function letGroundGo(l: Live): void {
+    if (l.terrainTimer === null) l.ground.release();
+  }
+
+  /** The one path to flat, on the ground's failure and again as each later style loads. */
+  function flatten(l: Live): void {
+    const map = l.map;
+    if (l.dead || !map || !l.styleReady || l.ground.state !== 'flat') return;
+    if (map.getTerrain()) map.setTerrain(null);
+    if (map.getLayer(HILLSHADE_LAYER)) map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', 'none');
+  }
+
+  /**
+   * On a lost context: MapLibre 6.22 keeps the lost terrain until the restored style sets its own,
+   * then hands its tiles' textures to the new painter, which draws the ground into them, and it
+   * comes out black. Handed back now, they go with the old painter. (MapLibre fires the same event
+   * when its workers restart, with the painter alive: harmless there.)
+   */
+  function dropDrapes(map: MapLibreMap): void {
+    map.terrain?.tileManager.releaseAllRTT();
+  }
+
+  /**
+   * The centre's height changes as terrain tiles arrive or the terrain goes, and MapLibre fires no
+   * `move` for it, which is all deck's picking viewport follows. One `move` a change: its own
+   * listener notes the height, so the frame it asks for fires no other.
+   */
+  function followHeight(l: Live, map: MapLibreMap): void {
+    if (l.dead || !l.overlay || map.getCenterElevation() === l.movedAtM) return;
+    map.fire('move');
+  }
+
+  function isTerrainSource(id: string | undefined): boolean {
+    return (TERRAIN_SOURCES as readonly (string | undefined)[]).includes(id);
+  }
+
   // ---- the existing buildings (docs/dev/mesh-lots.md) -------------------------------------------
 
   /** The lot state and the mesh layer, once per map, beneath the chunk layers. */
   function addMesh(l: Live, map: MapLibreMap, m: Manifest): void {
     if (l.dead || l.map !== map || l.mesh) return;
-    const runtime = createLotRuntime();
+    const runtime = createLotRuntime({ ground: l.ground });
     const mesh = new MeshLotsLayer({
       archiveUrl: m.buildingsTiles,
       meshArchiveUrl: m.meshTiles ?? null,
+      ground: l.ground,
+      groundUrl: m.ground ?? null,
       runtime,
       theme: l.appliedTheme,
       coarse,
@@ -1087,36 +1245,11 @@
         StageBarLayer,
         HaloLayer,
         LotLooksLayer,
+        ground: l.ground,
         buildings: () => l.runtime?.simBuildings ?? null,
         repaint: () => map.triggerRepaint(),
-        // The debug snapshot's camera: deck's projection of the map's, read on demand only.
-        debugView: () => {
-          const el = map.getCanvas();
-          const c = map.getCenter();
-          const vp = new WebMercatorViewport({
-            width: el.clientWidth,
-            height: el.clientHeight,
-            longitude: c.lng,
-            latitude: c.lat,
-            zoom: map.getZoom(),
-            pitch: map.getPitch(),
-            bearing: map.getBearing()
-          });
-          const m = vp.viewProjectionMatrix;
-          return {
-            zoom: map.getZoom(),
-            centre: [c.lng, c.lat],
-            clip: (lng, lat, alt = 0) => {
-              const [x, y, z] = vp.projectPosition([lng, lat, alt]);
-              // Column-major: clip = M · [x, y, z, 1].
-              return [
-                m[0] * x + m[4] * y + m[8] * z + m[12],
-                m[1] * x + m[5] * y + m[9] * z + m[13],
-                m[3] * x + m[7] * y + m[11] * z + m[15]
-              ];
-            }
-          };
-        }
+        // The debug snapshot's camera, read on demand only.
+        debugView: () => debugViewOf(map, WebMercatorViewport)
       },
       l.appliedTheme,
       firstSymbolLayerId(map.getStyle())
@@ -1204,6 +1337,8 @@
 
   function teardown(l: Live): void {
     l.dead = true;
+    l.ground.close();
+    stopTerrainTimer(l);
     unobserveFootprint();
     // A remount or error state has no controls until the next map exists: the inset only.
     publishFootprint(0, bottomInset);
@@ -1244,6 +1379,8 @@
 
   function unsupported(l: Live): void {
     if (l.dead) return;
+    l.ground.close();
+    stopTerrainTimer(l);
     l.map?.remove();
     l.map = null;
     mapState = 'unsupported';
@@ -1255,6 +1392,8 @@
 
   function fail(l: Live, e: unknown): void {
     console.error('[map] failed to start', e);
+    l.ground.close();
+    stopTerrainTimer(l);
     if (l.chunkRaf !== null) cancelAnimationFrame(l.chunkRaf);
     l.chunkRaf = null;
     l.mesh?.dispose();
@@ -1309,6 +1448,7 @@
       for (const [id, prop, v] of l.paintDiff[t]) {
         if (map.getLayer(id)) map.setPaintProperty(id, prop as PaintProp, v as PaintValue);
       }
+      if (map.getTerrain()) repaintGround(map);
       l.mesh?.setTheme(t);
       map.setSky(skySpec(t));
       l.appliedTheme = t;
@@ -1463,6 +1603,37 @@
     });
   }
 
+  /**
+   * The terrain failed with no heights yet: ask again in a while, or go flat. Both sources and every
+   * tile of theirs report the same failure, so the first starts the wait and the rest say nothing.
+   */
+  function onTerrainFailure(l: Live, msg: string): void {
+    if (l.terrainTimer !== null) return;
+    const waitMs = terrainWaitMs(l.terrainAsked, msg);
+    if (waitMs === null) return l.ground.fail(`terrain failed: ${msg}`);
+    l.terrainTimer = setTimeout(() => {
+      l.terrainTimer = null;
+      l.terrainAsked++;
+      askTerrainAgain(l);
+    }, waitMs);
+  }
+
+  /** From the archive's header on: pmtiles keeps a failed read of it for as long as the archive. */
+  function askTerrainAgain(l: Live): void {
+    for (const id of TERRAIN_SOURCES) {
+      const source = l.map?.getSource<RasterDEMTileSource>(id);
+      if (!source?.url || !Archive) continue;
+      if (id === TERRAIN_SOURCES[0])
+        protocol?.add(new Archive(source.url.slice('pmtiles://'.length)));
+      source.setUrl(source.url);
+    }
+  }
+
+  function stopTerrainTimer(l: Live): void {
+    if (l.terrainTimer !== null) clearTimeout(l.terrainTimer);
+    l.terrainTimer = null;
+  }
+
   function clearLoading(l: Live): void {
     for (const t of l.timers) clearTimeout(t);
     l.timers.clear();
@@ -1477,6 +1648,11 @@
     const msg = err?.message ?? '';
     if (!l.loaded && /webgl/i.test(msg)) return unsupported(l);
     const sourceId = (e as { sourceId?: string }).sourceId;
+    if (isTerrainSource(sourceId)) {
+      if (l.ground.state === 'flat') return;
+      // Once a tile has given heights the archive is good: a tile that fails is only a warning.
+      if (!l.terrainTileLoaded) return onTerrainFailure(l, msg);
+    }
     if (sourceId) {
       if (!l.warned.has(sourceId)) {
         l.warned.add(sourceId);
@@ -1507,6 +1683,22 @@
 
   // ---- picking (spec §4.7) ----------------------------------------------------------------------
 
+  /** The drawn ground at a canvas point; no frame of the mesh layer yet: none, on a lifted map. */
+  function groundOf(l: Live, x: number, y: number): PixelGround | null {
+    return l.map && drawnGroundAt(l.map, x, y, (p) => l.mesh?.clipOf(p) ?? null);
+  }
+
+  /** Deck's pick, the ground under the pixel in front of what it hides. */
+  function deckPick(l: Live, x: number, y: number, ground: PixelGround | null) {
+    const { view } = l.ground;
+    view.pressed = ground ?? undefined;
+    try {
+      return l.overlay?.pickObject({ x, y, radius: 2 });
+    } finally {
+      view.pressed = undefined;
+    }
+  }
+
   function pickAt(l: Live, x: number, y: number): PickResult {
     const map = l.map;
     if (!map || !l.loaded) return null;
@@ -1526,10 +1718,12 @@
       if (typeof i === 'number')
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
-    const info = l.overlay?.pickObject({ x, y, radius: 2 });
+    // On a flat map no ground hides anything.
+    const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
+    const info = deckPick(l, x, y, ground);
     // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
     const fromMesh = (): PickResult => {
-      const m = l.mesh?.pick(x, y);
+      const m = l.mesh?.pick(x, y, ground);
       if (m?.kind === 'sim') {
         const row = l.runtime?.simBuildings.rowHit(m.row) ?? null;
         // /p's generated building: the generated card. A timeline row: its project.
@@ -1546,8 +1740,8 @@
         return lot ? { lot } : null;
       }
       if (m?.kind !== 'lot') return null;
-      const ll = map.unproject([x, y]);
-      const cell = cellAt(manifest.chunks, [ll.lng, ll.lat]);
+      const at = ground?.lngLat ?? (map.unproject([x, y]).toArray() as [number, number]);
+      const cell = cellAt(manifest.chunks, at);
       const status = cell === null ? 'unknown' : (chunkStatuses.get(cell) ?? 'unknown');
       // No hidden set: the mesh never picks a cleared or hidden lot (the lot days and the
       // controller's hides are cleared lots, §4.5 "Picking").
@@ -1557,9 +1751,9 @@
     };
     // A deck lot look (the history page): its record's project and lot. Deck draws the marks, tags,
     // lines and the wire (the mesh the sand, slabs and stalled floors). The overlay's pick has no
-    // MapLibre depth, so a flat look on the ground (an outline, the tape) loses to whatever the mesh
-    // draws at the pixel; marks and tags (drawn over buildings), the floor lines and the unbuilt
-    // outline (lines in the air) win.
+    // MapLibre depth but the ground's at this pixel (PressedGroundLayer), so a flat look on the
+    // ground (an outline, the tape) loses to whatever the mesh draws at the pixel; marks and tags
+    // (drawn over buildings), the floor lines and the unbuilt outline (lines in the air) win.
     if (info?.layer && l.timeline) {
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {

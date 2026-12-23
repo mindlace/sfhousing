@@ -361,6 +361,24 @@ export function createSimHost(deps: SimHostDeps): SimHost {
     };
   }
 
+  /** The coverage less the lots of the plan's ops with these ids. */
+  function lessEarlier(
+    st: State,
+    coverage: OpCoverage,
+    earlier: readonly string[] | undefined
+  ): OpCoverage {
+    if (!earlier?.length) return coverage;
+    const counted = new Set<ParcelId>();
+    for (const op of st.plan.ops)
+      if (earlier.includes(op.id)) for (const id of st.index.covered(op)) counted.add(id);
+    const rest = (ids: ParcelId[]) => ids.filter((id) => !counted.has(id));
+    return {
+      eligible: rest(coverage.eligible),
+      ineligible: rest(coverage.ineligible),
+      underwater: rest(coverage.underwater)
+    };
+  }
+
   function commit(st: State, req: Extract<SimRequest, { type: 'commit' }>): void {
     const op = check(st, req.op);
     if (typeof op === 'string') {
@@ -370,7 +388,7 @@ export function createSimHost(deps: SimHostDeps): SimHost {
     // Promotion needs no special path: after a matching preview (same validated op), the
     // rendered envelopes already equal the committed ones, so the commit diff is empty.
     const { changes, coverage } = applyOp(st.committed, op, st.index);
-    const stats = computeStats(st, op, coverage, changes);
+    const stats = computeStats(st, op, lessEarlier(st, coverage, req.earlier), changes);
     st.plan.ops.push(op);
     st.opIds.add(op.id);
     const touched = new Set<ParcelId>(coverage.eligible);

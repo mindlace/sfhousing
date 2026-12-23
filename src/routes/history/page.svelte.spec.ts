@@ -789,8 +789,20 @@ describe('/history', () => {
     await expect.poll(() => moves.length).toBe(1);
     expect(moves[0].how).toBe('ease');
     expect((moves[0].to.padding as { bottom: number }).bottom).toBeGreaterThan(0);
-    expect(moves[0].to.center).toEqual(stub.map.unproject([100, box.height - 30]));
+    const { lng, lat } = stub.map.unproject([100, box.height - 30]);
+    expect(moves[0].to.center).toEqual([lng, lat]);
     // On a desktop nothing is covered: no move.
+  });
+
+  it('on a phone a press with no ground under it moves nothing', async () => {
+    await page.viewport(390, 844);
+    await open();
+    const moves = recordCamera();
+    stub.sky = true;
+    const box = page.getByTestId('history-map-box').element().getBoundingClientRect();
+    press('alteration-beside-building', 'tap', 100, box.height - 30);
+    await expect.element(page.getByText('Application filed')).toBeVisible();
+    expect(moves).toEqual([]);
   });
 
   it('a source with several links: each opens a new tab with its rel, at 24 px', async () => {

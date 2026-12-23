@@ -138,6 +138,8 @@ describe('SimMap transit', { timeout: 30_000 }, () => {
   });
 
   it('shows the stop tooltip on hover at z14+ only, and never while stops are hidden', async () => {
+    // Not the subject here: on a busy machine the jumps can fail a basemap request, which SimMap warns of.
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { ready, screen } = await mount({
       view: {
         transitStops: true,
