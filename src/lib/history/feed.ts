@@ -233,6 +233,17 @@ function outlineSlots(f: HistoryFile, o: PlanningOutline, homes: number): SlotIt
   });
 }
 
+/** Throws where a slot was packed in other parts than its grounds are given for. */
+function checkGrounds(cell: TimedPackedCell, itemOf: ReadonlyMap<string, SlotItem>): void {
+  const parts = new Uint32Array(cell.slotProjectIds.length);
+  for (const slot of cell.partSlot) parts[slot]++;
+  cell.slotProjectIds.forEach((id, slot) => {
+    const given = itemOf.get(id)!.grounds?.length ?? parts[slot];
+    if (given !== parts[slot])
+      throw new Error(`feed: slot ${id} has ${parts[slot]} parts for ${given} grounds`);
+  });
+}
+
 /**
  * Packs the slots by cell, each cell's slots in id order and split at SLOTS_PER_CELL, cells in
  * id order. A part's window ends where its slot's does: the slot leaves the map on that day (its
@@ -259,6 +270,7 @@ function packSlots(items: SlotItem[]): TimedPackedCell[] {
         chunk.map((i) => i.input)
       );
       const itemOf = new Map(chunk.map((i) => [i.input.schedule.projectId, i]));
+      checkGrounds(cell, itemOf);
       const grounds: (Ground | undefined)[] = [];
       for (let p = 0, first = 0; p < cell.partCount; p++) {
         if (cell.partSlot[p] !== cell.partSlot[first]) first = p;

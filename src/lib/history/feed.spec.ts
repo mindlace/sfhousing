@@ -573,6 +573,14 @@ describe("the feed: a copied building's stored ground", () => {
     expect(groundsOf(cell.partGroundM!, parts)[0]).toEqual(rounded([82.5, 79.2]));
   });
 
+  it('throws when a slot is packed in other parts than its grounds are', () => {
+    // The packer joins a part of no height to one on the same ring.
+    const f = copiedFile();
+    const [first, second] = f.shapes.buildings.b.parts;
+    Object.assign(first, { ring: second.ring, topM: 0 });
+    expect(() => historyFeed(f)).toThrow('feed: slot b has 2 parts for 3 grounds');
+  });
+
   it('gives a file without it no ground at all', () => {
     const f = copiedFile({ documents: [{ stated: 'paused', by: { day: '2016-06-01' } }] });
     for (const p of f.shapes.buildings.b.parts) delete p.ground;
