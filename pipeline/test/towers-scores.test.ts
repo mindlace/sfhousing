@@ -158,10 +158,10 @@ describe('the hashes', () => {
 });
 
 describe('the mesh that is scored', () => {
-  const ring = (radius: number, corners: number): Point2[] =>
+  const ring = (radius: number, corners: number, x = 0): Point2[] =>
     Array.from({ length: corners }, (_, k) => {
       const angle = (2 * Math.PI * k) / corners;
-      return [radius * Math.cos(angle), radius * Math.sin(angle)];
+      return [x + radius * Math.cos(angle), radius * Math.sin(angle)];
     });
   /** Every kind of solid, and what the mesher treats apart: a court, a slope, a ledge, round walls. */
   const solids: ShapeSolid[] = [
@@ -178,6 +178,12 @@ describe('the mesh that is scored', () => {
     { name: 'bow', levels: [{ z: 3, outline: ring(14, 12) }, { z: 7 }], curved: [[0, 3]] },
     { name: 'annexe', box: [9, -3, 0, 19, 4, 11] },
     { name: 'annexe, flush', box: [19, -3, 0, 24, 4, 11] },
+    // a round court: with every wall curved, a hole's walls are too
+    {
+      name: 'gasholder',
+      levels: [{ z: 0, outline: ring(9, 12, 40), holes: [ring(6, 9, 40)] }, { z: 15 }],
+      curved: true
+    },
     { name: 'brace', bar: { from: [-15, 2, 1], to: [3, -1, 40], width: 0.8 } }
   ];
   const made: ShapeFile = {
@@ -214,12 +220,12 @@ describe('the mesh that is scored', () => {
     ).toEqual({
       rules: 2,
       joined: {
-        triangles: 244,
-        mesh: 'a348cb4efe80376fbf898f1e1706ef73742b437edcafbf99fac8cee7ae97a01f'
+        triangles: 328,
+        mesh: '5b6a04dbc7c332c84710c3fb02bae1b1dc54ef147ed8fe1a7d2dc56afb75cc6f'
       },
       apart: {
-        triangles: 220,
-        mesh: '14f667b5a68fc040a796f9fe04965fc292353ee021ae4dd0628467bbdbae2ccd'
+        triangles: 304,
+        mesh: '878f0ab1aeebc9084c6af6727178958483538dce698d2fcf39d308178fed7734'
       }
     });
   });
@@ -247,10 +253,11 @@ describe('pastFootprint', () => {
 
   it('finds nothing past where the walls stand on the footprint or inside it', async () => {
     const square: Point2[] = [[0, 0], [20, 0], [20, 10], [0, 10]]; // prettier-ignore
-    for (const sides of [
+    const boxes: Parameters<typeof box>[] = [
       [0, 0, 0, 20, 10, 30],
       [2, 2, 0, 9, 9, 30]
-    ] as const)
+    ];
+    for (const sides of boxes)
       expect(pastFootprint(await shapeMesh(box(...sides), 'plain'), [square]).furthestM).toBe(0);
   });
 });
@@ -263,5 +270,17 @@ describe('the committed scores', () => {
   it.each(files)('%s is scored on the shape it holds', (_, file) => {
     expect(file.scores?.hashes.shape).toBe(shapeHash(file));
     expect(file.scores?.pastFootprintM).toBe(file.pastFootprintM);
+  });
+
+  it.each(files)('%s still makes as many triangles as were scored', async (_, file) => {
+    // the made shape above has few of the near-flat faces and close corners that cleaning settles
+    const count = async (version: 'plain' | 'detailed') =>
+      (await shapeMesh(file, version)).indices.length / 3;
+    const { plain, detailed } = file.scores!;
+    expect(
+      { plain: await count('plain'), detailed: file.detailed && (await count('detailed')) },
+      'the code no longer makes the mesh that was scored (solids.ts, join.ts): raise SCORE_RULES ' +
+        'and score every tower again (towers score --all)'
+    ).toEqual({ plain: plain.triangles, detailed: detailed && detailed.triangles });
   });
 });

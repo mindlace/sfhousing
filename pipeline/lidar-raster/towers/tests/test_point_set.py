@@ -21,6 +21,12 @@ FAR_MODEL = plan_outline(triangles(grown(BOX, 4.5)))  # half a metre short of th
 
 # points, wall error, roof error, support, silent share: SCORE_RULES 2
 PINNED = [56396, 0.650, 2.029, 0.338, 0.447]
+# wall and roof error of a shape in strips: SCORE_RULES 2
+PINNED_STRIPS = [0.0177, 0.0297]
+RAISE_THE_RULES = (
+  'the point set or a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts, '
+  'score every tower again (towers score --all), then pin the new numbers here'
+)
 
 
 def far_points(outlines, neighbours=()):
@@ -151,7 +157,32 @@ def test_the_measure_is_the_one_score_rules_names():
   errors = wall_roof_errors(kept, model)
   past = past_support(kept, FOOTPRINT, model)
   measured = [len(kept), errors.wall, errors.roof, past.away_m, past.silent]
-  assert measured == pytest.approx(PINNED, abs=0.002), (
-    'the point set or a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts, '
-    'score every tower again (towers score --all), then pin the new numbers here'
-  )
+  assert measured == pytest.approx(PINNED, abs=0.002), RAISE_THE_RULES
+
+
+def leaning(x, up):
+  """A wall 8 m long and 10 m high past the footprint, the upward part of its normal `up`."""
+  run = 10 * up / np.sqrt(1 - up**2)
+  a, b, c, d = (x + run, -4, 8), (x + run, 4, 8), (x, 4, 18), (x, -4, 18)
+  return np.array([[a, b, c], [a, c, d]], float)
+
+
+def test_a_surface_up_to_45_degrees_off_upright_is_a_wall_as_score_rules_names():
+  wall, roof = leaning(12, 0.68), leaning(30, 0.72)
+  shares = np.random.default_rng(3).dirichlet([1, 1, 1], 4000)
+  points = np.concatenate([shares @ triangle for triangle in wall])
+  # the points stand by the wall alone: were the roof one too, most of it would be silent
+  past = past_support(points, FOOTPRINT, np.concatenate([wall, roof]))
+  assert past is not None and past.silent == 0, RAISE_THE_RULES
+
+
+def test_a_point_is_held_to_the_triangles_score_rules_names():
+  """A shape cut into upright strips of 5 cm. The strip a point stands on often has its samples
+  further off than its neighbours' are, so the error rests on how many triangles are tried."""
+  x0, y0, x1, y1, top = -2.0, -2.0, 2.0, 2.0, 12.0
+  edges = np.linspace(x0, x1, 81)
+  strips = np.concatenate([triangles((a, y0, 0, b, y1, top)) for a, b in zip(edges, edges[1:])])
+  # the strips' own walls against each other are inside the shape
+  strips = strips[~((np.ptp(strips[:, :, 0], axis=1) == 0) & (np.abs(strips[:, 0, 0]) < x1))]
+  errors = wall_roof_errors(points_on((x0, y0, 0, x1, y1, top)), strips)
+  assert [errors.wall, errors.roof] == pytest.approx(PINNED_STRIPS, abs=0.0005), RAISE_THE_RULES
