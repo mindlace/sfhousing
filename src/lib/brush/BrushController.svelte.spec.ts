@@ -799,7 +799,27 @@ describe('BrushController overlay, crosshair, prefetch', () => {
     expect(fx.crosshair.at(-1)).toBe(false);
   });
 
+  it('asks for the lots of a view already in place: attached, ready, or back from Move', () => {
+    const view = [-122.43, 37.75, -122.41, 37.77];
+    expect(fx.client.prefetches, 'attached to a map that has already moved').toEqual([view]);
+    fx.ctl.setTool('move');
+    flushSync();
+    expect(fx.client.prefetches).toHaveLength(1);
+    fx.ctl.setTool('paint');
+    flushSync();
+    expect(fx.client.prefetches, 'back from Move').toEqual([view, view]);
+    fx.state.phase = 'loading';
+    flushSync();
+    fx.state.phase = 'ready';
+    flushSync();
+    expect(fx.client.prefetches, 'ready again').toEqual([view, view, view]);
+    fx.ctl.setTool('erase');
+    flushSync();
+    expect(fx.client.prefetches, 'Paint to Erase: the same lots').toHaveLength(3);
+  });
+
   it('prefetches the viewport on moveend at zoom ≥ 14 in paint mode only', () => {
+    fx.client.prefetches.length = 0; // attaching asked for the view it found
     fx.map.fire('moveend');
     expect(fx.client.prefetches).toEqual([[-122.43, 37.75, -122.41, 37.77]]);
     fx.map.zoom = 13;
@@ -811,6 +831,7 @@ describe('BrushController overlay, crosshair, prefetch', () => {
   });
 
   it('removes its listeners on destroy', () => {
+    fx.client.prefetches.length = 0;
     fx.ctl.destroy();
     down(0, 0);
     expect(fx.ctl.stroking).toBe(false);

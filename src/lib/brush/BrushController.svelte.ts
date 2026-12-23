@@ -207,6 +207,11 @@ export class BrushController {
       $effect(() => this.#syncPanMode());
       $effect(() => this.#syncGround());
       $effect(() => this.#syncOverlay());
+      // The view already in place when painting becomes possible: its move ended unheard.
+      const can = $derived(this.#canPaint());
+      $effect(() => {
+        if (can) untrack(this.#onMoveEnd);
+      });
     });
   }
 
