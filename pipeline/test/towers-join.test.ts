@@ -137,6 +137,56 @@ describe('cleaning', () => {
   });
 });
 
+describe('two blocks whose walls cross within a few centimetres', () => {
+  // cut down from 0567028: joining corners before faces left a flap 3.3 m high and 1.8 m long there
+  const upTo = (name: string, z0: number, z1: number, outline: [number, number][]): ShapeSolid => ({
+    name,
+    levels: [{ z: z0, outline }, { z: z1 }]
+  });
+  // prettier-ignore
+  const solids: ShapeSolid[] = [
+    {
+      name: 'front block',
+      levels: [
+        { z: 0, outline: [[-3.538, -20.375], [7.341, -20.213], [7.158, -7.895], [-3.721, -8.056]] },
+        { z: 36 },
+        {
+          z: 36,
+          outline: [[-3.538, -20.375], [7.341, -20.213], [7.158, -7.895], [-3.721, -8.056]],
+          holes: [[[1.206, -13.884], [1.182, -12.284], [2.482, -12.265], [2.506, -13.864]]]
+        },
+        { z: 41.35 }
+      ]
+    },
+    upTo('back block', 0, 40.9, [[-7.547, -9.013], [11.041, -8.737], [10.913, -0.088], [-7.675, -0.364]]),
+    {
+      name: 'back roof',
+      levels: [
+        { z: 40.5, outline: [[-7.679, -8.915], [11.169, -8.635], [11.054, -0.836], [-7.794, -1.116]] },
+        { z: 41 },
+        { z: 41.367, outline: [[-7.679, -8.915], [11.169, -8.635], [11.168, -8.535], [-7.68, -8.815]] }
+      ]
+    },
+    {
+      name: 'front roof',
+      levels: [
+        { z: 40.9, outline: [[-3.597, -20.456], [1.303, -20.383], [1.13, -8.784], [-3.769, -8.857]] },
+        { z: 41.367 },
+        { z: 41.912, outline: [[-3.597, -20.456], [1.303, -20.383], [1.301, -20.283], [-3.598, -20.356]] }
+      ]
+    },
+    upTo('spandrel', 39.6, 42.77, [[-7.98, -2.069], [-7.35, -2.059], [-7.366, -1.009], [-7.996, -1.019]]),
+    upTo('pier', 0, 42.77, [[-7.996, -1.019], [-7.366, -1.009], [-7.38, -0.029], [-8.01, -0.039]])
+  ];
+
+  it('are cleaned with no flap left standing off the walls', async () => {
+    const raw = await joinSolids(meshesOf(solids));
+    const cleaned = await cleanFaces(raw);
+    expect(againstFaces(cleaned, raw, facesOf(raw), TOLERANCE_M).turned).toEqual([]);
+    expect(furthestCorner(cleaned, raw)).toBeLessThanOrEqual(TOLERANCE_M);
+  });
+});
+
 describe('the check for what cleaning moves', () => {
   const step = () => joinSolids(meshesOf([box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10.05)]));
 

@@ -212,10 +212,14 @@ export async function cleanFaces(m: LocalMesh, toleranceM = CLEAN_TOLERANCE_M): 
     });
     const joined = new wasm.Manifold(mesh);
     owned.push(joined);
+    // Each face's own corners go first: joining corners while the cuts' slivers are still there can
+    // fold a face out into a flap.
+    const simpler = joined.simplify(toleranceM);
+    owned.push(simpler);
     // The tolerance alone never joins two corners in nearly one place where several faces meet.
     // The precision, a share of the furthest coordinate, does.
     const furthest = m.positions.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
-    const coarser = joined.withPrecision(ONE_CORNER_M / furthest);
+    const coarser = simpler.withPrecision(ONE_CORNER_M / furthest);
     owned.push(coarser);
     const simple = coarser.simplify(toleranceM);
     owned.push(simple);
