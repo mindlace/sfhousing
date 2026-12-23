@@ -18,6 +18,7 @@ import {
   modelLngLat,
   ringsOnGrid,
   snapModel,
+  swapToTake,
   type ModelledBuilding
 } from '../lib/towers/pieces';
 import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeFile } from '../lib/towers/shape';
@@ -26,7 +27,7 @@ import { TOWERS } from '../solids-config';
 import { lotsOf, type SolidsCommandOpts } from '../steps/solids';
 import { gridCorners, openCity, siteOf } from '../steps/towers-building';
 import { foldedNeedle, roofNormalsZ, slivered } from './fit-rows';
-import { turnedTriangles, volume } from './tower-meshes';
+import { storedNormalsOff, turnedTriangles, volume } from './tower-meshes';
 
 /** A place downtown on the grid: whole steps in z15 tile row 12664. */
 const [X0, Y0] = [42_950_000, 103_750_000];
@@ -283,6 +284,18 @@ describe('the cut', () => {
     expect(b.pieces.get('far')!.plain.indices.length).toBe(0);
     expect(b.pieces.get('far')!.detailed.indices.length).toBe(0);
     expect([...b.pieces.keys()].sort()).toEqual(['east', 'far', 'west']);
+    expect(b.leftOut).toEqual([]); // nothing of it is lost
+  });
+
+  it('gives the same pieces whatever order the lots come in', () => {
+    // the two hold the same 4 m, which goes to one of them
+    const lots: [string, Ring[]][] = [
+      ['west', rect(-20, 0, 2, 20)],
+      ['east', rect(-2, 0, 20, 20)]
+    ];
+    const [one, other] = [lots, [...lots].reverse()].map((l) => drawn({ lots: new Map(l) }));
+    expect([...one.pieces]).toEqual([...other.pieces]);
+    expect([...one.pieces.keys()]).toEqual(['east', 'west']);
   });
 
   it('leaves out a part thinner than the grid holds', () => {
@@ -295,6 +308,11 @@ describe('the cut', () => {
     const b = drawn({ lots });
     expect(b.pieces.get('east')!.plain.indices.length).toBe(0);
     expect(planAreaM2([b.pieces.get('west')!.plain]) / 240).toBeCloseTo(1, 1);
+    // and says what was lost: 1 cm by 10 m by 30 m
+    expect(b.leftOut).toEqual([
+      { lot: 'east', version: 'plain', volumeM3: expect.closeTo(3, 1) },
+      { lot: 'east', version: 'detailed', volumeM3: expect.closeTo(3, 1) }
+    ]);
   });
 
   it('does not cut a building on one lot', () => {
@@ -409,13 +427,24 @@ describe('snapModel', () => {
     expect(Math.min(...walls.map((n) => new Set(n).size))).toBe(2);
   });
 
-  it('gives a flat shape the normals snapFit gives', () => {
-    const f = placed(boxMesh(-12.3, 4.2, 11.7, 14.2), (x, y) => [
-      0.8 * x - 0.6 * y,
-      0.6 * x + 0.8 * y
-    ]);
-    expect(snapModel(f).normals).toEqual(snapFit(f).normals);
-    expect(snapModel(f)).toEqual(snapFit(f));
+  /** A box turned out of line with the grid. */
+  const turnedBox = (...box: Box): LocalFit =>
+    placed(boxMesh(...box), (x, y) => [0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y]);
+
+  it('gives a flat shape the normals snapFit gives, where its corners are on the grid', () => {
+    const f = turnedBox(-12.3, 4.2, 11.7, 14.2);
+    const whole = { ...f, x: f.x.map(Math.round), y: f.y.map(Math.round) };
+    expect(snapModel(whole)).toEqual(snapFit(whole));
+  });
+
+  it('gives a flat face its direction before rounding, however narrow it is', () => {
+    const f = turnedBox(-12.3, 4.2, 11.7, 4.6); // its ends are 0.4 m wide
+    const m = snapModel(f);
+    expect(storedNormalsOff(m, f, UNIT)).toHaveLength(12);
+    expect(mostOff(storedNormalsOff(m, f, UNIT))).toBeLessThan(0.5);
+    expect(mostOff(storedNormalsOff(snapFit(f), f, UNIT))).toBeGreaterThan(3);
+    // and the rest is what snapFit gives
+    expect({ ...m, normals: null }).toEqual({ ...snapFit(f), normals: null });
   });
 
   it('drops a triangle the grid flattens, and stays closed', () => {
@@ -430,14 +459,48 @@ describe('snapModel', () => {
   it('lays a needle the grid turns over back into the face beside it', () => {
     const f = foldedNeedle();
     const [m, asFit] = [snapModel(f), snapFit(f)];
-    expect(turnedTriangles([asFit], f, UNIT)).toHaveLength(1);
-    expect(turnedTriangles([m], f, UNIT)).toEqual([]);
+    expect(turnedTriangles(asFit, f, UNIT)).toHaveLength(1);
+    expect(turnedTriangles(m, f, UNIT)).toEqual([]);
     expect(solidEdgeUse(m).open).toBe(0);
     expect(triangleCount(m)).toBe(triangleCount(asFit));
     // every corner is where rounding put it
     expect(cornersOf(m)).toEqual(cornersOf(asFit));
   });
+
+  it('lays a needle into another kind of surface, but never into or out of a curved wall', () => {
+    const f = foldedNeedle();
+    /** The needle's surface, and that of the roof it folds over. */
+    const turnedWith = (needle: number, roof: number) => {
+      const surfaces = f.surfaces.map((s, t) => (t === 2 ? needle : s === 1 ? roof : s));
+      return turnedTriangles(snapModel({ ...f, surfaces }), f, UNIT).length;
+    };
+    expect([turnedWith(0, 1), turnedWith(1, 0), turnedWith(3, 3)]).toEqual([0, 0, 0]);
+    expect([turnedWith(3, 1), turnedWith(1, 3), turnedWith(4, 3)]).toEqual([1, 1, 1]);
+  });
+
+  it('takes the swap that turns most back, its own kind of surface first', () => {
+    const [own, other] = [1, 0];
+    const best = (...swaps: [surface: number, less: number][]) =>
+      swapToTake(own, swaps.map(([surface, less]) => ({ surface, less }))); // prettier-ignore
+    expect(best([own, 1], [own, 2], [other, 3])).toMatchObject({ surface: own, less: 2 });
+    expect(best([own, 0], [other, 1], [other, 3])).toMatchObject({ surface: other, less: 3 });
+    expect(best([own, 0], [other, 0], [3, 5])).toBeNull();
+  });
 });
+
+const mostOff = (normals: { degrees: number }[]): number =>
+  normals.reduce((most, { degrees }) => Math.max(most, degrees), 0);
+
+/** Triangles lit as a roof or a floor that carry a wall's gradient. */
+function gradedLevels(m: SolidMesh): number {
+  let graded = 0;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const corners = [...m.indices.subarray(t, t + 3)];
+    const isLevel = Math.abs(m.normals[3 * corners[0] + 2]) > 95; // well under 45 degrees
+    if (isLevel && corners.some((v) => m.gradient[v] !== 255)) graded++;
+  }
+  return graded;
+}
 
 const cornersOf = (m: SolidMesh): Set<string> =>
   new Set(Array.from(m.x, (x, v) => `${x},${m.y[v]},${m.zDm[v]}`));
@@ -508,6 +571,21 @@ const CITY: SolidsCommandOpts = {
 };
 /** Metres: the widest a triangle that rounding turned over may be; under one grid step, 0.118 m. */
 const MOST_TURNED_M = 0.11;
+/** Degrees: the most a stored normal may be off the unrounded face under it. */
+const MOST_NORMAL_OFF = 1;
+/**
+ * Square metres each file's turned triangles may add up to, a little over what they do: a tower that
+ * goes past it has changed. 0 where none is named.
+ */
+const MOST_TURNED_M2: Record<string, number> = {
+  '0233035': 55,
+  '0240002': 1.2,
+  '3719003': 21,
+  '3722079': 5.1,
+  '3725007': 17,
+  '3736124': 170,
+  '3748028': 1.6
+};
 const hasRaw = existsSync(CITY.rawDir);
 const FILES = [...readShapeFiles(TOWERS_DIR).values()];
 
@@ -574,10 +652,13 @@ describe.skipIf(!hasRaw)(`the files on the live lots (needs ${CITY.rawDir})`, ()
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
       expect(b.detailedFallback).toBeNull();
       expect(b.near).toBe(file.detailed ? 'detailed' : 'plain');
-      expect(b.pastFootprintM).toBeCloseTo(file.pastFootprintM, 0);
+      // the file's is rounded to 0.1 m, and a metre of the grid is up to 0.3% off one of the file's
+      const offRecord = Math.abs(b.pastFootprintM - file.pastFootprintM);
+      expect(offRecord).toBeLessThanOrEqual(0.05 + 0.003 * file.pastFootprintM);
       expect([...b.pieces.keys()].sort()).toEqual(file.lots);
       const versions = file.detailed ? (['plain', 'detailed'] as const) : (['plain'] as const);
       const unrounded = [...cuts];
+      let turnedM2 = 0;
       for (const version of versions)
         for (const pieces of b.pieces.values()) {
           const piece = pieces[version];
@@ -586,9 +667,14 @@ describe.skipIf(!hasRaw)(`the files on the live lots (needs ${CITY.rawDir})`, ()
           expect(solidEdgeUse(piece).open).toBe(0);
           expect(signedVolume6(piece)).toBeGreaterThan(0);
           expect(flatTriangles(piece)).toBe(0);
-          const turned = turnedTriangles([piece], from!, UNIT);
+          const off = storedNormalsOff(piece, from!, UNIT);
+          expect(off.filter((n) => n.degrees > MOST_NORMAL_OFF)).toEqual([]);
+          expect(gradedLevels(piece)).toBe(0);
+          const turned = turnedTriangles(piece, from!, UNIT);
           expect(turned.filter((t) => t.widthM > MOST_TURNED_M)).toEqual([]);
+          turnedM2 += turned.reduce((sum, { areaM2 }) => sum + areaM2, 0);
         }
+      expect(turnedM2).toBeLessThanOrEqual(MOST_TURNED_M2[lot] ?? 0);
     },
     60_000
   );

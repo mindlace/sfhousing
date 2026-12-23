@@ -225,6 +225,9 @@ interface RoundedTriangle {
  */
 const MOST_FOLD_M = 0.2;
 
+/** Twice the square metres a swap must turn back, so that swapping comes to an end. */
+const LEAST_TURNED_BACK = 1e-9;
+
 /** The rounded triangles with each corner's place, and the triangle on each edge's other side. */
 class RoundedSurface {
   private readonly byEdge = new Map<string, Set<number>>();
@@ -320,10 +323,14 @@ class RoundedSurface {
 /**
  * snapFit's rounding, with blended normals on curved walls and one normal a face elsewhere.
  *
+ * The normals are the unrounded faces', where `snapFit` takes the rounded triangle's. On a wall
+ * 0.4 m wide a corner's half step turns that by 10 degrees and more, and it can lay a band narrower
+ * than a step down level, so a tower's walls would show stripes.
+ *
  * A thin triangle can be flattened by the grid or turned over. Neither is drawn: its long edge is
  * swapped with the triangle beside it, which takes in its corner. That moves no corner and leaves
  * every edge paired. A flat triangle always goes so. A turned one goes where the swap leaves less
- * area turned; the rest keep their unrounded normal, as `snapFit`'s do.
+ * area turned; the rest keep their place, lit as the face they belong to.
  */
 export function snapModel(f: LocalFit): SolidMesh {
   const at = roundCorners(f);
@@ -348,10 +355,6 @@ export function snapModel(f: LocalFit): SolidMesh {
   unfold(surface);
 
   const kept = surface.triangles.filter((t) => t !== null);
-  const directions = kept.map((t) => {
-    const cross = surface.cross(t);
-    return dot(cross, t.facing) < 0 || surface.isFlat(t) ? t.facing : cross;
-  });
   // a curved wall's normal at a corner: its faces' round that corner, each by its area
   const blended = new Map<string, number[]>();
   const cornerOf = (t: RoundedTriangle, k: number) => `${t.surface},${t.corners[k]}`;
@@ -368,10 +371,10 @@ export function snapModel(f: LocalFit): SolidMesh {
   });
   return drawnMesh(
     at,
-    kept.map((t, i): DrawnTriangle => {
+    kept.map((t): DrawnTriangle => {
       const isCurved = t.surface >= CURVED;
       const normalAt = (k: number) =>
-        storedNormal(isCurved ? blended.get(cornerOf(t, k))! : directions[i]);
+        storedNormal(isCurved ? blended.get(cornerOf(t, k))! : t.facing);
       return {
         corners: t.corners,
         normals: [normalAt(0), normalAt(1), normalAt(2)],
@@ -411,6 +414,23 @@ function dropFlat(surface: RoundedSurface): void {
   }
 }
 
+/**
+ * The swap that turns the most area back, or null when none does. One with a neighbour of the
+ * triangle's own surface goes before any other; a curved wall gives and takes nothing, since its
+ * normals are blended.
+ */
+export function swapToTake<T extends { surface: number; less: number }>(
+  own: number,
+  swaps: readonly T[]
+): T | null {
+  const best = (of: readonly T[]) =>
+    of.reduce<T | null>((most, s) => (s.less > (most?.less ?? LEAST_TURNED_BACK) ? s : most), null);
+  return (
+    best(swaps.filter((s) => s.surface === own)) ??
+    best(own < CURVED ? swaps.filter((s) => s.surface < CURVED) : [])
+  );
+}
+
 /** Swaps edges while that leaves less of the surface facing away from the unrounded one. */
 function unfold(surface: RoundedSurface): void {
   const turnedArea = (t: RoundedTriangle): number => {
@@ -421,15 +441,15 @@ function unfold(surface: RoundedSurface): void {
   for (let t = open.shift(); t !== undefined; t = open.shift()) {
     const triangle = surface.triangles[t];
     if (!triangle || turnedArea(triangle) === 0) continue;
-    let best: { swap: NonNullable<ReturnType<RoundedSurface['swapped']>>; less: number } | null =
-      null;
-    for (let k = 0; k < 3; k++) {
+    const swaps = [0, 1, 2].flatMap((k) => {
       const swap = surface.isFoldOver(triangle, k) ? surface.swapped(t, k) : null;
-      if (!swap || swap.now.some((now) => surface.isFlat(now))) continue;
-      const before = turnedArea(triangle) + turnedArea(surface.triangles[swap.beside]!);
+      if (!swap || swap.now.some((now) => surface.isFlat(now))) return [];
+      const beside = surface.triangles[swap.beside]!;
+      const before = turnedArea(triangle) + turnedArea(beside);
       const less = before - turnedArea(swap.now[0]) - turnedArea(swap.now[1]);
-      if (less > (best?.less ?? 1e-9)) best = { swap, less };
-    }
+      return [{ swap, surface: beside.surface, less }];
+    });
+    const best = swapToTake(triangle.surface, swaps);
     if (!best) continue;
     surface.swap(t, best.swap);
     open.push(t, best.swap.beside);
@@ -438,12 +458,14 @@ function unfold(surface: RoundedSurface): void {
 
 export interface ModelledBuilding {
   near: 'plain' | 'detailed';
-  /** By lot; a lot the model misses, or reaches by less than the grid holds, has empty meshes. */
+  /** By lot, sorted. A lot the model misses, or reaches by less than the grid holds, is empty. */
   pieces: Map<string, { plain: SolidMesh; detailed: SolidMesh }>;
   /** Why the detailed shape is not drawn; null when it is, or when the file has none. */
   detailedFallback: ModelFallback | null;
   /** The furthest a drawn version passes the footprint. */
   pastFootprintM: number;
+  /** The parts too thin for the grid, which are not drawn: no more than `sum` lets by. */
+  leftOut: { lot: string; version: 'plain' | 'detailed'; volumeM3: number }[];
   /** The neighbours a drawn version stands in, the ones it replaces left out. */
   overlaps: { bid: string; areaM2: number }[];
 }
@@ -453,6 +475,10 @@ const LEAST_OVERLAP_M2 = 0.1;
 /** Square metres of a lot under which a model does not reach it. */
 const LEAST_PIECE_M2 = 0.01;
 
+interface Cut {
+  pieces: Map<string, SolidMesh>;
+  leftOut: ModelledBuilding['leftOut'];
+}
 interface Fallback {
   fallback: ModelFallback;
   why: string;
@@ -522,7 +548,7 @@ export function modelBuilding(i: {
   /** The meshes of `shapeMesh`; `detailed` is not read when the file has no detailed shape. */
   plain: LocalFit;
   detailed: LocalFit;
-  /** Every ring is in grid steps, read even-odd. */
+  /** Every ring is in grid steps, read even-odd. The lots' order makes no difference. */
   lots: ReadonlyMap<string, Ring[]>;
   /** The ground of the buildings the file replaces is part of it. */
   footprint: Ring[];
@@ -573,15 +599,20 @@ export function modelBuilding(i: {
     plain: planOf(plain, x0, y0),
     detailed: detailedLook && !isFallback(detailedLook) ? planOf(detailed, x0, y0) : []
   };
-  const lots = new Map([...i.lots].map(([lot, rings]) => [lot, moved(rings, x0, y0)]));
+  // sorted, since the first lot holds the ground where two overlap
+  const lots = new Map(
+    [...i.lots.keys()].sort().map((lot) => [lot, moved(i.lots.get(lot)!, x0, y0)])
+  );
   const regions =
     lots.size > 1
       ? lotRegions(lots, ops.union(plans.plain, plans.detailed), TOWERS.regionStepM / unit)
       : null;
 
-  /** The version's piece on each lot, or why it cannot be cut. */
-  const cut = (fit: LocalFit, plan: Ring[]): Map<string, SolidMesh> | Fallback => {
+  /** The version's piece on each lot and what no piece holds, or why it cannot be cut. */
+  const cut = (version: 'plain' | 'detailed', fit: LocalFit): Cut | Fallback => {
+    const plan = plans[version];
     const pieces = new Map<string, SolidMesh>();
+    const leftOut: ModelledBuilding['leftOut'] = [];
     let sum = 0;
     for (const lot of lots.keys()) {
       let piece: LocalFit | null = fit;
@@ -598,26 +629,27 @@ export function modelBuilding(i: {
       // a part thinner than the grid can round to nothing: it is left out, and the sum misses it
       const hasInside = signedVolume6(mesh) > 0;
       if (piece && hasInside) sum += volume6(piece);
+      else if (piece) leftOut.push({ lot, version, volumeM3: (volume6(piece) * unit ** 2) / 60 });
       pieces.set(lot, hasInside ? mesh : EMPTY_MESH);
     }
     const share = sum / volume6(fit) - 1;
     if (!(Math.abs(share) <= TOWERS.volumeShare))
       return fallbackOf('sum', `the pieces add up to ${(100 * share).toFixed(2)}% off the whole`);
-    return pieces;
+    return { pieces, leftOut };
   };
 
-  const plainPieces = cut(plain, plans.plain);
-  if (isFallback(plainPieces)) return plainPieces;
-  let detailedPieces: Map<string, SolidMesh> | null = null;
+  const plainCut = cut('plain', plain);
+  if (isFallback(plainCut)) return plainCut;
+  let detailedCut: Cut | null = null;
   if (detailedLook && !isFallback(detailedLook)) {
-    const cutOut = cut(detailed, plans.detailed);
+    const cutOut = cut('detailed', detailed);
     if (isFallback(cutOut)) detailedLook = cutOut;
-    else detailedPieces = cutOut;
+    else detailedCut = cutOut;
   }
   const detailedPastM =
-    detailedPieces && detailedLook && !isFallback(detailedLook) ? detailedLook.pastM : 0;
+    detailedCut && detailedLook && !isFallback(detailedLook) ? detailedLook.pastM : 0;
 
-  const plan = detailedPieces ? ops.union(plans.plain, plans.detailed) : plans.plain;
+  const plan = detailedCut ? ops.union(plans.plain, plans.detailed) : plans.plain;
   const replaced = new Set((file.replaces ?? []).map((r) => r.bid));
   const overlaps = i.neighbours
     .filter(({ bid }) => !replaced.has(bid))
@@ -628,14 +660,15 @@ export function modelBuilding(i: {
     .filter(({ areaM2 }) => areaM2 >= LEAST_OVERLAP_M2);
 
   return {
-    near: detailedPieces ? 'detailed' : 'plain',
+    near: detailedCut ? 'detailed' : 'plain',
     pieces: new Map(
-      [...plainPieces].map(([lot, mesh]) => [
+      [...plainCut.pieces].map(([lot, mesh]) => [
         lot,
-        { plain: mesh, detailed: detailedPieces?.get(lot) ?? mesh }
+        { plain: mesh, detailed: detailedCut?.pieces.get(lot) ?? mesh }
       ])
     ),
     detailedFallback: detailedLook && isFallback(detailedLook) ? detailedLook.fallback : null,
+    leftOut: [...plainCut.leftOut, ...(detailedCut?.leftOut ?? [])],
     pastFootprintM: Math.max(plainLook.pastM, detailedPastM),
     overlaps
   };

@@ -188,41 +188,83 @@ const ROUNDED_M = 0.1;
 /** Two directions with less than this in common are square to each other: 84 degrees apart. */
 const LEAST_ALONG = 0.1;
 
-/**
- * The rounded pieces' triangles that face away from the surface they were rounded from: none of its
- * triangles within a corner's reach of their middle faces their way. `widthM` is a triangle's height
- * over its longest side.
- */
-export function turnedTriangles(
-  pieces: readonly SolidMesh[],
-  whole: LocalFit,
-  unit: number
-): { widthM: number; areaM2: number; at: [number, number, number] }[] {
-  const surface = trianglesOf({
+/** The unrounded surface a piece was made from, in metres about its corner, y north. */
+function surfaceOf(whole: LocalFit, unit: number) {
+  const triangles = trianglesOf({
     positions: Float64Array.from(
       [...whole.zDm].flatMap((z, v) => [whole.x[v] * unit, -whole.y[v] * unit, z / 10])
     ),
     indices: whole.indices,
     groups: new Uint32Array()
   });
-  const facing = surface.map((triangle) => measured(triangle).normal);
-  const near = filedByCell(surface);
-  return pieces.flatMap((m) => {
-    const turned = [];
-    for (let t = 0; t < m.indices.length; t += 3) {
-      // a piece is wound outward with y south
-      const triangle = [t, t + 2, t + 1].map((k): Corner => {
-        const v = m.indices[k];
-        return [(m.x[v] - whole.x0) * unit, (whole.y0 - m.y[v]) * unit, m.zDm[v] / 10];
-      }) as [Corner, Corner, Corner];
-      const { normal, area, height } = measured(triangle);
-      const middle = [0, 1, 2].map((k) => triangle.reduce((sum, c) => sum + c[k], 0) / 3) as Corner;
-      const isUnder = (s: number) =>
-        dot(facing[s], normal) > LEAST_ALONG &&
-        distanceToSurface(middle, [surface[s]]) <= ROUNDED_M;
-      if (!near(middle).some(isUnder)) turned.push({ widthM: height, areaM2: area, at: middle });
-    }
-    return turned;
+  const facing = triangles.map((triangle) => measured(triangle).normal);
+  const near = filedByCell(triangles);
+  /** The numbers of the triangles within a corner's reach of a point. */
+  const under = (point: Corner): number[] =>
+    near(point).filter((s) => distanceToSurface(point, [triangles[s]]) <= ROUNDED_M);
+  return { facing, under };
+}
+
+/** A piece's triangles about the corner of what it was made from, wound outward with y north. */
+function placedTriangles(m: SolidMesh, { x0, y0 }: LocalFit, unit: number) {
+  return Array.from({ length: m.indices.length / 3 }, (_, t) => {
+    // a piece is wound outward with y south
+    const triangle = [3 * t, 3 * t + 2, 3 * t + 1].map((k): Corner => {
+      const v = m.indices[k];
+      return [(m.x[v] - x0) * unit, (y0 - m.y[v]) * unit, m.zDm[v] / 10];
+    }) as [Corner, Corner, Corner];
+    const middle = [0, 1, 2].map((k) => triangle.reduce((sum, c) => sum + c[k], 0) / 3) as Corner;
+    return { t, middle, ...measured(triangle) };
+  });
+}
+
+/**
+ * The rounded piece's triangles whose corners face away from the surface they were rounded from:
+ * none of its triangles within a corner's reach of their middle faces their way. `widthM` is a
+ * triangle's height over its longest side.
+ */
+export function turnedTriangles(
+  piece: SolidMesh,
+  whole: LocalFit,
+  unit: number
+): { widthM: number; areaM2: number; at: [number, number, number] }[] {
+  const { facing, under } = surfaceOf(whole, unit);
+  return placedTriangles(piece, whole, unit)
+    .filter(
+      ({ middle, normal }) => !under(middle).some((s) => dot(facing[s], normal) > LEAST_ALONG)
+    )
+    .map(({ height, area, middle }) => ({ widthM: height, areaM2: area, at: middle }));
+}
+
+/** The first surface number of a curved wall, whose stored normals are blended. */
+const CURVED = 3;
+
+/**
+ * How far each of the rounded piece's stored normals is from the unrounded surface: the least angle,
+ * in degrees, to a face within a corner's reach of the triangle's middle, 180 with none there. A
+ * triangle of a curved wall is left out: its corners' normals differ, and such a wall is beneath it.
+ */
+export function storedNormalsOff(
+  piece: SolidMesh,
+  whole: LocalFit,
+  unit: number
+): { degrees: number; areaM2: number; at: [number, number, number] }[] {
+  const { facing, under } = surfaceOf(whole, unit);
+  return placedTriangles(piece, whole, unit).flatMap(({ t, middle, area }) => {
+    const beneath = under(middle);
+    const [first, ...others] = [0, 1, 2].map((k): Corner => {
+      const at = 3 * piece.indices[3 * t + k];
+      const [x, y, z] = piece.normals.subarray(at, at + 3);
+      const length = Math.hypot(x, y, z) || 1;
+      return [x / length, -y / length, z / length];
+    });
+    const isBlended = others.some((normal) => normal.some((v, axis) => v !== first[axis]));
+    if (isBlended && beneath.some((s) => whole.surfaces[s] >= CURVED)) return [];
+    const degrees = beneath
+      .filter(() => !isBlended)
+      .map((s) => (Math.acos(Math.max(-1, Math.min(1, dot(facing[s], first)))) * 180) / Math.PI)
+      .reduce((least, angle) => Math.min(least, angle), 180);
+    return [{ degrees, areaM2: area, at: middle }];
   });
 }
 
