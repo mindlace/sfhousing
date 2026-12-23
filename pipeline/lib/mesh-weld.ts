@@ -95,13 +95,8 @@ function isLitAsWall(m: SolidMesh, t: number): boolean {
 }
 
 /** Whether triangle `t` keeps its own gradients: a wall, or within the margin of being one. */
-function keepsGradients(
-  m: SolidMesh,
-  t: number,
-  unitMetres: number,
-  withNormals: boolean
-): boolean {
-  if (withNormals) return isLitAsWall(m, t);
+function keepsGradients(m: SolidMesh, t: number, unitMetres: number | null): boolean {
+  if (unitMetres === null) return isLitAsWall(m, t);
   const [a, b, c] = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
   return isWallFace(
     cornerOf(m, a),
@@ -134,13 +129,8 @@ const normalOf = (m: SolidMesh, v: number): number[] => [...m.normals.subarray(3
  * gradient at its position, or 255 when no wall meets it (the shader reads a gradient on walls
  * only). Three a drawn triangle, in order.
  */
-function cornerGradients(
-  m: SolidMesh,
-  triangles: number[],
-  unitMetres: number,
-  withNormals: boolean
-): Uint8Array {
-  const wall = triangles.map((t) => keepsGradients(m, t, unitMetres, withNormals));
+function cornerGradients(m: SolidMesh, triangles: number[], unitMetres: number | null): Uint8Array {
+  const wall = triangles.map((t) => keepsGradients(m, t, unitMetres));
   const lowest = new Map<string, number>();
   triangles.forEach((t, k) => {
     if (!wall[k]) return;
@@ -200,18 +190,21 @@ function turnTriangles(indices: Uint32Array): void {
 
 /**
  * The piece's drawn triangles with each corner stored once: a wall triangle's corner (walls and
- * the near-walls the margin keeps, as `keepsGradients` finds them at `unitMetres`, the metres a
- * grid step in the piece's tile) keys on
- * (x, y, zDm, gradient), a flat triangle's on its position and the weld rule's gradient there
+ * the near-walls the margin keeps, as `keepsGradients` finds them) keys on (x, y, zDm, gradient), a
+ * flat triangle's on its position and the weld rule's gradient there
  * (`cornerGradients`), so a roof corner shares the vertex of the wall below it. Vertices are
  * numbered by first use in the source's triangle order; then each triangle is turned to its
- * cheapest start. `withNormals` keeps each corner's normal and shares a corner only where that is
- * equal too, so a curved wall's faces share corners and sharp edges do not; its walls are then
- * found by those normals, as the shader finds them, and `unitMetres` decides nothing.
+ * cheapest start.
+ *
+ * `unitMetres`, the metres a unit of `m`, is for a part that stores no normals: its walls are found
+ * from their corners. Null is for a part that does: the weld keeps each corner's normal and shares
+ * a corner only where that is equal too, so a curved wall's faces share corners and sharp edges do
+ * not, and the walls are found by those normals, as the shader finds them.
  */
-export function weldPiece(m: SolidMesh, unitMetres: number, withNormals = false): WeldedPiece {
+export function weldPiece(m: SolidMesh, unitMetres: number | null): WeldedPiece {
+  const withNormals = unitMetres === null;
   const { triangles, degenerate } = drawnTriangles(m);
-  const gradients = cornerGradients(m, triangles, unitMetres, withNormals);
+  const gradients = cornerGradients(m, triangles, unitMetres);
   const vertexOf = new Map<string, number>();
   const sources: number[] = [];
   const sourceGradients: number[] = [];

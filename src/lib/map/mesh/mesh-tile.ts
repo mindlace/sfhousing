@@ -46,7 +46,7 @@ export function tileMeshFromMeshTile(
         hs,
         boxes
       })),
-      ...(p.kind && p.normals && { kind: p.kind, normals: wholeBuffer(p.normals) })
+      ...(p.normals && { normals: wholeBuffer(p.normals) })
     };
   });
   return { z: tile.z, x: tile.x, y: tile.y, extent: tile.extent, parts, triangles };

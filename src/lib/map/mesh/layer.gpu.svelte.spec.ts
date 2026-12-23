@@ -808,15 +808,14 @@ describe('MeshLotsLayer on the GPU', () => {
     /** A part of these buildings at the tile, in units of `extent` a tile. */
     const partAt = (t: TileRef, extent: number, buildings: Building[]): MeshPart =>
       meshFeatures(buildings.map(({ key, ring, ...o }) => featureIn(t, extent, key, [ring], o)))[0];
-    /** The same as a tower's part of that kind. */
+    /** The same as a tower's part. */
     const towerPartAt = (
       t: TileRef,
-      kind: 'plain' | 'detailed',
       buildings: Building[]
     ): MeshPart & { normals: ArrayBuffer } => {
       const part = partAt(t, 4096, buildings);
       const { buffer } = storedNormals(part, tileUnitMetres(t.z, t.y, 4096));
-      return { ...part, kind, normals: buffer };
+      return { ...part, normals: buffer };
     };
     /** A map whose worker answers the tile holding AT at one zoom with these parts, no other. */
     async function mountParts(
@@ -859,7 +858,6 @@ describe('MeshLotsLayer on the GPU', () => {
       });
     const mountFixture = (camera: CameraFrame) =>
       mount({ camera, layerOptions: { meshArchiveUrl: FIXTURE_MESH_TILES } });
-    const detailedTiles = (m: MeshMap) => m.layer!.stats().detailedTiles;
     const lotAt = (m: MeshMap, at: [number, number], zM = 0) => {
       const hit = m.layer!.pick(...m.screen(at, zM), null);
       return hit?.kind === 'lot' ? hit.key : null;
@@ -870,63 +868,37 @@ describe('MeshLotsLayer on the GPU', () => {
       await m.settle();
     }
 
-    const WEST = offset(-20, 0, AT);
-    const EAST = offset(20, 0, AT);
-    /** A tower whose shapes stand apart, to tell them: plain at WEST, detailed at EAST. */
-    const APART: Building[] = [
-      { key: 'tower', ring: sq(-20, 0, 20), kind: 'plain' },
-      { key: 'tower', ring: sq(20, 0, 20), kind: 'detailed' }
-    ];
-    const versions = (m: MeshMap) => ({ plain: shown(m, WEST), detailed: shown(m, EAST) });
-    const PLAIN = { plain: true, detailed: false };
-    const DETAILED = { plain: false, detailed: true };
+    const TOWER: Building = { key: 'tower', ring: sq(0, 0, 20), tower: true };
 
-    it('draws plain at zoom 16 and detailed at 17', async () => {
-      // the middle of a fin half a metre wide, 40 m up, which only the detailed shape has
+    it.each([14.5, 16, 17])('draws a tower’s whole shape at zoom %d', async (zoom) => {
+      // the middle of a fin half a metre wide, 40 m up
       const fin = offset(2.22, -1.01, AT);
-      const m = await mountFixture({ ...PITCHED, zoom: 16 });
-      const finAt = async (zoom: number) => {
-        await go(m, { center: AT, zoom });
-        // a pixel's middle on the fin's, which is hardly wider than one
-        const [x] = m.screen(fin, 40);
-        const pxPerM = m.screen(offset(3.22, -1.01, AT), 40)[0] - x;
-        await go(m, { center: offset((x - Math.floor(x) - 0.5) / pxPerM, 0, AT) });
-        const drawn = { fin: m.pixelAt(fin, 40), lot: lotAt(m, fin, 40) };
-        m.runtime.control.sim.set(LOT, { view: 'hidden' });
-        await m.settle();
-        const behind = m.pixelAt(fin, 40);
-        m.runtime.control.sim.reset(LOT);
-        await m.settle();
-        const changed = diff(drawn.fin, behind);
-        return { detailedTiles: detailedTiles(m), lot: drawn.lot, changed };
-      };
-      expect(await finAt(16)).toEqual({ detailedTiles: 0, lot: null, changed: 0 });
-      const at17 = await finAt(17);
-      expect(at17).toMatchObject({ detailedTiles: 1, lot: LOT });
-      expect(at17.changed).toBeGreaterThan(20);
+      const m = await mountFixture({ ...PITCHED, zoom });
+      // a pixel's middle on the fin's, which is no wider than one
+      const [x] = m.screen(fin, 40);
+      const pxPerM = m.screen(offset(3.22, -1.01, AT), 40)[0] - x;
+      await go(m, { center: offset((x - Math.floor(x) - 0.5) / pxPerM, 0, AT) });
+      const drawn = m.pixelAt(fin, 40);
+      expect(lotAt(m, fin, 40)).toBe(LOT);
+      m.runtime.control.sim.set(LOT, { view: 'hidden' });
+      await m.settle();
+      expect(diff(drawn, m.pixelAt(fin, 40))).toBeGreaterThan(20);
     });
 
-    it('chooses every part of a tile alike, and counts what is uploaded', async () => {
-      // two towers, their shapes apart, in a pair of parts each
+    it('draws every part of a tile, and counts them', async () => {
       const m = await mountParts({ ...TOP, zoom: 16 }, 15, (t) => [
         partAt(t, 4096, [{ key: 'other', ring: sq(0, 50, 20) }]),
-        ...([1, 2] as const).flatMap((n): MeshPart[] => [
-          towerPartAt(t, 'plain', [{ key: `tower ${n}`, ring: sq(-20, 40 - 40 * n, 20) }]),
-          towerPartAt(t, 'detailed', [{ key: `tower ${n}`, ring: sq(20, 40 - 40 * n, 20) }])
-        ])
+        towerPartAt(t, [{ key: 'tower 1', ring: sq(-20, 0, 20) }]),
+        towerPartAt(t, [{ key: 'tower 2', ring: sq(20, 0, 20) }])
       ]);
-      const drawn = () => ({
-        other: shown(m, offset(0, 50, AT)),
-        plain: [0, -40].map((north) => shown(m, offset(-20, north, AT))),
-        detailed: [0, -40].map((north) => shown(m, offset(20, north, AT)))
-      });
-      const no = [false, false];
-      const yes = [true, true];
-      expect(drawn()).toEqual({ other: true, plain: yes, detailed: no });
-      await go(m, { zoom: 17 });
-      expect(drawn()).toEqual({ other: true, plain: no, detailed: yes });
-      // five boxes of four walls and a roof, two of them not drawn
-      expect(m.layer!.stats()).toMatchObject({ triangles: 50, detailedTiles: 1 });
+      for (const [eastM, northM] of [
+        [0, 50],
+        [-20, 0],
+        [20, 0]
+      ])
+        expect(shown(m, offset(eastM, northM, AT))).toBe(true);
+      // three boxes of four walls and a roof
+      expect(m.layer!.stats().triangles).toBe(30);
       expect(m.layer!.renderedBoxes().map((b) => b.parcelId)).toEqual([
         'other',
         'tower 1',
@@ -934,104 +906,8 @@ describe('MeshLotsLayer on the GPU', () => {
       ]);
     });
 
-    it('holds a tile’s version inside the gap, until the tile is dropped', async () => {
-      const m = await mountTowers({ ...TOP, zoom: 16.4 }, APART);
-      const seen: [number, object][] = [];
-      for (const zoom of [16.4, 16.55, 16.4, 16.2, 16.4, 17]) {
-        await go(m, { zoom });
-        seen.push([zoom, versions(m)]);
-      }
-      expect(seen).toEqual([
-        [16.4, PLAIN],
-        [16.55, DETAILED],
-        [16.4, DETAILED],
-        [16.2, PLAIN],
-        [16.4, PLAIN],
-        [17, DETAILED]
-      ]);
-      await go(m, { zoom: 16.4 });
-      expect(versions(m)).toEqual(DETAILED);
-      m.layer!.reload();
-      await m.settle();
-      expect(versions(m)).toEqual(PLAIN);
-      expect(m.layer!.stats().detailedTiles).toBe(0);
-    });
-
-    it('a z15 tile standing in for a z14 one is judged as itself', async () => {
-      const m = await mountTowers(TOP, APART);
-      expect(versions(m)).toEqual(DETAILED);
-      m.map.jumpTo({ zoom: 14.5 });
-      await m.frame();
-      // the z14 tile was asked for in this frame
-      expect(m.layer!.stats().pending).toBeGreaterThan(0);
-      expect(versions(m)).toEqual(PLAIN);
-    });
-
-    it('a far tile in a tilted view stays plain while a near one is detailed', async () => {
-      // the next tile starts 211 m north of AT
-      const near = 130;
-      const far = 260;
-      const camera = { ...PITCHED, center: offset(0, 100, AT), zoom: 17 };
-      const m = await mountTowers(
-        camera,
-        [near, far].flatMap((north): Building[] => [
-          { key: `${north}`, ring: sq(-20, north, 20), kind: 'plain' },
-          { key: `${north}`, ring: sq(20, north, 20), kind: 'detailed' }
-        ])
-      );
-      const drawn = (north: number) => ({
-        plain: shown(m, offset(-20, north, AT)),
-        detailed: shown(m, offset(20, north, AT))
-      });
-      expect([drawn(near), drawn(far)]).toEqual([DETAILED, PLAIN]);
-      expect(m.layer!.stats().detailedTiles).toBe(1);
-    });
-
-    // AT's tile runs from 756 m south of AT to 211 m north, its middle 272 m south
-    it.each([
-      ['near the camera is detailed though its tile’s middle is far', -700, -600, DETAILED],
-      ['far off is plain though its tile’s middle is behind the camera', 195, 100, PLAIN]
-    ] as const)('a tower %s', async (_, towerM, centreM, version) => {
-      const m = await mountTowers({ ...PITCHED, center: offset(0, centreM, AT), zoom: 16.3 }, [
-        { key: 'tower', ring: sq(-20, towerM, 20), kind: 'plain' },
-        { key: 'tower', ring: sq(20, towerM, 20), kind: 'detailed' }
-      ]);
-      const middle = m.centreMultiple(offset(0, -272, AT));
-      if (version === PLAIN) expect(middle).toBeLessThan(0);
-      else expect(middle).toBeGreaterThan(1.8);
-      expect({
-        plain: shown(m, offset(-20, towerM, AT)),
-        detailed: shown(m, offset(20, towerM, AT))
-      }).toEqual(version);
-    });
-
-    it('the nearest of a tile’s towers decides, one with no triangles left out', async () => {
-      // looking north from the tile's south: one tower far off, and a lot of rows alone nearer
-      const camera = { ...PITCHED, center: offset(0, -600, AT), zoom: 16.3 };
-      const far = [-20, 20].map((eastM) => offset(eastM, -480, AT));
-      const m = await mountParts(camera, 15, (t) => {
-        const [row] = partAt(t, 4096, [{ key: 'row', ring: sq(0, -700, 20) }]).lots;
-        return (['plain', 'detailed'] as const).map((kind, i) => {
-          const part = towerPartAt(t, kind, [{ key: 'far', ring: sq(-20 + 40 * i, -480, 20) }]);
-          return { ...part, lots: [...part.lots, row] };
-        });
-      });
-      expect(far.map((at) => shown(m, at))).toEqual([true, false]);
-      // and with a tower there
-      const near = await mountTowers(
-        camera,
-        [-480, -700].flatMap((north): Building[] => [
-          { key: `${north}`, ring: sq(-20, north, 20), kind: 'plain' },
-          { key: `${north}`, ring: sq(20, north, 20), kind: 'detailed' }
-        ])
-      );
-      expect(far.map((at) => shown(near, at))).toEqual([false, true]);
-      near.destroy();
-      open = m;
-    });
-
-    it.each([16, 17])(
-      'zoom %i: tint, clearing, clipping and picking work on the tower',
+    it.each([14.5, 16])(
+      'zoom %d: tint, clearing, clipping and picking work on the tower',
       async (zoom) => {
         const m = await mountFixture({ ...TOP, zoom });
         const { sim } = m.runtime.control;
@@ -1049,7 +925,6 @@ describe('MeshLotsLayer on the GPU', () => {
         expect(lotAt(m, AT)).toBeNull();
         sim.reset(LOT);
         await go(m, { pitch: 60 });
-        expect(detailedTiles(m)).toBe(zoom === 17 ? 1 : 0);
         expect(diff(m.pixelAt(AT, 30), land())).toBeGreaterThan(20);
         expect(lotAt(m, AT, 30)).toBe(LOT);
         sim.set(LOT, { clipM: 2 });
@@ -1063,38 +938,27 @@ describe('MeshLotsLayer on the GPU', () => {
       const house = offset(0, 40, AT);
       const m = await mountTowers({ ...TOP, zoom: 16 }, [
         { key: 'tower', ring: sq(0, 40, 20), heightM: 9 },
-        ...APART
+        TOWER
       ]);
       const { sim } = m.runtime.control;
       const { replaced, palette } = meshLook('light');
-      for (const [zoom, tower, version] of [
-        [16, WEST, PLAIN],
-        [17, EAST, DETAILED]
-      ] as const) {
-        await go(m, { zoom });
-        expect(versions(m)).toEqual(version);
-        const both = () => [m.pixelAt(house), m.pixelAt(tower)];
-        const picks = () => [house, tower].map((at) => m.layer!.pick(...m.screen(at), null));
-        const one = { kind: 'lot', key: 'tower', parcelId: 'tower', heightM: 20, hs: null };
-        expect(picks()).toEqual([one, one]);
-        expect(m.layer!.renderedBoxes().map((b) => b.heightM)).toEqual([9, 20]);
-        sim.set('tower', { tint: 'highlight' });
-        await m.settle();
-        for (const c of both())
-          expect(diff(c, litRoof([palette[3], palette[4], palette[5]]))).toBeLessThanOrEqual(2);
-        sim.set('tower', { tint: null, view: 'cleared' });
-        await m.settle();
-        for (const c of both()) expect(diff(c, litRoof(replaced))).toBeLessThanOrEqual(2);
-        expect(picks()).toEqual([null, null]);
-        // the version not drawn leaves no pad
-        expect(versions(m)).toEqual(version);
-        sim.reset('tower');
-        await m.settle();
-      }
+      const both = () => [house, AT].map((at) => m.pixelAt(at));
+      const picks = () => [house, AT].map((at) => m.layer!.pick(...m.screen(at), null));
+      const one = { kind: 'lot', key: 'tower', parcelId: 'tower', heightM: 20, hs: null };
+      expect(picks()).toEqual([one, one]);
+      expect(m.layer!.renderedBoxes().map((b) => b.heightM)).toEqual([9, 20]);
+      sim.set('tower', { tint: 'highlight' });
+      await m.settle();
+      for (const c of both())
+        expect(diff(c, litRoof([palette[3], palette[4], palette[5]]))).toBeLessThanOrEqual(2);
+      sim.set('tower', { tint: null, view: 'cleared' });
+      await m.settle();
+      for (const c of both()) expect(diff(c, litRoof(replaced))).toBeLessThanOrEqual(2);
+      expect(picks()).toEqual([null, null]);
     });
 
-    it.each([13, 16, 17])(
-      'zoom %i: the tower lot is in renderedBoxes once, with its own boxes',
+    it.each([13, 14.5, 16])(
+      'zoom %d: the tower lot is in renderedBoxes once, with its own boxes',
       async (zoom) => {
         const m = await mountFixture({ ...TOP, zoom });
         const boxes = m.layer!.renderedBoxes().filter((b) => b.parcelId === LOT);
@@ -1108,7 +972,6 @@ describe('MeshLotsLayer on the GPU', () => {
           [60, 58.4],
           [10, 0]
         ]);
-        expect(detailedTiles(m)).toBe(zoom === 17 ? 1 : 0);
       }
     );
 
@@ -1138,33 +1001,28 @@ describe('MeshLotsLayer on the GPU', () => {
       const tower = changed(await drawnAs('standing'), none);
       expect(tower.length).toBeGreaterThan(0);
       expect(lots(tower)).toHaveLength(tower.length);
-      expect(detailedTiles(m)).toBe(0);
     });
 
-    it.each([16, 17])(
-      'zoom %i: a cleared tower lot leaves no wall of either version',
-      async (zoom) => {
-        const m = await mountFixture({ ...PITCHED, zoom });
-        const { sim } = m.runtime.control;
-        // the shapes' west, middle and east, up to the top the canvas shows
-        const places = [-2.2, 0, 2.2].flatMap((east) =>
-          [15, 25, 35, 45].map((up) => [offset(east, -1, AT), up] as const)
-        );
-        const at = () => places.map(([p, up]) => m.pixelAt(p, up));
-        const standing = at();
-        expect(detailedTiles(m)).toBe(zoom === 17 ? 1 : 0);
-        sim.set(LOT, { view: 'hidden' });
-        await m.settle();
-        const none = at();
-        expect(standing).not.toEqual(none);
-        sim.set(LOT, { view: 'cleared' });
-        await m.settle();
-        expect(at()).toEqual(none);
-      }
-    );
+    it.each([14.5, 16])('zoom %d: a cleared tower lot leaves no wall of it', async (zoom) => {
+      const m = await mountFixture({ ...PITCHED, zoom });
+      const { sim } = m.runtime.control;
+      // the shapes' west, middle and east, up to the top the canvas shows
+      const places = [-2.2, 0, 2.2].flatMap((east) =>
+        [15, 25, 35, 45].map((up) => [offset(east, -1, AT), up] as const)
+      );
+      const at = () => places.map(([p, up]) => m.pixelAt(p, up));
+      const standing = at();
+      sim.set(LOT, { view: 'hidden' });
+      await m.settle();
+      const none = at();
+      expect(standing).not.toEqual(none);
+      sim.set(LOT, { view: 'cleared' });
+      await m.settle();
+      expect(at()).toEqual(none);
+    });
 
     it('comes back after a context restore', async () => {
-      const m = await mountTowers(TOP, APART);
+      const m = await mountTowers(TOP, [TOWER]);
       const want = m.pixels();
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       await loseContext(m);
@@ -1173,8 +1031,7 @@ describe('MeshLotsLayer on the GPU', () => {
       );
       warn.mockRestore();
       expect(m.pixels()).toEqual(want);
-      expect(versions(m)).toEqual(DETAILED);
-      expect(m.layer!.stats().detailedTiles).toBe(1);
+      expect(shown(m, AT)).toBe(true);
     });
 
     it('counts a part’s normals in the tile’s bytes, and frees them with it', async () => {
@@ -1182,9 +1039,7 @@ describe('MeshLotsLayer on the GPU', () => {
       let normalBytes = 0;
       for (const stored of [false, true]) {
         const m = await mountParts(TOP, 15, (t) => {
-          const { normals, ...part } = towerPartAt(t, 'detailed', [
-            { key: 'tower', ring: sq(0, 0, 20) }
-          ]);
+          const { normals, ...part } = towerPartAt(t, [{ key: 'tower', ring: sq(0, 0, 20) }]);
           normalBytes = normals.byteLength;
           return [stored ? { ...part, normals } : part];
         });
@@ -1207,8 +1062,7 @@ describe('MeshLotsLayer on the GPU', () => {
       // the next tile starts 211 m north
       const at = [0, 240].flatMap((north): Building[] => [
         { key: `house ${north}`, ring: sq(-20, north, 20) },
-        { key: `tower ${north}`, ring: sq(20, north, 20), kind: 'plain' },
-        { key: `tower ${north}`, ring: sq(20, north, 20), kind: 'detailed' }
+        { key: `tower ${north}`, ring: sq(20, north, 20), tower: true }
       ]);
       const camera = { ...TOP, center: offset(0, 120, AT), zoom: 15.5 };
       const m = await mountTowers(camera, at);
@@ -2004,7 +1858,7 @@ const ROUND: Building = {
   key: 'round',
   ring: Array.from({ length: 360 / FACET_DEG + 1 }, (_, i) => onRoundWall(i * FACET_DEG)),
   heightM: 40,
-  kind: 'detailed',
+  tower: true,
   curved: true
 };
 const TOWER_VIEW: CameraFrame = { center: AT, zoom: 17, pitch: 60, bearing: 0 };
@@ -2034,7 +1888,7 @@ describe('MeshLotsLayer smooth shading', () => {
     const box = (eastM: number) => square(eastM, 0, 20, AT);
     const m = await mountTower([
       { key: 'house', ring: box(-15) },
-      { key: 'tower', ring: box(15), kind: 'detailed' }
+      { key: 'tower', ring: box(15), tower: true }
     ]);
     const existing = meshLook('light').existing;
     for (const [eastM, northM, zM, n] of [
@@ -2062,7 +1916,7 @@ describe('MeshLotsLayer smooth shading', () => {
     const normals = new Int8Array(corners.flatMap(() => [0, 127, 0, 0])).buffer;
     const mesh: TileMeshData = {
       ...tile,
-      parts: [{ ...part, kind: 'detailed', normals }],
+      parts: [{ ...part, normals }],
       triangles: 2
     };
     const center = tilePointLngLat(mesh, ux, y0 - 2);
@@ -2103,6 +1957,29 @@ describe('MeshLotsLayer smooth shading', () => {
     }
   );
 
+  it('a curved wall has the same light in the tiles of every zoom', async () => {
+    const radiusM = 150;
+    const ring = Array.from({ length: 25 }, (_, i) => onRoundWall(i * FACET_DEG, radiusM));
+    const seen: Rgb[][] = [];
+    for (const zoom of [15.5, 14.5, 13.5, 12.8]) {
+      const m = await mountTower([{ ...ROUND, ring, heightM: 200 }], {
+        camera: { ...TOWER_VIEW, zoom }
+      });
+      seen.push(SEEN_CORNERS.map((deg) => m.pixelAt(onRoundWall(deg, radiusM), 100)));
+      m.destroy();
+      open = null;
+    }
+    const [at15, ...others] = seen;
+    // it is lit, and darker on one side than on the other
+    expect(diff(at15[0], at15.at(-1)!)).toBeGreaterThan(20);
+    for (const row of others)
+      row.forEach((px, i) =>
+        expect(diff(px, at15[i]), `${px} and ${at15[i]} at ${SEEN_CORNERS[i]}`).toBeLessThanOrEqual(
+          4
+        )
+      );
+  });
+
   it('midway between corners far apart it is as bright as at them', async () => {
     // The mean of two directions 45 degrees apart is 8% short, which would dim the wall there.
     const corners = Array.from({ length: 9 }, (_, i) => onRoundWall(i * 45, ROUND_M, 45));
@@ -2126,7 +2003,7 @@ describe('MeshLotsLayer smooth shading', () => {
     const normals = new Int8Array(corners.flatMap(() => [0, -90, 90, 0])).buffer;
     const mesh: TileMeshData = {
       ...tile,
-      parts: [{ ...part, kind: 'detailed', normals }],
+      parts: [{ ...part, normals }],
       triangles: 2
     };
     const m = await mount({
@@ -2457,32 +2334,12 @@ describe('MeshLotsLayer on the ground', () => {
       expect(extraOn).toEqual([0, 1, 1, 0, 1, 0]);
     });
 
-    it.each([
-      [16, 'plain'],
-      [17, 'detailed']
-    ] as const)(
-      'zoom %i: a tower’s pad is its %s shape’s, in one more draw',
-      async (zoom, kind) => {
-        const tower: Building = { ...PAD, key: 'tower' };
-        const m = await onHill(
-          [
-            { ...tower, ring: boxAt(-20, 0, 20), kind: 'plain' },
-            { ...tower, ring: boxAt(20, 0, 20), kind: 'detailed' }
-          ],
-          { ...SOUTH, pitch: 0, zoom }
-        );
-        const standing = await drawsOf(m);
-        m.runtime.control.sim.set('tower', { view: 'cleared' });
-        expect(extra(await drawsOf(m), standing)).toEqual([1]);
-        const pads = [-20, 20].map((eastM) => {
-          const at = offset(eastM, 0, AT);
-          return (
-            diff(m.pixelAt(at, groundAt(hill, ...at)), litRoof(meshLook('light').replaced)) <= 2
-          );
-        });
-        expect(pads).toEqual([kind === 'plain', kind === 'detailed']);
-      }
-    );
+    it.each([14.5, 16])('zoom %d: a tower’s pad is one more draw', async (zoom) => {
+      const m = await onHill([{ ...PAD, key: 'tower', tower: true }], { ...SOUTH, pitch: 0, zoom });
+      const standing = await drawsOf(m);
+      m.runtime.control.sim.set('tower', { view: 'cleared' });
+      expect(extra(await drawsOf(m), standing)).toEqual([1]);
+    });
 
     it('draws a flat map’s tile once, a lot in it cleared or not', async () => {
       const m = await mountOn([PAD], null);
@@ -2862,54 +2719,6 @@ describe('MeshLotsLayer on the ground', () => {
       await m.settle();
       expect(m.ground.view.gateShift).toBeCloseTo(0, 9);
     });
-
-    // [pitch, where the drag starts east of AT, its px, the zoom that leaves the tower just plain]
-    it.each([
-      [0, 0, -120, 16.41],
-      [0, 300, 120, 16.57],
-      [60, 0, -120, 16.45],
-      [60, 300, 120, 16.53]
-    ])(
-      'pitch %i: keeps a tower’s version as a drag from %i m by %i px lets go',
-      async (pitch, fromM, dragPx, zoom) => {
-        const towerM = fromM - Math.sign(dragPx) * 70;
-        const shape: Building = { key: 'tower', ring: boxAt(towerM, 0, 20) };
-        const m = await mountOn(
-          [
-            { ...shape, kind: 'plain' },
-            { ...shape, kind: 'detailed' }
-          ],
-          served(await groundBody(ramp)),
-          { center: offset(fromM, 0, AT), pitch, zoom, bearing: 0 },
-          { terrain: ramp, interactive: true }
-        );
-        const at = offset(towerM, 0, AT);
-        const looksPx = () =>
-          (512 * 2 ** (m.map.getZoom() - 15) * m.layer!.centreDistance()) /
-          m.clipW(at, groundAt(ramp, ...at));
-        const now = () => ({
-          px: looksPx(),
-          zoom: m.map.getZoom(),
-          centreM: m.map.getCenterElevation(),
-          detailed: m.layer!.stats().detailedTiles
-        });
-        let held = now();
-        await dragBy(m, [dragPx, 0], () => (held = now()));
-        const after = now();
-        expect(held.detailed).toBe(0);
-        expect(held.px).toBeGreaterThan(1430);
-        expect(held.px).toBeLessThan(1448);
-        // the release changes the zoom and the centre's height, not the camera
-        expect(Math.abs(after.zoom - held.zoom)).toBeGreaterThan(0.05);
-        expect(Math.abs(after.centreM - held.centreM)).toBeGreaterThan(10);
-        expect(after.px / held.px).toBeCloseTo(1, 3);
-        expect(after.detailed).toBe(0);
-        // one step nearer it is detailed
-        m.map.jumpTo({ zoom: m.map.getZoom() + 0.05 });
-        await m.settle();
-        expect(m.layer!.stats().detailedTiles).toBe(1);
-      }
-    );
 
     it('takes the zoom as it is after a wheel zoom', async () => {
       const m = await mountRamp({ ...FOOT, center: offset(300, 0, AT) });

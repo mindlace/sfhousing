@@ -1,9 +1,4 @@
-import {
-  DEFAULT_HEIGHT_M,
-  MAX_LOTS_PER_PART,
-  MESH_VERTEX_BYTES,
-  type TowerKind
-} from '$lib/data/mesh-tile';
+import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
 import type { GroundGrid } from '$lib/data/ground-codec';
 import type { FarGround } from '../ground/far';
 import type { ParcelId } from '$lib/data/parcel';
@@ -56,9 +51,10 @@ export interface MeshPart {
   lots: TileLot[];
   /** The units across the tile that this part's coordinates count in. Absent: the tile's. */
   extent?: number;
-  /** Which of a tower's two shapes the part holds, the same lots in each. Absent: neither. */
-  kind?: TowerKind;
-  /** With `kind` only: x east, y south, z up and a 0, signed bytes, 127 to the unit, a vertex. */
+  /**
+   * Of a part of hand-made towers, which is lit by them: x east, y south, z up and a 0, signed
+   * bytes, 127 to the unit, a vertex.
+   */
   normals?: ArrayBuffer;
 }
 

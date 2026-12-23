@@ -300,7 +300,7 @@ function encodeAndDecode(
   pieces: MeshTilePiece[];
   origin: [number, number];
 } {
-  const welds = meshes.map((m) => weldPiece(m, UNIT_M, withNormals));
+  const welds = meshes.map((m) => weldPiece(m, withNormals ? null : UNIT_M));
   const centre = (a: Int32Array): number => (Math.min(...a) + Math.max(...a)) / 2;
   const [tileX, tileY] = [welds[0].x, welds[0].y].map((a) => Math.floor(centre(a) / GRID_EXTENT));
   const origin: [number, number] = [tileX * GRID_EXTENT, tileY * GRID_EXTENT];
@@ -332,7 +332,7 @@ function encodeAndDecode(
     parts: [
       {
         vertices,
-        ...(withNormals ? { kind: 'plain' as const, normals: Int8Array.from(normals) } : {}),
+        ...(withNormals ? { normals: Int8Array.from(normals) } : {}),
         indices:
           vertexCount <= MAX_PART_VERTICES ? Uint16Array.from(indices) : Uint32Array.from(indices),
         lots: [
@@ -474,14 +474,14 @@ describe('weldPiece with normals', () => {
 
   it('welds two curved walls at a corner and not two sharp ones', () => {
     const [curved, sharp] = [true, false].map(
-      (isCurved) => at(weldPiece(twoWalls(isCurved), UNIT_M, true), 10, 0, 30).length
+      (isCurved) => at(weldPiece(twoWalls(isCurved), null), 10, 0, 30).length
     );
     expect([curved, sharp]).toEqual([1, 2]);
     expect(at(weldPiece(twoWalls(false), UNIT_M), 10, 0, 30)).toHaveLength(1);
   });
 
   it("gives each corner its source's normal, and none unless asked", () => {
-    const w = weldPiece(twoWalls(false), UNIT_M, true);
+    const w = weldPiece(twoWalls(false), null);
     const normals = at(w, 10, 0, 30).map((v) => [...w.normals!.subarray(3 * v, 3 * v + 3)]);
     expect(normals).toEqual([
       [0, -127, 0],
@@ -492,7 +492,7 @@ describe('weldPiece with normals', () => {
   });
 
   const gradients = (m: SolidMesh, withNormals: boolean) => [
-    ...weldPiece(m, UNIT_M, withNormals).gradient
+    ...weldPiece(m, withNormals ? null : UNIT_M).gradient
   ];
 
   it('finds a wall by its stored normals, whatever way its corners stand', () => {

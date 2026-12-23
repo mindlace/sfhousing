@@ -121,14 +121,12 @@ export async function modelTowers(
     });
     if ('fallback' in built) {
       const { fallback, why } = built;
-      const notDrawn = { near: 'today', pastM: null, overlaps: null, mesh: null } as const;
-      towers.audits.set(bid, { ...notDrawn, reason: fallback });
+      towers.audits.set(bid, { reason: fallback, pastM: null, overlaps: null, mesh: null });
       towers.notes.push(`${name}: not drawn: ${fallback}: ${why}`);
       continue;
     }
     towers.drawn.set(bid, built);
     towers.audits.set(bid, {
-      near: 'detailed',
       reason: null,
       pastM: toHundredth(built.pastFootprintM),
       overlaps: built.overlaps.map((o) => ({ bid: o.bid, areaM2: toHundredth(o.areaM2) })),
@@ -146,8 +144,7 @@ export async function modelTowers(
 /**
  * The pieces with the towers in: a modelled building's pieces have their lots' parts of the model,
  * the one on no lot nothing, and a replaced building's draw nothing. Each keeps its row: its lot,
- * ground, boxes and centre. The artifact and the tiles still hold a shape for far (`mesh`) and one
- * for near (`detailed`), and the one shape is given as both; `near` in the audits says the same.
+ * ground, boxes and centre.
  */
 export function withTowers(
   pieces: readonly ArtifactPiece[],
@@ -161,6 +158,6 @@ export function withTowers(
     if (!model) return piece;
     const mesh = parcelId === null ? EMPTY_MESH : model.pieces.get(parcelId);
     if (!mesh) throw new Error(`${bid}: its model has no part for lot ${parcelId}`);
-    return { ...piece, ...noFault, method: 'modelled', mesh, detailed: mesh };
+    return { ...piece, ...noFault, method: 'modelled', mesh };
   });
 }

@@ -21,7 +21,8 @@ afterEach(() => {
 
 interface Building {
   bid: string;
-  near?: 'today' | 'detailed';
+  /** How it is drawn: its own shape's `modelled`, or a way today's is made. */
+  method?: string;
   reason?: string;
   pastM?: number;
   overlaps?: { bid: string; areaM2: number }[];
@@ -34,11 +35,11 @@ async function buildingsParquet(rows: Building[]): Promise<string> {
   const text = (v: string | undefined) => (v === undefined ? 'NULL' : `'${v}'`);
   const db = await openDuck();
   try {
-    await db.run(`CREATE TABLE t (bid VARCHAR, model_near VARCHAR, model_reason VARCHAR,
+    await db.run(`CREATE TABLE t (bid VARCHAR, method VARCHAR, model_reason VARCHAR,
       model_past_m DOUBLE, model_overlaps STRUCT(bid VARCHAR, area_m2 DOUBLE)[])`);
     for (const r of rows) {
       const overlaps = r.overlaps?.map((o) => `{'bid': '${o.bid}', 'area_m2': ${o.areaM2}}`);
-      await db.run(`INSERT INTO t VALUES (${text(r.bid)}, ${text(r.near)}, ${text(r.reason)},
+      await db.run(`INSERT INTO t VALUES (${text(r.bid)}, ${text(r.method ?? 'prisms')}, ${text(r.reason)},
         ${r.pastM ?? 'NULL'}, ${overlaps ? `[${overlaps.join()}]` : 'NULL'})`);
     }
     await db.run(`COPY t TO '${path}' (FORMAT parquet)`);
@@ -83,7 +84,7 @@ describe('towerReport', () => {
   it('gives a tower its lots, name, errors, triangles and what is drawn', async () => {
     const name = { text: 'One Tower', source: 'https://example.org' };
     const file = fileOf('a', ['001', '002'], { name });
-    const rows = [{ bid: 'a', near: 'detailed' as const, pastM: 5.87, overlaps: [] }];
+    const rows = [{ bid: 'a', method: 'modelled', pastM: 5.87, overlaps: [] }];
     const [row] = await reportOf([file], rows);
     expect(row).toEqual({
       file: '001_a.json',
@@ -111,7 +112,7 @@ describe('towerReport', () => {
       { bid: 'x', areaM2: 5 },
       { bid: 'y', areaM2: 5.01 }
     ];
-    const rows = [{ bid: 'a', near: 'detailed' as const, pastM: 0, overlaps }];
+    const rows = [{ bid: 'a', method: 'modelled', pastM: 0, overlaps }];
     const report = await reportOf([fileOf('a', ['001'])], rows);
     expect(report[0].overlaps).toEqual([
       { bid: 'x', areaM2: 5, look: false },
@@ -128,8 +129,8 @@ describe('towerReport', () => {
     const [a, b] = await reportOf(
       [fileOf('a', ['001']), worse],
       [
-        { bid: 'a', near: 'today', reason: 'open' },
-        { bid: 'b', near: 'today', reason: 'score' }
+        { bid: 'a', reason: 'open' },
+        { bid: 'b', reason: 'score' }
       ]
     );
     expect(a).toMatchObject({ drawn: 'today', why: 'the model fell back: open' });
@@ -143,7 +144,7 @@ describe('towerReport', () => {
   it('names who accepted a landmark that lost on its errors', async () => {
     const file = fileOf('a', ['001'], { accepted: 'the owner, 2026-12-21' });
     file.scores!.model = score(3, 3, 900);
-    const rows = [{ bid: 'a', near: 'detailed' as const, pastM: 0, overlaps: [] }];
+    const rows = [{ bid: 'a', method: 'modelled', pastM: 0, overlaps: [] }];
     expect((await reportOf([file], rows))[0]).toMatchObject({
       drawn: 'model',
       why: 'a landmark accepted by the owner, 2026-12-21'

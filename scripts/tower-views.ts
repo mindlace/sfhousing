@@ -1,8 +1,8 @@
-// `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>]`: pictures of the
-// hand-made towers (pipeline/towers/) on the map, to look at and to compare two runs by. Each
-// tower is seen at four zooms, from above and tilted, in the light and the dark theme, with no
-// labels, height limits or stage bars over it. Writes a
-// PNG a view and an index.html with a row a tower. Builds with VITE_E2E=1 and serves <version>,
+// `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]`:
+// pictures of the hand-made towers (pipeline/towers/) on the map, to look at and to compare two
+// runs by. Each tower is seen at every zoom named, or at a zoom for each of the tiles it is in, z13
+// to z15, and two closer; from above and tilted, in the light and the dark theme, with no labels,
+// height limits or stage bars over it. Writes a PNG a view and an index.html with a row a tower. Builds with VITE_E2E=1 and serves <version>,
 // which must be in local R2, on port 4174. (docs/dev/lot-solids.md, "Hand-made towers")
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ const TILTS = [
   { name: 'tilted', pitch: 60 }
 ] as const;
 /** From where a tower is a mark on the skyline to where it fills the frame. */
-const ZOOMS = [13, 15, 16.6, 18] as const;
+const ZOOMS: readonly number[] = [13, 14.5, 15.5, 16.6, 18];
 
 /** MapLibre's camera stands 1.5 frame heights from the centre, in the pixels of the zoom. */
 const CAMERA_PX = 1.5 * FRAME.height;
@@ -70,8 +70,11 @@ function framing(
   return { raiseM: (heightPx - abovePx) * metresPerPx, paddingTop: 0 };
 }
 
-/** Sixteen views a tower, in the files' order: light first, from above first, from afar first. */
-export function towerViews(files: Iterable<ShapeFile>): TowerView[] {
+/** Four views a zoom of each tower, in the files' order: light first, then from above first. */
+export function towerViews(
+  files: Iterable<ShapeFile>,
+  zooms: readonly number[] = ZOOMS
+): TowerView[] {
   return [...files].flatMap((file) => {
     const center = proj4(EPSG_7131, 'EPSG:4326', file.frame.origin) as [number, number];
     const heightM = towerHeightM(file);
@@ -79,7 +82,7 @@ export function towerViews(files: Iterable<ShapeFile>): TowerView[] {
     const name = file.name?.text ?? `Lot ${file.lots[0]}`;
     return THEMES.flatMap((theme) =>
       TILTS.flatMap(({ name: tilt, pitch }) =>
-        ZOOMS.map((zoom) => ({
+        zooms.map((zoom) => ({
           id: `${tower}-${theme}-${tilt}-z${zoom}`,
           name: `${name}, zoom ${zoom}, ${tilt}, ${theme}`,
           center,
@@ -104,6 +107,15 @@ export function shapesNamed(files: Iterable<ShapeFile>, only?: string): ShapeFil
   return all.filter((f) => f.lots.some((lot) => lots.includes(lot)));
 }
 
+/** The zooms of `--zooms`, in its order, or the usual ones. */
+export function zoomsNamed(zooms?: string): readonly number[] {
+  if (zooms === undefined) return ZOOMS;
+  const named = zooms.split(',').map((z) => (z.trim() ? Number(z) : NaN));
+  const isZoom = (z: number) => z >= 0 && z <= 22;
+  if (!named.every(isZoom)) throw new Error(`--zooms ${zooms}: not a list of map zooms`);
+  return [...new Set(named)];
+}
+
 const esc = (s: string): string =>
   s
     .replaceAll('&', '&amp;')
@@ -112,12 +124,16 @@ const esc = (s: string): string =>
     .replaceAll('"', '&quot;');
 
 /** The contact sheet: a row a tower, a column a view, each picture a link to itself in full. */
-export function renderTowersHtml(version: string, files: readonly ShapeFile[]): string {
+export function renderTowersHtml(
+  version: string,
+  files: readonly ShapeFile[],
+  zooms: readonly number[] = ZOOMS
+): string {
   const columns = THEMES.flatMap((theme) =>
-    TILTS.flatMap((tilt) => ZOOMS.map((zoom) => `<th>zoom ${zoom}, ${tilt.name}, ${theme}</th>`))
+    TILTS.flatMap((tilt) => zooms.map((zoom) => `<th>zoom ${zoom}, ${tilt.name}, ${theme}</th>`))
   );
   const rows = files.map((file) => {
-    const pictures = towerViews([file]).map(
+    const pictures = towerViews([file], zooms).map(
       ({ id, name }) =>
         `<td><a href="${id}.png"><img loading="lazy" src="${id}.png" alt="${esc(name)}"></a></td>`
     );
@@ -144,7 +160,7 @@ ${rows.join('\n')}
 `;
 }
 
-const USAGE = 'usage: tower-views.ts <version> --out <dir> [--only <lot,…>]';
+const USAGE = 'usage: tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]';
 
 async function main(argv: string[]): Promise<number> {
   const flag = (name: string): string | undefined => {
@@ -157,6 +173,7 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   const files = shapesNamed(readShapeFiles(TOWERS_DIR).values(), flag('--only'));
+  const zooms = zoomsNamed(flag('--zooms'));
   const built = spawnSync('npm', ['run', 'build'], {
     stdio: 'inherit',
     env: { ...process.env, VITE_E2E: '1' }
@@ -164,7 +181,7 @@ async function main(argv: string[]): Promise<number> {
   if (built.status !== 0) throw new Error('build failed');
   mkdirSync(out, { recursive: true });
   for (const theme of THEMES) {
-    const views = towerViews(files).filter((v) => v.theme === theme);
+    const views = towerViews(files, zooms).filter((v) => v.theme === theme);
     await captureVersion(
       version,
       out,
@@ -172,7 +189,7 @@ async function main(argv: string[]): Promise<number> {
       { theme, bare: true }
     );
   }
-  writeFileSync(join(out, 'index.html'), renderTowersHtml(version, files));
+  writeFileSync(join(out, 'index.html'), renderTowersHtml(version, files, zooms));
   console.log(`wrote ${join(out, 'index.html')}`);
   return 0;
 }

@@ -123,17 +123,15 @@ const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER'
   centre_x: 'INTEGER', centre_y: 'INTEGER', tile_x: 'INTEGER', tile_y: 'INTEGER',
   open_edges: 'INTEGER', outside_vertices: 'INTEGER', triangles: 'INTEGER',
   prism_triangles: 'INTEGER', prism_triangles_no_ground: 'INTEGER',
-  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR',
-  detail_triangles: 'INTEGER', detail_vertices: 'VARCHAR', detail_indices: 'VARCHAR'}`;
+  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
 const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', fit_reason: 'VARCHAR',
-  model_near: 'VARCHAR', model_reason: 'VARCHAR', model_past_m: 'DOUBLE',
+  model_reason: 'VARCHAR', model_past_m: 'DOUBLE',
   model_overlaps: 'STRUCT(bid VARCHAR, area_m2 DOUBLE)[]',
   pieces: 'INTEGER', pieces_fallback: 'INTEGER', triangles: 'INTEGER', piece_triangles: 'INTEGER',
   prism_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
 
 function pieceRow(p: ArtifactPiece): Record<string, unknown> {
   const { vertices, indices } = solidToBlobs(p.mesh);
-  const near = p.detailed && solidToBlobs(p.detailed);
   return {
     parcel_id: p.parcelId,
     bid: p.bid,
@@ -163,10 +161,7 @@ function pieceRow(p: ArtifactPiece): Record<string, unknown> {
     stage1_triangles: p.stage1Triangles,
     replaced: p.replaced,
     vertices: vertices.toString('base64'),
-    indices: indices.toString('base64'),
-    detail_triangles: p.detailed && solidTriangles(p.detailed),
-    detail_vertices: near && near.vertices.toString('base64'),
-    detail_indices: near && near.indices.toString('base64')
+    indices: indices.toString('base64')
   };
 }
 
@@ -176,7 +171,6 @@ function buildingRow(b: ArtifactBuilding): Record<string, unknown> {
     bid: b.bid,
     method: b.method,
     fit_reason: b.fitReason,
-    model_near: b.model?.near ?? null,
     model_reason: b.model?.reason ?? null,
     model_past_m: b.model?.pastM ?? null,
     model_overlaps: b.model?.overlaps?.map((o) => ({ bid: o.bid, area_m2: o.areaM2 })) ?? null,
@@ -323,7 +317,7 @@ async function writeSolidRows(
       }
       for (const b of assembleBuildings(rows, pieces, fits, reasons, towers.audits)) {
         counts['solids.buildings']++;
-        if (b.model?.near === 'today') counts['solids.buildings.model_fallback']++;
+        if (b.model?.reason) counts['solids.buildings.model_fallback']++;
         // a fitted building is counted fitted or fit_fell_back from its pieces
         if (towers.replaced.has(b.bid)) counts['solids.buildings.replaced']++;
         else if (b.method !== 'fitted') counts[`solids.buildings.${b.method}`]++;
@@ -491,9 +485,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
        TO ${q(local.buildings)} (FORMAT parquet, COMPRESSION zstd)`
     );
     await db.run(
-      `COPY (SELECT * REPLACE (from_base64(vertices) AS vertices, from_base64(indices) AS indices,
-                               from_base64(detail_vertices) AS detail_vertices,
-                               from_base64(detail_indices) AS detail_indices)
+      `COPY (SELECT * REPLACE (from_base64(vertices) AS vertices, from_base64(indices) AS indices)
              FROM ${readRows(rows.pieces, PIECE_COLUMNS)}
              ORDER BY parcel_id NULLS LAST, bid, ordinal)
        TO ${q(local.pieces)} (FORMAT parquet, COMPRESSION zstd)`

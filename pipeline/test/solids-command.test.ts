@@ -210,7 +210,6 @@ describe('solids command on a copy of the mini fixture', () => {
       'bid',
       'method',
       'fit_reason',
-      'model_near',
       'model_reason',
       'model_past_m',
       'model_overlaps',
@@ -245,10 +244,7 @@ describe('solids command on a copy of the mini fixture', () => {
       'stage1_triangles',
       'replaced',
       'vertices',
-      'indices',
-      'detail_triangles',
-      'detail_vertices',
-      'detail_indices'
+      'indices'
     ]);
     const bids = await db.all<{ bid: string }>(
       `SELECT bid FROM read_parquet(${q(fileOf(c, e, SOLIDS_FILES.buildings))})`
@@ -546,7 +542,6 @@ describe('hand-made towers', () => {
     method: string;
     replaced: boolean;
     triangles: number;
-    detail_triangles: number | null;
     vertices: Uint8Array;
     indices: Uint8Array;
   };
@@ -679,12 +674,8 @@ describe('hand-made towers', () => {
     // a box and a smaller one through its roof: 12 triangles, and the roof is a ring
     expect(row.triangles).toBe(28);
     expect(Math.max(...solidFromBlobs(row.vertices, row.indices).zDm)).toBe(640);
-    // the artifact still has a shape for far and one for near: the one shape is both
-    expect(row.detail_triangles).toBe(row.triangles);
-    expect([row.detail_vertices, row.detail_indices]).toEqual([row.vertices, row.indices]);
     expect(own(buildings, 'b14')[0]).toMatchObject({
       method: 'modelled',
-      model_near: 'detailed',
       model_reason: null,
       model_overlaps: [],
       piece_triangles: 28,
@@ -706,8 +697,8 @@ describe('hand-made towers', () => {
     const { rows, buildings } = await solidsWith([await tower()]);
     expect(others(rows, 'b14')).toEqual(others(before, 'b14'));
     expect(others(buildings, 'b14')).toEqual(others(beforeBuildings, 'b14'));
-    expect(before.every((r) => !r.replaced && r.detail_triangles === null)).toBe(true);
-    expect(beforeBuildings.every((r) => r.model_near === null && r.model_overlaps === null)).toBe(
+    expect(before.every((r) => !r.replaced)).toBe(true);
+    expect(beforeBuildings.every((r) => r.model_reason === null && r.model_overlaps === null)).toBe(
       true
     );
   });
@@ -718,7 +709,7 @@ describe('hand-made towers', () => {
     const { rows, out } = await solidsWith([await twoLots()]);
     const b10 = own(rows, 'b10');
     expect(b10.map((r) => r.method)).toEqual(['modelled', 'modelled']);
-    expect(b10.every((r) => r.triangles > 0 && r.detail_triangles! > 0)).toBe(true);
+    expect(b10.every((r) => r.triangles > 0)).toBe(true);
     expect(out).toContain('solids.pieces.modelled 2');
   });
 
@@ -737,7 +728,6 @@ describe('hand-made towers', () => {
     expect(b10).toEqual(own(before, 'b10'));
     expect(own(buildings, 'b10')[0]).toMatchObject({
       method: 'parts',
-      model_near: 'today',
       model_reason: 'open',
       model_past_m: null,
       model_overlaps: null
@@ -757,8 +747,7 @@ describe('hand-made towers', () => {
     expect(loose).toMatchObject({
       method: 'modelled',
       replaced: false,
-      triangles: 0,
-      detail_triangles: 0
+      triangles: 0
     });
     expect(loose.boxes).toEqual(own(before, 'b06').find((r) => r.parcel_id === null)!.boxes);
     expect(out).toContain('solids.pieces.model_no_lot 1');
@@ -772,7 +761,6 @@ describe('hand-made towers', () => {
     const [r] = own(rows, 'b13');
     const [was] = own(before, 'b13');
     expect(r).toMatchObject({ replaced: true, triangles: 0, method: 'prisms', fallback: null });
-    expect(r.detail_triangles).toBeNull();
     expect([r.boxes, r.centre_x, r.ground_m]).toEqual([was.boxes, was.centre_x, was.ground_m]);
     expect(own(buildings, 'b13')[0]).toMatchObject({ triangles: 0, piece_triangles: 0 });
     expect(out).toContain('solids.buildings.replaced 1');
@@ -789,7 +777,7 @@ describe('hand-made towers', () => {
     const { rows, buildings } = await solidsWith([file]);
     expect(own(rows, 'b13')).toEqual(own(before, 'b13'));
     expect(own(rows, 'b14')).toEqual(own(before, 'b14'));
-    expect(own(buildings, 'b14')[0]).toMatchObject({ model_near: 'today', model_reason: 'score' });
+    expect(own(buildings, 'b14')[0]).toMatchObject({ model_reason: 'score' });
   });
 
   it('counts no replaced or modelled piece as drawn from its roof fit', async () => {

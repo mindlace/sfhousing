@@ -1,6 +1,6 @@
 // What V43 counts of the building mesh tiles: every tile `build` packs, decoded again, held to the
 // artifact's rows. Nothing here comes from the packer (mesh-tiles.ts, mesh-weld.ts) but the type of
-// a row, and only the format's own numbers are read by both: which pieces, lots and shapes a tile
+// a row, and only the format's own numbers are read by both: which pieces and lots a tile
 // should hold is worked out from the artifact's own columns, so a fault in the packer cannot excuse
 // itself.
 import {
@@ -12,8 +12,7 @@ import {
   type MeshTile,
   type MeshTileLot,
   type MeshTilePart,
-  type MeshTilePiece,
-  type TowerKind
+  type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
 import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
@@ -23,16 +22,11 @@ import { drawableTriangles, partTriangles, pieceRoundTrip } from '../lib/mesh-we
 import type { ArtifactPieceRow } from './mesh-tiles';
 
 type Tile = Pick<MeshTile, 'z' | 'x' | 'y'>;
-type Shape = 'plain' | 'detailed';
 
-const NO_MESH: SolidMesh = {
-  x: new Int32Array(),
-  y: new Int32Array(),
-  zDm: new Uint16Array(),
-  normals: new Int8Array(),
-  gradient: new Uint8Array(),
-  indices: new Uint32Array()
-};
+/** Every zoom with tiles, the far ones last. */
+const ZOOMS = [15, 14, 13, 12];
+const FAR_ZOOMS = ZOOMS.filter((z) => z < MESH_TILE_MIN_Z);
+
 /** How far a decoded lot's centre may be from its boxes': the codec keeps two places. */
 const CENTRE_UNITS = 0.01;
 
@@ -46,25 +40,17 @@ function tileOf(p: ArtifactPieceRow, z: number): Tile {
   return { z, x: Math.floor(p.tileX / across), y: Math.floor(p.tileY / across) };
 }
 
-/** Whether the artifact's columns say the row has something to draw in the shape. */
-function isDue(p: ArtifactPieceRow, shape: Shape): boolean {
-  if (p.replaced || p.fallback === 'collapsed') return false;
-  return (shape === 'plain' ? p.triangles : (p.detailTriangles ?? 0)) > 0;
-}
+/** Whether the artifact's columns say the row has something to draw. */
+const isDue = (p: ArtifactPieceRow): boolean =>
+  !p.replaced && p.fallback !== 'collapsed' && p.triangles > 0;
 
-const shapeOf = (p: ArtifactPieceRow, shape: Shape): SolidMesh =>
-  (shape === 'plain' ? p.mesh : p.detailed) ?? NO_MESH;
-
-/** The shapes the row has to draw near. */
-const nearShapes = (p: ArtifactPieceRow): SolidMesh[] =>
-  (p.modelled ? (['plain', 'detailed'] as const) : (['plain'] as const))
-    .filter((shape) => isDue(p, shape))
-    .map((shape) => shapeOf(p, shape));
+/** Whether the part is a towers' one: they alone store normals. */
+const isTowers = (part: MeshTilePart): boolean => part.normals !== undefined;
 
 const drawsNothing = (m: SolidMesh): boolean => drawableTriangles(m).triangles.length === 0;
 
 /** Whether the row's boxes stand in its lot's row: something of it, or its tower, is drawn. */
-const isInLotRow = (p: ArtifactPieceRow): boolean => p.modelled || p.replaced || isDue(p, 'plain');
+const isInLotRow = (p: ArtifactPieceRow): boolean => p.modelled || p.replaced || isDue(p);
 
 /** The lots with a tower or a building one stands in for: all that a far tile may name. */
 export function towerLots(pieces: ArtifactPieceRow[]): Set<string> {
@@ -229,17 +215,11 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
     if (!isRowOf(lot, rows, tile)) rowDiffers(lot, 'row');
   }
 
-  const kinds: (TowerKind | undefined)[] =
-    z === MESH_TILE_MAX_Z ? [undefined, 'plain', 'detailed'] : [undefined];
-  for (const kind of kinds) {
-    const shape = kind ?? 'plain';
+  for (const ofTowers of [false, true]) {
     const due = new Map<string, { row: ArtifactPieceRow; source: SolidMesh }[]>();
     for (const row of inTile) {
-      // a tower is apart from the rest at z15 only
-      if ((z === MESH_TILE_MAX_Z && row.modelled) !== (kind !== undefined)) continue;
-      if (!isDue(row, shape)) continue;
-      const near = shapeOf(row, shape);
-      const source = far ? inUnits(near, gridStepsPerUnit(z)) : near;
+      if (row.modelled !== ofTowers || !isDue(row)) continue;
+      const source = far ? inUnits(row.mesh, gridStepsPerUnit(z)) : row.mesh;
       if (drawsNothing(source)) {
         if (!far) lacks(row);
         continue;
@@ -249,7 +229,7 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
       else due.set(keyOf(row), [{ row, source }]);
     }
     const seen = new Set<string>();
-    for (const part of tile.parts.filter((p) => p.kind === kind)) {
+    for (const part of tile.parts.filter((p) => isTowers(p) === ofTowers)) {
       const grouped = partTriangles(part);
       for (const lot of part.lots) {
         const rows = seen.has(lot.key) ? [] : (due.get(lot.key) ?? []);
@@ -271,8 +251,7 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
           });
           out.normalDiffers += r.normalDiffers;
           out.normalsDiffer += r.normalsDiffer;
-          const problem =
-            r.problem ?? (far && placeProblem(shapeOf(row, shape), source, part, piece, tile));
+          const problem = r.problem ?? (far && placeProblem(row.mesh, source, part, piece, tile));
           if (problem) mismatch(nameOf(row), problem);
         });
         for (const { row } of rows.slice(lot.pieces.length)) lacks(row);
@@ -294,7 +273,7 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
  */
 export function piecesWithoutTile(tiles: MeshTile[], pieces: ArtifactPieceRow[]): string[] {
   const made = new Set(tiles.map(addressOf));
-  const drawn = pieces.filter((p) => nearShapes(p).length > 0);
+  const drawn = pieces.filter(isDue);
   return [MESH_TILE_MAX_Z, MESH_TILE_MIN_Z].flatMap((z) =>
     drawn
       .filter((p) => !made.has(addressOf(tileOf(p, z))))
@@ -381,47 +360,27 @@ export function keptNoLotPieces(
 }
 
 /**
- * How often a tower is without one of its shapes, from the decoded z15 tiles that have towers and
- * every tower's rows: the lots of a tile that lack a row in a kind of tower part the other has, or
- * whose pieces there are not as many as the artifact's columns give the lot; and the towers with
- * one shape and none of the other on any lot. A lot the artifact gives only one shape (the grid
- * rounded the other away) is no fault while its tower has both.
+ * How often a tower is not whole in the towers' parts of a zoom, from the decoded tiles of all four
+ * zooms that have such parts and every tower's rows: the lots of a tile whose pieces there are not
+ * as many as the artifact's columns give the lot, a piece the zoom's grid leaves nothing of left
+ * out (`checkFarTiles` counts it as collapsed). Which piece is which is `checkTilePieces`' to say.
  */
-export function unpairedTowers(tiles: MeshTile[], towers: ArtifactPieceRow[]): number {
-  /** Pieces of each kind by tile and lot; null where the part has no row for the lot. */
-  const held = new Map<string, Record<Shape, number | null>>();
+export function towersNotWhole(tiles: MeshTile[], towers: ArtifactPieceRow[]): number {
+  /** The towers' pieces by tile and lot: those the tiles hold less those the rows are due. */
+  const surplus = new Map<string, number>();
+  const add = (tile: Tile, key: string, pieces: number): void => {
+    const at = `${addressOf(tile)} ${key}`;
+    surplus.set(at, (surplus.get(at) ?? 0) + pieces);
+  };
   for (const tile of tiles)
-    for (const { kind, lots } of tile.parts) {
-      if (!kind) continue;
-      for (const lot of lots) {
-        const at = `${addressOf(tile)} ${lot.key}`;
-        const own = held.get(at) ?? { plain: null, detailed: null };
-        own[kind] = (own[kind] ?? 0) + lot.pieces.length;
-        held.set(at, own);
-      }
+    for (const part of tile.parts.filter(isTowers))
+      for (const lot of part.lots) add(tile, lot.key, lot.pieces.length);
+  for (const p of towers.filter(isDue))
+    for (const z of ZOOMS) {
+      const isLeft = z >= MESH_TILE_MIN_Z || !drawsNothing(inUnits(p.mesh, gridStepsPerUnit(z)));
+      if (isLeft) add(tileOf(p, z), keyOf(p), -1);
     }
-  const due = new Map<string, Record<Shape, number>>();
-  const shapes = new Map<string, Record<Shape, number>>();
-  for (const p of towers)
-    for (const shape of ['plain', 'detailed'] as const) {
-      if (!isDue(p, shape)) continue;
-      const at = `${addressOf(tileOf(p, MESH_TILE_MAX_Z))} ${keyOf(p)}`;
-      for (const [counts, key] of [
-        [due, at],
-        [shapes, p.bid]
-      ] as const) {
-        const own = counts.get(key) ?? { plain: 0, detailed: 0 };
-        own[shape]++;
-        counts.set(key, own);
-      }
-    }
-  let unpaired = 0;
-  for (const at of new Set([...held.keys(), ...due.keys()])) {
-    const [have, want] = [held.get(at), due.get(at)];
-    if (have?.plain !== (want?.plain ?? 0) || have?.detailed !== (want?.detailed ?? 0)) unpaired++;
-  }
-  for (const { plain, detailed } of shapes.values()) if (!plain !== !detailed) unpaired++;
-  return unpaired;
+  return [...surplus.values()].filter((pieces) => pieces !== 0).length;
 }
 
 /** What `checkFarTiles` found; V43 fails on any. */
@@ -450,14 +409,15 @@ export function checkFarTiles(
 ): FarTilesCheck {
   const out: FarTilesCheck = { missing: 0, extra: 0, collapsed: 0, unnamed: 0 };
   const lots = towerLots(pieces);
-  /** The pieces each lot of each tile has. */
+  /** The pieces each lot of each tile has, in its ordinary and its towers' parts together. */
   const held = new Map<string, number>();
   for (const tile of tiles)
     for (const lot of tile.parts.flatMap((p) => p.lots)) {
-      held.set(`${addressOf(tile)} ${lot.key}`, lot.pieces.length);
+      const at = `${addressOf(tile)} ${lot.key}`;
+      held.set(at, (held.get(at) ?? 0) + lot.pieces.length);
       if (!lots.has(lot.key)) out.extra++;
     }
-  for (const z of [13, 12]) {
+  for (const z of FAR_ZOOMS) {
     const due = new Map<string, { rows: number; shapes: number }>();
     /** Each tower's height near and on this grid, over all its lots. */
     const heights = new Map<string, { near: number; far: number }>();
@@ -466,7 +426,7 @@ export function checkFarTiles(
       const at = `${addressOf(tileOf(p, z))} ${p.parcelId}`;
       const own = due.get(at) ?? { rows: 0, shapes: 0 };
       own.rows++;
-      if (isDue(p, 'plain')) {
+      if (isDue(p)) {
         const rounded = p.modelled ? inUnits(p.mesh, gridStepsPerUnit(z)) : null;
         if (rounded && drawsNothing(rounded)) out.collapsed++;
         else own.shapes++;
@@ -492,37 +452,33 @@ export function checkFarTiles(
 
 /**
  * Adds a piece's dropped triangles to the counts: its zero-area triangles to
- * `mesh_tiles.triangles_degenerate`, both shapes of a tower's, and the piece to
+ * `mesh_tiles.triangles_degenerate`, and the piece to
  * `mesh_tiles.pieces.emptied` when the artifact gives it a mesh that has no triangle left to draw
  * (V43 fails on any: it would vanish from the map). A collapsed or replaced piece counts in
  * neither, nor does a tower's where its model has no part.
  */
 export function countDropped(counts: Record<string, number>, p: ArtifactPieceRow): void {
-  const meshes = nearShapes(p);
-  for (const m of meshes)
-    counts['mesh_tiles.triangles_degenerate'] += drawableTriangles(m).flat.length;
-  if (meshes.some(drawsNothing)) counts['mesh_tiles.pieces.emptied']++;
+  if (!isDue(p)) return;
+  counts['mesh_tiles.triangles_degenerate'] += drawableTriangles(p.mesh).flat.length;
+  if (drawsNothing(p.mesh)) counts['mesh_tiles.pieces.emptied']++;
 }
 
 /**
- * How far what is drawn of the piece (its ground floors left out; of a tower, both shapes) reaches
+ * How far what is drawn of the piece (its ground floors left out) reaches
  * past the 0..extent box of the z15 tile holding its centre, in grid steps; 0 inside. The box of a
  * tile at a lower zoom holds its z15 tiles', so this bounds the piece's reach there too.
  */
 export function pieceOverhang(p: ArtifactPieceRow): number {
+  if (!isDue(p)) return 0;
   const [west, north] = [p.tileX * GRID_EXTENT, p.tileY * GRID_EXTENT];
-  let reach = 0;
-  for (const mesh of nearShapes(p)) {
-    const b = drawnBounds(mesh);
-    reach = Math.max(
-      reach,
-      west - b[0],
-      north - b[1],
-      b[2] - west - GRID_EXTENT,
-      b[3] - north - GRID_EXTENT
-    );
-  }
-  return reach;
+  const b = drawnBounds(p.mesh);
+  return Math.max(
+    0,
+    west - b[0],
+    north - b[1],
+    b[2] - west - GRID_EXTENT,
+    b[3] - north - GRID_EXTENT
+  );
 }
 
 /**
@@ -542,11 +498,10 @@ export function countPieceFlaws(
 }
 
 /**
- * Adds a tower's piece to `solids.modelled.open` when either shape's mesh is open (V43 fails on
+ * Adds a tower's piece to `solids.modelled.open` when its mesh is open (V43 fails on
  * any). Judged as the artifact has it: rounding to a far grid flattens triangles, and dropping
  * those unpairs edges with no surface lost.
  */
 export function countModelledFlaws(counts: Record<string, number>, p: ArtifactPieceRow): void {
-  if (p.modelled && nearShapes(p).some((m) => solidEdgeUse(m).open > 0))
-    counts['solids.modelled.open']++;
+  if (p.modelled && isDue(p) && solidEdgeUse(p.mesh).open > 0) counts['solids.modelled.open']++;
 }

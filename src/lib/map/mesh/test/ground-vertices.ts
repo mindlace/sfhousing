@@ -5,8 +5,7 @@ import {
   encodeMeshTile,
   meshTileExtent,
   type MeshTileLot,
-  type MeshTilePart,
-  type TowerKind
+  type MeshTilePart
 } from '$lib/data/mesh-tile';
 import { meshFeatures } from '../build';
 import { readGroundBits } from '../ground-bits';
@@ -73,8 +72,8 @@ export function featureIn(
   };
 }
 
-/** A feature, or with a kind one of a tower's two shapes, its walls round when `curved`. */
-export type TowerFeature = MeshFeature & { kind?: TowerKind; curved?: boolean };
+/** A feature, or with `tower` a hand-made tower's, its walls round when `curved`. */
+export type TowerFeature = MeshFeature & { tower?: boolean; curved?: boolean };
 
 /**
  * A part's stored normals: each face's own, as its winding gives it. The walls of the lots at
@@ -123,17 +122,17 @@ export function storedNormals(
 
 /**
  * The features as an encoded mesh tile, one piece a lot; a lot's ground is its first feature's.
- * Those of each kind are parts of their own, a lot's row the same in each, as the pipeline packs
- * them.
+ * The towers' are in parts of their own, with their normals, a lot's row the same in both, as the
+ * pipeline packs them.
  */
 export function meshTileOf(t: TileRef, features: TowerFeature[]): Uint8Array<ArrayBuffer> {
-  const whole = meshFeatures(features.filter((f) => f.kind !== 'detailed'));
+  const whole = meshFeatures(features);
   const rows = new Map(whole.flatMap((part) => part.lots.map((lot) => [lot.key, lot])));
   const unitMetres = tileUnitMetres(t.z, t.y, meshTileExtent(t.z));
-  const parts = ([undefined, 'plain', 'detailed'] as const).flatMap((kind) =>
-    partsOfKind(
-      features.filter((f) => f.kind === kind),
-      kind,
+  const parts = [false, true].flatMap((ofTowers) =>
+    partsOf(
+      features.filter((f) => (f.tower ?? false) === ofTowers),
+      ofTowers,
       unitMetres
     ).map((part) => ({
       ...part,
@@ -143,11 +142,7 @@ export function meshTileOf(t: TileRef, features: TowerFeature[]): Uint8Array<Arr
   return encodeMeshTile({ ...t, extent: meshTileExtent(t.z), parts }).slice();
 }
 
-function partsOfKind(
-  features: TowerFeature[],
-  kind: TowerKind | undefined,
-  unitMetres: number
-): MeshTilePart[] {
+function partsOf(features: TowerFeature[], ofTowers: boolean, unitMetres: number): MeshTilePart[] {
   return meshFeatures(features).map((part) => {
     const vertices = groundVertices(part);
     let firstVertex = 0;
@@ -164,7 +159,7 @@ function partsOfKind(
       vertices: new Uint8Array(part.vertices),
       indices: part.indices,
       lots,
-      ...(kind && { kind, normals: storedNormals(part, unitMetres, curved) })
+      ...(ofTowers && { normals: storedNormals(part, unitMetres, curved) })
     };
   });
 }

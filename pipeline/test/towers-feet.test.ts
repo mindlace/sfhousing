@@ -102,9 +102,7 @@ const row = (mesh: SolidMesh): ArtifactPieceRow => ({
   triangles: mesh.indices.length / 3,
   prismTriangles: 0,
   prismTrianglesNoGround: 0,
-  detailTriangles: mesh.indices.length / 3,
-  mesh,
-  detailed: mesh
+  mesh
 });
 
 /** The piece's tile at each zoom, packed and read back. */

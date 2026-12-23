@@ -411,14 +411,16 @@ describe('worker core: the far tiles', () => {
       expect(keysOf(mesh).filter((k) => k === LOT)).toHaveLength(1);
       expect([...keysOf(mesh)].sort()).toEqual([...keysOf(before)].sort());
       expect(partOf(mesh, LOT)).toMatchObject({ extent: 16384 });
-      expect(partOf(mesh, LOT)).not.toHaveProperty('kind');
+      expect(partOf(mesh, LOT).normals).toBeDefined();
       const others = mesh.parts.filter((p) => p !== partOf(mesh, LOT));
       expect(others.map((p) => p.extent)).toEqual(others.map(() => undefined));
       expect(mesh.extent).toBe(before.extent);
       expect(mesh.triangles).toBe(mesh.parts.reduce((n, p) => n + p.indices.length / 3, 0));
       // the lots that stay are meshed as they were, in order
       expect(keysOf({ ...mesh, parts: others })).toEqual(keysOf(before).filter((k) => k !== LOT));
-      expect(transfer).toEqual(mesh.parts.flatMap((p) => [p.vertices, p.indices.buffer]));
+      expect(transfer).toEqual(
+        mesh.parts.flatMap((p) => [p.vertices, p.indices.buffer, ...(p.normals ? [p.normals] : [])])
+      );
     }
   );
 
@@ -545,19 +547,22 @@ describe('worker core: the far tiles', () => {
     expect(posts).toEqual([]);
   });
 
-  it('z15 keeps the kinds and sends the normals', async () => {
+  it.each([REF_13, REF_14, REF])('z$z sends a tower’s normals', async (ref) => {
+    buildingsGet = async () => undefined;
     const handle = await ready();
-    await handle({ type: 'tile', ...REF });
+    await handle({ type: 'tile', ...ref });
     const [m, transfer] = posts[0];
-    expect(m).toMatchObject({ type: 'tile', source: 'mesh' });
+    expect(m).toMatchObject({ type: 'tile', source: ref.z < 14 ? 'mvt' : 'mesh' });
     const { parts } = meshOf();
-    expect(parts.map((p) => p.kind)).toEqual([undefined, 'plain', 'detailed']);
-    expect(parts[0]).not.toHaveProperty('normals');
-    for (const p of parts.slice(1)) {
+    const towers = parts.filter((p) => p.normals);
+    expect(towers).toHaveLength(1);
+    // a far tile holds the tower’s lots alone, and all of this one’s are its
+    expect(parts).toHaveLength(ref.z < 14 ? 1 : 2);
+    for (const p of towers) {
       expect(p.normals!.byteLength).toBe((p.vertices.byteLength / STRIDE) * 4);
       expect(transfer).toContain(p.normals);
     }
-    expect(transfer).toHaveLength(3 * 2 + 2);
+    expect(transfer).toHaveLength(parts.length * 2 + 1);
     expect(new Set(transfer).size).toBe(transfer.length);
   });
 

@@ -108,23 +108,19 @@ export interface ArtifactPiece {
   stage1Triangles: number;
   /** A drawn model stands in for its building: the mesh is empty, and that is no fault. */
   replaced: boolean;
-  /** What is drawn; of a modelled piece, the plain shape. */
+  /** What is drawn, at every zoom. */
   mesh: SolidMesh;
-  /** A modelled piece's detailed shape, for near; null for every other piece. */
-  detailed: SolidMesh | null;
 }
 
 /** What became of a building's shape file. */
 export interface BuildingModel {
-  /** What is drawn near; `today` when the file is not drawn at all. */
-  near: 'today' | 'plain' | 'detailed';
-  /** Why the file, or its detailed shape alone, is not drawn. */
+  /** Why the file is not drawn; null when it is. */
   reason: ModelFallback | null;
   /** The furthest it passes the footprint, metres; null when it is not drawn, as `overlaps` is. */
   pastM: number | null;
   /** The neighbours it stands in. */
   overlaps: { bid: string; areaM2: number }[] | null;
-  /** The whole plain shape on the grid, not cut by lot; null when it is not drawn. */
+  /** The whole shape on the grid, not cut by lot; null when it is not drawn. */
   mesh: SolidMesh | null;
 }
 
@@ -586,8 +582,7 @@ function collapsedPiece(
     prismTrianglesNoGround: 0,
     stage1Triangles: 0,
     replaced: false,
-    mesh: EMPTY_MESH(),
-    detailed: null
+    mesh: EMPTY_MESH()
   };
 }
 
@@ -961,8 +956,7 @@ export function assemblePiecesCounting(
       prismTrianglesNoGround: solidTriangles(prisms) - groundFloorTriangles(prisms),
       stage1Triangles,
       replaced: false,
-      mesh,
-      detailed: null
+      mesh
     });
   }
   pieces.sort(
@@ -1003,7 +997,7 @@ export function assemblePieces(
  * `pieceSolid` (its prisms when the mesher throws `MeshWeldError`), and its pieces summed. A
  * building with a `fitted` piece is `fitted`, its audit mesh its snapped fit from `fits`;
  * `fitReason` is the roofs step's reason for refusing its fit, from `fitReasons`. A modelled
- * building's audit mesh is its whole plain shape, from `models`; a replaced one's is empty.
+ * building's audit mesh is its whole shape, from `models`; a replaced one's is empty.
  */
 export function assembleBuildings(
   rows: RenderPieceRow[],

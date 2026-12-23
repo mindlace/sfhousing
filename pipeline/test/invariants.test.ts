@@ -1326,7 +1326,7 @@ describe('V43 solids and mesh tiles', () => {
     'solids.modelled.open': 0,
     'solids.modelled.over_limit': 0,
     'mesh_tiles.towers': 0,
-    'mesh_tiles.towers.unpaired': 0,
+    'mesh_tiles.towers.not_whole': 0,
     'mesh_tiles.far.lots': 0,
     'mesh_tiles.far.tiles': 0,
     'mesh_tiles.far.missing': 0,
@@ -1465,7 +1465,7 @@ describe('V43 solids and mesh tiles', () => {
   const ZERO_COUNTS: [count: string, says: string][] = [
     ['solids.modelled.open', 'open tower pieces 1'],
     ['solids.modelled.over_limit', 'towers over the triangle limit 1'],
-    ['mesh_tiles.towers.unpaired', 'towers or lots of theirs without a shape near 1'],
+    ['mesh_tiles.towers.not_whole', 'lots of towers not whole in a tile 1'],
     ['mesh_tiles.far.missing', 'pieces of tower lots missing from the far tiles 1'],
     ['mesh_tiles.far.extra', 'far lots with no tower 1'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],

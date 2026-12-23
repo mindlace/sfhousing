@@ -75,7 +75,7 @@ describe('measureMeshTiles', () => {
   });
 });
 
-/** A tile of one lot and one triangle, a tower's with normals at z15. */
+/** A tile of one lot and one triangle, a tower's with normals. */
 function smallTile(z: number): MeshTile {
   const lot = {
     key: 'a',
@@ -97,7 +97,7 @@ function smallTile(z: number): MeshTile {
         vertices: new Uint8Array(3 * MESH_VERTEX_BYTES),
         indices: new Uint16Array([0, 1, 2]),
         lots: [lot],
-        ...(z === 15 ? { kind: 'plain', normals: new Int8Array(12) } : {})
+        normals: new Int8Array(12)
       }
     ]
   };
@@ -119,8 +119,7 @@ describe('an archive with towers', () => {
       const measures = await measureMeshTiles(file);
       expect(measures.map((m) => [m.z, m.triangles])).toEqual([12, 13, 14, 15].map((z) => [z, 1]));
       const normals = measures.map((m) => m.sectionBytesPerTriangle.normals);
-      expect(normals.slice(0, 3)).toEqual([0, 0, 0]);
-      expect(normals[3]).toBeGreaterThan(0);
+      expect(Math.min(...normals)).toBeGreaterThan(0);
       expect(formatMeshTileMeasure(measures)).toMatch(/^z12 .*\nz13 .*\nz14 .*\nz15 .* normals=/);
     } finally {
       rmSync(dir, { recursive: true, force: true });

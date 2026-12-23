@@ -1,7 +1,7 @@
 import proj4 from 'proj4';
 import { describe, expect, it } from 'vitest';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../pipeline/lib/towers/shape';
-import { renderTowersHtml, shapesNamed, towerHeightM, towerViews } from './tower-views';
+import { renderTowersHtml, shapesNamed, towerHeightM, towerViews, zoomsNamed } from './tower-views';
 
 const EPSG_7131 =
   '+proj=tmerc +lat_0=37.75 +lon_0=-122.45 +k=1.000007 +x_0=48000 +y_0=24000 +ellps=GRS80 +units=m +no_defs';
@@ -33,13 +33,24 @@ function downFromMiddle(v: TowerView, heightM: number): number {
 describe('towerViews', () => {
   const views = towerViews(eleven);
 
-  it('gives each tower 16 views: four zooms, level and tilted, light and dark', () => {
-    expect(views).toHaveLength(176);
+  it('gives each tower 20 views: five zooms, level and tilted, light and dark', () => {
+    expect(views).toHaveLength(220);
     const own = towerViews([SUTRO]).map((v) => `${v.zoom} ${v.pitch} ${v.theme}`);
     const expected = ['light', 'dark'].flatMap((theme) =>
-      [0, 60].flatMap((pitch) => [13, 15, 16.6, 18].map((zoom) => `${zoom} ${pitch} ${theme}`))
+      [0, 60].flatMap((pitch) =>
+        [13, 14.5, 15.5, 16.6, 18].map((zoom) => `${zoom} ${pitch} ${theme}`)
+      )
     );
     expect(own).toEqual(expected);
+  });
+
+  it('takes other zooms, in the page as in the views', () => {
+    const own = towerViews([SUTRO], [12.5, 14]);
+    expect([...new Set(own.map((v) => v.zoom))]).toEqual([12.5, 14]);
+    expect(own).toHaveLength(8);
+    const html = renderTowersHtml('v1', [SUTRO], [12.5, 14]);
+    expect(html.match(/<img /g)).toHaveLength(8);
+    expect(html).toContain('zoom 12.5, tilted, dark');
   });
 
   it('gives every view its own id', () => {
@@ -48,7 +59,7 @@ describe('towerViews', () => {
 
   it('looks at the origin of the frame the tower is drawn in', () => {
     for (const [i, file] of eleven.entries())
-      for (const { center } of views.slice(16 * i, 16 * (i + 1))) {
+      for (const { center } of views.slice(20 * i, 20 * (i + 1))) {
         const [x, y] = proj4('EPSG:4326', EPSG_7131, center);
         expect(Math.hypot(x - file.frame.origin[0], y - file.frame.origin[1])).toBeLessThan(0.01);
       }
@@ -57,7 +68,7 @@ describe('towerViews', () => {
   it('has the top of every tower in the frame, before the camera', () => {
     for (const [i, file] of eleven.entries()) {
       const heightM = towerHeightM(file);
-      for (const v of views.slice(16 * i, 16 * (i + 1)))
+      for (const v of views.slice(20 * i, 20 * (i + 1)))
         expect(Math.abs(downFromMiddle(v, heightM)), v.id).toBeLessThanOrEqual(341);
     }
   });
@@ -92,6 +103,12 @@ describe('shapesNamed', () => {
   });
 });
 
+it('reads --zooms, and refuses what is not a zoom', () => {
+  expect(zoomsNamed()).toEqual([13, 14.5, 15.5, 16.6, 18]);
+  expect(zoomsNamed('12.5,13,12.5')).toEqual([12.5, 13]);
+  for (const bad of ['', '13,', 'near', '30']) expect(() => zoomsNamed(bad)).toThrow('--zooms');
+});
+
 it('the page has a row a tower, a picture a view', () => {
   const named: ShapeFile[] = [
     { ...SUTRO, name: { text: 'A & B', source: 'https://example.org' } },
@@ -99,7 +116,7 @@ it('the page has a row a tower, a picture a view', () => {
   ];
   const html = renderTowersHtml('v1', named);
   expect(html.match(/<tr class="tower">/g)).toHaveLength(2);
-  expect(html.match(/<img /g)).toHaveLength(32);
+  expect(html.match(/<img /g)).toHaveLength(40);
   for (const { id } of towerViews(named)) expect(html).toContain(`src="${id}.png"`);
   expect(html).toContain('A &amp; B');
   expect(html).toContain(SALESFORCE.lots.join(', '));

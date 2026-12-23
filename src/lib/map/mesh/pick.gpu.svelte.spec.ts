@@ -72,28 +72,17 @@ describe('MeshLotsLayer.pick', () => {
     expect(hit?.kind === 'lot' && hit.heightM).toBeGreaterThan(50);
   });
 
-  it('picks the version of a tower the last frame drew, camera moved or not', async () => {
-    const plain = offset(-20, 0, AT);
-    const detailed = offset(20, 0, AT);
-    const buildings: Building[] = [
-      { key: 'tower', ring: square(-20, 0, 20, AT), kind: 'plain' },
-      { key: 'tower', ring: square(20, 0, 20, AT), kind: 'detailed' }
-    ];
+  it.each([13.5, 14.5, 16, 17])('picks a tower at zoom %d', async (zoom) => {
+    const at = offset(50, 0, AT);
     const m = await mount({
-      camera: { ...TOP, zoom: 16 },
-      layerOptions: { meshArchiveUrl: 'mesh', createWorker: coreWorker(buildings) }
+      camera: { ...TOP, zoom },
+      layerOptions: {
+        meshArchiveUrl: 'mesh',
+        createWorker: coreWorker([{ key: 'tower', ring: square(50, 0, 40, AT), tower: true }])
+      }
     });
-    const picks = () => [plain, detailed].map((at) => lotOf(m.layer!.pick(...m.screen(at), null)));
-    expect(picks()).toEqual(['tower', null]);
-    // no frame drawn since: what is on the canvas is still the plain one
-    m.map.jumpTo({ zoom: 17 });
-    expect(picks()).toEqual(['tower', null]);
-    await m.frame();
-    expect(picks()).toEqual([null, 'tower']);
-    m.map.jumpTo({ zoom: 16 });
-    expect(picks()).toEqual([null, 'tower']);
-    await m.frame();
-    expect(picks()).toEqual(['tower', null]);
+    expect(lotOf(m.layer!.pick(...m.screen(at), null))).toBe('tower');
+    expect(m.layer!.pick(...m.screen(AT), null)).toBeNull();
   });
 
   it('a cleared lot does not pick; nor does a hidden one', async () => {

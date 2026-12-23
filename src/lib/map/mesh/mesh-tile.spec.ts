@@ -137,16 +137,11 @@ describe('tileMeshFromMeshTile', () => {
     expect(d.parts[0].vertices.byteLength).toBe(sample.parts[0].vertices.byteLength);
   });
 
-  it("keeps a tower's kinds and gives its normals buffers of their own", () => {
+  it("gives a tower's normals buffers of their own", () => {
     const normals = Int8Array.from([127, 0, 0, 0, 0, -127, 0, 0, 0, 0, 127, 0]);
     const tower = { ...sample.parts[1], normals };
-    const parts = [
-      sample.parts[0],
-      { ...tower, kind: 'plain' as const },
-      { ...tower, kind: 'detailed' as const }
-    ];
+    const parts = [sample.parts[0], tower, tower];
     const d = tileMeshFromMeshTile(encodeMeshTile({ ...sample, parts }), sample);
-    expect(d.parts.map((p) => p.kind)).toEqual([undefined, 'plain', 'detailed']);
     expect(Object.keys(d.parts[0]).sort()).toEqual(['indices', 'lots', 'vertices']);
     for (const p of d.parts.slice(1)) {
       expect(p.normals).toBeInstanceOf(ArrayBuffer);

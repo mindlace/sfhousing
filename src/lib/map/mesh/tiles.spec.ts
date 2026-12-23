@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  apparentTilePx,
   beyondFog,
   cacheCapBytes,
-  DETAILED_IN_PX,
-  DETAILED_OUT_PX,
-  drawsDetailed,
   MAX_IN_FLIGHT,
   boxMeetsView,
   meshNeighbours,
@@ -498,24 +494,5 @@ describe('mesh tile neighbours', () => {
     expect(boxMeetsView(m, 0, 890)).toBe(false);
     expect(boxMeetsView(m, 0, 890, GROUND_MIN_M)).toBe(true);
     expect(GROUND_MIN_M).toBe(-21);
-  });
-});
-
-describe('which version of a tower a tile draws', () => {
-  it('a level z15 tile at the centre is 1448 px wide at zoom 16.5', () => {
-    expect(apparentTilePx(15, 16.5, 1, 1)).toBeCloseTo(DETAILED_IN_PX, 6);
-    expect([DETAILED_IN_PX, DETAILED_OUT_PX].map(Math.round)).toEqual([1448, 1218]);
-  });
-
-  it('a tile twice as far looks half as wide, and one behind the camera is near', () => {
-    expect(apparentTilePx(15, 17, 1, 2)).toBe(apparentTilePx(15, 16, 1, 1));
-    expect(apparentTilePx(15, 10, 1, -1)).toBe(Infinity);
-    expect(apparentTilePx(15, 10, 1, 0)).toBe(Infinity);
-  });
-
-  it('holds its version inside the gap', () => {
-    const between = 1300;
-    expect([drawsDetailed(between, false), drawsDetailed(between, true)]).toEqual([false, true]);
-    expect([drawsDetailed(1449, false), drawsDetailed(1217, true)]).toEqual([true, false]);
   });
 });

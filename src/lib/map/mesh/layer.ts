@@ -8,7 +8,7 @@ import type {
   Map as MapLibreMap
 } from 'maplibre-gl';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
-import { MESH_TILE_MIN_Z, type TowerKind } from '$lib/data/mesh-tile';
+import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
@@ -22,7 +22,7 @@ import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
 import type { Theme } from '../types';
 import { ClearedLots } from './cleared-lots';
-import { readGroundBits, tileToLngLat } from './ground-bits';
+import { tileToLngLat } from './ground-bits';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
   fadeForZoom,
@@ -59,12 +59,10 @@ import {
   MIN_TILE_Z,
   TALLEST_M,
   TileCache,
-  apparentTilePx,
   beyondFog,
   meshNeighbours,
   meshOverhangUnits,
   cacheCapBytes,
-  drawsDetailed,
   planFrame,
   tileZoomOnGround,
   tileZoomToHorizon,
@@ -165,10 +163,7 @@ export interface MeshStats {
   pending: number;
   loads: number;
   gpuBytes: number;
-  /**
-   * The triangles the drawn tiles hold, a tower's in both its versions though one is drawn, plus
-   * every model instance's (instances × the model's triangles).
-   */
+  /** The drawn tiles' triangles plus every model instance's (instances × the model's triangles). */
   triangles: number;
   /** Sim cells on the GPU. */
   simCells: number;
@@ -178,8 +173,6 @@ export interface MeshStats {
   simTriangles: number;
   /** Project rows held. */
   rows: number;
-  /** Drawn tiles whose towers are drawn detailed; one with no tower is not counted. */
-  detailedTiles: number;
   /** Loaded tiles that came from the mesh archive (a tile it does not hold is not counted). */
   meshTiles: number;
   /** Mesh tiles that failed and were drawn from the buildings archive, since the layer started. */
@@ -248,8 +241,6 @@ interface GpuPart {
   indexType: number;
   /** The units across the tile that its coordinates count in. */
   extent: number;
-  /** Which of its towers' two versions it holds; none: always drawn. */
-  kind: TowerKind | undefined;
   /** It has stored normals, which light it: drawn by the smooth program. */
   smooth: boolean;
   lots: TileLot[];
@@ -278,45 +269,11 @@ function drawPortion(gl: WebGL2RenderingContext, mesh: Sheeted, portion: Portion
   gl.drawElements(gl.TRIANGLES, to - from, mesh.indexType, from * indexBytes);
 }
 
-/** A tower's lot: its centre in MapLibre's units of the tile, and the ground it stands on. */
-interface TowerPlace {
-  x: number;
-  y: number;
-  groundM: number;
-}
-
-/**
- * The lots a tile's towers stand on, each once. A lot with a row and no vertex is left out: its
- * centre may lie outside the tile. The ground is what the lot's vertices above their foot carry.
- */
-function towerPlaces(mesh: TileMeshData): TowerPlace[] {
-  const places = new Map<string, TowerPlace>();
-  for (const part of mesh.parts) {
-    if (!part.kind) continue;
-    const scale = MAPLIBRE_EXTENT / (part.extent ?? mesh.extent);
-    const dv = new DataView(part.vertices);
-    let last = -1;
-    for (let at = 0; at < dv.byteLength; at += STRIDE) {
-      const index = dv.getUint16(at + 6, true);
-      // z 0 is a foot, sunk under the ground
-      if (index === last || dv.getUint16(at + 4, true) === 0) continue;
-      last = index;
-      const lot = part.lots[index];
-      if (places.has(lot.key)) continue;
-      const groundM = readGroundBits(dv, at).standM;
-      places.set(lot.key, { x: lot.cx * scale, y: lot.cy * scale, groundM });
-    }
-  }
-  return [...places.values()];
-}
-
 interface GpuTile extends TileRef {
   key: string;
   /** Drawn from the mesh archive, not meshed from the buildings archive. */
   fromMesh: boolean;
   parts: GpuPart[];
-  /** Its towers' lots, which its version goes by; empty with none. */
-  towers: readonly TowerPlace[];
   triangles: number;
   bytes: number;
 }
@@ -538,8 +495,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #arrived: { mesh: TileMeshData; fromMesh: boolean }[] = [];
   readonly #models = new Map<ModelId, GpuModel>();
   #drawn: string[] = [];
-  /** The tiles that draw their towers detailed, by key: each keeps its choice until it is freed. */
-  readonly #detailed = new Set<string>();
   #loads = 0;
   #meshFallbacks = 0;
   #meshDecodes = 0;
@@ -760,46 +715,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#drawn = plan.draw;
     const keep = new Set([...plan.draw, ...want.map(tileKey)]);
     for (const t of this.#tiles.evict(keep)) this.#freeTile(gl, t);
-    this.#chooseVersions(map, input);
     this.#notePending();
-  }
-
-  /**
-   * Which version of its towers each drawn tile draws, by how large its nearest tower makes it
-   * look. Once a frame: the draw, the pads and a pick after it all read the same choice.
-   *
-   * Each tower is measured on its own ground with the map's own zoom, so the size goes by the camera
-   * alone: as a drag over a hill lets go, the zoom and the centre's height change and the camera
-   * does not. The steady zoom, which holds then, would change the size.
-   */
-  #chooseVersions(map: MapLibreMap, input: CustomRenderMethodInput): void {
-    const centreW = this.#centreW(input);
-    const zoom = map.getZoom();
-    const lift = this.#ground.state === 'ready' ? 1 : 0;
-    for (const key of this.#drawn) {
-      const t = this.#peekTile(key);
-      if (!t || t.towers.length === 0) continue;
-      const m = this.#matrix(input, t);
-      let nearestW = Infinity;
-      for (const { x, y, groundM } of t.towers) {
-        const w = m[3] * x + m[7] * y + m[11] * groundM * lift + m[15];
-        if (w < nearestW) nearestW = w;
-      }
-      const px = apparentTilePx(t.z, zoom, centreW, nearestW);
-      if (drawsDetailed(px, this.#detailed.has(key))) this.#detailed.add(key);
-      else this.#detailed.delete(key);
-    }
-  }
-
-  /** This frame draws the part: it has no kind, or the version chosen for its tile. */
-  #shows(t: GpuTile, p: GpuPart): boolean {
-    return p.kind === undefined || (p.kind === 'detailed') === this.#detailed.has(t.key);
   }
 
   /** Some of the lots the tile draws are cleared this frame. */
   #tileHasPads(t: GpuTile | undefined): boolean {
     if (!t) return false;
-    for (const p of t.parts) if (this.#shows(t, p) && this.#hasPads(p)) return true;
+    for (const p of t.parts) if (this.#hasPads(p)) return true;
     return false;
   }
 
@@ -896,7 +818,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#drawParts(gl, input, programs.tileSmooth, drawn, (p) => p.smooth, pick, portion);
   }
 
-  /** Those of the tiles' shown parts that `takes` names, by one program. */
+  /** Those of the tiles' parts that `takes` names, by one program. */
   #drawParts(
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
@@ -914,7 +836,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       if (!t) continue;
       let placed = false;
       for (const p of t.parts) {
-        if (!takes(p) || !this.#shows(t, p)) continue;
+        if (!takes(p)) continue;
         const pads = portion !== 'all' && this.#hasPads(p);
         if (sheets && !pads) continue;
         if (!placed) {
@@ -1052,7 +974,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
       simCellsDrawn: this.#simDrawn,
       simTriangles: this.#simTrianglesDrawn,
       rows: this.#opts.runtime.rows.size,
-      detailedTiles: this.#drawn.filter((key) => this.#detailed.has(key)).length,
       meshTiles,
       meshFallbacks: this.#meshFallbacks,
       meshDecodes: this.#meshDecodes,
@@ -1692,7 +1613,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
       x: mesh.x,
       y: mesh.y,
       parts,
-      towers: towerPlaces(mesh),
       triangles,
       bytes: Math.max(bytes, EMPTY_TILE_BYTES)
     };
@@ -1769,7 +1689,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
         indexCount: part.indices.length,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
         extent,
-        kind: part.kind,
         smooth: part.normals !== undefined,
         lots: part.lots,
         cleared: new ClearedLots(globals.subarray(0, part.lots.length))
@@ -1784,7 +1703,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   #freeTile(gl: WebGL2RenderingContext, t: GpuTile): void {
     if (this.#byKey.get(t.key) === t) this.#byKey.delete(t.key);
-    this.#detailed.delete(t.key);
     for (const p of t.parts) {
       gl.deleteVertexArray(p.vao);
       for (const b of p.buffers) gl.deleteBuffer(b);

@@ -45,8 +45,7 @@ export interface TowerRow {
 
 interface BuildingRow {
   bid: string;
-  /** `today`, or that the model is drawn. */
-  model_near: string;
+  /** Why the model is not drawn. */
   model_reason: string | null;
   model_past_m: number | null;
   model_overlaps: { bid: string; area_m2: number }[] | null;
@@ -69,8 +68,9 @@ export async function towerReport(i: {
   let built: Map<string, BuildingRow>;
   try {
     const rows = await db.all<BuildingRow>(`
-      SELECT bid, model_near, model_reason, model_past_m, model_overlaps
-      FROM read_parquet('${i.buildings.replaceAll("'", "''")}') WHERE model_near IS NOT NULL`);
+      SELECT bid, model_reason, model_past_m, model_overlaps
+      FROM read_parquet('${i.buildings.replaceAll("'", "''")}')
+      WHERE method = 'modelled' OR model_reason IS NOT NULL`);
     built = new Map(rows.map((r) => [r.bid, r]));
   } finally {
     db.close();
@@ -84,7 +84,7 @@ export async function towerReport(i: {
       name: file.name?.text ?? null,
       today,
       model,
-      drawn: own ? (own.model_near === 'today' ? 'today' : 'model') : null,
+      drawn: own ? (own.model_reason === null ? 'model' : 'today') : null,
       why: own ? whyDrawn(file, own) : 'the solids were made without this file',
       pastFootprintM: own?.model_past_m ?? null,
       overlaps: (own?.model_overlaps ?? []).map(({ bid: neighbour, area_m2: areaM2 }) => ({

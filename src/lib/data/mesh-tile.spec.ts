@@ -16,8 +16,7 @@ import {
   meshTileSections,
   type MeshTile,
   type MeshTileLot,
-  type MeshTilePart,
-  type TowerKind
+  type MeshTilePart
 } from './mesh-tile';
 
 interface VertexSpec {
@@ -118,8 +117,7 @@ const normalsOf = (count: number): Int8Array =>
   Int8Array.from({ length: 4 * count }, (_, i) => (i % 4 === 3 ? 0 : ((i * 37) % 255) - 127));
 
 /** `sampleTile` with its first part a tower's, on normals of its own. */
-const towerTile = (kind: TowerKind = 'plain'): MeshTile =>
-  withPart0(sampleTile(), (p) => ({ ...p, kind, normals: normalsOf(9) }));
+const towerTile = (): MeshTile => withPart0(sampleTile(), (p) => ({ ...p, normals: normalsOf(9) }));
 
 function tileWithVertices(count: number): MeshTile {
   const indices =
@@ -178,7 +176,7 @@ function varints(values: number[]): number[] {
 type RawSection = 'lots' | 'x' | 'y' | 'z' | 'gradient' | 'normals' | 'indices';
 
 /**
- * A one-part version 3 tile of three vertices, written by hand: by default one lot of one piece
+ * A one-part version 4 tile of three vertices, written by hand: by default one lot of one piece
  * at x 0, 1, 2 and one triangle 0, 1, 2. Any section may be replaced, or have one byte added.
  */
 function rawTile(
@@ -188,7 +186,8 @@ function rawTile(
     pieces?: unknown[][];
     table?: string;
     lotCount?: number;
-    kind?: number;
+    /** The ninth field: 1 with normals. */
+    flag?: number;
     trailingByteIn?: RawSection;
   } = {}
 ): Uint8Array {
@@ -201,7 +200,7 @@ function rawTile(
     z: varints([0, 0, 0]),
     gradient: [255, 255, 255],
     // all x, then all y, then all z
-    normals: opts.kind ? [127, 1, 2, 0, 3, 4, 0x81, 5, 6] : [],
+    normals: opts.flag ? [127, 1, 2, 0, 3, 4, 0x81, 5, 6] : [],
     indices: opts.indices ?? varints([0, zigzag(1), zigzag(1)])
   };
   if (opts.trailingByteIn) sections[opts.trailingByteIn].push(0);
@@ -210,7 +209,7 @@ function rawTile(
   const out = new Uint8Array(20 + 36 + body.length);
   const view = new DataView(out.buffer);
   out.set([0x53, 0x46, 0x4d, 0x54], 0);
-  view.setUint16(4, 3, true);
+  view.setUint16(4, 4, true);
   view.setUint8(6, 15);
   view.setUint8(7, 1);
   view.setUint32(8, 1, true);
@@ -226,7 +225,7 @@ function rawTile(
     sections.y.length,
     sections.z.length,
     sections.indices.length,
-    opts.kind ?? 0
+    opts.flag ?? 0
   ].forEach((v, i) => view.setUint32(20 + 4 * i, v, true));
   out.set(body, 56);
   return out;
@@ -283,8 +282,8 @@ function lotOfEachVertexByPieces(part: MeshTilePart): number[] {
 }
 
 describe('mesh tile codec', () => {
-  it('is version 3 with a 12-byte decoded vertex', () => {
-    expect([MESH_TILE_VERSION, MESH_VERTEX_BYTES, MAX_PART_VERTICES]).toEqual([3, 12, 65_536]);
+  it('is version 4 with a 12-byte decoded vertex', () => {
+    expect([MESH_TILE_VERSION, MESH_VERTEX_BYTES, MAX_PART_VERTICES]).toEqual([4, 12, 65_536]);
   });
 
   it('round-trips two parts with a two-piece lot, a lot on no parcel and coordinates past the edge', () => {
@@ -453,17 +452,28 @@ describe('mesh tile codec', () => {
 });
 
 describe("a tower's parts", () => {
-  it('round-trips an ordinary part with no kind or normals on it', () => {
+  it('round-trips an ordinary part with no normals on it', () => {
     const decoded = decodeMeshTile(encodeMeshTile(sampleTile()));
     expect(decoded).toEqual(sampleTile());
-    for (const part of decoded.parts) expect(Object.keys(part)).not.toContain('kind');
-    for (const part of decoded.parts) expect(Object.keys(part)).not.toContain('normals');
+    for (const part of decoded.parts)
+      expect(Object.keys(part).sort()).toEqual(['indices', 'lots', 'vertices']);
   });
 
-  it.each(['plain', 'detailed'] as const)('round-trips a %s part with its normals', (kind) => {
-    const decoded = decodeMeshTile(encodeMeshTile(towerTile(kind)));
-    expect(decoded).toEqual(towerTile(kind));
-    expect(decoded.parts.map((p) => p.kind)).toEqual([kind, undefined]);
+  it.each([12, 13, 14, 15])('round-trips a part with its normals at z%d', (z) => {
+    const tile = { ...towerTile(), z };
+    const decoded = decodeMeshTile(encodeMeshTile(tile));
+    expect(decoded).toEqual(tile);
+    expect(decoded.parts.map((p) => p.normals !== undefined)).toEqual([true, false]);
+  });
+
+  it('round-trips a part with normals and no vertex', () => {
+    const tile = withPart0(sampleTile(), (p) => ({
+      vertices: new Uint8Array(),
+      indices: new Uint16Array(),
+      lots: [{ ...p.lots[0], pieces: [] }],
+      normals: new Int8Array()
+    }));
+    expect(decodeMeshTile(encodeMeshTile(tile))).toEqual(tile);
   });
 
   it('round-trips every signed byte in normals that are a view into a larger buffer', () => {
@@ -471,36 +481,26 @@ describe("a tower's parts", () => {
     const all = Int8Array.from({ length: 4 * count + 5 }, (_, i) =>
       i >= 5 && (i - 5) % 4 !== 3 ? (i - 5) >> 2 : 0
     );
-    const t: MeshTile = { ...tileWithVertices(count), z: 15, extent: 8192 };
-    t.parts[0] = { ...t.parts[0], kind: 'plain', normals: all.subarray(5) };
+    const t = tileWithVertices(count);
+    t.parts[0] = { ...t.parts[0], normals: all.subarray(5) };
     const { normals } = decodeMeshTile(encodeMeshTile(t)).parts[0];
     expect(Array.from(normals!)).toEqual(Array.from(all.subarray(5)));
     expect(new Set(normals).size).toBe(256);
     expect([normals!.byteOffset, normals!.buffer.byteLength]).toEqual([0, 4 * count]);
   });
 
-  it('holds the kind in the ninth field and all x, all y, all z before the indices', () => {
-    const { parts } = decodeMeshTile(rawTile({ kind: 2 }));
-    expect(parts[0].kind).toBe('detailed');
+  it('says so in the ninth field and holds all x, all y, all z before the indices', () => {
+    const { parts } = decodeMeshTile(rawTile({ flag: 1 }));
     expect(Array.from(parts[0].normals!)).toEqual([127, 0, -127, 0, 1, 3, 5, 0, 2, 4, 6, 0]);
-    expect(encodeMeshTile(decodeMeshTile(rawTile({ kind: 1 })))).toEqual(rawTile({ kind: 1 }));
-    expect(meshTileSections(rawTile({ kind: 1 })).normals[0]).toHaveLength(9);
+    expect(encodeMeshTile(decodeMeshTile(rawTile({ flag: 1 })))).toEqual(rawTile({ flag: 1 }));
+    expect(meshTileSections(rawTile({ flag: 1 })).normals[0]).toHaveLength(9);
   });
 
-  it('refuses version 2 and a kind it does not know', () => {
+  it('refuses version 3 and a ninth field it does not know', () => {
     const bytes = encodeMeshTile(towerTile());
-    expect(() => decodeMeshTile(withVersion(bytes, 2))).toThrow(MeshTileError);
-    expect(() => decodeMeshTile(withVersion(bytes, 2))).toThrow(/unsupported version 2/);
-    expect(() => decodeMeshTile(rawTile({ kind: 3 }))).toThrow(/^mesh tile: part 0 .*kind 3/);
-  });
-
-  it('refuses a kind without normals, normals without a kind and a kind it does not know', () => {
-    const [plain, normals] = ['plain' as const, normalsOf(9)];
-    const encoded = (more: Partial<MeshTilePart>) => () =>
-      encodeMeshTile(withPart0(sampleTile(), (p) => ({ ...p, ...more })));
-    expect(encoded({ kind: plain })).toThrow(/^mesh tile: part 0 .*no normals/);
-    expect(encoded({ normals })).toThrow(/^mesh tile: part 0 .*no kind/);
-    expect(encoded({ kind: 'fine' as TowerKind, normals })).toThrow(/^mesh tile: part 0 .*fine/);
+    expect(() => decodeMeshTile(withVersion(bytes, 3))).toThrow(MeshTileError);
+    expect(() => decodeMeshTile(withVersion(bytes, 3))).toThrow(/unsupported version 3/);
+    expect(() => decodeMeshTile(rawTile({ flag: 2 }))).toThrow(/^mesh tile: part 0 .*2 for/);
   });
 
   it('refuses normals of a wrong length and a fourth byte that is not zero', () => {
@@ -510,19 +510,6 @@ describe("a tower's parts", () => {
     const spare = normalsOf(9);
     spare[7] = 1;
     expect(encoded(spare)).toThrow(/^mesh tile: vertex 1 of part 0 .*fourth/);
-  });
-
-  it.each([12, 13, 14])('refuses a kind at z%d', (z) => {
-    expect(() => encodeMeshTile({ ...towerTile(), z })).toThrow(/^mesh tile: part 0 .*z15/);
-  });
-
-  it.each([12, 13, 14])('refuses to read a kind at z%d', (z) => {
-    const [ordinary, tower] = [rawTile(), rawTile({ kind: 1 })];
-    ordinary[6] = z;
-    tower[6] = z;
-    expect(decodeMeshTile(ordinary).z).toBe(z);
-    expect(() => decodeMeshTile(tower)).toThrow(/^mesh tile: part 0 .*z15/);
-    expect(() => meshTileSections(tower)).toThrow(/^mesh tile: part 0 .*z15/);
   });
 
   it('keeps bytes 8 to 10 of a vertex zero beside normals', () => {

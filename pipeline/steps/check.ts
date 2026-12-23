@@ -1063,10 +1063,10 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (`mesh_tiles.pieces.mismatched`), no piece that kept a mesh lost every triangle to the drops
  * (`mesh_tiles.pieces.emptied`) and, unless tiles were skipped, no mesh tile is over its byte
  * cap (`mesh_tiles.over_cap`, measured); a piece drawn from its roof fit is held to the same
- * checks. A hand-made tower must also be closed in both shapes (`solids.modelled.open`) and within
- * its triangle limits (`solids.modelled.over_limit`), be drawn near in both its shapes, on each lot
- * as the artifact has them (`mesh_tiles.towers.unpaired`), and keep its lots and its height on the
- * far grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
+ * checks. A hand-made tower must also be closed (`solids.modelled.open`) and within its triangle
+ * limit (`solids.modelled.over_limit`), be whole at every zoom, z12 to z15, in the towers' parts on
+ * each of its lots (`mesh_tiles.towers.not_whole`), and keep its lots and its height on the far
+ * grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
  * (`mesh_tiles.far.missing`), no other lot (`mesh_tiles.far.extra`), and name each of them wherever
  * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`), and that tile has no polygon
  * of a tower, or of a building it replaces, on no lot (`mesh_tiles.far.no_lot_kept`): a reader
@@ -1100,7 +1100,7 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings'"],
     ['solids.modelled.open', 'open tower pieces'],
     ['solids.modelled.over_limit', 'towers over the triangle limit'],
-    ['mesh_tiles.towers.unpaired', 'towers or lots of theirs without a shape near'],
+    ['mesh_tiles.towers.not_whole', 'lots of towers not whole in a tile'],
     ['mesh_tiles.far.missing', 'pieces of tower lots missing from the far tiles'],
     ['mesh_tiles.far.extra', 'far lots with no tower'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile'],
