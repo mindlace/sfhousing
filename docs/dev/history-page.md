@@ -92,15 +92,15 @@ A project's events, support and sources are too large for the one file, so they 
 
 The files are published under a folder named by a key over every served file: the first 16 hex characters of the sha256 of the listing `<sha256 of the file>  <path>`, one line per file sorted by path, of `history.json` and `panel/*.json` (`folderKey`; `report.md` is the builder's and does not count). The build writes deterministically: the same inputs give the same key, and a published key is never overwritten. The aim is `history.json` under 3 MB compressed.
 
-The published file (`PUBLISHED`, measured 22 December 2026): key `b35c9a38cf888347`, built from the committed history on dataset `2026-12-22-8eef2d67`, record date 4 December 2026. It differs from the file before it (`da65ab52f01c794d`) only in the dataset and history keys it names.
+The published file (`PUBLISHED`, measured 22 December 2026): key `6d0ea32123d60766`, built from the committed history on dataset `2026-12-22-8eef2d67`, record date 4 December 2026. Its copied buildings carry their stored ground (`ground` on a part), which the file before it (`b35c9a38cf888347`) does not.
 
 | File                    | Raw      | gzip -9 | Brotli 11 |
 | ----------------------- | -------- | ------- | --------- |
-| `history.json`          | 12.11 MB | 1.95 MB | 1.40 MB   |
+| `history.json`          | 12.23 MB | 1.96 MB | 1.43 MB   |
 | 64 panel buckets        | 26.44 MB |         |           |
 | The largest, `panel/58` | 0.50 MB  | 21 kB   | 15 kB     |
 
-The record part is 8.65 MB raw (1.14 MB gzip), the shapes 3.46 MB (0.79 MB gzip). The map gets 18,088 slots (buildings and Planning outlines) in 25 cells, 10,513 lot looks and 2,076 hide entries on 2,068 lots; none is unplaced. The build takes 11 s and 2.2 GB.
+The record part is 8.65 MB raw (1.14 MB gzip), the shapes 3.58 MB (0.80 MB gzip). The map gets 18,088 slots (buildings and Planning outlines) in 25 cells, 10,571 lot looks and 2,076 hide entries on 2,068 lots; none is unplaced. The build takes 11 s and 2.2 GB.
 
 ## Building the file
 
