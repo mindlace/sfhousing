@@ -81,7 +81,8 @@ const COMMANDS = ['list', 'new', 'check', ...PYTHON_COMMANDS];
 
 const USAGE = `Usage: npm run pipeline -- towers <command> <lot or building id> [--work <dir>]
 
-  list [<lot or id>]                every shape file, or the buildings on a lot
+  list [--json]                     the towers still to model, the tallest first
+  list <lot or id>                  the buildings on a lot, each with its shape file
   profile <lot> [--step 6]          plan area and extents by height, steps, roof heights
   walls <lot> <z0> <z1> [--turn deg] [--tol 0.5] [--all]
                                     the lines the wall points gather on, and the outline
@@ -104,6 +105,43 @@ class Refused extends Error {
   ) {
     super(message);
   }
+}
+
+/** Buildings `list` leaves out that the boxes slice as they do a tower, and why. */
+export const NOT_TOWERS: ReadonlyMap<string, string> = new Map([
+  [
+    '655e20a0-ec5c-455f-bcb4-b82fa59c89ba',
+    "a low building with a neighbour's wall inside its footprint, on lot 3711013"
+  ]
+]);
+
+/** A building `list` gives; its triangles are read apart. */
+interface TowerToModel {
+  bid: string;
+  /** Every lot it stands on, sorted. */
+  lots: string[];
+  /** The height the map draws it to today. */
+  heightM: number;
+  areaM2: number;
+}
+
+/**
+ * The buildings the boxes slice into slabs, with a box of 40 m or more, that no file draws or
+ * replaces and `NOT_TOWERS` does not name: the tallest first.
+ */
+export async function towersToModel(
+  db: Duck,
+  files: ReadonlyMap<string, ShapeFile>
+): Promise<TowerToModel[]> {
+  const rows = await db.all<{ bid: string; lots: string[] | null; height_m: number; m2: number }>(`
+    SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots,
+           max(height_m)::DOUBLE AS height_m, round(any_value(ST_Area(b.geom)))::DOUBLE AS m2
+    FROM render_pieces JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
+    WHERE sliced GROUP BY bid HAVING max(height_m) >= ${TOWER_M} ORDER BY height_m DESC, bid`);
+  const done = new Set([...files.keys(), ...[...files.values()].flatMap(replacedBy)]);
+  return rows
+    .filter(({ bid }) => !done.has(bid) && !NOT_TOWERS.has(bid))
+    .map((r) => ({ bid: r.bid, lots: r.lots ?? [], heightM: r.height_m, areaM2: r.m2 }));
 }
 
 /** The shape files' names by building id. */
@@ -458,9 +496,11 @@ function parse(args: readonly string[]): {
   const [command, lotOrBid, ...rest] = words;
   // it takes several towers, or none and a flag that says which
   if (command === 'score') return { command, rest: words.slice(1), work };
+  // alone, it gives every tower still to model
+  if (command === 'list' && (!words[1] || words.slice(1).join() === '--json'))
+    return { command, rest: words.slice(1), work };
   const named = lotOrBid !== undefined && !lotOrBid.startsWith('--');
-  if (!COMMANDS.includes(command) || (!named && (command !== 'list' || lotOrBid !== undefined)))
-    throw new Refused(USAGE, 2);
+  if (!COMMANDS.includes(command) || !named) throw new Refused(USAGE, 2);
   if (!PYTHON_COMMANDS.includes(command) && rest.length)
     throw new Refused(`${command} does not take ${rest.join(' ')}`, 2);
   return { command, lotOrBid, rest, work };
@@ -536,18 +576,46 @@ async function scoreCommand(
   }
 }
 
+/** Prints the towers still to model with their triangles today: a line each, or as JSON. */
+async function listToModel(
+  o: TowersCommandOpts,
+  db: Duck,
+  files: ReadonlyMap<string, ShapeFile>,
+  { json, out }: { json: boolean; out: (line: string) => void }
+): Promise<void> {
+  const towers: (TowerToModel & { triangles: number })[] = [];
+  for (const tower of await towersToModel(db, files)) {
+    const pieces = await todayPieces(db, o, [tower.bid]);
+    const corners = pieces.reduce((sum, { mesh }) => sum + mesh.indices.length, 0);
+    towers.push({ ...tower, triangles: corners / 3 });
+  }
+  if (json) {
+    out(JSON.stringify(towers));
+    return;
+  }
+  for (const { bid, lots, heightM, areaM2, triangles } of towers)
+    out(
+      `${bid}  ${heightM.toFixed(1)} m  ${areaM2} m2  ${triangles} triangles  ` +
+        `lots ${lots.join(', ') || 'none'}`
+    );
+  out(`${towers.length} to model`);
+}
+
 async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Promise<number> {
   const { command, lotOrBid, rest, work } = parse(o.args);
   if (command === 'score') return scoreCommand(o, parseScore(rest), work, out);
   const dir = o.towersDir ?? TOWERS_DIR;
   const names = shapeFileNames(dir);
   const read = (name: string): ShapeFile => readShape(dir, name);
-  if (lotOrBid === undefined) {
-    for (const name of names.values()) out(`${name}  ${read(name).name?.text ?? ''}`.trimEnd());
-    return 0;
-  }
   const db = await openCity(o, o.workDir);
   try {
+    if (lotOrBid === undefined) {
+      await listToModel(o, db, new Map([...names].map(([bid, name]) => [bid, read(name)])), {
+        json: rest.includes('--json'),
+        out
+      });
+      return 0;
+    }
     if (command === 'list') {
       const found = await buildingsAt(db, lotOrBid);
       if (!found.length) throw new Refused(`no building or lot ${lotOrBid}`, 2);

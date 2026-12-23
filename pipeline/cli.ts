@@ -219,7 +219,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   towers: {
-    help: 'model a tower by hand from the LiDAR (needs uv): list, new, profile, walls, photo, check, score (--all, --stale, --dry-run: write the scores of every file, of the changed ones, or none), look, each with a lot or a building id [--work <dir>: where its files and pictures go, default pipeline/.cache/towers/<building id>]; see pipeline/towers/README.md',
+    help: 'model a tower by hand from the LiDAR (needs uv): list (alone: the towers still to model [--json]), new, profile, walls, photo, check, score (--all, --stale, --dry-run: write the scores of every file, of the changed ones, or none), look, each with a lot or a building id [--work <dir>: where its files and pictures go, default pipeline/.cache/towers/<building id>]; see pipeline/towers/README.md',
     // its own options, some with several values: parseArgs keeps one a flag
     run: async () =>
       towersCommand({

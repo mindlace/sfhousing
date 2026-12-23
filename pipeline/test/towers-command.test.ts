@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ringArea } from '../../src/lib/solids/rings';
+import { openDuck } from '../lib/duck';
 import { which, type RunResult } from '../lib/exec';
 import { LIDAR_PROJECT } from '../lib/lidar/python';
 import { concatSolids, joinSolids } from '../lib/towers/join';
@@ -18,7 +19,7 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
-import { towersCommand, type TowerRequest } from '../steps/towers';
+import { NOT_TOWERS, towersCommand, towersToModel, type TowerRequest } from '../steps/towers';
 import { MINI } from './helpers';
 import { openEdges, volume } from './tower-meshes';
 
@@ -236,6 +237,8 @@ describe('finding a building', () => {
     [['profile'], /Usage/],
     [['carve', 'b14'], /Usage/],
     [['check', 'b14', '--fix'], /--fix/],
+    [['list', '--fix'], /Usage/],
+    [['list', '3512006', '--json'], /--json/],
     [['score'], /Usage/],
     [['score', '--dry-run'], /Usage/],
     [['score', 'b14', '--all'], /Usage/],
@@ -246,6 +249,55 @@ describe('finding a building', () => {
     const { code, err } = await towers(args);
     expect(code).toBe(2);
     expect(err).toMatch(message);
+  });
+});
+
+describe('the towers still to model', () => {
+  const LOW = '655e20a0-ec5c-455f-bcb4-b82fa59c89ba';
+
+  it('lists sliced buildings with a box of 40 m and no file, the tallest first', async () => {
+    const db = await openDuck();
+    try {
+      await db.run(`
+        CREATE TABLE bx_roofs AS SELECT * FROM (VALUES
+          ('mid', true), ('tall', true), ('twin', true), ('low', true), ('slab', false),
+          ('modelled', true), ('replaced', true), ('${LOW}', true)) t(bid, sliced);
+        CREATE TABLE render_pieces AS SELECT * FROM (VALUES
+          ('mid', '0002', 40.0), ('mid', '0001', 12.0), ('mid', NULL, 12.0),
+          ('tall', '0003', 90.5), ('twin', '0004', 40.0), ('low', '0005', 39.9),
+          ('slab', '0006', 80.0), ('modelled', '0007', 200.0), ('replaced', '0007', 60.0),
+          ('${LOW}', '0008', 147.0)) t(bid, parcel_id, height_m);
+        CREATE TABLE buildings AS
+        SELECT bid, ST_MakeEnvelope(0, 0, 20, 30.04) AS geom FROM bx_roofs`);
+      const file = fileOf('modelled', ['0007'], { solids: [box(0, 0, 0, 5, 5, 5)] });
+      const files = new Map([['modelled', { ...file, replaces: [{ bid: 'replaced' }] }]]);
+      expect(await towersToModel(db, files)).toEqual([
+        { bid: 'tall', lots: ['0003'], heightM: 90.5, areaM2: 601 },
+        { bid: 'mid', lots: ['0001', '0002'], heightM: 40, areaM2: 601 },
+        { bid: 'twin', lots: ['0004'], heightM: 40, areaM2: 601 }
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('gives a building left out a reason', () => {
+    expect([...NOT_TOWERS.keys()]).toContain(LOW);
+    for (const why of NOT_TOWERS.values()) expect(why).toMatch(/\w{3}/);
+  });
+
+  // the mini's one sliced building stands on a pier, on no lot
+  it('prints each with its lots, size and triangles today, and how many there are', async () => {
+    const { code, out } = await towers(['list']);
+    expect(code).toBe(0);
+    expect(out).toMatch(/^bpier {2}60\.0 m {2}\d+ m2 {2}\d+ triangles {2}lots none$/m);
+    expect(out).not.toMatch(/b14/);
+    expect(out).toMatch(/^1 to model$/m);
+    const listed = JSON.parse((await towers(['list', '--json'])).out);
+    expect(listed).toEqual([{ bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 214 }]);
+    const towersDir = folder();
+    writeFile(towersDir, fileOf('bpier', ['3512001'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
+    expect((await towers(['list'], { towersDir })).out).toBe('0 to model');
   });
 });
 

@@ -23,7 +23,7 @@ const CITY_TABLES = {
   buildings: 'bid, geom',
   parcels: 'id, geom',
   render_pieces: '*',
-  bx_roofs: 'bid, ground_m, shift_dx, shift_dy, reg_flagged'
+  bx_roofs: 'bid, ground_m, shift_dx, shift_dy, reg_flagged, sliced'
 };
 /**
  * Every module that decides what the tables hold, this file with its list of them among the rest;

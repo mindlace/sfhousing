@@ -174,8 +174,9 @@ export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/uv.lock'
 ];
 
+/** Reads only: `git status` else takes the index's lock to refresh it, and a commit then fails. */
 async function git(root: string, args: string[]): Promise<string> {
-  const r = await run('git', args, { cwd: root, input: '' });
+  const r = await run('git', ['--no-optional-locks', ...args], { cwd: root, input: '' });
   if (r.code !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
   return r.stdout;
 }

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
@@ -246,6 +246,21 @@ describe('solidsCodeHash', () => {
     expect(await solidsCodeHash(dir)).toBe(solids);
     writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{"a":1}\n');
     expect(await solidsCodeHash(dir)).not.toBe(solids);
+  });
+
+  // twenty `towers` commands hash the tree while a person commits in it
+  it("never writes git's index, which a commit running beside it locks", async () => {
+    const { dir, git } = tempRepo();
+    mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
+    const shape = join(dir, 'pipeline/towers/1_a.json');
+    writeFileSync(shape, '{}\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'towers');
+    // the same bytes at another time: git status would note the time in the index
+    utimesSync(shape, new Date(0), new Date(0));
+    const index = readFileSync(join(dir, '.git/index'));
+    await solidsCodeHash(dir);
+    expect(readFileSync(join(dir, '.git/index')).equals(index)).toBe(true);
   });
 
   it('records the grid, not the codec, as solids code', () => {
