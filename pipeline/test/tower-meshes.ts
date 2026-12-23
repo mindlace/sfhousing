@@ -1,4 +1,6 @@
 // Measures of a hand-made tower's local meshes, for the towers tests.
+import type { SolidMesh } from '../../src/lib/solids/piece.js';
+import type { LocalFit } from '../lib/solids/fitted.js';
 import type { LocalMesh } from '../lib/towers/solids.js';
 
 type Corner = [number, number, number];
@@ -179,6 +181,49 @@ export function againstFaces(
     else if (height >= SLIVER_M) turned.push(area);
   }
   return { turned, added: [...added.values()] };
+}
+
+/** Metres a corner may move when it is rounded to the grid: half a step each way, half a decimetre. */
+const ROUNDED_M = 0.1;
+/** Two directions with less than this in common are square to each other: 84 degrees apart. */
+const LEAST_ALONG = 0.1;
+
+/**
+ * The rounded pieces' triangles that face away from the surface they were rounded from: none of its
+ * triangles within a corner's reach of their middle faces their way. `widthM` is a triangle's height
+ * over its longest side.
+ */
+export function turnedTriangles(
+  pieces: readonly SolidMesh[],
+  whole: LocalFit,
+  unit: number
+): { widthM: number; areaM2: number; at: [number, number, number] }[] {
+  const surface = trianglesOf({
+    positions: Float64Array.from(
+      [...whole.zDm].flatMap((z, v) => [whole.x[v] * unit, -whole.y[v] * unit, z / 10])
+    ),
+    indices: whole.indices,
+    groups: new Uint32Array()
+  });
+  const facing = surface.map((triangle) => measured(triangle).normal);
+  const near = filedByCell(surface);
+  return pieces.flatMap((m) => {
+    const turned = [];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      // a piece is wound outward with y south
+      const triangle = [t, t + 2, t + 1].map((k): Corner => {
+        const v = m.indices[k];
+        return [(m.x[v] - whole.x0) * unit, (whole.y0 - m.y[v]) * unit, m.zDm[v] / 10];
+      }) as [Corner, Corner, Corner];
+      const { normal, area, height } = measured(triangle);
+      const middle = [0, 1, 2].map((k) => triangle.reduce((sum, c) => sum + c[k], 0) / 3) as Corner;
+      const isUnder = (s: number) =>
+        dot(facing[s], normal) > LEAST_ALONG &&
+        distanceToSurface(middle, [surface[s]]) <= ROUNDED_M;
+      if (!near(middle).some(isUnder)) turned.push({ widthM: height, areaM2: area, at: middle });
+    }
+    return turned;
+  });
 }
 
 function distanceToEdge(point: Corner, from: Corner, to: Corner): number {

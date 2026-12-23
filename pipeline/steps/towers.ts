@@ -16,7 +16,6 @@ import { towersRun } from '../lib/towers/python.js';
 import { drawnVersions, pointsHash, staleScores, todayHash } from '../lib/towers/scores.js';
 import {
   formatShapeFile,
-  MAX_PAST_FOOTPRINT_M,
   parseShapeFile,
   shapeFileName,
   shapeHash,
@@ -28,6 +27,7 @@ import {
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids.js';
 import { treeHash } from '../lib/version.js';
 import { LIDAR_ID, LIDAR_LOCK, readRasterLock } from '../sources/lidar.js';
+import { TOWERS } from '../solids-config.js';
 import type { SolidsCommandOpts } from './solids.js';
 import {
   buildingsAt,
@@ -337,8 +337,8 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
         const past =
           `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
           `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`;
-        if (furthestM > MAX_PAST_FOOTPRINT_M)
-          faults.push(`${past}; ${MAX_PAST_FOOTPRINT_M} m is the most`);
+        if (furthestM > TOWERS.pastFootprintM)
+          faults.push(`${past}; ${TOWERS.pastFootprintM} m is the most`);
         else notes.push(past);
       }
     } else out(`${version}: not joined`);
@@ -386,9 +386,9 @@ async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Pr
     return { wallM, roofM, triangles };
   };
   const furthestM = await measurePast(tower, file);
-  if (furthestM > MAX_PAST_FOOTPRINT_M)
+  if (furthestM > TOWERS.pastFootprintM)
     throw new Refused(
-      `${name}: ${furthestM.toFixed(2)} m past the footprint, and ${MAX_PAST_FOOTPRINT_M} m is the most: no score`,
+      `${name}: ${furthestM.toFixed(2)} m past the footprint, and ${TOWERS.pastFootprintM} m is the most: no score`,
       1
     );
   const pastFootprintM = Math.round(furthestM * 10) / 10;

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pointInRing, ringArea } from '../../../src/lib/solids/rings.js';
+import { TOWERS } from '../../solids-config.js';
 import { canonicalJson } from '../lock.js';
 
 export type Point2 = [number, number];
@@ -78,7 +79,7 @@ export interface ShapeFile {
   guesses: ShapeGuess[];
   /** Metres; +x is `angle` degrees anticlockwise of east. */
   frame: { crs: 'EPSG:7131'; origin: Point2; angle: number };
-  /** How far the model passes the mapped footprint, 0 to `MAX_PAST_FOOTPRINT_M`. */
+  /** How far the model passes the mapped footprint, 0 to `TOWERS.pastFootprintM`. */
   pastFootprintM: number;
   /** Buildings the model stands in for; `alsoOn` names their lots outside `lots`. */
   replaces?: { bid: string; alsoOn?: string[] }[];
@@ -94,8 +95,6 @@ export interface ShapeFile {
 
 export const TOWERS_DIR = path.join(import.meta.dirname, '../../towers');
 
-/** How far a model may pass the mapped footprint. */
-export const MAX_PAST_FOOTPRINT_M = 8;
 /** Square metres: twice a triangle's area under this has its corners on one line. */
 const ON_ONE_LINE = 1e-9;
 
@@ -445,9 +444,9 @@ export function shapeProblems(value: unknown): string[] {
   if (
     !Number.isFinite(pastFootprintM) ||
     (pastFootprintM as number) < 0 ||
-    (pastFootprintM as number) > MAX_PAST_FOOTPRINT_M
+    (pastFootprintM as number) > TOWERS.pastFootprintM
   )
-    problems.add(`pastFootprintM is not from 0 to ${MAX_PAST_FOOTPRINT_M}`);
+    problems.add(`pastFootprintM is not from 0 to ${TOWERS.pastFootprintM}`);
 
   if (replaces !== undefined) {
     if (!Array.isArray(replaces)) problems.add('replaces is not a list');

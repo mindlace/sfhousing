@@ -67,7 +67,7 @@ The reasons a piece is not its mesher's solid are one exported list, `PIECE_FALL
 
 A piece naming a lot the parcel read lacks (`solids.pieces.lot_missing`) stops the command: nothing is written and the exit code is 1.
 
-`SOLIDS` (`pipeline/solids-config.ts`) holds the three thresholds, `simplifySteps` and the hole fill's two limits; its canonical JSON is hashed into the artifact's inputs.
+`SOLIDS` (`pipeline/solids-config.ts`) holds the three thresholds, `simplifySteps` and the hole fill's two limits; its canonical JSON is hashed into the artifact's inputs, with that of `TOWERS`, the limits of the hand-made towers (`pipeline/towers/README.md`).
 
 ## Open pieces
 

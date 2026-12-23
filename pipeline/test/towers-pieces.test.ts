@@ -1,0 +1,600 @@
+// A hand-made tower cut by lot: on made shapes and lots, then the committed files on the live ones.
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
+import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
+import { cacheRoot, sharedCache } from '../lib/cache-root';
+import { openDuck, type Duck } from '../lib/duck';
+import { signedVolume6 } from '../lib/solids/assemble';
+import { createCutter, type Cutter } from '../lib/solids/cut';
+import { snapFit, type LocalFit } from '../lib/solids/fitted';
+import { shapeMesh } from '../lib/towers/join';
+import {
+  lotRegions,
+  modelBuilding,
+  modelFit,
+  modelLngLat,
+  ringsOnGrid,
+  snapModel,
+  type ModelledBuilding
+} from '../lib/towers/pieces';
+import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeFile } from '../lib/towers/shape';
+import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { TOWERS } from '../solids-config';
+import { lotsOf, type SolidsCommandOpts } from '../steps/solids';
+import { gridCorners, openCity, siteOf } from '../steps/towers-building';
+import { foldedNeedle, roofNormalsZ, slivered } from './fit-rows';
+import { turnedTriangles, volume } from './tower-meshes';
+
+/** A place downtown on the grid: whole steps in z15 tile row 12664. */
+const [X0, Y0] = [42_950_000, 103_750_000];
+const UNIT = tileUnitMetres(15, Math.floor(Y0 / GRID_EXTENT), GRID_EXTENT);
+const ops = ringOps(3);
+
+type Box = [x0: number, y0: number, x1: number, y1: number];
+/** Metres about the made place, y north, on the grid. */
+const onGrid = (x: number, y: number): Point2 => [X0 + x / UNIT, Y0 - y / UNIT];
+const rect = (...[x0, y0, x1, y1]: Box): Ring[] => [
+  [onGrid(x0, y0), onGrid(x1, y0), onGrid(x1, y1), onGrid(x0, y1)]
+];
+
+/** A mesh as `modelFit` makes it, set down at the made place without the database. */
+function placed(m: LocalMesh, move: (x: number, y: number) => Point2 = (x, y) => [x, y]): LocalFit {
+  const n = m.positions.length / 3;
+  const at = Array.from({ length: n }, (_, v) =>
+    onGrid(...move(m.positions[3 * v], m.positions[3 * v + 1]))
+  );
+  // the surfaces are modelFit's own; the corners stand where `move` put them
+  const { surfaces } = modelFit(m, new Float64Array(2 * n).fill(37));
+  return {
+    x0: X0,
+    y0: Y0,
+    x: Float64Array.from(at, ([x]) => x - X0),
+    y: Float64Array.from(at, ([, y]) => y - Y0),
+    zDm: Float64Array.from({ length: n }, (_, v) => m.positions[3 * v + 2] * 10),
+    indices: m.indices,
+    surfaces
+  };
+}
+
+const boxMesh = (...[x0, y0, x1, y1]: Box): LocalMesh =>
+  solidMeshes({ solids: [{ name: 'box', box: [x0, y0, 0, x1, y1, 30] }] })[0].mesh;
+
+const circle = (radius: number, corners: number): Point2[] =>
+  Array.from({ length: corners }, (_, k) => {
+    const angle = (2 * Math.PI * (k + 0.3)) / corners;
+    return [radius * Math.cos(angle), radius * Math.sin(angle)];
+  });
+const drum = (radius: number, corners: number, curved = true): LocalMesh =>
+  solidMeshes({
+    solids: [
+      {
+        name: 'drum',
+        levels: [{ z: 0, outline: circle(radius, corners) }, { z: 20 }],
+        ...(curved ? { curved } : {})
+      }
+    ]
+  })[0].mesh;
+
+const less = (m: LocalFit, triangles: number): LocalFit => ({
+  ...m,
+  indices: m.indices.slice(3 * triangles),
+  surfaces: m.surfaces.slice(triangles)
+});
+/** With the first triangle repeated until there are `count`. */
+const padded = (m: LocalFit, count: number): LocalFit => {
+  const added = count - m.surfaces.length;
+  const again = <T>(of: ArrayLike<T>) => Array.from({ length: added }, () => [...Array.from(of)]);
+  return {
+    ...m,
+    indices: Uint32Array.from([...m.indices, ...again(m.indices.slice(0, 3)).flat()]),
+    surfaces: Uint8Array.from([...m.surfaces, ...again(m.surfaces.slice(0, 1)).flat()])
+  };
+};
+
+interface Change {
+  plainWallM?: number;
+  detailedWallM?: number;
+  pastFootprintM?: number;
+  detailedPastM?: number;
+  pastSupportM?: number;
+  plainTriangles?: number;
+  detailedTriangles?: number;
+  hole?: boolean;
+  detailedHole?: boolean;
+  detailed?: null;
+  accepted?: string;
+  replaces?: ShapeFile['replaces'];
+  lots?: ReadonlyMap<string, Ring[]>;
+  neighbours?: { bid: string; rings: Ring[] }[];
+  cutter?: Cutter;
+}
+
+const WEST = rect(-20, 0, 0, 20);
+const EAST = rect(0, 0, 20, 20);
+const TWO_LOTS = new Map([
+  ['west', WEST],
+  ['east', EAST]
+]);
+
+let cutter: Cutter;
+beforeAll(async () => {
+  cutter = await createCutter();
+});
+
+/** A box 24 by 10 m over the line between two lots of 20 m, run through `modelBuilding`. */
+function model(change: Change = {}): ReturnType<typeof modelBuilding> {
+  const box = (past = 0): LocalFit => placed(boxMesh(-12.3, 4.2 - past, 11.7, 14.2));
+  let plain = box(change.pastFootprintM);
+  let detailed = box(change.detailedPastM ?? change.pastFootprintM);
+  if (change.plainTriangles) plain = padded(plain, change.plainTriangles);
+  if (change.detailedTriangles) detailed = padded(detailed, change.detailedTriangles);
+  if (change.hole) plain = less(plain, 1);
+  if (change.detailedHole) detailed = less(detailed, 1);
+  const shape = { solids: [] };
+  const errors = (wallM: number) => ({ wallM, roofM: 0.4, triangles: 12 });
+  const file: ShapeFile = {
+    format: 'sfh-shape/1',
+    bid: 'made',
+    lots: ['west', 'east'],
+    sources: ['LiDAR'],
+    guesses: [],
+    frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
+    pastFootprintM: 0,
+    plain: shape,
+    detailed: change.detailed === null ? null : shape,
+    ...(change.accepted ? { accepted: change.accepted } : {}),
+    ...(change.replaces ? { replaces: change.replaces } : {}),
+    scores: {
+      hashes: { shape: '', today: '', points: '' },
+      points: 1,
+      today: { wallM: 1, roofM: 1, triangles: 1 },
+      plain: errors(change.plainWallM ?? 0.5),
+      detailed: change.detailed === null ? null : errors(change.detailedWallM ?? 0.3),
+      pastFootprintM: 0,
+      pastSupportM: change.pastSupportM ?? null,
+      pastSilentShare: null
+    }
+  };
+  return modelBuilding({
+    file,
+    plain,
+    detailed,
+    lots: change.lots ?? TWO_LOTS,
+    footprint: rect(-12.3, 4.2, 11.7, 14.2),
+    neighbours: change.neighbours ?? [],
+    cutter: change.cutter ?? cutter
+  });
+}
+function drawn(change: Change = {}): ModelledBuilding {
+  const b = model(change);
+  if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
+  return b;
+}
+
+const maxX = (m: SolidMesh): number => Math.max(...m.x);
+const minX = (m: SolidMesh): number => Math.min(...m.x);
+const triangleCount = (m: SolidMesh): number => m.indices.length / 3;
+/** The plan area under the up-facing triangles, square metres. */
+function planAreaM2(meshes: Iterable<SolidMesh | LocalFit>): number {
+  const up: Ring[] = [];
+  for (const m of meshes) {
+    const south = 'normals' in m ? 1 : -1; // a fit keeps its winding with y north
+    const [ox, oy] = 'x0' in m ? [m.x0, m.y0] : [0, 0];
+    for (let t = 0; t < m.indices.length; t += 3) {
+      const ring = [0, 1, 2].map((k): Point2 => {
+        const v = m.indices[t + k];
+        return [m.x[v] + ox - X0, m.y[v] + oy - Y0];
+      });
+      if (south * ops.area([ring]) > 0) up.push(south > 0 ? ring : ring.reverse());
+    }
+  }
+  return up.length ? ops.area(ops.union(up)) * UNIT ** 2 : 0;
+}
+/** The lot whose region holds a point given in metres about the made place. */
+function ownerOf(regions: ReadonlyMap<string, Ring[]>, [x, y]: Point2): string | undefined {
+  const at = onGrid(x, y);
+  const holds = (rings: Ring[]) => rings.filter((ring) => pointInRing(at, ring)).length % 2 === 1;
+  const owners = [...regions].filter(([, rings]) => holds(rings)).map(([lot]) => lot);
+  expect(owners.length).toBeLessThanOrEqual(1);
+  return owners[0];
+}
+
+describe('lotRegions', () => {
+  const step = TOWERS.regionStepM / UNIT;
+
+  it('gives what no lot holds to the nearest lot', () => {
+    const lots = new Map([
+      ['west', rect(0, 0, 20, 10)],
+      ['east', rect(20, 0, 40, 10)]
+    ]);
+    const regions = lotRegions(lots, rect(-6, -8, 46, 18), step);
+    expect(ownerOf(regions, [-3, 5])).toBe('west');
+    expect(ownerOf(regions, [43, 5])).toBe('east');
+    // past the end of the line between them too, whichever lot comes first
+    for (const [y, x] of [-7.5, -4, -1, 11, 14, 17.5].flatMap((y) =>
+      [0.3, 2, 6].map((x) => [y, x])
+    )) {
+      expect(ownerOf(regions, [20 - x, y]), `${-x}, ${y}`).toBe('west');
+      expect(ownerOf(regions, [20 + x, y]), `${x}, ${y}`).toBe('east');
+    }
+  });
+
+  it('halves the corner between two lots that meet at an angle', () => {
+    // west faces south, east faces west: the ground between them is nearest west above the diagonal
+    const lots = new Map([
+      ['west', rect(-20, 0, 0, 20)],
+      ['east', rect(0, -20, 20, 20)]
+    ]);
+    const regions = lotRegions(lots, rect(-9, -9, 5, 5), step);
+    for (const far of [1, 3, 7]) {
+      expect(ownerOf(regions, [-far, -far + 0.5])).toBe('west');
+      expect(ownerOf(regions, [-far + 0.5, -far])).toBe('east');
+    }
+  });
+
+  it('leaves the line between two lots where it is, and covers the plan once', () => {
+    const plan = rect(-26, -6, 25, 24);
+    const regions = lotRegions(TWO_LOTS, plan, step);
+    for (const [lot, own] of TWO_LOTS)
+      expect(ops.area(ops.difference(ops.region(own), regions.get(lot)!))).toBeLessThan(0.1);
+    const both = [...regions.values()];
+    expect(ops.area(ops.difference(ops.region(plan), both.flat()))).toBeLessThan(0.1);
+    const sum = both.reduce((total, rings) => total + ops.area(rings), 0);
+    expect(sum - ops.area(ops.union(...both))).toBeLessThan(0.1);
+  });
+
+  it('gives lots that hold the whole plan back as they are', () => {
+    const regions = lotRegions(TWO_LOTS, rect(-12, 4, 12, 14), step);
+    for (const [lot, own] of TWO_LOTS)
+      expect(ops.area(regions.get(lot)!)).toBeCloseTo(ops.area(ops.region(own)), 1);
+  });
+});
+
+describe('the cut', () => {
+  it('cuts along the line between two lots, and only there', () => {
+    const b = drawn();
+    expect(b).toMatchObject({ near: 'detailed', detailedFallback: null, overlaps: [] });
+    for (const version of ['plain', 'detailed'] as const) {
+      const [west, east] = ['west', 'east'].map((lot) => b.pieces.get(lot)![version]);
+      expect(maxX(west)).toBe(minX(east));
+      expect(maxX(west)).toBe(X0);
+      expect([triangleCount(west), triangleCount(east)]).toEqual([12, 12]);
+      for (const piece of [west, east]) {
+        expect(solidEdgeUse(piece).open).toBe(0);
+        expect(signedVolume6(piece)).toBeGreaterThan(0);
+      }
+      expect(planAreaM2([west, east]) / 240).toBeCloseTo(1, 1); // to a step on each side
+    }
+  });
+
+  it('keeps a wall past its lot, on the nearest one', () => {
+    const b = drawn({ pastFootprintM: 7 }); // 2.8 m past both lots
+    expect(b.pastFootprintM).toBeCloseTo(7, 1);
+    const [west, east] = ['west', 'east'].map((lot) => b.pieces.get(lot)!.plain);
+    expect(maxX(west)).toBe(minX(east));
+    expect(planAreaM2([west, east]) / (24 * 17)).toBeCloseTo(1, 2);
+  });
+
+  it('a lot the model does not reach gets an empty mesh, not a fault', () => {
+    const b = drawn({ lots: new Map([...TWO_LOTS, ['far', rect(20, 0, 40, 20)]]) });
+    expect(b.pieces.get('far')!.plain.indices.length).toBe(0);
+    expect(b.pieces.get('far')!.detailed.indices.length).toBe(0);
+    expect([...b.pieces.keys()].sort()).toEqual(['east', 'far', 'west']);
+  });
+
+  it('leaves out a part thinner than the grid holds', () => {
+    // 1 cm of the box stands on the lot to its east
+    const east = rect(11.69, 0, 30, 20);
+    const lots = new Map([
+      ['west', rect(-20, 0, 11.69, 20)],
+      ['east', east]
+    ]);
+    const b = drawn({ lots });
+    expect(b.pieces.get('east')!.plain.indices.length).toBe(0);
+    expect(planAreaM2([b.pieces.get('west')!.plain]) / 240).toBeCloseTo(1, 1);
+  });
+
+  it('does not cut a building on one lot', () => {
+    const cut = () => {
+      throw new Error('cut');
+    };
+    const b = drawn({ lots: new Map([['west', WEST]]), cutter: cut });
+    expect(b.pieces.get('west')!.plain).toEqual(snapFit(placed(boxMesh(-12.3, 4.2, 11.7, 14.2))));
+  });
+});
+
+describe('the checks', () => {
+  it.each<[string, Change]>([
+    ['past', { pastFootprintM: 8.1 }],
+    ['support', { pastSupportM: 1.4 }],
+    ['triangles', { plainTriangles: 1501 }],
+    ['score', { plainWallM: 9 }],
+    ['open', { hole: true }],
+    ['cut', { cutter: () => null }],
+    ['sum', { cutter: (fit) => fit }]
+  ])('falls back whole for %s', (reason, change) => {
+    const b = model(change);
+    expect(b).toMatchObject({ fallback: reason });
+    expect((b as { why: string }).why).not.toBe('');
+  });
+
+  it.each<[string, Change]>([
+    ['past', { detailedPastM: 8.1 }],
+    ['triangles', { detailedTriangles: 25_001 }],
+    ['score', { detailedWallM: 9 }],
+    ['open', { detailedHole: true }]
+  ])('%s of the detailed shape leaves plain near', (reason, change) => {
+    const b = drawn(change);
+    expect(b).toMatchObject({ near: 'plain', detailedFallback: reason });
+    expect(b.pastFootprintM).toBeLessThan(0.1);
+    for (const { plain, detailed } of b.pieces.values()) expect(detailed).toBe(plain);
+  });
+
+  it('a file with no detailed shape draws plain near, and that is no fallback', () => {
+    expect(drawn({ detailed: null })).toMatchObject({ near: 'plain', detailedFallback: null });
+  });
+
+  it('an accepted landmark skips its score and its support, and no other check', () => {
+    const accepted = 'owner, 2026-12-22';
+    expect(drawn({ accepted, plainWallM: 9, pastSupportM: 3 }).near).toBe('detailed');
+    for (const [reason, change] of [
+      ['triangles', { plainTriangles: 1501 }],
+      ['past', { pastFootprintM: 8.1 }],
+      ['open', { hole: true }]
+    ] as const)
+      expect(model({ accepted, ...change })).toMatchObject({ fallback: reason });
+  });
+
+  it('allows as many triangles as the limit', () => {
+    // a round wall of 376 corners: 2 a wall and 374 a cap
+    const fit = placed(drum(10, 376));
+    expect(fit.surfaces.length).toBe(TOWERS.plainTriangles);
+    const file = readShapeFiles(TOWERS_DIR).get('626a57f8-ccf3-497d-a764-266e91e9253d')!;
+    const on = { lots: new Map([['west', WEST]]), footprint: rect(-9, -9, 9, 9), neighbours: [] };
+    expect(modelBuilding({ file, plain: fit, detailed: fit, ...on, cutter })).toHaveProperty(
+      'near'
+    );
+  });
+
+  it('reports the area inside a neighbour, not inside a replaced building', () => {
+    const b = drawn({
+      replaces: [{ bid: 'old wing' }],
+      neighbours: [
+        { bid: 'next', rings: rect(8.7, 12.2, 30, 40) }, // 3 by 2 m of the box
+        { bid: 'old wing', rings: rect(-12.3, 4.2, -6, 9) },
+        { bid: 'beside', rings: rect(11.7, 0, 30, 12.2) }
+      ]
+    });
+    expect(b.overlaps).toEqual([{ bid: 'next', areaM2: expect.closeTo(6, 1) }]);
+  });
+});
+
+/** The corners of a mesh by place, each with the normals of the triangles that pass `keep`. */
+function normalsByCorner(m: SolidMesh, keep: (normal: number[]) => boolean): string[][] {
+  const at = new Map<string, string[]>();
+  for (let v = 0; v < m.x.length; v++) {
+    const normal = [...m.normals.subarray(3 * v, 3 * v + 3)];
+    if (!keep(normal)) continue;
+    const key = `${m.x[v]},${m.y[v]},${m.zDm[v]}`;
+    at.set(key, [...(at.get(key) ?? []), normal.join()]);
+  }
+  return [...at.values()];
+}
+
+describe('snapModel', () => {
+  const isWall = (n: number[]) => Math.abs(n[2]) < 64;
+
+  it('blends a cylinder and keeps its rim sharp', () => {
+    const m = snapModel(placed(drum(10, 16)));
+    const walls = normalsByCorner(m, isWall);
+    expect(walls).toHaveLength(32);
+    const wallNormalSpreadAtCorner = Math.max(...walls.map((n) => new Set(n).size - 1));
+    expect(wallNormalSpreadAtCorner).toBe(0); // both walls at a corner share one normal
+    const capNormals: number[][] = [];
+    for (let v = 0; v < m.x.length; v++) {
+      const normal = [...m.normals.subarray(3 * v, 3 * v + 3)];
+      const [x, y] = [(m.x[v] - X0) * UNIT, (m.y[v] - Y0) * UNIT];
+      if (!isWall(normal)) capNormals.push(m.zDm[v] ? normal : normal.map((n) => -n));
+      // a wall's points out from the axis
+      else expect((normal[0] * x + normal[1] * y) / (127 * Math.hypot(x, y))).toBeGreaterThan(0.99);
+    }
+    expect(capNormals.every((n) => n[2] === 127)).toBe(true);
+  });
+
+  it('keeps a drum that is not marked curved sharp at every wall', () => {
+    const walls = normalsByCorner(snapModel(placed(drum(10, 16, false))), isWall);
+    expect(Math.min(...walls.map((n) => new Set(n).size))).toBe(2);
+  });
+
+  it('gives a flat shape the normals snapFit gives', () => {
+    const f = placed(boxMesh(-12.3, 4.2, 11.7, 14.2), (x, y) => [
+      0.8 * x - 0.6 * y,
+      0.6 * x + 0.8 * y
+    ]);
+    expect(snapModel(f).normals).toEqual(snapFit(f).normals);
+    expect(snapModel(f)).toEqual(snapFit(f));
+  });
+
+  it('drops a triangle the grid flattens, and stays closed', () => {
+    const [m, asFit] = [snapModel(slivered()), snapFit(slivered())];
+    expect([flatTriangles(asFit), flatTriangles(m)]).toEqual([1, 0]);
+    expect(solidEdgeUse(m)).toEqual({ open: 0, pinched: 0 });
+    expect(signedVolume6(m)).toBe(signedVolume6(asFit));
+    // the roof beside it is parted at its corner, and faces up still
+    expect(roofNormalsZ(m)).toEqual(roofNormalsZ(m).map(() => 127));
+  });
+
+  it('lays a needle the grid turns over back into the face beside it', () => {
+    const f = foldedNeedle();
+    const [m, asFit] = [snapModel(f), snapFit(f)];
+    expect(turnedTriangles([asFit], f, UNIT)).toHaveLength(1);
+    expect(turnedTriangles([m], f, UNIT)).toEqual([]);
+    expect(solidEdgeUse(m).open).toBe(0);
+    expect(triangleCount(m)).toBe(triangleCount(asFit));
+    // every corner is where rounding put it
+    expect(cornersOf(m)).toEqual(cornersOf(asFit));
+  });
+});
+
+const cornersOf = (m: SolidMesh): Set<string> =>
+  new Set(Array.from(m.x, (x, v) => `${x},${m.y[v]},${m.zDm[v]}`));
+
+/** Triangles whose corners are on one line. */
+function flatTriangles(m: SolidMesh): number {
+  let flat = 0;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = m.indices.subarray(t, t + 3);
+    const u = [m.x[b] - m.x[a], m.y[b] - m.y[a], m.zDm[b] - m.zDm[a]];
+    const w = [m.x[c] - m.x[a], m.y[c] - m.y[a], m.zDm[c] - m.zDm[a]];
+    const cross = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    if (cross.every((v) => v === 0)) flat++;
+  }
+  return flat;
+}
+
+describe('a model on the map', () => {
+  it('stands where its frame puts it, turned, wound outward and sorted into surfaces', async () => {
+    const db = await openDuck();
+    try {
+      const frame = {
+        crs: 'EPSG:7131' as const,
+        origin: [52815.284, 28415.071] as Point2,
+        angle: 44.9
+      };
+      const [{ mesh }] = solidMeshes({
+        solids: [{ name: 'wedge', levels: [{ z: 0, rect: [-9, -4, 9, 4] }, { z: 12, rect: [-5, -4, 9, 4] }] }] // prettier-ignore
+      });
+      const fit = modelFit(mesh, await modelLngLat(db, mesh, frame));
+      const back = await gridCorners(db, [snapModel(fit)], frame);
+      const corners: LocalMesh = {
+        positions: back,
+        indices: Uint32Array.from({ length: back.length / 3 }, (_, v) => v),
+        groups: new Uint32Array(back.length / 9)
+      };
+      expect(volume(corners) / volume(mesh)).toBeCloseTo(1, 1);
+      for (let v = 0; v < back.length; v += 3) {
+        const away = Array.from({ length: mesh.positions.length / 3 }, (_, c) =>
+          Math.hypot(...[0, 1, 2].map((k) => back[v + k] - mesh.positions[3 * c + k]))
+        );
+        expect(Math.min(...away)).toBeLessThan(0.1); // half a step each way, half a decimetre
+      }
+      expect([...fit.surfaces].sort()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('numbers each curved wall from 3, and refuses more than a byte holds', () => {
+    const m = drum(10, 8);
+    const at = new Float64Array(2 * (m.positions.length / 3));
+    const two = { ...m, groups: m.groups.map((g, t) => (g ? 1 + (t % 2) : 0)) };
+    expect(new Set(modelFit(two, at).surfaces)).toEqual(new Set([1, 2, 3, 4]));
+    const many = { ...m, groups: m.groups.map((g) => (g ? 254 : 0)) };
+    expect(() => modelFit(many, at)).toThrow(/curved walls/);
+  });
+});
+
+const ROOT = resolve(import.meta.dirname, '../..');
+/** The machine's own cache, only read: a test's setup points the shared one at an empty folder. */
+const LIVE_CACHE = sharedCache(cacheRoot({ ...process.env, SFH_CACHE_DIR: undefined }));
+const CITY: SolidsCommandOpts = {
+  lockPath: join(ROOT, 'pipeline/sources.lock.json'),
+  rawDir: LIVE_CACHE.raw,
+  byName: false,
+  repoRoot: ROOT
+};
+/** Metres: the widest a triangle that rounding turned over may be; under one grid step, 0.118 m. */
+const MOST_TURNED_M = 0.11;
+const hasRaw = existsSync(CITY.rawDir);
+const FILES = [...readShapeFiles(TOWERS_DIR).values()];
+
+/** A committed file on the live lots: what was built, and what from. */
+async function modelled(db: Duck, lot: string) {
+  const file = FILES.find((f) => f.lots.includes(lot))!;
+  const { footprint, neighbours } = await siteOf(
+    db,
+    file.bid,
+    (file.replaces ?? []).map((r) => r.bid)
+  );
+  const [ownRings, ...theirs] = await ringsOnGrid(db, [
+    footprint,
+    ...neighbours.map((n) => n.rings)
+  ]);
+  const onLots = await lotsOf(db, file.bid, file.bid);
+  const [plain, detailed] = await Promise.all(
+    (['plain', 'detailed'] as const).map(async (version) => {
+      const mesh = await shapeMesh(file, version);
+      return modelFit(mesh, await modelLngLat(db, mesh, file.frame));
+    })
+  );
+  const cutter = await createCutter();
+  /** The pieces before they are rounded, plain's then detailed's; the whole model on one lot. */
+  const cuts: (LocalFit | null)[] = [];
+  const built = modelBuilding({
+    file,
+    plain,
+    detailed,
+    lots: new Map([...onLots].map(([id, polygons]) => [id, polygons.flat()])),
+    footprint: ownRings,
+    neighbours: neighbours.map(({ bid }, i) => ({ bid, rings: theirs[i] })),
+    cutter: (fit, region) => {
+      cuts.push(cutter(fit, region));
+      return cuts[cuts.length - 1];
+    }
+  });
+  if (!cuts.length) cuts.push(plain, detailed);
+  return { built, file, cuts, whole: { plain, detailed } };
+}
+
+describe.skipIf(!hasRaw)(`the files on the live lots (needs ${CITY.rawDir})`, () => {
+  let db: Duck;
+  beforeAll(async () => {
+    db = await openCity(CITY, join(ROOT, 'pipeline/.cache/towers'));
+  }, 600_000);
+  afterAll(() => db?.close());
+
+  it('181 Fremont keeps every wall past its lot line', async () => {
+    const { built: b, whole } = await modelled(db, '3719450');
+    if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
+    expect(b.pastFootprintM).toBeGreaterThan(4);
+    expect(b.pastFootprintM).toBeLessThanOrEqual(8);
+    for (const version of ['plain', 'detailed'] as const) {
+      const pieces = [...b.pieces.values()].map((p) => p[version]);
+      expect(planAreaM2(pieces) / planAreaM2([whole[version]])).toBeCloseTo(1, 2);
+    }
+  });
+
+  it.each(FILES.map((f) => [f.lots[0], f] as const))(
+    '%s is drawn in both versions, a closed piece a lot, nothing facing the wrong way',
+    async (lot, file) => {
+      const { built: b, cuts } = await modelled(db, lot);
+      if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
+      expect(b.detailedFallback).toBeNull();
+      expect(b.near).toBe(file.detailed ? 'detailed' : 'plain');
+      expect(b.pastFootprintM).toBeCloseTo(file.pastFootprintM, 0);
+      expect([...b.pieces.keys()].sort()).toEqual(file.lots);
+      const versions = file.detailed ? (['plain', 'detailed'] as const) : (['plain'] as const);
+      const unrounded = [...cuts];
+      for (const version of versions)
+        for (const pieces of b.pieces.values()) {
+          const piece = pieces[version];
+          const from = unrounded.shift();
+          if (!piece.indices.length) continue;
+          expect(solidEdgeUse(piece).open).toBe(0);
+          expect(signedVolume6(piece)).toBeGreaterThan(0);
+          expect(flatTriangles(piece)).toBe(0);
+          const turned = turnedTriangles([piece], from!, UNIT);
+          expect(turned.filter((t) => t.widthM > MOST_TURNED_M)).toEqual([]);
+        }
+    },
+    60_000
+  );
+
+  it('comes out the same each time', async () => {
+    const [one, two] = [await modelled(db, '3725129'), await modelled(db, '3725129')];
+    expect(one.built).toEqual(two.built);
+  });
+});

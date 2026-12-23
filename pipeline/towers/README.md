@@ -119,6 +119,14 @@ The filter that drops stray points also drops real points on a wall in a narrow 
 
 `drawnVersions` decides from them. A shape is drawn when both its errors are lower than today's; a tie is not lower. If the plain one is not, today's shape stays at every zoom; if only the detailed one is not, the plain one is drawn near too. An accepted landmark is drawn whatever its scores.
 
+## Cut by lot
+
+The map colours, hides and picks buildings by lot, so `pipeline/lib/towers/pieces.ts` makes a shape into one closed piece a lot on the tile grid (steps of 0.118 m, heights to 0.1 m). A shape on one lot is not cut. On several, the cut follows the lines between them, and ground outside all of them goes to the nearest.
+
+`modelBuilding` checks first. When the plain shape fails, today's shape stays on every lot; when only the detailed one does, the plain one is drawn near too. The reasons, in order: `score`, `triangles`, `past`, `support` (`pastSupportM` over 1), `open`, `cut`, and `sum` (the pieces' volumes miss the whole's by over 0.1%). An accepted landmark skips `score` and `support`. The limits are `TOWERS` in `pipeline/solids-config.ts`.
+
+Relief narrower than a grid step may be flattened or lean once it is rounded. A curved wall is blended piece by piece, so a cut through one would show as a crease; none of the files here has that.
+
 ## Style
 
 - Decide what was designed first: how many masses, straight walls, square corners, true setbacks, real taper. Mirrored numbers where the building is symmetric.

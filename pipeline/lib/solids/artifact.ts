@@ -3,7 +3,7 @@
 // solids` and read by `build`. Like building-boxes, the lock entry's upstreamVersion carries
 // 12-hex prefixes of every recorded input, so the stale checks need only the lock.
 import { createHash } from 'node:crypto';
-import { SOLIDS } from '../../solids-config.js';
+import { SOLIDS, TOWERS } from '../../solids-config.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
 import { entryHash } from '../lidar/artifact.js';
 
@@ -44,9 +44,11 @@ export interface SolidsInputs {
   sources: Record<string, string>;
 }
 
-/** sha256(canonicalJson(SOLIDS)). */
+/** sha256 of the canonical JSON of SOLIDS and TOWERS. */
 export function solidsConfigHash(): string {
-  return createHash('sha256').update(canonicalJson(SOLIDS)).digest('hex');
+  return createHash('sha256')
+    .update(canonicalJson({ solids: SOLIDS, towers: TOWERS }))
+    .digest('hex');
 }
 
 const entryOf = (lock: Lock, id: string): LockEntry | undefined =>

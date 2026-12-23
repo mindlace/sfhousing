@@ -9,7 +9,7 @@ import {
   SOLIDS_INDEXED,
   writeArtifactIndex
 } from '../lib/boxes-index.js';
-import type { Lock, LockEntry } from '../lib/lock.js';
+import { canonicalJson, type Lock, type LockEntry } from '../lib/lock.js';
 import {
   SOLIDS_FILES,
   SOLIDS_GATED,
@@ -24,7 +24,7 @@ import {
   solidsUpstreamVersion
 } from '../lib/solids/artifact.js';
 import { sharedCache } from '../lib/cache-root.js';
-import { SOLIDS } from '../solids-config.js';
+import { SOLIDS, TOWERS } from '../solids-config.js';
 
 const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
 const code = 'c'.repeat(64);
@@ -66,7 +66,18 @@ describe('building-solids artifact', () => {
       holeFillMaxEdges: 8,
       holeFillMaxAreaM2: 1
     });
-    expect(solidsConfigHash()).toMatch(/^[0-9a-f]{64}$/);
+    expect(TOWERS).toEqual({
+      plainTriangles: 1500,
+      detailedTriangles: 25_000,
+      plainTrianglesOf: { '2724003': 1346 },
+      pastFootprintM: 8,
+      pastSupportM: 1,
+      overlapLookM2: 5,
+      volumeShare: 0.001,
+      regionStepM: 0.5
+    });
+    const both = canonicalJson({ solids: SOLIDS, towers: TOWERS });
+    expect(solidsConfigHash()).toBe(sha(both));
     expect(SOLIDS_GATED).toEqual([
       'building-boxes',
       'overture-buildings',
