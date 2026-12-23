@@ -3,7 +3,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { groundAt } from '$lib/data/ground-codec';
 import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
@@ -366,18 +365,29 @@ describe('SimMap goes flat when the ground fails', () => {
     // the map is up and flat underfoot: the grid, already in, is held back
     expect([handle.ground.state, handle.ground.grid, asked()]).toEqual(['loading', null, 1]);
     expect(map.getTerrain()).not.toBeNull();
-    // in one step: the first frame with things on the hills has the hills
-    const drawn = new Promise((resolve) =>
-      handle.ground.subscribe(() =>
-        map.once('render', () =>
-          resolve([handle.ground.state, map.queryTerrainElevation([...ON.center])])
-        )
-      )
+    // The heights of the ground drawn at the centre are kept back: the first tile in is another.
+    const heights = vi.spyOn(map.terrain, 'getDrawnElevationForLngLat').mockReturnValue(undefined);
+    const states: string[] = [];
+    const risen = new Promise<number | null>((resolve) =>
+      handle.ground.subscribe(() => {
+        states.push(handle.ground.state);
+        resolve(map.queryTerrainElevation([...ON.center]));
+      })
     );
-    expect(await drawn).toEqual([
-      'ready',
-      expect.closeTo(groundAt(handle.ground.grid!, ...ON.center), 0)
-    ]);
+    const tileIn = (e: { sourceId?: string; tile?: { dem?: unknown } }) => {
+      if (e.sourceId !== 'terrain' || !e.tile?.dem) return;
+      map.off('sourcedata', tileIn);
+      states.push(`${handle.ground.state} at a tile`);
+      map.once('render', () => {
+        states.push(`${handle.ground.state} at a frame without heights`);
+        heights.mockRestore();
+        map.triggerRepaint();
+      });
+    };
+    map.on('sourcedata', tileIn);
+    // Then in one step, on the hills: a coarse tile's 27 m or the fine one's 30.
+    expect(await risen).toBeGreaterThan(20);
+    expect(states).toEqual(['loading at a tile', 'loading at a frame without heights', 'ready']);
     expect(shading(map)).not.toBe('none');
     expect(groundWarnings(warn)).toEqual([]);
   });
