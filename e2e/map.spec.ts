@@ -291,14 +291,15 @@ test.describe('map view', () => {
       page.evaluate((p) => (window as Win).__sfhMap!.drawnGround([p])[0], at);
     await expect.poll(() => heightAt(HILL)).toBeGreaterThan(60);
 
-    // On the 1:10 ramp, seen from the side: the press finds the building where it stands.
+    // On the 1:10 ramp, seen from the side: a press high on the building, which passes over the top
+    // of one left at height 0.
     await jumpAndIdle(page, { center: PARCEL_3512014, zoom: 17, pitch: 60, bearing: 0 });
     await meshSettled(page);
     await expect.poll(() => heightAt(PARCEL_3512014)).toBeCloseTo(29.6, 0);
     const picked = await page.evaluate((at) => {
       const hook = (window as Win).__sfhMap!;
       const { x, y } = hook.map!.project(at);
-      return hook.pickAt(x, y);
+      return hook.pickAt(x, y - 80);
     }, PARCEL_3512014);
     expect(picked).toEqual({ kind: 'existing', parcelId: '3512014' });
   });
