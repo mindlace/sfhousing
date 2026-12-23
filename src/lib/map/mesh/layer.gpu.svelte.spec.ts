@@ -1967,8 +1967,8 @@ describe('MeshLotsLayer on the ground', () => {
       Math.tan((map.getVerticalFieldOfView() / 2) * (Math.PI / 180));
 
     /**
-     * Drags the map by that many px with the mouse; `held` runs before the button is let go. The
-     * test browser asks for reduced motion, so no glide follows.
+     * Drags the map by that many px with the mouse; `held` runs before the button is let go. No
+     * glide follows: the test map has none (gpu-map.ts).
      */
     async function dragBy(m: MeshMap, [dx, dy]: [number, number], held = () => {}) {
       const canvas = m.map.getCanvas();

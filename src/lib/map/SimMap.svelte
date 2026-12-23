@@ -889,7 +889,8 @@
   /**
    * On a lost context: MapLibre 6.22 keeps the lost terrain until the restored style sets its own,
    * then hands its tiles' textures to the new painter, which draws the ground into them, and it
-   * comes out black. Handed back now, they go with the old painter.
+   * comes out black. Handed back now, they go with the old painter. (MapLibre fires the same event
+   * when its workers restart, with the painter alive: harmless there.)
    */
   function dropDrapes(map: MapLibreMap): void {
     map.terrain?.tileManager.releaseAllRTT();

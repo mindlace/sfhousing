@@ -644,7 +644,7 @@ Taken on main `be6467dc` against branch `b8921ad4`; they stand because `083fb7ae
 ## CI
 
 CI does not run this bench. Headless Chromium renders with software GL (SwiftShader) unless told to
-use a graphics card ([testing.md](testing.md), "The renderer"), so GPU frame times there mean nothing. The main-thread budgets are client tests instead: C5 in
+use a graphics card ([testing.md](testing.md), "The renderer"), and a frame time measured in software says nothing of a real card. The main-thread budgets are client tests instead: C5 in
 `src/lib/map/generated-controller.perf.svelte.spec.ts` checks that a 500-parcel update reaches its
 first rising frame within 30 ms. Like every wall-clock budget they run in `npm run test:perf`
 (project `client-perf`) on an idle machine, not in `test:unit` or signoff
