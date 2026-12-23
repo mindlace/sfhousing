@@ -839,6 +839,7 @@
     });
     map.on('webglcontextlost', () => {
       l.styleReady = false;
+      dropDrapes(map);
       if (!l.dead) mapState = 'context-lost';
     });
     map.on('webglcontextrestored', () => {
@@ -878,6 +879,15 @@
     if (l.dead || !map || !l.styleReady || l.ground.state !== 'flat') return;
     if (map.getTerrain()) map.setTerrain(null);
     if (map.getLayer(HILLSHADE_LAYER)) map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', 'none');
+  }
+
+  /**
+   * On a lost context: MapLibre 6.22 keeps the lost terrain until the restored style sets its own,
+   * then hands its tiles' textures to the new painter, which draws the ground into them, and it
+   * comes out black. Handed back now, they go with the old painter.
+   */
+  function dropDrapes(map: MapLibreMap): void {
+    map.terrain?.tileManager.releaseAllRTT();
   }
 
   /**

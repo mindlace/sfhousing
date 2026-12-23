@@ -561,4 +561,52 @@ describe('SimMap goes flat when the ground fails', () => {
     expect([map.getTerrain(), shading(map)]).toEqual([null, 'none']);
     expect(groundWarnings(warn)).toHaveLength(1);
   });
+
+  /** Loses the map's context, and settles once the restored style is drawn. */
+  async function loseAndRestore(map: MapLibreMap): Promise<void> {
+    const lose = map.painter.context.gl.getExtension('WEBGL_lose_context')!;
+    const lost = new Promise((r) => map.once('webglcontextlost', r));
+    lose.loseContext();
+    await lost;
+    const styled = new Promise((r) => map.once('style.load', r));
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await styled;
+    await new Promise((r) => map.once('idle', r));
+  }
+
+  /** The drawing buffer of the next frame. */
+  const drawnPixels = (map: MapLibreMap) =>
+    new Promise<Uint8Array>((resolve) => {
+      map.once('render', () => {
+        const gl = map.painter.context.gl as WebGL2RenderingContext;
+        const { drawingBufferWidth: w, drawingBufferHeight: h } = gl;
+        const pixels = new Uint8Array(w * h * 4);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        map.painter.context.setDirty();
+        resolve(pixels);
+      });
+      map.triggerRepaint();
+    });
+
+  it('draws the ground again after a lost context, twice over', async () => {
+    warnings();
+    const { map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    await new Promise<void>((r) => {
+      map.once('idle', () => r());
+      map.triggerRepaint();
+    });
+    const before = await drawnPixels(map);
+    const camera = () => [map.getZoom(), map.getPitch(), map.getCenterElevation()];
+    const stood = camera();
+    for (let loss = 0; loss < 2; loss++) {
+      await loseAndRestore(map);
+      const after = await drawnPixels(map);
+      const off = after.reduce((n, v, i) => n + (Math.abs(v - before[i]) > 8 ? 1 : 0), 0);
+      expect([after.length, off]).toEqual([before.length, 0]);
+      expect(camera()).toEqual(stood);
+    }
+  });
 });
