@@ -92,7 +92,7 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
 
 `src/lib/map/landmarks/`. A landmark is a model written in code: `solid.ts` builds closed solids (lofts, boxes, bars), a file a tower makes its `ModelMesh`, and `LANDMARKS` (`index.ts`) names the lot, anchor and bearing. `SimMap` calls `placeLandmarks` as it adds the layer. The model replaces everything the lot draws, so it must hold every building on the lot (Sutro's includes the transmitter building). `placement.whenSeen` holds a model until a tile carries its lot, so a dataset without the lot (the fixture) shows none; the ground holds it as it does any model, whichever comes last.
 
-Placed: Sutro Tower (lot 2724003), Salesforce Tower (3720009) and the Transamerica Pyramid (0207032). Close up, Sutro shows the one level a model has: its legs enter the ground about 3.3 m inside their true places, and its south shed, where the ground is 3.3 m higher, is nearly buried. How they were measured, how close they are and the scripts: `docs/superpowers/design/2026-12-22-landmark-models/README.md`.
+Placed: Sutro Tower (lot 2724003), Salesforce Tower (3720009) and the Transamerica Pyramid (0207032). Close up, Sutro shows the one level a model has: its south shed, where the ground is 3.3 m higher, is nearly buried. How they were measured, how close they are and the scripts: `docs/superpowers/design/2026-12-22-landmark-models/README.md`.
 
 ## The dev model hook
 
