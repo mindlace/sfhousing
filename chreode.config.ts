@@ -161,14 +161,7 @@ export default defineConfig({
       when: ['reference']
     },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
-    // One worker: the client project alone takes over 10 minutes, drawing the ground in software GL.
-    {
-      label: 'test:unit',
-      run: 'npm run test:unit',
-      when: ['unit'],
-      policeStderr: true,
-      timeoutMs: 25 * 60_000
-    },
+    { label: 'test:unit', run: 'npm run test:unit', when: ['unit'], policeStderr: true },
     {
       label: 'test:e2e',
       run: 'npm run test:e2e',

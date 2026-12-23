@@ -102,9 +102,9 @@ export async function waitSim(page: Page): Promise<void> {
 
 /**
  * Once the simulation's map is ready, moves it to the fixture's frame (zoom 18.5, flat) and waits
- * for it to idle. A loaded game opens on the whole city in 3D, which software GL draws slowly
- * enough to hold the main thread for seconds a frame on a loaded machine: clicks wait on it, and
- * playback steps fewer months a second.
+ * for it to idle. A loaded game opens on the whole city in 3D, which software GL (any run
+ * not on a Mac) draws slowly enough to hold the main thread for seconds a frame on a loaded
+ * machine: clicks wait on it, and playback steps fewer months a second.
  */
 export async function frameMap(page: Page): Promise<void> {
   await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');

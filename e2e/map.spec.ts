@@ -831,7 +831,7 @@ test.describe('map view', () => {
   // ---- E9 golden screenshots, E10 first-paint budget -------------------------------------------
 
   test.describe('goldens', () => {
-    // Goldens are Chromium SwiftShader only (spec §6 E9); the mobile project has a different frame.
+    // Goldens are Chromium's on a Mac's graphics card; the mobile project has a different frame.
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(({ isMobile }) => isMobile, 'chromium project only');
     // eslint-disable-next-line playwright/no-skipped-test

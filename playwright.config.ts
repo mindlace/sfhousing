@@ -16,9 +16,13 @@ const perf = '**/*.perf.spec.ts';
 const perfRun = process.env.SFH_E2E_PERF === '1';
 // bench/** is the headed GPU benchmark, run only via `npm run bench:map`.
 const ignored = ['fixtures/**', 'helpers/**', 'bench/**', perf];
-const desktop = devices['Desktop Chrome'];
+// On a Mac headless Chromium draws in software unless told to use the graphics card, and a frame on
+// the ground then takes 75 to 168 ms, not 17. Elsewhere it keeps its own choice.
+const launchOptions =
+  process.platform === 'darwin' ? { args: ['--use-angle=metal', '--enable-gpu'] } : {};
+const desktop = { ...devices['Desktop Chrome'], launchOptions };
 const mobile = {
-  ...devices['Desktop Chrome'],
+  ...desktop,
   viewport: { width: 375, height: 812 },
   isMobile: true,
   hasTouch: true
@@ -27,9 +31,11 @@ const mobile = {
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  // Four, not half the cores: a frame on the ground takes 75 to 168 ms in software GL (17 to 19
-  // flat), and at 7 workers a brush test passed its 30 s.
-  workers: perfRun ? 1 : Number(process.env.SFH_E2E_WORKERS || 4),
+  workers: perfRun
+    ? 1
+    : process.env.SFH_E2E_WORKERS
+      ? Number(process.env.SFH_E2E_WORKERS)
+      : undefined,
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a retried pass still passes, but chreode's reporter records it, and
   // from the third occurrence on, a signoff run that sees the same flake fails.
