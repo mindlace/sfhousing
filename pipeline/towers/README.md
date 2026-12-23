@@ -69,7 +69,7 @@ A gable or a hip is a slope up to a strip about 0.1 m wide.
 
 ## The landmarks
 
-Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code (`src/lib/map/landmarks/`) that the owner accepted. Their files hold the same numbers to the millimetre, one shape each, and `pipeline/test/towers-landmarks.test.ts` holds them to those models. Do not improve them without asking the owner.
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted. Their files hold the same shapes, one each: every corner is one of the model's, within 0.7 mm on Sutro Tower's beams and to the millimetre elsewhere. `pipeline/test/towers-landmarks.test.ts` holds the files to those corners. Do not improve them without asking the owner.
 
 - They stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `score` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
 - Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.

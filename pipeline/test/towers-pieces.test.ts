@@ -595,7 +595,8 @@ describe('snapModel', () => {
     const upright = [...m.x.keys()].filter((v) => leans[v] === 0);
     const lights = new Map(upright.map((v) => [m.zDm[v] / 10, m.gradient[v]]));
     expect([...lights].sort(([p], [q]) => p - q)).toEqual(
-      [0, 30, 60, 90, 120, 150].map((z) => [z, uncutWallGradient(z, 0, 150)])
+      // the corners it shares with the leaning face's foot are lifted with that
+      [0, 0.1, 30, 60, 90, 120, 150].map((z) => [z, uncutWallGradient(z, 0, 150)])
     );
   });
 
@@ -691,8 +692,12 @@ describe('a model on the map', () => {
       };
       expect(volume(corners) / volume(mesh)).toBeCloseTo(1, 1);
       for (let v = 0; v < back.length; v += 3) {
+        // a leaning wall's foot has a ring of corners a decimetre over it
+        const lift = Math.abs(back[v + 2] - 0.1) < 0.01 ? 0.1 : 0;
         const away = Array.from({ length: mesh.positions.length / 3 }, (_, c) =>
-          Math.hypot(...[0, 1, 2].map((k) => back[v + k] - mesh.positions[3 * c + k]))
+          Math.hypot(
+            ...[0, 1, 2].map((k) => back[v + k] - mesh.positions[3 * c + k] - (k === 2 ? lift : 0))
+          )
         );
         expect(Math.min(...away)).toBeLessThan(0.1); // half a step each way, half a decimetre
       }

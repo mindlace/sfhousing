@@ -222,6 +222,8 @@ interface RoundedTriangle {
   of: number;
   /** The way the unrounded triangle it stands for faces, not of unit length. */
   facing: number[];
+  /** Between the ground and the ring over it (`liftFeet`). */
+  isFoot?: true;
 }
 
 /** A triangle to draw, and the triangle of the model it stands for. */
@@ -331,6 +333,62 @@ class RoundedSurface {
 const isWall = (surface: number): boolean => surface === WALL || surface >= CURVED;
 
 /**
+ * Metres a wall may lean from its foot to its top and still be taken for upright: less than the
+ * half grid step that rounding moves a corner.
+ */
+const MOST_LEAN_M = 0.05;
+
+/** The least height the tiles hold over the ground, in decimetres. */
+const RING_DM = 1;
+
+/** Metres out per metre up, of a triangle that faces this way. */
+const leanOf = ([x, y, z]: readonly number[]): number => Math.abs(z) / Math.hypot(x, y);
+
+/**
+ * The triangles with a ring of corners a decimetre over every foot of a leaning face. The page
+ * draws a corner at 0 straight under its place, 10 m and more below the lowest ground, so that no
+ * wall ends above it. A leaning wall that ran from there to its top in one triangle would turn on
+ * its top corner, and meet the ground as much as its whole lean out of place. With the ring only
+ * the strip under it is moved.
+ *
+ * Each ring corner is straight over its foot, so the strip is upright on every grid the tiles are
+ * rounded to. Taken along the wall instead, it could round a step to the side, and the page would
+ * see a slope there and leave its foot at the ground. A strip has its wall's normal and face.
+ *
+ * Every triangle at a lifted foot is lifted, upright ones too, so the surface stays closed.
+ */
+function liftFeet(
+  triangles: readonly RoundedTriangle[],
+  zDm: ArrayLike<number>,
+  leans: (t: RoundedTriangle) => boolean,
+  over: (foot: number) => number
+): RoundedTriangle[] {
+  const topOf = ({ corners }: RoundedTriangle) => Math.max(...corners.map((v) => zDm[v]));
+  const lifted = new Map<number, number>();
+  for (const t of triangles) {
+    if (topOf(t) <= RING_DM || !leans(t)) continue;
+    for (const v of t.corners) if (zDm[v] === 0 && !lifted.has(v)) lifted.set(v, over(v));
+  }
+  if (!lifted.size) return [...triangles];
+  return triangles
+    .flatMap((t): RoundedTriangle[] => {
+      if (topOf(t) === 0) return [t]; // a floor
+      const up = t.corners.map((v) => lifted.get(v) ?? v) as [number, number, number];
+      const strips = t.corners.flatMap((from, k): RoundedTriangle[] => {
+        const next = (k + 1) % 3;
+        const to = t.corners[next];
+        if (zDm[from] !== 0 || zDm[to] !== 0) return [];
+        return [
+          { ...t, corners: [from, to, up[next]], isFoot: true },
+          { ...t, corners: [from, up[next], up[k]], isFoot: true }
+        ];
+      });
+      return [{ ...t, corners: up }, ...strips];
+    })
+    .filter(({ corners }) => new Set(corners).size === 3);
+}
+
+/**
  * snapFit's rounding, with blended normals on curved walls and one normal a face elsewhere.
  *
  * The normals are the unrounded faces', where `snapFit` takes the rounded triangle's. On a wall
@@ -341,18 +399,25 @@ const isWall = (surface: number): boolean => surface === WALL || surface >= CURV
  * swapped with the triangle beside it, which takes in its corner. That moves no corner and leaves
  * every edge paired. A flat triangle always goes so. A turned one goes where the swap leaves less
  * area turned; the rest keep their place, lit as the face they belong to.
+ *
+ * `leans` tells the triangles whose feet are lifted (`liftFeet`); without it none is.
  */
-function roundModel(f: LocalFit): { at: RoundedCorners; triangles: ModelTriangle[] } {
-  const at = roundCorners(f);
+function roundModel(
+  f: LocalFit,
+  leans?: (t: RoundedTriangle) => boolean
+): { at: RoundedCorners; triangles: ModelTriangle[] } {
+  const { unit, ...rounded } = roundCorners(f);
+  const [x, y, zDm] = [[...rounded.x], [...rounded.y], [...rounded.zDm]];
   // corners in one place are one corner
   const places = new Map<string, number>();
-  const placeOf = Array.from(at.x, (x, v) => {
-    const key = `${x},${at.y[v]},${at.zDm[v]}`;
-    const place = places.get(key) ?? v;
+  const placeAt = (v: number, atZDm: number, isNew: () => number): number => {
+    const key = `${x[v]},${y[v]},${atZDm}`;
+    const place = places.get(key) ?? isNew();
     places.set(key, place);
     return place;
-  });
-  const unroundedCross = metresCross(f, at.unit);
+  };
+  const placeOf = Array.from(rounded.x, (_, v) => placeAt(v, zDm[v], () => v));
+  const unroundedCross = metresCross(f, unit);
   const triangles: RoundedTriangle[] = [];
   for (let t = 0; t < f.indices.length; t += 3) {
     const own = [f.indices[t], f.indices[t + 2], f.indices[t + 1]] as const;
@@ -361,7 +426,18 @@ function roundModel(f: LocalFit): { at: RoundedCorners; triangles: ModelTriangle
     const [of, facing] = [t / 3, unroundedCross(...own)];
     triangles.push({ corners, surface: f.surfaces[of], of, facing });
   }
-  const surface = new RoundedSurface(triangles, at);
+  const standing = leans
+    ? liftFeet(triangles, zDm, leans, (foot) =>
+        placeAt(foot, RING_DM, () => {
+          y.push(y[foot]);
+          zDm.push(RING_DM);
+          return x.push(x[foot]) - 1;
+        })
+      )
+    : triangles;
+  const [xs, ys, zs] = [x, y, zDm].map((of) => Int32Array.from(of));
+  const at: RoundedCorners = { x: xs, y: ys, zDm: zs, unit };
+  const surface = new RoundedSurface(standing, at);
   dropFlat(surface);
   unfold(surface);
 
@@ -386,15 +462,21 @@ function roundModel(f: LocalFit): { at: RoundedCorners; triangles: ModelTriangle
       const isCurved = t.surface >= CURVED;
       const normalAt = (k: number) =>
         storedNormal(isCurved ? blended.get(cornerOf(t, k))! : t.facing);
+      const normals: DrawnTriangle['normals'] = [normalAt(0), normalAt(1), normalAt(2)];
       return {
         corners: t.corners,
-        normals: [normalAt(0), normalAt(1), normalAt(2)],
-        isWall: isWall(t.surface),
+        normals,
+        // a strip is upright, but under a slope the shader takes for a roof it is lit as one
+        isWall: isWall(t.surface) && (!t.isFoot || normals.some(isLevel)),
         of: t.of
       };
     })
   };
 }
+
+/** Whether the shader takes a stored normal for a wall's. */
+const isLevel = (n: readonly number[]): boolean =>
+  Math.abs(n[2]) < WALL_NORMAL_Z * Math.hypot(...n);
 
 /** A face of a whole model's walls, as the light runs up it. */
 interface LitFace extends WallFace {
@@ -424,8 +506,8 @@ export function modelFaces(f: LocalFit): (LitFace | null)[] {
   ]);
   for (const { corners, normals, of } of triangles) {
     const face = faces[of];
-    const isLevel = normals.map((n) => Math.abs(n[2]) < WALL_NORMAL_Z * Math.hypot(...n));
-    if (!face || isLevel.every((level) => level === isLevel[0])) continue;
+    const levels = normals.map(isLevel);
+    if (!face || levels.every((level) => level === levels[0])) continue;
     face.topM = Math.min(face.topM, ...corners.map((v) => at.zDm[v] / 10));
     face.curvesOver = true;
   }
@@ -438,16 +520,21 @@ export function modelFaces(f: LocalFit): (LitFace | null)[] {
  * lit as the tallest. A tower's wall is cut into many rows, so its gradient is `uncutWallGradient`.
  */
 export function snapModel(f: LocalFit, whole?: readonly (LitFace | null)[]): SolidMesh {
-  const { at, triangles } = roundModel(f);
   const faces = whole ?? modelFaces(f);
+  const faceOf = (of: number) => faces[f.cutFrom && whole ? f.cutFrom[of] : of];
+  // over the height of the whole model's face, so that the pieces on two lots agree; a roof or an
+  // underside is over 45 degrees from upright, and a decimetre of it is too much
+  const { at, triangles } = roundModel(f, ({ of, surface, facing }) => {
+    const face = faceOf(of);
+    if (!isWall(surface)) return true;
+    return !!face && leanOf(facing) * (face.topM - face.bottomM) > MOST_LEAN_M;
+  });
   const tallest = faces.reduce((most, face) => {
     const isTaller = face && (!most || face.topM - face.bottomM > most.topM - most.bottomM);
     return isTaller ? face : most;
   }, null);
   return drawnMesh(at, triangles, (t, zM) => {
-    const { of } = triangles[t];
-    const { bottomM, topM, curvesOver } =
-      faces[f.cutFrom && whole ? f.cutFrom[of] : of] ?? tallest!;
+    const { bottomM, topM, curvesOver } = faceOf(triangles[t].of) ?? tallest!;
     return uncutWallGradient(zM, bottomM, topM, curvesOver);
   });
 }

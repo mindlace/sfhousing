@@ -1,4 +1,9 @@
-// The three landmarks' shape files, held to the numbers the owner accepted them at.
+// The three landmarks' shape files, held to the shapes the owner accepted. The numbers and hashes
+// are the files' own. They were checked against the models in code before those went: every corner
+// of a file is one of its model's, within 0.7 mm on Sutro Tower's beams and to the millimetre on
+// everything else. The models had more corners, which change no surface: one in the middle of each
+// flat end, and on Sutro Tower's legs a ring over the foot, which the pipeline now makes.
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { concatSolids } from '../lib/towers/join';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape';
@@ -27,11 +32,22 @@ function bounds({ positions }: LocalMesh): number[] {
   return out.map((v) => Math.round(v * 100) / 100 + 0);
 }
 
+/** sha256 of the mesh's corners to the millimetre, each once, sorted: moving one changes it. */
+function cornersHash({ positions }: LocalMesh): string {
+  const corners = Array.from({ length: positions.length / 3 }, (_, v) =>
+    [...positions.subarray(3 * v, 3 * v + 3)].map((m) => Math.round(m * 1000) + 0).join()
+  );
+  return createHash('sha256')
+    .update([...new Set(corners)].sort().join('\n'))
+    .digest('hex');
+}
+
 const ACCEPTED = [
   {
     name: 'Sutro Tower',
     lot: '2724003',
     triangles: 1206,
+    corners: 'a7c7c499d5073cd3c85c9bf469669e7b31ca3ce922cef0ad1c7cf25f37b082ef',
     volumeM3: 22_882.4,
     least: [-28.13, -44.6, 0],
     greatest: [62.5, 32.1, 297.8],
@@ -42,6 +58,7 @@ const ACCEPTED = [
     name: 'Salesforce Tower',
     lot: '3720009',
     triangles: 1436,
+    corners: '4a46c2722c9009ac41d1e2d245378746a0dd8f6c6e5bacd9a884cf4e0ef3de35',
     volumeM3: 720_400.5,
     least: [-31.6, -31.6, 0],
     greatest: [31.6, 31.6, 326.1],
@@ -52,6 +69,7 @@ const ACCEPTED = [
     name: 'Transamerica Pyramid',
     lot: '0207032',
     triangles: 944,
+    corners: 'de348566bddc4c20682b772b1088877c018f5e482d70170bd6f761f8cb41d67e',
     volumeM3: 228_126.8,
     least: [-27.54, -27.54, 0],
     greatest: [37.3, 27.54, 260.4],
@@ -60,11 +78,13 @@ const ACCEPTED = [
   }
 ];
 
-describe.each(ACCEPTED)('$name', ({ name, lot, triangles, volumeM3, least, greatest, ...at }) => {
-  it('is closed and has the triangles, the volume and the extent it was accepted at', () => {
+describe.each(ACCEPTED)('$name', (accepted) => {
+  const { name, lot, triangles, corners, volumeM3, least, greatest, ...at } = accepted;
+  it('is closed and the shape it was accepted at', () => {
     const mesh = concatSolids(solidMeshes(fileOf(name).plain).map((s) => s.mesh));
     expect(openEdges(mesh)).toBe(0);
     expect(mesh.indices.length / 3).toBe(triangles);
+    expect(cornersHash(mesh)).toBe(corners);
     expect(volume(mesh)).toBeCloseTo(volumeM3, 0);
     expect(bounds(mesh)).toEqual([...least, ...greatest]);
   });
