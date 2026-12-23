@@ -1,5 +1,6 @@
 // A shape's solids as one mesh: joined into one closed solid with manifold-3d, or, for a landmark
-// that is not joined, set side by side; the joined one is then cleaned. Pipeline only: nothing under src/ imports the library.
+// that is not joined, set side by side; the joined one is then cleaned. Pipeline only: nothing
+// under src/ imports the library.
 import Module from 'manifold-3d';
 import type { ShapeFile } from './shape.js';
 import { solidMeshes, type LocalMesh } from './solids.js';
@@ -134,9 +135,14 @@ function edgesBack({ positions, indices }: LocalMesh): Uint32Array {
 
 /**
  * Each triangle's face: triangles joined by their edges, of one curved group, whose corners all
- * lie within the tolerance of one plane. The plane is that of the face's largest triangle.
+ * lie within the tolerance of one plane. The plane is that of the face's largest triangle, whose
+ * number names the face. The mesh is closed.
  */
-function facesOf(m: LocalMesh, back: Uint32Array, toleranceM: number): Uint32Array {
+export function facesOf(
+  m: LocalMesh,
+  toleranceM = CLEAN_TOLERANCE_M,
+  back = edgesBack(m)
+): Uint32Array {
   const { positions, indices, groups } = m;
   const at = (v: number, k: number) => positions[3 * v + k];
   const planes = Array.from(groups, (_, t) => {
@@ -192,7 +198,7 @@ const dot = (a: readonly number[], b: readonly number[]): number =>
  */
 export async function cleanFaces(m: LocalMesh, toleranceM = CLEAN_TOLERANCE_M): Promise<LocalMesh> {
   const wasm = await loadLibrary();
-  const faces = facesOf(m, edgesBack(m), toleranceM);
+  const faces = facesOf(m, toleranceM);
   const owned: Solid[] = [];
   try {
     const mesh = new wasm.Mesh64({
@@ -245,7 +251,7 @@ interface OutlineCorner {
 export function fewestTriangles(m: LocalMesh): number {
   const { positions, indices } = m;
   const back = edgesBack(m);
-  const faces = facesOf(m, back, CLEAN_TOLERANCE_M);
+  const faces = facesOf(m, CLEAN_TOLERANCE_M, back);
   const faceOf = (edge: number) => faces[Math.floor(edge / 3)];
   const isOutline = (edge: number) => faceOf(edge) !== faceOf(back[edge]);
 

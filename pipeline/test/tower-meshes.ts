@@ -88,39 +88,97 @@ export function distanceToSurface(point: Corner, triangles: [Corner, Corner, Cor
   return nearest;
 }
 
-/** Metres: the side of the cells the triangles are filed by in `furthestCorner`. */
+/** Metres: the side of the cells triangles are filed by. */
 const CELL_M = 2;
 
-/**
- * The furthest any corner of one mesh stands from the other's surface. A corner is measured
- * against the triangles whose bounds come within 0.1 m of its cell: Infinity when there are none.
- */
-export function furthestCorner(from: LocalMesh, to: LocalMesh): number {
+/** Gives the numbers of the triangles whose bounds come within 0.1 m of a point's cell. */
+function filedByCell(triangles: [Corner, Corner, Corner][]): (point: Corner) => number[] {
   const cellOf = (v: number) => Math.floor(v / CELL_M);
-  const near = new Map<string, [Corner, Corner, Corner][]>();
-  for (const triangle of trianglesOf(to)) {
-    const along = (k: 0 | 1 | 2) => triangle.map((corner) => corner[k]);
-    const cells = ([0, 1, 2] as const).map((k) => {
-      const first = cellOf(Math.min(...along(k)) - 0.1);
-      const last = cellOf(Math.max(...along(k)) + 0.1);
+  const cells = new Map<string, number[]>();
+  triangles.forEach((triangle, t) => {
+    const [xs, ys, zs] = ([0, 1, 2] as const).map((k) => {
+      const along = triangle.map((corner) => corner[k]);
+      const first = cellOf(Math.min(...along) - 0.1);
+      const last = cellOf(Math.max(...along) + 0.1);
       return Array.from({ length: last - first + 1 }, (_, i) => first + i);
     });
-    for (const x of cells[0])
-      for (const y of cells[1])
-        for (const z of cells[2]) {
+    for (const x of xs)
+      for (const y of ys)
+        for (const z of zs) {
           const key = `${x},${y},${z}`;
-          const filed = near.get(key);
-          if (filed) filed.push(triangle);
-          else near.set(key, [triangle]);
+          const filed = cells.get(key);
+          if (filed) filed.push(t);
+          else cells.set(key, [t]);
         }
-  }
+  });
+  return (point) => cells.get(point.map(cellOf).join()) ?? [];
+}
+
+/** The furthest any corner of one mesh stands from the other's surface; Infinity past 0.1 m. */
+export function furthestCorner(from: LocalMesh, to: LocalMesh): number {
+  const surface = trianglesOf(to);
+  const near = filedByCell(surface);
   let furthest = 0;
   for (let v = 0; v < from.positions.length; v += 3) {
     const corner = [...from.positions.subarray(v, v + 3)] as Corner;
-    const here = near.get(corner.map(cellOf).join()) ?? [];
+    const here = near(corner).map((t) => surface[t]);
     furthest = Math.max(furthest, distanceToSurface(corner, here));
   }
   return furthest;
+}
+
+/** Metres: a triangle flatter than this is a sliver, whose direction says nothing. */
+const SLIVER_M = 0.001;
+
+/** A triangle's direction, its area and its height over its longest side. */
+function measured([a, b, c]: [Corner, Corner, Corner]) {
+  const across = cross(minus(b, a), minus(c, a));
+  const twiceArea = Math.hypot(...across);
+  const longest = Math.max(...[minus(b, a), minus(c, b), minus(a, c)].map((s) => Math.hypot(...s)));
+  return {
+    normal: across.map((v) => v / (twiceArea || 1)) as Corner,
+    area: twiceArea / 2,
+    height: twiceArea / longest
+  };
+}
+
+/**
+ * The cleaned mesh's triangles against the faces of the mesh it was cleaned from. Each belongs to
+ * the face nearest its middle that faces its way, within the tolerance.
+ */
+export function againstFaces(
+  cleaned: LocalMesh,
+  raw: LocalMesh,
+  rawFaces: Uint32Array,
+  toleranceM: number
+): {
+  /** The areas of the triangles with no such face, slivers left out. */
+  turned: number[];
+  /** Square metres by which each face's triangles add up to more than the face. */
+  added: number[];
+} {
+  const surface = trianglesOf(raw);
+  const measures = surface.map(measured);
+  const near = filedByCell(surface);
+  const added = new Map<number, number>();
+  const add = (face: number, area: number) => added.set(face, (added.get(face) ?? 0) + area);
+  measures.forEach(({ area }, t) => add(rawFaces[t], -area));
+  const turned: number[] = [];
+  for (const triangle of trianglesOf(cleaned)) {
+    const { normal, area, height } = measured(triangle);
+    const middle = [0, 1, 2].map((k) => triangle.reduce((sum, c) => sum + c[k], 0) / 3) as Corner;
+    let [nearest, face] = [toleranceM, -1];
+    for (const t of near(middle)) {
+      // the plane first: it is quick, and most of the cell's triangles are off it
+      if (dot(measures[t].normal, normal) < 0.5) continue;
+      if (Math.abs(dot(minus(middle, surface[t][0]), measures[t].normal)) > nearest) continue;
+      const away = distanceToSurface(middle, [surface[t]]);
+      if (away <= nearest) [nearest, face] = [away, rawFaces[t]];
+    }
+    if (face >= 0) add(face, area);
+    else if (height >= SLIVER_M) turned.push(area);
+  }
+  return { turned, added: [...added.values()] };
 }
 
 function distanceToEdge(point: Corner, from: Corner, to: Corner): number {

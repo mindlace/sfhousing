@@ -1,8 +1,10 @@
 // The joined shape cleaned: its flat faces in as few triangles as they need, and nothing moved.
 import { describe, expect, it } from 'vitest';
+import { triangleLimit } from '../lib/towers/check';
 import {
   cleanFaces,
   concatSolids,
+  facesOf,
   fewestTriangles,
   joinSolids,
   shapeMesh
@@ -15,9 +17,19 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
-import { areaByGroup, furthestCorner, openEdges, shortestEdge, volume } from './tower-meshes';
+import {
+  againstFaces,
+  areaByGroup,
+  furthestCorner,
+  openEdges,
+  shortestEdge,
+  trianglesOf,
+  volume
+} from './tower-meshes';
 
 const TOLERANCE_M = 0.005;
+/** Square metres a face may gain by its edges moving; more is one triangle over another. */
+const MOST_ADDED_M2 = 0.1;
 
 const triangles = (m: LocalMesh): number => m.indices.length / 3;
 const heightsOf = (m: LocalMesh): number[] => [...m.positions].filter((_, i) => i % 3 === 2);
@@ -88,11 +100,15 @@ describe('cleaning', () => {
     expect(() => fewestTriangles(open)).toThrow(/open edge/);
   });
 
-  it('keeps a 5 cm step', async () => {
-    const m = await cleaned([box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10.05)]);
+  it('keeps a 5 cm step, which a coarser tolerance would slope', async () => {
+    const raw = await joinSolids(
+      meshesOf([box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10.05)])
+    );
+    const m = await cleanFaces(raw);
     expect(heightsOf(m)).toContain(10.05);
-    expect(heightsOf(m)).toContain(10);
     expect(volume(m)).toBeCloseTo(2005, 6); // 1,000 and 1,005 cubic metres
+    expect(furthestCorner(raw, m)).toBeLessThan(1e-6);
+    expect(furthestCorner(raw, await cleanFaces(raw, 0.06))).toBeGreaterThan(0.02);
   });
 
   it('never merges a curved wall into a flat one', async () => {
@@ -121,6 +137,71 @@ describe('cleaning', () => {
     expect(new Set(m.groups)).toEqual(new Set([0, 1, 2]));
     const [, lower, upper] = areaByGroup(m);
     expect(lower / upper).toBeCloseTo(2.5, 6); // 10 m of wall on 4 m
+  });
+});
+
+describe('the check for folds', () => {
+  const corner = async () => {
+    const raw = await joinSolids(
+      meshesOf([box(0, 0, 0, 20, 5, 9), box(0, 0, 0, 5, 20, 9), box(5, 5, 0, 9, 7, 9)])
+    );
+    return { raw, faces: facesOf(raw), m: await cleanFaces(raw) };
+  };
+  const levelArea = (m: LocalMesh, t: number): number => {
+    const [[ax, ay], [bx, by], [cx, cy]] = trianglesOf(m)[t];
+    return ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+  };
+
+  /** The mesh with the edge between two roof triangles swapped, so that one lies face down. */
+  function folded(m: LocalMesh): LocalMesh {
+    const isRoof = trianglesOf(m).map((t) => t.every(([, , z]) => z === 9));
+    for (let s = 0; s < isRoof.length; s++)
+      for (let t = 0; t < isRoof.length; t++)
+        for (let k = 0; k < 9; k++) {
+          const at = (of: number, turn: number) => m.indices[3 * of + (turn % 3)];
+          const [a, b, c] = [at(s, k), at(s, k + 1), at(s, k + 2)];
+          const j = Math.floor(k / 3);
+          if (!isRoof[s] || !isRoof[t] || at(t, j) !== b || at(t, j + 1) !== a) continue;
+          const d = at(t, j + 2);
+          const indices = Uint32Array.from(m.indices);
+          indices.set([a, d, c], 3 * s);
+          indices.set([d, b, c], 3 * t);
+          const swapped = { ...m, indices };
+          if (Math.min(levelArea(swapped, s), levelArea(swapped, t)) < -1) return swapped;
+        }
+    throw new Error('no edge folds');
+  }
+
+  it('passes the cleaned mesh', async () => {
+    const { raw, faces, m } = await corner();
+    const { turned, added } = againstFaces(m, raw, faces, TOLERANCE_M);
+    expect(turned).toEqual([]);
+    expect(Math.max(...added)).toBeLessThan(1e-6);
+  });
+
+  it('finds one swapped edge that leaves a triangle face down over another', async () => {
+    const { raw, faces, m } = await corner();
+    const fold = folded(m);
+    // everything else still holds
+    expect(openEdges(fold)).toBe(0);
+    expect(volume(fold)).toBeCloseTo(volume(raw), 6);
+    expect(furthestCorner(fold, raw)).toBe(0);
+    const { turned, added } = againstFaces(fold, raw, faces, TOLERANCE_M);
+    expect(turned).toHaveLength(1);
+    expect(turned[0]).toBeGreaterThan(1);
+    expect(Math.max(...added)).toBeCloseTo(turned[0], 6);
+  });
+
+  it('finds a triangle over another that faces the same way', async () => {
+    const { raw, faces, m } = await corner();
+    const doubled = {
+      positions: m.positions,
+      indices: Uint32Array.from([...m.indices, ...m.indices.slice(0, 3)]),
+      groups: Uint32Array.from([...m.groups, m.groups[0]])
+    };
+    const { turned, added } = againstFaces(doubled, raw, faces, TOLERANCE_M);
+    expect(turned).toEqual([]);
+    expect(Math.max(...added)).toBeGreaterThan(1);
   });
 });
 
@@ -172,10 +253,12 @@ const JOINED_FILES = await Promise.all(
 describe('the joined files', () => {
   it.each(JOINED_FILES)(
     '%s %s is closed, within its limit and near the fewest',
-    (_, version, m) => {
+    (lot, version, m, raw) => {
       expect(openEdges(m)).toBe(0);
-      expect(triangles(m)).toBeLessThanOrEqual(version === 'plain' ? 1500 : 25000);
-      expect(triangles(m)).toBeLessThanOrEqual(1.05 * fewestTriangles(m));
+      expect(triangles(m)).toBeLessThanOrEqual(triangleLimit([lot], version));
+      // cleaning can part what was one face, and then counts what it parted as needed
+      const fewest = Math.min(fewestTriangles(m), fewestTriangles(raw));
+      expect(triangles(m)).toBeLessThanOrEqual(1.05 * fewest);
     }
   );
 
@@ -188,12 +271,18 @@ describe('the joined files', () => {
     expect(furthestCorner(raw, m)).toBeLessThanOrEqual(TOLERANCE_M);
     // two corners in one place would leave a triangle with no side to face by
     expect(shortestEdge(m)).toBeGreaterThan(0.001);
-    // a triangle over another, or folded back, would add to a wall's area
-    const before = areaByGroup(raw);
-    const after = areaByGroup(m);
-    expect(after).toHaveLength(before.length);
-    const share = after.map((area, group) => Math.abs(area - before[group]) / (before[group] || 1));
-    expect(Math.max(...share)).toBeLessThan(0.00005);
+  });
+
+  it.each(JOINED_FILES)('%s %s has no triangle turned over or over another', (_, __, m, raw) => {
+    const { turned, added } = againstFaces(m, raw, facesOf(raw), TOLERANCE_M);
+    expect(turned).toEqual([]);
+    expect(Math.max(...added)).toBeLessThan(MOST_ADDED_M2);
+  });
+
+  it('allows a landmark what it has: 1,346 for Sutro Tower, 1,500 for the others', () => {
+    expect(triangleLimit(['2724003'], 'plain')).toBe(1346);
+    expect(triangleLimit(['3720009'], 'plain')).toBe(1500);
+    expect(triangleLimit(['2724003'], 'detailed')).toBe(25_000);
   });
 
   it('comes out the same each time', async () => {

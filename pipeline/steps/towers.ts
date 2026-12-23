@@ -8,8 +8,8 @@ import { join, resolve } from 'node:path';
 import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
-import { pastFootprint, solidFindings, TRIANGLE_LIMITS } from '../lib/towers/check.js';
-import { openEdgeCount, shapeMesh } from '../lib/towers/join.js';
+import { pastFootprint, solidFindings, triangleLimit } from '../lib/towers/check.js';
+import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { towersRun } from '../lib/towers/python.js';
 import {
   formatShapeFile,
@@ -20,7 +20,7 @@ import {
   type Shape,
   type ShapeFile
 } from '../lib/towers/shape.js';
-import type { LocalMesh } from '../lib/towers/solids.js';
+import { solidMeshes, type LocalMesh } from '../lib/towers/solids.js';
 import { treeHash } from '../lib/version.js';
 import type { SolidsCommandOpts } from './solids.js';
 import {
@@ -251,6 +251,18 @@ async function newFile(tower: Tower, dir: string, out: (line: string) => void): 
   out(path);
 }
 
+/** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
+const MOST_OVER_FEWEST = 1.05;
+
+/**
+ * The fewest triangles the shape's faces need, before or after cleaning: cleaning can part what
+ * was one face, and the cleaned mesh then counts what it parted as needed.
+ */
+async function fewestOf(shape: Shape, cleaned: LocalMesh): Promise<number> {
+  const joined = await joinSolids(solidMeshes(shape).map((s) => s.mesh));
+  return Math.min(fewestTriangles(cleaned), fewestTriangles(joined));
+}
+
 /** Prints what is wrong with the building's shapes; whether nothing stops them being drawn. */
 async function check(tower: Tower, file: ShapeFile, out: (line: string) => void): Promise<boolean> {
   const { footprint } = await tower.readSite();
@@ -269,9 +281,15 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
       const open = openEdgeCount(mesh);
       if (open) faults.push(`the joined mesh has ${open} open edges`);
       const count = mesh.indices.length / 3;
-      const limit = TRIANGLE_LIMITS[version];
+      const limit = triangleLimit(file.lots, version);
       out(`${version}: ${open ? 'OPEN' : 'closed'}, ${count} triangles of at most ${limit}`);
-      if (count > limit) notes.push(`${count - limit} triangles over the limit`);
+      if (count > limit) faults.push(`${count - limit} triangles over the limit`);
+      if (!open && file.join !== false) {
+        const fewest = await fewestOf(shape, mesh);
+        const over = Math.round((count / fewest - 1) * 100);
+        if (count > MOST_OVER_FEWEST * fewest)
+          notes.push(`${over}% over the fewest triangles its faces need, ${fewest}`);
+      }
       const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
       if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
       const { corners, furthestM, at } = pastFootprint(mesh, inFrame);

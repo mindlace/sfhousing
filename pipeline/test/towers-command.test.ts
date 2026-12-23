@@ -248,12 +248,12 @@ describe('new', () => {
 
 describe('check', () => {
   /** `check` on b14 with the solids, in the frame `new` gives it. */
-  async function checked(solids: ShapeSolid[], text = (t: string) => t) {
+  async function checked(solids: ShapeSolid[], over: Partial<ShapeFile> = {}) {
     const towersDir = folder();
     await towers(['new', 'b14'], { towersDir });
     const path = join(towersDir, '3512014_b14.json');
     const file = parseShapeFile(readFileSync(path, 'utf8'), path);
-    writeFileSync(path, text(formatShapeFile({ ...file, plain: { solids } })));
+    writeFileSync(path, formatShapeFile({ ...file, plain: { solids }, ...over }));
     return towers(['check', 'b14'], { towersDir });
   }
 
@@ -262,6 +262,49 @@ describe('check', () => {
     expect(code).toBe(0);
     expect(out).toMatch(/plain: closed, 12 triangles of at most 1500/);
     expect(out).toMatch(/check: ok/);
+  });
+
+  // 144 posts on a slab: 10 triangles each, and the slab's top around them
+  const posts = [
+    box(-3, -3, 0, 3, 3, 2),
+    ...Array.from({ length: 144 }, (_, i) => {
+      const [x, y] = [-2.9 + 0.5 * (i % 12), -2.9 + 0.5 * Math.floor(i / 12)];
+      return box(x, y, 1, x + 0.3, y + 0.3, 3);
+    })
+  ];
+
+  it('fails a shape over its triangle limit', async () => {
+    const { code, out } = await checked(posts);
+    expect(code).toBe(1);
+    expect(out).toMatch(/FAULT \d+ triangles over the limit/);
+    expect(out).toMatch(/check: 1 fault/);
+  });
+
+  it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
+    const landmark = { join: false, accepted: 'owner, 2026-12-22', detailed: null } as const;
+    const { code, out } = await checked(posts, landmark);
+    expect(code).toBe(1);
+    expect(out).toMatch(/plain: closed, 1740 triangles of at most 1500/);
+    expect(out).toMatch(/FAULT 240 triangles over the limit/);
+    expect(out).not.toMatch(/the fewest/);
+  });
+
+  it('notes a mesh well over the fewest triangles its faces need', async () => {
+    // a wall that bulges 10 cm in 20 steps: neighbouring facets are nearly in one plane
+    const levels = Array.from({ length: 21 }, (_, i) => {
+      const radius = 2.6 + 0.1 * Math.sin((Math.PI * i) / 20);
+      const outline = Array.from({ length: 40 }, (_, k): [number, number] => [
+        radius * Math.cos((k * Math.PI) / 20),
+        radius * Math.sin((k * Math.PI) / 20)
+      ]);
+      return { z: i, outline };
+    });
+    const { out } = await checked([box(-3, -3, 0, 3, 3, 20)], {
+      detailed: { solids: [{ name: 'barrel', levels }] }
+    });
+    const [plain, detailed] = out.split('detailed:');
+    expect(plain).not.toMatch(/the fewest/);
+    expect(detailed).toMatch(/note {2}\d+% over the fewest triangles its faces need, \d+/);
   });
 
   it('gives the furthest corner past the footprint, and fails one past 8 m', async () => {

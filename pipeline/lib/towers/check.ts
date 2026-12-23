@@ -4,12 +4,18 @@ import { inflate, pointInRing, region } from '../../../src/lib/solids/rings.js';
 import { solidMeshes, stagesOf, type LocalMesh } from './solids.js';
 import type { Point2, Shape, ShapeSolid } from './shape.js';
 
-/** Triangles a shape may have once it is cleaned. */
-export const TRIANGLE_LIMITS = { plain: 1500, detailed: 25_000 } as const;
+/** Triangles a shape may have once it is cleaned; Sutro Tower's lattice is held to its own. */
+const TRIANGLE_LIMITS = { plain: 1500, detailed: 25_000 } as const;
+const PLAIN_LIMIT_OF: Readonly<Record<string, number>> = { '2724003': 1346 };
 /** A solid thinner than this is a sliver, not a part of a building. */
 const LEAST_THICKNESS_M = 0.3;
 /** Thin solids `check` names; the rest are counted. */
 const THIN_NAMED = 8;
+
+/** The most triangles a version of the building on these lots may have. */
+export function triangleLimit(lots: readonly string[], version: 'plain' | 'detailed'): number {
+  return (version === 'plain' && PLAIN_LIMIT_OF[lots[0]]) || TRIANGLE_LIMITS[version];
+}
 
 export interface Findings {
   faults: string[];
