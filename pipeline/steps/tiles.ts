@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
+import { GRID_EXTENT } from '../../src/lib/data/mesh-grid';
 import { BOXES } from '../boxes-config';
 import { FONT_STACKS, type BBOX } from '../config';
 import type { Duck } from '../lib/duck';
@@ -40,7 +41,7 @@ const SPLIT_FIELDS: [string, string][] = [
   ['groundMinM', 'float']
 ];
 
-/** tippecanoe's tile-too-big reports: `tile z/x/y size is N …` or `tile z/x/y has N features, …`. */
+/** tippecanoe's tile-too-big reports: `tile z/x/y size is N …` or `… has N features, …`. */
 const TILE_REPORT = /(?:^|\s)tile (\d+)\/\d+\/\d+ (?:size is \d+|has \d+ features)/;
 
 /**
@@ -242,7 +243,7 @@ function tileBytes(file: string, z: number, x: number, y: number): Promise<numbe
   });
 }
 
-/** Σ stored (gzip) tile bytes at z12 over the tiles covering bbox (spec §4.9 V11). Absent tiles count 0. */
+/** Σ stored (gzip) bytes of the z12 tiles covering bbox (spec §4.9 V11). Absent tiles count 0. */
 export async function z12TileBytes(pmtilesFile: string, bbox: typeof BBOX): Promise<number> {
   const z = 12;
   const n = 2 ** z;
@@ -259,6 +260,26 @@ export async function z12TileBytes(pmtilesFile: string, bbox: typeof BBOX): Prom
   return total;
 }
 
+/** The decoded `buildings` layer of each z tile over bbox that has one, by `z/x/y`. */
+async function* buildingsLayers(pmtilesFile: string, z: number, bbox: typeof BBOX) {
+  const n = 2 ** z;
+  const tx = (lng: number) => Math.floor(((lng + 180) / 360) * n);
+  const ty = (lat: number) => {
+    const r = (lat * Math.PI) / 180;
+    return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
+  };
+  const archive = new PMTiles(new NodeFileSource(pmtilesFile));
+  for (let x = tx(bbox.w); x <= tx(bbox.e); x++) {
+    for (let y = ty(bbox.n); y <= ty(bbox.s); y++) {
+      const t = await archive.getZxy(z, x, y);
+      const layer = t && new VectorTile(new Pbf(new Uint8Array(t.data))).layers.buildings;
+      if (layer) yield { address: `${z}/${x}/${y}`, x, y, layer };
+    }
+  }
+}
+
+const hasParcel = (id: unknown): boolean => id !== undefined && id !== null;
+
 /**
  * The parcelId values of the decoded `buildings` features of each z tile over bbox, by `z/x/y`: a
  * tile's own and those whose polygons reach over its edge. A tile with none is not listed.
@@ -268,28 +289,51 @@ export async function parcelIdsByTile(
   z: number,
   bbox: typeof BBOX
 ): Promise<Map<string, Set<string>>> {
-  const n = 2 ** z;
-  const tx = (lng: number) => Math.floor(((lng + 180) / 360) * n);
-  const ty = (lat: number) => {
-    const r = (lat * Math.PI) / 180;
-    return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
-  };
-  const archive = new PMTiles(new NodeFileSource(pmtilesFile));
   const tiles = new Map<string, Set<string>>();
-  for (let x = tx(bbox.w); x <= tx(bbox.e); x++) {
-    for (let y = ty(bbox.n); y <= ty(bbox.s); y++) {
-      const t = await archive.getZxy(z, x, y);
-      if (!t) continue;
-      const layer = new VectorTile(new Pbf(new Uint8Array(t.data))).layers.buildings;
-      const ids = new Set<string>();
-      for (let i = 0; i < (layer?.length ?? 0); i++) {
-        const id = layer.feature(i).properties.parcelId;
-        if (id !== undefined && id !== null) ids.add(String(id));
-      }
-      if (ids.size) tiles.set(`${z}/${x}/${y}`, ids);
+  for await (const { address, layer } of buildingsLayers(pmtilesFile, z, bbox)) {
+    const ids = new Set<string>();
+    for (let i = 0; i < layer.length; i++) {
+      const id = layer.feature(i).properties.parcelId;
+      if (hasParcel(id)) ids.add(String(id));
     }
+    if (ids.size) tiles.set(address, ids);
   }
   return tiles;
+}
+
+/** A polygon of the buildings tiles that has no parcel id. */
+export interface NoLotPolygon {
+  /** Its tile, `z/x/y`. */
+  address: string;
+  heightM: number;
+  baseM: number;
+  /** In z15 grid steps. */
+  rings: [number, number][][];
+}
+
+/** The polygons on no lot in the z tiles over bbox, each tile's own copy where one is in two. */
+export async function noLotPolygons(
+  pmtilesFile: string,
+  z: number,
+  bbox: typeof BBOX
+): Promise<NoLotPolygon[]> {
+  const polygons: NoLotPolygon[] = [];
+  const across = 2 ** (15 - z) * GRID_EXTENT;
+  for await (const { address, x, y, layer } of buildingsLayers(pmtilesFile, z, bbox)) {
+    const steps = across / layer.extent;
+    for (let i = 0; i < layer.length; i++) {
+      const feature = layer.feature(i);
+      const { parcelId, heightM, baseM } = feature.properties;
+      if (hasParcel(parcelId)) continue;
+      const rings = feature
+        .loadGeometry()
+        .map((ring) =>
+          ring.map((p): [number, number] => [x * across + p.x * steps, y * across + p.y * steps])
+        );
+      polygons.push({ address, heightM: Number(heightM), baseM: Number(baseM), rings });
+    }
+  }
+  return polygons;
 }
 
 /** Distinct parcelId values over every z tile of bbox: how many parcels the zoom still draws. */

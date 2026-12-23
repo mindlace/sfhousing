@@ -1,7 +1,8 @@
 // What V43 counts of the building mesh tiles: every tile `build` packs, decoded again, held to the
-// artifact's rows. Nothing here comes from the packer (mesh-tiles.ts, `weldPiece`) but the type of
-// a row: which pieces, lots and shapes a tile should hold is worked out from the artifact's own
-// columns, so a fault in the packer cannot excuse itself.
+// artifact's rows. Nothing here comes from the packer (mesh-tiles.ts, mesh-weld.ts) but the type of
+// a row, and only the format's own numbers are read by both: which pieces, lots and shapes a tile
+// should hold is worked out from the artifact's own columns, so a fault in the packer cannot excuse
+// itself.
 import {
   GRID_EXTENT,
   MESH_TILE_MAX_Z,
@@ -18,7 +19,7 @@ import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { SOLIDS } from '../solids-config';
 import { SOLIDS_ID } from '../lib/solids/artifact';
-import { drawableTriangles, partTriangles, pieceRoundTrip } from '../lib/mesh-weld';
+import { drawableTriangles, partTriangles, pieceRoundTrip } from '../lib/mesh-weld-check';
 import type { ArtifactPieceRow } from './mesh-tiles';
 
 type Tile = Pick<MeshTile, 'z' | 'x' | 'y'>;
@@ -142,7 +143,10 @@ export interface TilePiecesCheck {
   pieces: number;
   /** Pieces whose decoded triangles are not the artifact's, or missing, or not the artifact's. */
   mismatched: number;
-  /** Lot rows whose parcel, height, height source, boxes or centre are not their buildings'. */
+  /**
+   * Lot rows whose parcel, height, height source, boxes or centre, or a piece's ground, are not
+   * their buildings'.
+   */
   rowsDiffer: number;
   normalDiffers: number;
   /** Triangles of the towers' parts whose stored normals are not the artifact's. */
@@ -202,6 +206,10 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
     normalsDiffer: 0,
     problems: []
   };
+  const rowDiffers = (lot: MeshTileLot, what: string): void => {
+    out.rowsDiffer++;
+    out.problems.push(`${addressOf(tile)} lot ${lot.key}: its ${what} is not its buildings'`);
+  };
   const mismatch = (name: string, why: string): void => {
     out.mismatched++;
     out.problems.push(`${SOLIDS_ID} piece ${name}: ${why}`);
@@ -218,9 +226,7 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
   const whole = far ? byLot(own.filter(isInLotRow)) : null;
   for (const lot of tile.parts.flatMap((p) => p.lots)) {
     const rows = buildings.get(lot.key) ?? whole?.get(lot.key) ?? [];
-    if (isRowOf(lot, rows, tile)) continue;
-    out.rowsDiffer++;
-    out.problems.push(`${addressOf(tile)} lot ${lot.key}: its row is not its buildings'`);
+    if (!isRowOf(lot, rows, tile)) rowDiffers(lot, 'row');
   }
 
   const kinds: (TowerKind | undefined)[] =
@@ -270,11 +276,108 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
           if (problem) mismatch(nameOf(row), problem);
         });
         for (const { row } of rows.slice(lot.pieces.length)) lacks(row);
+        const isGroundOff = lot.pieces.some(({ groundM, groundMinM }, at) => {
+          const row = rows[at]?.row;
+          return row && (groundM !== row.groundM || groundMinM !== row.groundMinM);
+        });
+        if (isGroundOff) rowDiffers(lot, 'ground');
       }
     }
     for (const [key, rows] of due) if (!seen.has(key)) for (const { row } of rows) lacks(row);
   }
   return out;
+}
+
+/**
+ * A line for each piece with something to draw near whose z15 or z14 tile is not among `tiles`, the
+ * decoded ones that should hold `pieces`: `checkTilePieces` sees only the tiles there are.
+ */
+export function piecesWithoutTile(tiles: MeshTile[], pieces: ArtifactPieceRow[]): string[] {
+  const made = new Set(tiles.map(addressOf));
+  const drawn = pieces.filter((p) => nearShapes(p).length > 0);
+  return [MESH_TILE_MAX_Z, MESH_TILE_MIN_Z].flatMap((z) =>
+    drawn
+      .filter((p) => !made.has(addressOf(tileOf(p, z))))
+      .map((p) => `${SOLIDS_ID} piece ${nameOf(p)}: no z${z} tile for it`)
+  );
+}
+
+type Point = [number, number];
+
+/** A polygon, or a building's part on no lot, as `buildings.pmtiles` is given them. */
+export interface OldBox {
+  heightM: number;
+  baseM: number;
+  /** In z15 grid steps. */
+  rings: Point[][];
+}
+
+/** How far a tile may move a polygon's corner, rounding and simplifying it, in its own units. */
+const CORNER_UNITS = 2;
+/** Units across a buildings tile. */
+const BUILDINGS_EXTENT = 4096;
+
+/** Units along the largest square a tile draws in place of shapes too small to keep. */
+const SQUARE_UNITS = 8;
+
+/** The middle of a level square of at most `side` and half its width, or null for another shape. */
+function smallSquare(rings: Point[][], side: number): { middle: Point; half: number } | null {
+  const corners = new Set(rings.flat().map(String));
+  const box = nowhere();
+  for (const [x, y] of rings.flat()) grow(box, x, y, 0);
+  const [west, north, east, south] = box;
+  const isSquare =
+    corners.size === 4 &&
+    [west, east].every((x) => [north, south].every((y) => corners.has(`${x},${y}`))) &&
+    east - west === south - north;
+  if (!isSquare || east - west > side) return null;
+  return { middle: [(west + east) / 2, (north + south) / 2], half: (east - west) / 2 };
+}
+
+/** How far a point is outside the rings (even-odd), 0 inside. */
+function distanceOutside([x, y]: Point, rings: Point[][]): number {
+  let isInside = false;
+  let nearest = Infinity;
+  for (const ring of rings)
+    ring.forEach(([x1, y1], k) => {
+      const [x0, y0] = ring[(k || ring.length) - 1];
+      const [dx, dy] = [x1 - x0, y1 - y0];
+      if (y0 > y !== y1 > y && x < x0 + (dx * (y - y0)) / dy) isInside = !isInside;
+      const along = ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1);
+      const t = Math.min(1, Math.max(0, along));
+      nearest = Math.min(nearest, Math.hypot(x - x0 - t * dx, y - y0 - t * dy));
+    });
+  return isInside ? 0 : nearest;
+}
+
+/**
+ * A line, naming the building, for each polygon with no parcel id in a z12 or z13 buildings tile
+ * that is what is `old` there: the part on no lot of a tower or of a building one stands in for. A
+ * reader leaves the old boxes out by lot, so this one would be drawn with the tower. The polygon
+ * carries no building's id: it is the building's when it has the height and the base the building's
+ * was given and every corner on it, or as near as the tile moves one; or when it is the small
+ * square tippecanoe draws in place of a tiny shape, and reaches it. A neighbour of the same height
+ * reaches off it, and one that lies on it has a height of its own.
+ */
+export function keptNoLotPieces(
+  polygons: (OldBox & { address: string })[],
+  old: (OldBox & { bid: string })[]
+): string[] {
+  return polygons.flatMap(({ address, heightM, baseM, rings }) => {
+    const across = 2 ** (MESH_TILE_MAX_Z - Number(address.split('/')[0])) * GRID_EXTENT;
+    const unit = across / BUILDINGS_EXTENT;
+    const square = smallSquare(rings, SQUARE_UNITS * unit);
+    const isOn = (outline: Point[][]): boolean =>
+      rings.flat().every((p) => distanceOutside(p, outline) <= CORNER_UNITS * unit) ||
+      (square !== null && distanceOutside(square.middle, outline) <= square.half);
+    const own = old.find(
+      (o) =>
+        Math.abs(o.heightM - heightM) < 0.01 && Math.abs(o.baseM - baseM) < 0.01 && isOn(o.rings)
+    );
+    return own
+      ? [`building ${own.bid}: its old box on no lot is in the buildings tile ${address}`]
+      : [];
+  });
 }
 
 /**

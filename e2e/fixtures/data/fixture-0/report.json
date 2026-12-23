@@ -219,6 +219,7 @@
     "mesh_tiles.far.extra": 0,
     "mesh_tiles.far.lots": 0,
     "mesh_tiles.far.missing": 0,
+    "mesh_tiles.far.no_lot_kept": 0,
     "mesh_tiles.far.tiles": 0,
     "mesh_tiles.far.unnamed": 0,
     "mesh_tiles.lots.row_differs": 0,

@@ -16,7 +16,7 @@ import {
 } from '../../src/lib/data/mesh-tile';
 import { groundFloorTriangles, prismsSolid, type GridBox } from '../../src/lib/solids/piece';
 import { BBOX, FIXTURE_PROFILE } from '../config';
-import { openDuck, type Duck } from '../lib/duck';
+import { openDuck, runSqlFile, type Duck } from '../lib/duck';
 import { readLock, writeLock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { solidsFilesOf } from '../lib/solids/artifact';
@@ -27,7 +27,7 @@ import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
 import { withoutTriangle } from './solid-meshes';
 import { checkV43 } from '../steps/check';
-import { parcelIdsAtZoom, parcelIdsByTile } from '../steps/tiles';
+import { noLotPolygons, parcelIdsAtZoom, parcelIdsByTile } from '../steps/tiles';
 import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { weldPiece } from '../lib/mesh-weld';
 import {
@@ -36,7 +36,9 @@ import {
   countDropped,
   countModelledFlaws,
   countPieceFlaws,
+  keptNoLotPieces,
   pieceOverhang,
+  piecesWithoutTile,
   unpairedTowers
 } from '../steps/mesh-tile-checks';
 import {
@@ -853,7 +855,7 @@ describe('towers in the tiles', () => {
 });
 
 describe('what the checks find in tiles from a faulty packer', () => {
-  /** A tower on lots A and B, its neighbour on A, a building it replaces on B and a second tower. */
+  /** A tower on lots A and B, its neighbour on A, a building it replaces on B, a second tower. */
   const rows = [
     piece('neighbour', 'A', [box(1000, 1000, 12)], { hs: 2 }),
     tower(piece('tower', 'A', [box(1300, 1000, 150)]), [box(1300, 1000, 140)]),
@@ -883,7 +885,7 @@ describe('what the checks find in tiles from a faulty packer', () => {
     const [nearRead, farRead] = [nearTiles, farTiles].map((tiles) => tiles.map(reread));
     const each = [...nearRead, ...farRead].map((t) => checkTilePieces(t, artifact));
     return {
-      mismatched: sum(each.map((c) => c.mismatched)),
+      mismatched: sum(each.map((c) => c.mismatched)) + piecesWithoutTile(nearRead, artifact).length,
       rowsDiffer: sum(each.map((c) => c.rowsDiffer)),
       unpaired: unpairedTowers(
         nearRead.filter((t) => t.z === 15),
@@ -909,7 +911,12 @@ describe('what the checks find in tiles from a faulty packer', () => {
     expect(imports.filter((line) => line.includes("'./"))).toEqual([
       "import type { ArtifactPieceRow } from './mesh-tiles';"
     ]);
-    expect(imports.join()).not.toContain('weldPiece');
+    // nor anything from the weld, whose proof takes nothing from it either
+    expect(imports.join()).toContain("'../lib/mesh-weld-check'");
+    expect(imports.join()).not.toContain("'../lib/mesh-weld'");
+    const proof = readFileSync(join(import.meta.dirname, '../lib/mesh-weld-check.ts'), 'utf8');
+    const from = [...proof.matchAll(/ from '([^']+)';$/gm)].map(([, path]) => path);
+    expect(from).toEqual(['../../src/lib/data/mesh-tile', '../../src/lib/solids/piece']);
   });
 
   it('finds nothing in the tiles of a sound one', () => {
@@ -1009,6 +1016,74 @@ describe('what the checks find in tiles from a faulty packer', () => {
       expect(faults(near(read), far(read))).toEqual({ ...clean, rowsDiffer: 5 });
   });
 
+  it('finds a tile that was never made', () => {
+    // away from the towers: a z15 tile, and a z14 one, of its own
+    const apart = [...rows, piece('apart', 'D', [box(20000, 1000)])];
+    const tiles = near(apart);
+    expect(faults(tiles, far(apart), apart)).toEqual(clean);
+    for (const z of [14, 15]) {
+      const x = 5242 >> (15 - z);
+      const without = tiles.filter((t) => t.z !== z || t.x !== x);
+      expect(without).toHaveLength(tiles.length - 1);
+      expect(faults(without, far(apart), apart)).toEqual({ ...clean, mismatched: 1 });
+    }
+    expect(piecesWithoutTile([], apart)).toHaveLength(2 * 5);
+    expect(piecesWithoutTile([], apart)[0]).toMatch(/piece neighbour\|A: .*no z15 tile/);
+  });
+
+  it("finds a piece's ground that is not the artifact's", () => {
+    for (const change of [{ groundM: 1.5 }, { groundMinM: 1 }, { groundM: null }]) {
+      const read = packed(isSecond, (p) => ({ ...p, ...change }));
+      // C's row at z14, in z15's two parts and in each far tile
+      expect(faults(near(read), far(read))).toEqual({ ...clean, rowsDiffer: 5 });
+    }
+  });
+
+  describe('old boxes on no lot', () => {
+    /** A z13 tile unit is 8 grid steps, as the polygons are drawn. */
+    const at = '13/1310/3165';
+    const ring = (x: number, y: number, w: number, h: number): [number, number][] => [
+      [X0 + x, Y0 + y],
+      [X0 + x + w, Y0 + y],
+      [X0 + x + w, Y0 + y + h],
+      [X0 + x, Y0 + y + h]
+    ];
+    const old = [{ bid: 'second', heightM: 134.2, baseM: 0, rings: [ring(1000, 1000, 300, 90)] }];
+    const kept = (rings: [number, number][][], heightM = 134.2, baseM = 0) =>
+      keptNoLotPieces([{ address: at, heightM, baseM, rings }], old);
+
+    it('finds one the buildings tile still draws, and names the building', () => {
+      const says = [`building second: its old box on no lot is in the buildings tile ${at}`];
+      expect(kept([ring(1000, 1000, 300, 90)])).toEqual(says);
+      // on the tile's units, a corner simplified away and cut at the tile's edge
+      expect(kept([ring(1004, 996, 296, 96)])).toEqual(says);
+      expect(kept([ring(1000, 1000, 300, 90).slice(1)])).toEqual(says);
+      expect(kept([ring(1000, 1000, 80, 90)])).toEqual(says);
+    });
+
+    it('finds the square a tile draws in place of a tiny shape', () => {
+      // it covers a little of the outline and reaches well off it
+      const square = [ring(1290, 1040, 64, 64)];
+      expect(kept(square)).toHaveLength(1);
+      // or across a sliver, with no corner of either in the other
+      const sliver = [{ ...old[0], rings: [ring(1000, 1070, 900, 4)] }];
+      const polygon = { address: at, heightM: 134.2, baseM: 0, rings: square };
+      expect(keptNoLotPieces([polygon], sliver)).toHaveLength(1);
+      expect(kept(square, 21)).toEqual([]);
+      expect(kept([ring(1340, 1040, 64, 64)])).toEqual([]);
+      // not a square: a building of the same height
+      expect(kept([ring(1290, 1040, 64, 80)])).toEqual([]);
+    });
+
+    it('passes over a neighbour', () => {
+      // one of another height that lies on it, and those of its height beside or around it
+      expect(kept([ring(1000, 1000, 300, 90)], 21)).toEqual([]);
+      expect(kept([ring(1000, 1000, 300, 90)], 134.2, 25)).toEqual([]);
+      expect(kept([ring(1300, 1000, 300, 90)])).toEqual([]);
+      expect(kept([ring(800, 800, 900, 900)])).toEqual([]);
+    });
+  });
+
   describe('far lots in a buildings tile beside their own', () => {
     /** The tile north of the towers', z13 and z12, whose old polygons reach over the edge. */
     const [north13, north12] = ['13/1310/3164', '12/655/1581'];
@@ -1071,6 +1146,16 @@ describe('parcelIdsByTile', () => {
       expect(all.size).toBe(await parcelIdsAtZoom(file, z, BBOX));
     }
   });
+
+  it('reads the polygons with no parcel id in grid steps', async () => {
+    const polygons = await noLotPolygons('e2e/fixtures/data/fixture-0/buildings.pmtiles', 13, BBOX);
+    expect(polygons.map((p) => [p.address, p.heightM, p.baseM])).toEqual([
+      ['13/1310/3166', 9, 0],
+      ['13/1310/3166', 6, 0]
+    ]);
+    // eight z15 grid steps a unit
+    expect(polygons[1].rings[0][0]).toEqual([(1310 * 4096 + 1174) * 8, (3166 * 4096 + 3345) * 8]);
+  });
 });
 
 describe('writeMeshTiles on the mini with towers', () => {
@@ -1118,6 +1203,14 @@ describe('writeMeshTiles on the mini with towers', () => {
     db = await openMiniDuck();
     await runSql(db, '50_clip.sql');
     await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
+    // what 70_export.sql makes of the pieces, without the neighborhoods it also writes
+    await db.run(`
+      CREATE OR REPLACE TABLE buildings_export AS
+      SELECT parcel_id, bid, height_m, base_m, hs,
+             ST_AsGeoJSON(ST_Transform(geom, 'EPSG:7131', 'EPSG:4326', always_xy := true))
+               AS geojson4326
+      FROM pieces`);
+    await runSqlFile(db, join(import.meta.dirname, '../sql/77_low_export.sql'));
   });
   afterAll(() => {
     db?.close();
@@ -1126,7 +1219,16 @@ describe('writeMeshTiles on the mini with towers', () => {
 
   it('writes them near and far with nothing for V43 to fault', async () => {
     const { counts, warnings } = await writeWith();
-    expect(warnings).toEqual([]);
+    // b06 is partly on no lot, and the mini's buildings tiles are few enough to keep that part
+    const kept = 'mesh_tiles.far.no_lot_kept';
+    expect(warnings).toEqual(
+      ['13/1310/3166', '12/655/1583'].map(
+        (address) => `building b06: its old box on no lot is in the buildings tile ${address}`
+      )
+    );
+    expect(counts[kept]).toBe(2);
+    expect(checkV43(counts, false).ok).toBe(false);
+    counts[kept] = 0;
     expect(counts).toMatchObject({
       // as `solids` counts them: a building once, a replaced one as nothing else
       'solids.buildings': 12,

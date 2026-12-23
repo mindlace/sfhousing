@@ -1065,21 +1065,23 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * cap (`mesh_tiles.over_cap`, measured); a piece drawn from its roof fit is held to the same
  * checks. A hand-made tower must also be closed in both shapes (`solids.modelled.open`) and within
  * its triangle limits (`solids.modelled.over_limit`), be drawn near in both its shapes, on each lot
- * as the artifact has them (`mesh_tiles.towers.unpaired`), and keep its lots and its height on the far grids
- * (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
+ * as the artifact has them (`mesh_tiles.towers.unpaired`), and keep its lots and its height on the
+ * far grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
  * (`mesh_tiles.far.missing`), no other lot (`mesh_tiles.far.extra`), and name each of them wherever
- * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`). Every lot row must be its
- * buildings' (`mesh_tiles.lots.row_differs`). A building a tower
- * replaces, and a tower's piece where its model has no part, draw nothing and are no fault. The
- * detail begins with the buildings by method (`solids.buildings.prisms`, `.parts`, `.fitted`,
- * `.modelled`, `.fit_fell_back`: fitted buildings none of whose pieces drew from the fit, and
- * `.replaced`) and the pieces drawn from fits (`solids.pieces.fitted`), then quotes the towers, the
- * far lots and tiles (`mesh_tiles.towers`, `mesh_tiles.far.lots`, `mesh_tiles.far.tiles`), the z15
- * welded vertices, the parts with 32-bit indices, the zero-area triangles dropped and the triangles whose normal from
- * positions is more than 3° off the artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
- * `mesh_tiles.triangles_degenerate`, `mesh_tiles.triangles.normal_differs`; never a failure), and ends with
- * `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`: more mesh triangles
- * than today's prisms is judged by a person, never a failure.
+ * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`), and that tile has no polygon
+ * of a tower, or of a building it replaces, on no lot (`mesh_tiles.far.no_lot_kept`): a reader
+ * could not leave it out. Every lot row must be its buildings', and every piece's ground the
+ * artifact's (`mesh_tiles.lots.row_differs`). A building a tower replaces, and a tower's piece
+ * where its model has no part, draw nothing and are no fault. The detail begins with the buildings
+ * by method (`solids.buildings.prisms`, `.parts`, `.fitted`, `.modelled`, `.fit_fell_back`: fitted
+ * buildings none of whose pieces drew from the fit, and `.replaced`) and the pieces drawn from fits
+ * (`solids.pieces.fitted`), then quotes the towers, the far lots and tiles (`mesh_tiles.towers`,
+ * `mesh_tiles.far.lots`, `mesh_tiles.far.tiles`), the z15 welded vertices, the parts with 32-bit
+ * indices, the zero-area triangles dropped and the triangles whose normal from positions is more
+ * than 3° off the artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
+ * `mesh_tiles.triangles_degenerate`, `mesh_tiles.triangles.normal_differs`; never a failure), and
+ * ends with `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`: more mesh
+ * triangles than today's prisms is judged by a person, never a failure.
  */
 export function checkV43(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['mesh_tiles.skipped'] === 1) return { id: 'V43', ok: true, detail: 'mesh tiles skipped' };
@@ -1102,7 +1104,8 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['mesh_tiles.far.missing', 'pieces of tower lots missing from the far tiles'],
     ['mesh_tiles.far.extra', 'far lots with no tower'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile'],
-    ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name']
+    ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name'],
+    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile']
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
   if (n('mesh_tiles.over_overhang') !== 0)

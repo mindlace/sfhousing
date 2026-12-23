@@ -9,7 +9,8 @@ import {
   type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
 import { pieceSolid, prismsSolid, type GridBox, type SolidMesh } from '../../src/lib/solids/piece';
-import { isWallTriangle, pieceRoundTrip, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
+import { isWallTriangle, weldPiece, type WeldedPiece } from '../lib/mesh-weld';
+import { pieceRoundTrip } from '../lib/mesh-weld-check';
 import { tiltedFace } from './solid-meshes';
 
 type Pt = [number, number];

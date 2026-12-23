@@ -68,7 +68,7 @@ let base: string;
 /** The fixture build's derived cache root (kept, so the T14 report can be read). */
 let derived: string;
 let counts: Record<string, number>;
-/** What the build measured: V20's snapshot day, V21-V24, V28-V29 and V42, carried as `check` does. */
+/** What the build measured: V20's snapshot day, V21-V24, V28-V29, V42, carried as `check` does. */
 let measured: Pick<CheckExtras, 'asOf' | 'projectChecks' | 'calibrationChecks'>;
 beforeAll(async () => {
   base = mkdtempSync(join(tmpdir(), 'sfh-inv-'));
@@ -836,7 +836,7 @@ describe('invariants', () => {
 });
 
 describe('V30 data-quality registry', () => {
-  /** A one-rule test registry, so the share checks do not depend on the real sd.* and pr.* rules. */
+  /** A one-rule test registry: the share checks do not depend on the real sd.* and pr.* rules. */
   const one = makeQuality([
     {
       id: 'sd.test.bound',
@@ -1333,6 +1333,7 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.far.extra': 0,
     'mesh_tiles.far.collapsed': 0,
     'mesh_tiles.far.unnamed': 0,
+    'mesh_tiles.far.no_lot_kept': 0,
     'mesh_tiles.lots.row_differs': 0
   };
   const BUILDINGS =
@@ -1460,7 +1461,7 @@ describe('V43 solids and mesh tiles', () => {
     expect(checkV43(fixtureWith({ fittedOpenEdges: 1 }), false).ok).toBe(false);
   });
 
-  /** The towers' and the lot rows' counts that must be 0, and what the detail says of one that is not. */
+  /** The towers' and the lot rows' counts that must be 0, and what is said of one that is not. */
   const ZERO_COUNTS: [count: string, says: string][] = [
     ['solids.modelled.open', 'open tower pieces 1'],
     ['solids.modelled.over_limit', 'towers over the triangle limit 1'],
@@ -1469,6 +1470,7 @@ describe('V43 solids and mesh tiles', () => {
     ['mesh_tiles.far.extra', 'far lots with no tower 1'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],
     ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name 1'],
+    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile 1'],
     ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings' 1"]
   ];
 

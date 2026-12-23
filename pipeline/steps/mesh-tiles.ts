@@ -32,7 +32,7 @@ import {
   type MeshTilePiece,
   type TowerKind
 } from '../../src/lib/data/mesh-tile';
-import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import { lngLatToGrid, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { isGroundFloor, type SolidMesh } from '../../src/lib/solids/piece';
 import { BBOX, type InvariantProfile } from '../config';
 import { BuildError } from '../lib/build-error';
@@ -56,11 +56,14 @@ import {
   countDropped,
   countModelledFlaws,
   countPieceFlaws,
+  keptNoLotPieces,
   pieceOverhang,
+  piecesWithoutTile,
   towerLots,
-  unpairedTowers
+  unpairedTowers,
+  type OldBox
 } from './mesh-tile-checks';
-import { BUILDINGS_PMTILES, parcelIdsByTile } from './tiles';
+import { BUILDINGS_PMTILES, noLotPolygons, parcelIdsByTile } from './tiles';
 
 export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
@@ -70,7 +73,7 @@ const GZIP_LEVEL = 9;
 /** Mismatched pieces named in the build's warnings; the rest are counted in one line. */
 const MISMATCH_WARNINGS = 10;
 
-/** What writeMeshTiles did: whether the archive was written, its counts and the build's warnings. */
+/** What writeMeshTiles did: whether it wrote the archive, its counts and the build's warnings. */
 export interface MeshTilesResult {
   written: boolean;
   counts: Record<string, number>;
@@ -122,7 +125,8 @@ type FarZoom = (typeof FAR_ZOOMS)[number];
 type TileZoom = FarZoom | 14 | 15;
 const isFar = (z: number): z is FarZoom => z < MESH_TILE_MIN_Z;
 
-// a mesh is welded once however many tiles hold it (its z15 and z14 parts); keyed by the row's mesh, so a block's welds go when its rows do
+// a mesh is welded once however many tiles hold it (its z15 and z14 parts); keyed by the row's
+// mesh, so a block's welds go when its rows do
 const flatWelds = new WeakMap<SolidMesh, WeldedPiece>();
 const towerWelds = new WeakMap<SolidMesh, WeldedPiece>();
 const farMeshes = new WeakMap<SolidMesh, Map<FarZoom, SolidMesh>>();
@@ -733,11 +737,38 @@ function pieceOf(r: PieceRecord): ArtifactPieceRow {
 }
 
 /**
+ * What the z12 and z13 buildings tiles were given of the towers, and of the buildings they stand in
+ * for, on no lot: a box each, or one a part.
+ */
+async function oldOnNoLot(db: Duck, pieces: string): Promise<(OldBox & { bid: string })[]> {
+  const rows = await db.all<{ bid: string; height_m: number; base_m: number; geometry: string }>(
+    `SELECT bid, height_m::DOUBLE AS height_m, base_m::DOUBLE AS base_m, geojson4326 AS geometry
+     FROM low_export WHERE parcel_id IS NULL
+       AND bid IN (SELECT bid FROM ${pieces} WHERE method = 'modelled' OR replaced)
+     ORDER BY bid, k`
+  );
+  return rows.map((r) => {
+    const { type, coordinates } = JSON.parse(r.geometry) as
+      | { type: 'Polygon'; coordinates: [number, number][][] }
+      | { type: 'MultiPolygon'; coordinates: [number, number][][][] };
+    const rings = type === 'Polygon' ? coordinates : coordinates.flat();
+    return {
+      bid: r.bid,
+      heightM: r.height_m,
+      baseM: r.base_m,
+      rings: rings.map((ring) => ring.map(([lng, lat]) => lngLatToGrid(lng, lat)))
+    };
+  });
+}
+
+/**
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
  * its pieces into z14 and z15 tiles one z14 tile at a time and its towers' lots into z12 and z13
- * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts), gzip each and write MESH_TILES_PMTILES into outDir; returns the counts, a
- * warning naming each of the first mismatched pieces and a warning when the artifact has no piece
- * to draw (so the manifest has no meshTiles). Without the artifact nothing is written.
+ * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts), gzip each and
+ * write MESH_TILES_PMTILES into outDir. Returns the counts, a warning naming each of the first
+ * mismatched pieces, one for each old box on no lot that the buildings tiles keep of a tower (read
+ * from `low_export` and that archive, both made before) and one when the artifact has no piece to
+ * draw (so the manifest has no meshTiles). Without the artifact nothing is written.
  */
 export async function writeMeshTiles(a: {
   db: Duck;
@@ -825,7 +856,10 @@ export async function writeMeshTiles(a: {
       maxOverhang = Math.max(maxOverhang, reach);
       if (reach > MESH_TILE_OVERHANG) overOverhang++;
     }
-    for (const tile of meshTilesFromPieces(rows)) add(tile, rows);
+    const made = meshTilesFromPieces(rows).map((tile) => add(tile, rows));
+    const lost = piecesWithoutTile(made, rows);
+    mismatched += lost.length;
+    problems.push(...lost);
   }
   const farRows = await rowsWhere(
     `parcel_id IN (SELECT parcel_id FROM ${pieces} WHERE method = 'modelled' OR replaced)`
@@ -841,6 +875,14 @@ export async function writeMeshTiles(a: {
         drawnLots.set(address, lots);
   if (farRows.length && !drawnLots.size)
     throw new BuildError(`${BUILDINGS_PMTILES}: no lot in its z12 and z13 tiles`);
+  const polygons = farRows.length
+    ? (
+        await Promise.all(
+          FAR_ZOOMS.map((z) => noLotPolygons(join(a.outDir, BUILDINGS_PMTILES), z, BBOX))
+        )
+      ).flat()
+    : [];
+  const noLotKept = polygons.length ? keptNoLotPieces(polygons, await oldOnNoLot(db, pieces)) : [];
   const farTiles = FAR_ZOOMS.flatMap((z) =>
     farTilesFromPieces(farRows, z, drawnLots).map((tile) => add(tile, farRows))
   );
@@ -856,6 +898,7 @@ export async function writeMeshTiles(a: {
   counts['mesh_tiles.far.extra'] = farCheck.extra;
   counts['mesh_tiles.far.collapsed'] = farCheck.collapsed;
   counts['mesh_tiles.far.unnamed'] = farCheck.unnamed;
+  counts['mesh_tiles.far.no_lot_kept'] = noLotKept.length;
   counts['mesh_tiles.z14'] = tileCount[14];
   counts['mesh_tiles.z15'] = tileCount[15];
   counts['mesh_tiles.triangles_no_ground'] = triangles;
@@ -874,7 +917,7 @@ export async function writeMeshTiles(a: {
   // the map widens its culls by MESH_TILE_OVERHANG: V43 fails on a piece past it
   counts['mesh_tiles.max_overhang'] = maxOverhang;
   counts['mesh_tiles.over_overhang'] = overOverhang;
-  const warnings = problems.slice(0, MISMATCH_WARNINGS);
+  const warnings = [...noLotKept, ...problems.slice(0, MISMATCH_WARNINGS)];
   if (problems.length > MISMATCH_WARNINGS)
     warnings.push(`${problems.length - MISMATCH_WARNINGS} more mesh tile pieces differ`);
   if (tiles.length === 0) {
