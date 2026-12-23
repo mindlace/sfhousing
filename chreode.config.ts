@@ -161,7 +161,13 @@ export default defineConfig({
       when: ['reference']
     },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },
-    { label: 'test:unit', run: 'npm run test:unit', when: ['unit'], policeStderr: true },
+    {
+      label: 'test:unit',
+      run: 'npm run test:unit',
+      when: ['unit'],
+      policeStderr: true,
+      timeoutMs: 20 * 60_000
+    },
     {
       label: 'test:e2e',
       run: 'npm run test:e2e',
