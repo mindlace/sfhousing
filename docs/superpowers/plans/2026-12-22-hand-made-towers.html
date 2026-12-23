@@ -1,0 +1,969 @@
+<article>
+  <header>
+    <h1>Hand-made towers in the mesh tiles (stage 3) implementation plan</h1>
+    <p>About 170 towers and the three landmarks drawn from committed shape files, inside the mesh tiles, with a plain far version and a detailed near one.</p>
+    <aside data-kind="note">
+      <strong>For agentic workers</strong>
+      <p>REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task by task (this project never uses superpowers:executing-plans). Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</p>
+    </aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> replace the stacked slabs of about 170 towers, and the three coded landmark models, with hand-made shapes that cost no draw call of their own.</p>
+    <p><strong>Architecture:</strong> one JSON shape file a building under <code>pipeline/towers/</code> holds a plain and a detailed shape, its sources, guesses and LiDAR scores. The <code>solids</code> command joins, cleans and cuts each shape by lot as a fourth piece method, <code>modelled</code>; <code>build</code> packs plain and detailed parts at z15, plain at z14, and new z12 and z13 tiles for the towers' lots. The page's tile worker reads the new tiles and the mesh layer draws one version of each tile by its apparent size.</p>
+    <p><strong>Tech Stack:</strong> TypeScript under tsx, DuckDB, manifold-3d 4.0.0, clipper2-ts, PMTiles, Python 3.14 under uv (numpy, scipy, laspy, shapely, matplotlib), Svelte 5, MapLibre custom layer (WebGL2), Vitest, Playwright.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html</code>, section <code>sec-hand-towers-addendum</code>. It overrides the rest of that file. Read it before any task.</p>
+    <p><strong>Task numbers:</strong> the owner's outline has 14 tasks; the numbers, order and parts are kept. Tasks 6, 7 and 9 are each split in two (6a and 6b, 7a and 7b, 9a and 9b) so one reviewer can hold each.</p>
+    <table id="tbl-order">
+      <caption>Order and gates</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">Tasks</th><th scope="col">Starts when</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1. Pipeline</th><td>1 to 7b, in order</td><td>Now</td></tr>
+        <tr><th scope="row">2. Map</th><td>8, 9a, 9b, 10</td><td><code>main</code> contains the terrain branch (<code>worktree-map-on-ground</code>) and <code>main</code> is merged into this branch</td></tr>
+        <tr><th scope="row">Stop</th><td>11</td><td>After 10. The owner looks. Nothing more is modelled until the owner agrees</td></tr>
+        <tr><th scope="row">3. The rest</th><td>12, 13, 14, in order</td><td>After the owner agrees at 11</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Work only in the worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/tower-lofts</code>, branch <code>worktree-tower-lofts</code>.</li>
+      <li>Conventional Commits. No Claude attribution anywhere: no trailers, footers or notes. No heredoc commit messages: use <code>-m</code> flags or <code>-F &lt;file&gt;</code>. Never a bare <code>git stash</code>.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns. Every Vitest test calls <code>expect</code>.</li>
+      <li>Plain descriptive names; no Greek letters or letter-names for quantities. No feature flags. No new runtime package in the page.</li>
+      <li>Sources for shapes: the LiDAR, the City's aerial photos and openly licensed photos. No Google Earth, Google Maps or Street View imagery.</li>
+      <li>Limits, after cleaning: 1,500 triangles for a plain shape, 25,000 for a detailed one; Sutro's plain limit is its present count, 1,346. A mesh tile stays under 8 MiB.</li>
+      <li>A model may pass its footprint and its lots by at most 8 m. Neighbours are never changed.</li>
+      <li>The simulation's files stay the same bytes as the published dataset's, apart from the version. So does <code>buildings.pmtiles</code>, until Task 13 corrects the 19 low buildings in it.</li>
+      <li>Port 4173 is shared: never kill its owner. Check with <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code> and wait.</li>
+      <li>Agents run their commands in the foreground, and write temporary files only in a folder of their own, never directly in <code>/tmp</code>.</li>
+      <li>No full test suite before signoff: run the named tests. Benchmarks and timings only on a quiet machine.</li>
+      <li>Part 1 does not edit <code>src/lib/map/</code>, <code>src/lib/history/</code>, <code>scripts/history-page/</code> or the six docs the terrain branch changes (<code>ground</code>, <code>history-page</code>, <code>map-interfaces</code>, <code>map-perf</code>, <code>mesh-lots</code>, <code>sim-page</code>).</li>
+      <li>Do not edit <code>pipeline/lidar-raster/pyproject.toml</code>, its <code>uv.lock</code> or <code>sfh_lidar/</code>: they are in the roof fits' and ground's code hashes (<code>pipeline/lib/version.ts</code>, <code>ROOF_FITS_CODE_PATHS</code>, <code>GROUND_CODE_PATHS</code>).</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>Conditions the spec implies that are most likely to bite, most likely first. Each has a test in the task named.</p>
+    <ol>
+      <li id="rf-1">A lot holds a tower and an ordinary building, so it is in two parts of one z15 tile. Tint, clearing, picking and the lot's height must cover both, once each (Task 9a, "a lot in an ordinary and a tower part").</li>
+      <li id="rf-2">The far mesh tile fails to load. The buildings tile must then be drawn whole, with no missing lots (Task 8, "a failed far tile leaves no lot out").</li>
+      <li id="rf-3">A replaced building also stands on another lot (the transit centre beside Salesforce Tower spans ten). Replacing it would erase it everywhere, so a file that would do so must say so (Task 1, "a replaced building off the file's lots").</li>
+      <li id="rf-4">The boxes or roof fits change after a tower is scored. <code>solids</code> must stop and name the tower, never draw on an old score (Task 5, "a changed today's mesh is stale").</li>
+      <li id="rf-5">The view rests at the zoom of the switch, or drifts over it. The picture must not flicker between versions (Task 9a, "holds its version inside the gap").</li>
+    </ol>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions made here</h2>
+    <aside data-kind="decision">
+      <strong>Builder's calls</strong>
+      <ul>
+        <li id="call-landmarks">The landmarks are not joined. Joining removes hidden faces but adds a corner wherever two bars cross: measured with manifold-3d, Sutro goes from 1,346 triangles to 2,552 and the Transamerica Pyramid from 1,024 to 3,982, both over the plain limit (Salesforce stays at 1,436). A file may say <code>"join": false</code>; it is allowed only for an accepted landmark on one lot. Its solids stay closed and overlap, as today's models do.</li>
+        <li id="call-landmark-detail">A landmark's file leaves <code>detailed</code> null. The one shape is stored in both z15 kinds, so both kinds always hold the same lots.</li>
+        <li id="call-replaces">Salesforce Tower's file does not replace the other building on its lot, <code>4d399567</code>: that is the transit centre, on ten lots. Today the coded model hides its piece on lot 3720009; from Task 10 that piece is drawn again. Sutro's file replaces the low buildings on its lot, and Transamerica's its wing.</li>
+        <li id="call-join">Joining and cleaning run in TypeScript, inside <code>solids</code>, and the modelling tools use the same code, so what an agent scores is what is drawn. Python only reads points and measures.</li>
+        <li id="call-scores">Scores live in the shape file under <code>scores</code>, which the shape's own hash leaves out. The spec asks each file to record its scores.</li>
+        <li id="call-python">The Python tools are a uv project of their own, <code>pipeline/lidar-raster/towers/</code>: adding packages to the shared one would mark the roof fits and the ground stale.</li>
+        <li id="call-checks">A detailed shape that fails a check of form (closed, limit, cut) leaves plain drawn at every zoom, as one that fails its score does. A plain shape that fails leaves today's.</li>
+        <li id="call-support">"Where LiDAR wall points support it" means: the model's wall samples more than 1 m past the footprint lie on average within 1 m of a LiDAR point.</li>
+        <li id="call-far">Far tiles use the ordinary part layout with extent 16,384, so z13 coordinates are rounded to 2 grid steps (0.24 m) and z12 to 4 (0.49 m).</li>
+        <li id="call-gap">The switch goes in at 1,448 px of apparent tile width (a tile at zoom 16.5) and out at 1,218 px (zoom 16.25). Both are constants, set by eye at Task 11.</li>
+        <li id="call-v3">Format version 3 replaces version 2 with no reader for both: the page and pipeline share one codec file, and datasets ship with their code. The fixture is regenerated in the same task.</li>
+      </ul>
+    </aside>
+    <p><strong>How the branch stays green between Tasks 7 and 8.</strong> The page decodes through <code>src/lib/data/mesh-tile.ts</code>, which the terrain branch does not touch. Task 7a makes it write and read version 3 and regenerates <code>fixture-0</code>. The new fields are optional and absent on ordinary parts, so today's page code and the terrain branch's tests compile and pass. The fixture gets its first modelled tower only in Task 8, with the worker that reads it.</p>
+    <p><strong>Overlap with the terrain branch.</strong> Part 1 shares no file with it. Tasks 8 to 10 edit files it changed (<code>worker-core.ts</code>, <code>mesh-tile.ts</code>, <code>build.ts</code>, <code>types.ts</code>, <code>tiles.ts</code>, <code>shaders.ts</code>, <code>layer.ts</code> under <code>src/lib/map/mesh/</code>, <code>SimMap.svelte</code>, <code>docs/dev/mesh-lots.md</code>), after it is merged. <code>main</code> already holds the landmarks (<code>196bd6759</code>); the terrain branch forked before them and must resolve <code>SimMap.svelte</code> itself.</p>
+    <aside data-kind="question">
+      <strong>Open questions</strong>
+      <p id="oq-transit">Drawing the transit centre's piece on Salesforce Tower's lot again is a small visible change. Recommendation: accept it at Task 11, since the building is real and the coded model hid it.</p>
+      <p id="oq-low">The boxes hold 18 slab buildings with no box above 40 m, plus lot 3711013's <code>655e20a0</code> drawn to 147 m: 19 in all. This plan takes them as the spec's 19 low buildings. The spec does not list them. Recommendation: confirm the list that Task 13's first step prints.</p>
+    </aside>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>What is created, and what changes</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><td><code>pipeline/towers/&lt;lot&gt;_&lt;bid&gt;.json</code></td><td>One shape file a building; <code>lot</code> is the first of its lots</td><td>1, 3, 12</td></tr>
+        <tr><td><code>pipeline/towers/README.md</code></td><td>The format and the modelling work order</td><td>1, 2, 12</td></tr>
+        <tr><td><code>pipeline/lib/towers/shape.ts</code></td><td>Types, reader, validation, hash, writer</td><td>1</td></tr>
+        <tr><td><code>pipeline/lib/towers/solids.ts</code></td><td>A shape's solids as closed local meshes</td><td>1, 3</td></tr>
+        <tr><td><code>pipeline/lib/towers/join.ts</code></td><td>Join, clean, curved groups</td><td>2, 4</td></tr>
+        <tr><td><code>pipeline/lib/towers/scores.ts</code></td><td>Score hashes, staleness, which version is drawn</td><td>5</td></tr>
+        <tr><td><code>pipeline/lib/towers/pieces.ts</code></td><td>Lot regions, the cut, checks, modelled pieces</td><td>6a</td></tr>
+        <tr><td><code>pipeline/lib/towers/python.ts</code>, <code>pipeline/steps/towers.ts</code></td><td>The <code>towers</code> command and its Python runner</td><td>2, 5</td></tr>
+        <tr><td><code>pipeline/lidar-raster/towers/</code></td><td>uv project: points, measures, profile, pictures</td><td>2, 5</td></tr>
+        <tr><td><code>pipeline/steps/solids.ts</code>, <code>pipeline/lib/solids/{assemble,artifact}.ts</code>, <code>pipeline/solids-config.ts</code></td><td>The <code>modelled</code> method, the artifact's columns, schema 2</td><td>6b</td></tr>
+        <tr><td><code>src/lib/data/mesh-tile.ts</code></td><td>Codec version 3</td><td>7a</td></tr>
+        <tr><td><code>pipeline/steps/mesh-tiles.ts</code>, <code>pipeline/lib/mesh-weld.ts</code>, <code>pipeline/steps/check.ts</code></td><td>Tower parts, far tiles, V43</td><td>7b</td></tr>
+        <tr><td><code>src/lib/map/mesh/{worker-core,mesh-tile,build,types,tiles}.ts</code></td><td>Reading the new tiles</td><td>8</td></tr>
+        <tr><td><code>src/lib/map/mesh/{layer,tiles,shaders}.ts</code></td><td>The switch, smooth shading</td><td>9a, 9b</td></tr>
+        <tr><td><code>src/lib/map/landmarks/</code>, <code>src/lib/map/SimMap.svelte</code></td><td>Removed; its call removed</td><td>10</td></tr>
+        <tr><td><code>scripts/tower-views.ts</code></td><td>The named views as a contact sheet</td><td>10, 11</td></tr>
+        <tr><td><code>pipeline/lib/lidar/derive.ts</code>, <code>pipeline/boxes-config.ts</code></td><td>The neighbour's-wall rule</td><td>13</td></tr>
+      </tbody>
+    </table>
+    <p>Pipeline tests: <code>npx vitest run --project pipeline &lt;file&gt;</code>. Page tests: <code>--project server</code> for <code>*.spec.ts</code>, <code>--project client</code> for <code>*.svelte.spec.ts</code>. Python tests: <code>UV_PROJECT_ENVIRONMENT=$PWD/pipeline/.cache/towers-venv PYTHONDONTWRITEBYTECODE=1 uv run --project pipeline/lidar-raster/towers --frozen pytest pipeline/lidar-raster/towers</code>. In every test step, run the test first and see it fail for the reason given, then implement.</p>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Shape files</h2>
+    <p>The format, its reader and validation, and the eight pilot towers as the first files, with their listed faults fixed. Pilot: <code>docs/superpowers/design/2026-12-22-tower-shapes/</code>; its format is in <code>kit/README.md</code>, and <code>kit/kit.py:30-70</code> shows how levels become solids.</p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/shape.ts</code>, <code>pipeline/lib/towers/solids.ts</code>, <code>pipeline/towers/README.md</code>, eight files under <code>pipeline/towers/</code>, <code>pipeline/test/towers-shape.test.ts</code>, <code>pipeline/test/towers-solids.test.ts</code></li>
+      <li>Modify: <code>.prettierignore</code> (add <code>pipeline/towers/*.json</code>: the writer below owns their form)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>earcut</code>; <code>canonicalJson</code> (<code>pipeline/lib/lock.ts</code>); <code>earcutInPlane</code> (<code>pipeline/lib/solids/repair.ts:170</code>) for caps with holes.</li>
+      <li>Produces (<code>shape.ts</code>):
+        <pre><code data-lang="ts">export type Point2 = [number, number];
+export type Point3 = [number, number, number];
+export interface ShapeLevel { z: number; outline?: Point2[]; rect?: [number, number, number, number]; holes?: Point2[][] }
+export type ShapeSolid =
+  | { name: string; levels: ShapeLevel[]; curved?: true | [first: number, last: number][] }
+  | { name: string; box: [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number] }
+  | { name: string; bar: { from: Point3; to: Point3; width: number } };
+export interface Shape { solids: ShapeSolid[] }
+export interface ShapeGuess { what: string; value?: string; why: string }
+export interface ShapeFile {
+  format: 'sfh-shape/1';
+  bid: string;
+  lots: string[];                       // every lot the building stands on, sorted
+  name?: { text: string; source: string };
+  sources: string[];
+  guesses: ShapeGuess[];
+  frame: { crs: 'EPSG:7131'; origin: Point2; angle: number }; // +x is angle degrees anticlockwise of east
+  pastFootprintM: number;               // how far it passes the mapped footprint, 0 to 8
+  replaces?: { bid: string; alsoOn?: string[] }[];
+  accepted?: string;                    // who accepted a landmark, and when; skips the contest
+  join?: false;
+  plain: Shape;
+  detailed: Shape | null;
+  scores?: ShapeScores;                 // written by `towers score` (Task 5), opaque here
+}
+export interface ShapeScores { [key: string]: unknown }
+export const TOWERS_DIR: string;        // pipeline/towers
+export function shapeProblems(value: unknown): string[];
+export function parseShapeFile(text: string, fileName: string): ShapeFile;  // throws, naming the file and every problem
+export function readShapeFiles(dir: string): Map&lt;string, ShapeFile&gt;;        // by bid, sorted by file name
+export function shapeHash(file: ShapeFile): string;                         // sha256 of canonicalJson without `scores`
+export function formatShapeFile(file: ShapeFile): string;                   // one line a solid; parse(format(f)) equals f
+export const shapeFileName: (f: Pick&lt;ShapeFile, 'lots' | 'bid'&gt;) =&gt; string; // `${lots[0]}_${bid}.json`</code></pre>
+      </li>
+      <li>Produces (<code>solids.ts</code>): <code>interface LocalMesh { positions: Float64Array; indices: Uint32Array; groups: Uint32Array }</code> (metres in the file's frame, z up, wound outward; <code>groups</code> is one number a triangle: 0 flat, else the curved wall it belongs to); <code>solidMeshes(shape: Shape): { name: string; mesh: LocalMesh }[]</code>, each closed. <code>curved: true</code> marks every side wall of the solid; a pair marks the walls from corner <code>first</code> to corner <code>last</code>. Caps are never curved.</li>
+      <li>Validation rules, each a problem string naming the solid: unknown keys; fewer than two levels; a level lower than the one before; a slope whose corner or hole count differs; an outline that crosses itself or is clockwise; a first level without an outline; a box or bar of no size; <code>pastFootprintM</code> outside 0 to 8; a name without a source; <code>join: false</code> without <code>accepted</code> or with more than one lot; <code>detailed: null</code> without <code>accepted</code>; no sources; a replaced building equal to <code>bid</code>.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests in <code>towers-shape.test.ts</code> (a small valid file <code>good()</code> with one box in each shape is the base of each case):
+        <pre><code data-lang="ts">it('reads back what it writes', () =&gt; {
+  expect(parseShapeFile(formatShapeFile(good()), 'x.json')).toEqual(good());
+});
+it('leaves the scores out of the hash and nothing else', () =&gt; {
+  expect(shapeHash({ ...good(), scores: { a: 1 } })).toBe(shapeHash(good()));
+  expect(shapeHash({ ...good(), pastFootprintM: 1 })).not.toBe(shapeHash(good()));
+});
+it.each(BAD)('names the problem: %s', (_, change, message) =&gt; {   // one row a rule above
+  expect(shapeProblems(change(good())).join('\n')).toMatch(message);
+});
+it('keeps two towers on one lot apart', () =&gt; {
+  expect(shapeFileName({ lots: ['0001'], bid: 'a' })).not.toBe(shapeFileName({ lots: ['0001'], bid: 'b' }));
+});
+it('stops on a file named for another building or a second file for one', () =&gt; {
+  expect(() =&gt; readShapeFiles(dirWith('0001_b.json', good()))).toThrow(/0001_b\.json/);
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Write the failing tests in <code>towers-solids.test.ts</code>. Closed means every directed edge has its partner, by position; <code>volume</code> is the signed volume.
+        <pre><code data-lang="ts">it('an upright wall, a slope and a ledge are one closed solid', () =&gt; {
+  // rect 20 by 10 to z 10; ledge in to 10 by 10 at z 10; slope to 5 by 10 at z 20
+  expect(openEdges(m)).toBe(0);
+  expect(volume(m)).toBeCloseTo(2000 + 750, 6);
+});
+it('a hole goes all the way up', () =&gt; { expect(volume(m)).toBeCloseTo((20 * 20 - 4 * 4) * 10, 6); });
+it('curved walls share a group and caps do not', () =&gt; {
+  expect(new Set(wallGroups)).toEqual(new Set([1]));
+  expect(new Set(capGroups)).toEqual(new Set([0]));
+});
+it('marks only the walls between the corners named', () =&gt; { expect(curvedWallCount).toBe(3); }); // curved [[0, 3]]</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Run both and see them fail (no module), then implement. A sloped quad with corners a, b (below) and c, d (above b, a) is split as a, b, c and a, c, d, as the landmarks' <code>loft</code> splits it (<code>src/lib/map/landmarks/solid.ts</code>).
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/towers-shape.test.ts pipeline/test/towers-solids.test.ts</code></pre>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Add the rule for Review Focus 3. <code>replacedElsewhere(file: ShapeFile, lotsOf: ReadonlyMap&lt;string, string[]&gt;): string[]</code> in <code>shape.ts</code> gives a problem for each replaced building that stands on a lot outside <code>file.lots</code> not listed in its <code>alsoOn</code>. Task 6b calls it with the data's lots.
+        <pre><code data-lang="ts">it("names a replaced building off the file's lots", () =&gt; {
+  const f = { ...good(), lots: ['3720009'], replaces: [{ bid: 'b' }] };
+  expect(replacedElsewhere(f, new Map([['b', ['3720009', '3721006']]]))[0]).toMatch(/b .*3721006/);
+  const said = { ...f, replaces: [{ bid: 'b', alsoOn: ['3721006'] }] };
+  expect(replacedElsewhere(said, new Map([['b', ['3720009', '3721006']]]))).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t1-s5"><input type="checkbox"> Convert the eight pilot pairs (<code>shapes/&lt;lot&gt;.plain.json</code> and <code>.detailed.json</code>, not <code>0240003.windows.json</code>) with a throwaway script. Drop <code>ground_outline</code>. Set <code>lots</code> from the locked pieces (<code>building-solids/pieces.parquet</code>), not from the pilot's single lot. Keep a name only with its source; 181 Fremont, 555 California Street, 140 New Montgomery and Hyatt Regency San Francisco have names. Find a source for each or drop it. Mark curved walls where a building has them. Set <code>pastFootprintM</code> to 8 for now where the pilot passes its footprint; Task 5 measures it.</li>
+      <li id="t1-s6"><input type="checkbox"> Fix the listed faults in the files:
+        <ul>
+          <li>3719450: remove the 5 cm ledge at 214.3 m. Record as guesses the open floor's recess (5.5 m) and the rib width (1.6 m).</li>
+          <li>0234017: remove the piece of no thickness at 38.4 m and the solids behind the 1,200 thin triangles. Record the core under the crown as a guess.</li>
+          <li>3722080: add posts under the court roof if a photo shows them, else record a guess. Make the 0.2 m wall panels' cut depth and width agree with the points, or drop them.</li>
+          <li>3748033: open the louvred canopies to frames and slats, or record why they stay solid. Remove the specks at joints.</li>
+          <li>0259026: add the 3.75 m canopy. Merge or drop the 0.34 m rails.</li>
+        </ul>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Add a test over the committed files, and run it:
+        <pre><code data-lang="ts">it.each([...readShapeFiles(TOWERS_DIR)])('%s: every solid is closed and has size', (_, f) =&gt; {
+  for (const s of [f.plain, f.detailed].flatMap((x) =&gt; (x ? solidMeshes(x) : []))) {
+    expect(openEdges(s.mesh), s.name).toBe(0);
+    expect(volume(s.mesh), s.name).toBeGreaterThan(0.01);
+  }
+});</code></pre>
+      </li>
+      <li id="t1-s8"><input type="checkbox"> Write the format into <code>pipeline/towers/README.md</code>, from the pilot's README. Commit: <code>feat(pipeline): shape files for hand-made towers</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Modelling tools</h2>
+    <p>Profile, walls, photo, check, score and look, out of the pilot folder and runnable from a clean checkout. The pilot's tools have cache hashes, the eight lots and today's triangle counts written into them (<code>kit/kit.py:10</code>, <code>kit/setup.py:7</code>, <code>kit/common.py</code>); none of that survives.</p>
+    <ul>
+      <li>Create: <code>pipeline/steps/towers.ts</code>, <code>pipeline/lib/towers/{join,python}.ts</code>, <code>pipeline/lidar-raster/towers/{pyproject.toml,uv.lock}</code>, <code>pipeline/lidar-raster/towers/sfh_towers/{__init__,points,measure,profile,draw,photo,cli}.py</code>, <code>pipeline/lidar-raster/towers/tests/{scenes,test_points,test_measure}.py</code>, <code>pipeline/test/towers-command.test.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts</code> (register <code>towers</code>), <code>pipeline/towers/README.md</code>, <code>.gitignore</code> only if <code>pipeline/.cache</code> is not already ignored</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 1; <code>loadSolidsDb</code>, <code>renderRows</code>, <code>lotsOf</code>, <code>fitsOf</code> (<code>pipeline/steps/solids.ts:421</code>, <code>:138</code>, <code>:161</code>, <code>:191</code>); <code>assemblePiecesCounting</code> (<code>pipeline/lib/solids/assemble.ts:791</code>); <code>roofs.parquet</code> columns <code>ground_m</code>, <code>shift_dx</code>, <code>shift_dy</code>; <code>sfh_lidar.ept.Ept</code> and <code>rasterize.EPT_URL</code>, <code>TO_7131</code>, imported with <code>PYTHONPATH</code>, not installed; <code>uvRun</code>'s pattern (<code>pipeline/lib/lidar/python.ts</code>).</li>
+      <li>Produces (<code>join.ts</code>): <code>joinSolids(solids: LocalMesh[]): Promise&lt;LocalMesh&gt;</code>, one closed mesh, curved groups kept through the library's face ids. No cleaning yet. For <code>join: false</code>, <code>concatSolids(solids: LocalMesh[]): LocalMesh</code>.</li>
+      <li>Produces (<code>python.ts</code>): <code>TOWERS_PROJECT</code>, <code>TOWERS_VENV</code> (<code>pipeline/.cache/towers-venv</code>), <code>towersRun(args: string[], deps?)</code>, with <code>PYTHONPATH</code> holding both projects.</li>
+      <li>Produces (<code>towers.ts</code>): <code>towersCommand(o: { args: string[]; workDir: string; lockPath: string; … }): Promise&lt;number&gt;</code>. Subcommands, each taking a lot or a building id: <code>list</code>, <code>new</code>, <code>profile</code>, <code>walls</code>, <code>photo</code>, <code>check</code>, <code>score</code>, <code>look</code>. All take <code>--work &lt;dir&gt;</code> (default <code>pipeline/.cache/towers/&lt;bid&gt;</code>). Two towers on one lot: a lot alone exits 2 and prints both building ids.</li>
+      <li>Produces: the request file the TypeScript side writes for Python, <code>&lt;work&gt;/request.json</code> with sibling <code>.bin</code> meshes: <code>{ bid, groundM, shift: [dx, dy], frame, footprint, neighbours: [{ bid, rings, topM }], meshes: { today, plain?, detailed? } }</code>. Rings are EPSG:7131 metres; a mesh is little-endian float64 triangle corners, nine a triangle, in the file's frame. Task 5 uses the same file.</li>
+      <li>Python: <code>points.py</code> <code>building_points(request) -&gt; np.ndarray</code> (n by 3, the file's frame, classes 7 and 18 dropped, shifted by the registration shift as <code>kit/setup.py:8-23</code> does; points within 12 m of the footprint; downloads a missing node into the shared cache <code>~/.cache/sfhousing/ept</code>); <code>measure.py</code> <code>wall_roof_errors(points, triangles) -&gt; Errors(wall, roof, surface_far)</code>, from <code>kit/kit.py:135-190</code>, errors capped at 5 m.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Create the uv project: Python <code>&gt;=3.14,&lt;3.15</code>; numpy, scipy, laspy, lazrs, pyproj and pillow at the versions in <code>pipeline/lidar-raster/pyproject.toml</code>; plus pinned shapely, matplotlib and whichever of opencv the kept code still imports; <code>package = false</code>; pytest 9.2.0. Leave out manifold3d, mapbox-earcut, scikit-image and the automatic loft (<code>kit/loft.py</code>): meshes come from TypeScript. Run <code>uv lock</code>.</li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing Python tests on a made scene (a 20 by 20 by 50 m box, points on its walls and roof every 0.3 m):
+        <pre><code data-lang="py">def test_a_perfect_model_scores_zero():
+    e = wall_roof_errors(points_on(BOX), triangles(BOX))
+    assert e.wall &lt; 0.02 and e.roof &lt; 0.02
+def test_a_wall_half_a_metre_out_shows_in_wall_error_only():
+    e = wall_roof_errors(points_on(BOX), triangles(grown(BOX, 0.5)))
+    assert abs(e.wall - 0.5) &lt; 0.05 and e.roof &lt; 0.05
+def test_stray_points_are_dropped():
+    assert len(without_strays(with_strays(points_on(BOX), 20))) == len(points_on(BOX))
+def test_a_missing_node_is_fetched_once(tmp_path): ...  # a fake fetch counts one call, then none</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Move the code over, one concern a module, with readable names. Keep the kit's stray filter: height scaled by 0.33, at least 14 neighbours within 0.7 m. Run the Python tests; expected: all pass. Run <code>uv run --project pipeline/lidar-raster --frozen pytest pipeline/lidar-raster</code> too, with <code>UV_PROJECT_ENVIRONMENT=$PWD/pipeline/.cache/lidar-venv</code>; expected: it collects none of the new tests (<code>testpaths = ["tests"]</code>).</li>
+      <li id="t2-s4"><input type="checkbox"> Write the failing TypeScript tests with a fake Python runner on the mini fixture:
+        <pre><code data-lang="ts">it('writes the request with the building, its neighbours and today', async () =&gt; {
+  expect(request.neighbours.map((n) =&gt; n.bid)).not.toContain(request.bid);
+  expect(todayTriangles.length % 9).toBe(0);
+});
+it('names both buildings when a lot has two towers', async () =&gt; { expect(code).toBe(2); expect(err).toMatch(/A.*B/s); });
+it('joins two overlapping boxes into one closed mesh', async () =&gt; {
+  expect(openEdges(joined)).toBe(0);
+  expect(volume(joined)).toBeCloseTo(1500, 6); // two 10 by 10 by 10 boxes sharing half
+});
+it('keeps curved groups through the join', async () =&gt; { expect(Math.max(...joined.groups)).toBe(1); });
+it('new never writes over a file', async () =&gt; { expect(code).toBe(2); });</code></pre>
+      </li>
+      <li id="t2-s5"><input type="checkbox"> Implement. <code>new</code> writes the frame: origin at the footprint's centroid, rounded to 1 mm, and the angle where walls line up best (<code>kit/setup.py:35-50</code>). <code>check</code> prints open solids, crossing outlines, corners past the footprint and the furthest, solids thinner than 0.3 m, and triangles against the limits. <code>photo</code> reads <code>https://tile.sf.gov/api/tiles/p{year}_rgb8cm/{z}/{x}/{y}</code> and nothing else.</li>
+      <li id="t2-s6"><input type="checkbox"> Run every subcommand on 181 Fremont, from a work folder that does not exist yet:
+        <pre><code data-lang="sh">npm run pipeline -- towers profile 3719450
+npm run pipeline -- towers check 3719450
+npm run pipeline -- towers score 3719450
+npm run pipeline -- towers look 3719450 sides
+npm run pipeline -- towers photo 3719450 --year 2023</code></pre>
+        Expected: <code>score</code>'s errors are within 0.1 m of the pilot's (today 1.50 and 1.56, plain 0.34 and 0.84, detailed 0.29 and 0.91). Open each picture and read it. Task 5 changes the point set, so a larger difference here is a fault in the move, not in the points.</li>
+      <li id="t2-s7"><input type="checkbox"> Put the commands and the pilot's "Style" and "Reading the score" sections into <code>pipeline/towers/README.md</code>. Commit: <code>feat(pipeline): tools for modelling a tower from the LiDAR</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The landmarks as shape files</h2>
+    <p>Sutro Tower, Salesforce Tower and the Transamerica Pyramid, moved from code to data. The coded models stay until Task 10.</p>
+    <ul>
+      <li>Create: <code>pipeline/towers/2724003_c5cbfced-fe3d-43ce-9d7a-63302127f0f9.json</code>, <code>pipeline/towers/3720009_626a57f8-ccf3-497d-a764-266e91e9253d.json</code>, <code>pipeline/towers/0207032_f2170db5-bfaf-4473-8ff6-b7e858d2a1b5.json</code>, <code>pipeline/test/towers-landmarks.test.ts</code></li>
+      <li>Modify: <code>pipeline/lib/towers/solids.ts</code> (bars), <code>pipeline/test/towers-solids.test.ts</code>, <code>pipeline/towers/README.md</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>sutroModel</code>, <code>salesforceModel</code>, <code>transamericaModel</code>, <code>LANDMARKS</code> (<code>src/lib/map/landmarks/</code>), in the test only; Task 1's types; <code>concatSolids</code> (Task 2).</li>
+      <li>Produces: <code>bar</code> solids, square, the ends cut square to the bar, their sides turned as <code>SolidBuilder.bar</code> turns them. A loft is a <code>levels</code> solid whose every level has an outline; <code>curved: true</code> makes it smooth. No new kind is needed for it.</li>
+      <li>Produces: each file with <code>accepted: "owner, 2026-12-22"</code>, <code>join: false</code>, <code>detailed: null</code>, and <code>frame</code> from the landmark's anchor and bearing.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">it('a slanted bar is closed and has its volume', () =&gt; {
+  // from [0, 0, 0] to [3, 4, 12], width 0.5
+  expect(openEdges(m)).toBe(0);
+  expect(volume(m)).toBeCloseTo(13 * 0.25, 6);
+});
+it.each(LANDMARK_FILES)('%s matches the coded model', (_, file, coded) =&gt; {
+  expect(Math.abs(volume(own) / volume(coded) - 1)).toBeLessThan(0.001);
+  expect(maxBoundsDifferenceM).toBeLessThan(0.01);
+  expect(maxVertexToSurfaceM).toBeLessThan(0.02);       // each way
+  expect(triangles(own)).toBeLessThanOrEqual(triangles(coded)); // 1,346, 1,440, 1,024
+  expect(placementDifferenceM).toBeLessThan(0.1);       // the origin's lng and lat against the anchor
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Add bars to <code>solidMeshes</code>. Write the three files with a throwaway script that calls the coded models' own numbers (levels, bars, boxes), not their triangles, so a person can read and edit them. Name each solid ("leg north", "belt 3").</li>
+      <li id="t3-s3"><input type="checkbox"> Fill <code>replaces</code>. Transamerica: <code>a2b3c8ac-5e5d-4283-a46c-2f18b8b4e152</code>. Sutro: the other buildings on lot 2724003 (<code>85d92a75</code>, <code>cf0b504e</code>, <code>8ba71ba5</code>, <code>c7c555c4</code>, <code>a6df74b4</code>, <code>f46dd505</code>, <code>f13e7d30</code>, <code>36325a43</code>; full ids from the locked pieces). <code>b2d8068d</code> also stands on lot 2719C011: list it, with <code>alsoOn</code>, only if the model has a shed on the same spot. Salesforce: none; its lot's other building <code>4d399567</code> is the transit centre, on ten lots.</li>
+      <li id="t3-s4"><input type="checkbox"> Record each file's sources and guesses from the coded models' comments and <code>docs/superpowers/design/2026-12-22-landmark-models/</code>. Run:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/towers-landmarks.test.ts pipeline/test/towers-solids.test.ts pipeline/test/towers-shape.test.ts</code></pre>
+        Expected: PASS. Commit: <code>feat(pipeline): the three landmarks as shape files</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Join and clean</h2>
+    <p>About 23% of the pilot's detailed triangles are waste, because joins leave extra corners on flat faces.</p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/towers/join.ts</code>, <code>pipeline/steps/towers.ts</code> (use <code>shapeMesh</code>)</li>
+      <li>Create: <code>pipeline/test/towers-join.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>joinSolids</code>, <code>concatSolids</code>, <code>solidMeshes</code>.</li>
+      <li>Produces: <code>cleanFaces(m: LocalMesh, toleranceM = 0.005): Promise&lt;LocalMesh&gt;</code>; <code>fewestTriangles(m: LocalMesh): number</code>; <code>shapeMesh(file: ShapeFile, version: 'plain' | 'detailed'): Promise&lt;LocalMesh&gt;</code>, which joins and cleans, or only concatenates for <code>join: false</code>, and gives the plain mesh for a null <code>detailed</code>. Every later task gets its meshes from <code>shapeMesh</code>.</li>
+      <li><code>fewestTriangles</code> is the test's measure, not a step of the build. Group edge-joined triangles in one plane (within the tolerance) into faces. Drop corners that lie on a straight edge in every face that holds them. A face with <code>n</code> corners left and <code>h</code> holes needs <code>n + 2h − 2</code> triangles.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">it('two flush boxes clean to twelve triangles', async () =&gt; {
+  expect(triangles(await cleaned([box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10)]))).toBe(12);
+});
+it('counts the fewest for a box with a square hole', () =&gt; { expect(fewestTriangles(ring)).toBe(32); });
+it('keeps a 5 cm step', async () =&gt; { expect(heightsOf(m)).toContain(10.05); });
+it('never merges a curved wall into a flat one', async () =&gt; { expect(new Set(m.groups)).toEqual(new Set([0, 1])); });
+it.each(JOINED_FILES)('%s %s is closed, within its limit and 5% of the fewest', async (_, version, m) =&gt; {
+  expect(openEdges(m)).toBe(0);
+  expect(triangles(m)).toBeLessThanOrEqual(version === 'plain' ? 1500 : 25000);
+  expect(triangles(m)).toBeLessThanOrEqual(1.05 * fewestTriangles(m));
+});
+it.each(JOINED_FILES)('%s %s keeps its volume', async (_, __, m, raw) =&gt; {
+  expect(Math.abs(volume(m) / volume(raw) - 1)).toBeLessThan(0.0005);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run and see the 5% bar fail. Implement: give each triangle a face id from its plane and curved group before the union, then use the library's <code>simplify</code> at the tolerance. Where that misses the bar, retriangulate each face from its outline with <code>earcutInPlane</code>, keeping every corner a neighbouring face uses. Run:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/towers-join.test.ts pipeline/test/towers-landmarks.test.ts</code></pre>
+        Expected: PASS for the eight pilots, both versions. A pilot still over its limit loses its smallest relief in the file, with a note in <code>guesses</code>.</li>
+      <li id="t4-s3"><input type="checkbox"> Run <code>towers check</code> on the eight and put the triangle counts before and after in the commit body. Commit: <code>feat(pipeline): join and clean a tower's solids</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The scoring command</h2>
+    <p>Today's shape, plain and detailed are scored on one set of points. The scores are committed with hashes, and an old score stops <code>solids</code>.</p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/scores.ts</code>, <code>pipeline/test/towers-scores.test.ts</code>, <code>pipeline/lidar-raster/towers/tests/test_point_set.py</code></li>
+      <li>Modify: <code>pipeline/lib/towers/shape.ts</code> (<code>ShapeScores</code>'s real type and its validation), <code>pipeline/steps/towers.ts</code>, <code>sfh_towers/{points,measure,cli}.py</code>, the eleven shape files (scores and <code>pastFootprintM</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>shapeMesh</code>, <code>shapeHash</code>, the request file, <code>solidToBlobs</code> (its import in <code>pipeline/steps/solids.ts</code>), <code>entryHash</code> (<code>pipeline/lib/lidar/artifact.ts</code>), the LiDAR lock (<code>LIDAR_LOCK</code>, <code>readRasterLock</code>, <code>pipeline/sources/lidar.ts</code>).</li>
+      <li>Produces (<code>scores.ts</code>):
+        <pre><code data-lang="ts">export interface VersionScore { wallM: number; roofM: number; triangles: number }
+export interface ShapeScores {
+  hashes: { shape: string; today: string; points: string };
+  points: number;                       // how many were scored
+  today: VersionScore; plain: VersionScore; detailed: VersionScore | null;
+  pastFootprintM: number;               // measured, both versions, to 0.1 m
+  pastSupportM: number | null;          // mean distance to a point of wall samples over 1 m past; null when none
+}
+export const SCORE_RULES = 1;           // in the points hash; raised when the point set or the measure changes
+export function todayHash(pieces: readonly ArtifactPiece[]): string;  // each piece's lot, ordinal and mesh blobs, in order
+export function pointsHash(i: { lidar: string; shift: Point2; groundM: number; footprint: Ring[]; neighbours: { bid: string; rings: Ring[] }[] }): string;
+export function staleScores(file: ShapeFile, now: { today: string; points: string }): string | null; // which hash differs, or "not scored"
+export interface Drawn { far: 'today' | 'plain'; near: 'today' | 'plain' | 'detailed'; why: string }
+export function drawnVersions(file: ShapeFile): Drawn;</code></pre>
+      </li>
+      <li>Produces (Python): <code>score_points(points, footprint, outlines, neighbours) -&gt; np.ndarray</code>: points within 1 m of the mapped footprint or of either model's plan outline, less those inside a neighbour's footprint, less strays. The outline is the whole plan of a mesh. The held-out fifth of the pilot goes: nothing is fitted here.</li>
+      <li>A contestant's points are the same array for all three. <code>solids</code> can compute every hash without the LiDAR.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing Python tests:
+        <pre><code data-lang="py">def test_a_point_past_the_footprint_counts_when_a_model_reaches_it(): ...   # 5 m out, 0.5 m from the plain outline: kept
+def test_the_same_point_counts_when_only_the_other_model_reaches_it(): ...  # kept for all three
+def test_points_inside_a_neighbour_are_left_out_even_within_a_metre(): ...
+def test_past_support_is_far_when_no_point_stands_by_the_wall(): ...        # &gt; 1.0</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Write the failing TypeScript tests:
+        <pre><code data-lang="ts">it.each([
+  // today, plain, detailed [wall, roof] -&gt; far, near
+  [[1, 1], [0.5, 0.5], [0.3, 0.3], 'plain', 'detailed'],
+  [[1, 1], [0.5, 0.5], [0.3, 1.0], 'plain', 'plain'],     // a tie is not a win
+  [[1, 1], [0.5, 1.2], [0.3, 0.3], 'today', 'today'],     // plain fails: today's stays
+  [[1, 1], [0.5, 0.5], [0.6, 0.6], 'plain', 'detailed']   // detailed has to beat today, not plain
+])('draws by both errors', (today, plain, detailed, far, near) =&gt; {
+  expect(drawnVersions(scored(today, plain, detailed))).toMatchObject({ far, near });
+});
+it('an accepted landmark skips the contest', () =&gt; {
+  expect(drawnVersions({ ...losing, accepted: 'owner, 2026-12-22' })).toMatchObject({ far: 'plain', near: 'plain' });
+});
+it("a changed today's mesh is stale, and so is a changed shape or point source", () =&gt; {
+  expect(staleScores(file, now)).toBeNull();
+  expect(staleScores(file, { ...now, today: 'x' })).toMatch(/today/);
+  expect(staleScores({ ...file, pastFootprintM: 3 }, now)).toMatch(/shape/);
+  expect(staleScores(file, { ...now, points: 'x' })).toMatch(/points/);
+});
+it('writing the scores does not change the shape hash', () =&gt; { expect(staleScores(written, now)).toBeNull(); });</code></pre>
+      </li>
+      <li id="t5-s3"><input type="checkbox"> Implement. <code>towers score [&lt;lot or bid&gt;…] [--all] [--stale] [--dry-run]</code>: <code>--stale</code> scores only files whose hashes differ; <code>--dry-run</code> prints and writes nothing (the modelling loop's use). Set <code>pastFootprintM</code> from the measure before hashing the shape, so one run is enough. Today's mesh is the pieces <code>assemblePiecesCounting</code> makes for the building with no shape files, so a rerun of <code>solids</code> cannot change it.</li>
+      <li id="t5-s4"><input type="checkbox"> Score all eleven and run it a second time:
+        <pre><code data-lang="sh">npm run pipeline -- towers score --all
+npm run pipeline -- towers score --stale</code></pre>
+        Expected: the second prints <code>0 to score</code>. The eight pilots draw <code>plain</code> far and <code>detailed</code> near. If one does not, improve its shape, up to 4 rounds, then leave the result and say so.</li>
+      <li id="t5-s5"><input type="checkbox"> Run the two test files and the shape tests; expected: PASS. Commit: <code>feat(pipeline): score hand-made towers against the LiDAR</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6a">
+    <h2>Task 6a: Cut a model by lot</h2>
+    <p>From a shape file to per-lot pieces on the grid. Moving walls past a lot line is new to the cutter, so this starts with the worst case: 181 Fremont (3719450), 5.9 m past its footprint.</p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/pieces.ts</code>, <code>pipeline/test/towers-pieces.test.ts</code></li>
+      <li>Modify: <code>pipeline/solids-config.ts</code>, <code>pipeline/lib/solids/fitted.ts</code> (only to export what <code>snapModel</code> shares with <code>snapFit</code>, <code>:122</code>)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Cutter</code> and <code>createCutter</code> (<code>pipeline/lib/solids/cut.ts:17</code>), <code>LocalFit</code>, <code>localFit</code> (<code>fitted.ts:31</code>, <code>:72</code>), <code>ringOps</code> (<code>src/lib/solids/rings.ts:63</code>), <code>solidEdgeUse</code>, <code>signedVolume6</code> (<code>assemble.ts:483</code>), <code>Duck</code> (<code>pipeline/lib/duck.ts</code>), <code>shapeMesh</code>, <code>drawnVersions</code>.</li>
+      <li>Produces (<code>solids-config.ts</code>): <code>TOWERS = { plainTriangles: 1500, detailedTriangles: 25000, plainTrianglesOf: { '2724003': 1346 }, pastFootprintM: 8, pastSupportM: 1, overlapLookM2: 5, volumeShare: 0.001, regionStepM: 0.5 }</code>, included in <code>solidsConfigHash</code>.</li>
+      <li>Produces (<code>pieces.ts</code>):
+        <pre><code data-lang="ts">export const MODEL_FALLBACKS = ['score', 'triangles', 'past', 'support', 'open', 'cut', 'sum'] as const;
+export type ModelFallback = (typeof MODEL_FALLBACKS)[number];
+/** The model in the grid frame (x east, y south, zDm). Surfaces 0 wall, 1 roof, 2 ground, 3 and up a curved wall. */
+export function modelFit(m: LocalMesh, lngLat: Float64Array): LocalFit;
+/** lng, lat a vertex: the frame turned and moved into EPSG:7131, then ST_Transform in DuckDB. */
+export function modelLngLat(db: Duck, m: LocalMesh, frame: ShapeFile['frame']): Promise&lt;Float64Array&gt;;
+/** Each lot's outline grown over what no lot holds, nearest lot first, until the plan is covered. */
+export function lotRegions(lots: ReadonlyMap&lt;string, Ring[]&gt;, plan: Ring[], stepUnits: number): Map&lt;string, Ring[]&gt;;
+/** snapFit's rounding, with blended normals on curved walls and one normal a face elsewhere. */
+export function snapModel(f: LocalFit): SolidMesh;
+export interface ModelledBuilding {
+  near: 'plain' | 'detailed';
+  pieces: Map&lt;string, { plain: SolidMesh; detailed: SolidMesh }&gt;;  // by lot; a lot the model misses has empty meshes
+  detailedFallback: ModelFallback | null;
+  pastFootprintM: number;
+  overlaps: { bid: string; areaM2: number }[];
+}
+export function modelBuilding(i: {
+  file: ShapeFile; plain: LocalFit; detailed: LocalFit;
+  lots: ReadonlyMap&lt;string, Ring[]&gt;; footprint: Ring[]; neighbours: { bid: string; rings: Ring[] }[];
+  cutter: Cutter;                                                   // every ring in grid steps
+}): ModelledBuilding | { fallback: ModelFallback; why: string };</code></pre>
+      </li>
+      <li>Rules: a building on one lot is not cut. A cut follows the lines between lots; what lies outside all its lots goes to the nearest. The sum check compares the pieces' unrounded volumes with the whole model's, within <code>volumeShare</code>. Every rounded piece is closed with a positive volume. <code>near</code> is plain when the detailed mesh is null, loses its score or fails a check; <code>detailed</code> then holds the plain mesh.</li>
+      <li>Blending: at a corner, the normal of a curved face is the area-weighted mean of the faces round that corner with the same surface number.</li>
+    </ul>
+    <ol>
+      <li id="t6a-s1"><input type="checkbox"> Write the failing test for 181 Fremont first, on the committed file and the live lots (skip with a reason only when the raw cache is absent):
+        <pre><code data-lang="ts">it('181 Fremont keeps every wall past its lot line', async () =&gt; {
+  const b = await modelled('3719450');
+  expect('fallback' in b).toBe(false);
+  expect(b.pastFootprintM).toBeGreaterThan(4);
+  expect(b.pastFootprintM).toBeLessThanOrEqual(8);
+  expect(planAreaM2(b.pieces) / planAreaM2(whole)).toBeCloseTo(1, 2);
+});</code></pre>
+      </li>
+      <li id="t6a-s2"><input type="checkbox"> Write the failing tests on made shapes and lots:
+        <pre><code data-lang="ts">it('gives what no lot holds to the nearest lot', () =&gt; { expect(ownerOf(regions, [-3, 5])).toBe('west'); });
+it('cuts along the line between two lots, and only there', async () =&gt; {
+  expect(maxX(b.pieces.get('west')!.plain)).toBe(minX(b.pieces.get('east')!.plain));
+});
+it('a lot the model does not reach gets an empty mesh, not a fault', async () =&gt; {
+  expect(b.pieces.get('far')!.plain.indices.length).toBe(0);
+});
+it.each([
+  ['past', { pastFootprintM: 8.1 }], ['support', { pastSupportM: 1.4 }], ['triangles', { plainTriangles: 1501 }],
+  ['score', { plainWallM: 9 }], ['open', { hole: true }]
+])('falls back whole for %s', async (reason, change) =&gt; {
+  expect(await model(change)).toMatchObject({ fallback: reason });
+});
+it('an open detailed shape leaves plain near', async () =&gt; {
+  expect(b).toMatchObject({ near: 'plain', detailedFallback: 'open' });
+});
+it('reports the area inside a neighbour, not inside a replaced building', async () =&gt; {
+  expect(b.overlaps).toEqual([{ bid: 'next', areaM2: expect.closeTo(6, 1) }]);
+});
+it('blends a cylinder and keeps its rim sharp', () =&gt; {
+  expect(wallNormalSpreadAtCorner).toBe(0);           // both walls at a corner share one normal
+  expect(capNormals.every((n) =&gt; n[2] === 127)).toBe(true);
+});
+it('gives a flat shape the normals snapFit gives', () =&gt; { expect(snapModel(f).normals).toEqual(snapFit(f).normals); });</code></pre>
+      </li>
+      <li id="t6a-s3"><input type="checkbox"> Implement. <code>lotRegions</code> grows every lot by <code>regionStepM</code> in turn with clipper and takes away what the others hold, so the shared line stays where it is. The curved group travels through the cut in <code>surfaces</code>, which <code>cut.ts</code> keeps by face id. <code>modelLngLat</code> sends all of a mesh's vertices in one query. Run:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/towers-pieces.test.ts pipeline/test/solids-cut.test.ts pipeline/test/solids-fitted.test.ts</code></pre>
+      </li>
+      <li id="t6a-s4"><input type="checkbox"> Run <code>modelBuilding</code> over all eleven files with a throwaway script and read each result. Expected: no fallback. Look at any neighbour overlap over 5 m² with <code>towers look</code>. Commit: <code>feat(pipeline): cut hand-made towers by lot</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6b">
+    <h2>Task 6b: The modelled method in solids</h2>
+    <ul>
+      <li>Modify: <code>pipeline/lib/solids/assemble.ts</code> (<code>PieceMethod</code> <code>:70</code>, <code>ArtifactPiece</code> <code>:81</code>, <code>ArtifactBuilding</code> <code>:108</code>, <code>assembleBuildings</code> <code>:983</code>), <code>pipeline/steps/solids.ts</code>, <code>pipeline/lib/solids/artifact.ts</code> (<code>SCHEMA</code>), <code>pipeline/lib/version.ts</code> (<code>SOLIDS_CODE_PATHS</code>), <code>pipeline/cli.ts</code> (help), <code>pipeline/sources.lock.json</code>, the mini fixture's lock and artifact, <code>pipeline/test/{solids-command,solids-artifact,solids-assemble,version}.test.ts</code></li>
+      <li>Create: <code>scripts/tower-report.ts</code>, <code>scripts/tower-report.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 1, 4, 5, 6a.</li>
+      <li>Produces: <code>PieceMethod</code> gains <code>'modelled'</code>. <code>ArtifactPiece</code> gains <code>replaced: boolean</code> and <code>detailed: SolidMesh | null</code> (set only when <code>modelled</code>). <code>pieces.parquet</code> gains <code>replaced</code>, <code>detail_triangles</code>, <code>detail_vertices</code>, <code>detail_indices</code>. <code>buildings.parquet</code> gains <code>model_near</code>, <code>model_reason</code>, <code>model_past_m</code>, <code>model_overlaps</code> (a list of <code>bid</code> and <code>area_m2</code>), null for a building with no file.</li>
+      <li>Produces: <code>SolidsCommandOpts.shapesDir?: string</code>, default <code>TOWERS_DIR</code>; for <code>--fixture</code>, <code>pipeline/test/fixtures/mini/towers</code> (absent until Task 8, read as empty).</li>
+      <li>Produces: schema <code>solids/2</code>. <code>solidsLockProblem</code> already refuses another schema, so <code>build</code> stops on an old artifact. <code>SOLIDS_CODE_PATHS</code> gains <code>pipeline/lib/towers</code> and <code>pipeline/towers</code>, so an edited shape is in the reuse key and warns.</li>
+      <li>Rules. Every render piece keeps its row, lot, ground, boxes, <code>centre_x</code> and <code>centre_y</code>. A modelled building's piece on no lot, and every piece of a replaced building, draws nothing: empty meshes, <code>replaced</code> true for the latter. A building that falls back keeps today's pieces and its replaced buildings are drawn as today.</li>
+      <li>New count lines: <code>solids.buildings.modelled</code>, <code>solids.buildings.model_fallback</code>, <code>solids.buildings.replaced</code>, <code>solids.pieces.modelled</code>, <code>solids.pieces.model_no_lot</code>.</li>
+    </ul>
+    <ol>
+      <li id="t6b-s1"><input type="checkbox"> Write the failing tests in <code>solids-command.test.ts</code> on <code>miniCopy()</code> with shape files in a temporary <code>shapesDir</code>. The tower is <code>b14</code> on lot 3512014 (60 m); the two-lot building is <code>b10</code> on 3512010 and 3512011.
+        <pre><code data-lang="ts">it('draws a scored tower from its shape and keeps its boxes and ground', async () =&gt; {
+  expect(row.method).toBe('modelled');
+  expect(row.boxes).toEqual(before.boxes);
+  expect([row.ground_m, row.centre_x, row.centre_y]).toEqual([before.ground_m, before.centre_x, before.centre_y]);
+  expect(row.detail_triangles).toBeGreaterThan(row.triangles);
+});
+it('changes no other row', async () =&gt; { expect(others(after)).toEqual(others(before)); });
+it('falls back on both lots when one piece fails', async () =&gt; {
+  expect(b10.map((r) =&gt; r.method)).toEqual(['prisms', 'prisms']);
+  expect(building.model_reason).toBe('open');
+});
+it('a replaced building draws nothing and is marked', async () =&gt; {
+  expect(r).toMatchObject({ replaced: true, triangles: 0 });
+});
+it('stops on an old score, naming the tower and the command', async () =&gt; {
+  expect(code).toBe(1); expect(err).toMatch(/3512014.*towers score/s);
+});
+it('stops on a file whose building is gone, or whose lots differ from the data', async () =&gt; {
+  expect(err).toMatch(/3512014_gone\.json/);
+});
+it('stops on a replaced building that stands on another lot unsaid', async () =&gt; { expect(code).toBe(1); });</code></pre>
+      </li>
+      <li id="t6b-s2"><input type="checkbox"> Implement. Check every file (building present, lots equal the data's, hashes, <code>replacedElsewhere</code>) before the first batch, and print all the problems at once. Keep all of a building's pieces in one batch, as now. Run:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/solids-command.test.ts pipeline/test/solids-artifact.test.ts pipeline/test/solids-assemble.test.ts pipeline/test/version.test.ts</code></pre>
+      </li>
+      <li id="t6b-s3"><input type="checkbox"> Write <code>scripts/tower-report.ts &lt;lockPath&gt; [--json]</code>: a line a tower with its lots, name, today's, plain and detailed errors and triangles, what is drawn far and near and why, metres past the footprint, and overlaps, with those over 5 m² marked <code>look</code>. A report, never a gate; exit 2 when it cannot run. Test its rows on a made artifact.</li>
+      <li id="t6b-s4"><input type="checkbox"> Commit the code, then run the real thing once and the mini fixture:
+        <pre><code data-lang="sh">npm run pipeline -- solids
+npm run pipeline -- solids --fixture
+npx tsx scripts/tower-report.ts pipeline/sources.lock.json</code></pre>
+        Expected (about 8 minutes and 9 GB): <code>solids.buildings.modelled 11</code>, <code>model_fallback 0</code>. Only the <code>building-solids</code> lock entry changes. Compare the new pieces with the old artifact's: rows of buildings neither modelled nor replaced are equal.</li>
+      <li id="t6b-s5"><input type="checkbox"> Regenerate the golden files with <code>npm run pipeline -- fixture --update-golden</code> and read the diff: only counts and lock hashes. Run <code>npx vitest run --project pipeline pipeline/test/golden.test.ts pipeline/test/mesh-tiles.test.ts</code>. Commit: <code>feat(pipeline): solids draws hand-made towers</code>, then <code>chore(pipeline): rebuild the solids with eleven towers</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7a">
+    <h2>Task 7a: Sutro on the far grid, and tile format version 3</h2>
+    <p>First find out whether Sutro's 0.55 m bars live through rounding to 0.24 m and 0.49 m. If they do not, the shape changes before the format is built on it.</p>
+    <ul>
+      <li>Create: <code>pipeline/test/towers-far.test.ts</code></li>
+      <li>Modify: <code>src/lib/data/mesh-tile.ts</code>, <code>src/lib/data/mesh-tile.spec.ts</code>, <code>scripts/mesh-tile-measure.ts</code> and its spec (the new section and zooms), the fixture <code>e2e/fixtures/data/fixture-0/</code> and the goldens</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces (<code>src/lib/data/mesh-tile.ts</code>):
+        <pre><code data-lang="ts">export const MESH_TILE_VERSION = 3;
+export const MESH_FAR_MIN_Z = 12;                 // z12 and z13 hold only towers' lots
+export type TowerKind = 'plain' | 'detailed';
+export interface MeshTilePart {
+  vertices: Uint8Array; indices: Uint16Array | Uint32Array; lots: MeshTileLot[];
+  kind?: TowerKind;                               // absent: an ordinary part
+  normals?: Int8Array;                            // with kind only: x east, y south, z up, 0; four bytes a vertex
+}
+export function meshTileExtent(z: number): number; // 15: 8192; 12, 13, 14: 16384; throws elsewhere
+export function gridStepsPerUnit(z: number): number; // 15, 14: 1; 13: 2; 12: 4</code></pre>
+      </li>
+      <li>Bytes. The part header grows from 32 to 36: a ninth uint32, 0 ordinary, 1 plain, 2 detailed. A part with a kind has a section <code>normals</code> after <code>gradient</code>'s place in the body and before the indices: all x, then all y, then all z, one signed byte each, so its length follows from the vertex count and is not stored. <code>MeshTileSection</code> gains <code>'normals'</code>. Bytes 8 to 10 of a vertex stay zero: the terrain branch writes the ground there.</li>
+      <li>The encoder refuses a kind without normals, normals without a kind, a wrong length, and a kind in a tile that is not z15. The decoder refuses any other version and any other kind number.</li>
+    </ul>
+    <ol>
+      <li id="t7a-s1"><input type="checkbox"> Write <code>towers-far.test.ts</code> on Sutro's plain mesh after <code>snapModel</code>, with coordinates rounded to 2 and to 4 steps and triangles of no area dropped:
+        <pre><code data-lang="ts">it.each([[13, 2], [12, 4]])('Sutro stands at z%i', (_, steps) =&gt; {
+  const far = rounded(sutro, steps);
+  expect(solidEdgeUse(far).open).toBe(0);
+  expect(signedVolume6(far) / signedVolume6(sutro)).toBeCloseTo(1, 1);
+  for (const side of ['north', 'east'] as const) {
+    expect(silhouetteShare(far, sutro, side)).toBeGreaterThan(0.9);  // of the true outline's area, on a 0.25 m raster
+    expect(silhouetteParts(far, side)).toBe(silhouetteParts(sutro, side));
+  }
+});
+it.each(ALL_FILES)('%s keeps its height and 90% of its outline at z12 and z13', ...);</code></pre>
+      </li>
+      <li id="t7a-s2"><input type="checkbox"> Run it. Volume alone passes in a trial (20,922 m³ against 20,826 and 20,923), so watch the silhouettes. If a brace breaks, widen Sutro's plain braces in the file, from 0.55 m to at most 1.0 m, note it in <code>guesses</code> as "drawn wider so it shows from far", and score again. That moves Sutro away from the coded model: relax its Task 3 volume bar for that file only and say so. The owner judges Sutro at Task 11.</li>
+      <li id="t7a-s3"><input type="checkbox"> Write the failing codec tests:
+        <pre><code data-lang="ts">it('round-trips an ordinary part with no kind or normals on it', () =&gt; {
+  expect(decodeMeshTile(encodeMeshTile(tile))).toEqual(tile);
+  expect('kind' in decoded.parts[0]).toBe(false);
+});
+it.each(['plain', 'detailed'] as const)('round-trips a %s part with its normals', (kind) =&gt; { expect(decoded).toEqual(tile); });
+it('refuses version 2', () =&gt; { expect(() =&gt; decodeMeshTile(withVersion(bytes, 2))).toThrow(MeshTileError); });
+it('refuses a kind without normals, and a kind at z14', () =&gt; { ... });
+it('has far tiles with the extent of z14', () =&gt; {
+  expect([12, 13, 14, 15].map(meshTileExtent)).toEqual([16384, 16384, 16384, 8192]);
+  expect([12, 13, 14, 15].map(gridStepsPerUnit)).toEqual([4, 2, 1, 1]);
+  expect(() =&gt; meshTileExtent(11)).toThrow();
+});
+it('is cut short anywhere without reading past the end', () =&gt; { ... }); // the file's existing truncation test, over a tower part</code></pre>
+      </li>
+      <li id="t7a-s4"><input type="checkbox"> Implement, then commit the code, regenerate the fixture and goldens (<code>npm run pipeline -- fixture --update-golden</code>) and read the diff: the version and tile bytes only. Run:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/data/mesh-tile.spec.ts scripts/mesh-tile-measure.spec.ts src/lib/map/mesh
+npx vitest run --project pipeline pipeline/test/towers-far.test.ts pipeline/test/mesh-tiles.test.ts pipeline/test/golden.test.ts
+npx vitest run --project client src/lib/map/mesh
+npm run check</code></pre>
+        Expected: PASS with no edit under <code>src/lib/map/</code>. The roof fits now warn that their code differs (<code>mesh-tile.ts</code> is in their paths); it is a warning, and Task 14 reruns them.</li>
+      <li id="t7a-s5"><input type="checkbox"> Commit: <code>feat(map): mesh tile format 3, with parts for towers</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7b">
+    <h2>Task 7b: Pack towers and far tiles, and check them</h2>
+    <ul>
+      <li>Modify: <code>pipeline/steps/mesh-tiles.ts</code>, <code>pipeline/lib/mesh-weld.ts</code>, <code>pipeline/steps/check.ts</code> (<code>checkV43</code>, <code>:1075</code>), <code>pipeline/steps/build.ts</code> (counts), <code>scripts/mesh-tile-measure.ts</code> if a new zoom needs it, <code>pipeline/test/{mesh-tiles,mesh-weld,invariants}.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: the <code>solids/2</code> columns (Task 6b), the version 3 codec (Task 7a).</li>
+      <li>Produces: <code>ArtifactPieceRow</code> gains <code>modelled: boolean</code>, <code>replaced: boolean</code>, <code>detailed: SolidMesh | null</code>. <code>weldPiece(m, unitMetres, withNormals?: boolean): WeldedPiece</code>: with normals, a corner is shared only where the normal is equal too, and <code>WeldedPiece.normals</code> is set. <code>farTilesFromPieces(pieces: ArtifactPieceRow[], z: 12 | 13): MeshTile[]</code>. <code>farLots(pieces): Set&lt;string&gt;</code>: every lot with a modelled or replaced piece.</li>
+      <li>z15. Modelled pieces go into parts of kind <code>plain</code> and <code>detailed</code>, both with the same lots in the same order. The lot's row in a tower part carries the whole lot's <code>key</code>, <code>parcelId</code>, <code>cx</code>, <code>cy</code>, <code>heightM</code>, <code>hs</code> and <code>boxes</code>, equal to its ordinary row, so a reader gets one answer from either. <code>pieces</code> lists only that part's own.</li>
+      <li>z14. Plain, in the ordinary parts, flat. z12 and z13: every piece on a far lot, the tower plain and the neighbours as at z14, coordinates divided by <code>gridStepsPerUnit</code> and rounded, triangles of no area dropped. Pieces on no lot are left out.</li>
+      <li>A piece belongs to the tile its centre is in, at every zoom, and may reach past the edge by <code>MESH_TILE_OVERHANG</code> z15 steps.</li>
+      <li>New counts, all in V43. Must be 0: <code>solids.modelled.open</code>, <code>solids.modelled.over_limit</code>, <code>mesh_tiles.towers.unpaired</code> (a z15 lot in one kind only), <code>mesh_tiles.far.missing</code> (a building of a far lot not in the far tile), <code>mesh_tiles.far.extra</code> (a lot with no tower), <code>mesh_tiles.far.collapsed</code> (a tower piece with nothing left). Reported: <code>mesh_tiles.towers</code>, <code>mesh_tiles.far.lots</code>, <code>mesh_tiles.far.tiles</code>.</li>
+    </ul>
+    <ol>
+      <li id="t7b-s1"><input type="checkbox"> Write the failing tests. <code>pieces</code> is an ordinary piece on lot A, a modelled piece on lots A and B, and a replaced one on B.
+        <pre><code data-lang="ts">it('puts a tower in a plain and a detailed part with the same lots', () =&gt; {
+  expect(z15.parts.map((p) =&gt; p.kind)).toEqual([undefined, 'plain', 'detailed']);
+  expect(keys(z15.parts[1])).toEqual(keys(z15.parts[2]));
+});
+it("gives the tower's lot row the whole lot's height and boxes", () =&gt; {
+  const { pieces: _, ...own } = rowOf(z15.parts[0], 'A');
+  expect(rowOf(z15.parts[1], 'A')).toMatchObject(own);
+});
+it('keeps z14 one kind, plain', () =&gt; { expect(z14.parts.every((p) =&gt; p.kind === undefined)).toBe(true); });
+it('z13 holds every building of a tower lot and no other lot', () =&gt; {
+  expect(keys(z13.parts[0])).toEqual(['A', 'B']);
+  expect(rowOf(z13.parts[0], 'A').pieces).toHaveLength(2);
+});
+it('rounds z13 to two steps and z12 to four', () =&gt; { ... });
+it('draws nothing for a replaced piece, and does not count it as emptied', () =&gt; { ... });
+it('welds two curved walls at a corner and not two sharp ones', () =&gt; { expect([curved, sharp]).toEqual([1, 2]); });
+it('gives every normal back after the round trip', () =&gt; { expect(check.normalsDiffer).toBe(0); });
+it('a tower in one tile and its neighbour in the next: the lot is in both far tiles', () =&gt; { ... });</code></pre>
+      </li>
+      <li id="t7b-s2"><input type="checkbox"> Write the failing V43 tests in <code>invariants.test.ts</code>, one a must-be-zero count, in the pattern of the file's V43 block:
+        <pre><code data-lang="ts">it.each(ZERO_COUNTS)('fails on %s', (count) =&gt; {
+  expect(checkV43({ ...passing, [count]: 1 }, false)).toMatchObject({ ok: false });
+});
+it('a replaced or no-lot piece is no fault', () =&gt; { ... });</code></pre>
+      </li>
+      <li id="t7b-s3"><input type="checkbox"> Implement. The 8 MiB limit (<code>meshTileMaxBytes</code>) now covers z12 and z13 too. Run:
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/mesh-tiles.test.ts pipeline/test/mesh-weld.test.ts pipeline/test/invariants.test.ts pipeline/test/golden.test.ts</code></pre>
+      </li>
+      <li id="t7b-s4"><input type="checkbox"> Build the real dataset once and measure it:
+        <pre><code data-lang="sh">npm run pipeline -- build
+npx tsx scripts/mesh-tile-measure.ts pipeline/out/$(npx tsx scripts/dataset-version.ts)
+npx tsx scripts/scenario-diff.ts pipeline/out/$(npx tsx scripts/dataset-version.ts) --against &lt;the version staging serves&gt;</code></pre>
+        Expected: V43 OK; tiles at z12 to z15; <code>scenario-diff</code> exits 0; <code>buildings.pmtiles</code> has the published file's sha256. Put the largest tile and the far tiles' total in the commit body.</li>
+      <li id="t7b-s5"><input type="checkbox"> Commit: <code>feat(pipeline): towers in the mesh tiles, near and far</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The tile worker</h2>
+    <aside data-kind="warning">
+      <strong>Precondition for Tasks 8 to 10</strong>
+      <p><code>main</code> contains the terrain branch and is merged into this branch. Check: <code>git merge-base --is-ancestor worktree-map-on-ground origin/main</code> (after a squash merge, look for its PR instead) and that <code>src/lib/map/mesh/ground-bits.ts</code> exists here. If not, stop and report. The names below are that branch's; read the merged files first and follow a rename.</p>
+    </aside>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/{worker-core,mesh-tile,build,types,tiles}.ts</code> and their specs; <code>pipeline/test/fixtures/mini/</code> (a hand-made tower), the goldens and <code>fixture-0</code>; <code>layer.ts</code> only where a type forces it</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>decodeMeshTile</code>, <code>MESH_FAR_MIN_Z</code>, <code>meshTileExtent</code>, <code>TowerKind</code>; the branch's <code>tileMeshFromMeshTile(bytes, ref, grid)</code>, <code>standPieces</code>, <code>meshTile(data, ref, grid)</code>, <code>createWorkerCore(open, post)</code>.</li>
+      <li>Produces (<code>types.ts</code>): <code>MeshPart</code> gains <code>extent?: number</code> (absent: the tile's), <code>kind?: TowerKind</code>, <code>normals?: ArrayBuffer</code> (four signed bytes a vertex). <code>transferables</code> lists the normals.</li>
+      <li>Produces (<code>build.ts</code>): <code>meshTile(data, ref, grid, leaveOut?: ReadonlySet&lt;string&gt;)</code>: features whose parcel id is in the set are not meshed.</li>
+      <li>Produces (<code>tiles.ts</code>): <code>meshOverhangUnits(z) = MESH_TILE_OVERHANG / 2 ** (15 - z)</code>, for z12 to z15. Today's formula divides by the tile's extent (<code>MESH_TILE_OVERHANG * 8192 / meshTileExtent(z)</code>), which would give z12 and z13 z14's value. <code>meshNeighbours</code> covers z12 and z13 too: several towers stand within 300 steps of a z12 and z13 edge (lots 0309009, 0307001, 0311005).</li>
+      <li>Rules at z12 and z13. Fetch both archives at once. The tile is the buildings mesh without the far tile's lots, then the far parts with their own extent. A far tile that is absent, fails or will not decode leaves nothing out. <code>source</code> stays <code>'mvt'</code> and is not a fallback. The far parts stand on the ground as z14's do.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Give the mini fixture a shape file for <code>b14</code> (lot 3512014, x 130 to 140, 60 m): plain is a box with one setback; detailed adds four fins and a curved corner. Its scores come from the mini's synthetic LiDAR if <code>towers score</code> can read it, else from a hand-written block whose hashes a test helper fills. Run <code>solids --fixture</code> and <code>fixture --update-golden</code>. Read the diff: lot 3512014 only.</li>
+      <li id="t8-s2"><input type="checkbox"> Write the failing tests in <code>worker-core.spec.ts</code>, <code>mesh-tile.spec.ts</code>, <code>build.spec.ts</code> and <code>tiles.spec.ts</code>:
+        <pre><code data-lang="ts">it("z13 draws the tower's lot from the far tile and leaves it out of the buildings", async () =&gt; {
+  const keys = mesh.parts.flatMap((p) =&gt; p.lots.map((l) =&gt; l.key));
+  expect(keys.filter((k) =&gt; k === '3512014')).toHaveLength(1);
+  expect(partOf(mesh, '3512014').extent).toBe(16384);
+});
+it('a failed far tile leaves no lot out', async () =&gt; {   // fetch throws; then bytes that do not decode
+  expect(keysOf(mesh)).toEqual(keysOf(buildingsOnly));
+  expect(posted).toMatchObject({ type: 'tile', source: 'mvt' });
+});
+it('a building on no lot stays in the buildings tile', async () =&gt; { ... });
+it('cancel stops both fetches', async () =&gt; { ... });
+it('z15 keeps the kinds and sends the normals', async () =&gt; {
+  expect(mesh.parts.map((p) =&gt; p.kind)).toEqual([undefined, 'plain', 'detailed']);
+  expect(transfer).toContain(mesh.parts[2].normals);
+});
+it('stands far parts on the ground', async () =&gt; { ... });      // with ground-vertices.ts's helpers
+it('halves the overhang with each zoom', () =&gt; {
+  expect([15, 14, 13, 12].map(meshOverhangUnits)).toEqual([2048, 1024, 512, 256]);
+});</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Implement. Until Task 9a the layer would draw both kinds at z15: have <code>#uploadTile</code> skip <code>detailed</code> parts for now, with a comment that names Task 9a, and pass the part's extent to the scale in <code>#drawTiles</code>. Run:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/map/mesh
+npx vitest run --project client src/lib/map/mesh
+npx vitest run --project pipeline pipeline/test/golden.test.ts pipeline/test/solids-command.test.ts
+npm run check</code></pre>
+      </li>
+      <li id="t8-s4"><input type="checkbox"> Commit: <code>feat(map): the tile worker reads towers and the far tiles</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9a">
+    <h2>Task 9a: The layer draws one version</h2>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/layer.ts</code> (<code>prerender</code>, <code>#drawTiles</code>, <code>#uploadTile</code>, <code>renderedBoxes</code>, <code>#pickedLot</code>, <code>stats</code>), <code>src/lib/map/mesh/tiles.ts</code>, <code>tiles.spec.ts</code>, <code>layer.gpu.svelte.spec.ts</code>, <code>pick.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces (<code>tiles.ts</code>):
+        <pre><code data-lang="ts">/** Apparent tile width, CSS px, where the detailed version comes in: a z15 tile at zoom 16.5. */
+export const DETAILED_IN_PX = 512 * 2 ** 1.5;    // 1448
+/** And where it goes out again: zoom 16.25. */
+export const DETAILED_OUT_PX = 512 * 2 ** 1.25;  // 1218
+/** 512 * 2 ** (zoom - z) * centreW / tileW; Infinity when tileW is 0 or less (behind the camera). */
+export function apparentTilePx(z: number, zoom: number, centreW: number, tileW: number): number;
+export function drawsDetailed(px: number, was: boolean): boolean;</code></pre>
+      </li>
+      <li>Produces (<code>layer.ts</code>): <code>GpuPart</code> gains <code>kind</code> and <code>extent</code>; the layer holds the keys of tiles drawn detailed, updated once a frame in <code>prerender</code>, dropped with the tile. <code>stats()</code> gains <code>detailedTiles: number</code>.</li>
+      <li>Rules. <code>zoom</code> is the layer's steady zoom (<code>#steadyZoom.value</code>), so a drag over a hill does not move the switch. Draw, pick and the cleared pads use the kind chosen for the frame. A part whose <code>kind</code> is undefined is always drawn. Where a lot is in several parts of one tile, <code>renderedBoxes</code> and <code>#pickedLot</code> take the first, and Task 7b makes them equal.</li>
+    </ul>
+    <ol>
+      <li id="t9a-s1"><input type="checkbox"> Write the failing unit tests:
+        <pre><code data-lang="ts">it('a level z15 tile at the centre is 1448 px wide at zoom 16.5', () =&gt; {
+  expect(apparentTilePx(15, 16.5, 1, 1)).toBeCloseTo(DETAILED_IN_PX, 6);
+});
+it('a tile twice as far looks half as wide, and one behind the camera is near', () =&gt; {
+  expect(apparentTilePx(15, 17, 1, 2)).toBe(apparentTilePx(15, 16, 1, 1));
+  expect(apparentTilePx(15, 10, 1, -1)).toBe(Infinity);
+});
+it('holds its version inside the gap', () =&gt; {
+  const between = 1300;
+  expect([drawsDetailed(between, false), drawsDetailed(between, true)]).toEqual([false, true]);
+  expect([drawsDetailed(1449, false), drawsDetailed(1217, true)]).toEqual([true, false]);
+});</code></pre>
+      </li>
+      <li id="t9a-s2"><input type="checkbox"> Write the failing GPU tests on the fixture's tower (lot 3512014):
+        <pre><code data-lang="ts">it('draws plain at zoom 16 and detailed at 17', async () =&gt; {
+  expect([at16.detailedTiles, at17.detailedTiles]).toEqual([0, 1]);
+  expect(finPixel(at16)).toEqual(skyOrGround); expect(finPixel(at17)).not.toEqual(skyOrGround);
+});
+it('a far tile in a tilted view stays plain while a near one is detailed', async () =&gt; { ... });
+it.each([16, 17])('zoom %i: tint, clearing, clipping and picking work on the tower', async (zoom) =&gt; { ... });
+it('a lot in an ordinary and a tower part is tinted and cleared in both, and picks as one lot', async () =&gt; { ... });
+it.each([13, 16, 17])('zoom %i: the tower lot is in renderedBoxes once, with its own boxes', async (zoom) =&gt; { ... });
+it('zoom 13: the tower stands and its lot clears', async () =&gt; { ... });
+it('a cleared tower lot leaves no wall of either version', async () =&gt; { ... });
+it('comes back after a context restore', async () =&gt; { ... });</code></pre>
+        The mini has no lot with a tower and an ordinary building: build that tile with <code>encodeMeshTile</code> in the test and serve it through the layer's tile source, as the lighting tests in this spec make theirs.</li>
+      <li id="t9a-s3"><input type="checkbox"> Implement; remove Task 8's skip. Run:
+        <pre><code data-lang="sh">npx vitest run --project server src/lib/map/mesh/tiles.spec.ts
+npx vitest run --project client src/lib/map/mesh/layer.gpu.svelte.spec.ts src/lib/map/mesh/pick.gpu.svelte.spec.ts</code></pre>
+      </li>
+      <li id="t9a-s4"><input type="checkbox"> Commit: <code>feat(map): draw a tower plain from far and detailed from near</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9b">
+    <h2>Task 9b: Smooth shading on curved walls</h2>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/shaders.ts</code>, <code>layer.ts</code> (<code>#programs</code>, <code>#uploadPart</code>, <code>#drawTiles</code>), <code>shaders.spec.ts</code>, <code>layer.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>MeshPart.normals</code>; <code>ATTR.normal</code> (location 3, used by the model programs only), <code>withDefines</code>, <code>fillExtrusionLit(color, n, gradient)</code>, <code>derivedNormal(v_tilePos)</code>.</li>
+      <li>Produces: a define <code>SMOOTH</code> and a program <code>tileSmooth</code>, used for parts with normals. The vertex shader passes the normal (four signed bytes, normalised); the fragment shader renormalises it in place of <code>derivedNormal</code>. The tile frame is x east, y south, z up in both, so nothing is turned. Ordinary parts keep today's program and read no normal. Picking and the pads need no variant.</li>
+    </ul>
+    <ol>
+      <li id="t9b-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">it('the ordinary tile program still reads no normal; the smooth one does', () =&gt; { ... }); // beside "the linked tile programs read no normal"
+it('a flat tower wall is lit as an ordinary wall facing the same way', async () =&gt; {
+  expect(maxChannelDifference(towerWall, ordinaryWall)).toBeLessThanOrEqual(2);
+});
+it("a curved wall's colour runs without steps, and its rim is sharp", async () =&gt; {
+  expect(largestStepAcross(wallRow)).toBeLessThan(largestStepAcross(flatShadedRow) / 3);
+});
+it('a clipped and a cleared curved tower keep their colours', async () =&gt; { ... });
+it('lights a tower on a slope as on flat ground', async () =&gt; { ... });
+it('dark theme recolours it without a rebuild', async () =&gt; { ... });</code></pre>
+      </li>
+      <li id="t9b-s2"><input type="checkbox"> Implement and run the two spec files (<code>--project server</code> for <code>shaders.spec.ts</code>, <code>--project client</code> for the layer's). Expected: PASS, and the file's lighting parity tests unchanged. Commit: <code>feat(map): smooth shading on curved tower walls</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Remove the coded landmarks</h2>
+    <ul>
+      <li>Create: <code>scripts/tower-views.ts</code>, <code>scripts/tower-views.spec.ts</code></li>
+      <li>Delete: <code>src/lib/map/landmarks/</code></li>
+      <li>Modify: <code>src/lib/map/SimMap.svelte</code> (the import, <code>:72</code> before the merge, and <code>placeLandmarks(runtime.control)</code>, <code>:794</code>), <code>pipeline/test/towers-landmarks.test.ts</code>, <code>scripts/building-review.ts</code> (export <code>captureVersion</code>, with an optional theme), <code>docs/dev/mesh-lots.md</code> ("Landmarks")</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: <code>npx tsx scripts/tower-views.ts &lt;version&gt; --out &lt;dir&gt; [--only &lt;lot,…&gt;]</code>. <code>towerViews(files: Iterable&lt;ShapeFile&gt;): ReviewView[]</code> gives each tower at zooms 13, 15, 16.5 and 18, level (pitch 0) and tilted (pitch 60), light and dark: 16 pictures a tower, 176 for the eleven. It writes the pictures and an <code>index.html</code> with a row a tower. It uses port 4174, as <code>building-review.ts</code> does.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write <code>tower-views.spec.ts</code> (<code>expect(towerViews(eleven)).toHaveLength(176)</code>; every id unique; the frame's origin is the view's centre) and the script.</li>
+      <li id="t10-s2"><input type="checkbox"> Build the dataset (<code>npm run pipeline -- build</code>) and load it into local R2 (<code>npm run pipeline -- upload &lt;version&gt; --local</code>). Capture the three landmarks twice into one folder a run: with <code>placeLandmarks</code> still called, then with the call removed.
+        <pre><code data-lang="sh">npx tsx scripts/tower-views.ts &lt;version&gt; --only 2724003,3720009,0207032 --out &lt;own folder&gt;/coded
+npx tsx scripts/tower-views.ts &lt;version&gt; --only 2724003,3720009,0207032 --out &lt;own folder&gt;/tiles</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Open the pairs and compare. Bar: same outline at every zoom, no blocks at any zoom, Salesforce as smooth as before at 16.5 and 18, Sutro's bars whole at 13. Expected differences: flat shading at zoom 15 and farther; the transit centre's piece on Salesforce's lot now shows. Any other difference is fixed in the shape, the packing or the shader before the code goes. Keep both folders for Task 11.</li>
+      <li id="t10-s4"><input type="checkbox"> Delete <code>src/lib/map/landmarks/</code> and its call and import. The general model path (<code>registerModel</code>, <code>assignModel</code>, <code>whenSeen</code>) stays, with its tests. In <code>towers-landmarks.test.ts</code> replace the comparison with the coded models by the numbers it proved: triangles, volume and top height (297.8, 326.1 and 260.4 m). Rewrite the "Landmarks" section of <code>docs/dev/mesh-lots.md</code>.</li>
+      <li id="t10-s5"><input type="checkbox"> Run:
+        <pre><code data-lang="sh">rg -n 'placeLandmarks|map/landmarks' src pipeline scripts e2e docs/dev
+npm run check
+npx vitest run --project pipeline pipeline/test/towers-landmarks.test.ts
+npx vitest run --project client src/lib/map</code></pre>
+        Expected: no match, then PASS. Commit: <code>refactor(map): the landmarks come from the mesh tiles</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Stop. The owner looks at eleven towers</h2>
+    <aside data-kind="warning">
+      <strong>Owner stop</strong>
+      <p>No tower is modelled, and Tasks 12 to 14 do not start, until the owner agrees.</p>
+    </aside>
+    <ul>
+      <li>Modify, only if the owner asks: <code>src/lib/map/mesh/tiles.ts</code> (the switch), shape files, <code>pipeline/towers/README.md</code> (the smallest relief)</li>
+      <li>Modify: <code>docs/dev/map-perf.md</code> (the result)</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> With the dataset of Task 10 in local R2 (rebuild if anything under <code>pipeline/</code> or its paths changed), capture all 176 views and print the tower report. Open every picture before handing it over.
+        <pre><code data-lang="sh">npx tsx scripts/tower-views.ts &lt;version&gt; --out &lt;own folder&gt;/eleven
+npx tsx scripts/tower-report.ts pipeline/sources.lock.json</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> On a quiet machine (load average under 2, port 4173 free), run the bench on this branch, then on <code>main</code> in a checkout of its own with the version it serves. Three runs each, alternating.
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;version&gt; npm run bench:map -- 'mesh-(lots|parity)\.bench'</code></pre>
+        Bar: downtown p50 and p95 frame time up by 5% at most; the draw count is reported. If it is over, find the cause before the owner looks. If the machine is not quiet, say so and wait; do not report busy numbers as a result.</li>
+      <li id="t11-s3"><input type="checkbox"> Start the preview on the local dataset, and give the owner: its link, the contact sheets, Task 10's pairs, the bench table, the tower report, and three questions. Does relief shimmer when the map moves? Is the switch visible, and is 16.5 the right place? Is Sutro right at every zoom? Ask the two open questions at the top of this plan too: Task 12 needs the list of low buildings.</li>
+      <li id="t11-s4"><input type="checkbox"> Act on the answers. If relief shimmers after the switch, raise the smallest relief allowed (now 0.3 m) in the README and in <code>towers check</code>, and change the eleven files to it. If the switch shows, move <code>DETAILED_IN_PX</code> and <code>DETAILED_OUT_PX</code>. Score, run <code>solids</code> and <code>build</code> again, and show the owner again.</li>
+      <li id="t11-s5"><input type="checkbox"> Record the owner's words and the final values in the ledger and the bench result in <code>docs/dev/map-perf.md</code>. Commit: <code>docs(map): eleven towers measured on the map</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Model the rest, about 160 towers</h2>
+    <p>Eight modelling agents at a time, each tower then checked by a second agent. By the pilot: about 3 hours and 40 million tokens. The conductor hands out towers and commits; agents never run <code>git</code>.</p>
+    <ul>
+      <li>Create: about 160 files under <code>pipeline/towers/</code>; the work order in <code>pipeline/towers/README.md</code></li>
+      <li>Modify: <code>pipeline/steps/towers.ts</code> (<code>list</code>), <code>pipeline/test/towers-command.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: <code>towers list [--json]</code>: every building with <code>sliced</code> true in <code>roofs.parquet</code> that has a box of 40 m or more and no shape file, tallest first: lots, building id, height, footprint area, today's triangles. It leaves out Task 13's low buildings and three small ones, by id, from one exported constant <code>NOT_TOWERS</code> with a reason each. Live count: 190 sliced, one of them Salesforce Tower and eight the pilots, so about 160.</li>
+    </ul>
+    <h3 id="h-work-order">The work order (one agent, one tower)</h3>
+    <ul>
+      <li><strong>Inputs:</strong> the building id and lots from the conductor; <code>pipeline/towers/README.md</code>; <code>pipeline/towers/3719450_8a0c28c7-f9c6-4ec2-ba97-5e4f675592ee.json</code> as the example.</li>
+      <li><strong>Own files only:</strong> the tower's one JSON file, and a work folder <code>pipeline/.cache/towers/&lt;bid&gt;/</code> passed as <code>--work</code>. No other file is edited, no tool is changed, no command runs in the background. A fault in a tool is reported, not worked round.</li>
+      <li><strong>Photo sources:</strong> the City's aerials through <code>towers photo</code>; openly licensed photos (public domain, CC0, CC BY, CC BY-SA), each listed in <code>sources</code> with its page, author and licence. No Google Earth, Google Maps or Street View, and no unlicensed photo. Measures come from the LiDAR; photos only say what a form is.</li>
+      <li><strong>Workflow:</strong> <code>profile</code>, <code>photo</code>, <code>look</code>; decide the masses, straight walls, setbacks and tapers; <code>walls</code> in a band of heights inside each mass; <code>new</code>; write plain; <code>check</code>, <code>score --dry-run</code>, <code>look</code>; then detailed from plain; at most 4 rounds each; last, <code>score</code> to write the scores. Record every guess. Give a name only with a source.</li>
+      <li><strong>Score bar:</strong> plain and detailed each beat today's on wall error and on roof error. Aim for wall offsets under 0.3 m a side. Never add a corner only to win score.</li>
+      <li><strong>Form bar:</strong> <code>check</code> is clean; plain at most 1,500 triangles and detailed 25,000; relief at least the size settled at Task 11; at most 8 m past the footprint, with points there.</li>
+      <li><strong>Report:</strong> the score lines, triangles, rounds, guesses, what was left out, what still looks wrong, overlaps over 5 m².</li>
+    </ul>
+    <h3 id="h-reviewer">The reviewer (another agent, never the one who modelled it)</h3>
+    <ul>
+      <li>Gets the building id, the file and the photos, not the modeller's account. Runs <code>check</code>, <code>score --dry-run</code> and <code>look</code> in a work folder of its own, <code>&lt;bid&gt;-review/</code>, and changes nothing.</li>
+      <li>Looks at the pictures beside the photos and answers: is it the same building; is anything invented; is a real feature over the relief bar missing; are any slivers, floating parts or crooked walls left; does it stand through a neighbour; are the guesses and sources recorded?</li>
+      <li>Verdict <code>accept</code>, or <code>return</code> with a list. After two returns the tower keeps today's shape: its file is not committed and the conductor lists it for the owner.</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Test and write <code>towers list</code>: <code>expect(ids).not.toContain(aModelledBid)</code>; a building with no box of 40 m is left out; <code>NOT_TOWERS</code> is left out; tallest first. Write the work order above into the README, with Task 11's relief size. Commit: <code>feat(pipeline): list the towers still to model</code>.</li>
+      <li id="t12-s2"><input type="checkbox"> Read the points once for the first batch before starting eight agents, so they do not all fetch the same nodes. Hand out one batch of eight. Check the work order against what comes back, and correct it once before going on.</li>
+      <li id="t12-s3"><input type="checkbox"> Go on in batches. For each accepted batch the conductor runs, and then commits those files only (<code>feat(pipeline): model &lt;n&gt; towers, batch &lt;k&gt;</code>):
+        <pre><code data-lang="sh">npx vitest run --project pipeline pipeline/test/towers-shape.test.ts pipeline/test/towers-join.test.ts pipeline/test/towers-far.test.ts
+npm run pipeline -- towers score --stale --dry-run</code></pre>
+        Expected: PASS and <code>0 to score</code>. If running every file makes a test slower than its limit, sample the detailed ones there and leave the full check to <code>solids</code>.</li>
+      <li id="t12-s4"><input type="checkbox"> When <code>towers list</code> prints only towers returned twice, run <code>npm run pipeline -- solids</code> and <code>build</code>, and read <code>tower-report</code>: every fallback, every overlap over 5 m², every tower where detailed lost. Fix what is a fault of the shape. If a z15 tile is over 8 MiB, take the least visible relief from its largest towers.</li>
+      <li id="t12-s5"><input type="checkbox"> Capture <code>tower-views</code> for every tower at zooms 15 and 18 (add <code>--zooms</code> to the script), open them, and run the bench of Task 11 again on a quiet machine: the 5% bar holds for all the towers together.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Correct the 19 low buildings</h2>
+    <p>A neighbour's wall inside the footprint makes a low building look 40 m or more from low to high, so it is drawn as slabs. <code>rec.sliced</code> is set from the 5th and 95th percentile of the raised cells (<code>pipeline/lib/lidar/derive.ts:916</code>).</p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/lidar/derive.ts</code>, <code>pipeline/boxes-config.ts</code>, the derive tests under <code>pipeline/test/</code>, <code>pipeline/lib/towers/</code> (<code>NOT_TOWERS</code>, if the list changes), <code>pipeline/sources.lock.json</code> (<code>building-boxes</code>), <code>docs/dev/building-boxes.md</code></li>
+      <li>Create: <code>scripts/boxes-diff.ts</code>, <code>scripts/boxes-diff.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces (<code>derive.ts</code>): <code>neighbourWallCells(o: { h: Float64Array; cIdx: number[]; nx: number; ny: number; res: number }): Set&lt;number&gt;</code>: the cells <code>taperMinRiseM</code> (40 m) or more above the median raised cell, when they form only strips along the footprint's edge no wider than <code>BOXES.neighbourWallM</code>; empty when any tall group is wider, so a real tower keeps all its cells. <code>deriveBoxes</code> drops them from <code>cIdx</code> before the percentiles. Start <code>neighbourWallM</code> at 3 and tune it.</li>
+      <li>Produces: <code>npx tsx scripts/boxes-diff.ts &lt;lockA&gt; &lt;lockB&gt; [--json]</code>: the building ids whose rows in <code>boxes.parquet</code> or <code>roofs.parquet</code> differ. Exit 0 always, 2 when it cannot run.</li>
+    </ul>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Print the candidates: sliced buildings whose largest box is under 40 m or whose boxes over 40 m cover less than a quarter of it, with <code>boxes --probe</code>'s view of each. Expected 19: <code>655e20a0-ec5c-455f-bcb4-b82fa59c89ba</code> (lot 3711013; largest box 19.2 m, drawn to 147 m) and the 18 with no box over 40 m, on lots 0238007, 0316013, 3725007, 3708028, 0121008, 3738016, 3711014, 0227048 (two), 0270007, 2724003, 0222018, 0312006, 0288032, 2488001, 0287022, 0127148 and 0285009. Look at each beside its neighbour. The real towers with a small tall part (4502A002, 0071017, 0554043) are not low buildings. If the list is not 19, give it to the owner before going on.</li>
+      <li id="t13-s2"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">it('a 12 m house with a 2 m strip of a 100 m wall is not sliced', () =&gt; {
+  expect(r.sliced).toBe(false);
+  expect(Math.max(...r.boxes.map((b) =&gt; b.heightM))).toBeLessThan(14);
+});
+it('a tower on a podium keeps every cell', () =&gt; { expect(neighbourWallCells(tower).size).toBe(0); });
+it('a slender 6 m tower at the edge of a podium is kept', () =&gt; { ... });
+it('a building with no tall cells is untouched', () =&gt; { ... });</code></pre>
+      </li>
+      <li id="t13-s3"><input type="checkbox"> Implement, and tune on the 19, the three small ones and every tower with a shape file, which writes nothing:
+        <pre><code data-lang="sh">npm run pipeline -- boxes --probe @&lt;own folder&gt;/bids.txt</code></pre>
+        Bar: the 19 are not sliced; the others' output is the same as before.</li>
+      <li id="t13-s4"><input type="checkbox"> Commit the code. Keep a copy of the lock, run <code>npm run pipeline -- boxes</code> once in full, and compare:
+        <pre><code data-lang="sh">npx tsx scripts/boxes-diff.ts &lt;copy&gt; pipeline/sources.lock.json</code></pre>
+        Expected: exactly the 19 ids. Any other is a failure of the rule: go back a step. The lock's roof fits and solids are now out of date and <code>build</code> refuses to run until Task 14; that is expected.</li>
+      <li id="t13-s5"><input type="checkbox"> Run <code>npm run pipeline -- boxes --fixture</code> and see no golden change beyond hashes. Describe the rule in <code>docs/dev/building-boxes.md</code>. Commit: <code>fix(pipeline): a neighbour's wall no longer makes a low building tall</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Finish</h2>
+    <p>One full rebuild, after everything that can change it is in. Follow "Finishing a branch that changes the dataset" in <code>docs/dev/pipeline.md</code>.</p>
+    <table id="tbl-artifacts">
+      <caption>Locked artifacts, in rebuild order</caption>
+      <thead><tr><th scope="col">Artifact</th><th scope="col">Changes?</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>building-boxes</code></th><td>Yes, in Task 13</td><td>The neighbour's-wall rule. Rerun here only if <code>main</code> changed its code</td></tr>
+        <tr><th scope="row"><code>building-roof-fits</code></th><td>Yes</td><td>Stopped by the new boxes; its code hash also covers <code>mesh-tile.ts</code> and <code>solids-config.ts</code></td></tr>
+        <tr><th scope="row"><code>building-solids</code></th><td>Yes</td><td>New boxes and fits, all shape files</td></tr>
+        <tr><th scope="row"><code>ground-surface</code></th><td>No</td><td>It reads neither the boxes nor any file changed here</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>Modify: <code>docs/dev/{lot-solids,mesh-lots,pipeline,testing,building-boxes,roof-fits}.md</code> as they went stale, <code>CLAUDE.md</code> (the docs list and the <code>towers</code>, <code>tower-report</code>, <code>tower-views</code> and <code>boxes-diff</code> commands), the spec's status line ("not yet approved" is out of date), <code>pipeline/sources.lock.json</code>, the fixtures and goldens</li>
+      <li>Create: <code>docs/dev/towers.md</code></li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Write <code>docs/dev/towers.md</code> (the files, the format's home, the tools, scoring and its hashes, which version is drawn, the cut, the far tiles, the switch, how to add or change a tower) and link it from <code>CLAUDE.md</code>. Update the others. Delete the pilot's <code>kit/</code> and <code>shapes/</code>, which the pipeline now holds; keep its README and pictures, with a line that says where the rest went. Run <code>npx prettier --check docs/dev CLAUDE.md</code>. Commit: <code>docs(map): hand-made towers</code>.</li>
+      <li id="t14-s2"><input type="checkbox"> <code>git fetch origin</code> and merge <code>origin/main</code>. Do this before the rebuild, so it is done once. Then list what the merge changed in the boxes', roofs' and solids' code paths.</li>
+      <li id="t14-s3"><input type="checkbox"> Rebuild in this order, in the foreground:
+        <pre><code data-lang="sh">npm run pipeline -- boxes            # reuses Task 13's run unless main changed its code
+npm run pipeline -- roofs            # rerun until it prints "roofs: complete"
+npm run pipeline -- towers score --stale
+npm run pipeline -- solids
+npm run pipeline -- build</code></pre>
+        Expected: <code>0 to score</code>, because no tower's boxes changed; if a tower is named, find out why before scoring it. <code>build</code> ends with V43 and every other invariant OK. Commit the lock with any scores: <code>chore(pipeline): rebuild with every tower</code>.</li>
+      <li id="t14-s4"><input type="checkbox"> Regenerate the fixtures (<code>boxes</code>, <code>roofs</code>, <code>solids</code> and <code>ground</code> with <code>--fixture</code>, then <code>fixture --update-golden</code>) and commit if they changed. Any commit under <code>pipeline/</code> changes the dataset version, so take the version from here on and run <code>build</code> again if it moved.</li>
+      <li id="t14-s5"><input type="checkbox"> Run the three checks in order, each exit 0, then the comparison:
+        <pre><code data-lang="sh">npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;main's version&gt;</code></pre>
+        Expected: <code>scenario-diff</code> exits 0. If the 19 corrected buildings change a simulation file, stop and report which: the spec says those files do not change.</li>
+      <li id="t14-s6"><input type="checkbox"> Load the dataset locally, look at the owner's three questions once more on the full set, and at five of the 19 low buildings. Rebuild the history page's file if this change made it stale (<code>docs/dev/history-page.md</code>).</li>
+      <li id="t14-s7"><input type="checkbox"> Upload and verify: <code>npm run pipeline -- upload &lt;v&gt;</code>, <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;the staging origin&gt;</code>, as <code>docs/dev/pipeline.md</code> gives them. Expected: every file present with its hash.</li>
+      <li id="t14-s8"><input type="checkbox"> After the whole-branch review and its fixes: <code>npm run signoff</code> (do not push first). A fix under a dataset path means a new version: go back to step 3 for what it touches. Then open the PR (<code>feat(map): hand-made towers</code>, body from a file, no attribution), squash merge once <code>chreode/signoff</code> is green, and remove the worktree.</li>
+    </ol>
+  </section>
+</article>
