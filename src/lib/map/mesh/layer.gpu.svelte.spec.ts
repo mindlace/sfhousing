@@ -847,16 +847,8 @@ describe('MeshLotsLayer on the GPU', () => {
         camera,
         layerOptions: { meshArchiveUrl: 'mesh', createWorker: coreWorker(buildings) }
       });
-    /**
-     * The fixture's tower on a tall canvas, as high as a page's. The camera then stands as far off
-     * as it does there, so a tilt brings the tile's middle, south of the tower, little nearer.
-     */
     const mountFixture = (camera: CameraFrame) =>
-      mount({
-        camera,
-        size: [256, 1024],
-        layerOptions: { meshArchiveUrl: FIXTURE_MESH_TILES }
-      });
+      mount({ camera, layerOptions: { meshArchiveUrl: FIXTURE_MESH_TILES } });
     const detailedTiles = (m: MeshMap) => m.layer!.stats().detailedTiles;
     const lotAt = (m: MeshMap, at: [number, number], zM = 0) => {
       const hit = m.layer!.pick(...m.screen(at, zM), null);
@@ -994,6 +986,50 @@ describe('MeshLotsLayer on the GPU', () => {
       expect(m.layer!.stats().detailedTiles).toBe(1);
     });
 
+    // AT's tile runs from 756 m south of AT to 211 m north, its middle 272 m south
+    it.each([
+      ['near the camera is detailed though its tile’s middle is far', -700, -600, DETAILED],
+      ['far off is plain though its tile’s middle is behind the camera', 195, 100, PLAIN]
+    ] as const)('a tower %s', async (_, towerM, centreM, version) => {
+      const m = await mountTowers({ ...PITCHED, center: offset(0, centreM, AT), zoom: 16.3 }, [
+        { key: 'tower', ring: sq(-20, towerM, 20), kind: 'plain' },
+        { key: 'tower', ring: sq(20, towerM, 20), kind: 'detailed' }
+      ]);
+      const middle = m.centreMultiple(offset(0, -272, AT));
+      if (version === PLAIN) expect(middle).toBeLessThan(0);
+      else expect(middle).toBeGreaterThan(1.8);
+      expect({
+        plain: shown(m, offset(-20, towerM, AT)),
+        detailed: shown(m, offset(20, towerM, AT))
+      }).toEqual(version);
+    });
+
+    it('the nearest of a tile’s towers decides, one with no triangles left out', async () => {
+      // looking north from the tile's south: one tower far off, and a lot of rows alone nearer
+      const camera = { ...PITCHED, center: offset(0, -600, AT), zoom: 16.3 };
+      const far = [-20, 20].map((eastM) => offset(eastM, -480, AT));
+      const m = await mountParts(camera, 15, (t) => {
+        const normals = new ArrayBuffer(0);
+        const [row] = partAt(t, 4096, [{ key: 'row', ring: sq(0, -700, 20) }]).lots;
+        return (['plain', 'detailed'] as const).map((kind, i) => {
+          const part = partAt(t, 4096, [{ key: 'far', ring: sq(-20 + 40 * i, -480, 20) }]);
+          return { ...part, lots: [...part.lots, row], kind, normals };
+        });
+      });
+      expect(far.map((at) => shown(m, at))).toEqual([true, false]);
+      // and with a tower there
+      const near = await mountTowers(
+        camera,
+        [-480, -700].flatMap((north): Building[] => [
+          { key: `${north}`, ring: sq(-20, north, 20), kind: 'plain' },
+          { key: `${north}`, ring: sq(20, north, 20), kind: 'detailed' }
+        ])
+      );
+      expect(far.map((at) => shown(near, at))).toEqual([false, true]);
+      near.destroy();
+      open = m;
+    });
+
     it.each([16, 17])(
       'zoom %i: tint, clearing, clipping and picking work on the tower',
       async (zoom) => {
@@ -1072,13 +1108,14 @@ describe('MeshLotsLayer on the GPU', () => {
           [60, 58.4],
           [10, 0]
         ]);
+        expect(detailedTiles(m)).toBe(zoom === 17 ? 1 : 0);
       }
     );
 
     it('zoom 13: the tower stands and its lot clears', async () => {
       // half a pixel east, so that the lot, under one wide, covers a pixel's middle
       const m = await mountFixture({ ...TOP, center: offset(3.8, 0, AT), zoom: 13 });
-      const [w, h] = [256, 1024];
+      const w = Math.sqrt(m.pixels().length / 4);
       const drawnAs = async (view: 'standing' | 'cleared' | 'hidden') => {
         m.runtime.control.sim.set(LOT, { view });
         await m.settle();
@@ -1088,7 +1125,7 @@ describe('MeshLotsLayer on the GPU', () => {
       const changed = (a: Uint8Array, b: Uint8Array) => {
         const at = new Set<number>();
         a.forEach((v, i) => v !== b[i] && at.add(i >> 2));
-        return [...at].map((i): [number, number] => [(i % w) + 0.5, h - 0.5 - Math.floor(i / w)]);
+        return [...at].map((i): [number, number] => [(i % w) + 0.5, w - 0.5 - Math.floor(i / w)]);
       };
       const lots = (px: [number, number][]) =>
         px
@@ -2586,27 +2623,53 @@ describe('MeshLotsLayer on the ground', () => {
       expect(m.ground.view.gateShift).toBeCloseTo(0, 9);
     });
 
-    it('keeps a tower’s version as a drag over a hill lets go', async () => {
-      const shape: Building = { key: 'tower', ring: boxAt(20, 0, 20) };
-      const camera = { ...FOOT, pitch: 0, zoom: 16.45 };
-      const towers: Building[] = [
-        { ...shape, kind: 'plain' },
-        { ...shape, kind: 'detailed' }
-      ];
-      const m = await mountOn(towers, served(await groundBody(ramp)), camera, {
-        terrain: ramp,
-        interactive: true
-      });
-      const { detailedTiles, meshTiles } = m.layer!.stats();
-      expect([detailedTiles, meshTiles > 0]).toEqual([0, true]);
-      await dragBy(m, [-120, 0]);
-      // MapLibre's own zoom has passed the size the detailed version comes in at
-      expect(m.map.getZoom()).toBeGreaterThan(16.5);
-      expect(m.layer!.stats()).toMatchObject({ detailedTiles: 0, meshTiles });
-      m.map.jumpTo({ zoom: 16.55 });
-      await m.settle();
-      expect(m.layer!.stats().detailedTiles).toBe(1);
-    });
+    // [pitch, where the drag starts east of AT, its px, the zoom that leaves the tower just plain]
+    it.each([
+      [0, 0, -120, 16.41],
+      [0, 300, 120, 16.57],
+      [60, 0, -120, 16.45],
+      [60, 300, 120, 16.53]
+    ])(
+      'pitch %i: keeps a tower’s version as a drag from %i m by %i px lets go',
+      async (pitch, fromM, dragPx, zoom) => {
+        const towerM = fromM - Math.sign(dragPx) * 70;
+        const shape: Building = { key: 'tower', ring: boxAt(towerM, 0, 20) };
+        const m = await mountOn(
+          [
+            { ...shape, kind: 'plain' },
+            { ...shape, kind: 'detailed' }
+          ],
+          served(await groundBody(ramp)),
+          { center: offset(fromM, 0, AT), pitch, zoom, bearing: 0 },
+          { terrain: ramp, interactive: true }
+        );
+        const at = offset(towerM, 0, AT);
+        const looksPx = () =>
+          (512 * 2 ** (m.map.getZoom() - 15) * m.layer!.centreDistance()) /
+          m.clipW(at, groundAt(ramp, ...at));
+        const now = () => ({
+          px: looksPx(),
+          zoom: m.map.getZoom(),
+          centreM: m.map.getCenterElevation(),
+          detailed: m.layer!.stats().detailedTiles
+        });
+        let held = now();
+        await dragBy(m, [dragPx, 0], () => (held = now()));
+        const after = now();
+        expect(held.detailed).toBe(0);
+        expect(held.px).toBeGreaterThan(1430);
+        expect(held.px).toBeLessThan(1448);
+        // the release changes the zoom and the centre's height, not the camera
+        expect(Math.abs(after.zoom - held.zoom)).toBeGreaterThan(0.05);
+        expect(Math.abs(after.centreM - held.centreM)).toBeGreaterThan(10);
+        expect(after.px / held.px).toBeCloseTo(1, 3);
+        expect(after.detailed).toBe(0);
+        // one step nearer it is detailed
+        m.map.jumpTo({ zoom: m.map.getZoom() + 0.05 });
+        await m.settle();
+        expect(m.layer!.stats().detailedTiles).toBe(1);
+      }
+    );
 
     it('takes the zoom as it is after a wheel zoom', async () => {
       const m = await mountRamp({ ...FOOT, center: offset(300, 0, AT) });

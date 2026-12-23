@@ -51,9 +51,9 @@ export const DETAILED_IN_PX = 512 * 2 ** 1.5; // 1448
 export const DETAILED_OUT_PX = 512 * 2 ** 1.25; // 1218
 
 /**
- * How wide a tile looks, CSS px, from clip w at the map's centre and at the tile's: its width at
- * this zoom, smaller the farther it is than the centre. Infinity when `tileW` is 0 or less (behind
- * the camera).
+ * How wide a tile looks at a place in it, CSS px, from clip w at the map's centre and at the place:
+ * its width at this zoom, smaller the farther the place is than the centre. `zoom` is the map's, as
+ * clip w counts in its pixels. Infinity when `tileW` is 0 or less (behind the camera).
  */
 export function apparentTilePx(z: number, zoom: number, centreW: number, tileW: number): number {
   return tileW > 0 ? (512 * 2 ** (zoom - z) * centreW) / tileW : Infinity;

@@ -22,7 +22,7 @@ import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
 import type { Theme } from '../types';
 import { ClearedLots } from './cleared-lots';
-import { tileToLngLat } from './ground-bits';
+import { readGroundBits, tileToLngLat } from './ground-bits';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
   fadeForZoom,
@@ -276,11 +276,45 @@ function drawPortion(gl: WebGL2RenderingContext, mesh: Sheeted, portion: Portion
   gl.drawElements(gl.TRIANGLES, to - from, mesh.indexType, from * indexBytes);
 }
 
+/** A tower's lot: its centre in MapLibre's units of the tile, and the ground it stands on. */
+interface TowerPlace {
+  x: number;
+  y: number;
+  groundM: number;
+}
+
+/**
+ * The lots a tile's towers stand on, each once. A lot with a row and no vertex is left out: its
+ * centre may lie outside the tile. The ground is what the lot's vertices above their foot carry.
+ */
+function towerPlaces(mesh: TileMeshData): TowerPlace[] {
+  const places = new Map<string, TowerPlace>();
+  for (const part of mesh.parts) {
+    if (!part.kind) continue;
+    const scale = MAPLIBRE_EXTENT / (part.extent ?? mesh.extent);
+    const dv = new DataView(part.vertices);
+    let last = -1;
+    for (let at = 0; at < dv.byteLength; at += STRIDE) {
+      const index = dv.getUint16(at + 6, true);
+      // z 0 is a foot, sunk under the ground
+      if (index === last || dv.getUint16(at + 4, true) === 0) continue;
+      last = index;
+      const lot = part.lots[index];
+      if (places.has(lot.key)) continue;
+      const groundM = readGroundBits(dv, at).standM;
+      places.set(lot.key, { x: lot.cx * scale, y: lot.cy * scale, groundM });
+    }
+  }
+  return [...places.values()];
+}
+
 interface GpuTile extends TileRef {
   key: string;
   /** Drawn from the mesh archive, not meshed from the buildings archive. */
   fromMesh: boolean;
   parts: GpuPart[];
+  /** Its towers' lots, which its version goes by; empty with none. */
+  towers: readonly TowerPlace[];
   triangles: number;
   bytes: number;
 }
@@ -729,29 +763,42 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * Which version of its towers each drawn tile draws, by how large the tile looks. Once a frame:
-   * the draw, the pads and a pick after it all read the same choice. The steady zoom goes with the
-   * height the centre stands at, so the choice holds as a drag over a hill lets go.
+   * Which version of its towers each drawn tile draws, by how large its nearest tower makes it
+   * look. Once a frame: the draw, the pads and a pick after it all read the same choice.
+   *
+   * Each tower is measured on its own ground with the map's own zoom, so the size goes by the camera
+   * alone: as a drag over a hill lets go, the zoom and the centre's height change and the camera
+   * does not. The steady zoom, which holds then, would change the size.
    */
   #chooseVersions(map: MapLibreMap, input: CustomRenderMethodInput): void {
     const centreW = this.#centreW(input);
-    const middle = MAPLIBRE_EXTENT / 2;
-    const heightM = map.getCenterElevation();
+    const zoom = map.getZoom();
+    const lift = this.#ground.state === 'ready' ? 1 : 0;
     for (const key of this.#drawn) {
       const t = this.#peekTile(key);
-      if (!t?.parts.some((p) => p.kind)) continue;
+      if (!t || t.towers.length === 0) continue;
       const m = this.#matrix(input, t);
-      const tileW = m[3] * middle + m[7] * middle + m[11] * heightM + m[15];
-      const px = apparentTilePx(t.z, this.#steadyZoom.value, centreW, tileW);
+      let nearestW = Infinity;
+      for (const { x, y, groundM } of t.towers) {
+        const w = m[3] * x + m[7] * y + m[11] * groundM * lift + m[15];
+        if (w < nearestW) nearestW = w;
+      }
+      const px = apparentTilePx(t.z, zoom, centreW, nearestW);
       if (drawsDetailed(px, this.#detailed.has(key))) this.#detailed.add(key);
       else this.#detailed.delete(key);
     }
   }
 
-  /** The tile's parts this frame draws: of its towers, the version chosen for it. */
-  #shownParts(t: GpuTile): GpuPart[] {
-    const kind: TowerKind = this.#detailed.has(t.key) ? 'detailed' : 'plain';
-    return t.parts.filter((p) => p.kind === undefined || p.kind === kind);
+  /** This frame draws the part: it has no kind, or the version chosen for its tile. */
+  #shows(t: GpuTile, p: GpuPart): boolean {
+    return p.kind === undefined || (p.kind === 'detailed') === this.#detailed.has(t.key);
+  }
+
+  /** Some of the lots the tile draws are cleared this frame. */
+  #tileHasPads(t: GpuTile | undefined): boolean {
+    if (!t) return false;
+    for (const p of t.parts) if (this.#shows(t, p) && this.#hasPads(p)) return true;
+    return false;
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
@@ -828,10 +875,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const programs = this.#programs!;
     const sheets = portion === 'sheets';
     const drawn = sheets
-      ? this.#drawn.filter((key) => {
-          const t = this.#tiles.get(key);
-          return t && this.#shownParts(t).some((p) => this.#hasPads(p));
-        })
+      ? this.#drawn.filter((key) => this.#tileHasPads(this.#tiles.get(key)))
       : this.#drawn;
     if (sheets && drawn.length === 0) return;
     this.#opaque(gl);
@@ -845,7 +889,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const matrix = this.#matrix(input, t);
       gl.uniformMatrix4fv(tile.u.u_matrix, false, matrix);
       gl.uniform1f(tile.u.u_nudge, this.#sheetNudge(matrix, pick));
-      for (const p of this.#shownParts(t)) {
+      for (const p of t.parts) {
+        if (!this.#shows(t, p)) continue;
         const pads = portion !== 'all' && this.#hasPads(p);
         if (sheets && !pads) continue;
         const lots = !pads ? 'with' : sheets ? 'only' : 'without';
@@ -1616,6 +1661,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       x: mesh.x,
       y: mesh.y,
       parts,
+      towers: towerPlaces(mesh),
       triangles,
       bytes: Math.max(bytes, EMPTY_TILE_BYTES)
     };
