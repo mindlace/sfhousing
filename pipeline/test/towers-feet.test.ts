@@ -1,6 +1,12 @@
 // A hand-made tower's walls where they meet the ground, from the shape to what the page draws.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { GRID_EXTENT, GRID_SIZE, gridTileOf, tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import {
+  GRID_EXTENT,
+  GRID_SIZE,
+  gridTileOf,
+  lngLatToGrid,
+  tileUnitMetres
+} from '../../src/lib/data/mesh-grid';
 import {
   MESH_VERTEX_BYTES,
   decodeMeshTile,
@@ -204,7 +210,7 @@ describe('the foot of a leaning wall', () => {
   });
 });
 
-it('gives an upright box no triangle more, nor a wall that leans less than 5 cm', () => {
+it('gives an upright box no triangle more, nor a wall whose foot would move under 5 cm', () => {
   const box = snapModel(placed({ name: 'box', box: [0, 0, 0, 10, 10, 30] }));
   expect(trianglesOf(box)).toHaveLength(12);
   const leaning = (byM: number): ShapeSolid => ({
@@ -214,8 +220,9 @@ it('gives an upright box no triangle more, nor a wall that leans less than 5 cm'
       { z: 60, outline: square(byM) }
     ]
   });
-  expect(trianglesOf(snapModel(placed(leaning(0.04))))).toHaveLength(12);
-  expect(trianglesOf(snapModel(placed(leaning(0.06)))).length).toBeGreaterThan(12);
+  // turned on its top 60 m up, with its foot 15 m down: a fifth of the lean, 4 cm and 6
+  expect(trianglesOf(snapModel(placed(leaning(0.2))))).toHaveLength(12);
+  expect(trianglesOf(snapModel(placed(leaning(0.3)))).length).toBeGreaterThan(12);
 });
 
 it('lifts a roof that runs down to the ground, and leaves the floor', () => {

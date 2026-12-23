@@ -333,10 +333,16 @@ class RoundedSurface {
 const isWall = (surface: number): boolean => surface === WALL || surface >= CURVED;
 
 /**
- * Metres a wall may lean from its foot to its top and still be taken for upright: less than the
- * half grid step that rounding moves a corner.
+ * Metres a wall may meet the ground out of place without a ring over its foot (`liftFeet`): less
+ * than the half grid step that rounding moves a corner.
  */
-const MOST_LEAN_M = 0.05;
+const MOST_OUT_M = 0.05;
+
+/**
+ * Metres under a model's base that the page draws its foot: 10 under the lowest ground
+ * (`WALL_FOOT_M`, src/lib/map/ground/stand.ts), which is up to 5 lower than the base.
+ */
+const FOOT_DEPTH_M = 15;
 
 /** The least height the tiles hold over the ground, in decimetres. */
 const RING_DM = 1;
@@ -522,12 +528,16 @@ export function modelFaces(f: LocalFit): (LitFace | null)[] {
 export function snapModel(f: LocalFit, whole?: readonly (LitFace | null)[]): SolidMesh {
   const faces = whole ?? modelFaces(f);
   const faceOf = (of: number) => faces[f.cutFrom && whole ? f.cutFrom[of] : of];
-  // over the height of the whole model's face, so that the pieces on two lots agree; a roof or an
-  // underside is over 45 degrees from upright, and a decimetre of it is too much
+  // a wall turned on its top corners is out at the ground by its lean from there down to the ground,
+  // less what the depth of its foot spreads that over. The height is the whole model's face's, so
+  // that the pieces on two lots agree. A roof or an underside is over 45 degrees from upright.
   const { at, triangles } = roundModel(f, ({ of, surface, facing }) => {
     const face = faceOf(of);
     if (!isWall(surface)) return true;
-    return !!face && leanOf(facing) * (face.topM - face.bottomM) > MOST_LEAN_M;
+    if (!face) return false;
+    const heightM = face.topM - face.bottomM;
+    const share = FOOT_DEPTH_M / (heightM + FOOT_DEPTH_M);
+    return leanOf(facing) * heightM * share > MOST_OUT_M;
   });
   const tallest = faces.reduce((most, face) => {
     const isTaller = face && (!most || face.topM - face.bottomM > most.topM - most.bottomM);
