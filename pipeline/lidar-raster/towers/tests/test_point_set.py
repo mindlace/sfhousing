@@ -8,7 +8,7 @@ import shapely
 
 from scenes import BOX, grown, points_on, request, triangles, with_strays
 from sfh_towers import cli
-from sfh_towers.measure import past_support, plan_outline, score_points
+from sfh_towers.measure import past_support, plan_outline, score_points, wall_roof_errors
 from sfh_towers.raster import Cloud
 
 FOOTPRINT = shapely.box(-10, -10, 10, 10)
@@ -18,6 +18,9 @@ FAR_WALL = FAR_WALL[FAR_WALL[:, 0] == 15]
 POINTS = np.concatenate([points_on(BOX), FAR_WALL])
 NEAR_MODEL = plan_outline(triangles(BOX))
 FAR_MODEL = plan_outline(triangles(grown(BOX, 4.5)))  # half a metre short of the wall
+
+# points, wall error, roof error, support, silent share: SCORE_RULES 2
+PINNED = [56396, 0.650, 2.029, 0.338, 0.447]
 
 
 def far_points(outlines, neighbours=()):
@@ -50,12 +53,34 @@ def test_stray_points_are_not_scored():
 
 
 def test_past_support_is_near_when_the_points_stand_by_the_wall():
-  model = triangles(grown(BOX, 5))
-  assert past_support(points_on(grown(BOX, 5)), FOOTPRINT, model) < 0.3
+  past = past_support(points_on(grown(BOX, 5)), FOOTPRINT, triangles(grown(BOX, 5)))
+  assert past.away_m < 0.3 and past.silent == 0
 
 
 def test_past_support_is_far_when_no_point_stands_by_the_wall():
-  assert past_support(points_on(BOX), FOOTPRINT, triangles(grown(BOX, 5))) > 1.0
+  past = past_support(points_on(BOX), FOOTPRINT, triangles(grown(BOX, 5)))
+  assert past.away_m > 1.0 and past.silent > 0.9
+
+
+def test_a_wall_seen_only_at_its_top_is_supported_and_mostly_silent():
+  points = points_on(grown(BOX, 5))
+  past = past_support(points[points[:, 2] > 38], FOOTPRINT, triangles(grown(BOX, 5)))
+  assert past.away_m < 0.3
+  assert past.silent == pytest.approx((37 - 4) / (50 - 4), abs=0.03)
+
+
+def test_a_wall_seen_on_one_side_does_not_stand_for_the_others():
+  points = points_on(grown(BOX, 5))
+  model = triangles(grown(BOX, 5))
+  assert past_support(points[points[:, 0] == 15], FOOTPRINT, model).away_m > 1.0
+
+
+def test_a_narrow_strip_past_the_footprint_has_samples_of_its_own():
+  # only the last 3 cm of each wall is over a metre past
+  x0, y0, z0, x1, y1, z1 = grown(BOX, 0.72)
+  points = points_on((x0, y0, z0, x1, y1, z1))
+  past = past_support(points, FOOTPRINT, triangles((x0, y0, z0, x1, y1, z1)))
+  assert past.samples > 100
 
 
 def test_past_support_is_unknown_when_no_wall_is_a_metre_past():
@@ -83,7 +108,7 @@ def test_every_shape_is_written_with_its_errors(tmp_path, monkeypatch, capsys):
   }
   read = scored(tmp_path, monkeypatch, meshes)
   assert read['points'] == len(points_on(BOX))
-  assert read['pastSupportM'] is None
+  assert read['pastSupportM'] is None and read['pastSilentShare'] is None
   assert list(read['versions']) == ['today', 'plain', 'detailed']
   assert read['versions']['today']['wallM'] == pytest.approx(0.5, abs=0.05)
   assert read['versions']['plain'] == {'wallM': 0, 'roofM': 0, 'triangles': 12}
@@ -104,9 +129,29 @@ def test_past_support_is_that_of_the_worse_shape(tmp_path, monkeypatch):
     'plain': triangles(BOX),
     'detailed': triangles(grown(BOX, 5)),
   }
-  assert scored(tmp_path, monkeypatch, meshes)['pastSupportM'] > 1
+  read = scored(tmp_path, monkeypatch, meshes)
+  assert read['pastSupportM'] > 1 and read['pastSilentShare'] > 0.9
 
 
 def test_the_measures_use_the_points_that_are_scored():
   cloud = Cloud(POINTS, FOOTPRINT, outlines=[FAR_MODEL])
   assert np.array_equal(cloud.scored, score_points(POINTS, FOOTPRINT, [FAR_MODEL], []))
+
+
+def test_the_measure_is_the_one_score_rules_names():
+  """A shed past the footprint seen from 8 m up, a crown, strays and a neighbour; a rough model."""
+  shed, crown = (10, -4, 0, 14, 4, 12), (-6, -6, 50, 6, 6, 58)
+  seen = points_on(shed)
+  points = np.concatenate([points_on(BOX), seen[seen[:, 2] > 8], points_on(crown)])
+  points += np.random.default_rng(7).normal(0, 0.05, points.shape)
+  outline = plan_outline(triangles(shed))
+  neighbour = shapely.box(-30, -30, -10, -9)
+  kept = score_points(with_strays(points, 9), FOOTPRINT, [outline], [neighbour])
+  model = np.concatenate([triangles(grown(BOX, 0.4)), triangles((10, -4, 0, 13.5, 4, 11))])
+  errors = wall_roof_errors(kept, model)
+  past = past_support(kept, FOOTPRINT, model)
+  measured = [len(kept), errors.wall, errors.roof, past.away_m, past.silent]
+  assert measured == pytest.approx(PINNED, abs=0.002), (
+    'the point set or a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts, '
+    'score every tower again (towers score --all), then pin the new numbers here'
+  )

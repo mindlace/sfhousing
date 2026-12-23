@@ -32,18 +32,21 @@ def _error(mean, median, near):
 
 def _known(metres):
   """To 1 mm; None for a distance nothing measured."""
-  return round(metres, 3) if metres is not None and math.isfinite(metres) else None
+  return round(metres, 3) if math.isfinite(metres) else None
 
 
 def score_numbers(cloud, footprint, meshes, errors):
   """What the pipeline keeps of a score; `errors` is what print_score gives. An error no point
-  measured is None. The support past the footprint is that of the worse of the file's shapes."""
+  measured is None. The support past the footprint, and the share of silent wall, are each the
+  worse of the file's shapes; None when no wall stands so far out."""
   past = [
     past_support(cloud.scored, footprint, m) for name, m in meshes.items() if name != 'today'
   ]
+  past = [p for p in past if p is not None]
   return {
     'points': len(cloud.scored),
-    'pastSupportM': _known(max((p for p in past if p is not None), default=None)),
+    'pastSupportM': _known(max(p.away_m for p in past)) if past else None,
+    'pastSilentShare': round(max(p.silent for p in past), 2) if past else None,
     'versions': {
       name: {'wallM': _known(e.wall), 'roofM': _known(e.roof), 'triangles': len(meshes[name])}
       for name, e in errors.items()

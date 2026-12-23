@@ -2,7 +2,7 @@
 // notes on what is likely a slip.
 import { inflate, pointInRing, region } from '../../../src/lib/solids/rings.js';
 import { solidMeshes, stagesOf, type LocalMesh } from './solids.js';
-import type { Point2, Shape, ShapeSolid } from './shape.js';
+import type { Point2, Point3, Shape, ShapeSolid } from './shape.js';
 
 /** Triangles a shape may have once it is cleaned; Sutro Tower's lattice is held to its own. */
 const TRIANGLE_LIMITS = { plain: 1500, detailed: 25_000 } as const;
@@ -22,8 +22,8 @@ export interface Findings {
   notes: string[];
 }
 
-/** How far a point lies outside the ground of the rings (even-odd); 0 inside it. */
-export function distancePast(rings: readonly Point2[][], point: Point2): number {
+/** How far a point lies outside the ground of the rings (even-odd); below 0 inside it. */
+function distancePast(rings: readonly Point2[][], point: Point2): number {
   let inside = false;
   let nearest = Infinity;
   for (const ring of rings) {
@@ -37,17 +37,26 @@ export function distancePast(rings: readonly Point2[][], point: Point2): number 
       nearest = Math.min(nearest, away);
     });
   }
-  return inside ? 0 : nearest;
+  return inside ? -nearest : nearest;
 }
 
 export interface PastFootprint {
   /** Corners more than 0.5 m past. */
   corners: number;
+  /** At a corner or anywhere along an edge, to 1 cm. */
   furthestM: number;
   at: [x: number, y: number, z: number];
 }
 
-/** The mesh's corners past the footprint, both in the file's frame. */
+/** Metres by which an edge's furthest point may be missed. */
+const PAST_TOLERANCE_M = 0.01;
+
+/**
+ * How far the mesh passes the footprint, both in the file's frame. A wall across a notch or a court
+ * is furthest out between its corners, so the edges are followed too: halved until no part can hold
+ * a point further out than the furthest found, as a point's distance changes by no more than the
+ * point moves.
+ */
 export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): PastFootprint {
   const out: PastFootprint = { corners: 0, furthestM: 0, at: [0, 0, 0] };
   for (let v = 0; v < mesh.positions.length; v += 3) {
@@ -55,6 +64,30 @@ export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): 
     const past = distancePast(footprint, [x, y]);
     if (past > 0.5) out.corners++;
     if (past > out.furthestM) [out.furthestM, out.at] = [past, [x, y, z]];
+  }
+  const { indices } = mesh;
+  const seen = new Set<string>();
+  for (let edge = 0; edge < indices.length; edge++) {
+    const next = edge % 3 === 2 ? edge - 2 : edge + 1;
+    const ends = [indices[edge], indices[next]].map((v): Point3 => {
+      const [x, y, z] = mesh.positions.subarray(3 * v, 3 * v + 3);
+      return [x, y, z];
+    });
+    // the same line in plan at another height is as far out
+    const key = ends.map(([x, y]) => `${x},${y}`).sort();
+    if (key[0] === key[1] || seen.has(key.join(' '))) continue;
+    seen.add(key.join(' '));
+    const pastAt = ([x, y]: Point3) => distancePast(footprint, [x, y]);
+    const parts = [{ from: ends[0], to: ends[1], a: pastAt(ends[0]), b: pastAt(ends[1]) }];
+    for (let part = parts.pop(); part; part = parts.pop()) {
+      const { from, to, a, b } = part;
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+      if ((a + b + length) / 2 <= out.furthestM + PAST_TOLERANCE_M) continue;
+      const middle = from.map((v, k) => (v + to[k]) / 2) as Point3;
+      const past = pastAt(middle);
+      if (past > out.furthestM) [out.furthestM, out.at] = [past, middle];
+      parts.push({ from, to: middle, a, b: past }, { from: middle, to, a: past, b });
+    }
   }
   return out;
 }

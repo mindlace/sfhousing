@@ -17,8 +17,13 @@ export type { ShapeScores, VersionScore };
 
 type Ring = Point2[];
 
-/** In the points hash. Raise it when the point set or the measure changes (sfh_towers). */
-export const SCORE_RULES = 1;
+/**
+ * In the points hash. The other hashes see a file's text and today's mesh, not the code, so raise
+ * this when a change to the code can change a score: the mesh a file makes (solids.ts, join.ts), or
+ * the point set or a measure (sfh_towers, `pastFootprint` in check.ts). A test here and one in
+ * sfh_towers' suite pin both on made shapes.
+ */
+export const SCORE_RULES = 2;
 
 /** sha256 of the pieces drawn today: each one's lot, number and mesh, in order. */
 export function todayHash(pieces: readonly ArtifactPiece[]): string {

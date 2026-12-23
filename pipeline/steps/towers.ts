@@ -332,7 +332,7 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
       const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
       if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
       const { corners, furthestM, at } = pastFootprint(mesh, inFrame);
-      if (corners) {
+      if (corners || furthestM > 0.5) {
         const [x, y, z] = at.map((v) => v.toFixed(1));
         const past =
           `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
@@ -354,22 +354,23 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
 interface Measured {
   points: number;
   pastSupportM: number | null;
+  pastSilentShare: number | null;
   versions: Record<
     'today' | Version,
     { wallM: number | null; roofM: number | null; triangles: number }
   >;
 }
 
-/** The furthest either of the file's shapes passes the footprint, to 0.1 m. */
+/** The furthest either of the file's shapes passes the footprint. */
 async function measurePast(tower: Tower, file: ShapeFile): Promise<number> {
   const { footprint } = await tower.readSite();
   const inFrame = footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
-  const past = [0];
+  let furthest = 0;
   for (const version of VERSIONS) {
     const mesh = await tower.mesh(version);
-    if (mesh) past.push(pastFootprint(mesh, inFrame).furthestM);
+    if (mesh) furthest = Math.max(furthest, pastFootprint(mesh, inFrame).furthestM);
   }
-  return Math.round(Math.max(...past) * 10) / 10;
+  return furthest;
 }
 
 /** The file with what was measured, its hashes and its distance past the footprint. */
@@ -384,12 +385,13 @@ async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Pr
     }
     return { wallM, roofM, triangles };
   };
-  const pastFootprintM = await measurePast(tower, file);
-  if (pastFootprintM > MAX_PAST_FOOTPRINT_M)
+  const furthestM = await measurePast(tower, file);
+  if (furthestM > MAX_PAST_FOOTPRINT_M)
     throw new Refused(
-      `${name}: ${pastFootprintM} m past the footprint, and ${MAX_PAST_FOOTPRINT_M} m is the most: no score`,
+      `${name}: ${furthestM.toFixed(2)} m past the footprint, and ${MAX_PAST_FOOTPRINT_M} m is the most: no score`,
       1
     );
+  const pastFootprintM = Math.round(furthestM * 10) / 10;
   const measuredFile: ShapeFile = { ...file, pastFootprintM };
   return {
     ...measuredFile,
@@ -400,7 +402,8 @@ async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Pr
       plain: known('plain'),
       detailed: file.detailed && known('detailed'),
       pastFootprintM,
-      pastSupportM: measured.pastSupportM
+      pastSupportM: measured.pastSupportM,
+      pastSilentShare: measured.pastSilentShare
     }
   };
 }
@@ -408,10 +411,14 @@ async function withScores(tower: Tower, file: ShapeFile, measured: Measured): Pr
 /** A tower's errors and what they have drawn, on one line. */
 function describeScores(file: ShapeFile): string {
   const { points, today, plain, detailed, pastFootprintM, pastSupportM } = file.scores!;
+  const silent = Math.round((file.scores!.pastSilentShare ?? 0) * 100);
   const errors = Object.entries({ today, plain, detailed }).flatMap(([version, score]) =>
     score ? [`${version} ${score.wallM.toFixed(3)} / ${score.roofM.toFixed(3)}`] : []
   );
-  const support = pastSupportM === null ? '' : `, its walls there ${pastSupportM} m from a point`;
+  const support =
+    pastSupportM === null
+      ? ''
+      : `, its walls there ${pastSupportM} m from a point, ${silent}% of them with none within 1 m`;
   const { far, near, why } = drawnVersions(file);
   return (
     `${shapeFileName(file)}: wall / roof error in metres on ${points} points: ${errors.join(', ')}; ` +
@@ -445,7 +452,11 @@ async function score(
   const measured = JSON.parse(readFileSync(numbers, 'utf8')) as Measured;
   const scored = await withScores(tower, file, measured);
   out(describeScores(scored));
-  if (!dryRun) writeFileAtomic(join(dir, shapeFileName(file)), formatShapeFile(scored));
+  if (dryRun) return;
+  const name = shapeFileName(file);
+  if (canonicalJson(readShape(dir, name)) !== canonicalJson(file))
+    throw new Refused(`${name}: changed while it was scored, so nothing is written`, 1);
+  writeFileAtomic(join(dir, name), formatShapeFile(scored));
 }
 
 /** The words after `score`. */
@@ -513,8 +524,8 @@ function towerAt(
 }
 
 /**
- * Scores the towers asked for, or every file. One that cannot be scored is named and the others
- * go on; 1 when there was one.
+ * Scores the towers asked for, or every file. Of several, one that fails is named and the others go
+ * on; 1 when there was one.
  */
 async function scoreCommand(
   o: TowersCommandOpts,
@@ -527,31 +538,40 @@ async function scoreCommand(
   const { lotsOrBids, stale, dryRun, version } = asked;
   const db = await openCity(o, o.workDir);
   try {
-    const towers: Tower[] = [];
-    for (const lotOrBid of lotsOrBids.length ? lotsOrBids : names.keys()) {
-      const building = await findBuilding(db, lotOrBid, names);
-      const name = names.get(building.bid);
-      const tower = towerAt(o, db, building, name ? readShape(dir, name) : undefined, work);
-      if (stale) {
-        const why = tower.file && staleScores(tower.file, await tower.hashes());
-        if (!why) continue;
-        out(`${name}: ${why}`);
-      }
-      towers.push(tower);
-    }
-    const whole = !stale && lotsOrBids.length === 1;
-    if (!whole) out(`${towers.length} to score`);
-    let unscored = 0;
-    for (const tower of towers) {
+    const one = lotsOrBids.length === 1;
+    let failed = 0;
+    /** Runs a step for one tower; of several, says which failed and why. */
+    const each = async (what: string, step: () => Promise<void>): Promise<void> => {
       try {
-        await score(tower, dir, { dryRun, whole, version }, out);
+        await step();
       } catch (error) {
-        if (!(error instanceof Refused) || towers.length === 1) throw error;
-        o.err?.(error.message);
-        unscored++;
+        if (one) throw error;
+        const why = error instanceof Error ? error.message : String(error);
+        const name = names.get(what) ?? what;
+        o.err?.(why.startsWith(name) ? why : `${name}: ${why}`);
+        failed++;
       }
-    }
-    return unscored ? 1 : 0;
+    };
+    const towers: Tower[] = [];
+    for (const lotOrBid of lotsOrBids.length ? lotsOrBids : names.keys())
+      await each(lotOrBid, async () => {
+        const building = await findBuilding(db, lotOrBid, names);
+        const name = names.get(building.bid);
+        const tower = towerAt(o, db, building, name ? readShape(dir, name) : undefined, work);
+        if (stale) {
+          if (!tower.file)
+            throw new Refused(`${building.bid} has no shape file: run towers new`, 2);
+          const why = staleScores(tower.file, await tower.hashes());
+          if (!why) return;
+          out(`${name}: ${why}`);
+        }
+        towers.push(tower);
+      });
+    const whole = !stale && one;
+    if (!whole) out(`${towers.length} to score`);
+    for (const tower of towers)
+      await each(tower.building.bid, () => score(tower, dir, { dryRun, whole, version }, out));
+    return failed ? 1 : 0;
   } finally {
     db.close();
   }

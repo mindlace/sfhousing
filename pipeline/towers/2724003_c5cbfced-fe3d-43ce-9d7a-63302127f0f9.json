@@ -42,7 +42,7 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47750.75,24581.105],"angle":0},
-  "pastFootprintM": 2.3,
+  "pastFootprintM": 3.5,
   "replaces": [
     {
       "bid": "85d92a75-4549-4ece-83a1-79ab4146f7c9"
@@ -162,9 +162,9 @@
   "detailed": null,
   "scores": {
     "hashes": {
-      "shape": "b36315d2f6d95d0855398935b7997c478990017a2c6dee24a6127e1916f63103",
+      "shape": "aad09ca19f7c8967de2364d99126fd8bf7419cb77dcf38628728856f3ae7d723",
       "today": "1202aa33495c00e2d40fc0192d93ce19f53d6f95a5660b9d517dbb4275d2d7ea",
-      "points": "78549dcf9a06bd03e3a3d35b34a884d843087fe04c803e379baa4e3b2d2e971d"
+      "points": "8b96e7048a6977cf4d6c68876606049bde63449101277b2aa5058603b485e75b"
     },
     "points": 488023,
     "today": {
@@ -178,7 +178,8 @@
       "triangles": 1206
     },
     "detailed": null,
-    "pastFootprintM": 2.3,
-    "pastSupportM": 3.16
+    "pastFootprintM": 3.5,
+    "pastSupportM": 2.594,
+    "pastSilentShare": 0.78
   }
 }

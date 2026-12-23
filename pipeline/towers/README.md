@@ -108,11 +108,14 @@ Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each 
 `score` keeps in the file, all measured on the same points:
 
 - `today`, `plain`, `detailed`: the wall and the roof error in metres, and the triangles. `points` is how many points there were.
-- `pastFootprintM`: the furthest either shape passes the mapped footprint, also written to the file's own key. Over 8 m, nothing is written.
-- `pastSupportM`: the mean distance to a point from the walls that stand over 1 m past the footprint and over 4 m up, of the worse of the two shapes. Null when there are none. A high one can be a wall in a narrow court that the beams do not reach.
-- `hashes`: of the shape file, of today's meshes and of what decides the points (the survey, the building's ground and shift, the footprint, the neighbours and `SCORE_RULES`). When one no longer matches, the scores are old: `score --stale` finds and scores those files. Raise `SCORE_RULES` in `pipeline/lib/towers/scores.ts` when the point set or a measure in `sfh_towers` changes.
+- `pastFootprintM`: the furthest either shape passes the mapped footprint, at a corner or anywhere along an edge (to 1 cm), also written to the file's own key. Over 8 m, nothing is written.
+- `pastSupportM`: whether points stand by the walls that are over 1 m past the footprint and over 4 m up. Each metre of such a wall is taken at the 10 m of height where the points are nearest, and the mean distance to a point is averaged over the walls. An invented wall has no points at any height, so it reads over 1. Null when no wall stands so far out.
+- `pastSilentShare`: the share of those walls, 0 to 1, with no point within 1 m. It decides nothing. High with a low `pastSupportM`, the walls are right where they were seen, mostly near the top, and the LiDAR says nothing of the rest: look at the photos. Both figures are those of the worse of the two shapes.
+- `hashes`: of the shape file, of today's meshes and of what decides the points (the survey, the building's ground and shift, the footprint, the neighbours and `SCORE_RULES`). When one no longer matches, the scores are old: `score --stale` finds and scores those files. The hashes do not see the code, so raise `SCORE_RULES` in `pipeline/lib/towers/scores.ts` when a change to it can change a score: the mesh a file makes (`solids.ts`, `join.ts`), the point set or a measure (`sfh_towers`, `pastFootprint` in `check.ts`). Two tests on made shapes fail when it was forgotten.
 
-An error that no point measures is not written: the command names the tower and exits 1.
+An error that no point measures is not written, and neither are the scores of a file that changed while it was measured. Of several towers, each that fails is named, the rest go on, and the command exits 1.
+
+The filter that drops stray points also drops real points on a wall in a narrow court, where few beams reach. It drops them for every shape alike, so the contest is fair, but such a wall can be right and read as silent.
 
 `drawnVersions` decides from them. A shape is drawn when both its errors are lower than today's; a tie is not lower. If the plain one is not, today's shape stays at every zoom; if only the detailed one is not, the plain one is drawn near too. An accepted landmark is drawn whatever its scores.
 

@@ -34,7 +34,8 @@ const scores = (): ShapeScores => ({
   plain: { wallM: 0.3, roofM: 0.4, triangles: 24 },
   detailed: null,
   pastFootprintM: 1.5,
-  pastSupportM: null
+  pastSupportM: null,
+  pastSilentShare: null
 });
 
 /** Every optional field in use. */
@@ -266,7 +267,9 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
       ['no score of the detailed shape', {}, /detailed/],
       ['an unknown key in the scores', { detail: 1 }, /unknown key "detail"/],
       ['a distance past that is no number', { pastFootprintM: 'far' }, /pastFootprintM/],
-      ['a support that is no number', { pastSupportM: 'near' }, /pastSupportM/]
+      ['a support that is no number', { pastSupportM: 'near' }, /pastSupportM/],
+      ['a share over the whole', { pastSupportM: 1, pastSilentShare: 1.1 }, /pastSilentShare/],
+      ['a share with no support', { pastSilentShare: 0.5 }, /pastSilentShare/]
     ] as const
   ).map(([name, over, message]): (typeof BAD)[number] => [
     name,

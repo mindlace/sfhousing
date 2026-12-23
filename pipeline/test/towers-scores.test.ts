@@ -1,9 +1,13 @@
 // The scores of the hand-made towers: when they are old, and which version they have drawn.
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { ArtifactPiece } from '../lib/solids/assemble';
+import { pastFootprint } from '../lib/towers/check';
+import { shapeMesh } from '../lib/towers/join';
 import {
   drawnVersions,
   pointsHash,
+  SCORE_RULES,
   staleScores,
   todayHash,
   type ShapeScores
@@ -14,7 +18,9 @@ import {
   readShapeFiles,
   shapeHash,
   TOWERS_DIR,
-  type ShapeFile
+  type Point2,
+  type ShapeFile,
+  type ShapeSolid
 } from '../lib/towers/shape';
 
 const now = { today: 'a'.repeat(64), points: 'b'.repeat(64) };
@@ -43,7 +49,8 @@ function scored(today: Errors, plain: Errors, detailed: Errors | null): ShapeFil
     plain: version(plain),
     detailed: detailed && version(detailed),
     pastFootprintM: 0,
-    pastSupportM: null
+    pastSupportM: null,
+    pastSilentShare: null
   };
   return { ...file, scores };
 }
@@ -147,6 +154,104 @@ describe('the hashes', () => {
     // a neighbour's height decides no point
     const taller = { ...given, neighbours: [{ ...given.neighbours[0], topM: 90 }] };
     expect(pointsHash(taller)).toBe(hashes[0]);
+  });
+});
+
+describe('the mesh that is scored', () => {
+  const ring = (radius: number, corners: number): Point2[] =>
+    Array.from({ length: corners }, (_, k) => {
+      const angle = (2 * Math.PI * k) / corners;
+      return [radius * Math.cos(angle), radius * Math.sin(angle)];
+    });
+  /** Every kind of solid, and what the mesher treats apart: a court, a slope, a ledge, round walls. */
+  const solids: ShapeSolid[] = [
+    {
+      name: 'court block',
+      levels: [
+        { z: 0, rect: [-12, -9, 12, 9], holes: [ring(4, 8)] },
+        { z: 20 },
+        { z: 20, rect: [-10, -7, 10, 7], holes: [ring(4, 8)] },
+        { z: 26, rect: [-8, -6, 8, 6], holes: [ring(5, 8)] }
+      ]
+    },
+    { name: 'drum', levels: [{ z: 0, outline: ring(5, 16) }, { z: 33 }], curved: true },
+    { name: 'bow', levels: [{ z: 3, outline: ring(14, 12) }, { z: 7 }], curved: [[0, 3]] },
+    { name: 'annexe', box: [9, -3, 0, 19, 4, 11] },
+    { name: 'annexe, flush', box: [19, -3, 0, 24, 4, 11] },
+    { name: 'brace', bar: { from: [-15, 2, 1], to: [3, -1, 40], width: 0.8 } }
+  ];
+  const made: ShapeFile = {
+    ...scored([1, 1], [0.5, 0.5], [0.3, 0.3]),
+    plain: { solids },
+    detailed: null,
+    accepted: 'owner, 2026-12-22'
+  };
+
+  /** The triangles to 1 mm with their curved groups, in an order of their own. */
+  async function digest(file: ShapeFile) {
+    const { positions, indices, groups } = await shapeMesh(file, 'plain');
+    const corner = (v: number) =>
+      [...positions.subarray(3 * v, 3 * v + 3)].map((m) => Math.round(m * 1000) + 0).join();
+    const triangles = [...groups].map((group, t) => {
+      const corners = [0, 1, 2].map((k) => corner(indices[3 * t + k]));
+      const first = corners.indexOf([...corners].sort()[0]);
+      return [group, ...corners.slice(first), ...corners.slice(0, first)].join(' ');
+    });
+    const text = triangles.sort().join('\n');
+    return { triangles: triangles.length, mesh: createHash('sha256').update(text).digest('hex') };
+  }
+
+  it('is the one SCORE_RULES names', async () => {
+    const now = {
+      rules: SCORE_RULES,
+      joined: await digest(made),
+      apart: await digest({ ...made, join: false })
+    };
+    expect(
+      now,
+      'a shape file no longer makes the mesh it was scored on (solids.ts, join.ts): raise ' +
+        'SCORE_RULES, score every tower again (towers score --all), then pin the new values here'
+    ).toEqual({
+      rules: 2,
+      joined: {
+        triangles: 244,
+        mesh: 'a348cb4efe80376fbf898f1e1706ef73742b437edcafbf99fac8cee7ae97a01f'
+      },
+      apart: {
+        triangles: 220,
+        mesh: '14f667b5a68fc040a796f9fe04965fc292353ee021ae4dd0628467bbdbae2ccd'
+      }
+    });
+  });
+});
+
+describe('pastFootprint', () => {
+  const box = (...sides: [number, number, number, number, number, number]): ShapeFile => {
+    const solids: ShapeSolid[] = [{ name: 'tower', box: sides }];
+    return { ...scored([1, 1], [0.5, 0.5], [0.3, 0.3]), plain: { solids } };
+  };
+  // 20 by 10 m, with a notch 6 m wide and 4 m deep in its +y side
+  const notched: Point2[] = [[0, 0], [20, 0], [20, 10], [13, 10], [13, 6], [7, 6], [7, 10], [0, 10]]; // prettier-ignore
+
+  it('finds a wall that crosses a notch between two corners on the footprint', async () => {
+    const { corners, furthestM, at } = pastFootprint(
+      await shapeMesh(box(0, 0, 0, 20, 10, 30), 'plain'),
+      [notched]
+    );
+    expect(corners).toBe(0);
+    // halfway across, 3 m from the notch's sides and 4 m from its end
+    expect(Math.abs(furthestM - 3)).toBeLessThanOrEqual(0.01);
+    expect(at[0]).toBeCloseTo(10, 1);
+    expect(at[1]).toBe(10);
+  });
+
+  it('finds nothing past where the walls stand on the footprint or inside it', async () => {
+    const square: Point2[] = [[0, 0], [20, 0], [20, 10], [0, 10]]; // prettier-ignore
+    for (const sides of [
+      [0, 0, 0, 20, 10, 30],
+      [2, 2, 0, 9, 9, 30]
+    ] as const)
+      expect(pastFootprint(await shapeMesh(box(...sides), 'plain'), [square]).furthestM).toBe(0);
   });
 });
 

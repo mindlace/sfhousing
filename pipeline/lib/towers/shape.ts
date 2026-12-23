@@ -59,8 +59,13 @@ export interface ShapeScores {
   detailed: VersionScore | null;
   /** The furthest either shape passes the mapped footprint, to 0.1 m. */
   pastFootprintM: number;
-  /** Mean distance to a point from the walls over 1 m past; null when there is none so far out. */
+  /**
+   * Mean distance to a point from the walls over 1 m past, each metre of wall at the height band
+   * where the points are nearest; null when no wall stands so far out.
+   */
   pastSupportM: number | null;
+  /** The share of those walls, 0 to 1, with no point within 1 m: the LiDAR says nothing there. */
+  pastSilentShare: number | null;
 }
 
 export interface ShapeFile {
@@ -351,9 +356,10 @@ function scoresProblems(scores: unknown, hasDetailed: boolean, problems: Problem
     problems.add('not an object');
     return;
   }
-  const { hashes, points, detailed, pastFootprintM, pastSupportM } = scores;
+  const { hashes, points, detailed, pastFootprintM, pastSupportM, pastSilentShare } = scores;
   const versions = ['today', 'plain', 'detailed'];
-  problems.keys(scores, ['hashes', 'points', ...versions, 'pastFootprintM', 'pastSupportM']);
+  const past = ['pastFootprintM', 'pastSupportM', 'pastSilentShare'];
+  problems.keys(scores, ['hashes', 'points', ...versions, ...past]);
   const hashNames = ['shape', 'today', 'points'];
   if (isFields(hashes)) problems.at('hashes').keys(hashes, hashNames);
   for (const name of hashNames)
@@ -375,6 +381,10 @@ function scoresProblems(scores: unknown, hasDetailed: boolean, problems: Problem
   if (!isDistance(pastFootprintM)) problems.add('pastFootprintM is not a distance');
   if (pastSupportM !== null && !isDistance(pastSupportM))
     problems.add('pastSupportM is neither a distance nor null');
+  if (pastSupportM === null) {
+    if (pastSilentShare !== null) problems.add('pastSilentShare with no pastSupportM');
+  } else if (!isDistance(pastSilentShare) || (pastSilentShare as number) > 1)
+    problems.add('pastSilentShare is not from 0 to 1');
 }
 
 const FILE_KEYS = [

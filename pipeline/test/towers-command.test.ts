@@ -38,6 +38,7 @@ const DRAFT = { angle: 12.3, topM: 58.4, bounds: [-6.1, -7.2, 6.3, 7.4] };
 const MEASURED = {
   points: 5000,
   pastSupportM: null as number | null,
+  pastSilentShare: null as number | null,
   versions: {
     today: { wallM: 1, roofM: 1 as number | null, triangles: 12 },
     plain: { wallM: 0.5, roofM: 0.5, triangles: 12 },
@@ -48,7 +49,13 @@ const MEASURED = {
 /** Runs the command on the mini fixture; its Python only notes what it was asked, and scores. */
 async function towers(
   args: string[],
-  o: { towersDir?: string; workDir?: string; measured?: typeof MEASURED } = {}
+  o: {
+    towersDir?: string;
+    workDir?: string;
+    measured?: typeof MEASURED;
+    /** Runs while the scores are measured. */
+    meanwhile?: () => void;
+  } = {}
 ) {
   const towersDir = o.towersDir ?? folder();
   const workDir = o.workDir ?? folder();
@@ -67,6 +74,7 @@ async function towers(
     python: async (asks: string[]): Promise<RunResult> => {
       asked.push(asks);
       const scores = asks.indexOf('--scores');
+      if (scores >= 0) o.meanwhile?.();
       if (scores >= 0) writeFileSync(asks[scores + 1], JSON.stringify(o.measured ?? MEASURED));
       return { code: 0, stdout: asks.includes('angle') ? JSON.stringify(DRAFT) : '', stderr: '' };
     },
@@ -290,7 +298,7 @@ describe('score', () => {
     expect(o.read().pastFootprintM).toBe(0);
     const { code, out } = await towers(['score', 'b14'], {
       ...o,
-      measured: { ...MEASURED, pastSupportM: 0.4 }
+      measured: { ...MEASURED, pastSupportM: 0.4, pastSilentShare: 0.25 }
     });
     expect(code).toBe(0);
     const { scores, pastFootprintM, ...file } = o.read();
@@ -306,8 +314,10 @@ describe('score', () => {
       points: 5000,
       ...MEASURED.versions,
       pastFootprintM,
-      pastSupportM: 0.4
+      pastSupportM: 0.4,
+      pastSilentShare: 0.25
     });
+    expect(out).toMatch(/0\.4 m from a point, 25% of them with none within 1 m/);
     expect(out).toMatch(/plain far, detailed near/);
   });
 
@@ -356,6 +366,41 @@ describe('score', () => {
     expect(all.code).toBe(1);
     expect(all.err).toMatch(/3512010_b10\.json.*past the footprint/);
     expect(o.read().scores).toBeDefined();
+  });
+
+  it('leaves a file alone that changed while it was scored', async () => {
+    const o = await withFile();
+    const edited = formatShapeFile({ ...o.read(), guesses: [{ what: 'a', why: 'b' }] });
+    const { code, err } = await towers(['score', 'b14'], {
+      ...o,
+      meanwhile: () => writeFileSync(o.path, edited)
+    });
+    expect(code).toBe(1);
+    expect(err).toMatch(/3512014_b14\.json.*changed while/);
+    expect(readFileSync(o.path, 'utf8')).toBe(edited);
+  });
+
+  it('names a tower that breaks before it is measured, and scores the rest', async () => {
+    const o = await withFile();
+    const other = fileOf('b06', ['3512006'], { solids: [box(0, 0, 0, 5, 5, 5)] });
+    writeFile(o.towersDir, { ...other, replaces: [{ bid: 'gone' }] });
+    writeFileSync(join(o.towersDir, '3512010_b10.json'), '{');
+    writeFile(o.towersDir, fileOf('lost', ['3512999'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
+    for (const which of ['--stale', '--all']) {
+      const { code, err } = await towers(['score', which], o);
+      expect(code).toBe(1);
+      expect(err).toMatch(/^3512006_b06\.json: .*replaces gone/m);
+      expect(err).toMatch(/^3512010_b10\.json: /m);
+      expect(err).toMatch(/^3512999_lost\.json: no building/m);
+      expect(o.read().scores).toBeDefined();
+    }
+  });
+
+  it('--stale says so of a tower with no file', async () => {
+    const { code, out, err } = await towers(['score', '--stale', 'b14']);
+    expect(code).toBe(2);
+    expect(err).toMatch(/b14 has no shape file/);
+    expect(out).not.toMatch(/to score/);
   });
 
   it("counts a replaced building's pieces in today's shape and its hash", async () => {

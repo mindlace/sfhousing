@@ -24,6 +24,9 @@ SURFACE_LEAST_Z_M = 5.0
 SURFACE_FAR_M = 1.5
 NEAREST_SAMPLES = 8
 PAST_LEAST_M = 1.0  # a wall this far past the footprint has to have points by it
+PAST_CELL_M, PAST_BAND_M = 1.0, 10.0  # the plan cells and the heights those walls are split into
+PAST_LEAST_SAMPLES = 1000
+SILENT_M = 1.0  # a wall with no point this near was not seen there
 WALL_LEAN = 0.7  # the upward part of a wall's normal is at most this: about 45 degrees
 SECTION_NUDGE_M = 0.00137  # keeps a cut off the levels a shape is drawn at
 
@@ -138,22 +141,66 @@ def plan_outline(triangles):
 def score_points(points, footprint, outlines, neighbours):
   """The points every shape of a building is scored on: those within 1 m of the mapped footprint or
   of a model's plan outline, less the ones on a neighbour's ground and the strays. A change to this
-  set, or to a measure, raises SCORE_RULES in pipeline/lib/towers/scores.ts."""
+  set, or to a measure in this file, raises SCORE_RULES in pipeline/lib/towers/scores.ts."""
   return Cloud(points, footprint, neighbours, outlines).scored
 
 
+@dataclass(frozen=True)
+class PastSupport:
+  """How well the points bear out a model's walls that stand past the footprint."""
+
+  away_m: float  # mean distance to a point, each metre of wall taken at its best height band
+  silent: float  # the share of those walls, 0 to 1, with no point within SILENT_M
+  samples: int
+
+
 def past_support(points, footprint, triangles):
-  """Mean distance to a point from the model's walls that stand over PAST_LEAST_M past the
-  footprint, over LEAST_Z_M up as in the errors; None when it has none."""
-  samples, of, triangles = _surface_samples(triangles, np.random.default_rng(1))
-  normal = normals(triangles)
-  is_wall = np.abs(normal[:, 2]) <= WALL_LEAN * np.linalg.norm(normal, axis=1)
-  samples = samples[is_wall[of] & (samples[:, 2] > LEAST_Z_M)]
-  shapely.prepare(footprint)
-  samples = samples[shapely.distance(footprint, shapely.points(samples[:, :2])) > PAST_LEAST_M]
+  """The support of the model's walls that stand over PAST_LEAST_M past the footprint, over
+  LEAST_Z_M up as in the errors; None when it has none.
+
+  A beam often reaches only the top of a wall in a narrow court. So each PAST_CELL_M of plan is
+  taken at the PAST_BAND_M of height where the points are nearest: an invented wall has none at any
+  height. `silent` says how much of the walls no point bears out."""
+  samples = _past_walls(footprint, triangles)
   if not len(samples):
     return None
-  return float(cKDTree(points[points[:, 2] > LEAST_Z_M]).query(samples)[0].mean())
+  away = cKDTree(points[points[:, 2] > LEAST_Z_M]).query(samples)[0]
+  size = [PAST_CELL_M, PAST_CELL_M, PAST_BAND_M]
+  bands, band = np.unique(np.floor(samples / size).astype(int), axis=0, return_inverse=True)
+  band = band.ravel()
+  mean = np.bincount(band, away) / np.bincount(band)
+  cells, cell = np.unique(bands[:, :2], axis=0, return_inverse=True)
+  best = np.full(len(cells), np.inf)
+  np.minimum.at(best, cell.ravel(), mean)
+  return PastSupport(
+    away_m=float(best[cell.ravel()[band]].mean()),
+    silent=float((away > SILENT_M).mean()),
+    samples=len(samples),
+  )
+
+
+def _past_walls(footprint, triangles):
+  """Points spread evenly over the walls past the footprint: PAST_LEAST_SAMPLES or more, unless the
+  walls that reach past it need over MOST_SAMPLES for that."""
+  normal = normals(triangles)
+  size = np.linalg.norm(normal, axis=1)
+  walls = triangles[(size > 2e-6) & (np.abs(normal[:, 2]) <= WALL_LEAN * size)]
+  # a little less than the reach, as a buffer's round corners are drawn inside the true ones
+  within = footprint.buffer(0.98 * PAST_LEAST_M)
+  shapely.prepare(within)
+  walls = walls[~shapely.covers(within, shapely.convex_hull(shapely.multipoints(walls[:, :, :2])))]
+  if not len(walls):
+    return np.zeros((0, 3))
+  shapely.prepare(footprint)
+  area = np.linalg.norm(normals(walls), axis=1) / 2
+  count = min(MOST_SAMPLES, max(PAST_LEAST_SAMPLES, int(area.sum() * SAMPLES_PER_M2)))
+  while True:
+    samples, _ = _spread(walls, area, count, np.random.default_rng(1))
+    samples = samples[samples[:, 2] > LEAST_Z_M]
+    past = shapely.distance(footprint, shapely.points(samples[:, :2])) > PAST_LEAST_M
+    if past.sum() >= PAST_LEAST_SAMPLES or count == MOST_SAMPLES:
+      return samples[past]
+    count = min(MOST_SAMPLES, 4 * count)
 
 
 def _surface_samples(triangles, random):
@@ -161,11 +208,17 @@ def _surface_samples(triangles, random):
   area = np.linalg.norm(normals(triangles), axis=1) / 2
   triangles, area = triangles[area > 1e-6], area[area > 1e-6]
   count = min(MOST_SAMPLES, max(NEAREST_SAMPLES, int(area.sum() * SAMPLES_PER_M2)))
+  samples, of = _spread(triangles, area, count, random)
+  return samples, of, triangles
+
+
+def _spread(triangles, area, count, random):
+  """`count` points spread evenly over the triangles, and the triangle of each."""
   of = random.choice(len(triangles), count, p=area / area.sum())
   share = random.random((count, 2))
   share = np.where(share.sum(1, keepdims=True) > 1, 1 - share, share)
   a, b, c = (triangles[of, k] for k in range(3))
-  return a + share[:, :1] * (b - a) + share[:, 1:] * (c - a), of, triangles
+  return a + share[:, :1] * (b - a) + share[:, 1:] * (c - a), of
 
 
 def _to_triangles(points, triangles):
