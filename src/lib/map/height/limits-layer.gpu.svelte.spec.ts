@@ -496,6 +496,15 @@ describe('HeightLimitsLayer on the GPU', () => {
     expect(errors).toEqual([]);
   });
 
+  it('leaves nothing of itself with deck when it goes', async () => {
+    await render([limits()], view(STREET, 17));
+    const { context } = live().find((l) => l.id === LIMITS_LAYER_ID)!;
+    const unsubscribe = vi.spyOn(context.resourceManager, 'unsubscribe');
+    await render([], view(STREET, 17));
+    expect(unsubscribe).toHaveBeenCalledWith({ consumerId: LIMITS_LAYER_ID });
+    unsubscribe.mockRestore();
+  });
+
   it('is `sim-height-limits`, a HeightLimitsLayer', () => {
     const layer = limits();
     expect(layer).toBeInstanceOf(HeightLimitsLayer);
@@ -778,6 +787,41 @@ describe('HeightLimitsLayer on the GPU', () => {
       // no positions again: they are the largest thing sent, in two singles each
       expect(uploads.length).toBeGreaterThan(0);
       expect(Math.max(...uploads)).toBeLessThan(value.byteLength);
+      expect(errors).toEqual([]);
+    });
+
+    it('fades and labels by the zoom held through a drag', async () => {
+      const ground = onSlope();
+      const layer = limits(TINY, plain, 'light', ground);
+      const opacityOf = (id: string) => {
+        const { opacity, visible } = sub(id)!.props;
+        return visible ? opacity : 0;
+      };
+      const ids = ['glaze', 'walls', 'rims', 'lid-labels', 'contours', 'contour-labels'];
+      const labelKey = () => (sub('lid-labels')!.state as { key: string }).key;
+      // the gate, the middle of the fade and a whole zoom, each just crossed by the drift
+      for (const [held, own] of [
+        [14.6, 14.48],
+        [15, 14.86],
+        [16.02, 15.9]
+      ]) {
+        ground.view.gateShift = 0;
+        await renderDraped(layer, view(STREET, held));
+        const [before, key] = [ids.map(opacityOf), labelKey()];
+        expect(before[0]).toBeGreaterThan(0);
+        ground.view.gateShift = held - own;
+        await render([layer], view(STREET, own));
+        ids.forEach((id, i) => expect(opacityOf(id), `${id} at ${held}`).toBeCloseTo(before[i], 4));
+        expect(labelKey()).toBe(key);
+      }
+      // a map that turns flat reads its own zoom at once, whatever the last frame held
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      ground.view.gateShift = 0.2;
+      ground.fail('lost');
+      vi.restoreAllMocks();
+      await render([layer], view(STREET, 14.45));
+      expect(opacityOf('glaze')).toBe(0);
+      expect(opacityOf('contours')).toBe(1);
       expect(errors).toEqual([]);
     });
 

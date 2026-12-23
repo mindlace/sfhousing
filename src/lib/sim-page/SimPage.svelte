@@ -110,6 +110,7 @@
   import { fundingNotices, limitAlert } from './funding-copy';
   import { FundingDrafts } from './funding-drafts.svelte';
   import { LidRequest, clampBbox } from './lid-request';
+  import { watchMapView, type MapView, type ViewMap } from './map-view';
   import { OutlineRequest } from './outline-request';
   import { customQuery, paintedLots, queryKey, type Lots } from './policy';
   import { PolicyStore } from './policy-store.svelte';
@@ -856,7 +857,7 @@
   }
 
   function onMapReady(h: SimMapHandle, m: MapLike): void {
-    const map = m as unknown as ControllerMap & ClickMap;
+    const map = m as unknown as ControllerMap & ViewMap & ClickMap;
     if (controller && map !== controllerMap) {
       controller.destroy();
       controller = null;
@@ -864,7 +865,7 @@
       strokePreview.cancel();
     }
     mapHandle = h;
-    watchView(map);
+    watchView(map, h.ground);
     watchClicks(map);
     attachController();
   }
@@ -986,34 +987,17 @@
   let lids = $state.raw<HeightLids | null>(null);
   /** `limits-layer`, lazy-loaded on mount (it pulls in deck's layers). */
   let limitsModule = $state.raw<typeof import('$lib/map/height/limits-layer') | null>(null);
-  /** The map's view at its latest `moveend` (or when it became ready). */
-  let mapView = $state.raw<{
-    zoom: number;
-    bbox: [number, number, number, number];
-    centre: [number, number];
-  } | null>(null);
-  let viewMap: ControllerMap | null = null;
+  /** The map's view at the end of its latest move (or when it became ready). */
+  let mapView = $state.raw<MapView | null>(null);
+  let viewMap: ViewMap | null = null;
+  let unwatchView = () => {};
 
-  /** The map's view, read at each `moveend`. */
-  function readView(): void {
-    const m = viewMap;
-    if (!m) return;
-    const b = m.getBounds();
-    const c = m.getCenter();
-    mapView = {
-      zoom: m.getZoom(),
-      bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
-      centre: [c.lng, c.lat]
-    };
-  }
-
-  /** Follows `map`'s view on `moveend` (a new map replaces the old one's listener). */
-  function watchView(map: ControllerMap): void {
+  /** Follows `map`'s view (a new map takes over from the old one). */
+  function watchView(map: ViewMap, ground: MapGround): void {
     if (map === viewMap) return;
-    viewMap?.off('moveend', readView);
+    unwatchView();
     viewMap = map;
-    map.on('moveend', readView);
-    readView();
+    unwatchView = watchMapView(map, ground, (v) => (mapView = v));
   }
 
   const lidRequest = new LidRequest({
@@ -1312,7 +1296,7 @@
       offLeave?.();
       detach?.();
       strokePreview.reset();
-      viewMap?.off('moveend', readView);
+      unwatchView();
       viewMap = null;
       unwatchClicks();
       clickMap = null;

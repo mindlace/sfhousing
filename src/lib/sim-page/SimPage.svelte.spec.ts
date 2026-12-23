@@ -1023,6 +1023,27 @@ describe('SimPage map overlays', () => {
     expect(w().all('heightLids')).toHaveLength(1);
   });
 
+  it('a drag over a hill at 14.6 keeps the lids, though the map’s zoom ends under 14.5', async () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid(() => 10, { spanM: 50 }));
+    stub.ground = ground;
+    await opened();
+    emitHeights();
+    await expect.poll(overlayIds).toContain(LIMITS_LAYER_ID);
+    moveTo(14.6);
+    stub.map.fire('render');
+    await expect.poll(() => w().all('heightLids').length).toBe(1);
+    const lids = answerLids();
+    await expect.poll(() => lastLayer()?.props.lids).toBe(lids);
+    stub.map.bounds = [-122.44, 37.75, -122.43, 37.76];
+    moveTo(14.48);
+    ground.view.gateShift = 14.6 - 14.48;
+    stub.map.fire('render');
+    // the lids of the new view are asked for; the old ones stay until they come
+    await expect.poll(() => w().all('heightLids').length).toBe(2);
+    expect(lastLayer()!.props.lids).toBe(lids);
+  });
+
   it('a theme change or a tool change rebuilds the layer without a new heightLids', async () => {
     await opened();
     emitHeights();

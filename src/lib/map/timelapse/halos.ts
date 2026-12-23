@@ -2,6 +2,7 @@
 // reference of its shader (`evalHalo`). Pure. A mark lives in simulated time: it shows from its
 // first stage day, so the layer reads only the clock the bars read. The GLSL port in
 // halo-layer.ts keeps `evalHalo`'s rule order; change one with the other.
+import { heldZoom } from '../ground/map-ground';
 import type { StandsOf } from '../ground/stand';
 import type { TimedPackedCell } from '../types';
 import { MARK_AREA_ZOOM } from './constants';
@@ -148,15 +149,12 @@ function areaMarks(marks: { mark: HaloAttrs; homes: number }[]): void {
   }
 }
 
-/** Added to a held zoom, so rounding never puts one held at a gate just under it. */
-const HELD_ZOOM_SLACK = 1e-6;
-
 /**
  * The zoom the mark gate reads: the map's, held through a drag by `gateShift` (`GroundView`). The
  * shader takes it as a scale, 2^markZoom(0, gateShift), times its own.
  */
 export function markZoom(zoom: number, gateShift: number): number {
-  return gateShift === 0 ? zoom : zoom + gateShift + HELD_ZOOM_SLACK;
+  return heldZoom(zoom, gateShift);
 }
 
 /**

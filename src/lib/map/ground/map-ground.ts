@@ -29,6 +29,18 @@ export interface GroundView {
 /** A flat map's: nothing is drawn nearer, no zoom is held. */
 export const FLAT_VIEW: Readonly<GroundView> = { nearerShare: 0, gateShift: 0 };
 
+/** Added to a held zoom, so rounding never puts one held at a gate just under it. */
+const HELD_ZOOM_SLACK = 1e-6;
+
+/** The zoom a switch reads: the map's, held through a drag by `gateShift`. */
+export function heldZoom(zoom: number, gateShift: number): number {
+  return gateShift === 0 ? zoom : zoom + gateShift + HELD_ZOOM_SLACK;
+}
+
+/** The shift for what is drawn outside the frame: 0 as soon as the map is flat. */
+export const gateShiftOf = (ground: MapGround | null | undefined): number =>
+  !ground || ground.state === 'flat' ? 0 : ground.view.gateShift;
+
 export interface MapGround {
   readonly state: 'flat' | 'loading' | 'ready';
   /** Non-null only when 'ready'. */
