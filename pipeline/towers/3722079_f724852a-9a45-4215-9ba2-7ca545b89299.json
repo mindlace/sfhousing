@@ -184,29 +184,29 @@
       {"name":"court entrance","box":[-9.7,-8.45,0,-5,1.7,6.4]},
       {"name":"court frame, long bar","box":[-8.88,-26.3,2.4,-8.52,-13.3,2.75]},
       {"name":"court frame, long bar","box":[-7.83,-26.3,2.68,-7.47,-13.3,3.03]},
-      {"name":"court frame, long bar","box":[-6.58,-26.3,2.98,-6.22,-13.3,3.33]},
+      {"name":"court frame, long bar","box":[-6.58,-26.3,2.9,-6.22,-13.3,3.25]},
       {"name":"court frame, long bar","box":[-5.38,-26.3,3.25,-5.02,-13.3,3.6]},
-      {"name":"court frame, long bar","box":[-4.18,-26.3,2.98,-3.82,-13.3,3.33]},
+      {"name":"court frame, long bar","box":[-4.18,-26.3,2.9,-3.82,-13.3,3.25]},
       {"name":"court frame, long bar","box":[-3.13,-26.3,2.68,-2.77,-13.3,3.03]},
-      {"name":"court frame, long bar","box":[-1.88,-26.3,2.4,-1.52,-13.3,2.75]},
-      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-13.78,-1.52,-13.42]},{"z":3.55,"rect":[-5.3,-13.78,-4.2,-13.42]}]},
+      {"name":"court frame, long bar","box":[-1.88,-26.3,2.4,-1.5,-13.3,2.75]},
+      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-13.78,-1.5,-13.42]},{"z":3.55,"rect":[-5.3,-13.78,-4.2,-13.42]}]},
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-13.78,-7.8,-13.42]},{"z":3.55,"rect":[-6.2,-13.78,-5.1,-13.42]}]},
-      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-16.78,-1.52,-16.42]},{"z":3.55,"rect":[-5.3,-16.78,-4.2,-16.42]}]},
+      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-16.78,-1.5,-16.42]},{"z":3.55,"rect":[-5.3,-16.78,-4.2,-16.42]}]},
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-16.78,-7.8,-16.42]},{"z":3.55,"rect":[-6.2,-16.78,-5.1,-16.42]}]},
-      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-18.98,-1.52,-18.62]},{"z":3.55,"rect":[-5.3,-18.98,-4.2,-18.62]}]},
+      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-18.98,-1.5,-18.62]},{"z":3.55,"rect":[-5.3,-18.98,-4.2,-18.62]}]},
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-18.98,-7.8,-18.62]},{"z":3.55,"rect":[-6.2,-18.98,-5.1,-18.62]}]},
-      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-21.18,-1.52,-20.82]},{"z":3.55,"rect":[-5.3,-21.18,-4.2,-20.82]}]},
+      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-21.18,-1.5,-20.82]},{"z":3.55,"rect":[-5.3,-21.18,-4.2,-20.82]}]},
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-21.18,-7.8,-20.82]},{"z":3.55,"rect":[-6.2,-21.18,-5.1,-20.82]}]},
-      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-23.18,-1.52,-22.82]},{"z":3.55,"rect":[-5.3,-23.18,-4.2,-22.82]}]},
+      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-23.18,-1.5,-22.82]},{"z":3.55,"rect":[-5.3,-23.18,-4.2,-22.82]}]},
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-23.18,-7.8,-22.82]},{"z":3.55,"rect":[-6.2,-23.18,-5.1,-22.82]}]},
-      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-25.38,-1.52,-25.02]},{"z":3.55,"rect":[-5.3,-25.38,-4.2,-25.02]}]},
+      {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-2.6,-25.38,-1.5,-25.02]},{"z":3.55,"rect":[-5.3,-25.38,-4.2,-25.02]}]},
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-25.38,-7.8,-25.02]},{"z":3.55,"rect":[-6.2,-25.38,-5.1,-25.02]}]},
       {"name":"court frame, street bar","box":[-9.1,-27.2,2.5,-1.2,-26.2,2.9]}
     ]
   },
   "scores": {
     "hashes": {
-      "shape": "1e57a9e657144949efdf4d5c839c892279d83ecb5f22676976df3cea381d852a",
+      "shape": "dfd526b1888dfde53936a42b02cf7a6347acc6c77b8a2f1226b56fc3f33f3d61",
       "today": "91d3f3759bfcc77db72097dfb7bdacfbfd10e158abc9b93992fdcad538168eb3",
       "points": "1828e9c75e4083dfe25e76f29a6eb179f4be8488c36ce2adaec3a8f8501c59ad"
     },
@@ -222,9 +222,9 @@
       "triangles": 314
     },
     "detailed": {
-      "wallM": 0.143,
+      "wallM": 0.142,
       "roofM": 0.275,
-      "triangles": 5436
+      "triangles": 5460
     },
     "pastFootprintM": 1.2,
     "pastSupportM": 0.304,
