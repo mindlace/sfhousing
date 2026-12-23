@@ -136,7 +136,8 @@ export function createHistoryHost(deps: HistoryHostDeps) {
         feed.looks.floors,
         feed.looks.anchor,
         feed.looks.homes,
-        feed.looks.markOf
+        feed.looks.markOf,
+        ...(feed.looks.groundM ? [feed.looks.groundM] : [])
       ])
         buffers.add(column.buffer as ArrayBuffer);
       deps.post(

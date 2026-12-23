@@ -482,6 +482,107 @@ describe('the feed: stalled sites', () => {
   });
 });
 
+describe("the feed: a copied building's stored ground", () => {
+  const GROUND: [number, number] = [82.4, 79.1];
+  const HIGHER: [number, number] = [85.2, 83];
+  const rounded = (values: number[]) => values.map(Math.fround);
+  /** A made building on A, then one copied on B: a tower on its podium and a house uphill. */
+  const copiedFile = (fields: Parameters<typeof building>[2] = {}): HistoryFile => {
+    const f = historyFile(
+      [
+        building('a', ['A'], { workBegan: '2015-01-01' }),
+        building('b', ['B'], { workBegan: '2015-01-01', ...fields })
+      ],
+      [{ id: 'A' }, { id: 'B' }]
+    );
+    f.shapes.buildings.b = {
+      by: 'survey',
+      typology: 'midrise',
+      stories: 10,
+      parts: [
+        { ring: [0, 0, 90, 0, 0, 90], topM: 7, ground: GROUND },
+        { ring: [30, 30, 60, 30, 30, 60], topM: 33, ground: GROUND },
+        { ring: [91, 0, 90, 0, 0, 90], topM: 7, ground: HIGHER }
+      ]
+    };
+    return f;
+  };
+  const groundsOf = (values: Float32Array, at: number[]) =>
+    at.map((k) => [...values.subarray(2 * k, 2 * k + 2)]);
+
+  it('hands the map the stored ground', () => {
+    const f = copiedFile();
+    // The copied building alone, then beside the made one.
+    delete f.shapes.buildings.a;
+    f.record.projects = f.record.projects.filter((p) => p.id === 'b');
+    const c = historyFeed(f).update.cells[0];
+    expect([...c.partGroundM!.subarray(0, 2)]).toEqual(rounded([82.4, 79.1]));
+    const both = slotsOf(historyFeed(copiedFile()));
+    const { cell, parts } = both.get('b')!;
+    expect(groundsOf(cell.partGroundM!, parts)).toEqual([GROUND, GROUND, HIGHER].map(rounded));
+    expect(groundsOf(cell.partGroundM!, both.get('a')!.parts)).toEqual([[NaN, NaN]]);
+    expect(() => validateTimedCell(cell)).not.toThrow();
+  });
+
+  it('gives every slot of a building that stopped and resumed its ground', () => {
+    const f = copiedFile({
+      documents: [
+        { stated: 'paused', by: { day: '2016-06-01' } },
+        { stated: 'resumed', by: { day: '2018-06-01' } }
+      ],
+      delivered: '2020-01-01'
+    });
+    const slots = slotsOf(historyFeed(f));
+    for (const id of ['b', 'b#2']) {
+      const { cell, parts } = slots.get(id)!;
+      expect(groundsOf(cell.partGroundM!, parts)).toEqual([GROUND, GROUND, HIGHER].map(rounded));
+    }
+  });
+
+  it('gives a stalled look of that building the same ground', () => {
+    const f = copiedFile({
+      stories: 10,
+      documents: [{ stated: 'paused', by: { day: '2016-06-01' } }]
+    });
+    const { looks } = historyFeed(f);
+    // What a record stands for: its kind, a mark's the look it marks.
+    const lookOf = (i: number) =>
+      looks.kind[i] === LOT_LOOK.mark ? looks.markOf[i] : looks.kind[i];
+    const site: number[] = [LOT_LOOK.slab, LOT_LOOK.stalledFloors, LOT_LOOK.unbuilt];
+    const [ofSite, others] = [true, false].map((wanted) =>
+      [...looks.kind.keys()].filter(
+        (i) => (looks.projectId[i] === 'b' && site.includes(lookOf(i))) === wanted
+      )
+    );
+    const on = (...kinds: number[]) => ofSite.filter((i) => kinds.includes(looks.kind[i]));
+    const three = [GROUND, GROUND, HIGHER].map(rounded);
+    expect(groundsOf(looks.groundM!, on(LOT_LOOK.slab, LOT_LOOK.stalledFloors))).toEqual(three);
+    expect(groundsOf(looks.groundM!, on(LOT_LOOK.unbuilt))).toEqual(three);
+    expect(groundsOf(looks.groundM!, on(LOT_LOOK.mark))).toEqual([rounded(GROUND)]);
+    // The lot's own looks (its before outline) are on the ground as it lies.
+    expect(others.length).toBeGreaterThan(0);
+    for (const pair of groundsOf(looks.groundM!, others)) expect(pair).toEqual([NaN, NaN]);
+    expect(() => validateLotLooks(looks)).not.toThrow();
+  });
+
+  it('rounds it to the decimetre the tiles draw', () => {
+    // A float32 of 82.45 is a little under it: left alone it would draw 0.1 m under the tile.
+    const f = copiedFile();
+    f.shapes.buildings.b.parts[0].ground = [82.45, 79.15];
+    const { cell, parts } = slotsOf(historyFeed(f)).get('b')!;
+    expect(groundsOf(cell.partGroundM!, parts)[0]).toEqual(rounded([82.5, 79.2]));
+  });
+
+  it('gives a file without it no ground at all', () => {
+    const f = copiedFile({ documents: [{ stated: 'paused', by: { day: '2016-06-01' } }] });
+    for (const p of f.shapes.buildings.b.parts) delete p.ground;
+    const fed = historyFeed(f);
+    expect(fed.looks.kind.length).toBeGreaterThan(0);
+    for (const cell of fed.update.cells) expect(cell).not.toHaveProperty('partGroundM');
+    expect(fed.looks).not.toHaveProperty('groundM');
+  });
+});
+
 describe('the feed: hides and looks', () => {
   it("turns a lot plan's hide entries and looks into the update and the looks", () => {
     const lots = [...plan.lots.keys()].sort();

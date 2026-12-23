@@ -11,6 +11,9 @@ const MOST = 0xfff;
 const toBits = (m: number) => Math.max(0, Math.min(MOST, Math.round((m - GROUND_BITS_LOW_M) * 10)));
 const toMetres = (bits: number) => (bits + GROUND_BITS_LOW_M * 10) / 10;
 
+/** A level as a tile draws it, to the decimetre. */
+export const drawnLevelM = (m: number): number => toMetres(toBits(m));
+
 /** `at`: the vertex's first byte. */
 export function writeGroundBits(dv: DataView, at: number, standM: number, groundM: number): void {
   const stand = toBits(standM);

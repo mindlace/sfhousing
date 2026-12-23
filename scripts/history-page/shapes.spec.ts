@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
+import { historyFeed } from '../../src/lib/history/feed';
 import {
+  parseHistoryFile,
   ringOf,
   type HistoryRecord,
   type NewBuilding,
@@ -11,6 +13,11 @@ import {
 } from '../../src/lib/history/file';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import { fnv1a32, generateForUnits } from '../../src/lib/generator';
+import { standsOf } from '../../src/lib/map/ground/stand';
+import { meshFeatures } from '../../src/lib/map/mesh/build';
+import { lngLatToTile } from '../../src/lib/map/mesh/test/fixture-tiles';
+import { featureIn, groundVertices } from '../../src/lib/map/mesh/test/ground-vertices';
+import { hillGrid, offset } from '../../src/lib/map/test/hill-grid';
 import { areaD, EndType, FillRule, inflatePathsD, intersectD, JoinType } from 'clipper2-ts';
 import {
   buildShapes,
@@ -23,7 +30,7 @@ import {
 } from './shapes';
 import { CAMPUS_LOTS } from './campus-lots';
 import { OUTLIVES } from './outlives';
-import type { TileParts } from './tiles';
+import { unionByHeight, type TileParts } from './tiles';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0/parcels';
 const lots = new Map<string, ParcelRecord>(
@@ -146,6 +153,83 @@ describe('shapes', () => {
       expect(Math.abs(ring[i][0] - lng) * M_PER_DEG_LNG).toBeLessThan(0.06);
       expect(Math.abs(ring[i][1] - lat) * M_PER_DEG_LAT).toBeLessThan(0.06);
     });
+  });
+
+  it('writes the stored ground for a copied shape and none for a made one', () => {
+    const ground: [number, number] = [82.4, 79.1];
+    const on: TileParts = new Map(
+      [...tiles].map(([lot, parts]) => [lot, parts.map((p) => ({ ...p, ground }))])
+    );
+    const r = recordOf([
+      building('copied', ['3512002'], { delivered: '2015-06-01' }),
+      building('massed', ['3512001'], { delivered: '2025-06-01' }),
+      building('flat', ['3512006'], { delivered: '2025-06-01', homes: null, homesPermitted: null })
+    ]);
+    const groundsOf = (from: TileParts) => {
+      const shapes = buildShapes(r, lots, from, 'v1');
+      expect(['copied', 'massed', 'flat'].map((id) => shapes.buildings[id].by)).toEqual([
+        'survey',
+        'generator',
+        'lot'
+      ]);
+      return Object.fromEntries(
+        Object.entries(shapes.buildings).map(([id, s]) => [
+          id,
+          s.parts.map((p) => ('ground' in p ? p.ground : 'none'))
+        ])
+      );
+    };
+    const { copied, massed, flat } = groundsOf(on);
+    expect(copied).toEqual([ground, ground]);
+    expect(new Set([...massed, ...flat])).toEqual(new Set(['none']));
+    // Tiles with no stored ground, as an older dataset's: the field is left out.
+    expect(groundsOf(tiles).copied).toEqual(['none', 'none']);
+  });
+
+  it('stands a copied building where the tiles stand their own, part by part', () => {
+    // Two buildings wall to wall on one lot, of one height on different ground, and the first
+    // one's tower: two decimals, as the tiles store them, some on the half decimetre.
+    const at = lots.get('3512002')!.labelPoint;
+    const box = (eastM: number, wideM: number, topM: number, ground: [number, number]) => ({
+      lot: '3512002',
+      topM,
+      ground,
+      polygon: [
+        [
+          [0, 0],
+          [wideM, 0],
+          [wideM, 14],
+          [0, 14],
+          [0, 0]
+        ].map(([x, y]) => offset(eastM + x, y - 7, at))
+      ]
+    });
+    const pieces = [
+      box(-8, 8, 15, [82.45, 79.15]),
+      box(0, 8, 15, [85.27, 83.05]),
+      box(-6, 4, 24, [82.45, 79.15])
+    ];
+    const r = recordOf([building('permit:1', ['3512002'], { delivered: '2015-06-01' })]);
+    const shapes = buildShapes(r, lots, unionByHeight(pieces), 'v1');
+    const file = parseHistoryFile(JSON.parse(JSON.stringify({ record: r, shapes })));
+    const grid = hillGrid((e) => 60 + e / 5, { at });
+    const [cell] = historyFeed(file).update.cells;
+    expect(cell.partCount).toBe(3);
+    const copied = standsOf(grid, cell);
+
+    const tile = lngLatToTile(at, 15);
+    const extent = 4096;
+    const drawn = pieces.map(({ topM, ground: [groundM, groundMinM], polygon }) => {
+      const feature = featureIn(tile, extent, 'x', polygon, { heightM: topM, groundM, groundMinM });
+      const vertices = groundVertices(meshFeatures([feature], 100, { grid, tile, extent })[0]);
+      const stands = (foot: boolean) => [
+        ...new Set(vertices.filter((v) => (v.z === 0) === foot).map((v) => v.standM))
+      ];
+      expect([stands(false).length, stands(true).length]).toEqual([1, 1]);
+      return [stands(false)[0], stands(true)[0]];
+    });
+    expect(drawn.map(([baseM]) => baseM)).toEqual([82.5, 85.3, 82.5]);
+    expect([...copied]).toEqual(drawn.flat().map(Math.fround));
   });
 
   it("takes the generator's shape for one delivered after it, with homes and stories", () => {

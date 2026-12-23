@@ -6,6 +6,7 @@
  * clock, no IO.
  */
 import type { GeneratedBuilding } from '$lib/generator';
+import { drawnLevelM } from '$lib/map/mesh/ground-bits';
 import { normaliseRing } from '$lib/map/pack';
 import { FOOTPRINT_M, packTimedCell, type TimedPackInput } from '$lib/map/pack-timed';
 import {
@@ -50,6 +51,15 @@ export interface HistoryFeed {
 
 type Shape = HistoryShapes['buildings'][string];
 type Ring = [number, number][];
+type Ground = [groundM: number, groundMinM: number];
+
+/** A ring a building draws on. */
+interface DrawnPart {
+  ring: Ring;
+  topM: number;
+  /** Its stored ground, where it was copied from a building of the tiles. */
+  ground?: Ground;
+}
 
 /** A slot's id: the thing's id, then `#2`, `#3` for its later slots. */
 const slotId = (id: string, index: number) => (index === 0 ? id : `${id}#${index + 1}`);
@@ -71,19 +81,25 @@ const shapeOf = (f: HistoryFile, id: string): Shape | undefined => f.shapes.buil
 const flatShape = (shape: Shape | undefined) => !shape || shape.by === 'lot';
 
 /**
+ * Two floats an entry, its stored ground to the decimetre the tiles draw it at, NaN for none; null
+ * when none has one (a file without the field gives the map what it always did).
+ */
+function groundsOf(grounds: (Ground | undefined)[]): Float32Array | null {
+  if (!grounds.some(Boolean)) return null;
+  return Float32Array.from(grounds.flatMap((g) => g?.map(drawnLevelM) ?? [NaN, NaN]));
+}
+
+/**
  * The rings a building draws on, around its first lot's anchor, each with its top: its shape's
  * parts; a shape by the lot, or none, the lots' rings with a top of 0 (a footprint).
  */
-function partsOf(
-  f: HistoryFile,
-  shape: Shape | undefined,
-  lots: string[]
-): { ring: Ring; topM: number }[] {
+function partsOf(f: HistoryFile, shape: Shape | undefined, lots: string[]): DrawnPart[] {
   const anchor = f.shapes.lots[lots[0]].anchor;
   if (shape && shape.parts.length > 0)
     return shape.parts.map((p) => ({
       ring: ringOf(p.ring, anchor),
-      topM: shape.by === 'lot' ? 0 : p.topM
+      topM: shape.by === 'lot' ? 0 : p.topM,
+      ground: p.ground
     }));
   return lots
     .filter((lot) => f.shapes.lots[lot])
@@ -138,6 +154,8 @@ interface SlotItem {
   input: TimedPackInput;
   /** [from, to): the days the slot's parts are drawn (`BuildingSlot.window`). */
   window: [Day, Day];
+  /** By the part's place in its slot. */
+  grounds?: (Ground | undefined)[];
 }
 
 function scheduleOf(
@@ -176,6 +194,7 @@ function buildingSlots(f: HistoryFile, b: BuildingPlan, things: Map<string, Thin
     return {
       cell,
       window: s.window,
+      grounds: shape?.parts.map((p) => p.ground),
       input: {
         schedule: scheduleOf(
           id,
@@ -218,7 +237,8 @@ function outlineSlots(f: HistoryFile, o: PlanningOutline, homes: number): SlotIt
  * Packs the slots by cell, each cell's slots in id order and split at SLOTS_PER_CELL, cells in
  * id order. A part's window ends where its slot's does: the slot leaves the map on that day (its
  * building's drawnUntil, a stall, or an outline leaving), with whatever look it had, so a
- * hand-over to the tile building shows no dying ghost.
+ * hand-over to the tile building shows no dying ghost. A copied part takes its stored ground, so
+ * that building stands where it did.
  */
 function packSlots(items: SlotItem[]): TimedPackedCell[] {
   const byCell = new Map<string, SlotItem[]>();
@@ -238,10 +258,16 @@ function packSlots(items: SlotItem[]): TimedPackedCell[] {
         k === 0 ? key : `${key}-${k}`,
         chunk.map((i) => i.input)
       );
-      const until = new Map(chunk.map((i) => [i.input.schedule.projectId, i.window[1]]));
-      for (let p = 0; p < cell.partCount; p++)
-        cell.partWindow[2 * p + 1] = until.get(cell.slotProjectIds[cell.partSlot[p]])!;
-      cells.push(cell);
+      const itemOf = new Map(chunk.map((i) => [i.input.schedule.projectId, i]));
+      const grounds: (Ground | undefined)[] = [];
+      for (let p = 0, first = 0; p < cell.partCount; p++) {
+        if (cell.partSlot[p] !== cell.partSlot[first]) first = p;
+        const item = itemOf.get(cell.slotProjectIds[cell.partSlot[p]])!;
+        cell.partWindow[2 * p + 1] = item.window[1];
+        grounds.push(item.grounds?.[p - first]);
+      }
+      const partGroundM = groundsOf(grounds);
+      cells.push(partGroundM ? { ...cell, partGroundM } : cell);
     }
   }
   return cells;
@@ -260,6 +286,7 @@ interface LookRow {
   markOf: number;
   project: string;
   lot: string;
+  ground?: Ground;
 }
 
 const STALLED_KINDS = new Set<number>([LOT_LOOK.slab, LOT_LOOK.stalledFloors, LOT_LOOK.unbuilt]);
@@ -280,6 +307,7 @@ function floorsUnder(floors: number, topM: number): number {
  * part under one floor, or a stall with none, the slab) and the unbuilt outline from there to the
  * part's top where something is left to build. A building with no known shape (none, or the
  * lot's ring): the slab on its lots' rings, no outline, whatever its floors; the panel gives them.
+ * A copied part's records have its stored ground, the mark the first part's.
  */
 function stalledRows(
   f: HistoryFile,
@@ -291,11 +319,12 @@ function stalledRows(
   const parts = partsOf(f, shape, b.lots);
   const flat = flatShape(shape);
   const floors = Math.min(255, l.floors ?? 0);
-  const row = (kind: number, ring: Ring, baseM: number, topM: number, n = 0): LookRow => ({
+  const row = (kind: number, on: DrawnPart, baseM: number, topM: number, n = 0): LookRow => ({
     kind,
     from: l.from,
     to: l.to,
-    ring: normaliseRing(ring),
+    ring: normaliseRing(on.ring),
+    ground: on.ground,
     anchor,
     baseM,
     topM,
@@ -308,21 +337,21 @@ function stalledRows(
   // The floors each part shows: none where the shape is unknown.
   const shown = parts.map((p) => (flat ? 0 : floorsUnder(floors, p.topM)));
   if (l.kind === LOT_LOOK.mark) {
-    const mark = row(LOT_LOOK.mark, parts[0].ring, 0, 0);
+    const mark = row(LOT_LOOK.mark, parts[0], 0, 0);
     if (shown.every((n) => n === 0)) mark.markOf = LOT_LOOK.slab;
     return [mark];
   }
   if (l.kind === LOT_LOOK.slab || l.kind === LOT_LOOK.stalledFloors)
     return parts.map((p, k) =>
       shown[k] > 0
-        ? row(LOT_LOOK.stalledFloors, p.ring, 0, floorsTopM(shown[k]), shown[k])
-        : row(LOT_LOOK.slab, p.ring, 0, 0)
+        ? row(LOT_LOOK.stalledFloors, p, 0, floorsTopM(shown[k]), shown[k])
+        : row(LOT_LOOK.slab, p, 0, 0)
     );
   // The unbuilt outline: per part, only where something is left above what is drawn.
   if (flat) return [];
   return parts.flatMap((p, k) => {
     const base = floorsTopM(shown[k]);
-    return p.topM > base ? [row(LOT_LOOK.unbuilt, p.ring, base, p.topM, shown[k])] : [];
+    return p.topM > base ? [row(LOT_LOOK.unbuilt, p, base, p.topM, shown[k])] : [];
   });
 }
 
@@ -390,6 +419,7 @@ function lookRows(
 function lotLooksOf(rows: LookRow[]): LotLooks {
   const n = rows.length;
   const vertices = rows.reduce((sum, r) => sum + r.ring.length, 0);
+  const groundM = groundsOf(rows.map((r) => r.ground));
   const l: LotLooks = {
     kind: new Uint8Array(n),
     from: new Float32Array(n),
@@ -403,7 +433,8 @@ function lotLooksOf(rows: LookRow[]): LotLooks {
     homes: new Int16Array(n),
     markOf: new Uint8Array(n),
     projectId: [],
-    parcelId: []
+    parcelId: [],
+    ...(groundM ? { groundM } : {})
   };
   let v = 0;
   rows.forEach((r, i) => {
