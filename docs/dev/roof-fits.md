@@ -1,6 +1,6 @@
 # Roof fits
 
-Stage 2 of the building meshes draws a pitched roof where the LiDAR shows one. `roofs` fits a roof solid to each building it allows with roofer, a separate program, and locks the fits as the `building-roof-fits` artifact. `solids` draws a fitted building's pieces from its fit, cut by lot, and falls back per piece to stage 1's mesh ([lot-solids.md](lot-solids.md), "Fitted pieces"). This page holds what the pipeline knows about running roofer and accepting its fits.
+Stage 2 of the building meshes draws a pitched roof where the LiDAR shows one. `roofs` fits a roof solid to each building it allows with roofer, a separate program, and locks the fits as the `building-roof-fits` artifact. `solids` draws a fitted building's pieces from its fit, cut by lot, and falls back per piece to stage 1's mesh ([lot-solids.md](lot-solids.md), "Fitted pieces"). A building drawn from a hand-made shape ([towers.md](towers.md)) does not use its fit. This page holds what the pipeline knows about running roofer and accepting its fits.
 
 ## What the stage draws
 
