@@ -23,11 +23,11 @@ import {
   solidsInputsOf,
   solidsUpstreamVersion
 } from '../lib/solids/artifact';
+import { fitsOf } from '../lib/solids/read';
 import { runSql } from '../lib/sql';
 import { solidsCodeHash } from '../lib/version';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import {
-  fitsOf,
   holedRepairLines,
   roofFitsProblem,
   solidsCommand,

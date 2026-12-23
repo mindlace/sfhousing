@@ -24,8 +24,10 @@ import {
 import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeFile } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { TOWERS } from '../solids-config';
-import { lotsOf, type SolidsCommandOpts } from '../steps/solids';
-import { gridCorners, openCity, siteOf } from '../steps/towers-building';
+import { lotsOf } from '../lib/solids/read';
+import { siteOf } from '../lib/towers/site';
+import type { SolidsCommandOpts } from '../steps/solids';
+import { gridCorners, openCity } from '../steps/towers-building';
 import { foldedNeedle, roofNormalsZ, slivered } from './fit-rows';
 import { storedNormalsOff, turnedTriangles, volume } from './tower-meshes';
 

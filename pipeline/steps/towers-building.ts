@@ -1,5 +1,5 @@
-// What the towers command reads of a building: its lots, ground, footprint and neighbours, and
-// the shape the map draws of it today, from the same tables and assembly `solids` runs.
+// The city's tables as `towers` keeps them, made by the load `solids` runs, and what it finds in
+// them; a building's site and today's shape are read by lib/towers/site.ts.
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -8,26 +8,13 @@ import type { SolidMesh } from '../../src/lib/solids/piece.js';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { boxesLockProblem } from '../lib/lidar/artifact.js';
 import { canonicalJson, readLock, verifyRaw } from '../lib/lock.js';
-import { roofFitsFileOf } from '../lib/roofs/artifact.js';
-import { assemblePiecesCounting, type ArtifactPiece } from '../lib/solids/assemble.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
-import { createCutter, createFrontsUnion } from '../lib/solids/cut.js';
-import type { FitRow } from '../lib/solids/fitted.js';
 import type { Point2, ShapeFile } from '../lib/towers/shape.js';
 import { treeHash } from '../lib/version.js';
-import {
-  fitsOf,
-  loadSolidsDb,
-  lotsOf,
-  renderRows,
-  roofFitsProblem,
-  type SolidsCommandOpts
-} from './solids.js';
+import { loadSolidsDb, roofFitsProblem, type SolidsCommandOpts } from './solids.js';
 
 /** A building drawn this tall is a tower: the rise the boxes slice into slabs (BOXES). */
 export const TOWER_M = 40;
-/** Buildings this near the footprint are neighbours: as far out as the points are read. */
-const NEIGHBOUR_M = 12;
 /** Half the width of the EPSG:3857 square, in its metres. */
 const HALF_WORLD_M = 20037508.342789244;
 
@@ -185,112 +172,6 @@ export async function buildingsAt(db: Duck, lotOrBid: string): Promise<CityBuild
     FROM render_pieces WHERE bid IN (SELECT bid FROM named)
     GROUP BY bid ORDER BY top_m DESC, bid`);
   return rows.map((r) => ({ bid: r.bid, lots: r.lots ?? [], topM: r.top_m }));
-}
-
-export type Ring = Point2[];
-
-export interface TowerSite {
-  bid: string;
-  groundM: number;
-  /** The survey's points less this stand on the footprint as it is drawn. */
-  shift: Point2;
-  /** Whether the boxes doubt the shift. */
-  shiftDoubted: boolean;
-  /** The footprint's middle, to 1 mm: where a new file's frame starts. */
-  origin: Point2;
-  /** Every ring of the footprint, replaced buildings' too, in EPSG:7131, read even-odd. */
-  footprint: Ring[];
-  neighbours: { bid: string; rings: Ring[]; topM: number }[];
-}
-
-/** The rings of a GeoJSON polygon or multipolygon, each without its closing repeat. */
-function ringsOf(geojson: string): Ring[] {
-  const { type, coordinates } = JSON.parse(geojson) as { type: string; coordinates: unknown };
-  const polygons =
-    type === 'Polygon' ? [coordinates as Ring[]] : (coordinates as Ring[][] | undefined);
-  if (!polygons || (type !== 'Polygon' && type !== 'MultiPolygon'))
-    throw new Error(`a footprint is a ${type}`);
-  return polygons.flat().map((ring) => ring.slice(0, -1).map(([x, y]): Point2 => [x, y]));
-}
-
-const toMillimetre = (m: number): number => Math.round(m * 1000) / 1000;
-
-/**
- * The building's ground, footprint and neighbours; throws when the boxes gave it no ground. The
- * ground of the buildings in `replaced`, which the model stands in for, is part of the footprint,
- * and none of them is a neighbour.
- */
-export async function siteOf(
-  db: Duck,
-  bid: string,
-  replaced: readonly string[] = []
-): Promise<TowerSite> {
-  const own = `bid IN (${[bid, ...replaced].map(q).join()})`;
-  const known = new Set(
-    (await db.all<{ bid: string }>(`SELECT bid FROM buildings WHERE ${own}`)).map((r) => r.bid)
-  );
-  const missing = replaced.filter((r) => !known.has(r));
-  if (missing.length)
-    throw new Error(
-      `${bid} replaces ${missing.join(', ')}, and the data has no building of that id`
-    );
-  const ground = replaced.length
-    ? `(SELECT ST_Union_Agg(geom ORDER BY bid) FROM buildings WHERE ${own})`
-    : `(SELECT geom FROM buildings WHERE ${own})`;
-  const [building] = await db.all<{
-    g: string;
-    x: number;
-    y: number;
-    ground_m: number | null;
-    shift_dx: number | null;
-    shift_dy: number | null;
-    reg_flagged: boolean | null;
-  }>(`
-    SELECT ST_AsGeoJSON(${ground}) AS g,
-           ST_X(ST_Centroid(geom)) AS x, ST_Y(ST_Centroid(geom)) AS y,
-           ground_m, shift_dx, shift_dy, reg_flagged
-    FROM buildings LEFT JOIN bx_roofs USING (bid) WHERE bid = ${q(bid)}`);
-  if (building.ground_m === null || building.shift_dx === null || building.shift_dy === null)
-    throw new Error(`${bid}: the building boxes have no ground height or LiDAR shift for it`);
-  const near = await db.all<{ bid: string; g: string; top_m: number }>(`
-    SELECT b.bid, ST_AsGeoJSON(b.geom) AS g, t.top_m
-    FROM buildings b
-    JOIN (SELECT bid, max(height_m)::DOUBLE AS top_m FROM render_pieces GROUP BY bid) t USING (bid)
-    WHERE NOT b.${own} AND ST_DWithin(b.geom, ${ground}, ${NEIGHBOUR_M})
-    ORDER BY b.bid`);
-  return {
-    bid,
-    groundM: building.ground_m,
-    shift: [building.shift_dx, building.shift_dy],
-    shiftDoubted: building.reg_flagged === true,
-    origin: [toMillimetre(building.x), toMillimetre(building.y)],
-    footprint: ringsOf(building.g),
-    neighbours: near.map((n) => ({ bid: n.bid, rings: ringsOf(n.g), topM: n.top_m }))
-  };
-}
-
-/** The pieces `solids` makes of the buildings today, no shape file read, in the order given. */
-export async function todayPieces(
-  db: Duck,
-  o: SolidsCommandOpts,
-  bids: readonly string[]
-): Promise<ArtifactPiece[]> {
-  const pieces: ArtifactPiece[] = [];
-  for (const bid of bids) pieces.push(...(await piecesOfOne(db, o, bid)));
-  return pieces;
-}
-
-async function piecesOfOne(db: Duck, o: SolidsCommandOpts, bid: string): Promise<ArtifactPiece[]> {
-  const rows = await renderRows(db, bid, bid);
-  const lots = await lotsOf(db, bid, bid);
-  const fitsParquet = roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);
-  const fits = fitsParquet
-    ? (await fitsOf(db, fitsParquet, bid, bid)).fits
-    : new Map<string, FitRow>();
-  const [cutter, unionFronts] = fits.size
-    ? [await createCutter(), await createFrontsUnion()]
-    : [undefined, undefined];
-  return assemblePiecesCounting(rows, lots, undefined, undefined, fits, cutter, unionFronts).pieces;
 }
 
 /** A point of EPSG:7131 in the file's frame. */

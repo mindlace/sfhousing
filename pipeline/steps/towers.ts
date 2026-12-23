@@ -7,13 +7,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join, resolve } from 'node:path';
 import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
-import { entryHash } from '../lib/lidar/artifact.js';
 import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
 import { pastFootprint, solidFindings, triangleLimit } from '../lib/towers/check.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { towersRun } from '../lib/towers/python.js';
-import { drawnVersions, pointsHash, staleScores, todayHash } from '../lib/towers/scores.js';
+import { drawnVersions, staleScores } from '../lib/towers/scores.js';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -24,21 +23,24 @@ import {
   type ShapeFile,
   type VersionScore
 } from '../lib/towers/shape.js';
+import {
+  replacedBy,
+  scoreHashes,
+  siteOf,
+  todayPieces,
+  type TowerSite
+} from '../lib/towers/site.js';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids.js';
 import { treeHash } from '../lib/version.js';
-import { LIDAR_ID, LIDAR_LOCK, readRasterLock } from '../sources/lidar.js';
 import { TOWERS } from '../solids-config.js';
 import type { SolidsCommandOpts } from './solids.js';
 import {
   buildingsAt,
   gridCorners,
   openCity,
-  siteOf,
-  todayPieces,
   toFrame,
   TOWER_M,
-  type CityBuilding,
-  type TowerSite
+  type CityBuilding
 } from './towers-building.js';
 
 export interface TowersCommandOpts extends Omit<SolidsCommandOpts, 'assemble' | 'now'> {
@@ -50,8 +52,6 @@ export interface TowersCommandOpts extends Omit<SolidsCommandOpts, 'assemble' | 
   towersDir?: string;
   /** The shared cache's LiDAR nodes; missing ones are downloaded into it. */
   eptDir: string;
-  /** The lock that names the survey (default the live one; the mini's with `byName`). */
-  lidarLockPath?: string;
   python?: typeof towersRun;
 }
 
@@ -168,8 +168,7 @@ class Tower {
   ) {}
 
   async readSite(): Promise<TowerSite> {
-    const replaced = (this.file?.replaces ?? []).map((r) => r.bid);
-    this.site ??= await siteOf(this.db, this.building.bid, replaced);
+    this.site ??= await siteOf(this.db, this.building.bid, replacedBy(this.file));
     return this.site;
   }
 
@@ -177,8 +176,8 @@ class Tower {
   async readToday(): Promise<ArtifactPiece[]> {
     if (!this.today) {
       await this.readSite(); // names a replaced building the data does not have
-      const replaced = (this.file?.replaces ?? []).map((r) => r.bid);
-      this.today = await todayPieces(this.db, this.o, [this.building.bid, ...replaced]);
+      const drawnThere = [this.building.bid, ...replacedBy(this.file)];
+      this.today = await todayPieces(this.db, this.o, drawnThere);
     }
     return this.today;
   }
@@ -193,13 +192,7 @@ class Tower {
 
   /** The hashes a score is held to, from today's data; the LiDAR's points are not read. */
   async hashes(): Promise<{ today: string; points: string }> {
-    const lock = this.o.lidarLockPath ?? LIDAR_LOCK[this.o.byName ? 'fixture' : 'live'];
-    const survey = readRasterLock(lock)?.sources.find((s) => s.id === LIDAR_ID);
-    if (!survey) throw new Error(`${lock} has no ${LIDAR_ID}`);
-    return {
-      today: todayHash(await this.readToday()),
-      points: pointsHash({ lidar: entryHash(survey), ...(await this.readSite()) })
-    };
+    return scoreHashes(this.o, await this.readSite(), await this.readToday());
   }
 
   /** The request in that frame, naming today's mesh alone; no mesh is written yet. */

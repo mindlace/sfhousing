@@ -24,7 +24,8 @@ import {
   solidStructure,
   type StructuralMesh
 } from '../pipeline/lib/solids/repair';
-import { loadSolidsDb, lotsOf, renderRows } from '../pipeline/steps/solids';
+import { lotsOf, renderRows } from '../pipeline/lib/solids/read';
+import { loadSolidsDb } from '../pipeline/steps/solids';
 
 /** A loop's shape, read from its corners: what the cause labels are made of. */
 export interface LoopShape {
