@@ -100,11 +100,13 @@ class Ground implements MapGroundOwner {
   fail(message: string): void {
     if (this.state === 'flat' || this.#closed) return;
     console.warn(`map ground: ${message}; the map is flat`);
+    this.#kept = null;
     this.#become('flat', null);
   }
 
   close(): void {
     this.#closed = true;
+    this.#kept = null;
     this.#listeners.clear();
   }
 

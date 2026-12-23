@@ -805,6 +805,7 @@
       // The ground rose or fell under a resting mouse: pick again, as after a camera move.
       if (l.groundChanged && l.pointer) hoverSoon(l);
       l.groundChanged = false;
+      letGroundGo(l);
     });
     map.on('sourcedata', (e) => {
       if (e.tile?.dem) l.groundChanged = true;
@@ -847,8 +848,7 @@
       restoreMesh(l, map);
     });
     map.once('load', () => {
-      // No terrain tile in view, and none still to come.
-      if (l.terrainTimer === null) l.ground.release();
+      letGroundGo(l);
       void onLoad(l, map);
     });
 
@@ -862,6 +862,15 @@
   }
 
   // ---- the ground (docs/dev/ground.md) -----------------------------------------------------------
+
+  /**
+   * Lets go of a grid that no terrain tile let go: none in view, and none still to come. Called as
+   * the map loads and at each idle: neither comes while a source is being asked for, and a retry
+   * not yet made holds it here.
+   */
+  function letGroundGo(l: Live): void {
+    if (l.terrainTimer === null) l.ground.release();
+  }
 
   /** The one path to flat, on the ground's failure and again as each later style loads. */
   function flatten(l: Live): void {

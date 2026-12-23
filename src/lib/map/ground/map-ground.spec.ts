@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { parseManifest } from '$lib/data/manifest';
 import { hillGrid } from '../test/hill-grid';
-import { createMapGround, groundFiles } from './map-ground';
+import { createMapGround, groundFiles, type MapGroundOwner } from './map-ground';
 
 const manifest = parseManifest(
   JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/manifest.json', 'utf8'))
@@ -74,6 +76,29 @@ describe('createMapGround', () => {
     failed.fail('terrain failed');
     failed.release();
     expect([failed.state, failed.grid]).toEqual(['flat', null]);
+  });
+
+  it.each([
+    ['fails', (g: MapGroundOwner) => g.fail('terrain failed')],
+    ['is closed', (g: MapGroundOwner) => g.close()]
+  ])('lets a grid it keeps back be freed when it %s', async (_, end) => {
+    setFlagsFromString('--expose-gc');
+    const collect = runInNewContext('gc') as () => void;
+    const g = createMapGround(files);
+    g.hold();
+    const kept = (() => {
+      const own = hillGrid(() => 78, { spanM: 40 });
+      g.arrive(own);
+      return new WeakRef(own);
+    })();
+    const freed = async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      collect();
+      return kept.deref() === undefined;
+    };
+    expect(await freed()).toBe(false);
+    end(g);
+    expect(await freed()).toBe(true);
   });
 
   it('goes flat for good on a failure, warning once', () => {

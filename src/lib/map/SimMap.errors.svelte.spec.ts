@@ -14,6 +14,7 @@ import type { LotRuntime, ModelId } from './mesh/lot-control';
 import { syntheticModel } from './mesh/test/synthetic-model';
 import type { ToWorker } from './mesh/types';
 import type { MapGroundOwner } from './ground/map-ground';
+import { hillGrid } from './test/hill-grid';
 import type { SimMapHandle, SimMapProps } from './types';
 
 const FIXTURE = '/e2e/fixtures/data/fixture-0/';
@@ -289,18 +290,18 @@ describe('SimMap goes flat when the ground fails', () => {
     map.fire('error', { error: new Error(message), sourceId });
   /**
    * A dataset whose terrain archive's first `failures` requests answer `status`, and the requests'
-   * count. Its own address: the page keeps what it has read of an archive.
+   * count; the others are answered once `answered` settles. Its own address: the page keeps what it
+   * has read of an archive.
    */
-  function failing(status: number, failures: number) {
+  function failing(status: number, failures: number, answered?: Promise<void>) {
     const terrain = `${manifest.terrain}?${status}-${failures}-${Math.random()}`;
     const real = window.fetch;
     let asked = 0;
     vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       if (!url.endsWith(terrain)) return real(input, init);
-      return ++asked <= failures
-        ? Promise.resolve(new Response('', { status }))
-        : real(input, init);
+      if (++asked <= failures) return Promise.resolve(new Response('', { status }));
+      return answered ? answered.then(() => real(input, init)) : real(input, init);
     });
     const frame = { ...ON, center: [...ON.center] as [number, number] };
     return {
@@ -365,6 +366,34 @@ describe('SimMap goes flat when the ground fails', () => {
       expect.closeTo(groundAt(handle.ground.grid!, ...ON.center), 0)
     ]);
     expect(shading(map)).not.toBe('none');
+    expect(groundWarnings(warn)).toEqual([]);
+  });
+
+  it('one failed request with no terrain in view: lets the grid go once the archive answers', async () => {
+    const warn = warnings();
+    flags.retryMs = [600, 600, 600];
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const { props, asked } = failing(503, 1, answered);
+    const { handle, map } = await ready({
+      ...props,
+      initialFrame: { ...OFF, center: [...OFF.center] }
+    });
+    const ground = handle.ground as MapGroundOwner;
+    ground.arrive(hillGrid(() => 78, { spanM: 40 }));
+    expect([ground.state, asked()]).toEqual(['loading', 1]);
+    await expect.poll(asked).toBe(2);
+    // still being asked for: no frame lets the grid go
+    for (let i = 0; i < 5; i++)
+      await new Promise<void>((r) => {
+        map.once('render', () => r());
+        map.triggerRepaint();
+      });
+    expect(ground.state).toBe('loading');
+    answer();
+    await expect.poll(() => ground.state).toBe('ready');
+    expect(loadedTerrain(map)).toBe(0);
+    expect(map.getTerrain()).not.toBeNull();
     expect(groundWarnings(warn)).toEqual([]);
   });
 
