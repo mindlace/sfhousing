@@ -36,6 +36,11 @@ export interface LocalFit {
   zDm: Float64Array;
   indices: Uint32Array;
   surfaces: Uint8Array;
+  /**
+   * Of a mesh the cutter made: a triangle of the fit it was cut from that is on the same face, for
+   * each triangle; -1 for the cut's own.
+   */
+  cutFrom?: Int32Array;
 }
 
 const WALL = 0;
@@ -170,16 +175,17 @@ export interface DrawnTriangle {
   isWall: boolean;
 }
 
-/**
- * The triangles as a mesh, a vertex per triangle corner. A wall is graded by `gradientAt` over its
- * face, the walls it meets edge to edge, from its lowest corner to its highest; the rest is 255.
- */
-export function drawnMesh(
+/** A wall's face: the walls it meets edge to edge, from the lowest corner to the highest. */
+export interface WallFace {
+  bottomM: number;
+  topM: number;
+}
+
+/** Each triangle's face, one object a face; null for a triangle that is no wall. */
+export function wallFaces(
   { x, y, zDm }: RoundedCorners,
-  triangles: readonly DrawnTriangle[],
-  gradientAt: (zM: number, bottomM: number, topM: number) => number = wallGradient
-): SolidMesh {
-  // walls joined edge to edge into faces, each graded over its own lowest and highest corner
+  triangles: readonly Pick<DrawnTriangle, 'corners' | 'isWall'>[]
+): (WallFace | null)[] {
   const keyOf = (v: number): string => `${x[v]},${y[v]},${zDm[v]}`;
   const edgeOwner = new Map<string, number>();
   const joins: [number, number][] = [];
@@ -187,6 +193,7 @@ export function drawnMesh(
     if (!isWall) return;
     for (let c = 0; c < 3; c++) {
       const [p, q] = [keyOf(corners[c]), keyOf(corners[(c + 1) % 3])];
+      if (p === q) continue; // rounded to a point
       const edge = p < q ? `${p}|${q}` : `${q}|${p}`;
       const other = edgeOwner.get(edge);
       if (other === undefined) edgeOwner.set(edge, t);
@@ -194,16 +201,38 @@ export function drawnMesh(
     }
   });
   const face = groupsOf(triangles.length, joins);
-  const bottom = new Map<number, number>();
-  const top = new Map<number, number>();
-  triangles.forEach(({ corners, isWall }, t) => {
-    if (!isWall) return;
+  const faces = new Map<number, WallFace>();
+  return triangles.map(({ corners, isWall }, t) => {
+    if (!isWall) return null;
+    const own = faces.get(face[t]) ?? { bottomM: Infinity, topM: -Infinity };
+    faces.set(face[t], own);
     for (const v of corners) {
-      bottom.set(face[t], Math.min(bottom.get(face[t]) ?? Infinity, zDm[v]));
-      top.set(face[t], Math.max(top.get(face[t]) ?? -Infinity, zDm[v]));
+      own.bottomM = Math.min(own.bottomM, zDm[v] / 10);
+      own.topM = Math.max(own.topM, zDm[v] / 10);
     }
+    return own;
   });
+}
 
+/** `wallGradient` of a wall triangle over its own face in these triangles. */
+function gradedByFace(
+  at: RoundedCorners,
+  triangles: readonly DrawnTriangle[]
+): (t: number, zM: number) => number {
+  const faces = wallFaces(at, triangles);
+  return (t, zM) => wallGradient(zM, faces[t]!.bottomM, faces[t]!.topM);
+}
+
+/**
+ * The triangles as a mesh, a vertex per triangle corner. `gradientOf` grades a wall triangle at a
+ * height, by default over its face (`wallFaces`); the rest is 255.
+ */
+export function drawnMesh(
+  at: RoundedCorners,
+  triangles: readonly DrawnTriangle[],
+  gradientOf: (t: number, zM: number) => number = gradedByFace(at, triangles)
+): SolidMesh {
+  const { x, y, zDm } = at;
   const count = triangles.length * 3;
   const out: SolidMesh = {
     x: new Int32Array(count),
@@ -215,15 +244,13 @@ export function drawnMesh(
   };
   triangles.forEach(({ corners, normals, isWall }, t) => {
     corners.forEach((v, c) => {
-      const at = 3 * t + c;
-      out.x[at] = x[v];
-      out.y[at] = y[v];
-      out.zDm[at] = zDm[v];
-      out.normals.set(normals[c], 3 * at);
-      out.gradient[at] = isWall
-        ? gradientAt(zDm[v] / 10, bottom.get(face[t])! / 10, top.get(face[t])! / 10)
-        : FULL_GRADIENT;
-      out.indices[at] = at;
+      const to = 3 * t + c;
+      out.x[to] = x[v];
+      out.y[to] = y[v];
+      out.zDm[to] = zDm[v];
+      out.normals.set(normals[c], 3 * to);
+      out.gradient[to] = isWall ? gradientOf(t, zDm[v] / 10) : FULL_GRADIENT;
+      out.indices[to] = to;
     });
   });
   return out;

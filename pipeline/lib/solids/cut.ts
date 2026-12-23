@@ -156,8 +156,8 @@ function withLibrary<T>(
 /**
  * Loads the library and gives the cutter. The cutter is the region's cross-section extruded from
  * below the fit's lowest z to above its highest. A triangle of the result keeps its fit triangle's
- * surface; the cut's new faces are walls. The result's corners are not rounded: `snapFit` puts
- * them on the grid. The library's own error gives null.
+ * surface and names one of its face (`cutFrom`); the cut's new faces are walls. The result's corners
+ * are not rounded: `snapFit` puts them on the grid. The library's own error gives null.
  */
 export async function createCutter(): Promise<Cutter> {
   const wasm = await loadLibrary();
@@ -277,10 +277,13 @@ function localOf(
   if (byNormal)
     for (let t = 0; t < surfaces.length; t++)
       surfaces[t] = surfaceByNormal(x, y, zDm, out.triVerts, t);
+  const cutFrom = new Int32Array(surfaces.length).fill(-1);
   for (let run = 0; run < out.runOriginalID.length; run++) {
     if (out.runOriginalID[run] !== fitId) continue;
-    for (let t = out.runIndex[run] / 3; t < out.runIndex[run + 1] / 3; t++)
-      surfaces[t] = fit.surfaces[out.faceID[t]];
+    for (let t = out.runIndex[run] / 3; t < out.runIndex[run + 1] / 3; t++) {
+      cutFrom[t] = out.faceID[t];
+      surfaces[t] = fit.surfaces[cutFrom[t]];
+    }
   }
   return {
     x0: fit.x0,
@@ -289,6 +292,7 @@ function localOf(
     y,
     zDm,
     indices: Uint32Array.from(out.triVerts),
-    surfaces
+    surfaces,
+    cutFrom
   };
 }

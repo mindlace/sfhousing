@@ -19,10 +19,13 @@ import {
   metresCross,
   roundCorners,
   storedNormal,
+  wallFaces,
   type DrawnTriangle,
   type LocalFit,
-  type RoundedCorners
+  type RoundedCorners,
+  type WallFace
 } from '../solids/fitted.js';
+import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
 import { pastFootprint, triangleLimit } from './check.js';
 import { openEdgeCount } from './join.js';
 import { drawnVersions } from './scores.js';
@@ -215,9 +218,14 @@ export function lotRegions(
 interface RoundedTriangle {
   corners: [number, number, number];
   surface: number;
+  /** The triangle of the model it stands for, or the one beside that it was swapped into. */
+  of: number;
   /** The way the unrounded triangle it stands for faces, not of unit length. */
   facing: number[];
 }
+
+/** A triangle to draw, and the triangle of the model it stands for. */
+type ModelTriangle = DrawnTriangle & { of: number };
 
 /**
  * Metres a swap may move the surface: how far rounding can carry a corner across an edge, both
@@ -303,13 +311,13 @@ class RoundedSurface {
     const [from, to, own] = [corners[k], corners[(k + 1) % 3], corners[(k + 2) % 3]];
     const beside = [...(this.byEdge.get(`${to},${from}`) ?? [])].find((other) => other !== t);
     if (beside === undefined) return null;
-    const { corners: theirs, surface, facing } = this.triangles[beside]!;
+    const { corners: theirs, ...face } = this.triangles[beside]!;
     const off = theirs[(theirs.indexOf(from) + 1) % 3];
     return {
       beside,
       now: [
-        { corners: [from, off, own], surface, facing },
-        { corners: [off, to, own], surface, facing }
+        { corners: [from, off, own], ...face },
+        { corners: [off, to, own], ...face }
       ]
     };
   }
@@ -319,6 +327,8 @@ class RoundedSurface {
     this.put(beside, now[1]);
   }
 }
+
+const isWall = (surface: number): boolean => surface === WALL || surface >= CURVED;
 
 /**
  * snapFit's rounding, with blended normals on curved walls and one normal a face elsewhere.
@@ -331,10 +341,8 @@ class RoundedSurface {
  * swapped with the triangle beside it, which takes in its corner. That moves no corner and leaves
  * every edge paired. A flat triangle always goes so. A turned one goes where the swap leaves less
  * area turned; the rest keep their place, lit as the face they belong to.
- *
- * A tower's wall is cut into many rows, so its gradient is `uncutWallGradient`.
  */
-export function snapModel(f: LocalFit): SolidMesh {
+function roundModel(f: LocalFit): { at: RoundedCorners; triangles: ModelTriangle[] } {
   const at = roundCorners(f);
   // corners in one place are one corner
   const places = new Map<string, number>();
@@ -350,7 +358,8 @@ export function snapModel(f: LocalFit): SolidMesh {
     const own = [f.indices[t], f.indices[t + 2], f.indices[t + 1]] as const;
     const corners = own.map((v) => placeOf[v]) as [number, number, number];
     if (new Set(corners).size < 3) continue;
-    triangles.push({ corners, surface: f.surfaces[t / 3], facing: unroundedCross(...own) });
+    const [of, facing] = [t / 3, unroundedCross(...own)];
+    triangles.push({ corners, surface: f.surfaces[of], of, facing });
   }
   const surface = new RoundedSurface(triangles, at);
   dropFlat(surface);
@@ -371,20 +380,76 @@ export function snapModel(f: LocalFit): SolidMesh {
       );
     }
   });
-  return drawnMesh(
+  return {
     at,
-    kept.map((t): DrawnTriangle => {
+    triangles: kept.map((t) => {
       const isCurved = t.surface >= CURVED;
       const normalAt = (k: number) =>
         storedNormal(isCurved ? blended.get(cornerOf(t, k))! : t.facing);
       return {
         corners: t.corners,
         normals: [normalAt(0), normalAt(1), normalAt(2)],
-        isWall: isCurved || t.surface === WALL
+        isWall: isWall(t.surface),
+        of: t.of
       };
-    }),
-    uncutWallGradient
-  );
+    })
+  };
+}
+
+/** A face of a whole model's walls, as the light runs up it. */
+interface LitFace extends WallFace {
+  /** It curves over into a roof: `topM` is where the shader first lets its gradient go. */
+  curvesOver?: boolean;
+}
+
+/**
+ * Each triangle's face on the whole model, null where it is no wall. Every lot's piece is lit by
+ * these, so that a wall keeps its light across a lot line.
+ *
+ * On a curved wall's top the blended normals pass WALL_NORMAL_Z inside a triangle, and the shader
+ * drops the gradient there, in the middle of a smooth surface. Such a face ends at the lowest corner
+ * of any such triangle. A flat face that leans past the line has one normal, and ends at an edge:
+ * it does not count, or a face that leans from the ground up would leave its neighbours no fade.
+ */
+export function modelFaces(f: LocalFit): (LitFace | null)[] {
+  const { at, triangles } = roundModel(f);
+  // the model's own triangles, for a cut can keep one that rounding drops here, and those drawn,
+  // for a swap can bring two walls edge to edge
+  const faces: (LitFace | null)[] = wallFaces(at, [
+    ...Array.from(f.surfaces, (surface, t) => ({
+      corners: [f.indices[3 * t], f.indices[3 * t + 1], f.indices[3 * t + 2]] as const,
+      isWall: isWall(surface)
+    })),
+    ...triangles
+  ]);
+  for (const { corners, normals, of } of triangles) {
+    const face = faces[of];
+    const isLevel = normals.map((n) => Math.abs(n[2]) < WALL_NORMAL_Z * Math.hypot(...n));
+    if (!face || isLevel.every((level) => level === isLevel[0])) continue;
+    face.topM = Math.min(face.topM, ...corners.map((v) => at.zDm[v] / 10));
+    face.curvesOver = true;
+  }
+  return faces;
+}
+
+/**
+ * The model as the map draws it (`roundModel`), or its piece on a lot, with `whole` the faces of
+ * the model it was cut from (`modelFaces`). A wall the cut itself made is on none of them, and is
+ * lit as the tallest. A tower's wall is cut into many rows, so its gradient is `uncutWallGradient`.
+ */
+export function snapModel(f: LocalFit, whole?: readonly (LitFace | null)[]): SolidMesh {
+  const { at, triangles } = roundModel(f);
+  const faces = whole ?? modelFaces(f);
+  const tallest = faces.reduce((most, face) => {
+    const isTaller = face && (!most || face.topM - face.bottomM > most.topM - most.bottomM);
+    return isTaller ? face : most;
+  }, null);
+  return drawnMesh(at, triangles, (t, zM) => {
+    const { of } = triangles[t];
+    const { bottomM, topM, curvesOver } =
+      faces[f.cutFrom && whole ? f.cutFrom[of] : of] ?? tallest!;
+    return uncutWallGradient(zM, bottomM, topM, curvesOver);
+  });
 }
 
 /**
@@ -617,6 +682,7 @@ export function modelBuilding(i: {
     const plan = plans[version];
     const pieces = new Map<string, SolidMesh>();
     const leftOut: ModelledBuilding['leftOut'] = [];
+    const faces = modelFaces(fit);
     let sum = 0;
     for (const lot of lots.keys()) {
       let piece: LocalFit | null = fit;
@@ -627,7 +693,7 @@ export function modelBuilding(i: {
         if (!piece && reached * unit ** 2 > LEAST_PIECE_M2)
           return fallbackOf('cut', `the part on lot ${lot} cannot be cut out`);
       }
-      const mesh = piece ? snapModel(piece) : EMPTY_MESH;
+      const mesh = piece ? snapModel(piece, faces) : EMPTY_MESH;
       const { open } = solidEdgeUse(mesh);
       if (open) return fallbackOf('open', `the piece on lot ${lot} has ${open} open edges`);
       // a part thinner than the grid can round to nothing: it is left out, and the sum misses it

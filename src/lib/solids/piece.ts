@@ -54,11 +54,22 @@ export function wallGradient(zM: number, bottomM: number, topM: number): number 
  * holds `wallGradient` to WALL_LIGHT_FLOOR at each corner and the graphics card draws a straight
  * line between them. An uncut wall has corners at its two ends only; rows between would each take
  * the held value, a flat dark foot with the whole fade in a band above it. This is the line.
+ *
+ * `curvesOver` is for a wall that curves over into a roof, where the shader lets its gradient go
+ * partway up with no edge to hide the step: the line then ends in full light at `topM`, however
+ * low that is, and stays there above it.
  */
-export function uncutWallGradient(zM: number, bottomM: number, topM: number): number {
-  const [low, high] = [bottomM, topM].map((end) =>
-    Math.max(WALL_LIGHT_FLOOR * FULL_GRADIENT, wallGradient(end, bottomM, topM))
+export function uncutWallGradient(
+  zM: number,
+  bottomM: number,
+  topM: number,
+  curvesOver = false
+): number {
+  if (curvesOver && zM >= topM) return FULL_GRADIENT;
+  const [low, end] = [bottomM, topM].map((z) =>
+    Math.max(WALL_LIGHT_FLOOR * FULL_GRADIENT, wallGradient(z, bottomM, topM))
   );
+  const high = curvesOver ? FULL_GRADIENT : end;
   const share = topM > bottomM ? (zM - bottomM) / (topM - bottomM) : 0;
   return Math.round(low + (high - low) * share);
 }

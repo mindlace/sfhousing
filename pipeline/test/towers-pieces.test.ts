@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
-import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
+import { solidEdgeUse, uncutWallGradient, type SolidMesh } from '../../src/lib/solids/piece';
 import { WALL_LIGHT_FLOOR } from '../../src/lib/solids/wall-light';
 import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
 import { cacheRoot, sharedCache } from '../lib/cache-root';
@@ -99,6 +99,9 @@ const padded = (m: LocalFit, count: number): LocalFit => {
 };
 
 interface Change {
+  /** In place of the box, in both versions. */
+  plain?: LocalFit;
+  footprint?: Ring[];
   plainWallM?: number;
   detailedWallM?: number;
   pastFootprintM?: number;
@@ -131,8 +134,8 @@ beforeAll(async () => {
 /** A box 24 by 10 m over the line between two lots of 20 m, run through `modelBuilding`. */
 function model(change: Change = {}): ReturnType<typeof modelBuilding> {
   const box = (past = 0): LocalFit => placed(boxMesh(-12.3, 4.2 - past, 11.7, 14.2));
-  let plain = box(change.pastFootprintM);
-  let detailed = box(change.detailedPastM ?? change.pastFootprintM);
+  let plain = change.plain ?? box(change.pastFootprintM);
+  let detailed = change.plain ?? box(change.detailedPastM ?? change.pastFootprintM);
   if (change.plainTriangles) plain = padded(plain, change.plainTriangles);
   if (change.detailedTriangles) detailed = padded(detailed, change.detailedTriangles);
   if (change.hole) plain = less(plain, 1);
@@ -167,7 +170,7 @@ function model(change: Change = {}): ReturnType<typeof modelBuilding> {
     plain,
     detailed,
     lots: change.lots ?? TWO_LOTS,
-    footprint: rect(-12.3, 4.2, 11.7, 14.2),
+    footprint: change.footprint ?? rect(-12.3, 4.2, 11.7, 14.2),
     neighbours: change.neighbours ?? [],
     cutter: change.cutter ?? cutter
   });
@@ -316,6 +319,34 @@ describe('the cut', () => {
       { lot: 'east', version: 'plain', volumeM3: expect.closeTo(3, 1) },
       { lot: 'east', version: 'detailed', volumeM3: expect.closeTo(3, 1) }
     ]);
+  });
+
+  it('lights a wall the same on both sides of the line between two lots', () => {
+    // a front 60 m high over the line, and on the lot to the east a tower over it
+    const low = [[-12, 5], [12, 5], [12, 15], [-12, 15]] as Point2[]; // prettier-ignore
+    const high = [[4, 5], [12, 5], [12, 15], [4, 15]] as Point2[]; // prettier-ignore
+    const levels = [{ z: 0, outline: low }, { z: 30 }, { z: 60 }, { z: 60, outline: high }];
+    const rows = [80, 110, 140, 170, 200].map((z) => ({ z }));
+    const [{ mesh }] = solidMeshes({ solids: [{ name: 'made', levels: [...levels, ...rows] }] });
+    const whole = placed(mesh);
+    const b = drawn({ plain: whole, footprint: rect(-12, 5, 12, 15) });
+    const [west, east] = ['west', 'east'].map((lot) => b.pieces.get(lot)!.plain);
+    expect([west, east].map((m) => Math.max(...m.zDm))).toEqual([600, 2000]);
+    /** The gradients of a piece's front at each height, on the line between the lots only or all. */
+    const front = (m: SolidMesh, onLine: boolean) => {
+      const at = new Map<number, Set<number>>();
+      for (let v = 0; v < m.x.length; v++) {
+        if (m.normals[3 * v + 1] !== 127 || (onLine && m.x[v] !== X0)) continue;
+        at.set(m.zDm[v] / 10, (at.get(m.zDm[v] / 10) ?? new Set()).add(m.gradient[v]));
+      }
+      return [...at].sort(([p], [q]) => p - q).map(([z, of]) => [z, ...of]);
+    };
+    const uncut = (z: number) => [z, uncutWallGradient(z, 0, 200)];
+    expect(front(west, true).length).toBeGreaterThan(1);
+    expect(front(west, true)).toEqual(front(west, true).map(([z]) => uncut(z)));
+    expect(front(east, true)).toEqual(front(west, true));
+    for (const m of [west, east])
+      expect(front(m, false)).toEqual(front(m, false).map(([z]) => uncut(z)));
   });
 
   it('does not cut a building on one lot', () => {
@@ -501,6 +532,72 @@ describe('snapModel', () => {
       }
     }
   );
+
+  /** A solid of levels, whose walls are `curved` or flat, set down at the made place. */
+  const levelled = (levels: { z: number; outline?: Point2[] }[], curved = false): LocalFit =>
+    placed(
+      solidMeshes({ solids: [{ name: 'made', levels, ...(curved ? { curved } : {}) }] })[0].mesh
+    );
+  /** Which triangles the shader finds both wall and roof on, by the normals at their corners. */
+  const crossing = (m: SolidMesh): number[] =>
+    Array.from({ length: triangleCount(m) }, (_, t) => t).filter((t) => {
+      const sides = [0, 1, 2].map((k) => Math.abs(m.normals[3 * (3 * t + k) + 2]) < 12.7);
+      return new Set(sides).size === 2;
+    });
+
+  it.each([
+    ['tall', 1],
+    ['low', 0.4]
+  ])('gives a %s wall that curves over the line its full light where the line is', (_, scale) => {
+    // metres across, at each height
+    const profile = [[0, 20], [40, 20], [80, 20], [120, 19.5], [140, 18], [160, 14], [170, 8]]; // prettier-ignore
+    const levels = profile.map(([z, r]) => ({ z: z * scale, outline: circle(r * scale, 24) }));
+    const m = snapModel(levelled(levels, true));
+    const over = crossing(m);
+    const top = Math.min(...over.flatMap((t) => [0, 1, 2].map((k) => m.zDm[3 * t + k])));
+    expect(over.length).toBeGreaterThan(0);
+    expect(top).toBeGreaterThan(0);
+    for (const t of over)
+      expect([0, 1, 2].map((k) => m.gradient[3 * t + k])).toEqual([255, 255, 255]);
+    const low = WALL_LIGHT_FLOOR * 255;
+    for (let v = 0; v < m.x.length; v++) {
+      if (Math.abs(m.normals[3 * v + 2]) >= 12.7) continue;
+      const share = Math.min(1, m.zDm[v] / top);
+      expect(Math.abs(m.gradient[v] - low - (255 - low) * share)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it('lights the walls below and above a ledge the grid flattens as one', () => {
+    // 2 cm, a sixth of a grid step, and the wall above has corners the wall below has not
+    const low = [[0, 0], [20, 0], [20, 20], [0, 20]] as Point2[]; // prettier-ignore
+    const [a, b] = [0.02, 19.98];
+    const high = [[a, a], [10, a], [b, a], [b, 10], [b, b], [10, b], [a, b], [a, 10]] as Point2[]; // prettier-ignore
+    const m = snapModel(
+      levelled([{ z: 0, outline: low }, { z: 60 }, { z: 60, outline: high }, { z: 120 }])
+    );
+    const upright = [...m.x.keys()].filter((v) => m.normals[3 * v + 2] === 0);
+    const lights = new Set(upright.map((v) => `${m.zDm[v] / 10} ${m.gradient[v]}`));
+    expect(lights).toEqual(
+      new Set([0, 60, 120].map((z) => `${z} ${uncutWallGradient(z, 0, 120)}`))
+    );
+  });
+
+  it('leaves the fade beside a flat face that leans past the line from the ground up', () => {
+    const side = (z: number) => 60 - 0.2 * z;
+    const levels = [0, 30, 60, 90, 120, 150].map((z) => ({
+      z,
+      outline: [[0, 0], [20, 0], [20, side(z)], [0, side(z)]] as Point2[] // prettier-ignore
+    }));
+    const m = snapModel(levelled(levels));
+    expect(crossing(m)).toEqual([]);
+    const leans = Array.from({ length: m.x.length }, (_, v) => m.normals[3 * v + 2]);
+    expect(leans.some((z) => z > 20 && z < 30)).toBe(true); // 11 degrees
+    const upright = [...m.x.keys()].filter((v) => leans[v] === 0);
+    const lights = new Map(upright.map((v) => [m.zDm[v] / 10, m.gradient[v]]));
+    expect([...lights].sort(([p], [q]) => p - q)).toEqual(
+      [0, 30, 60, 90, 120, 150].map((z) => [z, uncutWallGradient(z, 0, 150)])
+    );
+  });
 
   it('drops a triangle the grid flattens, and stays closed', () => {
     const [m, asFit] = [snapModel(slivered()), snapFit(slivered())];
