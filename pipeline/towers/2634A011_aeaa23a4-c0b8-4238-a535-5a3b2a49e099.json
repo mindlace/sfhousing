@@ -1,0 +1,179 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "aeaa23a4-c0b8-4238-a535-5a3b2a49e099",
+  "lots": ["2634A011"],
+  "name": {"text":"Health Sciences East","source":"https://www.openstreetmap.org/way/288632176"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm",
+    "https://commons.wikimedia.org/wiki/File:UCSF_regenerative_medicine.jpg by Eccekevin, CC BY-SA 4.0 (the ledges, with the glass set back behind them, of Health Sciences West, the tower of the same design; its closed ribbed wall is that tower's shaft and says nothing of this one's south side)"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the ledge edge on the north and east sides",
+      "value": "0.72 m",
+      "why": "the points show it on the west side; elsewhere only its top or a shade under it"
+    },
+    {
+      "what": "the south side, and the east side south of the shaft",
+      "value": "ledges at y -17.6 and x 16.28 with glass 0.48 and 0.58 m behind them, at the heights of the west side, and a plain roof edge at 59.95 m",
+      "why": "in the 2023 points both stand behind a temporary cover: sheeting on scaffolding, 1.1 to 1.3 m outside the footprint, with a sloping top 62.4 to 63.1 m up. The 2023 aerial shows it along every roof edge and the 2025 aerial shows it gone, so it is not drawn. The points show the west ledges running on behind it; the walls themselves are seen by no point and no open photo found. The edges follow the footprint, which the 2025 aerial bears out at the roof"
+    },
+    {
+      "what": "the round duct south of y -14.5: round the south-west corner and along the south edge",
+      "value": "the size and height of the west one, centre at y -16.75, bend 1.4 m, to x 15.7",
+      "why": "read from the 2025 aerial; the cover hides it in the points"
+    },
+    {
+      "what": "necks from the south plant to the round duct, and the south plant south of y -15",
+      "value": "as on the north side",
+      "why": "the 2025 aerial shows them; the cover hides them in the points"
+    },
+    {
+      "what": "sheets under the ledges on the east side, y 5 to 14.3",
+      "value": "left out: plain ledges as on the west and north",
+      "why": "the points show thin sheets hanging 1.55 to 2.2 m below the ledge tops, flared at the foot and with an uneven hem. The 2023 aerial shows this side wrapped, so they are taken for what was left of the cover; no source shows whether they are permanent"
+    },
+    {
+      "what": "north side west of x 0.35, under 54.9 m",
+      "value": "closed, flush with the ledges",
+      "why": "the adjoining building hides it"
+    },
+    {
+      "what": "ledges in the lowest two floors of the west and east sides",
+      "value": "as above",
+      "why": "neighbours and trees hide them"
+    },
+    {
+      "what": "shaft under 33.5 m",
+      "value": "out to the wall of the building beside it",
+      "why": "the neighbour hides it"
+    },
+    {
+      "what": "underside of the round ducts on the roof edge",
+      "value": "60.95 m",
+      "why": "the points show their tops and sides, and the roof running on under them"
+    },
+    {
+      "what": "underside of the raised plant deck",
+      "value": "60.8 m",
+      "why": "the points show its top and the roof under it"
+    },
+    {
+      "what": "fan openings on the shaft",
+      "value": "closed at the grille",
+      "why": "points stand on the grille and inside"
+    },
+    {
+      "what": "sides of the plant under its tops",
+      "value": "upright, down to the roof or the deck",
+      "why": "few points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47325.769,25364.836],"angle":19.7},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"floors","box":[-18.4,-17.12,0,15.7,17.05,59.95]},
+      {"name":"north side against the neighbour","box":[-18.4,10,0,0.35,17.78,54.9]},
+      {"name":"ledge","box":[-18.88,-17.6,3.72,16.28,17.78,4.44]},
+      {"name":"ledge","box":[-18.88,-17.6,7.69,16.28,17.78,8.41]},
+      {"name":"ledge","box":[-18.88,-17.6,11.65,16.28,17.78,12.37]},
+      {"name":"ledge","box":[-18.88,-17.6,15.62,16.28,17.78,16.34]},
+      {"name":"ledge","box":[-18.88,-17.6,19.58,16.28,17.78,20.3]},
+      {"name":"ledge","box":[-18.88,-17.6,23.55,16.28,17.78,24.27]},
+      {"name":"ledge","box":[-18.88,-17.6,27.51,16.28,17.78,28.23]},
+      {"name":"ledge","box":[-18.88,-17.6,31.48,16.28,17.78,32.2]},
+      {"name":"ledge","box":[-18.88,-17.6,35.44,16.28,17.78,36.16]},
+      {"name":"ledge","box":[-18.88,-17.6,39.4,16.28,17.78,40.12]},
+      {"name":"ledge","box":[-18.88,-17.6,43.37,16.28,17.78,44.09]},
+      {"name":"ledge","box":[-18.88,-17.6,47.34,16.28,17.78,48.06]},
+      {"name":"ledge","box":[-18.88,-17.6,51.3,16.28,17.78,52.02]},
+      {"name":"ledge","box":[-18.88,-17.6,55.26,16.28,17.78,55.98]},
+      {"name":"ledge","box":[-18.88,-17.6,59.23,16.28,17.78,59.95]},
+      {"name":"shaft","box":[15,-5.55,0,23.2,5.6,59.5]},
+      {"name":"shaft","box":[16.02,-5.55,59,23.2,5.6,64]},
+      {"name":"shaft foot","box":[15,-5.55,0,24,5.6,33.5]},
+      {"name":"shaft head","box":[16.02,-5.55,62.65,24,5.6,69.1]},
+      {"name":"shaft parapet","box":[16.02,-5.55,69,16.4,5.6,69.45]},
+      {"name":"shaft parapet","box":[23.65,-5.55,69,24,5.6,69.45]},
+      {"name":"shaft parapet","box":[16.02,-5.55,69,24,-5.2,69.45]},
+      {"name":"shaft parapet","box":[16.02,5.25,69,24,5.6,69.45]},
+      {"name":"fan deck","box":[16.4,-3.65,69,21.9,3.75,69.7]},
+      {"name":"fan","box":[18.5,-3,69.6,21.4,-0.65,70.2]},
+      {"name":"fan","box":[18.5,0.75,69.6,21.4,3.1,70.2]},
+      {"name":"shaft hatch","box":[22.2,-0.2,69,23.3,1.4,69.75]},
+      {"name":"north duct","levels":[{"z":60.95,"rect":[-13,16.65,15.6,17.35]},{"z":61.25,"rect":[-13,16.32,15.6,17.68]},{"z":61.75,"rect":[-13,16.15,15.6,17.85]},{"z":62.1,"rect":[-13,16.28,15.6,17.72]},{"z":62.4,"rect":[-13,16.54,15.6,17.46]},{"z":62.62,"rect":[-13,16.88,15.6,17.12]}]},
+      {"name":"west and south duct","levels":[{"z":60.95,"outline":[[-18.55,9],[-18.55,-15.35],[-18.516,-15.691],[-18.417,-16.02],[-18.255,-16.322],[-18.037,-16.587],[-17.772,-16.805],[-17.47,-16.967],[-17.141,-17.066],[-16.8,-17.1],[15.7,-17.1],[15.7,-16.4],[-16.8,-16.4],[-17.005,-16.38],[-17.202,-16.32],[-17.383,-16.223],[-17.542,-16.092],[-17.673,-15.933],[-17.77,-15.752],[-17.83,-15.555],[-17.85,-15.35],[-17.85,9]]},{"z":61.25,"outline":[[-18.88,9],[-18.88,-15.35],[-18.84,-15.756],[-18.722,-16.146],[-18.529,-16.506],[-18.271,-16.821],[-17.956,-17.079],[-17.596,-17.272],[-17.206,-17.39],[-16.8,-17.43],[15.7,-17.43],[15.7,-16.07],[-16.8,-16.07],[-16.94,-16.056],[-17.076,-16.015],[-17.2,-15.949],[-17.309,-15.859],[-17.399,-15.75],[-17.465,-15.626],[-17.506,-15.49],[-17.52,-15.35],[-17.52,9]]},{"z":61.75,"outline":[[-19.05,9],[-19.05,-15.35],[-19.007,-15.789],[-18.879,-16.211],[-18.671,-16.6],[-18.391,-16.941],[-18.05,-17.221],[-17.661,-17.429],[-17.239,-17.557],[-16.8,-17.6],[15.7,-17.6],[15.7,-15.9],[-16.8,-15.9],[-16.907,-15.889],[-17.01,-15.858],[-17.106,-15.807],[-17.189,-15.739],[-17.257,-15.656],[-17.308,-15.56],[-17.339,-15.457],[-17.35,-15.35],[-17.35,9]]},{"z":62.1,"outline":[[-18.92,9],[-18.92,-15.35],[-18.879,-15.764],[-18.759,-16.161],[-18.563,-16.528],[-18.299,-16.849],[-17.978,-17.113],[-17.611,-17.309],[-17.214,-17.429],[-16.8,-17.47],[15.7,-17.47],[15.7,-16.03],[-16.8,-16.03],[-16.933,-16.017],[-17.06,-15.978],[-17.178,-15.915],[-17.281,-15.831],[-17.365,-15.728],[-17.428,-15.61],[-17.467,-15.483],[-17.48,-15.35],[-17.48,9]]},{"z":62.4,"outline":[[-18.66,9],[-18.66,-15.35],[-18.624,-15.713],[-18.518,-16.062],[-18.347,-16.383],[-18.115,-16.665],[-17.833,-16.897],[-17.512,-17.068],[-17.163,-17.174],[-16.8,-17.21],[15.7,-17.21],[15.7,-16.29],[-16.8,-16.29],[-16.983,-16.272],[-17.16,-16.218],[-17.322,-16.132],[-17.465,-16.015],[-17.582,-15.872],[-17.668,-15.71],[-17.722,-15.533],[-17.74,-15.35],[-17.74,9]]},{"z":62.62,"outline":[[-18.32,9],[-18.32,-15.35],[-18.291,-15.647],[-18.204,-15.932],[-18.064,-16.194],[-17.875,-16.425],[-17.644,-16.614],[-17.382,-16.754],[-17.097,-16.841],[-16.8,-16.87],[15.7,-16.87],[15.7,-16.63],[-16.8,-16.63],[-17.05,-16.605],[-17.29,-16.533],[-17.511,-16.414],[-17.705,-16.255],[-17.864,-16.061],[-17.983,-15.84],[-18.055,-15.6],[-18.08,-15.35],[-18.08,9]]}]},
+      {"name":"roof plant","box":[-17,-15.3,59.5,-14,-12.4,64.2]},
+      {"name":"roof plant","box":[-17,-12.4,59.5,-14,-10.6,63]},
+      {"name":"roof plant","box":[-7.3,-15.6,59.5,-4.6,-12.7,64.2]},
+      {"name":"roof plant","box":[-9.2,-16.4,59.5,-7.3,-12.7,63]},
+      {"name":"roof plant","box":[10.3,-15.6,59.5,12.9,-12.7,64.2]},
+      {"name":"roof plant","box":[8.4,-16.4,59.5,10.3,-12.7,63]},
+      {"name":"roof plant","box":[1.3,-16.4,59.5,2.9,-12.9,62.5]},
+      {"name":"roof plant","box":[-17,-2.5,59.5,-14,0.4,64.2]},
+      {"name":"roof plant","box":[-17.6,0.4,59.5,-14,2.2,63]},
+      {"name":"roof plant","box":[-14.4,12.8,59.5,-11.6,15.9,64.2]},
+      {"name":"roof plant","box":[-11.6,13,59.5,-9.7,16.6,63]},
+      {"name":"roof plant","box":[3.5,12.9,59.5,6.1,15.8,64.2]},
+      {"name":"roof plant","box":[1.6,13,59.5,3.5,16.6,63]},
+      {"name":"roof plant","box":[10,13,59.5,11.5,16.6,62.65]},
+      {"name":"roof plant","box":[-18.88,9.6,59.5,-16.5,17.78,61.8]},
+      {"name":"roof plant","box":[-16.5,9.6,59.5,-12.2,11.6,62]},
+      {"name":"plant kerb","box":[-14,-15.5,59.5,14.2,-12.8,60.4]},
+      {"name":"plant kerb","box":[-16.6,13.1,59.5,14.2,15.5,60.4]},
+      {"name":"plant kerb","box":[-16.7,-10.6,59.5,-14.3,9.6,60.4]},
+      {"name":"duct on the roof","levels":[{"z":59.5,"outline":[[-16.6,5.5],[-8.2,5.5],[-7.3,6.2],[-4.3,9.2],[-4.3,10.8],[-5.4,10.8],[-9,6.8],[-16.6,6.8]]},{"z":60.7}]},
+      {"name":"plant deck","levels":[{"z":60.8,"outline":[[-12.6,0],[-14,-4.9],[11.8,-4.9],[11.8,5.2],[-14.6,5.2]]},{"z":61.15}]},
+      {"name":"walk to the shaft","box":[11.5,1.7,60.8,16.5,3,61.15]},
+      {"name":"truss post","box":[-15.9,5.02,59.5,-15.3,5.62,62.3]},
+      {"name":"truss post","box":[-1.55,5.02,59.5,-0.95,5.62,63.7]},
+      {"name":"truss post","box":[12.5,5.02,59.5,13.1,5.62,62.3]},
+      {"name":"truss","bar":{"from":[-15.9,5.32,62.17],"to":[-1.25,5.32,63.73],"width":0.6}},
+      {"name":"truss","bar":{"from":[-1.25,5.32,63.73],"to":[13.4,5.32,62.17],"width":0.6}},
+      {"name":"truss post","box":[-15.9,-5.35,59.5,-15.3,-4.75,62.3]},
+      {"name":"truss post","box":[-1.55,-5.35,59.5,-0.95,-4.75,63.7]},
+      {"name":"truss post","box":[12.5,-5.35,59.5,13.1,-4.75,62.3]},
+      {"name":"truss","bar":{"from":[-15.9,-5.05,62.17],"to":[-1.25,-5.05,63.73],"width":0.6}},
+      {"name":"truss","bar":{"from":[-1.25,-5.05,63.73],"to":[13.4,-5.05,62.17],"width":0.6}},
+      {"name":"deck steps","box":[-2.4,-6.6,59.5,0.1,-4.9,61.15]},
+      {"name":"deck steps","box":[-1.7,5,59.5,0,6.7,61.1]},
+      {"name":"deck plant","box":[-11.4,-3.6,61,-7.4,3.8,63.9]},
+      {"name":"deck plant","box":[-7.4,0.6,61,-6.5,3.8,63.9]},
+      {"name":"deck plant","box":[-5.05,0.9,61,-2.6,4.2,64.05]},
+      {"name":"deck plant","box":[-0.3,1.5,61,5.9,5.05,65.35]},
+      {"name":"deck plant","box":[6.5,2.7,61,10,5.1,63.95]},
+      {"name":"deck plant","box":[-3.7,-3.55,61,1.15,0,64.45]},
+      {"name":"deck plant","box":[-2.35,-3.5,61,-1.1,-1.2,65.7]},
+      {"name":"deck plant","box":[-0.35,-3.5,61,0.95,-1.2,65.7]},
+      {"name":"deck plant","box":[6.9,-3.4,61,9.5,0,63.75]},
+      {"name":"deck plant","box":[-6.7,-4.75,61,-4.6,-3.4,63.7]},
+      {"name":"deck plant","box":[-5.8,-1.7,61,-4.2,0.2,63.6]},
+      {"name":"deck plant","box":[1.5,-1.7,61,3.1,0.2,63.6]},
+      {"name":"deck plant","box":[4.7,-1.85,61,6.3,0.05,63.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "252a907dab4e616243b27401f2ef7f25f221b59ba1041fe3193719bf5354f630",
+      "today": "a76c071df8374bfa3c1ba2fb878ff61afe6338355a8d7f6f5d1250df0199b1f8",
+      "points": "b72447adb329cff560430b2f58bdd8ab54ac75ce140b1e35a6fca37e9e2c9d8c"
+    },
+    "points": 207885,
+    "today": {
+      "wallM": 0.554,
+      "roofM": 0.861,
+      "triangles": 778
+    },
+    "model": {
+      "wallM": 0.263,
+      "roofM": 0.282,
+      "triangles": 2422
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

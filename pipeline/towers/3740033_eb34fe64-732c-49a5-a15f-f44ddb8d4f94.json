@@ -1,0 +1,116 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eb34fe64-732c-49a5-a15f-f44ddb8d4f94",
+  "lots": ["3740033"],
+  "name": {"text":"The Charles Schwab Building","source":"https://www.openstreetmap.org/way/154217696"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "the ground floor on the plaza side",
+      "value": "1.6 m behind the wall above",
+      "why": "the paving is seen that far in, and the floors above hide the wall"
+    },
+    {
+      "what": "the ground floor at the east corner",
+      "value": "1 m behind the wall above, 5.4 m along it",
+      "why": "the paving is seen directly only that far in; the points further in are reflections in the glass above, and nothing shows the wall or a column"
+    },
+    {
+      "what": "the ground floor on the two streets",
+      "value": "1 m behind the wall above",
+      "why": "the points show only a low sill there; the glass above it gives none"
+    },
+    {
+      "what": "the bottom of the open shaft",
+      "value": "30 m above the ground",
+      "why": "the points on its walls thin out there and none show a floor"
+    },
+    {
+      "what": "the posts of the pipe rack on the roof",
+      "value": "four, 0.4 m wide",
+      "why": "the points show its beams and little of what holds them"
+    },
+    {
+      "what": "thickness of the two sloped panels low on the street walls, probably signs",
+      "value": "0.3 m",
+      "why": "the points show only their fronts"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53033.526,28507.265],"angle":44.8},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"ground floor","levels":[{"z":0,"outline":[[-19.6,-23.3],[20.95,-23.3],[20.95,-17.9],[21.97,-17.9],[21.97,24],[-19.6,24]]},{"z":7}]},
+      {"name":"tower","levels":[{"z":6.65,"outline":[[-20.66,-24.88],[21.97,-24.88],[21.97,24.98],[-20.66,24.98]]},{"z":30},{"z":30,"outline":[[-20.66,-24.88],[21.97,-24.88],[21.97,24.98],[-20.66,24.98]],"holes":[[[0.95,8.9],[5.3,8.9],[5.3,11.15],[0.95,11.15]]]},{"z":72.5},{"z":72.5,"outline":[[-20.66,-24.88],[21.97,-24.88],[21.97,24.98],[-20.66,24.98]],"holes":[[[-20.31,-24.529999999999998],[21.619999999999997,-24.529999999999998],[21.619999999999997,24.63],[-20.31,24.63]]]},{"z":73.65}]},
+      {"name":"penthouse","levels":[{"z":72.5,"outline":[[-8.1,-10.2],[-0.6,-10.2],[-0.6,-13.05],[5.45,-13.05],[5.45,-18.3],[17.98,-18.3],[17.98,13.22],[5.3,13.22],[5.3,11.5],[0.95,11.5],[0.95,13.22],[-8.1,13.22]],"holes":[[[0.95,8.9],[5.3,8.9],[5.3,11.15],[0.95,11.15]]]},{"z":77.3}]},
+      {"name":"penthouse parapet west","box":[-8.1,-10.2,77,-7.75,13.22,78.35]},
+      {"name":"penthouse parapet south-west","box":[-8.1,-10.2,77,-0.25,-9.85,78.35]},
+      {"name":"penthouse parapet step","box":[-0.6,-13.05,77,-0.25,-9.85,78.35]},
+      {"name":"penthouse parapet south","box":[-0.6,-13.05,77,5.8,-12.700000000000001,78.35]},
+      {"name":"penthouse parapet south step","box":[5.45,-18.3,77,5.8,-12.700000000000001,78.35]},
+      {"name":"penthouse parapet south-east","box":[5.45,-18.3,77,17.98,-17.95,78.35]},
+      {"name":"penthouse parapet east","box":[17.63,-18.3,77,17.98,13.22,78.35]},
+      {"name":"penthouse parapet north-east","box":[9.2,12.870000000000001,77,17.98,13.22,78.35]},
+      {"name":"penthouse parapet north-west","box":[-8.1,12.870000000000001,77,0.95,13.22,78.35]},
+      {"name":"shaft screen west","box":[0.6,8.55,77,0.95,13.22,81.55]},
+      {"name":"shaft screen south","box":[0.6,8.55,77,5.3,8.9,81.55]},
+      {"name":"shaft screen north","box":[0.95,11.15,72.2,5.3,11.5,81.55]},
+      {"name":"north machine room","levels":[{"z":77,"outline":[[5.3,8.55],[9.55,8.55],[9.55,13.22],[5.3,13.22]]},{"z":80.35},{"z":80.35,"outline":[[5.3,8.55],[9.55,8.55],[9.55,13.22],[5.3,13.22]],"holes":[[[5.6499999999999995,8.9],[9.200000000000001,8.9],[9.200000000000001,12.870000000000001],[5.6499999999999995,12.870000000000001]]]},{"z":81.55}]},
+      {"name":"south machine room","levels":[{"z":77,"outline":[[5.55,-13.15],[9.55,-13.15],[9.55,-1.2],[5.55,-1.2]]},{"z":80.35},{"z":80.35,"outline":[[5.55,-13.15],[9.55,-13.15],[9.55,-1.2],[5.55,-1.2]],"holes":[[[5.8999999999999995,-12.8],[9.200000000000001,-12.8],[9.200000000000001,-1.5499999999999998],[5.8999999999999995,-1.5499999999999998]]]},{"z":81.55}]},
+      {"name":"north machine room hatch","box":[6.35,9.95,80,8,11.55,81.4]},
+      {"name":"south machine room hatch","box":[6.9,-9.4,80,8.75,-7.6,81.3]},
+      {"name":"penthouse duct","box":[11.95,-7.2,77,13.4,4.3,79.55]},
+      {"name":"penthouse duct north","levels":[{"z":77,"outline":[[13,3.1],[15.8,3.1],[15.8,4.3],[13,4.3]]},{"z":78.05},{"z":79.15,"outline":[[13,3.1],[14.7,3.1],[14.7,4.3],[13,4.3]]}]},
+      {"name":"penthouse duct east","box":[16.3,-7.2,77,17.4,4.3,78.05]},
+      {"name":"penthouse duct south","box":[13,-7.2,77,17,-5.6,78.1]},
+      {"name":"penthouse duct north-east","box":[15,3.1,77,17,4.3,78.05]},
+      {"name":"cooling tower west","box":[-9.1,-17,72.2,-6.4,-11.4,76.85]},
+      {"name":"cooling tower east","box":[-4.2,-17,72.2,-1.5,-11.4,76.85]},
+      {"name":"fan unit west","box":[-3.4,15.55,72.2,-0.4,18.3,77.2]},
+      {"name":"fan unit middle","box":[0.05,15.55,72.2,3.2,18.3,77.2]},
+      {"name":"fan unit east","box":[4.25,15.55,72.2,7.4,18.3,77.2]},
+      {"name":"duct at the penthouse","box":[-4.2,13,75.6,4.25,14.25,76.35]},
+      {"name":"duct west of the fans","box":[-4.2,13.8,75.6,-3.4,18,76.35]},
+      {"name":"duct between the fans","box":[3.2,13.8,75.6,4.25,17.6,76.35]},
+      {"name":"duct south","box":[3.6,-16.9,72.2,5.6,-12.8,75.9]},
+      {"name":"air unit south-west","box":[-4.2,-20.8,72.2,-0.1,-18.95,75.2]},
+      {"name":"air unit south","box":[3.1,-20.8,72.2,6.5,-18.95,74.7]},
+      {"name":"air unit north-west","box":[-12.7,16.2,72.2,-8.2,17.5,75.1]},
+      {"name":"pipe rack beam south","box":[-14.7,6.5,76.3,-11.5,6.9,76.7]},
+      {"name":"pipe rack post south-west","box":[-14.4,6.5,72.2,-14,6.9,76.5]},
+      {"name":"pipe rack post south-east","box":[-12.6,6.5,72.2,-12.2,6.9,76.5]},
+      {"name":"pipe rack beam north","box":[-14.7,10.15,76.3,-11.5,10.549999999999999,76.7]},
+      {"name":"pipe rack post north-west","box":[-14.4,10.15,72.2,-14,10.549999999999999,76.5]},
+      {"name":"pipe rack post north-east","box":[-12.6,10.15,72.2,-12.2,10.549999999999999,76.5]},
+      {"name":"pipe rack tray","box":[-14.45,5.4,76,-13.9,11.7,76.4]},
+      {"name":"pipe rack tie","box":[-12.6,6.7,76.3,-12.2,10.35,76.7]},
+      {"name":"sign on Howard Street","levels":[{"z":5.6,"outline":[[-16.9,25.05],[-9.4,25.05],[-9.4,25.35],[-16.9,25.35]]},{"z":6.8,"outline":[[-16.9,24.8],[-9.4,24.8],[-9.4,25.05],[-16.9,25.05]]}]},
+      {"name":"sign on Main Street","levels":[{"z":5.6,"outline":[[-21.03,14.4],[-20.73,14.4],[-20.73,21.8],[-21.03,21.8]]},{"z":6.8,"outline":[[-20.75,14.4],[-20.45,14.4],[-20.45,21.8],[-20.75,21.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "935c3b2479de0a7d582147b2aa6799caf155d8ab767467449bd55aa4c95e26e7",
+      "today": "33889d71c80b0904221106cf845382e4812c3eb86f791193cb9ccaf0dbaff6e4",
+      "points": "52b5e26c037b69209b2c6eb0c22cae075ba3d60749dfe814ead66af44c1b85a5"
+    },
+    "points": 395540,
+    "today": {
+      "wallM": 0.28,
+      "roofM": 0.431,
+      "triangles": 1232
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.181,
+      "triangles": 744
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.098,
+    "pastSilentShare": 0.36
+  }
+}
