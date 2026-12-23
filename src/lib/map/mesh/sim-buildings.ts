@@ -926,6 +926,11 @@ export class SimBuildings {
     for (const e of this.#entries.values()) if (e.live) yield e.live.cell;
   }
 
+  /** The newest pack of every cell held; a queued one is drawn from its swap on. */
+  *packs(): IterableIterator<PackedCell> {
+    for (const e of this.#entries.values()) if (e.pack) yield e.pack;
+  }
+
   /** A timeline row's project, a generated row's slot (no project); null for preview rows. */
   rowHit(row: number): SimHit | null {
     const src = this.#src.get(row);

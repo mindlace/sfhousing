@@ -3,8 +3,11 @@
 // the dark tokens.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import { installDebug } from './debug';
+import { timelineSmall } from './fixtures/timeline-small';
 import { createMapGround, type MapGround } from './ground/map-ground';
+import { hillGrid } from './test/hill-grid';
 import type { Theme } from './types';
 import type { ParcelId } from '$lib/data/parcel';
 import type { MeshLotsLayer } from './mesh/layer';
@@ -431,6 +434,131 @@ describe('installDebug sim buildings (plan Task 9)', () => {
       expect(await models.setConstruction(null)).toBeNull();
       expect(construction).toHaveBeenLastCalledWith(null);
       expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      off();
+    }
+  });
+});
+
+describe('installDebug on the ground (what stands where, and what a press finds)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const fns = () => ({
+    applyTimeline: vi.fn(),
+    setTime: vi.fn(),
+    setTimelineLookups: vi.fn(),
+    setHalos: vi.fn(),
+    setBarMode: vi.fn(),
+    pulseBuilt: vi.fn(),
+    setLotLooks: vi.fn(),
+    setOverlayLayers: vi.fn()
+  });
+  const cell = timelineSmall.cells[0];
+  const getWith =
+    (runtime: LotRuntime | null, map: unknown = null) =>
+    () => ({
+      map: map as MapLibreMap | null,
+      controller: null,
+      timeline: null,
+      runtime,
+      mesh: null,
+      pendingGenerated: 0,
+      theme: 'light' as Theme
+    });
+
+  it("drawnGround asks the map for the drawn terrain's height at each point; null with none", () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const queryTerrainElevation = vi.fn(([lng]: [number, number]) => (lng < -122.4 ? 12.5 : null));
+    let off = installDebug(getWith(null, { queryTerrainElevation }), fns(), () => null);
+    try {
+      const points: [number, number][] = [
+        [-122.41, 37.77],
+        [-122.39, 37.78]
+      ];
+      expect(window.__sfhMap!.drawnGround(points)).toEqual([12.5, null]);
+      expect(queryTerrainElevation.mock.calls).toEqual([[points[0]], [points[1]]]);
+    } finally {
+      off();
+    }
+    off = installDebug(getWith(null), fns(), () => null);
+    try {
+      expect(window.__sfhMap!.drawnGround([[-122.41, 37.77]])).toEqual([null]);
+    } finally {
+      off();
+    }
+  });
+
+  it('simStands gives each solid part of the revision on show: its project, level, foot, top and ring', () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    const { positions } = cell;
+    const at: [number, number] = [positions[0], positions[1]];
+    ground.arrive(hillGrid((east, north) => 60 + east / 5 + north / 8, { at }));
+    const runtime = createLotRuntime({ ground });
+    const { simBuildings } = runtime;
+    simBuildings.setTimelineCell(cell, null);
+    const day = cell.partWindow[0];
+    simBuildings.setClock({ day, theme: 'light', pulse: null });
+    const stands = simBuildings.standsOf(cell)!;
+    const shown = [...cell.partTopM.keys()].filter(
+      (k) =>
+        cell.partWindow[2 * k] <= day &&
+        day < cell.partWindow[2 * k + 1] &&
+        Number.isFinite(stands[2 * k + 1])
+    );
+    const off = installDebug(getWith(runtime), fns(), () => null);
+    try {
+      const got = window.__sfhMap!.simStands();
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown.length).toBeLessThan(cell.partCount);
+      expect(got).toHaveLength(shown.length);
+      const k = shown[0];
+      expect(got[0]).toEqual({
+        projectId: cell.slotProjectIds[cell.partSlot[k]],
+        baseM: stands[2 * k],
+        footM: stands[2 * k + 1],
+        topM: cell.partTopM[k],
+        ring: Array.from({ length: cell.startIndices[k + 1] - cell.startIndices[k] }, (_, i) => [
+          cell.positions[2 * (cell.startIndices[k] + i)],
+          cell.positions[2 * (cell.startIndices[k] + i) + 1]
+        ])
+      });
+    } finally {
+      off();
+    }
+  });
+
+  it('simStands is empty on a flat map and before the lot state exists', () => {
+    vi.stubEnv('VITE_E2E', '1');
+    for (const runtime of [createLotRuntime(), null]) {
+      runtime?.simBuildings.setTimelineCell(cell, null);
+      const off = installDebug(getWith(runtime), fns(), () => null);
+      try {
+        expect(window.__sfhMap!.simStands()).toEqual([]);
+      } finally {
+        off();
+      }
+    }
+  });
+
+  it("pickAt answers with what SimMap's pick finds at the canvas point", () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const found = { kind: 'existing', parcelId: '3512011' };
+    const pickAt = vi.fn((x: number) => (x === 10 ? found : null));
+    let off = installDebug(getWith(null), fns(), () => null, undefined, pickAt);
+    try {
+      expect(window.__sfhMap!.pickAt(10, 20)).toEqual(found);
+      expect(window.__sfhMap!.pickAt(11, 20)).toBeNull();
+      expect(pickAt.mock.calls).toEqual([
+        [10, 20],
+        [11, 20]
+      ]);
+    } finally {
+      off();
+    }
+    off = installDebug(getWith(null), fns(), () => null);
+    try {
+      expect(window.__sfhMap!.pickAt(10, 20)).toBeNull();
     } finally {
       off();
     }

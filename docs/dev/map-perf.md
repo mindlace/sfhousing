@@ -484,6 +484,26 @@ SFH_BENCH_DATASET=2026-12-04-fd00b53d SFH_BENCH_HISTORY=<out>/<key> npm run benc
 
 The real file comes from `npx tsx scripts/history-page/cli.ts build --version 2026-12-04-fd00b53d --out <out>` ([history-page.md](history-page.md), "Building the file").
 
+## Ground checks
+
+`e2e/bench/ground-check.bench.ts` measures positions, not times: whether the map stands on the City's real hills. It needs a live dataset with its ground files, and skips without one. The history pictures use the fixture's file unless `SFH_BENCH_HISTORY_KEY` names one in local R2 (`npm run data:history -- <dir>`).
+
+```sh
+SFH_BENCH_DATASET=<v> SFH_BENCH_HISTORY_KEY=<key> npm run bench:map -- 'ground-check\.bench'
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'ground-check\.bench' --grep 'no gaps|no buried|picking'   # the three lists alone
+```
+
+Five places (Russian Hill, Nob Hill, Twin Peaks, Bernal, downtown) at zooms 12.2, 13, 14, 15.5 and 17, pitch 60:
+
+- **No gaps.** Every foot of every building in view is held to the terrain as MapLibre draws it there (`window.__sfhMap.drawnGround`). A foot over it is a gap and fails. It also prints how far the drawn ground lies off the grid, beside `groundErrorM`.
+- **No buried homes.** The whole city painted eight stories, at the last month: no simulated building lies wholly under the drawn ground from zoom 15, and none has a gap at any zoom.
+- **Picking matches sight.** A press every 16 px at three places: no press picks a lot that stands behind the ground at that pixel (`window.__sfhMap.pickAt`).
+- **Screenshots.** The brush, the simulation, its height limits and `/history`, light and dark: 200 pictures, for a person to look at.
+
+The lists are written to `ground-check.json` in the test's output folder. About 27 minutes in all; the three lists take about 11.
+
+On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). Without that, 39 lots on cliffs showed gaps of up to 7.6 m at zooms 12.2 to 14.
+
 ## Run slider switch (removed)
 
 `e2e/bench/run-slider.bench.ts` is deleted with the run slider (timeline-ui): the simulation has no run to switch, and `window.__sfhFzp.selectRank` and `switchTrace` are gone. The swap reroll it measured (`SWAP_CELLS_PER_SLICE`) is not driven by the simulation any more. Its deferred result rows are dropped with it.

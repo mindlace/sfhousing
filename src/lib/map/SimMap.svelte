@@ -654,6 +654,17 @@
       (x, y) => {
         const r = live ? pickAt(live, x, y) : null;
         return r && 'lot' in r ? r.lot : null;
+      },
+      (x, y) => {
+        const r = live ? pickAt(live, x, y) : null;
+        if (!r) return null;
+        if ('hit' in r) {
+          const { hit } = r;
+          return { kind: hit.kind, parcelId: 'parcelId' in hit ? hit.parcelId : null };
+        }
+        const kind = 'timeline' in r ? 'timeline' : 'lot';
+        const { projectId, parcelId } = 'timeline' in r ? r.timeline : r.lot;
+        return { kind, parcelId, projectId };
       }
     )
   );
