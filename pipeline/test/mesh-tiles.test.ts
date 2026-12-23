@@ -25,17 +25,24 @@ import { BuildError, build } from '../steps/build';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
+import { withoutTriangle } from './solid-meshes';
+import { checkV43 } from '../steps/check';
 import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { weldPiece } from '../lib/mesh-weld';
 import {
   MESH_TILES_PMTILES,
+  checkFarTiles,
   checkTilePieces,
+  countModelledFlaws,
   countPieceFlaws,
   countWeldDrops,
+  farLots,
+  farTilesFromPieces,
   formatMeshTilesDump,
   meshTilesFromPieces,
   pieceOverhang,
   solidsContentProblem,
+  unpairedTowerLots,
   writeMeshTiles,
   type ArtifactPieceRow
 } from '../steps/mesh-tiles';
@@ -89,6 +96,8 @@ function piece(
     bid,
     ordinal: o.ordinal ?? 0,
     method: 'prisms',
+    modelled: false,
+    replaced: false,
     fallback: null,
     hs: o.hs ?? null,
     groundM: 3,
@@ -109,7 +118,8 @@ function piece(
     triangles: mesh.indices.length / 3,
     prismTriangles: mesh.indices.length / 3,
     prismTrianglesNoGround: mesh.indices.length / 3 - groundFloorTriangles(mesh),
-    mesh
+    mesh,
+    detailed: null
   };
 }
 
@@ -469,6 +479,7 @@ describe('checkTilePieces', () => {
         pieces: t.parts.reduce((s, p) => s + p.lots.reduce((u, l) => u + l.pieces.length, 0), 0),
         mismatched: 0,
         normalDiffers: 0,
+        normalsDiffer: 0,
         problems: []
       });
   });
@@ -502,6 +513,417 @@ describe('checkTilePieces', () => {
     const r = checkTilePieces(z15, [...rows, extra]);
     expect(r.mismatched).toBe(1);
     expect(r.problems).toEqual([expect.stringMatching(/piece bnew\|L7: .*not in its tile/)]);
+  });
+});
+
+/** The row as a hand-made tower's piece: `detailed` boxes for near, else its plain shape. */
+const tower = (p: ArtifactPieceRow, detailed: BoxSpec[] | null = null): ArtifactPieceRow => ({
+  ...p,
+  method: 'modelled',
+  modelled: true,
+  detailed: detailed ? piece(p.bid, p.parcelId, detailed).mesh : p.mesh
+});
+const noMesh = collapsed('none', null).mesh;
+/** The row as a building a tower stands in for: its boxes kept, nothing drawn. */
+const replacedRow = (p: ArtifactPieceRow): ArtifactPieceRow => ({
+  ...p,
+  replaced: true,
+  mesh: noMesh
+});
+/** A tower's row on a lot its model does not reach. */
+const emptyTower = (p: ArtifactPieceRow): ArtifactPieceRow => ({
+  ...tower(p),
+  mesh: noMesh,
+  detailed: noMesh
+});
+
+type Part = MeshTile['parts'][number];
+const keys = (part: Part): string[] => part.lots.map((l) => l.key);
+const rowOf = (part: Part, key: string): MeshTileLot => {
+  const row = part.lots.find((l) => l.key === key);
+  if (!row) throw new Error(`no lot ${key}`);
+  return row;
+};
+const kindsOf = (t: MeshTile) => t.parts.map((p) => p.kind);
+const reread = (t: MeshTile): MeshTile => decodeMeshTile(encodeMeshTile(t));
+
+describe('towers in the tiles', () => {
+  /** An ordinary building on lot A, a tower on A and B, and a building it replaces on B. */
+  const pieces = [
+    piece('ordinary', 'A', [box(1000, 1000, 12)], { hs: 2 }),
+    tower(piece('tower', 'A', [box(1300, 1000, 150)]), [
+      box(1300, 1000, 140),
+      { x: 1350, y: 1050, w: 100, h: 100, heightM: 150, baseM: 140 }
+    ]),
+    replacedRow(piece('annex', 'B', [box(1700, 1000, 20)], { hs: 1 })),
+    tower(piece('tower', 'B', [box(1500, 1000, 90)]))
+  ];
+  const near = meshTilesFromPieces(pieces);
+  const z15 = tileAt(near, 15, 5240, 12662);
+  const z14 = tileAt(near, 14, 2620, 6331);
+  const [[z13], [z12]] = [farTilesFromPieces(pieces, 13), farTilesFromPieces(pieces, 12)];
+
+  it('puts a tower in a plain and a detailed part with the same lots', () => {
+    expect(kindsOf(z15)).toEqual([undefined, 'plain', 'detailed']);
+    expect(keys(z15.parts[0])).toEqual(['A']);
+    expect(keys(z15.parts[1])).toEqual(['A', 'B']);
+    expect(keys(z15.parts[1])).toEqual(keys(z15.parts[2]));
+    // the plain box on A and on B, 10 triangles each; the detailed one on A has a second box
+    expect(z15.parts.map((p) => p.indices.length / 3)).toEqual([10, 20, 32]);
+    expect(unpairedTowerLots(z15)).toBe(0);
+  });
+
+  it("gives the tower's lot row the whole lot's height and boxes", () => {
+    const { pieces: ordinary, ...own } = rowOf(z15.parts[0], 'A');
+    expect(own).toMatchObject({
+      heightM: 150,
+      hs: 2,
+      boxes: [
+        [12, 0],
+        [150, 0]
+      ]
+    });
+    expect(ordinary).toHaveLength(1);
+    for (const part of z15.parts.slice(1)) {
+      const { pieces: towers, ...row } = rowOf(part, 'A');
+      expect(row).toEqual(own);
+      expect(towers).toHaveLength(1);
+    }
+    // the replaced building's box is still the lot's
+    expect(rowOf(z15.parts[1], 'B')).toMatchObject({
+      hs: 1,
+      boxes: [
+        [20, 0],
+        [90, 0]
+      ]
+    });
+  });
+
+  it('gives a tower part its normals, four bytes a corner', () => {
+    expect(z15.parts[0].normals).toBeUndefined();
+    const { normals, vertices } = z15.parts[1];
+    expect(normals).toHaveLength((4 * vertices.length) / MESH_VERTEX_BYTES);
+    const each = Array.from({ length: normals!.length / 4 }, (_, v) =>
+      [...normals!.subarray(4 * v, 4 * v + 4)].join()
+    );
+    expect(new Set(each)).toEqual(
+      new Set(['0,0,127,0', '127,0,0,0', '-127,0,0,0', '0,127,0,0', '0,-127,0,0'])
+    );
+  });
+
+  it('keeps z14 one kind, plain', () => {
+    expect(z14.parts.every((p) => p.kind === undefined)).toBe(true);
+    expect(z14.parts.every((p) => p.normals === undefined)).toBe(true);
+    expect(z14.parts.map(keys)).toEqual([['A', 'B']]);
+    expect(rowOf(z14.parts[0], 'A').pieces).toHaveLength(2);
+    expect(triangles(z14)).toBe(30);
+  });
+
+  it('z13 holds every building of a tower lot and no other lot', () => {
+    const others = [
+      piece('beside', 'C', [box(2000, 1000)]),
+      piece('pier', null, [box(3000, 1000)])
+    ];
+    const noLot = emptyTower(piece('tower', null, [box(1600, 1300)]));
+    const all = [...pieces, ...others, noLot];
+    expect([...farLots(all)]).toEqual(['A', 'B']);
+    for (const z of [12, 13] as const) {
+      const tiles = farTilesFromPieces(all, z);
+      expect(tiles.map((t) => [t.z, t.x, t.y, t.extent])).toEqual([
+        [z, 5240 >> (15 - z), 12662 >> (15 - z), 16384]
+      ]);
+      expect(tiles[0].parts.map((p) => p.kind)).toEqual([undefined]);
+      expect(keys(tiles[0].parts[0])).toEqual(['A', 'B']);
+      expect(rowOf(tiles[0].parts[0], 'A').pieces).toHaveLength(2);
+      expect(rowOf(tiles[0].parts[0], 'B').pieces).toHaveLength(1);
+      // the tower plain
+      expect(triangles(tiles[0])).toBe(30);
+      expect(checkFarTiles([...tiles, ...(z === 13 ? [z12] : [z13])].map(reread), all)).toEqual({
+        missing: 0,
+        extra: 0,
+        collapsed: 0
+      });
+    }
+  });
+
+  it('rounds z13 to two steps and z12 to four', () => {
+    const odd = tower(piece('odd', 'A', [{ x: 1001, y: 1003, w: 200, h: 205, heightM: 9.7 }]));
+    const cornersAt = (z: 12 | 13) => {
+      const [tile] = farTilesFromPieces([odd], z);
+      return new Set(allVertices(tile).map((v) => `${v.x},${v.y},${v.zDm}`));
+    };
+    // z13 (1310, 3165) starts 16,384 steps north of the z15 tile, z12 (655, 1582) 49,152
+    const corners = (xs: number[], ys: number[]) =>
+      new Set(xs.flatMap((x) => ys.flatMap((y) => [`${x},${y},0`, `${x},${y},97`])));
+    expect(cornersAt(13)).toEqual(corners([501, 601], [8192 + 502, 8192 + 604]));
+    expect(cornersAt(12)).toEqual(corners([250, 300], [12288 + 251, 12288 + 302]));
+    expect(rowOf(farTilesFromPieces([odd], 12)[0].parts[0], 'A')).toMatchObject({
+      cx: 1101 / 4,
+      cy: 12288 + 1105 / 4
+    });
+  });
+
+  it('draws nothing for a replaced piece, and does not count it as emptied', () => {
+    const annex = pieces[2];
+    expect(rowOf(z15.parts[1], 'B').pieces).toHaveLength(1);
+    expect(rowOf(z14.parts[0], 'B').pieces).toHaveLength(1);
+    const counts = { 'mesh_tiles.triangles_degenerate': 0, 'mesh_tiles.pieces.emptied': 0 };
+    countWeldDrops(counts, annex);
+    countWeldDrops(counts, emptyTower(piece('tower', null, [box(1600, 1300)])));
+    expect(counts).toEqual({
+      'mesh_tiles.triangles_degenerate': 0,
+      'mesh_tiles.pieces.emptied': 0
+    });
+    // alone on its lot it leaves no trace near
+    expect(meshTilesFromPieces([annex])).toEqual([]);
+  });
+
+  it('gives a lot whose detailed part is empty a row with no pieces', () => {
+    const thin = { ...tower(piece('tower', 'B', [box(1500, 1000, 90)])), detailed: noMesh };
+    const t = tileAt(meshTilesFromPieces([pieces[1], thin]), 15, 5240, 12662);
+    expect(kindsOf(t)).toEqual(['plain', 'detailed']);
+    expect(t.parts.map(keys)).toEqual([
+      ['A', 'B'],
+      ['A', 'B']
+    ]);
+    expect(t.parts.map((p) => rowOf(p, 'B').pieces.length)).toEqual([1, 0]);
+    expect(unpairedTowerLots(reread(t))).toBe(0);
+    expect(checkTilePieces(reread(t), [pieces[1], thin])).toMatchObject({
+      pieces: 3,
+      mismatched: 0
+    });
+  });
+
+  it("keeps a far lot's row where nothing on it is drawn", () => {
+    // the reader leaves the lots a far tile names out of the ordinary buildings tile, so a lot
+    // that only held a replaced building must be named too
+    const lone = replacedRow(piece('annex', 'D', [box(9000, 40000, 20)]));
+    const missed = emptyTower(piece('tower', 'E', [box(9500, 40000, 20)]));
+    const all = [...pieces, lone, missed];
+    const tiles = [...farTilesFromPieces(all, 13), ...farTilesFromPieces(all, 12)];
+    const at = (z: number) =>
+      tiles.filter((t) => t.z === z).flatMap((t) => t.parts.flatMap((p) => p.lots));
+    for (const z of [12, 13]) {
+      expect(at(z).map((l) => [l.key, l.pieces.length])).toEqual([
+        ['A', 2],
+        ['B', 1],
+        ['D', 0],
+        ['E', 0]
+      ]);
+    }
+    expect(checkFarTiles(tiles.map(reread), all)).toEqual({ missing: 0, extra: 0, collapsed: 0 });
+  });
+
+  it('splits both kinds of tower part at the same lots', () => {
+    const towers = ['A', 'B', 'C'].map((lot, i) =>
+      tower(piece(`t${lot}`, lot, [box(1000 + 300 * i, 1000, 90)]), [
+        box(1000 + 300 * i, 1000, 80),
+        box(1000 + 300 * i, 1000, 90, 80)
+      ])
+    );
+    // 44 corners each in detail (walls share none), so two fit under the cap and three do not
+    const t = tileAt(meshTilesFromPieces(towers, MAX_LOTS_PER_PART, 100), 15, 5240, 12662);
+    expect(t.parts.map((p) => [p.kind, keys(p).join('')])).toEqual([
+      ['plain', 'AB'],
+      ['detailed', 'AB'],
+      ['plain', 'C'],
+      ['detailed', 'C']
+    ]);
+  });
+
+  it('gives every normal back after the round trip', () => {
+    for (const t of [...near, z13, z12]) {
+      const check = checkTilePieces(reread(t), pieces);
+      expect(check.normalsDiffer).toBe(0);
+      expect(check).toMatchObject({ mismatched: 0, problems: [] });
+    }
+    const changed = reread(z15);
+    changed.parts[2].normals![1] ^= 1;
+    const check = checkTilePieces(changed, pieces);
+    expect(check.normalsDiffer).toBeGreaterThan(0);
+    expect(check.mismatched).toBe(1);
+    expect(check.problems[0]).toMatch(/piece tower\|A: normals differ/);
+  });
+
+  it('a tower in one tile and its neighbour in the next: the lot is in both far tiles', () => {
+    // z13 tiles are 32,768 steps wide and z12 65,536: the neighbour is over both edges
+    const next = piece('ordinary', 'A', [box(66000, 1000, 12)]);
+    const all = [next, ...pieces.slice(1)];
+    for (const z of [12, 13] as const) {
+      const tiles = farTilesFromPieces(all, z);
+      expect(tiles.map((t) => t.parts.map(keys))).toEqual([[['A', 'B']], [['A']]]);
+      expect(tiles.map((t) => rowOf(t.parts[0], 'A').pieces.length)).toEqual([1, 1]);
+      expect(tiles.map((t) => rowOf(t.parts[0], 'A').boxes)).toEqual([[[150, 0]], [[12, 0]]]);
+    }
+  });
+
+  it('counts what a far tile lacks, has too many of and lost to the rounding', () => {
+    const tiles = () => [z13, z12].map(reread);
+    const withoutLot = tiles();
+    withoutLot[0].parts = [];
+    // lot A's two pieces and lot B's tower and replaced building, at z13 alone
+    expect(checkFarTiles(withoutLot, pieces).missing).toBe(4);
+    const withoutPiece = tiles();
+    withoutPiece[1].parts[0].lots[0].pieces.pop();
+    expect(checkFarTiles(withoutPiece, pieces).missing).toBe(1);
+    expect(checkFarTiles([z12].map(reread), pieces).missing).toBe(4);
+    const extra = tiles();
+    extra[1].parts[0].lots.push({ ...extra[1].parts[0].lots[0], key: 'C', pieces: [] });
+    expect(checkFarTiles(extra, pieces)).toEqual({ missing: 0, extra: 1, collapsed: 0 });
+    // one step wide, 1001 to 1002: one corner at z13's two steps, two at z12's four
+    const speck = piece('speck', 'A', [{ x: 1001, y: 1001, w: 1, h: 1, heightM: 9 }]);
+    const checked = (all: ArtifactPieceRow[]) =>
+      checkFarTiles(
+        [...farTilesFromPieces(all, 13), ...farTilesFromPieces(all, 12)].map(reread),
+        all
+      );
+    expect(checked([tower(speck)])).toEqual({ missing: 0, extra: 0, collapsed: 1 });
+    // a neighbour that vanishes from the far tile is a building missing from it
+    expect(checked([speck, pieces[1]])).toEqual({ missing: 1, extra: 0, collapsed: 0 });
+  });
+
+  it('counts a lot in one kind of tower part only', () => {
+    const t = reread(z15);
+    t.parts[2].lots.pop();
+    expect(unpairedTowerLots(t)).toBe(1);
+    t.parts.pop();
+    expect(unpairedTowerLots(t)).toBe(2);
+  });
+
+  it("measures a tower's reach past its tile in both shapes", () => {
+    const wide = tower(piece('wide', 'A', [box(1000, 1000)]), [
+      { x: -3000, y: 1000, w: 4200, h: 200, heightM: 10 }
+    ]);
+    expect(pieceOverhang(wide)).toBe(3000);
+  });
+
+  it('counts a tower piece that is open in either shape', () => {
+    const counts = { 'solids.modelled.open': 0 };
+    const closed = pieces[1];
+    const open = withoutTriangle(closed.mesh, 0);
+    countModelledFlaws(counts, closed);
+    countModelledFlaws(counts, pieces[2]);
+    countModelledFlaws(counts, { ...pieces[0], mesh: withoutTriangle(pieces[0].mesh, 0) });
+    expect(counts).toEqual({ 'solids.modelled.open': 0 });
+    countModelledFlaws(counts, { ...closed, mesh: open });
+    countModelledFlaws(counts, { ...closed, detailed: open });
+    countModelledFlaws(counts, { ...closed, mesh: open, detailed: open });
+    expect(counts).toEqual({ 'solids.modelled.open': 3 });
+  });
+});
+
+describe('writeMeshTiles on the mini with towers', () => {
+  let dir: string;
+  let db: Duck;
+  /**
+   * The mini's artifact with two towers: b06 on lot 3512006 beside besri, its part on no lot
+   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it.
+   */
+  async function writeWith(change: { buildings?: string; pieces?: string } = {}) {
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
+    const files = {
+      buildings: join(dir, 'buildings.parquet'),
+      pieces: join(dir, 'pieces.parquet')
+    };
+    const isTower = `bid IN ('b06', 'b10')`;
+    const isEmpty = `(bid = 'b01' OR (bid = 'b06' AND parcel_id IS NULL) OR parcel_id = '3512010')`;
+    const kept = (column: string) => `CASE WHEN ${isEmpty} THEN ''::BLOB ELSE ${column} END`;
+    const near = (sql: string) => `CASE WHEN ${isTower} THEN ${sql} END`;
+    const count = `(CASE WHEN ${isEmpty} THEN 0 ELSE triangles END)`;
+    await db.run(`
+      COPY (SELECT * REPLACE (
+              CASE WHEN ${isTower} THEN 'modelled' ELSE method END AS method,
+              bid = 'b01' AS replaced, ${count} AS triangles,
+              ${kept('vertices')} AS vertices, ${kept('indices')} AS indices,
+              ${change.pieces ?? near(count)} AS detail_triangles,
+              ${near(kept('vertices'))} AS detail_vertices,
+              ${near(kept('indices'))} AS detail_indices)
+            FROM read_parquet('${mini.pieces}'))
+      TO '${files.pieces}' (FORMAT parquet)`);
+    await db.run(`
+      COPY (SELECT * REPLACE (
+              CASE WHEN ${isTower} THEN 'modelled' ELSE method END AS method,
+              CASE WHEN ${isTower} THEN 'detailed' WHEN bid = 'b14' THEN 'today' END AS model_near,
+              ${change.buildings ?? 'triangles'} AS triangles)
+            FROM read_parquet('${mini.buildings}'))
+      TO '${files.buildings}' (FORMAT parquet)`);
+    return writeMeshTiles({ db, files, outDir: dir, profile: FIXTURE_PROFILE, fixture: true });
+  }
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-towers-'));
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    db = await openMiniDuck();
+    await runSql(db, '50_clip.sql');
+    await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
+  });
+  afterAll(() => {
+    db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('writes them near and far with nothing for V43 to fault', async () => {
+    const { counts, warnings } = await writeWith();
+    expect(warnings).toEqual([]);
+    expect(counts).toMatchObject({
+      // as `solids` counts them: a building once, a replaced one as nothing else
+      'solids.buildings': 12,
+      'solids.buildings.prisms': 6,
+      'solids.buildings.parts': 1,
+      'solids.buildings.fitted': 2,
+      'solids.buildings.fit_fell_back': 0,
+      'solids.buildings.modelled': 2,
+      'solids.buildings.replaced': 1,
+      'solids.buildings.model_fallback': 1,
+      'solids.pieces.fitted': 2,
+      'solids.modelled.open': 0,
+      'solids.modelled.over_limit': 0,
+      'mesh_tiles.pieces.mismatched': 0,
+      'mesh_tiles.pieces.emptied': 0,
+      'mesh_tiles.towers': 2,
+      'mesh_tiles.towers.unpaired': 0,
+      'mesh_tiles.far.lots': 4,
+      'mesh_tiles.far.tiles': 2,
+      'mesh_tiles.far.missing': 0,
+      'mesh_tiles.far.extra': 0,
+      'mesh_tiles.far.collapsed': 0
+    });
+    expect(checkV43(counts, false)).toMatchObject({ id: 'V43', ok: true });
+    const lines = (await formatMeshTilesDump(join(dir, MESH_TILES_PMTILES)))
+      .trimEnd()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { z: number; parts: Record<string, unknown>[] });
+    expect(lines.map((t) => t.z)).toEqual([12, 13, 14, 14, 15, 15]);
+    const parts = lines.filter((t) => t.z === 15).flatMap((t) => t.parts);
+    expect(parts.map((p) => p.kind).filter(Boolean)).toEqual(['plain', 'detailed']);
+    for (const p of parts) {
+      expect(Object.keys(p)).toEqual([
+        'vertices',
+        'indices',
+        'lots',
+        ...(p.kind ? ['kind', 'normals'] : [])
+      ]);
+      if (p.kind)
+        expect((p.normals as string).length / 8).toBe(
+          (p.vertices as string).length / 2 / MESH_VERTEX_BYTES
+        );
+    }
+  });
+
+  it("holds each tower to its file's limits", async () => {
+    // the plain shape whole, before it is cut by lot; the detailed one a piece at a time
+    const plain = await writeWith({
+      buildings: `CASE WHEN bid = 'b10' THEN 1501 ELSE triangles END`
+    });
+    expect(plain.counts['solids.modelled.over_limit']).toBe(1);
+    const detailed = await writeWith({
+      pieces: `CASE WHEN bid IN ('b06', 'b10') THEN 25001 END`
+    });
+    expect(detailed.counts['solids.modelled.over_limit']).toBe(2);
+    const other = await writeWith({
+      buildings: `CASE WHEN bid = 'b02' THEN 9000 ELSE triangles END`
+    });
+    expect(other.counts['solids.modelled.over_limit']).toBe(0);
   });
 });
 
@@ -624,6 +1046,9 @@ describe('writeMeshTiles on the mini fixture', () => {
       'mesh_tiles.pieces.collapsed': 0,
       'mesh_tiles.pieces.mismatched': 0,
       'mesh_tiles.parts_32bit': 0,
+      'mesh_tiles.towers': 0,
+      'mesh_tiles.far.lots': 0,
+      'mesh_tiles.far.tiles': 0,
       'solids.pieces.fallback.collapsed': 0
     });
     // welded: fewer vertices than triangles

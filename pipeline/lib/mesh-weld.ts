@@ -18,16 +18,25 @@ export interface WeldedPiece {
   y: Int32Array;
   zDm: Uint16Array;
   gradient: Uint8Array;
+  /** Three a corner, the source's own; only of a weld made with normals. */
+  normals?: Int8Array;
   /** Piece-local, three a triangle, in the source's triangle order. */
   indices: Uint32Array;
   /** The source's triangles of zero area, dropped. */
   degenerate: number;
 }
 
-/** What the round trip found: a message naming the difference, or null; and normals off 3°. */
+/** What the round trip found. */
 export interface RoundTrip {
+  /** A message naming the difference, or null. */
   problem: string | null;
+  /**
+   * Triangles whose normal from their corners is more than 3° off the source's; 0 in a part that
+   * stores its normals.
+   */
   normalDiffers: number;
+  /** Triangles whose stored normals are not the source's; 0 in a part that stores none. */
+  normalsDiffer: number;
 }
 
 /** The gradient a corner takes when no wall meets it: roofs ignore the gradient. */
@@ -118,6 +127,8 @@ function drawnTriangles(m: SolidMesh): { triangles: number[]; degenerate: number
 
 const positionKey = (m: SolidMesh, v: number): string => `${m.x[v]},${m.y[v]},${m.zDm[v]}`;
 
+const normalOf = (m: SolidMesh, v: number): number[] => [...m.normals.subarray(3 * v, 3 * v + 3)];
+
 /**
  * Each source corner's gradient as the weld rule gives it: a wall triangle's corners (walls with
  * the margin, `keepsGradients`) keep their own; a flat triangle's corner takes the lowest wall
@@ -190,9 +201,10 @@ function turnTriangles(indices: Uint32Array): void {
  * (x, y, zDm, gradient), a flat triangle's on its position and the weld rule's gradient there
  * (`cornerGradients`), so a roof corner shares the vertex of the wall below it. Vertices are
  * numbered by first use in the source's triangle order; then each triangle is turned to its
- * cheapest start.
+ * cheapest start. `withNormals` keeps each corner's normal and shares a corner only where that is
+ * equal too, so a curved wall's faces share corners and sharp edges do not.
  */
-export function weldPiece(m: SolidMesh, unitMetres: number): WeldedPiece {
+export function weldPiece(m: SolidMesh, unitMetres: number, withNormals = false): WeldedPiece {
   const { triangles, degenerate } = drawnTriangles(m);
   const gradients = cornerGradients(m, triangles, unitMetres);
   const vertexOf = new Map<string, number>();
@@ -203,7 +215,7 @@ export function weldPiece(m: SolidMesh, unitMetres: number): WeldedPiece {
     for (let c = 0; c < 3; c++) {
       const v = m.indices[t + c];
       const g = gradients[3 * k + c];
-      const key = `${positionKey(m, v)},${g}`;
+      const key = `${positionKey(m, v)},${g}${withNormals ? `,${normalOf(m, v).join()}` : ''}`;
       let w = vertexOf.get(key);
       if (w === undefined) {
         w = sources.length;
@@ -220,6 +232,7 @@ export function weldPiece(m: SolidMesh, unitMetres: number): WeldedPiece {
     y: Int32Array.from(sources, (v) => m.y[v]),
     zDm: Uint16Array.from(sources, (v) => m.zDm[v]),
     gradient: Uint8Array.from(sourceGradients),
+    ...(withNormals ? { normals: Int8Array.from(sources.flatMap((v) => normalOf(m, v))) } : {}),
     indices,
     degenerate
   };
@@ -227,12 +240,14 @@ export function weldPiece(m: SolidMesh, unitMetres: number): WeldedPiece {
 
 /** A corner: global x, y in grid steps, z in decimetres, gradient. */
 type Corner = [number, number, number, number];
+/** A corner's x, y, z, then its normal's x, y, z. */
+type NormalCorner = [number, number, number, number, number, number];
 
-const lessCorner = (a: Corner, b: Corner): boolean =>
+const lessCorner = (a: Corner | NormalCorner, b: Corner | NormalCorner): boolean =>
   (a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]) < 0;
 
 /** A triangle as its corner cycle taken from its smallest corner: winding counts, start does not. */
-function cycleKey(corners: [Corner, Corner, Corner]): string {
+function cycleKey<C extends Corner | NormalCorner>(corners: [C, C, C]): string {
   let start = 0;
   for (let k = 1; k < 3; k++) if (lessCorner(corners[k], corners[start])) start = k;
   return [0, 1, 2].map((k) => corners[(start + k) % 3].join(',')).join('|');
@@ -298,6 +313,20 @@ function expectedOf(m: SolidMesh, unitMetres: number): Expected {
   return expected;
 }
 
+/** The source's drawn triangles as cycle keys of positions and normals, with their counts. */
+function expectedNormals(m: SolidMesh): Map<string, number> {
+  const count = new Map<string, number>();
+  for (const t of drawnTriangles(m).triangles) {
+    const corners = [0, 1, 2].map((c) => {
+      const v = m.indices[t + c];
+      return [...cornerOf(m, v), ...normalOf(m, v)] as NormalCorner;
+    }) as [NormalCorner, NormalCorner, NormalCorner];
+    const key = cycleKey(corners);
+    count.set(key, (count.get(key) ?? 0) + 1);
+  }
+  return count;
+}
+
 /** A part's triangles by the piece of their corners, and the triangles that cross pieces. */
 export interface PartTriangles {
   ordinal: Map<MeshTilePiece, number>;
@@ -340,7 +369,8 @@ export function partTriangles(part: MeshTilePart): PartTriangles {
  * of (x, y, zDm, gradient), the decoded positions plus `origin` (the tile's in grid steps), each
  * corner's gradient as the source's own corners give it (`expectedOf`). Counts the decoded
  * triangles of non-zero area whose normal from positions (x and y times `unitMetres`, z in
- * metres) is more than 3° from the source's.
+ * metres) is more than 3° from the source's. In a part that stores its normals it holds those to
+ * the source's instead, corner by corner, and any that differ are a problem too.
  *
  * Options: `wallUnitMetres`, the metres a step the piece was welded at (`weldPiece`), when it is
  * not the tile's: the packer welds a piece once, at its z15 tile's, and the z14 tile's differs by
@@ -358,7 +388,11 @@ export function pieceRoundTrip(
   const grouped = options.grouped ?? partTriangles(part);
   const k = grouped.ordinal.get(piece);
   if (k === undefined)
-    return { problem: 'triangles differ: the piece is not in its part', normalDiffers: 0 };
+    return {
+      problem: 'triangles differ: the piece is not in its part',
+      normalDiffers: 0,
+      normalsDiffer: 0
+    };
   const expected = expectedOf(source, options.wallUnitMetres ?? unitMetres);
   const left = new Map(expected.count);
   const view = new DataView(part.vertices.buffer, part.vertices.byteOffset, part.vertices.length);
@@ -371,14 +405,14 @@ export function pieceRoundTrip(
       part.vertices[at + 11]
     ];
   };
+  const { normals } = part;
+  const normalsLeft = normals ? expectedNormals(source) : null;
   let extra = 0;
   let normalDiffers = 0;
+  let normalsDiffer = 0;
   for (const t of grouped.byPiece[k]) {
-    const corners = [0, 1, 2].map((c) => corner(part.indices[3 * t + c])) as [
-      Corner,
-      Corner,
-      Corner
-    ];
+    const ids = [0, 1, 2].map((c) => part.indices[3 * t + c]);
+    const corners = ids.map(corner) as [Corner, Corner, Corner];
     const key = cycleKey(corners);
     const n = left.get(key);
     if (!n) {
@@ -386,6 +420,19 @@ export function pieceRoundTrip(
       continue;
     }
     left.set(key, n - 1);
+    if (normals && normalsLeft) {
+      const stored = cycleKey(
+        ids.map((v, c) => [...corners[c].slice(0, 3), ...normals.subarray(4 * v, 4 * v + 3)]) as [
+          NormalCorner,
+          NormalCorner,
+          NormalCorner
+        ]
+      );
+      const same = normalsLeft.get(stored);
+      if (same) normalsLeft.set(stored, same - 1);
+      else normalsDiffer++;
+      continue;
+    }
     const derived = metreNormal(corners[0], corners[1], corners[2], unitMetres);
     const length = Math.hypot(derived[0], derived[1], derived[2]);
     if (length === 0) continue;
@@ -397,11 +444,16 @@ export function pieceRoundTrip(
   let missing = 0;
   for (const n of left.values()) missing += n;
   const crossing = grouped.crossing[k];
-  if (extra === 0 && missing === 0 && crossing === 0) return { problem: null, normalDiffers };
+  if (extra === 0 && missing === 0 && crossing === 0)
+    return {
+      problem: normalsDiffer ? `normals differ: on ${normalsDiffer} triangles` : null,
+      normalDiffers,
+      normalsDiffer
+    };
   const why = [
     extra ? `${extra} decoded not in the artifact` : '',
     missing ? `${missing} of the artifact's ${expected.triangles} not decoded` : '',
     crossing ? `${crossing} reaching into another piece` : ''
   ].filter(Boolean);
-  return { problem: `triangles differ: ${why.join(', ')}`, normalDiffers };
+  return { problem: `triangles differ: ${why.join(', ')}`, normalDiffers, normalsDiffer };
 }

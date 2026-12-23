@@ -215,6 +215,11 @@
     "locationValue.no_area": 0,
     "locationValue.thin": 3,
     "manifest.bytes": 9565,
+    "mesh_tiles.far.collapsed": 0,
+    "mesh_tiles.far.extra": 0,
+    "mesh_tiles.far.lots": 0,
+    "mesh_tiles.far.missing": 0,
+    "mesh_tiles.far.tiles": 0,
     "mesh_tiles.max_overhang": 0,
     "mesh_tiles.over_cap": 0,
     "mesh_tiles.over_overhang": 0,
@@ -223,6 +228,8 @@
     "mesh_tiles.pieces.emptied": 0,
     "mesh_tiles.pieces.mismatched": 0,
     "mesh_tiles.prism_triangles_no_ground": 497,
+    "mesh_tiles.towers": 0,
+    "mesh_tiles.towers.unpaired": 0,
     "mesh_tiles.triangles.normal_differs": 0,
     "mesh_tiles.triangles_degenerate": 5,
     "mesh_tiles.triangles_no_ground": 526,
@@ -713,9 +720,14 @@
     "solids.buildings": 12,
     "solids.buildings.fit_fell_back": 0,
     "solids.buildings.fitted": 4,
+    "solids.buildings.model_fallback": 0,
+    "solids.buildings.modelled": 0,
     "solids.buildings.no_pieces": 0,
     "solids.buildings.parts": 2,
     "solids.buildings.prisms": 6,
+    "solids.buildings.replaced": 0,
+    "solids.modelled.open": 0,
+    "solids.modelled.over_limit": 0,
     "solids.pieces": 14,
     "solids.pieces.fallback": 0,
     "solids.pieces.fallback.collapsed": 0,
@@ -931,7 +943,7 @@
       "ok": true
     },
     {
-      "detail": "buildings prisms/parts/fitted 6/2/4 (fit fell back 0); pieces 14 (from fits 5), fallback 0 (open 0, over the cap 0), collapsed 0; vertices 321, 32-bit parts 0, degenerate 5, normals off 0; triangles 526 of 497",
+      "detail": "buildings prisms/parts/fitted/modelled 6/2/4/0 (fit fell back 0, replaced 0); pieces 14 (from fits 5), fallback 0 (open 0, over the cap 0), collapsed 0; towers 0, far lots 0 in 0 tiles; vertices 321, 32-bit parts 0, degenerate 5, normals off 0; triangles 526 of 497",
       "id": "V43",
       "ok": true
     },
@@ -973,7 +985,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "8e10ecbb760487e63cc94923e477cf9e2d1cd93d0b589c997609e3caddcf3474",
+  "lockSha256": "a6573269490ffad3e6b28c64e46d97bc24ea50d1e0a6e29b9a3468edde6f92e6",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",

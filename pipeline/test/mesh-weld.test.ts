@@ -402,6 +402,62 @@ describe('weldPiece', () => {
   });
 });
 
+/**
+ * Two walls, x 0 to 10 along y 0 and y 0 to 10 along x 10, meeting at (10, 0), graded alike: with
+ * `curved` both have one normal along the edge they share, else each its own.
+ */
+function twoWalls(curved: boolean): SolidMesh {
+  const [first, second, shared] = [
+    [0, -127, 0],
+    [127, 0, 0],
+    [90, -90, 0]
+  ];
+  const corners: [Corner, number[]][] = [
+    [[0, 0, 0, 0], first],
+    [[10, 0, 0, 0], curved ? shared : first],
+    [[10, 0, 30, 100], curved ? shared : first],
+    [[0, 0, 30, 100], first],
+    [[10, 0, 0, 0], curved ? shared : second],
+    [[10, 10, 0, 0], second],
+    [[10, 10, 30, 100], second],
+    [[10, 0, 30, 100], curved ? shared : second]
+  ];
+  return meshOf(
+    corners.map(([corner]) => corner),
+    [
+      [0, 1, 2],
+      [0, 2, 3],
+      [4, 5, 6],
+      [4, 6, 7]
+    ],
+    corners.flatMap(([, normal]) => normal)
+  );
+}
+
+describe('weldPiece with normals', () => {
+  const at = (w: WeldedPiece, x: number, y: number, z: number): number[] =>
+    [...w.x.keys()].filter((v) => w.x[v] === x && w.y[v] === y && w.zDm[v] === z);
+
+  it('welds two curved walls at a corner and not two sharp ones', () => {
+    const [curved, sharp] = [true, false].map(
+      (isCurved) => at(weldPiece(twoWalls(isCurved), UNIT_M, true), 10, 0, 30).length
+    );
+    expect([curved, sharp]).toEqual([1, 2]);
+    expect(at(weldPiece(twoWalls(false), UNIT_M), 10, 0, 30)).toHaveLength(1);
+  });
+
+  it("gives each corner its source's normal, and none unless asked", () => {
+    const w = weldPiece(twoWalls(false), UNIT_M, true);
+    const normals = at(w, 10, 0, 30).map((v) => [...w.normals!.subarray(3 * v, 3 * v + 3)]);
+    expect(normals).toEqual([
+      [0, -127, 0],
+      [127, 0, 0]
+    ]);
+    expect(w.normals).toHaveLength(3 * w.x.length);
+    expect(weldPiece(twoWalls(false), UNIT_M).normals).toBeUndefined();
+  });
+});
+
 describe('isWallTriangle', () => {
   it("is the shader's wall: |n.z| of the metre normal below WALL_NORMAL_Z", () => {
     const m = prismsSolid([lone]);
@@ -439,7 +495,8 @@ describe('pieceRoundTrip', () => {
       const { part, piece, origin } = encodeAndDecodeOne(m);
       expect(pieceRoundTrip(m, part, piece, origin, UNIT_M)).toEqual({
         problem: null,
-        normalDiffers: 0
+        normalDiffers: 0,
+        normalsDiffer: 0
       });
     }
   });
@@ -569,7 +626,8 @@ describe('pieceRoundTrip', () => {
     const { part, piece, origin } = encodeAndDecodeOne(offPlaneWall);
     expect(pieceRoundTrip(offPlaneWall, part, piece, origin, UNIT_M)).toEqual({
       problem: null,
-      normalDiffers: 1
+      normalDiffers: 1,
+      normalsDiffer: 0
     });
     // the gradient the old plan-area rule gave its top corner (none: 255) is a difference now
     const w = weldPiece(offPlaneWall, UNIT_M);
