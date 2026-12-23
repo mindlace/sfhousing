@@ -511,7 +511,28 @@ What the check does not cover: a wall vertex at height 0 that stands above its f
 
 ## On the ground: speed
 
-Not measured yet.
+2026-12-22, `worktree-map-on-ground` at `00823dcfc`, Apple M5 Pro, Playwright Chromium on Metal, DPR 2. Fixture sweep: load 2.82 before, 2.92 after, 22 passed, 2 failed, 19 skipped. Live sweep (`2026-12-22-8eef2d67`, the real history file `6d0ea32123d60766`, without `ground-check`): load 2.20 before, 5.91 after, 31 passed, 1 failed. Live, p50 / p95 in ms, beside the flat map's of 2026-12-21 (`worktree-fitted-roofs`, another dataset):
+
+| Case                             | Bar     | On the ground | Flat       |
+| -------------------------------- | ------- | ------------- | ---------- |
+| pan, representative              | 33.3 ms | 8.3 / 9.3     | 8.3 / 9.9  |
+| pan, worst                       | 33.3 ms | 16.3 / 17.3   | 8.4 / 17.4 |
+| mesh pan at the default camera   | 33.3 ms | 8.3 / 9.9     | 8.3 / 8.9  |
+| mesh pan at pitch 70             | 33.3 ms | 8.3 / 10.1    | 8.3 / 8.8  |
+| lot churn (5,000 lots a frame)   | 33.3 ms | 8.3 / 10.1    | 8.3 / 8.9  |
+| models (1,000 x 5,000 triangles) | 33.3 ms | 8.3 / 10.0    | 8.3 / 8.6  |
+| timeline playback, all seven     | 16.7 ms | 8.3 / 9.3     | 8.3 / 9.9  |
+| timeline playback + hover        | 16.7 ms | 8.3 / 9.3     | 8.3 / 9.2  |
+| simulation docked pan            | 16.7 ms | 8.3 / 10.0    | 8.3 / 9.2  |
+| `/history`, real file, zoom 15.5 | 16.7 ms | 8.3 / 9.9     | p95 8.9    |
+| `/history`, real file, default   | 16.7 ms | 8.3 / 10.0    | p95 8.9    |
+
+- **Opening the simulation** (cold, three reps): painted first full 8,320 ms (7,844 flat), empty 4,256 ms (4,031).
+- **Run swap**, bars off: longest gap 40.8 ms (bar 50, passes; 25.1 flat). With bars, report only: 91.6 ms (83.4).
+- **Parity** (bar 6%): light 3.51 to 4.07%, dark 2.13 to 2.42%.
+- **`history-install` fails**: two long frames, 133 and 175 ms live, 101 and 142 on the fixture, where one of up to 150 is allowed. Flat, it had one frame of 141 to 177 ms. It is a single pause of about 0.3 s as 30,000 synthetic looks go in (the real file has 10,571), once a page; its parts are not timed apart.
+- **`/history` playback, zoom 15.5, on the fixture's synthetic file** (56,363 looks) failed at p95 16.7000000000007 ms against 16.7, and passed at the default camera at 16.7. On the real file, the run that decides, both pass.
+- **Not measured**: the memory of the page and the worker with the grid decoded, and a phone.
 
 ## Run slider switch (removed)
 
