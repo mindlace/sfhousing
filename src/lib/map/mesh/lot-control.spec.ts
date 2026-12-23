@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as codec from '$lib/data/ground-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import { SLOT, timelineSmall } from '../fixtures/timeline-small';
+import { createMapGround } from '../ground/map-ground';
+import { standOfModel } from '../ground/stand';
+import { hillGrid, offset } from '../test/hill-grid';
 import { LotDays } from './lot-days';
 import { ProjectRowStore, ROW_FLAG } from './project-rows';
 import { SimBuildings } from './sim-buildings';
@@ -325,6 +329,128 @@ describe('createLotRuntime', () => {
     expect([...Array(size).keys()].some((i) => /^[pc]:/.test(rt.registry.keyOf(i) ?? ''))).toBe(
       false
     );
+  });
+
+  describe('on the ground', () => {
+    const grid = hillGrid((e) => 100 + e / 4, { at: CENTRE });
+    const mesh = syntheticModel(100);
+    const standAt = (i: number): number[] => {
+      const { data } = rt.models.instances(M);
+      return [...new Float32Array(data, i * INSTANCE_BYTES + 28, 2)];
+    };
+    const standFor = (at: [number, number], bearingDeg = 0) => {
+      const s = standOfModel(grid, mesh, at, { bearingDeg });
+      return [Math.fround(s.baseM), Math.fround(s.footM)];
+    };
+
+    it('stands models placed before the ground came', () => {
+      const ground = createMapGround({ terrain: 't', ground: 'g' });
+      rt = createLotRuntime({ ground });
+      M = rt.control.registerModel(mesh);
+      const east = offset(40, 0, CENTRE);
+      rt.control.city.assignModel('a', M, { anchor: east, bearingDeg: 90 });
+      rt.control.city.assignModel('b', M);
+      rt.noteCentre('b', CENTRE);
+      rt.control.city.assignModel('gone', M, { anchor: east });
+      rt.control.city.removeModel('gone');
+      // not drawn at sea level meanwhile
+      rt.models.placeShare();
+      expect(rt.models.instances(M).count).toBe(0);
+      ground.arrive(grid);
+      rt.models.placeShare();
+      expect(instanceLots(rt, M)).toEqual(['a', 'b'].map((k) => rt.registry.indexOf(k)));
+      expect(standAt(0)).toEqual(standFor(east, 90));
+      expect(standAt(1)).toEqual(standFor(CENTRE));
+    });
+
+    describe('a model that waits for its lot to be seen', () => {
+      const anchor = offset(40, 0, CENTRE);
+      const placement = { anchor, bearingDeg: 90, whenSeen: true };
+      const ground = () => createMapGround({ terrain: 't', ground: 'g' });
+      const start = (on: ReturnType<typeof ground>) => {
+        rt = createLotRuntime({ ground: on });
+        M = rt.control.registerModel(mesh);
+        rt.control.city.assignModel('a', M, placement);
+      };
+      const count = () => rt.models.instances(M).count;
+
+      it('stands on the ground that came before its lot', () => {
+        const on = ground();
+        on.arrive(grid);
+        start(on);
+        rt.models.placeShare();
+        expect(count()).toBe(0);
+        rt.noteCentre('a', CENTRE);
+        expect(count()).toBe(1);
+        expect(standAt(0)).toEqual(standFor(anchor, 90));
+      });
+
+      it('stands on the ground that came after its lot', () => {
+        const on = ground();
+        start(on);
+        rt.noteCentre('a', CENTRE);
+        rt.models.placeShare();
+        // not drawn at sea level meanwhile
+        expect(count()).toBe(0);
+        on.arrive(grid);
+        rt.models.placeShare();
+        expect(count()).toBe(1);
+        expect(standAt(0)).toEqual(standFor(anchor, 90));
+      });
+
+      it('still waits for its lot when the ground comes or fails', () => {
+        const on = ground();
+        start(on);
+        on.arrive(grid);
+        rt.models.placeShare();
+        expect(count()).toBe(0);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        on.fail('gone');
+        warn.mockRestore();
+        rt.models.placeShare();
+        expect(count()).toBe(0);
+        rt.noteCentre('a', CENTRE);
+        expect(standAt(0)).toEqual([0, 0]);
+      });
+
+      it('stands at 0 when the ground fails after its lot was seen', () => {
+        const on = ground();
+        start(on);
+        rt.noteCentre('a', CENTRE);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        on.fail('gone');
+        warn.mockRestore();
+        rt.models.placeShare();
+        expect(count()).toBe(1);
+        expect(standAt(0)).toEqual([0, 0]);
+      });
+    });
+
+    it('unregisterModel forgets the lots held for the ground too', () => {
+      const ground = createMapGround({ terrain: 't', ground: 'g' });
+      rt = createLotRuntime({ ground });
+      M = rt.control.registerModel(mesh);
+      rt.control.city.assignModel('a', M, { anchor: CENTRE });
+      rt.control.unregisterModel(M);
+      expect(rt.control.city.modelOf('a')).toBeNull();
+      expect(rt.control.composed('a').view).toBe('standing');
+    });
+
+    it('a lot change reads no ground and writes no instance', () => {
+      const ground = createMapGround({ terrain: 't', ground: 'g' });
+      ground.arrive(grid);
+      rt = createLotRuntime({ ground });
+      M = rt.control.registerModel(mesh);
+      rt.control.city.assignModel('a', M, { anchor: CENTRE });
+      rt.models.takeDirty();
+      const under = vi.spyOn(codec, 'groundUnder');
+      rt.control.city.set('a', { clipM: 6, tint: 'highlight' });
+      rt.control.city.setModelHidden('a', true);
+      rt.models.placeShare();
+      expect(under).not.toHaveBeenCalled();
+      expect(rt.models.takeDirty()).toEqual([]);
+      under.mockRestore();
+    });
   });
 
   describe('change listeners (the layer repaints on them)', () => {

@@ -1432,6 +1432,40 @@ describe('TimelineMode', () => {
     await expect.poll(() => card.element().hasAttribute('data-stale')).toBe(false);
   });
 
+  it('a card follows the ground it was opened on; one opened in the sky has no place', async () => {
+    await page.viewport(1280, 800);
+    await opened();
+    await expect.poll(() => stub.props.timelinePick).toBeTruthy();
+    const card = page.getByTestId('tl-card');
+    const left = () =>
+      Math.round(card.element().querySelector('section')!.getBoundingClientRect().left);
+    const open = async () => {
+      const asked = w().all('parcelSummary').length;
+      stub.props.timelinePick!({ projectId: 'pr-1', parcelId: 'p1', x: 300, y: 300, kind: 'tap' });
+      await expect.poll(() => w().all('parcelSummary')).toHaveLength(asked + 1);
+      const req = w().lastOf('parcelSummary')!;
+      w().emit({ type: 'parcelSummary', reqId: req.reqId, summary: summary(REAL_ACTUAL) });
+      await expect.element(card.getByRole('heading', { level: 2 })).toBeInTheDocument();
+    };
+    /** The camera moves the ground 100 px left. */
+    const pan = () => {
+      const [west, south, east, north] = stub.map.bounds;
+      stub.map.bounds = [west + 1e-3, south, east + 1e-3, north];
+      stub.map.fire('move');
+    };
+    await open();
+    const before = left();
+    pan();
+    await expect.poll(left).toBe(before - 100);
+    await card.getByRole('button', { name: 'Close' }).click();
+    stub.sky = true;
+    await open();
+    await expect.poll(left).toBe(before);
+    pan();
+    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+    expect(left()).toBe(before);
+  });
+
   it('Escape on a hovered explanation leaves the card open; the next Escape closes the card', async () => {
     await page.viewport(1280, 800);
     const s = await opened();

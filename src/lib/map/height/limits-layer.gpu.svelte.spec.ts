@@ -3,13 +3,17 @@
 // over open ground and low roofs but not over roofs above the lid, and the lid edge is ink.
 // Zoomed out, contours draw and the glaze does not. Pitched, a wall shows its colour unless a box
 // in front of it hides it. In rule mode a dimmed rim is lighter than a highlighted one.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Deck, MapView, type Layer, type MapViewState, type Material } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
+import { groundAt } from '$lib/data/ground-codec';
 import { localFrame } from '$lib/generator/geo';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 import { SRC_FZP, SRC_RULE0 } from '$lib/sim/levers/source';
+import { createMapGround, type MapGround } from '../ground/map-ground';
 import { TOKENS, hexToRgba } from '../palette';
+import { hillGrid } from '../test/hill-grid';
+import { GroundHugExtension } from '../timelapse/ground-hug-extension';
 import type { Theme } from '../types';
 import { LABEL_FONT_FAMILY, LABEL_H_PX, labelWidthPx } from './labels';
 import {
@@ -107,8 +111,9 @@ const view = (at: [number, number], zoom: number, pitch = 0, bearing = 0) =>
 const limits = (
   data: { city: HeightCity; lids: HeightLids } = TINY,
   mode: LimitsView = { kind: 'plain' },
-  theme: Theme = 'light'
-) => heightLimitsLayer({ city: data.city, lids: data.lids, mode, theme });
+  theme: Theme = 'light',
+  ground: MapGround | null = null
+) => heightLimitsLayer({ city: data.city, lids: data.lids, mode, theme, ground });
 
 describe('HeightLimitsLayer on the GPU', () => {
   let canvas: HTMLCanvasElement;
@@ -491,6 +496,15 @@ describe('HeightLimitsLayer on the GPU', () => {
     expect(errors).toEqual([]);
   });
 
+  it('leaves nothing of itself with deck when it goes', async () => {
+    await render([limits()], view(STREET, 17));
+    const { context } = live().find((l) => l.id === LIMITS_LAYER_ID)!;
+    const unsubscribe = vi.spyOn(context.resourceManager, 'unsubscribe');
+    await render([], view(STREET, 17));
+    expect(unsubscribe).toHaveBeenCalledWith({ consumerId: LIMITS_LAYER_ID });
+    unsubscribe.mockRestore();
+  });
+
   it('is `sim-height-limits`, a HeightLimitsLayer', () => {
     const layer = limits();
     expect(layer).toBeInstanceOf(HeightLimitsLayer);
@@ -631,5 +645,246 @@ describe('HeightLimitsLayer on the GPU', () => {
       expect(find('lid-labels-text').props.data).toBe(data0);
     }
     expect(errors).toEqual([]);
+  });
+
+  describe('on the ground', () => {
+    /** A slope of one in two up to the east, 20 m high at the street: under the camera. */
+    const slope = hillGrid((e) => 20 + e / 2, { at: STREET, spanM: 600 });
+    const FILES = { terrain: 't', ground: 'g' };
+    const onSlope = () => {
+      const ground = createMapGround(FILES);
+      ground.arrive(slope);
+      return ground;
+    };
+    const plain: LimitsView = { kind: 'plain' };
+    const sub = (id: string) => live().find((l) => l.id === `${LIMITS_LAYER_ID}-${id}`);
+    const dataOf = (id: string) => sub(id)?.props.data as unknown;
+    const until = async (is: () => boolean) => {
+      for (let i = 0; i < 300 && !is(); i++) await nextFrame();
+      expect(is()).toBe(true);
+    };
+    // deck keeps a layer's state by its id: each test starts with none
+    beforeEach(async () => {
+      deck.setProps({ layers: [] });
+      await until(() => live().length === 0);
+    });
+    const isDraped = () => {
+      const data = dataOf('glaze');
+      return data !== undefined && !Array.isArray(data);
+    };
+    async function renderDraped(layer: Layer, viewState: MapViewState) {
+      deck.setProps({ layers: [layer], viewState });
+      await until(isDraped);
+      return render([layer], viewState);
+    }
+    /** What each lid sublayer is given, but for the props every layer has of itself. */
+    const given = () =>
+      Object.fromEntries(
+        ['glaze', 'walls', 'rims', 'lid-labels', 'contours', 'contour-labels'].map((id) => {
+          const p = sub(id)!.props as unknown as Record<string, unknown>;
+          return [
+            id,
+            [p.data, p.positionFormat, p._normalize, p.billboard, p.extensions, p.parameters, p.set]
+          ];
+        })
+      );
+
+    it('sends the worker’s heights as they are with no ground', async () => {
+      for (const ground of [null, createMapGround(null)]) {
+        await render([limits(TINY, plain, 'light', ground)], view(STREET, 17));
+        const { city, lids } = TINY;
+        const off = { depthWriteEnabled: false };
+        const now = given();
+        expect(now.glaze).toEqual([lids.faces, 'XYZ', true, undefined, [], off, undefined]);
+        expect(now.glaze[0]).toBe(lids.faces);
+        expect(now.walls[0]).toBe(lids.walls);
+        expect(now['lid-labels'][6]).toBe(lids.labels);
+        expect(now['contour-labels'][6]).toBe(city.labels);
+        expect(now.rims.slice(1)).toEqual(['XYZ', undefined, false, [], off, undefined]);
+        expect(now.contours.slice(1)).toEqual(['XY', undefined, false, [], off, undefined]);
+        for (const [id, from] of [
+          ['rims', lids.rims.positions],
+          ['contours', city.chains.positions]
+        ] as const)
+          for (const { path } of now[id][0] as { path: Float64Array }[])
+            expect(path.buffer).toBe(from.buffer);
+      }
+      expect(errors).toEqual([]);
+    });
+
+    it('draws the glaze, a wall and a rim at their height above the slope', async () => {
+      const layer = limits(TINY, plain, 'light', onSlope());
+      const over4 = Z4 + groundAt(slope, ...STREET);
+      let px = await renderDraped(layer, view(STREET, 17));
+      const glaze = token('light', 'limit-glaze');
+      expectPx(
+        px.at(...toPx(STREET, over4)),
+        over(glaze.rgb, glazeAt(TINY.lids, STREET, 'light')),
+        TOL_BLEND
+      );
+      const [x, y] = toPx(toLngLat(-4, 70.96), over4);
+      expectPx(px.at(x, y), BG, TOL);
+
+      const wallAt = toLngLat(7.62, 5);
+      const wallM = 17 + groundAt(slope, ...wallAt);
+      // the camera looks at the wall: as far beyond it on the ground as it is high
+      const away = (wallM * Math.tan(Math.PI / 3)) / Math.SQRT2;
+      px = await render([layer], view(toLngLat(7.62 + away, 5 + away), 17, 60, 45));
+      const wall = token('light', 'limit-wall');
+      expectPx(px.at(...toPx(wallAt, wallM)), over(wall.rgb, wall.a), TOL_BLEND);
+      expect(errors).toEqual([]);
+    });
+
+    it('lays contours on the slope, drawn nearer by the map’s share', async () => {
+      const ground = onSlope();
+      await renderDraped(limits(TINY, plain, 'light', ground), view(STREET, 15));
+      await until(() => !Array.isArray(dataOf('contours')));
+      const { extensions } = sub('contours')!.props as unknown as {
+        extensions: GroundHugExtension[];
+      };
+      expect(extensions).toHaveLength(1);
+      expect(extensions[0]).toBeInstanceOf(GroundHugExtension);
+      expect(extensions[0].opts.view).toBe(ground.view);
+      const { value } = (dataOf('contours') as { attributes: { getPath: { value: Float64Array } } })
+        .attributes.getPath;
+      expect(value.length).toBeGreaterThan(0);
+      for (let i = 0; i < value.length; i += 3)
+        expect(value[i + 2]).toBe(groundAt(slope, value[i], value[i + 1]));
+      for (const id of ['glaze', 'walls', 'rims'])
+        expect((sub(id)!.props as { extensions: unknown[] }).extensions).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+
+    it('drapes once for a set of lids', async () => {
+      const ground = onSlope();
+      const before = HeightLimitsLayer.drapes;
+      await renderDraped(limits(TINY, plain, 'light', ground), view(STREET, 17, 30));
+      await until(() => dataOf('contours') !== undefined);
+      expect(HeightLimitsLayer.drapes).toBe(before + 2); // the lids and the contours
+      const ids = ['glaze', 'walls', 'rims', 'contours'];
+      const data = ids.map(dataOf);
+      const { value } = (data[0] as { attributes: { getPolygon: { value: Float64Array } } })
+        .attributes.getPolygon;
+      const uploads: number[] = [];
+      const spies = (['bufferData', 'bufferSubData'] as const).map((name) => {
+        const real = gl[name].bind(gl) as (...a: unknown[]) => void;
+        return vi.spyOn(gl, name).mockImplementation(((...a: unknown[]) => {
+          for (const v of a) if (ArrayBuffer.isView(v)) uploads.push(v.byteLength);
+          real(...a);
+        }) as never);
+      });
+      try {
+        const far = [STREET[0] + 3e-4, STREET[1]] as [number, number];
+        await render([limits(TINY, plain, 'light', ground)], view(far, 17, 30)); // a pan
+        await render([limits(TINY, plain, 'dark', ground)], view(far, 17, 30));
+        for (const mode of [{ kind: 'fzp' }, { kind: 'rule', ruleId: 'x' }] as LimitsView[])
+          await render([limits(TINY, mode, 'dark', ground)], view(far, 17, 30));
+      } finally {
+        for (const spy of spies) spy.mockRestore();
+      }
+      expect(HeightLimitsLayer.drapes).toBe(before + 2);
+      ids.forEach((id, i) => expect(dataOf(id)).toBe(data[i]));
+      // no positions again: they are the largest thing sent, in two singles each
+      expect(uploads.length).toBeGreaterThan(0);
+      expect(Math.max(...uploads)).toBeLessThan(value.byteLength);
+      expect(errors).toEqual([]);
+    });
+
+    it('fades and labels by the zoom held through a drag', async () => {
+      const ground = onSlope();
+      const layer = limits(TINY, plain, 'light', ground);
+      const opacityOf = (id: string) => {
+        const { opacity, visible } = sub(id)!.props;
+        return visible ? opacity : 0;
+      };
+      const ids = ['glaze', 'walls', 'rims', 'lid-labels', 'contours', 'contour-labels'];
+      const labelKey = () => (sub('lid-labels')!.state as { key: string }).key;
+      // the gate, the middle of the fade and a whole zoom, each just crossed by the drift
+      for (const [held, own] of [
+        [14.6, 14.48],
+        [15, 14.86],
+        [16.02, 15.9]
+      ]) {
+        ground.view.gateShift = 0;
+        await renderDraped(layer, view(STREET, held));
+        const [before, key] = [ids.map(opacityOf), labelKey()];
+        expect(before[0]).toBeGreaterThan(0);
+        ground.view.gateShift = held - own;
+        await render([layer], view(STREET, own));
+        ids.forEach((id, i) => expect(opacityOf(id), `${id} at ${held}`).toBeCloseTo(before[i], 4));
+        expect(labelKey()).toBe(key);
+      }
+      // a map that turns flat reads its own zoom at once, whatever the last frame held
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      ground.view.gateShift = 0.2;
+      ground.fail('lost');
+      vi.restoreAllMocks();
+      await render([layer], view(STREET, 14.45));
+      expect(opacityOf('glaze')).toBe(0);
+      expect(opacityOf('contours')).toBe(1);
+      expect(errors).toEqual([]);
+    });
+
+    it('waits for the ground, drapes as it arrives and is flat when it is lost', async () => {
+      const ground = createMapGround(FILES);
+      const layer = limits(TINY, plain, 'light', ground);
+      const before = HeightLimitsLayer.drapes;
+      await render([layer], view(STREET, 17));
+      expect(subIds()).toEqual([LIMITS_LAYER_ID]);
+      // the layer hears of it itself: no new props
+      ground.arrive(slope);
+      await until(() => isDraped() && dataOf('contours') !== undefined);
+      expect(HeightLimitsLayer.drapes).toBe(before + 2);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      ground.fail('lost');
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+      await until(() => dataOf('glaze') === TINY.lids.faces);
+      const px = await render([layer], view(STREET, 17));
+      expect(given().contours.slice(1, 5)).toEqual(['XY', undefined, false, []]);
+      const glaze = token('light', 'limit-glaze');
+      expectPx(
+        px.at(...toPx(STREET, Z4)),
+        over(glaze.rgb, glazeAt(TINY.lids, STREET, 'light')),
+        TOL_BLEND
+      );
+      expect(errors).toEqual([]);
+    });
+
+    it('keeps the old lids until the new ones are whole', async () => {
+      const ground = onSlope();
+      const at = view(STREET, 17);
+      await renderDraped(limits(TINY, plain, 'light', ground), at);
+      const old = dataOf('glaze');
+      const sc = scene(lotBlock(0, 0, 12, 4, (i) => ({ stories: 2 + i })));
+      const next = { city: TINY.city, lids: runLids(sc.input) };
+      deck.setProps({ layers: [limits(next, plain, 'light', ground)] });
+      const seen = new Set<unknown>();
+      for (let i = 0; i < 300 && !(dataOf('glaze') !== old && seen.size > 1); i++) {
+        for (const id of ['glaze', 'walls', 'rims']) expect(sub(id)).toBeDefined();
+        seen.add(dataOf('glaze'));
+        // one set's all together: its walls came with its glaze
+        expect(dataOf('walls') === TINY.lids.walls).toBe(false);
+        await nextFrame();
+      }
+      expect([...seen][0]).toBe(old);
+      expect(seen.size).toBe(2);
+      expect((dataOf('glaze') as { length: number }).length).toBe(next.lids.faces.length);
+      expect(errors).toEqual([]);
+    });
+
+    it('paint mode dashes the paint rims on the slope and hides them from the solid ones', async () => {
+      const ground = onSlope();
+      await renderDraped(limits(TINY, { kind: 'paint' }, 'light', ground), view(STREET, 17));
+      const dashes = dataOf('rims-dashed') as { path: number[][] }[];
+      expect(dashes.length).toBeGreaterThan(0);
+      const paintM = Z4;
+      for (const { path } of dashes)
+        for (const [lng, lat, z] of path)
+          expect(Math.abs(z - paintM - groundAt(slope, lng, lat))).toBeLessThan(0.1);
+      await render([limits(TINY, plain, 'light', ground)], view(STREET, 17));
+      expect(sub('rims-dashed')).toBeUndefined();
+      expect(errors).toEqual([]);
+    });
   });
 });

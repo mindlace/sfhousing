@@ -1,6 +1,6 @@
 /**
  * BrushController's editor and client on /sim: a committed stroke becomes one PolicyStore change
- * (a custom paint or erase stroke in the recipe) instead of a plan op sent to a worker. With a
+ * (a custom paint or erase stroke in the recipe, one a piece when its drag was split) instead of a plan op sent to a worker. With a
  * `StrokePreview`, the client's `preview` and `cancelPreview` go to it and `commit` and `undo`
  * are its barriers (the live buildings fade); without one the client has no `preview`, so the
  * controller sends no previews and gates nothing. Undo and redo go to the store and return null,
@@ -26,7 +26,8 @@ export const ERASE_LABEL = 'Erased custom zoning';
  * A Paint stroke joins the last custom brush when it paints the same stories, an Erase stroke
  * the last brush when it erases; otherwise the stroke starts a new brush.
  */
-function appendStroke(p: SimPolicy, stroke: Stroke, op: PlanOp, stories: number): SimPolicy {
+function appendStroke(p: SimPolicy, op: PlanOp, stories: number): SimPolicy {
+  const stroke: Stroke = { path: op.path.map((q) => [q[0], q[1]]), radiusM: op.radiusM };
   const last = p.custom.at(-1);
   const head = p.custom.slice(0, -1);
   const joins =
@@ -78,10 +79,11 @@ export function createStrokeAdapter(deps: {
       // /sim has no run lock (rule 14): the editor always takes strokes.
       readOnly: false,
       commit(op) {
-        const stroke: Stroke = { path: op.path.map((q) => [q[0], q[1]]), radiusM: op.radiusM };
+        const ops = 'id' in op ? [op] : op;
         const stories = deps.stories();
-        const label = op.kind === 'paint' ? strokeLabel(stories) : ERASE_LABEL;
-        store.apply((p) => appendStroke(p, stroke, op, stories), label);
+        const label = ops[0].kind === 'paint' ? strokeLabel(stories) : ERASE_LABEL;
+        // A split drag's ops are one change, so one step to undo.
+        store.apply((p) => ops.reduce((q, o) => appendStroke(q, o, stories), p), label);
         // The stroke's result in words (WCAG 4.1.3); the lot count follows in the Paint tab's rows.
         announce(label);
         return { ok: true };

@@ -1,25 +1,35 @@
 // GPU test of LotLooksLayer: a standalone deck over a 128×128 canvas, top-down. Each sampled
 // pixel must match the CPU reference (`lookShown`, `flatShown`, `markShown`): a look draws in its
 // colours only on its days, and a mark stands in for a flat look below MARK_ZOOM.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Deck, MapView, type Layer, type MapViewState } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
+import { MapLibreOverlay } from '@deck.gl/maplibre';
 import { LotLooksLayer } from './lot-looks-layer';
 import { LOOK_MARK_COLOURS, markShape } from './look-mark-layer';
-import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry } from './lot-looks';
+import { PressedGroundLayer } from './pressed-ground-layer';
+import { UNBUILT_DASH_M, UNBUILT_GAP_M, lookGeometry, lookStands } from './lot-looks';
 import { TAG_PILL_H_PX, TAG_STEM_PX } from './lot-looks-layer';
 import { FTF_M, GROUND_FTF_M } from '$lib/generator/constants';
 import { MARK_ZOOM, TAG_MIN_ZOOM, flatShown, lookShown, markShown } from './look-state';
 import type { TimelineClock } from './types';
+import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { groundAtPixel } from '../ground/pixel';
+import { createLotRuntime } from '../mesh/lot-control';
+import { mountMeshMap, type MeshMap } from '../mesh/test/gpu-map';
+import { groundBody } from '../mesh/test/ground-vertices';
+import { hillGrid, offset } from '../test/hill-grid';
+import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { TOKENS, hexToRgba, type TokenName } from '../palette';
 import {
   LOT_LOOK,
   SHARED_BUILDING_MARK,
+  floorsTopM,
   type LotLookKind,
   type LotLooks,
   type Theme
 } from '../types';
-import { lotLooksOf, ringMean, squareLot, type Ring } from '../test/lot-looks';
+import { lotLooksOf, ringMean, squareLot, type LookRecord, type Ring } from '../test/lot-looks';
 import type { Day } from '$lib/timelapse/time';
 import { M_PER_DEG_LNG } from '$lib/plan/geometry';
 
@@ -30,6 +40,8 @@ const CENTRE: [number, number] = [-122.42, 37.77];
 const BG: Rgb = [255, 0, 255];
 /** Per-channel tolerance (0–255) for opaque pixels. */
 const TOL = 2;
+/** Off a zoom gate by enough for a float32 to tell, and by nothing to the eye. */
+const GATE_HAIR = 1e-4;
 
 type Rgb = [number, number, number];
 const tok = (theme: Theme, name: TokenName): Rgb =>
@@ -228,8 +240,14 @@ describe('LotLooksLayer on the GPU', () => {
       expect(Math.abs((box[1] + box[3]) / 2 - cy)).toBeLessThanOrEqual(1.5);
       render(200, theme);
       expect(drawnBox()).toBeNull();
-      // At the gate itself the mark goes and the outline returns.
-      await zoomTo(MARK_ZOOM);
+      // At the gate the mark goes and the outline returns. A hair to either side: the shader's
+      // zoom is a float32 logarithm, which one renderer rounds up at the gate itself and another down.
+      await zoomTo(MARK_ZOOM - GATE_HAIR);
+      render(150, theme);
+      const under = drawnBox()!;
+      expect(under[2] - under[0], 'the mark under the gate').toBeLessThanOrEqual(16);
+      expect(check('under the gate edge', at(west), BG)).toBe('under the gate edge: ok');
+      await zoomTo(MARK_ZOOM + GATE_HAIR);
       render(150, theme);
       expect(check('gate middle', at(centre), BG)).toBe('gate middle: ok');
       expect(check('gate edge', at(west), before)).toBe('gate edge: ok');
@@ -387,7 +405,7 @@ describe('LotLooksLayer on the GPU', () => {
     const deckSubs = () =>
       (deck as unknown as { layerManager: { getLayers(): Layer[] } }).layerManager
         .getLayers()
-        .filter((l) => l.id.startsWith('timeline-lots-'));
+        .filter((l) => l.id.startsWith('timeline-lots-') && !(l instanceof PressedGroundLayer));
     expect(deckSubs().length).toBeGreaterThan(0);
     const before = new Map(deckSubs().map((l) => [l.id, l.props.data]));
     const windows = new Map(
@@ -557,7 +575,11 @@ describe('LotLooksLayer on the GPU', () => {
       const seen: string[] = [];
       for (let k = 1; k < 32; k++) {
         const [x, y] = px([ring[0][0] + ((ring[3][0] - ring[0][0]) * k) / 32, south]);
-        const c = readAt(x, y);
+        // The nearest to the wire of three rows: the point's own may be the wire's antialiased
+        // side, half the slab's edge.
+        const c = [-1, 0, 1]
+          .map((d) => readAt(x, y + d))
+          .reduce((a, b) => (dist(b, wire) < dist(a, wire) ? b : a));
         if (dist(c, wire) < 0.5 * dist(wire, edge)) dash++;
         else if (dist(c, edge) < 0.5 * dist(wire, edge)) line++;
         seen.push(c.join(','));
@@ -754,4 +776,398 @@ describe('LotLooksLayer on the GPU', () => {
       expect(errors).toEqual([]);
     }
   );
+});
+
+describe('LotLooksLayer on the ground, in the map', () => {
+  /** Rises north, 1 in 3, from 80 m at CENTRE. */
+  const slope = (byM = 0) => hillGrid((_, n) => 80 + byM + n / 3, { at: CENTRE, spanM: 1600 });
+  const grid = slope();
+  const SOUTH = { center: CENTRE, zoom: 15.6, pitch: 60, bearing: 0 };
+  const LAND = tok('light', 'land');
+  const at = (eastM: number, northM: number) => offset(eastM, northM, CENTRE);
+  const near = (a: Rgb, b: Rgb, tol = 6) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))) <= tol;
+
+  type Lifted = MeshMap & { ground: MapGroundOwner; overlay: MapLibreOverlay; hill: GroundGrid };
+  let open: (() => void) | null = null;
+  afterEach(() => {
+    open?.();
+    open = null;
+  });
+
+  /** The page's stack: the ground as drawn, the mesh layer, deck's looks on `hill`. */
+  async function mount(looks: LotLooks, drawn = grid, hill = grid): Promise<Lifted> {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    const groundUrl = URL.createObjectURL(new Blob([await groundBody(hill)]));
+    const m = await mountMeshMap({
+      fog: false,
+      camera: SOUTH,
+      terrain: drawn,
+      runtime: createLotRuntime({ ground }),
+      layerOptions: { ground, groundUrl }
+    });
+    const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
+    open = () => {
+      m.map.removeControl(overlay);
+      m.destroy();
+      URL.revokeObjectURL(groundUrl);
+    };
+    m.map.addControl(overlay);
+    const lifted = Object.assign(m, { ground, overlay, hill });
+    await m.settle();
+    await show(lifted, looks);
+    return lifted;
+  }
+
+  /** Hands the looks to the mesh and to deck, and waits for both to draw them. */
+  async function show(m: Lifted, looks: LotLooks): Promise<void> {
+    const { simBuildings } = m.runtime;
+    const clock: TimelineClock = { day: 1, theme: 'light', pulse: null };
+    simBuildings.setClock(clock);
+    simBuildings.setLotLooks(looks);
+    const layer = new LotLooksLayer({
+      geometry: lookGeometry(looks, m.hill),
+      clock,
+      theme: 'light',
+      view: m.ground.view
+    });
+    m.overlay.setProps({ layers: [layer] });
+    const linked = () => {
+      const models = (layer.getSubLayers() as Layer[]).flatMap((l) => l.getModels());
+      return (
+        models.length > 0 &&
+        models.every(
+          ({ pipeline }) => (pipeline as { linkStatus?: string }).linkStatus === 'success'
+        )
+      );
+    };
+    for (let i = 0; i < 400 && !(layer.state && linked() && simBuildings.pending === 0); i++)
+      await m.frame();
+    expect(simBuildings.pending).toBe(0);
+    expect(layer.state && linked()).toBe(true);
+    await m.settle();
+  }
+
+  const LOT = squareLot(CENTRE, 80, -40, -40);
+  /** Points each 4 m round LOT, clear of its corners. */
+  const round = Array.from({ length: 19 }, (_, i) => -36 + 4 * i).flatMap((d) => [
+    [d, -40],
+    [d, 40],
+    [-40, d],
+    [40, d]
+  ]);
+  /** The pixels within `reach` of a point zM up. */
+  function pixelsNear(m: MeshMap, p: [number, number], zM: number, reach: number): Rgb[] {
+    const [x, y] = m.screen(p, zM).map(Math.floor);
+    const px = m.pixels();
+    const w = Math.sqrt(px.length / 4);
+    const out: Rgb[] = [];
+    for (let row = y - reach; row <= y + reach; row++)
+      for (let col = x - reach; col <= x + reach; col++) {
+        const i = 4 * ((w - 1 - row) * w + col);
+        out.push([px[i], px[i + 1], px[i + 2]]);
+      }
+    return out;
+  }
+  /** The points of LOT's edge where nothing within a pixel has the colour. */
+  function lost(m: MeshMap, colours: Rgb[]): string[] {
+    return round
+      .filter(
+        ([e, n]) =>
+          !pixelsNear(m, at(e, n), 80 + n / 3 + 0.25, 1).some((px) =>
+            colours.some((c) => near(px, c, 12))
+          )
+      )
+      .map(([e, n]) => `${e},${n}`);
+  }
+
+  it('shows the whole outline over the ground and hides it behind a building', async () => {
+    const outline = { kind: LOT_LOOK.before, ring: LOT };
+    // the ground is drawn 2 m over the grid
+    const m = await mount(lotLooksOf([outline]), slope(2));
+    const colour = [tok('light', 'look-before')];
+    expect(lost(m, colour)).toEqual([]);
+    // 20 m wide and 18 m high, south of the lot's north edge
+    const building = {
+      kind: LOT_LOOK.stalledFloors,
+      ring: squareLot(CENTRE, 20, -10, 15),
+      topM: floorsTopM(5),
+      floors: 5
+    };
+    await show(m, lotLooksOf([outline, building]));
+    expect(lost(m, colour)).toEqual(['-8,40', '-4,40', '0,40', '4,40', '8,40']);
+    // it is the nearness that shows it
+    Object.defineProperty(m.ground.view, 'nearerShare', { get: () => 0, set: () => {} });
+    await m.frame();
+    expect(lost(m, colour).length).toBe(round.length);
+  });
+
+  it('shows the whole tape and slab edge over the ground', async () => {
+    const m = await mount(lotLooksOf([{ kind: LOT_LOOK.demolition, ring: LOT }]), slope(2));
+    expect(lost(m, [tok('light', 'look-tape'), tok('light', 'look-tape-dark')])).toEqual([]);
+    await show(m, lotLooksOf([{ kind: LOT_LOOK.slab, ring: LOT }]));
+    expect(lost(m, [tok('light', 'look-stalled-edge')])).toEqual([]);
+
+    // the outline over a slab: the middle of each dash of its ring on the ground
+    const slab = { kind: LOT_LOOK.slab, ring: LOT };
+    const wire = { kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
+    const looks = lotLooksOf([slab, wire]);
+    await show(m, looks);
+    const step = UNBUILT_DASH_M + UNBUILT_GAP_M;
+    const middles = Array.from({ length: Math.floor(320 / step) }, (_, i): [number, number] => {
+      const d = i * step + UNBUILT_DASH_M / 2;
+      const [k, t] = [Math.floor(d / 80) % 4, (d % 80) / 80];
+      const [a, b] = [LOT[k], LOT[k + 1]];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    });
+    const unbuilt = tok('light', 'look-unbuilt');
+    const gone = () =>
+      middles.filter(
+        (p) => !pixelsNear(m, p, groundAt(grid, ...p) + 0.25, 1).some((px) => near(px, unbuilt, 40))
+      ).length;
+    for (const zoom of [15.6, 17]) {
+      m.map.jumpTo({ ...SOUTH, zoom });
+      await m.settle();
+      expect(gone(), `dashes lost at zoom ${zoom}`).toBe(0);
+    }
+    // it is the nearness that shows them
+    Object.defineProperty(m.ground.view, 'nearerShare', { get: () => 0, set: () => {} });
+    for (const zoom of [15.6, 17]) {
+      m.map.jumpTo({ ...SOUTH, zoom });
+      await m.settle();
+      expect(gone(), `dashes lost at zoom ${zoom}, no nearer`).toBeGreaterThan(middles.length / 2);
+    }
+  });
+
+  it('picks one record from all of an outline, and hides its foot behind a building', async () => {
+    const days = { from: 0, to: 10 };
+    const slab = { ...days, kind: LOT_LOOK.slab, ring: LOT };
+    const wire = { ...days, kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
+    const m = await mount(lotLooksOf([slab, wire]), slope(2));
+    const recordAt = (p: [number, number], zM: number) => {
+      const [x, y] = m.screen(p, zM);
+      return m.overlay.pickObject({ x, y, radius: 2 })?.index;
+    };
+    const [w, e, s] = [LOT[0][0], LOT[2][0], LOT[0][1]];
+    const foot: [number, number] = [(w + e) / 2, s];
+    const base = lookStands(lotLooksOf([slab, wire]), grid)[2];
+    expect(recordAt(foot, groundAt(grid, ...foot) + 0.25)).toBe(1);
+    expect(recordAt(foot, base + 40)).toBe(1);
+    expect(recordAt([w, s], base + 20)).toBe(1);
+
+    // the foot's north side, and a building 20 m wide and 18 m high south of it
+    const unbuilt = tok('light', 'look-unbuilt');
+    const north = Array.from({ length: 9 }, (_, i) => -16 + 4 * i);
+    const seen = () =>
+      north.filter((east) => {
+        const p = at(east, 40);
+        const zM = groundAt(grid, ...p) + 0.25;
+        // a dash or its gap: the nearest dash is within 2 m
+        return pixelsNear(m, p, zM, 2).some((px) => near(px, unbuilt, 40));
+      });
+    expect(seen()).toEqual(north);
+    const building = {
+      ...days,
+      kind: LOT_LOOK.stalledFloors,
+      ring: squareLot(CENTRE, 20, -10, 15),
+      topM: floorsTopM(5),
+      floors: 5,
+      projectId: 'other',
+      parcelId: 'other'
+    };
+    await show(m, lotLooksOf([slab, wire, building]));
+    expect(seen()).toEqual(north.filter((east) => Math.abs(east) > 11));
+  });
+
+  describe('picked with the ground in front', () => {
+    const DAYS = { from: 0, to: 10 };
+    /** 90 m high at CENTRE, down to 10 m in 80 m either side. */
+    const ridge = hillGrid((_, n) => 10 + 80 * Math.max(0, 1 - Math.abs(n) / 80), {
+      at: CENTRE,
+      spanM: 1600
+    });
+    const LOW = { ...SOUTH, zoom: 16.4, pitch: 65 };
+    type Point = [x: number, y: number];
+
+    /** Deck's record at a point, as the page picks: with the ground there, or without. */
+    function recordAt(m: Lifted, [x, y]: Point, withGround = true): number | null {
+      const { view } = m.ground;
+      const ground = withGround ? groundAtPixel(m.map, x, y, (p) => m.layer!.clipOf(p)) : null;
+      view.pressed = ground ?? undefined;
+      const hit = m.overlay.pickObject({ x, y, radius: 2 });
+      view.pressed = undefined;
+      return hit?.index ?? null;
+    }
+    /** A point upM over the hill. */
+    const over = (m: Lifted, [e, n]: [number, number], upM = 0.25): Point => {
+      const p = at(e, n);
+      return m.screen(p, groundAt(m.hill, ...p) + upM);
+    };
+    const shows = (m: Lifted, [x, y]: Point, colours: Rgb[], reach: number) => {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      for (let row = Math.floor(y) - reach; row <= Math.floor(y) + reach; row++)
+        for (let col = Math.floor(x) - reach; col <= Math.floor(x) + reach; col++) {
+          const i = 4 * ((w - 1 - row) * w + col);
+          if (colours.some((c) => near([px[i], px[i + 1], px[i + 2]], c, 12))) return true;
+        }
+      return false;
+    };
+
+    it('picks the half of an outline that shows over a crest, not the half behind', async () => {
+      const outline = { ...DAYS, kind: LOT_LOOK.before, ring: squareLot(CENTRE, 60, -30, -30) };
+      const m = await mount(lotLooksOf([outline]), ridge, ridge);
+      // turned, so the hidden half is not beside the other on screen
+      m.map.jumpTo({ ...LOW, bearing: 35 });
+      await m.settle();
+      const colour = [tok('light', 'look-before')];
+      const sides = Array.from({ length: 31 }, (_, i) => -30 + 2 * i).flatMap((n) =>
+        [-30, 30].map((e): [number, number] => [e, n])
+      );
+      const seen = sides.filter((p) => shows(m, over(m, p), colour, 1));
+      const hidden = sides.filter((p) => !shows(m, over(m, p), colour, 4));
+      expect(seen.length).toBeGreaterThan(20);
+      expect(hidden.length).toBeGreaterThan(20);
+      expect(Math.min(...hidden.map(([, n]) => n))).toBeGreaterThan(0);
+      expect(seen.filter((p) => recordAt(m, over(m, p)) !== 0)).toEqual([]);
+      expect(hidden.filter((p) => recordAt(m, over(m, p)) !== null)).toEqual([]);
+      // deck alone finds all of it
+      expect(sides.filter((p) => recordAt(m, over(m, p), false) !== 0)).toEqual([]);
+    });
+
+    it('loses what is behind a hill, and keeps lines, marks and tags that show over it', async () => {
+      const lot = (e: number) => squareLot(CENTRE, 16, e - 8, 52);
+      const kinds = {
+        tape: { kind: LOT_LOOK.demolition, ring: lot(-75) },
+        wire: { kind: LOT_LOOK.unbuilt, ring: lot(-45), topM: 90 },
+        floors: { kind: LOT_LOOK.stalledFloors, ring: lot(-15), topM: floorsTopM(26), floors: 26 },
+        mark: { kind: LOT_LOOK.mark, ring: lot(15), markOf: SHARED_BUILDING_MARK },
+        tag: { kind: LOT_LOOK.tag, ring: lot(45), topM: 0, homes: 4 }
+      } satisfies Record<string, LookRecord>;
+      const looks = lotLooksOf(Object.values(kinds).map((k) => ({ ...DAYS, ...k })));
+      const m = await mount(looks, ridge, ridge);
+      m.map.jumpTo({ ...LOW, center: at(-15, 0), zoom: 16.2 });
+      await m.settle();
+      const row = Object.keys(kinds);
+      const found = (points: Point[], withGround = true) =>
+        new Set(
+          points.map((p) => recordAt(m, p, withGround)).map((i) => (i === null ? i : row[i]))
+        );
+      /** Along the south side of a lot, upM over the lot's height. */
+      const south = (e: number, zM: number) =>
+        Array.from({ length: 9 }, (_, i) => m.screen(at(e - 8 + 2 * i, 52), zM));
+      const footM = 10 + 80 * (1 - 52 / 80);
+      expect(found(south(-75, footM), false)).toEqual(new Set(['tape']));
+      expect(found(south(-75, footM))).toEqual(new Set([null]));
+      const stands = lookStands(looks, ridge);
+      expect(found(south(-45, footM), false)).toContain('wire');
+      expect(found(south(-45, footM))).toEqual(new Set([null]));
+      expect(found(south(-45, stands[2 * 1] + 90))).toContain('wire');
+      const line = (floor: number) => stands[2 * 2] + GROUND_FTF_M + (floor - 1) * FTF_M;
+      expect(found(south(-15, line(1)), false)).toEqual(new Set(['floors']));
+      expect(found(south(-15, line(1)))).toEqual(new Set([null]));
+      expect(found(south(-15, line(24)))).toEqual(new Set(['floors']));
+      const middle = (e: number) => over(m, [e, 60]);
+      expect(found([middle(15)])).toEqual(new Set(['mark']));
+      const [x, y] = middle(45);
+      expect(found([[x, y - TAG_STEM_PX - TAG_PILL_H_PX / 2]])).toEqual(new Set(['tag']));
+    });
+
+    it('keeps deck’s reach on ground that rises, lies level or falls away', async () => {
+      const outline = { ...DAYS, kind: LOT_LOOK.before, ring: LOT };
+      const lost: string[] = [];
+      for (const rise of [1 / 3, 0, -1 / 4]) {
+        const hill = hillGrid((_, n) => 100 + n * rise, { at: CENTRE, spanM: 1600 });
+        const m = await mount(lotLooksOf([outline]), hill, hill);
+        for (const [zoom, pitch] of [
+          [15.6, 60],
+          [17, 60],
+          [16, 0]
+        ]) {
+          m.map.jumpTo({ ...SOUTH, zoom, pitch });
+          await m.settle();
+          for (const [e, n] of [
+            [0, -40],
+            [0, 40],
+            [-40, 0],
+            [40, 0]
+          ] as [number, number][])
+            for (const [dx, dy] of [
+              [0, -2],
+              [0, -1],
+              [0, 0],
+              [0, 1],
+              [0, 2],
+              [-2, 0],
+              [2, 0]
+            ]) {
+              const [x, y] = over(m, [e, n]);
+              const p: Point = [x + dx, y + dy];
+              if (recordAt(m, p) !== recordAt(m, p, false))
+                lost.push(`rise ${rise}, zoom ${zoom}, pitch ${pitch}: ${e},${n} ${dx},${dy} px`);
+            }
+        }
+        open?.();
+        open = null;
+      }
+      expect(lost).toEqual([]);
+    });
+
+    it('changes no picture and asks for no frame or layer update', async () => {
+      const outline = { ...DAYS, kind: LOT_LOOK.before, ring: squareLot(CENTRE, 60, -30, -30) };
+      const wire = { ...DAYS, kind: LOT_LOOK.unbuilt, ring: LOT, topM: 40 };
+      const m = await mount(lotLooksOf([outline, wire]), ridge, ridge);
+      m.map.jumpTo(LOW);
+      await m.settle();
+      const before = m.pixels();
+      const same = () => {
+        const now = m.pixels();
+        return before.every((v, i) => v === now[i]);
+      };
+      const updates = vi.spyOn(LotLooksLayer.prototype, 'updateState');
+      const renders = vi.spyOn(LotLooksLayer.prototype, 'renderLayers');
+      let frames = 0;
+      m.map.on('render', () => frames++);
+      expect(recordAt(m, over(m, [-30, -20]))).toBe(0);
+      expect(recordAt(m, over(m, [-30, 20]))).toBe(null);
+      for (let i = 0; i < 3; i++) await nextFrame();
+      expect([frames, updates.mock.calls.length, renders.mock.calls.length]).toEqual([0, 0, 0]);
+      expect(same()).toBe(true);
+      // drawn again, even with the ground still set
+      m.ground.view.pressed = { lngLat: at(0, 0), groundM: 90 };
+      await m.frame();
+      expect(same()).toBe(true);
+    });
+  });
+
+  it('swaps a look and its mark at the same drag position on a hill', async () => {
+    // up the hill from the first centres and level with the last
+    const ring = squareLot(CENTRE, 60, -30, 120);
+    const anchor = ringMean(ring);
+    const days = { from: 0, to: 10, parcelId: 'lot', projectId: 'p' };
+    const m = await mount(
+      lotLooksOf([
+        { ...days, kind: LOT_LOOK.slab, ring },
+        { ...days, kind: LOT_LOOK.mark, ring, markOf: LOT_LOOK.slab }
+      ])
+    );
+    const edge = tok('light', 'look-stalled-edge'); // the mark's, and round the slab
+    const seen: string[] = [];
+    const want: string[] = [];
+    for (let north = 0; north <= 200; north += 5) {
+      const center = at(0, north);
+      m.map.jumpTo({ ...SOUTH, center, zoom: 15.55 });
+      await m.frame();
+      const beside = m.pixelAt(at(-22, 150), 80 + 50);
+      const isSlab = near(beside, tok('light', 'look-stalled'));
+      const isMark = pixelsNear(m, anchor, 80 + 50, 8).some((px) => near(px, edge, 12));
+      expect(isSlab || near(beside, LAND)).toBe(true);
+      const centreW = m.clipW(center, m.map.getCenterElevation());
+      const zoom = 15.55 + Math.log2(centreW / m.clipW(anchor, groundAt(grid, ...anchor)));
+      if (Math.abs(zoom - MARK_ZOOM) < 1e-3) continue;
+      seen.push(`${north}: ${[isSlab && 'slab', isMark && 'mark'].filter(Boolean)}`);
+      want.push(`${north}: ${zoom < MARK_ZOOM ? 'mark' : 'slab'}`);
+    }
+    expect(seen).toEqual(want);
+    expect(new Set(want.map((w) => w.split(' ')[1]))).toEqual(new Set(['slab', 'mark']));
+  });
 });

@@ -160,6 +160,12 @@ async function openCardAt(page: Page, isMobile: boolean, lngLat: LngLat): Promis
   await tapProject(page, isMobile, REAL.id, lngLat, { nudge: true });
   const c = card(page, REAL_LABEL);
   await expect(c).toBeVisible();
+  // Filled, the card is taller than when it said "Loading": the next frame places it again before
+  // it is painted, and a box read ahead of that frame is one nobody sees.
+  await c.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+  );
   return c;
 }
 
@@ -365,25 +371,48 @@ for (const [where, fx, fy] of [
   });
 }
 
-test('from md the card follows its building when the map pans', async ({ isMobile, page }) => {
+test('from md the card follows its building when the map pans, on its other side past the room', async ({
+  isMobile,
+  page
+}) => {
   test.skip(isMobile, 'below md the card is a bottom sheet');
   await gotoFzp(page);
   const at = LABELS.get(ownParcel(REAL))!;
-  await placeLot(page, at, 0.45, 0.4);
+  // Far enough left that one pan leaves room for the card before the map key, and two do not.
+  await placeLot(page, at, 0.35, 0.4);
   const c = await openCardAt(page, isMobile, at);
-  const before = (await c.boundingBox())!;
+  const panEast = (px: number) =>
+    page.evaluate(
+      (px) =>
+        new Promise<void>((resolve) => {
+          const map = (window as Win).__sfhMap!.map!;
+          map.once('idle', () => resolve());
+          map.panBy([-px, 0], { animate: false }); // the view moves west: the building moves east
+        }),
+      px
+    );
+  /** From the building to the card's near edge, px: to its left edge, and to its right one. */
+  const gaps = async () => {
+    const [x] = await projectToPage(page, at);
+    const box = (await c.boundingBox())!;
+    return { right: box.x - x, left: x - (box.x + box.width) };
+  };
   const [x0] = await projectToPage(page, at);
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        const map = (window as Win).__sfhMap!.map!;
-        map.once('idle', () => resolve());
-        map.panBy([-120, 0], { animate: false }); // the view moves west: the building moves east
-      })
-  );
+  const gap = (await gaps()).right;
+  expect(gap).toBeGreaterThan(0);
+
+  await panEast(120);
   const [x1] = await projectToPage(page, at);
   expect(x1 - x0).toBeGreaterThan(100);
-  await expect.poll(async () => (await c.boundingBox())!.x - before.x).toBeGreaterThan(100);
+  // On the ground a pan is not to the pixel: the card keeps to the building within 2 px.
+  await expect.poll(async () => Math.abs((await gaps()).right - gap)).toBeLessThan(2);
+  await expect(c).toBeVisible();
+
+  await panEast(240);
+  const [x2] = await projectToPage(page, at);
+  expect(x2 - x1).toBeGreaterThan(200);
+  // As near on the left: the press was within 12 px of the label point the gaps are taken from.
+  await expect.poll(async () => Math.abs((await gaps()).left - gap)).toBeLessThan(26);
   await expect(c).toBeVisible();
 });
 

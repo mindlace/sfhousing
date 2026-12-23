@@ -18,6 +18,8 @@ import { LIMITS_LAYER_ID } from '$lib/map/height/limits-layer';
 import { LID_MAX_SPAN_M } from '$lib/map/height/lids';
 import { tinyLimits } from '$lib/map/height/test/fixtures';
 import type { PackedCell } from '$lib/map/types';
+import { createMapGround } from '$lib/map/ground/map-ground';
+import { hillGrid } from '$lib/map/test/hill-grid';
 import { OUTLINE_LAYER_ID } from '$lib/paint/outline-layers';
 import { stubPointer, stubTouchLaptop } from '$lib/paint/test/pointer-stub';
 import { DRAFT_DISCARDED, limitAlert } from '$lib/sim-page/funding-copy';
@@ -954,7 +956,7 @@ const toolKey = async (key: 'b' | 'e' | 'v') => {
 describe('SimPage map overlays', () => {
   type LimitsLayerLike = {
     id: string;
-    props: { city: unknown; lids: unknown; mode: unknown; theme: string };
+    props: { city: unknown; lids: unknown; mode: unknown; theme: string; ground: unknown };
   };
   const overlays = () => (callsOf('setOverlayLayers').at(-1)?.[0] ?? []) as LimitsLayerLike[];
   const overlayIds = () => overlays().map((l) => l.id);
@@ -991,6 +993,15 @@ describe('SimPage map overlays', () => {
     expect(lastLayer()!.props).toMatchObject({ lids: null, mode: { kind: 'plain' } });
   });
 
+  it('hands the limits layer the map’s ground', async () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    stub.ground = ground;
+    await opened();
+    emitHeights();
+    await expect.poll(overlayIds).toContain(LIMITS_LAYER_ID);
+    expect(lastLayer()!.props.ground).toBe(ground);
+  });
+
   it('at zoom ≥ 14.5 the page asks heightLids for the view; below, it asks nothing', async () => {
     await opened();
     emitHeights();
@@ -1010,6 +1021,27 @@ describe('SimPage map overlays', () => {
     await expect.poll(() => lastLayer()?.props.lids).toBeNull();
     expect(lastLayer()!.props.city).not.toBeNull();
     expect(w().all('heightLids')).toHaveLength(1);
+  });
+
+  it('a drag over a hill at 14.6 keeps the lids, though the map’s zoom ends under 14.5', async () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(hillGrid(() => 10, { spanM: 50 }));
+    stub.ground = ground;
+    await opened();
+    emitHeights();
+    await expect.poll(overlayIds).toContain(LIMITS_LAYER_ID);
+    moveTo(14.6);
+    stub.map.fire('render');
+    await expect.poll(() => w().all('heightLids').length).toBe(1);
+    const lids = answerLids();
+    await expect.poll(() => lastLayer()?.props.lids).toBe(lids);
+    stub.map.bounds = [-122.44, 37.75, -122.43, 37.76];
+    moveTo(14.48);
+    ground.view.gateShift = 14.6 - 14.48;
+    stub.map.fire('render');
+    // the lids of the new view are asked for; the old ones stay until they come
+    await expect.poll(() => w().all('heightLids').length).toBe(2);
+    expect(lastLayer()!.props.lids).toBe(lids);
   });
 
   it('a theme change or a tool change rebuilds the layer without a new heightLids', async () => {
@@ -1515,6 +1547,17 @@ describe('SimPage painted areas', () => {
     page
       .getByRole('list', { name: 'Painted areas' })
       .getByRole('button', { name: /^(\d+ stor(y|ies)|Erased) · / });
+  /** The one height each outline path stands at; undefined on a flat one. */
+  const outlineHeights = () => {
+    const layers = callsOf('setOverlayLayers').at(-1)?.[0] as {
+      id: string;
+      props: { data: number[][][] };
+    }[];
+    const { data } = layers.find((l) => l.id === OUTLINE_LAYER_ID)!.props;
+    return [
+      ...new Set(data.flat().map((q) => (q[2] === undefined ? undefined : Math.round(q[2]))))
+    ];
+  };
   function answerOutlines() {
     const req = w().lastOf('lotOutlines')!;
     const c = stub.map.getCenter();
@@ -1563,6 +1606,20 @@ describe('SimPage painted areas', () => {
     await expect.poll(overlayIds).toContain(OUTLINE_LAYER_ID);
     await areaRows().first().click();
     await expect.poll(overlayIds).not.toContain(OUTLINE_LAYER_ID);
+  });
+
+  it('lays the outline on the ground when the ground arrives', async () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    stub.ground = ground;
+    await withPaintedArea();
+    await areaRows().first().click();
+    await expect.poll(() => w().lastOf('lotOutlines')?.lots).toEqual(brushLots);
+    answerOutlines();
+    await expect.poll(overlayIds).toContain(OUTLINE_LAYER_ID);
+    expect(outlineHeights()).toEqual([undefined]);
+    const c = stub.map.getCenter();
+    ground.arrive(hillGrid(() => 80, { at: [c.lng, c.lat] }));
+    await expect.poll(outlineHeights).toEqual([80]);
   });
 
   it('Erase with no area picked outlines the span’s painted lots', async () => {

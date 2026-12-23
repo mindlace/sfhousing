@@ -1,5 +1,5 @@
-// Client test harness: a 256×256 MapLibre map over a background in the theme's land colour, with
-// the mesh layer on the fixture's buildings.pmtiles (the real module worker) and, if asked, the
+// Client test harness: a MapLibre map (256×256 unless told) over a background in the theme's land
+// colour, with the mesh layer on the fixture's buildings.pmtiles (the real module worker) and, if asked, the
 // reference fill-extrusion layer on the same archive through the pmtiles protocol.
 import * as maplibregl from 'maplibre-gl';
 import type {
@@ -11,12 +11,14 @@ import type {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
+import type { GroundGrid } from '$lib/data/ground-codec';
 import { TOKENS } from '../../palette';
 import type { CameraFrame, Theme } from '../../types';
-import { MeshLotsLayer, type MeshLotsOptions } from '../layer';
+import { MeshLotsLayer, type MeshGroundOptions, type MeshLayerOptions } from '../layer';
 import { createLotRuntime, type LotRuntime } from '../lot-control';
 import { MAPLIBRE_EXTENT } from '../types';
 import { REFERENCE_SOURCE, referenceFillExtrusion } from './reference-fill-extrusion';
+import { terrainSourceOf } from './terrain-tiles';
 
 export const FIXTURE_BUILDINGS = '/e2e/fixtures/data/fixture-0/buildings.pmtiles';
 export const FIXTURE_MESH_TILES = '/e2e/fixtures/data/fixture-0/mesh-tiles.pmtiles';
@@ -34,6 +36,8 @@ export interface MeshMap {
   screen(lngLat: [number, number], zM?: number): [number, number];
   /** Forces a repaint and waits for it to be drawn. */
   frame(): Promise<void>;
+  /** Clip w of a lng/lat at zM metres. */
+  clipW(lngLat: [number, number], zM?: number): number;
   /** A lng/lat at zM metres as clip w over the camera-to-centre distance (the fog's unit). */
   centreMultiple(lngLat: [number, number], zM?: number): number;
   /** The whole canvas, RGBA, bottom row first. */
@@ -66,8 +70,14 @@ export async function mountMeshMap(o: {
   runtime?: LotRuntime;
   /** Multisampled, as the page draws below a device pixel ratio of 2. */
   antialias?: boolean;
+  /** Draws the map over this ground. */
+  terrain?: GroundGrid;
+  /** The canvas, CSS px; default MAP_PX square. */
+  size?: [width: number, height: number];
+  /** The map answers the pointer. */
+  interactive?: boolean;
   /** More layer options (onSimProgramError, ...). */
-  layerOptions?: Partial<MeshLotsOptions>;
+  layerOptions?: Partial<MeshLayerOptions> & MeshGroundOptions;
 }): Promise<MeshMap> {
   const theme = o.theme ?? 'light';
   const runtime = o.runtime ?? createLotRuntime();
@@ -79,14 +89,19 @@ export async function mountMeshMap(o: {
   }
 
   const host = document.createElement('div');
-  host.style.cssText = `width:${MAP_PX}px;height:${MAP_PX}px`;
+  const [width, height] = o.size ?? [MAP_PX, MAP_PX];
+  host.style.cssText = `width:${width}px;height:${height}px`;
   document.body.appendChild(host);
 
   const style: StyleSpecification = {
     version: 8,
-    sources: o.withReference
-      ? { [REFERENCE_SOURCE]: { type: 'vector', url: `pmtiles://${archive}` } }
-      : {},
+    sources: {
+      ...(o.withReference
+        ? { [REFERENCE_SOURCE]: { type: 'vector', url: `pmtiles://${archive}` } }
+        : {}),
+      ...(o.terrain ? { terrain: terrainSourceOf(o.terrain) } : {})
+    },
+    ...(o.terrain ? { terrain: { source: 'terrain', exaggeration: 1 } } : {}),
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': TOKENS[theme].land } },
       ...(o.withReference ? [referenceFillExtrusion(theme)] : [])
@@ -101,7 +116,10 @@ export async function mountMeshMap(o: {
     bearing: o.camera.bearing,
     maxPitch: 85,
     pixelRatio: 1,
-    interactive: false,
+    interactive: o.interactive ?? false,
+    // A drag ends where it is let go. The glide after it is as long as the frames were quick, and
+    // is off only while the page asks for reduced motion, which an earlier spec may have changed.
+    dragPan: { maxSpeed: 0 },
     attributionControl: false,
     fadeDuration: 0,
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: o.antialias ?? false }
@@ -213,6 +231,7 @@ export async function mountMeshMap(o: {
       map.triggerRepaint();
       await drawn;
     },
+    clipW: (lngLat, zM = 0) => clipOf(lngLat, zM)[3],
     centreMultiple(lngLat, zM = 0) {
       const c = map.getCenter();
       return clipOf(lngLat, zM)[3] / clipOf([c.lng, c.lat], 0)[3];

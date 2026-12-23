@@ -86,7 +86,7 @@ describe('buildHalos', () => {
   it('a flagged slot gets one mark from its first stage day and nothing else', () => {
     const flagged = { ...DISCRETIONARY, flags: SLOT_FLAG.money };
     expect(buildHalos([packTimedCell('c', [flagged])], B)).toEqual([
-      { projectId: 'disc', anchor: C, day: B + 100, until: OPEN_DAY, areaFrom: B + 100 }
+      { projectId: 'disc', anchor: [...C, 0], day: B + 100, until: OPEN_DAY, areaFrom: B + 100 }
     ]);
   });
 
@@ -105,6 +105,50 @@ describe('buildHalos', () => {
     const a = packTimedCell('a', [{ ...PERMIT_ONLY, flags: SLOT_FLAG.zoning }]);
     const b = packTimedCell('b', [{ ...DISCRETIONARY, flags: SLOT_FLAG.zoning }]);
     expect(buildHalos([b, a], B).map((h) => h.projectId)).toEqual(['disc', 'perm']);
+  });
+
+  it('puts a halo at its building’s base', () => {
+    const cell = packTimedCell('c', [{ ...DISCRETIONARY, flags: SLOT_FLAG.money }]);
+    const [halo] = buildHalos([cell], B, () => new Float32Array([85.5, 72]));
+    expect(halo.anchor).toEqual([...C, 85.5]);
+    // no stands: a flat map
+    expect(buildHalos([cell], B, () => null)[0].anchor).toEqual([...C, 0]);
+    // two buildings: between their bases, as it is between their footprints
+    const two = { ...cell, partCount: 2 };
+    const twice = <T extends Float32Array | Float64Array | Uint32Array>(a: T): T => {
+      const out = new (a.constructor as new (n: number) => T)(2 * a.length);
+      out.set(a);
+      out.set(a, a.length);
+      return out;
+    };
+    two.positions = twice(cell.positions);
+    two.startIndices = Uint32Array.of(0, cell.startIndices[1], 2 * cell.startIndices[1]);
+    two.partSlot = twice(cell.partSlot);
+    two.partWindow = twice(cell.partWindow);
+    const bases = () => new Float32Array([80, 70, 90, 70]);
+    expect(buildHalos([two], B, bases)[0].anchor[2]).toBe(85);
+  });
+
+  it('takes the base of the final revision, not an earlier one', () => {
+    const far: [number, number] = [C[0] + 0.01, C[1] + 0.005];
+    const revised = item(
+      'rev',
+      'discretionary',
+      { filed: B + 100, construction: B + 500 },
+      { kind: 'open' },
+      {
+        flags: SLOT_FLAG.zoning,
+        revs: [
+          [B + 100, C],
+          [B + 300, far]
+        ]
+      }
+    );
+    const cell = packTimedCell('c', [revised]);
+    const stands = new Float32Array(2 * cell.partCount);
+    for (let k = 0; k < cell.partCount; k++)
+      stands[2 * k] = cell.partWindow[2 * k] === B + 300 ? 40 : 10;
+    expect(buildHalos([cell], B, () => stands)[0].anchor[2]).toBe(40);
   });
 
   it('anchors on the centre of the final revision', () => {
@@ -137,7 +181,7 @@ describe('buildHalos', () => {
 describe('evalHalo', () => {
   const m: HaloAttrs = {
     projectId: 'm',
-    anchor: C,
+    anchor: [...C, 0],
     day: 1000,
     until: 2000,
     areaFrom: 1500
@@ -246,7 +290,7 @@ describe('buildHalos: one mark per square below the handover', () => {
     expect(hs).toHaveLength(cells.length);
     const squares = new Map<number, HaloAttrs[]>();
     for (const h of hs) {
-      const g = cityGroup(...h.anchor);
+      const g = cityGroup(h.anchor[0], h.anchor[1]);
       squares.set(g, [...(squares.get(g) ?? []), h]);
     }
     for (let t = B; t < B + 4000; t += 5)
@@ -256,5 +300,24 @@ describe('buildHalos: one mark per square below the handover', () => {
         expect(shown(13)).toBe(standing > 0 ? 1 : 0);
         expect(shown(MARK_AREA_ZOOM)).toBe(standing);
       }
+  });
+});
+
+describe('evalHalo while the map’s zoom drifts', () => {
+  const mark: HaloAttrs = {
+    projectId: 'm',
+    anchor: [...C, 80],
+    day: B,
+    until: OPEN_DAY,
+    areaFrom: OPEN_DAY
+  };
+
+  it('reads the held zoom, at an exact integer too', () => {
+    expect(evalHalo(mark, B, 13.98)).toBe(false);
+    for (const drift of [0.02, 0.1, 0.2, 1 / 3 - 0.1])
+      expect(evalHalo(mark, B, MARK_AREA_ZOOM - drift, drift), `${drift}`).toBe(true);
+    expect(evalHalo(mark, B, 14.02, -0.03)).toBe(false);
+    expect(evalHalo(mark, B, 13.9999999, 0)).toBe(false);
+    expect(evalHalo(mark, B, 14, 0)).toBe(true);
   });
 });

@@ -1,4 +1,8 @@
+import { inflateRawBody } from '../../data/column-file';
+import { decodeGround, type GroundGrid } from '../../data/ground-codec';
 import { MESH_TILE_MIN_Z } from '../../data/mesh-tile';
+import { farGround } from '../ground/far';
+import { retryWaitMs } from '../ground/retry';
 import { meshTile } from './build';
 import { tileMeshFromMeshTile } from './mesh-tile';
 import { meshLooks, meshSimCell } from './sim-build';
@@ -28,6 +32,32 @@ export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | nul
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** The waits before ground.bin is asked for again: fewer than the terrain's, as every building waits. */
+const GROUND_WAITS_MS: readonly number[] = [1000, 3000];
+
+/** The file's bytes, whole before they are read, so a body cut short is a request that failed. */
+async function requestGround(url: string): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`ground: HTTP ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Asks again when the request fails (`GROUND_WAITS_MS`), never when the file does not decode. */
+async function fetchGround(url: string): Promise<GroundGrid> {
+  for (let asked = 0; ; asked++) {
+    let body: Uint8Array;
+    try {
+      body = await requestGround(url);
+    } catch (e) {
+      const waitMs = retryWaitMs(asked, messageOf(e), GROUND_WAITS_MS);
+      if (waitMs === null) throw e;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      continue;
+    }
+    return decodeGround(await inflateRawBody(body));
+  }
+}
+
 export function createWorkerCore(
   open: (url: string) => TileSource,
   post: (m: FromWorker, transfer: Transferable[]) => void
@@ -36,6 +66,8 @@ export function createWorkerCore(
   let meshUrl: string | null = null;
   let source: TileSource | null = null;
   let meshSource: TileSource | null = null;
+  /** Settles once the ground is in or has failed (null), and never rejects: every tile waits. */
+  let ground: Promise<GroundGrid | null> = Promise.resolve(null);
   const inflight = new Map<string, AbortController>();
 
   function openArchives(): void {
@@ -44,10 +76,29 @@ export function createWorkerCore(
     meshSource = meshUrl === null ? null : open(meshUrl);
   }
 
+  /** Fetches the ground, makes the far one, and posts the page its own copy of both. */
+  async function loadGround(groundUrl: string): Promise<GroundGrid | null> {
+    try {
+      const grid = await fetchGround(groundUrl);
+      const far = farGround(grid);
+      const dm = grid.dm.slice();
+      const metres = far.metres.slice();
+      post({ type: 'ground', grid: { ...grid, dm }, far: { ...far, metres } }, [
+        dm.buffer,
+        metres.buffer
+      ]);
+      return grid;
+    } catch (e) {
+      // a bad deflate stream may throw with no message
+      post({ type: 'groundFailed', message: messageOf(e) || 'ground: not readable' }, []);
+      return null;
+    }
+  }
+
   async function fromBuildings(ref: TileRef, signal: AbortSignal): Promise<TileMeshData | null> {
-    const res = await source!.getZxy(ref.z, ref.x, ref.y, signal);
+    const [res, grid] = await Promise.all([source!.getZxy(ref.z, ref.x, ref.y, signal), ground]);
     if (signal.aborted) return null;
-    return res ? meshTile(new Uint8Array(res.data), ref) : null;
+    return res ? meshTile(new Uint8Array(res.data), ref, grid) : null;
   }
 
   /**
@@ -61,10 +112,10 @@ export function createWorkerCore(
     signal: AbortSignal
   ): Promise<{ mesh: TileMeshData | null; decodeMs: number } | undefined> {
     try {
-      const res = await archive.getZxy(ref.z, ref.x, ref.y, signal);
+      const [res, grid] = await Promise.all([archive.getZxy(ref.z, ref.x, ref.y, signal), ground]);
       if (signal.aborted || !res) return { mesh: null, decodeMs: 0 };
       const t0 = performance.now();
-      const mesh = tileMeshFromMeshTile(new Uint8Array(res.data), ref);
+      const mesh = tileMeshFromMeshTile(new Uint8Array(res.data), ref, grid);
       return { mesh, decodeMs: performance.now() - t0 };
     } catch {
       return undefined;
@@ -108,6 +159,7 @@ export function createWorkerCore(
         url = m.url;
         meshUrl = m.meshUrl;
         openArchives();
+        ground = m.groundUrl ? loadGround(m.groundUrl) : Promise.resolve(null);
         return;
       case 'retry':
         openArchives();
@@ -121,7 +173,9 @@ export function createWorkerCore(
         const { key, seq } = m.cell;
         let mesh: SimCellMesh;
         try {
-          mesh = meshSimCell(m.cell);
+          // a cell that stands was sent once the page had the grid, so this one is in, or settling
+          // again in a worker made again
+          mesh = m.cell.partStand ? meshSimCell(m.cell, await ground) : meshSimCell(m.cell);
         } catch (e) {
           post({ type: 'simCellError', key, seq, message: messageOf(e) }, []);
           return;
@@ -132,7 +186,8 @@ export function createWorkerCore(
       case 'looks': {
         let mesh: LooksMesh;
         try {
-          mesh = meshLooks(m.looks);
+          // as a cell that stands
+          mesh = m.looks.stand ? meshLooks(m.looks, await ground) : meshLooks(m.looks);
         } catch (e) {
           post({ type: 'looksError', seq: m.looks.seq, message: messageOf(e) }, []);
           return;

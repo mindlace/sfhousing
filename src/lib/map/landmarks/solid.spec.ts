@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { meshExtent } from '../ground/stand';
 import type { ModelMesh } from '../mesh/lot-control';
 import { SolidBuilder } from './solid';
 import { salesforceModel } from './salesforce';
@@ -91,5 +92,22 @@ describe.each([
   });
   it('stays light', () => {
     expect(m.indices.length / 3).toBeLessThan(5000);
+  });
+});
+
+describe('Sutro Tower on the ground', () => {
+  it('has a leg ring just over its foot, so the legs lean until they are in the ground', () => {
+    const m = sutroModel();
+    const { footTopM } = meshExtent(m);
+    const above = Array.from({ length: m.positions.length / 3 }, (_, i) => point(m, i)).filter(
+      ([, , z]) => z > footTopM
+    );
+    const lowest = Math.min(...above.map(([, , z]) => z));
+    expect(lowest - footTopM).toBeLessThan(0.02);
+    // three triangular sections, 26.4 m from the centre
+    const ring = above.filter(([, , z]) => z === lowest);
+    expect(new Set(ring.map(key)).size).toBe(9);
+    const radii = ring.map(([x, y]) => Math.hypot(x, y));
+    expect(radii.reduce((a, r) => a + r, 0) / radii.length).toBeCloseTo(26.4, 1);
   });
 });

@@ -1,17 +1,20 @@
-// Start-up failures that are not "no WebGL 2", and the buildings archive's failure and Retry. Own
-// file: vi.mock is file-wide.
+// Start-up failures that are not "no WebGL 2", the buildings archive's failure and Retry, and the
+// terrain's or the ground's failure (the flat map). Own file: vi.mock is file-wide.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { Manifest } from '$lib/data/manifest';
 import manifestJson from '../../../e2e/fixtures/data/fixture-0/manifest.json';
 import SimMap from './SimMap.svelte';
-import type { Map as MapLibreMap } from 'maplibre-gl';
+import { Map as MapLibreMap } from 'maplibre-gl';
+import { TOKENS } from './palette';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
 import type { LotRuntime, ModelId } from './mesh/lot-control';
 import { syntheticModel } from './mesh/test/synthetic-model';
 import type { ToWorker } from './mesh/types';
-import type { SimMapHandle } from './types';
+import type { MapGroundOwner } from './ground/map-ground';
+import { hillGrid } from './test/hill-grid';
+import type { SimMapHandle, SimMapProps } from './types';
 
 const FIXTURE = '/e2e/fixtures/data/fixture-0/';
 const manifest = JSON.parse(
@@ -20,7 +23,13 @@ const manifest = JSON.parse(
 
 const flags = vi.hoisted(() => ({
   styleThrows: false,
+  /** Runs once a style is built, just before its map is made. */
+  onStyle: null as (() => void) | null,
+  /** Every map's ground, in the order the maps were asked for. */
+  grounds: [] as MapGroundOwner[],
   deckFails: false,
+  /** The waits before the terrain is asked for again. */
+  retryMs: [1000, 3000, 9000],
   /** The mesh worker opens this archive until the first retry, then the real one. */
   brokenArchive: null as string | null,
   /** Every message the layer posted to its worker. */
@@ -35,8 +44,29 @@ vi.mock('./style', async (importOriginal) => {
     ...real,
     buildStyle: (...a: Parameters<typeof real.buildStyle>) => {
       if (flags.styleThrows) throw new Error('style build failed');
+      flags.onStyle?.();
       return real.buildStyle(...a);
     }
+  };
+});
+
+vi.mock('./ground/map-ground', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./ground/map-ground')>();
+  return {
+    ...real,
+    createMapGround: (...a: Parameters<typeof real.createMapGround>) => {
+      const ground = real.createMapGround(...a);
+      flags.grounds.push(ground);
+      return ground;
+    }
+  };
+});
+
+vi.mock('./ground/terrain-retry', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./ground/terrain-retry')>();
+  return {
+    terrainWaitMs: (asked: number, message: string) =>
+      real.terrainWaitMs(asked, message, flags.retryMs)
   };
 });
 
@@ -71,7 +101,8 @@ vi.mock('./mesh/layer', async (importOriginal) => {
               return post({
                 type: 'init',
                 url: new URL(flags.brokenArchive, location.href).href,
-                meshUrl: null
+                meshUrl: null,
+                groundUrl: null
               });
             }
             if (m.type === 'retry' && good) {
@@ -96,25 +127,30 @@ afterEach(() => {
   for (const h of hosts) h.remove();
   hosts = [];
   flags.styleThrows = false;
+  flags.onStyle = null;
+  flags.grounds = [];
   flags.deckFails = false;
+  flags.retryMs = [1000, 3000, 9000];
   flags.brokenArchive = null;
   flags.posted = [];
   flags.runtime = null;
   vi.restoreAllMocks();
 });
 
-async function mount() {
+async function mount(props: Partial<SimMapProps> = {}) {
   const target = document.createElement('div');
   target.style.cssText = 'width:600px;height:400px';
   document.body.appendChild(target);
   hosts.push(target);
   const events: Event[] = [];
   target.addEventListener('mapunsupported', (e) => events.push(e));
-  const onready = vi.fn();
+  let isReady!: (h: SimMapHandle) => void;
+  const ready = new Promise<SimMapHandle>((resolve) => (isReady = resolve));
+  const onready = vi.fn(isReady);
   const onfailed = vi.fn();
-  const screen = await render(SimMap, { target, props: { manifest, onready, onfailed } });
+  const screen = await render(SimMap, { target, props: { manifest, onready, onfailed, ...props } });
   const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
-  return { screen, root, onready, onfailed, events };
+  return { screen, root, ready, onready, onfailed, events };
 }
 
 describe('SimMap start-up errors', { timeout: 30_000 }, () => {
@@ -236,5 +272,363 @@ describe('SimMap buildings archive failure', () => {
     expect(views.every((v) => v === 'cleared')).toBe(true);
     expect(window.__sfhMap!.lotState('3512008')).toMatchObject({ view: 'hidden', model });
     expect(control.city.modelOf('3512008')).toBe(model);
+  });
+});
+
+describe('SimMap goes flat when the ground fails', () => {
+  // On the fixture's terrain, and west of it, where no terrain tile is ever asked for.
+  const ON = { center: [-122.4179679, 37.7601348], zoom: 15, pitch: 0, bearing: 0 } as const;
+  const OFF = { center: [-122.5, 37.76], zoom: 15, pitch: 0, bearing: 0 } as const;
+  const missing = { ...manifest, terrain: `${FIXTURE}missing-terrain.pmtiles` };
+
+  const warnings = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const groundWarnings = (warn: ReturnType<typeof warnings>) =>
+    warn.mock.calls.map((c) => String(c[0])).filter((m) => /ground|terrain|hillshade/.test(m));
+  const shading = (map: MapLibreMap) => map.getLayoutProperty('hillshade', 'visibility');
+  const loadedTerrain = (map: MapLibreMap) =>
+    map.style.tileManagers.terrain.getRenderableIds().length;
+  const fireError = (map: MapLibreMap, sourceId: string, message = 'no answer') =>
+    map.fire('error', { error: new Error(message), sourceId });
+  /**
+   * A dataset whose terrain archive's first `failures` requests answer `status`, and the requests'
+   * count; the others are answered once `answered` settles. Its own address: the page keeps what it
+   * has read of an archive.
+   */
+  function failing(status: number, failures: number, answered?: Promise<void>) {
+    const terrain = `${manifest.terrain}?${status}-${failures}-${Math.random()}`;
+    const real = window.fetch;
+    let asked = 0;
+    vi.spyOn(window, 'fetch').mockImplementation((input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.endsWith(terrain)) return real(input, init);
+      if (++asked <= failures) return Promise.resolve(new Response('', { status }));
+      return answered ? answered.then(() => real(input, init)) : real(input, init);
+    });
+    const frame = { ...ON, center: [...ON.center] as [number, number] };
+    return {
+      props: { manifest: { ...manifest, terrain }, initialFrame: frame },
+      asked: () => asked
+    };
+  }
+
+  async function ready(props: Partial<SimMapProps>) {
+    const m = await mount(props);
+    const handle = await m.ready;
+    expect(m.onready).toHaveBeenCalledTimes(1);
+    return { ...m, handle, map: handle.getMap()! };
+  }
+
+  /** The map made in place of `old`, once it is drawn with every tile in. */
+  async function madeAgain(handle: SimMapHandle, old: MapLibreMap): Promise<MapLibreMap> {
+    await expect.poll(() => [null, old].includes(handle.getMap())).toBe(false);
+    const map = handle.getMap()!;
+    await new Promise<void>((r) => {
+      map.once('idle', () => r());
+      map.triggerRepaint();
+    });
+    return map;
+  }
+
+  it('lifts the map, on the archive’s own bounds, and reads the grid', async () => {
+    const warn = warnings();
+    const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    expect(map.getTerrain()).toEqual({ source: 'terrain', exaggeration: 1 });
+    for (const id of ['terrain', 'hillshade'])
+      expect((map.getSource(id) as unknown as { bounds: number[] }).bounds[0]).toBeCloseTo(
+        -122.4316406,
+        6
+      );
+    await expect.poll(() => handle.ground.state).toBe('ready');
+    expect(map.getTerrain()).not.toBeNull();
+    expect(groundWarnings(warn)).toEqual([]);
+  });
+
+  it('goes flat once when the terrain fails', async () => {
+    const warn = warnings();
+    const { handle, map } = await ready({ initialFrame: { ...OFF, center: [...OFF.center] } });
+    expect(loadedTerrain(map)).toBe(0);
+    warn.mockClear();
+    const setTerrain = vi.spyOn(map, 'setTerrain');
+    fireError(map, 'terrain', 'Bad response code: 404');
+    fireError(map, 'hillshade', 'Bad response code: 404');
+    expect(setTerrain.mock.calls).toEqual([[null]]);
+    expect([handle.ground.state, warn.mock.calls.length]).toEqual(['flat', 1]);
+    expect(map.getTerrain()).toBeNull();
+    expect(shading(map)).toBe('none');
+  });
+
+  it('one failed request: asks again, and stands on the hills once they come', async () => {
+    const warn = warnings();
+    flags.retryMs = [600, 600, 600];
+    const { props, asked } = failing(503, 1);
+    const { handle, map } = await ready(props);
+    // the map is up and flat underfoot: the grid, already in, is held back
+    expect([handle.ground.state, handle.ground.grid, asked()]).toEqual(['loading', null, 1]);
+    expect(map.getTerrain()).not.toBeNull();
+    // The heights of the ground drawn at the centre are kept back: the first tile in is another.
+    const heights = vi.spyOn(map.terrain, 'getDrawnElevationForLngLat').mockReturnValue(undefined);
+    const states: string[] = [];
+    const risen = new Promise<number | null>((resolve) =>
+      handle.ground.subscribe(() => {
+        states.push(handle.ground.state);
+        resolve(map.queryTerrainElevation([...ON.center]));
+      })
+    );
+    const tileIn = (e: { sourceId?: string; tile?: { dem?: unknown } }) => {
+      if (e.sourceId !== 'terrain' || !e.tile?.dem) return;
+      map.off('sourcedata', tileIn);
+      states.push(`${handle.ground.state} at a tile`);
+      map.once('render', () => {
+        states.push(`${handle.ground.state} at a frame without heights`);
+        heights.mockRestore();
+        map.triggerRepaint();
+      });
+    };
+    map.on('sourcedata', tileIn);
+    // Then in one step, on the hills: a coarse tile's 27 m or the fine one's 30.
+    expect(await risen).toBeGreaterThan(20);
+    expect(states).toEqual(['loading at a tile', 'loading at a frame without heights', 'ready']);
+    expect(shading(map)).not.toBe('none');
+    expect(groundWarnings(warn)).toEqual([]);
+  });
+
+  it('one failed request with no terrain in view: lets the grid go once the archive answers', async () => {
+    const warn = warnings();
+    flags.retryMs = [600, 600, 600];
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    const { props, asked } = failing(503, 1, answered);
+    const { handle, map } = await ready({
+      ...props,
+      initialFrame: { ...OFF, center: [...OFF.center] }
+    });
+    const ground = handle.ground as MapGroundOwner;
+    ground.arrive(hillGrid(() => 78, { spanM: 40 }));
+    expect([ground.state, asked()]).toEqual(['loading', 1]);
+    await expect.poll(asked).toBe(2);
+    // still being asked for: no frame lets the grid go
+    for (let i = 0; i < 5; i++)
+      await new Promise<void>((r) => {
+        map.once('render', () => r());
+        map.triggerRepaint();
+      });
+    expect(ground.state).toBe('loading');
+    answer();
+    await expect.poll(() => ground.state).toBe('ready');
+    expect(loadedTerrain(map)).toBe(0);
+    expect(map.getTerrain()).not.toBeNull();
+    expect(groundWarnings(warn)).toEqual([]);
+  });
+
+  it('asks three times more, then goes flat and asks no more', async () => {
+    const warn = warnings();
+    flags.retryMs = [20, 20, 20];
+    const { props, asked } = failing(503, Infinity);
+    const { handle, map } = await ready(props);
+    await expect.poll(() => handle.ground.state).toBe('flat');
+    expect([map.getTerrain(), shading(map), asked()]).toEqual([null, 'none', 4]);
+    expect(groundWarnings(warn)).toHaveLength(1);
+    const idle = new Promise((r) => map.once('idle', r));
+    map.jumpTo({ center: [-122.415, 37.758], zoom: 14 });
+    await idle;
+    expect(asked()).toBe(4);
+  });
+
+  it('goes flat at once when the archive is missing', async () => {
+    const warn = warnings();
+    flags.retryMs = [60_000, 60_000, 60_000];
+    const { props, asked } = failing(404, Infinity);
+    const { handle, map } = await ready(props);
+    expect([handle.ground.state, map.getTerrain(), asked()]).toEqual(['flat', null, 1]);
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  it('a map that goes while it waits to ask again leaves no timer', async () => {
+    warnings();
+    flags.retryMs = [54_321, 54_321, 54_321];
+    const { props } = failing(503, Infinity);
+    const set = vi.spyOn(window, 'setTimeout');
+    const clear = vi.spyOn(window, 'clearTimeout');
+    const { screen, handle } = await ready(props);
+    const waits = set.mock.results.filter((_, i) => set.mock.calls[i][1] === 54_321);
+    expect([waits.length, handle.ground.state]).toEqual([1, 'loading']);
+    await screen.unmount();
+    expect(clear.mock.calls.map(([id]) => id)).toContain(waits[0].value);
+  });
+
+  it('a theme change leaves the flat map flat', async () => {
+    warnings();
+    const { screen, handle, map } = await ready({
+      initialFrame: { ...ON, center: [...ON.center] }
+    });
+    (handle.ground as MapGroundOwner).fail('no grid');
+    const shadow = () => map.getPaintProperty('hillshade', 'hillshade-shadow-color');
+    for (const theme of ['dark', 'light'] as const) {
+      await screen.rerender({ theme });
+      await expect.poll(shadow).toBe(TOKENS[theme]['hillshade-shadow']);
+      expect([map.getTerrain(), shading(map)]).toEqual([null, 'none']);
+    }
+  });
+
+  it('a failure before the first style loads flattens it as it loads', async () => {
+    const warn = warnings();
+    const setTerrain = vi.spyOn(MapLibreMap.prototype, 'setTerrain');
+    let before = -1;
+    // The style is built with its terrain; the failure comes once its map is made.
+    flags.onStyle = () =>
+      queueMicrotask(() => {
+        before = setTerrain.mock.calls.length;
+        flags.grounds.at(-1)!.fail('no grid');
+      });
+    const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    expect(before).toBe(0);
+    expect(setTerrain.mock.calls.map(([t]) => t)).toEqual([
+      { source: 'terrain', exaggeration: 1 },
+      null
+    ]);
+    expect([map.getTerrain(), shading(map), handle.ground.state]).toEqual([null, 'none', 'flat']);
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  it('a failure before there is a map is remembered by the map made again', async () => {
+    const warn = warnings();
+    const { screen, ready: isUp, onready } = await mount({ manifest });
+    expect(onready).not.toHaveBeenCalled();
+    flags.grounds.at(-1)!.fail('no grid');
+    const handle = await isUp;
+    expect(onready).toHaveBeenCalledTimes(1);
+    expect(handle.getMap()!.getTerrain()).toBeNull();
+    const first = handle.ground;
+    await screen.rerender({ manifest: { ...manifest } });
+    expect(handle.ground).not.toBe(first);
+    expect(handle.ground.state).toBe('flat');
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  it('the late failure of a map that is gone says nothing and is not remembered', async () => {
+    const warn = warnings();
+    const { screen, handle } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    const gone = handle.ground as MapGroundOwner;
+    await screen.rerender({ manifest: { ...manifest } });
+    gone.fail('too late');
+    await screen.rerender({ manifest: { ...manifest } });
+    expect(handle.ground.state).toBe('loading');
+    expect(groundWarnings(warn)).toEqual([]);
+  });
+
+  it('goes flat once when the grid fails', async () => {
+    const warn = warnings();
+    const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    warn.mockClear();
+    (handle.ground as MapGroundOwner).fail('no grid');
+    fireError(map, 'terrain');
+    expect([map.getTerrain(), shading(map)]).toEqual([null, 'none']);
+    expect([handle.ground.state, warn.mock.calls.length]).toEqual(['flat', 1]);
+  });
+
+  it('a tile that fails once others have loaded leaves the hills', async () => {
+    const warn = warnings();
+    const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    expect(loadedTerrain(map)).toBeGreaterThan(0);
+    await expect.poll(() => handle.ground.state).toBe('ready');
+    fireError(map, 'terrain');
+    fireError(map, 'terrain');
+    expect(handle.ground.state).toBe('ready');
+    expect(map.getTerrain()).not.toBeNull();
+    expect(groundWarnings(warn)).toEqual(['[map] source "terrain" failed: no answer']);
+  });
+
+  it('a missing archive is a flat map with one warning, on a map made again too', async () => {
+    const warn = warnings();
+    const { screen, handle, map, onready } = await ready({ manifest: missing });
+    expect([map.getTerrain(), shading(map), handle.ground.state]).toEqual([null, 'none', 'flat']);
+    expect(groundWarnings(warn)).toHaveLength(1);
+    await screen.rerender({ manifest: { ...missing } });
+    const second = await madeAgain(handle, map);
+    expect(handle.getMap()!.getTerrain()).toBeNull();
+    expect(handle.getMap()!.getLayer('hillshade')).toBeUndefined();
+    expect(handle.ground.state).toBe('flat');
+    expect(groundWarnings(warn)).toHaveLength(1);
+    expect(onready).toHaveBeenCalledTimes(1);
+    // Another dataset's files are tried afresh.
+    await screen.rerender({ manifest });
+    await madeAgain(handle, second);
+    expect(handle.getMap()!.getTerrain()).not.toBeNull();
+    await expect.poll(() => handle.ground.state).toBe('ready');
+  });
+
+  it('a failure while the context is lost flattens the restored style', async () => {
+    const warn = warnings();
+    const { handle, map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    const gl = map.painter.context.gl as WebGL2RenderingContext;
+    const lose = gl.getExtension('WEBGL_lose_context')!;
+    const lost = new Promise((r) => map.once('webglcontextlost', r));
+    lose.loseContext();
+    await lost;
+    warn.mockClear();
+    (handle.ground as MapGroundOwner).fail('no grid');
+    expect(handle.ground.state).toBe('flat');
+    const setTerrain = vi.spyOn(map, 'setTerrain');
+    const restored = new Promise((r) => map.once('webglcontextrestored', r));
+    const styled = new Promise((r) => map.once('style.load', r));
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await Promise.all([restored, styled]);
+    // MapLibre brings back the style as it was lost, hills and all; then it is flattened.
+    expect(setTerrain.mock.calls.map(([t]) => t)).toEqual([
+      { source: 'terrain', exaggeration: 1 },
+      null
+    ]);
+    expect([map.getTerrain(), shading(map)]).toEqual([null, 'none']);
+    expect(groundWarnings(warn)).toHaveLength(1);
+  });
+
+  /** Loses the map's context, and settles once the restored style is drawn. */
+  async function loseAndRestore(map: MapLibreMap): Promise<void> {
+    const lose = map.painter.context.gl.getExtension('WEBGL_lose_context')!;
+    const lost = new Promise((r) => map.once('webglcontextlost', r));
+    lose.loseContext();
+    await lost;
+    const styled = new Promise((r) => map.once('style.load', r));
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await styled;
+    await new Promise((r) => map.once('idle', r));
+  }
+
+  /** The drawing buffer of the next frame. */
+  const drawnPixels = (map: MapLibreMap) =>
+    new Promise<Uint8Array>((resolve) => {
+      map.once('render', () => {
+        const gl = map.painter.context.gl as WebGL2RenderingContext;
+        const { drawingBufferWidth: w, drawingBufferHeight: h } = gl;
+        const pixels = new Uint8Array(w * h * 4);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        map.painter.context.setDirty();
+        resolve(pixels);
+      });
+      map.triggerRepaint();
+    });
+
+  it('draws the ground again after a lost context, twice over', async () => {
+    warnings();
+    const { map } = await ready({ initialFrame: { ...ON, center: [...ON.center] } });
+    await new Promise<void>((r) => {
+      map.once('idle', () => r());
+      map.triggerRepaint();
+    });
+    const before = await drawnPixels(map);
+    const camera = () => [map.getZoom(), map.getPitch(), map.getCenterElevation()];
+    const stood = camera();
+    for (let loss = 0; loss < 2; loss++) {
+      await loseAndRestore(map);
+      const after = await drawnPixels(map);
+      const off = after.reduce((n, v, i) => n + (Math.abs(v - before[i]) > 8 ? 1 : 0), 0);
+      expect([after.length, off]).toEqual([before.length, 0]);
+      expect(camera()).toEqual(stood);
+    }
   });
 });

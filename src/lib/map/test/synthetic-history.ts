@@ -928,11 +928,13 @@ export function lookGeometryCounts(l: LotLooks): {
     g.slabs,
     g.floors,
     g.floorLines,
-    g.wire
+    g.wire,
+    g.wireFeet
   ];
   const points: LookPoints[] = [g.marks, g.tags, g.tagStems];
   const vertices =
     paths.reduce((a, p) => a + p.positions.length / 3, 0) +
     points.reduce((a, p) => a + p.positions.length / 3, 0);
-  return { tapeDashes: g.tapeDashes.length, unbuiltDashes: g.wire.length, vertices };
+  const unbuiltDashes = g.wire.length + g.wireFeet.length;
+  return { tapeDashes: g.tapeDashes.length, unbuiltDashes, vertices };
 }

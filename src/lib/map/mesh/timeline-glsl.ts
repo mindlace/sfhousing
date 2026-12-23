@@ -103,7 +103,8 @@ TlPartEval tl_evalPart(TlPartAttrs a, float t) {
  */
 export const TL_FRAGMENT_TABLE_GLSL = /* glsl */ `
   bool tl_ghostPass = TL_GHOST_PASS;
-  bool tl_below = tl_heightM < tl_zCut;
+  // No floor built, no foot either: a wall runs on under its part's base, below height 0.
+  bool tl_below = tl_zCut > 0.0 && tl_heightM < tl_zCut;
   if (tl_mode == TL_COMPLETE) {
     if (tl_ghostPass) discard;
   } else if (tl_mode == TL_CONSTRUCTING) {

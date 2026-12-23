@@ -3,6 +3,8 @@
 import { VectorTile, classifyRings } from '@mapbox/vector-tile';
 import earcut from 'earcut';
 import Pbf from 'pbf';
+import type { GroundGrid } from '$lib/data/ground-codec';
+import { buildingGround, standVertices, type TileGround } from './ground-bits';
 import {
   DEFAULT_HEIGHT_M,
   MAX_LOTS_PER_PART,
@@ -36,8 +38,9 @@ export interface VertexSink {
 }
 
 /**
- * Growable vertex buffer in the 12-byte tile vertex layout. Bytes 8 to 10 stay zero: the tile
- * shader derives each face's normal from its corners, so the normal given is not stored.
+ * Growable vertex buffer in the 12-byte tile vertex layout. The tile shader derives each face's
+ * normal from its corners, so the normal given is not stored; bytes 8 to 10 are left zero for the
+ * ground bits.
  */
 class Writer implements VertexSink {
   buf = new ArrayBuffer(1024 * STRIDE);
@@ -87,6 +90,9 @@ function signedArea(r: Point[]): number {
 const isClosed = (r: Point[]) =>
   r.length > 1 && r[0].x === r[r.length - 1].x && r[0].y === r[r.length - 1].y;
 
+/** The light at the top of a wall `topM` high standing on the ground: 1 at 150 m. */
+export const wallLight = (topM: number): number => Math.sqrt(topM / 150);
+
 /**
  * Extrudes one polygon (outer ring, then holes wound the other way) between baseM and topM.
  * Every face has its own vertices; each triangle is wound so cross(b − a, c − a), in the
@@ -104,7 +110,7 @@ export function extrudePolygon(
   // the outer ring, so one orientation sign serves every ring of the polygon.
   const s = Math.sign(signedArea(rings[0])) || 1;
   const base = Math.max(0, baseM);
-  const scale = Math.sqrt(topM / 150);
+  const scale = wallLight(topM);
   const gBase = base * scale;
   const gTop = (1 + base) * scale;
   for (const ring of rings) {
@@ -201,6 +207,8 @@ export function decodeFeatures(
       heightM: finite(props.heightM) ?? DEFAULT_HEIGHT_M,
       baseM: finite(props.baseM) ?? 0,
       hs: finite(props.hs),
+      groundM: finite(props.groundM),
+      groundMinM: finite(props.groundMinM),
       polygons,
       bbox
     });
@@ -211,11 +219,12 @@ export function decodeFeatures(
 /**
  * Meshes features into parts of at most maxLotsPerPart lots. Features are grouped by lot
  * first (lots in first-seen order), so a lot never spans two parts; each vertex carries its
- * lot's part-local index.
+ * lot's part-local index. With `ground`, each feature stands on its own ground.
  */
 export function meshFeatures(
   features: MeshFeature[],
-  maxLotsPerPart: number = MAX_LOTS_PER_PART
+  maxLotsPerPart: number = MAX_LOTS_PER_PART,
+  ground: TileGround | null = null
 ): MeshPart[] {
   const byLot = new Map<string, MeshFeature[]>();
   for (const f of features) {
@@ -235,7 +244,12 @@ export function meshFeatures(
       for (const f of group) {
         cx += (f.bbox[0] + f.bbox[2]) / 2;
         cy += (f.bbox[1] + f.bbox[3]) / 2;
+        const first = w.n;
         for (const poly of f.polygons) extrudePolygon(w, poly, f.baseM, f.heightM, lot);
+        if (ground) {
+          const under = buildingGround(ground, f, () => f.polygons.flat());
+          standVertices(w.dv, first, w.n, under, ground);
+        }
       }
       lots.push({
         key: group[0].key,
@@ -252,10 +266,14 @@ export function meshFeatures(
   return parts;
 }
 
-/** Decodes and meshes one buildings tile. */
-export function meshTile(data: Uint8Array, ref: TileRef): TileMeshData {
+/** Decodes and meshes one buildings tile, on the ground if there is one. */
+export function meshTile(
+  data: Uint8Array,
+  ref: TileRef,
+  grid: GroundGrid | null = null
+): TileMeshData {
   const { extent, features } = decodeFeatures(data, ref);
-  const parts = meshFeatures(features);
+  const parts = meshFeatures(features, undefined, grid && { grid, tile: ref, extent });
   const triangles = parts.reduce((n, p) => n + p.indices.length / 3, 0);
   return { z: ref.z, x: ref.x, y: ref.y, extent, parts, triangles };
 }

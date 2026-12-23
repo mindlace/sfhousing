@@ -6,6 +6,7 @@ import {
   corners,
   floorRings,
   lookGeometry,
+  lookStands,
   tagText,
   tapeDashes,
   unbuiltWire
@@ -19,7 +20,10 @@ import {
   validateLotLooks,
   type LotLookKind
 } from '../types';
-import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
+import { groundAt, groundUnder } from '$lib/data/ground-codec';
+import { WALL_FOOT_M } from '../ground/stand';
+import { hillGrid, offset } from '../test/hill-grid';
+import { lotLooksOf, ringMean, squareLot, type LookRecord } from '../test/lot-looks';
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '$lib/plan/geometry';
 
 const O: [number, number] = [-122.42, 37.77];
@@ -474,6 +478,186 @@ describe('stalled floors, the unbuilt outline and tags', () => {
     expect(g.gate[2]).toBeLessThan(-30);
     expect(g.gate[3]).toBeGreaterThan(30);
     expect(g.gate[4 + 3]).toBe(MARK_ZOOM);
+  });
+});
+
+describe('lookGeometry on the ground', () => {
+  /** Rises north, 1 in 3, over bumps the outline's own corners would miss. */
+  const grid = hillGrid((e, n) => 90 + n / 3 + 3 * Math.sin(e / 12), { at: O, spanM: 600 });
+  /** The paths' points. */
+  const points = (p: Parameters<typeof paths>[0]) => paths(p).flat();
+  const lot = squareLot(O, 40.5, -100, 0);
+  const TOP5 = floorsTopM(5);
+  const TOP2 = floorsTopM(2);
+  /** Two parts of a stalled building side by side: the west one 30 m deep, its top never built. */
+  const west = squareLot(O, 30, 0, 0);
+  const east = squareLot(O, 12, 30, 0);
+  const days = { from: 100, to: 200, projectId: 'stall', parcelId: 'site', anchor: O };
+  const stalled: LookRecord[] = [
+    { ...days, kind: LOT_LOOK.stalledFloors, ring: west, topM: TOP5, floors: 5 },
+    { ...days, kind: LOT_LOOK.unbuilt, ring: west, baseM: TOP5, topM: 40 },
+    { ...days, kind: LOT_LOOK.stalledFloors, ring: east, topM: TOP2, floors: 2 },
+    { ...days, kind: LOT_LOOK.mark, ring: west, markOf: LOT_LOOK.stalledFloors }
+  ];
+  const looks = lotLooksOf([
+    { kind: LOT_LOOK.before, ring: lot },
+    { kind: LOT_LOOK.demolition, ring: lot },
+    { kind: LOT_LOOK.slab, ring: lot },
+    ...stalled
+  ]);
+  const under = groundUnder(grid, [west]);
+  const footM = Math.min(under.minM, groundUnder(grid, [east]).minM) - WALL_FOOT_M;
+
+  it('lays the outline and the tape on the slope', () => {
+    const g = lookGeometry(looks, grid);
+    const flat = lookGeometry(looks);
+    for (const line of ['outlines', 'tapeBase', 'tapeDashes', 'slabs'] as const) {
+      const laid = points(g[line]);
+      expect(laid.length, line).toBeGreaterThan(points(flat[line]).length);
+      for (const [x, y, z] of laid) expect(z - groundAt(grid, x, y)).toBeCloseTo(LOOK_FLAT_Z, 0);
+      // and half-way between two points
+      for (const path of paths(g[line]))
+        for (let i = 1; i < path.length; i++) {
+          const [x, y, z] = [0, 1, 2].map((k) => (path[i - 1][k] + path[i][k]) / 2);
+          expect(Math.abs(z - groundAt(grid, x, y) - LOOK_FLAT_Z)).toBeLessThan(0.5);
+        }
+    }
+  });
+
+  it('keeps the tape’s dashes 2 m on and 2 m off, and a stalled building’s floors level', () => {
+    const g = lookGeometry(looks, grid);
+    const dashes = paths(g.tapeDashes);
+    expect(dashes).toHaveLength(tapeDashes(lot).length);
+    for (const d of dashes) expect(pathLengthM(d)).toBeCloseTo(2, 5);
+    for (let i = 1; i < dashes.length; i++)
+      expect(metres(dashes[i - 1].at(-1)!, dashes[i][0])).toBeCloseTo(2, 5);
+
+    const rings = paths(g.floorLines).filter((p) => p.length === west.length);
+    expect(rings).toHaveLength(5 + 2);
+    const tops = rings.map((r) => new Set(r.map((v) => v[2])));
+    expect(tops.every((t) => t.size === 1)).toBe(true);
+    [1, 2, 3, 4, 5, 1, 2].forEach((n, i) =>
+      expect([...tops[i]][0]).toBeCloseTo(under.medianM + floorsTopM(n), 3)
+    );
+  });
+
+  it('stands a stalled building, its lines, its wire and its mark on one base', () => {
+    const stands = lookStands(looks, grid);
+    for (const i of [3, 4, 5]) {
+      expect(stands[2 * i]).toBeCloseTo(under.medianM, 4);
+      expect(stands[2 * i + 1]).toBeCloseTo(footM, 4);
+    }
+    expect(stands[12]).toBeCloseTo(under.medianM, 4);
+    // what lies on the ground has no foot
+    expect([0, 1, 2].map((i) => stands[2 * i + 1])).toEqual([NaN, NaN, NaN]);
+
+    const g = lookGeometry(looks, grid);
+    const base = stands[6];
+    expect(points(g.floors).every((v) => v[2] === base)).toBe(true);
+    expect(g.marks.positions[2]).toBeCloseTo(base + LOOK_FLAT_Z, 4);
+    const wire = points(g.wire).map((v) => v[2]);
+    expect(Math.min(...wire)).toBeCloseTo(base + TOP5, 3);
+    expect(Math.max(...wire)).toBeCloseTo(base + 40, 3);
+    const lines = points(g.floorLines).map((v) => v[2]);
+    expect(Math.max(...lines)).toBeCloseTo(base + TOP5, 3);
+  });
+
+  it('starts an outline with nothing built on the ground, its top level', () => {
+    const wire = { ...days, kind: LOT_LOOK.unbuilt, ring: west, topM: 40 };
+    const l = lotLooksOf([{ ...days, kind: LOT_LOOK.slab, ring: west }, wire]);
+    const g = lookGeometry(l, grid);
+    const dashes = paths(g.wire);
+    const isTop = (z: number) => Math.abs(z - under.medianM - 40) < 1e-3;
+    const upright = dashes.filter((d) => metres(d[0], d.at(-1)!) < 1e-6);
+    const top = dashes.filter((d) => !upright.includes(d));
+    expect(top.length).toBeGreaterThan(20);
+    expect(top.flat().every((v) => isTop(v[2]))).toBe(true);
+    // the ring on the ground is a line of its own, with as many dashes as the one above it
+    const feet = paths(g.wireFeet);
+    expect(feet).toHaveLength(top.length);
+    for (const [x, y, z] of feet.flat())
+      expect(z - groundAt(grid, x, y)).toBeCloseTo(LOOK_FLAT_Z, 0);
+    // a dashed line up each corner, from the ground there
+    for (const [x, y] of corners(west)) {
+      const up = upright.filter((d) => metres(d[0], [x, y]) < 1e-6).flat();
+      expect(Math.min(...up.map((v) => v[2]))).toBeCloseTo(groundAt(grid, x, y) + LOOK_FLAT_Z, 3);
+      expect(Math.max(...up.map((v) => v[2]))).toBeGreaterThan(under.medianM + 40 - 2.5);
+    }
+    // every place counted is written
+    for (const part of [g.wire, g.wireFeet]) {
+      expect(new Set(part.record)).toEqual(new Set([1]));
+      expect(part.startIndices.at(-1)! * 3).toBe(part.positions.length);
+    }
+    // on a flat map the outline is one line, and over floors it has no foot on the ground
+    const flat = lookGeometry(l);
+    expect(flat.wireFeet.length).toBe(0);
+    expect(paths(flat.wire)).toEqual(unbuiltWire(west, 0, 40));
+    const over = lotLooksOf([{ ...wire, baseM: TOP5 }]);
+    expect(lookGeometry(over, grid).wireFeet.length).toBe(0);
+  });
+
+  it('gives a mark its own building, and the ground where its lot has none', () => {
+    const [atX, atY] = offset(10, 90, O);
+    const other = squareLot(O, 12, 0, 90);
+    const mark = { ...days, kind: LOT_LOOK.mark, ring: west, markOf: LOT_LOOK.stalledFloors };
+    const l = lotLooksOf([
+      { ...days, kind: LOT_LOOK.stalledFloors, ring: other, topM: TOP2, floors: 2, projectId: 'b' },
+      ...stalled,
+      { ...mark, projectId: 'b' },
+      // before the building stands, and on another lot
+      { ...mark, from: 0, to: 100, markOf: LOT_LOOK.before },
+      { ...mark, parcelId: 'next', anchor: [atX, atY] }
+    ]);
+    const stands = lookStands(l, grid);
+    expect(stands[2 * 4]).toBeCloseTo(under.medianM, 4);
+    expect(stands[2 * 5]).toBeCloseTo(groundUnder(grid, [other]).medianM, 4);
+    expect(stands[2 * 6]).toBeCloseTo(groundAt(grid, l.anchor[12], l.anchor[13]), 4);
+    expect(stands[2 * 7]).toBeCloseTo(groundAt(grid, l.anchor[14], l.anchor[15]), 4);
+  });
+
+  it('puts a tag above the roof', () => {
+    const at = offset(0, 60, O);
+    const tag = { kind: LOT_LOOK.tag, ring: lot, homes: 4, anchor: at };
+    const l = lotLooksOf([
+      { ...tag, topM: 12 },
+      ...stalled,
+      { ...tag, topM: TOP5, parcelId: 'site', from: 150, to: 300 }
+    ]);
+    const g = lookGeometry(l, grid);
+    expect(g.tags.positions[2]).toBeCloseTo(groundAt(grid, l.anchor[0], l.anchor[1]) + 12, 3);
+    expect(g.tags.positions[5]).toBeCloseTo(under.medianM + TOP5, 3);
+    expect([...g.tagStems.positions]).toEqual([...g.tags.positions]);
+  });
+
+  it('takes a record’s stored ground over the grid’s', () => {
+    const groundM = new Float32Array(2 * looks.kind.length).fill(NaN);
+    for (const i of [3, 4, 5]) groundM.set([70, 66], 2 * i);
+    const stands = lookStands({ ...looks, groundM }, grid);
+    for (const i of [3, 4, 5]) expect([...stands.subarray(2 * i, 2 * i + 2)]).toEqual([70, 56]);
+    // its mark goes with it
+    expect(stands[12]).toBe(70);
+  });
+
+  it('gives each record the ground at its gate point', () => {
+    const g = lookGeometry(looks, grid);
+    expect(g.gateGroundM).toHaveLength(looks.kind.length);
+    for (let i = 0; i < g.records; i++)
+      expect(g.gateGroundM[i]).toBeCloseTo(groundAt(grid, g.point[2 * i], g.point[2 * i + 1]), 4);
+    expect([...lookGeometry(looks).gateGroundM]).toEqual(new Array(g.records).fill(0));
+  });
+
+  it('is today’s geometry with no ground', () => {
+    const flat = lookGeometry(looks);
+    expect(lookGeometry(looks, null)).toMatchObject(flat);
+    expect(points(flat.outlines).every((v) => v[2] === LOOK_FLAT_Z)).toBe(true);
+    expect(flat.marks.positions[2]).toBe(LOOK_FLAT_Z);
+    expect(flat.floors.positions[2]).toBe(0);
+  });
+
+  it('checks the stored ground’s length', () => {
+    const groundM = new Float32Array(2 * looks.kind.length);
+    expect(() => validateLotLooks({ ...looks, groundM })).not.toThrow();
+    expect(() => validateLotLooks({ ...looks, groundM: groundM.subarray(1) })).toThrow(/groundM/);
   });
 });
 

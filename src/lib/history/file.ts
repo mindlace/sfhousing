@@ -154,7 +154,12 @@ export interface HistoryShapes {
       by: 'survey' | 'generator' | 'lot';
       typology: TypologyId;
       stories: number;
-      parts: { ring: EncodedRing; topM: number }[];
+      /**
+       * `ground`, on a shape copied from a surveyed building only: that building's stored ground
+       * and the lowest point of it, NAVD88 metres. Without it the part stands on the ground under
+       * its ring.
+       */
+      parts: { ring: EncodedRing; topM: number; ground?: [groundM: number, groundMinM: number] }[];
       /**
        * Of the build's hand list (ruling R87): it stays drawn in this shape and never hands over
        * to the tile building, whose parts on its lots are not it.
@@ -383,7 +388,15 @@ const ShapesSchema = z.strictObject({
       by: z.enum(['survey', 'generator', 'lot']),
       typology: z.enum(TYPOLOGIES),
       stories: Count,
-      parts: z.array(z.strictObject({ ring: RingSchema, topM: z.number().nonnegative() })).min(1),
+      parts: z
+        .array(
+          z.strictObject({
+            ring: RingSchema,
+            topM: z.number().nonnegative(),
+            ground: z.tuple([z.number(), z.number()]).optional()
+          })
+        )
+        .min(1),
       staysDrawn: z.literal(true).optional()
     })
   ),
@@ -450,9 +463,13 @@ const HistoryFileSchema: z.ZodType<HistoryFile> = z
         else if (twinOf.has(twin)) issue(at, `${twin} is a twin of two lots`);
         twinOf.set(twin, lot);
       });
-    for (const id of Object.keys(shapes.buildings))
+    for (const [id, shape] of Object.entries(shapes.buildings)) {
       if (thingKinds.get(id)?.kind !== 'building')
         issue(['shapes', 'buildings', id], 'names no building thing');
+      const at = shape.by === 'survey' ? -1 : shape.parts.findIndex((p) => p.ground);
+      if (at >= 0)
+        issue(['shapes', 'buildings', id, 'parts', at, 'ground'], 'on a shape not copied');
+    }
     for (const [id, demolitions] of Object.entries(shapes.outlives ?? {})) {
       if (thingKinds.get(id)?.kind !== 'building')
         issue(['shapes', 'outlives', id], 'names no building thing');

@@ -2,19 +2,34 @@
 // real module worker meshing its tiles. Each test probes the pixel at fixture parcel 3512014's
 // label point (a 60 m tower in 8 stacked boxes, nothing standing north of it).
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { groundAt } from '$lib/data/ground-codec';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
+import { nearerShare } from '../ground/depth';
+import { farGround } from '../ground/far';
+import { CENTER } from '../camera';
+import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
+import { standOfModel } from '../ground/stand';
+import { packTimedCell } from '../pack-timed';
+import { metersPerPixel } from '../height/labels';
 import { TOKENS } from '../palette';
-import type { CameraFrame, HideEntry, Theme } from '../types';
-import { createLotRuntime, type ModelId } from './lot-control';
-import { MeshLotsLayer } from './layer';
+import { hillGrid, offset, square } from '../test/hill-grid';
+import { lotLooksOf, squareLot } from '../test/lot-looks';
+import { LOT_LOOK, type CameraFrame, type HideEntry, type Theme } from '../types';
+import { createLotRuntime, type LotRuntime, type ModelId } from './lot-control';
+import { MeshLotsLayer, type MeshLotsOptions } from './layer';
 import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
 import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
-import { STRIDE, type FromWorker, type TileMeshData, type ToWorker } from './types';
+import { coreWorker, type Building } from './test/core-worker';
+import { groundBody } from './test/ground-vertices';
+import { B as BASE_DAY, building, item } from './test/sim-cells';
+import { STRIDE, type FromWorker, type TileMeshData, type TileRef, type ToWorker } from './types';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
+
+const GROUND_FILES = { terrain: 't', ground: 'g' };
 
 const LOT = '3512014';
 const AT: [number, number] = [-122.4179679, 37.7601348];
@@ -549,6 +564,36 @@ describe('MeshLotsLayer on the GPU', () => {
     );
   });
 
+  it("keeps the worker's far ground with the grid: the page makes none", async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const grid = hillGrid(() => 90);
+    const far = farGround(hillGrid(() => 40));
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type !== 'init') return;
+        const data: FromWorker = { type: 'ground', grid, far };
+        queueMicrotask(() => worker.onmessage?.({ data } as MessageEvent<FromWorker>));
+      },
+      terminate() {}
+    };
+    const ground = createMapGround(GROUND_FILES);
+    m.map.addLayer(
+      new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        fog: false,
+        ground,
+        groundUrl: '/ground.bin',
+        createWorker: () => worker as unknown as Worker
+      })
+    );
+    await expect.poll(() => ground.state).toBe('ready');
+    expect(farGround(ground.grid!)).toBe(far);
+  });
+
   it('counts mesh tiles and fallbacks in stats', async () => {
     // Centred on the edge between z15 columns 5241 and 5242, so the view wants two z15 tiles.
     const camera: CameraFrame = {
@@ -754,7 +799,8 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(posted[0]).toEqual({
       type: 'init',
       url: new URL(FIXTURE_BUILDINGS, location.href).href,
-      meshUrl: new URL(FIXTURE_MESH_TILES, location.href).href
+      meshUrl: new URL(FIXTURE_MESH_TILES, location.href).href,
+      groundUrl: null
     });
     m.map.removeLayer(layer.id);
     const plain = new MeshLotsLayer({
@@ -770,8 +816,38 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(posted[0]).toEqual({
       type: 'init',
       url: new URL(FIXTURE_BUILDINGS, location.href).href,
-      meshUrl: null
+      meshUrl: null,
+      groundUrl: null
     });
+  });
+
+  it('posts the ground url, resolved, unless the ground has failed already', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const init = (ground: MapGroundOwner) => {
+      const posted: ToWorker[] = [];
+      const worker = { onmessage: null, postMessage: (msg: ToWorker) => void posted.push(msg) };
+      const layer = new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        ground,
+        groundUrl: '/ground.bin',
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        createWorker: () => ({ ...worker, terminate() {} }) as unknown as Worker
+      });
+      m.map.addLayer(layer);
+      m.map.removeLayer(layer.id);
+      return posted[0];
+    };
+    expect(init(createMapGround(GROUND_FILES))).toMatchObject({
+      groundUrl: new URL('/ground.bin', location.href).href
+    });
+    expect(init(createMapGround(null))).toMatchObject({ groundUrl: null });
+    const half = { archiveUrl: '', runtime: m.runtime, theme: 'light', coarse: false } as const;
+    // @ts-expect-error a ground is given with its url
+    void ((): MeshLotsOptions => ({ ...half, ground: createMapGround(null) }));
+    // @ts-expect-error and a url with its ground
+    void ((): MeshLotsOptions => ({ ...half, groundUrl: '/ground.bin' }));
   });
 
   it('a removed and re-added layer reports its pending tiles again', async () => {
@@ -960,7 +1036,7 @@ function seen(m: MeshMap, faces: Face[], minMargin: number, pick = true) {
     .sort((p, q) => q.probe.area - p.probe.area);
 }
 const lotOf = (m: MeshMap, [x, y]: [number, number]) => {
-  const hit = m.layer!.pick(x, y);
+  const hit = m.layer!.pick(x, y, null);
   return hit?.kind === 'lot' ? hit.parcelId : null;
 };
 const isWall = (f: Face) => Math.abs(normalOf(f)?.[2] ?? 1) < WALL_NORMAL_Z;
@@ -1382,5 +1458,806 @@ describe('MeshLotsLayer face lighting', () => {
     expect(diff(px, expected), `${px} vs ${expected} (as a slope ${asSlope})`).toBeLessThanOrEqual(
       2
     );
+  });
+});
+
+// ---- the ground: made buildings on a made hill, meshed by the worker's own core in the page ----
+
+describe('MeshLotsLayer on the ground', () => {
+  /** Rises north, 1 in 4, from 80 m at AT. */
+  const hill = hillGrid((_, n) => 80 + n / 4, { at: AT });
+  const SOUTH: CameraFrame = { center: AT, zoom: 15.5, pitch: 60, bearing: 0 };
+  const boxAt = (eastM: number, northM: number, sideM: number) => square(eastM, northM, sideM, AT);
+  const A: Building = { key: 'A', ring: boxAt(0, 0, 20), heightM: 20, groundM: 80, groundMinM: 75 };
+
+  let urls: string[] = [];
+  afterEach(() => {
+    for (const url of urls) URL.revokeObjectURL(url);
+    urls = [];
+    vi.restoreAllMocks();
+  });
+  function served(body: BlobPart): string {
+    urls.push(URL.createObjectURL(new Blob([body])));
+    return urls[urls.length - 1];
+  }
+
+  /** The buildings on the ground at `groundUrl`, or on none. */
+  async function mountOn(
+    buildings: Building[],
+    groundUrl: string | null,
+    camera = SOUTH,
+    mapOptions: Pick<Parameters<typeof mount>[0], 'terrain' | 'interactive' | 'runtime'> = {}
+  ): Promise<MeshMap & { ground: MapGroundOwner }> {
+    const ground = createMapGround(groundUrl ? GROUND_FILES : null);
+    const layerOptions = {
+      meshArchiveUrl: 'mesh',
+      ground,
+      groundUrl,
+      createWorker: coreWorker(buildings)
+    };
+    const runtime = createLotRuntime({ ground });
+    return Object.assign(await mount({ camera, layerOptions, runtime, ...mapOptions }), {
+      ground
+    });
+  }
+  const onHill = async (buildings: Building[], camera = SOUTH) =>
+    mountOn(buildings, served(await groundBody(hill)), camera);
+
+  /** The first and last canvas rows something is drawn in, top down. */
+  function rowsOf(m: MeshMap): [top: number, bottom: number] {
+    const px = m.pixels();
+    const w = Math.sqrt(px.length / 4);
+    const rows = new Set<number>();
+    for (let i = 0; i < px.length; i += 4)
+      if (diff([px[i], px[i + 1], px[i + 2]], land()) > 2) rows.add(w - 1 - Math.floor(i / 4 / w));
+    return [Math.min(...rows), Math.max(...rows)];
+  }
+  /** The canvas y of a level edge that far north of AT. */
+  const rowAt = (m: MeshMap, northM: number, zM: number) => m.screen(offset(0, northM, AT), zM)[1];
+
+  /** Loses the map's context, and gives it back. */
+  async function loseContext(m: MeshMap): Promise<void> {
+    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
+      new Promise<void>((r) => m.map.once(name, () => r()));
+    const lost = event('webglcontextlost');
+    lose.loseContext();
+    await lost;
+    const restored = event('webglcontextrestored');
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    lose.restoreContext();
+    await restored;
+    await m.settle();
+  }
+
+  it('draws the box at its height', async () => {
+    const m = await onHill([A]);
+    expect(m.ground.state).toBe('ready');
+    const [top, bottom] = rowsOf(m);
+    // the far edge of the roof, and the near wall's foot under the lowest ground
+    expect(Math.abs(top - rowAt(m, 10, 80 + 20))).toBeLessThanOrEqual(0.51);
+    expect(Math.abs(bottom + 1 - rowAt(m, -10, 75 - 10))).toBeLessThanOrEqual(0.51);
+    // and picks there, not at sea level
+    expect(m.layer!.pick(...m.screen(AT, 100), null)).toMatchObject({ kind: 'lot', key: 'A' });
+    expect(m.layer!.pick(...m.screen(AT, 10), null)).toBeNull();
+  });
+
+  it('clips a building from its own ground', async () => {
+    const m = await onHill([A]);
+    m.runtime.control.sim.set('A', { clipM: 6 });
+    await m.settle();
+    expect(Math.abs(rowsOf(m)[0] - rowAt(m, 10, 80 + 6))).toBeLessThanOrEqual(0.51);
+  });
+
+  it('draws a cleared lot on the slope, not level', async () => {
+    const m = await onHill([{ ...A, ring: boxAt(0, 0, 60) }]);
+    m.runtime.control.sim.set('A', { view: 'cleared' });
+    await m.settle();
+    const [uphill, downhill] = [30, -30].map((n) => groundAt(hill, ...offset(0, n, AT)));
+    expect(uphill - downhill).toBeCloseTo(15, 0);
+    const [top, bottom] = rowsOf(m);
+    // half a decimetre is under a tenth of a pixel here
+    expect(Math.abs(top - rowAt(m, 30, uphill))).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(bottom + 1 - rowAt(m, -30, downhill))).toBeLessThanOrEqual(0.6);
+    // the slope leaves its colour as it is
+    const flat = litRoof(meshLook('light').replaced);
+    expect(diff(m.pixelAt(AT, groundAt(hill, ...AT)), flat)).toBeLessThanOrEqual(2);
+  });
+
+  it('draws a cleared lot nearer by the view’s share, and a standing one not', async () => {
+    // the ground is drawn 3 m over the pad
+    const m = await mountOn([A], served(await groundBody(hill)), SOUTH, {
+      terrain: hillGrid((_, n) => 83 + n / 4, { at: AT })
+    });
+    // the layer writes its own share each frame
+    let share = 0;
+    Object.defineProperty(m.ground.view, 'nearerShare', { get: () => share, set: () => {} });
+    m.runtime.control.sim.set('A', { view: 'cleared' });
+    await m.settle();
+    const pad = (): Rgb => m.pixelAt(AT, groundAt(hill, ...AT));
+    const replaced = litRoof(meshLook('light').replaced);
+    expect(diff(pad(), replaced)).toBeGreaterThan(8);
+    share = 0.2;
+    await m.frame();
+    expect(diff(pad(), replaced)).toBeLessThanOrEqual(2);
+    m.runtime.control.sim.set('A', { view: 'standing' });
+    await m.settle();
+    const lifted = m.pixels();
+    share = 0;
+    await m.frame();
+    expect(m.pixels()).toEqual(lifted);
+  });
+
+  describe('under what stands', () => {
+    const NORTH: CameraFrame = { ...SOUTH, bearing: 180 };
+    const PAD: Building = { ...A, key: 'pad', ring: boxAt(0, 0, 20) };
+
+    /** With the hill drawn, which hides what is under it: feet, and a wall behind a pad. */
+    const onDrawnHill = async (buildings: Building[], camera: CameraFrame) =>
+      mountOn(buildings, served(await groundBody(hill)), camera, { terrain: hill });
+
+    /** A finished building of the simulation, `sideM` wide, on the pad's middle. */
+    const newBuilding = (sideM: number) =>
+      packTimedCell('new', [
+        item(
+          'new',
+          'discretionary',
+          {
+            filed: BASE_DAY,
+            entitled: BASE_DAY + 1,
+            permitIssued: BASE_DAY + 2,
+            construction: BASE_DAY + 3,
+            complete: BASE_DAY + 4
+          },
+          { kind: 'complete', day: BASE_DAY + 4 },
+          [building('midrise', 5, square(0, 0, sideM, AT))]
+        )
+      ]);
+    async function setNew(m: MeshMap, sideM: number | null) {
+      const sim = m.runtime.simBuildings;
+      sim.setClock({ day: BASE_DAY + 100, theme: 'light', pulse: null });
+      if (sideM === null) sim.removeTimelineCell('new');
+      else sim.setTimelineCell(newBuilding(sideM), null);
+      for (let i = 0; i < 400 && sim.pending > 0; i++) await m.frame();
+      expect(sim.pending).toBe(0);
+      await m.settle();
+    }
+
+    /** `front` over `back`: its own pixels where it draws, the back's elsewhere. */
+    function laidOver(front: Uint8Array, back: Uint8Array): Uint8Array {
+      const out = back.slice();
+      const bare = land();
+      for (let i = 0; i < front.length; i += 4)
+        if (diff([front[i], front[i + 1], front[i + 2]], bare) > 2)
+          out.set(front.subarray(i, i + 4), i);
+      return out;
+    }
+
+    for (const [from, camera] of [
+      ['downhill', SOUTH],
+      ['uphill', NORTH]
+    ] as const) {
+      it(`a pad does not cut through a new building on it, seen from ${from}`, async () => {
+        const m = await onDrawnHill([PAD], camera);
+        m.runtime.control.sim.set('pad', { view: 'cleared' });
+        await m.settle();
+        const pad = m.pixels();
+        // inside the pad, which shows all round it
+        await setNew(m, 14);
+        const both = m.pixels();
+        m.runtime.control.sim.set('pad', { view: 'hidden' });
+        await m.settle();
+        const alone = m.pixels();
+        expect(both).not.toEqual(alone);
+        expect(both).toEqual(laidOver(alone, pad));
+      });
+
+      it(`a pad does not cut through its standing neighbours, seen from ${from}`, async () => {
+        // shallow, so that the pad is near behind their walls
+        const beside: Building[] = [
+          { ...PAD, key: 'south', ring: boxAt(4, -11, 2), groundM: 77, groundMinM: 76 },
+          { ...PAD, key: 'north', ring: boxAt(-4, 11, 2), groundM: 83, groundMinM: 82 }
+        ];
+        const m = await onDrawnHill([PAD, ...beside], { ...camera, zoom: 17.5 });
+        const { sim } = m.runtime.control;
+        sim.set('pad', { view: 'hidden' });
+        await m.settle();
+        const neighbours = m.pixels();
+        sim.set('pad', { view: 'cleared' });
+        await m.settle();
+        const both = m.pixels();
+        for (const { key } of beside) sim.set(key, { view: 'hidden' });
+        await m.settle();
+        const pad = m.pixels();
+        expect(both).not.toEqual(neighbours);
+        expect(both).toEqual(laidOver(neighbours, pad));
+      });
+    }
+
+    it('a pad behind a hill stays behind it', async () => {
+      const ridge = (heightM: number) =>
+        hillGrid((_, n) => 10 + heightM * Math.max(0, 1 - Math.abs(n + 60) / 40), { at: AT });
+      const LOW: CameraFrame = { ...SOUTH, zoom: 16, pitch: 70 };
+      const shown = async (heightM: number) => {
+        const terrain = ridge(heightM);
+        const m = await mountOn([PAD], served(await groundBody(terrain)), LOW, { terrain });
+        m.runtime.control.sim.set('pad', { view: 'hidden' });
+        await m.settle();
+        const bare = m.pixels();
+        m.runtime.control.sim.set('pad', { view: 'cleared' });
+        await m.settle();
+        const changed = m.pixels().filter((v, i) => v !== bare[i]).length;
+        m.destroy();
+        return changed;
+      };
+      expect(await shown(0)).toBeGreaterThan(100);
+      expect(await shown(50)).toBe(0);
+    });
+
+    /** How often each vertex array is drawn in the next frame. */
+    async function drawsOf(m: MeshMap): Promise<Map<WebGLVertexArrayObject, number>> {
+      const gl = m.map.getCanvas().getContext('webgl2')!;
+      const counts = new Map<WebGLVertexArrayObject, number>();
+      const draw = gl.drawElements.bind(gl);
+      const spy = vi.spyOn(gl, 'drawElements').mockImplementation((...args) => {
+        const vao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject;
+        counts.set(vao, (counts.get(vao) ?? 0) + 1);
+        draw(...args);
+      });
+      await m.frame();
+      spy.mockRestore();
+      return counts;
+    }
+    /** The vertex arrays drawn oftener than in `before`, as how much oftener. */
+    const extra = (
+      now: Map<WebGLVertexArrayObject, number>,
+      before: Map<WebGLVertexArrayObject, number>
+    ) => [...now].map(([vao, n]) => n - (before.get(vao) ?? 0)).filter((n) => n !== 0);
+
+    it('runs a tile twice only while a lot in it is cleared', async () => {
+      // the next tile starts 211 m north
+      const far: Building = { ...PAD, key: 'far', ring: boxAt(0, 240, 20), groundM: 140 };
+      const m = await onHill([PAD, far], {
+        ...SOUTH,
+        center: offset(0, 250, AT),
+        zoom: 15,
+        pitch: 45
+      });
+      expect(diff(m.pixelAt(AT, 100), land())).toBeGreaterThan(1);
+      expect(diff(m.pixelAt(offset(0, 240, AT), 160), land())).toBeGreaterThan(1);
+      const standing = await drawsOf(m);
+      const { sim } = m.runtime.control;
+
+      sim.set('pad', { view: 'cleared' });
+      expect(extra(await drawsOf(m), standing)).toEqual([1]);
+      sim.set('far', { view: 'cleared' });
+      expect(extra(await drawsOf(m), standing)).toEqual([1, 1]);
+      sim.set('pad', { view: 'hidden' });
+      sim.set('far', { view: 'standing' });
+      expect(extra(await drawsOf(m), standing)).toEqual([]);
+
+      // by the day: a lot the simulation set no view on
+      sim.reset('pad');
+      sim.reset('far');
+      const { lotDays, simBuildings } = m.runtime;
+      const day = (d: number) => simBuildings.setClock({ day: d, theme: 'light', pulse: null });
+      lotDays.replace([
+        { parcelId: 'pad', day: 100, until: 200 },
+        { parcelId: 'pad', day: 400, until: 500 }
+      ]);
+      lotDays.commit(['pad']);
+      const extraOn: number[] = [];
+      for (const d of [99, 100, 199, 200, 450, 500]) {
+        day(d);
+        extraOn.push(extra(await drawsOf(m), standing).length);
+      }
+      expect(extraOn).toEqual([0, 1, 1, 0, 1, 0]);
+    });
+
+    it('draws a flat map’s tile once, a lot in it cleared or not', async () => {
+      const m = await mountOn([PAD], null);
+      const standing = await drawsOf(m);
+      m.runtime.control.sim.set('pad', { view: 'cleared' });
+      expect(await drawsOf(m)).toEqual(standing);
+    });
+  });
+
+  describe('models', () => {
+    /** The model's lot, whose box is out of view; the model stands at AT, 36 by 30 m, 30 m high. */
+    const FAR: Building = { ...A, key: 'M', ring: boxAt(0, 900, 20) };
+    const tower = syntheticModel(100, 30);
+    const place = async (m: MeshMap, bearingDeg = 0, mesh = tower) => {
+      const model = m.runtime.control.registerModel(mesh);
+      m.runtime.control.city.assignModel('M', model, { anchor: AT, bearingDeg });
+      await m.settle();
+      return model;
+    };
+    /** The rows something is drawn in on the canvas column through the point, top down. */
+    function column(m: MeshMap, at: [number, number], zM: number): number[] {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const x = Math.floor(m.screen(at, zM)[0]);
+      const rows: number[] = [];
+      for (let y = 0; y < w; y++) {
+        const i = ((w - 1 - y) * w + x) * 4;
+        if (diff([px[i], px[i + 1], px[i + 2]], land()) > 2) rows.push(y);
+      }
+      return rows;
+    }
+    const groundM = (northM: number) => groundAt(hill, ...offset(0, northM, AT));
+
+    it('stands a model at its height, its walls down to its foot', async () => {
+      const m = await onHill([FAR]);
+      await place(m);
+      const [top, bottom] = rowsOf(m);
+      // the first section's roof is 4.5 m up; its south wall runs 10 m under its lowest ground
+      const { footM } = standOfModel(hill, tower, AT, {});
+      expect(footM).toBeCloseTo(80 - 15 / 4 - 10, 0);
+      expect(Math.abs(bottom + 1 - rowAt(m, -15, footM))).toBeLessThanOrEqual(0.6);
+      expect(top).toBeLessThan(rowAt(m, 0, 80 + 27));
+      expect(m.layer!.pick(...m.screen(AT, 80 + 27), null)).toMatchObject({
+        kind: 'lot',
+        key: 'M'
+      });
+      expect(m.layer!.pick(...m.screen(AT, 10), null)).toBeNull();
+    });
+
+    it('runs a model’s walls down whatever height its mesh’s bottom is at', async () => {
+      const raised = {
+        ...tower,
+        positions: tower.positions.map((v, i) => v + (i % 3 === 2 ? 2 : 0))
+      };
+      const m = await onHill([FAR]);
+      await place(m, 0, raised);
+      // as deep as the tower's, from 2 m higher up
+      const { footM } = standOfModel(hill, raised, AT, {});
+      expect(footM).toBeCloseTo(80 - 15 / 4 - 10, 0);
+      expect(Math.abs(rowsOf(m)[1] + 1 - rowAt(m, -15, footM + 2))).toBeLessThanOrEqual(0.6);
+    });
+
+    for (const [from, bearing, wallM] of [
+      ['downhill', 0, -15],
+      ['uphill', 180, 15]
+    ] as const)
+      it(`leaves no gap under a model on a slope, seen from ${from}`, async () => {
+        const camera = { ...SOUTH, zoom: 17, bearing };
+        const m = await mountOn([FAR], served(await groundBody(hill)), camera, { terrain: hill });
+        await place(m);
+        const wall = offset(0, wallM, AT);
+        const rows = column(m, wall, groundM(wallM));
+        // drawn whole from the top to where the ground meets the wall, with no ground between
+        expect(rows).toEqual(rows.map((_, i) => rows[0] + i));
+        expect(Math.abs(rows.at(-1)! + 1 - rowAt(m, wallM, groundM(wallM)))).toBeLessThanOrEqual(2);
+      });
+
+    it('clips a model from its own ground', async () => {
+      const m = await onHill([FAR]);
+      await place(m);
+      const foot = rowsOf(m)[1];
+      m.runtime.control.city.set('M', { clipM: 4 });
+      await m.settle();
+      const [top, bottom] = rowsOf(m);
+      expect(Math.abs(top - rowAt(m, 15, 80 + 4))).toBeLessThanOrEqual(0.6);
+      expect(bottom).toBe(foot);
+      // level: the near edge of the roof, over lower ground, is as high as the far one
+      const [x, y] = m.screen(offset(0, -15, AT), 80 + 4);
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const lit = (dy: number): Rgb => {
+        const i = ((w - 1 - Math.floor(y + dy)) * w + Math.floor(x)) * 4;
+        return [px[i], px[i + 1], px[i + 2]];
+      };
+      expect(diff(lit(-1.5), litRoof(meshLook('light').existing))).toBeLessThanOrEqual(2);
+      expect(diff(lit(1.5), litRoof(meshLook('light').existing))).toBeGreaterThan(8);
+    });
+
+    it('draws a flat map’s picture when the ground fails, before or after', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const flat = await mountOn([FAR], null);
+      await place(flat, 30);
+      const want = flat.pixels();
+      expect(Math.abs(rowsOf(flat)[1] + 1 - rowAt(flat, 0, 0))).toBeGreaterThan(2);
+      flat.destroy();
+      const never = await mountOn([FAR], served('no grid'));
+      await place(never, 30);
+      expect(never.pixels()).toEqual(want);
+      never.destroy();
+      const m = await onHill([FAR]);
+      await place(m, 30);
+      expect(m.pixels()).not.toEqual(want);
+      m.ground.fail('terrain failed');
+      await m.frame();
+      expect(m.pixels()).toEqual(want);
+    });
+
+    it('stands a model given before the ground, and again after a context restore', async () => {
+      const first = await onHill([FAR]);
+      await place(first);
+      const want = first.pixels();
+      first.destroy();
+
+      const ground = createMapGround(GROUND_FILES);
+      const runtime = createLotRuntime({ ground });
+      const model = runtime.control.registerModel(tower);
+      runtime.control.city.assignModel('M', model, { anchor: AT });
+      expect(runtime.models.instances(model).count).toBe(0);
+      const m = await mount({
+        camera: SOUTH,
+        runtime,
+        layerOptions: {
+          meshArchiveUrl: 'mesh',
+          ground,
+          groundUrl: served(await groundBody(hill)),
+          createWorker: coreWorker([FAR])
+        }
+      });
+      expect(ground.state).toBe('ready');
+      expect(m.pixels()).toEqual(want);
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await loseContext(m);
+      expect(m.pixels()).toEqual(want);
+    });
+  });
+
+  it('is flat again when the ground fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const B: Building = { key: 'B', ring: boxAt(40, 20, 30), heightM: 30 };
+    const cleared = async (m: MeshMap) => {
+      m.runtime.control.sim.set('B', { view: 'cleared' });
+      await m.settle();
+      return m.pixels();
+    };
+    const flat = await mountOn([A, B], null);
+    const want = await cleared(flat);
+    flat.destroy();
+    // the file never comes
+    const never = await mountOn([A, B], served('no grid'));
+    expect(never.ground.state).toBe('flat');
+    expect(await cleared(never)).toEqual(want);
+    never.destroy();
+    // it came, and then the terrain went
+    const m = await onHill([A, B]);
+    expect(await cleared(m)).not.toEqual(want);
+    expect(m.ground.view.nearerShare).toBeGreaterThan(0);
+    const drawn = new Promise<void>((r) => m.map.once('render', () => r()));
+    m.ground.fail('terrain failed');
+    await drawn;
+    expect(m.pixels()).toEqual(want);
+    expect(m.ground.view.nearerShare).toBe(0);
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('comes back lifted after a context restore', async () => {
+    const m = await onHill([A]);
+    const want = m.pixels();
+    expect(Math.abs(rowsOf(m)[0] - rowAt(m, 10, 100))).toBeLessThanOrEqual(0.51);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await loseContext(m);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("id 'mesh-lots' cannot be restored"));
+    expect(m.layer!.stats().tilesDrawn).toBeGreaterThan(0);
+    expect(m.pixels()).toEqual(want);
+  });
+
+  // ---- the camera over a hill: MapLibre's own terrain, drawn from the same grid ----
+
+  describe('over terrain', () => {
+    /** Rises east, 1 in 5, from 0 at AT to 200 m and no more. */
+    const ramp = hillGrid((e) => Math.min(200, Math.max(0, e / 5)), { at: AT, spanM: 2600 });
+    const FOOT: CameraFrame = { center: AT, zoom: 15, pitch: 60, bearing: 0 };
+    const TOP: CameraFrame = { ...FOOT, center: offset(1200, 0, AT) };
+
+    /** The map over the ramp; the layer on the same ground, or (flat) told of none. */
+    async function mountRamp(
+      camera: CameraFrame,
+      { flat = false, runtime }: { flat?: boolean; runtime?: LotRuntime } = {}
+    ) {
+      const url = flat ? null : served(await groundBody(ramp));
+      return mountOn([A], url, camera, {
+        terrain: ramp,
+        interactive: true,
+        ...(runtime ? { runtime } : {})
+      });
+    }
+
+    /** MapLibre's camera distance, px: what clip w counts in. */
+    const cameraToCentre = (map: MeshMap['map']) =>
+      map.getCanvas().clientHeight /
+      2 /
+      Math.tan((map.getVerticalFieldOfView() / 2) * (Math.PI / 180));
+
+    /**
+     * Drags the map by that many px with the mouse; `held` runs before the button is let go. No
+     * glide follows: the test map has none (gpu-map.ts).
+     */
+    async function dragBy(m: MeshMap, [dx, dy]: [number, number], held = () => {}) {
+      const canvas = m.map.getCanvas();
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      const send = (type: string, share: number, buttons: number) =>
+        canvas.dispatchEvent(
+          new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            buttons,
+            clientX: left + width / 2 + dx * share,
+            clientY: top + height / 2 + dy * share
+          })
+        );
+      const ended = new Promise<void>((r) => m.map.once('moveend', () => r()));
+      send('mousedown', 0, 1);
+      for (const share of [0.1, 0.4, 0.7, 1]) {
+        send('mousemove', share, 1);
+        await m.frame();
+      }
+      held();
+      send('mouseup', 1, 0);
+      await ended;
+      await m.settle();
+    }
+
+    /** The gesture and zoom events the map fires from here on, in order. */
+    function endings(m: MeshMap): string[] {
+      const fired: string[] = [];
+      for (const type of ['dragend', 'zoomstart', 'zoomend', 'moveend'] as const)
+        m.map.on(type, () => fired.push(type));
+      return fired;
+    }
+
+    /** The last value given to each float uniform, by name, from before the layer is made. */
+    function floatUniforms(): Record<string, number> {
+      const names = new Map<WebGLUniformLocation, string>();
+      const values: Record<string, number> = {};
+      const { getUniformLocation, uniform1f } = WebGL2RenderingContext.prototype;
+      vi.spyOn(WebGL2RenderingContext.prototype, 'getUniformLocation').mockImplementation(function (
+        this: WebGL2RenderingContext,
+        program,
+        name
+      ) {
+        const at = getUniformLocation.call(this, program, name);
+        if (at) names.set(at, name);
+        return at;
+      });
+      vi.spyOn(WebGL2RenderingContext.prototype, 'uniform1f').mockImplementation(function (
+        this: WebGL2RenderingContext,
+        at,
+        value
+      ) {
+        if (at && names.has(at)) values[names.get(at)!] = value;
+        uniform1f.call(this, at, value);
+      });
+      return values;
+    }
+
+    /** The tiles MapLibre gives the layer in the next frame, as z/x/y, sorted. */
+    async function coveringTiles(m: MeshMap): Promise<string[]> {
+      const covering = vi.spyOn(m.map, 'coveringTiles');
+      await m.frame();
+      const tiles = covering.mock.results.at(-1)!.value as { canonical: TileRef }[];
+      covering.mockRestore();
+      return tiles.map(({ canonical: { z, x, y } }) => `${z}/${x}/${y}`).sort();
+    }
+
+    /** Gives the map that many px and moves it there. */
+    async function look(m: MeshMap, [width, height]: [number, number], camera: CameraFrame) {
+      const { style } = m.map.getContainer();
+      style.width = `${width}px`;
+      style.height = `${height}px`;
+      m.map.resize();
+      m.map.jumpTo(camera);
+      await m.settle();
+    }
+
+    it('measures the fog from the ground at the centre', async () => {
+      const m = await mountRamp(TOP);
+      expect(m.map.getCenterElevation()).toBeCloseTo(200, 1);
+      expect(m.layer!.centreDistance()).toBeCloseTo(cameraToCentre(m.map), 1);
+      // the share is of the metres to that same place
+      const metres = cameraToCentre(m.map) * metersPerPixel(15);
+      expect(m.ground.view.nearerShare).toBeCloseTo(nearerShare(15, 60, metres), 5);
+    });
+
+    for (const size of [
+      [1440, 900],
+      [390, 844]
+    ] as [number, number][])
+      for (const zoom of [13, 14.05])
+        for (const pitch of [45, 55])
+          it(`asks for the flat map’s tiles at ${size.join(' x ')}, zoom ${zoom}, pitch ${pitch}`, async () => {
+            // level ground at 0 m, so both cameras stand where the flat map's does
+            const terrain = hillGrid(() => 0, { spanM: 100 });
+            const m = await mountOn([], served(await groundBody(terrain)), FOOT, { terrain });
+            await look(m, size, { center: CENTER, zoom, pitch, bearing: -20 });
+            const lifted = await coveringTiles(m);
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            m.ground.fail('gone');
+            const flat = await coveringTiles(m);
+            expect(flat.length).toBeGreaterThan(1);
+            expect(flat.filter((key) => !lifted.includes(key))).toEqual([]);
+            // what the taller box adds is a tile or two of the same zoom
+            expect(lifted.length - flat.length).toBeLessThanOrEqual(2);
+            const zooms = (keys: string[]) => new Set(keys.map((key) => key.split('/')[0]));
+            expect(zooms(lifted)).toEqual(zooms(flat));
+          });
+
+    // Ground at the centre's height there; the tile is just under the bottom edge.
+    it.each([
+      {
+        what: 'a 326 m tower (lot 3720009)',
+        tile: '14/2621/6331',
+        size: [390, 844] as [number, number],
+        groundM: 4.4,
+        camera: { center: [-122.39693, 37.7433], zoom: 13, pitch: 70, bearing: 180 }
+      },
+      {
+        what: 'a house on ground at 99 m (lot 6168021)',
+        tile: '13/1310/3168',
+        size: [1440, 900] as [number, number],
+        groundM: 6.8,
+        camera: { center: [-122.40402, 37.74595], zoom: 13.4, pitch: 55, bearing: 0 }
+      }
+    ])(
+      'asks for the tile of $what under the view’s edge',
+      async ({ tile, size, groundM, camera }) => {
+        const terrain = hillGrid(() => groundM, { spanM: 100 });
+        const m = await mountOn([], served(await groundBody(terrain)), FOOT, { terrain });
+        await look(m, size, camera as CameraFrame);
+        expect(m.map.getCenterElevation()).toBeCloseTo(groundM, 1);
+        expect(await coveringTiles(m)).toContain(tile);
+      }
+    );
+
+    it('keeps the tiles’ zoom through a drag down a hill', async () => {
+      const m = await mountRamp({ ...TOP, zoom: 14.02, pitch: 55 });
+      const zooms = async () => new Set((await coveringTiles(m)).map((key) => key.split('/')[0]));
+      expect(await zooms()).toEqual(new Set(['14']));
+      await dragBy(m, [120, 0]);
+      expect(m.map.getZoom()).toBeLessThan(14);
+      expect(await zooms()).toEqual(new Set(['14']));
+    });
+
+    it('does not move the switches in a drag over a hill', async () => {
+      const m = await mountRamp(FOOT);
+      const ended = endings(m);
+      const foot = m.map.getCenterElevation();
+      await dragBy(m, [-90, 0], () => {
+        // the centre's height is held until the button is let go
+        expect([m.map.getZoom(), m.map.getCenterElevation()]).toEqual([15, foot]);
+      });
+      expect(m.map.getCenterElevation()).toBeGreaterThan(20);
+      expect(Math.abs(m.map.getZoom() - 15)).toBeGreaterThan(0.01);
+      expect(m.map.getZoom() + m.ground.view.gateShift).toBeCloseTo(15, 6);
+      // MapLibre works the zoom out again without saying so: a zoomend is always a real zoom's
+      expect(ended).toEqual(['dragend', 'moveend']);
+      m.map.jumpTo({ zoom: 15.1 });
+      await m.settle();
+      expect(m.ground.view.gateShift).toBeCloseTo(0, 9);
+    });
+
+    it('takes the zoom as it is after a wheel zoom', async () => {
+      const m = await mountRamp({ ...FOOT, center: offset(300, 0, AT) });
+      const ended = endings(m);
+      const { left, top, height } = m.map.getCanvas().getBoundingClientRect();
+      const moved = new Promise<void>((r) => m.map.once('moveend', () => r()));
+      let atZoomend = NaN;
+      m.map.once('zoomend', () => (atZoomend = m.map.getZoom()));
+      m.map.getCanvas().dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          deltaY: 300,
+          // off the centre, so the centre moves up the ramp
+          clientX: left + 10,
+          clientY: top + height / 2
+        })
+      );
+      await moved;
+      await m.settle();
+      expect(m.map.getZoom()).toBeLessThan(14.9);
+      // the zoom is worked out again between the two
+      expect(ended).toEqual(['zoomstart', 'zoomend', 'moveend']);
+      expect(Math.abs(m.map.getZoom() - atZoomend)).toBeGreaterThan(0.01);
+      expect(m.ground.view.gateShift).toBeCloseTo(0, 9);
+    });
+
+    it('takes the zoom as it is after a pinch that drags', async () => {
+      const m = await mountRamp(FOOT);
+      const canvas = m.map.getCanvas();
+      const { left, top } = canvas.getBoundingClientRect();
+      /** Two fingers either side of x, that many px apart; none left down when `up`. */
+      const pinch = (type: string, x: number, apart: number, up = false) => {
+        const touches = [-0.5, 0.5].map(
+          (side, identifier) =>
+            new Touch({
+              identifier,
+              target: canvas,
+              clientX: left + x + side * apart,
+              clientY: top + 128
+            })
+        );
+        const down = up ? [] : touches;
+        canvas.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: down,
+            targetTouches: down,
+            changedTouches: touches
+          })
+        );
+      };
+      const moved = new Promise<void>((r) => m.map.once('moveend', () => r()));
+      let atZoomend = NaN;
+      m.map.once('zoomend', () => (atZoomend = m.map.getZoom()));
+      pinch('touchstart', 200, 80);
+      for (const share of [0.25, 0.5, 0.75, 1]) {
+        pinch('touchmove', 200 - 130 * share, 80 + 20 * share);
+        await m.frame();
+      }
+      pinch('touchend', 70, 100, true);
+      await moved;
+      await m.settle();
+      expect(Math.abs(m.map.getZoom() - atZoomend)).toBeGreaterThan(0.01);
+      expect(m.ground.view.gateShift).toBeCloseTo(0, 9);
+    });
+
+    it('holds the switches through the glide after a drag', async () => {
+      const m = await mountRamp(FOOT);
+      const ended = endings(m);
+      // a glide holds the centre's height as the drag does
+      const glided = new Promise<void>((r) => m.map.once('moveend', () => r()));
+      const center = offset(170, 0, AT);
+      m.map.easeTo({ center, duration: 60, freezeElevation: true, essential: true });
+      await glided;
+      await m.settle();
+      expect(Math.abs(m.map.getZoom() - 15)).toBeGreaterThan(0.01);
+      expect(m.map.getZoom() + m.ground.view.gateShift).toBeCloseTo(15, 6);
+      expect(ended).toEqual(['moveend']);
+    });
+
+    it('keeps the fade and the z12 floor through a drag down a hill', async () => {
+      const uniforms = floatUniforms();
+      const m = await mountRamp({ ...TOP, zoom: 12.04 });
+      expect(uniforms.u_fade).toBeCloseTo(0.04, 6);
+      await dragBy(m, [130, 0]);
+      expect(m.map.getZoom()).toBeLessThan(12);
+      expect(uniforms.u_fade).toBeCloseTo(0.04, 6);
+      expect(m.layer!.stats().tilesDrawn).toBeGreaterThan(0);
+    });
+
+    it('keeps the zoom a look is gated by as a drag lets go', async () => {
+      const uniforms = floatUniforms();
+      const runtime = createLotRuntime();
+      const m = await mountRamp(FOOT, { runtime });
+      const lot = squareLot(AT, 40);
+      runtime.simBuildings.setLotLooks(
+        lotLooksOf([{ kind: LOT_LOOK.cleared, ring: lot, from: 0, to: 1000 }])
+      );
+      await vi.waitFor(async () => {
+        await m.frame();
+        expect(uniforms.u_focalW).toBeGreaterThan(0);
+      });
+      // lw_zoomAt, at the lot
+      const gate = () => uniforms.u_zoom + Math.log2(uniforms.u_focalW / m.clipW(AT));
+      let held = 0;
+      await dragBy(m, [-90, 0], () => (held = gate()));
+      expect(Math.abs(m.map.getZoom() - 15)).toBeGreaterThan(0.01);
+      expect(gate()).toBeCloseTo(held, 3);
+    });
+
+    it('reads the map’s own zoom and distance with no ground', async () => {
+      const uniforms = floatUniforms();
+      const m = await mountRamp({ ...FOOT, zoom: 12.6 }, { flat: true });
+      await dragBy(m, [-120, 0]);
+      expect(Math.abs(m.map.getZoom() - 12.6)).toBeGreaterThan(0.01);
+      expect(uniforms.u_fade).toBeCloseTo(m.map.getZoom() - 12, 6);
+      expect(m.ground.view).toEqual({ nearerShare: 0, gateShift: 0 });
+      // and asks for its tiles as if there were no terrain
+      const covering = vi.spyOn(m.map, 'coveringTiles');
+      await m.frame();
+      expect(covering).toHaveBeenCalled();
+      for (const [options] of covering.mock.calls)
+        expect((options as { terrain?: unknown }).terrain).toBeUndefined();
+    });
   });
 });

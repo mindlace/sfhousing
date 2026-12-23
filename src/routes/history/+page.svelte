@@ -212,8 +212,10 @@
     const map = handle?.getMap();
     const pad = sheetPadding();
     if (!map || !mapBox || pad === 0 || y < mapBox.clientHeight - pad) return;
+    const center = handle?.groundAtPixel(x, y);
+    if (!center) return;
     const to = {
-      center: map.unproject([x, y]),
+      center,
       padding: { top: 0, right: 0, bottom: pad, left: 0 }
     };
     if (reduced()) map.jumpTo(to);

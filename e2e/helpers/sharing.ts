@@ -229,8 +229,8 @@ export async function tapProject(
 /**
  * A straight mouse stroke `from` → `to`. A stroke covers every parcel within its radius of the
  * path's segments, so a straight drag covers the same parcels however many moves it takes. Each
- * move during a stroke costs the page a preview and a software-GL frame (about 100 ms idle, 300 to
- * 500 ms under a full parallel run), so few steps: 15 made two strokes take 12 s of a 30 s test
+ * move during a stroke costs the page a preview and a frame (in software GL about 100 ms idle, 300
+ * to 500 ms under a full parallel run), so few steps: 15 made two strokes take 12 s of a 30 s test
  * under load (#68).
  */
 export async function mouseDrag(page: Page, from: LngLat, to: LngLat, steps = 3): Promise<void> {
@@ -245,7 +245,7 @@ export async function mouseDrag(page: Page, from: LngLat, to: LngLat, steps = 3)
 /**
  * A straight one-finger drag through CDP, so Chromium emits real touch and pointer events. As with
  * `mouseDrag`, few moves: a stroke covers the same parcels however many moves it takes, and each
- * costs a preview and a software-GL frame; 12 moves took 3 to 6 s of a test at 15 workers. The
+ * costs a preview and a frame; in software GL 12 moves took 3 to 6 s of a test at 15 workers. The
  * brush starts a stroke on the touch's pointerdown and needs no minimum of moves (a touch with none
  * is a stamp), and in Move MapLibre pans by each move's delta. `midway` runs after move
  * `floor(steps / 2)` (a second finger mid-stroke, say).

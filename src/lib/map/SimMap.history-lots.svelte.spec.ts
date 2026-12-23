@@ -86,7 +86,7 @@ const viewsOf = (map: MapLibreMap, id: string) =>
 /** The parcel the mesh picks at the label point, or null. */
 const pickedAt = (map: MapLibreMap) => {
   const p = map.project(AT);
-  const hit = meshOf(map)?.pick(p.x, p.y);
+  const hit = meshOf(map)?.pick(p.x, p.y, null);
   return hit?.kind === 'lot' ? hit.parcelId : null;
 };
 const view = (id: string) => window.__sfhMap!.lotState(id)?.view;
@@ -275,7 +275,7 @@ describe('SimMap historyLots', () => {
     await expect.poll(() => window.__sfhMap!.simStats()?.pending).toBe(0);
     await atParcel(map);
     const p = map.project(AT);
-    await expect.poll(() => meshOf(map)?.pick(p.x, p.y)).toEqual({ kind: 'look', record: 0 });
+    await expect.poll(() => meshOf(map)?.pick(p.x, p.y, null)).toEqual({ kind: 'look', record: 0 });
     // Deck draws no sand: the hit can only be the mesh's.
     await expect.poll(() => overlayIds(map).includes('timeline-lots')).toBe(true);
     expect(overlayIds(map).filter((id) => id.startsWith('timeline-lots-'))).toEqual([]);

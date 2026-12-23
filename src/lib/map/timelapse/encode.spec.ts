@@ -399,4 +399,13 @@ describe('encodeParts slotBuildDays', () => {
     expect(() => validateTimedCell(base)).not.toThrow();
     expect(() => validateTimedCell(cellOf('a'))).not.toThrow();
   });
+
+  it('takes a stored ground of two values a part, NaN for none, and no other length', () => {
+    const c = structuredClone(cellOf('a'));
+    c.partGroundM = new Float32Array(2 * c.partCount).fill(NaN);
+    c.partGroundM.set([80, 75]);
+    expect(() => validateTimedCell(c)).not.toThrow();
+    c.partGroundM = new Float32Array(c.partCount);
+    expect(() => validateTimedCell(c)).toThrow(/partGroundM has length/);
+  });
 });

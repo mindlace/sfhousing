@@ -222,7 +222,13 @@ describe('HeightLimitsLayer depth against a MapLibre fill-extrusion, pitched 60Â
     expect(deck().isInitialized).toBe(true);
     without = await render([]);
     withLids = await render([
-      heightLimitsLayer({ city: TINY.city, lids: TINY.lids, mode: { kind: 'plain' }, theme: THEME })
+      heightLimitsLayer({
+        city: TINY.city,
+        lids: TINY.lids,
+        mode: { kind: 'plain' },
+        theme: THEME,
+        ground: null
+      })
     ]);
   });
 

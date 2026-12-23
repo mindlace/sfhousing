@@ -15,7 +15,8 @@ export type SimRequest =
   | { type: 'load'; rev: Rev; plan: Plan }
   | { type: 'preview'; rev: Rev; op: PlanOp }
   | { type: 'cancelPreview'; rev: Rev }
-  | { type: 'commit'; rev: Rev; op: PlanOp }
+  // `earlier`: a split drag's pieces before this one, by op id; the stats leave their lots out.
+  | { type: 'commit'; rev: Rev; op: PlanOp; earlier?: readonly string[] }
   | { type: 'undo'; rev: Rev; opId: string }
   | { type: 'prefetch'; bbox: BBox }
   | { type: 'retryChunks' }

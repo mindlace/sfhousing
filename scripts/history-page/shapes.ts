@@ -3,7 +3,8 @@
  * shapes: the page's own" and "Building the file"). Every lot the file names gets its ring, anchor
  * and tile roof; every building (a oneBuilding group once, on its first permit) a shape:
  * - by the survey: alone among the file's buildings on its lots, drawn completed on or before the
- *   survey day, and a tile building on its lots: the tile's rings, unioned per height;
+ *   survey day, and a tile building on its lots: the tile's rings, unioned per height and stored
+ *   ground, each with that ground;
  * - by the generator: otherwise, with homes and stories known, `generateForUnits` on its lots with
  *   the seed `fnv1a32(thing id)`, as the simulation masses a pipeline project;
  * - by the lot: with homes or stories unknown, no lot record or no massing, its lots' rings as a
@@ -52,7 +53,7 @@ import {
 import { M_PER_DEG_LAT, M_PER_DEG_LNG } from '../../src/lib/plan/geometry';
 import type { CampusLot } from './campus-lots';
 import type { Outlives } from './outlives';
-import type { TileParts, twinsOf } from './tiles';
+import type { TilePart, TileParts, twinsOf } from './tiles';
 
 /**
  * The day the tiles' buildings were surveyed: the first day of USGS 3DEP `CA_SanFrancisco_1_B23`'s
@@ -264,8 +265,8 @@ const ringM2 = (ring: [number, number][]): number => {
  * A lot's tile parts without those of no area, and without needles: parts under MIN_PART_M2
  * standing NEEDLE_RISE_M or more above the tallest part of MIN_PART_M2 or more.
  */
-export function keptTileParts(parts: { ring: [number, number][]; topM: number }[]) {
-  const sized = parts.map((p) => ({ ...p, areaM2: ringM2(p.ring) }));
+export function keptTileParts(parts: TilePart[]): TilePart[] {
+  const sized = parts.map((part) => ({ part, topM: part.topM, areaM2: ringM2(part.ring) }));
   const withArea = sized.filter((p) => p.areaM2 >= NO_AREA_M2);
   const body = withArea.filter((p) => p.areaM2 >= MIN_PART_M2).map((p) => p.topM);
   const bodyTop = body.length > 0 ? Math.max(...body) : null;
@@ -273,7 +274,7 @@ export function keptTileParts(parts: { ring: [number, number][]; topM: number }[
     .filter(
       (p) => !(bodyTop !== null && p.areaM2 < MIN_PART_M2 && p.topM >= bodyTop + NEEDLE_RISE_M)
     )
-    .map(({ ring, topM }) => ({ ring, topM }));
+    .map(({ part }) => part);
 }
 
 /** The buildings alone among the file's buildings on all their lots. */
@@ -589,7 +590,7 @@ export function shapesOf(
       if (known(homesOf(group)) && known(b.stories)) knownOn.add(lot);
     }
   const unknownOn = new Set([...withBuilding].filter((lot) => !knownOn.has(lot)));
-  const kept = new Map<string, { ring: [number, number][]; topM: number }[]>();
+  const kept = new Map<string, TilePart[]>();
   for (const lot of lotsOfRecord(r)) {
     const rec = lots.get(lot);
     const ring = rec ? encodeRing(lotRing(rec), rec.labelPoint) : [];
@@ -657,7 +658,7 @@ export function shapesOf(
     surveyed.add(b.id);
     if (taken) {
       const encoded = parts
-        .map((p) => ({ ring: encodeRing(p.ring, anchor), topM: p.topM }))
+        .map((p) => ({ ...p, ring: encodeRing(p.ring, anchor) }))
         .filter((p) => p.ring.length >= 6);
       const stories = b.stories ?? storiesOfHeight(Math.max(...encoded.map((p) => p.topM)));
       byId.set(b.id, { by: 'survey', typology: typologyOf(stories), stories, parts: encoded });

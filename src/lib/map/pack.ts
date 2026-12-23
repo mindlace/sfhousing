@@ -169,6 +169,12 @@ export function concatPacks(a: PackedCell, b: PackedCell): PackedCell {
   startIndices.set(a.startIndices.subarray(0, a.partCount), 0);
   for (let k = 0; k <= b.partCount; k++)
     startIndices[a.partCount + k] = b.startIndices[k] + vertShift;
+  let partGroundM: Float32Array | undefined;
+  if (a.partGroundM || b.partGroundM) {
+    partGroundM = new Float32Array(2 * partCount).fill(NaN);
+    if (a.partGroundM) partGroundM.set(a.partGroundM);
+    if (b.partGroundM) partGroundM.set(b.partGroundM, 2 * a.partCount);
+  }
 
   return {
     cellId: a.cellId,
@@ -180,12 +186,13 @@ export function concatPacks(a: PackedCell, b: PackedCell): PackedCell {
     partTopM,
     partSlot,
     partTypology,
-    partAppearance
+    partAppearance,
+    ...(partGroundM ? { partGroundM } : {})
   };
 }
 
 export function packTransferables(p: PackedCell): ArrayBuffer[] {
-  return [
+  const out = [
     p.parcelMeta.buffer,
     p.startIndices.buffer,
     p.positions.buffer,
@@ -194,4 +201,6 @@ export function packTransferables(p: PackedCell): ArrayBuffer[] {
     p.partAppearance.buffer,
     p.partTypology.buffer
   ] as ArrayBuffer[];
+  if (p.partGroundM) out.push(p.partGroundM.buffer as ArrayBuffer);
+  return out;
 }

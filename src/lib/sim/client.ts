@@ -91,8 +91,9 @@ export class SimClient {
     return this.#send({ type: 'cancelPreview' }, true);
   }
 
-  commit(op: PlanOp): Rev {
-    return this.#send({ type: 'commit', op }, true);
+  /** `earlier`: the op ids of the same drag's pieces before this one (see `SimRequest`). */
+  commit(op: PlanOp, earlier: readonly string[] = []): Rev {
+    return this.#send({ type: 'commit', op, ...(earlier.length > 0 ? { earlier } : {}) }, true);
   }
 
   undo(opId: string): Rev {

@@ -30,9 +30,11 @@ import type { StageBarLayer } from './timelapse/stage-bar-layer';
 import type { HaloLayer } from './timelapse/halo-layer';
 import type { LotLooksLayer } from './timelapse/lot-looks-layer';
 import { lookGeometry, type LookGeometry } from './timelapse/lot-looks';
+import type { MapGround } from './ground/map-ground';
+import type { StandsOf } from './ground/stand';
 import { FLAT_LOOKS, flatShown, lookShown, markShown } from './timelapse/look-state';
 import type { BarAttrs, TimelineClock, TimelineLookups, TimelineSnapshot } from './timelapse/types';
-import type { SimBuildings, TimelinePartLookup } from './mesh/sim-buildings';
+import { fitsStandStep, type SimBuildings, type TimelinePartLookup } from './mesh/sim-buildings';
 
 /** A point in clip space: [x, y, w]. */
 export type Clip = [x: number, y: number, w: number];
@@ -42,7 +44,9 @@ export interface DebugView {
   zoom: number;
   /** The view's centre on the ground. */
   centre: [lng: number, lat: number];
-  /** A point's clip-space [x, y, w] in the map's camera, `alt` metres up (0: the ground). */
+  /** The ground there, metres: the camera is raised by it. */
+  centreM: number;
+  /** A point's clip-space [x, y, w] in the map's camera, `alt` metres above sea level. */
   clip(lng: number, lat: number, alt?: number): Clip;
 }
 
@@ -55,6 +59,8 @@ export interface TimelineDeps {
   StageBarLayer: typeof StageBarLayer;
   HaloLayer: typeof HaloLayer;
   LotLooksLayer: typeof LotLooksLayer;
+  /** What the map stands on; absent: a flat map. */
+  ground?: MapGround;
   repaint(): void; // map.triggerRepaint()
   onResyncNeeded(): void;
   /** The pulse's clock in ms (default `performance.now`). */
@@ -93,11 +99,12 @@ export const HANDOVER_BYTES_PER_STEP = 8 * 1024 * 1024;
 interface Slice {
   /**
    * A step of an update's hand-over (pre-flight S1): cells removed and the update's lot days (the
-   * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes), and on the last step the
-   * update's `complete`. The lot days go in before the first step's cells, held in SimBuildings:
-   * a lot goes with the hand-over of a cell that holds it, on that cell's new op or with its rows
-   * when its shapes are unchanged, so each lot's days change with what draws it. The last step
-   * releases what is left (`release`: lots in no new cell, on a leftover's removal or at once).
+   * first step), cells installed (up to HANDOVER_BYTES_PER_STEP bytes and STAND_PARTS_PER_STEP
+   * parts read off the ground), and on the last step the update's `complete`. The lot days go in
+   * before the first step's cells, held in SimBuildings: a lot goes with the hand-over of a cell
+   * that holds it, on that cell's new op or with its rows when its shapes are unchanged, so each
+   * lot's days change with what draws it. The last step releases what is left (`release`: lots in
+   * no new cell, on a leftover's removal or at once).
    */
   handOver?: {
     removed: readonly string[];
@@ -140,11 +147,12 @@ export class TimelineController {
   private readonly clock: TimelineClock;
   /** The SimBuildings the clock was handed to (`sim()`). */
   private bound: SimBuildings | null = null;
+  private unsubscribeSent: (() => void) | undefined;
   private lookups: TimelineLookups | null = null;
   private chance: ChanceTexture | null = null;
   private bars: BarAttrs[] = [];
   private barsLayer: Layer | null = null;
-  /** Cells changed since the bars were last built. */
+  /** Cells changed since the bars were last built, or their ground did. */
   private barsDirty = false;
   /** `setBarMode`: how the bars declutter and draw ('street', the default, is today's). */
   private barMode: BarMode = 'street';
@@ -159,14 +167,23 @@ export class TimelineController {
   private haloFrom: Day | null = null;
   private halos: HaloAttrs[] = [];
   private halosLayer: Layer | null = null;
-  /** Cells installed or removed since the halos were last built (new lookups do not count). */
+  /**
+   * Cells installed or removed since the halos were last built, or their ground changed (new
+   * lookups do not count).
+   */
   private halosDirty = false;
   /** `setLotLooks`: the records, or null (the default: no layer). */
-  private looks: { records: LotLooks; geometry: LookGeometry } | null = null;
+  private looks: LotLooks | null = null;
+  /** The geometry `lotsLayer` draws; both null while the looks wait for the ground. */
+  private lookGeometry: LookGeometry | null = null;
   private lotsLayer: Layer | null = null;
+  /** The looks are to be built on the ground, in a frame of their own (`frame`). */
+  private looksDue = false;
+  private readonly unsubscribeGround: (() => void) | undefined;
   /** The citywide feed's markers (`TimelineUpdate.city`), by world row. */
   private city = new CityStore();
   private warnedNoLookups = false;
+  private warnedLooks = false;
   /**
    * Cells of earlier runs a swap has not yet installed over. They stay on the map until an
    * update with `complete: true` has installed, then go in that frame. Carried across swaps.
@@ -186,11 +203,45 @@ export class TimelineController {
   ) {
     this.clock = { day: 0, theme, pulse: null };
     this.sim();
+    // A frame of its own: what else the ground settles reads it in this one.
+    this.unsubscribeGround = deps.ground?.subscribe(() => {
+      if (this.destroyed) return;
+      if (this.looks) this.looksDue = true;
+      if (deps.ground!.state === 'flat' && this.lastRevision >= 0) {
+        this.cancelBars();
+        this.barsDirty = this.halosDirty = true;
+      }
+      this.standBars();
+      this.schedule();
+    });
   }
 
-  /** Queued steps plus SimBuildings' ops not yet swapped (the snapshot's `pending`, O(1)). */
+  /**
+   * Whether bars and halos can be built: the map is flat, or every cell has gone out on the ground,
+   * so SimBuildings holds each one's stands and building reads no ground.
+   */
+  private get stood(): boolean {
+    const { ground } = this.deps;
+    if (!ground || ground.state === 'flat') return true;
+    return ground.state === 'ready' && this.sim()?.waiting === false;
+  }
+
+  /** Bars and halos that waited to stand, in a frame of their own. */
+  private standBars(): void {
+    if (this.destroyed || !(this.barsDirty || this.halosDirty) || !this.stood) return;
+    if (this.drained()) this.queue.push({});
+    this.schedule();
+  }
+
+  /**
+   * Queued steps, looks, bars and halos not yet built and SimBuildings' ops not yet swapped (the
+   * snapshot's `pending`, O(1)).
+   */
   get pending(): number {
-    return this.queue.length + (this.sim()?.pending ?? 0);
+    const waits = this.looksDue || this.deps.ground?.state === 'loading';
+    const looks = this.looks && waits ? 1 : 0;
+    const bars = (this.barsDirty || this.halosDirty) && !this.stood ? 1 : 0;
+    return this.queue.length + looks + bars + (this.sim()?.pending ?? 0);
   }
 
   /** Parcels whose existing building is hidden on the clock's day: the lot days (O(windows)). */
@@ -204,8 +255,10 @@ export class TimelineController {
     if (b && b !== this.bound) {
       b.setClock(this.clock);
       this.bound = b;
+      this.unsubscribeSent?.();
+      this.unsubscribeSent = b.onSent(() => this.standBars());
       // Looks sent before this SimBuildings existed (or to an earlier one).
-      if (this.looks) b.setLotLooks(this.looks.records);
+      if (this.looks) b.setLotLooks(this.looks);
     }
     return b;
   }
@@ -321,27 +374,51 @@ export class TimelineController {
   /**
    * The lots' looks between two days (docs/dev/map-interfaces.md "Lot looks"), or none (`null`,
    * the default: no layer). Validates first (`RangeError`: nothing changes), then builds the
-   * geometry once; `setTime` never touches it. Before the first `apply` it is only kept.
+   * geometry once, in a frame after the ground is in; `setTime` never touches it. Before the first
+   * `apply` it is only kept. `checked`: the caller has run `validateLotLooks` on `l` already
+   * (SimMap does), so skip it.
    */
-  /** `checked`: the caller has run `validateLotLooks` on `l` already (SimMap does), so skip it. */
   setLotLooks(l: LotLooks | null, checked = false): void {
     if (l && !checked) validateLotLooks(l);
     if (this.destroyed) return;
-    this.looks = l ? { records: l, geometry: lookGeometry(l) } : null;
+    this.looks = l;
     // Cleared, slab and stalled floors are the mesh layer's; deck draws the rest. A SimBuildings
     // bound just now took them from `sim()` already.
     const held = this.bound;
     const b = this.sim();
     if (b && b === held) b.setLotLooks(l);
-    this.lotsLayer = this.looks
-      ? (new this.deps.LotLooksLayer({
-          geometry: this.looks.geometry,
-          clock: this.clock,
-          theme: this.theme,
-          ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
-        } as ConstructorParameters<TimelineDeps['LotLooksLayer']>[0]) as unknown as Layer)
-      : null;
+    this.looksDue = l !== null && this.deps.ground?.state === 'ready';
+    if (this.looksDue) {
+      this.lookGeometry = this.lotsLayer = null;
+      this.schedule();
+    } else this.buildLooks();
     if (this.lastRevision >= 0) this.emit();
+  }
+
+  /**
+   * The looks' geometry and layer on the ground as it is; neither while it is on the way, nor for
+   * looks that cannot be laid on it (warned of once), so the frame they are built in goes on.
+   */
+  private buildLooks(): void {
+    const { ground } = this.deps;
+    this.lookGeometry = this.lotsLayer = null;
+    if (!this.looks || ground?.state === 'loading') return;
+    try {
+      this.lookGeometry = lookGeometry(this.looks, ground?.grid);
+    } catch (e) {
+      if (import.meta.env.DEV && !this.warnedLooks) {
+        this.warnedLooks = true;
+        console.warn(`[map] lot looks not drawn: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      return;
+    }
+    this.lotsLayer = new this.deps.LotLooksLayer({
+      geometry: this.lookGeometry,
+      clock: this.clock,
+      theme: this.theme,
+      ...(ground ? { view: ground.view } : {}),
+      ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
+    } as ConstructorParameters<TimelineDeps['LotLooksLayer']>[0]) as unknown as Layer;
   }
 
   /**
@@ -396,7 +473,7 @@ export class TimelineController {
 
   /** A pick on `timeline-lots`: the record's project and lot; anything else, null. */
   lotLookup(layerId: string, index: number): { projectId: string; parcelId: ParcelId } | null {
-    const l = this.looks?.records;
+    const l = this.looks;
     if (layerId !== TIMELINE_LOTS_LAYER || !l) return null;
     if (!Number.isInteger(index) || index < 0 || index >= l.kind.length) return null;
     return { projectId: l.projectId[index], parcelId: l.parcelId[index] };
@@ -409,7 +486,7 @@ export class TimelineController {
    * and lines in the air, and win as the timeline's own building parts do.
    */
   lotWinsOverBuildings(index: number): boolean {
-    const kind = this.looks?.records.kind[index];
+    const kind = this.looks?.kind[index];
     return kind !== undefined && !FLAT_LOOKS.has(kind as LotLookKind);
   }
 
@@ -430,12 +507,13 @@ export class TimelineController {
       for (const s of drawn) if (p.slotFlags[s] !== 0) flagged++;
     }
     const view = this.deps.debugView?.() ?? null;
+    const gateShift = this.deps.ground?.view.gateShift ?? 0;
     const zoom = view ? view.zoom : Infinity;
     const shown = this.halosLayer ? this.halos : [];
     let marksShown = 0;
-    for (const h of shown) if (evalHalo(h, this.clock.day, zoom)) marksShown++;
-    const barsShown = this.barsShown(view);
-    const looks = this.looks ? this.looks.records.kind.length : 0;
+    for (const h of shown) if (evalHalo(h, this.clock.day, zoom, gateShift)) marksShown++;
+    const barsShown = this.barsShown(view, gateShift);
+    const looks = this.looks?.kind.length ?? 0;
     return {
       revision: this.lastRevision,
       cells: this.cells.size,
@@ -457,7 +535,7 @@ export class TimelineController {
       barMode: this.barMode,
       barsShown,
       looks,
-      looksShown: looks ? this.looksShown(view) : 0
+      looksShown: this.looksShown(view)
     };
   }
 
@@ -466,16 +544,17 @@ export class TimelineController {
    * else its ring's mean, as `lookGeometry` takes it), in the view; zoom Infinity without one.
    */
   private looksShown(view: DebugView | null): number {
-    const { records: l, geometry } = this.looks!;
-    const { gate } = geometry;
+    const l = this.looks;
+    if (!l || !this.lookGeometry) return 0;
+    const { gate, gateGroundM } = this.lookGeometry;
     const t = this.clock.day;
-    const focalW = view ? view.clip(view.centre[0], view.centre[1])[2] : 1;
+    const focalW = view ? view.clip(...view.centre, view.centreM)[2] : 1;
     let n = 0;
     for (let i = 0; i < l.kind.length; i++) {
       if (!lookShown(l.from[i], l.to[i], t)) continue;
       let zoom = Infinity;
       if (view) {
-        const [x, y, w] = view.clip(gate[4 * i], gate[4 * i + 1]);
+        const [x, y, w] = view.clip(gate[4 * i], gate[4 * i + 1], gateGroundM[i]);
         if (!(w > 0 && Math.abs(x) <= w && Math.abs(y) <= w)) continue;
         zoom = barZoomAt(view.zoom, focalW, w, 'far');
       }
@@ -489,11 +568,11 @@ export class TimelineController {
    * Bars `evalBar` shows on the clock's day at the zoom at each anchor, anchors in the view (the
    * raised anchor the shader projects; the bar's px offset above it is ignored). Debug only.
    */
-  private barsShown(view: DebugView | null): number {
+  private barsShown(view: DebugView | null, gateShift: number): number {
     const l = this.lookups;
     if (!this.barsLayer || !l) return 0;
     const mode = this.barMode;
-    const focalW = view ? view.clip(view.centre[0], view.centre[1])[2] : 1;
+    const focalW = view ? view.clip(...view.centre, view.centreM)[2] : 1;
     let n = 0;
     for (const b of this.bars) {
       let zoom = Infinity;
@@ -501,7 +580,7 @@ export class TimelineController {
         // At the bar's raised anchor, as the shader projects it.
         const [x, y, w] = view.clip(b.anchor[0], b.anchor[1], b.anchor[2]);
         if (!(w > 0 && Math.abs(x) <= w && Math.abs(y) <= w)) continue;
-        zoom = barZoomAt(view.zoom, focalW, w, mode);
+        zoom = barZoomAt(view.zoom, focalW, w, mode, gateShift);
       }
       if (evalBar(b, l, this.clock.day, zoom, mode).visible) n++;
     }
@@ -510,6 +589,8 @@ export class TimelineController {
 
   destroy(): void {
     this.destroyed = true;
+    this.unsubscribeGround?.();
+    this.unsubscribeSent?.();
     this.cancelFrame();
     if (this.pulseHandle !== null) this.deps.cancelRaf(this.pulseHandle);
     this.pulseHandle = null;
@@ -528,6 +609,8 @@ export class TimelineController {
     this.halos = [];
     this.halosLayer = null;
     this.looks = null;
+    this.looksDue = false;
+    this.lookGeometry = null;
     this.lotsLayer = null;
     this.city.clear();
     this.current = [];
@@ -583,11 +666,12 @@ export class TimelineController {
 
   /**
    * Hands an update's cells to SimBuildings in steps (pre-flight S1): one step a frame, each up to
-   * HANDOVER_BYTES_PER_STEP bytes of packed cells (a cell over it alone), so a run's hand-over is
-   * never one long task. The lot days go in before the first step's cells; a lot no queued mesh
-   * holds waits in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first
-   * step runs in this call and the rest go to the front of the queue; otherwise every step queues
-   * behind the steps already there.
+   * HANDOVER_BYTES_PER_STEP bytes of packed cells and STAND_PARTS_PER_STEP parts whose ground is
+   * still to be read (`runHandOver`; a cell over either alone), so a run's hand-over is never one
+   * long task. The lot days go in before the first step's cells; a lot no queued mesh holds waits
+   * in SimBuildings for its cell's hand-over (`Slice.handOver`). `now`: the first step runs in this
+   * call and the rest go to the front of the queue; otherwise every step queues behind the steps
+   * already there.
    */
   private handOver(u: TimelineUpdate, hides: Hides | null, now: boolean): void {
     const budget = this.deps.handOverBytesPerStep ?? HANDOVER_BYTES_PER_STEP;
@@ -614,7 +698,15 @@ export class TimelineController {
     this.settle();
   }
 
-  private runHandOver(h: NonNullable<Slice['handOver']>): void {
+  private runHandOver(step: NonNullable<Slice['handOver']>): void {
+    const fits = this.cellsThatFit(step.cells);
+    let h = step;
+    if (fits < step.cells.length) {
+      // The cells left are the next step, which then closes the update if this one would have.
+      const rest = { ...step, removed: [], hides: null, cells: step.cells.slice(fits) };
+      this.queue.unshift({ handOver: rest });
+      h = { ...step, cells: step.cells.slice(0, fits), complete: false, release: false };
+    }
     this.removeCells(h.removed);
     // After the removals (a lot they hold rides with them) and before the step's cells: each
     // held lot then goes with its cell's hand-over, on the cell's new op, or at once with its
@@ -623,6 +715,19 @@ export class TimelineController {
     this.installCells(h.cells, h.complete);
     // After the leftovers' removals (`complete`): lots in no new cell.
     if (h.release) this.sim()?.releaseHeld();
+  }
+
+  /** The first cells whose ground can be read in one step: one at least. */
+  private cellsThatFit(cells: readonly TimedPackedCell[]): number {
+    const sim = this.sim();
+    let parts = 0;
+    const over = cells.findIndex((cell) => {
+      const own = sim?.partsToStand(cell) ?? 0;
+      if (!fitsStandStep(parts, own)) return true;
+      parts += own;
+      return false;
+    });
+    return over < 0 ? cells.length : over;
   }
 
   /**
@@ -697,7 +802,8 @@ export class TimelineController {
   /**
    * Street: builds, declutters and lays out the bars now. Far: builds the bars now and queues
    * the declutter (`bars` slices: its setup, then FAR_UNITS_PER_SLICE units a slice); the bar
-   * layer on the map stays until the last step swaps the new one in.
+   * layer on the map stays until the last step swaps the new one in. While the cells wait for the
+   * ground the bars wait too, dirty (`standBars`).
    */
   private rebuildBars(): void {
     this.barsDirty = false;
@@ -708,8 +814,12 @@ export class TimelineController {
       this.barsLayer = null;
       return;
     }
-    const sorted = [...this.cells].sort(byKey).map(([, c]) => c);
-    const bars = buildBars(sorted, l);
+    if (!this.stood) {
+      this.barsDirty = true;
+      return;
+    }
+    const { cells, stands } = this.standing();
+    const bars = buildBars(cells, l, stands);
     if (this.barMode === 'far') {
       const job: BarJob = { bars, job: null };
       this.barJob = job;
@@ -727,6 +837,7 @@ export class TimelineController {
       chance: this.chance,
       clock: this.clock,
       far: this.barMode === 'far',
+      ...(this.deps.ground ? { view: this.deps.ground.view } : {}),
       ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
     } as ConstructorParameters<TimelineDeps['StageBarLayer']>[0]) as unknown as Layer;
   }
@@ -770,7 +881,27 @@ export class TimelineController {
     return this.queue.every((s) => s.bars);
   }
 
-  /** Halo records from the installed cells, in cellId order; no lookups needed. */
+  /**
+   * The installed cells in cellId order and their stands, held by SimBuildings since each went out
+   * (`stood`). A cell that cannot stand is left out: SimBuildings, which has warned, draws none of it.
+   */
+  private standing(): { cells: TimedPackedCell[]; stands: StandsOf } {
+    const sim = this.sim();
+    const held = new Map<TimedPackedCell, Float32Array | null>();
+    for (const [, cell] of [...this.cells].sort(byKey)) {
+      try {
+        held.set(cell, sim?.standsOf(cell) ?? null);
+      } catch {
+        continue;
+      }
+    }
+    return { cells: [...held.keys()], stands: (cell) => held.get(cell) ?? null };
+  }
+
+  /**
+   * Halo records from the installed cells, in cellId order; no lookups needed. They wait for the
+   * ground as the bars do.
+   */
   private rebuildHalos(): void {
     this.halosDirty = false;
     const from = this.haloFrom;
@@ -779,12 +910,17 @@ export class TimelineController {
       this.halosLayer = null;
       return;
     }
-    const sorted = [...this.cells].sort(byKey).map(([, c]) => c);
-    const halos = buildHalos(sorted, from);
+    if (!this.stood) {
+      this.halosDirty = true;
+      return;
+    }
+    const { cells, stands } = this.standing();
+    const halos = buildHalos(cells, from, stands);
     this.halos = halos;
     this.halosLayer = new this.deps.HaloLayer({
       data: halos,
       clock: this.clock,
+      ...(this.deps.ground ? { view: this.deps.ground.view } : {}),
       ...(this.labelBeforeId ? { beforeId: this.labelBeforeId } : {})
     } as ConstructorParameters<TimelineDeps['HaloLayer']>[0]) as unknown as Layer;
   }
@@ -798,13 +934,18 @@ export class TimelineController {
   private frame = (): void => {
     this.rafHandle = null;
     if (this.destroyed) return;
-    if (this.queue.length > 0) this.runSlice(this.queue.shift()!);
+    // On the ground the looks are most of a frame's budget: no step runs beside them.
+    if (this.looksDue) {
+      this.looksDue = false;
+      this.buildLooks();
+      if (this.lastRevision >= 0) this.emit();
+    } else if (this.queue.length > 0) this.runSlice(this.queue.shift()!);
     this.schedule();
   };
 
   private schedule(): void {
     if (this.rafHandle !== null || this.destroyed) return;
-    if (this.queue.length > 0) this.rafHandle = this.deps.raf(this.frame);
+    if (this.queue.length > 0 || this.looksDue) this.rafHandle = this.deps.raf(this.frame);
   }
 
   private cancelFrame(): void {

@@ -6,6 +6,7 @@
 // reads a project row instead and takes its state (spec sec-models).
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
+import { GROUND_BITS_GLSL } from './ground-bits';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
 import { MODEL_BUILD_BIT, MODEL_ROW_BIT } from './sim-buildings';
@@ -29,7 +30,11 @@ export const ATTR = {
   /** Model instance: xy scale (ref-tile units per metre), z scale. */
   instScale: 6,
   /** Model instance: uint32 global lot index, or a project row with MODEL_ROW_BIT. */
-  instLot: 7
+  instLot: 7,
+  /** Tile: the three bytes of the ground bits (ground-bits.ts), 0 to 255 each. */
+  ground: 8,
+  /** Model instance: the levels its base and its foot are at, metres. */
+  instStand: 9
 } as const;
 
 /** The deck timelapse module's uniforms the mesh shaders read, by their struct member names. */
@@ -63,6 +68,10 @@ export const UNIFORMS = [
   'u_palette',
   'u_fog',
   'u_fade',
+  'u_lift',
+  'u_nudge',
+  'u_clearedLots',
+  'u_footTop',
   ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -140,6 +149,9 @@ vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
   return clamp(color * directional, 0.0, 1.0);
 }`;
 
+/** u_clearedLots: every lot, the cleared ones only, or all but them. */
+export const CLEARED_LOTS = { with: 0, only: 1, without: 2 } as const;
+
 export const VERTEX_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
@@ -151,6 +163,8 @@ layout(location = ${ATTR.normal}) in vec3 a_normal;
 layout(location = ${ATTR.instPlace}) in vec4 i_place;
 layout(location = ${ATTR.instScale}) in vec2 i_scale;
 layout(location = ${ATTR.instLot}) in uint i_lot;
+layout(location = ${ATTR.instStand}) in vec2 i_stand;
+uniform float u_footTop;       // model metres: a vertex this low is a foot
 uniform sampler2D u_rows;      // ${ROW_TEXELS} RGBA32F texels a project row, ${ROWS_PER_LINE} rows a line
 uniform sampler2D u_revisions; // RG32F [from, to) windows, ${STATE_W} a line
 ${TIMELAPSE_UNIFORMS_GLSL}
@@ -165,9 +179,12 @@ layout(location = ${ATTR.pos}) in vec2 a_pos;
 layout(location = ${ATTR.z}) in float a_z;
 layout(location = ${ATTR.lot}) in uint a_lot;
 layout(location = ${ATTR.gradient}) in float a_gradient;
+layout(location = ${ATTR.ground}) in vec3 a_ground;
 uniform usampler2D u_lotLookup;
 uniform float u_xyScale;   // MapLibre's 8192 over the tile's own extent
 uniform float u_unitMetres; // ground metres a tile unit
+uniform int u_clearedLots;   // which lots draw: CLEARED_LOTS
+uniform float u_nudge;      // clip z that draws a cleared lot nearer than the drawn ground
 // The fragment lights the face: its point in tile-local metres (x east, y south, z up), the
 // wall gradient clamped at the corner, and the lot's colour before light.
 out vec3 v_tilePos;
@@ -175,6 +192,7 @@ out float v_gradient;
 flat out vec3 v_base;
 #endif
 uniform mat4 u_matrix;
+uniform float u_lift;       // 1 on the ground, 0 with the map flat
 uniform usampler2D u_state;
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
@@ -189,6 +207,9 @@ flat out uint v_lot;
 
 const int W = ${STATE_W};
 const vec4 OUTSIDE = vec4(2.0, 2.0, 2.0, 1.0);
+#ifndef MODEL
+${GROUND_BITS_GLSL}
+#endif
 ${FILL_EXTRUSION_LIGHT_GLSL}
 ${LOT_DAYS_GLSL}
 #ifdef MODEL
@@ -259,7 +280,10 @@ void main() {
   // frame (y south): models.ts modelToRef.
   vec2 xy = vec2(a_pos.x * c + a_pos.y * s, a_pos.x * s - a_pos.y * c);
   vec3 n = vec3(a_normal.x * c + a_normal.y * s, a_normal.x * s - a_normal.y * c, a_normal.z);
-  float z = a_pos.z * i_scale.y;
+  // Heights are above the instance's base until the lift is added, last; a foot is under it.
+  float lift = u_lift * i_stand.x;
+  float sinkM = a_pos.z <= u_footTop ? u_lift * (i_stand.x - i_stand.y) : 0.0;
+  float z = a_pos.z * i_scale.y - sinkM;
   vec2 tileXY = i_place.xy + xy * i_scale.x;
   v_row = 0.0;
   if ((i_lot & MODEL_ROW_BIT) != 0u) {
@@ -267,7 +291,7 @@ void main() {
     // A row instance (the project's model or the construction model) picks as its row.
     v_lot = PICK_PROJECT_BIT | uint(row);
     v_row = 1.0;
-    gl_Position = u_matrix * vec4(tileXY, z, 1.0);
+    gl_Position = u_matrix * vec4(tileXY, z + lift, 1.0);
     rowModel(row, (i_lot & MODEL_BUILD_BIT) != 0u, z, n);
     v_w = gl_Position.w;
     return;
@@ -300,14 +324,28 @@ void main() {
   // A cleared lot is drawn flat but never picks.
   if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
-  float z = view == 1u ? 0.0 : a_z * 0.1;
+  bool cleared = view == 1u;
+  if (u_clearedLots == (cleared ? ${CLEARED_LOTS.without} : ${CLEARED_LOTS.only})) {
+    gl_Position = OUTSIDE;
+    v_w = 1.0;
+    return;
+  }
+  // Heights are above the building's own ground until the lift is added, last.
+  float z = cleared ? 0.0 : a_z * 0.1;
+  vec2 ground = groundBits(a_ground);
+  float lift = u_lift * (cleared ? ground.y : ground.x);
   // The face's own plane, before a clip caps it: the derived normal reads this, as the vertex
-  // normal did, so an off-plane wall clipped short stays a wall.
-  float planeZ = z;
+  // normal did, so an off-plane wall clipped short stays a wall. A wall's foot is sunk, so its
+  // plane takes the lift; a cleared lot is lit as level ground, whatever its slope.
+  float planeZ = cleared ? 0.0 : z + lift;
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
+  z += lift;
   gl_Position = u_matrix * vec4(tileXY, z, 1.0);
+#ifndef MODEL
+  if (cleared) gl_Position.z += u_nudge;
+#endif
 
   vec3 color = view == 1u ? u_replaced : u_existing;
   if (st.b > 0u) color = u_palette[min(int(st.b), 7)];

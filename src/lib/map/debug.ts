@@ -3,6 +3,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ControllerSnapshot, GeneratedController } from './generated-controller';
 import type { TimelineController, TimelinePartLookup } from './timeline-controller';
+import type { MapGround } from './ground/map-ground';
 import type { TimelineLookups, TimelineSnapshot } from './timelapse/types';
 import type {
   BarMode,
@@ -10,6 +11,7 @@ import type {
   LotLooks,
   SimMapHandle,
   Theme,
+  TimedPackedCell,
   TimelineUpdate
 } from './types';
 import {
@@ -219,8 +221,33 @@ export interface SfhMapDebug {
    * else.
    */
   lotAt(x: number, y: number): { projectId: string; parcelId: string } | null;
+  /** What a tap or click at canvas point (`x`, `y`) would pick now, whatever it is; null for nothing. */
+  pickAt(x: number, y: number): PickedAt | null;
+  /** The drawn terrain's height at each point, metres (`queryTerrainElevation`); null on a flat map. */
+  drawnGround(points: [number, number][]): (number | null)[];
+  /**
+   * Every solid part of the simulated, generated and previewed buildings whose revision is current
+   * on the playhead's day, finished or not; none on a flat map.
+   */
+  simStands(): SimStand[];
   /** Generated updates SimMap holds for a GeneratedController that does not exist yet. */
   readonly pendingGenerated: number;
+}
+
+/** What a press found: `kind` is SimMap's own (a tooltip's, 'timeline' or 'lot'). */
+export interface PickedAt {
+  kind: string;
+  parcelId: string | null;
+  projectId?: string;
+}
+
+/** A part as it stands: `topM` is above `baseM`; a generated building's project is its parcel. */
+export interface SimStand {
+  projectId: string;
+  baseM: number;
+  footM: number;
+  topM: number;
+  ring: [number, number][];
 }
 
 export interface SyntheticHistoryCounts {
@@ -257,10 +284,13 @@ export function installDebug(
     mesh: MeshLotsLayer | null;
     pendingGenerated: number;
     theme: Theme;
+    /** The map's; none is flat. */
+    ground?: MapGround | null;
   },
   timeline: TimelineHandleFns,
   partAt: (x: number, y: number) => TimelinePartLookup | null,
-  lotAt: (x: number, y: number) => { projectId: string; parcelId: string } | null = () => null
+  lotAt: (x: number, y: number) => { projectId: string; parcelId: string } | null = () => null,
+  pickAt: (x: number, y: number) => PickedAt | null = () => null
 ): () => void {
   if (!import.meta.env.DEV && import.meta.env.VITE_E2E !== '1') return () => {};
   /** The synthetic history `loadSyntheticHistory` applied, and its `historyShownAt`. */
@@ -322,6 +352,12 @@ export function installDebug(
     timelinePending: () => get().timeline?.pending ?? null,
     timelinePartAt: (x, y) => partAt(x, y),
     lotAt: (x, y) => lotAt(x, y),
+    pickAt: (x, y) => pickAt(x, y),
+    drawnGround: (points) => {
+      const { map } = get();
+      return points.map((p) => map?.queryTerrainElevation(p) ?? null);
+    },
+    simStands: () => simStandsOf(get().runtime),
     get pendingGenerated() {
       return get().pendingGenerated;
     },
@@ -516,8 +552,9 @@ export function installDebug(
         import('./test/synthetic-limits')
       ]);
       const { city, lids } = makeSyntheticLimits(seed);
+      const { theme, ground = null } = get();
       timeline.setOverlayLayers([
-        heightLimitsLayer({ city, lids, mode: { kind: 'plain' }, theme: get().theme })
+        heightLimitsLayer({ city, lids, mode: { kind: 'plain' }, theme, ground })
       ]);
       return {
         faces: lids.faces.length,
@@ -530,6 +567,30 @@ export function installDebug(
   return () => {
     if (window.__sfhMap === hook) delete window.__sfhMap;
   };
+}
+
+function simStandsOf(runtime: LotRuntime | null): SimStand[] {
+  const out: SimStand[] = [];
+  if (!runtime) return out;
+  const { simBuildings } = runtime;
+  const { day } = simBuildings.clock;
+  for (const cell of simBuildings.packs()) {
+    const stands = simBuildings.standsOf(cell);
+    if (!stands) return out;
+    const { slotProjectIds, partWindow } = cell as Partial<TimedPackedCell>;
+    for (let k = 0; k < cell.partCount; k++) {
+      const [baseM, footM] = stands.subarray(2 * k, 2 * k + 2);
+      if (Number.isNaN(footM)) continue; // a flat footprint, on the ground
+      if (partWindow && !(partWindow[2 * k] <= day && day < partWindow[2 * k + 1])) continue;
+      const ring: [number, number][] = [];
+      for (let v = cell.startIndices[k]; v < cell.startIndices[k + 1]; v++)
+        ring.push([cell.positions[2 * v], cell.positions[2 * v + 1]]);
+      const slot = cell.partSlot[k];
+      const projectId = (slotProjectIds ?? cell.parcelIds)[slot];
+      out.push({ projectId, baseM, footM, topM: cell.partTopM[k], ring });
+    }
+  }
+  return out;
 }
 
 /** The lot's composed state with its lot day on the sim clock's day (the shader's composition). */

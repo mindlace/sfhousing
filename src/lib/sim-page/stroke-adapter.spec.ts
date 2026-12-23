@@ -58,6 +58,16 @@ describe('createStrokeAdapter', () => {
     expect(store.policy.custom[0].strokes).toHaveLength(1);
   });
 
+  it('a drag in two pieces is one change of two strokes, announced once', () => {
+    const { store, a, announce } = setup();
+    expect(a.editor.commit([paint(0), paint(0.001)])).toEqual({ ok: true });
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(store.policy.custom).toHaveLength(1);
+    expect(store.policy.custom[0].strokes).toHaveLength(2);
+    expect(store.undo()).toBe('Allowed 8 stories');
+    expect(store.policy.custom).toEqual([]);
+  });
+
   it('a Paint at 8 then at 5 makes two brushes', () => {
     const { store, a, setStories, announce } = setup();
     a.editor.commit(paint(0));

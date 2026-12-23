@@ -2,6 +2,8 @@
 // reference of its shader (`evalHalo`). Pure. A mark lives in simulated time: it shows from its
 // first stage day, so the layer reads only the clock the bars read. The GLSL port in
 // halo-layer.ts keeps `evalHalo`'s rule order; change one with the other.
+import { heldZoom } from '../ground/map-ground';
+import type { StandsOf } from '../ground/stand';
 import type { TimedPackedCell } from '../types';
 import { MARK_AREA_ZOOM } from './constants';
 import { cityGroup } from './city-grid';
@@ -10,7 +12,8 @@ import { STAGE_ORDER } from '$lib/timelapse/types';
 
 export interface HaloAttrs {
   projectId: string;
-  anchor: [lng: number, lat: number]; // centre of the bbox of the slot's final revision's parts
+  /** The centre of the bbox of the slot's final revision's parts, midway between their bases. */
+  anchor: [lng: number, lat: number, z: number];
   day: Day; // the mark's first stage day
   until: Day; // OPEN_DAY, or endDay + DYING_DAYS after an exit
   /**
@@ -26,17 +29,27 @@ const NS = STAGE_ORDER.length;
 const earlier = (a: number, b: number) =>
   Number.isNaN(a) ? b : Number.isNaN(b) ? a : Math.min(a, b);
 
-/** Per slot, the bbox centre of its final revision's parts (the revision that starts last). */
-function anchors(c: TimedPackedCell): ([number, number] | null)[] {
+/**
+ * Per slot, the bbox centre of its final revision's parts (the revision that starts last), at the
+ * middle of the lowest and highest of their bases.
+ */
+function anchors(c: TimedPackedCell, stand: Float32Array | null): (HaloAttrs['anchor'] | null)[] {
   const n = c.slotProjectIds.length;
   const last = new Array<number>(n).fill(-Infinity);
   for (let k = 0; k < c.partCount; k++)
     last[c.partSlot[k]] = Math.max(last[c.partSlot[k]], c.partWindow[2 * k]);
-  const box = Array.from({ length: n }, () => [Infinity, Infinity, -Infinity, -Infinity]);
+  // west, south, east, north, lowest and highest base
+  const box = Array.from({ length: n }, () => {
+    const [low, high] = [Infinity, -Infinity];
+    return [low, low, high, high, low, high];
+  });
   for (let k = 0; k < c.partCount; k++) {
     const s = c.partSlot[k];
     if (c.partWindow[2 * k] !== last[s]) continue;
     const b = box[s];
+    const base = stand ? stand[2 * k] : 0;
+    b[4] = Math.min(b[4], base);
+    b[5] = Math.max(b[5], base);
     for (let v = c.startIndices[k]; v < c.startIndices[k + 1]; v++) {
       const x = c.positions[2 * v];
       const y = c.positions[2 * v + 1];
@@ -46,7 +59,9 @@ function anchors(c: TimedPackedCell): ([number, number] | null)[] {
       b[3] = Math.max(b[3], y);
     }
   }
-  return box.map((b) => (b[0] <= b[2] ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : null));
+  return box.map((b) =>
+    b[0] <= b[2] ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[4] + b[5]) / 2] : null
+  );
 }
 
 /**
@@ -54,11 +69,15 @@ function anchors(c: TimedPackedCell): ([number, number] | null)[] {
  * after `from`. A slot without parts has no anchor and no mark. Each mark's `areaFrom` comes
  * from `areaMarks`.
  */
-export function buildHalos(cells: Iterable<TimedPackedCell>, from: Day): HaloAttrs[] {
+export function buildHalos(
+  cells: Iterable<TimedPackedCell>,
+  from: Day,
+  stands?: StandsOf
+): HaloAttrs[] {
   const out: HaloAttrs[] = [];
   const marks: { mark: HaloAttrs; homes: number }[] = [];
   for (const c of cells) {
-    const at = anchors(c);
+    const at = anchors(c, stands?.(c) ?? null);
     for (let s = 0; s < c.slotProjectIds.length; s++) {
       const anchor = at[s];
       if (!anchor || (c.slotFlags?.[s] ?? 0) === 0) continue;
@@ -131,9 +150,19 @@ function areaMarks(marks: { mark: HaloAttrs; homes: number }[]): void {
 }
 
 /**
+ * The zoom the mark gate reads: the map's, held through a drag by `gateShift` (`GroundView`). The
+ * shader takes it as a scale, 2^markZoom(0, gateShift), times its own.
+ */
+export function markZoom(zoom: number, gateShift: number): number {
+  return heldZoom(zoom, gateShift);
+}
+
+/**
  * CPU reference of the halo shader: whether a mark shows on day t at map zoom `zoom`. It shows
  * while day <= t < until; below MARK_AREA_ZOOM only from its `areaFrom`, its square's one diamond.
  */
-export function evalHalo(h: HaloAttrs, t: Day, zoom = Infinity): boolean {
-  return h.day <= t && t < h.until && (zoom >= MARK_AREA_ZOOM || t >= h.areaFrom);
+export function evalHalo(h: HaloAttrs, t: Day, zoom = Infinity, gateShift = 0): boolean {
+  return (
+    h.day <= t && t < h.until && (markZoom(zoom, gateShift) >= MARK_AREA_ZOOM || t >= h.areaFrom)
+  );
 }

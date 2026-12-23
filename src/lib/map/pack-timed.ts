@@ -195,5 +195,6 @@ export function packTimedTransferables(p: TimedPackedCell): ArrayBuffer[] {
   ] as ArrayBuffer[];
   if (p.slotFlags) out.push(p.slotFlags.buffer as ArrayBuffer);
   if (p.slotBuildDays) out.push(p.slotBuildDays.buffer as ArrayBuffer);
+  if (p.partGroundM) out.push(p.partGroundM.buffer as ArrayBuffer);
   return out;
 }

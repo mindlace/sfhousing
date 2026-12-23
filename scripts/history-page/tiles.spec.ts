@@ -66,6 +66,52 @@ describe('tile buildings', () => {
     expect(Math.max(...lngs)).toBeCloseTo(-122.4098, 7);
   });
 
+  it('keeps two buildings of one height on different ground apart', () => {
+    // Two houses up a hill, wall to wall on one lot, each its own ground; the second cut in two at
+    // a tile's edge.
+    const box = (westDeg: number): [number, number][][] => [
+      [
+        [-122.41 + westDeg, 37.76],
+        [-122.4099 + westDeg, 37.76],
+        [-122.4099 + westDeg, 37.7601],
+        [-122.41 + westDeg, 37.7601],
+        [-122.41 + westDeg, 37.76]
+      ]
+    ];
+    const low: [number, number] = [82.4, 79.1];
+    const high: [number, number] = [85.27, 83.05];
+    const parts = unionByHeight([
+      { lot: 'a', topM: 10, ground: low, polygon: box(0) },
+      { lot: 'a', topM: 10, ground: high, polygon: box(0.0001) },
+      { lot: 'a', topM: 10, ground: high, polygon: box(0.0002) }
+    ]).get('a')!;
+    expect(parts.map((p) => [p.topM, p.ground])).toEqual([
+      [10, low],
+      [10, high]
+    ]);
+    expect(parts.map((p) => p.ring.length)).toEqual([4, 4]);
+    // One ground and another lowest point are two grounds; pieces with none are one.
+    expect(
+      unionByHeight([
+        { lot: 'a', topM: 10, ground: low, polygon: box(0) },
+        { lot: 'a', topM: 10, ground: [82.4, 78], polygon: box(0.0001) },
+        { lot: 'a', topM: 10, polygon: box(0.0002) },
+        { lot: 'a', topM: 10, polygon: box(0.0003) }
+      ])
+        .get('a')!
+        .map((p) => p.ground)
+    ).toEqual([low, [82.4, 78], undefined]);
+  });
+
+  it("reads each building's stored ground from the tiles", async () => {
+    const tiles = await tileBuildings(FIXTURE_TILES, new Set(['3512002', '3512010']));
+    expect(tiles.get('3512002')!.map((p) => p.ground)).toEqual([
+      [20, 20],
+      [20, 20]
+    ]);
+    expect(tiles.get('3512010')!.map((p) => p.ground)).toEqual([[26, 26]]);
+  });
+
   it("finds a lot outside the file whose every box is one file lot's (W3: 1830 Alemany)", () => {
     // 6954040 carries 6954039's six boxes under its own id; X has one copy and one of its own;
     // Y copies boxes of two file lots; Z shares nothing.

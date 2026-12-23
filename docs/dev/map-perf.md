@@ -370,6 +370,18 @@ The budget was chosen by measurement on the run swap (the synthetic run is 20 ce
 
 `applyMs` there is the call and the frames it runs in the bench's watch. A step costs about 2.5 ms per MB at that load. 16 MB, nearly the whole run in one step, puts a 55 ms task in the first frame. **8 MB** is the largest that keeps every frame well under 50 ms; it is `HANDOVER_BYTES_PER_STEP`. A live edit's update (about 770 cells; the re-mesh line) takes a frame per 8 MB of its cells instead of one per four cells.
 
+**The ground under a hand-over.** On the ground each new shape's stand is read off the ground grid as its cell goes to the worker (`standsOf`, 1.7 µs a one-part project, 2.9 µs a part of the synthetic run), which bytes do not measure. So a step also closes at `STAND_PARTS_PER_STEP` parts still to be read, and the cells that waited for the ground go out by the same count, a share a frame. Longest step of 30,000 projects over the real controller and `SimBuildings` (Node, Apple silicon, load about 2, 2026-12-22; warm median of 7 runs, and the first run of a new process):
+
+| Case                                        | Before: warm, cold (steps) | At 5,000 parts: warm, cold (steps) |
+| ------------------------------------------- | -------------------------- | ---------------------------------- |
+| one part each, 60 cells, ground in          | 65, 92 ms (1)              | 13, 22 ms (6)                      |
+| one part each, 60 cells, waited             | 49, 65 ms (1)              | 9, 15 ms (6)                       |
+| synthetic run (129,173 parts, 60 cells), in | 195, 235 ms (3)            | 18, 27 ms (31)                     |
+| the same, waited                            | 368, 403 ms (1)            | 18, 24 ms (30)                     |
+| synthetic run in 20 cells, ground in        | 184, 230 ms (3)            | 28, 38 ms (20, each cell alone)    |
+
+On a flat map the one-part case takes 13 ms in one step. 4,000 parts took 8 steps, 6,000 took 5 with 26 to 29 ms cold. A cell is never split, so a cell over the count is the longest step there is.
+
 Before the byte budget, the steps closed at 4 cells or 6,000 parts (load 3.4 to 4.0, ballpark):
 
 | Case                | Apply call | Largest frame (index)        | Drain      | Verdict     |
@@ -471,6 +483,56 @@ SFH_BENCH_DATASET=2026-12-04-fd00b53d SFH_BENCH_HISTORY=<out>/<key> npm run benc
 ```
 
 The real file comes from `npx tsx scripts/history-page/cli.ts build --version 2026-12-04-fd00b53d --out <out>` ([history-page.md](history-page.md), "Building the file").
+
+## Ground checks
+
+`e2e/bench/ground-check.bench.ts` measures positions, not times: whether the map stands on the City's real hills. It needs a live dataset with its ground files, and skips without one. The history pictures use the fixture's file unless `SFH_BENCH_HISTORY_KEY` names one in local R2 (`npm run data:history -- <dir>`).
+
+```sh
+SFH_BENCH_DATASET=<v> SFH_BENCH_HISTORY_KEY=<key> npm run bench:map -- 'ground-check\.bench'
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'ground-check\.bench' --grep 'no gaps|no buried|picking'   # the three lists alone
+```
+
+Five places (Russian Hill, Nob Hill, Twin Peaks, Bernal, downtown) at zooms 12.2, 13, 14, 15.5 and 17, pitch 60:
+
+- **No gaps.** Every foot of every building in view is held to the terrain's height as MapLibre samples it there (`window.__sfhMap.drawnGround`). A foot over it is a gap and fails. It also prints how far the drawn ground lies off the grid, beside `groundErrorM`.
+- **No buried homes.** The whole city painted eight stories, at the last month: no simulated building lies wholly under the drawn ground from zoom 15, and none has a gap at any zoom.
+- **Picking matches sight.** A press every 16 px at three places: no press picks a lot that stands behind the ground at that pixel (`window.__sfhMap.pickAt`).
+- **Screenshots.** The brush, the simulation, its height limits and `/history`, light and dark: 200 pictures, for a person to look at.
+
+The lists are written to `ground-check.json` in the test's output folder. About 27 minutes in all; the three lists take about 11.
+
+On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest: level 10 where the view runs along the city from its edge or is steeply tilted. The feet allow for all of these. One gap is accepted: a terrain tile of zoom 9 or less has no heights in the archive, so its ground is drawn at sea level under buildings that keep their height. Two cases show it:
+
+- **Looking south**, the strip south of 37.7186 (Ingleside to Visitacion Valley), on a phone from pitch 50 and on a desktop from pitch 65. In the one picture taken it is about 3 px high and in the fog.
+- **A map 110 to 130 px high** (a small phone on its side) looking north from the city's south edge at pitch 55 and up: the tile can cover the whole city north of that line, near buildings too. Found by geometry; no picture was taken.
+
+What the check does not cover: a wall vertex at height 0 that stands above its foot level is counted as a roof's corner and left out, so a building whose feet were never sunk would pass; `drawnGround` is MapLibre's sampler, which lies up to 14 m off the triangles it draws at level 11; and it sees its own views alone, a view's ground being the ring of the canvas's four corners.
+
+## On the ground: speed
+
+2026-12-22, `worktree-map-on-ground` at `00823dcfc`, Apple M5 Pro, Playwright Chromium on Metal, DPR 2. Fixture sweep: load 2.82 before, 2.92 after, 22 passed, 2 failed, 19 skipped. Live sweep (`2026-12-22-8eef2d67`, the real history file `6d0ea32123d60766`, without `ground-check`): load 2.20 before, 5.91 after, 31 passed, 1 failed. Live, p50 / p95 in ms, beside the flat map's of 2026-12-21 (`worktree-fitted-roofs`, another dataset):
+
+| Case                             | Bar     | On the ground | Flat       |
+| -------------------------------- | ------- | ------------- | ---------- |
+| pan, representative              | 33.3 ms | 8.3 / 9.3     | 8.3 / 9.9  |
+| pan, worst                       | 33.3 ms | 16.3 / 17.3   | 8.4 / 17.4 |
+| mesh pan at the default camera   | 33.3 ms | 8.3 / 9.9     | 8.3 / 8.9  |
+| mesh pan at pitch 70             | 33.3 ms | 8.3 / 10.1    | 8.3 / 8.8  |
+| lot churn (5,000 lots a frame)   | 33.3 ms | 8.3 / 10.1    | 8.3 / 8.9  |
+| models (1,000 x 5,000 triangles) | 33.3 ms | 8.3 / 10.0    | 8.3 / 8.6  |
+| timeline playback, all seven     | 16.7 ms | 8.3 / 9.3     | 8.3 / 9.9  |
+| timeline playback + hover        | 16.7 ms | 8.3 / 9.3     | 8.3 / 9.2  |
+| simulation docked pan            | 16.7 ms | 8.3 / 10.0    | 8.3 / 9.2  |
+| `/history`, real file, zoom 15.5 | 16.7 ms | 8.3 / 9.9     | p95 8.9    |
+| `/history`, real file, default   | 16.7 ms | 8.3 / 10.0    | p95 8.9    |
+
+- **Opening the simulation** (cold, three reps): painted first full 8,320 ms (7,844 flat), empty 4,256 ms (4,031).
+- **Run swap**, bars off: longest gap 40.8 ms (bar 50, passes; 25.1 flat). With bars, report only: 91.6 ms (83.4).
+- **Parity** (bar 6%): light 3.51 to 4.07%, dark 2.13 to 2.42%.
+- **`history-install` fails**: two long frames, 133 and 175 ms live, 101 and 142 on the fixture, where one of up to 150 is allowed. Flat, it had one frame of 141 to 177 ms. It is a single pause of about 0.3 s as 30,000 synthetic looks go in (the real file has 10,571), once a page; its parts are not timed apart.
+- **`/history` playback, zoom 15.5, on the fixture's synthetic file** (56,363 looks) failed at p95 16.7000000000007 ms against 16.7, and passed at the default camera at 16.7. On the real file, the run that decides, both pass.
+- **Not measured**: the memory of the page and the worker with the grid decoded, and a phone.
 
 ## Run slider switch (removed)
 
@@ -581,8 +643,8 @@ Taken on main `be6467dc` against branch `b8921ad4`; they stand because `083fb7ae
 
 ## CI
 
-CI does not run this bench. Headless Chromium in CI renders with software GL (SwiftShader), so
-GPU frame times there mean nothing. The main-thread budgets are client tests instead: C5 in
+CI does not run this bench. Headless Chromium renders with software GL (SwiftShader) unless told to
+use a graphics card ([testing.md](testing.md), "The renderer"), and a frame time measured in software says nothing of a real card. The main-thread budgets are client tests instead: C5 in
 `src/lib/map/generated-controller.perf.svelte.spec.ts` checks that a 500-parcel update reaches its
 first rising frame within 30 ms. Like every wall-clock budget they run in `npm run test:perf`
 (project `client-perf`) on an idle machine, not in `test:unit` or signoff

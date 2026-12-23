@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import hand from './fixtures/hand.json';
 import handPanel from './fixtures/hand-panel.json';
-import { HistoryFormatError } from './file';
+import { HistoryFormatError, type HistoryFile } from './file';
 import { loadHistory, loadPanel } from './load';
 import { createHistoryHost, firstYear } from './host';
 import type { FromWorker } from './protocol';
@@ -91,6 +91,21 @@ describe('the history worker host', () => {
         at.stalled
       ]);
     }
+  });
+
+  it('moves the stored ground of a copied building and of its stalled looks', async () => {
+    const copied = structuredClone(hand) as unknown as HistoryFile;
+    const stalled = copied.shapes.buildings['permit:201412010006'];
+    stalled.by = 'survey';
+    stalled.parts[0].ground = [30, 28];
+    const { h, out } = host(async () => json(copied));
+    await h.handle({ type: 'open', key: '0123456789abcdef' });
+    const { update, looks } = out[0].msg as Extract<FromWorker, { type: 'feed' }>;
+    expect(looks.groundM).toBeDefined();
+    expect(out[0].transfer).toContain(looks.groundM!.buffer);
+    const grounds = update.cells.flatMap((c) => (c.partGroundM ? [c.partGroundM.buffer] : []));
+    expect(grounds.length).toBeGreaterThan(0);
+    for (const buffer of grounds) expect(out[0].transfer).toContain(buffer);
   });
 
   it("a project's year is its first recorded day's", () => {

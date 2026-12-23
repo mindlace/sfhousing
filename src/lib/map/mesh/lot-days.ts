@@ -19,10 +19,12 @@ const hides = (e: Entry): boolean => e.until === undefined || e.until > e.day;
 
 /** Sorted [from, until) spans, empty ones dropped, overlapping and touching ones merged; OPEN_DAY for no until. */
 export function mergeWindows(entries: readonly Entry[]): Span[] {
-  const spans: Span[] = entries
-    .filter(hides)
-    .map((e): Span => [e.day, e.until ?? OPEN_DAY])
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return mergeSpans(entries.filter(hides).map((e): Span => [e.day, e.until ?? OPEN_DAY]));
+}
+
+/** Sorts the spans, overlapping and touching ones merged. */
+export function mergeSpans(spans: Span[]): Span[] {
+  spans.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const out: Span[] = [];
   for (const s of spans) {
     const last = out[out.length - 1];
@@ -109,6 +111,7 @@ export class LotDays {
   #winEnd = 0;
   #winDirtyLo = Infinity;
   #winDirtyHi = -1;
+  #commits = 0;
 
   constructor(registry: LotRegistry) {
     this.#registry = registry;
@@ -152,8 +155,14 @@ export class LotDays {
     return changed;
   }
 
+  /** Counts the lots written: what was read from the texels holds while it stays the same. */
+  get commits(): number {
+    return this.#commits;
+  }
+
   commit(ids: Iterable<ParcelId>): void {
     for (const id of ids) {
+      this.#commits++;
       const index = this.#registry.indexOf(id);
       this.#fit();
       const old = this.#rangeAt(index);

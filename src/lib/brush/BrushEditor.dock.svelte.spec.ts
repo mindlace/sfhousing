@@ -11,6 +11,8 @@ import '../../routes/layout.css';
 import type { Manifest } from '$lib/data/manifest';
 import { DockState } from '$lib/dock/dock-state.svelte';
 import { callsOf, stub } from '$lib/fzp/test/sim-map-stub';
+import { createMapGround } from '$lib/map/ground/map-ground';
+import { hillGrid } from '$lib/map/test/hill-grid';
 import { OUTLINE_LAYER_ID } from '$lib/paint/outline-layers';
 import { stubPointer, stubTouchLaptop } from '$lib/paint/test/pointer-stub';
 import { OPS_MAX, emptyPlan, type Plan, type PlanOp } from '$lib/plan';
@@ -654,6 +656,18 @@ const heightRows = () =>
   ].map((b) => b.textContent!.trim());
 
 describe("BrushEditor's map key", () => {
+  /** The one height each outline path stands at; undefined on a flat one. */
+  const outlineHeights = () => {
+    const layers = callsOf('setOverlayLayers').at(-1)?.[0] as {
+      id: string;
+      props: { data: number[][][] };
+    }[];
+    const { data } = layers.find((l) => l.id === OUTLINE_LAYER_ID)!.props;
+    return [
+      ...new Set(data.flat().map((q) => (q[2] === undefined ? undefined : Math.round(q[2]))))
+    ];
+  };
+
   it("the map key's Painted rows follow the plan: two heights, then Ctrl+Z, then one", async () => {
     const { w, editor } = await setup();
     await ready(w);
@@ -720,6 +734,44 @@ describe("BrushEditor's map key", () => {
     key('z');
     await expect.poll(overlayIds).not.toContain(OUTLINE_LAYER_ID);
     expect(heightRows()).toHaveLength(1);
+  });
+
+  it('lays the outline on the ground when the ground arrives', async () => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    stub.ground = ground;
+    const { w } = await setup({ plan: planOf(op('a', 6)), readOnly: true });
+    await ready(w);
+    await expect.poll(() => w.allOf('heightLots').length).toBe(1);
+    click(keyToggle().element());
+    await expect.poll(heightRows).toHaveLength(1);
+    click(document.querySelector('[data-testid="map-key-panel"] [data-height="6"]')!);
+    await expect.poll(() => w.lastOf('heightLots')!.outlineOf).toBe(6);
+    w.heightLots({
+      heights: [{ stories: 6, lots: 1, rebuilt: 1 }],
+      missing: 0,
+      outline: LOT_OUTLINE
+    });
+    await expect.poll(overlayIds).toContain(OUTLINE_LAYER_ID);
+    expect(outlineHeights()).toEqual([undefined]);
+    ground.arrive(hillGrid(() => 80, { at: [-122.42, 37.76] }));
+    await expect.poll(outlineHeights).toEqual([80]);
+  });
+
+  it('a resync during a split drag sends the pieces the worker holds', async () => {
+    const { w, editor } = await setup({ plan: planOf(op('a', 6)) });
+    await ready(w);
+    click(page.getByRole('radio', { name: 'Paint' }).element());
+    drag(10, 20);
+    stub.sky = true;
+    ev('pointermove', 100);
+    stub.sky = false;
+    ev('pointermove', 200);
+    const piece = w.lastOf('commit')!.op;
+    expect(editor().plan.ops).toHaveLength(1);
+    stub.resyncCb!();
+    expect(w.lastOf('load')!.plan.ops.map((o) => o.id)).toEqual(['a', piece.id]);
+    ev('pointerup', 200);
+    expect(editor().plan.ops).toHaveLength(3);
   });
 
   it('a restored plan asks heightLots once, and again on a chunk while cells are missing', async () => {

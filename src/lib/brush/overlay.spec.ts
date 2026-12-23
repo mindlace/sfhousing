@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Layer } from '@deck.gl/core';
 import { project } from '$lib/plan';
+import { groundAt } from '$lib/data/ground-codec';
+import { createMapGround, type MapGroundOwner } from '$lib/map/ground/map-ground';
 import { TOKENS, hexToRgba } from '$lib/map/palette';
+import { hillGrid } from '$lib/map/test/hill-grid';
 import {
   BRUSH_COLORS,
   buildOverlayLayers,
@@ -25,7 +28,17 @@ function fakeCtors(): { L: OverlayCtors; made: Captured[] } {
         made.push({ kind, props });
       }
     } as unknown as new (props: Record<string, unknown>) => Layer;
-  return { L: { ScatterplotLayer: mk('scatter'), PathLayer: mk('path') }, made };
+  class GroundHugExtension {
+    constructor(readonly opts: { view: unknown }) {}
+  }
+  return {
+    L: {
+      ScatterplotLayer: mk('scatter'),
+      PathLayer: mk('path'),
+      GroundHugExtension: GroundHugExtension as unknown as OverlayCtors['GroundHugExtension']
+    },
+    made
+  };
 }
 
 const C: [number, number] = [-122.4194, 37.7749];
@@ -34,7 +47,8 @@ const base: OverlayInput = {
   ring: C,
   radiusM: 30,
   metersPerPixel: 1,
-  dark: false
+  dark: false,
+  ground: null
 };
 
 function distM(a: [number, number], b: [number, number]): number {
@@ -140,6 +154,100 @@ describe('buildOverlayLayers', () => {
     for (const tool of ['paint', 'erase'] as const) {
       const layers = buildOverlayLayers(L, { ...base, tool });
       for (const l of layers) expect(l.id).not.toMatch(/^(generated|rising)-/);
+    }
+  });
+});
+
+describe('buildOverlayLayers on the ground', () => {
+  type Pt3 = [number, number, number];
+  const grid = hillGrid((e, n) => 60 + 40 * Math.sin(e / 45) * Math.cos(n / 60), { at: C });
+  const lifted = (): MapGroundOwner => {
+    const ground = createMapGround({ terrain: 't', ground: 'g' });
+    ground.arrive(grid);
+    return ground;
+  };
+  const flat = (p: Pt3): [number, number] => [p[0], p[1]];
+
+  it('lays the paint ring on the hill, closed, and keeps its radius', () => {
+    const { L, made } = fakeCtors();
+    const ground = lifted();
+    const [l] = buildOverlayLayers(L, { ...base, radiusM: 60, ground });
+    const ring = (made[0].props.data as Pt3[][])[0];
+    expect(made.map((m) => m.kind)).toEqual(['path']);
+    expect(l.id).toBe('brush-ring');
+    expect(ring).toHaveLength(129);
+    expect(ring[0]).toEqual(ring.at(-1));
+    for (const p of ring) {
+      expect(p[2]).toBeCloseTo(groundAt(grid, p[0], p[1]), 1);
+      expect(distM(C, flat(p))).toBeCloseTo(60, 0);
+    }
+    expect(new Set(ring.map((p) => Math.round(p[2]))).size).toBeGreaterThan(10); // it is a hill
+  });
+
+  it('follows the slope between its points at the largest radius', () => {
+    const { L, made } = fakeCtors();
+    buildOverlayLayers(L, { ...base, radiusM: 500, ground: lifted() });
+    const ring = (made[0].props.data as Pt3[][])[0];
+    ring.slice(1).forEach((p, i) => expect(distM(flat(ring[i]), flat(p))).toBeLessThan(8.1));
+    for (const p of ring) expect(Math.abs(distM(C, flat(p)) - 500)).toBeLessThan(0.5);
+  });
+
+  it('draws the erase ring dashed on the hill', () => {
+    const { L, made } = fakeCtors();
+    buildOverlayLayers(L, { ...base, tool: 'erase', radiusM: 60, ground: lifted() });
+    const dashes = made[0].props.data as Pt3[][];
+    expect(dashes).toHaveLength(32);
+    for (const p of dashes.flat()) {
+      expect(p[2]).toBeCloseTo(groundAt(grid, p[0], p[1]), 1);
+      expect(distM(C, flat(p))).toBeCloseTo(60, 0);
+    }
+  });
+
+  it.each(['paint', 'erase'] as const)(
+    'draws the %s ring as a line on the ground, its colour and width as today',
+    (tool) => {
+      const { L, made } = fakeCtors();
+      const ground = lifted();
+      buildOverlayLayers(L, { ...base, tool, ground });
+      const p = made[0].props;
+      expect(p.widthUnits).toBe('pixels');
+      expect(p.getWidth).toBe(2);
+      expect(p.getColor).toEqual([...BRUSH_COLORS.light[tool], 255]);
+      expect(p.parameters).toEqual({ depthWriteEnabled: false });
+      expect(p.billboard).toBe(true);
+      expect(p.pickable).toBeUndefined();
+      const [hug] = p.extensions as { opts: { view: unknown } }[];
+      expect(hug).toBeInstanceOf(L.GroundHugExtension);
+      expect(hug.opts.view).toBe(ground.view);
+    }
+  );
+
+  it('grows the paint ring to 4 px when the radius is smaller on screen', () => {
+    const { L, made } = fakeCtors();
+    buildOverlayLayers(L, { ...base, radiusM: 5, metersPerPixel: 10, ground: lifted() });
+    for (const p of (made[0].props.data as Pt3[][])[0])
+      expect(distM(C, flat(p))).toBeCloseTo(40, 0);
+  });
+
+  it('is the flat ring of today with no ground', () => {
+    const failed = lifted();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    failed.fail('no terrain');
+    vi.restoreAllMocks();
+    const loading = createMapGround({ terrain: 't', ground: 'g' });
+    for (const tool of ['paint', 'erase'] as const) {
+      const today = fakeCtors();
+      buildOverlayLayers(today.L, { ...base, tool });
+      expect(today.made[0].kind).toBe(tool === 'paint' ? 'scatter' : 'path');
+      expect(today.made[0].props).not.toHaveProperty('extensions');
+      expect(today.made[0].props).not.toHaveProperty('parameters');
+      for (const ground of [createMapGround(null), failed, loading]) {
+        const now = fakeCtors();
+        buildOverlayLayers(now.L, { ...base, tool, ground });
+        expect(now.made[0].kind).toBe(today.made[0].kind);
+        expect(Object.keys(now.made[0].props)).toEqual(Object.keys(today.made[0].props));
+        expect(JSON.stringify(now.made[0].props)).toBe(JSON.stringify(today.made[0].props));
+      }
     }
   });
 });
