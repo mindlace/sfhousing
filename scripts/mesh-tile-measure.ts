@@ -1,20 +1,20 @@
 // `npx tsx scripts/mesh-tile-measure.ts <datasetDir> [--json]`: what a mesh tile archive costs, a
-// line per zoom (z14 then z15): its tiles, triangles and vertices, the bytes the archive stores
+// line per zoom (z12, z13, z14, z15): its tiles, triangles and vertices, the bytes the archive stores
 // (each tile gzipped, as the archive holds it) in all, a median tile, the 90th percentile and the
 // largest, the stored bytes a triangle and each section's share of that (a section's bytes are
 // its parts' bytes joined and gzipped alone at level 9, so the sections need not sum to the stored
 // bytes a triangle: the header and piece table are in none, and the stored tile is one gzip
 // stream over every section), and the time `decodeMeshTile` takes on an inflated tile. A report,
 // never a gate. Exit 2 when the archive is missing or cannot be read
-// (a version 1 archive is named as such).
+// (an archive of an older version is named as such).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { PMTiles, tileIdToZxy } from 'pmtiles';
 import {
+  MESH_FAR_MIN_Z,
   MESH_TILE_MAX_Z,
-  MESH_TILE_MIN_Z,
   MESH_VERTEX_BYTES,
   decodeMeshTile,
   meshTileSections,
@@ -24,7 +24,7 @@ import { NodeFileSource } from '../pipeline/lib/pmtiles-file';
 
 export const MESH_TILES_FILE = 'mesh-tiles.pmtiles';
 
-const SECTIONS: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'indices'];
+const SECTIONS: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'normals', 'indices'];
 
 export interface ZoomMeasure {
   z: number;
@@ -64,7 +64,7 @@ interface Accumulator {
   decode: number[];
 }
 
-/** Every zoom's measure, z14 then z15 (a zoom the archive has no tile at is left out). */
+/** Every zoom's measure, z12 to z15 (a zoom the archive has no tile at is left out). */
 export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> {
   const source = new NodeFileSource(archive);
   const pmtiles = new PMTiles(source);
@@ -76,12 +76,12 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
     header
   );
   const byZoom = new Map<number, Accumulator>();
-  for (let z = MESH_TILE_MIN_Z; z <= MESH_TILE_MAX_Z; z++) {
+  for (let z = MESH_FAR_MIN_Z; z <= MESH_TILE_MAX_Z; z++) {
     byZoom.set(z, {
       stored: [],
       triangles: 0,
       vertices: 0,
-      sections: { lots: 0, x: 0, y: 0, z: 0, gradient: 0, indices: 0 },
+      sections: { lots: 0, x: 0, y: 0, z: 0, gradient: 0, normals: 0, indices: 0 },
       decode: []
     });
   }

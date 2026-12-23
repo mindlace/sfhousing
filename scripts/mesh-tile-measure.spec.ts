@@ -1,8 +1,19 @@
 // The mesh tile measurement: triangles, stored bytes and decode time per zoom of an archive.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { PMTiles, tileIdToZxy } from 'pmtiles';
 import { describe, expect, it } from 'vitest';
-import { decodeMeshTile } from '../src/lib/data/mesh-tile';
+import {
+  MESH_VERTEX_BYTES,
+  decodeMeshTile,
+  encodeMeshTile,
+  meshTileExtent,
+  type MeshTile
+} from '../src/lib/data/mesh-tile';
 import { NodeFileSource } from '../pipeline/lib/pmtiles-file';
+import { writePmtiles } from '../pipeline/lib/pmtiles-write';
 import { formatMeshTileMeasure, main, measureMeshTiles } from './mesh-tile-measure';
 
 const FIXTURE_DIR = 'e2e/fixtures/data/fixture-0';
@@ -44,6 +55,7 @@ describe('measureMeshTiles', () => {
       'gradient',
       'indices',
       'lots',
+      'normals',
       'x',
       'y',
       'z'
@@ -54,6 +66,58 @@ describe('measureMeshTiles', () => {
   it('prints one line per zoom', async () => {
     const text = formatMeshTileMeasure(await measureMeshTiles(FIXTURE_ARCHIVE));
     expect(text.trim().split('\n')).toHaveLength(2);
+  });
+});
+
+/** A tile of one lot and one triangle, a tower's with normals at z15. */
+function smallTile(z: number): MeshTile {
+  const lot = {
+    key: 'a',
+    parcelId: 'a',
+    cx: 1,
+    cy: 1,
+    heightM: 50,
+    hs: null,
+    boxes: [[50, 0]] as [number, number][],
+    pieces: [{ firstVertex: 0, vertexCount: 3, groundM: null, groundMinM: null }]
+  };
+  return {
+    z,
+    x: 1,
+    y: 1,
+    extent: meshTileExtent(z),
+    parts: [
+      {
+        vertices: new Uint8Array(3 * MESH_VERTEX_BYTES),
+        indices: new Uint16Array([0, 1, 2]),
+        lots: [lot],
+        ...(z === 15 ? { kind: 'plain', normals: new Int8Array(12) } : {})
+      }
+    ]
+  };
+}
+
+describe('an archive with towers', () => {
+  it("measures z12 and z13 too, and the towers' normals", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-measure-'));
+    try {
+      const file = join(dir, 'mesh-tiles.pmtiles');
+      writePmtiles(
+        file,
+        [12, 13, 14, 15].map((z) => ({
+          ...{ z, x: 1, y: 1 },
+          data: gzipSync(encodeMeshTile(smallTile(z)))
+        })),
+        { metadata: {}, bounds: [-123, 37, -122, 38], center: [-122.4, 37.8, 14] }
+      );
+      const measures = await measureMeshTiles(file);
+      expect(measures.map((m) => [m.z, m.triangles])).toEqual([12, 13, 14, 15].map((z) => [z, 1]));
+      const normals = measures.map((m) => m.sectionBytesPerTriangle.normals);
+      expect(normals[3]).toBeGreaterThan(normals[2]);
+      expect(formatMeshTileMeasure(measures)).toMatch(/^z12 .*\nz13 .*\nz14 .*\nz15 .* normals=/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

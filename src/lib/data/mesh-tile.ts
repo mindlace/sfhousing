@@ -1,5 +1,5 @@
 /**
- * The mesh tile codec (format version 2): the pipeline encodes, the page's worker decodes. The
+ * The mesh tile codec (format version 3): the pipeline encodes, the page's worker decodes. The
  * integer grid both sides share is in `mesh-grid.ts`, re-exported here. Relative imports only; the
  * pipeline runs this under tsx.
  */
@@ -8,7 +8,7 @@ import { GRID_EXTENT } from './mesh-grid';
 
 export { DEFAULT_HEIGHT_M, GRID_EXTENT, GRID_SIZE, gridTileOf, lngLatToGrid } from './mesh-grid';
 
-export const MESH_TILE_VERSION = 2;
+export const MESH_TILE_VERSION = 3;
 /**
  * Bytes per decoded vertex, as the GPU reads it: int16 x, y; uint16 z (dm); uint16 part-local lot;
  * bytes 8 to 10 zero; uint8 gradient. The tile stores no such vertex: the decoder builds it.
@@ -22,6 +22,9 @@ export const MAX_PART_VERTICES = 65_536;
  * wall's n.z a little off 0; no roof the solids make is that steep.
  */
 export const WALL_NORMAL_Z = 0.1;
+/** The coarsest zoom with tiles: z12 and z13 hold only the lots with a hand-made tower. */
+export const MESH_FAR_MIN_Z = 12;
+/** The coarsest zoom whose tiles hold every building. */
 export const MESH_TILE_MIN_Z = 14;
 export const MESH_TILE_MAX_Z = 15;
 /**
@@ -37,7 +40,7 @@ export const MAX_LOTS_PER_PART = 65_535;
 
 const MAGIC = [0x53, 0x46, 0x4d, 0x54]; // SFMT
 const HEADER_BYTES = 20;
-const PART_HEADER_BYTES = 32;
+const PART_HEADER_BYTES = 36;
 
 export class MeshTileError extends Error {
   constructor(message: string) {
@@ -64,10 +67,21 @@ export interface MeshTileLot {
   pieces: MeshTilePiece[];
 }
 
+/** Which of a hand-made tower's two shapes a part holds. */
+export type TowerKind = 'plain' | 'detailed';
+/** The part header's kind numbers, by place. */
+const PART_KINDS: readonly (TowerKind | undefined)[] = [undefined, 'plain', 'detailed'];
+/** Signed bytes a vertex in `MeshTilePart.normals`. */
+const NORMAL_BYTES = 4;
+
 export interface MeshTilePart {
   vertices: Uint8Array;
   indices: Uint16Array | Uint32Array;
   lots: MeshTileLot[];
+  /** Absent: an ordinary part. Only z15 tiles hold towers' parts. */
+  kind?: TowerKind;
+  /** With `kind` only: x east, y south, z up and a 0 for each vertex, 127 to the unit. */
+  normals?: Int8Array;
 }
 
 export interface MeshTile {
@@ -78,10 +92,17 @@ export interface MeshTile {
   parts: MeshTilePart[];
 }
 
+/** A tile's units a side: z15 grid steps at z14 and z15, coarser below (`gridStepsPerUnit`). */
 export function meshTileExtent(z: number): number {
-  if (z === 14) return GRID_EXTENT * 2;
-  if (z === 15) return GRID_EXTENT;
-  throw new MeshTileError(`no tiles at zoom ${z}`);
+  if (!Number.isInteger(z) || z < MESH_FAR_MIN_Z || z > MESH_TILE_MAX_Z) {
+    throw new MeshTileError(`no tiles at zoom ${z}`);
+  }
+  return z === MESH_TILE_MAX_Z ? GRID_EXTENT : GRID_EXTENT * 2;
+}
+
+/** The z15 grid steps in one unit of a tile at zoom `z`. */
+export function gridStepsPerUnit(z: number): number {
+  return (GRID_EXTENT * 2 ** (MESH_TILE_MAX_Z - z)) / meshTileExtent(z);
 }
 
 const isUint = (n: number, max: number): boolean => Number.isInteger(n) && n >= 0 && n <= max;
@@ -102,13 +123,15 @@ export function int16Coordinate(lotKey: string, value: number): number {
 }
 
 /** The sections of a part, in the order the tile holds them. */
-export type MeshTileSection = 'lots' | 'x' | 'y' | 'z' | 'gradient' | 'indices';
+export type MeshTileSection = 'lots' | 'x' | 'y' | 'z' | 'gradient' | 'normals' | 'indices';
 
 /** A part's header: its counts and the byte length of each section. */
 interface PartHeader {
   lotCount: number;
   vertexCount: number;
   indexCount: number;
+  /** A place in `PART_KINDS`. */
+  kind: number;
   lengths: Record<MeshTileSection, number>;
 }
 
@@ -209,7 +232,46 @@ interface EncodedPart {
   sections: Record<MeshTileSection, Uint8Array>;
 }
 
-function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): EncodedPart {
+/** A part's kind number and its normals as the tile holds them: all x, then all y, then all z. */
+function encodeNormals(
+  { kind, normals }: MeshTilePart,
+  vertexCount: number,
+  p: number,
+  tileZ: number
+): { kind: number; normals: Uint8Array } {
+  if (kind === undefined) {
+    if (normals) throw new MeshTileError(`part ${p} has normals and no kind`);
+    return { kind: 0, normals: new Uint8Array() };
+  }
+  const number = PART_KINDS.indexOf(kind);
+  if (number < 0) throw new MeshTileError(`part ${p} has an unknown kind ${kind}`);
+  if (tileZ !== MESH_TILE_MAX_Z) {
+    throw new MeshTileError(`part ${p} has a kind at z${tileZ}, only z15 tiles hold them`);
+  }
+  if (!normals) throw new MeshTileError(`part ${p} has a kind and no normals`);
+  if (normals.length !== vertexCount * NORMAL_BYTES) {
+    throw new MeshTileError(
+      `part ${p} has ${normals.length} bytes of normals for ${vertexCount} vertices`
+    );
+  }
+  const out = new Uint8Array(3 * vertexCount);
+  for (let v = 0; v < vertexCount; v++) {
+    for (let axis = 0; axis < 3; axis++) {
+      out[axis * vertexCount + v] = normals[v * NORMAL_BYTES + axis];
+    }
+    if (normals[v * NORMAL_BYTES + 3] !== 0) {
+      throw new MeshTileError(`vertex ${v} of part ${p} has a normal's fourth byte not zero`);
+    }
+  }
+  return { kind: number, normals: out };
+}
+
+function encodePart(
+  part: MeshTilePart,
+  p: number,
+  tileZ: number,
+  encoder: TextEncoder
+): EncodedPart {
   if (part.vertices.length % MESH_VERTEX_BYTES !== 0) {
     throw new MeshTileError('vertex bytes are not a whole number of vertices');
   }
@@ -223,6 +285,7 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
       `indices are ${part.indices.BYTES_PER_ELEMENT * 8}-bit but ${vertexCount} vertices need ${width * 8}-bit`
     );
   }
+  const { kind, normals } = encodeNormals(part, vertexCount, p, tileZ);
   const view = new DataView(part.vertices.buffer, part.vertices.byteOffset, part.vertices.length);
   const x = new VarintWriter(vertexCount);
   const y = new VarintWriter(vertexCount);
@@ -276,6 +339,7 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
     y: y.bytes(),
     z: z.bytes(),
     gradient,
+    normals,
     indices: indices.bytes()
   };
   return {
@@ -283,12 +347,14 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
       lotCount: part.lots.length,
       vertexCount,
       indexCount: part.indices.length,
+      kind,
       lengths: {
         lots: lots.length,
         x: sections.x.length,
         y: sections.y.length,
         z: sections.z.length,
         gradient: vertexCount,
+        normals: normals.length,
         indices: sections.indices.length
       }
     },
@@ -296,7 +362,10 @@ function encodePart(part: MeshTilePart, p: number, encoder: TextEncoder): Encode
   };
 }
 
-/** The header's per-part uint32 fields, in order; the gradient's length is the vertex count. */
+/**
+ * The header's per-part uint32 fields, in order. The gradient's length is the vertex count, the
+ * normals' three times that in a part with a kind.
+ */
 const partHeaderFields = (h: PartHeader): number[] => [
   h.lotCount,
   h.vertexCount,
@@ -305,10 +374,11 @@ const partHeaderFields = (h: PartHeader): number[] => [
   h.lengths.x,
   h.lengths.y,
   h.lengths.z,
-  h.lengths.indices
+  h.lengths.indices,
+  h.kind
 ];
 
-const SECTION_ORDER: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'indices'];
+const SECTION_ORDER: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'normals', 'indices'];
 
 export function encodeMeshTile(tile: MeshTile): Uint8Array {
   if (tile.parts.length > 255) throw new MeshTileError(`${tile.parts.length} parts, at most 255`);
@@ -317,7 +387,7 @@ export function encodeMeshTile(tile: MeshTile): Uint8Array {
   }
   if (!isUint(tile.extent, 0xffffffff)) throw new MeshTileError(`extent ${tile.extent}`);
   const encoder = new TextEncoder();
-  const parts = tile.parts.map((part, p) => encodePart(part, p, encoder));
+  const parts = tile.parts.map((part, p) => encodePart(part, p, tile.z, encoder));
   let total = HEADER_BYTES + PART_HEADER_BYTES * parts.length;
   for (const { header } of parts) {
     for (const value of partHeaderFields(header)) {
@@ -371,16 +441,20 @@ function readLayout(bytes: Uint8Array): {
   const headers: PartHeader[] = [];
   for (let p = 0; p < partCount; p++) {
     const field = (k: number) => view.getUint32(at + 4 * k, true);
+    const kind = field(8);
+    if (kind >= PART_KINDS.length) throw new MeshTileError(`part ${p} has an unknown kind ${kind}`);
     headers.push({
       lotCount: field(0),
       vertexCount: field(1),
       indexCount: field(2),
+      kind,
       lengths: {
         lots: field(3),
         x: field(4),
         y: field(5),
         z: field(6),
         gradient: field(1),
+        normals: kind ? 3 * field(1) : 0,
         indices: field(7)
       }
     });
@@ -469,9 +543,24 @@ export function decodeMeshTile(bytes: Uint8Array): MeshTile {
       }
       indices[i] = value;
     });
-    tile.parts.push({ vertices, indices, lots });
+    const kind = PART_KINDS[h.kind];
+    if (kind)
+      tile.parts.push({ vertices, indices, lots, kind, normals: decodeNormals(part.normals) });
+    else tile.parts.push({ vertices, indices, lots });
   });
   return tile;
+}
+
+/** The section's normals, four bytes a vertex as `MeshTilePart` has them. */
+function decodeNormals(section: Uint8Array): Int8Array {
+  const vertexCount = section.length / 3;
+  const normals = new Int8Array(vertexCount * NORMAL_BYTES);
+  for (let v = 0; v < vertexCount; v++) {
+    for (let axis = 0; axis < 3; axis++) {
+      normals[v * NORMAL_BYTES + axis] = section[axis * vertexCount + v];
+    }
+  }
+  return normals;
 }
 
 function readLots(table: Uint8Array, decoder: TextDecoder): MeshTileLot[] {
