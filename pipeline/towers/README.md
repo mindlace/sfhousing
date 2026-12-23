@@ -155,4 +155,4 @@ The shape files are in the solids code hash: after a change to one `build` warns
 
 The first half of the tools is `pipeline/steps/towers.ts` (the building, the meshes, `check`), the second a Python project, `pipeline/lidar-raster/towers/` (the points, the measures, the pictures), with its own lock so the pipeline's other Python keeps its. Between them is `<work>/request.json`, described at `TowerRequest`.
 
-`pipeline/test/towers-command.test.ts` holds the tools' tests. `pipeline/test/towers-solids.test.ts` checks that every solid of every file here is closed and has size.
+`pipeline/test/towers-command.test.ts` holds the tools' tests. `pipeline/test/towers-solids.test.ts` checks that every solid of every file here is closed and has size, and `pipeline/test/towers-far.test.ts` that every plain shape keeps its height and outline on the coarser grids of the z13 and z12 tiles (steps of 0.24 m and 0.47 m).

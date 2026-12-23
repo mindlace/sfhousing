@@ -113,7 +113,8 @@ describe('an archive with towers', () => {
       const measures = await measureMeshTiles(file);
       expect(measures.map((m) => [m.z, m.triangles])).toEqual([12, 13, 14, 15].map((z) => [z, 1]));
       const normals = measures.map((m) => m.sectionBytesPerTriangle.normals);
-      expect(normals[3]).toBeGreaterThan(normals[2]);
+      expect(normals.slice(0, 3)).toEqual([0, 0, 0]);
+      expect(normals[3]).toBeGreaterThan(0);
       expect(formatMeshTileMeasure(measures)).toMatch(/^z12 .*\nz13 .*\nz14 .*\nz15 .* normals=/);
     } finally {
       rmSync(dir, { recursive: true, force: true });

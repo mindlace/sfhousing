@@ -1,5 +1,5 @@
 // `npx tsx scripts/mesh-tile-measure.ts <datasetDir> [--json]`: what a mesh tile archive costs, a
-// line per zoom (z12, z13, z14, z15): its tiles, triangles and vertices, the bytes the archive stores
+// line per zoom (z12 to z15): its tiles, triangles and vertices, the bytes the archive stores
 // (each tile gzipped, as the archive holds it) in all, a median tile, the 90th percentile and the
 // largest, the stored bytes a triangle and each section's share of that (a section's bytes are
 // its parts' bytes joined and gzipped alone at level 9, so the sections need not sum to the stored
@@ -104,7 +104,9 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
       }
       const sections = meshTileSections(inflated);
       for (const s of SECTIONS) {
-        acc.sections[s] += gzipSync(concat(sections[s]), { level: 9 }).length;
+        const bytes = concat(sections[s]);
+        // an empty section costs nothing, though its gzip has a header
+        if (bytes.length) acc.sections[s] += gzipSync(bytes, { level: 9 }).length;
       }
     }
   }
