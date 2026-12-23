@@ -232,6 +232,13 @@ interface EncodedPart {
   sections: Record<MeshTileSection, Uint8Array>;
 }
 
+/** Throws unless a tile at zoom `tileZ` may hold part `p`, which has a kind. */
+function checkKindZoom(p: number, tileZ: number): void {
+  if (tileZ !== MESH_TILE_MAX_Z) {
+    throw new MeshTileError(`part ${p} has a kind at z${tileZ}, only z15 tiles hold them`);
+  }
+}
+
 /** A part's kind number and its normals as the tile holds them: all x, then all y, then all z. */
 function encodeNormals(
   { kind, normals }: MeshTilePart,
@@ -245,9 +252,7 @@ function encodeNormals(
   }
   const number = PART_KINDS.indexOf(kind);
   if (number < 0) throw new MeshTileError(`part ${p} has an unknown kind ${kind}`);
-  if (tileZ !== MESH_TILE_MAX_Z) {
-    throw new MeshTileError(`part ${p} has a kind at z${tileZ}, only z15 tiles hold them`);
-  }
+  checkKindZoom(p, tileZ);
   if (!normals) throw new MeshTileError(`part ${p} has a kind and no normals`);
   if (normals.length !== vertexCount * NORMAL_BYTES) {
     throw new MeshTileError(
@@ -443,6 +448,7 @@ function readLayout(bytes: Uint8Array): {
     const field = (k: number) => view.getUint32(at + 4 * k, true);
     const kind = field(8);
     if (kind >= PART_KINDS.length) throw new MeshTileError(`part ${p} has an unknown kind ${kind}`);
+    if (kind) checkKindZoom(p, view.getUint8(6));
     headers.push({
       lotCount: field(0),
       vertexCount: field(1),

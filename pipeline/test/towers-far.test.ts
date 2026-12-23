@@ -1,6 +1,7 @@
 // Every hand-made tower's plain shape on the coarser grids of the z13 and z12 tiles.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GRID_EXTENT, gridTileOf, tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import { gridStepsPerUnit } from '../../src/lib/data/mesh-tile';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
 import { openDuck } from '../lib/duck';
 import { signedVolume6 } from '../lib/solids/assemble';
@@ -12,10 +13,7 @@ import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 type Side = 'north' | 'east';
 const SIDES = ['north', 'east'] as const;
 /** Each far zoom and the z15 grid steps in one of its tile's units. */
-const FAR: [zoom: number, steps: number][] = [
-  [13, 2],
-  [12, 4]
-];
+const FAR = [13, 12].map((zoom): [zoom: number, steps: number] => [zoom, gridStepsPerUnit(zoom)]);
 const SUTRO = '2724003';
 const FILES = [...readShapeFiles(TOWERS_DIR).values()];
 
@@ -142,6 +140,8 @@ describe('on the far grids', () => {
   it.each(FAR)('Sutro stands at z%i', (_, steps) => {
     const sutro = near.get(SUTRO)!;
     const far = rounded(sutro, steps);
+    // this proves only that the z15 shape is closed: moving the corners of a closed mesh keeps it
+    // closed, whatever they move to. The volume, the outline and the bars below judge the far grid
     expect(solidEdgeUse(rounded(sutro, steps, true)).open).toBe(0);
     expect(signedVolume6(far) / signedVolume6(sutro)).toBeCloseTo(1, 1);
     for (const side of SIDES) {

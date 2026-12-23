@@ -516,6 +516,15 @@ describe("a tower's parts", () => {
     expect(() => encodeMeshTile({ ...towerTile(), z })).toThrow(/^mesh tile: part 0 .*z15/);
   });
 
+  it.each([12, 13, 14])('refuses to read a kind at z%d', (z) => {
+    const [ordinary, tower] = [rawTile(), rawTile({ kind: 1 })];
+    ordinary[6] = z;
+    tower[6] = z;
+    expect(decodeMeshTile(ordinary).z).toBe(z);
+    expect(() => decodeMeshTile(tower)).toThrow(/^mesh tile: part 0 .*z15/);
+    expect(() => meshTileSections(tower)).toThrow(/^mesh tile: part 0 .*z15/);
+  });
+
   it('keeps bytes 8 to 10 of a vertex zero beside normals', () => {
     expect(() => encodeMeshTile(withVertexByte(towerTile(), 0, 9, 1))).toThrow(/reserved/);
   });
