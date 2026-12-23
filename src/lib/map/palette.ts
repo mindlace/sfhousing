@@ -149,7 +149,7 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     fog: '#2A2C30',
     sky: '#15171A',
     'hillshade-shadow': '#000000',
-    'hillshade-highlight': '#5a6270',
+    'hillshade-highlight': '#b5b4ad',
     'hillshade-accent': '#10141a',
     chunkLoading: '#8F8A80',
     chunkError: '#F2B8B5',

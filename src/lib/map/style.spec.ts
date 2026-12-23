@@ -354,7 +354,7 @@ describe('terrain and hillshade', () => {
     const shading = themePaintDiff(withGround).dark.filter(([id]) => id === 'hillshade');
     expect(shading).toEqual([
       ['hillshade', 'hillshade-shadow-color', '#000000'],
-      ['hillshade', 'hillshade-highlight-color', '#5a6270'],
+      ['hillshade', 'hillshade-highlight-color', '#b5b4ad'],
       ['hillshade', 'hillshade-accent-color', '#10141a']
     ]);
   });
