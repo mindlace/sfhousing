@@ -175,7 +175,7 @@ A piece is in the tile its centre is in at every zoom, and `MESH_TILE_OVERHANG` 
 
 A tile stores no per-vertex lot, and no normal in an ordinary part: the shader derives each face's normal ([mesh-lots.md](mesh-lots.md) "Lighting and parity") and the lot comes from the lot table.
 
-**The decoded vertex** (`MESH_VERTEX_BYTES` 12) is the layer's own, so the worker uploads the bytes as they are: int16 x, int16 y, uint16 z, uint16 part-local lot, bytes 8 to 10 zero (the encoder refuses any other value), uint8 gradient. The decoder builds it, and builds the index array: `Uint16Array` while the part's vertex count is at most 65,536, else `Uint32Array`.
+**The decoded vertex** (`MESH_VERTEX_BYTES` 12) is the layer's own: int16 x, int16 y, uint16 z, uint16 part-local lot, bytes 8 to 10 the ground, uint8 gradient. The stored tile has no ground: the encoder refuses a vertex whose bytes 8 to 10 are not zero, the decoder leaves them zero, and the page's worker writes the ground into them ([mesh-lots.md](mesh-lots.md), "On the ground"). The decoder builds it, and builds the index array: `Uint16Array` while the part's vertex count is at most 65,536, else `Uint32Array`.
 
 **Older versions and damaged tiles.** `decodeMeshTile` reads version 3 only. A tile of version 1 or 2, or one whose header, kind, lengths, varints, ranges, lot table or piece ranges do not hold, throws a `MeshTileError` naming the part and section. The worker catches it and draws that tile from `buildings.pmtiles` (`source: 'mvt'`), as for any failed mesh tile. The decoder refuses a header that asks for more than the tile's own length can hold before it allocates.
 

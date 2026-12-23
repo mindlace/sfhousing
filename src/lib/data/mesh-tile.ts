@@ -11,7 +11,9 @@ export { DEFAULT_HEIGHT_M, GRID_EXTENT, GRID_SIZE, gridTileOf, lngLatToGrid } fr
 export const MESH_TILE_VERSION = 3;
 /**
  * Bytes per decoded vertex, as the GPU reads it: int16 x, y; uint16 z (dm); uint16 part-local lot;
- * bytes 8 to 10 zero; uint8 gradient. The tile stores no such vertex: the decoder builds it.
+ * bytes 8 to 10 the ground; uint8 gradient. The tile stores neither the vertex, which the decoder
+ * builds, nor the ground: those bytes are zero in a tile and as decoded, and the page's worker
+ * writes the ground into them.
  */
 export const MESH_VERTEX_BYTES = 12;
 /** The most vertices a part's indices address as 16-bit (the largest index is count - 1). */
