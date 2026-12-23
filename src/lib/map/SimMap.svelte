@@ -66,6 +66,7 @@
     type PixelGround
   } from './ground/pixel';
   import { sightLiftM } from './ground/depth';
+  import { repaintGround } from './ground/repaint';
   import { groundAt } from '$lib/data/ground-codec';
   import { GeneratedController, type ControllerDeps } from './generated-controller';
   import type { TimelineController, TimelinePartLookup } from './timeline-controller';
@@ -1385,6 +1386,7 @@
       for (const [id, prop, v] of l.paintDiff[t]) {
         if (map.getLayer(id)) map.setPaintProperty(id, prop as PaintProp, v as PaintValue);
       }
+      if (map.getTerrain()) repaintGround(map);
       l.mesh?.setTheme(t);
       map.setSky(skySpec(t));
       l.appliedTheme = t;

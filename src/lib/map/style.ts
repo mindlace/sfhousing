@@ -409,7 +409,14 @@ export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification
     version: 8,
     glyphs: manifest.glyphs,
     sky: skySpec(theme),
-    ...(ground ? { terrain: { source: TERRAIN_SOURCES[0], exaggeration: 1 } } : {}),
+    // MapLibre draws the ground's picture again when a paint change starts, not as it fades: with
+    // its 300 ms a theme change would leave the ground in the old theme's colours.
+    ...(ground
+      ? {
+          terrain: { source: TERRAIN_SOURCES[0], exaggeration: 1 },
+          transition: { duration: 0, delay: 0 }
+        }
+      : {}),
     sources: {
       protomaps: { type: 'vector', url: 'pmtiles://' + manifest.basemapTiles },
       ...(ground

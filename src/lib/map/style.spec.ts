@@ -337,6 +337,10 @@ describe('terrain and hillshade', () => {
     });
   });
 
+  it('changes paint at once: the terrain keeps the picture of the first frame', () => {
+    expect(buildStyle(withGround, 'light').transition).toEqual({ duration: 0, delay: 0 });
+  });
+
   it('changes nothing without both files', () => {
     const flat = buildStyle(plain, 'light');
     expect(buildStyle({ ...plain, terrain: '/data/v/t' }, 'light')).toEqual(flat);
