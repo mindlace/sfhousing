@@ -24,7 +24,8 @@ const TILTS = [
   { name: 'level', pitch: 0 },
   { name: 'tilted', pitch: 60 }
 ] as const;
-const ZOOMS = [13, 15, 16.5, 18] as const;
+/** 16.6, not 16.5: there a tower is just at the size that brings its detailed shape in. */
+const ZOOMS = [13, 15, 16.6, 18] as const;
 
 /** MapLibre's camera stands 1.5 frame heights from the centre, in the pixels of the zoom. */
 const CAMERA_PX = 1.5 * FRAME.height;

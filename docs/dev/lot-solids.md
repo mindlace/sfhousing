@@ -123,7 +123,7 @@ A tower with a shape file in `pipeline/towers/` ([its README](../../pipeline/tow
 
 `npx tsx scripts/tower-report.ts <lockPath> [--json]` prints a line a tower: its lots and name, the wall and roof errors and triangles of today's shape and of both of its own, what is drawn far and near and why, how far it passes its footprint, and the neighbours it stands in, with those over 5 m² (`TOWERS.overlapLookM2`) marked `look`: look at them on the map. It says on stderr when the artifact is older than the tree's shapes, code or sources: what was drawn is then not what the files hold. A report, never a gate; exit 2 when it cannot run.
 
-`npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>]` pictures the towers on the map: 16 views each (zooms 13, 15, 16.5 and 18, from above and tilted, light and dark) and an `index.html` with a row a tower. The dataset must be in local R2 (`npm run pipeline -- upload <version> --local`) and port 4174 free. Labels, height limits and stage bars are left out; the simulation's own buildings are not.
+`npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>]` pictures the towers on the map: 16 views each (zooms 13, 15, 16.6 and 18: plain at the first two, detailed at the others; from above and tilted, light and dark) and an `index.html` with a row a tower. The dataset must be in local R2 (`npm run pipeline -- upload <version> --local`) and port 4174 free. Labels, height limits and stage bars are left out; the simulation's own buildings are not.
 
 ## The gate, the content check and reuse
 

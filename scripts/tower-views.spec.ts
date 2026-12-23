@@ -37,7 +37,7 @@ describe('towerViews', () => {
     expect(views).toHaveLength(176);
     const own = towerViews([SUTRO]).map((v) => `${v.zoom} ${v.pitch} ${v.theme}`);
     const expected = ['light', 'dark'].flatMap((theme) =>
-      [0, 60].flatMap((pitch) => [13, 15, 16.5, 18].map((zoom) => `${zoom} ${pitch} ${theme}`))
+      [0, 60].flatMap((pitch) => [13, 15, 16.6, 18].map((zoom) => `${zoom} ${pitch} ${theme}`))
     );
     expect(own).toEqual(expected);
   });
