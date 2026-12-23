@@ -117,6 +117,9 @@ export async function mountMeshMap(o: {
     maxPitch: 85,
     pixelRatio: 1,
     interactive: o.interactive ?? false,
+    // A drag ends where it is let go. The glide after it is as long as the frames were quick, and
+    // is off only while the page asks for reduced motion, which an earlier spec may have changed.
+    dragPan: { maxSpeed: 0 },
     attributionControl: false,
     fadeDuration: 0,
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: o.antialias ?? false }
