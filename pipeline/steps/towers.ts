@@ -15,6 +15,7 @@ import { curvedFallback } from '../lib/towers/pieces.js';
 import { towersRun } from '../lib/towers/python.js';
 import { describeDrawn, drawnVersions, scoreFallbacks, staleScores } from '../lib/towers/scores.js';
 import {
+  drawnTwice,
   formatShapeFile,
   parseShapeFile,
   SHAPE_FORMAT,
@@ -172,6 +173,28 @@ function shapeFileNames(dir: string): Map<string, string> {
   const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')) : [];
   return new Map(names.sort().map((n) => [n.slice(n.indexOf('_') + 1, -'.json'.length), n]));
 }
+
+/** The shape files that can be read; `unread` is told of each other. */
+function readableShapes(
+  dir: string,
+  names: ReadonlyMap<string, string>,
+  unread?: (bid: string, error: Error) => void
+): Map<string, ShapeFile> {
+  const files = new Map<string, ShapeFile>();
+  for (const [bid, name] of names)
+    try {
+      files.set(bid, readShape(dir, name));
+    } catch (error) {
+      unread?.(bid, error as Error);
+    }
+  return files;
+}
+
+/** What else draws a building that this one's file does, or has it replaced. */
+const alsoDrawn = (files: ReadonlyMap<string, ShapeFile>, bid: string): string[] =>
+  drawnTwice(files)
+    .filter(({ bids }) => bids.includes(bid))
+    .map(({ problem }) => problem);
 
 const describeBuilding = (b: CityBuilding, name: string | undefined): string =>
   `${b.bid}  ${b.topM.toFixed(1)} m  lots ${b.lots.join(', ') || 'none'}  ${name ?? 'no file'}`;
@@ -351,7 +374,12 @@ async function fewestOf(shape: Shape, cleaned: LocalMesh): Promise<number> {
 }
 
 /** Prints what is wrong with the building's shape; whether nothing stops it being drawn. */
-async function check(tower: Tower, file: ShapeFile, out: (line: string) => void): Promise<boolean> {
+async function check(
+  tower: Tower,
+  file: ShapeFile,
+  twice: readonly string[],
+  out: (line: string) => void
+): Promise<boolean> {
   const { shape } = file;
   const { footprint } = await tower.readSite();
   const { faults, notes } = solidFindings(shape);
@@ -386,6 +414,7 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
       else notes.push(past);
     }
   } else out('not joined');
+  faults.push(...twice);
   for (const note of notes) out(`  note  ${note}`);
   for (const fault of faults) out(`  FAULT ${fault}`);
   out(faults.length ? `check: ${faults.length} fault(s)` : 'check: ok');
@@ -579,11 +608,14 @@ async function scoreCommand(
       }
     };
     const towers: Tower[] = [];
+    const shapes = readableShapes(dir, names);
     for (const lotOrBid of lotsOrBids.length ? lotsOrBids : names.keys())
       await each(lotOrBid, async () => {
         const building = await findBuilding(db, lotOrBid, names);
         const name = names.get(building.bid);
         const tower = towerAt(o, db, building, name ? readShape(dir, name) : undefined, work);
+        const twice = alsoDrawn(shapes, building.bid);
+        if (twice.length) throw new Refused(`${twice.join('\n')}: no score`, 1);
         if (stale) {
           if (!tower.file)
             throw new Refused(`${building.bid} has no shape file: run towers new`, 2);
@@ -637,14 +669,12 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
   const db = await openCity(o, o.workDir);
   try {
     if (lotOrBid === undefined) {
-      const files = new Map<string, ShapeFile | null>();
-      for (const [bid, name] of names)
-        try {
-          files.set(bid, read(name));
-        } catch (error) {
-          files.set(bid, null);
-          o.err?.(`not read: ${(error as Error).message}`);
-        }
+      const unread = new Map<string, null>();
+      const read = readableShapes(dir, names, (bid, error) => {
+        unread.set(bid, null);
+        o.err?.(`not read: ${error.message}`);
+      });
+      const files = new Map<string, ShapeFile | null>([...read, ...unread]);
       await listToModel(o, db, files, { json: rest.includes('--json'), out });
       return 0;
     }
@@ -674,7 +704,10 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
       await newFile(tower, dir, out);
       return 0;
     }
-    if (command === 'check') return (await check(tower, file!, out)) ? 0 : 1;
+    if (command === 'check') {
+      const twice = alsoDrawn(readableShapes(dir, names), building.bid);
+      return (await check(tower, file!, twice, out)) ? 0 : 1;
+    }
     const request = await tower.writeRequest();
     if (command === 'profile' && (await tower.readSite()).shiftDoubted)
       out(

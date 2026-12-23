@@ -535,6 +535,35 @@ export function formatShapeFile(file: ShapeFile): string {
 }
 
 /**
+ * A problem for each building two files would draw: one that has a file and is replaced in another,
+ * or that two files replace. `bids` are the two files' own buildings, the one at fault first.
+ */
+export function drawnTwice(
+  files: ReadonlyMap<string, ShapeFile>
+): { bids: [string, string]; problem: string }[] {
+  const replacedIn = new Map<string, ShapeFile>();
+  return [...files.values()].flatMap((file) =>
+    (file.replaces ?? []).flatMap(({ bid }) => {
+      const name = shapeFileName(file);
+      const [itself, first] = [files.get(bid), replacedIn.get(bid)];
+      replacedIn.set(bid, file);
+      const out: { bids: [string, string]; problem: string }[] = [];
+      if (itself)
+        out.push({
+          bids: [file.bid, bid],
+          problem: `${name}: it replaces ${bid}, which ${shapeFileName(itself)} draws`
+        });
+      if (first)
+        out.push({
+          bids: [file.bid, first.bid],
+          problem: `${bid} is replaced by both ${shapeFileName(first)} and ${name}`
+        });
+      return out;
+    })
+  );
+}
+
+/**
  * A problem for each building the file replaces that stands on a lot outside the file's own and
  * not named in its `alsoOn`: replacing it takes it off the map there too, so the file has to say
  * so. `lotsOf` gives each building's lots in the data; a building it does not hold has none.

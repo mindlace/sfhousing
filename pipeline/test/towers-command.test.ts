@@ -536,6 +536,23 @@ describe('check', () => {
     expect(out).toMatch(/FAULT 254 curved walls, 253 at most/);
   });
 
+  it('fails a file that replaces a building with a file of its own, and score refuses both', async () => {
+    const towersDir = folder();
+    const solids = [box(-3, -10, 0, 3, 10, 7)];
+    writeFile(towersDir, fileOf('b13', ['3512013'], { solids }));
+    const replaces = [{ bid: 'b13', alsoOn: ['3512013'] }];
+    writeFile(towersDir, { ...fileOf('b14', ['3512014'], { solids }), replaces });
+    const said = /3512014_b14\.json: it replaces b13, which 3512013_b13\.json draws/;
+    for (const bid of ['b13', 'b14']) {
+      const { code, out } = await towers(['check', bid], { towersDir });
+      expect(code).toBe(1);
+      expect(out).toMatch(new RegExp(`FAULT ${said.source}`));
+    }
+    const { code, err, asked } = await towers(['score', '--all'], { towersDir });
+    expect([code, asked]).toEqual([1, []]);
+    expect(err.match(new RegExp(said, 'g'))).toHaveLength(2);
+  });
+
   it('notes a mesh well over the fewest triangles its faces need', async () => {
     // a wall that bulges 10 cm in 20 steps: neighbouring facets are nearly in one plane
     const levels = Array.from({ length: 21 }, (_, i) => {

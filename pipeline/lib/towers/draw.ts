@@ -16,7 +16,7 @@ import {
   type ModelledBuilding
 } from './pieces.js';
 import { staleScores, type Fallback } from './scores.js';
-import { replacedElsewhere, shapeFileName, type ShapeFile } from './shape.js';
+import { drawnTwice, replacedElsewhere, shapeFileName, type ShapeFile } from './shape.js';
 import { replacedBy, scoreHashes, siteOf, todayPieces, type RawFiles } from './site.js';
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
@@ -45,7 +45,7 @@ export async function towerProblems(
     ...new Set([...files].flatMap(([bid, file]) => [bid, ...replacedBy(file)]))
   ]);
   const problems: string[] = [];
-  const replacedIn = new Map<string, string>();
+  const twice = drawnTwice(files);
   for (const [bid, file] of files) {
     const name = shapeFileName(file);
     const own: string[] = [];
@@ -56,16 +56,10 @@ export async function towerProblems(
         `${name}: the building stands on ${lots.join(', ') || 'no lot'} in the data, ` +
           `on ${file.lots.join(', ')} in the file`
       );
-    for (const replaced of replacedBy(file)) {
-      const itself = files.get(replaced);
-      const first = replacedIn.get(replaced);
+    for (const replaced of replacedBy(file))
       if (!inData.has(replaced))
         own.push(`${name}: it replaces ${replaced}, and the data has no such building`);
-      if (itself)
-        own.push(`${name}: it replaces ${replaced}, which ${shapeFileName(itself)} draws`);
-      if (first) own.push(`${replaced} is replaced by both ${first} and ${name}`);
-      replacedIn.set(replaced, name);
-    }
+    own.push(...twice.filter(({ bids }) => bids[0] === bid).map(({ problem }) => problem));
     own.push(...replacedElsewhere(file, inData));
     if (!own.length) {
       const site = await siteOf(db, bid, replacedBy(file)).catch((e: Error) => e);
