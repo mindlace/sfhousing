@@ -40,6 +40,24 @@ export function volume(m: LocalMesh): number {
   return six / 6;
 }
 
+/** The length of the shortest side of any triangle. */
+export function shortestEdge(m: LocalMesh): number {
+  let shortest = Infinity;
+  for (const [a, b, c] of trianglesOf(m))
+    for (const side of [minus(b, a), minus(c, b), minus(a, c)])
+      shortest = Math.min(shortest, Math.hypot(...side));
+  return shortest;
+}
+
+/** The area of each group's triangles, by the group's number. */
+export function areaByGroup(m: LocalMesh): number[] {
+  const areas = Array.from({ length: Math.max(...m.groups) + 1 }, () => 0);
+  trianglesOf(m).forEach(([a, b, c], t) => {
+    areas[m.groups[t]] += Math.hypot(...cross(minus(b, a), minus(c, a))) / 2;
+  });
+  return areas;
+}
+
 /** Whether each triangle is level: a cap or a ledge, not a wall. */
 export function levelTriangles(m: LocalMesh): boolean[] {
   return trianglesOf(m).map(([a, b, c]) => a[2] === b[2] && b[2] === c[2]);
@@ -68,6 +86,41 @@ export function distanceToSurface(point: Corner, triangles: [Corner, Corner, Cor
       );
   }
   return nearest;
+}
+
+/** Metres: the side of the cells the triangles are filed by in `furthestCorner`. */
+const CELL_M = 2;
+
+/**
+ * The furthest any corner of one mesh stands from the other's surface. A corner is measured
+ * against the triangles whose bounds come within 0.1 m of its cell: Infinity when there are none.
+ */
+export function furthestCorner(from: LocalMesh, to: LocalMesh): number {
+  const cellOf = (v: number) => Math.floor(v / CELL_M);
+  const near = new Map<string, [Corner, Corner, Corner][]>();
+  for (const triangle of trianglesOf(to)) {
+    const along = (k: 0 | 1 | 2) => triangle.map((corner) => corner[k]);
+    const cells = ([0, 1, 2] as const).map((k) => {
+      const first = cellOf(Math.min(...along(k)) - 0.1);
+      const last = cellOf(Math.max(...along(k)) + 0.1);
+      return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    });
+    for (const x of cells[0])
+      for (const y of cells[1])
+        for (const z of cells[2]) {
+          const key = `${x},${y},${z}`;
+          const filed = near.get(key);
+          if (filed) filed.push(triangle);
+          else near.set(key, [triangle]);
+        }
+  }
+  let furthest = 0;
+  for (let v = 0; v < from.positions.length; v += 3) {
+    const corner = [...from.positions.subarray(v, v + 3)] as Corner;
+    const here = near.get(corner.map(cellOf).join()) ?? [];
+    furthest = Math.max(furthest, distanceToSurface(corner, here));
+  }
+  return furthest;
 }
 
 function distanceToEdge(point: Corner, from: Corner, to: Corner): number {

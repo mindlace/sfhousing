@@ -9,7 +9,7 @@ import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import { pastFootprint, solidFindings, TRIANGLE_LIMITS } from '../lib/towers/check.js';
-import { concatSolids, joinSolids, openEdgeCount } from '../lib/towers/join.js';
+import { openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { towersRun } from '../lib/towers/python.js';
 import {
   formatShapeFile,
@@ -20,7 +20,7 @@ import {
   type Shape,
   type ShapeFile
 } from '../lib/towers/shape.js';
-import { solidMeshes, type LocalMesh } from '../lib/towers/solids.js';
+import type { LocalMesh } from '../lib/towers/solids.js';
 import { treeHash } from '../lib/version.js';
 import type { SolidsCommandOpts } from './solids.js';
 import {
@@ -123,12 +123,6 @@ async function findBuilding(
   );
 }
 
-/** The shape's solids as one mesh. */
-async function meshOf(file: ShapeFile, shape: Shape): Promise<LocalMesh> {
-  const solids = solidMeshes(shape).map((s) => s.mesh);
-  return file.join === false ? concatSolids(solids) : joinSolids(solids);
-}
-
 const cornersOf = (mesh: LocalMesh): Float64Array =>
   Float64Array.from(
     [...mesh.indices].flatMap((v) => [...mesh.positions.subarray(3 * v, 3 * v + 3)])
@@ -211,10 +205,12 @@ class Tower {
     );
     writeCorners(join(this.work, request.meshes.today), today);
     for (const version of VERSIONS) {
-      const shape = this.file?.[version];
-      if (!this.file || !shape) continue;
+      if (!this.file?.[version]) continue;
       request.meshes[version] = `${version}.bin`;
-      writeCorners(join(this.work, `${version}.bin`), cornersOf(await meshOf(this.file, shape)));
+      writeCorners(
+        join(this.work, `${version}.bin`),
+        cornersOf(await shapeMesh(this.file, version))
+      );
     }
     const path = join(this.work, 'request.json');
     writeFileAtomic(path, JSON.stringify(request, null, 1) + '\n');
@@ -267,7 +263,7 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
       continue;
     }
     const { faults, notes } = solidFindings(shape);
-    const mesh = faults.length ? null : await meshOf(file, shape).catch((e: Error) => e);
+    const mesh = faults.length ? null : await shapeMesh(file, version).catch((e: Error) => e);
     if (mesh instanceof Error) faults.push(mesh.message);
     else if (mesh) {
       const open = openEdgeCount(mesh);
@@ -275,7 +271,7 @@ async function check(tower: Tower, file: ShapeFile, out: (line: string) => void)
       const count = mesh.indices.length / 3;
       const limit = TRIANGLE_LIMITS[version];
       out(`${version}: ${open ? 'OPEN' : 'closed'}, ${count} triangles of at most ${limit}`);
-      if (count > limit) notes.push(`${count - limit} triangles over the limit, before cleaning`);
+      if (count > limit) notes.push(`${count - limit} triangles over the limit`);
       const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
       if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
       const { corners, furthestM, at } = pastFootprint(mesh, inFrame);
