@@ -20,6 +20,7 @@ export interface LocalMesh {
 }
 
 type LevelSolid = Extract<ShapeSolid, { levels: ShapeLevel[] }>;
+type BarSolid = Extract<ShapeSolid, { bar: unknown }>;
 
 /** Clipper works to this many decimals of a metre. */
 const DECIMALS = 6;
@@ -284,9 +285,58 @@ function levelsMesh({ name, levels, curved }: LevelSolid): LocalMesh {
   return out.build(name);
 }
 
+const cross = (a: Point3, b: Point3): Point3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0]
+];
+
+function unit(a: Point3): Point3 {
+  const length = Math.hypot(...a);
+  return [a[0] / length, a[1] / length, a[2] / length];
+}
+
+/** Past this much of a bar's direction being up, its sides turn by the x axis instead. */
+const NEARLY_UPRIGHT = 0.99;
+
+/**
+ * A square beam from point to point, its ends cut square to it. Two of its sides are upright
+ * planes; a bar that stands nearly upright has no such direction, so two of its sides face x.
+ */
+function barMesh({ name, bar: { from, to, width } }: BarSolid): LocalMesh {
+  const out = new MeshWriter();
+  const axis = unit([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
+  const across = unit(cross(axis, Math.abs(axis[2]) > NEARLY_UPRIGHT ? [1, 0, 0] : [0, 0, 1]));
+  const upward = cross(across, axis);
+  // anticlockwise seen from `from`, looking along the bar
+  const section: Point2[] = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1]
+  ];
+  const cornersAt = (end: Point3): Point3[] =>
+    section.map(([a, u]) => {
+      const along = (k: 0 | 1 | 2) => end[k] + ((across[k] * a + upward[k] * u) * width) / 2;
+      return [along(0), along(1), along(2)];
+    });
+  const [start, end] = [cornersAt(from), cornersAt(to)];
+  const quad = (a: Point3, b: Point3, c: Point3, d: Point3) => {
+    out.triangle(a, b, c, 0);
+    out.triangle(a, c, d, 0);
+  };
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    quad(start[j], start[i], end[i], end[j]);
+  }
+  quad(start[0], start[1], start[2], start[3]);
+  quad(end[3], end[2], end[1], end[0]);
+  return out.build(name);
+}
+
 function solidMesh(solid: ShapeSolid): LocalMesh {
   if ('levels' in solid) return levelsMesh(solid);
-  if ('bar' in solid) throw new Error(`${solid.name}: a bar has no mesh yet`);
+  if ('bar' in solid) return barMesh(solid);
   const [x0, y0, z0, x1, y1, z1] = solid.box;
   return levelsMesh({ name: solid.name, levels: [{ z: z0, rect: [x0, y0, x1, y1] }, { z: z1 }] });
 }

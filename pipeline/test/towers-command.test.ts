@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ringArea } from '../../src/lib/solids/rings';
 import { which, type RunResult } from '../lib/exec';
 import { LIDAR_PROJECT } from '../lib/lidar/python';
 import { concatSolids, joinSolids } from '../lib/towers/join';
@@ -140,6 +141,36 @@ describe('the request', () => {
     expect(request.frame).toEqual({ crs: 'EPSG:7131', origin: [0, 0], angle: -7.5 });
     expect(Object.keys(request.meshes)).toEqual(['today', 'plain', 'detailed']);
     expect(mesh('plain')).toHaveLength(12 * 9);
+  });
+
+  it('counts the ground of a building the file replaces as its own, not as a neighbour', async () => {
+    const first = await towers(['profile', 'b14']);
+    const before = readRequest(first.workDir, 'b14').request;
+    const { bid, rings } = before.neighbours[0];
+    const [origin] = rings[0];
+    const onNeighbour = fileOf('b14', ['3512014'], { solids: [box(-0.2, -0.2, 0, 0.2, 0.2, 5)] });
+    const file: ShapeFile = { ...onNeighbour, frame: { ...onNeighbour.frame, origin } };
+    writeFile(first.towersDir, file);
+    expect((await towers(['check', 'b14'], first)).out).toMatch(/past the footprint/);
+    writeFile(first.towersDir, { ...file, replaces: [{ bid }] });
+    expect((await towers(['check', 'b14'], first)).out).not.toMatch(/past the footprint/);
+    await towers(['score', 'b14'], first);
+    const { request } = readRequest(first.workDir, 'b14');
+    expect(request.neighbours.map((n) => n.bid)).toEqual(
+      before.neighbours.slice(1).map((n) => n.bid)
+    );
+    const area = (ringsOfOne: [number, number][][]) =>
+      Math.abs(ringsOfOne.reduce((sum, ring) => sum + ringArea(ring), 0));
+    expect(area(request.footprint)).toBeCloseTo(area(before.footprint) + area(rings), 0);
+  });
+
+  it('stops when a building the file replaces is not in the data', async () => {
+    const towersDir = folder();
+    const file = fileOf('b14', ['3512014'], { solids: [box(0, 0, 0, 5, 5, 5)] });
+    writeFile(towersDir, { ...file, replaces: [{ bid: 'gone' }] });
+    const { code, err } = await towers(['check', 'b14'], { towersDir });
+    expect(code).toBe(1);
+    expect(err).toMatch(/b14 replaces gone, .*no building/);
   });
 
   it('takes the work folder it is given', async () => {

@@ -65,7 +65,14 @@ A gable or a hip is a slope up to a strip about 0.1 m wide.
 
 **`box`** is `[x0, y0, z0, x1, y1, z1]`.
 
-**`bar`** is a square beam between two points: `{ "from": [x, y, z], "to": [x, y, z], "width": 1.2 }`. It is read and checked, but `solidMeshes` cannot mesh it yet.
+**`bar`** is a square beam between two points: `{ "from": [x, y, z], "to": [x, y, z], "width": 1.2 }`, `width` across each way, its ends cut square to it. Two of its sides are upright planes; on a bar that stands nearly upright, two of them face x.
+
+## The landmarks
+
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code (`src/lib/map/landmarks/`) that the owner accepted. Their files hold the same numbers to the millimetre, one shape each, and `pipeline/test/towers-landmarks.test.ts` holds them to those models. Do not improve them without asking the owner.
+
+- They stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `score` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
+- Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
 
 ## The tools
 
@@ -90,6 +97,8 @@ The order of work:
 2. Decide what was designed, then `walls` in a band of heights inside each mass, away from its setbacks.
 3. `new`, edit the file (a short script that writes it is fine), `check`, `score`, `look`.
 4. Fix what the score names, the biggest first. Stop after about four rounds, or when what is left is noise.
+
+For a file that `replaces` other buildings, the tools count their ground as part of the footprint, not as neighbours; `today` is still the file's own building alone.
 
 Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each picture has a north arrow. Points count within 1 m of the mapped footprint or of either shape's outline, less the neighbours' ground (the others are grey in the slices). So where the footprint is wrong, draw the walls where the points stand and score again: the points there then count, for today's shape too.
 

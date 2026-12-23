@@ -44,3 +44,42 @@ export function volume(m: LocalMesh): number {
 export function levelTriangles(m: LocalMesh): boolean[] {
   return trianglesOf(m).map(([a, b, c]) => a[2] === b[2] && b[2] === c[2]);
 }
+
+/** The nearest distance from a point to any of the triangles, their insides included. */
+export function distanceToSurface(point: Corner, triangles: [Corner, Corner, Corner][]): number {
+  let nearest = Infinity;
+  for (const [a, b, c] of triangles) {
+    const [ab, ac, ap] = [minus(b, a), minus(c, a), minus(point, a)];
+    const normal = cross(ab, ac);
+    const twiceArea = Math.hypot(...normal);
+    // over the triangle when the point is on the inner side of all three edges
+    const over = [
+      [a, b],
+      [b, c],
+      [c, a]
+    ].every(([from, to]) => dot(cross(minus(to, from), minus(point, from)), normal) >= 0);
+    if (twiceArea > 0 && over) nearest = Math.min(nearest, Math.abs(dot(ap, normal)) / twiceArea);
+    else
+      nearest = Math.min(
+        nearest,
+        distanceToEdge(point, a, b),
+        distanceToEdge(point, b, c),
+        distanceToEdge(point, c, a)
+      );
+  }
+  return nearest;
+}
+
+function distanceToEdge(point: Corner, from: Corner, to: Corner): number {
+  const [along, reach] = [minus(to, from), minus(point, from)];
+  const share = Math.max(0, Math.min(1, dot(reach, along) / (dot(along, along) || 1)));
+  return Math.hypot(...minus(reach, along.map((v) => v * share) as Corner));
+}
+
+const minus = (a: Corner, b: Corner): Corner => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Corner, b: Corner): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Corner, b: Corner): Corner => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0]
+];

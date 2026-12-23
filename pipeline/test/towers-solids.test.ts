@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeSolid } from '../lib/towers/shape.js';
+import { SolidBuilder } from '../../src/lib/map/landmarks/solid';
+import {
+  readShapeFiles,
+  TOWERS_DIR,
+  type Point2,
+  type Point3,
+  type ShapeSolid
+} from '../lib/towers/shape.js';
 import { solidMeshes } from '../lib/towers/solids.js';
 import { levelTriangles, openEdges, trianglesOf, volume } from './tower-meshes';
 
@@ -269,10 +276,35 @@ describe('solidMeshes', () => {
     ).toEqual([3, 2]);
   });
 
-  it('names a bar it cannot mesh yet', () => {
-    expect(() =>
-      meshOf({ name: 'leg', bar: { from: [0, 0, 0], to: [0, 0, 9], width: 1 } })
-    ).toThrow(/leg.*bar/);
+  it('a slanted bar is closed and has its volume', () => {
+    const m = meshOf({ name: 'brace', bar: { from: [0, 0, 0], to: [3, 4, 12], width: 0.5 } });
+    expect(openEdges(m)).toBe(0);
+    expect(volume(m)).toBeCloseTo(13 * 0.25, 6);
+    expect(m.indices.length / 3).toBe(12);
+  });
+
+  it.each([
+    ['upright', [0, 0, 5]],
+    ['hanging', [0, 0, -5]],
+    ['level', [3, 4, 0]],
+    ['nearly upright', [0.5, 0, 5]],
+    ['slanted', [-4, 2, 9]]
+  ] as [string, Point3][])('turns the sides of an %s bar as the coded models do', (_, to) => {
+    const from: Point3 = [1, 2, 3];
+    const end = to.map((v, axis) => v + from[axis]) as Point3;
+    const coded = new SolidBuilder();
+    coded.bar(from, end, 2);
+    const corners = (positions: Iterable<number>) => {
+      const all = [...positions].map((v) => (Math.round(v * 1e4) / 1e4 + 0).toFixed(4));
+      const points = Array.from({ length: all.length / 3 }, (_, i) =>
+        all.slice(3 * i, 3 * i + 3).join()
+      );
+      return [...new Set(points)].sort();
+    };
+    const m = meshOf({ name: 'brace', bar: { from, to: end, width: 2 } });
+    expect(corners(m.positions)).toEqual(corners(coded.build().positions));
+    expect(openEdges(m)).toBe(0);
+    expect(volume(m)).toBeCloseTo(4 * Math.hypot(...to), 6);
   });
 });
 

@@ -53,7 +53,7 @@ export interface TowerRequest {
   groundM: number;
   shift: [number, number];
   frame: ShapeFile['frame'];
-  /** Rings in EPSG:7131 metres, holes too. */
+  /** Rings in EPSG:7131 metres, holes too; the ground of the buildings the file replaces with it. */
   footprint: [number, number][][];
   neighbours: { bid: string; rings: [number, number][][]; topM: number }[];
   /**
@@ -162,7 +162,8 @@ class Tower {
   ) {}
 
   async readSite(): Promise<TowerSite> {
-    this.site ??= await siteOf(this.db, this.building.bid);
+    const replaced = (this.file?.replaces ?? []).map((r) => r.bid);
+    this.site ??= await siteOf(this.db, this.building.bid, replaced);
     return this.site;
   }
 
