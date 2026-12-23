@@ -495,14 +495,16 @@ SFH_BENCH_DATASET=<v> npm run bench:map -- 'ground-check\.bench' --grep 'no gaps
 
 Five places (Russian Hill, Nob Hill, Twin Peaks, Bernal, downtown) at zooms 12.2, 13, 14, 15.5 and 17, pitch 60:
 
-- **No gaps.** Every foot of every building in view is held to the terrain as MapLibre draws it there (`window.__sfhMap.drawnGround`). A foot over it is a gap and fails. It also prints how far the drawn ground lies off the grid, beside `groundErrorM`.
+- **No gaps.** Every foot of every building in view is held to the terrain's height as MapLibre samples it there (`window.__sfhMap.drawnGround`). A foot over it is a gap and fails. It also prints how far the drawn ground lies off the grid, beside `groundErrorM`.
 - **No buried homes.** The whole city painted eight stories, at the last month: no simulated building lies wholly under the drawn ground from zoom 15, and none has a gap at any zoom.
 - **Picking matches sight.** A press every 16 px at three places: no press picks a lot that stands behind the ground at that pixel (`window.__sfhMap.pickAt`).
 - **Screenshots.** The brush, the simulation, its height limits and `/history`, light and dark: 200 pictures, for a person to look at.
 
 The lists are written to `ground-check.json` in the test's output folder. About 27 minutes in all; the three lists take about 11.
 
-On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest: level 10 where the view runs along the city from its edge or is steeply tilted. A foot made for level 11 alone left 4,826 pieces on 2,998 lots over level 10, by up to 18.2 m. Held to every foot of the city (3,853,092 on 370,559 pieces) offline, the least a wall stands in the ground is 3.4 m at level 10, 3.8 at 11, 4.1 at 12, 6.3 at 13, 6.5 at 14 and 7.0 at 15, over every mesh a level can be drawn with and with or without its neighbours at a tile's edge.
+On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest: level 10 where the view runs along the city from its edge or is steeply tilted. The feet allow for all of these. Small gaps far off are accepted: a terrain tile of zoom 9 or less, which a low map (a phone on its side) at pitch 50 and up can show at zooms 12 to 17, has no heights in the archive, so its ground is drawn at sea level under buildings that keep their height.
+
+What the check does not cover: a wall vertex at height 0 that stands above its foot level is counted as a roof's corner and left out, so a building whose feet were never sunk would pass; `drawnGround` is MapLibre's sampler, which lies up to 14 m off the triangles it draws at level 11; and it sees its own views alone, a view's ground being the ring of the canvas's four corners.
 
 ## Run slider switch (removed)
 

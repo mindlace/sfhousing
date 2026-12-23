@@ -4,8 +4,9 @@
 //
 // From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest, by view: level 10
 // under a view along the city from its edge, or a steeply tilted one. A terrain tile of zoom 10
-// draws level 10 with two pixels a square. What is held here is under all of them. The mesh worker
-// makes it and sends it with the grid.
+// draws level 10 with two pixels a square. What is held here is under all of them. A tile of zoom 9
+// or less has no heights and is drawn at sea level: a gap there, far off, is accepted. The mesh
+// worker makes the far ground and sends it with the grid.
 import type { GroundGrid } from '$lib/data/ground-codec';
 
 /** A pixel of level 11 is this many samples across. */
