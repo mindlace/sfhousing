@@ -62,7 +62,7 @@ import {
   towersNotWhole,
   type OldBox
 } from './mesh-tile-checks';
-import { BUILDINGS_PMTILES, noLotPolygons, parcelIdsByTile } from './tiles';
+import { BUILDINGS_PMTILES, isTowerOnNoLot, noLotPolygons, parcelIdsByTile } from './tiles';
 
 export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
@@ -670,15 +670,13 @@ function pieceOf(r: PieceRecord): ArtifactPieceRow {
 }
 
 /**
- * What the z12 and z13 buildings tiles were given of the towers, and of the buildings they stand in
- * for, on no lot: a box each, or one a part.
+ * What `low_export` has of the towers, and of the buildings they stand in for, on no lot: a box
+ * each, or one a part. `writeBuildingsTiles` leaves these out of the z12 and z13 buildings tiles.
  */
-async function oldOnNoLot(db: Duck, pieces: string): Promise<(OldBox & { bid: string })[]> {
+async function oldOnNoLot(db: Duck, solidPieces: string): Promise<(OldBox & { bid: string })[]> {
   const rows = await db.all<{ bid: string; height_m: number; base_m: number; geometry: string }>(
     `SELECT bid, height_m::DOUBLE AS height_m, base_m::DOUBLE AS base_m, geojson4326 AS geometry
-     FROM low_export WHERE parcel_id IS NULL
-       AND bid IN (SELECT bid FROM ${pieces} WHERE method = 'modelled' OR replaced)
-     ORDER BY bid, k`
+     FROM low_export WHERE ${isTowerOnNoLot(solidPieces)} ORDER BY bid, k`
   );
   return rows.map((r) => {
     const { type, coordinates } = JSON.parse(r.geometry) as
@@ -813,7 +811,9 @@ export async function writeMeshTiles(a: {
         )
       ).flat()
     : [];
-  const noLotKept = polygons.length ? keptNoLotPieces(polygons, await oldOnNoLot(db, pieces)) : [];
+  const noLotKept = polygons.length
+    ? keptNoLotPieces(polygons, await oldOnNoLot(db, files.pieces))
+    : [];
   const farTiles = FAR_ZOOMS.flatMap((z) =>
     farTilesFromPieces(farRows, z, drawnLots).map((tile) => add(tile, farRows))
   );

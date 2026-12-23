@@ -18,6 +18,7 @@ import {
 import { groundFloorTriangles, prismsSolid, type GridBox } from '../../src/lib/solids/piece';
 import { BBOX, FIXTURE_PROFILE } from '../config';
 import { openDuck, runSqlFile, type Duck } from '../lib/duck';
+import { which } from '../lib/exec';
 import { readLock, writeLock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { solidsFilesOf } from '../lib/solids/artifact';
@@ -28,7 +29,12 @@ import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
 import { withoutTriangle } from './solid-meshes';
 import { checkV43 } from '../steps/check';
-import { noLotPolygons, parcelIdsAtZoom, parcelIdsByTile } from '../steps/tiles';
+import {
+  noLotPolygons,
+  parcelIdsAtZoom,
+  parcelIdsByTile,
+  writeBuildingsTiles
+} from '../steps/tiles';
 import { tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { weldPiece } from '../lib/mesh-weld';
 import {
@@ -1190,6 +1196,9 @@ async function miniWithFarBoxes(): Promise<Duck> {
   return db;
 }
 
+const hasTippecanoe = !!(await which('tippecanoe'));
+if (!hasTippecanoe) console.warn('[tools] tippecanoe not found: skipping the towers’ old boxes');
+
 describe('writeMeshTiles on the mini with towers', () => {
   let dir: string;
   let db: Duck;
@@ -1197,7 +1206,10 @@ describe('writeMeshTiles on the mini with towers', () => {
    * The mini's artifact with two towers: b06 on lot 3512006 beside besri, its part on no lot
    * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it.
    */
-  async function writeWith(change: { buildings?: string; pieces?: string } = {}) {
+  async function writeWith(
+    change: { buildings?: string; pieces?: string } = {},
+    outDir: string = dir
+  ) {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
     const files = {
@@ -1224,7 +1236,7 @@ describe('writeMeshTiles on the mini with towers', () => {
               ${change.buildings ?? 'triangles'} AS triangles)
             FROM read_parquet('${mini.buildings}'))
       TO '${files.buildings}' (FORMAT parquet)`);
-    return writeMeshTiles({ db, files, outDir: dir, profile: FIXTURE_PROFILE, fixture: true });
+    return writeMeshTiles({ db, files, outDir, profile: FIXTURE_PROFILE, fixture: true });
   }
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-towers-'));
@@ -1236,9 +1248,70 @@ describe('writeMeshTiles on the mini with towers', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  describe.skipIf(!hasTippecanoe)('with the buildings tiles made for them [tools]', () => {
+    /** The z12 and z13, then the z14 and z15 features `writeBuildingsTiles` gives tippecanoe. */
+    async function exportOf(name: string, solidPieces?: string) {
+      const out = join(dir, name);
+      await writeBuildingsTiles(db, out, out, { split: true, solidPieces });
+      const lines = (file: string) => readFileSync(join(out, file), 'utf8').trimEnd().split('\n');
+      return { out, low: lines('buildings.geojsonseq'), high: lines('boxes.geojsonseq') };
+    }
+    const onNoLot = (lines: string[]) =>
+      lines
+        .map((l) => (JSON.parse(l) as { properties: Record<string, unknown> }).properties)
+        .filter((p) => p.parcelId === undefined)
+        .map((p) => p.heightM);
+
+    it('leaves a tower’s part on no lot out of z12 and z13 and keeps every other shape', async () => {
+      await writeWith();
+      const today = await exportOf('today');
+      const made = await exportOf('made', join(dir, 'pieces.parquet'));
+      // b06 is 9 m and partly on no lot; bpier, 6 m, is a pier with no lot and no tower
+      expect(onNoLot(today.low)).toEqual([9, 6]);
+      expect(onNoLot(made.low)).toEqual([6]);
+      const isB06 = (l: string) => onNoLot([l])[0] === 9;
+      expect(made.low).toEqual(today.low.filter((l) => !isB06(l)));
+      expect(made.high).toEqual(today.high);
+
+      const { counts, warnings } = await writeWith({}, made.out);
+      expect(warnings).toEqual([]);
+      expect(counts['mesh_tiles.far.no_lot_kept']).toBe(0);
+      expect(checkV43(counts, false)).toMatchObject({ id: 'V43', ok: true });
+      for (const z of [12, 13])
+        expect(
+          (await noLotPolygons(join(made.out, 'buildings.pmtiles'), z, BBOX)).map((p) => p.heightM)
+        ).toEqual([6]);
+      // the same archive with the part kept is still a failure
+      const kept = await writeWith({}, today.out);
+      expect(kept.counts['mesh_tiles.far.no_lot_kept']).toBe(2);
+      expect(checkV43(kept.counts, false).ok).toBe(false);
+    });
+
+    it('leaves out a replaced building’s too, and nothing where no tower is drawn', async () => {
+      const files = { replaced: join(dir, 'replaced.parquet'), none: join(dir, 'none.parquet') };
+      for (const [name, bid] of [
+        ['replaced', 'bpier'],
+        ['none', '']
+      ] as const)
+        await db.run(`
+          COPY (SELECT bid, 'prisms' AS method, bid = '${bid}' AS replaced
+                FROM (SELECT DISTINCT bid FROM low_export))
+          TO '${files[name]}' (FORMAT parquet)`);
+      const today = await exportOf('today');
+      expect(onNoLot((await exportOf('replaced', files.replaced)).low)).toEqual([9]);
+      const none = await exportOf('none', files.none);
+      expect({ low: none.low, high: none.high }).toEqual({ low: today.low, high: today.high });
+      expect(
+        readFileSync(join(none.out, 'buildings.pmtiles')).equals(
+          readFileSync(join(today.out, 'buildings.pmtiles'))
+        )
+      ).toBe(true);
+    });
+  });
+
   it('writes them near and far with nothing for V43 to fault', async () => {
     const { counts, warnings } = await writeWith();
-    // b06 is partly on no lot, and the mini's buildings tiles are few enough to keep that part
+    // b06 is partly on no lot, and these buildings tiles, made without its shape, keep that part
     const kept = 'mesh_tiles.far.no_lot_kept';
     expect(warnings).toEqual(
       ['13/1310/3166', '12/655/1583'].map(

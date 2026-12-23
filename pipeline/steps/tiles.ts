@@ -70,13 +70,28 @@ const MAX_TILE_BYTES = 400_000;
 export const SPLIT_MAX_TILE_BYTES = 1_000_000;
 
 /**
+ * The SQL condition for a `low_export` row that is part, on no lot, of a building the solids
+ * artifact draws from its shape file or of one such a building replaces, from the artifact's
+ * pieces.parquet. A reader draws the tower at z12 and z13 and leaves its lots' old boxes out by
+ * parcel id, which this part has not: `writeBuildingsTiles` leaves these rows out, and
+ * mesh-tiles.ts looks for them in the archive.
+ */
+export function isTowerOnNoLot(solidPieces: string): string {
+  const file = `'${solidPieces.replaceAll("'", "''")}'`;
+  return `(parcel_id IS NULL AND bid IN (
+    SELECT bid FROM read_parquet(${file}) WHERE method = 'modelled' OR replaced))`;
+}
+
+/**
  * Write buildings.geojsonseq (workDir) and tile it to outDir/buildings.pmtiles, one `buildings`
  * layer at z12–15.
  * - Without `split` (no building-boxes artifact): buildings_export only, exactly as before the
  *   boxes work (same input bytes and tippecanoe arguments).
  * - With `split`: two tippecanoe runs joined by tile-join. buildings.geojsonseq holds
  *   low_export at z12–13 (a parts building as its render boxes, every other building as
- *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties),
+ *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties), less
+ *   the towers' parts on no lot when `solidPieces`, the solids artifact's pieces.parquet, is
+ *   given (`isTowerOnNoLot`; the solids need the boxes, so never without `split`),
  *   tiled under MAX_TILE_BYTES as before; boxes.geojsonseq holds render_export at z14–15
  *   (`BOXES.splitZoom`), which adds `src`, `groundM` and `groundMinM` (each left out when null),
  *   tiled under `maxTileBytes` (default SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles the
@@ -86,13 +101,14 @@ export async function writeBuildingsTiles(
   db: Duck,
   outDir: string,
   workDir: string,
-  opts: { split?: boolean; maxTileBytes?: number } = {},
+  opts: { split?: boolean; maxTileBytes?: number; solidPieces?: string } = {},
   deps: { run: typeof run } = { run }
 ): Promise<{ dropsAtSplit: number }> {
   const split = opts.split ?? false;
+  const kept = opts.solidPieces ? `WHERE NOT ${isTowerOnNoLot(opts.solidPieces)}` : '';
   const rows = await db.all<ExportRow>(
     split
-      ? 'SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM low_export ORDER BY parcel_id NULLS LAST, bid, k'
+      ? `SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM low_export ${kept} ORDER BY parcel_id NULLS LAST, bid, k`
       : 'SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM buildings_export ORDER BY parcel_id NULLS LAST, bid'
   );
   const lines = rows.map((r) => {
