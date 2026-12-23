@@ -1,0 +1,106 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "da4de8dc-0c0d-4fa8-a026-10c2877bcf9c",
+  "lots": ["0227030","0227045","0227048"],
+  "name": {"text":"555 Montgomery Street","source":"https://www.openstreetmap.org/way/260924224"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm",
+    "https://commons.wikimedia.org/wiki/File:Commercial_Street_SF.jpg by Peter G. Werner, CC BY 4.0 (the open ground floors and the flush windows)"
+  ],
+  "guesses": [
+    {
+      "what": "the top of the openings in the ground floors",
+      "value": "10 m",
+      "why": "the points show it only at the two ends of the south side; the photo shows the openings run to about that height along the whole side"
+    },
+    {
+      "what": "how far the glass of the ground floors stands back",
+      "value": "0.55 m",
+      "why": "points show it on the east side, in one bay of the south and as ledges on the north: at 2.4 m in the two east bays and the middle bay, at 7.5 m in the two west bays and over the arch; the other bays of the south are drawn alike, and the photo hides the depth"
+    },
+    {
+      "what": "the north side below 7.5 m in the two west bays",
+      "value": "a flush wall with no opening",
+      "why": "the points show only the ledge at 7.5 m and none on a sill at 2.4 m; doors or other openings under the ledge would not show"
+    },
+    {
+      "what": "the arch in the middle bay of the north side",
+      "value": "an opening with a curved head, flush wall from it to the ledge at 7.5 m",
+      "why": "points follow the curve from 6.1 to 7 m and the ledge above it, but none lie on the wall between them"
+    },
+    {
+      "what": "the piers of the south side west of 13 m",
+      "value": "the north side's spacing",
+      "why": "the museum and trees in front hide them from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52099.425,28931.122],"angle":9.1},
+  "pastFootprintM": 2.1,
+  "shape": {
+    "solids": [
+      {"name":"ground floors, set back glass","box":[-18.45,-15.879999999999999,0,20.779999999999998,15.25,10]},
+      {"name":"plinth","levels":[{"z":0,"rect":[-18.45,-16.43,21.33,15.8]},{"z":2.4}]},
+      {"name":"east pier 1","box":[19.83,-16.43,0,21.33,-14.9,10]},
+      {"name":"east pier 2","box":[19.83,-9,0,21.33,-7.1,10]},
+      {"name":"east pier 3","box":[19.83,-1.35,0,21.33,0.5,10]},
+      {"name":"east pier 4","box":[19.83,6.35,0,21.33,8.2,10]},
+      {"name":"east pier 5","box":[19.83,14,0,21.33,15.8,10]},
+      {"name":"south pier 1","box":[-18.45,-16.43,0,-17,-14.93,10]},
+      {"name":"north pier 1","box":[-18.45,14.3,0,-17,15.8,10]},
+      {"name":"south pier 2","box":[-11.15,-16.43,0,-9.25,-14.93,10]},
+      {"name":"north pier 2","box":[-11.15,14.3,0,-9.25,15.8,10]},
+      {"name":"south pier 3","box":[-3.45,-16.43,0,-1.55,-14.93,10]},
+      {"name":"north pier 3","box":[-3.45,14.3,0,-1.55,15.8,10]},
+      {"name":"south pier 4","box":[4.2,-16.43,0,6.1,-14.93,10]},
+      {"name":"north pier 4","box":[4.2,14.3,0,6.1,15.8,10]},
+      {"name":"south pier 5","box":[11.9,-16.43,0,13.8,-14.93,10]},
+      {"name":"north pier 5","box":[11.9,14.3,0,13.8,15.8,10]},
+      {"name":"south pier 6","box":[19.45,-16.43,0,21.33,-14.93,10]},
+      {"name":"north pier 6","box":[19.45,14.3,0,21.33,15.8,10]},
+      {"name":"north wall of the west bays","box":[-18.45,14.3,0,-1.55,15.8,7.5]},
+      {"name":"arch of the middle bay, west half","levels":[{"z":6.1,"rect":[-2,14.3,-1.55,15.8]},{"z":6.5,"rect":[-2,14.3,-0.7750000000000001,15.8]},{"z":6.83,"rect":[-2,14.3,0.125,15.8]},{"z":6.98,"rect":[-2,14.3,0.9249999999999999,15.8]}]},
+      {"name":"arch of the middle bay, east half","levels":[{"z":6.1,"rect":[4.2,14.3,4.65,15.8]},{"z":6.5,"rect":[3.425,14.3,4.65,15.8]},{"z":6.83,"rect":[2.525,14.3,4.65,15.8]},{"z":6.98,"rect":[1.725,14.3,4.65,15.8]}]},
+      {"name":"band over the arch","box":[-2,14.3,6.98,4.65,15.8,7.5]},
+      {"name":"tower","box":[-18.45,-16.43,10,21.33,15.8,76.41]},
+      {"name":"step 1","box":[-18.45,-12.25,76.41,21.33,11.6,81.11]},
+      {"name":"step 2","levels":[{"z":81.11,"rect":[-18.45,-8.44,21.33,7.8],"holes":[[[-15.45,-4.2],[-15.45,3.45],[-10.2,3.45],[-10.2,-4.2]],[[13.2,-4.25],[13.2,3.45],[18.15,3.45],[18.15,-4.25]],[[-6.8,-1.45],[-6.8,-0.25],[-3.3,-0.25],[-3.3,-1.45]],[[2.35,-1.45],[2.35,-0.25],[5.2,-0.25],[5.2,-1.45]]]},{"z":85.82}]},
+      {"name":"parapet 1","levels":[{"z":76.41,"rect":[-18.45,-16.43,21.33,15.8],"holes":[[[-17.95,-15.83],[-17.95,15.200000000000001],[20.83,15.200000000000001],[20.83,-15.83]]]},{"z":77.51}]},
+      {"name":"parapet 2","levels":[{"z":81.11,"rect":[-18.45,-12.25,21.33,11.6],"holes":[[[-17.95,-11.65],[-17.95,11],[20.83,11],[20.83,-11.65]]]},{"z":82.19}]},
+      {"name":"parapet 3","levels":[{"z":85.82,"rect":[-18.45,-8.44,21.33,7.8],"holes":[[[-17.95,-7.84],[-17.95,7.2],[20.83,7.2],[20.83,-7.84]]]},{"z":86.88}]},
+      {"name":"curb 1","levels":[{"z":85.82,"rect":[-15.75,-4.5,-9.899999999999999,3.75],"holes":[[[-15.45,-4.2],[-15.45,3.45],[-10.2,3.45],[-10.2,-4.2]]]},{"z":86.8}]},
+      {"name":"curb 2","levels":[{"z":85.82,"rect":[12.899999999999999,-4.55,18.45,3.75],"holes":[[[13.2,-4.25],[13.2,3.45],[18.15,3.45],[18.15,-4.25]]]},{"z":86.8}]},
+      {"name":"curb 3","levels":[{"z":85.82,"rect":[-7.1,-1.75,-3,0.04999999999999999],"holes":[[[-6.8,-1.45],[-6.8,-0.25],[-3.3,-0.25],[-3.3,-1.45]]]},{"z":86.8}]},
+      {"name":"curb 4","levels":[{"z":85.82,"rect":[2.0500000000000003,-1.75,5.5,0.04999999999999999],"holes":[[[2.35,-1.45],[2.35,-0.25],[5.2,-0.25],[5.2,-1.45]]]},{"z":86.8}]},
+      {"name":"cooling unit 1","box":[-15.05,0.1,81.11,-11.3,2.65,85.05]},
+      {"name":"cooling unit 2","box":[-15.05,-3.35,81.11,-11.3,-0.85,85.05]},
+      {"name":"wall in the east well","box":[13.2,0.7,81.11,18.15,1.05,85.45]},
+      {"name":"sloping floor of the small well","levels":[{"z":81.11,"rect":[-6.8,-1.45,-3.3,-0.25]},{"z":82.9},{"z":85.5,"outline":[[-3.4,-1.45],[-3.3,-1.45],[-3.3,-0.25],[-3.4,-0.25]]}]},
+      {"name":"west wing, south","box":[-20.75,-20.7,0,-17.25,-8.45,7.3]},
+      {"name":"west wing, middle","box":[-20.75,-8.45,0,-18.45,7.95,10.25]},
+      {"name":"west wing, north","box":[-20.75,7.95,0,-18.45,15.4,7.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "95cc2bd0aff3815ab919b0397746e5de5bc1c0767112d7d1ba05e6dc35c7d5c0",
+      "today": "096cc495b9e14d9cf243c8cf90d483034e0a31afe9c10d55dc77a0ba2105f148",
+      "points": "e05395e324d349dd269de30d844fe4c62dc24f89d0ec274d7c9ffecd367a480c"
+    },
+    "points": 240459,
+    "today": {
+      "wallM": 1.558,
+      "roofM": 3.249,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.216,
+      "triangles": 634
+    },
+    "pastFootprintM": 2.1,
+    "pastSupportM": 0.116,
+    "pastSilentShare": 0
+  }
+}

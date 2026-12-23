@@ -86,7 +86,6 @@
   import { useSystemTheme } from './system-theme.svelte';
   import { cellAt, chunkStatusCollection, resolveExistingHit, tooltipPosition } from './pick';
   import { MESH_LAYER_ID, MeshLotsLayer } from './mesh/layer';
-  import { placeLandmarks } from './landmarks';
   import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
   import {
     CARS_LAYER,
@@ -949,7 +948,6 @@
     l.mesh = mesh;
     if (pendingSlotProjects) runtime.simBuildings.setSlotProjects(pendingSlotProjects);
     map.addLayer(mesh, CHUNK_LAYERS[0]);
-    placeLandmarks(runtime.control);
   }
 
   /**

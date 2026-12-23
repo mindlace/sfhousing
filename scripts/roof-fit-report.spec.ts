@@ -131,14 +131,15 @@ describe('trees as cause with one group measured', () => {
 });
 
 describe('pieces', () => {
-  it('counts the fitted pieces against stage 1 and the fit fallbacks by reason', async () => {
+  it('counts the fitted pieces against stage 1 and the fit fallbacks, none of a replaced building', async () => {
     const pieces = join(dir, 'pieces.parquet');
     const db = await openDuck();
     try {
       await db.run(`CREATE TABLE p (method VARCHAR, fit_fallback VARCHAR, triangles INTEGER,
-        stage1_triangles INTEGER)`);
-      await db.run(`INSERT INTO p VALUES ('fitted', NULL, 40, 120), ('fitted', 'cut', 90, 90),
-        ('prisms', NULL, 30, 30)`);
+        stage1_triangles INTEGER, replaced BOOLEAN)`);
+      await db.run(`INSERT INTO p VALUES ('fitted', NULL, 40, 120, false),
+        ('fitted', 'cut', 90, 90, false), ('prisms', NULL, 30, 30, false),
+        ('fitted', NULL, 0, 60, true), ('fitted', 'open', 0, 70, true)`);
       await db.run(`COPY p TO '${pieces}' (FORMAT parquet)`);
     } finally {
       db.close();
@@ -149,7 +150,7 @@ describe('pieces', () => {
       fittedTriangles: 40,
       stage1TrianglesOfFitted: 120,
       cityTriangles: 160,
-      cityStage1Triangles: 240
+      cityStage1Triangles: 370
     });
     expect(report.pieces?.fitFallbackByReason).toMatchObject({ cut: 1, open: 0 });
     expect(formatRoofFitReport(report)).toContain(

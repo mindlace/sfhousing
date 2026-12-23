@@ -21,6 +21,7 @@ import { solidsReusing } from './steps/solids-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
 import { roofsFixtureCommand } from './steps/roofs';
+import { towersCommand } from './steps/towers';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -143,7 +144,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   solids: {
-    help: 'mesh every building on each lot from the locked building boxes, or from its accepted roof fit where the lock has building-roof-fits, and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
+    help: 'mesh every building on each lot from the locked building boxes, from its accepted roof fit where the lock has building-roof-fits, or from its hand-made shape (pipeline/towers, whose scores must be in date), and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const lock = str(args.flags.lock);
@@ -216,6 +217,20 @@ const steps: Record<string, { help: string; run: Step }> = {
         force: args.flags.force === true
       });
     }
+  },
+  towers: {
+    help: 'model a tower by hand from the LiDAR (needs uv): list (alone: the towers still to model [--json]), new, profile, walls, photo, check, score (--all, --stale, --dry-run: write the scores of every file, of the changed ones, or none), look, each with a lot or a building id [--work <dir>: where its files and pictures go, default pipeline/.cache/towers/<building id>]; see pipeline/towers/README.md',
+    // its own options, some with several values: parseArgs keeps one a flag
+    run: async () =>
+      towersCommand({
+        args: process.argv.slice(3),
+        workDir: join(ROOT, 'pipeline/.cache/towers'),
+        lockPath: LOCK,
+        rawDir: raw(),
+        byName: false,
+        repoRoot: ROOT,
+        eptDir: sharedCache().ept
+      })
   },
   refiles: {
     help: "print the re-file candidates with no current review, from the build report of this tree's dataset version; changes nothing",

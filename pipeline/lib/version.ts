@@ -98,7 +98,8 @@ export const BOXES_CODE_PATHS = [
 
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
- * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the thresholds, the load
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
+ * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the thresholds, the load
  * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76), the z15 grid and the ring
  * area the builders import (`src/lib/generator/poly.ts` and its constants). version.test walks the
  * builders' imports so a module outside `pipeline/` they run cannot be left out.
@@ -106,6 +107,8 @@ export const BOXES_CODE_PATHS = [
 export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
   'pipeline/lib/solids',
+  'pipeline/lib/towers',
+  'pipeline/towers',
   'pipeline/solids-config.ts',
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
@@ -171,8 +174,9 @@ export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/uv.lock'
 ];
 
+/** Reads only: `git status` else takes the index's lock to refresh it, and a commit then fails. */
 async function git(root: string, args: string[]): Promise<string> {
-  const r = await run('git', args, { cwd: root, input: '' });
+  const r = await run('git', ['--no-optional-locks', ...args], { cwd: root, input: '' });
   if (r.code !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
   return r.stdout;
 }
@@ -249,11 +253,11 @@ export async function boxesCodeHash(repoRoot: string): Promise<string> {
 }
 
 /**
- * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS,
- * uncommitted changes included. Recorded in the building-solids artifact.
+ * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS less the
+ * towers' README, uncommitted changes included. Recorded in the building-solids artifact.
  */
 export async function solidsCodeHash(repoRoot: string): Promise<string> {
-  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
+  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, ['pipeline/towers/README.md']));
 }
 
 /**

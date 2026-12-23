@@ -72,6 +72,19 @@ describe('MeshLotsLayer.pick', () => {
     expect(hit?.kind === 'lot' && hit.heightM).toBeGreaterThan(50);
   });
 
+  it.each([13.5, 14.5, 16, 17])('picks a tower at zoom %d', async (zoom) => {
+    const at = offset(50, 0, AT);
+    const m = await mount({
+      camera: { ...TOP, zoom },
+      layerOptions: {
+        meshArchiveUrl: 'mesh',
+        createWorker: coreWorker([{ key: 'tower', ring: square(50, 0, 40, AT), tower: true }])
+      }
+    });
+    expect(lotOf(m.layer!.pick(...m.screen(at), null))).toBe('tower');
+    expect(m.layer!.pick(...m.screen(AT), null)).toBeNull();
+  });
+
   it('a cleared lot does not pick; nor does a hidden one', async () => {
     const m = await mount({ camera: TOP });
     m.runtime.control.sim.set(LOT, { view: 'cleared' });

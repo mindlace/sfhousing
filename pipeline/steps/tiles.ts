@@ -4,11 +4,14 @@ import { join, resolve } from 'node:path';
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
+import { GRID_EXTENT } from '../../src/lib/data/mesh-grid';
 import { BOXES } from '../boxes-config';
 import { FONT_STACKS, type BBOX } from '../config';
 import type { Duck } from '../lib/duck';
 import { run } from '../lib/exec';
 import { NodeFileSource } from '../lib/pmtiles-file';
+
+export const BUILDINGS_PMTILES = 'buildings.pmtiles';
 
 interface ExportRow {
   parcel_id: string | null;
@@ -38,7 +41,7 @@ const SPLIT_FIELDS: [string, string][] = [
   ['groundMinM', 'float']
 ];
 
-/** tippecanoe's tile-too-big reports: `tile z/x/y size is N …` or `tile z/x/y has N features, …`. */
+/** tippecanoe's tile-too-big reports: `tile z/x/y size is N …` or `… has N features, …`. */
 const TILE_REPORT = /(?:^|\s)tile (\d+)\/\d+\/\d+ (?:size is \d+|has \d+ features)/;
 
 /**
@@ -67,13 +70,28 @@ const MAX_TILE_BYTES = 400_000;
 export const SPLIT_MAX_TILE_BYTES = 1_000_000;
 
 /**
+ * The SQL condition for a `low_export` row that is part, on no lot, of a building the solids
+ * artifact draws from its shape file or of one such a building replaces, from the artifact's
+ * pieces.parquet. A reader draws the tower at z12 and z13 and leaves its lots' old boxes out by
+ * parcel id, which this part has not: `writeBuildingsTiles` leaves these rows out, and
+ * mesh-tiles.ts looks for them in the archive.
+ */
+export function isTowerOnNoLot(solidPieces: string): string {
+  const file = `'${solidPieces.replaceAll("'", "''")}'`;
+  return `(parcel_id IS NULL AND bid IN (
+    SELECT bid FROM read_parquet(${file}) WHERE method = 'modelled' OR replaced))`;
+}
+
+/**
  * Write buildings.geojsonseq (workDir) and tile it to outDir/buildings.pmtiles, one `buildings`
  * layer at z12–15.
  * - Without `split` (no building-boxes artifact): buildings_export only, exactly as before the
  *   boxes work (same input bytes and tippecanoe arguments).
  * - With `split`: two tippecanoe runs joined by tile-join. buildings.geojsonseq holds
  *   low_export at z12–13 (a parts building as its render boxes, every other building as
- *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties),
+ *   buildings_export; tippecanoe minzoom/maxzoom per feature, today's four properties), less
+ *   the towers' parts on no lot when `solidPieces`, the solids artifact's pieces.parquet, is
+ *   given (`isTowerOnNoLot`; the solids need the boxes, so never without `split`),
  *   tiled under MAX_TILE_BYTES as before; boxes.geojsonseq holds render_export at z14–15
  *   (`BOXES.splitZoom`), which adds `src`, `groundM` and `groundMinM` (each left out when null),
  *   tiled under `maxTileBytes` (default SPLIT_MAX_TILE_BYTES). Returns how many z14+ tiles the
@@ -83,13 +101,14 @@ export async function writeBuildingsTiles(
   db: Duck,
   outDir: string,
   workDir: string,
-  opts: { split?: boolean; maxTileBytes?: number } = {},
+  opts: { split?: boolean; maxTileBytes?: number; solidPieces?: string } = {},
   deps: { run: typeof run } = { run }
 ): Promise<{ dropsAtSplit: number }> {
   const split = opts.split ?? false;
+  const kept = opts.solidPieces ? `WHERE NOT ${isTowerOnNoLot(opts.solidPieces)}` : '';
   const rows = await db.all<ExportRow>(
     split
-      ? 'SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM low_export ORDER BY parcel_id NULLS LAST, bid, k'
+      ? `SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM low_export ${kept} ORDER BY parcel_id NULLS LAST, bid, k`
       : 'SELECT parcel_id, height_m, base_m, hs, geojson4326 FROM buildings_export ORDER BY parcel_id NULLS LAST, bid'
   );
   const lines = rows.map((r) => {
@@ -240,7 +259,7 @@ function tileBytes(file: string, z: number, x: number, y: number): Promise<numbe
   });
 }
 
-/** Σ stored (gzip) tile bytes at z12 over the tiles covering bbox (spec §4.9 V11). Absent tiles count 0. */
+/** Σ stored (gzip) bytes of the z12 tiles covering bbox (spec §4.9 V11). Absent tiles count 0. */
 export async function z12TileBytes(pmtilesFile: string, bbox: typeof BBOX): Promise<number> {
   const z = 12;
   const n = 2 ** z;
@@ -257,15 +276,8 @@ export async function z12TileBytes(pmtilesFile: string, bbox: typeof BBOX): Prom
   return total;
 }
 
-/**
- * Distinct parcelId values in the decoded `buildings` features of every z tile over bbox (absent
- * tiles add none): how many parcels the zoom still draws.
- */
-export async function parcelIdsAtZoom(
-  pmtilesFile: string,
-  z: number,
-  bbox: typeof BBOX
-): Promise<number> {
+/** The decoded `buildings` layer of each z tile over bbox that has one, by `z/x/y`. */
+async function* buildingsLayers(pmtilesFile: string, z: number, bbox: typeof BBOX) {
   const n = 2 ** z;
   const tx = (lng: number) => Math.floor(((lng + 180) / 360) * n);
   const ty = (lat: number) => {
@@ -273,17 +285,79 @@ export async function parcelIdsAtZoom(
     return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
   };
   const archive = new PMTiles(new NodeFileSource(pmtilesFile));
-  const ids = new Set<string>();
   for (let x = tx(bbox.w); x <= tx(bbox.e); x++) {
     for (let y = ty(bbox.n); y <= ty(bbox.s); y++) {
       const t = await archive.getZxy(z, x, y);
-      if (!t) continue;
-      const layer = new VectorTile(new Pbf(new Uint8Array(t.data))).layers.buildings;
-      for (let i = 0; i < (layer?.length ?? 0); i++) {
-        const id = layer.feature(i).properties.parcelId;
-        if (id !== undefined && id !== null) ids.add(String(id));
-      }
+      const layer = t && new VectorTile(new Pbf(new Uint8Array(t.data))).layers.buildings;
+      if (layer) yield { address: `${z}/${x}/${y}`, x, y, layer };
     }
   }
-  return ids.size;
+}
+
+const hasParcel = (id: unknown): boolean => id !== undefined && id !== null;
+
+/**
+ * The parcelId values of the decoded `buildings` features of each z tile over bbox, by `z/x/y`: a
+ * tile's own and those whose polygons reach over its edge. A tile with none is not listed.
+ */
+export async function parcelIdsByTile(
+  pmtilesFile: string,
+  z: number,
+  bbox: typeof BBOX
+): Promise<Map<string, Set<string>>> {
+  const tiles = new Map<string, Set<string>>();
+  for await (const { address, layer } of buildingsLayers(pmtilesFile, z, bbox)) {
+    const ids = new Set<string>();
+    for (let i = 0; i < layer.length; i++) {
+      const id = layer.feature(i).properties.parcelId;
+      if (hasParcel(id)) ids.add(String(id));
+    }
+    if (ids.size) tiles.set(address, ids);
+  }
+  return tiles;
+}
+
+/** A polygon of the buildings tiles that has no parcel id. */
+export interface NoLotPolygon {
+  /** Its tile, `z/x/y`. */
+  address: string;
+  heightM: number;
+  baseM: number;
+  /** In z15 grid steps. */
+  rings: [number, number][][];
+}
+
+/** The polygons on no lot in the z tiles over bbox, each tile's own copy where one is in two. */
+export async function noLotPolygons(
+  pmtilesFile: string,
+  z: number,
+  bbox: typeof BBOX
+): Promise<NoLotPolygon[]> {
+  const polygons: NoLotPolygon[] = [];
+  const across = 2 ** (15 - z) * GRID_EXTENT;
+  for await (const { address, x, y, layer } of buildingsLayers(pmtilesFile, z, bbox)) {
+    const steps = across / layer.extent;
+    for (let i = 0; i < layer.length; i++) {
+      const feature = layer.feature(i);
+      const { parcelId, heightM, baseM } = feature.properties;
+      if (hasParcel(parcelId)) continue;
+      const rings = feature
+        .loadGeometry()
+        .map((ring) =>
+          ring.map((p): [number, number] => [x * across + p.x * steps, y * across + p.y * steps])
+        );
+      polygons.push({ address, heightM: Number(heightM), baseM: Number(baseM), rings });
+    }
+  }
+  return polygons;
+}
+
+/** Distinct parcelId values over every z tile of bbox: how many parcels the zoom still draws. */
+export async function parcelIdsAtZoom(
+  pmtilesFile: string,
+  z: number,
+  bbox: typeof BBOX
+): Promise<number> {
+  const tiles = await parcelIdsByTile(pmtilesFile, z, bbox);
+  return new Set([...tiles.values()].flatMap((ids) => [...ids])).size;
 }

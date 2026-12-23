@@ -24,6 +24,7 @@ import { ringArea, ringOps, type Ring, type RingOps } from '../../../src/lib/sol
 import { GRID_UNITS, MeshWeldError } from '../../../src/lib/solids/union-mesh';
 import { SOLIDS } from '../../solids-config.js';
 import type { RoofFitReason } from '../roofs/fit-solid';
+import type { ModelFallback } from '../towers/pieces';
 import type { Cutter, FrontsUnion } from './cut';
 import { localFit, snapFit, type FitRow, type LocalFit } from './fitted';
 import { distanceToEdges, insideLot } from './lot';
@@ -66,8 +67,11 @@ export type PieceFallback = (typeof PIECE_FALLBACKS)[number];
 export const FIT_PIECE_FALLBACKS = ['open', 'coverage', 'outside', 'triangles', 'cut'] as const;
 export type FitPieceFallback = (typeof FIT_PIECE_FALLBACKS)[number];
 
-/** How a piece's mesh was made: from its boxes (`prisms`, `parts`) or from its roof fit. */
-export type PieceMethod = 'prisms' | 'parts' | 'fitted';
+/**
+ * How a piece's mesh was made: from its boxes (`prisms`, `parts`), from its roof fit, or from its
+ * building's shape file (`modelled`, lib/towers).
+ */
+export type PieceMethod = 'prisms' | 'parts' | 'fitted' | 'modelled';
 
 export interface PieceBox {
   k: number;
@@ -102,7 +106,22 @@ export interface ArtifactPiece {
   prismTrianglesNoGround: number;
   /** Stage 1's mesh triangles, also for a piece drawn from its fit. */
   stage1Triangles: number;
+  /** A drawn model stands in for its building: the mesh is empty, and that is no fault. */
+  replaced: boolean;
+  /** What is drawn, at every zoom. */
   mesh: SolidMesh;
+}
+
+/** What became of a building's shape file. */
+export interface BuildingModel {
+  /** Why the file is not drawn; null when it is. */
+  reason: ModelFallback | null;
+  /** The furthest it passes the footprint, metres; null when it is not drawn, as `overlaps` is. */
+  pastM: number | null;
+  /** The neighbours it stands in. */
+  overlaps: { bid: string; areaM2: number }[] | null;
+  /** The whole shape on the grid, not cut by lot; null when it is not drawn. */
+  mesh: SolidMesh | null;
 }
 
 export interface ArtifactBuilding {
@@ -111,6 +130,8 @@ export interface ArtifactBuilding {
   method: PieceMethod;
   /** Why the roofs step did not accept a fit for it; null when it did or it was no candidate. */
   fitReason: RoofFitReason | null;
+  /** Null for a building with no shape file. */
+  model: Omit<BuildingModel, 'mesh'> | null;
   pieces: number;
   piecesFallback: number;
   triangles: number;
@@ -560,6 +581,7 @@ function collapsedPiece(
     prismTriangles: 0,
     prismTrianglesNoGround: 0,
     stage1Triangles: 0,
+    replaced: false,
     mesh: EMPTY_MESH()
   };
 }
@@ -588,15 +610,20 @@ export interface FitCounts {
   fitFallbacks: Record<FitPieceFallback, number>;
 }
 
-const emptyFitCounts = (): FitCounts => ({
-  fittedPieces: 0,
-  fittedBuildings: 0,
-  fitFellBack: 0,
-  fitFallbacks: Object.fromEntries(FIT_PIECE_FALLBACKS.map((r) => [r, 0])) as Record<
-    FitPieceFallback,
-    number
-  >
-});
+/** The counts of the pieces as they are drawn: a replaced one is drawn from no fit. */
+export function fitCounts(pieces: readonly ArtifactPiece[]): FitCounts {
+  const fitted = pieces.filter((p) => p.method === 'fitted' && !p.replaced);
+  const buildings = [...groupBy(fitted, (p) => p.bid).values()];
+  const drawnFromFit = buildings.filter((own) => own.some((p) => p.fitFallback === null)).length;
+  return {
+    fittedPieces: fitted.filter((p) => p.fitFallback === null).length,
+    fittedBuildings: drawnFromFit,
+    fitFellBack: buildings.length - drawnFromFit,
+    fitFallbacks: Object.fromEntries(
+      FIT_PIECE_FALLBACKS.map((r) => [r, fitted.filter((p) => p.fitFallback === r).length])
+    ) as Record<FitPieceFallback, number>
+  };
+}
 
 /** The rung of the coverage ladder a piece kept its mesh at. */
 export type Rung = 'full' | 'one' | 'none';
@@ -814,7 +841,6 @@ export function assemblePiecesCounting(
   counts: FitCounts;
 } {
   const parts = partsBuildings(rows);
-  const counts = emptyFitCounts();
   const groups = groupBy(rows, (r) => JSON.stringify([r.bid, r.parcelId]));
   const piecesOfBid = new Map<string, number>();
   for (const [first] of groups.values())
@@ -893,11 +919,9 @@ export function assemblePiecesCounting(
       if (fitMesh) fitFallback = pieceCheck(fitMesh, grid, lot) as FitPieceFallback | null;
       // closed but turned inside out (or flat) by the snap: no solid to draw
       if (fitMesh && !fitFallback && signedVolume6(fitMesh) <= 0) fitFallback = 'cut';
-      if (fitFallback) counts.fitFallbacks[fitFallback]++;
-      else if (fitMesh) {
+      if (fitMesh && !fitFallback) {
         mesh = fitMesh;
         fallback = null;
-        counts.fittedPieces++;
       }
     }
     const method: PieceMethod = fitted ? 'fitted' : parts.has(first.bid) ? 'parts' : 'prisms';
@@ -931,15 +955,9 @@ export function assemblePiecesCounting(
       prismTriangles: solidTriangles(prisms),
       prismTrianglesNoGround: solidTriangles(prisms) - groundFloorTriangles(prisms),
       stage1Triangles,
+      replaced: false,
       mesh
     });
-  }
-  for (const own of groupBy(
-    pieces.filter((p) => p.method === 'fitted'),
-    (p) => p.bid
-  ).values()) {
-    if (own.some((p) => p.fitFallback === null)) counts.fittedBuildings++;
-    else counts.fitFellBack++;
   }
   pieces.sort(
     (a, b) =>
@@ -960,7 +978,7 @@ export function assemblePiecesCounting(
     rungs,
     fallbackSimplified,
     holeFilled,
-    counts
+    counts: fitCounts(pieces)
   };
 }
 
@@ -978,13 +996,15 @@ export function assemblePieces(
  * One audit row a building, ordered by bid: its boxes on every lot meshed together with
  * `pieceSolid` (its prisms when the mesher throws `MeshWeldError`), and its pieces summed. A
  * building with a `fitted` piece is `fitted`, its audit mesh its snapped fit from `fits`;
- * `fitReason` is the roofs step's reason for refusing its fit, from `fitReasons`.
+ * `fitReason` is the roofs step's reason for refusing its fit, from `fitReasons`. A modelled
+ * building's audit mesh is its whole shape, from `models`; a replaced one's is empty.
  */
 export function assembleBuildings(
   rows: RenderPieceRow[],
   pieces: ArtifactPiece[],
   fits: ReadonlyMap<string, FitRow> = new Map(),
-  fitReasons: ReadonlyMap<string, RoofFitReason> = new Map()
+  fitReasons: ReadonlyMap<string, RoofFitReason> = new Map(),
+  models: ReadonlyMap<string, BuildingModel> = new Map()
 ): ArtifactBuilding[] {
   const parts = partsBuildings(rows);
   const piecesOf = groupBy(pieces, (p) => p.bid);
@@ -994,8 +1014,12 @@ export function assembleBuildings(
     const own = piecesOf.get(bid) ?? [];
     const fit = fits.get(bid);
     const fitted = fit !== undefined && own.some((p) => p.method === 'fitted');
+    const model = models.get(bid) ?? null;
+    const modelMesh = model?.mesh ?? null;
     let mesh: SolidMesh;
-    if (fitted) mesh = snapFit(localFit(fit));
+    if (own.some((p) => p.replaced)) mesh = own[0].mesh;
+    else if (modelMesh) mesh = modelMesh;
+    else if (fitted) mesh = snapFit(localFit(fit));
     else {
       const ordered = [...group].sort((a, b) => a.k - b.k || compareParcel(a.parcelId, b.parcelId));
       const grid = ordered.flatMap((r) => snapRow(r).grid);
@@ -1008,8 +1032,9 @@ export function assembleBuildings(
     }
     out.push({
       bid,
-      method: fitted ? 'fitted' : parts.has(bid) ? 'parts' : 'prisms',
+      method: modelMesh ? 'modelled' : fitted ? 'fitted' : parts.has(bid) ? 'parts' : 'prisms',
       fitReason: fitReasons.get(bid) ?? null,
+      model,
       pieces: own.length,
       piecesFallback: own.filter((p) => p.fallback !== null).length,
       triangles: solidTriangles(mesh),

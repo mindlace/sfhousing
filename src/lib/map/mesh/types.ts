@@ -32,7 +32,7 @@ export interface TileLot {
   /** parcelId, or `~${z}/${x}/${y}/${featureIndex}` for a feature with none. */
   key: string;
   parcelId: ParcelId | null;
-  /** Mean of the lot's feature bbox centres, tile extent units. */
+  /** Mean of the lot's feature bbox centres, in the units of its part. */
   cx: number;
   cy: number;
   /** Tallest box. */
@@ -47,8 +47,15 @@ export interface MeshPart {
   vertices: ArrayBuffer;
   /** Uint16Array iff vertex count < 65,536. */
   indices: Uint16Array | Uint32Array;
-  /** Part-local lot index = position. */
+  /** Part-local lot index = position. A lot may have no vertex in the part. */
   lots: TileLot[];
+  /** The units across the tile that this part's coordinates count in. Absent: the tile's. */
+  extent?: number;
+  /**
+   * Of a part of hand-made towers, which is lit by them: x east, y south, z up and a 0, signed
+   * bytes, 127 to the unit, a vertex.
+   */
+  normals?: ArrayBuffer;
 }
 
 export interface TileMeshData extends TileRef {
@@ -81,7 +88,10 @@ export type ToWorker =
   | { type: 'looks'; looks: LooksInput };
 
 export type FromWorker =
-  /** `source`: the archive the tile came from ('mvt' at a mesh zoom is a fallback). */
+  /**
+   * `source`: the archive the tile came from. 'mvt' at z14 and z15 is a fallback; at z12 and z13 it
+   * is every tile, those with towers of the mesh archive in them too.
+   */
   | ({
       type: 'tile';
       mesh: TileMeshData | null;

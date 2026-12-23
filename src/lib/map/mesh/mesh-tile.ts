@@ -12,10 +12,10 @@ import { buildingGround, standVertices, type TileGround } from './ground-bits';
 import type { MeshPart, TileMeshData, TileRef } from './types';
 
 /**
- * One prebuilt mesh tile as the layer's tile data: each part's vertices and indices in buffers
- * of their own (the transfer list's), each lot without its pieces (the page reads none), and the
- * triangles of every part. With `grid`, each piece stands on its own ground. Throws a MeshTileError
- * for a malformed tile or one that is not `ref`'s.
+ * One prebuilt mesh tile as the layer's tile data: each part's vertices, indices and, in a tower's
+ * part, normals in buffers of their own (the transfer list's), each lot without its pieces (the
+ * page reads none), and the triangles of every part. With `grid`, each piece stands on its own
+ * ground. Throws a MeshTileError for a malformed tile or one that is not `ref`'s.
  */
 export function tileMeshFromMeshTile(
   bytes: Uint8Array,
@@ -44,7 +44,8 @@ export function tileMeshFromMeshTile(
         heightM,
         hs,
         boxes
-      }))
+      })),
+      ...(p.normals && { normals: wholeBuffer(p.normals) })
     };
   });
   return { z: tile.z, x: tile.x, y: tile.y, extent: tile.extent, parts, triangles };
@@ -163,7 +164,7 @@ function footprintOf({ west, north, east, south, edges }: Outline): Point[][] {
 }
 
 /** The view's bytes as an ArrayBuffer of their own, copied only when the view is not one. */
-function wholeBuffer(view: Uint8Array): ArrayBuffer {
+function wholeBuffer(view: Uint8Array | Int8Array): ArrayBuffer {
   const { buffer, byteOffset, byteLength } = view;
   if (buffer instanceof ArrayBuffer && byteOffset === 0 && buffer.byteLength === byteLength) {
     return buffer;

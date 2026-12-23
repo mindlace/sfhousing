@@ -122,7 +122,7 @@ export async function staleWarnings(
   const lidarLock = readLidarLock(rasterLockPath);
   return [
     ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
-    ...solidsStaleWarnings(lock, await solidsCodeHash(repoRoot)),
+    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
     }),
@@ -532,9 +532,13 @@ export async function build(
     let meshTiles: MeshTilesResult = { written: false, counts: {}, warnings: [] };
     if (!opts.skipTiles) {
       // With the building-boxes artifact, z14+ carry the render boxes (docs/dev/building-boxes.md);
-      // without it the archive is today's, byte for byte, and the report gains no drop count.
+      // without it the archive is today's, byte for byte, and the report gains no drop count. The
+      // solids' towers are drawn at z12 and z13 too, so their old boxes on no lot are left out there.
       const tiles = await report.time('tiles', () =>
-        writeBuildingsTiles(db, outDir, work, { split: renderBoxes.written })
+        writeBuildingsTiles(db, outDir, work, {
+          split: renderBoxes.written,
+          solidPieces: solidsFiles?.pieces
+        })
       );
       if (renderBoxes.written) {
         counts['tiles.buildings.drops_z14plus'] = tiles.dropsAtSplit;

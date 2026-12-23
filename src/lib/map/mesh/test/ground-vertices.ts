@@ -1,6 +1,12 @@
 // Test only: a tile's vertices with their ground bits read, and a ground file's body.
 import { encodeGround, type GroundGrid } from '$lib/data/ground-codec';
-import { encodeMeshTile, meshTileExtent, type MeshTileLot } from '$lib/data/mesh-tile';
+import { tileUnitMetres } from '$lib/data/mesh-grid';
+import {
+  encodeMeshTile,
+  meshTileExtent,
+  type MeshTileLot,
+  type MeshTilePart
+} from '$lib/data/mesh-tile';
 import { meshFeatures } from '../build';
 import { readGroundBits } from '../ground-bits';
 import { STRIDE, type MeshFeature, type MeshPart, type TileRef } from '../types';
@@ -66,9 +72,78 @@ export function featureIn(
   };
 }
 
-/** The features as an encoded mesh tile, one piece a lot; a lot's ground is its first feature's. */
-export function meshTileOf(t: TileRef, features: MeshFeature[]): Uint8Array<ArrayBuffer> {
-  const parts = meshFeatures(features).map((part) => {
+/** A feature, or with `tower` a hand-made tower's, its walls round when `curved`. */
+export type TowerFeature = MeshFeature & { tower?: boolean; curved?: boolean };
+
+/**
+ * A part's stored normals: each face's own, as its winding gives it. The walls of the lots at
+ * `curved` have at each corner the mean of the two that meet there. For parts whose faces share no
+ * vertex, as `meshFeatures` makes them.
+ */
+export function storedNormals(
+  part: MeshPart,
+  unitMetres: number,
+  curved: ReadonlySet<number> = new Set()
+): Int8Array<ArrayBuffer> {
+  const vertices = groundVertices(part);
+  const facing = vertices.map(() => [0, 0, 1]);
+  const round = new Map<string, number[]>();
+  const placeOf = ({ x, y, lot }: GroundVertex) => `${lot},${x},${y}`;
+  for (let t = 0; t < part.indices.length; t += 3) {
+    const corners = [...part.indices.slice(t, t + 3)];
+    const [a, b, c] = corners.map((v) => {
+      const { x, y, z } = vertices[v];
+      return [x * unitMetres, y * unitMetres, z];
+    });
+    const [u, w] = [b, c].map((p) => p.map((v, k) => v - a[k]));
+    const cross = [0, 1, 2].map((k) => {
+      const [i, j] = [(k + 1) % 3, (k + 2) % 3];
+      return u[i] * w[j] - u[j] * w[i];
+    });
+    const n = cross.map((v) => v / Math.hypot(...cross));
+    for (const v of corners) facing[v] = n;
+  }
+  const isRound = (v: number) => curved.has(vertices[v].lot) && Math.abs(facing[v][2]) < 0.1;
+  facing.forEach((n, v) => {
+    if (!isRound(v)) return;
+    const sum = round.get(placeOf(vertices[v])) ?? [0, 0, 0];
+    round.set(
+      placeOf(vertices[v]),
+      sum.map((s, k) => s + n[k])
+    );
+  });
+  const out = new Int8Array(vertices.length * 4);
+  facing.forEach((own, v) => {
+    const n = isRound(v) ? round.get(placeOf(vertices[v]))! : own;
+    n.forEach((s, k) => (out[4 * v + k] = Math.round((s / Math.hypot(...n)) * 127)));
+  });
+  return out;
+}
+
+/**
+ * The features as an encoded mesh tile, one piece a lot; a lot's ground is its first feature's.
+ * The towers' are in parts of their own, with their normals, a lot's row the same in both, as the
+ * pipeline packs them.
+ */
+export function meshTileOf(t: TileRef, features: TowerFeature[]): Uint8Array<ArrayBuffer> {
+  const whole = meshFeatures(features);
+  const rows = new Map(whole.flatMap((part) => part.lots.map((lot) => [lot.key, lot])));
+  const unitMetres = tileUnitMetres(t.z, t.y, meshTileExtent(t.z));
+  const parts = [false, true].flatMap((ofTowers) =>
+    partsOf(
+      features.filter((f) => (f.tower ?? false) === ofTowers),
+      ofTowers,
+      unitMetres
+    ).map((part) => ({
+      ...part,
+      lots: part.lots.map((lot) => ({ ...lot, ...rows.get(lot.key) }))
+    }))
+  );
+  return encodeMeshTile({ ...t, extent: meshTileExtent(t.z), parts }).slice();
+}
+
+function partsOf(features: TowerFeature[], ofTowers: boolean, unitMetres: number): MeshTilePart[] {
+  return meshFeatures(features).map((part) => {
     const vertices = groundVertices(part);
     let firstVertex = 0;
     const lots = part.lots.map((lot, i): MeshTileLot => {
@@ -78,9 +153,15 @@ export function meshTileOf(t: TileRef, features: MeshFeature[]): Uint8Array<Arra
       firstVertex += vertexCount;
       return { ...lot, pieces: [piece] };
     });
-    return { vertices: new Uint8Array(part.vertices), indices: part.indices, lots };
+    const isCurved = (key: string) => features.some((f) => f.key === key && f.curved);
+    const curved = new Set(part.lots.flatMap(({ key }, i) => (isCurved(key) ? [i] : [])));
+    return {
+      vertices: new Uint8Array(part.vertices),
+      indices: part.indices,
+      lots,
+      ...(ofTowers && { normals: storedNormals(part, unitMetres, curved) })
+    };
   });
-  return encodeMeshTile({ ...t, extent: meshTileExtent(t.z), parts }).slice();
 }
 
 /** `ground.bin` as it is served: the codec's bytes, raw-deflated. */

@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parseManifest } from '$lib/data/manifest';
+import { WALL_LIGHT_FLOOR } from '$lib/solids/wall-light';
+import { buildStyle } from '../style';
+import { lightUniform } from './look';
 import { FILL_EXTRUSION_LIGHT_GLSL, FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 
 /**
@@ -41,6 +46,13 @@ describe('the mesh shaders', () => {
     expect(activeSource(FRAGMENT_SHADER, ['PICK'])).not.toMatch(/dFdx|fillExtrusionLit\(/);
   });
 
+  it('the smooth tile program lights by the stored normal and derives none', () => {
+    expect(activeSource(VERTEX_SHADER, ['SMOOTH'])).toMatch(/in vec3 a_normal/);
+    const fragment = activeSource(FRAGMENT_SHADER, ['SMOOTH']);
+    expect(fragment).toMatch(/vec3 n = normalize\(v_normal\);/);
+    expect(fragment).not.toMatch(/dFdx|v_tilePos/);
+  });
+
   it('derives the normal before any fragment is discarded', () => {
     const tile = activeSource(FRAGMENT_SHADER, []);
     const main = tile.slice(tile.indexOf('void main()'));
@@ -52,13 +64,31 @@ describe('the mesh shaders', () => {
     expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('abs(n.z) < 0.1');
   });
 
+  it.each(['light', 'dark'] as const)(
+    "gives a wall no less light than the towers' walls are stored with, in the %s theme",
+    (theme) => {
+      const manifest = parseManifest(
+        JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/manifest.json', 'utf8'))
+      );
+      // a style that names no light has MapLibre's own
+      expect(buildStyle(manifest, theme).light).toBeUndefined();
+      const { intensity } = lightUniform(undefined, 0);
+      expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('return clamp(gradient, darkest, 1.0);');
+      const floor = /float darkest = mix\(([\d.]+), ([\d.]+), 1\.0 - u_lightIntensity\);/;
+      const [strong, none] = floor.exec(FILL_EXTRUSION_LIGHT_GLSL)!.slice(1).map(Number);
+      expect(strong + (none - strong) * (1 - intensity)).toBeCloseTo(WALL_LIGHT_FLOOR, 12);
+    }
+  );
+
   it("reads a face's gradient only on a wall, so the packer may change a flat face's", () => {
     // the tile pass hands v_gradient to fillExtrusionLit and nowhere else
-    const tile = activeSource(FRAGMENT_SHADER, []);
-    const reads = tile.split('\n').filter((l) => /\bv_gradient\b/.test(l) && !/^\s*in /.test(l));
-    expect(reads.map((l) => l.trim())).toEqual([
-      'vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);'
-    ]);
+    for (const defines of [[], ['SMOOTH']]) {
+      const lines = activeSource(FRAGMENT_SHADER, defines).split('\n');
+      const reads = lines.filter((l) => /\bv_gradient\b/.test(l) && !/^\s*in /.test(l));
+      expect(reads.map((l) => l.trim())).toEqual([
+        'vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);'
+      ]);
+    }
     // fillExtrusionLit reads its gradient inside the wall test only
     const body = FILL_EXTRUSION_LIGHT_GLSL.slice(
       FILL_EXTRUSION_LIGHT_GLSL.indexOf('vec3 fillExtrusionLit(')

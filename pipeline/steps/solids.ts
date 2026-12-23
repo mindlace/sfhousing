@@ -13,7 +13,6 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lngLatToGrid } from '../../src/lib/data/mesh-grid';
 import { solidTriangles } from '../../src/lib/solids/piece';
 import { openDuck, type Duck } from '../lib/duck.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';
@@ -40,10 +39,10 @@ import {
   assemblePiecesCounting,
   type ArtifactBuilding,
   FIT_PIECE_FALLBACKS,
+  fitCounts,
   PIECE_FALLBACKS,
   type ArtifactPiece,
-  type HoledRepair,
-  type RenderPieceRow
+  type HoledRepair
 } from '../lib/solids/assemble.js';
 import {
   SOLIDS_FILES,
@@ -54,25 +53,26 @@ import {
   solidsInputsOf,
   solidsUpstreamVersion
 } from '../lib/solids/artifact.js';
-import { createCutter, createFrontsUnion } from '../lib/solids/cut.js';
-import { fitRowFromBlobs, type FitRow } from '../lib/solids/fitted.js';
+import { createCutter, createFrontsUnion, type Cutter } from '../lib/solids/cut.js';
+import type { FitRow } from '../lib/solids/fitted.js';
+import { fitsOf, lotsOf, renderRows } from '../lib/solids/read.js';
 import { runSql } from '../lib/sql.js';
+import { modelTowers, towerProblems, withTowers, type Towers } from '../lib/towers/draw.js';
+import { surveyLock } from '../lib/towers/site.js';
+import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos.js';
 import { loadRenderBoxes } from './render-boxes.js';
 
+/** The mini fixture's shape files. */
+const FIXTURE_TOWERS = join(import.meta.dirname, '../test/fixtures/mini/towers');
 /** The mini fixture's fixed retrieval date, as `boxes --fixture` stamps it (make-fixture.ts). */
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 /** Buildings read and meshed at a time (an engineering batch size, not a data parameter). */
 const BATCH_BUILDINGS = 2000;
 /** Repaired polygons that gained a hole named in the output, to look at on the map. */
 const HOLED_SHOWN = 20;
-/** The transform render_export uses: EPSG:7131 to lng/lat. */
-const LNG_LAT = (g: string) =>
-  `ST_AsGeoJSON(ST_Transform(${g}, 'EPSG:7131', 'EPSG:4326', always_xy := true))`;
-
-type Pt = [number, number];
 type Assemble = typeof assemblePiecesCounting;
 
 export interface SolidsCommandOpts {
@@ -90,23 +90,18 @@ export interface SolidsCommandOpts {
   err?: (line: string) => void;
   /** The piece assembly (default assemblePiecesCounting); tests swap it to fault the lot read. */
   assemble?: Assemble;
+  /** The library that cuts a building by lot (default createCutter); tests swap it to fault a cut. */
+  cutter?: Cutter;
+  /**
+   * The hand-made towers' files (default the committed ones, the mini's own with `fixture`); a
+   * folder that is not there holds none.
+   */
+  shapesDir?: string;
+  /** The lock that names the survey (default the live one; the mini's with `byName`). */
+  lidarLockPath?: string;
 }
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
-
-/**
- * GeoJSON Polygon or MultiPolygon as polygons of rings (outer, then holes). A local reader, not
- * pipeline/geom.ts: SOLIDS_CODE_PATHS records this file, not geom.ts.
- */
-function polygonsOf(geojson: string): Pt[][][] {
-  const g = JSON.parse(geojson) as { type: string; coordinates: unknown };
-  const ring = (r: number[][]): Pt[] => r.map((p): Pt => [p[0], p[1]]);
-  if (g.type === 'Polygon') return [(g.coordinates as number[][][]).map(ring)];
-  if (g.type === 'MultiPolygon')
-    return (g.coordinates as number[][][][]).map((polygon) => polygon.map(ring));
-  if (g.type === 'GeometryCollection') return [];
-  throw new Error(`${SOLIDS_ID}: unsupported geometry ${g.type}`);
-}
 
 class Ndjson {
   private fd: number;
@@ -121,96 +116,6 @@ class Ndjson {
   }
 }
 
-interface RenderRow {
-  bid: string;
-  k: number;
-  src: string;
-  parcel_id: string | null;
-  base_m: number | null;
-  height_m: number | null;
-  hs: number | null;
-  ground_m: number | null;
-  ground_min_m: number | null;
-  g: string;
-}
-
-/** The render pieces of the buildings in [first, last], as the assembly reads them. */
-export async function renderRows(db: Duck, first: string, last: string): Promise<RenderPieceRow[]> {
-  const rows = await db.all<RenderRow>(`
-    SELECT bid, k, src, parcel_id, base_m, height_m, hs, ground_m, ground_min_m,
-           ${LNG_LAT('geom')} AS g
-    FROM render_pieces WHERE bid BETWEEN ${q(first)} AND ${q(last)}
-    ORDER BY bid, k, parcel_id NULLS LAST`);
-  return rows.map((r) => ({
-    bid: r.bid,
-    k: r.k,
-    src: r.src,
-    parcelId: r.parcel_id,
-    baseM: r.base_m,
-    heightM: r.height_m,
-    hs: r.hs,
-    groundM: r.ground_m,
-    groundMinM: r.ground_min_m,
-    polygons: polygonsOf(r.g)
-  }));
-}
-
-/**
- * The lots those pieces name, by parcel id, on the grid (unrounded) as the assembly checks them.
- */
-export async function lotsOf(
-  db: Duck,
-  first: string,
-  last: string
-): Promise<Map<string, Pt[][][]>> {
-  const rows = await db.all<{ id: string; g: string }>(`
-    SELECT id, ${LNG_LAT('geom')} AS g FROM parcels
-    WHERE id IN (SELECT parcel_id FROM render_pieces WHERE bid BETWEEN ${q(first)} AND ${q(last)})
-    ORDER BY id`);
-  const toGrid = (polygons: Pt[][][]): Pt[][][] =>
-    polygons.map((polygon) =>
-      polygon.map((ring) => ring.map(([lng, lat]) => lngLatToGrid(lng, lat)))
-    );
-  return new Map(rows.map((r) => [r.id, toGrid(polygonsOf(r.g))]));
-}
-
-interface FitParquetRow {
-  bid: string;
-  status: string;
-  reason: string | null;
-  lng_lat: Uint8Array | null;
-  z_m: Uint8Array | null;
-  indices: Uint8Array | null;
-  surfaces: Uint8Array | null;
-}
-
-/**
- * The roof-fit rows of the buildings in [first, last] from fits.parquet: the accepted fits by bid
- * and the reasons the others were refused.
- */
-export async function fitsOf(
-  db: Duck,
-  fitsParquet: string,
-  first: string,
-  last: string
-): Promise<{ fits: Map<string, FitRow>; reasons: Map<string, RoofFitReason> }> {
-  const rows = await db.all<FitParquetRow>(`
-    SELECT bid, status, reason, lng_lat, z_m, indices, surfaces
-    FROM read_parquet(${q(fitsParquet)}) WHERE bid BETWEEN ${q(first)} AND ${q(last)}
-    ORDER BY bid`);
-  const fits = new Map<string, FitRow>();
-  const reasons = new Map<string, RoofFitReason>();
-  for (const r of rows) {
-    if (r.status === 'fitted') {
-      const { lng_lat: lngLat, z_m: zM, indices, surfaces } = r;
-      if (!lngLat || !zM || !indices || !surfaces)
-        throw new Error(`fits.parquet row ${r.bid} is fitted with a missing blob`);
-      fits.set(r.bid, fitRowFromBlobs(r.bid, { lngLat, zM, indices, surfaces }));
-    } else if (r.reason !== null) reasons.set(r.bid, r.reason as RoofFitReason);
-  }
-  return { fits, reasons };
-}
-
 const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER',
   method: 'VARCHAR', fallback: 'VARCHAR', fit_fallback: 'VARCHAR', hs: 'INTEGER',
   ground_m: 'DOUBLE', ground_min_m: 'DOUBLE',
@@ -218,8 +123,10 @@ const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER'
   centre_x: 'INTEGER', centre_y: 'INTEGER', tile_x: 'INTEGER', tile_y: 'INTEGER',
   open_edges: 'INTEGER', outside_vertices: 'INTEGER', triangles: 'INTEGER',
   prism_triangles: 'INTEGER', prism_triangles_no_ground: 'INTEGER',
-  stage1_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
+  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
 const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', fit_reason: 'VARCHAR',
+  model_reason: 'VARCHAR', model_past_m: 'DOUBLE',
+  model_overlaps: 'STRUCT(bid VARCHAR, area_m2 DOUBLE)[]',
   pieces: 'INTEGER', pieces_fallback: 'INTEGER', triangles: 'INTEGER', piece_triangles: 'INTEGER',
   prism_triangles: 'INTEGER', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
 
@@ -252,6 +159,7 @@ function pieceRow(p: ArtifactPiece): Record<string, unknown> {
     prism_triangles: p.prismTriangles,
     prism_triangles_no_ground: p.prismTrianglesNoGround,
     stage1_triangles: p.stage1Triangles,
+    replaced: p.replaced,
     vertices: vertices.toString('base64'),
     indices: indices.toString('base64')
   };
@@ -263,6 +171,9 @@ function buildingRow(b: ArtifactBuilding): Record<string, unknown> {
     bid: b.bid,
     method: b.method,
     fit_reason: b.fitReason,
+    model_reason: b.model?.reason ?? null,
+    model_past_m: b.model?.pastM ?? null,
+    model_overlaps: b.model?.overlaps?.map((o) => ({ bid: o.bid, area_m2: o.areaM2 })) ?? null,
     pieces: b.pieces,
     pieces_fallback: b.piecesFallback,
     triangles: b.triangles,
@@ -285,10 +196,15 @@ function emptyCounts(): SolidsCounts {
     'solids.buildings.parts': 0,
     'solids.buildings.fitted': 0,
     'solids.buildings.fit_fell_back': 0,
+    'solids.buildings.modelled': 0,
+    'solids.buildings.model_fallback': 0,
+    'solids.buildings.replaced': 0,
     'solids.pieces': 0,
     'solids.pieces.dropped': 0,
     'solids.pieces.lot_missing': 0,
     'solids.pieces.fitted': 0,
+    'solids.pieces.modelled': 0,
+    'solids.pieces.model_no_lot': 0,
     'solids.rings.cleaned': 0,
     'solids.rings.repaired': 0,
     'solids.rings.crossed_kept': 0,
@@ -330,21 +246,23 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
  * Mesh render_pieces a batch of buildings at a time into the two NDJSON files (blobs as base64),
  * so only one batch's meshes are in memory, the batch's roof fits read beside its render rows
  * (none without `fitsParquet`), and the cutter for buildings with several pieces and the false
- * fronts' union made once when there are fits; returns the counts and the repaired polygons that
+ * fronts' union made once when there are fits; the hand-made `towers` then take their buildings'
+ * and the replaced ones' places; returns the counts and the repaired polygons that
  * gained a hole (the largest 20).
  */
 async function writeSolidRows(
   db: Duck,
   files: { pieces: string; buildings: string },
   assemble: Assemble,
-  fitsParquet: string | null
+  fitsParquet: string | null,
+  towers: Towers,
+  cutter: Cutter
 ): Promise<{ counts: SolidsCounts; holed: HoledRepair[] }> {
   const counts = emptyCounts();
   let holed: HoledRepair[] = [];
   const bids = (
     await db.all<{ bid: string }>('SELECT DISTINCT bid FROM render_pieces ORDER BY bid')
   ).map((r) => r.bid);
-  const cutter = fitsParquet ? await createCutter() : undefined;
   const unionFronts = fitsParquet ? await createFrontsUnion() : undefined;
   const pieceOut = new Ndjson(files.pieces);
   const buildingOut = new Ndjson(files.buildings);
@@ -358,7 +276,8 @@ async function writeSolidRows(
         : { fits: new Map<string, FitRow>(), reasons: new Map<string, RoofFitReason>() };
       const lots = await lotsOf(db, first, last);
       const assembled = assemble(rows, lots, undefined, undefined, fits, cutter, unionFronts);
-      const { pieces, dropped, lotMissing, ringsCleaned, ringsRepaired } = assembled;
+      const pieces = withTowers(assembled.pieces, towers);
+      const { dropped, lotMissing, ringsCleaned, ringsRepaired } = assembled;
       counts['solids.pieces.dropped'] += dropped;
       counts['solids.rings.cleaned'] += ringsCleaned;
       counts['solids.rings.repaired'] += ringsRepaired;
@@ -372,16 +291,21 @@ async function writeSolidRows(
         counts[`solids.pieces.simplify_rung.${rung}`] += n;
       counts['solids.pieces.fallback_simplified'] += assembled.fallbackSimplified;
       counts['solids.pieces.hole_filled'] += assembled.holeFilled;
-      counts['solids.pieces.fitted'] += assembled.counts.fittedPieces;
-      counts['solids.buildings.fitted'] += assembled.counts.fittedBuildings;
-      counts['solids.buildings.fit_fell_back'] += assembled.counts.fitFellBack;
+      const fitted = fitCounts(pieces);
+      counts['solids.pieces.fitted'] += fitted.fittedPieces;
+      counts['solids.buildings.fitted'] += fitted.fittedBuildings;
+      counts['solids.buildings.fit_fell_back'] += fitted.fitFellBack;
       for (const f of FIT_PIECE_FALLBACKS)
-        counts[`solids.pieces.fit_fallback.${f}`] += assembled.counts.fitFallbacks[f];
+        counts[`solids.pieces.fit_fallback.${f}`] += fitted.fitFallbacks[f];
       holed = [...holed, ...assembled.repairedHoled].sort(byHole).slice(0, HOLED_SHOWN);
       counts['solids.pieces.lot_missing'] += lotMissing;
       for (const p of pieces) {
         const triangles = solidTriangles(p.mesh);
         counts['solids.pieces']++;
+        if (p.method === 'modelled') {
+          counts['solids.pieces.modelled']++;
+          if (p.parcelId === null) counts['solids.pieces.model_no_lot']++;
+        }
         if (p.fallback) counts[`solids.pieces.fallback.${p.fallback}`]++;
         counts['solids.triangles.pieces'] += triangles;
         counts['solids.triangles.prisms'] += p.prismTriangles;
@@ -391,10 +315,12 @@ async function writeSolidRows(
         );
         pieceOut.push(pieceRow(p));
       }
-      for (const b of assembleBuildings(rows, pieces, fits, reasons)) {
+      for (const b of assembleBuildings(rows, pieces, fits, reasons, towers.audits)) {
         counts['solids.buildings']++;
+        if (b.model?.reason) counts['solids.buildings.model_fallback']++;
         // a fitted building is counted fitted or fit_fell_back from its pieces
-        if (b.method !== 'fitted') counts[`solids.buildings.${b.method}`]++;
+        if (towers.replaced.has(b.bid)) counts['solids.buildings.replaced']++;
+        else if (b.method !== 'fitted') counts[`solids.buildings.${b.method}`]++;
         buildingOut.push(buildingRow(b));
       }
     }
@@ -466,7 +392,11 @@ export function roofFitsProblem(lock: Lock, o: SolidsCommandOpts): string | null
  * A building with an accepted roof fit is drawn from it where the assembly can
  * (`assemblePiecesCounting`); without a building-roof-fits entry every building is meshed from
  * its boxes, as the step says. Prints one line a count, the bytes and the seconds. A piece naming
- * a lot the parcel read lacks stops it: nothing is written. Returns the exit code.
+ * a lot the parcel read lacks stops it: nothing is written.
+ *
+ * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
+ * file is checked first (`towerProblems`), and any problem stops the command with all of them
+ * printed. The LiDAR is not read: the files hold their scores. Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -491,6 +421,14 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     err(fitsProblem);
     return 1;
   }
+  const shapesDir = o.shapesDir ?? (o.fixture ? FIXTURE_TOWERS : TOWERS_DIR);
+  let shapes = new Map<string, ShapeFile>();
+  try {
+    if (existsSync(shapesDir)) shapes = readShapeFiles(shapesDir);
+  } catch (error) {
+    err((error as Error).message);
+    return 1;
+  }
   const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
   const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
   if (bad.length > 0) {
@@ -506,22 +444,31 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   // made once the load has returned, so a failed load leaves no work folder behind
   const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
   try {
+    const problems = await towerProblems(db, o, shapes);
+    if (problems.length) {
+      err(`the hand-made towers are not in order:\n  ${problems.join('\n  ')}`);
+      return 1;
+    }
+    const cutter = o.cutter ?? (await createCutter());
+    const towers = await modelTowers(db, shapes, cutter);
     const rows = { pieces: join(work, 'pieces.ndjson'), buildings: join(work, 'buildings.ndjson') };
     const { counts, holed } = await writeSolidRows(
       db,
       rows,
       o.assemble ?? assemblePiecesCounting,
-      fitsParquet
+      fitsParquet,
+      towers,
+      cutter
     );
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
-    for (const line of holedRepairLines(holed)) out(line);
+    for (const line of [...holedRepairLines(holed), ...towers.notes]) out(line);
     const lotMissing = counts['solids.pieces.lot_missing'];
     if (lotMissing > 0) {
       err(`${lotMissing} pieces name a lot the parcel read lacks: ${SOLIDS_ID} not written`);
       return 1;
     }
 
-    const inputs = solidsInputsOf(lock, await solidsCodeHash(o.repoRoot));
+    const inputs = solidsInputsOf(lock, surveyLock(o), await solidsCodeHash(o.repoRoot));
     const art = join(work, 'artifact');
     mkdirSync(art, { recursive: true });
     const local = {

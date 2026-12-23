@@ -239,6 +239,10 @@ interface GpuPart {
   lookup: WebGLTexture;
   indexCount: number;
   indexType: number;
+  /** The units across the tile that its coordinates count in. */
+  extent: number;
+  /** It has stored normals, which light it: drawn by the smooth program. */
+  smooth: boolean;
   lots: TileLot[];
   cleared: ClearedLots;
 }
@@ -269,7 +273,6 @@ interface GpuTile extends TileRef {
   key: string;
   /** Drawn from the mesh archive, not meshed from the buildings archive. */
   fromMesh: boolean;
-  extent: number;
   parts: GpuPart[];
   triangles: number;
   bytes: number;
@@ -477,7 +480,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #gl: WebGL2RenderingContext | null = null;
   #worker: Worker | null = null;
   #programs: Record<
-    'tile' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
+    'tile' | 'tileSmooth' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
     Program
   > | null = null;
   #stateTex: WebGLTexture | null = null;
@@ -695,7 +698,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const mesh = !!this.#opts.meshArchiveUrl;
       if (mesh) tiles.push(...meshNeighbours(tiles, (t) => this.#matrix(input, t), topM, lowM));
       for (const t of tiles) {
-        const margin = mesh && t.z >= MESH_TILE_MIN_Z ? meshOverhangUnits(t.z) : 0;
+        const margin = mesh ? meshOverhangUnits(t.z) : 0;
         if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, topM, lowM, margin)) continue;
         want.push(t);
       }
@@ -713,6 +716,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const keep = new Set([...plan.draw, ...want.map(tileKey)]);
     for (const t of this.#tiles.evict(keep)) this.#freeTile(gl, t);
     this.#notePending();
+  }
+
+  /** Some of the lots the tile draws are cleared this frame. */
+  #tileHasPads(t: GpuTile | undefined): boolean {
+    if (!t) return false;
+    for (const p of t.parts) if (this.#hasPads(p)) return true;
+    return false;
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
@@ -779,7 +789,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     return p.cleared.any(simBuildings.clock.day, store, lotDays);
   }
 
-  /** The drawn tiles, in colour or (pick) as lot ids. The sheets are the cleared lots. */
+  /**
+   * The drawn tiles, in colour or (pick) as lot ids. The sheets are the cleared lots. In colour the
+   * parts with stored normals come after all the others, so the program changes once, not once a
+   * tile: everything here is opaque, and the depth test orders it.
+   */
   #drawTiles(
     gl: WebGL2RenderingContext,
     input: CustomRenderMethodInput,
@@ -789,27 +803,52 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const programs = this.#programs!;
     const sheets = portion === 'sheets';
     const drawn = sheets
-      ? this.#drawn.filter((key) => this.#tiles.get(key)?.parts.some((p) => this.#hasPads(p)))
+      ? this.#drawn.filter((key) => this.#tileHasPads(this.#tiles.get(key)))
       : this.#drawn;
     if (sheets && drawn.length === 0) return;
     this.#opaque(gl);
     gl.depthMask(!sheets);
-    const tile = pick ? programs.tilePick : programs.tile;
-    this.#useProgram(gl, tile, input);
     gl.frontFace(TILE_FRONT);
+    if (pick) {
+      this.#drawParts(gl, input, programs.tilePick, drawn, () => true, pick, portion);
+      return;
+    }
+    this.#drawParts(gl, input, programs.tile, drawn, (p) => !p.smooth, pick, portion);
+    if (!drawn.some((key) => this.#peekTile(key)?.parts.some((p) => p.smooth))) return;
+    this.#drawParts(gl, input, programs.tileSmooth, drawn, (p) => p.smooth, pick, portion);
+  }
+
+  /** Those of the tiles' parts that `takes` names, by one program. */
+  #drawParts(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    program: Program,
+    drawn: readonly string[],
+    takes: (p: GpuPart) => boolean,
+    pick: boolean,
+    portion: Portion
+  ): void {
+    const { u } = program;
+    const sheets = portion === 'sheets';
+    this.#useProgram(gl, program, input);
     for (const key of drawn) {
       const t = this.#tiles.get(key);
-      if (!t || t.parts.length === 0) continue;
-      const matrix = this.#matrix(input, t);
-      gl.uniformMatrix4fv(tile.u.u_matrix, false, matrix);
-      gl.uniform1f(tile.u.u_nudge, this.#sheetNudge(matrix, pick));
-      gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
-      gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, t.extent));
+      if (!t) continue;
+      let placed = false;
       for (const p of t.parts) {
+        if (!takes(p)) continue;
         const pads = portion !== 'all' && this.#hasPads(p);
         if (sheets && !pads) continue;
+        if (!placed) {
+          const matrix = this.#matrix(input, t);
+          gl.uniformMatrix4fv(u.u_matrix, false, matrix);
+          gl.uniform1f(u.u_nudge, this.#sheetNudge(matrix, pick));
+          placed = true;
+        }
         const lots = !pads ? 'with' : sheets ? 'only' : 'without';
-        gl.uniform1i(tile.u.u_clearedLots, CLEARED_LOTS[lots]);
+        gl.uniform1f(u.u_xyScale, MAPLIBRE_EXTENT / p.extent);
+        gl.uniform1f(u.u_unitMetres, tileUnitMetres(t.z, t.y, p.extent));
+        gl.uniform1i(u.u_clearedLots, CLEARED_LOTS[lots]);
         gl.activeTexture(gl.TEXTURE0 + UNIT.lookup);
         gl.bindTexture(gl.TEXTURE_2D, p.lookup);
         gl.bindVertexArray(p.vao);
@@ -943,7 +982,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     };
   }
 
-  /** Every box of every lot with a parcel in the tiles drawn last frame, each lot once. */
+  /**
+   * Every box of every lot with a parcel in the tiles drawn last frame, each lot once: from the
+   * first part that names it, as every part of a tile that does has the whole lot's boxes.
+   */
   renderedBoxes(): RenderedBox[] {
     const out: RenderedBox[] = [];
     const seen = new Set<string>();
@@ -1140,6 +1182,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (!this.#programs) {
       this.#programs = {
         tile: this.#compile(gl, []),
+        tileSmooth: this.#compile(gl, ['SMOOTH']),
         model: this.#compile(gl, ['MODEL']),
         tilePick: this.#compile(gl, ['PICK']),
         modelPick: this.#compile(gl, ['MODEL', 'PICK']),
@@ -1273,10 +1316,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     };
     const { registry } = this.#opts.runtime;
     for (const part of mesh.parts) {
+      const extent = part.extent ?? mesh.extent;
       for (const lot of part.lots) {
         registry.indexOf(lot.key);
         if (this.#opts.runtime.centreOf(lot.key) === null) {
-          this.#opts.runtime.noteCentre(lot.key, tileToLngLat(mesh, mesh.extent, lot.cx, lot.cy));
+          this.#opts.runtime.noteCentre(lot.key, tileToLngLat(mesh, extent, lot.cx, lot.cy));
         }
       }
     }
@@ -1552,10 +1596,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const { registry } = this.#opts.runtime;
     const parts: GpuPart[] = [];
     let bytes = 0;
+    let triangles = 0;
     for (const part of mesh.parts) {
-      const p = this.#uploadPart(gl, part, (lot) => registry.indexOf(lot.key));
+      const extent = part.extent ?? mesh.extent;
+      const p = this.#uploadPart(gl, part, extent, (lot) => registry.indexOf(lot.key));
       parts.push(p.part);
       bytes += p.bytes;
+      triangles += part.indices.length / 3;
     }
     const old = this.#peekTile(key);
     if (old) this.#freeTile(gl, old);
@@ -1565,9 +1612,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       z: mesh.z,
       x: mesh.x,
       y: mesh.y,
-      extent: mesh.extent,
       parts,
-      triangles: mesh.triangles,
+      triangles,
       bytes: Math.max(bytes, EMPTY_TILE_BYTES)
     };
     this.#tiles.set(key, tile);
@@ -1580,6 +1626,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #uploadPart(
     gl: WebGL2RenderingContext,
     part: MeshPart,
+    extent: number,
     globalIndex: (lot: TileLot) => number
   ): { part: GpuPart; bytes: number } {
     const vao = gl.createVertexArray()!;
@@ -1597,6 +1644,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.vertexAttribPointer(ATTR.ground, 3, gl.UNSIGNED_BYTE, false, STRIDE, 8);
     gl.enableVertexAttribArray(ATTR.gradient);
     gl.vertexAttribPointer(ATTR.gradient, 1, gl.UNSIGNED_BYTE, true, STRIDE, 11);
+    const buffers = [vbo];
+    if (part.normals) {
+      const nbo = gl.createBuffer()!;
+      gl.bindBuffer(gl.ARRAY_BUFFER, nbo);
+      gl.bufferData(gl.ARRAY_BUFFER, part.normals, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(ATTR.normal);
+      gl.vertexAttribPointer(ATTR.normal, 3, gl.BYTE, true, 4, 0);
+      buffers.push(nbo);
+    }
     const ibo = gl.createBuffer()!;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.indices, gl.STATIC_DRAW);
@@ -1628,14 +1684,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
     return {
       part: {
         vao,
-        buffers: [vbo, ibo],
+        buffers: [...buffers, ibo],
         lookup,
         indexCount: part.indices.length,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+        extent,
+        smooth: part.normals !== undefined,
         lots: part.lots,
         cleared: new ClearedLots(globals.subarray(0, part.lots.length))
       },
-      bytes: part.vertices.byteLength + part.indices.byteLength + globals.byteLength
+      bytes:
+        part.vertices.byteLength +
+        (part.normals?.byteLength ?? 0) +
+        part.indices.byteLength +
+        globals.byteLength
     };
   }
 

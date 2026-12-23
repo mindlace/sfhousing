@@ -1,6 +1,7 @@
 import earcut from 'earcut';
 import { ringArea, type Ring } from './rings';
 import { GRID_UNITS, unionMesh, type SolidPrism } from './union-mesh';
+import { WALL_LIGHT_FLOOR } from './wall-light';
 
 /**
  * A lot's boxes on the shared integer z15 grid to one closed solid in the mesh layer's tile frame
@@ -26,7 +27,7 @@ export interface SolidMesh {
   zDm: Uint16Array;
   /** Three a vertex, x east, y south, z up, scaled by 127. */
   normals: Int8Array;
-  /** 0 to 255, as fill-extrusion grades a wall; 255 on flat faces. */
+  /** 0 to 255, as fill-extrusion grades a wall (`wallGradient`); 255 on flat faces. */
   gradient: Uint8Array;
   indices: Uint32Array;
 }
@@ -46,6 +47,31 @@ export function wallGradient(zM: number, bottomM: number, topM: number): number 
   const share = topM > bottomM ? (zM - bottomM) / (topM - bottomM) : 0;
   const g = (share + Math.max(0, bottomM)) * scale;
   return Math.round(Math.max(0, Math.min(1, g)) * FULL_GRADIENT);
+}
+
+/**
+ * The gradient of a wall cut into rows, so that it is lit as the same wall in one quad. The shader
+ * holds `wallGradient` to WALL_LIGHT_FLOOR at each corner and the graphics card draws a straight
+ * line between them. An uncut wall has corners at its two ends only; rows between would each take
+ * the held value, a flat dark foot with the whole fade in a band above it. This is the line.
+ *
+ * `curvesOver` is for a wall that curves over into a roof, where the shader lets its gradient go
+ * partway up with no edge to hide the step: the line then ends in full light at `topM`, however
+ * low that is, and stays there above it.
+ */
+export function uncutWallGradient(
+  zM: number,
+  bottomM: number,
+  topM: number,
+  curvesOver = false
+): number {
+  if (curvesOver && zM >= topM) return FULL_GRADIENT;
+  const [low, end] = [bottomM, topM].map((z) =>
+    Math.max(WALL_LIGHT_FLOOR * FULL_GRADIENT, wallGradient(z, bottomM, topM))
+  );
+  const high = curvesOver ? FULL_GRADIENT : end;
+  const share = topM > bottomM ? (zM - bottomM) / (topM - bottomM) : 0;
+  return Math.round(low + (high - low) * share);
 }
 
 /** Appends vertices and triangles; packs them into a `SolidMesh`. */

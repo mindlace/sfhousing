@@ -1,0 +1,90 @@
+# Hand-made towers
+
+The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tapers, crown, open floors and ribs. A hand-made tower is a shape file that says what was built, read from the LiDAR and photos and drawn in place of the slabs. Each file holds one shape, and the map draws that one at every zoom.
+
+- **The files** are `pipeline/towers/<first lot>_<building id>.json`, one a building. The mini fixture has its own in `pipeline/test/fixtures/mini/towers/`.
+- **The format**, the style, the work order for one tower and how to read a score are in [pipeline/towers/README.md](../../pipeline/towers/README.md). This page does not repeat them.
+- **The code** is `pipeline/lib/towers/` (files, solids, join, scores, cut), `pipeline/steps/towers.ts` (the command) and `pipeline/lidar-raster/towers/` (Python: the points, the measures, the pictures). The limits are `TOWERS` in `pipeline/solids-config.ts`.
+- **The artifact and the tiles** are in [lot-solids.md](lot-solids.md) ("Hand-made towers", "Mesh tiles"), and how the page draws them in [mesh-lots.md](mesh-lots.md) ("Mesh tiles", "Stored normals", "Landmarks").
+- **The design** is the addendum "Hand-made towers" of `docs/superpowers/specs/2026-12-19-realistic-lot-meshes-design.html`.
+
+## The tools
+
+| command                                                                                    | use                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run pipeline -- towers <command>`                                                     | Model and score a tower: `list`, `profile`, `walls`, `photo`, `new`, `check`, `score`, `look`. Needs uv and the raw files (`npm run pipeline -- fetch --restore`).  |
+| `npx tsx scripts/tower-report.ts <lockPath> [--json]`                                      | What the locked solids did with each file: errors, triangles, what is drawn and why, metres past the footprint, neighbours it stands in. Exit 2 when it cannot run. |
+| `npx tsx scripts/tower-views.ts <version> --out <dir> [--only <lot,…>] [--zooms <zoom,…>]` | Pictures of the towers on the map, from above and tilted, light and dark, with an `index.html`. Builds the app; the dataset must be in local R2 and port 4174 free. |
+
+`tower-report` reads the artifact, not the files alone: when the artifact is older than the tree it says so on stderr, and a file added since reads `the solids were made without this file`.
+
+## Which shape is drawn
+
+`towers score` measures today's shape (the boxes or the roof fit, never a model) and the file's on the same LiDAR points. It writes the wall and the roof error of each into the file.
+
+The model is drawn when it is closer than today's shape on the walls and on the roofs; a tie is not closer (`drawnVersions`, `pipeline/lib/towers/scores.ts`). It also has to pass every other check of `modelBuilding` (`pipeline/lib/towers/pieces.ts`): the limits below, points standing by its walls past the footprint (`support`), a closed mesh, and pieces that add up to the whole. When one fails, today's shape stays on every lot of the building, and so do the buildings the file would replace. The reason is `model_reason` in the artifact.
+
+**Hashes.** The scores hold three: of the shape file without its scores, of today's meshes, and of what decides the points (the survey, the footprint, the ground, the neighbours and `SCORE_RULES`). When one differs, the scores are old and `solids` stops, naming the file and the command to run. `npm run pipeline -- towers score --stale` scores every such file again. The hashes do not see the code: raise `SCORE_RULES` when a change to it can change a score, and every file is then old.
+
+**`accepted`** says who accepted a landmark and when. It is the owner's to give. Such a file skips the contest and the `support` check, and nothing else: it still needs scores in date and has to be within every limit. The key is part of the file's hash, so score again after adding it.
+
+## The clean-up and the cut
+
+`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. A file with `"join": false` (only an accepted landmark on one lot) is drawn as its solids stand.
+
+The map colours, hides and picks by lot, so a shape on several lots is cut into one closed piece a lot, along the lines between them. Ground outside every lot goes to the nearest. Each piece is rounded to the z15 grid (about 0.12 m, heights to 0.1 m). Triangles that rounding flattens or turns over are taken into their neighbours. The normals are those of the shape before rounding, so a narrow wall keeps its light.
+
+## One shape at every zoom
+
+The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at every closer zoom. There is no plain shape for far and no switch. The owner had the switch removed on 2026-12-23: open floors came and went as it changed, and the detail showed only from very near. It saved little. The city already draws about 22 million triangles, and the towers' files add about 1.6 million.
+
+**The far tiles.** Other buildings are in `mesh-tiles.pmtiles` at z14 and z15 only. At z12 and z13 the archive holds just the lots with a hand-made tower or a building one replaces, with every building on them, and the page leaves those lots out of `buildings.pmtiles`' tile. Corners there are rounded to coarser grids: about 0.24 m at z13 and 0.47 m at z12.
+
+## The limits
+
+| limit                         | where                                    | past it                                                             |
+| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
+| 25,000 triangles a shape      | `TOWERS.triangles`, once cleaned         | `check` faults; today's shape is drawn                              |
+| 253 curved walls a shape      | `MOST_CURVED_WALLS`, `pieces.ts`         | `check` faults; today's shape is drawn                              |
+| 8 m past the mapped footprint | `TOWERS.pastFootprintM`                  | `check` faults and `score` writes nothing, so `solids` stops        |
+| 65,536 vertices a tile part   | `MAX_PART_VERTICES`, `mesh-tile.ts`      | the next lot starts a new part; a lot alone over it is still stored |
+| 8 MiB a stored tile           | `meshTileMaxBytes`, `pipeline/config.ts` | V43 fails the build                                                 |
+
+V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `check` and fail there.
+
+## Adding or changing a tower
+
+1. `npm run pipeline -- towers list` gives the towers still to model, tallest first, and `list <lot>` the buildings on a lot. Use the building id from here on, since a lot can hold two towers.
+2. Read the building: `profile`, `photo`, `look`, then `walls` for the positions.
+3. `new <id>` writes a file to start from. To change a tower, edit its file. The format and the style are in [the README](../../pipeline/towers/README.md).
+4. Repeat `check`, `score <id> --dry-run` and `look` until the shape is right. Open the pictures.
+5. `score <id>`, last: any later edit makes the scores old. Its last line says `draws the model`, or `draws today's shape` and each reason the scores give.
+6. Run the tests: `npx vitest run --project pipeline pipeline/test/towers`. They read every file here.
+7. Commit the file, then run `npm run pipeline -- solids`. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw.
+8. Commit `pipeline/sources.lock.json`. Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
+9. `npm run pipeline -- build`. Every invariant must pass, V43 included.
+10. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
+11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset").
+
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own (the README, "The landmarks"). `pipeline/test/towers-landmarks.test.ts` holds them.
+
+## Known to be missing
+
+**The mapped footprint is wrong by more than 8 m.** Part of these buildings stands further out than a shape may go, so that part is cut short or left out. The file's `guesses` say where.
+
+| lot     | building                        | what is missing                                                  |
+| ------- | ------------------------------- | ---------------------------------------------------------------- |
+| 0244001 | Fairmont San Francisco          | the middle of the hall under the domes in the court              |
+| 3701065 | Dolby Laboratories              | the low block beside the tower, which goes on up to 20 m past it |
+| 3732101 | 921 Howard Street               | the last 3 m of the podium                                       |
+| 0277025 | Saint Francis Memorial Hospital | the east edge of the terrace podium                              |
+
+**The shape is right and loses the contest.** These three are drawn because the owner accepted them (`accepted`, 2026-12-23). Each loses for a reason that is not in the shape.
+
+| lot                  | building           | loses on        | why                                                                                                       |
+| -------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------- |
+| 8719A009             | Verde              | walls           | it was still being built when the LiDAR was flown in 2023: the points show its crane and stop at floor 18 |
+| 0269001 (`d0ab9cb6`) | 350 Bush Street    | walls           | its mapped ground takes in walls of the Russ Building                                                     |
+| 0204019              | One Maritime Plaza | walls and roofs | the trees on its podium count as building                                                                 |
+
+No file falls back: all 152 are drawn.

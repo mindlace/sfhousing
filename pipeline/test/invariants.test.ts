@@ -51,7 +51,7 @@ import {
   type InvariantResult
 } from '../steps/check';
 import { fixture } from '../steps/fixture';
-import { countPieceFlaws } from '../steps/mesh-tiles';
+import { countPieceFlaws } from '../steps/mesh-tile-checks';
 import { cube, withoutTriangle } from './solid-meshes';
 import { PROJECTS_JSON } from '../steps/projects';
 import { miniProjectInput } from './fixtures/mini/projects-raw';
@@ -68,7 +68,7 @@ let base: string;
 /** The fixture build's derived cache root (kept, so the T14 report can be read). */
 let derived: string;
 let counts: Record<string, number>;
-/** What the build measured: V20's snapshot day, V21-V24, V28-V29 and V42, carried as `check` does. */
+/** What the build measured: V20's snapshot day, V21-V24, V28-V29, V42, carried as `check` does. */
 let measured: Pick<CheckExtras, 'asOf' | 'projectChecks' | 'calibrationChecks'>;
 beforeAll(async () => {
   base = mkdtempSync(join(tmpdir(), 'sfh-inv-'));
@@ -836,7 +836,7 @@ describe('invariants', () => {
 });
 
 describe('V30 data-quality registry', () => {
-  /** A one-rule test registry, so the share checks do not depend on the real sd.* and pr.* rules. */
+  /** A one-rule test registry: the share checks do not depend on the real sd.* and pr.* rules. */
   const one = makeQuality([
     {
       id: 'sd.test.bound',
@@ -1320,11 +1320,30 @@ describe('V43 solids and mesh tiles', () => {
     'mesh_tiles.parts_32bit': 0,
     'mesh_tiles.triangles.normal_differs': 0,
     'mesh_tiles.triangles_no_ground': 518,
-    'mesh_tiles.prism_triangles_no_ground': 497
+    'mesh_tiles.prism_triangles_no_ground': 497,
+    'solids.buildings.modelled': 0,
+    'solids.buildings.replaced': 0,
+    'solids.modelled.open': 0,
+    'solids.modelled.over_limit': 0,
+    'mesh_tiles.towers': 0,
+    'mesh_tiles.towers.not_whole': 0,
+    'mesh_tiles.far.lots': 0,
+    'mesh_tiles.far.tiles': 0,
+    'mesh_tiles.far.missing': 0,
+    'mesh_tiles.far.extra': 0,
+    'mesh_tiles.far.collapsed': 0,
+    'mesh_tiles.far.unnamed': 0,
+    'mesh_tiles.far.no_lot_kept': 0,
+    'mesh_tiles.lots.row_differs': 0
   };
+  const BUILDINGS =
+    'buildings prisms/parts/fitted/modelled 10/2/0/0 (fit fell back 0, replaced 0); ' +
+    'pieces 14 (from fits 0), ';
+  const TOWERS = 'towers 0, far lots 0 in 0 tiles; ';
   const SUMMARY =
-    'buildings prisms/parts/fitted 10/2/0 (fit fell back 0); pieces 14 (from fits 0), ' +
+    BUILDINGS +
     'fallback 0 (open 0, over the cap 0), collapsed 0; ' +
+    TOWERS +
     'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497';
 
   it('V43 is OK without the artifact', () => {
@@ -1410,9 +1429,10 @@ describe('V43 solids and mesh tiles', () => {
       id: 'V43',
       ok: true,
       detail:
-        'buildings prisms/parts/fitted 10/2/0 (fit fell back 0); pieces 14 (from fits 0), ' +
-        'fallback 1 (open 0, over the cap 0), ' +
-        'collapsed 1; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 900 of 497'
+        BUILDINGS +
+        'fallback 1 (open 0, over the cap 0), collapsed 1; ' +
+        TOWERS +
+        'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 900 of 497'
     });
   });
 
@@ -1436,9 +1456,46 @@ describe('V43 solids and mesh tiles', () => {
 
   it('V43 summarises fitted buildings and fails a fitted piece that is open', () => {
     expect(checkV43(fixtureWith({}), false).detail).toMatch(
-      /^buildings prisms\/parts\/fitted \d+\/\d+\/4/
+      /^buildings prisms\/parts\/fitted\/modelled \d+\/\d+\/4\/0/
     );
     expect(checkV43(fixtureWith({ fittedOpenEdges: 1 }), false).ok).toBe(false);
+  });
+
+  /** The towers' and the lot rows' counts that must be 0, and what is said of one that is not. */
+  const ZERO_COUNTS: [count: string, says: string][] = [
+    ['solids.modelled.open', 'open tower pieces 1'],
+    ['solids.modelled.over_limit', 'towers over the triangle limit 1'],
+    ['mesh_tiles.towers.not_whole', 'lots of towers not whole in a tile 1'],
+    ['mesh_tiles.far.missing', 'pieces of tower lots missing from the far tiles 1'],
+    ['mesh_tiles.far.extra', 'far lots with no tower 1'],
+    ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],
+    ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name 1'],
+    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile 1'],
+    ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings' 1"]
+  ];
+
+  it.each(ZERO_COUNTS)('V43 fails on %s', (count, says) => {
+    expect(checkV43({ ...passing, [count]: 1 }, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail: `${says}; ${SUMMARY}`
+    });
+  });
+
+  it('V43 reports the towers and the far tiles, and passes with them', () => {
+    const c = {
+      ...passing,
+      'solids.buildings.prisms': 8,
+      'solids.buildings.modelled': 1,
+      'solids.buildings.replaced': 1,
+      'mesh_tiles.towers': 1,
+      'mesh_tiles.far.lots': 2,
+      'mesh_tiles.far.tiles': 3
+    };
+    const { ok, detail } = checkV43(c, false);
+    expect(ok).toBe(true);
+    expect(detail).toContain('prisms/parts/fitted/modelled 8/2/0/1 (fit fell back 0, replaced 1)');
+    expect(detail).toContain('; towers 1, far lots 2 in 3 tiles; ');
   });
 
   it('V43 passes on fallback pieces whose own prisms are open or over the cap, and quotes them', () => {
@@ -1452,9 +1509,10 @@ describe('V43 solids and mesh tiles', () => {
       id: 'V43',
       ok: true,
       detail:
-        'buildings prisms/parts/fitted 10/2/0 (fit fell back 0); pieces 14 (from fits 0), ' +
-        'fallback 5 (open 4, over the cap 2), ' +
-        'collapsed 0; vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
+        BUILDINGS +
+        'fallback 5 (open 4, over the cap 2), collapsed 0; ' +
+        TOWERS +
+        'vertices 323, 32-bit parts 0, degenerate 2, normals off 0; triangles 518 of 497'
     });
   });
 });

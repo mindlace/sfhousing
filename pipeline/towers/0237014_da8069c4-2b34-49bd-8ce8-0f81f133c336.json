@@ -1,0 +1,97 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "da8069c4-2b34-49bd-8ce8-0f81f133c336",
+  "lots": ["0237014","0237015","0237016"],
+  "name": {"text":"353 Sacramento Street","source":"https://www.wikidata.org/wiki/Q136500831"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm",
+    "https://commons.wikimedia.org/wiki/File:353_Sacramento_Street.jpg by Dead.rabbit, CC BY-SA 4.0"
+  ],
+  "guesses": [
+    {
+      "what": "the west prow as a sharp edge",
+      "value": "x -22.0, y 0.5",
+      "why": "the survey has no points on the last 1.5 m; both walls run to that point and the aerials and the photo show it sharp"
+    },
+    {
+      "what": "the gallery between the tower and the old bank as a closed mass",
+      "value": "0 to 8.9 m",
+      "why": "its roof is glass; the points do not show whether its two ends are open"
+    },
+    {
+      "what": "the plant well in the penthouse, east half, as a closed roof",
+      "value": "96.2 m",
+      "why": "the aerials show a slatted roof over the fans, with points on the slats and through them"
+    },
+    {
+      "what": "how far the windows of the old bank stand back",
+      "value": "0.75 m",
+      "why": "few points on the glass"
+    },
+    {
+      "what": "the foot of the frieze of the old bank",
+      "value": "8.5 m",
+      "why": "read from few points under the ceiling and from the photo"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52425.15,28878.837],"angle":9.2},
+  "pastFootprintM": 2.8,
+  "shape": {
+    "solids": [
+      {"name":"tower","levels":[{"z":0,"outline":[[-2.7,-18.8],[6.85,-18.8],[7.75,-17.9],[7.75,19],[6.85,19.85],[-2.65,19.85],[-22,0.5]]},{"z":90.12}]},
+      {"name":"tower parapet","levels":[{"z":89.5,"outline":[[-2.7,-18.8],[6.85,-18.8],[7.75,-17.9],[7.75,19],[6.85,19.85],[-2.65,19.85],[-22,0.5]],"holes":[[[-2.493,-18.3],[6.643,-18.3],[7.25,-17.693],[7.25,18.784],[6.651,19.35],[-2.443,19.35],[-21.293,0.5]]]},{"z":90.65}]},
+      {"name":"lower corner","levels":[{"z":0,"outline":[[-21.15,-18.8],[-2,-18.8],[-2,-2],[-10,0.5],[-22,0.5],[-22,-17.9]]},{"z":59.65}]},
+      {"name":"lower corner parapet","levels":[{"z":59.2,"outline":[[-21.15,-18.8],[-2.7,-18.8],[-3.35,-18.150000000000002],[-20.88,-18.150000000000002],[-21.35,-17.63],[-21.35,-0.15],[-22,0.5],[-22,-17.9]]},{"z":60.2}]},
+      {"name":"core","box":[6,-9.35,0,19.68,10.35,96.2]},
+      {"name":"penthouse","box":[2.72,-9.35,89.5,19.68,10.35,96.2]},
+      {"name":"penthouse parapet","levels":[{"z":95.6,"outline":[[2.72,-9.35],[19.68,-9.35],[19.68,10.35],[2.72,10.35]],"holes":[[[3.32,-8.75],[19.08,-8.75],[19.08,9.75],[3.32,9.75]]]},{"z":98.25}]},
+      {"name":"podium","levels":[{"z":0,"outline":[[0,-18.8],[19.68,-18.8],[19.68,19.85],[0,19.85]]},{"z":10.15}]},
+      {"name":"podium parapet, south","levels":[{"z":9.6,"outline":[[7,-18.8],[19.68,-18.8],[19.68,-8.85],[18.53,-8.85],[18.53,-17.7],[7,-17.7]]},{"z":10.65}]},
+      {"name":"podium parapet, north","levels":[{"z":9.6,"outline":[[7,18.75],[18.53,18.75],[18.53,9.85],[19.68,9.85],[19.68,19.85],[7,19.85]]},{"z":10.65}]},
+      {"name":"west awning","levels":[{"z":8.5,"rect":[-22.6,-17.6,-21.5,0.2]},{"z":8.58},{"z":9,"rect":[-22.1,-17.6,-21.5,0.2]}]},
+      {"name":"north awning","levels":[{"z":8.5,"rect":[-2.3,19.4,18.5,20.5]},{"z":8.58},{"z":9,"rect":[-2.3,19.4,18.5,20]}]},
+      {"name":"west canopy","box":[-22.5,-14.9,3.1,-21.5,-11.5,3.5]},
+      {"name":"west canopy","box":[-22.5,-5.55,3.1,-21.5,-2.55,3.5]},
+      {"name":"north canopy","box":[0.4,19.4,3.1,3.8,20.45,3.6]},
+      {"name":"glass-roofed gallery","levels":[{"z":0,"outline":[[-21,-0.3],[-2.9,17.8],[-2.9,18.85],[-9,18.85],[-21,6.5]]},{"z":8.92}]},
+      {"name":"gallery canopy","box":[-22.35,0.9,3.1,-20.5,6.3,3.45]},
+      {"name":"bank, behind the windows","levels":[{"z":0,"outline":[[-21.2,5.95],[-20.75,5.95],[-7.9,18.8],[-7.9,19.15],[-21.2,19.15]]},{"z":8.6}]},
+      {"name":"bank frieze","levels":[{"z":8.5,"outline":[[-21.95,5.85],[-20.75,5.85],[-7.8,18.8],[-7.8,19.9],[-21.95,19.9]]},{"z":10.03}]},
+      {"name":"bank parapet","levels":[{"z":9.6,"outline":[[-21.95,5.85],[-20.75,5.85],[-7.8,18.8],[-7.8,19.9],[-21.95,19.9]],"holes":[[[-21.6,6.2],[-20.895,6.2],[-8.15,18.945],[-8.15,19.55],[-21.6,19.55]]]},{"z":11.4}]},
+      {"name":"bank cornice","levels":[{"z":9.95,"outline":[[-22.55,5.2],[-20.6,5.2],[-20.6,6],[-21.7,6],[-21.7,19.65],[-7.95,19.65],[-7.95,18.65],[-7.2,18.65],[-7.2,20.5],[-22.55,20.5]]},{"z":10.35}]},
+      {"name":"bank corner pier, north-west","box":[-21.95,18.35,0,-20.35,19.9,8.6]},
+      {"name":"bank corner pier, north-east","box":[-9.25,18,0,-7.8,19.9,8.6]},
+      {"name":"bank corner pier, south-west","box":[-21.95,5.85,0,-20.8,7.35,8.6]},
+      {"name":"bank column, north","box":[-17.65,18.9,0,-17.15,19.65,8.6]},
+      {"name":"bank column, north","box":[-12.5,18.9,0,-12,19.65,8.6]},
+      {"name":"bank column, west","box":[-21.75,11.25,0,-21,11.75,8.6]},
+      {"name":"bank column, west","box":[-21.75,13.85,0,-21,14.35,8.6]},
+      {"name":"bank doorway","box":[-21.9,11.3,0,-21,14.3,4.7]},
+      {"name":"bank doorway hood","box":[-22.4,11.1,4.65,-21,14.6,4.98]},
+      {"name":"bank crest over the door","levels":[{"z":10.2,"rect":[-22,12,-21.45,13.75]},{"z":11.7},{"z":12.3,"rect":[-22,12.4,-21.45,13.35]},{"z":12.5,"rect":[-22,12.6,-21.45,13.15]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b0f2be7529a4fd6b1a0b17f77a388264fc6a36036305ac52d2a93ad90be1922f",
+      "today": "d52977d94dc2c63cc7a39084a2d94caea5cf6073f87b1422267f7e3f46824842",
+      "points": "8f96cec54360d9798fa2ca3566fcad13e78dea2abd482a8b2fa20be22587b220"
+    },
+    "points": 318860,
+    "today": {
+      "wallM": 0.66,
+      "roofM": 1.254,
+      "triangles": 676
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.169,
+      "triangles": 592
+    },
+    "pastFootprintM": 2.8,
+    "pastSupportM": 0.218,
+    "pastSilentShare": 0.46
+  }
+}

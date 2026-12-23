@@ -1,0 +1,183 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c5cbfced-fe3d-43ce-9d7a-63302127f0f9",
+  "lots": ["2724003"],
+  "name": {"text":"Sutro Tower","source":"https://en.wikipedia.org/wiki/Sutro_Tower"},
+  "sources": [
+    "LiDAR",
+    "https://en.wikipedia.org/wiki/Sutro_Tower (total height, leg spacing at the base and the waist)",
+    "the dataset's building boxes (the four sheds)",
+    "docs/superpowers/design/2026-12-22-landmark-models/README.md (how it was measured)"
+  ],
+  "guesses": [
+    {
+      "what": "the place and size of mast 4",
+      "value": "x -4.5, y 5.6, up to 286 m, 1.4 m across",
+      "why": "placed by eye from few points"
+    },
+    {
+      "what": "the thickness of the braces and of the top belt's web",
+      "value": "0.55 m",
+      "why": "the points show where they run, not how thick they are"
+    },
+    {
+      "what": "the masts' thickness, and where they narrow",
+      "value": "1.8 m across, half that above 80% of their height",
+      "why": "no measurement of it is recorded"
+    },
+    {
+      "what": "how deep the belts are from front to back, and the top belt's rails",
+      "value": "2.4 m, and 2.6 m wide by 0.8 m tall for the rails",
+      "why": "no measurement of it is recorded"
+    },
+    {
+      "what": "the size of the antenna outrigger",
+      "value": "2 m square",
+      "why": "no measurement of it is recorded; the antennas on it are left out"
+    },
+    {
+      "what": "three replaced buildings with no solid in their place",
+      "value": "cf0b504e (7.0 m tall), f13e7d30 (2.8 m) and 36325a43 (2.5 m)",
+      "why": "kept from the accepted model, which hides them and has nothing there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47750.75,24581.105],"angle":0},
+  "pastFootprintM": 3.5,
+  "replaces": [
+    {
+      "bid": "85d92a75-4549-4ece-83a1-79ab4146f7c9"
+    },
+    {
+      "bid": "cf0b504e-dcf4-436d-8f7a-39b4c0630d63"
+    },
+    {
+      "bid": "8ba71ba5-4401-4099-9f0d-f27f05490abe"
+    },
+    {
+      "bid": "c7c555c4-ffee-4e7e-894c-8b9be4b91ebb"
+    },
+    {
+      "bid": "a6df74b4-71f0-49d0-ab02-04dcf49f2a77"
+    },
+    {
+      "bid": "f46dd505-9774-4e62-8c64-525c14c355b3"
+    },
+    {
+      "bid": "f13e7d30-f627-45ff-85d6-3022b1a4f4f9"
+    },
+    {
+      "bid": "36325a43-c175-454a-926e-f579d97ec751"
+    }
+  ],
+  "accepted": "owner, 2026-12-22",
+  "join": false,
+  "shape": {
+    "solids": [
+      {"name":"leg west","levels":[{"z":0,"outline":[[-28.135,0],[-25.51,-1.516],[-25.51,1.516]]},{"z":169,"outline":[[-12.316,0],[-9.691,-1.516],[-9.691,1.516]]},{"z":233.5,"outline":[[-19.071,0],[-16.446,-1.516],[-16.446,1.516]]}]},
+      {"name":"leg north-east","levels":[{"z":0,"outline":[[14.067,24.366],[11.442,22.85],[14.067,21.334]]},{"z":169,"outline":[[6.158,10.666],[3.533,9.15],[6.158,7.634]]},{"z":233.5,"outline":[[9.535,16.516],[6.91,15],[9.535,13.484]]}]},
+      {"name":"leg south-east","levels":[{"z":0,"outline":[[14.067,-24.366],[14.067,-21.334],[11.442,-22.85]]},{"z":169,"outline":[[6.158,-10.666],[6.158,-7.634],[3.533,-9.15]]},{"z":233.5,"outline":[[9.535,-16.516],[9.535,-13.484],[6.91,-15]]}]},
+      {"name":"belt 1 north-west","levels":[{"z":53.5,"outline":[[-20.566,-1.039],[11.183,17.291],[9.983,19.37],[-21.766,1.039]]},{"z":58}]},
+      {"name":"belt 2 north-west","levels":[{"z":112.5,"outline":[[-15.02,-1.039],[8.41,12.488],[7.21,14.567],[-16.22,1.039]]},{"z":117.5}]},
+      {"name":"belt 3 north-west","levels":[{"z":167,"outline":[[-9.966,-1.039],[5.883,8.111],[4.683,10.189],[-11.166,1.039]]},{"z":171}]},
+      {"name":"belt 4 north-west","levels":[{"z":197,"outline":[[-13.107,-1.039],[7.454,10.832],[6.254,12.91],[-14.307,1.039]]},{"z":201}]},
+      {"name":"belt 5 north-west, bottom rail","levels":[{"z":228,"outline":[[-16.136,-1.126],[9.043,13.412],[7.743,15.663],[-17.436,1.126]]},{"z":228.8}]},
+      {"name":"belt 5 north-west, top rail","levels":[{"z":232.7,"outline":[[-16.629,-1.126],[9.289,13.838],[7.989,16.09],[-17.929,1.126]]},{"z":233.5}]},
+      {"name":"belt 5 north-west, web 1","bar":{"from":[-16.786,0,228.4],"to":[-12.959,2.494,233.1],"width":0.55}},
+      {"name":"belt 5 north-west, web 2","bar":{"from":[-12.959,2.494,233.1],"to":[-8.393,4.846,228.4],"width":0.55}},
+      {"name":"belt 5 north-west, web 3","bar":{"from":[-8.393,4.846,228.4],"to":[-4.32,7.482,233.1],"width":0.55}},
+      {"name":"belt 5 north-west, web 4","bar":{"from":[-4.32,7.482,233.1],"to":[0,9.692,228.4],"width":0.55}},
+      {"name":"belt 5 north-west, web 5","bar":{"from":[0,9.692,228.4],"to":[4.32,12.47,233.1],"width":0.55}},
+      {"name":"belt 5 north-west, web 6","bar":{"from":[4.32,12.47,233.1],"to":[8.393,14.537,228.4],"width":0.55}},
+      {"name":"brace under belt 1 north-west, from leg west","bar":{"from":[-26.359,0,0.275],"to":[10.688,18.513,53.5],"width":0.55}},
+      {"name":"brace under belt 1 north-west, from leg north-east","bar":{"from":[13.18,22.828,0.275],"to":[-21.377,0,53.5],"width":0.55}},
+      {"name":"brace under belt 2 north-west, from leg west","bar":{"from":[-20.956,0,58],"to":[7.927,13.73,112.5],"width":0.55}},
+      {"name":"brace under belt 2 north-west, from leg north-east","bar":{"from":[10.478,18.148,58],"to":[-15.854,0,112.5],"width":0.55}},
+      {"name":"brace under belt 3 north-west, from leg west","bar":{"from":[-15.386,0,117.5],"to":[5.376,9.312,167],"width":0.55}},
+      {"name":"brace under belt 3 north-west, from leg north-east","bar":{"from":[7.693,13.325,117.5],"to":[-10.753,0,167],"width":0.55}},
+      {"name":"brace under belt 4 north-west, from leg west","bar":{"from":[-10.775,0,171],"to":[6.749,11.69,197],"width":0.55}},
+      {"name":"brace under belt 4 north-west, from leg north-east","bar":{"from":[5.387,9.331,171],"to":[-13.498,0,197],"width":0.55}},
+      {"name":"brace under belt 5 north-west, from leg west","bar":{"from":[-13.917,0,201],"to":[8.372,14.501,228],"width":0.55}},
+      {"name":"brace under belt 5 north-west, from leg north-east","bar":{"from":[6.958,12.052,201],"to":[-16.745,0,228],"width":0.55}},
+      {"name":"belt 1 east","levels":[{"z":53.5,"outline":[[9.383,18.331],[9.383,-18.331],[11.783,-18.331],[11.783,18.331]]},{"z":58}]},
+      {"name":"belt 2 east","levels":[{"z":112.5,"outline":[[6.61,13.528],[6.61,-13.528],[9.01,-13.528],[9.01,13.528]]},{"z":117.5}]},
+      {"name":"belt 3 east","levels":[{"z":167,"outline":[[4.083,9.15],[4.083,-9.15],[6.483,-9.15],[6.483,9.15]]},{"z":171}]},
+      {"name":"belt 4 east","levels":[{"z":197,"outline":[[5.654,11.871],[5.654,-11.871],[8.054,-11.871],[8.054,11.871]]},{"z":201}]},
+      {"name":"belt 5 east, bottom rail","levels":[{"z":228,"outline":[[7.093,14.537],[7.093,-14.537],[9.693,-14.537],[9.693,14.537]]},{"z":228.8}]},
+      {"name":"belt 5 east, top rail","levels":[{"z":232.7,"outline":[[7.339,14.964],[7.339,-14.964],[9.939,-14.964],[9.939,14.964]]},{"z":233.5}]},
+      {"name":"belt 5 east, web 1","bar":{"from":[8.393,14.537,228.4],"to":[8.639,9.976,233.1],"width":0.55}},
+      {"name":"belt 5 east, web 2","bar":{"from":[8.639,9.976,233.1],"to":[8.393,4.846,228.4],"width":0.55}},
+      {"name":"belt 5 east, web 3","bar":{"from":[8.393,4.846,228.4],"to":[8.639,0,233.1],"width":0.55}},
+      {"name":"belt 5 east, web 4","bar":{"from":[8.639,0,233.1],"to":[8.393,-4.846,228.4],"width":0.55}},
+      {"name":"belt 5 east, web 5","bar":{"from":[8.393,-4.846,228.4],"to":[8.639,-9.976,233.1],"width":0.55}},
+      {"name":"belt 5 east, web 6","bar":{"from":[8.639,-9.976,233.1],"to":[8.393,-14.537,228.4],"width":0.55}},
+      {"name":"brace under belt 1 east, from leg north-east","bar":{"from":[13.18,22.828,0.275],"to":[10.688,-18.513,53.5],"width":0.55}},
+      {"name":"brace under belt 1 east, from leg south-east","bar":{"from":[13.18,-22.828,0.275],"to":[10.688,18.513,53.5],"width":0.55}},
+      {"name":"brace under belt 2 east, from leg north-east","bar":{"from":[10.478,18.148,58],"to":[7.927,-13.73,112.5],"width":0.55}},
+      {"name":"brace under belt 2 east, from leg south-east","bar":{"from":[10.478,-18.148,58],"to":[7.927,13.73,112.5],"width":0.55}},
+      {"name":"brace under belt 3 east, from leg north-east","bar":{"from":[7.693,13.325,117.5],"to":[5.376,-9.312,167],"width":0.55}},
+      {"name":"brace under belt 3 east, from leg south-east","bar":{"from":[7.693,-13.325,117.5],"to":[5.376,9.312,167],"width":0.55}},
+      {"name":"brace under belt 4 east, from leg north-east","bar":{"from":[5.387,9.331,171],"to":[6.749,-11.69,197],"width":0.55}},
+      {"name":"brace under belt 4 east, from leg south-east","bar":{"from":[5.387,-9.331,171],"to":[6.749,11.69,197],"width":0.55}},
+      {"name":"brace under belt 5 east, from leg north-east","bar":{"from":[6.958,12.052,201],"to":[8.372,-14.501,228],"width":0.55}},
+      {"name":"brace under belt 5 east, from leg south-east","bar":{"from":[6.958,-12.052,201],"to":[8.372,14.501,228],"width":0.55}},
+      {"name":"belt 1 south-west","levels":[{"z":53.5,"outline":[[11.183,-17.291],[-20.566,1.039],[-21.766,-1.039],[9.983,-19.37]]},{"z":58}]},
+      {"name":"belt 2 south-west","levels":[{"z":112.5,"outline":[[8.41,-12.488],[-15.02,1.039],[-16.22,-1.039],[7.21,-14.567]]},{"z":117.5}]},
+      {"name":"belt 3 south-west","levels":[{"z":167,"outline":[[5.883,-8.111],[-9.966,1.039],[-11.166,-1.039],[4.683,-10.189]]},{"z":171}]},
+      {"name":"belt 4 south-west","levels":[{"z":197,"outline":[[7.454,-10.832],[-13.107,1.039],[-14.307,-1.039],[6.254,-12.91]]},{"z":201}]},
+      {"name":"belt 5 south-west, bottom rail","levels":[{"z":228,"outline":[[9.043,-13.412],[-16.136,1.126],[-17.436,-1.126],[7.743,-15.663]]},{"z":228.8}]},
+      {"name":"belt 5 south-west, top rail","levels":[{"z":232.7,"outline":[[9.289,-13.838],[-16.629,1.126],[-17.929,-1.126],[7.989,-16.09]]},{"z":233.5}]},
+      {"name":"belt 5 south-west, web 1","bar":{"from":[8.393,-14.537,228.4],"to":[4.32,-12.47,233.1],"width":0.55}},
+      {"name":"belt 5 south-west, web 2","bar":{"from":[4.32,-12.47,233.1],"to":[0,-9.692,228.4],"width":0.55}},
+      {"name":"belt 5 south-west, web 3","bar":{"from":[0,-9.692,228.4],"to":[-4.32,-7.482,233.1],"width":0.55}},
+      {"name":"belt 5 south-west, web 4","bar":{"from":[-4.32,-7.482,233.1],"to":[-8.393,-4.846,228.4],"width":0.55}},
+      {"name":"belt 5 south-west, web 5","bar":{"from":[-8.393,-4.846,228.4],"to":[-12.959,-2.494,233.1],"width":0.55}},
+      {"name":"belt 5 south-west, web 6","bar":{"from":[-12.959,-2.494,233.1],"to":[-16.786,0,228.4],"width":0.55}},
+      {"name":"brace under belt 1 south-west, from leg south-east","bar":{"from":[13.18,-22.828,0.275],"to":[-21.377,0,53.5],"width":0.55}},
+      {"name":"brace under belt 1 south-west, from leg west","bar":{"from":[-26.359,0,0.275],"to":[10.688,-18.513,53.5],"width":0.55}},
+      {"name":"brace under belt 2 south-west, from leg south-east","bar":{"from":[10.478,-18.148,58],"to":[-15.854,0,112.5],"width":0.55}},
+      {"name":"brace under belt 2 south-west, from leg west","bar":{"from":[-20.956,0,58],"to":[7.927,-13.73,112.5],"width":0.55}},
+      {"name":"brace under belt 3 south-west, from leg south-east","bar":{"from":[7.693,-13.325,117.5],"to":[-10.753,0,167],"width":0.55}},
+      {"name":"brace under belt 3 south-west, from leg west","bar":{"from":[-15.386,0,117.5],"to":[5.376,-9.312,167],"width":0.55}},
+      {"name":"brace under belt 4 south-west, from leg south-east","bar":{"from":[5.387,-9.331,171],"to":[-13.498,0,197],"width":0.55}},
+      {"name":"brace under belt 4 south-west, from leg west","bar":{"from":[-10.775,0,171],"to":[6.749,-11.69,197],"width":0.55}},
+      {"name":"brace under belt 5 south-west, from leg south-east","bar":{"from":[6.958,-12.052,201],"to":[-16.745,0,228],"width":0.55}},
+      {"name":"brace under belt 5 south-west, from leg west","bar":{"from":[-13.917,0,201],"to":[8.372,-14.501,228],"width":0.55}},
+      {"name":"mast west","levels":[{"z":233.5,"outline":[[-15.621,0],[-15.884,0.636],[-16.521,0.9],[-17.157,0.636],[-17.421,0],[-17.157,-0.636],[-16.521,-0.9],[-15.884,-0.636]]},{"z":284.94},{"z":285.44,"outline":[[-16.071,0],[-16.202,0.318],[-16.521,0.45],[-16.839,0.318],[-16.971,0],[-16.839,-0.318],[-16.521,-0.45],[-16.202,-0.318]]},{"z":297.8}]},
+      {"name":"mast north-east","levels":[{"z":233.5,"outline":[[9.16,14.307],[8.897,14.944],[8.26,15.207],[7.624,14.944],[7.36,14.307],[7.624,13.671],[8.26,13.407],[8.897,13.671]]},{"z":284.94},{"z":285.44,"outline":[[8.71,14.307],[8.578,14.625],[8.26,14.757],[7.942,14.625],[7.81,14.307],[7.942,13.989],[8.26,13.857],[8.578,13.989]]},{"z":297.8}]},
+      {"name":"mast south-east","levels":[{"z":233.5,"outline":[[9.16,-14.307],[8.897,-13.671],[8.26,-13.407],[7.624,-13.671],[7.36,-14.307],[7.624,-14.944],[8.26,-15.207],[8.897,-14.944]]},{"z":284.94},{"z":285.44,"outline":[[8.71,-14.307],[8.578,-13.989],[8.26,-13.857],[7.942,-13.989],[7.81,-14.307],[7.942,-14.625],[8.26,-14.757],[8.578,-14.625]]},{"z":297.8}]},
+      {"name":"mast 4, the short one","levels":[{"z":232.5,"outline":[[-3.8,5.6],[-4.005,6.095],[-4.5,6.3],[-4.995,6.095],[-5.2,5.6],[-4.995,5.105],[-4.5,4.9],[-4.005,5.105]]},{"z":275.3},{"z":275.8,"outline":[[-4.15,5.6],[-4.253,5.847],[-4.5,5.95],[-4.747,5.847],[-4.85,5.6],[-4.747,5.353],[-4.5,5.25],[-4.253,5.353]]},{"z":286}]},
+      {"name":"antenna outrigger","bar":{"from":[8.516,14.751,230.75],"to":[20.5,22.5,230.75],"width":2}},
+      {"name":"transmitter building 1","box":[21,-4,0,34,15,9.5]},
+      {"name":"transmitter building 2","box":[30.5,-14,0,46.5,7.5,9.5]},
+      {"name":"transmitter building 3","box":[10.5,-26,0,33,-20,12.5]},
+      {"name":"transmitter building 4","box":[22.5,-35,0,44,-26,9]},
+      {"name":"transmitter building 5","box":[30.5,-26,0,62.5,-13.5,9.5]},
+      {"name":"transmitter building 6","box":[33.5,-26,0,40.5,-11.5,13]},
+      {"name":"shed north","levels":[{"z":0,"outline":[[3.3,29.7],[4.3,25],[14.5,27.4],[13.5,32.1]]},{"z":3}]},
+      {"name":"shed south-west","levels":[{"z":0,"outline":[[-20.7,-44.6],[-9.4,-44.4],[-9.6,-38.5],[-20.7,-38.9]]},{"z":3.3}]},
+      {"name":"shed north-west","levels":[{"z":0,"outline":[[-25.9,16.3],[-21.9,9.7],[-4.6,20.1],[-7.5,27.4]]},{"z":4.8}]},
+      {"name":"shed south","levels":[{"z":0,"outline":[[10.7,-38.9],[14,-38.9],[14,-34.7],[10.7,-34.7]]},{"z":3.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "010b5174c70f992939b03a9703b7d571f966529b5c97ac44ef9e647f6b1f518f",
+      "today": "1202aa33495c00e2d40fc0192d93ce19f53d6f95a5660b9d517dbb4275d2d7ea",
+      "points": "c537bfd5cdcea8eae119a0968288eba09509f5d7755b48a830e1c75ddcb817d1"
+    },
+    "points": 488023,
+    "today": {
+      "wallM": 1.155,
+      "roofM": 1.597,
+      "triangles": 1572
+    },
+    "model": {
+      "wallM": 1.211,
+      "roofM": 1.269,
+      "triangles": 1206
+    },
+    "pastFootprintM": 3.5,
+    "pastSupportM": 1.247,
+    "pastSilentShare": 0.75
+  }
+}

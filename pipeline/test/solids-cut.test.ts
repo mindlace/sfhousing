@@ -204,6 +204,6 @@ describe('createCutter', () => {
       return JSON.parse(r.stdout) as string[];
     };
     expect(resolved('./pipeline/steps/mesh-tiles.ts')).toEqual([]);
-    expect(resolved('./pipeline/steps/solids.ts')).toEqual(['manifold-3d']);
+    expect(new Set(resolved('./pipeline/steps/solids.ts'))).toEqual(new Set(['manifold-3d']));
   });
 });

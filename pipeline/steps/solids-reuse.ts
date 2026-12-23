@@ -10,6 +10,7 @@ import {
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock.js';
 import { readLock, verifyRaw, writeLock } from '../lib/lock.js';
 import { SOLIDS_ID, solidsInputsOf } from '../lib/solids/artifact.js';
+import { surveyLock } from '../lib/towers/site.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { roofFitsProblem, solidsCommand, type SolidsCommandOpts } from './solids.js';
 
@@ -41,7 +42,7 @@ export async function solidsReusing(
   if ((await verifyRaw(main, o.rawDir, { byName: o.byName })).length > 0) return run(cmd);
 
   const keyNow = async (): Promise<string> =>
-    boxesKey(solidsInputsOf(readLock(o.lockPath), await solidsCodeHash(o.repoRoot)));
+    boxesKey(solidsInputsOf(readLock(o.lockPath), surveyLock(o), await solidsCodeHash(o.repoRoot)));
   const key = await keyNow();
   return withKeyLock(
     lockFileFor(indexDir, key),

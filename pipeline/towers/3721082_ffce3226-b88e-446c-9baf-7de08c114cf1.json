@@ -1,0 +1,146 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ffce3226-b88e-446c-9baf-7de08c114cf1",
+  "lots": ["3721082","3721120"],
+  "name": {"text":"555 Mission Street","source":"https://en.wikipedia.org/wiki/555_Mission_Street"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2022_rgb8cm",
+    "https://commons.wikimedia.org/wiki/File:555_Mission_Street_from_Salesforce_Park.jpg, Dead.rabbit, CC BY-SA 4.0",
+    "https://commons.wikimedia.org/wiki/File:555_Mission_Street_from_Salesforce_Park_02.jpg, Dead.rabbit, CC BY-SA 4.0",
+    "https://commons.wikimedia.org/wiki/File:San_Francisco_555_Mission_Street_facade_May_2008.JPG, Hydrogen Iodide, public domain",
+    "https://commons.wikimedia.org/wiki/File:555_Mission_Street_July_2008.JPG, Hydrogen Iodide, public domain"
+  ],
+  "guesses": [
+    {
+      "what": "the width of the fins on the middle slab",
+      "value": "0.3 m",
+      "why": "the points give where each stands and how deep it is, not how thin; drawn at the least width that holds"
+    },
+    {
+      "what": "where the fins start",
+      "value": "9 m, the second floor",
+      "why": "the points on them are too few low down, and trees hide the foot in the photos"
+    },
+    {
+      "what": "the fins on the -x side below 85 m",
+      "value": "the same spacing as above",
+      "why": "the photos show them, but few points fall between the floors there"
+    },
+    {
+      "what": "the thickness of the low slab's coping",
+      "value": "0.4 m",
+      "why": "the points show only its top and its edge"
+    },
+    {
+      "what": "the ground floor",
+      "value": "glass on the line of the floors above",
+      "why": "the beams go through the lobby glass and the points do not show its line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52531.369,28278.475],"angle":44.9},
+  "pastFootprintM": 2.7,
+  "shape": {
+    "solids": [
+      {"name":"core","box":[-18.55,-21.88,0,15.07,20.03,135.9]},
+      {"name":"high screen","levels":[{"z":135.9,"outline":[[-18.55,20.03],[-14.2,15.7],[10.65,15.7],[10.65,-17.5],[15.07,-21.88],[15.07,20.03]]},{"z":148}]},
+      {"name":"high screen, parapet","levels":[{"z":148,"outline":[[-18.55,20.03],[-14.2,15.7],[-13.1,15.7],[-16.5,19.1],[14.05,19.1],[14.05,-19.77],[10.65,-16.4],[10.65,-17.5],[15.07,-21.88],[15.07,20.03]]},{"z":148.6}]},
+      {"name":"low screen and penthouse","levels":[{"z":135.9,"outline":[[-18.55,-21.88],[10.5,-21.88],[6.3,-17.45],[-14.1,-17.45],[-14.1,-5.1],[3.6,-5.1],[3.6,11.8],[-9.9,11.8],[-9.9,10.7],[-14.3,10.7],[-18.55,15]]},{"z":142.15}]},
+      {"name":"low screen, parapet","levels":[{"z":142.15,"outline":[[-18.55,-21.88],[10.5,-21.88],[9.5,-20.83],[-17.5,-20.83],[-17.5,13.95],[-18.55,15]]},{"z":142.7}]},
+      {"name":"penthouse, north arm","box":[-6.6,11,135.9,-3,14.7,142]},
+      {"name":"penthouse, south arm","box":[-6.5,-16.8,135.9,-3,-5,142]},
+      {"name":"plant, middle box","box":[-7.2,-10.9,135.9,1.2,-6.9,142]},
+      {"name":"plant, cooling towers","box":[0.8,-13.5,135.9,10.2,-7.4,141.05]},
+      {"name":"plant, west box","box":[-13.5,-17,135.9,-6.6,-6.2,140.25]},
+      {"name":"plant, north box","box":[-3,7,135.9,9.4,15.1,139.2]},
+      {"name":"wall behind the north-west gap","box":[-14.3,10,135.9,-13.6,15.9,142.4]},
+      {"name":"wall behind the south-east gap","box":[6,-17.6,135.9,10.8,-16.9,142.4]},
+      {"name":"penthouse, west strip","box":[-11.5,-6.2,135.9,-6,-5,142]},
+      {"name":"middle slab","box":[-20,-23.3,0,10.5,15,124.4]},
+      {"name":"middle slab, parapet","levels":[{"z":124.4,"outline":[[-20.35,-23.65],[10.5,-23.65],[10.5,-21],[9.9,-21],[9.9,-23.05],[-19.75,-23.05],[-19.75,14.4],[-18,14.4],[-18,15],[-20.35,15]]},{"z":125.1}]},
+      {"name":"fin -y 1","box":[-19.23,-23.65,9,-18.93,-23,124.4]},
+      {"name":"fin -y 2","box":[-17.715,-23.65,9,-17.415,-23,124.4]},
+      {"name":"fin -y 3","box":[-16.2,-23.65,9,-15.9,-23,124.4]},
+      {"name":"fin -y 4","box":[-14.685,-23.65,9,-14.385,-23,124.4]},
+      {"name":"fin -y 5","box":[-13.17,-23.65,9,-12.87,-23,124.4]},
+      {"name":"fin -y 6","box":[-11.655,-23.65,9,-11.355,-23,124.4]},
+      {"name":"fin -y 7","box":[-10.14,-23.65,9,-9.84,-23,124.4]},
+      {"name":"fin -y 8","box":[-8.625,-23.65,9,-8.325,-23,124.4]},
+      {"name":"fin -y 9","box":[-7.11,-23.65,9,-6.81,-23,124.4]},
+      {"name":"fin -y 10","box":[-5.595,-23.65,9,-5.295,-23,124.4]},
+      {"name":"fin -y 11","box":[-4.08,-23.65,9,-3.78,-23,124.4]},
+      {"name":"fin -y 12","box":[-2.565,-23.65,9,-2.265,-23,124.4]},
+      {"name":"fin -y 13","box":[-1.05,-23.65,9,-0.75,-23,124.4]},
+      {"name":"fin -y 14","box":[0.465,-23.65,9,0.765,-23,124.4]},
+      {"name":"fin -y 15","box":[1.98,-23.65,9,2.28,-23,124.4]},
+      {"name":"fin -y 16","box":[3.495,-23.65,9,3.795,-23,124.4]},
+      {"name":"fin -y 17","box":[5.01,-23.65,9,5.31,-23,124.4]},
+      {"name":"fin -y 18","box":[6.525,-23.65,9,6.825,-23,124.4]},
+      {"name":"fin -y 19","box":[8.04,-23.65,9,8.34,-23,124.4]},
+      {"name":"fin -y 20","box":[9.555,-23.65,9,9.855,-23,124.4]},
+      {"name":"fin -x 1","box":[-20.35,-22.34,9,-19.7,-22.04,124.4]},
+      {"name":"fin -x 2","box":[-20.35,-20.825,9,-19.7,-20.525,124.4]},
+      {"name":"fin -x 3","box":[-20.35,-19.31,9,-19.7,-19.01,124.4]},
+      {"name":"fin -x 4","box":[-20.35,-17.795,9,-19.7,-17.495,124.4]},
+      {"name":"fin -x 5","box":[-20.35,-16.28,9,-19.7,-15.98,124.4]},
+      {"name":"fin -x 6","box":[-20.35,-14.765,9,-19.7,-14.465,124.4]},
+      {"name":"fin -x 7","box":[-20.35,-13.25,9,-19.7,-12.95,124.4]},
+      {"name":"fin -x 8","box":[-20.35,-11.735,9,-19.7,-11.435,124.4]},
+      {"name":"fin -x 9","box":[-20.35,-10.22,9,-19.7,-9.92,124.4]},
+      {"name":"fin -x 10","box":[-20.35,-8.705,84.4,-19.7,-8.405,124.4]},
+      {"name":"fin -x 11","box":[-20.35,-7.19,84.4,-19.7,-6.89,124.4]},
+      {"name":"fin -x 12","box":[-20.35,-5.675,84.4,-19.7,-5.375,124.4]},
+      {"name":"fin -x 13","box":[-20.35,-4.16,84.4,-19.7,-3.86,124.4]},
+      {"name":"fin -x 14","box":[-20.35,-2.645,84.4,-19.7,-2.345,124.4]},
+      {"name":"fin -x 15","box":[-20.35,-1.13,84.4,-19.7,-0.83,124.4]},
+      {"name":"fin -x 16","box":[-20.35,0.385,84.4,-19.7,0.685,124.4]},
+      {"name":"fin -x 17","box":[-20.35,1.9,84.4,-19.7,2.2,124.4]},
+      {"name":"fin -x 18","box":[-20.35,3.415,84.4,-19.7,3.715,124.4]},
+      {"name":"fin -x 19","box":[-20.35,4.93,84.4,-19.7,5.23,124.4]},
+      {"name":"fin -x 20","box":[-20.35,6.445,84.4,-19.7,6.745,124.4]},
+      {"name":"fin -x 21","box":[-20.35,7.96,84.4,-19.7,8.26,124.4]},
+      {"name":"fin -x 22","box":[-20.35,9.475,84.4,-19.7,9.775,124.4]},
+      {"name":"fin -x 23","box":[-20.35,10.99,84.4,-19.7,11.29,124.4]},
+      {"name":"fin -x 24","box":[-20.35,12.505,84.4,-19.7,12.805,124.4]},
+      {"name":"low slab","box":[-21.6,-9.4,0,10.5,24.6,84.2]},
+      {"name":"low slab, west roof","box":[-21.6,-9.4,84.2,-19,15,84.7]},
+      {"name":"low slab, parapet","levels":[{"z":84.2,"outline":[[-21.6,-9.4],[-19.5,-9.4],[-19.5,-8.9],[-21.1,-8.9],[-21.1,24.1],[10,24.1],[10,19.5],[10.5,19.5],[10.5,24.6],[-21.6,24.6]]},{"z":85.5}]},
+      {"name":"low slab, coping","levels":[{"z":85.1,"outline":[[-21.9,-9.7],[-19.5,-9.7],[-19.5,-8.9],[-21.1,-8.9],[-21.1,24.1],[10,24.1],[10,19.5],[10.8,19.5],[10.8,24.9],[-21.9,24.9]]},{"z":85.5}]},
+      {"name":"west podium","box":[-24.7,-9.4,0,-19.5,24.6,24.8]},
+      {"name":"west podium, parapet","levels":[{"z":24.8,"outline":[[-24.7,-9.4],[-21,-9.4],[-21,-9],[-24.3,-9],[-24.3,24.2],[-21,24.2],[-21,24.6],[-24.7,24.6]]},{"z":26.05}]},
+      {"name":"east podium","levels":[{"z":0,"outline":[[10,-21.9],[17.9,-21.9],[17.9,12.9],[20.4,12.9],[20.4,24.6],[10,24.6]]},{"z":28.7}]},
+      {"name":"east podium, parapet","levels":[{"z":28.7,"outline":[[14.5,-21.9],[18.2,-21.9],[18.2,12.6],[20.4,12.6],[20.4,24.6],[10,24.6],[10,24.15],[19.85,24.15],[19.85,13.1],[17.65,13.1],[17.65,-21.45],[14.5,-21.45]]},{"z":30}]},
+      {"name":"low roof, south","levels":[{"z":0,"outline":[[18.4,-24.35],[22.3,-24.35],[22.3,-1.7],[17.5,-1.7],[17.5,-21.9],[18.4,-21.9]]},{"z":23}]},
+      {"name":"low roof, south, skylight 1","box":[19.5,-17.6,22.5,21.6,-12.9,23.4]},
+      {"name":"low roof, south, skylight 2","box":[19.5,-12.1,22.5,21.6,-7.4,23.75]},
+      {"name":"low roof, south, pyramid skylight","levels":[{"z":22.5,"rect":[18.85,-22,21.5,-19]},{"z":24.1},{"z":25,"rect":[20,-20.65,20.3,-20.35]}]},
+      {"name":"low roof, south, parapet","levels":[{"z":23,"outline":[[18.4,-24.35],[22.3,-24.35],[22.3,-23.9],[18.85,-23.9],[18.85,-1.7],[17.5,-1.7],[17.5,-21.9],[18.4,-21.9]]},{"z":23.85}]},
+      {"name":"low roof, north","box":[20,-2.2,0,22.3,24.6,22.6]},
+      {"name":"low roof, north, parapet","levels":[{"z":22.6,"outline":[[20.4,-1.7],[20.95,-1.7],[20.95,24.15],[22.3,24.15],[22.3,24.6],[20.4,24.6]]},{"z":23.85}]},
+      {"name":"low roof, north, penthouse","box":[20.6,0,22.6,22.3,3.9,26.45]},
+      {"name":"court floor","box":[17.5,-2.2,0,20.6,13.2,5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "173996b4e30d1b6a105216abfc1476ef2d9dd7db37a4d9ae0f3dc1b5c85fbcfa",
+      "today": "be2872465445af70b60d963edcbf513b1eb199205a3801adafef8827a474adab",
+      "points": "6949396b0d22ba6d0d4f974d1b39f0337e77da7e3ae0baab08a992515046a082"
+    },
+    "points": 412935,
+    "today": {
+      "wallM": 0.664,
+      "roofM": 1.001,
+      "triangles": 5390
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.299,
+      "triangles": 1344
+    },
+    "pastFootprintM": 2.7,
+    "pastSupportM": 0.154,
+    "pastSilentShare": 0.76
+  }
+}

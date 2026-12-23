@@ -5,10 +5,12 @@ import {
   prismsSolid,
   solidEdgeUse,
   solidTriangles,
+  uncutWallGradient,
   wallGradient,
   type GridBox,
   type SolidMesh
 } from './piece';
+import { WALL_LIGHT_FLOOR } from './wall-light';
 
 type Pt = [number, number];
 
@@ -163,6 +165,17 @@ describe('pieceSolid', () => {
     expect(wallGradient(150, 0, 150)).toBe(255);
     expect(wallGradient(15, 10, 20)).toBe(255);
     expect(wallGradient(6, 0, 12)).toBe(Math.round(0.5 * Math.sqrt(12 / 150) * 255));
+  });
+
+  it("grades a wall in rows on the line between an uncut wall's lit ends", () => {
+    const lowest = Math.round(WALL_LIGHT_FLOOR * 255);
+    const [bottom, middle, top] = [0, 150, 300].map((z) => uncutWallGradient(z, 0, 300));
+    expect([bottom, top]).toEqual([lowest, 255]);
+    expect(middle).toBe(Math.round(((WALL_LIGHT_FLOOR + 1) / 2) * 255));
+    // a top between the floor and full light, and one under the floor
+    expect(uncutWallGradient(120, 0, 120)).toBe(wallGradient(120, 0, 120));
+    expect([0, 30, 60].map((z) => uncutWallGradient(z, 0, 60))).toEqual([lowest, lowest, lowest]);
+    expect(uncutWallGradient(5, 5, 5)).toBe(wallGradient(5, 5, 5));
   });
 
   it('gives roofs a full gradient', () => {

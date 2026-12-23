@@ -1,0 +1,226 @@
+// The city's tables as `towers` keeps them, made by the load `solids` runs, and what it finds in
+// them; a building's site and today's shape are read by lib/towers/site.ts.
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { GRID_SIZE } from '../../src/lib/data/mesh-grid.js';
+import type { SolidMesh } from '../../src/lib/solids/piece.js';
+import { openDuck, type Duck } from '../lib/duck.js';
+import { withKeyLock } from '../lib/key-lock.js';
+import { boxesLockProblem } from '../lib/lidar/artifact.js';
+import { canonicalJson, readLock, verifyRaw } from '../lib/lock.js';
+import { SOLIDS_ID } from '../lib/solids/artifact.js';
+import type { Point2, ShapeFile } from '../lib/towers/shape.js';
+import { treeHash } from '../lib/version.js';
+import { loadSolidsDb, roofFitsProblem, type SolidsCommandOpts } from './solids.js';
+
+/** A building drawn this tall is a tower: the rise the boxes slice into slabs (BOXES). */
+export const TOWER_M = 40;
+/** Half the width of the EPSG:3857 square, in its metres. */
+const HALF_WORLD_M = 20037508.342789244;
+
+/** The tables a building is read from, and the columns kept of each. */
+const CITY_TABLES = {
+  buildings: 'bid, geom',
+  parcels: 'id, geom',
+  render_pieces: '*',
+  bx_roofs: 'bid, ground_m, shift_dx, shift_dy, reg_flagged, sliced'
+};
+/**
+ * Every module that decides what the tables hold, this file with its list of them among the rest;
+ * towers-city.test walks the imports. A change to any of them makes the tables again.
+ */
+export const CITY_CODE_PATHS = [
+  'pipeline/steps/solids.ts',
+  'pipeline/steps/towers-building.ts',
+  'pipeline/steps/render-boxes.ts',
+  'pipeline/sources',
+  'pipeline/sql',
+  'pipeline/enrichment/sb79-exemptions.csv',
+  'pipeline/config.ts',
+  'pipeline/boxes-config.ts',
+  'pipeline/census-config.ts',
+  'pipeline/sb79-config.ts',
+  'pipeline/lib/atomic.ts',
+  'pipeline/lib/duck.ts',
+  'pipeline/lib/key-lock.ts',
+  'pipeline/lib/lidar/artifact.ts',
+  'pipeline/lib/lock.ts',
+  'pipeline/lib/pmtiles-file.ts',
+  'pipeline/lib/quality.ts',
+  'pipeline/lib/quality-rules',
+  'pipeline/lib/raw.ts',
+  'pipeline/lib/road-lots.ts',
+  'pipeline/lib/sql.ts',
+  'src/lib/generator/constants.ts',
+  'src/lib/timelapse'
+];
+
+const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
+
+/** What stops the city's tables being read, or null. */
+async function cityProblem(o: SolidsCommandOpts): Promise<string | null> {
+  if (!existsSync(o.lockPath)) return `no ${o.lockPath}: run npm run pipeline -- fetch first`;
+  const lock = readLock(o.lockPath);
+  const problem = boxesLockProblem(lock) ?? roofFitsProblem(lock, o);
+  if (problem) return problem;
+  const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
+  const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
+  if (!bad.length) return null;
+  return `raw files do not match the lock (npm run pipeline -- fetch --restore):\n  ${bad.join('\n  ')}`;
+}
+
+/** What the city's tables are made of, as 16 hex digits: the lock's files and the code. */
+export async function cityKey(o: SolidsCommandOpts): Promise<string> {
+  const sources = readLock(o.lockPath).sources.filter((s) => s.id !== SOLIDS_ID);
+  const code = await treeHash(o.repoRoot, CITY_CODE_PATHS, []);
+  const key = createHash('sha256').update(canonicalJson({ sources, code })).digest('hex');
+  return key.slice(0, 16);
+}
+
+const CITY_FILE = /^city-[0-9a-f]{16}\.duckdb$/;
+/** A file still being made, or its write-ahead log: the city file's name, then the process's id. */
+const PART_FILE = /^city-[0-9a-f]{16}\.duckdb\.(\d+)(-[0-9a-f]+)?(\.wal)?$/;
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: it runs, as another user
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** Takes away the parts that processes no longer running left in `dir`. */
+function clearDeadParts(dir: string): void {
+  for (const name of readdirSync(dir)) {
+    const pid = PART_FILE.exec(name)?.[1];
+    if (pid && !isRunning(Number(pid))) rmSync(join(dir, name), { force: true });
+  }
+}
+
+/** Makes the city's tables and puts them at `file`; the other city files go once it is there. */
+async function makeCity(o: SolidsCommandOpts, dir: string, file: string): Promise<void> {
+  const problem = await cityProblem(o);
+  if (problem) throw new Error(problem);
+  o.err?.('reading the city, once for these sources (about a minute)');
+  mkdirSync(dir, { recursive: true });
+  clearDeadParts(dir);
+  // a name no earlier process used, even one with this one's id
+  const part = `${file}.${process.pid}-${randomBytes(6).toString('hex')}`;
+  try {
+    const full = await loadSolidsDb(o);
+    try {
+      await full.run(`ATTACH ${q(part)} AS kept`);
+      for (const [table, columns] of Object.entries(CITY_TABLES))
+        await full.run(`CREATE TABLE kept.${table} AS SELECT ${columns} FROM ${table}`);
+      await full.run('DETACH kept');
+    } finally {
+      full.close();
+    }
+    renameSync(part, file);
+  } finally {
+    for (const left of [part, `${part}.wal`]) rmSync(left, { force: true });
+  }
+  for (const name of readdirSync(dir))
+    if (CITY_FILE.test(name) && name !== basename(file)) rmSync(join(dir, name), { force: true });
+}
+
+/**
+ * A database with the city's buildings, lots and render pieces. Making them from the sources takes
+ * about a minute, so they are kept in `dir`, one file for the lock and code they came from; an
+ * earlier one is taken away. Several commands may ask at once: one makes it, and a file taken away
+ * under a reader stays whole for that reader.
+ */
+export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck> {
+  if (!existsSync(o.lockPath)) throw new Error((await cityProblem(o))!);
+  const file = join(dir, `city-${await cityKey(o)}.duckdb`);
+  for (let tries = 1; ; tries++) {
+    // one process makes it and the others wait for it: the live city takes about 5 GB to read
+    if (!existsSync(file))
+      await withKeyLock(
+        `${file}.lock`,
+        async () => {
+          if (!existsSync(file)) await makeCity(o, dir, file);
+        },
+        { pollMs: 500 }
+      );
+    const db = await openDuck();
+    try {
+      await db.run(`ATTACH ${q(file)} AS city (READ_ONLY)`);
+      await db.run('USE city');
+      return db;
+    } catch (error) {
+      db.close();
+      // a process on other code took it away after it was found: make it again, once
+      if (tries > 1 || existsSync(file)) throw error;
+    }
+  }
+}
+
+/** A building as `list` and a lot's search give it. */
+export interface CityBuilding {
+  bid: string;
+  /** Every lot it stands on, sorted. */
+  lots: string[];
+  /** The height the map draws it to today. */
+  topM: number;
+}
+
+/** The building with that id, or every building on that lot, the tallest first. */
+export async function buildingsAt(db: Duck, lotOrBid: string): Promise<CityBuilding[]> {
+  const rows = await db.all<{ bid: string; lots: string[] | null; top_m: number }>(`
+    WITH own AS (SELECT DISTINCT bid FROM render_pieces WHERE bid = ${q(lotOrBid)}),
+    named AS (
+      SELECT bid FROM own
+      UNION
+      SELECT bid FROM render_pieces WHERE parcel_id = ${q(lotOrBid)} AND NOT EXISTS (FROM own)
+    )
+    SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots,
+           max(height_m)::DOUBLE AS top_m
+    FROM render_pieces WHERE bid IN (SELECT bid FROM named)
+    GROUP BY bid ORDER BY top_m DESC, bid`);
+  return rows.map((r) => ({ bid: r.bid, lots: r.lots ?? [], topM: r.top_m }));
+}
+
+/** A point of EPSG:7131 in the file's frame. */
+export function toFrame({ origin, angle }: ShapeFile['frame'], [x, y]: Point2): Point2 {
+  const turn = (angle * Math.PI) / 180;
+  const [east, north] = [x - origin[0], y - origin[1]];
+  return [
+    east * Math.cos(turn) + north * Math.sin(turn),
+    north * Math.cos(turn) - east * Math.sin(turn)
+  ];
+}
+
+/** Meshes on the z15 grid as triangle corners in the file's frame, nine numbers each, wound outward. */
+export async function gridCorners(
+  db: Duck,
+  meshes: readonly SolidMesh[],
+  frame: ShapeFile['frame']
+): Promise<Float64Array> {
+  const drawn = meshes.filter((m) => m.indices.length);
+  if (!drawn.length) return new Float64Array();
+  const metres = (steps: number) => (steps / GRID_SIZE) * 2 * HALF_WORLD_M;
+  const xs = drawn.flatMap((m) => Array.from(m.x, (x) => metres(x) - HALF_WORLD_M));
+  const ys = drawn.flatMap((m) => Array.from(m.y, (y) => HALF_WORLD_M - metres(y)));
+  const places = await db.all<{ x: number; y: number }>(`
+    SELECT ST_X(p) AS x, ST_Y(p) AS y FROM (
+      SELECT i, ST_Transform(ST_Point(x, y), 'EPSG:3857', 'EPSG:7131', always_xy := true) AS p
+      FROM (SELECT unnest([${xs.join()}]::DOUBLE[]) AS x, unnest([${ys.join()}]::DOUBLE[]) AS y,
+                   unnest(range(${xs.length})) AS i)
+    ) ORDER BY i`);
+  const corners: number[] = [];
+  let first = 0;
+  for (const mesh of drawn) {
+    for (let t = 0; t < mesh.indices.length; t += 3)
+      // the grid's y runs south: turned north, a triangle is wound outward the other way round
+      for (const v of [mesh.indices[t], mesh.indices[t + 2], mesh.indices[t + 1]]) {
+        const { x, y } = places[first + v];
+        corners.push(...toFrame(frame, [x, y]), mesh.zDm[v] / 10);
+      }
+    first += mesh.x.length;
+  }
+  return Float64Array.from(corners);
+}

@@ -1,11 +1,12 @@
 // The mesh layer's one vertex and one fragment shader, compiled with the defines MODEL (a model's
-// instances rather than a tile's mesh), PICK (ids rather than colours: a lot's index, a row
-// instance's row with PICK_PROJECT_BIT) and GHOST (a model's row instances' blended pass) into six
-// programs. Every lot reads its texel and its lot days (the
-// hidden-day windows, spec sec-lotdays); a model instance whose lot field carries MODEL_ROW_BIT
-// reads a project row instead and takes its state (spec sec-models).
+// instances rather than a tile's mesh), SMOOTH (a tile part lit by its stored normals), PICK (ids
+// rather than colours: a lot's index, a row instance's row with PICK_PROJECT_BIT) and GHOST (a
+// model's row instances' blended pass) into seven programs. Every lot reads its texel and its lot
+// days (the hidden-day windows, spec sec-lotdays); a model instance whose lot field carries
+// MODEL_ROW_BIT reads a project row instead and takes its state (spec sec-models).
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
+import { WALL_LIGHT } from '$lib/solids/wall-light';
 import { GROUND_BITS_GLSL } from './ground-bits';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
@@ -21,7 +22,10 @@ export const ATTR = {
   z: 1,
   /** Tile: uint16 part-local lot. */
   lot: 2,
-  /** Model: float×3, the model frame (y north). A tile has none: its fragments derive theirs. */
+  /**
+   * Model: float×3, the model frame (y north). A tile part with stored normals: int8×3 normalized,
+   * the tile frame (y south). Another tile part has none: its fragments derive theirs.
+   */
   normal: 3,
   /** Tile: uint8 normalized vertical gradient factor. */
   gradient: 4,
@@ -136,7 +140,8 @@ bool lotDayCleared(int g) {
  */
 export const FILL_EXTRUSION_LIGHT_GLSL = `
 float wallGradient(float gradient) {
-  return clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
+  float darkest = mix(${WALL_LIGHT.strongest}, ${WALL_LIGHT.weakest}, 1.0 - u_lightIntensity);
+  return clamp(gradient, darkest, 1.0);
 }
 vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
   float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));
@@ -185,9 +190,16 @@ uniform float u_xyScale;   // MapLibre's 8192 over the tile's own extent
 uniform float u_unitMetres; // ground metres a tile unit
 uniform int u_clearedLots;   // which lots draw: CLEARED_LOTS
 uniform float u_nudge;      // clip z that draws a cleared lot nearer than the drawn ground
-// The fragment lights the face: its point in tile-local metres (x east, y south, z up), the
-// wall gradient clamped at the corner, and the lot's colour before light.
+// The fragment lights the face: its stored normal, or its point in tile-local metres to derive
+// one (both x east, y south, z up), the wall gradient clamped at the corner, and the lot's colour
+// before light.
+#ifdef SMOOTH
+layout(location = ${ATTR.normal}) in vec3 a_normal;
+// Centroid: at the edge of a thin face a pixel's middle may lie well outside it.
+centroid out vec3 v_normal;
+#else
 out vec3 v_tilePos;
+#endif
 out float v_gradient;
 flat out vec3 v_base;
 #endif
@@ -334,10 +346,16 @@ void main() {
   float z = cleared ? 0.0 : a_z * 0.1;
   vec2 ground = groundBits(a_ground);
   float lift = u_lift * (cleared ? ground.y : ground.x);
+#ifdef SMOOTH
+  // The face's direction, which neither a clip nor the lift changes: both move z only. A cleared
+  // lot is lit as level ground, whatever its slope.
+  v_normal = cleared ? vec3(0.0, 0.0, 1.0) : a_normal;
+#else
   // The face's own plane, before a clip caps it: the derived normal reads this, as the vertex
   // normal did, so an off-plane wall clipped short stays a wall. A wall's foot is sunk, so its
   // plane takes the lift; a cleared lot is lit as level ground, whatever its slope.
   float planeZ = cleared ? 0.0 : z + lift;
+#endif
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
@@ -354,7 +372,9 @@ void main() {
   v_color = fillExtrusionLit(color, n, gradient);
 #else
   v_base = color;
+#ifndef SMOOTH
   v_tilePos = vec3(a_pos * u_unitMetres, planeZ);
+#endif
   v_gradient = wallGradient(a_gradient);
 #endif
   v_w = gl_Position.w;
@@ -389,13 +409,18 @@ in vec4 tl_ghost;
 flat in float v_row;
 ${TIMELAPSE_UNIFORMS_GLSL}
 #else
+#ifdef SMOOTH
+centroid in vec3 v_normal;
+#else
 in vec3 v_tilePos;
+#endif
 in float v_gradient;
 flat in vec3 v_base;
 #ifndef PICK
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
 ${FILL_EXTRUSION_LIGHT_GLSL}
+#ifndef SMOOTH
 // The tile frame (x east, y south, z up) is a mirror image of the screen's (x right, y up, z
 // towards the eye), so the cross of the screen derivatives points into the face.
 const float FACE_SIGN = -1.0;
@@ -404,6 +429,7 @@ const float FACE_SIGN = -1.0;
 vec3 derivedNormal(vec3 p) {
   return FACE_SIGN * normalize(cross(dFdx(p), dFdy(p)));
 }
+#endif
 #endif
 #endif
 #ifdef GHOST
@@ -432,8 +458,12 @@ ${PICK_COLOR_GLSL}
 void main() {
 #ifndef MODEL
 #ifndef PICK
+#ifdef SMOOTH
+  vec3 n = normalize(v_normal);
+#else
   // Before any discard: a derivative is undefined once a neighbouring fragment has left.
   vec3 n = derivedNormal(v_tilePos);
+#endif
 #endif
 #endif
   bool simPart = false;

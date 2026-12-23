@@ -17,15 +17,14 @@ export interface TileSource {
   ): Promise<{ data: ArrayBuffer } | undefined>;
 }
 
-/** Every part's vertex and index buffers, for postMessage's transfer list. */
+/** Every part's buffers, for postMessage's transfer list. */
 export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | null): Transferable[] {
   if (!mesh) return [];
   if ('parts' in mesh)
-    return mesh.parts.flatMap((p) =>
-      'records' in p
-        ? [p.vertices, p.indices.buffer, p.records.buffer]
-        : [p.vertices, p.indices.buffer]
-    );
+    return mesh.parts.flatMap((p) => {
+      const last = 'records' in p ? p.records.buffer : p.normals;
+      return [p.vertices, p.indices.buffer, ...(last ? [last] : [])];
+    });
   return [mesh.vertices, mesh.indices.buffer];
 }
 
@@ -95,10 +94,33 @@ export function createWorkerCore(
     }
   }
 
-  async function fromBuildings(ref: TileRef, signal: AbortSignal): Promise<TileMeshData | null> {
-    const [res, grid] = await Promise.all([source!.getZxy(ref.z, ref.x, ref.y, signal), ground]);
+  /**
+   * The buildings archive's tile. With `farArchive`, the lots its tile names are drawn from that
+   * one instead: left out here, those it has only a row of too, and its parts put after. A far tile
+   * that is absent, fails or will not decode leaves nothing out.
+   */
+  async function fromBuildings(
+    ref: TileRef,
+    signal: AbortSignal,
+    farArchive: TileSource | null
+  ): Promise<TileMeshData | null> {
+    const [res, grid, got] = await Promise.all([
+      source!.getZxy(ref.z, ref.x, ref.y, signal),
+      ground,
+      farArchive && fromMesh(farArchive, ref, signal)
+    ]);
     if (signal.aborted) return null;
-    return res ? meshTile(new Uint8Array(res.data), ref, grid) : null;
+    const far = got?.mesh;
+    if (!far) return res ? meshTile(new Uint8Array(res.data), ref, grid) : null;
+    const farLots = far.parts.flatMap((p) => p.lots.flatMap((l) => l.parcelId ?? []));
+    const near = res && meshTile(new Uint8Array(res.data), ref, grid, new Set(farLots));
+    if (!near) return far;
+    const farParts = far.parts.map((p) => ({ ...p, extent: far.extent }));
+    return {
+      ...near,
+      parts: [...near.parts, ...farParts],
+      triangles: near.triangles + far.triangles
+    };
   }
 
   /**
@@ -142,11 +164,14 @@ export function createWorkerCore(
           return;
         }
       }
-      const mesh = await fromBuildings(ref, ctl.signal);
+      const farArchive = z < MESH_TILE_MIN_Z ? meshSource : null;
+      const mesh = await fromBuildings(ref, ctl.signal, farArchive);
       if (ctl.signal.aborted) return;
       post({ type: 'tile', z, x, y, mesh, source: 'mvt', decodeMs: 0 }, transferables(mesh));
     } catch (e) {
       if (ctl.signal.aborted) return;
+      // a far tile still on its way would be thrown away
+      ctl.abort();
       post({ type: 'error', z, x, y, message: messageOf(e) }, []);
     } finally {
       if (inflight.get(key) === ctl) inflight.delete(key);

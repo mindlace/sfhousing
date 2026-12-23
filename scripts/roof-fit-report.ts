@@ -1,11 +1,11 @@
 // `npx tsx scripts/roof-fit-report.ts <lockPath> [--json]`: what the locked roof fits did, read
 // from the building-roof-fits artifact (fits.parquet) and, when the lock has it, the
-// building-solids artifact (pieces.parquet, buildings.parquet). Prints the candidates, the
-// fitted buildings and the fallbacks by reason and by rung, the roof error of the fitted
-// buildings against their boxes, the fitted pieces and the fit fallbacks, the triangles of the
-// fitted pieces against stage 1's, the eave and facade measures by decile, whether trees explain
-// the fallbacks (yes, no, or not measured) and the ten fitted buildings with the highest roof
-// error. A report, never a gate. Exit 2 when it cannot run. (docs/dev/roof-fits.md)
+// building-solids artifact (pieces.parquet, less the buildings a hand-made tower replaces). Prints
+// the candidates, the fitted buildings and the fallbacks by reason and by rung, the roof error of
+// the fitted buildings against their boxes, the fitted pieces and the fit fallbacks, the triangles
+// of the fitted pieces against stage 1's, the eave and facade measures by decile, whether trees
+// explain the fallbacks (yes, no, or not measured) and the ten fitted buildings with the highest
+// roof error. A report, never a gate. Exit 2 when it cannot run. (docs/dev/roof-fits.md)
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
@@ -160,10 +160,12 @@ export async function roofFitReport(files: {
     if (files.pieces) {
       const [p] = await db.all<Record<string, number>>(
         `SELECT
-           count(*) FILTER (method = 'fitted' AND fit_fallback IS NULL)::INTEGER AS fitted,
-           coalesce(sum(triangles) FILTER (WHERE method = 'fitted' AND fit_fallback IS NULL),
+           count(*) FILTER (method = 'fitted' AND fit_fallback IS NULL AND NOT replaced)::INTEGER AS fitted,
+           coalesce(sum(triangles) FILTER (WHERE method = 'fitted' AND fit_fallback IS NULL
+                                            AND NOT replaced),
                     0)::DOUBLE AS ft,
-           coalesce(sum(stage1_triangles) FILTER (WHERE method = 'fitted' AND fit_fallback IS NULL),
+           coalesce(sum(stage1_triangles) FILTER (WHERE method = 'fitted' AND fit_fallback IS NULL
+                                                   AND NOT replaced),
                     0)::DOUBLE AS fs,
            coalesce(sum(triangles), 0)::DOUBLE AS ct,
            coalesce(sum(stage1_triangles), 0)::DOUBLE AS cs
@@ -176,7 +178,7 @@ export async function roofFitReport(files: {
           ...(await counts(
             db,
             `SELECT fit_fallback AS k, count(*)::INTEGER AS n
-             FROM read_parquet('${q(files.pieces)}') WHERE fit_fallback IS NOT NULL
+             FROM read_parquet('${q(files.pieces)}') WHERE fit_fallback IS NOT NULL AND NOT replaced
              GROUP BY fit_fallback`
           ))
         },
