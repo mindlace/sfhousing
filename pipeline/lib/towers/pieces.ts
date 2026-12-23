@@ -608,14 +608,25 @@ export function swapToTake<T extends { surface: number; less: number }>(
   );
 }
 
-/** Swaps edges while that leaves less of the surface facing away from the unrounded one. */
+/**
+ * Swaps edges while that leaves less of the surface facing away from the unrounded one. A swap can
+ * open one for a triangle already passed over, so the turned ones are gone through again until none
+ * is taken. That comes to an end: a swap changes two triangles, and takes at least `LEAST_TURNED_BACK`
+ * off what they had turned, so the whole turned area falls by as much each time.
+ */
 function unfold(surface: RoundedSurface): void {
   const turnedArea = (t: RoundedTriangle): number => {
     const cross = surface.cross(t);
     return dot(cross, t.facing) < 0 ? Math.hypot(...cross) : 0;
   };
-  const open = surface.triangles.flatMap((t, i) => (t && turnedArea(t) > 0 ? [i] : []));
-  for (let t = open.shift(); t !== undefined; t = open.shift()) {
+  const turned = () => surface.triangles.flatMap((t, i) => (t && turnedArea(t) > 0 ? [i] : []));
+  let open = turned();
+  let isSwapped = false;
+  const next = (): number | undefined => {
+    if (!open.length && isSwapped) [open, isSwapped] = [turned(), false];
+    return open.shift();
+  };
+  for (let t = next(); t !== undefined; t = next()) {
     const triangle = surface.triangles[t];
     if (!triangle || turnedArea(triangle) === 0) continue;
     const swaps = [0, 1, 2].flatMap((k) => {
@@ -629,6 +640,7 @@ function unfold(surface: RoundedSurface): void {
     const best = swapToTake(triangle.surface, swaps);
     if (!best) continue;
     surface.swap(t, best.swap);
+    isSwapped = true;
     open.push(t, best.swap.beside);
   }
 }

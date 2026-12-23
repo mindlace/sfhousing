@@ -236,6 +236,24 @@ export function turnedTriangles(
     .map(({ height, area, middle }) => ({ widthM: height, areaM2: area, at: middle }));
 }
 
+/**
+ * The rounded piece's triangles wound against the normals they are lit by. The map does not draw
+ * their outer side; the triangles they fold over cover the place.
+ */
+export function foldedTriangles(
+  piece: SolidMesh,
+  whole: LocalFit,
+  unit: number
+): { widthM: number; areaM2: number; at: Corner }[] {
+  return placedTriangles(piece, whole, unit).flatMap(({ t, middle, normal, area, height }) => {
+    const [x, y, z] = [0, 1, 2].map((axis) =>
+      [0, 1, 2].reduce((sum, k) => sum + piece.normals[3 * piece.indices[3 * t + k] + axis], 0)
+    );
+    const isFolded = dot(normal, [x, -y, z]) < 0;
+    return isFolded ? [{ widthM: height, areaM2: area, at: middle }] : [];
+  });
+}
+
 /** The first surface number of a curved wall, whose stored normals are blended. */
 const CURVED = 3;
 

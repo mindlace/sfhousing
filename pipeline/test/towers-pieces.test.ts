@@ -30,7 +30,7 @@ import { siteOf } from '../lib/towers/site';
 import type { SolidsCommandOpts } from '../steps/solids';
 import { gridCorners, openCity } from '../steps/towers-building';
 import { foldedNeedle, roofNormalsZ, slivered } from './fit-rows';
-import { storedNormalsOff, turnedTriangles, volume } from './tower-meshes';
+import { foldedTriangles, storedNormalsOff, turnedTriangles, volume } from './tower-meshes';
 
 /** A place downtown on the grid: whole steps in z15 tile row 12664. */
 const [X0, Y0] = [42_950_000, 103_750_000];
@@ -593,6 +593,14 @@ describe('snapModel', () => {
     };
     expect([turnedWith(0, 1), turnedWith(1, 0), turnedWith(3, 3)]).toEqual([0, 0, 0]);
     expect([turnedWith(3, 1), turnedWith(1, 3), turnedWith(4, 3)]).toEqual([1, 1, 1]);
+  });
+
+  it('comes back to a needle that a later swap frees', () => {
+    // a side that wavers by a few centimetres; one pass over the needles left 0.29 m2 folded
+    const outline: Point2[] = [[0, 0], [2.59, 0.13], [4.54, 0.1], [6.99, 0.06], [9.26, 0.05], [12, 0], [12, 5], [0, 5]]; // prettier-ignore
+    const [{ mesh }] = solidMeshes({ solids: [{ name: 'side', levels: [{ z: 0, outline }, { z: 5 }] }] }); // prettier-ignore
+    const f = placed(mesh);
+    expect(foldedTriangles(snapModel(f), f, UNIT)).toEqual([]);
   });
 
   it('takes the swap that turns most back, its own kind of surface first', () => {
