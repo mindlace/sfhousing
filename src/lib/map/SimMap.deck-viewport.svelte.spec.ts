@@ -132,7 +132,7 @@ describe('SimMap deck viewport at attach', { timeout: 30_000 }, () => {
   });
 });
 
-describe("SimMap deck viewport at the ground's height", { timeout: 30_000 }, () => {
+describe("SimMap deck viewport at the ground's height", () => {
   // Fixture parcel 3512014, on the terrain's slope at 29.5 m.
   const LOT: [number, number] = [-122.4179679, 37.7601348];
   const NEAR: [number, number] = [LOT[0] + 0.0005, LOT[1] - 0.0003];

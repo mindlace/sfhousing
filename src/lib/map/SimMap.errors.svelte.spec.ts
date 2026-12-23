@@ -145,11 +145,13 @@ async function mount(props: Partial<SimMapProps> = {}) {
   hosts.push(target);
   const events: Event[] = [];
   target.addEventListener('mapunsupported', (e) => events.push(e));
-  const onready = vi.fn();
+  let isReady!: (h: SimMapHandle) => void;
+  const ready = new Promise<SimMapHandle>((resolve) => (isReady = resolve));
+  const onready = vi.fn(isReady);
   const onfailed = vi.fn();
   const screen = await render(SimMap, { target, props: { manifest, onready, onfailed, ...props } });
   const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
-  return { screen, root, onready, onfailed, events };
+  return { screen, root, ready, onready, onfailed, events };
 }
 
 describe('SimMap start-up errors', { timeout: 30_000 }, () => {
@@ -312,9 +314,20 @@ describe('SimMap goes flat when the ground fails', () => {
 
   async function ready(props: Partial<SimMapProps>) {
     const m = await mount(props);
-    await expect.poll(() => m.onready.mock.calls.length, { timeout: 20_000 }).toBe(1);
-    const handle = m.onready.mock.calls[0][0] as SimMapHandle;
+    const handle = await m.ready;
+    expect(m.onready).toHaveBeenCalledTimes(1);
     return { ...m, handle, map: handle.getMap()! };
+  }
+
+  /** The map made in place of `old`, once it is drawn with every tile in. */
+  async function madeAgain(handle: SimMapHandle, old: MapLibreMap): Promise<MapLibreMap> {
+    await expect.poll(() => [null, old].includes(handle.getMap())).toBe(false);
+    const map = handle.getMap()!;
+    await new Promise<void>((r) => {
+      map.once('idle', () => r());
+      map.triggerRepaint();
+    });
+    return map;
   }
 
   it('lifts the map, on the archive’s own bounds, and reads the grid', async () => {
@@ -402,7 +415,7 @@ describe('SimMap goes flat when the ground fails', () => {
     flags.retryMs = [20, 20, 20];
     const { props, asked } = failing(503, Infinity);
     const { handle, map } = await ready(props);
-    await expect.poll(() => handle.ground.state, { timeout: 5000 }).toBe('flat');
+    await expect.poll(() => handle.ground.state).toBe('flat');
     expect([map.getTerrain(), shading(map), asked()]).toEqual([null, 'none', 4]);
     expect(groundWarnings(warn)).toHaveLength(1);
     const idle = new Promise((r) => map.once('idle', r));
@@ -469,11 +482,11 @@ describe('SimMap goes flat when the ground fails', () => {
 
   it('a failure before there is a map is remembered by the map made again', async () => {
     const warn = warnings();
-    const { screen, onready } = await mount({ manifest });
+    const { screen, ready: isUp, onready } = await mount({ manifest });
     expect(onready).not.toHaveBeenCalled();
     flags.grounds.at(-1)!.fail('no grid');
-    await expect.poll(() => onready.mock.calls.length, { timeout: 20_000 }).toBe(1);
-    const handle = onready.mock.calls[0][0] as SimMapHandle;
+    const handle = await isUp;
+    expect(onready).toHaveBeenCalledTimes(1);
     expect(handle.getMap()!.getTerrain()).toBeNull();
     const first = handle.ground;
     await screen.rerender({ manifest: { ...manifest } });
@@ -521,8 +534,7 @@ describe('SimMap goes flat when the ground fails', () => {
     expect([map.getTerrain(), shading(map), handle.ground.state]).toEqual([null, 'none', 'flat']);
     expect(groundWarnings(warn)).toHaveLength(1);
     await screen.rerender({ manifest: { ...missing } });
-    await expect.poll(() => handle.getMap()?.loaded(), { timeout: 20_000 }).toBe(true);
-    expect(handle.getMap()).not.toBe(map);
+    const second = await madeAgain(handle, map);
     expect(handle.getMap()!.getTerrain()).toBeNull();
     expect(handle.getMap()!.getLayer('hillshade')).toBeUndefined();
     expect(handle.ground.state).toBe('flat');
@@ -530,7 +542,7 @@ describe('SimMap goes flat when the ground fails', () => {
     expect(onready).toHaveBeenCalledTimes(1);
     // Another dataset's files are tried afresh.
     await screen.rerender({ manifest });
-    await expect.poll(() => handle.getMap()?.loaded(), { timeout: 20_000 }).toBe(true);
+    await madeAgain(handle, second);
     expect(handle.getMap()!.getTerrain()).not.toBeNull();
     await expect.poll(() => handle.ground.state).toBe('ready');
   });
