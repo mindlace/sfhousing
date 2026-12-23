@@ -985,10 +985,15 @@
     <section id="sec-ht-shapes">
       <h3>The shape files</h3>
       <ul>
-        <li>One committed JSON file a building, named by its lot, holding a plain and a detailed
-          shape in the pilot's format: solids made of outlines at heights, joined together. A
-          building on several lots has one file, listing them. The files are pipeline inputs, so
-          they are in the dataset version.</li>
+        <li>One committed JSON file a building, keyed by its building id and named by lot and id, so
+          two towers on one lot do not collide. It holds a plain and a detailed shape in the
+          pilot's format: solids made of outlines at heights, joined together. A building on
+          several lots has one file, listing them. The files are pipeline inputs, so they are in
+          the dataset version.</li>
+        <li>A file may list other buildings it <code>replaces</code>. A landmark model holds
+          everything on its lot (Sutro's low buildings, Transamerica's wing), so its file names
+          them. Their pieces stay in the artifact, marked as replaced, draw nothing, and are not
+          counted as faults. A building not listed is drawn as it is today.</li>
         <li>Each file records its sources, its scores, and every guess (a hidden core, a recess
           depth, a rib's width). A building is named only when the name has a source.</li>
         <li><strong>Sources.</strong> The LiDAR, the City's aerial photos and openly licensed
@@ -1031,6 +1036,15 @@
           and on roof error. If the detailed version fails and the plain one passes, plain is drawn
           at every zoom. If plain fails, today's shape stays. The three landmarks skip the contest:
           the owner has accepted them, and LiDAR barely sees a lattice.</li>
+        <li><strong>One set of points for every contestant.</strong> The LiDAR points within 1 m of
+          the mapped footprint or of either model's outline, less those inside a neighbour's
+          footprint and the stray ones the pilot's filter drops. Today's shape, plain and detailed
+          are all scored on that set. This replaces the pilot's <code>ground_outline</code>, which
+          let the modeller choose the points, so the pilot eight are scored again.</li>
+        <li><strong>Scoring is its own command.</strong> It reads the LiDAR and commits the scores
+          with hashes of the shape file, today's mesh and the point source. <code>solids</code>
+          reads the scores, never the LiDAR, and stops when a hash no longer matches, naming the
+          towers to score again.</li>
         <li><strong>Fallback.</strong> A piece that fails a check draws today's shape, with the
           reason in the audit file. All of a building's pieces fall back together, so no tower is
           half modelled. A shape file whose building is no longer in the data stops the command and
@@ -1064,13 +1078,16 @@
       <ul>
         <li><strong>z15.</strong> A tile's modelled towers sit in parts of their own: one kind
           plain, one detailed. The layer draws one kind. Tile format version 3 adds the kind to the
-          part's header. Cost: about one more draw for each visible tile that holds a tower, however
+          part's header, and normals to these parts. Cost: about one more draw for each visible tile that holds a tower, however
           many towers it holds.</li>
         <li><strong>z14.</strong> Plain only, among the other buildings.</li>
         <li><strong>z12 and z13.</strong> Today's landmark models show at these zooms, and far tiles
-          in a tilted view use them. So the mesh archive gains z12 and z13 tiles holding only the
-          plain modelled towers. The worker draws them and leaves those lots out of the ordinary
-          buildings tile. The grid is coarser there (0.24 m and 0.49 m).</li>
+          in a tilted view use them. So the mesh archive gains z12 and z13 tiles that hold every
+          building on a lot with a modelled tower: the tower plain, its neighbours on the lot as
+          their z14 meshes. The worker draws them and leaves those lots out of the ordinary
+          buildings tile, which names lots but not buildings. Building area on no lot stays in the
+          ordinary tile, since it cannot be left out by lot. The grid is coarser there (0.24 m and
+          0.49 m).</li>
         <li><strong>The switch.</strong> By how large the tile appears, so a distant tile in a
           tilted view stays plain. It starts at the size a tile has at zoom 16.5, with a small gap
           between switching in and out so it does not flicker. The value is set by eye on the real
@@ -1079,10 +1096,14 @@
           any other building, and are the same in both versions.</li>
         <li><strong>The landmark models are removed</strong> from the page's code, with
           <code>placeLandmarks</code>. The general model path stays for other uses.</li>
-        <li><strong>Salesforce loses its smooth shading.</strong> Tiles draw flat faces, and the
-          terrain branch has taken the spare vertex bytes a normal could have used. Its curved
-          corners get enough faces to read as round. It is compared with today's model side by side
-          before the old one goes.</li>
+        <li><strong>Smooth shading on curved walls.</strong> Flat faces were stage 1's choice, made
+          to keep the tiles small, and ordinary buildings keep them. The towers' parts at z15 are
+          separate and the format is changing anyway, so there a vertex also carries a normal, in
+          bytes of its own (the terrain branch uses the three spare ones). A shape file marks which
+          walls are curved; their faces blend and every other edge stays sharp. Salesforce keeps
+          today's look and other curved towers gain it. At z14 and farther the towers are flat; the
+          change at the switch is judged with the rest on the real map. Salesforce is compared with
+          today's model side by side before the old one goes.</li>
       </ul>
     </section>
 
@@ -1118,7 +1139,8 @@
       <h3>How it is checked</h3>
       <ul>
         <li>V43 covers modelled pieces: closed, within the triangle limits, within the tile size,
-          and both versions present for the same lots.</li>
+          both versions present for the same lots, and the far tiles
+          holding every building of the lots they take over.</li>
         <li>A report lists each tower's scores for today, plain and detailed, what is drawn and why,
           how far it passes its footprint, and its overlap with neighbours.</li>
         <li>Named views: the pilot eight and the three landmarks, at zooms 13, 15, 16.5 and 18,
