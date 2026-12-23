@@ -1,0 +1,389 @@
+// `npm run pipeline -- towers`: on the mini fixture with a fake Python, and the join of a shape's
+// solids. The Python project's own suite runs last, tagged `tools`: it skips when uv is absent.
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { which, type RunResult } from '../lib/exec';
+import { LIDAR_PROJECT } from '../lib/lidar/python';
+import { concatSolids, joinSolids } from '../lib/towers/join';
+import { TOWERS_PROJECT, TOWERS_VENV, towersRun } from '../lib/towers/python';
+import {
+  formatShapeFile,
+  parseShapeFile,
+  type Shape,
+  type ShapeFile,
+  type ShapeSolid
+} from '../lib/towers/shape';
+import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { towersCommand, type TowerRequest } from '../steps/towers';
+import { MINI } from './helpers';
+import { openEdges, volume } from './tower-meshes';
+
+const folders: string[] = [];
+const folder = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'sfh-towers-'));
+  folders.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of folders) rmSync(dir, { recursive: true, force: true });
+});
+
+const DRAFT = { angle: 12.3, topM: 58.4, bounds: [-6.1, -7.2, 6.3, 7.4] };
+
+/** Runs the command on the mini fixture; its Python only notes what it was asked. */
+async function towers(args: string[], o: { towersDir?: string; workDir?: string } = {}) {
+  const towersDir = o.towersDir ?? folder();
+  const workDir = o.workDir ?? folder();
+  const [out, err]: string[][] = [[], []];
+  const asked: string[][] = [];
+  const code = await towersCommand({
+    args,
+    workDir,
+    lockPath: join(MINI, 'sources.lock.json'),
+    rawDir: join(MINI, 'raw'),
+    byName: true,
+    repoRoot: process.cwd(),
+    fixture: true,
+    towersDir,
+    eptDir: '/ept',
+    python: async (asks: string[]): Promise<RunResult> => {
+      asked.push(asks);
+      return { code: 0, stdout: asks.includes('angle') ? JSON.stringify(DRAFT) : '', stderr: '' };
+    },
+    out: (line) => out.push(line),
+    err: (line) => err.push(line)
+  });
+  return { code, out: out.join('\n'), err: err.join('\n'), asked, towersDir, workDir };
+}
+
+const box = (...sides: [number, number, number, number, number, number]): ShapeSolid => ({
+  name: `box ${sides.join(' ')}`,
+  box: sides
+});
+const meshesOf = (...solids: ShapeSolid[]): LocalMesh[] =>
+  solidMeshes({ solids }).map((s) => s.mesh);
+
+const fileOf = (bid: string, lots: string[], shape: Shape): ShapeFile => ({
+  format: 'sfh-shape/1',
+  bid,
+  lots,
+  sources: ['LiDAR'],
+  guesses: [],
+  frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
+  pastFootprintM: 0,
+  plain: shape,
+  detailed: shape
+});
+
+function writeFile(dir: string, file: ShapeFile): void {
+  writeFileSync(join(dir, `${file.lots[0]}_${file.bid}.json`), formatShapeFile(file));
+}
+
+function readRequest(workDir: string, bid: string) {
+  const request = JSON.parse(readFileSync(join(workDir, bid, 'request.json'), 'utf8'));
+  const mesh = (name: string): Float64Array => {
+    const bytes = readFileSync(join(workDir, bid, request.meshes[name]));
+    return new Float64Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
+  };
+  return { request: request as TowerRequest, mesh };
+}
+
+describe('the request', () => {
+  it('writes the request with the building, its neighbours and today', async () => {
+    const { code, asked, workDir } = await towers(['profile', '3512014', '--step', '3']);
+    expect(code).toBe(0);
+    const { request, mesh } = readRequest(workDir, 'b14');
+    expect(request.bid).toBe('b14');
+    expect(request.groundM).toBe(29.59);
+    expect(request.shift[0]).toBe(0.899);
+    expect(request.frame.angle).toBe(12.3);
+    expect(request.neighbours.length).toBeGreaterThan(0);
+    expect(request.neighbours.map((n) => n.bid)).not.toContain(request.bid);
+    expect(request.neighbours.every((n) => n.topM > 0 && n.rings.length > 0)).toBe(true);
+    expect(Object.keys(request.meshes)).toEqual(['today']);
+    const todayTriangles = mesh('today');
+    expect(todayTriangles.length).toBeGreaterThan(0);
+    expect(todayTriangles.length % 9).toBe(0);
+    // in the file's frame: about its origin, from the ground to today's height
+    const heights = todayTriangles.filter((_, i) => i % 3 === 2);
+    expect([Math.min(...heights), Math.max(...heights)]).toEqual([0, 60]);
+    expect(Math.max(...todayTriangles.map((v, i) => (i % 3 === 2 ? 0 : Math.abs(v))))).toBeLessThan(
+      20
+    );
+    // wound outward, as the shape files' meshes are
+    const indices = Uint32Array.from({ length: todayTriangles.length / 3 }, (_, i) => i);
+    const today = { positions: todayTriangles, indices, groups: new Uint32Array() };
+    expect(volume(today)).toBeGreaterThan(1000);
+    expect(asked.map((a) => a[2])).toEqual(['sfh_towers.cli', 'sfh_towers.cli']);
+    expect(asked.map((a) => a[3])).toEqual(['angle', 'profile']);
+    expect(asked[1].slice(4)).toEqual([
+      '--request',
+      join(workDir, 'b14', 'request.json'),
+      '--cache',
+      '/ept',
+      '--step',
+      '3'
+    ]);
+  });
+
+  it('works the frame out once, and takes it from the shape file when there is one', async () => {
+    const first = await towers(['profile', 'b14']);
+    const again = await towers(['profile', 'b14'], first);
+    expect(again.asked.map((a) => a[3])).toEqual(['profile']);
+    const file = fileOf('b14', ['3512014'], { solids: [box(0, 0, 0, 5, 5, 5)] });
+    writeFile(first.towersDir, { ...file, frame: { ...file.frame, angle: -7.5 } });
+    const own = await towers(['score', 'b14'], first);
+    const { request, mesh } = readRequest(own.workDir, 'b14');
+    expect(own.asked.map((a) => a[3])).toEqual(['score']);
+    expect(request.frame).toEqual({ crs: 'EPSG:7131', origin: [0, 0], angle: -7.5 });
+    expect(Object.keys(request.meshes)).toEqual(['today', 'plain', 'detailed']);
+    expect(mesh('plain')).toHaveLength(12 * 9);
+  });
+
+  it('takes the work folder it is given', async () => {
+    const work = join(folder(), 'mine');
+    const { code } = await towers(['walls', 'b14', '3', '9', '--work', work]);
+    expect(code).toBe(0);
+    expect(existsSync(join(work, 'request.json'))).toBe(true);
+  });
+});
+
+describe('finding a building', () => {
+  it('names both buildings when a lot has two towers', async () => {
+    const towersDir = folder();
+    for (const bid of ['b06', 'besri'])
+      writeFile(towersDir, fileOf(bid, ['3512006'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
+    const { code, err, asked } = await towers(['profile', '3512006'], { towersDir });
+    expect(code).toBe(2);
+    expect(err).toMatch(/b06.*besri/s);
+    expect(asked).toEqual([]);
+  });
+
+  it('takes the only tower of a lot, and lists what stands on one', async () => {
+    const towersDir = folder();
+    writeFile(towersDir, fileOf('b06', ['3512006'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
+    const { workDir } = await towers(['profile', '3512006'], { towersDir });
+    expect(existsSync(join(workDir, 'b06', 'request.json'))).toBe(true);
+    const { code, out } = await towers(['list', '3512006'], { towersDir });
+    expect(code).toBe(0);
+    expect(out).toMatch(/b06.*3512006_b06\.json.*besri.*no file/s);
+  });
+
+  it.each([
+    [['profile', '9999999'], /no building or lot 9999999/],
+    [['profile'], /Usage/],
+    [['carve', 'b14'], /Usage/],
+    [['check', 'b14', '--fix'], /--fix/],
+    [['profile', 'b14', '--work'], /--work/]
+  ])('%j is refused', async (args, message) => {
+    const { code, err } = await towers(args);
+    expect(code).toBe(2);
+    expect(err).toMatch(message);
+  });
+});
+
+describe('new', () => {
+  it('writes a file that reads back, with the frame and a box to start from', async () => {
+    const { code, towersDir } = await towers(['new', '3512011']);
+    expect(code).toBe(0);
+    const name = '3512010_b10.json';
+    const file = parseShapeFile(readFileSync(join(towersDir, name), 'utf8'), name);
+    expect(file.lots).toEqual(['3512010', '3512011']);
+    expect(file.frame.angle).toBe(12.3);
+    expect(file.frame.origin.map((v) => Math.round(v * 1000) / 1000)).toEqual(file.frame.origin);
+    expect(file.plain.solids).toEqual([
+      { name: 'tower', levels: [{ z: 0, rect: [-6.1, -7.2, 6.3, 7.4] }, { z: 58.4 }] }
+    ]);
+  });
+
+  it('new never writes over a file', async () => {
+    const towersDir = folder();
+    writeFile(towersDir, fileOf('b14', ['3512014'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
+    const before = readFileSync(join(towersDir, '3512014_b14.json'), 'utf8');
+    const { code, err } = await towers(['new', 'b14'], { towersDir });
+    expect(code).toBe(2);
+    expect(err).toMatch(/3512014_b14\.json/);
+    expect(readFileSync(join(towersDir, '3512014_b14.json'), 'utf8')).toBe(before);
+  });
+});
+
+describe('check', () => {
+  /** `check` on b14 with the solids, in the frame `new` gives it. */
+  async function checked(solids: ShapeSolid[], text = (t: string) => t) {
+    const towersDir = folder();
+    await towers(['new', 'b14'], { towersDir });
+    const path = join(towersDir, '3512014_b14.json');
+    const file = parseShapeFile(readFileSync(path, 'utf8'), path);
+    writeFileSync(path, text(formatShapeFile({ ...file, plain: { solids } })));
+    return towers(['check', 'b14'], { towersDir });
+  }
+
+  it('passes a sound shape and counts its triangles', async () => {
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 20)]);
+    expect(code).toBe(0);
+    expect(out).toMatch(/plain: closed, 12 triangles of at most 1500/);
+    expect(out).toMatch(/check: ok/);
+  });
+
+  it('gives the furthest corner past the footprint, and fails one past 8 m', async () => {
+    const past = await checked([box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 40, 5)]);
+    expect(past.code).toBe(1);
+    expect(past.out).toMatch(/FAULT.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0/);
+  });
+
+  it('names a solid thinner than 0.3 m, but not a ridge', async () => {
+    const { code, out } = await checked([
+      box(-3, -3, 0, 3, 3, 20),
+      { name: 'sheet', box: [0, 0, 19, 3, 0.2, 22] },
+      { name: 'plate', box: [0, 0, 20, 3, 3, 20.1] },
+      {
+        name: 'gable',
+        levels: [
+          { z: 19, rect: [-3, -3, 3, 3] },
+          { z: 24, rect: [-0.05, -3, 0.05, 3] }
+        ]
+      }
+    ]);
+    expect(code).toBe(0);
+    expect(out).toMatch(/note {2}2 solid\(s\) thinner than 0\.3 m: sheet, plate$/m);
+    expect(out).not.toMatch(/gable/);
+  });
+
+  it('names an outline that crosses itself and a twisted slope', async () => {
+    const bow: ShapeSolid = {
+      name: 'bow',
+      levels: [
+        {
+          z: 0,
+          outline: [
+            [0, 0],
+            [3, 3],
+            [3, 0],
+            [0, 3]
+          ]
+        },
+        { z: 5 }
+      ]
+    };
+    const crossed = await checked([bow]);
+    expect(crossed.code).toBe(1);
+    expect(crossed.out).toMatch(/FAULT.*bow.*crosses itself/);
+    const twisted = await checked([
+      {
+        name: 'spire',
+        levels: [
+          { z: 0, rect: [-3, -3, 3, 3] },
+          {
+            z: 9,
+            outline: [
+              [2, -2],
+              [2, 2],
+              [-2, 2],
+              [-2, -2]
+            ]
+          }
+        ]
+      }
+    ]);
+    expect(twisted.code).toBe(1);
+    expect(twisted.out).toMatch(/FAULT.*spire.*twisted/);
+  });
+});
+
+describe('joining', () => {
+  it('joins two overlapping boxes into one closed mesh', async () => {
+    const joined = await joinSolids(meshesOf(box(0, 0, 0, 10, 10, 10), box(5, 0, 0, 15, 10, 10)));
+    expect(openEdges(joined)).toBe(0);
+    expect(volume(joined)).toBeCloseTo(1500, 6); // two 10 by 10 by 10 boxes sharing half
+  });
+
+  const drum = (name: string, x: number): ShapeSolid => ({
+    name,
+    levels: [
+      {
+        z: 0,
+        outline: Array.from({ length: 16 }, (_, k): [number, number] => [
+          x + 4 * Math.cos((k * Math.PI) / 8),
+          4 * Math.sin((k * Math.PI) / 8)
+        ])
+      },
+      { z: 20 }
+    ],
+    curved: true
+  });
+
+  it('keeps curved groups through the join', async () => {
+    const joined = await joinSolids(meshesOf(box(-2, -9, 0, 2, 9, 10), drum('drum', 0)));
+    expect(openEdges(joined)).toBe(0);
+    expect(Math.max(...joined.groups)).toBe(1);
+    expect(joined.groups).toHaveLength(joined.indices.length / 3);
+    // a curved triangle stands on the drum's wall
+    joined.groups.forEach((group, t) => {
+      if (!group) return;
+      for (let k = 0; k < 3; k++) {
+        const v = joined.indices[3 * t + k];
+        const [x, y] = [joined.positions[3 * v], joined.positions[3 * v + 1]];
+        expect(Math.abs(Math.hypot(x, y) - 3.96)).toBeLessThan(0.05);
+      }
+    });
+  });
+
+  it.each([
+    ['joined', joinSolids],
+    ['set side by side', concatSolids]
+  ])('%s, two solids keep their curved walls apart', async (_, put) => {
+    const mesh = await put(meshesOf(drum('one', 0), drum('other', 5)));
+    expect([...new Set(mesh.groups)].sort()).toEqual([0, 1, 2]);
+    expect(openEdges(mesh)).toBe(0);
+  });
+
+  it('leaves what stands apart in two pieces', async () => {
+    const parts = meshesOf(box(0, 0, 0, 10, 10, 10), box(20, 0, 0, 30, 10, 10));
+    expect(volume(await joinSolids(parts))).toBeCloseTo(2000, 6);
+    expect(concatSolids(parts).indices).toHaveLength(72);
+  });
+});
+
+describe('towersRun', () => {
+  it('runs the frozen project with both projects on the path and no bytecode', async () => {
+    const calls: { cmd: string; args: string[]; env?: Record<string, string> }[] = [];
+    await towersRun(['python', '-c', 'pass'], {
+      run: async (cmd, args, opts) => {
+        calls.push({ cmd, args, env: opts?.env });
+        return { stdout: '', stderr: '', code: 0 };
+      }
+    });
+    expect(TOWERS_PROJECT).toBe(resolve(LIDAR_PROJECT, 'towers'));
+    expect(TOWERS_VENV).toMatch(/pipeline\/\.cache\/towers-venv$/);
+    expect(calls).toEqual([
+      {
+        cmd: 'uv',
+        args: ['run', '--project', TOWERS_PROJECT, '--frozen', 'python', '-c', 'pass'],
+        env: {
+          UV_PROJECT_ENVIRONMENT: TOWERS_VENV,
+          PYTHONDONTWRITEBYTECODE: '1',
+          PYTHONPATH: [TOWERS_PROJECT, LIDAR_PROJECT].join(delimiter)
+        }
+      }
+    ]);
+  });
+});
+
+const hasUv = !!(await which('uv'));
+if (!hasUv) console.log('[tools] uv not found: skipping the tower tools tests');
+
+describe.skipIf(!hasUv)('the tower tools [tools]', () => {
+  // a fresh checkout builds the environment here, under the hook's timeout
+  beforeAll(async () => {
+    const r = await towersRun(['python', '-c', 'import laspy, matplotlib, shapely']);
+    expect(r.code, `${r.stdout}\n${r.stderr}`).toBe(0);
+  });
+
+  it('pass their pytest suite', async () => {
+    const r = await towersRun(['pytest', '-q', join(TOWERS_PROJECT, 'tests')]);
+    expect(r.code, `${r.stdout}\n${r.stderr}`).toBe(0);
+    expect(r.stdout).toMatch(/\d+ passed/);
+  });
+});

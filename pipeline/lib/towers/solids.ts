@@ -27,12 +27,13 @@ const DECIMALS = 6;
 const SAME_PLACE_M = 1e-5;
 
 /** The outline and holes at each height, outlines anticlockwise and holes clockwise. */
-interface Stage {
+export interface Stage {
   z: number;
   rings: Point2[][];
 }
 
-function stagesOf(levels: readonly ShapeLevel[]): Stage[] {
+/** Each level with its rings; a level that carries on the one below has the same array. */
+export function stagesOf(levels: readonly ShapeLevel[]): Stage[] {
   let rings: Point2[][] = [];
   return levels.map((level) => {
     const outline = level.rect ? rectOutline(level.rect) : level.outline;

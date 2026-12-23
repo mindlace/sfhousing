@@ -21,6 +21,7 @@ import { solidsReusing } from './steps/solids-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
 import { roofsFixtureCommand } from './steps/roofs';
+import { towersCommand } from './steps/towers';
 import { doctor, reportDoctor } from './steps/doctor';
 import { fetchAll } from './steps/fetch';
 import { fixture } from './steps/fixture';
@@ -216,6 +217,20 @@ const steps: Record<string, { help: string; run: Step }> = {
         force: args.flags.force === true
       });
     }
+  },
+  towers: {
+    help: 'model a tower by hand from the LiDAR (needs uv): list, new, profile, walls, photo, check, score, look, each with a lot or a building id [--work <dir>: where its files and pictures go, default pipeline/.cache/towers/<building id>]; see pipeline/towers/README.md',
+    // its own options, some with several values: parseArgs keeps one a flag
+    run: async () =>
+      towersCommand({
+        args: process.argv.slice(3),
+        workDir: join(ROOT, 'pipeline/.cache/towers'),
+        lockPath: LOCK,
+        rawDir: raw(),
+        byName: false,
+        repoRoot: ROOT,
+        eptDir: sharedCache().ept
+      })
   },
   refiles: {
     help: "print the re-file candidates with no current review, from the build report of this tree's dataset version; changes nothing",

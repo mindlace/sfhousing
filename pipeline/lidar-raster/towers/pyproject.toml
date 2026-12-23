@@ -1,0 +1,33 @@
+[project]
+name = "sfh-towers"
+version = "1.0.0"
+description = "Measures and draws a building's LiDAR points beside a hand-made tower (modelling time only)."
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "numpy==2.5.4",
+  "scipy==1.18.1",
+  "laspy==2.7.0",
+  "lazrs==0.8.2",
+  "pyproj==3.8.0",
+  "pillow==12.3.0",
+  "shapely==2.2.0",
+  "matplotlib==3.11.2",
+  "contourpy==1.4.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+# Not a package: nothing is built or installed from this tree. sfh_lidar is read from the project
+# above through PYTHONPATH, never installed, so its own lock (part of the roof fits' and the
+# ground's code hashes) stays as it is. The virtualenv lives at pipeline/.cache/towers-venv
+# (UV_PROJECT_ENVIRONMENT, set by towersRun).
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", ".."]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+# laspy 2.7 ctypes structs on Python 3.14: harmless until 3.19.
+filterwarnings = ["ignore::DeprecationWarning:laspy.*"]

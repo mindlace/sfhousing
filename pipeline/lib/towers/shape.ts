@@ -71,7 +71,8 @@ export interface ShapeFile {
 
 export const TOWERS_DIR = path.join(import.meta.dirname, '../../towers');
 
-const MAX_PAST_FOOTPRINT_M = 8;
+/** How far a model may pass the mapped footprint. */
+export const MAX_PAST_FOOTPRINT_M = 8;
 /** Square metres: twice a triangle's area under this has its corners on one line. */
 const ON_ONE_LINE = 1e-9;
 

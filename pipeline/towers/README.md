@@ -67,13 +67,52 @@ A gable or a hip is a slope up to a strip about 0.1 m wide.
 
 **`bar`** is a square beam between two points: `{ "from": [x, y, z], "to": [x, y, z], "width": 1.2 }`. It is read and checked, but `solidMeshes` cannot mesh it yet.
 
-## What to draw
+## The tools
+
+`npm run pipeline -- towers <command> <lot or building id>`. They need `uv` and the raw files the lock names (`npm run pipeline -- fetch --restore`). LiDAR points not in the shared cache are downloaded into it. The first command after the sources change reads the city, about a minute; after that each takes seconds.
+
+A lot is any lot the building stands on. When a lot has two towers (40 m or more, or with a file here), the command names them and stops: give the building's id. Pictures and working files go to `pipeline/.cache/towers/<building id>/`, or the folder `--work <dir>` names; open the pictures and look at them.
+
+| command                                                  | gives                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list [<lot>]`                                           | every file here, or the buildings on a lot                                                                                                                                                                                                                        |
+| `profile <lot> [--step 6]`                               | plan area, x and y extents by height, steps, roof heights, neighbours                                                                                                                                                                                             |
+| `walls <lot> <z0> <z1> [--turn deg] [--tol 0.5]`         | the lines the wall points gather on between two heights (positions to use directly), and the LiDAR outline halfway. `--turn` for walls not along the axes; `--all` keeps the points well inside too                                                               |
+| `photo <lot> [--year 2023 2025] [--margin 12]`           | the City's aerial from above, the footprint in green                                                                                                                                                                                                              |
+| `new <lot>`                                              | a file to start from, with the frame. Never writes over one                                                                                                                                                                                                       |
+| `check <lot>`                                            | open solids, outlines that cross themselves, twisted slopes, corners past the footprint and the furthest, solids thinner than 0.3 m, triangles against the limits (1,500 plain, 25,000 detailed). Exits 1 on a `FAULT`; a `note` is to read                       |
+| `score <lot> [--version plain]`                          | today's shape and both of the file's on the same points, then where the detailed one (or the plain one) is wrong                                                                                                                                                  |
+| `look <lot> [slices\|sides\|roof\|3d] [--version plain]` | the pictures, with or without a file. `slices`: points and outline at the heights in `--z 5 40 90`. `sides`: two elevations. `roof`: heights from above, and LiDAR minus model; `--above 100` spends the colours on the top. `3d`: points, today, plain, detailed |
+
+The order of work:
+
+1. `profile`, `photo`, `look`. Read the slices, sides, roof and photo.
+2. Decide what was designed, then `walls` in a band of heights inside each mass, away from its setbacks.
+3. `new`, edit the file (a short script that writes it is fine), `check`, `score`, `look`.
+4. Fix what the score names, the biggest first. Stop after about four rounds, or when what is left is noise.
+
+Never change the frame `new` writes: +x, -x, +y and -y name the sides, and each picture has a north arrow. Points count within 1 m of the mapped footprint or of either shape's outline, less the neighbours' ground (the others are grey in the slices). So where the footprint is wrong, draw the walls where the points stand and score again: the points there then count, for today's shape too.
+
+## Style
 
 - Decide what was designed first: how many masses, straight walls, square corners, true setbacks, real taper. Mirrored numbers where the building is symmetric.
 - `detailed` has every change in the surface that the LiDAR can place, about 0.3 m deep or more: bays, piers, fins, balconies, recesses, parapets, setbacks, bracing, open floors, spires. Never relief the points do not show.
+- Never add a corner only to win score, and no slivers under 0.3 m, spikes or ragged edges.
 - Leave out what is flat (glazing, window grids, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.
 - Two faces are either flush, on the same numbers, or clearly apart. A gap or an overlap of a few centimetres leaves slivers when the solids are joined.
 - Sizes come from the LiDAR. Tall roofs lean in the aerial photos: read form from them, not positions.
 
-`pipeline/test/towers-solids.test.ts` checks that every solid of every file here is closed and has size.
+## Reading the score
+
+- Wall and roof errors are the mean distance in metres from the points to the shape, each point's capped at 5 m. Both have to beat today's for a shape to be drawn.
+- `surface >1.5 m from points`, when it is high for a model: a wall or roof you made up, or a blind wall against a neighbour.
+- Trust the wall offsets by side: aim for under 0.3 m.
+- `area err` is the cells where the LiDAR's plan and the shape's disagree, averaged over height. It never reaches zero, since the LiDAR's plan holds the points' scatter and the street's clutter, and it marks down a shape that shows open floors and balconies. It is not used to choose: do not swell the walls to chase it.
+- Glass is hard: beams go through it and hit floors inside, or bounce and leave stray points outside. An EXTRA patch where the walls plainly stand in the slices is a hole in the LiDAR, not a fault of yours. So are thin MISSING patches along a wall near the street (trees, cars, canopies).
+- `outside` is the shape's mean plan area on ground where points do not count: a neighbour's.
+- Tall roofs lean away from their foot in the photo.
+
+The first half of the tools is `pipeline/steps/towers.ts` (the building, the meshes, `check`), the second a Python project, `pipeline/lidar-raster/towers/` (the points, the measures, the pictures), with its own lock so the pipeline's other Python keeps its. Between them is `<work>/request.json`, described at `TowerRequest`.
+
+`pipeline/test/towers-command.test.ts` holds the tools' tests. `pipeline/test/towers-solids.test.ts` checks that every solid of every file here is closed and has size.
