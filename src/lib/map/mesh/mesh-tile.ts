@@ -14,9 +14,8 @@ import type { MeshPart, TileMeshData, TileRef } from './types';
 /**
  * One prebuilt mesh tile as the layer's tile data: each part's vertices, indices and, in a tower's
  * part, normals in buffers of their own (the transfer list's), each lot without its pieces (the
- * page reads none), and the triangles of every part, a tower's in both its shapes. With `grid`,
- * each piece stands on its own ground. Throws a MeshTileError for a malformed tile or one that is
- * not `ref`'s.
+ * page reads none), and the triangles of every part. With `grid`, each piece stands on its own
+ * ground. Throws a MeshTileError for a malformed tile or one that is not `ref`'s.
  */
 export function tileMeshFromMeshTile(
   bytes: Uint8Array,

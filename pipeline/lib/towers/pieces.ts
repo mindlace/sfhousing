@@ -300,7 +300,7 @@ class RoundedSurface {
     return Math.hypot(across * unit, (zDm[to] - zDm[from]) / 10);
   }
 
-  /** Whether the corner off the edge from corner k stands beside it, near enough to have crossed. */
+  /** Whether the corner off the edge from corner k is beside it, near enough to have crossed. */
   isFoldOver(t: RoundedTriangle, k: number): boolean {
     const length = this.lengthOf(t, k);
     // the edges at the two ends: neither angle there is over a right one
@@ -506,9 +506,10 @@ interface LitFace extends WallFace {
  * these, so that a wall keeps its light across a lot line.
  *
  * On a curved wall's top the blended normals pass WALL_NORMAL_Z inside a triangle, and the shader
- * drops the gradient there, in the middle of a smooth surface. Such a face ends at the lowest corner
- * of any such triangle. A flat face that leans past the line has one normal, and ends at an edge:
- * it does not count, or a face that leans from the ground up would leave its neighbours no fade.
+ * drops the gradient there, in the middle of a smooth surface. Such a face ends at the lowest
+ * corner of any such triangle. A flat face that leans past the line has one normal, and ends at an
+ * edge: it does not count, or a face that leans from the ground up would leave its neighbours no
+ * fade.
  */
 export function modelFaces(f: LocalFit): (LitFace | null)[] {
   const { at, triangles } = roundModel(f);
@@ -539,9 +540,9 @@ export function modelFaces(f: LocalFit): (LitFace | null)[] {
 export function snapModel(f: LocalFit, whole?: readonly (LitFace | null)[]): SolidMesh {
   const faces = whole ?? modelFaces(f);
   const faceOf = (of: number) => faces[f.cutFrom && whole ? f.cutFrom[of] : of];
-  // a wall turned on its top corners is out at the ground by its lean from there down to the ground,
-  // less what the depth of its foot spreads that over. The height is the whole model's face's, so
-  // that the pieces on two lots agree. A roof or an underside is over 45 degrees from upright.
+  // a wall turned on its top corners is out at the ground by its lean from there down to it, less
+  // what the depth of its foot spreads that over. The height is the whole model's face's, so that
+  // the pieces on two lots agree. A roof or an underside is over 45 degrees from upright.
   const { at, triangles } = roundModel(f, ({ of, surface, facing }) => {
     const face = faceOf(of);
     if (!isWall(surface)) return true;

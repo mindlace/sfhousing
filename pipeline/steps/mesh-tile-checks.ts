@@ -389,7 +389,7 @@ export interface FarTilesCheck {
   missing: number;
   /** Rows of lots with no tower. */
   extra: number;
-  /** Tower pieces drawn near with nothing left on the far grid, and towers it cuts short. */
+  /** Tower pieces drawn at z15 with nothing left on the far grid, and towers it cuts short. */
   collapsed: number;
   /** Tower lots with a polygon in a buildings tile whose far tile does not name them. */
   unnamed: number;

@@ -54,8 +54,7 @@ describe('measureMeshTiles', () => {
     const [z12, z13, z14, z15] = measures;
     expect(z12.triangles).toBe(z13.triangles);
     expect(z13.triangles).toBeLessThan(z14.triangles);
-    // z15 holds the tower's detailed shape beside its plain one
-    expect(z14.triangles).toBeLessThan(z15.triangles);
+    expect(z14.triangles).toBe(z15.triangles);
     expect(z15.bytesPerTriangle).toBeCloseTo(z15.storedBytes / z15.triangles, 6);
     expect(Object.keys(z15.sectionBytesPerTriangle).sort()).toEqual([
       'gradient',
