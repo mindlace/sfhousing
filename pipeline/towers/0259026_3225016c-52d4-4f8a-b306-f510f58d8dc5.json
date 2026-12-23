@@ -52,7 +52,7 @@
     "hashes": {
       "shape": "bec14ebaec72c492561feda9946bd7ed56395da71c9cbe08021fe23daf925aeb",
       "today": "36af3dcb0239d39ab472834336145862569396d7fc99851ad1e7ada0afd66186",
-      "points": "6dd48acf828e032e0997baf0ef4c5d888a1561dcf8afdd69158fbea508067593"
+      "points": "24c7e03e0812562aaccb1b6290a49d4c01c4142f38a470168bd8b219f75bdb9d"
     },
     "points": 771989,
     "today": {
@@ -63,7 +63,7 @@
     "model": {
       "wallM": 0.119,
       "roofM": 0.544,
-      "triangles": 2176
+      "triangles": 2174
     },
     "pastFootprintM": 3.3,
     "pastSupportM": null,

@@ -196,7 +196,7 @@
     "hashes": {
       "shape": "9cb97b66bcd3560cbd1dfeaf7010c1f515420a7dbc4142fe42dc29f466f86345",
       "today": "91d3f3759bfcc77db72097dfb7bdacfbfd10e158abc9b93992fdcad538168eb3",
-      "points": "1828e9c75e4083dfe25e76f29a6eb179f4be8488c36ce2adaec3a8f8501c59ad"
+      "points": "be79491cb41cd977306534739e86387935d368a98cc3eb1596d04cc729c8e22e"
     },
     "points": 551048,
     "today": {
@@ -210,7 +210,7 @@
       "triangles": 5460
     },
     "pastFootprintM": 1.2,
-    "pastSupportM": 0.304,
+    "pastSupportM": 0.248,
     "pastSilentShare": 0.83
   }
 }
