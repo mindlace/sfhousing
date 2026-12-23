@@ -84,6 +84,18 @@ describe.each(LANDMARKS.map((l) => [l.name, l] as const))('%s', (name, landmark)
   });
 });
 
+it.each([
+  ['Sutro Tower', 84],
+  ['Salesforce Tower', 1],
+  ['Transamerica Pyramid', 76]
+])('%s has %i solids, no two the same', (name, count) => {
+  const meshes = solidMeshes(fileOf(name).plain).map(({ mesh }) =>
+    trianglesOf(mesh).map(String).sort().join(' ')
+  );
+  expect(meshes).toHaveLength(count);
+  expect(new Set(meshes).size).toBe(count);
+});
+
 describe('what the landmarks replace', () => {
   const replaced = (name: string) =>
     (fileOf(name).replaces ?? []).map(({ bid, alsoOn }) => [bid.slice(0, 8), alsoOn]);
