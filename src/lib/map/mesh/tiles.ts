@@ -45,6 +45,28 @@ export function tileZoomOnGround(pitchDeg: number, steadyZoom: number): typeof t
   return pitchDeg <= ONE_ZOOM_PITCH ? () => steadyZoom : tileZoomToHorizon;
 }
 
+/** Apparent tile width, CSS px, where the detailed version comes in: a z15 tile at zoom 16.5. */
+export const DETAILED_IN_PX = 512 * 2 ** 1.5; // 1448
+/** And where it goes out again: zoom 16.25. */
+export const DETAILED_OUT_PX = 512 * 2 ** 1.25; // 1218
+
+/**
+ * How wide a tile looks, CSS px, from clip w at the map's centre and at the tile's: its width at
+ * this zoom, smaller the farther it is than the centre. Infinity when `tileW` is 0 or less (behind
+ * the camera).
+ */
+export function apparentTilePx(z: number, zoom: number, centreW: number, tileW: number): number {
+  return tileW > 0 ? (512 * 2 ** (zoom - z) * centreW) / tileW : Infinity;
+}
+
+/**
+ * Whether a tile that looks `px` wide draws its towers detailed, `was` being what it drew last. The
+ * gap between the two sizes keeps a tile near one of them from switching to and fro.
+ */
+export function drawsDetailed(px: number, was: boolean): boolean {
+  return px >= (was ? DETAILED_OUT_PX : DETAILED_IN_PX);
+}
+
 export const tileKey = (t: TileRef): string => `${t.z}/${t.x}/${t.y}`;
 
 const MB = 2 ** 20;

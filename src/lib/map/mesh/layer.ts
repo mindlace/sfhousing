@@ -8,7 +8,7 @@ import type {
   Map as MapLibreMap
 } from 'maplibre-gl';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
-import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
+import { MESH_TILE_MIN_Z, type TowerKind } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
@@ -59,10 +59,12 @@ import {
   MIN_TILE_Z,
   TALLEST_M,
   TileCache,
+  apparentTilePx,
   beyondFog,
   meshNeighbours,
   meshOverhangUnits,
   cacheCapBytes,
+  drawsDetailed,
   planFrame,
   tileZoomOnGround,
   tileZoomToHorizon,
@@ -163,7 +165,10 @@ export interface MeshStats {
   pending: number;
   loads: number;
   gpuBytes: number;
-  /** The drawn tiles' triangles plus every model instance's (instances × the model's triangles). */
+  /**
+   * The triangles the drawn tiles hold, a tower's in both its versions though one is drawn, plus
+   * every model instance's (instances × the model's triangles).
+   */
   triangles: number;
   /** Sim cells on the GPU. */
   simCells: number;
@@ -173,6 +178,8 @@ export interface MeshStats {
   simTriangles: number;
   /** Project rows held. */
   rows: number;
+  /** Drawn tiles whose towers are drawn detailed; one with no tower is not counted. */
+  detailedTiles: number;
   /** Loaded tiles that came from the mesh archive (a tile it does not hold is not counted). */
   meshTiles: number;
   /** Mesh tiles that failed and were drawn from the buildings archive, since the layer started. */
@@ -241,6 +248,8 @@ interface GpuPart {
   indexType: number;
   /** The units across the tile that its coordinates count in. */
   extent: number;
+  /** Which of its towers' two versions it holds; none: always drawn. */
+  kind: TowerKind | undefined;
   lots: TileLot[];
   cleared: ClearedLots;
 }
@@ -493,6 +502,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #arrived: { mesh: TileMeshData; fromMesh: boolean }[] = [];
   readonly #models = new Map<ModelId, GpuModel>();
   #drawn: string[] = [];
+  /** The tiles that draw their towers detailed, by key: each keeps its choice until it is freed. */
+  readonly #detailed = new Set<string>();
   #loads = 0;
   #meshFallbacks = 0;
   #meshDecodes = 0;
@@ -713,7 +724,34 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#drawn = plan.draw;
     const keep = new Set([...plan.draw, ...want.map(tileKey)]);
     for (const t of this.#tiles.evict(keep)) this.#freeTile(gl, t);
+    this.#chooseVersions(map, input);
     this.#notePending();
+  }
+
+  /**
+   * Which version of its towers each drawn tile draws, by how large the tile looks. Once a frame:
+   * the draw, the pads and a pick after it all read the same choice. The steady zoom goes with the
+   * height the centre stands at, so the choice holds as a drag over a hill lets go.
+   */
+  #chooseVersions(map: MapLibreMap, input: CustomRenderMethodInput): void {
+    const centreW = this.#centreW(input);
+    const middle = MAPLIBRE_EXTENT / 2;
+    const heightM = map.getCenterElevation();
+    for (const key of this.#drawn) {
+      const t = this.#peekTile(key);
+      if (!t?.parts.some((p) => p.kind)) continue;
+      const m = this.#matrix(input, t);
+      const tileW = m[3] * middle + m[7] * middle + m[11] * heightM + m[15];
+      const px = apparentTilePx(t.z, this.#steadyZoom.value, centreW, tileW);
+      if (drawsDetailed(px, this.#detailed.has(key))) this.#detailed.add(key);
+      else this.#detailed.delete(key);
+    }
+  }
+
+  /** The tile's parts this frame draws: of its towers, the version chosen for it. */
+  #shownParts(t: GpuTile): GpuPart[] {
+    const kind: TowerKind = this.#detailed.has(t.key) ? 'detailed' : 'plain';
+    return t.parts.filter((p) => p.kind === undefined || p.kind === kind);
   }
 
   render(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
@@ -790,7 +828,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const programs = this.#programs!;
     const sheets = portion === 'sheets';
     const drawn = sheets
-      ? this.#drawn.filter((key) => this.#tiles.get(key)?.parts.some((p) => this.#hasPads(p)))
+      ? this.#drawn.filter((key) => {
+          const t = this.#tiles.get(key);
+          return t && this.#shownParts(t).some((p) => this.#hasPads(p));
+        })
       : this.#drawn;
     if (sheets && drawn.length === 0) return;
     this.#opaque(gl);
@@ -804,7 +845,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const matrix = this.#matrix(input, t);
       gl.uniformMatrix4fv(tile.u.u_matrix, false, matrix);
       gl.uniform1f(tile.u.u_nudge, this.#sheetNudge(matrix, pick));
-      for (const p of t.parts) {
+      for (const p of this.#shownParts(t)) {
         const pads = portion !== 'all' && this.#hasPads(p);
         if (sheets && !pads) continue;
         const lots = !pads ? 'with' : sheets ? 'only' : 'without';
@@ -936,6 +977,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       simCellsDrawn: this.#simDrawn,
       simTriangles: this.#simTrianglesDrawn,
       rows: this.#opts.runtime.rows.size,
+      detailedTiles: this.#drawn.filter((key) => this.#detailed.has(key)).length,
       meshTiles,
       meshFallbacks: this.#meshFallbacks,
       meshDecodes: this.#meshDecodes,
@@ -944,7 +986,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
     };
   }
 
-  /** Every box of every lot with a parcel in the tiles drawn last frame, each lot once. */
+  /**
+   * Every box of every lot with a parcel in the tiles drawn last frame, each lot once: from the
+   * first part that names it, as every part of a tile that does has the whole lot's boxes.
+   */
   renderedBoxes(): RenderedBox[] {
     const out: RenderedBox[] = [];
     const seen = new Set<string>();
@@ -1556,9 +1601,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
     let bytes = 0;
     let triangles = 0;
     for (const part of mesh.parts) {
-      // A tower comes in both its shapes at z15, and the two would be drawn one in the other: only
-      // the plain one until Task 9a of the hand-made towers' plan draws one by its size on screen.
-      if (part.kind === 'detailed') continue;
       const extent = part.extent ?? mesh.extent;
       const p = this.#uploadPart(gl, part, extent, (lot) => registry.indexOf(lot.key));
       parts.push(p.part);
@@ -1641,6 +1683,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         indexCount: part.indices.length,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
         extent,
+        kind: part.kind,
         lots: part.lots,
         cleared: new ClearedLots(globals.subarray(0, part.lots.length))
       },
@@ -1650,6 +1693,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   #freeTile(gl: WebGL2RenderingContext, t: GpuTile): void {
     if (this.#byKey.get(t.key) === t) this.#byKey.delete(t.key);
+    this.#detailed.delete(t.key);
     for (const p of t.parts) {
       gl.deleteVertexArray(p.vao);
       for (const b of p.buffers) gl.deleteBuffer(b);

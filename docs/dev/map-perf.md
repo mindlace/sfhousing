@@ -258,8 +258,8 @@ The first two rows were measured on open packed rings; the "closed rings (after 
 (`docs/dev/mesh-lots.md`). Each case is a fresh page at `/` (a new visitor, after
 `__sfhBrush.ready`), pans for 10 s with the shared `panFor`, and prints
 `bench:map case=… frames p50 p95 bar PASS|FAIL tiles triangles dpr renderer`: `tiles` is the mesh
-tiles drawn and `triangles` the drawn tiles' triangles plus every model instance's
-(`meshStats()`). Each passes at p95 ≤ 33.3 ms.
+tiles drawn and `triangles` the drawn tiles' triangles, a tower's in both its versions though one is
+drawn, plus every model instance's (`meshStats()`). Each passes at p95 ≤ 33.3 ms.
 
 - **mesh pan at the default camera**: `defaultFrame(1280)` (zoom 13, the whole city in view). This
   is the zoom 12–13 case that decides the spec's fallback: if it misses 33.3 ms on a quiet machine,

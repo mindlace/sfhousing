@@ -77,6 +77,22 @@ afterEach(() => {
   open = null;
 });
 
+/** Loses the map's context, and gives it back. */
+async function loseContext(m: MeshMap): Promise<void> {
+  const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+  const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
+    new Promise<void>((r) => m.map.once(name, () => r()));
+  const lost = event('webglcontextlost');
+  lose.loseContext();
+  await lost;
+  const restored = event('webglcontextrestored');
+  // Chromium restores a lost context only once the loss has run its course: a frame later.
+  await new Promise<void>((r) => requestAnimationFrame(() => r()));
+  lose.restoreContext();
+  await restored;
+  await m.settle();
+}
+
 /** The fragment shader's 4×4 dither order: a fragment shows while (m + 0.5) / 16 < fade. */
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -825,19 +841,303 @@ describe('MeshLotsLayer on the GPU', () => {
     }
     const shown = (m: MeshMap, at: [number, number]) => diff(m.pixelAt(at), land()) > 20;
 
-    it('draws a tower once near, in its plain shape', async () => {
+    /** A map whose worker's core serves these buildings as encoded mesh tiles. */
+    const mountTowers = (camera: CameraFrame, buildings: Building[]) =>
+      mount({
+        camera,
+        layerOptions: { meshArchiveUrl: 'mesh', createWorker: coreWorker(buildings) }
+      });
+    /**
+     * The fixture's tower on a tall canvas, as high as a page's. The camera then stands as far off
+     * as it does there, so a tilt brings the tile's middle, south of the tower, little nearer.
+     */
+    const mountFixture = (camera: CameraFrame) =>
+      mount({
+        camera,
+        size: [256, 1024],
+        layerOptions: { meshArchiveUrl: FIXTURE_MESH_TILES }
+      });
+    const detailedTiles = (m: MeshMap) => m.layer!.stats().detailedTiles;
+    const lotAt = (m: MeshMap, at: [number, number], zM = 0) => {
+      const hit = m.layer!.pick(...m.screen(at, zM), null);
+      return hit?.kind === 'lot' ? hit.key : null;
+    };
+    /** Moves there and draws. */
+    async function go(m: MeshMap, camera: Partial<CameraFrame>) {
+      m.map.jumpTo(camera);
+      await m.settle();
+    }
+
+    const WEST = offset(-20, 0, AT);
+    const EAST = offset(20, 0, AT);
+    /** A tower whose shapes stand apart, to tell them: plain at WEST, detailed at EAST. */
+    const APART: Building[] = [
+      { key: 'tower', ring: sq(-20, 0, 20), kind: 'plain' },
+      { key: 'tower', ring: sq(20, 0, 20), kind: 'detailed' }
+    ];
+    const versions = (m: MeshMap) => ({ plain: shown(m, WEST), detailed: shown(m, EAST) });
+    const PLAIN = { plain: true, detailed: false };
+    const DETAILED = { plain: false, detailed: true };
+
+    it('draws plain at zoom 16 and detailed at 17', async () => {
+      // the middle of a fin half a metre wide, 40 m up, which only the detailed shape has
+      const fin = offset(2.22, -1.01, AT);
+      const m = await mountFixture({ ...PITCHED, zoom: 16 });
+      const finAt = async (zoom: number) => {
+        await go(m, { center: AT, zoom });
+        // a pixel's middle on the fin's, which is hardly wider than one
+        const [x] = m.screen(fin, 40);
+        const pxPerM = m.screen(offset(3.22, -1.01, AT), 40)[0] - x;
+        await go(m, { center: offset((x - Math.floor(x) - 0.5) / pxPerM, 0, AT) });
+        const drawn = { fin: m.pixelAt(fin, 40), lot: lotAt(m, fin, 40) };
+        m.runtime.control.sim.set(LOT, { view: 'hidden' });
+        await m.settle();
+        const behind = m.pixelAt(fin, 40);
+        m.runtime.control.sim.reset(LOT);
+        await m.settle();
+        const changed = diff(drawn.fin, behind);
+        return { detailedTiles: detailedTiles(m), lot: drawn.lot, changed };
+      };
+      expect(await finAt(16)).toEqual({ detailedTiles: 0, lot: null, changed: 0 });
+      const at17 = await finAt(17);
+      expect(at17).toMatchObject({ detailedTiles: 1, lot: LOT });
+      expect(at17.changed).toBeGreaterThan(20);
+    });
+
+    it('chooses every part of a tile alike, and counts what is uploaded', async () => {
       const normals = new ArrayBuffer(0);
-      const m = await mountParts(TOP, 15, (t) => [
-        partAt(t, 4096, [{ key: 'other', ring: sq(-40, 0, 20) }]),
-        { ...partAt(t, 4096, [{ key: 'tower', ring: sq(0, 0, 20) }]), kind: 'plain', normals },
-        { ...partAt(t, 4096, [{ key: 'tower', ring: sq(40, 0, 20) }]), kind: 'detailed', normals }
+      // two towers, their shapes apart, in a pair of parts each
+      const m = await mountParts({ ...TOP, zoom: 16 }, 15, (t) => [
+        partAt(t, 4096, [{ key: 'other', ring: sq(0, 50, 20) }]),
+        ...([1, 2] as const).flatMap((n): MeshPart[] => [
+          {
+            ...partAt(t, 4096, [{ key: `tower ${n}`, ring: sq(-20, 40 - 40 * n, 20) }]),
+            kind: 'plain',
+            normals
+          },
+          {
+            ...partAt(t, 4096, [{ key: `tower ${n}`, ring: sq(20, 40 - 40 * n, 20) }]),
+            kind: 'detailed',
+            normals
+          }
+        ])
       ]);
-      expect(shown(m, offset(-40, 0, AT))).toBe(true);
-      expect(shown(m, AT)).toBe(true);
-      expect(shown(m, offset(40, 0, AT))).toBe(false);
-      // two boxes of four walls and a roof
-      expect(m.layer!.stats().triangles).toBe(20);
-      expect(m.layer!.renderedBoxes().map((b) => b.parcelId)).toEqual(['other', 'tower']);
+      const drawn = () => ({
+        other: shown(m, offset(0, 50, AT)),
+        plain: [0, -40].map((north) => shown(m, offset(-20, north, AT))),
+        detailed: [0, -40].map((north) => shown(m, offset(20, north, AT)))
+      });
+      const no = [false, false];
+      const yes = [true, true];
+      expect(drawn()).toEqual({ other: true, plain: yes, detailed: no });
+      await go(m, { zoom: 17 });
+      expect(drawn()).toEqual({ other: true, plain: no, detailed: yes });
+      // five boxes of four walls and a roof, two of them not drawn
+      expect(m.layer!.stats()).toMatchObject({ triangles: 50, detailedTiles: 1 });
+      expect(m.layer!.renderedBoxes().map((b) => b.parcelId)).toEqual([
+        'other',
+        'tower 1',
+        'tower 2'
+      ]);
+    });
+
+    it('holds a tile’s version inside the gap, until the tile is dropped', async () => {
+      const m = await mountTowers({ ...TOP, zoom: 16.4 }, APART);
+      const seen: [number, object][] = [];
+      for (const zoom of [16.4, 16.55, 16.4, 16.2, 16.4, 17]) {
+        await go(m, { zoom });
+        seen.push([zoom, versions(m)]);
+      }
+      expect(seen).toEqual([
+        [16.4, PLAIN],
+        [16.55, DETAILED],
+        [16.4, DETAILED],
+        [16.2, PLAIN],
+        [16.4, PLAIN],
+        [17, DETAILED]
+      ]);
+      await go(m, { zoom: 16.4 });
+      expect(versions(m)).toEqual(DETAILED);
+      m.layer!.reload();
+      await m.settle();
+      expect(versions(m)).toEqual(PLAIN);
+      expect(m.layer!.stats().detailedTiles).toBe(0);
+    });
+
+    it('a z15 tile standing in for a z14 one is judged as itself', async () => {
+      const m = await mountTowers(TOP, APART);
+      expect(versions(m)).toEqual(DETAILED);
+      m.map.jumpTo({ zoom: 14.5 });
+      await m.frame();
+      // the z14 tile was asked for in this frame
+      expect(m.layer!.stats().pending).toBeGreaterThan(0);
+      expect(versions(m)).toEqual(PLAIN);
+    });
+
+    it('a far tile in a tilted view stays plain while a near one is detailed', async () => {
+      // the next tile starts 211 m north of AT
+      const near = 130;
+      const far = 260;
+      const camera = { ...PITCHED, center: offset(0, 100, AT), zoom: 17 };
+      const m = await mountTowers(
+        camera,
+        [near, far].flatMap((north): Building[] => [
+          { key: `${north}`, ring: sq(-20, north, 20), kind: 'plain' },
+          { key: `${north}`, ring: sq(20, north, 20), kind: 'detailed' }
+        ])
+      );
+      const drawn = (north: number) => ({
+        plain: shown(m, offset(-20, north, AT)),
+        detailed: shown(m, offset(20, north, AT))
+      });
+      expect([drawn(near), drawn(far)]).toEqual([DETAILED, PLAIN]);
+      expect(m.layer!.stats().detailedTiles).toBe(1);
+    });
+
+    it.each([16, 17])(
+      'zoom %i: tint, clearing, clipping and picking work on the tower',
+      async (zoom) => {
+        const m = await mountFixture({ ...TOP, zoom });
+        const { sim } = m.runtime.control;
+        const { existing, replaced, palette } = meshLook('light');
+        const roof = () => m.pixelAt(AT, 60);
+        expect(diff(roof(), litRoof(existing))).toBeLessThanOrEqual(2);
+        expect(m.layer!.pick(...m.screen(AT, 60), null)).toMatchObject({ key: LOT, heightM: 60 });
+        sim.set(LOT, { tint: 'highlight' });
+        await m.settle();
+        const tinted = litRoof([palette[3], palette[4], palette[5]]);
+        expect(diff(roof(), tinted)).toBeLessThanOrEqual(2);
+        sim.set(LOT, { tint: null, view: 'cleared' });
+        await m.settle();
+        expect(diff(m.pixelAt(AT), litRoof(replaced))).toBeLessThanOrEqual(2);
+        expect(lotAt(m, AT)).toBeNull();
+        sim.reset(LOT);
+        await go(m, { pitch: 60 });
+        expect(detailedTiles(m)).toBe(zoom === 17 ? 1 : 0);
+        expect(diff(m.pixelAt(AT, 30), land())).toBeGreaterThan(20);
+        expect(lotAt(m, AT, 30)).toBe(LOT);
+        sim.set(LOT, { clipM: 2 });
+        await m.settle();
+        expect(diff(m.pixelAt(AT, 30), land())).toBeLessThanOrEqual(4);
+        expect(lotAt(m, AT, 30)).toBeNull();
+      }
+    );
+
+    it('a lot in an ordinary and a tower part is tinted and cleared in both, and picks as one lot', async () => {
+      const house = offset(0, 40, AT);
+      const m = await mountTowers({ ...TOP, zoom: 16 }, [
+        { key: 'tower', ring: sq(0, 40, 20), heightM: 9 },
+        ...APART
+      ]);
+      const { sim } = m.runtime.control;
+      const { replaced, palette } = meshLook('light');
+      for (const [zoom, tower, version] of [
+        [16, WEST, PLAIN],
+        [17, EAST, DETAILED]
+      ] as const) {
+        await go(m, { zoom });
+        expect(versions(m)).toEqual(version);
+        const both = () => [m.pixelAt(house), m.pixelAt(tower)];
+        const picks = () => [house, tower].map((at) => m.layer!.pick(...m.screen(at), null));
+        const one = { kind: 'lot', key: 'tower', parcelId: 'tower', heightM: 20, hs: null };
+        expect(picks()).toEqual([one, one]);
+        expect(m.layer!.renderedBoxes().map((b) => b.heightM)).toEqual([9, 20]);
+        sim.set('tower', { tint: 'highlight' });
+        await m.settle();
+        for (const c of both())
+          expect(diff(c, litRoof([palette[3], palette[4], palette[5]]))).toBeLessThanOrEqual(2);
+        sim.set('tower', { tint: null, view: 'cleared' });
+        await m.settle();
+        for (const c of both()) expect(diff(c, litRoof(replaced))).toBeLessThanOrEqual(2);
+        expect(picks()).toEqual([null, null]);
+        // the version not drawn leaves no pad
+        expect(versions(m)).toEqual(version);
+        sim.reset('tower');
+        await m.settle();
+      }
+    });
+
+    it.each([13, 16, 17])(
+      'zoom %i: the tower lot is in renderedBoxes once, with its own boxes',
+      async (zoom) => {
+        const m = await mountFixture({ ...TOP, zoom });
+        const boxes = m.layer!.renderedBoxes().filter((b) => b.parcelId === LOT);
+        expect(boxes.map(({ heightM, baseM }) => [heightM, baseM])).toEqual([
+          [20, 0],
+          [52, 20],
+          [53.6, 52],
+          [55.2, 53.6],
+          [56.8, 55.2],
+          [58.4, 56.8],
+          [60, 58.4],
+          [10, 0]
+        ]);
+      }
+    );
+
+    it('zoom 13: the tower stands and its lot clears', async () => {
+      // half a pixel east, so that the lot, under one wide, covers a pixel's middle
+      const m = await mountFixture({ ...TOP, center: offset(3.8, 0, AT), zoom: 13 });
+      const [w, h] = [256, 1024];
+      const drawnAs = async (view: 'standing' | 'cleared' | 'hidden') => {
+        m.runtime.control.sim.set(LOT, { view });
+        await m.settle();
+        return m.pixels();
+      };
+      /** The canvas px at which two pictures differ. */
+      const changed = (a: Uint8Array, b: Uint8Array) => {
+        const at = new Set<number>();
+        a.forEach((v, i) => v !== b[i] && at.add(i >> 2));
+        return [...at].map((i): [number, number] => [(i % w) + 0.5, h - 0.5 - Math.floor(i / w)]);
+      };
+      const lots = (px: [number, number][]) =>
+        px
+          .map(([x, y]) => m.layer!.pick(x, y, null))
+          .filter((h) => h?.kind === 'lot' && h.key === LOT);
+      const none = await drawnAs('hidden');
+      const pad = changed(await drawnAs('cleared'), none);
+      expect(pad.length).toBeGreaterThan(0);
+      expect(lots(pad)).toEqual([]);
+      const tower = changed(await drawnAs('standing'), none);
+      expect(tower.length).toBeGreaterThan(0);
+      expect(lots(tower)).toHaveLength(tower.length);
+      expect(detailedTiles(m)).toBe(0);
+    });
+
+    it.each([16, 17])(
+      'zoom %i: a cleared tower lot leaves no wall of either version',
+      async (zoom) => {
+        const m = await mountFixture({ ...PITCHED, zoom });
+        const { sim } = m.runtime.control;
+        // the shapes' west, middle and east, up to the top the canvas shows
+        const places = [-2.2, 0, 2.2].flatMap((east) =>
+          [15, 25, 35, 45].map((up) => [offset(east, -1, AT), up] as const)
+        );
+        const at = () => places.map(([p, up]) => m.pixelAt(p, up));
+        const standing = at();
+        expect(detailedTiles(m)).toBe(zoom === 17 ? 1 : 0);
+        sim.set(LOT, { view: 'hidden' });
+        await m.settle();
+        const none = at();
+        expect(standing).not.toEqual(none);
+        sim.set(LOT, { view: 'cleared' });
+        await m.settle();
+        expect(at()).toEqual(none);
+      }
+    );
+
+    it('comes back after a context restore', async () => {
+      const m = await mountTowers(TOP, APART);
+      const want = m.pixels();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await loseContext(m);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("id 'mesh-lots' cannot be restored")
+      );
+      warn.mockRestore();
+      expect(m.pixels()).toEqual(want);
+      expect(versions(m)).toEqual(DETAILED);
+      expect(m.layer!.stats().detailedTiles).toBe(1);
     });
 
     it('draws a far part in its own units beside the buildings tile’s', async () => {
@@ -1656,22 +1956,6 @@ describe('MeshLotsLayer on the ground', () => {
   /** The canvas y of a level edge that far north of AT. */
   const rowAt = (m: MeshMap, northM: number, zM: number) => m.screen(offset(0, northM, AT), zM)[1];
 
-  /** Loses the map's context, and gives it back. */
-  async function loseContext(m: MeshMap): Promise<void> {
-    const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
-    const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
-      new Promise<void>((r) => m.map.once(name, () => r()));
-    const lost = event('webglcontextlost');
-    lose.loseContext();
-    await lost;
-    const restored = event('webglcontextrestored');
-    // Chromium restores a lost context only once the loss has run its course: a frame later.
-    await new Promise<void>((r) => requestAnimationFrame(() => r()));
-    lose.restoreContext();
-    await restored;
-    await m.settle();
-  }
-
   it('draws the box at its height', async () => {
     const m = await onHill([A]);
     expect(m.ground.state).toBe('ready');
@@ -1895,6 +2179,33 @@ describe('MeshLotsLayer on the ground', () => {
       }
       expect(extraOn).toEqual([0, 1, 1, 0, 1, 0]);
     });
+
+    it.each([
+      [16, 'plain'],
+      [17, 'detailed']
+    ] as const)(
+      'zoom %i: a tower’s pad is its %s shape’s, in one more draw',
+      async (zoom, kind) => {
+        const tower: Building = { ...PAD, key: 'tower' };
+        const m = await onHill(
+          [
+            { ...tower, ring: boxAt(-20, 0, 20), kind: 'plain' },
+            { ...tower, ring: boxAt(20, 0, 20), kind: 'detailed' }
+          ],
+          { ...SOUTH, pitch: 0, zoom }
+        );
+        const standing = await drawsOf(m);
+        m.runtime.control.sim.set('tower', { view: 'cleared' });
+        expect(extra(await drawsOf(m), standing)).toEqual([1]);
+        const pads = [-20, 20].map((eastM) => {
+          const at = offset(eastM, 0, AT);
+          return (
+            diff(m.pixelAt(at, groundAt(hill, ...at)), litRoof(meshLook('light').replaced)) <= 2
+          );
+        });
+        expect(pads).toEqual([kind === 'plain', kind === 'detailed']);
+      }
+    );
 
     it('draws a flat map’s tile once, a lot in it cleared or not', async () => {
       const m = await mountOn([PAD], null);
@@ -2273,6 +2584,28 @@ describe('MeshLotsLayer on the ground', () => {
       m.map.jumpTo({ zoom: 15.1 });
       await m.settle();
       expect(m.ground.view.gateShift).toBeCloseTo(0, 9);
+    });
+
+    it('keeps a tower’s version as a drag over a hill lets go', async () => {
+      const shape: Building = { key: 'tower', ring: boxAt(20, 0, 20) };
+      const camera = { ...FOOT, pitch: 0, zoom: 16.45 };
+      const towers: Building[] = [
+        { ...shape, kind: 'plain' },
+        { ...shape, kind: 'detailed' }
+      ];
+      const m = await mountOn(towers, served(await groundBody(ramp)), camera, {
+        terrain: ramp,
+        interactive: true
+      });
+      const { detailedTiles, meshTiles } = m.layer!.stats();
+      expect([detailedTiles, meshTiles > 0]).toEqual([0, true]);
+      await dragBy(m, [-120, 0]);
+      // MapLibre's own zoom has passed the size the detailed version comes in at
+      expect(m.map.getZoom()).toBeGreaterThan(16.5);
+      expect(m.layer!.stats()).toMatchObject({ detailedTiles: 0, meshTiles });
+      m.map.jumpTo({ zoom: 16.55 });
+      await m.settle();
+      expect(m.layer!.stats().detailedTiles).toBe(1);
     });
 
     it('takes the zoom as it is after a wheel zoom', async () => {

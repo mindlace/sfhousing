@@ -1,6 +1,12 @@
 // Test only: a tile's vertices with their ground bits read, and a ground file's body.
 import { encodeGround, type GroundGrid } from '$lib/data/ground-codec';
-import { encodeMeshTile, meshTileExtent, type MeshTileLot } from '$lib/data/mesh-tile';
+import {
+  encodeMeshTile,
+  meshTileExtent,
+  type MeshTileLot,
+  type MeshTilePart,
+  type TowerKind
+} from '$lib/data/mesh-tile';
 import { meshFeatures } from '../build';
 import { readGroundBits } from '../ground-bits';
 import { STRIDE, type MeshFeature, type MeshPart, type TileRef } from '../types';
@@ -66,9 +72,31 @@ export function featureIn(
   };
 }
 
-/** The features as an encoded mesh tile, one piece a lot; a lot's ground is its first feature's. */
-export function meshTileOf(t: TileRef, features: MeshFeature[]): Uint8Array<ArrayBuffer> {
-  const parts = meshFeatures(features).map((part) => {
+/** A feature, or with a kind one of a tower's two shapes. */
+export type TowerFeature = MeshFeature & { kind?: TowerKind };
+
+/**
+ * The features as an encoded mesh tile, one piece a lot; a lot's ground is its first feature's.
+ * Those of each kind are parts of their own, a lot's row the same in each, as the pipeline packs
+ * them.
+ */
+export function meshTileOf(t: TileRef, features: TowerFeature[]): Uint8Array<ArrayBuffer> {
+  const whole = meshFeatures(features.filter((f) => f.kind !== 'detailed'));
+  const rows = new Map(whole.flatMap((part) => part.lots.map((lot) => [lot.key, lot])));
+  const parts = ([undefined, 'plain', 'detailed'] as const).flatMap((kind) =>
+    partsOfKind(
+      features.filter((f) => f.kind === kind),
+      kind
+    ).map((part) => ({
+      ...part,
+      lots: part.lots.map((lot) => ({ ...lot, ...rows.get(lot.key) }))
+    }))
+  );
+  return encodeMeshTile({ ...t, extent: meshTileExtent(t.z), parts }).slice();
+}
+
+function partsOfKind(features: MeshFeature[], kind: TowerKind | undefined): MeshTilePart[] {
+  return meshFeatures(features).map((part) => {
     const vertices = groundVertices(part);
     let firstVertex = 0;
     const lots = part.lots.map((lot, i): MeshTileLot => {
@@ -78,9 +106,15 @@ export function meshTileOf(t: TileRef, features: MeshFeature[]): Uint8Array<Arra
       firstVertex += vertexCount;
       return { ...lot, pieces: [piece] };
     });
-    return { vertices: new Uint8Array(part.vertices), indices: part.indices, lots };
+    // every normal up: no program reads them yet
+    const normals = new Int8Array(vertices.length * 4).map((_, i) => (i % 4 === 2 ? 127 : 0));
+    return {
+      vertices: new Uint8Array(part.vertices),
+      indices: part.indices,
+      lots,
+      ...(kind && { kind, normals })
+    };
   });
-  return encodeMeshTile({ ...t, extent: meshTileExtent(t.z), parts }).slice();
 }
 
 /** `ground.bin` as it is served: the codec's bytes, raw-deflated. */
