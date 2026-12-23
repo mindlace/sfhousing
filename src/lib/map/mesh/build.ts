@@ -266,14 +266,19 @@ export function meshFeatures(
   return parts;
 }
 
-/** Decodes and meshes one buildings tile, on the ground if there is one. */
+/**
+ * Decodes and meshes one buildings tile, on the ground if there is one. A feature whose parcel id is
+ * in `leaveOut` is not meshed; one with no parcel id always is, as nothing else draws it.
+ */
 export function meshTile(
   data: Uint8Array,
   ref: TileRef,
-  grid: GroundGrid | null = null
+  grid: GroundGrid | null = null,
+  leaveOut?: ReadonlySet<string>
 ): TileMeshData {
   const { extent, features } = decodeFeatures(data, ref);
-  const parts = meshFeatures(features, undefined, grid && { grid, tile: ref, extent });
+  const drawn = features.filter((f) => f.parcelId === null || !leaveOut?.has(f.parcelId));
+  const parts = meshFeatures(drawn, undefined, grid && { grid, tile: ref, extent });
   const triangles = parts.reduce((n, p) => n + p.indices.length / 3, 0);
   return { z: ref.z, x: ref.x, y: ref.y, extent, parts, triangles };
 }

@@ -278,6 +278,30 @@ describe('meshTile on the fixture', () => {
   });
 });
 
+describe('meshTile with lots left out', () => {
+  const lotsOf = (data: Uint8Array, leaveOut?: ReadonlySet<string>) =>
+    meshTile(data, ref, null, leaveOut).parts.flatMap((p) => p.lots.map((l) => l.key));
+
+  it('meshes every other lot as before', async () => {
+    const data = await fixtureTile(ref);
+    const all = lotsOf(data);
+    expect(all).toContain('3512014');
+    expect(lotsOf(data, new Set())).toEqual(all);
+    const left = lotsOf(data, new Set(['3512014', 'nowhere']));
+    expect(left).toEqual(all.filter((k) => k !== '3512014'));
+    const triangles = (leaveOut?: ReadonlySet<string>) =>
+      meshTile(data, ref, null, leaveOut).triangles;
+    expect(triangles(new Set(['3512014']))).toBeLessThan(triangles());
+  });
+
+  it('goes by the parcel id alone: a feature with none is never left out', async () => {
+    const data = await fixtureTile(ref);
+    const noLot = lotsOf(data).filter((k) => k.startsWith('~'));
+    expect(noLot.length).toBeGreaterThan(0);
+    expect(lotsOf(data, new Set([...noLot, 'null', 'undefined', '']))).toEqual(lotsOf(data));
+  });
+});
+
 describe('decodeFeatures', () => {
   const tileRef = { z: 15, x: 10, y: 20 };
   const ring: [number, number][] = [

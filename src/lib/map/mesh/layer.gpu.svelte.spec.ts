@@ -22,9 +22,18 @@ import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
 import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
 import { coreWorker, type Building } from './test/core-worker';
-import { groundBody } from './test/ground-vertices';
+import { featureIn, groundBody } from './test/ground-vertices';
 import { B as BASE_DAY, building, item } from './test/sim-cells';
-import { STRIDE, type FromWorker, type TileMeshData, type TileRef, type ToWorker } from './types';
+import { meshFeatures } from './build';
+import { tileToLngLat } from './ground-bits';
+import {
+  STRIDE,
+  type FromWorker,
+  type MeshPart,
+  type TileMeshData,
+  type TileRef,
+  type ToWorker
+} from './types';
 import { syntheticModel } from './test/synthetic-model';
 
 type Rgb = [number, number, number];
@@ -776,6 +785,138 @@ describe('MeshLotsLayer on the GPU', () => {
     for (let i = 0; i < 100 && layer.stats().tilesLoaded < 1; i++) await m.frame();
     expect(repliedZ).toBe(13);
     expect(layer.stats()).toMatchObject({ tilesLoaded: 1, meshTiles: 0, meshFallbacks: 0 });
+  });
+
+  describe('towers', () => {
+    const sq = (eastM: number, northM: number, sideM: number) => square(eastM, northM, sideM, AT);
+    /** A part of these buildings at the tile, in units of `extent` a tile. */
+    const partAt = (t: TileRef, extent: number, buildings: Building[]): MeshPart =>
+      meshFeatures(buildings.map(({ key, ring, ...o }) => featureIn(t, extent, key, [ring], o)))[0];
+    /** A map whose worker answers the tile holding AT at one zoom with these parts, no other. */
+    async function mountParts(
+      camera: CameraFrame,
+      z: number,
+      partsOf: (t: TileRef) => MeshPart[]
+    ): Promise<MeshMap> {
+      const worker = {
+        onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+        postMessage(msg: ToWorker) {
+          if (msg.type !== 'tile') return;
+          const { z: atZ, x, y } = msg;
+          const [west, north] = tileToLngLat(msg, 1, 0, 0);
+          const [east, south] = tileToLngLat(msg, 1, 1, 1);
+          const holds = west <= AT[0] && AT[0] < east && south < AT[1] && AT[1] <= north;
+          const parts = atZ === z && holds ? partsOf(msg) : null;
+          const triangles = (parts ?? []).reduce((n, p) => n + p.indices.length / 3, 0);
+          const mesh = parts && { z: atZ, x, y, extent: 4096, parts, triangles };
+          const source = z < 14 ? 'mvt' : 'mesh';
+          const data: FromWorker = { type: 'tile', z: atZ, x, y, mesh, source, decodeMs: 0 };
+          queueMicrotask(() => worker.onmessage?.({ data } as MessageEvent<FromWorker>));
+        },
+        terminate() {}
+      };
+      return mount({
+        camera,
+        layerOptions: {
+          meshArchiveUrl: 'mesh',
+          createWorker: () => worker as unknown as Worker
+        }
+      });
+    }
+    const shown = (m: MeshMap, at: [number, number]) => diff(m.pixelAt(at), land()) > 20;
+
+    it('draws a tower once near, in its plain shape', async () => {
+      const normals = new ArrayBuffer(0);
+      const m = await mountParts(TOP, 15, (t) => [
+        partAt(t, 4096, [{ key: 'other', ring: sq(-40, 0, 20) }]),
+        { ...partAt(t, 4096, [{ key: 'tower', ring: sq(0, 0, 20) }]), kind: 'plain', normals },
+        { ...partAt(t, 4096, [{ key: 'tower', ring: sq(40, 0, 20) }]), kind: 'detailed', normals }
+      ]);
+      expect(shown(m, offset(-40, 0, AT))).toBe(true);
+      expect(shown(m, AT)).toBe(true);
+      expect(shown(m, offset(40, 0, AT))).toBe(false);
+      // two boxes of four walls and a roof
+      expect(m.layer!.stats().triangles).toBe(20);
+      expect(m.layer!.renderedBoxes().map((b) => b.parcelId)).toEqual(['other', 'tower']);
+    });
+
+    it('draws a far part in its own units beside the buildings tile’s', async () => {
+      const m = await mountParts({ ...TOP, zoom: 13.5 }, 13, (t) => [
+        partAt(t, 4096, [{ key: 'near', ring: sq(-250, 0, 200) }]),
+        { ...partAt(t, 16384, [{ key: 'far', ring: sq(250, 0, 200) }]), extent: 16384 }
+      ]);
+      for (const [key, eastM] of [
+        ['near', -250],
+        ['far', 250]
+      ] as const) {
+        const at = offset(eastM, 0, AT);
+        expect(shown(m, at), key).toBe(true);
+        expect(m.layer!.pick(...m.screen(at), null), key).toMatchObject({ kind: 'lot', key });
+        const [lng, lat] = m.runtime.centreOf(key)!;
+        expect(Math.hypot(lng - at[0], lat - at[1]), key).toBeLessThan(2e-5);
+      }
+      expect(shown(m, AT)).toBe(false);
+    });
+
+    it('a lot with a row and no triangles draws and picks nothing, and harms no other', async () => {
+      const row = {
+        key: 'row',
+        parcelId: 'row',
+        // west of the tile
+        cx: -400,
+        cy: 9000,
+        heightM: 33,
+        hs: null,
+        boxes: [[33, 0] as [number, number]]
+      };
+      let tile!: TileRef;
+      const m = await mountParts({ ...TOP, zoom: 13.5 }, 13, (t) => {
+        tile = t;
+        const far = partAt(t, 16384, [{ key: 'far', ring: sq(0, 0, 200) }]);
+        const none = { vertices: new ArrayBuffer(0), indices: new Uint16Array() };
+        return [
+          { ...far, lots: [...far.lots, row], extent: 16384 },
+          // all a far tile holds where only a lot's old boxes reach over its edge
+          { ...none, lots: [{ ...row, key: 'alone', parcelId: 'alone' }], extent: 16384 }
+        ];
+      });
+      const drawn = m.pixels();
+      const pickAt = () => m.layer!.pick(...m.screen(AT), null);
+      expect(pickAt()).toMatchObject({ key: 'far', heightM: 20 });
+      expect(m.runtime.centreOf('row')).toEqual(tileToLngLat(tile, 16384, row.cx, row.cy));
+      expect(m.layer!.renderedBoxes().filter((b) => b.parcelId === 'row')).toEqual([
+        { parcelId: 'row', heightM: 33, baseM: 0, view: 'standing' }
+      ]);
+      for (const key of ['row', 'alone'])
+        for (const view of ['cleared', 'hidden', 'standing'] as const) {
+          m.runtime.control.sim.set(key, { view, clipM: 2 });
+          await m.settle();
+          expect(m.pixels(), `${key} ${view}`).toEqual(drawn);
+          expect(pickAt(), `${key} ${view}`).toMatchObject({ key: 'far', heightM: 20 });
+        }
+      // and the lot that is drawn still takes its own state
+      m.runtime.control.sim.set('far', { view: 'hidden' });
+      await m.settle();
+      expect([shown(m, AT), pickAt()]).toEqual([false, null]);
+    });
+
+    it('draws the fixture’s far tiles through the real worker', async () => {
+      const m = await mount({
+        camera: { ...TOP, zoom: 13.5 },
+        layerOptions: { meshArchiveUrl: FIXTURE_MESH_TILES }
+      });
+      expect(m.layer!.stats()).toMatchObject({ meshTiles: 0, meshFallbacks: 0 });
+      // the far tile's row has all eight of its boxes; the buildings tile has lost the top one
+      const tops = (of: MeshMap) =>
+        of
+          .layer!.renderedBoxes()
+          .filter((b) => b.parcelId === LOT)
+          .map((b) => b.heightM);
+      expect(tops(m)).toHaveLength(8);
+      expect(Math.max(...tops(m))).toBe(60);
+      const without = await mount({ camera: { ...TOP, zoom: 13.5 } });
+      expect(Math.max(...tops(without))).toBeLessThan(60);
+    });
   });
 
   it('posts both archive URLs, resolved against the page, on init', async () => {

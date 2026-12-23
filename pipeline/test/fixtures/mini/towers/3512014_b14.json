@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/1",
+  "bid": "b14",
+  "lots": ["3512014"],
+  "sources": [
+    "made up for the fixture"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[50822.617,25125.363],"angle":0},
+  "pastFootprintM": 0,
+  "plain": {
+    "solids": [
+      {"name":"tower","levels":[{"z":0,"rect":[-3,-10,3,10]},{"z":20},{"z":20,"rect":[-2,-4,2,9]},{"z":60}]}
+    ]
+  },
+  "detailed": {
+    "solids": [
+      {"name":"podium","box":[-3,-10,0,3,10,20]},
+      {"name":"tower","levels":[{"z":0,"outline":[[-2,-4],[2,-4],[2,7.5],[1.927,7.964],[1.714,8.382],[1.382,8.714],[0.964,8.927],[0.5,9],[-2,9]]},{"z":60}],"curved":[[2,7]]},
+      {"name":"fin west -1","box":[-2.5,-1,0,-1.5,-0.5,58]},
+      {"name":"fin west 3","box":[-2.5,3,0,-1.5,3.5,58]},
+      {"name":"fin east -1","box":[1.5,-1,0,2.5,-0.5,58]},
+      {"name":"fin east 3","box":[1.5,3,0,2.5,3.5,58]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "78ef196396be5fd011fce5ae36e04e75391b79b0577a78b16492787e8c55b4fe",
+      "today": "7f5e0831f2969a98b30701e3861ef4003ab0db22a376e7c3788988e936cbe09c",
+      "points": "45ab4b8d52dfde42e0ff0a3f88ef1c71bad23cd7da2e6b5c4a12a67a94623da4"
+    },
+    "points": 1000,
+    "today": {
+      "wallM": 1,
+      "roofM": 1,
+      "triangles": 60
+    },
+    "plain": {
+      "wallM": 0.5,
+      "roofM": 0.5,
+      "triangles": 24
+    },
+    "detailed": {
+      "wallM": 0.3,
+      "roofM": 0.3,
+      "triangles": 120
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

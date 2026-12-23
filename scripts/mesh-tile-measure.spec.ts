@@ -46,10 +46,16 @@ async function decodedTriangles(file: string, zoom: number): Promise<number> {
 
 describe('measureMeshTiles', () => {
   it("counts the fixture archive's triangles and bytes per zoom", async () => {
-    const [z14, z15] = await measureMeshTiles(FIXTURE_ARCHIVE);
-    expect([z14.z, z15.z]).toEqual([14, 15]);
-    expect(z15.triangles).toBe(await decodedTriangles(FIXTURE_ARCHIVE, 15));
-    expect(z14.triangles).toBe(z15.triangles);
+    const measures = await measureMeshTiles(FIXTURE_ARCHIVE);
+    // z12 and z13 are the fixture's one hand-made tower
+    expect(measures.map((m) => m.z)).toEqual([12, 13, 14, 15]);
+    for (const m of measures)
+      expect(m.triangles).toBe(await decodedTriangles(FIXTURE_ARCHIVE, m.z));
+    const [z12, z13, z14, z15] = measures;
+    expect(z12.triangles).toBe(z13.triangles);
+    expect(z13.triangles).toBeLessThan(z14.triangles);
+    // z15 holds the tower's detailed shape beside its plain one
+    expect(z14.triangles).toBeLessThan(z15.triangles);
     expect(z15.bytesPerTriangle).toBeCloseTo(z15.storedBytes / z15.triangles, 6);
     expect(Object.keys(z15.sectionBytesPerTriangle).sort()).toEqual([
       'gradient',
@@ -65,7 +71,7 @@ describe('measureMeshTiles', () => {
 
   it('prints one line per zoom', async () => {
     const text = formatMeshTileMeasure(await measureMeshTiles(FIXTURE_ARCHIVE));
-    expect(text.trim().split('\n')).toHaveLength(2);
+    expect(text.trim().split('\n')).toHaveLength(4);
   });
 });
 
@@ -132,13 +138,13 @@ describe('main', () => {
   it('prints the report for a dataset folder and exits 0', async () => {
     const r = io();
     expect(await main([FIXTURE_DIR], r.io)).toBe(0);
-    expect(r.out.join('\n').trim().split('\n')).toHaveLength(2);
+    expect(r.out.join('\n').trim().split('\n')).toHaveLength(4);
   });
 
   it('prints JSON with --json', async () => {
     const r = io();
     expect(await main([FIXTURE_DIR, '--json'], r.io)).toBe(0);
-    expect(JSON.parse(r.out.join('\n'))).toHaveLength(2);
+    expect(JSON.parse(r.out.join('\n'))).toHaveLength(4);
   });
 
   it('exits 2 and says so when the archive is missing', async () => {

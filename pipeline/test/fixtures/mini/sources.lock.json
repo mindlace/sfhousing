@@ -42,10 +42,10 @@
           "url": "derived:building-roof-fits/fits.parquet"
         },
         {
-          "archiveKey": "sources/6117d13d0dab93c61fb65d234553f9cb20b0c0ac8bc760f8a5dcf3faac0f3f19.json",
+          "archiveKey": "sources/c7f561ffe90fa64ed1028528c73cc826ba4640adf2f47b6daa6a00cfd268b844.json",
           "bytes": 470,
           "name": "building-roof-fits/inputs.json",
-          "sha256": "6117d13d0dab93c61fb65d234553f9cb20b0c0ac8bc760f8a5dcf3faac0f3f19",
+          "sha256": "c7f561ffe90fa64ed1028528c73cc826ba4640adf2f47b6daa6a00cfd268b844",
           "url": "derived:building-roof-fits/inputs.json"
         }
       ],
@@ -55,29 +55,29 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 6,
-      "upstreamVersion": "roof-fits/1 code=210907854bd0 config=582a0f1e7b73 roofer=- sample=0 building-boxes=d1485b023149 overture-buildings=9eafd45b224f usgs-lidar-sf=8e3fc125ebce sf-irg-2023=-"
+      "upstreamVersion": "roof-fits/1 code=28c39313dc3a config=582a0f1e7b73 roofer=- sample=0 building-boxes=d1485b023149 overture-buildings=9eafd45b224f usgs-lidar-sf=8e3fc125ebce sf-irg-2023=-"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/1146ddd4f5cda4d147e7576f70599bc238a31629a94a46e0a07f7f434117fb4d.parquet",
-          "bytes": 8443,
+          "archiveKey": "sources/db5a7666ffa718090784298769c3c660f0c3846651c11c05b67ce182eece1443.parquet",
+          "bytes": 8192,
           "name": "building-solids/buildings.parquet",
-          "sha256": "1146ddd4f5cda4d147e7576f70599bc238a31629a94a46e0a07f7f434117fb4d",
+          "sha256": "db5a7666ffa718090784298769c3c660f0c3846651c11c05b67ce182eece1443",
           "url": "derived:building-solids/buildings.parquet"
         },
         {
-          "archiveKey": "sources/f8e6099cf1482b7de6b86da5b6e315a82f969ebdc8ead612f44779e6437082d9.parquet",
-          "bytes": 11663,
+          "archiveKey": "sources/dffc7e0a8a8bc1134e8f6dd97c8d87fc6e6826faa6a84ed1c1cce3d7b9323310.parquet",
+          "bytes": 14961,
           "name": "building-solids/pieces.parquet",
-          "sha256": "f8e6099cf1482b7de6b86da5b6e315a82f969ebdc8ead612f44779e6437082d9",
+          "sha256": "dffc7e0a8a8bc1134e8f6dd97c8d87fc6e6826faa6a84ed1c1cce3d7b9323310",
           "url": "derived:building-solids/pieces.parquet"
         },
         {
-          "archiveKey": "sources/387e7aa0807fec2ca3da449ce74a8e98a9fb2f68339ff29faec2f47c09378675.json",
+          "archiveKey": "sources/d4497bad2904d8af892342fcfabc0a1cdd814d28e89c7e3ec8958153a0f36909.json",
           "bytes": 1048,
           "name": "building-solids/inputs.json",
-          "sha256": "387e7aa0807fec2ca3da449ce74a8e98a9fb2f68339ff29faec2f47c09378675",
+          "sha256": "d4497bad2904d8af892342fcfabc0a1cdd814d28e89c7e3ec8958153a0f36909",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -87,7 +87,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 14,
-      "upstreamVersion": "solids/2 code=49e129b83857 config=15c8c1971d30 building-boxes=d1485b023149 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 building-roof-fits=88208e943b8a overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "solids/2 code=49e129b83857 config=15c8c1971d30 building-boxes=d1485b023149 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 building-roof-fits=405f0f7b2178 overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [

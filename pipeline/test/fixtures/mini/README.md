@@ -192,6 +192,7 @@ whenever a raw file, the boxes code (`BOXES_CODE_PATHS` in `pipeline/lib/version
 npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files change
 npm run pipeline -- boxes --fixture
 npm run pipeline -- roofs --fixture
+npx tsx pipeline/test/fixtures/mini/make-towers.ts
 npm run pipeline -- solids --fixture
 npm run pipeline -- ground --fixture
 npm run pipeline -- fixture --update-golden
@@ -240,9 +241,25 @@ exits 2. Rerun it after the building boxes (the order above) whenever the roofs 
 from the files above and the building boxes by `npm run pipeline -- solids --fixture` and listed in
 `sources.lock.json` with `retrievedAt` 2026-10-10. The derivation is deterministic. Regenerate it after the
 building boxes (the order above) whenever a raw file, the boxes, the solids code (`SOLIDS_CODE_PATHS` in
-`pipeline/lib/version.ts`) or `SOLIDS` (`pipeline/solids-config.ts`) changes. The fixture draws b14 as its
-parts, bpier as a piece on no lot and b06 as one closed solid round its courtyard
+`pipeline/lib/version.ts`) or `SOLIDS` (`pipeline/solids-config.ts`) changes. The fixture draws b14 from
+its shape file (below), bpier as a piece on no lot and b06 as one closed solid round its courtyard
 (`solids-command.test.ts`).
+
+## Hand-made tower
+
+`towers/3512014_b14.json` is the fixture's one shape file ([format](../../../towers/README.md)); `solids
+--fixture` reads this folder and never `pipeline/towers/`, and the real build never reads this one. Plain is
+the 20 m podium with a 60 m tower set back on it; detailed rounds the tower's north-east corner and adds two
+fins on each of its long sides. `make-towers.ts` writes it:
+
+```
+npx tsx pipeline/test/fixtures/mini/make-towers.ts
+```
+
+Its errors are made up, since `towers score` measures a point cloud and the fixture has only LiDAR rasters. Its
+hashes are real: `solids` refuses the file when the shape, b14's own mesh, its ground or neighbours, or
+`lidar.lock.json` has changed. So run it after `roofs --fixture` and before `solids --fixture` whenever one of
+those does.
 
 ## Streets
 

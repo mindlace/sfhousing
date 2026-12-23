@@ -1,4 +1,9 @@
-import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
+import {
+  DEFAULT_HEIGHT_M,
+  MAX_LOTS_PER_PART,
+  MESH_VERTEX_BYTES,
+  type TowerKind
+} from '$lib/data/mesh-tile';
 import type { GroundGrid } from '$lib/data/ground-codec';
 import type { FarGround } from '../ground/far';
 import type { ParcelId } from '$lib/data/parcel';
@@ -32,7 +37,7 @@ export interface TileLot {
   /** parcelId, or `~${z}/${x}/${y}/${featureIndex}` for a feature with none. */
   key: string;
   parcelId: ParcelId | null;
-  /** Mean of the lot's feature bbox centres, tile extent units. */
+  /** Mean of the lot's feature bbox centres, in the units of its part. */
   cx: number;
   cy: number;
   /** Tallest box. */
@@ -47,8 +52,14 @@ export interface MeshPart {
   vertices: ArrayBuffer;
   /** Uint16Array iff vertex count < 65,536. */
   indices: Uint16Array | Uint32Array;
-  /** Part-local lot index = position. */
+  /** Part-local lot index = position. A lot may have no vertex in the part. */
   lots: TileLot[];
+  /** The units across the tile that this part's coordinates count in. Absent: the tile's. */
+  extent?: number;
+  /** Which of a tower's two shapes the part holds, the same lots in each. Absent: neither. */
+  kind?: TowerKind;
+  /** With `kind` only: x east, y south, z up and a 0, signed bytes, 127 to the unit, a vertex. */
+  normals?: ArrayBuffer;
 }
 
 export interface TileMeshData extends TileRef {
@@ -81,7 +92,10 @@ export type ToWorker =
   | { type: 'looks'; looks: LooksInput };
 
 export type FromWorker =
-  /** `source`: the archive the tile came from ('mvt' at a mesh zoom is a fallback). */
+  /**
+   * `source`: the archive the tile came from. 'mvt' at z14 and z15 is a fallback; at z12 and z13 it
+   * is every tile, those with towers of the mesh archive in them too.
+   */
   | ({
       type: 'tile';
       mesh: TileMeshData | null;

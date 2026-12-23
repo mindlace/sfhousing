@@ -1,9 +1,4 @@
-import {
-  MESH_TILE_MAX_Z,
-  MESH_TILE_MIN_Z,
-  MESH_TILE_OVERHANG,
-  meshTileExtent
-} from '../../data/mesh-tile';
+import { MESH_FAR_MIN_Z, MESH_TILE_MAX_Z, MESH_TILE_OVERHANG } from '../../data/mesh-tile';
 import type { TileRef } from './types';
 
 export const MIN_TILE_Z = 12,
@@ -192,10 +187,11 @@ export function planFrame(
 
 /**
  * MESH_TILE_OVERHANG in MapLibre's 8192 units a tile at zoom z: how far a mesh tile's pieces may
- * reach past its box (2048 at z15, 1024 at z14). The buildings tiles are cut at the edge instead.
+ * reach past its box, the same metres at every zoom (2048 at z15, 256 at z12). The buildings tiles
+ * are cut at the edge instead.
  */
 export function meshOverhangUnits(z: number): number {
-  return (MESH_TILE_OVERHANG * 8192) / meshTileExtent(z);
+  return MESH_TILE_OVERHANG / 2 ** (MESH_TILE_MAX_Z - z);
 }
 
 /**
@@ -257,16 +253,16 @@ export function boxMeetsView(
 }
 
 /**
- * The tiles beside `covering` whose mesh pieces may reach into the view: of each covering tile at a
- * mesh zoom, its 8 neighbours at the same zoom (inside the world's tiles) whose box widened by the
- * overhang meets the view (`matrixOf` gives a tile's matrix; the box runs from lowM to topM). A
- * piece is kept whole in the tile holding its centre, so a tile just off screen may hold one that
- * shows.
+ * The tiles beside `covering` whose mesh pieces may reach into the view: of each covering tile, its
+ * 8 neighbours at the same zoom (inside the world's tiles) whose box widened by the overhang meets
+ * the view (`matrixOf` gives a tile's matrix; the box runs from lowM to topM). A piece is kept whole
+ * in the tile holding its centre, so a tile just off screen may hold one that shows. At z12 and z13
+ * only the towers are such pieces.
  *
  * No tile asked for overlaps another, covering or asked for: a neighbour inside a tile already held
- * at any zoom (z12 to z14; in pitched views z13 covering tiles sit beside z14 ones) is dropped, and
- * a z14 neighbour holding a z15 tile already held gives way to its other z15 children, each passing
- * the widened test at z15. So no lot comes from two sources. Each once, in the order found.
+ * is dropped (in pitched views the covering tiles are of several zooms), and one that holds such a
+ * tile gives way to its four children, each put to the same tests. So no lot comes from two sources.
+ * Each once.
  */
 export function meshNeighbours(
   covering: readonly TileRef[],
@@ -274,13 +270,15 @@ export function meshNeighbours(
   topM = TALLEST_M,
   lowM = 0
 ): TileRef[] {
-  const held = new Set(covering.map(tileKey));
-  const out: TileRef[] = [];
-  const tried = new Set<string>();
-  const inView = (t: TileRef) => boxMeetsView(matrixOf(t), meshOverhangUnits(t.z), topM, lowM);
-  const take = (t: TileRef) => {
+  const held = new Set<string>();
+  /** The tiles, down to MIN_TILE_Z, that hold a held one. */
+  const holding = new Set<string>();
+  const hold = (t: TileRef) => {
     held.add(tileKey(t));
-    out.push(t);
+    for (let z = t.z - 1; z >= MIN_TILE_Z; z--) {
+      const s = t.z - z;
+      holding.add(tileKey({ z, x: t.x >> s, y: t.y >> s }));
+    }
   };
   /** True when a tile at any zoom from t's parent down to MIN_TILE_Z, holding t, is held. */
   const insideHeld = (t: TileRef) => {
@@ -290,39 +288,35 @@ export function meshNeighbours(
     }
     return false;
   };
-  /** A z15 tile not held and not inside any held tile. */
-  const freeZ15 = (t: TileRef) => !held.has(tileKey(t)) && !insideHeld(t);
-  const childrenOf = (t: TileRef): TileRef[] =>
-    [0, 1, 2, 3].map((i) => ({ z: 15, x: t.x * 2 + (i & 1), y: t.y * 2 + (i >> 1) }));
+  const out: TileRef[] = [];
+  const tried = new Set<string>();
+  const consider = (t: TileRef): void => {
+    const key = tileKey(t);
+    if (held.has(key) || tried.has(key)) return;
+    tried.add(key);
+    if (insideHeld(t)) return;
+    if (holding.has(key)) {
+      for (let i = 0; i < 4; i++)
+        consider({ z: t.z + 1, x: t.x * 2 + (i & 1), y: t.y * 2 + (i >> 1) });
+      return;
+    }
+    if (!boxMeetsView(matrixOf(t), meshOverhangUnits(t.z), topM, lowM)) return;
+    hold(t);
+    out.push(t);
+  };
 
-  for (const t of covering) {
-    if (t.z < MESH_TILE_MIN_Z || t.z > MESH_TILE_MAX_Z) continue;
+  for (const t of covering) hold(t);
+  // The finest first: a coarser neighbour is cut at its edge, and would lose what a finer one's
+  // buildings reach over the edge of a covering tile.
+  for (const t of [...covering].sort((a, b) => b.z - a.z)) {
+    if (t.z < MESH_FAR_MIN_Z || t.z > MESH_TILE_MAX_Z) continue;
     const n = 2 ** t.z;
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         const x = t.x + dx;
         const y = t.y + dy;
         if (x < 0 || y < 0 || x >= n || y >= n) continue;
-        const ref = { z: t.z, x, y };
-        const key = tileKey(ref);
-        if (held.has(key) || tried.has(key)) continue;
-        tried.add(key);
-        if (insideHeld(ref)) continue;
-        if (ref.z === MESH_TILE_MAX_Z) {
-          if (freeZ15(ref) && inView(ref)) take(ref);
-          continue;
-        }
-        const children = childrenOf(ref);
-        if (children.every((c) => !held.has(tileKey(c)))) {
-          if (inView(ref)) take(ref);
-          continue;
-        }
-        for (const c of children) {
-          const childKey = tileKey(c);
-          if (tried.has(childKey)) continue;
-          tried.add(childKey);
-          if (freeZ15(c) && inView(c)) take(c);
-        }
+        consider({ z: t.z, x, y });
       }
   }
   return out;

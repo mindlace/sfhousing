@@ -137,6 +137,26 @@ describe('tileMeshFromMeshTile', () => {
     expect(d.parts[0].vertices.byteLength).toBe(sample.parts[0].vertices.byteLength);
   });
 
+  it("keeps a tower's kinds and gives its normals buffers of their own", () => {
+    const normals = Int8Array.from([127, 0, 0, 0, 0, -127, 0, 0, 0, 0, 127, 0]);
+    const tower = { ...sample.parts[1], normals };
+    const parts = [
+      sample.parts[0],
+      { ...tower, kind: 'plain' as const },
+      { ...tower, kind: 'detailed' as const }
+    ];
+    const d = tileMeshFromMeshTile(encodeMeshTile({ ...sample, parts }), sample);
+    expect(d.parts.map((p) => p.kind)).toEqual([undefined, 'plain', 'detailed']);
+    expect(Object.keys(d.parts[0]).sort()).toEqual(['indices', 'lots', 'vertices']);
+    for (const p of d.parts.slice(1)) {
+      expect(p.normals).toBeInstanceOf(ArrayBuffer);
+      expect(new Int8Array(p.normals!)).toEqual(normals);
+    }
+    const list = transferables(d);
+    expect(list).toHaveLength(8);
+    expect(new Set(list).size).toBe(8);
+  });
+
   it('refuses a tile that is not the one asked for', () => {
     expect(() => tileMeshFromMeshTile(encodeMeshTile(sample), { z: 15, x: 1, y: 1 })).toThrow(
       /mesh tile: /
@@ -160,6 +180,21 @@ describe('tileMeshFromMeshTile', () => {
 });
 
 describe('tileMeshFromMeshTile on the ground', () => {
+  it.each([13, 12])('stands a far piece at z%i by the ground of its own place', (z) => {
+    const ref = lngLatToTile(RUSSIAN_HILL, z);
+    // 1 in 5 east: a tile read at another extent would put the piece on other ground
+    const grid = hillGrid((e) => 100 + e / 5);
+    const feature = featureIn(ref, 16384, 'a', [square(0, 0, 40)], { groundM: 99, groundMinM: 95 });
+    const [part] = tileMeshFromMeshTile(meshTileOf(ref, [feature]), ref, grid).parts;
+    const bits = groundVertices(part);
+    expect(new Set(bits.filter((b) => b.z > 0).map((b) => b.standM))).toEqual(new Set([99]));
+    expect(new Set(bits.filter((b) => b.z === 0).map((b) => b.standM))).toEqual(new Set([85]));
+    // its west and east walls stand 20 m either side of the middle; a z12 step is 0.5 m
+    const grounds = bits.map((b) => b.groundM);
+    expect(Math.abs(Math.min(...grounds) - 96)).toBeLessThanOrEqual(0.2);
+    expect(Math.abs(Math.max(...grounds) - 104)).toBeLessThanOrEqual(0.2);
+  });
+
   const tile = lngLatToTile(RUSSIAN_HILL, 15);
   const box = square(0, 0, 20);
   const bitsOf = (features: ReturnType<typeof featureIn>[], grid = hillGrid(() => 78)) =>

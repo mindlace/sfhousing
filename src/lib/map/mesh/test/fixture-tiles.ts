@@ -1,14 +1,13 @@
-// Node-only test helpers: tiles of the fixture dataset's buildings.pmtiles, and a minimal
-// vector tile encoder for features a test builds itself.
+// Node-only test helpers: tiles of the fixture dataset's buildings.pmtiles and mesh-tiles.pmtiles,
+// and a minimal vector tile encoder for features a test builds itself.
 import { promises as fs } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Pbf from 'pbf';
 import { PMTiles, type RangeResponse, type Source } from 'pmtiles';
 import type { TileRef } from '../types';
 
-const FIXTURE_BUILDINGS = fileURLToPath(
-  new URL('../../../../../e2e/fixtures/data/fixture-0/buildings.pmtiles', import.meta.url)
-);
+const fixturePath = (name: string) =>
+  fileURLToPath(new URL(`../../../../../e2e/fixtures/data/fixture-0/${name}`, import.meta.url));
 
 /** A pmtiles `Source` over a local file. */
 class FileSource implements Source {
@@ -30,15 +29,21 @@ class FileSource implements Source {
   }
 }
 
-let archive: PMTiles | undefined;
+const archives = new Map<string, PMTiles>();
 
-/** The decompressed bytes of one tile of the fixture's buildings.pmtiles. */
-export async function fixtureTile({ z, x, y }: TileRef): Promise<Uint8Array> {
-  archive ??= new PMTiles(new FileSource(FIXTURE_BUILDINGS));
+async function tileOf(name: string, { z, x, y }: TileRef): Promise<Uint8Array<ArrayBuffer>> {
+  const archive = archives.get(name) ?? new PMTiles(new FileSource(fixturePath(name)));
+  archives.set(name, archive);
   const tile = await archive.getZxy(z, x, y);
-  if (!tile) throw new Error(`fixture has no buildings tile ${z}/${x}/${y}`);
+  if (!tile) throw new Error(`fixture's ${name} has no tile ${z}/${x}/${y}`);
   return new Uint8Array(tile.data);
 }
+
+/** The decompressed bytes of one tile of the fixture's buildings.pmtiles. */
+export const fixtureTile = (t: TileRef) => tileOf('buildings.pmtiles', t);
+
+/** The decompressed bytes of one tile of the fixture's mesh-tiles.pmtiles. */
+export const fixtureMeshTile = (t: TileRef) => tileOf('mesh-tiles.pmtiles', t);
 
 /** The web-mercator tile holding a point. */
 export function lngLatToTile([lng, lat]: [number, number], z: number): TileRef {

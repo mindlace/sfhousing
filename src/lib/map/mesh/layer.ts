@@ -239,6 +239,8 @@ interface GpuPart {
   lookup: WebGLTexture;
   indexCount: number;
   indexType: number;
+  /** The units across the tile that its coordinates count in. */
+  extent: number;
   lots: TileLot[];
   cleared: ClearedLots;
 }
@@ -269,7 +271,6 @@ interface GpuTile extends TileRef {
   key: string;
   /** Drawn from the mesh archive, not meshed from the buildings archive. */
   fromMesh: boolean;
-  extent: number;
   parts: GpuPart[];
   triangles: number;
   bytes: number;
@@ -695,7 +696,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const mesh = !!this.#opts.meshArchiveUrl;
       if (mesh) tiles.push(...meshNeighbours(tiles, (t) => this.#matrix(input, t), topM, lowM));
       for (const t of tiles) {
-        const margin = mesh && t.z >= MESH_TILE_MIN_Z ? meshOverhangUnits(t.z) : 0;
+        const margin = mesh ? meshOverhangUnits(t.z) : 0;
         if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, topM, lowM, margin)) continue;
         want.push(t);
       }
@@ -803,12 +804,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const matrix = this.#matrix(input, t);
       gl.uniformMatrix4fv(tile.u.u_matrix, false, matrix);
       gl.uniform1f(tile.u.u_nudge, this.#sheetNudge(matrix, pick));
-      gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / t.extent);
-      gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, t.extent));
       for (const p of t.parts) {
         const pads = portion !== 'all' && this.#hasPads(p);
         if (sheets && !pads) continue;
         const lots = !pads ? 'with' : sheets ? 'only' : 'without';
+        gl.uniform1f(tile.u.u_xyScale, MAPLIBRE_EXTENT / p.extent);
+        gl.uniform1f(tile.u.u_unitMetres, tileUnitMetres(t.z, t.y, p.extent));
         gl.uniform1i(tile.u.u_clearedLots, CLEARED_LOTS[lots]);
         gl.activeTexture(gl.TEXTURE0 + UNIT.lookup);
         gl.bindTexture(gl.TEXTURE_2D, p.lookup);
@@ -1273,10 +1274,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
     };
     const { registry } = this.#opts.runtime;
     for (const part of mesh.parts) {
+      const extent = part.extent ?? mesh.extent;
       for (const lot of part.lots) {
         registry.indexOf(lot.key);
         if (this.#opts.runtime.centreOf(lot.key) === null) {
-          this.#opts.runtime.noteCentre(lot.key, tileToLngLat(mesh, mesh.extent, lot.cx, lot.cy));
+          this.#opts.runtime.noteCentre(lot.key, tileToLngLat(mesh, extent, lot.cx, lot.cy));
         }
       }
     }
@@ -1552,10 +1554,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const { registry } = this.#opts.runtime;
     const parts: GpuPart[] = [];
     let bytes = 0;
+    let triangles = 0;
     for (const part of mesh.parts) {
-      const p = this.#uploadPart(gl, part, (lot) => registry.indexOf(lot.key));
+      // A tower comes in both its shapes at z15, and the two would be drawn one in the other: only
+      // the plain one until Task 9a of the hand-made towers' plan draws one by its size on screen.
+      if (part.kind === 'detailed') continue;
+      const extent = part.extent ?? mesh.extent;
+      const p = this.#uploadPart(gl, part, extent, (lot) => registry.indexOf(lot.key));
       parts.push(p.part);
       bytes += p.bytes;
+      triangles += part.indices.length / 3;
     }
     const old = this.#peekTile(key);
     if (old) this.#freeTile(gl, old);
@@ -1565,9 +1573,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       z: mesh.z,
       x: mesh.x,
       y: mesh.y,
-      extent: mesh.extent,
       parts,
-      triangles: mesh.triangles,
+      triangles,
       bytes: Math.max(bytes, EMPTY_TILE_BYTES)
     };
     this.#tiles.set(key, tile);
@@ -1580,6 +1587,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #uploadPart(
     gl: WebGL2RenderingContext,
     part: MeshPart,
+    extent: number,
     globalIndex: (lot: TileLot) => number
   ): { part: GpuPart; bytes: number } {
     const vao = gl.createVertexArray()!;
@@ -1632,6 +1640,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
         lookup,
         indexCount: part.indices.length,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
+        extent,
         lots: part.lots,
         cleared: new ClearedLots(globals.subarray(0, part.lots.length))
       },

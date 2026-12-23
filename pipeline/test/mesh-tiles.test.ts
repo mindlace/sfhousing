@@ -1158,6 +1158,23 @@ describe('parcelIdsByTile', () => {
   });
 });
 
+/** The mini with the boxes the z12 and z13 buildings tiles draw, as a build with towers has it. */
+async function miniWithFarBoxes(): Promise<Duck> {
+  const lock = readLock(join(MINI, 'sources.lock.json'));
+  const db = await openMiniDuck();
+  await runSql(db, '50_clip.sql');
+  await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
+  // what 70_export.sql makes of the pieces, without the neighborhoods it also writes
+  await db.run(`
+    CREATE OR REPLACE TABLE buildings_export AS
+    SELECT parcel_id, bid, height_m, base_m, hs,
+           ST_AsGeoJSON(ST_Transform(geom, 'EPSG:7131', 'EPSG:4326', always_xy := true))
+             AS geojson4326
+    FROM pieces`);
+  await runSqlFile(db, join(import.meta.dirname, '../sql/77_low_export.sql'));
+  return db;
+}
+
 describe('writeMeshTiles on the mini with towers', () => {
   let dir: string;
   let db: Duck;
@@ -1173,13 +1190,15 @@ describe('writeMeshTiles on the mini with towers', () => {
       pieces: join(dir, 'pieces.parquet')
     };
     const isTower = `bid IN ('b06', 'b10')`;
+    // the mini's own tower, b14, here as one whose scores have today's shape drawn
+    const method = `CASE WHEN ${isTower} THEN 'modelled' WHEN bid = 'b14' THEN 'parts' ELSE method END`;
     const isEmpty = `(bid = 'b01' OR (bid = 'b06' AND parcel_id IS NULL) OR parcel_id = '3512010')`;
     const kept = (column: string) => `CASE WHEN ${isEmpty} THEN ''::BLOB ELSE ${column} END`;
     const near = (sql: string) => `CASE WHEN ${isTower} THEN ${sql} END`;
     const count = `(CASE WHEN ${isEmpty} THEN 0 ELSE triangles END)`;
     await db.run(`
       COPY (SELECT * REPLACE (
-              CASE WHEN ${isTower} THEN 'modelled' ELSE method END AS method,
+              ${method} AS method,
               bid = 'b01' AS replaced, ${count} AS triangles,
               ${kept('vertices')} AS vertices, ${kept('indices')} AS indices,
               ${change.pieces ?? near(count)} AS detail_triangles,
@@ -1189,7 +1208,7 @@ describe('writeMeshTiles on the mini with towers', () => {
       TO '${files.pieces}' (FORMAT parquet)`);
     await db.run(`
       COPY (SELECT * REPLACE (
-              CASE WHEN ${isTower} THEN 'modelled' ELSE method END AS method,
+              ${method} AS method,
               CASE WHEN ${isTower} THEN 'detailed' WHEN bid = 'b14' THEN 'today' END AS model_near,
               ${change.buildings ?? 'triangles'} AS triangles)
             FROM read_parquet('${mini.buildings}'))
@@ -1199,18 +1218,7 @@ describe('writeMeshTiles on the mini with towers', () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-towers-'));
     cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(dir, 'buildings.pmtiles'));
-    const lock = readLock(join(MINI, 'sources.lock.json'));
-    db = await openMiniDuck();
-    await runSql(db, '50_clip.sql');
-    await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
-    // what 70_export.sql makes of the pieces, without the neighborhoods it also writes
-    await db.run(`
-      CREATE OR REPLACE TABLE buildings_export AS
-      SELECT parcel_id, bid, height_m, base_m, hs,
-             ST_AsGeoJSON(ST_Transform(geom, 'EPSG:7131', 'EPSG:4326', always_xy := true))
-               AS geojson4326
-      FROM pieces`);
-    await runSqlFile(db, join(import.meta.dirname, '../sql/77_low_export.sql'));
+    db = await miniWithFarBoxes();
   });
   afterAll(() => {
     db?.close();
@@ -1373,10 +1381,9 @@ describe('writeMeshTiles on the mini fixture', () => {
   let result: Awaited<ReturnType<typeof writeMeshTiles>>;
   beforeAll(async () => {
     outDir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-out-'));
+    cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(outDir, 'buildings.pmtiles'));
     const lock = readLock(join(MINI, 'sources.lock.json'));
-    db = await openMiniDuck();
-    await runSql(db, '50_clip.sql');
-    await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
+    db = await miniWithFarBoxes();
     result = await writeMeshTiles({
       db,
       files: solidsFilesOf(lock, join(MINI, 'raw'), true),
@@ -1412,9 +1419,10 @@ describe('writeMeshTiles on the mini fixture', () => {
       'mesh_tiles.pieces.collapsed': 0,
       'mesh_tiles.pieces.mismatched': 0,
       'mesh_tiles.parts_32bit': 0,
-      'mesh_tiles.towers': 0,
-      'mesh_tiles.far.lots': 0,
-      'mesh_tiles.far.tiles': 0,
+      'mesh_tiles.towers': 1,
+      'mesh_tiles.towers.unpaired': 0,
+      'mesh_tiles.far.lots': 1,
+      'mesh_tiles.far.tiles': 2,
       'solids.pieces.fallback.collapsed': 0
     });
     // welded: fewer vertices than triangles
@@ -1460,8 +1468,10 @@ describe('writeMeshTiles on the mini fixture', () => {
       .trimEnd()
       .split('\n')
       .map((l) => JSON.parse(l) as MeshTile);
-    // in tile id order: z14 first, each zoom along the Hilbert curve
+    // in tile id order: the far tiles of b14's lot first, each zoom along the Hilbert curve
     expect(lines.map((t) => [t.z, t.x, t.y])).toEqual([
+      [12, 655, 1583],
+      [13, 1310, 3166],
       [14, 2621, 6333],
       [14, 2620, 6333],
       [15, 5242, 12667],
@@ -1591,10 +1601,11 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
       await runSql(db, '50_clip.sql');
       await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
       const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
-      // every piece collapsed: the artifact is the build's, with no mesh to draw
+      // every piece collapsed and no tower: the artifact is the build's, with no mesh to draw
       const pieces = join(dir, 'pieces.parquet');
       await db.run(
-        `COPY (SELECT * REPLACE ('collapsed' AS fallback, ''::BLOB AS vertices, ''::BLOB AS indices)
+        `COPY (SELECT * REPLACE ('collapsed' AS fallback, 'prisms' AS method,
+                 ''::BLOB AS vertices, ''::BLOB AS indices)
                FROM read_parquet('${mini.pieces}'))
          TO '${pieces}' (FORMAT parquet)`
       );

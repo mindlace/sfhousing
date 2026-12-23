@@ -6,20 +6,35 @@ import { LOT_LOOK } from '../types';
 import { createWorkerCore, type TileSource } from './worker-core';
 import {
   SIM_STRIDE,
+  STRIDE,
   type FromWorker,
   type LooksInput,
   type SimCellInput,
   type TileMeshData
 } from './types';
-import { fixtureTile, lngLatToTile } from './test/fixture-tiles';
+import { encodeTile, fixtureMeshTile, fixtureTile, lngLatToTile } from './test/fixture-tiles';
 import { groundBody, groundVertices, noGroundBits } from './test/ground-vertices';
-import { encodeMeshTile, type MeshTile } from '../../data/mesh-tile';
+import {
+  decodeMeshTile,
+  encodeMeshTile,
+  meshTileExtent,
+  type MeshTile
+} from '../../data/mesh-tile';
 
 const REF = lngLatToTile([-122.4179679, 37.7601348], 15);
 const REF_13 = lngLatToTile([-122.4179679, 37.7601348], 13);
 const REF_14 = lngLatToTile([-122.4179679, 37.7601348], 14);
 
 type Posted = [FromWorker, Transferable[]];
+
+/** A closed square of 10 units from its corner. */
+const boxRing = (x: number, y: number): [number, number][] => [
+  [x, y],
+  [x + 10, y],
+  [x + 10, y + 10],
+  [x, y + 10],
+  [x, y]
+];
 
 describe('worker core', () => {
   let posts: Posted[];
@@ -122,7 +137,7 @@ describe('worker core', () => {
 function meshTileAt(ref: { z: number; x: number; y: number }): ArrayBuffer {
   const tile: MeshTile = {
     ...ref,
-    extent: ref.z === 14 ? 16384 : 8192,
+    extent: meshTileExtent(ref.z),
     parts: [
       {
         vertices: new Uint8Array(36),
@@ -234,15 +249,6 @@ describe('worker core: the mesh archive', () => {
     expect(asked.buildings).toEqual([]);
   });
 
-  it('reads z13 from the buildings archive with a mesh archive open', async () => {
-    const handle = await ready();
-    await handle({ type: 'tile', ...REF_13 });
-    expect(posts).toHaveLength(1);
-    expect(posts[0][0]).toMatchObject({ type: 'tile', ...REF_13, source: 'mvt' });
-    expect((posts[0][0] as { mesh: TileMeshData }).mesh.parts.length).toBeGreaterThan(0);
-    expect(asked).toEqual({ buildings: [`${REF_13.z}/${REF_13.x}/${REF_13.y}`], mesh: [] });
-  });
-
   it('falls back to the buildings archive on a bad mesh tile or a failed fetch', async () => {
     const handle = await ready();
     const bad = new Uint8Array(meshTileAt(REF));
@@ -345,6 +351,224 @@ describe('worker core: the mesh archive', () => {
     await pending;
     expect(posts).toEqual([]);
     expect(asked.buildings).toEqual([]);
+  });
+});
+
+describe('worker core: the far tiles', () => {
+  const LOT = '3512014';
+  let posts: Posted[];
+  let farGet: TileSource['getZxy'];
+  let buildingsGet: TileSource['getZxy'];
+  const fixtureBuildings: TileSource['getZxy'] = async (z, x, y) => ({
+    data: (await fixtureTile({ z, x, y })).buffer
+  });
+  beforeEach(() => {
+    posts = [];
+    farGet = async (z, x, y) => ({ data: (await fixtureMeshTile({ z, x, y })).buffer });
+    buildingsGet = fixtureBuildings;
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function ready(groundUrl: string | null = null, meshUrl: string | null = 'mesh-url') {
+    const handle = createWorkerCore(
+      (url) => ({ getZxy: (...a) => (url === 'mesh-url' ? farGet : buildingsGet)(...a) }),
+      (m, t) => void posts.push([m, t])
+    );
+    await handle({ type: 'init', url: 'buildings-url', meshUrl, groundUrl });
+    return handle;
+  }
+  /** The last mesh posted, whole. */
+  const meshOf = () => (posts[posts.length - 1][0] as { mesh: TileMeshData }).mesh;
+  const keysOf = (mesh: TileMeshData) => mesh.parts.flatMap((p) => p.lots.map((l) => l.key));
+  const partOf = (mesh: TileMeshData, key: string) =>
+    mesh.parts.find((p) => p.lots.some((l) => l.key === key))!;
+  /** What the tile is with no mesh archive. */
+  async function buildingsOnly(ref: typeof REF_13): Promise<TileMeshData> {
+    const handle = await ready(null, null);
+    await handle({ type: 'tile', ...ref });
+    const mesh = meshOf();
+    posts = [];
+    return mesh;
+  }
+  /** Runs the change on the fixture's far tile at the ref. */
+  async function farWith(ref: typeof REF_13, change: (tile: MeshTile) => void) {
+    const tile = decodeMeshTile(await fixtureMeshTile(ref));
+    change(tile);
+    farGet = async () => ({ data: encodeMeshTile(tile).slice().buffer });
+  }
+
+  it.each([13, 12])(
+    "z%i draws the tower's lot from the far tile and leaves it out of the buildings",
+    async (z) => {
+      const ref = lngLatToTile([-122.4179679, 37.7601348], z);
+      const before = await buildingsOnly(ref);
+      const handle = await ready();
+      await handle({ type: 'tile', ...ref });
+      expect(posts).toHaveLength(1);
+      const [m, transfer] = posts[0];
+      expect(m).toMatchObject({ type: 'tile', ...ref, source: 'mvt', decodeMs: 0 });
+      const mesh = meshOf();
+      expect(keysOf(mesh).filter((k) => k === LOT)).toHaveLength(1);
+      expect([...keysOf(mesh)].sort()).toEqual([...keysOf(before)].sort());
+      expect(partOf(mesh, LOT)).toMatchObject({ extent: 16384 });
+      expect(partOf(mesh, LOT)).not.toHaveProperty('kind');
+      const others = mesh.parts.filter((p) => p !== partOf(mesh, LOT));
+      expect(others.map((p) => p.extent)).toEqual(others.map(() => undefined));
+      expect(mesh.extent).toBe(before.extent);
+      expect(mesh.triangles).toBe(mesh.parts.reduce((n, p) => n + p.indices.length / 3, 0));
+      // the lots that stay are meshed as they were, in order
+      expect(keysOf({ ...mesh, parts: others })).toEqual(keysOf(before).filter((k) => k !== LOT));
+      expect(transfer).toEqual(mesh.parts.flatMap((p) => [p.vertices, p.indices.buffer]));
+    }
+  );
+
+  it('asks both archives at once', async () => {
+    const asked: string[] = [];
+    let settle!: () => void;
+    const held = new Promise<undefined>((r) => (settle = () => r(undefined)));
+    farGet = () => (asked.push('far'), held);
+    buildingsGet = () => (asked.push('buildings'), held);
+    const handle = await ready();
+    const pending = handle({ type: 'tile', ...REF_13 });
+    expect(asked.sort()).toEqual(['buildings', 'far']);
+    settle();
+    await pending;
+    expect(posts).toEqual([
+      [{ type: 'tile', ...REF_13, mesh: null, source: 'mvt', decodeMs: 0 }, []]
+    ]);
+  });
+
+  it('a failed far tile leaves no lot out', async () => {
+    const before = await buildingsOnly(REF_13);
+    const good = await fixtureMeshTile(REF_13);
+    const failures: TileSource['getZxy'][] = [
+      async () => {
+        throw new Error('network down');
+      },
+      async () => ({ data: good.slice(0, 60).buffer }),
+      async () => ({ data: (await fixtureMeshTile(REF_14)).buffer }),
+      async () => undefined
+    ];
+    for (const failure of failures) {
+      farGet = failure;
+      const handle = await ready();
+      await handle({ type: 'tile', ...REF_13 });
+      expect(posts[posts.length - 1][0]).toMatchObject({ type: 'tile', source: 'mvt' });
+      expect(keysOf(meshOf())).toEqual(keysOf(before));
+      expect(meshOf().triangles).toBe(before.triangles);
+    }
+    expect(posts).toHaveLength(failures.length);
+  });
+
+  it('a building on no lot stays in the buildings tile, tall or beside the tower', async () => {
+    const tile = encodeTile('buildings', 4096, [
+      { type: 3, rings: [boxRing(100, 100)], properties: { parcelId: LOT, heightM: 60 } },
+      { type: 3, rings: [boxRing(100, 100)], properties: { heightM: 60 } },
+      { type: 3, rings: [boxRing(120, 100)], properties: { heightM: 325 } },
+      { type: 3, rings: [boxRing(200, 100)], properties: { parcelId: '0001001', heightM: 9 } }
+    ]);
+    buildingsGet = async () => ({ data: tile.slice().buffer });
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_13 });
+    const at = `${REF_13.z}/${REF_13.x}/${REF_13.y}`;
+    expect(keysOf(meshOf())).toEqual([`~${at}/1`, `~${at}/2`, '0001001', LOT]);
+  });
+
+  it('leaves out a lot the far tile names in a row with no pieces', async () => {
+    const other = '3512013';
+    expect(keysOf(await buildingsOnly(REF_13))).toContain(other);
+    const row = { cx: -300, cy: 20, heightM: 10, hs: 1, boxes: [[10, 0] as [number, number]] };
+    await farWith(REF_13, (tile) => {
+      tile.parts[0].lots.push({ key: other, parcelId: other, ...row, pieces: [] });
+    });
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_13 });
+    const mesh = meshOf();
+    expect(keysOf(mesh).filter((k) => k === other)).toHaveLength(1);
+    // its row is there, whole, with no vertex of its own
+    const part = partOf(mesh, other);
+    const index = part.lots.findIndex((l) => l.key === other);
+    expect(part.lots[index]).toEqual({ key: other, parcelId: other, ...row });
+    expect(groundVertices(part).some((v) => v.lot === index)).toBe(false);
+  });
+
+  it('takes a far tile that holds nothing but such rows', async () => {
+    await farWith(REF_13, (tile) => {
+      const [{ lots }] = tile.parts;
+      const vertices = new Uint8Array();
+      tile.parts = [{ vertices, indices: new Uint16Array(), lots: [{ ...lots[0], pieces: [] }] }];
+    });
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_13 });
+    expect(keysOf(meshOf()).filter((k) => k === LOT)).toHaveLength(1);
+    expect(partOf(meshOf(), LOT).vertices.byteLength).toBe(0);
+  });
+
+  it('draws the far tile where the buildings archive has no tile', async () => {
+    buildingsGet = async () => undefined;
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_13 });
+    expect(keysOf(meshOf())).toEqual([LOT]);
+    expect(posts[0][0]).toMatchObject({ ...REF_13, source: 'mvt' });
+  });
+
+  it('posts an error when the buildings archive fails, whatever the far tile does', async () => {
+    buildingsGet = async () => {
+      throw new Error('buildings down');
+    };
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF_13 });
+    expect(posts).toEqual([[{ type: 'error', ...REF_13, message: 'buildings down' }, []]]);
+  });
+
+  it('cancel stops both fetches', async () => {
+    const signals: AbortSignal[] = [];
+    const settle: ((v: undefined) => void)[] = [];
+    const held: TileSource['getZxy'] = (_z, _x, _y, signal) => {
+      signals.push(signal!);
+      return new Promise((r) => settle.push(r));
+    };
+    [farGet, buildingsGet] = [held, held];
+    const handle = await ready();
+    const pending = handle({ type: 'tile', ...REF_13 });
+    expect(signals.map((s) => s.aborted)).toEqual([false, false]);
+    await handle({ type: 'cancel', ...REF_13 });
+    expect(signals.map((s) => s.aborted)).toEqual([true, true]);
+    for (const r of settle) r(undefined);
+    await pending;
+    expect(posts).toEqual([]);
+  });
+
+  it('z15 keeps the kinds and sends the normals', async () => {
+    const handle = await ready();
+    await handle({ type: 'tile', ...REF });
+    const [m, transfer] = posts[0];
+    expect(m).toMatchObject({ type: 'tile', source: 'mesh' });
+    const { parts } = meshOf();
+    expect(parts.map((p) => p.kind)).toEqual([undefined, 'plain', 'detailed']);
+    expect(parts[0]).not.toHaveProperty('normals');
+    for (const p of parts.slice(1)) {
+      expect(p.normals!.byteLength).toBe((p.vertices.byteLength / STRIDE) * 4);
+      expect(transfer).toContain(p.normals);
+    }
+    expect(transfer).toHaveLength(3 * 2 + 2);
+    expect(new Set(transfer).size).toBe(transfer.length);
+  });
+
+  it('stands far parts on the ground', async () => {
+    const grid = hillGrid(() => 78, { at: [-122.4179679, 37.7601348], spanM: 600 });
+    const body = await groundBody(grid);
+    vi.stubGlobal('fetch', async () => new Response(body));
+    const [piece] = decodeMeshTile(await fixtureMeshTile(REF_13)).parts[0].lots[0].pieces;
+    const handle = await ready('ground-url');
+    await handle({ type: 'tile', ...REF_13 });
+    expect(posts.map(([m]) => m.type)).toEqual(['ground', 'tile']);
+    const vertices = groundVertices(partOf(meshOf(), LOT));
+    const [feet, above] = [vertices.filter((v) => v.z === 0), vertices.filter((v) => v.z > 0)];
+    expect([feet.length > 0, above.length > 0]).toEqual([true, true]);
+    for (const v of above) expect(v.standM).toBeCloseTo(piece.groundM!, 1);
+    for (const v of feet) expect(v.standM).toBeCloseTo(piece.groundMinM! - 10, 1);
+    for (const v of vertices) expect(v.groundM).toBeCloseTo(78, 1);
   });
 });
 

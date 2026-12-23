@@ -30,8 +30,10 @@ import { createCutter } from '../lib/solids/cut';
 import { todayHash } from '../lib/towers/scores';
 import {
   formatShapeFile,
+  readShapeFiles,
   shapeFileName,
   shapeHash,
+  TOWERS_DIR,
   type ShapeFile,
   type ShapeSolid
 } from '../lib/towers/shape';
@@ -262,11 +264,37 @@ describe('solids command on a copy of the mini fixture', () => {
     expect(unordered).toBe(0);
   });
 
-  it('draws b14 as parts, bpier on no lot and b06 closed round its courtyard', async () => {
+  it('draws b14 from its shape, bpier on no lot and b06 closed round its courtyard', async () => {
     const p = await piecesOf(c);
-    expect(p.get('b14|3512014')!.method).toBe('parts');
+    expect(p.get('b14|3512014')!.method).toBe('modelled');
     expect(p.get('bpier|')!).toMatchObject({ parcel_id: null, ordinal: 0 });
     expect(p.get('b06|3512006')!.open_edges).toBe(0);
+  });
+
+  it('draws b14 as its parts without a shape file', async () => {
+    const d = miniCopy();
+    const shapesDir = join(d.dir, 'no-towers');
+    expect(await solidsCommand({ ...d, fixture: true, shapesDir, out: () => {}, err })).toBe(0);
+    expect((await piecesOf(d)).get('b14|3512014')!.method).toBe('parts');
+  });
+
+  it("the committed artifact is what the mini's roof fits and shape file give", async () => {
+    const d = miniCopy(true);
+    expect(await solidsCommand({ ...d, fixture: true, out: () => {}, err })).toBe(0);
+    const committed = {
+      ...d,
+      lockPath: join(MINI, 'sources.lock.json'),
+      rawDir: join(MINI, 'raw')
+    };
+    for (const name of [SOLIDS_FILES.pieces, SOLIDS_FILES.buildings])
+      expect(readFileSync(fileOf(d, solidsEntry(d), name)), name).toEqual(
+        readFileSync(fileOf(committed, solidsEntry(committed), name))
+      );
+  });
+
+  it("keeps the mini's tower and the City's in folders of their own", () => {
+    expect([...readShapeFiles(join(MINI, 'towers')).keys()]).toEqual(['b14']);
+    expect([...readShapeFiles(TOWERS_DIR).keys()]).not.toContain('b14');
   });
 
   it('meshes every mini piece with no fallback: the lot check reads lots on the grid', async () => {
@@ -483,7 +511,16 @@ describe('solids command on a copy of the mini fixture', () => {
     const ran: string[] = [];
     const reuse = () =>
       solidsReusing(
-        { ...d, indexDir: join(d.dir, 'index'), fixture: true, lidarLockPath, out: () => {}, err },
+        {
+          ...d,
+          indexDir: join(d.dir, 'index'),
+          fixture: true,
+          lidarLockPath,
+          // a tower's scores name the survey, and would be old once it moves
+          shapesDir: join(d.dir, 'no-towers'),
+          out: () => {},
+          err
+        },
         (o) => {
           ran.push(o.lidarLockPath!);
           return solidsCommand(o);
