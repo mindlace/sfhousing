@@ -1993,10 +1993,10 @@ const ROUND_M = 15;
 /** Degrees between the corners of a round tower's outline. */
 const FACET_DEG = 15;
 /** The place at `deg` on a round tower's drawn wall, clockwise from north. */
-function onRoundWall(deg: number, radiusM = ROUND_M): [number, number] {
-  const off = (((deg % FACET_DEG) + FACET_DEG) % FACET_DEG) - FACET_DEG / 2;
+function onRoundWall(deg: number, radiusM = ROUND_M, facetDeg = FACET_DEG): [number, number] {
+  const off = (((deg % facetDeg) + facetDeg) % facetDeg) - facetDeg / 2;
   const rad = Math.PI / 180;
-  const r = (radiusM * Math.cos((FACET_DEG / 2) * rad)) / Math.cos(off * rad);
+  const r = (radiusM * Math.cos((facetDeg / 2) * rad)) / Math.cos(off * rad);
   return offset(r * Math.sin(deg * rad), r * Math.cos(deg * rad), AT);
 }
 /** A round tower 40 m high at AT, seen from the south at TOWER_VIEW. */
@@ -2102,6 +2102,45 @@ describe('MeshLotsLayer smooth shading', () => {
       expect(largestStepAcross(await row(true))).toBeLessThan(flat / 3);
     }
   );
+
+  it('midway between corners far apart it is as bright as at them', async () => {
+    // The mean of two directions 45 degrees apart is 8% short, which would dim the wall there.
+    const corners = Array.from({ length: 9 }, (_, i) => onRoundWall(i * 45, ROUND_M, 45));
+    const m = await mountTower([{ ...ROUND, ring: corners }]);
+    for (const deg of [157.5, 180, 202.5]) {
+      const px = m.pixelAt(onRoundWall(deg, ROUND_M, 45), 20);
+      expect(diff(px, roundWallColour(deg)), `${px} at ${deg}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('a cleared lot is lit as level ground, whatever its stored normals', async () => {
+    const tile = { z: 15, x: 5241, y: 12667, extent: 4096 };
+    const [ux, uy] = unitsOf(tile).map(Math.round);
+    const corners = [
+      [ux - 64, uy - 64, 20],
+      [ux + 64, uy - 64, 20],
+      [ux + 64, uy + 64, 20],
+      [ux - 64, uy + 64, 20]
+    ];
+    const part = oneLotPart('tilted', corners, [0, 1, 2, 0, 2, 3], 255, [ux, uy]);
+    const normals = new Int8Array(corners.flatMap(() => [0, -90, 90, 0])).buffer;
+    const mesh: TileMeshData = {
+      ...tile,
+      parts: [{ ...part, kind: 'detailed', normals }],
+      triangles: 2
+    };
+    const m = await mount({
+      camera: { ...TOP, zoom: 19 },
+      layerOptions: { createWorker: oneTileWorker(mesh) }
+    });
+    const { existing, replaced } = meshLook('light');
+    const tilted = (rgb: Vec3) => to255(litCorner(rgb, [0, -Math.SQRT1_2, Math.SQRT1_2], 1, 0));
+    expect(diff(tilted(replaced), litRoof(replaced)), 'the two differ').toBeGreaterThan(6);
+    expect(diff(m.pixelAt(AT, 2), tilted(existing))).toBeLessThanOrEqual(2);
+    m.runtime.control.sim.set('tilted', { view: 'cleared' });
+    await m.settle();
+    expect(diff(m.pixelAt(AT), litRoof(replaced))).toBeLessThanOrEqual(2);
+  });
 
   it('a clipped and a cleared curved tower keep their colours', async () => {
     const m = await mountTower([ROUND]);
