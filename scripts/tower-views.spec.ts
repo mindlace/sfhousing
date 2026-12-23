@@ -94,8 +94,10 @@ describe('shapesNamed', () => {
   it('gives every file, or those on the lots named, each once', () => {
     expect(bids()).toEqual(files.map((f) => f.bid));
     expect(bids('3720009,2724003,3720009')).toEqual([SUTRO.bid, SALESFORCE.bid]);
-    const onTwoLots = files.find((f) => f.lots.length > 1)!;
-    expect(bids(onTwoLots.lots[1])).toEqual([onTwoLots.bid]);
+    // A tower is found by any of its lots, with every other tower on that lot.
+    const lot = files.find((f) => f.lots.length > 1)!.lots[1];
+    const onLot = files.filter((f) => f.lots.includes(lot)).map((f) => f.bid);
+    expect(bids(lot)).toEqual(onLot);
   });
 
   it('refuses a lot no file stands on', () => {
