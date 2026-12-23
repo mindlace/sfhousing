@@ -14,6 +14,7 @@ massing/data
 massing/test/sample.json
 pipeline/test/fixtures/mini/golden
 pipeline/test/fixtures/mini/raw
+pipeline/towers/*.json
 src/lib/generator/fixtures/golden-seeded.json
 src/lib/map/fixtures/generated-small.json
 src/lib/map/fixtures/parcels-small.json

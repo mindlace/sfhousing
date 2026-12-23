@@ -1,0 +1,310 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import {
+  formatShapeFile,
+  parseShapeFile,
+  readShapeFiles,
+  replacedElsewhere,
+  shapeFileName,
+  shapeHash,
+  shapeProblems,
+  type ShapeFile,
+  type ShapeSolid
+} from '../lib/towers/shape.js';
+
+const good = (): ShapeFile => ({
+  format: 'sfh-shape/1',
+  bid: 'a',
+  lots: ['0001', '0002'],
+  sources: ['LiDAR'],
+  guesses: [],
+  frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
+  pastFootprintM: 0,
+  plain: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] },
+  detailed: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30.5] }] }
+});
+
+/** Every optional field in use. */
+const full = (): ShapeFile => ({
+  ...good(),
+  name: { text: 'The Tower', source: 'https://example.org/tower' },
+  guesses: [{ what: 'core', value: '5.5 m', why: 'no point reaches it' }],
+  replaces: [{ bid: 'b', alsoOn: ['0009'] }],
+  accepted: 'owner, 2026-12-22',
+  lots: ['0001'],
+  join: false,
+  plain: {
+    solids: [
+      { name: 'leg', bar: { from: [0, 0, 0], to: [3, 4, 12], width: 0.5 } },
+      {
+        name: 'drum',
+        curved: [[0, 2]],
+        levels: [
+          { z: 0, rect: [0, 0, 10, 10], holes: [[[2, 2], [4, 2], [4, 4]]] }, // prettier-ignore
+          { z: 5 }
+        ]
+      }
+    ]
+  },
+  detailed: null,
+  scores: { plain: { wallM: 0.3 } }
+});
+
+const withSolid = (f: ShapeFile, solid: unknown): unknown => ({
+  ...f,
+  plain: { solids: [solid as ShapeSolid] }
+});
+const withLevels = (f: ShapeFile, levels: unknown[], more: object = {}): unknown =>
+  withSolid(f, { name: 'shaft', levels, ...more });
+const square = [[0, 0], [9, 0], [9, 9], [0, 9]]; // prettier-ignore
+const hole = [[2, 2], [4, 2], [4, 4], [2, 4]]; // prettier-ignore
+
+const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
+  ['not an object', () => 7, /not an object/],
+  ['another format', (f) => ({ ...f, format: 'sfh-shape/0' }), /format/],
+  ['an unknown key', (f) => ({ ...f, lot: '0001' }), /unknown key "lot"/],
+  ['an unknown key in the frame', (f) => ({ ...f, frame: { ...f.frame, z: 1 } }), /frame.*"z"/],
+  [
+    'an unknown key in a solid',
+    (f) => withSolid(f, { name: 'shaft', box: [0, 0, 0, 1, 1, 1], curved: true }),
+    /plain, shaft: unknown key "curved"/
+  ],
+  [
+    'an unknown key in a level',
+    (f) => withLevels(f, [{ z: 0, outline: square, hole }, { z: 5 }]),
+    /shaft.*unknown key "hole"/
+  ],
+  ['a solid of no kind', (f) => withSolid(f, { name: 'shaft' }), /shaft.*levels, box or bar/],
+  ['a solid with no name', (f) => withSolid(f, { box: [0, 0, 0, 1, 1, 1] }), /solid 1.*name/],
+  ['no solids', (f) => ({ ...f, plain: { solids: [] } }), /plain: no solids/],
+  ['fewer than two levels', (f) => withLevels(f, [{ z: 0, outline: square }]), /shaft.*two levels/],
+  [
+    'a level lower than the one before',
+    (f) => withLevels(f, [{ z: 5, outline: square }, { z: 4 }]),
+    /shaft.*z 4 is lower/
+  ],
+  [
+    'a slope whose corner count differs',
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: square },
+        { z: 5, outline: square.slice(0, 3) }
+      ]),
+    /shaft.*z 5.*corners/
+  ],
+  [
+    'a slope whose hole count differs',
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: square, holes: [hole] },
+        { z: 5, outline: square }
+      ]),
+    /shaft.*z 5.*holes/
+  ],
+  [
+    "a slope whose hole's corner count differs",
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: square, holes: [hole] },
+        { z: 5, outline: square, holes: [hole.slice(0, 3)] }
+      ]),
+    /shaft.*z 5.*hole 1.*corners/
+  ],
+  [
+    'a slope whose hole turns the other way',
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: square, holes: [hole] },
+        { z: 5, outline: square, holes: [hole.toReversed()] }
+      ]),
+    /shaft.*z 5.*hole 1.*other way/
+  ],
+  [
+    'an outline that crosses itself',
+    (f) => withLevels(f, [{ z: 0, outline: [[0, 0], [9, 9], [12, 0], [0, 9]] }, { z: 5 }]), // prettier-ignore
+    /shaft.*z 0.*crosses itself/
+  ],
+  [
+    'an outline with a corner twice',
+    (f) => withLevels(f, [{ z: 0, outline: [...square, [0, 9]] }, { z: 5 }]),
+    /shaft.*z 0.*crosses itself/
+  ],
+  [
+    'a hole that crosses itself',
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: square, holes: [[[1, 1], [4, 4], [4, 1], [1, 5]]] }, // prettier-ignore
+        { z: 5 }
+      ]),
+    /shaft.*z 0.*hole 1.*crosses itself/
+  ],
+  [
+    'a hole that reaches its outline',
+    (f) =>
+      withLevels(f, [
+        { z: 0, outline: square, holes: [[[2, 2], [11, 2], [4, 4]]] }, // prettier-ignore
+        { z: 5 }
+      ]),
+    /shaft.*z 0.*hole 1.*inside/
+  ],
+  [
+    'a clockwise outline',
+    (f) => withLevels(f, [{ z: 0, outline: square.toReversed() }, { z: 5 }]),
+    /shaft.*z 0.*clockwise/
+  ],
+  ['a first level without an outline', (f) => withLevels(f, [{ z: 0 }, { z: 5 }]), /shaft.*first/],
+  [
+    'both an outline and a rect',
+    (f) => withLevels(f, [{ z: 0, outline: square, rect: [0, 0, 1, 1] }, { z: 5 }]),
+    /shaft.*z 0.*both/
+  ],
+  [
+    'holes on a level that carries the outline on',
+    (f) => withLevels(f, [{ z: 0, outline: square }, { z: 5, holes: [hole] }]), // prettier-ignore
+    /shaft.*z 5.*holes/
+  ],
+  [
+    'a rect of no size',
+    (f) => withLevels(f, [{ z: 0, rect: [0, 0, 0, 5] }, { z: 5 }]),
+    /shaft.*z 0.*size/
+  ],
+  [
+    'a last ledge with nothing above it',
+    (f) => withLevels(f, [{ z: 0, outline: square }, { z: 5 }, { z: 5, rect: [0, 0, 2, 2] }]),
+    /shaft.*z 5.*no height/
+  ],
+  [
+    'a first ledge with nothing below it',
+    (f) => withLevels(f, [{ z: 0, outline: square }, { z: 0, rect: [0, 0, 2, 2] }, { z: 5 }]),
+    /shaft.*z 0.*no height/
+  ],
+  [
+    'curved corners that are not there',
+    (f) => withLevels(f, [{ z: 0, outline: square }, { z: 5 }], { curved: [[0, 4]] }),
+    /shaft.*curved/
+  ],
+  [
+    'curved corners that meet',
+    (f) => withLevels(f, [{ z: 0, outline: square }, { z: 5 }], { curved: [[2, 2]] }),
+    /shaft.*curved/
+  ],
+  [
+    'a box of no size',
+    (f) => withSolid(f, { name: 'shaft', box: [0, 0, 5, 1, 1, 5] }),
+    /shaft.*size/
+  ],
+  [
+    'a box of too few numbers',
+    (f) => withSolid(f, { name: 'shaft', box: [0, 0, 5, 1] }),
+    /shaft.*box/
+  ],
+  [
+    'a bar of no length',
+    (f) => withSolid(f, { name: 'shaft', bar: { from: [1, 1, 1], to: [1, 1, 1], width: 1 } }),
+    /shaft.*size/
+  ],
+  [
+    'a bar of no width',
+    (f) => withSolid(f, { name: 'shaft', bar: { from: [1, 1, 1], to: [1, 1, 5], width: 0 } }),
+    /shaft.*size/
+  ],
+  ['too far past the footprint', (f) => ({ ...f, pastFootprintM: 8.1 }), /pastFootprintM/],
+  ['less than nothing past the footprint', (f) => ({ ...f, pastFootprintM: -1 }), /pastFootprintM/],
+  ['a name without a source', (f) => ({ ...f, name: { text: 'The Tower' } }), /name.*source/],
+  [
+    'an unjoined shape no one accepted',
+    (f) => ({ ...f, lots: ['0001'], join: false }),
+    /join.*accepted/
+  ],
+  [
+    'an unjoined shape on two lots',
+    (f) => ({ ...f, accepted: 'owner, 2026-12-22', join: false }),
+    /join.*one lot/
+  ],
+  [
+    'no detailed shape and no one accepted it',
+    (f) => ({ ...f, detailed: null }),
+    /detailed.*accep/
+  ],
+  ['no sources', (f) => ({ ...f, sources: [] }), /sources/],
+  ['no lots', (f) => ({ ...f, lots: [] }), /lots/],
+  ['lots out of order', (f) => ({ ...f, lots: ['0002', '0001'] }), /lots.*sorted/],
+  ['a guess without a reason', (f) => ({ ...f, guesses: [{ what: 'core' }] }), /guess 1.*why/],
+  ['a replaced building equal to its own', (f) => ({ ...f, replaces: [{ bid: 'a' }] }), /replaces/]
+];
+
+/** A folder holding one file, removed when the test ends. */
+function dirWith(...files: [name: string, file: ShapeFile][]): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfh-towers-'));
+  onTestFinished(() => fs.rmSync(dir, { recursive: true }));
+  for (const [name, file] of files) fs.writeFileSync(path.join(dir, name), formatShapeFile(file));
+  return dir;
+}
+
+describe('the shape file', () => {
+  it('reads back what it writes', () => {
+    expect(parseShapeFile(formatShapeFile(good()), 'x.json')).toEqual(good());
+    expect(parseShapeFile(formatShapeFile(full()), 'x.json')).toEqual(full());
+  });
+
+  it('writes one line a solid', () => {
+    const lines = formatShapeFile(full()).split('\n');
+    expect(lines.filter((l) => l.includes('"name":"leg"'))).toHaveLength(1);
+    expect(lines.find((l) => l.includes('"name":"drum"'))).toMatch(/"levels":\[.*\]\}$/);
+  });
+
+  it('leaves the scores out of the hash and nothing else', () => {
+    expect(shapeHash({ ...good(), scores: { a: 1 } })).toBe(shapeHash(good()));
+    expect(shapeHash({ ...good(), pastFootprintM: 1 })).not.toBe(shapeHash(good()));
+  });
+
+  it('finds no problem in a good file', () => {
+    expect(shapeProblems(good())).toEqual([]);
+    expect(shapeProblems(full())).toEqual([]);
+  });
+
+  it.each(BAD)('names the problem: %s', (_, change, message) => {
+    expect(shapeProblems(change(good())).join('\n')).toMatch(message);
+  });
+
+  it('throws every problem at once, with the file', () => {
+    const text = JSON.stringify({ ...good(), sources: [], pastFootprintM: 9 });
+    expect(() => parseShapeFile(text, 'x.json')).toThrow(/x\.json[^]*sources[^]*pastFootprintM/);
+    expect(() => parseShapeFile('{', 'x.json')).toThrow(/x\.json/);
+  });
+
+  it('keeps two towers on one lot apart', () => {
+    expect(shapeFileName({ lots: ['0001'], bid: 'a' })).not.toBe(
+      shapeFileName({ lots: ['0001'], bid: 'b' })
+    );
+  });
+
+  it('reads a folder by building', () => {
+    const other = { ...good(), bid: 'b', lots: ['0000'] };
+    const files = readShapeFiles(dirWith(['0001_a.json', good()], ['0000_b.json', other]));
+    expect([...files]).toEqual([
+      ['b', other],
+      ['a', good()]
+    ]);
+  });
+
+  it('stops on a file named for another building or a second file for one', () => {
+    expect(() => readShapeFiles(dirWith(['0001_b.json', good()]))).toThrow(/0001_b\.json/);
+    const second = { ...good(), lots: ['0002'] };
+    expect(() => readShapeFiles(dirWith(['0001_a.json', good()], ['0002_a.json', second]))).toThrow(
+      /0002_a\.json.*0001_a\.json/
+    );
+  });
+});
+
+describe('replacedElsewhere', () => {
+  it("names a replaced building off the file's lots", () => {
+    const f = { ...good(), lots: ['3720009'], replaces: [{ bid: 'b' }] };
+    const lotsOf = new Map([['b', ['3720009', '3721006']]]);
+    expect(replacedElsewhere(f, lotsOf)[0]).toMatch(/b .*3721006/);
+    const said = { ...f, replaces: [{ bid: 'b', alsoOn: ['3721006'] }] };
+    expect(replacedElsewhere(said, lotsOf)).toEqual([]);
+  });
+});
