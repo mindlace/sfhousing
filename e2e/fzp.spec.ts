@@ -160,6 +160,12 @@ async function openCardAt(page: Page, isMobile: boolean, lngLat: LngLat): Promis
   await tapProject(page, isMobile, REAL.id, lngLat, { nudge: true });
   const c = card(page, REAL_LABEL);
   await expect(c).toBeVisible();
+  // Filled, the card is taller than when it said "Loading": the next frame places it again before
+  // it is painted, and a box read ahead of that frame is one nobody sees.
+  await c.evaluate(
+    () =>
+      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))
+  );
   return c;
 }
 
