@@ -224,6 +224,8 @@ The live build, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-c
 - Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area, as on `ebbec61e`.
 - Triangles: 25,474,100 (12,319,422) in the pieces against 20,043,760 in their prisms; 21,668,874 of them in fitted pieces, where stage 1 drew 8,398,298 for the same pieces, and 12,203,524 for every piece. The largest piece has 20,848 (50,624).
 
+**With the first eleven hand-made towers**, `solids` alone, 2026-12-22 (schema `solids/2`; not yet built into a dataset). 11 buildings modelled, none fell back, 9 replaced; 28 modelled pieces, 7 of them on no lot. Against the artifact above, 371,352 of 371,389 piece rows are equal in every column both have; the other 37 are the modelled and the replaced buildings', and differ in method, triangles and mesh alone. The pieces have 25,446,228 triangles, and the artifact is 466,274,715 B. 702.6 s on a busy machine.
+
 **`build`.** 41 invariants OK, 0 failed, V43 included: `mismatched` 0, `emptied` 0, no stale-solids warning. V43's detail: `buildings prisms/parts/fitted 23600/199/138570 (fit fell back 363); pieces 371389 (from fits 300293), fallback 26 (open 4, over the cap 0), collapsed 830; vertices 13888509, 32-bit parts 0, degenerate 536317, normals off 685099; triangles 21979898 of 17913162` (`pieces 371389, fallback 443 (open 67, over the cap 0), collapsed 830; vertices 7381133, 32-bit parts 0, degenerate 1284, normals off 3198; triangles 10551376 of 17913162`).
 
 **Mesh tiles.** 52 z14 tiles and 167 z15 tiles, as before. The archive is 168,401,902 B against 54,638,495 B on `ebbec61e`, 3.1 times larger; it was 270,950,530 B in version 1 on `bf9d266b`.
