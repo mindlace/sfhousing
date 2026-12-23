@@ -138,7 +138,7 @@ function weldedOf(mesh: SolidMesh, unitMetres: number, withNormals: boolean): We
   const cache = withNormals ? towerWelds : flatWelds;
   let w = cache.get(mesh);
   if (!w) {
-    // walls as the shader finds them, at the metres a unit of the mesh
+    // walls as the shader finds them: by the normals, else at the metres a unit of the mesh
     w = weldPiece(mesh, unitMetres, withNormals);
     cache.set(mesh, w);
   }

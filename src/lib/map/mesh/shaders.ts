@@ -6,6 +6,7 @@
 // MODEL_ROW_BIT reads a project row instead and takes its state (spec sec-models).
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
+import { WALL_LIGHT } from '$lib/solids/wall-light';
 import { GROUND_BITS_GLSL } from './ground-bits';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
@@ -139,7 +140,8 @@ bool lotDayCleared(int g) {
  */
 export const FILL_EXTRUSION_LIGHT_GLSL = `
 float wallGradient(float gradient) {
-  return clamp(gradient, mix(0.7, 0.98, 1.0 - u_lightIntensity), 1.0);
+  float darkest = mix(${WALL_LIGHT.strongest}, ${WALL_LIGHT.weakest}, 1.0 - u_lightIntensity);
+  return clamp(gradient, darkest, 1.0);
 }
 vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
   float colorvalue = dot(color, vec3(0.2126, 0.7152, 0.0722));

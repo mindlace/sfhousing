@@ -19,9 +19,10 @@ export const MESH_VERTEX_BYTES = 12;
 /** The most vertices a part's indices address as 16-bit (the largest index is count - 1). */
 export const MAX_PART_VERTICES = 65_536;
 /**
- * Below this |n.z| a face is a wall and its lighting takes the vertical gradient. The tile shader
- * derives each normal from the face's corners, whose decimetre z and whole-unit x, y leave a
- * wall's n.z a little off 0; no roof the solids make is that steep.
+ * Below this |n.z| a face is a wall and its lighting takes the vertical gradient. In a part with
+ * `normals` the tile shader goes by those. In any other it derives each normal from the face's
+ * corners, whose decimetre z and whole-unit x, y leave a wall's n.z a little off 0; no roof the
+ * solids make is that steep.
  */
 export const WALL_NORMAL_Z = 0.1;
 /** The coarsest zoom with tiles: z12 and z13 hold only the lots with a hand-made tower. */

@@ -171,12 +171,13 @@ export interface DrawnTriangle {
 }
 
 /**
- * The triangles as a mesh, a vertex per triangle corner. A wall is graded by `wallGradient` over
- * its face, the walls it meets edge to edge, from its lowest corner to its highest; the rest is 255.
+ * The triangles as a mesh, a vertex per triangle corner. A wall is graded by `gradientAt` over its
+ * face, the walls it meets edge to edge, from its lowest corner to its highest; the rest is 255.
  */
 export function drawnMesh(
   { x, y, zDm }: RoundedCorners,
-  triangles: readonly DrawnTriangle[]
+  triangles: readonly DrawnTriangle[],
+  gradientAt: (zM: number, bottomM: number, topM: number) => number = wallGradient
 ): SolidMesh {
   // walls joined edge to edge into faces, each graded over its own lowest and highest corner
   const keyOf = (v: number): string => `${x[v]},${y[v]},${zDm[v]}`;
@@ -220,7 +221,7 @@ export function drawnMesh(
       out.zDm[at] = zDm[v];
       out.normals.set(normals[c], 3 * at);
       out.gradient[at] = isWall
-        ? wallGradient(zDm[v] / 10, bottom.get(face[t])! / 10, top.get(face[t])! / 10)
+        ? gradientAt(zDm[v] / 10, bottom.get(face[t])! / 10, top.get(face[t])! / 10)
         : FULL_GRADIENT;
       out.indices[at] = at;
     });

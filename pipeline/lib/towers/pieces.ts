@@ -7,7 +7,7 @@ import {
   lngLatToGrid,
   tileUnitMetres
 } from '../../../src/lib/data/mesh-grid.js';
-import { solidEdgeUse, type SolidMesh } from '../../../src/lib/solids/piece.js';
+import { solidEdgeUse, uncutWallGradient, type SolidMesh } from '../../../src/lib/solids/piece.js';
 import { ringArea, ringOps, type Ring } from '../../../src/lib/solids/rings.js';
 import { TOWERS } from '../../solids-config.js';
 import type { Duck } from '../duck.js';
@@ -331,6 +331,8 @@ class RoundedSurface {
  * swapped with the triangle beside it, which takes in its corner. That moves no corner and leaves
  * every edge paired. A flat triangle always goes so. A turned one goes where the swap leaves less
  * area turned; the rest keep their place, lit as the face they belong to.
+ *
+ * A tower's wall is cut into many rows, so its gradient is `uncutWallGradient`.
  */
 export function snapModel(f: LocalFit): SolidMesh {
   const at = roundCorners(f);
@@ -380,7 +382,8 @@ export function snapModel(f: LocalFit): SolidMesh {
         normals: [normalAt(0), normalAt(1), normalAt(2)],
         isWall: isCurved || t.surface === WALL
       };
-    })
+    }),
+    uncutWallGradient
   );
 }
 

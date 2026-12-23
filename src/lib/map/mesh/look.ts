@@ -1,3 +1,4 @@
+import { MAP_LIGHT_INTENSITY } from '$lib/solids/wall-light';
 import { appearanceColor } from '../appearance';
 import { TOKENS, type TokenName } from '../palette';
 import { GHOST_ALPHA } from '../timelapse/constants';
@@ -109,7 +110,7 @@ export function lightUniform(
     const s = Math.sin(b);
     [x, y] = [c * x - s * y, s * x + c * y];
   }
-  return { dir: [x, y, z], intensity: light?.intensity ?? 0.5 };
+  return { dir: [x, y, z], intensity: light?.intensity ?? MAP_LIGHT_INTENSITY };
 }
 
 /** Screen-door fade: 0 at z12, 1 from z13 (fill-extrusion's opacity ramp, as a dither threshold). */

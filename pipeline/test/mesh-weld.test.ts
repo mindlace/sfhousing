@@ -182,6 +182,30 @@ const nearWall = meshOf(
   [[0, 1, 2]]
 );
 
+/**
+ * One triangle 4.5 m high whose top corner stands `out` steps off the upright, lit by `normals`:
+ * 0 steps is upright, 6 are past the wall test's line and its margin (|n.z| 0.155).
+ */
+const litBy = (out: number, ...normals: [number[], number[], number[]]): SolidMesh =>
+  meshOf(
+    [
+      [0, 0, 0, 0],
+      [0, 10, 0, 0],
+      [out, 10, 45, 77]
+    ],
+    [[0, 1, 2]],
+    normals.flat()
+  );
+const [LEVEL, UP, DOWN] = [
+  [-127, 0, 0],
+  [-120, 0, 41],
+  [-120, 0, -41]
+];
+/** A wall the grid tipped past the line: its corners say roof, its normals wall. */
+const tippedWall = litBy(6, LEVEL, LEVEL, LEVEL);
+/** A slope the grid stood upright: its corners say wall, its normals roof. */
+const uprightSlope = litBy(0, UP, UP, UP);
+
 const triangleList = (w: WeldedPiece): number[][] =>
   Array.from({ length: w.indices.length / 3 }, (_, t) => [
     w.indices[3 * t],
@@ -266,14 +290,17 @@ function sameCycles(w: WeldedPiece, m: SolidMesh): boolean {
 /**
  * The meshes welded, written as the pieces of one lot in one part of the z15 tile holding the
  * first mesh's bounding box centre, encoded and decoded: the decoded part, its pieces and the
- * tile's origin in grid steps.
+ * tile's origin in grid steps. `withNormals` makes it a tower's part.
  */
-function encodeAndDecode(meshes: SolidMesh[]): {
+function encodeAndDecode(
+  meshes: SolidMesh[],
+  withNormals = false
+): {
   part: MeshTilePart;
   pieces: MeshTilePiece[];
   origin: [number, number];
 } {
-  const welds = meshes.map((m) => weldPiece(m, UNIT_M));
+  const welds = meshes.map((m) => weldPiece(m, UNIT_M, withNormals));
   const centre = (a: Int32Array): number => (Math.min(...a) + Math.max(...a)) / 2;
   const [tileX, tileY] = [welds[0].x, welds[0].y].map((a) => Math.floor(centre(a) / GRID_EXTENT));
   const origin: [number, number] = [tileX * GRID_EXTENT, tileY * GRID_EXTENT];
@@ -281,6 +308,7 @@ function encodeAndDecode(meshes: SolidMesh[]): {
   const vertices = new Uint8Array(vertexCount * MESH_VERTEX_BYTES);
   const view = new DataView(vertices.buffer);
   const indices: number[] = [];
+  const normals: number[] = [];
   const pieces: MeshTilePiece[] = [];
   let first = 0;
   for (const w of welds) {
@@ -290,6 +318,7 @@ function encodeAndDecode(meshes: SolidMesh[]): {
       view.setInt16(at + 2, w.y[v] - origin[1], true);
       view.setUint16(at + 4, w.zDm[v], true);
       vertices[at + 11] = w.gradient[v];
+      if (w.normals) normals.push(...w.normals.subarray(3 * v, 3 * v + 3), 0);
     }
     for (const v of w.indices) indices.push(first + v);
     pieces.push({ firstVertex: first, vertexCount: w.x.length, groundM: null, groundMinM: null });
@@ -303,6 +332,7 @@ function encodeAndDecode(meshes: SolidMesh[]): {
     parts: [
       {
         vertices,
+        ...(withNormals ? { kind: 'plain' as const, normals: Int8Array.from(normals) } : {}),
         indices:
           vertexCount <= MAX_PART_VERTICES ? Uint16Array.from(indices) : Uint32Array.from(indices),
         lots: [
@@ -325,12 +355,15 @@ function encodeAndDecode(meshes: SolidMesh[]): {
 }
 
 /** One mesh as `encodeAndDecode` writes it, alone in its part. */
-function encodeAndDecodeOne(m: SolidMesh): {
+function encodeAndDecodeOne(
+  m: SolidMesh,
+  withNormals = false
+): {
   part: MeshTilePart;
   piece: MeshTilePiece;
   origin: [number, number];
 } {
-  const { part, pieces, origin } = encodeAndDecode([m]);
+  const { part, pieces, origin } = encodeAndDecode([m], withNormals);
   return { part, piece: pieces[0], origin };
 }
 
@@ -456,6 +489,28 @@ describe('weldPiece with normals', () => {
     ]);
     expect(w.normals).toHaveLength(3 * w.x.length);
     expect(weldPiece(twoWalls(false), UNIT_M).normals).toBeUndefined();
+  });
+
+  const gradients = (m: SolidMesh, withNormals: boolean) => [
+    ...weldPiece(m, UNIT_M, withNormals).gradient
+  ];
+
+  it('finds a wall by its stored normals, whatever way its corners stand', () => {
+    expect(gradients(tippedWall, true)).toEqual([0, 0, 77]);
+    expect(gradients(tippedWall, false)).toEqual([255, 255, 255]);
+    expect(gradients(uprightSlope, true)).toEqual([255, 255, 255]);
+    expect(gradients(uprightSlope, false)).toEqual([0, 0, 77]);
+  });
+
+  it('keeps the gradients of a face whose blended normals are a wall anywhere on it', () => {
+    for (const corner of [0, 1, 2]) {
+      const at = (own: number[], rest: number[]) =>
+        [0, 1, 2].map((k) => (k === corner ? own : rest)) as [number[], number[], number[]];
+      expect(gradients(litBy(6, ...at(LEVEL, UP)), true)).toEqual([0, 0, 77]);
+      // up at one corner and down at another: level between them
+      expect(gradients(litBy(6, ...at(DOWN, UP)), true)).toEqual([0, 0, 77]);
+    }
+    expect(gradients(litBy(0, DOWN, DOWN, DOWN), true)).toEqual([255, 255, 255]);
   });
 });
 
@@ -612,6 +667,37 @@ describe('pieceRoundTrip', () => {
     expect(pieceRoundTrip(roofOnlyCorner, part, piece, origin, UNIT_M).problem).toMatch(
       /triangles differ/
     );
+  });
+
+  describe("in a tower's part", () => {
+    const mixed = litBy(6, UP, LEVEL, UP);
+    const upAndDown = litBy(6, UP, DOWN, UP);
+    const check = (m: SolidMesh, regrade?: (gradient: number, v: number) => number) => {
+      const { part, piece, origin } = encodeAndDecodeOne(m, true);
+      for (let v = 0; regrade && v < piece.vertexCount; v++) {
+        const at = v * MESH_VERTEX_BYTES + 11;
+        part.vertices[at] = regrade(part.vertices[at], v);
+      }
+      return pieceRoundTrip(m, part, piece, origin, UNIT_M).problem;
+    };
+
+    it('passes a wall found by its stored normals', () => {
+      const meshes = [tippedWall, uprightSlope, mixed, upAndDown, twoWalls(true)];
+      expect(meshes.map((m) => check(m))).toEqual(meshes.map(() => null));
+    });
+
+    it("fails on a wall that lost its gradients, or a roof that kept a wall's", () => {
+      for (const m of [tippedWall, mixed, upAndDown])
+        expect(check(m, () => 255)).toMatch(/triangles differ/);
+      expect(check(uprightSlope, (_, v) => uprightSlope.gradient[v])).toMatch(/triangles differ/);
+    });
+
+    it('holds the same mesh by its corners in an ordinary part', () => {
+      for (const withNormals of [true, false, true]) {
+        const { part, piece, origin } = encodeAndDecodeOne(tippedWall, withNormals);
+        expect(pieceRoundTrip(tippedWall, part, piece, origin, UNIT_M).problem).toBeNull();
+      }
+    });
   });
 
   it('names a triangle that reaches into another piece', () => {

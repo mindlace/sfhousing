@@ -90,29 +90,44 @@ interface Expected {
   triangles: number;
 }
 
-// a source is held to its tile at z15 and again at z14: its expectation is made once a unit
-const expectedCache = new WeakMap<SolidMesh, Map<number, Expected>>();
+// a source is held to its tile at z15 and again at z14: its expectation is made once for each way
+// its walls are told, by the metres a step or by its own normals
+const expectedCache = new WeakMap<SolidMesh, Map<number | 'stored normals', Expected>>();
 
 /**
  * What the source draws, stated from its own corners and not by the weld: each drawn triangle
- * as the shader would class it at `unitMetres` (a wall, or within WALL_MARGIN of one, keeps
- * the artifact's gradients at its corners). A flat face's gradient is never read by the shader
+ * as the shader would class it (a wall, or within WALL_MARGIN of one, keeps the artifact's
+ * gradients at its corners). A flat face's gradient is never read by the shader
  * (src/lib/map/mesh/shaders.spec.ts), so the weld may change it: a flat corner is expected with
  * the lowest of the artifact's wall-corner gradients at its position, else 255.
+ *
+ * `walls` is the metres a step at which its corners give a triangle's normal, or says that the part
+ * stores the source's normals. The shader runs those on across the triangle, so it is a wall
+ * somewhere when one corner is not clearly up and one is not clearly down.
  */
-function expectedOf(m: SolidMesh, unitMetres: number): Expected {
-  let byUnit = expectedCache.get(m);
-  if (!byUnit) {
-    byUnit = new Map();
-    expectedCache.set(m, byUnit);
+function expectedOf(m: SolidMesh, walls: number | 'stored normals'): Expected {
+  let byWalls = expectedCache.get(m);
+  if (!byWalls) {
+    byWalls = new Map();
+    expectedCache.set(m, byWalls);
   }
-  const cached = byUnit.get(unitMetres);
+  const cached = byWalls.get(walls);
   if (cached) return cached;
   const { triangles } = drawableTriangles(m);
   const position = (v: number): number[] => [m.x[v], m.y[v], m.zDm[v]];
   const corners = triangles.map((t) => [0, 1, 2].map((c) => m.indices[t + c]));
+  /** How far the stored normal at a corner leans up, 1 straight up and -1 straight down. */
+  const lean = (v: number): number => {
+    const [x, y, z] = m.normals.subarray(3 * v, 3 * v + 3);
+    return z / (Math.sqrt(x * x + y * y + z * z) || 1);
+  };
   const wall = corners.map(([a, b, c]) => {
-    const n = faceNormal(position(a), position(b), position(c), unitMetres);
+    if (walls === 'stored normals') {
+      const leans = [lean(a), lean(b), lean(c)];
+      const [least, most] = [Math.min(...leans), Math.max(...leans)];
+      return least < KEEPS_GRADIENT_BELOW && most > -KEEPS_GRADIENT_BELOW;
+    }
+    const n = faceNormal(position(a), position(b), position(c), walls);
     const length = Math.hypot(n[0], n[1], n[2]);
     return length > 0 && Math.abs(n[2]) < KEEPS_GRADIENT_BELOW * length;
   });
@@ -141,7 +156,7 @@ function expectedOf(m: SolidMesh, unitMetres: number): Expected {
     }
   });
   const expected = { count, normal, triangles: triangles.length };
-  byUnit.set(unitMetres, expected);
+  byWalls.set(walls, expected);
   return expected;
 }
 
@@ -205,12 +220,14 @@ export function partTriangles(part: MeshTilePart): PartTriangles {
  * corner's gradient as the source's own corners give it (`expectedOf`). Counts the decoded
  * triangles of non-zero area whose normal from positions (x and y times `unitMetres`, z in
  * metres) is more than 3° from the source's. In a part that stores its normals it holds those to
- * the source's instead, corner by corner, and any that differ are a problem too.
+ * the source's instead, corner by corner, and any that differ are a problem too; there the source's
+ * normals also say which faces are walls.
  *
- * Options: `wallUnitMetres`, the metres a step the piece was welded at (`weldPiece`), when it is
- * not the tile's: the packer welds a piece once, at its z15 tile's, and the z14 tile's differs by
- * about 1e-4, enough to move a face that sits on the margin. `grouped` is the part's
- * `partTriangles`, made here when not given; a caller checking every piece of a part makes it once.
+ * Options: `wallUnitMetres`, for a part without normals, the metres a step the piece was welded at
+ * (`weldPiece`), when it is not the tile's: the packer welds a piece once, at its z15 tile's, and
+ * the z14 tile's differs by about 1e-4, enough to move a face that sits on the margin. `grouped` is
+ * the part's `partTriangles`, made here when not given; a caller checking every piece of a part
+ * makes it once.
  */
 export function pieceRoundTrip(
   source: SolidMesh,
@@ -228,7 +245,10 @@ export function pieceRoundTrip(
       normalDiffers: 0,
       normalsDiffer: 0
     };
-  const expected = expectedOf(source, options.wallUnitMetres ?? unitMetres);
+  const expected = expectedOf(
+    source,
+    part.normals ? 'stored normals' : (options.wallUnitMetres ?? unitMetres)
+  );
   const left = new Map(expected.count);
   const view = new DataView(part.vertices.buffer, part.vertices.byteOffset, part.vertices.length);
   const corner = (v: number): Corner => {

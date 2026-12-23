@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { parseManifest } from '$lib/data/manifest';
+import { WALL_LIGHT_FLOOR } from '$lib/solids/wall-light';
+import { buildStyle } from '../style';
+import { lightUniform } from './look';
 import { FILL_EXTRUSION_LIGHT_GLSL, FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 
 /**
@@ -58,6 +63,23 @@ describe('the mesh shaders', () => {
   it('applies the wall gradient below WALL_NORMAL_Z', () => {
     expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('abs(n.z) < 0.1');
   });
+
+  it.each(['light', 'dark'] as const)(
+    "gives a wall no less light than the towers' walls are stored with, in the %s theme",
+    (theme) => {
+      const manifest = parseManifest(
+        JSON.parse(readFileSync('e2e/fixtures/data/fixture-0/manifest.json', 'utf8'))
+      );
+      const { light } = buildStyle(manifest, theme);
+      // a style that names no light has MapLibre's own
+      expect(light).toBeUndefined();
+      const { intensity } = lightUniform(light, 0);
+      expect(FILL_EXTRUSION_LIGHT_GLSL).toContain('return clamp(gradient, darkest, 1.0);');
+      const floor = /float darkest = mix\(([\d.]+), ([\d.]+), 1\.0 - u_lightIntensity\);/;
+      const [strong, none] = floor.exec(FILL_EXTRUSION_LIGHT_GLSL)!.slice(1).map(Number);
+      expect(strong + (none - strong) * (1 - intensity)).toBeCloseTo(WALL_LIGHT_FLOOR, 12);
+    }
+  );
 
   it("reads a face's gradient only on a wall, so the packer may change a flat face's", () => {
     // the tile pass hands v_gradient to fillExtrusionLit and nowhere else

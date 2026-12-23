@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
+import { WALL_LIGHT_FLOOR } from '../../src/lib/solids/wall-light';
 import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
 import { cacheRoot, sharedCache } from '../lib/cache-root';
 import { openDuck, type Duck } from '../lib/duck';
@@ -322,7 +323,7 @@ describe('the cut', () => {
       throw new Error('cut');
     };
     const b = drawn({ lots: new Map([['west', WEST]]), cutter: cut });
-    expect(b.pieces.get('west')!.plain).toEqual(snapFit(placed(boxMesh(-12.3, 4.2, 11.7, 14.2))));
+    expect(b.pieces.get('west')!.plain).toEqual(snapModel(placed(boxMesh(-12.3, 4.2, 11.7, 14.2))));
   });
 });
 
@@ -436,7 +437,8 @@ describe('snapModel', () => {
   it('gives a flat shape the normals snapFit gives, where its corners are on the grid', () => {
     const f = turnedBox(-12.3, 4.2, 11.7, 14.2);
     const whole = { ...f, x: f.x.map(Math.round), y: f.y.map(Math.round) };
-    expect(snapModel(whole)).toEqual(snapFit(whole));
+    const [m, asFit] = [snapModel(whole), snapFit(whole)];
+    expect({ ...m, gradient: null }).toEqual({ ...asFit, gradient: null });
   });
 
   it('gives a flat face its direction before rounding, however narrow it is', () => {
@@ -446,8 +448,59 @@ describe('snapModel', () => {
     expect(mostOff(storedNormalsOff(m, f, UNIT))).toBeLessThan(0.5);
     expect(mostOff(storedNormalsOff(snapFit(f), f, UNIT))).toBeGreaterThan(3);
     // and the rest is what snapFit gives
-    expect({ ...m, normals: null }).toEqual({ ...snapFit(f), normals: null });
+    const others = { normals: null, gradient: null };
+    expect({ ...m, ...others }).toEqual({ ...snapFit(f), ...others });
   });
+
+  /** A box from `z0` to `z1` metres, its walls cut into rows `rowM` high. */
+  const rowsBox = (z0: number, z1: number, rowM: number): LocalFit => {
+    const count = Math.round((z1 - z0) / rowM);
+    const levels = Array.from({ length: count }, (_, k) => ({ z: z0 + (k + 1) * rowM }));
+    const outline = [[0, 0], [30, 0], [30, 20], [0, 20]] as Point2[]; // prettier-ignore
+    const [{ mesh }] = solidMeshes({
+      solids: [{ name: 'shaft', levels: [{ z: z0, outline }, ...levels] }]
+    });
+    return placed(mesh);
+  };
+  /** The share of its light a wall keeps at each height of its corners, as the shader clamps it. */
+  const lit = (m: SolidMesh): Map<number, number> => {
+    const at = new Map<number, number>();
+    for (let v = 0; v < m.x.length; v++) {
+      if (m.normals[3 * v + 2] !== 0) continue;
+      const share = Math.min(1, Math.max(WALL_LIGHT_FLOOR, m.gradient[v] / 255));
+      const held = at.get(m.zDm[v]);
+      if (held !== undefined) expect(share).toBe(held);
+      at.set(m.zDm[v], share);
+    }
+    return at;
+  };
+  const ONE_STEP = 1 / 255;
+
+  // over 150 m tall, under it, short enough to stay under the floor, and off the ground
+  it.each([
+    [0, 300],
+    [0, 120],
+    [0, 60],
+    [0.5, 90],
+    [40, 100]
+  ])(
+    // prettier-ignore
+    'lights a wall from %d to %d m the same in rows as uncut, and uncut as an ordinary wall',
+    (z0, z1) => {
+      const uncut = lit(snapModel(rowsBox(z0, z1, z1 - z0)));
+      const asFit = lit(snapFit(rowsBox(z0, z1, z1 - z0)));
+      expect([...uncut.keys()].sort((a, b) => a - b)).toEqual([z0 * 10, z1 * 10]);
+      expect(uncut).toEqual(asFit);
+
+      const rows = lit(snapModel(rowsBox(z0, z1, (z1 - z0) / 20)));
+      expect(rows.size).toBe(21);
+      const [low, high] = [uncut.get(z0 * 10)!, uncut.get(z1 * 10)!];
+      for (const [zDm, share] of rows) {
+        const straight = low + ((high - low) * (zDm / 10 - z0)) / (z1 - z0);
+        expect(Math.abs(share - straight)).toBeLessThanOrEqual(ONE_STEP);
+      }
+    }
+  );
 
   it('drops a triangle the grid flattens, and stays closed', () => {
     const [m, asFit] = [snapModel(slivered()), snapFit(slivered())];
