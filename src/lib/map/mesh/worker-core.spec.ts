@@ -404,18 +404,70 @@ describe('worker core: the ground', () => {
   });
 
   it.each([
-    ['a missing file', async () => new Response('', { status: 404 }), /404/],
-    ['a failed request', async () => new Error('network down'), /network down/],
-    ['bytes that are no grid', async () => new Response('not deflated'), /./]
-  ])('still meshes when the ground fails: %s', async (_, reply, message) => {
+    ['a missing file', () => new Response('', { status: 404 }), /404/],
+    ['bytes that are no grid', () => new Response('not deflated'), /./]
+  ])('meshes flat at once, and asks no more, on %s', async (_, reply, message) => {
     const handle = await make('ground-url');
     const pending = handle({ type: 'tile', ...REF });
-    answer(await reply());
+    answer(reply());
     await pending;
     await handle({ type: 'tile', ...REF_14 });
     expect(types()).toEqual(['groundFailed', 'tile', 'tile']);
     expect((posts[0][0] as { message: string }).message).toMatch(message);
     expect([1, 2].flatMap(partsOf).every(noGroundBits)).toBe(true);
+    expect(asked).toHaveLength(1);
+  });
+
+  describe('a request that fails', () => {
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => void vi.useRealTimers());
+
+    /** Fails the request that is out, and lets `waitMs` pass once the core waits. */
+    async function failThenWait(reply: Response | Error, waitMs: number): Promise<void> {
+      const before = asked.length;
+      answer(reply);
+      while (vi.getTimerCount() + posts.length === 0) await new Promise((r) => setImmediate(r));
+      expect(posts).toEqual([]);
+      vi.advanceTimersByTime(waitMs - 1);
+      expect(asked).toHaveLength(before);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(asked).toHaveLength(before + 1);
+    }
+    const cutShort = () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(new Uint8Array(4));
+            c.error(new TypeError('network error'));
+          }
+        })
+      );
+
+    it('is made again after 1 and 3 s, the tiles waiting for it', async () => {
+      const handle = await make('ground-url');
+      const pending = handle({ type: 'tile', ...REF });
+      await failThenWait(new Response('', { status: 503 }), 1000);
+      await failThenWait(cutShort(), 3000);
+      expect(posts).toEqual([]);
+      answer(new Response(await groundBody(grid)));
+      await pending;
+      expect(types()).toEqual(['ground', 'tile']);
+      expect(partsOf(1).every(noGroundBits)).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('is given up after the third, said once', async () => {
+      const handle = await make('ground-url');
+      const pending = handle({ type: 'tile', ...REF });
+      await failThenWait(new Error('network down'), 1000);
+      await failThenWait(new Error('network down'), 3000);
+      answer(new Error('network down'));
+      await pending;
+      expect(posts[0][0]).toEqual({ type: 'groundFailed', message: 'network down' });
+      expect(types()).toEqual(['groundFailed', 'tile']);
+      expect(partsOf(1).every(noGroundBits)).toBe(true);
+      expect([asked.length, vi.getTimerCount()]).toEqual([3, 0]);
+    });
   });
 
   it('leaves bytes 8 to 10 zero with no ground url', async () => {

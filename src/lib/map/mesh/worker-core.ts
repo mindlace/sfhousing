@@ -2,6 +2,7 @@ import { inflateRawBody } from '../../data/column-file';
 import { decodeGround, type GroundGrid } from '../../data/ground-codec';
 import { MESH_TILE_MIN_Z } from '../../data/mesh-tile';
 import { farGround } from '../ground/far';
+import { retryWaitMs } from '../ground/retry';
 import { meshTile } from './build';
 import { tileMeshFromMeshTile } from './mesh-tile';
 import { meshLooks, meshSimCell } from './sim-build';
@@ -31,10 +32,30 @@ export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | nul
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-async function fetchGround(url: string): Promise<GroundGrid> {
+/** The waits before ground.bin is asked for again: fewer than the terrain's, as every building waits. */
+const GROUND_WAITS_MS: readonly number[] = [1000, 3000];
+
+/** The file's bytes, whole before they are read, so a body cut short is a request that failed. */
+async function requestGround(url: string): Promise<Uint8Array> {
   const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`ground: HTTP ${res.status}`);
-  return decodeGround(await inflateRawBody(res.body));
+  if (!res.ok) throw new Error(`ground: HTTP ${res.status}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Asks again when the request fails (`GROUND_WAITS_MS`), never when the file does not decode. */
+async function fetchGround(url: string): Promise<GroundGrid> {
+  for (let asked = 0; ; asked++) {
+    let body: Uint8Array;
+    try {
+      body = await requestGround(url);
+    } catch (e) {
+      const waitMs = retryWaitMs(asked, messageOf(e), GROUND_WAITS_MS);
+      if (waitMs === null) throw e;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      continue;
+    }
+    return decodeGround(await inflateRawBody(body));
+  }
 }
 
 export function createWorkerCore(
