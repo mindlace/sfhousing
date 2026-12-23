@@ -98,7 +98,14 @@ def polygon_of(rings):
 
 
 def building_points(request, cache=EPT_CACHE):
-  """The survey's points within REACH_M of the footprint, noise left out: (n, 3) in the frame.
+  """The survey's points within REACH_M of the footprint, noise left out: (n, 3) in the frame."""
+  points, noise = survey_points(request, cache)
+  return points[~noise]
+
+
+def survey_points(request, cache=EPT_CACHE):
+  """The survey's points within REACH_M of the footprint, (n, 3) in the frame, and whether the
+  survey calls each noise.
 
   Nodes the cache lacks are downloaded into it. The points are moved by the building's
   registration shift, onto the footprint as it is drawn."""
@@ -109,13 +116,12 @@ def building_points(request, cache=EPT_CACHE):
   box = _bbox_3857((*moved.min(0), *moved.max(0)))
   keys = [key for key, _ in source.nodes_for(box)]
   shapely.prepare(ground)
-  found = [np.zeros((0, 3))]
+  found = [np.zeros((0, 4))]
   with ThreadPoolExecutor(FETCHES) as pool:
     for path in pool.map(source.node_path, keys):  # downloads run ahead; reads stay in order
       las = laspy.read(path)
       x, y = np.asarray(las.x), np.asarray(las.y)
       take = (x >= box[0]) & (x <= box[2]) & (y >= box[1]) & (y <= box[3])
-      take &= ~np.isin(np.asarray(las.classification), NOISE)
       if not take.any():
         continue
       surveyed = np.column_stack(TO_7131.transform(x[take], y[take]))
@@ -123,8 +129,10 @@ def building_points(request, cache=EPT_CACHE):
       near = ((xy >= corners.min(0)) & (xy <= corners.max(0))).all(1)
       near[near] = shapely.contains_xy(ground, xy[near])
       z = np.asarray(las.z)[take][near] - request.ground_m
-      found.append(np.column_stack([xy[near], z]))
-  return np.concatenate(found)
+      noise = np.isin(np.asarray(las.classification)[take][near], NOISE)
+      found.append(np.column_stack([xy[near], z, noise]))
+  points = np.concatenate(found)
+  return points[:, :3], points[:, 3] > 0
 
 
 def not_stray(points):

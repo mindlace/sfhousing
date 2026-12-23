@@ -247,7 +247,7 @@ describe('the mesh that is scored', () => {
       'a shape file no longer makes the mesh it was scored on (solids.ts, join.ts): raise ' +
         'SCORE_RULES, score every tower again (towers score --all), then pin the new values here'
     ).toEqual({
-      rules: 2,
+      rules: 3,
       joined: {
         triangles: 328,
         mesh: '5b6a04dbc7c332c84710c3fb02bae1b1dc54ef147ed8fe1a7d2dc56afb75cc6f'

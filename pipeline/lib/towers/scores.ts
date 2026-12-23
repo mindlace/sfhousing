@@ -25,7 +25,7 @@ type Ring = Point2[];
  * the point set or a measure (sfh_towers, `pastFootprint` in check.ts). A test here and one in
  * sfh_towers' suite pin both on made shapes.
  */
-export const SCORE_RULES = 2;
+export const SCORE_RULES = 3;
 
 /** sha256 of the pieces drawn today: each one's lot, number and mesh, in order. */
 export function todayHash(

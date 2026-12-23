@@ -35,12 +35,13 @@ def _known(metres):
   return round(metres, 3) if math.isfinite(metres) else None
 
 
-def score_numbers(cloud, footprint, meshes, errors):
-  """What the pipeline keeps of a score; `errors` is what print_score gives. An error no point
+def score_numbers(cloud, near, footprint, meshes, errors):
+  """What the pipeline keeps of a score; `errors` is what print_score gives and `near` every point
+  about the building, for `past_support`. An error no point
   measured is None. The support past the footprint, and the share of silent wall, are the file's
   shape's; None when no wall of it stands so far out."""
   model = meshes.get('model')
-  past = None if model is None else past_support(cloud.scored, footprint, model)
+  past = None if model is None else past_support(near, footprint, model)
   return {
     'points': len(cloud.scored),
     'pastSupportM': _known(past.away_m) if past else None,

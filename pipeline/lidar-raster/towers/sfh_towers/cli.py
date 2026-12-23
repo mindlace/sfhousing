@@ -13,18 +13,21 @@ from pathlib import Path
 import numpy as np
 import shapely
 
-from sfh_towers.points import EPT_CACHE, Request, building_points
+from sfh_towers.points import EPT_CACHE, Request, building_points, survey_points
 from sfh_towers.profile import best_angle, longest_side_angle, print_profile, print_walls, turned
 from sfh_towers.raster import Cloud
 
 
 def cloud_of(request, cache):
+  return cloud_from(request, building_points(request, cache))
+
+
+def cloud_from(request, points):
   """The building's points; its ground takes in the plan of the file's shape."""
   from sfh_towers.measure import plan_outline
 
   model = request.meshes.get('model')
   outlines = [] if model is None else [plan_outline(model)]
-  points = building_points(request, cache)
   if not len(points):
     raise SystemExit(f'{request.bid}: the survey has no points here')
   return Cloud(points, request.footprint, [n.footprint for n in request.neighbours], outlines)
@@ -69,10 +72,11 @@ def photo(request, args):
 def score(request, args):
   from sfh_towers.score import print_score, score_numbers
 
-  cloud = cloud_of(request, args.cache)
+  points, noise = survey_points(request, args.cache)
+  cloud = cloud_from(request, points[~noise])
   errors = print_score(cloud, request.meshes)
   if args.scores:
-    numbers = score_numbers(cloud, request.footprint, request.meshes, errors)
+    numbers = score_numbers(cloud, points, request.footprint, request.meshes, errors)
     args.scores.write_text(json.dumps(numbers, allow_nan=False))
 
 

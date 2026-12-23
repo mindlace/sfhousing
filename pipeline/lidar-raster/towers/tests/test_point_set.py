@@ -1,6 +1,7 @@
 """Which points a tower's shapes are scored on, and what stands by the walls past its footprint."""
 
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -9,6 +10,7 @@ import shapely
 from scenes import BOX, grown, points_on, request, triangles, with_strays
 from sfh_towers import cli
 from sfh_towers.measure import past_support, plan_outline, score_points, wall_roof_errors
+from sfh_towers.points import Neighbour
 from sfh_towers.raster import Cloud
 
 FOOTPRINT = shapely.box(-10, -10, 10, 10)
@@ -19,9 +21,9 @@ POINTS = np.concatenate([points_on(BOX), FAR_WALL])
 NEAR_MODEL = plan_outline(triangles(BOX))
 FAR_MODEL = plan_outline(triangles(grown(BOX, 4.5)))  # half a metre short of the wall
 
-# points, wall error, roof error, support, silent share: SCORE_RULES 2
-PINNED = [56396, 0.650, 2.029, 0.338, 0.447]
-# wall and roof error of a shape in strips: SCORE_RULES 2
+# points, wall error, roof error, support, silent share: SCORE_RULES 3
+PINNED = [56396, 0.650, 2.029, 0.335, 0.447]
+# wall and roof error of a shape in strips: SCORE_RULES 3
 PINNED_STRIPS = [0.0177, 0.0297]
 RAISE_THE_RULES = (
   'the point set or a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts, '
@@ -94,11 +96,52 @@ def test_past_support_is_unknown_when_no_wall_is_a_metre_past():
   assert past_support(points_on(BOX), FOOTPRINT, model) is None
 
 
-def scored(tmp_path, monkeypatch, meshes, points=None):
+def roof_at(z):
+  """A neighbour's flat roof under the whole of the ring 5 m about the box, and past it."""
+  xs = np.arange(-20, 20.1, 0.3)
+  roof = np.array([(x, y, z) for x in xs for y in xs])
+  return roof[np.abs(roof[:, :2]).max(1) > 10.5]
+
+
+def test_past_support_takes_the_points_on_a_neighbours_ground(tmp_path, monkeypatch):
+  neighbour = Neighbour('beside', shapely.box(10.5, -20, 30, 20), 50.0)
+  meshes = {'today': triangles(BOX), 'model': triangles((-10, -10, 0, 15, 10, 50))}
+  points = points_on((-10, -10, 0, 15, 10, 50))
+  read = scored(tmp_path, monkeypatch, meshes, points, neighbours=[neighbour])
+  assert read['pastSupportM'] < 0.3
+  # the errors keep their points: the wall on the neighbour's ground is none of them
+  assert read['points'] < len(points)
+
+
+@pytest.mark.parametrize('top', [30, 50, 80])
+def test_a_wall_through_a_neighbours_block_is_not_borne_out_by_its_roof(top):
+  # the block's roof is at 50 m: the walls end under it, at it and over it
+  points = np.concatenate([points_on(BOX), roof_at(50)])
+  x0, y0, z0, x1, y1, _ = grown(BOX, 5)
+  past = past_support(points, FOOTPRINT, triangles((x0, y0, z0, x1, y1, top)))
+  assert past.away_m > 1.0
+
+
+def test_a_glass_wall_seen_only_along_its_top_edge_is_supported():
+  points = points_on(grown(BOX, 5))
+  past = past_support(points[points[:, 2] >= 49.5], FOOTPRINT, triangles(grown(BOX, 5)))
+  assert past.away_m < 0.3
+  # a wall that goes on up past the edge the points draw is not
+  higher = triangles((-15, -15, 0, 15, 15, 58))
+  assert past_support(points[points[:, 2] >= 49.5], FOOTPRINT, higher).away_m > 1.0
+
+
+def test_past_support_with_no_point_at_all_is_far():
+  past = past_support(np.zeros((0, 3)), FOOTPRINT, triangles(grown(BOX, 5)))
+  assert past.away_m > 1.0 and past.silent == 1
+
+
+def scored(tmp_path, monkeypatch, meshes, points=None, neighbours=()):
   """What `score --scores` writes for the box's building."""
-  made = request(meshes=meshes)
+  made = replace(request(meshes=meshes), neighbours=list(neighbours))
   points = points_on(BOX) if points is None else points
-  monkeypatch.setattr(cli, 'building_points', lambda *_: points)
+  noise = np.zeros(len(points), bool)
+  monkeypatch.setattr(cli, 'survey_points', lambda *_: (points, noise))
   monkeypatch.setattr(cli.Request, 'load', staticmethod(lambda _: made))
   out = tmp_path / 'scores.json'
   monkeypatch.setattr('sys.argv', ['towers', 'score', '--request', 'x', '--scores', str(out)])

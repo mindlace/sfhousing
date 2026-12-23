@@ -7,7 +7,8 @@ import shapely
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-from sfh_towers.raster import CELL_M, Cloud
+from sfh_towers.points import REACH_M, not_stray
+from sfh_towers.raster import CELL_M, WALL_BELOW_TOP_M, Cloud, Grid
 
 STEP_M = 3.0  # between the heights plans are taken at
 LEAST_Z_M = 4.0  # lower points are street and people
@@ -27,6 +28,8 @@ PAST_LEAST_M = 1.0  # a wall this far past the footprint has to have points by i
 PAST_CELL_M, PAST_BAND_M = 1.0, 10.0  # the plan cells and the heights those walls are split into
 PAST_LEAST_SAMPLES = 1000
 SILENT_M = 1.0  # a wall with no point this near was not seen there
+STEP_WINDOW = 11  # cells about a point: past HOLE_M, so a drop to ground with no points shows
+BRINK_DROP_M = 2.0  # a point with a drop of this beside it is at a wall's top edge
 WALL_LEAN = 0.7  # the upward part of a wall's normal is at most this: about 45 degrees
 SECTION_NUDGE_M = 0.00137  # keeps a cut off the levels a shape is drawn at
 
@@ -151,7 +154,7 @@ def score_points(points, footprint, outlines, neighbours):
 class PastSupport:
   """How well the points bear out a model's walls that stand past the footprint."""
 
-  away_m: float  # mean distance to a point, each metre of wall taken at its best height band
+  away_m: float  # mean distance to a point, each metre of wall taken where it is best seen
   silent: float  # the share of those walls, 0 to 1, with no point within SILENT_M
   samples: int
 
@@ -160,13 +163,19 @@ def past_support(points, footprint, triangles):
   """The support of the model's walls that stand over PAST_LEAST_M past the footprint, over
   LEAST_Z_M up as in the errors; None when it has none.
 
+  `points` are all those near, for a true wall can stand on ground mapped as a neighbour's, and the
+  survey takes some cornices for noise. Only points by a step in the heights count: a wall drawn
+  through a neighbour's block has that block's roof on both sides of it, and no step.
+
   A beam often reaches only the top of a wall in a narrow court. So each PAST_CELL_M of plan is
   taken at the PAST_BAND_M of height where the points are nearest: an invented wall has none at any
-  height. `silent` says how much of the walls no point bears out."""
+  height. Of glass and thin screens the beams give the top edge alone, so a cell whose top has a
+  brink within SILENT_M is taken there. `silent` says how much of the walls no point bears out."""
   samples = _past_walls(footprint, triangles)
   if not len(samples):
     return None
-  away = cKDTree(points[points[:, 2] > LEAST_Z_M]).query(samples)[0]
+  by_wall, brink = _by_steps(points)
+  away = _distance(by_wall, samples)
   size = [PAST_CELL_M, PAST_CELL_M, PAST_BAND_M]
   bands, band = np.unique(np.floor(samples / size).astype(int), axis=0, return_inverse=True)
   band = band.ravel()
@@ -174,11 +183,37 @@ def past_support(points, footprint, triangles):
   cells, cell = np.unique(bands[:, :2], axis=0, return_inverse=True)
   best = np.full(len(cells), np.inf)
   np.minimum.at(best, cell.ravel(), mean)
+  cell = cell.ravel()[band]
+  upward = np.lexsort((samples[:, 2], cell))
+  top = samples[upward[np.append(np.diff(cell[upward]) > 0, True)]]  # the highest in each cell
+  at_top = _distance(brink, top)
+  best = np.where(at_top <= SILENT_M, np.minimum(best, at_top), best)
   return PastSupport(
-    away_m=float(best[cell.ravel()[band]].mean()),
+    away_m=float(best[cell].mean()),
     silent=float((away > SILENT_M).mean()),
     samples=len(samples),
   )
+
+
+def _distance(points, places):
+  """How far each place is from the nearest point; REACH_M at most, as with no points."""
+  if not len(points):
+    return np.full(len(places), REACH_M)
+  return np.minimum(cKDTree(points).query(places)[0], REACH_M)
+
+
+def _by_steps(points):
+  """The points over LEAST_Z_M with a step beside them, up or down, and those at its brink."""
+  points = points[not_stray(points)]
+  if not len(points):
+    return points, points
+  grid = Grid((*points[:, :2].min(0), *points[:, :2].max(0)))
+  heights, cells, z = grid.heights(points), grid.cells(points), points[:, 2]
+  rise = ndimage.maximum_filter(heights, STEP_WINDOW)[cells] - z
+  drop = z - ndimage.minimum_filter(heights, STEP_WINDOW)[cells]
+  up = z > LEAST_Z_M
+  brink = drop > BRINK_DROP_M
+  return points[up & (brink | (rise > WALL_BELOW_TOP_M))], points[up & brink]
 
 
 def _past_walls(footprint, triangles):
