@@ -512,13 +512,19 @@ describe('worker core: the far tiles', () => {
     expect(posts[0][0]).toMatchObject({ ...REF_13, source: 'mvt' });
   });
 
-  it('posts an error when the buildings archive fails, whatever the far tile does', async () => {
+  it('posts an error when the buildings archive fails, and stops the far fetch', async () => {
     buildingsGet = async () => {
       throw new Error('buildings down');
+    };
+    let farSignal: AbortSignal | undefined;
+    farGet = (_z, _x, _y, signal) => {
+      farSignal = signal;
+      return new Promise(() => {});
     };
     const handle = await ready();
     await handle({ type: 'tile', ...REF_13 });
     expect(posts).toEqual([[{ type: 'error', ...REF_13, message: 'buildings down' }, []]]);
+    expect(farSignal?.aborted).toBe(true);
   });
 
   it('cancel stops both fetches', async () => {

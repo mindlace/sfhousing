@@ -170,6 +170,8 @@ export function createWorkerCore(
       post({ type: 'tile', z, x, y, mesh, source: 'mvt', decodeMs: 0 }, transferables(mesh));
     } catch (e) {
       if (ctl.signal.aborted) return;
+      // a far tile still on its way would be thrown away
+      ctl.abort();
       post({ type: 'error', z, x, y, message: messageOf(e) }, []);
     } finally {
       if (inflight.get(key) === ctl) inflight.delete(key);
