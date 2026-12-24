@@ -422,8 +422,7 @@ describe('frontsCodeHash', () => {
       covered
     );
     expect(reached).toContain('pipeline/lib/fronts/rules.ts');
-    // Not followed. None decides a record: a new module here belongs in FRONTS_CODE_PATHS unless it
-    // is of the same kind.
+    // Not followed: a new module here belongs in FRONTS_CODE_PATHS unless it is of the same kind.
     expect([...reached].filter((m) => !covered(m)).sort()).toEqual([
       // Artifacts, their files and their gates: the lock and the inputs hold what they read.
       'pipeline/lib/boxes-index.ts',
@@ -438,7 +437,9 @@ describe('frontsCodeHash', () => {
       'pipeline/lib/version.ts',
       // The limits a tower's file is checked against: one over them stops the run.
       'pipeline/solids-config.ts',
-      // For loadSolidsDb; the boxes' rendering it runs, render-boxes.ts and its SQL, is covered.
+      // For loadSolidsDb. The boxes' rendering it runs, render-boxes.ts and its SQL, is covered.
+      // The sources' normalising and 50_clip.sql, which it also runs and which decide what is read
+      // here, are in no list: a change there needs `fronts --force`.
       'pipeline/steps/solids.ts'
     ]);
   });

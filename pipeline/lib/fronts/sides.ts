@@ -380,7 +380,7 @@ function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
 /**
  * A side's distance to its lots' street line, and the points 1 m past it, one a step. With `streets`,
  * the land ends before the street even when the lot runs on, so that the points stay `streetHalfM`
- * from its centreline.
+ * from its centreline; those of a wall less than 1 m further off than that lie 1 m from the wall.
  */
 function pavementOf(
   s: OpenSide,

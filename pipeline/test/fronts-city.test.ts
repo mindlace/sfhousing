@@ -130,6 +130,19 @@ describe('citySides, the second try', () => {
     expect(run({ buildings: [cottage, tower], lots, privateStreets: [LANE] }).faces).toEqual([]);
   });
 
+  it('gives two buildings with no side on one lot a front each, in either order', () => {
+    const lots = { s: strip.s, h: box(0, 6, 20, 40) };
+    const second = building('second', box(10, 8, 18, 20), 'h');
+    const got = run({ buildings: [HOUSE, second], lots });
+    expect(got.faces).toEqual([
+      ['house', 'main', 'FRONT ST'],
+      ['second', 'main', 'FRONT ST']
+    ]);
+    const turned = run({ buildings: [second, HOUSE], lots });
+    const byBid = [...turned.sides].sort((a, b) => (a.bid < b.bid ? -1 : 1));
+    expect(byBid).toEqual(got.sides);
+  });
+
   it('leaves a building under 40 square metres without', () => {
     const at = (m: number) =>
       run({ buildings: [building('b', box(0, 8, 8, 8 + m), 'h')], lots: strip }).second.size;

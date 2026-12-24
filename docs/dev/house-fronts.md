@@ -20,9 +20,9 @@ Centrelines are the ones the building boxes use: no freeways, private streets or
 
 - private streets count (`src_streets` layer `PRIVATE`);
 - another lot is in the way only when a building stands on it and less than 10 m of public centreline runs over it, because common land and streets are often mapped as lots;
-- the pavement stays at least 3 m from the centreline, on the house's side, because a lot can run over its own private street.
+- the pavement stays at least 3 m from the centreline, on the house's side, because a lot can run over its own private street. Where the wall itself is within 4 m of the centreline, the pavement is 1 m from the wall instead, nearer than 3 m.
 
-It never changes a side the first try found. It does not look at what stands between the wall and the street, so a few of its houses front another building or vacant land. The numbers are `FRONTS.sides.second`.
+It never changes a side the first try found. Two buildings on one lot that both had no side can both get a front. It does not look at what stands between the wall and the street, so a few of its houses front another building or vacant land. The numbers are `FRONTS.sides.second`.
 
 ## Houses and types
 
