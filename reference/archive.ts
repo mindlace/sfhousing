@@ -22,9 +22,10 @@ const CONCURRENCY = 8;
 const RETRIES = 3;
 
 /**
- * Whose documents are archived: public bodies' records, and Wikipedia (CC BY-SA). A host's
- * subdomains are included. A document from any other host is copyrighted or states no terms, so it
- * is named as held back and never sent.
+ * Whose documents are archived: public bodies' records, Wikipedia (CC BY-SA), and the press and
+ * company pages the owner allowed on 2026-12-24, as private copies of pages the findings cite. A
+ * host's subdomains are included. A document from any other host is named as held back and never
+ * sent: a new host is the owner's decision.
  */
 export const ARCHIVED_HOSTS = [
   'sfgov.org',
@@ -37,7 +38,15 @@ export const ARCHIVED_HOSTS = [
   'sfmta.com',
   'sfmohcd.org',
   'ca.gov',
-  'wikipedia.org'
+  'wikipedia.org',
+  'archive.org',
+  'bisnow.com',
+  'nbcbayarea.com',
+  'richmondsunsetnews.com',
+  'sfist.com',
+  'sfyimby.com',
+  'skyscrapercenter.com',
+  'socketsite.com'
 ];
 
 export interface Item {
