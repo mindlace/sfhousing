@@ -5,10 +5,12 @@
 const VERSION_FREE = '/data/files/';
 
 /**
- * The path after `/data/files/`: one file named by its sha256, or a font under its folder's
- * sha256. `{` and `}` are for the glyphs template.
+ * The path after `/data/files/`: one file named by its sha256, or, under the font folder's sha256,
+ * a font or the fonts' licence. `{` and `}` are for the glyphs template. It lets `.` and `..`
+ * segments through: a caller refuses those itself.
  */
-export const CONTENT_PATH_RE = /^[0-9a-f]{64}(?:\.[a-z0-9]+|(?:\/[A-Za-z0-9._{}-]+){2}\.pbf)$/;
+export const CONTENT_PATH_RE =
+  /^[0-9a-f]{64}(?:\.[a-z0-9]+|(?:\/[A-Za-z0-9._{}-]+){2}\.pbf|\/OFL\.txt)$/;
 
 /** The URL of the file with this sha256 (64 lowercase hex) and extension (no dot). */
 export function contentUrl(sha256: string, ext: string): string {

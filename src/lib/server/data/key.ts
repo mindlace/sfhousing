@@ -13,7 +13,7 @@ function isServed(first: string, rest: string): boolean {
   return DATASET_VERSION_RE.test(first);
 }
 
-/** Maps a request path to an R2 key, or null if the path is not servable (spec §4.4). */
+/** Maps a request path to an R2 key under `data/`, or null if the path is not servable. */
 export function dataKey(first: string, rest: string): string | null {
   if (!isServed(first, rest)) return null;
   if (rest.length < 1 || rest.length > MAX_PATH) return null;

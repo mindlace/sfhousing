@@ -17,7 +17,8 @@ describe('isDatasetUrl', () => {
       `/data/${V}/parcels/1_2.json`,
       `/data/files/${H}.bin`,
       `/data/files/${H}/{fontstack}/{range}.pbf`,
-      `/data/files/${H}/NotoSans-Regular/0-255.pbf`
+      `/data/files/${H}/NotoSans-Regular/0-255.pbf`,
+      `/data/files/${H}/OFL.txt`
     ])
       expect(isDatasetUrl(u, V), u).toBe(true);
     for (const u of [
@@ -31,6 +32,8 @@ describe('isDatasetUrl', () => {
       `/data/files/${H}.`,
       `/data/files/${H}.bin/`,
       `/data/files/${H}/a.pbf`,
+      `/data/files/${H}/other.txt`,
+      `/data/files/${H}/a/OFL.txt`,
       `/data/files/${H}/a/b/c.pbf`,
       `/data/files/${H}/../a.pbf`,
       `/data/files/${H}/%2e%2e/a.pbf`,
