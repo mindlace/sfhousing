@@ -51,7 +51,7 @@ A mapped outline can catch a strip of the tower next door, and a low building wa
 
 Its cells then count as empty for the steps, the terraces and the fronts. A front also skips cells within `neighbourBesideM` of them that stand `neighbourBesideRiseM` over the base top: points of the wall's face too low for the mass.
 
-The main roof still reads a mass under `stepMinAreaM2` (20 m²): without it, a few cells of a tree or a sliver of a wall turned two flat levels into one slope (0814010, 2882037A) or lowered the roof (5549081). 0814010's 18.4 m² is the largest that did harm; 2862005's 36.8 m² is better out. The limit does not find two levels, it only leaves the roof as it was: an L-shaped building with a larger wall over it can still lose its wing.
+The main roof still reads a mass under `stepMinAreaM2` (20 m²): without it, a few cells of a tree or a sliver of a wall turned two flat levels into one slope (0814010, 2882037A) or lowered the roof (5549081). 0814010's 18.4 m² is the largest that did harm; 2862005's 36.8 m² is better out. The limit does not find two levels, it only leaves the roof as it was: an L-shaped building with a larger wall over it can still lose its wing. It has a cost: the cells of a small sliver spoil the slope fit, so a pitched roof under one is mostly read as flat, at a height within the roof's own range, as it was before this rule.
 
 Measured on the city's buildings (2026-12-23):
 
@@ -74,7 +74,7 @@ Still drawn wrong:
 - A tree that stands mostly inside the footprint is left: 2722025.
 - The gantry crane's legs at Hunters Point (4591A090) cover over half of their outlines. They are in `NOT_TOWERS`.
 - Whose the 37 m half of 3704144 is, is not known. It is left.
-- 0289006 is one 31 m block. Its low rear (6 m) holds 13% of the raised cells, too little to be the main roof, and it was cut into levels only because of the slab.
+- 0289006 is one 31 m block. Its low rear (6 m) holds 13% of the building's own raised cells, too little to be the main roof, and it was cut into levels only because of the slab.
 
 ## Terraces
 
