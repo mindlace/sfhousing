@@ -41,6 +41,7 @@ describe('collectDataPaths', () => {
       [
         'basemap.pmtiles',
         'buildings.pmtiles',
+        'decks.bin',
         'ground.bin',
         'manifest.json',
         'mesh-tiles.pmtiles',

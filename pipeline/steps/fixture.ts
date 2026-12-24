@@ -19,6 +19,7 @@ import { build, printResults } from './build';
 import { CAR_ZONES_JSON, CARS_BIN } from '../lib/scenario-files';
 import { CALIBRATION_JSON, CALIBRATION_REPORT_MD } from './calibration';
 import { CARS_DUMP, formatCarsDump, readCarsBin } from './cars';
+import { DECKS_BIN, DECKS_DUMP, formatDecksDump } from './deck-files';
 import { GROUND_DUMP, TERRAIN_PMTILES, formatGroundDump } from './ground-files';
 import { MESH_TILES_DUMP, MESH_TILES_PMTILES, formatMeshTilesDump } from './mesh-tiles';
 import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, dumpPermits } from './projects';
@@ -35,7 +36,7 @@ const GOLDEN = join(MINI, 'golden');
  * file, policy.bin, options.bin and cars.bin are pinned by their decoded dumps, SCENARIO_DUMP,
  * POLICY_DUMP, OPTIONS_DUMP and CARS_DUMP, not by their deflate bytes (spec §4.8), and
  * mesh-tiles.pmtiles by MESH_TILES_DUMP, its tiles decoded, and terrain.pmtiles and ground.bin by
- * GROUND_DUMP, their samples, when tiles were built.
+ * GROUND_DUMP, their samples, and decks.bin by DECKS_DUMP, its decks, when tiles were built.
  */
 const GOLDEN_FILES = [
   'parcels',
@@ -188,6 +189,8 @@ export async function fixture(opts: FixtureOpts = {}): Promise<number> {
         writeFileSync(join(GOLDEN, MESH_TILES_DUMP), await formatMeshTilesDump(meshTiles));
       if (existsSync(join(outDir, TERRAIN_PMTILES)))
         writeFileSync(join(GOLDEN, GROUND_DUMP), await formatGroundDump(outDir));
+      if (existsSync(join(outDir, DECKS_BIN)))
+        writeFileSync(join(GOLDEN, DECKS_DUMP), await formatDecksDump(outDir));
       const derived = join(derivedRoot, version);
       mkdirSync(join(GOLDEN, 'derived'), { recursive: true });
       cpSync(join(derived, HISTORIES_JSON), join(GOLDEN, 'derived', GOLDEN_DERIVED.histories));

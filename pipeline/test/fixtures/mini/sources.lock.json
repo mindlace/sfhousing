@@ -3,6 +3,31 @@
     {
       "files": [
         {
+          "archiveKey": "sources/842df346180fb6ed29efd9571ca935267f5c42d928f4df01fe930b4a5769c4d3.json",
+          "bytes": 1641,
+          "name": "bridge-decks/decks.json",
+          "sha256": "842df346180fb6ed29efd9571ca935267f5c42d928f4df01fe930b4a5769c4d3",
+          "url": "derived:bridge-decks/decks.json"
+        },
+        {
+          "archiveKey": "sources/56577ec1444c3993e08fd8053132fec427e6751d0e18812f088dd9dfa38bb70e.json",
+          "bytes": 15,
+          "name": "bridge-decks/inputs.json",
+          "sha256": "56577ec1444c3993e08fd8053132fec427e6751d0e18812f088dd9dfa38bb70e",
+          "url": "derived:bridge-decks/inputs.json"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "bridge-decks",
+      "label": "Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 1,
+      "upstreamVersion": "decks/1 fixture"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/220e0d18bd362c1203b5c528fb7e418ad2edd4944b803c534e9d65b4ee7a0a44.parquet",
           "bytes": 2657,
           "name": "building-boxes/boxes.parquet",
@@ -74,10 +99,10 @@
           "url": "derived:building-solids/pieces.parquet"
         },
         {
-          "archiveKey": "sources/33fac9587617c310100b1fc32d251ee8b4d36d498c091c7a4a5793a198a7b9c2.json",
+          "archiveKey": "sources/ede2f8112373c261e2db8e0c0c167b2621c0d37ee3905faf24637c45708eabb2.json",
           "bytes": 1048,
           "name": "building-solids/inputs.json",
-          "sha256": "33fac9587617c310100b1fc32d251ee8b4d36d498c091c7a4a5793a198a7b9c2",
+          "sha256": "ede2f8112373c261e2db8e0c0c167b2621c0d37ee3905faf24637c45708eabb2",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -87,7 +112,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 14,
-      "upstreamVersion": "solids/2 code=40e37381cec3 config=256b844371e5 building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 building-roof-fits=fe86d7006de3 overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "solids/2 code=40e37381cec3 config=256b844371e5 building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=fe86d7006de3 overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [
@@ -574,10 +599,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/84c4b09dc289fd036546119c7dbaf52fd792d752d1364ad4e309620435336555.json",
+          "archiveKey": "sources/8fcf371b914e3749b60ed3ecd26e81afdca15f4cbd32031edbc2fec9a9fffaf5.json",
           "bytes": 356,
           "name": "ground-surface/inputs.json",
-          "sha256": "84c4b09dc289fd036546119c7dbaf52fd792d752d1364ad4e309620435336555",
+          "sha256": "8fcf371b914e3749b60ed3ecd26e81afdca15f4cbd32031edbc2fec9a9fffaf5",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -587,7 +612,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 589824,
-      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=49e770c139d7 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [
@@ -787,10 +812,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/c0d004aa02fa457ea1d8ca31101baa1b882217bb8dde168f6813259c7ca29ec3.pmtiles",
-          "bytes": 1189069,
+          "archiveKey": "sources/7a7b7617ab7c12b38b9bbf7194168b946737afc87a19a320040a57bdf604cea1.pmtiles",
+          "bytes": 1215434,
           "name": "protomaps-basemap.pmtiles",
-          "sha256": "c0d004aa02fa457ea1d8ca31101baa1b882217bb8dde168f6813259c7ca29ec3",
+          "sha256": "7a7b7617ab7c12b38b9bbf7194168b946737afc87a19a320040a57bdf604cea1",
           "url": "https://build.protomaps.com/20261009.pmtiles"
         }
       ],

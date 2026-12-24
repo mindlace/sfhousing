@@ -320,4 +320,4 @@ Decode of the codec alone at z15: p50 7.23 ms (3.26), p95 15.83 ms (7.74), longe
 5. `npm run pipeline -- build`; every invariant must pass, V43 included. Review the tiles in the page against the before shots (`scripts/building-review.ts`).
 6. `npm run pipeline -- upload <v>`, then `npm run signoff`.
 
-The mini fixture is regenerated in the order `make-fixture.ts` (only when raw files change), `boxes --fixture`, `roofs --fixture` (from the hand-made fits, [roof-fits.md](roof-fits.md)), `make-towers.ts` (the tower's shape file and its hashes), `solids --fixture`, `ground --fixture`, `fixture --update-golden` ([pipeline.md](pipeline.md) "Fixture"; `pipeline/test/fixtures/mini/README.md`).
+The mini fixture is regenerated in the order `make-fixture.ts` (only when raw files change), `boxes --fixture`, `roofs --fixture` (from the hand-made fits, [roof-fits.md](roof-fits.md)), `make-towers.ts` (the tower's shape file and its hashes), `solids --fixture`, `decks --fixture`, `ground --fixture`, `fixture --update-golden` ([pipeline.md](pipeline.md) "Fixture"; `pipeline/test/fixtures/mini/README.md`).

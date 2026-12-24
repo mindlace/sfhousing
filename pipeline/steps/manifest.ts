@@ -26,6 +26,8 @@ export function buildManifest(a: {
   meshTiles?: boolean;
   /** The build wrote `terrain.pmtiles` and `ground.bin`. */
   ground?: boolean;
+  /** The bounds of the ground grid, when the build wrote `decks.bin`. */
+  decks?: [west: number, south: number, east: number, north: number] | null;
   /** The build wrote `transit.json`. */
   transit?: boolean;
   /** The build wrote all of `scenarios/fzp/{parcels.bin,projects.json,calibration.json}`. */
@@ -78,6 +80,7 @@ export function buildManifest(a: {
     buildingsTiles: `${base}/buildings.pmtiles`,
     ...(a.meshTiles ? { meshTiles: `${base}/mesh-tiles.pmtiles` } : {}),
     ...(a.ground ? { terrain: `${base}/terrain.pmtiles`, ground: `${base}/ground.bin` } : {}),
+    ...(a.decks ? { decks: { file: `${base}/decks.bin`, bounds: a.decks } } : {}),
     basemapTiles: `${base}/basemap.pmtiles`,
     glyphs: `${base}/fonts/{fontstack}/{range}.pbf`,
     neighborhoods: `${base}/neighborhoods.geojson`,

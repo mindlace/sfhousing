@@ -242,7 +242,7 @@ describe('writeGroundFiles', () => {
 });
 
 describe('build without a ground-surface artifact', () => {
-  it('warns, and writes neither file nor manifest key', async () => {
+  it('warns, and writes no file or manifest key, the decks’ included', async () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const lockPath = join(dir, 'sources.lock.json');
     writeLock(lockPath, { sources: lock.sources.filter((s) => s.id !== GROUND_ID) });
@@ -270,8 +270,8 @@ describe('build without a ground-surface artifact', () => {
         '(run npm run pipeline -- ground)'
     );
     const manifest = JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')) as object;
-    for (const key of ['terrain', 'ground']) expect(manifest).not.toHaveProperty(key);
-    for (const f of ['terrain.pmtiles', 'ground.bin'])
+    for (const key of ['terrain', 'ground', 'decks']) expect(manifest).not.toHaveProperty(key);
+    for (const f of ['terrain.pmtiles', 'ground.bin', 'decks.bin'])
       expect(existsSync(join(outDir, f)), f).toBe(false);
   });
 });

@@ -18,12 +18,14 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
+import { decksFileOf } from '../lib/decks/artifact';
 import {
   GROUND_ID,
   groundFileOf,
   groundLockProblem,
   groundStaleWarnings
 } from '../lib/ground/artifact';
+import { gridBounds } from '../lib/ground/terrain';
 import { boxesFilesOf, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import {
   SOLIDS_ID,
@@ -71,7 +73,8 @@ import { readFundingFile, readPermits, writeCalibration } from './calibration';
 import { carsStep } from './cars';
 import { checkDataset, type InvariantResult } from './check';
 import { readParcelRecords, writeChunks, writeNeighborhoods, type ChunkOut } from './chunks';
-import { GROUND_BIN, TERRAIN_PMTILES, writeGroundFiles } from './ground-files';
+import { writeDeckFiles } from './deck-files';
+import { GROUND_BIN, TERRAIN_PMTILES, readGroundBin, writeGroundFiles } from './ground-files';
 import { readOptionsBin, writeOptions } from './options';
 import { buildManifest, writeManifest } from './manifest';
 import { writePolicy } from './policy';
@@ -188,6 +191,7 @@ const DERIVED_LICENSE = {
   artifacts: [
     'basemap.pmtiles',
     'buildings.pmtiles',
+    'decks.bin',
     'ground.bin',
     'mesh-tiles.pmtiles',
     'parcels/*',
@@ -263,7 +267,8 @@ function chunkCounts(chunks: ChunkOut[]): Record<string, number> {
  * data), the calibration (scenarios/fzp/calibration.json; calibration-report.md into the derived
  * cache), the policy step (scenarios/fzp/policy.bin), the T14 quality report
  * (quality-report.md into the derived cache), tiles, the ground files (ground.bin, terrain.pmtiles),
- * basemap, fonts, manifest, invariants and report.json into `<outRoot>/<datasetVersion>/`.
+ * the bridge decks (decks.bin), basemap, fonts, manifest, invariants and report.json into
+ * `<outRoot>/<datasetVersion>/`.
  * Throws BuildError when a raw file does not match the lock.
  */
 export async function build(
@@ -580,6 +585,19 @@ export async function build(
           })
         );
     report.warnings.push(...ground.warnings);
+    // The locked decks, landed on that ground. Without the bridge-decks or the ground-surface
+    // artifact, or without tiles, neither file nor manifest key is written.
+    const decks = opts.skipTiles
+      ? { written: false, counts: {}, warnings: [] }
+      : await report.time('decks', () =>
+          writeDeckFiles({
+            decksFile: decksFileOf(lock, opts.rawDir, byName),
+            groundFile,
+            outDir,
+            live: !fixtureMode
+          })
+        );
+    report.warnings.push(...decks.warnings);
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
     await materialiseFonts(lock, opts.rawDir, byName, join(work, 'fonts'));
@@ -596,6 +614,7 @@ export async function build(
       overtureContrib,
       meshTiles: meshTiles.written,
       ground: ground.written,
+      decks: decks.written ? gridBounds(await readGroundBin(groundFile!)) : null,
       transit: true,
       scenarios: SCENARIO_FILES.every((f) => existsSync(join(outDir, 'scenarios/fzp', f))),
       policy: existsSync(join(outDir, POLICY_BIN)),
@@ -619,6 +638,7 @@ export async function build(
       ...renderBoxes.counts,
       ...meshTiles.counts,
       ...ground.counts,
+      ...decks.counts,
       ...Object.fromEntries(overtureContrib.map((o) => [`overture.contrib.${o.dataset}`, o.n])),
       'units.total': totals.units,
       'parcels.height_max_m': totals.hmax,

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { gridBounds } from '../lib/ground/terrain';
 import type { Lock } from '../lib/lock';
 import { buildManifest, writeManifest } from '../steps/manifest';
 
@@ -108,6 +109,30 @@ describe('buildManifest', () => {
     for (const none of [buildManifest(base), buildManifest({ ...base, ground: false })]) {
       expect('terrain' in none || 'ground' in none).toBe(false);
     }
+  });
+
+  it('names decks.bin after ground.bin, with the grid’s bounds, only when the build wrote it', () => {
+    const base = {
+      datasetVersion: 'fixture-3',
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock: { sources: [] },
+      chunks: [],
+      overtureContrib: []
+    };
+    const grid = {
+      x0: 5240 * 256,
+      y0: 12666 * 256,
+      width: 768,
+      height: 768,
+      dm: new Int16Array(0)
+    };
+    const bounds = gridBounds(grid);
+    const m = buildManifest({ ...base, ground: true, decks: bounds });
+    expect(m.decks).toEqual({ file: '/data/fixture-3/decks.bin', bounds });
+    const keys = Object.keys(m);
+    expect(keys.indexOf('decks')).toBe(keys.indexOf('ground') + 1);
+    for (const none of [buildManifest(base), buildManifest({ ...base, decks: null })])
+      expect('decks' in none).toBe(false);
   });
 
   it('buildManifest omits scenarios by default', () => {

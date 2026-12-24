@@ -145,6 +145,11 @@
     "chunks.max_parcels": 22,
     "chunks.max_raw_bytes": 2447,
     "chunks.total_raw_bytes": 3020,
+    "decks.count": 1,
+    "decks.ends.landed": 1,
+    "decks.ends.solid": 1,
+    "decks.ends.square": 0,
+    "decks.stations": 25,
     "floor_area.rule1": 4,
     "floor_area.rule2": 8,
     "floor_area.rule3": 3,
@@ -214,7 +219,7 @@
     "locationValue.neighborhoods": 3,
     "locationValue.no_area": 0,
     "locationValue.thin": 3,
-    "manifest.bytes": 9565,
+    "manifest.bytes": 9889,
     "mesh_tiles.far.collapsed": 0,
     "mesh_tiles.far.extra": 0,
     "mesh_tiles.far.lots": 1,
@@ -816,7 +821,7 @@
       "ok": true
     },
     {
-      "detail": "manifest 9565/64000 B; neighborhoods 709/150000 B",
+      "detail": "manifest 9889/64000 B; neighborhoods 709/150000 B",
       "id": "V11",
       "ok": true
     },
@@ -980,6 +985,7 @@
     "artifacts": [
       "basemap.pmtiles",
       "buildings.pmtiles",
+      "decks.bin",
       "ground.bin",
       "mesh-tiles.pmtiles",
       "parcels/*",
@@ -988,7 +994,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "db57afcef6c7ac7c8a8b6444a38ccb177d6d3deaf0a90574c814012ee67f6d0e",
+  "lockSha256": "45caae9253a9e01f4db5d4d5d13d8a2d511cdc854db9f619ed5eea052cdd7660",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",

@@ -15,6 +15,7 @@ import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
 import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
+import { decksFixtureCommand } from './steps/decks';
 import { groundFixtureCommand } from './steps/ground';
 import { groundReusing } from './steps/ground-reuse';
 import { solidsReusing } from './steps/solids-reuse';
@@ -187,6 +188,20 @@ const steps: Record<string, { help: string; run: Step }> = {
         sample: args.flags.sample === true,
         force: args.flags.force === true,
         indexDir: sharedCache().roofsIndex
+      });
+    }
+  },
+  decks: {
+    help: 'lock the bridge-decks artifact: --fixture, the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json (the only form so far)',
+    run: async (args) => {
+      if (args.flags.fixture !== true) {
+        console.error('usage: decks --fixture');
+        return 2;
+      }
+      return decksFixtureCommand({
+        lockPath: join(MINI, 'sources.lock.json'),
+        rawDir: join(MINI, 'raw'),
+        linesFile: join(MINI, 'decks.json')
       });
     }
   },

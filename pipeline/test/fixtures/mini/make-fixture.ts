@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
+import prettier from 'prettier';
 import proj4 from 'proj4';
 import { BASEMAP_BUILD, FONTS_COMMIT, FONT_STACKS } from '../../../config';
 import {
@@ -32,6 +33,7 @@ import { censusPages } from './census-raw';
 import { CCCI_CSV } from './ccci-raw';
 import { DGS_CCCI_ID, DGS_CCCI_LABEL, DGS_CCCI_LICENSE, DGS_CCCI_URL } from '../../../sources/dgs';
 import { AFFORDABLE_ROWS, PORTFOLIO_RAW } from './affordable-raw';
+import { miniDeckLines } from './mini-decks';
 import { E, miniGround, miniGroundGrid, OX, OY } from './mini-ground';
 import { MOHCD_RAW, PROJECT_RAW } from './projects-raw';
 
@@ -1175,16 +1177,25 @@ fs.writeFileSync(
   path.join(here, 'ground.bin'),
   deflateRawSync(encodeGround(miniGroundGrid()), { level: 9 })
 );
+// The overpass's lines: `decks --fixture` locks them.
+const decksFile = path.join(here, 'decks.json');
+fs.writeFileSync(
+  decksFile,
+  await prettier.format(JSON.stringify(miniDeckLines()), {
+    ...(await prettier.resolveConfig(decksFile)),
+    parser: 'json'
+  })
+);
 const lock: Lock = { sources: entries };
 const lockFile = path.join(here, 'sources.lock.json');
-const derived = ['building-boxes', 'building-solids', 'ground-surface'];
+const derived = ['bridge-decks', 'building-boxes', 'building-solids', 'ground-surface'];
 const dropped = fs.existsSync(lockFile)
   ? readLock(lockFile).sources.filter((e) => derived.includes(e.id))
   : [];
 if (dropped.length > 0) {
   console.log(
     `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- boxes --fixture, ` +
-      'roofs --fixture, solids --fixture, ground --fixture, then fixture --update-golden'
+      'roofs --fixture, solids --fixture, decks --fixture, ground --fixture, then fixture --update-golden'
   );
 }
 writeLock(lockFile, lock);
