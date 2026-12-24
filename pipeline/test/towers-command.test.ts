@@ -257,24 +257,32 @@ describe('finding a building', () => {
 describe('the towers still to model', () => {
   const LOW = '81e1d92b-4985-4694-a4b4-8a1877952edd';
 
-  it('lists sliced buildings with a box of 40 m and no file, the tallest first', async () => {
+  it('lists what is 60 m tall, or sliced and 40 m, and has no file, the tallest first', async () => {
     const db = await openDuck();
     try {
       await db.run(`
         CREATE TABLE bx_roofs AS SELECT * FROM (VALUES
           ('mid', true), ('tall', true), ('twin', true), ('low', true), ('slab', false),
+          ('sixty', false), ('under', false), ('unsliced', false),
           ('modelled', true), ('replaced', true), ('${LOW}', true)) t(bid, sliced);
         CREATE TABLE render_pieces AS SELECT * FROM (VALUES
           ('mid', '0002', 40.0), ('mid', '0001', 12.0), ('mid', NULL, 12.0),
           ('tall', '0003', 90.5), ('twin', '0004', 40.0), ('low', '0005', 39.9),
-          ('slab', '0006', 80.0), ('modelled', '0007', 200.0), ('replaced', '0007', 60.0),
+          ('slab', '0006', 80.0), ('sixty', '0009', 60.0), ('under', '0010', 59.9),
+          ('unread', '0011', 70.0), ('unsliced', '0007', 85.0), ('modelled', '0007', 200.0), ('replaced', '0007', 60.0),
           ('${LOW}', '0008', 147.0)) t(bid, parcel_id, height_m);
         CREATE TABLE buildings AS
-        SELECT bid, ST_MakeEnvelope(0, 0, 20, 30.04) AS geom FROM bx_roofs`);
+        SELECT DISTINCT bid, ST_MakeEnvelope(0, 0, 20, 30.04) AS geom FROM render_pieces`);
       const file = fileOf('modelled', ['0007'], { solids: [box(0, 0, 0, 5, 5, 5)] });
-      const files = new Map([['modelled', { ...file, replaces: [{ bid: 'replaced' }] }]]);
+      const files = new Map([
+        ['modelled', { ...file, replaces: [{ bid: 'replaced' }, { bid: 'unsliced' }] }]
+      ]);
       expect(await towersToModel(db, files)).toEqual([
         { bid: 'tall', lots: ['0003'], heightM: 90.5, areaM2: 601 },
+        { bid: 'slab', lots: ['0006'], heightM: 80, areaM2: 601 },
+        // the boxes have no roof for it
+        { bid: 'unread', lots: ['0011'], heightM: 70, areaM2: 601 },
+        { bid: 'sixty', lots: ['0009'], heightM: 60, areaM2: 601 },
         { bid: 'mid', lots: ['0001', '0002'], heightM: 40, areaM2: 601 },
         { bid: 'twin', lots: ['0004'], heightM: 40, areaM2: 601 }
       ]);
@@ -288,16 +296,20 @@ describe('the towers still to model', () => {
     for (const why of NOT_TOWERS.values()) expect(why).toMatch(/\w{3}/);
   });
 
-  // the mini's one sliced building stands on a pier, on no lot
+  // the mini has two buildings of 60 m: b14, not sliced, and one on a pier, on no lot
   it('prints each with its lots, size and triangles today, and how many there are', async () => {
     const { code, out } = await towers(['list']);
     expect(code).toBe(0);
     expect(out).toMatch(/^bpier {2}60\.0 m {2}\d+ m2 {2}\d+ triangles {2}lots none$/m);
-    expect(out).not.toMatch(/b14/);
-    expect(out).toMatch(/^1 to model$/m);
+    expect(out).toMatch(/^b14 {2}60\.0 m .* lots 3512014$/m);
+    expect(out).toMatch(/^2 to model$/m);
     const listed = JSON.parse((await towers(['list', '--json'])).out);
-    expect(listed).toEqual([{ bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 214 }]);
+    expect(listed).toEqual([
+      { bid: 'b14', lots: ['3512014'], heightM: 60, areaM2: 120, triangles: 104 },
+      { bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 214 }
+    ]);
     const towersDir = folder();
+    writeFile(towersDir, fileOf('b14', ['3512014'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
     writeFile(towersDir, fileOf('bpier', ['3512001'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
     expect((await towers(['list'], { towersDir })).out).toBe('0 to model');
   });

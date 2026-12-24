@@ -111,7 +111,10 @@ class Refused extends Error {
 
 const CRANE = 'a leg of the gantry crane at Hunters Point, no building';
 
-/** Buildings `list` leaves out that the boxes slice as they do a tower, and why; the lot beside. */
+/** A building this tall is a tower to model whether the boxes slice it or not. */
+const TALL_M = 60;
+
+/** Buildings `list` leaves out that are as tall as a tower, and why; the lot beside. */
 export const NOT_TOWERS: ReadonlyMap<string, string> = new Map([
   ['81e1d92b-4985-4694-a4b4-8a1877952edd', CRANE], // 4591A090
   ['61b52cea-c6a2-4203-9fa3-40598292d0df', CRANE], // 4591A090
@@ -130,8 +133,9 @@ interface TowerToModel {
 }
 
 /**
- * The buildings the boxes slice into slabs, with a box of 40 m or more, that no file draws or
- * replaces and `NOT_TOWERS` does not name: the tallest first. Null is a file that cannot be read.
+ * The buildings of `TALL_M` or more, and those of `TOWER_M` that the boxes slice into slabs, that no
+ * file draws or replaces and `NOT_TOWERS` does not name: the tallest first. Null is a file that
+ * cannot be read.
  */
 export async function towersToModel(
   db: Duck,
@@ -140,8 +144,10 @@ export async function towersToModel(
   const rows = await db.all<{ bid: string; lots: string[] | null; height_m: number; m2: number }>(`
     SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots,
            max(height_m)::DOUBLE AS height_m, round(any_value(ST_Area(b.geom)))::DOUBLE AS m2
-    FROM render_pieces JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
-    WHERE sliced GROUP BY bid HAVING max(height_m) >= ${TOWER_M} ORDER BY height_m DESC, bid`);
+    FROM render_pieces LEFT JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
+    GROUP BY bid
+    HAVING max(height_m) >= CASE WHEN any_value(sliced) THEN ${TOWER_M} ELSE ${TALL_M} END
+    ORDER BY height_m DESC, bid`);
   const done = new Set([
     ...files.keys(),
     ...[...files.values()].flatMap((file) => (file ? replacedBy(file) : []))
