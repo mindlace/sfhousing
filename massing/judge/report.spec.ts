@@ -75,18 +75,22 @@ function fakeScore(strategy: string, lift: number, key: string): StrategyScore {
 
 describe('compare and the report', () => {
   it('says too close to call when the difference interval holds zero', () => {
-    const first = fakeScore('first', 0.2, 'a');
-    const twin = fakeScore('twin', 0.2, 'b');
-    const far = fakeScore('far', 0.9, 'c');
-    const close = compare(first, twin);
+    const close = compare(fakeScore('first', 0.2, 'a'), fakeScore('twin', 0.2, 'b'));
     expect(close.difference.low).toBeLessThan(0);
     expect(close.difference.high).toBeGreaterThan(0);
     expect(close.verdict).toBe('too close to call');
-    // the one told apart more often is behind
+  });
+
+  it('puts the one told apart more often behind, in either order', () => {
+    const first = fakeScore('first', 0.2, 'a');
+    const far = fakeScore('far', 0.9, 'c');
     expect(compare(far, first).verdict).toBe('second ahead');
     expect(compare(first, far).verdict).toBe('first ahead');
+  });
 
-    const report = reportMarkdown([first, twin], pop);
+  it('reports two strategies too close to call', () => {
+    const scores = [fakeScore('first', 0.2, 'a'), fakeScore('twin', 0.2, 'b')];
+    const report = reportMarkdown(scores, pop);
     expect(report).toContain('| first | twin | ');
     expect(report).toContain('too close to call');
   });

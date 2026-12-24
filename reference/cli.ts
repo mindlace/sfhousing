@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
+import { archiveCommand, restoreCommand } from './archive';
 import { against, projectsOfMembers } from './group/against';
 import { findingsCommand, pdftotextOnPath } from './group/findings';
 import { judgeCommand } from './group/judge';
@@ -31,7 +32,8 @@ import { dataDir } from './lib/store';
 import { lotsCommand, lotsKeyCommand } from './lots/run';
 
 const USAGE =
-  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | build [--force]' +
+  'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | archive | restore' +
+  ' | build [--force]' +
   ' | lots [--force] | key [--files evidence|lots|groups|history-things|history-projects] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
@@ -63,6 +65,14 @@ export async function main(argv: string[]): Promise<number> {
       refresh,
       ...io
     });
+  }
+  if (command === 'archive' || command === 'restore') {
+    if (rest.length > 0) {
+      console.error(`${command} takes nothing\n${USAGE}`);
+      return 2;
+    }
+    const at = { repoRoot, rawDir: sharedCache().raw, ...io };
+    return command === 'archive' ? archiveCommand(at) : restoreCommand(at);
   }
   if (command === 'key') {
     const files = rest[0] === '--files';

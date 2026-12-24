@@ -157,7 +157,8 @@ row it gives 1.99, and the spec's 1.39 (21+ against 13 to 20 stories) is also a 
 superseded ones out).
 
 **Record targets** (`recordTargets`, `pipeline/lib/building-records.ts`). The calibration step
-writes `pipeline/.cache/derived/<v>/record-targets.json` (never uploaded) for the record check.
+writes `pipeline/.cache/derived/<v>/record-targets.json` for the record check;
+`upload` publishes it under `data/<v>/checks/`.
 Its window is the latest ten record years to `asOf`, not before 2015. Each target holds
 `stat`, `n`, `se` and `tol`, and `checked` is false (report only) below n = 30:
 
@@ -365,7 +366,8 @@ every provenance at tier 0 to 4 with tier 4 labelled invented.
 
 ## The record check and the cap report (`scripts/record-check.ts`, `scripts/cap-measure.ts`)
 
-`record-check` is the spec's acceptance test. It loads a dataset directory with the timeline host's
+`record-check` is the spec's acceptance test. It loads a dataset directory, or a published version
+(`--version <v> [--from <origin>]`), with the timeline host's
 loader (`loadDataset`), compiles the empty document as the host does (brush lots resolved by
 `resolveBrushRows`, as the host's brush service resolves them), and steps one world with the
 dataset's core (funding and cars) on the host's seed through model month 120. Every simulated row
@@ -390,7 +392,7 @@ statistic over the window of those 120 months as `recordTargets` computes it ove
 
 The in-limit report lines are `recordTargets` run on the histories whose proposed stories are at
 most their base stories at filing, read from `pipeline/.cache/derived/<v>/project-histories.json`
-(`--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
+(with `--version`, from the published version's `checks/`; `--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
 is on the dataset's default outlook ([outlook.md](outlook.md)). A checked target that the
 simulation has no project for misses. A miss listed in `scripts/record-check-accepted.ts` (the
 owner-accepted lines below, by line key, with the ruling's date and dataset) prints as `accepted`

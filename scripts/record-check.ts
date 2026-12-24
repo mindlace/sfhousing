@@ -1,7 +1,9 @@
-// `npx tsx scripts/record-check.ts <datasetDir> [--json] [--targets <file>]` (building-choice
-// spec, Acceptance): runs current law (the empty policy document) in the world engine for its first
-// 120 model months and holds the simulated starts and completions to the record targets the
-// calibration step wrote (`pipeline/.cache/derived/<datasetVersion>/record-targets.json`, Task 5).
+// `npx tsx scripts/record-check.ts <datasetDir> | --version <v> [--from <origin>] [--json]
+// [--targets <file>] [--histories <file>]` (building-choice spec, Acceptance): runs current law (the
+// empty policy document) in the world engine for its first 120 model months and holds the
+// simulated starts and completions to the record targets the calibration step wrote
+// (`pipeline/.cache/derived/<datasetVersion>/record-targets.json`, Task 5).
+// `--version` reads a published version over HTTP, those targets included (`checks/`).
 // One line per check, `pass`, `miss`, `accepted` or `report`, with the n of both sides. A miss the
 // owner accepted (`scripts/record-check-accepted.ts`) prints as `accepted`. Exits 0 with no other
 // miss, 1 with any, 2 when the check could not run (one stderr line, `record-check: {reason}`).
@@ -45,6 +47,7 @@ import {
   type StageBandTarget,
   type Target
 } from '../pipeline/lib/building-records';
+import { CHECK_FILES, checkPath } from '../pipeline/steps/upload';
 import { parseManifest, type Manifest } from '../src/lib/data/manifest';
 import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
@@ -107,7 +110,7 @@ import {
 import type { WorldSetting } from '../src/lib/timeline/world-setting';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../src/lib/timeline/reconcile4';
-import { versionFetch, type DataSource } from './lib/engine-runner';
+import { parseSourceArgs, versionFetch, type DataSource } from './lib/engine-runner';
 import { fundingCheckLines } from './lib/funding-checks';
 import {
   isCallSite,
@@ -1323,8 +1326,8 @@ export function reportText(
 // --- the command ---
 
 const USAGE =
-  'usage: npx tsx scripts/record-check.ts <datasetDir> [--json] [--targets <file>] ' +
-  '[--histories <file>]';
+  'usage: npx tsx scripts/record-check.ts <datasetDir> | --version <v> [--from <origin>] ' +
+  '[--json] [--targets <file>] [--histories <file>]';
 
 export interface RecordIo {
   out(line: string): void;
@@ -1336,41 +1339,21 @@ const CONSOLE_IO: RecordIo = {
   err: (line) => console.error(line)
 };
 
-/** The command's arguments, or the reason they are refused. */
-function parseArgs(
-  argv: string[]
-):
-  | { dir: string; json: boolean; targets: string | null; histories: string | null }
-  | { error: string } {
-  let dir: string | null = null;
-  let json = false;
-  let targets: string | null = null;
-  let histories: string | null = null;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--json') json = true;
-    else if (a === '--targets') {
-      const v = argv[++i];
-      if (v === undefined || v.startsWith('--')) return { error: '--targets needs a file' };
-      targets = v;
-    } else if (a === '--histories') {
-      const v = argv[++i];
-      if (v === undefined || v.startsWith('--')) return { error: '--histories needs a file' };
-      histories = v;
-    } else if (a.startsWith('--')) return { error: `unknown flag ${a}` };
-    else if (dir === null) dir = a;
-    else return { error: USAGE };
-  }
-  return dir === null ? { error: USAGE } : { dir, json, targets, histories };
+/** The text of a build file at `at`: a path, or the address a published version serves it at. */
+async function buildFileText(at: string): Promise<string> {
+  if (!/^https?:/.test(at)) return readFileSync(at, 'utf8');
+  const r = await fetch(at);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.text();
 }
 
 /** `project-histories.json` as the projects step wrote it. */
-function readHistories(path: string): ProjectHistoriesFile {
+async function readHistories(path: string): Promise<ProjectHistoriesFile> {
   let f: ProjectHistoriesFile;
   try {
-    f = JSON.parse(readFileSync(path, 'utf8')) as ProjectHistoriesFile;
-  } catch {
-    throw new Error(`no project histories at ${path}`);
+    f = JSON.parse(await buildFileText(path)) as ProjectHistoriesFile;
+  } catch (e) {
+    throw new Error(`no project histories at ${path} (${messageOf(e)})`, { cause: e });
   }
   if (f.schema !== 1 || !Array.isArray(f.histories))
     throw new Error(`project histories at ${path} are not schema 1`);
@@ -1378,12 +1361,12 @@ function readHistories(path: string): ProjectHistoriesFile {
 }
 
 /** `record-targets.json` as the calibration step wrote it. */
-function readTargets(path: string): RecordTargets {
+async function readTargets(path: string): Promise<RecordTargets> {
   let t: RecordTargets;
   try {
-    t = JSON.parse(readFileSync(path, 'utf8')) as RecordTargets;
-  } catch {
-    throw new Error(`no record targets at ${path}`);
+    t = JSON.parse(await buildFileText(path)) as RecordTargets;
+  } catch (e) {
+    throw new Error(`no record targets at ${path} (${messageOf(e)})`, { cause: e });
   }
   if (t.schema !== 1)
     throw new Error(`record targets at ${path} have schema ${String(t.schema)}, not 1`);
@@ -1391,26 +1374,36 @@ function readTargets(path: string): RecordTargets {
 }
 
 export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0 | 1 | 2> {
-  const args = parseArgs(argv);
-  if ('error' in args) {
-    io.err(`record-check: ${args.error}`);
+  const parsed = parseSourceArgs(argv, { json: 'bool', targets: 'value', histories: 'value' });
+  if ('error' in parsed) {
+    const missing = parsed.error.startsWith('give a dataset directory');
+    io.err(`record-check: ${missing ? USAGE : `${parsed.error}; ${USAGE}`}`);
     return 2;
   }
+  const { src, flags } = parsed;
   try {
     let version: string;
-    try {
-      version = parseManifest(
-        JSON.parse(readFileSync(join(args.dir, 'manifest.json'), 'utf8'))
-      ).datasetVersion;
-    } catch {
-      throw new Error(`no dataset at ${args.dir}`);
+    if ('version' in src) version = src.version;
+    else {
+      try {
+        version = parseManifest(
+          JSON.parse(readFileSync(join(src.dir, 'manifest.json'), 'utf8'))
+        ).datasetVersion;
+      } catch {
+        throw new Error(`no dataset at ${src.dir}`);
+      }
     }
-    const targetsPath =
-      args.targets ?? join(ROOT, 'pipeline/.cache/derived', version, RECORD_TARGETS_JSON);
-    const targets = readTargets(targetsPath);
-    const historiesPath =
-      args.histories ?? join(ROOT, 'pipeline/.cache/derived', version, 'project-histories.json');
-    const hf = readHistories(historiesPath);
+    // The build's files: where it wrote them, or where `upload` published them.
+    const at = (given: string | true | undefined, name: (typeof CHECK_FILES)[number]): string =>
+      typeof given === 'string'
+        ? given
+        : 'version' in src
+          ? `${src.origin.replace(/\/+$/, '')}/data/${version}/${checkPath(name)}`
+          : join(ROOT, 'pipeline/.cache/derived', version, name);
+    const targetsPath = at(flags.targets, RECORD_TARGETS_JSON);
+    const targets = await readTargets(targetsPath);
+    const historiesPath = at(flags.histories, 'project-histories.json');
+    const hf = await readHistories(historiesPath);
     if (hf.asOf !== targets.asOf) {
       throw new Error(
         `asOf differs: targets ${targetsPath} ${targets.asOf}, histories ${historiesPath} ` +
@@ -1424,7 +1417,7 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
       stageMonths: stageMonthTargets(hf.histories, hf.asOf, cal)
     };
     const warnings: string[] = [];
-    const worlds = await openWorlds(args.dir, { warn: (m) => warnings.push(m) });
+    const worlds = await openWorlds(src, { warn: (m) => warnings.push(m) });
     const run = worlds.run(DEFAULT_POLICY4, {
       months: RECORD_MONTHS,
       series: true,
@@ -1453,7 +1446,7 @@ export async function main(argv: string[], io: RecordIo = CONSOLE_IO): Promise<0
       standingRun
     );
     for (const w of warnings) io.err(w);
-    if (args.json) {
+    if (flags.json === true) {
       io.out(
         JSON.stringify(
           {
