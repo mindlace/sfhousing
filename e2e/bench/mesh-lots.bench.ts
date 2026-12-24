@@ -2,7 +2,9 @@
 // buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every
 // frame, and with 1,000 lots drawn as models. The pitch-70 pan also asserts the layer draws
 // prebuilt mesh tiles (`meshTiles` > 0, the camera's zoom reaching z14) and that none fell back
-// (`meshFallbacks` 0). Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels, so
+// (`meshFallbacks` 0). The tiles ahead cases pan one way over tiles not yet loaded, and back and
+// forth in a large window, each with the ring off and on, and report the wanted tiles that were
+// missing. Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels, so
 // every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
@@ -11,7 +13,7 @@ import { defaultFrame } from '../../src/lib/map/camera';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import { newVisitor } from '../helpers/game';
 import { meshSettled } from '../helpers/mesh';
-import { PAN_BAR_MS, panFor, pct, verdict } from './bench-util';
+import { missingLine, missingWhile, PAN_BAR_MS, panFor, pct, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhBrush?: SfhBrushDebug };
 type CameraFrame = ReturnType<typeof defaultFrame>;
@@ -43,9 +45,9 @@ async function open(page: Page): Promise<{ renderer: string; dpr: number }> {
   });
 }
 
-async function jump(page: Page, frame: CameraFrame): Promise<void> {
+async function jump(page: Page, frame: CameraFrame, settleMs?: number): Promise<void> {
   await page.evaluate((f) => (window as Win).__sfhMap!.map!.jumpTo(f), frame);
-  await meshSettled(page);
+  await meshSettled(page, settleMs);
 }
 
 /**
@@ -115,17 +117,89 @@ async function report(
 test('bench:map: mesh pan at the default camera', async ({ page }) => {
   const env = await open(page);
   await jump(page, defaultFrame(1280));
-  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
-  await report(page, 'mesh pan at the default camera', deltas, env);
+  const [deltas, missing] = await missingWhile(page, () =>
+    panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S })
+  );
+  await report(page, 'mesh pan at the default camera', deltas, env, ` ${missingLine(missing)}`);
 });
 
 test('bench:map: mesh pan at pitch 70', async ({ page }) => {
   // The app's pitch cap, looking south-west across the city: the buildings run to the horizon.
   const env = await open(page);
   await jump(page, { center: [-122.401, 37.789], zoom: 15, pitch: 70, bearing: 225 });
-  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
-  await report(page, 'mesh pan at pitch 70', deltas, env, '', true);
+  const [deltas, missing] = await missingWhile(page, () =>
+    panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S })
+  );
+  await report(page, 'mesh pan at pitch 70', deltas, env, ` ${missingLine(missing)}`, true);
 });
+
+/** What each request for building tiles waits, as on a real network, ms. */
+const TILE_DELAY_MS = Number(process.env.SFH_BENCH_TILE_DELAY_MS ?? 150);
+
+interface AheadCase {
+  name: string;
+  frame: CameraFrame;
+  /** CSS px a second, west. */
+  speed: number;
+  ms: number;
+  /** Turns back this often, ms; else it goes one way, over tiles not loaded before it. */
+  flipMs?: number;
+  size?: { width: number; height: number };
+}
+
+/** The longest wait for a view, or its ring, to load behind the delay. */
+const AHEAD_SETTLE_MS = 60_000;
+
+/** Zoom 14 from the city's south-east: the ground it pans over has buildings. */
+const SOUTH_EAST: CameraFrame = { ...defaultFrame(1280), center: [-122.395, 37.765], zoom: 14 };
+const AHEAD_CASES: AheadCase[] = [
+  ...[
+    { name: 'zoom 14', frame: SOUTH_EAST, px: 1800 },
+    { name: 'zoom 15 pitch 55', frame: BENCH_VIEW, px: 3600 },
+    { name: 'zoom 15 pitch 70', frame: { ...BENCH_VIEW, pitch: 70 }, px: 3600 }
+  ].flatMap(({ px, ...c }) =>
+    [360, 1200].map((speed) => ({ ...c, speed, ms: (px / speed) * 1000 }))
+  ),
+  {
+    // The view alone holds most of the tile cache here.
+    name: 'back and forth, 1920 by 1000, zoom 15 pitch 60',
+    frame: { ...BENCH_VIEW, pitch: 60, bearing: 225 },
+    speed: 600,
+    ms: PAN_MS,
+    flipMs: 1000,
+    size: { width: 1920, height: 1000 }
+  }
+];
+
+for (const { name, frame, speed, ms, flipMs = Infinity, size } of AHEAD_CASES)
+  for (const ahead of [false, true])
+    test(`bench:map: tiles ahead ${ahead ? 'on' : 'off'}, ${name}, ${speed} px/s`, async ({
+      page
+    }) => {
+      if (size) await page.setViewportSize(size);
+      await page.route(/\/(mesh-tiles|buildings)\.pmtiles/, async (route) => {
+        await new Promise((r) => setTimeout(r, TILE_DELAY_MS));
+        // A request the layer cancelled meanwhile has nothing left to continue.
+        await route.continue().catch(() => {});
+      });
+      const env = await open(page);
+      await page.evaluate((on) => (window as Win).__sfhMap!.setMeshAhead(on), ahead);
+      // Every tile waits, so a large first view takes longer than the usual 5 s.
+      await jump(page, frame, AHEAD_SETTLE_MS);
+      // What the page opened with, and any ring it had, is dropped: only this view is loaded.
+      await page.evaluate(() => (window as Win).__sfhMap!.reloadBuildings());
+      await meshSettled(page, AHEAD_SETTLE_MS);
+      await page.waitForFunction(
+        () => (window as Win).__sfhMap!.meshStats()!.pendingAhead === 0,
+        null,
+        { timeout: AHEAD_SETTLE_MS }
+      );
+      const [deltas, missing] = await missingWhile(page, () =>
+        panFor(page, { ms, speed: -speed, flipMs })
+      );
+      const extra = ` ahead=${ahead ? 'on' : 'off'} speed=${speed} tileDelay=${TILE_DELAY_MS}ms ${missingLine(missing)}`;
+      await report(page, `tiles ahead, ${name}`, deltas, env, extra);
+    });
 
 test('bench:map: lot churn', async ({ page }) => {
   const env = await open(page);

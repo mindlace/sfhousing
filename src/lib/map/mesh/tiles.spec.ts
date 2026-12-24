@@ -1,18 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aheadBudget,
+  AheadMemory,
+  JUST_SEEN_MS,
+  aheadRoom,
   beyondFog,
   cacheCapBytes,
+  followTravel,
   MAX_IN_FLIGHT,
   boxMeetsView,
   meshNeighbours,
   meshOverhangUnits,
   MIN_TILE_Z,
+  panReach,
   planFrame,
   TileCache,
+  tilesAhead,
+  TRAVEL_HOLD_MS,
   tileKey,
   tileZoomOnGround,
-  tileZoomToHorizon
+  tileZoomToHorizon,
+  type Pan,
+  type Travel
 } from './tiles';
+import { keysOf, viewTestAt, wantedAt, type PanCamera } from './test/pan-view';
 import { MESH_TILE_OVERHANG } from '../../data/mesh-tile';
 import { GROUND_MAX_M, GROUND_MIN_M } from '../ground/depth';
 import type { TileRef } from './types';
@@ -494,5 +505,523 @@ describe('mesh tile neighbours', () => {
     expect(boxMeetsView(m, 0, 890)).toBe(false);
     expect(boxMeetsView(m, 0, 890, GROUND_MIN_M)).toBe(true);
     expect(GROUND_MIN_M).toBe(-21);
+  });
+});
+
+describe('tiles ahead of the view', () => {
+  /** Overhead at zoom 15, 1280 by 800 px: 2.5 by 1.6 tiles round the centre of a tile. */
+  const OVER: PanCamera = { at: [5241.5, 12667.5], zoom: 15, pitch: 0 };
+  const moved = (c: PanCamera, [x, y]: Pan): PanCamera => ({
+    ...c,
+    at: [c.at[0] + x, c.at[1] + y]
+  });
+  const ahead = (c: PanCamera, depth: number, travel: Pan | null = null) =>
+    tilesAhead(wantedAt(c), viewTestAt(c), depth, travel);
+  const EAST: Pan = [1, 0];
+  const overlaps = (a: TileRef, b: TileRef): boolean => {
+    const [hi, lo] = a.z >= b.z ? [a, b] : [b, a];
+    const s = hi.z - lo.z;
+    return hi.x >> s === lo.x && hi.y >> s === lo.y;
+  };
+
+  it('says how far a pan brings a tile into view, by the test the view itself makes', () => {
+    const view = viewTestAt({ ...OVER, pitch: 55, bearing: 30 });
+    const pan: Pan = [0.6, 0.8];
+    let brought = 0;
+    for (let x = 5236; x <= 5247; x++)
+      for (let y = 12661; y <= 12674; y++) {
+        const t = { z: 15, x, y };
+        const box = { margin: 2048, topM: view.topM, lowM: view.lowM };
+        const s = panReach(view.matrixOf(t), box, view.fogEndW)(pan[0] * 8192, pan[1] * 8192);
+        const seenAfter = (by: number) => {
+          const v = viewTestAt(
+            moved({ ...OVER, pitch: 55, bearing: 30 }, [pan[0] * by, pan[1] * by])
+          );
+          const m = v.matrixOf(t);
+          return (
+            boxMeetsView(m, 2048, v.topM, v.lowM) && !beyondFog(m, v.fogEndW!, v.topM, v.lowM, 2048)
+          );
+        };
+        if (s === Infinity) {
+          expect([0, 0.5, 1, 2].map(seenAfter), tileKey(t)).toEqual([false, false, false, false]);
+          continue;
+        }
+        if (s > 0) {
+          brought++;
+          expect(seenAfter(s - 0.001), tileKey(t)).toBe(false);
+        }
+        expect(seenAfter(s + 0.001), tileKey(t)).toBe(true);
+      }
+    expect(brought).toBeGreaterThan(5);
+  });
+
+  it('holds every tile a short pan any way would want, and none the view wants', () => {
+    const got = new Set(keysOf(ahead(OVER, 1.2)));
+    const want = new Set(keysOf(wantedAt(OVER)));
+    for (const k of want) expect(got.has(k), k).toBe(false);
+    for (const pan of [EAST, [-1, 0], [0, 1], [0, -1]] as Pan[]) {
+      const next = keysOf(wantedAt(moved(OVER, [pan[0] * 1.1, pan[1] * 1.1])));
+      const fresh = next.filter((k) => !want.has(k));
+      expect(fresh.length).toBeGreaterThan(0);
+      for (const k of fresh) expect(got.has(k), `${pan}: ${k}`).toBe(true);
+    }
+  });
+
+  it('goes no farther than the depth', () => {
+    expect(ahead(OVER, 0)).toEqual([]);
+    expect(ahead(OVER, 0.5).length).toBeLessThan(ahead(OVER, 1.5).length);
+  });
+
+  it('puts the nearest the view first while the view is still', () => {
+    const c = moved(OVER, [0.3, 0]);
+    const got = ahead(c, 1.5);
+    const view = viewTestAt(c);
+    const box = { margin: 2048, topM: view.topM, lowM: view.lowM };
+    const near = got.map((t) => {
+      const reach = panReach(view.matrixOf(t), box, view.fogEndW);
+      const r = Math.SQRT1_2 * 8192;
+      return Math.min(
+        ...[-1, 0, 1].flatMap((x) =>
+          [-1, 0, 1].flatMap((y) =>
+            x || y ? [x && y ? reach(x * r, y * r) : reach(x * 8192, y * 8192)] : []
+          )
+        )
+      );
+    });
+    expect(near).toEqual([...near].sort((a, b) => a - b));
+    expect(near[0]).toBeLessThan(near[near.length - 1]);
+  });
+
+  it('puts those in the direction of travel first', () => {
+    const wantX = wantedAt(OVER).map((t) => t.x);
+    const east = ahead(OVER, 1, EAST);
+    const west = ahead(OVER, 1, [-1, 0]);
+    const n = east.filter((t) => t.x > Math.max(...wantX)).length;
+    expect(n).toBeGreaterThan(2);
+    // The rows level with the view come in first; the corners need a turn as well.
+    const level = new Set(wantedAt(OVER).map((t) => t.y));
+    const count = level.size;
+    for (const t of east.slice(0, count))
+      expect(t.x, tileKey(t)).toBeGreaterThan(Math.max(...wantX));
+    for (const t of west.slice(0, count)) expect(t.x, tileKey(t)).toBeLessThan(Math.min(...wantX));
+    expect(keysOf(east).sort()).toEqual(keysOf(west).sort());
+  });
+
+  it.each([55, 70])('at pitch %i asks at the zoom the view would, overlapping nothing', (pitch) => {
+    const c: PanCamera = { at: [5243.2, 12664.4], zoom: 15, pitch, bearing: 225 };
+    const want = wantedAt(c);
+    const got = ahead(c, 0.5);
+    expect(got.length).toBeGreaterThan(0);
+    const all = [...want, ...got];
+    all.forEach((a, i) =>
+      all
+        .slice(i + 1)
+        .forEach((b) => expect(overlaps(a, b), `${tileKey(a)} ${tileKey(b)}`).toBe(false))
+    );
+    // What a short pan brings in from outside is asked for as the view will ask for it: the same
+    // tile at the same zoom. (Past pitch 60 a pan also changes the zoom of tiles in view.)
+    const held = new Set(keysOf(got));
+    let brought = 0;
+    for (const pan of [EAST, [-1, 0], [0, 1], [0, -1]] as Pan[])
+      for (const t of wantedAt(moved(c, [pan[0] * 0.3, pan[1] * 0.3]))) {
+        if (want.some((w) => overlaps(w, t))) continue;
+        brought++;
+        expect(held.has(tileKey(t)), `${pan}: ${tileKey(t)}`).toBe(true);
+      }
+    expect(brought).toBeGreaterThan(0);
+    if (pitch === 70) expect(new Set(got.map((t) => t.z)).size).toBeGreaterThan(1);
+  });
+
+  it('stays inside the world', () => {
+    const everywhere = {
+      ...viewTestAt(OVER),
+      matrixOf: () => new Float64Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+    };
+    const n = 2 ** 15;
+    // Every box meets this view at once, so the ring would run on without end: one tile's depth.
+    const got = tilesAhead([{ z: 15, x: 0, y: n - 1 }], everywhere, 1, null);
+    expect(got.length).toBeGreaterThan(0);
+    for (const t of got) expect(t.x >= 0 && t.y < n, tileKey(t)).toBe(true);
+  });
+});
+
+describe('the direction of travel', () => {
+  const run = (steps: [Pan, number][]): Travel | null =>
+    steps.reduce<Travel | null>((t, [at, ms]) => followTravel(t, at, ms, 2), null);
+
+  it('is none at first, then the way the centre goes', () => {
+    expect(run([[[10, 10], 0]])!.dir).toBeNull();
+    const t = run([
+      [[10, 10], 0],
+      [[10.3, 10.4], 16]
+    ]);
+    expect(t!.dir![0]).toBeCloseTo(0.6);
+    expect(t!.dir![1]).toBeCloseTo(0.8);
+  });
+
+  it('holds through a frame or two without a move, and lapses after', () => {
+    const t = run([
+      [[10, 10], 0],
+      [[10.1, 10], 16],
+      [[10.1, 10], 32]
+    ]);
+    expect(t!.dir).toEqual([1, 0]);
+    expect(followTravel(t, [10.1, 10], 16 + TRAVEL_HOLD_MS + 1, 2).dir).toBeNull();
+  });
+
+  it('turns with the pan, and one shaky frame does not turn it', () => {
+    const steps: [Pan, number][] = [[[10, 10], 0]];
+    for (let i = 1; i <= 10; i++) steps.push([[10 + i * 0.1, 10], i * 16]);
+    const steady = run(steps);
+    const shaken = followTravel(steady, [10.99, 10.01], 176, 2);
+    expect(shaken.dir![0]).toBeGreaterThan(0.9);
+    let back = steady;
+    for (let i = 1; i <= 10; i++) back = followTravel(back, [11 - i * 0.1, 10], 160 + i * 16, 2);
+    expect(back!.dir![0]).toBeLessThan(-0.9);
+  });
+
+  it('is none after a jump', () => {
+    const t = run([
+      [[10, 10], 0],
+      [[10.1, 10], 16],
+      [[15, 10], 32]
+    ]);
+    expect(t!.dir).toBeNull();
+  });
+});
+
+describe('frame plan with tiles ahead', () => {
+  const row = (from: number, n: number, y = 0) =>
+    Array.from({ length: n }, (_, i) => ({ z: 15, x: from + i, y }));
+  const plan = (
+    want: TileRef[],
+    ahead: TileRef[],
+    o: { loaded?: TileRef[]; pending?: TileRef[]; failed?: TileRef[]; room?: number } = {}
+  ) => {
+    const loaded = new Set((o.loaded ?? []).map(tileKey));
+    return planFrame(
+      want,
+      (k) => loaded.has(k),
+      new Set((o.pending ?? []).map(tileKey)),
+      new Set((o.failed ?? []).map(tileKey)),
+      MAX_IN_FLIGHT,
+      { tiles: ahead, room: o.room ?? Infinity }
+    );
+  };
+
+  it('fills the free slots in order once the view has asked for all it wants', () => {
+    const want = row(0, 3);
+    const ahead = row(3, 9);
+    const p = plan(want, ahead, { loaded: [want[0]], pending: [want[1]] });
+    expect(p.request).toEqual([want[2], ...ahead.slice(0, 4)]);
+    expect(p.draw).toEqual(['15/0/0']);
+  });
+
+  it('asks for none while a wanted tile still has no slot', () => {
+    const want = row(0, 8);
+    expect(plan(want, row(8, 4)).request).toEqual(want.slice(0, 6));
+  });
+
+  it('takes back the slot of the tile least ahead for a wanted one', () => {
+    const want = row(0, 2);
+    const ahead = row(2, 6);
+    const p = plan(want, ahead, { pending: ahead });
+    expect(p.cancel).toEqual([ahead[5], ahead[4]]);
+    expect(p.request).toEqual(want);
+  });
+
+  it('takes no slot back from a wanted tile', () => {
+    const want = row(0, 8);
+    const p = plan(want, [], { pending: want.slice(0, 6) });
+    expect([p.cancel, p.request]).toEqual([[], []]);
+  });
+
+  it('neither cancels nor asks again for a tile ahead that became wanted', () => {
+    const [t] = row(0, 1);
+    const p = plan([t], row(1, 2), { pending: [t] });
+    expect(p.cancel).toEqual([]);
+    expect(p.request).toEqual(row(1, 2));
+  });
+
+  it('lets a tile that left the view go on while it is ahead, and cancels it after', () => {
+    const [t, u] = row(0, 2);
+    expect(plan([u], [t], { loaded: [u], pending: [t] }).cancel).toEqual([]);
+    expect(plan([u], [], { loaded: [u], pending: [t] }).cancel).toEqual([t]);
+  });
+
+  it('never asks again for a failed tile, in view or ahead, nor waits on one', () => {
+    const [t, u] = row(0, 2);
+    const ahead = row(2, 2);
+    const p = plan([t, u], ahead, { loaded: [t], failed: [u, ahead[0]] });
+    expect(p.request).toEqual([ahead[1]]);
+  });
+
+  it('asks for no more tiles ahead than there is room for', () => {
+    expect(plan([], row(0, 6), { room: 2 }).request).toEqual(row(0, 2));
+    expect(plan([], row(0, 6), { room: 0 }).request).toEqual([]);
+  });
+
+  it('does not draw a loaded tile ahead', () => {
+    const [t, u] = row(0, 2);
+    expect(plan([t], [u], { loaded: [t, u] })).toEqual({
+      draw: ['15/0/0'],
+      request: [],
+      cancel: []
+    });
+  });
+});
+
+describe('memory for the tiles ahead', () => {
+  const MB = 2 ** 20;
+
+  it('is a quarter of the full cache, and none under the small cap or while saving data', () => {
+    expect(aheadBudget(256 * MB, false)).toBe(64 * MB);
+    expect(aheadBudget(96 * MB, false)).toBe(0);
+    expect(aheadBudget(256 * MB, true)).toBe(0);
+  });
+
+  it('has room for as many more tiles as the budget and the kept tiles leave', () => {
+    const o = { budget: 64, cap: 256, kept: 100, ahead: 20, coming: 1, tile: 10 };
+    expect(aheadRoom(o)).toBe(3); // 64 - 20 - 10 = 34
+    expect(aheadRoom({ ...o, kept: 230 })).toBe(0); // 26 left in all, 30 spoken for
+    expect(aheadRoom({ ...o, budget: 0 })).toBe(0);
+    // Nothing measured yet: any tile may be large.
+    expect(aheadRoom({ ...o, ahead: 0, coming: 0, tile: 0 })).toBe(0);
+  });
+
+  /** A cache of 10-byte tiles, in the order given. */
+  const cacheOf = (cap: number, ids: string[]) => {
+    const c = new TileCache<{ id: string; bytes: number }>(cap);
+    for (const id of ids) c.set(id, { id, bytes: 10 });
+    return c;
+  };
+  const evicted = (
+    c: TileCache<{ id: string; bytes: number }>,
+    keep: string[],
+    o: { unseen: string[]; order: string[]; justSeen: string[] }
+  ) =>
+    c
+      .evict(new Set(keep), {
+        unseen: new Set(o.unseen),
+        order: o.order,
+        justSeen: new Set(o.justSeen)
+      })
+      .map((v) => v.id);
+
+  it('goes first those no longer ahead, before any tile seen', () => {
+    const c = cacheOf(40, ['old', 'view', 'gone', 'a', 'recent']);
+    const o = { unseen: ['gone', 'a'], order: ['a'], justSeen: ['view', 'recent'] };
+    expect(evicted(c, ['view'], o)).toEqual(['gone']);
+  });
+
+  it('then the tiles seen long ago outside the ring, so a full cache still holds one', () => {
+    const c = cacheOf(40, ['near', 'old', 'recent', 'view', 'a', 'b']);
+    const o = { unseen: ['a', 'b'], order: ['near', 'a', 'b'], justSeen: ['recent', 'view'] };
+    expect(evicted(c, ['view'], o)).toEqual(['old', 'b']);
+  });
+
+  it('then the ring from its far end, seen or not, before any tile just seen', () => {
+    const c = cacheOf(30, ['far', 'r1', 'r2', 'view', 'a']);
+    // The tiles just seen lie in the ring's area too: they left the view by its near edge.
+    const o = { unseen: ['a'], order: ['r2', 'a', 'far', 'r1'], justSeen: ['r1', 'r2', 'view'] };
+    expect(evicted(c, ['view'], o)).toEqual(['far', 'a']);
+  });
+
+  it('a view over three quarters of the cache costs the ring, not the tile that just left', () => {
+    const c = new TileCache<{ id: string; bytes: number }>(256);
+    const sizes = { view: 200, left: 20, a: 20, b: 20 };
+    for (const [id, bytes] of Object.entries(sizes)) c.set(id, { id, bytes });
+    const o = { unseen: ['a', 'b'], order: ['left', 'a', 'b'], justSeen: ['view', 'left'] };
+    expect(evicted(c, ['view'], o)).toEqual(['b']);
+  });
+
+  it('and last, as with no ring, the tiles just seen, the longest ago first', () => {
+    const c = cacheOf(20, ['r1', 'r2', 'view']);
+    const o = { unseen: [], order: ['r1'], justSeen: ['r1', 'r2', 'view'] };
+    expect(evicted(c, ['view'], o)).toEqual(['r1']);
+  });
+
+  /** Frames over one cache, every request answered by the next frame; what each asked for ahead. */
+  function frames(
+    cap: number,
+    budget: number,
+    views: { want: TileRef[]; ring: TileRef[] }[],
+    bytesOf: (key: string) => number
+  ) {
+    const cache = new TileCache<{ id: string; bytes: number }>(cap);
+    const memory = new AheadMemory();
+    let pending: string[] = [];
+    return views.map(({ want, ring }, i) => {
+      const nowMs = i * 1000;
+      const wanted = new Set(want.map(tileKey));
+      for (const id of pending) {
+        cache.set(id, { id, bytes: bytesOf(id) });
+        memory.loaded(id);
+      }
+      pending = [];
+      const held = [...cache.values()];
+      const bytes = (key: string) => held.find((v) => v.id === key)?.bytes ?? 0;
+      const ahead = memory.plan(ring, {
+        budget,
+        cap,
+        nowMs,
+        bytesOf: bytes,
+        wanted,
+        coming: 0,
+        tile: held.length === 0 ? 0 : cache.bytes / held.length,
+        waiting: new Set()
+      });
+      const p = planFrame(want, (k) => cache.has(k), none, none, MAX_IN_FLIGHT, ahead);
+      pending = p.request.map(tileKey);
+      const keep = new Set([...p.draw, ...wanted]);
+      for (const key of keep) memory.seen(key, nowMs);
+      const out = cache.evict(keep, ahead.held).map((v) => v.id);
+      for (const id of out) memory.evicted(id, ahead.held, nowMs);
+      expect(cache.bytes).toBeLessThanOrEqual(Math.max(cap, keep.size * 100));
+      return { asked: pending.filter((k) => !wanted.has(k)), out };
+    });
+  }
+  const none = new Set<string>();
+  const row = (from: number, n: number): TileRef[] =>
+    Array.from({ length: n }, (_, i) => ({ z: 15, x: from + i, y: 0 }));
+
+  it('a full cache never fetches, evicts and fetches the same tile', () => {
+    // The view's tiles are small and the ring's far larger: the mean says there is room for a second
+    // of those, and the cache has none.
+    const view = { want: row(0, 4), ring: row(4, 8) };
+    const got = frames(100, 90, Array(40).fill(view), (k) =>
+      Number(k.split('/')[1]) < 4 ? 2 : 70
+    );
+    const asked = got.flatMap((f) => f.asked);
+    expect(got.flatMap((f) => f.out).length).toBeGreaterThan(0);
+    expect(new Set(asked).size).toBe(asked.length);
+    expect(got.slice(-10).flatMap((f) => [...f.asked, ...f.out])).toEqual([]);
+  });
+
+  it('a long pan keeps its ring: what fell out of it does not use up the budget', () => {
+    // Each view leaves two tiles of its ring behind, never wanted.
+    const views = Array.from({ length: 60 }, (_, i) => ({
+      want: row(i * 2, 2),
+      ring: [...row(i * 2 + 2, 2), ...row(5000 + i * 2, 2)]
+    }));
+    const got = frames(200, 50, views, () => 10);
+    for (const f of got.slice(-20)) expect(f.asked.length).toBeGreaterThan(0);
+  });
+
+  it('and never a kept one, however full', () => {
+    const c = cacheOf(20, ['v1', 'v2', 'v3', 'a']);
+    const o = { unseen: ['a'], order: ['a'], justSeen: ['v1', 'v2', 'v3'] };
+    expect(evicted(c, ['v1', 'v2', 'v3'], o)).toEqual(['a']);
+  });
+
+  /** What a memory allows of a ring over tiles of 10 bytes. */
+  const planOf = (memory: AheadMemory, ring: TileRef[], nowMs: number, loaded: string[]) =>
+    memory.plan(ring, {
+      budget: 50,
+      cap: 100,
+      nowMs,
+      bytesOf: (key) => (loaded.includes(key) ? 10 : 0),
+      wanted: new Set(),
+      coming: 0,
+      tile: 10,
+      waiting: new Set()
+    });
+  const keysAt = (from: number, n: number) => row(from, n).map(tileKey);
+
+  it('the tiles just seen take room from the ring, and those seen long ago in its area fill it', () => {
+    const memory = new AheadMemory();
+    const seen = keysAt(0, 8);
+    for (const key of seen) memory.seen(key, 0);
+    // 80 of the 100 bytes are just seen, though the last two of them lie in the ring.
+    expect(planOf(memory, row(6, 6), 1000, seen).room).toBe(2);
+    // Later none is: the two in the ring's area count against its budget of 50.
+    expect(planOf(memory, row(6, 6), JUST_SEEN_MS + 1, seen).room).toBe(3);
+  });
+
+  it('there is no ring for a while after a tile just seen had to go', () => {
+    const memory = new AheadMemory();
+    const [key] = keysAt(0, 1);
+    memory.seen(key, 0);
+    const { held } = planOf(memory, row(1, 3), 100, [key]);
+    memory.evicted(key, held, 100);
+    expect(planOf(memory, row(1, 3), 200, [])).toMatchObject({
+      tiles: [],
+      room: 0,
+      held: { order: [] }
+    });
+    expect(planOf(memory, row(1, 3), 101 + JUST_SEEN_MS, []).tiles).toHaveLength(3);
+  });
+
+  /** When a still view of this ring, wanting nothing, has something more to fetch. */
+  const wakeOf = (memory: AheadMemory, ring: TileRef[], nowMs: number, loaded: string[]) =>
+    memory.wakeAtMs(ring, {
+      budget: 50,
+      cap: 100,
+      nowMs,
+      bytesOf: (key) => (loaded.includes(key) ? 10 : 0),
+      wanted: new Set(),
+      coming: 0,
+      tile: 10,
+      fetchable: (key) => !loaded.includes(key)
+    });
+
+  it('a still view goes on once tiles just seen leave room, if the ring lacks any', () => {
+    const memory = new AheadMemory();
+    const seen = keysAt(0, 10);
+    seen.forEach((key, i) => memory.seen(key, i * 10));
+    expect(wakeOf(memory, row(20, 3), 100, seen)).toBe(JUST_SEEN_MS);
+    expect(wakeOf(memory, row(20, 3), 100, [...seen, ...keysAt(20, 3)])).toBeNull();
+    // The first five to leave lie in the ring, and only fill it.
+    expect(wakeOf(memory, [...row(0, 5), ...row(20, 3)], 100, seen)).toBeNull();
+  });
+
+  it('a still view goes on when the stop for a crowded cache ends, and not before', () => {
+    const memory = new AheadMemory();
+    const seen = keysAt(0, 2);
+    for (const key of seen) memory.seen(key, 0);
+    memory.evicted(seen[0], planOf(memory, row(5, 3), 100, seen).held, 100);
+    expect(wakeOf(memory, row(5, 3), 200, [seen[1]])).toBe(100 + JUST_SEEN_MS);
+    expect(wakeOf(memory, row(5, 3), 101 + JUST_SEEN_MS, [])).toBeNull();
+  });
+
+  it('a seen tile evicted from the ring is not fetched ahead again while it is there', () => {
+    const memory = new AheadMemory();
+    const [key] = keysAt(1, 1);
+    memory.seen(key, 0);
+    const late = JUST_SEEN_MS + 1;
+    memory.evicted(key, planOf(memory, row(1, 3), late, [key]).held, late);
+    expect(planOf(memory, row(1, 3), late, []).tiles.map(tileKey)).toEqual(keysAt(2, 2));
+    planOf(memory, row(2, 2), late, []);
+    expect(planOf(memory, row(1, 3), late, []).tiles.map(tileKey)).toEqual(keysAt(1, 3));
+  });
+});
+
+describe('arrived tiles', () => {
+  const ring = [5, 6, 7].map((x): TileRef => ({ z: 15, x, y: 0 }));
+  const none = new Set<string>();
+
+  it('go up together when the view wants them, and alone', () => {
+    const memory = new AheadMemory();
+    const wanted = new Set(['15/1/0', '15/2/0']);
+    expect(memory.arrivals(['15/5/0', '15/1/0', '15/2/0'], wanted, ring, 0)).toEqual({
+      upload: ['15/1/0', '15/2/0'],
+      drop: []
+    });
+  });
+
+  it('else one, the soonest ahead first, and one ahead no longer is dropped', () => {
+    const memory = new AheadMemory();
+    expect(memory.arrivals(['15/9/0', '15/7/0', '15/6/0'], none, ring, 0)).toEqual({
+      upload: ['15/6/0'],
+      drop: ['15/9/0']
+    });
+  });
+
+  it('one the view asked for and just left is kept, and counts as seen once loaded', () => {
+    const memory = new AheadMemory();
+    memory.seen('15/9/0', 0);
+    expect(memory.arrivals(['15/9/0'], none, ring, 10)).toEqual({ upload: ['15/9/0'], drop: [] });
+    expect([memory.loaded('15/9/0'), memory.loaded('15/5/0')]).toEqual([true, false]);
+    expect([...memory.unseen]).toEqual(['15/5/0']);
   });
 });
