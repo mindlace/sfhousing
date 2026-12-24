@@ -9,7 +9,13 @@ import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
-import { countOf, oneFault, pastFootprint, solidFindings } from '../lib/towers/check.js';
+import {
+  countOf,
+  oneFault,
+  pastFootprint,
+  roofedCourts,
+  solidFindings
+} from '../lib/towers/check.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
@@ -397,6 +403,14 @@ async function check(
       if (furthestM > TOWERS.pastFootprintM)
         fault(`${past}; ${TOWERS.pastFootprintM} m is the most`);
       else notes.push(past);
+    }
+    for (const { areaM2, furthestM: into, at: place } of roofedCourts(mesh, inFrame)) {
+      const [x, y] = place.map((v) => v.toFixed(1));
+      notes.push(
+        `the shape covers ${areaM2.toFixed(1)} m2 of a court in the footprint, up to ` +
+          `${into.toFixed(1)} m from its walls at x ${x}, y ${y}: look at the points there, ` +
+          'nothing else tells a roof over an open court'
+      );
     }
     if (!faults.length)
       try {

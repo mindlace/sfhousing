@@ -588,6 +588,40 @@ describe('check', () => {
     expect(past.out).toMatch(/FAULT.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0/);
   });
 
+  it('asks for a look at a roof over a court, and not at an open one', async () => {
+    // b06 is 8 by 20 m round a court of 2 by 6, 12 degrees off its frame
+    const outline = [
+      [-6.04, -8.92],
+      [1.78, -10.62],
+      [6.03, 8.92],
+      [-1.77, 10.62]
+    ];
+    const b06 = async (holes: Point2[][]) => {
+      const towersDir = folder();
+      await towers(['new', 'b06'], { towersDir });
+      const path = join(towersDir, '3512006_b06.json');
+      const file = parseShapeFile(readFileSync(path, 'utf8'), path);
+      const levels = [{ z: 0, outline, holes }, { z: 9 }];
+      const solids = [{ name: 'house', levels }] as unknown as ShapeSolid[];
+      writeFileSync(path, formatShapeFile({ ...file, shape: { solids } }));
+      return towers(['check', 'b06'], { towersDir });
+    };
+    const roofed = await b06([]);
+    expect(roofed.code).toBe(0);
+    expect(roofed.out).toMatch(
+      /^ {2}note {2}the shape covers 1[12]\.\d m2 of a court in the footprint, up to 1\.0 m from its walls at x -?\d\.\d, y -?\d\.\d: look at the points there, nothing else tells a roof over an open court$/m
+    );
+    const court: Point2[] = [
+      [-1.61, -2.71],
+      [-0.34, 3.14],
+      [1.62, 2.72],
+      [0.34, -3.15]
+    ];
+    const open = await b06([court]);
+    expect(open.code).toBe(0);
+    expect(open.out).not.toMatch(/court/);
+  });
+
   it('names a solid thinner than 0.3 m, but not a ridge', async () => {
     const { code, out } = await checked([
       box(-3, -3, 0, 3, 3, 20),

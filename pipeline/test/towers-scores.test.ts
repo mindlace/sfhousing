@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { ArtifactPiece } from '../lib/solids/assemble';
-import { pastFootprint } from '../lib/towers/check';
+import { pastFootprint, roofedCourts } from '../lib/towers/check';
 import { shapeMesh } from '../lib/towers/join';
 import {
   drawnVersions,
@@ -310,6 +310,42 @@ describe('pastFootprint', () => {
     expect(Math.abs(pastFootprint(roofed, [horseshoe]).furthestM - 10)).toBeLessThanOrEqual(0.01);
     const apart = [rect(0, 0, 10, 30), rect(30, 0, 40, 30)];
     expect(Math.abs(pastFootprint(roofed, apart).furthestM - 10)).toBeLessThanOrEqual(0.01);
+  });
+});
+
+describe('roofedCourts', () => {
+  const rect = (x0: number, y0: number, x1: number, y1: number): Point2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
+  // 40 by 30 m, with a court of 20 by 12 and one of 4 by 4
+  const footprint = [rect(0, 0, 40, 30), rect(10, 10, 30, 22).toReversed(), rect(33, 3, 37, 7)];
+  const courtsOf = async (...solids: ShapeSolid[]) =>
+    roofedCourts(await shapeMesh({ ...scored([1, 1], [0.5, 0.5]), shape: { solids } }), footprint);
+  const round = (holes: Point2[][]): ShapeSolid => ({
+    name: 'wings',
+    levels: [{ z: 0, rect: [0, 0, 40, 30], holes }, { z: 20 }]
+  });
+  const open = round([rect(10, 10, 30, 22), rect(33, 3, 37, 7)]);
+
+  it('gives the area a roof covers of each court, and how far from its walls it reaches', async () => {
+    const roof: ShapeSolid = { name: 'court roof', box: [9, 9, 12, 31, 23, 13] };
+    const [whole, ...more] = await courtsOf(open, roof);
+    expect(more).toEqual([]);
+    expect(whole.areaM2).toBeCloseTo(240, 1);
+    expect(Math.abs(whole.furthestM - 6)).toBeLessThanOrEqual(0.02);
+    expect(whole.at[1]).toBeCloseTo(16, 0);
+    // one end of it, 3 m in
+    const [end] = await courtsOf(open, { name: 'canopy', box: [9, 9, 12, 13, 23, 13] });
+    expect(end.areaM2).toBeCloseTo(36, 1);
+    expect(Math.abs(end.furthestM - 3)).toBeLessThanOrEqual(0.02);
+    // a block with no court drawn in it covers both
+    expect((await courtsOf(round([]))).map((c) => Math.round(c.areaM2))).toEqual([240, 16]);
+  });
+
+  it('gives none for a court left open, or walls half a metre into it', async () => {
+    expect(await courtsOf(open)).toEqual([]);
+    expect(await courtsOf(round([rect(10.4, 10.4, 29.6, 21.6), rect(33, 3, 37, 7)]))).toEqual([]);
+    expect(
+      roofedCourts(await shapeMesh({ ...scored([1, 1], [0.5, 0.5]) }), [rect(0, 0, 10, 10)])
+    ).toEqual([]);
   });
 });
 
