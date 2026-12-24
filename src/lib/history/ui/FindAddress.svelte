@@ -115,10 +115,10 @@
         onpointerdown={(e) => e.preventDefault()}
         onclick={() => pick(p)}
       >
-        <!-- Read as one name, "14 Beside St, 2012": a flex row would part it with a space. -->
-        <span>{p.name}</span><span
-          class="text-xs text-ink-muted tabular-nums dark:text-ink-dark-muted"
-        >
+        <!-- The space keeps the two words apart in the option's text, so that its name (the
+             label above, with a comma) holds what it shows (WCAG 2.5.3); the flex row draws none. -->
+        <span>{p.name}</span>
+        <span class="text-xs text-ink-muted tabular-nums dark:text-ink-dark-muted">
           {extraOf(p)}
         </span>
       </li>
