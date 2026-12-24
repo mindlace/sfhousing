@@ -145,8 +145,9 @@
           aria-expanded={open}
           aria-controls={detailsId}
           onclick={() => (open = !open)}
-          >Shares and changed stages<span aria-hidden="true">{open ? '−' : '+'}</span></button
         >
+          Shares and changed stages<span aria-hidden="true">{open ? '−' : '+'}</span>
+        </button>
         <ul id={detailsId} hidden={!open} class="flex flex-col gap-1">
           {#each timingLines as line (line)}
             <li class={ROW}>{line}</li>

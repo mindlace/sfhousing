@@ -56,8 +56,10 @@
           class={link}
           href={view.provenance.sources[0].url}
           target="_blank"
-          rel="noopener noreferrer">{provenanceName(view.provenance)}</a
+          rel="noopener noreferrer"
         >
+          {provenanceName(view.provenance)}
+        </a>
       {:else}
         {provenanceName(view.provenance)}
       {/if}

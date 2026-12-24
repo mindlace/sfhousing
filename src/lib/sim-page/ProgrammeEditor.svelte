@@ -596,10 +596,10 @@
   class={rowClass(selected || isDraft)}
 >
   {#if !isDraft}
-    <button type="button" aria-pressed={selected} class={rowButton} onclick={onselect}
-      >{#if added}<span class="font-medium">Added</span>{/if}
-      {name}</button
-    >
+    <button type="button" aria-pressed={selected} class={rowButton} onclick={onselect}>
+      {#if added}<span class="font-medium">Added</span>{/if}
+      {name}
+    </button>
   {:else}
     <p class="px-1 pt-1 font-semibold">{name}</p>
     <p class="px-1 {muted}">{DRAFT_LINE}</p>
@@ -888,12 +888,18 @@
             data-field="prog-remove"
             class={link}
             onclick={() => onedit(removeProgrammeEdit(policy, baseline, stored.id))}
-            >Remove {name}</button
           >
+            Remove {name}
+          </button>
         {:else}
-          <button type="button" data-field="prog-discard" class={link} onclick={() => ondiscard?.()}
-            >{discardName(name)}</button
+          <button
+            type="button"
+            data-field="prog-discard"
+            class={link}
+            onclick={() => ondiscard?.()}
           >
+            {discardName(name)}
+          </button>
         {/if}
       </div>
     </div>

@@ -36,9 +36,9 @@
     {BADGE[status.mode]}
   </p>
   <p class="mt-2">
-    <span data-testid="score-net" class="text-3xl font-bold tabular-nums"
-      >{formatCount(score.netUnits)}</span
-    >
+    <span data-testid="score-net" class="text-3xl font-bold tabular-nums">
+      {formatCount(score.netUnits)}
+    </span>
     <span class="text-base">net new homes</span>
   </p>
 
@@ -64,8 +64,10 @@
       <button
         type="button"
         class="min-h-11 min-w-11 shrink-0 rounded-md px-2 text-sm font-semibold underline hover:bg-surface-raised dark:hover:bg-surface-dark-raised"
-        onclick={() => onretry?.()}>Retry</button
+        onclick={() => onretry?.()}
       >
+        Retry
+      </button>
     </div>
   {/if}
 
@@ -87,9 +89,9 @@
   {/if}
 
   <details class="mt-3">
-    <summary class="min-h-6 cursor-pointer text-sm font-semibold"
-      >What does this number mean?</summary
-    >
+    <summary class="min-h-6 cursor-pointer text-sm font-semibold">
+      What does this number mean?
+    </summary>
     <div class="mt-2 space-y-2 text-sm">
       <p>
         <strong>Theoretical max buildout.</strong> This counts every home the heights you painted would
@@ -109,9 +111,9 @@
       <ul class="space-y-1">
         {#each score.targets as tp (tp.target.id)}
           <li>
-            <a class="underline" href={tp.target.source.url} rel="external noopener"
-              >{tp.target.label}: {tp.target.source.label}</a
-            >
+            <a class="underline" href={tp.target.source.url} rel="external noopener">
+              {tp.target.label}: {tp.target.source.label}
+            </a>
           </li>
         {/each}
       </ul>

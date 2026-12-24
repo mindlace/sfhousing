@@ -187,8 +187,9 @@
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex min-h-6 min-w-6 items-center underline"
-              >{line.text}<span class="sr-only"> (opens in a new tab)</span></a
             >
+              {line.text}<span class="sr-only"> (opens in a new tab)</span>
+            </a>
           {:else}
             {line.text}
           {/if}
@@ -259,8 +260,9 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex min-h-6 min-w-6 items-center underline"
-                >{link.text}<span class="sr-only"> (opens in a new tab)</span></a
               >
+                {link.text}<span class="sr-only"> (opens in a new tab)</span>
+              </a>
             </li>
           {/each}
         </ul>

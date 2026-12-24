@@ -20,9 +20,9 @@
       </thead>
       <tbody>
         <tr><th scope="row">@mindlace/chreode</th><td>0.4.0 to 0.4.4</td><td>Asked for. Brings the machine-wide test queue, which needs a config change here (task 1).</td></tr>
-        <tr><th scope="row">About 35 in-range packages</th><td>Latest in range</td><td>Includes vite 8.4.6, wrangler 4.177.0, svelte 5.63.0, better-auth 1.7.32, maplibre-gl 6.23.1, deck.gl 9.4.3.</td></tr>
+        <tr><th scope="row">About 35 in-range packages</th><td>Latest in range</td><td>Includes vite 8.4.6, wrangler 4.177.0, svelte 5.61.1 (5.62 deprecates <code>class:</code> and <code>use:</code>, a change of its own), better-auth 1.7.32, maplibre-gl 6.23.1, deck.gl 9.4.3.</td></tr>
         <tr><th scope="row">drizzle-orm, drizzle-kit</th><td>rc.4 to rc.5</td><td>Own commit, kept only if it generates no migration.</td></tr>
-        <tr><th scope="row">pbf, @mapbox/vector-tile, fast-check, proj4</th><td>5.2.1, 3.0.0, 5.0.1, 2.23.0</td><td>MapLibre already uses the new pbf and vector-tile. The other two are used only by tests and scripts.</td></tr>
+        <tr><th scope="row">pbf, @mapbox/vector-tile, fast-check, proj4</th><td>5.2.1, 3.0.0, 5.0.1, 2.23.0</td><td>Only proj4 moved. The other three drop their default exports, and the files that import them feed the dataset version, so they wait for the next dataset rebuild.</td></tr>
         <tr><th scope="row">vitest, @vitest/browser-playwright</th><td>4.1.12 to 5.1.2</td><td>All its companions now support it. Second pull request.</td></tr>
         <tr><th scope="row">@sveltejs/kit 3, adapter-cloudflare 10</th><td>Held</td><td>Now possible, but a project of its own: <code>$lib</code> is removed, <code>platform</code> is removed, and the adapter replaces <code>wrangler.jsonc</code> with a new config file whose packages are still release candidates. Changing the <code>$lib</code> imports also changes the dataset version.</td></tr>
         <tr><th scope="row">typescript 7</th><td>Held</td><td>typescript-eslint 8.77.0 still requires TypeScript below 6.1.</td></tr>

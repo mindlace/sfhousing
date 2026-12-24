@@ -13,7 +13,7 @@ describe('SOFTWARE credits', () => {
     const deps = pkg.dependencies as Record<string, string>;
     for (const name of ['@mapbox/vector-tile', 'pbf', 'earcut']) expect(deps[name]).toBeDefined();
     expect((pkg.devDependencies as Record<string, string>)['pbf']).toBeUndefined();
-    expect(deps['maplibre-gl']).toBe('^6.22.0');
+    expect(deps['maplibre-gl']).toMatch(/^\^6\./);
     expect(SOFTWARE).toContainEqual({
       name: '@mapbox/vector-tile',
       license: 'BSD-3-Clause',

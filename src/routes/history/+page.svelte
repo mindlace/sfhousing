@@ -313,8 +313,9 @@
     <NoticePills>
       {#if manifestFailed || panel.notice}
         {#snippet retryButton()}
-          <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={retry}>{LOAD.retry}</button
-          >
+          <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={retry}>
+            {LOAD.retry}
+          </button>
         {/snippet}
         <Message
           text={LOAD.failed}

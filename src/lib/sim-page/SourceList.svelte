@@ -17,8 +17,10 @@
     <li>
       <span>{pv.label} (tier {pv.tier})</span>{#each pv.sources as s, j (j)}; <a
           class="underline"
-          href={s.url}>{s.label}</a
-        >{/each}
+          href={s.url}
+        >
+          {s.label}
+        </a>{/each}
     </li>
   {/each}
 </ul>
