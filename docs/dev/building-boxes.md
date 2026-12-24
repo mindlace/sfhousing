@@ -64,7 +64,7 @@ Measured on the city's buildings (2026-12-23):
 
 Two gaps are narrow. The disc rests on one building each side: of all masses it alone keeps, 2634A011's is the only one. The rise has under 3 m between the two sides.
 
-It changed 91 buildings; those sliced went from 190 to 160. The mean gap between the drawn height and the building's own LiDAR cells (the dropped ones left out) rises by over 0.005 m on 14 of them. The causes: points of a wall's face under `neighbourRiseM` that the dropped slab used to cover, a strip of a lower neighbour, and fine terraces a building loses once it is no longer sliced.
+It changed 91 buildings; those sliced went from 190 to 160. None of the 91 is drawn from a roof fit: the fit was refused for standing too far above the boxes (`ROOF_FITS.aboveBoxesMaxM`) or skipped, so the fix rests on that limit too. The mean gap between the drawn height and the building's own LiDAR cells (the dropped ones left out) rises by over 0.005 m on 14 of them. The causes: points of a wall's face under `neighbourRiseM` that the dropped slab used to cover, a strip of a lower neighbour, and fine terraces a building loses once it is no longer sliced.
 
 `OVERHEAD_LIMITS` (`boxes-config.ts`) names four buildings under a bridge, where the deck covers too much of the footprint for the rule: 1300001 (Fort Point), 9900026, 3768015 and 1939014. Cells at `belowM` or higher are not theirs. The list is closed: a new case is a fault of the rule.
 

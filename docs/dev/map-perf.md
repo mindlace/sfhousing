@@ -307,6 +307,8 @@ Run 2026-12-23 on dataset `2026-12-23-b67dcf17` (M5 Pro, DPR 2, load 1.72 before
 
 With the ring, no wanted tile was missing at pitch 55 or back and forth. Zoom 14 keeps about half its gaps: its tiles are the largest. The other pans in the same sitting: mesh pan at the default camera 9.0 ms, at pitch 70 8.5 ms, whole city 8.6 ms, its worst case 17.7 ms (all p95).
 
+With 280 hand-made towers instead of 152, the same day (dataset `2026-12-24-c200d8f6`, load 2.94 before and 2.84 after, 150 ms only): p95 is 9.7 to 10.3 ms in every case. The ring does less where the tiles are heavy, as it takes only the room the view leaves in the tile cache. The share missing, off then on: zoom 14, 3.8% / 3.0% at 360 px/s and 14.8% / 11.9% at 1,200; pitch 70, 2.7% / 1.3% and 11.0% / 5.1%; pitch 55, still nothing missing with it on; back and forth, 11 misses then 4. Mesh pan: 10.3 ms at the default camera and at pitch 70.
+
 **The ring's depth** was chosen on a simulation, not on this bench: the layer's planning over a flat model of the camera, the GPU sizes of the tiles of dataset `2026-12-23-b67dcf17`, a made-up wait for every tile, 1280 by 800 px, pitch 55. The mean share of wanted tiles missing, in %:
 
 | Zoom, speed, wait        | No ring | Quarter view | Half view | Whole view |

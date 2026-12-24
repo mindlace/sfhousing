@@ -55,7 +55,7 @@ The map colours, hides and picks by lot, so a shape on several lots is cut into 
 
 ## One shape at every zoom
 
-The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at every closer zoom. There is no plain shape for far and no switch. The owner had the switch removed on 2026-12-23: open floors came and went as it changed, and the detail showed only from very near. It saved little. The city already draws about 22 million triangles, and the towers' files add about 1.6 million.
+The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at every closer zoom. There is no plain shape for far and no switch. The owner had the switch removed on 2026-12-23: open floors came and went as it changed, and the detail showed only from very near. It saved little. The city already draws about 22 million triangles, and the towers' files add about 2.5 million.
 
 **The far tiles.** Other buildings are in `mesh-tiles.pmtiles` at z14 and z15 only. At z12 and z13 the archive holds just the lots with a hand-made tower or a building one replaces, with every building on them, and the page leaves those lots out of `buildings.pmtiles`' tile. Corners there are rounded to coarser grids: about 0.24 m at z13 and 0.47 m at z12.
 
@@ -105,4 +105,4 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 | 0269001 (`d0ab9cb6`) | 350 Bush Street    | walls           | its mapped ground takes in walls of the Russ Building                                                     |
 | 0204019              | One Maritime Plaza | walls and roofs | the trees on its podium count as building                                                                 |
 
-No file falls back: all 152 are drawn.
+No file falls back: all 280 are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `towers list` still names.

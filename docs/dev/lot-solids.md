@@ -156,7 +156,7 @@ A piece is in the tile its centre is in at every zoom, and `MESH_TILE_OVERHANG` 
 **The limits.** Many towers in one downtown tile meet two:
 
 - **65,536 vertices.** The towers' parts are cut before the lot that would pass it, so each keeps 16-bit indices; a lot alone over it gets a part with 32-bit ones. Nothing is dropped at either. A tile holds at most 255 parts, and the encoder fails the build past that. `mesh-tiles.test.ts` packs a made-up downtown past the limit at every zoom.
-- **12 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With the 152 towers drawn from their files the largest is 6.36 MB, and the largest z15 tile 3.36 MB.
+- **12 MiB** (`meshTileMaxBytes`), for a tile's stored bytes at any zoom. A tile over it is counted in `mesh_tiles.over_cap` and V43 fails the build; nothing is cut or left out to fit. The z14 tiles are nearest it: one holds four z15 tiles. With the 280 towers drawn from their files the largest is 10.76 MB, and the largest z15 tile 6.03 MB.
 
 **Format** (`src/lib/data/mesh-tile.ts`, version 4, little-endian, the codec the pipeline writes and the page's worker reads; design in [the spec addendum](../superpowers/specs/2026-12-19-realistic-lot-meshes-design.html#sec-compact-encoding)):
 
@@ -255,6 +255,15 @@ The live build, 2026-12-21, on one machine (Apple M5 Pro): dataset `2026-12-21-c
 - Outlines: 229,245 rings simplified (229,276), 49,883 chains kept (49,902). Corners 5,564,624 before, 3,780,155 after (3,780,092). Rungs: 328,969 pieces full (328,656), 15,912 at one step (15,895), 25,589 unsimplified (25,565).
 - Rings: 3,080 cleaned, 4,831 repaired, 76 crossed polygons kept, 352 repaired polygons whose repair added hole area, as on `ebbec61e`.
 - Triangles: 25,474,100 (12,319,422) in the pieces against 20,043,760 in their prisms; 21,668,874 of them in fitted pieces, where stage 1 drew 8,398,298 for the same pieces, and 12,203,524 for every piece. The largest piece has 20,848 (50,624).
+
+**With the 280 hand-made towers**, 2026-12-24 (schema `solids/2`, dataset `2026-12-24-c200d8f6`, which also has the boxes without a neighbour's wall in them, [building-boxes.md](building-boxes.md)). `solids`: 280 buildings modelled, none fell back, 52 replaced; 778 modelled pieces, 194 of them on no lot; 23,385 buildings of prisms, 102 of parts, 138,550 fitted. The pieces have 28,026,402 triangles, the largest 24,964; the artifact is 505,571,937 B; 786 s. `build`: every invariant OK, V43's detail `buildings prisms/parts/fitted/modelled 23385/102/138550/280 (fit fell back 363, replaced 52); pieces 371389 (from fits 300261), fallback 24 (open 2, over the cap 0), collapsed 828; towers 280, far lots 511 in 12 tiles; vertices 18241939, 32-bit parts 0, degenerate 535988, normals off 684862; triangles 24520039 of 17854012`. Every file under `scenarios/fzp/` is the published `2026-12-23-b67dcf17`'s.
+
+| zoom | tiles | triangles  | vertices   | stored bytes | largest tile |
+| ---- | ----- | ---------- | ---------- | ------------ | ------------ |
+| z12  | 4     | 2,851,946  | 4,197,708  | 14,112,773   | 9,062,252    |
+| z13  | 8     | 3,157,470  | 4,632,137  | 15,916,184   | 10,219,552   |
+| z14  | 52    | 24,520,039 | 18,241,939 | 99,369,497   | 10,755,054   |
+| z15  | 167   | 24,520,039 | 18,241,939 | 99,448,667   | 6,027,397    |
 
 **With the 152 hand-made towers**, 2026-12-23 (schema `solids/2`, dataset `2026-12-23-b67dcf17`). `solids`: 152 buildings modelled, none fell back, 41 replaced; 441 modelled pieces, 107 of them on no lot; 23,483 buildings of prisms, 145 of parts, 138,548 fitted. The pieces have 26,575,756 triangles, the largest 24,932; the artifact is 483,378,456 B; 581 s. `build`: every invariant OK, V43's detail `buildings prisms/parts/fitted/modelled 23483/145/138548/152 (fit fell back 363, replaced 41); pieces 371389 (from fits 300268), fallback 26 (open 4, over the cap 0), collapsed 828; towers 152, far lots 299 in 11 tiles; vertices 16024305, 32-bit parts 0, degenerate 536055, normals off 684943; triangles 23076441 of 17913162`. Every file under `scenarios/fzp/` is the published `2026-12-22-8eef2d67`'s. `buildings.pmtiles` differs at z12 and z13 only (Old boxes on no lot). `mesh-tiles.pmtiles` is 198,661,654 B (168,401,902 without towers):
 
