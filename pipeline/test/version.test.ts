@@ -400,6 +400,11 @@ describe('frontsCodeHash', () => {
       'pipeline/fronts-model',
       'pipeline/fronts-config.ts',
       'pipeline/towers',
+      'pipeline/lib/towers/shape.ts',
+      'pipeline/steps/render-boxes.ts',
+      'pipeline/sql/76_render_boxes.sql',
+      'pipeline/geom.ts',
+      'pipeline/lib/road-lots.ts',
       'src/lib/data/ground-codec.ts',
       'src/lib/solids/rings.ts',
       'src/lib/generator/poly.ts',
@@ -407,20 +412,35 @@ describe('frontsCodeHash', () => {
     ]);
   });
 
-  it('holds every module outside pipeline/ whose code the fronts step runs', () => {
+  it('holds every module the fronts step runs but the shared infrastructure', () => {
     const root = join(__dirname, '../..');
     const covered = (mod: string) =>
       FRONTS_CODE_PATHS.some((p) => mod === p || mod.startsWith(`${p}/`));
-    // As for the roofs: the step's own infrastructure under pipeline/ is not followed.
     const reached = runtimeModules(
       root,
       ['pipeline/steps/fronts.ts', 'pipeline/steps/fronts-reuse.ts'],
       covered
     );
-    expect(reached).toContain('src/lib/data/ground-codec.ts');
     expect(reached).toContain('pipeline/lib/fronts/rules.ts');
-    const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
-    expect(outside).toEqual([]);
+    // Not followed. None decides a record: a new module here belongs in FRONTS_CODE_PATHS unless it
+    // is of the same kind.
+    expect([...reached].filter((m) => !covered(m)).sort()).toEqual([
+      // Artifacts, their files and their gates: the lock and the inputs hold what they read.
+      'pipeline/lib/boxes-index.ts',
+      'pipeline/lib/duck.ts',
+      'pipeline/lib/exec.ts',
+      'pipeline/lib/ground/artifact.ts',
+      'pipeline/lib/key-lock.ts',
+      'pipeline/lib/lidar/artifact.ts',
+      'pipeline/lib/lock.ts',
+      'pipeline/lib/raw.ts',
+      'pipeline/lib/solids/artifact.ts',
+      'pipeline/lib/version.ts',
+      // The limits a tower's file is checked against: one over them stops the run.
+      'pipeline/solids-config.ts',
+      // For loadSolidsDb; the boxes' rendering it runs, render-boxes.ts and its SQL, is covered.
+      'pipeline/steps/solids.ts'
+    ]);
   });
 
   it('changes with the readings, the model and the towers, not with their texts and tests', async () => {
@@ -446,7 +466,9 @@ describe('frontsCodeHash', () => {
     for (const file of [
       'pipeline/fronts/readings.tsv',
       'pipeline/fronts-model/fronts_model/types.py',
-      'pipeline/towers/1_a.json'
+      'pipeline/towers/1_a.json',
+      'pipeline/steps/render-boxes.ts',
+      'pipeline/sql/76_render_boxes.sql'
     ]) {
       write(file, 'more\n');
       const now = await frontsCodeHash(dir);

@@ -21,8 +21,9 @@ import {
 } from '../lib/fronts/artifact';
 import { canonicalJson, rawPath, readLock, writeLock } from '../lib/lock';
 import type { House } from '../lib/fronts/houses';
+import { SQL_BLOCK_OF } from '../lib/road-lots';
 import { frontsCodeHash } from '../lib/version';
-import { frontsCommand, type FrontsCommandOpts, type FrontsModel } from '../steps/fronts';
+import { blockOf, frontsCommand, type FrontsCommandOpts, type FrontsModel } from '../steps/fronts';
 import { frontsReusing } from '../steps/fronts-reuse';
 import { MINI } from './helpers';
 
@@ -192,6 +193,32 @@ describe('fronts', () => {
     rmSync(o.lockPath);
     expect(await frontsCommand(o)).toBe(1);
     expect(err[1]).toMatch(/^no .*sources\.lock\.json: run npm run pipeline -- fetch first$/);
+  });
+});
+
+describe("fronts' copies of others' patterns", () => {
+  it('keeps to the public streets of the boxes and the road-like lots', () => {
+    // Three copies: a shared one would be in the boxes' code hash.
+    const filterOf = (file: string): (string | undefined)[] => {
+      const text = readFileSync(join(REPO, file), 'utf8');
+      const found = [/NOT IN \(('FREEWAYS'[^)]*)\)/, /NOT LIKE ('PARKS[^']*')/];
+      return found.map((pattern) => pattern.exec(text)?.[1]);
+    };
+    const fronts = filterOf('pipeline/steps/fronts.ts');
+    expect(fronts).toEqual([expect.stringContaining("'PRIVATE'"), "'PARKS%'"]);
+    expect(filterOf('pipeline/steps/boxes.ts')).toEqual(fronts);
+    expect(filterOf('pipeline/sql/55_road_lots.sql')).toEqual(fronts);
+  });
+
+  it("reads a lot's block as SQL_BLOCK_OF does", async () => {
+    const lots = ['3512001', '0026T001A', '0026001', '8711023C', '2130A001P', '4591B075', 'x1'];
+    for (const lot of lots) {
+      const [{ block }] = await db.all<{ block: string }>(
+        `SELECT ${SQL_BLOCK_OF(`'${lot}'`)} AS block`
+      );
+      expect(blockOf(lot), lot).toBe(block);
+    }
+    expect(blockOf('0026T001A')).toBe('0026T');
   });
 });
 

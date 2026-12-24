@@ -217,7 +217,7 @@ async function sidesOf(
 }
 
 /** An assessor's block from a lot's id, as SQL_BLOCK_OF (lib/road-lots.ts) has it. */
-const blockOf = (lot: string): string => /^[0-9]{4}[A-Z]?/.exec(lot)?.[0] ?? '';
+export const blockOf = (lot: string): string => /^[0-9]{4}[A-Z]?/.exec(lot)?.[0] ?? '';
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 
