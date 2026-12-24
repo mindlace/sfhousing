@@ -214,7 +214,7 @@
     "locationValue.neighborhoods": 3,
     "locationValue.no_area": 0,
     "locationValue.thin": 3,
-    "manifest.bytes": 9565,
+    "manifest.bytes": 9762,
     "mesh_tiles.far.collapsed": 0,
     "mesh_tiles.far.extra": 0,
     "mesh_tiles.far.lots": 1,
@@ -816,7 +816,7 @@
       "ok": true
     },
     {
-      "detail": "manifest 9565/64000 B; neighborhoods 709/150000 B",
+      "detail": "manifest 9762/64000 B; neighborhoods 709/150000 B",
       "id": "V11",
       "ok": true
     },
@@ -988,7 +988,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "db57afcef6c7ac7c8a8b6444a38ccb177d6d3deaf0a90574c814012ee67f6d0e",
+  "lockSha256": "e06bea2cf279c3dfebc9c26af964594c2d1df0d9aad78e37676f86bbff44a67f",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",

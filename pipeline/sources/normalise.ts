@@ -21,6 +21,7 @@ export type SourceId =
   | 'datasf-parcel-attrs'
   | 'datasf-assessor-roll'
   | 'datasf-streets'
+  | 'datasf-addresses'
   | 'datasf-city-lands'
   | 'datasf-historic-status'
   | 'sfbos-sb79-exemptions'
@@ -37,6 +38,7 @@ export const SOURCE_IDS: SourceId[] = [
   'datasf-parcel-attrs',
   'datasf-assessor-roll',
   'datasf-streets',
+  'datasf-addresses',
   'datasf-city-lands',
   'datasf-historic-status',
   'sfbos-sb79-exemptions',
@@ -49,13 +51,20 @@ export const SOURCE_IDS: SourceId[] = [
  * Sources a lock may lack: `normaliseAll` writes an empty table for them. `datasf-streets` is
  * page-only (street centrelines for plan references); the live lock gains it in a later plan.
  */
-const OPTIONAL_SOURCE_IDS: readonly SourceId[] = ['datasf-streets', 'overture-building-parts'];
+const OPTIONAL_SOURCE_IDS: readonly SourceId[] = [
+  'datasf-streets',
+  'datasf-addresses',
+  'overture-building-parts'
+];
 
 /** Empty-table schema of each optional source (the columns its `buildSelect` writes). */
 const EMPTY_SELECT: Partial<Record<SourceId, string>> = {
   'datasf-streets': `SELECT NULL::VARCHAR AS cnn, NULL::VARCHAR AS streetname,
     NULL::VARCHAR AS classcode, NULL::VARCHAR AS layer, NULL::VARCHAR AS f_st,
     NULL::VARCHAR AS t_st, NULL::GEOMETRY AS geom WHERE false`,
+  'datasf-addresses': `SELECT NULL::VARCHAR AS eas_baseid, NULL::VARCHAR AS parcel_number,
+    NULL::VARCHAR AS address, NULL::BIGINT AS cnn, NULL::DOUBLE AS lng, NULL::DOUBLE AS lat
+    WHERE false`,
   'overture-building-parts': `SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id,
     NULL::DOUBLE AS height, NULL::DOUBLE AS min_height, NULL::VARCHAR AS roof_shape,
     NULL::DOUBLE AS roof_height, NULL::INTEGER AS num_floors, NULL::INTEGER AS min_floor,
@@ -72,6 +81,7 @@ const TABLES: Record<SourceId, string> = {
   'datasf-parcel-attrs': 'src_parcel_attrs',
   'datasf-assessor-roll': 'src_roll',
   'datasf-streets': 'src_streets',
+  'datasf-addresses': 'src_addresses',
   'datasf-city-lands': 'src_city_lands',
   'datasf-historic-status': 'src_historic',
   'sfbos-sb79-exemptions': 'src_sb79_exempt',
@@ -287,6 +297,20 @@ async function buildSelect(
         ${txt(cols, 'layer')}, ${txt(cols, 'f_st')}, ${txt(cols, 't_st')},
         ST_Transform(geom, 'EPSG:4326', 'EPSG:7131', always_xy := true) AS geom
         FROM ${p} ORDER BY cnn, ST_AsHEXWKB(geom)`;
+    case 'datasf-addresses':
+      // The dataset has a row a unit; the units of a base address share its number, street, CNN and
+      // point, and differ only in the lot (a condominium's), of which the first is kept. `address`
+      // is written as the City writes it, without the unit ("896 ½ STEINER ST").
+      return `SELECT eas_baseid, min(parcel_number) AS parcel_number,
+        min(concat_ws(' ', address_number, address_number_suffix, street_full_street_name))
+          AS address,
+        min(cnn) AS cnn, min(longitude) AS lng, min(latitude) AS lat
+        FROM (SELECT ${txt(cols, 'eas_baseid')}, ${txt(cols, 'parcel_number', true)},
+          ${txt(cols, 'address_number')}, ${txt(cols, 'address_number_suffix')},
+          ${txt(cols, 'street_full_street_name')}, ${sel(cols, 'cnn', 'BIGINT')},
+          ${sel(cols, 'longitude', 'DOUBLE')}, ${sel(cols, 'latitude', 'DOUBLE')}
+          FROM ${p})
+        WHERE eas_baseid IS NOT NULL GROUP BY eas_baseid ORDER BY eas_baseid`;
     case 'datasf-city-lands':
       // City-owned land polygons, all text attributes verbatim (trimmed); geometry made valid in
       // EPSG:7131. land_id is not unique upstream, so the geometry breaks ties.

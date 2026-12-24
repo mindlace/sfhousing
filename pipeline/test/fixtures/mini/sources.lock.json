@@ -182,6 +182,24 @@
     {
       "files": [
         {
+          "archiveKey": "sources/0d0569b178bcee2cc98107cffc26a45a929ed3490ece0d79bbbaed3433d4f687.csv",
+          "bytes": 766,
+          "name": "datasf-addresses.page-000.csv",
+          "sha256": "0d0569b178bcee2cc98107cffc26a45a929ed3490ece0d79bbbaed3433d4f687",
+          "url": "https://fixture.invalid/datasf-addresses.page-000.csv"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/ramy-di5m",
+      "id": "datasf-addresses",
+      "label": "DataSF Addresses with Units (Enterprise Addressing System)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 9,
+      "upstreamVersion": "fixture"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/77ff3a8709c5583a0e768b944110b5d7bdff6a6ee47400a36d45f4982917220a.csv",
           "bytes": 3469,
           "name": "datasf-assessor-roll.page-000.csv",

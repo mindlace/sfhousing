@@ -614,6 +614,73 @@
     {
       "files": [
         {
+          "archiveKey": "sources/828db07db3c033acdd06972b3cd675609718d1bd2a10d80a6c6023b4a69ac52c.csv",
+          "bytes": 4431455,
+          "name": "datasf-addresses.page-000.csv",
+          "sha256": "828db07db3c033acdd06972b3cd675609718d1bd2a10d80a6c6023b4a69ac52c",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=0"
+        },
+        {
+          "archiveKey": "sources/c29ed98db6e437e822dcbe02d74011241b11e1588a28ddddecaf3c0f4742db6f.csv",
+          "bytes": 4427110,
+          "name": "datasf-addresses.page-001.csv",
+          "sha256": "c29ed98db6e437e822dcbe02d74011241b11e1588a28ddddecaf3c0f4742db6f",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=50000"
+        },
+        {
+          "archiveKey": "sources/718182a9591c67eb4665d54fab9a852827c30badd38169ca999300ef5e437a45.csv",
+          "bytes": 4429268,
+          "name": "datasf-addresses.page-002.csv",
+          "sha256": "718182a9591c67eb4665d54fab9a852827c30badd38169ca999300ef5e437a45",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=100000"
+        },
+        {
+          "archiveKey": "sources/31a4994d35bf7095b91e0db6f3f82b9dd5be3404ba123860bc8dd7628a9055d4.csv",
+          "bytes": 4428991,
+          "name": "datasf-addresses.page-003.csv",
+          "sha256": "31a4994d35bf7095b91e0db6f3f82b9dd5be3404ba123860bc8dd7628a9055d4",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=150000"
+        },
+        {
+          "archiveKey": "sources/fbd1ad307a9a811a255d1120b8f8a5b66b0e06ced4ed944072d1f04b32f25731.csv",
+          "bytes": 4429284,
+          "name": "datasf-addresses.page-004.csv",
+          "sha256": "fbd1ad307a9a811a255d1120b8f8a5b66b0e06ced4ed944072d1f04b32f25731",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=200000"
+        },
+        {
+          "archiveKey": "sources/c72d9144656e6f7d77633b98e581289216304dba361ba10a7a35770c327ae7c8.csv",
+          "bytes": 4429949,
+          "name": "datasf-addresses.page-005.csv",
+          "sha256": "c72d9144656e6f7d77633b98e581289216304dba361ba10a7a35770c327ae7c8",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=250000"
+        },
+        {
+          "archiveKey": "sources/ec8783d638c91a75f2be4175b4db2f60cec2c1cf092d51c2546b5c356a25bfe5.csv",
+          "bytes": 4428801,
+          "name": "datasf-addresses.page-006.csv",
+          "sha256": "ec8783d638c91a75f2be4175b4db2f60cec2c1cf092d51c2546b5c356a25bfe5",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=300000"
+        },
+        {
+          "archiveKey": "sources/a9ff556689773467d48bf0d567723ea9614a8fa2ae3600ab02af3cda72a7db6c.csv",
+          "bytes": 3413881,
+          "name": "datasf-addresses.page-007.csv",
+          "sha256": "a9ff556689773467d48bf0d567723ea9614a8fa2ae3600ab02af3cda72a7db6c",
+          "url": "https://data.sf.gov/resource/ramy-di5m.csv?%24select=eas_baseid%2Cparcel_number%2Caddress_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Ccnn%2Clongitude%2Clatitude&%24order=%3Aid&%24limit=50000&%24offset=350000"
+        }
+      ],
+      "homepage": "https://data.sf.gov/d/ramy-di5m",
+      "id": "datasf-addresses",
+      "label": "DataSF Addresses with Units (Enterprise Addressing System)",
+      "license": "PDDL-1.0",
+      "retrievedAt": "2026-12-24T19:54:42.061Z",
+      "rowCount": 388532,
+      "upstreamVersion": "Thu, 24 Dec 2026 04:17:06 GMT"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/b75d184012d4b2634b13c9f7ec89575a917b080e291005466b9d4eb9a3144299.csv",
           "bytes": 4133318,
           "name": "datasf-assessor-roll.page-000.csv",

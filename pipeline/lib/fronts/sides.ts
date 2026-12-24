@@ -1,0 +1,457 @@
+// The street sides of a building: which of its walls face a street, which of them is the front,
+// and the pavement along it. Metres in EPSG:7131, x east and y north.
+import type { Pt } from '../../../src/lib/solids/rings.js';
+import { FRONTS } from '../../fronts-config.js';
+import type { Ring } from '../../geom.js';
+import type { Duck } from '../duck.js';
+
+const { minM, streetM, facingCos, stepM, oppositeDeg } = FRONTS.sides;
+
+/** One line of a street's centreline; a street in several lines is several of these. */
+export interface Street {
+  cnn: string;
+  name: string;
+  line: Ring;
+}
+
+const CELL_M = 32;
+
+interface Segment {
+  street: Street;
+  a: Pt;
+  b: Pt;
+}
+
+/** The centrelines by place, to ask which street a wall faces (lidar/streets.ts StreetIndex). */
+export class StreetsByFace {
+  private readonly cells = new Map<string, Segment[]>();
+  private readonly names = new Map<string, string>();
+
+  constructor(streets: readonly Street[]) {
+    for (const street of streets) {
+      this.names.set(street.cnn, street.name);
+      for (let i = 0; i + 1 < street.line.length; i++) {
+        const [a, b] = [street.line[i], street.line[i + 1]];
+        if (a[0] === b[0] && a[1] === b[1]) continue;
+        const segment = { street, a, b };
+        this.eachCell(
+          Math.min(a[0], b[0]),
+          Math.min(a[1], b[1]),
+          Math.max(a[0], b[0]),
+          Math.max(a[1], b[1]),
+          (key) => {
+            const list = this.cells.get(key);
+            if (list) list.push(segment);
+            else this.cells.set(key, [segment]);
+          }
+        );
+      }
+    }
+  }
+
+  /** The street StreetIndex.facing would find, nearest first; null when none. */
+  facing(mid: Pt, outward: Pt, maxM: number, minCos: number): Street | null {
+    const [mx, my] = mid;
+    const length = Math.hypot(outward[0], outward[1]);
+    if (!(length > 0)) return null;
+    let best: { street: Street; far: number } | null = null;
+    this.eachCell(mx - maxM, my - maxM, mx + maxM, my + maxM, (key) => {
+      for (const { street, a, b } of this.cells.get(key) ?? []) {
+        const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+        const along = ((mx - a[0]) * dx + (my - a[1]) * dy) / (dx * dx + dy * dy);
+        const t = Math.max(0, Math.min(1, along));
+        const [px, py] = [a[0] + t * dx - mx, a[1] + t * dy - my];
+        const far = Math.hypot(px, py);
+        if (far > maxM) continue;
+        const ahead = (px * outward[0] + py * outward[1]) / length;
+        if (far >= 1e-9 && ahead < minCos * far) continue;
+        // Two segments that share an end are equally near at it: the lower CNN, so runs repeat.
+        const nearer =
+          !best || far < best.far || (far === best.far && street.cnn < best.street.cnn);
+        if (nearer) best = { street, far };
+      }
+    });
+    return (best as { street: Street } | null)?.street ?? null;
+  }
+
+  /** The name of a street segment; '' when it has none or is not here. */
+  nameOf(cnn: string): string {
+    return this.names.get(cnn) ?? '';
+  }
+
+  private eachCell(x0: number, y0: number, x1: number, y1: number, visit: (key: string) => void) {
+    for (let x = Math.floor(x0 / CELL_M); x <= Math.floor(x1 / CELL_M); x++)
+      for (let y = Math.floor(y0 / CELL_M); y <= Math.floor(y1 / CELL_M); y++) visit(`${x},${y}`);
+  }
+}
+
+export interface StreetSide {
+  bid: string;
+  /** 0 for the main side, then the corner sides, then the others. */
+  ordinal: number;
+  cnn: string;
+  street: string;
+  /** The front line, left to right as seen from the street, at the foremost wall. */
+  a: Pt;
+  b: Pt;
+  lengthM: number;
+  /** How far the footprint's street corners stray from the line. */
+  strayM: number;
+  /** The building's addresses on this side's street. */
+  addresses: number;
+  /**
+   * `main` is the front. `corner` is any other side turned at most `oppositeDeg` from it (a corner
+   * house's second street, or a wing set back on the same one), `other` the rest.
+   */
+  role: 'main' | 'corner' | 'other';
+  /** Metres from the line out to the lot's street line, at least 0; the least along the side. */
+  toLotLineM: number;
+  /**
+   * Ground 1 m outside the lot's street line, absolute metres, every metre from a to b, ends
+   * included: entry k is at min(k, lengthM) from a.
+   */
+  pavementM: number[];
+}
+
+/** A wall of the outline with its direction out of the building. */
+interface Wall {
+  a: Pt;
+  b: Pt;
+  lengthM: number;
+  outward: Pt;
+  /** The street it faces, with nothing of the building in the way. */
+  street: Street | null;
+  used: boolean;
+}
+
+/** A frame on a side: `u` to the right as seen from the street, `v` out towards it. */
+interface Frame {
+  right: Pt;
+  out: Pt;
+}
+const frameOf = (out: Pt): Frame => ({ out, right: [-out[1], out[0]] });
+const dot = (p: Pt, q: Pt): number => p[0] * q[0] + p[1] * q[1];
+// `+ 0` turns -0 into 0.
+const place = (f: Frame, u: number, v: number): Pt => [
+  f.right[0] * u + f.out[0] * v + 0,
+  f.right[1] * u + f.out[1] * v + 0
+];
+const cm = (v: number): number => Math.round(v * 100);
+
+/** Walls this close to one direction support each other as the direction of a front (10 degrees). */
+const PARALLEL_COS = Math.cos((10 * Math.PI) / 180);
+
+/** Shorter than this is a leftover of drawing, not a wall. */
+const WALL_MIN_M = 0.01;
+
+/** Where the line from `from` along `f.out` crosses the ring, as distances from `from`. */
+function crossings(ring: Ring, f: Frame, from: Pt): number[] {
+  const out: number[] = [];
+  const [u0, v0] = [dot(from, f.right), dot(from, f.out)];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [uj, ui] = [dot(ring[j], f.right) - u0, dot(ring[i], f.right) - u0];
+    if (uj > 0 === ui > 0) continue;
+    const [vj, vi] = [dot(ring[j], f.out) - v0, dot(ring[i], f.out) - v0];
+    out.push(vj + ((vi - vj) * -uj) / (ui - uj));
+  }
+  return out;
+}
+
+function wallsOf(outline: Ring, streets: StreetsByFace): Wall[] {
+  let area = 0;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++)
+    area += outline[j][0] * outline[i][1] - outline[i][0] * outline[j][1];
+  const ring = area < 0 ? [...outline].reverse() : outline;
+  const walls: Wall[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    const lengthM = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (lengthM < WALL_MIN_M) return;
+    const outward: Pt = [(b[1] - a[1]) / lengthM, -(b[0] - a[0]) / lengthM];
+    const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const street = streets.facing(mid, outward, streetM, facingCos);
+    // The walls of a court look at the building itself, whatever street lies beyond.
+    const hidden =
+      street !== null &&
+      crossings(ring, frameOf(outward), mid).some((d) => d > WALL_MIN_M && d < streetM);
+    walls.push({ a, b, lengthM, outward, street: hidden ? null : street, used: false });
+  });
+  return walls;
+}
+
+/** A side while its role is open. */
+interface OpenSide extends Frame {
+  /** The span along `right` and the foremost `v`. */
+  u0: number;
+  u1: number;
+  v: number;
+  strayM: number;
+  /** The CNNs its walls and its line face. */
+  faced: Set<string>;
+  cnn: string;
+  street: string;
+  addresses: number;
+}
+
+/** Distances along a side to sample: every metre and the far end. */
+function stepsOf(lengthM: number): number[] {
+  const n = Math.ceil(lengthM - 1e-6);
+  return Array.from({ length: n + 1 }, (_, k) => Math.min(k, lengthM));
+}
+
+/**
+ * The walls that make one side with the seed: those that face its way, no further apart in depth
+ * than `stepM` all together, and with no gap between them as wide as the least side.
+ */
+function gather(
+  seed: Wall,
+  walls: Wall[]
+): { side: Wall[]; span: [number, number, number, number] } {
+  const f = frameOf(seed.outward);
+  const spanOf = (w: Wall): [number, number, number, number] => {
+    const [ua, ub, va, vb] = [
+      dot(w.a, f.right),
+      dot(w.b, f.right),
+      dot(w.a, f.out),
+      dot(w.b, f.out)
+    ];
+    return [Math.min(ua, ub), Math.max(ua, ub), Math.min(va, vb), Math.max(va, vb)];
+  };
+  let span = spanOf(seed);
+  const side = [seed];
+  const open = walls
+    .filter((w) => w !== seed && !w.used && dot(w.outward, f.out) >= facingCos)
+    .map((wall) => ({ wall, at: spanOf(wall) }));
+  for (;;) {
+    let next: { k: number; gap: number; span: typeof span } | null = null;
+    open.forEach(({ at }, k) => {
+      const gap = Math.max(0, at[0] - span[1], span[0] - at[1]);
+      const joined: typeof span = [
+        Math.min(span[0], at[0]),
+        Math.max(span[1], at[1]),
+        Math.min(span[2], at[2]),
+        Math.max(span[3], at[3])
+      ];
+      if (gap >= minM || joined[3] - joined[2] > stepM + 1e-6) return;
+      if (!next || gap < next.gap) next = { k, gap, span: joined };
+    });
+    const found = next as { k: number; gap: number; span: typeof span } | null;
+    if (!found) return { side, span };
+    span = found.span;
+    side.push(open.splice(found.k, 1)[0].wall);
+  }
+}
+
+function openSides(outline: Ring, streets: StreetsByFace): OpenSide[] {
+  const walls = wallsOf(outline, streets);
+  const facing = walls.filter((w) => w.street !== null);
+  // The direction most wall runs in comes first, so a front's line follows its flat parts and not
+  // the slant of a bay.
+  const support = (w: Wall): number =>
+    cm(
+      facing
+        .filter((o) => dot(o.outward, w.outward) >= PARALLEL_COS)
+        .reduce((sum, o) => sum + o.lengthM, 0)
+    );
+  const seeds = facing
+    .map((wall, k) => ({ wall, k, support: support(wall) }))
+    .sort((p, q) => q.support - p.support || cm(q.wall.lengthM) - cm(p.wall.lengthM) || p.k - q.k);
+
+  const sides: OpenSide[] = [];
+  for (const { wall: seed } of seeds) {
+    if (seed.used) continue;
+    const { side, span } = gather(seed, walls);
+    for (const w of side) w.used = true;
+    const [u0, u1, back, v] = span;
+    if (u1 - u0 < minM - 1e-6) continue;
+    const f = frameOf(seed.outward);
+    // A long front can face more than one segment of its street: it is on the one most of it faces.
+    const votes = new Map<string, number>();
+    for (const u of stepsOf(u1 - u0)) {
+      const street = streets.facing(place(f, u0 + u, v), f.out, streetM, facingCos);
+      if (street) votes.set(street.cnn, (votes.get(street.cnn) ?? 0) + 1);
+    }
+    const [most] = [...votes].sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1));
+    const cnn = most?.[0] ?? seed.street!.cnn;
+    sides.push({
+      ...f,
+      u0,
+      u1,
+      v,
+      strayM: v - back,
+      faced: new Set([
+        cnn,
+        ...votes.keys(),
+        ...side.flatMap((w) => (w.street ? [w.street.cnn] : []))
+      ]),
+      cnn,
+      street: streets.nameOf(cnn),
+      addresses: 0
+    });
+  }
+  return sides;
+}
+
+/** The sides that are one front as far as the choice goes: same street, much the same direction. */
+function frontagesOf(sides: OpenSide[]): OpenSide[][] {
+  const out: OpenSide[][] = [];
+  for (const side of sides) {
+    const same = (o: OpenSide): boolean =>
+      dot(o.out, side.out) >= facingCos &&
+      ((side.street !== '' && o.street === side.street) ||
+        [...side.faced].some((cnn) => o.faced.has(cnn)));
+    const frontage = out.find((f) => f.some(same));
+    if (frontage) frontage.push(side);
+    else out.push([side]);
+  }
+  return out;
+}
+
+const lengthOf = (s: OpenSide): number => s.u1 - s.u0;
+
+/**
+ * The main side: on the street that was read, else the one with most addresses, else the shortest;
+ * of several on that street, the longest.
+ */
+function mainOf(
+  sides: OpenSide[],
+  isOn: (s: OpenSide, cnn: string) => boolean,
+  read: string | null
+) {
+  let left = frontagesOf(sides);
+  const readOnes = left.filter((f) => read !== null && f.some((s) => isOn(s, read)));
+  if (readOnes.length > 0) left = readOnes;
+  const addressesOf = (f: OpenSide[]): number => Math.max(...f.map((s) => s.addresses));
+  const most = Math.max(...left.map(addressesOf));
+  left = left.filter((f) => addressesOf(f) === most);
+  const wide = (f: OpenSide[]): number => cm(f.reduce((sum, s) => sum + lengthOf(s), 0));
+  const front = left.reduce((best, f) => (wide(f) < wide(best) ? f : best));
+  return front.reduce((best, s) => (cm(lengthOf(s)) > cm(lengthOf(best)) ? s : best));
+}
+
+/** Lots this close together have no land between them. */
+const LOT_GAP_M = 0.1;
+
+/**
+ * How far the building's land runs out from a point of the front line, below 0 when the front
+ * stands over the lot line; null when the point is beside the lots.
+ */
+function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
+  const spans = lots.flatMap((rings) => {
+    const at = rings.flatMap((ring) => crossings(ring, f, from)).sort((p, q) => p - q);
+    return Array.from({ length: at.length >> 1 }, (_, k) => [at[2 * k], at[2 * k + 1]]);
+  });
+  spans.sort((p, q) => p[0] - q[0]);
+  let end: number | null = null;
+  for (const [start, to] of spans) {
+    if (start > (end === null || end < 0 ? 0 : end) + LOT_GAP_M) break;
+    if (to >= -stepM) end = Math.max(end ?? to, to);
+  }
+  return end;
+}
+
+/**
+ * The street sides of one building, the main one first; none when no wall of at least `minM` faces
+ * a street within `streetM`, as for a rear cottage.
+ *
+ * @param i.footprint the outer ring first, then any holes, which face no street
+ * @param i.lots the lots the building stands on, each an outer ring and its holes
+ * @param i.addresses its lots' addresses by street (CNN), as `addressesByLot` counts them
+ * @param i.readCnn the street its reading is of
+ */
+export function streetSides(i: {
+  bid: string;
+  footprint: Ring[];
+  lots: Ring[][];
+  streets: StreetsByFace;
+  addresses: ReadonlyMap<string, number>;
+  readCnn: string | null;
+  groundAt(p: Pt): number;
+}): StreetSide[] {
+  const sides = openSides(i.footprint[0] ?? [], i.streets);
+  if (sides.length === 0) return [];
+  // A street's number changes at each crossing, and an address or a photo near one can carry the
+  // next segment's: the same name counts as the same street.
+  const isOn = (s: OpenSide, cnn: string): boolean =>
+    s.faced.has(cnn) || (s.street !== '' && i.streets.nameOf(cnn) === s.street);
+  for (const s of sides) for (const [cnn, n] of i.addresses) if (isOn(s, cnn)) s.addresses += n;
+
+  const main = mainOf(sides, isOn, i.readCnn);
+  const oppositeCos = Math.cos((oppositeDeg * Math.PI) / 180);
+  const roleOf = (s: OpenSide): StreetSide['role'] =>
+    s === main ? 'main' : dot(s.out, main.out) < oppositeCos ? 'other' : 'corner';
+  const order = ['main', 'corner', 'other'];
+
+  return sides
+    .map((s) => ({ s, role: roleOf(s) }))
+    .sort((p, q) => order.indexOf(p.role) - order.indexOf(q.role))
+    .map(({ s, role }, ordinal) => {
+      const lengthM = lengthOf(s);
+      const steps = stepsOf(lengthM);
+      // Just inside the ends, where the way out would run along the lot's own side line.
+      const land = steps.map((u) =>
+        landAhead(
+          i.lots,
+          s,
+          place(s, s.u0 + Math.min(Math.max(u, LOT_GAP_M), lengthM - LOT_GAP_M), s.v)
+        )
+      );
+      const known = land.filter((d) => d !== null);
+      const toLotLineM = known.length > 0 ? Math.max(0, Math.min(...known)) : 0;
+      return {
+        bid: i.bid,
+        ordinal,
+        cnn: s.cnn,
+        street: s.street,
+        a: place(s, s.u0, s.v),
+        b: place(s, s.u1, s.v),
+        lengthM,
+        strayM: s.strayM,
+        addresses: s.addresses,
+        role,
+        toLotLineM,
+        pavementM: steps.map((u, k) =>
+          i.groundAt(place(s, s.u0 + u, s.v + Math.max(0, land[k] ?? toLotLineM) + 1))
+        )
+      };
+    });
+}
+
+/**
+ * How many addresses each lot has on each street (CNN), from `src_addresses` and `src_parcels`. A
+ * condominium's lot counts for its map lot; an address with no lot, or one that is no longer a
+ * lot, counts for the lot its point lies in.
+ */
+export async function addressesByLot(db: Duck): Promise<Map<string, Map<string, number>>> {
+  const rows = await db.all<{ lot: string; cnn: string; n: number }>(`
+    WITH lots AS (
+      SELECT mapblklot, blklot, geom FROM src_parcels WHERE active AND mapblklot IS NOT NULL
+    ),
+    names AS (
+      SELECT id, min(mapblklot) AS lot
+      FROM (SELECT blklot AS id, mapblklot FROM lots
+            UNION ALL SELECT mapblklot, mapblklot FROM lots)
+      WHERE id IS NOT NULL GROUP BY id
+    ),
+    placed AS (
+      SELECT a.eas_baseid, a.cnn, a.lng, a.lat, n.lot
+      FROM src_addresses a LEFT JOIN names n ON n.id = a.parcel_number
+      WHERE a.cnn IS NOT NULL
+    ),
+    by_point AS (
+      SELECT p.eas_baseid, min(l.mapblklot) AS lot
+      FROM (SELECT eas_baseid, ST_Point(lng, lat) AS pt FROM placed WHERE lot IS NULL) p
+      JOIN lots l ON ST_Intersects(l.geom, p.pt)
+      GROUP BY p.eas_baseid
+    )
+    SELECT coalesce(p.lot, b.lot) AS lot, p.cnn::VARCHAR AS cnn, count(*) AS n
+    FROM placed p LEFT JOIN by_point b USING (eas_baseid)
+    WHERE coalesce(p.lot, b.lot) IS NOT NULL
+    GROUP BY ALL ORDER BY ALL`);
+  const out = new Map<string, Map<string, number>>();
+  for (const { lot, cnn, n } of rows) {
+    const streets = out.get(lot) ?? new Map<string, number>();
+    out.set(lot, streets.set(cnn, Number(n)));
+  }
+  return out;
+}
