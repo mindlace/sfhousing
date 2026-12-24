@@ -52,6 +52,20 @@ describe('dataset files', () => {
     );
   });
 
+  it('fetches nothing more once the manifest names another version', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return new Response(readFileSync(join(FIXTURE, 'manifest.json')));
+    });
+    const cache = mkdtempSync(join(tmpdir(), 'history-dataset-'));
+    dirs.push(cache);
+    await expect(datasetFiles('fixture-9', { from: 'https://o.test', cache })).rejects.toThrow(
+      /is fixture-0, not fixture-9/
+    );
+    expect(asked).toEqual(['https://o.test/data/fixture-9/manifest.json']);
+  });
+
   it('refuses a cached tile file cut short', async () => {
     const cache = cacheOfFixture();
     const tiles = join(cache, 'fixture-0', 'buildings.pmtiles');

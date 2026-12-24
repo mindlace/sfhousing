@@ -5,7 +5,6 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGING_ORIGIN } from '../pipeline/config';
 import { addressFiles } from '../pipeline/lib/content-address';
-import { parseManifest } from '../src/lib/data/manifest';
 import { withContentUrls } from './content-form';
 import { parseScenarioDiffArgs, scenarioDiff } from './scenario-diff';
 
@@ -84,7 +83,7 @@ describe('scenarioDiff', () => {
   });
 
   it('reads a published dataset whose files are stored by content', async () => {
-    const m = parseManifest(JSON.parse(readFileSync(join(there, 'manifest.json'), 'utf8')));
+    const m: unknown = JSON.parse(readFileSync(join(there, 'manifest.json'), 'utf8'));
     const addressed = await addressFiles(
       there,
       FILES.map((f) => `${SCENARIOS}/${f}`)

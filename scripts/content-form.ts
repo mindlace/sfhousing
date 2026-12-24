@@ -1,12 +1,12 @@
 // `npx tsx scripts/content-form.ts <datasetDir> <version>` (`npm run data:fixture:content`): loads
 // a small dataset folder into local R2 as `<version>`, its files stored by content and naming no
 // dataset version, so the browser tests open a dataset of each form (e2e/dataset-forms.spec.ts).
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
-import { addressFiles, type AddressedFile } from '../pipeline/lib/content-address';
+import { addressFiles, fontNames, type AddressedFile } from '../pipeline/lib/content-address';
 import { idsHash } from '../src/lib/data/column-file';
 import {
   DATASET_VERSION_RE,
@@ -25,12 +25,17 @@ import { purgeLocalCache } from './r2-load-local';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FONTS = 'fonts/';
 
-/** `m` as the manifest of `version`, each file of `addressed` under its address there. */
+/**
+ * The manifest JSON `raw` as the manifest of `version`, each file of `addressed` under its address
+ * there. It works on the JSON as read, so what parsing drops stays: an older dataset's
+ * `scenarios.lesscars` marks its split roads.
+ */
 export function withContentUrls(
-  m: Manifest,
+  raw: unknown,
   version: string,
   addressed: readonly AddressedFile[]
-): Manifest {
+): Record<string, unknown> {
+  const m = parseManifest(raw);
   const urlOf = new Map(addressed.map((f) => [f.name, f.url]));
   const moved = new Map<unknown, string>();
   for (const { key, name, url } of manifestFiles(m)) {
@@ -42,8 +47,8 @@ export function withContentUrls(
     const folder = font.url.slice(0, -font.name.slice(FONTS.length).length);
     moved.set(m.glyphs, `${folder}{fontstack}/{range}.pbf`);
   }
-  const urls = JSON.parse(JSON.stringify(m), (_, value) => moved.get(value) ?? value);
-  return parseManifest({ ...urls, datasetVersion: version });
+  const urls = JSON.parse(JSON.stringify(raw), (_, value) => moved.get(value) ?? value);
+  return { ...urls, datasetVersion: version };
 }
 
 /** Writes the files of `dir` that name their dataset version again, without it. */
@@ -87,20 +92,19 @@ export async function toContentForm(
   const work = mkdtempSync(join(tmpdir(), 'sfh-content-form-'));
   try {
     cpSync(dir, work, { recursive: true });
-    const readable = parseManifest(JSON.parse(readFileSync(join(work, 'manifest.json'), 'utf8')));
+    const raw: unknown = JSON.parse(readFileSync(join(work, 'manifest.json'), 'utf8'));
+    const readable = parseManifest(raw);
     dropVersionName(work, readable);
-    const fonts = readdirSync(join(work, FONTS), { recursive: true, withFileTypes: true })
-      .filter((e) => e.isFile())
-      .map((e) => join(e.parentPath, e.name).slice(work.length + 1));
     const named = manifestFiles(readable)
       .filter((f) => f.key !== 'glyphs')
       .map((f) => f.name);
-    const addressed = await addressFiles(work, [...named, ...fonts]);
-    const manifest = withContentUrls(readable, version, addressed);
+    const addressed = await addressFiles(work, [...named, ...fontNames(work)]);
+    const stored = withContentUrls(raw, version, addressed);
+    const manifest = parseManifest(stored);
     const bodies = new Map<string, Uint8Array>(
       addressed.map((f) => [keyOfUrl(f.url), readFileSync(join(work, f.name))])
     );
-    bodies.set(keyOfUrl(manifestUrl(version)), Buffer.from(JSON.stringify(manifest)));
+    bodies.set(keyOfUrl(manifestUrl(version)), Buffer.from(JSON.stringify(stored)));
     return { manifest, files: [...bodies].map(([key, body]) => ({ key, body })) };
   } finally {
     rmSync(work, { recursive: true, force: true });

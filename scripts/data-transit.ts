@@ -13,6 +13,7 @@ import { writeTransit } from '../pipeline/steps/transit';
 import { GTFS_IDS } from '../pipeline/transit-config';
 import { devVarsVersion, lockDrift, manifestWithTransit } from './lib/data-transit-helpers';
 import { keyOfUrl } from './lib/dataset-files';
+import { purgeLocalCache } from './r2-load-local';
 import { putLocal } from './r2-put-local';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -62,7 +63,7 @@ async function main(): Promise<number> {
     writeFileSync(join(work, 'manifest.json'), JSON.stringify(manifest));
     putLocal(`data/${version}/transit.json`, join(work, 'transit.json'));
     putLocal(keyOfUrl(manifestUrl(version)), join(work, 'manifest.json'));
-    rmSync(join(ROOT, '.wrangler/state/v3/cache'), { recursive: true, force: true });
+    purgeLocalCache(ROOT);
     console.log(
       `transit.json (${r.bytes} B, ${r.counts['transit.stops']} stops) added to local data/${version}/`
     );

@@ -2,28 +2,25 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { addressFiles } from '../../pipeline/lib/content-address';
+import { addressFiles, fontNames } from '../../pipeline/lib/content-address';
 import { manifestFiles, parseManifest, type Manifest } from '../../src/lib/data/manifest';
 import { withContentUrls } from '../content-form';
 import { dirSource, fileInDir, pathInDir, versionSource } from './dataset-files';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
 const H = 'ab'.repeat(32);
-const readable = parseManifest(JSON.parse(readFileSync(join(FIXTURE, 'manifest.json'), 'utf8')));
+const raw: unknown = JSON.parse(readFileSync(join(FIXTURE, 'manifest.json'), 'utf8'));
+const readable = parseManifest(raw);
 /** fixture-0's files under the same readable names, their addresses by content. */
 let content: Manifest;
 
 const temps: string[] = [];
 beforeAll(async () => {
-  const names = manifestFiles(readable, { stacks: ['NotoSans-Regular'], ranges: ['0-255'] });
-  content = withContentUrls(
-    readable,
-    'fixture-1',
-    await addressFiles(
-      FIXTURE,
-      names.map((f) => f.name)
-    )
-  );
+  const names = manifestFiles(readable)
+    .filter((f) => f.key !== 'glyphs')
+    .map((f) => f.name);
+  const addressed = await addressFiles(FIXTURE, [...names, ...fontNames(FIXTURE)]);
+  content = parseManifest(withContentUrls(raw, 'fixture-1', addressed));
 });
 afterAll(() => {
   for (const dir of temps) rmSync(dir, { recursive: true, force: true });

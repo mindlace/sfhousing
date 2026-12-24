@@ -1,8 +1,8 @@
 // Where files stored by content are served (`src/lib/data/address.ts`): each by the sha256 of its
 // bytes, the fonts together under one folder hash.
 import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { extname, join } from 'node:path';
+import { createReadStream, readdirSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
 import { contentFolderUrl, contentUrl, isDatasetUrl } from '../../src/lib/data/address';
 
 export interface AddressedFile {
@@ -15,6 +15,14 @@ export interface AddressedFile {
 }
 
 const FONTS = 'fonts/';
+
+/** Every file of the font folder of the dataset in `dir`, the licence too, sorted. */
+export function fontNames(dir: string): string[] {
+  return readdirSync(join(dir, FONTS), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join('/'))
+    .sort();
+}
 
 async function hashFile(path: string): Promise<{ sha256: string; bytes: number }> {
   const hash = createHash('sha256');
@@ -29,10 +37,17 @@ async function hashFile(path: string): Promise<{ sha256: string; bytes: number }
 /**
  * The address of each of `names`, files under `dir`, sorted by name. Every name under `fonts/`,
  * the fonts' licence included, is served under one folder hash: the sha256 of a line
- * `<sha256>  <path under fonts/>` a file, sorted by path. So `names` must hold the whole font
- * folder, or none of it. Throws on a name whose address the data route would refuse.
+ * `<sha256>  <path under fonts/>` a file, sorted by path. Throws when
+ * `names` holds only part of the font folder, and on a name whose address the data route refuses.
  */
 export async function addressFiles(dir: string, names: string[]): Promise<AddressedFile[]> {
+  if (names.some((name) => name.startsWith(FONTS))) {
+    const missing = fontNames(dir).filter((name) => !names.includes(name));
+    if (missing.length > 0)
+      throw new Error(
+        `the font folder has one hash, and these files of it are missing: ${missing.join(', ')}`
+      );
+  }
   const files: { name: string; sha256: string; bytes: number }[] = [];
   for (const name of [...names].sort())
     files.push({ name, ...(await hashFile(join(dir, ...name.split('/')))) });

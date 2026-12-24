@@ -54,23 +54,22 @@ export async function datasetFiles(
   version: string,
   opts: { from?: string; dir?: string; cache: string }
 ): Promise<DatasetFiles> {
+  const manifestIn = (folder: string): Manifest => {
+    const m = ManifestSchema.parse(JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')));
+    if (m.datasetVersion !== version)
+      throw new Error(`the dataset at ${folder} is ${m.datasetVersion}, not ${version}`);
+    return m;
+  };
   let dir = opts.dir;
   if (dir === undefined) {
     if (!opts.from) throw new Error('datasetFiles: give a directory or an origin');
     const base = opts.from.replace(/\/$/, '');
     dir = join(opts.cache, version);
     await fetchInto(base, manifestUrl(version), 'manifest.json', dir);
-    const manifest = ManifestSchema.parse(
-      JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
-    );
-    for (const f of neededFiles(manifest)) await fetchInto(base, f.url, f.name, dir);
+    for (const f of neededFiles(manifestIn(dir))) await fetchInto(base, f.url, f.name, dir);
   }
   const root = dir;
-  const manifest = ManifestSchema.parse(
-    JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'))
-  );
-  if (manifest.datasetVersion !== version)
-    throw new Error(`the dataset at ${root} is ${manifest.datasetVersion}, not ${version}`);
+  const manifest = manifestIn(root);
   const nameOf = new Map(neededFiles(manifest).map((f) => [f.key, f.name]));
   const chunkPath = new Map(
     manifest.chunks.map((c, i) => [c.cellId, nameOf.get(`chunks.${i}.url`)!])

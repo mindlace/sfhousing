@@ -16,6 +16,14 @@ import {
 
 const READABLE = 'fixture-0';
 const CONTENT = 'fixture-1';
+/**
+ * What the header says of the plan and the policy, whichever form the dataset is stored in. A
+ * change to the engine or the fixture that moves these homes moves them for both forms.
+ */
+const SHOWN = {
+  room: 'Room for 56 homes',
+  headline: expect.stringContaining('589 homes by Sep 2066 +122 from your policy')
+};
 
 const planText = (version: string): string =>
   JSON.stringify({ ...JSON.parse(smallText), datasetVersion: version });
@@ -101,18 +109,10 @@ async function openBoth(page: Page, version: string): Promise<{ room: string; he
   return { room, headline };
 }
 
-test('a plan and a policy published on a dataset with readable paths open', async ({
-  page,
-  context
-}) => {
-  const shown = await openBoth(page, READABLE);
-  expect(shown).toEqual(await openBoth(await context.newPage(), CONTENT));
-});
-
-test('a plan and a policy published on a dataset stored by content open', async ({
-  page,
-  context
-}) => {
-  const shown = await openBoth(page, CONTENT);
-  expect(shown).toEqual(await openBoth(await context.newPage(), READABLE));
-});
+for (const [form, version] of [
+  ['with readable paths', READABLE],
+  ['stored by content', CONTENT]
+])
+  test(`a plan and a policy published on a dataset ${form} open`, async ({ page }) => {
+    expect(await openBoth(page, version)).toEqual(SHOWN);
+  });

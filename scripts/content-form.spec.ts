@@ -8,10 +8,12 @@ import { decodeOptionPayload, optionTableProblem } from '../src/lib/data/option-
 import { decodePolicyPayload } from '../src/lib/data/policy-codec';
 import { decodeScenarioPayload } from '../src/lib/data/scenario-codec';
 import { dataKey } from '../src/lib/server/data/key';
-import { toContentForm } from './content-form';
+import { addressFiles, fontNames } from '../pipeline/lib/content-address';
+import { toContentForm, withContentUrls } from './content-form';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
-const readable = parseManifest(JSON.parse(readFileSync(join(FIXTURE, 'manifest.json'), 'utf8')));
+const raw = JSON.parse(readFileSync(join(FIXTURE, 'manifest.json'), 'utf8'));
+const readable = parseManifest(raw);
 
 let form: Awaited<ReturnType<typeof toContentForm>>;
 beforeAll(async () => {
@@ -25,6 +27,20 @@ function bodyOf(name: string): Buffer {
   if (!stored) throw new Error(`no body for ${name}`);
   return Buffer.from(stored.body);
 }
+
+describe('withContentUrls', () => {
+  it("keeps the mark of an older dataset's split roads", async () => {
+    const lesscars = { plan: '/data/fixture-0/scenarios/lesscars/plan.json' };
+    const older = { ...raw, scenarios: { ...raw.scenarios, lesscars } };
+    expect(parseManifest(older).splitRoads).toBe(true);
+    const fonts = await addressFiles(FIXTURE, fontNames(FIXTURE));
+    const moved = JSON.stringify(withContentUrls(older, 'fixture-0', fonts));
+    const m = parseManifest(JSON.parse(moved));
+    expect(m.splitRoads).toBe(true);
+    expect(m.glyphs).toMatch(/^\/data\/files\//);
+    expect(parseManifest(withContentUrls(raw, 'fixture-0', fonts)).splitRoads).toBeUndefined();
+  });
+});
 
 describe('toContentForm', () => {
   it('names the same files as the folder, every one by content', () => {

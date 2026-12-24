@@ -17,10 +17,25 @@ import { dataKey } from '../src/lib/server/data/key';
 import { keyOfUrl } from './lib/dataset-files';
 import { putLocal } from './r2-put-local';
 
-/** Every file `m` names, with the entries a 404 is tolerated for: sprite variants and glyphs. */
+const FONT_FILE = '/{fontstack}/{range}.pbf';
+
+/** The fonts' licence, which the manifest does not name: it lies beside the font stacks. */
+function fontLicence(m: Manifest): ManifestFile[] {
+  return manifestFiles(m)
+    .filter((f) => f.key === 'glyphs' && f.url.endsWith(FONT_FILE) && f.name.endsWith(FONT_FILE))
+    .map(({ url, name }) => {
+      const beside = (path: string) => `${path.slice(0, -FONT_FILE.length)}/OFL.txt`;
+      return { key: 'fontLicence', url: beside(url), name: beside(name), optional: true };
+    });
+}
+
+/**
+ * Every file `m` names and the fonts' licence, with the entries a 404 is tolerated for: sprite
+ * variants, glyphs and the licence.
+ */
 function dataFiles(m: Manifest, version: string): ManifestFile[] {
   const glyphs = { stacks: Object.values(FONT_STACKS), ranges: GLYPH_RANGES };
-  return manifestFiles(m, glyphs).map((f) => {
+  return [...manifestFiles(m, glyphs), ...fontLicence(m)].map((f) => {
     if (!isDatasetUrl(f.url, version))
       throw new Error(`URL ${f.url} is outside version ${version}`);
     // Sprite variants (`@2x`) are never checked: the data route would refuse them either way.
@@ -38,7 +53,7 @@ export function collectDataPaths(manifest: Manifest, version: string): string[] 
   return [...names].sort();
 }
 
-/** True for sprite variants and glyph ranges: a 404 is tolerated (a source may ship only some). */
+/** True for sprite variants, glyph ranges and their licence, any of which a source may lack. */
 export function isOptionalPath(manifest: Manifest, version: string, name: string): boolean {
   return dataFiles(manifest, version).some((f) => f.optional && f.name === name);
 }

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { addressFiles } from '../lib/content-address';
+import { addressFiles, fontNames } from '../lib/content-address';
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
@@ -78,6 +78,18 @@ describe('addressFiles', () => {
     write('README', 'x');
     write('fonts/index.html', 'x');
     await expect(addressFiles(dir, ['README'])).rejects.toThrow(/README/);
-    await expect(addressFiles(dir, ['fonts/index.html'])).rejects.toThrow(/fonts\/index\.html/);
+    await expect(addressFiles(dir, [...FONTS, 'fonts/index.html'])).rejects.toThrow(
+      'fonts/index.html cannot be served by content'
+    );
+  });
+
+  it('refuses a part of the font folder, naming what is missing', async () => {
+    await expect(addressFiles(dir, ['ground.bin', FONTS[0]])).rejects.toThrow(
+      `the font folder has one hash, and these files of it are missing: ${FONTS.slice(1).join(', ')}`
+    );
+  });
+
+  it('lists the font folder', () => {
+    expect(fontNames(dir)).toEqual(FONTS);
   });
 });
