@@ -3,7 +3,7 @@
 // whole window's `step` time with cars on and off. The live dataset's own car data when it has
 // it, else hand-built data of the live build's size (about 580 zones, 96 types). Skips without a
 // live city (`SFH_WORLD_LIVE`). Run on a quiet machine:
-// `npx vitest --run --project perf src/lib/sim/world/cars/cars.perf.spec.ts`.
+// `npx chreode run -- npx vitest --run --project perf src/lib/sim/world/cars/cars.perf.spec.ts`.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
