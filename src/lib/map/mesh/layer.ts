@@ -7,15 +7,15 @@ import type {
   LightSpecification,
   Map as MapLibreMap
 } from 'maplibre-gl';
-import { DECK_PAINTS } from '$lib/data/decks-codec';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
-import { DeckBatch } from '../decks/batch';
+import { DeckBatch, type DeckFrame } from '../decks/batch';
 import type { DeckMesh } from '../decks/build';
+import { deckPaint, deckPaintAt, type DeckPaintStyle } from '../decks/paint';
 import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, groundErrorM, nearerShare } from '../ground/depth';
 import { holdFarGround } from '../ground/far';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
@@ -23,6 +23,7 @@ import type { PixelGround } from '../ground/pixel';
 import { meshExtent } from '../ground/stand';
 import { SteadyZoom } from '../ground/steady-zoom';
 import { metersPerPixel } from '../height/labels';
+import { baseLayers } from '../style';
 import type { Theme } from '../types';
 import { ClearedLots } from './cleared-lots';
 import { tileToLngLat } from './ground-bits';
@@ -133,7 +134,7 @@ export interface MeshLayerOptions {
   onDecks?: () => void;
   /**
    * The decks failed for good, the ground being in: called once, after `onDecks` when it is their
-   * program that does not compile. With no ground, neither is.
+   * programs that do not compile or a road of the style that cannot be read. With no ground, neither is.
    */
   onDecksFailed?: (message: string) => void;
   /**
@@ -203,7 +204,7 @@ export interface MeshStats {
   simCellsDrawn: number;
   /** The drawn sim cells' triangles. */
   simTriangles: number;
-  /** Bridge decks drawn last frame. */
+  /** Bridge decks drawn last frame, those with a road and no slab too. */
   decks: number;
   /** Project rows held. */
   rows: number;
@@ -364,8 +365,6 @@ const TILE_FRONT = 0x0900; // gl.CW
 /** Models are flipped from y north into the tile frame, which mirrors their winding. */
 const MODEL_FRONT = 0x0901; // gl.CCW
 
-/** The decks' road is not painted yet: twelve floats a kind. */
-const NO_PAINT = new Float32Array(12 * DECK_PAINTS.length);
 /** No structure has a model in place of its decks. */
 const NO_STRUCTURES: ReadonlySet<string> = new Set();
 
@@ -583,6 +582,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /** Kept, to be put on the graphics card again after a context loss. */
   #deckMesh: DeckMesh | null = null;
   #deckBatch: DeckBatch | null = null;
+  /** The theme's, while there is a batch. */
+  #deckPaint: DeckPaintStyle = [];
   #decksDrawn = 0;
 
   constructor(opts: MeshLotsOptions) {
@@ -1112,19 +1113,27 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (!this.#deckBatch || this.#ground.state !== 'ready') return 0;
     const map = this.#map!;
     const matrix = this.#matrix(input, MODEL_REF_TILE);
-    const frame = {
+    const zoom = map.getZoom();
+    const frame: DeckFrame = {
       matrix,
       light: lightUniform(lightOf(map.getLight()), map.getBearing()),
       nudge: depthNudge(matrix, this.#ground.view.nearerShare),
-      nudgeGoneM: 2 * groundErrorM(map.getZoom()),
-      paint: NO_PAINT
+      nudgeGoneM: 2 * groundErrorM(zoom),
+      paint: deckPaintAt(this.#deckPaint, zoom, metersPerPixel(zoom)),
+      zoom,
+      pitchDeg: map.getPitch(),
+      pixelRatio: map.getPixelRatio(),
+      centreW: this.#centreW(input)
     };
     return this.#deckBatch.draw(frame, NO_STRUCTURES);
   }
 
   setTheme(theme: Theme): void {
     this.#theme = theme;
-    this.#deckBatch?.setTheme(theme);
+    if (this.#deckBatch) {
+      this.#deckBatch.setTheme(theme);
+      this.#deckPaint = deckPaint(baseLayers(theme));
+    }
     this.#look = meshLook(theme);
     this.#simLook = simLook(theme);
     this.#map?.triggerRepaint();
@@ -2209,10 +2218,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#looksHeld = null;
   }
 
-  /** Puts the decks on the graphics card. Their program failing leaves the rest drawing. */
+  /**
+   * Puts the decks on the graphics card. Their programs or the
+   * style's roads failing leaves the rest drawing.
+   */
   #uploadDecks(gl: WebGL2RenderingContext): void {
     if (!this.#deckMesh || this.#deckBatch || this.#ground.state !== 'ready') return;
     try {
+      this.#deckPaint = deckPaint(baseLayers(this.#theme));
       this.#deckBatch = new DeckBatch(gl, this.#deckMesh, this.#theme);
     } catch (e) {
       // a context lost meanwhile compiles nothing: they are made again with the next one

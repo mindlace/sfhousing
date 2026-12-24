@@ -204,6 +204,11 @@ function protomapsLayers(
   };
 }
 
+/** The layers under the labels, roads and all, before the page's own go between them. */
+export function baseLayers(theme: Theme): LayerSpecification[] {
+  return protomapsLayers(theme, false).base;
+}
+
 /**
  * Datasets built before the less-cars removal move some freeway stretches into this source layer;
  * their manifests have `scenarios.lesscars` (`manifest.splitRoads`). Each `roads` layer then has a

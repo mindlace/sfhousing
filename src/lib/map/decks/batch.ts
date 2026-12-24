@@ -1,4 +1,7 @@
-// The bridge decks on the graphics card: one mesh, one draw call unless some are left out.
+// The bridge decks on the graphics card: one mesh in three passes, slabs, casings and fills, each one
+// draw call unless some decks are left out.
+import { depthNudge } from '../ground/depth';
+import { metersPerPixel } from '../height/labels';
 import { linkProgram } from '../mesh/link-program';
 import { tokenRgb, type Vec3 } from '../mesh/look';
 import type { Theme } from '../types';
@@ -6,9 +9,11 @@ import { DECK_STRIDE, type DeckMesh, type DeckRange } from './build';
 import {
   DECK_ATTR,
   DECK_FRAGMENT_SHADER,
+  DECK_PAINT_FRAGMENT_SHADER,
+  DECK_PAINT_UNIFORMS,
+  DECK_PAINT_VERTEX_SHADER,
   DECK_UNIFORMS,
-  DECK_VERTEX_SHADER,
-  type DeckUniformName
+  DECK_VERTEX_SHADER
 } from './shaders';
 
 export interface DeckFrame {
@@ -20,34 +25,72 @@ export interface DeckFrame {
   nudge: number;
   /** The height over the ground where the nudge is gone. */
   nudgeGoneM: number;
-  /** The road's look; not read yet. */
+  /** `deckPaintAt`'s at this zoom, in the metres of `metersPerPixel`. */
   paint: Float32Array;
+  /** The map's own, as MapLibre takes for its lines; not the steady one. */
+  zoom: number;
+  pitchDeg: number;
+  /** Canvas pixels in a CSS one. */
+  pixelRatio: number;
+  /** Clip w at the map's centre. */
+  centreW: number;
+}
+
+/**
+ * The paint is drawn as if this much nearer the eye than its slab: over both slabs where two of one
+ * freeway overlap, under a deck a level up.
+ */
+const PAINT_NEARER_M = 0.6;
+/** The most a pixel's share of the ground is taken to stretch with the pitch, for the soft edge. */
+const MAX_STRETCH = 6;
+
+type Uniforms<Name extends string> = Record<Name, WebGLUniformLocation | null>;
+function uniformsOf<Name extends string>(
+  gl: WebGL2RenderingContext,
+  program: WebGLProgram,
+  names: readonly Name[]
+): Uniforms<Name> {
+  const at = names.map((name) => [name, gl.getUniformLocation(program, name)]);
+  return Object.fromEntries(at) as Uniforms<Name>;
 }
 
 /** Owned by MeshLotsLayer; made again after a context loss. */
 export class DeckBatch {
   readonly gpuBytes: number;
   readonly #gl: WebGL2RenderingContext;
-  readonly #ranges: readonly DeckRange[];
+  readonly #bodyRanges: readonly DeckRange[];
+  readonly #paintRanges: readonly DeckRange[];
   readonly #program: WebGLProgram;
-  readonly #uniforms = {} as Record<DeckUniformName, WebGLUniformLocation | null>;
+  readonly #uniforms: Uniforms<(typeof DECK_UNIFORMS)[number]>;
+  readonly #paintProgram: WebGLProgram;
+  readonly #paintUniforms: Uniforms<(typeof DECK_PAINT_UNIFORMS)[number]>;
   readonly #vao: WebGLVertexArrayObject;
-  readonly #buffers: WebGLBuffer[];
+  readonly #vertices: WebGLBuffer;
+  readonly #body: WebGLBuffer;
+  readonly #paint: WebGLBuffer;
   #color: Vec3;
 
-  /** Throws when the program does not compile. */
+  /** Throws when a program does not compile. */
   constructor(gl: WebGL2RenderingContext, mesh: DeckMesh, theme: Theme) {
     this.#gl = gl;
-    this.#ranges = mesh.bodyRanges;
+    this.#bodyRanges = mesh.bodyRanges;
+    this.#paintRanges = mesh.paintRanges;
     this.#color = tokenRgb(theme, 'deck');
     this.#program = linkProgram(gl, DECK_VERTEX_SHADER, DECK_FRAGMENT_SHADER, [], 'bridge decks');
-    for (const name of DECK_UNIFORMS)
-      this.#uniforms[name] = gl.getUniformLocation(this.#program, name);
+    this.#uniforms = uniformsOf(gl, this.#program, DECK_UNIFORMS);
+    this.#paintProgram = linkProgram(
+      gl,
+      DECK_PAINT_VERTEX_SHADER,
+      DECK_PAINT_FRAGMENT_SHADER,
+      [],
+      'bridge deck paint'
+    );
+    this.#paintUniforms = uniformsOf(gl, this.#paintProgram, DECK_PAINT_UNIFORMS);
 
     this.#vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.#vao);
-    const vertices = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+    this.#vertices = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#vertices);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
     const floats = (location: number, count: number, offset: number) => {
       gl.enableVertexAttribArray(location);
@@ -58,43 +101,96 @@ export class DeckBatch {
     floats(DECK_ATTR.widthM, 1, 16);
     floats(DECK_ATTR.heights, 2, 20);
     floats(DECK_ATTR.unitsPerM, 1, 32);
-    const body = gl.createBuffer()!;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, body);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.body, gl.STATIC_DRAW);
+    floats(DECK_ATTR.alongM, 1, 28);
+    gl.enableVertexAttribArray(DECK_ATTR.kindAndSide);
+    gl.vertexAttribIPointer(DECK_ATTR.kindAndSide, 2, gl.UNSIGNED_BYTE, DECK_STRIDE, 36);
+    const indices = (data: Uint32Array) => {
+      const buffer = gl.createBuffer()!;
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return buffer;
+    };
+    this.#body = indices(mesh.body);
+    this.#paint = indices(mesh.paint);
     gl.bindVertexArray(null);
-    this.#buffers = [vertices, body];
-    this.gpuBytes = mesh.vertices.byteLength + mesh.body.byteLength;
+    this.gpuBytes = mesh.vertices.byteLength + mesh.body.byteLength + mesh.paint.byteLength;
   }
 
   setTheme(theme: Theme): void {
     this.#color = tokenRgb(theme, 'deck');
   }
 
-  /** Draws every slab but those of the `replaced` structures. Returns how many. */
+  /** Draws every deck but those of the `replaced` structures. Returns how many. */
   draw(frame: DeckFrame, replaced: ReadonlySet<string>): number {
     const gl = this.#gl;
-    const u = this.#uniforms;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     // as the tiles' fronts: y runs south
     gl.frontFace(gl.CW);
-    gl.useProgram(this.#program);
+    gl.bindVertexArray(this.#vao);
+    this.#drawSlabs(frame, replaced);
+    return this.#drawPaint(frame, replaced);
+  }
+
+  #setShared(
+    u: Uniforms<'u_matrix' | 'u_nudge' | 'u_nudgeGoneM' | 'u_paint'>,
+    frame: DeckFrame
+  ): void {
+    const gl = this.#gl;
     gl.uniformMatrix4fv(u.u_matrix, false, frame.matrix);
     gl.uniform1f(u.u_nudge, frame.nudge);
     gl.uniform1f(u.u_nudgeGoneM, frame.nudgeGoneM);
+    gl.uniform4fv(u.u_paint, frame.paint);
+  }
+
+  #drawSlabs(frame: DeckFrame, replaced: ReadonlySet<string>): void {
+    const gl = this.#gl;
+    const u = this.#uniforms;
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.#program);
+    this.#setShared(u, frame);
     gl.uniform3fv(u.u_lightDir, frame.light.dir as Vec3);
     gl.uniform1f(u.u_lightIntensity, frame.light.intensity);
     gl.uniform3fv(u.u_color, this.#color);
-    gl.bindVertexArray(this.#vao);
-    return this.#drawRanges(replaced);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#body);
+    this.#drawRanges(this.#bodyRanges, replaced);
   }
 
-  /** One call for each run of decks between those left out. */
-  #drawRanges(replaced: ReadonlySet<string>): number {
+  /** Every casing, then every fill, as the ground's casings lie under all its fills; no depth left. */
+  #drawPaint(frame: DeckFrame, replaced: ReadonlySet<string>): number {
+    const gl = this.#gl;
+    const u = this.#paintUniforms;
+    const { zoom, pixelRatio, centreW } = frame;
+    const metresPerPixel = metersPerPixel(zoom);
+    const pixelM = metresPerPixel / pixelRatio;
+    const stretch = Math.min(1 / Math.cos((frame.pitchDeg * Math.PI) / 180), MAX_STRETCH);
+    gl.depthMask(false);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(this.#paintProgram);
+    this.#setShared(u, frame);
+    gl.uniform1f(u.u_pixelM, pixelM);
+    gl.uniform2f(u.u_reach, pixelM / 2, (pixelM * stretch) / (2 * centreW));
+    // a canvas pixel at the whole zoom the dashes are laid out for
+    gl.uniform1f(u.u_dashEdgeM, pixelM * 2 ** (zoom - Math.floor(zoom)));
+    // Depth is A + B / w (depthNudge), and a share of a half gives B; w is in CSS pixels.
+    gl.uniform2f(u.u_nearer, depthNudge(frame.matrix, 0.5), PAINT_NEARER_M / metresPerPixel);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#paint);
+    let decks = 0;
+    for (const pass of [0, 1]) {
+      gl.uniform1ui(u.u_pass, pass);
+      decks = this.#drawRanges(this.#paintRanges, replaced);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    return decks;
+  }
+
+  /** One call for each run of decks between those left out. Returns how many decks. */
+  #drawRanges(ranges: readonly DeckRange[], replaced: ReadonlySet<string>): number {
     const gl = this.#gl;
     let decks = 0;
     let from = 0;
@@ -108,7 +204,7 @@ export class DeckBatch {
           from * Uint32Array.BYTES_PER_ELEMENT
         );
     };
-    for (const range of this.#ranges) {
+    for (const range of ranges) {
       if (range.structure !== null && replaced.has(range.structure)) continue;
       if (range.from !== to) {
         flush();
@@ -123,8 +219,8 @@ export class DeckBatch {
 
   free(): void {
     const gl = this.#gl;
-    gl.deleteProgram(this.#program);
+    for (const program of [this.#program, this.#paintProgram]) gl.deleteProgram(program);
     gl.deleteVertexArray(this.#vao);
-    for (const buffer of this.#buffers) gl.deleteBuffer(buffer);
+    for (const buffer of [this.#vertices, this.#body, this.#paint]) gl.deleteBuffer(buffer);
   }
 }

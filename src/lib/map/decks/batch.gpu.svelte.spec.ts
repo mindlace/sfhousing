@@ -1,40 +1,40 @@
-// GPU tests of the bridge decks: the mesh layer on a 256×256 map with a hand-made ground, made
-// buildings and decks, the worker's own core run in the page.
+// GPU tests of the bridge decks' slabs, their road left off (paint.gpu.svelte.spec.ts has it): the
+// mesh layer on a 256×256 map with a hand-made ground, made buildings and decks, the worker's own
+// core run in the page.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import type { Deck as DeckGl, Layer } from '@deck.gl/core';
 import type { Deck } from '$lib/data/decks-codec';
-import type { GroundGrid } from '$lib/data/ground-codec';
-import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
-import { WALL_LIGHT } from '$lib/solids/wall-light';
 import { OPEN_DAY } from '$lib/timelapse/time';
 import { timelineLookups } from '../fixtures/timeline-lookups';
 import { groundErrorM } from '../ground/depth';
-import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import { heightLimitsLayer } from '../height/limits-layer';
 import { tinyLimits, toLngLat } from '../height/test/fixtures';
-import { createLotRuntime } from '../mesh/lot-control';
 import { DRAW_DISTANCE_CENTRE_MULT, lightUniform, tokenRgb, type Vec3 } from '../mesh/look';
-import { coreWorker, type Building } from '../mesh/test/core-worker';
-import { loseContext, mountMeshMap, type MeshMap } from '../mesh/test/gpu-map';
-import { groundBody } from '../mesh/test/ground-vertices';
+import type { Building } from '../mesh/test/core-worker';
+import { loseContext, type MeshMap } from '../mesh/test/gpu-map';
 import { B as BASE_DAY, building, item } from '../mesh/test/sim-cells';
-import type { FromWorker } from '../mesh/types';
 import { packTimedCell } from '../pack-timed';
 import type { TokenName } from '../palette';
-import { deckThrough, decksBody } from '../test/decks';
+import { deckThrough } from '../test/decks';
 import { hillGrid, offset, square } from '../test/hill-grid';
 import { packChanceTexture } from '../timelapse/lookups';
 import { StageBarLayer } from '../timelapse/stage-bar-layer';
 import type { CameraFrame, Theme } from '../types';
 import { DeckBatch, type DeckFrame } from './batch';
 import { buildDeckMesh } from './build';
+import { DECK_PAINT_FLOATS, type DeckPaintStyle } from './paint';
+import { afterTest, AT, LEVEL, lit, mountDecks, UP, type Rgb } from './test/deck-map';
 
-type Rgb = [number, number, number];
 type Place = [lng: number, lat: number];
 
-const AT: Place = [-122.4179679, 37.7601348];
-const LEVEL = hillGrid(() => 0, { at: AT });
+vi.mock('./paint', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./paint')>();
+  const none = (style: DeckPaintStyle) => new Float32Array(DECK_PAINT_FLOATS * style.length);
+  return { ...real, deckPaintAt: none };
+});
+afterEach(() => vi.restoreAllMocks());
+
 const TOP: CameraFrame = { center: AT, zoom: 17, pitch: 0, bearing: 0 };
 const SOUTH: CameraFrame = { ...TOP, zoom: 16.5, pitch: 60 };
 
@@ -58,110 +58,12 @@ const diff = (a: ArrayLike<number>, b: ArrayLike<number>) =>
 const token = (name: TokenName, theme: Theme = 'light') =>
   tokenRgb(theme, name).map((v) => Math.round(v * 255)) as Rgb;
 
-const UP: Vec3 = [0, 0, 1];
 /** Outward, x east and y south, as the shader has them. */
 const [SOUTHWARD, WESTWARD, DOWN]: Vec3[] = [
   [0, 1, 0],
   [-1, 0, 0],
   [0, 0, -1]
 ];
-/** fill-extrusion's light on a token's colour; a wall as dark as any under about 100 m tall. */
-function lit(name: TokenName, n: Vec3, { theme = 'light' as Theme, bearing = 0 } = {}): Rgb {
-  const rgb = tokenRgb(theme, name);
-  const { dir, intensity } = lightUniform(undefined, bearing);
-  const luminance = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-  const facing = Math.min(1, Math.max(0, -n[0] * dir[0] - n[1] * dir[1] + n[2] * dir[2]));
-  const darkest = 1 - intensity;
-  let light = darkest + (Math.max(1 - luminance + intensity, 1) - darkest) * facing;
-  if (Math.abs(n[2]) < WALL_NORMAL_Z)
-    light *= WALL_LIGHT.strongest + (WALL_LIGHT.weakest - WALL_LIGHT.strongest) * darkest;
-  return rgb.map((v) => Math.round(255 * Math.min(1, (v + 0.03) * light))) as Rgb;
-}
-
-interface Scene {
-  decks: Deck[];
-  camera: CameraFrame;
-  /** What the buildings and decks stand on; default level at 0. */
-  grid?: GroundGrid;
-  /** The ground as drawn; default none is. */
-  terrain?: GroundGrid;
-  buildings?: Building[];
-  fog?: boolean;
-  /** Before the layer is added. */
-  before?: (ground: MapGroundOwner) => void;
-  /** Keeps the worker's decks until `giveDecks`. */
-  keepDecks?: boolean;
-  onDecksFailed?: (message: string) => void;
-}
-type Mounted = MeshMap & { ground: MapGroundOwner; giveDecks(): Promise<void> };
-
-let urls: string[] = [];
-let open: (() => void)[] = [];
-afterEach(() => {
-  for (const close of open) close();
-  for (const url of urls) URL.revokeObjectURL(url);
-  open = [];
-  urls = [];
-  vi.restoreAllMocks();
-});
-function served(body: BlobPart): string {
-  urls.push(URL.createObjectURL(new Blob([body])));
-  return urls[urls.length - 1];
-}
-
-/** The scene on a map, its decks in. */
-async function mount(o: Scene): Promise<Mounted> {
-  const ground = createMapGround({ terrain: 't', ground: 'g' });
-  o.before?.(ground);
-  let decksIn = false;
-  let deliverDecks: (() => void) | null = null;
-  const makeWorker = coreWorker(o.buildings ?? []);
-  const m = await mountMeshMap({
-    fog: o.fog ?? false,
-    camera: o.camera,
-    terrain: o.terrain,
-    runtime: createLotRuntime({ ground }),
-    layerOptions: {
-      meshArchiveUrl: 'mesh',
-      ground,
-      groundUrl: served(await groundBody(o.grid ?? LEVEL)),
-      decksUrl: served(await decksBody(o.decks)),
-      onDecks: () => (decksIn = true),
-      onDecksFailed: o.onDecksFailed,
-      createWorker: () => {
-        const core = makeWorker();
-        let tell: Worker['onmessage'] = null;
-        const worker = {
-          postMessage: core.postMessage.bind(core),
-          terminate: () => core.terminate(),
-          set onmessage(f: Worker['onmessage']) {
-            tell = f;
-          }
-        } as unknown as Worker;
-        core.onmessage = (e: MessageEvent<FromWorker>) => {
-          const deliver = () => tell?.call(worker, e);
-          if (e.data.type === 'decks' && o.keepDecks) deliverDecks = deliver;
-          else deliver();
-        };
-        return worker;
-      }
-    }
-  });
-  open.push(() => m.destroy());
-  const arrived = async () => {
-    await expect.poll(() => decksIn).toBe(true);
-    await m.settle();
-  };
-  if (!o.keepDecks) await arrived();
-  else await m.settle();
-  const giveDecks = async () => {
-    await expect.poll(() => deliverDecks !== null).toBe(true);
-    deliverDecks!();
-    await arrived();
-  };
-  return Object.assign(m, { ground, giveDecks });
-}
-
 /** Loses the map's context, and gives it back; MapLibre warns that custom layers go with it. */
 async function loseAndRestore(m: MeshMap): Promise<void> {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -185,7 +87,7 @@ const expectNear = (got: Rgb, want: Rgb, note = '') =>
 
 describe('bridge decks on the GPU', () => {
   it('draws a deck with the ground showing between its underside and the street', async () => {
-    const m = await mount({ decks: [eastward()], camera: { ...SOUTH, pitch: 75 } });
+    const m = await mountDecks({ decks: [eastward()], camera: { ...SOUTH, pitch: 75 } });
     expect(m.layer!.stats().decks).toBe(1);
     expectNear(m.pixelAt(AT, 20), lit('deck', UP), 'top');
     // the near side: 1.5 m of slab, and under it the street
@@ -197,12 +99,12 @@ describe('bridge decks on the GPU', () => {
 
   it('hides a building under it, and is hidden by a taller one in front and by a hill', async () => {
     const low: Building = { key: 'low', ring: box(0, 0, 30), heightM: 10, groundM: 0 };
-    const above = await mount({ decks: [eastward()], buildings: [low], camera: TOP });
+    const above = await mountDecks({ decks: [eastward()], buildings: [low], camera: TOP });
     expectNear(above.pixelAt(AT, 20), lit('deck', UP), 'over the roof');
     expectNear(above.pixelAt(place(0, 12), 10), lit('existing', UP), 'the roof beside it');
 
     const tall: Building = { key: 'tall', ring: box(0, -30, 20), heightM: 60, groundM: 0 };
-    const behind = await mount({ decks: [eastward()], buildings: [tall], camera: SOUTH });
+    const behind = await mountDecks({ decks: [eastward()], buildings: [tall], camera: SOUTH });
     expectNear(behind.pixelAt(AT, 20), lit('existing', SOUTHWARD), 'behind the wall');
     expectNear(behind.pixelAt(place(40, 0), 20), lit('deck', UP), 'beside the wall');
 
@@ -211,7 +113,7 @@ describe('bridge decks on the GPU', () => {
         at: AT
       });
       const camera = { ...SOUTH, zoom: 16, pitch: 70 };
-      const m = await mount({ decks: [eastward()], grid: ridge, terrain: ridge, camera });
+      const m = await mountDecks({ decks: [eastward()], grid: ridge, terrain: ridge, camera });
       expect(m.layer!.stats().decks).toBe(1);
       return deckPixels(m);
     };
@@ -223,7 +125,7 @@ describe('bridge decks on the GPU', () => {
     // from the south-west: the long side faces south, the end west
     const bearing = 40;
     const house: Building = { key: 'house', ring: box(0, 50, 20), heightM: 20, groundM: 0 };
-    const m = await mount({
+    const m = await mountDecks({
       decks: [eastward({ halfLongM: 25 })],
       buildings: [house],
       camera: { ...SOUTH, zoom: 17, bearing }
@@ -238,7 +140,7 @@ describe('bridge decks on the GPU', () => {
       expectNear(at(onDeck), lit('deck', n, { bearing }), `the deck’s ${name}`);
     }
     // seen from 9 m up, 90 m to the south
-    const below = await mount({
+    const below = await mountDecks({
       decks: [eastward({ halfM: 20 })],
       camera: { ...TOP, zoom: 18, pitch: 84 }
     });
@@ -248,7 +150,7 @@ describe('bridge decks on the GPU', () => {
 
   it('is drawn at zoom 11 and at 18, and past the buildings’ draw distance at pitch 70', async () => {
     const grid = hillGrid(() => 0, { at: AT, spanM: 10_000 });
-    const m = await mount({
+    const m = await mountDecks({
       decks: [
         eastward({ halfLongM: 2000, halfM: 120 }),
         eastward({ northM: 4000, halfLongM: 1000, halfM: 200, topM: 50 })
@@ -275,7 +177,7 @@ describe('bridge decks on the GPU', () => {
     );
     const decks = [eastward({ halfLongM: 1000, halfM: 100, topM: 85 })];
     for (const pitch of [0, 60]) {
-      const m = await mount({ decks, grid, terrain, camera: { ...TOP, zoom: 12.2, pitch } });
+      const m = await mountDecks({ decks, grid, terrain, camera: { ...TOP, zoom: 12.2, pitch } });
       const middle = () => m.pixelAt(AT, 85);
       expectNear(middle(), lit('deck', UP), `pitch ${pitch}`);
       // it is under the drawn ground, and what shows it is the ground's share
@@ -296,7 +198,7 @@ describe('bridge decks on the GPU', () => {
       [20, -1],
       [-20, -1]
     ].map(([e, n]) => place(e, n));
-    const m = await mount({
+    const m = await mountDecks({
       decks: [eastward({ northM: 6, halfM: 4, topM: 40 })],
       buildings: [{ key: 'wall', ring, heightM: 60, groundM: 0 }],
       camera: { ...SOUTH, zoom }
@@ -315,7 +217,7 @@ describe('bridge decks on the GPU', () => {
     const LOW: CameraFrame = { ...TOP, zoom: 18, pitch: 60 };
     /** A deck running north from AT, seen facing its end, the ground drawn where it is. */
     const northward = (topM: number, end: Deck['ends'][0], camera = LOW) =>
-      mount({
+      mountDecks({
         decks: [
           deckThrough(
             [
@@ -353,7 +255,7 @@ describe('bridge decks on the GPU', () => {
         expectNear(m.pixelAt(place(0, -southM)), token('land'), `${southM} m before it`);
       expect(faceRows(m)).toBeLessThanOrEqual(Math.ceil(rowsTo(m, 0.2)));
       // nor along its side
-      const side = await mount({
+      const side = await mountDecks({
         decks: [eastward({ topM: 0.2 })],
         terrain: LEVEL,
         camera: LOW
@@ -396,7 +298,7 @@ describe('bridge decks on the GPU', () => {
   });
 
   it('draws nothing while the ground is held back or flat', async () => {
-    const m = await mount({
+    const m = await mountDecks({
       decks: [eastward()],
       camera: SOUTH,
       before: (ground) => ground.hold()
@@ -417,7 +319,7 @@ describe('bridge decks on the GPU', () => {
   });
 
   it('comes back after a lost context', async () => {
-    const m = await mount({ decks: [eastward()], camera: SOUTH });
+    const m = await mountDecks({ decks: [eastward()], camera: SOUTH });
     const before = m.pixels();
     const { gpuBytes } = m.layer!.stats();
     expectNear(m.pixelAt(AT, 20), lit('deck', UP));
@@ -429,7 +331,12 @@ describe('bridge decks on the GPU', () => {
   it('does not take a context lost while the decks are made for a broken program', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const onDecksFailed = vi.fn();
-    const m = await mount({ decks: [eastward()], camera: SOUTH, keepDecks: true, onDecksFailed });
+    const m = await mountDecks({
+      decks: [eastward()],
+      camera: SOUTH,
+      keepDecks: true,
+      onDecksFailed
+    });
     const gl = m.map.getCanvas().getContext('webgl2')!;
     const context = gl.getExtension('WEBGL_lose_context')!;
     const lost = new Promise<void>((r) => m.map.once('webglcontextlost', () => r()));
@@ -455,7 +362,7 @@ describe('bridge decks on the GPU', () => {
   });
 
   it('takes the dark token on a theme change', async () => {
-    const m = await mount({ decks: [eastward()], camera: SOUTH });
+    const m = await mountDecks({ decks: [eastward()], camera: SOUTH });
     m.layer!.setTheme('dark');
     await m.frame();
     expectNear(m.pixelAt(AT, 20), lit('deck', UP, { theme: 'dark' }));
@@ -468,7 +375,7 @@ describe('bridge decks on the GPU', () => {
     const at = toLngLat(11.43, 70.96);
     const camera: CameraFrame = { center: at, zoom: 16.5, pitch: 60, bearing: 0 };
     const near = (eastM: number, northM: number) => offset(eastM, northM, at);
-    const m = await mount({
+    const m = await mountDecks({
       decks: [
         deckThrough(
           [
@@ -540,7 +447,7 @@ describe('bridge decks on the GPU', () => {
       onError: (e: Error) => void errors.push(e)
     });
     m.map.addControl(overlay);
-    open.unshift(() => m.map.removeControl(overlay));
+    afterTest(() => m.map.removeControl(overlay));
     /** The live layers' drawn models, and whether each program is linked. */
     const linked = () => {
       const { layerManager } = (
@@ -616,7 +523,9 @@ describe('bridge decks on the GPU', () => {
     );
     const batch = new DeckBatch(gl, mesh, 'light');
     expect(gl.getError()).toBe(gl.NO_ERROR);
-    expect(batch.gpuBytes).toBe(mesh.vertices.byteLength + mesh.body.byteLength);
+    expect(batch.gpuBytes).toBe(
+      mesh.vertices.byteLength + mesh.body.byteLength + mesh.paint.byteLength
+    );
     // from above, each deck in the middle of its third of the canvas
     const view = new DataView(mesh.vertices);
     const [u, v, unitsPerM] = [0, 4, 32].map((at) => view.getFloat32(at, true));
@@ -632,7 +541,11 @@ describe('bridge decks on the GPU', () => {
       light: lightUniform(undefined, 0),
       nudge: 0,
       nudgeGoneM: 1,
-      paint: new Float32Array(84)
+      paint: new Float32Array(84),
+      zoom: 17,
+      pitchDeg: 0,
+      pixelRatio: 1,
+      centreW: 1
     };
     const shown = (replaced: string[]) => {
       gl.clearColor(0, 0, 0, 0);

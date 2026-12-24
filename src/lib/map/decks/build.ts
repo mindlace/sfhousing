@@ -23,6 +23,12 @@ const MITRE_LIMIT = 2;
  * whole 1e-7 degrees, a centimetre, which would swing a shorter stretch by more than 2 degrees.
  */
 const DIRECTION_STEP_M = 0.25;
+/**
+ * How far the road runs on past an end, over the end's face: seen from beyond it, that would be a
+ * dark line across the road. A landed end's is up to 0.3 m high, which a metre covers to a pitch of
+ * 70. A solid end is a drop: the road stops there.
+ */
+const ROAD_PAST_END_M = 1;
 const METRES_PER_DEGREE = EARTH_CIRCUMFERENCE_M / 360;
 
 const LEFT = 0;
@@ -48,7 +54,7 @@ export interface DeckMesh {
   vertices: ArrayBuffer;
   /** Closed slabs; a solid end's wall under its slab faces both ways. */
   body: Uint32Array;
-  /** The road strip on the tops, drawn twice: casing, then fill. */
+  /** The road strip on the tops, on past its ends (ROAD_PAST_END_M); drawn twice: casing, fill. */
   paint: Uint32Array;
   /** One a deck with a slab, file order. */
   bodyRanges: DeckRange[];
@@ -184,6 +190,7 @@ class DeckWriter {
     return this.#count;
   }
 
+  /** `pastM`: that far from its station along the deck. */
   vertex(
     deck: Deck,
     line: Line,
@@ -191,20 +198,23 @@ class DeckWriter {
     side: Side,
     heightM: number,
     groundM: number,
-    isPaint: boolean
+    isPaint: boolean,
+    pastM = 0
   ): void {
     const toward = side === LEFT ? 1 : -1;
     const at = this.#count++ * DECK_STRIDE;
     const float = (offset: number, value: number) =>
       this.#view.setFloat32(at + offset, value, true);
-    float(0, line.u[station]);
-    float(4, line.v[station]);
+    // on along the line: a quarter turn to the right of its left
+    const past = pastM * line.unitsPerM[station];
+    float(0, line.u[station] - past * line.left[2 * station + 1]);
+    float(4, line.v[station] + past * line.left[2 * station]);
     float(8, toward * line.left[2 * station]);
     float(12, toward * line.left[2 * station + 1]);
     float(16, (side === LEFT ? deck.leftM : deck.rightM)[station]);
     float(20, heightM);
     float(24, heightM - groundM);
-    float(28, line.alongM[station]);
+    float(28, line.alongM[station] + pastM);
     float(32, line.unitsPerM[station]);
     this.#view.setUint8(at + 36, DECK_PAINTS.indexOf(deck.paint));
     this.#view.setUint8(at + 37, side);
@@ -292,9 +302,13 @@ function writeBody(
 
 /** A deck's paint strip: its vertices, two a station. */
 function writePaint(w: DeckWriter, deck: Deck, line: Line, ground: Float64Array): void {
-  for (let i = 0; i < deck.lng.length; i++)
+  const last = deck.lng.length - 1;
+  const past = [0, 1].map((end) => (isSolid(deck, end as 0 | 1) ? 0 : ROAD_PAST_END_M));
+  for (let i = 0; i <= last; i++) {
+    const pastM = i === 0 ? -past[0] : i === last ? past[1] : 0;
     for (const side of [LEFT, RIGHT] as const)
-      w.vertex(deck, line, i, side, deck.topM[i], ground[2 * i + side], true);
+      w.vertex(deck, line, i, side, deck.topM[i], ground[2 * i + side], true, pastM);
+  }
 }
 
 /** Every deck as one mesh, its heights finished: only the step to the side is the shader's. */

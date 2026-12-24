@@ -256,8 +256,11 @@ describe('buildDeckMesh', () => {
       expect(x.heightM - x.overGroundM).toBeCloseTo(10 + eastM / 10 - southM / 4, 0);
       expect(x.unitsPerM).toBeCloseTo(unitsPerMetre(RUSSIAN_HILL[1]), 3);
     }
-    const metres = [...new Set(vertices.map((x) => Math.round(x.alongM)))];
-    expect(metres).toEqual([0, 30, 70]);
+    const metres = (isPaint: boolean) => [
+      ...new Set(vertices.filter((x) => x.isPaint === isPaint).map((x) => Math.round(x.alongM)))
+    ];
+    expect(metres(false)).toEqual([0, 30, 70]);
+    expect(metres(true)).toEqual([-1, 30, 71]);
     // the frame the models are drawn in
     const model = placeInstance([deck.lng[0], deck.lat[0]], {}, 0, { baseM: 0, footM: 0 });
     expect(origin.u).toBeCloseTo(model.u, 1);
@@ -274,6 +277,32 @@ describe('buildDeckMesh', () => {
     expect(vertices).toHaveLength(8);
     for (const x of vertices)
       expect(x).toMatchObject({ kind: 'path', isPaint: true, heightM: 30, spare: 0 });
+  });
+
+  it('runs the road a metre past an end, over its face; not past a solid one', () => {
+    const northEast: [number, number][] = [
+      [0, 0],
+      [30, 30],
+      [60, 60]
+    ];
+    const lengths = (['landed', 'square', 'solid'] as const).map((end) => {
+      const vertices = verticesOf(buildDeckMesh([deckOf(northEast, { ends: [end, end] })], LEVEL));
+      const [slab, road] = [false, true].map((isPaint) => {
+        const left = vertices.filter((x) => x.isPaint === isPaint && x.side === 'left');
+        const [a, b] = [left[0], left.findLast((x) => x.heightM === 30)!];
+        const [du, dv] = [(b.u - a.u) / a.unitsPerM, (b.v - a.v) / a.unitsPerM];
+        // on its line all the same
+        expect(du + dv).toBeCloseTo(0, 1);
+        expect(b.alongM - a.alongM).toBeCloseTo(Math.hypot(du, dv), 1);
+        return { from: a.alongM, long: Math.hypot(du, dv) };
+      });
+      expect(slab.from).toBe(0);
+      return [road.from, road.long - slab.long];
+    });
+    for (const [i, pastM] of [1, 1, 0].entries()) {
+      expect(lengths[i][0]).toBeCloseTo(-pastM, 5);
+      expect(lengths[i][1]).toBeCloseTo(2 * pastM, 1);
+    }
   });
 
   it('orders the paint by kind, and its ranges and the bodies’ cover the indices', () => {
@@ -369,7 +398,7 @@ describe('buildDeckMesh', () => {
       expect(x.dirU).toBeCloseTo(0, 1);
       expect(x.dirV).toBeCloseTo(-1, 2);
     }
-    expect(left.at(-1)!.alongM).toBeCloseTo(40.1, 0);
+    expect(left.at(-1)!.alongM - left[0].alongM).toBeCloseTo(42.1, 0);
   });
 
   it('squares each end face to its own last stretch', () => {
@@ -419,6 +448,7 @@ describe('buildDeckMesh', () => {
       (deck.lng.at(-1)! - deck.lng[0]) * metresPerDegree * Math.cos((at[1] * Math.PI) / 180),
       (deck.lat.at(-1)! - deck.lat[0]) * metresPerDegree
     );
-    expect(Math.max(...vertices.map((x) => x.alongM))).toBeCloseTo(spanM, 0);
+    const slab = vertices.filter((x) => !x.isPaint);
+    expect(Math.max(...slab.map((x) => x.alongM))).toBeCloseTo(spanM, 0);
   });
 });
