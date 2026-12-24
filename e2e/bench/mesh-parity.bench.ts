@@ -136,6 +136,8 @@ for (const scheme of ['light', 'dark'] as const) {
       const applied = await page.evaluate((f) => {
         const hook = (window as Win).__sfhMap!;
         hook.setMeshFog(false);
+        // the reference has plain shapes only
+        hook.setMeshFronts(false);
         hook.map!.jumpTo(f);
         return { zoom: hook.map!.getZoom(), pitch: hook.map!.getPitch() };
       }, frame);
@@ -185,6 +187,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.evaluate((f) => {
         const hook = (window as Win).__sfhMap!;
         hook.setMeshFog(true);
+        hook.setMeshFronts(true);
         hook.map!.jumpTo(f);
       }, frame);
       await show(page, true, false);

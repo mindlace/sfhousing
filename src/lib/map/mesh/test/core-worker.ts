@@ -9,7 +9,6 @@ export type Building = { key: string; ring: [number, number][] } & Partial<Tower
 
 /** A worker that runs the core here, over mesh tiles of these buildings (`meshArchiveUrl` 'mesh'). */
 export function coreWorker(buildings: Building[]): () => Worker {
-  const none: TileSource = { getZxy: async () => undefined };
   const tiles: TileSource = {
     async getZxy(z, x, y) {
       if (z < 12) return undefined;
@@ -29,6 +28,12 @@ export function coreWorker(buildings: Building[]): () => Worker {
       return here.length ? { data: meshTileOf(t, here).buffer } : undefined;
     }
   };
+  return coreWorkerOver(tiles);
+}
+
+/** A worker that runs the core here, over these mesh tiles (`meshArchiveUrl` 'mesh'). */
+export function coreWorkerOver(tiles: TileSource): () => Worker {
+  const none: TileSource = { getZxy: async () => undefined };
   return () => {
     const worker = {
       onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,

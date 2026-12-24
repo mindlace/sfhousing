@@ -3,23 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { parseManifest } from '$lib/data/manifest';
 import { WALL_LIGHT_FLOOR } from '$lib/solids/wall-light';
 import { buildStyle } from '../style';
+import { FRONT_DETAIL_GLSL } from './front-shader';
 import { lightUniform } from './look';
 import { FILL_EXTRUSION_LIGHT_GLSL, FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 
 /**
  * The lines a program compiled with `defines` keeps: `#ifdef`, `#ifndef`, `#else` and `#endif`
- * resolved (the only conditionals the mesh shaders use), every other line as written.
+ * resolved (the only conditionals the mesh shaders use), a `#define NAME` followed, every other line
+ * as written.
  */
 function activeSource(source: string, defines: readonly string[]): string {
   const kept: string[] = [];
+  const defined = new Set(defines);
   const stack: boolean[] = [];
   const active = () => stack.every((s) => s);
   for (const line of source.split('\n')) {
     const t = line.trim();
     const cond = /^#(ifdef|ifndef)\s+(\w+)/.exec(t);
     if (cond) {
-      const defined = defines.includes(cond[2]);
-      stack.push(cond[1] === 'ifdef' ? defined : !defined);
+      stack.push(defined.has(cond[2]) === (cond[1] === 'ifdef'));
     } else if (t.startsWith('#else')) {
       stack[stack.length - 1] = !stack[stack.length - 1];
     } else if (t.startsWith('#endif')) {
@@ -27,6 +29,8 @@ function activeSource(source: string, defines: readonly string[]): string {
     } else if (/^#(if|elif)\b/.test(t)) {
       throw new Error(`activeSource: unsupported conditional ${t}`);
     } else if (active()) {
+      const name = /^#define\s+(\w+)$/.exec(t);
+      if (name) defined.add(name[1]);
       kept.push(line);
     }
   }
@@ -51,6 +55,27 @@ describe('the mesh shaders', () => {
     const fragment = activeSource(FRAGMENT_SHADER, ['SMOOTH']);
     expect(fragment).toMatch(/vec3 n = normalize\(v_normal\);/);
     expect(fragment).not.toMatch(/dFdx|v_tilePos/);
+  });
+
+  it('the front program is a smooth one that reads the wall; no other tile program does', () => {
+    const vertex = activeSource(VERTEX_SHADER, ['FRONT']);
+    for (const name of ['a_normal', 'a_wallSpan', 'a_wallZero', 'a_wallHolds', 'a_wallLook'])
+      expect(vertex).toMatch(new RegExp(`in \\w+ ${name};`));
+    const fragment = activeSource(FRAGMENT_SHADER, ['FRONT']);
+    expect(fragment).toMatch(/vec3 n = normalize\(v_normal\);/);
+    expect(fragment).toMatch(/base = frontColor\(v_base, /);
+    for (const defines of [[], ['SMOOTH'], ['PICK'], ['MODEL']]) {
+      expect(activeSource(VERTEX_SHADER, defines)).not.toMatch(/a_wall/);
+      expect(activeSource(FRAGMENT_SHADER, defines)).not.toMatch(/frontColor|v_wall/);
+    }
+  });
+
+  it('draws the front before any fragment is discarded, and discards none for it', () => {
+    const front = activeSource(FRAGMENT_SHADER, ['FRONT']);
+    const main = front.slice(front.indexOf('void main()'));
+    expect(main.indexOf('frontColor(')).toBeGreaterThan(0);
+    expect(main.indexOf('frontColor(')).toBeLessThan(main.search(/\bdiscard;/));
+    expect(FRONT_DETAIL_GLSL).not.toMatch(/\bdiscard\b/);
   });
 
   it('derives the normal before any fragment is discarded', () => {
@@ -82,11 +107,11 @@ describe('the mesh shaders', () => {
 
   it("reads a face's gradient only on a wall, so the packer may change a flat face's", () => {
     // the tile pass hands v_gradient to fillExtrusionLit and nowhere else
-    for (const defines of [[], ['SMOOTH']]) {
+    for (const defines of [[], ['SMOOTH'], ['FRONT']]) {
       const lines = activeSource(FRAGMENT_SHADER, defines).split('\n');
       const reads = lines.filter((l) => /\bv_gradient\b/.test(l) && !/^\s*in /.test(l));
       expect(reads.map((l) => l.trim())).toEqual([
-        'vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);'
+        'vec4 color = vec4(fillExtrusionLit(base, n, v_gradient), 1.0);'
       ]);
     }
     // fillExtrusionLit reads its gradient inside the wall test only

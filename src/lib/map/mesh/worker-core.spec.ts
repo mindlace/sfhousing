@@ -13,6 +13,7 @@ import {
   type TileMeshData
 } from './types';
 import { encodeTile, fixtureMeshTile, fixtureTile, lngLatToTile } from './test/fixture-tiles';
+import { HOUSE_AT, houseTile } from './test/front-tile';
 import { groundBody, groundVertices, noGroundBits } from './test/ground-vertices';
 import {
   decodeMeshTile,
@@ -563,6 +564,21 @@ describe('worker core: the far tiles', () => {
       expect(transfer).toContain(p.normals);
     }
     expect(transfer).toHaveLength(parts.length * 2 + 1);
+    expect(new Set(transfer).size).toBe(transfer.length);
+  });
+
+  it('sends a house front’s walls, and transfers them', async () => {
+    const ref = lngLatToTile(HOUSE_AT, 15);
+    buildingsGet = async () => undefined;
+    farGet = async () => ({ data: houseTile(ref).buffer });
+    const handle = await ready();
+    await handle({ type: 'tile', ...ref });
+    const [m, transfer] = posts[0];
+    expect(m).toMatchObject({ type: 'tile', source: 'mesh' });
+    const [front, ...rest] = meshOf().parts.filter((p) => p.walls);
+    expect(rest).toEqual([]);
+    expect(front.walls!.byteLength).toBe((front.vertices.byteLength / STRIDE) * 16);
+    for (const own of [front.vertices, front.normals, front.walls]) expect(transfer).toContain(own);
     expect(new Set(transfer).size).toBe(transfer.length);
   });
 

@@ -1,12 +1,14 @@
 // The mesh layer's one vertex and one fragment shader, compiled with the defines MODEL (a model's
-// instances rather than a tile's mesh), SMOOTH (a tile part lit by its stored normals), PICK (ids
+// instances rather than a tile's mesh), SMOOTH (a tile part lit by its stored normals), FRONT (a
+// house front's part: SMOOTH, and its windows and lines drawn on it, front-shader.ts), PICK (ids
 // rather than colours: a lot's index, a row instance's row with PICK_PROJECT_BIT) and GHOST (a
-// model's row instances' blended pass) into seven programs. Every lot reads its texel and its lot
+// model's row instances' blended pass) into eight programs. Every lot reads its texel and its lot
 // days (the hidden-day windows, spec sec-lotdays); a model instance whose lot field carries
 // MODEL_ROW_BIT reads a project row instead and takes its state (spec sec-models).
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { GROUND_FTF_M } from '$lib/generator/constants';
 import { WALL_LIGHT } from '$lib/solids/wall-light';
+import { FRONT_DETAIL_GLSL } from './front-shader';
 import { GROUND_BITS_GLSL } from './ground-bits';
 import { MAX_LOT_WINDOWS } from './lot-days';
 import { ROW_TEXELS, ROWS_PER_LINE } from './project-rows';
@@ -18,7 +20,7 @@ import { PICK_PROJECT_BIT, STATE_W } from './types';
 export const ATTR = {
   /** Tile: int16 x, y (tile extent units). Model: float x, y, z (model metres). */
   pos: 0,
-  /** Tile: uint16 z in decimetres. */
+  /** Tile: uint16 z in decimetres; int16 in a front part. */
   z: 1,
   /** Tile: uint16 part-local lot. */
   lot: 2,
@@ -38,7 +40,16 @@ export const ATTR = {
   /** Tile: the three bytes of the ground bits (ground-bits.ts), 0 to 255 each. */
   ground: 8,
   /** Model instance: the levels its base and its foot are at, metres. */
-  instStand: 9
+  instStand: 9,
+  // A front part's 16 bytes a vertex, `writeWall`'s ($lib/data/front-faces.ts), as stored.
+  /** uint16×3: the distance along the wall, its length and its top, centimetres. */
+  wallSpan: 10,
+  /** int16: the level its floors count from, centimetres above the building's base. */
+  wallZero: 11,
+  /** uint8×4: kind, columns, floor height and window width, both in 2 cm steps. */
+  wallHolds: 12,
+  /** uint8×4: tone + 128, flags, the rakes to the left and the right end in 10 cm steps. */
+  wallLook: 13
 } as const;
 
 /** The deck timelapse module's uniforms the mesh shaders read, by their struct member names. */
@@ -76,6 +87,8 @@ export const UNIFORMS = [
   'u_nudge',
   'u_clearedLots',
   'u_footTop',
+  'u_frontColors',
+  'u_pixelRatio',
   ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -157,7 +170,13 @@ vec3 fillExtrusionLit(vec3 color, vec3 n, float gradient) {
 /** u_clearedLots: every lot, the cleared ones only, or all but them. */
 export const CLEARED_LOTS = { with: 0, only: 1, without: 2 } as const;
 
+/** In both shaders: FRONT is SMOOTH and more. */
+const FRONT_IS_SMOOTH = `#ifdef FRONT
+#define SMOOTH
+#endif`;
+
 export const VERTEX_SHADER = `#version 300 es
+${FRONT_IS_SMOOTH}
 precision highp float;
 precision highp int;
 precision highp usampler2D;
@@ -199,6 +218,18 @@ layout(location = ${ATTR.normal}) in vec3 a_normal;
 centroid out vec3 v_normal;
 #else
 out vec3 v_tilePos;
+#endif
+#ifdef FRONT
+layout(location = ${ATTR.wallSpan}) in vec3 a_wallSpan;
+layout(location = ${ATTR.wallZero}) in float a_wallZero;
+layout(location = ${ATTR.wallHolds}) in vec4 a_wallHolds;
+layout(location = ${ATTR.wallLook}) in vec4 a_wallLook;
+// The place on the wall, metres: along it, and above the level its floors count from. The rest is
+// the face's own, the same at every corner (front-shader.ts).
+out vec2 v_wall;
+flat out vec4 v_wallSize;
+flat out vec4 v_wallHas;
+flat out vec2 v_wallRake;
 #endif
 out float v_gradient;
 flat out vec3 v_base;
@@ -344,6 +375,8 @@ void main() {
   }
   // Heights are above the building's own ground until the lift is added, last.
   float z = cleared ? 0.0 : a_z * 0.1;
+  // A front reaches under its base, where a flat map has nothing.
+  if (u_lift == 0.0) z = max(z, 0.0);
   vec2 ground = groundBits(a_ground);
   float lift = u_lift * (cleared ? ground.y : ground.x);
 #ifdef SMOOTH
@@ -359,6 +392,15 @@ void main() {
   vec2 tileXY = a_pos * u_xyScale;
 #endif
   if (st.g < 255u) z = min(z, float(st.g) * 2.0);
+#ifdef FRONT
+  // The height as drawn, so a cut takes a wall's detail off and does not squeeze it.
+  v_wall = vec2(a_wallSpan.x * 0.01, z - a_wallZero * 0.01);
+  v_wallSize = vec4(a_wallSpan.yz * 0.01, a_wallHolds.zw * 0.02);
+  // A cleared lot is a pad: kind 0, plain.
+  v_wallHas = cleared ? vec4(0.0)
+    : vec4(a_wallHolds.xy, max((a_wallLook.x - 128.0) * 0.01, -1.0), a_wallLook.y);
+  v_wallRake = a_wallLook.zw * 0.1;
+#endif
   z += lift;
   gl_Position = u_matrix * vec4(tileXY, z, 1.0);
 #ifndef MODEL
@@ -395,6 +437,7 @@ export const FOG_DITHER_GLSL = `float ign(vec2 p) {
 }`;
 
 export const FRAGMENT_SHADER = `#version 300 es
+${FRONT_IS_SMOOTH}
 precision highp float;
 precision highp int;
 in float v_w;
@@ -420,6 +463,14 @@ flat in vec3 v_base;
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
 ${FILL_EXTRUSION_LIGHT_GLSL}
+#ifdef FRONT
+uniform float u_pixelRatio; // device pixels a page pixel
+in vec2 v_wall;
+flat in vec4 v_wallSize;
+flat in vec4 v_wallHas;
+flat in vec2 v_wallRake;
+${FRONT_DETAIL_GLSL}
+#endif
 #ifndef SMOOTH
 // The tile frame (x east, y south, z up) is a mirror image of the screen's (x right, y up, z
 // towards the eye), so the cross of the screen derivatives points into the face.
@@ -464,6 +515,15 @@ void main() {
   // Before any discard: a derivative is undefined once a neighbouring fragment has left.
   vec3 n = derivedNormal(v_tilePos);
 #endif
+  vec3 base = v_base;
+#ifdef FRONT
+  // Before any discard too: it takes derivatives. A pixel's reach along the wall and up it, each by
+  // its own steepest way over the screen, so a wall turned from the view keeps its detail.
+  vec2 stepX = dFdx(v_wall);
+  vec2 stepY = dFdy(v_wall);
+  float reach = max(length(vec2(stepX.x, stepY.x)), length(vec2(stepX.y, stepY.y)));
+  base = frontColor(v_base, v_wall.x, v_wall.y, reach * u_pixelRatio);
+#endif
 #endif
 #endif
   bool simPart = false;
@@ -479,7 +539,7 @@ void main() {
 #ifdef PICK
   vec4 color = vec4(1.0);
 #else
-  vec4 color = vec4(fillExtrusionLit(v_base, n, v_gradient), 1.0);
+  vec4 color = vec4(fillExtrusionLit(base, n, v_gradient), 1.0);
 #endif
 #endif
 #ifdef MODEL

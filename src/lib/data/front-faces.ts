@@ -24,7 +24,11 @@ export const FRONT_KIND = {
   roof: 14
 } as const;
 
-/** The bits of `FrontFace.flags`. */
+/**
+ * The bits of `FrontFace.flags`. `cornice`: a thin line along the top; `rail`: tall windows with a
+ * balcony's rail across them; `arch`: the head of a door or a recess is round; `wide`: windows of
+ * several panes side by side.
+ */
 export const FRONT_FLAG = { cornice: 1, rail: 2, arch: 4, wide: 8 } as const;
 
 /**
@@ -45,11 +49,14 @@ export interface FrontFace {
   columns: number;
   floorCm: number;
   windowCm: number;
-  /** Lightness against the wall colour, -127 to 127. */
+  /** Lightness against the wall colour in per cent of it, -127 to 127; -100 and below is black. */
   tone: number;
   /** `FRONT_FLAG` bits. */
   flags: number;
-  /** How far the top falls towards each end, for a gable. */
+  /**
+   * How far the top falls towards each end, for a gable: `topCm` is its ridge, which stands where
+   * the two slopes have one pitch. 0 and 0 is a level top.
+   */
   rakeLeftCm: number;
   rakeRightCm: number;
 }

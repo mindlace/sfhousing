@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   MESH_VERTEX_BYTES,
+  decodeMeshTile,
   encodeMeshTile,
   type MeshTile,
   type MeshTileLot,
   type MeshTilePiece
 } from '../../data/mesh-tile';
 import { groundUnder } from '$lib/data/ground-codec';
+import { FRONT_FOOT_DM } from '$lib/data/front-faces';
 import { hillGrid, offset, RUSSIAN_HILL, square } from '../test/hill-grid';
 import { tileMeshFromMeshTile } from './mesh-tile';
+import { readGroundBits } from './ground-bits';
 import { lngLatToTile } from './test/fixture-tiles';
+import { HOUSE_AT, HOUSE_TOP_M, houseTile, type HouseOptions } from './test/front-tile';
 import {
   featureIn,
   groundVertices,
@@ -356,5 +360,76 @@ describe('tileMeshFromMeshTile on the ground', () => {
     const { parts } = tileMeshFromMeshTile(bytes, tile);
     expect(parts.length).toBeGreaterThan(0);
     expect(parts.every(noGroundBits)).toBe(true);
+  });
+});
+
+describe("tileMeshFromMeshTile, a house's front", () => {
+  const tile = lngLatToTile(HOUSE_AT, 15);
+  const level = (heightM: number) => hillGrid(() => heightM, { at: HOUSE_AT });
+  /** The front's vertices as sent: z in decimetres, and whether the tile has it at the foot. */
+  function frontOf(o: HouseOptions, grid: ReturnType<typeof hillGrid> | null) {
+    const bytes = houseTile(tile, o);
+    const stored = decodeMeshTile(bytes).parts.find((p) => p.walls)!;
+    const storedZ = new DataView(stored.vertices.buffer);
+    const mesh = tileMeshFromMeshTile(bytes, tile, grid);
+    const part = mesh.parts.find((p) => p.walls)!;
+    const dv = new DataView(part.vertices);
+    const vertices = Array.from({ length: dv.byteLength / MESH_VERTEX_BYTES }, (_, v) => {
+      const at = v * MESH_VERTEX_BYTES;
+      const foot = storedZ.getInt16(at + 4, true) === FRONT_FOOT_DM;
+      const zDm = dv.getInt16(at + 4, true);
+      return { foot, zDm, storedDm: storedZ.getInt16(at + 4, true), ...readGroundBits(dv, at) };
+    });
+    expect(vertices.some((v) => v.foot) && vertices.some((v) => !v.foot)).toBe(true);
+    return { stored, mesh, part, vertices };
+  }
+
+  it('stands a whole front with its building', () => {
+    const { vertices } = frontOf({ groundM: 20, groundMinM: 18, pavementM: -1.5 }, level(18.5));
+    for (const v of vertices) expect([v.standM, v.groundM]).toEqual([20, 18.5]);
+    // what is not at the foot keeps its height, at the base and under it too
+    const kept = vertices.filter((v) => !v.foot);
+    expect(kept.map((v) => v.zDm)).toEqual(kept.map((v) => v.storedDm));
+    expect(Math.min(...kept.map((v) => v.zDm))).toBe(-15);
+    expect(Math.max(...kept.map((v) => v.zDm))).toBe(HOUSE_TOP_M * 10);
+  });
+
+  it("writes a front foot's depth into its z", () => {
+    const { vertices } = frontOf({ groundM: 20, groundMinM: 18 }, level(18));
+    // 10 m under the lowest ground: (18 - 10 - 20) * 10
+    for (const v of vertices.filter(({ foot }) => foot)) expect(v.zDm).toBe(-120);
+  });
+
+  it('sinks a foot under the ground drawn far off, where that is lower', () => {
+    // a cliff just south of the house
+    const cliff = hillGrid((_, north) => (north < -10 ? 0 : 80), { at: HOUSE_AT });
+    const { vertices } = frontOf({ groundM: 80, groundMinM: 80 }, cliff);
+    for (const v of vertices.filter(({ foot }) => foot)) expect(v.zDm).toBeLessThan(-100);
+  });
+
+  it('puts a foot at the base without a grid', () => {
+    const { vertices, part } = frontOf({ groundM: 20, groundMinM: 18, pavementM: -1.5 }, null);
+    for (const v of vertices) expect(v.zDm).toBe(v.foot ? 0 : v.storedDm);
+    expect(noGroundBits(part)).toBe(true);
+  });
+
+  it('stands a front with no stored ground on the ground under it', () => {
+    const { vertices } = frontOf({}, level(30));
+    for (const v of vertices) expect(v.standM).toBe(30);
+    for (const v of vertices.filter(({ foot }) => foot)) expect(v.zDm).toBe(-100);
+  });
+
+  it('hands the walls over with the vertices', () => {
+    const { stored, mesh, part } = frontOf({}, null);
+    expect(part.walls).toBeInstanceOf(ArrayBuffer);
+    expect(new Uint8Array(part.walls!)).toEqual(stored.walls);
+    expect(new Int8Array(part.normals!)).toEqual(stored.normals);
+    expect(mesh.parts).toHaveLength(2);
+    expect(mesh.parts[0]).not.toHaveProperty('walls');
+    const list = transferables(mesh);
+    expect(list).toContain(part.walls);
+    // two buffers of the body, four of the front
+    expect(list).toHaveLength(6);
+    expect(new Set(list).size).toBe(6);
   });
 });

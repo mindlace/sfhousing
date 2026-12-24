@@ -95,6 +95,11 @@ export interface SfhMapDebug {
   /** bench:map only: fetches tiles ahead of the view (as it does by default) or not. */
   setMeshAhead(on: boolean): void;
   /**
+   * Parity measurement only: draws house fronts (as it does by default), or the zoom 14 tiles' plain
+   * shapes at every closer zoom.
+   */
+  setMeshFronts(on: boolean): void;
+  /**
    * bench:map only: tallies the wanted tiles each frame is without from now on; `meshMissing` gives
    * the report and ends it.
    */
@@ -347,6 +352,7 @@ export function installDebug(
     reloadBuildings: () => get().mesh?.reload(),
     setMeshFog: (on) => get().mesh?.setFog(on),
     setMeshAhead: (on) => get().mesh?.setAhead(on),
+    setMeshFronts: (on) => get().mesh?.setFronts(on),
     watchMeshMissing: async () => {
       const { MissingTally } = await import('./mesh/test/missing-tally');
       const { map, mesh } = get();

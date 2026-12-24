@@ -7,6 +7,7 @@ import type {
   LightSpecification,
   Map as MapLibreMap
 } from 'maplibre-gl';
+import { WALL_BYTES } from '$lib/data/front-faces';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
@@ -185,6 +186,8 @@ export interface MeshStats {
   gpuBytes: number;
   /** The drawn tiles' triangles plus every model instance's (instances × the model's triangles). */
   triangles: number;
+  /** Of `triangles`, those of the drawn tiles' house fronts. */
+  frontTriangles: number;
   /** Sim cells on the GPU. */
   simCells: number;
   /** Sim cells drawn last frame (in view and inside the draw distance). */
@@ -260,6 +263,14 @@ interface GpuLooksPart {
   bytes: number;
 }
 
+/** The programs that draw a frame's tile parts, in the order they draw. */
+const TILE_PROGRAMS = ['tile', 'tileSmooth', 'tileFront'] as const;
+type TileProgram = (typeof TILE_PROGRAMS)[number];
+
+/** The program of a part, by what it carries: a front its walls, a tower's part only normals. */
+const programOf = (part: MeshPart): TileProgram =>
+  part.walls ? 'tileFront' : part.normals ? 'tileSmooth' : 'tile';
+
 interface GpuPart {
   vao: WebGLVertexArrayObject;
   buffers: WebGLBuffer[];
@@ -268,8 +279,8 @@ interface GpuPart {
   indexType: number;
   /** The units across the tile that its coordinates count in. */
   extent: number;
-  /** It has stored normals, which light it: drawn by the smooth program. */
-  smooth: boolean;
+  /** What draws it in colour. */
+  program: TileProgram;
   lots: TileLot[];
   cleared: ClearedLots;
 }
@@ -517,7 +528,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #gl: WebGL2RenderingContext | null = null;
   #worker: Worker | null = null;
   #programs: Record<
-    'tile' | 'tileSmooth' | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
+    TileProgram | 'model' | 'tilePick' | 'modelPick' | 'modelGhost' | 'modelGhostPick',
     Program
   > | null = null;
   #stateTex: WebGLTexture | null = null;
@@ -537,6 +548,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #wanted: ReadonlyMap<string, TileRef> = new Map();
   // ---- tiles ahead of the view (docs/dev/mesh-lots.md "Tiles ahead") ----
   #ahead: boolean;
+  /** House fronts are drawn: only the tiles of the deepest zoom hold them. */
+  #fronts = true;
   readonly #cacheCap: number;
   #travel: Travel | null = null;
   /** The last ring, and all it was worked out from: kept while none of that changes. */
@@ -779,7 +792,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const covering = {
       tileSize: 512,
       minzoom: MIN_TILE_Z,
-      maxzoom: MAX_TILE_Z,
+      maxzoom: this.#fronts ? MAX_TILE_Z : MAX_TILE_Z - 1,
       calculateTileZoom: lifted
         ? tileZoomOnGround(map.getPitch(), this.#steadyZoom.value)
         : tileZoomToHorizon,
@@ -992,8 +1005,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * The drawn tiles, in colour or (pick) as lot ids. The sheets are the cleared lots. In colour the
-   * parts with stored normals come after all the others, so the program changes once, not once a
-   * tile: everything here is opaque, and the depth test orders it.
+   * towers' parts come after all the ordinary ones and the house fronts last, so the program changes
+   * once a kind, not once a tile: everything here is opaque, and the depth test orders it.
    */
   #drawTiles(
     gl: WebGL2RenderingContext,
@@ -1014,9 +1027,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#drawParts(gl, input, programs.tilePick, drawn, () => true, pick, portion);
       return;
     }
-    this.#drawParts(gl, input, programs.tile, drawn, (p) => !p.smooth, pick, portion);
-    if (!drawn.some((key) => this.#peekTile(key)?.parts.some((p) => p.smooth))) return;
-    this.#drawParts(gl, input, programs.tileSmooth, drawn, (p) => p.smooth, pick, portion);
+    for (const name of TILE_PROGRAMS) {
+      const takes = (p: GpuPart) => p.program === name;
+      const isDrawn = () => drawn.some((key) => this.#peekTile(key)?.parts.some(takes));
+      if (name !== 'tile' && !isDrawn()) continue;
+      this.#drawParts(gl, input, programs[name], drawn, takes, pick, portion);
+    }
   }
 
   /** Those of the tiles' parts that `takes` names, by one program. */
@@ -1129,6 +1145,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#map?.triggerRepaint();
   }
 
+  /**
+   * Draws house fronts, or the zoom 14 tiles' plain shapes at every closer zoom: the parity bench
+   * compares those with flat extrusions.
+   */
+  setFronts(on: boolean): void {
+    this.#fronts = on;
+    this.#map?.triggerRepaint();
+  }
+
   /** The worker reopens the archive; failed tiles are cleared and asked for again. */
   retry(): void {
     this.#post({ type: 'retry' });
@@ -1161,7 +1186,13 @@ export class MeshLotsLayer implements CustomLayerInterface {
     for (const c of this.#simCells.values()) gpuBytes += c.bytes;
     for (const p of this.#looksParts) gpuBytes += p.bytes;
     let triangles = 0;
-    for (const key of this.#drawn) triangles += this.#peekTile(key)?.triangles ?? 0;
+    let frontTriangles = 0;
+    for (const key of this.#drawn) {
+      const t = this.#peekTile(key);
+      triangles += t?.triangles ?? 0;
+      for (const p of t?.parts ?? [])
+        if (p.program === 'tileFront') frontTriangles += p.indexCount / 3;
+    }
     for (const m of this.#models.values()) {
       gpuBytes += m.meshBytes + m.instanceBytes;
       triangles += m.instanceCount * m.triangles;
@@ -1177,6 +1208,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       loads: this.#loads,
       gpuBytes,
       triangles,
+      frontTriangles,
       simCells: this.#simCells.size,
       simCellsDrawn: this.#simDrawn,
       simTriangles: this.#simTrianglesDrawn,
@@ -1407,6 +1439,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#programs = {
         tile: this.#compile(gl, []),
         tileSmooth: this.#compile(gl, ['SMOOTH']),
+        tileFront: this.#compile(gl, ['FRONT']),
         model: this.#compile(gl, ['MODEL']),
         tilePick: this.#compile(gl, ['PICK']),
         modelPick: this.#compile(gl, ['MODEL', 'PICK']),
@@ -1624,6 +1657,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.uniform3fv(p.u.u_existing, look.existing);
     gl.uniform3fv(p.u.u_replaced, look.replaced);
     gl.uniform3fv(p.u.u_palette, look.palette);
+    gl.uniform3fv(p.u.u_frontColors, look.front);
+    gl.uniform1f(p.u.u_pixelRatio, map.getPixelRatio());
     const [fogStart, fogEnd] = this.#fog ? fogRange(this.#centreW(input)) : [0, 0];
     gl.uniform2f(p.u.u_fog, fogStart, fogEnd);
     gl.uniform1f(p.u.u_fade, fadeForZoom(this.#steadyZoom.value));
@@ -1871,7 +1906,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.enableVertexAttribArray(ATTR.pos);
     gl.vertexAttribPointer(ATTR.pos, 2, gl.SHORT, false, STRIDE, 0);
     gl.enableVertexAttribArray(ATTR.z);
-    gl.vertexAttribPointer(ATTR.z, 1, gl.UNSIGNED_SHORT, false, STRIDE, 4);
+    // A front reaches under its base.
+    gl.vertexAttribPointer(ATTR.z, 1, part.walls ? gl.SHORT : gl.UNSIGNED_SHORT, false, STRIDE, 4);
     gl.enableVertexAttribArray(ATTR.lot);
     gl.vertexAttribIPointer(ATTR.lot, 1, gl.UNSIGNED_SHORT, STRIDE, 6);
     gl.enableVertexAttribArray(ATTR.ground);
@@ -1886,6 +1922,21 @@ export class MeshLotsLayer implements CustomLayerInterface {
       gl.enableVertexAttribArray(ATTR.normal);
       gl.vertexAttribPointer(ATTR.normal, 3, gl.BYTE, true, 4, 0);
       buffers.push(nbo);
+    }
+    if (part.walls) {
+      const wbo = gl.createBuffer()!;
+      gl.bindBuffer(gl.ARRAY_BUFFER, wbo);
+      gl.bufferData(gl.ARRAY_BUFFER, part.walls, gl.STATIC_DRAW);
+      for (const [location, size, type, at] of [
+        [ATTR.wallSpan, 3, gl.UNSIGNED_SHORT, 0],
+        [ATTR.wallZero, 1, gl.SHORT, 6],
+        [ATTR.wallHolds, 4, gl.UNSIGNED_BYTE, 8],
+        [ATTR.wallLook, 4, gl.UNSIGNED_BYTE, 12]
+      ]) {
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, size, type, false, WALL_BYTES, at);
+      }
+      buffers.push(wbo);
     }
     const ibo = gl.createBuffer()!;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
@@ -1923,13 +1974,14 @@ export class MeshLotsLayer implements CustomLayerInterface {
         indexCount: part.indices.length,
         indexType: part.indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT,
         extent,
-        smooth: part.normals !== undefined,
+        program: programOf(part),
         lots: part.lots,
         cleared: new ClearedLots(globals.subarray(0, part.lots.length))
       },
       bytes:
         part.vertices.byteLength +
         (part.normals?.byteLength ?? 0) +
+        (part.walls?.byteLength ?? 0) +
         part.indices.byteLength +
         globals.byteLength
     };
