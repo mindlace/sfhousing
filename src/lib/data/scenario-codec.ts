@@ -26,7 +26,8 @@ export type LandUseClass = (typeof LAND_USE_CLASSES)[number];
 /** Decoded T11 (T5's `ScenarioParcels`). Struct of arrays; row i is one parcel; rows sorted by (cellId, id). */
 export interface ScenarioParcels {
   format: 'sfh-scenario/2';
-  datasetVersion: string;
+  /** null in a file that names no dataset version. */
+  datasetVersion: string | null;
   scenario: 'fzp';
   rollYear: number; // latest closed_roll_year the features come from
   count: number;
@@ -129,7 +130,6 @@ const IMPUTED_RESERVED = 0x80;
 const PROVENANCE_KEYS = ['envelope', 'localProgram', 'features', 'existingUnits', 'cap'] as const;
 const HEADER_KEYS = [
   'format',
-  'datasetVersion',
   'scenario',
   'rollYear',
   'count',
@@ -275,7 +275,7 @@ export function encodeScenarioPayload(p: ScenarioParcels): Uint8Array {
     new TextEncoder().encode(
       JSON.stringify({
         format: SCENARIO_FORMAT,
-        datasetVersion: p.datasetVersion,
+        ...(p.datasetVersion === null ? {} : { datasetVersion: p.datasetVersion }),
         scenario: p.scenario,
         rollYear: p.rollYear,
         count: n,
@@ -329,7 +329,8 @@ export function decodeScenarioPayload(bytes: Uint8Array): ScenarioParcels {
   const hd = h as Record<string, unknown>;
   for (const k of HEADER_KEYS) if (!Object.hasOwn(hd, k)) fail(`header missing key ${k}`);
   if (hd.format !== SCENARIO_FORMAT) fail(`unknown format ${String(hd.format)}`);
-  if (typeof hd.datasetVersion !== 'string') fail('datasetVersion is not a string');
+  const named = Object.hasOwn(hd, 'datasetVersion');
+  if (named && typeof hd.datasetVersion !== 'string') fail('datasetVersion is not a string');
   if (hd.scenario !== 'fzp') fail(`unknown scenario ${String(hd.scenario)}`);
   if (!isInt(hd.rollYear)) fail('rollYear is not an integer');
   if (!isInt(hd.count)) fail('count is not a non-negative integer');
@@ -457,7 +458,7 @@ export function decodeScenarioPayload(bytes: Uint8Array): ScenarioParcels {
 
   return {
     format: SCENARIO_FORMAT,
-    datasetVersion: hd.datasetVersion as string,
+    datasetVersion: named ? (hd.datasetVersion as string) : null,
     scenario: 'fzp',
     rollYear: hd.rollYear as number,
     count: n,

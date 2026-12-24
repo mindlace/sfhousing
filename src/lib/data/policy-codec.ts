@@ -1,8 +1,8 @@
 // Wire format "sfh-policy/2": per-lot policy inputs for the /sim data layers, one row per parcel in
 // parcels.bin order. Pure TS and worker-safe. The pipeline writes it; the worker reads it. It sits
 // on the shared column-file layout (column-file.ts) and mirrors scenario-codec.ts, which it does
-// not touch. The decoder is bound to the parcels.bin it was built for by count, datasetVersion
-// and idsHash. Major 2 (building-choice) drops the fill-level yields and the FZP cap (parcels.bin
+// not touch. The decoder is bound to the parcels.bin it was built for by count, idsHash and, where
+// both files name one, datasetVersion. Major 2 (building-choice) drops the fill-level yields and the FZP cap (parcels.bin
 // carries it): a layer's homes are its lots' option rows at its stories and cap.
 import type { Provenance } from '../timelapse/types';
 import type { ScenarioParcels } from './scenario-codec';
@@ -44,7 +44,8 @@ export type S207Status = (typeof S207_STATUSES)[number];
 
 export interface PolicyParcels {
   format: 'sfh-policy/2';
-  datasetVersion: string;
+  /** null in a file that names no dataset version. */
+  datasetVersion: string | null;
   count: number;
   idsHash: number;
   currentLawRule: 'fzp+s207.11';
@@ -91,7 +92,6 @@ const FLAG_ARRAYS = [
 const FLAGS_RESERVED = 0xff & ~((1 << FLAG_ARRAYS.length) - 1);
 const HEADER_KEYS = [
   'format',
-  'datasetVersion',
   'count',
   'idsHash',
   'currentLawRule',
@@ -173,7 +173,7 @@ export function encodePolicyPayload(p: PolicyParcels): Uint8Array {
   for (let i = 0; i < n; i++) FLAG_ARRAYS.forEach((k, bit) => (flags[i] |= p[k][i] << bit));
   const header = {
     format: POLICY_FORMAT,
-    datasetVersion: p.datasetVersion,
+    ...(p.datasetVersion === null ? {} : { datasetVersion: p.datasetVersion }),
     count: n,
     idsHash: p.idsHash,
     currentLawRule: p.currentLawRule,
@@ -208,7 +208,9 @@ export function decodePolicyPayload(bytes: Uint8Array, parcels: Bound): PolicyPa
   const hd = file.header;
   for (const k of HEADER_KEYS) if (!Object.hasOwn(hd, k)) fail(`header missing key ${k}`);
   if (hd.format !== POLICY_FORMAT) fail(`unknown format ${String(hd.format)}`);
-  if (hd.datasetVersion !== parcels.datasetVersion)
+  const named = Object.hasOwn(hd, 'datasetVersion');
+  if (named && typeof hd.datasetVersion !== 'string') fail('datasetVersion is not a string');
+  if (named && parcels.datasetVersion !== null && hd.datasetVersion !== parcels.datasetVersion)
     fail(
       `datasetVersion ${String(hd.datasetVersion)} is not parcels.bin's ${parcels.datasetVersion}`
     );
@@ -248,7 +250,7 @@ export function decodePolicyPayload(bytes: Uint8Array, parcels: Bound): PolicyPa
   const bit = (b: number) => Uint8Array.from(flags, (f) => (f >> b) & 1);
   const out: PolicyParcels = {
     format: POLICY_FORMAT,
-    datasetVersion: hd.datasetVersion as string,
+    datasetVersion: named ? (hd.datasetVersion as string) : null,
     count: n,
     idsHash: hd.idsHash as number,
     currentLawRule: 'fzp+s207.11',

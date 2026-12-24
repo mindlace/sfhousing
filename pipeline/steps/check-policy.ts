@@ -42,7 +42,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 
 /**
  * V31 over `policy.bin`: present and named in the manifest; inflates and decodes against the
- * decoded parcels.bin `p`; datasetVersion is the manifest's; re-encoding is byte-identical;
+ * decoded parcels.bin `p`; any datasetVersion is the manifest's; re-encoding is byte-identical;
  * `policy.use_district_mismatch` is 0; at least `historicJoinMin` of
  * parcels have a historic code; at least `exemptJoinMin` of the exemption table rows match a parcel
  * (0 rows fails); at most `policyMaxBytes` on disk, warning above POLICY_WARN_BYTES.
@@ -86,7 +86,7 @@ function checkV31(
   try {
     const payload = new Uint8Array(inflateRawSync(body));
     const pol = decodePolicyPayload(payload, p);
-    if (m && pol.datasetVersion !== m.datasetVersion)
+    if (m && pol.datasetVersion !== null && pol.datasetVersion !== m.datasetVersion)
       problems.push(`datasetVersion ${pol.datasetVersion} ≠ ${m.datasetVersion}`);
     try {
       if (!sameBytes(encodePolicyPayload(pol), payload))
