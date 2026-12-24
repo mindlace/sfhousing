@@ -32,6 +32,12 @@
       "allow": "<5",
       "reason": "@vitest/browser-playwright 5 requires vitest 5, which does not install here yet",
       "exit": "vitest 5 migration (vitest and @vitest/* together)"
+    },
+    {
+      "package": "svelte",
+      "allow": "<5.62",
+      "reason": "svelte 5.62 deprecates the class: and use: directives and {@const}, which the templates use throughout, so svelte-check reports warnings for each",
+      "exit": "the templates move off the deprecated syntax"
     }
   ]
 }

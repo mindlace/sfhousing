@@ -69,7 +69,8 @@ export default defineConfig({
     command: `npm run data:fixture && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
     url: `http://localhost:${port}/about`,
     // Since 4.177 every wrangler command an agent runs warns on stderr to use the `cf` CLI, and
-    // signoff fails on stderr. This is wrangler's own switch for that banner.
+    // signoff fails on stderr. This is wrangler's own switch for that banner; it also hides
+    // wrangler's update, Node version and deprecation notices.
     env: { WRANGLER_HIDE_BANNER: 'true' },
     // A reused :4173 server may be a stale build from another worktree, which silently tests the wrong code; Playwright now fails loudly if the port is busy.
     reuseExistingServer: false,
