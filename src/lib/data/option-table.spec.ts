@@ -61,6 +61,7 @@ describe('option table and the version name', () => {
 
   it('refuses to write a table with neither a name nor a lot list hash', () => {
     expect(() => encodeOptionPayload(optionTableOf(null, rows))).toThrow(RangeError);
+    expect(() => encodeOptionPayload(optionTableOf('fixture-0', rows, 1))).toThrow(RangeError);
   });
 
   it('refuses a payload cut inside the lot list hash', () => {

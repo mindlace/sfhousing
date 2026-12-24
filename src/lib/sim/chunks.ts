@@ -1,5 +1,6 @@
-// Worker host data layer: fetches parcel chunks with bounded concurrency, backoff and checks of
-// the cell and of any dataset version the file names (spec §4.9). Worker-bundle module: zod-free, DOM-free.
+// Worker host data layer: fetches parcel chunks with bounded concurrency, backoff and checks of the
+// cell and of any dataset version the file names (spec §4.9). Worker-bundle module: zod-free,
+// DOM-free.
 import type { Manifest } from '$lib/data/manifest';
 import type { ParcelRecord } from '$lib/data/parcel';
 import { decodeParcelChunk } from '$lib/data/parcel-chunk';

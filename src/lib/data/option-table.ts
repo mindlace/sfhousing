@@ -4,9 +4,9 @@
 //
 // Wire format (`scenarios/fzp/options.bin`, deflate-raw): ASCII `SFHO`, u8 version, then for
 // version 1 u8 length + ASCII datasetVersion, for version 2 (which names no dataset version) u32le
-// idsHash of parcels.bin's lot ids; then u32le row count, then per row u16le n, f32le
-// locationValue and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes). Type and form are codes into
-// BUILDING_TYPES and BUILDING_FORMS; a row's options rise in stories.
+// idsHash of parcels.bin's lot ids; then u32le row count, then per row u16le n, f32le locationValue
+// and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes). Type and form are
+// codes into BUILDING_TYPES and BUILDING_FORMS; a row's options rise in stories.
 import { idsHash, inflateRawBody } from './column-file';
 import type { ScenarioParcels } from './scenario-codec';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../sim/choice/types';
@@ -51,7 +51,7 @@ function byte(v: number, what: string): number {
 export function optionTableOf(
   datasetVersion: string | null,
   rows: readonly { options: readonly Option[]; locationValue: number }[],
-  /** Needed to write a table that names no dataset version. */
+  /** For a table that names no dataset version, and only for one. */
   lotsHash: number | null = null
 ): OptionTable {
   const count = rows.length;
@@ -114,8 +114,8 @@ export function encodeOptionPayload(t: OptionTable): Uint8Array {
   if (name && name.length > BYTE_MAX) {
     throw new RangeError('options: datasetVersion longer than 255 bytes');
   }
-  if (!name && t.idsHash === null) {
-    throw new RangeError('options: a table with no datasetVersion needs an idsHash');
+  if ((name === null) === (t.idsHash === null)) {
+    throw new RangeError('options: a table needs either a datasetVersion or an idsHash');
   }
   // The version byte, then the name with its length or the lot list hash.
   const rowsAt = MAGIC.length + 1 + (name ? 1 + name.length : 4);
@@ -265,7 +265,7 @@ export async function readOptionTable(body: Uint8Array): Promise<OptionTable> {
   return decodeOptionPayload(await inflateRawBody(body));
 }
 
-/** Why `t` does not belong to `p` (a different row count or build), or null. */
+/** Why `t` does not belong to `p` (a different row count, dataset version or lot list), or null. */
 export function optionTableProblem(t: OptionTable, p: ScenarioParcels): string | null {
   if (t.count !== p.count) return `option table has ${t.count} rows, parcels.bin ${p.count}`;
   const bothNamed = t.datasetVersion !== null && p.datasetVersion !== null;

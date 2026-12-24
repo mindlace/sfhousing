@@ -2,8 +2,9 @@
 // parcels.bin order. Pure TS and worker-safe. The pipeline writes it; the worker reads it. It sits
 // on the shared column-file layout (column-file.ts) and mirrors scenario-codec.ts, which it does
 // not touch. The decoder is bound to the parcels.bin it was built for by count, idsHash and, where
-// both files name one, datasetVersion. Major 2 (building-choice) drops the fill-level yields and the FZP cap (parcels.bin
-// carries it): a layer's homes are its lots' option rows at its stories and cap.
+// both files name one, datasetVersion. Major 2 (building-choice) drops the fill-level yields and
+// the FZP cap (parcels.bin carries it): a layer's homes are its lots' option rows at its stories
+// and cap.
 import type { Provenance } from '../timelapse/types';
 import type { ScenarioParcels } from './scenario-codec';
 import {
