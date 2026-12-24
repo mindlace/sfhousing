@@ -1,3 +1,4 @@
+import { gate } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
 import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
 
@@ -27,6 +28,9 @@ const mobile = {
   isMobile: true,
   hasTouch: true
 };
+
+// A direct run waits its turn in chreode's queue, and never beside another on this port.
+gate({ label: 'e2e', holds: [`port:${port}`] });
 
 export default defineConfig({
   testDir: 'e2e',
