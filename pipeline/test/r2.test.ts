@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { contentTypeFor, wranglerTarget, type RunFn } from '../lib/r2';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  contentTypeFor,
+  putInParts,
+  wranglerTarget,
+  type PartsBucket,
+  type RunFn
+} from '../lib/r2';
 
 function fakeRun(result: { code: number; stdout?: string; stderr?: string }) {
   const calls: { cmd: string; args: string[]; input?: string }[] = [];
@@ -89,6 +98,101 @@ describe('wranglerTarget.put/exists', () => {
     expect(await wranglerTarget({ local: true, run: fakeRun({ code: 0 }).run }).exists('k')).toBe(
       true
     );
+  });
+});
+
+describe('files over the size Wrangler takes', () => {
+  let dir: string;
+  let file: string;
+  const meta = { contentType: 'application/octet-stream', cacheControl: 'cc' };
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'sfh-r2-test-'));
+    file = join(dir, 'big');
+    writeFileSync(file, '0123456789');
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  function fakeBucket(o: { failPart?: number; storedSize?: number } = {}) {
+    const log: string[] = [];
+    const sent: string[] = [];
+    const bucket: PartsBucket = {
+      async createMultipartUpload(key, options) {
+        log.push(`create ${key} ${JSON.stringify(options.httpMetadata)}`);
+        return {
+          async uploadPart(partNumber, value) {
+            if (partNumber === o.failPart) throw new Error('part refused');
+            sent.push(Buffer.from(value).toString());
+            return { partNumber, etag: `e${partNumber}` };
+          },
+          async complete(parts) {
+            log.push(`complete ${parts.map((p) => `${p.partNumber}:${p.etag}`).join(' ')}`);
+            return { size: o.storedSize ?? sent.join('').length };
+          },
+          async abort() {
+            log.push('abort');
+          }
+        };
+      },
+      async delete(key) {
+        log.push(`delete ${key}`);
+      }
+    };
+    return { bucket, log, sent };
+  }
+
+  it('sends every byte in order, the last part short', async () => {
+    const { bucket, log, sent } = fakeBucket();
+    await putInParts(bucket, 'k', file, meta, 4);
+    expect(sent).toEqual(['0123', '4567', '89']);
+    expect(log).toEqual([`create k ${JSON.stringify(meta)}`, 'complete 1:e1 2:e2 3:e3']);
+  });
+
+  it('sends no empty part when the size is a whole number of parts', async () => {
+    const { bucket, sent } = fakeBucket();
+    await putInParts(bucket, 'k', file, meta, 5);
+    expect(sent).toEqual(['01234', '56789']);
+  });
+
+  it('aborts and throws when a part fails', async () => {
+    const { bucket, log } = fakeBucket({ failPart: 2 });
+    await expect(putInParts(bucket, 'k', file, meta, 4)).rejects.toThrow('part refused');
+    expect(log.slice(1)).toEqual(['abort']);
+  });
+
+  it('deletes an object stored at another size, so a rerun does not take it as archived', async () => {
+    const { bucket, log } = fakeBucket({ storedSize: 9 });
+    await expect(putInParts(bucket, 'k', file, meta, 4)).rejects.toThrow('9 bytes of 10');
+    expect(log.at(-1)).toBe('delete k');
+  });
+
+  it('put goes to the binding only past the limit, and closes it on failure too', async () => {
+    const { calls, run } = fakeRun({ code: 0 });
+    const opened: unknown[] = [];
+    let closed = 0;
+    const target = (putMaxBytes: number, failPart?: number) =>
+      wranglerTarget({
+        local: false,
+        run,
+        putMaxBytes,
+        openBucket: async (o) => {
+          opened.push(o);
+          return {
+            bucket: fakeBucket({ failPart }).bucket,
+            close: async () => {
+              closed++;
+            }
+          };
+        }
+      });
+    await target(10).put('k', file, 'a', 'b');
+    expect([calls.length, opened.length]).toEqual([1, 0]);
+    await target(9).put('k', file, 'a', 'b');
+    expect([calls.length, closed]).toEqual([1, 1]);
+    expect(opened).toEqual([{ bucket: 'sfhousing', local: false }]);
+    await expect(target(9, 1).put('k', file, 'a', 'b')).rejects.toThrow(
+      'R2 multipart put k failed: part refused'
+    );
+    expect(closed).toBe(2);
   });
 });
 

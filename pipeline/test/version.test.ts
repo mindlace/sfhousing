@@ -8,6 +8,7 @@ import {
   GROUND_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
+  TRANSFER_PATHS,
   boxesCodeHash,
   codePathsDirty,
   codeTreeHash,
@@ -153,6 +154,16 @@ describe('codeTreeHash', () => {
     expect(await codeTreeHash(dir)).toBe(clean);
     writeFileSync(join(dir, 'pipeline/a.ts'), 'export const a = 2;\n');
     expect(await codeTreeHash(dir)).not.toBe(clean);
+  });
+  it.each(TRANSFER_PATHS)('codeTreeHash ignores %s, committed and uncommitted', async (file) => {
+    const { dir, git } = tempRepo();
+    const clean = await codeTreeHash(dir);
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), 'export const t = 1;\n');
+    expect(await codeTreeHash(dir)).toBe(clean);
+    git('add', '.');
+    git('commit', '-q', '-m', 'transfer code');
+    expect(await codeTreeHash(dir)).toBe(clean);
   });
   it('codeTreeHash covers pipeline/lib', async () => {
     const { dir, git } = tempRepo();
