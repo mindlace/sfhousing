@@ -65,9 +65,9 @@ export function aheadBudget(capBytes: number, saveData: boolean): number {
 }
 
 /**
- * How many more tiles ahead may be asked for, in bytes given: the ring's `budget`, less where the
- * `kept` tiles leave the `cap` less, after what is held `ahead` and the `coming` tiles, each taken as
- * the mean held `tile`. None while no tile has shown how large they are.
+ * How many more tiles ahead may be asked for, in bytes given: the ring's `budget`, or what the
+ * `kept` tiles leave of the `cap` if that is less, after what is held `ahead` and the `coming` tiles,
+ * each taken as the mean held `tile`. None while no tile has shown how large they are.
  */
 export function aheadRoom(o: {
   budget: number;
@@ -82,55 +82,122 @@ export function aheadRoom(o: {
   return Math.max(0, Math.floor(free / o.tile));
 }
 
-/** What an eviction needs of the tiles fetched ahead of the view. */
+/** What an eviction needs of the tiles ahead of the view. */
 export interface AheadHeld {
   /** Keys fetched ahead and never yet wanted or drawn. */
   unseen: ReadonlySet<string>;
   /** The ring's keys, the next to come into view first. */
   order: readonly string[];
-  /** The ring's budget, bytes: `aheadBudget`. */
-  budget: number;
+  /** Keys the view wanted or drew within JUST_SEEN_MS. */
+  justSeen: ReadonlySet<string>;
 }
+
+/**
+ * How long a tile that left the view is safe from the ring, ms: long enough to turn back
+ * (docs/dev/map-perf.md, "Tiles ahead cases").
+ */
+export const JUST_SEEN_MS = 5000;
 
 /** Which tiles were fetched ahead of the view, and what more of them the memory allows. */
 export class AheadMemory {
-  /** Loaded, and neither wanted nor drawn yet. */
+  /** Loaded ahead, and neither wanted nor drawn yet. */
   readonly unseen = new Set<string>();
+  /** When the view last wanted or drew each tile, loaded or not, of the last JUST_SEEN_MS. */
+  readonly #seenAtMs = new Map<string, number>();
   /**
    * Evicted while still ahead. Not fetched ahead again until out of the ring, so a full cache never
    * fetches, evicts and fetches one tile in a loop.
    */
   readonly #refused = new Set<string>();
+  readonly #justSeenMs: number;
+  /**
+   * When a tile just seen last had to go. For JUST_SEEN_MS after, there is no ring at all: the cache
+   * cannot hold what the view goes back and forth over, and every tile more costs one of those.
+   */
+  #crowdedAtMs = -Infinity;
 
-  /** The tile is in the cache. The view's own is `seen` in the same frame. */
-  loaded(key: string): void {
-    this.unseen.add(key);
+  constructor(justSeenMs = JUST_SEEN_MS) {
+    this.#justSeenMs = justSeenMs;
   }
 
-  /** The view wants or draws the tile; true the first time. */
-  seen(key: string): boolean {
+  #crowded(nowMs: number): boolean {
+    return nowMs - this.#crowdedAtMs <= this.#justSeenMs;
+  }
+
+  /**
+   * Of the tiles that arrived, which go up this frame and which to drop: every one the view wants,
+   * or, in a frame with none, one of the others, the soonest ahead first. A tile fetched ahead that
+   * is ahead no longer is dropped; one the view asked for and has just left is not, as it may turn
+   * back.
+   */
+  arrivals(
+    arrived: readonly string[],
+    wanted: ReadonlySet<string>,
+    ring: readonly TileRef[],
+    nowMs: number
+  ): { upload: string[]; drop: string[] } {
+    const upload = arrived.filter((key) => wanted.has(key));
+    const place = new Map((this.#crowded(nowMs) ? [] : ring).map((t, i) => [tileKey(t), i]));
+    const others = arrived.filter((key) => !wanted.has(key));
+    const useful = (key: string) => place.has(key) || this.#seenAtMs.has(key);
+    if (upload.length === 0) {
+      const rank = (key: string) => place.get(key) ?? Infinity;
+      const next = others
+        .filter(useful)
+        .reduce<string | null>(
+          (best, key) => (best === null || rank(key) < rank(best) ? key : best),
+          null
+        );
+      if (next !== null) upload.push(next);
+    }
+    return { upload, drop: others.filter((key) => !useful(key)) };
+  }
+
+  /** The tile is in the cache; true when the view has asked for it already. */
+  loaded(key: string): boolean {
+    if (this.#seenAtMs.has(key)) return true;
+    this.unseen.add(key);
+    return false;
+  }
+
+  /** The view wants or draws the tile; true the first time it does for one loaded ahead. */
+  seen(key: string, nowMs: number): boolean {
+    this.#seenAtMs.set(key, nowMs);
     return this.unseen.delete(key);
   }
 
   /** The cache let the tile go. */
-  evicted(key: string): void {
-    if (this.unseen.delete(key)) this.#refused.add(key);
+  evicted(key: string, ahead: AheadHeld, nowMs: number): void {
+    this.gone(key);
+    if (ahead.justSeen.has(key)) this.#crowdedAtMs = nowMs;
+    if (ahead.order.includes(key)) this.#refused.add(key);
+  }
+
+  /** The tile is no longer loaded, for any other reason. */
+  gone(key: string): void {
+    this.unseen.delete(key);
+    this.#seenAtMs.delete(key);
   }
 
   clear(): void {
     this.unseen.clear();
+    this.#seenAtMs.clear();
     this.#refused.clear();
+    this.#crowdedAtMs = -Infinity;
   }
 
   /**
    * Of the ring, soonest first: the tiles that may be asked for, how many more there is room for
-   * (`aheadRoom`), and what an eviction this frame needs.
+   * (`aheadRoom`), and what an eviction this frame needs. Room is what the wanted tiles and those
+   * just seen leave, so a view that fills the cache with them has no ring.
    */
   plan(
     ring: readonly TileRef[],
     o: {
       budget: number;
       cap: number;
+      nowMs: number;
+      /** 0 for a tile not loaded. */
       bytesOf: (key: string) => number;
       wanted: ReadonlySet<string>;
       /** Tiles ahead asked for and not in the cache yet. */
@@ -144,14 +211,28 @@ export class AheadMemory {
     const order = ring.map(tileKey);
     const inRing = new Set(order);
     for (const key of [...this.#refused]) if (!inRing.has(key)) this.#refused.delete(key);
+    const justSeen = new Set<string>();
+    for (const [key, ms] of [...this.#seenAtMs]) {
+      if (o.nowMs - ms <= this.#justSeenMs) justSeen.add(key);
+      else this.#seenAtMs.delete(key);
+    }
     const bytes = (keys: Iterable<string>) => [...keys].reduce((n, key) => n + o.bytesOf(key), 0);
-    // Those that fell out of the ring count for nothing: they are the first an eviction takes.
-    const ahead = bytes(order.filter((key) => this.unseen.has(key)));
+    if (this.#crowded(o.nowMs))
+      return { tiles: [], room: 0, held: { unseen: this.unseen, order: [], justSeen } };
     const { budget, cap, coming, tile } = o;
     return {
       tiles: ring.filter((_, i) => !this.#refused.has(order[i]) && !o.waiting.has(order[i])),
-      room: aheadRoom({ budget, cap, kept: bytes(o.wanted), ahead, coming, tile }),
-      held: { unseen: this.unseen, order, budget }
+      room: aheadRoom({
+        budget,
+        cap,
+        kept: bytes(new Set([...o.wanted, ...justSeen])),
+        // Seen long ago or never, a tile held in the ring's area serves it. Those fetched ahead that
+        // fell out of it count for nothing: they are the first an eviction takes.
+        ahead: bytes(order.filter((key) => !justSeen.has(key))),
+        coming,
+        tile
+      }),
+      held: { unseen: this.unseen, order, justSeen }
     };
   }
 }
@@ -195,38 +276,30 @@ export class TileCache<T extends { bytes: number }> {
   /**
    * Evicts until under the cap, never a key in `keep`; returns what it evicted. Least recently used
    * first, but with tiles `ahead`: those fetched ahead that are ahead no longer; then the tiles seen
-   * longest ago, down to what the ring's budget leaves them; then the ring, its least ahead first;
-   * and only then the tiles seen lately.
+   * longest ago outside the ring; then the ring from its far end, whether seen or not; and only
+   * then, as with no ring, the tiles just seen.
    */
   evict(keep: ReadonlySet<string>, ahead?: AheadHeld): T[] {
     const out: T[] = [];
-    const drop = (key: string): void => {
-      const v = this.items.get(key);
-      if (v === undefined || keep.has(key)) return;
-      this.items.delete(key);
-      this.total -= v.bytes;
-      out.push(v);
-    };
-    const over = () => this.total > this.capBytes;
-    if (ahead && over()) {
-      const { unseen, order, budget } = ahead;
-      const ring = new Set(order);
-      for (const key of [...unseen]) if (over() && !ring.has(key)) drop(key);
-      let seenBytes = 0;
-      for (const [key, v] of this.items) if (!unseen.has(key)) seenBytes += v.bytes;
-      for (const [key, v] of [...this.items]) {
-        if (!over() || seenBytes <= this.capBytes - budget) break;
-        if (unseen.has(key) || keep.has(key)) continue;
-        drop(key);
-        seenBytes -= v.bytes;
+    const drop = (keys: Iterable<string>): void => {
+      for (const key of keys) {
+        if (this.total <= this.capBytes) return;
+        const v = this.items.get(key);
+        if (v === undefined || keep.has(key)) continue;
+        this.items.delete(key);
+        this.total -= v.bytes;
+        out.push(v);
       }
-      for (let i = order.length - 1; i >= 0 && over(); i--)
-        if (unseen.has(order[i])) drop(order[i]);
+    };
+    if (this.total <= this.capBytes) return out;
+    if (ahead) {
+      const { unseen, order, justSeen } = ahead;
+      const ring = new Set(order);
+      drop([...unseen].filter((key) => !ring.has(key)));
+      drop([...this.items.keys()].filter((key) => !ring.has(key) && !justSeen.has(key)));
+      drop([...order].reverse().filter((key) => !justSeen.has(key)));
     }
-    for (const key of [...this.items.keys()]) {
-      if (!over()) break;
-      drop(key);
-    }
+    drop([...this.items.keys()]);
     return out;
   }
 

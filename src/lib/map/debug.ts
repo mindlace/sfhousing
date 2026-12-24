@@ -358,7 +358,7 @@ export function installDebug(
       endWatch = () => {
         map.off('render', onRender);
         endWatch = null;
-        return tally.report();
+        return tally.report((key) => mesh.emptyTile(key));
       };
     },
     meshMissing: () => endWatch?.() ?? null,

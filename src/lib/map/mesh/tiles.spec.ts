@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aheadBudget,
   AheadMemory,
+  JUST_SEEN_MS,
   aheadRoom,
   beyondFog,
   cacheCapBytes,
@@ -797,25 +798,47 @@ describe('memory for the tiles ahead', () => {
   const evicted = (
     c: TileCache<{ id: string; bytes: number }>,
     keep: string[],
-    unseen: string[],
-    order: string[],
-    budget: number
-  ) => c.evict(new Set(keep), { unseen: new Set(unseen), order, budget }).map((v) => v.id);
+    o: { unseen: string[]; order: string[]; justSeen: string[] }
+  ) =>
+    c
+      .evict(new Set(keep), {
+        unseen: new Set(o.unseen),
+        order: o.order,
+        justSeen: new Set(o.justSeen)
+      })
+      .map((v) => v.id);
 
   it('goes first those no longer ahead, before any tile seen', () => {
     const c = cacheOf(40, ['old', 'view', 'gone', 'a', 'recent']);
-    expect(evicted(c, ['view'], ['gone', 'a'], ['a'], 10)).toEqual(['gone']);
+    const o = { unseen: ['gone', 'a'], order: ['a'], justSeen: ['view', 'recent'] };
+    expect(evicted(c, ['view'], o)).toEqual(['gone']);
   });
 
-  it('then the tiles seen long ago, so a full cache still holds a ring', () => {
-    const c = cacheOf(40, ['old', 'recent', 'view', 'a', 'b']);
-    expect(evicted(c, ['view'], ['a', 'b'], ['a', 'b'], 20)).toEqual(['old']);
+  it('then the tiles seen long ago outside the ring, so a full cache still holds one', () => {
+    const c = cacheOf(40, ['near', 'old', 'recent', 'view', 'a', 'b']);
+    const o = { unseen: ['a', 'b'], order: ['near', 'a', 'b'], justSeen: ['recent', 'view'] };
+    expect(evicted(c, ['view'], o)).toEqual(['old', 'b']);
   });
 
-  it('then the least ahead, before the tiles seen lately', () => {
-    const c = cacheOf(40, ['r1', 'r2', 'view', 'a', 'b']);
-    // The budget leaves 30 to the tiles seen, all of them lately.
-    expect(evicted(c, ['view'], ['a', 'b'], ['a', 'b'], 10)).toEqual(['b']);
+  it('then the ring from its far end, seen or not, before any tile just seen', () => {
+    const c = cacheOf(30, ['far', 'r1', 'r2', 'view', 'a']);
+    // The tiles just seen lie in the ring's area too: they left the view by its near edge.
+    const o = { unseen: ['a'], order: ['r2', 'a', 'far', 'r1'], justSeen: ['r1', 'r2', 'view'] };
+    expect(evicted(c, ['view'], o)).toEqual(['far', 'a']);
+  });
+
+  it('a view over three quarters of the cache costs the ring, not the tile that just left', () => {
+    const c = new TileCache<{ id: string; bytes: number }>(256);
+    const sizes = { view: 200, left: 20, a: 20, b: 20 };
+    for (const [id, bytes] of Object.entries(sizes)) c.set(id, { id, bytes });
+    const o = { unseen: ['a', 'b'], order: ['left', 'a', 'b'], justSeen: ['view', 'left'] };
+    expect(evicted(c, ['view'], o)).toEqual(['b']);
+  });
+
+  it('and last, as with no ring, the tiles just seen, the longest ago first', () => {
+    const c = cacheOf(20, ['r1', 'r2', 'view']);
+    const o = { unseen: [], order: ['r1'], justSeen: ['r1', 'r2', 'view'] };
+    expect(evicted(c, ['view'], o)).toEqual(['r1']);
   });
 
   /** Frames over one cache, every request answered by the next frame; what each asked for ahead. */
@@ -828,7 +851,8 @@ describe('memory for the tiles ahead', () => {
     const cache = new TileCache<{ id: string; bytes: number }>(cap);
     const memory = new AheadMemory();
     let pending: string[] = [];
-    return views.map(({ want, ring }) => {
+    return views.map(({ want, ring }, i) => {
+      const nowMs = i * 1000;
       const wanted = new Set(want.map(tileKey));
       for (const id of pending) {
         cache.set(id, { id, bytes: bytesOf(id) });
@@ -840,6 +864,7 @@ describe('memory for the tiles ahead', () => {
       const ahead = memory.plan(ring, {
         budget,
         cap,
+        nowMs,
         bytesOf: bytes,
         wanted,
         coming: 0,
@@ -849,9 +874,9 @@ describe('memory for the tiles ahead', () => {
       const p = planFrame(want, (k) => cache.has(k), none, none, MAX_IN_FLIGHT, ahead);
       pending = p.request.map(tileKey);
       const keep = new Set([...p.draw, ...wanted]);
-      for (const key of keep) memory.seen(key);
+      for (const key of keep) memory.seen(key, nowMs);
       const out = cache.evict(keep, ahead.held).map((v) => v.id);
-      for (const id of out) memory.evicted(id);
+      for (const id of out) memory.evicted(id, ahead.held, nowMs);
       expect(cache.bytes).toBeLessThanOrEqual(Math.max(cap, keep.size * 100));
       return { asked: pending.filter((k) => !wanted.has(k)), out };
     });
@@ -885,6 +910,86 @@ describe('memory for the tiles ahead', () => {
 
   it('and never a kept one, however full', () => {
     const c = cacheOf(20, ['v1', 'v2', 'v3', 'a']);
-    expect(evicted(c, ['v1', 'v2', 'v3'], ['a'], ['a'], 10)).toEqual(['a']);
+    const o = { unseen: ['a'], order: ['a'], justSeen: ['v1', 'v2', 'v3'] };
+    expect(evicted(c, ['v1', 'v2', 'v3'], o)).toEqual(['a']);
+  });
+
+  /** What a memory allows of a ring over tiles of 10 bytes. */
+  const planOf = (memory: AheadMemory, ring: TileRef[], nowMs: number, loaded: string[]) =>
+    memory.plan(ring, {
+      budget: 50,
+      cap: 100,
+      nowMs,
+      bytesOf: (key) => (loaded.includes(key) ? 10 : 0),
+      wanted: new Set(),
+      coming: 0,
+      tile: 10,
+      waiting: new Set()
+    });
+  const keysAt = (from: number, n: number) => row(from, n).map(tileKey);
+
+  it('the tiles just seen take room from the ring, and those seen long ago in its area fill it', () => {
+    const memory = new AheadMemory();
+    const seen = keysAt(0, 8);
+    for (const key of seen) memory.seen(key, 0);
+    // 80 of the 100 bytes are just seen, though the last two of them lie in the ring.
+    expect(planOf(memory, row(6, 6), 1000, seen).room).toBe(2);
+    // Later none is: the two in the ring's area count against its budget of 50.
+    expect(planOf(memory, row(6, 6), JUST_SEEN_MS + 1, seen).room).toBe(3);
+  });
+
+  it('there is no ring for a while after a tile just seen had to go', () => {
+    const memory = new AheadMemory();
+    const [key] = keysAt(0, 1);
+    memory.seen(key, 0);
+    const { held } = planOf(memory, row(1, 3), 100, [key]);
+    memory.evicted(key, held, 100);
+    expect(planOf(memory, row(1, 3), 200, [])).toMatchObject({
+      tiles: [],
+      room: 0,
+      held: { order: [] }
+    });
+    expect(planOf(memory, row(1, 3), 101 + JUST_SEEN_MS, []).tiles).toHaveLength(3);
+  });
+
+  it('a seen tile evicted from the ring is not fetched ahead again while it is there', () => {
+    const memory = new AheadMemory();
+    const [key] = keysAt(1, 1);
+    memory.seen(key, 0);
+    const late = JUST_SEEN_MS + 1;
+    memory.evicted(key, planOf(memory, row(1, 3), late, [key]).held, late);
+    expect(planOf(memory, row(1, 3), late, []).tiles.map(tileKey)).toEqual(keysAt(2, 2));
+    planOf(memory, row(2, 2), late, []);
+    expect(planOf(memory, row(1, 3), late, []).tiles.map(tileKey)).toEqual(keysAt(1, 3));
+  });
+});
+
+describe('arrived tiles', () => {
+  const ring = [5, 6, 7].map((x): TileRef => ({ z: 15, x, y: 0 }));
+  const none = new Set<string>();
+
+  it('go up together when the view wants them, and alone', () => {
+    const memory = new AheadMemory();
+    const wanted = new Set(['15/1/0', '15/2/0']);
+    expect(memory.arrivals(['15/5/0', '15/1/0', '15/2/0'], wanted, ring, 0)).toEqual({
+      upload: ['15/1/0', '15/2/0'],
+      drop: []
+    });
+  });
+
+  it('else one, the soonest ahead first, and one ahead no longer is dropped', () => {
+    const memory = new AheadMemory();
+    expect(memory.arrivals(['15/9/0', '15/7/0', '15/6/0'], none, ring, 0)).toEqual({
+      upload: ['15/6/0'],
+      drop: ['15/9/0']
+    });
+  });
+
+  it('one the view asked for and just left is kept, and counts as seen once loaded', () => {
+    const memory = new AheadMemory();
+    memory.seen('15/9/0', 0);
+    expect(memory.arrivals(['15/9/0'], none, ring, 10)).toEqual({ upload: ['15/9/0'], drop: [] });
+    expect([memory.loaded('15/9/0'), memory.loaded('15/5/0')]).toEqual([true, false]);
+    expect([...memory.unseen]).toEqual(['15/5/0']);
   });
 });

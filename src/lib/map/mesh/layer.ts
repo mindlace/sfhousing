@@ -530,7 +530,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   readonly #failed = new Set<string>();
   /**
    * Tiles the worker answered, waiting for a prerender to upload them: the next for those the view
-   * wants, one a frame for those ahead of it.
+   * wants, one a frame for the others.
    */
   #arrived: { key: string; mesh: TileMeshData; fromMesh: boolean }[] = [];
   /** The tiles the last frame's view wants. */
@@ -539,6 +539,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #ahead: boolean;
   readonly #cacheCap: number;
   #travel: Travel | null = null;
+  /** The last ring, and all it was worked out from: kept while none of that changes. */
+  #lastRing: { from: string; tiles: TileRef[] } = { from: '', tiles: [] };
   readonly #aheadMemory = new AheadMemory();
   /** Failures of tiles ahead, told when the view wants the tile. */
   readonly #aheadErrors = new Map<string, string>();
@@ -712,20 +714,32 @@ export class MeshLotsLayer implements CustomLayerInterface {
     const view = this.#viewTest(input);
     const want = this.#wantedTiles(map, input, view);
     this.#wanted = new Map(want.map((t) => [tileKey(t), t]));
-    this.#uploadArrived(gl);
+    const nowMs = performance.now();
+    const budget = this.#aheadBudget();
+    const ring = budget > 0 ? this.#ring(gl, map, input, want, view, nowMs) : [];
+    this.#uploadArrived(gl, ring, nowMs);
     // After the swaps, which commit lot days; the registry has held the tiles' lots since the
     // worker's reply.
     this.#uploadLotDays(gl);
     this.#uploadLooks(gl);
 
-    const ring = this.#ring(gl, map, want, view);
+    const ahead = this.#aheadMemory.plan(ring, {
+      budget,
+      cap: this.#cacheCap,
+      nowMs,
+      bytesOf: (key) => this.#peekTile(key)?.bytes ?? 0,
+      wanted: new Set(this.#wanted.keys()),
+      coming: this.#pendingAheadCount(),
+      tile: this.#byKey.size === 0 ? 0 : this.#tiles.bytes / this.#byKey.size,
+      waiting: new Set(this.#arrived.map((a) => a.key))
+    });
     const plan = planFrame(
       want,
       (k) => this.#tiles.has(k),
       this.#pending,
       this.#failed,
       undefined,
-      ring
+      ahead
     );
     for (const t of plan.cancel) {
       this.#pending.delete(tileKey(t));
@@ -737,9 +751,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
     this.#drawn = plan.draw;
     const keep = new Set([...plan.draw, ...this.#wanted.keys()]);
-    for (const key of keep) this.#noteSeen(key);
-    for (const t of this.#tiles.evict(keep, ring.held)) {
-      this.#aheadMemory.evicted(t.key);
+    for (const key of keep) this.#noteSeen(key, nowMs);
+    for (const t of this.#tiles.evict(keep, ahead.held)) {
+      this.#aheadMemory.evicted(t.key, ahead.held, nowMs);
       this.#freeTile(gl, t);
     }
     this.#notePending();
@@ -791,57 +805,67 @@ export class MeshLotsLayer implements CustomLayerInterface {
     );
   }
 
-  /** The tiles to fetch ahead of the view, and what the memory allows of them. */
+  /** What the tiles ahead may hold, bytes; 0 for no ring. */
+  #aheadBudget(): number {
+    const { connection } = navigator as { connection?: { saveData?: boolean } };
+    return this.#ahead ? aheadBudget(this.#cacheCap, connection?.saveData === true) : 0;
+  }
+
+  /** The tiles just outside the view, the soonest wanted first. */
   #ring(
     gl: WebGL2RenderingContext,
     map: MapLibreMap,
+    input: CustomRenderMethodInput,
     want: readonly TileRef[],
-    view: ViewTest
-  ): ReturnType<AheadMemory['plan']> {
+    view: ViewTest,
+    nowMs: number
+  ): TileRef[] {
     const { lng, lat } = map.getCenter();
     const ratio = map.getPixelRatio();
     const [width, height] = [gl.drawingBufferWidth / ratio, gl.drawingBufferHeight / ratio];
     const depth = aheadDepth(width, height, this.#steadyZoom.value);
     // Farther than the view is long is a jump, not a pan.
-    this.#travel = followTravel(this.#travel, z15Tiles(lng, lat), performance.now(), depth * 2);
-
-    const { connection } = navigator as { connection?: { saveData?: boolean } };
-    const budget = this.#ahead ? aheadBudget(this.#cacheCap, connection?.saveData === true) : 0;
-    const tiles = budget > 0 ? tilesAhead(want, view, depth, this.#travel.dir) : [];
-    return this.#aheadMemory.plan(tiles, {
-      budget,
-      cap: this.#cacheCap,
-      bytesOf: (key) => this.#peekTile(key)?.bytes ?? 0,
-      wanted: new Set(this.#wanted.keys()),
-      coming: this.#pendingAheadCount(),
-      tile: this.#byKey.size === 0 ? 0 : this.#tiles.bytes / this.#byKey.size,
-      waiting: new Set(this.#arrived.map((a) => a.key))
-    });
+    this.#travel = followTravel(this.#travel, z15Tiles(lng, lat), nowMs, depth * 2);
+    const { dir } = this.#travel;
+    const { topM, lowM, fogEndW } = view;
+    const camera = [...input.modelViewProjectionMatrix, depth, topM, lowM, fogEndW];
+    const from = [camera, dir, want.map(tileKey)].join(';');
+    if (from !== this.#lastRing.from)
+      this.#lastRing = { from, tiles: tilesAhead(want, view, depth, dir) };
+    return this.#lastRing.tiles;
   }
 
   /**
-   * Uploads every arrived tile the view wants, or, in a frame with none, one of those ahead of it:
-   * a moving frame never carries more for the ring than it does for one wanted tile.
+   * Uploads every arrived tile the view wants, or, in a frame with none, one of the others: a moving
+   * frame never carries more for the ring than it does for one wanted tile. Those of no more use are
+   * dropped (`AheadMemory.arrivals`).
    */
-  #uploadArrived(gl: WebGL2RenderingContext): void {
-    const due = this.#arrived.filter((a) => this.#wanted.has(a.key));
-    if (due.length === 0) due.push(...this.#arrived.slice(0, 1));
-    if (due.length === 0) return;
-    this.#arrived = this.#arrived.filter((a) => !due.includes(a));
+  #uploadArrived(gl: WebGL2RenderingContext, ring: readonly TileRef[], nowMs: number): void {
+    if (this.#arrived.length === 0) return;
+    const { upload, drop } = this.#aheadMemory.arrivals(
+      this.#arrived.map((a) => a.key),
+      new Set(this.#wanted.keys()),
+      ring,
+      nowMs
+    );
+    const due = this.#arrived.filter((a) => upload.includes(a.key));
+    this.#arrived = this.#arrived.filter((a) => !due.includes(a) && !drop.includes(a.key));
     for (const { mesh, fromMesh } of due) this.#uploadTile(gl, mesh, fromMesh);
     if (this.#arrived.length > 0) this.#map?.triggerRepaint();
   }
 
   /** The view wants or draws the tile: what was kept back while it was only ahead is told now. */
-  #noteSeen(key: string): void {
-    if (this.#aheadMemory.seen(key)) {
-      this.#loads++;
-      this.#opts.onTileLoaded?.();
-    }
+  #noteSeen(key: string, nowMs: number): void {
+    if (this.#aheadMemory.seen(key, nowMs)) this.#tellLoaded();
     const message = this.#aheadErrors.get(key);
     if (message === undefined) return;
     this.#aheadErrors.delete(key);
     this.#opts.onArchiveError?.(message);
+  }
+
+  #tellLoaded(): void {
+    this.#loads++;
+    this.#opts.onTileLoaded?.();
   }
 
   /** Forgets every request, reply and failure. */
@@ -1123,6 +1147,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
       meshDecodeMsTotal: this.#meshDecodeMsTotal,
       meshDecodeMsMax: this.#meshDecodeMsMax
     };
+  }
+
+  /** The tile is loaded and has no buildings: nothing popped in with it. */
+  emptyTile(key: string): boolean {
+    return this.#peekTile(key)?.triangles === 0;
   }
 
   /** The wanted tiles the last frame was without: what the bench measures the pop by. */
@@ -1447,7 +1476,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#failed.add(key);
       this.#notePending();
       if (this.#wanted.has(key)) this.#opts.onArchiveError?.(m.message);
-      else this.#aheadErrors.set(key, m.message);
+      else {
+        this.#aheadErrors.set(key, m.message);
+        // The slot is free for the rest of the ring, and an idle map draws no frame to give it.
+        this.#map?.triggerRepaint();
+      }
       return;
     }
     // The worker asks the buildings archive at a mesh zoom only when the mesh tile failed.
@@ -1779,8 +1812,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     };
     this.#tiles.set(key, tile);
     this.#byKey.set(key, tile);
-    // Told as the view wants it, in this frame's plan for a tile it wants already.
-    this.#aheadMemory.loaded(key);
+    // One the view has not asked for is told once it does (`#noteSeen`).
+    if (this.#aheadMemory.loaded(key)) this.#tellLoaded();
   }
 
   #uploadPart(
@@ -1864,7 +1897,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #freeTile(gl: WebGL2RenderingContext, t: GpuTile): void {
     if (this.#byKey.get(t.key) === t) {
       this.#byKey.delete(t.key);
-      this.#aheadMemory.seen(t.key);
+      this.#aheadMemory.gone(t.key);
     }
     for (const p of t.parts) {
       gl.deleteVertexArray(p.vao);

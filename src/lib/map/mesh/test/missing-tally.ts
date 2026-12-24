@@ -12,6 +12,8 @@ export interface MissingReport {
   worstBareShare: number;
   /** Tiles that were missing at some time, each time counted. */
   missed: number;
+  /** Of `missed`, those whose tile turned out to have no buildings: nothing popped in. */
+  missedEmpty: number;
   /** The longest one tile was wanted and missing without a break, ms. */
   longestMs: number;
 }
@@ -22,7 +24,7 @@ export class MissingTally {
   #worst = 0;
   #bareSum = 0;
   #bareWorst = 0;
-  #missed = 0;
+  readonly #missed = new Map<string, number>();
   #longestMs = 0;
   /** Since when each tile missing in the last frame has been. */
   #since = new Map<string, number>();
@@ -45,11 +47,14 @@ export class MissingTally {
     for (const key of now) {
       if (this.#since.has(key)) continue;
       this.#since.set(key, nowMs);
-      this.#missed++;
+      this.#missed.set(key, (this.#missed.get(key) ?? 0) + 1);
     }
   }
 
-  report(): MissingReport {
+  /** `isEmpty` says of a tile, by its key, that it is loaded now and holds no buildings. */
+  report(isEmpty: (key: string) => boolean = () => false): MissingReport {
+    const times = [...this.#missed];
+    const count = (of: [string, number][]) => of.reduce((n, [, missed]) => n + missed, 0);
     const mean = (sum: number) => (this.#frames === 0 ? 0 : sum / this.#frames);
     return {
       frames: this.#frames,
@@ -57,7 +62,8 @@ export class MissingTally {
       worstShare: this.#worst,
       meanBareShare: mean(this.#bareSum),
       worstBareShare: this.#bareWorst,
-      missed: this.#missed,
+      missed: count(times),
+      missedEmpty: count(times.filter(([key]) => isEmpty(key))),
       longestMs: this.#longestMs
     };
   }

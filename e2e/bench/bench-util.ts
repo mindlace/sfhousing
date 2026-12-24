@@ -89,6 +89,6 @@ export function missingLine(r: MissingReport): string {
   return (
     `missingMean=${pc(r.meanShare)} missingWorst=${pc(r.worstShare)} ` +
     `bareMean=${pc(r.meanBareShare)} bareWorst=${pc(r.worstBareShare)} ` +
-    `missed=${r.missed} missingLongest=${r.longestMs.toFixed(0)}ms`
+    `missed=${r.missed} missedEmpty=${r.missedEmpty} missingLongest=${r.longestMs.toFixed(0)}ms`
   );
 }

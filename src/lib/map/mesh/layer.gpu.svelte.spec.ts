@@ -1299,10 +1299,11 @@ describe('tiles ahead of the view', () => {
     };
   }
   /** A map with nothing drawn yet, and the layer added with this worker. */
-  async function withDesk(options: Partial<MeshLotsOptions> = {}) {
+  async function withDesk(options: Partial<MeshLotsOptions> = {}, size?: [number, number]) {
     const m = await mount({
       camera: { center: NEAR, zoom: 15, pitch: 0, bearing: 0 },
-      withMesh: false
+      withMesh: false,
+      size
     });
     const d = desk();
     const pending: number[] = [];
@@ -1401,6 +1402,99 @@ describe('tiles ahead of the view', () => {
     await o.m.frame();
     expect(errors).toEqual(['gone']);
     expect(o.d.asked.filter((k) => k === east)).toHaveLength(1);
+  });
+
+  it('a failure ahead gives its slot on: an idle map draws a frame for the rest', async () => {
+    const o = await withDesk();
+    await viewIn(o);
+    const repaint = vi.spyOn(o.m.map, 'triggerRepaint');
+    o.d.answer(EAST_TILE, 'gone');
+    expect(repaint).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tile that arrives when it is ahead no longer is not uploaded', async () => {
+    const o = await withDesk();
+    expect(await viewIn(o)).toContain(EAST_TILE);
+    o.d.answer(EAST_TILE);
+    // Far west before the next frame: neither wanted nor ahead there.
+    o.m.map.jumpTo({ center: [NEAR[0] - (4 * 360) / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({ tilesLoaded: 1, tilesAhead: 0 });
+  });
+
+  it('a wanted tile takes back the slot of one ahead, which is asked for again later', async () => {
+    const o = await withDesk({}, [1200, 1200]);
+    // The view's own come in, however many frames their slots take; then the ring has every slot.
+    const wanted = () => o.layer.missingTiles().missing.map((t) => t.key);
+    for (let i = 0; i < 20 && wanted().length > 0; i++) {
+      o.d.open().forEach((key) => o.d.answer(key));
+      await o.m.frame();
+    }
+    const ahead = o.d.open();
+    expect(ahead).toHaveLength(6);
+    // The six are the nearest, east and north. 210 px west the view wants three the ring had no slot
+    // for, and the six are ahead still.
+    o.m.map.jumpTo({ center: [NEAR[0] - (210 / 512) * (360 / 2 ** 15), NEAR[1]] });
+    await o.m.frame();
+    const taken = o.d.cancelled.slice();
+    expect(taken).toHaveLength(3);
+    expect(ahead).toEqual(expect.arrayContaining(taken));
+    for (const key of wanted()) expect(o.d.open()).toContain(key);
+    expect(o.d.open()).toHaveLength(6);
+    // They were ahead still: they come back once the view is in.
+    for (let i = 0; i < 20 && o.d.open().length > 0; i++) {
+      o.d.open().forEach((key) => o.d.answer(key));
+      await o.m.frame();
+    }
+    for (const key of taken) expect(o.d.asked.filter((k) => k === key)).toHaveLength(2);
+  });
+
+  it('a late reply to a cancelled tile serves the second request, and the second reply is dropped', async () => {
+    const o = await withDesk();
+    expect(await viewIn(o)).toContain(EAST_TILE);
+    o.m.map.jumpTo({ center: [NEAR[0] - (4 * 360) / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    expect(o.d.cancelled).toContain(EAST_TILE);
+    // Before it is asked for again, a reply is of no use.
+    o.d.answer(EAST_TILE);
+    await o.m.frame();
+    expect(o.layer.stats().tilesLoaded).toBe(1);
+    o.m.map.jumpTo({ center: [NEAR[0] + 360 / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    expect(o.d.asked.filter((k) => k === EAST_TILE)).toHaveLength(2);
+    o.d.answer(EAST_TILE);
+    await o.m.frame();
+    const { loads, tilesLoaded } = o.layer.stats();
+    expect([loads, tilesLoaded]).toEqual([2, 2]);
+    o.d.answer(EAST_TILE);
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({ loads, tilesLoaded });
+  });
+
+  it('a context loss with tiles ahead in flight keeps the requests and loses no tile', async () => {
+    const o = await withDesk();
+    const ring = await viewIn(o);
+    o.d.answer(ring[0]);
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({ tilesLoaded: 2, tilesAhead: 1, pendingAhead: 1 });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await loseContext(o.m);
+      await expect.poll(() => o.m.map.getLayer('mesh-lots') !== undefined).toBe(true);
+      await o.m.frame();
+      expect(o.layer.stats()).toMatchObject({ tilesLoaded: 0, tilesAhead: 0, pending: 1 });
+      // The request in flight stands; the view's tile and the ring's first are asked for again.
+      expect(o.d.asked.filter((k) => k === ring[1])).toHaveLength(1);
+      expect(o.d.asked.filter((k) => k === o.view[0])).toHaveLength(2);
+      for (let i = 0; i < 6; i++) {
+        for (const key of [o.view[0], ...ring]) o.d.answer(key);
+        await o.m.frame();
+      }
+      expect(o.layer.stats()).toMatchObject({ pending: 0, pendingAhead: 0, tilesLoaded: 3 });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it.each([

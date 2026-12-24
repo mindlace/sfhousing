@@ -278,7 +278,7 @@ The four cases are skipped unless `SFH_BENCH_DATASET` names a live dataset in lo
 (`npm run data:local -- <v>`): fixture-0 has 18 parcels, too few to load the mesh or to find 5,000
 lots.
 
-**Tiles ahead cases.** The layer fetches the tiles just outside the view before a pan needs them ([mesh-lots.md](mesh-lots.md), "Tiles ahead"). These cases in `mesh-lots.bench.ts` measure what that does to buildings popping in. Each pans one way, west, over tiles not loaded before it: the default camera for 900 px, and downtown at zoom 15, pitch 55 and pitch 70, for 3,600 px; at 360 and 1,200 px/s; with the ring off and on. The first view, and the ring when on, are loaded before the pan starts. Every request for building tiles waits `SFH_BENCH_TILE_DELAY_MS` (150) first, as on a network.
+**Tiles ahead cases.** The layer fetches the tiles just outside the view before a pan needs them ([mesh-lots.md](mesh-lots.md), "Tiles ahead"). These cases in `mesh-lots.bench.ts` measure what that does to buildings popping in. Six pan one way, west, over tiles not loaded before: zoom 14 at the default pitch from the city's south-east, for 1,800 px, and downtown at zoom 15, pitch 55 and pitch 70, for 3,600 px; each at 360 and 1,200 px/s. (At the default zoom the first view holds nearly every building, so a pan has none to bring in.) One pans back and forth over downtown at 600 px/s, turning every second for 10 s, in a window of 1920 by 1000 px whose view alone holds most of the tile cache. Each runs with the ring off and on. The first view, and the ring when on, are loaded before the pan starts. Every request for building tiles waits `SFH_BENCH_TILE_DELAY_MS` (150) first, as on a network.
 
 ```sh
 SFH_BENCH_DATASET=<v> npm run bench:map -- 'mesh-lots\.bench' --grep "tiles ahead"
@@ -288,8 +288,8 @@ SFH_BENCH_TILE_DELAY_MS=400 SFH_BENCH_DATASET=<v> npm run bench:map -- 'mesh-lot
 These lines, and those of the other pan cases, carry:
 
 - `missingMean`, `missingWorst`: the share of the wanted tiles not loaded, a frame.
-- `bareMean`, `bareWorst`: the same for those with nothing of another zoom drawn in their place, which is what a viewer sees as a gap. Past pitch 60 a pan changes the zoom of tiles in view, so some are missing and not bare.
-- `missed`: how many times a tile was missing. `missingLongest`: the longest one wait.
+- `bareMean`, `bareWorst`: the same for those with nothing of another zoom drawn in their place. It is near what a viewer sees as a gap, not the same: a tile with one of its four finer tiles drawn is not bare, though most of it is empty, and tiles out of sight count (those beside the view, and those only the air over their ground is in). Past pitch 60 a pan changes the zoom of tiles in view, so some are missing and not bare.
+- `missed`: how many times a tile was missing. `missedEmpty`: of those, the times it was a tile with no buildings, as the pan's end finds it. `missingLongest`: the longest one wait.
 
 They are reported, not asserted; the frame time has the pan bar. Not yet run on a quiet machine.
 
@@ -304,6 +304,19 @@ They are reported, not asserted; the frame time has the pan bar. Not yet run on 
 | 13, 1,200 px/s, 400 ms   | 21.5    | 3.5          | 0         | 0          |
 
 Half the view all but clears it at an ordinary wait. A whole view does better only on a fast pan over a slow network, and fills the ring's 64 MB. `missing-tally.spec.ts` keeps a small version of the simulation.
+
+**The ring in large windows** was set on the same simulation with the cache in it, at 150 ms a tile. How often a wanted tile was missing, panning at 600 px/s over downtown:
+
+| Window, zoom, pitch    | Turning every second for 10 s: no ring | Ring | One way for 7 s: no ring | Ring |
+| ---------------------- | -------------------------------------- | ---- | ------------------------ | ---- |
+| 1280 by 800, 15, 55    | 11                                     | 0    | 49                       | 0    |
+| 1440 by 900, 14.6, 55  | 5                                      | 0    | 31                       | 22   |
+| 1728 by 1000, 15, 60   | 11                                     | 0    | 88                       | 56   |
+| 1920 by 1000, 15, 60   | 14                                     | 0    | 97                       | 65   |
+| 2560 by 1300, 15, 55   | 18                                     | 0    | 97                       | 57   |
+| 2560 by 1300, 14.3, 70 | 17                                     | 9    | 103                      | 77   |
+
+A ring that pushes out tiles just seen does better one way in the large windows (0 to 53) and worse turning back (up to 52), which is why it does not. Of 400 pans at cameras and speeds drawn at random, the ring missed more than no ring in one, 366 to 356: at 1,200 px/s, turning every second, over more than the cache holds.
 
 **Parity and fog.** `e2e/bench/mesh-parity.bench.ts` (also skipped without `SFH_BENCH_DATASET`)
 holds the mesh's lighting to the fill-extrusion layer the map drew before it. The bar is restated for mesh tiles (z14 and z15 draw from `mesh-tiles.pmtiles`, [lot-solids.md](lot-solids.md)): at most 6% (`PARITY_MAX_PCT`) at the same three cameras, light and dark, fog off, over flat-roofed prisms only; in this stage every building is one. The parity bench asserts `meshFallbacks` is 0 at every camera and `meshStats().meshTiles` above 0 at the cameras whose zoom reaches z14 (`MESH_TILE_CAMERA_MIN_ZOOM`), annotating both. In `mesh-lots.bench.ts` the pan at pitch 70 asserts the same pair after the layer settles (`meshSettled`); the default-camera pan (zoom 13) draws from the buildings archive and only annotates `meshTiles` and `meshFallbacks`. Results with mesh tiles, 2026-12-20 (dataset `2026-12-20-a46b6e93`, M5 Pro, quiet machine; the log's renderer is "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)", dpr 2): mean channel difference, light 2.62 / 1.87 / 3.27% and dark 1.48 / 1.26 / 1.82% at the bench, default and Salesforce cameras, against the 6% bar; `meshFallbacks` 0 at each. The cases (p95 over about 1,200 frames, bar 33.3 ms): pan at the default camera 9.5 ms (1,615,677 triangles, 20 tiles); pan at pitch 70 9.7 ms (8,579,295 triangles, 44 mesh tiles, `meshFallbacks` 0); lot churn 9.7 ms (2,266,497 triangles, `churn=5000`); models 9.3 ms (7,274,497 triangles). p50 was 8.3 ms in all four. At three cameras
