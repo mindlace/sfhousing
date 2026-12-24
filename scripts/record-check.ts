@@ -1,7 +1,8 @@
 // `npx tsx scripts/record-check.ts <datasetDir> | --version <v> [--from <origin>] [--json]
 // [--targets <file>] [--histories <file>]` (building-choice spec, Acceptance): runs current law (the
-// empty policy document) in the world engine for its first 120 model months and holds the simulated starts and completions to the record targets the
-// calibration step wrote (`pipeline/.cache/derived/<datasetVersion>/record-targets.json`, Task 5).
+// empty policy document) in the world engine for its first 120 model months and holds the
+// simulated starts and completions to the record targets the calibration step wrote
+// (`pipeline/.cache/derived/<datasetVersion>/record-targets.json`, Task 5).
 // `--version` reads a published version over HTTP, those targets included (`checks/`).
 // One line per check, `pass`, `miss`, `accepted` or `report`, with the n of both sides. A miss the
 // owner accepted (`scripts/record-check-accepted.ts`) prints as `accepted`. Exits 0 with no other
