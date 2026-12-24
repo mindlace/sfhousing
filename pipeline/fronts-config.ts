@@ -13,7 +13,11 @@ export const FRONTS = {
     // Faces up to this far apart in depth are one side.
     stepM: 2,
     // A side turned further than this from the main one is the back of a through lot.
-    oppositeDeg: 135
+    oppositeDeg: 135,
+    // The second try for a building with no side (lib/fronts/city.ts): the least footprint, the
+    // length of public centreline on a lot that makes it a street's, and how near a street's
+    // centreline the pavement may lie, about half a lane's width.
+    second: { minAreaM2: 40, streetOnLotM: 10, streetHalfM: 3 }
   },
   houses: {
     // A building stands on each lot it covers this share of, and always on the one that holds most

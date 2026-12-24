@@ -23,6 +23,7 @@ describe('front-report', () => {
         'fronts.houses 7',
         'fronts.read 2',
         'fronts.guessed 5',
+        'fronts.second_try 0',
         'fronts.none.tower 1',
         'fronts.type.AP read 1, guessed 1',
         'fronts.mix_pct.AP read 50, guessed 0',

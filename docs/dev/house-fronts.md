@@ -14,7 +14,15 @@ Every house gets one small record of its street front: the type, the floors, the
 - Two stretches of front are one side when their streets have the same centreline or name, or when they are parallel and either one also faces the other's street. The second case is a front along a street that changes name.
 - `pavementM` is the ground 1 m outside the lot's street line, every metre along the side, in absolute metres from the ground surface ([ground.md](ground.md)). Side coordinates are EPSG:7131 metres; `lngLatOf` (`place.ts`) converts them for `groundAt`.
 
-Centrelines are the ones the building boxes use: no freeways, private streets or park paths.
+Centrelines are the ones the building boxes use: no freeways, private streets or park paths. A side whose pavement lies on another lot is dropped.
+
+**The second try.** `citySides` (`city.ts`) runs `streetSides` for every building, then tries again for a building of at least 40 m² that has no side, when no other building on its lots has one or is a tower. This time:
+
+- private streets count (`src_streets` layer `PRIVATE`);
+- another lot is in the way only when a building stands on it and less than 10 m of public centreline runs over it, because common land and streets are often mapped as lots;
+- the pavement stays at least 3 m from the centreline, on the house's side, because a lot can run over its own private street.
+
+It never changes a side the first try found. It does not look at what stands between the wall and the street, so a few of its houses front another building or vacant land. The numbers are `FRONTS.sides.second`.
 
 ## Houses and types
 
@@ -70,7 +78,7 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 
 `npx tsx scripts/front-report.ts <lockPath> [--json]` prints the locked report, one line a count:
 
-- houses read and guessed, and buildings with no record by why (`no_side`, `not_residential`, `tower`);
+- houses read and guessed, how many of them the second try found (`second_try`), and buildings with no record by why (`no_side`, `not_residential`, `tower`);
 - records of each type, read and guessed;
 - `held_out_type_pct`: how often a read house's type is guessed right with its block hidden;
 - `mix_pct` and `worst_mix_points`: each type's share of the read houses as read, and as the rules draw it with the readings hidden. The two cover the same houses. The guessed records' own mix differs from the readings' because unread houses stand elsewhere.

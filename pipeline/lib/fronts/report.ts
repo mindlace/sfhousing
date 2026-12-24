@@ -10,6 +10,8 @@ export interface FrontsReport {
   houses: number;
   read: number;
   guessed: number;
+  /** Of the houses, those whose street the second try found (`citySides`). */
+  secondTry: number;
   /** The share of read houses whose likeliest type, with their block hidden, is the one read. */
   heldOutTypePct: number;
   /**
@@ -28,6 +30,7 @@ const percent = (part: number, whole: number): number =>
 
 /**
  * @param i.runs every house, in the runs of `runsOf`
+ * @param i.second the buildings the second try gave a side, houses or not
  * @param i.heldOut the likelihoods of each read house from a model that saw nothing of its block
  *   (`TypeLikelihoods.heldOut`). A run is drawn for its read houses only: the model of an unread
  *   one has seen its neighbours.
@@ -35,6 +38,7 @@ const percent = (part: number, whole: number): number =>
 export function reportOf(i: {
   runs: House[][];
   heldOut: ReadonlyMap<string, Float64Array>;
+  second: ReadonlySet<string>;
   none: FrontsReport['none'];
 }): FrontsReport {
   const houses = i.runs.flat();
@@ -65,6 +69,7 @@ export function reportOf(i: {
     houses: houses.length,
     read: read.length,
     guessed: houses.length - read.length,
+    secondTry: houses.filter((h) => i.second.has(h.bid)).length,
     heldOutTypePct: percent(right.length, read.length),
     mix,
     worstMixPoints: Math.round(100 * Math.max(...apart)) / 100,
@@ -96,6 +101,7 @@ export function reportLines(r: FrontsReport, records: Iterable<FrontRecord>): st
     `fronts.houses ${r.houses}`,
     `fronts.read ${r.read}`,
     `fronts.guessed ${r.guessed}`,
+    `fronts.second_try ${r.secondTry}`,
     ...Object.entries(r.none).map(([why, n]) => `fronts.none.${why} ${n}`),
     ...FRONT_TYPES.map(
       (t) => `fronts.type.${t} read ${drawn.read.get(t) ?? 0}, guessed ${drawn.guessed.get(t) ?? 0}`

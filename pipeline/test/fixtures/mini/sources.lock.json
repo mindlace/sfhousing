@@ -49,17 +49,17 @@
           "url": "derived:building-fronts/sides.parquet"
         },
         {
-          "archiveKey": "sources/b22554ad5e478fc4ef7d84e9232aa003dd0357d358f329b8d69bc0f436857b52.json",
-          "bytes": 615,
+          "archiveKey": "sources/cdcbfb502068dec1bf2cfb84326f3cff54794e6133aed8f0dc9bd5e78305a380.json",
+          "bytes": 629,
           "name": "building-fronts/report.json",
-          "sha256": "b22554ad5e478fc4ef7d84e9232aa003dd0357d358f329b8d69bc0f436857b52",
+          "sha256": "cdcbfb502068dec1bf2cfb84326f3cff54794e6133aed8f0dc9bd5e78305a380",
           "url": "derived:building-fronts/report.json"
         },
         {
-          "archiveKey": "sources/3927cab8d5afbf7657558c16db380a3d081ec802154d8c4b0a7e3228640ac0f5.json",
+          "archiveKey": "sources/6bd1e191860554222d89188097b564df7710ebb7b09423f54debeea8c4ce9cad.json",
           "bytes": 952,
           "name": "building-fronts/inputs.json",
-          "sha256": "3927cab8d5afbf7657558c16db380a3d081ec802154d8c4b0a7e3228640ac0f5",
+          "sha256": "6bd1e191860554222d89188097b564df7710ebb7b09423f54debeea8c4ce9cad",
           "url": "derived:building-fronts/inputs.json"
         }
       ],
@@ -69,7 +69,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 7,
-      "upstreamVersion": "fronts/1 code=2eba52e6c1d7 config=d23b24ed8535 hide=none building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=8528da0c9ebd datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
+      "upstreamVersion": "fronts/1 code=1ac5519bceeb config=933a4ff6cce3 hide=none building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=8528da0c9ebd datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
     },
     {
       "files": [

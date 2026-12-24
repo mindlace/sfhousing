@@ -18,6 +18,7 @@ import {
   frontsInputsOf,
   frontsUpstreamVersion
 } from '../lib/fronts/artifact.js';
+import { citySides } from '../lib/fronts/city.js';
 import { housesOf, lotsOfBuildings } from '../lib/fronts/houses.js';
 import { lngLatOf } from '../lib/fronts/place.js';
 import {
@@ -30,14 +31,7 @@ import { readReadings, type Reading } from '../lib/fronts/readings.js';
 import type { FrontRecord } from '../lib/fronts/record.js';
 import { barsMissed, reportLines, reportOf } from '../lib/fronts/report.js';
 import { drawTypes, recordOf, runsOf } from '../lib/fronts/rules.js';
-import {
-  addressesByLot,
-  lotsByPlace,
-  StreetsByFace,
-  streetSides,
-  type Street,
-  type StreetSide
-} from '../lib/fronts/sides.js';
+import { addressesByLot, lotsByPlace, type Street } from '../lib/fronts/sides.js';
 import { FRONT_TYPES } from '../fronts-config.js';
 import { GROUND_ID, groundFileOf, groundLockProblem } from '../lib/ground/artifact.js';
 import { BOXES_ID, boxesLockProblem } from '../lib/lidar/artifact.js';
@@ -150,12 +144,14 @@ function fixtureModel(file: string): FrontsModel {
 }
 
 /** Public centrelines as steps/boxes.ts chooses them; its query is in the boxes' code hash. */
-async function publicStreets(db: Duck): Promise<Street[]> {
+const PUBLIC_STREETS = `coalesce(layer, '') NOT IN ('FREEWAYS', 'PRIVATE', 'PRIVATE_PARKING', 'PAPER_WATER')
+  AND coalesce(layer, '') NOT LIKE 'PARKS%'`;
+const PRIVATE_STREETS = `layer = 'PRIVATE'`;
+
+async function streetsWhere(db: Duck, which: string): Promise<Street[]> {
   const rows = await db.all<{ cnn: string; name: string; g: string }>(`
     SELECT cnn, coalesce(streetname, '') AS name, ST_AsGeoJSON(geom) AS g FROM src_streets
-    WHERE geom IS NOT NULL AND cnn IS NOT NULL
-      AND coalesce(layer, '') NOT IN ('FREEWAYS', 'PRIVATE', 'PRIVATE_PARKING', 'PAPER_WATER')
-      AND coalesce(layer, '') NOT LIKE 'PARKS%'
+    WHERE geom IS NOT NULL AND cnn IS NOT NULL AND ${which}
     ORDER BY cnn, ST_AsHEXWKB(geom)`);
   return rows.flatMap(({ cnn, name, g }) => {
     const shape = JSON.parse(g) as { type: string; coordinates: number[][] | number[][][] };
@@ -170,13 +166,13 @@ async function publicStreets(db: Duck): Promise<Street[]> {
   });
 }
 
-/** The street sides of every building but the towers, by building. */
+/** The street sides of every building but the towers, by building, and whose the second try found. */
 async function sidesOf(
   db: Duck,
   ground: GroundGrid,
   readings: ReadonlyMap<string, Reading>,
   towers: ReadonlySet<string>
-): Promise<StreetSide[]> {
+): Promise<ReturnType<typeof citySides>> {
   const shapes = async (sql: string): Promise<Map<string, Poly[]>> =>
     new Map(
       (await db.all<{ id: string; g: string }>(sql)).map(({ id, g }) => [id, fromGeoJson(g)])
@@ -184,36 +180,24 @@ async function sidesOf(
   const buildings = await shapes(
     'SELECT bid AS id, ST_AsGeoJSON(geom) AS g FROM buildings ORDER BY bid'
   );
-  const parcels = await shapes('SELECT id, ST_AsGeoJSON(geom) AS g FROM parcels ORDER BY id');
-  const streets = new StreetsByFace(await publicStreets(db));
-  const addresses = await addressesByLot(db);
-  const land = await lotsByPlace(db);
   const lotsOf = await lotsOfBuildings(db);
-
-  const sides: StreetSide[] = [];
-  for (const [bid, polygons] of buildings) {
-    if (towers.has(bid)) continue;
-    const lots = lotsOf.get(bid) ?? [];
-    const counted = new Map<string, number>();
-    for (const lot of lots)
-      for (const [cnn, n] of addresses.get(lot) ?? [])
-        counted.set(cnn, (counted.get(cnn) ?? 0) + n);
-    sides.push(
-      ...streetSides({
-        bid,
-        // A building in several parts fronts the street with its largest.
-        footprint: polygons.reduce((best, p) => (area([p]) > area([best]) ? p : best)),
-        lots: lots.flatMap((lot) => parcels.get(lot)!),
-        streets,
-        addresses: counted,
-        readCnn: lots.map((lot) => readings.get(lot)?.cnn).find((cnn) => cnn) ?? null,
-        inOtherLot: land.inOtherLot(lots),
-        // To the centimetre: the grid holds decimetres.
-        groundAt: (p) => Math.round(100 * groundAt(ground, ...lngLatOf(p))) / 100
-      })
-    );
-  }
-  return sides;
+  return citySides({
+    buildings: [...buildings].map(([bid, polygons]) => ({
+      bid,
+      // A building in several parts fronts the street with its largest.
+      footprint: polygons.reduce((best, p) => (area([p]) > area([best]) ? p : best)),
+      lots: lotsOf.get(bid) ?? [],
+      tower: towers.has(bid)
+    })),
+    lotRings: await shapes('SELECT id, ST_AsGeoJSON(geom) AS g FROM parcels ORDER BY id'),
+    land: await lotsByPlace(db),
+    streets: await streetsWhere(db, PUBLIC_STREETS),
+    privateStreets: await streetsWhere(db, PRIVATE_STREETS),
+    addresses: await addressesByLot(db),
+    readings,
+    // To the centimetre: the grid holds decimetres.
+    groundAt: (p) => Math.round(100 * groundAt(ground, ...lngLatOf(p))) / 100
+  });
 }
 
 /** An assessor's block from a lot's id, as SQL_BLOCK_OF (lib/road-lots.ts) has it. */
@@ -293,7 +277,7 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
   const db = await loadSolidsDb(o);
   const work = mkdtempSync(join(tmpdir(), 'sfh-fronts-'));
   try {
-    const sides = await sidesOf(db, ground, readings, towers);
+    const { sides, second } = await sidesOf(db, ground, readings, towers);
     const houses = await housesOf(db, sides, readings);
     const runs = runsOf(houses, sides);
     const likelihoods = await model.types(houses, work);
@@ -315,7 +299,7 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
       if (housed.has(bid)) continue;
       none[towers.has(bid) ? 'tower' : fronting.has(bid) ? 'not_residential' : 'no_side']++;
     }
-    const report = reportOf({ runs, heldOut: likelihoods.heldOut, none });
+    const report = reportOf({ runs, heldOut: likelihoods.heldOut, second, none });
     for (const line of reportLines(report, records)) out(line);
     const missed = (o.bars ?? !o.fixture) ? barsMissed(report) : [];
     if (missed.length > 0) {

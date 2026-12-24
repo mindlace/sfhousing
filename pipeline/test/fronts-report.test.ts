@@ -27,13 +27,15 @@ function house(k: number, type: Read | null, o: Partial<House> = {}): House {
 /** The report of houses in runs, each given the likelihoods the model would with its block hidden. */
 function report(runs: House[][], of: (h: House) => Partial<Record<Read, number>>): FrontsReport {
   const read = runs.flat().filter((h) => h.reading);
-  return reportOf({ runs, heldOut: new Map(read.map((h) => [h.bid, chances(of(h))])), none: NONE });
+  const heldOut = new Map(read.map((h) => [h.bid, chances(of(h))]));
+  // The second try found house 3, and a building with no record.
+  return reportOf({ runs, heldOut, second: new Set(['b3', 'shop']), none: NONE });
 }
 
 describe('reportOf', () => {
   it('counts the houses, the read and the guessed ones, and the buildings with none', () => {
     const got = report([[house(1, 'FCB'), house(2, null)], [house(3, null)]], () => ({ FCB: 1 }));
-    expect(got).toMatchObject({ houses: 3, read: 1, guessed: 2, none: NONE });
+    expect(got).toMatchObject({ houses: 3, read: 1, guessed: 2, secondTry: 1, none: NONE });
   });
 
   it('holds the likeliest type against the type read, OT and Craftsman among them', () => {
