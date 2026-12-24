@@ -6,7 +6,7 @@ import type { Front, KitSolid } from '../lib/front-kit/parts';
 import { frontOf } from '../lib/front-kit/types';
 import type { FrontRecord, FrontType } from '../lib/fronts/record';
 import { loadLibrary } from '../lib/towers/join';
-import { extent, leastGap, openEdges, trianglesOf, volumeOf } from './front-solids';
+import { extent, extentPast, leastGap, openEdges, trianglesOf, volumeOf } from './front-solids';
 
 const TYPES = ['FCB', 'AP', 'MR'] as const;
 
@@ -84,6 +84,17 @@ const RECORDS: Partial<FrontRecord>[] = [
   { bays: 0, bay: 'none', garage: 'none', doorSide: 'right', entry: 'tunnel' }
 ];
 
+/** How far a stair may go, and which neighbours stand before the front. */
+const PLACES: Partial<FrontSite>[] = [
+  { toLotLineM: 0 },
+  { toLotLineM: 1.8 },
+  { toLotLineM: 6 },
+  { toLotLineM: 6, roomLeftM: -2.5 },
+  { toLotLineM: 1.8, roomRightM: -2.5 },
+  { toLotLineM: 6, roomLeftM: -0.05, roomRightM: -0.05 },
+  { toLotLineM: 6, roomLeftM: -1, roomRightM: -3 }
+];
+
 describe('frontOf', () => {
   it.each(TYPES)('%s fits its site', (type) => {
     const faults: string[] = [];
@@ -92,11 +103,13 @@ describe('frontOf', () => {
       for (let floors = 1; floors <= (type === 'AP' ? 6 : 4); floors++)
         for (const [slope, pavementM] of PAVEMENTS)
           for (const over of RECORDS)
-            for (const toLotLineM of [0, 1.8, 6]) {
-              const s = site({ widthM, roofM: 1.5 + 3 * floors, pavementM, toLotLineM });
+            for (const place of PLACES) {
+              const s = site({ widthM, roofM: 1.5 + 3 * floors, pavementM, ...place });
               const f = frontOf(record(type, { floors, ...over }), s);
               const fault = (what: string) =>
-                faults.push(`${widthM} m, ${floors}, ${slope}, ${JSON.stringify(over)}: ${what}`);
+                faults.push(
+                  `${widthM} m, ${floors}, ${slope}, ${JSON.stringify([over, place])}: ${what}`
+                );
               if (triangles(f) > 150) fault(`${triangles(f)} triangles`);
               for (const solid of [...f.add, ...f.cut]) {
                 if (openEdges(solid) !== 0) fault('open');
@@ -110,10 +123,72 @@ describe('frontOf', () => {
                 const isStair = solid.faces.some((l) => l.kind === FRONT_KIND.steps);
                 const [, out] = extent(solid, 1);
                 if (out > (isStair ? 3 : 1)) fault(`${out} m out`);
-                if (isStair && out > toLotLineM + 1e-9) fault(`a stair ${out} m out`);
+                if (isStair && out > s.toLotLineM + 1e-9) fault(`a stair ${out} m out`);
+                // nothing before the front line where a neighbour stands
+                const past = extentPast(solid, 0);
+                if (
+                  past &&
+                  (past[0] < -s.roomLeftM - 1e-6 || past[1] > widthM + s.roomRightM + 1e-6)
+                )
+                  fault(`before a neighbour, ${past[0]} to ${past[1]}`);
               }
             }
     expect(faults).toEqual([]);
+  });
+
+  it('stands on a steep street, wherever its door is', () => {
+    const faults: string[] = [];
+    for (const type of TYPES)
+      for (const doorSide of ['left', 'centre', 'right'] as const)
+        for (const steep of [0.2, 0.23, 0.26, 0.29, 0.31])
+          for (const slope of [steep, -steep])
+            for (const widthM of [3.2, 4, 5, 7.6, 10, 12])
+              for (const floors of [2, 3, 4])
+                for (const over of [
+                  { bay: 'none', bays: 0 },
+                  { bay: 'angled', bays: 1 },
+                  { bay: 'none', bays: 0, doorLevel: 'upper', stair: 'straight' }
+                ] as const) {
+                  const heightM = 2.6 * floors;
+                  const pavementM = (u: number) => (u - widthM / 2) * slope;
+                  const r = record(type, { doorSide, floors, garage: 'none', ...over });
+                  try {
+                    const f = frontOf(
+                      r,
+                      site({ widthM, roofM: heightM, pavementM, toLotLineM: 2 })
+                    );
+                    if (f.add.some((solid) => openEdges(solid) !== 0)) throw new Error('open');
+                  } catch (e) {
+                    faults.push(`${type}, ${doorSide}, ${slope}, ${widthM} m: ${String(e)}`);
+                  }
+                }
+    expect(faults).toEqual([]);
+  });
+
+  it('keeps a raised door and its stair clear of a neighbour, or brings the door down', () => {
+    const upper = { doorLevel: 'upper', stair: 'straight', bay: 'none', bays: 0 } as const;
+    for (const type of ['FCB', 'MR'] as const) {
+      const beside = frontOf(record(type, upper), site({ toLotLineM: 3, roomLeftM: -2.5 }));
+      const [stair] = solidsWith(beside, FRONT_KIND.steps);
+      expect(extent(stair, 0)[0]).toBeGreaterThanOrEqual(2.5);
+      const between = frontOf(
+        record(type, upper),
+        site({ toLotLineM: 3, roomLeftM: -3, roomRightM: -3 })
+      );
+      expect(ofKind(between, FRONT_KIND.steps)).toEqual([]);
+      expect(between.doorZeroM).toBe(0);
+      expect(ofKind(between, FRONT_KIND.door)[0].look.zeroCm).toBe(0);
+    }
+  });
+
+  it('puts a centre door in the middle, with one bay or a wall forward beside it', () => {
+    for (const type of ['FCB', 'MR'] as const)
+      for (const over of [{}, { doorLevel: 'upper', stair: 'straight' }] as const)
+        for (const garage of ['single', 'none'] as const) {
+          const f = frontOf(record(type, { doorSide: 'centre', garage, ...over }), site());
+          expect(f.doorU).toBeCloseTo(3.8);
+          expect(solidsWith(f, FRONT_KIND.bay)).toHaveLength(1);
+        }
   });
 
   it('puts door and garage on their own pavement', () => {
@@ -156,12 +231,45 @@ describe('frontOf', () => {
     }
   });
 
+  it('draws no bay on a floor that a climbing pavement hides', () => {
+    let bays = 0;
+    for (const type of TYPES)
+      for (const [widthM, slope, roofM] of [
+        [15, 0.31, 6.5],
+        [20, 0.25, 6.5],
+        [25, 1 / 6, 6.5],
+        [25, 0.31, 9],
+        [40, 1 / 6, 9]
+      ])
+        for (const doorSide of ['left', 'right'] as const) {
+          const pavementM = (u: number) => u * slope;
+          const r = record(type, { floors: 2, bays: 2, doorSide });
+          const f = frontOf(r, site({ widthM, roofM, pavementM }));
+          for (const { solid, face, look } of windowed(f)) {
+            const [, right] = extent(solid, 0, face);
+            expect(look.zeroCm / 100).toBeGreaterThan(pavementM(right) - 0.31);
+          }
+          // no cornice goes round a bay that is not there
+          const forward = solidsWith(f, FRONT_KIND.bay);
+          bays += forward.length;
+          for (const lip of solidsWith(f, FRONT_KIND.trim))
+            if (extent(lip, 2)[1] > roofM && forward.length === 0)
+              expect(extent(lip, 1)[1]).toBeLessThan(type === 'MR' ? 0.23 : 0);
+        }
+    expect(bays).toBeGreaterThan(0);
+  });
+
   it('lines up windows by floor across wall and bay', () => {
     for (const type of TYPES) {
       const walls = windowed(frontOf(record(type), site()));
       expect(new Set(walls.map((w) => w.look.kind)).size).toBe(2);
-      expect(new Set(walls.map((w) => w.look.zeroCm)).size).toBe(1);
+      const [{ look }] = walls;
       expect(new Set(walls.map((w) => w.look.floorCm)).size).toBe(1);
+      // a wall over a floor with balconies counts from higher up, by whole floors
+      for (const w of walls) {
+        const floors = (w.look.zeroCm - look.zeroCm) / look.floorCm;
+        expect(Math.abs(floors - Math.round(floors)) * look.floorCm).toBeLessThanOrEqual(2);
+      }
     }
   });
 
@@ -236,6 +344,33 @@ describe('frontOf', () => {
       for (const s of f.add)
         if (extent(s, 1)[1] > -0.5 + 1e-9) expect(extent(s, 2)[0]).toBeGreaterThan(2);
     }
+  });
+
+  it('draws a rail only where a balcony stands, no wider than its window', () => {
+    for (const bay of ['angled', 'square', 'none'] as const)
+      for (const widthM of [5, 7.6, 12, 40])
+        for (const over of [{}, { doorLevel: 'upper', stair: 'straight' }] as const) {
+          const r = record('MR', { bay, roof: 'plain', ...over });
+          const f = frontOf(r, site({ widthM, toLotLineM: 2 }));
+          const slabs = solidsWith(f, FRONT_KIND.trim);
+          const railed = windowed(f).filter(({ look }) => look.flags & FRONT_FLAG.rail);
+          // one floor of windows a railed wall, one balcony a window
+          expect(slabs).toHaveLength(railed.reduce((sum, { look }) => sum + look.columns, 0));
+          // a broad front with a stair too has no triangles left for two balconies
+          if (widthM < 12 || (widthM === 12 && r.stair === 'none'))
+            expect(slabs.length).toBeGreaterThan(0);
+          for (const { solid, face, look } of railed) {
+            expect(Math.floor(look.topCm / look.floorCm + 0.05)).toBe(1);
+            const [from, to] = extent(solid, 0, face);
+            const own = slabs.filter((s) => extent(s, 0)[0] > from && extent(s, 0)[1] < to);
+            expect(own).toHaveLength(look.columns);
+            for (const slab of own) {
+              const [left, right] = extent(slab, 0);
+              expect(right - left).toBeLessThanOrEqual(look.windowCm / 100 + 0.011);
+              expect(extent(slab, 2)[1]).toBeCloseTo(look.zeroCm / 100 + 0.08, 1);
+            }
+          }
+        }
   });
 
   it('gives AP equal windows and one entry, whatever its width', () => {
@@ -351,8 +486,12 @@ describe('frontOf', () => {
 
   it.each(TYPES)('%s joins to a body into one closed solid', async (type) => {
     const { Manifold, Mesh64 } = await loadLibrary();
-    for (const over of RECORDS) {
-      const s = site({ toLotLineM: 0.5 });
+    const sites = [
+      site({ toLotLineM: 0.5 }),
+      site({ widthM: 5, toLotLineM: 2, pavementM: (u) => u / 6 }),
+      site({ widthM: 12, toLotLineM: 0, pavementM: (u) => -u / 4, roomRightM: -1 })
+    ];
+    for (const [over, s] of RECORDS.flatMap((o) => sites.map((at) => [o, at] as const))) {
       const f = frontOf(record(type, over), s);
       const partOf = new Map<number, KitSolid>();
       const solid = (part: KitSolid) => {

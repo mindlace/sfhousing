@@ -44,6 +44,22 @@ export function extent(s: KitSolid, axis: 0 | 1 | 2, face?: number): [number, nu
   return [Math.min(...at), Math.max(...at)];
 }
 
+/** How far along the front the part of a solid that is past depth v reaches; null for none. */
+export function extentPast(s: KitSolid, v: number): [number, number] | null {
+  const at = trianglesOf(s).flatMap(({ corners }) =>
+    corners.flatMap((a, k) => {
+      const b = corners[(k + 1) % 3];
+      const isPast = a[1] > v + 1e-9;
+      const crossing = isPast !== b[1] > v + 1e-9;
+      return [
+        ...(isPast ? [a[0]] : []),
+        ...(crossing ? [a[0] + ((b[0] - a[0]) * (v - a[1])) / (b[1] - a[1])] : [])
+      ];
+    })
+  );
+  return at.length ? [Math.min(...at), Math.max(...at)] : null;
+}
+
 function isOver(p: V3, { corners, normal }: Triangle): boolean {
   return corners.every(
     (a, k) => dot(cross(minus(corners[(k + 1) % 3], a), minus(p, a)), normal) > 1e-6

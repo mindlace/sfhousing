@@ -93,8 +93,20 @@ const added: [string, KitSolid][] = [
       wallV: -0.5,
       outM: 0.5,
       lowM: 2.85,
-      highM: 9,
-      look: wallLook(wall, floors, 5, { row: windowRow(4.6, 2.2), flags: FRONT_FLAG.rail })
+      tone: 5,
+      bands: [
+        {
+          highM: 6,
+          look: wallLook(wall, { ...floors, topM: 6 }, 5, {
+            row: windowRow(4.6, 2.2),
+            flags: FRONT_FLAG.rail
+          })
+        },
+        {
+          highM: 9,
+          look: wallLook(wall, { ...floors, zeroM: 6 }, 5, { row: windowRow(4.6, 2.2) })
+        }
+      ]
     })
   ],
   [
@@ -198,6 +210,14 @@ describe('the parts of a front', () => {
       expect(line.from[1]).toBeCloseTo(-1.05);
       expect(solid.faces[face]).toMatchObject({ zeroCm: 0, topCm: 220, lengthCm: 240 });
     }
+  });
+
+  it('refuses an opening that passes the side of its panel', () => {
+    for (const [from, to] of [
+      [1.5, 2.8],
+      [-0.1, 1.2]
+    ])
+      expect(() => wallWith([{ ...upStair, from, to }])).toThrow(/passes the side of its panel/);
   });
 
   it('refuses an opening that no panel can hold', () => {

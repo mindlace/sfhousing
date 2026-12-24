@@ -10,11 +10,12 @@ export const FRONT_KIT = {
   /** The most triangles a front may add to a house. */
   triangles: 150,
   /**
-   * The most that joining a front to a body adds to its parts' own triangles, from joining some
-   * 25,000 fronts to a box: with a stair, whatever else it has; without one, for a solid cornice
-   * and for a tunnel; and for a balcony with either. One with none of these loses some.
+   * About the most that joining a front to a body adds to its parts' own triangles, fitted to
+   * 36,000 fronts joined to a box: for a stair (a tunnel with it is counted in), a solid cornice
+   * without one and with one, a tunnel without one, and each balcony. One with none of these loses
+   * some. Of 40,000 other fronts two came out at 152.
    */
-  joiningTriangles: { stair: 20, cornice: 4, tunnel: 8, balcony: 12 },
+  joiningTriangles: { stair: 20, cornice: 10, corniceWithStair: 2, tunnel: 8, balcony: 9 },
   /** Narrower or lower than this there is no room for a door or a window: a blank wall. */
   blankUnderM: { width: 2.4, height: 2.4 },
   /** A floor's least and most height, as FRONTS.floorM: the records' floors were fitted to it. */
@@ -108,7 +109,15 @@ export const FRONT_KIT = {
   },
   /** The most the space of an entry may take of the body, short of its back. */
   bodyLeftM: 1,
-  balcony: { outM: 0.45, thickM: 0.25, overFloorM: 0.08 },
+  balcony: {
+    outM: 0.45,
+    thickM: 0.25,
+    overFloorM: 0.08,
+    /** Its underside is at least this far over the pavement. */
+    clearM: 1.7,
+    /** The most a front has, one a window: a wall with more windows than are left has none. */
+    most: 2
+  },
   /** Per cent of the wall's lightness. */
   tonePct: { light: 5, mid: -9, dark: -24 },
   /** A lone bay's most and least, and its share of the front between them. */

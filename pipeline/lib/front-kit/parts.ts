@@ -207,6 +207,8 @@ function notched(p: Omit<Panel, 'look'>, v: number, openings: readonly Opening[]
     .filter((o) => o.from < p.to && o.to > p.from && o.lowM < p.highM && o.highM > p.lowM)
     .sort((a, b) => a.from - b.from);
   for (const o of inOrder) {
+    if (o.from < p.from || o.to > p.to)
+      throw new Error('front kit: an opening passes the side of its panel');
     if (o.lowM > p.lowM && o.highM >= p.highM)
       over.push([o.from, v, p.highM], [o.from, v, o.lowM], [o.to, v, o.lowM], [o.to, v, p.highM]);
     else if (o.lowM <= p.lowM && o.highM < p.highM)
@@ -391,6 +393,12 @@ export function bay(b: BaySpec): KitSolid {
   });
 }
 
+/** A band of a wall's front, from the one under it (or the wall's foot) up to `highM`. */
+export interface Band {
+  highM: number;
+  look: Look;
+}
+
 /** A part of the upper floors that stands forward of the wall, square, with windows in its front. */
 export function projection(p: {
   from: number;
@@ -398,22 +406,45 @@ export function projection(p: {
   wallV: number;
   outM: number;
   lowM: number;
-  highM: number;
-  look: Look;
+  tone: number;
+  /** Its front, from the bottom up; the last one's top is its own. */
+  bands: readonly Band[];
 }): KitSolid {
+  const { from, to, lowM, bands } = p;
   const [back, front] = [p.wallV - FRONT_KIT.sunkM, p.wallV + p.outM];
-  const side = lookOf({ tone: p.look.tone });
-  return prism(
-    [
-      { at: [p.from, back], look: side },
-      { at: [p.from, front], look: p.look },
-      { at: [p.to, front], look: side },
-      { at: [p.to, back] }
+  const highM = bands.at(-1)!.highM;
+  const side = lookOf({ tone: p.tone });
+  const upright = (a: Corner, b: Corner, low: number, high: number, look: Look): FlatFace => ({
+    ring: [
+      [...a, high],
+      [...b, high],
+      [...b, low],
+      [...a, low]
     ],
-    p.lowM,
-    p.highM,
-    { bottom: side }
-  );
+    look
+  });
+  const level = (z: number): Place[] => [
+    [from, back, z],
+    [from, front, z],
+    [to, front, z],
+    [to, back, z]
+  ];
+  return solidOf([
+    upright([from, back], [from, front], lowM, highM, side),
+    ...bands.map((band, k) =>
+      upright(
+        [from, front],
+        [to, front],
+        k === 0 ? lowM : bands[k - 1].highM,
+        band.highM,
+        band.look
+      )
+    ),
+    upright([to, front], [to, back], lowM, highM, side),
+    upright([to, back], [from, back], lowM, highM, lookOf()),
+    { ring: level(highM).reverse(), look: lookOf() },
+    { ring: level(lowM), look: side }
+  ]);
 }
 
 /** What a cornice goes round: a bay's plan, or a square piece of wall that stands forward. */
@@ -452,7 +483,7 @@ export function cornice(c: {
   );
 }
 
-/** A balcony's floor; its rail is drawn on the wall behind it. */
+/** A balcony's floor, under one window; its rail is drawn on the wall behind it. */
 export function balcony(b: {
   from: number;
   to: number;

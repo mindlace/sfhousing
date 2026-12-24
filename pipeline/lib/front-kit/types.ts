@@ -16,13 +16,15 @@ import {
   tunnel,
   wallLook,
   windowRow,
+  type Band,
   type BayForm,
   type CorniceStep,
   type Floors,
   type Front,
   type KitSolid,
   type Opening,
-  type Panel
+  type Panel,
+  type WindowRow
 } from './parts.js';
 
 const FOOT = -FRONT_KIT.footM;
@@ -34,6 +36,11 @@ type Span = readonly [from: number, to: number];
 const clamp = (v: number, least: number, most: number): number =>
   Math.min(most, Math.max(least, v));
 const middleOf = ([from, to]: Span): number => (from + to) / 2;
+/** The part of the front that no neighbour's building stands before; back to front for none. */
+const usableOf = (s: FrontSite): Span => [
+  Math.max(0, -s.roomLeftM),
+  s.widthM + Math.min(0, s.roomRightM)
+];
 const lengthOf = ([from, to]: Span): number => to - from;
 
 /** The heights of a front, above the base. */
@@ -51,8 +58,8 @@ interface Levels {
 
 const hasRoomsBelow = (r: FrontRecord): boolean => r.garage === 'none' && !r.shop;
 
-function levelsOf(r: FrontRecord, roofM: number, pavementM: number): Levels {
-  const { roomsM, baseM, roomsOnPlinthM, plinthM, apartmentPlinthMaxM } = FRONT_KIT.levels;
+function levelsOf(r: FrontRecord, roofM: number, pavementM: number, plinthMaxM: number): Levels {
+  const { roomsM, baseM, roomsOnPlinthM, plinthM } = FRONT_KIT.levels;
   const [leastFloorM, mostFloorM] = FRONT_KIT.floorM;
   const heightM = roofM - pavementM;
   const storeys = clamp(
@@ -63,11 +70,7 @@ function levelsOf(r: FrontRecord, roofM: number, pavementM: number): Levels {
   const isRooms = hasRoomsBelow(r);
   const floors = isRooms ? storeys : storeys - 1;
   let lowM = isRooms
-    ? clamp(
-        heightM - floors * roomsOnPlinthM,
-        plinthM[0],
-        r.type === 'AP' ? apartmentPlinthMaxM : plinthM[1]
-      )
+    ? clamp(heightM - floors * roomsOnPlinthM, plinthM[0], plinthMaxM)
     : clamp(heightM - floors * roomsM, baseM[0], baseM[1]);
   // the lowest level takes what would make a floor too high; alone, it is the whole height
   lowM = floors === 0 ? heightM : Math.max(lowM, heightM - floors * mostFloorM);
@@ -123,7 +126,8 @@ interface Stretch {
   span: Span;
   /** The width of its windows; 0 for a wall that stands behind something. */
   windowM: number;
-  flags?: number;
+  /** A balcony under each window of one of its floors. */
+  hasBalconies?: boolean;
   /** Has its full window or none. */
   isEven?: boolean;
 }
@@ -139,23 +143,24 @@ type Forward =
       isLow?: boolean;
       isSingle?: boolean;
     }
-  | { part: 'projection'; span: Span; outM: number; windowM: number };
+  | { part: 'projection'; span: Span; outM: number; windowM: number; hasBalconies?: boolean };
 
-/** Where a type puts things, the door on the left. */
+/** Where a type puts things, the door on the left, and what else is its own. */
 interface Layout {
   doorU: number;
-  /** The door may stand up a stair: nothing stands before the wall there. */
-  canRaise: boolean;
+  /** The door is to stand up a stair, and nothing stands before the wall there. */
+  isRaised: boolean;
+  /** The highest plinth under rooms on the lowest floor. */
+  plinthMaxM: number;
   stretches: Stretch[];
   forward: Forward[];
-  /** A balcony, by its middle; it stands on the wall or on what is forward there. */
-  balcony?: { middleU: number; widthM: number; onForward: boolean };
 }
 
 /** Fewer things on a front that would have too many triangles. */
 interface Limits {
   bays: number;
   garages: number;
+  balconies: number;
   /** The cornice stands out; else it is only drawn. */
   isCorniceSolid: boolean;
   /** A stair may run on into the house, through the wall. */
@@ -163,117 +168,193 @@ interface Limits {
 }
 
 const wantsRaisedDoor = (r: FrontRecord): boolean =>
-  r.type !== 'AP' &&
-  (hasRoomsBelow(r) ||
-    ((r.doorLevel === 'upper' || r.stair === 'straight' || r.stair === 'side') &&
-      r.entry !== 'tunnel' &&
-      r.stair !== 'inside'));
+  hasRoomsBelow(r) ||
+  ((r.doorLevel === 'upper' || r.stair === 'straight' || r.stair === 'side') &&
+    r.entry !== 'tunnel' &&
+    r.stair !== 'inside');
+
+/** Where a door stands that no bay moves: clear of the neighbours, where there is room for it. */
+function doorPlace(r: FrontRecord, s: FrontSite): { u: number; hasRoom: boolean } {
+  const { stretchM, fromEndM } = FRONT_KIT.entry;
+  const usable = usableOf(s);
+  const half = stretchM / 2;
+  const hasRoom = lengthOf(usable) >= stretchM;
+  const middle = s.widthM / 2;
+  if (!hasRoom)
+    return {
+      u: clamp(middleOf(usable), Math.min(half, middle), Math.max(middle, s.widthM - half)),
+      hasRoom
+    };
+  const wished = r.doorSide === 'centre' ? middle : usable[0] + fromEndM;
+  return { u: clamp(wished, usable[0] + half, usable[1] - half), hasRoom };
+}
 
 const bayFormOf = (r: FrontRecord): BayForm => (r.bay === 'none' ? 'angled' : r.bay);
 
-/** The span of the wall a door has to itself: its gap, or its own width of a longer one. */
-function doorStretch(doorU: number, gap: Span): Span {
+/** A wall with a door in it: what the door has to itself, and what is left on either side. */
+function besideDoor(doorU: number, [left, right]: Span): Span[] {
   const half = FRONT_KIT.entry.stretchM / 2;
   // what is too short for a window beside it goes with the door
   const least = FRONT_KIT.windows.leastM + FRONT_KIT.windows.betweenM;
-  const [from, to] = [doorU - half, doorU + half];
-  return [from - gap[0] < least ? gap[0] : from, gap[1] - to < least ? gap[1] : to];
+  const from = doorU - half - left < least ? left : doorU - half;
+  const to = right - doorU - half < least ? right : doorU + half;
+  return [
+    [left, from],
+    [from, to],
+    [to, right]
+  ];
 }
+
+/** What differs between the types with bays side by side through the upper floors. */
+interface BayedStyle {
+  setbackM: number;
+  bay: { leastM: number; mostM(widthM: number, bays: number): number; windowM: number };
+  windowM: number;
+  /** Every window is one size, and a wall too short for it has none. */
+  isEven: boolean;
+  /** The door may stand up a stair. */
+  mayRaise: boolean;
+  /** The gap a door at one side has where bays come down to the ground, or a lone bay beside it. */
+  doorGap: 'first' | 'middle';
+  /** A lone bay stands beside the door, not over it. */
+  isBesideDoor: boolean;
+  plinthMaxM: number;
+}
+
+const FLATS: BayedStyle = {
+  setbackM: FRONT_KIT.setbackM.FCB,
+  bay: {
+    leastM: FRONT_KIT.bay.leastM,
+    mostM: (widthM, bays) =>
+      bays === 1
+        ? clamp(FRONT_KIT.FCB.bayShare * widthM, FRONT_KIT.FCB.narrowBayM, FRONT_KIT.FCB.bayM)
+        : FRONT_KIT.FCB.doorBayM,
+    windowM: FRONT_KIT.FCB.bayWindowM
+  },
+  windowM: FRONT_KIT.FCB.wallWindowM,
+  isEven: false,
+  mayRaise: true,
+  doorGap: 'middle',
+  isBesideDoor: true,
+  plinthMaxM: FRONT_KIT.levels.plinthM[1]
+};
+const APARTMENTS: BayedStyle = {
+  setbackM: FRONT_KIT.setbackM.AP,
+  bay: {
+    leastM: FRONT_KIT.AP.leastBayM,
+    mostM: () => FRONT_KIT.AP.bayM,
+    windowM: FRONT_KIT.AP.windowM
+  },
+  windowM: FRONT_KIT.AP.windowM,
+  isEven: true,
+  mayRaise: false,
+  doorGap: 'first',
+  isBesideDoor: false,
+  plinthMaxM: FRONT_KIT.levels.apartmentPlinthMaxM
+};
+
+type LayoutOf = (r: FrontRecord, s: FrontSite, limits: Limits) => Layout;
 
 /** FCB and AP: bays side by side through the upper floors. */
-function bayedLayout(r: FrontRecord, s: FrontSite, limits: Limits): Layout {
-  const { widthM } = s;
-  const isApartments = r.type === 'AP';
-  const usable: Span = [Math.max(0, -s.roomLeftM), widthM + Math.min(0, s.roomRightM)];
-  const size = isApartments
-    ? { leastM: FRONT_KIT.AP.leastBayM, mostM: FRONT_KIT.AP.bayM }
-    : {
-        leastM: FRONT_KIT.bay.leastM,
-        mostM:
-          r.bays === 1
-            ? clamp(FRONT_KIT.FCB.bayShare * widthM, FRONT_KIT.FCB.narrowBayM, FRONT_KIT.FCB.bayM)
-            : FRONT_KIT.FCB.doorBayM
+const bayedLayout =
+  (style: BayedStyle): LayoutOf =>
+  (r, s, limits) => {
+    const { widthM } = s;
+    const usable = usableOf(s);
+    const isCentre = r.doorSide === 'centre';
+    const wantsUp = style.mayRaise && wantsRaisedDoor(r);
+    const count = r.bay === 'none' ? 0 : Math.min(r.bays, limits.bays);
+    const size = { leastM: style.bay.leastM, mostM: style.bay.mostM(widthM, r.bays) };
+    const place = doorPlace(r, s);
+    // over the pavement a door needs a gap between the bays only where they come down to the ground
+    const needsGap = wantsUp || hasRoomsBelow(r);
+    /** Bays with a gap for the door, and the door in it. */
+    const withGap = (): { bays: Span[]; doorU: number } | null => {
+      if (isCentre && count === 1) {
+        // the bay to the right of it; without room there, the door goes to the side
+        const beside = place.u + FRONT_KIT.entry.stretchM / 2;
+        const row = bayRow([beside, usable[1]], { ...size, count, doorGap: null });
+        if (row) return { bays: row.bays, doorU: place.u };
+      }
+      const doorGap = count > 1 && isCentre ? 'middle' : count > 1 ? style.doorGap : 'first';
+      const row = bayRow(usable, { ...size, count, doorGap });
+      if (!row?.doorGap) return null;
+      const gap = row.doorGap;
+      const isFirst = gap[0] < usable[0] + EPS;
+      return {
+        bays: row.bays,
+        doorU: isFirst
+          ? Math.min(middleOf(gap), usable[0] + FRONT_KIT.entry.fromEndM)
+          : middleOf(gap)
       };
-  const isCentre = r.doorSide === 'centre';
-  const wantsUp = wantsRaisedDoor(r);
-  const count = r.bay === 'none' ? 0 : Math.min(r.bays, limits.bays);
-  // over the pavement a door needs a gap between the bays only where they come down to the ground
-  const needsGap = wantsUp || hasRoomsBelow(r);
-  const side = needsGap || (!isApartments && count === 1);
-  const gapAt = isApartments && !isCentre ? 'first' : count > 1 ? 'middle' : 'first';
-  const withGap = side ? bayRow(usable, { ...size, count, doorGap: gapAt }) : null;
-  // bays low enough to stand in the door's way are left out when they do not fit beside it
-  const row =
-    withGap ?? (hasRoomsBelow(r) ? null : bayRow(usable, { ...size, count, doorGap: null }));
-  const gap = row?.doorGap ?? null;
-  const atSide = FRONT_KIT.entry.fromEndM;
-  const doorU = !gap
-    ? isCentre
-      ? widthM / 2
-      : atSide
-    : gap[0] < usable[0] + EPS
-      ? Math.min(middleOf(gap), usable[0] + atSide)
-      : middleOf(gap);
-  const bays = row?.bays ?? [];
-  const canRaise = bays.length === 0 || gap !== null;
+    };
+    const beside = needsGap || (style.isBesideDoor && count === 1 && !isCentre) ? withGap() : null;
+    // bays low enough to stand in the door's way are left out when they do not fit beside it
+    const bays =
+      beside?.bays ??
+      (hasRoomsBelow(r) ? [] : (bayRow(usable, { ...size, count, doorGap: null })?.bays ?? []));
+    const doorU = beside?.doorU ?? place.u;
 
-  const windowM = isApartments ? FRONT_KIT.AP.windowM : FRONT_KIT.FCB.wallWindowM;
-  const stretches: Stretch[] = [];
-  const open = (span: Span): void => {
-    if (lengthOf(span) > EPS) stretches.push({ span, windowM, isEven: isApartments });
+    const stretches: Stretch[] = [];
+    const open = (span: Span): void => {
+      if (lengthOf(span) > EPS)
+        stretches.push({ span, windowM: style.windowM, isEven: style.isEven });
+    };
+    let from = 0;
+    for (const [left, right] of [...bays, [widthM, widthM] as Span]) {
+      // the ends of the front beside a gap belong to the wall too
+      if (needsGap && doorU > from && doorU < left) besideDoor(doorU, [from, left]).forEach(open);
+      else open([from, left]);
+      if (right > left) stretches.push({ span: [left, right], windowM: 0 });
+      from = right;
+    }
+    return {
+      doorU,
+      isRaised: wantsUp && place.hasRoom && (bays.length === 0 || beside !== null),
+      plinthMaxM: style.plinthMaxM,
+      stretches,
+      forward: bays.map((span) => ({
+        part: 'bay',
+        span,
+        form: bayFormOf(r),
+        outM: style.setbackM,
+        windowM: style.bay.windowM,
+        isSingle: style.isEven
+      }))
+    };
   };
-  let from = 0;
-  for (const [left, right] of [...bays, [widthM, widthM] as Span]) {
-    // the ends of the front beside a gap belong to the wall too
-    if (needsGap && doorU > from && doorU < left) {
-      const [doorFrom, doorTo] = doorStretch(doorU, [from, left]);
-      open([from, doorFrom]);
-      open([doorFrom, doorTo]);
-      open([doorTo, left]);
-    } else open([from, left]);
-    if (right > left) stretches.push({ span: [left, right], windowM: 0 });
-    from = right;
-  }
-  return {
-    doorU,
-    canRaise,
-    stretches,
-    forward: bays.map((span) => ({
-      part: 'bay',
-      span,
-      form: bayFormOf(r),
-      outM: FRONT_KIT.setbackM[isApartments ? 'AP' : 'FCB'],
-      windowM: isApartments ? FRONT_KIT.AP.windowM : FRONT_KIT.FCB.bayWindowM,
-      isSingle: isApartments
-    }))
-  };
-}
 
 /** MR: the broad half with the big windows forward over the garage, the door under the other. */
-function marinaLayout(r: FrontRecord, s: FrontSite): Layout {
+const marinaLayout: LayoutOf = (r, s) => {
   const { widthM } = s;
   const { doorHalf, doorWindowM, railWindowM, bayOutM } = FRONT_KIT.MR;
-  const { stretchM, fromEndM } = FRONT_KIT.entry;
-  const { rail } = FRONT_FLAG;
-  const canRaise = widthM >= 2 * stretchM;
-  // a door that stands in the upper wall has to fit in its half
+  const { stretchM } = FRONT_KIT.entry;
+  const usable = usableOf(s);
+  const place = doorPlace(r, s);
+  const isRaised = wantsRaisedDoor(r) && place.hasRoom && widthM >= 2 * stretchM;
+  const inWall = isRaised || hasRoomsBelow(r);
+  // what is forward stands clear of a neighbour, and of a door that stands in the upper wall
   const half = Math.max(
     doorHalf * widthM,
-    hasRoomsBelow(r) || (canRaise && wantsRaisedDoor(r)) ? stretchM : 0
+    usable[0] > 0 ? usable[0] + stretchM : 0,
+    inWall ? Math.min(place.u + stretchM / 2, widthM) : 0
   );
-  const right = widthM + Math.min(0, s.roomRightM);
+  // its cornice goes round it: at the end of the front there is no side for one
+  const right = usable[1] < widthM ? usable[1] - FRONT_KIT.cornice.outM : widthM;
   const forwardSpan: Span = [half, right];
   const isBay = (r.bay === 'angled' || r.bay === 'round') && r.bays > 0;
-  const baySpan: Span = [half + FRONT_KIT.leastM, Math.min(right, widthM) - FRONT_KIT.bay.endM];
-  const doorSide: Stretch = { span: [0, half], windowM: doorWindowM };
-  const base = { doorU: fromEndM, canRaise };
+  const baySpan: Span = [half + FRONT_KIT.leastM, usable[1] - FRONT_KIT.bay.endM];
+  const base = { doorU: place.u, isRaised, plinthMaxM: FRONT_KIT.levels.plinthM[1] };
+  const doorSide = (hasBalconies: boolean): Stretch[] =>
+    (inWall ? besideDoor(place.u, [0, Math.min(half, widthM)]) : [[0, Math.min(half, widthM)]])
+      .map((span): Stretch => ({ span: span as Span, windowM: doorWindowM, hasBalconies }))
+      .filter(({ span }) => lengthOf(span) > EPS);
+  const rest = (stretch: Omit<Stretch, 'span'>): Stretch[] =>
+    widthM - half > EPS ? [{ span: [half, widthM], ...stretch }] : [];
   if (isBay && lengthOf(baySpan) >= FRONT_KIT.bay.leastM)
     return {
       ...base,
-      stretches: [
-        { ...doorSide, flags: rail },
-        { span: [half, widthM], windowM: 0 }
-      ],
+      stretches: [...doorSide(true), ...rest({ windowM: 0 })],
       forward: [
         {
           part: 'bay',
@@ -283,39 +364,33 @@ function marinaLayout(r: FrontRecord, s: FrontSite): Layout {
           windowM: FRONT_KIT.FCB.bayWindowM,
           isLow: true
         }
-      ],
-      balcony: { middleU: half / 2, widthM: half, onForward: false }
+      ]
     };
   const isForward = r.bay !== 'none' || r.overhang;
-  const fits = lengthOf(forwardSpan) >= FRONT_KIT.bay.leastM;
-  const isProjecting = isForward && fits;
+  if (isForward && lengthOf(forwardSpan) >= FRONT_KIT.bay.leastM)
+    return {
+      ...base,
+      stretches: [...doorSide(false), ...rest({ windowM: 0 })],
+      forward: [
+        {
+          part: 'projection',
+          span: forwardSpan,
+          outM: FRONT_KIT.setbackM.MR,
+          windowM: railWindowM,
+          hasBalconies: true
+        }
+      ]
+    };
   return {
     ...base,
-    stretches: [
-      doorSide,
-      { span: [half, widthM], windowM: isProjecting ? 0 : railWindowM, flags: rail }
-    ],
-    forward: isProjecting
-      ? [
-          {
-            part: 'projection',
-            span: forwardSpan,
-            outM: FRONT_KIT.setbackM.MR,
-            windowM: railWindowM
-          }
-        ]
-      : [],
-    balcony: {
-      middleU: middleOf(isProjecting ? forwardSpan : [half, widthM]),
-      widthM: lengthOf(isProjecting ? forwardSpan : [half, widthM]),
-      onForward: isProjecting
-    }
+    stretches: [...doorSide(false), ...rest({ windowM: railWindowM, hasBalconies: true })],
+    forward: []
   };
-}
+};
 
-const LAYOUTS: Record<KitType, (r: FrontRecord, s: FrontSite, limits: Limits) => Layout> = {
-  FCB: bayedLayout,
-  AP: bayedLayout,
+const LAYOUTS: Record<KitType, LayoutOf> = {
+  FCB: bayedLayout(FLATS),
+  AP: bayedLayout(APARTMENTS),
   MR: marinaLayout
 };
 
@@ -329,7 +404,7 @@ function entryOf(
   r: FrontRecord,
   s: FrontSite,
   levels: Levels,
-  o: { doorU: number; canRaise: boolean; wallV: number; limits: Limits }
+  o: { doorU: number; isRaised: boolean; wallV: number; limits: Limits }
 ): Entry {
   const { widthM, tallM, depthM } = FRONT_KIT.entry;
   const { slope, outM, inM, besideM, leastRiseM } = FRONT_KIT.stair;
@@ -364,8 +439,7 @@ function entryOf(
   const roomOutM = Math.min(outM, s.toLotLineM - o.wallV);
   const insideM = Math.max(0, runM - roomOutM);
   const isRaised =
-    wantsRaisedDoor(r) &&
-    o.canRaise &&
+    o.isRaised &&
     floors > 0 &&
     riseM >= leastRiseM &&
     insideM <= (o.limits.stairInside ? inM : 0) + EPS &&
@@ -414,10 +488,12 @@ function garagesOf(
   const g = FRONT_KIT.garage;
   const { endM } = FRONT_KIT.bay;
   if (r.garage === 'none' || levels.isRooms) return [];
+  // none behind a neighbour's building
+  const usable = usableOf(s);
   const free = (
     [
-      [endM, o.door.from - endM],
-      [o.door.to + endM, s.widthM - endM]
+      [usable[0] + endM, o.door.from - endM],
+      [o.door.to + endM, usable[1] - endM]
     ] as Span[]
   )
     .filter((span) => lengthOf(span) >= g.leastM)
@@ -475,12 +551,13 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
   const layout: Layout = s.corner
     ? {
         doorU: widthM / 2,
-        canRaise: false,
+        isRaised: false,
+        plinthMaxM: FRONT_KIT.levels.plinthM[1],
         stretches: [{ span: [0, widthM], windowM: FRONT_KIT.corner.windowM }],
         forward: []
       }
     : LAYOUTS[type](r, site, limits);
-  const levels = levelsOf(r, roofM, pavementAt(layout.doorU));
+  const levels = levelsOf(r, roofM, pavementAt(layout.doorU), layout.plinthMaxM);
   const isBlank = widthM < blankUnderM.width || roofM - levels.pavementM < blankUnderM.height - EPS;
 
   const { cornice: corniceFlag } = FRONT_FLAG;
@@ -518,10 +595,17 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     ...at([o.from, o.to])
   }));
 
+  /** The least and the most of the pavement along a span, looked at every metre or closer. */
+  const pavementAlong = ([from, to]: Span): Span => {
+    const steps = Math.max(2, Math.ceil(to - from));
+    const at = Array.from({ length: steps + 1 }, (_, k) =>
+      pavementAt(from + ((to - from) * k) / steps)
+    );
+    return [Math.min(...at), Math.max(...at)];
+  };
   /** The lowest floor of a span that the pavement leaves in the open; `floors` for none. */
-  const openFloor = ([from, to]: Span): number => {
-    const highest = Math.max(...[from, (from + to) / 2, to].map(pavementAt));
-    const sunk = highest - FRONT_KIT.levels.sunkFloorM - firstM;
+  const openFloor = (span: Span): number => {
+    const sunk = pavementAlong(span)[1] - FRONT_KIT.levels.sunkFloorM - firstM;
     return floorM > 0 ? clamp(Math.ceil(sunk / floorM - EPS), 0, floors) : floors;
   };
   /** The floors of a wall counted from the lowest open one. */
@@ -541,33 +625,81 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
       { flags: highM === roofM ? edgeFlag : 0 }
     )
   });
-  const kind = s.corner ? FRONT_KIND.side : FRONT_KIND.wall;
+  const slabs: KitSolid[] = [];
+  /**
+   * The bands of a wall with a row of windows from floor `lowest` up: one, or with balconies the
+   * floor that has them apart from those under and over it, for a rail is drawn on a whole face.
+   */
+  const bandsOf = (
+    span: Span,
+    o: { v: number; lowest: number; row: WindowRow; kind: number; hasBalconies?: boolean }
+  ): Band[] => {
+    const { v, lowest, row, kind } = o;
+    const band = (from: number, to: number, flags = 0): Band => {
+      const highM = to === floors ? roofM : firstM + to * floorM;
+      const look = wallLook(kind, floorsFrom(from, highM), tone, {
+        row,
+        flags: flags | (to === floors ? edgeFlag : 0)
+      });
+      return { highM, look };
+    };
+    const { overFloorM, thickM, clearM } = FRONT_KIT.balcony;
+    const leastM = pavementAlong(span)[1] + clearM + thickM - overFloorM;
+    const floor = Math.max(lowest, Math.ceil((leastM - firstM) / floorM - EPS));
+    const isRailed =
+      o.hasBalconies && floor < floors && slabs.length + row.columns <= limits.balconies;
+    if (!isRailed) return [band(lowest, floors)];
+    const cellM = lengthOf(span) / row.columns;
+    for (let k = 0; k < row.columns; k++) {
+      const middleU = span[0] + (k + 0.5) * cellM;
+      const place = at([middleU - row.windowM / 2, middleU + row.windowM / 2]);
+      slabs.push(
+        balcony({ ...place, wallV: v, floorM: firstM + floor * floorM + overFloorM, tone })
+      );
+    }
+    return [
+      ...(floor > lowest ? [band(lowest, floor)] : []),
+      band(floor, floor + 1, FRONT_FLAG.rail),
+      ...(floor + 1 < floors ? [band(floor + 1, floors)] : [])
+    ];
+  };
+  /** Where a stretch is cut so that a climbing pavement hides less of it; never at the door. */
+  const piecesOf = (span: Span): Span[] => {
+    const [low, high] = pavementAlong(span);
+    const count =
+      openFloor(span) > 0
+        ? Math.max(1, Math.ceil((high - low) / FRONT_KIT.windows.splitClimbM))
+        : 1;
+    const { leastM } = FRONT_KIT.windows;
+    const door = entry && [
+      entry.opening.from - FRONT_KIT.leastM,
+      entry.opening.to + FRONT_KIT.leastM
+    ];
+    const seams: number[] = [span[0]];
+    for (let k = 1; k < count; k++) {
+      let u = span[0] + (lengthOf(span) * k) / count;
+      if (door && u > door[0] && u < door[1])
+        u = u < middleOf([door[0], door[1]]) ? door[0] : door[1];
+      if (u - seams.at(-1)! >= leastM && span[1] - u >= leastM) seams.push(u);
+    }
+    return seams.map((from, k) => [from, seams[k + 1] ?? span[1]]);
+  };
   /** The panels of a stretch from `lowM` to the roof, its windows from `leastFloor` up. */
   const panelsOf = (stretch: Stretch, lowM: number, leastFloor = 0): Panel[] => {
-    const { span, windowM } = stretch;
+    const { span, windowM, hasBalconies } = stretch;
     if (windowM === 0) return [blank(span, lowM, roofM)];
-    const steps = [0, 1, 2, 3, 4].map((k) => pavementAt(span[0] + (lengthOf(span) * k) / 4));
-    const climbM = Math.max(...steps) - Math.min(...steps);
-    const pieces =
-      openFloor(span) > 0 ? Math.max(1, Math.ceil(climbM / FRONT_KIT.windows.splitClimbM)) : 1;
-    return Array.from({ length: pieces }, (_, k): Panel => {
-      const piece: Span = [
-        span[0] + (lengthOf(span) * k) / pieces,
-        span[0] + (lengthOf(span) * (k + 1)) / pieces
-      ];
+    return piecesOf(span).flatMap((piece): Panel[] => {
       const lowest = Math.max(leastFloor, openFloor(piece));
       const row = windowRow(lengthOf(piece), windowM);
       const isShort = stretch.isEven && row.windowM < windowM - EPS;
-      if (lowest === floors || row.columns === 0 || isShort) return blank(piece, lowM, roofM);
-      return {
+      if (lowest >= floors || row.columns === 0 || isShort) return [blank(piece, lowM, roofM)];
+      const kind = s.corner ? FRONT_KIND.side : FRONT_KIND.wall;
+      const bands = bandsOf(piece, { v: wallV, lowest, row, kind, hasBalconies });
+      return bands.map((band, k) => ({
         ...at(piece),
-        lowM,
-        highM: roofM,
-        look: wallLook(kind, floorsFrom(lowest), tone, {
-          row,
-          flags: edgeFlag | (stretch.flags ?? 0)
-        })
-      };
+        lowM: k === 0 ? lowM : bands[k - 1].highM,
+        ...band
+      }));
     });
   };
   // a bay's underside meets the seam between two panels, and so cuts neither
@@ -586,9 +718,11 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     ];
   });
   if (!isRooms) panels.unshift(blank([0, widthM], FOOT, seamM));
+  // nothing stands forward where the pavement hides all of its floors
+  const forward = layout.forward.filter((f) => openFloor(f.span) < floors);
   // the cornice goes round what reaches the roof edge
-  const steps = layout.forward
-    .filter((f) => floors > 0 && !(f.part === 'bay' && f.isLow))
+  const steps = forward
+    .filter((f) => !(f.part === 'bay' && f.isLow))
     .map((f): CorniceStep => ({
       ...at(f.span),
       form: f.part === 'bay' ? f.form : 'square',
@@ -597,18 +731,15 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     .sort((a, b) => a.from - b.from);
   wall(panels, openings, steps);
 
-  for (const f of layout.forward) {
-    if (floors === 0) break;
+  for (const f of forward) {
     const lowM = isRooms && f.part === 'bay' ? FOOT : seamM;
     const lowest = openFloor(f.span);
     if (f.part === 'projection') {
-      const row =
-        lowest < floors ? windowRow(lengthOf(f.span), f.windowM) : { columns: 0, windowM: 0 };
-      const look = wallLook(FRONT_KIND.wall, floorsFrom(Math.min(lowest, floors - 1)), tone, {
-        row,
-        flags: FRONT_FLAG.rail | edgeFlag
-      });
-      add.push(projection({ ...at(f.span), wallV, outM: f.outM, lowM, highM: roofM, look }));
+      const { span, outM, hasBalconies } = f;
+      const row = windowRow(lengthOf(span), f.windowM);
+      const v = wallV + outM;
+      const bands = bandsOf(span, { v, lowest, row, kind: FRONT_KIND.wall, hasBalconies });
+      add.push(projection({ ...at(span), wallV, outM, lowM, tone, bands }));
       continue;
     }
     const topM = f.isLow ? roofM - FRONT_KIT.bay.underRoofM : roofM;
@@ -619,7 +750,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
         wallV,
         outM: f.outM,
         lowM,
-        floors: floorsFrom(Math.min(lowest, floors - 1), topM),
+        floors: floorsFrom(lowest, topM),
         windowM: f.windowM,
         isSingle: f.isSingle,
         tone,
@@ -629,29 +760,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     );
   }
 
-  if (layout.balcony && floors > 0) {
-    const { middleU, widthM: wallM, onForward } = layout.balcony;
-    // over a raised door it goes with the window above it
-    const floor = !onForward && takesFloor && Math.abs(middleU - layout.doorU) < wallM / 2 ? 1 : 0;
-    const windowM =
-      onForward || !layout.forward.length ? FRONT_KIT.MR.railWindowM : FRONT_KIT.MR.doorWindowM;
-    const row = windowRow(wallM, windowM);
-    const reach = row.columns
-      ? ((row.columns - 1) * wallM) / row.columns + row.windowM + 2 * FRONT_KIT.leastM
-      : 0;
-    if (reach > 0 && floor < floors && openFloor([middleU, middleU]) <= floor) {
-      const half = Math.min(reach, wallM) / 2;
-      add.push(
-        balcony({
-          ...at([middleU - half, middleU + half]),
-          wallV: onForward ? wallV + layout.forward[0].outM : wallV,
-          floorM: firstM + floor * floorM + FRONT_KIT.balcony.overFloorM,
-          tone
-        })
-      );
-    }
-  }
-
+  add.push(...slabs);
   if (entry) {
     if (entry.stair)
       add.push(stairWedge({ ...entry.stair, ...at([entry.stair.from, entry.stair.to]), tone }));
@@ -670,9 +779,9 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
   const triangles =
     trianglesIn(add) +
     (isRaised
-      ? joining.stair
+      ? joining.stair + (isSolid ? joining.corniceWithStair : 0)
       : (isSolid ? joining.cornice : 0) + (hasTunnel ? joining.tunnel : 0)) +
-    (layout.balcony ? joining.balcony : 0);
+    slabs.length * joining.balcony;
   return { front, triangles };
 }
 
@@ -703,11 +812,12 @@ function checkSite(s: FrontSite): void {
 export function frontOf(r: FrontRecord, s: FrontSite): Front {
   if (!Object.hasOwn(LAYOUTS, r.type)) throw new Error(`no kit for ${r.type}`);
   checkSite(s);
-  // too many triangles: first all garages but one go, then the cornice is only drawn, then a door
-  // whose stair runs inside comes down to the pavement, and bays go last
+  // too many triangles: first all garages but one go, then the cornice is only drawn, then the
+  // balconies go, then a door whose stair runs inside comes down to the pavement, and bays go last
   let limits: Limits = {
     bays: Math.max(r.bays, 0),
     garages: 3,
+    balconies: FRONT_KIT.balcony.most,
     isCorniceSolid: true,
     stairInside: true
   };
@@ -716,6 +826,7 @@ export function frontOf(r: FrontRecord, s: FrontSite): Front {
     if (triangles <= FRONT_KIT.triangles) return front;
     if (limits.garages > 1) limits = { ...limits, garages: 1 };
     else if (limits.isCorniceSolid) limits = { ...limits, isCorniceSolid: false };
+    else if (limits.balconies > 0) limits = { ...limits, balconies: limits.balconies - 1 };
     else if (limits.stairInside) limits = { ...limits, stairInside: false };
     else if (limits.bays > 0) limits = { ...limits, bays: limits.bays - 1 };
     else return front;
