@@ -103,7 +103,7 @@ function fakeR2() {
   let most = 0;
   const flaky = async (key: string) => {
     most = Math.max(most, ++now);
-    await new Promise((r) => setTimeout(r, 1));
+    await new Promise((r) => setImmediate(r)); // the other transfers start meanwhile
     now--;
     const n = fail.get(key) ?? 0;
     if (n > 0) {
