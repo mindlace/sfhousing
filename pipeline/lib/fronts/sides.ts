@@ -303,13 +303,20 @@ function openSides(outline: Ring, streets: StreetsByFace): OpenSide[] {
   return sides;
 }
 
-/** The sides that are one front as far as the choice goes: same street, much the same direction. */
+/**
+ * The sides that are one front as far as the choice goes: same street, much the same direction. A
+ * street can change its name in front of a building, so parallel sides are also on one street when
+ * either faces the other's; at a sharp corner that says nothing, as each can see both streets.
+ */
 function frontagesOf(sides: OpenSide[]): OpenSide[][] {
   const out: OpenSide[][] = [];
   for (const side of sides) {
-    const same = (o: OpenSide): boolean =>
-      dot(o.out, side.out) >= facingCos &&
-      (o.cnn === side.cnn || (side.street !== '' && o.street === side.street));
+    const same = (o: OpenSide): boolean => {
+      const cos = dot(o.out, side.out);
+      if (o.cnn === side.cnn || (side.street !== '' && o.street === side.street))
+        return cos >= facingCos;
+      return cos >= PARALLEL_COS && (o.faced.has(side.cnn) || side.faced.has(o.cnn));
+    };
     const frontage = out.find((f) => f.some(same));
     if (frontage) frontage.push(side);
     else out.push([side]);

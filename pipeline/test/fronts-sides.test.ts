@@ -333,6 +333,64 @@ describe('streetSides on a house with a cut corner', () => {
   }
 });
 
+describe('streetSides where a street changes name', () => {
+  // A St becomes B St in front of the building: an 8 m front, and a 4 m wing set back 4 m.
+  const along = (cnn: string, name: string, x0: number, x1: number): Street => ({
+    cnn,
+    name,
+    line: [
+      [x0, -10],
+      [x1, -10]
+    ]
+  });
+  const on = [along('501', 'A ST', -100, 5), along('502', 'B ST', 5, 100)];
+  const winged: Ring = [
+    [0, 0],
+    [8, 0],
+    [8, 4],
+    [12, 4],
+    [12, 20],
+    [0, 20]
+  ];
+  const place = { on, lots: [[box(0, 0, 12, 30)]] };
+  const mainOf = (got: ReturnType<typeof sides>) => [got[0].role, got[0].street, got[0].lengthM];
+
+  it.each([
+    ['nothing known', {}],
+    ['an address on the second name', { addresses: new Map([['502', 1]]) }],
+    ['a reading on the second name', { readCnn: '502' }]
+  ])('keeps the front as main over a set-back wing with %s', (_, over) => {
+    const got = sides(winged, { ...place, ...over });
+    expect(got.map((s) => s.street)).toEqual(['A ST', 'B ST']);
+    expect(mainOf(got)).toEqual(['main', 'A ST', 8]);
+  });
+
+  it('keeps the sides of a sharp corner apart, though one faces the street of the other', () => {
+    // The second wall turns 35 degrees from the first; its street starts 8 m out from their corner.
+    const turn = (35 * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const slant: Street = {
+      cnn: '600',
+      name: 'SLANT ST',
+      line: [
+        [8 + 8 * sin, -8 * cos],
+        [8 + 8 * sin + 60 * cos, -8 * cos + 60 * sin]
+      ]
+    };
+    const sharp: Ring = [
+      [0, 0],
+      [8, 0],
+      [8 + 12 * cos, 12 * sin],
+      [8 + 12 * cos, 30],
+      [0, 30]
+    ];
+    const got = sides(sharp, { on: [FRONT, slant], lots: [] });
+    // Taken as one front, the longer wall would be main.
+    expect(roles(got)).toEqual({ 'FRONT ST': 'main', 'SLANT ST': 'corner' });
+    expect(new StreetsByFace([FRONT, slant]).facing([8, 0], [0, -1], 30, 0.7)?.cnn).toBe('600');
+  });
+});
+
 describe('streetSides beside other lots', () => {
   // On Front St: a corner house on Side St and the house next to it, wall to wall.
   const lots = new LotsByPlace([
