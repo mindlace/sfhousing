@@ -69,12 +69,22 @@ export const PATHS: readonly string[] = [
   'src/lib/solids',
   'src/lib/transit'
 ];
-/** Inputs, outputs and tests under `pipeline`, not code that shapes the data: not in the code hash. */
+/**
+ * Code that moves finished files to and from R2 and checks them there: no step that makes data
+ * runs it (version-paths.test.ts), and what `fetch` restores through it is checked by sha256.
+ */
+export const TRANSFER_PATHS: readonly string[] = [
+  'pipeline/lib/r2.ts',
+  'pipeline/steps/upload.ts',
+  'pipeline/steps/verify.ts'
+];
+/** Inputs, outputs, tests and transfer code under `pipeline`, which shape no data: not in the code hash. */
 const EXCLUDE_PATHS = [
   'pipeline/sources.lock.json',
   'pipeline/.cache',
   'pipeline/out',
-  'pipeline/test'
+  'pipeline/test',
+  ...TRANSFER_PATHS
 ];
 const exclusions = (excludes: string[]): string[] => excludes.map((e) => `:(exclude)${e}`);
 const EXCLUDES = exclusions(EXCLUDE_PATHS);
@@ -236,7 +246,7 @@ export async function treeHash(
 
 /**
  * Identifies the pipeline + data-schema code: the `treeHash` of PATHS minus
- * pipeline/sources.lock.json, .cache, out and test. The lock is hashed separately by
+ * EXCLUDE_PATHS. The lock is hashed separately by
  * computeDatasetVersion, so committing it does not change the version (spec AC-5, AC-7).
  * Uncommitted code produces a different datasetVersion than the committed tree.
  */
