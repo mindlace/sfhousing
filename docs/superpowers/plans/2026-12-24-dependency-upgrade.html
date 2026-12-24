@@ -79,7 +79,7 @@ gate({ label: 'e2e', holds: [`port:${port}`] });</code></pre>
       </li>
       <li id="t1-s4"><input type="checkbox"> Check that the config loads and the gate does not block inside a step. Expected: a plan listing the steps, then one passing spec
         <pre><code data-lang="sh">npm run signoff -- --dry-run --no-merge
-npx playwright test --project chromium e2e/cache-headers.spec.ts
+npx playwright test --project=chromium e2e/cache-headers.spec.ts
 npx chreode status</code></pre>
       </li>
       <li id="t1-s5"><input type="checkbox"> Check the hold. Start the same spec in two shells; while the first runs, <code>npx chreode status</code> must show the second waiting for <code>port:4173</code>, and both must pass</li>
@@ -123,7 +123,7 @@ npm run build
 npm run test:unit -- src/lib/server src/hooks.server.spec.ts
 npm run test:unit -- src/lib/map</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> Run the auth e2e specs (<code>npm run test:e2e -- --project chromium auth</code>), then commit <code>build(deps): in-range updates for the app</code></li>
+      <li id="t2-s3"><input type="checkbox"> Run the auth e2e specs (<code>npm run test:e2e -- --project=chromium auth</code>), then commit <code>build(deps): in-range updates for the app</code></li>
       <li id="t2-s4"><input type="checkbox"> Update the tools, and Playwright's browser with them
         <pre><code data-lang="sh">npx -y npm@11.21.0 update --save @playwright/test playwright @axe-core/playwright eslint eslint-config-prettier \
   eslint-plugin-playwright eslint-plugin-svelte typescript-eslint globals prettier prettier-plugin-svelte \
