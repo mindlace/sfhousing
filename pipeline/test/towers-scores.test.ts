@@ -247,7 +247,7 @@ describe('the mesh that is scored', () => {
       'a shape file no longer makes the mesh it was scored on (solids.ts, join.ts): raise ' +
         'SCORE_RULES, score every tower again (towers score --all), then pin the new values here'
     ).toEqual({
-      rules: 3,
+      rules: 4,
       joined: {
         triangles: 328,
         mesh: '5b6a04dbc7c332c84710c3fb02bae1b1dc54ef147ed8fe1a7d2dc56afb75cc6f'
@@ -287,6 +287,29 @@ describe('pastFootprint', () => {
     ];
     for (const sides of boxes)
       expect(pastFootprint(await shapeMesh(box(...sides)), [square]).furthestM).toBe(0);
+  });
+
+  const rect = (x0: number, y0: number, x1: number, y1: number): Point2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; // prettier-ignore
+
+  it('counts a court the footprint encloses as inside it, whichever way it is wound', async () => {
+    const roofed = await shapeMesh(box(0, 0, 0, 40, 30, 12));
+    const court = rect(10, 5, 30, 25);
+    for (const ring of [court, court.toReversed()])
+      expect(pastFootprint(roofed, [ring, rect(0, 0, 40, 30)])).toMatchObject({
+        corners: 0,
+        furthestM: 0
+      });
+    // a building of its own in the court changes nothing
+    const island = rect(18, 13, 22, 17);
+    expect(pastFootprint(roofed, [rect(0, 0, 40, 30), court, island]).furthestM).toBe(0);
+  });
+
+  it('still measures a yard that is open on one side, and the ground between two buildings', async () => {
+    const roofed = await shapeMesh(box(0, 0, 0, 40, 30, 12));
+    const horseshoe: Point2[] = [[0, 0], [40, 0], [40, 30], [30, 30], [30, 10], [10, 10], [10, 30], [0, 30]]; // prettier-ignore
+    expect(Math.abs(pastFootprint(roofed, [horseshoe]).furthestM - 10)).toBeLessThanOrEqual(0.01);
+    const apart = [rect(0, 0, 10, 30), rect(30, 0, 40, 30)];
+    expect(Math.abs(pastFootprint(roofed, apart).furthestM - 10)).toBeLessThanOrEqual(0.01);
   });
 });
 

@@ -50,6 +50,24 @@ function distancePast(rings: readonly Point2[][], point: Point2): number {
   return inside ? -nearest : nearest;
 }
 
+/**
+ * The footprint's outlines with the courts they enclose filled: every ring that lies in no other. A
+ * court inside a building is mapped as a hole, and what is built in one is not past the building.
+ */
+function filled(footprint: readonly Point2[][]): Point2[][] {
+  // by the middles of its edges, as a court may touch the outline at a corner
+  const liesIn = (ring: Point2[], other: Point2[]): boolean => {
+    const within = ring.filter(([x, y], i) => {
+      const [nextX, nextY] = ring[(i + 1) % ring.length];
+      return pointInRing([(x + nextX) / 2, (y + nextY) / 2], other);
+    });
+    return within.length > ring.length / 2;
+  };
+  return footprint.filter(
+    (ring) => !footprint.some((other) => other !== ring && liesIn(ring, other))
+  );
+}
+
 export interface PastFootprint {
   /** Corners more than 0.5 m past. */
   corners: number;
@@ -62,16 +80,17 @@ export interface PastFootprint {
 const PAST_TOLERANCE_M = 0.01;
 
 /**
- * How far the mesh passes the footprint, both in the file's frame. A wall across a notch or a court
- * is furthest out between its corners, so the edges are followed too: halved until no part can hold
- * a point further out than the furthest found, as a point's distance changes by no more than the
- * point moves.
+ * How far the mesh passes the footprint, both in the file's frame; the courts the footprint encloses
+ * count as part of it (`filled`). A wall across a notch is furthest out between its corners, so the
+ * edges are followed too: halved until no part can hold a point further out than the furthest found,
+ * as a point's distance changes by no more than the point moves.
  */
 export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): PastFootprint {
   const out: PastFootprint = { corners: 0, furthestM: 0, at: [0, 0, 0] };
+  const outlines = filled(footprint);
   for (let v = 0; v < mesh.positions.length; v += 3) {
     const [x, y, z] = mesh.positions.subarray(v, v + 3);
-    const past = distancePast(footprint, [x, y]);
+    const past = distancePast(outlines, [x, y]);
     if (past > 0.5) out.corners++;
     if (past > out.furthestM) [out.furthestM, out.at] = [past, [x, y, z]];
   }
@@ -87,7 +106,7 @@ export function pastFootprint(mesh: LocalMesh, footprint: readonly Point2[][]): 
     const key = ends.map(([x, y]) => `${x},${y}`).sort();
     if (key[0] === key[1] || seen.has(key.join(' '))) continue;
     seen.add(key.join(' '));
-    const pastAt = ([x, y]: Point3) => distancePast(footprint, [x, y]);
+    const pastAt = ([x, y]: Point3) => distancePast(outlines, [x, y]);
     const parts = [{ from: ends[0], to: ends[1], a: pastAt(ends[0]), b: pastAt(ends[1]) }];
     for (let part = parts.pop(); part; part = parts.pop()) {
       const { from, to, a, b } = part;
