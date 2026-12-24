@@ -830,9 +830,12 @@ describe('hand-made towers', () => {
       ['a full database', new Error('Out of Memory Error: failed to allocate data of size 32 KiB')],
       ['cancelled', new DOMException('The operation was aborted', 'AbortError')],
       ['a cancelled query', new Error('INTERRUPT Error: Interrupted!')]
-    ])('stops the run when it is %s', async (_, error) => {
+    ])('stops the run when it is %s, and names the file', async (_, error) => {
       const files = await both();
-      await expect(solidsWith(files, failing(error))).rejects.toBe(error);
+      const said: string[] = [];
+      const over = { ...failing(error), err: (line: string) => said.push(line) };
+      await expect(solidsWith(files, over)).rejects.toBe(error);
+      expect(said).toEqual(['3512010_b10.json: the run stopped while this tower was modelled']);
     });
   });
 

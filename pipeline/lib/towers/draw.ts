@@ -134,18 +134,24 @@ async function modelTower(
 
 /**
  * Models every file; `towerProblems` has found nothing. A file that throws is not drawn, its
- * message kept, and the others go on; V43 then fails the build and names it.
+ * message kept, and the others go on; V43 then fails the build and names it. An error that ends the
+ * run is thrown on, once `err` has the file's name.
  */
 export async function modelTowers(
   db: Duck,
   files: ReadonlyMap<string, ShapeFile>,
-  cutter: Cutter
+  cutter: Cutter,
+  err: (line: string) => void
 ): Promise<Towers> {
   const towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
   for (const [bid, file] of files) {
     const name = shapeFileName(file);
     const made = await modelTower(db, file, cutter).catch((error: unknown): Fallback => {
-      if (endsTheRun(error)) throw error;
+      if (endsTheRun(error)) {
+        // one file's own fault can look like memory running out
+        err(`${name}: the run stopped while this tower was modelled`);
+        throw error;
+      }
       return { fallback: 'failed', why: (error as Error).message };
     });
     if ('fallback' in made) {
