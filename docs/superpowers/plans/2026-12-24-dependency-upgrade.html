@@ -42,6 +42,7 @@
       <li>A held package gets an entry in <code>.uptodate.json</code> with <code>package</code>, <code>allow</code>, <code>reason</code> and <code>exit</code>.</li>
       <li>Never add a stderr allowlist entry, raise a timeout or add a retry to get an update through. Fix the cause or hold the package.</li>
       <li>Port 4173 is shared: never kill its holder, wait. Run everything in the foreground.</li>
+      <li>After task 1, tests go through the queue: <code>npm run test:unit -- &lt;files&gt;</code>, <code>npm run test:e2e -- &lt;files&gt;</code>, or <code>npx chreode run -- &lt;command&gt;</code>. Never <code>npx vitest</code> directly.</li>
       <li>Do not run the whole suite before signoff; run the named checks.</li>
     </ul>
   </section>
@@ -58,8 +59,8 @@
   </section>
 
   <section id="sec-task-1">
-    <h2>Task 1: chreode 0.4.4</h2>
-    <p>Files: modify <code>package.json</code>, <code>package-lock.json</code>, <code>chreode.config.ts</code>, <code>playwright.config.ts</code>.</p>
+    <h2>Task 1: chreode 0.4.4 and its hooks</h2>
+    <p>Files: modify <code>package.json</code>, <code>package-lock.json</code>, <code>chreode.config.ts</code>, <code>playwright.config.ts</code>, <code>CLAUDE.md</code>, <code>docs/dev/testing.md</code>; create <code>.claude/settings.json</code>.</p>
     <p>Produces: the <code>port:4173</code> hold that every later signoff relies on.</p>
     <ol>
       <li id="t1-s1"><input type="checkbox"> Install
@@ -82,9 +83,27 @@ npx playwright test --project chromium e2e/cache-headers.spec.ts
 npx chreode status</code></pre>
       </li>
       <li id="t1-s5"><input type="checkbox"> Check the hold. Start the same spec in two shells; while the first runs, <code>npx chreode status</code> must show the second waiting for <code>port:4173</code>, and both must pass</li>
-      <li id="t1-s6"><input type="checkbox"> Run <code>npm run check</code> and commit <code>build(deps): chreode 0.4.4, with the preview port held</code></li>
+      <li id="t1-s6"><input type="checkbox"> In <code>chreode.config.ts</code>, name the commands agents must not start directly
+        <pre><code data-lang="ts">mediate: [
+  { match: 'vitest', use: 'npm run test:unit -- &lt;files&gt;' },
+  { match: 'playwright', use: 'npm run test:e2e -- &lt;files&gt;' }
+]</code></pre>
+      </li>
+      <li id="t1-s7"><input type="checkbox"> Look first, then install the hooks and wrap the scripts, without the GitHub part
+        <pre><code data-lang="sh">npx chreode install --no-protect --dry-run
+npx chreode install --no-protect</code></pre>
+        Expected: <code>.claude/settings.json</code> holds the PreToolUse, SessionStart and SubagentStart hooks and nothing else; <code>test:unit</code>, <code>test:pipeline</code>, <code>test:e2e</code> and <code>bench:map</code> start with <code>chreode run --label</code>; <code>test:perf</code> is reported as compound and left alone.
+      </li>
+      <li id="t1-s8"><input type="checkbox"> Check the hook by feeding <code>npx --no-install chreode hook</code> PreToolUse events on stdin: <code>npx vitest --run x</code> is refused and names the replacement; <code>npm run test:unit -- x</code>, <code>npm run signoff</code>, <code>git status</code> and <code>npx chreode run -- npx playwright install chromium</code> are allowed</li>
+      <li id="t1-s9"><input type="checkbox"> Check a wrapped script by itself and as a signoff step. Expected: one spec file passes with its exit code kept; run with <code>CHREODE_SIGNOFF=1</code> style police on stderr, it adds no stderr line that would fail the step
+        <pre><code data-lang="sh">npm run test:unit -- src/lib/plan/schema.spec.ts
+npx chreode check --base origin/main --dry-run</code></pre>
+        If <code>check</code> has no <code>--dry-run</code>, use <code>npm run signoff -- --dry-run --no-merge</code>.
+      </li>
+      <li id="t1-s10"><input type="checkbox"> In <code>docs/dev/testing.md</code>, say in a few lines that test commands wait in chreode's queue, how to run chosen files, and that a mediated program is run with <code>npx chreode run -- &lt;command&gt;</code>. Bring any <code>npx vitest</code> or <code>npx playwright</code> instruction in <code>CLAUDE.md</code> and <code>docs/dev/</code> into line</li>
+      <li id="t1-s11"><input type="checkbox"> Run <code>npm run lint</code> and <code>npm run check</code>, then commit <code>build(deps): chreode 0.4.4, with its queue and hooks</code></li>
     </ol>
-    <aside data-kind="note"><strong>Left out</strong> <code>chreode install</code> would also add Claude Code hooks that refuse direct test runs, and wrap the npm scripts. That changes how every session here works, so it is not part of an upgrade.</aside>
+    <aside data-kind="decision"><strong>Decision</strong> The hooks are in, by the owner's choice (2026-12-24). <code>chreode protect</code> is not run: branch protection is already set, and it changes GitHub.</aside>
   </section>
 
   <section id="sec-task-2">
@@ -101,15 +120,15 @@ npx chreode status</code></pre>
         <pre><code data-lang="sh">npm run types
 npm run check
 npm run build
-npx vitest --run --project server src/lib/server src/hooks.server.spec.ts
-npx vitest --run --project client src/lib/map</code></pre>
+npm run test:unit -- src/lib/server src/hooks.server.spec.ts
+npm run test:unit -- src/lib/map</code></pre>
       </li>
-      <li id="t2-s3"><input type="checkbox"> Run the auth e2e specs (<code>npx playwright test --project chromium auth</code>), then commit <code>build(deps): in-range updates for the app</code></li>
+      <li id="t2-s3"><input type="checkbox"> Run the auth e2e specs (<code>npm run test:e2e -- --project chromium auth</code>), then commit <code>build(deps): in-range updates for the app</code></li>
       <li id="t2-s4"><input type="checkbox"> Update the tools, and Playwright's browser with them
         <pre><code data-lang="sh">npx -y npm@11.21.0 update --save @playwright/test playwright @axe-core/playwright eslint eslint-config-prettier \
   eslint-plugin-playwright eslint-plugin-svelte typescript-eslint globals prettier prettier-plugin-svelte \
   lint-staged tsx better-sqlite3 fflate @types/node vitest-browser-svelte
-npx playwright install chromium</code></pre>
+npx chreode run -- npx playwright install chromium</code></pre>
       </li>
       <li id="t2-s5"><input type="checkbox"> Run <code>npm run lint</code>, <code>npm run check</code> and <code>npx tsx scripts/dataset-version.ts</code>. Expected: clean, and the reference dataset version. Fix new lint findings outside <code>PATHS</code></li>
       <li id="t2-s6"><input type="checkbox"> Clear what is left of the audit with <code>npx -y npm@11.21.0 audit fix</code> (never <code>--force</code>). Confirm drizzle did not move in the lockfile. List any finding that remains, with the package that holds it, in the commit body</li>
@@ -128,7 +147,7 @@ npx -y npm@11.21.0 install -D drizzle-kit@^1.0.0-rc.5-ab785fc</code></pre>
       <li id="t3-s2"><input type="checkbox"> Run <code>npm run db:generate</code>. Expected: no schema change and <code>git status --short migrations</code> empty. If it writes anything, restore <code>migrations/</code>, drop this task's changes, hold both packages below rc.5 in <code>.uptodate.json</code> and stop here</li>
       <li id="t3-s3"><input type="checkbox"> Apply every migration to a fresh local database and run the server specs that use it
         <pre><code data-lang="sh">npx wrangler d1 migrations apply DB --local --persist-to "$(mktemp -d)"
-npx vitest --run --project server src/lib/server
+npm run test:unit -- src/lib/server
 npm run check</code></pre>
       </li>
       <li id="t3-s4"><input type="checkbox"> Put the new versions in the two docs and commit <code>build(deps): drizzle 1.0.0-rc.5</code></li>
@@ -147,8 +166,8 @@ npx -y npm@11.21.0 install -D --save-exact proj4@2.23.0</code></pre>
       <li id="t4-s2"><input type="checkbox"> Check. Expected: all pass with no change to a golden or a fixture
         <pre><code data-lang="sh">npm run check
 npm run test:pipeline
-npx vitest --run --project server src/lib/generator src/lib/plan src/lib/data scripts
-npx vitest --run --project client src/lib/map/mesh
+npm run test:unit -- src/lib/generator src/lib/plan src/lib/data scripts
+npm run test:unit -- src/lib/map/mesh
 npx tsx scripts/dataset-version.ts</code></pre>
         If one package fails because of code under <code>PATHS</code> or a golden, hold that package and keep the rest. pbf and vector-tile move or stay together.
       </li>
@@ -164,7 +183,7 @@ npx tsx scripts/dataset-version.ts</code></pre>
     <p>Files: modify <code>package.json</code>, <code>package-lock.json</code>, <code>vite.config.ts</code>, <code>vite.config.client-test.ts</code>, <code>.uptodate.json</code>, and the specs the changes below reach (about 75 use <code>toHaveTextContent</code>). Starts on a new worktree from the merged <code>main</code>.</p>
     <ol>
       <li id="t5-s1"><input type="checkbox"> Before installing, record each project's test list
-        <pre><code data-lang="sh">for p in server client pipeline perf client-perf; do npx vitest list --project $p | sort &gt; "$TMPDIR/v4-$p.txt"; done</code></pre>
+        <pre><code data-lang="sh">for p in server client pipeline perf client-perf; do npx chreode run -- npx vitest list --project $p | sort &gt; "$TMPDIR/v4-$p.txt"; done</code></pre>
       </li>
       <li id="t5-s2"><input type="checkbox"> Install
         <pre><code data-lang="sh">npx -y npm@11.21.0 install -D vitest@^5.1.2 @vitest/browser-playwright@^5.1.2</code></pre>
