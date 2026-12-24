@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -43,6 +44,17 @@ describe('withContentUrls', () => {
 });
 
 describe('toContentForm', () => {
+  it('leaves out the files a desktop drops in a folder', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'content-form-spec-'));
+    try {
+      cpSync(FIXTURE, dir, { recursive: true });
+      writeFileSync(join(dir, 'fonts/.DS_Store'), 'x');
+      expect((await toContentForm(dir, 'fixture-1')).manifest).toEqual(form.manifest);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('names the same files as the folder, every one by content', () => {
     expect(form.manifest.datasetVersion).toBe('fixture-1');
     expect([...fileNames(form.manifest).values()]).toEqual([...fileNames(readable).values()]);

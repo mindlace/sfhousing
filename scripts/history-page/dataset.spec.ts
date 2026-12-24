@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
@@ -64,6 +64,8 @@ describe('dataset files', () => {
       /is fixture-0, not fixture-9/
     );
     expect(asked).toEqual(['https://o.test/data/fixture-9/manifest.json']);
+    // the refused manifest is not kept: the next run asks again
+    expect(existsSync(join(cache, 'fixture-9', 'manifest.json'))).toBe(false);
   });
 
   it('refuses a cached tile file cut short', async () => {

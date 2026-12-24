@@ -12,6 +12,7 @@ import { decodeCarData, type CarData } from '$lib/data/cars-codec';
 import { parseManifest } from '$lib/data/manifest';
 import type { CarModel } from '$lib/sim/cars';
 import { parseCalibration } from '$lib/timelapse/model';
+import { fileInDir } from '../../../../../scripts/lib/dataset-files';
 import { staticsOf } from '../statics';
 import { liveDir, liveInput } from '../test/cities.node';
 import { frameOf, oneFrame } from '../test/timeline';
@@ -30,11 +31,10 @@ function ownCars(d: string, lots: number): { data: CarData; model: CarModel } | 
   const manifest = parseManifest(JSON.parse(readFileSync(join(d, 'manifest.json'), 'utf8')));
   const fzp = manifest.scenarios?.fzp;
   if (!fzp?.cars) return null;
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  const pathOf = (url: string) => join(d, url.slice(prefix.length));
-  const bin = pathOf(fzp.cars);
+  const bin = fileInDir(d, manifest, fzp.cars);
   if (!existsSync(bin)) return null;
-  const cal = parseCalibration(JSON.parse(readFileSync(pathOf(fzp.calibration), 'utf8')));
+  const calibration = fileInDir(d, manifest, fzp.calibration);
+  const cal = parseCalibration(JSON.parse(readFileSync(calibration, 'utf8')));
   if (!cal.cars) return null;
   return {
     data: decodeCarData(new Uint8Array(inflateRawSync(readFileSync(bin))), lots),

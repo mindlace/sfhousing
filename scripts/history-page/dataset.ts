@@ -6,7 +6,7 @@
  * file is checked against its header's length and each chunk against the manifest's count, so a
  * cut-short copy is refused rather than read as fewer buildings or lots.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   ManifestSchema,
@@ -66,7 +66,15 @@ export async function datasetFiles(
     const base = opts.from.replace(/\/$/, '');
     dir = join(opts.cache, version);
     await fetchInto(base, manifestUrl(version), 'manifest.json', dir);
-    for (const f of neededFiles(manifestIn(dir))) await fetchInto(base, f.url, f.name, dir);
+    let fetched: Manifest;
+    try {
+      fetched = manifestIn(dir);
+    } catch (e) {
+      // Not kept in the cache, so that the next run asks again.
+      rmSync(join(dir, 'manifest.json'));
+      throw e;
+    }
+    for (const f of neededFiles(fetched)) await fetchInto(base, f.url, f.name, dir);
   }
   const root = dir;
   const manifest = manifestIn(root);

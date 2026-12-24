@@ -3,7 +3,7 @@
 // dataset version, so the browser tests open a dataset of each form (e2e/dataset-forms.spec.ts).
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { addressFiles, fontNames, type AddressedFile } from '../pipeline/lib/content-address';
@@ -91,7 +91,11 @@ export async function toContentForm(
 ): Promise<{ manifest: Manifest; files: { key: string; body: Uint8Array }[] }> {
   const work = mkdtempSync(join(tmpdir(), 'sfh-content-form-'));
   try {
-    cpSync(dir, work, { recursive: true });
+    // No dotfiles, as `data:fixture` loads none.
+    cpSync(dir, work, {
+      recursive: true,
+      filter: (path) => path === dir || !basename(path).startsWith('.')
+    });
     const raw: unknown = JSON.parse(readFileSync(join(work, 'manifest.json'), 'utf8'));
     const readable = parseManifest(raw);
     dropVersionName(work, readable);
