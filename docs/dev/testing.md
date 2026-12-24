@@ -2,7 +2,7 @@
 
 ## The test queue
 
-Test commands wait in [chreode](https://github.com/mindlace/chreode)'s machine-wide queue; `npx chreode status` shows what is running and why the rest wait. Runs that start the preview server also hold `port:4173` (or `SFH_E2E_PORT`), so two never overlap. Run chosen files with `npm run test:unit -- <files>` (server and client), `npm run test:pipeline -- <files>` or `npm run test:e2e -- <files>`. Claude Code is refused `vitest` and `playwright` typed directly (`mediate` in `chreode.config.ts`, the hooks in `.claude/settings.json`); run either as `npx chreode run -- <command>`.
+Test commands wait in [chreode](https://github.com/mindlace/chreode)'s machine-wide queue; `npx chreode status` shows what is running and why the rest wait. Runs that start the preview server also hold `port:4173` (or `SFH_E2E_PORT`), so two never overlap. Run chosen files with `npm run test:unit -- <files>` (server and client), `npm run test:pipeline -- <files>` or `npm run test:e2e -- <files>`. Claude Code is refused `vitest` and `playwright` typed directly (`mediate` in `chreode.config.ts`, the hooks in `.claude/settings.json`); run `vitest` or `playwright install` as `npx chreode run -- <command>`. Playwright specs go through `npm run test:e2e -- <files>`, or raw as `npx chreode run --holds port:4173 -- npx playwright test ...`: without `--holds` the run takes no port. A direct `npx chreode burn-in` does not hold the port either (signoff's `burn-in` step does).
 
 ## Vitest
 

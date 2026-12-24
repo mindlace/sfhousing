@@ -1,5 +1,8 @@
 import { burnInStep, defineConfig, timingStep } from '@mindlace/chreode';
 
+// The preview server's port, as playwright.config.ts reads it: steps that start it never overlap.
+const previewPort = `port:${process.env.SFH_E2E_PORT ?? '4173'}`;
+
 export default defineConfig({
   rules: [
     // Prettier- and eslint-ignored: nothing checks these.
@@ -174,10 +177,10 @@ export default defineConfig({
       when: ['e2e'],
       policeStderr: true,
       timeoutMs: 15 * 60_000,
-      holds: ['port:4173']
+      holds: [previewPort]
     },
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
-    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 20 * 60_000 }), holds: ['port:4173'] },
+    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 20 * 60_000 }), holds: [previewPort] },
     // Fails on timing crutches (fixed waits, raised timeouts/retries, unconditional skips) that the
     // branch adds to tests. Reads the diff only; runs no tests.
     timingStep({ when: ['unit', 'e2e', 'pipeline'] }),
