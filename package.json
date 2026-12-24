@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "npm@11.3.0",
   "engines": {
-    "node": ">=22.19 <26",
+    "node": ">=22.22.1 <26",
     "npm": ">=11.3.0"
   },
   "scripts": {

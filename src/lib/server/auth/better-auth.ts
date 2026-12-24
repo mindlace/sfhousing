@@ -197,7 +197,7 @@ export function getAuth(
            * sign-in action. Do not "fix" this into unconditional sending.
            *
            * KNOWN, ACCEPTED (not fixed here): better-auth creates the verification row BEFORE
-           * invoking this callback (`requestPasswordReset` in better-auth 1.7.23's
+           * invoking this callback (`requestPasswordReset` in better-auth 1.7.32's
            * `dist/api/routes/password.mjs`), so a refused address still accrues one
            * unusable reset token per request. The token is inert — a refused address can never
            * receive the link — but the rows do accumulate. Fixing it needs an upstream change or

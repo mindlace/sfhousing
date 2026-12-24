@@ -9,7 +9,7 @@ SF Housing: a free, open-source educational game on a map of San Francisco. A ne
 ## Setup
 
 ```bash
-nvm use                 # Node 24 (.nvmrc); engines require node >=22.19 <26, npm >=11.3.0
+nvm use                 # Node 24 (.nvmrc); engines require node >=22.22.1 <26, npm >=11.3.0
 npm install             # also runs `wrangler types --strict-vars=false` and `svelte-kit sync` via prepare
 npx chreode run -- npx playwright install chromium   # browser for client tests and e2e (the one download beyond npm)
 echo 'PUBLIC_DATASET_VERSION=fixture-0' > .dev.vars   # dev override; the build computes the real dataset version
