@@ -1,0 +1,23 @@
+[project]
+name = "sfh-fronts"
+version = "1.0.0"
+description = "Guesses the front of each unread house from the photo readings (the fronts command only)."
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "numpy==2.5.4",
+  "scipy==1.18.1",
+  "scikit-learn==1.10.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+# Not a package: nothing is built or installed from this tree (no egg-info under pipeline/).
+# The virtualenv lives at pipeline/.cache/fronts-venv (UV_PROJECT_ENVIRONMENT, set by frontsRun).
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
