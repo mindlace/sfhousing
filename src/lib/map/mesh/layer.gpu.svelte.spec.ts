@@ -1261,6 +1261,262 @@ describe('MeshLotsLayer on the GPU', () => {
   });
 });
 
+describe('tiles ahead of the view', () => {
+  /**
+   * In z15 tile 5241/12667, 230 px from its east and north edges at zoom 15 and farther from the
+   * others: the 256 px view wants it alone, and the ring (half the view, 128 px) those two sides'.
+   */
+  const NEAR = tileToLngLat({ z: 15, x: 5241, y: 12667 }, 8192, 0.55 * 8192, 0.45 * 8192);
+  const EAST_TILE = '15/5242/12667';
+  /** A worker that answers when told to, every tile empty. */
+  function desk() {
+    const asked: string[] = [];
+    const cancelled: string[] = [];
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage(msg: ToWorker) {
+        if (msg.type === 'tile') asked.push(`${msg.z}/${msg.x}/${msg.y}`);
+        if (msg.type === 'cancel') cancelled.push(`${msg.z}/${msg.x}/${msg.y}`);
+      },
+      terminate() {}
+    };
+    const answered = new Set<string>();
+    const answer = (key: string, message?: string) => {
+      answered.add(key);
+      const [z, x, y] = key.split('/').map(Number);
+      const data: FromWorker =
+        message === undefined
+          ? { type: 'tile', z, x, y, mesh: null, source: 'mvt', decodeMs: 0 }
+          : { type: 'error', z, x, y, message };
+      worker.onmessage?.({ data } as MessageEvent<FromWorker>);
+    };
+    return {
+      asked,
+      cancelled,
+      createWorker: () => worker as unknown as Worker,
+      answer,
+      open: () => asked.filter((k) => !answered.has(k) && !cancelled.includes(k))
+    };
+  }
+  /** A map with nothing drawn yet, and the layer added with this worker. */
+  async function withDesk(options: Partial<MeshLotsOptions> = {}, size?: [number, number]) {
+    const m = await mount({
+      camera: { center: NEAR, zoom: 15, pitch: 0, bearing: 0 },
+      withMesh: false,
+      size
+    });
+    const d = desk();
+    const pending: number[] = [];
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      fog: false,
+      createWorker: d.createWorker,
+      onPendingChange: (n) => pending.push(n),
+      ...options
+    } as MeshLotsOptions);
+    m.map.addLayer(layer);
+    await m.frame();
+    const view = [...d.asked];
+    return { m, layer, d, pending, view };
+  }
+  /** Answers the view's tiles and draws the frame that asks for the ring. */
+  async function viewIn(o: Awaited<ReturnType<typeof withDesk>>): Promise<string[]> {
+    for (const key of o.view) o.d.answer(key);
+    await o.m.frame();
+    return o.d.asked.slice(o.view.length);
+  }
+
+  it('asks for them once the view is in, and tells the page of none', async () => {
+    const o = await withDesk();
+    expect(o.view).toHaveLength(1);
+    const ring = await viewIn(o);
+    expect(ring.sort()).toEqual(['15/5241/12666', EAST_TILE]);
+    expect(o.layer.stats()).toMatchObject({
+      pending: 0,
+      pendingAhead: ring.length,
+      loads: 1,
+      tilesDrawn: 1
+    });
+    o.d.answer(ring[0]);
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({
+      pending: 0,
+      loads: 1,
+      tilesLoaded: 2,
+      tilesAhead: 1,
+      tilesDrawn: 1
+    });
+    expect(o.pending).toEqual([1, 0]);
+  });
+
+  it('uploads one a frame, and an idle map stops drawing once all are in', async () => {
+    const o = await withDesk();
+    await viewIn(o);
+    const first = o.d.open();
+    expect(first.length).toBeGreaterThan(1);
+    first.forEach((key) => o.d.answer(key));
+    for (let n = 1; n <= first.length; n++) {
+      await new Promise<void>((r) => o.m.map.once('render', () => r()));
+      expect(o.layer.stats().tilesAhead).toBe(n);
+    }
+    for (let i = 0; i < 50 && o.d.open().length > 0; i++) {
+      o.d.open().forEach((key) => o.d.answer(key));
+      await o.m.frame();
+    }
+    await expect.poll(() => o.layer.stats().pendingAhead).toBe(0);
+    expect(new Set(o.d.asked).size).toBe(o.d.asked.length);
+    const repaint = vi.spyOn(o.m.map, 'triggerRepaint');
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    expect(repaint).not.toHaveBeenCalled();
+  });
+
+  it('one the view comes to want goes on in flight, and is pending from then', async () => {
+    const o = await withDesk();
+    const east = EAST_TILE;
+    expect(await viewIn(o)).toContain(east);
+    const asks = () => o.d.asked.filter((k) => k === east).length;
+    o.m.map.jumpTo({ center: [NEAR[0] + 360 / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    expect([asks(), o.d.cancelled.includes(east)]).toEqual([1, false]);
+    expect(o.layer.stats().pending).toBeGreaterThan(0);
+    expect(o.layer.missingTiles().missing.map((t) => t.key)).toContain(east);
+    o.d.answer(east);
+    await o.m.frame();
+    expect(asks()).toBe(1);
+    expect(o.layer.missingTiles().missing.map((t) => t.key)).not.toContain(east);
+  });
+
+  it('a failure ahead is told only when the view wants the tile, which is not asked for again', async () => {
+    const errors: string[] = [];
+    const o = await withDesk({ onArchiveError: (e) => errors.push(e) });
+    const east = EAST_TILE;
+    expect(await viewIn(o)).toContain(east);
+    o.d.answer(east, 'gone');
+    await o.m.frame();
+    expect(errors).toEqual([]);
+    o.m.map.jumpTo({ center: [NEAR[0] + 360 / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    await o.m.frame();
+    expect(errors).toEqual(['gone']);
+    expect(o.d.asked.filter((k) => k === east)).toHaveLength(1);
+  });
+
+  it('a failure ahead gives its slot on: an idle map draws a frame for the rest', async () => {
+    const o = await withDesk();
+    await viewIn(o);
+    const repaint = vi.spyOn(o.m.map, 'triggerRepaint');
+    o.d.answer(EAST_TILE, 'gone');
+    expect(repaint).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tile that arrives when it is ahead no longer is not uploaded', async () => {
+    const o = await withDesk();
+    expect(await viewIn(o)).toContain(EAST_TILE);
+    o.d.answer(EAST_TILE);
+    // Far west before the next frame: neither wanted nor ahead there.
+    o.m.map.jumpTo({ center: [NEAR[0] - (4 * 360) / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({ tilesLoaded: 1, tilesAhead: 0 });
+  });
+
+  it('a wanted tile takes back the slot of one ahead, which is asked for again later', async () => {
+    const o = await withDesk({}, [1200, 1200]);
+    // The view's own come in, however many frames their slots take; then the ring has every slot.
+    const wanted = () => o.layer.missingTiles().missing.map((t) => t.key);
+    for (let i = 0; i < 20 && wanted().length > 0; i++) {
+      o.d.open().forEach((key) => o.d.answer(key));
+      await o.m.frame();
+    }
+    const ahead = o.d.open();
+    expect(ahead).toHaveLength(6);
+    // The six are the nearest, east and north. 210 px west the view wants three the ring had no slot
+    // for, and the six are ahead still.
+    o.m.map.jumpTo({ center: [NEAR[0] - (210 / 512) * (360 / 2 ** 15), NEAR[1]] });
+    await o.m.frame();
+    const taken = o.d.cancelled.slice();
+    expect(taken).toHaveLength(3);
+    expect(ahead).toEqual(expect.arrayContaining(taken));
+    for (const key of wanted()) expect(o.d.open()).toContain(key);
+    expect(o.d.open()).toHaveLength(6);
+    // They were ahead still: they come back once the view is in.
+    for (let i = 0; i < 20 && o.d.open().length > 0; i++) {
+      o.d.open().forEach((key) => o.d.answer(key));
+      await o.m.frame();
+    }
+    for (const key of taken) expect(o.d.asked.filter((k) => k === key)).toHaveLength(2);
+  });
+
+  it('a late reply to a cancelled tile serves the second request, and the second reply is dropped', async () => {
+    const o = await withDesk();
+    expect(await viewIn(o)).toContain(EAST_TILE);
+    o.m.map.jumpTo({ center: [NEAR[0] - (4 * 360) / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    expect(o.d.cancelled).toContain(EAST_TILE);
+    // Before it is asked for again, a reply is of no use.
+    o.d.answer(EAST_TILE);
+    await o.m.frame();
+    expect(o.layer.stats().tilesLoaded).toBe(1);
+    o.m.map.jumpTo({ center: [NEAR[0] + 360 / 2 ** 15, NEAR[1]] });
+    await o.m.frame();
+    expect(o.d.asked.filter((k) => k === EAST_TILE)).toHaveLength(2);
+    o.d.answer(EAST_TILE);
+    await o.m.frame();
+    const { loads, tilesLoaded } = o.layer.stats();
+    expect([loads, tilesLoaded]).toEqual([2, 2]);
+    o.d.answer(EAST_TILE);
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({ loads, tilesLoaded });
+  });
+
+  it('a context loss with tiles ahead in flight keeps the requests and loses no tile', async () => {
+    const o = await withDesk();
+    const ring = await viewIn(o);
+    o.d.answer(ring[0]);
+    await o.m.frame();
+    expect(o.layer.stats()).toMatchObject({ tilesLoaded: 2, tilesAhead: 1, pendingAhead: 1 });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await loseContext(o.m);
+      await expect.poll(() => o.m.map.getLayer('mesh-lots') !== undefined).toBe(true);
+      await o.m.frame();
+      expect(o.layer.stats()).toMatchObject({ tilesLoaded: 0, tilesAhead: 0, pending: 1 });
+      // The request in flight stands; the view's tile and the ring's first are asked for again.
+      expect(o.d.asked.filter((k) => k === ring[1])).toHaveLength(1);
+      expect(o.d.asked.filter((k) => k === o.view[0])).toHaveLength(2);
+      for (let i = 0; i < 6; i++) {
+        for (const key of [o.view[0], ...ring]) o.d.answer(key);
+        await o.m.frame();
+      }
+      expect(o.layer.stats()).toMatchObject({ pending: 0, pendingAhead: 0, tilesLoaded: 3 });
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it.each([
+    ['under the small cache', { coarse: true }],
+    ['when told not to', { ahead: false }]
+  ])('asks for none %s', async (_, options) => {
+    const o = await withDesk(options);
+    expect(await viewIn(o)).toEqual([]);
+  });
+
+  it('asks for none while the browser saves data', async () => {
+    const nav = navigator as Navigator & { connection?: object };
+    vi.spyOn(nav, 'connection', 'get').mockReturnValue({ saveData: true });
+    try {
+      const o = await withDesk();
+      expect(await viewIn(o)).toEqual([]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
+
 // ---- face lighting: each face is lit by its own outward normal ----
 
 /** z16, pitched and turned so two walls of the tower's lowest box face the camera. */

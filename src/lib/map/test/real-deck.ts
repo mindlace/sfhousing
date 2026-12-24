@@ -61,7 +61,9 @@ export async function harness(
     archiveUrl: FIXTURE_BUILDINGS,
     runtime,
     theme: 'light',
-    coarse: false
+    coarse: false,
+    // Their late arrivals would add frames to the tests.
+    ahead: false
   });
   map.addLayer(mesh);
   const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });

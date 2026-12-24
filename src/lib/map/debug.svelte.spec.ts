@@ -278,6 +278,41 @@ describe('installDebug models (the dev hook for trying a glb)', () => {
     }
   });
 
+  it('tallies the wanted tiles each drawn frame is without, until asked', async () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const draws = new Set<() => void>();
+    const map = {
+      on: (_: string, f: () => void) => draws.add(f),
+      off: (_: string, f: () => void) => draws.delete(f)
+    };
+    const mesh = {
+      missingTiles: () => ({ wanted: 2, missing: [{ key: 'a', bare: true }] }),
+      emptyTile: (key: string) => key === 'a'
+    };
+    const get = getWith(null, null);
+    const off = installDebug(
+      () => ({ ...get(), map, mesh }) as never,
+      fns(),
+      () => null
+    );
+    try {
+      const hook = window.__sfhMap!;
+      expect(hook.meshMissing()).toBeNull();
+      await hook.watchMeshMissing();
+      for (const draw of draws) draw();
+      expect(hook.meshMissing()).toMatchObject({
+        frames: 1,
+        meanShare: 0.5,
+        missed: 1,
+        missedEmpty: 1
+      });
+      expect(draws.size).toBe(0);
+      expect(hook.meshMissing()).toBeNull();
+    } finally {
+      off();
+    }
+  });
+
   it('loadSyntheticModel registers a model of at least the triangles asked for', async () => {
     vi.stubEnv('VITE_E2E', '1');
     const runtime = createLotRuntime();

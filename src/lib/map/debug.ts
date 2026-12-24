@@ -34,6 +34,7 @@ import type { Day } from '$lib/timelapse/time';
 import { readGlb } from './mesh/glb';
 import { packCell } from './pack';
 import type { ParcelRecord } from '$lib/data/parcel';
+import type { MissingReport } from './mesh/test/missing-tally';
 import type { HideFeed } from './test/synthetic-history';
 
 /** SimMap's timeline handle functions: the hook calls them, so the lazy path runs as in FZP. */
@@ -91,6 +92,14 @@ export interface SfhMapDebug {
   reloadBuildings(): void;
   /** Parity measurement only (fog is on by default). */
   setMeshFog(on: boolean): void;
+  /** bench:map only: fetches tiles ahead of the view (as it does by default) or not. */
+  setMeshAhead(on: boolean): void;
+  /**
+   * bench:map only: tallies the wanted tiles each frame is without from now on; `meshMissing` gives
+   * the report and ends it.
+   */
+  watchMeshMissing(): Promise<void>;
+  meshMissing(): MissingReport | null;
   /** bench:map only: registers `syntheticModel(triangles)`; null before the lot state exists. */
   loadSyntheticModel(triangles: number): Promise<ModelId | null>;
   readonly models: SfhMapModels & SfhSimModels;
@@ -300,6 +309,7 @@ export function installDebug(
     hiddenAt: typeof import('./test/synthetic-history').hiddenLotsAt;
     edgeDays: Float64Array;
   } | null = null;
+  let endWatch: (() => MissingReport) | null = null;
   const hook: SfhMapDebug = {
     get map() {
       return get().map;
@@ -336,6 +346,22 @@ export function installDebug(
     },
     reloadBuildings: () => get().mesh?.reload(),
     setMeshFog: (on) => get().mesh?.setFog(on),
+    setMeshAhead: (on) => get().mesh?.setAhead(on),
+    watchMeshMissing: async () => {
+      const { MissingTally } = await import('./mesh/test/missing-tally');
+      const { map, mesh } = get();
+      endWatch?.();
+      if (!map || !mesh) return;
+      const tally = new MissingTally();
+      const onRender = () => tally.frame(mesh.missingTiles(), performance.now());
+      map.on('render', onRender);
+      endWatch = () => {
+        map.off('render', onRender);
+        endWatch = null;
+        return tally.report((key) => mesh.emptyTile(key));
+      };
+    },
+    meshMissing: () => endWatch?.() ?? null,
     loadSyntheticModel: async (triangles) => {
       const { syntheticModel } = await import('./mesh/test/synthetic-model');
       return get().runtime?.control.registerModel(syntheticModel(triangles)) ?? null;
