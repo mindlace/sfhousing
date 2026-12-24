@@ -269,6 +269,7 @@ test('a plan and a policy published on a dataset stored by content open', …)  
       <li>Produces: <code>buildManifest(a)</code> takes <code>address: (name: string) =&gt; string</code>; <code>versionAddress(v: string)</code> gives <code>/data/&lt;v&gt;/&lt;name&gt;</code>. Live builds use content addresses, fixture builds <code>versionAddress</code>.</li>
     </ul>
     <ul>
+      <li id="t5-s0"><input type="checkbox"> Before the tests: the calibration step writes the version into prose labels of <code>calibration.json</code> and its working reports; reword those labels so that they name no dataset. <code>panel-options.bin</code> is written with <code>idsHash</code> over the keys of <code>panel-options-keys.json</code>. The golden build is also the test that V15, V31 and V36 accept files with no name.</li>
       <li id="t5-s1"><input type="checkbox"> Write the failing tests.
         <pre><code data-lang="ts">// manifest.test.ts: 'gives every file its content address in a live build'
 for (const f of manifestFiles(m, GLYPHS)) expect(f.url).toMatch(/^\/data\/files\/[0-9a-f]{64}/);
@@ -302,6 +303,7 @@ for (const name of filesOf(outDir)) if (!['manifest.json', 'report.json'].includ
     </ul>
     <p><code>servedSize</code> sends <code>HEAD</code> with <code>Accept-Encoding: identity</code> and a query that defeats caches (as <code>dataset-check.ts:5</code> does), 64 at once, with the retries <code>datasetServed</code> has. Order of an upload: private archives as today, missing files (8 at a time, as today), <code>data/&lt;v&gt;/checks/</code>, <code>report.json</code>, manifest last.</p>
     <ul>
+      <li id="t6-s0"><input type="checkbox"> <code>fonts/OFL.txt</code>, which no manifest field names, is sent with the fonts to <code>/data/files/&lt;font folder hash&gt;/OFL.txt</code> (<code>addressFiles</code> and <code>fontNames</code> give it).</li>
       <li id="t6-s1"><input type="checkbox"> Write the failing tests.
         <pre><code data-lang="ts">// content-upload.test.ts
 // 'sends only files that are missing or of another size': three files, sizes ok / null / short
@@ -331,6 +333,7 @@ await expect(servedSize(origin, always503)(url)).rejects.toThrow(/503/);
     <p><strong>Interfaces</strong></p>
     <ul><li>Consumes: tasks 5 and 6; staging running part 1 (Task 4, step 8). Produces: the published version part 3 is compared with; write it in the ledger as <code>&lt;v2&gt;</code>.</li></ul>
     <ul>
+      <li id="t7-s0"><input type="checkbox"> The docs also say that <code>data:local</code>, <code>history-page/cli.ts build</code>, <code>map-stream-live</code> and the checks' <code>--version</code> read production by default, and that production cannot serve a dataset stored by content until the next release: give <code>--from</code> staging until then.</li>
       <li id="t7-s1"><input type="checkbox"> Update the docs. Commit: <code>docs: datasets stored by content</code>.</li>
       <li id="t7-s2"><input type="checkbox"> <code>git merge origin/main</code>; <code>npm run pipeline -- build</code>; name the new dataset in the verdicts and commit; run the three checks as in Task 4 step 5. Expected: invariants pass, each check exits 0.</li>
       <li id="t7-s3"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>. Expected: every file sent. Then <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;STAGING_ORIGIN&gt;</code>.</li>
