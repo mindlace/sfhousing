@@ -1,5 +1,6 @@
 // The hand-made towers of a `solids` run: what stops one being drawn, their models, and the pieces
 // of today's shape with the models in their place.
+import type { SolidMesh } from '../../../src/lib/solids/piece.js';
 import type { Duck } from '../duck.js';
 import type { ArtifactPiece, BuildingModel } from '../solids/assemble.js';
 import type { Cutter } from '../solids/cut.js';
@@ -89,54 +90,83 @@ export interface Towers {
 
 const toHundredth = (v: number): number => Math.round(v * 100) / 100;
 
-/** Models every file; `towerProblems` has found nothing. */
+/**
+ * Whether an error is the run's and not one file's: it was cancelled, or memory ran out. Every file
+ * after it would fail too, so it ends the run.
+ */
+function endsTheRun(error: unknown): boolean {
+  if (!(error instanceof Error)) return true;
+  // the join's library does not work on after a trap
+  if (error instanceof RangeError || error instanceof WebAssembly.RuntimeError) return true;
+  return (
+    error.name === 'AbortError' ||
+    /out of memory|cannot enlarge memory|bad_alloc|interrupt error/i.test(error.message)
+  );
+}
+
+/** One file's model, with its mesh whole on the grid, or why it is not drawn. */
+async function modelTower(
+  db: Duck,
+  file: ShapeFile,
+  cutter: Cutter
+): Promise<{ built: ModelledBuilding; mesh: SolidMesh } | Fallback> {
+  const { bid } = file;
+  const mesh = await shapeMesh(file);
+  const tooCurved = curvedFallback(mesh);
+  if (tooCurved) return tooCurved;
+  const { footprint, neighbours } = await siteOf(db, bid, replacedBy(file));
+  const [ownGround, ...theirs] = await ringsOnGrid(db, [
+    footprint,
+    ...neighbours.map((n) => n.rings)
+  ]);
+  const fit = modelFit(mesh, await modelLngLat(db, mesh, file.frame));
+  const lots = await lotsOf(db, bid, bid);
+  const built = modelBuilding({
+    file,
+    fit,
+    lots: new Map([...lots].map(([lot, polygons]) => [lot, polygons.flat()])),
+    footprint: ownGround,
+    neighbours: neighbours.map((n, i) => ({ bid: n.bid, rings: theirs[i] })),
+    cutter
+  });
+  return 'fallback' in built ? built : { built, mesh: snapModel(fit) };
+}
+
+/**
+ * Models every file; `towerProblems` has found nothing. A file that throws is not drawn, its
+ * message kept, and the others go on; V43 then fails the build and names it.
+ */
 export async function modelTowers(
   db: Duck,
   files: ReadonlyMap<string, ShapeFile>,
   cutter: Cutter
 ): Promise<Towers> {
   const towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
-  const notDrawn = (file: ShapeFile, { fallback, why }: Fallback): void => {
-    towers.audits.set(file.bid, { reason: fallback, pastM: null, overlaps: null, mesh: null });
-    towers.notes.push(`${shapeFileName(file)}: not drawn: ${fallback}: ${why}`);
-  };
   for (const [bid, file] of files) {
-    const mesh = await shapeMesh(file);
-    const tooCurved = curvedFallback(mesh);
-    if (tooCurved) {
-      notDrawn(file, tooCurved);
-      continue;
-    }
-    const { footprint, neighbours } = await siteOf(db, bid, replacedBy(file));
-    const [ownGround, ...theirs] = await ringsOnGrid(db, [
-      footprint,
-      ...neighbours.map((n) => n.rings)
-    ]);
-    const fit = modelFit(mesh, await modelLngLat(db, mesh, file.frame));
-    const lots = await lotsOf(db, bid, bid);
-    const built = modelBuilding({
-      file,
-      fit,
-      lots: new Map([...lots].map(([lot, polygons]) => [lot, polygons.flat()])),
-      footprint: ownGround,
-      neighbours: neighbours.map((n, i) => ({ bid: n.bid, rings: theirs[i] })),
-      cutter
+    const name = shapeFileName(file);
+    const made = await modelTower(db, file, cutter).catch((error: unknown): Fallback => {
+      if (endsTheRun(error)) throw error;
+      return { fallback: 'failed', why: (error as Error).message };
     });
-    if ('fallback' in built) {
-      notDrawn(file, built);
+    if ('fallback' in made) {
+      const { fallback, why } = made;
+      const reason = fallback === 'failed' ? (`failed: ${why}` as const) : fallback;
+      towers.audits.set(bid, { reason, pastM: null, overlaps: null, mesh: null });
+      towers.notes.push(`${name}: not drawn: ${fallback}: ${why}`);
       continue;
     }
+    const { built, mesh } = made;
     towers.drawn.set(bid, built);
     towers.audits.set(bid, {
       reason: null,
       pastM: toHundredth(built.pastFootprintM),
       overlaps: built.overlaps.map((o) => ({ bid: o.bid, areaM2: toHundredth(o.areaM2) })),
-      mesh: snapModel(fit)
+      mesh
     });
     for (const replaced of replacedBy(file)) towers.replaced.add(replaced);
     for (const { lot, volumeM3 } of built.leftOut)
       towers.notes.push(
-        `${shapeFileName(file)}: ${volumeM3.toFixed(3)} m³ of it on lot ${lot} is too thin to draw`
+        `${name}: ${volumeM3.toFixed(3)} m³ of it on lot ${lot} is too thin to draw`
       );
   }
   return towers;

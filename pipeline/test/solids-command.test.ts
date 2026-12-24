@@ -794,6 +794,48 @@ describe('hand-made towers', () => {
     expect(out.join('\n')).toMatch(/3512014_b14\.json: not drawn: curved: 254 curved walls/);
   });
 
+  describe('when one tower cannot be made', () => {
+    const both = async () => [
+      await tower(replacing),
+      await shapeOf('b10', ['3512010', '3512011'], box(-5, -10, 0, 5, 10, 24))
+    ];
+    /** Fails at b10's first cut; b14 stands on one lot and is not cut. */
+    const failing = (error: unknown): Partial<SolidsCommandOpts> => ({
+      cutter: () => {
+        throw error;
+      }
+    });
+
+    it('draws the others, and keeps the message', async () => {
+      const files = await both();
+      const { code, err, out, rows, buildings } = await solidsWith(
+        files,
+        failing(new Error('the cut has no inside'))
+      );
+      expect([code, err]).toEqual([0, '']);
+      expect(own(rows, 'b10')).toEqual(own(before, 'b10'));
+      expect(own(buildings, 'b10')[0]).toMatchObject({
+        method: 'parts',
+        model_reason: 'failed: the cut has no inside',
+        model_past_m: null
+      });
+      expect(own(buildings, 'b14')[0]).toMatchObject({ method: 'modelled', model_reason: null });
+      expect(out).toContain('solids.buildings.model_fallback 1');
+      expect(out).toContain('3512010_b10.json: not drawn: failed: the cut has no inside');
+    });
+
+    it.each([
+      ['out of memory', new RangeError('Array buffer allocation failed')],
+      ['a dead library', new WebAssembly.RuntimeError('memory access out of bounds')],
+      ['a full database', new Error('Out of Memory Error: failed to allocate data of size 32 KiB')],
+      ['cancelled', new DOMException('The operation was aborted', 'AbortError')],
+      ['a cancelled query', new Error('INTERRUPT Error: Interrupted!')]
+    ])('stops the run when it is %s', async (_, error) => {
+      const files = await both();
+      await expect(solidsWith(files, failing(error))).rejects.toBe(error);
+    });
+  });
+
   it('counts no replaced or modelled piece as drawn from its roof fit', async () => {
     const box13 = box(-3, -10, 0, 3, 10, 7);
     const fitted = async (files: ShapeFile[]) => {

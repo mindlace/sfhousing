@@ -48,6 +48,8 @@ import {
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import { weldPiece, type WeldedPiece } from '../lib/mesh-weld';
+import { POINTS_FALLBACKS } from '../lib/towers/scores';
+import { shapeFileName } from '../lib/towers/shape';
 import { TOWERS } from '../solids-config';
 import {
   checkFarTiles,
@@ -66,6 +68,9 @@ import { BUILDINGS_PMTILES, isTowerOnNoLot, noLotPolygons, parcelIdsByTile } fro
 
 export const MESH_TILES_PMTILES = 'mesh-tiles.pmtiles';
 export const MESH_TILES_DUMP = 'mesh-tiles.decoded.json';
+
+/** Before the reason and the file of a tower that is not drawn, in the counts. */
+export const NOT_DRAWN = 'solids.modelled.not_drawn.';
 
 const HINT = 'run npm run pipeline -- solids';
 const GZIP_LEVEL = 9;
@@ -613,6 +618,31 @@ async function solidsCounts(
   return counts;
 }
 
+/**
+ * The hand-made towers a fault keeps off the map: `solids.modelled.not_drawn.<reason>.<file>` for
+ * each, which V43 fails on and names, and a warning with the whole reason.
+ */
+async function towersNotDrawn(
+  db: Duck,
+  files: { buildings: string; pieces: string }
+): Promise<{ counts: Record<string, number>; warnings: string[] }> {
+  const rows = await db.all<{ bid: string; reason: string; lots: string[] }>(`
+    SELECT bid, any_value(b.model_reason) AS reason,
+           list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots
+    FROM read_parquet(${q(files.buildings)}) b JOIN read_parquet(${q(files.pieces)}) USING (bid)
+    WHERE b.model_reason IS NOT NULL
+      AND b.model_reason NOT IN (${POINTS_FALLBACKS.map(q).join()})
+    GROUP BY bid ORDER BY lots, bid`);
+  const named = rows.map((r) => ({ name: shapeFileName(r), reason: r.reason }));
+  return {
+    counts: Object.fromEntries(
+      // `failed` has its message after it
+      named.map(({ name, reason }) => [`${NOT_DRAWN}${reason.split(':')[0]}.${name}`, 1])
+    ),
+    warnings: named.map(({ name, reason }) => `${name}: the tower is not drawn: ${reason}`)
+  };
+}
+
 interface PieceRecord {
   parcel_id: string | null;
   bid: string;
@@ -696,8 +726,8 @@ async function oldOnNoLot(db: Duck, solidPieces: string): Promise<(OldBox & { bi
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
  * its pieces into z14 and z15 tiles one z14 tile at a time and its towers' lots into z12 and z13
  * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts), gzip each and
- * write MESH_TILES_PMTILES into outDir. Returns the counts, a warning naming each of the first
- * mismatched pieces, one for each old box on no lot that the buildings tiles keep of a tower (read
+ * write MESH_TILES_PMTILES into outDir. Returns the counts, a warning for each hand-made tower a
+ * fault keeps off the map (`towersNotDrawn`), one naming each of the first mismatched pieces, one for each old box on no lot that the buildings tiles keep of a tower (read
  * from `low_export` and that archive, both made before) and one when the artifact has no piece to
  * draw (so the manifest has no meshTiles). Without the artifact nothing is written.
  */
@@ -712,7 +742,8 @@ export async function writeMeshTiles(a: {
   if (!files) return { written: false, counts: {}, warnings: [] };
   const problem = await solidsContentProblem(db, files.pieces);
   if (problem) throw new BuildError(problem);
-  const counts = await solidsCounts(db, files);
+  const notDrawn = await towersNotDrawn(db, files);
+  const counts = { ...(await solidsCounts(db, files)), ...notDrawn.counts };
   counts['solids.pieces.open'] = 0;
   counts['solids.pieces.over_cap'] = 0;
   counts['solids.pieces.fallback_open'] = 0;
@@ -848,7 +879,7 @@ export async function writeMeshTiles(a: {
   // the map widens its culls by MESH_TILE_OVERHANG: V43 fails on a piece past it
   counts['mesh_tiles.max_overhang'] = maxOverhang;
   counts['mesh_tiles.over_overhang'] = overOverhang;
-  const warnings = [...noLotKept, ...problems.slice(0, MISMATCH_WARNINGS)];
+  const warnings = [...notDrawn.warnings, ...noLotKept, ...problems.slice(0, MISMATCH_WARNINGS)];
   if (problems.length > MISMATCH_WARNINGS)
     warnings.push(`${problems.length - MISMATCH_WARNINGS} more mesh tile pieces differ`);
   if (tiles.length === 0) {
