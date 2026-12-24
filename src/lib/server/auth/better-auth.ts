@@ -126,7 +126,7 @@ export function getAuth(
   verifyAuthSecret(env.BETTER_AUTH_SECRET);
   const methods = opts.methods ?? methodsFromEnv(env);
   // Raw drizzle db for the Better-Auth adapter; the app `Database` wrapper for our helpers.
-  const db = drizzle(env.DB, { schema });
+  const db = drizzle(env.DB);
   const drizzleDb = getDb(platform);
   // Request-scoped: ids of users created during THIS request. The `getAuth` closure is
   // re-created per request, so concurrent requests never share this set. Used to tell an

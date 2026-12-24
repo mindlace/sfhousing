@@ -21,7 +21,7 @@ npm run dev
 
 If you see type errors about `worker-configuration`, run `npm run types`.
 
-`.npmrc` sets `legacy-peer-deps=true` (the drizzle release candidates declare an optional `effect` peer). The lockfile pins `drizzle-orm` 1.0.0-rc.4-5d5b77c and `drizzle-kit` 1.0.0-rc.4-ca0f029 while `package.json` keeps caret ranges: do not run a blind `npm update` on drizzle.
+`.npmrc` sets `legacy-peer-deps=true` (the drizzle release candidates declare an optional `effect` peer). The lockfile pins `drizzle-orm` 1.0.0-rc.5-ab785fc and `drizzle-kit` 1.0.0-rc.5-ab785fc while `package.json` keeps caret ranges: do not run a blind `npm update` on drizzle.
 
 ## Scoped reference docs
 

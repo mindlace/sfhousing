@@ -8,7 +8,7 @@ import { createTestD1, testPlatform } from './d1';
 
 export function freshDb(): { db: Database; shim: D1Database; close(): void } {
   const t = createTestD1();
-  const db = drizzle(t.d1, { schema });
+  const db = drizzle(t.d1);
   return { db, shim: t.d1, close: t.close };
 }
 

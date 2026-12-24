@@ -13,7 +13,7 @@ npm run dev
 ```
 
 - `wrangler types --strict-vars=false` makes `wrangler.jsonc` vars type as `string` (not string literals), so the dev-only `PUBLIC_DATASET_VERSION` override can be set. `worker-configuration.d.ts` is generated and gitignored; `npm run types` regenerates it.
-- `.npmrc` sets `legacy-peer-deps=true` because the drizzle release candidates declare an optional `effect` peer. The lockfile pins `drizzle-orm` 1.0.0-rc.4-5d5b77c and `drizzle-kit` 1.0.0-rc.4-ca0f029 (the versions planafoot resolves) while `package.json` keeps caret ranges. Do not run a blind `npm update` on drizzle; bump both deliberately and re-run `npm run db:generate` to check.
+- `.npmrc` sets `legacy-peer-deps=true` because the drizzle release candidates declare an optional `effect` peer. The lockfile pins `drizzle-orm` 1.0.0-rc.5-ab785fc and `drizzle-kit` 1.0.0-rc.5-ab785fc while `package.json` keeps caret ranges. Do not run a blind `npm update` on drizzle; bump both deliberately and re-run `npm run db:generate` to check.
 - `@types/node` is a devDependency so the `scripts/*.ts` files (run with `tsx`) type-check.
 
 ## `.dev.vars`
