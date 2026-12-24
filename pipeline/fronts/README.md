@@ -4,7 +4,7 @@
 
 ## How it was made
 
-Mapillary street photos were flattened onto the known street line of each lot and read by Claude Opus, a language model that reads pictures, following [guide.md](guide.md). The guide names every field and code. A house is in the table when all of these hold:
+Mapillary street photos were flattened onto the known street line of each lot and read by a language model that reads pictures, following [guide.md](guide.md). The guide names every field and code. A house is in the table when all of these hold:
 
 - the photo's position passed its own check (`self_check` at least 0.1);
 - the reader could tell which house belongs to the lot (`align` is `ok` on every line);

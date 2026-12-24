@@ -1,6 +1,6 @@
 // The street sides of a building: which of its walls face a street, which of them is the front,
 // and the pavement along it. Metres in EPSG:7131, x east and y north.
-import type { Pt } from '../../../src/lib/solids/rings.js';
+import { pointInRing, type Pt } from '../../../src/lib/solids/rings.js';
 import { FRONTS } from '../../fronts-config.js';
 import type { Ring } from '../../geom.js';
 import type { Duck } from '../duck.js';
@@ -194,7 +194,7 @@ interface OpenSide extends Frame {
   u1: number;
   v: number;
   strayM: number;
-  /** The CNNs its walls and its line face. */
+  /** The CNNs the front line and the walls along it face, its own among them. */
   faced: Set<string>;
   cnn: string;
   street: string;
@@ -287,10 +287,13 @@ function openSides(outline: Ring, streets: StreetsByFace): OpenSide[] {
       u1,
       v,
       strayM: v - back,
+      // Not a slanted wall's: a cut corner joined to this side can face the other street.
       faced: new Set([
         cnn,
         ...votes.keys(),
-        ...side.flatMap((w) => (w.street ? [w.street.cnn] : []))
+        ...side.flatMap((w) =>
+          w.street && dot(w.outward, f.out) >= PARALLEL_COS ? [w.street.cnn] : []
+        )
       ]),
       cnn,
       street: streets.nameOf(cnn),
@@ -306,8 +309,7 @@ function frontagesOf(sides: OpenSide[]): OpenSide[][] {
   for (const side of sides) {
     const same = (o: OpenSide): boolean =>
       dot(o.out, side.out) >= facingCos &&
-      ((side.street !== '' && o.street === side.street) ||
-        [...side.faced].some((cnn) => o.faced.has(cnn)));
+      (o.cnn === side.cnn || (side.street !== '' && o.street === side.street));
     const frontage = out.find((f) => f.some(same));
     if (frontage) frontage.push(side);
     else out.push([side]);
@@ -402,8 +404,11 @@ export function streetSides(i: {
   if (sides.length === 0) return [];
   // A street's number changes at each crossing, and an address or a photo near one can carry the
   // next segment's: the same name counts as the same street.
+  const isOwn = (s: OpenSide, cnn: string): boolean =>
+    s.cnn === cnn || (s.street !== '' && i.streets.nameOf(cnn) === s.street);
+  // A street that is some side's own is that side's alone, whatever else a long line also faces.
   const isOn = (s: OpenSide, cnn: string): boolean =>
-    s.faced.has(cnn) || (s.street !== '' && i.streets.nameOf(cnn) === s.street);
+    sides.some((o) => isOwn(o, cnn)) ? isOwn(s, cnn) : s.faced.has(cnn);
   for (const s of sides) for (const [cnn, n] of i.addresses) if (isOn(s, cnn)) s.addresses += n;
 
   const main = mainOf(sides, isOn, i.readCnn);
@@ -470,6 +475,9 @@ export async function addressesByLot(db: Duck): Promise<Map<string, Map<string, 
   return out;
 }
 
+const inPolygon = ([outer, ...holes]: Ring[], p: Pt): boolean =>
+  pointInRing(p, outer) && !holes.some((hole) => pointInRing(p, hole));
+
 /** The city's lots by place, to ask whether a point lies on somebody else's land. */
 export class LotsByPlace {
   private readonly cells = new Map<string, { lot: string; rings: Ring[] }[]>();
@@ -493,17 +501,12 @@ export class LotsByPlace {
     return (p) => {
       let other = false;
       eachCell(p[0], p[1], p[0], p[1], (key) => {
-        other = (this.cells.get(key) ?? []).some((l) => !mine.has(l.lot) && holds(l.rings, p));
+        other = (this.cells.get(key) ?? []).some((l) => !mine.has(l.lot) && inPolygon(l.rings, p));
       });
       return other;
     };
   }
 }
-
-const EAST = frameOf([1, 0]);
-/** Whether a polygon holds a point, by the crossings of a line east from it. */
-const holds = (rings: Ring[], p: Pt): boolean =>
-  rings.flatMap((ring) => crossings(ring, EAST, p)).filter((d) => d > 0).length % 2 === 1;
 
 /**
  * The active lots of `src_parcels` by map lot, so a condominium's records are one lot. The

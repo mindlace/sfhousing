@@ -269,6 +269,70 @@ describe('streetSides', () => {
   });
 });
 
+describe('streetSides on a house with a cut corner', () => {
+  // The corner house with its street corner cut at 45 degrees: the cut joins the long side on Side
+  // St, and faces Front St.
+  const cut = (m: number): Ring => [
+    [22, 0],
+    [30 - m, 0],
+    [30, m],
+    [30, 20],
+    [22, 20]
+  ];
+  // Side St's next segment, past the crossing.
+  const next: Street = {
+    cnn: '201',
+    name: 'SIDE ST',
+    line: [
+      [40, 100],
+      [40, 200]
+    ]
+  };
+  const on = [FRONT, SIDE, next];
+  const counts = (got: ReturnType<typeof sides>) =>
+    Object.fromEntries(got.map((s) => [s.street, s.addresses]));
+
+  for (const m of [1, 2]) {
+    it(`takes the short side with more addresses, cut ${m} m`, () => {
+      const addresses = new Map([
+        ['100', 3],
+        ['200', 1]
+      ]);
+      const got = sides(cut(m), { ...CORNER_LOT, on, addresses });
+      expect(roles(got)).toEqual({ 'FRONT ST': 'main', 'SIDE ST': 'corner' });
+      expect(counts(got)).toEqual({ 'FRONT ST': 3, 'SIDE ST': 1 });
+    });
+
+    it(`takes the short side that was read over an address on the other street, cut ${m} m`, () => {
+      const got = sides(cut(m), {
+        ...CORNER_LOT,
+        on,
+        addresses: new Map([['200', 1]]),
+        readCnn: '100'
+      });
+      expect(roles(got)).toEqual({ 'FRONT ST': 'main', 'SIDE ST': 'corner' });
+      expect(counts(got)).toEqual({ 'FRONT ST': 0, 'SIDE ST': 1 });
+    });
+
+    it(`counts the next segment of a street as that street, cut ${m} m`, () => {
+      const addresses = new Map([
+        ['100', 1],
+        ['201', 2]
+      ]);
+      const got = sides(cut(m), { ...CORNER_LOT, on, addresses });
+      expect(roles(got)).toEqual({ 'FRONT ST': 'corner', 'SIDE ST': 'main' });
+      expect(counts(got)).toEqual({ 'FRONT ST': 1, 'SIDE ST': 2 });
+      const read = sides(cut(m), {
+        ...CORNER_LOT,
+        on,
+        addresses: new Map([['100', 5]]),
+        readCnn: '201'
+      });
+      expect(roles(read)['SIDE ST']).toBe('main');
+    });
+  }
+});
+
 describe('streetSides beside other lots', () => {
   // On Front St: a corner house on Side St and the house next to it, wall to wall.
   const lots = new LotsByPlace([
