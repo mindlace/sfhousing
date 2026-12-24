@@ -6,6 +6,7 @@ import { groundAt } from '$lib/data/ground-codec';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { nearerShare } from '../ground/depth';
+import { buildDeckMesh } from '../decks/build';
 import { farGround } from '../ground/far';
 import { CENTER } from '../camera';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
@@ -619,6 +620,39 @@ describe('MeshLotsLayer on the GPU', () => {
     expect(farGround(ground.grid!)).toBe(far);
   });
 
+  it('says that the decks are in, or have failed, and asks for no tile again', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const said: string[] = [];
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage() {},
+      terminate() {}
+    };
+    m.map.addLayer(
+      new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        ground: createMapGround(GROUND_FILES),
+        groundUrl: '/ground.bin',
+        decksUrl: '/decks.bin',
+        onDecks: () => said.push('decks'),
+        onDecksFailed: (message) => said.push(message),
+        onArchiveError: (message) => said.push(`archive: ${message}`),
+        createWorker: () => worker as unknown as Worker
+      })
+    );
+    const mesh = buildDeckMesh(
+      [],
+      hillGrid(() => 90)
+    );
+    const reply = (data: FromWorker) => worker.onmessage?.({ data } as MessageEvent<FromWorker>);
+    reply({ type: 'decks', mesh });
+    reply({ type: 'decksFailed', message: 'decks: HTTP 503' });
+    expect(said).toEqual(['decks', 'decks: HTTP 503']);
+  });
+
   it('counts mesh tiles and fallbacks in stats', async () => {
     // Centred on the edge between z15 columns 5241 and 5242, so the view wants two z15 tiles.
     const camera: CameraFrame = {
@@ -1182,7 +1216,8 @@ describe('MeshLotsLayer on the GPU', () => {
       type: 'init',
       url: new URL(FIXTURE_BUILDINGS, location.href).href,
       meshUrl: new URL(FIXTURE_MESH_TILES, location.href).href,
-      groundUrl: null
+      groundUrl: null,
+      decksUrl: null
     });
     m.map.removeLayer(layer.id);
     const plain = new MeshLotsLayer({
@@ -1199,11 +1234,12 @@ describe('MeshLotsLayer on the GPU', () => {
       type: 'init',
       url: new URL(FIXTURE_BUILDINGS, location.href).href,
       meshUrl: null,
-      groundUrl: null
+      groundUrl: null,
+      decksUrl: null
     });
   });
 
-  it('posts the ground url, resolved, unless the ground has failed already', async () => {
+  it('posts the ground and decks urls, resolved, unless the ground has failed already', async () => {
     const m = await mount({ camera: TOP, withMesh: false });
     const init = (ground: MapGroundOwner) => {
       const posted: ToWorker[] = [];
@@ -1212,6 +1248,7 @@ describe('MeshLotsLayer on the GPU', () => {
         archiveUrl: FIXTURE_BUILDINGS,
         ground,
         groundUrl: '/ground.bin',
+        decksUrl: '/decks.bin',
         runtime: m.runtime,
         theme: 'light',
         coarse: false,
@@ -1222,9 +1259,10 @@ describe('MeshLotsLayer on the GPU', () => {
       return posted[0];
     };
     expect(init(createMapGround(GROUND_FILES))).toMatchObject({
-      groundUrl: new URL('/ground.bin', location.href).href
+      groundUrl: new URL('/ground.bin', location.href).href,
+      decksUrl: new URL('/decks.bin', location.href).href
     });
-    expect(init(createMapGround(null))).toMatchObject({ groundUrl: null });
+    expect(init(createMapGround(null))).toMatchObject({ groundUrl: null, decksUrl: null });
     const half = { archiveUrl: '', runtime: m.runtime, theme: 'light', coarse: false } as const;
     // @ts-expect-error a ground is given with its url
     void ((): MeshLotsOptions => ({ ...half, ground: createMapGround(null) }));

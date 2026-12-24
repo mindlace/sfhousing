@@ -102,7 +102,8 @@ vi.mock('./mesh/layer', async (importOriginal) => {
                 type: 'init',
                 url: new URL(flags.brokenArchive, location.href).href,
                 meshUrl: null,
-                groundUrl: null
+                groundUrl: null,
+                decksUrl: null
               });
             }
             if (m.type === 'retry' && good) {

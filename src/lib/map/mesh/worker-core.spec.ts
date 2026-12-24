@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encodeDecks, type Deck } from '$lib/data/decks-codec';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
+import { buildDeckMesh } from '../decks/build';
 import { farGround, type FarGround } from '../ground/far';
 import { hillGrid } from '../test/hill-grid';
 import { LOT_LOOK } from '../types';
@@ -68,7 +70,7 @@ describe('worker core', () => {
 
   it('posts a tile mesh with every buffer in the transfer list', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null, decksUrl: null });
     await handle({ type: 'tile', ...REF });
     const [m, t] = posts[0];
     expect(m).toMatchObject({ type: 'tile', ...REF });
@@ -80,7 +82,7 @@ describe('worker core', () => {
   it('posts mesh null for a tile the archive does not have', async () => {
     source = { getZxy: async () => undefined };
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null, decksUrl: null });
     await handle({ type: 'tile', ...REF });
     expect(posts).toEqual([[{ type: 'tile', ...REF, mesh: null, source: 'mvt', decodeMs: 0 }, []]]);
   });
@@ -92,7 +94,7 @@ describe('worker core', () => {
       }
     };
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null, decksUrl: null });
     await handle({ type: 'tile', ...REF });
     expect(posts[0][0]).toEqual({ type: 'error', ...REF, message: 'boom' });
   });
@@ -107,7 +109,7 @@ describe('worker core', () => {
       }
     };
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null, decksUrl: null });
     const pending = handle({ type: 'tile', ...REF });
     await handle({ type: 'cancel', ...REF });
     expect(signal?.aborted).toBe(true);
@@ -121,7 +123,7 @@ describe('worker core', () => {
 
   it('retry opens the archive again with the same url', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl: null, decksUrl: null });
     await handle({ type: 'retry' });
     expect(opened).toEqual(['u', 'u']);
   });
@@ -194,7 +196,13 @@ describe('worker core: the mesh archive', () => {
     );
   const ready = async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url', groundUrl: null });
+    await handle({
+      type: 'init',
+      url: 'buildings-url',
+      meshUrl: 'mesh-url',
+      groundUrl: null,
+      decksUrl: null
+    });
     return handle;
   };
 
@@ -302,7 +310,13 @@ describe('worker core: the mesh archive', () => {
             },
       (m, t) => void posts.push([m, t])
     );
-    await handle({ type: 'init', url: 'buildings-url', meshUrl: 'mesh-url', groundUrl: null });
+    await handle({
+      type: 'init',
+      url: 'buildings-url',
+      meshUrl: 'mesh-url',
+      groundUrl: null,
+      decksUrl: null
+    });
     await handle({ type: 'tile', ...REF });
     expect(posts).toEqual([[{ type: 'error', ...REF, message: 'buildings down' }, []]]);
   });
@@ -319,7 +333,13 @@ describe('worker core: the mesh archive', () => {
 
   it('reads every zoom from the buildings archive without a mesh URL', async () => {
     const handle = make();
-    await handle({ type: 'init', url: 'buildings-url', meshUrl: null, groundUrl: null });
+    await handle({
+      type: 'init',
+      url: 'buildings-url',
+      meshUrl: null,
+      groundUrl: null,
+      decksUrl: null
+    });
     for (const ref of [REF_13, REF_14, REF]) await handle({ type: 'tile', ...ref });
     expect(opened).toEqual(['buildings-url']);
     expect(asked.mesh).toEqual([]);
@@ -374,7 +394,7 @@ describe('worker core: the far tiles', () => {
       (url) => ({ getZxy: (...a) => (url === 'mesh-url' ? farGet : buildingsGet)(...a) }),
       (m, t) => void posts.push([m, t])
     );
-    await handle({ type: 'init', url: 'buildings-url', meshUrl, groundUrl });
+    await handle({ type: 'init', url: 'buildings-url', meshUrl, groundUrl, decksUrl: null });
     return handle;
   }
   /** The last mesh posted, whole. */
@@ -607,7 +627,7 @@ describe('worker core: the ground', () => {
 
   const make = async (groundUrl: string | null, open: () => TileSource = () => source) => {
     const handle = createWorkerCore(open, (m, t) => void posts.push([m, t]));
-    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl });
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl, decksUrl: null });
     return handle;
   };
   const types = () => posts.map(([m]) => m.type);
@@ -739,7 +759,13 @@ describe('worker core: the ground', () => {
       () => ({ getZxy: async () => ({ data: meshTileAt(REF) }) }),
       (m, t) => void posts.push([m, t])
     );
-    await handle({ type: 'init', url: 'u', meshUrl: 'mesh-url', groundUrl: 'ground-url' });
+    await handle({
+      type: 'init',
+      url: 'u',
+      meshUrl: 'mesh-url',
+      groundUrl: 'ground-url',
+      decksUrl: null
+    });
     answer(new Response(await groundBody(grid)));
     await handle({ type: 'tile', ...REF });
     expect(posts[1][0]).toMatchObject({ type: 'tile', source: 'mesh' });
@@ -829,6 +855,183 @@ describe('worker core: the ground', () => {
     const bases = new Set<number>();
     for (let at = 16; at < bytes.byteLength; at += SIM_STRIDE) bases.add(bytes.getInt16(at, true));
     expect([...bases]).toEqual([780]);
+  });
+});
+
+describe('worker core: the decks', () => {
+  const at: [number, number] = [-122.4179679, 37.7601348];
+  const grid = hillGrid((e) => 78 + e / 50, { at, spanM: 600 });
+  const deck: Deck = {
+    id: 'w1',
+    structure: null,
+    paint: 'major',
+    slab: true,
+    rule: 'measured',
+    ends: ['solid', 'landed'],
+    lng: Float64Array.from([at[0], at[0] + 1e-4]),
+    lat: Float64Array.from([at[1], at[1]]),
+    topM: Float32Array.from([90, 91]),
+    leftM: Float32Array.from([8, 8]),
+    rightM: Float32Array.from([8, 8])
+  };
+  const source: TileSource = {
+    getZxy: async (z, x, y) => ({ data: (await fixtureTile({ z, x, y })).slice().buffer })
+  };
+  let posts: Posted[];
+  let asked: string[];
+  /** Answers the last request made for each file. */
+  const answer = new Map<string, (r: Response | Error) => void>();
+
+  beforeEach(() => {
+    posts = [];
+    asked = [];
+    answer.clear();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.stubGlobal('fetch', (url: string) => {
+      asked.push(url);
+      return new Promise<Response>((resolve, reject) => {
+        answer.set(url, (r) => (r instanceof Error ? reject(r) : resolve(r)));
+      });
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const make = async (decksUrl: string | null, groundUrl: string | null = 'ground-url') => {
+    const handle = createWorkerCore(
+      () => source,
+      (m, t) => void posts.push([m, t])
+    );
+    await handle({ type: 'init', url: 'u', meshUrl: null, groundUrl, decksUrl });
+    return handle;
+  };
+  const types = () => posts.map(([m]) => m.type);
+  const deflated = async (bytes: Uint8Array) =>
+    new Response(
+      new Blob([bytes.slice()]).stream().pipeThrough(new CompressionStream('deflate-raw'))
+    ).arrayBuffer();
+  const giveGround = async () => answer.get('ground-url')!(new Response(await groundBody(grid)));
+  const giveDecks = async () =>
+    answer.get('decks-url')!(new Response(await deflated(encodeDecks([deck]))));
+  /** Lets the core do all it can before a request or a timer. */
+  const settle = async () => {
+    for (let turn = 0; turn < 50; turn++) await new Promise((r) => setImmediate(r));
+  };
+  const posted = async (count: number) => {
+    while (posts.length < count) await new Promise((r) => setImmediate(r));
+  };
+  /** Fails the decks' request that is out, and lets `waitMs` pass once the core waits. */
+  async function failThenWait(reply: Response | Error, waitMs: number): Promise<void> {
+    const before = asked.length;
+    answer.get('decks-url')!(reply);
+    while (vi.getTimerCount() === 0) await new Promise((r) => setImmediate(r));
+    vi.advanceTimersByTime(waitMs - 1);
+    expect(asked).toHaveLength(before);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(asked).toHaveLength(before + 1);
+  }
+
+  it('posts the decks once the ground is in, as one mesh', async () => {
+    await make('decks-url');
+    // both asked for at once
+    expect(asked).toEqual(['ground-url', 'decks-url']);
+    await giveDecks();
+    await settle();
+    expect(posts).toEqual([]);
+    await giveGround();
+    await posted(2);
+    expect(types()).toEqual(['ground', 'decks']);
+    const [m, transfer] = posts[1] as [Extract<FromWorker, { type: 'decks' }>, Transferable[]];
+    expect(m.mesh).toEqual(buildDeckMesh([deck], grid));
+    expect(m.mesh.bodyRanges).toHaveLength(1);
+    expect(transfer).toEqual([m.mesh.vertices, m.mesh.body.buffer, m.mesh.paint.buffer]);
+  });
+
+  it('asks again after 1 and 3 s when the request fails, then posts decksFailed once', async () => {
+    await make('decks-url');
+    await giveGround();
+    await posted(1);
+    await failThenWait(new Response('', { status: 503 }), 1000);
+    await failThenWait(new Error('network down'), 3000);
+    expect(types()).toEqual(['ground']);
+    answer.get('decks-url')!(new Response('', { status: 503 }));
+    await posted(2);
+    await settle();
+    expect(posts[1][0]).toEqual({ type: 'decksFailed', message: 'decks: HTTP 503' });
+    expect(types()).toEqual(['ground', 'decksFailed']);
+    expect(asked.filter((url) => url === 'decks-url')).toHaveLength(3);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('draws the decks when a request made again is answered', async () => {
+    await make('decks-url');
+    await giveGround();
+    await failThenWait(new Response('', { status: 503 }), 1000);
+    await giveDecks();
+    await posted(2);
+    expect(types()).toEqual(['ground', 'decks']);
+  });
+
+  it('does not ask again for a 404 or a file that does not decode', async () => {
+    const replies: [Response, RegExp][] = [
+      [new Response('', { status: 404 }), /^decks: HTTP 404$/],
+      [new Response('not deflated'), /./],
+      [new Response(await deflated(new TextEncoder().encode('not a deck file'))), /not a deck file/]
+    ];
+    for (const [reply, message] of replies) {
+      posts = [];
+      asked = [];
+      await make('decks-url');
+      answer.get('decks-url')!(reply);
+      await settle();
+      // said once the ground is in, as the decks are
+      expect(posts).toEqual([]);
+      await giveGround();
+      await posted(2);
+      await settle();
+      expect(types()).toEqual(['ground', 'decksFailed']);
+      expect((posts[1][0] as { message: string }).message).toMatch(message);
+      expect([asked.length, vi.getTimerCount()]).toEqual([2, 0]);
+    }
+  });
+
+  it('posts neither when the ground failed, and nothing at all with no decksUrl', async () => {
+    for (const give of [
+      giveDecks,
+      async () => answer.get('decks-url')!(new Response('', { status: 404 }))
+    ]) {
+      posts = [];
+      await make('decks-url');
+      answer.get('ground-url')!(new Response('', { status: 404 }));
+      await give();
+      await posted(1);
+      await settle();
+      expect(types()).toEqual(['groundFailed']);
+    }
+    posts = [];
+    asked = [];
+    await make('decks-url', null);
+    await settle();
+    // no ground to stand on: not even asked for
+    expect([posts, asked]).toEqual([[], []]);
+    await make(null);
+    await giveGround();
+    await posted(1);
+    await settle();
+    expect(types()).toEqual(['ground']);
+    expect(asked).toEqual(['ground-url']);
+  });
+
+  it('answers a tile while the decks are still loading', async () => {
+    const handle = await make('decks-url');
+    await giveGround();
+    await handle({ type: 'tile', ...REF });
+    expect(types()).toEqual(['ground', 'tile']);
+    await giveDecks();
+    await posted(3);
+    expect(types()).toEqual(['ground', 'tile', 'decks']);
   });
 });
 

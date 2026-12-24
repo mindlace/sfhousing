@@ -111,6 +111,8 @@ export interface MeshLayerOptions {
    * tile is meshed from archiveUrl's buildings tiles.
    */
   meshArchiveUrl?: string | null;
+  /** The dataset's bridge decks, resolved as archiveUrl is; asked for only with a ground. */
+  decksUrl?: string | null;
   runtime: LotRuntime;
   theme: Theme;
   coarse: boolean;
@@ -124,6 +126,10 @@ export interface MeshLayerOptions {
   onArchiveError?: (message: string) => void;
   /** The tiles the view wants and waits for; those ahead of it are not counted. */
   onPendingChange?: (pending: number) => void;
+  /** The bridge decks are in: called once, after the ground. */
+  onDecks?: () => void;
+  /** The decks failed for good, the ground being in: called once. With no ground, neither is. */
+  onDecksFailed?: (message: string) => void;
   /**
    * A sim program failed to compile or link: called once, and no sim cell is drawn (the tiles
    * keep drawing).
@@ -639,14 +645,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
     worker.onmessage = (e: MessageEvent<FromWorker>) => this.#onWorker(e.data);
     this.#worker = worker;
     this.#unsubscribeGround = this.#ground.subscribe(this.#repaint);
-    const { archiveUrl, meshArchiveUrl, groundUrl } = this.#opts;
+    const { archiveUrl, meshArchiveUrl, groundUrl, decksUrl } = this.#opts;
     const resolved = (url: string | null | undefined) =>
       url ? new URL(url, location.href).href : null;
+    const flat = this.#ground.state === 'flat';
     this.#post({
       type: 'init',
       url: new URL(archiveUrl, location.href).href,
       meshUrl: resolved(meshArchiveUrl),
-      groundUrl: this.#ground.state === 'flat' ? null : resolved(groundUrl)
+      groundUrl: flat ? null : resolved(groundUrl),
+      decksUrl: flat ? null : resolved(decksUrl)
     });
     // After init, so the worker opens the archive first; attach posts every unanswered sim op.
     this.#opts.runtime.simBuildings.attach({
@@ -1510,6 +1518,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       return this.#ground.arrive(m.grid);
     }
     if (m.type === 'groundFailed') return this.#ground.fail(m.message);
+    if (m.type === 'decks') return this.#opts.onDecks?.();
+    if (m.type === 'decksFailed') return this.#opts.onDecksFailed?.(m.message);
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
     if (!this.#pending.delete(key)) return;

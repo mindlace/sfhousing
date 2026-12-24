@@ -1,6 +1,8 @@
 import { inflateRawBody } from '../../data/column-file';
+import { decodeDecks } from '../../data/decks-codec';
 import { decodeGround, type GroundGrid } from '../../data/ground-codec';
 import { MESH_TILE_MIN_Z } from '../../data/mesh-tile';
+import { buildDeckMesh } from '../decks/build';
 import { farGround } from '../ground/far';
 import { retryWaitMs } from '../ground/retry';
 import { meshTile } from './build';
@@ -31,29 +33,39 @@ export function transferables(mesh: TileMeshData | SimCellMesh | LooksMesh | nul
 const keyOf = ({ z, x, y }: TileRef) => `${z}/${x}/${y}`;
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** The waits before ground.bin is asked for again: fewer than the terrain's, as every building waits. */
+/**
+ * The waits before ground.bin or decks.bin is asked for again: fewer than the terrain's, as every
+ * building waits for the ground.
+ */
 const GROUND_WAITS_MS: readonly number[] = [1000, 3000];
 
 /** The file's bytes, whole before they are read, so a body cut short is a request that failed. */
-async function requestGround(url: string): Promise<Uint8Array> {
+async function requestFile(name: string, url: string): Promise<Uint8Array> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`ground: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
 }
 
-/** Asks again when the request fails (`GROUND_WAITS_MS`), never when the file does not decode. */
-async function fetchGround(url: string): Promise<GroundGrid> {
+/**
+ * A raw-deflated file, decoded. Asks again when the request fails (`GROUND_WAITS_MS`), never when
+ * the file does not decode. `name` is for the message.
+ */
+async function fetchFile<T>(
+  name: string,
+  url: string,
+  decode: (bytes: Uint8Array) => T
+): Promise<T> {
   for (let asked = 0; ; asked++) {
     let body: Uint8Array;
     try {
-      body = await requestGround(url);
+      body = await requestFile(name, url);
     } catch (e) {
       const waitMs = retryWaitMs(asked, messageOf(e), GROUND_WAITS_MS);
       if (waitMs === null) throw e;
       await new Promise((resolve) => setTimeout(resolve, waitMs));
       continue;
     }
-    return decodeGround(await inflateRawBody(body));
+    return decode(await inflateRawBody(body));
   }
 }
 
@@ -78,7 +90,7 @@ export function createWorkerCore(
   /** Fetches the ground, makes the far one, and posts the page its own copy of both. */
   async function loadGround(groundUrl: string): Promise<GroundGrid | null> {
     try {
-      const grid = await fetchGround(groundUrl);
+      const grid = await fetchFile('ground', groundUrl, decodeGround);
       const far = farGround(grid);
       const dm = grid.dm.slice();
       const metres = far.metres.slice();
@@ -91,6 +103,24 @@ export function createWorkerCore(
       // a bad deflate stream may throw with no message
       post({ type: 'groundFailed', message: messageOf(e) || 'ground: not readable' }, []);
       return null;
+    }
+  }
+
+  /**
+   * Fetches the decks beside the ground and, once it is in, posts them as one mesh, or that they
+   * failed. With no ground neither is posted: the page puts their roads back on its own.
+   */
+  async function loadDecks(decksUrl: string, standsOn: Promise<GroundGrid | null>): Promise<void> {
+    try {
+      const decks = await fetchFile('decks', decksUrl, decodeDecks);
+      const grid = await standsOn;
+      if (!grid) return;
+      const mesh = buildDeckMesh(decks, grid);
+      post({ type: 'decks', mesh }, [mesh.vertices, mesh.body.buffer, mesh.paint.buffer]);
+    } catch (e) {
+      if (!(await standsOn)) return;
+      // a bad deflate stream may throw with no message
+      post({ type: 'decksFailed', message: messageOf(e) || 'decks: not readable' }, []);
     }
   }
 
@@ -185,6 +215,7 @@ export function createWorkerCore(
         meshUrl = m.meshUrl;
         openArchives();
         ground = m.groundUrl ? loadGround(m.groundUrl) : Promise.resolve(null);
+        if (m.groundUrl && m.decksUrl) void loadDecks(m.decksUrl, ground);
         return;
       case 'retry':
         openArchives();

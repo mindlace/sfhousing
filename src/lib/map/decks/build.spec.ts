@@ -1,0 +1,407 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { inflateRawBody } from '$lib/data/column-file';
+import { DECK_PAINTS, decodeDecks, type Deck } from '$lib/data/decks-codec';
+import { groundAt } from '$lib/data/ground-codec';
+import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
+import { placeInstance, unitsPerMetre } from '../mesh/models';
+import { hillGrid, offset, RUSSIAN_HILL } from '../test/hill-grid';
+import { buildDeckMesh, DECK_STRIDE, DECK_THICK_M, type DeckMesh } from './build';
+
+const LEVEL = hillGrid(() => 20);
+
+/** A deck through points that many metres east and north of Russian Hill, 30 m up. */
+function deckOf(points: [eastM: number, northM: number][], o: Partial<Deck> = {}): Deck {
+  const places = points.map(([e, n]) => offset(e, n));
+  const all = (value: number) => new Float32Array(points.length).fill(value);
+  return {
+    id: 'w1',
+    structure: null,
+    paint: 'major',
+    slab: true,
+    rule: 'measured',
+    ends: ['square', 'landed'],
+    lng: Float64Array.from(places, (p) => p[0]),
+    lat: Float64Array.from(places, (p) => p[1]),
+    topM: all(30),
+    leftM: all(8),
+    rightM: all(8),
+    ...o
+  };
+}
+
+const STRAIGHT: [number, number][] = [
+  [0, 0],
+  [2, 0],
+  [4, 0],
+  [6, 0]
+];
+
+function verticesOf(mesh: DeckMesh) {
+  const dv = new DataView(mesh.vertices);
+  return Array.from({ length: dv.byteLength / DECK_STRIDE }, (_, i) => {
+    const o = i * DECK_STRIDE;
+    const [u, v, dirU, dirV, widthM, heightM, overGroundM, alongM, unitsPerM] = Array.from(
+      { length: 9 },
+      (_, k) => dv.getFloat32(o + 4 * k, true)
+    );
+    return {
+      ...{ u, v, dirU, dirV, widthM, heightM, overGroundM, alongM, unitsPerM },
+      kind: DECK_PAINTS[dv.getUint8(o + 36)],
+      side: dv.getUint8(o + 37) === 0 ? 'left' : 'right',
+      isPaint: dv.getUint8(o + 38) === 1,
+      spare: dv.getUint8(o + 39)
+    };
+  });
+}
+type Vertex = ReturnType<typeof verticesOf>[number];
+type Point = [eastM: number, southM: number, upM: number];
+
+/** Where the shader puts a vertex, metres from the first one's place; its real width, or `widthM`. */
+function placer(vertices: Vertex[], widthM?: number): (x: Vertex) => Point {
+  const { u, v, unitsPerM } = vertices[0];
+  return (x) => [
+    (x.u - u) / unitsPerM + x.dirU * (widthM ?? x.widthM),
+    (x.v - v) / unitsPerM + x.dirV * (widthM ?? x.widthM),
+    x.heightM
+  ];
+}
+
+const trianglesOf = (indices: Uint32Array) =>
+  Array.from({ length: indices.length / 3 }, (_, t) => [...indices.subarray(3 * t, 3 * t + 3)]);
+
+/** The way a triangle faces, as the tiles' winding gives it: x east, y south, z up. */
+function facing([a, b, c]: Point[]): Point {
+  const [p, q] = [b, c].map((x) => x.map((value, k) => value - a[k]));
+  return [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+}
+
+/** The vertices of a deck's paint strip, a left and a right each station. */
+function edgesOf(deck: Deck) {
+  const vertices = verticesOf(buildDeckMesh([deck], LEVEL));
+  const of = (side: string) => vertices.filter((x) => x.isPaint && x.side === side);
+  return { left: of('left'), right: of('right') };
+}
+
+const lengthOf = (x: Vertex) => Math.hypot(x.dirU, x.dirV);
+
+/** How far a vertex at its real width is from the line through two stations, metres. */
+function offLine(x: Vertex, from: Vertex, to: Vertex): number {
+  const at = [x.u / x.unitsPerM + x.dirU * x.widthM, x.v / x.unitsPerM + x.dirV * x.widthM];
+  const [fu, fv] = [from.u / x.unitsPerM, from.v / x.unitsPerM];
+  const [du, dv] = [to.u / x.unitsPerM - fu, to.v / x.unitsPerM - fv];
+  return ((at[0] - fu) * dv - (at[1] - fv) * du) / Math.hypot(du, dv);
+}
+
+describe('buildDeckMesh', () => {
+  it('makes a closed slab: every body edge is shared by two triangles, front faces outward', () => {
+    const kinds: Deck['ends'][] = [
+      ['square', 'landed'],
+      ['solid', 'solid'],
+      ['landed', 'solid']
+    ];
+    for (const ends of kinds) {
+      const { body, vertices } = buildDeckMesh([deckOf(STRAIGHT, { ends })], LEVEL);
+      const edges = trianglesOf(body).flatMap(([a, b, c]) => [
+        [a, b],
+        [b, c],
+        [c, a]
+      ]);
+      const names = new Set(edges.map(([a, b]) => `${a}>${b}`));
+      expect(names.size).toBe(edges.length);
+      for (const [a, b] of edges) expect(names.has(`${b}>${a}`)).toBe(true);
+      expect(new Set(body).size).toBe(
+        4 * STRAIGHT.length + 2 * ends.join().split('solid').length - 2
+      );
+      expect(vertices.byteLength % DECK_STRIDE).toBe(0);
+    }
+    const mesh = buildDeckMesh([deckOf(STRAIGHT)], LEVEL);
+    const vertices = verticesOf(mesh);
+    const place = placer(vertices);
+    for (const t of trianglesOf(mesh.body)) {
+      const corners = t.map((i) => place(vertices[i]));
+      const normal = facing(corners);
+      const middle = [3, 0, 30 - DECK_THICK_M / 2];
+      const out = normal.reduce(
+        (sum, n, k) => sum + n * ((corners[0][k] + corners[1][k] + corners[2][k]) / 3 - middle[k]),
+        0
+      );
+      expect(Math.hypot(...normal)).toBeGreaterThan(0.1);
+      expect(out).toBeGreaterThan(0);
+    }
+    for (const t of trianglesOf(mesh.paint))
+      expect(facing(t.map((i) => place(vertices[i])))[2]).toBeGreaterThan(0.1);
+  });
+
+  it('puts the underside 1.5 m under the top', () => {
+    const topM = Float32Array.from([30, 31, 33, 32]);
+    const mesh = buildDeckMesh([deckOf(STRAIGHT, { topM })], LEVEL);
+    const heights = verticesOf(mesh).filter((x) => !x.isPaint);
+    for (const [station, top] of topM.entries()) {
+      const there = heights.filter((x) => Math.abs(x.alongM - 2 * station) < 0.1);
+      expect(there.map((x) => x.heightM).sort()).toEqual([top - 1.5, top - 1.5, top, top]);
+    }
+  });
+
+  it('runs a solid end 10 m under the ground, and a landed one no deeper than the slab', () => {
+    // falls 1 m in 4 to the south, so the two feet of a face differ
+    const grid = hillGrid((_, n) => 20 + n / 4);
+    const deck = deckOf(STRAIGHT, { ends: ['landed', 'solid'] });
+    const mesh = buildDeckMesh([deck], grid);
+    const vertices = verticesOf(mesh);
+    const place = placer(vertices);
+    const body = [...new Set(mesh.body)].map((i) => vertices[i]);
+    const feet = body.filter((x) => x.heightM < 30 - DECK_THICK_M);
+    expect(feet.map((x) => x.side).sort()).toEqual(['left', 'right']);
+    for (const foot of feet) {
+      expect(foot.alongM).toBeCloseTo(6, 1);
+      expect(foot.heightM).toBeCloseTo((foot.side === 'left' ? 22 : 18) - 10, 0);
+      expect(foot.overGroundM).toBeCloseTo(-10, 3);
+    }
+    // the wall under the slab is seen from beyond the end and from under the deck
+    const wall = trianglesOf(mesh.body)
+      .map((t) => t.map((i) => vertices[i]))
+      .filter((t) => t.some((x) => feet.includes(x)))
+      .map((t) => Math.sign(Math.round(facing(t.map(place))[0])));
+    expect(wall.sort()).toEqual([-1, -1, 1, 1, 1]);
+  });
+
+  it('never lifts a solid end’s foot over the slab where the ground covers the deck', () => {
+    const mesh = buildDeckMesh(
+      [deckOf(STRAIGHT, { ends: ['square', 'solid'] })],
+      hillGrid(() => 60)
+    );
+    expect(Math.max(...verticesOf(mesh).map((x) => x.heightM))).toBe(30);
+    expect(Math.min(...verticesOf(mesh).map((x) => x.heightM))).toBe(28.5);
+  });
+
+  it('mitres a bend so both edges keep their width, and holds a hairpin to twice it', () => {
+    const bends: [number, number][] = [
+      [40, 0],
+      [70, 30],
+      [70, 60],
+      [40, 65]
+    ];
+    const path: [number, number][] = [[0, 0], ...bends];
+    const leftM = new Float32Array(5).fill(4);
+    const rightM = new Float32Array(5).fill(9);
+    const { left, right } = edgesOf(deckOf(path, { leftM, rightM }));
+    for (let i = 0; i + 1 < path.length; i++)
+      for (const [edge, wantM] of [
+        [left, 4],
+        [right, -9]
+      ] as const) {
+        expect(offLine(edge[i], left[i], left[i + 1])).toBeCloseTo(wantM, 1);
+        expect(offLine(edge[i + 1], left[i], left[i + 1])).toBeCloseTo(wantM, 1);
+      }
+    // back on itself, nearly and wholly, whichever way it turns: finite, twice the width, apart
+    for (const back of [2, -2, 0.001, 0]) {
+      const hairpin = edgesOf(
+        deckOf([
+          [0, 0],
+          [50, 0],
+          [0, back]
+        ])
+      );
+      expect(lengthOf(hairpin.left[1])).toBeCloseTo(2, 5);
+      expect(hairpin.right[1].dirU).toBe(-hairpin.left[1].dirU);
+      expect(Math.abs(hairpin.left[1].dirU)).toBeCloseTo(2, 1);
+      for (const x of [...hairpin.left, ...hairpin.right]) expect(lengthOf(x)).toBeLessThan(2.0001);
+    }
+  });
+
+  it('keeps left and right apart on an uneven deck', () => {
+    const uneven = { leftM: new Float32Array(4).fill(4), rightM: new Float32Array(4).fill(9) };
+    const mesh = buildDeckMesh([deckOf(STRAIGHT, uneven)], LEVEL);
+    const vertices = verticesOf(mesh);
+    const place = placer(vertices);
+    // it runs east: left is north
+    for (const x of vertices) {
+      expect(x.widthM).toBe(x.side === 'left' ? 4 : 9);
+      expect(place(x)[1]).toBeCloseTo(x.side === 'left' ? -4 : 9, 1);
+    }
+  });
+
+  it('gives each vertex its height over the ground and the metres along its deck', () => {
+    // rises to the east and to the north, so each side has its own ground
+    const grid = hillGrid((e, n) => 10 + e / 10 + n / 4);
+    const path: [number, number][] = [
+      [0, 0],
+      [30, 0],
+      [30, 40]
+    ];
+    const deck = deckOf(path);
+    const vertices = verticesOf(buildDeckMesh([deck], grid));
+    const [origin] = vertices;
+    const place = placer(vertices);
+    for (const x of vertices) {
+      const [eastM, southM] = place(x);
+      expect(x.heightM - x.overGroundM).toBeCloseTo(10 + eastM / 10 - southM / 4, 0);
+      expect(x.unitsPerM).toBeCloseTo(unitsPerMetre(RUSSIAN_HILL[1]), 3);
+    }
+    const metres = [...new Set(vertices.map((x) => Math.round(x.alongM)))];
+    expect(metres).toEqual([0, 30, 70]);
+    // the frame the models are drawn in
+    const model = placeInstance([deck.lng[0], deck.lat[0]], {}, 0, { baseM: 0, footM: 0 });
+    expect(origin.u).toBeCloseTo(model.u, 1);
+    expect(origin.v).toBeCloseTo(model.v, 1);
+  });
+
+  it('gives a deck with no slab a road and no body', () => {
+    const mesh = buildDeckMesh([deckOf(STRAIGHT, { slab: false, paint: 'path' })], LEVEL);
+    expect(mesh.body).toHaveLength(0);
+    expect(mesh.bodyRanges).toEqual([]);
+    expect(mesh.paint).toHaveLength(18);
+    expect(mesh.paintRanges).toEqual([{ structure: null, from: 0, count: 18 }]);
+    const vertices = verticesOf(mesh);
+    expect(vertices).toHaveLength(8);
+    for (const x of vertices)
+      expect(x).toMatchObject({ kind: 'path', isPaint: true, heightM: 30, spare: 0 });
+  });
+
+  it('orders the paint by kind, and its ranges and the bodies’ cover the indices', () => {
+    const east = (n: number): [number, number][] => STRAIGHT.map(([e]) => [e, n]);
+    const decks = [
+      deckOf(east(0), { paint: 'rail', structure: 'a' }),
+      deckOf(east(30), { paint: 'major', structure: 'b', ends: ['solid', 'solid'] }),
+      deckOf(east(60), { paint: 'path', structure: 'c', slab: false }),
+      deckOf(east(90), { paint: 'major', structure: 'd' })
+    ];
+    const mesh = buildDeckMesh(decks, LEVEL);
+    const vertices = verticesOf(mesh);
+    expect(mesh.bodyRanges.map((r) => r.structure)).toEqual(['a', 'b', 'd']);
+    expect(mesh.paintRanges.map((r) => r.structure)).toEqual(['c', 'b', 'd', 'a']);
+    for (const [ranges, indices, isPaint] of [
+      [mesh.bodyRanges, mesh.body, false],
+      [mesh.paintRanges, mesh.paint, true]
+    ] as const) {
+      let next = 0;
+      for (const { structure, from, count } of ranges) {
+        expect(from).toBe(next);
+        next += count;
+        const deck = decks.find((d) => d.structure === structure)!;
+        const own = verticesOf(buildDeckMesh([deck], LEVEL));
+        for (const i of indices.subarray(from, from + count)) {
+          expect(vertices[i]).toMatchObject({ kind: deck.paint, isPaint });
+          expect(Math.abs(vertices[i].v - own[0].v)).toBeLessThan(0.1);
+        }
+      }
+      expect(next).toBe(indices.length);
+    }
+  });
+
+  // The shader widens the strip with the painted road, so an inner edge may turn back between
+  // stations: those faces turn over, and the rest must still cover the road.
+  it.each([8, 30])('covers a sharp bend of short stations when drawn %i m to a side', (widthM) => {
+    const arc: [number, number][] = [
+      [-1, 0],
+      [0, 0],
+      [0.9, 0.3],
+      [1.5, 0.9],
+      [1.8, 1.8],
+      [1.8, 2.8]
+    ];
+    const legs = Array.from({ length: 40 }, (_, i) => 2 * (40 - i));
+    const path: [number, number][] = [
+      ...legs.map((m): [number, number] => [-1 - m, 0]),
+      ...arc,
+      ...legs.toReversed().map((m): [number, number] => [1.8, 2.8 + m])
+    ];
+    const mesh = buildDeckMesh([deckOf(path)], LEVEL);
+    const vertices = verticesOf(mesh);
+    const place = placer(vertices, widthM);
+    const fronts = trianglesOf(mesh.paint)
+      .map((t) => t.map((i) => place(vertices[i])))
+      .filter((t) => facing(t)[2] > 0);
+    const isCovered = (x: number, y: number) =>
+      fronts.some((t) =>
+        t.every(([ax, ay], k) => {
+          const [bx, by] = t[(k + 1) % 3];
+          return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= -0.05;
+        })
+      );
+    const stations = vertices.filter((x) => x.isPaint && x.side === 'left');
+    expect(stations).toHaveLength(path.length);
+    const bare = { ...stations[0], dirU: 0, dirV: 0 };
+    const centre = stations.map((x) => place({ ...bare, u: x.u, v: x.v }));
+    const missed: string[] = [];
+    for (let i = 0; i + 1 < centre.length; i++) {
+      const [[ax, ay], [bx, by]] = [centre[i], centre[i + 1]];
+      const long = Math.hypot(bx - ax, by - ay);
+      for (const across of [-0.99, -0.6, -0.2, 0.2, 0.6, 0.99]) {
+        const x = (ax + bx) / 2 + ((by - ay) / long) * across * widthM;
+        const y = (ay + by) / 2 - ((bx - ax) / long) * across * widthM;
+        if (!isCovered(x, y)) missed.push(`${i} ${across}`);
+      }
+    }
+    expect(missed).toEqual([]);
+  });
+
+  it('takes no direction from stations a hand’s breadth apart, at an end or a bend', () => {
+    const path: [number, number][] = [
+      [0, 0],
+      [0.03, 0.05],
+      [20, 0],
+      [20, 0],
+      [20.02, -0.04],
+      [40, 0],
+      [39.98, 0.06]
+    ];
+    const { left } = edgesOf(deckOf(path));
+    for (const x of left) {
+      expect(x.dirU).toBeCloseTo(0, 1);
+      expect(x.dirV).toBeCloseTo(-1, 2);
+    }
+    expect(left.at(-1)!.alongM).toBeCloseTo(40.1, 0);
+  });
+
+  it('squares each end face to its own last stretch', () => {
+    const { left, right } = edgesOf(
+      deckOf([
+        [0, 0],
+        [0, 1],
+        [30, 1],
+        [31, 2]
+      ])
+    );
+    expect(left[0].dirU).toBeCloseTo(-1, 2);
+    expect(left[0].dirV).toBeCloseTo(0, 2);
+    expect(left[3].dirU).toBeCloseTo(-Math.SQRT1_2, 2);
+    expect(left[3].dirV).toBeCloseTo(-Math.SQRT1_2, 2);
+    expect(right[3].dirU).toBe(-left[3].dirU);
+  });
+
+  it('draws a deck whose stations are all in one place as finite', () => {
+    const mesh = buildDeckMesh(
+      [
+        deckOf([
+          [0, 0],
+          [0, 0]
+        ])
+      ],
+      LEVEL
+    );
+    for (const x of verticesOf(mesh)) expect(lengthOf(x)).toBeCloseTo(1, 5);
+  });
+
+  it('makes nothing of no decks', () => {
+    const mesh = buildDeckMesh([], LEVEL);
+    expect([mesh.vertices.byteLength, mesh.body.length, mesh.paint.length]).toEqual([0, 0, 0]);
+  });
+
+  it('meshes the test dataset’s overpass', async () => {
+    const file = readFileSync('e2e/fixtures/data/fixture-0/decks.bin');
+    const [deck] = decodeDecks(await inflateRawBody(new Uint8Array(file)));
+    const at: [number, number] = [deck.lng[12], deck.lat[12]];
+    const grid = hillGrid(() => 20, { at });
+    const vertices = verticesOf(buildDeckMesh([deck], grid));
+    expect(vertices).toHaveLength(6 * deck.lng.length + 2);
+    expect(Math.min(...vertices.map((x) => x.heightM))).toBeCloseTo(groundAt(grid, ...at) - 10, 1);
+    const metresPerDegree = EARTH_CIRCUMFERENCE_M / 360;
+    const spanM = Math.hypot(
+      (deck.lng.at(-1)! - deck.lng[0]) * metresPerDegree * Math.cos((at[1] * Math.PI) / 180),
+      (deck.lat.at(-1)! - deck.lat[0]) * metresPerDegree
+    );
+    expect(Math.max(...vertices.map((x) => x.alongM))).toBeCloseTo(spanM, 0);
+  });
+});
