@@ -26,6 +26,8 @@ type BarSolid = Extract<ShapeSolid, { bar: unknown }>;
 const DECIMALS = 6;
 /** Metres: a point this near a corner or an edge is on it. Ten of clipper's steps. */
 const SAME_PLACE_M = 1e-5;
+/** Far more triangles than a tower may have; a solid cut into this many is being cut for ever. */
+const MOST_CUTS = 100_000;
 
 /** The outline and holes at each height, outlines anticlockwise and holes clockwise. */
 export interface Stage {
@@ -33,16 +35,21 @@ export interface Stage {
   rings: Point2[][];
 }
 
-/** Each level with its rings; a level that carries on the one below has the same array. */
+/**
+ * Each level with its rings; a level that carries on the one below has the same array. A corner in
+ * the same place as one of the level below, but for rounding, is given that corner's numbers.
+ */
 export function stagesOf(levels: readonly ShapeLevel[]): Stage[] {
   let rings: Point2[][] = [];
   return levels.map((level) => {
     const outline = level.rect ? rectOutline(level.rect) : level.outline;
-    if (outline)
+    if (outline) {
+      const below = rings;
       rings = [
         outline,
         ...(level.holes ?? []).map((hole) => (ringArea(hole) > 0 ? hole.toReversed() : hole))
-      ];
+      ].map((ring) => ring.map((corner) => onCorner(corner, below)));
+    }
     return { z: level.z, rings };
   });
 }
@@ -105,7 +112,7 @@ function untouching(rings: Point2[][]): Point2[][] {
   return out;
 }
 
-/** The corner of `rings` at the point, where clipper's rounding moved it; else the point. */
+/** The corner of `rings` in the same place as the point, which rounding moved; else the point. */
 function onCorner(point: Point2, rings: readonly Point2[][]): Point2 {
   for (const ring of rings)
     for (const corner of ring)
@@ -169,8 +176,10 @@ class MeshWriter {
    * Splits each triangle with a level edge that another corner lies on, until none has one: a
    * corner of the wall above in the middle of the wall below's edge, or a corner on a straight
    * line that earcut leaves out. A triangle of three corners on one line splits away to nothing.
+   * Corners a hair's breadth off one line can each be on an edge to the others: that never ends,
+   * and throws.
    */
-  private splitLevelEdges(): void {
+  private splitLevelEdges(name: string): void {
     const position = (v: number): Point3 => this.positions.slice(3 * v, 3 * v + 3) as Point3;
     const byHeight = new Map<number, number[]>();
     for (let v = 0; v < this.positions.length / 3; v++) {
@@ -193,6 +202,11 @@ class MeshWriter {
         const [a, b, c] = [0, 1, 2].map((k) => this.triangles[t][(side + k) % 3]);
         const middle = cornerOn(a, b);
         if (middle === undefined) continue;
+        if (this.triangles.length > MOST_CUTS)
+          throw new Error(
+            `${name}: its ledge at ${position(a)[2]} m is too thin to close: ` +
+              'give the outlines there the same corners, or move them further apart'
+          );
         this.triangles[t] = [a, middle, c];
         this.triangles.push([middle, b, c]);
         this.groups.push(this.groups[t]);
@@ -207,7 +221,7 @@ class MeshWriter {
 
   /** The mesh; throws when an edge of it is left open. */
   build(name: string): LocalMesh {
-    this.splitLevelEdges();
+    this.splitLevelEdges(name);
     const open = new Map<string, number>();
     for (const [a, b, c] of this.triangles)
       for (const [from, to] of [
@@ -341,7 +355,12 @@ function solidMesh(solid: ShapeSolid): LocalMesh {
   return levelsMesh({ name: solid.name, levels: [{ z: z0, rect: [x0, y0, x1, y1] }, { z: z1 }] });
 }
 
+export interface NamedMesh {
+  name: string;
+  mesh: LocalMesh;
+}
+
 /** Each of the shape's solids as a closed mesh, in the file's order; they may overlap. */
-export function solidMeshes(shape: Shape): { name: string; mesh: LocalMesh }[] {
+export function solidMeshes(shape: Shape): NamedMesh[] {
   return shape.solids.map((solid) => ({ name: solid.name, mesh: solidMesh(solid) }));
 }

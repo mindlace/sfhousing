@@ -37,6 +37,7 @@ import { CALIBRATION_JSON } from './calibration';
 import { checkPolicy } from './check-policy';
 import { checkOptions } from './check-options';
 import { readOptionsBin } from './options';
+import { NOT_DRAWN } from './mesh-tiles';
 import { PROJECTS_JSON } from './projects';
 import { CARS_BIN, CAR_ZONES_JSON, OPTIONS_BIN, PARCELS_BIN } from '../lib/scenario-files';
 import { startTotal, zoneHomes } from '../lib/cars/population';
@@ -1063,7 +1064,9 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (`mesh_tiles.pieces.mismatched`), no piece that kept a mesh lost every triangle to the drops
  * (`mesh_tiles.pieces.emptied`) and, unless tiles were skipped, no mesh tile is over its byte
  * cap (`mesh_tiles.over_cap`, measured); a piece drawn from its roof fit is held to the same
- * checks. A hand-made tower must also be closed (`solids.modelled.open`) and within its triangle
+ * checks. A hand-made tower must be drawn unless the LiDAR's points decided against it
+ * (`solids.modelled.not_drawn.<reason>.<file>`, each named in the detail; one that lost on `score`
+ * or `support` is not among them). It must also be closed (`solids.modelled.open`) and within its triangle
  * limit (`solids.modelled.over_limit`), be whole at every zoom, z12 to z15, in the towers' parts on
  * each of its lots (`mesh_tiles.towers.not_whole`), and keep its lots and its height on the far
  * grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
@@ -1108,6 +1111,13 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile']
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
+  const notDrawn = Object.keys(c)
+    .filter((k) => k.startsWith(NOT_DRAWN))
+    .map((k) => {
+      const [reason, ...file] = k.slice(NOT_DRAWN.length).split('.');
+      return `${file.join('.')} (${reason})`;
+    });
+  if (notDrawn.length) problems.push(`hand-made towers not drawn: ${notDrawn.join(', ')}`);
   if (n('mesh_tiles.over_overhang') !== 0)
     problems.push(
       `pieces past the overhang bound of ${MESH_TILE_OVERHANG} grid steps ` +

@@ -21,9 +21,9 @@ POINTS = np.concatenate([points_on(BOX), FAR_WALL])
 NEAR_MODEL = plan_outline(triangles(BOX))
 FAR_MODEL = plan_outline(triangles(grown(BOX, 4.5)))  # half a metre short of the wall
 
-# points, wall error, roof error, support, silent share: SCORE_RULES 3
+# points, wall error, roof error, support, silent share: SCORE_RULES 4
 PINNED = [56396, 0.650, 2.029, 0.335, 0.447]
-# wall and roof error of a shape in strips: SCORE_RULES 3
+# wall and roof error of a shape in strips: SCORE_RULES 4
 PINNED_STRIPS = [0.0177, 0.0297]
 RAISE_THE_RULES = (
   'the point set or a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts, '
@@ -129,6 +129,104 @@ def test_a_glass_wall_seen_only_along_its_top_edge_is_supported():
   # a wall that goes on up past the edge the points draw is not
   higher = triangles((-15, -15, 0, 15, 15, 58))
   assert past_support(points[points[:, 2] >= 49.5], FOOTPRINT, higher).away_m > 1.0
+
+
+BESIDE = Neighbour('beside', shapely.box(10.5, -20, 30, 20), 100.0)
+BLIND = (-10, -10, 0, 11.3, 10, 50)  # its wall at x 11.3 stands against the neighbour's
+
+
+def beside_a_taller_wall(roof_to=11.3, gap=(0, 0), wall_to=100):
+  """The box with its roof at 50 m out to `roof_to`, less the `gap`, and the neighbour's wall at
+  x 12.2, seen from a metre over the roof: the blind wall between them is hidden from above."""
+  ys = np.arange(-10, 10.01, 0.25)
+  roof = np.array([(x, y, 50) for x in np.arange(-9.9, roof_to + 0.01, 0.2) for y in ys])
+  roof = roof[(roof[:, 0] < gap[0]) | (roof[:, 0] > gap[1])]
+  wall = np.array([(12.2, y, z) for z in np.arange(51, wall_to, 0.5) for y in ys])
+  return np.concatenate([points_on(BOX), roof, wall.reshape(-1, 3)])
+
+
+def blind_support(points, top=50, neighbours=(BESIDE.footprint,)):
+  x0, y0, z0, x1, y1, _ = BLIND
+  return past_support(points, FOOTPRINT, triangles((x0, y0, z0, x1, y1, top)), neighbours).away_m
+
+
+def test_a_blind_wall_is_borne_out_by_the_roof_that_runs_to_the_neighbours_wall(
+  tmp_path, monkeypatch
+):
+  points = beside_a_taller_wall()
+  assert blind_support(points, neighbours=()) > 1.0
+  assert blind_support(points) < 0.5
+  meshes = {'today': triangles(BOX), 'model': triangles(BLIND)}
+  read = scored(tmp_path, monkeypatch, meshes, points, neighbours=[BESIDE])
+  assert read['pastSupportM'] < 0.5
+  assert read['pastSilentShare'] > 0.7  # no point of the wall itself
+
+
+@pytest.mark.parametrize(
+  'points, top',
+  [
+    pytest.param(beside_a_taller_wall(roof_to=10), 50, id='the roof ends at the footprint'),
+    pytest.param(beside_a_taller_wall(gap=(10.1, 11)), 50, id='the roof has a gap'),
+    pytest.param(beside_a_taller_wall(wall_to=53), 50, id='the neighbour ends just above'),
+    pytest.param(beside_a_taller_wall(), 35, id='the wall ends under the roof'),
+    pytest.param(beside_a_taller_wall(), 65, id='the wall goes on over the roof'),
+  ],
+)
+def test_the_neighbours_wall_bears_out_no_wall_made_up_beside_it(points, top):
+  assert blind_support(points, top) == blind_support(points, top, neighbours=())
+  # over the roof the neighbour's own wall is less than a metre off
+  assert top > 50 or blind_support(points, top) > 1.0
+
+
+@pytest.mark.parametrize('top', [30, 50, 80])
+def test_a_wall_through_a_flat_neighbour_is_not_borne_out_when_its_ground_is_known(top):
+  points = np.concatenate([points_on(BOX), roof_at(50)])
+  model = triangles((-15, -15, 0, 15, 15, top))
+  ground = [shapely.box(-20, -20, 20, 20)]
+  assert past_support(points, FOOTPRINT, model, ground).away_m > 1.0
+
+
+def a_roof_that_runs_on(out):
+  """The box's roof at 50 m, one level with it on the neighbour's ground from x 10, and a taller wall
+  0.8 m behind a wall drawn `out` m past the footprint."""
+  ys = np.arange(-20, 20.01, 0.25)
+  roof = [(x, y, 50) for x in np.arange(10, 10 + out + 0.41, 0.2) for y in ys]
+  wall = [(10.8 + out, y, z) for z in np.arange(51, 100, 0.5) for y in ys]
+  return np.concatenate([points_on(BOX), roof, wall])
+
+
+def supports(out, neighbours):
+  """The support of a wall `out` m past the footprint without the neighbours' grounds and with."""
+  model = triangles((-10, -10, 0, 10 + out, 10, 50))
+  points = a_roof_that_runs_on(out)
+  return [past_support(points, FOOTPRINT, model, near).away_m for near in ((), neighbours)]
+
+
+@pytest.mark.parametrize('out', [2, 3, 4, 5])
+@pytest.mark.parametrize('kind', ['its terrace, its tower behind', 'one as tall, a taller behind'])
+def test_a_wall_across_a_neighbours_own_roof_is_not_borne_out(kind, out):
+  behind = 10 if kind.startswith('its') else 10.5 + out
+  grounds = [shapely.box(10, -20, behind, 20), shapely.box(behind, -20, 40, 20)]
+  before, now = supports(out, [ground for ground in grounds if ground.area])
+  assert now == before > 1.0
+
+
+@pytest.mark.parametrize('out', [1.6, 2, 3, 4, 5])
+def test_a_wall_across_a_roof_no_one_is_mapped_under_is_not_borne_out(out):
+  # the terrace is missing from the map, and the tower behind it is not
+  before, now = supports(out, [shapely.box(10.5 + out, -20, 40, 20)])
+  assert now == before > 1.0
+
+
+def test_the_roof_may_run_a_metre_and_a_half_past_the_footprint():
+  ground = [shapely.box(10, -20, 40, 20)]
+  before, now = supports(1.4, ground)
+  assert before > 1.0 > now
+  before, now = supports(1.6, ground)
+  assert now == before > 1.0
+  # whoever the ground is mapped to
+  before, now = supports(1.4, [shapely.box(11.9, -20, 40, 20)])
+  assert before > 1.0 > now
 
 
 def test_past_support_with_no_point_at_all_is_far():

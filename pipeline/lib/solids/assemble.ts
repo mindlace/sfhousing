@@ -114,8 +114,8 @@ export interface ArtifactPiece {
 
 /** What became of a building's shape file. */
 export interface BuildingModel {
-  /** Why the file is not drawn; null when it is. */
-  reason: ModelFallback | null;
+  /** Why the file is not drawn, `failed` with its message; null when it is. */
+  reason: ModelFallback | `failed: ${string}` | null;
   /** The furthest it passes the footprint, metres; null when it is not drawn, as `overlaps` is. */
   pastM: number | null;
   /** The neighbours it stands in. */

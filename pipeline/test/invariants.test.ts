@@ -1482,6 +1482,22 @@ describe('V43 solids and mesh tiles', () => {
     });
   });
 
+  it('V43 fails on a hand-made tower that is not drawn, naming its file', () => {
+    const lost = {
+      ...passing,
+      'solids.modelled.not_drawn.failed.3512014_b14.json': 1,
+      'solids.modelled.not_drawn.open.3512010_b10.json': 1
+    };
+    expect(checkV43(lost, false)).toEqual({
+      id: 'V43',
+      ok: false,
+      detail:
+        'hand-made towers not drawn: 3512014_b14.json (failed), 3512010_b10.json (open); ' + SUMMARY
+    });
+    // one that lost to today's shape is only counted
+    expect(checkV43({ ...passing, 'solids.buildings.model_fallback': 1 }, false).ok).toBe(true);
+  });
+
   it('V43 reports the towers and the far tiles, and passes with them', () => {
     const c = {
       ...passing,

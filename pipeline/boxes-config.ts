@@ -80,6 +80,48 @@ export const BOXES = {
   // The uncovered area loses slivers under 2x this wide (an opening): part and footprint edges
   // that should coincide differ by mm to cm after the lng/lat round trip.
   partSliverM: 0.05,
+  // A neighbour's wall in the footprint: raised cells neighbourRiseM or more over the building's
+  // own roof (the lower quarter of its raised cells) are dropped when at most neighbourOwnShareMax
+  // of the connected mass at that height, seen neighbourReachM past the footprint, stands inside
+  // it. Tier 3 (measured on the city, docs/dev/building-boxes.md).
+  neighbourRiseM: 20,
+  // From the footprint's bounding box, not its outline: more than this past the walls of a lot at
+  // 45 degrees to the axes. The share was measured the same way.
+  neighbourReachM: 5,
+  neighbourOwnShareMax: 0.35,
+  // ... unless its part inside covers more than neighbourCoverMax of the raised cells (the tall
+  // half of a narrow building between neighbours of its height), holds a disc neighbourStripM wide
+  // (a lift tower between two buildings), or stands under neighbourBesideRiseM over the building's
+  // own cells within neighbourBesideM of it (the top of a high wing).
+  neighbourCoverMax: 0.45,
+  neighbourStripM: 7.5,
+  neighbourBesideM: 2,
+  neighbourBesideRiseM: 10,
   splitZoom: 14,
   heightRangeM: [2.5, 340]
 } as const;
+
+/**
+ * Buildings under a bridge, whose deck covers too much of the footprint for the neighbour's-wall
+ * rule: only cells under `belowM` (above the building's ground) are the building's. Each limit lies
+ * in the empty heights between its roof and the deck.
+ */
+export const OVERHEAD_LIMITS: ReadonlyMap<string, { belowM: number; why: string }> = new Map([
+  // 1300001: roof to 18 m, deck from 48 m
+  [
+    '59cfc9ae-4c50-4fe0-8445-fef267725661',
+    { belowM: 30, why: 'Fort Point, under the Golden Gate Bridge' }
+  ],
+  // 9900026: roof to 17 m, deck from 44 m
+  ['55e0e560-e863-4cde-b714-7746b859a118', { belowM: 30, why: 'Pier 26, under the Bay Bridge' }],
+  // 3768015: roof to 16 m, deck from 48 m
+  [
+    'efd56cbb-91f8-4efd-ae8a-22547e4461b8',
+    { belowM: 30, why: "under the Bay Bridge's west approach" }
+  ],
+  // 1939014: roof to 14 m, deck from 50 m
+  [
+    '504bcbee-f6d4-4a18-9870-20d5a79c3c53',
+    { belowM: 30, why: "under the Bay Bridge's east span at Yerba Buena Island" }
+  ]
+]);

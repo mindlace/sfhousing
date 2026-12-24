@@ -450,7 +450,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       return 1;
     }
     const cutter = o.cutter ?? (await createCutter());
-    const towers = await modelTowers(db, shapes, cutter);
+    const towers = await modelTowers(db, shapes, cutter, err);
     const rows = { pieces: join(work, 'pieces.ndjson'), buildings: join(work, 'buildings.ndjson') };
     const { counts, holed } = await writeSolidRows(
       db,

@@ -14,14 +14,16 @@ import {
   formatShapeFile,
   parseShapeFile,
   shapeHash,
+  type Point2,
   type Shape,
   type ShapeFile,
   type ShapeSolid
 } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { openEdges, volume } from '../lib/towers/surface';
 import { NOT_TOWERS, towersCommand, towersToModel, type TowerRequest } from '../steps/towers';
 import { MINI } from './helpers';
-import { drums, openEdges, volume } from './tower-meshes';
+import { drums } from './tower-meshes';
 
 const folders: string[] = [];
 const folder = (): string => {
@@ -253,26 +255,34 @@ describe('finding a building', () => {
 });
 
 describe('the towers still to model', () => {
-  const LOW = '655e20a0-ec5c-455f-bcb4-b82fa59c89ba';
+  const LOW = '81e1d92b-4985-4694-a4b4-8a1877952edd';
 
-  it('lists sliced buildings with a box of 40 m and no file, the tallest first', async () => {
+  it('lists what is 60 m tall, or sliced and 40 m, and has no file, the tallest first', async () => {
     const db = await openDuck();
     try {
       await db.run(`
         CREATE TABLE bx_roofs AS SELECT * FROM (VALUES
           ('mid', true), ('tall', true), ('twin', true), ('low', true), ('slab', false),
+          ('sixty', false), ('under', false), ('unsliced', false),
           ('modelled', true), ('replaced', true), ('${LOW}', true)) t(bid, sliced);
         CREATE TABLE render_pieces AS SELECT * FROM (VALUES
           ('mid', '0002', 40.0), ('mid', '0001', 12.0), ('mid', NULL, 12.0),
           ('tall', '0003', 90.5), ('twin', '0004', 40.0), ('low', '0005', 39.9),
-          ('slab', '0006', 80.0), ('modelled', '0007', 200.0), ('replaced', '0007', 60.0),
+          ('slab', '0006', 80.0), ('sixty', '0009', 60.0), ('under', '0010', 59.9),
+          ('unread', '0011', 70.0), ('unsliced', '0007', 85.0), ('modelled', '0007', 200.0), ('replaced', '0007', 60.0),
           ('${LOW}', '0008', 147.0)) t(bid, parcel_id, height_m);
         CREATE TABLE buildings AS
-        SELECT bid, ST_MakeEnvelope(0, 0, 20, 30.04) AS geom FROM bx_roofs`);
+        SELECT DISTINCT bid, ST_MakeEnvelope(0, 0, 20, 30.04) AS geom FROM render_pieces`);
       const file = fileOf('modelled', ['0007'], { solids: [box(0, 0, 0, 5, 5, 5)] });
-      const files = new Map([['modelled', { ...file, replaces: [{ bid: 'replaced' }] }]]);
+      const files = new Map([
+        ['modelled', { ...file, replaces: [{ bid: 'replaced' }, { bid: 'unsliced' }] }]
+      ]);
       expect(await towersToModel(db, files)).toEqual([
         { bid: 'tall', lots: ['0003'], heightM: 90.5, areaM2: 601 },
+        { bid: 'slab', lots: ['0006'], heightM: 80, areaM2: 601 },
+        // the boxes have no roof for it
+        { bid: 'unread', lots: ['0011'], heightM: 70, areaM2: 601 },
+        { bid: 'sixty', lots: ['0009'], heightM: 60, areaM2: 601 },
         { bid: 'mid', lots: ['0001', '0002'], heightM: 40, areaM2: 601 },
         { bid: 'twin', lots: ['0004'], heightM: 40, areaM2: 601 }
       ]);
@@ -286,16 +296,20 @@ describe('the towers still to model', () => {
     for (const why of NOT_TOWERS.values()) expect(why).toMatch(/\w{3}/);
   });
 
-  // the mini's one sliced building stands on a pier, on no lot
+  // the mini has two buildings of 60 m: b14, not sliced, and one on a pier, on no lot
   it('prints each with its lots, size and triangles today, and how many there are', async () => {
     const { code, out } = await towers(['list']);
     expect(code).toBe(0);
     expect(out).toMatch(/^bpier {2}60\.0 m {2}\d+ m2 {2}\d+ triangles {2}lots none$/m);
-    expect(out).not.toMatch(/b14/);
-    expect(out).toMatch(/^1 to model$/m);
+    expect(out).toMatch(/^b14 {2}60\.0 m .* lots 3512014$/m);
+    expect(out).toMatch(/^2 to model$/m);
     const listed = JSON.parse((await towers(['list', '--json'])).out);
-    expect(listed).toEqual([{ bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 214 }]);
+    expect(listed).toEqual([
+      { bid: 'b14', lots: ['3512014'], heightM: 60, areaM2: 120, triangles: 104 },
+      { bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 214 }
+    ]);
     const towersDir = folder();
+    writeFile(towersDir, fileOf('b14', ['3512014'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
     writeFile(towersDir, fileOf('bpier', ['3512001'], { solids: [box(0, 0, 0, 5, 5, 5)] }));
     expect((await towers(['list'], { towersDir })).out).toBe('0 to model');
   });
@@ -574,6 +588,40 @@ describe('check', () => {
     expect(past.out).toMatch(/FAULT.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0/);
   });
 
+  it('asks for a look at a roof over a court, and not at an open one', async () => {
+    // b06 is 8 by 20 m round a court of 2 by 6, 12 degrees off its frame
+    const outline = [
+      [-6.04, -8.92],
+      [1.78, -10.62],
+      [6.03, 8.92],
+      [-1.77, 10.62]
+    ];
+    const b06 = async (holes: Point2[][]) => {
+      const towersDir = folder();
+      await towers(['new', 'b06'], { towersDir });
+      const path = join(towersDir, '3512006_b06.json');
+      const file = parseShapeFile(readFileSync(path, 'utf8'), path);
+      const levels = [{ z: 0, outline, holes }, { z: 9 }];
+      const solids = [{ name: 'house', levels }] as unknown as ShapeSolid[];
+      writeFileSync(path, formatShapeFile({ ...file, shape: { solids } }));
+      return towers(['check', 'b06'], { towersDir });
+    };
+    const roofed = await b06([]);
+    expect(roofed.code).toBe(0);
+    expect(roofed.out).toMatch(
+      /^ {2}note {2}the shape covers 1[12]\.\d m2 of a court in the footprint, up to 1\.0 m from its walls at x -?\d\.\d, y -?\d\.\d: look at the points there, nothing else tells a roof over an open court$/m
+    );
+    const court: Point2[] = [
+      [-1.61, -2.71],
+      [-0.34, 3.14],
+      [1.62, 2.72],
+      [0.34, -3.15]
+    ];
+    const open = await b06([court]);
+    expect(open.code).toBe(0);
+    expect(open.out).not.toMatch(/court/);
+  });
+
   it('names a solid thinner than 0.3 m, but not a ridge', async () => {
     const { code, out } = await checked([
       box(-3, -3, 0, 3, 3, 20),
@@ -590,6 +638,132 @@ describe('check', () => {
     expect(code).toBe(0);
     expect(out).toMatch(/note {2}2 solid\(s\) thinner than 0\.3 m: sheet, plate$/m);
     expect(out).not.toMatch(/gable/);
+  });
+
+  it('names a solid with next to no volume', async () => {
+    const { code, out } = await checked([
+      box(-3, -3, 0, 3, 3, 20),
+      { name: 'arch top', box: [0, 0, 20, 0.5, 0.2, 20.05] }
+    ]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /FAULT arch top: holds 0\.0050 m3, not over 0\.01, at x 0\.25, y 0\.10, z 20\.0/
+    );
+  });
+
+  it('counts every fault, those it does not write too', async () => {
+    const slivers = Array.from({ length: 16 }, (_, i): ShapeSolid => ({
+      name: `sliver ${i}`,
+      box: [i / 8, 0, 20, i / 8 + 0.1, 0.1, 20.5]
+    }));
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 20), ...slivers]);
+    expect(code).toBe(1);
+    expect(out.match(/FAULT/g)).toHaveLength(5);
+    expect(out).toMatch(/FAULT 12 more like the last/);
+    expect(out).toMatch(/^check: 16 fault\(s\)$/m);
+  });
+
+  it("fails a file whose lots are not the building's", async () => {
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 20)], {
+      lots: ['3512014', '3512099']
+    });
+    expect(code).toBe(1);
+    expect(out).toMatch(/FAULT the building is on lots 3512014, the file says 3512014, 3512099$/m);
+  });
+
+  it('names the solids where cleaning lays one face over another', async () => {
+    // the divider ends in the plane of the slabs' fronts to 0.02 mm, with a corner of theirs on it
+    const slab = (name: string, z: number): ShapeSolid => {
+      const outline: Point2[] = [
+        [-4, -3],
+        [4, -3],
+        [4.316, 2.533],
+        [-0.018, 2.934],
+        [-4.365, 3.149]
+      ];
+      return { name, levels: [{ z, outline }, { z: z + 0.3 }] };
+    };
+    const divider = (back: number): ShapeSolid => ({
+      name: 'divider',
+      levels: [
+        {
+          z: 0,
+          outline: [
+            [-0.306, 1.1],
+            [0.007, 1.077],
+            [0.141, 2.923 - back],
+            [-0.178, 2.945 - back]
+          ]
+        },
+        { z: 27.46 }
+      ]
+    });
+    const slabs = [slab('floor slab', 18.08), slab('roof slab', 27.26)];
+    const { code, out } = await checked([...slabs, divider(0)]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /FAULT cleaning adds 2\.17 m2 to the face at x -0\.02, y 2\.93, z 18\.\d+ \(floor slab \| divider\)/
+    );
+    expect((await checked([...slabs, divider(0.1)])).code).toBe(0);
+  });
+
+  it('names the solids where cleaning moves a corner', async () => {
+    // the pier's side and the end of the recess it stands in are 1 to 2 mm apart, at a slight angle
+    const recess: Point2[] = [
+      [-0.15, -0.221],
+      [5.858, 1.975],
+      [1.281, 1.978],
+      [1.281, 1.848],
+      [-0.791, 1.94]
+    ];
+    const whole: Point2[] = [
+      [-0.15, -0.221],
+      [5.858, 1.975],
+      [-7.118, 1.907]
+    ];
+    const pier = (side: [number, number]): ShapeSolid => ({
+      name: 'pier',
+      levels: [
+        {
+          z: 3.71,
+          outline: [
+            [0.583, 1.444],
+            [side[0], 1.448],
+            [side[1], 2.198],
+            [0.58, 2.194]
+          ]
+        },
+        { z: 16.82 }
+      ]
+    });
+    const tower: ShapeSolid = {
+      name: 'tower',
+      levels: [
+        { z: 0, outline: whole },
+        { z: 5.72 },
+        { z: 5.72, outline: recess },
+        { z: 11.98 },
+        { z: 16.82 },
+        { z: 16.82, outline: whole },
+        { z: 21.82 }
+      ]
+    };
+    const { code, out } = await checked([tower, pier([1.2828, 1.2799])]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /FAULT cleaning moves a corner 0\.0\d+ m off the surface, 0\.02 at most, at x 1\.28, y 1\.\d+, z \d+\.\d+ \(pier \| tower\)/
+    );
+    // the only fault, so it alone fails the shape
+    expect(out).toMatch(/^check: 1 fault\(s\)$/m);
+    // flush, on the same number
+    expect((await checked([tower, pier([1.281, 1.281])])).code).toBe(0);
+  });
+
+  it('fails a shape that its lots cannot draw', async () => {
+    // rounded to 0.1 m, the slab is flat
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 0.04)]);
+    expect(code).toBe(1);
+    expect(out).toMatch(/FAULT sum: the pieces add up to -100\.00% off the whole/);
   });
 
   it('names an outline that crosses itself and a twisted slope', async () => {

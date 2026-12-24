@@ -1204,10 +1204,11 @@ describe('writeMeshTiles on the mini with towers', () => {
   let db: Duck;
   /**
    * The mini's artifact with two towers: b06 on lot 3512006 beside besri, its part on no lot
-   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it.
+   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it, and
+   * `reason` why b14's shape is not drawn.
    */
   async function writeWith(
-    change: { buildings?: string; pieces?: string } = {},
+    change: { buildings?: string; pieces?: string; reason?: string } = {},
     outDir: string = dir
   ) {
     const lock = readLock(join(MINI, 'sources.lock.json'));
@@ -1232,7 +1233,7 @@ describe('writeMeshTiles on the mini with towers', () => {
     await db.run(`
       COPY (SELECT * REPLACE (
               ${method} AS method,
-              CASE WHEN bid = 'b14' THEN 'score' END AS model_reason,
+              CASE WHEN bid = 'b14' THEN '${change.reason ?? 'score'}' END AS model_reason,
               ${change.buildings ?? 'triangles'} AS triangles)
             FROM read_parquet('${mini.buildings}'))
       TO '${files.buildings}' (FORMAT parquet)`);
@@ -1307,6 +1308,22 @@ describe('writeMeshTiles on the mini with towers', () => {
         )
       ).toBe(true);
     });
+  });
+
+  it('names a tower that is not drawn, unless the points decided it', async () => {
+    const named = (counts: Record<string, number>) =>
+      Object.keys(counts).filter((key) => key.startsWith('solids.modelled.not_drawn.'));
+    for (const reason of ['score', 'support'])
+      expect(named((await writeWith({ reason })).counts)).toEqual([]);
+    const { counts, warnings } = await writeWith({ reason: 'failed: the solids do not join' });
+    expect(named(counts)).toEqual(['solids.modelled.not_drawn.failed.3512014_b14.json']);
+    expect(warnings).toContain(
+      '3512014_b14.json: the tower is not drawn: failed: the solids do not join'
+    );
+    expect(checkV43(counts, false).detail).toMatch(/3512014_b14\.json \(failed\)/);
+    expect(named((await writeWith({ reason: 'open' })).counts)).toEqual([
+      'solids.modelled.not_drawn.open.3512014_b14.json'
+    ]);
   });
 
   it('writes them near and far with nothing for V43 to fault', async () => {

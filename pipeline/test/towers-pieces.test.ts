@@ -18,13 +18,15 @@ import {
   swapToTake,
   type ModelledBuilding
 } from '../lib/towers/pieces';
+import { flatTriangles, pieceFaults } from '../lib/towers/faults';
 import { readShapeFiles, TOWERS_DIR, type Point2, type ShapeFile } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { foldedTriangles, storedNormalsOff, volume } from '../lib/towers/surface';
 import { TOWERS } from '../solids-config';
 import { gridCorners } from '../steps/towers-building';
 import { foldedNeedle, roofNormalsZ, slivered } from './fit-rows';
-import { foldedTriangles, storedNormalsOff, turnedTriangles, volume } from './tower-meshes';
-import { CITY, flatTriangles, hasRaw, modelled, openLiveCity } from './tower-files';
+import { CITY, hasRaw, modelled, openLiveCity } from './tower-files';
+import { turnedTriangles } from './tower-meshes';
 
 /** A place downtown on the grid: whole steps in z15 tile row 12664. */
 const [X0, Y0] = [42_950_000, 103_750_000];
@@ -674,6 +676,46 @@ describe('a model on the map', () => {
       groups: Uint32Array.from({ length: 254 }, (_, t) => t + 1)
     };
     expect(() => modelFit(many, at)).toThrow(/curved walls/);
+  });
+});
+
+describe('the faults of the pieces', () => {
+  /** A block turned on its lot, drawn, and the block's own mesh and frame to name a place in. */
+  function onItsLot() {
+    const solids = solidMeshes({ solids: [{ name: 'block', box: [2, 3, 0, 12, 9, 30] }] });
+    const [cos, sin] = [Math.cos(0.4), Math.sin(0.4)];
+    const whole = placed(solids[0].mesh, (x, y) => [5 + x * cos - y * sin, x * sin + y * cos]);
+    const ground = rect(-20, -20, 40, 40);
+    const built = drawn({ fit: whole, lots: new Map([['west', ground]]), footprint: ground });
+    return { solids, mesh: solids[0].mesh, model: { built, cuts: [whole], whole } };
+  }
+
+  it('are none on a sound block', () => {
+    const { solids, mesh, model: made } = onItsLot();
+    expect(pieceFaults(['west'], solids, mesh, made)).toEqual([]);
+  });
+
+  it('name a wall lit another way than it faces, by its place in the file', () => {
+    const { solids, mesh, model: made } = onItsLot();
+    const { normals } = made.built.pieces.get('west')!;
+    // the wall at x 12 faces 0.4 rad north of east: lit 9 degrees further round
+    const [east, south] = [Math.cos(0.4), -Math.sin(0.4)].map((v) => 127 * v);
+    const turned = [Math.cos(0.4 + 0.157), -Math.sin(0.4 + 0.157)].map((v) => Math.round(127 * v));
+    for (let v = 0; v < normals.length; v += 3)
+      if (Math.hypot(normals[v] - east, normals[v + 1] - south) < 3) normals.set(turned, v);
+    const faults = pieceFaults(['west'], solids, mesh, made);
+    expect(faults).toHaveLength(2); // a triangle each
+    for (const fault of faults)
+      expect(fault.line).toMatch(
+        /^90\.\d+ m2 lit (8\.\d|9\.\d) degrees off the face at x (11\.9\d|12\.0\d), y [57]\.\d+, z [12]0\.\d+ \(block\)$/
+      );
+  });
+
+  it('say why a shape is not drawn', () => {
+    const { solids, mesh, model: made } = onItsLot();
+    const built = model({ fit: made.whole, footprint: rect(-20, -20, 40, 40), hole: true });
+    const faults = pieceFaults(['west'], solids, mesh, { ...made, built });
+    expect(faults.map((f) => f.line)).toEqual([expect.stringMatching(/^open: \d+ open edges$/)]);
   });
 });
 

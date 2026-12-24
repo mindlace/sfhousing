@@ -1,0 +1,156 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "24f80078-c22f-4dc8-aaca-09cf92af9cab",
+  "lots": ["0627004","0627A001"],
+  "name": {"text":"Pacific Heights Towers","source":"https://www.openstreetmap.org/way/256998550"},
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "where the glass stands on the south and north sides",
+      "value": "at the inner edge of the floor edges, 0.4 m and 0.55 m in",
+      "why": "no points came back from the glass"
+    },
+    {
+      "what": "how thick the floor edges are",
+      "value": "0.65 m on all sides",
+      "why": "only the bevels on the west wall show their underside"
+    },
+    {
+      "what": "the glass behind the east rails",
+      "value": "1.1 m in from the floor edge",
+      "why": "the points show the ledge that far in and nothing behind it"
+    },
+    {
+      "what": "the height of the east rails and of the garden rail",
+      "value": "0.6 m and 0.5 m, open below",
+      "why": "points pass below them, and the underside is not seen"
+    },
+    {
+      "what": "the posts of the garden rail",
+      "value": "one about every 7 m, like the columns on the east side",
+      "why": "no points show them"
+    },
+    {
+      "what": "two openings in the podium on the east street",
+      "value": "1 m deep",
+      "why": "the wall has no points there and their depth is not seen"
+    },
+    {
+      "what": "the lower flights of the open stairs",
+      "value": "as steep as the upper ones",
+      "why": "few points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49805.408,28515.28],"angle":9.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"outline":[[-20.75,-19],[21.1,-19],[21.1,-5.8],[20.1,-5.8],[20.1,-0.1],[21.1,-0.1],[21.1,7.2],[20.1,7.2],[20.1,12.6],[21.1,12.6],[21.1,18.35],[-20.75,18.35]]},{"z":3.3},{"z":3.3,"outline":[[-20.75,-19],[21.1,-19],[21.1,7.2],[20.1,7.2],[20.1,12.6],[21.1,12.6],[21.1,18.35],[-20.75,18.35]]},{"z":3.6},{"z":3.6,"outline":[[-20.75,-19],[21.1,-19],[21.1,7.2],[20.1,7.2],[20.1,12.6],[21.1,12.6],[21.1,18.35],[-20.75,18.35]],"holes":[[[-20.35,15.2],[-18.2,15.2],[-18.2,17.95],[-20.35,17.95]],[[19.55,13],[20.65,13],[20.65,17.95],[19.55,17.95]]]},{"z":5.8},{"z":5.8,"rect":[-20.75,-19,21.1,18.35],"holes":[[[-20.35,15.2],[-18.2,15.2],[-18.2,17.95],[-20.35,17.95]],[[19.55,13],[20.65,13],[20.65,17.95],[19.55,17.95]]]},{"z":6.35}]},
+      {"name":"south band","box":[-20.75,-19.45,0,21.1,-18.7,0.35]},
+      {"name":"south band","box":[-20.75,-19.45,2.75,21.1,-18.7,3.35]},
+      {"name":"south band","box":[-20.75,-19.45,5.8,21.1,-18.7,6.35]},
+      {"name":"south end wall","box":[-20.75,-19.45,0,-20.35,-18.7,6.35]},
+      {"name":"south end wall","box":[20.7,-19.45,0,21.1,-18.7,6.35]},
+      {"name":"north-west stair, upper flight","levels":[{"z":3.3,"rect":[-20.35,15.2,-19.25,17]},{"z":4.85},{"z":6.25,"rect":[-20.35,15.2,-19.25,15.299999999999999]}]},
+      {"name":"north-west stair, lower flight","levels":[{"z":3.3,"rect":[-19.25,15.2,-18.2,17]},{"z":3.65},{"z":4.85,"rect":[-19.25,16.9,-18.2,17]}]},
+      {"name":"north-west stair landing","box":[-20.35,17,3.3,-18.2,17.95,4.85]},
+      {"name":"north-east stair","levels":[{"z":3.3,"rect":[19.55,13,20.65,16.9]},{"z":3.7},{"z":6.25,"rect":[19.55,13,20.65,13.1]}]},
+      {"name":"garden rail","box":[-20.7,-19.3,6.95,21.05,-18.95,7.45]},
+      {"name":"garden rail","box":[-20.7,17.95,6.95,21.05,18.35,7.45]},
+      {"name":"garden rail","box":[-20.7,-19.3,6.95,-20.35,-14.95,7.45]},
+      {"name":"garden rail","box":[-20.7,8.75,6.95,-20.35,18.35,7.45]},
+      {"name":"garden rail","box":[20.65,-19.3,6.95,21.05,-14.95,7.45]},
+      {"name":"garden rail","box":[20.65,8.75,6.95,21.05,18.35,7.45]},
+      {"name":"garden rail post","box":[-20.7,-19.3,6.25,-20.35,-18.95,7.45]},
+      {"name":"garden rail post","box":[-20.7,17.95,6.25,-20.35,18.35,7.45]},
+      {"name":"garden rail post","box":[-13.75,-19.3,6.25,-13.4,-18.95,7.45]},
+      {"name":"garden rail post","box":[-13.75,17.95,6.25,-13.4,18.35,7.45]},
+      {"name":"garden rail post","box":[-6.8,-19.3,6.25,-6.45,-18.95,7.45]},
+      {"name":"garden rail post","box":[-6.8,17.95,6.25,-6.45,18.35,7.45]},
+      {"name":"garden rail post","box":[0.15,-19.3,6.25,0.5,-18.95,7.45]},
+      {"name":"garden rail post","box":[0.15,17.95,6.25,0.5,18.35,7.45]},
+      {"name":"garden rail post","box":[7.1,-19.3,6.25,7.45,-18.95,7.45]},
+      {"name":"garden rail post","box":[7.1,17.95,6.25,7.45,18.35,7.45]},
+      {"name":"garden rail post","box":[14.05,-19.3,6.25,14.4,-18.95,7.45]},
+      {"name":"garden rail post","box":[14.05,17.95,6.25,14.4,18.35,7.45]},
+      {"name":"garden rail post","box":[20.7,-19.3,6.25,21.05,-18.95,7.45]},
+      {"name":"garden rail post","box":[20.7,17.95,6.25,21.05,18.35,7.45]},
+      {"name":"garden skylight","box":[-14.2,14.3,6.25,-9.6,15.7,7.3]},
+      {"name":"glass","levels":[{"z":6,"rect":[-20.2,-14.95,20.55,8.75]},{"z":51},{"z":51,"rect":[-20.2,-14.95,20.55,8.75],"holes":[[[-8.1,5.3],[-6.1,5.3],[-6.1,8.3],[-8.1,8.3]],[[8,5.3],[10.15,5.3],[10.15,8.3],[8,8.3]]]},{"z":54.2}]},
+      {"name":"west wall","box":[-20.75,-13.15,6,-20,7.1,54.2]},
+      {"name":"floor edge","levels":[{"z":8.52,"rect":[-20.75,-15.35,21.65,9.3]},{"z":9.05},{"z":9.23,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,9.62,21.45,9,10.21]},
+      {"name":"floor edge","levels":[{"z":11.26,"rect":[-20.75,-15.35,21.65,9.3]},{"z":11.79},{"z":11.97,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,12.36,21.45,9,12.95]},
+      {"name":"floor edge","levels":[{"z":13.99,"rect":[-20.75,-15.35,21.65,9.3]},{"z":14.52},{"z":14.7,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,15.09,21.45,9,15.68]},
+      {"name":"floor edge","levels":[{"z":16.73,"rect":[-20.75,-15.35,21.65,9.3]},{"z":17.26},{"z":17.44,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,17.83,21.45,9,18.42]},
+      {"name":"floor edge","levels":[{"z":19.47,"rect":[-20.75,-15.35,21.65,9.3]},{"z":20},{"z":20.18,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,20.57,21.45,9,21.16]},
+      {"name":"floor edge","levels":[{"z":22.21,"rect":[-20.75,-15.35,21.65,9.3]},{"z":22.74},{"z":22.92,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,23.31,21.45,9,23.9]},
+      {"name":"floor edge","levels":[{"z":24.95,"rect":[-20.75,-15.35,21.65,9.3]},{"z":25.48},{"z":25.66,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,26.05,21.45,9,26.64]},
+      {"name":"floor edge","levels":[{"z":27.69,"rect":[-20.75,-15.35,21.65,9.3]},{"z":28.22},{"z":28.4,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,28.79,21.45,9,29.38]},
+      {"name":"floor edge","levels":[{"z":30.43,"rect":[-20.75,-15.35,21.65,9.3]},{"z":30.96},{"z":31.14,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,31.53,21.45,9,32.12]},
+      {"name":"floor edge","levels":[{"z":33.17,"rect":[-20.75,-15.35,21.65,9.3]},{"z":33.7},{"z":33.88,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,34.27,21.45,9,34.86]},
+      {"name":"floor edge","levels":[{"z":35.91,"rect":[-20.75,-15.35,21.65,9.3]},{"z":36.44},{"z":36.62,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,37.01,21.45,9,37.6]},
+      {"name":"floor edge","levels":[{"z":38.66,"rect":[-20.75,-15.35,21.65,9.3]},{"z":39.19},{"z":39.37,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,39.76,21.45,9,40.35]},
+      {"name":"floor edge","levels":[{"z":41.39,"rect":[-20.75,-15.35,21.65,9.3]},{"z":41.92},{"z":42.1,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,42.49,21.45,9,43.08]},
+      {"name":"floor edge","levels":[{"z":44.14,"rect":[-20.75,-15.35,21.65,9.3]},{"z":44.67},{"z":44.85,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,45.24,21.45,9,45.83]},
+      {"name":"floor edge","levels":[{"z":47.32,"rect":[-20.75,-15.35,21.65,9.3]},{"z":47.85},{"z":48.03,"rect":[-20.2,-14.95,21.2,8.75]}]},
+      {"name":"east rail","box":[21.1,-15.05,48.42,21.45,9,49.01]},
+      {"name":"floor edge","levels":[{"z":50.49,"rect":[-20.75,-15.35,21.65,9.3],"holes":[[[-8.1,5.3],[-6.1,5.3],[-6.1,8.3],[-8.1,8.3]],[[8,5.3],[10.15,5.3],[10.15,8.3],[8,8.3]]]},{"z":51.02},{"z":51.2,"rect":[-20.2,-14.95,21.2,8.75],"holes":[[[-8.1,5.3],[-6.1,5.3],[-6.1,8.3],[-8.1,8.3]],[[8,5.3],[10.15,5.3],[10.15,8.3],[8,8.3]]]}]},
+      {"name":"east rail","box":[21.1,-15.05,51.59,21.45,9,52.18]},
+      {"name":"east column","box":[20.4,-13.3,6.25,21.1,-12.9,54.2]},
+      {"name":"east column","box":[20.4,-6.3,6.25,21.1,-5.9,54.2]},
+      {"name":"east column","box":[20.4,-0.2,6.25,21.1,0.2,54.2]},
+      {"name":"east column","box":[20.4,6.65,6.25,21.1,7.05,54.2]},
+      {"name":"east end post","box":[20.4,-15.05,6.25,21.1,-14.7,54.2]},
+      {"name":"east end post","box":[20.4,8.65,6.25,21.1,9,54.2]},
+      {"name":"roof edge","levels":[{"z":54,"rect":[-20.9,-15.4,21.65,9.3],"holes":[[[-8.1,5.3],[-6.1,5.3],[-6.1,8.3],[-8.1,8.3]],[[8,5.3],[10.15,5.3],[10.15,8.3],[8,8.3]]]},{"z":54.95},{"z":54.95,"rect":[-20.9,-15.4,21.65,9.3],"holes":[[[-20.55,-15],[21.25,-15],[21.25,8.95],[-20.55,8.95]]]},{"z":55.75}]},
+      {"name":"roof stair curb","levels":[{"z":54.5,"rect":[-8.4,5,-5.8,8.6],"holes":[[[-8.1,5.3],[-6.1,5.3],[-6.1,8.3],[-8.1,8.3]]]},{"z":55.65}]},
+      {"name":"roof stair, upper flight","levels":[{"z":50.9,"rect":[-7.1,5.3,-6.1,7.3]},{"z":52.9},{"z":54.95,"rect":[-7.1,5.3,-6.1,5.3999999999999995]}]},
+      {"name":"roof stair, lower flight","levels":[{"z":50.9,"rect":[-8.1,5.3,-7.1,7.3]},{"z":51.4},{"z":52.9,"rect":[-8.1,7.2,-7.1,7.3]}]},
+      {"name":"roof stair landing","box":[-8.1,7.3,50.9,-6.1,8.3,52.9]},
+      {"name":"roof stair curb","levels":[{"z":54.5,"rect":[7.7,5,10.45,8.6],"holes":[[[8,5.3],[10.15,5.3],[10.15,8.3],[8,8.3]]]},{"z":55.65}]},
+      {"name":"roof stair, upper flight","levels":[{"z":50.9,"rect":[8,5.3,9.07,7.3]},{"z":52.9},{"z":54.95,"rect":[8,5.3,9.07,5.3999999999999995]}]},
+      {"name":"roof stair, lower flight","levels":[{"z":50.9,"rect":[9.07,5.3,10.15,7.3]},{"z":51.4},{"z":52.9,"rect":[9.07,7.2,10.15,7.3]}]},
+      {"name":"roof stair landing","box":[8,7.3,50.9,10.15,8.3,52.9]},
+      {"name":"penthouse","box":[-14.75,-6.7,54.5,16.65,2.55,58.68]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f6deaec7bb13c6be874313bd2a0278c670d26c55198ac2596655c9bc915055b1",
+      "today": "50d7f66c9ed5ed4a4988718775df7efddc39012a896506db25cd95c57be969cf",
+      "points": "f872d189f89c707fbfedb22514a92c1a62b7b33f99a67ae4a029eac476751e2a"
+    },
+    "points": 184182,
+    "today": {
+      "wallM": 0.999,
+      "roofM": 2.093,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.378,
+      "triangles": 4460
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -76,7 +76,7 @@ def score(request, args):
   cloud = cloud_from(request, points[~noise])
   errors = print_score(cloud, request.meshes)
   if args.scores:
-    numbers = score_numbers(cloud, points, request.footprint, request.meshes, errors)
+    numbers = score_numbers(cloud, points, request, errors)
     args.scores.write_text(json.dumps(numbers, allow_nan=False))
 
 

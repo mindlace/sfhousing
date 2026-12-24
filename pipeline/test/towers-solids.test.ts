@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { solidFaults } from '../lib/towers/check.js';
 import {
   readShapeFiles,
   TOWERS_DIR,
   type Point2,
   type Point3,
+  type ShapeLevel,
   type ShapeSolid
 } from '../lib/towers/shape.js';
 import { solidMeshes } from '../lib/towers/solids.js';
-import { levelTriangles, openEdges, trianglesOf, volume } from './tower-meshes';
+import { openEdges, trianglesOf, volume } from '../lib/towers/surface.js';
+import { levelTriangles } from './tower-meshes';
 
 const meshOf = (solid: ShapeSolid) => solidMeshes({ solids: [solid] })[0].mesh;
 const groupsWhere = (m: ReturnType<typeof meshOf>, level: boolean) => {
@@ -174,6 +177,79 @@ describe('solidMeshes', () => {
     expect(volume(m)).toBeCloseTo(500 + 50 * 3, 6);
   });
 
+  it.each(['the notch above', 'the notch below'])(
+    'closes a ledge whose hole shares a side with a notch, a rounding error off it: %s',
+    (where) => {
+      // as a script writes them: 0.1 + 0.2 for 0.3
+      const [x, y] = [5 + (0.1 + 0.2), 6 - 1e-14];
+      const holed: Partial<ShapeLevel> = {
+        rect: [0, 0, 20, 10],
+        holes: [
+          [
+            [x, y],
+            [x, 8],
+            [9, 8],
+            [9, y]
+          ]
+        ]
+      };
+      const notched: Partial<ShapeLevel> = {
+        outline: [
+          [0, 0],
+          [20, 0],
+          [20, 10],
+          [9, 10],
+          [9, 6],
+          [5.3, 6],
+          [5.3, 10],
+          [0, 10]
+        ]
+      };
+      const [below, above] = where.endsWith('below') ? [notched, holed] : [holed, notched];
+      const m = meshOf({
+        name: 'tower',
+        levels: [{ z: 0, ...below }, { z: 1 }, { z: 1, ...above }, { z: 2 }]
+      });
+      expect(openEdges(m)).toBe(0);
+      expect(volume(m)).toBeCloseTo(200 - 3.7 * 2 + (200 - 3.7 * 4), 6);
+    }
+  );
+
+  it('refuses ledges too thin to close, by name, before memory runs out', () => {
+    const tower: ShapeSolid = {
+      name: 'fin',
+      levels: [
+        {
+          z: 0,
+          outline: [
+            [0.000005, -0.000015],
+            [14.65502, -0.000005],
+            [14.655039, 0.026583],
+            [-0.000006, 0.026567]
+          ]
+        },
+        { z: 1 },
+        {
+          z: 1,
+          outline: [
+            [0.000003, -0.000004],
+            [3.663748, -0.000006],
+            [7.327504, 0.00001],
+            [10.991271, 0.000012],
+            [14.655018, 0.000013],
+            [14.655022, 0.02656],
+            [7.327522, 0.026564],
+            [-0.000012, 0.026585]
+          ]
+        },
+        { z: 2 }
+      ]
+    };
+    expect(() => meshOf(tower)).toThrow(
+      'fin: its ledge at 1 m is too thin to close: give the outlines there the same corners, or move them further apart'
+    );
+  });
+
   it('keeps a corner that lies on a straight wall closed', () => {
     const m = meshOf({
       name: 'tower',
@@ -314,9 +390,6 @@ describe('solidMeshes', () => {
 
 describe('the committed towers', () => {
   it.each([...readShapeFiles(TOWERS_DIR)])('%s: every solid is closed and has size', (_, f) => {
-    for (const s of solidMeshes(f.shape)) {
-      expect(openEdges(s.mesh), s.name).toBe(0);
-      expect(volume(s.mesh), s.name).toBeGreaterThan(0.01);
-    }
+    expect(solidFaults(solidMeshes(f.shape))).toEqual([]);
   });
 });

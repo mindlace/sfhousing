@@ -9,7 +9,14 @@ import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
-import { pastFootprint, solidFindings } from '../lib/towers/check.js';
+import {
+  countOf,
+  oneFault,
+  pastFootprint,
+  roofedCourts,
+  solidFindings
+} from '../lib/towers/check.js';
+import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import { towersRun } from '../lib/towers/python.js';
@@ -22,7 +29,6 @@ import {
   shapeFileName,
   shapeHash,
   TOWERS_DIR,
-  type Shape,
   type ShapeFile,
   type VersionScore
 } from '../lib/towers/shape.js';
@@ -109,29 +115,15 @@ class Refused extends Error {
   }
 }
 
-const NEIGHBOUR_WALL = "a low building with a neighbour's wall inside its footprint";
-const BRIDGE = 'a building with the Bay Bridge over it';
 const CRANE = 'a leg of the gantry crane at Hunters Point, no building';
 
-/** Buildings `list` leaves out that the boxes slice as they do a tower, and why; the lot beside. */
+/** A building this tall is a tower to model whether the boxes slice it or not. */
+const TALL_M = 60;
+
+/** Buildings `list` leaves out that are as tall as a tower, and why; the lot beside. */
 export const NOT_TOWERS: ReadonlyMap<string, string> = new Map([
-  ['655e20a0-ec5c-455f-bcb4-b82fa59c89ba', NEIGHBOUR_WALL], // 3711013
-  ['1e272a41-9a8b-46d5-ac7d-65810b333174', NEIGHBOUR_WALL], // 0309009
-  ['dcbea1f8-4115-4701-9917-208a1ea0d551', NEIGHBOUR_WALL], // 0311007
-  ['44b9f6aa-216f-4d38-929c-d24dd3ce4ad7', NEIGHBOUR_WALL], // 3706276
-  ['3a773608-8e3e-415e-825f-09741a4b45c5', NEIGHBOUR_WALL], // 3708028
-  ['87e6284c-2774-4ddc-a4f5-958dfd8a1eff', NEIGHBOUR_WALL], // 3721089
-  ['6038e609-17f3-45aa-b41e-4da34c808299', NEIGHBOUR_WALL], // 3705Z001
-  ['7bf86648-436b-4285-bf43-013635cd64d0', NEIGHBOUR_WALL], // 3706061
-  ['831fbd87-86a0-4762-aa34-417f46662123', NEIGHBOUR_WALL], // 3702055
-  ['6dd66f2c-ff48-4a64-8ea0-604962a8d14a', NEIGHBOUR_WALL], // 3707063
-  ['7347e35d-99e8-4d21-adbf-ae64797f4a42', NEIGHBOUR_WALL], // 0289006
-  ['59cfc9ae-4c50-4fe0-8445-fef267725661', 'Fort Point, with the Golden Gate Bridge over it'], // 1300001
-  ['55e0e560-e863-4cde-b714-7746b859a118', BRIDGE], // 9900026
-  ['efd56cbb-91f8-4efd-ae8a-22547e4461b8', BRIDGE], // 3768015
-  ['504bcbee-f6d4-4a18-9870-20d5a79c3c53', BRIDGE], // 1939014
-  ['61b52cea-c6a2-4203-9fa3-40598292d0df', CRANE], // 4591A090
   ['81e1d92b-4985-4694-a4b4-8a1877952edd', CRANE], // 4591A090
+  ['61b52cea-c6a2-4203-9fa3-40598292d0df', CRANE], // 4591A090
   ['65c7dc4d-c02b-41a2-bf11-8bd785acd792', CRANE], // 4591A090
   ['b5374acb-643d-49a8-a4cb-00793f2ec81f', CRANE] // 4591A090
 ]);
@@ -147,8 +139,9 @@ interface TowerToModel {
 }
 
 /**
- * The buildings the boxes slice into slabs, with a box of 40 m or more, that no file draws or
- * replaces and `NOT_TOWERS` does not name: the tallest first. Null is a file that cannot be read.
+ * The buildings of `TALL_M` or more, and those of `TOWER_M` that the boxes slice into slabs, that no
+ * file draws or replaces and `NOT_TOWERS` does not name: the tallest first. Null is a file that
+ * cannot be read.
  */
 export async function towersToModel(
   db: Duck,
@@ -157,8 +150,10 @@ export async function towersToModel(
   const rows = await db.all<{ bid: string; lots: string[] | null; height_m: number; m2: number }>(`
     SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots,
            max(height_m)::DOUBLE AS height_m, round(any_value(ST_Area(b.geom)))::DOUBLE AS m2
-    FROM render_pieces JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
-    WHERE sliced GROUP BY bid HAVING max(height_m) >= ${TOWER_M} ORDER BY height_m DESC, bid`);
+    FROM render_pieces LEFT JOIN bx_roofs USING (bid) JOIN buildings b USING (bid)
+    GROUP BY bid
+    HAVING max(height_m) >= CASE WHEN any_value(sliced) THEN ${TOWER_M} ELSE ${TALL_M} END
+    ORDER BY height_m DESC, bid`);
   const done = new Set([
     ...files.keys(),
     ...[...files.values()].flatMap((file) => (file ? replacedBy(file) : []))
@@ -364,45 +359,41 @@ async function newFile(tower: Tower, dir: string, out: (line: string) => void): 
 /** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
 const MOST_OVER_FEWEST = 1.05;
 
-/**
- * The fewest triangles the shape's faces need, before or after cleaning: cleaning can part what
- * was one face, and the cleaned mesh then counts what it parted as needed.
- */
-async function fewestOf(shape: Shape, cleaned: LocalMesh): Promise<number> {
-  const joined = await joinSolids(solidMeshes(shape).map((s) => s.mesh));
-  return Math.min(fewestTriangles(cleaned), fewestTriangles(joined));
-}
-
 /** Prints what is wrong with the building's shape; whether nothing stops it being drawn. */
 async function check(
+  db: Duck,
   tower: Tower,
   file: ShapeFile,
   twice: readonly string[],
   out: (line: string) => void
 ): Promise<boolean> {
   const { shape } = file;
-  const { footprint } = await tower.readSite();
+  const site = await tower.readSite();
   const { faults, notes } = solidFindings(shape);
+  const fault = (line: string) => faults.push(oneFault(line));
   const mesh = faults.length ? null : await tower.mesh().catch((e: Error) => e);
-  if (mesh instanceof Error) faults.push(mesh.message);
+  if (mesh instanceof Error) fault(mesh.message);
   else if (mesh) {
     const open = openEdgeCount(mesh);
-    if (open) faults.push(`the joined mesh has ${open} open edges`);
+    if (open) fault(`the joined mesh has ${open} open edges`);
     const count = mesh.indices.length / 3;
     out(`${open ? 'OPEN' : 'closed'}, ${count} triangles of at most ${TOWERS.triangles}`);
-    if (count > TOWERS.triangles)
-      faults.push(`${count - TOWERS.triangles} triangles over the limit`);
+    if (count > TOWERS.triangles) fault(`${count - TOWERS.triangles} triangles over the limit`);
     const tooCurved = curvedFallback(mesh);
-    if (tooCurved) faults.push(tooCurved.why);
+    if (tooCurved) fault(tooCurved.why);
     if (!open && file.join !== false) {
-      const fewest = await fewestOf(shape, mesh);
+      const solids = solidMeshes(shape);
+      const joined = await joinSolids(solids.map((s) => s.mesh));
+      faults.push(...(await cleaningFaults(solids, joined, mesh)));
+      // cleaning can part what was one face, and the cleaned mesh then counts what it parted
+      const fewest = Math.min(fewestTriangles(mesh), fewestTriangles(joined));
       const over = Math.round((count / fewest - 1) * 100);
       if (count > MOST_OVER_FEWEST * fewest)
         notes.push(`${over}% over the fewest triangles its faces need, ${fewest}`);
     }
     const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
     if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
-    const inFrame = footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
+    const inFrame = site.footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
     const { corners, furthestM, at } = pastFootprint(mesh, inFrame);
     if (corners || furthestM > 0.5) {
       const [x, y, z] = at.map((v) => v.toFixed(1));
@@ -410,14 +401,30 @@ async function check(
         `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
         `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`;
       if (furthestM > TOWERS.pastFootprintM)
-        faults.push(`${past}; ${TOWERS.pastFootprintM} m is the most`);
+        fault(`${past}; ${TOWERS.pastFootprintM} m is the most`);
       else notes.push(past);
     }
+    for (const { areaM2, furthestM: into, at: place } of roofedCourts(mesh, inFrame)) {
+      const [x, y] = place.map((v) => v.toFixed(1));
+      notes.push(
+        `the shape covers ${areaM2.toFixed(1)} m2 of a court in the footprint, up to ` +
+          `${into.toFixed(1)} m from its walls at x ${x}, y ${y}: look at the points there, ` +
+          'nothing else tells a roof over an open court'
+      );
+    }
+    if (!faults.length)
+      try {
+        faults.push(
+          ...pieceFaults(file.lots, solidMeshes(shape), mesh, await onLots(db, file, mesh, site))
+        );
+      } catch (error) {
+        fault((error as Error).message);
+      }
   } else out('not joined');
-  faults.push(...twice);
+  faults.push(...twice.map(oneFault));
   for (const note of notes) out(`  note  ${note}`);
-  for (const fault of faults) out(`  FAULT ${fault}`);
-  out(faults.length ? `check: ${faults.length} fault(s)` : 'check: ok');
+  for (const { line } of faults) out(`  FAULT ${line}`);
+  out(faults.length ? `check: ${countOf(faults)} fault(s)` : 'check: ok');
   return faults.length === 0;
 }
 
@@ -706,7 +713,7 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
     }
     if (command === 'check') {
       const twice = alsoDrawn(readableShapes(dir, names), building.bid);
-      return (await check(tower, file!, twice, out)) ? 0 : 1;
+      return (await check(db, tower, file!, twice, out)) ? 0 : 1;
     }
     const request = await tower.writeRequest();
     if (command === 'profile' && (await tower.readSite()).shiftDoubted)

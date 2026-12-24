@@ -25,7 +25,7 @@ type Ring = Point2[];
  * the point set or a measure (sfh_towers, `pastFootprint` in check.ts). A test here and one in
  * sfh_towers' suite pin both on made shapes.
  */
-export const SCORE_RULES = 3;
+export const SCORE_RULES = 4;
 
 /** sha256 of the pieces drawn today: each one's lot, number and mesh, in order. */
 export function todayHash(
@@ -106,6 +106,12 @@ export interface Fallback {
   fallback: ModelFallback;
   why: string;
 }
+
+/**
+ * The two reasons that the LiDAR's points decide: today's shape is then the better one, and the
+ * dataset may be published with it. Any other is a fault in the file or the code: V43 fails on it.
+ */
+export const POINTS_FALLBACKS: readonly ModelFallback[] = ['score', 'support'];
 
 /** The checks that need no more than a number: null for a model that passes. */
 export const trianglesFallback = (triangles: number): Fallback | null =>

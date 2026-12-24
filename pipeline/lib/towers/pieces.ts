@@ -49,7 +49,8 @@ export const MODEL_FALLBACKS = [
   'cut',
   'sum'
 ] as const;
-export type ModelFallback = (typeof MODEL_FALLBACKS)[number];
+/** One of the checks, or `failed`: an error thrown while the file was modelled. */
+export type ModelFallback = (typeof MODEL_FALLBACKS)[number] | 'failed';
 
 const WALL = 0;
 const ROOF = 1;

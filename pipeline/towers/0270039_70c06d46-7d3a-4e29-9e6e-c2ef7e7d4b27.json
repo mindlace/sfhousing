@@ -1,0 +1,141 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "70c06d46-7d3a-4e29-9e6e-c2ef7e7d4b27",
+  "lots": ["0270039"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm",
+    "https://commons.wikimedia.org/wiki/File:Pine_Street,_looking_West_by_Kearny_Street,_San_Francisco_(June_2006).jpg, Eduardo Manchon, CC BY-SA 3.0",
+    "https://commons.wikimedia.org/wiki/File:555_California_Street,_San_Francisco.jpg, Supercarwaar, CC BY-SA 4.0",
+    "https://commons.wikimedia.org/wiki/File:480_Grant_Avenue_at_Pine_Street.jpg, Beyond My Ken, CC BY-SA 4.0"
+  ],
+  "guesses": [
+    {
+      "what": "width of the upright fins",
+      "value": "0.3 m, 0.4 m deep",
+      "why": "the dark metal returns few points: they place the fins and show 0.3 to 0.4 m of depth, not the width"
+    },
+    {
+      "what": "fins of the south sides below where the points see them",
+      "value": "carried down to the ground",
+      "why": "the court and the neighbours hide the foot; the north side has them to the ground in a photo"
+    },
+    {
+      "what": "the west wall below 9 m",
+      "value": "closed, in line with the wall above",
+      "why": "few points come back from it and no open photo shows it: it may be glass or an open bay"
+    },
+    {
+      "what": "the back of the street door",
+      "value": "y 12.0 m, 1.7 m behind the wall",
+      "why": "a few points stand there"
+    },
+    {
+      "what": "thickness of the parapets and of the ledges over the roof wells",
+      "value": "0.3 m and 0.5 to 0.6 m",
+      "why": "the points show their tops and edges only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51961.862,28593.772],"angle":9.1},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"tower","levels":[{"z":0,"outline":[[-31.15,-10.5],[-8,-10.5],[-8,-16.4],[26.05,-16.4],[26.05,-10.5],[28.15,-10.5],[28.15,13.7],[24.4,13.7],[24.4,12],[21.5,12],[21.5,13.7],[-31.15,13.7]]},{"z":3.2},{"z":3.2,"outline":[[-31.15,-10.5],[-8,-10.5],[-8,-16.4],[26.05,-16.4],[26.05,-10.5],[28.15,-10.5],[28.15,13.7],[-31.15,13.7]]},{"z":87.6},{"z":87.6,"rect":[-31.15,-10.5,28.15,13.7]},{"z":90.4},{"z":90.4,"rect":[-31.15,-10.5,28.15,13.7],"holes":[[[-24,-7.35],[-5,-7.35],[-5,-10.2],[-24,-10.2]]]},{"z":91.3},{"z":91.3,"rect":[-31.15,-10.5,28.15,13.7],"holes":[[[-24,-7.35],[-5,-7.35],[-5,-10.2],[-24,-10.2]],[[-28.25,13.4],[25.3,13.4],[25.3,7.3],[21,7.3],[21,1.55],[-28.25,1.55]]]},{"z":94.3}]},
+      {"name":"parapet","levels":[{"z":94,"rect":[-31.15,-10.5,28.15,13.7],"holes":[[[-30.849999999999998,13.399999999999999],[27.849999999999998,13.399999999999999],[27.849999999999998,-10.2],[-30.849999999999998,-10.2]]]},{"z":95.1}]},
+      {"name":"ledge over the north well","box":[-28.5,12.9,93.8,25.6,13.55,94.3]},
+      {"name":"ledge over the south slot","box":[-24.2,-10.35,93.7,-4.8,-9.7,94.3]},
+      {"name":"beam over the south slot","box":[-21.5,-10,93.7,-19.6,-7.2,94.3]},
+      {"name":"beam over the south slot","box":[-18.1,-10,93.7,-17.3,-7.2,94.3]},
+      {"name":"beam over the south slot","box":[-11.5,-10,93.7,-10.9,-7.2,94.3]},
+      {"name":"slope in the south slot","levels":[{"z":90.2,"rect":[-7.5,-9.9,-4.8,-7.2]},{"z":94.2,"rect":[-5.3,-9.9,-4.8,-7.2]}]},
+      {"name":"rear wing parapet","levels":[{"z":87.4,"outline":[[-8,-10.3],[-8,-16.4],[26.05,-16.4],[26.05,-10.3],[25.5,-10.3],[25.5,-15.849999999999998],[-7.45,-15.849999999999998],[-7.45,-10.3]]},{"z":87.95},{"z":87.95,"outline":[[-7.75,-10.3],[-7.75,-16.15],[25.8,-16.15],[25.8,-10.3],[25.5,-10.3],[25.5,-15.849999999999998],[-7.45,-15.849999999999998],[-7.45,-10.3]]},{"z":88.3}]},
+      {"name":"north flange","box":[-31.15,13.6,93.6,28.15,14.1,93.9]},
+      {"name":"south flange","box":[-31.15,-10.9,93.6,28.15,-10.4,93.9]},
+      {"name":"north flange","box":[-31.15,13.6,94.8,28.15,14.1,95.1]},
+      {"name":"south flange","box":[-31.15,-10.9,94.8,28.15,-10.4,95.1]},
+      {"name":"rear wing flange","box":[-8,-16.8,86.7,26.05,-16.3,87]},
+      {"name":"rear wing flange","box":[-8,-16.8,87.65,26.05,-16.3,87.95]},
+      {"name":"north fin","box":[-27.65,13.6,0,-27.35,14.1,93.75]},
+      {"name":"south fin","box":[-27.65,-10.9,0,-27.35,-10.4,93.75]},
+      {"name":"north fin","box":[-24.39,13.6,0,-24.09,14.1,93.75]},
+      {"name":"south fin","box":[-24.39,-10.9,0,-24.09,-10.4,93.75]},
+      {"name":"north fin","box":[-21.13,13.6,0,-20.83,14.1,93.75]},
+      {"name":"south fin","box":[-21.13,-10.9,0,-20.83,-10.4,93.75]},
+      {"name":"north fin","box":[-17.87,13.6,0,-17.57,14.1,93.75]},
+      {"name":"south fin","box":[-17.87,-10.9,0,-17.57,-10.4,93.75]},
+      {"name":"north fin","box":[-14.61,13.6,0,-14.31,14.1,93.75]},
+      {"name":"south fin","box":[-14.61,-10.9,0,-14.31,-10.4,93.75]},
+      {"name":"north fin","box":[-11.35,13.6,0,-11.05,14.1,93.75]},
+      {"name":"south fin","box":[-11.35,-10.9,0,-11.05,-10.4,93.75]},
+      {"name":"north fin","box":[-8.09,13.6,0,-7.79,14.1,93.75]},
+      {"name":"south fin","box":[-8.09,-10.9,87.5,-7.79,-10.4,93.75]},
+      {"name":"north fin","box":[-4.83,13.6,0,-4.53,14.1,93.75]},
+      {"name":"south fin","box":[-4.83,-10.9,87.5,-4.53,-10.4,93.75]},
+      {"name":"north fin","box":[-1.57,13.6,0,-1.27,14.1,93.75]},
+      {"name":"south fin","box":[-1.57,-10.9,87.5,-1.27,-10.4,93.75]},
+      {"name":"north fin","box":[1.69,13.6,0,1.99,14.1,93.75]},
+      {"name":"south fin","box":[1.69,-10.9,87.5,1.99,-10.4,93.75]},
+      {"name":"north fin","box":[4.95,13.6,0,5.25,14.1,93.75]},
+      {"name":"south fin","box":[4.95,-10.9,87.5,5.25,-10.4,93.75]},
+      {"name":"north fin","box":[8.21,13.6,0,8.51,14.1,93.75]},
+      {"name":"south fin","box":[8.21,-10.9,87.5,8.51,-10.4,93.75]},
+      {"name":"north fin","box":[11.47,13.6,0,11.77,14.1,93.75]},
+      {"name":"south fin","box":[11.47,-10.9,87.5,11.77,-10.4,93.75]},
+      {"name":"north fin","box":[14.73,13.6,0,15.03,14.1,93.75]},
+      {"name":"south fin","box":[14.73,-10.9,87.5,15.03,-10.4,93.75]},
+      {"name":"north fin","box":[17.99,13.6,0,18.29,14.1,93.75]},
+      {"name":"south fin","box":[17.99,-10.9,87.5,18.29,-10.4,93.75]},
+      {"name":"north fin","box":[21.25,13.6,8.5,21.55,14.1,93.75]},
+      {"name":"south fin","box":[21.25,-10.9,87.5,21.55,-10.4,93.75]},
+      {"name":"north fin","box":[24.51,13.6,8.5,24.81,14.1,93.75]},
+      {"name":"south fin","box":[24.51,-10.9,87.5,24.81,-10.4,93.75]},
+      {"name":"rear wing fin","box":[-7.45,-16.8,0,-7.15,-16.3,86.85]},
+      {"name":"rear wing fin","box":[-4.18,-16.8,0,-3.88,-16.3,86.85]},
+      {"name":"rear wing fin","box":[-0.9,-16.8,0,-0.6,-16.3,86.85]},
+      {"name":"rear wing fin","box":[2.37,-16.8,0,2.67,-16.3,86.85]},
+      {"name":"rear wing fin","box":[5.65,-16.8,0,5.95,-16.3,86.85]},
+      {"name":"rear wing fin","box":[8.92,-16.8,0,9.22,-16.3,86.85]},
+      {"name":"rear wing fin","box":[12.2,-16.8,0,12.5,-16.3,86.85]},
+      {"name":"rear wing fin","box":[15.47,-16.8,0,15.77,-16.3,86.85]},
+      {"name":"rear wing fin","box":[18.75,-16.8,0,19.05,-16.3,86.85]},
+      {"name":"rear wing fin","box":[22.02,-16.8,0,22.32,-16.3,86.85]},
+      {"name":"rear wing fin","box":[25.3,-16.8,0,25.6,-16.3,86.85]},
+      {"name":"street portal","box":[21.2,13.6,3.2,24.7,14.1,8.7]},
+      {"name":"stair head","box":[-20.5,-1.8,94.2,-17.75,1.5,96.1]},
+      {"name":"cooling tower","box":[12.5,7.25,91.2,17.1,12.75,95.6]},
+      {"name":"cooling tower","box":[12.5,2.35,91.2,17.1,6.6,95.6]},
+      {"name":"antenna rack post","box":[-24.35,1.45,93,-24.05,2.1,99.2]},
+      {"name":"antenna rack post","box":[-17.9,1.45,93,-17.6,2.1,99.2]},
+      {"name":"antenna rack beam","box":[-26.1,1.8,97,-15.4,2.1,97.3]},
+      {"name":"antenna rack beam","box":[-26.1,2.4,97,-15.4,2.7,97.3]},
+      {"name":"antenna rack beam","box":[-26.1,1.8,98.95,-15.4,2.1,99.25]},
+      {"name":"antenna rack beam","box":[-26.1,2.4,98.95,-15.4,2.7,99.25]},
+      {"name":"dish","levels":[{"z":97.1,"rect":[-26.1,3.1,-24.9,4.7]},{"z":97.8,"rect":[-26.85,3.1,-24.15,4.7]},{"z":98.9,"rect":[-26.85,3.1,-24.15,4.7]},{"z":99.7,"rect":[-26.2,3.1,-24.8,4.7]}]},
+      {"name":"dish arm","box":[-25.7,2.5,98.95,-25.3,3.3,99.25]},
+      {"name":"dish","levels":[{"z":97.1,"rect":[-17.6,3.1,-16.4,4.7]},{"z":97.8,"rect":[-18.35,3.1,-15.65,4.7]},{"z":98.9,"rect":[-18.35,3.1,-15.65,4.7]},{"z":99.7,"rect":[-17.7,3.1,-16.3,4.7]}]},
+      {"name":"dish arm","box":[-17.2,2.5,98.95,-16.8,3.3,99.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "80dd13e86fe1559935b5ce08db6c534de72ce3fb9992ffe8ba9b9c7b2071388d",
+      "today": "57f45e76801712604899d57901bef5e78f1e7c6fc4b40e6bac92109e40d8e7c0",
+      "points": "889a7b4d7a83d8794169e2934d4b1956dc66bdb818352380cd1ffee6c0316655"
+    },
+    "points": 353053,
+    "today": {
+      "wallM": 0.634,
+      "roofM": 0.737,
+      "triangles": 626
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.217,
+      "triangles": 1360
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.215,
+    "pastSilentShare": 0.18
+  }
+}
