@@ -272,14 +272,14 @@
   "scores": {
     "hashes": {
       "shape": "f551b2c84a9651032c6ea62e0ab4dfb990a075ad4591bdb9d0f31f37b5a4e400",
-      "today": "041c69004ce22156d3986ffe6705d438e3bfb7d6ae7f789c8b58f3411b998435",
-      "points": "220c1e31cb145c0c69ca830464612d8321c8fe210af8b20ce3902869a3999265"
+      "today": "b416beded9e0cb4dc535d1c130d585d5d05b5b638b62294aa1f6bc90015265ff",
+      "points": "5ed18c92b5effa79e7386f91b02de8c3e3c64bb9ede41e03e10a7cd1dd130c6d"
     },
     "points": 117338,
     "today": {
-      "wallM": 1.595,
-      "roofM": 0.867,
-      "triangles": 308
+      "wallM": 1.592,
+      "roofM": 0.989,
+      "triangles": 206
     },
     "model": {
       "wallM": 1.11,

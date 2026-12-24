@@ -600,20 +600,20 @@
   },
   "scores": {
     "hashes": {
-      "shape": "9b15198da7e620c00c8979b18056740a119f7e4e7bdc28b3f409c7150cef9305",
-      "today": "5d4dc1d2a8b9ea96e232e30aa8081bf57e11c559629e2366f23a3b11929282ad",
-      "points": "9a6ef41eadd7382dd92e4bc5682e6401433406534b8cb7e90e6711d485808b0d"
+      "shape": "afa8bec4ab96b6e7036fbb2f8ba8cb7984b91bc5e4f3e7955de42e7e71073ad1",
+      "today": "2e2cfcce73ba7375ede20e11b5ffdef4ea5d3239942a96a5bdf5e280ffd088b6",
+      "points": "ba53c3b3fcdb9b6fc16b8edaa5c4862d855e69f9334eb45eb37b1952c04f600b"
     },
     "points": 657971,
     "today": {
-      "wallM": 0.75,
-      "roofM": 0.799,
-      "triangles": 4546
+      "wallM": 1.307,
+      "roofM": 0.858,
+      "triangles": 2980
     },
     "model": {
       "wallM": 0.166,
       "roofM": 0.129,
-      "triangles": 21414
+      "triangles": 21410
     },
     "pastFootprintM": 5.4,
     "pastSupportM": 0.144,

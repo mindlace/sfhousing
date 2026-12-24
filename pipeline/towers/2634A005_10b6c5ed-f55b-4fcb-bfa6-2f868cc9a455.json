@@ -52,7 +52,7 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47357.731,25445.983],"angle":42.5},
-  "pastFootprintM": 3.6,
+  "pastFootprintM": 2.2,
   "shape": {
     "solids": [
       {"name":"Moffitt slabs","levels":[{"z":0,"outline":[[-52.2494,35.6405],[-16.2772,20.4452],[-28.4762,-8.434],[-25.8048,-9.5624],[-28.159,-15.1356],[-17.4271,-19.6689],[-3.1463,14.1386],[20.8045,4.0214],[24.579,12.9569],[21.8615,14.1048],[23.7293,18.5265],[2.496,27.4958],[10.1501,45.6155],[-3.2532,51.2773],[-10.9072,33.1576],[-46.8795,48.3529]]},{"z":59.2}]},
@@ -259,22 +259,22 @@
   },
   "scores": {
     "hashes": {
-      "shape": "da293bce7a0a804a4070741b732c5674b694dbc10ed589086d68a7badeae917e",
-      "today": "c0e3ce9ace860d8600bc41d8d71ae23b0dbad55f970522cfaa4d863ab474676a",
-      "points": "d922de52bc46b014d43630a4676f060651ab144c5370d275624b46ba19031e23"
+      "shape": "5ea6095105151df0547509bfc2dfd3dc404e21e508a29c1d9a0fa76c5af047b9",
+      "today": "05329706ee8838e9e347de877f48a93c03805d99b51b5c2992151c24af684c83",
+      "points": "1d2798f831c1b55a5873493f0083d9c697d928b9651e78c4472c9d7e67e22407"
     },
     "points": 881205,
     "today": {
       "wallM": 0.265,
       "roofM": 0.803,
-      "triangles": 15614
+      "triangles": 15524
     },
     "model": {
       "wallM": 0.12,
       "roofM": 0.315,
       "triangles": 3826
     },
-    "pastFootprintM": 3.6,
+    "pastFootprintM": 2.2,
     "pastSupportM": 0.151,
     "pastSilentShare": 0
   }

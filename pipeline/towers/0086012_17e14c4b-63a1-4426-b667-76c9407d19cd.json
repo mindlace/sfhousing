@@ -209,9 +209,9 @@
   },
   "scores": {
     "hashes": {
-      "shape": "6ae455763bcf656814d67a09c46d252b582be239286c9fa5af619bd64f55636a",
+      "shape": "73b657c8cde324aa8191f40b19da654667d78c8a3d1276dc9b965cee0f23e10f",
       "today": "ebca3fb902a4e8365c262dd696d84647e0aa2c39e7ea702ebf443b03bfe79bbe",
-      "points": "bc66e5befa9cf598556741b587797ac89f15534886c1609bb779f7003cdffd62"
+      "points": "5d4ac442ebf9246dd69a2593edb4a1bc6ff29faf1ac35ae86099a365924ae3a4"
     },
     "points": 42738,
     "today": {
@@ -221,7 +221,7 @@
     },
     "model": {
       "wallM": 0.081,
-      "roofM": 0.422,
+      "roofM": 0.421,
       "triangles": 5546
     },
     "pastFootprintM": 0.6,
