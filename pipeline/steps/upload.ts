@@ -9,6 +9,14 @@ import { lockSha256, rawPath, type Lock } from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
 
 const PRIVATE = 'private, no-store';
+/**
+ * The two build files the record check reads (`scripts/record-check.ts --version`), written under
+ * `pipeline/.cache/derived/<v>/` and published under `data/<v>/checks/`. The manifest does not name
+ * them: the app never asks for them.
+ */
+export const CHECK_FILES = ['record-targets.json', 'project-histories.json'] as const;
+/** A check file's path under `data/<v>/`. */
+export const checkPath = (name: (typeof CHECK_FILES)[number]): string => `checks/${name}`;
 /** manifest.json is published last, separately. */
 const MANIFEST = 'manifest.json';
 const SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
@@ -28,6 +36,8 @@ export interface UploadArgs {
    */
   lidarLock?: Lock | null;
   rawDir: string;
+  /** Where the build wrote CHECK_FILES; default `<repoRoot>/pipeline/.cache/derived/<v>`. */
+  derivedDir?: string;
   target: R2Target;
   concurrency?: number;
   retries?: number;
@@ -175,6 +185,19 @@ export async function upload(a: UploadArgs): Promise<number> {
     return 1;
   }
 
+  // Fixture versions publish none: record-check takes theirs from the command line.
+  const derivedDir =
+    a.derivedDir ?? (a.repoRoot ? join(a.repoRoot, 'pipeline/.cache/derived', v) : null);
+  const checks = FIXTURE_RE.test(v)
+    ? []
+    : CHECK_FILES.map((name) => ({ rel: checkPath(name), file: join(derivedDir ?? '', name) }));
+  const absent = checks.filter((c) => derivedDir === null || !existsSync(c.file));
+  if (absent.length > 0) {
+    for (const c of absent)
+      log(`refusing to upload: no ${c.file}, which the record check reads: rebuild`);
+    return 1;
+  }
+
   const rels = walk(a.outDir)
     .map((f) => relative(a.outDir, f).split(sep).join('/'))
     .filter((r) => r !== MANIFEST);
@@ -255,10 +278,11 @@ export async function upload(a: UploadArgs): Promise<number> {
     }
   }
 
-  const putWithRetry = async (rel: string) => {
+  const files = [...rels.map((rel) => ({ rel, file: join(a.outDir, rel) })), ...checks];
+  const putWithRetry = async ({ rel, file }: (typeof files)[number]) => {
     for (let attempt = 0; ; attempt++) {
       try {
-        await a.target.put(`data/${v}/${rel}`, join(a.outDir, rel), contentTypeFor(rel), IMMUTABLE);
+        await a.target.put(`data/${v}/${rel}`, file, contentTypeFor(rel), IMMUTABLE);
         return;
       } catch (e) {
         if (attempt >= retries) throw e;
@@ -266,9 +290,9 @@ export async function upload(a: UploadArgs): Promise<number> {
       }
     }
   };
-  const failures = await pool(rels, a.concurrency ?? 8, putWithRetry);
+  const failures = await pool(files, a.concurrency ?? 8, putWithRetry);
   if (failures.length > 0) {
-    for (const f of failures) log(`failed: ${f.item}: ${(f.error as Error).message}`);
+    for (const f of failures) log(`failed: ${f.item.rel}: ${(f.error as Error).message}`);
     log(`${failures.length} object(s) failed; manifest NOT published`);
     return 1;
   }
@@ -279,7 +303,7 @@ export async function upload(a: UploadArgs): Promise<number> {
     contentTypeFor('manifest.json'),
     IMMUTABLE
   );
-  log(`published ${rels.length + 1} object(s) under data/${v}/`);
+  log(`published ${files.length + 1} object(s) under data/${v}/`);
   log('next: npm run signoff (the dataset step checks staging serves this version)');
   log(`npm run pipeline -- verify ${v} --origin ${STAGING_ORIGIN}`);
   return 0;

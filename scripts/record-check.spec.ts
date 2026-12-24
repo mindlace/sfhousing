@@ -1,6 +1,6 @@
 // The record check (building-choice spec, Acceptance): the lines it gives a simulated statistic
 // against a record target, its exit, the statistics of simulated starts, and one run on fixture-0.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
@@ -1569,6 +1569,53 @@ describe('main', () => {
     expect(err[3]).toBe(
       `record-check: asOf differs: targets ${t} 20000, histories ${h} 20001 (not one build)`
     );
+  });
+});
+
+describe('main on a published version', () => {
+  it(
+    'reads the dataset and the two build files from the origin, as from the folders',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-version-'));
+      temps.push(dir);
+      cpSync(FIXTURE, dir, { recursive: true });
+      const checks = join(dir, 'checks');
+      mkdirSync(checks);
+      const t = join(checks, 'record-targets.json');
+      const h = join(checks, 'project-histories.json');
+      writeFileSync(t, JSON.stringify(targets()));
+      writeFileSync(h, JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] }));
+      const run = async (argv: string[]) => {
+        const out: string[] = [];
+        const err: string[] = [];
+        const code = await main(argv, { out: (l) => out.push(l), err: (l) => err.push(l) });
+        return { code, out, err };
+      };
+      const server = await serveDataset(dir, 'fixture-0');
+      try {
+        const pub = await run(['--version', 'fixture-0', '--from', `${server.origin}/`]);
+        expect(pub.err).toEqual([]);
+        expect(pub.out.length).toBeGreaterThan(20);
+        expect(pub).toEqual(await run([FIXTURE, '--targets', t, '--histories', h]));
+      } finally {
+        await server.close();
+      }
+    },
+    RUN_MS
+  );
+
+  it('says so, exit 2, when the version was published without them', async () => {
+    const server = await serveDataset(FIXTURE, 'fixture-0');
+    const err: string[] = [];
+    try {
+      const argv = ['--version', 'fixture-0', '--from', server.origin];
+      expect(await main(argv, { out: () => {}, err: (l) => err.push(l) })).toBe(2);
+    } finally {
+      await server.close();
+    }
+    expect(err).toEqual([
+      `record-check: no record targets at ${server.origin}/data/fixture-0/checks/record-targets.json (HTTP 404)`
+    ]);
   });
 });
 
