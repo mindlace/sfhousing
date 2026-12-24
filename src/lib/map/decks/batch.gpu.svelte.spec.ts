@@ -91,6 +91,7 @@ interface Scene {
   before?: (ground: MapGroundOwner) => void;
   /** Keeps the worker's decks until `giveDecks`. */
   keepDecks?: boolean;
+  onDecksFailed?: (message: string) => void;
 }
 type Mounted = MeshMap & { ground: MapGroundOwner; giveDecks(): Promise<void> };
 
@@ -126,6 +127,7 @@ async function mount(o: Scene): Promise<Mounted> {
       groundUrl: served(await groundBody(o.grid ?? LEVEL)),
       decksUrl: served(await decksBody(o.decks)),
       onDecks: () => (decksIn = true),
+      onDecksFailed: o.onDecksFailed,
       createWorker: () => {
         const core = makeWorker();
         let tell: Worker['onmessage'] = null;
@@ -309,6 +311,90 @@ describe('bridge decks on the GPU', () => {
     expect(diff(m.pixelAt(place(45, 6), 40), token('land'))).toBeGreaterThan(8);
   });
 
+  describe('at the ground', () => {
+    const LOW: CameraFrame = { ...TOP, zoom: 18, pitch: 60 };
+    /** A deck running north from AT, seen facing its end, the ground drawn where it is. */
+    const northward = (topM: number, end: Deck['ends'][0], camera = LOW) =>
+      mount({
+        decks: [
+          deckThrough(
+            [
+              [0, 0],
+              [0, 60]
+            ],
+            { at: AT, topM },
+            { ends: [end, 'square'] }
+          )
+        ],
+        terrain: LEVEL,
+        camera
+      });
+    /** How many rows of the canvas column through AT are the end face's. */
+    function faceRows(m: MeshMap): number {
+      const px = m.pixels();
+      const w = Math.sqrt(px.length / 4);
+      const x = Math.floor(m.screen(AT)[0]);
+      const face = lit('deck', SOUTHWARD);
+      let rows = 0;
+      for (let y = 0; y < w; y++) {
+        const k = 4 * (y * w + x);
+        if (diff(px.subarray(k, k + 3), face) <= 2) rows++;
+      }
+      return rows;
+    }
+    /** The rows of a face from the ground up to a height, had the end been cut off there. */
+    const rowsTo = (m: MeshMap, topM: number) => m.screen(AT, 0)[1] - m.screen(AT, topM)[1];
+
+    it('runs a landed end into the street: no buried face over the ground before it', async () => {
+      const m = await northward(0.2, 'landed');
+      expect(m.ground.view.nearerShare).toBeGreaterThan(0);
+      expectNear(m.pixelAt(place(0, 1), 0.2), lit('deck', UP), 'its top');
+      for (const southM of [0.4, 0.8, 1.2, 1.6, 2])
+        expectNear(m.pixelAt(place(0, -southM)), token('land'), `${southM} m before it`);
+      expect(faceRows(m)).toBeLessThanOrEqual(Math.ceil(rowsTo(m, 0.2)));
+      // nor along its side
+      const side = await mount({
+        decks: [eastward({ topM: 0.2 })],
+        terrain: LEVEL,
+        camera: LOW
+      });
+      expectNear(side.pixelAt(AT, 0.2), lit('deck', UP), 'the middle');
+      for (const southM of [0.4, 0.8, 1.2, 1.6, 2])
+        expectNear(side.pixelAt(place(0, -8 - southM)), token('land'), `${southM} m beside it`);
+    });
+
+    it('stops a solid end’s face at the ground', async () => {
+      const m = await northward(6, 'solid');
+      for (const heightM of [0.5, 3, 5.5])
+        expectNear(m.pixelAt(AT, heightM), lit('deck', SOUTHWARD), `${heightM} m up`);
+      for (const southM of [0.4, 0.8, 1.2, 1.6, 2, 3])
+        expectNear(m.pixelAt(place(0, -southM)), token('land'), `${southM} m before it`);
+      expect(Math.abs(faceRows(m) - rowsTo(m, 6))).toBeLessThanOrEqual(1);
+    });
+
+    it('shows the whole top of a deck lying a little under the ground, and none of its sides', async () => {
+      const m = await northward(-0.2, 'landed');
+      for (const [zoom, bearing] of [
+        [15.5, 0],
+        [17, 0],
+        [17, 35],
+        [18, 0]
+      ]) {
+        m.map.jumpTo({ zoom, bearing });
+        await m.settle();
+        const note = `zoom ${zoom}, bearing ${bearing}`;
+        for (const eastM of [-6, -3, 0, 3, 6])
+          for (const northM of [2, 5, 10, 15])
+            expectNear(
+              m.pixelAt(place(eastM, northM), -0.2),
+              lit('deck', UP, { bearing }),
+              `${note}: ${eastM}, ${northM}`
+            );
+        expect(diff(m.pixelAt(place(0, -1.5)), token('land')), note).toBeLessThanOrEqual(2);
+      }
+    });
+  });
+
   it('draws nothing while the ground is held back or flat', async () => {
     const m = await mount({
       decks: [eastward()],
@@ -338,6 +424,34 @@ describe('bridge decks on the GPU', () => {
     await loseAndRestore(m);
     expect(m.pixels()).toEqual(before);
     expect(m.layer!.stats().gpuBytes).toBe(gpuBytes);
+  });
+
+  it('does not take a context lost while the decks are made for a broken program', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onDecksFailed = vi.fn();
+    const m = await mount({ decks: [eastward()], camera: SOUTH, keepDecks: true, onDecksFailed });
+    const gl = m.map.getCanvas().getContext('webgl2')!;
+    const context = gl.getExtension('WEBGL_lose_context')!;
+    const lost = new Promise<void>((r) => m.map.once('webglcontextlost', () => r()));
+    const restored = new Promise<void>((r) => m.map.once('webglcontextrestored', () => r()));
+    // the next shader made is the decks' own
+    const createShader = gl.createShader.bind(gl);
+    const spy = vi.spyOn(gl, 'createShader').mockImplementationOnce((type) => {
+      context.loseContext();
+      return createShader(type);
+    });
+    const given = m.giveDecks();
+    await lost;
+    expect(spy).toHaveBeenCalled();
+    // Chromium restores a lost context only once the loss has run its course: a frame later.
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    context.restoreContext();
+    await restored;
+    await given;
+    await m.settle();
+    expect(onDecksFailed).not.toHaveBeenCalled();
+    expect(m.layer!.stats().decks).toBe(1);
+    expectNear(m.pixelAt(AT, 20), lit('deck', UP));
   });
 
   it('takes the dark token on a theme change', async () => {

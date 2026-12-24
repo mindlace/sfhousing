@@ -2215,6 +2215,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     try {
       this.#deckBatch = new DeckBatch(gl, this.#deckMesh, this.#theme);
     } catch (e) {
+      // a context lost meanwhile compiles nothing: they are made again with the next one
+      if (gl.isContextLost()) return;
       this.#deckMesh = null;
       this.#opts.onDecksFailed?.(e instanceof Error ? e.message : String(e));
     }
