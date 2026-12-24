@@ -135,7 +135,7 @@
 
 <div class="flex flex-col gap-3 text-sm">
   <div class="flex flex-col gap-1 font-semibold">
-    <Explain text="{preset.summary} Evidence tier {tier}." label="About {preset.name}">
+    <Explain text="{preset.summary} Evidence tier {tier}." label="Preset: about {preset.name}">
       <span id="{uid}-preset-label">Preset</span>
     </Explain>
     <select

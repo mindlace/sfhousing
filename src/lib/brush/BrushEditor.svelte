@@ -702,7 +702,7 @@
       top={pointer.touch && !editor.readOnly ? history : undefined}
       {results}
       flipLabel="Paint"
-      flipName={editor.readOnly ? 'Back to the Paint tab' : 'Back to painting'}
+      flipName={editor.readOnly ? 'Back to the Paint tab' : 'Paint: back to painting'}
       onflip={() => void flip()}
       focusOnOpen={dockFocus || doneFocus}
       onsheetheight={(px) =>
