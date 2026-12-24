@@ -1,13 +1,31 @@
 // What `towers check` finds in a shape before it is scored: faults that stop it being drawn, and
 // notes on what is likely a slip.
 import { inflate, pointInRing, region } from '../../../src/lib/solids/rings.js';
-import { solidMeshes, stagesOf, type LocalMesh } from './solids.js';
+import { solidMeshes, stagesOf, type LocalMesh, type NamedMesh } from './solids.js';
 import type { Point2, Point3, Shape, ShapeSolid } from './shape.js';
+import { openEdges, volume, type Corner } from './surface.js';
 
 /** A solid thinner than this is a sliver, not a part of a building. */
 const LEAST_THICKNESS_M = 0.3;
+/** Cubic metres a solid holds over. Protects against a sliver, which adds nothing but seams. */
+const LEAST_VOLUME_M3 = 0.01;
 /** Thin solids `check` names; the rest are counted. */
 const THIN_NAMED = 8;
+
+/** Faults of one kind given in full, and solids named at one; the rest are counted. */
+export const NAMED = 4;
+
+/** The first few lines, and how many more there are. */
+export function fewOf(lines: readonly string[]): string[] {
+  const more = lines.length - NAMED;
+  return more > 0 ? [...lines.slice(0, NAMED), `${more} more like the last`] : [...lines];
+}
+
+/** A place in the file's frame, to 1 cm. */
+export function placeOf(at: Corner): string {
+  const [x, y, z] = at.map((v) => v.toFixed(2));
+  return `x ${x}, y ${y}, z ${z}`;
+}
 
 export interface Findings {
   faults: string[];
@@ -126,19 +144,40 @@ function twists(solid: ShapeSolid): string[] {
   });
 }
 
+/** The solids that are open, or hold next to nothing. */
+export function solidFaults(solids: readonly NamedMesh[]): string[] {
+  const faults = solids.flatMap(({ name, mesh }) => {
+    const open = openEdges(mesh);
+    if (open) return [`${name}: ${open} open edges`];
+    const held = volume(mesh);
+    if (held > LEAST_VOLUME_M3) return [];
+    const { positions } = mesh;
+    const middle = [0, 1, 2].map((k) => {
+      const along = positions.filter((_, i) => i % 3 === k);
+      return along.reduce((sum, v) => sum + v, 0) / along.length;
+    }) as Corner;
+    return [
+      `${name}: holds ${held.toFixed(4)} m3, not over ${LEAST_VOLUME_M3}, at ${placeOf(middle)}`
+    ];
+  });
+  return fewOf(faults);
+}
+
 /** Faults and notes of the solids one by one; a shape without a fault has a mesh for each. */
 export function solidFindings(shape: Shape): Findings {
   const faults: string[] = [];
   const thin: string[] = [];
+  const meshes: NamedMesh[] = [];
   for (const solid of shape.solids) {
     faults.push(...twists(solid));
     if (isThin(solid)) thin.push(solid.name);
     try {
-      solidMeshes({ solids: [solid] });
+      meshes.push(...solidMeshes({ solids: [solid] }));
     } catch (error) {
       faults.push(error instanceof Error ? error.message : String(error));
     }
   }
+  faults.push(...solidFaults(meshes));
   const named = thin.slice(0, THIN_NAMED).join(', ');
   const more = thin.length > THIN_NAMED ? ` and ${thin.length - THIN_NAMED} more` : '';
   const notes = [`${thin.length} solid(s) thinner than ${LEAST_THICKNESS_M} m: ${named}${more}`];

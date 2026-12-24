@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { concatSolids } from '../lib/towers/join';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
-import { openEdges, trianglesOf, volume } from './tower-meshes';
+import { openEdges, trianglesOf, volume } from '../lib/towers/surface';
 
 const files = readShapeFiles(TOWERS_DIR);
 const BUILDINGS: Record<string, string> = {

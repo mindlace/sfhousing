@@ -341,7 +341,12 @@ function solidMesh(solid: ShapeSolid): LocalMesh {
   return levelsMesh({ name: solid.name, levels: [{ z: z0, rect: [x0, y0, x1, y1] }, { z: z1 }] });
 }
 
+export interface NamedMesh {
+  name: string;
+  mesh: LocalMesh;
+}
+
 /** Each of the shape's solids as a closed mesh, in the file's order; they may overlap. */
-export function solidMeshes(shape: Shape): { name: string; mesh: LocalMesh }[] {
+export function solidMeshes(shape: Shape): NamedMesh[] {
   return shape.solids.map((solid) => ({ name: solid.name, mesh: solidMesh(solid) }));
 }

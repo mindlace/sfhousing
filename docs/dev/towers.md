@@ -28,6 +28,17 @@ The model is drawn when it is closer than today's shape on the walls and on the 
 
 **`accepted`** says who accepted a landmark and when. It is the owner's to give. Such a file skips the contest and the `support` check, and nothing else: it still needs scores in date and has to be within every limit. The key is part of the file's hash, so score again after adding it.
 
+## What `check` covers
+
+`towers check` exits 1 on a `FAULT` and names the place in the file's frame and the solids there. It asks what the tests ask of a committed file, by the same code (`solidFaults` in `pipeline/lib/towers/check.ts`, `cleaningFaults` and `pieceFaults` in `faults.ts`), so a new limit goes there and not into a test.
+
+- **Each solid**: closed, outlines that do not cross themselves, no twisted slope, and over 0.01 m³. A smaller one is a sliver: make it part of the solid beside it. Until every solid passes, nothing is joined and the checks below do not run.
+- **The clean-up**: it may not move the surface, move a corner off it, turn a face or lay one face over another (`cleaning adds 2.17 m2 to the face at …`). This happens where two solids nearly meet, a millimetre apart or at a slight angle. Put both on the same number, or at least 0.1 m apart.
+- **The pieces**, cut by lot and rounded to the grid: closed, adding up to the whole, no wide fold, and every wall lit within a degree of how it lies. `lit 8.8 degrees off the face` on a curved wall means that a flat jog is marked as part of it: end the `curved` pair before the jog and start another after it. These are asked last, when the rest is sound.
+- **The limits** below, and a building that another file draws too.
+
+Three things are left to the tests: the scores, the outline on the z12 and z13 grids, and a mesh over 1.25 times the fewest triangles its faces need, which `check` only notes from 1.05. `check` does not look at `support` either; the last line of `score` does. Most buildings take 2 to 3 seconds, the most detailed about 7.
+
 ## The clean-up and the cut
 
 `shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. A file with `"join": false` (only an accepted landmark on one lot) is drawn as its solids stand.

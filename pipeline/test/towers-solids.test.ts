@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { solidFaults } from '../lib/towers/check.js';
 import {
   readShapeFiles,
   TOWERS_DIR,
@@ -7,7 +8,8 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape.js';
 import { solidMeshes } from '../lib/towers/solids.js';
-import { levelTriangles, openEdges, trianglesOf, volume } from './tower-meshes';
+import { openEdges, trianglesOf, volume } from '../lib/towers/surface.js';
+import { levelTriangles } from './tower-meshes';
 
 const meshOf = (solid: ShapeSolid) => solidMeshes({ solids: [solid] })[0].mesh;
 const groupsWhere = (m: ReturnType<typeof meshOf>, level: boolean) => {
@@ -314,9 +316,6 @@ describe('solidMeshes', () => {
 
 describe('the committed towers', () => {
   it.each([...readShapeFiles(TOWERS_DIR)])('%s: every solid is closed and has size', (_, f) => {
-    for (const s of solidMeshes(f.shape)) {
-      expect(openEdges(s.mesh), s.name).toBe(0);
-      expect(volume(s.mesh), s.name).toBeGreaterThan(0.01);
-    }
+    expect(solidFaults(solidMeshes(f.shape))).toEqual([]);
   });
 });

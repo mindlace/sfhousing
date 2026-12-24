@@ -10,8 +10,8 @@ type Solid = InstanceType<Library['Manifold']>;
 
 let library: Promise<Library> | undefined;
 
-/** The library, loaded at the first join. */
-function loadLibrary(): Promise<Library> {
+/** The library, loaded when it is first asked for. */
+export function loadLibrary(): Promise<Library> {
   library ??= Module().then((wasm) => {
     wasm.setup();
     return wasm;

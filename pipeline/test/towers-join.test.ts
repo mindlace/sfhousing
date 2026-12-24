@@ -18,13 +18,13 @@ import {
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import {
   againstFaces,
-  areaByGroup,
   furthestCorner,
   movedDeeper,
   openEdges,
   trianglesOf,
   volume
-} from './tower-meshes';
+} from '../lib/towers/surface';
+import { areaByGroup } from './tower-meshes';
 
 const TOLERANCE_M = 0.005;
 
@@ -104,8 +104,8 @@ describe('cleaning', () => {
     const m = await cleanFaces(raw);
     expect(heightsOf(m)).toContain(10.05);
     expect(volume(m)).toBeCloseTo(2005, 6); // 1,000 and 1,005 cubic metres
-    expect(furthestCorner(raw, m)).toBeLessThan(1e-6);
-    expect(furthestCorner(raw, await cleanFaces(raw, 0.06))).toBeGreaterThan(0.02);
+    expect(furthestCorner(raw, m).awayM).toBeLessThan(1e-6);
+    expect(furthestCorner(raw, await cleanFaces(raw, 0.06)).awayM).toBeGreaterThan(0.02);
   });
 
   it('never merges a curved wall into a flat one', async () => {
@@ -183,7 +183,7 @@ describe('two blocks whose walls cross within a few centimetres', () => {
     const raw = await joinSolids(meshesOf(solids));
     const cleaned = await cleanFaces(raw);
     expect(againstFaces(cleaned, raw, facesOf(raw), TOLERANCE_M).turned).toEqual([]);
-    expect(furthestCorner(cleaned, raw)).toBeLessThanOrEqual(TOLERANCE_M);
+    expect(furthestCorner(cleaned, raw).awayM).toBeLessThanOrEqual(TOLERANCE_M);
   });
 });
 
@@ -231,9 +231,9 @@ describe('the check for folds', () => {
 
   it('passes the cleaned mesh', async () => {
     const { raw, faces, m } = await corner();
-    const { turned, added } = againstFaces(m, raw, faces, TOLERANCE_M);
+    const { turned, faces: held } = againstFaces(m, raw, faces, TOLERANCE_M);
     expect(turned).toEqual([]);
-    expect(Math.max(...added)).toBeLessThan(1e-6);
+    expect(Math.max(...held.map((f) => f.addedM2))).toBeLessThan(1e-6);
   });
 
   it('finds one swapped edge that leaves a triangle face down over another', async () => {
@@ -242,11 +242,11 @@ describe('the check for folds', () => {
     // everything else still holds
     expect(openEdges(fold)).toBe(0);
     expect(volume(fold)).toBeCloseTo(volume(raw), 6);
-    expect(furthestCorner(fold, raw)).toBe(0);
-    const { turned, added } = againstFaces(fold, raw, faces, TOLERANCE_M);
+    expect(furthestCorner(fold, raw).awayM).toBe(0);
+    const { turned, faces: held } = againstFaces(fold, raw, faces, TOLERANCE_M);
     expect(turned).toHaveLength(1);
-    expect(turned[0]).toBeGreaterThan(1);
-    expect(Math.max(...added)).toBeCloseTo(turned[0], 6);
+    expect(turned[0].areaM2).toBeGreaterThan(1);
+    expect(Math.max(...held.map((f) => f.addedM2))).toBeCloseTo(turned[0].areaM2, 6);
   });
 
   it('finds a triangle over another that faces the same way', async () => {
@@ -256,9 +256,9 @@ describe('the check for folds', () => {
       indices: Uint32Array.from([...m.indices, ...m.indices.slice(0, 3)]),
       groups: Uint32Array.from([...m.groups, m.groups[0]])
     };
-    const { turned, added } = againstFaces(doubled, raw, faces, TOLERANCE_M);
+    const { turned, faces: held } = againstFaces(doubled, raw, faces, TOLERANCE_M);
     expect(turned).toEqual([]);
-    expect(Math.max(...added)).toBeGreaterThan(1);
+    expect(Math.max(...held.map((f) => f.addedM2))).toBeGreaterThan(1);
   });
 });
 

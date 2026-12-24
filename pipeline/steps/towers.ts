@@ -10,6 +10,7 @@ import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
 import { pastFootprint, solidFindings } from '../lib/towers/check.js';
+import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import { towersRun } from '../lib/towers/python.js';
@@ -22,7 +23,6 @@ import {
   shapeFileName,
   shapeHash,
   TOWERS_DIR,
-  type Shape,
   type ShapeFile,
   type VersionScore
 } from '../lib/towers/shape.js';
@@ -347,24 +347,16 @@ async function newFile(tower: Tower, dir: string, out: (line: string) => void): 
 /** A cleaned mesh is expected within this many times the fewest triangles its faces need. */
 const MOST_OVER_FEWEST = 1.05;
 
-/**
- * The fewest triangles the shape's faces need, before or after cleaning: cleaning can part what
- * was one face, and the cleaned mesh then counts what it parted as needed.
- */
-async function fewestOf(shape: Shape, cleaned: LocalMesh): Promise<number> {
-  const joined = await joinSolids(solidMeshes(shape).map((s) => s.mesh));
-  return Math.min(fewestTriangles(cleaned), fewestTriangles(joined));
-}
-
 /** Prints what is wrong with the building's shape; whether nothing stops it being drawn. */
 async function check(
+  db: Duck,
   tower: Tower,
   file: ShapeFile,
   twice: readonly string[],
   out: (line: string) => void
 ): Promise<boolean> {
   const { shape } = file;
-  const { footprint } = await tower.readSite();
+  const site = await tower.readSite();
   const { faults, notes } = solidFindings(shape);
   const mesh = faults.length ? null : await tower.mesh().catch((e: Error) => e);
   if (mesh instanceof Error) faults.push(mesh.message);
@@ -378,14 +370,18 @@ async function check(
     const tooCurved = curvedFallback(mesh);
     if (tooCurved) faults.push(tooCurved.why);
     if (!open && file.join !== false) {
-      const fewest = await fewestOf(shape, mesh);
+      const solids = solidMeshes(shape);
+      const joined = await joinSolids(solids.map((s) => s.mesh));
+      faults.push(...(await cleaningFaults(solids, joined, mesh)));
+      // cleaning can part what was one face, and the cleaned mesh then counts what it parted
+      const fewest = Math.min(fewestTriangles(mesh), fewestTriangles(joined));
       const over = Math.round((count / fewest - 1) * 100);
       if (count > MOST_OVER_FEWEST * fewest)
         notes.push(`${over}% over the fewest triangles its faces need, ${fewest}`);
     }
     const lowest = mesh.positions.reduce((z, v, i) => (i % 3 === 2 ? Math.min(z, v) : z), 1e9);
     if (lowest > 0.01) notes.push(`nothing touches the ground, the lowest z is ${lowest}`);
-    const inFrame = footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
+    const inFrame = site.footprint.map((ring) => ring.map((p) => toFrame(file.frame, p)));
     const { corners, furthestM, at } = pastFootprint(mesh, inFrame);
     if (corners || furthestM > 0.5) {
       const [x, y, z] = at.map((v) => v.toFixed(1));
@@ -396,6 +392,12 @@ async function check(
         faults.push(`${past}; ${TOWERS.pastFootprintM} m is the most`);
       else notes.push(past);
     }
+    if (!faults.length)
+      try {
+        faults.push(...pieceFaults(solidMeshes(shape), mesh, await onLots(db, file, mesh, site)));
+      } catch (error) {
+        faults.push((error as Error).message);
+      }
   } else out('not joined');
   faults.push(...twice);
   for (const note of notes) out(`  note  ${note}`);
@@ -689,7 +691,7 @@ async function runCommand(o: TowersCommandOpts, out: (line: string) => void): Pr
     }
     if (command === 'check') {
       const twice = alsoDrawn(readableShapes(dir, names), building.bid);
-      return (await check(tower, file!, twice, out)) ? 0 : 1;
+      return (await check(db, tower, file!, twice, out)) ? 0 : 1;
     }
     const request = await tower.writeRequest();
     if (command === 'profile' && (await tower.readSite()).shiftDoubted)

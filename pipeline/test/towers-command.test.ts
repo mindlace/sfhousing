@@ -14,14 +14,16 @@ import {
   formatShapeFile,
   parseShapeFile,
   shapeHash,
+  type Point2,
   type Shape,
   type ShapeFile,
   type ShapeSolid
 } from '../lib/towers/shape';
 import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { openEdges, volume } from '../lib/towers/surface';
 import { NOT_TOWERS, towersCommand, towersToModel, type TowerRequest } from '../steps/towers';
 import { MINI } from './helpers';
-import { drums, openEdges, volume } from './tower-meshes';
+import { drums } from './tower-meshes';
 
 const folders: string[] = [];
 const folder = (): string => {
@@ -590,6 +592,110 @@ describe('check', () => {
     expect(code).toBe(0);
     expect(out).toMatch(/note {2}2 solid\(s\) thinner than 0\.3 m: sheet, plate$/m);
     expect(out).not.toMatch(/gable/);
+  });
+
+  it('names a solid with next to no volume', async () => {
+    const { code, out } = await checked([
+      box(-3, -3, 0, 3, 3, 20),
+      { name: 'arch top', box: [0, 0, 20, 0.5, 0.2, 20.05] }
+    ]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /FAULT arch top: holds 0\.0050 m3, not over 0\.01, at x 0\.25, y 0\.10, z 20\.0/
+    );
+  });
+
+  it('names the solids where cleaning lays one face over another', async () => {
+    // the divider ends in the plane of the slabs' fronts to 0.02 mm, with a corner of theirs on it
+    const slab = (name: string, z: number): ShapeSolid => {
+      const outline: Point2[] = [
+        [-4, -3],
+        [4, -3],
+        [4.316, 2.533],
+        [-0.018, 2.934],
+        [-4.365, 3.149]
+      ];
+      return { name, levels: [{ z, outline }, { z: z + 0.3 }] };
+    };
+    const divider = (back: number): ShapeSolid => ({
+      name: 'divider',
+      levels: [
+        {
+          z: 0,
+          outline: [
+            [-0.306, 1.1],
+            [0.007, 1.077],
+            [0.141, 2.923 - back],
+            [-0.178, 2.945 - back]
+          ]
+        },
+        { z: 27.46 }
+      ]
+    });
+    const slabs = [slab('floor slab', 18.08), slab('roof slab', 27.26)];
+    const { code, out } = await checked([...slabs, divider(0)]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /FAULT cleaning adds 2\.17 m2 to the face at x -0\.02, y 2\.93, z 18\.\d+ \(floor slab \| divider\)/
+    );
+    expect((await checked([...slabs, divider(0.1)])).code).toBe(0);
+  });
+
+  it('names the solids where cleaning moves a corner', async () => {
+    // the pier's side and the end of the recess it stands in are 0.1 mm apart, at a slight angle
+    const recess: Point2[] = [
+      [2, 18],
+      [15.771, 23.033],
+      [5.281, 22.978],
+      [5.281, 22.848],
+      [0.531, 22.953]
+    ];
+    const whole: Point2[] = [
+      [2, 18],
+      [15.771, 23.033],
+      [-13.969, 22.878]
+    ];
+    const pier = (side: [number, number]): ShapeSolid => ({
+      name: 'pier',
+      levels: [
+        {
+          z: 30.45,
+          outline: [
+            [4.583, 22.444],
+            [side[0], 22.448],
+            [side[1], 23.198],
+            [4.58, 23.194]
+          ]
+        },
+        { z: 78.35 }
+      ]
+    });
+    const tower: ShapeSolid = {
+      name: 'tower',
+      levels: [
+        { z: 21.55, outline: whole },
+        { z: 41.2 },
+        { z: 41.2, outline: recess },
+        { z: 74.45 },
+        { z: 78.35 },
+        { z: 78.35, outline: whole },
+        { z: 114.3 }
+      ]
+    };
+    const { code, out } = await checked([tower, pier([5.283, 5.28])]);
+    expect(code).toBe(1);
+    expect(out).toMatch(
+      /FAULT cleaning moves a corner 0\.0\d+ m off the surface, 0\.02 at most, at x 5\.28, y 22\.\d+, z \d+\.\d+ \(pier \| tower\)/
+    );
+    // flush, on the same number
+    expect((await checked([tower, pier([5.281, 5.281])])).out).not.toMatch(/cleaning/);
+  });
+
+  it('fails a shape that its lots cannot draw', async () => {
+    // rounded to 0.1 m, the slab is flat
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 0.04)]);
+    expect(code).toBe(1);
+    expect(out).toMatch(/FAULT sum: the pieces add up to -100\.00% off the whole/);
   });
 
   it('names an outline that crosses itself and a twisted slope', async () => {
