@@ -7,13 +7,16 @@ import type {
   LightSpecification,
   Map as MapLibreMap
 } from 'maplibre-gl';
+import { DECK_PAINTS } from '$lib/data/decks-codec';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { MESH_TILE_MIN_Z } from '$lib/data/mesh-tile';
 import type { ParcelId } from '$lib/data/parcel';
 import { FTF_M } from '$lib/generator/constants';
 import { groundAt } from '$lib/data/ground-codec';
 import { DYING_FADE_DAYS, DYING_HOLD_DAYS, FLOOR_DEPTH_BIAS } from '../timelapse/constants';
-import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, nearerShare } from '../ground/depth';
+import { DeckBatch } from '../decks/batch';
+import type { DeckMesh } from '../decks/build';
+import { GROUND_MAX_M, GROUND_MIN_M, depthNudge, groundErrorM, nearerShare } from '../ground/depth';
 import { holdFarGround } from '../ground/far';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
 import type { PixelGround } from '../ground/pixel';
@@ -23,6 +26,7 @@ import { metersPerPixel } from '../height/labels';
 import type { Theme } from '../types';
 import { ClearedLots } from './cleared-lots';
 import { tileToLngLat } from './ground-bits';
+import { linkProgram } from './link-program';
 import type { LotRuntime, LotView, ModelId } from './lot-control';
 import {
   fadeForZoom,
@@ -51,7 +55,6 @@ import {
   TIMELAPSE_UNIFORMS,
   UNIFORMS,
   VERTEX_SHADER,
-  withDefines,
   type UniformName
 } from './shaders';
 import {
@@ -128,7 +131,10 @@ export interface MeshLayerOptions {
   onPendingChange?: (pending: number) => void;
   /** The bridge decks are in: called once, after the ground. */
   onDecks?: () => void;
-  /** The decks failed for good, the ground being in: called once. With no ground, neither is. */
+  /**
+   * The decks failed for good, the ground being in: called once, after `onDecks` when it is their
+   * program that does not compile. With no ground, neither is.
+   */
   onDecksFailed?: (message: string) => void;
   /**
    * A sim program failed to compile or link: called once, and no sim cell is drawn (the tiles
@@ -197,6 +203,8 @@ export interface MeshStats {
   simCellsDrawn: number;
   /** The drawn sim cells' triangles. */
   simTriangles: number;
+  /** Bridge decks drawn last frame. */
+  decks: number;
   /** Project rows held. */
   rows: number;
   /** Loaded tiles that came from the mesh archive (a tile it does not hold is not counted). */
@@ -356,6 +364,11 @@ const TILE_FRONT = 0x0900; // gl.CW
 /** Models are flipped from y north into the tile frame, which mirrors their winding. */
 const MODEL_FRONT = 0x0901; // gl.CCW
 
+/** The decks' road is not painted yet: twelve floats a kind. */
+const NO_PAINT = new Float32Array(12 * DECK_PAINTS.length);
+/** No structure has a model in place of its decks. */
+const NO_STRUCTURES: ReadonlySet<string> = new Set();
+
 /** Bytes counted for a tile with no buildings, so the cache still ages it out. */
 const EMPTY_TILE_BYTES = 64;
 
@@ -448,42 +461,6 @@ function restoreGl(gl: WebGL2RenderingContext, s: SavedGl): void {
   gl.activeTexture(s.activeTexture);
 }
 
-/** Compiles and links one program; throws with the info log on failure (deleting what it made). */
-function linkProgram(
-  gl: WebGL2RenderingContext,
-  vsSource: string,
-  fsSource: string,
-  defines: string[],
-  label: string
-): WebGLProgram {
-  const made: WebGLShader[] = [];
-  const shader = (type: number, source: string): WebGLShader => {
-    const s = gl.createShader(type)!;
-    made.push(s);
-    gl.shaderSource(s, withDefines(source, defines));
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      for (const m of made) gl.deleteShader(m);
-      throw new Error(`${label} shader (${defines.join(' ')}): ${gl.getShaderInfoLog(s)}`);
-    }
-    return s;
-  };
-  const vs = shader(gl.VERTEX_SHADER, vsSource);
-  const fs = shader(gl.FRAGMENT_SHADER, fsSource);
-  const program = gl.createProgram()!;
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const log = gl.getProgramInfoLog(program);
-    gl.deleteProgram(program);
-    throw new Error(`${label} program (${defines.join(' ')}): ${log}`);
-  }
-  return program;
-}
-
 /** The first layer after `id` that is not a custom layer: a restored style still holds it. */
 function nextStyleLayer(map: MapLibreMap, id: string): string | undefined {
   const order = map.getLayersOrder();
@@ -516,6 +493,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
   readonly #steadyZoom = new SteadyZoom(0);
   /** A zoom has ended and the movement it was part of has not. */
   #zoomEnded = false;
+  #theme: Theme;
   #look: MeshLook;
   #simLook: SimLook;
   #fog: boolean;
@@ -601,10 +579,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #looksParts: GpuLooksPart[] = [];
   #recordsTex: WebGLTexture | null = null;
   #recordLines = 0;
+  // ---- bridge decks ----
+  /** Kept, to be put on the graphics card again after a context loss. */
+  #deckMesh: DeckMesh | null = null;
+  #deckBatch: DeckBatch | null = null;
+  #decksDrawn = 0;
 
   constructor(opts: MeshLotsOptions) {
     this.#opts = opts;
     this.#ground = opts.ground ?? createMapGround(null);
+    this.#theme = opts.theme;
     this.#look = meshLook(opts.theme);
     this.#simLook = simLook(opts.theme);
     this.#fog = opts.fog ?? true;
@@ -698,6 +682,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#worker?.terminate();
     this.#worker = null;
     if (gl) this.#releaseGl(gl);
+    this.#deckMesh = null;
     this.#forgetTiles();
     // Nothing is pending once removed; a re-add reports its requests afresh.
     this.#notePending();
@@ -733,6 +718,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     // worker's reply.
     this.#uploadLotDays(gl);
     this.#uploadLooks(gl);
+    this.#uploadDecks(gl);
 
     const ahead = this.#aheadMemory.plan(ring, {
       ...this.#aheadState(budget, nowMs),
@@ -944,6 +930,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (lifted) this.#drawSheets(gl, input, sim);
     this.#drawTiles(gl, input, false, portion);
     this.#drawModels(gl, input, false);
+    this.#decksDrawn = this.#drawDecks(input);
     this.#simDrawn = sim?.shown.length ?? 0;
     this.#simTrianglesDrawn = 0;
     for (const [c] of sim?.shown ?? []) this.#simTrianglesDrawn += c.triangles;
@@ -1120,7 +1107,24 @@ export class MeshLotsLayer implements CustomLayerInterface {
     gl.disable(gl.BLEND);
   }
 
+  /** The bridge decks, over the ground they were made for; how many. No zoom fade and no fog. */
+  #drawDecks(input: CustomRenderMethodInput): number {
+    if (!this.#deckBatch || this.#ground.state !== 'ready') return 0;
+    const map = this.#map!;
+    const matrix = this.#matrix(input, MODEL_REF_TILE);
+    const frame = {
+      matrix,
+      light: lightUniform(lightOf(map.getLight()), map.getBearing()),
+      nudge: depthNudge(matrix, this.#ground.view.nearerShare),
+      nudgeGoneM: 2 * groundErrorM(map.getZoom()),
+      paint: NO_PAINT
+    };
+    return this.#deckBatch.draw(frame, NO_STRUCTURES);
+  }
+
   setTheme(theme: Theme): void {
+    this.#theme = theme;
+    this.#deckBatch?.setTheme(theme);
     this.#look = meshLook(theme);
     this.#simLook = simLook(theme);
     this.#map?.triggerRepaint();
@@ -1168,6 +1172,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#recordLines * STATE_W * 16;
     for (const c of this.#simCells.values()) gpuBytes += c.bytes;
     for (const p of this.#looksParts) gpuBytes += p.bytes;
+    gpuBytes += this.#deckBatch?.gpuBytes ?? 0;
     let triangles = 0;
     for (const key of this.#drawn) triangles += this.#peekTile(key)?.triangles ?? 0;
     for (const m of this.#models.values()) {
@@ -1188,6 +1193,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       simCells: this.#simCells.size,
       simCellsDrawn: this.#simDrawn,
       simTriangles: this.#simTrianglesDrawn,
+      decks: this.#decksDrawn,
       rows: this.#opts.runtime.rows.size,
       meshTiles,
       meshFallbacks: this.#meshFallbacks,
@@ -1401,6 +1407,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
     // The next GL uploads the live looks again.
     this.#freeLooks(gl);
     this.#simDrawn = this.#simTrianglesDrawn = 0;
+    this.#deckBatch?.free();
+    this.#deckBatch = null;
+    this.#decksDrawn = 0;
     this.#freePickTarget(gl);
     this.#drawn = [];
     this.#lastInput = null;
@@ -1518,7 +1527,11 @@ export class MeshLotsLayer implements CustomLayerInterface {
       return this.#ground.arrive(m.grid);
     }
     if (m.type === 'groundFailed') return this.#ground.fail(m.message);
-    if (m.type === 'decks') return this.#opts.onDecks?.();
+    if (m.type === 'decks') {
+      this.#deckMesh = m.mesh;
+      this.#repaint();
+      return this.#opts.onDecks?.();
+    }
     if (m.type === 'decksFailed') return this.#opts.onDecksFailed?.(m.message);
     const key = tileKey(m);
     // A reply for a tile cancelled (or dropped by reload) after it was asked for.
@@ -2194,6 +2207,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#recordsTex = null;
     this.#recordLines = 0;
     this.#looksHeld = null;
+  }
+
+  /** Puts the decks on the graphics card. Their program failing leaves the rest drawing. */
+  #uploadDecks(gl: WebGL2RenderingContext): void {
+    if (!this.#deckMesh || this.#deckBatch || this.#ground.state !== 'ready') return;
+    try {
+      this.#deckBatch = new DeckBatch(gl, this.#deckMesh, this.#theme);
+    } catch (e) {
+      this.#deckMesh = null;
+      this.#opts.onDecksFailed?.(e instanceof Error ? e.message : String(e));
+    }
   }
 
   #uploadRows(gl: WebGL2RenderingContext): void {

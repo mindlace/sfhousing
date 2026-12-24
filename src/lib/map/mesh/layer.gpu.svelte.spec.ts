@@ -21,7 +21,13 @@ import { createLotRuntime, type LotRuntime, type ModelId } from './lot-control';
 import { MeshLotsLayer, type MeshLotsOptions } from './layer';
 import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
-import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
+import {
+  FIXTURE_BUILDINGS,
+  FIXTURE_MESH_TILES,
+  loseContext,
+  mountMeshMap,
+  type MeshMap
+} from './test/gpu-map';
 import { coreWorker, type Building } from './test/core-worker';
 import { featureIn, groundBody, storedNormals } from './test/ground-vertices';
 import { B as BASE_DAY, building, item } from './test/sim-cells';
@@ -77,22 +83,6 @@ afterEach(() => {
   open?.destroy();
   open = null;
 });
-
-/** Loses the map's context, and gives it back. */
-async function loseContext(m: MeshMap): Promise<void> {
-  const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
-  const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
-    new Promise<void>((r) => m.map.once(name, () => r()));
-  const lost = event('webglcontextlost');
-  lose.loseContext();
-  await lost;
-  const restored = event('webglcontextrestored');
-  // Chromium restores a lost context only once the loss has run its course: a frame later.
-  await new Promise<void>((r) => requestAnimationFrame(() => r()));
-  lose.restoreContext();
-  await restored;
-  await m.settle();
-}
 
 /** The fragment shader's 4×4 dither order: a fragment shows while (m + 0.5) / 16 < fade. */
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
