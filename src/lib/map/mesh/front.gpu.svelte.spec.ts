@@ -159,6 +159,25 @@ describe('house fronts on the GPU', () => {
     expect(near).not.toEqual(nearPlain);
   });
 
+  it('fades its detail by page pixels, not device pixels', async () => {
+    const pictures = async (zoom: number) => {
+      const shots: Uint8Array[] = [];
+      for (const plain of [false, true]) {
+        const m = await mount({ plain }, { camera: { ...STREET, zoom } });
+        m.map.setPixelRatio(2);
+        await m.settle();
+        expect(m.pixels()).toHaveLength((2 * MAP_PX) ** 2 * 4);
+        shots.push(m.pixels());
+      }
+      return shots;
+    };
+    // 0.67 m to a page pixel, 0.33 to a device one
+    const [far, farPlain] = await pictures(16.5);
+    expect(far).toEqual(farPlain);
+    const [near, nearPlain] = await pictures(17.5);
+    expect(near).not.toEqual(nearPlain);
+  });
+
   it('tints the wall and its detail with the lot', async () => {
     const m = await mount();
     m.runtime.control.sim.set(HOUSE, { tint: 'highlight' });
@@ -190,7 +209,7 @@ describe('house fronts on the GPU', () => {
     expect(diff(glass, wall)).toBeLessThanOrEqual(2);
   });
 
-  it('hides, clips and fades a front with its lot', async () => {
+  it('hides and clips a front with its lot', async () => {
     const m = await mount();
     const { sim } = m.runtime.control;
     const standing = pixel(m, GLASS);
@@ -237,7 +256,7 @@ describe('house fronts on the GPU', () => {
     expect(past.count).toBe(0);
   });
 
-  it('leaves nothing standing over the pavement when the lot is cleared, and picks nothing there', async () => {
+  it('leaves nothing on or over the pavement when the lot is cleared, and picks nothing there', async () => {
     // looking east along the front: what stands out over the pavement is seen against the street
     const m = await mount({}, { camera: { ...STREET, bearing: 90 } });
     const out: Spot[] = [
@@ -255,20 +274,25 @@ describe('house fronts on the GPU', () => {
       expect(diff(pixel(m, spot), land()), `${spot}`).toBe(0);
       expect(pickAt(m, spot), `${spot}`).toBeNull();
     }
-    // the pavement in front, seen past where the stair and the bay stood
-    for (let along = 0.2; along < HOUSE_WIDTH_M; along += 0.5) {
-      const spot: Spot = [along, STAIR_OUT_M + 0.4, 0];
+    // the pavement: under the stair, under the bay, and past them
+    const pavement: Spot[] = [
+      [1.45, STAIR_OUT_M / 2, 0],
+      [5.3, BAY_OUT_M / 2, 0]
+    ];
+    for (let along = 0.2; along < HOUSE_WIDTH_M; along += 0.5)
+      pavement.push([along, STAIR_OUT_M + 0.4, 0]);
+    for (const spot of pavement) {
       expect(diff(pixel(m, spot), land()), `${spot}`).toBe(0);
       expect(pickAt(m, spot), `${spot}`).toBeNull();
     }
-    // what is drawn is the pad: nothing of it reaches over the ground's own places
+    // what is drawn is the body's pad, all of it behind the front line
     const w = MAP_PX;
     const cleared = m.pixels();
     const corners = [
       [0, -12],
       [HOUSE_WIDTH_M, -12],
-      [HOUSE_WIDTH_M, STAIR_OUT_M],
-      [0, STAIR_OUT_M]
+      [HOUSE_WIDTH_M, 0],
+      [0, 0]
     ].map(([along, back]) => m.screen(housePlace(along, back)));
     const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
     let pad = 0;
@@ -334,12 +358,19 @@ describe('house fronts on the GPU', () => {
       expect(pickAt(m, spot)?.kind, `${up}`).toBe(drawn ? 'lot' : undefined);
     }
     m.map.jumpTo({ bearing: 0 });
-    m.runtime.control.sim.set(HOUSE, { view: 'cleared' });
+    // cleared, the front is as gone as a hidden lot's; only the body's pad is a sheet
+    const { sim } = m.runtime.control;
+    const outside: Spot[] = [
+      ...[2, 5, 8].map((up) => at([4.6, BAY_OUT_M, up])),
+      ...[0.8, 1.45, 5.3].map((along): Spot => [along, 0.15, 40])
+    ];
+    sim.set(HOUSE, { view: 'hidden' });
     await m.settle();
-    for (const up of [2, 5, 8])
-      expect(
-        diff(pixel(m, at([4.6, BAY_OUT_M, up])), lit(meshLook('light').existing))
-      ).toBeGreaterThan(8);
+    const none = outside.map((spot) => pixel(m, spot));
+    sim.set(HOUSE, { view: 'cleared' });
+    await m.settle();
+    expect(outside.map((spot) => pixel(m, spot))).toEqual(none);
+    expect((await drawnBy(m)).filter((name) => name === 'front')).toHaveLength(1);
   });
 
   it('draws fronts after the other parts, and counts them', async () => {

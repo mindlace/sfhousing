@@ -367,6 +367,10 @@ void main() {
   // A cleared lot is drawn flat but never picks.
   if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
 #endif
+#ifdef FRONT
+  // Laid flat, a bay or a stair would mark the pavement: the pad is the body's alone.
+  if (view == 1u) { gl_Position = OUTSIDE; v_w = 1.0; return; }
+#endif
   bool cleared = view == 1u;
   if (u_clearedLots == (cleared ? ${CLEARED_LOTS.without} : ${CLEARED_LOTS.only})) {
     gl_Position = OUTSIDE;
@@ -396,9 +400,7 @@ void main() {
   // The height as drawn, so a cut takes a wall's detail off and does not squeeze it.
   v_wall = vec2(a_wallSpan.x * 0.01, z - a_wallZero * 0.01);
   v_wallSize = vec4(a_wallSpan.yz * 0.01, a_wallHolds.zw * 0.02);
-  // A cleared lot is a pad: kind 0, plain.
-  v_wallHas = cleared ? vec4(0.0)
-    : vec4(a_wallHolds.xy, max((a_wallLook.x - 128.0) * 0.01, -1.0), a_wallLook.y);
+  v_wallHas = vec4(a_wallHolds.xy, max((a_wallLook.x - 128.0) * 0.01, -1.0), a_wallLook.y);
   v_wallRake = a_wallLook.zw * 0.1;
 #endif
   z += lift;

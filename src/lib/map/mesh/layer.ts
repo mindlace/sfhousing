@@ -1006,7 +1006,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /**
    * The drawn tiles, in colour or (pick) as lot ids. The sheets are the cleared lots. In colour the
    * towers' parts come after all the ordinary ones and the house fronts last, so the program changes
-   * once a kind, not once a tile: everything here is opaque, and the depth test orders it.
+   * once a kind, not once a tile: everything here is opaque, and the depth test orders it. A front
+   * is never a sheet: a cleared lot's draws nothing.
    */
   #drawTiles(
     gl: WebGL2RenderingContext,
@@ -1028,6 +1029,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       return;
     }
     for (const name of TILE_PROGRAMS) {
+      if (sheets && name === 'tileFront') continue;
       const takes = (p: GpuPart) => p.program === name;
       const isDrawn = () => drawn.some((key) => this.#peekTile(key)?.parts.some(takes));
       if (name !== 'tile' && !isDrawn()) continue;

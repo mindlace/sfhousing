@@ -249,7 +249,7 @@ Why this is safe, in short: a derivative is a difference across the 2×2 quad, a
 - **Colour.** Detail is a share of the lot's own colour (`FRONT_COLORS`, one table a theme), laid on after the tint and before the lighting, so it takes the lot's tint, light and fog. Nothing is discarded. `tone` is per cent of the wall's lightness; glass, awnings and roofs take none.
 - **Edges and distance.** Every band and rectangle is averaged over the pixel (`fwidth`), so a thin line grows faint and does not flicker. All of it, tone included, fades out between 0.34 and 0.56 m of wall to a page pixel (`u_pixelRatio` turns device pixels into those): full detail at about zoom 17.5, none at 16.5 and farther. At a shallow angle a wall fades sooner.
 - **Windows.** `columns` across, one row a floor. One that has no room under the wall's top, a raked one too, is left out whole. A gable's ridge stands where its two slopes have one pitch.
-- **A cleared lot's** front lies flat as part of the pad, with no detail. It lies where it stood, so what reached over the pavement leaves its flat shape there. Picking uses `tilePick`, as for any part.
+- **A cleared lot's** front draws nothing, so a bay or a stair leaves no mark on the pavement. The pad is the body's alone and ends where the body does, under 1 m short of the front wall. The sheets pass skips the program. Picking uses `tilePick`, as for any part.
 
 The specs are "MeshLotsLayer smooth shading" in `layer.gpu.svelte.spec.ts`.
 
