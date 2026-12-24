@@ -1,7 +1,7 @@
 <article>
   <header>
     <h1>House fronts: implementation plan</h1>
-    <p>Fourteen tasks from the approved house fronts design to fronts on staging.</p>
+    <p>Thirteen tasks from the approved house fronts design to fronts on staging.</p>
     <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
   </header>
 
@@ -42,7 +42,7 @@
         <g class="edge" data-from="n-t10" data-to="n-t13"><path d="M530 170 690 122"/></g>
         <g class="edge" data-from="n-t13" data-to="n-t14"><path d="M740 130V178"/></g>
       </svg>
-      <figcaption>Figure 1. Tasks 1 and 2 stand alone. Tasks 1, 2, 3 and 6 can run at once; then 4 beside 7 and 8; then 10, 11 and 12 after 9. Tasks 11 and 12 both touch the mini goldens, so the second to finish regenerates them.</figcaption>
+      <figcaption>Figure 1. Task 1 stands alone. Tasks 1, 3 and 6 can run at once; then 4 beside 7 and 8; then 10, 11 and 12 after 9. Tasks 11 and 12 both touch the mini goldens, so the second to finish regenerates them. There is no Task 2: uploading files over 300 MiB is being fixed on another branch, and Task 14 needs that fix on <code>main</code>.</figcaption>
     </figure>
   </section>
 
@@ -134,14 +134,14 @@ npm run pipeline -- fixture --update-golden</code></pre>
         <tr><th scope="row"><code>src/lib/map/mesh/front-shader.ts</code></th><td>the GLSL that draws windows, doors, rails, cornice lines and treads</td></tr>
         <tr><th scope="row"><code>scripts/front-report.ts</code>, <code>scripts/front-views.ts</code></th><td>what the locked fronts did; pictures of streets</td></tr>
         <tr><th scope="row"><code>docs/dev/house-fronts.md</code></th><td>the reference page for all of this</td></tr>
-        <tr><th scope="row">changed</th><td><code>src/lib/data/mesh-tile.ts</code>; <code>src/lib/map/mesh/{mesh-tile,ground-bits,worker-core,types,shaders,layer}.ts</code>; <code>src/lib/map/{style,debug}.ts</code>; <code>pipeline/steps/{solids,mesh-tiles,mesh-tile-checks,check,build}.ts</code>; <code>pipeline/lib/solids/artifact.ts</code>; <code>pipeline/lib/{r2,version}.ts</code>; <code>pipeline/sources/{datasf,normalise}.ts</code>; <code>pipeline/cli.ts</code>; <code>src/lib/attribution.ts</code>; the mini fixture</td></tr>
+        <tr><th scope="row">changed</th><td><code>src/lib/data/mesh-tile.ts</code>; <code>src/lib/map/mesh/{mesh-tile,ground-bits,worker-core,types,shaders,layer}.ts</code>; <code>src/lib/map/{style,debug}.ts</code>; <code>pipeline/steps/{solids,mesh-tiles,mesh-tile-checks,check,build}.ts</code>; <code>pipeline/lib/solids/artifact.ts</code>; <code>pipeline/lib/version.ts</code>; <code>pipeline/sources/{datasf,normalise}.ts</code>; <code>pipeline/cli.ts</code>; <code>src/lib/attribution.ts</code>; the mini fixture</td></tr>
       </tbody>
     </table>
   </section>
 
   <section id="sec-task-1">
     <h2>Task 1: Remove the base map's house numbers</h2>
-    <p>Stands alone and does not move the dataset version, so it may ship as its own PR first.</p>
+    <p>Hides the labels only. The house numbers stay in the map data, untouched. Stands alone and does not move the dataset version, so it may ship as its own PR first.</p>
     <p><strong>Files</strong></p>
     <ul>
       <li>Modify: <code>src/lib/map/style.ts</code> (<code>protomapsLayers</code>, the filter that drops <code>pois</code> and <code>buildings</code>)</li>
@@ -158,53 +158,9 @@ npm run pipeline -- fixture --update-golden</code></pre>
 });</code></pre>
       </li>
       <li id="t1-s2"><input type="checkbox"> Run <code>npx vitest run --project server src/lib/map/style.spec.ts</code>. Expected: the new test fails, listing <code>address_label</code></li>
-      <li id="t1-s3"><input type="checkbox"> Add <code>'address_label'</code> to the ids the filter drops.. Leave the label colours in <code>flavorFor</code> alone</li>
+      <li id="t1-s3"><input type="checkbox"> Add <code>'address_label'</code> to the ids the filter drops. Leave the label colours in <code>flavorFor</code> alone</li>
       <li id="t1-s4"><input type="checkbox"> Run the same command. Expected: all pass</li>
       <li id="t1-s5"><input type="checkbox"> <code>git commit -am "feat(map): drop the base map's house numbers"</code></li>
-    </ol>
-  </section>
-
-  <section id="sec-task-2">
-    <h2>Task 2: Upload files over 300 MiB in parts</h2>
-    <p><code>wrangler r2 object put</code> refuses a file over 300 MiB. <code>pieces.parquet</code> is already 318,881,496 bytes, so the next solids upload fails without this.</p>
-    <p><strong>Files</strong></p>
-    <ul>
-      <li>Modify: <code>pipeline/lib/r2.ts</code> (<code>wranglerTarget</code>'s <code>put</code>), <code>docs/dev/deploy.md</code></li>
-      <li>Create: <code>pipeline/lib/r2-parts.ts</code></li>
-      <li>Test: <code>pipeline/test/r2.test.ts</code></li>
-    </ul>
-    <p><strong>Interfaces</strong></p>
-    <ul>
-      <li>Produces:
-        <pre><code data-lang="ts">// pipeline/lib/r2-parts.ts
-export const WRANGLER_PUT_MAX_BYTES = 300 * 2 ** 20;
-/** Under Cloudflare's 100 MB request limit; R2 wants every part but the last the same size. */
-export const PART_BYTES = 50 * 2 ** 20;
-export interface MultipartBucket {
-  createMultipartUpload(key: string, o: { httpMetadata: { contentType: string; cacheControl: string } }):
-    Promise&lt;{ uploadPart(n: number, body: Uint8Array): Promise&lt;{ partNumber: number; etag: string }&gt;;
-      complete(parts: { partNumber: number; etag: string }[]): Promise&lt;unknown&gt;; abort(): Promise&lt;void&gt; }&gt;;
-}
-export function putInParts(bucket: MultipartBucket, key: string, file: string,
-  contentType: string, cacheControl: string): Promise&lt;void&gt;;
-/** The real bucket, through wrangler's getPlatformProxy with a remote R2 binding. */
-export function withRemoteBucket&lt;T&gt;(name: string, use: (b: MultipartBucket) =&gt; Promise&lt;T&gt;): Promise&lt;T&gt;;</code></pre>
-      </li>
-      <li><code>wranglerTarget</code> gains an optional <code>remoteBucket?: typeof withRemoteBucket</code>. <code>R2Target</code> is unchanged.</li>
-    </ul>
-    <ol>
-      <li id="t2-s1"><input type="checkbox"> Write the failing tests. Use sparse files (<code>truncateSync</code>) for size
-        <pre><code data-lang="ts">it('puts a file of exactly 300 MiB through wrangler')            // one run call, no bucket call
-it('puts a larger remote file in parts and never calls wrangler put')
-  // 300 MiB + 1 byte: 7 parts, numbers 1..7, sizes six of 52_428_800 then 1; completed in order
-it('keeps the content type and cache-control of a file sent in parts')
-it('aborts the upload and rethrows when a part fails twice')      // each part is tried twice
-it('puts a larger local file through wrangler --local')           // Miniflare has no limit here</code></pre>
-      </li>
-      <li id="t2-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/r2.test.ts</code>. Expected: the new tests fail</li>
-      <li id="t2-s3"><input type="checkbox"> Implement. <code>withRemoteBucket</code> writes a temporary wrangler config holding one <code>r2_buckets</code> entry with <code>remote: true</code>, calls <code>getPlatformProxy({ configPath })</code>, and disposes it and the file when done. Read the file part by part; never hold it whole</li>
-      <li id="t2-s4"><input type="checkbox"> Run the same command. Expected: all pass</li>
-      <li id="t2-s5"><input type="checkbox"> Say in <code>deploy.md</code> that <code>upload</code> sends files over 300 MiB in 50 MiB parts. Commit: <code>git commit -m "fix(pipeline): upload files over 300 MiB in parts"</code></li>
     </ol>
   </section>
 
@@ -269,7 +225,7 @@ export function streetSides(i: { bid: string; footprint: Ring[]; lots: Ring[][];
   addresses: ReadonlyMap&lt;string, number&gt;; readCnn: string | null; groundAt(p: Pt): number }): StreetSide[];</code></pre>
       </li>
       <li><code>FRONTS.sides = { minM: 3, streetM: 30, facingCos: 0.7, stepM: 2, oppositeDeg: 135 }</code>: the first three as <code>BOXES.frontMinFaceM</code>, <code>frontStreetM</code>, <code>frontFacingCos</code> have them, copied so the boxes hash does not move.</li>
-      <li>Table <code>src_addresses(eas_baseid VARCHAR, parcel_number VARCHAR, cnn BIGINT, lng DOUBLE, lat DOUBLE)</code>, one row a base address (units collapsed).</li>
+      <li>Table <code>src_addresses(eas_baseid VARCHAR, parcel_number VARCHAR, address VARCHAR, cnn BIGINT, lng DOUBLE, lat DOUBLE)</code>, one row a base address (units collapsed). <code>address</code> is the number and street without the unit, in the City's capitals ("1234 47TH AVE"); the dataset's own <code>address</code> field carries the unit, so it is not used. Fronts do not use it: the owner wants it there to name lots by address later.</li>
     </ul>
     <ol>
       <li id="t3-s1"><input type="checkbox"> Copy <code>readings.tsv</code>, <code>README.md</code> and <code>guide.md</code> from <code>~/.cache/sfhousing/facade-readings/</code>, adding a <code>cnn</code> column after <code>lot</code>. The table does not say which side was read, but each reading job names it: a line of <code>jobs/*.txt</code> is <code>…/&lt;block&gt;_&lt;cnn&gt;&lt;L or R&gt;[_n]_n.jpg | &lt;lots&gt;</code>. All 25,379 lots have exactly one street there. Do it with a one-off command and say in the README how the column was made; remove the README's lines about scratch paths. Add <code>pipeline/fronts/readings.tsv</code> to <code>.prettierignore</code></li>
@@ -279,7 +235,7 @@ it('gives the counts of the spec by type')        // FCB 5_608, AP 2_814, MR 2_4
 it('reads "?" as null and refuses an unknown code') // a row with type 'XX' throws naming the lot</code></pre>
       </li>
       <li id="t3-s3"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/fronts-readings.test.ts</code> (fails), implement <code>readings.ts</code>, run again (passes)</li>
-      <li id="t3-s4"><input type="checkbox"> Add the source <code>datasf-addresses</code>: dataset <code>ramy-di5m</code>, csv, PDDL-1.0, homepage <code>https://data.sf.gov/d/ramy-di5m</code>, label "DataSF Addresses with Units (Enterprise Addressing System)", select <code>eas_baseid,parcel_number,cnn,longitude,latitude</code>. It is optional, as <code>datasf-streets</code> is, and not an as-of source. Test in <code>normalise.test.ts</code>: two units of one base address give one row; a lock without the source gives an empty table. The mini gets a hand-made file: one address on Mission St for each of lots 1 to 14 with a building. Then <code>npm run pipeline -- fetch --only datasf-addresses</code></li>
+      <li id="t3-s4"><input type="checkbox"> Add the source <code>datasf-addresses</code>: dataset <code>ramy-di5m</code>, csv, PDDL-1.0, homepage <code>https://data.sf.gov/d/ramy-di5m</code>, label "DataSF Addresses with Units (Enterprise Addressing System)", select <code>eas_baseid,parcel_number,address_number,street_full_street_name,cnn,longitude,latitude</code>, and the number's suffix if the dataset has one. It is optional, as <code>datasf-streets</code> is, and not an as-of source. Test in <code>normalise.test.ts</code>: two units of one base address give one row; a lock without the source gives an empty table. The mini gets a hand-made file: one address on Mission St for each of lots 1 to 14 with a building. Then <code>npm run pipeline -- fetch --only datasf-addresses</code></li>
       <li id="t3-s5"><input type="checkbox"> Write the failing side tests, on hand-made footprints
         <pre><code data-lang="ts">it('gives a mid-block house one main side, left to right from the street')
 it('joins faces up to 2 m apart in depth into one side')     // a notched front: one side, strayM 1.2
@@ -809,7 +765,7 @@ it('tries today\'s body when the front does not close on the clean one')</code><
       <li>Consumes: everything. Produces: a published dataset and the merged branch.</li>
     </ul>
     <ol>
-      <li id="t14-s1"><input type="checkbox"> <code>git merge origin/main</code>; commit all code. Then, on the committed lock and in this order: <code>npm run pipeline -- fetch --only datasf-addresses</code> if the merge touched the lock, <code>roofs</code>, <code>fronts</code>, <code>solids</code>, <code>build</code>. <code>roofs</code> runs because Tasks 6 and 12 changed files in its code hash; it reuses roofer's stored output (<code>docs/dev/roof-fits.md</code>, "Reproducibility"). Expected: every invariant passes. Print <code>front-report</code> and check: added triangles at most 150 a house; the citywide mean against the spec's 60. A mean over 60 is recorded and told to the owner, not a stop</li>
+      <li id="t14-s1"><input type="checkbox"> Check that the fix for uploads over 300 MiB is on <code>origin/main</code>; if it is not, stop here and say so. <code>git merge origin/main</code>; commit all code. Then, on the committed lock and in this order: <code>npm run pipeline -- fetch --only datasf-addresses</code> if the merge touched the lock, <code>roofs</code>, <code>fronts</code>, <code>solids</code>, <code>build</code>. <code>roofs</code> runs because Tasks 6 and 12 changed files in its code hash; it reuses roofer's stored output (<code>docs/dev/roof-fits.md</code>, "Reproducibility"). Expected: every invariant passes. Print <code>front-report</code> and check: added triangles at most 150 a house; the citywide mean against the spec's 60. A mean over 60 is recorded and told to the owner, not a stop</li>
       <li id="t14-s2"><input type="checkbox"> Where a size limit is passed, raise it to the measured figure plus a quarter, rounded up to a whole MiB (<code>meshTileMaxBytes</code> in <code>pipeline/config.ts</code>, 12 MiB today with the largest zoom 15 tile at 6,027,397 bytes), and record the old figure, the new one and "house fronts" as the reason in <code>lot-solids.md</code>. The bench bars are not measured here; <code>map-perf.md</code> says fronts came without a speed test by the owner's ruling of 2026-12-24 and that its earlier figures predate them</li>
       <li id="t14-s3"><input type="checkbox"> Finish the docs: <code>house-fronts.md</code> with the live counts, held-out share, mix and fallbacks; <code>pipeline.md</code> (the <code>fronts</code> command and artifact, <code>fronts-index</code>, where <code>fronts</code> and <code>solids</code> stand in "Finishing a branch", the mini order, V45, the address source); <code>lot-solids.md</code> (<code>solids/3</code>, <code>fronts.parquet</code>, live figures); <code>ground.md</code> and <code>roof-fits.md</code> (their new readers); <code>testing.md</code>; <code>about.md</code> (the credit and the line); the mini README; <code>CLAUDE.md</code>. <code>docs/dev/pipeline.md</code>'s Data quality section is generated: run <code>quality-doc</code> if it changed</li>
       <li id="t14-s4"><input type="checkbox"> The version hashes <code>pipeline/config.ts</code> and the lock, so commit and build once more if step 2 changed anything. Then, each to exit 0, in this order:
@@ -818,9 +774,9 @@ npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;
 npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;
 npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;main's version&gt;   # expected: no difference</code></pre>
       </li>
-      <li id="t14-s5"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>, then <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;staging&gt;</code>. Expected: <code>pieces.parquet</code> and any archive over 300 MiB go up in parts; verify passes. No approval is needed. The history page's file does not hold building meshes and is not rebuilt; confirm its key is unchanged</li>
+      <li id="t14-s5"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>, then <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;staging&gt;</code>. Expected: <code>pieces.parquet</code> (over 300 MiB) uploads; verify passes. No approval is needed. The history page's file does not hold building meshes and is not rebuilt; confirm its key is unchanged</li>
       <li id="t14-s6"><input type="checkbox"> <code>npm run signoff</code> (it merges main, runs the suites, pushes and posts the status). If main moved the version, go back to step 1. Then open the PR with a body file, holding the report's counts, the raised limits and the cap report, and squash-merge it</li>
-      <li id="t14-s7"><input type="checkbox"> When staging has deployed, open it at zoom 17 on Waller Street in both themes, check a house can be selected and that no tile fell back (<code>meshFallbacks</code> 0 in a dev build of the same version), and tell the owner it is ready. Remove the worktree. Tell the owner the memory note about the 300 MiB limit is out of date</li>
+      <li id="t14-s7"><input type="checkbox"> When staging has deployed, open it at zoom 17 on Waller Street in both themes, check a house can be selected and that no tile fell back (<code>meshFallbacks</code> 0 in a dev build of the same version), and tell the owner it is ready. Remove the worktree.</li>
     </ol>
   </section>
 </article>
