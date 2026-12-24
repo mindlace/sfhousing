@@ -1130,12 +1130,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   setTheme(theme: Theme): void {
     this.#theme = theme;
-    if (this.#deckBatch) {
-      this.#deckBatch.setTheme(theme);
-      this.#deckPaint = deckPaint(baseLayers(theme));
-    }
     this.#look = meshLook(theme);
     this.#simLook = simLook(theme);
+    if (this.#deckBatch)
+      try {
+        this.#deckBatch.setTheme(theme);
+        this.#deckPaint = deckPaint(baseLayers(theme));
+      } catch (e) {
+        this.#dropDecks(e);
+      }
     this.#map?.triggerRepaint();
   }
 
@@ -2218,10 +2221,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#looksHeld = null;
   }
 
-  /**
-   * Puts the decks on the graphics card. Their programs or the
-   * style's roads failing leaves the rest drawing.
-   */
+  /** Puts the decks on the graphics card, if their programs compile and the style's roads read. */
   #uploadDecks(gl: WebGL2RenderingContext): void {
     if (!this.#deckMesh || this.#deckBatch || this.#ground.state !== 'ready') return;
     try {
@@ -2230,9 +2230,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
     } catch (e) {
       // a context lost meanwhile compiles nothing: they are made again with the next one
       if (gl.isContextLost()) return;
-      this.#deckMesh = null;
-      this.#opts.onDecksFailed?.(e instanceof Error ? e.message : String(e));
+      this.#dropDecks(e);
     }
+  }
+
+  /** The decks are out for good; the rest goes on drawing. */
+  #dropDecks(e: unknown): void {
+    this.#deckBatch?.free();
+    this.#deckBatch = null;
+    this.#deckMesh = null;
+    this.#opts.onDecksFailed?.(e instanceof Error ? e.message : String(e));
   }
 
   #uploadRows(gl: WebGL2RenderingContext): void {

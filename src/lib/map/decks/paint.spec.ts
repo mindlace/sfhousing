@@ -124,6 +124,29 @@ describe('deckPaint', () => {
     ).toThrow(/^deck paint: roads_major_casing_late line-gap-width/);
   });
 
+  it('is one line where the casing leaves no gap, as MapLibre draws it', () => {
+    const casingPx = (gapPx: number) =>
+      paintAt(
+        'major',
+        16,
+        withPaint('roads_major_casing_late', { 'line-width': 3, 'line-gap-width': gapPx })
+      ).casingPx;
+    expect([0, 4].map(casingPx)).toEqual([3, 10]);
+  });
+
+  it('throws on a top zoom or a layout, which it does not read', () => {
+    const withMore = (more: Partial<LayerSpecification>) =>
+      layersOf('light').map((l) =>
+        l.id === 'roads_major' ? ({ ...l, ...more } as LayerSpecification) : l
+      );
+    for (const [more, name] of [
+      [{ maxzoom: 15 }, 'maxzoom'],
+      [{ layout: { visibility: 'none' } }, 'visibility'],
+      [{ layout: { 'line-cap': 'round' } }, 'line-cap']
+    ] as const)
+      expect(() => deckPaint(withMore(more))).toThrow(`deck paint: roads_major ${name}`);
+  });
+
   it('throws on a layer, colour, dash or line property it does not know', () => {
     const none = layersOf('light').filter(({ id }) => id !== 'roads_link_casing');
     expect(() => deckPaint(none)).toThrow('deck paint: no line layer roads_link_casing');

@@ -148,6 +148,49 @@ describe('bridge decks on the GPU', () => {
     expectNear(below.pixelAt(place(0, -20), 19.25), lit('deck', SOUTHWARD), 'side from below');
   });
 
+  it('fades a side and an end to the top’s shade as they get thinner than a pixel', async () => {
+    // each a fraction of a pixel on from the last, so that some row falls on a side or an end
+    const long = Array.from({ length: 9 }, (_, i) =>
+      eastward({ northM: 20.3 * (i - 4), halfLongM: 1500 })
+    );
+    const facingUs = Array.from({ length: 9 }, (_, i) =>
+      deckThrough(
+        [
+          [40 * (i - 4), 0.9 * i],
+          [40 * (i - 4), 300]
+        ],
+        { at: AT }
+      )
+    );
+    const grid = hillGrid(() => 0, { at: AT, spanM: 4000 });
+    for (const [what, decks] of [
+      ['sides', long],
+      ['ends', facingUs]
+    ] as const) {
+      const m = await mountDecks({ decks, grid, camera: { ...SOUTH, zoom: 14 } });
+      for (const [zoom, pixelRatio, whole] of [
+        [14, 1, 0],
+        [14, 2, 0.24],
+        [15, 1, 0.25],
+        [15, 2, 1],
+        [16, 1, 1]
+      ]) {
+        m.map.setPixelRatio(pixelRatio);
+        m.map.jumpTo({ zoom });
+        await m.settle();
+        const [top, side] = [lit('deck', UP), lit('deck', SOUTHWARD)];
+        const px = m.pixels();
+        let darkest = 255;
+        for (let i = 0; i < px.length; i += 4) darkest = Math.min(darkest, px[i]);
+        const shade = (top[0] - darkest) / (top[0] - side[0]);
+        const note = `${what}, zoom ${zoom}, ${pixelRatio} pixels in one`;
+        // a little more nearer the eye
+        expect.soft(shade, note).toBeGreaterThan(whole - 0.05);
+        expect.soft(shade, note).toBeLessThan(whole + 0.15);
+      }
+    }
+  });
+
   it('is drawn at zoom 11 and at 18, and past the buildings’ draw distance at pitch 70', async () => {
     const grid = hillGrid(() => 0, { at: AT, spanM: 10_000 });
     const m = await mountDecks({

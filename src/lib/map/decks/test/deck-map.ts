@@ -39,6 +39,8 @@ export function lit(name: TokenName, n: Vec3, { theme = 'light' as Theme, bearin
 export interface Scene {
   decks: Deck[];
   camera: CameraFrame;
+  /** The canvas, CSS px. */
+  size?: [width: number, height: number];
   theme?: Theme;
   /** What the buildings and decks stand on; default level at 0. */
   grid?: GroundGrid;
@@ -81,6 +83,7 @@ export async function mountDecks(o: Scene): Promise<DeckMap> {
     theme: o.theme,
     fog: o.fog ?? false,
     camera: o.camera,
+    size: o.size,
     terrain: o.terrain,
     runtime: createLotRuntime({ ground }),
     layerOptions: {

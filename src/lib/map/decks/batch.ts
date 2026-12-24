@@ -102,8 +102,8 @@ export class DeckBatch {
     floats(DECK_ATTR.heights, 2, 20);
     floats(DECK_ATTR.unitsPerM, 1, 32);
     floats(DECK_ATTR.alongM, 1, 28);
-    gl.enableVertexAttribArray(DECK_ATTR.kindAndSide);
-    gl.vertexAttribIPointer(DECK_ATTR.kindAndSide, 2, gl.UNSIGNED_BYTE, DECK_STRIDE, 36);
+    gl.enableVertexAttribArray(DECK_ATTR.kinds);
+    gl.vertexAttribIPointer(DECK_ATTR.kinds, 4, gl.UNSIGNED_BYTE, DECK_STRIDE, 36);
     const indices = (data: Uint32Array) => {
       const buffer = gl.createBuffer()!;
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);

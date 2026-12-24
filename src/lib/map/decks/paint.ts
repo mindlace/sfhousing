@@ -72,6 +72,9 @@ function readByZoom(value: unknown, read: (v: unknown) => number[] | null, what:
 function readLine(layers: readonly LayerSpecification[], id: string): LinePaint {
   const layer = layers.find((l) => l.id === id);
   if (layer?.type !== 'line') return fail(`no line layer ${id}`);
+  if (layer.maxzoom !== undefined) fail(`${id} maxzoom is not read`);
+  const shape = Object.keys(layer.layout ?? {})[0];
+  if (shape) fail(`${id} ${shape} is not read`);
   const paint = (layer.paint ?? {}) as Record<string, unknown>;
   const other = Object.keys(paint).find((name) => !READ.includes(name));
   if (other) fail(`${id} ${other} is not read`);
@@ -115,10 +118,11 @@ function valuesAt({ base, stops }: ByZoom, zoom: number): number[] {
 const widthAt = (line: LinePaint, zoom: number) =>
   zoom < line.minZoom ? 0 : valuesAt(line.widthPx, zoom)[0];
 
-/** The outside of a casing's two lines; one of no width is not drawn. */
+/** The outside of a casing: of its two lines, or of the one it is where it leaves no gap. */
 function casingAt(line: LinePaint, zoom: number): number {
   const widthPx = widthAt(line, zoom);
-  return widthPx === 0 ? 0 : valuesAt(line.gapPx, zoom)[0] + 2 * widthPx;
+  const gapPx = valuesAt(line.gapPx, zoom)[0];
+  return widthPx === 0 || gapPx === 0 ? widthPx : gapPx + 2 * widthPx;
 }
 
 /**

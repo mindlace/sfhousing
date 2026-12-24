@@ -12,7 +12,7 @@ import { loseContext, type MeshMap } from '../mesh/test/gpu-map';
 import { MAPLIBRE_EXTENT } from '../mesh/types';
 import { baseLayers } from '../style';
 import { deckThrough } from '../test/decks';
-import { hillGrid, offset } from '../test/hill-grid';
+import { hillGrid, offset, square } from '../test/hill-grid';
 import type { CameraFrame, Theme } from '../types';
 import { DeckBatch } from './batch';
 import { buildDeckMesh } from './build';
@@ -33,12 +33,16 @@ function pixelMetres(zoom: number): number {
   return (1000 * unitsPerPixel) / (south - v);
 }
 
-const swap = vi.hoisted(() => ({ blackRail: false }));
+const swap = vi.hoisted(() => ({ blackRail: false, unreadable: false }));
 vi.mock('./paint', async (importOriginal) => {
   const real = await importOriginal<typeof import('./paint')>();
   const railAt = real.DECK_PAINT_FLOATS * DECK_PAINTS.indexOf('rail');
   return {
     ...real,
+    deckPaint: (layers: Parameters<typeof real.deckPaint>[0]) => {
+      if (swap.unreadable) throw new Error('deck paint: no line layer');
+      return real.deckPaint(layers);
+    },
     deckPaintAt: (...a: Parameters<typeof real.deckPaintAt>) => {
       const paint = real.deckPaintAt(...a);
       if (swap.blackRail) paint.set([0, 0, 0, 1], railAt);
@@ -48,6 +52,7 @@ vi.mock('./paint', async (importOriginal) => {
 });
 afterEach(() => {
   swap.blackRail = false;
+  swap.unreadable = false;
   vi.restoreAllMocks();
 });
 
@@ -60,6 +65,10 @@ const deck = (
 const eastward = (northM: number, halfLongM = 1500): Points => [
   [-halfLongM, northM],
   [halfLongM, northM]
+];
+const NORTHWARD: Points = [
+  [0, -2500],
+  [0, 2500]
 ];
 const topAt = (zoom: number, eastM = 0, northM = 0): CameraFrame => ({
   center: place(eastM, northM),
@@ -191,11 +200,16 @@ describe('the road on a deck', () => {
     }
   }
 
-  it.each([12.5, 14, 16, 17.5])('has the ground’s colours and widths at zoom %f', async (zoom) => {
+  // the dark theme's road and casing are farther apart, so a width is held closer
+  it.each(
+    (['light', 'dark'] as const).flatMap((theme) =>
+      [12.5, 14, 16, 17.5].map((zoom) => [theme, zoom] as const)
+    )
+  )('has the ground’s colours and widths in the %s theme at zoom %f', async (theme, zoom) => {
     const p = pairs(zoom);
-    const m = await mountDecks({ decks: p.decks, grid: WIDE_LEVEL, camera: topAt(zoom) });
-    drawGroundRoads(m, 'light', p.roads);
-    await expectSamePixels(m, p, 'light');
+    const m = await mountDecks({ decks: p.decks, grid: WIDE_LEVEL, camera: topAt(zoom), theme });
+    drawGroundRoads(m, theme, p.roads);
+    await expectSamePixels(m, p, theme);
   });
 
   it('is within a pixel of a road MapLibre lays over its terrain', async () => {
@@ -220,16 +234,39 @@ describe('the road on a deck', () => {
     }
   });
 
-  it('matches in the dark theme, before and after a theme change', async () => {
+  it('matches after a theme change', async () => {
     const { p, scene } = at16({ theme: 'dark' });
     const m = await mountDecks(scene);
-    drawGroundRoads(m, 'dark', p.roads);
-    await expectSamePixels(m, p, 'dark');
     for (const theme of ['light', 'dark'] as const) {
       m.layer!.setTheme(theme);
       drawGroundRoads(m, theme, p.roads);
       await expectSamePixels(m, p, theme);
     }
+  });
+
+  it('drops the decks at a theme whose roads it cannot read, and draws the rest in it', async () => {
+    const failed: string[] = [];
+    const house: Building = { key: 'house', ring: square(0, 40, 30, AT), heightM: 20, groundM: 0 };
+    const m = await mountDecks({
+      decks: [deck(['major', eastward(0)], { topM: 6 })],
+      buildings: [house],
+      camera: topAt(17),
+      onDecksFailed: (message) => failed.push(message)
+    });
+    expect(m.layer!.stats().decks).toBe(1);
+    swap.unreadable = true;
+    m.layer!.setTheme('dark');
+    await m.frame();
+    expect(failed).toEqual(['deck paint: no line layer']);
+    expect(m.layer!.stats().decks).toBe(0);
+    expect(m.pixelAt(place(0, 0), 6)).toEqual(token('land'));
+    const roof = m.pixelAt(place(0, 40), 20);
+    expect(diff(roof, lit('existing', UP, { theme: 'dark' }))).toBeLessThanOrEqual(2);
+    // gone for good
+    m.layer!.setTheme('light');
+    await m.frame();
+    expect(failed).toHaveLength(1);
+    expect(m.layer!.stats().decks).toBe(0);
   });
 
   it('comes back after a lost context', async () => {
@@ -419,18 +456,42 @@ describe('the road on a deck', () => {
       }
   });
 
+  it('looks the same over a cross slope as over level ground, far off and to its edges', async () => {
+    const alongDeck = { ...topAt(13), pitch: 60 };
+    for (const [slope, halfM] of [
+      [0.25, 15],
+      [0.15, 12]
+    ]) {
+      const decks = [deck(['highway', NORTHWARD], { halfM, topM: 6 })];
+      const maps = [];
+      for (const grid of [WIDE_LEVEL, hillGrid((e) => slope * e, { at: AT, spanM: 6000 })])
+        maps.push(
+          await mountDecks({ decks, grid, camera: alongDeck, theme: 'dark', size: [512, 900] })
+        );
+      for (const zoom of [13, 14, 15]) {
+        const [level, sloped] = await Promise.all(
+          maps.map(async (m) => {
+            m.map.jumpTo({ zoom });
+            await m.settle();
+            return m.pixels();
+          })
+        );
+        let [road, off] = [0, 0];
+        for (let i = 0; i < level.length; i += 4) {
+          const c = level.subarray(i, i + 3);
+          if (diff(c, token('road', 'dark')) <= 2) road++;
+          if (diff(c, sloped.subarray(i, i + 3)) > 2) off++;
+        }
+        const note = `1 m in ${1 / slope}, ${halfM} m to a side, zoom ${zoom}`;
+        expect(road, note).toBeGreaterThan(500);
+        expect.soft(off, `${note}: pixels off, of ${road} of road`).toBe(0);
+      }
+    }
+  });
+
   it('does not show the road of a deck 6 m lower through the upper one', async () => {
     const upper = deck(['highway', eastward(0)], { topM: 12, halfM: 10 });
-    const lower = deck(
-      [
-        'major',
-        [
-          [0, -1500],
-          [0, 1500]
-        ]
-      ],
-      { topM: 6 }
-    );
+    const lower = deck(['major', NORTHWARD], { topM: 6 });
     for (const zoom of [12.2, 17]) {
       const [both, alone] = [
         await mountDecks({ decks: [lower, upper], grid: WIDE_LEVEL, camera: topAt(zoom) }),
@@ -547,6 +608,11 @@ describe('the road on a deck', () => {
       const at = picture(m);
       const [y, apart] = [row(m, 0.3 * pixelM), Math.round(30 / pixelM)];
       const x0 = Math.ceil(m.screen(place(from, 0))[0]) + 1;
+      // as the ground's: near its start, as MapLibre's metre is a little another
+      for (let x = x0; x < x0 + 40; x++)
+        expect(diff(at(x, y), at(x, y - apart)), `zoom ${zoom}, ${x}, ground`).toBeLessThanOrEqual(
+          8
+        );
       let [dark, clear] = [0, 0];
       for (let x = x0; x < 250; x++) {
         expect(diff(at(x, y), at(x, y + apart)), `zoom ${zoom}, ${x}`).toBeLessThanOrEqual(2);

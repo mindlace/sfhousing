@@ -12,10 +12,15 @@ export const DECK_THICK_M = 1.5;
  * mitred direction to its side (u east, v south; at most MITRE_LIMIT long), the same whatever the
  * width; at 16 the real width to that side, 20 the height, 24 the height above the ground (at the
  * real edge), 28 the metres along the deck; 32 the tile units in a metre there. uint8: at 36 the
- * index in DECK_PAINTS, 37 the side (0 left, 1 right), 38 what it is of (0 body, 1 paint), 39 zero.
+ * index in DECK_PAINTS, 37 the side (0 left, 1 right), 38 what it is of (DECK_PART), 39 on the body
+ * the height of the face down to it, decimetres to 255: the slab's thickness, at a solid end's foot
+ * the wall's; on the paint 0.
  * The shader puts it at place + direction · width in metres · units in a metre.
  */
 export const DECK_STRIDE = 40;
+/** `paintEdge`: the paint's room for a soft edge, on out from its slab's. */
+export const DECK_PART = { body: 0, paint: 1, paintEdge: 2 } as const;
+type Part = (typeof DECK_PART)[keyof typeof DECK_PART];
 /** The longest a mitre is, in widths: past a turn of 120 degrees the edges come in. */
 const MITRE_LIMIT = 2;
 /**
@@ -24,11 +29,13 @@ const MITRE_LIMIT = 2;
  */
 const DIRECTION_STEP_M = 0.25;
 /**
- * How far the road runs on past an end, over the end's face: seen from beyond it, that would be a
- * dark line across the road. A landed end's is up to 0.3 m high, which a metre covers to a pitch of
- * 70. A solid end is a drop: the road stops there.
+ * How far the road runs on past an end with more road beyond it, over the end's face: seen from
+ * there, that would be a dark line across the road. A landed end's is up to 0.3 m high, which a
+ * metre covers to a pitch of 70.
  */
 const ROAD_PAST_END_M = 1;
+/** Two decks' ends no farther apart than this, along and up, are one place on a road. */
+const SAME_END_M = 1;
 const METRES_PER_DEGREE = EARTH_CIRCUMFERENCE_M / 360;
 
 const LEFT = 0;
@@ -36,9 +43,10 @@ const RIGHT = 1;
 type Side = typeof LEFT | typeof RIGHT;
 /** The vertices of a station: of the body its top's left and right, then its underside's. */
 const BODY_VERTICES = 4;
-const PAINT_VERTICES = 2;
+/** Of the paint: the left's soft edge, the slab's left and right, the right's soft edge. */
+const PAINT_VERTICES = 4;
 const SEGMENT_INDICES = 24;
-const STRIP_INDICES = 6;
+const STRIP_INDICES = 18;
 const END_INDICES = 6;
 const SOLID_END_INDICES = 18;
 
@@ -54,7 +62,7 @@ export interface DeckMesh {
   vertices: ArrayBuffer;
   /** Closed slabs; a solid end's wall under its slab faces both ways. */
   body: Uint32Array;
-  /** The road strip on the tops, on past its ends (ROAD_PAST_END_M); drawn twice: casing, fill. */
+  /** The road strip on the tops, on past some ends (`runsOn`); drawn twice: casing, fill. */
   paint: Uint32Array;
   /** One a deck with a slab, file order. */
   bodyRanges: DeckRange[];
@@ -198,8 +206,7 @@ class DeckWriter {
     side: Side,
     heightM: number,
     groundM: number,
-    isPaint: boolean,
-    pastM = 0
+    { part = DECK_PART.body as Part, faceM = 0, pastM = 0 }
   ): void {
     const toward = side === LEFT ? 1 : -1;
     const at = this.#count++ * DECK_STRIDE;
@@ -218,7 +225,8 @@ class DeckWriter {
     float(32, line.unitsPerM[station]);
     this.#view.setUint8(at + 36, DECK_PAINTS.indexOf(deck.paint));
     this.#view.setUint8(at + 37, side);
-    this.#view.setUint8(at + 38, isPaint ? 1 : 0);
+    this.#view.setUint8(at + 38, part);
+    this.#view.setUint8(at + 39, Math.min(Math.round(10 * faceM), 255));
   }
 }
 
@@ -260,7 +268,7 @@ function writeBody(
   for (let i = 0; i < n; i++)
     for (const heightM of [deck.topM[i], deck.topM[i] - DECK_THICK_M])
       for (const side of [LEFT, RIGHT] as const)
-        w.vertex(deck, line, i, side, heightM, ground[2 * i + side], false);
+        w.vertex(deck, line, i, side, heightM, ground[2 * i + side], { faceM: DECK_THICK_M });
 
   for (let i = 0; i + 1 < n; i++) {
     const a = first + BODY_VERTICES * i;
@@ -287,7 +295,7 @@ function writeBody(
     for (const side of [LEFT, RIGHT] as const) {
       const groundM = ground[2 * station + side];
       const footM = Math.min(underM, footUnder(g, [edgeAt(deck, line, station, side)], groundM));
-      w.vertex(deck, line, station, side, footM, groundM, false);
+      w.vertex(deck, line, station, side, footM, groundM, { faceM: deck.topM[station] - footM });
     }
     const [e, f] = [foot + far, foot + near];
     // from the top to the foot, with no edge across at the slab's underside
@@ -300,15 +308,56 @@ function writeBody(
   }
 }
 
-/** A deck's paint strip: its vertices, two a station. */
-function writePaint(w: DeckWriter, deck: Deck, line: Line, ground: Float64Array): void {
-  const last = deck.lng.length - 1;
-  const past = [0, 1].map((end) => (isSolid(deck, end as 0 | 1) ? 0 : ROAD_PAST_END_M));
-  for (let i = 0; i <= last; i++) {
-    const pastM = i === 0 ? -past[0] : i === last ? past[1] : 0;
-    for (const side of [LEFT, RIGHT] as const)
-      w.vertex(deck, line, i, side, deck.topM[i], ground[2 * i + side], true, pastM);
-  }
+/**
+ * Whether the road runs on past each end of a deck: a landed one, and a square one where another
+ * deck's end is. A deck with no slab has no face to cover.
+ */
+function runsOn(decks: readonly Deck[], lines: readonly Line[]): [boolean, boolean][] {
+  const ends = decks.flatMap((deck, i) =>
+    [0, deck.lng.length - 1].map((station) => ({
+      deck: i,
+      u: lines[i].u[station],
+      v: lines[i].v[station],
+      topM: deck.topM[station],
+      reach: SAME_END_M * lines[i].unitsPerM[station]
+    }))
+  );
+  const meetsAnother = (at: (typeof ends)[number]) =>
+    ends.some(
+      (o) =>
+        o.deck !== at.deck &&
+        Math.abs(o.topM - at.topM) <= SAME_END_M &&
+        Math.hypot(o.u - at.u, o.v - at.v) <= at.reach
+    );
+  return decks.map((deck, i) => {
+    const on = (end: 0 | 1) =>
+      deck.slab &&
+      (deck.ends[end] === 'landed' ||
+        (deck.ends[end] === 'square' && meetsAnother(ends[2 * i + end])));
+    return [on(0), on(1)];
+  });
+}
+
+/** A deck's paint strip: a row of vertices a station, and one past each end it runs on from. */
+function writePaint(
+  w: DeckWriter,
+  deck: Deck,
+  line: Line,
+  ground: Float64Array,
+  [before, after]: [boolean, boolean]
+): void {
+  const row = (i: number, pastM = 0) => {
+    for (const [side, part] of [
+      [LEFT, DECK_PART.paintEdge],
+      [LEFT, DECK_PART.paint],
+      [RIGHT, DECK_PART.paint],
+      [RIGHT, DECK_PART.paintEdge]
+    ] as const)
+      w.vertex(deck, line, i, side, deck.topM[i], ground[2 * i + side], { part, pastM });
+  };
+  if (before) row(0, -ROAD_PAST_END_M);
+  for (let i = 0; i < deck.lng.length; i++) row(i);
+  if (after) row(deck.lng.length - 1, ROAD_PAST_END_M);
 }
 
 /** Every deck as one mesh, its heights finished: only the step to the side is the shader's. */
@@ -316,10 +365,13 @@ export function buildDeckMesh(decks: readonly Deck[], g: GroundGrid): DeckMesh {
   let vertexCount = 0;
   let bodyCount = 0;
   let paintCount = 0;
-  for (const deck of decks) {
+  const lines = decks.map(lineOf);
+  const past = runsOn(decks, lines);
+  const rows = decks.map((deck, i) => deck.lng.length + past[i].filter(Boolean).length);
+  for (const [i, deck] of decks.entries()) {
     const n = deck.lng.length;
-    vertexCount += PAINT_VERTICES * n;
-    paintCount += STRIP_INDICES * (n - 1);
+    vertexCount += PAINT_VERTICES * rows[i];
+    paintCount += STRIP_INDICES * (rows[i] - 1);
     if (!deck.slab) continue;
     const solid = solidEnds(deck);
     vertexCount += BODY_VERTICES * n + 2 * solid;
@@ -330,9 +382,9 @@ export function buildDeckMesh(decks: readonly Deck[], g: GroundGrid): DeckMesh {
   const paint = new IndexWriter(paintCount);
 
   const bodyRanges: DeckRange[] = [];
-  const strips = decks.map((deck) => {
+  const strips = decks.map((deck, i) => {
     const { structure } = deck;
-    const line = lineOf(deck);
+    const line = lines[i];
     const ground = groundAtEdges(deck, line, g);
     if (deck.slab) {
       const from = body.count;
@@ -340,19 +392,20 @@ export function buildDeckMesh(decks: readonly Deck[], g: GroundGrid): DeckMesh {
       bodyRanges.push({ structure, from, count: body.count - from });
     }
     const first = w.next;
-    writePaint(w, deck, line, ground);
-    return { deck, first };
+    writePaint(w, deck, line, ground, past[i]);
+    return { deck, first, rows: rows[i] };
   });
 
   const paintRanges: DeckRange[] = [];
   for (const kind of DECK_PAINTS)
-    for (const { deck, first } of strips) {
+    for (const { deck, first, rows } of strips) {
       if (deck.paint !== kind) continue;
       const from = paint.count;
-      for (let i = 0; i + 1 < deck.lng.length; i++) {
+      for (let i = 0; i + 1 < rows; i++) {
         const a = first + PAINT_VERTICES * i;
         const b = a + PAINT_VERTICES;
-        paint.quad(a + LEFT, b + LEFT, b + RIGHT, a + RIGHT);
+        // as the slab's top is cut, so that both have one height over the ground at each place
+        for (let k = 0; k + 1 < PAINT_VERTICES; k++) paint.quad(a + k, b + k, b + k + 1, a + k + 1);
       }
       paintRanges.push({ structure: deck.structure, from, count: paint.count - from });
     }

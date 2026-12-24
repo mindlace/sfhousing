@@ -2,6 +2,7 @@
 // as a building's of the same direction. The paint: the road on its top, not lit, edged as MapLibre
 // edges its lines.
 import { DECK_PAINTS } from '$lib/data/decks-codec';
+import { DECK_PART } from './build';
 import { FILL_EXTRUSION_LIGHT_GLSL } from '../mesh/shaders';
 
 /** Attribute locations; the layout is DECK_STRIDE's (build.ts). */
@@ -14,8 +15,8 @@ export const DECK_ATTR = {
   /** The height, and the height over the ground there, metres. */
   heights: 3,
   unitsPerM: 4,
-  /** The index in DECK_PAINTS, and the side: 0 left, 1 right. */
-  kindAndSide: 5,
+  /** The index in DECK_PAINTS, the side (0 left, 1 right), the part, the face's height. */
+  kinds: 5,
   alongM: 6
 } as const;
 
@@ -64,6 +65,10 @@ float nudgedDepth(float clipZ) {
 }
 `;
 
+/** How high a side is on screen, canvas pixels, where it has all its own shade, and where none. */
+const FULL_SHADE_PX = 1.25;
+const NO_SHADE_PX = 0.5;
+
 export const DECK_VERTEX_SHADER = `#version 300 es
 precision highp float;
 layout(location = ${DECK_ATTR.centre}) in vec2 a_centre;
@@ -71,22 +76,25 @@ layout(location = ${DECK_ATTR.side}) in vec2 a_side;
 layout(location = ${DECK_ATTR.widthM}) in float a_widthM;
 layout(location = ${DECK_ATTR.heights}) in vec2 a_heights;
 layout(location = ${DECK_ATTR.unitsPerM}) in float a_unitsPerM;
-layout(location = ${DECK_ATTR.kindAndSide}) in uvec2 a_kindAndSide;
+layout(location = ${DECK_ATTR.kinds}) in uvec4 a_kinds;
 uniform mat4 u_matrix;
 ${PAINT_GLSL}
 out vec3 v_place;       // x east, y south, z up, all in tile units
 out float v_overGroundM;
+out float v_faceUnits;  // the height of the face, tile units
 void main() {
-  vec2 place = a_centre + a_side * (slabHalfM(a_kindAndSide.x, a_widthM) * a_unitsPerM);
+  vec2 place = a_centre + a_side * (slabHalfM(a_kinds.x, a_widthM) * a_unitsPerM);
   gl_Position = u_matrix * vec4(place, a_heights.x, 1.0);
   v_place = vec3(place, a_heights.x * a_unitsPerM);
   v_overGroundM = a_heights.y;
+  v_faceUnits = 0.1 * float(a_kinds.w) * a_unitsPerM;
 }`;
 
 export const DECK_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec3 v_place;
 in float v_overGroundM;
+in float v_faceUnits;
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
 uniform vec3 u_color;
@@ -101,14 +109,19 @@ void main() {
   // nearer all the same: one a little under the grid's ground is a road that lies on it.
   bool buried = v_overGroundM < 0.0 && n.z < 0.5;
   gl_FragDepth = nudgedDepth(buried ? 0.0 : nudgeAt(v_overGroundM));
-  // A side is as dark as the walls of a building under about 100 m.
-  fragColor = vec4(fillExtrusionLit(u_color, n, 0.0), 1.0);
+  // A side is as dark as the walls of a building under about 100 m. One thinner than a pixel would
+  // be a row of dark dots that jump as the map moves: it goes over to the top's shade.
+  float facePixels = v_faceUnits / max(length(vec2(dFdx(v_place.z), dFdy(v_place.z))), 1e-9);
+  float shadeShare = clamp((facePixels - ${NO_SHADE_PX}) / ${FULL_SHADE_PX - NO_SHADE_PX}, 0.0, 1.0);
+  vec3 topColor = fillExtrusionLit(u_color, vec3(0.0, 0.0, 1.0), 0.0);
+  fragColor = vec4(mix(topColor, fillExtrusionLit(u_color, n, 0.0), shadeShare), 1.0);
 }`;
 
 /**
- * The strip is as wide as its slab, so that both have the same faces and the same nudge at every
- * place, and only the road's width of it shows. Where a slab wider than a bend's radius turns
- * within a few short stations, the road's outside bulges by a pixel or two.
+ * The strip has its slab's own faces, so that both have the same nudge at every place, and only the
+ * road's width of it shows. Its soft edge is a face more on each side, as high over the ground as the
+ * slab's edge. Where a slab wider than a bend's radius turns within a few short stations, the road's
+ * outside bulges by a pixel or two.
  */
 export const DECK_PAINT_VERTEX_SHADER = `#version 300 es
 precision highp float;
@@ -117,7 +130,7 @@ layout(location = ${DECK_ATTR.side}) in vec2 a_side;
 layout(location = ${DECK_ATTR.widthM}) in float a_widthM;
 layout(location = ${DECK_ATTR.heights}) in vec2 a_heights;
 layout(location = ${DECK_ATTR.unitsPerM}) in float a_unitsPerM;
-layout(location = ${DECK_ATTR.kindAndSide}) in uvec2 a_kindAndSide;
+layout(location = ${DECK_ATTR.kinds}) in uvec4 a_kinds;
 layout(location = ${DECK_ATTR.alongM}) in float a_alongM;
 uniform mat4 u_matrix;
 uniform vec2 u_reach; // room for the soft edge, metres: the least, and for each unit of clip w
@@ -127,14 +140,16 @@ out float v_alongM;
 out float v_overGroundM;
 flat out uint v_kind;
 void main() {
-  float halfM = slabHalfM(a_kindAndSide.x, a_widthM);
-  float w = (u_matrix * vec4(a_centre, a_heights.x, 1.0)).w;
-  halfM += max(u_reach.x, u_reach.y * w);
+  float halfM = slabHalfM(a_kinds.x, a_widthM);
+  if (a_kinds.z == ${DECK_PART.paintEdge}u) {
+    float w = (u_matrix * vec4(a_centre, a_heights.x, 1.0)).w;
+    halfM += max(u_reach.x, u_reach.y * w);
+  }
   gl_Position = u_matrix * vec4(a_centre + a_side * (halfM * a_unitsPerM), a_heights.x, 1.0);
-  v_acrossM = a_kindAndSide.y == 0u ? -halfM : halfM;
+  v_acrossM = a_kinds.y == 0u ? -halfM : halfM;
   v_alongM = a_alongM;
   v_overGroundM = a_heights.y;
-  v_kind = a_kindAndSide.x;
+  v_kind = a_kinds.x;
 }`;
 
 export const DECK_PAINT_FRAGMENT_SHADER = `#version 300 es
