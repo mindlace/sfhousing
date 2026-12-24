@@ -763,6 +763,56 @@ describe("a front's parts", () => {
     expect(() => decodeMeshTile(joined)).toThrow(/^mesh tile: triangle 5 of part 0 joins/);
   });
 
+  /** A front tile with one section's bytes replaced and its header's length for it put right. */
+  const withFrontSection = (
+    section: 'faces' | 'along',
+    change: (values: number[]) => void
+  ): Uint8Array => {
+    const bytes = encodeMeshTile(frontTile());
+    const old = meshTileSections(bytes)[section][0];
+    const values = Array.from(old);
+    change(values);
+    const at = old.byteOffset - bytes.byteOffset;
+    const out = new Uint8Array(bytes.length - old.length + values.length);
+    out.set(bytes.subarray(0, at));
+    out.set(values, at);
+    out.set(bytes.subarray(at + old.length), at + values.length);
+    return withFrontField(out, section === 'faces' ? 10 : 11, values.length);
+  };
+
+  it('refuses a value of a face that its bytes cannot hold', () => {
+    const { faces } = meshTileSections(encodeMeshTile(frontTile()));
+    // the last column is the right rake: 0, 0, 25, one byte each
+    expect(Array.from(faces[0].slice(-3))).toEqual([0, 0, zigzag(25)]);
+    // 300 past the 0 before it, and 1 under it
+    expect(() =>
+      decodeMeshTile(withFrontSection('faces', (v) => v.splice(-1, 1, 0xd8, 0x04)))
+    ).toThrow(/^mesh tile: rakeRightCm 300 in section faces of part 0 is outside 0 to 255/);
+    expect(() =>
+      decodeMeshTile(withFrontSection('faces', (v) => v.splice(-1, 1, zigzag(-1))))
+    ).toThrow(/^mesh tile: rakeRightCm -1 in section faces of part 0 is outside 0 to 255/);
+  });
+
+  it('refuses a distance along that is not a uint16', () => {
+    // the last vertex stands at 65,535: one more, and the first at -1
+    const last = (v: number[]) => v.splice(-3, 3, ...varints([zigzag(65_536 - 381)]));
+    expect(() => decodeMeshTile(withFrontSection('along', last))).toThrow(
+      /^mesh tile: 65536 in section along of part 0 is outside uint16/
+    );
+    expect(() =>
+      decodeMeshTile(withFrontSection('along', (v) => v.splice(0, 1, zigzag(-1))))
+    ).toThrow(/^mesh tile: -1 in section along of part 0 is outside uint16/);
+  });
+
+  it('refuses bytes left over after the last face', () => {
+    expect(() => decodeMeshTile(withFrontSection('faces', (v) => v.push(0)))).toThrow(
+      /^mesh tile: section faces of part 0 has 1 byte left over/
+    );
+    expect(() => decodeMeshTile(withFrontSection('faces', (v) => v.push(0, 0)))).toThrow(
+      /^mesh tile: section faces of part 0 has 2 bytes left over/
+    );
+  });
+
   it('is cut short anywhere without reading past the end', () => {
     const bytes = encodeMeshTile(frontTile());
     for (let length = 0; length < bytes.length; length++) {

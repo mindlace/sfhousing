@@ -69,6 +69,8 @@ interface WallField<Name extends string> {
   bias: number;
   min: number;
   max: number;
+  /** A value that is not a whole number is refused, where another field rounds it to its step. */
+  whole?: true;
 }
 
 const field = <Name extends string>(
@@ -90,18 +92,27 @@ export const WALL_FACE_FIELDS: readonly WallField<keyof FrontFace>[] = [
   field('lengthCm', 2, 'uint16'),
   field('topCm', 4, 'uint16'),
   field('zeroCm', 6, 'int16'),
-  field('kind', 8, 'uint8'),
-  field('columns', 9, 'uint8'),
+  // the kinds run from 0 without a gap
+  { ...field('kind', 8, 'uint8'), max: Math.max(...Object.values(FRONT_KIND)), whole: true },
+  { ...field('columns', 9, 'uint8'), whole: true },
   field('floorCm', 10, 'uint8', { step: 2 }),
   field('windowCm', 11, 'uint8', { step: 2 }),
   // -127 to 127, so that both signs reach as far
   { ...field('tone', 12, 'uint8', { bias: 128 }), min: -127 },
-  field('flags', 13, 'uint8'),
+  // the bits fill the low end, so a bit that is no flag is past their sum
+  {
+    ...field('flags', 13, 'uint8'),
+    max: Object.values(FRONT_FLAG).reduce((sum, bit) => sum + bit, 0),
+    whole: true
+  },
   field('rakeLeftCm', 14, 'uint8', { step: 10 }),
   field('rakeRightCm', 15, 'uint8', { step: 10 })
 ];
 
 function writeField(dv: DataView, start: number, f: WallField<string>, value: number): void {
+  if (f.whole && !Number.isInteger(value)) {
+    throw new RangeError(`front face: ${f.name} ${value} is not a whole number`);
+  }
   const whole = Math.round(value / f.step) * f.step;
   if (!(whole >= f.min && whole <= f.max)) {
     throw new RangeError(`front face: ${f.name} ${value} is outside ${f.min} to ${f.max}`);
@@ -124,8 +135,9 @@ function readField(dv: DataView, start: number, f: WallField<string>): number {
 
 /**
  * Writes one vertex's wall at byte `at`. Little-endian: u16 along, u16 length, u16 top, i16 zero;
- * u8 kind, columns, floor/2, window/2, tone+128, flags, rakeLeft/10, rakeRight/10. A value is
- * rounded to the step it is stored in; one the layout cannot hold is a RangeError naming the field.
+ * u8 kind, columns, floor/2, window/2, tone+128, flags, rakeLeft/10, rakeRight/10. A length or a
+ * tone is rounded to the step it is stored in. A RangeError names the field for a value the layout
+ * cannot hold, a kind, column count or flags that are not whole, and a kind or flag bit not above.
  */
 export function writeWall(dv: DataView, at: number, alongCm: number, face: FrontFace): void {
   writeField(dv, at, ALONG, alongCm);

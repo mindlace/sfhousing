@@ -67,7 +67,7 @@ describe('front faces', () => {
       rakeRightCm: 0
     };
     const most: FrontFace = {
-      kind: 255,
+      kind: FRONT_KIND.roof,
       lengthCm: 65_535,
       topCm: 65_535,
       zeroCm: 32_767,
@@ -75,7 +75,7 @@ describe('front faces', () => {
       floorCm: 510,
       windowCm: 510,
       tone: 127,
-      flags: 255,
+      flags: 15,
       rakeLeftCm: 2550,
       rakeRightCm: 2550
     };
@@ -93,7 +93,8 @@ describe('front faces', () => {
     expect(() => written(-1, FACE)).toThrow(/alongCm/);
     expect(() => written(Number.NaN, FACE)).toThrow(/alongCm/);
     const outside: [keyof FrontFace, number][] = [
-      ['kind', 256],
+      ['kind', FRONT_KIND.roof + 1],
+      ['kind', -1],
       ['lengthCm', 65_536],
       ['topCm', -1],
       ['zeroCm', -32_769],
@@ -103,12 +104,23 @@ describe('front faces', () => {
       ['windowCm', 512],
       ['tone', -128],
       ['tone', 128],
-      ['flags', 256],
+      ['flags', 16],
+      ['flags', FRONT_FLAG.rail | 32],
       ['rakeLeftCm', 2560],
       ['rakeRightCm', -10]
     ];
     for (const [field, value] of outside) {
       expect(() => written(0, { ...FACE, [field]: value })).toThrow(new RegExp(`${field} `));
+    }
+  });
+
+  it('refuses a kind, a column count or flags that are not whole, rather than round them', () => {
+    for (const name of ['kind', 'columns', 'flags'] as const) {
+      for (const value of [2.5, 1.0001, Number.NaN]) {
+        expect(() => written(0, { ...FACE, [name]: value })).toThrow(
+          new RegExp(`^front face: ${name} ${value} `)
+        );
+      }
     }
   });
 
