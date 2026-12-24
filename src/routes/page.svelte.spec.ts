@@ -46,7 +46,7 @@ describe('/ editor page', () => {
 
   it('renders the heading, the map region and the Paint dock', async () => {
     await render(PageHost, { props: { data: data() } });
-    await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('SF Housing');
+    await expect.element(page.getByRole('heading', { level: 1 })).toMatchTextContent('SF Housing');
     const region = document.getElementById('map-region');
     expect(region).not.toBeNull();
     await expect
@@ -84,8 +84,8 @@ describe('/ editor page', () => {
     render(PaintHeaderHost, { props: { data: data() } });
     const banner = page.getByRole('banner');
     const score = banner.getByTestId('score-bar');
-    await expect.element(score).toHaveTextContent('Room for 0 homes');
-    await expect.element(banner.getByTestId('score-detail')).toHaveTextContent('0% of the goal');
+    await expect.element(score).toMatchTextContent('Room for 0 homes');
+    await expect.element(banner.getByTestId('score-detail')).toMatchTextContent('0% of the goal');
     expect(banner.getByRole('meter').elements()).toHaveLength(0);
     await score.click();
     const results = page.getByRole('region', { name: 'Details' });

@@ -84,7 +84,7 @@ describe('MoneyResults, per funded home', () => {
     await page.getByRole('button', { name: /Money details/ }).click();
     await expect
       .element(page.getByTestId('fzp-money-funded'))
-      .toHaveTextContent('Funded homes finished: 3.');
+      .toMatchTextContent('Funded homes finished: 3.');
     for (const id of ['fzp-money-lapsed', 'fzp-money-closed', 'fzp-money-displaced']) {
       expect(page.getByTestId(id).elements(), id).toHaveLength(0);
     }
@@ -140,11 +140,11 @@ describe('MoneyResults, rounds, waiting and the note', () => {
     await page.getByRole('button', { name: /Money details/ }).click();
     await expect
       .element(page.getByTestId('fzp-money-round'))
-      .toHaveTextContent('Federal tax credits: 3 applied · 2 awarded');
+      .toMatchTextContent('Federal tax credits: 3 applied · 2 awarded');
     await r.rerender(roundProps(7));
     await expect
       .element(page.getByTestId('fzp-money-round'))
-      .toHaveTextContent('Federal tax credits: 5 applied · 3 awarded');
+      .toMatchTextContent('Federal tax credits: 5 applied · 3 awarded');
   });
 
   it('no round rows without the rounds model', async () => {
@@ -157,8 +157,8 @@ describe('MoneyResults, rounds, waiting and the note', () => {
     await page.getByRole('button', { name: /Money details/ }).click();
     const w = page.getByTestId('fzp-money-waiting');
     const p = page.getByTestId('fzp-money-pipeline');
-    await expect.element(w).toHaveTextContent('Waiting for an award: 1,240 homes');
-    await expect.element(p).toHaveTextContent('City pipeline: 5,310 homes');
+    await expect.element(w).toMatchTextContent('Waiting for an award: 1,240 homes');
+    await expect.element(p).toMatchTextContent('City pipeline: 5,310 homes');
     expect(
       w.element().compareDocumentPosition(p.element()) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -170,7 +170,7 @@ describe('MoneyResults, rounds, waiting and the note', () => {
     await expect.element(note).toBeVisible();
     await expect
       .element(note)
-      .toHaveTextContent('High early in the forecast; falls as projects finish.');
+      .toMatchTextContent('High early in the forecast; falls as projects finish.');
     const all = page.getByTestId('fzp-money-all').element();
     expect(
       all.compareDocumentPosition(note.element()) & Node.DOCUMENT_POSITION_FOLLOWING

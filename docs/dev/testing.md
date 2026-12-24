@@ -17,6 +17,12 @@ The pipeline project (`npm run test:pipeline`) runs `pipeline/test/setup-cache-r
 
 Test files are colocated with the code. `expect.requireAssertions` is on: every test must call `expect` (wrap `fc.assert` in `expect(() => ...).not.toThrow()`).
 
+Three rules of the setup that a spec can trip on:
+
+- **Text.** `toMatchTextContent` matches part of an element's text, or a regex; `toHaveTextContent` wants the whole text. Locators (`getByText`, a role's name) match part of the text, ignoring case (`browser.locators.exact: false`).
+- **Mocks.** Every mock's recorded calls are cleared before each test (`clearMocks`, Vitest's default), so a test sees only its own calls. In the client project a `vi.mock` factory can replace only names the real module (or its stub) exports: an extra name is left out, and importing it fails with `does not provide an export named`.
+- **Viewport.** `page.viewport` can answer before a `matchMedia` `change` listener has run: before calling into a component that follows a media query, wait for something only that layout renders.
+
 **The renderer.** On a Mac the client project and `test:e2e` start headless Chromium with `--use-angle=metal --enable-gpu`, so the map draws on the graphics card (`vite.config.client-test.ts`, `playwright.config.ts`); without them it draws in software (SwiftShader) even where there is a card. MapLibre's terrain is about 33,000 triangles a tile: a frame on the ground takes 17 ms on an M5 Pro, as flat, and 80 to 170 ms in software, where the whole e2e run passes signoff's 15 minutes. `SFH_E2E_WORKERS` sets the e2e workers (default half the cores). Signoff, the merge gate, runs on a Mac; anywhere else Chromium keeps its own choice. The e2e budgets of `test:perf` draw on the card too (in software the ground takes the 500-parcel display past its 150 ms); `client-perf` stays in software, where its budgets were measured. So a pixel test must hold on both: sample inside a line, not on its antialiased side, and a hair off a zoom gate, not at it (a shader's float32 rounds either way). To see which one drew, read `UNMASKED_RENDERER_WEBGL`.
 
 The client project needs the Playwright chromium browser: run `npx chreode run -- npx playwright install chromium` once (the one download beyond npm; `test:e2e` needs it too).

@@ -211,8 +211,8 @@ describe('TimelineMode in a game: the goal and the header', () => {
     expect(page.getByTestId('goal-live').element().parentElement).toBe(slot); // both root nodes
     expect(document.querySelector('[data-testid=score-bar]')).toBeNull();
     expect(document.querySelector('[data-testid=tl-goal-notice]')).toBeNull();
-    await expect.element(line1()).toHaveTextContent(words().line1);
-    await expect.element(line2()).toHaveTextContent(words().line2);
+    await expect.element(line1()).toMatchTextContent(words().line1);
+    await expect.element(line2()).toMatchTextContent(words().line2);
     const homes = defaultGoal(asOf).measure.valueAt(longView(), TODAY);
     await expect.element(bar()).toHaveAttribute('data-fill', pct(homes));
   });
@@ -239,26 +239,26 @@ describe('TimelineMode in a game: the goal and the header', () => {
     await opened({ game: gameWith({ phase: 'runs', round: 2, target }), goalAmount: 5000 }, LONG);
     await expect
       .element(line1())
-      .toHaveTextContent(words({ amount: 5000, target, round: 2 }).line1);
+      .toMatchTextContent(words({ amount: 5000, target, round: 2 }).line1);
     expect(line1().element().textContent).toContain(`before ${fmt(target)}`);
   });
 
   it('with no target the goal is the legal deadline', async () => {
     await opened({ game: gameWith({ phase: 'runs' }) }, LONG);
-    await expect.element(line1()).toHaveTextContent(`by ${fmt(LEGAL)}`);
+    await expect.element(line1()).toMatchTextContent(`by ${fmt(LEGAL)}`);
   });
 
   it("line 2 names the next round's policies, then every policy, then your best", async () => {
     const s1 = await opened({ game: gameWith({ phase: 'runs', round: 1 }) }, LONG);
-    await expect.element(line2()).toHaveTextContent(words({ round: 1, next: 3 }).line2);
+    await expect.element(line2()).toMatchTextContent(words({ round: 1, next: 3 }).line2);
     await unmount(s1);
 
     const s4 = await opened({ game: gameWith({ phase: 'runs', round: 4 }) }, LONG);
-    await expect.element(line2()).toHaveTextContent(words({ round: 4, next: 0 }).line2);
+    await expect.element(line2()).toMatchTextContent(words({ round: 4, next: 0 }).line2);
     await unmount(s4);
 
     await opened({ game: gameWith({ phase: 'runs', round: 4, finished: true }) }, LONG);
-    await expect.element(line2()).toHaveTextContent(words({ finished: true }).line2);
+    await expect.element(line2()).toMatchTextContent(words({ finished: true }).line2);
   });
 
   it('pressing the goal opens the round panel: round 0 has no policies yet, no buttons in it', async () => {
@@ -267,8 +267,8 @@ describe('TimelineMode in a game: the goal and the header', () => {
     await button.click();
     const panel = page.getByTestId('round-panel');
     await expect.element(panel).toBeVisible();
-    await expect.element(panel).toHaveTextContent('Current law');
-    await expect.element(panel).toHaveTextContent('No policies yet');
+    await expect.element(panel).toMatchTextContent('Current law');
+    await expect.element(panel).toMatchTextContent('No policies yet');
     expect(panel.element().querySelectorAll('button, a, [tabindex]')).toHaveLength(0);
     await userEvent.keyboard('{Escape}');
     await expect.element(button).toHaveAttribute('aria-expanded', 'false');
@@ -280,11 +280,11 @@ describe('TimelineMode in a game: the goal and the header', () => {
     await opened({ game: gameWith({ phase: 'runs', round: 1 }), initialPolicy: policy }, LONG);
     await page.getByTestId('goal-headline-button').click();
     const panel = page.getByTestId('round-panel');
-    await expect.element(panel).toHaveTextContent('Round 1');
+    await expect.element(panel).toMatchTextContent('Round 1');
     await expect
       .element(panel)
-      .toHaveTextContent('Taller near BART and Caltrain (off): 75 ft within 402 m');
-    await expect.element(panel).toHaveTextContent('SB 423 clock (off)');
+      .toMatchTextContent('Taller near BART and Caltrain (off): 75 ft within 402 m');
+    await expect.element(panel).toMatchTextContent('SB 423 clock (off)');
   });
 
   it('there is no goal notice in a game, where the page without one has one', async () => {
@@ -388,7 +388,7 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     expect(state()).toBe('pending');
     await keysTo(K);
     await expect.poll(state).toBe('win');
-    await expect.element(line2()).toHaveTextContent('Current law');
+    await expect.element(line2()).toMatchTextContent('Current law');
     expect(none('goal-gift')).toBeNull();
     (slider().element() as HTMLElement).focus();
     await userEvent.keyboard('{Home}');
@@ -538,7 +538,7 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     expect(state()).toBe('pending');
     await keysTo(K - 24);
     await expect.poll(state).toBe('late');
-    await expect.element(line2()).toHaveTextContent('2 years late');
+    await expect.element(line2()).toMatchTextContent('2 years late');
     expect(none('goal-gift')).toBeNull();
   });
 
@@ -592,7 +592,7 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     gift0.settle();
     await expect.poll(state).toBe('pending');
     await expect.element(gift()).not.toBeInTheDocument();
-    await expect.element(flag()).toHaveTextContent(`Target ${fmt(M[K])}`);
+    await expect.element(flag()).toMatchTextContent(`Target ${fmt(M[K])}`);
     await expect.element(timeline()).toHaveAttribute('data-phase', 'settled');
   });
 
@@ -631,7 +631,7 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
         await expect.poll(state).toBe('pending');
         await expect
           .element(page.getByTestId('tl-goal-flag'))
-          .toHaveTextContent(`Target ${fmt(M[K])}`);
+          .toMatchTextContent(`Target ${fmt(M[K])}`);
         // The slide starts a tick after the settle; wait for the page to be idle on it.
         await tick();
         await new Promise<void>((done) => requestAnimationFrame(() => done()));
@@ -717,7 +717,7 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
       // status's live region.
       const word = page.getByTestId('tl-status-shown').getByText('Updating', { exact: true });
       expect(word.element().getBoundingClientRect().width).toBeLessThanOrEqual(1);
-      await expect.element(page.getByTestId('tl-status-live')).toHaveTextContent('Updating');
+      await expect.element(page.getByTestId('tl-status-live')).toMatchTextContent('Updating');
     });
 
     it('the spinner turns, and stands still under reduced motion', async () => {
@@ -758,7 +758,7 @@ describe('TimelineMode in a game: the reset and the result (P16, P19)', () => {
     const target = dayFromUtc(2060, 6, 1);
     await opened({ game: gameWith({ phase: 'runs', round: 1, target }) }, LONG);
     const flag = page.getByTestId('tl-goal-flag');
-    await expect.element(flag).toHaveTextContent('Target Jun 2060');
+    await expect.element(flag).toMatchTextContent('Target Jun 2060');
     // At the target's place on the track (the game passes the target as the goal's deadline).
     const track = page.getByTestId('tl-track').element().getBoundingClientRect();
     const windowEnd = monthLastDay(asOf, WINDOW_MONTHS);
@@ -806,9 +806,9 @@ describe('TimelineMode in a game: one screen, the simulation tool', () => {
       expect(none('chart-svg')).not.toBeNull();
       expect(none('tl-play')).not.toBeNull();
       const speed = page.getByTestId('tl-speed');
-      await expect.element(speed).toHaveTextContent('1×');
+      await expect.element(speed).toMatchTextContent('1×');
       await speed.click();
-      await expect.element(speed).toHaveTextContent('3×');
+      await expect.element(speed).toMatchTextContent('3×');
       expect(none('map-key-control')).not.toBeNull();
       expect(none('tl-card')).not.toBeNull();
       // Nothing of the run, the tally or the tree.
@@ -875,7 +875,7 @@ describe('TimelineMode without a game', () => {
     await expect.poll(() => debug().day).toBe(MONTHS[8]);
     await expect
       .element(page.getByTestId('tl-goal-notice'))
-      .toHaveTextContent(
+      .toMatchTextContent(
         `Goal reached in ${fmt(MONTHS[8])}, by the ${fmt(defaultGoal(asOf).deadline)} deadline.`
       );
   });

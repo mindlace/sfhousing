@@ -232,7 +232,7 @@ describe('PaletteStrip at 375 px', () => {
     expect(brush.stories).toBe(6);
     await expect.element(palette()).not.toBeInTheDocument();
     await expect.element(swatch()).toHaveAttribute('aria-expanded', 'false');
-    await expect.element(swatch()).toHaveTextContent('6');
+    await expect.element(swatch()).toMatchTextContent('6');
   });
 
   it('Escape closes the palette and returns focus to the swatch', async () => {

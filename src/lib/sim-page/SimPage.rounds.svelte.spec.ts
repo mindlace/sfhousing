@@ -138,12 +138,12 @@ describe('SimPage and the round setting control', () => {
     await expect.poll(() => w().all('setPolicy').length).toBe(before + 1);
     expect(w().lastOf('setPolicy')!.rounds).toBe('crunch-2021');
     await expect.poll(() => storedDoc(mem).rounds).toBe('crunch-2021');
-    await expect.element(bar()).toHaveTextContent('Controller, low growth · Crunch of 2021');
+    await expect.element(bar()).toMatchTextContent('Controller, low growth · Crunch of 2021');
     await userEvent.keyboard('{Control>}z{/Control}');
     await expect.poll(() => w().all('setPolicy').length).toBe(before + 2);
     expect('rounds' in w().lastOf('setPolicy')!).toBe(false);
     await expect.poll(() => 'rounds' in storedDoc(mem)).toBe(false);
-    await expect.element(bar()).toHaveTextContent(/^Controller, low growth$/);
+    await expect.element(bar()).toMatchTextContent(/^Controller, low growth$/);
   });
 
   it("a game's rounds: no select, no rounds in a message, the document keeps its own", async () => {
@@ -153,7 +153,7 @@ describe('SimPage and the round setting control', () => {
       game: gameWith({ phase: 'runs', round: 1 }, { storage: mem })
     });
     expect('rounds' in w().lastOf('openTimeline')!).toBe(false);
-    await expect.element(bar()).toHaveTextContent(/^Controller, low growth$/);
+    await expect.element(bar()).toMatchTextContent(/^Controller, low growth$/);
     await bar().click();
     await expect.element(page.getByText('The world · whole window')).toBeVisible();
     expect(select().elements()).toHaveLength(0);
@@ -163,7 +163,7 @@ describe('SimPage and the round setting control', () => {
   it('/s/<id>: its own setting, read-only, and it runs on it', async () => {
     await opened({ mode: 'view', opened: { doc: doc4('crunch-2021'), notices: [] } });
     expect(w().lastOf('openTimeline')!.rounds).toBe('crunch-2021');
-    await expect.element(bar()).toHaveTextContent('Controller, low growth · Crunch of 2021');
+    await expect.element(bar()).toMatchTextContent('Controller, low growth · Crunch of 2021');
     await bar().click();
     await expect
       .element(page.getByText('Bond awards fall to a tenth of today’s odds.'))

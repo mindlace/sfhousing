@@ -1125,7 +1125,7 @@ describe("a game's limits", () => {
     await kindButton('Permitting').click();
     await expect.element(kindButton('Permitting')).toHaveAttribute('aria-expanded', 'true');
     const fixed = page.getByTestId('tl-kind-permitting').getByTestId('tl-fixed');
-    await expect.element(fixed).toHaveTextContent('Current timelines');
+    await expect.element(fixed).toMatchTextContent('Current timelines');
     await fixed.getByRole('button').click();
     expect(onselect).toHaveBeenCalledWith(fixedRef('permitting'));
   });
@@ -1342,7 +1342,7 @@ describe('Timeline policy rows: switch, New and Edit', () => {
     expect(all('[role=switch]')).toHaveLength(0);
     expect(all('[data-testid=tl-policy-new]')).toHaveLength(0);
     expect(all('[data-testid=tl-policy-edit]')).toHaveLength(0);
-    await expect.element(policyRow('Taller near Muni Metro')).toHaveTextContent(', off');
+    await expect.element(policyRow('Taller near Muni Metro')).toMatchTextContent(', off');
   });
 
   it('with no game every row has the switch and Edit', async () => {
@@ -1433,7 +1433,7 @@ describe('Timeline policy rows: switch, New and Edit', () => {
       policy: { schema: 4, kinds: { zoning: [painted], permitting: [], money: [] } }
     });
     await kindButton('Zoning').click();
-    await expect.element(page.getByTestId('tl-policy-note')).toHaveTextContent(NOT_IN_GAME);
+    await expect.element(page.getByTestId('tl-policy-note')).toMatchTextContent(NOT_IN_GAME);
     expect(all('[data-testid=tl-kind-zoning] [role=switch]')).toHaveLength(0);
     expect(all('[data-testid=tl-kind-zoning] button[data-testid^=tl-policy-]')).toHaveLength(0);
   });
@@ -1462,12 +1462,12 @@ describe('the New count on a closed kind', () => {
 
   it('a closed kind with New rows says how many; opening it does not clear it', async () => {
     await setup({ policy: newDoc, limits: round1 });
-    for (const kind of KINDS) await expect.element(countOf(kind)).toHaveTextContent('1 new');
+    for (const kind of KINDS) await expect.element(countOf(kind)).toMatchTextContent('1 new');
     await kindButton('Zoning').click();
     await expect.element(kindButton('Zoning')).toHaveAttribute('aria-expanded', 'true');
     expect(kindLine('zoning').getByTestId('tl-new-count').all()).toHaveLength(0);
     await kindButton('Zoning').click();
-    await expect.element(countOf('zoning')).toHaveTextContent('1 new');
+    await expect.element(countOf('zoning')).toMatchTextContent('1 new');
   });
 
   it('switching a New row on or off does not change the count', async () => {
@@ -1480,7 +1480,7 @@ describe('the New count on a closed kind', () => {
       }
     };
     await rerender({ policy: flipped });
-    await expect.element(countOf('zoning')).toHaveTextContent('1 new');
+    await expect.element(countOf('zoning')).toMatchTextContent('1 new');
     expect(newDoc.kinds.zoning[0].on).not.toBe(flipped.kinds.zoning[0].on);
   });
 
@@ -1493,7 +1493,7 @@ describe('the New count on a closed kind', () => {
       }
     };
     await setup({ policy: twice, limits: round1 });
-    await expect.element(countOf('money')).toHaveTextContent('2 new');
+    await expect.element(countOf('money')).toMatchTextContent('2 new');
   });
 
   it('below md every kind line shows its count at all times', async () => {
@@ -1533,6 +1533,14 @@ describe('the New count on a closed kind', () => {
 });
 
 describe('the reveal interface', () => {
+  /**
+   * Narrows to a phone and waits for the timeline to follow: `page.viewport` can answer before the
+   * media query's change event, and a call on the timeline still sees the wide layout.
+   */
+  async function narrow() {
+    await page.viewport(375, 812);
+    await expect.poll(() => document.querySelector('.chart-lab > span')).not.toBeNull();
+  }
   const round1 = limitsWith({
     offered: new Set(['transit-rail'] as const),
     stops: new Set(['regionalRail'] as const),
@@ -1564,7 +1572,7 @@ describe('the reveal interface', () => {
 
   it('withheld rows are laid out but hidden, and left out of the count and the minis', async () => {
     await setup({ policy: revealDoc, limits: round1, withheld: new Set(['transit-rail']) });
-    await expect.element(kindLine('zoning').getByTestId('tl-count')).toHaveTextContent('1');
+    await expect.element(kindLine('zoning').getByTestId('tl-count')).toMatchTextContent('1');
     expect(kindLine('zoning').getByTestId('tl-mini').all()).toHaveLength(1);
     expect(kindLine('zoning').getByTestId('tl-new-count').all()).toHaveLength(0);
     await toggle('Zoning').click();
@@ -1621,7 +1629,7 @@ describe('the reveal interface', () => {
 
   it('revealRow below md scrolls the rows to the top and returns the kind line; the sheet then shows the row', async () => {
     const { view } = await setup({ policy: revealDoc });
-    await page.viewport(375, 812);
+    await narrow();
     // Room below the timeline, so the page can scroll its rows to the viewport's top.
     document.body.style.paddingBottom = '2000px';
     onTestFinished(() => {
@@ -1685,7 +1693,7 @@ describe('the reveal interface', () => {
 
   it('flashRow below md flashes the kind line and pops its new count', async () => {
     const { view } = await setup({ policy: revealDoc, limits: round1 });
-    await page.viewport(375, 812);
+    await narrow();
     await expect.element(kindLine('zoning').getByTestId('tl-new-count')).toBeVisible();
     const done = timelineOf(view).flashRow('zoning', 'transit-rail');
     const targets = document.getAnimations().map((a) => (a.effect as KeyframeEffect).target);
@@ -1702,7 +1710,7 @@ describe('the reveal interface', () => {
     timelineOf(view).openKind('zoning');
     await expect.element(toggle('Zoning')).toHaveAttribute('aria-expanded', 'true');
 
-    await page.viewport(375, 812);
+    await narrow();
     await timelineOf(view).closeSheet();
     timelineOf(view).openKind('permitting');
     await expect.element(toggle('Permitting')).toHaveAttribute('aria-expanded', 'false');

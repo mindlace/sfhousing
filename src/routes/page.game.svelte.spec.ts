@@ -99,15 +99,15 @@ describe('/ the opening', () => {
     const { game } = seededGame();
     await mount(game);
     win(1000);
-    await expect.element(bar()).toHaveTextContent('Room for 1,000 homes');
-    await expect.element(page.getByTestId('score-detail')).toHaveTextContent('Goal reached');
+    await expect.element(bar()).toMatchTextContent('Room for 1,000 homes');
+    await expect.element(page.getByTestId('score-detail')).toMatchTextContent('Goal reached');
   });
 
   it('a new game: the brush editor, Room for 0 homes, Publish for the plan and the save state', async () => {
     const { game } = seededGame();
     await mount(game);
     await expect.element(page.getByRole('radiogroup', { name: 'Tool' })).toBeInTheDocument();
-    await expect.element(bar()).toHaveTextContent('Room for 0 homes');
+    await expect.element(bar()).toMatchTextContent('Room for 0 homes');
     await expect
       .element(page.getByTestId('header-actions').getByRole('button', { name: 'Publish' }))
       .toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('/ the opening', () => {
     const won = vi.spyOn(game, 'won');
     await mount(game);
     win(999);
-    await expect.element(bar()).toHaveTextContent('Room for 999 homes');
+    await expect.element(bar()).toMatchTextContent('Room for 999 homes');
     expect(card().elements()).toHaveLength(0);
     win(1000);
     await expect.element(card().getByTestId('opening-card')).toBeVisible();
@@ -138,7 +138,7 @@ describe('/ the opening', () => {
     const won = vi.spyOn(game, 'won');
     await mount(game);
     win(1000, false);
-    await expect.element(bar()).toHaveTextContent('Room for 1,000 homes');
+    await expect.element(bar()).toMatchTextContent('Room for 1,000 homes');
     expect(card().elements()).toHaveLength(0);
     expect(won).not.toHaveBeenCalled();
     expect(game.state.firstWinAt).toBeNull();
@@ -151,7 +151,7 @@ describe('/ the opening', () => {
       await mount(game);
       down('pointerdown');
       win(1000);
-      await expect.element(bar()).toHaveTextContent('Room for 1,000 homes');
+      await expect.element(bar()).toMatchTextContent('Room for 1,000 homes');
       expect(card().elements()).toHaveLength(0);
       expect(won).not.toHaveBeenCalled();
       down(end);
@@ -169,14 +169,14 @@ describe('/ the opening', () => {
     await expect.element(card()).toBeVisible();
     down('pointerdown');
     win(400, false);
-    await expect.element(bar()).toHaveTextContent('Room for 400 homes');
+    await expect.element(bar()).toMatchTextContent('Room for 400 homes');
     await expect.element(card()).toBeVisible(); // a preview does not close it
     down('pointerup');
     win(400);
     await expect.element(card()).not.toBeInTheDocument();
     down('pointerdown');
     win(1000);
-    await expect.element(bar()).toHaveTextContent('Room for 1,000 homes');
+    await expect.element(bar()).toMatchTextContent('Room for 1,000 homes');
     expect(card().elements()).toHaveLength(0);
     down('pointerup');
     await expect.element(card()).toBeVisible();

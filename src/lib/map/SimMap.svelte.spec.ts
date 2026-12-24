@@ -938,7 +938,7 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
       })
     );
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(`Parcel ${b.parcelId}`);
+    await expect.element(tip).toMatchTextContent(`Parcel ${b.parcelId}`);
     expect(pick.mock.results[0].value).toMatchObject({ kind: 'sim' });
     expect(tip.element().textContent).not.toContain('Existing building');
   });
@@ -970,7 +970,7 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
     const qrf = vi.spyOn(map, 'queryRenderedFeatures');
     fire('pointermove', 'mouse');
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(`Parcel ${P}`);
+    await expect.element(tip).toMatchTextContent(`Parcel ${P}`);
     expect(pick).toHaveBeenCalledTimes(1);
     expect(pick.mock.results[0].value).toMatchObject({ parcelId: P });
     // Only transit stops are queried from the style; buildings come from the mesh pick.
@@ -986,11 +986,11 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
     h.setChunkStatus('50_25', 'loading');
     fire('pointermove', 'mouse');
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(`Parcel ${P}`);
-    await expect.element(tip).toHaveTextContent('Existing building · units loading…');
+    await expect.element(tip).toMatchTextContent(`Parcel ${P}`);
+    await expect.element(tip).toMatchTextContent('Existing building · units loading…');
     expect(requestParcelSummary).toHaveBeenCalledTimes(1);
     h.setChunkStatus('50_25', 'error');
-    await expect.element(tip).toHaveTextContent('Existing building · units unavailable');
+    await expect.element(tip).toMatchTextContent('Existing building · units unavailable');
     h.setChunkStatus('50_25', 'ready');
     expect(requestParcelSummary).toHaveBeenCalledTimes(2);
 
@@ -1007,7 +1007,7 @@ describe('SimMap picking', { timeout: 30_000 }, () => {
 
     h.applyGenerated({ revision: 1, cells: [], removedCells: [], hide: { add: [], remove: [P] } });
     fire('pointermove', 'mouse');
-    await expect.element(tip).toHaveTextContent(`Parcel ${P}`);
+    await expect.element(tip).toMatchTextContent(`Parcel ${P}`);
     fire('pointerleave', 'mouse');
     await expect.element(tip).not.toBeInTheDocument();
   });

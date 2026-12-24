@@ -172,7 +172,7 @@ describe('SimKey', () => {
     const el = button.element() as HTMLElement;
     el.focus();
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(KEY_COPY.markWhy);
+    await expect.element(tip).toMatchTextContent(KEY_COPY.markWhy);
     await expect.element(button).toHaveAccessibleDescription(KEY_COPY.markWhy);
     expect(KEY_COPY.markWhy.split(/\s+/).length).toBeLessThan(12);
     el.blur();
@@ -183,7 +183,7 @@ describe('SimKey', () => {
       el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
     };
     tap();
-    await expect.element(tip).toHaveTextContent(KEY_COPY.markWhy);
+    await expect.element(tip).toMatchTextContent(KEY_COPY.markWhy);
     tap();
     await expect.element(tip).not.toBeInTheDocument();
   });

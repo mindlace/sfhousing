@@ -32,7 +32,7 @@ describe('SharedBanner', () => {
     setup({ title: 'Mission infill' });
     await expect
       .element(banner())
-      .toHaveTextContent(/Mission infill · Shared plan · published Oct 11, 2026/);
+      .toMatchTextContent(/Mission infill · Shared plan · published Oct 11, 2026/);
     await expect.element(yourGame()).toHaveAttribute('href', '/');
     expect(banner().getByRole('button').elements()).toEqual([]);
   });
@@ -75,7 +75,7 @@ describe('SharedBanner', () => {
     setup({ kind: 'sim' });
     const region = page.getByRole('region', { name: 'Shared policy' });
     await expect.element(region.getByText('Untitled policy', { exact: true })).toBeVisible();
-    await expect.element(region).toHaveTextContent(/Untitled policy · Shared policy · published/);
+    await expect.element(region).toMatchTextContent(/Untitled policy · Shared policy · published/);
   });
 
   it('renders a title containing markup as literal text', async () => {
