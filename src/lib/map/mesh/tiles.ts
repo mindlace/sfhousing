@@ -235,6 +235,53 @@ export class AheadMemory {
       held: { unseen: this.unseen, order, justSeen }
     };
   }
+
+  /**
+   * When a still view could next fetch more of its ring with nothing else changing: at the end of
+   * the stop for a crowded cache, or as tiles stop being just seen and leave room. Null when that
+   * would bring nothing, so a map at rest with its ring in waits for no frame.
+   */
+  wakeAtMs(
+    ring: readonly TileRef[],
+    o: {
+      budget: number;
+      cap: number;
+      nowMs: number;
+      /** 0 for a tile not loaded. */
+      bytesOf: (key: string) => number;
+      wanted: ReadonlySet<string>;
+      coming: number;
+      tile: number;
+      /** Neither loaded, on its way nor failed. */
+      fetchable: (key: string) => boolean;
+    }
+  ): number | null {
+    const order = ring.map(tileKey);
+    if (!order.some((key) => !this.#refused.has(key) && o.fetchable(key))) return null;
+    const inRing = new Set(order);
+    const leaving = [...this.#seenAtMs]
+      .filter(([key]) => !o.wanted.has(key))
+      .map(([key, ms]) => ({ key, endMs: ms + this.#justSeenMs }))
+      .sort((a, b) => a.endMs - b.endMs);
+    let kept = 0;
+    for (const key of o.wanted) kept += o.bytesOf(key);
+    for (const { key } of leaving) kept += o.bytesOf(key);
+    let ahead = 0;
+    for (const key of order) if (!this.#seenAtMs.has(key)) ahead += o.bytesOf(key);
+    const { budget, cap, coming, tile } = o;
+    const stopEndMs = this.#crowdedAtMs + this.#justSeenMs;
+    let left = 0;
+    for (const atMs of [stopEndMs, ...leaving.map((t) => t.endMs)]) {
+      if (atMs <= o.nowMs || atMs < stopEndMs) continue;
+      for (; left < leaving.length && leaving[left].endMs <= atMs; left++) {
+        const { key } = leaving[left];
+        kept -= o.bytesOf(key);
+        if (inRing.has(key)) ahead += o.bytesOf(key);
+      }
+      if (aheadRoom({ budget, cap, kept, ahead, coming, tile }) > 0) return atMs;
+    }
+    return null;
+  }
 }
 
 /** Least-recently-used cache sized by each value's `bytes`; eviction is the caller's call. */

@@ -542,6 +542,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /** The last ring, and all it was worked out from: kept while none of that changes. */
   #lastRing: { from: string; tiles: TileRef[] } = { from: '', tiles: [] };
   readonly #aheadMemory = new AheadMemory();
+  /** Asks for the frame a map at rest needs to go on with its ring. */
+  #aheadWake: ReturnType<typeof setTimeout> | null = null;
   /** Failures of tiles ahead, told when the view wants the tile. */
   readonly #aheadErrors = new Map<string, string>();
   readonly #models = new Map<ModelId, GpuModel>();
@@ -678,6 +680,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /** Terminates the worker, stops following the map and frees everything: a remove for good. */
   #teardown(gl: WebGL2RenderingContext | null): void {
+    this.#clearAheadWake();
     this.#unlisten();
     this.#readd = null;
     this.#opts.runtime.simBuildings.attach(null);
@@ -724,13 +727,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#uploadLooks(gl);
 
     const ahead = this.#aheadMemory.plan(ring, {
-      budget,
-      cap: this.#cacheCap,
-      nowMs,
-      bytesOf: (key) => this.#peekTile(key)?.bytes ?? 0,
-      wanted: new Set(this.#wanted.keys()),
-      coming: this.#pendingAheadCount(),
-      tile: this.#byKey.size === 0 ? 0 : this.#tiles.bytes / this.#byKey.size,
+      ...this.#aheadState(budget, nowMs),
       waiting: new Set(this.#arrived.map((a) => a.key))
     });
     const plan = planFrame(
@@ -756,6 +753,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#aheadMemory.evicted(t.key, ahead.held, nowMs);
       this.#freeTile(gl, t);
     }
+    this.#wakeForRing(ring, budget, nowMs);
     this.#notePending();
   }
 
@@ -809,6 +807,48 @@ export class MeshLotsLayer implements CustomLayerInterface {
   #aheadBudget(): number {
     const { connection } = navigator as { connection?: { saveData?: boolean } };
     return this.#ahead ? aheadBudget(this.#cacheCap, connection?.saveData === true) : 0;
+  }
+
+  /** The memory as it stands, for `AheadMemory`. */
+  #aheadState(budget: number, nowMs: number) {
+    return {
+      budget,
+      cap: this.#cacheCap,
+      nowMs,
+      bytesOf: (key: string) => this.#peekTile(key)?.bytes ?? 0,
+      wanted: new Set(this.#wanted.keys()),
+      coming: this.#pendingAheadCount(),
+      tile: this.#byKey.size === 0 ? 0 : this.#tiles.bytes / this.#byKey.size
+    };
+  }
+
+  /** One frame when the ring could go on, should the map draw none before (`wakeAtMs`). */
+  #wakeForRing(ring: readonly TileRef[], budget: number, nowMs: number): void {
+    this.#clearAheadWake();
+    if (ring.length === 0) return;
+    const arrived = new Set(this.#arrived.map((a) => a.key));
+    const atMs = this.#aheadMemory.wakeAtMs(ring, {
+      ...this.#aheadState(budget, nowMs),
+      fetchable: (key) =>
+        !this.#byKey.has(key) &&
+        !this.#pending.has(key) &&
+        !this.#failed.has(key) &&
+        !arrived.has(key)
+    });
+    if (atMs === null) return;
+    // A tile is just seen up to and with that moment: the frame comes after it.
+    this.#aheadWake = setTimeout(
+      () => {
+        this.#aheadWake = null;
+        this.#map?.triggerRepaint();
+      },
+      Math.ceil(atMs - nowMs) + 1
+    );
+  }
+
+  #clearAheadWake(): void {
+    if (this.#aheadWake !== null) clearTimeout(this.#aheadWake);
+    this.#aheadWake = null;
   }
 
   /** The tiles just outside the view, the soonest wanted first. */
@@ -1325,6 +1365,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
    * its requests) stays. Deletes on a lost context do nothing, so this serves a loss and a remove.
    */
   #releaseGl(gl: WebGL2RenderingContext): void {
+    this.#clearAheadWake();
     for (const t of this.#tiles.clear()) this.#freeTile(gl, t);
     this.#byKey.clear();
     for (const id of [...this.#models.keys()]) this.#freeModel(gl, id);

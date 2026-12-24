@@ -952,6 +952,38 @@ describe('memory for the tiles ahead', () => {
     expect(planOf(memory, row(1, 3), 101 + JUST_SEEN_MS, []).tiles).toHaveLength(3);
   });
 
+  /** When a still view of this ring, wanting nothing, has something more to fetch. */
+  const wakeOf = (memory: AheadMemory, ring: TileRef[], nowMs: number, loaded: string[]) =>
+    memory.wakeAtMs(ring, {
+      budget: 50,
+      cap: 100,
+      nowMs,
+      bytesOf: (key) => (loaded.includes(key) ? 10 : 0),
+      wanted: new Set(),
+      coming: 0,
+      tile: 10,
+      fetchable: (key) => !loaded.includes(key)
+    });
+
+  it('a still view goes on once tiles just seen leave room, if the ring lacks any', () => {
+    const memory = new AheadMemory();
+    const seen = keysAt(0, 10);
+    seen.forEach((key, i) => memory.seen(key, i * 10));
+    expect(wakeOf(memory, row(20, 3), 100, seen)).toBe(JUST_SEEN_MS);
+    expect(wakeOf(memory, row(20, 3), 100, [...seen, ...keysAt(20, 3)])).toBeNull();
+    // The first five to leave lie in the ring, and only fill it.
+    expect(wakeOf(memory, [...row(0, 5), ...row(20, 3)], 100, seen)).toBeNull();
+  });
+
+  it('a still view goes on when the stop for a crowded cache ends, and not before', () => {
+    const memory = new AheadMemory();
+    const seen = keysAt(0, 2);
+    for (const key of seen) memory.seen(key, 0);
+    memory.evicted(seen[0], planOf(memory, row(5, 3), 100, seen).held, 100);
+    expect(wakeOf(memory, row(5, 3), 200, [seen[1]])).toBe(100 + JUST_SEEN_MS);
+    expect(wakeOf(memory, row(5, 3), 101 + JUST_SEEN_MS, [])).toBeNull();
+  });
+
   it('a seen tile evicted from the ring is not fetched ahead again while it is there', () => {
     const memory = new AheadMemory();
     const [key] = keysAt(1, 1);
