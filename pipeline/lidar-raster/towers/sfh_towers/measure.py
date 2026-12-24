@@ -33,6 +33,10 @@ BRINK_DROP_M = 2.0  # a point with a drop of this beside it is at a wall's top e
 ROOF_CLEAR_M = 10.0  # a point with none over it for this far, but the roof's own, is on a roof
 ROOF_LEVEL_M = 1.0  # a roof's points are this near one height, a parapet's with them
 ROOF_GAP_M = 0.35  # a roof has a point this near every place on it
+# How far a roof may run over ground mapped as a neighbour's and still be the building's own: past
+# what the map is off by, it is the neighbour's. The blind walls of the towers here run 1.0 to 1.2 m
+# over it, and the next real run is 1.9 m; the boxes find the map off by 0.65 m in the middle.
+THEIR_GROUND_M = 1.5
 RISE_STEP_M = 2.0  # a neighbour's wall that goes on up has a point in each step of this
 WALL_LEAN = 0.7  # the upward part of a wall's normal is at most this: about 45 degrees
 SECTION_NUDGE_M = 0.00137  # keeps a cut off the levels a shape is drawn at
@@ -228,9 +232,11 @@ def _at_neighbours(points, footprint, neighbours, tops):
   hidden against a taller neighbour; infinite everywhere else.
 
   Two things have to show. The neighbour's wall goes on up from the edge: points on its ground,
-  within SILENT_M, in every step of the ROOF_CLEAR_M above. And the roof at the edge's height runs
-  from the footprint all the way out to it, without a gap: a roof ends where a taller wall stands,
-  so its own wall is there, between the two. A wall made up beside the neighbour's has no roof."""
+  within SILENT_M, in every step of the ROOF_CLEAR_M above. And the building's own roof, at the
+  edge's height, runs from the footprint all the way out to it without a gap: a roof ends where a
+  taller wall stands, so its own wall is there, between the two. The points do not say whose roof it
+  is, and a neighbour's terrace may be level with it, with a tower behind. So the run may cross no
+  more than THEIR_GROUND_M of ground mapped as a neighbour's."""
   away = np.full(len(tops), np.inf)
   ground = shapely.difference(shapely.union_all(list(neighbours)), footprint)
   points = points[not_stray(points)]
@@ -249,6 +255,8 @@ def _at_neighbours(points, footprint, neighbours, tops):
     if len(np.unique(over // RISE_STEP_M)) < steps:
       continue
     way = shapely.shortest_line(shapely.Point(x, y), footprint)
+    if shapely.length(shapely.intersection(way, ground)) > THEIR_GROUND_M:
+      continue
     places = shapely.get_coordinates(shapely.segmentize(way, CELL_M))
     level = [
       near[np.abs(roofs[near, 2] - z) <= ROOF_LEVEL_M]

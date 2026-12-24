@@ -186,6 +186,42 @@ def test_a_wall_through_a_flat_neighbour_is_not_borne_out_when_its_ground_is_kno
   assert past_support(points, FOOTPRINT, model, ground).away_m > 1.0
 
 
+def a_roof_that_runs_on(out):
+  """The box's roof at 50 m, one level with it on the neighbour's ground from x 10, and a taller wall
+  0.8 m behind a wall drawn `out` m past the footprint."""
+  ys = np.arange(-20, 20.01, 0.25)
+  roof = [(x, y, 50) for x in np.arange(10, 10 + out + 0.41, 0.2) for y in ys]
+  wall = [(10.8 + out, y, z) for z in np.arange(51, 100, 0.5) for y in ys]
+  return np.concatenate([points_on(BOX), roof, wall])
+
+
+def supports(out, neighbours):
+  """The support of a wall `out` m past the footprint without the neighbours' grounds and with."""
+  model = triangles((-10, -10, 0, 10 + out, 10, 50))
+  points = a_roof_that_runs_on(out)
+  return [past_support(points, FOOTPRINT, model, near).away_m for near in ((), neighbours)]
+
+
+@pytest.mark.parametrize('out', [2, 3, 4, 5])
+@pytest.mark.parametrize('kind', ['its terrace, its tower behind', 'one as tall, a taller behind'])
+def test_a_wall_across_a_neighbours_own_roof_is_not_borne_out(kind, out):
+  behind = 10 if kind.startswith('its') else 10.5 + out
+  grounds = [shapely.box(10, -20, behind, 20), shapely.box(behind, -20, 40, 20)]
+  before, now = supports(out, [ground for ground in grounds if ground.area])
+  assert now == before > 1.0
+
+
+def test_the_roof_may_run_as_far_over_a_neighbours_ground_as_the_map_is_off():
+  ground = [shapely.box(10, -20, 40, 20)]
+  before, now = supports(1.4, ground)
+  assert before > 1.0 > now
+  before, now = supports(1.6, ground)
+  assert now == before > 1.0
+  # ground no one is mapped on is not held against it
+  before, now = supports(3, [shapely.box(12, -20, 40, 20)])
+  assert before > 1.0 > now
+
+
 def test_past_support_with_no_point_at_all_is_far():
   past = past_support(np.zeros((0, 3)), FOOTPRINT, triangles(grown(BOX, 5)))
   assert past.away_m > 1.0 and past.silent == 1
