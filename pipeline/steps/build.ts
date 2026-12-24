@@ -18,6 +18,7 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
+import { frontsLockProblem, frontsStaleWarnings } from '../lib/fronts/artifact';
 import {
   GROUND_ID,
   groundFileOf,
@@ -52,6 +53,7 @@ import {
   boxesCodeHash,
   codeTreeHash,
   computeDatasetVersion,
+  frontsCodeHash,
   groundCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
@@ -110,7 +112,7 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the solids, the roof fits and the ground, against the raster lock at
+ * the boxes, the solids, the roof fits, the ground and the fronts, against the raster lock at
  * `rasterLockPath`. The roof fits' roofer pin is left out: build may run on a machine with another
  * pin or none.
  */
@@ -126,7 +128,8 @@ export async function staleWarnings(
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
     }),
-    ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot))
+    ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
+    ...frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
   ];
 }
 
@@ -290,6 +293,9 @@ export async function build(
   // Ground made for another basemap would have its shores and lakes in the wrong places.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
+  // Fronts made for other footprints, lots, boxes or ground would not stand on their walls.
+  const frontsProblem = frontsLockProblem(lock);
+  if (frontsProblem) throw new BuildError(frontsProblem);
   const datasetVersion =
     opts.datasetVersion ??
     computeDatasetVersion({

@@ -5,6 +5,7 @@ import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { TOOL_VERSIONS } from '../config';
 import {
   BOXES_CODE_PATHS,
+  FRONTS_CODE_PATHS,
   GROUND_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
@@ -13,6 +14,7 @@ import {
   codePathsDirty,
   codeTreeHash,
   computeDatasetVersion,
+  frontsCodeHash,
   groundCodeHash,
   solidsCodeHash,
   treeDatasetVersion
@@ -385,6 +387,72 @@ describe('groundCodeHash', () => {
     expect(await groundCodeHash(dir)).toBe(clean);
     write(composer, 'a = 2\n');
     expect(await groundCodeHash(dir)).not.toBe(clean);
+  });
+});
+
+describe('frontsCodeHash', () => {
+  it('covers the fronts step, its library, the readings, the model, the towers and the ground codec', () => {
+    expect(FRONTS_CODE_PATHS).toEqual([
+      'pipeline/steps/fronts.ts',
+      'pipeline/steps/fronts-reuse.ts',
+      'pipeline/lib/fronts',
+      'pipeline/fronts',
+      'pipeline/fronts-model',
+      'pipeline/fronts-config.ts',
+      'pipeline/towers',
+      'src/lib/data/ground-codec.ts',
+      'src/lib/solids/rings.ts',
+      'src/lib/generator/poly.ts',
+      'src/lib/generator/constants.ts'
+    ]);
+  });
+
+  it('holds every module outside pipeline/ whose code the fronts step runs', () => {
+    const root = join(__dirname, '../..');
+    const covered = (mod: string) =>
+      FRONTS_CODE_PATHS.some((p) => mod === p || mod.startsWith(`${p}/`));
+    // As for the roofs: the step's own infrastructure under pipeline/ is not followed.
+    const reached = runtimeModules(
+      root,
+      ['pipeline/steps/fronts.ts', 'pipeline/steps/fronts-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('src/lib/data/ground-codec.ts');
+    expect(reached).toContain('pipeline/lib/fronts/rules.ts');
+    const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
+    expect(outside).toEqual([]);
+  });
+
+  it('changes with the readings, the model and the towers, not with their texts and tests', async () => {
+    const { dir, git } = tempRepo();
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    write('pipeline/fronts/readings.tsv', 'lot\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'fronts');
+    let last = await frontsCodeHash(dir);
+    expect(last).toMatch(/^[0-9a-f]{64}$/);
+    for (const file of [
+      'pipeline/fronts/README.md',
+      'pipeline/fronts/guide.md',
+      'pipeline/fronts-model/tests/test_model.py',
+      'pipeline/towers/README.md'
+    ]) {
+      write(file, 'text\n');
+      expect(await frontsCodeHash(dir), file).toBe(last);
+    }
+    for (const file of [
+      'pipeline/fronts/readings.tsv',
+      'pipeline/fronts-model/fronts_model/types.py',
+      'pipeline/towers/1_a.json'
+    ]) {
+      write(file, 'more\n');
+      const now = await frontsCodeHash(dir);
+      expect(now, file).not.toBe(last);
+      last = now;
+    }
   });
 });
 

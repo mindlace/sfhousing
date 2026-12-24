@@ -15,6 +15,7 @@ import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
 import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
+import { frontsReusing } from './steps/fronts-reuse';
 import { groundFixtureCommand } from './steps/ground';
 import { groundReusing } from './steps/ground-reuse';
 import { solidsReusing } from './steps/solids-reuse';
@@ -214,6 +215,28 @@ const steps: Record<string, { help: string; run: Step }> = {
         jobs: Number(jobs),
         now: new Date().toISOString(),
         indexDir: cache.groundIndex,
+        force: args.flags.force === true
+      });
+    }
+  },
+  fronts: {
+    help: "give every house one street front from its photo reading (pipeline/fronts) or a guess (needs uv), find every building's street sides, and lock the building-fronts artifact; needs current building-boxes and ground-surface entries; locks nothing when the guesses miss a bar; reuses an earlier run with the same code, config and inputs [--force: run in full] [--lock <path>: a scratch lock] [--hide <block,…>: take those blocks' readings as unread, needs --lock] [--fixture: the mini fixture from its own readings and guesses, pipeline/test/fixtures/mini/fronts; runs no Python]",
+    run: async (args) => {
+      const fixture = args.flags.fixture === true;
+      const lock = str(args.flags.lock);
+      const hide = str(args.flags.hide);
+      if (args.flags.hide !== undefined && !hide) {
+        console.error('--hide needs blocks: --hide <block,…>');
+        return 1;
+      }
+      return frontsReusing({
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
+        rawDir: fixture ? join(MINI, 'raw') : raw(),
+        byName: fixture,
+        repoRoot: ROOT,
+        fixture,
+        hide: hide?.split(',').filter((b) => b !== ''),
+        indexDir: fixture ? null : sharedCache().frontsIndex,
         force: args.flags.force === true
       });
     }

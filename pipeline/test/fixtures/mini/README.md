@@ -181,6 +181,14 @@ refills), the fixture's `ground-surface` artifact; it runs no Python. Rerun it w
 ground code (`GROUND_CODE_PATHS` in `pipeline/lib/version.ts`) or `GROUND` changes. `ground-fixture.test.ts`
 checks that it is current, that it is `miniGround` and that each building's `ground_m` is the grid's.
 
+## House fronts
+
+`fronts/` stands in for the photos and the Python model: `readings.tsv` has b01 read as FCB and b02 as AP
+with `?` floors; `guesses.json` has each house's likelihoods, `default` for those it does not name (b06 is
+MR, b10 AP). `npm run pipeline -- fronts --fixture` makes the `building-fronts` artifact from them. b14 is a
+tower, so it has no record. Rerun it after the boxes or the ground change, or after a change to
+`FRONTS_CODE_PATHS` or `pipeline/fronts-config.ts`; `fronts-artifact.test.ts` checks that it is current.
+
 ## Building boxes
 
 `raw/building-boxes/` (`boxes.parquet`, `roofs.parquet`, `inputs.json`) is the fixture's locked
@@ -194,8 +202,9 @@ npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files 
 npm run pipeline -- boxes --fixture
 npm run pipeline -- roofs --fixture
 npx tsx pipeline/test/fixtures/mini/make-towers.ts
-npm run pipeline -- solids --fixture
 npm run pipeline -- ground --fixture
+npm run pipeline -- fronts --fixture
+npm run pipeline -- solids --fixture
 npm run pipeline -- fixture --update-golden
 ```
 

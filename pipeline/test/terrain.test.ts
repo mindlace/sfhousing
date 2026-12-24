@@ -9,6 +9,7 @@ import { FIXTURE_PROFILE } from '../config';
 import { GRADE_PROBES, GROUND_PROBES } from '../ground-probes';
 import { openDuck, type Duck } from '../lib/duck';
 import { which } from '../lib/exec';
+import { FRONTS_ID } from '../lib/fronts/artifact';
 import { GROUND_ID } from '../lib/ground/artifact';
 import {
   gridBounds,
@@ -245,7 +246,9 @@ describe('build without a ground-surface artifact', () => {
   it('warns, and writes neither file nor manifest key', async () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const lockPath = join(dir, 'sources.lock.json');
-    writeLock(lockPath, { sources: lock.sources.filter((s) => s.id !== GROUND_ID) });
+    // The fronts are made from the ground, so a lock without it has none.
+    const made = [GROUND_ID, FRONTS_ID];
+    writeLock(lockPath, { sources: lock.sources.filter((s) => !made.includes(s.id)) });
     const { outDir, results } = await build({
       lockPath,
       rawDir: join(MINI, 'raw'),

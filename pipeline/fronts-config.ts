@@ -31,6 +31,31 @@ export const FRONTS = {
     types: ['GB', 'CT', 'FC', 'DH', 'OT'],
     maxFloors: 2,
     lastYear: 1925
+  },
+  years: {
+    // A house from before `first` counts as built then; after `last` only `after` is open.
+    first: 1895,
+    last: 2005,
+    after: ['MB', 'AP']
+  },
+  rows: {
+    // Neighbours in a row: this near each other along the street (a gap or an overlap), in years
+    // and in height at the street.
+    gapM: 1,
+    years: 1,
+    heightM: 1,
+    // Further back than this from its neighbour's front is a house behind, not one of the row.
+    depthM: 5
+  },
+  // A floor's least and most height, pavement to street roof edge over the floors.
+  floorM: [2.4, 4.5],
+  // Door side, roof edge and tone vary among the values at least this likely.
+  varyLeast: 0.15,
+  bars: {
+    // The least share of read houses whose type is guessed right with their block hidden, and the
+    // most any type's share may differ from the readings' when it is.
+    heldOutTypePct: 55,
+    mixPoints: 5
   }
 } as const;
 
@@ -51,3 +76,25 @@ export const FRONT_TYPES = [
   'CO',
   'CR'
 ] as const satisfies readonly FrontType[];
+
+/**
+ * The build years a type may be guessed for, first and last: the middle 90% of the recorded years
+ * of its readings. PB and MB start later than their readings, some of whose years belong to an older
+ * building; CR's are an estimate.
+ */
+export const FRONT_TYPE_YEARS: Record<FrontType, readonly [number, number]> = {
+  GB: [1895, 1916],
+  CT: [1900, 1922],
+  FC: [1900, 1925],
+  FCB: [1900, 1979],
+  SH: [1900, 1960],
+  DH: [1900, 1942],
+  MR: [1907, 1964],
+  SS: [1908, 1941],
+  OG: [1920, 1949],
+  PB: [1941, 1963],
+  MB: [1949, 2005],
+  AP: [1900, 1990],
+  CO: [1900, 1982],
+  CR: [1900, 1925]
+};

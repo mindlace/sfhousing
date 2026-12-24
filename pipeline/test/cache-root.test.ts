@@ -39,6 +39,7 @@ describe('cacheRoot', () => {
       roofsIndex: '/c/roofs-index',
       roofsWork: '/c/roofs-work',
       groundIndex: '/c/ground-index',
+      frontsIndex: '/c/fronts-index',
       tools: '/c/tools'
     });
   });

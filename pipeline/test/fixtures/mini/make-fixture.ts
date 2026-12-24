@@ -1214,14 +1214,15 @@ fs.writeFileSync(
 );
 const lock: Lock = { sources: entries };
 const lockFile = path.join(here, 'sources.lock.json');
-const derived = ['building-boxes', 'building-solids', 'ground-surface'];
+const derived = ['building-boxes', 'building-solids', 'ground-surface', 'building-fronts'];
 const dropped = fs.existsSync(lockFile)
   ? readLock(lockFile).sources.filter((e) => derived.includes(e.id))
   : [];
 if (dropped.length > 0) {
   console.log(
     `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- boxes --fixture, ` +
-      'roofs --fixture, solids --fixture, ground --fixture, then fixture --update-golden'
+      'roofs --fixture, ground --fixture, fronts --fixture, solids --fixture, ' +
+      'then fixture --update-golden'
   );
 }
 writeLock(lockFile, lock);

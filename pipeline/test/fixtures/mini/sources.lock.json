@@ -35,6 +35,45 @@
     {
       "files": [
         {
+          "archiveKey": "sources/554010a6864c17166cdc9898bab864f4c7ee824a36b55bdc2d9b802d80b8b162.parquet",
+          "bytes": 2400,
+          "name": "building-fronts/fronts.parquet",
+          "sha256": "554010a6864c17166cdc9898bab864f4c7ee824a36b55bdc2d9b802d80b8b162",
+          "url": "derived:building-fronts/fronts.parquet"
+        },
+        {
+          "archiveKey": "sources/e0ab58fa6beddf6a474121ac2ba83a3e22b5c66987d5bf92796f3731e4862343.parquet",
+          "bytes": 2541,
+          "name": "building-fronts/sides.parquet",
+          "sha256": "e0ab58fa6beddf6a474121ac2ba83a3e22b5c66987d5bf92796f3731e4862343",
+          "url": "derived:building-fronts/sides.parquet"
+        },
+        {
+          "archiveKey": "sources/b22554ad5e478fc4ef7d84e9232aa003dd0357d358f329b8d69bc0f436857b52.json",
+          "bytes": 615,
+          "name": "building-fronts/report.json",
+          "sha256": "b22554ad5e478fc4ef7d84e9232aa003dd0357d358f329b8d69bc0f436857b52",
+          "url": "derived:building-fronts/report.json"
+        },
+        {
+          "archiveKey": "sources/3927cab8d5afbf7657558c16db380a3d081ec802154d8c4b0a7e3228640ac0f5.json",
+          "bytes": 952,
+          "name": "building-fronts/inputs.json",
+          "sha256": "3927cab8d5afbf7657558c16db380a3d081ec802154d8c4b0a7e3228640ac0f5",
+          "url": "derived:building-fronts/inputs.json"
+        }
+      ],
+      "homepage": "https://www.mapillary.com",
+      "id": "building-fronts",
+      "label": "House fronts (read from Mapillary photos or estimated)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 7,
+      "upstreamVersion": "fronts/1 code=2eba52e6c1d7 config=d23b24ed8535 hide=none building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=8528da0c9ebd datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/8701ba322bf736252281282ae308446410a9b3f9a0a36ab265fa675446c4a24b.parquet",
           "bytes": 6527,
           "name": "building-roof-fits/fits.parquet",

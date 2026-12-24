@@ -177,6 +177,34 @@ export const GROUND_CODE_PATHS: string[] = [
   'pipeline/lidar-raster/uv.lock'
 ];
 
+/**
+ * The derivation code of the `fronts` command, recorded in the building-fronts artifact: the step
+ * and its reuse, the fronts library, the thresholds, the photo readings, the guess model with its
+ * lock, the towers' files (a building one draws or replaces has no front) and the ground's codec and
+ * ring test the library reads. FRONTS_NOT_CODE is left out. version.test walks the step's imports
+ * so a module outside `pipeline/` it runs cannot be left out.
+ */
+export const FRONTS_CODE_PATHS = [
+  'pipeline/steps/fronts.ts',
+  'pipeline/steps/fronts-reuse.ts',
+  'pipeline/lib/fronts',
+  'pipeline/fronts',
+  'pipeline/fronts-model',
+  'pipeline/fronts-config.ts',
+  'pipeline/towers',
+  'src/lib/data/ground-codec.ts',
+  'src/lib/solids/rings.ts',
+  'src/lib/generator/poly.ts',
+  'src/lib/generator/constants.ts'
+];
+/** Texts and tests under FRONTS_CODE_PATHS: no record depends on them. */
+const FRONTS_NOT_CODE = [
+  'pipeline/fronts/README.md',
+  'pipeline/fronts/guide.md',
+  'pipeline/fronts-model/tests',
+  'pipeline/towers/README.md'
+];
+
 /** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
 export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/sfh_lidar',
@@ -289,6 +317,14 @@ export async function roofPointsCodeHash(repoRoot: string): Promise<string> {
  */
 export async function groundCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, GROUND_CODE_PATHS, []));
+}
+
+/**
+ * The fronts derivation code: a full sha256 hex of the `treeHash` of FRONTS_CODE_PATHS less
+ * FRONTS_NOT_CODE, uncommitted changes included. Recorded in the building-fronts artifact.
+ */
+export async function frontsCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, FRONTS_CODE_PATHS, FRONTS_NOT_CODE));
 }
 
 /** The datasetVersion this tree computes: repo lock, code hash (dirty trees included), TOOL_VERSIONS. */
