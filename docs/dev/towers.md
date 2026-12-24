@@ -24,6 +24,10 @@ The LiDAR boxes draw a tall building as a stack of flat slabs. They lose its tap
 
 The model is drawn when it is closer than today's shape on the walls and on the roofs; a tie is not closer (`drawnVersions`, `pipeline/lib/towers/scores.ts`). It also has to pass every other check of `modelBuilding` (`pipeline/lib/towers/pieces.ts`): the limits below, points standing by its walls past the footprint (`support`), a closed mesh, and pieces that add up to the whole. When one fails, today's shape stays on every lot of the building, and so do the buildings the file would replace. The reason is `model_reason` in the artifact.
 
+**A tower never drops out unseen.** The points may decide against a file: `score` or `support` leaves today's shape, and the build only counts it. Any other reason is a fault in the file or the code. V43 then fails the build and names each such file with its reason (`solids.modelled.not_drawn.<reason>.<file>` in the counts). A file that throws while it is modelled does not stop `solids`: its reason is `failed: <the message>`, the others are drawn, and V43 fails on it. A cancelled run and one out of memory still stop.
+
+**Past the footprint** is measured from the footprint with its enclosed holes filled (`pastFootprint`, `pipeline/lib/towers/check.ts`). A roof over a light court is inside the building, although the mapped outline leaves the court out. A yard that is open on one side is not filled. `support` is stricter: it still asks for points by a wall that stands in a court.
+
 **Hashes.** The scores hold three: of the shape file without its scores, of today's meshes, and of what decides the points (the survey, the footprint, the ground, the neighbours and `SCORE_RULES`). When one differs, the scores are old and `solids` stops, naming the file and the command to run. `npm run pipeline -- towers score --stale` scores every such file again. The hashes do not see the code: raise `SCORE_RULES` when a change to it can change a score, and every file is then old.
 
 **`accepted`** says who accepted a landmark and when. It is the owner's to give. Such a file skips the contest and the `support` check, and nothing else: it still needs scores in date and has to be within every limit. The key is part of the file's hash, so score again after adding it.
@@ -34,14 +38,16 @@ The model is drawn when it is closer than today's shape on the walls and on the 
 
 - **Each solid**: closed, outlines that do not cross themselves, no twisted slope, and over 0.01 m³. A smaller one is a sliver: make it part of the solid beside it. Until every solid passes, nothing is joined and the checks below do not run.
 - **The clean-up**: it may not move the surface, move a corner off it, turn a face or lay one face over another (`cleaning adds 2.17 m2 to the face at …`). This happens where two solids nearly meet, a millimetre apart or at a slight angle. Put both on the same number, or at least 0.1 m apart.
-- **The pieces**, cut by lot and rounded to the grid: closed, adding up to the whole, no wide fold, and every wall lit within a degree of how it lies. `lit 8.8 degrees off the face` on a curved wall means that a flat jog is marked as part of it: end the `curved` pair before the jog and start another after it. These are asked last, when the rest is sound.
+- **The pieces**, cut by lot and rounded to the grid: closed, on the file's own `lots`, adding up to the whole, no wide fold, and every wall lit within a degree of how it lies. `lit 8.8 degrees off the face` on a curved wall means that a flat jog is marked as part of it: end the `curved` pair before the jog and start another after it. These are asked last, when the rest is sound.
 - **The limits** below, and a building that another file draws too.
 
-Three things are left to the tests: the scores, the outline on the z12 and z13 grids, and a mesh over 1.25 times the fewest triangles its faces need, which `check` only notes from 1.05. `check` does not look at `support` either; the last line of `score` does. Most buildings take 2 to 3 seconds, the most detailed about 7.
+Of each kind it writes four faults and how many more there are; the number on the last line counts them all.
+
+Four things are left to the tests: the scores, the outline on the z12 and z13 grids, and a mesh over 1.25 times the fewest triangles its faces need, which `check` only notes from 1.05. `check` does not fault `pastFootprintM` either: it prints what it measures beside what the file says, and `score` writes it. The tests hold the two to 0.05 m. `check` does not look at `support` either; the last line of `score` does. Most buildings take 2 to 3 seconds, the most detailed about 7.
 
 ## The clean-up and the cut
 
-`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. A file with `"join": false` (only an accepted landmark on one lot) is drawn as its solids stand.
+`shapeMesh` joins the file's solids into one closed mesh, with no hidden faces inside. It then lays each flat face out anew, within 5 mm, so that the corners the join left on it are gone. How many triangles are left depends a little on the order of the solids: 0241018 has 24,978 in its file's order and 24,978 to 26,238 in twelve others. The file's order is fixed, so its mesh is the same each time; near the limit, moving a solid in the list can go over it, and `check` says so. A file with `"join": false` (only an accepted landmark on one lot) is drawn as its solids stand.
 
 The map colours, hides and picks by lot, so a shape on several lots is cut into one closed piece a lot, along the lines between them. Ground outside every lot goes to the nearest. Each piece is rounded to the z15 grid (about 0.12 m, heights to 0.1 m). Triangles that rounding flattens or turns over are taken into their neighbours. The normals are those of the shape before rounding, so a narrow wall keeps its light.
 
@@ -65,7 +71,7 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 
 ## Adding or changing a tower
 
-1. `npm run pipeline -- towers list` gives the towers still to model, tallest first, and `list <lot>` the buildings on a lot. Use the building id from here on, since a lot can hold two towers.
+1. `npm run pipeline -- towers list` gives the towers still to model, tallest first (60 m or more, or sliced by the boxes and 40 m or more), and `list <lot>` the buildings on a lot. Use the building id from here on, since a lot can hold two towers.
 2. Read the building: `profile`, `photo`, `look`, then `walls` for the positions.
 3. `new <id>` writes a file to start from. To change a tower, edit its file. The format and the style are in [the README](../../pipeline/towers/README.md).
 4. Repeat `check`, `score <id> --dry-run` and `look` until the shape is right. Open the pictures.
