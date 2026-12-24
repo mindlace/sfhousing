@@ -4,11 +4,31 @@ Static, versioned geographic data is served from R2 by `src/routes/data/[version
 
 ## Key layout
 
-URL `/data/<datasetVersion>/<path>` maps to R2 key `data/<datasetVersion>/<path>`. Uploaders must use exactly these keys. `datasetVersion` matches `^(\d{4}-\d{2}-\d{2}-[0-9a-f]{8}|fixture-\d+)$` (`DATASET_VERSION_RE`). The pipeline uploads `manifest.json` last so a version is never visible half-uploaded.
+A file's R2 key is its URL without the leading slash; uploaders must use exactly these keys. A dataset's manifest is always at `/data/<datasetVersion>/manifest.json`, and it names every other file by a URL in one of two forms:
+
+| Form                | URL                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| readable            | `/data/<datasetVersion>/<path>`, for example `/data/<datasetVersion>/parcels/50_25.json`                                  |
+| by content          | `/data/files/<sha256>.<ext>`, the sha256 of the file's bytes in 64 lowercase hex digits                                   |
+| by content, a font  | `/data/files/<folder hash>/<stack>/<range>.pbf`; the manifest holds the template with `{fontstack}` and `{range}`         |
+| by content, licence | `/data/files/<folder hash>/OFL.txt`, the fonts' licence; the manifest does not name it (readable: beside the font stacks) |
+
+All fonts and their licence share one folder hash: the sha256 of a line `<sha256>  <path under fonts/>` a file, sorted by path (`addressFiles`, `pipeline/lib/content-address.ts`). It needs the whole folder, so `addressFiles` refuses a part of it.
+
+The app and the scripts read both forms; the pipeline's build writes the readable one, and its upload and checks expect it. The browser tests open a dataset of each form ([testing.md](testing.md), "Fixture dataset"). Never cut a URL up to find a file: `manifestFiles` (`src/lib/data/manifest.ts`) gives each file's URL and its readable name, the same whichever form the URL has, and a dataset's folder on disk always uses the readable names. Scripts read a folder or a published version with `dirSource` and `versionSource` (`scripts/lib/dataset-files.ts`).
+
+`datasetVersion` matches `^(\d{4}-\d{2}-\d{2}-[0-9a-f]{8}|fixture-\d+)$` (`DATASET_VERSION_RE`). The pipeline uploads `manifest.json` last so a version is never visible half-uploaded.
 
 ## Path validation
 
-Done before any R2 call (`src/lib/server/data/key.ts`): `version` must match the pattern above; `path` is 1 to 256 characters and every `/`-separated segment must match `^[A-Za-z0-9._-]+$` and not be `.` or `..`. Failure gives 404 `Not found` with `Cache-Control: no-store`.
+Done before any R2 call (`src/lib/server/data/key.ts`): the segment after `/data/` decides what may follow it.
+
+- A dataset version, matching the pattern above: any path that passes the rules below.
+- `files`: only the by-content paths above (`CONTENT_PATH_RE`, `src/lib/data/address.ts`).
+- `groups`: only `simulation/<16 hex>.json` or `map/<16 hex>.json`. Nothing writes these yet, so they answer 404.
+- Anything else is refused.
+
+In every case the path is 1 to 256 characters and every `/`-separated segment must match `^[A-Za-z0-9._-]+$` and not be `.` or `..`. Failure gives 404 `Not found` with `Cache-Control: no-store`.
 
 Because of this, **no segment may contain spaces or commas**. MapLibre glyph URLs built from a fontstack such as "Noto Sans Regular" or a comma-joined stack would 404; name fontstack directories with only `A-Za-z0-9._-` (for example `NotoSans-Regular`).
 
@@ -43,4 +63,4 @@ On every 200/206/304/412: `ETag` (R2 `httpEtag`), `Accept-Ranges: bytes`, `Last-
 
 ## Caching
 
-Browsers cache via `immutable`. The route itself makes no Cache API calls, but the `@sveltejs/adapter-cloudflare` worker wrapper puts cacheable responses (anything without `private`/`no-cache`/`no-store`, so full 200 `/data` responses with the 1-year `immutable` header) into `caches.default` and answers later matching requests from it; 206 partial responses are not stored by the Cache API. In production this is harmless because published versions are never modified, so a changed dataset means a new version path. Locally, `wrangler dev` persists that cache on disk under `.wrangler/state/v3/cache`, so re-loading a fixture under the same version would be served stale; `scripts/r2-load-local.ts` (`npm run data:fixture`) therefore purges `.wrangler/state/v3/cache` after loading.
+Browsers cache via `immutable`. The route itself makes no Cache API calls, but the `@sveltejs/adapter-cloudflare` worker wrapper puts cacheable responses (anything without `private`/`no-cache`/`no-store`, so full 200 `/data` responses with the 1-year `immutable` header) into `caches.default` and answers later matching requests from it; 206 partial responses are not stored by the Cache API. In production this is harmless because published versions are never modified, so a changed dataset means a new version path, and a file stored by content has a new address when its bytes change. Locally, `wrangler dev` persists that cache on disk under `.wrangler/state/v3/cache`, so re-loading a fixture under the same version would be served stale; `npm run data:fixture`, `npm run data:fixture:content` and `npm run data:transit` therefore purge `.wrangler/state/v3/cache` after loading (`purgeLocalCache`, `scripts/r2-load-local.ts`).
