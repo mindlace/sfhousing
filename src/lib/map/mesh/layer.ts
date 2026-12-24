@@ -58,15 +58,24 @@ import {
   MAX_TILE_Z,
   MIN_TILE_Z,
   TALLEST_M,
+  AheadMemory,
   TileCache,
+  aheadBudget,
+  aheadDepth,
   beyondFog,
+  followTravel,
   meshNeighbours,
   meshOverhangUnits,
   cacheCapBytes,
   planFrame,
+  standIns,
   tileZoomOnGround,
   tileZoomToHorizon,
-  tileKey
+  tileKey,
+  tilesAhead,
+  type Pan,
+  type Travel,
+  type ViewTest
 } from './tiles';
 import {
   MAPLIBRE_EXTENT,
@@ -107,8 +116,13 @@ export interface MeshLayerOptions {
   coarse: boolean;
   /** Default true. */
   fog?: boolean;
+  /** Fetch the tiles just outside the view before it needs them; default true. Tests, and the bench. */
+  ahead?: boolean;
+  /** A tile the view wants is in; one fetched ahead tells it once the view wants or draws it. */
   onTileLoaded?: () => void;
+  /** A tile the view wants failed; one that failed ahead of it tells it once the view wants it. */
   onArchiveError?: (message: string) => void;
+  /** The tiles the view wants and waits for; those ahead of it are not counted. */
   onPendingChange?: (pending: number) => void;
   /**
    * A sim program failed to compile or link: called once, and no sim cell is drawn (the tiles
@@ -160,7 +174,13 @@ export type MeshHit =
 export interface MeshStats {
   tilesLoaded: number;
   tilesDrawn: number;
+  /** Tiles the view wants, asked for and not yet uploaded. */
   pending: number;
+  /** Tiles asked for ahead of the view and not yet uploaded. */
+  pendingAhead: number;
+  /** Of `tilesLoaded`, those fetched ahead that the view has not yet wanted. */
+  tilesAhead: number;
+  /** Tiles loaded for the view since the layer started; one fetched ahead counts once it is wanted. */
   loads: number;
   gpuBytes: number;
   /** The drawn tiles' triangles plus every model instance's (instances × the model's triangles). */
@@ -183,6 +203,13 @@ export interface MeshStats {
   meshDecodeMsTotal: number;
   /** The longest single decode, in milliseconds. */
   meshDecodeMsMax: number;
+}
+
+/** The wanted tiles the last frame was without. */
+export interface MissingTiles {
+  wanted: number;
+  /** Not loaded, and not failed; `bare` with nothing of another zoom drawn in its place. */
+  missing: { key: string; bare: boolean }[];
 }
 
 export interface RenderedBox {
@@ -306,6 +333,16 @@ interface GpuModel {
   footTopM: number;
   meshBytes: number;
   instanceBytes: number;
+}
+
+/** A lng, lat in z15 tiles from the world's corner. */
+function z15Tiles(lng: number, lat: number): Pan {
+  const n = 2 ** MAX_TILE_Z;
+  const r = (lat * Math.PI) / 180;
+  return [
+    ((lng + 180) / 360) * n,
+    ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n
+  ];
 }
 
 /** Tile fronts wind clockwise on screen through MapLibre's tile matrix (y runs south). */
@@ -491,8 +528,20 @@ export class MeshLotsLayer implements CustomLayerInterface {
   /** Keys asked of the worker and not yet answered or cancelled. */
   readonly #pending = new Set<string>();
   readonly #failed = new Set<string>();
-  /** Tiles the worker answered, waiting for the next prerender to upload them. */
-  #arrived: { mesh: TileMeshData; fromMesh: boolean }[] = [];
+  /**
+   * Tiles the worker answered, waiting for a prerender to upload them: the next for those the view
+   * wants, one a frame for those ahead of it.
+   */
+  #arrived: { key: string; mesh: TileMeshData; fromMesh: boolean }[] = [];
+  /** The tiles the last frame's view wants. */
+  #wanted: ReadonlyMap<string, TileRef> = new Map();
+  // ---- tiles ahead of the view (docs/dev/mesh-lots.md "Tiles ahead") ----
+  #ahead: boolean;
+  readonly #cacheCap: number;
+  #travel: Travel | null = null;
+  readonly #aheadMemory = new AheadMemory();
+  /** Failures of tiles ahead, told when the view wants the tile. */
+  readonly #aheadErrors = new Map<string, string>();
   readonly #models = new Map<ModelId, GpuModel>();
   #drawn: string[] = [];
   #loads = 0;
@@ -551,7 +600,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#fog = opts.fog ?? true;
     const deviceMemory = (globalThis.navigator as { deviceMemory?: number } | undefined)
       ?.deviceMemory;
-    this.#tiles = new TileCache<GpuTile>(cacheCapBytes(deviceMemory, opts.coarse));
+    this.#ahead = opts.ahead ?? true;
+    this.#cacheCap = cacheCapBytes(deviceMemory, opts.coarse);
+    this.#tiles = new TileCache<GpuTile>(this.#cacheCap);
   }
 
   readonly #repaint = (): void => this.#map?.triggerRepaint();
@@ -634,10 +685,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#worker?.terminate();
     this.#worker = null;
     if (gl) this.#releaseGl(gl);
-    this.#pending.clear();
-    this.#failed.clear();
-    this.#arrived = [];
-    this.#drawn = [];
+    this.#forgetTiles();
     // Nothing is pending once removed; a re-add reports its requests afresh.
     this.#notePending();
     this.#map = null;
@@ -660,50 +708,25 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#uploadState(gl);
     this.#uploadRows(gl);
     this.#uploadModels(gl);
-    for (const { mesh, fromMesh } of this.#arrived.splice(0)) this.#uploadTile(gl, mesh, fromMesh);
-    // After the swaps (which commit lot days) and the tiles (whose lots the registry holds).
+    this.#noteView(map, input);
+    const view = this.#viewTest(input);
+    const want = this.#wantedTiles(map, input, view);
+    this.#wanted = new Map(want.map((t) => [tileKey(t), t]));
+    this.#uploadArrived(gl);
+    // After the swaps, which commit lot days; the registry has held the tiles' lots since the
+    // worker's reply.
     this.#uploadLotDays(gl);
     this.#uploadLooks(gl);
-    this.#noteView(map, input);
 
-    const want: TileRef[] = [];
-    if (this.#steadyZoom.value >= MIN_TILE_Z) {
-      const lifted = this.#ground.state !== 'flat';
-      const lowM = lifted ? GROUND_MIN_M : 0;
-      const topM = lifted ? TALLEST_M + GROUND_MAX_M : TALLEST_M;
-      const seen = new Set<string>();
-      const fogEnd = fogRange(this.#centreW(input))[1];
-      // Map.coveringTiles passes its options on to MapLibre's own coveringTiles, which reads
-      // calculateTileZoom and terrain; the public options type leaves them out, hence a variable,
-      // not a literal.
-      const covering = {
-        tileSize: 512,
-        minzoom: MIN_TILE_Z,
-        maxzoom: MAX_TILE_Z,
-        calculateTileZoom: lifted
-          ? tileZoomOnGround(map.getPitch(), this.#steadyZoom.value)
-          : tileZoomToHorizon,
-        terrain: lifted ? ANY_GROUND : undefined
-      };
-      const tiles: TileRef[] = [];
-      for (const id of map.coveringTiles(covering)) {
-        const t = { z: id.canonical.z, x: id.canonical.x, y: id.canonical.y };
-        const key = tileKey(t);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        tiles.push(t);
-      }
-      // A mesh tile keeps each piece whole in the tile holding its centre: a tile just off screen
-      // may hold a piece that reaches into view.
-      const mesh = !!this.#opts.meshArchiveUrl;
-      if (mesh) tiles.push(...meshNeighbours(tiles, (t) => this.#matrix(input, t), topM, lowM));
-      for (const t of tiles) {
-        const margin = mesh ? meshOverhangUnits(t.z) : 0;
-        if (this.#fog && beyondFog(this.#matrix(input, t), fogEnd, topM, lowM, margin)) continue;
-        want.push(t);
-      }
-    }
-    const plan = planFrame(want, (k) => this.#tiles.has(k), this.#pending, this.#failed);
+    const ring = this.#ring(gl, map, want, view);
+    const plan = planFrame(
+      want,
+      (k) => this.#tiles.has(k),
+      this.#pending,
+      this.#failed,
+      undefined,
+      ring
+    );
     for (const t of plan.cancel) {
       this.#pending.delete(tileKey(t));
       this.#post({ type: 'cancel', ...t });
@@ -713,9 +736,123 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#post({ type: 'tile', ...t });
     }
     this.#drawn = plan.draw;
-    const keep = new Set([...plan.draw, ...want.map(tileKey)]);
-    for (const t of this.#tiles.evict(keep)) this.#freeTile(gl, t);
+    const keep = new Set([...plan.draw, ...this.#wanted.keys()]);
+    for (const key of keep) this.#noteSeen(key);
+    for (const t of this.#tiles.evict(keep, ring.held)) {
+      this.#aheadMemory.evicted(t.key);
+      this.#freeTile(gl, t);
+    }
     this.#notePending();
+  }
+
+  /** What this frame's view is put to, to say which tiles it wants. */
+  #viewTest(input: CustomRenderMethodInput): ViewTest {
+    const lifted = this.#ground.state !== 'flat';
+    return {
+      matrixOf: (t) => this.#matrix(input, t),
+      marginOf: this.#opts.meshArchiveUrl ? meshOverhangUnits : () => 0,
+      topM: lifted ? TALLEST_M + GROUND_MAX_M : TALLEST_M,
+      lowM: lifted ? GROUND_MIN_M : 0,
+      fogEndW: this.#fog ? fogRange(this.#centreW(input))[1] : null
+    };
+  }
+
+  #wantedTiles(map: MapLibreMap, input: CustomRenderMethodInput, view: ViewTest): TileRef[] {
+    if (this.#steadyZoom.value < MIN_TILE_Z) return [];
+    const { topM, lowM, fogEndW } = view;
+    const lifted = this.#ground.state !== 'flat';
+    // Map.coveringTiles passes its options on to MapLibre's own coveringTiles, which reads
+    // calculateTileZoom and terrain; the public options type leaves them out, hence a variable,
+    // not a literal.
+    const covering = {
+      tileSize: 512,
+      minzoom: MIN_TILE_Z,
+      maxzoom: MAX_TILE_Z,
+      calculateTileZoom: lifted
+        ? tileZoomOnGround(map.getPitch(), this.#steadyZoom.value)
+        : tileZoomToHorizon,
+      terrain: lifted ? ANY_GROUND : undefined
+    };
+    const seen = new Set<string>();
+    const tiles: TileRef[] = [];
+    for (const id of map.coveringTiles(covering)) {
+      const t = { z: id.canonical.z, x: id.canonical.x, y: id.canonical.y };
+      const key = tileKey(t);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tiles.push(t);
+    }
+    // A mesh tile keeps each piece whole in the tile holding its centre: a tile just off screen
+    // may hold a piece that reaches into view.
+    if (this.#opts.meshArchiveUrl) tiles.push(...meshNeighbours(tiles, view.matrixOf, topM, lowM));
+    if (fogEndW === null) return tiles;
+    return tiles.filter(
+      (t) => !beyondFog(this.#matrix(input, t), fogEndW, topM, lowM, view.marginOf(t.z))
+    );
+  }
+
+  /** The tiles to fetch ahead of the view, and what the memory allows of them. */
+  #ring(
+    gl: WebGL2RenderingContext,
+    map: MapLibreMap,
+    want: readonly TileRef[],
+    view: ViewTest
+  ): ReturnType<AheadMemory['plan']> {
+    const { lng, lat } = map.getCenter();
+    const ratio = map.getPixelRatio();
+    const [width, height] = [gl.drawingBufferWidth / ratio, gl.drawingBufferHeight / ratio];
+    const depth = aheadDepth(width, height, this.#steadyZoom.value);
+    // Farther than the view is long is a jump, not a pan.
+    this.#travel = followTravel(this.#travel, z15Tiles(lng, lat), performance.now(), depth * 2);
+
+    const { connection } = navigator as { connection?: { saveData?: boolean } };
+    const budget = this.#ahead ? aheadBudget(this.#cacheCap, connection?.saveData === true) : 0;
+    const tiles = budget > 0 ? tilesAhead(want, view, depth, this.#travel.dir) : [];
+    return this.#aheadMemory.plan(tiles, {
+      budget,
+      cap: this.#cacheCap,
+      bytesOf: (key) => this.#peekTile(key)?.bytes ?? 0,
+      wanted: new Set(this.#wanted.keys()),
+      coming: this.#pendingAheadCount(),
+      tile: this.#byKey.size === 0 ? 0 : this.#tiles.bytes / this.#byKey.size,
+      waiting: new Set(this.#arrived.map((a) => a.key))
+    });
+  }
+
+  /**
+   * Uploads every arrived tile the view wants, or, in a frame with none, one of those ahead of it:
+   * a moving frame never carries more for the ring than it does for one wanted tile.
+   */
+  #uploadArrived(gl: WebGL2RenderingContext): void {
+    const due = this.#arrived.filter((a) => this.#wanted.has(a.key));
+    if (due.length === 0) due.push(...this.#arrived.slice(0, 1));
+    if (due.length === 0) return;
+    this.#arrived = this.#arrived.filter((a) => !due.includes(a));
+    for (const { mesh, fromMesh } of due) this.#uploadTile(gl, mesh, fromMesh);
+    if (this.#arrived.length > 0) this.#map?.triggerRepaint();
+  }
+
+  /** The view wants or draws the tile: what was kept back while it was only ahead is told now. */
+  #noteSeen(key: string): void {
+    if (this.#aheadMemory.seen(key)) {
+      this.#loads++;
+      this.#opts.onTileLoaded?.();
+    }
+    const message = this.#aheadErrors.get(key);
+    if (message === undefined) return;
+    this.#aheadErrors.delete(key);
+    this.#opts.onArchiveError?.(message);
+  }
+
+  /** Forgets every request, reply and failure. */
+  #forgetTiles(): void {
+    this.#pending.clear();
+    this.#failed.clear();
+    this.#aheadErrors.clear();
+    this.#aheadMemory.clear();
+    this.#arrived = [];
+    this.#drawn = [];
+    this.#wanted = new Map();
   }
 
   /** Some of the lots the tile draws are cleared this frame. */
@@ -922,10 +1059,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
     this.#map?.triggerRepaint();
   }
 
+  /** Fetches tiles ahead of the view, or not: the bench measures both. */
+  setAhead(on: boolean): void {
+    this.#ahead = on;
+    this.#map?.triggerRepaint();
+  }
+
   /** The worker reopens the archive; failed tiles are cleared and asked for again. */
   retry(): void {
     this.#post({ type: 'retry' });
     this.#failed.clear();
+    this.#aheadErrors.clear();
     this.#map?.triggerRepaint();
   }
 
@@ -937,10 +1081,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const [z, x, y] = key.split('/').map(Number);
       this.#post({ type: 'cancel', z, x, y });
     }
-    this.#pending.clear();
-    this.#failed.clear();
-    this.#arrived = [];
-    this.#drawn = [];
+    this.#forgetTiles();
     this.#notePending();
     this.#map?.triggerRepaint();
   }
@@ -967,6 +1108,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
       tilesLoaded: this.#byKey.size,
       tilesDrawn: this.#drawn.length,
       pending: this.#pendingCount(),
+      pendingAhead: this.#pendingAheadCount(),
+      tilesAhead: this.#aheadMemory.unseen.size,
       loads: this.#loads,
       gpuBytes,
       triangles,
@@ -980,6 +1123,17 @@ export class MeshLotsLayer implements CustomLayerInterface {
       meshDecodeMsTotal: this.#meshDecodeMsTotal,
       meshDecodeMsMax: this.#meshDecodeMsMax
     };
+  }
+
+  /** The wanted tiles the last frame was without: what the bench measures the pop by. */
+  missingTiles(): MissingTiles {
+    const loaded = (key: string) => this.#byKey.has(key);
+    const missing: MissingTiles['missing'] = [];
+    for (const [key, t] of this.#wanted) {
+      if (loaded(key) || this.#failed.has(key)) continue;
+      missing.push({ key, bare: standIns(t, loaded).length === 0 });
+    }
+    return { wanted: this.#wanted.size, missing };
   }
 
   /**
@@ -1292,7 +1446,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (m.type === 'error') {
       this.#failed.add(key);
       this.#notePending();
-      this.#opts.onArchiveError?.(m.message);
+      if (this.#wanted.has(key)) this.#opts.onArchiveError?.(m.message);
+      else this.#aheadErrors.set(key, m.message);
       return;
     }
     // The worker asks the buildings archive at a mesh zoom only when the mesh tile failed.
@@ -1324,13 +1479,22 @@ export class MeshLotsLayer implements CustomLayerInterface {
         }
       }
     }
-    this.#arrived.push({ mesh, fromMesh: decoded });
+    this.#arrived.push({ key, mesh, fromMesh: decoded });
     this.#notePending();
     this.#map?.triggerRepaint();
   }
 
+  /** The tiles the view waits for: all that the page is told of. */
   #pendingCount(): number {
-    return this.#pending.size + this.#arrived.length;
+    let n = 0;
+    for (const key of this.#pending) if (this.#wanted.has(key)) n++;
+    for (const { key } of this.#arrived) if (this.#wanted.has(key)) n++;
+    return n;
+  }
+
+  /** The tiles on their way that the view does not want. */
+  #pendingAheadCount(): number {
+    return this.#pending.size + this.#arrived.length - this.#pendingCount();
   }
 
   #notePending(): void {
@@ -1447,10 +1611,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     lat: number,
     heightM: number
   ): { matrix: Float32Array; clip: [x: number, y: number, z: number, w: number] } {
-    const n = 2 ** MAX_TILE_Z;
-    const mx = ((lng + 180) / 360) * n;
-    const r = (lat * Math.PI) / 180;
-    const my = ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n;
+    const [mx, my] = z15Tiles(lng, lat);
     const t = { z: MAX_TILE_Z, x: Math.floor(mx), y: Math.floor(my) };
     const m = this.#matrix(input, t);
     const x = (mx - t.x) * MAPLIBRE_EXTENT;
@@ -1618,9 +1779,8 @@ export class MeshLotsLayer implements CustomLayerInterface {
     };
     this.#tiles.set(key, tile);
     this.#byKey.set(key, tile);
-    this.#loads++;
-    this.#notePending();
-    this.#opts.onTileLoaded?.();
+    // Told as the view wants it, in this frame's plan for a tile it wants already.
+    this.#aheadMemory.loaded(key);
   }
 
   #uploadPart(
@@ -1702,7 +1862,10 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   #freeTile(gl: WebGL2RenderingContext, t: GpuTile): void {
-    if (this.#byKey.get(t.key) === t) this.#byKey.delete(t.key);
+    if (this.#byKey.get(t.key) === t) {
+      this.#byKey.delete(t.key);
+      this.#aheadMemory.seen(t.key);
+    }
     for (const p of t.parts) {
       gl.deleteVertexArray(p.vao);
       for (const b of p.buffers) gl.deleteBuffer(b);

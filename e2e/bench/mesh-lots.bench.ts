@@ -2,7 +2,8 @@
 // buildings panned at the default camera and at pitch 70, with 5,000 lots changing state every
 // frame, and with 1,000 lots drawn as models. The pitch-70 pan also asserts the layer draws
 // prebuilt mesh tiles (`meshTiles` > 0, the camera's zoom reaching z14) and that none fell back
-// (`meshFallbacks` 0). Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels, so
+// (`meshFallbacks` 0). The tiles ahead cases pan one way over tiles not yet loaded, each with the
+// ring off and on, and report the wanted tiles that were missing. Each passes at p95 ≤ 33.3 ms (PAN_BAR_MS). fixture-0 has 18 parcels, so
 // every case needs a live dataset: SFH_BENCH_DATASET=<v> npm run bench:map.
 import { expect, test, type Page } from '@playwright/test';
 import type { SfhBrushDebug } from '../../src/lib/brush/debug';
@@ -11,7 +12,7 @@ import { defaultFrame } from '../../src/lib/map/camera';
 import type { SfhMapDebug } from '../../src/lib/map/debug';
 import { newVisitor } from '../helpers/game';
 import { meshSettled } from '../helpers/mesh';
-import { PAN_BAR_MS, panFor, pct, verdict } from './bench-util';
+import { missingLine, missingWhile, PAN_BAR_MS, panFor, pct, verdict } from './bench-util';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhBrush?: SfhBrushDebug };
 type CameraFrame = ReturnType<typeof defaultFrame>;
@@ -115,17 +116,60 @@ async function report(
 test('bench:map: mesh pan at the default camera', async ({ page }) => {
   const env = await open(page);
   await jump(page, defaultFrame(1280));
-  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
-  await report(page, 'mesh pan at the default camera', deltas, env);
+  const [deltas, missing] = await missingWhile(page, () =>
+    panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S })
+  );
+  await report(page, 'mesh pan at the default camera', deltas, env, ` ${missingLine(missing)}`);
 });
 
 test('bench:map: mesh pan at pitch 70', async ({ page }) => {
   // The app's pitch cap, looking south-west across the city: the buildings run to the horizon.
   const env = await open(page);
   await jump(page, { center: [-122.401, 37.789], zoom: 15, pitch: 70, bearing: 225 });
-  const deltas = await panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S });
-  await report(page, 'mesh pan at pitch 70', deltas, env, '', true);
+  const [deltas, missing] = await missingWhile(page, () =>
+    panFor(page, { ms: PAN_MS, speed: PAN_PX_PER_S })
+  );
+  await report(page, 'mesh pan at pitch 70', deltas, env, ` ${missingLine(missing)}`, true);
 });
+
+/** What each request for building tiles waits, as on a real network, ms. */
+const TILE_DELAY_MS = Number(process.env.SFH_BENCH_TILE_DELAY_MS ?? 150);
+
+/** A pan one way, west, over tiles not loaded before it. */
+const AHEAD_CASES: { name: string; frame: CameraFrame; px: number }[] = [
+  { name: 'default camera', frame: defaultFrame(1280), px: 900 },
+  { name: 'zoom 15 pitch 55', frame: BENCH_VIEW, px: 3600 },
+  { name: 'zoom 15 pitch 70', frame: { ...BENCH_VIEW, pitch: 70 }, px: 3600 }
+];
+
+for (const { name, frame, px } of AHEAD_CASES)
+  for (const speed of [360, 1200])
+    for (const ahead of [false, true])
+      test(`bench:map: tiles ahead ${ahead ? 'on' : 'off'}, ${name}, ${speed} px/s`, async ({
+        page
+      }) => {
+        await page.route(/\/(mesh-tiles|buildings)\.pmtiles/, async (route) => {
+          await new Promise((r) => setTimeout(r, TILE_DELAY_MS));
+          // A request the layer cancelled meanwhile has nothing left to continue.
+          await route.continue().catch(() => {});
+        });
+        const env = await open(page);
+        await page.evaluate((on) => (window as Win).__sfhMap!.setMeshAhead(on), ahead);
+        await jump(page, frame);
+        // What the page opened with, and any ring it had, is dropped: only this view is loaded.
+        await page.evaluate(() => (window as Win).__sfhMap!.reloadBuildings());
+        await meshSettled(page);
+        await page.waitForFunction(
+          () => (window as Win).__sfhMap!.meshStats()!.pendingAhead === 0,
+          null,
+          { timeout: 60_000 }
+        );
+        const [deltas, missing] = await missingWhile(page, () =>
+          panFor(page, { ms: (px / speed) * 1000, speed: -speed, flipMs: Infinity })
+        );
+        const extra = ` ahead=${ahead ? 'on' : 'off'} speed=${speed} tileDelay=${TILE_DELAY_MS}ms ${missingLine(missing)}`;
+        await report(page, `tiles ahead, ${name}`, deltas, env, extra);
+      });
 
 test('bench:map: lot churn', async ({ page }) => {
   const env = await open(page);

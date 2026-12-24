@@ -135,6 +135,8 @@ export async function mountMeshMap(o: {
           theme,
           coarse: false,
           fog: o.fog,
+          // Tiles ahead arrive after `settle`, and would move the counts a test compares.
+          ahead: false,
           ...o.layerOptions
         });
   if (layer) map.addLayer(layer);
