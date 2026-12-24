@@ -145,7 +145,7 @@ async function shapesOf(db: Duck): Promise<Map<string, Shape>> {
         LATERAL (SELECT i AS u, (i + 0.5) / greatest(1, floor(f.length_m)) AS t
                  FROM unnest(range(greatest(1, floor(f.length_m))::BIGINT)) r(i)) u,
         (SELECT ${edgeStepM} * (i + 0.5) AS d
-         FROM unnest(range(${Math.floor(edgeReachM / edgeStepM)})) r(i)) d
+         FROM unnest(range(${Math.ceil(edgeReachM / edgeStepM)})) r(i)) d
     ),
     hits AS (
       SELECT p.bid, p.u, p.d,
@@ -319,7 +319,8 @@ export async function housesOf(
   return houses;
 }
 
-const CRAFTSMAN_NOTE = /craftsman|side[ -]gable/i;
+// Whole words: a tile strip "beside gable" is not a side gable.
+const CRAFTSMAN_NOTE = /craftsman|\bside[ -]gable/i;
 
 /**
  * The type a read house teaches: the one that was read, or CR, which the readers had no code for. A

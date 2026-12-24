@@ -22,7 +22,9 @@ export const FRONTS_MODEL_VENV = path.join(
 
 /**
  * `uv run --project FRONTS_MODEL_PROJECT --frozen <args>`, with no __pycache__ written under
- * pipeline/, and on one thread so that sums do not depend on the machine's cores.
+ * pipeline/, and on one thread so that sums do not depend on the machine's cores. A copy of `uvRun`
+ * (lib/lidar/python.ts) and not a shared helper: that file is in the code hashes of the boxes and
+ * roofs, so an edit there would make both artifacts stale.
  */
 export function frontsRun(
   args: string[],

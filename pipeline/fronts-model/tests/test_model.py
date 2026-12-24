@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from fronts_model.__main__ import main
-from fronts_model.features import COLUMNS, TYPES, near_shares, read_houses
+from fronts_model.features import COLUMNS, FIELDS, TYPES, near_shares, read_houses
 
 OLD, NEW = "FCB", "PB"
 
@@ -142,6 +142,28 @@ def test_a_value_seldom_read_is_not_guessed(tmp_path):
     first["floors"] = 9
     got = lines(run("fields", rows, tmp_path))
     assert all(v != "9" for g in got for v, _ in g["floors"])
+
+
+def test_a_type_read_only_once_does_not_fail_the_run(tmp_path):
+    rows = town()
+    next(r for r in rows if r["read"])["read"] = "CO"
+    _, *got = lines(run("types", rows, tmp_path))
+    assert len(got) == len(rows)
+    assert all(g["p"][TYPES.index("CO")] == 0 for g in got)
+
+
+@pytest.mark.parametrize("read", ["", OLD])
+def test_a_house_with_every_fact_missing_still_gets_its_guesses(tmp_path, read):
+    rows = town()
+    bare = {c: "" for c in COLUMNS}
+    rows[7] = {**bare, "bid": "bare", "block": "0000", "x": 28, "y": 0, "read": read, "type": OLD}
+    p = lines(run("types", rows, tmp_path, "types"))[1 + 7]["p"]
+    assert np.isfinite(p).all() and math.fsum(p) == pytest.approx(1, abs=1e-9)
+    guess = lines(run("fields", rows, tmp_path, "fields"))[7]
+    assert guess["bid"] == "bare"
+    for field in FIELDS:
+        shares = [share for _, share in guess[field]]
+        assert np.isfinite(shares).all() and sum(shares) == pytest.approx(1, abs=0.001)
 
 
 def test_near_shares_weigh_the_nearest_readings_of_other_blocks(tmp_path):

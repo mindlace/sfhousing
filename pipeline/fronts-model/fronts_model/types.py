@@ -12,9 +12,21 @@ FOLDS = 4
 
 
 def likelihoods(numbers, near, read, train, ask, near_ask) -> np.ndarray:
-    """A model of the houses `train`, asked about the houses `ask`; a column a type of TYPES."""
+    """
+    A model of the houses `train`, asked about the houses `ask`; a column a type of TYPES. A tenth of
+    `train` only says when more rounds stop helping, which guesses better than all 150 rounds. That is
+    asked for by name, as scikit-learn otherwise decides it by the number of houses. The tenth holds
+    some of every type, so a type read only once teaches nothing.
+    """
+    kinds, count = np.unique(read[train], return_counts=True)
+    taught = np.isin(read[train], kinds[count >= 2])
+    train, near = train[taught], near[taught]
     model = HistGradientBoostingClassifier(
-        max_iter=150, learning_rate=0.08, max_leaf_nodes=20, random_state=0
+        max_iter=150,
+        learning_rate=0.08,
+        max_leaf_nodes=20,
+        early_stopping=True,
+        random_state=0,
     ).fit(np.hstack([numbers[train], near]), read[train])
     out = np.zeros((len(ask), len(TYPES)))
     columns = [TYPES.index(t) for t in model.classes_]

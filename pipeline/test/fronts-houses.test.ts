@@ -164,6 +164,12 @@ describe('housesOf', () => {
       expect(house.streetRoofM).toBe(16.5);
     });
 
+    it('find the street edge of a wall that stands 1.9 m behind the front line', async () => {
+      const { a, b } = await southSide('b02');
+      const side = await southSide('b02', { a: [a[0], a[1] - 1.9], b: [b[0], b[1] - 1.9] });
+      expect((await only(side)).streetRoofM).toBe(16.5);
+    });
+
     it('count from the middle of a sloping pavement', async () => {
       const house = await only(await southSide('b01', { pavementM: [18, 19, 20, 21, 30] }));
       expect(house.roofM).toBe(12);
@@ -275,6 +281,13 @@ describe('trainingType', () => {
     'is Craftsman by the note "%s", whatever the type and the year',
     (note) => {
       expect(trainingType(house('MR', 1950, { note }))).toBe('CR');
+    }
+  );
+
+  it.each(['tile strip beside gable', 'side slope beside gable'])(
+    'keeps its type with the note "%s"',
+    (note) => {
+      expect(trainingType(house('MR', 1930, { note }))).toBe('MR');
     }
   );
 
