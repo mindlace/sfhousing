@@ -4,10 +4,20 @@ import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PATHS } from '../pipeline/lib/version';
 import { CannotRun } from './lib/cannot-run';
-import { importsOf as importsOfIn } from './lib/imports';
+import { GROUP_ENTRIES } from './group/key';
+import { HISTORY_PROJECTS_ENTRIES, HISTORY_THINGS_ENTRIES } from './history/key';
+import { closure, importsOf as importsOfIn } from './lib/imports';
+import { EVIDENCE_ENTRIES } from './lib/key';
 import { PLUMBING } from './lib/plumbing';
+import { LOTS_ENTRIES } from './lots/key';
 
 const repoRoot = resolve(__dirname, '..');
+
+/**
+ * The one file beside the plumbing's users that may reach R2: it moves the record's files to and
+ * from the private archive, and no step that makes committed data imports it.
+ */
+const ARCHIVE = { file: 'reference/archive.ts', may: 'pipeline/lib/r2.ts' };
 
 const posix = (p: string): string => p.split(sep).join('/');
 
@@ -44,8 +54,10 @@ function offending(files: string[], text?: string): string[] {
     const isSpec = f.endsWith('.spec.ts');
     for (const t of importsOf(f, text)) {
       if (t === 'src/lib/sim' || t.startsWith('src/lib/sim/')) bad.push(`${f} -> ${t}`);
-      else if ((t === 'pipeline' || t.startsWith('pipeline/')) && !allowedFromPipeline(t, isSpec))
+      else if ((t === 'pipeline' || t.startsWith('pipeline/')) && !allowedFromPipeline(t, isSpec)) {
+        if (f === ARCHIVE.file && sameFile(t, ARCHIVE.may)) continue;
         bad.push(`${f} -> ${t}`);
+      }
     }
   }
   return bad;
@@ -65,6 +77,20 @@ describe("the record's boundaries", () => {
     expect(PLUMBING).toHaveLength(7);
     expect(PLUMBING).toContain('pipeline/lib/build-error.ts');
     for (const f of PLUMBING) expect(statSync(join(repoRoot, f)).isFile()).toBe(true);
+  });
+
+  it('lets the archive alone reach R2, and no key covers the archive', () => {
+    const r2 = "import { a } from '../pipeline/" + "lib/r2'";
+    expect(offending([ARCHIVE.file], r2)).toEqual([]);
+    expect(offending(['reference/x.ts'], r2)).toEqual([`reference/x.ts -> ${'pipeline/lib/r2'}`]);
+    const keyed = [
+      ...EVIDENCE_ENTRIES,
+      ...LOTS_ENTRIES,
+      ...GROUP_ENTRIES,
+      ...HISTORY_THINGS_ENTRIES,
+      ...HISTORY_PROJECTS_ENTRIES
+    ];
+    expect(closure(repoRoot, keyed)).not.toContain(ARCHIVE.file);
   });
 
   it('reads import and export specifiers, static and dynamic', () => {
