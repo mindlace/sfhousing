@@ -145,7 +145,7 @@ const steps: Record<string, { help: string; run: Step }> = {
     }
   },
   solids: {
-    help: 'mesh every building on each lot from the locked building boxes, from its accepted roof fit where the lock has building-roof-fits, or from its hand-made shape (pipeline/towers, whose scores must be in date), and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
+    help: 'mesh every building on each lot from the locked building boxes, from its accepted roof fit where the lock has building-roof-fits, or from its hand-made shape (pipeline/towers, whose scores must be in date), carve the front of each house where the lock has building-fronts, and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const lock = str(args.flags.lock);

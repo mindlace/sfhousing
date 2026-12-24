@@ -82,7 +82,9 @@ describe('building-solids artifact', () => {
       'overture-buildings',
       'datasf-parcels',
       'protomaps-basemap',
-      'building-roof-fits'
+      'building-roof-fits',
+      'building-fronts',
+      'ground-surface'
     ]);
   });
 
@@ -93,7 +95,7 @@ describe('building-solids artifact', () => {
       code
     );
     const text = solidsUpstreamVersion(i);
-    expect(text.startsWith('solids/2 code=cccccccccccc config=')).toBe(true);
+    expect(text.startsWith('solids/3 code=cccccccccccc config=')).toBe(true);
     expect(text).toContain('overture-buildings=-');
     const parsed = parseSolidsUpstreamVersion(text);
     expect(parsed.sources['datasf-parcels']).toBe(i.sources['datasf-parcels'].slice(0, 12));
@@ -102,8 +104,8 @@ describe('building-solids artifact', () => {
   });
 
   it('refuses another version format', () => {
-    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/2/);
-    expect(() => parseSolidsUpstreamVersion('solids/2 code=zz')).toThrow(/bad field/);
+    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/3/);
+    expect(() => parseSolidsUpstreamVersion('solids/3 code=zz')).toThrow(/bad field/);
   });
 
   it('stops build on a gated source that moved', () => {
@@ -160,14 +162,17 @@ describe('building-solids artifact', () => {
     ]);
   });
 
-  it('finds its two parquet files by lock entry', () => {
+  it('finds its three parquet files by lock entry', () => {
     const entry = sourceEntry(SOLIDS_ID, 'x');
-    entry.files = [SOLIDS_FILES.buildings, SOLIDS_FILES.pieces, SOLIDS_FILES.inputs].map(
-      (name) => ({ ...entry.files[0], name, sha256: sha(name) })
-    );
+    entry.files = Object.values(SOLIDS_FILES).map((name) => ({
+      ...entry.files[0],
+      name,
+      sha256: sha(name)
+    }));
     expect(solidsFilesOf({ sources: [entry] }, '/raw', true)).toEqual({
       buildings: `/raw/${SOLIDS_FILES.buildings}`,
-      pieces: `/raw/${SOLIDS_FILES.pieces}`
+      pieces: `/raw/${SOLIDS_FILES.pieces}`,
+      fronts: `/raw/${SOLIDS_FILES.fronts}`
     });
     expect(solidsFilesOf({ sources: [] }, '/raw', true)).toBeNull();
   });
@@ -191,6 +196,7 @@ describe('the shared artifact index', () => {
     const contents = {
       [SOLIDS_FILES.buildings]: 'b',
       [SOLIDS_FILES.pieces]: 'p',
+      [SOLIDS_FILES.fronts]: 'f',
       [SOLIDS_FILES.inputs]: inputs
     };
     for (const [name, text] of Object.entries(contents)) writeFileSync(join(raw, name), text);

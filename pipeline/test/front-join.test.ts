@@ -1,0 +1,606 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { FRONT_FOOT_DM, FRONT_KIND } from '../../src/lib/data/front-faces';
+import { pieceSolid, solidEdgeUse, solidTriangles } from '../../src/lib/solids/piece';
+import type { Pt, Ring } from '../../src/lib/solids/rings';
+import { frontFromBlobs, frontToBlobs } from '../lib/front-kit/blob';
+import { emptyFrontCounts, frontRows, Neighbours } from '../lib/front-kit/city';
+import { siteOf } from '../lib/front-kit/frame';
+import { houseFront, type House } from '../lib/front-kit/house';
+import {
+  addedTriangles,
+  createFrontBuilder,
+  wholeOf,
+  type BuiltFront,
+  type FrontBuilder,
+  type PieceWithFront
+} from '../lib/front-kit/join';
+import type { Front } from '../lib/front-kit/parts';
+import { sideFrame } from '../lib/front-kit/pavement';
+import { lookOf, prism } from '../lib/front-kit/solid';
+import { frontOf } from '../lib/front-kit/types';
+import type { FrontRecord } from '../lib/fronts/record';
+import type { StreetSide } from '../lib/fronts/sides';
+import type { ArtifactPiece } from '../lib/solids/assemble';
+
+const GROUND_M = 20;
+const record = (over: Partial<FrontRecord> = {}): FrontRecord => ({
+  bid: 'b',
+  lot: 'A',
+  source: 'read',
+  type: 'FCB',
+  floors: 3,
+  roof: 'cornice',
+  bay: 'angled',
+  bays: 1,
+  doorSide: 'left',
+  doorLevel: 'ground',
+  entry: 'recessed',
+  stair: 'none',
+  garage: 'single',
+  shop: false,
+  overhang: false,
+  tone: 'light',
+  ...over
+});
+
+/** A front line that runs 33 degrees off east, so that no wall falls along the grid. */
+function sideOf(lengthM: number, over: Partial<StreetSide> = {}): StreetSide {
+  const turn = (33 * Math.PI) / 180;
+  const a: Pt = [50_700, 25_100];
+  return {
+    bid: 'b',
+    ordinal: 0,
+    cnn: '1',
+    street: 'A ST',
+    a,
+    b: [a[0] + lengthM * Math.cos(turn), a[1] + lengthM * Math.sin(turn)],
+    lengthM,
+    strayM: 0,
+    addresses: 1,
+    role: 'main',
+    toLotLineM: 2,
+    pavementM: Array.from({ length: Math.ceil(lengthM) + 1 }, () => GROUND_M),
+    ...over
+  };
+}
+const rect = (u0: number, v0: number, u1: number, v1: number): Pt[] => [
+  [u0, v0],
+  [u1, v0],
+  [u1, v1],
+  [u0, v1]
+];
+const onGrid = (side: StreetSide, ring: Pt[]): Ring =>
+  ring.map(([u, v]) => sideFrame(side).toGrid(u, v));
+const inCity = (side: StreetSide, ring: Pt[]): Ring =>
+  ring.map(([u, v]) => sideFrame(side).toCity(u, v));
+
+function pieceOn(side: StreetSide, lot: string | null, plan: Pt[], heightM: number): ArtifactPiece {
+  const ring = onGrid(side, plan).map(([x, y]): Pt => [Math.round(x), Math.round(y)]);
+  return {
+    parcelId: lot,
+    bid: 'b',
+    ordinal: 0,
+    method: 'prisms',
+    fallback: null,
+    groundM: GROUND_M,
+    groundMinM: GROUND_M,
+    mesh: pieceSolid([{ rings: [ring], baseM: 0, heightM }])
+  } as ArtifactPiece;
+}
+
+/** A house 15 m deep whose lots are strips of these widths, left to right, running 2 m out. */
+function house(widths = [7.6], o: { heightM?: number; side?: Partial<StreetSide> } = {}): House {
+  const widthM = widths.reduce((s, w) => s + w, 0);
+  const side = sideOf(widthM, o.side);
+  const lots = new Map<string, Ring[]>();
+  let from = 0;
+  const pieces = widths.map((w, k) => {
+    const lot = 'ABC'[k];
+    lots.set(lot, [onGrid(side, rect(from, -20, from + w, 2))]);
+    const piece = pieceOn(side, lot, rect(from, -15, from + w, 0), o.heightM ?? 9);
+    from += w;
+    return piece;
+  });
+  return { record: record(), sides: [side], pieces, lots, neighbours: [] };
+}
+
+let build: FrontBuilder;
+beforeAll(async () => {
+  build = await createFrontBuilder();
+});
+
+function built(h: House): BuiltFront {
+  const got = houseFront(build, h);
+  if ('fallback' in got) throw new Error(`${got.fallback}: ${got.why}`);
+  return got;
+}
+const only = (b: BuiltFront): PieceWithFront => [...b.pieces.values()][0];
+/** The kit's own front for a house, with nothing tried again. */
+const kitFront = (h: House, over: Partial<FrontRecord> = {}): Front =>
+  frontOf(
+    { ...h.record, ...over },
+    siteOf(h.sides[0], { groundM: GROUND_M, roofM: 9, depthM: 15, neighbours: h.neighbours })
+  );
+const join = (h: House, front: Front) => build({ ...h, fronts: [{ front, side: h.sides[0] }] });
+/** A front's vertices in the side's (u, v, z). */
+const placesOf = (h: House, { front }: PieceWithFront): [number, number, number][] =>
+  Array.from(front.x, (x, v) => [
+    ...sideFrame(h.sides[0]).fromGrid(x, front.y[v]),
+    front.zDm[v] === FRONT_FOOT_DM ? -40 : front.zDm[v] / 10
+  ]);
+
+const NO_TRIANGLES = {
+  x: new Int32Array(),
+  y: new Int32Array(),
+  zDm: new Int16Array(),
+  normals: new Int8Array(),
+  gradient: new Uint8Array(),
+  indices: new Uint32Array()
+};
+/** Six times the volume in steps and decimetres, below 0 when wound inwards; the foot at -400. */
+function volumeOf(m: ReturnType<typeof wholeOf>): number {
+  const at = (v: number) => [m.x[v] - m.x[0], m.y[v] - m.y[0], Math.max(-400, m.zDm[v])];
+  let sum = 0;
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => at(m.indices[t + k]));
+    sum += a[0] * (b[1] * c[2] - b[2] * c[1]);
+    sum += a[1] * (b[2] * c[0] - b[0] * c[2]);
+    sum += a[2] * (b[0] * c[1] - b[1] * c[0]);
+  }
+  return sum;
+}
+
+describe('createFrontBuilder', () => {
+  it.each(['FCB', 'AP', 'MR'] as const)('closes body and front together: %s', (type) => {
+    const h = { ...house(), record: record({ type, doorLevel: 'upper', stair: 'straight' }) };
+    const { body, front } = only(built(h));
+    expect(solidEdgeUse(wholeOf({ body, front })).open).toBe(0);
+    expect(solidEdgeUse(body).open).toBeGreaterThan(0);
+    // wound outwards as today's is, and little less of it
+    const today = wholeOf({ body: h.pieces[0].mesh, front: { ...front, ...NO_TRIANGLES } });
+    const share = volumeOf(wholeOf({ body, front })) / volumeOf(today);
+    expect(share).toBeGreaterThan(0.9);
+    expect(share).toBeLessThan(1.02);
+    expect(body.zDm.some((z) => z === 0)).toBe(true);
+    expect(front.zDm.some((z) => z === FRONT_FOOT_DM)).toBe(true);
+    expect(front.faces.some((f) => f.kind === FRONT_KIND.door)).toBe(true);
+  });
+
+  it("takes the front metre off and leaves the rest of today's shape", () => {
+    const h = house();
+    const { body } = only(built(h));
+    const today = h.pieces[0].mesh;
+    const has = new Set(Array.from(today.x, (x, v) => `${x},${today.y[v]},${today.zDm[v]}`));
+    const { setbackM } = kitFront(h);
+    const frame = sideFrame(h.sides[0]);
+    let behind = 0;
+    for (let v = 0; v < body.x.length; v++) {
+      const [, out] = frame.fromGrid(body.x[v], body.y[v]);
+      // the front's own wall reaches 0.35 m behind the cut
+      expect(out).toBeLessThan(-setbackM + 0.15);
+      if (out > -setbackM - 0.6) continue;
+      behind++;
+      expect(has).toContain(`${body.x[v]},${body.y[v]},${body.zDm[v]}`);
+    }
+    expect(behind).toBeGreaterThan(8);
+  });
+
+  it('keeps the light and the normals of what it leaves', () => {
+    const h = house();
+    const { body } = only(built(h));
+    const today = h.pieces[0].mesh;
+    const rowsOf = (m: typeof today) =>
+      Array.from(m.x, (x, v) =>
+        [x, m.y[v], m.zDm[v], ...m.normals.subarray(3 * v, 3 * v + 3), m.gradient[v]].join()
+      );
+    const has = new Set(rowsOf(today));
+    const frame = sideFrame(h.sides[0]);
+    const back = rowsOf(body).filter((_, v) => frame.fromGrid(body.x[v], body.y[v])[1] < -14);
+    expect(back.length).toBeGreaterThan(0);
+    for (const row of back) expect(has).toContain(row);
+  });
+
+  it('puts a face with a corner between the foot and the base in the front part', () => {
+    const h = house();
+    // a hole in the side of the body from 2 m below the base to 1 m over it
+    const front = kitFront(h);
+    const hole = prism(
+      [{ at: [-1, -8] }, { at: [-1, -6] }, { at: [2, -6] }, { at: [2, -8] }],
+      -2,
+      1
+    );
+    const got = join(h, { ...front, cut: [...front.cut, hole] });
+    if ('fallback' in got) throw new Error(got.why);
+    const { body, front: mesh } = only(got);
+    const places = placesOf(h, only(got));
+    const isWallSide = (v: number) => Math.abs(places[v][0]) < 0.1 && places[v][1] < -2;
+    const sides = [...mesh.indices].filter(isWallSide);
+    expect(sides.length).toBeGreaterThan(0);
+    for (const v of sides) expect(mesh.faces[mesh.faceOf[v]].kind).toBe(FRONT_KIND.plain);
+    expect(places.some(([, , z]) => z === -2)).toBe(true);
+    // the body holds its foot and heights over the base alone, and the two still close
+    expect(solidEdgeUse(wholeOf({ body, front: mesh })).open).toBe(0);
+  });
+
+  it('keeps each triangle in one face and shares no vertex between faces', () => {
+    const { front } = only(built(house()));
+    for (let t = 0; t < front.indices.length; t += 3) {
+      const faces = [0, 1, 2].map((k) => front.faceOf[front.indices[t + k]]);
+      expect(new Set(faces).size).toBe(1);
+    }
+    expect(front.faceOf).toHaveLength(front.x.length);
+    expect(Math.max(...front.faceOf)).toBe(front.faces.length - 1);
+    expect(front.alongCm).toHaveLength(front.x.length);
+  });
+
+  it('measures along a face from its left end seen from the street', () => {
+    const h = house();
+    const piece = only(built(h));
+    const places = placesOf(h, piece);
+    const { front } = piece;
+    let walls = 0;
+    places.forEach(([u], v) => {
+      const face = front.faces[front.faceOf[v]];
+      if (face.kind !== FRONT_KIND.wall) return;
+      if (face.lengthCm !== 760) return;
+      walls++;
+      // the wall runs from side to side of the body, whose corners are rounded to half a step
+      // in x and in y: 8.5 cm
+      expect(Math.abs(front.alongCm[v] - Math.max(0, 100 * u))).toBeLessThan(9);
+    });
+    expect(walls).toBeGreaterThan(0);
+  });
+
+  it('keeps along and height right after the lot cut', () => {
+    const whole = house([7.6]);
+    const parted = house([3, 4.6]);
+    const got = built(parted);
+    const rowsOf = (h: House, p: PieceWithFront) =>
+      placesOf(h, p).map(([u, v, z], i) => ({
+        at: `${p.front.x[i]},${p.front.y[i]},${p.front.zDm[i]}`,
+        u,
+        v,
+        z,
+        along: p.front.alongCm[i],
+        face: JSON.stringify(p.front.faces[p.front.faceOf[i]]),
+        kind: p.front.faces[p.front.faceOf[i]].kind
+      }));
+    const [left, right] = ['A', 'B'].map((lot) => rowsOf(parted, got.pieces.get(lot)!));
+    // the two halves of a wall name one face, its whole length and the same along at the cut
+    const shared = left.filter((l) =>
+      right.some((r) => r.at === l.at && r.face === l.face && l.kind !== FRONT_KIND.plain)
+    );
+    expect(shared.length).toBeGreaterThan(0);
+    for (const l of shared)
+      expect(right.filter((r) => r.at === l.at && r.face === l.face).map((r) => r.along)).toContain(
+        l.along
+      );
+    const alongs = new Map(
+      rowsOf(whole, only(built(whole))).map((r) => [`${r.at} ${r.face}`, r.along])
+    );
+    const known = [...left, ...right].filter((r) => alongs.has(`${r.at} ${r.face}`));
+    expect(known.length).toBeGreaterThan(40);
+    for (const r of known) expect(alongs.get(`${r.at} ${r.face}`)).toBe(r.along);
+  });
+
+  it('gives a bay on a lot line to both lots, each its half', () => {
+    const h = { ...house([3.8, 3.8]), record: record({ type: 'AP' }) };
+    const got = built(h);
+    const spans = ['A', 'B'].map((lot) => {
+      const piece = got.pieces.get(lot)!;
+      expect(solidEdgeUse(wholeOf(piece)).open).toBe(0);
+      const places = placesOf(h, piece);
+      const at = places
+        .filter((_, v) => piece.front.faces[piece.front.faceOf[v]].kind === FRONT_KIND.bay)
+        .map(([u]) => u);
+      return [Math.min(...at), Math.max(...at)];
+    });
+    expect(spans[0][0]).toBeLessThan(3);
+    expect(spans[0][1]).toBeCloseTo(3.8, 0);
+    expect(spans[1][0]).toBeCloseTo(3.8, 0);
+    expect(spans[1][1]).toBeGreaterThan(4.6);
+  });
+
+  it('gives what stands over the pavement to the nearest lot', () => {
+    // the lots end at the front line, so the bays and the stair stand on neither
+    const h = house([3, 4.6]);
+    const side = h.sides[0];
+    h.lots = new Map([
+      ['A', [onGrid(side, rect(0, -20, 3, 0))]],
+      ['B', [onGrid(side, rect(3, -20, 7.6, 0))]]
+    ]);
+    const front = kitFront(h);
+    const step = prism(
+      rect(1, -1, 5, 1.5)
+        .map((at) => ({ at }))
+        .reverse(),
+      -40,
+      1,
+      {
+        top: lookOf({ kind: FRONT_KIND.steps })
+      }
+    );
+    const got = join(h, { ...front, add: [front.add[0], step], cut: [] });
+    if ('fallback' in got) throw new Error(got.why);
+    const outOf = (lot: string) =>
+      placesOf(h, got.pieces.get(lot)!)
+        .filter(([, v]) => v > 0.5)
+        .map(([u]) => u);
+    const [left, right] = [outOf('A'), outOf('B')];
+    expect(Math.min(...left)).toBeCloseTo(1, 0);
+    expect(Math.max(...left)).toBeLessThan(3.15);
+    expect(Math.min(...right)).toBeGreaterThan(2.85);
+    expect(Math.max(...right)).toBeCloseTo(5, 0);
+  });
+
+  it('gives a lot with a sliver of the front none of it, and the next lot that part', () => {
+    const h = house([0.2, 7.4]);
+    const got = built(h);
+    const reachOf = (lot: string) => {
+      const places = placesOf(h, got.pieces.get(lot)!);
+      return { u: Math.min(...places.map((p) => p[0])), v: Math.max(...places.map((p) => p[1])) };
+    };
+    const { front } = got.pieces.get('A')!;
+    if (front.indices.length) expect(reachOf('A').v).toBeLessThan(-kitFront(h).setbackM + 0.15);
+    expect(reachOf('B').u).toBeLessThan(0.1);
+    for (const piece of got.pieces.values()) expect(solidEdgeUse(wholeOf(piece)).open).toBe(0);
+  });
+
+  it('gives a piece on no lot only the walls of the openings in it, and the only piece all', () => {
+    const h = house();
+    const side = h.sides[0];
+    const strip = pieceOn(side, null, rect(0, -3, 7.6, 0), 9);
+    const main = pieceOn(side, 'A', rect(0, -15, 7.6, -3), 9);
+    const got = built({ ...h, pieces: [main, strip] });
+    for (const [, v] of placesOf(h, got.pieces.get('')!))
+      expect(v).toBeLessThan(-kitFront(h).setbackM + 0.15);
+    expect(got.pieces.get('A')!.front.indices.length).toBeGreaterThan(0);
+    const alone = built({ ...h, pieces: [{ ...h.pieces[0], parcelId: null }] });
+    expect(alone.pieces.get('')!.front.indices.length).toBeGreaterThan(0);
+  });
+
+  it('leaves a piece the front does not reach as it is', () => {
+    const h = house();
+    const rear = pieceOn(h.sides[0], 'R', rect(0, -25, 7.6, -15), 5);
+    h.lots = new Map([...h.lots, ['R', [onGrid(h.sides[0], rect(0, -30, 7.6, -15))]]]);
+    const got = built({ ...h, pieces: [h.pieces[0], rear] });
+    expect(got.pieces.get('R')!.body).toBe(rear.mesh);
+    expect(got.pieces.get('R')!.front.indices).toHaveLength(0);
+  });
+
+  it('builds a corner house with the corner wall behind the main one', () => {
+    const h = house();
+    const main = h.sides[0];
+    // the side on the right, from the front corner back
+    const [a, b] = inCity(main, [
+      [7.6, 0],
+      [7.6, -15]
+    ]);
+    const corner = { ...sideOf(15), role: 'corner' as const, ordinal: 1, a, b };
+    const got = houseFront(build, { ...h, sides: [main, corner] });
+    if ('fallback' in got) throw new Error(got.why);
+    expect(got.retries).toEqual([]);
+    const piece = only(got);
+    expect(solidEdgeUse(wholeOf(piece)).open).toBe(0);
+    const places = placesOf(h, piece);
+    const side = places.filter(
+      (_, v) => piece.front.faces[piece.front.faceOf[v]].kind === FRONT_KIND.side
+    );
+    expect(side.length).toBeGreaterThan(0);
+    for (const [u, v] of side) {
+      expect(u).toBeCloseTo(7.6 - 0.75, 0);
+      expect(v).toBeLessThan(-0.7);
+    }
+  });
+
+  it('falls back without throwing', () => {
+    const fallbackOf = (h: House) => {
+      const got = houseFront(build, h);
+      return 'fallback' in got ? got.fallback : 'built';
+    };
+    expect(fallbackOf(house([2.8]))).toBe('narrow');
+    expect(fallbackOf(house([3]))).toBe('built');
+    const under = Array.from({ length: 9 }, () => GROUND_M + 7);
+    expect(fallbackOf(house([7.6], { side: { pavementM: under } }))).toBe('low');
+    expect(fallbackOf(house([7.6], { side: { strayM: 1.2 } }))).toBe('bent');
+    // a neighbour before the front, which the kit was not told of
+    const h = house([7.6], { side: { toLotLineM: 4 } });
+    const stair = kitFront(h, { doorLevel: 'upper', stair: 'straight' });
+    const before = inCity(h.sides[0], rect(-3, 0.5, 10, 2));
+    expect(join({ ...h, neighbours: [before] }, stair)).toMatchObject({
+      fallback: 'neighbour'
+    });
+    // one party wall drawn twice is no neighbour in the way
+    const beside = inCity(h.sides[0], rect(-7, -15, 0.3, 0));
+    expect(join({ ...h, neighbours: [beside] }, kitFront(h))).not.toHaveProperty('fallback');
+    expect(fallbackOf({ ...h, record: record({ type: 'GB' }) })).toBe('no_kit');
+  });
+
+  it('falls back at 151 triangles added, not at 150', () => {
+    const h = house();
+    const front = kitFront(h);
+    const own = join(h, front);
+    if ('fallback' in own) throw new Error(own.why);
+    const added = addedTriangles(own, h.pieces).get('A')!;
+    // blocks apart from the house, each closed, bring the count to what is asked
+    const block = (k: number, corners: number) =>
+      prism(
+        Array.from({ length: corners }, (_, i) => {
+          const turn = (-2 * Math.PI * i) / corners;
+          return { at: [1 + 2 * k + 0.7 * Math.cos(turn), 4 + 0.7 * Math.sin(turn)] as const };
+        }),
+        2,
+        3
+      );
+    // a prism of n corners has 4n - 4 triangles
+    const blocks = (total: number): ReturnType<typeof prism>[] => {
+      const out: ReturnType<typeof prism>[] = [];
+      for (let left = total; left > 0;) {
+        const corners = left >= 16 ? 3 : left / 4 + 1;
+        out.push(block(out.length, corners));
+        left -= 4 * corners - 4;
+      }
+      return out;
+    };
+    const room = 150 - added;
+    const more = room - (room % 4);
+    const full = join(h, { ...front, add: [...front.add, ...blocks(more)] });
+    expect('fallback' in full).toBe(false);
+    const over = join(h, { ...front, add: [...front.add, ...blocks(more + 8)] });
+    expect(over).toMatchObject({ fallback: 'triangles' });
+  });
+
+  it('names a thrown error', () => {
+    const h = house();
+    const front = kitFront(h);
+    const bad = lookOf({ kind: 99 });
+    const block = prism(
+      rect(1, 3, 2, 4)
+        .map((at) => ({ at }))
+        .reverse(),
+      1,
+      2,
+      { top: bad }
+    );
+    expect(join(h, { ...front, add: [...front.add, block] })).toEqual({
+      fallback: 'failed',
+      why: expect.stringContaining('kind')
+    });
+  });
+
+  it('refuses a house whose shape today is open', () => {
+    const h = house();
+    const { mesh } = h.pieces[0];
+    const open = { ...mesh, indices: mesh.indices.slice(3) };
+    expect(join({ ...h, pieces: [{ ...h.pieces[0], mesh: open }] }, kitFront(h))).toMatchObject({
+      fallback: 'open'
+    });
+  });
+});
+
+describe('houseFront', () => {
+  it('brings the door down where its stair would enter a neighbour', () => {
+    const h = house([7.6], { side: { toLotLineM: 4 } });
+    h.record = record({ doorLevel: 'upper', stair: 'straight' });
+    expect(houseFront(build, h)).toMatchObject({ retries: [] });
+    // before the door, further out than the kit looks
+    const wall = inCity(h.sides[0], rect(-1, 1.2, 4, 3));
+    const got = houseFront(build, { ...h, neighbours: [wall] });
+    expect(got).toMatchObject({ retries: ['door_lowered'], door: { zeroM: GROUND_M } });
+    const { front } = only(got as BuiltFront);
+    expect(front.faces.some((f) => f.kind === FRONT_KIND.steps)).toBe(false);
+    expect(front.faces.some((f) => f.kind === FRONT_KIND.door)).toBe(true);
+  });
+
+  it('tries a front with less on it when it has too many triangles', () => {
+    const h = house();
+    const seen: number[] = [];
+    const count: FrontBuilder = (i) => {
+      seen.push(i.fronts[0].front.add.length);
+      return seen.length === 1 ? { fallback: 'triangles', why: '160' } : build(i);
+    };
+    expect(houseFront(count, h)).toMatchObject({ retries: ['simpler'] });
+    expect(seen[1]).toBeLessThan(seen[0]);
+    const never: FrontBuilder = () => ({ fallback: 'triangles', why: '160' });
+    expect(houseFront(never, h)).toEqual({ fallback: 'triangles', why: '160' });
+  });
+
+  it('leaves out a corner side rather than the main front', () => {
+    const h = house();
+    const [a, b] = inCity(h.sides[0], [
+      [7.6, 0],
+      [7.6, -15]
+    ]);
+    const corner = { ...sideOf(15), role: 'corner' as const, a, b };
+    const once: FrontBuilder = (i) =>
+      i.fronts.length > 1 ? { fallback: 'cut', why: 'corner' } : build(i);
+    expect(houseFront(once, { ...h, sides: [h.sides[0], corner] })).toMatchObject({
+      retries: ['corner_left_out']
+    });
+  });
+
+  it('says where the door and the garage meet the pavement', () => {
+    const climbing = Array.from({ length: 9 }, (_, k) => GROUND_M + k / 5);
+    const got = houseFront(build, house([7.6], { side: { pavementM: climbing } }));
+    if ('fallback' in got) throw new Error(got.why);
+    const { door, garage } = got;
+    expect(door!.lngLat[0]).toBeCloseTo(-122.42, 1);
+    expect(garage!.zeroM).toBeGreaterThan(door!.zeroM);
+    for (const { zeroM } of [door!, garage!]) {
+      expect(zeroM).toBeGreaterThan(GROUND_M);
+      expect(zeroM).toBeLessThan(GROUND_M + 1.6);
+    }
+  });
+});
+
+describe('frontRows', () => {
+  const cityOf = (h: House, records: FrontRecord[]) => ({
+    records: new Map(records.map((r) => [r.bid, r])),
+    sides: new Map([['b', h.sides]]),
+    neighbours: new Neighbours(),
+    build
+  });
+  const lotsOf = (h: House) => new Map([...h.lots].map(([lot, rings]) => [lot, [rings]]));
+
+  it('leaves a tower and a building with no record alone', () => {
+    const h = house();
+    const counts = emptyFrontCounts();
+    const tower = { ...h.pieces[0], bid: 'tower', method: 'modelled' as const };
+    const shop = { ...h.pieces[0], bid: 'shop' };
+    const was = structuredClone(h.pieces);
+    const rows = frontRows(cityOf(h, [h.record]), [tower, ...h.pieces, shop], lotsOf(h), counts);
+    expect(rows.map((r) => r.bid)).toEqual(['b']);
+    expect(h.pieces).toEqual(was);
+    expect(counts).toMatchObject({
+      'solids.fronts': 1,
+      'solids.fronts.read': 1,
+      'solids.fronts.guessed': 0,
+      'solids.fronts.type.FCB': 1
+    });
+    expect(counts['solids.fronts.max_added']).toBe(rows[0].added_triangles);
+    expect(counts['solids.fronts.added_mean_x10']).toBe(10 * counts['solids.fronts.max_added']);
+  });
+
+  it('counts a type the kit does not have apart from a failure, without blobs', () => {
+    const h = house([3, 4.6]);
+    const counts = emptyFrontCounts();
+    const rows = frontRows(cityOf(h, [record({ type: 'GB' })]), h.pieces, lotsOf(h), counts);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row).toMatchObject({ fallback: 'no_kit', added_triangles: 0, body: 'today' });
+      expect(row).not.toHaveProperty('front_vertices');
+    }
+    expect(counts).toMatchObject({
+      'solids.fronts': 0,
+      'solids.fronts.fallback.no_kit': 1,
+      'solids.fronts.fallback.failed': 0
+    });
+  });
+
+  it("finds the buildings near a side, less the house's own outline", () => {
+    const h = house();
+    const all = new Neighbours();
+    const at = (u: number) => inCity(h.sides[0], rect(u, -15, u + 7, 0));
+    all.add('b', at(0.3));
+    all.add('next', at(7.6));
+    all.add('far', at(60));
+    expect(all.near('b', h.sides)).toEqual([at(7.6)]);
+  });
+});
+
+describe('the front blobs', () => {
+  it('give the mesh back', () => {
+    const { front } = only(built(house()));
+    const { vertices, indices, faces } = frontToBlobs(front);
+    expect(frontFromBlobs(vertices, indices, faces)).toEqual(front);
+    expect(solidTriangles(front as never)).toBeGreaterThan(20);
+  });
+
+  it('refuse bytes that are not whole, and numbers past the end', () => {
+    const { vertices, indices, faces } = frontToBlobs(only(built(house())).front);
+    expect(() => frontFromBlobs(vertices.subarray(1), indices, faces)).toThrow(/vertex bytes/);
+    expect(() => frontFromBlobs(vertices, indices.subarray(1), faces)).toThrow(/index bytes/);
+    expect(() => frontFromBlobs(vertices.subarray(0, 40), indices, faces)).toThrow(/past 2/);
+    expect(() => frontFromBlobs(vertices, indices, faces.subarray(0, 16))).toThrow(/past 1 faces/);
+  });
+});

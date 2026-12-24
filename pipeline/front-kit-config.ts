@@ -140,5 +140,31 @@ export const FRONT_KIT = {
   },
   corner: { windowM: 1.1 },
   /** How far around a front to look for a neighbour's building, and the step of the look. */
-  room: { mostM: 10, stepM: 0.25, reachM: 1 }
+  room: { mostM: 10, stepM: 0.25, reachM: 1 },
+  /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */
+  join: {
+    /** Under or over these a house keeps today's shape: no room for a front, or no straight one. */
+    narrowUnderM: 3,
+    lowUnderM: 2.4,
+    bentOverM: 1,
+    /** The most square metres of a front, outside its own footprint, in a neighbour's building. */
+    inNeighbourM2: 0.1,
+    /** The body may pass an end of the front by less than this, from rounding: it is cut too. */
+    pastEndM: 0.3,
+    /**
+     * Edges that move the shape by less than this are taken out of the joined solid: where the kit's
+     * straight walls meet a body rounded to the grid they are a dozen or two a house.
+     */
+    simplifyM: 0.02,
+    /**
+     * A lot with less of the front metre than this along the front gets none of the front. Many
+     * houses pass their lot line by a hand's breadth, and a cut there costs triangles for a sliver.
+     */
+    leastLotM: 0.3,
+    /** How far before the front line the cut goes on. */
+    beforeM: 0.25,
+    /** Where to look for the roof edge behind the front line, as FRONTS.houses. */
+    edgeReachM: 2.25,
+    edgeStepM: 0.5
+  }
 } as const;

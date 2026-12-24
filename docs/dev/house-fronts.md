@@ -74,6 +74,38 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 
 `build` stops when the lock's `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
 
+## Carving
+
+`npm run pipeline -- solids` ([lot-solids.md](lot-solids.md)) cuts the front metre off each house with a record and puts a front from the kit in its place (`pipeline/lib/front-kit/`; every size is in `pipeline/front-kit-config.ts`). `pieces.parquet` stays as it is without fronts: today's shape is what a house falls back to.
+
+- **Layout.** `siteOf` measures the site, and `frontOf` lays out the record's type on it: solids to add, spaces to cut, and a face for each wall with its windows. A corner side gets a wall with windows, behind the main front.
+- **Join** (`join.ts`, manifold-3d). Each piece of today's shape loses the metre behind the front line and the openings, and gains the part of the front on its lot. What stands over the pavement goes to the nearest lot. A lot with less than 0.3 m of the front gets none of it: many houses pass their lot line by a hand's breadth. Edges that move the shape by less than 2 cm are taken out, since a body rounded to the grid would otherwise cost a dozen slivers.
+- **Body and front.** The result is two meshes, closed together but not each alone. The body is an ordinary mesh with its foot at 0. The front holds the kit's faces, and any wall with a corner between the foot and the base (kind `plain`). Its heights are signed, with `FRONT_FOOT_DM` for the foot. Both stand on the building's `ground_m`, or on the pavement at the middle of the front where that is null.
+- **Tried again** (`house.ts`). A front that enters a neighbour's building is tried once more with its door at the pavement. One with over 150 triangles is tried once more with less on it: one garage and no cornice, else a bay fewer. A corner side that cannot be built is left out rather than the main front.
+
+A house keeps today's shape for one of these reasons:
+
+| `fallback`  | why                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `narrow`    | the front is under 3 m wide                                                               |
+| `low`       | the roof edge is under 2.4 m over the pavement, or there is no roof behind the front line |
+| `bent`      | the walls stray over 1 m from the front line                                              |
+| `neighbour` | over 0.1 m² of the front, outside the house's own footprint, is in another building's     |
+| `triangles` | the front adds over 150 triangles                                                         |
+| `open`      | today's shape, or the joined one, does not close                                          |
+| `cut`       | the library gave an error, or nothing was left of a piece                                 |
+| `failed`    | another error, which `why` holds                                                          |
+| `no_kit`    | the kit has no such type yet                                                              |
+
+`building-solids/fronts.parquet` has one row a piece of every building with a record, in the order of `pieces.parquet`:
+
+- `parcel_id`, `bid`, `ordinal`, `type`, `source`, `fallback` and `why` (null for a house with its front);
+- `added_triangles`, of this piece;
+- `body` (`today`) and the blobs `body_vertices`, `body_indices` (as `pieces.parquet`), `front_vertices`, `front_indices`, `front_faces` (`front-kit/blob.ts`), all null on a fallback;
+- `door_lng`, `door_lat`, `door_zero_m` and `garage_lng`, `garage_lat`, `garage_zero_m`: the places on the pavement before the main side's door and first garage, and the level of each there in absolute metres. The same on every piece; null without one.
+
+`solids` prints `solids.fronts` (houses with a front) with `.read`, `.guessed` and `.type.<type>`; `.fallback.<reason>` and `.retry.<what>`; and `.added_triangles`, `.added_mean_x10` and `.max_added` a house.
+
 ## The report
 
 `npx tsx scripts/front-report.ts <lockPath> [--json]` prints the locked report, one line a count:
@@ -81,4 +113,5 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 - houses read and guessed, how many of them the second try found (`second_try`), and buildings with no record by why (`no_side`, `not_residential`, `tower`);
 - records of each type, read and guessed;
 - `held_out_type_pct`: how often a read house's type is guessed right with its block hidden;
-- `mix_pct` and `worst_mix_points`: each type's share of the read houses as read, and as the rules draw it with the readings hidden. The two cover the same houses. The guessed records' own mix differs from the readings' because unread houses stand elsewhere.
+- `mix_pct` and `worst_mix_points`: each type's share of the read houses as read, and as the rules draw it with the readings hidden. The two cover the same houses. The guessed records' own mix differs from the readings' because unread houses stand elsewhere;
+- from the locked solids, `fronts.drawn` by type, and `fronts.fallback.<reason>.<type>` with the first ten buildings of each.

@@ -246,7 +246,7 @@ exits 2. Rerun it after the building boxes (the order above) whenever the roofs 
 
 ## Building solids
 
-`raw/building-solids/` (`buildings.parquet`, `pieces.parquet`, `inputs.json`) is the fixture's locked
+`raw/building-solids/` (`buildings.parquet`, `pieces.parquet`, `fronts.parquet`, `inputs.json`) is the fixture's locked
 `building-solids` artifact: every building's render boxes on each lot meshed into one closed solid, derived
 from the files above and the building boxes by `npm run pipeline -- solids --fixture` and listed in
 `sources.lock.json` with `retrievedAt` 2026-10-10. The derivation is deterministic. Regenerate it after the

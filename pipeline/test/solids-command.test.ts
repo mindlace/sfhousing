@@ -15,6 +15,10 @@ import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
 import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
+import { frontFromBlobs } from '../lib/front-kit/blob';
+import { wholeOf } from '../lib/front-kit/join';
+import { FRONTS_ID } from '../lib/fronts/artifact';
+import { solidEdgeUse } from '../../src/lib/solids/piece';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
 import { FIT_PIECE_FALLBACKS, assemblePiecesCounting } from '../lib/solids/assemble';
 import {
@@ -188,7 +192,7 @@ describe('solids command on a copy of the mini fixture', () => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
   });
 
-  it('locks building-solids with three files and a piece for every render piece key', async () => {
+  it('locks building-solids with four files and a piece for every render piece key', async () => {
     expect(code).toBe(0);
     expect(errs).toEqual([]);
     const e = solidsEntry(c);
@@ -246,6 +250,28 @@ describe('solids command on a copy of the mini fixture', () => {
       'replaced',
       'vertices',
       'indices'
+    ]);
+    expect(await cols(SOLIDS_FILES.fronts)).toEqual([
+      'parcel_id',
+      'bid',
+      'ordinal',
+      'type',
+      'source',
+      'fallback',
+      'why',
+      'added_triangles',
+      'body',
+      'body_vertices',
+      'body_indices',
+      'front_vertices',
+      'front_indices',
+      'front_faces',
+      'door_lng',
+      'door_lat',
+      'door_zero_m',
+      'garage_lng',
+      'garage_lat',
+      'garage_zero_m'
     ]);
     const bids = await db.all<{ bid: string }>(
       `SELECT bid FROM read_parquet(${q(fileOf(c, e, SOLIDS_FILES.buildings))})`
@@ -940,6 +966,130 @@ describe('hand-made towers', () => {
       }))
     );
     expect(file.scores!.hashes.today).toBe(todayHash(was));
+  });
+});
+
+describe('the house fronts of the mini', () => {
+  interface FrontRow {
+    parcel_id: string | null;
+    bid: string;
+    ordinal: number;
+    type: string;
+    fallback: string | null;
+    why: string | null;
+    added_triangles: number;
+    body: string;
+    body_vertices: Uint8Array | null;
+    body_indices: Uint8Array | null;
+    front_vertices: Uint8Array | null;
+    front_indices: Uint8Array | null;
+    front_faces: Uint8Array | null;
+    door_lng: number | null;
+    door_zero_m: number | null;
+  }
+  let own: Duck;
+  let c: Copy;
+  let rows: FrontRow[];
+  const lines: string[] = [];
+  const run = (copy: Copy, said: string[] = []) =>
+    solidsCommand({
+      ...copy,
+      fixture: true,
+      out: (l) => said.push(l),
+      err: (l) => said.push(`err ${l}`)
+    });
+  const rowsOf = (copy: Copy) =>
+    own.all<FrontRow>(
+      `SELECT * FROM read_parquet(${q(fileOf(copy, solidsEntry(copy), SOLIDS_FILES.fronts))})`
+    );
+  const withoutFronts = (): Copy => {
+    const copy = miniCopy(true);
+    const { sources } = readLock(copy.lockPath);
+    writeLock(copy.lockPath, { sources: sources.filter((s) => s.id !== FRONTS_ID) });
+    return copy;
+  };
+
+  beforeAll(async () => {
+    own = await openDuck();
+    c = miniCopy(true);
+    await run(c, lines);
+    rows = await rowsOf(c);
+  });
+  afterAll(() => {
+    own?.close();
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('has a row for each piece of a building with a record, and none for a tower', () => {
+    expect([...new Set(rows.map((r) => r.bid))].sort()).toEqual([
+      'b01',
+      'b02',
+      'b03',
+      'b04',
+      'b06',
+      'b10',
+      'b13'
+    ]);
+    expect(rows.filter((r) => r.bid === 'b10')).toHaveLength(2);
+    // in the order of pieces.parquet: by lot, those on no lot last
+    const keys = rows.map((r) => `${r.parcel_id ?? '~'}|${r.bid}|${r.ordinal}`);
+    expect(keys).toEqual([...keys].sort());
+  });
+
+  it('closes each front with its body, or says why there is none', () => {
+    for (const r of rows) {
+      expect(r.body).toBe('today');
+      if (r.fallback) {
+        expect([r.why, r.body_vertices, r.front_faces, r.door_lng]).toEqual([
+          expect.any(String),
+          null,
+          null,
+          null
+        ]);
+        continue;
+      }
+      const body = solidFromBlobs(r.body_vertices!, r.body_indices!);
+      const front = frontFromBlobs(r.front_vertices!, r.front_indices!, r.front_faces!);
+      expect(solidEdgeUse(wholeOf({ body, front })).open, r.bid).toBe(0);
+    }
+    expect(rows.filter((r) => !r.fallback).length).toBeGreaterThan(0);
+    expect(lines).toContainEqual(expect.stringMatching(/^solids\.fronts [1-9]\d*$/));
+    expect(lines).toContainEqual('solids.fronts.fallback.failed 0');
+  });
+
+  it('leaves pieces.parquet and buildings.parquet as they are without fronts', async () => {
+    const bare = withoutFronts();
+    const said: string[] = [];
+    expect(await run(bare, said)).toBe(0);
+    expect(said).toContain(`no ${FRONTS_ID}: no house has a front`);
+    expect(await rowsOf(bare)).toEqual([]);
+    for (const name of [SOLIDS_FILES.pieces, SOLIDS_FILES.buildings])
+      expect(readFileSync(fileOf(bare, solidsEntry(bare), name)), name).toEqual(
+        readFileSync(fileOf(c, solidsEntry(c), name))
+      );
+    expect(solidsEntry(bare).upstreamVersion).toContain(' building-fronts=- ');
+  });
+
+  it('gives the same bytes again and names the fronts and the ground it was made on', async () => {
+    const again = miniCopy(true);
+    expect(await run(again)).toBe(0);
+    expect(solidsEntry(again).files).toEqual(solidsEntry(c).files);
+    expect(solidsEntry(c).upstreamVersion).toMatch(
+      / building-fronts=\w{12} ground-surface=\w{12} /
+    );
+  });
+
+  it('refuses fronts made on another ground', async () => {
+    const moved = miniCopy(true);
+    const { sources } = readLock(moved.lockPath);
+    writeLock(moved.lockPath, { sources: sources.filter((s) => s.id !== 'ground-surface') });
+    const said: string[] = [];
+    expect(await run(moved, said)).toBe(1);
+    expect(said).toEqual([
+      expect.stringMatching(
+        /^err building-fronts were derived from ground-surface .*: run npm run pipeline -- fronts$/
+      )
+    ]);
   });
 });
 
