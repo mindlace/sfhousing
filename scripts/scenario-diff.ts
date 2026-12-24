@@ -12,7 +12,8 @@ import {
   DATASET_VERSION_RE,
   manifestFiles,
   manifestUrl,
-  parseManifest
+  parseManifest,
+  type ManifestFile
 } from '../src/lib/data/manifest';
 
 const USAGE =
@@ -44,16 +45,20 @@ export function parseScenarioDiffArgs(
   return { dir, version, origin: origin.replace(/\/$/, '') };
 }
 
-/** `read` gives a file of the dataset by its path under /data/<version>/. */
-async function sideOf(read: (path: string) => Promise<Buffer>): Promise<Side> {
-  const manifest = parseManifest(JSON.parse((await read('manifest.json')).toString('utf8')));
-  const root = manifestUrl(manifest.datasetVersion).replace('manifest.json', '');
-  const under = `${root}scenarios/fzp/`;
+const SCENARIOS = 'scenarios/fzp/';
+
+/** `read` gives one file of the dataset, which `manifestText` names. */
+async function sideOf(
+  manifestText: Buffer,
+  read: (file: ManifestFile) => Promise<Buffer>
+): Promise<Side> {
+  const manifest = parseManifest(JSON.parse(manifestText.toString('utf8')));
   const files = new Map<string, Buffer>();
-  for (const { url } of manifestFiles(manifest)) {
-    if (!url.startsWith(under)) continue;
-    const bytes = await read(url.slice(root.length));
-    files.set(url.slice(under.length), url.endsWith('.bin') ? inflateRawSync(bytes) : bytes);
+  for (const file of manifestFiles(manifest)) {
+    if (!file.name.startsWith(SCENARIOS)) continue;
+    const bytes = await read(file);
+    const name = file.name.slice(SCENARIOS.length);
+    files.set(name, name.endsWith('.bin') ? inflateRawSync(bytes) : bytes);
   }
   return { version: manifest.datasetVersion, files };
 }
@@ -86,13 +91,18 @@ export async function scenarioDiff(
     return 2;
   }
   try {
-    const built = await sideOf(async (path) => readFileSync(join(args.dir, path)));
-    const published = await sideOf(async (path) => {
-      const url = `${args.origin}/data/${args.version}/${path}`;
+    const inDir = (name: string): Buffer => readFileSync(join(args.dir, name));
+    const built = await sideOf(inDir('manifest.json'), async (file) => inDir(file.name));
+    const fetched = async (path: string, name: string): Promise<Buffer> => {
+      const url = `${args.origin}${path}`;
       const res = await get(url);
-      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      if (!res.ok) throw new Error(`${name} at ${url}: ${res.status}`);
       return Buffer.from(await res.arrayBuffer());
-    });
+    };
+    const published = await sideOf(
+      await fetched(manifestUrl(args.version), 'manifest.json'),
+      (file) => fetched(file.url, file.name)
+    );
     const names = [...new Set([...built.files.keys(), ...published.files.keys()])].sort();
     if (names.length === 0) throw new Error('no scenario files in either dataset');
     const lines = names.map((name) => lineOf(name, built, published));

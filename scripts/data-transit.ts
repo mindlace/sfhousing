@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DATASET_VERSION_RE } from '../src/lib/data/manifest';
+import { DATASET_VERSION_RE, manifestUrl, parseManifest } from '../src/lib/data/manifest';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { readLock } from '../pipeline/lib/lock';
 import { wranglerTarget } from '../pipeline/lib/r2';
@@ -12,6 +12,7 @@ import { fetchAll } from '../pipeline/steps/fetch';
 import { writeTransit } from '../pipeline/steps/transit';
 import { GTFS_IDS } from '../pipeline/transit-config';
 import { devVarsVersion, lockDrift, manifestWithTransit } from './lib/data-transit-helpers';
+import { keyOfUrl } from './lib/dataset-files';
 import { putLocal } from './r2-put-local';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -37,14 +38,17 @@ async function main(): Promise<number> {
     if (existsSync(committedPath))
       for (const w of lockDrift(readLock(committedPath), fetched)) console.warn(`warning: ${w}`);
     const r2 = wranglerTarget({ local: true });
-    for (const f of ['manifest.json', 'neighborhoods.geojson']) {
-      if (!(await r2.get(`data/${version}/${f}`, join(work, f)))) {
-        console.error(
-          `data/${version}/${f} is not in local R2: load the dataset first (npm run data:fixture or data:local)`
-        );
-        return 1;
-      }
-    }
+    const copied = async (url: string, name: string): Promise<boolean> => {
+      if (await r2.get(keyOfUrl(url), join(work, name))) return true;
+      console.error(
+        `${keyOfUrl(url)} (${name}) is not in local R2: load the dataset first (npm run data:fixture or data:local)`
+      );
+      return false;
+    };
+    if (!(await copied(manifestUrl(version), 'manifest.json'))) return 1;
+    const loaded: unknown = JSON.parse(readFileSync(join(work, 'manifest.json'), 'utf8'));
+    const { neighborhoods } = parseManifest(loaded);
+    if (!(await copied(neighborhoods, 'neighborhoods.geojson'))) return 1;
     const r = writeTransit({
       lock: fetched,
       rawDir,
@@ -54,12 +58,10 @@ async function main(): Promise<number> {
       strict: false
     });
     for (const w of r.warnings) console.warn(`warning: ${w}`);
-    const manifest = manifestWithTransit(
-      JSON.parse(readFileSync(join(work, 'manifest.json'), 'utf8'))
-    );
+    const manifest = manifestWithTransit(loaded);
     writeFileSync(join(work, 'manifest.json'), JSON.stringify(manifest));
-    putLocal(version, 'transit.json', join(work, 'transit.json'));
-    putLocal(version, 'manifest.json', join(work, 'manifest.json'));
+    putLocal(`data/${version}/transit.json`, join(work, 'transit.json'));
+    putLocal(keyOfUrl(manifestUrl(version)), join(work, 'manifest.json'));
     rmSync(join(ROOT, '.wrangler/state/v3/cache'), { recursive: true, force: true });
     console.log(
       `transit.json (${r.bytes} B, ${r.counts['transit.stops']} stops) added to local data/${version}/`

@@ -1,7 +1,8 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { toContentForm } from '../content-form';
 import { datasetFiles } from './dataset';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
@@ -9,6 +10,7 @@ const dirs: string[] = [];
 afterAll(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
+afterEach(() => vi.unstubAllGlobals());
 /** A cache holding fixture-0 as a download would leave it; no file is fetched again. */
 function cacheOfFixture(): string {
   const cache = mkdtempSync(join(tmpdir(), 'history-dataset-'));
@@ -24,6 +26,24 @@ describe('dataset files', () => {
     expect(files.manifest.datasetVersion).toBe('fixture-0');
     expect(files.tiles).toBe(join(cache, 'fixture-0', 'buildings.pmtiles'));
     expect(files.manifest.chunks.map((c) => c.cellId)).toEqual(['50_25', '51_25']);
+  });
+
+  it('reads the same shapes from either form', async () => {
+    const { files: stored } = await toContentForm(FIXTURE, 'fixture-1');
+    const bodies = new Map(stored.map((f) => [`https://o.test/${f.key}`, f.body]));
+    vi.stubGlobal('fetch', async (url: string) => {
+      const body = bodies.get(url);
+      return body ? new Response(new Uint8Array(body)) : new Response(null, { status: 404 });
+    });
+    const cache = mkdtempSync(join(tmpdir(), 'history-dataset-'));
+    dirs.push(cache);
+    const content = await datasetFiles('fixture-1', { from: 'https://o.test/', cache });
+    const readable = await datasetFiles('fixture-0', { dir: FIXTURE, cache: '/unused' });
+    expect(content.manifest.buildingsTiles).toMatch(/^\/data\/files\//);
+    expect(content.tiles).toBe(join(cache, 'fixture-1', 'buildings.pmtiles'));
+    expect(readFileSync(content.tiles).equals(readFileSync(readable.tiles))).toBe(true);
+    for (const cellId of ['50_25', '51_25'])
+      expect(content.records(cellId)).toEqual(readable.records(cellId));
   });
 
   it('refuses a dataset of another version', async () => {

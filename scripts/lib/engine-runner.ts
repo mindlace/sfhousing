@@ -4,15 +4,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { parseManifest, type Manifest } from '../../src/lib/data/manifest';
+import { manifestUrl, parseManifest, type Manifest } from '../../src/lib/data/manifest';
 import type { ParcelId } from '../../src/lib/data/parcel';
-import type { FetchLike } from '../../src/lib/sim/chunks';
 import { canonicalJson } from '../../src/lib/sim-page/policy';
-import {
-  loadSimInput,
-  simInputUrls,
-  type FetchBytesLike
-} from '../../src/lib/sim/world/input/load';
+import { loadSimInput, simInputUrls } from '../../src/lib/sim/world/input/load';
 import type { BrushLotsResult } from '../../src/lib/sim/timeline-protocol';
 import { WINDOW_MONTHS } from '../../src/lib/sim/timeline-client';
 import type {
@@ -36,6 +31,7 @@ import {
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../../src/lib/timeline/reconcile4';
 import type { WorldSetting } from '../../src/lib/timeline/world-setting';
+import { dirSource, versionSource, type Sources } from './dataset-files';
 
 export type DataSource = { dir: string } | { version: string; origin: string };
 
@@ -58,30 +54,6 @@ const DEFAULT_TIMEOUT_MS = 600_000;
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-type Sources = { fetch: FetchLike; fetchBytes: FetchBytesLike };
-
-/** Answers for one file's bytes: null serves a 404. */
-function served(read: (url: string) => Promise<ArrayBuffer | null>): Sources {
-  return {
-    fetch: async (url) => {
-      const b = await read(url);
-      return b === null
-        ? { ok: false, status: 404, json: async () => ({}) }
-        : {
-            ok: true,
-            status: 200,
-            json: async () => JSON.parse(new TextDecoder().decode(b))
-          };
-    },
-    fetchBytes: async (url) => {
-      const b = await read(url);
-      return b === null
-        ? { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }
-        : { ok: true, status: 200, arrayBuffer: async () => b.slice(0) };
-    }
-  };
-}
-
 /** `<dir>/manifest.json`, parsed; rejects with `no dataset at {dir}`. */
 function readManifest(dir: string): Manifest {
   try {
@@ -91,59 +63,15 @@ function readManifest(dir: string): Manifest {
   }
 }
 
-/** `/data/<datasetVersion>/<path>` served from `<dir>/<path>`; a missing file answers 404. */
-function dirFetch(dir: string, manifest: Manifest): Sources {
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  return served(async (url) => {
-    if (!url.startsWith(prefix)) return null;
-    try {
-      const b = readFileSync(join(dir, url.slice(prefix.length)));
-      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-    } catch {
-      return null;
-    }
-  });
-}
-
-/**
- * `/data/<version>/<path>` fetched from `<origin>/data/<version>/<path>`, each file's bytes kept
- * for the life of the source; a failed fetch (a throw or an answer not ok) answers 404 and is not
- * kept.
- */
-export function versionFetch(
-  version: string,
-  origin: string,
-  fetchImpl: typeof fetch = globalThis.fetch
-): Sources {
-  const base = origin.replace(/\/+$/, '');
-  const prefix = `/data/${version}/`;
-  const kept = new Map<string, Promise<ArrayBuffer | null>>();
-  return served((url) => {
-    if (!url.startsWith(prefix)) return Promise.resolve(null);
-    let bytes = kept.get(url);
-    if (bytes === undefined) {
-      // A throw from the fetch or from reading the body is a failed fetch.
-      bytes = fetchImpl(`${base}${url}`)
-        .then((r) => (r.ok ? r.arrayBuffer() : null))
-        .catch(() => null);
-      kept.set(url, bytes);
-      void bytes.then((b) => {
-        if (b === null) kept.delete(url);
-      });
-    }
-    return bytes;
-  });
-}
-
 /** The manifest and the sources of a dataset source. */
 async function openSource(src: DataSource): Promise<{ manifest: Manifest } & Sources> {
   if ('dir' in src) {
     const manifest = readManifest(src.dir);
-    return { manifest, ...dirFetch(src.dir, manifest) };
+    return { manifest, ...dirSource(src.dir, manifest) };
   }
-  const sources = versionFetch(src.version, src.origin);
+  const sources = versionSource(src.version, src.origin);
   const missing = `no dataset ${src.version} at ${src.origin}`;
-  const r = await sources.fetch(`/data/${src.version}/manifest.json`);
+  const r = await sources.fetch(manifestUrl(src.version));
   if (!r.ok) throw new Error(missing);
   let manifest: Manifest;
   try {

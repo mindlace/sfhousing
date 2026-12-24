@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseManifest, type Manifest } from '$lib/data/manifest';
 import type { FetchLike } from '$lib/sim/chunks';
 import type { FetchBytesLike } from '$lib/sim/world/input/load';
+import { pathInDir } from '../../../../../../scripts/lib/dataset-files';
 
 /** How an injected failure fails one fetch attempt (a fetch failure: status, reject or bad body). */
 export type Failure = { status: number } | 'reject' | 'body';
@@ -74,9 +75,9 @@ export function mapFetch(bodies: ReadonlyMap<string, unknown>): MapFetch {
 }
 
 /**
- * A dataset directory (`e2e/fixtures/data/fixture-0` or a pipeline output) served at
- * `/data/<datasetVersion>/`: JSON files parsed, every other file as bytes. A relative `dir` is
- * read from the repository root.
+ * A dataset directory (`e2e/fixtures/data/fixture-0` or a pipeline output) served at the URLs its
+ * manifest names: JSON files parsed, every other file as bytes. A relative `dir` is read from the
+ * repository root.
  */
 export function datasetFetch(dir: string): {
   manifest: Manifest;
@@ -86,12 +87,12 @@ export function datasetFetch(dir: string): {
   const root = fileURLToRoot();
   const base = dir.startsWith('/') ? dir : join(root, dir);
   const manifest = parseManifest(JSON.parse(readFileSync(join(base, 'manifest.json'), 'utf8')));
-  const prefix = `/data/${manifest.datasetVersion}/`;
   const f = bodyFetch((url) => {
-    if (!url.startsWith(prefix)) return undefined;
+    const path = pathInDir(base, manifest, url);
+    if (path === null) return undefined;
     let bytes: Buffer;
     try {
-      bytes = readFileSync(join(base, url.slice(prefix.length)));
+      bytes = readFileSync(path);
     } catch {
       return undefined;
     }

@@ -1,32 +1,28 @@
 // `npx tsx scripts/map-stream-live.ts <version> <outDir> [--from <origin>]`: copies a published
-// dataset's manifest, scenario files and parcel chunks into <outDir>, laid out as under
-// /data/<version>/, so `liveInput(dir)` and `dirRecords(dir)` read it. Skips files already present.
+// dataset's manifest, scenario files and parcel chunks into <outDir>, each under its readable
+// name, so `liveInput(dir)` and `dirRecords(dir)` read it. Skips files already present.
 // Default origin https://sfhousing.mindlace.net. Not part of the bundle.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { parseManifest, type Manifest } from '../src/lib/data/manifest';
-import { simInputUrls } from '../src/lib/sim/world/input/load';
+import { isDatasetUrl } from '../src/lib/data/address';
+import { manifestFiles, manifestUrl, parseManifest, type Manifest } from '../src/lib/data/manifest';
+
+const SCENARIO_KEYS = ['parcels', 'projects', 'calibration', 'policy', 'options'].map(
+  (field) => `scenarios.fzp.${field}`
+);
 
 /**
- * Paths relative to /data/<version>/: manifest.json, simInputUrls' parcels, projects and
- * calibration (and policy, options when present), and every manifest.chunks[].url. Throws on a URL
- * outside the version.
+ * The URL and readable name of the manifest, the scenario's parcels, projects and calibration (and
+ * policy, options when present), and every parcel chunk. Throws on a URL outside the version.
  */
-export function liveFiles(manifest: Manifest): string[] {
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  const rel = (url: string): string => {
-    if (!url.startsWith(prefix)) throw new Error(`${url} is outside ${prefix}`);
-    return url.slice(prefix.length);
-  };
-  const out = new Set<string>(['manifest.json']);
-  const urls = simInputUrls(manifest);
-  if (urls) {
-    for (const u of [urls.parcels, urls.projects, urls.calibration, urls.policy, urls.options]) {
-      if (u) out.add(rel(u));
-    }
-  }
-  for (const c of manifest.chunks) out.add(rel(c.url));
-  return [...out];
+export function liveFiles(manifest: Manifest): { url: string; name: string }[] {
+  const version = manifest.datasetVersion;
+  const files = manifestFiles(manifest)
+    .filter((f) => SCENARIO_KEYS.includes(f.key) || f.key.startsWith('chunks.'))
+    .map(({ url, name }) => ({ url, name }));
+  for (const { url } of files)
+    if (!isDatasetUrl(url, version)) throw new Error(`${url} is outside version ${version}`);
+  return [{ url: manifestUrl(version), name: 'manifest.json' }, ...files];
 }
 
 async function main(argv: string[]): Promise<void> {
@@ -36,10 +32,9 @@ async function main(argv: string[]): Promise<void> {
   const origin = fromAt >= 0 ? argv[fromAt + 1] : 'https://sfhousing.mindlace.net';
   if (!version || !outDir)
     throw new Error('usage: map-stream-live.ts <version> <outDir> [--from <origin>]');
-  const base = `${origin}/data/${version}/`;
-  const get = async (path: string): Promise<Buffer> => {
-    const res = await fetch(base + path);
-    if (!res.ok) throw new Error(`${base + path}: ${res.status}`);
+  const get = async (url: string): Promise<Buffer> => {
+    const res = await fetch(origin + url);
+    if (!res.ok) throw new Error(`${origin + url}: ${res.status}`);
     return Buffer.from(await res.arrayBuffer());
   };
   const save = (path: string, bytes: Buffer) => {
@@ -48,7 +43,7 @@ async function main(argv: string[]): Promise<void> {
     writeFileSync(to, bytes);
   };
   const manifestPath = join(outDir, 'manifest.json');
-  if (!existsSync(manifestPath)) save('manifest.json', await get('manifest.json'));
+  if (!existsSync(manifestPath)) save('manifest.json', await get(manifestUrl(version)));
   const manifest = parseManifest(
     JSON.parse(await (await import('node:fs/promises')).readFile(manifestPath, 'utf8'))
   );
@@ -60,9 +55,9 @@ async function main(argv: string[]): Promise<void> {
   let next = 0;
   const worker = async () => {
     while (next < files.length) {
-      const path = files[next++];
-      if (existsSync(join(outDir, path))) continue;
-      save(path, await get(path));
+      const { url, name } = files[next++];
+      if (existsSync(join(outDir, name))) continue;
+      save(name, await get(url));
       fetched++;
     }
   };
