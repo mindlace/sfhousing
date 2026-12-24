@@ -12,7 +12,7 @@ type Win = Window & { __sfhMap?: SfhMapDebug };
  * Polls until a fresh frame draws with nothing pending (every requested tile uploaded) and at
  * least one tile drawn. Each poll repaints and reads the stats after that frame's render.
  */
-export async function meshSettled(page: Page): Promise<void> {
+export async function meshSettled(page: Page, timeout?: number): Promise<void> {
   await expect
     .poll(
       () =>
@@ -28,7 +28,7 @@ export async function meshSettled(page: Page): Promise<void> {
               map.triggerRepaint();
             })
         ),
-      { message: 'the mesh layer settles (nothing pending, tiles drawn)' }
+      { message: 'the mesh layer settles (nothing pending, tiles drawn)', timeout }
     )
     .toBe(true);
 }

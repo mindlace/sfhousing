@@ -45,9 +45,9 @@ async function open(page: Page): Promise<{ renderer: string; dpr: number }> {
   });
 }
 
-async function jump(page: Page, frame: CameraFrame): Promise<void> {
+async function jump(page: Page, frame: CameraFrame, settleMs?: number): Promise<void> {
   await page.evaluate((f) => (window as Win).__sfhMap!.map!.jumpTo(f), frame);
-  await meshSettled(page);
+  await meshSettled(page, settleMs);
 }
 
 /**
@@ -147,6 +147,9 @@ interface AheadCase {
   size?: { width: number; height: number };
 }
 
+/** The longest wait for a view, or its ring, to load behind the delay. */
+const AHEAD_SETTLE_MS = 60_000;
+
 /** Zoom 14 from the city's south-east: the ground it pans over has buildings. */
 const SOUTH_EAST: CameraFrame = { ...defaultFrame(1280), center: [-122.395, 37.765], zoom: 14 };
 const AHEAD_CASES: AheadCase[] = [
@@ -181,14 +184,15 @@ for (const { name, frame, speed, ms, flipMs = Infinity, size } of AHEAD_CASES)
       });
       const env = await open(page);
       await page.evaluate((on) => (window as Win).__sfhMap!.setMeshAhead(on), ahead);
-      await jump(page, frame);
+      // Every tile waits, so a large first view takes longer than the usual 5 s.
+      await jump(page, frame, AHEAD_SETTLE_MS);
       // What the page opened with, and any ring it had, is dropped: only this view is loaded.
       await page.evaluate(() => (window as Win).__sfhMap!.reloadBuildings());
-      await meshSettled(page);
+      await meshSettled(page, AHEAD_SETTLE_MS);
       await page.waitForFunction(
         () => (window as Win).__sfhMap!.meshStats()!.pendingAhead === 0,
         null,
-        { timeout: 60_000 }
+        { timeout: AHEAD_SETTLE_MS }
       );
       const [deltas, missing] = await missingWhile(page, () =>
         panFor(page, { ms, speed: -speed, flipMs })

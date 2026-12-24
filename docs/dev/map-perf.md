@@ -291,7 +291,21 @@ These lines, and those of the other pan cases, carry:
 - `bareMean`, `bareWorst`: the same for those with nothing of another zoom drawn in their place. It is near what a viewer sees as a gap, not the same: a tile with one of its four finer tiles drawn is not bare, though most of it is empty, and tiles out of sight count (those beside the view, and those only the air over their ground is in). Past pitch 60 a pan changes the zoom of tiles in view, so some are missing and not bare.
 - `missed`: how many times a tile was missing. `missedEmpty`: of those, the times it was a tile with no buildings, as the pan's end finds it. `missingLongest`: the longest one wait.
 
-They are reported, not asserted; the frame time has the pan bar. Not yet run on a quiet machine.
+They are reported, not asserted; the frame time has the pan bar.
+
+Run 2026-12-23 on dataset `2026-12-23-b67dcf17` (M5 Pro, DPR 2, load 1.72 before and 2.70 after). Each cell is the ring off, then on:
+
+| Case                             | px/s | Missing mean, 150 ms | Times missed | p95, ms    | Missing mean, 400 ms | Times missed | p95, ms   |
+| -------------------------------- | ---- | -------------------- | ------------ | ---------- | -------------------- | ------------ | --------- |
+| zoom 14                          | 360  | 3.4% / 1.9%          | 25 / 19      | 9.2 / 9.6  | 6.7% / 3.8%          | 27 / 19      | 9.3 / 9.1 |
+| zoom 14                          | 1200 | 14.9% / 7.3%         | 27 / 18      | 9.8 / 10.0 | 24.2% / 11.6%        | 27 / 17      | 9.8 / 9.7 |
+| zoom 15 pitch 55                 | 360  | 1.6% / 0.0%          | 49 / 0       | 8.9 / 9.3  | 3.9% / 0.0%          | 49 / 0       | 9.2 / 9.2 |
+| zoom 15 pitch 55                 | 1200 | 5.5% / 0.0%          | 49 / 0       | 9.9 / 9.6  | 12.3% / 0.0%         | 49 / 0       | 9.4 / 9.7 |
+| zoom 15 pitch 70                 | 360  | 2.5% / 0.3%          | 47 / 4       | 9.3 / 9.3  | 5.6% / 1.0%          | 47 / 9       | 9.2 / 9.3 |
+| zoom 15 pitch 70                 | 1200 | 10.0% / 3.0%         | 50 / 13      | 9.8 / 9.8  | 24.3% / 10.9%        | 50 / 28      | 9.8 / 9.9 |
+| back and forth, zoom 15 pitch 60 | 600  | 0.2% / 0.0%          | 11 / 0       | 8.5 / 9.0  | 0.8% / 0.0%          | 19 / 0       | 9.4 / 9.3 |
+
+With the ring, no wanted tile was missing at pitch 55 or back and forth. Zoom 14 keeps about half its gaps: its tiles are the largest. The other pans in the same sitting: mesh pan at the default camera 9.0 ms, at pitch 70 8.5 ms, whole city 8.6 ms, its worst case 17.7 ms (all p95).
 
 **The ring's depth** was chosen on a simulation, not on this bench: the layer's planning over a flat model of the camera, the GPU sizes of the tiles of dataset `2026-12-23-b67dcf17`, a made-up wait for every tile, 1280 by 800 px, pitch 55. The mean share of wanted tiles missing, in %:
 
