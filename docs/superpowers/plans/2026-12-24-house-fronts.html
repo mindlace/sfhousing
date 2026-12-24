@@ -1,0 +1,826 @@
+<article>
+  <header>
+    <h1>House fronts: implementation plan</h1>
+    <p>Fourteen tasks from the approved house fronts design to fronts on staging.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> give every residential building with a street side a believable carved front at zoom 15 and closer, on staging, with every data product rebuilt.</p>
+    <p><strong>Architecture:</strong> a new <code>fronts</code> pipeline command finds each building's street sides and writes one locked front record a building, read from photos or guessed. The <code>solids</code> command turns records into closed solids with a small kit and stores them beside today's meshes. The tile packer puts them in the zoom 15 tiles as a new kind of part, and the map draws those with one more variant of its present shader.</p>
+    <p><strong>Tech stack:</strong> TypeScript pipeline (tsx, DuckDB, manifold-3d 4.0.0), Python through uv (scikit-learn) for the guess model only, the <code>sfh-mesh-tile</code> codec, a MapLibre custom WebGL2 layer, Vitest, Playwright, R2 through wrangler.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2026-12-24-house-fronts-design.html">docs/superpowers/specs/2026-12-24-house-fronts-design.html</a>. Read it with this plan.</p>
+    <figure id="fig-tasks">
+      <svg class="diagram" viewBox="0 0 800 250" role="img" aria-labelledby="fig-tasks-t">
+        <title id="fig-tasks-t">Which task waits for which</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-t3"><rect x="10" y="20" width="110" height="40"/><text x="65" y="40">3 sides</text></g>
+        <g class="node" id="n-t4"><rect x="150" y="20" width="110" height="40"/><text x="205" y="40">4 guess</text></g>
+        <g class="node" id="n-t5"><rect x="290" y="20" width="110" height="40"/><text x="345" y="40">5 records</text></g>
+        <g class="node" id="n-t6"><rect x="10" y="105" width="110" height="40"/><text x="65" y="125">6 codec</text></g>
+        <g class="node" id="n-t8"><rect x="290" y="105" width="110" height="40"/><text x="345" y="125">8 kit</text></g>
+        <g class="node" id="n-t7"><rect x="290" y="190" width="110" height="40"/><text x="345" y="210">7 shader</text></g>
+        <g class="node" id="n-t9"><rect x="430" y="60" width="100" height="40"/><text x="480" y="80">9 solids</text></g>
+        <g class="node" id="n-t10"><rect x="430" y="150" width="100" height="40"/><text x="480" y="170">10 tiles</text></g>
+        <g class="node" id="n-t11"><rect x="560" y="20" width="110" height="40"/><text x="615" y="40">11 types</text></g>
+        <g class="node" id="n-t12"><rect x="560" y="90" width="110" height="40"/><text x="615" y="110">12 body</text></g>
+        <g class="node result" id="n-t13"><rect x="690" y="90" width="100" height="40"/><text x="740" y="110">13 look</text></g>
+        <g class="node result" id="n-t14"><rect x="690" y="180" width="100" height="40"/><text x="740" y="200">14 ship</text></g>
+        <g class="edge" data-from="n-t3" data-to="n-t4"><path d="M120 40H148"/></g>
+        <g class="edge" data-from="n-t4" data-to="n-t5"><path d="M260 40H288"/></g>
+        <g class="edge" data-from="n-t6" data-to="n-t8"><path d="M120 125H288"/></g>
+        <g class="edge" data-from="n-t6" data-to="n-t7"><path d="M65 145V210H288"/></g>
+        <g class="edge" data-from="n-t5" data-to="n-t9"><path d="M400 45 428 70"/></g>
+        <g class="edge" data-from="n-t8" data-to="n-t9"><path d="M400 118 428 92"/></g>
+        <g class="edge" data-from="n-t9" data-to="n-t10"><path d="M480 100V148"/></g>
+        <g class="edge" data-from="n-t7" data-to="n-t10"><path d="M400 205 428 182"/></g>
+        <g class="edge" data-from="n-t9" data-to="n-t11"><path d="M530 72 558 50"/></g>
+        <g class="edge" data-from="n-t9" data-to="n-t12"><path d="M530 88 558 105"/></g>
+        <g class="edge" data-from="n-t11" data-to="n-t13"><path d="M670 45 712 88"/></g>
+        <g class="edge" data-from="n-t12" data-to="n-t13"><path d="M670 110H688"/></g>
+        <g class="edge" data-from="n-t10" data-to="n-t13"><path d="M530 170 690 122"/></g>
+        <g class="edge" data-from="n-t13" data-to="n-t14"><path d="M740 130V178"/></g>
+      </svg>
+      <figcaption>Figure 1. Tasks 1 and 2 stand alone. Tasks 1, 2, 3 and 6 can run at once; then 4 beside 7 and 8; then 10, 11 and 12 after 9. Tasks 11 and 12 both touch the mini goldens, so the second to finish regenerates them.</figcaption>
+    </figure>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Work in the worktree <code>.claude/worktrees/house-fronts</code>. It has no <code>node_modules</code>: follow Setup in <code>CLAUDE.md</code> once before the first task.</li>
+      <li>No speed test, no bench task and no stop on speed. If this work breaks a speed or size budget, raise the budget in the same change and record the new figure and why in the docs.</li>
+      <li>No full test suite before signoff. Each task runs only its own files.</li>
+      <li>New code never imports the trial (<code>scripts/front-trial/</code>, <code>src/lib/map/front-trial/</code> on <code>worktree-carved-fronts-trial</code>). Read it for sizes and look only; its code is two folders up from this worktree.</li>
+      <li>Descriptive names, never Greek letters. Conventional Commits with <code>git commit -m</code>, no heredocs, no Claude attribution in commits, PRs or docs.</li>
+      <li>Pipeline Python runs through uv with a lock file, and writes no <code>__pycache__</code> under <code>pipeline/</code>.</li>
+      <li>Port 4173 is shared: never stop what is on it. Picture scripts use 4174.</li>
+      <li>Anti-goals of the look: too many windows, heavy cornices, siding, steps modelled tread by tread, dressing up the 1950s.</li>
+      <li>Bays stand at most 1 m outside the footprint, stairs at most 3 m; neither enters a neighbour's building; a stair stops at the sidewalk's edge. A front adds at most 150 triangles to a house, 60 on average citywide.</li>
+      <li>No fronts on simulated buildings, hand-made towers, or non-residential buildings with no reading. No backs, no side yards.</li>
+      <li>A house never drops out of the map: a front that cannot be built leaves today's shape, with its reason counted.</li>
+      <li>Python is not run in tests. Artifacts are locked, so <code>build</code> never needs uv.</li>
+      <li><strong>The mini order</strong>, wherever a task says to regenerate the mini fixture (commit code first, since the artifacts record its hash):
+        <pre><code data-lang="sh">npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when raw files change
+npm run pipeline -- boxes --fixture
+npm run pipeline -- roofs --fixture
+npx tsx pipeline/test/fixtures/mini/make-towers.ts
+npm run pipeline -- ground --fixture                  # now before solids
+npm run pipeline -- fronts --fixture                  # from Task 5
+npm run pipeline -- solids --fixture
+npm run pipeline -- fixture --update-golden</code></pre>
+      </li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A cleared or demolished lot whose bay or stair stands over the pavement: nothing is left floating, and the pavement in front does not select the lot. (Task 7, step 1; Task 10, step 7)</li>
+      <li>The map before its ground has loaded, or with the ground off: parts below the building's base do not hang under the map or open a gap. (Task 7, step 1)</li>
+      <li>A lot with holes in its data (no year, no units, no address, no landuse): it still gets one plausible record, never a NaN and never a failed run. (Task 5, step 1)</li>
+      <li>A very narrow or very wide front (3.2 m, 60 m): windows are added or left out, never squeezed or stretched. (Task 8, step 1)</li>
+      <li>A through lot with streets at front and back: one main front; the back is left alone, not given a corner's windows. (Task 3, step 5)</li>
+    </ol>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions this plan makes</h2>
+    <p>The spec left these to the builder. Each is a builder's call with its reason.</p>
+    <table id="tbl-decisions">
+      <caption>Builder's calls</caption>
+      <thead><tr><th scope="col">Question</th><th scope="col">Decision</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Codec</th><td>Format 5. The part header's last field (0 or 1 today, <code>src/lib/data/mesh-tile.ts</code>) becomes a kind: 0 ordinary, 1 normals, 2 front.</td><td>Ordinary and tower parts keep their bytes, 12-byte vertex and programs.</td></tr>
+        <tr><th scope="row">Heights below the base</th><td>In a front part z is signed 16-bit decimetres.</td><td>Ordinary z is unsigned and stops at 0.</td></tr>
+        <tr><th scope="row">Wall data</th><td>16 more bytes a vertex. All but the distance along the wall are the same on every vertex of a face, and no vertex is shared by two faces.</td><td>Constant values survive flat interpolation whichever vertex is used, and indexing still works.</td></tr>
+        <tr><th scope="row">Height on the wall</th><td>Never stored: the shader takes the vertex's height above base less the face's zero.</td><td>Sinking a foot, clipping or cutting by lot then cannot shear the windows.</td></tr>
+        <tr><th scope="row">Foot</th><td>A front vertex at the foot holds the mark −32,768. The worker writes the real depth.</td><td>z 0 is the foot in ordinary parts (<code>ground-bits.ts</code>, <code>standVertices</code>) but an ordinary height here.</td></tr>
+        <tr><th scope="row">Lot behaviour</th><td>Front parts run the same vertex shader under a <code>FRONT</code> define.</td><td>State, lot days, clip, tint, fog, dither and picking have one version.</td></tr>
+        <tr><th scope="row">The front metre</th><td>manifold-3d: today's closed piece less a slab as deep as the setback, joined with the kit's closed solids, then cut by lot as towers are.</td><td>The layer culls back faces, so the trial's open shapes would show holes.</td></tr>
+        <tr><th scope="row">Doors and garages</th><td>Real recesses at least 0.25 m deep.</td><td>The z15 grid is 0.12 m; the trial's 5 cm offsets would round together.</td></tr>
+        <tr><th scope="row">Zoom 14</th><td><code>pieces.parquet</code> keeps today's meshes. A new file <code>building-solids/fronts.parquet</code> holds the zoom 15 body and front of each piece that has one.</td><td>Zoom 14, the audit and the contest all need today's shape, unchanged.</td></tr>
+        <tr><th scope="row">Records apart from shapes</th><td><code>pipeline/lib/fronts/</code> and the new artifact <code>building-fronts</code> hold records; <code>pipeline/lib/front-kit/</code> belongs to <code>solids</code>.</td><td>A kit change does not make the records stale.</td></tr>
+        <tr><th scope="row">Guess model</th><td>Its own uv project, <code>pipeline/fronts-model/</code>. Python gives likelihoods; TypeScript applies years, floors, rows and draws.</td><td>Adding scikit-learn to <code>pipeline/lidar-raster</code> would move the boxes, roofs and ground hashes; the rules stay testable without Python.</td></tr>
+        <tr><th scope="row">Street lookup</th><td>A new small index that returns the street, in <code>pipeline/lib/fronts/</code>.</td><td><code>StreetIndex.facing</code> (<code>pipeline/lib/lidar/streets.ts</code>) gives only true or false, and editing it moves the boxes hash.</td></tr>
+        <tr><th scope="row">Sidewalk's edge</th><td>The lot's street line.</td><td>There is no curb data; the lot line is the back of the sidewalk.</td></tr>
+        <tr><th scope="row">Level of a front</th><td>Floors count from the pavement at the door. The garage's sill is the pavement at the garage.</td><td>One datum keeps floors straight; each opening still meets its own pavement.</td></tr>
+        <tr><th scope="row">Rows against years</th><td>An unread house in a run takes its read neighbour's type even outside that type's years.</td><td>The run is the same year and height; the reading is the better evidence.</td></tr>
+        <tr><th scope="row">Entry</th><td>The record also holds <code>entry</code> (porch, recessed, tunnel, flush).</td><td>The kit draws all of them and the readings have the field.</td></tr>
+        <tr><th scope="row">Bench without fronts</th><td><code>__sfhMap.setMeshFronts(false)</code> draws zoom 14 tiles at every closer zoom.</td><td>They are today's shapes on the same grid, so no second archive is needed.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Settled: which houses are Craftsman</h2>
+    <aside data-kind="question"><strong>Which sloped roofs are Craftsman houses?</strong> The spec finds them by note, and by a sloped street roof on one or two floors. That second rule takes 738 readings, of which 283 are "overhang over wide garage" and 151 "postwar garage box"; 523 were built after 1925. As written it would turn many 1930s to 1950s houses into Craftsman ones. Settled on 2026-12-24, and what Task 4 does: the roof rule applies only to readings of type GB, CT, FC, DH or OT with a year up to 1925 or none. The note rule (78 readings) is unchanged.</aside>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New files, and the main ones changed</caption>
+      <thead><tr><th scope="col">Path</th><th scope="col">Holds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/fronts/readings.tsv</code>, <code>README.md</code>, <code>guide.md</code></th><td>the photo readings, committed</td></tr>
+        <tr><th scope="row"><code>pipeline/fronts-config.ts</code></th><td><code>FRONTS</code>: every number of sides, rules and bars; <code>FRONT_TYPES</code> with years</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/fronts/</code></th><td><code>readings.ts</code>, <code>sides.ts</code>, <code>record.ts</code>, <code>rules.ts</code>, <code>houses.ts</code>, <code>python.ts</code>, <code>report.ts</code>, <code>artifact.ts</code></td></tr>
+        <tr><th scope="row"><code>pipeline/fronts-model/</code></th><td>uv project: <code>pyproject.toml</code>, <code>uv.lock</code>, <code>fronts_model/</code></td></tr>
+        <tr><th scope="row"><code>pipeline/steps/fronts.ts</code>, <code>fronts-reuse.ts</code></th><td>the command and its reuse, patterned on <code>ground.ts</code> and <code>ground-reuse.ts</code></td></tr>
+        <tr><th scope="row"><code>pipeline/front-kit-config.ts</code>, <code>pipeline/lib/front-kit/</code></th><td><code>FRONT_KIT</code> sizes; <code>frame.ts</code>, <code>parts.ts</code>, <code>types.ts</code>, <code>join.ts</code>, <code>pavement.ts</code>, <code>blob.ts</code>, later <code>body.ts</code></td></tr>
+        <tr><th scope="row"><code>src/lib/data/front-faces.ts</code></th><td>face kinds, the 16-byte wall layout, the foot mark: shared by pipeline, worker and shader</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/front-shader.ts</code></th><td>the GLSL that draws windows, doors, rails, cornice lines and treads</td></tr>
+        <tr><th scope="row"><code>scripts/front-report.ts</code>, <code>scripts/front-views.ts</code></th><td>what the locked fronts did; pictures of streets</td></tr>
+        <tr><th scope="row"><code>docs/dev/house-fronts.md</code></th><td>the reference page for all of this</td></tr>
+        <tr><th scope="row">changed</th><td><code>src/lib/data/mesh-tile.ts</code>; <code>src/lib/map/mesh/{mesh-tile,ground-bits,worker-core,types,shaders,layer}.ts</code>; <code>src/lib/map/{style,debug}.ts</code>; <code>pipeline/steps/{solids,mesh-tiles,mesh-tile-checks,check,build}.ts</code>; <code>pipeline/lib/solids/artifact.ts</code>; <code>pipeline/lib/{r2,version}.ts</code>; <code>pipeline/sources/{datasf,normalise}.ts</code>; <code>pipeline/cli.ts</code>; <code>src/lib/attribution.ts</code>; the mini fixture</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Remove the base map's house numbers</h2>
+    <p>Stands alone and does not move the dataset version, so it may ship as its own PR first.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/map/style.ts</code> (<code>protomapsLayers</code>, the filter that drops <code>pois</code> and <code>buildings</code>)</li>
+      <li>Test: <code>src/lib/map/style.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: nothing. Produces: nothing later tasks use.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Beside "drops pois and icon layers", add the failing test, which runs for both themes as its neighbours do
+        <pre><code data-lang="ts">it('draws no house numbers', () =&gt; {
+  expect(ids).not.toContain('address_label');
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run <code>npx vitest run --project server src/lib/map/style.spec.ts</code>. Expected: the new test fails, listing <code>address_label</code></li>
+      <li id="t1-s3"><input type="checkbox"> Add <code>'address_label'</code> to the ids the filter drops.. Leave the label colours in <code>flavorFor</code> alone</li>
+      <li id="t1-s4"><input type="checkbox"> Run the same command. Expected: all pass</li>
+      <li id="t1-s5"><input type="checkbox"> <code>git commit -am "feat(map): drop the base map's house numbers"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Upload files over 300 MiB in parts</h2>
+    <p><code>wrangler r2 object put</code> refuses a file over 300 MiB. <code>pieces.parquet</code> is already 318,881,496 bytes, so the next solids upload fails without this.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/r2.ts</code> (<code>wranglerTarget</code>'s <code>put</code>), <code>docs/dev/deploy.md</code></li>
+      <li>Create: <code>pipeline/lib/r2-parts.ts</code></li>
+      <li>Test: <code>pipeline/test/r2.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/lib/r2-parts.ts
+export const WRANGLER_PUT_MAX_BYTES = 300 * 2 ** 20;
+/** Under Cloudflare's 100 MB request limit; R2 wants every part but the last the same size. */
+export const PART_BYTES = 50 * 2 ** 20;
+export interface MultipartBucket {
+  createMultipartUpload(key: string, o: { httpMetadata: { contentType: string; cacheControl: string } }):
+    Promise&lt;{ uploadPart(n: number, body: Uint8Array): Promise&lt;{ partNumber: number; etag: string }&gt;;
+      complete(parts: { partNumber: number; etag: string }[]): Promise&lt;unknown&gt;; abort(): Promise&lt;void&gt; }&gt;;
+}
+export function putInParts(bucket: MultipartBucket, key: string, file: string,
+  contentType: string, cacheControl: string): Promise&lt;void&gt;;
+/** The real bucket, through wrangler's getPlatformProxy with a remote R2 binding. */
+export function withRemoteBucket&lt;T&gt;(name: string, use: (b: MultipartBucket) =&gt; Promise&lt;T&gt;): Promise&lt;T&gt;;</code></pre>
+      </li>
+      <li><code>wranglerTarget</code> gains an optional <code>remoteBucket?: typeof withRemoteBucket</code>. <code>R2Target</code> is unchanged.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests. Use sparse files (<code>truncateSync</code>) for size
+        <pre><code data-lang="ts">it('puts a file of exactly 300 MiB through wrangler')            // one run call, no bucket call
+it('puts a larger remote file in parts and never calls wrangler put')
+  // 300 MiB + 1 byte: 7 parts, numbers 1..7, sizes six of 52_428_800 then 1; completed in order
+it('keeps the content type and cache-control of a file sent in parts')
+it('aborts the upload and rethrows when a part fails twice')      // each part is tried twice
+it('puts a larger local file through wrangler --local')           // Miniflare has no limit here</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/r2.test.ts</code>. Expected: the new tests fail</li>
+      <li id="t2-s3"><input type="checkbox"> Implement. <code>withRemoteBucket</code> writes a temporary wrangler config holding one <code>r2_buckets</code> entry with <code>remote: true</code>, calls <code>getPlatformProxy({ configPath })</code>, and disposes it and the file when done. Read the file part by part; never hold it whole</li>
+      <li id="t2-s4"><input type="checkbox"> Run the same command. Expected: all pass</li>
+      <li id="t2-s5"><input type="checkbox"> Say in <code>deploy.md</code> that <code>upload</code> sends files over 300 MiB in 50 MiB parts. Commit: <code>git commit -m "fix(pipeline): upload files over 300 MiB in parts"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Readings, addresses and street sides</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/fronts/{readings.tsv,README.md,guide.md}</code>, <code>pipeline/fronts-config.ts</code>, <code>pipeline/lib/fronts/{readings,sides,record}.ts</code></li>
+      <li>Modify: <code>pipeline/sources/datasf.ts</code>, <code>pipeline/sources/normalise.ts</code> (<code>TABLES</code>, <code>EMPTY_SELECT</code>), <code>pipeline/sources.lock.json</code> (by <code>fetch --only</code>), <code>pipeline/test/fixtures/mini/</code> (<code>make-fixture.ts</code>, its lock and README), <code>src/lib/attribution.ts</code>, <code>src/lib/about/AboutData.svelte</code>, <code>.prettierignore</code></li>
+      <li>Test: <code>pipeline/test/fronts-readings.test.ts</code>, <code>pipeline/test/fronts-sides.test.ts</code>, <code>pipeline/test/normalise.test.ts</code>, <code>src/lib/about/AboutDialog.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Ring</code> from <code>pipeline/geom.ts</code>; <code>groundAt(grid, lng, lat)</code> from <code>src/lib/data/ground-codec.ts</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/lib/fronts/record.ts
+export type FrontType = 'GB'|'CT'|'FC'|'FCB'|'SH'|'DH'|'MR'|'SS'|'OG'|'PB'|'MB'|'AP'|'CO'|'CR'; // CR: Craftsman
+export interface FrontRecord {
+  bid: string;
+  /** The lot whose reading or data the record rests on. */
+  lot: string;
+  source: 'read' | 'guessed';
+  type: FrontType;
+  floors: number;
+  roof: 'gable'|'hip'|'slope'|'tile'|'shaped'|'cornice'|'plain';
+  bay: 'angled'|'square'|'round'|'full'|'none';
+  bays: number;
+  doorSide: 'left'|'right'|'centre';
+  doorLevel: 'ground'|'upper';
+  entry: 'porch'|'recessed'|'tunnel'|'flush';
+  stair: 'straight'|'side'|'inside'|'none';
+  garage: 'none'|'single'|'double'|'more';
+  shop: boolean;
+  overhang: boolean;
+  tone: 'light'|'mid'|'dark';
+}
+// pipeline/lib/fronts/readings.ts
+export interface Reading { lot: string; cnn: string; type: FrontType | 'OT'; /* every other field, null for '?' */
+  floors: number | null; roof: FrontRecord['roof'] | null; note: string; /* … as FrontRecord */ }
+export function readReadings(tsv: string): Map&lt;string, Reading&gt;;
+// pipeline/lib/fronts/sides.ts: metres in EPSG:7131, y north
+export interface Street { cnn: string; name: string; line: Ring }
+export class StreetsByFace {
+  constructor(streets: readonly Street[]);
+  /** The street StreetIndex.facing would find, nearest first; null when none. */
+  facing(mid: Pt, outward: Pt, maxM: number, minCos: number): Street | null;
+}
+export interface StreetSide {
+  bid: string; ordinal: number; cnn: string; street: string;
+  /** The front line, left to right as seen from the street. */
+  a: Pt; b: Pt; lengthM: number;
+  /** How far the footprint's street corners stray from the line. */
+  strayM: number;
+  addresses: number;
+  role: 'main' | 'corner' | 'other';
+  /** Metres from the line out to the lot's street line, at least 0. */
+  toLotLineM: number;
+  /** Ground 1 m outside the lot's street line, absolute metres, every metre from a to b, ends included. */
+  pavementM: number[];
+}
+export function streetSides(i: { bid: string; footprint: Ring[]; lots: Ring[][]; streets: StreetsByFace;
+  addresses: ReadonlyMap&lt;string, number&gt;; readCnn: string | null; groundAt(p: Pt): number }): StreetSide[];</code></pre>
+      </li>
+      <li><code>FRONTS.sides = { minM: 3, streetM: 30, facingCos: 0.7, stepM: 2, oppositeDeg: 135 }</code>: the first three as <code>BOXES.frontMinFaceM</code>, <code>frontStreetM</code>, <code>frontFacingCos</code> have them, copied so the boxes hash does not move.</li>
+      <li>Table <code>src_addresses(eas_baseid VARCHAR, parcel_number VARCHAR, cnn BIGINT, lng DOUBLE, lat DOUBLE)</code>, one row a base address (units collapsed).</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Copy <code>readings.tsv</code>, <code>README.md</code> and <code>guide.md</code> from <code>~/.cache/sfhousing/facade-readings/</code>, adding a <code>cnn</code> column after <code>lot</code>. The table does not say which side was read, but each reading job names it: a line of <code>jobs/*.txt</code> is <code>…/&lt;block&gt;_&lt;cnn&gt;&lt;L or R&gt;[_n]_n.jpg | &lt;lots&gt;</code>. All 25,379 lots have exactly one street there. Do it with a one-off command and say in the README how the column was made; remove the README's lines about scratch paths. Add <code>pipeline/fronts/readings.tsv</code> to <code>.prettierignore</code></li>
+      <li id="t3-s2"><input type="checkbox"> Write the failing readings tests on the committed file
+        <pre><code data-lang="ts">it('reads 25,379 houses, each with a street')     // size 25_379; every cnn matches /^\d+$/
+it('gives the counts of the spec by type')        // FCB 5_608, AP 2_814, MR 2_406, CO 802, OT 525
+it('reads "?" as null and refuses an unknown code') // a row with type 'XX' throws naming the lot</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/fronts-readings.test.ts</code> (fails), implement <code>readings.ts</code>, run again (passes)</li>
+      <li id="t3-s4"><input type="checkbox"> Add the source <code>datasf-addresses</code>: dataset <code>ramy-di5m</code>, csv, PDDL-1.0, homepage <code>https://data.sf.gov/d/ramy-di5m</code>, label "DataSF Addresses with Units (Enterprise Addressing System)", select <code>eas_baseid,parcel_number,cnn,longitude,latitude</code>. It is optional, as <code>datasf-streets</code> is, and not an as-of source. Test in <code>normalise.test.ts</code>: two units of one base address give one row; a lock without the source gives an empty table. The mini gets a hand-made file: one address on Mission St for each of lots 1 to 14 with a building. Then <code>npm run pipeline -- fetch --only datasf-addresses</code></li>
+      <li id="t3-s5"><input type="checkbox"> Write the failing side tests, on hand-made footprints
+        <pre><code data-lang="ts">it('gives a mid-block house one main side, left to right from the street')
+it('joins faces up to 2 m apart in depth into one side')     // a notched front: one side, strayM 1.2
+it('takes the read side as main over more addresses')
+it('takes the side with most addresses when nothing was read')
+it('takes the shortest street side when no side has more')
+it('calls the second side of a corner house corner')
+it('leaves the back of a through lot as other')              // outward directions over 135° apart
+it('gives a rear cottage no side')                           // []
+it('gives a building over three lots one main side')         // lots' street lines read together
+it('samples the pavement 1 m outside the lot line')          // ground = x/10: pavementM rises 0.1 a metre</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/fronts-sides.test.ts</code> (fails), implement <code>sides.ts</code>, run again (passes). An address with no <code>parcel_number</code> (about 120,000 of 388,530) counts for the lot its point lies in; a condominium lot's counts for its map lot (<code>mapblklot</code>)</li>
+      <li id="t3-s7"><input type="checkbox"> Credit. Add to <code>src/lib/attribution.ts</code>
+        <pre><code data-lang="ts">/** The street photos the house fronts were read from (docs/dev/house-fronts.md). */
+export const FRONT_CREDITS: { text: string; url: string }[] = [
+  { text: 'House fronts read from street photos by Mapillary contributors, CC BY-SA 4.0',
+    url: 'https://www.mapillary.com/' }
+];</code></pre>
+        and render it in <code>AboutData.svelte</code> with the line "House fronts are typical of their kind: some are read from photos, most are estimated." Test both texts and the link in <code>AboutDialog.svelte.spec.ts</code> (<code>npx vitest run --project client src/lib/about/AboutDialog.svelte.spec.ts</code>)</li>
+      <li id="t3-s8"><input type="checkbox"> <code>git commit -m "feat(pipeline): photo readings, the address list and street sides"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The guess model</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/fronts-model/{pyproject.toml,uv.lock}</code>, <code>pipeline/fronts-model/fronts_model/{__main__,features,types,fields}.py</code>, <code>pipeline/fronts-model/tests/test_model.py</code>, <code>pipeline/lib/fronts/{python,houses}.ts</code></li>
+      <li>Test: <code>pipeline/test/fronts-houses.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Reading</code>, <code>StreetSide</code> (Task 3).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/lib/fronts/houses.ts
+export interface House {
+  bid: string; lot: string; block: string;
+  year: number | null; useCode: string | null; units: number | null;
+  widthM: number; setbackM: number; areaM2: number;
+  /** Median and top roof height above the pavement, and the street roof edge's. */
+  roofM: number; topM: number; streetRoofM: number;
+  pitchedShare: number; x: number; y: number;
+  reading: Reading | null;
+}
+/** Residential buildings with a main side, and any building with a reading; ordered by bid. */
+export function housesOf(db: Duck, sides: readonly StreetSide[], readings: Map&lt;string, Reading&gt;): Promise&lt;House[]&gt;;
+export const trainingType: (h: House) =&gt; FrontType | 'OT';   // CR by the rule in the Craftsman section
+// pipeline/lib/fronts/python.ts: likelihoods in FRONT_TYPES order, each row summing to 1
+export interface TypeLikelihoods { types: string[]; unread: Map&lt;string, Float64Array&gt;;
+  /** For every read house, from a model and neighbours that never saw its block. */
+  heldOut: Map&lt;string, Float64Array&gt;; }
+export function guessTypes(houses: House[], work: string): Promise&lt;TypeLikelihoods&gt;;
+/** Likeliest first, a list a field, given the type each house was drawn. */
+export type FieldGuess = { [K in 'floors'|'roof'|'bay'|'bays'|'doorSide'|'doorLevel'|'entry'|'stair'|'garage'|'shop'|'overhang'|'tone']: [string, number][] };
+export function guessFields(houses: House[], types: Map&lt;string, string&gt;, work: string): Promise&lt;Map&lt;string, FieldGuess&gt;&gt;;</code></pre>
+      </li>
+      <li>Files between the two: CSV in, JSON lines out, <code>python -m fronts_model types|fields --houses … --out …</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing <code>housesOf</code> tests on the mini: b01 is a house and b14 (a tower) is not; a non-residential building is a house only with a reading; the reading goes to the lot's building with the longest side on the read street, and for a building on several lots the reading of the lot with most of the main side is used. Residential is: use code <code>SRES</code>, <code>MRES</code> or starting <code>COM</code>, or landuse <code>MIXRES</code>. Every field comes from the locked sources or the boxes; nothing from <code>lots.json</code></li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/fronts-houses.test.ts</code> (fails), implement <code>houses.ts</code>, run again (passes)</li>
+      <li id="t4-s3"><input type="checkbox"> Create the uv project (Python pin as <code>pipeline/lidar-raster</code>'s; numpy, scipy, scikit-learn). Write the failing Python tests: two runs give the same bytes; changing a block's own readings changes nothing in that block's held-out rows; each row sums to 1 within 1e-9</li>
+      <li id="t4-s4"><input type="checkbox"> Implement, starting from <code>predict.py</code> and <code>fields.py</code> in the readings folder. Types: <code>HistGradientBoostingClassifier(max_iter=150, learning_rate=.08, max_leaf_nodes=20, random_state=0)</code> over year, width, setback, use, units, roof height, top height, pitched share, area, and the types' shares among the 25 nearest readings outside the house's block, each weighted <code>exp(-metres/150) * exp(-years apart/12) + 1e-3</code>. Held out by <code>GroupKFold(4)</code> on blocks. Fields: <code>max_iter=80, learning_rate=.1, max_leaf_nodes=16</code>, the type added. Run with <code>OMP_NUM_THREADS=1</code> so sums do not depend on the machine's cores</li>
+      <li id="t4-s5"><input type="checkbox"> Run <code>PYTHONDONTWRITEBYTECODE=1 uv run --project pipeline/fronts-model --frozen pytest pipeline/fronts-model/tests</code>. Expected: all pass</li>
+      <li id="t4-s6"><input type="checkbox"> Run <code>guessTypes</code> once on the live houses from a scratch script and note the held-out share of types right in the task report. Expected: at least 55%; the trial had 58%. Below 55%, stop and report: the bar is the spec's</li>
+      <li id="t4-s7"><input type="checkbox"> <code>git commit -m "feat(pipeline): guess the front type of unread houses"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Front records, the <code>fronts</code> command and its artifact</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/fronts/{rules,report,artifact}.ts</code>, <code>pipeline/steps/{fronts,fronts-reuse}.ts</code>, <code>scripts/front-report.ts</code>, <code>docs/dev/house-fronts.md</code>, mini <code>fronts/{readings.tsv,guesses.json}</code></li>
+      <li>Modify: <code>pipeline/cli.ts</code>, <code>pipeline/lib/version.ts</code>, <code>pipeline/lib/cache-root.ts</code> (<code>fronts-index</code>), <code>pipeline/lib/boxes-index.ts</code> (<code>FRONTS_INDEXED</code>), <code>pipeline/steps/build.ts</code> (gate and stale warnings), <code>CLAUDE.md</code></li>
+      <li>Test: <code>pipeline/test/{fronts-rules,fronts-artifact,fronts-command}.test.ts</code>, <code>pipeline/test/version.test.ts</code>, <code>scripts/front-report.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 3 and 4.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/lib/fronts/rules.ts
+export function typesOpen(year: number | null): FrontType[];
+/** In [0, 1), fixed by the text: the first 6 bytes of its sha256. */
+export function drawOf(lot: string, salt: string): number;
+/** Consecutive houses of one street side, gaps up to 1 m, each within 1 year and 1 m of the next. */
+export function runsOf(houses: House[], sides: StreetSide[]): House[][];
+export function drawTypes(runs: House[][], l: ReadonlyMap&lt;string, Float64Array&gt;): Map&lt;string, FrontType&gt;;
+export function floorsFit(floors: number, heightM: number): boolean;            // 2.4 to 4.5 m a floor
+export function recordOf(h: House, type: FrontType, g: FieldGuess, run: House[]): FrontRecord;
+// pipeline/lib/fronts/report.ts
+export interface FrontsReport { houses: number; read: number; guessed: number; heldOutTypePct: number;
+  mix: Record&lt;FrontType, { readPct: number; guessedPct: number }&gt;; worstMixPoints: number;
+  none: Record&lt;'no_side'|'not_residential'|'tower', number&gt;; }
+// pipeline/lib/fronts/artifact.ts
+export const FRONTS_ID = 'building-fronts';
+export const FRONTS_FILES = { records: 'building-fronts/fronts.parquet', sides: 'building-fronts/sides.parquet',
+  report: 'building-fronts/report.json', inputs: 'building-fronts/inputs.json' } as const;
+export const FRONTS_GATED = ['building-boxes', 'overture-buildings', 'datasf-parcels', 'ground-surface'] as const;
+export function frontsLockProblem(lock: Lock): string | null;
+export function frontsStaleWarnings(lock: Lock, code: string): string[];
+export function readFronts(db: Duck, lock: Lock, rawDir: string, byName: boolean):
+  Promise&lt;{ records: Map&lt;string, FrontRecord&gt;; sides: Map&lt;string, StreetSide[]&gt;; report: FrontsReport } | null&gt;;</code></pre>
+      </li>
+      <li>Lock entry: ODbL-1.0, label "House fronts (read from Mapillary photos or estimated)", <code>fronts/1 code= config= …</code>. Recorded and warn-only: streets, assessor roll, landuse, parcel attributes, addresses. <code>FRONTS_CODE_PATHS</code>: <code>pipeline/lib/fronts</code>, <code>pipeline/fronts</code> (not its README or guide), <code>pipeline/fronts-model</code>, <code>pipeline/fronts-config.ts</code>, the two steps, and what the import walk in <code>version.test.ts</code> asks for.</li>
+      <li>Command: <code>npm run pipeline -- fronts [--force] [--lock &lt;path&gt;] [--hide &lt;block,…&gt;] [--fixture]</code>. <code>--hide</code> treats those blocks' readings as unread and needs a scratch <code>--lock</code>.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing rule tests
+        <pre><code data-lang="ts">it('opens types by year')
+  // 1880 as 1895: [GB]; 1912: no PB, MB, OG; 1941: PB; 1948: no MB; 1949: MB; 2006: [MB, AP]; null: all 14
+it('draws in proportion to the likelihoods')     // 10,000 lots at 0.7 / 0.3: 0.7 ± 0.02
+it('draws the same for the same lot')
+it('never draws OT, and gives a house read as OT its likeliest other type')
+it('gives a run with no reading one draw, from its mean likelihoods')
+it('gives each unread house the type of the nearest read house of its run')
+it('keeps a read house\'s type outside the type\'s years')
+it('keeps read floors that fit and guesses again those that do not')
+  // 9 m: 3 stays, 1 becomes 3 when that is likeliest of [2, 3]; none fits 2.0 m: 1
+it('fills only "?" fields of a read house')
+it('follows a read neighbour\'s door side in a run')
+it('varies door side, roof edge and tone within a run')   // 12 houses: at least 2 of each
+it('gives a house with no year, units, address or landuse a whole record')  // no NaN, no null</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/fronts-rules.test.ts</code> (fails). Implement <code>rules.ts</code> and <code>FRONT_TYPES</code> with the spec's years, PB guessed from 1941, MB from 1949, CR 1900 to 1925. Variety within a run picks among a field's guesses of at least 0.15 by <code>drawOf(lot, field)</code>. Run again (passes)</li>
+      <li id="t5-s3"><input type="checkbox"> Write the failing report tests: <code>heldOutTypePct</code> is the share of read houses whose likeliest held-out type is their training type; the mix hides each fold's readings, runs the whole rule over those houses, row rule included, and compares each type's share with the readings', OT left out. The command exits 1 and locks nothing when the first is under 55 or <code>worstMixPoints</code> is over 5, unless <code>--fixture</code></li>
+      <li id="t5-s4"><input type="checkbox"> Write the failing command and artifact tests, following <code>ground-command.test.ts</code> and <code>ground-artifact.test.ts</code>: same inputs, same bytes; each gated source moved stops <code>build</code> with <code>run npm run pipeline -- fronts</code>; a moved warn-only source warns; reuse prints <code>fronts: reused &lt;key&gt;</code>; <code>--hide</code> without <code>--lock</code> exits 1; no <code>ground-surface</code> entry exits 1 naming <code>ground</code></li>
+      <li id="t5-s5"><input type="checkbox"> Implement the command. It loads the database as <code>roofs</code> does (<code>render-boxes.ts</code>), reads <code>ground.bin</code> through <code>groundFileOf</code>, and leaves out buildings a tower file draws or replaces. <code>--fixture</code> reads the mini's readings and <code>guesses.json</code> in place of Python</li>
+      <li id="t5-s6"><input type="checkbox"> Mini cases: b01 read as FCB, b02 read as AP with "?" floors, b04 and b13 guessed, b06 guessed MR, b10 (two lots) guessed AP, b14 a tower with no record. The pavement by Mission St lies below these buildings' ground (<code>mini-ground.ts</code>), so below-base heights are exercised. Regenerate in the mini order and commit the artifact</li>
+      <li id="t5-s7"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/fronts-*.test.ts pipeline/test/version.test.ts pipeline/test/version-paths.test.ts</code> and <code>npx vitest run --project server scripts/front-report.spec.ts</code>. Expected: all pass</li>
+      <li id="t5-s8"><input type="checkbox"> <code>scripts/front-report.ts &lt;lockPath&gt; [--json]</code> prints the report, one line a count. Write <code>docs/dev/house-fronts.md</code> (sides, record, rules, artifact, command, report) and its line and commands in <code>CLAUDE.md</code>. Commit: <code>git commit -m "feat(pipeline): one front record a building"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Front parts in the mesh tile codec</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/data/front-faces.ts</code></li>
+      <li>Modify: <code>src/lib/data/mesh-tile.ts</code> (<code>MESH_TILE_VERSION</code>, the part header, sections, encoder, decoder), <code>docs/dev/lot-solids.md</code> ("Mesh tiles")</li>
+      <li>Test: <code>src/lib/data/mesh-tile.spec.ts</code>, <code>src/lib/data/front-faces.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// src/lib/data/front-faces.ts
+export const FRONT_KIND = { plain: 0, wall: 1, bay: 2, garage: 3, door: 4, recess: 5, gable: 6, trim: 7,
+  steps: 8, side: 9, modern: 10, eave: 11, shop: 12, awning: 13, roof: 14 } as const;
+export const FRONT_FOOT_DM = -32768;
+/** What a face holds, the same for all its vertices. */
+export interface FrontFace {
+  kind: number;
+  /** The wall's whole length and its top above `zeroCm`. */
+  lengthCm: number; topCm: number;
+  /** The level its floors count from, above the building's base; may be negative. */
+  zeroCm: number;
+  columns: number; floorCm: number; windowCm: number;
+  /** Lightness against the wall colour, -127 to 127. */
+  tone: number;
+  flags: number;                          // FRONT_FLAG: cornice 1, rail 2, arch 4, wide 8
+  rakeLeftCm: number; rakeRightCm: number; // how far the top falls towards each end, for a gable
+}
+export const WALL_BYTES = 16;
+/** Little-endian: u16 along, u16 length, u16 top, i16 zero; u8 kind, columns, floor/2, window/2, tone+128, flags, rakeLeft/10, rakeRight/10. */
+export function writeWall(dv: DataView, at: number, alongCm: number, face: FrontFace): void;
+export function readWall(dv: DataView, at: number): { alongCm: number; face: FrontFace };
+// src/lib/data/mesh-tile.ts
+export const MESH_TILE_VERSION = 5;
+export interface MeshTilePart { /* as today, and: */
+  /** Only of a front part, with `normals`: WALL_BYTES a vertex. Its vertices' z is int16 decimetres. */
+  walls?: Uint8Array;
+}</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('round-trips a front part')            // vertices, normals, walls and indices byte for byte
+it('keeps heights below the base and the foot mark')   // z -32768, -21, 0, 34
+it('round-trips a tile with ordinary, tower and front parts in any order')
+it('stores a front\'s constants once a face')
+  // 1,000 quads of one kind: the faces section holds 1,000 rows, not 4,000
+it('refuses a vertex whose wall differs within a face')  // MeshTileError: an index joins two faces
+it('refuses walls without normals')
+it('refuses a front part at zoom 14')
+it('refuses format 4 and an unknown part kind')
+it('clamps nothing silently: a value outside the wall layout throws')  // along 65_536 cm</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npx vitest run --project server src/lib/data/mesh-tile.spec.ts src/lib/data/front-faces.spec.ts</code>. Expected: the new tests fail</li>
+      <li id="t6-s3"><input type="checkbox"> Implement. A face is a run of consecutive vertices with the same wall constants and normal; every triangle's corners must lie in one run. A front part's sections are lots, x, y, z, gradient, faces, along, indices: the faces section is one column a field, each zig-zag delta coded, and along is a delta stream. Bytes 8 to 10 of a vertex stay reserved for the ground. Ordinary and tower parts encode as before but for the version byte</li>
+      <li id="t6-s4"><input type="checkbox"> Run the same command. Expected: all pass. Regenerate the committed tiles that hold format 4 (<code>rg -l "MESH_TILE_VERSION|mesh-tiles" src e2e pipeline/test</code> finds their builders) in the mini order</li>
+      <li id="t6-s5"><input type="checkbox"> Update <code>lot-solids.md</code>. Commit: <code>git commit -m "feat(data): front parts in the mesh tile format"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Stand and draw front parts</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/mesh/front-shader.ts</code>, <code>src/lib/map/mesh/test/front-tile.ts</code> (one hand-made house front), <code>src/lib/map/mesh/front.gpu.svelte.spec.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/{types,mesh-tile,ground-bits,worker-core,shaders,layer}.ts</code>, <code>src/lib/map/debug.ts</code>, <code>e2e/bench/mesh-parity.bench.ts</code>, <code>docs/dev/{mesh-lots,map-perf}.md</code></li>
+      <li>Test: <code>src/lib/map/mesh/{mesh-tile,worker-core,shaders}.spec.ts</code>, the new GPU spec</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 6.</li>
+      <li>Produces: <code>MeshPart.walls?: ArrayBuffer</code>; <code>ATTR.wallSpan: 10</code> (u16 ×3: along, length, top), <code>wallZero: 11</code> (i16), <code>wallHolds: 12</code> and <code>wallLook: 13</code> (u8 ×4 each); define <code>FRONT</code>, which implies <code>SMOOTH</code>; program <code>tileFront</code>; uniform <code>u_pixelRatio</code>; <code>MeshLayer.setFronts(on: boolean)</code> and <code>SfhMapDebug.setMeshFronts(on: boolean): void</code>; <code>meshStats().frontTriangles</code>.
+        <pre><code data-lang="ts">// src/lib/map/mesh/ground-bits.ts
+/** A front piece: every vertex stands with the building; one with the foot mark gets its depth as its z. */
+export function standFrontVertices(dv: DataView, first: number, end: number,
+  under: BuildingGround, ground: TileGround): void;
+// src/lib/map/mesh/front-shader.ts
+/** vec3 frontColor(vec3 wallColor, float along, float height, float metresPerPixel) and its helpers. */
+export const FRONT_DETAIL_GLSL: string;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// mesh-tile.spec.ts, worker-core.spec.ts
+it('stands a whole front with its building')     // every stand bit = groundM, foot included
+it('writes a front foot\'s depth into its z')     // groundM 20, groundMinM 18, level far ground: (18 - 10 - 20) * 10 = -120
+it('puts a foot at the base without a grid')      // z 0
+it('hands the walls over with the vertices')      // transferables lists them
+// front.gpu.svelte.spec.ts, on front-tile.ts
+it('draws glass where the wall has a window and wall between')  // pixel centres, zoom 17.5, both themes
+it('draws no detail at zoom 15.5')
+it('tints the wall and its detail with the lot')
+it('hides, clips and fades a front with its lot')
+it('leaves nothing standing over the pavement when the lot is cleared, and picks nothing there')
+it('picks the lot from its bay')
+it('draws nothing below the map when the ground is off')        // a part at -2 m, u_lift 0
+it('draws zoom 14 tiles with fronts off')                       // no tileFront draw, tile z max 14</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run <code>npx vitest run --project server src/lib/map/mesh/mesh-tile.spec.ts src/lib/map/mesh/worker-core.spec.ts</code> and <code>npx vitest run --project client src/lib/map/mesh/front.gpu.svelte.spec.ts</code>. Expected: the new tests fail</li>
+      <li id="t7-s3"><input type="checkbox"> Worker and buffers. The foot's z is <code>min(groundMinM − WALL_FOOT_M, far ground − FAR_FOOT_M) − groundM</code> in decimetres. The layer binds z as <code>SHORT</code> for a part with walls and counts the wall buffer in the tile's bytes</li>
+      <li id="t7-s4"><input type="checkbox"> Vertex shader. In every tile program, <code>if (u_lift == 0.0) z = max(z, 0.0);</code> before the lift, so the pick pass agrees. Under <code>FRONT</code> pass the wall constants flat, and along and height (<code>a_z * 0.1 − zero</code>, taken before clip and lift) interpolated. A cleared lot gets no detail</li>
+      <li id="t7-s5"><input type="checkbox"> Fragment shader. Detail is a colour laid on the already tinted wall colour, never a discard. Bands and rectangles are box filtered over the pixel from <code>fwidth</code>; detail fades by <code>1 − smoothstep(0.34, 0.56, metres per CSS pixel)</code>, the trial's figures. Windows: <code>columns</code> across, one row a <code>floorCm</code>, none above the raked top; wall by wall kind as <code>FRONT_KIND</code> names. Start from the trial layer's light and dark colours (<code>src/lib/map/front-trial/layer.ts</code> in the trial worktree); keep them in one exported table, since Task 13 tunes them</li>
+      <li id="t7-s6"><input type="checkbox"> Draw front parts after ordinary and tower parts in <code>#drawTiles</code>, in the sheets pass too; picking keeps <code>tilePick</code>. <code>setFronts(false)</code> caps the wanted tiles at zoom 14. The parity bench calls <code>setMeshFronts(false)</code> first; its 6% bar stays. Do not run the bench</li>
+      <li id="t7-s7"><input type="checkbox"> Run both commands again, with <code>src/lib/map/mesh/shaders.spec.ts</code> and the present GPU specs <code>layer</code>, <code>pick</code> and <code>parity</code>. Expected: all pass</li>
+      <li id="t7-s8"><input type="checkbox"> Document the part, program and hook in <code>mesh-lots.md</code>, and how parity leaves fronts out in <code>map-perf.md</code>. Commit: <code>git commit -m "feat(map): draw house fronts"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The kit, with its three commonest types</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/front-kit-config.ts</code>, <code>pipeline/lib/front-kit/{frame,parts,types}.ts</code></li>
+      <li>Test: <code>pipeline/test/front-kit-parts.test.ts</code>, <code>pipeline/test/front-kit-types.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>FrontRecord</code>, <code>StreetSide</code>; <code>FrontFace</code>, <code>FRONT_KIND</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// frame.ts: metres. u along the front line, left to right from the street; v out towards the street,
+// 0 on the front line; z above the building's base.
+export interface FrontSite {
+  widthM: number;
+  /** The body's depth behind the line. */
+  depthM: number;
+  /** Today's roof edge at the street. */
+  roofM: number;
+  /** The pavement above the base; may be negative. */
+  pavementM(u: number): number;
+  toLotLineM: number;
+  /** Room past each end before a neighbour's building, 0 for a shared wall. */
+  roomLeftM: number; roomRightM: number;
+  corner: boolean;
+}
+export function siteOf(side: StreetSide, o: { groundM: number; roofM: number; depthM: number;
+  neighbours: Ring[] }): FrontSite;
+// parts.ts
+/** Closed, wound outward, every triangle naming its face. */
+export interface KitSolid { positions: Float64Array; indices: Uint32Array; faces: FrontFace[]; faceOf: Uint16Array }
+export interface Front { setbackM: number; add: KitSolid[]; cut: KitSolid[];
+  doorZeroM: number | null; garageZeroM: number | null; doorU: number | null; garageU: number | null }
+// types.ts
+export function frontOf(r: FrontRecord, s: FrontSite): Front;</code></pre>
+      </li>
+      <li><code>parts.ts</code> exports one builder a part, all returning <code>KitSolid</code>: <code>mainWall</code>, <code>bay</code> (angled, square, round, full), <code>projection</code>, <code>recess</code>, <code>tunnel</code>, <code>stairWedge</code>, <code>garageRecess</code>, <code>cornice</code>, <code>balcony</code>. Task 11 adds the rest.</li>
+    </ul>
+    <table id="tbl-sizes">
+      <caption>Sizes to start from (<code>FRONT_KIT</code>), from the trial kit</caption>
+      <thead><tr><th scope="col">Thing</th><th scope="col">Metres</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Setback</th><td>FCB 0.75, AP 0.85, MR 0.5 (the trial's 0.45, raised to the spec's least); later GB 0.9, SH 0.7, MB 0.6, CT, FC, SS, PB, DH, CO, CR 0.5</td></tr>
+        <tr><th scope="row">Angled bay's sides</th><td>the lesser of 0.85 and 0.23 of its width</td></tr>
+        <tr><th scope="row">Cornice</th><td>stands out 0.22, from 0.16 below the roof edge to 0.08 above</td></tr>
+        <tr><th scope="row">Stair</th><td>one wedge, 0.8 down for 1 out, ending at the lot's street line and at most 3 from the wall; what does not fit goes into the recess</td></tr>
+        <tr><th scope="row">Entry and garage</th><td>entry 1.3 by 2.4; garage 2.4 wide, 4.3 at most for a double, 2.2 tall; each at least 0.25 deep</td></tr>
+        <tr><th scope="row">Windows</th><td>0.7 to 2.4 wide, at least 0.6 of wall between; a floor's windows share one height</td></tr>
+        <tr><th scope="row">Tone</th><td>light +0.05, mid −0.09, dark −0.24 of the wall's lightness</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it.each(parts)('%s is closed and wound outward')      // openEdgeCount 0, volume &gt; 0
+it.each(parts)('%s has no two parallel faces nearer than 0.25 m')
+it.each(['FCB', 'AP', 'MR'])('%s fits its site')
+  // widths 5, 7.6, 12; floors 1 to 4 (AP to 6); pavement level, ±1.5 m, sloping 1 in 6:
+  // every v is at most 1 for a bay and 3 for a stair; no stair past toLotLineM; at most 150 triangles
+it('puts door and garage on their own pavement')      // slope 1 in 6: each zero within 0.3 m of pavementM(u)
+it('draws no floor below the pavement')               // pavement 3 m above base, roof 9: 2 floors, none lower
+it('lines up windows by floor across wall and bay')   // equal zeroCm and floorCm
+it('narrows a bay to the room beside it')             // roomLeftM 0: the bay stops at the end wall
+it('keeps windows 0.7 to 2.4 m wide on a 3.2 m and a 60 m front')
+it('gives FCB bays through the upper floors and a cornice that follows them')
+it('gives MR three floors, a balcony and no bay on the ground floor')
+it('gives AP equal windows and one entry, whatever its width')
+it('gives a corner side windows and a cornice, and no door, stair or garage')
+  // FrontSite.corner true: doorU and doorZeroM are null</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/front-kit-parts.test.ts pipeline/test/front-kit-types.test.ts</code>. Expected: fails</li>
+      <li id="t8-s3"><input type="checkbox"> Implement. Everything that meets the ground runs 40 m below the base, which Task 9 turns into foot marks. Parts overlap where they meet; Task 9 joins them. Any type not yet built throws <code>no kit for &lt;type&gt;</code></li>
+      <li id="t8-s4"><input type="checkbox"> Run the same command. Expected: all pass</li>
+      <li id="t8-s5"><input type="checkbox"> <code>git commit -m "feat(pipeline): the front kit and its three commonest types"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: <code>solids</code> builds the fronts</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/front-kit/{join,pavement,blob}.ts</code></li>
+      <li>Modify: <code>pipeline/steps/solids.ts</code> (<code>writeSolidRows</code>, after <code>withTowers</code>), <code>pipeline/lib/solids/artifact.ts</code>, <code>pipeline/lib/version.ts</code> (<code>SOLIDS_CODE_PATHS</code>), <code>scripts/front-report.ts</code>, <code>docs/dev/{lot-solids,house-fronts}.md</code></li>
+      <li>Test: <code>pipeline/test/front-join.test.ts</code>, <code>pipeline/test/solids-command.test.ts</code>, <code>pipeline/test/solids-artifact.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>readFronts</code> (Task 5), <code>siteOf</code>, <code>frontOf</code> (Task 8), <code>lotRegions</code> (<code>pipeline/lib/towers/pieces.ts</code>), <code>SolidMesh</code>, <code>solidEdgeUse</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// join.ts
+export const FRONT_FALLBACKS = ['narrow','low','bent','neighbour','triangles','open','cut','failed'] as const;
+export type FrontFallback = (typeof FRONT_FALLBACKS)[number];
+/** As SolidMesh, on the z15 grid, but z signed with foot marks, and a face for each vertex. */
+export interface FrontMesh { x: Int32Array; y: Int32Array; zDm: Int16Array; normals: Int8Array;
+  gradient: Uint8Array; indices: Uint32Array; alongCm: Uint16Array; faceOf: Uint32Array; faces: FrontFace[] }
+export interface BuiltFront { pieces: Map&lt;string, { body: SolidMesh; front: FrontMesh }&gt; }
+export type FrontBuilder = (i: { pieces: ArtifactPiece[]; fronts: { front: Front; side: StreetSide }[];
+  lots: ReadonlyMap&lt;string, Ring[]&gt;; neighbours: Ring[] }) =&gt; BuiltFront | { fallback: FrontFallback; why: string };
+export function createFrontBuilder(): Promise&lt;FrontBuilder&gt;;
+// blob.ts
+export function frontToBlobs(m: FrontMesh): { vertices: Buffer; indices: Buffer; faces: Buffer };
+export function frontFromBlobs(vertices: Uint8Array, indices: Uint8Array, faces: Uint8Array): FrontMesh;</code></pre>
+      </li>
+      <li><code>building-solids/fronts.parquet</code>, one row a piece of every building with a record, ordered as <code>pieces.parquet</code>: <code>parcel_id, bid, ordinal, type, source, fallback, why, added_triangles, body ('today'|'clean'), body_vertices, body_indices, front_vertices, front_indices, front_faces</code>, and for the main side <code>door_lng, door_lat, door_zero_m, garage_lng, garage_lat, garage_zero_m</code>. A fallback row has null blobs.</li>
+      <li>Schema <code>solids/3</code>. <code>SOLIDS_GATED</code> gains <code>building-fronts</code> and <code>ground-surface</code>. Without a <code>building-fronts</code> entry the command prints <code>no building-fronts: no house has a front</code> and writes an empty <code>fronts.parquet</code>.</li>
+      <li>Counts: <code>solids.fronts</code>, <code>solids.fronts.read</code>, <code>.guessed</code>, <code>.type.&lt;type&gt;</code>, <code>.fallback.&lt;reason&gt;</code>, <code>.added_triangles</code>, <code>.added_mean_x10</code>, <code>.max_added</code>.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing join tests, on a 7.6 by 15 by 9 m box
+        <pre><code data-lang="ts">it('closes body and front together')           // solidEdgeUse over both: open 0, foot marks as one level
+it('takes the front metre off and leaves the rest of today\'s shape')
+  // every body vertex behind the setback is one of today's, but where the front meets it
+it('puts a face with a corner between the foot and the base in the front part')  // kind plain
+it('keeps each triangle in one face and shares no vertex between faces')
+it('keeps along and height right after the lot cut')   // lots 3 m and 4.6 m: same along at the same point
+it('gives a bay on a lot line to both lots, each its half')
+it('gives what stands over the pavement to the nearest lot')
+it('falls back without throwing')
+  // 2.8 m wide: narrow; 2 m from pavement to roof: low; street corners 1.2 m off the line: bent;
+  // part still inside a neighbour after narrowing: neighbour; 151 added: triangles
+it('leaves a tower and a building with no record alone')</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/front-join.test.ts</code>. Expected: fails</li>
+      <li id="t9-s3"><input type="checkbox"> Implement. In metres in one frame a building: lower the body's foot to −40 m; subtract the slab <code>v &gt; −setback</code> over the front's width and the front's <code>cut</code> solids; add its <code>add</code> solids; cut by <code>lotRegions</code>; round to the grid. Give kit faces manifold's <code>faceID</code> so labels survive, as <code>cut.ts</code> does for surfaces. Take <code>alongCm</code> from the rounded position's distance along the face's direction. On rounding, a front vertex at −40 m becomes the foot mark, a body one 0. A thrown error becomes <code>failed</code> with its message. <code>neighbour</code> means over 0.1 m² of a front outside its own footprint lies in another building's</li>
+      <li id="t9-s4"><input type="checkbox"> Command tests: on the mini, <code>pieces.parquet</code> keeps its bytes; <code>fronts.parquet</code> has b01, b02, b04, b06, b13 and both pieces of b10; b14 is absent; two runs give the same bytes; the artifact names both new gates. Regenerate in the mini order (Task 8's types cover the mini)</li>
+      <li id="t9-s5"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/front-join.test.ts pipeline/test/solids-command.test.ts pipeline/test/solids-artifact.test.ts pipeline/test/version.test.ts</code>. Expected: all pass</li>
+      <li id="t9-s6"><input type="checkbox"> The report script gains the fallbacks by reason and type, with the ten first buildings of each. Update the docs, the new order of <code>ground</code> before <code>solids</code> among them. Commit: <code>git commit -m "feat(pipeline): carve house fronts into the building solids"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Fronts in the zoom 15 tiles, and their checks</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/steps/front-tile-checks.ts</code></li>
+      <li>Modify: <code>pipeline/steps/mesh-tiles.ts</code> (<code>ArtifactPieceRow</code>, <code>shapeOf</code>, <code>buildTile</code>, <code>writeMeshTiles</code>), <code>pipeline/steps/mesh-tile-checks.ts</code>, <code>pipeline/steps/check.ts</code>, mini goldens and <code>e2e/fixtures/data/fixture-0</code>, <code>scripts/mesh-tile-measure.ts</code>, <code>docs/dev/{lot-solids,pipeline,testing}.md</code></li>
+      <li>Test: <code>pipeline/test/{mesh-tiles,invariants,golden}.test.ts</code>, <code>e2e/mesh-tiles.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 6, 7, 9.</li>
+      <li>Produces: <code>ArtifactPieceRow.house?: { body: SolidMesh; front: FrontMesh }</code>; <code>checkV45(c: Record&lt;string, number&gt;, tilesSkipped: boolean): InvariantResult</code>, id V45, "house fronts"; and
+        <pre><code data-lang="ts">// front-tile-checks.ts: imports from the packer only its row type
+export interface FrontCheck { open: number; offPavement: number; inNeighbour: number; overLimit: number;
+  mismatched: number; lotsMissing: number }
+export function checkFronts(tile: MeshTile, pieces: ArtifactPieceRow[], grid: GroundGrid,
+  neighbours: ReadonlyMap&lt;string, Ring[]&gt;): FrontCheck;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing packer tests
+        <pre><code data-lang="ts">it('draws a house with a front from its body and front at zoom 15')
+it('draws today\'s shape of the same house at zoom 14')         // the z14 tile is byte-equal to one built with no fronts
+it('gives a house one lot row in each part it is in, with its boxes in both')
+it('keeps ordinary vertices at 12 bytes and fronts in parts of their own')
+it('splits a front part at 65,535 lots as other parts are')</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Write the failing check tests: V45 passes on the mini; fails, naming the count, for each of <code>open</code>, <code>offPavement</code> (door, garage or stair foot over 0.3 m from <code>ground.bin</code> at its place), <code>inNeighbour</code>, <code>overLimit</code>, <code>mismatched</code>, <code>lotsMissing</code> (a piece with a mesh in <code>pieces.parquet</code> whose lot no zoom 15 part holds), for any <code>solids.fronts.fallback.failed</code>, for <code>heldOutTypePct</code> under 55 and for <code>worstMixPoints</code> over 5 (the last two not on fixture versions); is OK with "no house fronts" when the lock has none. V43 still passes: a carved body is not "mismatched"</li>
+      <li id="t10-s3"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/mesh-tiles.test.ts pipeline/test/invariants.test.ts</code>. Expected: the new tests fail</li>
+      <li id="t10-s4"><input type="checkbox"> Implement packer, checks and V45. The body goes through the usual weld; the front does not. Counts are <code>mesh_tiles.fronts.*</code>, with <code>mesh_tiles.fronts.triangles</code> and each fallback in the summary</li>
+      <li id="t10-s5"><input type="checkbox"> Regenerate in the mini order, look at the golden's diff (only zoom 15 tiles of the mini's houses change), and run both files and <code>golden.test.ts</code> again. Expected: all pass</li>
+      <li id="t10-s6"><input type="checkbox"> <code>mesh-tile-measure</code> prints the front parts' bytes and triangles apart</li>
+      <li id="t10-s7"><input type="checkbox"> In <code>e2e/mesh-tiles.spec.ts</code> add "a house with a front is selected, hidden and cleared whole": at zoom 17 on lot 3512001, <code>frontTriangles</code> is over 0; pressing the bay selects 3512001; after <code>lots.sim</code> sets the lot <code>cleared</code>, the pixels over the pavement in front match the ground and pressing them selects nothing. Run <code>npx playwright test e2e/mesh-tiles.spec.ts e2e/mesh-models.spec.ts e2e/history.spec.ts e2e/timelapse-render.spec.ts</code>, waiting if port 4173 is in use. Expected: all pass, the present selecting, hiding, clearing and demolition tests among them</li>
+      <li id="t10-s8"><input type="checkbox"> Update the docs (V45, the mini order). Commit: <code>git commit -m "feat(pipeline): house fronts in the zoom 15 tiles"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The other eleven types and corner sides</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/front-kit/{parts,types}.ts</code>, <code>pipeline/front-kit-config.ts</code>, <code>pipeline/lib/front-kit/join.ts</code> (roof parts), <code>docs/dev/house-fronts.md</code></li>
+      <li>Test: <code>pipeline/test/front-kit-parts.test.ts</code>, <code>pipeline/test/front-kit-types.test.ts</code>, <code>pipeline/test/front-join.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes and produces: as Task 8. New parts: <code>porch</code>, <code>shopBase</code>, <code>awning</code>, <code>gable</code>, <code>hip</code>, <code>tileStrip</code>, <code>shapedParapet</code>, <code>sideGable</code>, <code>dormer</code>. <code>frontOf</code> no longer throws for any <code>FrontType</code>.</li>
+    </ul>
+    <table id="tbl-arrange">
+      <caption>What each type arranges</caption>
+      <thead><tr><th scope="col">Type</th><th scope="col">Arrangement</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">GB</th><td>steep street gable over one bay, porch, stair wedge to an upper door</td></tr>
+        <tr><th scope="row">CT</th><td>one floor over a basement or garage, stair wedge, roof as recorded</td></tr>
+        <tr><th scope="row">FC</th><td>flat, few wide windows, tunnel or side entry, thin cornice, no big bay</td></tr>
+        <tr><th scope="row">SH</th><td>shop base with glass from the pavement, awning, bays above</td></tr>
+        <tr><th scope="row">DH</th><td>hip or gable, gaps kept at the sides, porch</td></tr>
+        <tr><th scope="row">SS</th><td>straight outside stair to an arched entry, one wide window over the garage</td></tr>
+        <tr><th scope="row">OG</th><td>upper floor 0.5 forward of a wide garage, low entry wing beside it</td></tr>
+        <tr><th scope="row">PB</th><td>two planes, slightly larger windows, no cornice, bay or trim</td></tr>
+        <tr><th scope="row">MB</th><td>big panes or decks, no ornament</td></tr>
+        <tr><th scope="row">CO</th><td>one floor: shop base; else plain wide windows and one entry</td></tr>
+        <tr><th scope="row">CR</th><td>side gable with one dormer, porch across the front, low stair</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Extend the parts tests to the new parts, the "fits its site" test to all 14 types, and add
+        <pre><code data-lang="ts">it('gives each type what its row of the table names')   // by the FRONT_KINDs and extents present
+it('gives PB no cornice, bay, trim or awning, whatever its record says')
+it('raises a street gable, hip or tile strip over a flat roof when the record says so')
+  // closes with the body; at least 0.8 m above today's edge for a gable
+it('adds no gable where today\'s roof already pitches to the street')  // within 0.5 m of the gable's ridge
+it('carves both sides of a corner house and closes it') // main and corner fronts, one cornice height
+it('draws no steps but one wedge')                      // one face of kind steps a stair</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Run the three files with <code>npx vitest run --project pipeline</code>. Expected: the new tests fail</li>
+      <li id="t11-s3"><input type="checkbox"> Implement, with sizes from the trial's <code>read-kit.ts</code> raised where the grid needs it (0.25 m)</li>
+      <li id="t11-s4"><input type="checkbox"> Run them again. Expected: all pass. Regenerate the mini only if its fronts changed</li>
+      <li id="t11-s5"><input type="checkbox"> <code>git commit -m "feat(pipeline): every front type, and corner sides"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: The clean body and its contest</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/front-kit/body.ts</code>, <code>pipeline/lib/front-kit/contest.ts</code></li>
+      <li>Modify: <code>pipeline/lib/roofs/roof-error.ts</code> (<code>RoofErrorResult</code>), <code>pipeline/steps/solids.ts</code>, <code>docs/dev/{house-fronts,lot-solids}.md</code></li>
+      <li>Test: <code>pipeline/test/front-body.test.ts</code>, <code>pipeline/test/roof-error.test.ts</code>, <code>pipeline/test/solids-command.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>openLidarMosaic</code>, <code>lidarTilesOf</code>, <code>roofErrorOfMesh</code>, the boxes' <code>shift_dx</code> and <code>shift_dy</code>, <code>createFrontBuilder</code> (Task 9).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// roof-error.ts: RoofErrorResult gains `meanM`, the mean absolute height error over the cells.
+// body.ts
+/** The footprint in at most three level-topped runs from front to back; null when it cannot be closed. */
+export function cleanBody(i: { footprint: Ring[]; side: StreetSide;
+  roofM(u: number, v: number): number | null }): KitSolid | null;
+// contest.ts
+export const CLEAN_BODY_WORSE_M = 0.3;
+export function bodyOf(i: { todayMeanM: number; cleanMeanM: number }): 'today' | 'clean';</code></pre>
+      </li>
+      <li>Counts <code>solids.fronts.body.clean</code>, <code>.today</code>, <code>.no_lidar</code>. <code>solids</code> now reads the LiDAR tiles; without them every body is today's and it says so.</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('measures the mean error')                    // half the cells 1 m off, half right: meanM 0.5, rmseM 0.707
+it('gives a flat roof one run and a stepped one two')  // 9 m then 6 m at 8 m back: tops 9 and 6
+it('never gives more than three runs')
+it('smooths outline jogs under 0.35 m and keeps an L')
+it('takes the clean body up to 0.3 m worse, not past it')  // 0.40 and 0.70: clean; 0.40 and 0.71: today
+it('keeps today\'s body with no measured cells')
+it('keeps the clean body inside the footprint and off the neighbours')
+it('tries today\'s body when the front does not close on the clean one')</code></pre>
+      </li>
+      <li id="t12-s2"><input type="checkbox"> Run <code>npx vitest run --project pipeline pipeline/test/front-body.test.ts pipeline/test/roof-error.test.ts</code>. Expected: the new tests fail</li>
+      <li id="t12-s3"><input type="checkbox"> Implement. Run heights are the median raster height of the run's cells. Both bodies are measured without their fronts, over the same cells. The contest is only for houses with a front; <code>pieces.parquet</code> is not touched</li>
+      <li id="t12-s4"><input type="checkbox"> Run them again with <code>solids-command.test.ts</code>. Expected: all pass. Regenerate in the mini order and review the golden's diff</li>
+      <li id="t12-s5"><input type="checkbox"> <code>git commit -m "feat(pipeline): a clean body where the LiDAR allows it"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The owner's look review</h2>
+    <p>Nothing is uploaded before the owner has seen this.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/front-views.ts</code>, <code>scripts/front-views.spec.ts</code></li>
+      <li>Modify after the review: <code>pipeline/front-kit-config.ts</code>, the colour table in <code>front-shader.ts</code>, <code>pipeline/lib/front-kit/types.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>captureVersion</code> (<code>scripts/building-review.ts</code>), as <code>scripts/tower-views.ts</code> does; <code>fronts --hide --lock</code> (Task 5).</li>
+      <li>Produces: <code>npx tsx scripts/front-views.ts &lt;read version&gt; &lt;guessed version&gt; --out &lt;dir&gt; [--only &lt;street,…&gt;]</code>; <code>FRONT_STREETS: { name: string; center: [number, number]; bearing: number; blocks: string[] }[]</code>, twelve entries: Waller, Palm Avenue, Grove, 11th Avenue, 16th Avenue, Buena Vista Terrace, Castro, Lunado Way, Orizaba, Thrift, and the Marina blocks 0928 and 1138. Centres and blocks come from the trial's sample and the parcels.</li>
+    </ul>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Test, then write, the script's view list: 12 streets × 2 themes × zooms 15.5, 17 and 18 × read and guessed = 144 views at pitch 60, facing the fronts; a row a street with read beside guessed; one more pair a street at zoom 14.4 and 15.1 for the change between tiles; each row carrying the <code>__sfhMap.map.jumpTo({…})</code> line that opens it. Run <code>npx vitest run --project server scripts/front-views.spec.ts</code></li>
+      <li id="t13-s2"><input type="checkbox"> Run <code>fronts</code>, <code>solids</code> and <code>build</code> twice on scratch locks (<code>--lock</code>, copies of the committed one): as they are, and with <code>--hide</code> naming the twelve streets' blocks. Both print their reports; V43 and V45 must pass. Load each into local R2 with <code>upload --local</code>. If a tile passes <code>meshTileMaxBytes</code>, raise it now as Task 14 step 2 says</li>
+      <li id="t13-s3"><input type="checkbox"> Make the pictures (port 4174) and look at every one. Fix what is plainly wrong first: holes, floating parts, windows over edges, shimmer, a front on the wrong side</li>
+      <li id="t13-s4"><input type="checkbox"> Hand the owner: the <code>index.html</code>, the report's counts, and the view to open: set <code>PUBLIC_DATASET_VERSION=&lt;read version&gt;</code> in <code>.dev.vars</code>, <code>npm run dev</code>, open <code>/</code>, paste a row's line. Ask about the look by type, dark contrast, and whether the change between zoom 14 and 15 shows. <strong>Stop and wait for the answer</strong></li>
+      <li id="t13-s5"><input type="checkbox"> Apply the owner's changes to sizes and colours and show again the streets they touch. If the change of zoom shows, zoom 14 takes <code>house.body</code> and the front's triangles as an ordinary part, foot marks as z 0 and other heights below the base raised to 0, and Task 10's zoom 14 test changes to say so; the bench hook then has no plain shapes, so also keep the parity bench on lots with no front</li>
+      <li id="t13-s6"><input type="checkbox"> <code>git commit -m "feat(map): tune house fronts after the look review"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Citywide build, docs and staging</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/sources.lock.json</code>, <code>pipeline/config.ts</code> (limits), <code>scripts/effect-audit-verdicts.ts</code> only if a flag is new, docs below</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: everything. Produces: a published dataset and the merged branch.</li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> <code>git merge origin/main</code>; commit all code. Then, on the committed lock and in this order: <code>npm run pipeline -- fetch --only datasf-addresses</code> if the merge touched the lock, <code>roofs</code>, <code>fronts</code>, <code>solids</code>, <code>build</code>. <code>roofs</code> runs because Tasks 6 and 12 changed files in its code hash; it reuses roofer's stored output (<code>docs/dev/roof-fits.md</code>, "Reproducibility"). Expected: every invariant passes. Print <code>front-report</code> and check: added triangles at most 150 a house; the citywide mean against the spec's 60. A mean over 60 is recorded and told to the owner, not a stop</li>
+      <li id="t14-s2"><input type="checkbox"> Where a size limit is passed, raise it to the measured figure plus a quarter, rounded up to a whole MiB (<code>meshTileMaxBytes</code> in <code>pipeline/config.ts</code>, 12 MiB today with the largest zoom 15 tile at 6,027,397 bytes), and record the old figure, the new one and "house fronts" as the reason in <code>lot-solids.md</code>. The bench bars are not measured here; <code>map-perf.md</code> says fronts came without a speed test by the owner's ruling of 2026-12-24 and that its earlier figures predate them</li>
+      <li id="t14-s3"><input type="checkbox"> Finish the docs: <code>house-fronts.md</code> with the live counts, held-out share, mix and fallbacks; <code>pipeline.md</code> (the <code>fronts</code> command and artifact, <code>fronts-index</code>, where <code>fronts</code> and <code>solids</code> stand in "Finishing a branch", the mini order, V45, the address source); <code>lot-solids.md</code> (<code>solids/3</code>, <code>fronts.parquet</code>, live figures); <code>ground.md</code> and <code>roof-fits.md</code> (their new readers); <code>testing.md</code>; <code>about.md</code> (the credit and the line); the mini README; <code>CLAUDE.md</code>. <code>docs/dev/pipeline.md</code>'s Data quality section is generated: run <code>quality-doc</code> if it changed</li>
+      <li id="t14-s4"><input type="checkbox"> The version hashes <code>pipeline/config.ts</code> and the lock, so commit and build once more if step 2 changed anything. Then, each to exit 0, in this order:
+        <pre><code data-lang="sh">npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;
+npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;main's version&gt;   # expected: no difference</code></pre>
+      </li>
+      <li id="t14-s5"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>, then <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;staging&gt;</code>. Expected: <code>pieces.parquet</code> and any archive over 300 MiB go up in parts; verify passes. No approval is needed. The history page's file does not hold building meshes and is not rebuilt; confirm its key is unchanged</li>
+      <li id="t14-s6"><input type="checkbox"> <code>npm run signoff</code> (it merges main, runs the suites, pushes and posts the status). If main moved the version, go back to step 1. Then open the PR with a body file, holding the report's counts, the raised limits and the cap report, and squash-merge it</li>
+      <li id="t14-s7"><input type="checkbox"> When staging has deployed, open it at zoom 17 on Waller Street in both themes, check a house can be selected and that no tile fell back (<code>meshFallbacks</code> 0 in a dev build of the same version), and tell the owner it is ready. Remove the worktree. Tell the owner the memory note about the 300 MiB limit is out of date</li>
+    </ol>
+  </section>
+</article>
