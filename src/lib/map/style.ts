@@ -183,7 +183,7 @@ function protomapsLayers(
 } {
   const all = layers('protomaps', flavorFor(theme), { lang: 'en' }) as LayerSpecification[];
   const kept = all.filter((l) => {
-    if (l.id === 'pois' || l.id === 'buildings') return false;
+    if (l.id === 'pois' || l.id === 'buildings' || l.id === 'address_label') return false;
     const layout = (l as { layout?: Record<string, unknown> }).layout;
     return layout?.['icon-image'] === undefined;
   });

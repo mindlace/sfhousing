@@ -59,6 +59,10 @@ describe('buildStyle (U7)', () => {
           expect(ids.filter((i) => i === 'buildings')).toEqual([]);
         });
 
+        it('draws no house numbers', () => {
+          expect(ids).not.toContain('address_label');
+        });
+
         it('has only renamed, space-free fonts', () => {
           let n = 0;
           for (const l of style.layers) {
