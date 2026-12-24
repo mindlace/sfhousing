@@ -88,6 +88,13 @@ function outDir(
   return d;
 }
 const lock: Lock = { sources: [] };
+/** A build's derived folder with the record check's two files, less `without`. */
+function derivedDir(without: string[] = []) {
+  const d = mkdtempSync(join(tmpdir(), 'sfh-derived-'));
+  for (const f of ['record-targets.json', 'project-histories.json', 'quality-report.md'])
+    if (!without.includes(f)) writeFileSync(join(d, f), '{}');
+  return d;
+}
 const opts = (target: R2Target, extra = {}) => ({
   outDir: outDir(),
   datasetVersion: 'fixture-7',
@@ -295,8 +302,63 @@ describe('upload', () => {
   it('uploads a live version built from the current lock', async () => {
     const v = '2026-10-10-abcdef12';
     const { t, calls } = fakeTarget();
-    expect(await upload(opts(t, { outDir: outDir(v), datasetVersion: v }))).toBe(0);
+    const o = opts(t, { outDir: outDir(v), datasetVersion: v, derivedDir: derivedDir() });
+    expect(await upload(o)).toBe(0);
     expect(calls[calls.length - 1]).toBe(`put data/${v}/manifest.json`);
+  });
+  describe("the record check's files", () => {
+    const v = '2026-10-10-abcdef12';
+    it('go up beside a live version, public and immutable, before the manifest', async () => {
+      const { t, calls } = fakeTarget();
+      const sent: unknown[][] = [];
+      const put = t.put;
+      t.put = async (...args) => {
+        sent.push(args);
+        await put(...args);
+      };
+      const from = derivedDir();
+      const o = opts(t, { outDir: outDir(v), datasetVersion: v, derivedDir: from });
+      expect(await upload(o)).toBe(0);
+      expect(sent.filter(([k]) => String(k).includes('/checks/')).sort()).toEqual(
+        ['project-histories.json', 'record-targets.json'].map((f) => [
+          `data/${v}/checks/${f}`,
+          join(from, f),
+          'application/json',
+          'public, max-age=31536000, immutable'
+        ])
+      );
+      expect(calls.at(-1)).toBe(`put data/${v}/manifest.json`);
+      expect(calls.filter((c) => c.includes('quality-report'))).toEqual([]);
+    });
+    it('are taken from the repository the upload runs in', async () => {
+      const { dir } = tempRepo();
+      const { t, store } = fakeTarget();
+      const from = join(dir, 'pipeline/.cache/derived', v);
+      mkdirSync(from, { recursive: true });
+      for (const f of ['record-targets.json', 'project-histories.json'])
+        writeFileSync(join(from, f), '{}');
+      const o = opts(t, { outDir: outDir(v), datasetVersion: v, repoRoot: dir });
+      expect(await upload(o)).toBe(0);
+      expect(store.has(`data/${v}/checks/record-targets.json`)).toBe(true);
+    });
+    it('refuse a live version, nothing sent, when one is missing', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = opts(t, {
+        outDir: outDir(v),
+        datasetVersion: v,
+        derivedDir: derivedDir(['project-histories.json']),
+        log: (s: string) => logs.push(s)
+      });
+      expect(await upload(o)).toBe(1);
+      expect(calls).toEqual([]);
+      expect(logs).toEqual([expect.stringContaining('project-histories.json')]);
+    });
+    it('are not asked of a fixture version', async () => {
+      const { t, calls } = fakeTarget();
+      expect(await upload(opts(t, { derivedDir: '/nonexistent' }))).toBe(0);
+      expect(calls.filter((c) => c.includes('/checks/'))).toEqual([]);
+    });
   });
   it('skips the lock check for fixture versions', async () => {
     const { t } = fakeTarget();
