@@ -93,7 +93,6 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 
 | lot     | building                        | what is missing                                                  |
 | ------- | ------------------------------- | ---------------------------------------------------------------- |
-| 0244001 | Fairmont San Francisco          | the middle of the hall under the domes in the court              |
 | 3701065 | Dolby Laboratories              | the low block beside the tower, which goes on up to 20 m past it |
 | 3732101 | 921 Howard Street               | the last 3 m of the podium                                       |
 | 0277025 | Saint Francis Memorial Hospital | the east edge of the terrace podium                              |
