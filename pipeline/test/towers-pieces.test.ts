@@ -692,7 +692,7 @@ describe('the faults of the pieces', () => {
 
   it('are none on a sound block', () => {
     const { solids, mesh, model: made } = onItsLot();
-    expect(pieceFaults(solids, mesh, made)).toEqual([]);
+    expect(pieceFaults(['west'], solids, mesh, made)).toEqual([]);
   });
 
   it('name a wall lit another way than it faces, by its place in the file', () => {
@@ -703,10 +703,10 @@ describe('the faults of the pieces', () => {
     const turned = [Math.cos(0.4 + 0.157), -Math.sin(0.4 + 0.157)].map((v) => Math.round(127 * v));
     for (let v = 0; v < normals.length; v += 3)
       if (Math.hypot(normals[v] - east, normals[v + 1] - south) < 3) normals.set(turned, v);
-    const faults = pieceFaults(solids, mesh, made);
+    const faults = pieceFaults(['west'], solids, mesh, made);
     expect(faults).toHaveLength(2); // a triangle each
     for (const fault of faults)
-      expect(fault).toMatch(
+      expect(fault.line).toMatch(
         /^90\.\d+ m2 lit (8\.\d|9\.\d) degrees off the face at x (11\.9\d|12\.0\d), y [57]\.\d+, z [12]0\.\d+ \(block\)$/
       );
   });
@@ -714,9 +714,8 @@ describe('the faults of the pieces', () => {
   it('say why a shape is not drawn', () => {
     const { solids, mesh, model: made } = onItsLot();
     const built = model({ fit: made.whole, footprint: rect(-20, -20, 40, 40), hole: true });
-    expect(pieceFaults(solids, mesh, { ...made, built })).toEqual([
-      expect.stringMatching(/^open: \d+ open edges$/)
-    ]);
+    const faults = pieceFaults(['west'], solids, mesh, { ...made, built });
+    expect(faults.map((f) => f.line)).toEqual([expect.stringMatching(/^open: \d+ open edges$/)]);
   });
 });
 

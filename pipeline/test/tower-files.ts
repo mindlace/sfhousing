@@ -120,13 +120,13 @@ export function describeTowerFiles(part: number, parts: number): void {
 
     it.each(files)('%s is a closed piece a lot, its faces lit as they lie', async (_, file) => {
       const model = await modelled(db, file);
-      expect(pieceFaults(solidMeshes(file.shape), await meshOf(file), model)).toEqual([]);
+      const solids = solidMeshes(file.shape);
+      expect(pieceFaults(file.lots, solids, await meshOf(file), model)).toEqual([]);
       const { built: b } = model;
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
       // the file's is rounded to 0.1 m, and a metre of the grid is up to 0.3% off one of the file's
       const offRecord = Math.abs(b.pastFootprintM - file.pastFootprintM);
       expect(offRecord).toBeLessThanOrEqual(0.05 + 0.003 * file.pastFootprintM);
-      expect([...b.pieces.keys()].sort()).toEqual(file.lots);
     });
   });
 }

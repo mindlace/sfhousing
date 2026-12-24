@@ -617,6 +617,26 @@ describe('check', () => {
     );
   });
 
+  it('counts every fault, those it does not write too', async () => {
+    const slivers = Array.from({ length: 16 }, (_, i): ShapeSolid => ({
+      name: `sliver ${i}`,
+      box: [i / 8, 0, 20, i / 8 + 0.1, 0.1, 20.5]
+    }));
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 20), ...slivers]);
+    expect(code).toBe(1);
+    expect(out.match(/FAULT/g)).toHaveLength(5);
+    expect(out).toMatch(/FAULT 12 more like the last/);
+    expect(out).toMatch(/^check: 16 fault\(s\)$/m);
+  });
+
+  it("fails a file whose lots are not the building's", async () => {
+    const { code, out } = await checked([box(-3, -3, 0, 3, 3, 20)], {
+      lots: ['3512014', '3512099']
+    });
+    expect(code).toBe(1);
+    expect(out).toMatch(/FAULT the building is on lots 3512014, the file says 3512014, 3512099$/m);
+  });
+
   it('names the solids where cleaning lays one face over another', async () => {
     // the divider ends in the plane of the slabs' fronts to 0.02 mm, with a corner of theirs on it
     const slab = (name: string, z: number): ShapeSolid => {
@@ -654,53 +674,55 @@ describe('check', () => {
   });
 
   it('names the solids where cleaning moves a corner', async () => {
-    // the pier's side and the end of the recess it stands in are 0.1 mm apart, at a slight angle
+    // the pier's side and the end of the recess it stands in are 1 to 2 mm apart, at a slight angle
     const recess: Point2[] = [
-      [2, 18],
-      [15.771, 23.033],
-      [5.281, 22.978],
-      [5.281, 22.848],
-      [0.531, 22.953]
+      [-0.15, -0.221],
+      [5.858, 1.975],
+      [1.281, 1.978],
+      [1.281, 1.848],
+      [-0.791, 1.94]
     ];
     const whole: Point2[] = [
-      [2, 18],
-      [15.771, 23.033],
-      [-13.969, 22.878]
+      [-0.15, -0.221],
+      [5.858, 1.975],
+      [-7.118, 1.907]
     ];
     const pier = (side: [number, number]): ShapeSolid => ({
       name: 'pier',
       levels: [
         {
-          z: 30.45,
+          z: 3.71,
           outline: [
-            [4.583, 22.444],
-            [side[0], 22.448],
-            [side[1], 23.198],
-            [4.58, 23.194]
+            [0.583, 1.444],
+            [side[0], 1.448],
+            [side[1], 2.198],
+            [0.58, 2.194]
           ]
         },
-        { z: 78.35 }
+        { z: 16.82 }
       ]
     });
     const tower: ShapeSolid = {
       name: 'tower',
       levels: [
-        { z: 21.55, outline: whole },
-        { z: 41.2 },
-        { z: 41.2, outline: recess },
-        { z: 74.45 },
-        { z: 78.35 },
-        { z: 78.35, outline: whole },
-        { z: 114.3 }
+        { z: 0, outline: whole },
+        { z: 5.72 },
+        { z: 5.72, outline: recess },
+        { z: 11.98 },
+        { z: 16.82 },
+        { z: 16.82, outline: whole },
+        { z: 21.82 }
       ]
     };
-    const { code, out } = await checked([tower, pier([5.283, 5.28])]);
+    const { code, out } = await checked([tower, pier([1.2828, 1.2799])]);
     expect(code).toBe(1);
     expect(out).toMatch(
-      /FAULT cleaning moves a corner 0\.0\d+ m off the surface, 0\.02 at most, at x 5\.28, y 22\.\d+, z \d+\.\d+ \(pier \| tower\)/
+      /FAULT cleaning moves a corner 0\.0\d+ m off the surface, 0\.02 at most, at x 1\.28, y 1\.\d+, z \d+\.\d+ \(pier \| tower\)/
     );
+    // the only fault, so it alone fails the shape
+    expect(out).toMatch(/^check: 1 fault\(s\)$/m);
     // flush, on the same number
-    expect((await checked([tower, pier([5.281, 5.281])])).out).not.toMatch(/cleaning/);
+    expect((await checked([tower, pier([1.281, 1.281])])).code).toBe(0);
   });
 
   it('fails a shape that its lots cannot draw', async () => {

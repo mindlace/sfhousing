@@ -15,10 +15,23 @@ const THIN_NAMED = 8;
 /** Faults of one kind given in full, and solids named at one; the rest are counted. */
 export const NAMED = 4;
 
-/** The first few lines, and how many more there are. */
-export function fewOf(lines: readonly string[]): string[] {
-  const more = lines.length - NAMED;
-  return more > 0 ? [...lines.slice(0, NAMED), `${more} more like the last`] : [...lines];
+/** A line that says what is wrong, or how many more there are like the line before it. */
+export interface Fault {
+  line: string;
+  /** How many faults the line stands for. */
+  count: number;
+}
+
+export const oneFault = (line: string): Fault => ({ line, count: 1 });
+
+export const countOf = (faults: readonly Fault[]): number =>
+  faults.reduce((sum, { count }) => sum + count, 0);
+
+/** The first few of one kind, and how many more there are; `line` is asked for those few alone. */
+export function fewOf<T>(items: readonly T[], line: (item: T) => string): Fault[] {
+  const faults = items.slice(0, NAMED).map((item) => oneFault(line(item)));
+  const more = items.length - NAMED;
+  return more > 0 ? [...faults, { line: `${more} more like the last`, count: more }] : faults;
 }
 
 /** A place in the file's frame, to 1 cm. */
@@ -28,11 +41,11 @@ export function placeOf(at: Corner): string {
 }
 
 export interface Findings {
-  faults: string[];
+  faults: Fault[];
   notes: string[];
 }
 
-/** How far a point lies outside the ground of the rings (even-odd); below 0 inside it. */
+/** How far a point lies outside the rings, none of them in another; below 0 inside one. */
 function distancePast(rings: readonly Point2[][], point: Point2): number {
   let inside = false;
   let nearest = Infinity;
@@ -163,37 +176,45 @@ function twists(solid: ShapeSolid): string[] {
   });
 }
 
-/** The solids that are open, or hold next to nothing. */
-export function solidFaults(solids: readonly NamedMesh[]): string[] {
-  const faults = solids.flatMap(({ name, mesh }) => {
+/** The middle of a mesh's corners. */
+function middleOf({ positions }: LocalMesh): Corner {
+  return [0, 1, 2].map((k) => {
+    const along = positions.filter((_, i) => i % 3 === k);
+    return along.reduce((sum, v) => sum + v, 0) / along.length;
+  }) as Corner;
+}
+
+/** The solids that are open, then those that hold next to nothing. */
+export function solidFaults(solids: readonly NamedMesh[]): Fault[] {
+  const measured = solids.map(({ name, mesh }) => {
     const open = openEdges(mesh);
-    if (open) return [`${name}: ${open} open edges`];
-    const held = volume(mesh);
-    if (held > LEAST_VOLUME_M3) return [];
-    const { positions } = mesh;
-    const middle = [0, 1, 2].map((k) => {
-      const along = positions.filter((_, i) => i % 3 === k);
-      return along.reduce((sum, v) => sum + v, 0) / along.length;
-    }) as Corner;
-    return [
-      `${name}: holds ${held.toFixed(4)} m3, not over ${LEAST_VOLUME_M3}, at ${placeOf(middle)}`
-    ];
+    return { name, mesh, open, held: open ? 0 : volume(mesh) };
   });
-  return fewOf(faults);
+  return [
+    ...fewOf(
+      measured.filter((s) => s.open),
+      ({ name, open }) => `${name}: ${open} open edges`
+    ),
+    ...fewOf(
+      measured.filter((s) => !s.open && !(s.held > LEAST_VOLUME_M3)),
+      ({ name, mesh, held }) =>
+        `${name}: holds ${held.toFixed(4)} m3, not over ${LEAST_VOLUME_M3}, at ${placeOf(middleOf(mesh))}`
+    )
+  ];
 }
 
 /** Faults and notes of the solids one by one; a shape without a fault has a mesh for each. */
 export function solidFindings(shape: Shape): Findings {
-  const faults: string[] = [];
+  const faults: Fault[] = [];
   const thin: string[] = [];
   const meshes: NamedMesh[] = [];
   for (const solid of shape.solids) {
-    faults.push(...twists(solid));
+    faults.push(...twists(solid).map(oneFault));
     if (isThin(solid)) thin.push(solid.name);
     try {
       meshes.push(...solidMeshes({ solids: [solid] }));
     } catch (error) {
-      faults.push(error instanceof Error ? error.message : String(error));
+      faults.push(oneFault(error instanceof Error ? error.message : String(error)));
     }
   }
   faults.push(...solidFaults(meshes));

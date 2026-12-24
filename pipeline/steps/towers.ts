@@ -9,7 +9,7 @@ import { writeFileAtomic } from '../lib/atomic.js';
 import type { Duck } from '../lib/duck.js';
 import { canonicalJson } from '../lib/lock.js';
 import type { ArtifactPiece } from '../lib/solids/assemble.js';
-import { pastFootprint, solidFindings } from '../lib/towers/check.js';
+import { countOf, oneFault, pastFootprint, solidFindings } from '../lib/towers/check.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
@@ -364,17 +364,17 @@ async function check(
   const { shape } = file;
   const site = await tower.readSite();
   const { faults, notes } = solidFindings(shape);
+  const fault = (line: string) => faults.push(oneFault(line));
   const mesh = faults.length ? null : await tower.mesh().catch((e: Error) => e);
-  if (mesh instanceof Error) faults.push(mesh.message);
+  if (mesh instanceof Error) fault(mesh.message);
   else if (mesh) {
     const open = openEdgeCount(mesh);
-    if (open) faults.push(`the joined mesh has ${open} open edges`);
+    if (open) fault(`the joined mesh has ${open} open edges`);
     const count = mesh.indices.length / 3;
     out(`${open ? 'OPEN' : 'closed'}, ${count} triangles of at most ${TOWERS.triangles}`);
-    if (count > TOWERS.triangles)
-      faults.push(`${count - TOWERS.triangles} triangles over the limit`);
+    if (count > TOWERS.triangles) fault(`${count - TOWERS.triangles} triangles over the limit`);
     const tooCurved = curvedFallback(mesh);
-    if (tooCurved) faults.push(tooCurved.why);
+    if (tooCurved) fault(tooCurved.why);
     if (!open && file.join !== false) {
       const solids = solidMeshes(shape);
       const joined = await joinSolids(solids.map((s) => s.mesh));
@@ -395,20 +395,22 @@ async function check(
         `${corners} corner(s) over 0.5 m past the footprint, the furthest ` +
         `${furthestM.toFixed(1)} m at x ${x}, y ${y}, z ${z} (the file says ${file.pastFootprintM} m)`;
       if (furthestM > TOWERS.pastFootprintM)
-        faults.push(`${past}; ${TOWERS.pastFootprintM} m is the most`);
+        fault(`${past}; ${TOWERS.pastFootprintM} m is the most`);
       else notes.push(past);
     }
     if (!faults.length)
       try {
-        faults.push(...pieceFaults(solidMeshes(shape), mesh, await onLots(db, file, mesh, site)));
+        faults.push(
+          ...pieceFaults(file.lots, solidMeshes(shape), mesh, await onLots(db, file, mesh, site))
+        );
       } catch (error) {
-        faults.push((error as Error).message);
+        fault((error as Error).message);
       }
   } else out('not joined');
-  faults.push(...twice);
+  faults.push(...twice.map(oneFault));
   for (const note of notes) out(`  note  ${note}`);
-  for (const fault of faults) out(`  FAULT ${fault}`);
-  out(faults.length ? `check: ${faults.length} fault(s)` : 'check: ok');
+  for (const { line } of faults) out(`  FAULT ${line}`);
+  out(faults.length ? `check: ${countOf(faults)} fault(s)` : 'check: ok');
   return faults.length === 0;
 }
 

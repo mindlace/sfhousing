@@ -8,7 +8,7 @@ import { signedVolume6 } from '../solids/assemble.js';
 import { createCutter } from '../solids/cut.js';
 import type { LocalFit } from '../solids/fitted.js';
 import { lotsOf } from '../solids/read.js';
-import { fewOf, NAMED, placeOf } from './check.js';
+import { fewOf, NAMED, oneFault, placeOf, type Fault } from './check.js';
 import { facesOf } from './join.js';
 import { modelBuilding, modelFit, modelLngLat, ringsOnGrid } from './pieces.js';
 import type { ShapeFile } from './shape.js';
@@ -90,13 +90,15 @@ export async function cleaningFaults(
   solids: readonly NamedMesh[],
   joined: LocalMesh,
   cleaned: LocalMesh
-): Promise<string[]> {
+): Promise<Fault[]> {
   const at = (place: Corner) => placeAmong(solids, place);
-  const faults: string[] = [];
+  const faults: Fault[] = [];
   const share = volume(cleaned) / volume(joined) - 1;
   if (!(Math.abs(share) < MOST_VOLUME_SHARE))
     faults.push(
-      `cleaning changes the volume by ${(100 * share).toFixed(3)}%, ${100 * MOST_VOLUME_SHARE}% at most`
+      oneFault(
+        `cleaning changes the volume by ${(100 * share).toFixed(3)}%, ${100 * MOST_VOLUME_SHARE}% at most`
+      )
     );
   // a joined corner can stand further off where a wedge or a gap thinner than the tolerance was
   // closed: the slow look tells
@@ -104,31 +106,35 @@ export async function cleaningFaults(
     const deep = await movedDeeper(cleaned, joined, TOLERANCE_M);
     faults.push(
       ...fewOf(
-        deep.map((p) => `cleaning moves the surface by over ${1000 * TOLERANCE_M} mm at ${at(p)}`)
+        deep,
+        (p) => `cleaning moves the surface by over ${1000 * TOLERANCE_M} mm at ${at(p)}`
       )
     );
   }
   const corner = furthestCorner(cleaned, joined);
   if (corner.awayM > MOST_CORNER_M)
     faults.push(
-      `cleaning moves a corner ${corner.awayM.toFixed(3)} m off the surface, ${MOST_CORNER_M} at most, at ${at(corner.at)}`
+      oneFault(
+        `cleaning moves a corner ${corner.awayM.toFixed(3)} m off the surface, ${MOST_CORNER_M} at most, at ${at(corner.at)}`
+      )
     );
   const shortest = shortestEdge(cleaned);
   if (shortest.lengthM <= LEAST_EDGE_M)
-    faults.push(`two corners ${shortest.lengthM.toFixed(5)} m apart at ${at(shortest.at)}`);
+    faults.push(
+      oneFault(`two corners ${shortest.lengthM.toFixed(5)} m apart at ${at(shortest.at)}`)
+    );
   const { turned, faces } = againstFaces(cleaned, joined, facesOf(joined), TOLERANCE_M);
   faults.push(
     ...fewOf(
-      turned.map(
-        (t) => `cleaning turns ${t.areaM2.toFixed(2)} m2 away from every face at ${at(t.at)}`
-      )
+      turned,
+      (t) => `cleaning turns ${t.areaM2.toFixed(2)} m2 away from every face at ${at(t.at)}`
     )
   );
   const over = faces
     .filter((f) => f.addedM2 > Math.max(LEAST_ADDED_M2, MOST_OUT_M * f.outlineM))
     .sort((a, b) => b.addedM2 - a.addedM2);
   faults.push(
-    ...fewOf(over.map((f) => `cleaning adds ${f.addedM2.toFixed(2)} m2 to the face at ${at(f.at)}`))
+    ...fewOf(over, (f) => `cleaning adds ${f.addedM2.toFixed(2)} m2 to the face at ${at(f.at)}`)
   );
   return faults;
 }
@@ -210,43 +216,49 @@ function intoFrame(mesh: LocalMesh, fit: LocalFit, unit: number): (at: Corner) =
   };
 }
 
-/** What is wrong with the pieces the map would draw, once cut by lot and rounded to its grid. */
+/**
+ * What is wrong with the pieces the map would draw, once cut by lot and rounded to its grid. `lots`
+ * are the file's own.
+ */
 export function pieceFaults(
+  lots: readonly string[],
   solids: readonly NamedMesh[],
   mesh: LocalMesh,
   { built, cuts, whole }: Awaited<ReturnType<typeof onLots>>
-): string[] {
-  if ('fallback' in built) return [`${built.fallback}: ${built.why}`];
+): Fault[] {
+  if ('fallback' in built) return [oneFault(`${built.fallback}: ${built.why}`)];
   const unit = tileUnitMetres(15, gridTileOf(whole.x0, whole.y0, 15)[1], GRID_EXTENT);
   const toFrame = intoFrame(mesh, whole, unit);
   const at = (place: Corner) => placeAmong(solids, toFrame(place));
-  const faults: string[] = [];
+  const faults: Fault[] = [];
+  const [drawnOn, says] = [[...built.pieces.keys()], lots].map((l) => l.toSorted().join(', '));
+  if (drawnOn !== says)
+    faults.push(oneFault(`the building is on lots ${drawnOn}, the file says ${says}`));
   let [foldedM2, areaM2] = [0, 0];
   for (const [i, [lot, piece]] of [...built.pieces].entries()) {
     if (!piece.indices.length) continue;
     const cut = cuts[i]!;
     const { open } = solidEdgeUse(piece);
-    if (open) faults.push(`the piece on lot ${lot} has ${open} open edges`);
-    if (!(signedVolume6(piece) > 0)) faults.push(`the piece on lot ${lot} is inside out`);
+    if (open) faults.push(oneFault(`the piece on lot ${lot} has ${open} open edges`));
+    if (!(signedVolume6(piece) > 0)) faults.push(oneFault(`the piece on lot ${lot} is inside out`));
     const flat = flatTriangles(piece);
-    if (flat) faults.push(`the piece on lot ${lot} has ${flat} triangles with no area`);
+    if (flat) faults.push(oneFault(`the piece on lot ${lot} has ${flat} triangles with no area`));
     const graded = gradedLevels(piece);
-    if (graded) faults.push(`the piece on lot ${lot} has ${graded} level triangles lit as walls`);
+    if (graded)
+      faults.push(oneFault(`the piece on lot ${lot} has ${graded} level triangles lit as walls`));
     const off = storedNormalsOff(piece, cut, unit).filter((n) => n.degrees > MOST_NORMAL_OFF);
     faults.push(
       ...fewOf(
-        off.map(
-          (n) =>
-            `${n.areaM2.toFixed(2)} m2 lit ${n.degrees.toFixed(1)} degrees off the face at ${at(n.at)}`
-        )
+        off,
+        (n) =>
+          `${n.areaM2.toFixed(2)} m2 lit ${n.degrees.toFixed(1)} degrees off the face at ${at(n.at)}`
       )
     );
     const folded = foldedTriangles(piece, cut, unit);
     faults.push(
       ...fewOf(
-        folded
-          .filter((t) => t.widthM > WIDEST_FOLD_M)
-          .map((t) => `a triangle ${t.widthM.toFixed(2)} m wide folded over at ${at(t.at)}`)
+        folded.filter((t) => t.widthM > WIDEST_FOLD_M),
+        (t) => `a triangle ${t.widthM.toFixed(2)} m wide folded over at ${at(t.at)}`
       )
     );
     foldedM2 += folded.reduce((sum, t) => sum + t.areaM2, 0);
@@ -254,7 +266,9 @@ export function pieceFaults(
   }
   if (!(foldedM2 / areaM2 <= MOST_FOLDED_SHARE))
     faults.push(
-      `${((100 * foldedM2) / areaM2).toFixed(2)}% of the surface folded over, ${100 * MOST_FOLDED_SHARE}% at most`
+      oneFault(
+        `${((100 * foldedM2) / areaM2).toFixed(2)}% of the surface folded over, ${100 * MOST_FOLDED_SHARE}% at most`
+      )
     );
   return faults;
 }
