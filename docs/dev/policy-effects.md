@@ -83,7 +83,7 @@ A follow-up package takes up the three classes (closing-30).
 
 ## Flags on the dataset
 
-The verdicts name `2026-12-24-41488330`, whose scenario files are the ones of `2026-12-22-8eef2d67` and which gives the same 658 flags. On `2026-12-20-ebbec61e`, whose model did not move from `2026-12-04-fd00b53d` (decoded dumps equal; it adds the building mesh tiles), the audit gives the same 658 flags. On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
+The verdicts name `2026-12-24-3249945d`, whose scenario files are the ones of `2026-12-22-8eef2d67` and which gives the same 658 flags. On `2026-12-20-ebbec61e`, whose model did not move from `2026-12-04-fd00b53d` (decoded dumps equal; it adds the building mesh tiles), the audit gives the same 658 flags. On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
 `below-comparison`, no `no-effect`, `kept-fall` or `off-differs`. The 651 are the money-monotone
 report's drops on 92 edges of the 64 preset sets (`Not monotone: 651 drops on 92 edges`), at the
 readings `net`, `funded` and `affordable` of December 2035, 2040, 2045, 2055 and 2060. The 7
