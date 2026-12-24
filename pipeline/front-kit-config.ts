@@ -1,0 +1,135 @@
+// The kit of house front parts: every size of the parts and of the types' layouts
+// (docs/superpowers/specs/2026-12-24-house-fronts-design.html). Metres unless the name says
+// otherwise.
+
+export const FRONT_KIT = {
+  /** How far below the building's base everything runs that meets the ground. */
+  footM: 40,
+  /** The least room between two faces that look apart: the zoom 15 grid is 0.12 m. */
+  leastM: 0.25,
+  /** The most triangles a front may add to a house. */
+  triangles: 150,
+  /**
+   * The most that joining a front to a body adds to its parts' own triangles, from joining some
+   * 25,000 fronts to a box: with a stair, whatever else it has; without one, for a solid cornice
+   * and for a tunnel; and for a balcony with either. One with none of these loses some.
+   */
+  joiningTriangles: { stair: 20, cornice: 4, tunnel: 8, balcony: 12 },
+  /** Narrower or lower than this there is no room for a door or a window: a blank wall. */
+  blankUnderM: { width: 2.4, height: 2.4 },
+  /** A floor's least and most height, as FRONTS.floorM: the records' floors were fitted to it. */
+  floorM: [2.4, 4.5],
+  /** How far the main wall stands behind the front line. */
+  setbackM: { FCB: 0.75, AP: 0.85, MR: 0.5 },
+  wall: {
+    /** The main wall's own thickness, and how much of it lies inside the body. */
+    thickM: 0.6,
+    inBodyM: 0.35
+  },
+  /** How deep what stands on the wall is sunk into it, so that the two overlap. */
+  sunkM: 0.05,
+  levels: {
+    /** The height of a floor of rooms, by which the lowest level gets what is left over. */
+    roomsM: 3.05,
+    /** The lowest level with a garage, an entry or a shop in it. */
+    baseM: [2.3, 3.1],
+    /** With rooms on the lowest floor: the plinth under them, and an apartment house's. */
+    roomsOnPlinthM: 3.3,
+    plinthM: [0.3, 1.7],
+    apartmentPlinthMaxM: 0.9,
+    /** A floor may lie this far under the pavement and still have windows. */
+    sunkFloorM: 0.3
+  },
+  windows: {
+    leastM: 0.7,
+    mostM: 2.4,
+    /** The least wall between two windows of one wall. */
+    betweenM: 0.6,
+    /** The least wall beside a lone window, as on a bay's slanted side. */
+    besideM: 0.15,
+    /** The wall each window has to itself, about: a wide wall has more windows, not wider ones. */
+    pitchM: 3,
+    /** A broad window has at least this much more wall than its own width. */
+    pitchBesideM: 1.4,
+    /** Where pavement hides a floor, a wall is split at about every such climb. */
+    splitClimbM: 1
+  },
+  bay: {
+    /** An angled bay's slanted sides, along the wall: the lesser of these two. */
+    sideM: 0.85,
+    sideShare: 0.23,
+    /** A round bay's corners, each a share of the width and of the depth. */
+    round: [
+      [0.02, 0.4],
+      [0.325, 1]
+    ],
+    /** Narrower than this the front of an angled one has no room for a window. */
+    leastM: 1.9,
+    /** Wall left at the ends of the front and between two bays. */
+    endM: 0.35,
+    betweenM: 0.9,
+    /** How far under the first floor it covers a bay begins. */
+    underM: 0.15,
+    /** One that has a roof of its own ends this far under the main one. */
+    underRoofM: 0.3,
+    /** Wide enough for two windows across its front. */
+    twoWindowsM: 2.9
+  },
+  /** It stands out, from under the roof edge to over it: leastM in all. */
+  cornice: { outM: 0.22, belowM: 0.17, aboveM: 0.08, sunkM: 0.3 },
+  stair: {
+    /** Down for 1 out. */
+    slope: 0.8,
+    /** The most it stands out from the wall, and runs into the house. */
+    outM: 3,
+    inM: 3.2,
+    /** Wider than its opening by this at each side. */
+    besideM: 0.15,
+    /** Less of a climb than this is no stair. */
+    leastRiseM: 0.35
+  },
+  entry: {
+    widthM: 1.3,
+    tallM: 2.4,
+    /** The front an entry takes up where nothing may stand before it. */
+    stretchM: 1.9,
+    /** The middle of an entry at one side, from that end. */
+    fromEndM: 1,
+    depthM: { recessed: 0.35, porch: 0.35, flush: 0.3, tunnel: 1.5 }
+  },
+  garage: {
+    widthM: 2.4,
+    leastM: 2,
+    doubleM: 4.3,
+    leastDoubleM: 3.6,
+    tallM: 2.2,
+    leastTallM: 1.7,
+    depthM: 0.3
+  },
+  /** The most the space of an entry may take of the body, short of its back. */
+  bodyLeftM: 1,
+  balcony: { outM: 0.45, thickM: 0.25, overFloorM: 0.08 },
+  /** Per cent of the wall's lightness. */
+  tonePct: { light: 5, mid: -9, dark: -24 },
+  /** A lone bay's most and least, and its share of the front between them. */
+  FCB: {
+    bayM: 4.4,
+    narrowBayM: 2.4,
+    bayShare: 0.54,
+    wallWindowM: 1.1,
+    bayWindowM: 1.6,
+    doorBayM: 3.4
+  },
+  AP: { bayM: 3.1, leastBayM: 2.8, windowM: 1.2 },
+  MR: {
+    /** The narrower half, over the door. */
+    doorHalf: 0.4,
+    doorWindowM: 0.95,
+    railWindowM: 2.2,
+    /** How far its angled or round bay stands out from the wall. */
+    bayOutM: 0.75
+  },
+  corner: { windowM: 1.1 },
+  /** How far around a front to look for a neighbour's building, and the step of the look. */
+  room: { mostM: 10, stepM: 0.25, reachM: 1 }
+} as const;

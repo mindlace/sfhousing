@@ -1,0 +1,516 @@
+// The parts of a house front, one builder a part, each a closed solid in the frame of `frame.ts`.
+// Parts overlap where they meet; the solids step joins them. Sizes are in front-kit-config.ts.
+import { FRONT_FLAG, FRONT_KIND } from '../../../src/lib/data/front-faces.js';
+import { FRONT_KIT } from '../../front-kit-config.js';
+import {
+  lookOf,
+  prism,
+  solidOf,
+  type FlatFace,
+  type KitSolid,
+  type Place,
+  type PlanCorner
+} from './solid.js';
+
+export { faceLine, type KitSolid } from './solid.js';
+
+/** A front of a house, ready for the solids step: the body cut back, less `cut`, with `add`. */
+export interface Front {
+  /**
+   * How far back from the front line to cut the body, over the front's whole width. The front's own
+   * wall stands before that plane and reaches behind it, so no face of the front lies in it.
+   */
+  setbackM: number;
+  add: KitSolid[];
+  /** The space of each recess: the wall in `add` has it open already, the body behind has not. */
+  cut: KitSolid[];
+  /**
+   * The pavement the entry and the garage stand on, above the base, and where they are along the
+   * front. An entry up a stair is the stair's foot. Null without one.
+   */
+  doorZeroM: number | null;
+  garageZeroM: number | null;
+  doorU: number | null;
+  garageU: number | null;
+}
+
+type Look = FlatFace['look'];
+/** The bay forms of a front record, with a bay in it. */
+export type BayForm = 'angled' | 'square' | 'round' | 'full';
+
+const cm = (m: number): number => Math.round(m * 100);
+const FOOT = -FRONT_KIT.footM;
+/** Nearer than this to an end of the front is at it. */
+const EDGE_M = 1e-6;
+
+/** The floors a wall's windows stand in, levels above the base. */
+export interface Floors {
+  /** The floor the rows count from. */
+  zeroM: number;
+  /** The height of a floor, or 0 for a wall that holds none. */
+  floorM: number;
+  /** The wall's top. */
+  topM: number;
+}
+
+/** How many windows a wall gets, and how wide. */
+export interface WindowRow {
+  columns: number;
+  windowM: number;
+}
+
+/**
+ * The windows of a wall: about `pitchM` of wall each, `wantM` wide or as wide as the wall between
+ * them allows. None on a wall too short for one. A lone window needs less wall beside it on a bay;
+ * `leastColumns` asks for more than the length alone gives.
+ */
+export function windowRow(
+  lengthM: number,
+  wantM: number,
+  o: { onBay?: boolean; leastColumns?: number } = {}
+): WindowRow {
+  const { leastM, mostM, betweenM, besideM, pitchM, pitchBesideM } = FRONT_KIT.windows;
+  const pitch = Math.max(pitchM, wantM + pitchBesideM);
+  const columns = o.onBay ? 1 : Math.max(o.leastColumns ?? 1, Math.round(lengthM / pitch));
+  const clear = o.onBay ? 2 * besideM : betweenM;
+  const windowM = Math.min(wantM, mostM, lengthM / columns - clear);
+  return windowM >= leastM - 1e-9 ? { columns, windowM } : { columns: 0, windowM: 0 };
+}
+
+/** What an upright face holds: a kind, its floors and its windows. */
+export const wallLook = (
+  kind: number,
+  floors: Floors,
+  tone: number,
+  o: { row?: WindowRow; flags?: number } = {}
+): Look =>
+  lookOf({
+    kind,
+    zeroCm: cm(floors.zeroM),
+    topCm: Math.max(0, cm(floors.topM - floors.zeroM)),
+    // stored in steps of 2 cm: down, so that the top floor is never short of its height
+    floorCm: 2 * Math.floor(cm(floors.floorM) / 2),
+    columns: o.row?.columns ?? 0,
+    windowCm: 2 * Math.round(cm(o.row?.windowM ?? 0) / 2),
+    tone,
+    flags: o.flags ?? 0
+  });
+
+/** An opening in the main wall: a doorway, a tunnel or a garage. */
+export interface Opening {
+  part: 'recess' | 'tunnel' | 'garage';
+  from: number;
+  to: number;
+  /** Its floor; at the foot when it stands on the pavement. */
+  lowM: number;
+  highM: number;
+  /** From the wall in; at least `leastM`. */
+  depthM: number;
+  /** The level its door or garage door stands on. */
+  zeroM: number;
+  arch?: boolean;
+}
+
+/** An opening that comes out at the back of the main wall. */
+const isThrough = (o: Opening): boolean => o.depthM > FRONT_KIT.wall.thickM;
+const meetsFoot = (o: Opening): boolean => o.lowM <= FOOT;
+
+/** The faces round the space of an opening, wound out of that space; the open front is not one. */
+function spaceFaces(o: Opening, wallV: number, backV: number, tone: number): FlatFace[] {
+  const [back, front] = [Math.max(wallV - o.depthM, backV), wallV];
+  const floors = { zeroM: o.zeroM, floorM: 0, topM: o.highM };
+  const inside = wallLook(FRONT_KIND.recess, floors, tone);
+  const kind = o.part === 'garage' ? FRONT_KIND.garage : FRONT_KIND.door;
+  const upright = (u0: number, v0: number, u1: number, v1: number, look: Look): FlatFace => ({
+    ring: [
+      [u0, v0, o.highM],
+      [u1, v1, o.highM],
+      [u1, v1, o.lowM],
+      [u0, v0, o.lowM]
+    ],
+    look
+  });
+  const level = (z: number): Place[] => [
+    [o.from, back, z],
+    [o.from, front, z],
+    [o.to, front, z],
+    [o.to, back, z]
+  ];
+  return [
+    upright(o.from, back, o.from, front, inside),
+    upright(o.to, front, o.to, back, inside),
+    { ring: level(o.highM).reverse(), look: inside },
+    ...(meetsFoot(o) ? [] : [{ ring: level(o.lowM), look: lookOf({ tone }) }]),
+    ...(wallV - o.depthM < backV
+      ? []
+      : [
+          upright(
+            o.to,
+            back,
+            o.from,
+            back,
+            wallLook(kind, floors, tone, { flags: o.arch ? FRONT_FLAG.arch : 0 })
+          )
+        ])
+  ];
+}
+
+function openSpace(o: Opening, wallV: number, tone: number): KitSolid {
+  const back = wallV - o.depthM;
+  const faces = spaceFaces(o, wallV, back, tone);
+  if (meetsFoot(o))
+    faces.push({
+      ring: [
+        [o.from, back, o.lowM],
+        [o.from, wallV, o.lowM],
+        [o.to, wallV, o.lowM],
+        [o.to, back, o.lowM]
+      ],
+      look: lookOf()
+    });
+  faces.push({
+    ring: [
+      [o.from, wallV, o.highM],
+      [o.to, wallV, o.highM],
+      [o.to, wallV, o.lowM],
+      [o.from, wallV, o.lowM]
+    ],
+    look: lookOf()
+  });
+  return solidOf(faces);
+}
+
+/** The space of a doorway set into the wall, to cut away. Its faces are seen from inside it. */
+export const recess = (o: Opening, wallV: number, tone: number): KitSolid =>
+  openSpace({ ...o, part: 'recess' }, wallV, tone);
+/** The space of an entry that runs through the wall into the body. */
+export const tunnel = (o: Opening, wallV: number, tone: number): KitSolid =>
+  openSpace({ ...o, part: 'tunnel' }, wallV, tone);
+/** The space before a garage door. */
+export const garageRecess = (o: Opening, wallV: number, tone: number): KitSolid =>
+  openSpace({ ...o, part: 'garage' }, wallV, tone);
+
+/** A rectangle of the main wall and what it holds; the panels cover the wall between them. */
+export interface Panel {
+  from: number;
+  to: number;
+  lowM: number;
+  highM: number;
+  look: Look;
+}
+
+/** A rectangle at `v`, facing the street, with the openings that come in over its low or high edge. */
+function notched(p: Omit<Panel, 'look'>, v: number, openings: readonly Opening[]): Place[] {
+  const over: Place[] = [];
+  const under: Place[] = [];
+  const inOrder = openings
+    .filter((o) => o.from < p.to && o.to > p.from && o.lowM < p.highM && o.highM > p.lowM)
+    .sort((a, b) => a.from - b.from);
+  for (const o of inOrder) {
+    if (o.lowM > p.lowM && o.highM >= p.highM)
+      over.push([o.from, v, p.highM], [o.from, v, o.lowM], [o.to, v, o.lowM], [o.to, v, p.highM]);
+    else if (o.lowM <= p.lowM && o.highM < p.highM)
+      under.unshift(
+        [o.to, v, p.lowM],
+        [o.to, v, o.highM],
+        [o.from, v, o.highM],
+        [o.from, v, p.lowM]
+      );
+    else throw new Error('front kit: an opening must cross one edge of its panel');
+  }
+  return [
+    [p.from, v, p.highM],
+    ...over,
+    [p.to, v, p.highM],
+    [p.to, v, p.lowM],
+    ...under,
+    [p.from, v, p.lowM]
+  ];
+}
+
+/** The front's wall from the foot to the roof edge, with its openings in it. */
+export function mainWall(w: {
+  widthM: number;
+  wallV: number;
+  topM: number;
+  panels: readonly Panel[];
+  openings: readonly Opening[];
+  tone: number;
+}): KitSolid {
+  const { widthM, wallV, topM } = w;
+  const back = wallV - FRONT_KIT.wall.thickM;
+  const through = w.openings.filter(isThrough);
+  // a hole in the back is cut in two, so that each half is a notch
+  const raised = through.find((o) => !meetsFoot(o));
+  const halves = raised ? [(raised.lowM + raised.highM) / 2] : [];
+  const backLevels = [FOOT, ...halves, topM];
+  // the underside: a piece between each two openings that come through at the foot
+  const cuts = through.filter(meetsFoot).sort((a, b) => a.from - b.from);
+  const pockets = w.openings
+    .filter((o) => meetsFoot(o) && !isThrough(o))
+    .sort((a, b) => a.from - b.from);
+  const undersides = [...cuts, null].map((cut, k): Place[] => {
+    const [from, to] = [k === 0 ? 0 : cuts[k - 1].to, cut?.from ?? widthM];
+    return [
+      [from, back, FOOT],
+      [from, wallV, FOOT],
+      ...pockets
+        .filter((o) => o.from > from && o.to < to)
+        .flatMap((o): Place[] => [
+          [o.from, wallV, FOOT],
+          [o.from, wallV - o.depthM, FOOT],
+          [o.to, wallV - o.depthM, FOOT],
+          [o.to, wallV, FOOT]
+        ]),
+      [to, wallV, FOOT],
+      [to, back, FOOT]
+    ];
+  });
+  const end = (u: number): Place[] => [
+    [u, back, topM],
+    [u, wallV, topM],
+    [u, wallV, FOOT],
+    [u, back, FOOT]
+  ];
+  return solidOf([
+    ...w.panels.map((p): FlatFace => ({ ring: notched(p, wallV, w.openings), look: p.look })),
+    ...w.openings.flatMap((o) =>
+      spaceFaces(o, wallV, back, w.tone).map(({ ring, look }) => ({
+        ring: [...ring].reverse(),
+        look
+      }))
+    ),
+    ...backLevels.slice(1).map((highM, k): FlatFace => {
+      const half = { from: 0, to: widthM, lowM: backLevels[k], highM };
+      return { ring: notched(half, back, through).reverse(), look: lookOf() };
+    }),
+    ...undersides.map((ring): FlatFace => ({ ring, look: lookOf() })),
+    { ring: end(0), look: lookOf() },
+    { ring: end(widthM).reverse(), look: lookOf() },
+    {
+      ring: [
+        [0, back, topM],
+        [widthM, back, topM],
+        [widthM, wallV, topM],
+        [0, wallV, topM]
+      ],
+      look: lookOf()
+    }
+  ]);
+}
+
+type Corner = readonly [u: number, v: number];
+
+/** A bay's plan from its left corner at the wall to its right one. */
+function bayLine(b: Pick<BaySpec, 'form' | 'from' | 'to' | 'wallV' | 'outM'>): Corner[] {
+  const { from, to, wallV, outM } = b;
+  const widthM = to - from;
+  const { sideM, sideShare, round } = FRONT_KIT.bay;
+  const slant = Math.min(sideM, sideShare * widthM);
+  const half: Corner[] =
+    b.form === 'round'
+      ? [[0, 0], ...round.map(([along, out]): Corner => [along * widthM, out * outM])]
+      : [
+          [0, 0],
+          [b.form === 'angled' ? slant : 0, outM]
+        ];
+  return [
+    ...half.map(([u, v]): Corner => [from + u, wallV + v]),
+    ...[...half].reverse().map(([u, v]): Corner => [to - u, wallV + v])
+  ];
+}
+
+/** Where the line through two corners is at depth v. */
+const atDepth = ([u0, v0]: Corner, [u1, v1]: Corner, v: number): Corner => [
+  u0 + ((u1 - u0) * (v - v0)) / (v1 - v0),
+  v
+];
+
+/** The line with its two ends run on, or back, to depth v. */
+const endingAt = (line: readonly Corner[], v: number): Corner[] => [
+  atDepth(line[0], line[1], v),
+  ...line.slice(1, -1),
+  atDepth(line.at(-1)!, line.at(-2)!, v)
+];
+
+/** The line moved out by `outM`, its corners mitred. */
+function movedOut(line: readonly Corner[], outM: number): Corner[] {
+  const sides = line.slice(1).map(([u1, v1], k) => {
+    const [u0, v0] = line[k];
+    const length = Math.hypot(u1 - u0, v1 - v0);
+    return [-(v1 - v0) / length, (u1 - u0) / length] as const;
+  });
+  return line.map(([u, v], k): Corner => {
+    const [p, q] = [sides[Math.max(0, k - 1)], sides[Math.min(k, sides.length - 1)]];
+    const reach = outM / (1 + p[0] * q[0] + p[1] * q[1]);
+    return [u + (p[0] + q[0]) * reach, v + (p[1] + q[1]) * reach];
+  });
+}
+
+export interface BaySpec {
+  form: BayForm;
+  from: number;
+  to: number;
+  /** The wall it stands on, and how far out from it. */
+  wallV: number;
+  outM: number;
+  lowM: number;
+  /** The floors of the wall behind it, so that its windows line up; its own top. */
+  floors: Floors;
+  windowM: number;
+  /** One window in its front, however wide that is. */
+  isSingle?: boolean;
+  tone: number;
+  flags?: number;
+  /** Its top is a small roof under the main one. */
+  roofed?: boolean;
+}
+
+/** A bay: `angled`, `square`, `round` or, across the whole front, `full`. */
+export function bay(b: BaySpec): KitSolid {
+  const line = endingAt(bayLine(b), b.wallV - FRONT_KIT.sunkM);
+  const middle = (line.length - 2) / 2;
+  const plan = line.map((at, k): PlanCorner => {
+    if (k === line.length - 1) return { at };
+    const lengthM = Math.hypot(line[k + 1][0] - at[0], line[k + 1][1] - at[1]);
+    let row: WindowRow = { columns: 0, windowM: 0 };
+    if (k === middle && b.form !== 'round')
+      row =
+        !b.isSingle && lengthM >= FRONT_KIT.bay.twoWindowsM
+          ? windowRow(lengthM, b.windowM, { leastColumns: 2 })
+          : windowRow(lengthM, b.windowM, { onBay: true });
+    // the slanted sides of an angled bay, and the three broad ones of a round bay, have a narrow
+    // one each; a side square to the wall, or a stub, has none
+    else if (b.form === 'angled' || (b.form === 'round' && Math.abs(k - middle) <= 1))
+      row = windowRow(lengthM, FRONT_KIT.windows.leastM, { onBay: true });
+    return { at, look: wallLook(FRONT_KIND.bay, b.floors, b.tone, { row, flags: b.flags }) };
+  });
+  return prism(plan, b.lowM, b.floors.topM, {
+    top: lookOf(b.roofed ? { kind: FRONT_KIND.roof } : {}),
+    bottom: lookOf({ tone: b.tone })
+  });
+}
+
+/** A part of the upper floors that stands forward of the wall, square, with windows in its front. */
+export function projection(p: {
+  from: number;
+  to: number;
+  wallV: number;
+  outM: number;
+  lowM: number;
+  highM: number;
+  look: Look;
+}): KitSolid {
+  const [back, front] = [p.wallV - FRONT_KIT.sunkM, p.wallV + p.outM];
+  const side = lookOf({ tone: p.look.tone });
+  return prism(
+    [
+      { at: [p.from, back], look: side },
+      { at: [p.from, front], look: p.look },
+      { at: [p.to, front], look: side },
+      { at: [p.to, back] }
+    ],
+    p.lowM,
+    p.highM,
+    { bottom: side }
+  );
+}
+
+/** What a cornice goes round: a bay's plan, or a square piece of wall that stands forward. */
+export type CorniceStep = Pick<BaySpec, 'form' | 'from' | 'to' | 'outM'>;
+
+/** A thin cornice along the roof edge of the whole front, round each step that stands before it. */
+export function cornice(c: {
+  widthM: number;
+  wallV: number;
+  roofM: number;
+  tone: number;
+  /** Left to right, clear of each other. One may end at the end of the front. */
+  steps?: readonly CorniceStep[];
+}): KitSolid {
+  const { outM, belowM, aboveM, sunkM } = FRONT_KIT.cornice;
+  const { widthM, wallV } = c;
+  const line: Corner[] = [
+    [0, wallV],
+    ...(c.steps ?? []).flatMap((step) => bayLine({ ...step, wallV })),
+    [widthM, wallV]
+  ];
+  // a step at an end of the front leaves no wall there to go along
+  const isAtEnd = ([u]: Corner): boolean => u < EDGE_M || u > widthM - EDGE_M;
+  const first = line.findLastIndex((corner) => isAtEnd(corner) && corner[0] < EDGE_M);
+  const last = line.findIndex((corner) => isAtEnd(corner) && corner[0] > EDGE_M);
+  const edge = movedOut(line.slice(first, last + 1), outM);
+  const look = lookOf({ kind: FRONT_KIND.trim, tone: c.tone });
+  return prism(
+    [
+      { at: [0, wallV - sunkM] },
+      ...edge.map((at, k) => (k < edge.length - 1 ? { at, look } : { at })),
+      { at: [widthM, wallV - sunkM] }
+    ],
+    c.roofM - belowM,
+    c.roofM + aboveM
+  );
+}
+
+/** A balcony's floor; its rail is drawn on the wall behind it. */
+export function balcony(b: {
+  from: number;
+  to: number;
+  wallV: number;
+  floorM: number;
+  tone: number;
+}): KitSolid {
+  const { outM, thickM } = FRONT_KIT.balcony;
+  const [back, front] = [b.wallV - FRONT_KIT.sunkM, b.wallV + outM];
+  const look = lookOf({ kind: FRONT_KIND.trim, tone: b.tone });
+  return prism(
+    [
+      { at: [b.from, back], look },
+      { at: [b.from, front], look },
+      { at: [b.to, front], look },
+      { at: [b.to, back] }
+    ],
+    b.floorM - thickM,
+    b.floorM
+  );
+}
+
+/** A stair as one sloped block, its treads drawn: from its top at the door down to the pavement. */
+export function stairWedge(s: {
+  from: number;
+  to: number;
+  /** Where the slope ends at the pavement and where it begins; a landing runs on to `backV`. */
+  footV: number;
+  topV: number;
+  backV: number;
+  footM: number;
+  topM: number;
+  tone: number;
+}): KitSolid {
+  const outline: [v: number, z: number][] = [
+    [s.backV, FOOT],
+    [s.backV, s.topM],
+    [s.topV, s.topM],
+    [s.footV, s.footM],
+    [s.footV, FOOT]
+  ];
+  const side = lookOf({ tone: s.tone });
+  const at = (u: number): Place[] => outline.map(([v, z]) => [u, v, z]);
+  const steps = wallLook(FRONT_KIND.steps, { zeroM: s.footM, floorM: 0, topM: s.topM }, s.tone);
+  return solidOf([
+    { ring: at(s.from), look: side },
+    { ring: at(s.to).reverse(), look: side },
+    ...outline.map(([v0, z0], k): FlatFace => {
+      const [v1, z1] = outline[(k + 1) % outline.length];
+      return {
+        ring: [
+          [s.from, v0, z0],
+          [s.to, v0, z0],
+          [s.to, v1, z1],
+          [s.from, v1, z1]
+        ],
+        look: k === 2 ? steps : side
+      };
+    })
+  ]);
+}
