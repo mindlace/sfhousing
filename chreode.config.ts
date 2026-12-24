@@ -62,6 +62,11 @@ export default defineConfig({
       match: ['pipeline/test/**'],
       triggers: ['lint', 'check', 'unit', 'pipeline']
     },
+    // TRANSFER_PATHS (pipeline/lib/version.ts): outside the version too, so no dataset step.
+    {
+      match: ['pipeline/lib/r2.ts', 'pipeline/steps/upload.ts', 'pipeline/steps/verify.ts'],
+      triggers: ['lint', 'check', 'unit', 'pipeline']
+    },
     // The pipeline and the lock feed codeTreeHash/the version, so a change needs its dataset
     // published on staging (docs/dev/pipeline.md).
     {

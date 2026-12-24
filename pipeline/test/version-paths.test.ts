@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PATHS } from '../lib/version';
-import { pathsProblems } from './helpers/import-walk';
+import { PATHS, TRANSFER_PATHS } from '../lib/version';
+import { pathsProblems, runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
@@ -18,6 +18,16 @@ function tree(files: Record<string, string>): string {
 }
 
 describe('PATHS and the pipeline imports', () => {
+  it('no step that makes data runs the transfer code left out of the code hash', () => {
+    const steps = ['build', 'boxes', 'solids', 'roofs', 'ground', 'towers', 'fixture'].map(
+      (s) => `pipeline/steps/${s}.ts`
+    );
+    const run = runtimeModules(REPO_ROOT, steps, () => true);
+    expect(run.has('pipeline/steps/mesh-tiles.ts')).toBe(true);
+    expect(TRANSFER_PATHS.filter((p) => run.has(p))).toEqual([]);
+    expect(TRANSFER_PATHS.filter((p) => !existsSync(join(REPO_ROOT, p)))).toEqual([]);
+  });
+
   it('PATHS covers exactly what pipeline/cli.ts imports', () => {
     expect(pathsProblems(REPO_ROOT, 'pipeline/cli.ts', PATHS)).toEqual([]);
   });
