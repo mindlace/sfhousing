@@ -30,6 +30,10 @@ PAST_LEAST_SAMPLES = 1000
 SILENT_M = 1.0  # a wall with no point this near was not seen there
 STEP_WINDOW = 11  # cells about a point: past HOLE_M, so a drop to ground with no points shows
 BRINK_DROP_M = 2.0  # a point with a drop of this beside it is at a wall's top edge
+ROOF_CLEAR_M = 10.0  # a point with none over it for this far, but the roof's own, is on a roof
+ROOF_LEVEL_M = 1.0  # a roof's points are this near one height, a parapet's with them
+ROOF_GAP_M = 0.35  # a roof has a point this near every place on it
+RISE_STEP_M = 2.0  # a neighbour's wall that goes on up has a point in each step of this
 WALL_LEAN = 0.7  # the upward part of a wall's normal is at most this: about 45 degrees
 SECTION_NUDGE_M = 0.00137  # keeps a cut off the levels a shape is drawn at
 
@@ -159,7 +163,7 @@ class PastSupport:
   samples: int
 
 
-def past_support(points, footprint, triangles):
+def past_support(points, footprint, triangles, neighbours=()):
   """The support of the model's walls that stand over PAST_LEAST_M past the footprint, over
   LEAST_Z_M up as in the errors; None when it has none.
 
@@ -170,7 +174,9 @@ def past_support(points, footprint, triangles):
   A beam often reaches only the top of a wall in a narrow court. So each PAST_CELL_M of plan is
   taken at the PAST_BAND_M of height where the points are nearest: an invented wall has none at any
   height. Of glass and thin screens the beams give the top edge alone, so a cell whose top has a
-  brink within SILENT_M is taken there. `silent` says how much of the walls no point bears out."""
+  brink within SILENT_M is taken there. A blind wall against a taller neighbour has no brink: its
+  cell is taken at the roof that runs out to it (`_at_neighbours`; `neighbours` are their grounds).
+  `silent` says how much of the walls no point bears out."""
   samples = _past_walls(footprint, triangles)
   if not len(samples):
     return None
@@ -188,6 +194,7 @@ def past_support(points, footprint, triangles):
   top = samples[upward[np.append(np.diff(cell[upward]) > 0, True)]]  # the highest in each cell
   at_top = _distance(brink, top)
   best = np.where(at_top <= SILENT_M, np.minimum(best, at_top), best)
+  best = np.minimum(best, _at_neighbours(points, footprint, neighbours, top))
   return PastSupport(
     away_m=float(best[cell].mean()),
     silent=float((away > SILENT_M).mean()),
@@ -214,6 +221,54 @@ def _by_steps(points):
   up = z > LEAST_Z_M
   brink = drop > BRINK_DROP_M
   return points[up & (brink | (rise > WALL_BELOW_TOP_M))], points[up & brink]
+
+
+def _at_neighbours(points, footprint, neighbours, tops):
+  """For each place at a wall's top edge, how far the nearest point of its roof is where the wall is
+  hidden against a taller neighbour; infinite everywhere else.
+
+  Two things have to show. The neighbour's wall goes on up from the edge: points on its ground,
+  within SILENT_M, in every step of the ROOF_CLEAR_M above. And the roof at the edge's height runs
+  from the footprint all the way out to it, without a gap: a roof ends where a taller wall stands,
+  so its own wall is there, between the two. A wall made up beside the neighbour's has no roof."""
+  away = np.full(len(tops), np.inf)
+  ground = shapely.difference(shapely.union_all(list(neighbours)), footprint)
+  points = points[not_stray(points)]
+  if ground.is_empty or not len(points):
+    return away
+  shapely.prepare(ground)
+  theirs = points[shapely.contains_xy(ground, points[:, :2])]
+  roofs = points[_open_above(points)]
+  if not len(theirs) or not len(roofs):
+    return away
+  their_plan, roof_plan = cKDTree(theirs[:, :2]), cKDTree(roofs[:, :2])
+  steps = int(ROOF_CLEAR_M / RISE_STEP_M)
+  for k, (x, y, z) in enumerate(tops):
+    over = theirs[their_plan.query_ball_point((x, y), SILENT_M), 2] - z
+    over = over[(over > 0) & (over < ROOF_CLEAR_M)]
+    if len(np.unique(over // RISE_STEP_M)) < steps:
+      continue
+    way = shapely.shortest_line(shapely.Point(x, y), footprint)
+    places = shapely.get_coordinates(shapely.segmentize(way, CELL_M))
+    level = [
+      near[np.abs(roofs[near, 2] - z) <= ROOF_LEVEL_M]
+      for near in map(np.asarray, roof_plan.query_ball_point(places, ROOF_GAP_M))
+      if len(near)
+    ]
+    if len(level) == len(places) and all(len(near) for near in level):
+      away[k] = np.linalg.norm(roofs[level[0]] - (x, y, z), axis=1).min()
+  return away
+
+
+def _open_above(points):
+  """Per point: whether its plan cell has no point from ROOF_LEVEL_M to ROOF_CLEAR_M over it."""
+  _, cell = np.unique(np.floor(points[:, :2] / CELL_M).astype(int), axis=0, return_inverse=True)
+  # the cells far apart on one line, so that one sorted list gives each point's next above
+  line = cell.ravel() * 1e4 + points[:, 2]
+  upward = np.sort(line)
+  above = np.searchsorted(upward, line + ROOF_LEVEL_M, 'right')
+  following = np.append(upward, np.inf)[above]
+  return following > line + ROOF_CLEAR_M
 
 
 def _past_walls(footprint, triangles):
