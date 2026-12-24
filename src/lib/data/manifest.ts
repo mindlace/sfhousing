@@ -57,7 +57,9 @@ const ManifestBaseSchema = z.object({
   decks: z
     .object({
       file: RootRelativeUrl,
-      bounds: z.tuple([z.number(), z.number(), z.number(), z.number()])
+      bounds: z
+        .tuple([z.number(), z.number(), z.number(), z.number()])
+        .refine(([w, s, e, n]) => w < e && s < n, 'bounds must be [w,s,e,n]')
     })
     .optional(),
   basemapTiles: RootRelativeUrl,

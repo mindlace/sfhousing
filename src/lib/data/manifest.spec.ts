@@ -96,6 +96,22 @@ describe('decks', () => {
     expect(manifestFiles(without).some((f) => f.key === 'decks')).toBe(false);
   });
 
+  it('refuses bounds with west not below east, or south not below north', () => {
+    const [w, s, e, n] = decks.bounds;
+    for (const bounds of [
+      [e, s, w, n],
+      [w, s, w, n],
+      [w, n, e, s],
+      [w, s, e, s]
+    ]) {
+      const parsed = ManifestSchema.safeParse({ ...validManifest, decks: { ...decks, bounds } });
+      expect(
+        parsed.error?.issues.map((i) => i.path),
+        String(bounds)
+      ).toEqual([['decks', 'bounds']]);
+    }
+  });
+
   it('refuses a decks url outside its own version', () => {
     const file = '/data/other/decks.bin';
     const parsed = ManifestSchema.safeParse({ ...validManifest, decks: { ...decks, file } });

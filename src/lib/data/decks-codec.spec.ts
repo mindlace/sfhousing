@@ -24,16 +24,17 @@ function expectSame(got: Deck[], want: Deck[]) {
   got.forEach((d, i) => {
     const { lng, lat, topM, leftM, rightM, ...fields } = want[i];
     expect(d).toMatchObject(fields);
-    for (const [name, column, step] of [
-      ['lng', lng, 1e-7],
-      ['lat', lat, 1e-7],
-      ['topM', topM, 0.1],
-      ['leftM', leftM, 0.1],
-      ['rightM', rightM, 0.1]
+    // half a stored step, and a hair for the floats: doubles for places, float32 for the rest
+    for (const [name, column, slack] of [
+      ['lng', lng, 5e-8 + 1e-12],
+      ['lat', lat, 5e-8 + 1e-12],
+      ['topM', topM, 0.05 + 1e-5],
+      ['leftM', leftM, 0.05 + 1e-5],
+      ['rightM', rightM, 0.05 + 1e-5]
     ] as const) {
       expect(d[name]).toHaveLength(column.length);
       column.forEach((v, k) => {
-        expect(Math.abs(d[name][k] - v), `${name} ${k}`).toBeLessThanOrEqual(step / 2 + 1e-5);
+        expect(Math.abs(d[name][k] - v), `${name} ${k}`).toBeLessThanOrEqual(slack);
       });
     }
   });
