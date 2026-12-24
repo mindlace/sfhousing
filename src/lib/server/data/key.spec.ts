@@ -35,6 +35,39 @@ describe('dataKey', () => {
     expect(dataKey(v, rest)).toBeNull();
   });
 
+  const H = '0123456789abcdef'.repeat(4);
+
+  it.each([
+    ['files', `${H}.pmtiles`],
+    ['files', `${H}/NotoSans-Regular/0-255.pbf`],
+    ['groups', 'map/0123456789abcdef.json'],
+    ['groups', 'simulation/0123456789abcdef.json']
+  ])('accepts %s / %s', (first, rest) => {
+    expect(dataKey(first, rest)).toBe(`data/${first}/${rest}`);
+  });
+
+  it.each([
+    ['files', H],
+    ['files', 'x.bin'],
+    ['files', `${H}/a/b/c.pbf`],
+    ['files', `${H}/a.pbf`],
+    ['files', `${H}/a/b.json`],
+    ['files', `${H}/../b.pbf`],
+    ['files', `${H}/{fontstack}/{range}.pbf`],
+    ['files', `${H.toUpperCase()}.bin`],
+    ['files', `${H.slice(1)}.bin`],
+    ['files', `${H}.bin/`],
+    ['files', `../${H}.bin`],
+    ['files', `${H}/a/${'b'.repeat(256)}.pbf`],
+    ['groups', 'other/0123456789abcdef.json'],
+    ['groups', 'map/0123456789abcde.json'],
+    ['groups', 'map/0123456789ABCDEF.json'],
+    ['groups', 'map/x/0123456789abcdef.json'],
+    ['groups', '0123456789abcdef.json']
+  ])('rejects %s / %s', (first, rest) => {
+    expect(dataKey(first, rest)).toBeNull();
+  });
+
   it('accepts exactly 256 chars of path', () => {
     expect(dataKey('fixture-0', 'x'.repeat(256))).toBe(`data/fixture-0/${'x'.repeat(256)}`);
   });
