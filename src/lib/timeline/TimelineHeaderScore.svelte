@@ -82,12 +82,15 @@
         class="pointer-events-none text-xs font-medium text-ink-muted tabular-nums max-sm:hidden dark:text-ink-dark-muted"
         aria-hidden="true"
         data-testid="score-detail"
-        >{#if effectText !== null}<span data-testid="score-delta">{effectText}</span
-          >{/if}{#if effectText !== null && goalText !== null}<span class={goalClass}>{SEP}</span
-          >{/if}{#if goalText !== null}<span class={goalClass} data-testid="score-goal"
-            >{goalText}</span
-          >{/if}</span
       >
+        {#if effectText !== null}<span data-testid="score-delta">
+            {effectText}
+          </span>{/if}{#if effectText !== null && goalText !== null}<span class={goalClass}>
+            {SEP}
+          </span>{/if}{#if goalText !== null}<span class={goalClass} data-testid="score-goal">
+            {goalText}
+          </span>{/if}
+      </span>
       <span id={detailId} class="sr-only">{detail}</span>
     {/if}
   </div>

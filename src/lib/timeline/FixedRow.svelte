@@ -102,9 +102,9 @@
           ></span>
         {/each}
       {/if}
-      <span class="txt"
-        >{text}{#if left}<span class="left">{left}</span>{/if}</span
-      >
+      <span class="txt">
+        {text}{#if left}<span class="left">{left}</span>{/if}
+      </span>
     </button>
   </Lane>
 </div>

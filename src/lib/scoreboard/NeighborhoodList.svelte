@@ -31,6 +31,8 @@
   <button
     type="button"
     class="mt-2 -ml-1 min-h-11 rounded-md px-1 text-sm font-semibold underline hover:bg-surface-raised dark:hover:bg-surface-dark-raised"
-    onclick={() => (showAll = true)}>Show all {rows.length}</button
+    onclick={() => (showAll = true)}
   >
+    Show all {rows.length}
+  </button>
 {/if}

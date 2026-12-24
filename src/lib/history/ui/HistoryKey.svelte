@@ -48,6 +48,8 @@
     class="inline-flex min-h-6 items-center underline"
     href={COUNTING_URL}
     target="_blank"
-    rel="noopener noreferrer">{KEY_COUNTING}</a
+    rel="noopener noreferrer"
   >
+    {KEY_COUNTING}
+  </a>
 </p>

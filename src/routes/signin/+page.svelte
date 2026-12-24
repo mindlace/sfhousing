@@ -163,9 +163,9 @@
         }}
       >
         <!-- The identifier is required by every method, so it leads. -->
-        <label for="identifier" class="font-medium"
-          >{signingUp ? AUTH_COPY.emailLabel : AUTH_COPY.identifierLabel}</label
-        >
+        <label for="identifier" class="font-medium">
+          {signingUp ? AUTH_COPY.emailLabel : AUTH_COPY.identifierLabel}
+        </label>
         <!-- A signInPassword failure never flags #password, only #identifier, deliberately,
            even though the identifier is not always the one that was wrong. Flagging the
            password field on a bad password would itself signal "the handle was fine",
@@ -220,8 +220,9 @@
                   data-testid="password-submit"
                   disabled={busy !== null}
                   aria-busy={busy === 'password' ? 'true' : undefined}
-                  >{AUTH_COPY.passwordSubmit}</button
                 >
+                  {AUTH_COPY.passwordSubmit}
+                </button>
                 {#if hasLink}
                   <button
                     type="button"
@@ -236,9 +237,9 @@
                     {AUTH_COPY.cancel}
                   </button>
                 {/if}
-                <a class={bare} data-testid="forgot-password" href="/forgot-password"
-                  >{AUTH_COPY.forgotPassword}</a
-                >
+                <a class={bare} data-testid="forgot-password" href="/forgot-password">
+                  {AUTH_COPY.forgotPassword}
+                </a>
               </div>
             {:else}
               <button
@@ -261,8 +262,10 @@
             class={btn}
             data-testid="sendlink-submit"
             disabled={busy !== null}
-            aria-busy={busy === 'link' ? 'true' : undefined}>{AUTH_COPY.emailMeLink}</button
+            aria-busy={busy === 'link' ? 'true' : undefined}
           >
+            {AUTH_COPY.emailMeLink}
+          </button>
         {/if}
       </form>
     {/if}

@@ -6,19 +6,19 @@
     {
       "package": "typescript",
       "allow": "<7",
-      "reason": "svelte-kit sync fails on TypeScript 7 (typescript_compiler_api_missing), so the install's prepare step fails; typescript-eslint 8.x (peer typescript <6.1.0) also refuses to load on TypeScript 7, so lint cannot pass",
+      "reason": "typescript-eslint 8.x still requires TypeScript below 6.1",
       "exit": "SvelteKit and typescript-eslint support TS 7"
     },
     {
       "package": "@sveltejs/kit",
       "allow": "<3",
-      "reason": "@sveltejs/kit 3 does not install beside @sveltejs/adapter-cloudflare 7 (peer @sveltejs/kit ^2), and is a breaking migration",
+      "reason": "@sveltejs/kit 3 is a project of its own: $lib and platform are removed, and the adapter replaces wrangler.jsonc with a new config file whose packages are still release candidates; changing the $lib imports also changes the dataset version",
       "exit": "SvelteKit 3 migration (@sveltejs/kit 3 and @sveltejs/adapter-cloudflare 8 or later together)"
     },
     {
       "package": "@sveltejs/adapter-cloudflare",
       "allow": "<8",
-      "reason": "@sveltejs/adapter-cloudflare 8 and later requires @sveltejs/kit 3",
+      "reason": "@sveltejs/adapter-cloudflare 8 and later requires @sveltejs/kit 3, and replaces wrangler.jsonc with a new config file whose packages are still release candidates",
       "exit": "SvelteKit 3 migration (@sveltejs/kit 3 and @sveltejs/adapter-cloudflare 8 or later together)"
     },
     {
@@ -32,6 +32,72 @@
       "allow": "<5",
       "reason": "@vitest/browser-playwright 5 requires vitest 5, which does not install here yet",
       "exit": "vitest 5 migration (vitest and @vitest/* together)"
+    },
+    {
+      "package": "svelte",
+      "allow": "<5.62",
+      "reason": "svelte 5.62 deprecates the class: and use: directives and {@const}, which the templates use throughout, so svelte-check reports warnings for each",
+      "exit": "the templates move off the deprecated syntax"
+    },
+    {
+      "package": "earcut",
+      "allow": "<3",
+      "reason": "it produces dataset bytes",
+      "exit": "the next dataset rebuild"
+    },
+    {
+      "package": "clipper2-ts",
+      "allow": "<3",
+      "reason": "it produces dataset bytes",
+      "exit": "the next dataset rebuild"
+    },
+    {
+      "package": "@duckdb/node-api",
+      "allow": "<2",
+      "reason": "it produces dataset bytes",
+      "exit": "the next dataset rebuild"
+    },
+    {
+      "package": "sharp",
+      "allow": "<0.35.6",
+      "reason": "it produces dataset bytes",
+      "exit": "the next dataset rebuild"
+    },
+    {
+      "package": "@luma.gl/core",
+      "allow": "<10",
+      "reason": "deck.gl 9.4 requires luma.gl 9.4",
+      "exit": "a deck.gl release on luma.gl 10"
+    },
+    {
+      "package": "@luma.gl/engine",
+      "allow": "<10",
+      "reason": "deck.gl 9.4 requires luma.gl 9.4",
+      "exit": "a deck.gl release on luma.gl 10"
+    },
+    {
+      "package": "@types/node",
+      "allow": "<25",
+      "reason": "the project runs Node 24",
+      "exit": "the project moves off Node 24"
+    },
+    {
+      "package": "pbf",
+      "allow": "<5",
+      "reason": "pbf 5 has no default export and vector-tile 3 requires pbf 5; the importers include pipeline code in the dataset version hash",
+      "exit": "the next dataset rebuild"
+    },
+    {
+      "package": "@mapbox/vector-tile",
+      "allow": "<3",
+      "reason": "pbf 5 has no default export and vector-tile 3 requires pbf 5; the importers include pipeline code in the dataset version hash",
+      "exit": "the next dataset rebuild"
+    },
+    {
+      "package": "fast-check",
+      "allow": "<5",
+      "reason": "fast-check 5 has no default export; specs that import it sit under src/lib paths in the dataset version hash",
+      "exit": "the next dataset rebuild"
     }
   ]
 }

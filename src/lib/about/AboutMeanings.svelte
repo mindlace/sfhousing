@@ -10,9 +10,9 @@
 </script>
 
 <section id={ABOUT_ID.meanings}>
-  <svelte:element this={`h${level}`} class="text-lg font-semibold"
-    >{PART_HEADING.meanings}</svelte:element
-  >
+  <svelte:element this={`h${level}`} class="text-lg font-semibold">
+    {PART_HEADING.meanings}
+  </svelte:element>
   <dl class="mt-3 space-y-3">
     {#each MEANINGS as m (m.term)}
       <div>
@@ -21,8 +21,10 @@
           {m.source ? `${m.body} ` : m.body}{#if m.source}<a
               class="underline"
               href={m.source.url}
-              rel="noopener noreferrer">{m.source.label}</a
-            >{/if}
+              rel="noopener noreferrer"
+            >
+              {m.source.label}
+            </a>{/if}
         </dd>
       </div>
     {/each}

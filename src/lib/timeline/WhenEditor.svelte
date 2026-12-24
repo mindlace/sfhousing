@@ -157,16 +157,18 @@
       {@const v = shown(s)}
       <li>
         {#if readonly}
-          <span aria-current={i === span ? 'true' : undefined} class:font-semibold={i === span}
-            >{v.fromText} to {v.toText}</span
-          >
+          <span aria-current={i === span ? 'true' : undefined} class:font-semibold={i === span}>
+            {v.fromText} to {v.toText}
+          </span>
         {:else}
           <button
             type="button"
             aria-pressed={i === span}
             class="min-h-6 min-w-6 rounded-md px-1 text-left tabular-nums hover:bg-surface-raised aria-pressed:bg-accent-tint aria-pressed:font-semibold dark:hover:bg-surface-dark-raised dark:aria-pressed:bg-accent-dark/30"
-            onclick={() => onspan(i)}>{v.fromText} to {v.toText}</button
+            onclick={() => onspan(i)}
           >
+            {v.fromText} to {v.toText}
+          </button>
         {/if}
       </li>
     {/each}
@@ -238,14 +240,18 @@
           type="button"
           class={btn}
           aria-disabled={canSplit ? undefined : 'true'}
-          onclick={split}>Split at playhead</button
+          onclick={split}
         >
+          Split at playhead
+        </button>
         <button
           type="button"
           class={btn}
           aria-disabled={spans.length < 2 ? 'true' : undefined}
-          onclick={remove}>Remove span</button
+          onclick={remove}
         >
+          Remove span
+        </button>
       </div>
     </div>
   {/if}

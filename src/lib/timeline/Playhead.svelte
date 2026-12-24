@@ -275,8 +275,9 @@
         data-testid="tl-speed"
         aria-label={speedName(speed)}
         onclick={() => (speed = speed === 'year' ? 'threeYears' : 'year')}
-        >{speed === 'year' ? '1×' : '3×'}</button
       >
+        {speed === 'year' ? '1×' : '3×'}
+      </button>
       <button
         type="button"
         class="ctl small"
@@ -317,8 +318,10 @@
             class:first={t.pct === 0}
             class:covered={covered.includes(` ${t.year} `)}
             data-testid="tl-year"
-            style:left="{t.pct}%">{t.year}</span
+            style:left="{t.pct}%"
           >
+            {t.year}
+          </span>
         {/each}
       </div>
       <div class="track" data-testid="tl-track" aria-hidden="true">
@@ -336,8 +339,10 @@
         class="flag tabular-nums"
         data-testid="tl-flag"
         aria-hidden="true"
-        style:--at="{at(day)}%">{flag}</span
+        style:--at="{at(day)}%"
       >
+        {flag}
+      </span>
       {#if goalDeadline !== null}
         <span
           class="goal text-ink-muted dark:text-ink-dark-muted"
@@ -346,8 +351,10 @@
           bind:this={goalFlag}
           bind:offsetWidth={goalW}
           style:--at="{at(goalDeadline)}%"
-          style:--w="{goalW}px">{goalLabel}</span
+          style:--w="{goalW}px"
         >
+          {goalLabel}
+        </span>
       {/if}
     </div>
     {#if description}

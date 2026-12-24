@@ -122,6 +122,8 @@ export default defineConfig({
       match: ['.release-please-manifest.json', 'release-please-config.json', '.uptodate.json'],
       triggers: ['format']
     },
+    // The agent harness's hooks: no step runs them, prettier formats the file.
+    { match: ['.claude/settings.json'], triggers: ['format'] },
     // Nothing in signoff reads these (the pre-commit hook runs on commit, not in signoff).
     { match: ['LICENSE', '.husky/**', '.gitattributes'], triggers: [] },
     // Prettier and eslint config; eslint.config.js also loads .gitignore as an ignore file.

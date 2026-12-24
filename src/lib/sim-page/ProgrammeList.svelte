@@ -178,8 +178,10 @@
       aria-label={addName}
       aria-disabled={host.addDisabled !== null ? 'true' : undefined}
       aria-describedby={host.addDisabled !== null ? `${uid}-add-off` : undefined}
-      onclick={add}><span aria-hidden="true">+</span> What it pays for</button
+      onclick={add}
     >
+      <span aria-hidden="true">+</span> What it pays for
+    </button>
     {#if host.addDisabled !== null}
       <span id="{uid}-add-off" class={muted}>{host.addDisabled}</span>
     {/if}

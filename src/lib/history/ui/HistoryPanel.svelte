@@ -55,9 +55,9 @@
           {#each row.events as event, i (i)}
             <li data-event={event.label}>
               <span>{event.label}</span>
-              <span class="text-ink-muted tabular-nums dark:text-ink-dark-muted"
-                >· {event.when}</span
-              >
+              <span class="text-ink-muted tabular-nums dark:text-ink-dark-muted">
+                · {event.when}
+              </span>
               <span class="block text-xs text-ink-muted dark:text-ink-dark-muted">
                 {#if event.support}{event.support}:{/if}
                 {#each event.sources as source, j (j)}
@@ -156,8 +156,8 @@
               {homesLine(h.stage, h.homes, h.more, h.since)}{#if h.from}<span
                   class="text-ink-muted dark:text-ink-dark-muted"
                 >
-                  {homesFrom(h.from)}</span
-                >{/if}
+                  {homesFrom(h.from)}
+                </span>{/if}
             </li>
           {/each}
         </ul>

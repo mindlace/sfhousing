@@ -60,12 +60,13 @@
       <label
         for={inputId}
         class="text-xs font-semibold whitespace-nowrap text-ink-muted dark:text-ink-dark-muted"
-        >Brush size</label
       >
+        Brush size
+      </label>
       <!-- The slider's value text says it; this is the same figure for the eye. -->
-      <span aria-hidden="true" class="text-xs whitespace-nowrap {inline ? '' : 'order-last'}"
-        >{brush.radiusM} m</span
-      >
+      <span aria-hidden="true" class="text-xs whitespace-nowrap {inline ? '' : 'order-last'}">
+        {brush.radiusM} m
+      </span>
     </div>
     <input
       id={inputId}
@@ -91,8 +92,10 @@
     aria-expanded={open}
     aria-controls={popId}
     class="ctl min-h-6 min-w-6 rounded-md px-2 text-sm whitespace-nowrap {openerClass}"
-    onclick={() => ontoggle?.()}>{brush.radiusM} m</button
+    onclick={() => ontoggle?.()}
   >
+    {brush.radiusM} m
+  </button>
   {#if open}
     <div bind:this={popEl} id={popId} role="group" aria-label="Brush size" class={popClass}>
       {@render slider()}

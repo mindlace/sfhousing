@@ -346,8 +346,10 @@
           class="ylabel pointer-events-none absolute left-0.5 text-[10px] leading-none tabular-nums"
           style:top="{y(l.value)}%"
           aria-hidden="true"
-          data-testid="chart-ylabel">{l.label}</span
+          data-testid="chart-ylabel"
         >
+          {l.label}
+        </span>
       {/each}
       {#if target}
         <span
@@ -357,8 +359,10 @@
           style:left="{(goalX / W) * 100}%"
           style:top="{goalY}%"
           aria-hidden="true"
-          data-testid="chart-target-note">{note}</span
+          data-testid="chart-target-note"
         >
+          {note}
+        </span>
       {/if}
       <div
         bind:this={overlay}

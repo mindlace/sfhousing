@@ -20,9 +20,9 @@
 </script>
 
 <section id={ABOUT_ID.using}>
-  <svelte:element this={`h${level}`} class="text-lg font-semibold"
-    >{PART_HEADING.using}</svelte:element
-  >
+  <svelte:element this={`h${level}`} class="text-lg font-semibold">
+    {PART_HEADING.using}
+  </svelte:element>
 
   <section id={ABOUT_ID.shortcuts}>
     <svelte:element this={sub} class="mt-4 font-semibold">Keyboard shortcuts</svelte:element>

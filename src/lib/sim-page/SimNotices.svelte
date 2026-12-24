@@ -78,8 +78,10 @@
           class={BUTTON_QUIET}
           aria-expanded={open[n.id] ?? false}
           aria-controls="{uid}-{n.id}-details"
-          onclick={() => (open[n.id] = !(open[n.id] ?? false))}>Details</button
+          onclick={() => (open[n.id] = !(open[n.id] ?? false))}
         >
+          Details
+        </button>
       {/if}
     {/snippet}
     {#snippet details()}

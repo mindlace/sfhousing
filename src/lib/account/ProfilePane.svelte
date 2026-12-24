@@ -86,7 +86,9 @@
       type="submit"
       class="{BTN} self-start"
       disabled={submitting}
-      aria-busy={submitting ? 'true' : undefined}>{ACCOUNT_COPY.save}</button
+      aria-busy={submitting ? 'true' : undefined}
     >
+      {ACCOUNT_COPY.save}
+    </button>
   </form>
 </div>
