@@ -249,6 +249,7 @@ function dilateBy(m: Uint8Array, nx: number, ny: number, cells: number): Uint8Ar
  *   no disc neighbourStripM wide, and
  * - it stands neighbourBesideRiseM over the building's own cells beside it, so it is not the top
  *   of a high part of the building that a neighbour of the same height touches.
+ * `cells` holds every neighbour's mass; `large` those with stepMinAreaM2 or more of `cIdx`.
  */
 function neighbourMassCells(
   w: RasterWindow,
@@ -256,7 +257,7 @@ function neighbourMassCells(
   fp: Footprint,
   shift: Shift,
   o: { h: Float64Array; cIdx: number[]; groundM: number; roofM: number }
-): Uint8Array | null {
+): { cells: Uint8Array; large: Uint8Array } | null {
   const { h, cIdx } = o;
   const { nx, ny, res } = sw;
   const limit = o.roofM + BOXES.neighbourRiseM;
@@ -286,7 +287,7 @@ function neighbourMassCells(
       label[j * nx + i] = labels[k];
       ownHere[j * nx + i] = own[k];
     }
-  let out: Uint8Array | null = null;
+  let out: { cells: Uint8Array; large: Uint8Array } | null = null;
   for (const l of new Set(seeds.map((k) => label[k]))) {
     if (inside[l] > BOXES.neighbourOwnShareMax * all[l]) continue;
     const mass = seeds.filter((k) => label[k] === l);
@@ -298,8 +299,13 @@ function neighbourMassCells(
     const beside = cIdx.filter((k) => near[k] && h[k] < limit);
     if (beside.length > 0 && medianAt(h, mass) - medianAt(h, beside) < BOXES.neighbourBesideRiseM)
       continue;
-    out ??= new Uint8Array(nx * ny);
-    for (let k = 0; k < out.length; k++) if (label[k] === l) out[k] = 1;
+    out ??= { cells: new Uint8Array(nx * ny), large: new Uint8Array(nx * ny) };
+    const large = mass.length * res * res >= BOXES.stepMinAreaM2;
+    for (let k = 0; k < label.length; k++) {
+      if (label[k] !== l) continue;
+      out.cells[k] = 1;
+      if (large) out.large[k] = 1;
+    }
   }
   return out;
 }
@@ -982,7 +988,9 @@ export function deriveBoxes(
   for (let k = 0; k < h.length; k++)
     if (intMask[k] && !Number.isNaN(h[k]) && !isVegCell(sw, k) && sw.hag[k] >= BOXES.raisedHagM)
       cIdx.push(k);
-  // A neighbour's wall in the footprint: its cells count as empty from here on, for every stage.
+  // A neighbour's wall in the footprint: its cells count as empty from here on. The main roof alone
+  // still reads the masses smaller than the smallest step (hRoof, roofIdx): a few cells of a tree
+  // or a sliver of a wall must not turn two flat levels into one slope, or move a roof.
   const foreign = neighbourMassCells(w!, sw, fp, shift, {
     h,
     cIdx,
@@ -993,26 +1001,30 @@ export function deriveBoxes(
   // the fronts skip the high ones.
   const rough = roughMask(h, nx, ny, BOXES.treeRoughM);
   let besideWall: Uint8Array | null = null;
+  let hRoof = h;
+  let roofIdx = cIdx;
   if (foreign) {
-    besideWall = dilateBy(foreign, nx, ny, Math.round(BOXES.neighbourBesideM / res));
-    for (let k = 0; k < h.length; k++) if (foreign[k]) h[k] = NaN;
-    cIdx = cIdx.filter((k) => !Number.isNaN(h[k]));
+    besideWall = dilateBy(foreign.cells, nx, ny, Math.round(BOXES.neighbourBesideM / res));
+    hRoof = h.map((v, k) => (foreign.large[k] ? NaN : v));
+    roofIdx = cIdx.filter((k) => !foreign.large[k]);
+    // The fronts read h directly. besideWall covers these cells too, but only those that stand
+    // neighbourBesideRiseM over the base top.
+    for (let k = 0; k < h.length; k++) if (foreign.cells[k]) h[k] = NaN;
+    cIdx = cIdx.filter((k) => !foreign.cells[k]);
   }
   // Raised non-vegetation cells under minInteriorM2: nothing in the LiDAR is a building (a lot
   // with trees, built after the flight).
   if (cIdx.length * res * res < BOXES.minInteriorM2) return fallback('new_building');
 
-  const nC = cIdx.length;
-  const cx = new Float64Array(nC);
-  const cy = new Float64Array(nC);
-  const ch = new Float64Array(nC);
-  cIdx.forEach((k, q) => {
-    const i = k % nx;
-    const j = (k - i) / nx;
-    cx[q] = sw.x0 + (i + 0.5) * res - dx;
-    cy[q] = sw.y0 + (j + 0.5) * res - dy;
-    ch[q] = h[k];
+  const cellsOf = (
+    idx: number[],
+    from: Float64Array
+  ): { x: Float64Array; y: Float64Array; h: Float64Array } => ({
+    x: Float64Array.from(idx, (k) => sw.x0 + ((k % nx) + 0.5) * res - dx),
+    y: Float64Array.from(idx, (k) => sw.y0 + (Math.floor(k / nx) + 0.5) * res - dy),
+    h: Float64Array.from(idx, (k) => from[k])
   });
+  const { x: cx, y: cy, h: ch } = cellsOf(cIdx, h);
 
   // Roof form, unless the building is sliced: a rise of taperMinRiseM or more over the raised
   // cells (p95 - p5) is drawn as terraces from the p5 instead of a main roof and steps (spec
@@ -1025,24 +1037,26 @@ export function deriveBoxes(
   let model: (x: number, y: number) => number = () => top;
   rec.roof = 'flat';
   if (!rec.sliced) {
-    const flat = flatRoof(sortedH);
+    const { x: rx, y: ry, h: rh } = cellsOf(roofIdx, hRoof);
+    const nR = roofIdx.length;
+    const flat = flatRoof(Float64Array.from(rh).sort());
     const verts = shape.flatMap((poly) => poly[0] ?? []);
     const ox = verts.reduce((s, v) => s + v[0], 0) / verts.length;
     const oy = verts.reduce((s, v) => s + v[1], 0) / verts.length;
     const theta = minRectAngle(interior);
-    let fit = pitchFit(cx, cy, ch, theta, ox, oy);
+    let fit = pitchFit(rx, ry, rh, theta, ox, oy);
     if (fit) {
       // One trimmed refit: cells a false front or more (frontRiseM) off the first fit are not roof
       // surface (fronts, dormers, rooftop structures) and would drag the plane.
       const first = fit;
       const keep: number[] = [];
-      for (let q = 0; q < nC; q++)
-        if (Math.abs(ch[q] - fitAt(first, cx[q], cy[q])) <= BOXES.frontRiseM) keep.push(q);
-      if (keep.length < nC && keep.length * res * res >= BOXES.minInteriorM2)
+      for (let q = 0; q < nR; q++)
+        if (Math.abs(rh[q] - fitAt(first, rx[q], ry[q])) <= BOXES.frontRiseM) keep.push(q);
+      if (keep.length < nR && keep.length * res * res >= BOXES.minInteriorM2)
         fit = pitchFit(
-          Float64Array.from(keep, (q) => cx[q]),
-          Float64Array.from(keep, (q) => cy[q]),
-          Float64Array.from(keep, (q) => ch[q]),
+          Float64Array.from(keep, (q) => rx[q]),
+          Float64Array.from(keep, (q) => ry[q]),
+          Float64Array.from(keep, (q) => rh[q]),
           theta,
           ox,
           oy
@@ -1063,14 +1077,14 @@ export function deriveBoxes(
         uMax = Math.max(uMax, u);
       }
       if (fit.kind === 'gable' && fit.u0 >= uMin && fit.u0 <= uMax) ridge = fit.r;
-      // A pitched fit must also explain all of C better than the flat levels do (capped loss): a
-      // podium and a tower spanning one axis fit a shed plane with R² up to 0.75.
+      // A pitched fit must also explain all these cells better than the flat levels do (capped
+      // loss): a podium and a tower spanning one axis fit a shed plane with R² up to 0.75.
       let loss = 0;
-      for (let q = 0; q < nC; q++) loss += capped(ch[q] - fitAt(fit, cx[q], cy[q]));
+      for (let q = 0; q < nR; q++) loss += capped(rh[q] - fitAt(fit, rx[q], ry[q]));
       if (
         ridge - eave >= BOXES.pitchMinRiseM &&
         loss < flat.loss &&
-        medianSlope(h, cIdx, nx, ny, res) >= BOXES.pitchSlopeShareMin * Math.abs(fit.k)
+        medianSlope(hRoof, roofIdx, nx, ny, res) >= BOXES.pitchSlopeShareMin * Math.abs(fit.k)
       ) {
         rec.roof = 'pitched';
         rec.eaveM = round1(eave);

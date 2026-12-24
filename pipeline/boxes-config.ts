@@ -85,6 +85,8 @@ export const BOXES = {
   // of the connected mass at that height, seen neighbourReachM past the footprint, stands inside
   // it. Tier 3 (measured on the city, docs/dev/building-boxes.md).
   neighbourRiseM: 20,
+  // From the footprint's bounding box, not its outline: more than this past the walls of a lot at
+  // 45 degrees to the axes. The share was measured the same way.
   neighbourReachM: 5,
   neighbourOwnShareMax: 0.35,
   // ... unless its part inside covers more than neighbourCoverMax of the raised cells (the tall

@@ -49,27 +49,32 @@ A mapped outline can catch a strip of the tower next door, and a low building wa
 - Its part inside is a strip: it covers at most `neighbourCoverMax` of the raised cells and holds no disc `neighbourStripM` wide.
 - It stands `neighbourBesideRiseM` or more over the building's own cells within `neighbourBesideM` of it.
 
-Its cells then count as empty for every stage, the fronts included. A front also skips cells within `neighbourBesideM` of them that stand `neighbourBesideRiseM` over the base top: points of the wall's face too low for the mass.
+Its cells then count as empty for the steps, the terraces and the fronts. A front also skips cells within `neighbourBesideM` of them that stand `neighbourBesideRiseM` over the base top: points of the wall's face too low for the mass.
+
+The main roof still reads a mass under `stepMinAreaM2` (20 m²): without it, a few cells of a tree or a sliver of a wall turned two flat levels into one slope (0814010, 2882037A) or lowered the roof (5549081). 0814010's 18.4 m² is the largest that did harm; 2862005's 36.8 m² is better out. The limit does not find two levels, it only leaves the roof as it was: an L-shaped building with a larger wall over it can still lose its wing.
 
 Measured on the city's buildings (2026-12-23):
 
-| Limit                            | The neighbours'                                                   | The buildings' own                                                            |
-| -------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| share inside, 0.35               | the ten worst walls 0.06 to 0.17, the highest that was drawn 0.34 | 0.36, a tower the other limits keep too; 0.43, the lowest only this one keeps |
-| cover of the raised cells, 0.45  | 0.43 and less                                                     | 0.50, the tall street half of 0267009                                         |
-| widest disc, 7.5 m               | 7 m and less                                                      | 8.5 m, the lift tower of 2634A011                                             |
-| rise over the cells beside, 10 m | 13 m and more                                                     | 5 m, the turreted front of 0296009, which touches a neighbour as high         |
+| Limit                            | The neighbours'                                                   | The buildings' own                                                                       |
+| -------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| share inside, 0.35               | the ten worst walls 0.06 to 0.17, the highest that was drawn 0.34 | 0.36, a tower the other limits keep too; 0.43, the lowest only this one keeps            |
+| cover of the raised cells, 0.45  | 0.43 and less                                                     | 0.50, the tall street half of 0267009                                                    |
+| widest disc, 7.5 m               | 7 m and less                                                      | 8.5 m, the lift tower of 2634A011                                                        |
+| rise over the cells beside, 10 m | 12.7 m and more                                                   | 9.8 m and less; 5 m for the turreted front of 0296009, which touches a neighbour as high |
 
-It changed 114 buildings; those sliced went from 190 to 160.
+Two gaps are narrow. The disc rests on one building each side: of all masses it alone keeps, 2634A011's is the only one. The rise has under 3 m between the two sides.
+
+It changed 91 buildings; those sliced went from 190 to 160. The mean gap between the drawn height and the building's own LiDAR cells (the dropped ones left out) rises by over 0.005 m on 14 of them. The causes: points of a wall's face under `neighbourRiseM` that the dropped slab used to cover, a strip of a lower neighbour, and fine terraces a building loses once it is no longer sliced.
 
 `OVERHEAD_LIMITS` (`boxes-config.ts`) names four buildings under a bridge, where the deck covers too much of the footprint for the rule: 1300001 (Fort Point), 9900026, 3768015 and 1939014. Cells at `belowM` or higher are not theirs. The list is closed: a new case is a fault of the rule.
 
 Still drawn wrong:
 
-- A strip less than `neighbourRiseM` over the roof is left, so that a hillside house keeps its steps: the thin fronts of 0310007 (27 m on a 9 m building), 0331005 (21 m on 5 m) and 0288032 (22 m on 4 m), and the trees on 1401002 and 1850001.
+- A strip less than `neighbourRiseM` over the roof is left, so that a hillside house keeps its steps: the thin fronts of 0310007 (27 m on a 9 m building), 0331005 (21 m on 5 m) and 0288032 (22 m on 4 m), and the trees on 1401002 and 1850001. Other fronts that rise 15 to 20 m have not been judged one by one.
 - A tree that stands mostly inside the footprint is left: 2722025.
 - The gantry crane's legs at Hunters Point (4591A090) cover over half of their outlines. They are in `NOT_TOWERS`.
-- 5549081 loses its tree and half its height with it (4.6 to 2.5 m).
+- Whose the 37 m half of 3704144 is, is not known. It is left.
+- 0289006 is one 31 m block. Its low rear (6 m) holds 13% of the raised cells, too little to be the main roof, and it was cut into levels only because of the slab.
 
 ## Terraces
 

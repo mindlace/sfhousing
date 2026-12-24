@@ -1165,6 +1165,48 @@ describe("a neighbour's mass in the footprint", () => {
     expect(boxes.map((b) => [b.src, b.heightM])).toEqual([['base', 10]]);
   });
 
+  it('a few tree cells over a house on a sloping site leave its roof as it is', () => {
+    // Under 1 m2 of a tree 34 m up. The two roofs almost fit one slope: without the tree's cells
+    // the house was drawn as one 9.1 m block.
+    const plot = rect(100, 200, 110, 220);
+    const ground = (_x: number, y: number): number => 15 + 0.2 * (y - 210);
+    const roof = (y: number): number => (y < 206 ? 6 + 0.1 * (y - 200) : 9.5 + 0.2 * (y - 206));
+    const tree = { ring: rect(109.1, 219.1, 125, 235), top: 34 };
+    const s: SynthScene = {
+      ground,
+      boxes: [{ ring: plot, top: (x, y) => roof(y) + 15 - ground(x, y) }, tree]
+    };
+    const { boxes } = run(s, fpOf([[plot]]), { streets: noStreet });
+    expect(boxes.map((b) => [b.src, b.heightM])).toEqual([
+      ['base', 6.3],
+      ['step', 10.9]
+    ]);
+  });
+
+  it("an L of two levels keeps both when a neighbour's wall is dropped", () => {
+    const ring: Ring = [
+      [100, 200],
+      [110, 200],
+      [110, 216],
+      [126, 216],
+      [126, 226],
+      [100, 226]
+    ];
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: rect(100, 200, 110, 216), top: (_x, y) => 8 + 0.1 * (y - 200) },
+        { ring: rect(100, 216, 126, 226), top: (_x, y) => 11.5 + 0.2 * (y - 216) },
+        { ring: rect(125, 190, 150, 260), top: 100 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[ring]]), { streets: noStreet });
+    expect(boxes.map((b) => [b.src, b.heightM])).toEqual([
+      ['base', 8.8],
+      ['step', 12.5]
+    ]);
+  });
+
   it('a house on a slope keeps a 15 m step that belongs to the mass uphill', () => {
     // Under neighbourRiseM: the same strip as the wall's, 15 m up.
     const s: SynthScene = {
