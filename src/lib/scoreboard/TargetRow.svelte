@@ -23,9 +23,9 @@
 <div class="mt-3" data-testid="target-{tp.target.id}" data-primary={String(primary)}>
   <div class="flex items-baseline justify-between gap-2">
     <span class={primary ? 'text-sm font-semibold' : 'text-sm'}>{tp.target.label}</span>
-    <span class={primary ? 'text-lg font-bold tabular-nums' : 'text-sm tabular-nums'}
-      >{formatPercent(tp.fraction)}</span
-    >
+    <span class={primary ? 'text-lg font-bold tabular-nums' : 'text-sm tabular-nums'}>
+      {formatPercent(tp.fraction)}
+    </span>
   </div>
   <div
     role="meter"
@@ -50,8 +50,10 @@
   <div class="relative h-4 text-xs {MUTED}" aria-hidden="true">
     <span
       class="absolute whitespace-nowrap {tick >= 99 ? '-translate-x-full' : '-translate-x-1/2'}"
-      style:left="{tick}%">target</span
+      style:left="{tick}%"
     >
+      target
+    </span>
   </div>
   <p class="text-sm {BODY}">{remainderText(net, tp.target.units)}</p>
 </div>

@@ -220,16 +220,20 @@
                   type="button"
                   aria-label="Retry: {name} · {meta}"
                   class={btn}
-                  onclick={() => onretry?.(keys)}>Retry</button
+                  onclick={() => onretry?.(keys)}
                 >
+                  Retry
+                </button>
               {/if}
               {#if isSel && !readonly}
                 <button
                   type="button"
                   aria-label="Remove: {name} · {meta}"
                   class={btn}
-                  onclick={() => remove(row.id, i)}>Remove</button
+                  onclick={() => remove(row.id, i)}
                 >
+                  Remove
+                </button>
               {/if}
             </div>
           {/if}

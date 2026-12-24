@@ -161,8 +161,10 @@
         aria-label={KEY_COPY.layersName}
         aria-expanded={open === 'layers'}
         aria-controls={ids.layers}
-        onclick={() => toggle('layers')}>{KEY_COPY.layers}</button
+        onclick={() => toggle('layers')}
       >
+        {KEY_COPY.layers}
+      </button>
     {/if}
     <button
       bind:this={keyButton}
@@ -172,8 +174,10 @@
       aria-label={KEY_COPY.keyName}
       aria-expanded={open === 'key'}
       aria-controls={ids.key}
-      onclick={() => toggle('key')}>{KEY_COPY.key}</button
+      onclick={() => toggle('key')}
     >
+      {KEY_COPY.key}
+    </button>
   </div>
   <!-- tabindex 0: a panel that scrolls is reachable by keyboard (WCAG 2.1.1). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

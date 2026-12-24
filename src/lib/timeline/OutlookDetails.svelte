@@ -259,8 +259,10 @@
                         class={link}
                         href={row.p.sources[0].url}
                         target="_blank"
-                        rel="noopener noreferrer">{name(row.p)}</a
+                        rel="noopener noreferrer"
                       >
+                        {name(row.p)}
+                      </a>
                     {:else}
                       {name(row.p)}
                     {/if}

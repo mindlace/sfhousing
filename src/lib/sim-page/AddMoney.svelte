@@ -69,8 +69,10 @@
     aria-disabled={off ? 'true' : undefined}
     aria-describedby={off ? `${uid}-why` : undefined}
     class="min-h-6 min-w-6 rounded-md border border-control-line bg-surface px-3 font-medium text-ink hover:bg-surface-raised aria-disabled:opacity-40 dark:border-control-line-dark dark:bg-surface-dark dark:text-ink-dark dark:hover:bg-surface-dark-raised"
-    onclick={toggle}><span aria-hidden="true">+</span> Add money</button
+    onclick={toggle}
   >
+    <span aria-hidden="true">+</span> Add money
+  </button>
   {#if off}
     <span id="{uid}-why" class={muted}>{disabledReason}</span>
   {/if}
@@ -86,8 +88,10 @@
                 class={choice}
                 aria-disabled={off ? 'true' : undefined}
                 aria-describedby={off ? `${uid}-${p.id}-desc ${uid}-why` : `${uid}-${p.id}-desc`}
-                onclick={() => !off && onpreset(p)}>{p.label}</button
+                onclick={() => !off && onpreset(p)}
               >
+                {p.label}
+              </button>
               <span id="{uid}-{p.id}-desc" class="px-1 {muted}">{p.description}</span>
             </li>
           {/each}
@@ -100,8 +104,10 @@
         class={choice}
         aria-disabled={off ? 'true' : undefined}
         aria-describedby={off ? `${uid}-why` : undefined}
-        onclick={() => !off && onownpool()}>Your own source</button
+        onclick={() => !off && onownpool()}
       >
+        Your own source
+      </button>
     </div>
   </div>
   <p role="alert" class="text-red-800 dark:text-red-300 {alert ? '' : 'sr-only'}">{alert}</p>

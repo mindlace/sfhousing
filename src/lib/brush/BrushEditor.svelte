@@ -617,9 +617,9 @@
     <div role="status" aria-live="polite" data-testid="brush-status" class="contents">
       {#if brush.statusText}
         {#snippet retryButton()}
-          <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={() => void retry()}
-            >Retry</button
-          >
+          <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={() => void retry()}>
+            Retry
+          </button>
         {/snippet}
         <Message
           text={brush.statusText}

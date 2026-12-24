@@ -618,11 +618,11 @@
 
           <div class="flex flex-col gap-0.5">
             <label class="flex flex-wrap items-center gap-1">
-              <span
-                >Amount, $ million{x.kind === 'yearly' ? ' a year' : ''}<span class="sr-only"
-                  >, row {n}</span
-                ></span
-              >
+              <span>
+                Amount, $ million{x.kind === 'yearly' ? ' a year' : ''}<span class="sr-only">
+                  , row {n}
+                </span>
+              </span>
               <input
                 type="number"
                 inputmode="decimal"
@@ -741,8 +741,9 @@
               aria-disabled={rows.length <= 1 ? 'true' : undefined}
               aria-describedby={rows.length <= 1 ? `${uid}-min` : undefined}
               onclick={() => removeRow(k)}
-              >Remove<span class="sr-only"> money in, row {n}</span></button
             >
+              Remove<span class="sr-only"> money in, row {n}</span>
+            </button>
           </div>
         </div>
       {/each}
@@ -758,9 +759,9 @@
           aria-disabled={rows.length >= FINANCE_LIMITS.inflowsPerPool ? 'true' : undefined}
           aria-describedby={rows.length >= FINANCE_LIMITS.inflowsPerPool ? `${uid}-max` : undefined}
           onclick={addRow}
-          ><span aria-hidden="true">+</span> Add money in<span class="sr-only">, {name}</span
-          ></button
         >
+          <span aria-hidden="true">+</span> Add money in<span class="sr-only">, {name}</span>
+        </button>
         {#if rows.length >= FINANCE_LIMITS.inflowsPerPool}
           <span id="{uid}-max" class={muted}>{INFLOW_LIMIT_DESC}</span>
         {/if}
@@ -860,8 +861,10 @@
             type="button"
             data-field="remove"
             class={link}
-            onclick={() => onedit(removePoolEdit(policy, id!))}>Remove {name}</button
+            onclick={() => onedit(removePoolEdit(policy, id!))}
           >
+            Remove {name}
+          </button>
         </div>
 
         {#if host !== undefined}
@@ -880,9 +883,9 @@
         {/if}
       {:else}
         <div>
-          <button type="button" data-field="discard" class={link} onclick={() => ondiscard?.()}
-            >{discardName(name)}</button
-          >
+          <button type="button" data-field="discard" class={link} onclick={() => ondiscard?.()}>
+            {discardName(name)}
+          </button>
         </div>
       {/if}
     </div>

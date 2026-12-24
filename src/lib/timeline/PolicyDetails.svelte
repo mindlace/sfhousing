@@ -89,8 +89,10 @@
       type="button"
       aria-label="Close details"
       class="flex min-h-6 min-w-6 items-center justify-center rounded-md hover:bg-surface-raised dark:hover:bg-surface-dark-raised"
-      onclick={onclose}><span aria-hidden="true">×</span></button
+      onclick={onclose}
     >
+      <span aria-hidden="true">×</span>
+    </button>
   </div>
   <p class={term}>{KIND_LABEL[kind]} · {policy.on ? 'on' : 'off'} · New</p>
   {#if entry}<p>{entry.line}</p>{/if}
@@ -116,8 +118,10 @@
         class="self-start font-semibold underline"
         href={entry.source.href}
         target="_blank"
-        rel="noopener">{entry.source.text}</a
+        rel="noopener"
       >
+        {entry.source.text}
+      </a>
     {:else}
       <p class={term}>{entry.source.text}</p>
     {/if}

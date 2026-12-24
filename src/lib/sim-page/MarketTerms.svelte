@@ -175,8 +175,10 @@
               aria-disabled={locked ? 'true' : undefined}
               aria-describedby={locked ? `${uid}-${r.key}-lock` : undefined}
               aria-label={clearTermName(r.key)}
-              onclick={() => clear(r, locked)}>Clear</button
+              onclick={() => clear(r, locked)}
             >
+              Clear
+            </button>
             {#if locked}
               <p id="{uid}-{r.key}-lock" class={muted}>{TERM_IN_USE_DESC}</p>
             {/if}
@@ -184,8 +186,9 @@
             <p data-source-line class={muted}>
               {customLine(valueText(r.key, r.sourcedValue), r.sourced.label)}
             </p>
-            <button type="button" class={link} onclick={() => clear(r, false)}>{USE_SOURCED}</button
-            >
+            <button type="button" class={link} onclick={() => clear(r, false)}>
+              {USE_SOURCED}
+            </button>
           {/if}
         </li>
       {/each}

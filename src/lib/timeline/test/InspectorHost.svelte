@@ -67,16 +67,21 @@
 
 <div data-testid="bars">
   {#each KINDS as kind (kind)}
-    <button type="button" data-ref={key(fixedRef(kind))} onclick={() => (selected = fixedRef(kind))}
-      >Fixed {kind}</button
+    <button
+      type="button"
+      data-ref={key(fixedRef(kind))}
+      onclick={() => (selected = fixedRef(kind))}
     >
+      Fixed {kind}
+    </button>
     <button type="button" onclick={() => (adding = kind)}>Add {kind}</button>
     {#each store.policy.kinds[kind] as p (p.id)}
       {#each p.spans as _, i (i)}
         {@const r = { kind, id: p.id, span: i }}
-        <button type="button" data-ref={key(r)} onclick={() => (selected = r)}
-          >Bar {p.id} {i}</button
-        >
+        <button type="button" data-ref={key(r)} onclick={() => (selected = r)}>
+          Bar {p.id}
+          {i}
+        </button>
       {/each}
     {/each}
   {/each}

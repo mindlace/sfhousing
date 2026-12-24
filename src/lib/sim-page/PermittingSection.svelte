@@ -135,9 +135,9 @@
 
 <div class="flex flex-col gap-3 text-sm">
   <div class="flex flex-col gap-1 font-semibold">
-    <Explain text="{preset.summary} Evidence tier {tier}." label="About {preset.name}"
-      ><span id="{uid}-preset-label">Preset</span></Explain
-    >
+    <Explain text="{preset.summary} Evidence tier {tier}." label="About {preset.name}">
+      <span id="{uid}-preset-label">Preset</span>
+    </Explain>
     <select
       aria-labelledby="{uid}-preset-label"
       class="min-h-6 min-w-6 rounded-md border border-control-line bg-surface px-1 font-normal text-ink dark:border-control-line-dark dark:bg-surface-dark dark:text-ink-dark"
@@ -173,9 +173,9 @@
       </button>
     {/if}
     {#if custom && snapshot && timing.saved}
-      <span id="{uid}-revert-desc" class="sr-only"
-        >Restores the saved timelines: {timing.saved.label}</span
-      >
+      <span id="{uid}-revert-desc" class="sr-only">
+        Restores the saved timelines: {timing.saved.label}
+      </span>
     {/if}
   </div>
 
@@ -208,15 +208,18 @@
     <Explain
       text="Family Zoning Plan Local Program lots {current.localProgramStreamlined
         ? 'use'
-        : 'do not use'} the streamlined route.">Local Program lots streamlined</Explain
-    >: {current.localProgramStreamlined ? 'yes' : 'no'}
+        : 'do not use'} the streamlined route."
+    >
+      Local Program lots streamlined
+    </Explain>: {current.localProgramStreamlined ? 'yes' : 'no'}
   </p>
 
   <details class="text-xs text-ink-muted dark:text-ink-dark-muted">
     <summary
       class="flex min-h-6 min-w-6 cursor-pointer items-center font-semibold text-ink dark:text-ink-dark"
-      >Sources and tiers</summary
     >
+      Sources and tiers
+    </summary>
     <div class="mt-1 flex flex-col gap-1">
       <p>{preset.name}:</p>
       <SourceList items={preset.provenance} />

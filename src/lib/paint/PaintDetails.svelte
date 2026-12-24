@@ -55,8 +55,10 @@
       <button
         type="button"
         class="min-h-6 min-w-6 shrink-0 rounded-md px-2 text-sm font-semibold underline hover:bg-surface-raised dark:hover:bg-surface-dark-raised"
-        onclick={() => onretry?.()}>Retry</button
+        onclick={() => onretry?.()}
       >
+        Retry
+      </button>
     </div>
   {/if}
 
@@ -80,8 +82,9 @@
   {/if}
 
   <details class="mt-3">
-    <summary class="min-h-6 cursor-pointer text-sm font-semibold">What room for homes means</summary
-    >
+    <summary class="min-h-6 cursor-pointer text-sm font-semibold">
+      What room for homes means
+    </summary>
     <div class="mt-2 space-y-2 text-sm">
       {#each ROOM_MEANS as line (line)}
         <p>{line}</p>
@@ -99,7 +102,9 @@
     <a
       class="{TARGET} inline-flex items-center font-semibold underline"
       href="/about#{ABOUT_ID.meanings}"
-      data-testid="paint-details-about">{WORKED_OUT}</a
+      data-testid="paint-details-about"
     >
+      {WORKED_OUT}
+    </a>
   </p>
 </div>

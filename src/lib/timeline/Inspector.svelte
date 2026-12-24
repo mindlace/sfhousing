@@ -431,8 +431,10 @@
         type="button"
         aria-label="Close editor"
         class="flex min-h-6 min-w-6 items-center justify-center rounded-md hover:bg-surface-raised dark:hover:bg-surface-dark-raised"
-        onclick={close}><span aria-hidden="true">×</span></button
+        onclick={close}
       >
+        <span aria-hidden="true">×</span>
+      </button>
     </div>
 
     {#if menu !== null}
@@ -488,21 +490,27 @@
             role="switch"
             aria-checked={policy.on}
             class="{btn} aria-checked:bg-accent-tint dark:aria-checked:bg-accent-dark/30"
-            onclick={toggleOn}>On</button
+            onclick={toggleOn}
           >
+            On
+          </button>
           <!-- aria-disabled, not disabled: a press that reaches the end keeps focus (2.4.3). -->
           <button
             type="button"
             class={btn}
             aria-disabled={index <= 0 ? 'true' : undefined}
-            onclick={() => move(-1)}>Move up</button
+            onclick={() => move(-1)}
           >
+            Move up
+          </button>
           <button
             type="button"
             class={btn}
             aria-disabled={index < 0 || index >= count - 1 ? 'true' : undefined}
-            onclick={() => move(1)}>Move down</button
+            onclick={() => move(1)}
           >
+            Move down
+          </button>
           {#if canRemove(policy, limits)}
             <button type="button" class={btn} onclick={removeThis}>Remove policy</button>
           {/if}

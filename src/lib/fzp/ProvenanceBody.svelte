@@ -84,8 +84,9 @@
   <span
     data-testid="tier-badge"
     class="inline-block rounded-full border border-control-line px-2 py-0.5 text-xs font-semibold dark:border-control-line-dark"
-    >{TIER_LABEL[tier]}</span
   >
+    {TIER_LABEL[tier]}
+  </span>
 {/snippet}
 
 {#snippet table(t: { caption: string; head: string[]; rows: string[][] })}
@@ -97,8 +98,9 @@
           <th
             scope="col"
             class="border-b border-control-line py-1 pr-2 font-semibold dark:border-control-line-dark"
-            >{h}</th
           >
+            {h}
+          </th>
         {/each}
       </tr>
     </thead>
@@ -108,8 +110,10 @@
           {#each row as cell, c (c)}
             <td
               colspan={row.length < t.head.length ? t.head.length : undefined}
-              class="border-b border-(--about-line) py-1 pr-2 align-top">{cell}</td
+              class="border-b border-(--about-line) py-1 pr-2 align-top"
             >
+              {cell}
+            </td>
           {/each}
         </tr>
       {/each}
@@ -160,8 +164,9 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="inline-flex min-h-6 min-w-6 items-center underline"
-                  >{src.label}<span class="sr-only"> (opens in a new tab)</span></a
                 >
+                  {src.label}<span class="sr-only"> (opens in a new tab)</span>
+                </a>
               </li>
             {/each}
           </ul>
@@ -192,30 +197,34 @@
             <th
               scope="col"
               class="border-b border-control-line py-1 pr-2 font-semibold dark:border-control-line-dark"
-              >Check</th
             >
+              Check
+            </th>
             <th
               scope="col"
               class="border-b border-control-line py-1 pr-2 font-semibold dark:border-control-line-dark"
-              >Kind of evidence</th
             >
+              Kind of evidence
+            </th>
             <th
               scope="col"
               class="border-b border-control-line py-1 pr-2 font-semibold dark:border-control-line-dark"
-              >Projects changed</th
             >
+              Projects changed
+            </th>
           </tr>
         </thead>
         <tbody>
           {#each quality.rows as row (row.id)}
             <tr>
               <td class="border-b border-(--about-line) py-1 pr-2 align-top">{row.label}</td>
-              <td class="border-b border-(--about-line) py-1 pr-2 align-top"
-                >{row.tierLabel}{#if row.research}
-                  <span class="block">{NOT_SF_NOTE}</span>{/if}</td
-              >
-              <td class="border-b border-(--about-line) py-1 pr-2 align-top">{plural(row.count)}</td
-              >
+              <td class="border-b border-(--about-line) py-1 pr-2 align-top">
+                {row.tierLabel}{#if row.research}
+                  <span class="block">{NOT_SF_NOTE}</span>{/if}
+              </td>
+              <td class="border-b border-(--about-line) py-1 pr-2 align-top">
+                {plural(row.count)}
+              </td>
             </tr>
           {/each}
         </tbody>

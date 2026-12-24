@@ -13,5 +13,7 @@
   onclick={() => {
     onstart(FRAME);
     onstart(FRAME);
-  }}>Stub start twice</button
+  }}
 >
+  Stub start twice
+</button>

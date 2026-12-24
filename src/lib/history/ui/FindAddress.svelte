@@ -117,8 +117,10 @@
       >
         <!-- Read as one name, "14 Beside St, 2012": a flex row would part it with a space. -->
         <span>{p.name}</span><span
-          class="text-xs text-ink-muted tabular-nums dark:text-ink-dark-muted">{extraOf(p)}</span
+          class="text-xs text-ink-muted tabular-nums dark:text-ink-dark-muted"
         >
+          {extraOf(p)}
+        </span>
       </li>
     {/each}
   </ul>

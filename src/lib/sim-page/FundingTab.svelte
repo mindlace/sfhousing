@@ -517,8 +517,9 @@
         aria-controls="{uid}-coverage"
         class={link}
         onclick={() => (coverageOpen = !coverageOpen)}
-        >Coverage over time <span aria-hidden="true">{coverageOpen ? '−' : '+'}</span></button
       >
+        Coverage over time <span aria-hidden="true">{coverageOpen ? '−' : '+'}</span>
+      </button>
       <div id="{uid}-coverage" hidden={!coverageOpen} class="flex flex-col gap-1">
         <!-- One line per date the bundle changes; today is the coverage line above. -->
         {#if steps.length > 1}
@@ -684,8 +685,9 @@
       <details class="text-xs {muted}">
         <summary
           class="flex min-h-6 min-w-6 cursor-pointer items-center font-semibold text-ink dark:text-ink-dark"
-          >Sources and tiers</summary
         >
+          Sources and tiers
+        </summary>
         <div class="mt-1 flex flex-col gap-1">
           <p>Today's funding:</p>
           <SourceList items={baseline.provenance} />

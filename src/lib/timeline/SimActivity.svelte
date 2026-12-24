@@ -102,8 +102,10 @@
                 onclick={(e) => {
                   pressed = e.currentTarget;
                   onstarter(s);
-                }}>{s.text}</button
+                }}
               >
+                {s.text}
+              </button>
             </li>
           {/each}
         </ul>
@@ -127,16 +129,16 @@
           {#each events as e (e.key)}
             <li class="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap">
               <span class="w-3 shrink-0 text-accent dark:text-accent-dark">
-                {#if e.policy}<span aria-hidden="true">{C.policyMark}</span><span class="sr-only"
-                    >{C.underPolicy}</span
-                  >{/if}
+                {#if e.policy}<span aria-hidden="true">{C.policyMark}</span><span class="sr-only">
+                    {C.underPolicy}
+                  </span>{/if}
               </span>
               <span class="shrink-0 font-semibold">{e.stage}</span>
               <span class="shrink-0 tabular-nums">{e.homes}</span>
               {#if e.place}<span class="min-w-0 truncate" title={e.place}>{e.place}</span>{/if}
-              <span class="shrink-0 text-ink-muted dark:text-ink-dark-muted"
-                >{e.place ? '· ' : ''}{e.when}</span
-              >
+              <span class="shrink-0 text-ink-muted dark:text-ink-dark-muted">
+                {e.place ? '· ' : ''}{e.when}
+              </span>
             </li>
           {/each}
         </ol>

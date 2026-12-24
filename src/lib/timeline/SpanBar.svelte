@@ -155,8 +155,9 @@
   {#if locked}
     <div class="bar locked k-{kind}" class:open data-testid="tl-bar" data-open={open} data-locked>
       <span class="txt" aria-hidden="true">{settingOf(span.what)}</span>
-      <span class="sr-only">{barLabel(settingOf(span.what), policyLabel, span, asOf, { off })}</span
-      >
+      <span class="sr-only">
+        {barLabel(settingOf(span.what), policyLabel, span, asOf, { off })}
+      </span>
     </div>
   {:else}
     <button
@@ -186,9 +187,9 @@
           {stale}
         />
       {/if}
-      <span class="txt"
-        >{settingOf(span.what)}{#if left}<span class="left">{left}</span>{/if}</span
-      >
+      <span class="txt">
+        {settingOf(span.what)}{#if left}<span class="left">{left}</span>{/if}
+      </span>
     </button>
   {/if}
   {#if !readonly && !locked}

@@ -187,17 +187,19 @@
       : 'contents'}
   >
     <!-- Below sm a page that pins an item needs the room: the name waits in the Menu. -->
-    <a href="/" class={['shrink-0 font-semibold whitespace-nowrap', pinned && 'max-sm:hidden']}
-      >{SITE_NAME}</a
-    >
+    <a href="/" class={['shrink-0 font-semibold whitespace-nowrap', pinned && 'max-sm:hidden']}>
+      {SITE_NAME}
+    </a>
     {#if round !== null}
       <span
         data-testid="round-label"
         class={[
           'shrink-0 text-sm font-medium whitespace-nowrap text-ink-muted dark:text-ink-dark-muted',
           pinned && 'max-sm:hidden'
-        ]}>{round}</span
+        ]}
       >
+        {round}
+      </span>
     {/if}
     <!-- The status, then the space that pushes the pinned item and the actions right. -->
     <!-- In the grid (from lg, with a pinned item) it takes its content's width, so a status too
@@ -261,15 +263,19 @@
   >
     {#if pinned}
       <div class="flex items-center gap-2 self-start sm:hidden">
-        <a href="/" class="inline-flex min-h-6 min-w-6 items-center font-semibold whitespace-nowrap"
-          >{SITE_NAME}</a
+        <a
+          href="/"
+          class="inline-flex min-h-6 min-w-6 items-center font-semibold whitespace-nowrap"
         >
+          {SITE_NAME}
+        </a>
         {#if round !== null}
           <span
             data-testid="round-label-menu"
             class="text-sm font-medium whitespace-nowrap text-ink-muted dark:text-ink-dark-muted"
-            >{round}</span
           >
+            {round}
+          </span>
         {/if}
       </div>
     {/if}
@@ -284,15 +290,18 @@
           class={[tab(false), 'max-w-40 text-sm']}
           title={account ? `@${account.handle}` : undefined}
           data-header-account
-          ><span class="truncate">{account ? `@${account.handle}` : AUTH_COPY.signIn}</span></a
         >
+          <span class="truncate">{account ? `@${account.handle}` : AUTH_COPY.signIn}</span>
+        </a>
       {/if}
       <a
         href="/about"
         class={[tab(false), 'text-sm']}
         aria-current={routeId === '/about' ? 'page' : undefined}
-        data-header-about>About</a
+        data-header-about
       >
+        About
+      </a>
     </div>
   </div>
 </header>

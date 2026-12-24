@@ -78,8 +78,10 @@
           type="button"
           class={link}
           aria-describedby={c.line === null ? undefined : c.key}
-          onclick={() => onpick(c.choice, c.label)}>{c.label}</button
+          onclick={() => onpick(c.choice, c.label)}
         >
+          {c.label}
+        </button>
         {#if c.line !== null}
           <span id={c.key} class="block text-ink-muted dark:text-ink-dark-muted">{c.line}</span>
         {/if}

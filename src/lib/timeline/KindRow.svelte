@@ -121,9 +121,9 @@
     </button>
     <span class="count" id={countId} data-testid="tl-count">{shown.length}</span>
     {#if showNew}
-      <span class="new-count k-{kind}" id={newId} data-testid="tl-new-count"
-        >{newCountText(newCount)}</span
-      >
+      <span class="new-count k-{kind}" id={newId} data-testid="tl-new-count">
+        {newCountText(newCount)}
+      </span>
     {/if}
     {#if !readonly && canAdd}
       <button
@@ -153,8 +153,10 @@
         onclick={() => {
           plus?.focus();
           onadd(kind);
-        }}>{EMPTY_LANE[kind]}</button
+        }}
       >
+        {EMPTY_LANE[kind]}
+      </button>
     {:else if !open}
       {#each shown as p, i (p.id)}
         <div class="mini-policy" data-testid="tl-mini" class:off={!p.on} aria-hidden="true">

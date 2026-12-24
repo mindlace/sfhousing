@@ -141,19 +141,22 @@
 {/snippet}
 
 <section id={ABOUT_ID.assumptions}>
-  <svelte:element this={`h${level}`} class="text-lg font-semibold"
-    >{PART_HEADING.assumptions}</svelte:element
-  >
+  <svelte:element this={`h${level}`} class="text-lg font-semibold">
+    {PART_HEADING.assumptions}
+  </svelte:element>
   {#if hasCars}
-    <svelte:element this={`h${bodyLevel}`} class="mt-3 font-semibold">{CARS_HEADING}</svelte:element
-    >
+    <svelte:element this={`h${bodyLevel}`} class="mt-3 font-semibold">
+      {CARS_HEADING}
+    </svelte:element>
     {#each CARS_ABOUT as line, i (i)}
       <p class="mt-2">
         {line}{#if i === CARS_ABOUT.length - 1}
           <a
             class="{TARGET} ml-1 inline-flex items-center underline"
-            href="/about#{CARS_SECTION_ID}">{CARS_DETAILS}</a
-          >{/if}
+            href="/about#{CARS_SECTION_ID}"
+          >
+            {CARS_DETAILS}
+          </a>{/if}
       </p>
     {/each}
   {/if}
