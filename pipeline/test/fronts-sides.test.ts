@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { StreetIndex } from '../lib/lidar/streets';
-import { addressesByLot, StreetsByFace, streetSides, type Street } from '../lib/fronts/sides';
+import {
+  addressesByLot,
+  LotsByPlace,
+  lotsByPlace,
+  StreetsByFace,
+  streetSides,
+  type Street
+} from '../lib/fronts/sides';
 import type { Pt } from '../../src/lib/solids/rings';
 import type { Ring } from '../geom';
 import { miniDuck } from './helpers';
@@ -51,6 +58,7 @@ function sides(
     streets: new StreetsByFace(on),
     addresses: new Map(),
     readCnn: null,
+    inOtherLot: () => false,
     groundAt: () => 0,
     ...rest
   });
@@ -258,6 +266,76 @@ describe('streetSides', () => {
     const got = sides(box(0, 3, 8, 15), { lots: [[slanted]] })[0].toLotLineM;
     expect(got).toBeGreaterThan(1.95);
     expect(got).toBeLessThan(2.05);
+  });
+});
+
+describe('streetSides beside other lots', () => {
+  // On Front St: a corner house on Side St and the house next to it, wall to wall.
+  const lots = new LotsByPlace([
+    { lot: 'corner', rings: [box(22, 0, 30, 30)] },
+    { lot: 'next', rings: [box(14, 0, 22, 30)] }
+  ]);
+  const NEXT = box(14, 0, 22, 20);
+  const next = {
+    lots: [[box(14, 0, 22, 30)]],
+    on: [FRONT, SIDE],
+    inOtherLot: lots.inOtherLot(['next'])
+  };
+
+  it('gives the house next to a corner house no side on its party wall', () => {
+    // Side St is 18 m from the wall, past the corner house: without the lots it would be a side.
+    expect(sides(NEXT, { ...next, inOtherLot: () => false })).toHaveLength(2);
+    expect(roles(sides(NEXT, next))).toEqual({ 'FRONT ST': 'main' });
+  });
+
+  it('keeps both sides of the corner house', () => {
+    const got = sides(CORNER, { ...CORNER_LOT, inOtherLot: lots.inOtherLot(['corner']) });
+    expect(roles(got)).toEqual({ 'FRONT ST': 'main', 'SIDE ST': 'corner' });
+  });
+
+  it("does not take a read street seen only through a neighbour's lot as main", () => {
+    const addresses = new Map([['200', 3]]);
+    const got = sides(NEXT, { ...next, addresses, readCnn: '200' });
+    expect(got.map((s) => [s.ordinal, s.street, s.role])).toEqual([[0, 'FRONT ST', 'main']]);
+  });
+
+  it('gives a building with every side blocked none', () => {
+    expect(sides(NEXT, { ...next, inOtherLot: () => true })).toEqual([]);
+  });
+
+  it('keeps a side with a minority of its points in another lot, and one with half', () => {
+    // Eight metres have nine points, x 14 to 22.
+    const past = (x: number) => (p: Pt) => p[0] > x;
+    expect(sides(NEXT, { ...next, on: [FRONT], inOtherLot: past(18.5) })).toHaveLength(1);
+    expect(sides(NEXT, { ...next, on: [FRONT], inOtherLot: past(17.5) })).toEqual([]);
+    // Seven metres have eight.
+    const seven = { ...next, on: [FRONT] };
+    expect(sides(box(14, 0, 21, 20), { ...seven, inOtherLot: past(17.5) })).toHaveLength(1);
+  });
+});
+
+describe('lotsByPlace', () => {
+  it("never counts a building's own lots, a condominium's other records among them", async () => {
+    const db = await miniDuck();
+    const [at] = await db.all<{ x: number; y: number }>(`
+      SELECT ST_X(c) AS x, ST_Y(c) AS y FROM (
+        SELECT ST_Transform(ST_Centroid(geom), 'EPSG:4326', 'EPSG:7131', always_xy := true) AS c
+        FROM src_parcels WHERE blklot = '3512101')`);
+    const p: Pt = [at.x, at.y];
+    const lots = await lotsByPlace(db);
+    expect(lots.inOtherLot(['3512002'])(p)).toBe(false);
+    expect(lots.inOtherLot(['3512001'])(p)).toBe(true);
+    expect(lots.inOtherLot(['3512001', '3512002'])(p)).toBe(false);
+    // South of the lots is Mission St.
+    expect(lots.inOtherLot([])([at.x, at.y - 20])).toBe(false);
+  });
+
+  it('leaves out the hole of a lot', () => {
+    const holed = new LotsByPlace([
+      { lot: 'a', rings: [box(0, 0, 100, 100), box(40, 40, 60, 60)] }
+    ]);
+    expect(holed.inOtherLot([])([10, 10])).toBe(true);
+    expect(holed.inOtherLot([])([50, 50])).toBe(false);
   });
 });
 

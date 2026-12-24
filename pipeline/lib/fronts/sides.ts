@@ -4,6 +4,7 @@ import type { Pt } from '../../../src/lib/solids/rings.js';
 import { FRONTS } from '../../fronts-config.js';
 import type { Ring } from '../../geom.js';
 import type { Duck } from '../duck.js';
+import type { MultiPolygonGeom, PolygonGeom } from '../rings.js';
 
 const { minM, streetM, facingCos, stepM, oppositeDeg } = FRONTS.sides;
 
@@ -15,6 +16,18 @@ export interface Street {
 }
 
 const CELL_M = 32;
+
+/** Visits the key of every cell of the CELL_M grid a box touches. */
+function eachCell(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  visit: (key: string) => void
+): void {
+  for (let x = Math.floor(x0 / CELL_M); x <= Math.floor(x1 / CELL_M); x++)
+    for (let y = Math.floor(y0 / CELL_M); y <= Math.floor(y1 / CELL_M); y++) visit(`${x},${y}`);
+}
 
 interface Segment {
   street: Street;
@@ -34,7 +47,7 @@ export class StreetsByFace {
         const [a, b] = [street.line[i], street.line[i + 1]];
         if (a[0] === b[0] && a[1] === b[1]) continue;
         const segment = { street, a, b };
-        this.eachCell(
+        eachCell(
           Math.min(a[0], b[0]),
           Math.min(a[1], b[1]),
           Math.max(a[0], b[0]),
@@ -55,7 +68,7 @@ export class StreetsByFace {
     const length = Math.hypot(outward[0], outward[1]);
     if (!(length > 0)) return null;
     let best: { street: Street; far: number } | null = null;
-    this.eachCell(mx - maxM, my - maxM, mx + maxM, my + maxM, (key) => {
+    eachCell(mx - maxM, my - maxM, mx + maxM, my + maxM, (key) => {
       for (const { street, a, b } of this.cells.get(key) ?? []) {
         const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
         const along = ((mx - a[0]) * dx + (my - a[1]) * dy) / (dx * dx + dy * dy);
@@ -77,11 +90,6 @@ export class StreetsByFace {
   /** The name of a street segment; '' when it has none or is not here. */
   nameOf(cnn: string): string {
     return this.names.get(cnn) ?? '';
-  }
-
-  private eachCell(x0: number, y0: number, x1: number, y1: number, visit: (key: string) => void) {
-    for (let x = Math.floor(x0 / CELL_M); x <= Math.floor(x1 / CELL_M); x++)
-      for (let y = Math.floor(y0 / CELL_M); y <= Math.floor(y1 / CELL_M); y++) visit(`${x},${y}`);
   }
 }
 
@@ -350,14 +358,33 @@ function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
   return end;
 }
 
+/** A side's distance to its lots' street line, and the points 1 m past it, one a step. */
+function pavementOf(s: OpenSide, lots: Ring[][]): { toLotLineM: number; pavement: Pt[] } {
+  const lengthM = lengthOf(s);
+  const steps = stepsOf(lengthM);
+  // Just inside the ends, where the way out would run along the lot's own side line.
+  const land = steps.map((u) =>
+    landAhead(lots, s, place(s, s.u0 + Math.min(Math.max(u, LOT_GAP_M), lengthM - LOT_GAP_M), s.v))
+  );
+  const known = land.filter((d) => d !== null);
+  const toLotLineM = known.length > 0 ? Math.max(0, Math.min(...known)) : 0;
+  return {
+    toLotLineM,
+    pavement: steps.map((u, k) => place(s, s.u0 + u, s.v + Math.max(0, land[k] ?? toLotLineM) + 1))
+  };
+}
+
 /**
  * The street sides of one building, the main one first; none when no wall of at least `minM` faces
- * a street within `streetM`, as for a rear cottage.
+ * a street within `streetM`, as for a rear cottage. A wall that sees its street over another lot (the
+ * party wall of the house next to a corner house) is no side: more than half of its pavement points
+ * lie in that lot.
  *
  * @param i.footprint the outer ring first, then any holes, which face no street
  * @param i.lots the lots the building stands on, each an outer ring and its holes
  * @param i.addresses its lots' addresses by street (CNN), as `addressesByLot` counts them
  * @param i.readCnn the street its reading is of
+ * @param i.inOtherLot whether a point is on a lot that is not the building's (`LotsByPlace`)
  */
 export function streetSides(i: {
   bid: string;
@@ -366,9 +393,12 @@ export function streetSides(i: {
   streets: StreetsByFace;
   addresses: ReadonlyMap<string, number>;
   readCnn: string | null;
+  inOtherLot(p: Pt): boolean;
   groundAt(p: Pt): number;
 }): StreetSide[] {
-  const sides = openSides(i.footprint[0] ?? [], i.streets);
+  const sides = openSides(i.footprint[0] ?? [], i.streets)
+    .map((s) => ({ ...s, ...pavementOf(s, i.lots) }))
+    .filter((s) => 2 * s.pavement.filter((p) => i.inOtherLot(p)).length <= s.pavement.length);
   if (sides.length === 0) return [];
   // A street's number changes at each crossing, and an address or a photo near one can carry the
   // next segment's: the same name counts as the same street.
@@ -385,36 +415,20 @@ export function streetSides(i: {
   return sides
     .map((s) => ({ s, role: roleOf(s) }))
     .sort((p, q) => order.indexOf(p.role) - order.indexOf(q.role))
-    .map(({ s, role }, ordinal) => {
-      const lengthM = lengthOf(s);
-      const steps = stepsOf(lengthM);
-      // Just inside the ends, where the way out would run along the lot's own side line.
-      const land = steps.map((u) =>
-        landAhead(
-          i.lots,
-          s,
-          place(s, s.u0 + Math.min(Math.max(u, LOT_GAP_M), lengthM - LOT_GAP_M), s.v)
-        )
-      );
-      const known = land.filter((d) => d !== null);
-      const toLotLineM = known.length > 0 ? Math.max(0, Math.min(...known)) : 0;
-      return {
-        bid: i.bid,
-        ordinal,
-        cnn: s.cnn,
-        street: s.street,
-        a: place(s, s.u0, s.v),
-        b: place(s, s.u1, s.v),
-        lengthM,
-        strayM: s.strayM,
-        addresses: s.addresses,
-        role,
-        toLotLineM,
-        pavementM: steps.map((u, k) =>
-          i.groundAt(place(s, s.u0 + u, s.v + Math.max(0, land[k] ?? toLotLineM) + 1))
-        )
-      };
-    });
+    .map(({ s, role }, ordinal) => ({
+      bid: i.bid,
+      ordinal,
+      cnn: s.cnn,
+      street: s.street,
+      a: place(s, s.u0, s.v),
+      b: place(s, s.u1, s.v),
+      lengthM: lengthOf(s),
+      strayM: s.strayM,
+      addresses: s.addresses,
+      role,
+      toLotLineM: s.toLotLineM,
+      pavementM: s.pavement.map((p) => i.groundAt(p))
+    }));
 }
 
 /**
@@ -454,4 +468,61 @@ export async function addressesByLot(db: Duck): Promise<Map<string, Map<string, 
     out.set(lot, streets.set(cnn, Number(n)));
   }
   return out;
+}
+
+/** The city's lots by place, to ask whether a point lies on somebody else's land. */
+export class LotsByPlace {
+  private readonly cells = new Map<string, { lot: string; rings: Ring[] }[]>();
+
+  /** One entry a polygon, its outer ring and holes; a lot in several polygons is several. */
+  constructor(lots: readonly { lot: string; rings: Ring[] }[]) {
+    for (const entry of lots) {
+      const xs = entry.rings[0].map((p) => p[0]);
+      const ys = entry.rings[0].map((p) => p[1]);
+      eachCell(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), (key) => {
+        const list = this.cells.get(key);
+        if (list) list.push(entry);
+        else this.cells.set(key, [entry]);
+      });
+    }
+  }
+
+  /** `streetSides`' `inOtherLot` for a building on the map lots `own`. */
+  inOtherLot(own: Iterable<string>): (p: Pt) => boolean {
+    const mine = new Set(own);
+    return (p) => {
+      let other = false;
+      eachCell(p[0], p[1], p[0], p[1], (key) => {
+        other = (this.cells.get(key) ?? []).some((l) => !mine.has(l.lot) && holds(l.rings, p));
+      });
+      return other;
+    };
+  }
+}
+
+const EAST = frameOf([1, 0]);
+/** Whether a polygon holds a point, by the crossings of a line east from it. */
+const holds = (rings: Ring[], p: Pt): boolean =>
+  rings.flatMap((ring) => crossings(ring, EAST, p)).filter((d) => d > 0).length % 2 === 1;
+
+/**
+ * The active lots of `src_parcels` by map lot, so a condominium's records are one lot. The
+ * outlines are in EPSG:7131.
+ */
+export async function lotsByPlace(db: Duck): Promise<LotsByPlace> {
+  const rows = await db.all<{ lot: string; g: string }>(`
+    SELECT mapblklot AS lot,
+      ST_AsGeoJSON(ST_Transform(geom, 'EPSG:4326', 'EPSG:7131', always_xy := true)) AS g
+    FROM (SELECT DISTINCT mapblklot, geom FROM src_parcels
+          WHERE active AND mapblklot IS NOT NULL AND geom IS NOT NULL)`);
+  return new LotsByPlace(
+    rows.flatMap(({ lot, g }) => {
+      const shape = JSON.parse(g) as PolygonGeom | MultiPolygonGeom;
+      const polygons = shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates;
+      return polygons.map((rings) => ({
+        lot,
+        rings: rings.map((ring) => ring.map(([x, y]): Pt => [x, y]))
+      }));
+    })
+  );
 }
