@@ -35,17 +35,17 @@
     {
       "files": [
         {
-          "archiveKey": "sources/a9767f0ee02a2b124f3032a1ea92f6a155f7efaa469bc880de1805506035ecb1.parquet",
-          "bytes": 91291801,
+          "archiveKey": "sources/67e6bc66cca394e7e165f30d7822c66ba72fa73e5025a2bae84e682b1d237b47.parquet",
+          "bytes": 91305714,
           "name": "building-roof-fits/fits.parquet",
-          "sha256": "a9767f0ee02a2b124f3032a1ea92f6a155f7efaa469bc880de1805506035ecb1",
+          "sha256": "67e6bc66cca394e7e165f30d7822c66ba72fa73e5025a2bae84e682b1d237b47",
           "url": "derived:building-roof-fits/fits.parquet"
         },
         {
-          "archiveKey": "sources/3461cf018cae62423bf166c5980417409cf1ffe29bb7dbbbeb6c9b225fdd6a23.json",
+          "archiveKey": "sources/7d47815896f4413f352d9cff9622f586195cd75b8f3bde6768317b56d6533d7a.json",
           "bytes": 598,
           "name": "building-roof-fits/inputs.json",
-          "sha256": "3461cf018cae62423bf166c5980417409cf1ffe29bb7dbbbeb6c9b225fdd6a23",
+          "sha256": "7d47815896f4413f352d9cff9622f586195cd75b8f3bde6768317b56d6533d7a",
           "url": "derived:building-roof-fits/inputs.json"
         }
       ],
@@ -53,9 +53,9 @@
       "id": "building-roof-fits",
       "label": "Building roof fits (roofer on the USGS 3DEP LiDAR)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-21T13:45:11.629Z",
-      "rowCount": 159451,
-      "upstreamVersion": "roof-fits/1 code=e35dffd2b93d config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-boxes=336787778b7f overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
+      "retrievedAt": "2026-12-24T05:52:14.365Z",
+      "rowCount": 159474,
+      "upstreamVersion": "roof-fits/1 code=229743626138 config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-boxes=0612d644f98b overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
     },
     {
       "files": [
