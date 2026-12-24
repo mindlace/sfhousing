@@ -61,13 +61,13 @@ The same shape is in the tiles of zooms 12 to 15, and the z15 tile is drawn at e
 
 ## The limits
 
-| limit                         | where                                    | past it                                                             |
-| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
-| 25,000 triangles a shape      | `TOWERS.triangles`, once cleaned         | `check` faults; today's shape is drawn                              |
-| 253 curved walls a shape      | `MOST_CURVED_WALLS`, `pieces.ts`         | `check` faults; today's shape is drawn                              |
-| 8 m past the mapped footprint | `TOWERS.pastFootprintM`                  | `check` faults and `score` writes nothing, so `solids` stops        |
-| 65,536 vertices a tile part   | `MAX_PART_VERTICES`, `mesh-tile.ts`      | the next lot starts a new part; a lot alone over it is still stored |
-| 8 MiB a stored tile           | `meshTileMaxBytes`, `pipeline/config.ts` | V43 fails the build                                                 |
+| limit                                              | where                                    | past it                                                             |
+| -------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
+| 25,000 triangles a shape                           | `TOWERS.triangles`, once cleaned         | `check` faults; today's shape is drawn                              |
+| 253 curved walls a shape                           | `MOST_CURVED_WALLS`, `pieces.ts`         | `check` faults; today's shape is drawn                              |
+| 8 m past the footprint, its enclosed courts filled | `TOWERS.pastFootprintM`                  | `check` faults and `score` writes nothing, so `solids` stops        |
+| 65,536 vertices a tile part                        | `MAX_PART_VERTICES`, `mesh-tile.ts`      | the next lot starts a new part; a lot alone over it is still stored |
+| 12 MiB a stored tile                               | `meshTileMaxBytes`, `pipeline/config.ts` | V43 fails the build                                                 |
 
 V43 also holds each piece to the 25,000, after the cut by lot has added faces. A shape near the limit on several lots can pass `check` and fail there.
 

@@ -185,10 +185,10 @@ export const LIVE_PROFILE: InvariantProfile = {
   maxHeightRange: [300, 340],
   z12BuildingsMax: 2.0e6,
   z12BasemapMax: 1.2e6,
-  // Invented (tier 4): about five times the largest tile the compact format made live (z14,
-  // 1,584,176 B on 2026-12-20-a46b6e93); the report prints the largest at each zoom
-  // (mesh_tiles.max_bytes_z14, max_bytes_z15).
-  meshTileMaxBytes: 8 * 2 ** 20,
+  // Invented (tier 4): room above the largest downtown tile with every hand-made tower in it. It
+  // was 8 MiB, five times the largest tile before the towers. The report prints the largest at
+  // each zoom (mesh_tiles.max_bytes_z14, max_bytes_z15).
+  meshTileMaxBytes: 12 * 2 ** 20,
   manifestMax: 64e3,
   neighborhoodsMax: 150e3,
   transitMinStops: 3000,
@@ -260,7 +260,7 @@ export const FIXTURE_PROFILE: InvariantProfile = {
   maxHeightRange: [59, 61],
   z12BuildingsMax: LIVE_PROFILE.z12BuildingsMax,
   z12BasemapMax: LIVE_PROFILE.z12BasemapMax,
-  meshTileMaxBytes: 8 * 2 ** 20,
+  meshTileMaxBytes: LIVE_PROFILE.meshTileMaxBytes,
   manifestMax: LIVE_PROFILE.manifestMax,
   neighborhoodsMax: LIVE_PROFILE.neighborhoodsMax,
   transitMinStops: 8,
