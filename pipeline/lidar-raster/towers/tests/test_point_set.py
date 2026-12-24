@@ -211,14 +211,21 @@ def test_a_wall_across_a_neighbours_own_roof_is_not_borne_out(kind, out):
   assert now == before > 1.0
 
 
-def test_the_roof_may_run_as_far_over_a_neighbours_ground_as_the_map_is_off():
+@pytest.mark.parametrize('out', [1.6, 2, 3, 4, 5])
+def test_a_wall_across_a_roof_no_one_is_mapped_under_is_not_borne_out(out):
+  # the terrace is missing from the map, and the tower behind it is not
+  before, now = supports(out, [shapely.box(10.5 + out, -20, 40, 20)])
+  assert now == before > 1.0
+
+
+def test_the_roof_may_run_a_metre_and_a_half_past_the_footprint():
   ground = [shapely.box(10, -20, 40, 20)]
   before, now = supports(1.4, ground)
   assert before > 1.0 > now
   before, now = supports(1.6, ground)
   assert now == before > 1.0
-  # ground no one is mapped on is not held against it
-  before, now = supports(3, [shapely.box(12, -20, 40, 20)])
+  # whoever the ground is mapped to
+  before, now = supports(1.4, [shapely.box(11.9, -20, 40, 20)])
   assert before > 1.0 > now
 
 
