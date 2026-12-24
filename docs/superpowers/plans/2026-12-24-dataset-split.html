@@ -1,0 +1,656 @@
+<article>
+  <header>
+    <h1>Dataset split Implementation Plan</h1>
+    <p>Three pull requests: the app reads files stored by content, the build writes them, then the build splits into a simulation group and a map group that run only when their own inputs change.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> a change to the map builds, checks and uploads only map files, a change to the simulation only simulation files, and the app still sees one dataset version.</p>
+    <p><strong>Architecture:</strong> every published file is addressed by the hash of its bytes, and the manifest maps readable names to addresses. The build runs shared table loading, then two groups, each in its own DuckDB database holding only the tables it declares. A group's key is a hash of everything it declares; a finished group is kept under its key, on this machine and in R2, and reused. Three guards stop the build when a group reads something it does not declare.</p>
+    <p><strong>Tech Stack:</strong> Node 24, TypeScript under tsx, DuckDB node-api 1.5.6 with spatial, tippecanoe, pmtiles, SvelteKit 2 on Cloudflare Workers, R2, Vitest, Playwright.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-24-dataset-split-design.html</code></p>
+    <p><strong>Base:</strong> <code>main</code> after branch <code>history-record</code> has merged (it publishes the record check's two files under <code>data/&lt;v&gt;/checks/</code> and gives <code>record-check.ts</code> <code>--version</code>). Line numbers below are that branch's at 1908ba198.</p>
+    <table id="tab-parts">
+      <caption>The three parts, one pull request each</caption>
+      <thead><tr><th scope="col">Part</th><th scope="col">Tasks</th><th scope="col">Leaves behind</th><th scope="col">Dataset</th></tr></thead>
+      <tbody>
+        <tr><td>1. Read both forms</td><td>1 to 4</td><td>App and scripts read files by either address</td><td>One build, old form</td></tr>
+        <tr><td>2. Store by content</td><td>5 to 7</td><td>Files carry no version name; upload sends only new bytes</td><td>One build, every file new</td></tr>
+        <tr><td>3. Split</td><td>8 to 15</td><td>Two groups, keys, guards, reuse, the <code>checks</code> command</td><td>One build, files identical to part 2</td></tr>
+      </tbody>
+    </table>
+    <p>Each part starts from <code>main</code> after the one before it has merged and staging has deployed it. Within a part, nothing is built or uploaded until its last task.</p>
+  </section>
+
+  <section id="sec-findings">
+    <h2>Findings</h2>
+    <p>What the code says that the spec does not, or says otherwise. Each resolution is built into the tasks. The spec's central claim holds: no table, value or file passes from a simulation step to a map step or back; the two meet only in the shared tables, the merged report and the invariants.</p>
+    <ol>
+      <li><strong>Release 1 needs a dataset too.</strong> The spec says "no new data". The manifest check and the codecs are in <code>src/lib/data/</code>, which today's version hashes (<code>pipeline/lib/version.ts</code>, <code>PATHS</code>), so part 1 moves the version and signoff's <code>dataset</code> step wants it on staging. Resolution: part 1 ends with one ordinary build and upload, its data the same as before.</li>
+      <li><strong>The file guard cannot see everything as written.</strong> I tested it under tsx on Node 24.2.0. Patching <code>fs</code> and calling <code>syncBuiltinESMExports()</code> records every in-process read, whichever way <code>fs</code> was imported. It misses worker threads (each has its own <code>fs</code>) and DuckDB's own reads. Resolution: the one worker in the build (<code>options.ts:271</code>) records its reads and posts them back; the DuckDB and program wrappers refuse, as they run, any text naming a repository path. That is stronger than the spec's test, which is kept.</li>
+      <li><strong>One step already makes DuckDB read a repository file.</strong> <code>pipeline/sources/sfbos.ts:99</code> runs <code>read_csv</code> on <code>pipeline/enrichment/sb79-exemptions.csv</code>. Resolution: read it in Node, write the text to the work folder, point DuckDB there.</li>
+      <li><strong>A plain table copy loses two things.</strong> Copying all 97 tables of the fixture through an attached database file kept every row and the row order (also for a 2,000,000-row table in shuffled order, 0.3 s), but <code>GEOMETRY('EPSG:4326')</code> became <code>GEOMETRY</code>. Attaching with <code>STORAGE_VERSION 'latest'</code> keeps the type. <code>NOT NULL</code> marks on four tables are lost either way and change no output. Resolution: that option, and a test on types and order.</li>
+      <li><strong>"Loading its sources" is one step for everything today.</strong> <code>normaliseAll</code> also loads the census, DMV, height, historic and SB 79 sources, which only the simulation reads. Left in Shared they would be in the map's key. Resolution: Shared loads only what SQL 05 to 70 reads; the rest moves into the simulation. <code>overture-building-parts</code> is read by the <code>boxes</code> command only, so the build stops loading it.</li>
+      <li><strong>The assessor roll and parcel attributes stay in both keys.</strong> <code>55_road_lots.sql</code> reads them. Refreshing either rebuilds both groups. Accepted.</li>
+      <li><strong>Type-only imports tie the groups together.</strong> <code>projects.ts:49</code>, <code>calibration.ts:46</code> and <code>project-records/invariants.ts:16</code> import a type from <code>check.ts</code>, which reaches the map. The history record's walker counts type imports; counting them, the simulation's key would cover the whole map. Resolution: the walker skips <code>import type</code> (tsx erases it), and the type moves to its own file. Without them there is no edge between the groups.</li>
+      <li><strong><code>policy.bin</code> already carries the hash of the lot list.</strong> Only <code>options.bin</code> needs one added.</li>
+      <li><strong>The version name also decides behaviour.</strong> <code>scenario.ts:1117</code>, <code>policy.ts:468</code>, <code>options.ts:459</code> and <code>fzp-cal/ctcac.ts:259</code> test whether it looks like a fixture, and two working reports print it. A reused group must not hold it. Resolution: pass <code>mode: 'live' | 'fixture'</code>; the reports drop the name.</li>
+      <li><strong>Values handed in by the build are outside an import-based key.</strong> The build passes profiles, the as-of day, calibration settings and enrichment paths into steps. Resolution: each group's entry module takes only its lock, folders and mode, and derives the rest itself.</li>
+      <li><strong>A stale artifact no longer moves the version.</strong> Editing, say, a tower's shape file without running <code>solids</code> moves today's version. After the split it changes no group input, so it does not. The build still warns, and the version moves when the artifact is made and locked. Nothing wrong is published: the files are the same.</li>
+      <li><strong>An edit to the invariants alone does not move the version.</strong> The spec puts them in neither key and runs them in every build. So a tightened invariant first meets live data at the next build. Accepted; the docs say to run <code>build</code> (seconds when both groups are saved) after editing them.</li>
+      <li><strong>A published group has no working files.</strong> <code>permits.parquet</code>, the parcel panel and the review reports stay on the machine that built them. A build that took the simulation from R2 says so and names <code>--force simulation</code>.</li>
+      <li><strong>Sizes need one request header.</strong> Staging leaves out <code>content-length</code> for compressible files (JSON) unless the request says <code>Accept-Encoding: identity</code>; with it every type answered. 200 such requests at once took 1.6 s.</li>
+      <li><strong>The pre-build version check runs on every Vite start.</strong> <code>vite.config.ts</code> loads <code>version.ts</code> through Vite's native loader, so everything on that chain needs explicit <code>.js</code> extensions and Node built-ins only (no zod, DuckDB or TypeScript package). Walking and hashing both groups took 105 ms.</li>
+      <li><strong>Fixture manifests cannot name group keys.</strong> The committed fixture would change with every pipeline edit. They leave the keys out, and fixture builds never reuse a group.</li>
+    </ol>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Node 24 (<code>nvm use</code>). All work in the part's own worktree.</li>
+      <li>Conventional Commits. No attribution to Claude or any AI in commits, pull requests, code, comments or docs.</li>
+      <li>TypeScript in the repository's style: 2 spaces, single quotes, no trailing commas, 100 columns. Descriptive names, never Greek letters. Comments say what is true now, not what changed.</li>
+      <li>Docs change with the code they describe. No feature flags.</li>
+      <li>Implementers never dispatch subagents and never run a full suite; signoff does.</li>
+      <li>Run tests only as <code>npm run test:unit -- &lt;files&gt;</code>, <code>npm run test:pipeline -- &lt;files&gt;</code> and <code>npm run test:e2e -- &lt;files&gt;</code>. Never <code>npx vitest</code> or <code>npx playwright</code>: a hook refuses them.</li>
+      <li>Tests never write to <code>~/.cache/sfhousing</code> or the real bucket. Pipeline tests get a temporary <code>SFH_CACHE_DIR</code> from <code>pipeline/test/setup-cache-root.ts</code>; anything that sends or fetches takes its transport as an argument.</li>
+      <li>Nothing published is ever overwritten or deleted. The one exception is the spec's: an object under <code>data/files/</code> whose size is wrong is sent again, with the bytes its name promises.</li>
+      <li>Port 4173 is shared: wait for it, never kill its owner.</li>
+      <li>Tests print nothing to stderr, add no fixed waits, raised timeouts or retries: signoff fails on them.</li>
+      <li>Do not edit the files listed in <code>reference/lib/plumbing.ts</code> (among them <code>lock.ts</code>, <code>raw-rows.ts</code>, <code>cache-root.ts</code>, <code>atomic.ts</code>): the history record's keys hash them.</li>
+      <li>Imports on the <code>version.ts</code> chain use explicit <code>.js</code> extensions and Node built-ins only.</li>
+      <li>New paths fit <code>chreode.config.ts</code>: first matching rule wins, and a path that moves the dataset version must match a rule with the <code>dataset</code> step.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li>A build with no network and nothing saved: it says the published copy could not be reached and runs the group; it does not fail. (Task 12)</li>
+      <li>A build killed in the middle of a group: the next build does not take the half-written group for a saved one. (Task 12)</li>
+      <li>A saved file damaged on disk: its hash no longer matches, so the copy is refused by name and the group is taken from R2 or run. (Task 12)</li>
+      <li>Staging answers an error, not 404, while upload asks for sizes: the upload stops, rather than treating every file as missing. (Task 6)</li>
+      <li>Two worktrees build the same key at once: the second waits and uses the first one's result. (Task 12)</li>
+    </ol>
+  </section>
+
+  <section id="sec-file-structure">
+    <h2>File Structure</h2>
+    <table id="tab-files">
+      <caption>New files and what each is responsible for</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Part</th><th scope="col">Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td><code>src/lib/data/address.ts</code></td><td>1</td><td>The forms a data URL may take; no imports</td></tr>
+        <tr><td><code>pipeline/lib/content-address.ts</code></td><td>1</td><td>Hash files and the font folder, give their addresses</td></tr>
+        <tr><td><code>scripts/lib/dataset-files.ts</code></td><td>1</td><td>Read a dataset folder or a published version by manifest URL</td></tr>
+        <tr><td><code>scripts/content-form.ts</code></td><td>1</td><td>Load a fixture into local R2 in the content form, for browser tests</td></tr>
+        <tr><td><code>pipeline/lib/content-upload.ts</code></td><td>2</td><td>Ask staging for sizes, send what is missing</td></tr>
+        <tr><td><code>pipeline/config/{shared,simulation,map,publish}.ts</code></td><td>3</td><td>Settings, each beside its only users; <code>pipeline/config.ts</code> re-exports them</td></tr>
+        <tr><td><code>pipeline/groups/declare.ts</code></td><td>3</td><td>What each group declares, as plain data</td></tr>
+        <tr><td><code>pipeline/groups/{shared,simulation,map}.ts</code></td><td>3</td><td>Each group's steps, in order</td></tr>
+        <tr><td><code>pipeline/groups/tables.ts</code></td><td>3</td><td>Hand the declared shared tables to a group's own database</td></tr>
+        <tr><td><code>pipeline/groups/part.ts</code></td><td>3</td><td>A group's part of the report, and the merge</td></tr>
+        <tr><td><code>pipeline/lib/import-closure.ts</code></td><td>3</td><td>The files a set of entry modules runs</td></tr>
+        <tr><td><code>pipeline/lib/group-key.ts</code></td><td>3</td><td>The groups' keys</td></tr>
+        <tr><td><code>pipeline/lib/{declared-lock,file-reads,repository-paths}.ts</code></td><td>3</td><td>The guards on sources, file reads, and DuckDB and program text</td></tr>
+        <tr><td><code>pipeline/groups/{saved,published}.ts</code></td><td>3</td><td>Keep and find finished groups, on disk and in R2</td></tr>
+        <tr><td><code>pipeline/steps/{compare,checks}.ts</code></td><td>3</td><td><code>--compare</code>; the three checks and their record</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Builder's call.</strong> Local folders (<code>pipeline/out/&lt;v&gt;/</code>, <code>data:local --out</code>) keep readable names and no extra index file. A file's readable name follows from its place in the manifest, so one function maps address to name for every reader.</aside>
+  </section>
+
+  <section id="sec-part-1">
+    <h2>Part 1: the app reads both forms</h2>
+    <p>Branch <code>feat/dataset-addresses</code>. No change to what the build writes.</p>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Addresses in the manifest, the route and the loaders</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/data/address.ts</code>, <code>src/lib/data/address.spec.ts</code></li>
+      <li>Modify: <code>src/lib/data/manifest.ts:106-200</code>, <code>src/lib/sim/manifest-shape.ts:11</code>, <code>src/lib/sim/world/input/load.ts:75</code>, <code>src/lib/server/data/key.ts</code></li>
+      <li>Test: the spec files beside each</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: nothing.</li>
+      <li>Produces, in <code>address.ts</code>: <code>contentUrl(sha256: string, ext: string): string</code>; <code>contentFolderUrl(sha256: string): string</code> (no trailing slash); <code>isDatasetUrl(url: string, version: string): boolean</code>.</li>
+      <li>Produces, in <code>manifest.ts</code>: <code>ManifestFile</code> gains <code>name: string</code>, the readable path; <code>fileNames(m: Manifest, glyphs?: GlyphSet): Map&lt;string, string&gt;</code>, URL to name.</li>
+      <li>Produces, in <code>key.ts</code>: <code>dataKey</code> also accepts the first segments <code>files</code> and <code>groups</code>.</li>
+    </ul>
+    <p>A name is the rest of the URL after <code>/data/&lt;v&gt;/</code> when it has that form, else it is fixed by the manifest field: <code>buildings.pmtiles</code>, <code>mesh-tiles.pmtiles</code>, <code>terrain.pmtiles</code>, <code>ground.bin</code>, <code>basemap.pmtiles</code>, <code>neighborhoods.geojson</code>, <code>transit.json</code>, <code>fonts/&lt;stack&gt;/&lt;range&gt;.pbf</code>, <code>parcels/&lt;cellId&gt;.json</code>, <code>scenarios/fzp/{parcels.bin,projects.json,calibration.json,policy.bin,options.bin,cars.bin,car-zones.json}</code>.</p>
+    <ul>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests. <code>H</code> is 64 hex characters.
+        <pre><code data-lang="ts">// address.spec.ts: 'accepts the two forms and nothing else'
+for (const u of ['/data/2026-12-24-3249945d/parcels/1_2.json', `/data/files/${H}.bin`,
+  `/data/files/${H}/{fontstack}/{range}.pbf`]) expect(isDatasetUrl(u, '2026-12-24-3249945d')).toBe(true);
+for (const u of ['/data/2026-01-01-00000000/a.bin', `/data/files/${H}`, '/data/files/abc.bin',
+  `/data/groups/map/0123456789abcdef.json`, `https://x.org/data/files/${H}.bin`,
+  `/data/files/../${H}.bin`]) expect(isDatasetUrl(u, '2026-12-24-3249945d')).toBe(false);
+
+// manifest.spec.ts: 'names every file the same in both forms'
+expect([...fileNames(contentManifest).values()]).toEqual([...fileNames(readableManifest).values()]);
+// manifest.spec.ts: 'refuses a URL of another version'; the same case in manifest-shape.spec.ts
+
+// key.spec.ts
+expect(dataKey('files', `${H}.pmtiles`)).toBe(`data/files/${H}.pmtiles`);
+expect(dataKey('files', `${H}/NotoSans-Regular/0-255.pbf`)).toBe(`data/files/${H}/NotoSans-Regular/0-255.pbf`);
+expect(dataKey('groups', 'map/0123456789abcdef.json')).toBe('data/groups/map/0123456789abcdef.json');
+for (const bad of [`${H}`, 'x.bin', `${H}/a/b/c.pbf`]) expect(dataKey('files', bad)).toBeNull();
+expect(dataKey('groups', 'other/0123456789abcdef.json')).toBeNull();
+
+// load.spec.ts: 'loads a manifest whose files are stored by content': simInputUrls(contentManifest)
+// returns its /data/files/ URLs unchanged</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/data/address.spec.ts src/lib/data/manifest.spec.ts src/lib/sim/manifest-shape.spec.ts src/lib/server/data/key.spec.ts src/lib/sim/world/input/load.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement. <code>manifest.ts</code>, <code>manifest-shape.ts</code> and <code>load.ts</code> all call <code>isDatasetUrl</code>; none keeps its own prefix test. The route file does not change.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the same command. Expected: PASS.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit: <code>feat(data): read dataset files stored by content</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Codecs that read and write files without the version name</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/data/parcel-chunk.ts:53,107</code>, <code>src/lib/data/scenario-codec.ts:132,187,312,460</code>, <code>src/lib/data/policy-codec.ts:169,200</code>, <code>src/lib/data/option-table.ts:104,147,238</code>, <code>src/lib/sim/chunks.ts:108</code>, <code>pipeline/steps/check.ts:633</code>, <code>pipeline/steps/check-policy.ts:89</code>, <code>pipeline/steps/check-options.ts:136</code></li>
+      <li>Test: <code>src/lib/data/{parcel-chunk,policy-codec,option-table}.spec.ts</code> (new), <code>src/lib/data/scenario-codec.svelte.spec.ts</code>, <code>src/lib/sim/chunks.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: nothing.</li>
+      <li>Produces: <code>datasetVersion: string | null</code> on <code>ScenarioParcels</code>, <code>PolicyParcels</code> and <code>OptionTable</code>, and as the first argument of <code>encodeParcelChunk</code>. <code>null</code> writes the new form: no such field in a JSON header; in <code>options.bin</code> wire version 2. <code>OptionTable</code> gains <code>idsHash: number | null</code> (<code>null</code> for wire version 1).</li>
+    </ul>
+    <p><code>options.bin</code> wire version 2 is <code>SFHO</code>, <code>u8 2</code>, <code>u32le idsHash</code>, then the count and everything after it as in version 1. The hash is <code>idsHash(parcels.id)</code> from <code>policy-codec.ts</code>.</p>
+    <ul>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// each codec: 'round-trips without a version name'
+expect(decode(encode({ ...table, datasetVersion: null })).datasetVersion).toBeNull();
+expect(new TextDecoder('latin1').decode(encoded)).not.toContain('datasetVersion');
+// each codec: 'still reads the form with a name' over the committed fixture-0 file
+// option-table: 'refuses a table of other lots', same count, one id changed, both forms of parcels
+expect(optionTableProblem(v2Table, otherParcels)).toMatch(/lot list/);
+expect(optionTableProblem(v2Table, parcels)).toBeNull();
+// chunks.spec: 'refuses a parcel file of another cell'; 'accepts one with no version name';
+// 'refuses one naming another version'</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/data src/lib/sim/chunks.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement. Version names are compared only when both sides have one; a parcel file's <code>cellId</code> is always checked. The three <code>pipeline/steps/check*</code> comparisons skip a <code>null</code> name.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the same command, then <code>npm run test:pipeline -- pipeline/test/golden.test.ts</code>. Expected: PASS, golden files unchanged (the pipeline still passes a name).</li>
+      <li id="t2-s5"><input type="checkbox"> Commit: <code>feat(data): codecs accept files that name no dataset version</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Scripts read by manifest, and a content-form fixture in the browser</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/lib/dataset-files.ts</code>, <code>pipeline/lib/content-address.ts</code>, <code>scripts/content-form.ts</code>, <code>e2e/dataset-forms.spec.ts</code>, and a test for each module (<code>pipeline/test/content-address.test.ts</code>)</li>
+      <li>Modify, to use <code>dataset-files.ts</code>: <code>scripts/lib/engine-runner.ts:86-135</code>, <code>scripts/record-check.ts:203-240,313</code>, <code>scripts/scenario-diff.ts:47</code>, <code>scripts/history-page/dataset.ts</code>, <code>scripts/data-local.ts</code>, <code>scripts/r2-put-local.ts</code>, <code>scripts/data-transit.ts:41</code>, <code>scripts/bench-levers.ts:39</code>, <code>scripts/measure-policy-compile.ts:66</code>, <code>scripts/map-stream-live.ts:16,39</code>, <code>scripts/map-stream-measure.ts</code>, <code>scripts/ensemble-measure.ts:229</code>, <code>scripts/building-review.ts:443</code></li>
+      <li>Modify, test helpers with their own prefix code: <code>src/lib/sim/world/test/cities.node.ts:54</code>, <code>src/lib/sim/world/test/map-stream-cities.node.ts:28</code>, <code>src/lib/sim/world/runner/test/harness.ts:89</code> (find each with <code>grep -rn "data/\${" src scripts --include='*.ts'</code>)</li>
+      <li>Modify: <code>package.json</code> (<code>data:fixture:content</code>), <code>playwright.config.ts:69</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>fileNames</code>, <code>contentUrl</code>, <code>contentFolderUrl</code> (Task 1); <code>datasetVersion: null</code> encoders (Task 2).</li>
+      <li>Produces, in <code>dataset-files.ts</code>: <code>pathInDir(dir: string, m: Manifest, url: string): string | null</code>; <code>dirSource(dir: string, m: Manifest): Sources</code>; <code>versionSource(version: string, origin: string, fetchImpl?: typeof fetch): Sources</code>, with <code>Sources</code> as in <code>engine-runner.ts</code>.</li>
+      <li>Produces, in <code>content-address.ts</code>: <code>interface AddressedFile { name: string; url: string; sha256: string; bytes: number }</code>; <code>addressFiles(dir: string, names: string[]): Promise&lt;AddressedFile[]&gt;</code>, names sorted. Names under <code>fonts/</code> share one folder hash, the sha256 of the lines <code>&lt;sha256&gt;  &lt;path under fonts/&gt;</code> sorted by path.</li>
+      <li>Produces: <code>putLocal(key: string, file: string): void</code>, where <code>key</code> is the whole R2 key; <code>toContentForm(dir: string, version: string): Promise&lt;{ manifest: Manifest; files: { key: string; body: Uint8Array }[] }&gt;</code>.</li>
+    </ul>
+    <ul>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// dataset-files.spec.ts
+// 'reads a folder by either form of URL': same bytes through dirSource for a readable and a content manifest
+// 'answers 404 for a URL the manifest does not name'
+// 'fetches a published version by the URL in its manifest': fetchImpl called with `${origin}/data/files/${H}.bin`
+// content-address.test.ts
+// 'gives fonts one hash for the folder': changing one .pbf changes every font URL and no other
+// 'is the same whatever the order of names'
+// data-local.spec.ts: 'copies files by content to the keys the manifest names'
+// scripts/history-page/dataset.spec.ts: 'reads the same shapes from either form'</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run <code>npm run test:unit -- scripts</code> and <code>npm run test:pipeline -- pipeline/test/content-address.test.ts</code>. Expected: FAIL.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement. <code>data:local --out</code> writes readable names; into R2 it puts each file at its URL's key. <code>data-transit</code> keeps writing <code>/data/&lt;v&gt;/transit.json</code> into the local manifest: a manifest may mix both forms.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the same commands. Expected: PASS.</li>
+      <li id="t3-s5"><input type="checkbox"> Write the browser test. <code>content-form.ts</code> decodes <code>fixture-0</code>, encodes it again without the version name, and loads it into local R2 as <code>fixture-1</code> with every URL under <code>/data/files/</code>. Playwright's server command runs <code>npm run data:fixture:content</code> after <code>data:fixture</code>. Seed plans with the helper at <code>e2e/helpers/sharing.ts:438</code>.
+        <pre><code data-lang="ts">test('a plan and a policy published on a dataset with readable paths open', …)  // fixture-0
+test('a plan and a policy published on a dataset stored by content open', …)    // fixture-1
+// each asserts: no "older map dataset" notice, the room box or headline shows the same text as on
+// the other form, and no response under /data/ is 404</code></pre>
+      </li>
+      <li id="t3-s6"><input type="checkbox"> Run <code>npm run test:e2e -- e2e/dataset-forms.spec.ts e2e/data-route.spec.ts</code>. Expected: PASS.</li>
+      <li id="t3-s7"><input type="checkbox"> Commit: <code>feat(scripts): read datasets through their manifest</code>.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call.</strong> <code>fixture-1</code> is made when the tests start, not committed: the committed fixture stays 1.7 MB and the two forms cannot drift apart. It stays after part 3, as the test that both forms open.</aside>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Docs, dataset and merge for part 1</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/data-serving.md</code> (Key layout, Path validation), <code>docs/dev/testing.md</code> (fixture-1), <code>reference/data.spec.ts</code>, <code>scripts/effect-audit-verdicts.ts</code>, <code>docs/dev/policy-effects.md:86</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul><li>Consumes: tasks 1 to 3. Produces: staging that serves <code>/data/files/</code> and <code>/data/groups/</code>, needed by Task 7.</li></ul>
+    <ul>
+      <li id="t4-s1"><input type="checkbox"> In <code>reference/data.spec.ts</code>, take the dataset version out of the test "holds the evidence, the lots and the dataset version this pass may not move" and out of its name; keep the evidence and lots keys. Run <code>npm run test:unit -- reference/data.spec.ts</code>. Expected: PASS. (The spec drops this pin; it goes here so that three version moves do not each edit it.)</li>
+      <li id="t4-s2"><input type="checkbox"> Update the two docs. Commit: <code>docs: the two forms of a data URL</code>.</li>
+      <li id="t4-s3"><input type="checkbox"> <code>git merge origin/main</code>, then <code>npm run pipeline -- build</code>. Expected: every invariant passes. Then <code>npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;main's version&gt;</code>. Expected: the only differences are <code>parcels.bin</code>, <code>policy.bin</code> and <code>options.bin</code>, which hold the version's name.</li>
+      <li id="t4-s4"><input type="checkbox"> Change the dataset named in <code>effect-audit-verdicts.ts</code> and <code>policy-effects.md</code> to <code>&lt;v&gt;</code>. Commit: <code>chore: name the effect audit's dataset</code>. Neither file is in the version.</li>
+      <li id="t4-s5"><input type="checkbox"> Run, in order, each to exit 0: <code>npx tsx scripts/record-check.ts pipeline/out/&lt;v&gt;</code>, <code>npx tsx scripts/effect-audit.ts pipeline/out/&lt;v&gt;</code>, <code>npx tsx scripts/reach-check.ts pipeline/out/&lt;v&gt;</code>.</li>
+      <li id="t4-s6"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>, then <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;STAGING_ORIGIN&gt;</code>. Expected: verified.</li>
+      <li id="t4-s7"><input type="checkbox"> <code>npm run signoff</code>; open the pull request; squash-merge; remove the worktree. If signoff's merge moved the version, go back to step 3.</li>
+      <li id="t4-s8"><input type="checkbox"> Wait for the staging deploy, then check that the new code is live: <code>curl -sI &lt;STAGING_ORIGIN&gt;/data/groups/map/0000000000000000.json</code> answers 404, and <code>/about</code> on staging shows <code>&lt;v&gt;</code>. Part 2 does not start its last task before this.</li>
+    </ul>
+  </section>
+
+  <section id="sec-part-2">
+    <h2>Part 2: files stored by content</h2>
+    <p>Branch <code>feat/dataset-by-content</code>.</p>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The build writes nameless files and content addresses</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/steps/{chunks,scenario,policy,options}.ts</code>, <code>pipeline/lib/fzp-cal/{calibrate.ts:135,772,ctcac.ts:259,report.ts:72,253}</code>, <code>pipeline/lib/quality.ts:266</code>, <code>pipeline/steps/{manifest,build,fixture}.ts</code>, <code>pipeline/steps/{check,check-policy,check-options}.ts</code></li>
+      <li>Regenerate: <code>e2e/fixtures/data/fixture-0</code> and the golden files, with <code>npm run pipeline -- fixture --update-golden</code></li>
+      <li>Test: <code>pipeline/test/{manifest,golden}.test.ts</code>, the tests of each changed step</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>addressFiles</code> (Task 3), <code>null</code> version names (Task 2), <code>fileNames</code> (Task 1).</li>
+      <li>Produces: <code>type BuildMode = 'live' | 'fixture'</code> in <code>pipeline/lib/build-mode.ts</code>, with <code>buildMode(datasetVersion: string): BuildMode</code>. Steps take <code>mode</code> in place of <code>datasetVersion</code>.</li>
+      <li>Produces: <code>buildManifest(a)</code> takes <code>address: (name: string) =&gt; string</code>; <code>versionAddress(v: string)</code> gives <code>/data/&lt;v&gt;/&lt;name&gt;</code>. Live builds use content addresses, fixture builds <code>versionAddress</code>.</li>
+    </ul>
+    <ul>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// manifest.test.ts: 'gives every file its content address in a live build'
+for (const f of manifestFiles(m, GLYPHS)) expect(f.url).toMatch(/^\/data\/files\/[0-9a-f]{64}/);
+// manifest.test.ts: 'gives a fixture readable paths'
+// invariants.test.ts: 'V45 fails naming a file whose bytes are not the ones its address promises'
+// golden.test.ts: 'no built file holds the version name'
+for (const name of filesOf(outDir)) if (!['manifest.json', 'report.json'].includes(name))
+  expect(readInflated(join(outDir, name)).includes('fixture-0')).toBe(false);
+// and the same over the build's derived folder</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/manifest.test.ts pipeline/test/invariants.test.ts pipeline/test/golden.test.ts</code>. Expected: FAIL.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement. Replace the four <code>FIXTURE_RE</code> tests in steps with <code>mode</code>. In the checks, replace every comparison of a manifest URL with <code>/data/&lt;v&gt;/&lt;file&gt;</code> (<code>check.ts:144,584,929</code>, <code>check-policy.ts:72</code>, <code>check-options.ts:112</code>) by a lookup in <code>fileNames</code>. No invariant compares the manifest with the files as a whole today, so add one, <code>V45</code>: every file the manifest names is on disk under its readable name and, for a content address, its bytes (for fonts, the folder's) have the hash in the address.</li>
+      <li id="t5-s4"><input type="checkbox"> Regenerate the fixture and golden files; read the diff: only version names gone from files and reports, the hashes that follow, and V45 in the report. Update the pinned <code>parcels.bin</code> hash (<code>golden.test.ts:738</code>).</li>
+      <li id="t5-s5"><input type="checkbox"> Run the same command and <code>npm run test:e2e -- e2e/dataset-forms.spec.ts e2e/sim.spec.ts</code>. Expected: PASS.</li>
+      <li id="t5-s6"><input type="checkbox"> Commit: <code>feat(pipeline): address built files by their content</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Upload sends only the bytes R2 does not have</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/content-upload.ts</code>, <code>pipeline/test/content-upload.test.ts</code></li>
+      <li>Modify: <code>pipeline/steps/upload.ts</code>, <code>pipeline/steps/verify.ts</code>, <code>pipeline/lib/version.ts</code> (<code>TRANSFER_PATHS</code>), <code>chreode.config.ts:68</code></li>
+      <li>Test: <code>pipeline/test/{upload,verify}.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>AddressedFile</code> (Task 3), <code>R2Target.put</code> (<code>pipeline/lib/r2.ts</code>).</li>
+      <li>Produces: <code>type SizeOf = (url: string) => Promise&lt;number | null&gt;</code> (<code>null</code> only for 404); <code>servedSize(origin: string, fetchImpl?: typeof fetch): SizeOf</code>; <code>sendMissing(files: AddressedFile[], a: { sizeOf: SizeOf; put(file: AddressedFile): Promise&lt;void&gt; }): Promise&lt;{ sent: number; present: number; bytes: number }&gt;</code>.</li>
+    </ul>
+    <p><code>servedSize</code> sends <code>HEAD</code> with <code>Accept-Encoding: identity</code> and a query that defeats caches (as <code>dataset-check.ts:5</code> does), 64 at once, with the retries <code>datasetServed</code> has. Order of an upload: private archives as today, missing files (8 at a time, as today), <code>data/&lt;v&gt;/checks/</code>, <code>report.json</code>, manifest last.</p>
+    <ul>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// content-upload.test.ts
+// 'sends only files that are missing or of another size': three files, sizes ok / null / short
+expect(put.mock.calls.map(([f]) => f.name)).toEqual(['missing.bin', 'short.bin']);
+// 'stops when a size cannot be learned': fetchImpl answers 503
+await expect(servedSize(origin, always503)(url)).rejects.toThrow(/503/);
+// 'refuses a 200 with no content-length', naming the file
+// 'asks for the plain size': the request has accept-encoding: identity
+// upload.test.ts
+// 'puts the manifest last, after every file'; 'puts no manifest when a file keeps failing'
+// 'a second run after a failure sends only the rest'
+// 'aborts before any put when the version is published' (as today)
+// 'a fixture version keeps its readable keys'
+// verify.test.ts: 'fails naming a file whose served size is not the built one'</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/content-upload.test.ts pipeline/test/upload.test.ts pipeline/test/verify.test.ts</code>. Expected: FAIL.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement. <code>--local</code> asks nothing and puts everything. Upload ends with one line: files sent, files already there, megabytes. Add <code>content-upload.ts</code> to <code>TRANSFER_PATHS</code> and to chreode's rule for them.</li>
+      <li id="t6-s4"><input type="checkbox"> Run the same command and <code>npm run test:pipeline -- pipeline/test/version-paths.test.ts</code>. Expected: PASS.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit: <code>feat(pipeline): upload only files R2 does not hold</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Docs, dataset and merge for part 2</h2>
+    <p><strong>Files</strong></p>
+    <ul><li>Modify: <code>docs/dev/data-serving.md</code>, <code>docs/dev/pipeline.md</code> (Finishing a branch step 4, Where things land, the invariants' list: V45), <code>docs/dev/building-choice.md</code> (options codec), <code>CLAUDE.md</code> (Architecture: where data lives on R2), <code>scripts/effect-audit-verdicts.ts</code>, <code>docs/dev/policy-effects.md</code></li></ul>
+    <p><strong>Interfaces</strong></p>
+    <ul><li>Consumes: tasks 5 and 6; staging running part 1 (Task 4, step 8). Produces: the published version part 3 is compared with; write it in the ledger as <code>&lt;v2&gt;</code>.</li></ul>
+    <ul>
+      <li id="t7-s1"><input type="checkbox"> Update the docs. Commit: <code>docs: datasets stored by content</code>.</li>
+      <li id="t7-s2"><input type="checkbox"> <code>git merge origin/main</code>; <code>npm run pipeline -- build</code>; name the new dataset in the verdicts and commit; run the three checks as in Task 4 step 5. Expected: invariants pass, each check exits 0.</li>
+      <li id="t7-s3"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>. Expected: every file sent. Then <code>npm run pipeline -- verify &lt;v&gt; --origin &lt;STAGING_ORIGIN&gt;</code>.</li>
+      <li id="t7-s4"><input type="checkbox"> <code>npm run signoff</code>, pull request, squash-merge, remove the worktree. After the deploy, open staging and one plan published before this part; both load.</li>
+      <li id="t7-s5"><input type="checkbox"> Tasks 9 and 15 compare against <code>pipeline/out/&lt;v2&gt;/</code>. Part 3 gets it in its own worktree with <code>npm run data:local -- &lt;v2&gt; --from &lt;STAGING_ORIGIN&gt; --out pipeline/out/&lt;v2&gt;</code>; nothing is copied into the main checkout.</li>
+    </ul>
+  </section>
+
+  <section id="sec-part-3">
+    <h2>Part 3: the split</h2>
+    <p>Branch <code>feat/dataset-split</code>. Every task leaves the fixture's golden files byte for byte as they are, except where it says otherwise.</p>
+    <table id="tab-groups">
+      <caption>What each group declares (<code>pipeline/groups/declare.ts</code>). The guards settle any doubt: a missing entry stops the build with its name.</caption>
+      <thead><tr><th scope="col">Declared</th><th scope="col">Shared (in both keys)</th><th scope="col">Simulation</th><th scope="col">Map</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Lock sources</th><td><code>datasf-parcels</code>, <code>datasf-landuse-2023</code>, <code>datasf-footprints</code>, <code>overture-buildings</code>, <code>datasf-neighborhoods</code>, <code>datasf-city-lands</code>, <code>datasf-streets</code>, <code>protomaps-basemap</code>, <code>datasf-assessor-roll</code>, <code>datasf-parcel-attrs</code></td><td><code>datasf-height-bulk</code>, <code>datasf-historic-status</code>, <code>sfbos-sb79-exemptions</code>, <code>census-*</code>, <code>ca-dmv-vehicles-zip</code>, the eight of <code>PROJECT_SOURCE_IDS</code>, <code>datasf-mohcd-pipeline</code>, <code>datasf-mohcd-portfolio</code>, <code>dgs-ccci</code>, <code>ctcac-list-of-projects</code>, <code>gtfs-*</code></td><td><code>building-boxes</code>, <code>building-solids</code>, <code>ground-surface</code>, <code>protomaps-fonts</code></td></tr>
+        <tr><th scope="row">SQL files</th><td>05 to 70</td><td>80, 81, 82, 86</td><td>76, 77</td></tr>
+        <tr><th scope="row">Enrichment files</th><td><code>freeway-land.json</code>, <code>road-lots.json</code></td><td>every other <code>.json</code> and <code>.csv</code> in <code>pipeline/enrichment/</code> that a step reads</td><td>none</td></tr>
+        <tr><th scope="row">Shared tables</th><td>makes them</td><td><code>parcels</code>, <code>parcel_out</code>, <code>parcel_land</code>, <code>neighborhoods_out</code>, <code>src_parcels</code>, <code>src_parcel_attrs</code>, <code>src_roll</code>, <code>report_counts</code>, <code>quality_tally</code>, <code>quality_sample</code></td><td><code>parcels</code>, <code>buildings</code>, <code>buildings_export</code>, <code>overture_contrib</code>, <code>report_counts</code></td></tr>
+        <tr><th scope="row">Pinned tools</th><td>none</td><td>none</td><td><code>tippecanoe</code>, <code>pmtiles</code></td></tr>
+      </tbody>
+    </table>
+    <p>The declarations write each id and file out in full; <code>census-*</code> and the like above are for the reader.</p>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Separate the settings and the modules the groups share by accident</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/config/{shared,simulation,map,publish}.ts</code>, <code>pipeline/lib/invariant-result.ts</code>, <code>pipeline/lib/quality-tables.ts</code></li>
+      <li>Modify: <code>pipeline/config.ts</code> (re-exports only), <code>pipeline/lib/{duck,sql,quality}.ts</code>, <code>pipeline/sources/{normalise,sfbos}.ts</code>, <code>pipeline/steps/{projects,calibration,scenario,tiles,mesh-tiles,ground-files,check,check-policy,check-options}.ts</code>, <code>pipeline/project-records/invariants.ts:16</code></li>
+      <li>Test: <code>pipeline/test/config.test.ts</code> (new), <code>pipeline/test/{duck,normalise}.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: nothing.</li>
+      <li>Produces: <code>SHARED_SQL_VARS</code>, <code>SIMULATION_SQL_VARS</code> (<code>tod_half_m</code>), <code>MAP_SQL_VARS</code> (<code>render_min_piece_m2</code>); <code>openDuck(opts: { httpfs?: boolean; path?: string; vars?: Record&lt;string, number&gt; })</code>, which sets the shared variables and <code>vars</code>.</li>
+      <li>Produces: <code>SIMULATION_PROFILE</code>, <code>MAP_PROFILE</code> and <code>CHECK_PROFILE</code>, each a <code>Record&lt;BuildMode, …&gt;</code>. The simulation's holds <code>hiNet</code>, <code>pipelineCoverageMin</code>, <code>rhnaYearTol</code>, <code>rhnaTotalTol</code> (<code>projects.ts:310,379</code>); the map's <code>meshTileMaxBytes</code> (<code>mesh-tiles.ts:787</code>). <code>LIVE_PROFILE</code> and <code>FIXTURE_PROFILE</code> are the three merged, for <code>check.ts</code>.</li>
+      <li>Produces: <code>normaliseAll(db, lock, rawDir, normDir, opts &amp; { ids: readonly SourceId[] })</code> and <code>loadNormalised(db, normDir, ids)</code>; <code>InvariantResult</code> from <code>pipeline/lib/invariant-result.ts</code>.</li>
+    </ul>
+    <ul>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests: <code>'openDuck sets the shared variables and the ones given'</code>; <code>'loads only the sources asked for'</code> (a table of another source does not exist); <code>'the exemptions are read from the work folder'</code> (the SQL sent to DuckDB holds no path under <code>pipeline/enrichment</code>); <code>'config.ts re-exports every setting'</code>.</li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/config.test.ts pipeline/test/duck.test.ts pipeline/test/normalise.test.ts</code>. Expected: FAIL.</li>
+      <li id="t8-s3"><input type="checkbox"> Implement. <code>publish.ts</code> holds the bucket, the origins and <code>IMMUTABLE</code>. Steps, sources and libraries import the part they use; only the command line, tests and scripts import <code>pipeline/config.ts</code>. <code>createQualityTables</code> moves to <code>quality-tables.ts</code> so the quality rules leave Shared. All imports in <code>config/</code> carry <code>.js</code>.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the same command and <code>npm run test:pipeline -- pipeline/test/golden.test.ts</code>. Expected: PASS, golden unchanged. Run <code>node -e "import('vite').then(v => v.loadConfigFromFile({command:'build',mode:'production'}))"</code>. Expected: nothing on stderr.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit: <code>refactor(pipeline): settings beside the groups that use them</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Two groups in their own databases, and one merged report</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/groups/{declare,shared,simulation,map,tables,part}.ts</code>, <code>pipeline/test/groups/{tables,part}.test.ts</code></li>
+      <li>Modify: <code>pipeline/steps/build.ts</code> (keeps the raw file check, artifact gates, stale warnings, manifest, invariants and report; its step calls move out)</li>
+      <li>Test: <code>pipeline/test/golden.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Task 8's profiles, variables and <code>normaliseAll</code>.</li>
+      <li>Produces, in <code>declare.ts</code>:
+        <pre><code data-lang="ts">export type GroupName = 'simulation' | 'map';
+export interface Declaration {
+  entries: readonly string[];   // repo-relative modules; workers listed here too
+  sources: readonly string[];   // lock ids
+  files: readonly string[];     // repo-relative files read by path; one may be absent
+  tables: readonly string[];    // shared tables handed over; [] for shared
+  tools: readonly ('tippecanoe' | 'pmtiles')[];
+}
+export const SHARED: Declaration;
+export const GROUPS: Record&lt;GroupName, Declaration&gt;;</code></pre>
+      </li>
+      <li>Produces, in <code>tables.ts</code>: <code>handOver(db: Duck, file: string, tables: readonly string[]): Promise&lt;void&gt;</code>; <code>takeOver(db: Duck, file: string, tables: readonly string[]): Promise&lt;void&gt;</code>.</li>
+      <li>Produces, the entries:
+        <pre><code data-lang="ts">export interface GroupInput {
+  lock: Lock; rawDir: string; byName: boolean; mode: BuildMode;
+  tablesFile: string;           // the shared tables, a DuckDB file
+  outDir: string;               // the group's published files, by readable name
+  workingDir: string;           // what goes to pipeline/.cache/derived/&lt;v&gt;/
+  scratch: string; skipTiles: boolean;
+}
+runShared(i: Omit&lt;GroupInput, 'outDir' | 'workingDir'&gt;): Promise&lt;SharedPart&gt;;
+runSimulation(i: GroupInput, shared: SharedPart): Promise&lt;SimulationPart&gt;;
+runMap(i: GroupInput, shared: SharedPart): Promise&lt;MapPart&gt;;</code></pre>
+      </li>
+      <li>Produces, in <code>part.ts</code>: <code>interface PartBase { counts: Record&lt;string, number&gt;; warnings: string[]; timings: Record&lt;string, number&gt; }</code>. <code>SharedPart</code> is that. <code>SimulationPart</code> adds <code>chunks: ChunkOut[]</code>, <code>reencodeIdentical: boolean</code>, <code>checks: InvariantResult[]</code> (projects, then calibration) and <code>wrote: { transit, scenarios, policy, options, cars }</code>. <code>MapPart</code> adds <code>overtureContrib: { dataset: string; n: number }[]</code> and <code>wrote: { meshTiles, ground }</code>. All plain JSON. <code>mergeParts(simulation: SimulationPart, map: MapPart): PartBase</code>.</li>
+    </ul>
+    <p>How the report stays the same: each group's part starts from the shared part's counts and adds its own. The merge takes the union; a count in both parts must have the same value, else it throws a <code>BuildError</code> naming the count and both values. Warnings keep today's order: stale artifacts, no solids or ground (all from the build itself), simulation, map, manifest. Shared's own warnings appear once. The report already sorts its keys, so only timings can differ from an unsplit build. The working report <code>quality-report.md</code> is written by the simulation, which alone holds the quality tables; its land section is made from <code>parcel_land</code>.</p>
+    <ul>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// tables.test.ts: 'keeps rows, row order, column types and geometry'
+// 50,000 rows ORDER BY hash(i) with a GEOMETRY('EPSG:4326'), a list, a double and a null
+expect(await dump(copy)).toEqual(await dump(original));       // SELECT without ORDER BY, and DESCRIBE
+// 'an undeclared shared table does not exist in the group'
+await expect(db.all('SELECT * FROM buildings')).rejects.toThrow(/buildings/);
+// part.test.ts: 'merges the parts of a split build'; 'refuses a count with two values', naming both
+// golden.test.ts: 'a group sees the same data whatever the other one did': runMap before runSimulation
+// gives the golden files too</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/groups</code>. Expected: FAIL.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement. Attach the file with <code>(STORAGE_VERSION 'latest')</code> to write and <code>(READ_ONLY)</code> to read; copy with <code>CREATE TABLE … AS SELECT * FROM …</code>. Each group derives its as-of day, transit date, calibration settings, profile and enrichment paths from <code>lock</code> and <code>mode</code>. The Census, DMV, height, historic and exemption sources are loaded by the simulation.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the same command and <code>npm run test:pipeline -- pipeline/test/golden.test.ts</code>. Expected: PASS, golden unchanged.</li>
+      <li id="t9-s5"><input type="checkbox"> Compare on live data now, not at the end: build once with <code>npm run pipeline -- build</code>, then compare each file's hash with <code>pipeline/out/&lt;v2&gt;/</code>'s. Expected: every file but <code>manifest.json</code> and <code>report.json</code> the same; the reports differ only in timings and version. If a file differs by row order, add the missing sort to the step that wrote it and say so in the ledger. If <code>main</code> has moved a step since <code>&lt;v2&gt;</code>, build <code>main</code> in its own worktree and compare with that.</li>
+      <li id="t9-s6"><input type="checkbox"> Commit: <code>refactor(pipeline): build the simulation and the map apart</code>.</li>
+    </ul>
+    <aside data-kind="note"><strong>The one extra build.</strong> Step 5 costs about 11 minutes and uploads nothing. Everything after this task rests on its answer.</aside>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Group keys and the version</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/{import-closure,group-key,manifest-sources}.ts</code>, <code>pipeline/test/{import-closure,group-key}.test.ts</code></li>
+      <li>Modify: <code>pipeline/lib/version.ts</code>, <code>pipeline/lib/dataset-check.ts</code>, <code>pipeline/steps/{manifest.ts:43,upload.ts}</code>, <code>chreode.config.ts</code></li>
+      <li>Test: <code>pipeline/test/{version,version-paths,dataset-check}.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>SHARED</code>, <code>GROUPS</code> (Task 9), <code>TOOL_VERSIONS</code> (Task 8), <code>canonicalJson</code> (<code>pipeline/lib/lock.ts</code>).</li>
+      <li>Produces: <code>importClosure(repoRoot: string, entries: readonly string[]): string[]</code>, sorted repo-relative paths; throws <code>unresolved import &lt;specifier&gt; in &lt;file&gt;</code>.</li>
+      <li>Produces: <code>groupKey(repoRoot: string, group: GroupName, lock: Lock): { key: string; files: string[] }</code>; <code>key</code> is the first 16 hex of the sha256 of the canonical JSON of <code>{ form: 1, group, sources, files, tools }</code>, over Shared's and the group's declarations; <code>sources</code> are whole lock entries, <code>files</code> are <code>[path, sha256 | null]</code>.</li>
+      <li>Produces: <code>treeDatasetVersion(repoRoot: string): Promise&lt;string&gt;</code>, same name and form; <code>keyFilesDirty(repoRoot: string): Promise&lt;string[]&gt;</code>, replacing <code>codePathsDirty</code>; <code>manifestSources(lock: Lock)</code>, the list the manifest prints, moved out of <code>manifest.ts</code> so that <code>version.ts</code> need not load zod.</li>
+    </ul>
+    <p>The version's 8 hex hash <code>{ simulation, map, manifestCode, sources }</code>: the two keys, the hashed closure of <code>pipeline/steps/manifest.ts</code>, and <code>manifestSources(lock)</code>. The date is unchanged. Whole lock entries go in the keys (builder's call) because steps also read an entry's upstream version and list day, not only its hash and fetch time.</p>
+    <p>The walker reads specifiers by text, as <code>reference/lib/imports.ts</code> does, but skips <code>import type … from</code> and <code>export type … from</code>, and resolves <code>.js</code> to <code>.ts</code>, <code>$lib/</code> and <code>index.ts</code>. JSON imports are leaves. It counts <code>import { type A } from</code>, which is only ever too much.</p>
+    <ul>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests. The first five run on the real tree with one file's text replaced through an injected reader.
+        <pre><code data-lang="ts">// group-key.test.ts: [changed input, moves simulation, moves map]
+['pipeline/steps/mesh-tiles.ts', false, true], ['pipeline/steps/calibration.ts', true, false],
+['pipeline/enrichment/funding.json', true, false], ['pipeline/sql/77_low_export.sql', false, true],
+['pipeline/sql/60_attributes.sql', true, true], ['pipeline/lib/duck.ts', true, true],
+['building-solids entry', false, true], ['datasf-permits-named entry', true, false],
+['datasf-assessor-roll entry', true, true], ['tippecanoe pin', false, true],
+['pipeline/cli.ts', false, false], ['pipeline/steps/build.ts', false, false],
+['pipeline/steps/upload.ts', false, false], ['pipeline/steps/check.ts', false, false],
+['pipeline/towers/' + anyShape, false, false]
+// 'no file but the listed ones is in both closures and not in Shared': the list is pinned
+// 'an optional file that appears moves the key'
+// import-closure.test.ts: 'covers every module the TypeScript compiler says the groups run'
+for (const m of runtimeModules(REPO_ROOT, entries, () => true)) expect(closure).toContain(m);
+// version.test.ts: 'moves with either key, the manifest code or a printed source'; 'does not move with
+// upload code'; 'is the same in a clean checkout and a dirty tree with the same bytes'
+// version-paths.test.ts: 'every file in a key matches a chreode rule with the dataset step'
+// 'the version chain imports node built-ins only, with .js extensions'</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/import-closure.test.ts pipeline/test/group-key.test.ts pipeline/test/version.test.ts pipeline/test/version-paths.test.ts pipeline/test/dataset-check.test.ts</code>. Expected: FAIL.</li>
+      <li id="t10-s3"><input type="checkbox"> Implement. Files are hashed from the working tree; no git call is needed for the version. <code>PATHS</code>, <code>TRANSFER_PATHS</code>, <code>EXCLUDE_PATHS</code> and <code>codeTreeHash</code> go, with their tests; the boxes, solids, roofs and ground hashes stay as they are. In <code>chreode.config.ts</code> the transfer rule (lint, check, unit, pipeline) stays for the code that only moves files; tasks 12 to 14 add <code>pipeline/groups/{saved,published}.ts</code> and <code>pipeline/steps/{compare,checks}.ts</code> to it. Everything else under <code>pipeline/</code> keeps the rule with the <code>dataset</code> step, which costs one request when the version did not move.</li>
+      <li id="t10-s4"><input type="checkbox"> Run the same command, then Task 8 step 4's Vite check. Expected: PASS; nothing on stderr; <code>treeDatasetVersion</code> under half a second.</li>
+      <li id="t10-s5"><input type="checkbox"> Commit: <code>feat(pipeline): a key for each group</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The guards on sources, files and paths</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/{declared-lock,file-reads,repository-paths}.ts</code>, <code>pipeline/test/guards.test.ts</code></li>
+      <li>Modify: <code>pipeline/lib/{duck,exec}.ts</code>, <code>pipeline/steps/{options,options-worker,build}.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>SHARED</code>, <code>GROUPS</code>, <code>groupKey(…).files</code>.</li>
+      <li>Produces: <code>declaredLock(lock: Lock, name: string, sources: readonly string[]): Lock</code>.</li>
+      <li>Produces: <code>recordReads&lt;T&gt;(a: { root: string; ignore: readonly string[] }, run: () => Promise&lt;T&gt;): Promise&lt;{ value: T; read: string[] }&gt;</code>; <code>noteReads(paths: readonly string[]): void</code>, for a worker's list; <code>undeclaredReads(read: string[], declared: readonly string[], mode: BuildMode): string[]</code>.</li>
+      <li>Produces: <code>refuseRepositoryPath(text: string, root: string): void</code>.</li>
+    </ul>
+    <p><code>declaredLock</code> keeps every entry in place but swaps an undeclared one for a stand-in that has only its <code>id</code>; reading anything else from it throws <code>&lt;group&gt; reads source &lt;id&gt;, which it does not declare</code>. So the existing lookups need no change, a loop that filters by id still works, and a source missing from the lock is still simply missing.</p>
+    <p><code>recordReads</code> wraps the reading functions of <code>fs</code> and <code>fs.promises</code> (read, open, stream, copy, stat, exists, list), calls <code>syncBuiltinESMExports()</code>, and puts the originals back at the end. It ignores <code>node_modules</code>, paths outside the repository, <code>pipeline/out/</code>, <code>pipeline/.cache/</code> and the folders in <code>ignore</code>. Listing a repository folder counts as reading it, so it must be declared. In fixture mode anything under <code>pipeline/test/fixtures/mini/</code> is allowed.</p>
+    <ul>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests. Each of the first three plants the fault in a copy of a group's run on the fixture and expects the build to stop and nothing to be saved.
+        <pre><code data-lang="ts">expect(error).toMatch(/simulation.*building-boxes.*does not declare/);            // source
+expect(error).toMatch(/Table with name render_pieces does not exist/);            // table
+expect(error).toMatch(/map read pipeline\/enrichment\/funding\.json/);            // file
+// 'a read in the options worker is seen': the worker is told to read an undeclared file
+// 'sees named, default and promise reads' and 'puts fs back after a run that throws'
+// 'refuses DuckDB text naming a repository file': read_csv, relative and absolute; and a program's arguments
+// 'allows the raw cache, out/ and .cache/'
+// 'no SQL file names a repository path'; 'options.ts holds the only new Worker in the closures'</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/guards.test.ts</code>. Expected: FAIL.</li>
+      <li id="t11-s3"><input type="checkbox"> Implement. The group's own code files count as declared, because tsx reads them through <code>fs</code>. <code>options-worker.ts</code> records its reads and posts them in a last message. The groups run one after the other, so one recording is open at a time; a second throws.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the same command and <code>npm run test:pipeline -- pipeline/test/golden.test.ts pipeline/test/options-step.test.ts</code>. Expected: PASS. Where a guard names a real read, add it to <code>declare.ts</code>.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit: <code>feat(pipeline): stop a group that reads what it does not declare</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Reuse, <code>--force</code> and <code>--fresh --compare</code></h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/groups/{saved,published}.ts</code>, <code>pipeline/steps/compare.ts</code>, <code>pipeline/test/groups/{saved,published,reuse}.test.ts</code>, <code>pipeline/test/compare.test.ts</code></li>
+      <li>Modify: <code>pipeline/steps/build.ts</code>, <code>pipeline/cli.ts:77-92</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>groupKey</code>, the parts, <code>addressFiles</code>, <code>withKeyLock</code> (<code>pipeline/lib/key-lock.ts:58</code>), <code>tempSibling</code>, <code>moveIntoPlace</code>, <code>cacheRoot</code>.</li>
+      <li>Produces: <code>interface GroupList { schema: 1; group: GroupName; key: string; files: AddressedFile[]; checkFiles: AddressedFile[]; part: SimulationPart | MapPart }</code>. <code>checkFiles</code> are <code>record-targets.json</code> and <code>project-histories.json</code> for the simulation, else empty.</li>
+      <li>Produces: <code>savedGroup(group, key): Promise&lt;SavedGroup | null&gt;</code>, <code>saveGroup(list: GroupList, from: { outDir: string; workingDir: string }): Promise&lt;SavedGroup&gt;</code>, with <code>SavedGroup { dir: string; list: GroupList; hasWorkingFiles: boolean }</code>.</li>
+      <li>Produces: <code>fetchPublished(group, key, a: { origin: string; fetchImpl: typeof fetch; dir: string }): Promise&lt;GroupList | null&gt;</code>; <code>null</code> only for 404.</li>
+      <li>Produces: <code>BuildOpts</code> gains <code>force?: GroupName[]</code>, <code>fresh?: boolean</code>, <code>compare?: true | string</code>, <code>fetchImpl?: typeof fetch</code>. <code>differingFiles(a: GroupList, b: GroupList): string[]</code>.</li>
+    </ul>
+    <p>Layout: <code>&lt;cache root&gt;/products/&lt;group&gt;/&lt;key&gt;/</code> with <code>group.json</code>, <code>files/</code> and <code>working/</code>, written to a temporary sibling and renamed. A saved group's files are checked against their hashes before use. The build fills <code>pipeline/out/&lt;v&gt;/</code> and <code>pipeline/.cache/derived/&lt;v&gt;/</code> by copying (<code>COPYFILE_FICLONE</code>), then writes the manifest and report and runs every invariant.</p>
+    <ul>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests. Runs of groups are counted through injected entries.
+        <pre><code data-lang="ts">// reuse.test.ts
+// 'runs nothing when both groups are saved': neither entry nor Shared runs; out/ and report equal the first build's but for timings
+// 'runs Shared and the map when only the map changed'
+// '--force simulation runs it and leaves the map'
+// 'takes a published copy when none is saved' and saves it; the notice names --force simulation
+// 'says so and runs the group when staging cannot be reached'
+// 'ignores a group whose build was killed': products/map/.&lt;key&gt;.tmp… exists, no &lt;key&gt;/
+// 'refuses a damaged saved copy by name, then runs the group'
+// 'a second build of the same key waits and reuses it'
+// 'a group that fails a guard is not saved'
+// '--skip-tiles neither uses nor saves the map'; 'a fixture build neither uses nor saves any'
+// published.test.ts: 'refuses a published file whose bytes do not match', naming it
+// compare.test.ts: 'fails naming each file whose bytes differ, and the ones only one side has'
+// 'fails when there is nothing to compare with'; 'leaves the saved copy alone'</code></pre>
+      </li>
+      <li id="t12-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/groups pipeline/test/compare.test.ts</code>. Expected: FAIL.</li>
+      <li id="t12-s3"><input type="checkbox"> Implement. The build starts with one line for each group: <code>simulation &lt;key&gt;: saved | published | will run</code>, and the version. <code>--fresh</code> ignores saved and published copies; <code>--compare</code> alone then compares with the saved copy, else the published one, else exits 1; <code>--compare &lt;version&gt;</code> compares with a published version's manifest, by address. <code>--compare</code> without <code>--fresh</code> is a usage error.</li>
+      <li id="t12-s4"><input type="checkbox"> Run the same command and the golden test. Expected: PASS.</li>
+      <li id="t12-s5"><input type="checkbox"> Commit: <code>feat(pipeline): keep finished groups and build only what changed</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Group lists in the manifest, upload and verify</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/data/manifest.ts</code>, <code>pipeline/steps/{manifest,build,upload,verify}.ts</code>, <code>scripts/record-check.ts:1385-1402</code></li>
+      <li>Test: <code>src/lib/data/manifest.spec.ts</code>, <code>pipeline/test/{manifest,upload,verify}.test.ts</code>, <code>scripts/record-check.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>GroupList</code>, <code>sendMissing</code>.</li>
+      <li>Produces: <code>Manifest.groups?: { simulation: string; map: string }</code> (16 hex each), also in <code>report.json</code>; absent from fixtures and older datasets. R2 key <code>data/groups/&lt;group&gt;/&lt;key&gt;.json</code>, the <code>GroupList</code>.</li>
+    </ul>
+    <p>Upload, for each group: if staging serves its list, skip the group; else send missing <code>files</code> and <code>checkFiles</code>, then the list. The report goes next and the manifest last. The record check's files no longer go under <code>data/&lt;v&gt;/checks/</code>; <code>record-check --version</code> finds them through <code>manifest.groups.simulation</code>, and reads <code>checks/</code> for a version without group keys.</p>
+    <ul>
+      <li id="t13-s1"><input type="checkbox"> Write the failing tests: <code>'names both keys, or neither'</code>; <code>'an unchanged group sends nothing and asks for no sizes'</code>; <code>'a group list goes up after its files and before the manifest'</code>; <code>'a list is never put when one of its files keeps failing'</code>; <code>'a published list is never put again'</code>; <code>'verify fails when a list and the manifest disagree on a file'</code>; <code>'record-check finds its files through the group list'</code> and <code>'… under checks/ for an older version'</code>.</li>
+      <li id="t13-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/data/manifest.spec.ts scripts/record-check.spec.ts</code> and <code>npm run test:pipeline -- pipeline/test/manifest.test.ts pipeline/test/upload.test.ts pipeline/test/verify.test.ts</code>. Expected: FAIL.</li>
+      <li id="t13-s3"><input type="checkbox"> Implement. Upload takes the lists from the saved groups of the version's keys and refuses, sending nothing, when one is not saved.</li>
+      <li id="t13-s4"><input type="checkbox"> Run the same commands. Expected: PASS.</li>
+      <li id="t13-s5"><input type="checkbox"> Commit: <code>feat(pipeline): publish each group once</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: The <code>checks</code> command</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/steps/checks.ts</code>, <code>pipeline/test/checks.test.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts</code>, <code>pipeline/steps/upload.ts</code>, <code>scripts/lib/effect-audit.ts</code>, <code>scripts/effect-audit.ts:227,312-352</code>, <code>scripts/effect-audit-verdicts.ts</code> and their specs</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>importClosure</code>, <code>Manifest.groups</code>, <code>run</code> (<code>pipeline/lib/exec.ts</code>).</li>
+      <li>Produces: <code>checksKey(repoRoot: string, simulationKey: string): string</code>, over that key and the closure of <code>scripts/{record-check,effect-audit,reach-check}.ts</code>, which takes in the simulation engine; <code>checksPassed(key: string): boolean</code>; <code>runChecks(a: { version: string; run: typeof run }): Promise&lt;0 | 1 | 2&gt;</code>. The record is <code>&lt;cache root&gt;/products/checks/&lt;key&gt;.json</code>.</li>
+      <li>Produces: <code>Verdict.simulation: string</code> and <code>VerdictGroup.simulation: string</code> in place of <code>dataset</code>: the simulation group's key.</li>
+    </ul>
+    <ul>
+      <li id="t14-s1"><input type="checkbox"> Write the failing tests: <code>'runs the three at once'</code> (all started before any ends); <code>'records a pass only when all three exit 0'</code>; <code>'prints each check's output whole, in the fixed order'</code>; <code>'runs nothing when the pass is recorded'</code>; <code>'an engine edit asks for the checks again'</code> and <code>'a map edit does not'</code> (on <code>checksKey</code>); <code>'upload refuses a live version with no recorded pass, naming the command'</code>; in the audit's spec, <code>'a verdict answers the simulation key it names, whatever the dataset version'</code>.</li>
+      <li id="t14-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/checks.test.ts pipeline/test/upload.test.ts</code> and <code>npm run test:unit -- scripts/effect-audit.spec.ts scripts/effect-audit-verdicts.spec.ts scripts/lib/effect-audit.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t14-s3"><input type="checkbox"> Implement. Each check runs as its own process on <code>pipeline/out/&lt;v&gt;</code>. For a dataset with no group keys the audit matches no verdict and says why.</li>
+      <li id="t14-s4"><input type="checkbox"> Run the same commands. Expected: PASS.</li>
+      <li id="t14-s5"><input type="checkbox"> Commit: <code>feat(pipeline): run the three checks together and once</code>.</li>
+    </ul>
+    <aside data-kind="decision"><strong>Builder's call.</strong> The record stays on the machine that ran the checks. Uploading from another machine runs them again (3.5 minutes); publishing the record would add an R2 key the spec does not have.</aside>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: Docs, comparison, measurements and merge for part 3</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/pipeline.md</code> (Commands, Finishing a branch, Shared cache, Where things land, Lock and <code>datasetVersion</code>), <code>docs/dev/deploy.md</code>, <code>docs/dev/data-serving.md</code>, <code>docs/dev/testing.md</code>, <code>docs/dev/policy-effects.md</code>, <code>docs/dev/towers.md</code>, <code>docs/dev/reference-record.md</code> (where it names the dataset version pin), <code>CLAUDE.md</code> (commands, Conventions), <code>chreode.config.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul><li>Consumes: every earlier task, and <code>&lt;v2&gt;</code> from Task 7.</li></ul>
+    <ul>
+      <li id="t15-s1"><input type="checkbox"> Update the docs. They must say: what each group declares and where; what a guard's message means and that the fix is usually one line in <code>declare.ts</code>; that <code>build --fresh --compare</code> is run on a branch that changes keys, guards or reuse code, after a package upgrade such as DuckDB (packages are not in the keys), and before each production release (a numbered step in <code>deploy.md</code>'s release flow, before the release PR is merged); that an edit to the invariants needs a <code>build</code>; that <code>products/</code> may be deleted at any time. "Finishing a branch" becomes build, <code>checks</code>, upload, verify, signoff. Commit: <code>docs: the split build</code>.</li>
+      <li id="t15-s2"><input type="checkbox"> <code>git merge origin/main</code>, then <code>npm run pipeline -- build --fresh --compare &lt;v2&gt;</code>. Expected: no file differs. If <code>main</code> changed a step since, compare with <code>main</code>'s current version instead.</li>
+      <li id="t15-s3"><input type="checkbox"> Put the simulation's key in <code>effect-audit-verdicts.ts</code> and <code>policy-effects.md</code>; commit. Run <code>npm run pipeline -- checks &lt;v&gt;</code>. Expected: exit 0. Run it again. Expected: it says the pass is recorded and runs nothing.</li>
+      <li id="t15-s4"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>. Expected: the only new objects are the record check's two files, two group lists, the report and the manifest. Then <code>verify</code> against staging.</li>
+      <li id="t15-s5"><input type="checkbox"> Measure the spec's targets with uncommitted edits, on a quiet machine, putting each back after; record the times in <code>pipeline.md</code>. For a build to verify in full, upload with <code>--local</code> and time the staging upload from step 4's rate.
+        <ul>
+          <li>A comment in <code>pipeline/steps/mesh-tiles.ts</code>: the simulation's key does not move, no simulation step or check runs. Target under 8 minutes (22 today).</li>
+          <li>A comment in <code>pipeline/steps/calibration.ts</code>: the map's key does not move, no tile is built. Target under 13 minutes.</li>
+          <li>A comment in an engine file outside both keys: <code>build</code> runs nothing, <code>checks</code> runs again.</li>
+        </ul>
+      </li>
+      <li id="t15-s6"><input type="checkbox"> Check the opening of old work on staging: one plan and one policy published before part 1. Expected: both open.</li>
+      <li id="t15-s7"><input type="checkbox"> <code>npm run signoff</code>, pull request with the measured times, squash-merge, remove the worktree.</li>
+    </ul>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>Spec coverage</h2>
+    <table id="tab-coverage">
+      <caption>Where each part of the spec is built and tested</caption>
+      <thead><tr><th scope="col">Spec</th><th scope="col">Tasks</th></tr></thead>
+      <tbody>
+        <tr><td>Groups, own databases, merged report</td><td>8, 9</td></tr>
+        <tr><td>Keys, version, settings split</td><td>8, 10</td></tr>
+        <tr><td>Guards on tables, sources, files</td><td>9, 11</td></tr>
+        <tr><td>Saved and published copies, <code>--force</code>, <code>--fresh --compare</code></td><td>12, 15</td></tr>
+        <tr><td><code>checks</code>, its record, verdicts by simulation key</td><td>14</td></tr>
+        <tr><td>Files by content, group lists, upload order</td><td>5, 6, 13</td></tr>
+        <tr><td>Version name out of files, lot-list hash, both forms read</td><td>2, 5</td></tr>
+        <tr><td>Everything that follows the manifest</td><td>1, 3, 13</td></tr>
+        <tr><td>Version pin in <code>reference/data.spec.ts</code></td><td>4</td></tr>
+        <tr><td>Success criteria</td><td>3 (old plans), 9 and 15 (identical bytes), 11 (guards), 15 (times)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-open-questions">
+    <h2>Open questions</h2>
+    <p>None blocks the work. The owner may want to rule on two consequences of the spec, which the plan accepts as written:</p>
+    <aside data-kind="question"><strong>Invariants outside the version (finding 12).</strong> A branch that only tightens an invariant can merge without the live dataset having met it. Recommendation: accept. The next build of any kind runs it, and the docs ask for a <code>build</code>, which takes seconds when both groups are saved.</aside>
+    <aside data-kind="question"><strong>A third full build (finding 1).</strong> Part 1 costs one build and a full upload that the spec did not expect. Recommendation: accept, about 25 minutes of machine time, once.</aside>
+  </section>
+</article>
