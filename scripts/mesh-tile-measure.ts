@@ -15,6 +15,7 @@ import { PMTiles, tileIdToZxy } from 'pmtiles';
 import {
   MESH_FAR_MIN_Z,
   MESH_TILE_MAX_Z,
+  MESH_TILE_SECTIONS,
   MESH_VERTEX_BYTES,
   decodeMeshTile,
   meshTileSections,
@@ -23,8 +24,6 @@ import {
 import { NodeFileSource } from '../pipeline/lib/pmtiles-file';
 
 export const MESH_TILES_FILE = 'mesh-tiles.pmtiles';
-
-const SECTIONS: MeshTileSection[] = ['lots', 'x', 'y', 'z', 'gradient', 'normals', 'indices'];
 
 export interface ZoomMeasure {
   z: number;
@@ -81,7 +80,10 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
       stored: [],
       triangles: 0,
       vertices: 0,
-      sections: { lots: 0, x: 0, y: 0, z: 0, gradient: 0, normals: 0, indices: 0 },
+      sections: Object.fromEntries(MESH_TILE_SECTIONS.map((s) => [s, 0])) as Record<
+        MeshTileSection,
+        number
+      >,
       decode: []
     });
   }
@@ -103,7 +105,7 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
         acc.vertices += p.vertices.length / MESH_VERTEX_BYTES;
       }
       const sections = meshTileSections(inflated);
-      for (const s of SECTIONS) {
+      for (const s of MESH_TILE_SECTIONS) {
         const bytes = concat(sections[s]);
         // an empty section costs nothing, though its gzip has a header
         if (bytes.length) acc.sections[s] += gzipSync(bytes, { level: 9 }).length;
@@ -128,7 +130,7 @@ export async function measureMeshTiles(archive: string): Promise<ZoomMeasure[]> 
       maxBytes: sizes[sizes.length - 1],
       bytesPerTriangle: per(storedBytes),
       sectionBytesPerTriangle: Object.fromEntries(
-        SECTIONS.map((s) => [s, per(acc.sections[s])])
+        MESH_TILE_SECTIONS.map((s) => [s, per(acc.sections[s])])
       ) as Record<MeshTileSection, number>,
       decodeMs: {
         p50: percentile(times, 50),
@@ -145,7 +147,9 @@ export function formatMeshTileMeasure(m: ZoomMeasure[]): string {
   return (
     m
       .map((z) => {
-        const sections = SECTIONS.map((s) => `${s}=${z.sectionBytesPerTriangle[s].toFixed(2)}`);
+        const sections = MESH_TILE_SECTIONS.map(
+          (s) => `${s}=${z.sectionBytesPerTriangle[s].toFixed(2)}`
+        );
         return (
           `z${z.z} tiles=${z.tiles} triangles=${z.triangles} vertices=${z.vertices} ` +
           `stored=${z.storedBytes} median=${z.medianBytes} p90=${z.p90Bytes} max=${z.maxBytes} ` +

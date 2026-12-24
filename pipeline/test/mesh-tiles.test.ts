@@ -1562,7 +1562,7 @@ describe('writeMeshTiles on the mini fixture', () => {
   it('reads back: every tile decodes, keyed lots and no ground floors', async () => {
     const archive = new PMTiles(new NodeFileSource(join(outDir, MESH_TILES_PMTILES)));
     const metadata = await archive.getMetadata();
-    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 4 });
+    expect(metadata).toEqual({ format: 'sfh-mesh-tile', version: 5 });
     const dump = await formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES));
     const lines = dump
       .trimEnd()

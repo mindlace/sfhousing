@@ -57,6 +57,8 @@ describe('measureMeshTiles', () => {
     expect(z14.triangles).toBe(z15.triangles);
     expect(z15.bytesPerTriangle).toBeCloseTo(z15.storedBytes / z15.triangles, 6);
     expect(Object.keys(z15.sectionBytesPerTriangle).sort()).toEqual([
+      'along',
+      'faces',
       'gradient',
       'indices',
       'lots',
