@@ -253,7 +253,7 @@ describe('finding a building', () => {
 });
 
 describe('the towers still to model', () => {
-  const LOW = '655e20a0-ec5c-455f-bcb4-b82fa59c89ba';
+  const LOW = '81e1d92b-4985-4694-a4b4-8a1877952edd';
 
   it('lists sliced buildings with a box of 40 m and no file, the tallest first', async () => {
     const db = await openDuck();

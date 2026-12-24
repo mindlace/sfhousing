@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BOXES } from '../boxes-config.js';
+import { BOXES, OVERHEAD_LIMITS } from '../boxes-config.js';
 import { area, difference, grow, intersect, type MultiPoly, type Ring } from '../geom.js';
 import { deriveBoxes, groundOf, type DeriveInput, type RenderBox } from '../lib/lidar/derive.js';
-import type { Footprint } from '../lib/lidar/register.js';
+import { derivationBbox, type Footprint } from '../lib/lidar/register.js';
 import { StreetIndex } from '../lib/lidar/streets.js';
 import { fpOf, rect, shiftOf, synthWindow, type SynthScene } from './lidar-synth.js';
 
@@ -34,7 +34,7 @@ function run(
   o: Partial<Omit<DeriveInput, 'fp'>> = {}
 ): ReturnType<typeof deriveBoxes> {
   const b = bboxOf(fp.shape);
-  const pad = 4;
+  const pad = BOXES.neighbourReachM + 1;
   const w = synthWindow(scene, { x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad });
   const r = deriveBoxes(w, { fp, shift: shiftOf(), streets: streetsFront, ...o });
   // The global constraint, asserted on every scenario this helper runs.
@@ -974,5 +974,237 @@ describe('terraces for tall rises', () => {
     const { roof } = run(cake, fpOf([[cakeRing]]));
     expect(roof.sliced).toBe(true);
     expect(roof.nFront).toBe(0);
+  });
+});
+
+describe("a neighbour's mass in the footprint", () => {
+  const house = rect(100, 200, 108, 220);
+  const noStreet = new StreetIndex([]);
+  const tops = (boxes: RenderBox[]): number => Math.max(...boxes.map((b) => b.heightM));
+
+  it('a low house with a strip of a 100 m wall keeps its own roof', () => {
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: house, top: 10 },
+        { ring: rect(106, 190, 130, 230), top: 100 }
+      ]
+    };
+    const { boxes, roof } = run(s, fpOf([[house]]), { streets: noStreet });
+    expect(roof.sliced).toBe(false);
+    expect(boxes.map((b) => [b.src, b.heightM])).toEqual([['base', 10]]);
+  });
+
+  it('a wall too low to slice the house (25 m up) goes too', () => {
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: house, top: 10 },
+        { ring: rect(106, 190, 130, 230), top: 35 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[house]]), { streets: noStreet });
+    expect(boxes.map((b) => [b.src, b.heightM])).toEqual([['base', 10]]);
+  });
+
+  it('the wall raises no false front, and the house keeps its own', () => {
+    // Under stepMinAreaM2 in the band: before, a 100 m front half a metre deep.
+    const wall = { ring: rect(106.8, 190, 130, 230), top: 100 };
+    const plain: SynthScene = { ground: flatGround, boxes: [{ ring: house, top: 10 }, wall] };
+    const flat = run(plain, fpOf([[house]]));
+    expect(flat.boxes.map((b) => [b.src, b.heightM])).toEqual([['base', 10]]);
+    const fronted: SynthScene = {
+      ground: flatGround,
+      boxes: [{ ring: house, top: 10 }, { ring: rect(100, 200, 108, 202.5), top: 13 }, wall]
+    };
+    const { boxes } = run(fronted, fpOf([[house]]));
+    expect(bySrc(boxes, 'front').map((b) => b.heightM)).toEqual([13]);
+    expect(tops(boxes)).toBe(13);
+  });
+
+  it("the derivation's window shows the mass at the widest shift", () => {
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: house, top: 10 },
+        { ring: rect(78, 190, 102, 230), top: 100 }
+      ],
+      shift: [-BOXES.regSearchM, 0]
+    };
+    const fp = fpOf([[house]]);
+    const { boxes } = deriveBoxes(synthWindow(s, derivationBbox([fp])), {
+      fp,
+      shift: shiftOf(-BOXES.regSearchM, 0),
+      streets: noStreet
+    });
+    expect(tops(boxes)).toBe(10);
+  });
+
+  it('a tower on a podium stays, with a higher neighbour against the podium', () => {
+    const podium = rect(100, 200, 140, 230);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: podium, top: 12 },
+        { ring: rect(105, 205, 125, 225), top: 70 },
+        { ring: rect(141, 190, 170, 240), top: 110 }
+      ]
+    };
+    const { boxes, roof } = run(s, fpOf([[podium]]), { streets: noStreet });
+    expect(roof.sliced).toBe(true);
+    const steps = bySrc(boxes, 'step');
+    expect(steps).toHaveLength(1);
+    expect(steps[0].heightM).toBe(70);
+    expect(Math.abs(area(steps[0].shape) / 400 - 1)).toBeLessThanOrEqual(0.1);
+  });
+
+  it("a slender tower at the podium's edge stays, a tower of its height against it", () => {
+    const podium = rect(100, 200, 140, 230);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: podium, top: 12 },
+        { ring: rect(100, 208, 107, 220), top: 70 },
+        { ring: rect(80, 208, 100, 220), top: 71 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[podium]]), { streets: noStreet });
+    const steps = bySrc(boxes, 'step');
+    expect(steps).toHaveLength(1);
+    expect(steps[0].heightM).toBe(70);
+  });
+
+  it("a tower's thin crown stays", () => {
+    const tower = rect(100, 200, 120, 220);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: tower, top: 55 },
+        { ring: rect(100, 200, 102.5, 220), top: 95 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[tower]]), { streets: noStreet });
+    expect(tops(boxes)).toBe(95);
+  });
+
+  it('a wall over a third of a house of two roofs is dropped', () => {
+    // The wall and the higher roof put the median raised cell at 17 m; the wall stands 35 m.
+    const plot = rect(100, 200, 110, 240);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: plot, top: 12 },
+        { ring: rect(100, 200, 106.5, 218), top: 17 },
+        { ring: rect(106.5, 190, 140, 250), top: 35 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[plot]]), { streets: noStreet });
+    expect(tops(boxes)).toBe(17);
+  });
+
+  it('a tall half of a narrow building stays between neighbours of its height', () => {
+    // 5 m wide, the street half 38 m and the rear 17 m: no strip of a wall covers half a building.
+    const plot = rect(100, 200, 105, 240);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: plot, top: 17 },
+        { ring: rect(100, 200, 105, 221), top: 38 },
+        { ring: rect(80, 200, 100, 221), top: 38 },
+        { ring: rect(105, 200, 125, 221), top: 38 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[plot]]), { streets: noStreet });
+    expect(tops(boxes)).toBe(38);
+  });
+
+  it('a lift tower between two higher buildings stays: it is no strip', () => {
+    // 8.5 m square on a low wing, walled in on three sides: most of the mass is the neighbours'.
+    const wing = rect(100, 200, 108.5, 240);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: wing, top: 12 },
+        { ring: rect(100, 231.5, 108.5, 240), top: 44 },
+        { ring: rect(80, 220, 100, 260), top: 40 },
+        { ring: rect(108.5, 220, 130, 260), top: 40 },
+        { ring: rect(100, 240, 108.5, 260), top: 40 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[wing]]), { streets: noStreet });
+    expect(tops(boxes)).toBe(44);
+  });
+
+  it('the top of a high wing stays when a neighbour of its height touches it', () => {
+    // The corner at 60 m stands 5 m over the wing beside it, 21 m over the median roof.
+    const block = rect(100, 200, 126, 240);
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: block, top: 39 },
+        { ring: rect(100, 200, 126, 218), top: 55 },
+        { ring: rect(100, 200, 105, 214), top: 60 },
+        { ring: rect(70, 190, 100, 225), top: 61 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[block]]), { streets: noStreet });
+    expect(tops(boxes)).toBe(60);
+  });
+
+  it("points of the wall's face below the mass raise no false front", () => {
+    // Between the house and the wall, a metre of points 14 m over the roof: under neighbourRiseM.
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: house, top: 10 },
+        { ring: rect(105.5, 199, 107, 204), top: 24 },
+        { ring: rect(107, 190, 130, 230), top: 100 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[house]]));
+    expect(boxes.map((b) => [b.src, b.heightM])).toEqual([['base', 10]]);
+  });
+
+  it('a house on a slope keeps a 15 m step that belongs to the mass uphill', () => {
+    // Under neighbourRiseM: the same strip as the wall's, 15 m up.
+    const s: SynthScene = {
+      ground: (x) => 15 + 0.3 * (x - 100),
+      boxes: [
+        { ring: house, top: 8 },
+        { ring: rect(105, 190, 130, 230), top: 23 }
+      ]
+    };
+    const { boxes } = run(s, fpOf([[house]]), { streets: noStreet });
+    expect(bySrc(boxes, 'step')).toHaveLength(1);
+  });
+
+  it('a building under a bridge reads only the points below its named limit', () => {
+    const [bid] = [...OVERHEAD_LIMITS.keys()];
+    const fort = rect(100, 200, 140, 230);
+    // The deck covers most of the footprint and stands mostly inside the window.
+    const s: SynthScene = {
+      ground: flatGround,
+      boxes: [
+        { ring: fort, top: 14 },
+        { ring: rect(100, 200, 130, 230), top: 58 }
+      ]
+    };
+    const under = run(s, fpOf([[fort]], { bid }));
+    expect(under.boxes.map((b) => [b.src, b.heightM])).toEqual([['base', 14]]);
+    expect(under.roof.fallback).toBeNull();
+    expect(tops(run(s, fpOf([[fort]])).boxes)).toBe(58);
+  });
+
+  it('names the four sites under a bridge, each with a limit and a reason', () => {
+    expect([...OVERHEAD_LIMITS.keys()].map((b) => b.slice(0, 8)).sort()).toEqual([
+      '504bcbee',
+      '55e0e560',
+      '59cfc9ae',
+      'efd56cbb'
+    ]);
+    for (const { belowM, why } of OVERHEAD_LIMITS.values()) {
+      expect(belowM).toBeGreaterThan(0);
+      expect(why).toMatch(/Bridge/);
+    }
   });
 });

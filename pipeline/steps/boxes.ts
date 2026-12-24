@@ -43,6 +43,7 @@ import {
   type Part
 } from '../lib/lidar/parts.js';
 import {
+  derivationBbox,
   registerCluster,
   registrationBbox,
   type Footprint,
@@ -189,6 +190,16 @@ async function loadClusters(db: Duck): Promise<LoadedClusters> {
   return { partsOf, streets, clusters };
 }
 
+/** A cluster's shift, and the LiDAR window its boxes are derived from. */
+function readCluster(
+  lidar: LidarMosaic | null,
+  members: Footprint[]
+): { w: RasterWindow | null; shift: Shift | null } {
+  if (!lidar) return { w: null, shift: null };
+  const shift = registerCluster(lidar.window(registrationBbox(members)), members);
+  return { w: lidar.window(derivationBbox(members)), shift };
+}
+
 /**
  * Reads buildings, pieces, src_overture_parts, src_streets of a db where
  * runSql(db, '50_clip.sql') ran; leaves bx_boxes and bx_roofs.
@@ -219,8 +230,7 @@ export async function deriveBuildingBoxes(a: {
   try {
     for (const cid of [...clusters.keys()].sort()) {
       const members = clusters.get(cid)!;
-      const w = lidar ? lidar.window(registrationBbox(members)) : null;
-      const shift = registerCluster(w, members);
+      const { w, shift } = readCluster(lidar, members);
       for (const fp of members) {
         const { boxes, roof, nParts, coverage, dropped, check } = buildingBoxes(
           w,
@@ -445,8 +455,7 @@ export async function probeBoxes(a: {
   const cids = new Set(a.bids.flatMap((b) => clusterOfBid.get(b) ?? []));
   for (const cid of [...cids].sort()) {
     const members = clusters.get(cid)!;
-    const w = a.lidar ? a.lidar.window(registrationBbox(members)) : null;
-    const shift = registerCluster(w, members);
+    const { w, shift } = readCluster(a.lidar, members);
     for (const fp of members) {
       if (!a.bids.includes(fp.bid)) continue;
       const r = buildingBoxes(w, fp, shift, streets, partsOf.get(fp.bid) ?? []);

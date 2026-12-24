@@ -109,29 +109,12 @@ class Refused extends Error {
   }
 }
 
-const NEIGHBOUR_WALL = "a low building with a neighbour's wall inside its footprint";
-const BRIDGE = 'a building with the Bay Bridge over it';
 const CRANE = 'a leg of the gantry crane at Hunters Point, no building';
 
 /** Buildings `list` leaves out that the boxes slice as they do a tower, and why; the lot beside. */
 export const NOT_TOWERS: ReadonlyMap<string, string> = new Map([
-  ['655e20a0-ec5c-455f-bcb4-b82fa59c89ba', NEIGHBOUR_WALL], // 3711013
-  ['1e272a41-9a8b-46d5-ac7d-65810b333174', NEIGHBOUR_WALL], // 0309009
-  ['dcbea1f8-4115-4701-9917-208a1ea0d551', NEIGHBOUR_WALL], // 0311007
-  ['44b9f6aa-216f-4d38-929c-d24dd3ce4ad7', NEIGHBOUR_WALL], // 3706276
-  ['3a773608-8e3e-415e-825f-09741a4b45c5', NEIGHBOUR_WALL], // 3708028
-  ['87e6284c-2774-4ddc-a4f5-958dfd8a1eff', NEIGHBOUR_WALL], // 3721089
-  ['6038e609-17f3-45aa-b41e-4da34c808299', NEIGHBOUR_WALL], // 3705Z001
-  ['7bf86648-436b-4285-bf43-013635cd64d0', NEIGHBOUR_WALL], // 3706061
-  ['831fbd87-86a0-4762-aa34-417f46662123', NEIGHBOUR_WALL], // 3702055
-  ['6dd66f2c-ff48-4a64-8ea0-604962a8d14a', NEIGHBOUR_WALL], // 3707063
-  ['7347e35d-99e8-4d21-adbf-ae64797f4a42', NEIGHBOUR_WALL], // 0289006
-  ['59cfc9ae-4c50-4fe0-8445-fef267725661', 'Fort Point, with the Golden Gate Bridge over it'], // 1300001
-  ['55e0e560-e863-4cde-b714-7746b859a118', BRIDGE], // 9900026
-  ['efd56cbb-91f8-4efd-ae8a-22547e4461b8', BRIDGE], // 3768015
-  ['504bcbee-f6d4-4a18-9870-20d5a79c3c53', BRIDGE], // 1939014
-  ['61b52cea-c6a2-4203-9fa3-40598292d0df', CRANE], // 4591A090
   ['81e1d92b-4985-4694-a4b4-8a1877952edd', CRANE], // 4591A090
+  ['61b52cea-c6a2-4203-9fa3-40598292d0df', CRANE], // 4591A090
   ['65c7dc4d-c02b-41a2-bf11-8bd785acd792', CRANE], // 4591A090
   ['b5374acb-643d-49a8-a4cb-00793f2ec81f', CRANE] // 4591A090
 ]);

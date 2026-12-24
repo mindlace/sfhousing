@@ -51,8 +51,8 @@ export interface Shift {
   flagged: boolean;
 }
 
-/** The window a cluster's registration reads: its footprints padded by the search and the blur. */
-export function registrationBbox(members: Footprint[]): Bbox7131 {
+/** The members' extent, padded. */
+function paddedExtent(members: Footprint[], pad: number): Bbox7131 {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -66,9 +66,19 @@ export function registrationBbox(members: Footprint[]): Bbox7131 {
           if (x > x1) x1 = x;
           if (y > y1) y1 = y;
         }
-  const pad = BOXES.regSearchM + 2;
   return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
 }
+
+/** The window a cluster's registration reads: its footprints padded by the search and the blur. */
+export const registrationBbox = (members: Footprint[]): Bbox7131 =>
+  paddedExtent(members, BOXES.regSearchM + 2);
+
+/**
+ * The window the derivation of a cluster's boxes reads: neighbourReachM past every footprint at
+ * any shift the search can give.
+ */
+export const derivationBbox = (members: Footprint[]): Bbox7131 =>
+  paddedExtent(members, BOXES.regSearchM + BOXES.neighbourReachM + BOXES.rasterResM);
 
 /** The search offsets, -regSearchM..regSearchM at regStepM. */
 function searchShifts(): Float64Array {
