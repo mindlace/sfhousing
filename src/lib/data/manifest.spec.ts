@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ManifestSchema, ManifestSourcesSchema, manifestUrl } from './manifest';
+import {
+  ManifestSchema,
+  ManifestSourcesSchema,
+  manifestFiles,
+  manifestUrl,
+  parseManifest
+} from './manifest';
 
 const validManifest = {
   datasetVersion: 'fixture-0',
@@ -69,6 +75,31 @@ describe('URL hardening', () => {
     expect(parse({ sources: [src('javascript:alert(1)')] }).success).toBe(false);
     expect(parse({ sources: [src('data:text/html,x')] }).success).toBe(false);
     expect(parse({ sources: [src('https://data.sfgov.org/')] }).success).toBe(true);
+  });
+});
+
+describe('decks', () => {
+  const decks = {
+    file: '/data/fixture-0/decks.bin',
+    bounds: [-122.52, 37.7, -122.35, 37.83]
+  };
+
+  it('takes a manifest with decks and one without, and lists decks after ground', () => {
+    const ground = '/data/fixture-0/ground.bin';
+    const m = parseManifest({ ...validManifest, ground, decks });
+    expect(m.decks).toEqual(decks);
+    const keys = manifestFiles(m).map((f) => f.key);
+    expect(keys[keys.indexOf('ground') + 1]).toBe('decks');
+    expect(manifestFiles(m)).toContainEqual({ key: 'decks', url: decks.file, optional: false });
+    const without = parseManifest({ ...validManifest, ground });
+    expect(without.decks).toBeUndefined();
+    expect(manifestFiles(without).some((f) => f.key === 'decks')).toBe(false);
+  });
+
+  it('refuses a decks url outside its own version', () => {
+    const file = '/data/other/decks.bin';
+    const parsed = ManifestSchema.safeParse({ ...validManifest, decks: { ...decks, file } });
+    expect(parsed.error?.issues.map((i) => i.path)).toEqual([['decks']]);
   });
 });
 

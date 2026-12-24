@@ -324,6 +324,7 @@ describe('manifestFiles', () => {
       meshTiles: u('mesh-tiles.pmtiles'),
       terrain: u('terrain.pmtiles'),
       ground: u('ground.bin'),
+      decks: { file: u('decks.bin'), bounds: [-122.52, 37.7, -122.35, 37.83] },
       transit: u('transit.json'),
       scenarios: {
         fzp: {
