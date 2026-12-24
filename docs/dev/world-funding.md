@@ -186,7 +186,7 @@ to a policy already in the document keeps its months.
 `src/lib/sim/world/money/funded-month.perf.spec.ts`, perf project, under the measurement lock:
 
 ```
-npx vitest --run --project perf src/lib/sim/world/money/funded-month.perf.spec.ts
+npx chreode run -- npx vitest --run --project perf src/lib/sim/world/money/funded-month.perf.spec.ts
 ```
 
 One heavy funded world-month on the 150k-lot bench city holding 400 recorded affordable rows, seeds 1

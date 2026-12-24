@@ -299,7 +299,7 @@ All colocated in `src/lib/sim/world/`. Server project (signoff) unless noted.
 ## Cost
 
 `world.bench.spec.ts`, perf project
-(`npx vitest --run --project perf src/lib/sim/world/world.bench.spec.ts`; take the measurement
+(`npx chreode run -- npx vitest --run --project perf src/lib/sim/world/world.bench.spec.ts`; take the measurement
 lock). Bar: 48 worlds stepping one month on the bench city without money, median at most 3 ms over
 months 25 to 120. The timeline has a market change at month 72; that month replans every free lot
 of every world and is printed apart. The asserted median excludes it by design: the bar is for an
