@@ -37,7 +37,7 @@ const messageOf = (e: unknown): string => (e instanceof Error ? e.message : Stri
  * The waits before ground.bin or decks.bin is asked for again: fewer than the terrain's, as every
  * building waits for the ground.
  */
-const GROUND_WAITS_MS: readonly number[] = [1000, 3000];
+const FILE_WAITS_MS: readonly number[] = [1000, 3000];
 
 /** The file's bytes, whole before they are read, so a body cut short is a request that failed. */
 async function requestFile(name: string, url: string): Promise<Uint8Array> {
@@ -47,7 +47,7 @@ async function requestFile(name: string, url: string): Promise<Uint8Array> {
 }
 
 /**
- * A raw-deflated file, decoded. Asks again when the request fails (`GROUND_WAITS_MS`), never when
+ * A raw-deflated file, decoded. Asks again when the request fails (`FILE_WAITS_MS`), never when
  * the file does not decode. `name` is for the message.
  */
 async function fetchFile<T>(
@@ -60,7 +60,7 @@ async function fetchFile<T>(
     try {
       body = await requestFile(name, url);
     } catch (e) {
-      const waitMs = retryWaitMs(asked, messageOf(e), GROUND_WAITS_MS);
+      const waitMs = retryWaitMs(asked, messageOf(e), FILE_WAITS_MS);
       if (waitMs === null) throw e;
       await new Promise((resolve) => setTimeout(resolve, waitMs));
       continue;

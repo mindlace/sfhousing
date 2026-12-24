@@ -3,7 +3,7 @@
 import { DECK_PAINTS, type Deck } from '$lib/data/decks-codec';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
-import { WALL_FOOT_M } from '../ground/stand';
+import { footUnder } from '../ground/stand';
 import { refPlace, unitsPerMetre } from '../mesh/model-frame';
 
 export const DECK_THICK_M = 1.5;
@@ -90,7 +90,9 @@ const metresApart = ({ u, v, unitsPerM }: Line, a: number, b: number) =>
 /**
  * The directions to the left. At an end, square to its stretch; at a bend, the mitre, which keeps
  * both edges their width from the line. Where a road drawn wide bends within a few short stations
- * its inner edge turns back: those faces turn over and are culled, over road the others cover.
+ * its inner edge turns back: those faces turn over and are culled. The others cover their road,
+ * unless the deck runs on past the bend for less than the width drawn: there the turned underside
+ * may show, 1.5 m down.
  */
 function setDirections(line: Line): void {
   const { u, v, left } = line;
@@ -147,21 +149,23 @@ function setMitre(
   left[2 * station + 1] = dirV;
 }
 
+/** Where a station's real edge is. */
+function edgeAt(deck: Deck, { left }: Line, station: number, side: Side): [number, number] {
+  const [lng, lat] = [deck.lng[station], deck.lat[station]];
+  const perLng = METRES_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
+  const widthM = side === LEFT ? deck.leftM[station] : -deck.rightM[station];
+  return [
+    lng + (left[2 * station] * widthM) / perLng,
+    lat - (left[2 * station + 1] * widthM) / METRES_PER_DEGREE
+  ];
+}
+
 /** The ground under a station's two real edges, metres: left and right a station. */
-function groundAtEdges(deck: Deck, { left }: Line, g: GroundGrid): Float64Array {
-  const out = new Float64Array(left.length);
-  for (let i = 0; i < deck.lng.length; i++) {
-    const [lng, lat] = [deck.lng[i], deck.lat[i]];
-    const perLng = METRES_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
-    for (const side of [LEFT, RIGHT] as const) {
-      const widthM = side === LEFT ? deck.leftM[i] : -deck.rightM[i];
-      out[2 * i + side] = groundAt(
-        g,
-        lng + (left[2 * i] * widthM) / perLng,
-        lat - (left[2 * i + 1] * widthM) / METRES_PER_DEGREE
-      );
-    }
-  }
+function groundAtEdges(deck: Deck, line: Line, g: GroundGrid): Float64Array {
+  const out = new Float64Array(2 * deck.lng.length);
+  for (let i = 0; i < deck.lng.length; i++)
+    for (const side of [LEFT, RIGHT] as const)
+      out[2 * i + side] = groundAt(g, ...edgeAt(deck, line, i, side));
   return out;
 }
 
@@ -233,7 +237,14 @@ const isSolid = (deck: Deck, end: 0 | 1) => deck.ends[end] === 'solid';
 const solidEnds = (deck: Deck) => Number(isSolid(deck, 0)) + Number(isSolid(deck, 1));
 
 /** A deck's slab: its vertices and triangles. */
-function writeBody(w: DeckWriter, body: IndexWriter, deck: Deck, line: Line, ground: Float64Array) {
+function writeBody(
+  w: DeckWriter,
+  body: IndexWriter,
+  deck: Deck,
+  line: Line,
+  ground: Float64Array,
+  g: GroundGrid
+): void {
   const n = deck.lng.length;
   const first = w.next;
   for (let i = 0; i < n; i++)
@@ -265,7 +276,7 @@ function writeBody(w: DeckWriter, body: IndexWriter, deck: Deck, line: Line, gro
     const underM = deck.topM[station] - DECK_THICK_M;
     for (const side of [LEFT, RIGHT] as const) {
       const groundM = ground[2 * station + side];
-      const footM = Math.min(underM, groundM - WALL_FOOT_M);
+      const footM = Math.min(underM, footUnder(g, [edgeAt(deck, line, station, side)], groundM));
       w.vertex(deck, line, station, side, footM, groundM, false);
     }
     const [e, f] = [foot + far, foot + near];
@@ -311,7 +322,7 @@ export function buildDeckMesh(decks: readonly Deck[], g: GroundGrid): DeckMesh {
     const ground = groundAtEdges(deck, line, g);
     if (deck.slab) {
       const from = body.count;
-      writeBody(w, body, deck, line, ground);
+      writeBody(w, body, deck, line, ground, g);
       bodyRanges.push({ structure, from, count: body.count - from });
     }
     const first = w.next;

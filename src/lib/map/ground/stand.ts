@@ -31,7 +31,11 @@ export interface Stand {
 }
 
 /** Where walls round these places end, over ground no lower than `lowestM`. */
-function footUnder(g: GroundGrid, ring: readonly [number, number][], lowestM: number): number {
+export function footUnder(
+  g: GroundGrid,
+  ring: readonly [number, number][],
+  lowestM: number
+): number {
   let footM = lowestM - WALL_FOOT_M;
   for (const [lng, lat] of ring)
     footM = Math.min(footM, farGroundM(g, ...lngLatToGrid(lng, lat)) - FAR_FOOT_M);

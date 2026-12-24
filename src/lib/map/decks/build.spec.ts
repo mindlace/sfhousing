@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { inflateRawBody } from '$lib/data/column-file';
 import { DECK_PAINTS, decodeDecks, type Deck } from '$lib/data/decks-codec';
 import { groundAt } from '$lib/data/ground-codec';
-import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
+import { EARTH_CIRCUMFERENCE_M, lngLatToGrid } from '$lib/data/mesh-grid';
+import { farGroundM } from '../ground/far';
+import { FAR_FOOT_M } from '../ground/stand';
 import { placeInstance, unitsPerMetre } from '../mesh/models';
 import { hillGrid, offset, RUSSIAN_HILL } from '../test/hill-grid';
 import { buildDeckMesh, DECK_STRIDE, DECK_THICK_M, type DeckMesh } from './build';
@@ -164,6 +166,21 @@ describe('buildDeckMesh', () => {
       .filter((t) => t.some((x) => feet.includes(x)))
       .map((t) => Math.sign(Math.round(facing(t.map(place))[0])));
     expect(wall.sort()).toEqual([-1, -1, 1, 1, 1]);
+  });
+
+  it('runs a solid end at a cliff’s top down to the ground its far tiles draw', () => {
+    // the end stands 3 m back from a drop of 60 m
+    const cliff = hillGrid((e) => (e < 9 ? 80 : 20));
+    const topM = new Float32Array(4).fill(85);
+    const deck = deckOf(STRAIGHT, { topM, ends: ['square', 'solid'] });
+    const vertices = verticesOf(buildDeckMesh([deck], cliff));
+    const feet = vertices.filter((x) => x.heightM < 85 - DECK_THICK_M);
+    expect(feet.map((x) => x.side)).toEqual(['left', 'right']);
+    for (const [i, northM] of [8, -8].entries()) {
+      const farM = farGroundM(cliff, ...lngLatToGrid(...offset(6, northM)));
+      expect(farM).toBeLessThan(70);
+      expect(feet[i].heightM).toBeCloseTo(farM - FAR_FOOT_M, 1);
+    }
   });
 
   it('never lifts a solid end’s foot over the slab where the ground covers the deck', () => {
