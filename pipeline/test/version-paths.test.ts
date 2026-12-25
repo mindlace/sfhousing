@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import chreode from '../../chreode.config';
 import { keyFiles } from '../lib/version';
+import { checksFiles } from '../steps/checks';
 import { runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -29,14 +30,16 @@ describe('the files the dataset version covers', () => {
     expect(triggersOf('pipeline/sources.lock.json')).toContain('dataset');
   });
 
-  it('code that only moves files, and tests, run no dataset step', () => {
+  it('code that only checks or moves files, and tests, run no dataset step', () => {
     const covered = keyFiles(REPO_ROOT);
     for (const file of [
+      'pipeline/groups/list-problems.ts',
       'pipeline/groups/published.ts',
       'pipeline/groups/saved.ts',
       'pipeline/lib/content-upload.ts',
       'pipeline/lib/copy-file.ts',
       'pipeline/lib/r2.ts',
+      'pipeline/steps/checks.ts',
       'pipeline/steps/compare.ts',
       'pipeline/steps/upload.ts',
       'pipeline/steps/verify.ts',
@@ -45,6 +48,12 @@ describe('the files the dataset version covers', () => {
       expect(triggersOf(file), file).toEqual(['lint', 'check', 'unit', 'pipeline']);
       expect(covered).not.toContain(file);
     }
+  });
+
+  it("the checks' own scripts run test:pipeline, which holds what their key covers", () => {
+    const scripts = checksFiles(REPO_ROOT).filter((f) => f.startsWith('scripts/'));
+    expect(scripts).toContain('scripts/effect-audit-verdicts.ts');
+    expect(scripts.filter((f) => !triggersOf(f)?.includes('pipeline'))).toEqual([]);
   });
 
   it('the version chain imports node built-ins only, with .js extensions', () => {

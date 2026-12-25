@@ -11,7 +11,7 @@ imports by relative path only (no `$lib`, `svelte`, `zod`, DOM, nothing from `sr
 no `Intl` or `toLocaleString`; numbers are formatted with `toFixed`), so the worker, the page and
 the data pipeline can all import it. `imports.spec.ts` guards this. The pipeline imports it by path.
 What the simulation group imports of it is in the dataset version ([pipeline.md](pipeline.md), Lock
-and datasetVersion), so a change there is a dataset change, made at a release.
+and datasetVersion), so a change there is a dataset change.
 
 Everything public is re-exported from `src/lib/sim/finance/index.ts`.
 

@@ -53,9 +53,28 @@ the owner's ruling as its citation, tier 4, the day, the simulation and the exac
 
 An entry names the **simulation's key**, 16 hex, which the build prints and the manifest has under
 `groups`, and not the dataset version: a change of the map moves the version and leaves the key, so
-the verdicts still answer. When the simulation's key moves, the audit answers no flag until the
-flags are looked at again and `SIMULATION` in the file is the new key. A fixture and a version made
-before the groups name no key: the audit matches no verdict for them, and says so.
+the verdicts still answer. A fixture and a version made before the groups name no key: the audit
+matches no verdict for them, and says so.
+
+### When the simulation's key moves
+
+It moves with any edit to a file the key covers, a comment too, with a new source of the simulation
+and with `SIMULATION_REVISION` ([pipeline.md](pipeline.md), "What a change rebuilds"). The audit then
+answers no flag, and `checks` exits 1. Look at the flags again:
+
+1. Build, and set `SIMULATION` in `scripts/effect-audit-verdicts.ts` to the key `build` prints
+   (`simulation <key>`).
+2. Run `npx tsx scripts/effect-audit.ts pipeline/out/<v>`. It names each flag with no verdict and
+   each verdict that matches no flag.
+3. When neither is there, the flags are the same by key. Hold their homes to the figures below: a
+   verdict is for the effect it describes, and a flag's key does not say its size. Trace a new flag, as
+   above; remove a verdict that matches none.
+4. Write the new key where this page names it ("Flags on the dataset"), with what moved, and commit.
+   The verdicts are in no group's key, so nothing is built again. Then run
+   `npm run pipeline -- checks <v>`.
+
+An edit to the engine outside the key leaves the key as it is, and the verdicts go on answering by
+the flags' keys. The checks run again all the same, since their recorded pass covers the engine.
 
 ## Stated limits
 

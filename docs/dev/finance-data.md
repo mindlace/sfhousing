@@ -673,6 +673,6 @@ from an older dataset's calibration unread.
 
 ## Dataset
 
-The files a build reads and runs are hashed into the dataset version, so a change here needs a
-dataset build and upload before signoff ([pipeline.md](pipeline.md), Finishing a branch that changes
+The files the simulation reads and runs are in its key, and so in the dataset version: a change
+there needs a dataset build, the checks and an upload before signoff ([pipeline.md](pipeline.md), Finishing a branch that changes
 the dataset).

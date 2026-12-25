@@ -82,9 +82,9 @@ V43 also holds each piece to the 25,000, after the cut by lot has added faces. A
 6. Run the tests: `npm run test:pipeline -- pipeline/test/towers`. They read every file here.
 7. Commit the file, then run `npm run pipeline -- solids`. The shape files are in the solids code hash, and an uncommitted tree hashes differently ([lot-solids.md](lot-solids.md), "The gate, the content check and reuse"). `solids` prints a line for each file it does not draw.
 8. Commit `pipeline/sources.lock.json`. Run `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` and look on the map at each overlap marked `look`.
-9. `npm run pipeline -- build`. Every invariant must pass, V43 included.
+9. `npm run pipeline -- build`. Only the map runs: the artifact is in the map's key and not in the simulation's. Every invariant must pass, V43 included.
 10. `npm run pipeline -- upload <version> --local`, then `npx tsx scripts/tower-views.ts <version> --out <dir> --only <lot>`, and look at the pictures.
-11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset").
+11. The dataset version has changed: finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). The simulation has not, so `checks` runs nothing where its pass is recorded, and the verdicts stay as they are.
 
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own (the README, "The landmarks"). `pipeline/test/towers-landmarks.test.ts` holds them.
 

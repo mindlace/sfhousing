@@ -67,14 +67,17 @@ export default defineConfig({
       match: ['pipeline/test/**'],
       triggers: ['lint', 'check', 'unit', 'pipeline']
     },
-    // Code that only moves finished files: outside the version too, so no dataset step.
+    // Code that only checks, compares or moves finished files: outside the version too, so no
+    // dataset step.
     {
       match: [
+        'pipeline/groups/list-problems.ts',
         'pipeline/groups/published.ts',
         'pipeline/groups/saved.ts',
         'pipeline/lib/content-upload.ts',
         'pipeline/lib/copy-file.ts',
         'pipeline/lib/r2.ts',
+        'pipeline/steps/checks.ts',
         'pipeline/steps/compare.ts',
         'pipeline/steps/upload.ts',
         'pipeline/steps/verify.ts'
@@ -87,6 +90,21 @@ export default defineConfig({
     {
       match: ['pipeline/**'],
       triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline', 'dataset']
+    },
+    // The scripts the three upload checks run: pipeline/test/checks.test.ts holds what the key of a
+    // recorded pass covers, so a change also runs test:pipeline. Before the scripts/** rule: the
+    // first matching rule wins.
+    {
+      match: [
+        'scripts/effect-audit.ts',
+        'scripts/effect-audit-verdicts.ts',
+        'scripts/lib/**',
+        'scripts/money-monotone.ts',
+        'scripts/reach-check.ts',
+        'scripts/record-check.ts',
+        'scripts/record-check-accepted.ts'
+      ],
+      triggers: ['lint', 'check', 'unit', 'e2e', 'pipeline']
     },
     // reference/data/ is written by the record's commands (build) and holds no code;
     // reference/data.spec.ts holds it to the tree, so a change runs the unit specs, and

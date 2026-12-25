@@ -291,7 +291,7 @@ Count keys added to the build's counts (and so to `report.json`; they are not fi
 
 The calibration step imports the prototypes from `src/lib/sim/finance/` for the slope, so the files
 it reaches there are in the simulation group's key and the dataset version (chreode's `dataset` rule
-covers them). A change to one is a dataset change, made at a release. `src/lib/fzp/market-view.ts` is
+covers them). A change to one is a dataset change. `src/lib/fzp/market-view.ts` is
 page code and in no key.
 
 ## The page

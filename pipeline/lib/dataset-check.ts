@@ -38,6 +38,7 @@ export function missingDatasetHelp(v: string, origin: string): string {
   return [
     `${origin} does not serve dataset ${v}. Build and publish it:`,
     '  npm run pipeline -- build',
+    `  npm run pipeline -- checks ${v}`,
     `  npm run pipeline -- upload ${v}`,
     `  npm run pipeline -- verify ${v} --origin ${origin}`,
     'then re-run npm run signoff.',

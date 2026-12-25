@@ -401,8 +401,8 @@ simulation has no project for misses. A miss listed in `scripts/record-check-acc
 owner-accepted lines below, by line key, with the ruling's date and dataset) prints as `accepted`
 and does not fail the check; any other miss exits 1, and a listed line that passes again is
 printed so it can be dropped. `checkLines(targets, sim, inLimit)`, `stageMonthTargets`,
-`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is the
-first of the three upload checks ([pipeline.md](pipeline.md)).
+`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is one
+of the three upload checks, which run together ([pipeline.md](pipeline.md)).
 
 `cap-measure` runs the same runner over the whole window (480 months) with the score series fed
 as the ensemble's plain loop feeds it, so `rows[i].completedNet` is the view's row for row (its spec
