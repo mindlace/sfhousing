@@ -147,7 +147,10 @@ export class DeckBatch {
     return this.#drawPaint(frame, replaced);
   }
 
-  /** The slabs into a pick's target, all as PICK_DECK_ID; a deck with none has nothing to press. */
+  /**
+   * The slabs into a pick's target, all as PICK_DECK_ID and `frame.nudge` nearer; a deck with none
+   * has nothing to press.
+   */
   pick(frame: DeckFrame, replaced: ReadonlySet<string>): void {
     const gl = this.#gl;
     const u = this.#pickUniforms;
@@ -155,8 +158,7 @@ export class DeckBatch {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.useProgram(this.#pickProgram);
-    gl.uniformMatrix4fv(u.u_matrix, false, frame.matrix);
-    gl.uniform4fv(u.u_paint, frame.paint);
+    this.#setShared(u, frame);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#body);
     this.#drawRanges(this.#bodyRanges, replaced);
   }

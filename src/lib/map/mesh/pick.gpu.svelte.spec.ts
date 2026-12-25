@@ -987,6 +987,89 @@ describe('MeshLotsLayer.pick and the bridge decks', () => {
     expect(m.layer!.pick(...at, null)).toEqual(DECK);
   });
 
+  /**
+   * At pixels of the map, once its deck is given: whether the picture shows the deck there, for
+   * `edge` whether it does at only some of the nine round it, and what a press finds, with the
+   * ground and without.
+   */
+  async function presses(m: DeckMap, columns: number[], rows: number[]) {
+    const without = m.pixels();
+    await m.giveDecks();
+    const whole = m.pixels();
+    const drawnAt = (x: number, y: number) => {
+      const i = 4 * ((MAP_PX - 1 - y) * MAP_PX + x);
+      return [0, 1, 2].some((c) => whole[i + c] !== without[i + c]);
+    };
+    const all = [];
+    for (const y of rows)
+      for (const x of columns) {
+        const drawn = drawnAt(x, y);
+        const round = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => drawnAt(x + dx, y + dy)));
+        const at: [number, number] = [x + 0.5, y + 0.5];
+        all.push({
+          at,
+          drawn,
+          edge: round.some((d) => d !== drawn),
+          found: what(under(m, at)),
+          bare: what(m.layer!.pick(...at, null))
+        });
+      }
+    return all;
+  }
+
+  /** The map's pixels from its edge in, that many apart. */
+  const pixelsBy = (step: number) =>
+    Array.from({ length: Math.ceil((MAP_PX - 2) / step) }, (_, i) => 1 + i * step);
+
+  it.each([0.3, 0, -0.2])(
+    'finds a deck whose top is %f m over the ground, not the sand under it',
+    async (overM) => {
+      const slope = hillGrid((_, n) => 50 + 0.05 * n, { at: AT });
+      const m = await mountDecks({
+        decks: [eastward({ topM: 50 + overM, halfM: 12 })],
+        grid: slope,
+        terrain: slope,
+        camera: { ...TOP, pitch: 55 },
+        keepDecks: true
+      });
+      m.runtime.simBuildings.setLotLooks(
+        lotLooksOf([{ kind: LOT_LOOK.cleared, ring: square(0, 0, 90, AT) }])
+      );
+      await simSettled(m);
+      await onDay(m, 150);
+      const all = (await presses(m, pixelsBy(8), pixelsBy(8))).filter((p) => !p.edge);
+      const deck = all.filter((p) => p.drawn);
+      expect(deck.length).toBeGreaterThan(50);
+      expect(deck.filter((p) => p.found !== 'deck')).toEqual([]);
+      const beside = all.filter((p) => !p.drawn);
+      expect(beside.filter((p) => p.found === 'look').length).toBeGreaterThan(25);
+      expect(beside.filter((p) => p.found === 'deck')).toEqual([]);
+    }
+  );
+
+  it.each([6, 2])(
+    'finds a deck %i m up behind a thin crest only where the picture shows it',
+    async (upM) => {
+      const crest = hillGrid((_, n) => 50 + 12 * Math.max(0, 1 - Math.abs(n + 11) / 4), { at: AT });
+      const m = await mountDecks({
+        decks: [eastward({ topM: 50 + upM })],
+        grid: crest,
+        terrain: crest,
+        camera: { ...CLOSE, pitch: 65 },
+        keepDecks: true
+      });
+      const columns = [64, 128, 192];
+      const all = await presses(m, columns, pixelsBy(1));
+      expect(all.filter((p) => p.drawn && !p.edge && p.found !== 'deck')).toEqual([]);
+      // it is there: with no ground to hide it, the pick finds much more of it
+      const hidden = all.filter((p) => !p.drawn && p.bare === 'deck');
+      expect(hidden.length).toBeGreaterThan(10 * columns.length);
+      // two rows, half a metre, where the drawn ground is not quite the ground found
+      const through = hidden.filter((p) => p.found === 'deck');
+      expect(through.length).toBeLessThanOrEqual(2 * columns.length);
+    }
+  );
+
   it('finds a low wall before a low deck, which the picture draws over it', async () => {
     const m = await mountDecks({
       decks: [eastward({ topM: 1, halfM: 12 })],

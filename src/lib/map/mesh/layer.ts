@@ -959,7 +959,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (lifted) this.#drawSheets(gl, input, sim);
     this.#drawTiles(gl, input, false, portion);
     this.#drawModels(gl, input, false);
-    this.#decksDrawn = this.#drawDecks(input, false);
+    this.#decksDrawn = this.#drawDecks(input);
     this.#simDrawn = sim?.shown.length ?? 0;
     this.#simTrianglesDrawn = 0;
     for (const [c] of sim?.shown ?? []) this.#simTrianglesDrawn += c.triangles;
@@ -1137,12 +1137,16 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /** The bridge decks, over the ground they were made for; how many. No zoom fade and no fog. */
-  #drawDecks(input: CustomRenderMethodInput, pick: boolean): number {
+  #drawDecks(input: CustomRenderMethodInput): number {
     if (!this.#deckBatch || this.#ground.state !== 'ready') return 0;
+    return this.#deckBatch.draw(this.#deckFrame(input), NO_STRUCTURES);
+  }
+
+  /** Their slabs in a pick: as much nearer as the picture draws them, or each where it is. */
+  #pickDecks(input: CustomRenderMethodInput, nearer: boolean): void {
+    if (!this.#deckBatch || this.#ground.state !== 'ready') return;
     const frame = this.#deckFrame(input);
-    if (!pick) return this.#deckBatch.draw(frame, NO_STRUCTURES);
-    this.#deckBatch.pick(frame, NO_STRUCTURES);
-    return 0;
+    this.#deckBatch.pick(nearer ? frame : { ...frame, nudge: 0 }, NO_STRUCTURES);
   }
 
   #deckFrame(input: CustomRenderMethodInput): DeckFrame {
@@ -1335,7 +1339,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       const depths = behind && this.#groundDepths(gl, input, behind);
       gl.clearDepth(depths?.sheets ?? 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      // As the frame draws them: the sheets first, leaving no depth, then what stands over them.
+      // As the frame draws them: the sheets first and the decks, leaving no depth, then what stands.
       if (depths) {
         if (sim) {
           this.#drawSimSolids(gl, input, sim, true, 'sheets');
@@ -1344,12 +1348,15 @@ export class MeshLotsLayer implements CustomLayerInterface {
         gl.depthMask(true);
         gl.clearDepth(depths.standing);
         gl.clear(gl.DEPTH_BUFFER_BIT);
+        // A deck on the ground, or a little under it, is found where the picture draws it nearer.
+        this.#pickDecks(input, true);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
       }
       const portion = depths ? 'standing' : 'all';
       this.#drawTiles(gl, input, true, 'all');
       if (sim) this.#drawSimSolids(gl, input, sim, true, portion);
       this.#drawModels(gl, input, true);
-      this.#drawDecks(input, true);
+      this.#pickDecks(input, false);
       if (sim) this.#drawSimGhosts(gl, input, sim, true, portion);
       this.#drawModelGhosts(gl, input, true);
       gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, id);

@@ -43,7 +43,7 @@ export const DECK_PAINT_UNIFORMS = [
   'u_dashEdgeM',
   'u_nearer'
 ] as const;
-export const DECK_PICK_UNIFORMS = ['u_matrix', 'u_paint'] as const;
+export const DECK_PICK_UNIFORMS = ['u_matrix', 'u_nudge', 'u_nudgeGoneM', 'u_paint'] as const;
 
 /** `deckPaintAt`'s twelve floats a kind, and how wide a slab is drawn. */
 const PAINT_GLSL = `
@@ -82,6 +82,22 @@ float nudgedDepth(float clipZ) {
 }
 `;
 
+/** What the slab's passes share: a face's normal, and the depth it is drawn at. */
+const SLAB_GLSL = `
+in vec3 v_place;
+in float v_overGroundM;
+${NUDGE_GLSL}
+// Outward, as the tiles derive it (mesh/shaders.ts): the tile frame is a mirror image of the
+// screen's.
+vec3 slabNormal() { return -normalize(cross(dFdx(v_place), dFdy(v_place))); }
+float slabDepth(vec3 n) {
+  // What is under the ground, a landed end's face or a solid one's foot, stays there. A top is drawn
+  // nearer all the same: one a little under the grid's ground is a road that lies on it.
+  bool buried = v_overGroundM < 0.0 && n.z < 0.5;
+  return nudgedDepth(buried ? 0.0 : nudgeAt(v_overGroundM));
+}
+`;
+
 /** How high a side is on screen, canvas pixels, where it has all its own shade, and where none. */
 const FULL_SHADE_PX = 1.25;
 const NO_SHADE_PX = 0.5;
@@ -109,23 +125,16 @@ void main() {
 
 export const DECK_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
-in vec3 v_place;
-in float v_overGroundM;
 in float v_faceUnits;
 uniform vec3 u_lightDir;
 uniform float u_lightIntensity;
 uniform vec3 u_color;
 out vec4 fragColor;
-${NUDGE_GLSL}
+${SLAB_GLSL}
 ${FILL_EXTRUSION_LIGHT_GLSL}
 void main() {
-  // The face's outward normal, as the tiles derive it (mesh/shaders.ts): the tile frame is a
-  // mirror image of the screen's.
-  vec3 n = -normalize(cross(dFdx(v_place), dFdy(v_place)));
-  // What is under the ground, a landed end's face or a solid one's foot, stays there. A top is drawn
-  // nearer all the same: one a little under the grid's ground is a road that lies on it.
-  bool buried = v_overGroundM < 0.0 && n.z < 0.5;
-  gl_FragDepth = nudgedDepth(buried ? 0.0 : nudgeAt(v_overGroundM));
+  vec3 n = slabNormal();
+  gl_FragDepth = slabDepth(n);
   // A side is as dark as the walls of a building under about 100 m. One thinner than a pixel would
   // be a row of dark dots that jump as the map moves: it goes over to the top's shade.
   float facePixels = v_faceUnits / max(length(vec2(dFdx(v_place.z), dFdy(v_place.z))), 1e-9);
@@ -134,15 +143,14 @@ void main() {
   fragColor = vec4(mix(topColor, fillExtrusionLit(u_color, n, 0.0), shadeShare), 1.0);
 }`;
 
-/**
- * The slab in a pick, over DECK_VERTEX_SHADER: as wide as it is drawn, and at its own depth, for a
- * pick has no drawn ground to clear and would find it through the foot of what stands before it.
- */
+/** The slab in a pick, over DECK_VERTEX_SHADER: as wide as it is drawn, `u_nudge` nearer. */
 export const DECK_PICK_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 out vec4 fragColor;
+${SLAB_GLSL}
 ${PICK_COLOR_GLSL}
 void main() {
+  gl_FragDepth = slabDepth(slabNormal());
   fragColor = pickColor(${PICK_DECK_ID}u);
 }`;
 
