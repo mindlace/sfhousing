@@ -468,12 +468,12 @@ async function cityOf(
 }
 
 /**
- * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot
- * draw (`roofFitsProblem`), or a building-fronts entry made on other inputs or with a record of a
+ * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot draw
+ * (`roofFitsProblem`), or a building-fronts entry made on other inputs or with a record of a
  * building that a shape file names; verify the raw cache (the lock minus building-solids);
  * normalise, run the SQL through 50_clip and the render boxes (76); mesh the render pieces into
- * buildings.parquet and pieces.parquet, and the houses with a front into fronts.parquet, beside inputs.json; store
- * them and replace the lock's building-solids entry.
+ * buildings.parquet and pieces.parquet, and the houses with a front into fronts.parquet, beside
+ * inputs.json; store them and replace the lock's building-solids entry.
  * A building with an accepted roof fit is drawn from it where the assembly can
  * (`assemblePiecesCounting`); without a building-roof-fits entry every building is meshed from
  * its boxes, as the step says. Prints one line a count, the bytes and the seconds. A piece naming

@@ -126,8 +126,8 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
  * the boxes, the roof fits, the decks, the ground, the fronts and the solids, as their commands
- * run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is left out: build may
- * run on a machine with another pin or none.
+ * run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is left out: build
+ * may run on a machine with another pin or none.
  */
 export async function staleWarnings(
   lock: Lock,

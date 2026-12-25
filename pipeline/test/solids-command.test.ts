@@ -1142,7 +1142,7 @@ describe('the house fronts of the mini', () => {
     expect(said).toContain(
       "LiDAR tiles missing or not as locked, 1 of 1 (fetch --restore --lidar gets them): every house's body is today's"
     );
-    // so that a build that ships refuses it, and no later run takes these files for the ones the LiDAR gives
+    // so that a build that ships refuses it, and no later run takes these files for the LiDAR's
     expect(solidsEntry(c).upstreamVersion).toMatch(/ usgs-lidar-sf=[0-9a-f]{12}/);
     expect(solidsEntry(blind).upstreamVersion).toContain(' usgs-lidar-sf=-');
     expect(countOf(said, 'no_lidar')).toBe(
