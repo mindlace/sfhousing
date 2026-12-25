@@ -36,6 +36,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[48156.503,29805.031],"angle":-38.3},
   "pastFootprintM": 1.1,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west pavilion entablature","levels":[{"z":14.5,"outline":[[-55.69,-0.71],[-50.55,-2.96],[-47.64,3.67],[-52.78,5.92]]},{"z":16.73}]},
@@ -113,7 +114,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "05b40061bf159710a25d6e7c6d9252867e78fa0e3ca937eed6566e80400991aa",
+      "shape": "3c30a7b64aef8a83b8720c7a46db36de24f37e3649725cd144cc4cde2ccd26da",
       "today": "c306d9cf25d616b7099e6abad90c4e961f00f03af10c7546f21df3086d1c83e7",
       "points": "5a5a2b8f7accdc681777469db633b3a308d89cbb31e0375c37e338fe6e4e7d2b"
     },

@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51172.343,20179.597],"angle":-5.7},
   "pastFootprintM": 0.6,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"upper west","levels":[{"z":0,"outline":[[-7.867,4.553],[-0.197,6.825],[-5.848,25.906],[-13.519,23.634]]},{"z":13.25},{"z":17.1,"outline":[[-0.292,6.797],[-0.197,6.825],[-5.848,25.906],[-5.944,25.877]]}]},
@@ -49,7 +50,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "df41504344ab0609f188188714a871040146b71ea5052a00ec930bbee534b9e9",
+      "shape": "699f7f6b37187cbaa2157ed3c8f109189888112930fb458226f8cb7ddca8d00c",
       "today": "7f19e33fe0e00c8b6c969c9429ca98630f28aa775b7da2ad99bc24fd7ec0ce5d",
       "points": "92f53458514b398c6b25666ad37902dd90fba67c01611ab8ee708af27fda5040"
     },

@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51089.656,26237.611],"angle":-20.4},
   "pastFootprintM": 1,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west front","levels":[{"z":0,"outline":[[-27.8,-11.5],[-21.6,-11.3],[-21.6,1.5],[-27.8,1.4]]},{"z":7.12}]},
@@ -40,7 +41,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "f0695ff54e878e9d6b82a62d4445d931a28b0c107c6714b021f7532fd3a3d345",
+      "shape": "69074eaea08896d66558dd22a807a79272739ed98c86e81a564e82e2e1271e1b",
       "today": "034a1f11b2329f43513fcfe91af4b169fc795c31b2b540e1b70628f0ce2c9278",
       "points": "b54c581784a272c763276e08cd0be44b4491a67d9dbdf80d31b9848854ab4385"
     },

@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51609.922,22897.996],"angle":-4},
   "pastFootprintM": 0.6,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"rect":[-11.9,-24.35,3.75,33.8]},{"z":4.95},{"z":7.5,"rect":[-4.1499999999999995,-24.35,-4.05,33.8]}]},
@@ -29,7 +30,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "d9aab5cb76aadde50afcda9fa2b490b5e0db3c0e79f8154a024defca3a123a7b",
+      "shape": "b31bc211031019c9ed44675586242acec74940a7a9625bc6db59fc89300921ed",
       "today": "e51e71dadbbb4e9cd85d775789cf9420072c9d0d5a70aa0e6b0cc9d5b38028c1",
       "points": "e1568dc0da4c0b783dea8f3b0d27330d0369b3284e9e884f4495a8fff313a51d"
     },

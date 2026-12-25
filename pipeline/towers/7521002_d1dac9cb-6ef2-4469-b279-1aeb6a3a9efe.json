@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[48922.967,23299.611],"angle":-4.3},
   "pastFootprintM": 3.2,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"core","levels":[{"z":0,"outline":[[-15.1,-15.1],[15.1,-15.1],[15.1,15.1],[-15.1,15.1]]},{"z":8.4},{"z":12.1,"outline":[[-0.05,-0.05],[0.05,-0.05],[0.05,0.05],[-0.05,0.05]]}]},
@@ -30,7 +31,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "d0966d8fb13179a10c553db8e9eceb9a987d517230573046779cf9a912089ff9",
+      "shape": "b6afbc1c097cd3f193ccf15e614821ecaf8f5e4773d736244b0f5415e72789bb",
       "today": "6fcb47eaf9a34fe2826377eb5d227d505fc1e66e75ab22ad51e921dd8373d089",
       "points": "e2d03906d9ec9ab032780bd1b83912248d4821ffc401bcfcc1ee36369268aaa3"
     },

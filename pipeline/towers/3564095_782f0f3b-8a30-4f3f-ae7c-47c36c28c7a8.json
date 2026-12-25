@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[49594.338,25559.602],"angle":3.6},
   "pastFootprintM": 0.6,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"south wing","levels":[{"z":0,"outline":[[-14.3,-15.1],[-1.8,-15.1],[-1.8,-10.3],[14.8,-10.3],[14.8,2.3],[-14.3,2.3]]},{"z":3.5}]},
@@ -23,7 +24,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "143985cadf5d06bb87db65ac385acc322135384552ed90477a8a05dbd00ee0e6",
+      "shape": "596a1514d3e48f7c2634a2237bf7ab9a6fa1bab7fe4aef6c154e7dcc8b26090f",
       "today": "a0659234e20854f5965b24ee50da136215bd4db2eb3e73c8355bb8759d6372e0",
       "points": "8980d7bd834a938841ae1e72af073b8e366d795a8e00c4b774d60a061897966d"
     },

@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[54144.276,23500.405],"angle":3.7},
   "pastFootprintM": 0.3,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"shed, gable","levels":[{"z":0,"rect":[-14.8,-11.5,16.5,13.8]},{"z":7.35},{"z":11.45,"rect":[-14.8,1.05,16.5,1.15]}]},
@@ -25,7 +26,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "180ac56647b48664111dce7f7b3c035eaab805dedbd852d59b2aa3ac3df4435b",
+      "shape": "4bfe08484d23c06e3b1b88ce9dcc3e482aca4e3c8130b352f0e1dc46f70f6c4e",
       "today": "28f11053e7a2d2436deab8b4ddb6ca6610a6743ac46832658317454ca51b9fa3",
       "points": "594a039327b53b6d47701959e589a448a4d70bc91c124859056bceb9744cce46"
     },
