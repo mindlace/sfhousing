@@ -283,7 +283,7 @@ Without the artifact `build` writes no mesh tiles, warns (`no building-solids ar
 - `mesh_tiles.fronts.lots_missing`: pieces with a mesh whose lot no z15 part holds. A strip on no lot of which the front leaves nothing, or a flap with no area, is not one
 - `solids.fronts.fallback.failed`: houses whose front ended in an error
 
-A live build must also have guessed at least `FRONTS.bars.heldOutTypePct` of the hidden types right and be at most `FRONTS.bars.mixPoints` off in any type's share. The detail ends with the houses, their source, the triangles and each fallback with a count; none of those fail it, `no_kit` (a type the kit does not have yet) among them. `mesh_tiles.fronts.houses` must be `solids.fronts`: no house may lose its front on the way to the tiles.
+A live build must also have guessed at least `FRONTS.bars.heldOutTypePct` of the hidden types right and be at most `FRONTS.bars.mixPoints` off in any type's share. The detail ends with the houses, their source, the triangles and each fallback with a count; none of those fail it. `mesh_tiles.fronts.houses` must be `solids.fronts`: no house may lose its front on the way to the tiles.
 
 The golden pins the decoded mesh tiles of the mini fixture (`pipeline/test/fixtures/mini/golden/mesh-tiles.decoded.json`, `formatMeshTilesDump`). It has fronts on seven buildings (b01, b02, b03, b04, b06, b10 and b13), all in tile 15/5241/12667, and one hand-made tower, b14 on lot 3512014, from its own folder of shape files (`pipeline/test/fixtures/mini/towers/`); a run without `--fixture` reads `pipeline/towers/` only.
 
