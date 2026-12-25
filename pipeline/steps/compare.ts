@@ -75,7 +75,8 @@ function notIn(a: readonly string[], b: readonly string[]): string[] {
 
 /**
  * What the group `a` just built reports otherwise than the copy `b`: each count, warning, check
- * and list of the decks, with what `b` has. What a group reads without its key covering it may show in no file.
+ * and list of the decks, with what `b` has. What a group reads without its key covering it may show
+ * in no file.
  */
 export function differingResults(a: GroupList, b: GroupList): string[] {
   const checksOf = ({ part }: GroupList) =>
@@ -205,6 +206,6 @@ export function differenceProblem(
 /** What the build says when `differenceProblem` finds nothing: what was compared, and what not. */
 export const sameAs = (other: Compared): string =>
   other.kind === 'groups'
-    ? `no file, count, warning or check differs from ${other.called}`
+    ? `no file, count, warning, check or list of the decks differs from ${other.called}`
     : `no file differs from ${other.called}, whose manifest does not tell its counts, warnings, ` +
-      "checks and the record check's files";
+      "checks, lists of the decks and the record check's files";

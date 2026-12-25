@@ -121,7 +121,7 @@ describe('build --fresh --compare', () => {
     await build(opts);
     expect(fake.ran).toEqual(['shared', 'simulation', 'map']);
     expect(opts.lines.join('\n')).toMatch(
-      /no file, count, warning or check differs from the saved simulation and the saved/
+      /no file, count, warning, check or list of the decks differs from the saved simulation and the saved/
     );
   });
 

@@ -100,7 +100,7 @@ export interface BuildOpts {
   /**
    * With `fresh`: hold the built files to each group's saved copy, else its published one, or to a
    * published version. A `BuildError` names each file that differs, and against a group's copy each
-   * count, warning and check too; nothing is saved then.
+   * count, warning, check and list of the decks too; nothing is saved then.
    */
   compare?: true | string;
   /** How the published groups are asked for (default: the network, from staging). */

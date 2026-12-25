@@ -224,7 +224,7 @@ What `checks` and `upload` refuse is in [Finishing a branch](#finishing-a-branch
 - after an upgrade of a package that shapes data, such as DuckDB, or of Node: neither is in a key, so no key moves and the old files would go on being used;
 - before each production release, as `--compare <v>` with the version to be released ([deploy.md](deploy.md), "Release flow").
 
-`--fresh --compare <v>` compares with the published version `<v>`, by the addresses in its manifest. It is the form for a branch that moves a key and should not change a file, since nothing has the new key yet: give `main`'s version. A manifest has no counts, warnings or checks and does not name the record check's files, so those are not compared.
+`--fresh --compare <v>` compares with the published version `<v>`, by the addresses in its manifest. It is the form for a branch that moves a key and should not change a file, since nothing has the new key yet: give `main`'s version. A manifest has no counts, warnings, checks or lists of the decks and does not name the record check's files, so those are not compared.
 
 A comparison never changes a saved copy. When nothing differs, it saves a group that had none. When something does, it saves nothing, and the built files stay in `pipeline/out/<v>/` without a manifest, so they can be looked at and not uploaded.
 

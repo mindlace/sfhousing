@@ -269,7 +269,7 @@ const steps: Record<string, Command> = {
     }
   },
   build: {
-    help: 'verify the lock, build out/<v>/ and run the invariants; a group whose key did not move is taken from the shared cache or from staging, else run [--force <group>: run simulation or map again] [--fresh: run both] [--fresh --compare [<v>]: also fail on any file, count, warning or check that differs from the saved or published groups, or from the published version <v>] [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
+    help: 'verify the lock, build out/<v>/ and run the invariants; a group whose key did not move is taken from the shared cache or from staging, else run [--force <group>: run simulation or map again] [--fresh: run both] [--fresh --compare [<v>]: also fail on any file, count, warning, check or list of the decks that differs from the saved or published groups, or from the published version <v>] [--skip-tiles] [--lock <path>: a scratch lock; the manifest says scratch and only upload --local takes it]',
     run: async () => {
       const choices = chosen('build');
       return choices ? runBuild(choices) : 2;
