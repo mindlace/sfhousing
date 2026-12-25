@@ -1,0 +1,40 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "345a7dda-14b5-4e28-8c2b-fb1cccb2301c",
+  "lots": ["4000024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52899.118,25522.66],"angle":4.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"main building","levels":[{"z":0,"outline":[[-15.5,-23.2],[15,-23.2],[15,0],[0,0],[0,22.8],[-15.5,22.8]]},{"z":8.03}]},
+      {"name":"gabled wing, west slope","levels":[{"z":0,"rect":[-0.1,-0.1,5,22.8]},{"z":6.3},{"z":7.9,"rect":[4.2,-0.1,5,22.8]}]},
+      {"name":"gabled wing, east slope","levels":[{"z":0,"rect":[4.2,-0.1,15,22.8]},{"z":4.45},{"z":5.95,"rect":[4.2,-0.1,10,22.8]},{"z":7.9,"rect":[4.2,-0.1,5,22.8]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7efa72b989260a8d56c038ba8c4b914e696f4023d5a3d69bb5b78004e988b930",
+      "today": "f4a8fec62d1b52e5fd32083f91e483e2e9df93d113334454b8ec9f7d07439228",
+      "points": "2137d88977afc225dbb1af17e8d4bc649b70e9a7bc3b7ecd8bd909749858fa28"
+    },
+    "points": 102244,
+    "today": {
+      "wallM": 0.571,
+      "roofM": 0.246,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.457,
+      "roofM": 0.234,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}
