@@ -67,7 +67,6 @@ import { boxesCodeHash } from '../lib/version.js';
 import { lidarTilesOf, readLidarLock } from '../sources/lidar.js';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { overtureReleaseProblem } from '../sources/overture.js';
-import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos.js';
 
 /** The mini fixture's fixed retrieval date (make-fixture.ts); `boxes --fixture` stamps it (F1). */
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
@@ -545,11 +544,7 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
   const db = await openDuck();
   try {
     const norm = join(work, 'norm');
-    await normaliseAll(db, main, o.rawDir, norm, {
-      byName: o.byName,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV[o.fixture ? 'fixture' : 'live'],
-      ids: SOURCE_IDS
-    });
+    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
     await loadNormalised(db, norm, SOURCE_IDS);
     await runSql(db, '50_clip.sql');
     const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));

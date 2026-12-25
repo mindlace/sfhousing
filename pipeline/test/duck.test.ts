@@ -1,6 +1,9 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAP_SQL_VARS } from '../config';
-import { openDuck } from '../lib/duck';
+import { openDuck, runSqlFile } from '../lib/duck';
 
 describe('openDuck', () => {
   it('loads spatial, sets SQL variables, transforms to EPSG:7131 and returns plain numbers', async () => {
@@ -27,6 +30,30 @@ describe('openDuck', () => {
       expect(await given.all(select)).toEqual([
         { of_shared: 2, of_map: 0.25, of_simulation: null }
       ]);
+    } finally {
+      plain.close();
+      given.close();
+    }
+  });
+});
+
+describe('runSqlFile', () => {
+  it('refuses a file that reads a variable the database does not have', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'sfh-sql-')), '99_strips.sql');
+    writeFileSync(
+      file,
+      `CREATE OR REPLACE TABLE strips AS SELECT 1 AS a
+         WHERE 1 >= getvariable('render_min_piece_m2') AND 3 > getvariable( 'min_piece_m2' );`
+    );
+    const plain = await openDuck();
+    const given = await openDuck({ vars: MAP_SQL_VARS });
+    try {
+      await expect(runSqlFile(plain, file)).rejects.toThrow(
+        /99_strips\.sql reads SQL variables that are not set: render_min_piece_m2$/
+      );
+      expect(await plain.all('SELECT table_name FROM duckdb_tables()')).toEqual([]);
+      await runSqlFile(given, file);
+      expect(await given.all('SELECT a FROM strips')).toEqual([{ a: 1 }]);
     } finally {
       plain.close();
       given.close();

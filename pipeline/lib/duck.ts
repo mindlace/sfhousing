@@ -27,8 +27,8 @@ function plain(v: unknown): unknown {
 }
 
 /**
- * A database with spatial loaded and the shared SQL variables set, and `vars` beside them: a group's
- * own (`SIMULATION_SQL_VARS`, `MAP_SQL_VARS`), without which its SQL reads NULL.
+ * A database with spatial loaded and the shared SQL variables set, and `vars` beside them: a
+ * group's own (`SIMULATION_SQL_VARS`, `MAP_SQL_VARS`), without which `runSqlFile` refuses its SQL.
  */
 export async function openDuck(
   opts: { httpfs?: boolean; path?: string; vars?: Record<string, number> } = {}
@@ -108,7 +108,21 @@ export async function createTableFromRows(
   }
 }
 
-/** Read a SQL file and run it whole (multi-statement). */
+/**
+ * Read a SQL file and run it whole (multi-statement). Throws before running any of it when it reads
+ * a variable that is not set on `db`: DuckDB gives NULL for one, and a comparison with NULL drops
+ * every row in silence.
+ */
 export async function runSqlFile(db: Duck, file: string): Promise<void> {
-  await db.run(await readFile(file, 'utf8'));
+  const text = await readFile(file, 'utf8');
+  const read = new Set([...text.matchAll(/getvariable\(\s*'([^']+)'\s*\)/gi)].map((m) => m[1]));
+  if (read.size > 0) {
+    const rows = await db.all<{ name: string }>('SELECT name FROM duckdb_variables()');
+    const set = new Set(rows.map((r) => r.name));
+    const missing = [...read].filter((name) => !set.has(name));
+    if (missing.length > 0) {
+      throw new Error(`${file} reads SQL variables that are not set: ${missing.join(', ')}`);
+    }
+  }
+  await db.run(text);
 }

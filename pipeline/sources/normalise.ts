@@ -2,27 +2,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Duck } from '../lib/duck';
 import { rawPath, type Lock } from '../lib/lock';
-import { DATASF, type DatasfId } from './datasf';
 import { normaliseLand, tilesParquet } from './land';
-import { normaliseSfbosExemptions } from './sfbos';
 
-export interface NormaliseOpts {
-  /** SB 79 exemption transcription (path 2); default `SB79_EXEMPTIONS_CSV.live`. */
-  exemptionsCsv?: string;
-}
+// The sources of the shared tables (docs/dev/pipeline.md). Those only the simulation reads are in
+// normalise-simulation.ts and census.ts, so that an edit to them leaves the map's key alone.
 
 export type SourceId =
   | 'datasf-parcels'
   | 'datasf-landuse-2023'
   | 'datasf-footprints'
   | 'datasf-neighborhoods'
-  | 'datasf-height-bulk'
   | 'datasf-parcel-attrs'
   | 'datasf-assessor-roll'
   | 'datasf-streets'
   | 'datasf-city-lands'
-  | 'datasf-historic-status'
-  | 'sfbos-sb79-exemptions'
   | 'overture-buildings'
   | 'overture-building-parts'
   | 'protomaps-basemap';
@@ -32,13 +25,10 @@ export const SOURCE_IDS: SourceId[] = [
   'datasf-landuse-2023',
   'datasf-footprints',
   'datasf-neighborhoods',
-  'datasf-height-bulk',
   'datasf-parcel-attrs',
   'datasf-assessor-roll',
   'datasf-streets',
   'datasf-city-lands',
-  'datasf-historic-status',
-  'sfbos-sb79-exemptions',
   'overture-buildings',
   'overture-building-parts',
   'protomaps-basemap'
@@ -61,28 +51,29 @@ const EMPTY_SELECT: Partial<Record<SourceId, string>> = {
     NULL::VARCHAR[] AS datasets, NULL::GEOMETRY AS geom WHERE false`
 };
 
+/** The sources whose raw pages are CSV; the fetch gets the others as GeoJSON. */
+export const CSV_IDS: readonly SourceId[] = ['datasf-parcel-attrs', 'datasf-assessor-roll'];
+
 /** Normalised parquet basename -> src_ table. */
 const TABLES: Record<SourceId, string> = {
   'datasf-parcels': 'src_parcels',
   'datasf-landuse-2023': 'src_landuse',
   'datasf-footprints': 'src_footprints',
   'datasf-neighborhoods': 'src_neighborhoods',
-  'datasf-height-bulk': 'src_height_bulk',
   'datasf-parcel-attrs': 'src_parcel_attrs',
   'datasf-assessor-roll': 'src_roll',
   'datasf-streets': 'src_streets',
   'datasf-city-lands': 'src_city_lands',
-  'datasf-historic-status': 'src_historic',
-  'sfbos-sb79-exemptions': 'src_sb79_exempt',
   'overture-buildings': 'src_overture',
   'overture-building-parts': 'src_overture_parts',
   'protomaps-basemap': 'src_land'
 };
 
-const q = (s: string) => `'${s.replaceAll("'", "''")}'`;
+/** A SQL string literal. */
+export const q = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
 /** UNION ALL BY NAME over every GeoJSON page (SODA lower-cases column names). */
-function readPages(files: string[]): string {
+export function readPages(files: string[]): string {
   return files.map((f) => `SELECT * FROM ST_Read(${q(f)})`).join('\nUNION ALL BY NAME\n');
 }
 
@@ -90,15 +81,13 @@ function readPages(files: string[]): string {
  * Every CSV page as text (spec §4.1: `read_csv(all_varchar=true)`, then `TRY_CAST`). Options are
  * explicit because live raw files are named by sha256, with no extension to sniff from.
  */
-function readCsvPages(files: string[]): string {
+export function readCsvPages(files: string[]): string {
   return `SELECT * FROM read_csv([${files.map(q).join(', ')}], header = true, all_varchar = true,
     union_by_name = true, delim = ',', quote = '"', escape = '"')`;
 }
 
-const isCsv = (id: SourceId) => id in DATASF && DATASF[id as DatasfId].format === 'csv';
-
 /** Text column -> trimmed text, '' -> NULL; `upper` also upper-cases (parcel ids). */
-function txt(cols: Set<string>, name: string, upper = false): string {
+export function txt(cols: Set<string>, name: string, upper = false): string {
   if (!cols.has(name)) return `NULL::VARCHAR AS ${name}`;
   const t = upper ? `upper(trim(${name}))` : `trim(${name})`;
   return `NULLIF(${t}, '') AS ${name}`;
@@ -169,12 +158,12 @@ function castFlags(
 }
 
 /** Column absent from every page of a source -> NULL, so a sparse fixture still normalises. */
-async function columnsOf(db: Duck, rel: string): Promise<Set<string>> {
+export async function columnsOf(db: Duck, rel: string): Promise<Set<string>> {
   const rows = await db.all<{ column_name: string }>(`DESCRIBE SELECT * FROM (${rel})`);
   return new Set(rows.map((r) => r.column_name));
 }
 
-function sel(cols: Set<string>, name: string, type: string): string {
+export function sel(cols: Set<string>, name: string, type: string): string {
   return cols.has(name) ? `TRY_CAST(${name} AS ${type}) AS ${name}` : `NULL::${type} AS ${name}`;
 }
 
@@ -201,17 +190,10 @@ async function buildSelect(
       FROM read_parquet([${list}]) ORDER BY id`;
   }
   if (id === 'protomaps-basemap') throw new Error('protomaps-basemap is decoded by normaliseLand');
-  if (id === 'sfbos-sb79-exemptions') {
-    throw new Error('sfbos-sb79-exemptions is read by normaliseSfbosExemptions');
-  }
-  const pages = isCsv(id) ? readCsvPages(rawFiles) : readPages(rawFiles);
+  const pages = CSV_IDS.includes(id) ? readCsvPages(rawFiles) : readPages(rawFiles);
   const cols = await columnsOf(db, pages);
   const p = `(${pages})`;
   switch (id) {
-    case 'datasf-height-bulk':
-      // Height strings stay verbatim: parseHeightDistrict (spec §4.2) normalises them.
-      return `SELECT ${sel(cols, 'height', 'VARCHAR')}, ${sel(cols, 'gen_hght', 'VARCHAR')}, geom
-        FROM ${p} ORDER BY height, gen_hght, ST_AsHEXWKB(geom)`;
     case 'datasf-parcel-attrs': {
       // `active` other than true/1/false/0 (or blank) is NULL; 80_scenario.sql reads NULL as
       // retired and counts it (sd.attrs.active-unknown).
@@ -293,11 +275,6 @@ async function buildSelect(
         ${txt(cols, 'department_name')}, ${txt(cols, 'category')},
         ST_Transform(ST_MakeValid(geom), 'EPSG:4326', 'EPSG:7131', always_xy := true) AS geom
         FROM ${p} ORDER BY land_id, ST_AsHEXWKB(geom)`;
-    case 'datasf-historic-status':
-      // Codes stay verbatim (`A*` included); the policy step ranks them.
-      return `SELECT ${txt(cols, 'apn', true)}, ${txt(cols, 'ceqacode')},
-        ${txt(cols, 'ceqacodea10a11')}
-        FROM ${p} ORDER BY ALL`;
     case 'overture-buildings':
       return `SELECT ${sel(cols, 'id', 'VARCHAR')}, ${sel(cols, 'height', 'DOUBLE')},
         ${cols.has('num_floors') ? 'CAST(TRY_CAST(num_floors AS DOUBLE) AS INTEGER)' : 'NULL::INTEGER'} AS num_floors,
@@ -320,32 +297,28 @@ async function buildSelect(
  * Normalise one source's raw files into `<outParquet>`; returns the row count. `parquet` says
  * the inputs are already in the src_overture schema (the live fetch output); callers derive it
  * from the lock file names, because live raw files on disk are named by sha256 (no extension).
- * Default: every path ends in `.parquet`. `exemptionsCsv` is the SB 79 exemption transcription
- * (default the vendored live one).
+ * Default: every path ends in `.parquet`.
  */
 export async function normalise(
   db: Duck,
   id: SourceId,
   rawFiles: string[],
   outParquet: string,
-  parquet: boolean = rawFiles.every((f) => f.endsWith('.parquet')),
-  opts: NormaliseOpts = {}
+  parquet: boolean = rawFiles.every((f) => f.endsWith('.parquet'))
 ): Promise<number> {
   if (id === 'protomaps-basemap') return normaliseLand(db, rawFiles[0], outParquet);
-  if (id === 'sfbos-sb79-exemptions') {
-    return normaliseSfbosExemptions(db, rawFiles, outParquet, opts.exemptionsCsv);
-  }
-  const select = await buildSelect(db, id, rawFiles, parquet);
+  return writeParquet(db, await buildSelect(db, id, rawFiles, parquet), outParquet);
+}
+
+/** Write the rows of `select` to `outParquet`, making its folder; returns the row count. */
+export async function writeParquet(db: Duck, select: string, outParquet: string): Promise<number> {
   fs.mkdirSync(path.dirname(outParquet), { recursive: true });
   await db.run(`COPY (${select}) TO ${q(outParquet)} (FORMAT parquet)`);
   const [r] = await db.all<{ n: number }>(`SELECT count(*) n FROM read_parquet(${q(outParquet)})`);
   return r.n;
 }
 
-/**
- * CREATE TABLE src_* AS SELECT * FROM read_parquet(<normDir>/<id>.parquet) for each of `ids`. The
- * census and DMV tables are `loadCensus`'s.
- */
+/** CREATE TABLE src_* AS SELECT * FROM read_parquet(<normDir>/<id>.parquet) for each of `ids`. */
 export async function loadNormalised(
   db: Duck,
   normDir: string,
@@ -362,16 +335,13 @@ export async function loadNormalised(
   }
 }
 
-/**
- * Normalise the sources `ids` of the lock into `<normDir>/<id>.parquet`; returns row counts by id.
- * The census and DMV sources are `normaliseCensus`'s.
- */
+/** Normalise the sources `ids` of the lock into `<normDir>/<id>.parquet`; row counts by id. */
 export async function normaliseAll(
   db: Duck,
   lock: Lock,
   rawDir: string,
   normDir: string,
-  opts: { byName?: boolean } & NormaliseOpts & { ids: readonly SourceId[] }
+  opts: { byName?: boolean; ids: readonly SourceId[] }
 ): Promise<Partial<Record<SourceId, number>>> {
   const rows: Partial<Record<SourceId, number>> = {};
   for (const id of opts.ids) {
@@ -387,7 +357,7 @@ export async function normaliseAll(
     const files = entry.files.map((f) => path.resolve(rawPath(rawDir, f, opts.byName)));
     const parquet = entry.files.every((f) => f.name.endsWith('.parquet'));
     const out = path.join(normDir, `${id}.parquet`);
-    rows[id] = await normalise(db, id, files, out, parquet, opts);
+    rows[id] = await normalise(db, id, files, out, parquet);
   }
   return rows;
 }

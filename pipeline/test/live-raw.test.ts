@@ -7,6 +7,7 @@ import { openDuck } from '../lib/duck';
 import { readLock, type Lock } from '../lib/lock';
 import { storeBytes } from '../lib/raw';
 import { SOURCE_IDS, loadNormalised, normalise, normaliseAll } from '../sources/normalise';
+import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { materialiseFonts } from '../steps/build';
 import { MINI } from './helpers';
@@ -56,10 +57,12 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         }
       }
       expect(existsSync(join(raw, lock.sources[0].files[0].sha256))).toBe(true);
-      const counts = await normaliseAll(db, lock, raw, norm, {
-        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
-        ids: SOURCE_IDS
-      });
+      const counts = {
+        ...(await normaliseAll(db, lock, raw, norm, { ids: SOURCE_IDS })),
+        ...(await normaliseSimulationSources(db, lock, raw, norm, {
+          exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+        }))
+      };
       expect(counts).toEqual({
         // Lot 19 (3512019) adds a parcel, land-use, attrs and historic row and two roll rows; lots
         // 20-25 (road-like rule) a parcel, land-use and attrs row each, lot 21 two roll rows and
@@ -80,6 +83,7 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         'protomaps-basemap': 2
       });
       await loadNormalised(db, norm, SOURCE_IDS);
+      await loadSimulationSources(db, norm);
       const [r] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture');
       expect(r.n).toBe(14);
       const [pr] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture_parts');

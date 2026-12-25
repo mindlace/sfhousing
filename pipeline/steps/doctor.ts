@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { TOOL_VERSIONS } from '../config/map';
+import { MAP_TOOL_VERSIONS } from '../config/map';
 import { sharedCache, type SharedCache } from '../lib/cache-root';
 import { openDuck } from '../lib/duck';
 import { run as realRun, which as realWhich } from '../lib/exec';
@@ -96,12 +96,12 @@ export async function doctor(
   } else {
     const r = await run('tippecanoe', ['--version']);
     const out = `${r.stdout}${r.stderr}`.trim();
-    const ok = r.code === 0 && out.includes(`v${TOOL_VERSIONS.tippecanoe}`);
+    const ok = r.code === 0 && out.includes(`v${MAP_TOOL_VERSIONS.tippecanoe}`);
     checks.push({
       name: 'tippecanoe',
       ok,
       found: out || undefined,
-      hint: ok ? undefined : `${tipHint} (need ${TOOL_VERSIONS.tippecanoe})`
+      hint: ok ? undefined : `${tipHint} (need ${MAP_TOOL_VERSIONS.tippecanoe})`
     });
   }
 
@@ -111,17 +111,17 @@ export async function doctor(
   } else {
     const r = await run('pmtiles', ['version']);
     let out = `${r.stdout}${r.stderr}`.trim();
-    let ok = r.code === 0 && out.includes(TOOL_VERSIONS.pmtiles);
+    let ok = r.code === 0 && out.includes(MAP_TOOL_VERSIONS.pmtiles);
     if (r.code === 0 && !ok && /\bdev\b/.test(out)) {
       const b = await run('brew', ['list', '--versions', 'pmtiles']);
       out = b.stdout.trim();
-      ok = b.code === 0 && out.includes(TOOL_VERSIONS.pmtiles);
+      ok = b.code === 0 && out.includes(MAP_TOOL_VERSIONS.pmtiles);
     }
     checks.push({
       name: 'pmtiles',
       ok,
       found: out || undefined,
-      hint: ok ? undefined : `${pmHint} (need ${TOOL_VERSIONS.pmtiles})`
+      hint: ok ? undefined : `${pmHint} (need ${MAP_TOOL_VERSIONS.pmtiles})`
     });
   }
 

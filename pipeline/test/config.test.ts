@@ -31,6 +31,15 @@ describe('pipeline settings', () => {
     expect(shared.SHARED_SQL_VARS).not.toHaveProperty('render_min_piece_m2');
   });
 
+  it('each tool is pinned beside what runs it', () => {
+    expect(Object.keys(shared.SHARED_TOOL_VERSIONS)).toEqual(['duckdb', 'node']);
+    expect(Object.keys(map.MAP_TOOL_VERSIONS)).toEqual(['tippecanoe', 'pmtiles']);
+    expect(publish.TOOL_VERSIONS).toEqual({
+      ...shared.SHARED_TOOL_VERSIONS,
+      ...map.MAP_TOOL_VERSIONS
+    });
+  });
+
   it("the invariant profiles are the groups' and the checks' profiles merged", () => {
     const merged = (mode: 'live' | 'fixture') => ({
       ...simulation.SIMULATION_PROFILE[mode],
@@ -95,6 +104,16 @@ describe('what the groups import', () => {
     expect(modules).toContain('pipeline/lib/quality-tables.ts');
     expect(
       modules.filter((m) => /quality\.ts|quality-rules|census|config\/(sim|map|pub)/.test(m))
+    ).toEqual([]);
+  });
+
+  it('loading the shared tables reaches no source only the simulation reads, and no fetch', () => {
+    const shared = [
+      ...runtimeModules(REPO_ROOT, ['pipeline/sources/normalise.ts'], () => true),
+      ...mapModules
+    ];
+    expect(
+      shared.filter((m) => /sources\/(sfbos|normalise-simulation|datasf)|sb79/.test(m))
     ).toEqual([]);
   });
 });

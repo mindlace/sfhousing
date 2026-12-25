@@ -46,20 +46,9 @@ export const SHARED_SQL_VARS = {
   // A City Lands row names a lot when it covers at least this share of the lot's area.
   road_city_share_min: 0.5
 } as const;
-export const KNOWN_LANDUSE = [
-  'RESIDENT',
-  'MIXRES',
-  'VACANT',
-  'MIXED',
-  'MIPS',
-  'RETAIL/ENT',
-  'OPENSPACE',
-  'CIE',
-  'PDR',
-  'MED',
-  'VISITOR'
-] as const; // + null -> UNKNOWN = 12 values
-export const INELIGIBLE = ['OPENSPACE', 'NONE'] as const;
+
+/** The pinned tools both groups run on. */
+export const SHARED_TOOL_VERSIONS = { duckdb: '1.5.6', node: '>=22' } as const;
 
 /** The freeway-land catalog: live, and the mini fixture's. */
 export const FREEWAY_LAND_JSON = {

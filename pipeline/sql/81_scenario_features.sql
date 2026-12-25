@@ -22,7 +22,7 @@
 
 -- ---- Step 3.1: existing stories, on observed parcel-years ----
 -- existingStories: roll stories, else round(height / floors_m) with floors_m = 3.1 m per storey
--- (SQL_VARS, the generator's FTF_M, tier 3), at least 1, when a height exists
+-- (SHARED_SQL_VARS, the generator's FTF_M, tier 3), at least 1, when a height exists
 -- (sd.features.stories-height, bit 1; counted on observed parcel-years, which carried rows copy);
 -- else 0, "no building", no bit. That last branch is counted by the observation rule
 -- sd.features.no-building where the parcel-year has no stories at all (a source 0 is the

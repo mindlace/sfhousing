@@ -1,13 +1,17 @@
-// Settings for an assembled dataset, which neither group reads: the invariants' bounds, and where
-// it is published (docs/dev/pipeline.md).
+// Settings for an assembled dataset, which neither group reads: the invariants' bounds, every
+// pinned tool, and where it is published (docs/dev/pipeline.md).
 import type { BuildMode } from '../lib/build-mode.js';
-import { MAP_PROFILE, type MapProfile } from './map.js';
+import { MAP_PROFILE, MAP_TOOL_VERSIONS, type MapProfile } from './map.js';
+import { SHARED_TOOL_VERSIONS } from './shared.js';
 import { SIMULATION_PROFILE, type SimulationProfile } from './simulation.js';
 
 export const R2_BUCKET = 'sfhousing';
 export const STAGING_ORIGIN = 'https://sfhousing-staging.mindlace.net';
 export const PRODUCTION_ORIGIN = 'https://sfhousing.mindlace.net';
 export const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+/** Every pinned tool: part of the dataset version, printed in the report. */
+export const TOOL_VERSIONS = { ...MAP_TOOL_VERSIONS, ...SHARED_TOOL_VERSIONS } as const;
 
 /** The bounds only the invariants read (`check`). */
 export interface CheckProfile {

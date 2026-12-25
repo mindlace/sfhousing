@@ -214,6 +214,7 @@ describe('solidsCodeHash', () => {
       'pipeline/solids-config.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
+      'pipeline/config/map-sql-vars.ts',
       'src/lib/solids',
       'src/lib/data/mesh-grid.ts',
       'src/lib/generator/poly.ts',

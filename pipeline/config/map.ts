@@ -1,13 +1,9 @@
-// Settings only the map group uses (docs/dev/pipeline.md).
+// Settings of the map group, which no simulation step reads (docs/dev/pipeline.md).
 import type { BuildMode } from '../lib/build-mode.js';
 
 export const BBOX = { w: -122.53, s: 37.69, e: -122.34, n: 37.84 } as const;
-export const TOOL_VERSIONS = {
-  tippecanoe: '2.79.0',
-  pmtiles: '1.31.2',
-  duckdb: '1.5.6',
-  node: '>=22'
-} as const;
+/** The pinned tools only the map runs. */
+export const MAP_TOOL_VERSIONS = { tippecanoe: '2.79.0', pmtiles: '1.31.2' } as const;
 export const FONT_STACKS = {
   'Noto Sans Regular': 'NotoSans-Regular',
   'Noto Sans Medium': 'NotoSans-Medium',
@@ -16,12 +12,7 @@ export const FONT_STACKS = {
 export const FONTS_COMMIT = '028c18f713baecad011301ff7a69acc39bcc2ae7';
 export const BASEMAP_BUILD = '20261009';
 
-/** The DuckDB variables of the map's SQL, beside the shared ones. */
-export const MAP_SQL_VARS = {
-  // 76_render_boxes.sql, the render-only clip of the building boxes (never the model's pieces):
-  // 2 m² would drop the 0.5 m-deep false-front strips on short faces (plan Decisions).
-  render_min_piece_m2: 0.25
-} as const;
+export { MAP_SQL_VARS } from './map-sql-vars.js';
 
 /** The limit the mesh tiles are counted against as they are written. */
 export interface MapProfile {

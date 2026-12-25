@@ -17,7 +17,6 @@ import { readLock, rawPath, type Lock, type LockEntry } from '../lib/lock';
 import { AS_OF_SOURCE_IDS } from '../project-records/parse';
 import { fetchCensus, fetchDmv, loadCensus, normaliseCensus } from '../sources/census';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
-import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { MINI } from './helpers';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'sfh-census-'));
@@ -635,7 +634,6 @@ describe('normaliseCensus and loadCensus beside the other sources', () => {
     const norm = tmp();
     await normaliseAll(db, lockWithoutCensus, join(MINI, 'raw'), norm, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
       ids: SOURCE_IDS
     });
     await loadNormalised(db, norm, SOURCE_IDS);
@@ -680,7 +678,6 @@ describe('normaliseCensus and loadCensus beside the other sources', () => {
     const norm = tmp();
     await normaliseAll(db, lock, raw, norm, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
       ids: SOURCE_IDS
     });
     await loadNormalised(db, norm, SOURCE_IDS);

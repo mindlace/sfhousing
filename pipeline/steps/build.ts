@@ -12,8 +12,8 @@ import {
 import { writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { BBOX, MAP_SQL_VARS, TOOL_VERSIONS } from '../config/map';
-import type { InvariantProfile } from '../config/publish';
+import { BBOX, MAP_SQL_VARS } from '../config/map';
+import { TOOL_VERSIONS, type InvariantProfile } from '../config/publish';
 import { FREEWAY_LAND_JSON } from '../config/shared';
 import { SIMULATION_SQL_VARS } from '../config/simulation';
 import { BuildError } from '../lib/build-error';
@@ -66,6 +66,7 @@ import { asOfFromLock } from '../project-records/parse';
 import { LIDAR_LOCK, readLidarLock, readRasterLock } from '../sources/lidar';
 import { loadCensus, normaliseCensus } from '../sources/census';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
+import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import { overtureReleaseProblem } from '../sources/overture';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { FIXTURE_CAL, LIVE_CAL } from '../lib/fzp-cal/config';
@@ -334,12 +335,13 @@ export async function build(
   try {
     await report.time('normalise', async () => {
       const norm = join(work, 'norm');
-      await normaliseAll(db, lock, opts.rawDir, norm, {
-        byName,
-        exemptionsCsv: SB79_EXEMPTIONS_CSV[fixtureMode ? 'fixture' : 'live'],
-        ids: SOURCE_IDS
-      });
+      await normaliseAll(db, lock, opts.rawDir, norm, { byName, ids: SOURCE_IDS });
       await loadNormalised(db, norm, SOURCE_IDS);
+      await normaliseSimulationSources(db, lock, opts.rawDir, norm, {
+        byName,
+        exemptionsCsv: SB79_EXEMPTIONS_CSV[fixtureMode ? 'fixture' : 'live']
+      });
+      await loadSimulationSources(db, norm);
       await normaliseCensus(db, lock, opts.rawDir, norm, byName);
       await loadCensus(db, norm);
     });

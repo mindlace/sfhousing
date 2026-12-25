@@ -8,13 +8,20 @@ import { readLock } from '../lib/lock';
 import { EXEMPTION_TABLES } from '../sb79-config';
 import {
   ATTRS_CAST_BITS,
+  CSV_IDS,
   ROLL_CAST_BITS,
   SOURCE_IDS,
   loadNormalised,
   normalise,
   normaliseAll
 } from '../sources/normalise';
-import { SB79_EXEMPTIONS_CSV, readExemptionHeader } from '../sources/sfbos';
+import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
+import {
+  SB79_EXEMPTIONS_CSV,
+  normaliseSfbosExemptions,
+  readExemptionHeader
+} from '../sources/sfbos';
+import { DATASF } from '../sources/datasf';
 import { MINI, miniDuck } from './helpers';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'sfh-norm-'));
@@ -193,7 +200,6 @@ describe('normalise mini fixture', () => {
     const db = await openDuck();
     const counts = await normaliseAll(db, lock, join(MINI, 'raw'), dir, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
       ids: SOURCE_IDS
     });
     await loadNormalised(db, dir, SOURCE_IDS);
@@ -240,21 +246,29 @@ describe('normalise mini fixture', () => {
       close: () => db.close()
     };
     try {
-      const ids = ['sfbos-sb79-exemptions'] as const;
-      await normaliseAll(recorded, lock, join(MINI, 'raw'), dir, {
+      const counts = await normaliseSimulationSources(recorded, lock, join(MINI, 'raw'), dir, {
         byName: true,
-        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
-        ids
+        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+      });
+      expect(counts).toEqual({
+        'datasf-height-bulk': 8,
+        'datasf-historic-status': 21,
+        'sfbos-sb79-exemptions': 3
       });
       expect(sent.filter((sql) => sql.includes('/enrichment/'))).toEqual([]);
-      const reads = sent.filter((sql) => sql.includes('read_csv('));
+      const reads = sent.filter((sql) => sql.includes("read_csv('"));
       expect(reads.length).toBeGreaterThan(0);
       for (const sql of reads) expect(sql).toContain(`read_csv('${dir}/`);
-      await loadNormalised(db, dir, ids);
+      await loadSimulationSources(db, dir);
       expect(await db.all('SELECT count(*) n FROM src_sb79_exempt')).toEqual([{ n: 3 }]);
     } finally {
       db.close();
     }
+  });
+
+  it('reads as CSV exactly the sources the fetch gets as CSV', () => {
+    const datasf = SOURCE_IDS.filter((id): id is keyof typeof DATASF & typeof id => id in DATASF);
+    expect(datasf.filter((id) => DATASF[id].format === 'csv')).toEqual([...CSV_IDS]);
   });
 
   it('normalise reads the mini parts', async () => {
@@ -283,7 +297,6 @@ describe('normalise mini fixture', () => {
     const db = await openDuck();
     const counts = await normaliseAll(db, lock, join(MINI, 'raw'), dir, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
       ids: SOURCE_IDS
     });
     await loadNormalised(db, dir, SOURCE_IDS);
@@ -346,7 +359,6 @@ describe('normalise mini fixture', () => {
     await expect(
       normaliseAll(db, lock, join(MINI, 'raw'), tmp(), {
         byName: true,
-        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
         ids: SOURCE_IDS
       })
     ).rejects.toThrow(/datasf-city-lands/);
@@ -603,9 +615,7 @@ describe('SB 79 exemption transcription (path 2: vendored CSV, checked against t
     try {
       const out = join(dir, 'x.parquet');
       const raw = [join(dir, 't'), join(dir, 'p')];
-      const n = await normalise(db, 'sfbos-sb79-exemptions', raw, out, false, {
-        exemptionsCsv: file
-      });
+      const n = await normaliseSfbosExemptions(db, raw, out, file);
       expect(n).toBe(2);
       expect(await db.all(`SELECT apn, tbl FROM read_parquet('${out}')`)).toEqual([
         { apn: '3512012', tbl: 'permanent' },
@@ -623,9 +633,7 @@ describe('SB 79 exemption transcription (path 2: vendored CSV, checked against t
     const db = await openDuck();
     try {
       await expect(
-        normalise(db, 'sfbos-sb79-exemptions', [join(dir, 'p')], join(dir, 'x.parquet'), false, {
-          exemptionsCsv: file
-        })
+        normaliseSfbosExemptions(db, [join(dir, 'p')], join(dir, 'x.parquet'), file)
       ).rejects.toThrow(/exemption transcription is stale/);
     } finally {
       db.close();
@@ -639,9 +647,7 @@ describe('SB 79 exemption transcription (path 2: vendored CSV, checked against t
     const db = await openDuck();
     try {
       await expect(
-        normalise(db, 'sfbos-sb79-exemptions', [join(dir, 'p')], join(dir, 'x.parquet'), false, {
-          exemptionsCsv: file
-        })
+        normaliseSfbosExemptions(db, [join(dir, 'p')], join(dir, 'x.parquet'), file)
       ).rejects.toThrow(/table 'forever'/);
     } finally {
       db.close();
