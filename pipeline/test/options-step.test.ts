@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Worker } from 'node:worker_threads';
@@ -24,6 +24,7 @@ import {
   candidateRows,
   loadChunkRecords,
   readOptionsBin,
+  readPanelOptions,
   writeOptions,
   type CandidateJob,
   type CandidateRows
@@ -259,5 +260,45 @@ describe('writeOptions', () => {
         locationValue: new Map([['A', 1]])
       })
     ).toThrow('options: lot B has no location value');
+  });
+});
+
+describe('readPanelOptions', () => {
+  const keys = [
+    { mapblklot: 'A', existingUnits: 1 },
+    { mapblklot: 'A', existingUnits: 2 }
+  ];
+  /** A derived folder whose panel table was written for `tableKeys` and whose keys file is `keys`. */
+  const derived = (tableKeys: unknown[], rows = tableKeys.length) => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-panel-'));
+    const t = optionTableOf(
+      null,
+      Array.from({ length: rows }, () => ({ options: [], locationValue: 1 })),
+      idsHash(tableKeys.map((k) => JSON.stringify(k)))
+    );
+    writeFileSync(join(dir, PANEL_OPTIONS_BIN), deflateRawSync(encodeOptionPayload(t)));
+    writeFileSync(join(dir, PANEL_OPTIONS_KEYS), JSON.stringify(keys) + '\n');
+    return dir;
+  };
+
+  it('reads the table its keys describe', () => {
+    expect(readPanelOptions(derived(keys)).count).toBe(2);
+  });
+
+  it('refuses a table written for other keys, naming both files', () => {
+    const other = [keys[0], { ...keys[1], existingUnits: 3 }];
+    expect(() => readPanelOptions(derived(other))).toThrow(
+      /panel-options\.bin .*other rows than .*panel-options-keys\.json/
+    );
+  });
+
+  it('refuses a table with another number of rows', () => {
+    expect(() => readPanelOptions(derived(keys, 3))).toThrow(/3 rows.* 2 keys/);
+  });
+
+  it('refuses a table whose keys file is not there', () => {
+    const dir = derived(keys);
+    rmSync(join(dir, PANEL_OPTIONS_KEYS));
+    expect(() => readPanelOptions(dir)).toThrow(/panel-options-keys\.json/);
   });
 });

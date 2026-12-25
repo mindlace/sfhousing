@@ -27,7 +27,7 @@ import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
 import { BBOX, FONT_STACKS, type InvariantProfile } from '../config';
 import { buildMode } from '../lib/build-mode';
-import { addressFiles, fontNames } from '../lib/content-address';
+import { addressFiles, fontNames, isContentUrl } from '../lib/content-address';
 import { checkQuality } from '../lib/quality';
 import { pointStrictlyInside } from '../lib/rings';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
@@ -45,7 +45,6 @@ import { CALIBRATION_JSON } from './calibration';
 import { checkPolicy } from './check-policy';
 import { checkOptions } from './check-options';
 import { readOptionsBin } from './options';
-import { versionAddress } from './manifest';
 import { NOT_DRAWN } from './mesh-tiles';
 import { PROJECTS_JSON } from './projects';
 import { CARS_BIN, CAR_ZONES_JSON, OPTIONS_BIN, PARCELS_BIN } from '../lib/scenario-files';
@@ -922,7 +921,8 @@ const GLYPHS: GlyphSet = { stacks: Object.values(FONT_STACKS), ranges: ['0-255']
 /**
  * V45: every file the manifest names is under `outDir` at its readable name (buildings.pmtiles may
  * be absent when tiles were skipped), and one named by content has the bytes its address promises:
- * a file its own, the fonts their whole folder's. Never throws.
+ * a file its own, the fonts their whole folder's. A live build names every file it has by content.
+ * Never throws.
  */
 async function checkFiles(
   outDir: string,
@@ -935,9 +935,11 @@ async function checkFiles(
   const problems = files
     .filter((f) => !there.includes(f) && !(tilesSkipped && f.key === 'buildingsTiles'))
     .map((f) => `${f.name} is missing`);
-  const readable = versionAddress(m.datasetVersion);
+  const byContent = there.filter((f) => isContentUrl(f.url));
+  if (buildMode(m.datasetVersion) === 'live')
+    for (const f of there)
+      if (!byContent.includes(f)) problems.push(`${f.name} is not named by its content`);
   try {
-    const byContent = there.filter((f) => f.url !== readable(f.name));
     const fonts = byContent.some((f) => f.key === 'glyphs') ? fontNames(outDir) : [];
     const names = byContent.filter((f) => f.key !== 'glyphs').map((f) => f.name);
     const addressed = await addressFiles(outDir, [...names, ...fonts]);
@@ -953,7 +955,7 @@ async function checkFiles(
   return verdict(
     'V45',
     problems,
-    `${there.length} files the manifest names are there, those named by content with their bytes`
+    `${there.length} files are there, ${byContent.length} with the bytes their addresses promise`
   );
 }
 

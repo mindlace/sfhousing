@@ -31,6 +31,7 @@ import {
 } from '../../src/lib/sim/choice/options';
 import { capHomes } from '../../src/lib/sim/choice/choose';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../../src/lib/sim/choice/types';
+import { BuildError } from '../lib/build-error';
 import type { BuildMode } from '../lib/build-mode';
 import type { ShippedStep } from '../lib/fzp-cal/shipped-step';
 import { OPTIONS_BIN } from '../lib/scenario-files';
@@ -309,6 +310,34 @@ export function readOptionsBin(file: string): OptionTable {
 }
 
 /**
+ * The hash `panel-options.bin` holds: over whole keys, since a lot has a row for each
+ * roll year its inputs changed.
+ */
+const panelKeysHash = (keys: readonly unknown[]): number =>
+  idsHash(keys.map((k) => JSON.stringify(k)));
+
+/**
+ * `panel-options.bin` of `derivedDir`. Throws a BuildError when it does not hold the rows
+ * `panel-options-keys.json` lists: a reader of the wrong rows would see no other sign of it.
+ */
+export function readPanelOptions(derivedDir: string): OptionTable {
+  const file = join(derivedDir, PANEL_OPTIONS_BIN);
+  const keysFile = join(derivedDir, PANEL_OPTIONS_KEYS);
+  const table = readOptionsBin(file);
+  let keys: unknown[];
+  try {
+    keys = JSON.parse(readFileSync(keysFile, 'utf8')) as unknown[];
+  } catch (e) {
+    throw new BuildError(`cannot read ${keysFile}: ${(e as Error).message}`);
+  }
+  if (table.count !== keys.length)
+    throw new BuildError(`${file} has ${table.count} rows and ${keysFile} ${keys.length} keys`);
+  if (table.idsHash !== panelKeysHash(keys))
+    throw new BuildError(`${file} was written for other rows than ${keysFile} lists`);
+  return table;
+}
+
+/**
  * The dump as the golden file stores it: canonical JSON with one line per row,
  * `[locationValue, [type, form, stories, plates, homes], ...]` with type and form by name.
  */
@@ -435,8 +464,7 @@ export function writeOptions(a: {
     existingStories: k.existingStories,
     eligible: k.eligible
   }));
-  // A lot has a row for each roll year its inputs changed, so the hash is over the whole keys.
-  const pt = optionTableOf(null, panelRows, idsHash(keys.map((k) => JSON.stringify(k))));
+  const pt = optionTableOf(null, panelRows, panelKeysHash(keys));
   writeTable(join(a.derivedDir, PANEL_OPTIONS_BIN), pt);
   writeFileSync(join(a.derivedDir, PANEL_OPTIONS_KEYS), JSON.stringify(keys) + '\n');
 

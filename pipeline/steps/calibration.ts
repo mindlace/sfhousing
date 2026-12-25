@@ -45,7 +45,7 @@ import {
 } from '../lib/fzp-cal/types';
 import { recordQuality } from '../lib/quality';
 import type { InvariantResult } from './check';
-import { OPTIONS_BIN, PANEL_OPTIONS_BIN, readOptionsBin } from './options';
+import { OPTIONS_BIN, readOptionsBin, readPanelOptions } from './options';
 import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, readRows } from './projects';
 import { PARCELS_BIN, readParcelsBin } from './scenario';
 
@@ -318,6 +318,7 @@ export async function writeCalibration(o: {
       `asOf mismatch: build ${o.asOf}, projects.json ${projects.asOf}, histories ${histories.asOf}`
     );
   }
+  const panelOptions = readPanelOptions(o.derivedDir);
   const permits = await readPermits(o.db, join(o.derivedDir, PERMITS_PARQUET));
   await ensurePanelTable(o.db, o.derivedDir);
   const input: CalInput = {
@@ -328,7 +329,7 @@ export async function writeCalibration(o: {
     parcels,
     inFlight: projects.projects,
     options: readOptionsBin(join(o.outDir, OPTIONS_BIN)),
-    panelOptions: readOptionsBin(join(o.derivedDir, PANEL_OPTIONS_BIN)),
+    panelOptions,
     locationValue: o.locationValue ?? (await locationValueByLot(o.db)).provenance,
     mode: o.mode,
     market,
@@ -358,7 +359,8 @@ export async function writeCalibration(o: {
   writeFileSync(jsonPath, a.json);
   mkdirSync(o.derivedDir, { recursive: true });
   writeFileSync(join(o.derivedDir, CALIBRATION_REPORT_MD), a.reportMd);
-  // The record check's targets (building-choice spec, Acceptance): build-internal, never uploaded.
+  // The record check's targets (building-choice spec, Acceptance): `upload` publishes them under
+  // `checks/`, beside the dataset's own files.
   writeFileSync(join(o.derivedDir, RECORD_TARGETS_JSON), JSON.stringify(a.targets, null, 2) + '\n');
 
   const v28: InvariantResult = o.cal.backcastGate

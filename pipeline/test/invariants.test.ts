@@ -1558,8 +1558,38 @@ describe('V45 the files the manifest names', () => {
     );
   };
 
-  it('V45 passes on readable paths', async () => {
-    expect(await v45(base)).toMatchObject({ ok: true });
+  /** `dir`, its manifest and that manifest's readable paths renamed to a live version. */
+  const asLive = (dir: string): string => {
+    const file = join(dir, 'manifest.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('fixture-0', '2026-10-10-abcdef12'));
+    return dir;
+  };
+
+  it('V45 passes on the readable paths of a fixture, and says it hashed nothing', async () => {
+    const r = await v45(base);
+    expect(r.ok).toBe(true);
+    expect(r.detail).toMatch(/^\d+ files are there, 0 with the bytes their addresses promise$/);
+  });
+
+  it('V45 says how many files it hashed', async () => {
+    const r = await v45(asLive(await contentCopy()));
+    expect(r.ok).toBe(true);
+    const [, there, hashed] = r.detail.match(/^(\d+) files are there, (\d+) with the bytes/)!;
+    expect(Number(there)).toBeGreaterThan(0);
+    expect(hashed).toBe(there);
+  });
+
+  it('V45 fails a live build that names a file it has by a readable path', async () => {
+    const d = asLive(await contentCopy());
+    const file = join(d, 'manifest.json');
+    const m = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
+    m.neighborhoods = '/data/2026-10-10-abcdef12/neighborhoods.geojson';
+    writeFileSync(file, JSON.stringify(m));
+    // The tiles were skipped: their archive is not there, so its readable path is no fault.
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'neighborhoods.geojson is not named by its content'
+    });
   });
 
   it('every invariant passes on a manifest that names its files by content', async () => {

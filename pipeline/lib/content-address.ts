@@ -47,8 +47,8 @@ async function hashFile(path: string): Promise<{ sha256: string; bytes: number }
 /**
  * The address of each of `names`, files under `dir`, sorted by name. Every name under `fonts/`,
  * the fonts' licence included, is served under one folder hash: the sha256 of a line
- * `<sha256>  <path under fonts/>` a file, sorted by path. Throws when
- * `names` holds only part of the font folder, and on a name whose address the data route refuses.
+ * `<sha256>  <path under fonts/>` a file, sorted by path. Throws when `names` holds only part of
+ * the font folder, and on a name whose address the data route refuses.
  */
 export async function addressFiles(dir: string, names: string[]): Promise<AddressedFile[]> {
   if (names.some((name) => name.startsWith(FONTS))) {
@@ -71,10 +71,15 @@ export async function addressFiles(dir: string, names: string[]): Promise<Addres
     const url = name.startsWith(FONTS)
       ? `${fontsUrl}/${name.slice(FONTS.length)}`
       : contentUrl(sha256, extname(name).slice(1));
-    // No version's own paths match: only an address by content passes.
-    if (!isDatasetUrl(url, '')) throw new Error(`${name} cannot be served by content at ${url}`);
+    if (!isContentUrl(url)) throw new Error(`${name} cannot be served by content at ${url}`);
     return { name, url, sha256, bytes };
   });
+}
+
+/** Whether `url` names a file by its content, whatever dataset it is in. */
+export function isContentUrl(url: string): boolean {
+  // No version's own paths match an empty version: only an address by content passes.
+  return isDatasetUrl(url, '');
 }
 
 /** Each file's address by its name, and with the fonts among them the glyphs template's too. */
