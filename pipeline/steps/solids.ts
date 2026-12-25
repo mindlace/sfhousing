@@ -427,9 +427,10 @@ async function cityOf(
     build: await createFrontBuilder(),
     roofs:
       mosaic &&
-      (await readRoofSurvey(db, mosaic, [...fronts.records.keys()].sort(), (bid) =>
-        neighbours.of(bid)
-      ))
+      (await readRoofSurvey(db, mosaic, [...fronts.records.keys()].sort(), {
+        outlinesOf: (bid) => neighbours.of(bid),
+        mainSideOf: (bid) => fronts.sides.get(bid)?.find((s) => s.role === 'main')
+      }))
   };
 }
 

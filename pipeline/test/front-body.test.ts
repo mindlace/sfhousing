@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { FRONT_KIND } from '../../src/lib/data/front-faces';
 import { pieceSolid, solidEdgeUse, solidTriangles } from '../../src/lib/solids/piece';
 import { area, difference, inflate, region, type Pt, type Ring } from '../../src/lib/solids/rings';
 import { emptyFrontCounts, frontRows, Outlines, type CityFronts } from '../lib/front-kit/city';
@@ -11,6 +12,7 @@ import {
   type HouseRoof
 } from '../lib/front-kit/contest';
 import { houseFront, type House } from '../lib/front-kit/house';
+import { lowBefore } from '../lib/front-kit/low-before';
 import { readRoofSurvey } from '../lib/front-kit/roof-survey';
 import { openDuck } from '../lib/duck';
 import { createFrontBuilder, wholeOf, type FrontBuilder } from '../lib/front-kit/join';
@@ -159,11 +161,56 @@ function roofOver(at: StreetSide, plan: Pt[], roofM: Heights): HouseRoof {
     ground: () => GROUND_M,
     boxes: [{ ring, top: (x: number, y: number) => roofM(...fromCity([x, y])) }]
   };
+  const still = { dx: 0, dy: 0 };
   return {
     footprint: [ring],
-    cells: measuredCells([[ring]], { dx: 0, dy: 0 }, mosaic(scene))!
+    cells: measuredCells([[ring]], still, mosaic(scene))!,
+    low: lowBefore([[ring]], at, still, mosaic(scene))
   };
 }
+
+describe('lowBefore', () => {
+  /** The house with a part 2 m wide before its front line, from `u0`, so far out and so high. */
+  const withPart = (o: { u0?: number; outM?: number; wideM?: number; roofM: Heights }): Ring[] => {
+    const { u0 = 1, outM = 2.6, wideM = 2, roofM } = o;
+    const plan: Pt[] = [
+      [0, -15],
+      [WIDE_M, -15],
+      [WIDE_M, 0],
+      [u0 + wideM, 0],
+      [u0 + wideM, outM],
+      [u0, outM],
+      [u0, 0],
+      [0, 0]
+    ];
+    const { fromCity } = sideFrame(side);
+    return region(roofOver(side, plan, roofM).low.map((ring) => ring.map(fromCity)));
+  };
+  const over =
+    (partM: Heights): Heights =>
+    (u, v) =>
+      v > 0 ? partM(u, v) : 9;
+
+  it('is the ground of a stair, down to the line and a little past its sides', () => {
+    const stair = withPart({ roofM: over((_, v) => 2.6 - v) });
+    const [us, vs] = [0, 1].map((k) => stair.flat().map((p) => p[k]));
+    expect(Math.min(...us)).toBeCloseTo(0.7, 1);
+    expect(Math.max(...us)).toBeCloseTo(3.3, 1);
+    expect(Math.min(...vs)).toBeCloseTo(0, 1);
+    expect(Math.max(...vs)).toBeCloseTo(2.9, 1);
+  });
+
+  it.each<[string, Parameters<typeof withPart>[0]]>([
+    ['a part of the house as tall as it', { roofM: () => 9 }],
+    ['an enclosed entry of one floor', { roofM: over(() => 3.4) }],
+    ['a stair with a room over a third of it', { roofM: over((_, v) => (v > 1.7 ? 6 : 1.2)) }],
+    ['a step out of half a metre', { outM: 0.5, roofM: over(() => 1) }],
+    ['one under 1.5 square metres', { outM: 1.3, roofM: over(() => 1) }],
+    ['a part over half as high as a low house', { roofM: (_, v) => (v > 0 ? 1.7 : 3) }]
+  ])('is nothing of %s', (_, part) => {
+    expect(withPart(part)).toEqual([]);
+  });
+});
 
 describe('contestOf', () => {
   const heldTo = (h: House, roofM: Heights, plan = box) =>
@@ -330,7 +377,10 @@ describe('readRoofSurvey', () => {
         ('a', 2.0, 0.0, 20.0), ('b', 2.0, 0.0, 20.0), ('c', NULL, NULL, 20.0),
         ('d', 0.0, 0.0, NULL)) t(bid, shift_dx, shift_dy, ground_m)`);
       const bids = [...outlines.keys()];
-      const survey = await readRoofSurvey(db, tiles, bids, (bid) => outlines.get(bid) ?? []);
+      const survey = await readRoofSurvey(db, tiles, bids, {
+        outlinesOf: (bid) => outlines.get(bid) ?? [],
+        mainSideOf: () => undefined
+      });
       const heightsAt = (bid: string) => [...new Set(survey.of(bid)?.cells.heightM)];
       expect(heightsAt('b')).toEqual([6]);
       expect(heightsAt('a')).toEqual([9]);
@@ -509,6 +559,68 @@ describe('frontRows with the LiDAR', () => {
     );
     return { ...h, record: record({ type }) };
   };
+
+  describe('a stair that is mapped as a part of the building', () => {
+    const plan: Pt[] = [
+      [0, -15],
+      [WIDE_M, -15],
+      [WIDE_M, 0],
+      [3, 0],
+      [3, 2.6],
+      [1, 2.6],
+      [1, 0],
+      [0, 0]
+    ];
+    const stairs = (partM: Heights) => {
+      const h = boxes('GB', [plan, 9]);
+      const upper = { doorLevel: 'upper', stair: 'straight' } as const;
+      h.record = record({ type: 'GB', ...upper });
+      const roofM: Heights = (u, v) => (v > 0 ? partM(u, v) : 9);
+      return { h, roof: roofOver(h.sides[0], plan, roofM) };
+    };
+    /** The body's highest corner over 0.4 m before the front line; 0 with none there. */
+    const beforeLine = (h: House, row: Record<string, unknown>): number => {
+      const { body } = drawn(row);
+      const { fromGrid } = sideFrame(h.sides[0]);
+      const highs = [...body.zDm].filter((_, i) => fromGrid(body.x[i], body.y[i])[1] > 0.4);
+      return Math.max(0, ...highs);
+    };
+
+    it("gives its place to the kit's stair, on either body", () => {
+      const { h, roof } = stairs((_, v) => 2.6 - v);
+      expect(Math.max(...roof.low.flat(2))).toBeGreaterThan(0);
+      const few = { ...roof, cells: { ...roof.cells, k: roof.cells.k.slice(0, 9) } };
+      for (const [on, body] of [
+        [roof, 'clean'],
+        [few, 'today']
+      ] as const) {
+        const { rows, counts } = run(h, cityOf(h, on));
+        expect(rows[0]).toMatchObject({ body, fallback: null });
+        expect(beforeLine(h, rows[0])).toBe(0);
+        expect(counts['solids.fronts.stair_cleared']).toBe(1);
+        const made = drawn(rows[0]);
+        expect(made.front.faces.some((f) => f.kind === FRONT_KIND.steps)).toBe(true);
+        expect(solidEdgeUse(wholeOf(made)).open).toBe(0);
+      }
+    });
+
+    it('stays where it is as tall as the house', () => {
+      const { h, roof } = stairs(() => 9);
+      const { rows, counts } = run(h, cityOf(h, roof));
+      expect(beforeLine(h, rows[0])).toBe(90);
+      expect(counts['solids.fronts.stair_cleared']).toBe(0);
+    });
+
+    it('stays where no front can be built without it', () => {
+      const { h, roof } = stairs(() => 1.2);
+      const only: FrontBuilder = (i) =>
+        i.low?.length ? { fallback: 'cut', why: 'nothing is left' } : build(i);
+      const { rows, counts } = run(h, cityOf(h, roof, only));
+      expect(rows[0]).toMatchObject({ body: 'clean', fallback: null });
+      expect(beforeLine(h, rows[0])).toBe(90);
+      expect(counts['solids.fronts.stair_cleared']).toBe(0);
+    });
+  });
 
   it('keeps a false front as high as it stands today', () => {
     // a parapet 1.2 m over the roof, half a metre deep, as the boxes draw one

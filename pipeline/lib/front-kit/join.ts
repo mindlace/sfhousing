@@ -107,6 +107,7 @@ export const pieceKey = (p: Pick<ArtifactPiece, 'parcelId'>): string => p.parcel
  * @param i.pieces the body it is to stand on: today's shape, or the clean one
  * @param i.today today's shape where that is not the body: the triangles added are counted from it,
  *   and the front's ground outside it
+ * @param i.low ground before the front line that the body gives up, EPSG:7131
  * @param i.lots each lot's rings on the grid, read even-odd
  * @param i.neighbours the outlines of the buildings around it, EPSG:7131
  * @param i.otherLots the lots around it that are not its own, each its rings, EPSG:7131
@@ -114,6 +115,7 @@ export const pieceKey = (p: Pick<ArtifactPiece, 'parcelId'>): string => p.parcel
 export type FrontBuilder = (i: {
   pieces: ArtifactPiece[];
   today?: ArtifactPiece[];
+  low?: Ring[];
   fronts: { front: Front; side: StreetSide }[];
   lots: ReadonlyMap<string, Ring[]>;
   neighbours: Ring[];
@@ -585,7 +587,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
   const MOST_SOLIDS = 256;
   const firstId = wasm.Manifold.reserveIDs(MOST_SOLIDS);
 
-  const build: FrontBuilder = ({ pieces, today, fronts, lots, neighbours, otherLots }) => {
+  const build: FrontBuilder = ({ pieces, today, low, fronts, lots, neighbours, otherLots }) => {
     const frames = fronts.map(({ side }) => sideFrame(side));
     const meshes = pieces.map((p) => p.mesh);
     const bodies = frames.map((frame) => bodyAt(frame, meshes));
@@ -691,12 +693,20 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         slab.source.kit = null;
         off.push(solidFrom(slab), ...cuts);
       });
-      const [allOff, allAdd] = [off, add].map((of) => keep(wasm.Manifold.union(of)));
       /** Upright blocks of ground given in local metres. */
       const block = (rings: Ring[], low: number, high: number): Manifold => {
         const section = keep(sectionOf(wasm, rings));
         return keep(keep(wasm.Manifold.extrude(section, high - low)).translate([0, 0, low]));
       };
+      // last, so that it is taken off the body and not off a front
+      if (low?.length) {
+        const ground = laidOut(low, (p) => {
+          const [x, y] = frames[0].toGrid(...frames[0].fromCity(p));
+          return [(x - x0) * l.stepM, (y - y0) * l.stepM];
+        });
+        off.push(block(ground, UNDER_M, OVER_M));
+      }
+      const [allOff, allAdd] = [off, add].map((of) => keep(wasm.Manifold.union(of)));
       // what stands between a front and a wall further back is made part of the body first, so that
       // the openings cut into it as into the house
       const fills = fronts.flatMap(({ front }, k) => {

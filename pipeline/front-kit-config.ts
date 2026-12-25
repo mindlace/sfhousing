@@ -338,6 +338,26 @@ export const FRONT_KIT = {
      */
     falseFront: { leastM: 0.3, mostM: 2, deepM: 0.5, lookM: 0.8, nearM: 0.5, highShare: 0.9 }
   },
+  /**
+   * What the outline has before the front line: over `leastM2` of it more than `outM` out, and no
+   * further past the front's ends than `pastEndM`. It is a stair, a landing or a porch where
+   * `share` of the LiDAR's cells there, `seenShare` of all at least, are under `lowM` and under
+   * `houseShare` of the house's height behind the line. The body then gives its ground up, and
+   * `besideM` around it, to the kit's own stair and door.
+   */
+  before: {
+    fromM: 0.3,
+    outM: 0.6,
+    leastM2: 1.5,
+    pastEndM: 1,
+    lowM: 3,
+    share: 0.75,
+    houseShare: 0.5,
+    seenShare: 0.4,
+    besideM: 0.3,
+    /** Where the house's height is read, behind the line. */
+    houseM: [0.7, 3]
+  },
   /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */
   join: {
     /** Under or over these a house keeps today's shape: no room for a front, or no straight one. */

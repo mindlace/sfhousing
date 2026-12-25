@@ -23,6 +23,8 @@ export function bodyOf(i: { todayMeanM: number; cleanMeanM: number }): 'today' |
 export interface HouseRoof {
   footprint: Ring[];
   cells: RoofCells;
+  /** The ground before the front line that it has low (`lowBefore`), EPSG:7131. */
+  low: Ring[];
 }
 
 /** The measured height at a place of EPSG:7131, over the base; null on a cell not measured. */

@@ -115,6 +115,7 @@ export function emptyFrontCounts(): Record<string, number> {
       ...KEPT_REASONS.map((k) => `.body.today_${k}`),
       '.body.today_given_up',
       '.body.false_front',
+      '.stair_cleared',
       '.untidied',
       '.added_triangles',
       '.added_mean_x10',
@@ -135,12 +136,25 @@ const byBid = (pieces: readonly ArtifactPiece[]): Map<string, ArtifactPiece[]> =
 
 /** A house's fronts, or why there are none, on the body that it stands on. */
 interface OnBody {
-  got: HouseFront | NoHouseFront;
+  got: ReturnType<typeof builtFront>;
   body: 'clean' | 'today' | 'no_lidar';
   /** Why the clean body does not do, and the words of what went wrong on it. */
   kept?: KeptReason | 'given_up' | null;
   why?: string;
   hasFalseFront?: boolean;
+}
+
+/** With its low ground given up where a front can be built so, else on the whole of its body. */
+function builtFront(
+  build: FrontBuilder,
+  h: House
+): (HouseFront & { isCleared: boolean }) | NoHouseFront {
+  if (h.low?.length) {
+    const got = houseFront(build, h);
+    if (!('fallback' in got)) return { ...got, isCleared: true };
+  }
+  const got = houseFront(build, { ...h, low: [] });
+  return 'fallback' in got ? got : { ...got, isCleared: false };
 }
 
 /** What a house with its fronts gives to its rows, by piece. */
@@ -183,6 +197,7 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
  * today's shape without a contest, `today` the same after one, in as many parts as there are
  * reasons (`KEPT_REASONS`, and `given_up` where no front can be built on the clean body, which the
  * row's `why` then tells). `false_front` are those of `clean` with today's street wall.
+ * `stair_cleared` are the houses whose body gave up a low part before the front line.
  */
 export function frontRows(
   city: CityFronts,
@@ -203,13 +218,15 @@ export function frontRows(
     h: House,
     side: StreetSide,
     roof: HouseRoof
-  ): Pick<OnBody, 'kept' | 'why' | 'hasFalseFront'> & { got: HouseFront | null } => {
+  ): Pick<OnBody, 'kept' | 'why' | 'hasFalseFront'> & {
+    got: Exclude<OnBody['got'], NoHouseFront> | null;
+  } => {
     const givenUp = (why: string) => ({ got: null, kept: 'given_up' as const, why });
     try {
       const { pieces, kept, withoutFalseFront } = contestOf({ ...h, roof, side });
       if (!pieces) return { got: null, kept: kept! };
       const on = (own: ArtifactPiece[]) =>
-        houseFront(city.build, { ...h, pieces: own, today: h.pieces });
+        builtFront(city.build, { ...h, pieces: own, today: h.pieces });
       const first = on(pieces);
       // a shorter front does not take off the whole street wall: what it leaves would stand alone
       const isLeftOver =
@@ -226,10 +243,11 @@ export function frontRows(
   const onBody = (bid: string, h: House): OnBody => {
     const roof = city.roofs?.of(bid);
     const side = h.sides.find((s) => s.role === 'main');
-    if (!roof || !side) return { got: houseFront(city.build, h), body: 'no_lidar' };
-    const { got, ...rest } = onClean(h, side, roof);
+    if (!roof || !side) return { got: builtFront(city.build, h), body: 'no_lidar' };
+    const onLow = { ...h, low: roof.low };
+    const { got, ...rest } = onClean(onLow, side, roof);
     if (got) return { got, body: 'clean', ...rest };
-    return { got: houseFront(city.build, h), body: 'today', ...rest };
+    return { got: builtFront(city.build, onLow), body: 'today', ...rest };
   };
   const outcomeOf = (bid: string, own: ArtifactPiece[], record: FrontRecord) => {
     try {
@@ -279,6 +297,7 @@ export function frontRows(
     counts[`solids.fronts.body.${got.body}`]++;
     if (got.kept) counts[`solids.fronts.body.today_${got.kept}`]++;
     if (got.hasFalseFront) counts['solids.fronts.body.false_front']++;
+    if (got.isCleared) counts['solids.fronts.stair_cleared']++;
     for (const retry of got.retries) counts[`solids.fronts.retry.${retry}`]++;
     counts['solids.fronts.untidied'] += got.untidied;
     counts['solids.fronts.added_triangles'] += sum;

@@ -33,6 +33,8 @@ export interface House {
    * front's ground outside it.
    */
   today?: ArtifactPiece[];
+  /** Ground before the front line that the body gives up, EPSG:7131. */
+  low?: Ring[];
   /** Each lot's rings on the grid, read even-odd. */
   lots: ReadonlyMap<string, Ring[]>;
   /** The outlines of the buildings around it, EPSG:7131. */
@@ -266,8 +268,8 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
       side: p.side,
       front: frontOf(record, siteAt(p), { hasCornerWindows })
     }));
-    const { pieces, today, lots, neighbours, otherLots } = h;
-    const built = build({ pieces, today, fronts, lots, neighbours, otherLots });
+    const { pieces, today, low, lots, neighbours, otherLots } = h;
+    const built = build({ pieces, today, low, fronts, lots, neighbours, otherLots });
     const [{ front }] = fronts;
     if (!('fallback' in built)) {
       const frame = sideFrame(own.side);

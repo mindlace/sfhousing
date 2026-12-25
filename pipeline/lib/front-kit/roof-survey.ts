@@ -5,7 +5,9 @@ import type { LidarMosaic } from '../lidar/mosaic.js';
 import { tileIndexOf } from '../lidar/tile.js';
 import { boundsOf } from '../near-index.js';
 import { measuredCells } from '../roofs/roof-error.js';
+import type { StreetSide } from '../fronts/sides.js';
 import type { HouseRoof } from './contest.js';
+import { lowBefore } from './low-before.js';
 import type { Ring } from '../../../src/lib/solids/rings.js';
 
 export interface RoofSurvey {
@@ -24,13 +26,20 @@ const BLOCK_HOUSES = 10_000;
  * roofs are read a block at a time as they are asked for.
  *
  * @param bids the buildings that will be asked for, in that order
- * @param outlinesOf a building's polygons, EPSG:7131, each its outer ring and its holes
+ * @param of.outlinesOf a building's polygons, EPSG:7131, each its outer ring and its holes
+ * @param of.mainSideOf its main street side, where it has one
  */
 export async function readRoofSurvey(
   db: Duck,
   mosaic: LidarMosaic,
   bids: readonly string[],
-  outlinesOf: (bid: string) => Ring[][]
+  {
+    outlinesOf,
+    mainSideOf
+  }: {
+    outlinesOf(bid: string): Ring[][];
+    mainSideOf(bid: string): StreetSide | undefined;
+  }
 ): Promise<RoofSurvey> {
   const rows = await db.all<{ bid: string; dx: number; dy: number }>(`
     SELECT bid, coalesce(shift_dx, 0) AS dx, coalesce(shift_dy, 0) AS dy
@@ -51,7 +60,10 @@ export async function readRoofSurvey(
     return new Map(
       houses.flatMap(({ bid, shift, polygons }): [string, HouseRoof][] => {
         const cells = measuredCells(polygons, shift, mosaic);
-        return cells?.k.length ? [[bid, { footprint: polygons.flat(), cells }]] : [];
+        if (!cells?.k.length) return [];
+        const side = mainSideOf(bid);
+        const low = side ? lowBefore(polygons, side, shift, mosaic) : [];
+        return [[bid, { footprint: polygons.flat(), cells, low }]];
       })
     );
   };
