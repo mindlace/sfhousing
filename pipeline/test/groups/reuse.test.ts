@@ -15,8 +15,12 @@ import { groupLockFile } from '../../groups/saved';
 import { FRONTS_ID } from '../../lib/fronts/artifact';
 import { withKeyLock } from '../../lib/key-lock';
 import { readLock, writeLock, type LockEntry } from '../../lib/lock';
+import { BOXES_ID } from '../../lib/lidar/artifact';
+import { DECKS_ID } from '../../lib/decks/artifact';
+import { GROUND_ID } from '../../lib/ground/artifact';
 import { SOLIDS_ID } from '../../lib/solids/artifact';
-import { build, buildChoices, type BuildOpts } from '../../steps/build';
+import { LIDAR_LOCK } from '../../sources/lidar';
+import { build, buildChoices, staleWarnings, type BuildOpts } from '../../steps/build';
 import {
   contents,
   DECKS,
@@ -99,16 +103,76 @@ async function first(over: Parameters<typeof liveBuild>[0] = {}): Promise<string
 }
 const kept = (group: 'simulation' | 'map') => join(cache, 'products', group, keptKey(cache, group));
 
+/** A live build whose lock has gone through `edit`. */
+const edited = (edit: (sources: LockEntry[]) => LockEntry[], over: Partial<BuildOpts> = {}) => {
+  const lockPath = liveLock();
+  writeLock(lockPath, { sources: edit(readLock(lockPath).sources) });
+  return liveBuild({ lockPath, ...over });
+};
+const without = (...ids: string[]) => {
+  return (sources: LockEntry[]) => sources.filter((s) => !ids.includes(s.id));
+};
+/** Every artifact of the lock as made from another `id`: what a new one leaves behind. */
+const madeFromAnother = (id: string) => (sources: LockEntry[]) =>
+  sources.map((s) => ({
+    ...s,
+    upstreamVersion: s.upstreamVersion.replace(
+      new RegExp(` ${id}=\\w{12}`),
+      ` ${id}=${'0'.repeat(12)}`
+    )
+  }));
+
+describe('the order in which a live build asks for its artifacts', () => {
+  it.each([
+    [BOXES_ID, 'boxes'],
+    [DECKS_ID, 'decks'],
+    [GROUND_ID, 'ground'],
+    [FRONTS_ID, 'fronts, then npm run pipeline -- solids'],
+    [SOLIDS_ID, 'solids']
+  ])('names %s when the lock has none, and not what is made from it', async (id, command) => {
+    await expect(build(edited(without(id)))).rejects.toThrow(
+      new RegExp(`^no ${id} in the lock: run npm run pipeline -- ${command}$`)
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('names the first of several that are not there', async () => {
+    await expect(build(edited(without(SOLIDS_ID, GROUND_ID, DECKS_ID)))).rejects.toThrow(
+      /^no bridge-decks in the lock/
+    );
+  });
+
+  it.each([
+    ['overture-buildings', BOXES_ID, 'boxes'],
+    ['protomaps-basemap', DECKS_ID, 'decks'],
+    [DECKS_ID, GROUND_ID, 'ground'],
+    [BOXES_ID, FRONTS_ID, 'fronts'],
+    [GROUND_ID, FRONTS_ID, 'fronts'],
+    [FRONTS_ID, SOLIDS_ID, 'solids']
+  ])('after a new %s names %s first', async (id, artifact, command) => {
+    await expect(build(edited(madeFromAnother(id)))).rejects.toThrow(
+      new RegExp(`^${artifact} (was|were) derived from .*: run npm run pipeline -- ${command}$`)
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('warns in the same order', async () => {
+    const lock = readLock(liveLock());
+    const sources = madeFromAnother('config')(madeFromAnother('code')(lock.sources));
+    const warnings = await staleWarnings({ sources }, LIDAR_LOCK.fixture, process.cwd());
+    const named = warnings.map((w) => w.split(' ')[0]);
+    expect(named.filter((id, i) => id !== named[i - 1])).toEqual([
+      BOXES_ID,
+      'building-roof-fits',
+      DECKS_ID,
+      GROUND_ID,
+      FRONTS_ID,
+      SOLIDS_ID
+    ]);
+  });
+});
+
 describe('the house fronts a live build needs', () => {
-  /** A live build whose lock has gone through `edit`. */
-  const edited = (edit: (sources: LockEntry[]) => LockEntry[], over: Partial<BuildOpts> = {}) => {
-    const lockPath = liveLock();
-    writeLock(lockPath, { sources: edit(readLock(lockPath).sources) });
-    return liveBuild({ lockPath, ...over });
-  };
-  const without = (...ids: string[]) => {
-    return (sources: LockEntry[]) => sources.filter((s) => !ids.includes(s.id));
-  };
   const hidden = (sources: LockEntry[]) =>
     sources.map((s) => {
       const upstreamVersion = s.upstreamVersion.replace('hide=none', `hide=${'a'.repeat(12)}`);
