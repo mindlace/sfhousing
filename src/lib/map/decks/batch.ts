@@ -44,7 +44,8 @@ const PAINT_NEARER_M = 0.6;
 /**
  * Two slabs drawn wide over uneven ground are not quite as much nearer as each other, so far out the
  * paint is drawn at least this share of `nudgeGoneM` over them, straight up: 1.2 m at zoom 12.2 and
- * 0.7 at 13. A road 3 m under a deck stays hidden.
+ * 0.7 at 13. On even ground a road 3 m under a deck stays hidden; beside a wall or a step a faint
+ * line of it can show at the upper deck's edge.
  */
 const PAINT_OVER_SHARE = 1 / 16;
 /** The most a pixel's share of the ground is taken to stretch with the pitch, for the soft edge. */
