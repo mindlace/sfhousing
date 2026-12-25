@@ -3,7 +3,8 @@
 // edges its lines.
 import { DECK_PAINTS } from '$lib/data/decks-codec';
 import { DECK_PART } from './build';
-import { FILL_EXTRUSION_LIGHT_GLSL } from '../mesh/shaders';
+import { FILL_EXTRUSION_LIGHT_GLSL, PICK_COLOR_GLSL } from '../mesh/shaders';
+import { PICK_DECK_ID } from '../mesh/types';
 
 /** Attribute locations; the layout is DECK_STRIDE's (build.ts). */
 export const DECK_ATTR = {
@@ -42,6 +43,7 @@ export const DECK_PAINT_UNIFORMS = [
   'u_dashEdgeM',
   'u_nearer'
 ] as const;
+export const DECK_PICK_UNIFORMS = ['u_matrix', 'u_paint'] as const;
 
 /** `deckPaintAt`'s twelve floats a kind, and how wide a slab is drawn. */
 const PAINT_GLSL = `
@@ -130,6 +132,18 @@ void main() {
   float shadeShare = clamp((facePixels - ${NO_SHADE_PX}) / ${FULL_SHADE_PX - NO_SHADE_PX}, 0.0, 1.0);
   vec3 topColor = fillExtrusionLit(u_color, vec3(0.0, 0.0, 1.0), 0.0);
   fragColor = vec4(mix(topColor, fillExtrusionLit(u_color, n, 0.0), shadeShare), 1.0);
+}`;
+
+/**
+ * The slab in a pick, over DECK_VERTEX_SHADER: as wide as it is drawn, and at its own depth, for a
+ * pick has no drawn ground to clear and would find it through the foot of what stands before it.
+ */
+export const DECK_PICK_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+${PICK_COLOR_GLSL}
+void main() {
+  fragColor = pickColor(${PICK_DECK_ID}u);
 }`;
 
 /**

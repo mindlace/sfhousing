@@ -86,7 +86,7 @@
   import { TOKENS } from './palette';
   import { useSystemTheme } from './system-theme.svelte';
   import { cellAt, chunkStatusCollection, resolveExistingHit, tooltipPosition } from './pick';
-  import { MESH_LAYER_ID, MeshLotsLayer } from './mesh/layer';
+  import { MESH_LAYER_ID, MeshLotsLayer, type MeshHit } from './mesh/layer';
   import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
   import {
     CARS_LAYER,
@@ -1718,7 +1718,15 @@
   function pickAt(l: Live, x: number, y: number): PickResult {
     const map = l.map;
     if (!map || !l.loaded) return null;
-    // Stops draw on top of everything, so they win. queryRenderedFeatures skips hidden layers.
+    // On a flat map no ground hides anything.
+    const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
+    // The mesh layer's one pick: the nearest of a surveyed lot, a sim part, a project model, a moved
+    // lot look or a bridge deck, which hides what is under it and is nothing to press itself.
+    let picked: MeshHit | null | undefined;
+    const inMesh = () =>
+      picked === undefined ? (picked = l.mesh?.pick(x, y, ground) ?? null) : picked;
+    const onBridge = () => inMesh()?.kind === 'deck';
+    // A stop wins over all but a bridge deck. queryRenderedFeatures skips hidden layers.
     if (l.transit && map.getZoom() >= STOP_TOOLTIP_MIN_ZOOM) {
       const layers = TRANSIT_STOP_LAYERS.filter((id) => map.getLayer(id));
       const f = layers.length
@@ -1731,15 +1739,12 @@
           )[0]
         : undefined;
       const i = f?.properties?.i;
-      if (typeof i === 'number')
+      if (typeof i === 'number' && !onBridge())
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
-    // On a flat map no ground hides anything.
-    const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
     const info = deckPick(l, x, y, ground);
-    // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
     const fromMesh = (): PickResult => {
-      const m = l.mesh?.pick(x, y, ground);
+      const m = inMesh();
       if (m?.kind === 'sim') {
         const row = l.runtime?.simBuildings.rowHit(m.row) ?? null;
         // /p's generated building: the generated card. A timeline row: its project.
@@ -1774,7 +1779,7 @@
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {
         if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
-        return fromMesh() ?? { lot };
+        return onBridge() ? null : (fromMesh() ?? { lot });
       }
     }
     return fromMesh();

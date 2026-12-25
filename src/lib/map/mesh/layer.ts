@@ -83,6 +83,7 @@ import {
 } from './tiles';
 import {
   MAPLIBRE_EXTENT,
+  PICK_DECK_ID,
   PICK_LOOK_BIT,
   PICK_PROJECT_BIT,
   SIM_STRIDE,
@@ -98,7 +99,7 @@ import {
 
 export const MESH_LAYER_ID = 'mesh-lots';
 
-export { PICK_LOOK_BIT, PICK_PROJECT_BIT };
+export { PICK_DECK_ID, PICK_LOOK_BIT, PICK_PROJECT_BIT };
 
 /**
  * The most sim cell bytes (vertices and indices) uploaded in one frame; a swap past it waits for
@@ -180,9 +181,15 @@ export interface PickedLot {
   hs: number | null;
 }
 
-/** What a pick found: a city lot, a sim part or project model (its row), or a moved look. */
+/**
+ * What a pick found: a city lot, a sim part or project model (its row), a moved look, or a bridge
+ * deck, which only hides what is under it.
+ */
 export type MeshHit =
-  ({ kind: 'lot' } & PickedLot) | { kind: 'sim'; row: number } | { kind: 'look'; record: number };
+  | ({ kind: 'lot' } & PickedLot)
+  | { kind: 'sim'; row: number }
+  | { kind: 'look'; record: number }
+  | { kind: 'deck' };
 
 export interface MeshStats {
   tilesLoaded: number;
@@ -952,7 +959,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     if (lifted) this.#drawSheets(gl, input, sim);
     this.#drawTiles(gl, input, false, portion);
     this.#drawModels(gl, input, false);
-    this.#decksDrawn = this.#drawDecks(input);
+    this.#decksDrawn = this.#drawDecks(input, false);
     this.#simDrawn = sim?.shown.length ?? 0;
     this.#simTrianglesDrawn = 0;
     for (const [c] of sim?.shown ?? []) this.#simTrianglesDrawn += c.triangles;
@@ -1130,12 +1137,19 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /** The bridge decks, over the ground they were made for; how many. No zoom fade and no fog. */
-  #drawDecks(input: CustomRenderMethodInput): number {
+  #drawDecks(input: CustomRenderMethodInput, pick: boolean): number {
     if (!this.#deckBatch || this.#ground.state !== 'ready') return 0;
+    const frame = this.#deckFrame(input);
+    if (!pick) return this.#deckBatch.draw(frame, NO_STRUCTURES);
+    this.#deckBatch.pick(frame, NO_STRUCTURES);
+    return 0;
+  }
+
+  #deckFrame(input: CustomRenderMethodInput): DeckFrame {
     const map = this.#map!;
     const matrix = this.#matrix(input, MODEL_REF_TILE);
     const zoom = map.getZoom();
-    const frame: DeckFrame = {
+    return {
       matrix,
       light: lightUniform(lightOf(map.getLight()), map.getBearing()),
       nudge: depthNudge(matrix, this.#ground.view.nearerShare),
@@ -1146,7 +1160,6 @@ export class MeshLotsLayer implements CustomLayerInterface {
       pixelRatio: map.getPixelRatio(),
       centreW: this.#centreW(input)
     };
-    return this.#deckBatch.draw(frame, NO_STRUCTURES);
   }
 
   setTheme(theme: Theme): void {
@@ -1285,12 +1298,12 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * What is drawn at canvas CSS px (x, y), from one colour-ID pass into an offscreen target (spec
-   * sec-pick): the tiles, the sim solids, the moved looks and the models (city and row), then the
-   * sim ghosts and the row models' ghosts with depth writes on, so the nearest fragment wins; the
-   * preview is never drawn. A fragment the fade or the fog drops, a cleared or hidden lot, a hidden
-   * part and a cell past the draw distance never pick. `ground` is the ground at the pixel: on a
-   * map with ground, nothing behind it picks; null hides nothing. Every GL binding it touches is
-   * put back as MapLibre left it.
+   * sec-pick): the tiles, the sim solids, the moved looks, the models (city and row) and the bridge
+   * decks' slabs, then the sim ghosts and the row models' ghosts with depth writes on, so the
+   * nearest fragment wins; the preview is never drawn. A fragment the fade or the fog drops, a
+   * cleared or hidden lot, a hidden part and a cell past the draw distance never pick. `ground` is
+   * the ground at the pixel: on a map with ground, nothing behind it picks; null hides nothing.
+   * Every GL binding it touches is put back as MapLibre left it.
    */
   pick(x: number, y: number, ground: PixelGround | null): MeshHit | null {
     const gl = this.#gl;
@@ -1336,6 +1349,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
       this.#drawTiles(gl, input, true, 'all');
       if (sim) this.#drawSimSolids(gl, input, sim, true, portion);
       this.#drawModels(gl, input, true);
+      this.#drawDecks(input, true);
       if (sim) this.#drawSimGhosts(gl, input, sim, true, portion);
       this.#drawModelGhosts(gl, input, true);
       gl.readPixels(sx, sy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, id);
@@ -1344,6 +1358,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
     }
     const index = id[3] ? id[0] | (id[1] << 8) | (id[2] << 16) : 0;
     if (!index) return null;
+    if (index === PICK_DECK_ID) return { kind: 'deck' };
     if (index & PICK_PROJECT_BIT) return { kind: 'sim', row: index & (PICK_PROJECT_BIT - 1) };
     if (index & PICK_LOOK_BIT) return { kind: 'look', record: index & (PICK_LOOK_BIT - 1) };
     const lot = this.#pickedLot(index);

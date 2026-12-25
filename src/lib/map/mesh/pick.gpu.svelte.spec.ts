@@ -2,20 +2,29 @@
 // buildings.pmtiles around parcel 3512014 (a 60 m tower in 8 stacked boxes, nothing north of it),
 // and of the one pick pass over tiles, sim parts, the moved looks and models (spec sec-pick): the
 // nearest fragment wins, hidden parts, the preview and parts past the draw distance never pick. On
-// the ground, a hill hides what is behind it.
+// the ground, a hill hides what is behind it, and a bridge deck what is under it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { groundAt, type GroundGrid } from '$lib/data/ground-codec';
 import type { ParcelId } from '$lib/data/parcel';
 import { localFrame } from '$lib/generator/geo';
 import { LOT_LOOK, type CameraFrame, type TimedPackedCell } from '../types';
 import { timelineLookups } from '../fixtures/timeline-lookups';
+import { DeckBatch } from '../decks/batch';
+import { lit, mountDecks, UP, type DeckMap } from '../decks/test/deck-map';
 import { createMapGround } from '../ground/map-ground';
 import { metersPerPixel } from '../height/labels';
 import { groundAtPixel } from '../ground/pixel';
 import { packTimedCell } from '../pack-timed';
+import { deckThrough } from '../test/decks';
 import { hillGrid, offset, square } from '../test/hill-grid';
 import { lotLooksOf, ringMean, squareLot } from '../test/lot-looks';
-import { MeshLotsLayer, PICK_LOOK_BIT, PICK_PROJECT_BIT, type MeshHit } from './layer';
+import {
+  MeshLotsLayer,
+  PICK_DECK_ID,
+  PICK_LOOK_BIT,
+  PICK_PROJECT_BIT,
+  type MeshHit
+} from './layer';
 import { createLotRuntime, type LotRuntime } from './lot-control';
 import { coreWorker, type Building } from './test/core-worker';
 import { FIXTURE_BUILDINGS, MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
@@ -403,6 +412,7 @@ describe('MeshLotsLayer.pick over sim cells, looks and models', () => {
   it('the id bits leave every lot index below the look bit', () => {
     expect(PICK_PROJECT_BIT).toBe(1 << 23);
     expect(PICK_LOOK_BIT).toBe(1 << 22);
+    expect(PICK_DECK_ID).toBe(PICK_PROJECT_BIT + PICK_LOOK_BIT);
   });
 
   it('a sim part picks as its row; a hidden one does not', async () => {
@@ -874,5 +884,156 @@ describe('MeshLotsLayer.pick on the ground', () => {
         if (hit) found.add(hit.kind === 'lot' ? hit.key : hit.kind);
       }
     expect([...found].sort()).toEqual(['A', 'B', 'C', 'look']);
+  });
+});
+
+// ---- under a bridge deck ----
+
+describe('MeshLotsLayer.pick and the bridge decks', () => {
+  const place = (eastM: number, northM: number) => offset(eastM, northM, AT);
+  /** East through AT and 20 m up, over the ground at 0. */
+  const eastward = (
+    sizes: { topM?: number; halfM?: number } = {},
+    more: Parameters<typeof deckThrough>[2] = {},
+    northM = 0
+  ) => {
+    const ends: [number, number][] = [
+      [-60, northM],
+      [60, northM]
+    ];
+    return deckThrough(ends, { at: AT, ...sizes }, more);
+  };
+  const house = (key: string, northM: number, sideM: number, heightM: number): Building => ({
+    key,
+    ring: square(0, northM, sideM, AT),
+    heightM,
+    groundM: 0
+  });
+  const CLOSE: CameraFrame = { ...TOP, zoom: 18 };
+  const SOUTH: CameraFrame = { ...PITCHED, zoom: 16.5 };
+  const DECK: MeshHit = { kind: 'deck' };
+  const under = (m: MeshMap, at: [number, number]) =>
+    m.layer!.pick(
+      ...at,
+      groundAtPixel(m.map, ...at, (p) => m.layer!.clipOf(p))
+    );
+  const what = (h: MeshHit | null) => (h?.kind === 'lot' ? h.key : (h?.kind ?? null));
+
+  it('finds the deck, not the lot beneath it, and the lot again 1 m past its edge', async () => {
+    const m = await mountDecks({
+      decks: [eastward({ halfM: 12 })],
+      buildings: [house('low', 0, 50, 10)],
+      camera: CLOSE
+    });
+    const at = (northM: number) => m.screen(place(0, northM), 20);
+    for (const northM of [0, 11, -11]) expect(under(m, at(northM)), `${northM} m`).toEqual(DECK);
+    for (const northM of [13, -13]) expect(what(under(m, at(northM))), `${northM} m`).toBe('low');
+  });
+
+  it('is as wide as the deck is drawn, not as it is', async () => {
+    const m = await mountDecks({
+      decks: [eastward({ halfM: 2 })],
+      camera: { ...TOP, zoom: 15 },
+      keepDecks: true
+    });
+    const without = m.pixels();
+    await m.giveDecks();
+    const whole = m.pixels();
+    const column = MAP_PX / 2;
+    const rows = Array.from({ length: MAP_PX }, (_, y) => {
+      const i = 4 * ((MAP_PX - 1 - y) * MAP_PX + column);
+      const drawn = [0, 1, 2].some((c) => whole[i + c] !== without[i + c]);
+      return { drawn, picked: what(under(m, [column + 0.5, y + 0.5])) === 'deck' };
+    });
+    const drawn = rows.filter((r) => r.drawn).length;
+    // 4 m of deck is about two of them
+    expect(drawn).toBeGreaterThanOrEqual(4);
+    expect(rows.filter((r) => r.picked && !r.drawn)).toEqual([]);
+    // the paint's soft edge
+    expect(rows.filter((r) => r.drawn && !r.picked).length).toBeLessThanOrEqual(2);
+  });
+
+  it('finds a building in front of the deck, and one seen under it from the side', async () => {
+    const front = await mountDecks({
+      decks: [eastward()],
+      buildings: [house('tall', -30, 20, 60)],
+      camera: SOUTH
+    });
+    expect(what(under(front, front.screen(AT, 20)))).toBe('tall');
+    expect(under(front, front.screen(place(40, 0), 20))).toEqual(DECK);
+
+    const side = await mountDecks({
+      decks: [eastward()],
+      buildings: [house('beyond', 25, 20, 10)],
+      camera: { ...SOUTH, pitch: 75 }
+    });
+    // its near wall, by a line of sight that passes 11 m up at the deck's edge
+    expect(what(under(side, side.screen(place(0, 15), 5)))).toBe('beyond');
+    expect(under(side, side.screen(AT, 20))).toEqual(DECK);
+    expect(under(side, side.screen(place(0, -8), 19.25))).toEqual(DECK);
+  });
+
+  it('finds nothing of a deck behind a hill', async () => {
+    const ridge = hillGrid((_, n) => 70 * Math.max(0, 1 - Math.abs(n + 60) / 40), { at: AT });
+    const m = await mountDecks({
+      decks: [eastward()],
+      grid: ridge,
+      terrain: ridge,
+      camera: { ...SOUTH, zoom: 16, pitch: 70 }
+    });
+    const at = m.screen(AT, 20);
+    expect(under(m, at)).toBeNull();
+    // it is there: with no ground to hide it, the pick finds it
+    expect(m.layer!.pick(...at, null)).toEqual(DECK);
+  });
+
+  it('finds a low wall before a low deck, which the picture draws over it', async () => {
+    const m = await mountDecks({
+      decks: [eastward({ topM: 1, halfM: 12 })],
+      buildings: [house('wall', -17, 14, 2)],
+      camera: { ...CLOSE, pitch: 60 }
+    });
+    // the line of sight meets the deck 2 m behind this place on the wall's top
+    const [at, topM] = [place(0, -12), 2];
+    const [drawn, deck] = [m.pixelAt(at, topM), lit('deck', UP)];
+    expect(Math.max(...drawn.map((v, i) => Math.abs(v - deck[i])))).toBeLessThanOrEqual(2);
+    expect(what(under(m, m.screen(at, topM)))).toBe('wall');
+    expect(under(m, m.screen(place(20, 0), 1))).toEqual(DECK);
+  });
+
+  it('finds the lot under a road with no slab, and under a deck a model stands in for', async () => {
+    const buildings = [house('low', 0, 50, 10)];
+    const road = await mountDecks({
+      decks: [eastward({}, { slab: false })],
+      buildings,
+      camera: CLOSE
+    });
+    expect(road.layer!.stats().decks).toBe(1);
+    expect(what(under(road, road.screen(AT, 20)))).toBe('low');
+
+    const both = [
+      eastward({ halfM: 4 }, { id: 'w1', structure: 'bay' }, 14),
+      eastward({ halfM: 4 }, { id: 'w2', structure: 'gate' }, -14)
+    ];
+    const m = await mountDecks({ decks: both, buildings, camera: CLOSE });
+    const at = (o: DeckMap, northM: number) => what(under(o, o.screen(place(0, northM), 20)));
+    expect([at(m, 14), at(m, -14)]).toEqual(['deck', 'deck']);
+    const pick = DeckBatch.prototype.pick;
+    const replacing = vi.spyOn(DeckBatch.prototype, 'pick').mockImplementation(function (
+      this: DeckBatch,
+      frame
+    ) {
+      pick.call(this, frame, new Set(['bay']));
+    });
+    expect([at(m, 14), at(m, -14)]).toEqual(['low', 'deck']);
+    replacing.mockRestore();
+  });
+
+  it('a pick over a deck leaves the next frame unchanged', async () => {
+    const m = await mountDecks({ decks: [eastward()], camera: TOP });
+    const before = m.pixels();
+    expect(under(m, m.screen(AT, 20))).toEqual(DECK);
+    await m.frame();
+    expect(m.pixels()).toEqual(before);
   });
 });

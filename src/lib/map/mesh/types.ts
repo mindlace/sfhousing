@@ -22,6 +22,8 @@ export const MAPLIBRE_EXTENT = 8192;
 export const PICK_PROJECT_BIT = 1 << 23;
 /** A moved lot look picks as its global record with this bit set; lot indices stay below it. */
 export const PICK_LOOK_BIT = 1 << 22;
+/** A bridge deck, whichever it is: both bits at once, which no row or look has. */
+export const PICK_DECK_ID = PICK_PROJECT_BIT | PICK_LOOK_BIT;
 
 export interface TileRef {
   z: number;

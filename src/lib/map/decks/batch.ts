@@ -1,5 +1,5 @@
 // The bridge decks on the graphics card: one mesh in three passes, slabs, casings and fills, each one
-// draw call unless some decks are left out.
+// draw call unless some decks are left out. A pick draws the slabs alone.
 import { depthNudge } from '../ground/depth';
 import { metersPerPixel } from '../height/labels';
 import { linkProgram } from '../mesh/link-program';
@@ -12,6 +12,8 @@ import {
   DECK_PAINT_FRAGMENT_SHADER,
   DECK_PAINT_UNIFORMS,
   DECK_PAINT_VERTEX_SHADER,
+  DECK_PICK_FRAGMENT_SHADER,
+  DECK_PICK_UNIFORMS,
   DECK_UNIFORMS,
   DECK_VERTEX_SHADER
 } from './shaders';
@@ -71,6 +73,8 @@ export class DeckBatch {
   readonly #uniforms: Uniforms<(typeof DECK_UNIFORMS)[number]>;
   readonly #paintProgram: WebGLProgram;
   readonly #paintUniforms: Uniforms<(typeof DECK_PAINT_UNIFORMS)[number]>;
+  readonly #pickProgram: WebGLProgram;
+  readonly #pickUniforms: Uniforms<(typeof DECK_PICK_UNIFORMS)[number]>;
   readonly #vao: WebGLVertexArrayObject;
   readonly #vertices: WebGLBuffer;
   readonly #body: WebGLBuffer;
@@ -93,6 +97,14 @@ export class DeckBatch {
       'bridge deck paint'
     );
     this.#paintUniforms = uniformsOf(gl, this.#paintProgram, DECK_PAINT_UNIFORMS);
+    this.#pickProgram = linkProgram(
+      gl,
+      DECK_VERTEX_SHADER,
+      DECK_PICK_FRAGMENT_SHADER,
+      [],
+      'bridge deck pick'
+    );
+    this.#pickUniforms = uniformsOf(gl, this.#pickProgram, DECK_PICK_UNIFORMS);
 
     this.#vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.#vao);
@@ -130,6 +142,26 @@ export class DeckBatch {
 
   /** Draws every deck but those of the `replaced` structures. Returns how many. */
   draw(frame: DeckFrame, replaced: ReadonlySet<string>): number {
+    this.#begin();
+    this.#drawSlabs(frame, replaced);
+    return this.#drawPaint(frame, replaced);
+  }
+
+  /** The slabs into a pick's target, all as PICK_DECK_ID; a deck with none has nothing to press. */
+  pick(frame: DeckFrame, replaced: ReadonlySet<string>): void {
+    const gl = this.#gl;
+    const u = this.#pickUniforms;
+    this.#begin();
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.#pickProgram);
+    gl.uniformMatrix4fv(u.u_matrix, false, frame.matrix);
+    gl.uniform4fv(u.u_paint, frame.paint);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.#body);
+    this.#drawRanges(this.#bodyRanges, replaced);
+  }
+
+  #begin(): void {
     const gl = this.#gl;
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -138,8 +170,6 @@ export class DeckBatch {
     // as the tiles' fronts: y runs south
     gl.frontFace(gl.CW);
     gl.bindVertexArray(this.#vao);
-    this.#drawSlabs(frame, replaced);
-    return this.#drawPaint(frame, replaced);
   }
 
   #setShared(
@@ -228,7 +258,8 @@ export class DeckBatch {
 
   free(): void {
     const gl = this.#gl;
-    for (const program of [this.#program, this.#paintProgram]) gl.deleteProgram(program);
+    for (const program of [this.#program, this.#paintProgram, this.#pickProgram])
+      gl.deleteProgram(program);
     gl.deleteVertexArray(this.#vao);
     for (const buffer of [this.#vertices, this.#body, this.#paint]) gl.deleteBuffer(buffer);
   }

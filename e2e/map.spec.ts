@@ -136,6 +136,18 @@ async function stroke(page: Page, isMobile: boolean, tool: 'Paint' | 'Erase'): P
   }
 }
 
+/** The Move tool in hand; on a phone it is from the start. */
+async function takeMove(page: Page, isMobile: boolean): Promise<void> {
+  if (!isMobile) await chooseTool(page, 'Move');
+}
+
+/** A click on the map, or on a phone a tap. */
+async function press(page: Page, isMobile: boolean, at: [number, number]): Promise<void> {
+  const [x, y] = await projectToPage(page, at);
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
 /** Controller state plus the replacing (non-ADU) generated parcels, both sorted by id. */
 async function settled(page: Page) {
   return page.evaluate(() => {
@@ -338,6 +350,46 @@ test.describe('map view', () => {
   test('the fixture’s overpass is a deck, and its road is off the ground', async ({ page }) => {
     await gotoReady(page);
     await expect.poll(() => atTheOverpass(page)).toEqual({ decks: 1, roads: [] });
+  });
+
+  test('a click on the overpass selects nothing', async ({ page, isMobile }) => {
+    // Two stops moved: one under the deck, one beside it. A stop is found through everything else.
+    const beside: [number, number] = [OVERPASS[0], OVERPASS[1] - 0.0004];
+    await page.route('**/data/fixture-0/transit.json', async (route) => {
+      const res = await route.fetch();
+      const transit = (await res.json()) as {
+        stops: Record<'name', string[]> & Record<'lng' | 'lat', number[]>;
+      };
+      const { name, lng, lat } = transit.stops;
+      for (const [stop, at] of [
+        ['Mission St & 20th St', OVERPASS],
+        ['Valencia St & 20th St', beside]
+      ] as const) {
+        const i = name.indexOf(stop);
+        [lng[i], lat[i]] = at.map((degrees) => Math.round(degrees * 1e6));
+      }
+      await route.fulfill({ response: res, json: transit });
+    });
+    await gotoReady(page);
+    await takeMove(page, isMobile);
+    await page.getByTestId('map-layers-toggle').click();
+    await page.getByRole('checkbox', { name: 'Transit stops' }).check();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => atTheOverpass(page)).toEqual({ decks: 1, roads: [] });
+    const found = page
+      .getByTestId('map-root')
+      .locator(isMobile ? '.sim-map-card' : '[role="tooltip"]');
+    await press(page, isMobile, beside);
+    await expect(found).toContainText('Valencia St & 20th St');
+    await press(page, isMobile, OVERPASS);
+    await expect(found).toBeHidden();
+    // what a click asks: nothing is there
+    const picked = await page.evaluate((at) => {
+      const hook = (window as Win).__sfhMap!;
+      const { x, y } = hook.map!.project(at);
+      return hook.pickAt(x, y);
+    }, OVERPASS);
+    expect(picked).toBeNull();
   });
 
   test('a missing decks.bin leaves the overpass on the ground and warns once', async ({ page }) => {
