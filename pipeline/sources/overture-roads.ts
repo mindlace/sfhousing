@@ -13,6 +13,35 @@ export const ROADS_ID = 'overture-roads';
 const FILE = 'overture-roads.parquet';
 const LICENSE = 'ODbL-1.0';
 
+/** Shares of a segment's length; null is all of it. */
+export type SegmentRange = [from: number, to: number] | null;
+
+/** What the bridges are found from, of a row of the file. */
+export interface RoadSegment {
+  id: string;
+  subtype: 'road' | 'rail' | 'water';
+  class: string | null;
+  subclass: string | null;
+  road_flags: { values: string[]; between: SegmentRange }[] | null;
+  rail_flags: { values: string[]; between: SegmentRange }[] | null;
+  level_rules: { value: number; between: SegmentRange }[] | null;
+  /** Where it meets others: `at` is a share of its length. */
+  connectors: { connector_id: string; at: number }[];
+  /** `record_id`: an OpenStreetMap way or relation, 'w123@4'; none for TomTom's. */
+  sources: { property: string; record_id: string | null; between: SegmentRange }[];
+  line: [lng: number, lat: number][];
+}
+
+/** The locked file's segments, in its order. */
+export async function readRoadSegments(file: string, db: Duck): Promise<RoadSegment[]> {
+  const rows = await db.all<Omit<RoadSegment, 'line'> & { line: string }>(
+    `SELECT id, subtype, class, subclass, road_flags, rail_flags, level_rules, connectors, sources,
+            ST_AsGeoJSON(geom) AS line
+     FROM read_parquet('${file}')`
+  );
+  return rows.map((r) => ({ ...r, line: JSON.parse(r.line).coordinates }));
+}
+
 /**
  * Overture's road and rail segments whose box overlaps the ground grid, whole, ordered by id: what
  * the bridges are found from. A segment lists its connectors with their places along it, so the

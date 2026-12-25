@@ -112,7 +112,7 @@ export function tileSamples(g: GroundGrid, x: number, y: number): Int16Array {
 }
 
 /** The [x, y] of every tile of a grid of whole tiles, in its own zoom. */
-export function gridTiles(g: GroundGrid): [number, number][] {
+export function gridTiles(g: Omit<GroundGrid, 'dm'>): [number, number][] {
   const tiles: [number, number][] = [];
   for (let y = g.y0; y < g.y0 + g.height; y += TILE_PIXELS)
     for (let x = g.x0; x < g.x0 + g.width; x += TILE_PIXELS)

@@ -9,7 +9,7 @@ import { openDuck, type Duck } from '../lib/duck';
 import { gridBounds } from '../lib/ground/terrain';
 import { rawPath, readLock, writeLock, type Lock } from '../lib/lock';
 import { overtureReleaseProblem } from '../sources/overture';
-import { ROADS_ID, fetchOvertureRoads } from '../sources/overture-roads';
+import { ROADS_ID, fetchOvertureRoads, readRoadSegments } from '../sources/overture-roads';
 import { DEFAULT_FETCH_IDS, FETCH_IDS, LOCK_PATH, fetchAll } from '../steps/fetch';
 
 const RELEASE = '2026-12-16.0';
@@ -128,6 +128,30 @@ describe('fetchOvertureRoads', () => {
       ],
       geom: 'LINESTRING (-122.42 37.76, -122.41 37.76)'
     });
+  });
+
+  it('is read back as segments, their lines in lng/lat', async () => {
+    const raw = temp();
+    const db = await duckWith([INSIDE]);
+    try {
+      const { files } = await fetchOvertureRoads(RELEASE, raw, db);
+      const [segment, ...rest] = await readRoadSegments(rawPath(raw, files[0]), db);
+      expect(rest).toEqual([]);
+      expect(segment).toMatchObject({
+        id: 'b',
+        subtype: 'road',
+        class: 'motorway',
+        subclass: 'link',
+        road_flags: [{ values: ['is_bridge'], between: [0.25, 0.75] }],
+        rail_flags: null,
+        level_rules: [{ value: 1, between: [0.25, 0.75] }],
+        connectors: [{ connector_id: 'c-b', at: 0 }],
+        sources: [{ property: '', record_id: 'w1@2', between: [0.25, 0.75] }],
+        line: [INSIDE.from, INSIDE.to]
+      });
+    } finally {
+      db.close();
+    }
   });
 
   it('keeps a segment that crosses the edge of the grid', async () => {
