@@ -2,11 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodeParcelChunk, encodeParcelChunk } from './parcel-chunk';
 
-const fixture = readFileSync(
-  new URL('../../../e2e/fixtures/data/fixture-0/parcels/50_25.json', import.meta.url),
-  'utf8'
-);
-const recs = decodeParcelChunk(fixture).slice(0, 3);
+/** A file of a dataset built when its files named their version. */
+const published = readFileSync(new URL('./fixtures/named/50_25.json', import.meta.url), 'utf8');
+const recs = decodeParcelChunk(published).slice(0, 3);
 
 describe('parcel chunk and the version name', () => {
   it('round-trips without a version name', () => {
@@ -17,8 +15,8 @@ describe('parcel chunk and the version name', () => {
   });
 
   it('still reads the form with a name', () => {
-    const { datasetVersion, count } = JSON.parse(fixture);
+    const { datasetVersion, count } = JSON.parse(published);
     expect(datasetVersion).toBe('fixture-0');
-    expect(decodeParcelChunk(fixture)).toHaveLength(count);
+    expect(decodeParcelChunk(published)).toHaveLength(count);
   });
 });

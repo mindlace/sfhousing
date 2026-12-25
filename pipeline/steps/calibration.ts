@@ -20,6 +20,7 @@ import { parseFundingFile, type FundingFile } from '../enrichment/funding-schema
 import { parseRoundsFile } from '../enrichment/rounds-schema';
 import { parseMarketFile, type MarketFile } from '../enrichment/market-schema';
 import { BuildError } from '../lib/build-error';
+import type { BuildMode } from '../lib/build-mode';
 import { listDay } from '../lib/affordable-records/list-day';
 import {
   AFFORDABLE_ENRICHMENT,
@@ -258,7 +259,7 @@ export async function writeCalibration(o: {
   db: Duck;
   outDir: string;
   derivedDir: string;
-  datasetVersion: string;
+  mode: BuildMode;
   asOf: Day;
   histories?: ProjectHistoriesFile;
   cal: CalProfile;
@@ -329,7 +330,7 @@ export async function writeCalibration(o: {
     options: readOptionsBin(join(o.outDir, OPTIONS_BIN)),
     panelOptions: readOptionsBin(join(o.derivedDir, PANEL_OPTIONS_BIN)),
     locationValue: o.locationValue ?? (await locationValueByLot(o.db)).provenance,
-    datasetVersion: o.datasetVersion,
+    mode: o.mode,
     market,
     funding,
     mohcd,

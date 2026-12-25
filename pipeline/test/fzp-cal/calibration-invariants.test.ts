@@ -496,7 +496,7 @@ describe('calibration invariants on fixture-0', () => {
         panelOptions: readOptionsBin(join(derived, PANEL_OPTIONS_BIN)),
         // the build's location value provenance, as the build passed it
         locationValue: (JSON.parse(json) as Calibration).choice!.provenance.locationValue,
-        datasetVersion: 'fixture-0',
+        mode: 'fixture',
         market: {
           file: parseMarketFile(JSON.parse(readFileSync(MARKET_JSON, 'utf8')), MARKET_JSON),
           path: MARKET_JSON

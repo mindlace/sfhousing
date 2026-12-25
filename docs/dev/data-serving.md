@@ -15,7 +15,7 @@ A file's R2 key is its URL without the leading slash; uploaders must use exactly
 
 All fonts and their licence share one folder hash: the sha256 of a line `<sha256>  <path under fonts/>` a file, sorted by path (`addressFiles`, `pipeline/lib/content-address.ts`). It needs the whole folder, so `addressFiles` refuses a part of it.
 
-The app and the scripts read both forms; the pipeline's build writes the readable one, and its upload and checks expect it. The browser tests open a dataset of each form ([testing.md](testing.md), "Fixture dataset"). Never cut a URL up to find a file: `manifestFiles` (`src/lib/data/manifest.ts`) gives each file's URL and its readable name, the same whichever form the URL has, and a dataset's folder on disk always uses the readable names. Scripts read a folder or a published version with `dirSource` and `versionSource` (`scripts/lib/dataset-files.ts`).
+The app and the scripts read both forms. A live build writes manifests that name files by content and a fixture build readable ones; the pipeline's checks take both, and its upload takes only the readable one. The browser tests open a dataset of each form ([testing.md](testing.md), "Fixture dataset"). Never cut a URL up to find a file: `manifestFiles` (`src/lib/data/manifest.ts`) gives each file's URL and its readable name, the same whichever form the URL has, and a dataset's folder on disk always uses the readable names. Scripts read a folder or a published version with `dirSource` and `versionSource` (`scripts/lib/dataset-files.ts`).
 
 `datasetVersion` matches `^(\d{4}-\d{2}-\d{2}-[0-9a-f]{8}|fixture-\d+)$` (`DATASET_VERSION_RE`). The pipeline uploads `manifest.json` last so a version is never visible half-uploaded.
 

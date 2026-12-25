@@ -210,7 +210,7 @@ describe('scenario T13 panel and T11 features (mini fixture)', () => {
       db: sdb,
       outDir: join(root, 'out'),
       derivedDir: join(root, 'derived'),
-      datasetVersion: 'fixture-0',
+      mode: 'fixture',
       records: await readParcelRecords(sdb),
       capDay: asOfFromLock(readLock(join(MINI, 'sources.lock.json'))),
       report: new Report(),

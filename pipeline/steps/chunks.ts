@@ -119,7 +119,6 @@ export async function readClippedOriginals(
 export async function writeChunks(
   db: Duck,
   outDir: string,
-  datasetVersion: string,
   report: Report,
   freewayLand: ReadonlySet<ParcelId>
 ): Promise<ChunkOut[]> {
@@ -152,7 +151,7 @@ export async function writeChunks(
   const outs: ChunkOut[] = [];
   for (const cellId of [...cells.keys()].sort(cmp)) {
     const c = cells.get(cellId)!;
-    const buf = Buffer.from(encodeParcelChunk(datasetVersion, cellId, c.recs));
+    const buf = Buffer.from(encodeParcelChunk(null, cellId, c.recs));
     const rel = `parcels/${cellId}.json`;
     await fs.writeFile(path.join(outDir, rel), buf);
     outs.push({

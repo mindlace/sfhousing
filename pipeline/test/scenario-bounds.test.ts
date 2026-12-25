@@ -23,7 +23,7 @@ const run = async (edit: (rec: ParcelRecord) => ParcelRecord = (r) => r) => {
     db,
     outDir: join(dir, 'out'),
     derivedDir: join(dir, 'derived'),
-    datasetVersion: 'fixture-0',
+    mode: 'fixture',
     records: (await readParcelRecords(db)).map(({ rec, cellId }) => ({ rec: edit(rec), cellId })),
     capDay: CAP_DAY,
     report: new Report(),

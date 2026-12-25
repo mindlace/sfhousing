@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import { parseManifest } from '../../src/lib/data/manifest';
@@ -52,6 +53,15 @@ const policyDumpOf = (dir: string) =>
 const optionsDumpOf = (dir: string) => formatOptionsDump(readOptionsBin(join(dir, OPTIONS_BIN)));
 const carsDumpOf = (dir: string) =>
   formatCarsDump(readCarsBin(join(dir, CARS_BIN), decodeBin(dir).count));
+/** The file's bytes, and after them what they inflate to, if they inflate: some text does too. */
+const readInflated = (file: string): Buffer => {
+  const bytes = readFileSync(file);
+  try {
+    return Buffer.concat([bytes, inflateRawSync(bytes)]);
+  } catch {
+    return bytes;
+  }
+};
 const meshTilesDumpOf = (dir: string) => formatMeshTilesDump(join(dir, MESH_TILES_PMTILES));
 
 describe('pipeline fixture', () => {
@@ -162,6 +172,17 @@ describe('pipeline fixture', () => {
         'overture:Esri Community Maps'
       ])
     );
+  });
+
+  it('no built file holds the version name', () => {
+    expect(built).toEqual([0, 0]);
+    const naming = (dir: string) =>
+      files(dir).filter((f) => readInflated(join(dir, f)).includes('fixture-0'));
+    expect(naming(a)).toEqual(['manifest.json', 'report.json']);
+    // The working files the build keeps for itself.
+    const working = join(da, 'fixture-0');
+    expect(files(working)).toContain(GOLDEN_DERIVED.calibrationReport);
+    expect(naming(working)).toEqual([]);
   });
 
   it('the panel holds roll years 2023–2025 and the RA1 rows of lots 3 and 4 (spec §4.11)', async () => {
@@ -740,7 +761,7 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
       createHash('sha256')
         .update(readFileSync(join(e2e, 'scenarios/fzp/parcels.bin')))
         .digest('hex')
-    ).toBe('6abe3cfb192376debc0af6c325ad509f265ba7596f533bcedde4c8d8bc1f4852');
+    ).toBe('5a493cf3ef5bdcf0a351d0a047555bff1123e036fe776f6b66eb85398bf900c3');
   });
 
   it('fixture-0 has no less-cars output', () => {

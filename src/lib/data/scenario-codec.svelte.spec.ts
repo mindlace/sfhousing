@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import fixtureParcelsUrl from '../../../e2e/fixtures/data/fixture-0/scenarios/fzp/parcels.bin?url';
+// A file of a dataset built when its files named their version.
+import publishedParcelsUrl from './fixtures/named/parcels.bin?url';
 import { scenarioTiny } from './fixtures/scenario-tiny';
 import { ScenarioFormatError, encodeScenarioPayload, readScenarioParcels } from './scenario-codec';
 
@@ -42,7 +43,7 @@ describe('parcels.bin and the version name', () => {
   });
 
   it('still reads the form with a name', async () => {
-    const body = new Uint8Array(await (await fetch(fixtureParcelsUrl)).arrayBuffer());
+    const body = new Uint8Array(await (await fetch(publishedParcelsUrl)).arrayBuffer());
     const p = await readScenarioParcels(oneChunk(body));
     expect(p.datasetVersion).toBe('fixture-0');
     expect(p.id).toHaveLength(p.count);

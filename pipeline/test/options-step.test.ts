@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Worker } from 'node:worker_threads';
 import { deflateRawSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { idsHash } from '../../src/lib/data/column-file';
 import { parseManifest, type Manifest } from '../../src/lib/data/manifest';
 import {
   encodeOptionPayload,
@@ -60,7 +61,7 @@ function replaceRow(
   const rows = Array.from({ length: t.count }, (_, k) =>
     k === i ? row : { options: optionsOf(t, k), locationValue: t.locationValue[k] }
   );
-  return optionTableOf(t.datasetVersion, rows);
+  return optionTableOf(t.datasetVersion, rows, t.idsHash);
 }
 
 describe('options step on the mini fixture', () => {
@@ -76,9 +77,10 @@ describe('options step on the mini fixture', () => {
     records = loadChunkRecords(E2E);
   });
 
-  it('options.bin decodes with one row per parcels.bin row and its datasetVersion', () => {
+  it('options.bin decodes with one row per parcels.bin row and the hash of its lots', () => {
     expect(t.count).toBe(p.count);
-    expect(t.datasetVersion).toBe(p.datasetVersion);
+    expect(t.datasetVersion).toBeNull();
+    expect(t.idsHash).toBe(idsHash(p.id));
     expect(m.scenarios?.fzp.options).toBe(`/data/${m.datasetVersion}/${OPTIONS_BIN}`);
     expect(t.offset[t.count]).toBeGreaterThan(0);
   });
@@ -191,7 +193,7 @@ describe('writeOptions', () => {
     const { counts, warnings } = writeOptions({
       outDir,
       derivedDir,
-      datasetVersion: 'fixture-9',
+      mode: 'live',
       candidates: { lotIds: ['A', 'B'], lots, panel, panelKeys: [key] },
       step: {
         prices: shippedPrices(),
@@ -220,10 +222,14 @@ describe('writeOptions', () => {
       'options.panel.values': 1
     });
     expect(warnings).toEqual([expect.stringContaining('1 lot(s) have options above 65535 homes')]);
+    expect(t.idsHash).toBe(idsHash(['A', 'B']));
+    expect(counts['options.bytes.file']).toBeGreaterThan(0);
     const pt = readOptionsBin(join(derivedDir, PANEL_OPTIONS_BIN));
     expect(optionsOf(pt, 0)).toEqual([opt('V', 'plex', 2, 4)]);
     expect(pt.locationValue[0]).toBe(Math.fround(0.8));
-    expect(JSON.parse(readFileSync(join(derivedDir, PANEL_OPTIONS_KEYS), 'utf8'))).toEqual([
+    const keys: unknown[] = JSON.parse(readFileSync(join(derivedDir, PANEL_OPTIONS_KEYS), 'utf8'));
+    expect(pt.idsHash).toBe(idsHash(keys.map((k) => JSON.stringify(k))));
+    expect(keys).toEqual([
       {
         mapblklot: 'B',
         existingUnits: 1,
@@ -241,7 +247,7 @@ describe('writeOptions', () => {
       writeOptions({
         outDir: mkdtempSync(join(tmpdir(), 'sfh-options-out-')),
         derivedDir: mkdtempSync(join(tmpdir(), 'sfh-options-derived-')),
-        datasetVersion: 'fixture-9',
+        mode: 'fixture',
         candidates: { lotIds: ['A', 'B'], lots, panel: pack([]), panelKeys: [] },
         step: {
           prices: shippedPrices(),

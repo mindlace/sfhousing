@@ -43,7 +43,7 @@ beforeAll(async () => {
     db,
     outDir: join(root, 'out'),
     derivedDir: join(root, 'derived'),
-    datasetVersion: 'fixture-0',
+    mode: 'fixture',
     records,
     capDay,
     report: new Report(),

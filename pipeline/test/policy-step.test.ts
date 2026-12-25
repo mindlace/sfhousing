@@ -64,7 +64,7 @@ beforeAll(async () => {
     db,
     outDir,
     derivedDir: join(root, 'derived'),
-    datasetVersion: 'fixture-0',
+    mode: 'fixture',
     records,
     capDay,
     report: new Report(),
@@ -77,7 +77,7 @@ beforeAll(async () => {
   ({ counts } = await writePolicy({
     db,
     outDir,
-    datasetVersion: 'fixture-0',
+    mode: 'fixture',
     records,
     capDay,
     buildCounts,

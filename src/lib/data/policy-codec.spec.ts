@@ -5,12 +5,9 @@ import { scenarioTiny } from './fixtures/scenario-tiny';
 import { decodePolicyPayload, encodePolicyPayload, readPolicyParcels } from './policy-codec';
 import { readScenarioParcels } from './scenario-codec';
 
-const fzp = (name: string) =>
-  new Uint8Array(
-    readFileSync(
-      new URL(`../../../e2e/fixtures/data/fixture-0/scenarios/fzp/${name}`, import.meta.url)
-    )
-  );
+/** A file of a dataset built when its files named their version (`fixtures/named/`). */
+const published = (name: string) =>
+  new Uint8Array(readFileSync(new URL(`./fixtures/named/${name}`, import.meta.url)));
 
 const tiny = scenarioTiny();
 
@@ -32,11 +29,11 @@ describe('policy file and the version name', () => {
   });
 
   it('still reads the form with a name', async () => {
-    const parcels = await readScenarioParcels(fzp('parcels.bin'));
-    const d = await readPolicyParcels(fzp('policy.bin'), parcels);
+    const parcels = await readScenarioParcels(published('parcels.bin'));
+    const d = await readPolicyParcels(published('policy.bin'), parcels);
     expect(d.datasetVersion).toBe('fixture-0');
     expect(d.count).toBe(parcels.count);
-    const beside = await readPolicyParcels(fzp('policy.bin'), {
+    const beside = await readPolicyParcels(published('policy.bin'), {
       ...parcels,
       datasetVersion: null
     });
