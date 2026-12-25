@@ -350,6 +350,11 @@ export const FRONT_KIT = {
     mostTriangles: 250,
     /** The most square metres of a front, outside its own footprint, in a neighbour's building. */
     inNeighbourM2: 0.1,
+    /**
+     * The same is asked again of the front on the grid, this many steps inside the neighbour's
+     * outline: rounding moves a corner by up to half a step, which along a party wall adds up.
+     */
+    roundingSteps: 1,
     /** The body may pass an end of the front by less than this, from rounding: it is cut too. */
     pastEndM: 0.3,
     /**

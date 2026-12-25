@@ -16,7 +16,15 @@ import {
   uncutWallGradient,
   type SolidMesh
 } from '../../../src/lib/solids/piece.js';
-import { area, difference, polygons, region, union } from '../../../src/lib/solids/rings.js';
+import {
+  area,
+  difference,
+  inflate,
+  polygons,
+  region,
+  ringArea,
+  union
+} from '../../../src/lib/solids/rings.js';
 import type { Pt, Ring } from '../../../src/lib/solids/rings.js';
 import { WALL_LIGHT_FLOOR } from '../../../src/lib/solids/wall-light.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
@@ -97,7 +105,8 @@ export const pieceKey = (p: Pick<ArtifactPiece, 'parcelId'>): string => p.parcel
  * corner's front ends behind it.
  *
  * @param i.pieces the body it is to stand on: today's shape, or the clean one
- * @param i.today today's shape where that is not the body: the triangles added are counted from it
+ * @param i.today today's shape where that is not the body: the triangles added are counted from it,
+ *   and the front's ground outside it
  * @param i.lots each lot's rings on the grid, read even-odd
  * @param i.neighbours the outlines of the buildings around it, EPSG:7131
  * @param i.otherLots the lots around it that are not its own, each its rings, EPSG:7131
@@ -518,6 +527,22 @@ export function sectionOf(wasm: Library, rings: Ring[]): InstanceType<Library['C
   throw new Error(`a block with no ground: ${JSON.stringify(rings)}`);
 }
 
+/** The ground under what faces up of some meshes on the grid, in steps about a place. */
+function groundUnder(
+  meshes: readonly Pick<SolidMesh, 'x' | 'y' | 'indices'>[],
+  { x0, y0 }: Local
+): Ring[] {
+  const up = meshes.flatMap(({ x, y, indices }) =>
+    Array.from({ length: indices.length / 3 }, (_, t) =>
+      [0, 1, 2].map((k): Pt => {
+        const v = indices[3 * t + k];
+        return [x[v] - x0, y[v] - y0];
+      })
+    ).filter((ring) => ringArea(ring) > 0)
+  );
+  return up.length ? union(...up.map((ring) => region([ring]))) : [];
+}
+
 /** Triangles the house with its fronts has more than these pieces, today's, by piece. */
 export function addedTriangles(
   built: Pick<BuiltFront, 'pieces'>,
@@ -571,16 +596,29 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
     }
     const around = frames.map((frame) => neighbours.map((ring) => ring.map(frame.fromCity)));
     const plans = fronts.map(({ front }) => planOf(front.add));
+    const shape = (today ?? pieces).map((p) => p.mesh);
+    const ends = fronts.map(({ front }, k) => bodies[k].endsAt(-front.setbackM));
+    // each front's frame moved to the ends of its body, unless that takes it into a neighbour
+    const fitted: SideFrame[] = [];
     for (const [k, plan] of plans.entries()) {
-      const areaM2 = area(inNeighbours(plan, bodies[k].plan, around[k]));
-      if (areaM2 > FRONT_KIT.join.inNeighbourM2)
+      const frame = frames[k];
+      const own = () => (today ? bodyAt(frame, shape).plan() : bodies[k].plan());
+      const inTheirsM2 = (at: SideFrame): number => {
+        const drawn = laidOut(plan, ([u, v]) => frame.fromGrid(...at.toGrid(u, v)));
+        return area(inNeighbours(drawn, own, around[k]));
+      };
+      const places = [fittedFrame(frame, ends[k]), frame];
+      const areasM2 = places.map(inTheirsM2);
+      const free = areasM2.findIndex((m2) => m2 <= FRONT_KIT.join.inNeighbourM2);
+      if (free < 0)
         return {
           ...fallbackOf(
             'neighbour',
-            `${areaM2.toFixed(2)} m² of the ${fronts[k].side.role} front lies in a neighbour's building`
+            `${areasM2[1].toFixed(2)} m² of the ${fronts[k].side.role} front lies in a neighbour's building`
           ),
           side: fronts[k].side
         };
+      fitted.push(places[free]);
     }
     for (const p of pieces) {
       const { open } = solidEdgeUse(p.mesh);
@@ -622,10 +660,9 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       fronts.forEach(({ front }, k) => {
         const [frame, body] = [frames[k], bodies[k]];
         const { beforeM } = FRONT_KIT.join;
-        const ends = body.endsAt(-front.setbackM);
         const [from, to] = [
-          Math.min(0, ends[0]) - body.pastLeftM,
-          Math.max(frame.lengthM, ends[1]) + body.pastRightM
+          Math.min(0, ends[k][0]) - body.pastLeftM,
+          Math.max(frame.lengthM, ends[k][1]) + body.pastRightM
         ];
         const upright = (
           u0: number,
@@ -643,11 +680,12 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         const metre = upright(from, to, -front.setbackM, beforeM, UNDER_M, OVER_M);
         // the walls' ends meet the body's sides, which rounding has moved: a step of a few
         // centimetres there would cost a dozen triangles
-        const fitted = fittedFrame(frame, ends);
-        const parts = front.add.map((s) => solidFrom(kitSource(s, fitted, l, false, body.roofM!)));
+        const parts = front.add.map((s) =>
+          solidFrom(kitSource(s, fitted[k], l, false, body.roofM!))
+        );
         const joined = keep(wasm.Manifold.union(parts));
         add.push(off.length ? keep(joined.subtract(keep(wasm.Manifold.union(off)))) : joined);
-        const cuts = front.cut.map((s) => solidFrom(kitSource(s, fitted, l, true, body.roofM!)));
+        const cuts = front.cut.map((s) => solidFrom(kitSource(s, fitted[k], l, true, body.roofM!)));
         const slab = kitSource(metre, frame, l, true, body.roofM!);
         // the slab is no part of the front: where it leaves a face, that is the body's
         slab.source.kit = null;
@@ -757,6 +795,24 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       );
       if (added > FRONT_KIT.join.mostTriangles)
         return fallbackOf('triangles', `the front adds ${added} triangles`);
+      // once more as the grid has it: along a wall that neighbours' outlines overlap, rounding alone
+      // can take the front over the limit
+      const theirs = neighbours.map((ring) => inSteps(ring.map(frames[0].fromCity), frames[0]));
+      const drawn = groundUnder(
+        [...built.values()].map((made) => made.front),
+        l
+      );
+      if (theirs.length && drawn.length) {
+        const { inNeighbourM2, roundingSteps } = FRONT_KIT.join;
+        const outside = difference(drawn, groundUnder(shape, l));
+        const inside = inflate(union(...theirs.map((ring) => region([ring]))), -roundingSteps);
+        const areaM2 = area(overlap(outside, inside)) * l.stepM ** 2;
+        if (areaM2 > inNeighbourM2)
+          return fallbackOf(
+            'neighbour',
+            `${areaM2.toFixed(2)} m² of the drawn front lies in a neighbour's building`
+          );
+      }
       return { pieces: built, untidied };
     } finally {
       for (const o of owned.reverse()) o.delete();

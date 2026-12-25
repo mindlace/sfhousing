@@ -28,7 +28,10 @@ export interface House {
   sides: readonly StreetSide[];
   /** The body its fronts are to stand on: today's shape, or the clean one. */
   pieces: ArtifactPiece[];
-  /** Today's shape where that is not the body: the triangles added are counted from it. */
+  /**
+   * Today's shape where that is not the body: the triangles added are counted from it, and the
+   * front's ground outside it.
+   */
   today?: ArtifactPiece[];
   /** Each lot's rings on the grid, read even-odd. */
   lots: ReadonlyMap<string, Ring[]>;
@@ -121,7 +124,7 @@ function partOf(side: StreetSide, left: number, right: number): StreetSide {
 function shortened(
   side: StreetSide,
   front: Front,
-  body: BodyAtSide,
+  ownGround: () => Ring[],
   neighbours: readonly Ring[]
 ): StreetSide | null {
   const { inNeighbourM2, shortenM } = FRONT_KIT.join;
@@ -129,7 +132,7 @@ function shortened(
   const parts = polygons(
     inNeighbours(
       planOf(front.add),
-      body.plan,
+      ownGround,
       neighbours.map((ring) => ring.map(fromCity))
     )
   ).filter((part) => area(part) > inNeighbourM2 / 4);
@@ -151,6 +154,7 @@ function shortened(
 function runOn(
   side: StreetSide,
   body: BodyAtSide,
+  ownGround: () => Ring[],
   others: readonly StreetSide[],
   neighbours: readonly Ring[]
 ): StreetSide | null {
@@ -169,7 +173,7 @@ function runOn(
       [to, 0],
       [from, 0]
     ];
-    return area(inNeighbours([ground], body.plan, theirs)) <= inNeighbourM2 / 4;
+    return area(inNeighbours([ground], ownGround, theirs)) <= inNeighbourM2 / 4;
   };
   const [left, right] = body.runOn([isCorner(side.a), isCorner(side.b)]);
   const from = left > 0 && isFree(-left, 0) ? -left : 0;
@@ -207,10 +211,21 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
     const body = bodyAt(sideFrame(side), meshes);
     return { side, body, unfit: sideFallback(side, body, groundM) };
   };
+  // a neighbour is held to today's shape of the house, whatever body it stands on
+  const groundOf = ({ side, body }: { side: StreetSide; body: BodyAtSide }) => {
+    const { today } = h;
+    return today
+      ? () =>
+          bodyAt(
+            sideFrame(side),
+            today.map((p) => p.mesh)
+          ).plan()
+      : body.plan;
+  };
   const placeWhole = (side: StreetSide) => {
     const placed = place(side);
     const others = h.sides.filter((s) => s !== side);
-    const longer = runOn(side, placed.body, others, h.neighbours);
+    const longer = runOn(side, placed.body, groundOf(placed), others, h.neighbours);
     return longer ? place(longer) : placed;
   };
   const whole = placeWhole(main);
@@ -281,7 +296,7 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
     const less = simpler(record);
     const short =
       fallback === 'neighbour' && !retries.includes('shortened')
-        ? shortened(own.side, front, own.body, neighbours)
+        ? shortened(own.side, front, groundOf(own), neighbours)
         : null;
     if (fallback === 'neighbour' && depthM === null && isRaised(front)) {
       depthM = NO_STAIR_DEPTH_M;

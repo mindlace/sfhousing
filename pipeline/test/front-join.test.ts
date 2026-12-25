@@ -663,6 +663,87 @@ describe('createFrontBuilder', () => {
     expect(Math.max(...street.map(([u]) => u))).toBeLessThan(7.1);
   });
 
+  describe("in a neighbour's building, as drawn and beside today's shape", () => {
+    const upOf = (h: House, m: { x: Int32Array; y: Int32Array; indices: Uint32Array }): Ring[] => {
+      const { fromGrid } = sideFrame(h.sides[0]);
+      const rings = Array.from({ length: m.indices.length / 3 }, (_, t) =>
+        [0, 1, 2].map((k): Pt => {
+          const v = m.indices[3 * t + k];
+          return fromGrid(m.x[v], m.y[v]);
+        })
+      );
+      const up = rings.filter((ring) => area([ring]) > 1e-9);
+      return up.length ? union(...up.map((ring) => region([ring]))) : [];
+    };
+    /** The square metres of the drawn front there, outside today's shape of the house. */
+    const heldM2 = (h: House, neighbour: Pt[]): number => {
+      const today = upOf(h, (h.today ?? h.pieces)[0].mesh);
+      const outside = difference(upOf(h, only(built(h)).front), today);
+      return area(outside) - area(difference(outside, region([neighbour])));
+    };
+    const withPlan = (plan: Pt[], neighbour: Pt[], today?: Pt[]): House => {
+      const h = house();
+      const [side] = h.sides;
+      return {
+        ...h,
+        pieces: [pieceOn(side, 'A', plan, 9)],
+        ...(today && { today: [pieceOn(side, 'A', today, 9)] }),
+        neighbours: [inCity(side, neighbour)]
+      };
+    };
+
+    it('does not stretch the front to the end of a body that passes behind the neighbour', () => {
+      const plan: Pt[] = [
+        [-0.28, -15],
+        [7.6, -15],
+        [7.6, 0],
+        [0, 0],
+        [0, -0.8],
+        [-0.28, -0.8]
+      ];
+      const beside = rect(-6, -0.78, -0.02, 0.5);
+      const h = withPlan(plan, beside);
+      // upper floors that stand on the line all along it
+      h.record = record({ overhang: true, bay: 'full' });
+      expect(heldM2(h, beside)).toBeLessThan(0.1);
+    });
+
+    it("counts what only the clean body has of the house's ground", () => {
+      const today: Pt[] = [
+        [0, -15],
+        [7.6, -15],
+        [7.6, -1.3],
+        [7.1, -1.3],
+        [7.1, 0],
+        [0, 0]
+      ];
+      const beside = rect(7.15, -1.25, 14, 0.5);
+      const h = withPlan(rect(0, -15, 7.6, 0), beside, today);
+      expect(heldM2(h, beside)).toBeLessThan(0.1);
+    });
+
+    it('holds the front to it as the grid has it, wherever the house stands', () => {
+      // a neighbour's outline all over the house: every bit of the front before the line counts
+      const over = rect(-3, -18, 11, 3);
+      for (let k = 0; k < 40; k++) {
+        const h = withPlan(rect(0, -15, 7.6, 0), over);
+        const [side] = h.sides;
+        const moved = (p: Pt): Pt => [p[0] + 0.03 * k, p[1] + 0.017 * k];
+        const own = { ...side, a: moved(side.a), b: moved(side.b) };
+        const at: House = {
+          ...h,
+          sides: [own],
+          pieces: [pieceOn(own, 'A', rect(0, -15, 7.6, 0), 9)],
+          lots: new Map([['A', [onGrid(own, rect(0, -20, 7.6, 2))]]]),
+          neighbours: [inCity(own, over)],
+          record: record({ type: 'MB', bay: 'none', bays: 0, roof: 'plain' })
+        };
+        if (!('fallback' in houseFront(build, at)))
+          expect(heldM2(at, over), `${k}`).toBeLessThanOrEqual(0.1);
+      }
+    });
+  });
+
   it('gives a piece on no lot only the walls of the openings in it, and the only piece all', () => {
     const h = house();
     const side = h.sides[0];

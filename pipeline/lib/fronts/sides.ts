@@ -383,14 +383,16 @@ function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
 /**
  * A side's least distance to its lots' street line, and two points a step: `pavement`, 1 m past the
  * least, where the levels are read, and `beyond`, 1 m past the step's own line, which tells whose
- * land the side looks over. With `streets`, the land ends before the street even when the lot runs
- * on, so that the points stay `streetHalfM` from its centreline; those of a wall less than 1 m
- * further off than that lie 1 m from the wall.
+ * land the side looks over. Where the lot runs on over its street, as one lot of a whole district
+ * does, the land ends before the street: the points stay `streetHalfM` from its centreline, and
+ * those of a wall less than 1 m further off than that lie 1 m from the wall. `isAllPrivate` holds
+ * the land to that also where the lot ends between there and the centreline.
  */
 function pavementOf(
   s: OpenSide,
   lots: Ring[][],
-  streets: StreetsByFace | null
+  streets: StreetsByFace,
+  isAllPrivate: boolean
 ): { toLotLineM: number; pavement: Pt[]; beyond: Pt[] } {
   const lengthM = lengthOf(s);
   const steps = stepsOf(lengthM);
@@ -398,8 +400,8 @@ function pavementOf(
   const land = steps.map((u) => {
     const from = place(s, s.u0 + Math.min(Math.max(u, LOT_GAP_M), lengthM - LOT_GAP_M), s.v);
     const ahead = landAhead(lots, s, from);
-    const far = streets?.nearest(from, s.out, streetM, facingCos)?.far;
-    if (ahead === null || far === undefined) return ahead;
+    const far = streets.nearest(from, s.out, streetM, facingCos)?.far;
+    if (ahead === null || far === undefined || (!isAllPrivate && ahead <= far)) return ahead;
     return Math.min(ahead, Math.max(0, far - second.streetHalfM - 1));
   });
   const known = land.filter((d) => d !== null);
@@ -436,7 +438,7 @@ export function streetSides(i: {
   groundAt(p: Pt): number;
 }): StreetSide[] {
   const sides = openSides(i.footprint[0] ?? [], i.streets)
-    .map((s) => ({ ...s, ...pavementOf(s, i.lots, i.landEndsAtStreet ? i.streets : null) }))
+    .map((s) => ({ ...s, ...pavementOf(s, i.lots, i.streets, i.landEndsAtStreet === true) }))
     .filter((s) => 2 * s.beyond.filter((p) => i.inOtherLot(p)).length <= s.beyond.length);
   if (sides.length === 0) return [];
   // A street's number changes at each crossing, and an address or a photo near one can carry the

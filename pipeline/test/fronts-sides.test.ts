@@ -299,6 +299,22 @@ describe('streetSides', () => {
   });
 });
 
+describe('streetSides on a lot that runs on over its street', () => {
+  it('reads the pavement before the street, not at the far end of the lot', () => {
+    const read: Pt[] = [];
+    const groundAt = (p: Pt) => (read.push(p), 0);
+    // one lot for a whole district: Front St is 10 m before the house
+    const got = sides(box(0, 0, 8, 20), { lots: [[box(-500, -300, 500, 300)]], groundAt });
+    expect(got[0].toLotLineM).toBeCloseTo(6);
+    expect(read.every(([, y]) => Math.abs(y + 7) < 1e-6)).toBe(true);
+  });
+
+  it('leaves a lot that ends short of the centreline as it is', () => {
+    const got = sides(box(0, 0, 8, 20), { lots: [[box(0, -9, 8, 30)]] });
+    expect(got[0].toLotLineM).toBeCloseTo(9);
+  });
+});
+
 describe('streetSides on a house with a cut corner', () => {
   // The corner house with its street corner cut at 45 degrees: the cut joins the long side on Side
   // St, and faces Front St.
