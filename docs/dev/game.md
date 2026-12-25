@@ -557,7 +557,8 @@ npx tsx scripts/reach-check.ts --version <datasetVersion> [--from <origin>] [--a
 `--outlook <id>` runs them on that named outlook, and the first line then reads `Dataset <v>,
 outlook <id>`; without it they run on the dataset's default outlook ([outlook.md](outlook.md)). Two
 sources: a built dataset directory, or a published version fetched from an origin (`--from`,
-default production). Amount 82,069 homes unless `--amount` gives another.
+default production; some datasets need staging, see [data-serving.md](data-serving.md), "Reading a
+published version"). Amount 82,069 homes unless `--amount` gives another.
 
 **The rule.** Every policy of the catalogue on at its fixed values (`catalogueDoc` with all twelve
 keys, `src/lib/game/catalogue/rounds.ts`) must reach the goal inside the window. It is the only

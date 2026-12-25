@@ -169,7 +169,7 @@ Shell: the root layout renders the skip link, header and `<main>`, and the foote
 - A dataset is uploaded only after the record check, the effect audit and the reach check (`npx tsx scripts/record-check.ts`, `scripts/effect-audit.ts`, `scripts/reach-check.ts`, each on `pipeline/out/<v>`) each exit 0, in that order (D1: every policy at its fixed values reaches the goal inside the window).
 - Schema change: edit `src/lib/server/db/schema/` → `npm run db:generate` → `npm run db:migrate`. Never hand-edit migrations.
 - Code style: 2-space indent, single quotes, no trailing commas, 100 columns (Prettier + ESLint).
-- CSP (`kit.csp` in `svelte.config.js`) changes are interface changes: raise them with the owning subsystem rather than widening ad hoc. Map glyphs and sprites are self-hosted under `/data/<version>/`.
+- CSP (`kit.csp` in `svelte.config.js`) changes are interface changes: raise them with the owning subsystem rather than widening ad hoc. Map glyphs and sprites are self-hosted under `/data/`.
 - Runtime dependencies that ship in the bundle get a credit in the `SOFTWARE` list in `src/lib/attribution.ts` (rendered at `/about#about-data`).
 - Route tests that need R2 use `FakeR2Bucket` (`src/lib/server/test/fake-r2.ts`); Playwright against workerd is the source of truth for real R2 behaviour.
 - Vitest runs with `expect.requireAssertions`: every test must call `expect`.
