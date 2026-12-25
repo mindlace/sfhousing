@@ -37,9 +37,10 @@ export interface Limits {
   stairInside: boolean;
   /** A corner side has windows on its lowest floor. */
   hasCornerWindows: boolean;
-  /** Tall upper floors are drawn as more of them, and at least so many (`levelsOf`). */
+  /** Tall upper floors are drawn as more of them (`levelsOf`). */
   partsTall: boolean;
-  leastFloors: number;
+  /** On a corner side under the main front's roof edge, the upper floors of that; else null. */
+  mainFloors: number | null;
 }
 
 export const wantsRaisedDoor = (r: FrontRecord): boolean =>

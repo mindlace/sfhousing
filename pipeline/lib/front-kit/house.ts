@@ -52,6 +52,7 @@ export interface PavementPoint {
 /** What was given up to keep a front. */
 export const FRONT_RETRIES = [
   'tall_floors',
+  'tall_floors_parts',
   'corner_windows',
   'door_lowered',
   'shortened',
@@ -196,16 +197,50 @@ function trimmed(side: StreetSide, body: BodyAtSide): StreetSide | null {
   return left || right ? partOf(side, left, side.lengthM - right) : side;
 }
 
+/** A house on its way to a `HouseFront`: that, with what one more row of windows is held to. */
+interface Attempt extends HouseFront {
+  front: Front;
+}
+
+/** Whether `more`, with more rows than `own`, is short of a bay, the stair or the door for them. */
+const lacksPart = (more: Attempt, own: Attempt): boolean =>
+  more.front.bays < own.front.bays ||
+  (isRaised(own.front) && !isRaised(more.front)) ||
+  (hasDoor(own) && !hasDoor(more));
+
+const hasDoor = ({ pieces }: BuiltFront): boolean =>
+  [...pieces.values()].some(({ front }) =>
+    front.indices.some((i) => front.faces[front.faceOf[i]].kind === FRONT_KIND.door)
+  );
+
 /**
- * The house with its fronts, or why it keeps today's shape. A front that enters a neighbour's
- * building is tried once more with its door at the pavement, since `siteOf` looks for neighbours
- * only a metre out and a stair may go three, then with the end shortened that stands in it. One
- * with too many triangles is tried once more with its record's floors where they were tall and it
- * has more rows of windows for them, then without the low windows of its corner sides, then with
- * less on the whole of it. A corner side that cannot be built is left out rather than the main
- * front, which then starts again from its full record; one known to be at fault goes at once. Throws what is not the house's shape at fault: `frontRows` holds that.
+ * The house with its fronts, or why it keeps today's shape. Where one more row of windows would
+ * cost the front a bay, its stair or its door, it keeps its record's rows (`tall_floors_parts`).
  */
 export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseFront {
+  const got = attempt(build, h, true);
+  if ('fallback' in got) return got;
+  let best = got;
+  if (got.front.isParted) {
+    const own = attempt(build, h, false);
+    if (!('fallback' in own) && lacksPart(got, own))
+      best = { ...own, retries: ['tall_floors_parts', ...own.retries] };
+  }
+  const { front: _, ...house } = best;
+  return house;
+}
+
+/**
+ * The house as `houseFront` gives it, its tall floors parted or not. A front that enters a
+ * neighbour's building is tried once more with its door at the pavement, since `siteOf` looks for
+ * neighbours only a metre out and a stair may go three, then with the end shortened that stands in
+ * it. One with too many triangles is tried once more with its record's floors where they were tall
+ * and it has more rows of windows for them, then without the low windows of its corner sides, then
+ * with less on the whole of it. A corner side that cannot be built is left out rather than the main
+ * front, which then starts again from its full record; one known to be at fault goes at once.
+ * Throws what is not the house's shape at fault: `frontRows` holds that.
+ */
+function attempt(build: FrontBuilder, h: House, partsTallFirst: boolean): Attempt | NoHouseFront {
   const main = h.sides.find((s) => s.role === 'main');
   if (!main) return { fallback: 'failed', why: 'a record without a main side' };
   const groundM = baseOf(h.pieces, main);
@@ -242,12 +277,12 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
   let record = h.record;
   let depthM: number | null = null;
   let hasCornerWindows = true;
-  let partsTall = true;
+  let partsTall = partsTallFirst;
   let retries: FrontRetry[] = corners.length < besides.length ? ['corner_left_out'] : [];
   const leaveOut = (isKept: (corner: typeof whole) => boolean): void => {
     corners = corners.filter(isKept);
     [own, record, depthM, retries] = [whole, h.record, null, ['corner_left_out']];
-    [hasCornerWindows, partsTall] = [true, true];
+    [hasCornerWindows, partsTall] = [true, partsTallFirst];
   };
   const isNearMain = (roofM: number): boolean =>
     Math.abs(roofM - own.body.roofM!) <= FRONT_KIT.corner.sameRoofM;
@@ -266,8 +301,8 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
       { side: own.side, front: mainFront },
       ...corners.map((p) => {
         // under one roof edge the rows go on round the corner
-        const leastFloors = isNearMain(p.body.roofM!) ? mainFront.partedFloors : 0;
-        const front = frontOf(record, siteAt(p), { hasCornerWindows, partsTall, leastFloors });
+        const mainFloors = isNearMain(p.body.roofM!) ? mainFront.floors : null;
+        const front = frontOf(record, siteAt(p), { hasCornerWindows, partsTall, mainFloors });
         return { side: p.side, front };
       })
     ];
@@ -282,6 +317,7 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
           : { lngLat: pavementPlace(own.side, frame, u), zeroM: groundM + zeroM };
       return {
         ...built,
+        front,
         levelM: groundM,
         door: point(front.doorU, front.doorZeroM),
         garage: point(front.garageU, front.garageZeroM),
@@ -293,7 +329,7 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
       leaveOut((p) => p.side !== atFault);
       continue;
     }
-    if (fallback === 'triangles' && fronts.some((f) => f.front.partedFloors > 0)) {
+    if (fallback === 'triangles' && fronts.some((f) => f.front.isParted)) {
       partsTall = false;
       retries.push('tall_floors');
       continue;

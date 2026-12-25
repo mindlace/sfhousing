@@ -988,10 +988,19 @@ describe('a tall floor', () => {
     const r = record('FCB', { floors: 3 });
     // the pavement there is higher, and its own two floors would do
     expect(levels(r, 10.9)).toMatchObject({ floors: 2 });
-    const beside = levels(r, 10.9, { leastFloors: 3 });
+    const beside = levels(r, 10.9, { mainFloors: 3 });
     expect(beside).toMatchObject({ floors: 3, firstM: 3.1 });
     expect(beside.floorM).toBeCloseTo(2.6);
-    expect(levels(r, 10.8, { leastFloors: 3 })).toEqual(levels(r, 10.8));
+    expect(levels(r, 10.8, { mainFloors: 3 })).toEqual(levels(r, 10.8));
+  });
+
+  it('is never parted on a corner side into more than the main one has', () => {
+    const r = record('FCB', { floors: 3 });
+    // the pavement there is lower, and alone it would have three
+    expect(levels(r, 11.4)).toMatchObject({ floors: 3 });
+    expect(levels(r, 11.4, { mainFloors: 2 })).toEqual(levels(r, 11.4, { partsTall: false }));
+    // no room for the main one's four, but for three
+    expect(levels(r, 12.6, { mainFloors: 4 })).toMatchObject({ floors: 3 });
   });
 
   it('gives its rows to the wall, the bays and the balconies alike', () => {
@@ -999,7 +1008,8 @@ describe('a tall floor', () => {
       const at = { roofM: 11.3, toLotLineM: 3 };
       const over = { floors: 3, garage: 'single' } as const;
       const [was, is] = [{ partsTall: false }, {}].map((o) => usual(type, over, at, o));
-      expect([was.partedFloors, is.partedFloors], type).toEqual([0, 3]);
+      expect([was.floors, is.floors], type).toEqual([2, 3]);
+      expect([was.isParted, is.isParted], type).toEqual([false, true]);
       expect(windowFloors(is).length, type).toBe(windowFloors(was).length + 1);
       const heights = new Set(windowed(is).map(({ look }) => look.floorCm));
       expect(heights.size, type).toBe(1);

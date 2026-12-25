@@ -64,8 +64,11 @@ export function levelsOf(
     isRaised: boolean;
     /** Upper floors of `levels.tallM` or more are drawn as more of them. */
     partsTall: boolean;
-    /** Beside a front with so many upper floors: as many here, where they have the room. */
-    leastFloors?: number;
+    /**
+     * On a corner side that shares the main front's roof edge, the upper floors of that: tall ones
+     * are parted here into as many where they have the room, never into more. Else null.
+     */
+    mainFloors?: number | null;
   }
 ): Levels {
   const { roofM, pavementM, isRaised } = o;
@@ -111,9 +114,10 @@ export function levelsOf(
   if (floors > 0 && o.partsTall && !(r.type === 'CO' && r.floors === 1)) {
     const upperM = heightM - lowM;
     const hasRoom = (n: number): boolean => upperM / n >= leastPartedM - EPS;
-    const { leastFloors = 0 } = o;
-    if (leastFloors > floors && hasRoom(leastFloors)) floors = leastFloors;
-    while (upperM / floors >= tallM - EPS && hasRoom(floors + 1)) floors++;
+    const { mainFloors = null } = o;
+    if (mainFloors !== null && mainFloors > floors && hasRoom(mainFloors)) floors = mainFloors;
+    const most = mainFloors ?? Infinity;
+    while (floors < most && upperM / floors >= tallM - EPS && hasRoom(floors + 1)) floors++;
   }
   // the lowest level takes what would make a floor too high and gives what makes one too low;
   // alone, it is the whole height

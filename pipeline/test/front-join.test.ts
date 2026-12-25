@@ -1218,46 +1218,92 @@ describe('houseFront', () => {
   it('keeps the rows of its record where one more would add too many triangles', () => {
     // two floors of 4.1 m over the garage
     const h = house([7.6], { heightM: 11.3 });
-    const seen: number[] = [];
+    const seen: (number | null)[] = [];
     const wary: FrontBuilder = (i) => {
-      seen.push(i.fronts[0].front.partedFloors);
-      return i.fronts[0].front.partedFloors
-        ? { fallback: 'triangles', why: 'the front adds 251 triangles' }
-        : build(i);
+      const { floors, isParted } = i.fronts[0].front;
+      seen.push(floors);
+      return isParted ? { fallback: 'triangles', why: 'the front adds 251 triangles' } : build(i);
     };
     expect(houseFront(build, h)).toMatchObject({ retries: [] });
     expect(houseFront(wary, h)).toMatchObject({ retries: ['tall_floors'] });
-    expect(seen).toEqual([3, 0]);
+    expect(seen).toEqual([3, 2]);
   });
 
   it('gives a corner side under the same roof edge the rows of the main one', () => {
-    const h = house([7.6], { heightM: 11.3 });
-    const main = h.sides[0];
-    const frame = sideFrame(main);
-    const corner = (upM: number): StreetSide => ({
-      ...main,
-      ordinal: 1,
-      role: 'corner',
-      a: frame.toCity(7.6, 0),
-      b: frame.toCity(7.6, -15),
-      lengthM: 15,
-      // uphill: its own floors are not tall
-      pavementM: Array.from({ length: 16 }, () => GROUND_M + upM)
-    });
-    const rows = (sides: StreetSide[]): number[] => {
-      let floors: number[] = [];
-      houseFront(
-        (i) => {
-          floors = i.fronts.map((f) => f.front.partedFloors);
-          return build(i);
-        },
-        { ...h, sides }
-      );
-      return floors;
+    /** The rows of the main front and of a corner side whose pavement is `upM` higher. */
+    const rows = (heightM: number, upM: number): (number | null)[] => {
+      const h = house([7.6], { heightM });
+      const main = h.sides[0];
+      const frame = sideFrame(main);
+      const corner: StreetSide = {
+        ...main,
+        ordinal: 1,
+        role: 'corner',
+        a: frame.toCity(7.6, 0),
+        b: frame.toCity(7.6, -15),
+        lengthM: 15,
+        pavementM: Array.from({ length: 16 }, () => GROUND_M + upM)
+      };
+      const seen: (number | null)[][] = [];
+      const seeing: FrontBuilder = (i) => {
+        seen.push(i.fronts.map((f) => f.front.floors));
+        return build(i);
+      };
+      expect(houseFront(seeing, { ...h, sides: [main, corner] })).toMatchObject({ retries: [] });
+      // after it comes only the same house with its record's rows
+      return seen[0];
     };
-    expect(rows([main, corner(0)])).toEqual([3, 3]);
-    expect(rows([main, corner(0.3)])).toEqual([3, 3]);
-    expect(rows([main, corner(2)])).toEqual([3, 0]);
+    // two floors of 4.1 m over the garage, drawn as three
+    expect(rows(11.3, 0)).toEqual([3, 3]);
+    expect(rows(11.3, 0.3)).toEqual([3, 3]);
+    expect(rows(11.3, 2)).toEqual([3, 2]);
+    // downhill the corner's own floors would be tall, and the main one's are not
+    expect(rows(10.9, 0)).toEqual([2, 2]);
+    expect(rows(10.9, -0.5)).toEqual([2, 2]);
+    expect(rows(10.9, -1)).toEqual([2, 2]);
+    expect(rows(11.3, -1.5)).toEqual([3, 3]);
+  });
+
+  describe('keeps the rows of its record where one more would cost it', () => {
+    const own = (h: House, builder = build): HouseFront => {
+      const got = houseFront(builder, h);
+      if ('fallback' in got) throw new Error(got.why);
+      return got;
+    };
+    const has = (h: HouseFront, kind: number): boolean =>
+      only(h).front.faces.some((f) => f.kind === kind);
+
+    it.each([8.4, 8.6, 8.8])('its stair, at a roof edge of %s m', (heightM) => {
+      const type = { type: 'MR', roof: 'gable', bay: 'angled', bays: 1, floors: 2 } as const;
+      const h = { ...house([7.6], { heightM }), record: record({ ...type, ...UPPER }) };
+      const got = own(h);
+      expect(got.retries).toEqual(['tall_floors_parts']);
+      expect(has(got, FRONT_KIND.steps)).toBe(true);
+    });
+
+    it('its bay, for a stair that fits only then', () => {
+      const h = house([7.6], { heightM: 8.4 });
+      h.sides = [{ ...h.sides[0], toLotLineM: 0 }];
+      const type = { type: 'SS', roof: 'gable', bay: 'round', bays: 1, floors: 1 } as const;
+      const got = own({ ...h, record: record({ ...type, ...UPPER }) });
+      expect(got.retries).toEqual(['tall_floors_parts']);
+      expect(has(got, FRONT_KIND.bay)).toBe(true);
+    });
+
+    it('its door, which the joined house may be short of', () => {
+      const doorless: FrontBuilder = (i) => {
+        const got = build(i);
+        if ('fallback' in got || !i.fronts[0].front.isParted) return got;
+        for (const { front } of got.pieces.values())
+          for (const f of front.faces) if (f.kind === FRONT_KIND.door) f.kind = FRONT_KIND.recess;
+        return got;
+      };
+      const h = house([7.6], { heightM: 11.3 });
+      expect(own(h).retries).toEqual([]);
+      const got = own(h, doorless);
+      expect(got.retries).toEqual(['tall_floors_parts']);
+      expect(has(got, FRONT_KIND.door)).toBe(true);
+    });
   });
 
   it('takes the roof part off a front with nothing else to give up', () => {

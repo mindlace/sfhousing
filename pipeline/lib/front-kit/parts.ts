@@ -34,8 +34,12 @@ export interface Front {
   garageU: number | null;
   /** A corner side's lowest floor has windows: they go first when the joined house has too much. */
   hasCornerWindows: boolean;
-  /** Its upper floors where they are more than the record's, too tall as they were; else 0. */
-  partedFloors: number;
+  /** The floors over its lowest level; null for a blank wall. */
+  floors: number | null;
+  /** They are more than the record's, which were too tall. */
+  isParted: boolean;
+  /** How many bays are built. */
+  bays: number;
 }
 
 type Look = FlatFace['look'];

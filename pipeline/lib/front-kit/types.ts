@@ -168,7 +168,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
       plinthMaxM: layout.plinthMaxM,
       isRaised,
       partsTall: limits.partsTall,
-      leastFloors: limits.leastFloors
+      mainFloors: limits.mainFloors
     });
   const entryFor = (levels: Levels): Entry =>
     entryOf(r, site, levels, { ...layout, wallV: wingM ? wingV : wallV, limits });
@@ -198,7 +198,9 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     doorU: null,
     garageU: null,
     hasCornerWindows: false,
-    partedFloors: 0
+    floors: null,
+    isParted: false,
+    bays: 0
   };
   const { blankUnderM } = FRONT_KIT;
   const { firstM, floors, isRooms } = levels;
@@ -218,7 +220,8 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     return { front, triangles: trianglesIn(add) };
   }
 
-  front.partedFloors = levels.isParted ? floors : 0;
+  front.floors = floors;
+  front.isParted = levels.isParted;
   const garages = entry
     ? garagesOf(r, site, levels, { door: entry.opening, limits, pavementAt, fromU: wingM })
     : [];
@@ -242,10 +245,16 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
       outM: f.outM
     }))
     .sort((a, b) => a.from - b.from);
+  const bays = forward.filter((f) => f.part === 'bay').flatMap((f) => forwardPart(p, walls, f));
+  const projections = forward
+    .filter((f) => f.part !== 'bay')
+    .flatMap((f) => forwardPart(p, walls, f));
+  front.bays = bays.length;
   add.push(
     ...wallsWith(wallPlace, wing, [...(ground?.panels ?? []), ...upper], openings),
     ...edgeOf(steps),
-    ...forward.flatMap((f) => forwardPart(p, walls, f)),
+    ...bays,
+    ...projections,
     ...walls.slabs
   );
   const roofParts = roof.parts({
@@ -422,7 +431,7 @@ export function frontOf(r: FrontRecord, s: FrontSite, without: Partial<Limits> =
     stairInside: true,
     hasCornerWindows: true,
     partsTall: true,
-    leastFloors: 0,
+    mainFloors: null,
     hasPorchRoof: true,
     hasGroundWindows: true,
     ...without
