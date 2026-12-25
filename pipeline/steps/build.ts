@@ -18,7 +18,13 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
-import { frontsLockProblem, frontsStaleWarnings } from '../lib/fronts/artifact';
+import {
+  FRONTS_FILES,
+  FRONTS_ID,
+  frontsLockProblem,
+  frontsStaleWarnings
+} from '../lib/fronts/artifact';
+import type { FrontsReport } from '../lib/fronts/report';
 import {
   GROUND_ID,
   groundFileOf,
@@ -151,6 +157,27 @@ export function roofFitsSampleProblem(lock: Lock, scratch: boolean): string | nu
     ? `${ROOF_FITS_ID} is a sample run: build it only from a scratch lock (--lock <path>)`
     : null;
 }
+
+/**
+ * What V45 holds of the locked fronts' own report: how well a hidden type was guessed, and how far the
+ * drawn mix of types is from the read one. {} without a building-fronts entry.
+ */
+export function frontsReportCounts(
+  lock: Lock,
+  rawDir: string,
+  byName: boolean
+): Record<string, number> {
+  const entry = lock.sources.find((s) => s.id === FRONTS_ID);
+  if (!entry) return {};
+  const file = entry.files.find((f) => f.name === FRONTS_FILES.report);
+  if (!file) throw new BuildError(`the ${FRONTS_ID} lock entry lists no ${FRONTS_FILES.report}`);
+  const report = JSON.parse(readFileSync(rawPath(rawDir, file, byName), 'utf8')) as FrontsReport;
+  return {
+    'fronts.held_out_type_pct': report.heldOutTypePct,
+    'fronts.worst_mix_points': report.worstMixPoints
+  };
+}
+
 /** SF housing stock (2023 Housing Inventory, Table 1); spec §4.9 V1. */
 const HOUSING_STOCK = { end2022: 413208, end2023: 415803 };
 const FIXTURE_RE = /^fixture-\d+$/;
@@ -563,11 +590,14 @@ export async function build(
         writeMeshTiles({
           db,
           files: solidsFiles,
+          groundFile,
           outDir,
           profile: opts.profile,
           fixture: fixtureMode
         })
       );
+      if (!fixtureMode && 'solids.fronts' in meshTiles.counts)
+        Object.assign(meshTiles.counts, frontsReportCounts(lock, opts.rawDir, byName));
     } else if (solidsFiles) {
       // the invariant reads this: the tiles were skipped, the artifact is there
       meshTiles = { written: false, counts: { 'mesh_tiles.skipped': 1 }, warnings: [] };

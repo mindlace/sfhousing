@@ -44,10 +44,20 @@ function tileOf(p: ArtifactPieceRow, z: number): Tile {
 const isDue = (p: ArtifactPieceRow): boolean =>
   !p.replaced && p.fallback !== 'collapsed' && p.triangles > 0;
 
-/** Whether the part is a towers' one: they alone store normals. */
-const isTowers = (part: MeshTilePart): boolean => part.normals !== undefined;
+/** Whether the part is a towers' one: it stores normals and, unlike the house fronts', no walls. */
+const isTowers = (part: MeshTilePart): boolean =>
+  part.normals !== undefined && part.walls === undefined;
+
+/** Whether a tile of the zoom draws the piece as a house's body and front in place of its mesh. */
+const isHouseAt = (p: ArtifactPieceRow, z: number): boolean =>
+  z === MESH_TILE_MAX_Z && p.house !== undefined;
 
 const drawsNothing = (m: SolidMesh): boolean => drawableTriangles(m).triangles.length === 0;
+
+/** Whether a tile of the zoom, 14 or 15, has something of the row to draw. */
+const isDueAt = (p: ArtifactPieceRow, z: number): boolean =>
+  isDue(p) &&
+  (!isHouseAt(p, z) || !drawsNothing(p.house!.body) || p.house!.front.indices.length > 0);
 
 /** Whether the row's boxes stand in its lot's row: something of it, or its tower, is drawn. */
 const isInLotRow = (p: ArtifactPieceRow): boolean => p.modelled || p.replaced || isDue(p);
@@ -178,7 +188,8 @@ function byLot(rows: ArtifactPieceRow[]): Map<string, ArtifactPieceRow[]> {
  * the zoom's grid here, and to its place and height unrounded. A row the tile lacks, a decoded
  * piece with no row and a lot whose piece count differs are each counted as mismatched. A piece
  * the far grid leaves nothing of is `checkFarTiles`' to judge. A lot with no piece in a far tile is
- * there for its old polygons, with the whole lot's row.
+ * there for its old polygons, with the whole lot's row. A house with a front is held at z15 to its
+ * body; the fronts' parts are `checkFronts`' to judge (front-tile-checks.ts), all but their lot rows.
  */
 export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): TilePiecesCheck {
   const { z } = tile;
@@ -219,9 +230,10 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
     const due = new Map<string, { row: ArtifactPieceRow; source: SolidMesh }[]>();
     for (const row of inTile) {
       if (row.modelled !== ofTowers || !isDue(row)) continue;
-      const source = far ? inUnits(row.mesh, gridStepsPerUnit(z)) : row.mesh;
+      const near = isHouseAt(row, z) ? row.house!.body : row.mesh;
+      const source = far ? inUnits(row.mesh, gridStepsPerUnit(z)) : near;
       if (drawsNothing(source)) {
-        if (!far) lacks(row);
+        if (!far && !isHouseAt(row, z)) lacks(row);
         continue;
       }
       const lot = due.get(keyOf(row));
@@ -229,7 +241,7 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
       else due.set(keyOf(row), [{ row, source }]);
     }
     const seen = new Set<string>();
-    for (const part of tile.parts.filter((p) => isTowers(p) === ofTowers)) {
+    for (const part of tile.parts.filter((p) => !p.walls && isTowers(p) === ofTowers)) {
       const grouped = partTriangles(part);
       for (const lot of part.lots) {
         const rows = seen.has(lot.key) ? [] : (due.get(lot.key) ?? []);
@@ -257,7 +269,9 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
         for (const { row } of rows.slice(lot.pieces.length)) lacks(row);
         const isGroundOff = lot.pieces.some(({ groundM, groundMinM }, at) => {
           const row = rows[at]?.row;
-          return row && (groundM !== row.groundM || groundMinM !== row.groundMinM);
+          if (!row) return false;
+          const levelM = isHouseAt(row, z) ? row.house!.levelM : null;
+          return groundM !== (levelM ?? row.groundM) || groundMinM !== (row.groundMinM ?? levelM);
         });
         if (isGroundOff) rowDiffers(lot, 'ground');
       }
@@ -273,9 +287,9 @@ export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): Til
  */
 export function piecesWithoutTile(tiles: MeshTile[], pieces: ArtifactPieceRow[]): string[] {
   const made = new Set(tiles.map(addressOf));
-  const drawn = pieces.filter(isDue);
   return [MESH_TILE_MAX_Z, MESH_TILE_MIN_Z].flatMap((z) =>
-    drawn
+    pieces
+      .filter((p) => isDueAt(p, z))
       .filter((p) => !made.has(addressOf(tileOf(p, z))))
       .map((p) => `${SOLIDS_ID} piece ${nameOf(p)}: no z${z} tile for it`)
   );
@@ -464,7 +478,7 @@ export function countDropped(counts: Record<string, number>, p: ArtifactPieceRow
 }
 
 /**
- * How far what is drawn of the piece (its ground floors left out) reaches
+ * How far what is drawn of the piece (its ground floors left out), a house's front too, reaches
  * past the 0..extent box of the z15 tile holding its centre, in grid steps; 0 inside. The box of a
  * tile at a lower zoom holds its z15 tiles', so this bounds the piece's reach there too.
  */
@@ -472,6 +486,9 @@ export function pieceOverhang(p: ArtifactPieceRow): number {
   if (!isDue(p)) return 0;
   const [west, north] = [p.tileX * GRID_EXTENT, p.tileY * GRID_EXTENT];
   const b = drawnBounds(p.mesh);
+  if (p.house)
+    for (const { x, y } of [p.house.body, p.house.front])
+      x.forEach((at, v) => grow(b, at, y[v], 0));
   return Math.max(
     0,
     west - b[0],

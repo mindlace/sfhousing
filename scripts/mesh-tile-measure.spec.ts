@@ -10,7 +10,8 @@ import {
   decodeMeshTile,
   encodeMeshTile,
   meshTileExtent,
-  type MeshTile
+  type MeshTile,
+  type MeshTilePart
 } from '../src/lib/data/mesh-tile';
 import { NodeFileSource } from '../pipeline/lib/pmtiles-file';
 import { writePmtiles } from '../pipeline/lib/pmtiles-write';
@@ -20,7 +21,11 @@ const FIXTURE_DIR = 'e2e/fixtures/data/fixture-0';
 const FIXTURE_ARCHIVE = `${FIXTURE_DIR}/mesh-tiles.pmtiles`;
 
 /** The triangles of every tile of one zoom, decoded here without the script's help. */
-async function decodedTriangles(file: string, zoom: number): Promise<number> {
+async function decodedTriangles(
+  file: string,
+  zoom: number,
+  isCounted: (p: MeshTilePart) => boolean = () => true
+): Promise<number> {
   const source = new NodeFileSource(file);
   const archive = new PMTiles(source);
   const header = await archive.getHeader();
@@ -36,13 +41,15 @@ async function decodedTriangles(file: string, zoom: number): Promise<number> {
       const [z, x, y] = tileIdToZxy(id);
       if (z !== zoom) continue;
       const got = await archive.getZxy(z, x, y);
-      for (const p of decodeMeshTile(new Uint8Array(got!.data)).parts) {
+      for (const p of decodeMeshTile(new Uint8Array(got!.data)).parts.filter(isCounted)) {
         triangles += p.indices.length / 3;
       }
     }
   }
   return triangles;
 }
+
+const frontTriangles = (file: string) => decodedTriangles(file, 15, (p) => p.walls !== undefined);
 
 describe('measureMeshTiles', () => {
   it("counts the fixture archive's triangles and bytes per zoom", async () => {
@@ -54,7 +61,16 @@ describe('measureMeshTiles', () => {
     const [z12, z13, z14, z15] = measures;
     expect(z12.triangles).toBe(z13.triangles);
     expect(z13.triangles).toBeLessThan(z14.triangles);
-    expect(z14.triangles).toBe(z15.triangles);
+    // the front parts are in z15 alone, and are counted in its totals too
+    expect([z12, z13, z14].map((m) => m.fronts)).toEqual(
+      [0, 0, 0].map(() => ({ triangles: 0, vertices: 0, storedBytes: 0 }))
+    );
+    expect(z15.fronts.triangles).toBe(await frontTriangles(FIXTURE_ARCHIVE));
+    expect(z15.fronts.triangles).toBeGreaterThan(0);
+    expect(z15.triangles - z15.fronts.triangles).toBeGreaterThanOrEqual(z14.triangles);
+    expect(z15.fronts.vertices).toBeLessThan(z15.vertices);
+    expect(z15.fronts.storedBytes).toBeGreaterThan(0);
+    expect(z15.fronts.storedBytes).toBeLessThan(z15.storedBytes);
     expect(z15.bytesPerTriangle).toBeCloseTo(z15.storedBytes / z15.triangles, 6);
     expect(Object.keys(z15.sectionBytesPerTriangle).sort()).toEqual([
       'along',
@@ -72,7 +88,15 @@ describe('measureMeshTiles', () => {
 
   it('prints one line per zoom', async () => {
     const text = formatMeshTileMeasure(await measureMeshTiles(FIXTURE_ARCHIVE));
-    expect(text.trim().split('\n')).toHaveLength(4);
+    const lines = text.trim().split('\n');
+    expect(lines).toHaveLength(4);
+    // only a zoom with front parts names them
+    expect(lines.map((l) => / fronts triangles=\d+ vertices=\d+ stored=\d+/.test(l))).toEqual([
+      false,
+      false,
+      false,
+      true
+    ]);
   });
 });
 

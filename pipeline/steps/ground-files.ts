@@ -27,7 +27,8 @@ export const GROUND_BIN = 'ground.bin';
 /** The golden dump of both files. */
 export const GROUND_DUMP = 'ground.json';
 
-const readGroundBin = async (file: string): Promise<GroundGrid> =>
+/** The grid of a ground.bin. */
+export const readGroundBin = async (file: string): Promise<GroundGrid> =>
   decodeGround(await inflateRawBody(new Uint8Array(readFileSync(file))));
 
 function extremes(dm: Int16Array): { minDm: number; maxDm: number } {

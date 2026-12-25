@@ -20,6 +20,8 @@ import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
 import { BBOX, type InvariantProfile } from '../config';
+import { FRONT_KIT } from '../front-kit-config';
+import { FRONTS } from '../fronts-config';
 import { checkQuality } from '../lib/quality';
 import { pointStrictlyInside } from '../lib/rings';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
@@ -371,8 +373,8 @@ export function maxOf(xs: readonly number[]): number {
  * Spec §4.9 invariants V1–V13, transit spec §4.3 V14, scenario-data spec §4.10 V15–V19 and
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
- * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V38 (cars.bin) and V39
- * (car-zones.json). Never throws.
+ * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V45 (house fronts), V38 (cars.bin)
+ * and V39 (car-zones.json). Never throws.
  */
 export async function checkDataset(
   outDir: string,
@@ -897,6 +899,9 @@ export async function checkDataset(
   // V44 terrain.pmtiles and ground.bin, when the build had a ground-surface artifact.
   out.push(checkV44(c, tilesSkipped));
 
+  // V45 the house fronts in the zoom 15 mesh tiles, when the artifact has any.
+  out.push(checkV45(c, tilesSkipped));
+
   // V38 cars.bin and V39 car-zones.json, when the build had Census data.
   out.push(...checkCars(outDir, m, p));
 
@@ -1147,6 +1152,56 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     `triangles ${n('mesh_tiles.triangles_no_ground')} of ` +
     `${n('mesh_tiles.prism_triangles_no_ground')}`;
   return { id: 'V43', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+}
+
+/**
+ * V45 house fronts, from the counts. OK with `no house fronts` when the artifact has no house with a
+ * record (no `solids.fronts`), and with `mesh tiles skipped` as V43. Otherwise it passes iff the zoom
+ * 15 tiles' fronts, as `checkFronts` (front-tile-checks.ts) read them back, have no fault
+ * (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`, `mismatched`,
+ * `lots_missing`) and no house's front failed with an error (`solids.fronts.fallback.failed`). A house
+ * that keeps today's shape for any other reason is quoted, never a failure, `no_kit` (a type the kit
+ * does not have yet) among them. A live build must also have guessed at least FRONTS.bars' share of
+ * hidden types right (`fronts.held_out_type_pct`) and drawn no type's share further off than its
+ * points (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is
+ * absent is a failure.
+ */
+export function checkV45(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (c['mesh_tiles.skipped'] === 1) return { id: 'V45', ok: true, detail: 'mesh tiles skipped' };
+  if (c['solids.fronts'] === undefined) return { id: 'V45', ok: true, detail: 'no house fronts' };
+  const n = (k: string) => c[k] ?? 0;
+  const { heldOutTypePct, mixPoints } = FRONTS.bars;
+  const zero: [string, string][] = [
+    ['mesh_tiles.fronts.open', 'house pieces that do not close'],
+    ['mesh_tiles.fronts.off_pavement', 'doors, garages and stairs off the pavement'],
+    ['mesh_tiles.fronts.in_neighbour', "fronts in a neighbour's building"],
+    ['mesh_tiles.fronts.over_limit', `fronts over ${FRONT_KIT.join.mostTriangles} added triangles`],
+    ['mesh_tiles.fronts.mismatched', 'fronts that differ from the artifact'],
+    ['mesh_tiles.fronts.lots_missing', 'pieces whose lot no zoom 15 part holds']
+  ];
+  const [guessed, mix] = [c['fronts.held_out_type_pct'], c['fronts.worst_mix_points']];
+  const isLive = guessed !== undefined || mix !== undefined;
+  const needed = tilesSkipped ? [] : zero.map(([k]) => k);
+  if (isLive) needed.push('fronts.held_out_type_pct', 'fronts.worst_mix_points');
+  const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
+  for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
+  const failed = n('solids.fronts.fallback.failed');
+  if (failed !== 0) problems.push(`houses whose front failed ${failed}`);
+  if (guessed !== undefined && guessed < heldOutTypePct)
+    problems.push(`types guessed right ${guessed}%, under ${heldOutTypePct}%`);
+  if (mix !== undefined && mix > mixPoints)
+    problems.push(`a type's share ${mix} points off, over ${mixPoints}`);
+  const FALLBACK = 'solids.fronts.fallback.';
+  const asToday = Object.keys(c)
+    .filter((k) => k.startsWith(FALLBACK) && c[k] > 0)
+    .map((k) => `${k.slice(FALLBACK.length)} ${c[k]}`);
+  const summary =
+    `houses with a front ${n('solids.fronts')} (read ${n('solids.fronts.read')}, ` +
+    `guessed ${n('solids.fronts.guessed')}), in ${n('mesh_tiles.fronts.pieces')} pieces; ` +
+    `triangles ${n('mesh_tiles.fronts.triangles')}` +
+    (asToday.length ? `; as today: ${asToday.join(', ')}` : '') +
+    (isLive ? `; types guessed right ${guessed}%, worst mix ${mix} points` : '');
+  return { id: 'V45', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }
 
 /**

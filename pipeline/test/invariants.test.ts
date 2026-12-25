@@ -46,6 +46,7 @@ import {
   checkV37,
   checkV43,
   checkV44,
+  checkV45,
   maxOf,
   type CheckExtras,
   type InvariantResult
@@ -1663,5 +1664,88 @@ describe('V44 ground', () => {
       const without = Object.fromEntries(Object.entries(fixtureCounts).filter(([k]) => k !== key));
       expect(checkV44(without, false).detail.split('; ')[0]).toBe(`${key} not measured`);
     }
+  });
+});
+
+describe('V45 house fronts', () => {
+  /** A live build's counts. */
+  const passing: Record<string, number> = {
+    'solids.fronts': 90000,
+    'solids.fronts.read': 24000,
+    'solids.fronts.guessed': 66000,
+    'solids.fronts.fallback.low': 700,
+    'solids.fronts.fallback.triangles': 0,
+    'solids.fronts.fallback.failed': 0,
+    'solids.fronts.fallback.no_kit': 50000,
+    'mesh_tiles.fronts.open': 0,
+    'mesh_tiles.fronts.off_pavement': 0,
+    'mesh_tiles.fronts.in_neighbour': 0,
+    'mesh_tiles.fronts.over_limit': 0,
+    'mesh_tiles.fronts.mismatched': 0,
+    'mesh_tiles.fronts.lots_missing': 0,
+    'mesh_tiles.fronts.pieces': 180000,
+    'mesh_tiles.fronts.triangles': 14000000,
+    'fronts.held_out_type_pct': 57.2,
+    'fronts.worst_mix_points': 1.6
+  };
+  const SUMMARY =
+    'houses with a front 90000 (read 24000, guessed 66000), in 180000 pieces; ' +
+    'triangles 14000000; as today: low 700, no_kit 50000; ' +
+    'types guessed right 57.2%, worst mix 1.6 points';
+  const {
+    'fronts.held_out_type_pct': _pct,
+    'fronts.worst_mix_points': _mix,
+    ...ofFixture
+  } = passing;
+
+  it('V45 is OK without house fronts and with tiles skipped', async () => {
+    expect(checkV45({}, false)).toEqual({ id: 'V45', ok: true, detail: 'no house fronts' });
+    // the invariants fixture is built with --skip-tiles and has the artifact
+    const skipped = { id: 'V45', ok: true, detail: 'mesh tiles skipped' };
+    expect(checkV45({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
+    expect(await result(base, 'V45')).toEqual(skipped);
+  });
+
+  it('V45 passes a live build and a fixture build, and houses with no kit yet', () => {
+    expect(checkV45(passing, false)).toEqual({ id: 'V45', ok: true, detail: SUMMARY });
+    expect(checkV45(ofFixture, false)).toEqual({
+      id: 'V45',
+      ok: true,
+      detail: SUMMARY.replace(/; types.*/, '')
+    });
+  });
+
+  it.each([
+    ['mesh_tiles.fronts.open', 2, 'house pieces that do not close 2'],
+    ['mesh_tiles.fronts.off_pavement', 3, 'doors, garages and stairs off the pavement 3'],
+    ['mesh_tiles.fronts.in_neighbour', 1, "fronts in a neighbour's building 1"],
+    ['mesh_tiles.fronts.over_limit', 1, 'fronts over 250 added triangles 1'],
+    ['mesh_tiles.fronts.mismatched', 4, 'fronts that differ from the artifact 4'],
+    ['mesh_tiles.fronts.lots_missing', 1, 'pieces whose lot no zoom 15 part holds 1'],
+    ['solids.fronts.fallback.failed', 1, 'houses whose front failed 1'],
+    ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
+    ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
+  ])('V45 fails on %s %d', (key, value, problem) => {
+    const r = checkV45({ ...passing, [key]: value }, false);
+    expect(r).toMatchObject({ id: 'V45', ok: false });
+    expect(r.detail.startsWith(`${problem}; houses with a front`), r.detail).toBe(true);
+  });
+
+  it('V45 passes at each bound', () => {
+    const atBounds = { 'fronts.held_out_type_pct': 55, 'fronts.worst_mix_points': 5 };
+    expect(checkV45({ ...passing, ...atBounds }, false).ok).toBe(true);
+  });
+
+  it('V45 fails when something it needs was not measured', () => {
+    const { 'fronts.worst_mix_points': _worst, ...half } = passing;
+    expect(checkV45(half, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('fronts.worst_mix_points not measured')
+    });
+    const { 'mesh_tiles.fronts.open': _open, ...unread } = ofFixture;
+    expect(checkV45(unread, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('mesh_tiles.fronts.open not measured')
+    });
   });
 });

@@ -732,6 +732,10 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
       )
     ).toBe(true);
     expect(report().invariants.find((r) => r.id === 'V44')?.ok).toBe(true);
+    expect(report().invariants.find((r) => r.id === 'V45')).toMatchObject({
+      ok: true,
+      detail: expect.stringMatching(/^houses with a front 7 /)
+    });
     expect(report().warnings.filter((w) => w.includes('ground-surface'))).toEqual([]);
   });
 
