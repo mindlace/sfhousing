@@ -135,7 +135,11 @@ export async function staleWarnings(
       rasterLock: readRasterLock(rasterLockPath)
     }),
     ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
-    ...frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
+    ...(lock.sources.some((s) => s.id === FRONTS_ID)
+      ? frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
+      : [
+          `no ${FRONTS_ID} artifact: no house has a front (run npm run pipeline -- fronts, then solids)`
+        ])
   ];
 }
 
@@ -160,7 +164,8 @@ export function roofFitsSampleProblem(lock: Lock, scratch: boolean): string | nu
 
 /**
  * What V45 holds of the locked fronts' own report: how well a hidden type was guessed, and how far the
- * drawn mix of types is from the read one. {} without a building-fronts entry.
+ * drawn mix of types is from the read one. {} without a building-fronts entry; a report without
+ * either number is a BuildError, or V45 would take the build for a fixture's and hold it to neither.
  */
 export function frontsReportCounts(
   lock: Lock,
@@ -172,9 +177,13 @@ export function frontsReportCounts(
   const file = entry.files.find((f) => f.name === FRONTS_FILES.report);
   if (!file) throw new BuildError(`the ${FRONTS_ID} lock entry lists no ${FRONTS_FILES.report}`);
   const report = JSON.parse(readFileSync(rawPath(rawDir, file, byName), 'utf8')) as FrontsReport;
+  const { heldOutTypePct, worstMixPoints } = report;
+  for (const [name, value] of Object.entries({ heldOutTypePct, worstMixPoints }))
+    if (!Number.isFinite(value))
+      throw new BuildError(`${FRONTS_FILES.report} has no ${name}: run npm run pipeline -- fronts`);
   return {
-    'fronts.held_out_type_pct': report.heldOutTypePct,
-    'fronts.worst_mix_points': report.worstMixPoints
+    'fronts.held_out_type_pct': heldOutTypePct,
+    'fronts.worst_mix_points': worstMixPoints
   };
 }
 

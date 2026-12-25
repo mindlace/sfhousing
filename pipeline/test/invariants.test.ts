@@ -1683,14 +1683,20 @@ describe('V45 house fronts', () => {
     'mesh_tiles.fronts.over_limit': 0,
     'mesh_tiles.fronts.mismatched': 0,
     'mesh_tiles.fronts.lots_missing': 0,
+    'mesh_tiles.fronts.houses': 90000,
     'mesh_tiles.fronts.pieces': 180000,
+    'mesh_tiles.fronts.triangles_degenerate': 12,
+    'mesh_tiles.fronts.body_degenerate': 34,
+    'mesh_tiles.fronts.bodies_emptied': 5,
+    'mesh_tiles.fronts.not_polygons': 0,
     'mesh_tiles.fronts.triangles': 14000000,
     'fronts.held_out_type_pct': 57.2,
     'fronts.worst_mix_points': 1.6
   };
   const SUMMARY =
     'houses with a front 90000 (read 24000, guessed 66000), in 180000 pieces; ' +
-    'triangles 14000000; as today: low 700, no_kit 50000; ' +
+    'triangles 14000000; with no area, fronts 12, bodies 34; bodies with nothing left 5; ' +
+    'neighbours with no polygon 0; as today: low 700, no_kit 50000; ' +
     'types guessed right 57.2%, worst mix 1.6 points';
   const {
     'fronts.held_out_type_pct': _pct,
@@ -1722,6 +1728,11 @@ describe('V45 house fronts', () => {
     ['mesh_tiles.fronts.over_limit', 1, 'fronts over 250 added triangles 1'],
     ['mesh_tiles.fronts.mismatched', 4, 'fronts that differ from the artifact 4'],
     ['mesh_tiles.fronts.lots_missing', 1, 'pieces whose lot no zoom 15 part holds 1'],
+    [
+      'mesh_tiles.fronts.houses',
+      89999,
+      'houses with a front in the zoom 15 tiles 89999, not 90000'
+    ],
     ['solids.fronts.fallback.failed', 1, 'houses whose front failed 1'],
     ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
     ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
@@ -1741,6 +1752,11 @@ describe('V45 house fronts', () => {
     expect(checkV45(half, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('fronts.worst_mix_points not measured')
+    });
+    const { 'mesh_tiles.fronts.houses': _houses, ...unseen } = ofFixture;
+    expect(checkV45(unseen, false)).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('mesh_tiles.fronts.houses not measured')
     });
     const { 'mesh_tiles.fronts.open': _open, ...unread } = ofFixture;
     expect(checkV45(unread, false)).toMatchObject({

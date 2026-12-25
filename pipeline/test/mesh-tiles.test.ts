@@ -1723,7 +1723,9 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(result.counts).toMatchObject({
       'solids.fronts': 7,
       'solids.fronts.fallback.failed': 0,
+      'mesh_tiles.fronts.houses': 7,
       'mesh_tiles.fronts.pieces': 8,
+      'mesh_tiles.fronts.not_polygons': 0,
       'mesh_tiles.fronts.open': 0,
       'mesh_tiles.fronts.off_pavement': 0,
       'mesh_tiles.fronts.in_neighbour': 0,
@@ -1798,6 +1800,92 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(ordinary.normals).toBeUndefined();
     expect(ordinary.vertices.length / MESH_VERTEX_BYTES).toBeLessThan(ordinary.indices.length / 3);
     await expect(formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES))).resolves.toBe(dump);
+  });
+});
+
+describe('writeMeshTiles and the rows of fronts.parquet', () => {
+  let db: Duck;
+  let dir: string;
+  const mini = solidsFilesOf(readLock(join(MINI, 'sources.lock.json')), join(MINI, 'raw'), true)!;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-fronts-'));
+    cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(dir, 'buildings.pmtiles'));
+    db = await miniWithFarBoxes();
+  });
+  afterAll(() => {
+    db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** The build with one of the two files as a query on the mini's gives it. */
+  async function written(of: 'fronts' | 'pieces', select: string) {
+    const file = join(dir, `${of}.parquet`);
+    await db.run(
+      `COPY (${select.replace('FROM it', `FROM read_parquet('${mini[of]}')`)})
+       TO '${file}' (FORMAT parquet)`
+    );
+    return writeMeshTiles({
+      db,
+      files: { ...mini, [of]: file },
+      groundFile: MINI_GROUND,
+      outDir: dir,
+      profile: FIXTURE_PROFILE,
+      fixture: true
+    });
+  }
+
+  it.each([
+    [
+      'matches no piece',
+      `SELECT * REPLACE (bid || 'x' AS bid) FROM it`,
+      /1 rows of its front match 0 pieces/
+    ],
+    [
+      'is there twice',
+      `WITH f AS (SELECT * FROM it) FROM f UNION ALL (FROM f WHERE bid = 'b01')`,
+      /piece b01\|3512001: 2 rows of its front match 1 pieces/
+    ],
+    [
+      "is missing for one of a house's pieces",
+      `SELECT * FROM it WHERE bid <> 'b06' OR parcel_id IS NOT NULL`,
+      /piece b06\|~: 0 rows of its front match 1 pieces/
+    ],
+    [
+      'has no level',
+      `SELECT * REPLACE (CASE WHEN bid <> 'b02' THEN level_m END AS level_m) FROM it`,
+      /piece b02\|\w+: its front has no level/
+    ],
+    [
+      'has no mesh',
+      `SELECT * REPLACE (CASE WHEN bid <> 'b03' THEN front_faces END AS front_faces) FROM it`,
+      /piece b03\|\w+: its front has no mesh/
+    ]
+  ])('stops when a row %s', async (_what, select, problem) => {
+    const run = written('fronts', select);
+    await expect(run).rejects.toThrow(problem);
+    await expect(run).rejects.toThrow(/run npm run pipeline -- solids$/);
+  });
+
+  it('judges a house with pieces in two zoom 14 tiles once', async () => {
+    const { counts } = await written(
+      'pieces',
+      `SELECT * REPLACE (CASE WHEN bid = 'b06' AND parcel_id IS NULL THEN tile_x + 1 ELSE tile_x END
+                         AS tile_x) FROM it`
+    );
+    expect(counts['mesh_tiles.fronts.houses']).toBe(7);
+    expect(checkV45(counts, false).ok).toBe(true);
+  });
+
+  it('counts a neighbour whose shape is no polygon', async () => {
+    await db.run(`CREATE TABLE kept AS FROM buildings`);
+    await db.run(`UPDATE buildings SET geom = ST_Boundary(geom) WHERE bid = 'b10'`);
+    try {
+      const { counts } = await written('fronts', 'SELECT * FROM it');
+      expect(counts['mesh_tiles.fronts.not_polygons']).toBe(1);
+    } finally {
+      await db.run('DROP TABLE buildings');
+      await db.run('ALTER TABLE kept RENAME TO buildings');
+    }
   });
 });
 

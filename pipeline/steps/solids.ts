@@ -497,6 +497,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       cutter,
       city
     );
+    // no front was held clear of these
+    if (city)
+      counts['solids.fronts.not_polygons'] = city.neighbours.notPolygons + city.lots.notPolygons;
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
     for (const line of [...holedRepairLines(holed), ...towers.notes]) out(line);
     const lotMissing = counts['solids.pieces.lot_missing'];

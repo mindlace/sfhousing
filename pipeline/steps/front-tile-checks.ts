@@ -8,10 +8,11 @@ import {
   FRONT_KIND,
   readWall,
   WALL_BYTES,
+  WALL_FACE_FIELDS,
   writeWall
 } from '../../src/lib/data/front-faces';
 import { groundAt, type GroundGrid } from '../../src/lib/data/ground-codec';
-import { GRID_EXTENT, tileUnitMetres } from '../../src/lib/data/mesh-grid';
+import { GRID_EXTENT, lngLatToGrid, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import {
   MESH_TILE_MAX_Z,
   MESH_VERTEX_BYTES,
@@ -20,15 +21,26 @@ import {
   type MeshTilePiece
 } from '../../src/lib/data/mesh-tile';
 import { solidEdgeUse, type SolidMesh } from '../../src/lib/solids/piece';
-import { area, difference, inflate, region, union, type Ring } from '../../src/lib/solids/rings';
+import {
+  area,
+  difference,
+  inflate,
+  region,
+  union,
+  type Pt,
+  type Ring
+} from '../../src/lib/solids/rings';
 import { FRONT_KIT } from '../front-kit-config';
 import type { ArtifactPieceRow } from './mesh-tiles';
 
-/** What `checkFronts` found in a tile; V45 fails on any. */
-export interface FrontCheck {
+/** What `FrontChecks` finds; V45 fails on any. */
+export interface FrontFaults {
   /** Pieces whose body and front together do not close. */
   open: number;
-  /** Doors, garages and stairs whose foot is off the ground of the pavement before them. */
+  /**
+   * Doors, garages and stairs off the ground of the pavement before them, as drawn or as recorded,
+   * and those drawn with no place recorded for them.
+   */
   offPavement: number;
   /** Houses whose front stands in a neighbour's building. */
   inNeighbour: number;
@@ -36,12 +48,29 @@ export interface FrontCheck {
   overLimit: number;
   /** Pieces whose decoded front, or its level, is not the artifact's, or is missing, or has no row. */
   mismatched: number;
-  /** Pieces with a mesh whose lot no part of the tile holds. */
+  /** Pieces with a mesh whose lot no part of their tile holds. */
   lotsMissing: number;
+}
+
+/** What `FrontChecks` saw and what it saw left out. */
+export interface FrontTally {
+  /** Houses with a front among the rows; V45 fails when the artifact has more, or fewer. */
+  houses: number;
+  /** The fronts in the tiles, a piece each, and their triangles. */
+  pieces: number;
+  triangles: number;
+  /** Triangles with no area, which no tile draws: the artifact's fronts' and bodies'. */
+  frontsFlat: number;
+  bodiesFlat: number;
+  /** Bodies of which a tile draws nothing: the front takes the whole piece, or leaves a flap. */
+  bodiesEmptied: number;
 }
 
 /** How far a door's, a garage's or a stair's foot may be off the pavement at its place. */
 const PAVEMENT_M = 0.3;
+/** Two garages of a front are further apart than this, with the door between them. */
+const APART_M = 1;
+const GRID_SIZE = 2 ** MESH_TILE_MAX_Z * GRID_EXTENT;
 
 /**
  * How far inside a neighbour's outline a front counts as in its building, in grid steps. The builder
@@ -79,14 +108,22 @@ function cycleKey(corners: Corner[]): string {
   return [0, 1, 2].map((k) => keys[(least + k) % 3]).join('|');
 }
 
-/** Whether a tile draws it: it has an area and is no floor at the foot, which nothing sees. */
-function isDrawn([a, b, c]: Corner[]): boolean {
+/** Which way a triangle faces: east, south and up; all 0 for one with no area. */
+function facingOf([a, b, c]: Corner[]): number[] {
   const [east1, south1, up1] = [0, 1, 2].map((k) => b[k] - a[k]);
   const [east2, south2, up2] = [0, 1, 2].map((k) => c[k] - a[k]);
-  const facing = east1 * south2 - south1 * east2;
-  if (facing < 0 && [a, b, c].every((corner) => corner[2] === FRONT_FOOT_DM)) return false;
-  return facing !== 0 || south1 * up2 !== up1 * south2 || up1 * east2 !== east1 * up2;
+  return [south1 * up2 - up1 * south2, up1 * east2 - east1 * up2, east1 * south2 - south1 * east2];
 }
+const isFlat = (corners: Corner[]): boolean => facingOf(corners).every((way) => way === 0);
+
+/** Whether a tile draws it: it has an area and is no floor at the foot, which nothing sees. */
+const isDrawn = (corners: Corner[], footDm = FRONT_FOOT_DM): boolean =>
+  !isFlat(corners) && !(facingOf(corners)[2] < 0 && corners.every(([, , up]) => up === footDm));
+
+const placesOf = ({ x, y, zDm, indices }: Omit<Front, 'faces'> | SolidMesh): Corner[][] =>
+  Array.from({ length: indices.length / 3 }, (_, t) =>
+    [...indices.subarray(3 * t, 3 * t + 3)].map((v): Corner => [x[v], y[v], zDm[v]])
+  );
 
 /** The artifact's front as a tile must hold it: each drawn triangle, and how often. */
 function expectedOf(m: Front): Map<string, number> {
@@ -105,12 +142,6 @@ function expectedOf(m: Front): Map<string, number> {
   }
   return count;
 }
-
-/** Whether any triangle of a body has an area: a strip the front took can be left as a flat flap. */
-const hasArea = ({ x, y, zDm, indices }: SolidMesh): boolean =>
-  Array.from({ length: indices.length / 3 }, (_, t) =>
-    [...indices.subarray(3 * t, 3 * t + 3)].map((v): Corner => [x[v], y[v], zDm[v]])
-  ).some(isDrawn);
 
 /** One front as the tile holds it, on the z15 grid. */
 interface DecodedFront {
@@ -193,43 +224,111 @@ function planOf(triangles: Corner[][], [x0, y0]: Corner): Ring[] {
   return up.length ? union(...up.map((ring) => region([ring]))) : [];
 }
 
-const trianglesOf = (m: Pick<SolidMesh, 'x' | 'y' | 'indices'>): Corner[][] =>
-  Array.from({ length: m.indices.length / 3 }, (_, t) =>
-    [...m.indices.subarray(3 * t, 3 * t + 3)].map((v) => [m.x[v], m.y[v]])
-  );
+/** A door, a garage door or the treads of a flight of stairs, as a tile draws it. */
+interface DrawnFace {
+  kind: number;
+  /** What it stands on and its top, absolute metres. */
+  levelM: number;
+  topM: number;
+  /** Its middle on the z15 grid, and the unit way along it, left to right seen from the street. */
+  middle: Pt;
+  along: Pt;
+}
 
-/**
- * The flights of stairs in a decoded front whose foot is off the ground of the pavement before the
- * door, which is where their level is read. On a plot that rises from the sidewalk the foot itself
- * may stand in the ground: its block runs on down, so nothing hangs.
- */
-function stairsOff({ part, piece, triangles }: DecodedFront, pavementM: number): number {
-  const walls = new DataView(part.walls!.buffer, part.walls!.byteOffset, part.walls!.length);
-  const faces = [...new Set(triangles.flat())].map((v) => readWall(walls, v * WALL_BYTES).face);
-  const feet = faces.filter((f) => f.kind === FRONT_KIND.steps).map((f) => f.zeroCm);
-  return [...new Set(feet)].filter(
-    (zeroCm) => Math.abs(piece.groundM! + zeroCm / 100 - pavementM) > PAVEMENT_M
-  ).length;
+const OPENINGS: ReadonlySet<number> = new Set([
+  FRONT_KIND.door,
+  FRONT_KIND.garage,
+  FRONT_KIND.steps
+]);
+const KIND_AT = WALL_FACE_FIELDS.find((f) => f.name === 'kind')!.at;
+
+/** The doors, garages and stairs of a decoded front, from every vertex of them; so each repeats. */
+function facesOf({ part, piece, triangles, cornerAt }: DecodedFront, stepM: number): DrawnFace[] {
+  const { walls } = part;
+  const view = new DataView(walls!.buffer, walls!.byteOffset, walls!.length);
+  return [...new Set(triangles.flat())]
+    .filter((v) => OPENINGS.has(walls![v * WALL_BYTES + KIND_AT]))
+    .map((v): DrawnFace => {
+      const { alongCm, face } = readWall(view, v * WALL_BYTES);
+      const [x, y, , , east, south] = cornerAt(v);
+      const wide = Math.hypot(east, south) || 1;
+      const along: Pt = [south / wide, -east / wide];
+      const toMiddle = (face.lengthCm / 2 - alongCm) / 100 / stepM;
+      const levelM = piece.groundM! + face.zeroCm / 100;
+      return {
+        kind: face.kind,
+        levelM,
+        topM: levelM + face.topCm / 100,
+        middle: [x + along[0] * toMiddle, y + along[1] * toMiddle],
+        along
+      };
+    });
+}
+
+const isOff = (oneM: number, otherM: number): boolean => Math.abs(oneM - otherM) > PAVEMENT_M;
+
+/** The pavement before a garage's own middle: on the line the recorded place is on, along the front. */
+function placeBefore({ middle, along }: DrawnFace, [lng, lat]: Pt): Pt {
+  const [x, y] = lngLatToGrid(lng, lat);
+  const past = (middle[0] - x) * along[0] + (middle[1] - y) * along[1];
+  const degrees = (360 * past) / GRID_SIZE;
+  return [lng + along[0] * degrees, lat - along[1] * degrees * Math.cos((lat * Math.PI) / 180)];
 }
 
 /**
- * Holds the fronts of a decoded z15 tile to `pieces`, the artifact's rows, of which the tile holds
- * those with their centre in it. A house with pieces in two tiles is judged once, in the tile of its
- * first, by all of its rows among `pieces`, so one across a z14 tile's edge is judged in part when
- * `build` passes the rows of one z14 tile. A piece on no lot of which the front leaves nothing with an
- * area is not missing.
+ * How many of a house's doors, garages and flights of stairs are off the pavement. The recorded
+ * places are held to the ground; then the drawn faces, as the tiles have them: a flight's foot and a
+ * door with no flight to the ground at the door's place, a door over a flight to its head, and every
+ * garage to the ground before its own middle. One drawn with no place recorded counts too. On a plot
+ * that rises from the sidewalk a flight's foot may stand in the ground: its block runs on down, so
+ * nothing hangs.
+ */
+function countOff({ door, garage }: House, drawn: DrawnFace[], grid: GroundGrid, stepM: number) {
+  const pavementM = (at: Pt): number => groundAt(grid, ...at);
+  const recorded = [door, garage].filter((p) => p && isOff(pavementM(p.lngLat), p.zeroM)).length;
+
+  const levelsOf = (kind: number): DrawnFace[] => [
+    ...new Map(
+      drawn.filter((f) => f.kind === kind).map((f) => [`${f.levelM}/${f.topM}`, f])
+    ).values()
+  ];
+  const flights = levelsOf(FRONT_KIND.steps);
+  const doorM = door && pavementM(door.lngLat);
+  const isDoorOff = ({ levelM }: DrawnFace): boolean =>
+    doorM === null ||
+    (flights.length ? flights.map((f) => f.topM) : [doorM]).every((m) => isOff(levelM, m));
+  const steps = flights.filter((f) => doorM === null || isOff(f.levelM, doorM));
+
+  const garages: DrawnFace[] = [];
+  for (const f of drawn.filter(({ kind }) => kind === FRONT_KIND.garage)) {
+    const isSame = (g: DrawnFace): boolean =>
+      g.levelM === f.levelM &&
+      Math.hypot(g.middle[0] - f.middle[0], g.middle[1] - f.middle[1]) * stepM < APART_M;
+    if (!garages.some(isSame)) garages.push(f);
+  }
+  const isGarageOff = (f: DrawnFace): boolean =>
+    !garage || isOff(f.levelM, pavementM(placeBefore(f, garage.lngLat)));
+
+  const doors = levelsOf(FRONT_KIND.door).filter(isDoorOff);
+  return recorded + steps.length + doors.length + garages.filter(isGarageOff).length;
+}
+
+/** What a z15 tile and the artifact have of a house so far. */
+interface HouseSeen {
+  rows: HouseRow[];
+  drawn: DrawnFace[];
+}
+
+/**
+ * Holds the fronts in the decoded z15 tiles to the artifact's rows, the ground and the neighbours'
+ * buildings. What a piece shows is counted as its tile comes; what belongs to a whole house once, by
+ * `judge`, on all of its rows and faces whatever tiles they are in.
  *
- * @param neighbours the outer rings of the buildings around each house, by the house's own id, on the
+ * @param o.around the outer rings of the buildings around each house, by the house's own id, on the
  *   z15 grid
  */
-export function checkFronts(
-  tile: MeshTile,
-  pieces: ArtifactPieceRow[],
-  grid: GroundGrid,
-  neighbours: ReadonlyMap<string, Ring[]>
-): FrontCheck {
-  const { join } = FRONT_KIT;
-  const out: FrontCheck = {
+export class FrontChecks {
+  readonly faults: FrontFaults = {
     open: 0,
     offPavement: 0,
     inNeighbour: 0,
@@ -237,62 +336,117 @@ export function checkFronts(
     mismatched: 0,
     lotsMissing: 0
   };
-  const isInTile = (p: ArtifactPieceRow): boolean => p.tileX === tile.x && p.tileY === tile.y;
-  const own = pieces.filter(isInTile);
+  readonly tally: FrontTally = {
+    houses: 0,
+    pieces: 0,
+    triangles: 0,
+    frontsFlat: 0,
+    bodiesFlat: 0,
+    bodiesEmptied: 0
+  };
+  private readonly houses = new Map<string, HouseSeen>();
 
-  const held = new Set(tile.parts.flatMap((part) => part.lots.map((lot) => lot.key)));
-  const isTaken = (p: ArtifactPieceRow): boolean =>
-    p.parcelId === null && isHouse(p) && !hasArea(p.house.body) && !expectedOf(p.house.front).size;
-  out.lotsMissing = own.filter((p) => hasMesh(p) && !held.has(keyOf(p)) && !isTaken(p)).length;
+  constructor(
+    private readonly o: {
+      ground: GroundGrid;
+      around(house: readonly ArtifactPieceRow[]): ReadonlyMap<string, Ring[]>;
+    }
+  ) {}
 
-  const houses = own.filter(isHouse);
-  const due = groupBy(
-    houses.filter((p) => expectedOf(p.house.front).size > 0),
-    keyOf
-  );
-  for (const { key, fronts } of decodedFronts(tile)) {
-    const rows = due.get(key) ?? [];
-    due.delete(key);
-    out.mismatched += Math.max(0, rows.length - fronts.length);
-    fronts.forEach((front, k) => {
-      if (!rows[k] || !isRowsFront(front, rows[k])) out.mismatched++;
-      const door = rows[k]?.house.door;
-      if (door) out.offPavement += stairsOff(front, groundAt(grid, ...door.lngLat));
-    });
+  /** Each row of the artifact once, with every z15 tile that has any of them. */
+  add(tiles: readonly MeshTile[], rows: readonly ArtifactPieceRow[]): void {
+    const own = groupBy(rows, (p) => `${p.tileX}/${p.tileY}`);
+    const drawn = new Map(tiles.map((tile) => [`${tile.x}/${tile.y}`, tile]));
+    for (const at of new Set([...own.keys(), ...drawn.keys()]))
+      this.addTile(drawn.get(at) ?? null, own.get(at) ?? []);
   }
-  for (const rows of due.values()) out.mismatched += rows.length;
 
-  for (const p of houses) if (solidEdgeUse(wholeOf(p.house)).open > 0) out.open++;
+  /** Counts the houses seen so far, or those of them `isWhole` picks, and forgets them. */
+  judge(isWhole: (bid: string) => boolean = () => true): void {
+    for (const [bid, seen] of this.houses) {
+      if (!isWhole(bid)) continue;
+      this.judgeHouse(bid, seen);
+      this.houses.delete(bid);
+    }
+  }
 
-  const stepM = tileUnitMetres(MESH_TILE_MAX_Z, tile.y, GRID_EXTENT);
-  const whole = groupBy(pieces.filter(isHouse), (p) => p.bid);
-  for (const [bid, rows] of whole) {
-    if (!isInTile(rows[0])) continue;
-    const { door, garage } = rows[0].house;
-    for (const place of [door, garage])
-      if (place && Math.abs(groundAt(grid, ...place.lngLat) - place.zeroM) > PAVEMENT_M)
-        out.offPavement++;
+  private addTile(tile: MeshTile | null, own: ArtifactPieceRow[]): void {
+    const { faults, tally } = this;
+    const houses = own.filter(isHouse);
+    for (const p of houses) {
+      const seen = this.houses.get(p.bid) ?? { rows: [], drawn: [] };
+      seen.rows.push(p);
+      this.houses.set(p.bid, seen);
+
+      const { body, front } = p.house;
+      if (solidEdgeUse(wholeOf(p.house)).open > 0) faults.open++;
+      const bodyPlaces = placesOf(body);
+      tally.frontsFlat += placesOf(front).filter(isFlat).length;
+      tally.bodiesFlat += bodyPlaces.filter(isFlat).length;
+      if (!bodyPlaces.some((corners) => isDrawn(corners, 0))) tally.bodiesEmptied++;
+    }
+
+    const held = new Set(tile?.parts.flatMap((part) => part.lots.map((lot) => lot.key)));
+    // a strip on no lot of which the front leaves nothing, or a flap with no area
+    const isTaken = (p: ArtifactPieceRow): boolean =>
+      p.parcelId === null &&
+      isHouse(p) &&
+      placesOf(p.house.body).every(isFlat) &&
+      !expectedOf(p.house.front).size;
+    faults.lotsMissing += own.filter(
+      (p) => hasMesh(p) && !held.has(keyOf(p)) && !isTaken(p)
+    ).length;
+
+    const due = groupBy(
+      houses.filter((p) => expectedOf(p.house.front).size > 0),
+      keyOf
+    );
+    for (const { key, fronts } of tile ? decodedFronts(tile) : []) {
+      const rows = due.get(key) ?? [];
+      due.delete(key);
+      faults.mismatched += Math.max(0, rows.length - fronts.length);
+      fronts.forEach((front, k) => {
+        tally.pieces++;
+        const row = rows.at(k);
+        if (!row || !isRowsFront(front, row)) faults.mismatched++;
+        if (row) this.houses.get(row.bid)!.drawn.push(...facesOf(front, stepMetres(row)));
+      });
+    }
+    for (const rows of due.values()) faults.mismatched += rows.length;
+    for (const { walls, indices } of tile?.parts ?? [])
+      if (walls) tally.triangles += indices.length / 3;
+  }
+
+  private judgeHouse(bid: string, { rows, drawn }: HouseSeen): void {
+    const { faults, tally } = this;
+    const { join } = FRONT_KIT;
+    const stepM = stepMetres(rows[0]);
+    tally.houses++;
+    // the places are the same on every piece
+    faults.offPavement += countOff(rows[0].house, drawn, this.o.ground, stepM);
 
     const count = (of: (p: HouseRow) => number): number => rows.reduce((sum, p) => sum + of(p), 0);
     const now = count(({ house }) => house.body.indices.length + house.front.indices.length);
-    if ((now - count((p) => p.mesh.indices.length)) / 3 > join.mostTriangles) out.overLimit++;
+    if ((now - count((p) => p.mesh.indices.length)) / 3 > join.mostTriangles) faults.overLimit++;
 
     const about = [rows[0].centreX, rows[0].centreY];
     const plan = planOf(
-      rows.flatMap((p) => trianglesOf(p.house.front)),
+      rows.flatMap((p) => placesOf(p.house.front)),
       about
     );
-    const theirs = (neighbours.get(bid) ?? []).map((ring) =>
-      region([ring.map(([x, y]): [number, number] => [x - about[0], y - about[1]])])
+    const theirs = (this.o.around(rows).get(bid) ?? []).map((ring) =>
+      region([ring.map(([x, y]): Pt => [x - about[0], y - about[1]])])
     );
-    if (!plan.length || !theirs.length) continue;
+    if (!plan.length || !theirs.length) return;
     const ours = planOf(
-      rows.flatMap((p) => trianglesOf(p.mesh)),
+      rows.flatMap((p) => placesOf(p.mesh)),
       about
     );
     const outside = difference(plan, ours);
     const clear = difference(outside, inflate(union(...theirs), -ROUNDING_STEPS));
-    if ((area(outside) - area(clear)) * stepM ** 2 > join.inNeighbourM2) out.inNeighbour++;
+    if ((area(outside) - area(clear)) * stepM ** 2 > join.inNeighbourM2) faults.inNeighbour++;
   }
-  return out;
 }
+
+const stepMetres = ({ tileY }: ArtifactPieceRow): number =>
+  tileUnitMetres(MESH_TILE_MAX_Z, tileY, GRID_EXTENT);

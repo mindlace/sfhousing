@@ -5,9 +5,9 @@
 // zoom's tiles, in parts of their own that store its normals; z12 and z13 tiles hold only the lots
 // with a tower, every building on them. Ground floors are dropped: nothing sees under a building
 // standing on the ground, and today's extrusion draws none. Each piece's corners are
-// welded (pipeline/lib/mesh-weld.ts). A house with a front (the artifact's fronts.parquet) is drawn at
-// z15 as its body, among the ordinary pieces, and its front, in parts of their own that store their
-// faces; z14 draws today's shape of it. Every tile written is decoded again and held to the
+// welded (pipeline/lib/mesh-weld.ts). A house with a front (the artifact's fronts.parquet) is drawn
+// at z15 as its body, among the ordinary pieces, and its front, in parts of their own that store
+// their faces; z14 draws today's shape of it. Every tile written is decoded again and held to the
 // artifact by mesh-tile-checks.ts, which shares nothing with the packing here.
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
@@ -41,7 +41,7 @@ import { BuildError } from '../lib/build-error';
 import { BuildingRings } from '../lib/building-rings';
 import type { Duck } from '../lib/duck';
 import { frontFromBlobs } from '../lib/front-kit/blob';
-import { FRONT_OUTCOMES } from '../lib/front-kit/city';
+import { FRONT_BLOBS, FRONT_OUTCOMES } from '../lib/front-kit/city';
 import type { PavementPoint } from '../lib/front-kit/house';
 import type { FrontMesh } from '../lib/front-kit/join';
 import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
@@ -59,7 +59,7 @@ import { weldPiece, type WeldedPiece } from '../lib/mesh-weld';
 import { POINTS_FALLBACKS } from '../lib/towers/scores';
 import { shapeFileName } from '../lib/towers/shape';
 import { TOWERS } from '../solids-config';
-import { checkFronts } from './front-tile-checks';
+import { FrontChecks } from './front-tile-checks';
 import { readGroundBin } from './ground-files';
 import {
   checkFarTiles,
@@ -532,8 +532,8 @@ function tilesOf(
  * of its own, with 32-bit indices past MAX_PART_VERTICES). A collapsed or replaced piece, or one
  * with no drawn triangle, goes into no tile. The towers' pieces are in parts of their own after
  * the ordinary ones, with their normals. A house with a front is in its z15 tile as its body, among
- * the ordinary pieces, and its front, in parts after the towers'. Ordered z, x, y. Throws a BuildError naming the piece when
- * a vertex is beyond int16 of its tile.
+ * the ordinary pieces, and its front, in parts after the towers'. Ordered z, x, y. Throws a
+ * BuildError naming the piece when a vertex is beyond int16 of its tile.
  */
 export function meshTilesFromPieces(
   pieces: ArtifactPieceRow[],
@@ -620,6 +620,45 @@ export async function solidsContentProblem(db: Duck, piecesFile: string): Promis
     : !row.in_artifact
       ? 'the build has a render piece the artifact lacks'
       : 'its boxes or hs differ from the build render pieces';
+  return `${SOLIDS_ID} piece ${pieceName(row.bid, row.parcel_id)}: ${why}: ${HINT}`;
+}
+
+/**
+ * null when each row of a house's front matches one piece and each piece of such a house one row, and
+ * every row has its level and its meshes; else the first that does not, named as above. Without this
+ * the join of `readPieces` would leave a house as it is today and say nothing.
+ */
+export async function frontsContentProblem(
+  db: Duck,
+  files: Pick<SolidsFiles, 'pieces' | 'fronts'>
+): Promise<string | null> {
+  const blobs = FRONT_BLOBS.map((name) => `${name} IS NULL`).join(' OR ');
+  const [row] = await db.all<{
+    bid: string;
+    parcel_id: string | null;
+    fronts: number | null;
+    pieces: number | null;
+    no_level: boolean;
+  }>(`
+    WITH fronts AS (
+      SELECT bid, parcel_id, count(*)::INTEGER AS n, bool_or(level_m IS NULL) AS no_level,
+             bool_or(${blobs}) AS no_mesh
+      FROM read_parquet(${q(files.fronts)}) WHERE fallback IS NULL GROUP BY bid, parcel_id),
+    pieces AS (
+      SELECT bid, parcel_id, count(*)::INTEGER AS n FROM read_parquet(${q(files.pieces)})
+      WHERE bid IN (SELECT bid FROM fronts) GROUP BY bid, parcel_id)
+    SELECT coalesce(f.bid, p.bid) AS bid, coalesce(f.parcel_id, p.parcel_id) AS parcel_id,
+           f.n AS fronts, p.n AS pieces, f.no_level
+    FROM fronts f FULL OUTER JOIN pieces p
+      ON f.bid = p.bid AND f.parcel_id IS NOT DISTINCT FROM p.parcel_id
+    WHERE f.n IS DISTINCT FROM 1 OR p.n IS DISTINCT FROM 1 OR f.no_level OR f.no_mesh
+    ORDER BY parcel_id NULLS LAST, bid
+    LIMIT 1`);
+  if (!row) return null;
+  const why =
+    row.fronts !== 1 || row.pieces !== 1
+      ? `${row.fronts ?? 0} rows of its front match ${row.pieces ?? 0} pieces`
+      : `its front has no ${row.no_level ? 'level' : 'mesh'}`;
   return `${SOLIDS_ID} piece ${pieceName(row.bid, row.parcel_id)}: ${why}: ${HINT}`;
 }
 
@@ -864,7 +903,8 @@ export async function readPieces(
       SELECT bid AS house_bid, parcel_id AS house_lot, level_m AS house_level_m,
              body_vertices, body_indices, front_vertices, front_indices, front_faces,
              door_lng, door_lat, door_zero_m, garage_lng, garage_lat, garage_zero_m
-      FROM read_parquet(${q(files.fronts)}) WHERE fallback IS NULL)
+      FROM read_parquet(${q(files.fronts)})
+      WHERE fallback IS NULL AND bid IN (SELECT bid FROM picked))
     SELECT picked.* EXCLUDE (file_row_number), houses.* EXCLUDE (house_bid, house_lot)
     FROM picked LEFT JOIN houses ON house_bid = bid AND house_lot IS NOT DISTINCT FROM parcel_id
     ORDER BY file_row_number`);
@@ -887,6 +927,15 @@ async function houseCounts(db: Duck, fronts: string): Promise<Record<string, num
     for (const key of fallback ? [`.fallback.${fallback}`] : ['', `.${source}`, `.type.${type}`])
       counts[`solids.fronts${key}`] = (counts[`solids.fronts${key}`] ?? 0) + n;
   return counts;
+}
+
+/** The houses with a front that have pieces in more than one z14 tile. */
+async function overTheEdge(db: Duck, files: SolidsFiles): Promise<Set<string>> {
+  const rows = await db.all<{ bid: string }>(`
+    SELECT bid FROM read_parquet(${q(files.pieces)})
+    WHERE bid IN (SELECT bid FROM read_parquet(${q(files.fronts)}) WHERE fallback IS NULL)
+    GROUP BY bid HAVING count(DISTINCT (tile_x // 2, tile_y // 2)) > 1`);
+  return new Set(rows.map((r) => r.bid));
 }
 
 /**
@@ -915,12 +964,13 @@ async function oldOnNoLot(db: Duck, solidPieces: string): Promise<(OldBox & { bi
 /**
  * With the artifact's files: check it against render_pieces (a difference is a BuildError), pack
  * its pieces into z14 and z15 tiles one z14 tile at a time and its towers' lots into z12 and z13
- * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts, and front-tile-checks.ts for the
- * house fronts, which needs the ground's file), gzip each and
- * write MESH_TILES_PMTILES into outDir. Returns the counts, a warning for each hand-made tower a
- * fault keeps off the map (`towersNotDrawn`), one naming each of the first mismatched pieces, one for each old box on no lot that the buildings tiles keep of a tower (read
- * from `low_export` and that archive, both made before) and one when the artifact has no piece to
- * draw (so the manifest has no meshTiles). Without the artifact nothing is written.
+ * tiles, decode each tile again and hold it to the artifact (mesh-tile-checks.ts, and front-tile-checks.ts
+ * for the house fronts, which needs the ground's file), gzip each and write MESH_TILES_PMTILES into
+ * outDir. Returns the counts, a warning for each hand-made tower a fault keeps off the map
+ * (`towersNotDrawn`), one naming each of the first mismatched pieces, one for each old box on no lot
+ * that the buildings tiles keep of a tower (read from `low_export` and that archive, both made
+ * before) and one when the artifact has no piece to draw (so the manifest has no meshTiles). Without
+ * the artifact nothing is written.
  */
 export async function writeMeshTiles(a: {
   db: Duck;
@@ -933,7 +983,8 @@ export async function writeMeshTiles(a: {
 }): Promise<MeshTilesResult> {
   const { db, files } = a;
   if (!files) return { written: false, counts: {}, warnings: [] };
-  const problem = await solidsContentProblem(db, files.pieces);
+  const problem =
+    (await solidsContentProblem(db, files.pieces)) ?? (await frontsContentProblem(db, files));
   if (problem) throw new BuildError(problem);
   const notDrawn = await towersNotDrawn(db, files);
   const ofHouses = await houseCounts(db, files.fronts);
@@ -941,19 +992,13 @@ export async function writeMeshTiles(a: {
   const hasFronts = 'solids.fronts' in ofHouses;
   if (hasFronts && !a.groundFile)
     throw new BuildError(`${SOLIDS_ID} has house fronts, and the lock no ground to hold them to`);
-  const around = hasFronts
-    ? { ground: await readGroundBin(a.groundFile!), buildings: await BuildingRings.read(db) }
-    : null;
-  /** What `checkFronts` finds, and the fronts' own triangles, in the z15 tiles. */
-  const fronts = {
-    open: 0,
-    offPavement: 0,
-    inNeighbour: 0,
-    overLimit: 0,
-    mismatched: 0,
-    lotsMissing: 0,
-    pieces: 0,
-    triangles: 0
+  const buildings = hasFronts ? await BuildingRings.read(db) : null;
+  const fronts = buildings && {
+    checks: new FrontChecks({
+      ground: await readGroundBin(a.groundFile!),
+      around: (house) => buildings.around(house)
+    }),
+    overTheEdge: await overTheEdge(db, files)
   };
   counts['solids.pieces.open'] = 0;
   counts['solids.pieces.over_cap'] = 0;
@@ -1022,16 +1067,10 @@ export async function writeMeshTiles(a: {
       if (reach > MESH_TILE_OVERHANG) overOverhang++;
     }
     const made = meshTilesFromPieces(rows).map((tile) => add(tile, rows));
-    if (around) {
-      const neighbours = around.buildings.around(rows.filter((p) => p.house));
-      for (const tile of made.filter((t) => t.z === MESH_TILE_MAX_Z)) {
-        const check = checkFronts(tile, rows, around.ground, neighbours);
-        for (const key of Object.keys(check) as (keyof typeof check)[]) fronts[key] += check[key];
-        for (const part of tile.parts.filter((p) => p.walls)) {
-          fronts.triangles += part.indices.length / 3;
-          fronts.pieces += part.lots.reduce((sum, lot) => sum + lot.pieces.length, 0);
-        }
-      }
+    if (fronts) {
+      const near = made.filter((t) => t.z === MESH_TILE_MAX_Z);
+      fronts.checks.add(near, rows);
+      fronts.checks.judge((bid) => !fronts.overTheEdge.has(bid));
     }
     const lost = piecesWithoutTile(made, rows);
     mismatched += lost.length;
@@ -1086,16 +1125,23 @@ export async function writeMeshTiles(a: {
   counts['mesh_tiles.pieces.mismatched'] = mismatched;
   counts['mesh_tiles.lots.row_differs'] = rowsDiffer;
   counts['mesh_tiles.triangles.normal_differs'] = normalDiffers;
-  if (around) {
-    // V45 fails on any but the last two
-    counts['mesh_tiles.fronts.open'] = fronts.open;
-    counts['mesh_tiles.fronts.off_pavement'] = fronts.offPavement;
-    counts['mesh_tiles.fronts.in_neighbour'] = fronts.inNeighbour;
-    counts['mesh_tiles.fronts.over_limit'] = fronts.overLimit;
-    counts['mesh_tiles.fronts.mismatched'] = fronts.mismatched;
-    counts['mesh_tiles.fronts.lots_missing'] = fronts.lotsMissing;
-    counts['mesh_tiles.fronts.pieces'] = fronts.pieces;
-    counts['mesh_tiles.fronts.triangles'] = fronts.triangles;
+  if (fronts) {
+    fronts.checks.judge();
+    // V45 fails on any of the faults, and when the houses are not `solids.fronts`
+    const { faults, tally } = fronts.checks;
+    counts['mesh_tiles.fronts.open'] = faults.open;
+    counts['mesh_tiles.fronts.off_pavement'] = faults.offPavement;
+    counts['mesh_tiles.fronts.in_neighbour'] = faults.inNeighbour;
+    counts['mesh_tiles.fronts.over_limit'] = faults.overLimit;
+    counts['mesh_tiles.fronts.mismatched'] = faults.mismatched;
+    counts['mesh_tiles.fronts.lots_missing'] = faults.lotsMissing;
+    counts['mesh_tiles.fronts.houses'] = tally.houses;
+    counts['mesh_tiles.fronts.pieces'] = tally.pieces;
+    counts['mesh_tiles.fronts.triangles'] = tally.triangles;
+    counts['mesh_tiles.fronts.triangles_degenerate'] = tally.frontsFlat;
+    counts['mesh_tiles.fronts.body_degenerate'] = tally.bodiesFlat;
+    counts['mesh_tiles.fronts.bodies_emptied'] = tally.bodiesEmptied;
+    counts['mesh_tiles.fronts.not_polygons'] = buildings.notPolygons;
   }
   // today's prisms less their ground floors, measured by the solids step where the rings are
   counts['mesh_tiles.prism_triangles_no_ground'] = await countOf(

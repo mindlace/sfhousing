@@ -189,7 +189,7 @@ function byLot(rows: ArtifactPieceRow[]): Map<string, ArtifactPieceRow[]> {
  * piece with no row and a lot whose piece count differs are each counted as mismatched. A piece
  * the far grid leaves nothing of is `checkFarTiles`' to judge. A lot with no piece in a far tile is
  * there for its old polygons, with the whole lot's row. A house with a front is held at z15 to its
- * body; the fronts' parts are `checkFronts`' to judge (front-tile-checks.ts), all but their lot rows.
+ * body; the fronts' parts are `FrontChecks`' to judge (front-tile-checks.ts), all but their lot rows.
  */
 export function checkTilePieces(tile: MeshTile, pieces: ArtifactPieceRow[]): TilePiecesCheck {
   const { z } = tile;

@@ -72,7 +72,7 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 
 `readFronts` (`artifact.ts`) loads them all. Columns have the names of the TypeScript fields.
 
-`build` stops when the lock's `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
+`build` warns about a live lock with no `building-fronts` entry, and stops on a report without its two numbers. It also stops when the lock's `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
 
 ## Carving
 

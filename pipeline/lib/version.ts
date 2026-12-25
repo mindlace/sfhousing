@@ -110,10 +110,11 @@ export const BOXES_CODE_PATHS = [
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
  * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
  * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the house fronts' kit and its join
- * (`pipeline/lib/front-kit`, the places and the face codec they import), the thresholds, the load
- * and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76), the z15 grid and the ring
- * area the builders import (`src/lib/generator/poly.ts` and its constants). version.test walks the
- * builders' imports so a module outside `pipeline/` they run cannot be left out.
+ * (`pipeline/lib/front-kit`, the places, the index of outlines and the face codec they import), the
+ * thresholds, the load and SQL that render the boxes (render-boxes.ts `loadRenderBoxes`, 76), the
+ * z15 grid and the ring area the builders import (`src/lib/generator/poly.ts` and its constants).
+ * version.test walks the builders' imports so a module outside `pipeline/` they run cannot be left
+ * out.
  */
 export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
@@ -124,6 +125,7 @@ export const SOLIDS_CODE_PATHS = [
   'pipeline/lib/front-kit',
   'pipeline/front-kit-config.ts',
   'pipeline/lib/fronts/place.ts',
+  'pipeline/lib/near-index.ts',
   'pipeline/steps/render-boxes.ts',
   'pipeline/sql/76_render_boxes.sql',
   'src/lib/solids',

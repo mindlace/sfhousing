@@ -188,6 +188,13 @@ describe('build and the building-fronts lock entry', () => {
     expect(await warnings(moved)).toEqual([expect.stringContaining('datasf-addresses')]);
   });
 
+  it('warns on a lock with none, naming the commands', async () => {
+    const none = { sources: mini().sources.filter((s) => s.id !== FRONTS_ID) };
+    expect(await staleWarnings(none, LIDAR_LOCK.fixture, REPO)).toContain(
+      `no ${FRONTS_ID} artifact: no house has a front (run npm run pipeline -- fronts, then solids)`
+    );
+  });
+
   it.each(FRONTS_GATED)('stops before writing anything when %s moved', async (id) => {
     const root = mkdtempSync(join(tmpdir(), 'sfh-build-fronts-'));
     dirs.push(root);

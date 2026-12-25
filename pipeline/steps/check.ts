@@ -1157,11 +1157,12 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
 /**
  * V45 house fronts, from the counts. OK with `no house fronts` when the artifact has no house with a
  * record (no `solids.fronts`), and with `mesh tiles skipped` as V43. Otherwise it passes iff the zoom
- * 15 tiles' fronts, as `checkFronts` (front-tile-checks.ts) read them back, have no fault
+ * 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back, have no fault
  * (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`, `mismatched`,
- * `lots_missing`) and no house's front failed with an error (`solids.fronts.fallback.failed`). A house
- * that keeps today's shape for any other reason is quoted, never a failure, `no_kit` (a type the kit
- * does not have yet) among them. A live build must also have guessed at least FRONTS.bars' share of
+ * `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no house's front
+ * failed with an error (`solids.fronts.fallback.failed`). A house that keeps today's shape for any
+ * other reason is quoted, never a failure, `no_kit` (a type the kit does not have yet) among them.
+ * What the tiles drop for having no area is quoted too. A live build must also have guessed at least FRONTS.bars' share of
  * hidden types right (`fronts.held_out_type_pct`) and drawn no type's share further off than its
  * points (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is
  * absent is a failure.
@@ -1181,10 +1182,13 @@ export function checkV45(c: Record<string, number>, tilesSkipped: boolean): Inva
   ];
   const [guessed, mix] = [c['fronts.held_out_type_pct'], c['fronts.worst_mix_points']];
   const isLive = guessed !== undefined || mix !== undefined;
-  const needed = tilesSkipped ? [] : zero.map(([k]) => k);
+  const needed = tilesSkipped ? [] : [...zero.map(([k]) => k), 'mesh_tiles.fronts.houses'];
   if (isLive) needed.push('fronts.held_out_type_pct', 'fronts.worst_mix_points');
   const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
+  const seen = c['mesh_tiles.fronts.houses'];
+  if (seen !== undefined && seen !== n('solids.fronts'))
+    problems.push(`houses with a front in the zoom 15 tiles ${seen}, not ${n('solids.fronts')}`);
   const failed = n('solids.fronts.fallback.failed');
   if (failed !== 0) problems.push(`houses whose front failed ${failed}`);
   if (guessed !== undefined && guessed < heldOutTypePct)
@@ -1198,7 +1202,11 @@ export function checkV45(c: Record<string, number>, tilesSkipped: boolean): Inva
   const summary =
     `houses with a front ${n('solids.fronts')} (read ${n('solids.fronts.read')}, ` +
     `guessed ${n('solids.fronts.guessed')}), in ${n('mesh_tiles.fronts.pieces')} pieces; ` +
-    `triangles ${n('mesh_tiles.fronts.triangles')}` +
+    `triangles ${n('mesh_tiles.fronts.triangles')}; ` +
+    `with no area, fronts ${n('mesh_tiles.fronts.triangles_degenerate')}, ` +
+    `bodies ${n('mesh_tiles.fronts.body_degenerate')}; ` +
+    `bodies with nothing left ${n('mesh_tiles.fronts.bodies_emptied')}; ` +
+    `neighbours with no polygon ${n('mesh_tiles.fronts.not_polygons')}` +
     (asToday.length ? `; as today: ${asToday.join(', ')}` : '') +
     (isLive ? `; types guessed right ${guessed}%, worst mix ${mix} points` : '');
   return { id: 'V45', ok: problems.length === 0, detail: [...problems, summary].join('; ') };

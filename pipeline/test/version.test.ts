@@ -217,6 +217,7 @@ describe('solidsCodeHash', () => {
       'pipeline/lib/front-kit',
       'pipeline/front-kit-config.ts',
       'pipeline/lib/fronts/place.ts',
+      'pipeline/lib/near-index.ts',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql',
       'src/lib/solids',
