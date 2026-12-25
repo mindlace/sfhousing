@@ -1,6 +1,6 @@
 /**
- * The Overture buildings notice, built from the manifest: Overture's contributors are recorded
- * there as `overture:<name>` sources, each with its licence (docs/dev/pipeline.md).
+ * The Overture notice, for buildings and bridges, built from the manifest: Overture's contributors
+ * are recorded there as `overture:<name>` sources, each with its licence (docs/dev/pipeline.md).
  */
 
 /** Licences named in a notice: the words shown and the licence's page. */
