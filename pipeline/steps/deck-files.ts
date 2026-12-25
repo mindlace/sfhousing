@@ -13,6 +13,7 @@ import {
   encodeDecks,
   type Deck
 } from '../../src/lib/data/decks-codec';
+import type { GroundGrid } from '../../src/lib/data/ground-codec';
 import {
   DECKS_ID,
   parseDeckLines,
@@ -25,7 +26,7 @@ import { landDecks } from '../lib/decks/land';
 import { alongOf, type Box } from '../lib/decks/polyline';
 import { bridgeRuns } from '../lib/decks/runs';
 import { GROUND_ID } from '../lib/ground/artifact';
-import { gridBounds } from '../lib/ground/terrain';
+import { gridBounds, gridTiles } from '../lib/ground/terrain';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import type { RoadSegment } from '../sources/overture-roads';
 import {
@@ -33,6 +34,7 @@ import {
   EXCUSED_BRIDGES,
   lowCrossings,
   measuredCounts,
+  movedCounts,
   notSeenStretches,
   unseenCounts,
   workedOutLongest
@@ -45,6 +47,9 @@ export const DECKS_DUMP = 'decks.json';
 
 export const readDecksBin = async (file: string): Promise<Deck[]> =>
   decodeDecks(await inflateRawBody(new Uint8Array(readFileSync(file))));
+
+/** The basemap's zoom with every bridge. */
+const BRIDGE_Z = 15;
 
 /** What V46 cannot judge, by place, for the build report. */
 export interface DeckLists {
@@ -91,12 +96,21 @@ async function archiveBounds(file: string): Promise<Box> {
   return [h.minLon, h.minLat, h.maxLon, h.maxLat];
 }
 
+/** The ground grid's tiles that the basemap lacks: `basemapBridges` passes over them in silence. */
+async function tilesMissing(file: string, ground: GroundGrid): Promise<number> {
+  const archive = new PMTiles(new NodeFileSource(file));
+  let missing = 0;
+  for (const [x, y] of gridTiles(ground)) if (!(await archive.getZxy(BRIDGE_Z, x, y))) missing++;
+  return missing;
+}
+
 /**
  * Lands the artifact's lines (`decksFile`) on the locked ground, writes DECKS_BIN, encodeDecks'
  * bytes raw-deflated, into outDir, and counts and lists what is in it. Without either artifact
  * nothing is written, and a live build counts `decks.absent`. `live` also holds the bridges to
- * EXCUSED_BRIDGES and adds `decks.bytes`, which can vary between zlib builds and would move the
- * fixture report.
+ * EXCUSED_BRIDGES, looks at all of them on the ground grid, as the map takes them all off the
+ * ground (a fixture stops at the archive's bounds: the mini has a bridge with no deck past them),
+ * and adds `decks.bytes`, which can vary between zlib builds and would move the fixture report.
  */
 export async function writeDeckFiles(a: {
   decksFile: string | null;
@@ -135,11 +149,13 @@ export async function writeDeckFiles(a: {
   const measured = a.measuredFile ? (readJson(a.measuredFile) as MeasuredTops[]) : [];
   const unseen = a.unseenFile ? (readJson(a.unseenFile) as UnseenSlab[]) : [];
   const bridges = await basemapBridges(a.basemapFile);
-  const boxes = [await archiveBounds(a.basemapFile), gridBounds(ground)];
-  const counts = {
+  const boxes = [gridBounds(ground), ...(a.live ? [] : [await archiveBounds(a.basemapFile)])];
+  const counts: Record<string, number> = {
     ...sizeCounts(decks),
     ...bridgeCounts(bridges, decks, boxes, a.live ? EXCUSED_BRIDGES : []),
+    'decks.basemap_tiles_missing': await tilesMissing(a.basemapFile, ground),
     ...measuredCounts(measured, decks),
+    ...movedCounts(measured, decks),
     ...unseenCounts(unseen)
   };
   if (a.live) counts['decks.bytes'] = bytes.length;

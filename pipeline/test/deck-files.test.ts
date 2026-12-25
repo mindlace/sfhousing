@@ -16,6 +16,7 @@ import {
   EXCUSED_BRIDGES,
   lowCrossings,
   measuredCounts,
+  movedCounts,
   notSeenStretches,
   workedOutLongest
 } from '../steps/deck-checks';
@@ -95,7 +96,9 @@ describe('V46 every bridge has a deck', () => {
     expect(checkV46(counts, false)).toEqual({
       id: 'V46',
       ok: true,
-      detail: 'decks 1; bridges 1, 140 m; no deck measured'
+      detail:
+        'decks 1; bridges 1, 140 m; no deck measured; ' +
+        'not judged one by one, with under 5 measured places: decks 1, 174 m'
     });
   });
 
@@ -114,9 +117,9 @@ describe('V46 every bridge has a deck', () => {
     const decks = [deckOf('minor', line.slice(3, 8), 10)]; // 60 to 140 m
     const counts = bridgeCounts([bridgeOf('minor', line)], decks, everywhere, []);
     const missing = Object.entries(counts).filter(([k]) => k.startsWith('decks.no_deck.minor.'));
-    // A deck within 5 m: 0 to 55 and 145 to 200 have none, read every 5 m or a little less.
+    // A deck within 2 m: 0 to 58 and 142 to 200 have none, read every 5 m or a little less.
     expect(missing).toHaveLength(2);
-    for (const [, metres] of missing) expect(Math.abs(metres - 55)).toBeLessThanOrEqual(3);
+    for (const [, metres] of missing) expect(Math.abs(metres - 58)).toBeLessThanOrEqual(3);
     expect(missing[0][0]).not.toBe(missing[1][0]);
   });
 
@@ -134,15 +137,31 @@ describe('V46 every bridge has a deck', () => {
     expect(over([road], 'link').ok).toBe(true); // any road's deck stands for a road
   });
 
-  it('counts a line with no slab, and not one 6 m to the side', () => {
+  it('does not let a deck stand for the bridge of its group 4 m beside it', () => {
+    const [own, beside] = [eastward(100), eastward(100, 4)];
+    const counts = bridgeCounts(
+      [bridgeOf('highway', own), bridgeOf('link', beside)],
+      [deckOf('highway', own, 10)],
+      everywhere,
+      []
+    );
+    const { ok, detail } = checkV46({ ...passing, ...counts }, false);
+    expect(ok).toBe(false);
+    const place = /^no deck on 100 m of link at (-?[\d.]+),(-?[\d.]+); decks /.exec(detail)!;
+    const [lng, lat] = lngLatAt(50, 4);
+    expect(Number(place[1])).toBeCloseTo(lng, 4);
+    expect(Number(place[2])).toBeCloseTo(lat, 5);
+  });
+
+  it('counts a line with no slab, and not one 3 m to the side', () => {
     const line = eastward(100);
     const missing = (deck: Deck) =>
       Object.keys(bridgeCounts([bridgeOf('path', line)], [deck], everywhere, [])).filter((k) =>
         k.startsWith('decks.no_deck.')
       ).length;
     expect(missing(deckOf('path', line, 6, { slab: false }))).toBe(0);
-    expect(missing(deckOf('path', eastward(100, 4), 6))).toBe(0);
-    expect(missing(deckOf('path', eastward(100, 6), 6))).toBe(1);
+    expect(missing(deckOf('path', eastward(100, 1), 6))).toBe(0);
+    expect(missing(deckOf('path', eastward(100, 3), 6))).toBe(1);
   });
 
   it('skips bridges past the archive’s bounds', async () => {
@@ -162,6 +181,32 @@ describe('V46 every bridge has a deck', () => {
     const elsewhere = join(dir, 'ground.bin');
     writeFileSync(elsewhere, deflateRawSync(encodeGround(north)));
     expect((await write({ groundFile: elsewhere })).counts['decks.bridges']).toBe(0);
+  });
+
+  it('looks past the archive’s bounds on a live build, as the map does', async () => {
+    // The footway lies on the mini's ground grid; its bounds stop short of it.
+    const { counts } = await write({ live: true });
+    expect(counts['decks.bridges']).toBe(2);
+    expect(Object.keys(counts).filter((k) => k.startsWith('decks.no_deck.path.'))).toHaveLength(1);
+  });
+
+  it('fails a live build whose basemap lacks a tile of the ground grid', async () => {
+    const { x0, y0 } = await readGroundBin(groundFile);
+    const north = { x0, y0: y0 - 2560, width: 256, height: 512, dm: new Int16Array(256 * 512) };
+    const elsewhere = join(dir, 'ground.bin');
+    writeFileSync(elsewhere, deflateRawSync(encodeGround(north)));
+    const far = (await write({ groundFile: elsewhere })).counts;
+    expect(far['decks.basemap_tiles_missing']).toBe(2);
+    expect(checkV46(far, false).ok).toBe(true); // a fixture
+    const live = {
+      ...passing,
+      'decks.bytes': 50000,
+      ...Object.fromEntries(['road', 'path', 'rail'].map((g) => [`decks.measured_m.${g}`, 100]))
+    };
+    expect(checkV46({ ...live, 'decks.basemap_tiles_missing': 0 }, false).ok).toBe(true);
+    const lacking = checkV46({ ...live, 'decks.basemap_tiles_missing': 1 }, false);
+    expect(lacking.ok).toBe(false);
+    expect(lacking.detail).toMatch(/^basemap tiles missing under the ground grid 1; decks /);
   });
 
   it('skips a road the basemap does not flag, and what is past the ground', async () => {
@@ -265,6 +310,70 @@ describe('V46 decks are where the LiDAR saw them', () => {
     expect(checked('highway', 0, 0, [lower, upper]).ok).toBe(true);
     expect(checked('highway', 0, 0, [lower]).ok).toBe(false);
     expect(checked('highway', 0, 0, []).ok).toBe(false);
+  });
+});
+
+describe('V46 names a deck that has moved', () => {
+  const line = eastward(200, 0, 2); // 101 places
+  const far = eastward(20, 30, 2); // 11 places
+  const good = Array.from({ length: 20 }, () => topsOf('major', line, () => 10));
+  const judged = (tops: MeasuredTops[], decks: Deck[]) => {
+    const counts = { ...measuredCounts(tops, decks), ...movedCounts(tops, decks) };
+    return { counts, ...checkV46({ ...passing, ...counts }, false) };
+  };
+  const other = (over: Partial<Deck> = {}) => deckOf('major', far, 12, { id: 'w2', ...over });
+
+  it('fails one deck moved by 2 m beside many good ones, by name, whatever its id holds', () => {
+    for (const id of ['w2', 'b-122.39411,37.78510', 'w2+w3#2']) {
+      const { ok, detail } = judged(
+        [...good, topsOf('major', far, () => 10)],
+        [deckOf('major', line, 10), other({ id })]
+      );
+      expect(ok).toBe(false);
+      const [problem, next] = detail.split('; ');
+      const [lng, lat] = far[5];
+      expect(problem).toBe(
+        `major deck ${id} at ${lng.toFixed(5)},${lat.toFixed(5)} ` +
+          'more than 0.5 m from the LiDAR on 22 m'
+      );
+      expect(next).toBe('decks 1');
+    }
+  });
+
+  it('holds a path to its own bar, and fails one off on more than half of its places only', () => {
+    const decks = [deckOf('path', line, 10), deckOf('path', far, 12, { id: 'w2' })];
+    const tops = (offAt: number, offM: number) => [
+      ...Array.from({ length: 20 }, () => topsOf('path', line, () => 10)),
+      topsOf('path', far, (i) => (i < offAt ? 12 + offM : 12))
+    ];
+    expect(judged(tops(11, 0.7), decks).ok).toBe(true);
+    expect(judged(tops(5, 0.8), decks).ok).toBe(true); // 5 of 11
+    expect(judged(tops(6, 0.8), decks).detail).toMatch(/^path deck w2 at .* on 12 m; decks /);
+  });
+
+  it('does not fail a lower deck beside an upper one: each place is its nearest deck’s', () => {
+    const upper = deckOf('path', line, 10);
+    const lower = deckOf('path', eastward(200, 1, 2), 5, { id: 'w2' });
+    const many = [
+      ...Array.from({ length: 5 }, () => topsOf('path', line, () => 10)),
+      topsOf('path', eastward(200, 1, 2).slice(0, 8), () => 5)
+    ];
+    const { ok, counts } = judged(many, [upper, lower]);
+    expect(ok).toBe(true);
+    expect(counts['decks.measured_off_m.path']).toBe(16); // the share holds them to the upper one
+    // Moved down by 2 m the lower one is named, though the upper one is over its places.
+    const moved = { ...lower, topM: lower.topM.map((m) => m - 2) };
+    expect(judged(many, [upper, moved]).detail).toMatch(/^path deck w2 at .* on 16 m; decks /);
+  });
+
+  it('does not fail a deck with 4 places off, and counts it as not judged', () => {
+    const decks = [deckOf('major', line, 10), other()];
+    const four = [...good, topsOf('major', far.slice(0, 4), () => 10)];
+    const { ok, counts, detail } = judged(four, decks);
+    expect(ok).toBe(true);
+    expect(counts).toMatchObject({ 'decks.unjudged': 1, 'decks.unjudged_m': 20 });
+    expect(detail).toMatch(/; not judged one by one, with under 5 measured places: decks 1, 20 m$/);
+    expect(judged([...good, topsOf('major', far.slice(0, 5), () => 10)], decks).ok).toBe(false);
   });
 });
 

@@ -23,6 +23,7 @@ import {
 } from '../../src/lib/data/scenario-codec';
 import { MESH_TILE_OVERHANG } from '../../src/lib/data/mesh-tile';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
+import type { DeckPaint } from '../../src/lib/data/decks-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
 import { BBOX, FONT_STACKS, type InvariantProfile } from '../config';
@@ -44,7 +45,7 @@ import { checkV20 } from '../project-records/invariants';
 import { CALIBRATION_JSON } from './calibration';
 import { checkPolicy } from './check-policy';
 import { checkOptions } from './check-options';
-import { DECK_GROUPS, DECK_OFF_M, EXCUSED_BRIDGES } from './deck-checks';
+import { DECK_GROUPS, DECK_OFF_M, EXCUSED_BRIDGES, groupOf, JUDGED_PLACES } from './deck-checks';
 import { readOptionsBin } from './options';
 import { NOT_DRAWN } from './mesh-tiles';
 import { PROJECTS_JSON } from './projects';
@@ -1265,18 +1266,22 @@ export function checkV44(c: Record<string, number>, tilesSkipped: boolean): Inva
 
 const NO_DECK = 'decks.no_deck.';
 const EXCUSED = 'decks.excused.';
+const MOVED = 'decks.moved.';
 
 /**
  * V46 bridge decks (decks.bin), from the counts `writeDeckFiles` measured. With `decks.skipped`
  * (build ran with --skip-tiles and the artifact is there) or tiles skipped OK with `decks skipped`.
  * Without decks.bin (no `decks.count`) a live build, which counts `decks.absent`, fails, and any
  * other is OK with `no deck artifact`. Otherwise it passes iff every bridge of the basemap has a
- * deck of its group within 5 m (`decks.no_deck.<paint>.<place>`, each named), every entry of
- * EXCUSED_BRIDGES is still needed (`decks.excused.<name>`, each quoted with its place and reason)
- * and, in each group, at most DECKS_OFF_SHARE of the length the LiDAR saw is more than DECK_OFF_M
- * from its deck. A live build (`decks.bytes`) must have looked at a bridge and measured every
- * group. Lower decks are not judged, nor a slab the LiDAR did not mark as bridge: the report's
- * `decks` lists hold what may be wrong with those.
+ * deck of its group within 2 m (`decks.no_deck.<paint>.<place>`, each named), every entry of
+ * EXCUSED_BRIDGES is still needed (`decks.excused.<name>`, each quoted with its place and reason),
+ * in each group at most DECKS_OFF_SHARE of the length the LiDAR saw is more than DECK_OFF_M from
+ * its deck, and no deck is that far off on over half of its own measured places
+ * (`decks.moved.<paint>.<place>.<id>`, each named). A live build (`decks.bytes`) must have looked
+ * at a bridge, measured every group and had every basemap tile of the ground grid
+ * (`decks.basemap_tiles_missing`). Decks with under JUDGED_PLACES places are not judged one by one,
+ * and are counted in the detail: lower decks, and slabs the LiDAR did not mark as bridge, which the
+ * report's `decks` lists show.
  */
 export function checkV46(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (tilesSkipped || c['decks.skipped'] === 1)
@@ -1299,6 +1304,9 @@ export function checkV46(c: Record<string, number>, tilesSkipped: boolean): Inva
     );
   }
   if (live && n('decks.bridges') === 0) problems.push('no bridge looked at');
+  const tilesMissing = n('decks.basemap_tiles_missing');
+  if (live && tilesMissing > 0)
+    problems.push(`basemap tiles missing under the ground grid ${tilesMissing}`);
   const excused: string[] = [];
   for (const name of namesOf(EXCUSED)) {
     const metres = n(EXCUSED + name);
@@ -1326,11 +1334,26 @@ export function checkV46(c: Record<string, number>, tilesSkipped: boolean): Inva
       );
     measured.push(`${group} ${off} of ${metres} m more than ${bound} m off`);
   }
+  for (const name of namesOf(MOVED)) {
+    // An id may hold dots and commas, so it is last.
+    const [, paint, place, id] = /^(\w+)\.(-?\d+\.\d+,-?\d+\.\d+)\.(.+)$/.exec(name)!;
+    const bound = DECK_OFF_M[groupOf(paint as DeckPaint)];
+    problems.push(
+      `${paint} deck ${id} at ${place} more than ${bound} m from the LiDAR on ${n(MOVED + name)} m`
+    );
+  }
+  const unjudged = c['decks.unjudged'];
   const summary = [
     `decks ${n('decks.count')}`,
     `bridges ${n('decks.bridges')}, ${n('decks.bridges_m')} m`,
     ...(excused.length ? [`no deck by ruling: ${excused.join(', ')}`] : []),
-    ...(measured.length ? measured : ['no deck measured'])
+    ...(measured.length ? measured : ['no deck measured']),
+    ...(unjudged
+      ? [
+          `not judged one by one, with under ${JUDGED_PLACES} measured places: ` +
+            `decks ${unjudged}, ${n('decks.unjudged_m')} m`
+        ]
+      : [])
   ];
   return { id: 'V46', ok: problems.length === 0, detail: [...problems, ...summary].join('; ') };
 }

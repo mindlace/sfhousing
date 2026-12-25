@@ -145,6 +145,7 @@
     "chunks.max_parcels": 22,
     "chunks.max_raw_bytes": 2418,
     "chunks.total_raw_bytes": 2962,
+    "decks.basemap_tiles_missing": 7,
     "decks.bridges": 1,
     "decks.bridges_m": 140,
     "decks.count": 1,
@@ -180,6 +181,8 @@
     "decks.rule.worked-out": 0,
     "decks.rule.worked-out_m": 0,
     "decks.stations": 25,
+    "decks.unjudged": 1,
+    "decks.unjudged_m": 174,
     "decks.unseen.no_point_m": 0,
     "decks.unseen.not_seen_m": 0,
     "decks.unseen.under_a_deck_m": 0,
@@ -1024,7 +1027,7 @@
       "ok": true
     },
     {
-      "detail": "decks 1; bridges 1, 140 m; no deck measured",
+      "detail": "decks 1; bridges 1, 140 m; no deck measured; not judged one by one, with under 5 measured places: decks 1, 174 m",
       "id": "V46",
       "ok": true
     }

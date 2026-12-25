@@ -821,7 +821,9 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
     expect(report().invariants.find((r) => r.id === 'V46')).toEqual({
       id: 'V46',
       ok: true,
-      detail: 'decks 1; bridges 1, 140 m; no deck measured'
+      detail:
+        'decks 1; bridges 1, 140 m; no deck measured; ' +
+        'not judged one by one, with under 5 measured places: decks 1, 174 m'
     });
   });
 

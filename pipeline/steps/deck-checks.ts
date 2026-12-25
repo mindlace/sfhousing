@@ -19,14 +19,20 @@ import type { BridgeRun } from '../lib/decks/runs';
 
 export const DECK_GROUPS = ['road', 'path', 'rail'] as const;
 export type DeckGroup = (typeof DECK_GROUPS)[number];
-const groupOf = (paint: DeckPaint): DeckGroup =>
+export const groupOf = (paint: DeckPaint): DeckGroup =>
   paint === 'path' || paint === 'rail' ? paint : 'road';
 
-/** A bridge is read this often, and has a deck when one of its group is this near. */
+/** A bridge is read this often. */
 const BRIDGE_POINT_M = 5;
-const DECK_WITHIN_M = 5;
+/**
+ * It has a deck when one of its group is this near: enough for the tiles' own rounding, and less
+ * than the way to the next track, ramp or carriageway, which must not stand for it.
+ */
+const DECK_WITHIN_M = 2;
 /** Decks this near a measured place are at it: `measured.json` is read this far from its line. */
 const AT_PLACE_M = 1.5;
+/** A deck with fewer measured places of its own than this is not judged by itself. */
+export const JUDGED_PLACES = 5;
 /**
  * How far a deck may be from the LiDAR's top. A path beside a road takes the roadway's height and
  * its own surface is a kerb higher: 99% of the measured paths lie from 0.23 m under their deck to
@@ -35,6 +41,9 @@ const AT_PLACE_M = 1.5;
 export const DECK_OFF_M: Record<DeckGroup, number> = { road: 0.5, path: 0.75, rail: 0.5 };
 /** Heights are stored in decimetres as floats: a hair over, so that just 0.5 m is not more. */
 const ROUNDING_M = 1e-4;
+
+const isOff = (topM: number, deckM: number, group: DeckGroup): boolean =>
+  Math.abs(topM - deckM) > DECK_OFF_M[group] + ROUNDING_M;
 
 /** Bridges of the basemap with no deck of their group, by ruling. */
 export interface ExcusedBridge {
@@ -65,7 +74,7 @@ export const EXCUSED_BRIDGES: readonly ExcusedBridge[] = [
       [-122.3931777, 37.7850777],
       [-122.3934755, 37.7850353]
     ],
-    why: "the ramp's deck, within 5 m, is its deck"
+    why: 'it runs into a ramp, whose deck stands for both'
   }
 ];
 
@@ -196,11 +205,49 @@ export function measuredCounts(
     for (const [lng, lat, topM] of at) {
       const there = index.near([lng, lat], AT_PLACE_M, (d) => groupOf(d.paint) === group);
       const deckM = Math.max(...there.map((d) => d.topM)); // -Infinity with none
-      const isOff = Math.abs(topM - deckM) > DECK_OFF_M[group] + ROUNDING_M;
       counts[allKey] = (counts[allKey] ?? 0) + DECKS.stationM;
-      counts[offKey] = (counts[offKey] ?? 0) + (isOff ? DECKS.stationM : 0);
+      counts[offKey] = (counts[offKey] ?? 0) + (isOff(topM, deckM, group) ? DECKS.stationM : 0);
     }
   }
+  return counts;
+}
+
+/**
+ * The decks judged one by one. A measured place is its nearest deck's, held to that deck's own top.
+ * `decks.moved.<paint>.<lng>,<lat>.<id>`: the metres off of each deck that is more than DECK_OFF_M
+ * off on over half of its places, by the middle one of those, the id last as it may hold dots;
+ * `decks.unjudged` and `decks.unjudged_m`: the decks with under JUDGED_PLACES of their own.
+ */
+export function movedCounts(
+  measured: readonly MeasuredTops[],
+  decks: readonly Deck[]
+): Record<string, number> {
+  const index = new DeckIndex(decks);
+  const places = new Map(decks.map((deck) => [deck, { count: 0, off: [] as LngLat[] }]));
+  for (const { paint, at } of measured) {
+    const group = groupOf(paint);
+    for (const [lng, lat, topM] of at) {
+      const [nearest] = index.near([lng, lat], AT_PLACE_M, (d) => groupOf(d.paint) === group);
+      if (!nearest) continue;
+      const own = places.get(nearest.deck)!;
+      own.count++;
+      if (isOff(topM, nearest.topM, group)) own.off.push([lng, lat]);
+    }
+  }
+  const counts: Record<string, number> = {};
+  const unjudged: Deck[] = [];
+  for (const [deck, { count, off }] of places) {
+    if (count < JUDGED_PLACES) unjudged.push(deck);
+    else if (off.length > count / 2) {
+      const [lng, lat] = off[Math.floor(off.length / 2)];
+      const key = `decks.moved.${deck.paint}.${lng.toFixed(5)},${lat.toFixed(5)}.${deck.id}`;
+      counts[key] = off.length * DECKS.stationM;
+    }
+  }
+  counts['decks.unjudged'] = unjudged.length;
+  counts['decks.unjudged_m'] = Math.round(
+    unjudged.reduce((sum, deck) => sum + lengthOf(lineOf(deck)), 0)
+  );
   return counts;
 }
 
