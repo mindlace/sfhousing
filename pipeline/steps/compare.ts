@@ -175,7 +175,7 @@ export async function comparedWith(
 
 /**
  * Names every file of the build that differs from `other`, and against a group's copy every count,
- * warning and check too, and what to do; null when none does.
+ * warning, check and list of the decks too, and what to do; null when none does.
  * `where` is the folder that has the built ones.
  */
 export function differenceProblem(

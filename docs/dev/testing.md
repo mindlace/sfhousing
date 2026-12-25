@@ -103,6 +103,8 @@ Signoff's `test:e2e` step runs `npm run test:e2e`, every project; no workflow ru
 
 **`ground-check.bench`** (`e2e/bench/`, [map-perf.md](map-perf.md), "Ground checks") holds a live dataset's buildings, simulated ones and presses to the drawn ground. It measures no time, but a bare `npm run bench:map` with `SFH_BENCH_DATASET` runs it too, for about 27 minutes; for the timed cases alone, name their files: `npm run bench:map -- 'map-(pan|timeline)\.bench' 'mesh-(lots|parity)\.bench' 'sim-timeline\.bench'`.
 
+**Bridges in tests.** The fixture has one overpass, over San Carlos and Mission Streets (`pipeline/test/fixtures/mini/README.md`, "Bridge deck"). `e2e/map.spec.ts` holds that it is a deck with its road off the ground, that a press on it selects nothing, and that a missing `decks.bin` puts the road back with one warning. The drawing is tested on a real GPU context beside the code (`src/lib/map/decks/`). `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") takes pictures of the live bridges for a person to look at.
+
 ## The game in tests
 
 The game's rules are in [game.md](game.md), saved games in [game-save.md](game-save.md).

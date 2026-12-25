@@ -107,6 +107,16 @@ The map stands on the City's hills ([ground.md](ground.md) for the files). `SimM
 
 **The steady zoom.** MapLibre holds the centre's height through a drag and works the zoom out again as it lets go, so a pan over a hill moves the map's zoom by up to a quarter with the camera still. Whatever switches at a zoom reads `heldZoom(map.getZoom(), ground.view.gateShift)`: it follows a zoom gesture and holds through a drag (`steady-zoom.ts`). A gate worked out at a point's own distance from the camera is steady already and takes no shift. After a drag the held zoom can stay up to 0.25 off until the next zoom.
 
+## Bridges
+
+A dataset with `decks` in its manifest, and both ground files, draws its bridges as decks ([decks.md](decks.md)). For a page or a layer that touches the basemap:
+
+- **The road layers lose their bridges.** `buildStyle` puts `withoutBridges`' filter on every line layer that can draw one, inside the manifest's `decks.bounds`. `queryRenderedFeatures` finds no `is_bridge` line there but one merged with a road past the bounds (zoom 12 to 14). Code that sets a filter on such a layer keeps this one (`['all', …]`), and `bridgesBack(manifest)` gives the filters without it.
+- **They come back** when the decks fail or the map goes flat (`returnBridges` in `SimMap`), at any time after the load.
+- **Names stay** on the basemap, at the height of the ground.
+- **`landuse_pedestrian` is under `water`** on every map, with decks or without.
+- **A press on a deck** selects nothing (`pickAt` is null) and hides the lot or stop under it. What a page finds by place and not by pick, as the simulation does a zoning area, still answers there.
+
 ## Height limits
 
 Height-lids spec (`docs/superpowers/specs/2026-11-01-height-lids-design.md`); it replaces the height fog (sim-runs spec §4), whose layer, grid and token are gone. The simulation draws the zoning height limit as glass lids over the lots (zoomed in) and as contour lines on the ground (zoomed out), through SimMap's `setOverlayLayers` in the overlay mux's `limits` slot (`src/lib/map/overlay-mux.ts`), so it is a deck layer, not a MapLibre one.

@@ -564,6 +564,23 @@ On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groun
 
 What the check does not cover: a wall vertex at height 0 that stands above its foot level is counted as a roof's corner and left out, so a building whose feet were never sunk would pass; `drawnGround` is MapLibre's sampler, which lies up to 14 m off the triangles it draws at level 11; and it sees its own views alone, a view's ground being the ring of the canvas's four corners.
 
+## Bridge checks
+
+`e2e/bench/decks-check.bench.ts` takes pictures of the bridge decks at 17 places where a fault has shown or is likely, light and dark, for a person to look at. It times nothing and asserts only that the map stands on terrain and draws decks. It needs a live dataset in local R2, and skips without one.
+
+```sh
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'decks-check\.bench'
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'decks-check\.bench' --grep 'dark'   # one of the three views
+```
+
+The views are light at pitch 60 (zooms 12.2, 13, 14, 15.5 and 17), light at 70 (13 and 17) and dark at 60 (12.2, 13, 14 and 17); a place may name its own zooms. 164 pictures, about 8 minutes (a bare `npm run bench:map` with `SFH_BENCH_DATASET` takes them too), in the tests' output folders as `<place>-z<zoom>-p<pitch>-<theme>.png`. There is no option for places: to look at chosen ones, cut `PLACES` down to them, or add yours (`name`, `center`, `bearing`, `zooms`), and do not commit it. What is known to look wrong: [decks.md](decks.md), "Known limits".
+
+## Bridge decks: speed
+
+<!-- TODO(bridge decks): the controller's bench table goes here: pan, mesh pan and timeline cases with the decks, beside main. -->
+
+Not measured yet.
+
 ## On the ground: speed
 
 2026-12-22, `worktree-map-on-ground` at `00823dcfc`, Apple M5 Pro, Playwright Chromium on Metal, DPR 2. Fixture sweep: load 2.82 before, 2.92 after, 22 passed, 2 failed, 19 skipped. Live sweep (`2026-12-22-8eef2d67`, the real history file `6d0ea32123d60766`, without `ground-check`): load 2.20 before, 5.91 after, 31 passed, 1 failed. Live, p50 / p95 in ms, beside the flat map's of 2026-12-21 (`worktree-fitted-roofs`, another dataset):

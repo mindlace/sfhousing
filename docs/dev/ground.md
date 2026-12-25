@@ -6,7 +6,7 @@ The grid is the zoom 15 tiles over the pipeline's `BBOX`: 18 by 18 tiles from 52
 
 ## What it is made of, in order
 
-`pipeline/lidar-raster/sfh_ground/compose.py` takes the city's LiDAR tiles (`usgs-lidar-sf`, 1 m ground cells), the point cloud they came from, the USGS 1/3 arc-second elevation (`usgs-3dep-13`), the land, piers and lakes of the basemap (`pipeline/lib/ground/masks.ts`) and the lines of the bridge decks (`bridge-decks`).
+`pipeline/lidar-raster/sfh_ground/compose.py` takes the city's LiDAR tiles (`usgs-lidar-sf`, 1 m ground cells), the point cloud they came from, the USGS 1/3 arc-second elevation (`usgs-3dep-13`), the land, piers and lakes of the basemap (`pipeline/lib/ground/masks.ts`) and the lines of the bridge decks (`bridge-decks`, [decks.md](decks.md)).
 
 1. **Deck fill.** The ground cells under bridge decks are filled again, and one street is laid by hand (below).
 2. **City samples.** Each sample is the mean of 16 reads of the 1 m cells.

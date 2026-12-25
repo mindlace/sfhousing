@@ -103,6 +103,16 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
 - A model over `MODEL_TRIANGLE_WARN` (50,000 triangles) warns in dev.
 - `renderedBoxes()` lists the boxes of the drawn tiles (`parcelId`, `heightM`, `baseM`, `view`), each lot once.
 
+## Bridge decks
+
+`src/lib/map/decks/`; what they are, where they come from and what is known to be wrong: [decks.md](decks.md).
+
+- **Load.** `init` carries `decksUrl`, null on a flat map. The worker asks for the ground and the decks together, and meshes the decks once it has both (`decks` or `decksFailed`). `DeckMesh` is one vertex buffer of 44 bytes a vertex for the whole map, kept on the page to be uploaded again after a context loss.
+- **Draw.** `DeckBatch.draw`, only with the ground in: slabs, then casings, then fills, by paint in `DECK_PAINTS` order. The colour is the `deck` token, the light the buildings'. No lot state, no zoom fade, no fog.
+- **Nearer.** Near the ground a deck is drawn nearer by `nearerShare` as a sheet is, and the share fades to none at `nudgeGoneM` over the ground (twice `groundErrorM`). The paint lies 0.6 m nearer than its slab, or 1/16 of `nudgeGoneM` where that is more.
+- **Failure** is the decks' alone: `onDecksFailed` fires once, `SimMap` puts the basemap's bridges back (`returnBridges`), and the buildings go on.
+- `stats().decks` counts the decks drawn last frame.
+
 ## Made bridge models
 
 `src/lib/map/structures.ts`. `STRUCTURE_MODELS` is the table of bridges with a hand-made model; it is empty. A row names a deck's `structure`, a glb (a `?url` import), where its origin stands (`at`, `baseM` in NAVD88 metres), its bearing and scale, and whether the bridge's generated decks are drawn with it (`keep`) or give way to it (`replace`).
