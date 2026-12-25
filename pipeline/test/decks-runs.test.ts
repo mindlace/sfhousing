@@ -8,7 +8,13 @@ import type { LngLat } from '../lib/decks/artifact';
 import { basemapBridges, joinTiles, tileBridges } from '../lib/decks/basemap-bridges';
 import type { BasemapBridge } from '../lib/decks/basemap-bridges';
 import { alongOf, distanceToLineM, eastNorthM, metresApart } from '../lib/decks/polyline';
-import { bridgeRuns, cutRun, numberDecks, type BridgeRun } from '../lib/decks/runs';
+import {
+  bridgeRuns,
+  cutRun,
+  missingGapWarnings,
+  numberDecks,
+  type BridgeRun
+} from '../lib/decks/runs';
 import { gridBounds } from '../lib/ground/terrain';
 import type { RoadSegment } from '../sources/overture-roads';
 import { tileBounds } from '../sources/land';
@@ -409,6 +415,94 @@ describe('bridgeRuns', () => {
     ]);
   });
 
+  it('offers a gap whole though a bridge ends at a fork on it', () => {
+    const cls = 'cycleway';
+    const runs = runsOf(
+      {
+        id: 's1',
+        class: cls,
+        points: [
+          [0, 0],
+          [100, 0]
+        ],
+        bridge: true
+      },
+      {
+        id: 's2',
+        class: cls,
+        points: [
+          [100, 0],
+          [160, 0]
+        ]
+      },
+      {
+        id: 's3',
+        class: cls,
+        points: [
+          [160, 0],
+          [200, 0]
+        ]
+      },
+      {
+        id: 's4',
+        class: cls,
+        points: [
+          [200, 0],
+          [300, 0]
+        ],
+        bridge: true
+      },
+      {
+        id: 's5',
+        class: cls,
+        points: [
+          [130, 60],
+          [160, 0]
+        ],
+        bridge: true
+      }
+    );
+    expect(runs.filter((r) => !r.flagged).map((r) => r.id)).toEqual(['w2+w3']);
+  });
+
+  it('offers a listed gap that ends at another paint, a bridge or a gap itself, and no other', () => {
+    const [x, y] = eastNorthM(ORIGIN, [...DECKS.joinedGaps[1]]);
+    const gapsOf = (north: number, highway: 'gap' | 'bridge' | 'ground') => {
+      const at = (east: number, up: number): Metres => [x + east, y + north + up];
+      const isRoad = highway === 'ground';
+      return runsOf(
+        { id: 's1', subclass: 'link', points: [at(-100, 0), at(-20, 0)], bridge: true },
+        { id: 's2', subclass: 'link', points: [at(-20, 0), at(40, 0)] },
+        { id: 's3', points: [at(-60, 60), at(-10, 30)], ...(!isRoad && { bridge: true }) },
+        {
+          id: 's4',
+          points: [at(-10, 30), at(40, 0), at(100, -36)],
+          ...(highway === 'bridge' && { bridge: true })
+        },
+        { id: 's5', points: [at(100, -36), at(150, -66)], ...(!isRoad && { bridge: true }) }
+      ).filter((r) => !r.flagged);
+    };
+    const gaps = gapsOf(0, 'gap');
+    expect(gaps.map((r) => [r.id, r.paint, Math.round(lengthM(r))])).toEqual([
+      ['w2', 'link', 60],
+      ['w4', 'highway', 128]
+    ]);
+    const [link, highway] = gaps.map((r) => new Set(r.connectors.map((c) => c.id)));
+    expect(link.intersection(highway).size).toBe(1);
+    expect(gapsOf(0, 'bridge').map((r) => r.id)).toEqual(['w2']);
+    expect(gapsOf(0, 'ground')).toEqual([]);
+    expect(gapsOf(12, 'gap').map((r) => r.id)).toEqual(['w4']);
+
+    // What is listed and not offered is said, place by place.
+    const [first, second] = DECKS.joinedGaps.map((gap) => gap.join(', '));
+    const missing = missingGapWarnings(gaps);
+    expect(missing).toHaveLength(1);
+    expect(missing[0]).toContain(first);
+    expect(missingGapWarnings([])[1]).toContain(second);
+    // One that is flagged now is no gap any more.
+    expect(missingGapWarnings(gaps.map((r) => ({ ...r, flagged: true })))).toHaveLength(2);
+  });
+
   it('offers a longer gap that DECKS.joinedGaps lists, whole, though a road leaves it', () => {
     const [[lng, lat]] = DECKS.joinedGaps;
     const by = (east: number, north: number): LngLat => [lng + east / LNG_M, lat + north / LAT_M];
@@ -701,6 +795,32 @@ describe('bridgeRuns', () => {
     expect(alongOf(near.approaches[1]).at(-1)).toBeCloseTo(40, -1);
     expect(near.approaches[1].at(-1)![0]).toBeCloseTo(east, 6);
     expect(near.atEdge).toEqual([false, false]);
+    expect(near.approachAtEdge).toEqual([false, true]);
+    expect(across.approachAtEdge).toEqual([false, false]);
+    expect(run.approachAtEdge).toEqual([false, false]);
+    // Past DECKS.approachM the edge no longer matters.
+    const [far] = runsOf(
+      {
+        id: 's1',
+        points: [
+          [edgeM - 250, 0],
+          [edgeM - 120, 0]
+        ],
+        bridge: true
+      },
+      {
+        id: 's2',
+        points: [
+          [edgeM - 120, 0],
+          [edgeM + 200, 0]
+        ]
+      }
+    );
+    expect(far.approachAtEdge).toEqual([false, false]);
+    expect(cutRun(near, [50]).map((r) => r.approachAtEdge)).toEqual([
+      [false, false],
+      [false, true]
+    ]);
     expect(across.atEdge).toEqual([false, true]);
     expect(across.line.at(-1)![0]).toBeCloseTo(east, 6);
     expect(across.approaches[1]).toEqual([]);

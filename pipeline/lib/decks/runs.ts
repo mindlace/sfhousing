@@ -7,7 +7,7 @@ import type { RoadSegment } from '../../sources/overture-roads';
 import { STRUCTURES } from '../../structures';
 import type { DeckLine, LngLat } from './artifact';
 import type { BasemapBridge } from './basemap-bridges';
-import { inOrder, isJoinedGap, roadPieces, type Junction, type Piece } from './pieces';
+import { inOrder, isJoinedGap, passes, roadPieces, type Junction, type Piece } from './pieces';
 import {
   alongOf,
   byPlace,
@@ -42,8 +42,10 @@ export interface BridgeRun extends Pick<DeckLine, 'id' | 'structure' | 'paint'> 
    * through a gap that is offered, but never into a tunnel or a flagged run.
    */
   approaches: [LngLat[], LngLat[]];
-  /** Cut by the edge of the ground grid. */
+  /** The run itself is cut by the edge of the ground grid. */
   atEdge: [boolean, boolean];
+  /** The approach is: the road goes on past it, and does not stop there. */
+  approachAtEdge: [boolean, boolean];
 }
 
 /** The most a road may turn and still carry on, in degrees. */
@@ -115,15 +117,27 @@ function flaggedRoutes(pieces: readonly Piece[]): Route[] {
 
 const lineOf = (route: Route): LngLat[] => lineOfChain(route, (piece) => piece.line);
 
+interface Gap {
+  route: Route;
+  line: LngLat[];
+  /** What it runs into: a flagged piece or, past a joined gap, a road of another paint. */
+  meets: Piece;
+}
+
 /** The road of one paint from a run's end to another run, or null. */
-function gapPast(end: Step<Piece>, own: Route): Route | null {
-  const gap: Route = [];
+function gapPast(end: Step<Piece>, own: Route): Gap | null {
+  const route: Route = [];
   for (let at = onward(end); at; at = onward([at[0], otherEnd(at[1])])) {
     const [piece] = at;
-    if (piece.paint !== end[0].paint || gap.some(([p]) => p === piece)) return null;
-    if (piece.use === 'bridge') return own.some(([p]) => p === piece) ? null : gap;
-    if (piece.use === 'tunnel') return null;
-    gap.push(at);
+    const isOwn = [...own, ...route].some(([p]) => p === piece);
+    if (isOwn || piece.use === 'tunnel') return null;
+    if (piece.use === 'ground' && piece.paint === end[0].paint) {
+      route.push(at);
+      continue;
+    }
+    const line = lineOf(route);
+    const isGap = route.length > 0 && (piece.paint === end[0].paint || isJoinedGap(line));
+    return isGap ? { route, line, meets: piece } : null;
   }
   return null;
 }
@@ -135,23 +149,27 @@ function gapRoutes(flagged: readonly Route[]): Route[] {
       const [last, entered] = route.at(-1)!;
       return [gapPast(route[0], route), gapPast([last, otherEnd(entered)], route)];
     })
-    .filter((gap) => gap !== null && gap.length > 0);
+    .filter((gap) => gap !== null);
   /** A gap found from both its ends is the straight one: it comes before a branch of it. */
-  const isMutual = (gap: Route) =>
-    found.some((other) => other![0][0] === gap.at(-1)![0] && other!.at(-1)![0] === gap[0][0]);
-  const gaps = found
-    .map((gap) => ({ gap: gap!, line: lineOf(gap!), isMutual: isMutual(gap!) }))
-    .map((g) => ({ ...g, lengthM: alongOf(g.line).at(-1)! }))
-    .filter((g) => g.lengthM <= DECKS.gapM || isJoinedGap(g.line))
-    .sort(
-      (a, b) =>
-        Number(b.isMutual) - Number(a.isMutual) || a.lengthM - b.lengthM || byPlace(a.line, b.line)
+  const isMutual = (gap: Gap) =>
+    found.some(
+      (other) =>
+        other !== gap &&
+        other.route[0][0] === gap.route.at(-1)![0] &&
+        other.route.at(-1)![0] === gap.route[0][0]
     );
+  // One that may end at another gap comes after them all.
+  const rank = (gap: Gap) => (gap.meets.use !== 'bridge' ? 2 : isMutual(gap) ? 0 : 1);
+  const gaps = found
+    .map((gap) => ({ ...gap, rank: rank(gap), lengthM: alongOf(gap.line).at(-1)! }))
+    .filter((g) => g.lengthM <= DECKS.gapM || isJoinedGap(g.line))
+    .sort((a, b) => a.rank - b.rank || a.lengthM - b.lengthM || byPlace(a.line, b.line));
   const taken = new Set<Piece>();
   const routes: Route[] = [];
-  for (const { gap } of gaps) {
-    const met = gap.findIndex(([piece]) => taken.has(piece));
-    const free = met < 0 ? gap : gap.slice(0, met);
+  for (const { route, meets } of gaps) {
+    if (meets.use !== 'bridge' && !taken.has(meets)) continue;
+    const met = route.findIndex(([piece]) => taken.has(piece));
+    const free = met < 0 ? route : route.slice(0, met);
     if (free.length === 0) continue;
     for (const [piece] of free) taken.add(piece);
     routes.push(free);
@@ -159,8 +177,16 @@ function gapRoutes(flagged: readonly Route[]): Route[] {
   return routes;
 }
 
-/** The road past a run's end. */
-function approachPast(end: Step<Piece>): LngLat[] {
+/** The places of DECKS.joinedGaps that no gap among the runs passes, a line to print for each. */
+export function missingGapWarnings(runs: readonly BridgeRun[]): string[] {
+  const gaps = runs.filter((run) => !run.flagged);
+  return DECKS.joinedGaps
+    .filter(([lng, lat]) => !gaps.some((run) => passes(run.line, [lng, lat])))
+    .map(([lng, lat]) => `no gap at ${lng}, ${lat} any more: look at DECKS.joinedGaps again`);
+}
+
+/** The road past a run's end, and whether the edge of the grid cuts it. */
+function approachPast(end: Step<Piece>): { line: LngLat[]; atEdge: boolean } {
   const road: Route = [];
   let lengthM = 0;
   for (let at = onward(end); at; at = onward([at[0], otherEnd(at[1])])) {
@@ -170,9 +196,13 @@ function approachPast(end: Step<Piece>): LngLat[] {
     lengthM += piece.lengthM;
     if (lengthM >= DECKS.approachM) break;
   }
-  if (road.length === 0) return [];
+  if (road.length === 0) return { line: [], atEdge: false };
+  const [last, entered] = road.at(-1)!;
   const line = lineOf(road);
-  return stretchOf(line, alongOf(line), 0, Math.min(DECKS.approachM, lengthM));
+  return {
+    line: stretchOf(line, alongOf(line), 0, Math.min(DECKS.approachM, lengthM)),
+    atEdge: last.junctions[otherEnd(entered)].atEdge && lengthM <= DECKS.approachM
+  };
 }
 
 /** The ways of a route in order, each once where it runs on. */
@@ -236,6 +266,7 @@ function runOf(chain: Route, flagged: boolean, ground: EdgeIndex<Piece>): Bridge
     junctions.push([piece.junctions[otherEnd(end)], m]);
   }
   const ways = waysOf(route);
+  const approaches = [approachPast(first), approachPast(last)];
   const [lng, lat] = pointAt(line, alongOf(line), m / 2);
   return {
     id: ways.length > 0 ? ways.join('+') : `b${lng.toFixed(5)},${lat.toFixed(5)}`,
@@ -254,8 +285,9 @@ function runOf(chain: Route, flagged: boolean, ground: EdgeIndex<Piece>): Bridge
       new Set(route.map(([piece]) => piece)),
       ground
     ),
-    approaches: [approachPast(first), approachPast(last)],
-    atEdge: [junctions[0][0].atEdge, junctions.at(-1)![0].atEdge]
+    approaches: [approaches[0].line, approaches[1].line],
+    atEdge: [junctions[0][0].atEdge, junctions.at(-1)![0].atEdge],
+    approachAtEdge: [approaches[0].atEdge, approaches[1].atEdge]
   };
 }
 
@@ -315,13 +347,18 @@ export function cutRun(run: BridgeRun, alongM: readonly number[]): BridgeRun[] {
         .map(past),
       crosses: run.crosses.filter((c) => c.alongM >= from && (c.alongM < to || isLast)).map(past),
       approaches: [isFirst ? run.approaches[0] : [], isLast ? run.approaches[1] : []],
-      atEdge: [isFirst && run.atEdge[0], isLast && run.atEdge[1]]
+      atEdge: [isFirst && run.atEdge[0], isLast && run.atEdge[1]],
+      approachAtEdge: [isFirst && run.approachAtEdge[0], isLast && run.approachAtEdge[1]]
     };
   });
   return numberDecks(parts);
 }
 
-/** Decks that share their ways, numbered '#1', '#2' in the order of the list; the others bare. */
+/**
+ * Decks that share their ways, numbered '#1', '#2' in the order of the list; the others bare. A
+ * number is no lasting name, as it moves when a part before it comes or goes: nothing outside the
+ * file may refer to it.
+ */
 export function numberDecks<T extends { id: string }>(decks: readonly T[]): T[] {
   const waysOnly = (id: string) => id.replace(/#.*$/, '');
   const count = new Map<string, number>();

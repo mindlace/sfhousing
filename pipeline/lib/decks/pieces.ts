@@ -62,9 +62,13 @@ export interface Piece {
 
 export const inOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Whether a line passes a place of DECKS.joinedGaps: a gap known to be a bridge, however long. */
+/** Whether a line goes through a place, to DECKS.matchM. */
+export const passes = (line: readonly LngLat[], place: LngLat): boolean =>
+  distanceToLineM(place, line) <= DECKS.matchM;
+
+/** Whether an unflagged line is one of DECKS.joinedGaps: known to be a bridge. */
 export function isJoinedGap(line: readonly LngLat[]): boolean {
-  return DECKS.joinedGaps.some(([lng, lat]) => distanceToLineM([lng, lat], line) <= DECKS.matchM);
+  return DECKS.joinedGaps.some(([lng, lat]) => passes(line, [lng, lat]));
 }
 
 function paintOf(segment: RoadSegment): DeckPaint {
