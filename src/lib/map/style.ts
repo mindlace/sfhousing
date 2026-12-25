@@ -375,9 +375,9 @@ export function skySpec(theme: Theme): SkySpecification {
  * runtime, before the chunk layers. The transit sources and layers exist only when the manifest
  * names a transit network; the car zones' only when it names `scenarios.fzp.carZones`; the terrain
  * and the hillshade only when it names both ground files; with its bridge decks too, no line layer
- * draws a bridge they cover; its name stays. The deck.gl layers go beneath the labels at runtime: SimMap gives them
- * `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and icon layers are
- * dropped.
+ * draws a bridge they cover; its name stays. The deck.gl layers go beneath the labels at runtime:
+ * SimMap gives them `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and
+ * icon layers are dropped.
  */
 export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification {
   const { base, labels } = protomapsLayers(theme, manifest.splitRoads === true, mapDecks(manifest));
