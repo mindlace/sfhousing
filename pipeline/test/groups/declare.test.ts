@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, SHARED, type Declaration } from '../../groups/declare';
@@ -30,8 +30,8 @@ describe('what each group declares', () => {
   it('every SQL file is declared, and each by one part only', () => {
     const sqlOf = (d: Declaration) => d.files.filter((f) => f.endsWith('.sql'));
     expect(sqlOf(SHARED)).toEqual(SQL_FILES.map((f) => `pipeline/sql/${f}`));
-    const all = ALL.flatMap(([, d]) => sqlOf(d));
-    expect(all).toHaveLength(new Set(all).size);
+    const there = readdirSync(join(REPO_ROOT, 'pipeline/sql')).map((f) => `pipeline/sql/${f}`);
+    expect(ALL.flatMap(([, d]) => sqlOf(d)).sort()).toEqual(there.sort());
   });
 
   it('the sources are the ones the source modules list, census and archives whole', () => {
@@ -77,5 +77,13 @@ describe('what the parts import', () => {
     expect(strangers(SHARED)).toEqual(['pipeline/groups/shared.ts']);
     expect(strangers(simulation)).toEqual(['pipeline/groups/simulation.ts']);
     expect(strangers(map)).toEqual(['pipeline/groups/map.ts']);
+  });
+
+  it('each part reaches its own declaration and no other', () => {
+    const declarations = (d: Declaration) =>
+      reached(d.entries).filter((m) => m.startsWith('pipeline/groups/declare'));
+    expect(declarations(SHARED)).toEqual(['pipeline/groups/declare/shared.ts']);
+    expect(declarations(simulation)).toEqual(['pipeline/groups/declare/simulation.ts']);
+    expect(declarations(map)).toEqual(['pipeline/groups/declare/map.ts']);
   });
 });

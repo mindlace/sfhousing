@@ -1,8 +1,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { TOOL_VERSIONS, type InvariantProfile } from '../config/publish';
+import { FIXTURE_PROFILE, LIVE_PROFILE, TOOL_VERSIONS } from '../config/publish';
 import { FREEWAY_LAND_JSON } from '../config/shared';
+import { HANDED_TABLES } from '../groups/declare';
 import { runMap } from '../groups/map';
 import { mergeParts } from '../groups/part';
 import { runShared } from '../groups/shared';
@@ -60,7 +61,6 @@ export interface BuildOpts {
   outRoot: string;
   datasetVersion?: string;
   builtAt?: string;
-  profile: InvariantProfile;
   skipTiles?: boolean;
   /**
    * Pipeline-internal derived cache root (T13 parcel panel and lineage go to
@@ -205,7 +205,11 @@ export async function build(
       outDir,
       workingDir: join(opts.derivedRoot ?? DERIVED_ROOT, datasetVersion)
     };
-    const shared = await runShared({ ...input, scratch: join(work, 'shared') });
+    const shared = await runShared({
+      ...input,
+      scratch: join(work, 'shared'),
+      tables: HANDED_TABLES
+    });
     const simulation = await runSimulation(
       { ...input, ...outputs, scratch: join(work, 'simulation') },
       shared
@@ -231,7 +235,7 @@ export async function build(
     });
     counts['manifest.bytes'] = writeManifest(outDir, manifest, { scratch: opts.scratch });
     const results = await report.time('check', () =>
-      checkDataset(outDir, opts.profile, {
+      checkDataset(outDir, fixtureMode ? FIXTURE_PROFILE : LIVE_PROFILE, {
         counts,
         reencodeIdentical: simulation.reencodeIdentical,
         skipTiles: opts.skipTiles ?? false,

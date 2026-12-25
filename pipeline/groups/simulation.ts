@@ -37,7 +37,7 @@ import { writePolicy } from '../steps/policy';
 import { PERMITS_PARQUET, writeProjectRecords } from '../steps/projects';
 import { writeScenario } from '../steps/scenario';
 import { lockTransitYears, transitTargetDate, writeTransit } from '../steps/transit';
-import { GROUPS } from './declare';
+import { SIMULATION } from './declare/simulation';
 import type { GroupInput, SharedPart, SimulationPart } from './part';
 import { sqlCounts, takeOver } from './tables';
 
@@ -106,7 +106,7 @@ export async function runSimulation(i: GroupInput, shared: SharedPart): Promise<
   for (const dir of [outDir, workingDir, i.scratch]) mkdirSync(dir, { recursive: true });
   const db = await openDuck({ vars: SIMULATION_SQL_VARS });
   try {
-    await takeOver(db, i.tablesFile, GROUPS.simulation.tables);
+    await takeOver(db, i.tablesFile, SIMULATION.tables);
     await report.time('normalise-simulation', async () => {
       const norm = join(i.scratch, 'norm');
       mkdirSync(norm, { recursive: true });
@@ -294,6 +294,7 @@ export async function runSimulation(i: GroupInput, shared: SharedPart): Promise<
     return {
       counts,
       warnings,
+      sharedWarnings: shared.warnings.length,
       timings: report.timings,
       chunks,
       reencodeIdentical,

@@ -34,7 +34,12 @@ export interface PartBase {
 
 export type SharedPart = PartBase;
 
-export interface SimulationPart extends PartBase {
+export interface GroupPart extends PartBase {
+  /** How many of `warnings`, from the first, are the shared part's. */
+  sharedWarnings: number;
+}
+
+export interface SimulationPart extends GroupPart {
   chunks: ChunkOut[];
   /** The chunks encoded a second time gave the same bytes. */
   reencodeIdentical: boolean;
@@ -50,7 +55,7 @@ export interface SimulationPart extends PartBase {
   };
 }
 
-export interface MapPart extends PartBase {
+export interface MapPart extends GroupPart {
   /** Buildings by the Overture dataset they come from. */
   overtureContrib: { dataset: string; n: number }[];
   wrote: { meshTiles: boolean; ground: boolean };
@@ -68,10 +73,9 @@ export function mergeParts(simulation: SimulationPart, map: MapPart): PartBase {
       throw new BuildError(`count ${name} is ${other} in the simulation and ${value} in the map`);
     }
   }
-  const seen = new Set(simulation.warnings);
   return {
     counts: { ...simulation.counts, ...map.counts },
-    warnings: [...simulation.warnings, ...map.warnings.filter((w) => !seen.has(w))],
+    warnings: [...simulation.warnings, ...map.warnings.slice(map.sharedWarnings)],
     timings: { ...simulation.timings, ...map.timings }
   };
 }

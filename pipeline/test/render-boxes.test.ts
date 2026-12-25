@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FIXTURE_PROFILE, MAP_SQL_VARS } from '../config';
+import { MAP_SQL_VARS } from '../config';
 import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
@@ -341,7 +341,6 @@ describe('a stale artifact stops the build', () => {
       derivedRoot: tmp('sfh-render-stale-derived-'),
       datasetVersion: 'fixture-0',
       builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE,
       skipTiles: true
     });
     await expect(run).rejects.toBeInstanceOf(BuildError);

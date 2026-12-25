@@ -83,7 +83,6 @@ async function runBuild(args: ParsedArgs): Promise<number> {
     scratch: !isCommittedLock(lockPath, ROOT),
     rawDir: raw(),
     outRoot: OUT,
-    profile: LIVE_PROFILE,
     skipTiles: args.flags['skip-tiles'] === true
   });
   console.log(`wrote ${outDir}`);

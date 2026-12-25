@@ -20,7 +20,7 @@ import {
   writeBasemap,
   writeBuildingsTiles
 } from '../steps/tiles';
-import { GROUPS } from './declare';
+import { MAP } from './declare/map';
 import type { GroupInput, MapPart, SharedPart } from './part';
 import { takeOver } from './tables';
 
@@ -37,7 +37,7 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
   for (const dir of [outDir, i.workingDir, i.scratch]) mkdirSync(dir, { recursive: true });
   const db = await openDuck({ vars: MAP_SQL_VARS });
   try {
-    await takeOver(db, i.tablesFile, GROUPS.map.tables);
+    await takeOver(db, i.tablesFile, MAP.tables);
     // The render-only boxes (docs/dev/pipeline.md, Building boxes in build): beside pieces, which
     // they never touch. Without a building-boxes entry nothing is created (`written` false) and
     // the tiles carry today's single boxes.
@@ -106,6 +106,7 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
     return {
       counts,
       warnings,
+      sharedWarnings: shared.warnings.length,
       timings: report.timings,
       overtureContrib,
       wrote: { meshTiles: meshTiles.written, ground: ground.written }

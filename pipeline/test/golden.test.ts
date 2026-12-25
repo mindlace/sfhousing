@@ -30,6 +30,7 @@ import { MINI, SUPERSEDED_SCENARIO_COUNTS } from './helpers';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { runMap } from '../groups/map';
+import { HANDED_TABLES } from '../groups/declare';
 import { mergeParts } from '../groups/part';
 import { runShared } from '../groups/shared';
 import { runSimulation } from '../groups/simulation';
@@ -211,7 +212,11 @@ describe('pipeline fixture', () => {
       workingDir: join(root, group, 'working'),
       scratch: join(root, group, 'scratch')
     });
-    const shared = await runShared({ ...input, scratch: join(root, 'shared') });
+    const shared = await runShared({
+      ...input,
+      scratch: join(root, 'shared'),
+      tables: HANDED_TABLES
+    });
     const map = await runMap(of('map'), shared);
     const simulation = await runSimulation(of('simulation'), shared);
 

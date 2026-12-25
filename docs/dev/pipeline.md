@@ -117,7 +117,7 @@ The large downloads live once per machine, in the cache root: `SFH_CACHE_DIR` wh
 - **The simulation** (`pipeline/groups/simulation.ts`) makes what the model runs on: the parcel chunks, neighborhoods, everything under `scenarios/fzp/`, `transit.json`, and the working files in `pipeline/.cache/derived/<v>/`. It loads the height, historic-status, SB 79 exemption, Census and DMV sources itself.
 - **The map** (`pipeline/groups/map.ts`) makes what is only drawn: the render boxes, `buildings.pmtiles`, `mesh-tiles.pmtiles`, `ground.bin`, `terrain.pmtiles`, `basemap.pmtiles` and the fonts.
 
-Each part has a database of its own. A group sees the shared tables listed for it in `pipeline/groups/declare.ts` and no other (`handOver` and `takeOver`, `pipeline/groups/tables.ts`), and neither reads a file the other writes. A step that needs another table, source or enrichment file adds it to `declare.ts`; one that reads an undeclared table fails, since the table does not exist there. The groups' reports are merged by `mergeParts` (`pipeline/groups/part.ts`), which stops the build when a count has two values.
+Each part has a database of its own. A group sees the shared tables listed for it in its file in `pipeline/groups/declare/` and no other (`handOver` and `takeOver`, `pipeline/groups/tables.ts`), and neither reads a file the other writes. A step that needs another table, source or enrichment file adds it to that file; one that reads an undeclared table fails, since the table does not exist there. The groups' reports are merged by `mergeParts` (`pipeline/groups/part.ts`), which stops the build when a count has two values.
 
 ## Where things land
 

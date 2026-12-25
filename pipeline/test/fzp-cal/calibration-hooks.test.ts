@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BonusModel } from '../../../src/lib/sim/choice/types';
 import { NEUTRAL_COST_PARTS } from '../../../src/lib/sim/choice/types';
-import { FIXTURE_PROFILE } from '../../config';
 import type { OverLimitTarget } from '../../lib/building-records';
 import { calibrate } from '../../lib/fzp-cal/calibrate';
 import type { ChoiceRecord } from '../../lib/fzp-cal/choice-fit';
@@ -241,7 +240,6 @@ describe('the problems hooks gate the build', () => {
       derivedRoot: tmp('sfh-hooks-derived-'),
       datasetVersion: 'fixture-0',
       builtAt: new Date(newest).toISOString(),
-      profile: FIXTURE_PROFILE,
       skipTiles: true
     });
     expect(results.find((r) => r.id === 'V42')).toEqual({

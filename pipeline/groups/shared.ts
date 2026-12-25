@@ -1,5 +1,5 @@
 // The part of the build both groups start from: the shared sources normalised, and the SQL that
-// makes parcels, buildings and their attributes. Hands the tables the groups declare to a file.
+// makes parcels, buildings and their attributes. Hands the tables it is asked for to a file.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FREEWAY_LAND_JSON } from '../config/shared';
@@ -10,11 +10,16 @@ import { Report } from '../lib/report';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON, roadLotProblems } from '../lib/road-lots';
 import { runSql } from '../lib/sql';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
-import { GROUPS, SHARED } from './declare';
+import { SHARED } from './declare/shared';
 import type { GroupInput, SharedPart } from './part';
 import { handOver, sqlCounts } from './tables';
 
-export async function runShared(i: Omit<GroupInput, 'outDir' | 'workingDir'>): Promise<SharedPart> {
+export interface SharedInput extends Omit<GroupInput, 'outDir' | 'workingDir'> {
+  /** The tables to hand over: those the groups declare. */
+  tables: readonly string[];
+}
+
+export async function runShared(i: SharedInput): Promise<SharedPart> {
   const report = new Report();
   mkdirSync(i.scratch, { recursive: true });
   const db = await openDuck();
@@ -35,8 +40,7 @@ export async function runShared(i: Omit<GroupInput, 'outDir' | 'workingDir'>): P
     // The override file is checked against the raw rule's output of this build.
     const roadProblems = await roadLotProblems(db);
     if (roadProblems.length > 0) throw new BuildError(`road lots: ${roadProblems.join('; ')}`);
-    const tables = new Set([...GROUPS.simulation.tables, ...GROUPS.map.tables]);
-    await report.time('hand-over', () => handOver(db, i.tablesFile, [...tables]));
+    await report.time('hand-over', () => handOver(db, i.tablesFile, i.tables));
     return {
       counts: await sqlCounts(db),
       warnings: report.warnings,

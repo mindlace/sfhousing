@@ -10,6 +10,7 @@ const shared: SharedPart = {
 const simulation: SimulationPart = {
   counts: { ...shared.counts, 'units.total': 74 },
   warnings: [...shared.warnings, 'projects: one stale row'],
+  sharedWarnings: 1,
   timings: { scenario: 7 },
   chunks: [],
   reencodeIdentical: true,
@@ -19,6 +20,7 @@ const simulation: SimulationPart = {
 const map: MapPart = {
   counts: { ...shared.counts, 'ground.tiles': 18 },
   warnings: [...shared.warnings, 'far-lot.json: the tower is not drawn'],
+  sharedWarnings: 1,
   timings: { tiles: 9 },
   overtureContrib: [{ dataset: 'OpenStreetMap', n: 3 }],
   wrote: { meshTiles: true, ground: true }
@@ -35,6 +37,15 @@ describe('mergeParts', () => {
       ],
       timings: { scenario: 7, tiles: 9 }
     });
+  });
+
+  it("keeps a map warning in the same words as the simulation's own", () => {
+    const own = 'one file was not read';
+    const both = mergeParts(
+      { ...simulation, warnings: [...shared.warnings, own] },
+      { ...map, warnings: [...shared.warnings, own] }
+    );
+    expect(both.warnings).toEqual([...shared.warnings, own, own]);
   });
 
   it('refuses a count with two values', () => {
