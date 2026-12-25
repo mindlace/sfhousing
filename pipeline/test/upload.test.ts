@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -409,6 +410,50 @@ describe('upload', () => {
       expect(await upload({ ...o, sizeOf })).toBe(0);
       expect(putKeys(calls).filter((k) => k.startsWith('data/files/'))).toEqual([basemap]);
       expect(logs.at(-1)).toBe(`1 file(s) sent (0.0 MB), ${held - 1} already there`);
+    });
+
+    it('sends no file that changed after its address was checked, and names it', async () => {
+      const { t, calls } = fakeTarget();
+      const logs: string[] = [];
+      const o = await live(t, { log: (s: string) => logs.push(s) });
+      const key = await keyFor(o.outDir, 'basemap.pmtiles');
+      // Another byte, the same size: no later upload could tell.
+      const sizeOf = async () => {
+        writeFileSync(join(o.outDir, 'basemap.pmtiles'), 'M');
+        return null;
+      };
+      expect(await upload({ ...o, sizeOf })).toBe(1);
+      expect(putKeys(calls)).not.toContain(key);
+      expect(putKeys(calls)).not.toContain(`data/${LIVE}/manifest.json`);
+      expect(logs.join('\n')).toMatch(/failed: basemap\.pmtiles: changed .*rebuild/);
+    });
+
+    it('sends the checked bytes when a file changes while it is put', async () => {
+      const { t } = fakeTarget();
+      const o = await live(t);
+      const key = await keyFor(o.outDir, 'basemap.pmtiles');
+      const sent = new Map<string, Buffer>();
+      t.put = async (k, file) => {
+        if (k === key) writeFileSync(join(o.outDir, 'basemap.pmtiles'), 'M');
+        sent.set(k, readFileSync(file));
+      };
+      expect(await upload(o)).toBe(0);
+      const hash = createHash('sha256').update(sent.get(key)!).digest('hex');
+      expect(key).toBe(`data/files/${hash}.pmtiles`);
+    });
+
+    it('sends the manifest that was checked, not the one on disk by then', async () => {
+      const { t } = fakeTarget();
+      const o = await live(t);
+      const file = join(o.outDir, 'manifest.json');
+      const checked = readFileSync(file, 'utf8');
+      const sent = new Map<string, string>();
+      t.put = async (k, from) => {
+        writeFileSync(file, '{}');
+        sent.set(k, readFileSync(from, 'utf8'));
+      };
+      expect(await upload(o)).toBe(0);
+      expect(sent.get(`data/${LIVE}/manifest.json`)).toBe(checked);
     });
 
     it('puts no manifest when a file keeps failing, and names the file', async () => {

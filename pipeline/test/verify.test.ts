@@ -44,6 +44,17 @@ describe('verify', () => {
     expect(seen).toContain(`GET /data/${V}/buildings.pmtiles`);
     expect(seen).toContain(`HEAD /data/${V}/transit.json`);
   });
+  it('asks past every cache', async () => {
+    const heads: string[] = [];
+    const { f } = fakeFetch();
+    const recording = (async (input: string, init: RequestInit = {}) => {
+      if (init.method === 'HEAD') heads.push(input);
+      return f(input, init);
+    }) as typeof fetch;
+    await verify({ datasetVersion: V, origin: 'http://o', fetch: recording });
+    expect(heads.length).toBeGreaterThan(0);
+    expect(heads.filter((u) => !/\?check=\d+$/.test(u))).toEqual([]);
+  });
   it('HEAD-checks the existing scenarios.fzp urls on the golden manifest', async () => {
     const { f, seen } = fakeFetch();
     const r = await verify({ datasetVersion: V, origin: 'http://o', fetch: f });
@@ -184,6 +195,7 @@ describe('verify against the built folder', () => {
     manifestBody: string,
     sizes: Record<string, number> = {}
   ) => {
+    writeFileSync(join(built.dir, 'manifest.json'), manifestBody);
     const nameOf = new Map(built.names.map((n) => [address(n), n]));
     return fakeFetch((path, init) => {
       const name = nameOf.get(path);
@@ -230,10 +242,29 @@ describe('verify against the built folder', () => {
 
   it('fails naming a file with no served size', async () => {
     const built = builtDir();
+    writeFileSync(join(built.dir, 'manifest.json'), golden);
     const { f } = fakeFetch();
     const r = await run(built.dir, f);
     expect(r.failures).toContain(
       `HEAD ${readable('neighborhoods.geojson')}: 200 with no content-length`
     );
+  });
+
+  it('compares no sizes with another build of the version, and says so', async () => {
+    const built = builtDir();
+    const { address, body } = await byContent(built.dir);
+    const { f, seen } = serving(built, address, body, { 'scenarios/fzp/parcels.bin': 9999 });
+    writeFileSync(join(built.dir, 'manifest.json'), golden);
+    const logs: string[] = [];
+    const r = await verify({
+      datasetVersion: V,
+      origin: 'http://o',
+      fetch: f,
+      outDir: built.dir,
+      log: (s) => logs.push(s)
+    });
+    expect(r).toEqual({ ok: true, failures: [] });
+    expect(seen).toContain(`HEAD ${address('scenarios/fzp/parcels.bin')}`);
+    expect(logs).toEqual([`${built.dir} is another build of ${V}: sizes are not compared`]);
   });
 });

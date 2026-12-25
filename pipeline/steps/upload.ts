@@ -1,4 +1,6 @@
 import {
+  constants,
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -8,7 +10,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { keyOfUrl } from '../../src/lib/data/address';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version';
 import {
@@ -169,6 +171,16 @@ async function addressedFiles(
 }
 
 /**
+ * Copies `f` of `outDir` to `copy` and holds the copy to the bytes `f`'s address promises: what is
+ * put is the copy, so a change to the built file meanwhile cannot reach an address for good.
+ */
+async function copyChecked(outDir: string, f: AddressedFile, copy: string): Promise<void> {
+  copyFileSync(join(outDir, f.name), copy, constants.COPYFILE_FICLONE);
+  const [copied] = await addressFiles(dirname(copy), [basename(copy)]);
+  if (copied.sha256 !== f.sha256) throw new Error('changed since the upload checked it: rebuild');
+}
+
+/**
  * Spec §4.10. The order: the private archives; the dataset's files, 8 at a time and retried (a
  * live version's by content, only those R2 does not hold); the record check's files; the report;
  * the manifest strictly last, so that a version is never visible half-uploaded. A run that failed
@@ -192,9 +204,11 @@ export async function upload(a: UploadArgs): Promise<number> {
       return 1;
     }
   }
+  let manifestBytes: Buffer;
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(join(a.outDir, 'manifest.json'), 'utf8'));
+    manifestBytes = readFileSync(join(a.outDir, MANIFEST));
+    raw = JSON.parse(manifestBytes.toString('utf8'));
   } catch (e) {
     log(`refusing to upload: cannot read ${a.outDir}/manifest.json (${(e as Error).message})`);
     return 1;
@@ -328,12 +342,24 @@ export async function upload(a: UploadArgs): Promise<number> {
   const putVersioned = (items: readonly { name: string; file: string }[]): Promise<void> =>
     transferAll(items, PUTS_AT_ONCE, (f) => putPublic(versionKey(f.name), f.name, f.file));
   const built = (name: string) => ({ name, file: join(a.outDir, name) });
+  /** A live version's file, from a copy of its own that no edit of the build reaches. */
+  const putAddressed = async (f: AddressedFile): Promise<void> => {
+    const dir = mkdtempSync(join(work, 'file-'));
+    try {
+      const copy = join(dir, 'copy.bin');
+      await copyChecked(a.outDir, f, copy);
+      await putPublic(keyOfUrl(f.url), f.name, copy);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const work = mkdtempSync(join(tmpdir(), 'sfh-upload-'));
   let total: { sent: number; present: number; bytes: number };
   try {
     if (live) {
       total = await sendMissing(files, {
         sizeOf: a.local ? async () => null : (a.sizeOf ?? servedSize(STAGING_ORIGIN)),
-        put: (f) => putPublic(keyOfUrl(f.url), f.name, built(f.name).file)
+        put: putAddressed
       });
     } else {
       await putVersioned(names.map(built));
@@ -342,12 +368,16 @@ export async function upload(a: UploadArgs): Promise<number> {
     }
     await putVersioned(checks);
     await putVersioned([built(REPORT)]);
-    await putVersioned([built(MANIFEST)]);
+    const manifestFile = join(work, MANIFEST);
+    writeFileSync(manifestFile, manifestBytes);
+    await putVersioned([{ name: MANIFEST, file: manifestFile }]);
   } catch (e) {
     if (!(e instanceof TransferError)) throw e;
     for (const problem of e.problems) log(`failed: ${problem}`);
     log(`${e.problems.length} file(s) failed; manifest NOT published. Run it again for the rest`);
     return 1;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
   log(`published data/${v}/${MANIFEST}`);
   log(`next: npm run pipeline -- verify ${v} --origin ${STAGING_ORIGIN}`);

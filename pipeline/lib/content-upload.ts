@@ -36,6 +36,9 @@ export async function pool<T>(
 /** What a request for a file's size must ask for: the length of a compressed body is another. */
 export const PLAIN = { 'accept-encoding': 'identity' };
 
+/** `url` with a query no earlier request had, so that no cache answers for the bucket. */
+export const pastCaches = (url: string): string => `${url}?check=${Date.now()}`;
+
 /** The file size a 200 gives in its headers. Throws when it gives none. */
 export function plainSize(res: Response): number {
   const encoding = res.headers.get('content-encoding');
@@ -63,8 +66,7 @@ export function servedSize(
       if (i > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
       let res: Response;
       try {
-        // The query keeps a cache from answering for the bucket.
-        res = await fetchImpl(`${base}${url}?check=${Date.now()}`, {
+        res = await fetchImpl(pastCaches(`${base}${url}`), {
           method: 'HEAD',
           headers: PLAIN,
           signal: AbortSignal.timeout(timeoutMs)

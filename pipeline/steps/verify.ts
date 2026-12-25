@@ -1,36 +1,41 @@
-import { statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { manifestFiles, parseManifest, type Manifest } from '../../src/lib/data/manifest';
 import { FONT_STACKS } from '../config';
 import { fontNames } from '../lib/content-address';
-import { PLAIN, REQUESTS_AT_ONCE, plainSize, pool } from '../lib/content-upload';
+import { PLAIN, REQUESTS_AT_ONCE, pastCaches, plainSize, pool } from '../lib/content-upload';
 
 export interface VerifyArgs {
   datasetVersion: string;
   origin: string;
   /**
-   * The folder the version was built in, when this machine has it: every file's served size is held
-   * to the built one's, every font and the fonts' licence too. Without it only the answers are.
+   * This machine's build of the version, if any. When it is the published one (its manifest is the
+   * served one), every file's served size is held to the built one's, every font and the fonts'
+   * licence too. Otherwise only the answers are checked: another build's files may differ.
    */
   outDir?: string;
+  log?: (s: string) => void;
   fetch?: typeof fetch;
 }
 
 /** Spec §4.10: check a published version through a running origin. Collects all failures. */
 export async function verify(a: VerifyArgs): Promise<{ ok: boolean; failures: string[] }> {
   const f = a.fetch ?? fetch;
+  const log = a.log ?? ((s: string) => console.log(s));
   const failures: string[] = [];
   const base = a.origin.replace(/\/+$/, '');
   const abs = (p: string) => `${base}${p}`;
 
   const manifestPath = `/data/${a.datasetVersion}/manifest.json`;
   let m: Manifest;
+  let served: string;
   try {
     const r = await f(abs(manifestPath));
     if (r.status !== 200) {
       return { ok: false, failures: [`manifest ${manifestPath}: expected 200, got ${r.status}`] };
     }
-    m = parseManifest(await r.json());
+    served = await r.text();
+    m = parseManifest(JSON.parse(served));
   } catch (e) {
     return { ok: false, failures: [`manifest ${manifestPath}: ${(e as Error).message}`] };
   }
@@ -57,16 +62,25 @@ export async function verify(a: VerifyArgs): Promise<{ ok: boolean; failures: st
   const named = manifestFiles(m, { stacks: Object.values(FONT_STACKS), ranges: ['0-255'] })
     .filter((f) => !f.optional && f.key !== 'scenarios.fzp.frontage')
     .map(({ name, url }) => ({ name, url }));
-  const { outDir } = a;
+  let outDir = a.outDir;
+  if (outDir !== undefined && !isBuildOf(outDir, served)) {
+    log(`${outDir} is another build of ${a.datasetVersion}: sizes are not compared`);
+    outDir = undefined;
+  }
   const heads = outDir === undefined ? named : withFonts(named, m, outDir);
   const problems = new Map<string, string>();
   await pool(heads, REQUESTS_AT_ONCE, async ({ name, url }) => {
-    const problem = await problemOf(url, { method: 'HEAD', headers: PLAIN }, 200, (r) => {
-      if (outDir === undefined) return null;
-      const built = statSync(join(outDir, name)).size;
-      const served = plainSize(r);
-      return served === built ? null : `${served} bytes, built with ${built}`;
-    });
+    const problem = await problemOf(
+      pastCaches(url),
+      { method: 'HEAD', headers: PLAIN },
+      200,
+      (r) => {
+        if (outDir === undefined) return null;
+        const built = statSync(join(outDir, name)).size;
+        const size = plainSize(r);
+        return size === built ? null : `${size} bytes, built with ${built}`;
+      }
+    );
     if (problem !== null) problems.set(name, problem);
   });
   for (const { name, url } of heads) {
@@ -80,6 +94,12 @@ export async function verify(a: VerifyArgs): Promise<{ ok: boolean; failures: st
     if (problem !== null) failures.push(`GET ${p}: ${problem}`);
   }
   return { ok: failures.length === 0, failures };
+}
+
+/** Whether `outDir` is the build whose manifest was published as `served`. */
+function isBuildOf(outDir: string, served: string): boolean {
+  const file = join(outDir, 'manifest.json');
+  return existsSync(file) && readFileSync(file, 'utf8') === served;
 }
 
 /** `named` and every other file of the font folder of `outDir`, at its address in `m`. */
