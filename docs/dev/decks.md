@@ -93,6 +93,7 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 `src/lib/map/decks/`. The mesh worker fetches `decks.bin` only for a map with a ground and makes one mesh of it; the mesh layer draws it.
 
 - **Slab.** 1.5 m thick, in the `deck` colour, lit as the buildings are. No zoom fade and no fog. It is drawn at least as wide as its road is painted. Near the ground it is drawn nearer, as whatever lies on the ground is ([mesh-lots.md](mesh-lots.md), "On the ground"), and less so with height.
+- **Landings.** From a `landed` end the slab goes from nothing to whole over 30 m (`LANDING_FADE_M`, at most a third of the deck), its sides and end with it: cut off square on the ground it was a line across the land beside the road. It is whole sooner where the middle of the road is 2 m over the ground (`LANDING_HIGH_M`), so that no water or street shows through. Only its look: a press finds the whole slab. The road on it does not fade.
 - **Paint.** The road, path or rails, with the casing, as the basemap's own style has them at the zoom (`deckPaint` reads the style's layers and throws on a property it does not know). `DECK_PAINTS` is the order they are drawn in.
 - **Off the ground.** `withoutBridges` (`bridges.ts`) takes the bridges inside the bounds out of the basemap's line layers. A basemap line merged with one that reaches past the bounds stays whole on the ground: at zoom 12 to 14 that is 1.8 to 2.6 km, most of it the Bay Bridge's east end.
 - **Names stay on the ground**, by ruling: without them the Golden Gate has no name. Beside a high deck in a tilted view the name lies next to the bridge, on the water.
@@ -139,6 +140,7 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 
 **Heights and places**
 
+- Four road forks end in the air: two decks meet there and close `square`, and the one road beyond them has no deck to bring it down. 1.8 to 5.2 m up, at (-122.46944, 37.80012), (-122.40473, 37.74910), (-122.40389, 37.74986) and (-122.40144, 37.72390). To mend in `lines.ts`: an end that only meets decks going the same way needs an approach. That takes a `decks` run.
 - The three Daly City BART tracks are guesses at 86.5, 89.8 and 91 m in one station, with no platform between them.
 - The cloud has no point south of 37.7028 (37.7039 at the BART tracks), nor on three footbridges in Marin, at (-122.4745, 37.8339) and (-122.5291, 37.8159): 3,314 m of slab, whose heights rest on the USGS elevation. It does cover the Golden Gate to its north end, and Yerba Buena.
 - One height a station: no cross slope, and stairs come out as ramps.
