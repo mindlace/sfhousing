@@ -66,23 +66,30 @@ describe('decks --fixture', () => {
 describe('writeDeckFiles', () => {
   const groundFile = join(MINI, 'raw/ground-surface/ground.bin');
   const decksFile = join(MINI, 'raw/bridge-decks/decks.json');
+  const inputs = {
+    measuredFile: join(MINI, 'raw/bridge-decks/measured.json'),
+    unseenFile: join(MINI, 'raw/bridge-decks/unseen.json'),
+    basemapFile: join(MINI, 'raw/protomaps-basemap.pmtiles'),
+    roads: []
+  };
 
   it('writes nothing without the decks or without the ground, and says which', async () => {
     for (const [a, missing] of [
       [{ decksFile: null, groundFile }, 'bridge-decks'],
       [{ decksFile, groundFile: null }, 'ground-surface']
     ] as const) {
-      expect(await writeDeckFiles({ ...a, outDir: dir, live: true })).toEqual({
+      expect(await writeDeckFiles({ ...inputs, ...a, outDir: dir, live: false })).toEqual({
         written: false,
         counts: {},
-        warnings: [`no ${missing} artifact: decks.bin not written`]
+        warnings: [`no ${missing} artifact: decks.bin not written`],
+        lists: null
       });
       expect(existsSync(join(dir, DECKS_BIN))).toBe(false);
     }
   });
 
   it('writes the landed decks and counts them, their bytes on live builds only', async () => {
-    const at = { decksFile, groundFile, outDir: dir };
+    const at = { ...inputs, decksFile, groundFile, outDir: dir };
     const counts = {
       'decks.count': 1,
       'decks.stations': 25,
@@ -90,16 +97,14 @@ describe('writeDeckFiles', () => {
       'decks.ends.solid': 1,
       'decks.ends.square': 0
     };
-    expect(await writeDeckFiles({ ...at, live: false })).toEqual({
-      written: true,
-      counts,
-      warnings: []
-    });
+    const fixture = await writeDeckFiles({ ...at, live: false });
+    expect(fixture).toMatchObject({ written: true, counts, warnings: [] });
+    expect(fixture.counts).not.toHaveProperty('decks.bytes');
     const file = join(dir, DECKS_BIN);
     expect((await readDecksBin(file)).map((d) => [d.id, d.ends])).toEqual([
       ['w1', ['solid', 'landed']]
     ]);
     const live = await writeDeckFiles({ ...at, live: true });
-    expect(live.counts).toEqual({ ...counts, 'decks.bytes': statSync(file).size });
+    expect(live.counts).toMatchObject({ ...counts, 'decks.bytes': statSync(file).size });
   });
 });

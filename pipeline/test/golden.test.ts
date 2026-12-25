@@ -818,6 +818,11 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
     for (const [, y] of places) expect(y).toBeCloseTo(OVERPASS.y, 1);
     for (const top of overpass.topM) expect(top).toBeCloseTo(29.2, 4);
     expect(groundAt(ground, ...lngLatAt(16, OVERPASS.y))).toBeCloseTo(23, 2); // Mission Street
+    expect(report().invariants.find((r) => r.id === 'V46')).toEqual({
+      id: 'V46',
+      ok: true,
+      detail: 'decks 1; bridges 1, 140 m; no deck measured'
+    });
   });
 
   it('fixture-0 parcels.bin is pinned by sha256', () => {

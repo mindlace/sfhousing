@@ -19,7 +19,13 @@ import { run } from '../lib/exec';
 import { openDuck, type Duck } from '../lib/duck';
 import { lockSha256, rawPath, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
 import { landClipSection } from '../lib/land-report';
-import { decksFileOf, decksLockProblem, decksStaleWarnings } from '../lib/decks/artifact';
+import {
+  decksFileOf,
+  decksLockProblem,
+  decksMeasuredFileOf,
+  decksStaleWarnings,
+  decksUnseenFileOf
+} from '../lib/decks/artifact';
 import {
   GROUND_ID,
   groundFarFileOf,
@@ -65,6 +71,7 @@ import { asOfFromLock } from '../project-records/parse';
 import { LIDAR_LOCK, readLidarLock, readRasterLock } from '../sources/lidar';
 import { loadNormalised, normaliseAll } from '../sources/normalise';
 import { overtureReleaseProblem } from '../sources/overture';
+import { ROADS_ID, readRoadSegments } from '../sources/overture-roads';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { FIXTURE_CAL, LIVE_CAL } from '../lib/fzp-cal/config';
 import { parseFixtureParkingFile, parseParkingFile } from '../enrichment/parking-schema';
@@ -586,18 +593,30 @@ export async function build(
           })
         );
     report.warnings.push(...ground.warnings);
-    // The locked decks, landed on that ground. Without the bridge-decks or the ground-surface
-    // artifact, or without tiles, neither file nor manifest key is written.
+    // The locked decks, landed on that ground and held by V46 to the basemap's bridges. Without the
+    // bridge-decks or the ground-surface artifact, or without tiles, neither file nor manifest key
+    // is written.
+    const decksFile = decksFileOf(lock, opts.rawDir, byName);
     const decks = opts.skipTiles
-      ? { written: false, counts: {}, warnings: [] }
-      : await report.time('decks', () =>
-          writeDeckFiles({
-            decksFile: decksFileOf(lock, opts.rawDir, byName),
+      ? {
+          written: false,
+          counts: decksFile ? { 'decks.skipped': 1 } : {},
+          warnings: [],
+          lists: null
+        }
+      : await report.time('decks', async () => {
+          const roads = lock.sources.find((s) => s.id === ROADS_ID)?.files[0];
+          return writeDeckFiles({
+            decksFile,
+            measuredFile: decksMeasuredFileOf(lock, opts.rawDir, byName),
+            unseenFile: decksUnseenFileOf(lock, opts.rawDir, byName),
+            basemapFile: basemapRaw,
+            roads: roads ? await readRoadSegments(rawPath(opts.rawDir, roads, byName), db) : [],
             groundFile,
             outDir,
             live: !fixtureMode
-          })
-        );
+          });
+        });
     report.warnings.push(...decks.warnings);
     // The locked protomaps extract, copied byte for byte.
     writeBasemap(basemapRaw, outDir);
@@ -674,6 +693,8 @@ export async function build(
       lockSha256: lockSha256(lock),
       tilesSkipped: opts.skipTiles ?? false
     };
+    // What V46 cannot judge of the decks, to look at.
+    if (decks.lists) body.decks = decks.lists;
     // Fixture reports stay byte-stable: no wall-clock timings.
     if (!fixtureMode) body.timings = report.timings;
     writeFileSync(join(outDir, 'report.json'), JSON.stringify(sortKeys(body), null, 2) + '\n');

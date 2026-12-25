@@ -44,6 +44,7 @@ import { checkV20 } from '../project-records/invariants';
 import { CALIBRATION_JSON } from './calibration';
 import { checkPolicy } from './check-policy';
 import { checkOptions } from './check-options';
+import { DECK_GROUPS, DECK_OFF_M, EXCUSED_BRIDGES } from './deck-checks';
 import { readOptionsBin } from './options';
 import { NOT_DRAWN } from './mesh-tiles';
 import { PROJECTS_JSON } from './projects';
@@ -134,6 +135,8 @@ const GROUND_TILES = 474;
 const GROUND_RANGE_M = [-15, 420] as const;
 /** V44: how far buildings' stored ground may be off the grid, at the median. */
 const GROUND_MEDIAN_DIFF_M = 0.1;
+/** V46: the share of the decks' measured length that may be off. */
+const DECKS_OFF_SHARE = 0.05;
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const thr = (x: number) => `${Number((x * 100).toFixed(4))}%`;
@@ -380,7 +383,7 @@ export function maxOf(xs: readonly number[]): number {
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
  * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V38 (cars.bin), V39
- * (car-zones.json) and V45 (the files the manifest names). Never throws.
+ * (car-zones.json), V45 (the files the manifest names) and V46 (bridge decks). Never throws.
  */
 export async function checkDataset(
   outDir: string,
@@ -912,6 +915,9 @@ export async function checkDataset(
 
   // V45 the files the manifest names.
   out.push(await checkFiles(outDir, m, tilesSkipped));
+
+  // V46 decks.bin: every bridge has a deck, where the LiDAR saw it.
+  out.push(checkV46(c, tilesSkipped));
   return out;
 }
 
@@ -1255,4 +1261,76 @@ export function checkV44(c: Record<string, number>, tilesSkipped: boolean): Inva
       : `buildings ${compared}, median difference ${medianDiff} m, ` +
         `over 1 m ${n('ground.buildings.over_1m')}`);
   return { id: 'V44', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+}
+
+const NO_DECK = 'decks.no_deck.';
+const EXCUSED = 'decks.excused.';
+
+/**
+ * V46 bridge decks (decks.bin), from the counts `writeDeckFiles` measured. With `decks.skipped`
+ * (build ran with --skip-tiles and the artifact is there) or tiles skipped OK with `decks skipped`.
+ * Without decks.bin (no `decks.count`) a live build, which counts `decks.absent`, fails, and any
+ * other is OK with `no deck artifact`. Otherwise it passes iff every bridge of the basemap has a
+ * deck of its group within 5 m (`decks.no_deck.<paint>.<place>`, each named), every entry of
+ * EXCUSED_BRIDGES is still needed (`decks.excused.<name>`, each quoted with its place and reason)
+ * and, in each group, at most DECKS_OFF_SHARE of the length the LiDAR saw is more than DECK_OFF_M
+ * from its deck. A live build (`decks.bytes`) must have looked at a bridge and measured every
+ * group. Lower decks are not judged, nor a slab the LiDAR did not mark as bridge: the report's
+ * `decks` lists hold what may be wrong with those.
+ */
+export function checkV46(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (tilesSkipped || c['decks.skipped'] === 1)
+    return { id: 'V46', ok: true, detail: 'decks skipped' };
+  if (c['decks.count'] === undefined)
+    return c['decks.absent'] === 1
+      ? { id: 'V46', ok: false, detail: 'no decks.bin on a live build' }
+      : { id: 'V46', ok: true, detail: 'no deck artifact' };
+  const n = (k: string) => c[k] ?? 0;
+  const live = c['decks.bytes'] !== undefined;
+  const namesOf = (prefix: string) =>
+    Object.keys(c)
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length));
+  const problems: string[] = [];
+  for (const name of namesOf(NO_DECK)) {
+    const dot = name.indexOf('.');
+    problems.push(
+      `no deck on ${n(NO_DECK + name)} m of ${name.slice(0, dot)} at ${name.slice(dot + 1)}`
+    );
+  }
+  if (live && n('decks.bridges') === 0) problems.push('no bridge looked at');
+  const excused: string[] = [];
+  for (const name of namesOf(EXCUSED)) {
+    const metres = n(EXCUSED + name);
+    if (metres === 0) {
+      problems.push(`excused and no longer needed: ${name}`);
+      continue;
+    }
+    const entry = EXCUSED_BRIDGES.find((e) => e.name === name);
+    const place = entry ? ` at ${entry.line[0].join(', ')} (${entry.why})` : '';
+    excused.push(`${name} ${metres} m${place}`);
+  }
+  const measured: string[] = [];
+  for (const group of DECK_GROUPS) {
+    const metres = n(`decks.measured_m.${group}`);
+    if (metres === 0) {
+      if (live) problems.push(`no ${group} deck measured`);
+      continue;
+    }
+    const off = n(`decks.measured_off_m.${group}`);
+    const bound = DECK_OFF_M[group];
+    if (off > DECKS_OFF_SHARE * metres)
+      problems.push(
+        `${group} decks more than ${bound} m from the LiDAR on ${off} of ${metres} m, ` +
+          `over ${thr(DECKS_OFF_SHARE)}`
+      );
+    measured.push(`${group} ${off} of ${metres} m more than ${bound} m off`);
+  }
+  const summary = [
+    `decks ${n('decks.count')}`,
+    `bridges ${n('decks.bridges')}, ${n('decks.bridges_m')} m`,
+    ...(excused.length ? [`no deck by ruling: ${excused.join(', ')}`] : []),
+    ...(measured.length ? measured : ['no deck measured'])
+  ];
+  return { id: 'V46', ok: problems.length === 0, detail: [...problems, ...summary].join('; ') };
 }

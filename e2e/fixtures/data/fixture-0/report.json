@@ -145,11 +145,44 @@
     "chunks.max_parcels": 22,
     "chunks.max_raw_bytes": 2418,
     "chunks.total_raw_bytes": 2962,
+    "decks.bridges": 1,
+    "decks.bridges_m": 140,
     "decks.count": 1,
     "decks.ends.landed": 1,
+    "decks.ends.landed_m": 87,
     "decks.ends.solid": 1,
+    "decks.ends.solid_m": 87,
     "decks.ends.square": 0,
+    "decks.ends.square_m": 0,
+    "decks.metres": 174,
+    "decks.paint.highway": 0,
+    "decks.paint.highway_m": 0,
+    "decks.paint.link": 0,
+    "decks.paint.link_m": 0,
+    "decks.paint.major": 1,
+    "decks.paint.major_m": 174,
+    "decks.paint.minor": 0,
+    "decks.paint.minor_m": 0,
+    "decks.paint.path": 0,
+    "decks.paint.path_m": 0,
+    "decks.paint.rail": 0,
+    "decks.paint.rail_m": 0,
+    "decks.paint.service": 0,
+    "decks.paint.service_m": 0,
+    "decks.rule.carried": 0,
+    "decks.rule.carried_m": 0,
+    "decks.rule.lower": 0,
+    "decks.rule.lower_m": 0,
+    "decks.rule.measured": 1,
+    "decks.rule.measured_m": 174,
+    "decks.rule.recovered": 0,
+    "decks.rule.recovered_m": 0,
+    "decks.rule.worked-out": 0,
+    "decks.rule.worked-out_m": 0,
     "decks.stations": 25,
+    "decks.unseen.no_point_m": 0,
+    "decks.unseen.not_seen_m": 0,
+    "decks.unseen.under_a_deck_m": 0,
     "floor_area.rule1": 4,
     "floor_area.rule2": 8,
     "floor_area.rule3": 3,
@@ -765,6 +798,11 @@
     "units.total": 90
   },
   "datasetVersion": "fixture-0",
+  "decks": {
+    "lowCrossings": [],
+    "notSeen": [],
+    "workedOutLongest": []
+  },
   "housingStock": {
     "end2022": 413208,
     "end2023": 415803
@@ -983,6 +1021,11 @@
     {
       "detail": "20 files are there, 0 with the bytes their addresses promise",
       "id": "V45",
+      "ok": true
+    },
+    {
+      "detail": "decks 1; bridges 1, 140 m; no deck measured",
+      "id": "V46",
       "ok": true
     }
   ],

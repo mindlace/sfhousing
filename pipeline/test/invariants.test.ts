@@ -1819,3 +1819,10 @@ describe('V44 ground', () => {
     }
   });
 });
+
+describe('V46 bridge decks', () => {
+  it('V46 is in the results, skipped with the tiles', async () => {
+    // Its rules are tested in deck-files.test.ts.
+    expect(await result(base, 'V46')).toEqual({ id: 'V46', ok: true, detail: 'decks skipped' });
+  });
+});
