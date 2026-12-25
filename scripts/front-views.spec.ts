@@ -6,6 +6,7 @@ import {
   FRONT_STREETS,
   frontViews,
   jumpLine,
+  optionsOf,
   READ_BLOCKS,
   renderFrontsHtml,
   streetsNamed,
@@ -131,6 +132,21 @@ describe('streetsNamed', () => {
   });
 });
 
+describe('optionsOf', () => {
+  it('reads the two versions, the folder and the streets', () => {
+    expect(optionsOf(['a', 'b', '--out', 'd'])).toEqual({ read: 'a', guessed: 'b', out: 'd' });
+    expect(optionsOf(['a', 'b', '--out', 'd', '--only', 'castro'])).toMatchObject({
+      only: 'castro'
+    });
+  });
+
+  it('is none for a line it cannot run, an --only with no street among them', () => {
+    for (const line of ['a b', 'a --out d', '--out d a b', 'a b --out', 'a b --out d --only'])
+      expect(optionsOf(line.split(' ')), line).toBeNull();
+    expect(optionsOf(['a', 'b', '--only', '--out', 'd'])).toBeNull();
+  });
+});
+
 describe('renderFrontsHtml', () => {
   const html = renderFrontsHtml('2026-01-01-read', '2026-01-01-guess', FRONT_STREETS);
 
@@ -145,6 +161,21 @@ describe('renderFrontsHtml', () => {
     }
     const row = html.split('<tr class="pair"')[1];
     expect(row.indexOf('-read.png')).toBeLessThan(row.indexOf('-guessed.png'));
+  });
+
+  it('leaves out a street and a named point with a picture that was never taken', () => {
+    const missing = [
+      frontViews(FRONT_STREETS.slice(0, 1))[3].id,
+      changeViews(FRONT_STREETS.slice(1, 2))[0].id,
+      detailViews(FRONT_DETAILS)[2].id
+    ];
+    const some = renderFrontsHtml('r', 'g', FRONT_STREETS, (id) => !missing.includes(id));
+    expect(count(some, /<section class="street"/g)).toBe(FRONT_STREETS.length - 2);
+    expect(count(some, /<a href="#/g)).toBe(FRONT_STREETS.length - 2 + 1);
+    expect(count(some, /<figure/g)).toBe(FRONT_DETAILS.length - 1);
+    for (const id of missing) expect(some).not.toContain(id);
+    const none = renderFrontsHtml('r', 'g', FRONT_STREETS, () => false);
+    expect(none).not.toMatch(/<img|<section|<a /);
   });
 
   it('says which dataset is which and how many of the houses were read', () => {

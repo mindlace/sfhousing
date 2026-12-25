@@ -8,7 +8,7 @@
 // with VITE_E2E=1 and serves both versions, which must be in local R2, on port 4174.
 // (docs/dev/house-fronts.md, "Pictures")
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Theme } from '../src/lib/map/types';
@@ -219,10 +219,10 @@ ${row('change', 'the change<br>between tiles', change, change)}
 </table></section>`;
 }
 
-const detailPart = (): string =>
+const detailPart = (views: readonly FrontView[]): string =>
   `<section id="details"><h2>Named points</h2>
 <p>The middle of each picture, four times as large. Press one for all of it.</p>
-<div class="details">${detailViews(FRONT_DETAILS)
+<div class="details">${views
     .map(
       (v) =>
         `<figure><a href="${v.id}.png"><img loading="lazy" src="${v.id}.png" alt="${esc(v.name)}"></a>` +
@@ -230,13 +230,21 @@ const detailPart = (): string =>
     )
     .join('\n')}</div></section>`;
 
-/** The page: a part for the named points, then a part a street, a row a view, each picture a link to itself in full. */
+/**
+ * The page: a part for the named points, then a part a street, a row a view, each picture a link to
+ * itself in full. A street or a point with a picture that is not there (`isTaken`) is left out.
+ */
 export function renderFrontsHtml(
   readVersion: string,
   guessedVersion: string,
-  streets: readonly Counted[]
+  streets: readonly Counted[],
+  isTaken: (id: string) => boolean = () => true
 ): string {
-  const links = streets.map(
+  const shown = streets.filter((s) =>
+    [...frontViews([s]), ...changeViews([s])].every((v) => isTaken(v.id))
+  );
+  const details = detailViews(FRONT_DETAILS).filter((v) => isTaken(v.id));
+  const links = shown.map(
     (s) => `<a href="#${view(s, 18, 'light', 'read').id}">${esc(s.name)}</a>`
   );
   return `<!doctype html>
@@ -259,9 +267,9 @@ export function renderFrontsHtml(
 <p>Left: dataset ${esc(readVersion)}, as it is. Right: dataset ${esc(guessedVersion)}, made with
 these blocks' photo readings hidden, so that every house here is guessed. Press a picture for its
 full size. To stand where one was taken, paste the line under it in the browser's console.</p>
-<nav><a href="#details">Named points</a>${links.join('')}</nav>
-${detailPart()}
-${streets.map(streetPart).join('\n')}
+<nav>${details.length ? '<a href="#details">Named points</a>' : ''}${links.join('')}</nav>
+${details.length ? detailPart(details) : ''}
+${shown.map(streetPart).join('\n')}
 </body></html>
 `;
 }
@@ -269,18 +277,33 @@ ${streets.map(streetPart).join('\n')}
 const USAGE =
   'usage: front-views.ts <read version> <guessed version> --out <dir> [--only <street,…>]';
 
+interface Options {
+  read: string;
+  guessed: string;
+  out: string;
+  only?: string;
+}
+
+/** What the command line asks for; null for one that is not as `USAGE` has it. */
+export function optionsOf([read, guessed, ...rest]: string[]): Options | null {
+  const flags = new Map<string, string>();
+  for (let i = 0; i < rest.length; i += 2) {
+    const [name, value] = [rest[i], rest[i + 1]];
+    if (!['--out', '--only'].includes(name) || !value || value.startsWith('--')) return null;
+    flags.set(name, value);
+  }
+  const [out, only] = [flags.get('--out'), flags.get('--only')];
+  if (!read || !guessed || read.startsWith('--') || guessed.startsWith('--') || !out) return null;
+  return { read, guessed, out, ...(only !== undefined && { only }) };
+}
+
 async function main(argv: string[]): Promise<number> {
-  const flag = (name: string): string | undefined => {
-    const i = argv.indexOf(name);
-    return i >= 0 ? argv[i + 1] : undefined;
-  };
-  const [read, guessed] = argv;
-  const out = flag('--out');
-  if (!read || !guessed || read.startsWith('--') || guessed.startsWith('--') || !out) {
+  const options = optionsOf(argv);
+  if (!options) {
     console.error(USAGE);
     return 2;
   }
-  const only = flag('--only');
+  const { read, guessed, out, only } = options;
   const streets = streetsNamed(only);
   const built = spawnSync('npm', ['run', 'build'], {
     stdio: 'inherit',
@@ -303,8 +326,11 @@ async function main(argv: string[]): Promise<number> {
           .map((v) => ({ file: `${v.id}.png`, v })),
         { theme, bare: true }
       );
-  // The page always has every street: with --only, the others' pictures are those of the last run.
-  writeFileSync(join(out, 'index.html'), renderFrontsHtml(read, guessed, streetsNamed()));
+  // With --only the other streets' pictures are those of an earlier run, where there was one.
+  writeFileSync(
+    join(out, 'index.html'),
+    renderFrontsHtml(read, guessed, streetsNamed(), (id) => existsSync(join(out, `${id}.png`)))
+  );
   console.log(`wrote ${join(out, 'index.html')}`);
   return 0;
 }
