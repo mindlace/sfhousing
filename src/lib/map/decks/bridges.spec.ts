@@ -33,9 +33,13 @@ const roadLayers = (layers: readonly LayerSpecification[]) =>
   layers.filter((l) =>
     ['roads', 'roads_lc'].includes((l as { 'source-layer'?: string })['source-layer'] ?? '')
   ) as RoadLayer[];
+const isName = (l: LayerSpecification) => l.type === 'symbol';
 /** The style's road layers with no decks: the old filters, clones too. */
-const asBefore = roadLayers(buildStyle({ ...split, decks: undefined }, 'light').layers);
-const withDecks = roadLayers(buildStyle(split, 'light').layers);
+const allBefore = roadLayers(buildStyle({ ...split, decks: undefined }, 'light').layers);
+const allWithDecks = roadLayers(buildStyle(split, 'light').layers);
+/** Those that draw the roads themselves. */
+const asBefore = allBefore.filter((l) => !isName(l));
+const withDecks = allWithDecks.filter((l) => !isName(l));
 
 /** Whether MapLibre draws the line by this filter. */
 function draws(filter: FilterSpecification | undefined, tags: Tags, line: Point[], tile: Tile) {
@@ -95,7 +99,7 @@ const ACROSS: LngLat[] = [
 describe('asExpression', () => {
   it('picks the same features as the old filter', async () => {
     const archive = new PMTiles(new NodeFileSource(BASEMAP));
-    const filters = asBefore.map(({ id, filter }) => {
+    const filters = allBefore.map(({ id, filter }) => {
       const [old, now] = [filter!, asExpression(filter!)].map((f) => featureFilter(f, id).filter);
       return { id, old, now };
     });
@@ -174,7 +178,7 @@ describe('asExpression', () => {
 });
 
 describe('the style with decks', () => {
-  it('draws no bridge inside the bounds: every kind, link, rail and name; and __lc’s', () => {
+  it('draws no bridge inside the bounds: every kind, link and rail; and __lc’s', () => {
     const lost = new Set<string>();
     for (const tags of ROADS) {
       expect(drawnBy(withDecks, bridge(tags), INSIDE), JSON.stringify(tags)).toEqual([]);
@@ -184,7 +188,7 @@ describe('the style with decks', () => {
       expect(drawnBy(withDecks, tags, INSIDE)).toEqual(drawnBy(asBefore, tags, INSIDE));
     }
     const bridges = asBefore.map((l) => l.id).filter((id) => id.startsWith('roads_bridges_'));
-    const others = ['link', 'rail', 'pier', 'labels_major', 'labels_minor'];
+    const others = ['link', 'rail', 'pier'];
     expect(bridges.length).toBeGreaterThan(10);
     expect([...lost]).toEqual(
       expect.arrayContaining([
@@ -192,6 +196,19 @@ describe('the style with decks', () => {
         ...others.flatMap((kind) => [`roads_${kind}`, `roads_${kind}__lc`])
       ])
     );
+  });
+
+  it('names every road as before, bridges too', () => {
+    const names = allWithDecks.filter(isName);
+    expect(names.map((l) => l.id)).toEqual(
+      expect.arrayContaining(
+        ['roads_labels_major', 'roads_labels_minor'].flatMap((id) => [id, `${id}__lc`])
+      )
+    );
+    expect(names).toEqual(allBefore.filter(isName));
+    expect(drawnBy(names, bridge(ROADS[0]), INSIDE)).toContain('roads_labels_major');
+    const back = bridgesBack(split).map((b) => b.id);
+    expect(names.filter((l) => back.includes(l.id))).toEqual([]);
   });
 
   it('draws a bridge past the bounds, and one that crosses them, as before; tunnels too', () => {
@@ -235,7 +252,7 @@ describe('the style with decks', () => {
       (l, i) => JSON.stringify(l.filter) === JSON.stringify(asBefore[i].filter)
     );
     // half of these are the clones
-    expect([alone.length, withDecks.length]).toEqual([42, 78]);
+    expect([alone.length, withDecks.length]).toEqual([42, 74]);
     for (const l of withDecks)
       expect(featureFilter(l.filter, l.id).needGeometry, l.id).toBe(!alone.includes(l));
 

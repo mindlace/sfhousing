@@ -72,16 +72,17 @@ function picksNoBridge(f: ExpressionSpecification): boolean {
 const isHas = (f: readonly unknown[], key: string) =>
   f.length === 2 && f[0] === 'has' && f[1] === key;
 
-/** Whether the layer draws roads that can be bridges. */
+/** Whether the layer draws roads that can be bridges. A layer of names never counts. */
 function drawsBridges(l: LayerSpecification): boolean {
   const filter = filterOf(l);
-  return drawsRoads(l) && !(filter && picksNoBridge(asExpression(filter)));
+  return drawsRoads(l) && l.type !== 'symbol' && !(filter && picksNoBridge(asExpression(filter)));
 }
 
 /**
- * The layers, each that draws roads without the bridges inside `bounds`. A layer that can draw no
- * bridge is left alone: `within` makes MapLibre decode every road's geometry before it filters.
- * A merged feature that reaches past the bounds stays on the ground whole.
+ * The layers, each that draws roads without the bridges inside `bounds`. Names stay, on the ground
+ * beside or under the deck. A layer that can draw no bridge is left alone: `within` makes MapLibre
+ * decode every road's geometry before it filters. A merged feature that reaches past the bounds
+ * stays on the ground whole.
  */
 export function withoutBridges(
   layers: readonly LayerSpecification[],

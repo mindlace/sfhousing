@@ -332,7 +332,7 @@ test.describe('map view', () => {
     expect(warnings).toEqual(['map ground: ground: HTTP 404; the map is flat']);
   });
 
-  /** Over the overpass, once drawn: the decks drawn, and its road's layers on the ground there. */
+  /** Over the overpass, once drawn: the decks drawn, and the lines of its road on the ground. */
   async function atTheOverpass(page: Page): Promise<{ decks: number; roads: string[] }> {
     await jumpAndIdle(page, { center: OVERPASS, zoom: 17, pitch: 0, bearing: 0 });
     await meshSettled(page);
@@ -341,7 +341,8 @@ test.describe('map view', () => {
       const hook = (window as Win).__sfhMap!;
       const roads = hook
         .map!.queryRenderedFeatures(hook.map!.project(at))
-        .filter((f) => f.sourceLayer === 'roads' && f.properties.is_bridge)
+        .filter((f) => f.layer.type === 'line' && f.sourceLayer === 'roads')
+        .filter((f) => f.properties.is_bridge)
         .map((f) => f.layer.id);
       return { decks: hook.meshStats()!.decks, roads };
     }, OVERPASS);
