@@ -71,6 +71,19 @@ describe('saveGroup and savedGroup', () => {
     expect(readdirSync(to.workingDir)).toEqual(['render-pieces.parquet']);
   });
 
+  it('say that the folder failed, not the copy, when a file cannot be written there', async () => {
+    const { list, from } = await finished('tiles');
+    const { dir } = await saveGroup(list, from);
+    const to = { outDir: join(tmp('to'), 'files'), workingDir: join(tmp('to'), 'working') };
+    writeFileSync(to.outDir, 'a file where the folder has to be');
+    const taking = takeGroup('map', KEY, to);
+    await expect(taking).rejects.toThrow(`the saved copy ${dir} could not be copied to `);
+    await expect(taking).rejects.toThrow(/EEXIST/);
+    await expect(taking).rejects.not.toThrow(/damaged/);
+    writeFileSync(join(dir, 'files/buildings.pmtiles'), 'tilez');
+    await expect(takeGroup('map', KEY, to)).rejects.toThrow(/damaged: buildings\.pmtiles/);
+  });
+
   it('replace a copy whole and leave nothing beside it', async () => {
     const [one, two] = [await finished('one'), await finished('two')];
     await saveGroup(one.list, one.from);

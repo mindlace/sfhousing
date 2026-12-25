@@ -136,7 +136,10 @@ export function changedFile(
   return other?.name ?? null;
 }
 
-/** A saved copy that is not what was saved: it is never used, and the next save replaces it. */
+/**
+ * A saved copy that cannot be used, and why: it is not what was saved, or it did not arrive whole
+ * in the folder it was copied to.
+ */
 export class DamagedGroupError extends BuildError {
   /** The copy was replaced or removed while it was read, and nothing is known to be wrong. */
   readonly moved: boolean;
@@ -145,6 +148,11 @@ export class DamagedGroupError extends BuildError {
     this.moved = opts.moved ?? false;
   }
 }
+
+/** A whole copy whose files did not arrive in a folder: the message names it and what failed. */
+class NotCopiedError extends Error {}
+
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export const productsDir = (): string => join(cacheRoot(), 'products');
 const groupDir = (group: GroupName, key: string): string => join(productsDir(), group, key);
@@ -229,8 +237,11 @@ async function keptCopy(
           moved: true
         }
       );
-    const why = e instanceof Error ? e.message : String(e);
-    throw new DamagedGroupError(`the saved copy ${dir} is damaged: ${why}`, { cause: e });
+    if (e instanceof NotCopiedError)
+      throw new DamagedGroupError(`the saved copy ${dir} could not be copied to ${e.message}`, {
+        cause: e.cause
+      });
+    throw new DamagedGroupError(`the saved copy ${dir} is damaged: ${messageOf(e)}`, { cause: e });
   }
 }
 
@@ -245,7 +256,8 @@ export function savedGroup(group: GroupName, key: string): Promise<SavedGroup | 
 
 /**
  * Copies the files of the saved group to the folders `to`, and checks what arrived there against
- * its hashes: another build may replace the copy meanwhile. Otherwise as `savedGroup`.
+ * its hashes: another build may replace the copy meanwhile. When they do not arrive and the copy
+ * is whole, the error says that the folder failed. Otherwise as `savedGroup`.
  */
 export function takeGroup(
   group: GroupName,
@@ -253,8 +265,15 @@ export function takeGroup(
   to: GroupFolders
 ): Promise<SavedGroup | null> {
   return keptCopy(group, key, async (record, from) => {
-    copyGroup(record, from, to);
-    await holdTo(record, to);
+    try {
+      copyGroup(record, from, to);
+      await holdTo(record, to);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOSPC') throw e;
+      // It throws when the copy itself is at fault.
+      await holdTo(record, from);
+      throw new NotCopiedError(`${dirname(to.outDir)}: ${messageOf(e)}`, { cause: e });
+    }
   });
 }
 

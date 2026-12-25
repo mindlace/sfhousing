@@ -317,7 +317,8 @@ describe('a build with groups saved', () => {
     };
     const opts = liveBuild();
     const second = await build(opts);
-    expect(opts.lines[0]).toMatch(/simulation.*damaged: permits\.parquet/);
+    expect(opts.lines[0]).toMatch(/simulation.* could not be copied to .*: permits\.parquet/);
+    expect(opts.lines[0]).not.toContain('damaged');
     expect(fake.ran).toEqual(['shared', 'simulation']);
     expect(contents(second.outDir)).toEqual(contents(outDir));
   });

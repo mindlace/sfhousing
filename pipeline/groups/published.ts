@@ -7,7 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { manifestFiles, type Manifest } from '../../src/lib/data/manifest';
 import { FONT_STACKS } from '../config/map';
-import { addressFiles, hashFile, type AddressedFile } from '../lib/content-address';
+import { addressFiles, fontFolderUrl, hashFile, type AddressedFile } from '../lib/content-address';
 import { pastCaches, transferAll } from '../lib/content-upload';
 import type { GroupName } from './declare';
 import { changedFile, parseGroupList, type GroupList } from './saved';
@@ -77,8 +77,9 @@ export async function publishedList(
 
 /**
  * Where the manifest and the lists of its groups do not name the same files by the same addresses,
- * a line a file. A manifest names the fonts by one pattern: every file under `fonts/`, the licence
- * too, has to lie in that folder. The record check's files are in the list alone.
+ * a line a file. A manifest names the fonts by one pattern, the folder's: every file under
+ * `fonts/`, the licence too, has to lie in it, and the listed ones have to give its hash, which
+ * shows one that is not listed. The record check's files are in the list alone.
  */
 export function listProblems(m: Manifest, lists: Record<GroupName, GroupList>): string[] {
   const listed = [...lists.simulation.files, ...lists.map.files];
@@ -88,6 +89,7 @@ export function listProblems(m: Manifest, lists: Record<GroupName, GroupList>): 
     manifestFiles(m, { stacks, ranges: ['0-255'] }).map((f) => [f.name, f.url])
   );
   const glyphs = m.glyphs.replace('{fontstack}/{range}.pbf', '');
+  const fontFolder = `${fontFolderUrl(listed)}/`;
   const twice = listed.filter((f, i) => listed.findIndex((g) => g.name === f.name) !== i);
   return [
     ...twice.map((f) => `${f.name}: both groups' lists have it`),
@@ -103,7 +105,13 @@ export function listProblems(m: Manifest, lists: Record<GroupName, GroupList>): 
       if (font === url) return [];
       const other = font ? `the manifest's glyphs give ${font}` : 'the manifest does not name it';
       return [`${name}: its group's list names ${url}, ${other}`];
-    })
+    }),
+    ...(fontFolder === glyphs
+      ? []
+      : [
+          `fonts/: the manifest names the folder ${glyphs}, the listed files make ${fontFolder}: ` +
+            'a font or the licence is missing or is another'
+        ])
   ].sort();
 }
 

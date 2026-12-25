@@ -751,6 +751,26 @@ describe('upload', () => {
       expect(bodies.get(LIST_URLS.map)).toBe(published);
     });
 
+    it('says in one line what a published list reports otherwise, and goes on', async () => {
+      const { o, bodies, logs } = await run();
+      const other = await publishedAs('simulation', ({ part }) => {
+        if (!('checks' in part)) throw new Error('not the simulation');
+        part.counts = { a: 1, b: 2 };
+        part.warnings.push('one lot');
+        part.checks.push({ id: 'V20', ok: true, detail: 'one project' });
+      });
+      bodies.set(LIST_URLS.simulation, other);
+      bodies.set(LIST_URLS.map, await publishedAs('map', (l) => void (l.part.timings.tiles = 5)));
+      expect(await upload(o)).toBe(0);
+      const said = logs.filter((line) => line.includes('reports'));
+      expect(said).toHaveLength(1);
+      expect(said[0]).not.toContain('\n');
+      expect(said[0]).toMatch(
+        new RegExp(`^simulation ${KEYS.simulation}: .* 4 .*check V20.*count a`)
+      );
+      expect(said[0]).toMatch(/1 more/);
+    });
+
     it('stops when another list was published under the key meanwhile', async () => {
       const { calls, o, bodies, t, logs } = await run();
       const other = await publishedAs(
@@ -869,6 +889,19 @@ describe('upload', () => {
       const { dir } = await kept('map');
       resaved(dir, ({ part }) => part.warnings.push(`cannot read ${homedir()}/raw/a.zip`));
       expect(await refused(r)).toMatch(/map .*holds .*path of this machine/);
+    });
+    it('refuses a list with a path of the cache, which may be outside those folders', async () => {
+      const r = await run();
+      const { dir } = await kept('map');
+      const cache = process.env.SFH_CACHE_DIR!;
+      resaved(dir, ({ part }) => part.warnings.push(`cannot read ${cache}/raw/a.zip`));
+      // The cache of a test is in the temp folder, so that folder is another meanwhile.
+      vi.stubEnv('TMPDIR', join(cache, 'temp'));
+      try {
+        expect(await refused(r)).toContain(`holds ${cache}, a path of this machine`);
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
     it('are not asked of a fixture version', async () => {
       const { t, calls } = fakeTarget();

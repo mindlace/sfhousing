@@ -405,6 +405,20 @@ describe('verify against the built folder', () => {
       expect(failures.join('\n')).toMatch(/more\.pmtiles: .*the manifest does not name it/);
     });
 
+    it.each(['fonts/OFL.txt', 'fonts/NotoSans-Medium/256-511.pbf'])(
+      'fails when neither list names %s',
+      async (name) => {
+        const { f, address } = await published(({ map }) => {
+          map.files = map.files.filter((x) => x.name !== name);
+        });
+        const { failures } = await check(f);
+        expect(failures).toHaveLength(1);
+        expect(failures[0]).toMatch(/^fonts\/: .*missing/);
+        // The address of the licence is its folder's.
+        expect(failures[0]).toContain(address('fonts/OFL.txt').replace(/OFL\.txt$/, ''));
+      }
+    );
+
     it.each([
       ['is not there', () => new Response('', { status: 404 }), 'is not published'],
       ['cannot be read', () => new Response('', { status: 500 }), 'answered 500'],

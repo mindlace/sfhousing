@@ -46,10 +46,21 @@ export async function hashFile(path: string): Promise<{ sha256: string; bytes: n
 }
 
 /**
+ * The folder that serves the fonts among `files` and their licence, without a slash at the end:
+ * its hash is the sha256 of a line `<sha256>  <path under fonts/>` a file, sorted by path.
+ */
+export function fontFolderUrl(files: readonly { name: string; sha256: string }[]): string {
+  const hash = createHash('sha256');
+  const fonts = new Map(files.filter((f) => f.name.startsWith(FONTS)).map((f) => [f.name, f]));
+  for (const name of [...fonts.keys()].sort())
+    hash.update(`${fonts.get(name)!.sha256}  ${name.slice(FONTS.length)}\n`);
+  return contentFolderUrl(hash.digest('hex'));
+}
+
+/**
  * The address of each of `names`, files under `dir`, sorted by name. Every name under `fonts/`,
- * the fonts' licence included, is served under one folder hash: the sha256 of a line
- * `<sha256>  <path under fonts/>` a file, sorted by path. Throws when `names` holds only part of
- * the font folder, and on a name whose address the data route refuses.
+ * the fonts' licence included, is served under one folder hash (`fontFolderUrl`). Throws when
+ * `names` holds only part of the font folder, and on a name whose address the data route refuses.
  */
 export async function addressFiles(dir: string, names: string[]): Promise<AddressedFile[]> {
   if (names.some((name) => name.startsWith(FONTS))) {
@@ -63,11 +74,7 @@ export async function addressFiles(dir: string, names: string[]): Promise<Addres
   for (const name of [...names].sort())
     files.push({ name, ...(await hashFile(join(dir, ...name.split('/')))) });
 
-  const fontsHash = createHash('sha256');
-  for (const { name, sha256 } of files)
-    if (name.startsWith(FONTS)) fontsHash.update(`${sha256}  ${name.slice(FONTS.length)}\n`);
-  const fontsUrl = contentFolderUrl(fontsHash.digest('hex'));
-
+  const fontsUrl = fontFolderUrl(files);
   return files.map(({ name, sha256, bytes }) => {
     const url = name.startsWith(FONTS)
       ? `${fontsUrl}/${name.slice(FONTS.length)}`

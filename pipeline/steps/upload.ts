@@ -25,6 +25,7 @@ import type { GroupName } from '../groups/declare';
 import { groupListUrl, listProblems, publishedList, type Site } from '../groups/published';
 import { changedFile, savedGroup, type GroupList } from '../groups/saved';
 import { buildMode } from '../lib/build-mode';
+import { cacheRoot } from '../lib/cache-root';
 import { addressFiles, isContentUrl, type AddressedFile } from '../lib/content-address';
 import {
   PUTS_AT_ONCE,
@@ -38,7 +39,7 @@ import {
 import { keyFilesDirty } from '../lib/version';
 import { lockSha256, rawPath, type Lock } from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
-import { differingFiles } from './compare';
+import { differingFiles, differingResults } from './compare';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const PRIVATE = 'private, no-store';
@@ -192,7 +193,8 @@ async function groupsOf(
     const { list, dir } = saved;
     const text = JSON.stringify(list);
     // A list stays public as it is, for good.
-    const own = [REPO_ROOT, homedir(), tmpdir()].find((path) => text.includes(path));
+    const machine = [REPO_ROOT, cacheRoot(), homedir(), tmpdir()];
+    const own = machine.find((path) => text.includes(path));
     if (own) throw new Error(`the list of ${name} ${key} holds ${own}, a path of this machine`);
     const files = [
       ...list.files.map((f) => ({ ...f, dir: outDir })),
@@ -214,17 +216,34 @@ async function groupsOf(
   return [simulation, map];
 }
 
+/** What one line names of the results that differ. */
+const RESULTS_NAMED = 3;
+
 /**
  * Whether the list of `group` is published, asked past every cache. Throws when that cannot be
  * learned, and when the published one has other files: the manifest would name files that are not
- * there, and what is published stays as it is.
+ * there, and what is published stays as it is. Says so when only what it reports is other.
  */
-async function isPublished(group: Group, site: Site): Promise<boolean> {
+async function isPublished(
+  group: Group,
+  site: Site,
+  log: (line: string) => void
+): Promise<boolean> {
   const { name, list, kept } = group;
   const published = await publishedList(name, list.key, site);
   if (!published) return false;
   const other = differingFiles(list, published);
-  if (other.length === 0) return true;
+  if (other.length === 0) {
+    const results = differingResults(list, published);
+    const more = results.length - RESULTS_NAMED;
+    const named = results.slice(0, RESULTS_NAMED).join('; ') + (more > 0 ? `; ${more} more` : '');
+    if (results.length > 0)
+      log(
+        `${name} ${list.key}: the published list has the same files but reports ` +
+          `${results.length} count(s), warning(s) or check(s) otherwise than this build: ${named}`
+      );
+    return true;
+  }
   throw new Error(
     `${name} ${list.key} is published with other files than this build has: ${other.join(', ')}. ` +
       `When the change is meant, raise ${REVISIONS[name]}, commit it and build. When it is not, ` +
@@ -332,7 +351,7 @@ export async function upload(a: UploadArgs): Promise<number> {
   try {
     for (const group of groups) {
       const { name, list, files } = group;
-      if (a.local || !(await isPublished(group, site))) toSend.push(group);
+      if (a.local || !(await isPublished(group, site, log))) toSend.push(group);
       else log(`${name} ${list.key}: already published, none of its ${files.length} files is sent`);
     }
   } catch (e) {
@@ -432,7 +451,7 @@ export async function upload(a: UploadArgs): Promise<number> {
     total.present += did.present;
     total.bytes += did.bytes;
     // Another upload may have published the key meanwhile: a list is never put over another.
-    if (!a.local && (await isPublished(group, site))) return;
+    if (!a.local && (await isPublished(group, site, log))) return;
     const file = join(work, `${name}.json`);
     writeFileSync(file, JSON.stringify(list));
     await putPublic(keyOfUrl(groupListUrl(name, list.key)), `${name}.json`, file);
