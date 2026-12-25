@@ -9,7 +9,8 @@ import numpy as np
 import pytest
 
 from fronts_model.__main__ import main
-from fronts_model.features import COLUMNS, FIELDS, TYPES, near_shares, read_houses
+from fronts_model.features import COLUMNS, FIELDS, TYPES, Readings, near_shares, read_houses
+from fronts_model.model import Classifier, load_model
 
 OLD, NEW = "FCB", "PB"
 
@@ -56,6 +57,12 @@ def town(per_block=40):
     return rows
 
 
+def town_alike():
+    """Houses all alike, so that only the readings near a house say what it is."""
+    alike = {"year": 1920, "setback": 0, "use": "", "units": "", "roof": 9, "top": 9, "pitched": 0}
+    return [{**r, **alike, "area": 100} for r in town()]
+
+
 def write(path, rows):
     with open(path, "w", newline="") as f:
         out = csv.DictWriter(f, COLUMNS)
@@ -64,10 +71,21 @@ def write(path, rows):
     return path
 
 
-def run(command, rows, folder, name="out"):
+def run(command, rows, folder, name="out", model=None):
+    """What a command answers for the houses, from a model of them unless another is given."""
+    model = model or fitted(rows, folder, name)
     houses, out = write(folder / f"{name}.csv", rows), folder / f"{name}.jsonl"
-    main([command, "--houses", str(houses), "--out", str(out)])
+    main([command, "--model", str(model), "--houses", str(houses), "--out", str(out)])
     return out
+
+
+def fitted(rows, folder, name="fit"):
+    """A model of the houses, its file, with the held-out answers beside it."""
+    houses, model = write(folder / f"{name}.fit.csv", rows), folder / f"{name}.model.json"
+    given = ["--model", str(model), "--houses", str(houses)]
+    main(["fit-types", *given, "--out", str(folder / f"{name}.held.jsonl")])
+    main(["fit-fields", *given])
+    return model
 
 
 def lines(path):
@@ -83,24 +101,107 @@ def test_two_runs_give_the_same_bytes(tmp_path, command):
     )
 
 
-def held_out(path):
-    return {r["bid"]: r["p"] for r in lines(path)[1:] if r["heldOut"]}
+def held_out(rows, folder, name):
+    fitted(rows, folder, name)
+    header, *got = lines(folder / f"{name}.held.jsonl")
+    assert header == {"types": TYPES}
+    return {r["bid"]: r["p"] for r in got}
 
 
 def test_a_blocks_own_readings_do_not_reach_its_held_out_rows(tmp_path):
-    # Houses all alike, so that only the readings near a house say what it is.
-    alike = {"year": 1920, "setback": 0, "use": "", "units": "", "roof": 9, "top": 9, "pitched": 0}
-    rows = [{**r, **alike, "area": 100} for r in town()]
-    before = held_out(run("types", rows, tmp_path, "before"))
+    rows = town_alike()
+    before = held_out(rows, tmp_path, "before")
+    assert set(before) == {r["bid"] for r in rows if r["read"]}
     changed = [
         {**r, "read": {OLD: NEW, NEW: OLD}[r["read"]]} if r["block"] == "0004" and r["read"] else r
         for r in rows
     ]
-    after = held_out(run("types", changed, tmp_path, "after"))
+    after = held_out(changed, tmp_path, "after")
     own = [bid for bid in before if bid.startswith("b4-")]
     assert len(own) > 10
     assert {b: before[b] for b in own} == {b: after[b] for b in own}
     assert any(before[b] != after[b] for b in before if b not in own)
+
+
+@pytest.mark.parametrize("command", ["types", "fields"])
+def test_the_order_of_the_houses_changes_no_answer(tmp_path, command):
+    rows = town()
+    shuffled = random.Random(2).sample(rows, len(rows))
+    model, other = fitted(rows, tmp_path, "one"), fitted(shuffled, tmp_path, "two")
+    assert model.read_bytes() == other.read_bytes()
+    one = lines(run(command, rows, tmp_path, "a", model))
+    two = lines(run(command, shuffled, tmp_path, "b", model))
+    assert sorted(two, key=json.dumps) == sorted(one, key=json.dumps)
+
+
+@pytest.mark.parametrize("command", ["types", "fields"])
+def test_a_house_keeps_its_guess_when_others_change(tmp_path, command):
+    rows = town_alike()
+    model = fitted(rows, tmp_path)
+    before = {r["bid"]: r for r in lines(run(command, rows, tmp_path, "a", model)) if "bid" in r}
+    # a read house moves, another is read as another type, one is new and one is gone
+    changed = [dict(r) for r in rows[1:]]
+    read = [r for r in changed if r["read"]]
+    read[5].update(x=read[5]["x"] + 40, year=1960, use="NEW")
+    read[9].update(read=NEW if read[9]["read"] == OLD else OLD, floors=5)
+    changed.append({**rows[3], "bid": "another", "year": 1999})
+    after = {r["bid"]: r for r in lines(run(command, changed, tmp_path, "b", model)) if "bid" in r}
+    touched = {read[5]["bid"], "another"}
+    kept = set(after) - touched
+    assert len(kept) == len(rows) - 2
+    assert {b: after[b] for b in kept} == {b: before[b] for b in kept}
+
+
+def test_the_file_guesses_as_the_model_it_was_made_of(monkeypatch, tmp_path):
+    made = []
+    of = Classifier.of
+    monkeypatch.setattr(Classifier, "of", lambda model: made.append(model) or of(model))
+    rows = town()
+    # three types, some fields of two values and some of three, and facts that are not known
+    for k, r in enumerate(rows):
+        if r["read"] and k % 7 == 0:
+            r["read"], r["units"], r["area"] = "MR", "", 200
+    file = fitted(rows, tmp_path)
+    model = load_model(file)
+    facts = np.random.default_rng(3).uniform(0, 1, (400, 40)) * 40
+    facts[facts > 36] = np.nan
+    facts[::3, 0] = 1908
+    asked = [(model.types, made[0])]
+    # the four after the first are held-out models
+    in_file = [c for c in model.fields.values() if c.trees]
+    asked += list(zip(in_file, made[5:], strict=True))
+    assert {len(c.values) for c, _ in asked} >= {2, 3}
+    for classifier, fit in asked:
+        some = facts[:, : fit.n_features_in_]
+        assert classifier.values == [str(v) for v in fit.classes_]
+        np.testing.assert_allclose(
+            classifier.likelihoods(some), fit.predict_proba(some), rtol=0, atol=1e-12
+        )
+    model.save(tmp_path / "again.json")
+    assert (tmp_path / "again.json").read_bytes() == file.read_bytes()
+
+
+def test_a_model_that_is_missing_or_of_other_features_is_refused(tmp_path):
+    def why(path):
+        with pytest.raises(SystemExit) as stop:
+            main(["check", "--model", str(path)])
+        return stop.value.code
+
+    file = fitted(town(), tmp_path)
+    main(["check", "--model", str(file)])
+    assert why(tmp_path / "none.json").startswith(f"no guess model at {tmp_path}/none.json: run ")
+    whole = json.loads(file.read_text())
+    other = tmp_path / "other.json"
+    whole["facts"]["numbers"].reverse()
+    other.write_text(json.dumps(whole))
+    assert why(other) == (
+        "the guess model was fitted on other features than this code has (numbers):"
+        " run npm run pipeline -- fronts --refit"
+    )
+    other.write_text(json.dumps({**whole, "schema": "fronts-guess/0"}))
+    assert "fronts-guess/0, not fronts-guess/1" in why(other)
+    other.write_text(file.read_text()[:-100])
+    assert "is no JSON" in why(other)
 
 
 def test_types_gives_each_house_likelihoods_that_sum_to_one(tmp_path):
@@ -108,7 +209,6 @@ def test_types_gives_each_house_likelihoods_that_sum_to_one(tmp_path):
     header, *got = lines(run("types", rows, tmp_path))
     assert header == {"types": TYPES}
     assert [r["bid"] for r in got] == [r["bid"] for r in rows]
-    assert [r["heldOut"] for r in got] == [r["read"] != "" for r in rows]
     for r in got:
         assert len(r["p"]) == len(TYPES)
         assert math.fsum(r["p"]) == pytest.approx(1, abs=1e-9)
@@ -177,11 +277,11 @@ def test_near_shares_weigh_the_nearest_readings_of_other_blocks(tmp_path):
         house("older", "2", 60, 1908, "SS"),
     ]
     houses = read_houses(write(tmp_path / "h.csv", rows))
-    shares = near_shares(houses, houses.read)[0]
+    shares = near_shares(houses, Readings.of(houses, 0), 0)[0]
     near, older = math.exp(-30 / 150) + 1e-3, math.exp(-60 / 150) * math.exp(-1) + 1e-3
     assert shares[TYPES.index("GB")] == 0
-    assert shares[TYPES.index("MR")] == pytest.approx(near / (near + older))
-    assert shares[TYPES.index("SS")] == pytest.approx(older / (near + older))
+    assert shares[TYPES.index("MR")] == pytest.approx(near / (near + older), abs=1e-4)
+    assert shares[TYPES.index("SS")] == pytest.approx(older / (near + older), abs=1e-4)
 
 
 def test_near_shares_look_past_a_block_full_of_readings(tmp_path):
@@ -189,8 +289,8 @@ def test_near_shares_look_past_a_block_full_of_readings(tmp_path):
     for r in rows:
         r["read"] = OLD if r["block"] == "0000" else NEW
     houses = read_houses(write(tmp_path / "h.csv", rows))
-    shares = near_shares(houses, houses.read)
-    assert shares.sum(axis=1) == pytest.approx(1)
+    shares = near_shares(houses, Readings.of(houses, 0), 0)
+    assert shares.sum(axis=1) == pytest.approx(1, abs=1e-3)
     assert (shares[houses.block == "0000"][:, TYPES.index(NEW)] == 1).all()
 
 

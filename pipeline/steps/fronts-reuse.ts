@@ -10,12 +10,13 @@ import { FRONTS_ID, frontsInputsOf } from '../lib/fronts/artifact.js';
 import { withKeyLock } from '../lib/key-lock.js';
 import { readLock, writeLock } from '../lib/lock.js';
 import { frontsCodeHash } from '../lib/version.js';
-import { frontsCommand, frontsProblem, type FrontsCommandOpts } from './fronts.js';
+import { frontsCommand, frontsProblem, readingsWarning, type FrontsCommandOpts } from './fronts.js';
 
 /**
  * frontsCommand, skipped when an earlier run with the same code, config, inputs and hidden blocks
  * left its files in raw: the lock entry is restored from the index and nothing is derived. `force`
- * runs in full, then rewrites the index record. No `indexDir`, as on the mini fixture: always runs.
+ * runs in full, then rewrites the index record; so does `refit`, whose record is of the model it
+ * wrote. No `indexDir`, as on the mini fixture: always runs.
  */
 export async function frontsReusing(
   o: FrontsCommandOpts & { indexDir: string | null; force?: boolean }
@@ -32,11 +33,13 @@ export async function frontsReusing(
     async () => {
       // The lock may have changed while waiting: a key from before the wait is stale.
       if ((await keyNow()) !== key) return frontsCommand(cmd);
-      if (!force) {
+      if (!force && !o.refit) {
         const entry = await reusableEntry(indexDir, key, o.rawDir, o.byName, FRONTS_INDEXED);
         if (entry) {
           const others = readLock(o.lockPath).sources.filter((s) => s.id !== FRONTS_ID);
           writeLock(o.lockPath, { sources: [...others, entry] });
+          const newer = readingsWarning(o);
+          if (newer) (o.err ?? ((l: string) => console.error(l)))(newer);
           out(`fronts: reused ${key}`);
           return 0;
         }
@@ -45,7 +48,7 @@ export async function frontsReusing(
       if (code !== 0) return code;
       const entry = readLock(o.lockPath).sources.find((s) => s.id === FRONTS_ID)!;
       const sha = inputsFileOf(entry, FRONTS_INDEXED).sha256;
-      if (sha === key) writeArtifactIndex(indexDir, key, entry);
+      if (sha === key || o.refit) writeArtifactIndex(indexDir, sha, entry);
       else out(`fronts: not indexed: the run's inputs ${sha} are not ${key}`);
       return code;
     },

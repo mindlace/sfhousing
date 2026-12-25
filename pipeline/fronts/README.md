@@ -13,6 +13,8 @@ Mapillary street photos were flattened onto the known street line of each lot an
 
 No photo is stored here. The table is finished: no command remakes it.
 
+`guess-model.json` beside it is the model fitted to these readings, from which the other houses are guessed. `npm run pipeline -- fronts --refit` writes it; see [house-fronts.md](../../docs/dev/house-fronts.md#refitting).
+
 ## Columns beyond the guide
 
 | column       | what it is                                                                                                                                                                                                                                                                                                                            |

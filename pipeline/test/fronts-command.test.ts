@@ -1,5 +1,6 @@
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -19,6 +20,7 @@ import {
   frontsUpstreamVersion,
   readFronts
 } from '../lib/fronts/artifact';
+import { readFitted, readingsHash, type Fitted } from '../lib/fronts/guess-model';
 import { canonicalJson, rawPath, readLock, writeLock } from '../lib/lock';
 import type { House } from '../lib/fronts/houses';
 import { SQL_BLOCK_OF } from '../lib/road-lots';
@@ -67,6 +69,24 @@ function setup() {
   return { dir, o, out, err, indexDir: join(dir, 'fronts-index') };
 }
 
+/** Of every field one value, for certain. */
+const SURE_FIELDS = Object.fromEntries(
+  Object.entries({
+    floors: '2',
+    roof: 'plain',
+    bay: 'none',
+    bays: '0',
+    doorSide: 'left',
+    doorLevel: 'ground',
+    entry: 'recessed',
+    stair: 'none',
+    garage: 'single',
+    shop: 'n',
+    overhang: 'n',
+    tone: 'mid'
+  }).map(([field, value]) => [field, [[value, 1]]])
+);
+
 /** A model that is sure of one type a house, and of every field; counts its calls. */
 function sureModel(typeOf: (h: House) => string) {
   const seen: { read: string[]; types: Map<string, string> }[] = [];
@@ -74,32 +94,14 @@ function sureModel(typeOf: (h: House) => string) {
     async types(houses) {
       const row = (h: House) =>
         Float64Array.from([...FRONT_TYPES, 'OT'], (t) => (t === typeOf(h) ? 1 : 0));
-      const [read, unread] = [houses.filter((h) => h.reading), houses.filter((h) => !h.reading)];
-      seen.push({ read: read.map((h) => h.bid), types: new Map() });
-      return {
-        types: [...FRONT_TYPES, 'OT'],
-        heldOut: new Map(read.map((h) => [h.bid, row(h)])),
-        unread: new Map(unread.map((h) => [h.bid, row(h)]))
-      };
+      const read = houses.filter((h) => h.reading).map((h) => h.bid);
+      seen.push({ read, types: new Map() });
+      const of = new Map(houses.map((h) => [h.bid, row(h)]));
+      return { of, heldOut: of };
     },
     async fields(houses, types) {
       seen.at(-1)!.types = types;
-      const all = {
-        floors: '2',
-        roof: 'plain',
-        bay: 'none',
-        bays: '0',
-        doorSide: 'left',
-        doorLevel: 'ground',
-        entry: 'recessed',
-        stair: 'none',
-        garage: 'single',
-        shop: 'n',
-        overhang: 'n',
-        tone: 'mid'
-      };
-      const guess = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, [[v, 1]]]));
-      return new Map(houses.map((h) => [h.bid, guess])) as Awaited<
+      return new Map(houses.map((h) => [h.bid, SURE_FIELDS])) as Awaited<
         ReturnType<FrontsModel['fields']>
       >;
     }
@@ -280,6 +282,183 @@ describe('fronts --hide', () => {
 
     expect(await frontsReusing({ ...opts, hide: ['9999'] })).toBe(1);
     expect(err).toEqual(['--hide: no reading in block 9999']);
+  });
+});
+
+/**
+ * Stands in for Python: a fitted model is sure that every house is a `guess`. Held out, a house is
+ * what `heldOut` makes of the type read of it.
+ */
+function pythonOf(guess: string, heldOut: (read: string) => string) {
+  const commands: string[] = [];
+  const types = [...FRONT_TYPES, 'OT'];
+  const run = async (args: string[]) => {
+    const command = args[3];
+    const [model, csv, out] = ['--model', '--houses', '--out'].map(
+      (name) => args[args.indexOf(name) + 1]
+    );
+    commands.push(command);
+    const done = { code: 0, stdout: '', stderr: '' };
+    const whole = existsSync(model) ? JSON.parse(readFileSync(model, 'utf8')) : null;
+    if (command === 'check')
+      return whole.facts === 'these' ? done : { ...done, code: 1, stderr: 'other features\n' };
+    const [header, ...rows] = readFileSync(csv, 'utf8')
+      .trimEnd()
+      .split('\n')
+      .map((line) => line.split(','));
+    const houses = rows.map((row) => ({ bid: row[0], read: row[header.indexOf('read')] }));
+    const answer = (lines: object[]) =>
+      writeFileSync(out, lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
+    const answerTypes = (some: typeof houses, typeOf: (read: string) => string) =>
+      answer([
+        { types },
+        ...some.map((h) => ({ bid: h.bid, p: types.map((t) => +(t === typeOf(h.read))) }))
+      ]);
+    if (command === 'fit-types') {
+      const fit = { schema: 's', facts: 'these', types: { guess, trees: [[0.1, 2]] }, fields: {} };
+      writeFileSync(model, JSON.stringify(fit));
+      answerTypes(
+        houses.filter((h) => h.read !== ''),
+        heldOut
+      );
+    } else if (command === 'fit-fields') {
+      const fields = { tone: { values: ['mid'], trees: [] } };
+      writeFileSync(model, JSON.stringify({ ...whole, fields }));
+    } else if (command === 'types') answerTypes(houses, () => whole.types.guess);
+    else answer(houses.map(({ bid }) => ({ bid, ...SURE_FIELDS })));
+    return done;
+  };
+  return { commands, run };
+}
+
+describe('fronts and its fitted model', () => {
+  /** The mini's sources as a live run has them, with readings and a model file of its own. */
+  const live = (guess = 'PB', heldOut = (read: string) => read) => {
+    const made = setup();
+    const modelPath = join(made.dir, 'guess-model.json');
+    const readingsPath = join(made.dir, 'readings.tsv');
+    cpSync(READINGS, readingsPath);
+    const python = pythonOf(guess, heldOut);
+    const o: FrontsCommandOpts = {
+      ...made.o,
+      fixture: false,
+      modelPath,
+      readingsPath,
+      python: python.run,
+      now: NOW
+    };
+    return { ...made, o, commands: python.commands, modelPath, readingsPath };
+  };
+  const locked = async (o: FrontsCommandOpts) =>
+    (await readFronts(db, readLock(o.lockPath), o.rawDir, true))!;
+
+  it('--refit writes the model, from which every later run only guesses', async () => {
+    const { o, out, err, commands, modelPath, readingsPath } = live();
+    expect(await frontsCommand({ ...o, refit: true })).toBe(0);
+    expect(commands).toEqual(['fit-types', 'types', 'fit-fields', 'fields']);
+    const text = readFileSync(modelPath, 'utf8');
+    const fitted = readFitted(modelPath) as Fitted;
+    const { sources } = frontsInputsOf(readLock(o.lockPath), '');
+    const first = await locked(o);
+    const { heldOutTypePct, mix, worstMixPoints } = first.report;
+    expect(fitted).toEqual({
+      on: '2026-12-24',
+      readings: readingsHash(readFileSync(readingsPath, 'utf8')),
+      sources,
+      numbers: { heldOutTypePct: 100, mix, worstMixPoints }
+    });
+    expect(heldOutTypePct).toBe(100);
+    // a line a tree
+    expect(text.split('\n')).toContain('[0.1,2]');
+    expect(out).toContain(`wrote the guess model ${modelPath}: commit it`);
+
+    commands.length = 0;
+    out.length = 0;
+    expect(await frontsCommand(o)).toBe(0);
+    expect(commands).toEqual(['check', 'types', 'fields']);
+    expect(await locked(o)).toEqual(first);
+    expect(out).toContain('fronts.held_out_type_pct 100');
+    expect(out).toContain('fronts.model_fitted 2026-12-24');
+    expect(readFileSync(modelPath, 'utf8')).toBe(text);
+    expect(err).toEqual([]);
+  });
+
+  it('--refit leaves the file as it was where the guesses miss a bar', async () => {
+    const { o, err, modelPath } = live('PB', () => 'FCB');
+    writeFileSync(modelPath, 'as it was');
+    expect(await frontsCommand({ ...o, refit: true })).toBe(1);
+    expect(err.join()).toMatch(/the bar is 55%[^]*not written$/);
+    expect(readFileSync(modelPath, 'utf8')).toBe('as it was');
+    expect(frontsEntry(o.lockPath)).toBeUndefined();
+  });
+
+  it('stops before anything is read where the model is missing or of other features', async () => {
+    const { o, err, commands, modelPath } = live();
+    expect(await frontsCommand(o)).toBe(1);
+    expect(err).toEqual([`no guess model at ${modelPath}: run npm run pipeline -- fronts --refit`]);
+    writeFileSync(modelPath, '{"schema": "cut o');
+    expect(await frontsCommand(o)).toBe(1);
+    expect(err[1]).toMatch(/is no guess model: run npm run pipeline -- fronts --refit$/);
+    expect(commands).toEqual([]);
+
+    expect(await frontsCommand({ ...o, refit: true })).toBe(0);
+    const model = JSON.parse(readFileSync(modelPath, 'utf8'));
+    writeFileSync(modelPath, JSON.stringify({ ...model, facts: 'those' }));
+    commands.length = 0;
+    expect(await frontsCommand(o)).toBe(1);
+    expect(err[2]).toBe('other features');
+    expect(commands).toEqual(['check']);
+  });
+
+  it('takes a new reading at once, and says that the guesses do not know of it', async () => {
+    const { o, err, readingsPath, indexDir, out } = live();
+    expect(await frontsCommand({ ...o, refit: true })).toBe(0);
+    const before = (await locked(o)).records;
+    // a reading in another block, b03's
+    const all = readFileSync(readingsPath, 'utf8');
+    const other = all.split('\n')[1].replace('3512001', '8711023C');
+    writeFileSync(readingsPath, `${all}${other}\n`);
+    expect(await frontsReusing({ ...o, indexDir })).toBe(0);
+    const warning = expect.stringMatching(/readings are newer than the guess model of 2026-12-24/);
+    expect(err).toEqual([warning]);
+    const after = (await locked(o)).records;
+    expect(before.get('b03')!.source).toBe('guessed');
+    expect(after.get('b03')).toMatchObject({ source: 'read', type: after.get('b01')!.type });
+    for (const [bid, r] of before) if (bid !== 'b03') expect(after.get(bid)).toEqual(r);
+    // and again where the run is one from before
+    expect(await frontsReusing({ ...o, indexDir })).toBe(0);
+    expect(out.at(-1)).toMatch(/^fronts: reused /);
+    expect(err).toEqual([warning, warning]);
+  });
+
+  it('--hide fits a model for itself and leaves the file alone', async () => {
+    const { o, err, commands, modelPath, readingsPath } = live();
+    const all = readFileSync(readingsPath, 'utf8');
+    const other = all.split('\n')[1].replace('3512001', '8711023C');
+    writeFileSync(readingsPath, `${all}${other}\n`);
+    writeFileSync(modelPath, 'as it was');
+    expect(await frontsCommand({ ...o, hide: ['3512'] })).toBe(0);
+    expect(commands).toEqual(['fit-types', 'types', 'fit-fields', 'fields']);
+    expect(readFileSync(modelPath, 'utf8')).toBe('as it was');
+    const { report } = await locked(o);
+    expect(report).toMatchObject({ read: 1, heldOutTypePct: 100 });
+    expect(report.fittedOn).toBeUndefined();
+    expect(err).toEqual([]);
+  });
+
+  it('--refit goes with neither --hide nor --fixture, and is never reused', async () => {
+    const { o, err, commands, indexDir } = live();
+    expect(await frontsReusing({ ...o, indexDir, refit: true, hide: ['3512'] })).toBe(1);
+    expect(await frontsReusing({ ...o, indexDir, refit: true, fixture: true })).toBe(1);
+    expect(err).toEqual([
+      expect.stringMatching(/^--refit .* without --hide$/),
+      expect.stringMatching(/^--refit .* without --fixture$/)
+    ]);
+    for (let run = 1; run <= 2; run++) {
+      expect(await frontsReusing({ ...o, indexDir, refit: true })).toBe(0);
+      expect(commands.filter((c) => c === 'fit-types')).toHaveLength(run);
+    }
+    expect(readdirSync(indexDir).length).toBeGreaterThan(0);
   });
 });
 

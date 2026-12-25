@@ -205,7 +205,7 @@ const steps: Record<string, Command> = {
     }
   },
   fronts: {
-    help: "give every house one street front from its photo reading (pipeline/fronts) or a guess (needs uv), find every building's street sides, and lock the building-fronts artifact; needs current building-boxes and ground-surface entries; locks nothing when the guesses miss a bar; reuses an earlier run with the same code, config and inputs [--force: run in full] [--lock <path>: a scratch lock] [--hide <block,…>: take those blocks' readings as unread, needs --lock] [--fixture: the mini fixture from its own readings and guesses, pipeline/test/fixtures/mini/fronts; runs no Python]",
+    help: "give every house one street front from its photo reading (pipeline/fronts) or a guess of the fitted model there (needs uv), find every building's street sides, and lock the building-fronts artifact; needs current building-boxes and ground-surface entries; reuses an earlier run with the same code, config and inputs [--refit: fit the guess model anew to the readings and write pipeline/fronts/guess-model.json, or neither that nor the artifact when the guesses miss a bar] [--force: run in full] [--lock <path>: a scratch lock] [--hide <block,…>: take those blocks' readings as unread, guessing from a model fitted without them and not kept, needs --lock] [--fixture: the mini fixture from its own readings and guesses, pipeline/test/fixtures/mini/fronts; runs no Python]",
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const lock = str(args.flags.lock);
@@ -220,6 +220,7 @@ const steps: Record<string, Command> = {
         byName: fixture,
         repoRoot: ROOT,
         fixture,
+        refit: args.flags.refit === true,
         hide: hide?.split(',').filter((b) => b !== ''),
         indexDir: fixture ? null : sharedCache().frontsIndex,
         force: args.flags.force === true

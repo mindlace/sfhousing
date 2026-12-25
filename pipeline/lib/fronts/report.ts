@@ -1,17 +1,12 @@
-// How good the guesses are, by hiding what was read: the report of the `fronts` command and the two
-// bars it is held to (FRONTS.bars).
+// How good the guesses are, by hiding what was read, and the two bars they are held to (FRONTS.bars);
+// and the report of the `fronts` command.
 import { FRONTS, FRONT_TYPES } from '../../fronts-config.js';
 import { trainingType, type House } from './houses.js';
 import type { FrontRecord, FrontType } from './record.js';
 import { drawTypes } from './rules.js';
 
-export interface FrontsReport {
-  /** Buildings with a record: those read and those guessed. */
-  houses: number;
-  read: number;
-  guessed: number;
-  /** Of the houses, those whose street the second try found (`citySides`). */
-  secondTry: number;
+/** What a fit of the guess model is held to. They stay with the model (`guess-model.ts`). */
+export interface GuessNumbers {
   /** The share of read houses whose likeliest type, with their block hidden, is the one read. */
   heldOutTypePct: number;
   /**
@@ -21,6 +16,17 @@ export interface FrontsReport {
   mix: Record<FrontType, { readPct: number; guessedPct: number }>;
   /** The most a type's two shares differ, in percentage points. */
   worstMixPoints: number;
+}
+
+export interface FrontsReport extends GuessNumbers {
+  /** Buildings with a record: those read and those guessed. */
+  houses: number;
+  read: number;
+  guessed: number;
+  /** Of the houses, those whose street the second try found (`citySides`). */
+  secondTry: number;
+  /** The day the guess model was fitted; none for one fitted in the run itself. */
+  fittedOn?: string;
   /** Buildings with no record, by why. */
   none: Record<'no_side' | 'not_residential' | 'tower', number>;
 }
@@ -30,19 +36,15 @@ const percent = (part: number, whole: number): number =>
 
 /**
  * @param i.runs every house, in the runs of `runsOf`
- * @param i.second the buildings the second try gave a side, houses or not
  * @param i.heldOut the likelihoods of each read house from a model that saw nothing of its block
- *   (`TypeLikelihoods.heldOut`). A run is drawn for its read houses only: the model of an unread
+ *   (`fitTypes`). A run is drawn for its read houses only: the model of an unread
  *   one has seen its neighbours.
  */
-export function reportOf(i: {
+export function guessNumbers(i: {
   runs: House[][];
   heldOut: ReadonlyMap<string, Float64Array>;
-  second: ReadonlySet<string>;
-  none: FrontsReport['none'];
-}): FrontsReport {
-  const houses = i.runs.flat();
-  const read = houses.filter((h) => h.reading);
+}): GuessNumbers {
+  const read = i.runs.flat().filter((h) => h.reading);
   const right = read.filter((h) => {
     const p = i.heldOut.get(h.bid)!;
     return ([...FRONT_TYPES, 'OT'] as const)[p.indexOf(Math.max(...p))] === trainingType(h);
@@ -63,22 +65,37 @@ export function reportOf(i: {
         guessedPct: shareOf(type, (h) => drawn.get(h.bid))
       }
     ])
-  ) as FrontsReport['mix'];
+  ) as GuessNumbers['mix'];
   const apart = Object.values(mix).map((m) => Math.abs(m.readPct - m.guessedPct));
   return {
-    houses: houses.length,
-    read: read.length,
-    guessed: houses.length - read.length,
-    secondTry: houses.filter((h) => i.second.has(h.bid)).length,
     heldOutTypePct: percent(right.length, read.length),
     mix,
-    worstMixPoints: Math.round(100 * Math.max(...apart)) / 100,
+    worstMixPoints: Math.round(100 * Math.max(...apart)) / 100
+  };
+}
+
+/** @param i.second the buildings the second try gave a side, houses or not */
+export function reportOf(i: {
+  houses: House[];
+  numbers: GuessNumbers;
+  fittedOn?: string;
+  second: ReadonlySet<string>;
+  none: FrontsReport['none'];
+}): FrontsReport {
+  const read = i.houses.filter((h) => h.reading).length;
+  return {
+    houses: i.houses.length,
+    read,
+    guessed: i.houses.length - read,
+    secondTry: i.houses.filter((h) => i.second.has(h.bid)).length,
+    ...i.numbers,
+    ...(i.fittedOn !== undefined && { fittedOn: i.fittedOn }),
     none: i.none
   };
 }
 
-/** Which bars the report misses, a line each; none when the records can be locked. */
-export function barsMissed(r: Pick<FrontsReport, 'heldOutTypePct' | 'worstMixPoints'>): string[] {
+/** Which bars the guesses miss, a line each; none when the records can be locked. */
+export function barsMissed(r: Pick<GuessNumbers, 'heldOutTypePct' | 'worstMixPoints'>): string[] {
   const { heldOutTypePct, mixPoints } = FRONTS.bars;
   const missed: string[] = [];
   if (r.heldOutTypePct < heldOutTypePct)
@@ -106,6 +123,7 @@ export function reportLines(r: FrontsReport, records: Iterable<FrontRecord>): st
     ...FRONT_TYPES.map(
       (t) => `fronts.type.${t} read ${drawn.read.get(t) ?? 0}, guessed ${drawn.guessed.get(t) ?? 0}`
     ),
+    ...(r.fittedOn === undefined ? [] : [`fronts.model_fitted ${r.fittedOn}`]),
     `fronts.held_out_type_pct ${r.heldOutTypePct}`,
     ...FRONT_TYPES.map(
       (t) => `fronts.mix_pct.${t} read ${r.mix[t].readPct}, guessed ${r.mix[t].guessedPct}`

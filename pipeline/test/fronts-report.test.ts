@@ -3,7 +3,13 @@ import { FRONT_TYPES } from '../fronts-config';
 import type { House } from '../lib/fronts/houses';
 import type { Reading } from '../lib/fronts/readings';
 import type { FrontType } from '../lib/fronts/record';
-import { barsMissed, reportOf, type FrontsReport } from '../lib/fronts/report';
+import {
+  barsMissed,
+  guessNumbers,
+  reportLines,
+  reportOf,
+  type FrontsReport
+} from '../lib/fronts/report';
 
 type Read = FrontType | 'OT';
 const NONE = { no_side: 3, not_residential: 2, tower: 1 };
@@ -31,7 +37,8 @@ function report(runs: House[][], of: (h: House) => Partial<Record<Read, number>>
   const read = runs.flat().filter((h) => h.reading);
   const heldOut = new Map(read.map((h) => [h.bid, chances(of(h))]));
   // The second try found house 3, and a building with no record.
-  return reportOf({ runs, heldOut, second: new Set(['b3', 'shop']), none: NONE });
+  const numbers = guessNumbers({ runs, heldOut });
+  return reportOf({ houses: runs.flat(), numbers, second: new Set(['b3', 'shop']), none: NONE });
 }
 
 describe('reportOf', () => {
@@ -90,6 +97,19 @@ describe('reportOf', () => {
     expect(mix.FCB.guessedPct + mix.GB.guessedPct).toBeCloseTo(100, 6);
     // One draw for each run of two: always a whole run.
     expect((mix.FCB.guessedPct * 10) % 1).toBeCloseTo(0, 6);
+  });
+
+  it('takes the numbers of a model fitted earlier as they are, and names its day', () => {
+    const runs = [[house(1, 'FCB'), house(2, null)]];
+    const fitted = report(runs, () => ({ FCB: 1 }));
+    const { heldOutTypePct, mix, worstMixPoints } = fitted;
+    const numbers = { heldOutTypePct, mix, worstMixPoints };
+    const at = { houses: runs[0], numbers, second: new Set<string>(), none: NONE };
+    expect(reportOf(at)).toEqual({ ...fitted, secondTry: 0 });
+    expect(reportLines(reportOf(at), []).join()).not.toContain('model_fitted');
+    const got = reportOf({ ...at, fittedOn: '2026-12-25' });
+    expect(got).toMatchObject({ fittedOn: '2026-12-25', heldOutTypePct: 100 });
+    expect(reportLines(got, [])).toContain('fronts.model_fitted 2026-12-25');
   });
 
   it('is whole with no readings', () => {

@@ -30,7 +30,17 @@ It never changes a side the first try found. Two buildings on one lot that both 
 
 `housesOf` (`houses.ts`) joins each main side to its lot, the assessor's year and use, the street roof edge and the reading. A building on a lot with no homes gets no record.
 
-The guesses come from a small Python model (`pipeline/fronts-model`, run by `python.ts` through uv). It learns from the readings: first a likelihood for each type, then one for each field given the type. A read house's own likelihoods come from a model that never saw its block; they grade the guesses.
+The guesses come from a small model, fitted once and kept in the repository as text: `pipeline/fronts/guess-model.json`. It gives first a likelihood for each type, then one for each field given the type. Python makes and reads it (`pipeline/fronts-model`, run by `python.ts` through uv). Beside its trees the file holds what else a guess depends on: the order of the facts, the land uses it knows, and a table of the houses it was fitted to (block, place, year, type), from which it knows what the houses nearby are. There is no correction of the mix to keep: types are drawn by likelihood.
+
+So a guess stays put. `fronts` never fits: it asks the file about each house, one at a time, and a house whose own facts have not changed gets the same likelihoods and the same draw, whatever changed elsewhere. Two things still change a guess: another fact of the house itself (its street side, height, year or use), and its run. A run of like houses shares one type, so it follows a reading made in it or a house that joins or leaves it.
+
+A new photo reading counts at once for the house it reads and for its run. The other guesses learn from it at the next refit, and `fronts` warns until then that the readings are newer than the model.
+
+### Refitting
+
+`npm run pipeline -- fronts --refit` is the only way the file changes. It fits the model to all readings, grades it (a read house's likelihoods come from models that never saw its block) and holds it to the two bars below. If it passes it writes the file, then makes the records from it and locks them. The file keeps its numbers, the day, the hash of the readings and the locked inputs it was made of; they reach the report and V46 in every later run.
+
+Refit when readings were added or corrected, when a fact is added or computed otherwise (`features.py`: `fronts` then stops, naming the features that differ), or when the rules changed enough that the kept numbers no longer describe them. The numbers are of the refit: a change to the rules alone does not measure them again. Expect many guessed houses to change type, about one in seven when the inputs hardly moved, so do not refit as part of another change. Commit the model file, then run `fronts` once more, since the file is part of its code hash.
 
 To run the model's own tests, name the venv, so that none is made inside the project:
 
@@ -54,10 +64,12 @@ A house read as OT has no matching front and gets the likeliest type its year al
 
 ## The command
 
-`npm run pipeline -- fronts [--force] [--lock <path>] [--hide <block,…>] [--fixture]` needs uv and current `building-boxes` and `ground-surface` entries. It takes about 200 seconds and reads no network once the Python packages are installed.
+`npm run pipeline -- fronts [--refit] [--force] [--lock <path>] [--hide <block,…>] [--fixture]` needs uv, the fitted model and current `building-boxes` and `ground-surface` entries. It takes a few minutes and reads no network once the Python packages are installed.
 
-- It prints the report, then checks two bars: the hidden type is guessed right for at least 55% of read houses, and no type's share differs from the readings' by more than 5 points. A run that misses one exits 1 and locks nothing.
-- `--hide` takes the readings of those assessor's blocks as unread, to compare guesses with photos. It needs a scratch lock (`--lock`).
+- It stops before reading anything when the model file is missing or was fitted on other features.
+- It prints the report, then checks two bars: the hidden type is guessed right for at least 55% of read houses, and no type's share differs from the readings' by more than 5 points. A run that misses one exits 1 and locks nothing; with `--refit` it leaves the model file as it was.
+- `--refit` fits the model anew ([Refitting](#refitting)). It is never reused, and goes with neither `--hide` nor `--fixture`.
+- `--hide` takes the readings of those assessor's blocks as unread, to compare guesses with photos. It needs a scratch lock (`--lock`). It guesses from a model fitted for that run without those readings, and never writes the file.
 - An earlier run with the same code, config, inputs and hidden blocks is restored from `fronts-index/` in the shared cache (`fronts: reused <key>`). `--force` runs in full.
 - `--fixture` makes the mini fixture's records from its own readings and `guesses.json`, with no Python and no bars.
 
@@ -166,7 +178,8 @@ An error after which the library cannot be trusted (`isTrap`: a trap, or a stack
 
 - houses read and guessed, how many of them the second try found (`second_try`), and buildings with no record by why (`no_side`, `not_residential`, `tower`);
 - records of each type, read and guessed;
-- `held_out_type_pct`: how often a read house's type is guessed right with its block hidden;
+- `model_fitted`: the day of the fit, where the guesses are of a model fitted earlier;
+- `held_out_type_pct`: how often a read house's type is guessed right with its block hidden, measured at the fit;
 - `mix_pct` and `worst_mix_points`: each type's share of the read houses as read, and as the rules draw it with the readings hidden. The two cover the same houses. The guessed records' own mix differs from the readings' because unread houses stand elsewhere;
 - from the locked solids, `fronts.drawn` by type, and `fronts.fallback.<reason>.<type>` with the first ten buildings of each.
 

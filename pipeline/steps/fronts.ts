@@ -1,6 +1,7 @@
-// `npm run pipeline -- fronts [--fixture]`: find every building's street sides, give each house one
-// front record from its photo reading or a guess (pipeline/lib/fronts, pipeline/fronts-model), hold
-// the guesses to the readings, and lock the records and sides as the `building-fronts` artifact.
+// `npm run pipeline -- fronts [--refit] [--fixture]`: find every building's street sides, give each
+// house one front record from its photo reading or a guess (pipeline/lib/fronts), and lock the
+// records and sides as the `building-fronts` artifact. The guesses come from the fitted model in
+// pipeline/fronts; `--refit` fits it anew (pipeline/fronts-model) and holds it to the readings.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,17 +20,35 @@ import {
   frontsUpstreamVersion
 } from '../lib/fronts/artifact.js';
 import { citySides } from '../lib/fronts/city.js';
-import { housesOf, lotsOfBuildings } from '../lib/fronts/houses.js';
+import { housesOf, lotsOfBuildings, type House } from '../lib/fronts/houses.js';
 import { lngLatOf } from '../lib/fronts/place.js';
 import {
+  GUESS_MODEL,
+  newerReadings,
+  readFitted,
+  readingsHash,
+  writeGuessModel,
+  type Fitted
+} from '../lib/fronts/guess-model.js';
+import {
+  fitFields,
+  fitTypes,
+  frontsRun,
   guessFields,
   guessTypes,
+  modelProblem,
   type FieldGuess,
   type TypeLikelihoods
 } from '../lib/fronts/python.js';
 import { readReadings, type Reading } from '../lib/fronts/readings.js';
 import type { FrontRecord } from '../lib/fronts/record.js';
-import { barsMissed, reportLines, reportOf } from '../lib/fronts/report.js';
+import {
+  barsMissed,
+  guessNumbers,
+  reportLines,
+  reportOf,
+  type GuessNumbers
+} from '../lib/fronts/report.js';
 import { drawTypes, recordOf, runsOf } from '../lib/fronts/rules.js';
 import { addressesByLot, lotsByPlace, type Street } from '../lib/fronts/sides.js';
 import { FRONT_TYPES } from '../fronts-config.js';
@@ -56,14 +75,23 @@ const MINI = join(import.meta.dirname, '../test/fixtures/mini');
 /** The mini fixture's fixed retrieval date, as `boxes --fixture` stamps it (make-fixture.ts). */
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 
-/** Where the guesses come from: Python, or the mini fixture's file. */
+/** Where the guesses come from: the model in the repository, one fitted now, the mini's file. */
 export interface FrontsModel {
-  types(houses: Parameters<typeof guessTypes>[0], work: string): Promise<TypeLikelihoods>;
+  /**
+   * The likelihoods of every house, and how good such guesses are: numbers that came with the model,
+   * or, for one fitted now, the likelihoods of each read house from models that never saw its block.
+   */
+  types(
+    houses: House[],
+    work: string
+  ): Promise<{ of: TypeLikelihoods } & ({ heldOut: TypeLikelihoods } | { numbers: GuessNumbers })>;
   fields(
-    houses: Parameters<typeof guessTypes>[0],
+    houses: House[],
     types: Map<string, string>,
     work: string
   ): Promise<Map<string, FieldGuess>>;
+  /** The day it was fitted, where that was in an earlier run. */
+  fittedOn?: string;
 }
 
 export interface FrontsCommandOpts {
@@ -77,14 +105,22 @@ export interface FrontsCommandOpts {
   fixture?: boolean;
   /** Lock nothing when the guesses miss a bar (default yes; no with `fixture`, two readings). */
   bars?: boolean;
-  /** Blocks whose readings count as unread; for scratch locks only. */
+  /**
+   * Blocks whose readings count as unread; for scratch locks only. The guesses are then of a model
+   * fitted without them, which is not kept.
+   */
   hide?: readonly string[];
+  /** Fit the guess model anew and write its file, unless it misses a bar. */
+  refit?: boolean;
   /** The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date). */
   now?: Date;
   out?: (line: string) => void;
   err?: (line: string) => void;
-  /** Tests swap the model (default Python, the mini's guesses.json with `fixture`). */
+  /** Tests swap the model (default the fitted one, the mini's guesses.json with `fixture`). */
   model?: FrontsModel;
+  /** The fitted model's file (default the committed one), and what runs its Python. */
+  modelPath?: string;
+  python?: typeof frontsRun;
   /** The photo readings (default the committed ones, the mini's own with `fixture`). */
   readingsPath?: string;
 }
@@ -101,6 +137,9 @@ export async function frontsProblem(o: FrontsCommandOpts): Promise<string | null
     resolve(o.lockPath) === join(MINI, 'sources.lock.json');
   if (o.hide?.length && committed)
     return '--hide makes records with readings left out: it needs a scratch lock (--lock <path>)';
+  if (o.refit && o.hide?.length)
+    return '--refit writes the guess model from every reading: it goes without --hide';
+  if (o.refit && o.fixture) return '--refit needs the live readings: it goes without --fixture';
   if (!existsSync(o.lockPath)) return `no ${o.lockPath}: run npm run pipeline -- fetch first`;
   const lock = readLock(o.lockPath);
   const missing = FRONTS_RECORDED.filter((id) => !lock.sources.some((s) => s.id === id));
@@ -126,22 +165,78 @@ function fixtureModel(file: string): FrontsModel {
   const types = [...FRONT_TYPES, 'OT'];
   return {
     async types(houses) {
-      const of = (read: boolean) =>
-        new Map(
-          houses
-            .filter((h) => (h.reading !== null) === read)
-            .map((h) => {
-              const p = guesses[h.bid]?.types ?? guesses.default.types!;
-              return [h.bid, Float64Array.from(types, (t) => p[t] ?? 0)] as const;
-            })
-        );
-      return { types, unread: of(false), heldOut: of(true) };
+      const of = new Map(
+        houses.map((h) => {
+          const p = guesses[h.bid]?.types ?? guesses.default.types!;
+          return [h.bid, Float64Array.from(types, (t) => p[t] ?? 0)] as const;
+        })
+      );
+      return { of, heldOut: of };
     },
     async fields(houses) {
       const all = guesses.default.fields!;
       return new Map(houses.map((h) => [h.bid, { ...all, ...guesses[h.bid]?.fields }]));
     }
   };
+}
+
+/** The model of the repository, which only answers. */
+function fittedModel(file: string, { on, numbers }: Fitted, run: typeof frontsRun): FrontsModel {
+  return {
+    fittedOn: on,
+    types: async (houses, work) => ({
+      of: await guessTypes({ houses, model: file, work }, { run }),
+      numbers
+    }),
+    fields: (houses, types, work) => guessFields({ houses, model: file, work }, types, { run })
+  };
+}
+
+const fitFile = (work: string): string => join(work, 'guess-model.json');
+
+/**
+ * A model fitted to the readings of this run. Its guesses are read back from its file, so that they
+ * are those of every later run.
+ */
+function fittingModel(run: typeof frontsRun): FrontsModel {
+  return {
+    async types(houses, work) {
+      const asked = { houses, model: fitFile(work), work };
+      const heldOut = await fitTypes(asked, { run });
+      return { heldOut, of: await guessTypes(asked, { run }) };
+    },
+    async fields(houses, types, work) {
+      const asked = { houses, model: fitFile(work), work };
+      await fitFields(asked, types, { run });
+      return guessFields(asked, types, { run });
+    }
+  };
+}
+
+/** The model the run guesses with, or why it cannot. */
+async function modelOf(o: FrontsCommandOpts): Promise<FrontsModel | { problem: string }> {
+  if (o.model) return o.model;
+  if (o.fixture) return fixtureModel(join(MINI, 'fronts/guesses.json'));
+  const run = o.python ?? frontsRun;
+  if (o.refit || o.hide?.length) return fittingModel(run);
+  const file = o.modelPath ?? GUESS_MODEL;
+  const fitted = readFitted(file);
+  if ('problem' in fitted) return fitted;
+  const problem = await modelProblem(file, { run });
+  return problem === null ? fittedModel(file, fitted, run) : { problem };
+}
+
+const readingsOf = (o: FrontsCommandOpts): string =>
+  readFileSync(
+    o.readingsPath ?? (o.fixture ? join(MINI, 'fronts/readings.tsv') : READINGS),
+    'utf8'
+  );
+
+/** That the photo readings are newer than the guess model the run takes; null when they are not. */
+export function readingsWarning(o: FrontsCommandOpts): string | null {
+  if (o.model || o.fixture || o.refit || o.hide?.length) return null;
+  const fitted = readFitted(o.modelPath ?? GUESS_MODEL);
+  return 'problem' in fitted ? null : newerReadings(fitted, readingsHash(readingsOf(o)));
 }
 
 /** Public centrelines as steps/boxes.ts chooses them; its query is in the boxes' code hash. */
@@ -241,9 +336,9 @@ async function writeParquet(
 
 /**
  * Refuse without the sources, the building boxes and the ground locked, current and in raw
- * (`frontsProblem`); find the street sides, guess, draw the types and fill a record a house; print
- * the report and lock the artifact. A run that misses a bar (`barsMissed`) locks nothing. Returns
- * the exit code.
+ * (`frontsProblem`), or a guess model for this code; find the street sides, guess, draw the types and
+ * fill a record a house; print the report and lock the artifact. A run that misses a bar
+ * (`barsMissed`) locks nothing and leaves the model's file as it was. Returns the exit code.
  */
 export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -254,10 +349,18 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
     err(problem);
     return 1;
   }
+  const model = await modelOf(o);
+  if ('problem' in model) {
+    err(model.problem);
+    return 1;
+  }
+  const newer = readingsWarning(o);
+  if (newer) err(newer);
   const lock = readLock(o.lockPath);
-  const inputs = frontsInputsOf(lock, await frontsCodeHash(o.repoRoot), o.hide);
-  const readingsPath = o.readingsPath ?? (o.fixture ? join(MINI, 'fronts/readings.tsv') : READINGS);
-  const read = readReadings(readFileSync(readingsPath, 'utf8'));
+  const inputsNow = async () => frontsInputsOf(lock, await frontsCodeHash(o.repoRoot), o.hide);
+  let inputs = await inputsNow();
+  const readingsText = readingsOf(o);
+  const read = readReadings(readingsText);
   const hide = new Set(o.hide);
   const unread = [...hide].filter(
     (block) => ![...read.keys()].some((lot) => blockOf(lot) === block)
@@ -267,11 +370,6 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
     return 1;
   }
   const readings = new Map([...read].filter(([lot]) => !hide.has(blockOf(lot))));
-  const model =
-    o.model ??
-    (o.fixture
-      ? fixtureModel(join(MINI, 'fronts/guesses.json'))
-      : { types: guessTypes, fields: guessFields });
   const towers = new Set(
     [...readShapeFiles(o.fixture ? join(MINI, 'towers') : TOWERS_DIR).values()].flatMap((file) => [
       file.bid,
@@ -289,8 +387,10 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
     const { sides, second } = await sidesOf(db, ground, readings, towers);
     const houses = await housesOf(db, sides, readings);
     const runs = runsOf(houses, sides);
-    const likelihoods = await model.types(houses, work);
-    const types = drawTypes(runs, new Map([...likelihoods.unread, ...likelihoods.heldOut]));
+    const { of, ...held } = await model.types(houses, work);
+    const numbers =
+      'numbers' in held ? held.numbers : guessNumbers({ runs, heldOut: held.heldOut });
+    const types = drawTypes(runs, of);
     const guesses = await model.fields(houses, types, work);
     const records: FrontRecord[] = runs.flatMap((run) =>
       run.map((h) => recordOf(h, types.get(h.bid)!, guesses.get(h.bid)!, run))
@@ -308,12 +408,28 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
       if (housed.has(bid)) continue;
       none[towers.has(bid) ? 'tower' : fronting.has(bid) ? 'not_residential' : 'no_side']++;
     }
-    const report = reportOf({ runs, heldOut: likelihoods.heldOut, second, none });
+    const { fittedOn } = model;
+    const report = reportOf({ houses, numbers, fittedOn, second, none });
     for (const line of reportLines(report, records)) out(line);
     const missed = (o.bars ?? !o.fixture) ? barsMissed(report) : [];
     if (missed.length > 0) {
       err(`${missed.join('\n')}\n${FRONTS_ID} not written`);
       return 1;
+    }
+    if (o.refit) {
+      const file = o.modelPath ?? GUESS_MODEL;
+      const on = (o.now ?? new Date()).toISOString().slice(0, 10);
+      const { sources } = inputs;
+      writeGuessModel(file, fitFile(work), {
+        on,
+        readings: readingsHash(readingsText),
+        sources,
+        numbers
+      });
+      report.fittedOn = on;
+      // the model is code: what the run is of has changed with it
+      inputs = await inputsNow();
+      out(`wrote the guess model ${file}: commit it`);
     }
 
     const local = {
