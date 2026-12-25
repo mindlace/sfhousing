@@ -6,6 +6,7 @@ import { parseManifest } from '$lib/data/manifest';
 import type { ParcelRecord } from '$lib/data/parcel';
 import { decodeParcelChunk } from '$lib/data/parcel-chunk';
 import { synthCity } from '$lib/sim/world/fixtures/synth-city';
+import { fileInDir } from '../../../../../scripts/lib/dataset-files';
 
 const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 const FIXTURE_DIR = join(ROOT, 'e2e/fixtures/data/fixture-0');
@@ -25,9 +26,8 @@ export function dirRecords(dir: string): ParcelRecord[] {
   let hit = byDir.get(dir);
   if (!hit) {
     const manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-    const prefix = `/data/${manifest.datasetVersion}/`;
     hit = manifest.chunks.flatMap((c) =>
-      decodeParcelChunk(readFileSync(join(dir, c.url.slice(prefix.length)), 'utf8'))
+      decodeParcelChunk(readFileSync(fileInDir(dir, manifest, c.url), 'utf8'))
     );
     byDir.set(dir, hit);
   }

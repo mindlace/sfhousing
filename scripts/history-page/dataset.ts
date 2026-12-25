@@ -6,12 +6,17 @@
  * file is checked against its header's length and each chunk against the manifest's count, so a
  * cut-short copy is refused rather than read as fewer buildings or lots.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ManifestSchema, type Manifest } from '../../src/lib/data/manifest';
+import {
+  ManifestSchema,
+  manifestFiles,
+  manifestUrl,
+  type Manifest,
+  type ManifestFile
+} from '../../src/lib/data/manifest';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
-import { collectDataPaths } from '../data-local';
 import { checkWholeTiles } from './tiles';
 
 export interface DatasetFiles {
@@ -24,27 +29,18 @@ export interface DatasetFiles {
   tiles: string;
 }
 
-/** The path under `/data/<version>/` of a manifest URL. */
-function relOf(url: string, version: string): string {
-  const prefix = `/data/${version}/`;
-  if (!url.startsWith(prefix)) throw new Error(`URL ${url} is outside version ${version}`);
-  return url.slice(prefix.length);
+/** The files the shapes need, by their place in the manifest. */
+function neededFiles(manifest: Manifest): ManifestFile[] {
+  return manifestFiles(manifest).filter(
+    (f) => f.key === 'buildingsTiles' || f.key.startsWith('chunks.')
+  );
 }
 
-/** The paths the shapes need, from the dataset's own list of its files. */
-function neededPaths(manifest: Manifest, version: string): string[] {
-  const wanted = new Set([
-    relOf(manifest.buildingsTiles, version),
-    ...manifest.chunks.map((c) => relOf(c.url, version))
-  ]);
-  return collectDataPaths(manifest, version).filter((rel) => wanted.has(rel));
-}
-
-async function fetchInto(base: string, version: string, rel: string, dir: string): Promise<void> {
-  const file = join(dir, rel);
+async function fetchInto(base: string, url: string, name: string, dir: string): Promise<void> {
+  const file = join(dir, name);
   if (existsSync(file)) return;
-  const res = await fetch(`${base}/data/${version}/${rel}`);
-  if (!res.ok) throw new Error(`fetch ${rel} failed: ${res.status}`);
+  const res = await fetch(`${base}${url}`);
+  if (!res.ok) throw new Error(`fetch ${name} failed: ${res.status}`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(`${file}.part`, Buffer.from(await res.arrayBuffer()));
   renameSync(`${file}.part`, file);
@@ -58,26 +54,36 @@ export async function datasetFiles(
   version: string,
   opts: { from?: string; dir?: string; cache: string }
 ): Promise<DatasetFiles> {
+  const manifestIn = (folder: string): Manifest => {
+    const m = ManifestSchema.parse(JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')));
+    if (m.datasetVersion !== version)
+      throw new Error(`the dataset at ${folder} is ${m.datasetVersion}, not ${version}`);
+    return m;
+  };
   let dir = opts.dir;
   if (dir === undefined) {
     if (!opts.from) throw new Error('datasetFiles: give a directory or an origin');
     const base = opts.from.replace(/\/$/, '');
     dir = join(opts.cache, version);
-    await fetchInto(base, version, 'manifest.json', dir);
-    const manifest = ManifestSchema.parse(
-      JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
-    );
-    for (const rel of neededPaths(manifest, version)) await fetchInto(base, version, rel, dir);
+    await fetchInto(base, manifestUrl(version), 'manifest.json', dir);
+    let fetched: Manifest;
+    try {
+      fetched = manifestIn(dir);
+    } catch (e) {
+      // Not kept in the cache, so that the next run asks again.
+      rmSync(join(dir, 'manifest.json'));
+      throw e;
+    }
+    for (const f of neededFiles(fetched)) await fetchInto(base, f.url, f.name, dir);
   }
   const root = dir;
-  const manifest = ManifestSchema.parse(
-    JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'))
+  const manifest = manifestIn(root);
+  const nameOf = new Map(neededFiles(manifest).map((f) => [f.key, f.name]));
+  const chunkPath = new Map(
+    manifest.chunks.map((c, i) => [c.cellId, nameOf.get(`chunks.${i}.url`)!])
   );
-  if (manifest.datasetVersion !== version)
-    throw new Error(`the dataset at ${root} is ${manifest.datasetVersion}, not ${version}`);
-  const chunkPath = new Map(manifest.chunks.map((c) => [c.cellId, relOf(c.url, version)]));
   const counts = new Map(manifest.chunks.map((c) => [c.cellId, c.parcelCount]));
-  const tiles = join(root, relOf(manifest.buildingsTiles, version));
+  const tiles = join(root, nameOf.get('buildingsTiles')!);
   await checkWholeTiles(tiles);
   const chunk = (cellId: string): unknown => {
     const rel = chunkPath.get(cellId);

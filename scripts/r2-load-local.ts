@@ -11,22 +11,28 @@ function walk(dir: string): string[] {
 }
 
 /**
- * Load every file under `dir` into local R2 at data/<version>/, then drop wrangler's persisted
- * Cache API state: the adapter worker caches /data responses (immutable, 1y) in caches.default
- * and `wrangler dev` persists it, so a reloaded version would otherwise keep serving old bytes.
+ * Drops wrangler's persisted Cache API state: the adapter worker caches /data responses (immutable,
+ * 1y) in caches.default and `wrangler dev` persists it, so a reloaded version would otherwise keep
+ * serving old bytes.
  */
+export function purgeLocalCache(projectRoot: string): void {
+  rmSync(join(projectRoot, '.wrangler/state/v3/cache'), { recursive: true, force: true });
+}
+
+/** Load every file under `dir` into local R2 at data/<version>/, then `purgeLocalCache`. */
 export function loadLocal(
   dir: string,
   version: string,
   projectRoot: string,
-  put: (version: string, rel: string, file: string) => void = putLocal
+  put: (key: string, file: string) => void = putLocal
 ): number {
   const root = resolve(dir);
   const files = walk(root)
     .filter((f) => f !== join(root, 'README.md') && !basename(f).startsWith('.'))
     .sort();
-  for (const file of files) put(version, relative(root, file).split(sep).join('/'), file);
-  rmSync(join(projectRoot, '.wrangler/state/v3/cache'), { recursive: true, force: true });
+  for (const file of files)
+    put(`data/${version}/${relative(root, file).split(sep).join('/')}`, file);
+  purgeLocalCache(projectRoot);
   return files.length;
 }
 

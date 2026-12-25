@@ -15,13 +15,7 @@ import { monthFirstDay } from '../../src/lib/sim/world/months';
 import type { WorldSetting } from '../../src/lib/timeline/world-setting';
 import { addPolicy, type AddChoice } from '../../src/lib/timeline/add';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../../src/lib/timeline/policy4';
-import {
-  DEFAULT_ORIGIN,
-  openEngine,
-  parseSourceArgs,
-  versionFetch,
-  type Engine
-} from './engine-runner';
+import { DEFAULT_ORIGIN, openEngine, parseSourceArgs, type Engine } from './engine-runner';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
 /** Enough for one fill of the fixture's window; a hook argument, not a wait. */
@@ -332,30 +326,6 @@ describe('the queue and its guard', () => {
 });
 
 describe('sources', () => {
-  it('version source answers a failed fetch as 404', async () => {
-    const calls: string[] = [];
-    const fakeFetch = (async (input: string | URL | Request) => {
-      const url = String(input);
-      calls.push(url);
-      if (url.endsWith('/throws.json')) throw new Error('offline');
-      if (url.endsWith('/broken.json')) return new Response('no', { status: 500 });
-      return new Response('{"a":1}', { status: 200 });
-    }) as typeof fetch;
-    const src = versionFetch('v', 'https://o', fakeFetch);
-    const thrown = await src.fetch('/data/v/throws.json');
-    expect({ ok: thrown.ok, status: thrown.status }).toEqual({ ok: false, status: 404 });
-    const broken = await src.fetchBytes('/data/v/broken.json');
-    expect({ ok: broken.ok, status: broken.status }).toEqual({ ok: false, status: 404 });
-    const one = await src.fetch('/data/v/good.json');
-    expect(one.ok).toBe(true);
-    expect(await one.json()).toEqual({ a: 1 });
-    const two = await src.fetchBytes('/data/v/good.json');
-    expect(two.ok).toBe(true);
-    expect(new TextDecoder().decode(await two.arrayBuffer())).toBe('{"a":1}');
-    expect(calls.filter((u) => u === 'https://o/data/v/good.json')).toHaveLength(1);
-    expect(calls).toContain('https://o/data/v/throws.json');
-  });
-
   it('no dataset at a directory', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'engine-'));
     temps.push(dir);

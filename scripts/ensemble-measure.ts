@@ -83,6 +83,7 @@ import { withMoney } from '../src/lib/sim/world/world';
 import { createTimelineHost } from '../src/lib/sim/world/host';
 import { datasetFetch } from '../src/lib/sim/world/runner/test/harness';
 import type { TimelineHostRequest, TimelineHostResponse } from '../src/lib/sim/timeline-protocol';
+import { dirSource, fileInDir } from './lib/dataset-files';
 
 /**
  * The bench city with the bench baseline as money (as `compile.perf.spec.ts` builds the bench
@@ -226,25 +227,12 @@ interface Live {
 async function loadLive(dir: string, extra: string | null): Promise<Live> {
   const t0 = now();
   const manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  const pathOf = (url: string) => join(dir, url.slice(prefix.length));
+  const pathOf = (url: string) => fileInDir(dir, manifest, url);
   const urls = simInputUrls(manifest);
   if (!urls?.policy) throw new Error(`no scenarios.fzp with policy.bin in ${dir}`);
   const loaded = await loadSimInput(
     {
-      fetch: async (url) => ({
-        ok: true,
-        status: 200,
-        json: async () => JSON.parse(readFileSync(pathOf(url), 'utf8'))
-      }),
-      fetchBytes: async (url) => ({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => {
-          const b = readFileSync(pathOf(url));
-          return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-        }
-      }),
+      ...dirSource(dir, manifest),
       setTimeout: (fn, t) => setTimeout(fn, t),
       retryDelaysMs: [],
       warn: () => {}

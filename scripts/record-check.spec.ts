@@ -2,7 +2,7 @@
 // against a record target, its exit, the statistics of simulated starts, and one run on fixture-0.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecordTargets, Target } from '../pipeline/lib/building-records';
 import type { ProjectHistory } from '../src/lib/timelapse/types';
@@ -34,6 +34,8 @@ import {
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
 import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
 import { fundingPresets } from '../src/lib/sim-page/funding-presets';
+import { manifestFiles } from '../src/lib/data/manifest';
+import { toContentForm } from './content-form';
 import { docFor } from './money-monotone';
 import { ACCEPTED_MISSES } from './record-check-accepted';
 import { cpSync } from 'node:fs';
@@ -1905,6 +1907,40 @@ describe('the world builders on a published source', () => {
         );
       } finally {
         await server.close();
+      }
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    'runs a dataset stored by content as it runs the same files under readable paths',
+    async () => {
+      const { manifest, files } = await toContentForm(FIXTURE, 'fixture-1');
+      const bodies = new Map(files.map((f) => [`https://o.test/${f.key}`, f.body]));
+      const copied = mkdtempSync(join(tmpdir(), 'record-check-content-'));
+      temps.push(copied);
+      for (const { name, url } of manifestFiles(manifest)) {
+        const body = bodies.get(`https://o.test${url}`);
+        if (!body) continue;
+        mkdirSync(dirname(join(copied, name)), { recursive: true });
+        writeFileSync(join(copied, name), body);
+      }
+      writeFileSync(join(copied, 'manifest.json'), JSON.stringify(manifest));
+      vi.stubGlobal('fetch', async (url: string) => {
+        const body = bodies.get(url);
+        return body ? new Response(new Uint8Array(body)) : new Response(null, { status: 404 });
+      });
+      try {
+        const readable = await openWorlds(FIXTURE);
+        const transit = catalogueDoc(readable.cal, ['transit-rail']);
+        const want = readable.run(transit, { series: true }).rows;
+        for (const src of [{ version: 'fixture-1', origin: 'https://o.test' }, { dir: copied }]) {
+          const w = await openWorlds(src);
+          expect(w.datasetVersion).toBe('fixture-1');
+          expect(w.run(transit, { series: true }).rows).toEqual(want);
+        }
+      } finally {
+        vi.unstubAllGlobals();
       }
     },
     FILL_HOOK_MS

@@ -53,6 +53,16 @@ describe('checkManifestShape', () => {
     );
   });
 
+  it('accepts a chunk stored by content', () => {
+    expect(checkManifestShape(withChunk({ url: `/data/files/${'a'.repeat(64)}.json` }))).toBeNull();
+  });
+
+  it('refuses a URL of another version', () => {
+    expect(checkManifestShape(withChunk({ url: '/data/fixture-1/parcels/a.json' }))).toBe(
+      'chunks.0.url is invalid'
+    );
+  });
+
   it.each([-1, 1.5])('rejects parcelCount %d', (n) => {
     expect(checkManifestShape(withChunk({ parcelCount: n }))).toBe(
       'chunks.0.parcelCount is invalid'

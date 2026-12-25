@@ -30,6 +30,7 @@
     "db:migrate:prod": "wrangler d1 migrations apply sfhousing --remote",
     "data:local": "tsx scripts/data-local.ts",
     "data:fixture": "tsx scripts/r2-load-local.ts e2e/fixtures/data/fixture-0 fixture-0",
+    "data:fixture:content": "tsx scripts/content-form.ts e2e/fixtures/data/fixture-0 fixture-1",
     "data:transit": "tsx scripts/data-transit.ts",
     "data:history": "tsx scripts/history-page/cli.ts load-local",
     "signoff": "chreode signoff",

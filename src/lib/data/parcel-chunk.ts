@@ -7,7 +7,8 @@ export const PARCEL_CHUNK_FORMAT = 'sfh-parcels/1';
 
 export interface ParcelChunkV1 {
   format: 'sfh-parcels/1';
-  datasetVersion: string;
+  /** Absent in a file that names no dataset version. */
+  datasetVersion?: string;
   cellId: string;
   count: number;
   dict: { landUse: string[]; neighborhood: string[] };
@@ -51,7 +52,7 @@ export function ringsAreaM2(rings: [number, number][][]): number {
 }
 
 export function encodeParcelChunk(
-  datasetVersion: string,
+  datasetVersion: string | null,
   cellId: string,
   recs: ParcelRecord[]
 ): string {
@@ -70,7 +71,7 @@ export function encodeParcelChunk(
   });
   const chunk: ParcelChunkV1 = {
     format: PARCEL_CHUNK_FORMAT,
-    datasetVersion,
+    ...(datasetVersion === null ? {} : { datasetVersion }),
     cellId,
     count: sorted.length,
     dict: { landUse, neighborhood },

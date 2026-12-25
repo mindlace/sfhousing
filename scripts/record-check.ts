@@ -48,7 +48,7 @@ import {
   type Target
 } from '../pipeline/lib/building-records';
 import { CHECK_FILES, checkPath } from '../pipeline/steps/upload';
-import { parseManifest, type Manifest } from '../src/lib/data/manifest';
+import { manifestUrl, parseManifest, type Manifest } from '../src/lib/data/manifest';
 import type { ParcelId } from '../src/lib/data/parcel';
 import type { ScenarioParcels } from '../src/lib/data/scenario-codec';
 import { decodeTransit } from '../src/lib/data/transit-codec';
@@ -110,7 +110,8 @@ import {
 import type { WorldSetting } from '../src/lib/timeline/world-setting';
 import { DEFAULT_POLICY4, queriesOf4, type SimPolicy4 } from '../src/lib/timeline/policy4';
 import { reconcilePolicy4 } from '../src/lib/timeline/reconcile4';
-import { parseSourceArgs, versionFetch, type DataSource } from './lib/engine-runner';
+import { dirSource, pathInDir, versionSource, type Sources } from './lib/dataset-files';
+import { parseSourceArgs, type DataSource } from './lib/engine-runner';
 import { fundingCheckLines } from './lib/funding-checks';
 import {
   isCallSite,
@@ -200,44 +201,6 @@ export interface Worlds {
   ): WorldRun;
 }
 
-/** `<dir>/<path>` for `/data/<datasetVersion>/<path>`; null for another prefix. */
-function pathIn(dir: string, m: Manifest, url: string): string | null {
-  const prefix = `/data/${m.datasetVersion}/`;
-  return url.startsWith(prefix) ? join(dir, url.slice(prefix.length)) : null;
-}
-
-/** File-backed fetches of a dataset directory; a missing file answers 404. */
-function dirSources(dir: string, m: Manifest): Pick<DatasetDeps, 'fetch' | 'fetchBytes'> {
-  const read = (url: string): Buffer | null => {
-    const path = pathIn(dir, m, url);
-    if (path === null) return null;
-    try {
-      return readFileSync(path);
-    } catch {
-      return null;
-    }
-  };
-  return {
-    fetch: async (url) => {
-      const b = read(url);
-      return b === null
-        ? { ok: false, status: 404, json: async () => ({}) }
-        : { ok: true, status: 200, json: async () => JSON.parse(b.toString('utf8')) };
-    },
-    fetchBytes: async (url) => {
-      const b = read(url);
-      return b === null
-        ? { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }
-        : {
-            ok: true,
-            status: 200,
-            arrayBuffer: async () =>
-              b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
-          };
-    }
-  };
-}
-
 /**
  * The brush lots of a document, resolved as the host's brush service resolves them: a query whose
  * optional file (transit, neighborhoods) the dataset lacks resolves to no lot.
@@ -284,7 +247,7 @@ function lotResolver(
 function dirFile(dir: string, m: Manifest): (u: unknown) => unknown {
   return (u) => {
     const url = datasetUrl(m, u);
-    const path = url === null ? null : pathIn(dir, m, url);
+    const path = url === null ? null : pathInDir(dir, m, url);
     if (path === null) return null;
     try {
       return JSON.parse(readFileSync(path, 'utf8'));
@@ -297,7 +260,7 @@ function dirFile(dir: string, m: Manifest): (u: unknown) => unknown {
 /** The manifest, the fetches and the brush files of a dataset source. */
 async function worldSource(src: DataSource): Promise<{
   manifest: Manifest;
-  sources: Pick<DatasetDeps, 'fetch' | 'fetchBytes'>;
+  sources: Sources;
   file: (u: unknown) => unknown;
 }> {
   if ('dir' in src) {
@@ -307,12 +270,12 @@ async function worldSource(src: DataSource): Promise<{
     } catch {
       throw new Error(`no dataset at ${src.dir}`);
     }
-    return { manifest, sources: dirSources(src.dir, manifest), file: dirFile(src.dir, manifest) };
+    return { manifest, sources: dirSource(src.dir, manifest), file: dirFile(src.dir, manifest) };
   }
   // The engine runner's source and messages (`openSource`).
-  const sources = versionFetch(src.version, src.origin);
+  const sources = versionSource(src.version, src.origin);
   const missing = `no dataset ${src.version} at ${src.origin}`;
-  const r = await sources.fetch(`/data/${src.version}/manifest.json`);
+  const r = await sources.fetch(manifestUrl(src.version));
   if (!r.ok) throw new Error(missing);
   let manifest: Manifest;
   try {

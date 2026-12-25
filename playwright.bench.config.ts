@@ -36,7 +36,7 @@ export default defineConfig({
               .replace(/HISTORY_KEY:\S+/, `HISTORY_KEY:${historyKey}`)
           : server.command
         )
-          .replace('npm run data:fixture && ', '')
+          .replace('npm run data:fixture && npm run data:fixture:content && ', '')
           .replace('PUBLIC_DATASET_VERSION:fixture-0', `PUBLIC_DATASET_VERSION:${liveDataset}`)
       }
     : base.webServer
