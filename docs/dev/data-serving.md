@@ -15,9 +15,30 @@ A file's R2 key is its URL without the leading slash; uploaders must use exactly
 
 All fonts and their licence share one folder hash: the sha256 of a line `<sha256>  <path under fonts/>` a file, sorted by path (`addressFiles`, `pipeline/lib/content-address.ts`). It needs the whole folder, so `addressFiles` refuses a part of it.
 
-The app and the scripts read both forms. A live build writes manifests that name files by content and a fixture build readable ones; the pipeline's checks and `verify` take both, and its upload sends each kind of build in its own form. The browser tests open a dataset of each form ([testing.md](testing.md), "Fixture dataset"). Never cut a URL up to find a file: `manifestFiles` (`src/lib/data/manifest.ts`) gives each file's URL and its readable name, the same whichever form the URL has, and a dataset's folder on disk always uses the readable names. Scripts read a folder or a published version with `dirSource` and `versionSource` (`scripts/lib/dataset-files.ts`).
+Which dataset uses which form:
 
-`datasetVersion` matches `^(\d{4}-\d{2}-\d{2}-[0-9a-f]{8}|fixture-\d+)$` (`DATASET_VERSION_RE`). The pipeline uploads `manifest.json` last so a version is never visible half-uploaded.
+- A live build names its files by content. A file that is the same in two datasets has one address and is stored once.
+- A fixture build (`fixture-<n>`) names them by readable paths, and so do the older published versions. Those stay as they are.
+
+The manifest, `report.json` and the record check's two files under `checks/` are always under `data/<datasetVersion>/`; the app never asks for the last three.
+
+The app, the scripts and `verify` read both forms, because saved plans open old datasets. The browser tests open a dataset of each form ([testing.md](testing.md), "Fixture dataset"). Never cut a URL up to find a file: `manifestFiles` (`src/lib/data/manifest.ts`) gives each file's URL and its readable name, the same whichever form the URL has, and a dataset's folder on disk always uses the readable names. Scripts read a folder or a published version with `dirSource` and `versionSource` (`scripts/lib/dataset-files.ts`).
+
+`datasetVersion` matches `^(\d{4}-\d{2}-\d{2}-[0-9a-f]{8}|fixture-\d+)$` (`DATASET_VERSION_RE`). The pipeline uploads `manifest.json` last so a version is never visible half-uploaded ([pipeline.md](pipeline.md), "Finishing a branch that changes the dataset", step 4).
+
+## Reading a published version
+
+These commands read a published dataset through a running site. `--from <origin>` names the site:
+
+| Command                                                                                          | Without `--from` |
+| ------------------------------------------------------------------------------------------------ | ---------------- |
+| `npm run data:local -- <version>`                                                                | production       |
+| `npx tsx scripts/history-page/cli.ts build [--version <v>]` (no `--dataset`)                     | production       |
+| `npx tsx scripts/map-stream-live.ts <version> <outDir>`                                          | production       |
+| `record-check.ts`, `effect-audit.ts`, `reach-check.ts`, `money-monotone.ts` with `--version <v>` | production       |
+| `npx tsx scripts/scenario-diff.ts <datasetDir> --against <version>`                              | staging          |
+
+**Production cannot serve files by content until the release after v0.8.0.** Until then it gives such a dataset's manifest and answers 404 for the files it names, so give these commands `--from https://sfhousing-staging.mindlace.net`. Staging serves every published version, in either form.
 
 ## Path validation
 
@@ -63,4 +84,4 @@ On every 200/206/304/412: `ETag` (R2 `httpEtag`), `Accept-Ranges: bytes`, `Last-
 
 ## Caching
 
-Browsers cache via `immutable`. The route itself makes no Cache API calls, but the `@sveltejs/adapter-cloudflare` worker wrapper puts cacheable responses (anything without `private`/`no-cache`/`no-store`, so full 200 `/data` responses with the 1-year `immutable` header) into `caches.default` and answers later matching requests from it; 206 partial responses are not stored by the Cache API. In production this is harmless because published versions are never modified, so a changed dataset means a new version path, and a file stored by content has a new address when its bytes change. Locally, `wrangler dev` persists that cache on disk under `.wrangler/state/v3/cache`, so re-loading a fixture under the same version would be served stale; `npm run data:fixture`, `npm run data:fixture:content` and `npm run data:transit` therefore purge `.wrangler/state/v3/cache` after loading (`purgeLocalCache`, `scripts/r2-load-local.ts`).
+Browsers cache via `immutable`. The route itself makes no Cache API calls, but the `@sveltejs/adapter-cloudflare` worker wrapper puts cacheable responses (anything without `private`/`no-cache`/`no-store`, so full 200 `/data` responses with the 1-year `immutable` header) into `caches.default` and answers later matching requests from it; 206 partial responses are not stored by the Cache API. In production this is harmless because published versions are never modified, so a changed dataset means a new version path, and a file stored by content has a new address when its bytes change. One that did not change keeps its address, so a browser's copy still serves after a new dataset. Locally, `wrangler dev` persists that cache on disk under `.wrangler/state/v3/cache`, so re-loading a fixture under the same version would be served stale; `npm run data:fixture`, `npm run data:fixture:content` and `npm run data:transit` therefore purge `.wrangler/state/v3/cache` after loading (`purgeLocalCache`, `scripts/r2-load-local.ts`).

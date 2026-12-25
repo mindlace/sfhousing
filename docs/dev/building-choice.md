@@ -565,9 +565,10 @@ Wire format (deflate-raw): ASCII `SFHO`, u8 version; then, in version 1, u8 leng
 ASCII `datasetVersion`, or, in version 2, which names no dataset version, u32le `idsHash`
 (`column-file.ts`) of the ids of the table's rows; then u32le row count, then per row u16le n,
 f32le `locationValue` and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes).
-A table with a `datasetVersion` is written as version 1; one with `null` is written as version 2
-and needs its `idsHash` (the third argument of `optionTableOf`). `decodeOptionPayload` gives
-`idsHash` null for version 1 and `datasetVersion` null for version 2, throws
+The pipeline writes version 2, for live builds and fixtures; older published datasets hold
+version 1, and the reader takes both. `optionTableOf` with a `datasetVersion` makes a version 1
+table; with `null` it makes a version 2 one, which needs its `idsHash` (the third argument).
+`decodeOptionPayload` gives `idsHash` null for version 1 and `datasetVersion` null for version 2, throws
 `options: truncated …` on a short payload and rejects bad magic, versions, codes, row lengths,
 story order and trailing bytes. `readOptionTable(body)` inflates and decodes;
 `optionTableProblem(t, parcels)` names a table that does not belong to `parcels.bin`: another row
