@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6e36fe62-dfa0-40dd-a1f5-ac30ceb43176",
+  "lots": ["1145003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ducts and plant",
+      "value": "solid boxes to the roof",
+      "why": "the points show their tops, not the gaps under them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47903.136,26914.361],"angle":9.1},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-18.2,-14.2],[21.1,-14.2],[21.1,3.3],[18.9,6.9],[-19.85,6.9],[-19.85,-10.2]]},{"z":11.4}]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[-11.35,6],[9.8,6],[9.8,13.2],[9.3,13.2],[9.3,17.6],[-8.45,17.6],[-8.45,13.2],[-11.35,13.2]]},{"z":11.5}]},
+      {"name":"north wing rim","box":[-1.4,12.9,11,9.3,14.4,12.4]},
+      {"name":"north wing east rim","box":[8.5,14,11,9.3,17.6,12.4]},
+      {"name":"north west room","box":[-8.45,12.9,11,-1.3,17.6,15.4]},
+      {"name":"west room","box":[-11.35,6.2,11,-6.9,13.2,15.2]},
+      {"name":"plant screen","levels":[{"z":11,"outline":[[-11.35,1.8],[-4.5,1.8],[-4.5,-6.3],[9.9,-6.3],[9.9,13.3],[1,13.3],[1,12.6],[9.1,12.6],[9.1,-5.4],[-3.7,-5.4],[-3.7,2.6],[-10.5,2.6],[-10.5,6.5],[-11.35,6.5]]},{"z":15.3}]},
+      {"name":"cooling plant","box":[-3,-5.2,11,2,0.6,14.4]},
+      {"name":"cooling towers","box":[-1.5,-4.8,14,1.6,0.1,17.2]},
+      {"name":"duct to the towers","box":[1.8,-3,11,8,-1.3,13.8]},
+      {"name":"east duct","box":[7.3,-2.6,11,9.3,10.5,15]},
+      {"name":"cross duct","box":[-8.4,3.6,11,7.5,5,14.9]},
+      {"name":"low plant beside the duct","box":[-7.3,4.8,11,7.9,6.4,13.8]},
+      {"name":"middle plant","box":[-2.6,8.2,11,4.1,11.8,15.1]},
+      {"name":"tall plant","box":[4.9,6.9,11,6.4,10.9,15.5]},
+      {"name":"small plant","box":[-1.5,1.2,11,4.4,2.6,13.7]},
+      {"name":"north plant","box":[-0.9,14.8,11,4,16.4,15.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7777b74bd6736ba718a718d7a027c6b3f3c3979b053bc456349f358f23a5b94b",
+      "today": "5df29cc3af737c0f6a770d4dd9a38a539126db73fde077973998da5ceb8faa98",
+      "points": "bccf853c0a3be964c89155f946f49fb909c19824e14e1f267c8ff1211b3936d8"
+    },
+    "points": 133045,
+    "today": {
+      "wallM": 0.918,
+      "roofM": 0.514,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.112,
+      "triangles": 330
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

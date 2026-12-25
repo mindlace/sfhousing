@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "79969642-e93d-4bd9-8245-b5a1cd246d98",
+  "lots": ["5253003","5253036"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "street wall behind the trees",
+      "value": "straight along the mapped footprint",
+      "why": "Trees hide most of this wall from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53432.564,22942.686],"angle":-36.8},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"shop","levels":[{"z":0,"outline":[[-8.9,-20.6],[22.3,-20.4],[22.3,10],[-20.77,9.7]]},{"z":5.5}]},
+      {"name":"raised roof","box":[-9,-13.7,4,16.7,2.9,7.45]},
+      {"name":"annex","levels":[{"z":0,"outline":[[-20.39,9],[-1.3,9],[-1.3,24.7],[-26.36,24.4]]},{"z":4.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f4dbaf2c405e09c25c9dc80a7caf101a7da722a4826e621ea0dcf0a62188d8b7",
+      "today": "1262a9d5f5ee7c517170e258401b4ab1b0de4cf4bd612d71d7ffb5e81b18e7bf",
+      "points": "84430a879478ba5a53b428d8793ce5abdf386acd90b5e9d4821cb160a4cceeb2"
+    },
+    "points": 115526,
+    "today": {
+      "wallM": 0.304,
+      "roofM": 0.942,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.225,
+      "roofM": 0.363,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

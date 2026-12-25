@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { solidTriangles } from '../../src/lib/solids/piece';
+import { MAP_SQL_VARS } from '../config/map-sql-vars.js';
 import {
   emptyFrontCounts,
   FRONT_BLOBS,
@@ -75,8 +76,7 @@ import { surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { lidarTilesOf } from '../sources/lidar.js';
-import { loadNormalised, normaliseAll } from '../sources/normalise.js';
-import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos.js';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { loadRenderBoxes } from './render-boxes.js';
 
 /** The mini fixture's shape files. */
@@ -368,13 +368,10 @@ export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
   const lock = readLock(o.lockPath);
   const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
   const norm = mkdtempSync(join(tmpdir(), 'sfh-solids-norm-'));
-  const db = await openDuck();
+  const db = await openDuck({ vars: MAP_SQL_VARS });
   try {
-    await normaliseAll(db, main, o.rawDir, norm, {
-      byName: o.byName,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV[o.fixture ? 'fixture' : 'live']
-    });
-    await loadNormalised(db, norm);
+    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
+    await loadNormalised(db, norm, SOURCE_IDS);
     await runSql(db, '50_clip.sql');
     await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
     return db;

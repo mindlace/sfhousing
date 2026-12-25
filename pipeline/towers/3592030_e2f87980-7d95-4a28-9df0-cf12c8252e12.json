@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e2f87980-7d95-4a28-9df0-cf12c8252e12",
+  "lots": ["3592030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid under the solar panels",
+      "value": "filled down to the roof",
+      "why": "the panels stand on a frame open below; the points show only their top"
+    },
+    {
+      "what": "screen thickness",
+      "value": "0.3 m",
+      "why": "the points give one line of the plant screen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51231.765,25313.848],"angle":4.4},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"rect":[-32.6,-15.4,33.7,14.8]},{"z":13.2}]},
+      {"name":"screen","levels":[{"z":0,"rect":[-22.1,-6.9,23.3,6.3],"holes":[]},{"z":13.2},{"z":13.2,"rect":[-22.1,-6.9,23.3,6.3],"holes":[[[-21.8,6],[23,6],[23,-6.6],[-21.8,-6.6]]]},{"z":16.5}]},
+      {"name":"solar canopy","levels":[{"z":0,"outline":[[-19.5,-15.3],[20.5,-15.3],[20.5,-6.9],[-19.5,-6.9]]},{"z":14},{"z":16.3,"outline":[[-19.5,-7],[20.5,-7],[20.5,-6.9],[-19.5,-6.9]]}]},
+      {"name":"west air handler","box":[-11.5,-2.3,0,-0.4,1.6,15.8]},
+      {"name":"lift overrun","box":[0.8,-3.3,0,4.8,2.8,16.7]},
+      {"name":"east air handler","box":[11.6,-2.3,0,23.1,1.6,15.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1d6372eed5329f63fc7b0ae74302bc7b288f5af79e1302596e7a9a021f055482",
+      "today": "d7958904bf5d111eb68a8129a2cbd332c8c3ee68abc871ffa0be23af009cd931",
+      "points": "5fa2a179dbb685b0efc389946e88ac266f6003e5791d656446f83e65e41d864f"
+    },
+    "points": 146260,
+    "today": {
+      "wallM": 0.38,
+      "roofM": 0.375,
+      "triangles": 360
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.134,
+      "triangles": 114
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.34,
+    "pastSilentShare": 0.05
+  }
+}

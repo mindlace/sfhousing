@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "59becccd-b0f1-4020-9acf-1cee6f1f2c45",
+  "lots": ["4849014","4849015","4849017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall south of y = 0",
+      "value": "in line with the north part",
+      "why": "the neighbour hides its lower part"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53194.86,21237.097],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-34.6,-30.4],[34,-30.4],[34,30.8],[-34.6,30.8]]},{"z":10.9,"outline":[[-34.6,-30.4],[34,-30.4],[34,30.8],[-34.6,30.8]]},{"z":12.25,"outline":[[-34.6,-0.05],[34,-0.05],[34,0.05],[-34.6,0.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "58e1aa8ed946f604ece8849160f1ed73ea7697b45a7117076dd60f693f618cce",
+      "today": "1db7cce13c4f373042f1d15d7f65fa2507b508680260137f370f759cbb4dcdba",
+      "points": "348f088f0de197691f7f29fd9ad4aa55da36d04bb7711b82d54b644624464c45"
+    },
+    "points": 432491,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.323,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.101,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

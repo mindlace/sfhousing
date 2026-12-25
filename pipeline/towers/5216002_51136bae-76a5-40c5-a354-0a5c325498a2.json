@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "51136bae-76a5-40c5-a354-0a5c325498a2",
+  "lots": ["5216002","5216030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "back wall and the end wall beside the neighbours",
+      "value": "straight down from the roof edge",
+      "why": "the neighbours stand within about a metre and hide them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53289.269,23455.379],"angle":-35.5},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-34.95,-13.1],[32.65,-13.1],[32.65,12.6],[-34.95,12.6]]},{"z":6.1},{"z":7.13,"outline":[[-34.95,-0.35],[32.65,-0.35],[32.65,-0.25],[-34.95,-0.25]]}]},
+      {"name":"wing","levels":[{"z":0,"outline":[[10.2,12],[26.6,12],[26.6,17.2],[10.2,17.2]]},{"z":6.06},{"z":6.4,"outline":[[10.2,17.1],[26.6,17.1],[26.6,17.2],[10.2,17.2]]}]},
+      {"name":"fire wall","levels":[{"z":5,"outline":[[-3.6,-13.1],[-3.15,-13.1],[-3.15,12.6],[-3.6,12.6]]},{"z":7.1},{"z":8,"outline":[[-3.6,-0.45],[-3.15,-0.45],[-3.15,-0.35],[-3.6,-0.35]]}]},
+      {"name":"north wall","box":[-34.95,-13.1,5,-34.55,12.6,7.13]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b7d3f776b90e672f57face7ced1da20611c8d854059541a80ad5d8a29fce9137",
+      "today": "77b38c49e052fa9219cd48bc0a76ab1612ebacd46c41b2677f2c8e05d884aaef",
+      "points": "0127fc4457cc5b79850197b8e95acbf33728e44573dae61f5430dd3915da6cb1"
+    },
+    "points": 126028,
+    "today": {
+      "wallM": 0.445,
+      "roofM": 0.271,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.038,
+      "triangles": 82
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.1,
+    "pastSilentShare": 0
+  }
+}

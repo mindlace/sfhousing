@@ -1314,9 +1314,9 @@
 
 {#snippet actions()}
   {#if toolOff}
-    <button type="button" class={BUTTON} onclick={() => setTool('move')}
-      >{tools.tool === 'erase' ? 'Stop erasing' : 'Stop painting'}</button
-    >
+    <button type="button" class={BUTTON} onclick={() => setTool('move')}>
+      {tools.tool === 'erase' ? 'Stop erasing' : 'Stop painting'}
+    </button>
   {/if}
   {#if !readonly}
     {#if pointer.touch}

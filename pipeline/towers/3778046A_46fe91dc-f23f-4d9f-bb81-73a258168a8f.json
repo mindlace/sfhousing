@@ -1,0 +1,42 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "46fe91dc-f23f-4d9f-bb81-73a258168a8f",
+  "lots": ["3778046A","3778046B"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52326.187,26993.835],"angle":-45},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-18.9,-5.25],[14.6,-5.25],[14.6,5.2],[3.1,5.2],[3.1,2.4],[-0.55,2.4],[-0.55,5.2],[-18.9,5.2]]},{"z":16.7}]},
+      {"name":"light court floor","levels":[{"z":0,"outline":[[-1,2],[3.5,2],[3.5,5.2],[-1,5.2]]},{"z":5.45}]},
+      {"name":"front with roof terrace","levels":[{"z":0,"outline":[[14,-5.25],[19.1,-5.25],[19.1,5.2],[14,5.2]]},{"z":12.7}]},
+      {"name":"corner stair","levels":[{"z":12,"outline":[[14,-5.25],[18.75,-5.25],[18.75,-1.9],[14,-1.9]]},{"z":15.4}]},
+      {"name":"lift penthouse","box":[-7.45,1.1,16,-3.85,5.2,21.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bc6f1a864e43d5edfd4a1da442747df840becf8c168f3aada213f7d69b5ab12b",
+      "today": "a1292f8d0956534359ff1f9cad7ea17e5ac5ece95fdee870af992f4776e5cc7c",
+      "points": "f6bc851543b278a5824cd4726c1f6f1ec71833d8c67d1eedd20b93ac4be5a47f"
+    },
+    "points": 30845,
+    "today": {
+      "wallM": 0.516,
+      "roofM": 0.595,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.445,
+      "triangles": 66
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -129,8 +129,8 @@ describe('the Funding tab with rounds', () => {
     const g = baselineGroups(policyWith({}).funding, cal.baselineFunding!, cal.asOf)[0];
     expect(g.group).toBe('city');
     const city = groupButton(/^City/);
-    await expect.element(city).toHaveTextContent(`${g.name} · ${perYearText(g.perYear)}`);
-    await expect.element(city).toHaveTextContent(groupPaysText(g.perHome));
+    await expect.element(city).toMatchTextContent(`${g.name} · ${perYearText(g.perYear)}`);
+    await expect.element(city).toMatchTextContent(groupPaysText(g.perHome));
     expect(groupRow('city').querySelector('[data-round-rows]')).toBeNull();
   });
 
@@ -151,13 +151,13 @@ describe('the Funding tab with rounds', () => {
     const federal = g.find((x) => x.group === 'federal')!;
     await expect
       .element(groupButton(/^Federal/))
-      .toHaveTextContent(`${federal.name} · ${perYearText(federal.perYear)}`);
+      .toMatchTextContent(`${federal.name} · ${perYearText(federal.perYear)}`);
     expect(document.querySelector('[data-round-rows]')).toBeNull();
   });
 
   it('with no schedule the groups read as today', async () => {
     setup({ schedule: null });
-    await expect.element(groupButton(/^State/)).toHaveTextContent(/a year/);
+    await expect.element(groupButton(/^State/)).toMatchTextContent(/a year/);
     expect(document.querySelector('[data-round-rows]')).toBeNull();
   });
 
@@ -185,7 +185,7 @@ describe('the Funding tab with rounds', () => {
     const g = baselineGroups(policyWith({}).funding, cal.baselineFunding!, cal.asOf);
     const state = g.find((x) => x.group === 'state')!;
     const button = groupButton(/^State/);
-    await expect.element(button).toHaveTextContent(groupPaysText(state.perHome));
+    await expect.element(button).toMatchTextContent(groupPaysText(state.perHome));
     expect(button.element().textContent).not.toMatch(/a year|No ceiling/);
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');
     await button.click();
@@ -201,7 +201,7 @@ describe('the Funding tab with rounds', () => {
   it('a dated change reads "Changes from …" as a City source\'s', async () => {
     const from = dayOf(2029, 7, 1);
     setup({ policy: policyWith({ baselineScale: [{ pool: 'state-ahsc', from, scale: 0 }] }) });
-    await expect.element(groupButton(/^State/)).toHaveTextContent('Changes from July 2029');
+    await expect.element(groupButton(/^State/)).toMatchTextContent('Changes from July 2029');
   });
 
   it('no horizontal scroll at 375 px; passes axe in light and dark', async () => {

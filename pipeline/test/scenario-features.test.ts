@@ -8,10 +8,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeScenarioPayload, type ScenarioParcels } from '../../src/lib/data/scenario-codec';
 import { parseManifest } from '../../src/lib/data/manifest';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
-import { FIXTURE_PROFILE } from '../config';
 import { openDuck, type Duck } from '../lib/duck';
 import { readLock } from '../lib/lock';
-import { createQualityTables } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import { Report } from '../lib/report';
 import { runSql } from '../lib/sql';
 import { asOfFromLock } from '../project-records/parse';
@@ -77,7 +76,6 @@ beforeAll(async () => {
     outRoot: root,
     datasetVersion: 'fixture-0',
     builtAt: '2026-10-10T00:00:00.000Z',
-    profile: FIXTURE_PROFILE,
     skipTiles: true,
     derivedRoot: join(root, 'derived')
   }));
@@ -210,7 +208,7 @@ describe('scenario T13 panel and T11 features (mini fixture)', () => {
       db: sdb,
       outDir: join(root, 'out'),
       derivedDir: join(root, 'derived'),
-      datasetVersion: 'fixture-0',
+      mode: 'fixture',
       records: await readParcelRecords(sdb),
       capDay: asOfFromLock(readLock(join(MINI, 'sources.lock.json'))),
       report: new Report(),

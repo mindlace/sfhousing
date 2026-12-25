@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1034a323-2cc5-4a1d-8f7f-91cfacce5743",
+  "lots": ["6551024A","6551028","6551043","6551052"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the overhanging roofs",
+      "value": "0.3 m",
+      "why": "the points show the upper face only"
+    },
+    {
+      "what": "ground floor under the front terrace",
+      "value": "solid",
+      "why": "the points do not show how far back its wall stands"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50073.016,23867.659],"angle":4.4},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"outline":[[-9.5,-15.9],[12.5,-15.9],[12.5,-12],[-9.5,-12]]},{"z":4.15}]},
+      {"name":"front and west block","levels":[{"z":0,"outline":[[-8.9,-13.2],[-4.6,-13.2],[-4.6,-15.6],[12.5,-15.6],[12.5,1.2],[-8.9,1.2]]},{"z":8.5}]},
+      {"name":"front and west roof","levels":[{"z":8.45,"outline":[[-9.6,-13.2],[-4.6,-13.2],[-4.6,-15.6],[12.5,-15.6],[12.5,1.2],[-9.6,1.2]]},{"z":8.75}]},
+      {"name":"main block","levels":[{"z":0,"outline":[[-3.9,-8.3],[12.75,-8.3],[12.75,13.3],[-8.7,13.3],[-8.7,6.7],[-9.55,6.7],[-9.55,1],[-3.9,1]]},{"z":9.05}]},
+      {"name":"north roof slope","levels":[{"z":8.9,"outline":[[-8.7,2],[12.75,2],[12.75,13.3],[-8.7,13.3]]},{"z":9.05},{"z":9.65,"outline":[[-8.7,13.2],[12.75,13.2],[12.75,13.3],[-8.7,13.3]]}]},
+      {"name":"south roof slope","levels":[{"z":8.9,"outline":[[-3.9,-8.3],[12.75,-8.3],[12.75,2],[-3.9,2]]},{"z":9.05},{"z":9.65,"outline":[[-3.9,-8.3],[12.75,-8.3],[12.75,-8.2],[-3.9,-8.2]]}]},
+      {"name":"parapet 1","box":[-3.9,-8.3,8.9,-3.6,1.3,9.65]},
+      {"name":"parapet 2","box":[-9.55,1,8.9,-3.6,1.3,9.65]},
+      {"name":"parapet 3","box":[-9.55,1,8.9,-9.25,6.7,9.65]},
+      {"name":"parapet 4","box":[12.45,-8.3,8.9,12.75,13.3,9.65]},
+      {"name":"parapet 5","box":[-8.7,6.4,8.9,-8.4,13.3,9.65]},
+      {"name":"north-west wing","levels":[{"z":0,"outline":[[-15.25,6],[-8.6,6],[-8.6,13.3],[-15.25,13.3]]},{"z":8.5}]},
+      {"name":"north-west wing roof","levels":[{"z":8.45,"outline":[[-15.85,5.7],[-8.6,5.7],[-8.6,13.85],[-15.85,13.85]]},{"z":8.75}]},
+      {"name":"north-west ground floor","levels":[{"z":0,"outline":[[-18.3,5.6],[-9.5,5.6],[-9.5,13.3],[-14.8,13.3],[-14.8,15.3],[-16.4,15.3],[-18.3,13.8]]},{"z":4.15}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a54e2f2c1bea202afb80c455a54e01f74aee58495e644b894868b339b9adaabc",
+      "today": "2917dbd57cedf3adad30073c232294ece07ea7dcf7353b8f79765bba8b623d9f",
+      "points": "4ed34b7ffd19b192e60242f121e6ab65d8d400d2d1c2d1138d349c43a37a98b6"
+    },
+    "points": 71190,
+    "today": {
+      "wallM": 0.251,
+      "roofM": 0.202,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.177,
+      "triangles": 178
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

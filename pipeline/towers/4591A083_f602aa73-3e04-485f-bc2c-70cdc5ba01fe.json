@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f602aa73-3e04-485f-bc2c-70cdc5ba01fe",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "landing thickness",
+      "value": "0.3 m",
+      "why": "The points show the top only."
+    },
+    {
+      "what": "tower balcony front",
+      "value": "solid to 19.2 m",
+      "why": "The points show its floor and rail, not what the rail is."
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "Read from the aerial."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55401.74,21061.43],"angle":16.1},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-14.4,-12.6,16.5,12.1]},{"z":14},{"z":14,"rect":[-14.4,-12.6,16.5,12.1],"holes":[[[-14,-12.2],[16.1,-12.2],[16.1,11.7],[-14,11.7]]]},{"z":14.8}]},
+      {"name":"tower","levels":[{"z":0,"rect":[-20.9,5.4,-14.1,12.1]},{"z":23},{"z":23,"rect":[-20.9,5.4,-14.1,12.1],"holes":[[[-20.5,5.800000000000001],[-14.5,5.800000000000001],[-14.5,11.7],[-20.5,11.7]]]},{"z":23.9}]},
+      {"name":"annex","levels":[{"z":0,"rect":[-20.9,2.6,-14.2,5.6]},{"z":9.2},{"z":9.2,"rect":[-20.9,2.6,-14.2,5.6],"holes":[[[-20.5,3],[-14.6,3],[-14.6,5.199999999999999],[-20.5,5.199999999999999]]]},{"z":10.1}]},
+      {"name":"low ledge","box":[-22.1,2.6,0,-20.8,12.1,4.5]},
+      {"name":"tower balcony","box":[-14.2,5.4,18,-13.1,10,19.2]},
+      {"name":"stair landing 1","box":[16.4,7.1,4.3,17.7,12.1,4.6]},
+      {"name":"stair landing 2","box":[16.4,7.1,8.899999999999999,17.7,12.1,9.2]},
+      {"name":"stair landing 3","box":[16.4,7.1,13.5,17.7,12.1,13.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "557a677a61b1b31477bcc34724e3822e55ce280f9556e9521220967c2a35163f",
+      "today": "2ab0b4e2cdb257601bc705d52883d61f7ac67af7bfce2209da0f5ff3ce8d15a9",
+      "points": "f6d2b61aae88ab477f3e7bb69fbf24469f1660ab04265f69267d140c6e8d988e"
+    },
+    "points": 68231,
+    "today": {
+      "wallM": 0.658,
+      "roofM": 0.16,
+      "triangles": 98
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.052,
+      "triangles": 160
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.097,
+    "pastSilentShare": 0.04
+  }
+}

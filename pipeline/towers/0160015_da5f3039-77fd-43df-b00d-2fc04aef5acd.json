@@ -1,0 +1,75 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "da5f3039-77fd-43df-b00d-2fc04aef5acd",
+  "lots": ["0160015","0160016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.35 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "loggia ceilings",
+      "value": "10.8 m",
+      "why": "the points show the floors, rails and roof, not the ceilings"
+    },
+    {
+      "what": "floor behind the east screen wall",
+      "value": "4.6 m",
+      "why": "points reach it only near the north end"
+    },
+    {
+      "what": "north roof plant",
+      "value": "solid to the roof",
+      "why": "the points show its top and little below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51531.181,29221.731],"angle":9.2},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"lower floors","levels":[{"z":0,"rect":[-14.5,-7.15,14.7,7.15]},{"z":7.8}]},
+      {"name":"upper floor with two corner loggias","levels":[{"z":7.7,"outline":[[-14,-7.15],[-13.3,-7.15],[-13.3,-2],[-10.4,-2],[-10.4,-7.15],[11.5,-7.15],[11.5,-4],[14.7,-4],[14.7,7.15],[-14,7.15]]},{"z":10.8},{"z":10.8,"rect":[-14,-7.15,14.7,7.15]},{"z":11.95}]},
+      {"name":"west ledge","box":[-14.5,-7.15,7.7,-13.9,7.15,8.85]},
+      {"name":"southwest loggia rail","box":[-14,-7.15,7.7,-10.3,-6.85,8.85]},
+      {"name":"southeast loggia rail","box":[11.4,-7.15,7.7,14.7,-6.85,8.85]},
+      {"name":"parapet","levels":[{"z":11.9,"outline":[[-14,-7.15],[11.35,-7.15],[11.35,-4.1],[14.7,-4.1],[14.7,7.15],[-14,7.15]],"holes":[[[-13.4,-6.7],[10.9,-6.7],[10.9,-3.65],[14.2,-3.65],[14.2,6.7],[-13.4,6.7]]]},{"z":13.05}]},
+      {"name":"light well rim","levels":[{"z":11.9,"outline":[[-14,-7.15],[-10.4,-7.15],[-10.4,-4.2],[-11.9,-4.2],[-11.9,-1.9],[-14,-1.9]],"holes":[[[-13.4,-6],[-10.9,-6],[-10.9,-4.7],[-12.4,-4.7],[-12.4,-2.4],[-13.4,-2.4]]]},{"z":13.05}]},
+      {"name":"southwest parapet","box":[-14,-7.15,11.9,-10.4,-6,13.4]},
+      {"name":"northwest rounded parapet","levels":[{"z":10.8,"outline":[[-14.6,2],[-12.5,2],[-12.5,5.4],[-9.4,5.4],[-9.4,7.15],[-14.6,7.15]]},{"z":13.1},{"z":13.6,"outline":[[-14.2,2],[-12.9,2],[-12.9,5.8],[-9.6,5.8],[-9.6,6.85],[-14.2,6.85]]},{"z":13.85,"outline":[[-13.8,2],[-13.3,2],[-13.3,6.1],[-9.8,6.1],[-9.8,6.5],[-13.8,6.5]]}]},
+      {"name":"west bay","levels":[{"z":6,"outline":[[-15.3,3.5],[-14.3,2.6],[-14.3,6.8],[-15.3,6]]},{"z":10.75}]},
+      {"name":"west canopy","box":[-16.2,-6.9,5.85,-14.4,6.9,6.2]},
+      {"name":"east terrace, south","box":[14.6,-7.15,0,15.75,-4,8.9]},
+      {"name":"east balconies floor","box":[14.6,-4,0,15.75,7.15,4.6]},
+      {"name":"east screen wall","box":[15.5,-4,0,15.75,7.15,10.3]},
+      {"name":"stair penthouse","box":[6,-7.15,11.9,11.35,-3.3,15.2]},
+      {"name":"roof plant south","box":[3.7,-5.5,11.9,5.2,-1.8,13.7]},
+      {"name":"roof plant north","box":[-4.5,4.2,11.9,-0.1,5.5,15.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2989212fa8d073d4d8e1ecd282cbfe7fcbcb7ce71e85d553ccbc3eec1c93824a",
+      "today": "468516d6ab29655e9715e3dc47da797dab0d210400137a72c379985f23628007",
+      "points": "0d3d5094a0606182889e7568a5f424a62943bbf3cea8e4907824b3e9dbd5abd7"
+    },
+    "points": 47641,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.312,
+      "triangles": 452
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.166,
+      "triangles": 328
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.226,
+    "pastSilentShare": 0.03
+  }
+}

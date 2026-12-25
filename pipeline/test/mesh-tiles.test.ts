@@ -31,7 +31,7 @@ import { loadRenderBoxes } from '../steps/render-boxes';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
 import { withoutTriangle } from './solid-meshes';
-import { checkV43, checkV45 } from '../steps/check';
+import { checkV43, checkV46 } from '../steps/check';
 import {
   noLotPolygons,
   parcelIdsAtZoom,
@@ -1739,7 +1739,7 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(fronts).toBeLessThan(result.counts['mesh_tiles.triangles_no_ground']);
     expect(checkV43(result.counts, false).ok).toBe(true);
     // `build` adds how many records the lock has
-    expect(checkV45({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
+    expect(checkV46({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
     expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
     // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
@@ -1875,7 +1875,7 @@ describe('writeMeshTiles and the rows of fronts.parquet', () => {
     );
     expect(counts['mesh_tiles.fronts.houses']).toBe(7);
     // `build` adds how many records the lock has
-    expect(checkV45({ ...counts, 'fronts.records': 7 }, false).ok).toBe(true);
+    expect(checkV46({ ...counts, 'fronts.records': 7 }, false).ok).toBe(true);
   });
 
   it('counts a neighbour whose shape is no polygon', async () => {
@@ -2033,7 +2033,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
         'building-solids artifact has no piece to draw: mesh-tiles.pmtiles not written'
       ]);
       expect(result.counts['mesh_tiles.pieces.collapsed']).toBe(14);
-      expect(checkV45(result.counts, false).detail).toBe('no house fronts');
+      expect(checkV46(result.counts, false).detail).toBe('no house fronts');
       // with houses in it, the check needs the ground
       await expect(
         writeMeshTiles({
@@ -2091,7 +2091,6 @@ describe('build and the building-solids lock entry', () => {
         derivedRoot: join(outRoot, 'derived'),
         datasetVersion: 'fixture-0',
         builtAt: '2026-10-10T00:00:00.000Z',
-        profile: FIXTURE_PROFILE,
         skipTiles: true
       });
       await expect(run).rejects.toBeInstanceOf(BuildError);
@@ -2117,7 +2116,6 @@ describe('build with --skip-tiles', () => {
         derivedRoot: join(outRoot, 'derived'),
         datasetVersion: 'fixture-0',
         builtAt: '2026-10-10T00:00:00.000Z',
-        profile: FIXTURE_PROFILE,
         skipTiles: true
       });
       const report = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {

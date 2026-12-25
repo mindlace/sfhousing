@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0c711da8-a3dd-488d-9939-2ec5f25ac36c",
+  "lots": ["3907004","3907005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west wall",
+      "value": "x = -18.5 m, where the roof points end",
+      "why": "a street tree hides it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51747.201,26059.237],"angle":3.8},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-18.5,-7.8],[6,-7.55],[22.85,-7.4],[22.85,-0.4],[6,5.68],[-7,9.85],[-18.5,12.95]]},{"z":5.47}]},
+      {"name":"higher west roof","levels":[{"z":5.2,"outline":[[-18.5,-7.8],[6,-7.55],[6,5.68],[-7,9.85],[-18.5,12.95]]},{"z":5.47},{"z":6.2,"outline":[[-18.5,-7.8],[-12,-7.73],[-12,11.2],[-12.1,11.22],[-18.5,12.95]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9adfedc4c471dcce18f6da340ec3c2749b1770fb980720596251ebd1053bb024",
+      "today": "9843bd217ce41af91d5b409c4c849f681ae67f6b030b884861b1efb64c6a9ae3",
+      "points": "e8f33cae8d69b920cafd0a3989d8d76c379f5f6ce34c8f77d810ed79b2a31333"
+    },
+    "points": 64747,
+    "today": {
+      "wallM": 0.611,
+      "roofM": 0.257,
+      "triangles": 432
+    },
+    "model": {
+      "wallM": 3.052,
+      "roofM": 1.156,
+      "triangles": 32
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.875,
+    "pastSilentShare": 0.56
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e00961aa-7daa-44f9-a874-72a4d140ac6b",
+  "lots": ["3516044"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "base of the east lean-to",
+      "value": "solid to the ground",
+      "why": "the points show its roof and only parts of the wall under it"
+    },
+    {
+      "what": "west strip",
+      "value": "8.5 m, flat",
+      "why": "the next building's folded roof runs on over it, between 7.3 and 9.6 m"
+    },
+    {
+      "what": "wall under the west gutter",
+      "value": "solid to the ground",
+      "why": "it adjoins the next building and no point reaches it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50995.008,26429.091],"angle":-31.6},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"outline":[[-7,-41.4],[6.7,-40.9],[6.7,-3.9],[-7,-3.9]]},{"z":11.7},{"z":13.42,"outline":[[-0.15,-41.15],[-0.05,-41.15],[-0.05,-3.9],[-0.15,-3.9]]}]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-7,-4,6.7,34.3]},{"z":11.67},{"z":13.28,"rect":[-0.15,-4,-0.05,34.3]}]},
+      {"name":"ridge vent","levels":[{"z":12.5,"rect":[-1.7,-35.3,1.5,-3.6]},{"z":13.4},{"z":13.9,"rect":[-0.15,-35.3,-0.05,-3.6]}]},
+      {"name":"north shed roof","levels":[{"z":0,"outline":[[-8.3,31.5],[10.4,30.5],[10.4,36.2],[-8.3,37.8]]},{"z":9.7},{"z":12.7,"outline":[[-8.3,37.7],[10.4,36.1],[10.4,36.2],[-8.3,37.8]]}]},
+      {"name":"east lean-to","levels":[{"z":0,"outline":[[6.5,-4],[6.8,-4],[10.1,31.5],[6.5,31.5]]},{"z":4.55},{"z":5.25,"outline":[[6.5,20],[6.6,20],[6.7,31.5],[6.5,31.5]]}]},
+      {"name":"west gutter","levels":[{"z":0,"rect":[-7.5,-41.3,-6.9,31.6]},{"z":9.45}]},
+      {"name":"west strip","levels":[{"z":0,"outline":[[-7.7,-3.5],[-7.1,-3.5],[-7.1,31.6],[-8.2,31.6]]},{"z":8.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f4d3793d30b9bc85ad055847b63805eefe77e85f848de032d90a7ebc0d321544",
+      "today": "a291e49ac7190ceaec2429602deafd35afb138ef7f0f039b0fc6987784a4546e",
+      "points": "645c263341be3b59039d8da73f86af5741ef30334066a1dcb97bf32d03ebf214"
+    },
+    "points": 87198,
+    "today": {
+      "wallM": 0.429,
+      "roofM": 0.06,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.052,
+      "triangles": 140
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

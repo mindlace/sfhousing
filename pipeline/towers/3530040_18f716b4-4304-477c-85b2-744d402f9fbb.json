@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "18f716b4-4304-477c-85b2-744d402f9fbb",
+  "lots": ["3530040"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall line",
+      "value": "under the parapet",
+      "why": "The street wall holds few points; the parapet above it is clear"
+    },
+    {
+      "what": "billboard drawn solid to the roof",
+      "value": "10.6 m to 17.0 m",
+      "why": "The open steel frame below the faces is not drawn apart"
+    },
+    {
+      "what": "billboard platform thickness",
+      "value": "0.3 m",
+      "why": "The points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50858.49,26148.934],"angle":-3.2},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-10.2,-13.24],[9.7,-10.92],[9.5,3],[9,8.4],[9,10.9],[2.6,10.9],[2.6,8.2],[-9.9,8.2]]},{"z":10.75}]},
+      {"name":"south parapet","levels":[{"z":10.5,"outline":[[-10.2,-13.24],[9.7,-10.92],[9.7,-10.52],[-10.2,-12.84]]},{"z":12.1}]},
+      {"name":"west parapet","levels":[{"z":10.5,"outline":[[-10.2,-12.8],[-9.8,-12.8],[-9.6,8.2],[-9.9,8.2]]},{"z":11.5}]},
+      {"name":"raised west parapet","box":[-10.5,-8.2,10.8,-9.9,2.6,13.3]},
+      {"name":"skylight, south part","levels":[{"z":10.6,"outline":[[-3.9,-7.4],[3.2,-7.4],[3.2,-2.4],[-3.9,-2.4]]},{"z":13.3},{"z":14.05,"outline":[[-3.9,-2.5],[3.2,-2.5],[3.2,-2.4],[-3.9,-2.4]]}]},
+      {"name":"skylight, north part","levels":[{"z":10.6,"outline":[[-3.9,-2.45],[3.2,-2.45],[3.2,2.1],[-3.9,2.1]]},{"z":11.8},{"z":13.2,"outline":[[-3.9,-2.45],[3.2,-2.45],[3.2,-2.35],[-3.9,-2.35]]}]},
+      {"name":"stair screen","levels":[{"z":10.6,"outline":[[3,5.3],[3.6,5.3],[3.6,7.2],[6.7,7.2],[6.7,5.3],[7.3,5.3],[7.3,8.3],[3,8.3]]},{"z":14.4}]},
+      {"name":"sign platform","levels":[{"z":12.95,"outline":[[-8.43,2.57],[-1.09,5.22],[-2.17,8.23],[-9.51,5.58]]},{"z":13.25}]},
+      {"name":"sign, tall face","levels":[{"z":10.6,"outline":[[-8.88,4.11],[-1.72,6.69],[-1.93,7.25],[-9.08,4.68]]},{"z":17}]},
+      {"name":"sign, low face","levels":[{"z":10.6,"outline":[[-8.66,3.5],[-1.5,6.08],[-1.76,6.78],[-8.91,4.21]]},{"z":15.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "18e649966cb3a083c615bfa59534a0351b25cef8987909b95fa855d5d2255f3b",
+      "today": "171959fe0c7e1a66df6b9f78667d08ceee119e996955136b45a7b0b9292ea3e3",
+      "points": "22a54655d4491a7d44768666f9c30d3790724c42995431c7858865d429ff700e"
+    },
+    "points": 56088,
+    "today": {
+      "wallM": 0.712,
+      "roofM": 0.796,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.217,
+      "triangles": 240
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.141,
+    "pastSilentShare": 0.35
+  }
+}

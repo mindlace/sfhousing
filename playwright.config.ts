@@ -1,3 +1,4 @@
+import { gate } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
 import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
 
@@ -27,6 +28,9 @@ const mobile = {
   isMobile: true,
   hasTouch: true
 };
+
+// A direct run waits its turn in chreode's queue, and never beside another on this port.
+gate({ label: 'e2e', holds: [`port:${port}`] });
 
 export default defineConfig({
   testDir: 'e2e',
@@ -61,9 +65,14 @@ export default defineConfig({
     // cannot change the configuration e2e proves. Specs switch methods per context instead.
     // The mail keys are pinned empty, so mail stays in log mode (the e2e sink keeps the links)
     // and a run never sends real mail, whatever provider keys .dev.vars holds. HISTORY_KEY names the
-    // history page's fixture file, loaded into local R2 beside fixture-0.
-    command: `npm run data:fixture && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
+    // history page's fixture file, loaded into local R2 beside fixture-0 and fixture-1, the same
+    // dataset stored by content (e2e/dataset-forms.spec.ts).
+    command: `npm run data:fixture && npm run data:fixture:content && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
     url: `http://localhost:${port}/about`,
+    // Since 4.177 every wrangler command an agent runs warns on stderr to use the `cf` CLI, and
+    // signoff fails on stderr. This is wrangler's own switch for that banner; it also hides
+    // wrangler's update, Node version and deprecation notices.
+    env: { WRANGLER_HIDE_BANNER: 'true' },
     // A reused :4173 server may be a stale build from another worktree, which silently tests the wrong code; Playwright now fails loudly if the port is busy.
     reuseExistingServer: false,
     timeout: 180_000

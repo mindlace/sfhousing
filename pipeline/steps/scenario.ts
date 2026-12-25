@@ -20,7 +20,7 @@ import { fnv1a32 } from '../../src/lib/generator';
 import { candidatesOf } from '../../src/lib/sim/choice/options';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Provenance } from '../../src/lib/timelapse/types';
-import { SQL_VARS } from '../config';
+import { SHARED_SQL_VARS } from '../config/shared';
 import {
   BULLETIN_11_URL,
   FZP_EFFECTIVE_DAY,
@@ -31,6 +31,7 @@ import {
   isSpecNamedNoCap
 } from '../lib/density-caps';
 import { clipYieldLoss, clipYieldRow, type ClipYieldRow } from '../lib/land-report';
+import type { BuildMode } from '../lib/build-mode';
 import { createTableFromRows, type Duck } from '../lib/duck';
 import type { HeightDistrict } from '../lib/heights';
 import { localProgramEnvelope } from '../lib/local-program';
@@ -63,10 +64,10 @@ export const SCENARIO_DUMP = 'scenarios/fzp/parcels.decoded.json';
 /** T11 `baseCap` sentinel for "no cap" (spec §2 internal types). */
 const NULL_CAP = 0xffff;
 /**
- * Storey height of the no-roll stories fallback, round(height / 3.1) (SQL_VARS.floors_m, the
- * codec's FTF_M, tier 3).
+ * Storey height of the no-roll stories fallback, round(height / 3.1) (SHARED_SQL_VARS.floors_m,
+ * the codec's FTF_M, tier 3).
  */
-const FLOORS_M = SQL_VARS.floors_m;
+const FLOORS_M = SHARED_SQL_VARS.floors_m;
 /** u32 column ceiling (codec width, spec §4.8) for the whole-m² floor area. */
 const U32_MAX = 0xffffffff;
 /** Rent Ordinance year: pre-1979 buildings (spec §4.4, tier 2, I). */
@@ -93,7 +94,6 @@ const MASK_COUNTS: [bit: number, key: string][] = [
   [6, 'floor_area']
 ];
 const OTHER = LAND_USE_CLASSES.indexOf('other');
-const FIXTURE_RE = /^fixture-\d+$/;
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const homepage = (id: string) => `https://data.sf.gov/d/${id}`;
@@ -548,7 +548,7 @@ export async function writeScenario(a: {
   db: Duck;
   outDir: string;
   derivedDir: string;
-  datasetVersion: string;
+  mode: BuildMode;
   records: { rec: ParcelRecord; cellId: string }[];
   capDay: Day;
   report: Report;
@@ -626,7 +626,7 @@ export async function writeScenario(a: {
   const cells: ScenarioParcels['cells'] = [];
   const p: ScenarioParcels = {
     format: SCENARIO_FORMAT,
-    datasetVersion: a.datasetVersion,
+    datasetVersion: null,
     scenario: 'fzp',
     rollYear: t11.rollYear,
     count: n,
@@ -1114,7 +1114,7 @@ export async function writeScenario(a: {
   writeFileSync(file, body);
   c['scenario.bytes.payload'] = payload.length;
   // Deflate bytes may differ across zlib builds (spec §4.8), so fixture reports omit them.
-  if (!FIXTURE_RE.test(a.datasetVersion)) c['scenario.bytes.file'] = body.length;
+  if (a.mode === 'live') c['scenario.bytes.file'] = body.length;
   const decoded = readParcelsBin(file);
   report.timings['scenario.t11'] = Math.round(performance.now() - t0);
 

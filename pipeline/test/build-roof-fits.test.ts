@@ -2,7 +2,6 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { FIXTURE_PROFILE } from '../config';
 import { readLock, writeLock, type Lock, type LockEntry } from '../lib/lock';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
 import { roofFitsCodeHash } from '../lib/version';
@@ -80,7 +79,6 @@ describe('build and the building-roof-fits lock entry', () => {
       derivedRoot: join(outRoot, 'derived'),
       datasetVersion: 'fixture-0',
       builtAt: '2026-10-10T00:00:00.000Z',
-      profile: FIXTURE_PROFILE,
       skipTiles: true
     });
     await expect(run).rejects.toBeInstanceOf(BuildError);

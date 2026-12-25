@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "dd1e0ae8-15ac-4bff-95f6-583b6857d384",
+  "lots": ["1939081"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the roof slab of the high bay and of the loading canopies",
+      "value": "0.4 m thick",
+      "why": "the points give the top and the edge, not the underside"
+    },
+    {
+      "what": "the west wall of the high bay above the low roof",
+      "value": "under the roof edge at x 41",
+      "why": "few points on it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55258.934,32294.339],"angle":28.2},
+  "pastFootprintM": 3.6,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-55.4,-32.2],[42.4,-32.2],[42.4,30.4],[-55.4,30.4]]},{"z":4.55,"outline":[[-55.4,-32.2],[42.4,-32.2],[42.4,30.4],[-55.4,30.4]]},{"z":5.25,"outline":[[-55.4,-0.95],[42.4,-0.95],[42.4,-0.85],[-55.4,-0.85]]}]},
+      {"name":"south lean-to","levels":[{"z":0,"rect":[41,-18.2,58.3,-14]},{"z":4.85}]},
+      {"name":"high bay","levels":[{"z":0,"rect":[41,-15,58.2,30.4]},{"z":7.3}]},
+      {"name":"high bay roof","box":[41,-15,7.3,59.2,30.6,7.7]},
+      {"name":"north canopy","levels":[{"z":4.1,"outline":[[-39,30],[31.7,30],[31.7,33.4],[22,33.4],[22,32.1],[-29.3,32.1],[-29.3,33.4],[-39,33.4]]},{"z":4.5}]},
+      {"name":"south-west canopy","box":[-39,-35.3,4.1,-29.3,-32,4.5]},
+      {"name":"south-east canopy","box":[19.2,-35.3,4.1,35,-32,4.5]},
+      {"name":"west, north part canopy","box":[-59,9.7,4.4,-55,18.9,4.8]},
+      {"name":"west, south part canopy","box":[-59,-20.9,4.4,-55,-11.6,4.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0ef9a6983453fe991a49258eca2178c08dce2907ddce391fff99190cb2659c15",
+      "today": "3f95677752a78b561b2ce12ebc103fc14fc65e70e3d6bd5951c775b00dd85223",
+      "points": "f85f60ccd2aa103d013478412919a4c7f26b46e2774835899f87177582385bde"
+    },
+    "points": 614358,
+    "today": {
+      "wallM": 0.416,
+      "roofM": 0.217,
+      "triangles": 286
+    },
+    "model": {
+      "wallM": 0.349,
+      "roofM": 0.049,
+      "triangles": 160
+    },
+    "pastFootprintM": 3.6,
+    "pastSupportM": 0.117,
+    "pastSilentShare": 0
+  }
+}

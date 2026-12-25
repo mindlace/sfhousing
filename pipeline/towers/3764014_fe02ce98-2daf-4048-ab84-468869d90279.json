@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fe02ce98-2daf-4048-ab84-468869d90279",
+  "lots": ["3764014","3764068","3764198"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show a raised rim but not its inner face clearly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52893.293,27789.744],"angle":44.7},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-18.2,-10.3,18.2,10.2]},{"z":24.35},{"z":24.35,"rect":[-18.2,-10.3,18.2,10.2],"holes":[[[-17.8,-9.9],[-17.8,9.8],[17.8,9.8],[17.8,-9.9]]]},{"z":25.4}]},
+      {"name":"penthouse","box":[-8,-0.5,24,-2.1,5.4,27.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c28407e8b35e0b7bc5c9131982fdf200d357a1ee32132344cf87981d363fd3b4",
+      "today": "58a2b8c46f5a8abada2f36ce96a39e415cef2f0f9178bff0a4b3c33459cbc5ea",
+      "points": "4adde8ead07454b9c8a3e281896e99939266619ef9d1c9d5f2c08ccf82568088"
+    },
+    "points": 126327,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.258,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.255,
+      "roofM": 0.151,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

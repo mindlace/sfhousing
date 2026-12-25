@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a66b659d-f960-404b-96d5-05d3309f23f3",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long walls",
+      "value": "at the eaves, y -9.9 and 9.9",
+      "why": "The eaves hide the long walls from the points; the walls stand up to about 0.5 m behind them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47889.367,30019.736],"angle":9.1},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-30.7,-9.9,30.7,9.9]},{"z":4},{"z":7.4,"rect":[-30.7,-0.05,30.7,0.05]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "81e393d0c9dd7416b1f002100e9ab90b925ec8e6d5796e275a0c6fa5ec41ee0e",
+      "today": "6df5ed496992e73e69e97ba2889a89ce480f95acd4cdcc477c858bb718e81b2c",
+      "points": "54f284fe9f67a2f8396534c98be50db619fa12d969c12b5bd1023396f9111888"
+    },
+    "points": 117694,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.035,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.273,
+      "roofM": 0.028,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

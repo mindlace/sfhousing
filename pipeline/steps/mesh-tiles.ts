@@ -36,7 +36,7 @@ import {
 import { FRONT_FOOT_DM, WALL_BYTES, writeWall } from '../../src/lib/data/front-faces';
 import { lngLatToGrid, tileUnitMetres } from '../../src/lib/data/mesh-grid';
 import { isGroundFloor, type SolidMesh } from '../../src/lib/solids/piece';
-import { BBOX, type InvariantProfile } from '../config';
+import { BBOX, type MapProfile } from '../config/map';
 import { BuildError } from '../lib/build-error';
 import { BuildingRings } from '../lib/building-rings';
 import type { Duck } from '../lib/duck';
@@ -997,7 +997,7 @@ export async function writeMeshTiles(a: {
   /** The locked ground.bin; needed where the artifact has a house with a front. */
   groundFile: string | null;
   outDir: string;
-  profile: InvariantProfile;
+  profile: MapProfile;
   fixture: boolean;
 }): Promise<MeshTilesResult> {
   const { db, files } = a;
@@ -1146,7 +1146,7 @@ export async function writeMeshTiles(a: {
   counts['mesh_tiles.triangles.normal_differs'] = normalDiffers;
   if (fronts) {
     fronts.checks.judge();
-    // V45 fails on any of the faults, and when the houses are not `solids.fronts`
+    // V46 fails on any of the faults, and when the houses are not `solids.fronts`
     const { faults, tally } = fronts.checks;
     counts['mesh_tiles.fronts.open'] = faults.open;
     counts['mesh_tiles.fronts.off_pavement'] = faults.offPavement;

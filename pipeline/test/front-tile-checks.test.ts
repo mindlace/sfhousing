@@ -18,7 +18,7 @@ import { StreetsByFace, streetSides } from '../lib/fronts/sides';
 import { groundFileOf } from '../lib/ground/artifact';
 import { readLock } from '../lib/lock';
 import { solidsFilesOf } from '../lib/solids/artifact';
-import { frontsRecordCounts, frontsReportCounts } from '../steps/build';
+import { frontsRecordCounts, frontsReportCounts } from '../lib/fronts/artifact';
 import { FrontChecks, type FrontFaults } from '../steps/front-tile-checks';
 import { readGroundBin } from '../steps/ground-files';
 import {
@@ -494,7 +494,7 @@ describe('frontsRecordCounts', () => {
 });
 
 describe('frontsReportCounts', () => {
-  it("reads V45's two numbers from the locked report, and none without the entry", () => {
+  it("reads V46's two numbers from the locked report, and none without the entry", () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const raw = join(MINI, 'raw');
     const report = JSON.parse(readFileSync(join(raw, 'building-fronts/report.json'), 'utf8')) as {

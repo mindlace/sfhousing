@@ -58,13 +58,15 @@
 {#snippet licence(id: string)}{#if LICENCE_LINK[id]}<a
       class="underline"
       href={LICENCE_LINK[id].url}
-      rel="noopener noreferrer">{LICENCE_LINK[id].text}</a
-    >{:else}{id}{/if}{/snippet}
+      rel="noopener noreferrer"
+    >
+      {LICENCE_LINK[id].text}
+    </a>{:else}{id}{/if}{/snippet}
 
 <section id={ABOUT_ID.data}>
-  <svelte:element this={`h${level}`} class="text-lg font-semibold"
-    >{PART_HEADING.data}</svelte:element
-  >
+  <svelte:element this={`h${level}`} class="text-lg font-semibold">
+    {PART_HEADING.data}
+  </svelte:element>
 
   {#if manifest}
     <p class="mt-3">
@@ -84,13 +86,15 @@
         <tbody>
           {#each rows as source (source.key)}
             <tr>
-              <td class="pr-4"
-                ><a
+              <td class="pr-4">
+                <a
                   class="inline-flex min-h-6 items-center underline"
                   href={source.url}
-                  rel="noopener noreferrer">{source.label}</a
-                ></td
-              >
+                  rel="noopener noreferrer"
+                >
+                  {source.label}
+                </a>
+              </td>
               <td class="pr-4">{source.license}</td>
               <td class="whitespace-nowrap text-(--about-muted)">{isoDate(source.retrievedAt)}</td>
             </tr>
@@ -111,8 +115,10 @@
           <a
             class="inline-flex min-h-6 items-center underline"
             href={r.url}
-            rel="noopener noreferrer">{r.label}</a
+            rel="noopener noreferrer"
           >
+            {r.label}
+          </a>
         </li>
       {/each}
     </ul>
@@ -124,8 +130,10 @@
       Map data © <a
         class="underline"
         href="https://www.openstreetmap.org/copyright"
-        rel="noopener noreferrer">OpenStreetMap contributors</a
-      >, available under the Open Database License (ODbL).
+        rel="noopener noreferrer"
+      >
+        OpenStreetMap contributors
+      </a>, available under the Open Database License (ODbL).
     </li>
     <li>
       Buildings © Overture Maps Foundation, {#each clauses as c (c.license)}{c.lead}{@render licence(

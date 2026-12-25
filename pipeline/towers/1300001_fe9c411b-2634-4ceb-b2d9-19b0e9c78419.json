@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fe9c411b-2634-4ceb-b2d9-19b0e9c78419",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-to walls",
+      "value": "closed to the ground",
+      "why": "few points fall on the end walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47847.919,29816.071],"angle":-26.6},
+  "pastFootprintM": 3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-32.3,-9.6],[34.1,-9.6],[34.1,9.2],[-32.3,9.2]]},{"z":4.7},{"z":7.8,"outline":[[-32.3,-0.25],[34.1,-0.25],[34.1,-0.15000000000000002],[-32.3,-0.15000000000000002]]}]},
+      {"name":"west lean-to","levels":[{"z":0,"outline":[[-38.6,-3.6],[-32.2,-3.6],[-32.2,9.1],[-38.6,9.1]]},{"z":2.65},{"z":3.87,"outline":[[-32.3,-3.6],[-32.2,-3.6],[-32.2,9.1],[-32.3,9.1]]}]},
+      {"name":"west lean-to, south part","levels":[{"z":0,"outline":[[-34.1,-9.5],[-32.2,-9.5],[-32.2,-3.5],[-34.1,-3.5]]},{"z":3.52},{"z":3.87,"outline":[[-32.3,-9.5],[-32.2,-9.5],[-32.2,-3.5],[-32.3,-3.5]]}]},
+      {"name":"east lean-to","levels":[{"z":0,"outline":[[34,-9.5],[40.3,-9.5],[40.3,9.2],[34,9.2]]},{"z":2.52},{"z":3.87,"outline":[[34,-9.5],[34.1,-9.5],[34.1,9.2],[34,9.2]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "996d1413b81f6066736ca2d0b2781e468113ed3d54f735036ad484022ad6f9b4",
+      "today": "572d2d99c7c97bac6f57e2f1611c9e4af0977ebe8dfc8918badb94d2fc9dd83d",
+      "points": "d8d4f33f06689a1b5d9b6868c93dc1b031fda14e2d1176c83d04d37ecbf82a81"
+    },
+    "points": 140601,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.039,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.025,
+      "triangles": 60
+    },
+    "pastFootprintM": 3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

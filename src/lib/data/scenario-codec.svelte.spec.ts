@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+// A file of a dataset built when its files named their version.
+import publishedParcelsUrl from './fixtures/named/parcels.bin?url';
 import { scenarioTiny } from './fixtures/scenario-tiny';
 import { ScenarioFormatError, encodeScenarioPayload, readScenarioParcels } from './scenario-codec';
 
@@ -29,5 +31,21 @@ describe('readScenarioParcels in the browser', () => {
     const cut = z.subarray(0, z.length >> 1);
     await expect(readScenarioParcels(oneChunk(cut))).rejects.toThrow(ScenarioFormatError);
     await expect(readScenarioParcels(oneChunk(cut))).rejects.toThrow(/inflate failed/);
+  });
+});
+
+describe('parcels.bin and the version name', () => {
+  it('round-trips without a version name', async () => {
+    const t = { ...scenarioTiny(), datasetVersion: null };
+    const bytes = encodeScenarioPayload(t);
+    expect(new TextDecoder('latin1').decode(bytes)).not.toContain('datasetVersion');
+    await expect(readScenarioParcels(deflateRaw(bytes))).resolves.toEqual(t);
+  });
+
+  it('still reads the form with a name', async () => {
+    const body = new Uint8Array(await (await fetch(publishedParcelsUrl)).arrayBuffer());
+    const p = await readScenarioParcels(oneChunk(body));
+    expect(p.datasetVersion).toBe('fixture-0');
+    expect(p.id).toHaveLength(p.count);
   });
 });

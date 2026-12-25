@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cc11fa37-2b0e-4c15-8597-59e0d47ff44c",
+  "lots": ["4304002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof depth",
+      "value": "0.55 m at the south eave, flat underside at 6.4 m",
+      "why": "the points show frames under the roof but not the underside as a surface"
+    },
+    {
+      "what": "north wall thickness",
+      "value": "0.3 m",
+      "why": "only its outer face is in the points"
+    },
+    {
+      "what": "column size",
+      "value": "0.6 m square",
+      "why": "the points give the positions, too few for the size"
+    },
+    {
+      "what": "inside of the shed",
+      "value": "left open, with no inner columns",
+      "why": "the points show vehicles under the roof at both ends and no end walls; the middle is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53826.074,23969.383],"angle":4.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"roof","levels":[{"z":6.4,"rect":[-47.5,-15.5,47.5,15.6]},{"z":6.95},{"z":7.55,"rect":[-47.5,-8.5,47.5,15.6]},{"z":8.55,"rect":[-47.5,3.3,47.5,3.4]}]},
+      {"name":"north wall","box":[-47.2,15.1,0,47.2,15.4,6.6]},
+      {"name":"column 1","box":[-47.25,-15.3,0,-46.65,-14.7,6.6]},
+      {"name":"column 2","box":[-39.9,-15.3,0,-39.3,-14.7,6.6]},
+      {"name":"column 3","box":[-32.5,-15.3,0,-31.9,-14.7,6.6]},
+      {"name":"column 4","box":[-25.3,-15.3,0,-24.7,-14.7,6.6]},
+      {"name":"column 5","box":[-18,-15.3,0,-17.4,-14.7,6.6]},
+      {"name":"column 6","box":[-10.7,-15.3,0,-10.1,-14.7,6.6]},
+      {"name":"column 7","box":[-3.4,-15.3,0,-2.8,-14.7,6.6]},
+      {"name":"column 8","box":[4,-15.3,0,4.6,-14.7,6.6]},
+      {"name":"column 9","box":[10.1,-15.3,0,10.7,-14.7,6.6]},
+      {"name":"column 10","box":[16.1,-15.3,0,16.7,-14.7,6.6]},
+      {"name":"column 11","box":[23.7,-15.3,0,24.3,-14.7,6.6]},
+      {"name":"column 12","box":[31.5,-15.3,0,32.1,-14.7,6.6]},
+      {"name":"column 13","box":[39,-15.3,0,39.6,-14.7,6.6]},
+      {"name":"column 14","box":[46.65,-15.3,0,47.25,-14.7,6.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c24513a51157a57d94611d52f8bbfd1f6277b78d950a4efd8081c052e8501080",
+      "today": "56db505341142abf3cf1847d58b7306009650a48dbe6037cbb1ad76cd54ec1eb",
+      "points": "ed44a83b67c1b1241449f63c0bb5a7c1e51c9b4f478a63822abf649a71dbd4cc"
+    },
+    "points": 299745,
+    "today": {
+      "wallM": 0.187,
+      "roofM": 0.333,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.057,
+      "triangles": 264
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

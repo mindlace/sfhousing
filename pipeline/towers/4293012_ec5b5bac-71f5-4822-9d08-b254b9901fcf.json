@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ec5b5bac-71f5-4822-9d08-b254b9901fcf",
+  "lots": ["4293012","4293013","4293014","4293015","4293016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof falls",
+      "value": "a hip with straight falls from a level ridge",
+      "why": "the real roof also falls about 0.3 m from west to east"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53278.586,24181.248],"angle":4.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"rect":[-30.6,-12.9,30.4,13]},{"z":6.05},{"z":6.8,"outline":[[-24,-0.4],[24.5,-0.4],[24.5,1.1],[-24,1.1]]}]},
+      {"name":"party wall","levels":[{"z":0,"rect":[-30.6,12.65,30.4,13.1]},{"z":8.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "100c51d76ef5a3d654e5734bb6ed5d9e42f119b4519c8c14559fbeb6e205a35c",
+      "today": "583482bd10ed4dfe68e1b02c030446c455ce93ed1adcbb9f73cf8abfe113a938",
+      "points": "4b5444d6ec5feeab0ecc5add4e935084ed505583f2424997b23290c83475262d"
+    },
+    "points": 144214,
+    "today": {
+      "wallM": 0.256,
+      "roofM": 0.294,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.179,
+      "roofM": 0.127,
+      "triangles": 32
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

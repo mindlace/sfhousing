@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "097457aa-fe51-4cc4-be05-35d8ef41169d",
+  "lots": ["0241018","0241019","0241019A","0241025"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "strips beside the party walls",
+      "value": "1.5 m on the west, 1.9 m on the east",
+      "why": "the mapped footprint takes in the edges of both neighbours' roofs; drawn at the height the points show so that no gap is left"
+    },
+    {
+      "what": "street balcony",
+      "value": "solid up to its rail",
+      "why": "the points show its floor at 7.3 m and its rail at 8.5 m, not whether the rail is open"
+    },
+    {
+      "what": "street cornice thickness",
+      "value": "0.5 m",
+      "why": "the points show its top and front only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51932.913,28799.645],"angle":9.1},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"building","box":[-3.75,-18.4,0,3.35,21.2,11.5]},
+      {"name":"west parapet","box":[-3.75,-18.4,0,-3.25,21.2,12.5]},
+      {"name":"east parapet","box":[2.85,-18.4,0,3.35,21.2,12.65]},
+      {"name":"south parapet","box":[-3.75,-18.4,0,3.35,-17.9,12.6]},
+      {"name":"street parapet","box":[-3.75,20.6,0,3.35,21.2,12.7]},
+      {"name":"street cornice","box":[-3.75,21,11.2,3.2,22.3,11.7]},
+      {"name":"street balcony","box":[-3.6,21,7,3.1,22.2,8.5]},
+      {"name":"yard wall south","box":[-5.2,-21.4,0,3.9,-20.9,10.3]},
+      {"name":"yard wall east","box":[3.4,-21.4,0,3.9,-18.2,10.3]},
+      {"name":"east party strip","box":[3.2,-18.2,0,5.25,19.4,12.45]},
+      {"name":"west party strip south","box":[-5.2,-14.9,0,-3.6,-5.1,13.1]},
+      {"name":"west party strip north","box":[-5.2,2.4,0,-3.6,12.5,13.1]},
+      {"name":"west party parapet south","box":[-4.25,-14.9,0,-3.75,-5.1,13.9]},
+      {"name":"west party parapet north","box":[-4.25,2.4,0,-3.75,12.5,13.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "805f782b2111069b565c5c780eafec0f3c1101f46988fed5df25ed545a4a62a9",
+      "today": "c59b6136cf83f555d0ac59e77a8dc3c3a7603559567873ec2438dd6528f19c38",
+      "points": "2ac208985fa9ada1ebad06436c17c9df701a68c21073d940fdbbf73a2d4da596"
+    },
+    "points": 62789,
+    "today": {
+      "wallM": 0.616,
+      "roofM": 0.832,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.39,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

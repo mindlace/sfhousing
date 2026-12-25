@@ -95,8 +95,9 @@
       aria-expanded={detailsOpen}
       aria-controls="{uid}-money-details"
       onclick={() => (detailsOpen = !detailsOpen)}
-      >Money details <span aria-hidden="true">{detailsOpen ? '−' : '+'}</span></button
     >
+      Money details <span aria-hidden="true">{detailsOpen ? '−' : '+'}</span>
+    </button>
     <div id="{uid}-money-details" hidden={!detailsOpen} class="mt-2 space-y-2">
       <table class="w-full table-fixed border-collapse text-left" data-testid="fzp-money-sources">
         <caption class="text-left font-semibold">Public money by source, {month}</caption>
@@ -104,9 +105,9 @@
           <tr class="border-b border-line dark:border-line-dark">
             <th scope="col" class="py-1 pr-2 align-bottom font-semibold break-words">Source</th>
             {#each columns as c (c)}
-              <th scope="col" class="py-1 pr-2 align-bottom font-semibold break-words"
-                >{COLUMN_NAME[c]}</th
-              >
+              <th scope="col" class="py-1 pr-2 align-bottom font-semibold break-words">
+                {COLUMN_NAME[c]}
+              </th>
             {/each}
           </tr>
         </thead>
@@ -185,13 +186,14 @@
       aria-expanded={tiersOpen}
       aria-controls="{uid}-tiers-details"
       onclick={() => (tiersOpen = !tiersOpen)}
-      >Homes by income level <span aria-hidden="true">{tiersOpen ? '−' : '+'}</span></button
     >
+      Homes by income level <span aria-hidden="true">{tiersOpen ? '−' : '+'}</span>
+    </button>
     <div id="{uid}-tiers-details" hidden={!tiersOpen} class="mt-2 space-y-2">
       <table class="w-full table-fixed border-collapse text-left" data-testid="fzp-tiers-table">
-        <caption class="text-left font-semibold"
-          >Homes by income level against the 2023–2031 targets, {month}</caption
-        >
+        <caption class="text-left font-semibold">
+          Homes by income level against the 2023–2031 targets, {month}
+        </caption>
         <thead>
           <tr class="border-b border-line dark:border-line-dark">
             <th scope="col" class="w-2/5 py-1 pr-2 font-semibold break-words">Income level</th>
@@ -203,18 +205,18 @@
         <tbody>
           {#each t.rows as r (r.tier)}
             <tr class="border-b border-line dark:border-line-dark">
-              <th scope="row" class="py-1 pr-2 align-top font-normal break-words"
-                >{TIER_NAME[r.tier]}</th
-              >
+              <th scope="row" class="py-1 pr-2 align-top font-normal break-words">
+                {TIER_NAME[r.tier]}
+              </th>
               <td class="py-1 pr-2 align-top tabular-nums">{formatCount(r.homes)}</td>
               <td class="py-1 pr-2 align-top tabular-nums">{formatCount(r.target)}</td>
               <td class="py-1 pr-2 align-top tabular-nums">{formatPercent(r.fraction)}</td>
             </tr>
           {/each}
           <tr class="border-b border-line dark:border-line-dark">
-            <th scope="row" class="py-1 pr-2 align-top font-normal break-words"
-              >Affordable, income level not recorded</th
-            >
+            <th scope="row" class="py-1 pr-2 align-top font-normal break-words">
+              Affordable, income level not recorded
+            </th>
             <td class="py-1 pr-2 align-top tabular-nums">{formatCount(t.unrecorded)}</td>
             <td class="py-1 pr-2 align-top" aria-label="none">—</td>
             <td class="py-1 pr-2 align-top" aria-label="none">—</td>

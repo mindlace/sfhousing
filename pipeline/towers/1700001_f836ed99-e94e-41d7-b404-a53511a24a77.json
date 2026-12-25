@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f836ed99-e94e-41d7-b404-a53511a24a77",
+  "lots": ["1700001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "hall walls behind the west and north eaves",
+      "value": "x 4.6 and y 6.5",
+      "why": "the eave hides them; set in about as far as the east wall is"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.25 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "west wing north end",
+      "value": "hipped",
+      "why": "a tree covers the corner; the roof east of it is regular"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47532.461,25969.658],"angle":30.9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"west wing walls","box":[-16.9,-10.6,0,-7.4,11.2,4.3]},
+      {"name":"north wing walls","box":[-16.9,10.8,0,5.7,16.8,4.3]},
+      {"name":"south wing walls","box":[-7.5,-19.6,0,5.7,-13.4,4.3]},
+      {"name":"north-east link walls","box":[0.2,5.6,0,5.6,11,4.3]},
+      {"name":"south-east link walls","box":[0.2,-13.6,0,5.6,-8.8,4.3]},
+      {"name":"north flat roof","box":[-7.6,5.5,0,0.4,11,3.85]},
+      {"name":"south flat roof","box":[-7.6,-13.6,0,0.4,-8,3.85]},
+      {"name":"middle link","box":[0.1,-8.9,0,5,6.2,3.35]},
+      {"name":"plant","box":[0.6,-0.8,3.2,2.5,2.4,5.2]},
+      {"name":"west wing roof","levels":[{"z":4.2,"outline":[[-17.6,-10.75],[-7.2,-10.75],[-7.2,12.4],[-17.6,12.4]]},{"z":4.45},{"z":7.45,"outline":[[-12.35,-10.75],[-12.25,-10.75],[-12.25,6.6],[-12.35,6.6]]}]},
+      {"name":"ridge to the north wing","levels":[{"z":4.2,"outline":[[-15.9,6],[-8.7,6],[-8.7,14.1],[-15.9,14.1]]},{"z":4.45},{"z":6.27,"outline":[[-12.35,6],[-12.25,6],[-12.25,14.1],[-12.35,14.1]]}]},
+      {"name":"north wing roof","levels":[{"z":4.2,"outline":[[-17.6,10.65],[5.8,10.65],[5.8,17.55],[-17.6,17.55]]},{"z":4.45},{"z":6.28,"outline":[[-12.3,14.05],[5.8,14.05],[5.8,14.15],[-12.3,14.15]]}]},
+      {"name":"south wing roof","levels":[{"z":4.2,"outline":[[-7.8,-20.2],[5.8,-20.2],[5.8,-13.25],[-7.8,-13.25]]},{"z":4.45},{"z":6.28,"outline":[[-7.8,-16.75],[5.8,-16.75],[5.8,-16.65],[-7.8,-16.65]]}]},
+      {"name":"north-east link roof","levels":[{"z":4.2,"outline":[[-0.1,6.3],[5.3,6.3],[5.3,14.1],[-0.1,14.1]]},{"z":4.45},{"z":5.95,"outline":[[2.45,6.3],[2.55,6.3],[2.55,14.1],[2.45,14.1]]}]},
+      {"name":"south-east link roof","levels":[{"z":4.2,"outline":[[-0.1,-16.7],[5.3,-16.7],[5.3,-8.6],[-0.1,-8.6]]},{"z":4.45},{"z":5.95,"outline":[[2.45,-16.7],[2.55,-16.7],[2.55,-8.6],[2.45,-8.6]]}]},
+      {"name":"north vault","levels":[{"z":5,"outline":[[-6.3,12.6],[-2.8,12.6],[-2.8,15.4],[-6.3,15.4]]},{"z":6.55},{"z":6.95,"outline":[[-5.8,12.6],[-3.3,12.6],[-3.3,15.4],[-5.8,15.4]]},{"z":7.2,"outline":[[-5,12.6],[-4.1,12.6],[-4.1,15.4],[-5,15.4]]}]},
+      {"name":"south vault","levels":[{"z":5,"outline":[[-6.3,-18],[-2.8,-18],[-2.8,-15.3],[-6.3,-15.3]]},{"z":6.55},{"z":6.95,"outline":[[-5.8,-18],[-3.3,-18],[-3.3,-15.3],[-5.8,-15.3]]},{"z":7.2,"outline":[[-5,-18],[-4.1,-18],[-4.1,-15.3],[-5,-15.3]]}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[4.6,-8.9],[19.7,-8.9],[19.7,6.5],[4.6,6.5]]},{"z":7.75},{"z":7.75,"outline":[[3.3,-10.1],[20.9,-10.1],[20.9,7.6],[3.3,7.6]]},{"z":8},{"z":10.98,"outline":[[8.7,-4.75],[15.4,-4.75],[15.4,2.25],[8.7,2.25]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "222d8742f429428db6f4b5a3933f514816c9aed69d45edb7c6826d66f534354e",
+      "today": "3d1377dc434e99f2da37e238e6dcf9b5629b173dbb42ea968d5feedf6521c011",
+      "points": "cb3d93422994bd26640ebde2969638ba00463ee51306cd7f041365102b12b09b"
+    },
+    "points": 112203,
+    "today": {
+      "wallM": 1.635,
+      "roofM": 0.731,
+      "triangles": 1190
+    },
+    "model": {
+      "wallM": 1.408,
+      "roofM": 0.341,
+      "triangles": 422
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

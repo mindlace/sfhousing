@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7ada7884-c761-48bc-822d-d4fb99ffe204",
+  "lots": ["4109001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.6 m",
+      "why": "the points give its top but not its inner face clearly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53447.216,25090.172],"angle":4.4},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[5.9,-26.5],[5.9,-21.4],[7.1,-21.4],[7.1,24.9],[-6.3,24.9],[-6.3,5.9],[-9.4,5.9],[-9.4,-0.9],[-6.3,-0.9],[-6.3,-19.4],[-4.9,-19.4],[-4.9,-26.5]]},{"z":14.8}]},
+      {"name":"parapet","levels":[{"z":14.8,"outline":[[5.9,-26.5],[5.9,-21.4],[7.1,-21.4],[7.1,24.9],[-6.3,24.9],[-6.3,5.9],[-9.4,5.9],[-9.4,-0.9],[-6.3,-0.9],[-6.3,-19.4],[-4.9,-19.4],[-4.9,-26.5],[-4.3,-26.5],[-4.3,-18.8],[-5.7,-18.8],[-5.7,-0.3],[-8.8,-0.3],[-8.8,5.3],[-5.7,5.3],[-5.7,24.3],[6.5,24.3],[6.5,-20.8],[5.3,-20.8],[5.3,-26.5]]},{"z":15.85}]},
+      {"name":"south penthouse","box":[-2.4,-26.5,14.8,0.4,-21.4,18.1]},
+      {"name":"east penthouse","box":[4.4,-21.3,14.8,7,-17.7,18]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "714dac00ebd1a340d3e51b91c87a3b0c8a77385f67ac7ee3164ee9423a6db2cb",
+      "today": "af725a15cafbcbb044a286ba81cbb6c70ac5c9215e4cf2cd0aaa537c129d3daf",
+      "points": "b59f7505a372dda38c6acd5d859827552994a494cd06cb68a1298104301e8e3d"
+    },
+    "points": 66965,
+    "today": {
+      "wallM": 0.309,
+      "roofM": 0.299,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.201,
+      "triangles": 124
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.302,
+    "pastSilentShare": 0.24
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3e405c6c-934f-4bde-a36a-9b23f83aa111",
+  "lots": ["7531072","7531COM"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "north end of the left bar and its last bay",
+      "value": "as the other end",
+      "why": "a tree covers that corner in the points and the aerial"
+    },
+    {
+      "what": "passage walls to the ground",
+      "value": "solid",
+      "why": "the points show its sides only in part"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49128.18,23074.635],"angle":41.7},
+  "pastFootprintM": 5.4,
+  "shape": {
+    "solids": [
+      {"name":"left bar","levels":[{"z":0,"rect":[-11.4,-15.2,-4.7,15.5]},{"z":10.5},{"z":12.07,"rect":[-7.3,-15.2,-4.7,15.5]}]},
+      {"name":"trough","levels":[{"z":0,"rect":[-5,-15,-1.2,15.4]},{"z":10.75}]},
+      {"name":"right bar","levels":[{"z":0,"rect":[-1.4,-15,7.55,15.4]},{"z":10.6},{"z":12.68,"rect":[-1.4,-15,2.35,15.4]}]},
+      {"name":"left bay 1","box":[-12.1,-15.2,0,-11,-11.9,10.45]},
+      {"name":"left bay 2","box":[-12.1,-4.2,0,-11,-1.2,10.45]},
+      {"name":"left bay 3","box":[-12.1,1.1,0,-11,4.6,10.45]},
+      {"name":"left bay 4","box":[-12.1,12.1,0,-11,15.5,10.45]},
+      {"name":"right bay 1","levels":[{"z":0,"rect":[7.4,-15.8,8.4,-11.8]},{"z":10.27},{"z":10.6,"rect":[7.4,-15.8,7.55,-11.8]}]},
+      {"name":"right bay 2","levels":[{"z":0,"rect":[7.4,-4.2,8.4,-1.1]},{"z":10.27},{"z":10.6,"rect":[7.4,-4.2,7.55,-1.1]}]},
+      {"name":"right bay 3","levels":[{"z":0,"rect":[7.4,1.2,8.4,4.5]},{"z":10.27},{"z":10.6,"rect":[7.4,1.2,7.55,4.5]}]},
+      {"name":"right bay 4","levels":[{"z":0,"rect":[7.4,12.1,8.4,16.1]},{"z":10.27},{"z":10.6,"rect":[7.4,12.1,7.55,16.1]}]},
+      {"name":"right bar south end","levels":[{"z":0,"rect":[5.6,-15.8,7.55,-14.8]},{"z":10.6},{"z":11.34,"rect":[5.6,-15.8,5.7,-14.8]}]},
+      {"name":"right bar north end","levels":[{"z":0,"rect":[5.6,15.2,7.55,16.1]},{"z":10.6},{"z":11.34,"rect":[5.6,15.2,5.7,16.1]}]},
+      {"name":"north stair","levels":[{"z":0,"rect":[0.9,15.2,5.55,17.95]},{"z":12.1},{"z":13.7,"rect":[0.9,15.2,2.95,17.95]}]},
+      {"name":"north link","box":[-2.8,15.2,0,1.1,16.75,10.65]},
+      {"name":"south link","box":[-6.9,-16.6,0,-0.95,-14.8,10.66]},
+      {"name":"south link raised","box":[-9.4,-16.9,0,-6.6,-14.8,11.67]},
+      {"name":"passage to the next building","levels":[{"z":0,"outline":[[-9.3,-18.4],[-10,-18.4],[-10,-20.3],[-4.3,-22.4],[-4.3,-16.4],[-9.3,-16.4]]},{"z":10}]},
+      {"name":"chimney 1","box":[-9.8,-0.6,10,-7.9,0.8,12.8]},
+      {"name":"chimney 2","box":[4.2,-0.6,10,6.2,0.8,13.5]},
+      {"name":"chimney 3","box":[3.2,-15.65,10,5.7,-14.7,13.5]},
+      {"name":"chimney 4","box":[4.2,14.4,10,6.1,15.3,13.5]},
+      {"name":"chimney 5","box":[-9.8,-15.05,10,-7.9,-14.3,12.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "241d61ee6db0ef94091c08be640eb5f3f5de85fa8f059757f766ca8bed8b8c91",
+      "today": "9202d89f4b705354397dcd79a4857bac9534210c032adca07ca84157db8418af",
+      "points": "5b11ad8013d19fc4d5430e21defb76e49f2ff8f103a026db00f00939a395ec58"
+    },
+    "points": 107996,
+    "today": {
+      "wallM": 2.018,
+      "roofM": 1.018,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.893,
+      "roofM": 0.344,
+      "triangles": 366
+    },
+    "pastFootprintM": 5.4,
+    "pastSupportM": 0.262,
+    "pastSilentShare": 0.15
+  }
+}

@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { FRONTS, FRONT_TYPES, FRONT_TYPE_YEARS } from '../../fronts-config.js';
+import { BuildError } from '../build-error.js';
 import type { Duck } from '../duck.js';
 import { entryHash } from '../lidar/artifact.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
@@ -194,4 +195,39 @@ export async function readFronts(
     sides,
     report: JSON.parse(readFileSync(file(FRONTS_FILES.report), 'utf8')) as FrontsReport
   };
+}
+
+/**
+ * What V46 holds of the locked fronts' own report: how well a hidden type was guessed, and how far
+ * the drawn mix of types is from the read one. {} without a building-fronts entry; a report without
+ * either number is a BuildError, or V46 would take the build for a fixture's and hold it to
+ * neither.
+ */
+export function frontsReportCounts(
+  lock: Lock,
+  rawDir: string,
+  byName: boolean
+): Record<string, number> {
+  const entry = entryOf(lock);
+  if (!entry) return {};
+  const file = entry.files.find((f) => f.name === FRONTS_FILES.report);
+  if (!file) throw new BuildError(`the ${FRONTS_ID} lock entry lists no ${FRONTS_FILES.report}`);
+  const report = JSON.parse(readFileSync(rawPath(rawDir, file, byName), 'utf8')) as FrontsReport;
+  const { heldOutTypePct, worstMixPoints } = report;
+  for (const [name, value] of Object.entries({ heldOutTypePct, worstMixPoints }))
+    if (!Number.isFinite(value))
+      throw new BuildError(`${FRONTS_FILES.report} has no ${name}: ${HINT}`);
+  return {
+    'fronts.held_out_type_pct': heldOutTypePct,
+    'fronts.worst_mix_points': worstMixPoints
+  };
+}
+
+/**
+ * How many houses have a record in the locked fronts, to which V46 holds the houses of the solids.
+ * {} without a building-fronts entry.
+ */
+export function frontsRecordCounts(lock: Lock): Record<string, number> {
+  const entry = entryOf(lock);
+  return entry ? { 'fronts.records': entry.rowCount } : {};
 }

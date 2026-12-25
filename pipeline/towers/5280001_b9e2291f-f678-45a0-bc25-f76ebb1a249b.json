@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b9e2291f-f678-45a0-bc25-f76ebb1a249b",
+  "lots": ["5280001","5304001","5304023"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "the canopy's posts and underside",
+      "value": "four corner posts 0.3 m wide, flat underside at 1.95 m",
+      "why": "the points show its hipped top and a few returns at the edges"
+    },
+    {
+      "what": "the small shed's shape under its top",
+      "value": "straight walls to 2.4 m",
+      "why": "the points show mostly its rounded top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53001.158,22684.742],"angle":-35.9},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"classrooms north","levels":[{"z":0,"outline":[[-10,-2.25],[18.9,-2.25],[18.9,16.65],[-10,16.65]]},{"z":3.67,"outline":[[-10,-2.25],[18.9,-2.25],[18.9,16.65],[-10,16.65]]},{"z":3.85,"outline":[[-10,7.15],[18.9,7.15],[18.9,7.25],[-10,7.25]]}]},
+      {"name":"classrooms south","levels":[{"z":0,"outline":[[-10.5,-13.5],[8.5,-13.5],[8.5,-5.8],[-10.5,-5.8]]},{"z":3.65,"outline":[[-10.5,-13.5],[8.5,-13.5],[8.5,-5.8],[-10.5,-5.8]]},{"z":3.85,"outline":[[-1.05,-13.5],[-0.95,-13.5],[-0.95,-5.8],[-1.05,-5.8]]}]},
+      {"name":"hipped canopy","levels":[{"z":1.95,"outline":[[-7.4,-26.4],[5.4,-26.4],[5.4,-16.7],[-7.4,-16.7]]},{"z":2.12,"outline":[[-7.4,-26.4],[5.4,-26.4],[5.4,-16.7],[-7.4,-16.7]]},{"z":4.38,"outline":[[-2.8,-21.6],[0.8,-21.6],[0.8,-21.5],[-2.8,-21.5]]}]},
+      {"name":"greenhouse","levels":[{"z":0,"outline":[[-5.3,18.6],[-0.3,18.6],[-0.3,22.4],[-5.3,22.4]]},{"z":2.4,"outline":[[-5.3,18.6],[-0.3,18.6],[-0.3,22.4],[-5.3,22.4]]},{"z":2.95,"outline":[[-5.3,20.1],[-0.3,20.1],[-0.3,20.9],[-5.3,20.9]]}]},
+      {"name":"canopy post","box":[-7.4,-26.4,0,-7.1,-26.1,2]},
+      {"name":"canopy post","box":[5.1,-26.4,0,5.4,-26.1,2]},
+      {"name":"canopy post","box":[5.1,-17,0,5.4,-16.7,2]},
+      {"name":"canopy post","box":[-7.4,-17,0,-7.1,-16.7,2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "19edec676b16cd159e8046d901c596808c36bf7aa2d0742874b39a949a2dda00",
+      "today": "180dc08202d4b979ac9bf5d88db8a363f7036cdb3632dbad5874ec68e084189e",
+      "points": "8b8cfaa92a61871534e412bfcc674b75f74d88718da969a375f8864d26e6af19"
+    },
+    "points": 161300,
+    "today": {
+      "wallM": null,
+      "roofM": 1.385,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": null,
+      "roofM": 1.967,
+      "triangles": 128
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

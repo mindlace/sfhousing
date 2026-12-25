@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7cf38ea3-1812-4458-bc2a-6bae601e3915",
+  "lots": ["4318011","4318018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west and south walls",
+      "value": "on the edge of the roof",
+      "why": "neighbouring buildings hide them from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53212.131,24130.135],"angle":4.3},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.1,-13.5,14.9,13.5]},{"z":6.6},{"z":7.3,"rect":[-8.3,-0.5,7.3,-0.4]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dab47928e2ed7fefbadab35988c28f5c5462b11216c9a49cb6f5476c04fd9939",
+      "today": "223e40eaac69578a621f32352ab1c51495b86a97e019642427f813691c358535",
+      "points": "f9dc127c2679a3d1d3f4ae8591663241a8be2a02e531eecf2bd828afe3b700d9"
+    },
+    "points": 56436,
+    "today": {
+      "wallM": 0.353,
+      "roofM": 0.12,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.075,
+      "triangles": 20
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

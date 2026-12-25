@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fdd28de3-280a-4b42-ab0a-6e68fbb0436c",
+  "lots": ["3969001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "deck in the north court",
+      "value": "solid from the ground to 5 m",
+      "why": "Only its top shows in the points; what is under it does not."
+    },
+    {
+      "what": "low link beside the north wing",
+      "value": "solid to 4.8 m, back to the neighbour's wall",
+      "why": "Few points fall in the gap; the photo shows a low roof there."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51363.525,25494.924],"angle":4.4},
+  "pastFootprintM": 3.3,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"outline":[[-24.1,-43.2],[14.6,-43.2],[14.6,-47],[22.1,-47],[22.1,26.3],[16.4,26.3],[16.4,24.6],[14.4,24.6],[14.4,17.8],[-24.1,17.8],[-24.1,-4.7],[14.4,-4.7],[14.4,-7.8],[8.8,-7.8],[8.8,-17.7],[14.4,-17.7],[14.4,-20.7],[-24.1,-20.7]]},{"z":13.85}]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-24.1,24.1,18.7,43.3]},{"z":8.2}]},
+      {"name":"court deck","box":[2.6,17,0,15,25,5]},
+      {"name":"low link","box":[18,25.5,0,22.1,33.4,4.8]},
+      {"name":"stair and lift house","box":[14.4,-21.5,13,18.9,-4,17.35]},
+      {"name":"stair house, east","box":[18.5,-7.8,13,22.1,-4,16.9]},
+      {"name":"north stair house","box":[16.4,23.9,13,18.6,26.3,18.1]},
+      {"name":"parapet s1","box":[-24.1,-43.2,13,14.6,-42.300000000000004,15.05]},
+      {"name":"parapet s2","box":[14.6,-47,13,22.1,-46.1,15.05]},
+      {"name":"parapet s3","box":[14.6,-47,13,15.5,-42.300000000000004,15.05]},
+      {"name":"parapet w1","box":[-24.1,-43.2,13,-23.200000000000003,-20.7,15.05]},
+      {"name":"parapet n1","box":[-24.1,-21.599999999999998,13,14.6,-20.7,15.05]},
+      {"name":"parapet s4","box":[-24.1,-4.7,13,14.6,-3.8000000000000003,15.05]},
+      {"name":"parapet w2","box":[-24.1,-4.7,13,-23.200000000000003,17.8,15.05]},
+      {"name":"parapet n2","box":[-24.1,16.900000000000002,13,15.3,17.8,15.05]},
+      {"name":"parapet w3","box":[14.4,16.900000000000002,13,15.3,24.6,15.05]},
+      {"name":"parapet n3","box":[14.4,23.700000000000003,13,16.6,24.6,15.05]},
+      {"name":"parapet n4","box":[18.4,25.400000000000002,13,22.1,26.3,15.05]},
+      {"name":"parapet b1","box":[8.8,-17.7,13,14.6,-16.8,15.05]},
+      {"name":"parapet b2","box":[8.8,-8.7,13,14.6,-7.8,15.05]},
+      {"name":"parapet b3","box":[8.8,-17.7,13,9.700000000000001,-7.8,15.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "7b4afbe23e29e4fa12c395e02d6434a0c444574ef6441e026621eafb3bbaa682",
+      "today": "a7a2b9e7ef33b51564c95b05e8aafaec5fb05bb776442d3a41df343b0f74c885",
+      "points": "84f313b4b3208ee619f073bf1a58133e8d6080a5627fa9eee2d5d46f717a0f60"
+    },
+    "points": 338810,
+    "today": {
+      "wallM": 0.314,
+      "roofM": 0.415,
+      "triangles": 850
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.24,
+      "triangles": 236
+    },
+    "pastFootprintM": 3.3,
+    "pastSupportM": 0.193,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "966fcf7b-ab31-4b22-a87f-b931ecd0e8c8",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-to walls",
+      "value": "at x 11.3 m, closed",
+      "why": "the roof hides them; points gather on that line but do not show whether it is open"
+    },
+    {
+      "what": "fire wall thickness",
+      "value": "0.35 m",
+      "why": "the points show its stepped top, not both faces"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.15 m",
+      "why": "the points show only the top of the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46017.856,29609.05],"angle":-0.4},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-10.2,-47,0,8.7,46.8,4.2]},
+      {"name":"roof","levels":[{"z":4.1,"outline":[[-10.5,-47],[8.9,-47],[8.9,46.8],[-10.5,46.8]]},{"z":4.25},{"z":7,"outline":[[-0.75,-47],[-0.6499999999999999,-47],[-0.6499999999999999,46.8],[-0.75,46.8]]}]},
+      {"name":"long lean-to","levels":[{"z":0,"outline":[[8,-17.3],[11.3,-17.3],[11.3,17.4],[8,17.4]]},{"z":3.4}]},
+      {"name":"long lean-to roof","levels":[{"z":3.3,"outline":[[8,-17.3],[12,-17.3],[12,17.4],[8,17.4]]},{"z":3.5},{"z":4.2,"outline":[[8,-17.3],[8.7,-17.3],[8.7,17.4],[8,17.4]]}]},
+      {"name":"short lean-to","levels":[{"z":0,"outline":[[8,29],[11.3,29],[11.3,34.4],[8,34.4]]},{"z":3.4}]},
+      {"name":"short lean-to roof","levels":[{"z":3.3,"outline":[[8,29],[12,29],[12,34.4],[8,34.4]]},{"z":3.5},{"z":4.2,"outline":[[8,29],[8.7,29],[8.7,34.4],[8,34.4]]}]},
+      {"name":"fire wall step 1","box":[-10.5,-0.25,0,8.9,0.1,5.6]},
+      {"name":"fire wall step 2","box":[-8.3,-0.25,0,7.1,0.1,6.15]},
+      {"name":"fire wall step 3","box":[-6.6,-0.25,0,5.2,0.1,6.7]},
+      {"name":"fire wall step 4","box":[-4.8,-0.25,0,3.3,0.1,7.3]},
+      {"name":"fire wall step 5","box":[-3,-0.25,0,1.5,0.1,7.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "59dbccec3583a471e1414025fb9416443d0ec0879c658463893c3cc8231f524e",
+      "today": "4191043478d23b217e90bea9f60c583b72042e45e339e3787028332af0bc0403",
+      "points": "b30c44d26478adf145f5706dcb49b5c24d7d6e7f0728f44a6a8af8c7f0f4f4ce"
+    },
+    "points": 262334,
+    "today": {
+      "wallM": 4.418,
+      "roofM": 1.823,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 4.324,
+      "roofM": 1.236,
+      "triangles": 212
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

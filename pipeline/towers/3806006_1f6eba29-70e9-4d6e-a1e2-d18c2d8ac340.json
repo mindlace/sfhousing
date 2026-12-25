@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1f6eba29-70e9-4d6e-a1e2-d18c2d8ac340",
+  "lots": ["3806006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "pipe rack and ducts",
+      "value": "solid blocks 2.8 to 3.2 m tall",
+      "why": "open pipework near the ground; the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52522.645,26311.102],"angle":44.6},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[1.3,-17.4],[31.9,-17.4],[31.9,21],[-3,21],[-3,0],[20.9,0],[20.9,-6.6],[1.3,-6.6]]},{"z":10.4}]},
+      {"name":"roof hatch west","box":[1.2,14.5,10,3.9,17,12.9]},
+      {"name":"roof hatch east","box":[26.2,13.1,10,28.6,15.5,12.9]},
+      {"name":"side block","box":[-7.9,0.3,0,-3,5.6,3.4]},
+      {"name":"slot vessel west","curved":true,"levels":[{"z":0,"outline":[[10.4,-1.45],[10.21,-0.75],[9.7,-0.24],[9,-0.05],[8.3,-0.24],[7.79,-0.75],[7.6,-1.45],[7.79,-2.15],[8.3,-2.66],[9,-2.85],[9.7,-2.66],[10.21,-2.15]]},{"z":11.6}]},
+      {"name":"slot vessel east","curved":true,"levels":[{"z":0,"outline":[[18,-1.45],[17.81,-0.75],[17.3,-0.24],[16.6,-0.05],[15.9,-0.24],[15.39,-0.75],[15.2,-1.45],[15.39,-2.15],[15.9,-2.66],[16.6,-2.85],[17.3,-2.66],[17.81,-2.15]]},{"z":11.6}]},
+      {"name":"yard tank west","curved":true,"levels":[{"z":0,"outline":[[-35.9,7.7],[-36.15,8.65],[-36.85,9.35],[-37.8,9.6],[-38.75,9.35],[-39.45,8.65],[-39.7,7.7],[-39.45,6.75],[-38.75,6.05],[-37.8,5.8],[-36.85,6.05],[-36.15,6.75]]},{"z":4.8}]},
+      {"name":"yard tank east","curved":true,"levels":[{"z":0,"outline":[[-31,7.7],[-31.25,8.65],[-31.95,9.35],[-32.9,9.6],[-33.85,9.35],[-34.55,8.65],[-34.8,7.7],[-34.55,6.75],[-33.85,6.05],[-32.9,5.8],[-31.95,6.05],[-31.25,6.75]]},{"z":4.8}]},
+      {"name":"pipe rack","box":[5,-6.2,0,20.8,-0.3,3.2]},
+      {"name":"ducts","levels":[{"z":0,"outline":[[-17,-15.6],[-6.5,-15.6],[0.8,-7],[0.8,-6.7],[5.1,-6.2],[5.1,-0.3],[-0.8,-0.3],[-2,-3],[-8.5,-13.6],[-17,-13.6]]},{"z":2.8}]},
+      {"name":"yard plant north","box":[-20.9,-2.7,0,-18,0.7,4.2]},
+      {"name":"yard plant south","box":[-20.9,-8.1,0,-18,-4.6,4.2]},
+      {"name":"yard plant east","box":[-17.1,-5.2,0,-14.3,-2,4.2]},
+      {"name":"yard shed west","box":[-39,-1.5,0,-37.8,3.6,3.6]},
+      {"name":"yard shed north","box":[-39,12.1,0,-36.8,15.1,3.4]},
+      {"name":"yard shed corner","box":[-39,17.5,0,-36.8,19.8,3.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c6718ef8e36fae58abee7ff0e9ddf426ef5c22f345ca2b21bcd2889b52be8988",
+      "today": "8ecc0038da1da090bbd95f2502c13f06577e69a9c616b3fea436c2c01aa5ac6d",
+      "points": "e1dfb248a1309f635949489966fe8331517b6e6aba56596b2cb174bfc9dcbf83"
+    },
+    "points": 239084,
+    "today": {
+      "wallM": 1.333,
+      "roofM": 0.611,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 1.082,
+      "roofM": 0.576,
+      "triangles": 408
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.096,
+    "pastSilentShare": 0
+  }
+}

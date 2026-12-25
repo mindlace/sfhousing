@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9963c5c7-bed3-45d3-8911-dbaf17990977",
+  "lots": ["4032001","4032002","4033001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls of the low west wing",
+      "value": "straight down from its roof edge",
+      "why": "trees and the canopy beside it hide most of the wall"
+    },
+    {
+      "what": "wall flue below 5.4 m",
+      "value": "down to the ground",
+      "why": "it stands inside the low wing"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52374.412,25336.42],"angle":25},
+  "pastFootprintM": 5.9,
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-12.05,-17.4,11.35,15.65]},{"z":9.05},{"z":9.05,"rect":[-11.7,-17.05,11,15.3]},{"z":9.36,"rect":[-0.4,-17.05,-0.3,15.3]}]},
+      {"name":"parapet","levels":[{"z":8,"outline":[[-12.05,-17.4],[11.35,-17.4],[11.35,15.65],[-12.05,15.65]],"holes":[[[-11.700000000000001,-17.049999999999997],[11,-17.049999999999997],[11,15.3],[-11.700000000000001,15.3]]]},{"z":9.85}]},
+      {"name":"north roof monitor","box":[-2.7,1.1,8.8,2,6.1,11.6]},
+      {"name":"south roof monitor","box":[-2.7,-8,8.8,2,-2.9,11.6]},
+      {"name":"low west wing","levels":[{"z":0,"outline":[[-16.5,-12.3],[-11.8,-12.3],[-11.8,10.5],[-16.5,10.5],[-16.5,4.8],[-19.1,4.8],[-19.1,-6.7],[-16.5,-6.7]]},{"z":5.44}]},
+      {"name":"wall flue","box":[-12.8,-2,0,-11.8,0.2,9.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "faffcd921ba3f3991b8e1df2c07a8d9dc8969c29e91ff2b633672a2bdc144d60",
+      "today": "3761f35382cd01877a08fd35cac0ab32112ba0f047bcef36ea9f37ed5a0e21b9",
+      "points": "c036c2671fcb21f517820bfc621898482156eba602f22327ba0971a35a3facad"
+    },
+    "points": 111093,
+    "today": {
+      "wallM": 1.781,
+      "roofM": 1.073,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 1.248,
+      "roofM": 0.415,
+      "triangles": 132
+    },
+    "pastFootprintM": 5.9,
+    "pastSupportM": 0.462,
+    "pastSilentShare": 0.24
+  }
+}

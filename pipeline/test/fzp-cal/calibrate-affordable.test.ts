@@ -165,7 +165,7 @@ describe('calibrate with the affordable records and the rounds file', () => {
 
   it("merges K1's fields into a new record beside the fixture's", async () => {
     const record = fixtureRecord(MOHCD_DAY);
-    const out = await calibrate({ ...withAffordable, datasetVersion: 'fixture-0' }, FIXTURE_CAL);
+    const out = await calibrate({ ...withAffordable, mode: 'fixture' }, FIXTURE_CAL);
     const r = out.calibration.baselineFunding!.check.record!;
     expect(r.federalHomesPerYear).toBe(25);
     expect(r.awardedHomesPerYear).toBeDefined();
@@ -256,7 +256,7 @@ describe('calibrate sets aside every record not new construction', () => {
   let withRehab: Awaited<ReturnType<typeof calibrate>>;
 
   beforeAll(async () => {
-    const input = { ...withAffordable, datasetVersion: 'fixture-0' };
+    const input = { ...withAffordable, mode: 'fixture' as const };
     base = await calibrate(input, FIXTURE_CAL);
     vi.mocked(buildAffordableRecords).mockImplementationOnce(() => ({
       records: [...wiringRecords(), ...rehabRecords()],

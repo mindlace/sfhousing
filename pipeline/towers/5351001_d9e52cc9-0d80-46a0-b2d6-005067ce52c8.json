@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d9e52cc9-0d80-46a0-b2d6-005067ce52c8",
+  "lots": ["5351001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "roof slab thickness",
+      "value": "0.4 to 0.45 m",
+      "why": "the points give the tops only"
+    },
+    {
+      "what": "west wall of the low wing",
+      "value": "one straight wall at x -17",
+      "why": "points under the eave show it at both ends, not in the middle"
+    },
+    {
+      "what": "yard wall thickness",
+      "value": "0.3 m",
+      "why": "the points show mostly one face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52321.824,22466.848],"angle":-35.2},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall walls","levels":[{"z":0,"rect":[-6.2,-15.1,17,17.8]},{"z":8.8}]},
+      {"name":"hall roof","box":[-8,-16.9,8.65,18.8,19.5,9.1]},
+      {"name":"low wing walls","box":[-17,-11.6,0,-6.1,17.7,4.9]},
+      {"name":"low roof and covered walk","levels":[{"z":4.8,"outline":[[-12.5,-33.7],[-3.7,-33.7],[-3.7,-15],[-6.1,-15],[-6.1,19.3],[-18.3,19.3],[-18.3,-12.3],[-12.5,-12.3]]},{"z":5.2}]},
+      {"name":"covered walk wall","box":[-11.2,-33.7,0,-10.9,-11.5,4.9]},
+      {"name":"east bay","box":[16.9,-8.5,0,20,10.9,4.65]},
+      {"name":"yard wall north","box":[-14.6,21.4,0,17.2,21.7,4.6]},
+      {"name":"yard wall west","box":[-14.6,17.6,0,-14.3,21.7,4.6]},
+      {"name":"yard wall east","box":[16.9,17.6,0,17.2,21.7,4.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "78baa752384e80cfe0a242d50701798566a0945eae130fb694614ace797ad0dd",
+      "today": "49c0510f29397315b7293fa04baab4b478054e21b5ac3b887e7b7c58ca461b59",
+      "points": "db017e60897628e6a26745f47686e8bcb4a30c1978a46408d4f9a8c69eec3ada"
+    },
+    "points": 141625,
+    "today": {
+      "wallM": 0.384,
+      "roofM": 0.082,
+      "triangles": 528
+    },
+    "model": {
+      "wallM": 0.222,
+      "roofM": 0.077,
+      "triangles": 158
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "db2760be-2d16-4a83-a586-6ce70f5a5af2",
+  "lots": ["5284A006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "back wall of the loading dock",
+      "value": "y 10.6 m along the whole side",
+      "why": "the end walls stop there below the overhang at both ends; the wall between them is hidden from the air"
+    },
+    {
+      "what": "loading dock floor",
+      "value": "1.2 m above the yard",
+      "why": "a usual truck dock height; the floor is under the roof and hidden from the air"
+    },
+    {
+      "what": "underside of the overhang",
+      "value": "4.4 m",
+      "why": "the wall over the dock has no points lower than about 4.7 m, where the canopy meets it"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "only its top is seen from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52577.912,23231.61],"angle":-35.6},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-63.9,-14.8,63.9,10.6]},{"z":5}]},
+      {"name":"dock","box":[-63.9,10,0,63.9,15.8,1.2]},
+      {"name":"roof","levels":[{"z":4.4,"rect":[-63.9,-14.8,63.9,15.8]},{"z":6.05},{"z":8.65,"rect":[-63.9,15.7,63.9,15.8]}]},
+      {"name":"canopy","box":[-63.9,15.5,4.5,63.9,17.3,4.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ec1f77c74fa029f0c9c5089b42829719464134e885f43fbc4eef0c1ccaeef313",
+      "today": "364d4fd7a5978406d1d1545aaf41fa044762d77acf3aab3c16b7c6501c14fce0",
+      "points": "d3100db9d48fd277060a306825eef761ea6fe45dfeb449d5ca1fb029497cd107"
+    },
+    "points": 404995,
+    "today": {
+      "wallM": 0.772,
+      "roofM": 0.605,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.036,
+      "triangles": 50
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": 0.099,
+    "pastSilentShare": 0
+  }
+}

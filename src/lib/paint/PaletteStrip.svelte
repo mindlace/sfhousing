@@ -178,8 +178,9 @@
       <span
         aria-hidden="true"
         class="flex size-8 items-center justify-center rounded-md bg-ink text-sm font-medium text-surface dark:bg-ink-dark dark:text-surface-dark"
-        >{stories}</span
       >
+        {stories}
+      </span>
     </button>
     {#if erasing}
       <span id={hintId} class="sr-only">{eraseHint}</span>
@@ -265,8 +266,10 @@
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
-        class="hidden max-[22.5rem]:block"><path d="M20 6 9 17l-5-5" /></svg
-      ><span class="max-[22.5rem]:sr-only">Done</span>
+        class="hidden max-[22.5rem]:block"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg><span class="max-[22.5rem]:sr-only">Done</span>
     {:else}
       Done
     {/if}

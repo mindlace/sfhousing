@@ -1,0 +1,78 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "76a4b58d-169b-4928-8789-8c9d5ee2bfc2",
+  "lots": ["9900047"],
+  "name": {"text":"Scoma's","source":"OpenStreetMap, way 288391506"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "OpenStreetMap contributors, ODbL (the name)"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the south eaves",
+      "value": "flush with the roof edge",
+      "why": "the eaves hide the walls from the points"
+    },
+    {
+      "what": "awning thickness",
+      "value": "0.2 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "sign base",
+      "value": "stands on the roof",
+      "why": "the points show its top edge and little below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50778.338,30543.057],"angle":-2.1},
+  "pastFootprintM": 1.6,
+  "shape": {
+    "solids": [
+      {"name":"west wing, gable","levels":[{"z":0,"rect":[-43.8,-0.6,-36,5.6]},{"z":3.4},{"z":4.12,"rect":[-43.8,-0.6,-36,3.65]},{"z":4.95,"rect":[-43.8,1.5,-36,1.6]}]},
+      {"name":"west porch","box":[-40.7,-2,0,-36.5,0,2.6]},
+      {"name":"south lean-to","levels":[{"z":0,"rect":[-38.2,-6.3,-14.2,-1.9]},{"z":2.45},{"z":2.85,"rect":[-38.2,-5.2,-14.2,-1.9]}]},
+      {"name":"two-storey block, south ridge","levels":[{"z":0,"rect":[-36.9,-5.2,-14.5,-1.6]},{"z":6.12},{"z":7,"rect":[-36.9,-3.05,-14.5,-2.95]}]},
+      {"name":"two-storey block, north ridge","levels":[{"z":0,"rect":[-32.3,1.5,-14.5,6.8]},{"z":5.6},{"z":7.08,"rect":[-32.3,2.9,-14.5,3]}]},
+      {"name":"two-storey block, north ridge west","levels":[{"z":0,"rect":[-36.9,1.5,-32.2,5.9]},{"z":5.96},{"z":7.08,"rect":[-36.9,2.9,-32.2,3]}]},
+      {"name":"two-storey block, flat roof with a well","levels":[{"z":0,"rect":[-36.9,-2.3,-14.5,2.2]},{"z":3.95},{"z":3.95,"rect":[-36.9,-2.3,-14.5,2.2],"holes":[[[-25.8,-0.8],[-21.3,-0.8],[-21.3,1.2],[-25.8,1.2]]]},{"z":6.5}]},
+      {"name":"middle block, gable","levels":[{"z":0,"rect":[-15,-5.55,-4.4,5.95]},{"z":3.98},{"z":6.3,"rect":[-15,0.1,-4.4,0.2]}]},
+      {"name":"middle block, ridge end","levels":[{"z":0,"rect":[-5,-1.9,-2.4,2.2]},{"z":5.46},{"z":6.3,"rect":[-5,0.1,-2.4,0.2]}]},
+      {"name":"south porch","box":[-12.5,-6.4,0,-2.2,-5,2.5]},
+      {"name":"dining block, south slope","levels":[{"z":0,"rect":[-4.4,-5.8,6,-1.4]},{"z":3.05},{"z":4.75,"rect":[-4.4,-1.9,6,-1.4]}]},
+      {"name":"dining block, north slope","levels":[{"z":0,"rect":[-4.4,1.3,6,5.9]},{"z":3.3},{"z":4.97,"rect":[-4.4,1.3,6,1.7]}]},
+      {"name":"dining block, plant well","box":[-1.6,-1.5,0,6,1.4,3.85]},
+      {"name":"dining block, ridge","box":[-4.4,-1.5,0,-1.6,1.4,4.75]},
+      {"name":"dining block, east gable","levels":[{"z":0,"rect":[5.9,-3,13,5.9]},{"z":3.25},{"z":4.95,"rect":[5.9,1.65,13,1.75]}]},
+      {"name":"east dining rooms, flat roof","levels":[{"z":0,"outline":[[5.5,-6.5],[41.4,-6.5],[42.9,-5.1],[42.9,1.2],[5.5,1.2]]},{"z":3.45}]},
+      {"name":"east dining rooms, north slope","levels":[{"z":0,"rect":[12.9,-0.5,42.3,4.05]},{"z":2.15},{"z":3.72,"rect":[12.9,0.6,42.3,1]}]},
+      {"name":"roof plant","box":[27.5,-2.3,3,34.8,-0.1,4.6]},
+      {"name":"roof duct","box":[25,-4.1,3,41,-3.1,4.07]},
+      {"name":"northeast room","levels":[{"z":0,"outline":[[25.9,1],[42.9,1],[42.9,2],[40,4.2],[37.2,5.5],[25.9,5.4]]},{"z":2.95}]},
+      {"name":"north entrance","box":[12.9,1,0,18.6,6.1,2.85]},
+      {"name":"south awning","levels":[{"z":2.5,"rect":[1,-7.4,42,-5.7]},{"z":2.7},{"z":3.2,"rect":[1,-6.5,42,-5.7]}]},
+      {"name":"roof sign","levels":[{"z":2.4,"outline":[[37.3,0.8],[40.9,4.3],[40.6,4.6],[37,1.1]]},{"z":5.75}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "87058c617e15adc5b5d2a6e3f594e7823a4ec869ad2d95534ca1aa6ce55fdb7c",
+      "today": "833b232f96b17c44a0860684af58c74439f3ddbf7426ea6b2931887027972f2b",
+      "points": "12f2be984ae0ae4af4d20656f29929bd2c62399771620a97940881eba76751a7"
+    },
+    "points": 116283,
+    "today": {
+      "wallM": 0.244,
+      "roofM": 0.189,
+      "triangles": 606
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.175,
+      "triangles": 464
+    },
+    "pastFootprintM": 1.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -93,7 +93,7 @@ C amends it). In `funding.json` only those bounds, the HTF note's end clause and
 `FUNDING_JSON_UNBOUND_SHA256` is the SHA-256 of the live file with those spans cut. Check it with
 
 ```bash
-npx vitest --run --project pipeline pipeline/test/fzp-cal/funding-dates.test.ts -t "changes no other byte"
+npm run test:pipeline -- pipeline/test/fzp-cal/funding-dates.test.ts -t "changes no other byte"
 ```
 
 To recompute after a ruled change outside those spans: take `git show ffe8a455:pipeline/enrichment/funding.json`,

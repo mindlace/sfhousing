@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0365a018-7261-41a0-b9d9-a332827e6722",
+  "lots": ["3525001","3525077"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "south-east parapet height",
+      "value": "11.7 m",
+      "why": "only a few points show it, close against the taller wall of the building next door"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51513.348,26465.419],"angle":44.8},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-15.6,-11.1],[15,-11.4],[15,11.8],[-15.6,11.8]]},{"z":10.9}]},
+      {"name":"parapet north-west","box":[-15.6,11.35,10,15,11.8,12]},
+      {"name":"parapet north-east","box":[14.6,-11.3,10,15,11.8,12]},
+      {"name":"parapet south-west","box":[-15.6,-11.1,10,-15.25,11.8,11.75]},
+      {"name":"parapet south-east","levels":[{"z":10,"outline":[[-15.6,-11.1],[15,-11.4],[15,-11.05],[-15.6,-10.75]]},{"z":11.7}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2696f6e8ae9ddbd1009b8ba42b519e85161d4bef179c651af501fd8336ae7243",
+      "today": "803a33b5117c05df6ca06fc57a6e34983d49eb959458e2c3e222f76122cf48eb",
+      "points": "612a00ea19de5e0a853d0e34e75d949d74be46c0380e180f8a04613e3ded2eea"
+    },
+    "points": 58598,
+    "today": {
+      "wallM": 0.239,
+      "roofM": 0.27,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.177,
+      "triangles": 46
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

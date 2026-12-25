@@ -860,7 +860,7 @@ describe('SiteHeader', () => {
       it('"Round 2" is plain text after the site name: not a button, not a link', async () => {
         await page.viewport(1280, 800);
         render(GameHeaderHost, { game: runs(), routeId: '/' });
-        await expect.element(label()).toHaveTextContent('Round 2');
+        await expect.element(label()).toMatchTextContent('Round 2');
         const el = label().element();
         expect(el.closest('button, a')).toBeNull();
         expect(el.querySelector('button, a, [tabindex]')).toBeNull();
@@ -872,10 +872,10 @@ describe('SiteHeader', () => {
       it('reads Current law in round 0 and Every policy when finished', async () => {
         await page.viewport(1280, 800);
         const r = await render(GameHeaderHost, { game: runs({ round: 0 }), routeId: '/' });
-        await expect.element(label()).toHaveTextContent('Current law');
+        await expect.element(label()).toMatchTextContent('Current law');
         r.unmount();
         render(GameHeaderHost, { game: runs({ round: 4, finished: true }), routeId: '/' });
-        await expect.element(label()).toHaveTextContent('Every policy');
+        await expect.element(label()).toMatchTextContent('Every policy');
       });
 
       it('is absent for the open game and in the opening', async () => {
@@ -912,7 +912,7 @@ describe('SiteHeader', () => {
         await menu.click();
         const inMenu = page.getByTestId('round-label-menu');
         await expect.element(inMenu).toBeVisible();
-        await expect.element(inMenu).toHaveTextContent('Round 2');
+        await expect.element(inMenu).toMatchTextContent('Round 2');
         expect(inMenu.element().closest('button, a')).toBeNull();
         const panel = document.getElementById(menu.element().getAttribute('aria-controls')!)!;
         expect(panel.contains(inMenu.element())).toBe(true);

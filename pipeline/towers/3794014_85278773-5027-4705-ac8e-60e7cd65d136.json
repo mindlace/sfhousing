@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "85278773-5027-4705-ac8e-60e7cd65d136",
+  "lots": ["3794014"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth",
+      "value": "0.5 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "side and rear walls",
+      "value": "straight down from the roof edge",
+      "why": "the neighbours stand against the sides and no points show the rear"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53226.228,27345.702],"angle":44.6},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-6.4,-18.85,6.4,18.35]},{"z":13.52}]},
+      {"name":"cornice","box":[-6.4,18,13.2,6.4,18.9,13.7]},
+      {"name":"cornice front","box":[-7.2,18.9,13.2,7.2,19.35,13.7]},
+      {"name":"stair","levels":[{"z":13.2,"rect":[-6.4,0.2,-4.95,5.9]},{"z":13.75},{"z":16.4,"rect":[-6.4,4.2,-4.95,5.9]}]},
+      {"name":"skylight","levels":[{"z":13.3,"rect":[-2.1,-6.7,0.4,-4.2]},{"z":13.7},{"z":14.55,"rect":[-1.2,-5.8,-0.5,-5.1000000000000005]}]},
+      {"name":"skylight","levels":[{"z":13.3,"rect":[-2.1,4.6,0.4,7.1]},{"z":13.7},{"z":14.55,"rect":[-1.2,5.5,-0.5,6.199999999999999]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f6e797d73ae13919e0eb12ff0c6eafcd8b1ca28c43bb254cc2fdba606f3232da",
+      "today": "d841f660a7aff87dc36008fec9ec0381d95350ef2988a8a3e2ee3fbfd8ecb5f2",
+      "points": "e40214c151d69a917a198504985ba9d29285d315079554b35f3945c3ccb359ce"
+    },
+    "points": 33390,
+    "today": {
+      "wallM": 0.196,
+      "roofM": 0.225,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.223,
+      "triangles": 112
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

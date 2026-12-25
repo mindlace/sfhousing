@@ -289,10 +289,10 @@ Count keys added to the build's counts (and so to `report.json`; they are not fi
 
 ## Hashed code
 
-`src/lib/sim/finance/` is in the dataset version (`PATHS` in `pipeline/lib/version.ts`; chreode's
-`dataset` rule covers it): the calibration step imports the
-prototypes for the slope. Any change there is a dataset change, made at a release.
-`src/lib/fzp/market-view.ts` is page code and stays outside the hashed paths.
+The calibration step imports the prototypes from `src/lib/sim/finance/` for the slope, so the files
+it reaches there are in the simulation group's key and the dataset version (chreode's `dataset` rule
+covers them). A change to one is a dataset change. `src/lib/fzp/market-view.ts` is
+page code and in no key.
 
 ## The page
 

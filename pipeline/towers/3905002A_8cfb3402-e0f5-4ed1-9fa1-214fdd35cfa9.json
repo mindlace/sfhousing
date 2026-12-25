@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8cfb3402-e0f5-4ed1-9fa1-214fdd35cfa9",
+  "lots": ["3905002A","3905011","3905012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall along the west edge, 12.9 m",
+      "value": "left out",
+      "why": "It stands on the lot line and is read as the taller west neighbour's wall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51578.226,26063.22],"angle":4.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-7.3,-24.4],[7.2,-24.4],[7.2,24.7],[-6.8,24.7],[-6.8,21.5],[-7.3,21.5]]},{"z":9.65}]},
+      {"name":"north roof housing","box":[-1.1,9.5,9,1.1,11.1,11.15]},
+      {"name":"south roof housing","box":[-1.1,-12.6,9,1.1,-10.9,11.15]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "86ea0f6b59e8a35ce9aca2340bd33304594e29b30a3f27515125784cd2be0fc6",
+      "today": "20a797e91e9a9b3c418a79d67b51217e20e09dce124d5a80d4902e71cae3b486",
+      "points": "f849cd6836b90700d1285c92ad01becadc15230c44c21383b14e611089eb40c2"
+    },
+    "points": 55186,
+    "today": {
+      "wallM": 0.116,
+      "roofM": 0.343,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.075,
+      "roofM": 0.321,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

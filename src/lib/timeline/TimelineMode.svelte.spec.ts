@@ -309,7 +309,7 @@ describe('TimelineMode', () => {
   it('renders map, then timeline; no worker and no timeline without a scenario', async () => {
     const none = setup({ noScenario: true });
     await expect.element(page.getByTestId('fzp-sim-map-stub')).toBeInTheDocument();
-    await expect.element(page.getByTestId('fzp-status')).toHaveTextContent("isn't available");
+    await expect.element(page.getByTestId('fzp-status')).toMatchTextContent("isn't available");
     expect(document.querySelector('[data-testid=tl-dock]')).toBeNull();
     expect(none.createWorker).not.toHaveBeenCalled();
     expect(debug().phase).toBe('no-scenario');
@@ -321,7 +321,7 @@ describe('TimelineMode', () => {
     await expect.element(page.getByTestId('tl-timeline')).toBeInTheDocument();
     expect(workers).toHaveLength(1);
     expect(w().lastOf('openTimeline')?.policy).toEqual(DEFAULT_POLICY4);
-    await expect.element(page.getByTestId('fzp-status')).toHaveTextContent('Loading');
+    await expect.element(page.getByTestId('fzp-status')).toMatchTextContent('Loading');
   });
 
   it('nothing plays on open; the playhead is at the dataset date', async () => {
@@ -344,7 +344,7 @@ describe('TimelineMode', () => {
 
   it('on opening the playhead is at today and everything ahead is unseen', async () => {
     await opened();
-    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+    await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Today');
     expect(debug().reached).toBe(asOf);
     expect(debug().playFrom).toBeNull();
     const track = page.getByTestId('tl-track').element().getBoundingClientRect();
@@ -433,7 +433,7 @@ describe('TimelineMode', () => {
       await answer(2, 8, 12);
       await expect.poll(() => debug().reached).toBe(MONTHS[12]);
       expect(debug().playFrom).toBe(MONTHS[12]);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
       // Seen from the playhead to the first changed month; unseen past it.
       const near = (a: number, b: number, what: string) =>
         expect(Math.abs(a - b), `${what}: ${a} vs ${b}`).toBeLessThanOrEqual(1);
@@ -446,7 +446,7 @@ describe('TimelineMode', () => {
       await keysTo(15);
       await edit(s, mk(protect(7)), 2);
       await answer(2, 12, 12);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
       expect(debug().day).toBe(MONTHS[15]);
       expect(debug().reached).toBe(MONTHS[15]);
       expect(debug().playFrom).toBe(MONTHS[12]);
@@ -457,7 +457,7 @@ describe('TimelineMode', () => {
       await keysTo(20, 15);
       await edit(s, mk(protect(7)), 2);
       await answer(2, 8, 12);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
       // Read in the press's own task: no frame of playback can come between.
       (playButton().element() as HTMLElement).click();
       expect(debug().day).toBe(MONTHS[12]);
@@ -466,7 +466,7 @@ describe('TimelineMode', () => {
       await expect.element(playButton()).toHaveAccessibleName('Pause');
       await playButton().click();
       await expect.poll(() => debug().playing).toBe(false);
-      await expect.element(playLabelEl()).not.toHaveTextContent(/Play from/);
+      await expect.element(playLabelEl()).not.toMatchTextContent(/Play from/);
     });
 
     it('Space plays and pauses; after an edit it plays from the first changed month', async () => {
@@ -474,7 +474,7 @@ describe('TimelineMode', () => {
       await keysTo(20, 15);
       await edit(s, mk(protect(7)), 2);
       await answer(2, 8, 12);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
       (document.activeElement as HTMLElement | null)?.blur();
       // Read in the key's own task: no frame of playback can come between.
       const down = spaceOn(document.body);
@@ -488,7 +488,7 @@ describe('TimelineMode', () => {
       (slider().element() as HTMLElement).focus();
       await userEvent.keyboard(' ');
       await expect.poll(() => debug().playing).toBe(false);
-      await expect.element(playLabelEl()).not.toHaveTextContent(/Play from/);
+      await expect.element(playLabelEl()).not.toMatchTextContent(/Play from/);
     });
 
     it('at the last day an edit updates the numbers in place and Play from replaces Replay', async () => {
@@ -497,14 +497,14 @@ describe('TimelineMode', () => {
       (slider().element() as HTMLElement).focus();
       await userEvent.keyboard('{End}');
       await expect.poll(() => debug().day).toBe(lastDay);
-      await expect.element(playLabelEl()).toHaveTextContent('Replay');
+      await expect.element(playLabelEl()).toMatchTextContent('Replay');
       await edit(s, mk(protect(7)), 2);
       await answer(2, 12, 12);
       await expect.poll(() => debug().stale).toBe(false);
       expect(debug().completedNet()[LAST]).toBe(chunk(LAST, 1, { base: 5 }).rows[0].completedNet);
       expect(debug().day).toBe(lastDay);
       expect(debug().reached).toBe(lastDay);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
     });
 
     it('nothing pulled back while the edit has no refill, and none when nothing changed', async () => {
@@ -526,7 +526,7 @@ describe('TimelineMode', () => {
       expect(lastScan()?.finding).toBeNull();
       expect(debug().reached).toBe(MONTHS[20]);
       expect(debug().playFrom).toBeNull();
-      await expect.element(playLabelEl()).toHaveTextContent(/^Play$/);
+      await expect.element(playLabelEl()).toMatchTextContent(/^Play$/);
     });
 
     it('a second edit before the first is answered compares with what was seen first', async () => {
@@ -545,7 +545,7 @@ describe('TimelineMode', () => {
       expect(lastScan()?.finding).toBeNull();
       expect(debug().reached).toBe(MONTHS[20]);
       expect(debug().playFrom).toBeNull();
-      await expect.element(playLabelEl()).toHaveTextContent(/^Play$/);
+      await expect.element(playLabelEl()).toMatchTextContent(/^Play$/);
     });
 
     it('a rejected edit pulls nothing back', async () => {
@@ -560,7 +560,7 @@ describe('TimelineMode', () => {
       expectSearchEnded(calls);
       expect(debug().reached).toBe(MONTHS[20]);
       expect(debug().playFrom).toBeNull();
-      await expect.element(playLabelEl()).toHaveTextContent(/^Play$/);
+      await expect.element(playLabelEl()).toMatchTextContent(/^Play$/);
     });
 
     it('an edit whose lots fail pulls nothing back', async () => {
@@ -576,7 +576,7 @@ describe('TimelineMode', () => {
       expectSearchEnded(calls);
       expect(debug().reached).toBe(MONTHS[20]);
       expect(debug().playFrom).toBeNull();
-      await expect.element(playLabelEl()).toHaveTextContent(/^Play$/);
+      await expect.element(playLabelEl()).toMatchTextContent(/^Play$/);
     });
 
     it('moving the playhead takes Play from away', async () => {
@@ -584,13 +584,13 @@ describe('TimelineMode', () => {
       await keysTo(20, 15);
       await edit(s, mk(protect(7)), 2);
       await answer(2, 8, 12);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
       (slider().element() as HTMLElement).focus();
       await userEvent.keyboard('{ArrowRight}');
       await expect.poll(() => debug().day).toBe(MONTHS[6]);
       expect(debug().playFrom).toBeNull();
       expect(debug().reached).toBe(MONTHS[12]);
-      await expect.element(playLabelEl()).toHaveTextContent(/^Play$/);
+      await expect.element(playLabelEl()).toMatchTextContent(/^Play$/);
     });
 
     it("lots that failed, then a Retry's answer that changes month 12, pull back to month 12", async () => {
@@ -610,7 +610,7 @@ describe('TimelineMode', () => {
       await answer(2, 8, 12);
       await expect.poll(() => debug().reached).toBe(MONTHS[12]);
       expect(debug().playFrom).toBe(MONTHS[12]);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
     });
 
     /** Protection and a painted area: the open without the painted one is still in force. */
@@ -629,7 +629,7 @@ describe('TimelineMode', () => {
       await answer(2, 8, 12);
       await expect.poll(() => debug().reached).toBe(MONTHS[12]);
       expect(debug().playFrom).toBe(MONTHS[12]);
-      await expect.element(playLabelEl()).toHaveTextContent(playFromText(MONTHS[12]));
+      await expect.element(playLabelEl()).toMatchTextContent(playFromText(MONTHS[12]));
     });
 
     it('a first open with nothing shown yet offers no Play from', async () => {
@@ -643,7 +643,7 @@ describe('TimelineMode', () => {
       await tick();
       expect(debug().reached).toBe(asOf);
       expect(debug().playFrom).toBeNull();
-      await expect.element(playLabelEl()).toHaveTextContent(/^Play$/);
+      await expect.element(playLabelEl()).toMatchTextContent(/^Play$/);
     });
 
     it('Play from never names a day past the computed edge', async () => {
@@ -808,12 +808,12 @@ describe('TimelineMode', () => {
     await expect.poll(() => debug().day).toBe(lastDay);
     await expect
       .element(page.getByTestId('tl-flag'))
-      .toHaveTextContent(formatShortMonthYear(monthStart(debug().day)));
+      .toMatchTextContent(formatShortMonthYear(monthStart(debug().day)));
     await expect
       .element(scoreBar())
-      .toHaveTextContent(homesBy(FULL().rows[LAST].completedNet, MONTHS[LAST]));
+      .toMatchTextContent(homesBy(FULL().rows[LAST].completedNet, MONTHS[LAST]));
     expect(monthStart(debug().day)).toBe(MONTHS[LAST]);
-    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Replay');
+    await expect.element(page.getByTestId('tl-play-label')).toMatchTextContent('Replay');
   });
 
   it('sends viewMonth when the playhead enters another month', async () => {
@@ -855,7 +855,7 @@ describe('TimelineMode', () => {
     expect(document.body.textContent).not.toMatch(/Forecast filled/);
 
     s.setPolicy(mk(protect(5)));
-    await expect.element(statusSlot()).toHaveTextContent(UPDATING);
+    await expect.element(statusSlot()).toMatchTextContent(UPDATING);
     await expect.poll(shown).toBe(UPDATING);
     // The explanation waits behind the status (rule 31, F12).
     await expect
@@ -1115,7 +1115,7 @@ describe('TimelineMode', () => {
     expect(w().lastOf('openTimeline')!.policy.kinds.zoning).toHaveLength(0);
     emit(compiledMsg(1, STATICS));
     emit(filledMsg(1, 0, LAST + 1));
-    await expect.element(scoreBar()).toHaveTextContent(CALCULATING);
+    await expect.element(scoreBar()).toMatchTextContent(CALCULATING);
     expect(debug().stale).toBe(true);
 
     s.setLots(paintLots);
@@ -1123,9 +1123,9 @@ describe('TimelineMode', () => {
     expect(w().lastOf('setPolicy')!.policy).toEqual(withPaint);
     emit(compiledMsg(2, STATICS));
     emit(refillMsg(2, 2));
-    await expect.element(scoreBar()).toHaveTextContent(CALCULATING);
+    await expect.element(scoreBar()).toMatchTextContent(CALCULATING);
     emit(filledMsg(2, 2, LAST - 1));
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     expect(debug().stale).toBe(false);
   });
 
@@ -1148,7 +1148,7 @@ describe('TimelineMode', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       await opened();
-      await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+      await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
       const v = FULL();
       (slider().element() as HTMLElement).focus();
       for (let step = 0; step < 2; step++) {
@@ -1158,14 +1158,14 @@ describe('TimelineMode', () => {
         const i = playheadMonth();
         await expect
           .element(scoreBar())
-          .toHaveTextContent(homesBy(v.rows[i].completedNet, monthStart(debug().day)));
+          .toMatchTextContent(homesBy(v.rows[i].completedNet, monthStart(debug().day)));
         vi.advanceTimersByTime(1000);
         await expect
           .poll(() => page.getByTestId('score-live').element().textContent)
           .toBe(headlineSpoken(textAt(i)));
       }
       await userEvent.keyboard('{Home}');
-      await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+      await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     } finally {
       vi.useRealTimers();
     }
@@ -1174,23 +1174,23 @@ describe('TimelineMode', () => {
   it('the flag and the header name the same month at today, mid-window and at the end', async () => {
     await opened();
     const flag = page.getByTestId('tl-flag');
-    await expect.element(flag).toHaveTextContent('Today');
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(flag).toMatchTextContent('Today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     (slider().element() as HTMLElement).focus();
     await userEvent.keyboard('{PageUp}');
     await expect.poll(() => playheadMonth()).toBeGreaterThan(0);
     const i = playheadMonth();
     expect(i).toBeLessThan(LAST);
-    await expect.element(flag).toHaveTextContent(formatShortMonthYear(MONTHS[i]));
+    await expect.element(flag).toMatchTextContent(formatShortMonthYear(MONTHS[i]));
     await expect
       .element(scoreBar())
-      .toHaveTextContent(homesBy(FULL().rows[i].completedNet, MONTHS[i]));
+      .toMatchTextContent(homesBy(FULL().rows[i].completedNet, MONTHS[i]));
     await userEvent.keyboard('{End}');
     await expect.poll(() => playheadMonth()).toBe(LAST);
-    await expect.element(flag).toHaveTextContent(formatShortMonthYear(MONTHS[LAST]));
+    await expect.element(flag).toMatchTextContent(formatShortMonthYear(MONTHS[LAST]));
     await expect
       .element(scoreBar())
-      .toHaveTextContent(homesBy(FULL().rows[LAST].completedNet, MONTHS[LAST]));
+      .toMatchTextContent(homesBy(FULL().rows[LAST].completedNet, MONTHS[LAST]));
   });
 
   it("the chart's readout and the header name the same month at every position", async () => {
@@ -1205,7 +1205,7 @@ describe('TimelineMode', () => {
       overlay().blur();
       (slider().element() as HTMLElement).focus();
     };
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     await same();
     // The fixture fills two years: a year on, three months back, then the end.
     for (const key of ['{PageUp}', '{ArrowLeft>3/}', '{End}']) {
@@ -1214,7 +1214,7 @@ describe('TimelineMode', () => {
       await expect.poll(() => debug().day).not.toBe(before);
       await expect
         .element(scoreBar())
-        .toHaveTextContent(
+        .toMatchTextContent(
           homesBy(FULL().rows[playheadMonth()].completedNet, monthStart(debug().day))
         );
       await same();
@@ -1258,11 +1258,11 @@ describe('TimelineMode', () => {
     const i = playheadMonth();
     expect(STATICS.compare).toBe('plan');
     expect(FULL().planEffect[i].completedNetNew).not.toBe(0);
-    await expect.element(scoreBar()).toHaveTextContent(textAt(i).main);
+    await expect.element(scoreBar()).toMatchTextContent(textAt(i).main);
     expect(page.getByTestId('score-delta').elements()).toEqual([]);
-    await expect.element(page.getByTestId('score-detail')).toHaveTextContent(/of the goal$/);
+    await expect.element(page.getByTestId('score-detail')).toMatchTextContent(/of the goal$/);
     const results = page.getByTestId('tl-details');
-    await expect.element(results).toHaveTextContent('What current law added');
+    await expect.element(results).toMatchTextContent('What current law added');
     expect(results.element().textContent).not.toContain('your policy');
   });
 
@@ -1274,10 +1274,10 @@ describe('TimelineMode', () => {
     const i = playheadMonth();
     await expect
       .element(page.getByTestId('score-delta'))
-      .toHaveTextContent(fromPolicyText(FULL().planEffect[i].completedNetNew));
+      .toMatchTextContent(fromPolicyText(FULL().planEffect[i].completedNetNew));
     await expect
       .element(page.getByTestId('tl-details'))
-      .toHaveTextContent('What your policy added');
+      .toMatchTextContent('What your policy added');
   });
 
   it('while stale the header shows the held numbers, dimmed, not calculating', async () => {
@@ -1286,7 +1286,7 @@ describe('TimelineMode', () => {
     await userEvent.keyboard('{PageUp}{PageUp}');
     await expect.poll(() => playheadMonth()).toBeGreaterThan(1);
     const i = playheadMonth();
-    await expect.element(scoreBar()).toHaveTextContent(textAt(i).main);
+    await expect.element(scoreBar()).toMatchTextContent(textAt(i).main);
     const text = scoreBar().element().textContent;
     s.setPolicy(mk(protect(5)));
     const box = page.getByTestId('score-box');
@@ -1304,19 +1304,19 @@ describe('TimelineMode', () => {
     expect(box.element().hasAttribute('data-stale')).toBe(false);
     await expect
       .element(scoreBar())
-      .toHaveTextContent(homesBy(FULL().rows[i].completedNet, monthStart(debug().day)));
+      .toMatchTextContent(homesBy(FULL().rows[i].completedNet, monthStart(debug().day)));
   });
 
   it('right after an edit with the playhead at today the header reads 0 by today', async () => {
     const s = await opened();
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     s.setPolicy(mk(protect(5)));
     s.setLots({});
     await expect.poll(() => w().lastOf('setPolicy')?.rev).toBe(2);
     emit(compiledMsg(2, STATICS));
     emit(refillMsg(2, 0));
     await expect.poll(() => debug().filledThrough).toBe(-1);
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     expect(scoreBar().element().textContent).not.toContain(CALCULATING);
   });
 
@@ -1329,7 +1329,7 @@ describe('TimelineMode', () => {
     await userEvent.keyboard('{PageUp}{PageUp}');
     await expect.poll(() => playheadMonth()).toBeGreaterThan(1);
     const i = playheadMonth();
-    await expect.element(scoreBar()).toHaveTextContent(textAt(i).main);
+    await expect.element(scoreBar()).toMatchTextContent(textAt(i).main);
     emit(refillMsg(1, 1));
     await expect.poll(() => debug().filledThrough).toBe(0);
     await expect.element(page.getByTestId('score-box')).toHaveAttribute('data-stale', 'true');
@@ -1337,15 +1337,15 @@ describe('TimelineMode', () => {
     emit(filledMsg(1, 1, LAST));
     await expect.poll(() => debug().stale).toBe(false);
     expect(page.getByTestId('score-box').element().hasAttribute('data-stale')).toBe(false);
-    await expect.element(scoreBar()).toHaveTextContent(textAt(i).main);
+    await expect.element(scoreBar()).toMatchTextContent(textAt(i).main);
   });
 
   it('with nothing filled and the playhead at today the header reads 0 by today', async () => {
     await opened();
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     emit(refillMsg(1, 0));
     await expect.poll(() => debug().filledThrough).toBe(-1);
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     expect(scoreBar().element().textContent).not.toContain(CALCULATING);
   });
 
@@ -1353,7 +1353,7 @@ describe('TimelineMode', () => {
   // calendar month whatever the frame rate.
   it('the header writes the DOM only on the steps where the playhead changes month', async () => {
     await opened();
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
     expect(debug().playing).toBe(false);
     const track = slider().element() as HTMLElement;
     const r = track.getBoundingClientRect();
@@ -1380,7 +1380,7 @@ describe('TimelineMode', () => {
     const from = MONTHS[2] + 1;
     pointer('pointerdown', from);
     await expect.poll(() => debug().day).toBe(from);
-    await expect.element(scoreBar()).toHaveTextContent(textAt(2).main);
+    await expect.element(scoreBar()).toMatchTextContent(textAt(2).main);
     let wrote = written();
     let changes = 0;
     for (let d = from + 3; d < MONTHS[5] + 10; d += 3) {
@@ -1398,7 +1398,7 @@ describe('TimelineMode', () => {
     pointer('pointerup', MONTHS[5] + 10);
     obs.disconnect();
     expect(changes).toBe(3);
-    await expect.element(scoreBar()).toHaveTextContent(textAt(playheadMonth()).main);
+    await expect.element(scoreBar()).toMatchTextContent(textAt(playheadMonth()).main);
     expect(debug().playing).toBe(false);
   });
 
@@ -1478,7 +1478,7 @@ describe('TimelineMode', () => {
     await expect.element(heading).toBeInTheDocument();
     // "Updating" mounts its explanation after the card, so its window listener is later in line.
     s.setPolicy(mk(protect(5)));
-    await expect.element(statusShown()).toHaveTextContent(UPDATING);
+    await expect.element(statusShown()).toMatchTextContent(UPDATING);
     await statusShown().getByRole('button', { name: UPDATING }).hover();
     await expect.element(page.getByText(STALE_NOTE)).toBeVisible();
     await userEvent.keyboard('{Escape}');
@@ -1579,7 +1579,7 @@ describe('TimelineMode', () => {
     await expect.poll(() => w().lastOf('setPolicy')?.rev).toBe(2);
     emit(errorMsg(2, 'bad-request'));
     await expect.poll(() => onundoto.mock.calls).toEqual([[DEFAULT_POLICY4, undefined, undefined]]);
-    await expect.element(page.getByTestId('tl-alerts')).toHaveTextContent(CHANGE_NOT_APPLIED);
+    await expect.element(page.getByTestId('tl-alerts')).toMatchTextContent(CHANGE_NOT_APPLIED);
   });
 
   it("an edit whose brush query fails isn't left stale: the notice's Retry asks again", async () => {
@@ -1621,7 +1621,7 @@ describe('TimelineMode', () => {
     (slider().element() as HTMLElement).focus();
     await userEvent.keyboard('{PageUp}');
     await expect.poll(() => debug().day).toBeGreaterThan(asOf);
-    await expect.element(results).toHaveTextContent('What current law added');
+    await expect.element(results).toMatchTextContent('What current law added');
     expect(page.getByTestId('score-delta').elements()).toEqual([]);
     s.setPolicy(mk(protect(5)));
     s.setLots({});
@@ -1632,12 +1632,12 @@ describe('TimelineMode', () => {
     // Updating: the held numbers are the nothing-in-force document's, and so is the wording.
     expect(debug().stale).toBe(true);
     expect(debug().policy).toEqual(mk(protect(5)));
-    await expect.element(results).toHaveTextContent('What current law added');
+    await expect.element(results).toMatchTextContent('What current law added');
     expect(page.getByTestId('score-delta').elements()).toEqual([]);
     emit(filledMsg(2, 0, LAST + 1));
     await expect.poll(() => debug().stale).toBe(false);
-    await expect.element(results).toHaveTextContent('What your policy added');
-    await expect.element(page.getByTestId('score-delta')).toHaveTextContent(/from your policy$/);
+    await expect.element(results).toMatchTextContent('What your policy added');
+    await expect.element(page.getByTestId('score-delta')).toMatchTextContent(/from your policy$/);
   });
 
   /** Details and the header keep the current-law wording now; after `answer` the policy's. */
@@ -1645,12 +1645,12 @@ describe('TimelineMode', () => {
     const results = page.getByTestId('tl-details');
     await tick();
     expect(debug().stale).toBe(true);
-    await expect.element(results).toHaveTextContent('What current law added');
+    await expect.element(results).toMatchTextContent('What current law added');
     expect(page.getByTestId('score-delta').elements()).toEqual([]);
     answer();
     await expect.poll(() => debug().stale).toBe(false);
-    await expect.element(results).toHaveTextContent('What your policy added');
-    await expect.element(page.getByTestId('score-delta')).toHaveTextContent(/from your policy$/);
+    await expect.element(results).toMatchTextContent('What your policy added');
+    await expect.element(page.getByTestId('score-delta')).toMatchTextContent(/from your policy$/);
   }
 
   it("a Retry's send after failed lots holds the shown numbers' document until the refill", async () => {
@@ -1665,7 +1665,7 @@ describe('TimelineMode', () => {
     await expect.poll(() => debug().stale).toBe(false);
     await expect
       .element(page.getByTestId('tl-details'))
-      .toHaveTextContent('What current law added');
+      .toMatchTextContent('What current law added');
     // Retry found the lots: the painted document goes out with no new edit.
     s.setLotsFailed(false);
     s.setLots(paintLots);
@@ -1849,7 +1849,7 @@ describe('TimelineMode', () => {
     await expect.poll(() => w()?.lastOf('openTimeline')).toBeTruthy();
     w().crash();
     const notices = page.getByTestId('tl-notices');
-    await expect.element(notices).toHaveTextContent("The simulation couldn't load.");
+    await expect.element(notices).toMatchTextContent("The simulation couldn't load.");
     expect(notices.element().textContent).not.toContain('Part of the simulation stopped.');
     await notices.getByRole('button', { name: 'Retry' }).click();
     await expect.poll(() => workers.length).toBe(2);
@@ -1857,7 +1857,7 @@ describe('TimelineMode', () => {
     emit(filledMsg(2, 0, LAST + 1));
     await expect.poll(() => debug().filledThrough).toBe(LAST);
     w().crash();
-    await expect.element(notices).toHaveTextContent('Part of the simulation stopped.');
+    await expect.element(notices).toMatchTextContent('Part of the simulation stopped.');
     expect(err).toHaveBeenCalledWith('[sim] worker crashed', expect.anything());
   });
 
@@ -1871,10 +1871,10 @@ describe('TimelineMode', () => {
     const step = page.getByTestId('chart-target');
     await expect.element(flag).toBeInTheDocument();
     await expect.element(step).toBeInTheDocument();
-    await expect.element(legend).toHaveTextContent('Goal');
+    await expect.element(legend).toMatchTextContent('Goal');
     w().crash();
     const notices = page.getByTestId('tl-notices');
-    await expect.element(notices).toHaveTextContent('Part of the simulation stopped.');
+    await expect.element(notices).toMatchTextContent('Part of the simulation stopped.');
     await notices.getByRole('button', { name: 'Retry' }).click();
     // Re-opened with nothing filled yet: the held numbers stay on show.
     await expect.poll(() => debug().filledThrough).toBe(-1);
@@ -1945,7 +1945,7 @@ describe('TimelineMode', () => {
     // It is labelled as the homes still needed by the deadline's month.
     await expect
       .element(page.getByTestId('chart-target-note'))
-      .toHaveTextContent(goalNote(need, statics.months[12]));
+      .toMatchTextContent(goalNote(need, statics.months[12]));
     // At today the scale is the goal's: niceCeil(40) = 50.
     expect(Number(target.element().getAttribute('y1'))).toBeCloseTo(2 + (1 - need / 50) * 96, 1);
     // At the end the scale holds the most homes any month has (3 * LAST + 1 = 70): 100.
@@ -2076,7 +2076,7 @@ describe('TimelineMode', () => {
       const pop = document.getElementById(chipEl.getAttribute('aria-controls')!)!;
       chipEl.focus();
       s.setPolicy(mk(protect(3)));
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       await expect.element(updatingButton()).toBeVisible();
       // Both show, side by side; focus stays on the chip, which stays in the tab order.
       expect(chipEl.checkVisibility({ visibilityProperty: true })).toBe(true);
@@ -2089,9 +2089,9 @@ describe('TimelineMode', () => {
       // A real press on each: the chip's popover opens; "Updating"'s explanation opens.
       await chip.click();
       await expect.poll(() => pop.hidden).toBe(false);
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       await updatingButton().click();
-      await expect.element(page.getByRole('tooltip')).toHaveTextContent(STALE_NOTE);
+      await expect.element(page.getByRole('tooltip')).toMatchTextContent(STALE_NOTE);
     });
   }
 
@@ -2122,9 +2122,9 @@ describe('TimelineMode', () => {
     emit(errorMsg(1, 'timeline'));
     await expect
       .element(page.getByTestId('tl-alerts'))
-      .toHaveTextContent('Part of the simulation stopped.');
+      .toMatchTextContent('Part of the simulation stopped.');
     await expect.poll(shownText).toBe('');
-    await expect.element(statusSlot()).not.toHaveTextContent(UPDATING);
+    await expect.element(statusSlot()).not.toMatchTextContent(UPDATING);
   });
 
   it('a worker crash while Play waits at the edge: the cell empties, the notice shows', async () => {
@@ -2135,18 +2135,18 @@ describe('TimelineMode', () => {
     w().crash();
     await expect
       .element(page.getByTestId('tl-notices'))
-      .toHaveTextContent('Part of the simulation stopped.');
+      .toMatchTextContent('Part of the simulation stopped.');
     await expect.poll(shownText).toBe('');
-    await expect.element(statusSlot()).not.toHaveTextContent(UPDATING);
+    await expect.element(statusSlot()).not.toMatchTextContent(UPDATING);
   });
 
   it('Play caught by the computed edge on a first load: Updating, explained by Working out the months ahead.', async () => {
     await playingAtEdge();
     await expect.poll(shownText).toBe(UPDATING);
-    await expect.element(statusSlot()).toHaveTextContent(UPDATING);
+    await expect.element(statusSlot()).toMatchTextContent(UPDATING);
     expect(debug().stale).toBe(false);
     await updatingButton().click();
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent(WAITING_NOTE);
+    await expect.element(page.getByRole('tooltip')).toMatchTextContent(WAITING_NOTE);
   });
 
   it('waiting does not flicker as the fill moves the edge on; it goes when the forecast is whole or on Pause', async () => {
@@ -2194,7 +2194,7 @@ describe('TimelineMode', () => {
     await expect.poll(() => debug().playing).toBe(true);
     expect(shownText()).toBe(UPDATING);
     await updatingButton().click();
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent(STALE_NOTE);
+    await expect.element(page.getByRole('tooltip')).toMatchTextContent(STALE_NOTE);
   });
 
   for (const width of [375, 1280, 1600]) {
@@ -2202,7 +2202,7 @@ describe('TimelineMode', () => {
       await page.viewport(width, 900);
       const s = await opened();
       s.setPolicy(mk(protect(5)));
-      await expect.element(statusSlot()).toHaveTextContent(UPDATING);
+      await expect.element(statusSlot()).toMatchTextContent(UPDATING);
       const speaking = [...document.querySelectorAll('[role="status"], [aria-live]')].filter(
         (el) => el.textContent?.trim() === UPDATING
       );
@@ -2212,7 +2212,7 @@ describe('TimelineMode', () => {
       await expect.element(status).toBeVisible();
       expect(slot.contains(status.element())).toBe(true);
       await expect.element(statusShown()).toBeVisible();
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       expect(document.querySelector('[data-testid=tl-status-line]')).toBeNull();
     });
   }
@@ -2244,7 +2244,7 @@ describe('TimelineMode', () => {
       await frame();
       const before = stillBoxes();
       s.setPolicy(mk(protect(3)));
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       await expect.element(statusShown()).toBeVisible();
       await frame();
       same(before, stillBoxes());
@@ -2266,7 +2266,7 @@ describe('TimelineMode', () => {
       const saving = page.getByTestId('save-text');
       await expect.element(saving).toBeVisible();
       s.setPolicy(mk(protect(5)));
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       await expect.element(statusShown()).toBeVisible();
       await expect.element(saving).not.toBeVisible();
       const a = saving.element().getBoundingClientRect();
@@ -2307,7 +2307,7 @@ describe('TimelineMode', () => {
       chipEl.focus();
       expect(document.activeElement).toBe(chipEl);
       s.setPolicy(mk(protect(3)));
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       await expect.element(statusShown()).toBeVisible();
       const updating = page.getByTestId('tl-status').getByRole('button', { name: UPDATING });
       await expect.poll(() => document.activeElement).toBe(updating.element());
@@ -2363,7 +2363,7 @@ describe('TimelineMode', () => {
       getComputedStyle(live).visibility === 'visible';
     try {
       s.setPolicy(mk(protect(3)));
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       s.setSaveStatus('off');
       await expect.poll(() => said).toEqual(['Autosave off']);
       expect(exposed()).toBe(true);
@@ -2374,7 +2374,7 @@ describe('TimelineMode', () => {
       expect(said).toEqual(['Autosave off']);
 
       s.setPolicy(mk(protect(2)));
-      await expect.element(statusShown()).toHaveTextContent(UPDATING);
+      await expect.element(statusShown()).toMatchTextContent(UPDATING);
       s.setSaveStatus('saved');
       await expect.poll(() => said).toEqual(['Autosave off', 'Autosave on']);
       expect(exposed()).toBe(true);
@@ -2402,13 +2402,13 @@ describe('TimelineMode', () => {
     const s = await opened();
     s.setPolicy(mk(protect(5)));
     const live = statusSlot();
-    await expect.element(live).toHaveTextContent(UPDATING);
+    await expect.element(live).toMatchTextContent(UPDATING);
     const header = page.getByRole('banner').element();
     const before = header.getBoundingClientRect();
     const scrollW = header.scrollWidth;
     await page.getByTestId('tl-status').getByRole('button', { name: UPDATING }).click();
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(STALE_NOTE);
+    await expect.element(tip).toMatchTextContent(STALE_NOTE);
     expect(live.element().contains(tip.element())).toBe(false);
     expect(live.element().querySelector('button')).toBeNull();
     expect(live.element().textContent?.trim()).toBe(UPDATING);
@@ -2429,13 +2429,13 @@ describe('TimelineMode', () => {
     await expect.element(updating).toBeVisible();
     await userEvent.hover(updating);
     const tip = page.getByRole('tooltip');
-    await expect.element(tip).toHaveTextContent(STALE_NOTE);
+    await expect.element(tip).toMatchTextContent(STALE_NOTE);
     const below = updating.element().getBoundingClientRect().bottom;
     expect(tip.element().getBoundingClientRect().top - below).toBeGreaterThan(1);
     await pointerBetween(tip, below);
     await expect.element(tip).toBeVisible();
     await userEvent.hover(tip);
-    await expect.element(tip).toHaveTextContent(STALE_NOTE);
+    await expect.element(tip).toMatchTextContent(STALE_NOTE);
   });
 
   it('the header score controls the inspector only while it shows', async () => {
@@ -2803,7 +2803,7 @@ describe('TimelineMode', () => {
         { provisional: false, inForce: true },
         defaultGoal(asOf)
       )!;
-      await expect.element(scoreBar()).toHaveTextContent(homesBy(h.homes, h.at));
+      await expect.element(scoreBar()).toMatchTextContent(homesBy(h.homes, h.at));
       await expect.poll(totalsOf).toEqual([
         ['Approved in new projects', String(full.rows[k].entitledNew)],
         ['Completed', String(h.homes)],
@@ -2943,7 +2943,7 @@ describe('TimelineMode', () => {
     for (let k = 1; k <= 4; k++) {
       await userEvent.keyboard('{ArrowRight}');
       await expect.poll(() => debug().day).toBe(MONTHS[k]);
-      await expect.element(scoreBar()).toHaveTextContent(textAt(k).main);
+      await expect.element(scoreBar()).toMatchTextContent(textAt(k).main);
     }
     await tick();
     expect(vi.mocked(scoreOfView).mock.calls.length - scores).toBe(0);
@@ -3054,8 +3054,8 @@ describe('TimelineMode', () => {
     emit(filledMsg(1, 0, LAST + 1, { base: 10 }));
     await expect.poll(() => debug().filledThrough).toBe(LAST);
     expect(debug().day).toBe(asOf);
-    await expect.element(scoreBar()).toHaveTextContent('0 homes by today');
-    await expect.element(page.getByTestId('score-delta')).toHaveTextContent('+0 from your policy');
+    await expect.element(scoreBar()).toMatchTextContent('0 homes by today');
+    await expect.element(page.getByTestId('score-delta')).toMatchTextContent('+0 from your policy');
     const details = page.getByTestId('tl-details');
     const row = (label: string) =>
       details
@@ -3073,10 +3073,10 @@ describe('TimelineMode', () => {
     );
     await expect
       .element(details.getByText(/^Your policy added/))
-      .toHaveTextContent('Your policy added 0 homes vs current law');
+      .toMatchTextContent('Your policy added 0 homes vs current law');
     await expect
       .element(details.getByText(/^Proposed homes in projects that stopped/))
-      .toHaveTextContent(/: 0$/);
+      .toMatchTextContent(/: 0$/);
   });
 
   it('showDetails scrolls the detail column to the top and focuses Details', async () => {
@@ -3148,7 +3148,7 @@ describe('the goal notice', () => {
     await keysTo(DEADLINE + 1);
     await expect
       .element(notice())
-      .toHaveTextContent('Goal missed by 63 homes. Add a policy and play again.');
+      .toMatchTextContent('Goal missed by 63 homes. Add a policy and play again.');
   });
 
   it("with no game and with the open game: the header score is pinned and the notice is today's", async () => {
@@ -3160,7 +3160,7 @@ describe('the goal notice', () => {
       await keysTo(8);
       await expect
         .element(notice())
-        .toHaveTextContent(
+        .toMatchTextContent(
           `Goal reached in ${formatShortMonthYear(MONTHS[8])}, by the ${formatShortMonthYear(MONTHS[DEADLINE])} deadline.`
         );
       (await s.r).unmount();
@@ -3191,7 +3191,7 @@ describe('the goal notice', () => {
     await keysTo(8);
     await expect
       .element(notice())
-      .toHaveTextContent(
+      .toMatchTextContent(
         `Goal reached in ${formatShortMonthYear(MONTHS[8])}, by the ${formatShortMonthYear(MONTHS[DEADLINE])} deadline.`
       );
   });
@@ -3209,9 +3209,9 @@ describe('the goal notice', () => {
   it('an edit that changes the shortfall replaces it', async () => {
     const s = await opened(LAST, { goal: missing, initialPolicy: mk(protect(5)) });
     await keysTo(DEADLINE + 2);
-    await expect.element(notice()).toHaveTextContent('Goal missed by 63 homes.');
+    await expect.element(notice()).toMatchTextContent('Goal missed by 63 homes.');
     await editAndAnswer(s, 0);
-    await expect.element(notice()).toHaveTextContent('Goal missed by 58 homes.');
+    await expect.element(notice()).toMatchTextContent('Goal missed by 58 homes.');
     expect(region().element().textContent).toContain('Change the policy and play again.');
   });
 
@@ -3235,7 +3235,7 @@ describe('the goal notice', () => {
     await keysTo(DEADLINE + 2);
     await userEvent.keyboard('{Home}');
     await expect.poll(() => debug().day).toBe(asOf);
-    await expect.element(notice()).toHaveTextContent(ADD);
+    await expect.element(notice()).toMatchTextContent(ADD);
     const el = region().element();
     const writes = writesTo(el);
     s.setPolicy(mk(protect(7)));
@@ -3261,7 +3261,7 @@ describe('the goal notice', () => {
   it('past the deadline, a first policy that keeps the outcome rewords it once its numbers show', async () => {
     const s = await opened(LAST, { goal: missing });
     await keysTo(DEADLINE + 2);
-    await expect.element(notice()).toHaveTextContent(ADD);
+    await expect.element(notice()).toMatchTextContent(ADD);
     const el = region().element();
     const writes = writesTo(el);
     s.setPolicy(mk(protect(7)));
@@ -3279,7 +3279,7 @@ describe('the goal notice', () => {
     await expect.poll(() => debug().stale).toBe(false);
     await expect
       .element(notice())
-      .toHaveTextContent('Goal missed by 63 homes. Change the policy and play again.');
+      .toMatchTextContent('Goal missed by 63 homes. Change the policy and play again.');
     writes.stop();
   });
 
@@ -3288,7 +3288,7 @@ describe('the goal notice', () => {
     await keysTo(DEADLINE + 2);
     await expect
       .element(notice())
-      .toHaveTextContent('Goal missed by 63 homes. Add a policy and play again.');
+      .toMatchTextContent('Goal missed by 63 homes. Add a policy and play again.');
     const el = region().element();
     const texts: string[] = [];
     const obs = new MutationObserver(() => texts.push(el.textContent ?? ''));
@@ -3305,7 +3305,7 @@ describe('the goal notice', () => {
     await expect.poll(() => debug().stale).toBe(false);
     await expect
       .element(notice())
-      .toHaveTextContent('Goal missed by 58 homes. Change the policy and play again.');
+      .toMatchTextContent('Goal missed by 58 homes. Change the policy and play again.');
     obs.disconnect();
     expect(texts.length).toBeGreaterThan(0);
     for (const t of texts) {
@@ -3339,17 +3339,17 @@ describe('the goal notice', () => {
     await opened(LAST, { goal: missing });
     // Reached month 14, the playhead back at month 2.
     await keysTo(DEADLINE + 2, DEADLINE);
-    await expect.element(notice()).toHaveTextContent('Goal missed by 63 homes.');
+    await expect.element(notice()).toMatchTextContent('Goal missed by 63 homes.');
     // A refill withdraws the months from 6: the playhead's month is still filled, so the numbers
     // are current, but the deadline month is not.
     emit(refillMsg(1, 6));
     await expect.poll(() => debug().filledThrough).toBe(5);
     expect(debug().stale).toBe(false);
     await tick();
-    await expect.element(notice()).toHaveTextContent('Goal missed by 63 homes.');
+    await expect.element(notice()).toMatchTextContent('Goal missed by 63 homes.');
     emit(filledMsg(1, 6, LAST + 1 - 6));
     await expect.poll(() => debug().filledThrough).toBe(LAST);
-    await expect.element(notice()).toHaveTextContent('Goal missed by 63 homes.');
+    await expect.element(notice()).toMatchTextContent('Goal missed by 63 homes.');
   });
 
   it('the notice region is a polite status, mounted empty', async () => {
@@ -3451,7 +3451,7 @@ describe('the map key', () => {
     expect(mark()).toBeNull();
     s.setPolicy(mk(protect(5)));
     await expect.poll(() => debug().stale).toBe(true);
-    await expect.element(statusShown()).toHaveTextContent(UPDATING);
+    await expect.element(statusShown()).toMatchTextContent(UPDATING);
     // The numbers are still the nothing-in-force document's; the map can show the edit's marks.
     await expect.poll(mark).not.toBeNull();
     expect(mark()!.textContent).toContain('Under your policy');

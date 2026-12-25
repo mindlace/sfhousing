@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fea52d9c-9363-437c-92f6-e6aaca88e99f",
+  "lots": ["4343001J"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the space under the south lean-to",
+      "value": "drawn solid to the ground",
+      "why": "the points show its roof and only parts of a front wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52342.216,23765.572],"angle":4.4},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-38,-14.4],[38.4,-14.4],[38.4,16.7],[-38,16.7]]},{"z":6.72},{"z":7.44,"outline":[[-38,16.6],[38.4,16.6],[38.4,16.7],[-38,16.7]]}]},
+      {"name":"dock lean-to","levels":[{"z":0,"outline":[[-38,-16.9],[18,-16.9],[30.5,-16.2],[30.5,-14],[-38,-14]]},{"z":4.3},{"z":4.62,"outline":[[-38,-14.5],[18,-14.5],[30.5,-14.5],[30.5,-14],[-38,-14]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c992ae6e37ef9d66b283137ac4d02aa8c94ace77919712c0cd42402b5194ee27",
+      "today": "9e8217da86686822b3e04bdf9669f915d140a1722e71b620bd83722338efd332",
+      "points": "69223f0e1278644b8359554d1e272f26c85c01252ca67a927f9283ba239124b7"
+    },
+    "points": 190723,
+    "today": {
+      "wallM": 1.13,
+      "roofM": 0.251,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.083,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

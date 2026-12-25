@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "51019b39-69bc-4bdc-85d1-50479586d08e",
+  "lots": ["3752011","3752011A","3752012"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear strip",
+      "value": "solid to 8.2 m",
+      "why": "the points show a roof against the rear parapet; what is under it is hidden"
+    },
+    {
+      "what": "roof plant",
+      "value": "one ring 10.3 m high",
+      "why": "ducts and units of several heights drawn as one ring"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "read from the crest in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52398.648,27423.131],"angle":44.9},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-12,-17.9,0,12.5,15.9,8.7]},
+      {"name":"parapet","levels":[{"z":8,"rect":[-12,-17.9,12.5,15.9],"holes":[[[-11.5,-17.4],[-11.5,15.4],[12,15.4],[12,-17.4]]]},{"z":9.7}]},
+      {"name":"rear strip","box":[-12,15.5,0,12.5,17,8.2]},
+      {"name":"roof plant","levels":[{"z":8.5,"rect":[-11,-1.2,1,5],"holes":[[[-8.8,0.8],[-8.8,2.6],[-1.2,2.6],[-1.2,0.8]]]},{"z":10.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f266df255c78c999ab70805db863641cc26997dcd6b6e8d3d0f943e4053dc4d7",
+      "today": "c7d690e0358f82fe6555d2dc610d33695943e3e426cff3ab44dbc17b0ee9e3cf",
+      "points": "ce493f365e5acaba753743546e2fb5a90473f55dbbef04bb390a2801e44049a9"
+    },
+    "points": 110904,
+    "today": {
+      "wallM": 0.695,
+      "roofM": 0.523,
+      "triangles": 282
+    },
+    "model": {
+      "wallM": 0.401,
+      "roofM": 0.369,
+      "triangles": 68
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.152,
+    "pastSilentShare": 0.01
+  }
+}

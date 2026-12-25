@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1464ec3c-a722-4c41-a2ec-2bd9bf7cedb0",
+  "lots": ["5414013","5414014","5414020","5414029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "inner walls",
+      "value": "straight to the ground",
+      "why": "the neighbours stand against them, so few points reach them"
+    },
+    {
+      "what": "front roof",
+      "value": "flat at 6.9 m",
+      "why": "the points fall by 0.2 m to each side"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52926.375,21634.101],"angle":-35.1},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"front","levels":[{"z":0,"rect":[-16,-27.3,3.9,-20]},{"z":6.9}]},
+      {"name":"main hall","levels":[{"z":0,"outline":[[-16,-20.1],[3.9,-20.1],[3.9,18.8],[-11,18.8],[-16,17.6]]},{"z":5.2,"outline":[[-16,-20.1],[3.9,-20.1],[3.9,18.8],[-11,18.8],[-16,17.6]]},{"z":6.3,"outline":[[-13.5,-20.1],[1.4,-20.1],[1.4,16.3],[-10.5,16.3],[-13.5,15.58]]},{"z":6.9,"outline":[[-11.8,-19.8],[-0.4,-19.8],[-0.4,15.1],[-9.8,15.1],[-11.8,14.62]]},{"z":7.35,"outline":[[-10.1,-18],[-2,-18],[-2,14.2],[-9.1,14.2],[-10.1,13.959999999999999]]},{"z":7.75,"outline":[[-7.4,-14.5],[-4.4,-14.5],[-4.4,13.3],[-6.9,13.3],[-7.4,13.180000000000001]]}]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[-1.5,3.1],[26.4,3.1],[26.4,18.8],[-1.5,18.8]]},{"z":5.2,"outline":[[-1.5,3.1],[26.4,3.1],[26.4,18.8],[-1.5,18.8]]},{"z":6.3,"outline":[[-1.5,6],[23,6],[23,16.3],[-1.5,16.3]]},{"z":6.8,"outline":[[-1.5,7.8],[21.4,7.8],[21.4,14.4],[-1.5,14.4]]},{"z":7.1,"outline":[[-1.5,9.8],[20,9.8],[20,12.6],[-1.5,12.6]]}]},
+      {"name":"parapet north","box":[10,18.4,0,26.4,18.8,5.9]},
+      {"name":"skylight east","levels":[{"z":5,"rect":[10.4,9.8,13.9,12.2]},{"z":7.2},{"z":8,"rect":[11.4,10.6,12.9,11.4]}]},
+      {"name":"skylight south","levels":[{"z":5,"rect":[-7.5,-7.4,-4.8,-3.6]},{"z":7.8},{"z":8.6,"rect":[-6.550000000000001,-6.2,-5.75,-4.8]}]},
+      {"name":"skylight north","levels":[{"z":5,"rect":[-7.5,4.4,-4.8,8.2]},{"z":7.8},{"z":8.6,"rect":[-6.550000000000001,5.6000000000000005,-5.75,6.999999999999999]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c31b790c448c93be36c1cb7090f77d97fb3a76c53d5d9652d0521da8591f7673",
+      "today": "e133d7aec33c0fceaec8d6458c97c6098896f65551af4e8a29ec6a17a0bafa30",
+      "points": "bca1448bfb9537c71835435cd2ab869686349c999d40d5fd1de190c654c6caaa"
+    },
+    "points": 82575,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.164,
+      "triangles": 500
+    },
+    "model": {
+      "wallM": 0.312,
+      "roofM": 0.179,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

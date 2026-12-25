@@ -1,0 +1,38 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7e69f9ae-ce67-42eb-9421-753eaa72ef40",
+  "lots": ["5268011"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52574.594,23374.322],"angle":-35.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-10.75,-36.7,10.85,36.7]},{"z":7.32},{"z":9.17,"rect":[10.75,-36.7,10.85,36.7]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "77bfb7b7747905d347849ead6623d3888d6748c4d39f81df614ddbbe256ef1ed",
+      "today": "2648ad9bbefbd9794e900df88559464346e78000a1ee492017cef11ac62e84a1",
+      "points": "6ff426bb8e744e6478fec3a948f2a6a646afdb57f3cc4f17779527b055529ae0"
+    },
+    "points": 167323,
+    "today": {
+      "wallM": 0.235,
+      "roofM": 0.449,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.047,
+      "triangles": 16
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

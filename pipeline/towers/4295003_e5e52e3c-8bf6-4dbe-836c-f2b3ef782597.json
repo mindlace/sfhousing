@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e5e52e3c-8bf6-4dbe-836c-f2b3ef782597",
+  "lots": ["4295003","4295016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its top as a line, not both faces"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53449.498,24216.328],"angle":4.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-31.4,-34.5],[21.95,-34.5],[21.95,56.2],[3.2,56.2],[3.2,9.2],[-31.4,9.2]]},{"z":5.85}]},
+      {"name":"south roof","levels":[{"z":5.5,"rect":[-31.4,-33.5,20,7.9]},{"z":5.85},{"z":6.5,"outline":[[-25,-24],[14.8,-24],[12.5,0],[-31.4,0]]},{"z":6.85,"outline":[[-24.5,-18.8],[14,-18.8],[8,-6],[-27,-6]]},{"z":7.2,"outline":[[-24,-12.05],[6,-12.05],[6,-11.95],[-24,-11.95]]}]},
+      {"name":"middle roof","levels":[{"z":5.5,"rect":[-31.4,-22,19.5,7.9]},{"z":5.85},{"z":6.5,"outline":[[-31.4,-11],[12,-11],[9.5,7.9],[-31.4,7.9]]},{"z":6.85,"outline":[[-31.4,-5.5],[8,-5.5],[4,7.9],[-31.4,7.9]]},{"z":7.2,"outline":[[-24,0.95],[5.5,0.95],[5.5,1.05],[-24,1.05]]}]},
+      {"name":"roof corner","levels":[{"z":5.5,"outline":[[6.8,5],[17,5],[15,14],[6.8,27]]},{"z":5.85},{"z":6.65,"outline":[[6.8,5],[8.5,5],[8,9],[6.8,9]]}]},
+      {"name":"east roof","levels":[{"z":5.5,"rect":[6.8,9,21.9,37.5]},{"z":5.85},{"z":6.75,"rect":[6.8,22.95,14.2,23.05]}]},
+      {"name":"north-east roof","levels":[{"z":5.5,"rect":[6.8,37.7,21,55.5]},{"z":5.85},{"z":6.45,"rect":[6.8,46.45,14.2,46.55]}]},
+      {"name":"higher roof edge","levels":[{"z":0,"outline":[[-31.4,7.8],[6.8,7.8],[6.8,56.2],[3.2,56.2],[3.2,9.2],[-31.4,9.2]]},{"z":7.55}]},
+      {"name":"higher roof slope","levels":[{"z":7.3,"rect":[3.2,11,6.7,56.2]},{"z":7.55},{"z":8,"rect":[3.2,22,3.3,46]}]},
+      {"name":"parapet","levels":[{"z":7,"outline":[[-31.4,7.8],[6.8,7.8],[6.8,56.2],[6.5,56.2],[6.5,8.1],[-31.4,8.1]]},{"z":8.4}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4628b74cd68588b34206ea0b5b80a30f6d68486a87978f26ec77d3250efdb093",
+      "today": "d5b7e5b913e43f6593a6d9bc961aa10bd2031dd15f26420371a45522ed97ecac",
+      "points": "3a43b290d0c0c0335f1d344351582e2ae58076a8d0d3ea908d344155b9188497"
+    },
+    "points": 301478,
+    "today": {
+      "wallM": 0.253,
+      "roofM": 0.5,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.097,
+      "triangles": 196
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

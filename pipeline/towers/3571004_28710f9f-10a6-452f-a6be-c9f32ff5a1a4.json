@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "28710f9f-10a6-452f-a6be-c9f32ff5a1a4",
+  "lots": ["3571004","3571004A","3571005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "low middle strip",
+      "value": "solid from the ground to 3.4 m",
+      "why": "the points show its top only, not what is under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50954.12,25538.713],"angle":4.3},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"north gable","levels":[{"z":0,"outline":[[-5,1.6],[10.5,1.6],[10.5,14.1],[-5,14.1]]},{"z":4.45},{"z":6.35,"outline":[[-5,7.85],[10.5,7.85],[10.5,7.95],[-5,7.95]]}]},
+      {"name":"north-west block","levels":[{"z":0,"outline":[[-12.3,0],[-5,0],[-5,14.1],[-12.3,14.1]]},{"z":6.05},{"z":7,"outline":[[-12.3,1.7],[-5,1.7],[-5,11.9],[-12.3,11.9]]}]},
+      {"name":"roof unit","box":[-10.8,5.6,6.5,-7.2,8.1,9]},
+      {"name":"south-west block","levels":[{"z":0,"outline":[[-12.3,-8.4],[-4.5,-8.4],[-4.5,0.5],[-12.3,0.5]]},{"z":5.2},{"z":5.6,"outline":[[-12.3,-8.4],[-12.2,-8.4],[-12.2,0.5],[-12.3,0.5]]}]},
+      {"name":"raised strip","box":[-4.9,-7.9,0,-2.6,0.2,6.4]},
+      {"name":"raised strip end","box":[-4.9,0,0,-3.7,1.5,6.4]},
+      {"name":"west parapet","box":[-12.3,1.7,0,-11.6,12.3,7.4]},
+      {"name":"south-west parapet","box":[-12.3,-8.4,0,-4.5,-8,5.85]},
+      {"name":"gable end parapet","box":[-5,1.4,0,1.2,1.9,5.65]},
+      {"name":"duct west to east","box":[-11.4,8.5,6.5,-5.1,9.4,7.9]},
+      {"name":"duct south to north","box":[-5.8,4.5,6.5,-5.1,11.2,7.9]},
+      {"name":"low middle parapet","box":[-4.2,-16.5,0,-3.7,-7.5,4]},
+      {"name":"low middle","box":[-4,-16.5,0,1.5,2,3.4]},
+      {"name":"corner hall","levels":[{"z":0,"outline":[[1,-16.6],[10.6,-16.6],[10.6,1.9],[1,1.9]]},{"z":6.15},{"z":8.6,"outline":[[1,-16.6],[1.1,-16.6],[1.1,1.9],[1,1.9]]}]},
+      {"name":"raised box","box":[1.6,1.5,0,6.2,5.6,7.35]},
+      {"name":"raised box step","box":[0.4,1.5,0,2,5.2,6.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "443ec98a15b4bedd6d2d611cbed9d9e394f9e534df10a3fc0c8fa8edf3d01b25",
+      "today": "5c6ec212e8e7d746c8b7fc5fc4819a6162180efce1180787d108b9951c5e4088",
+      "points": "0801c6406935bec6fcc17f3cecbd2dab63b51c6131e2fd98fb0e686b593d1e46"
+    },
+    "points": 60657,
+    "today": {
+      "wallM": 0.335,
+      "roofM": 0.159,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.158,
+      "triangles": 262
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2baa6574-ed6f-4831-9515-c1809765b18f",
+  "lots": ["5370057","5370058"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls against the neighbours",
+      "value": "straight down from the roof edge",
+      "why": "The next buildings hide them from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51939.428,22530.109],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"gabled shed","levels":[{"z":0,"outline":[[-30.55,-7.65],[30.55,-7.65],[30.55,7.65],[-30.55,7.65]]},{"z":4.35,"outline":[[-30.55,-7.65],[30.55,-7.65],[30.55,7.65],[-30.55,7.65]]},{"z":4.56,"outline":[[-30.55,-7],[30.55,-7.65],[30.55,7.65],[-30.55,7]]},{"z":6.82,"outline":[[-30.55,-0.05],[30.55,-0.6],[30.55,0.6],[-30.55,0.05]]},{"z":7.01,"outline":[[30.45,-0.05],[30.55,-0.05],[30.55,0.05],[30.45,0.05]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fbad17fadaf5101144d8e3c79d5e30b714fb69c1a052a4f5ccdb384336377e90",
+      "today": "fd3ddcb041172697c3e3b5b27182c3579988745d98bcc532a5ead5a82c0236ba",
+      "points": "f8a1907c6477b7f6b109957922688ec08e0f7cd5813921b785a57cfeadaae3b7"
+    },
+    "points": 83586,
+    "today": {
+      "wallM": 0.05,
+      "roofM": 0.133,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.059,
+      "roofM": 0.139,
+      "triangles": 30
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

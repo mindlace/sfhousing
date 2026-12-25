@@ -142,8 +142,9 @@
     <span
       aria-hidden="true"
       class="flex size-8 shrink-0 items-center justify-center rounded-md bg-ink text-sm font-medium text-surface dark:bg-ink-dark dark:text-surface-dark"
-      >{top}</span
     >
+      {top}
+    </span>
     <span class="flex min-w-0 flex-col">
       <span class="font-semibold">{name}</span>
       <span class="text-ink-muted dark:text-ink-dark-muted">{lots}</span>
@@ -168,9 +169,9 @@
   {#if part !== 'stops' && status.kind === 'failed'}
     {@const keys = status.keys}
     <div class="flex flex-wrap gap-x-2 gap-y-1">
-      <button type="button" aria-label="Retry: {label}" class={link} onclick={() => onretry(keys)}
-        >Retry</button
-      >
+      <button type="button" aria-label="Retry: {label}" class={link} onclick={() => onretry(keys)}>
+        Retry
+      </button>
     </div>
   {/if}
 
@@ -195,8 +196,10 @@
               class="min-h-6 min-w-6 rounded-full border border-control-line bg-surface px-3 text-left text-ink hover:bg-surface-raised aria-pressed:border-accent aria-pressed:bg-accent-tint aria-pressed:font-semibold aria-pressed:text-ink dark:border-control-line-dark dark:bg-surface-dark dark:text-ink-dark dark:hover:bg-surface-dark-raised dark:aria-pressed:border-accent-dark dark:aria-pressed:bg-accent-dark/30 dark:aria-pressed:text-ink-dark"
               onclick={() => {
                 if (!locked) edit(toggleStop(rule, t, bound));
-              }}>{chipText(t)}</button
+              }}
             >
+              {chipText(t)}
+            </button>
           {/each}
           <!-- hidden: a description only (aria-describedby still reads it), not read in browse
              mode when no chip is locked. -->
@@ -216,9 +219,9 @@
             <span class="flex items-center gap-1">
               <!-- Each control's name starts with its visible text and carries its band, so the
                  row's names are unique (WCAG 2.5.3; a list of buttons tells the bands apart). -->
-              <label for="{uid}-d{i}"
-                >Within <span class="sr-only">metres, band {i + 1}</span></label
-              >
+              <label for="{uid}-d{i}">
+                Within <span class="sr-only">metres, band {i + 1}</span>
+              </label>
               <input
                 id="{uid}-d{i}"
                 type="number"
@@ -241,25 +244,31 @@
                 aria-label="Fewer stories, band {i + 1}"
                 aria-disabled={b.stories <= st.min ? 'true' : undefined}
                 class={control}
-                onclick={() => stories(i, -1)}><span aria-hidden="true">−</span></button
+                onclick={() => stories(i, -1)}
               >
-              <output aria-live="polite" class="min-w-20 text-center"
-                >{count(b.stories, 'story', 'stories')}</output
-              >
+                <span aria-hidden="true">−</span>
+              </button>
+              <output aria-live="polite" class="min-w-20 text-center">
+                {count(b.stories, 'story', 'stories')}
+              </output>
               <button
                 type="button"
                 aria-label="More stories, band {i + 1}"
                 aria-disabled={b.stories >= st.max ? 'true' : undefined}
                 class={control}
-                onclick={() => stories(i, 1)}><span aria-hidden="true">+</span></button
+                onclick={() => stories(i, 1)}
               >
+                <span aria-hidden="true">+</span>
+              </button>
             </span>
             <button
               type="button"
               aria-disabled={bands.length <= 1 ? 'true' : undefined}
               class={link}
-              onclick={() => dropBand(i)}>Remove band <span class="sr-only">{i + 1}</span></button
+              onclick={() => dropBand(i)}
             >
+              Remove band <span class="sr-only">{i + 1}</span>
+            </button>
           </div>
         {/each}
 
@@ -270,8 +279,9 @@
             aria-disabled={canAddBand ? undefined : 'true'}
             class={link}
             onclick={() => edit(addBand(rule, bound))}
-            ><span class="sr-only">Add</span> <span aria-hidden="true">+</span> Band</button
           >
+            <span class="sr-only">Add</span> <span aria-hidden="true">+</span> Band
+          </button>
           <button type="button" class={link} onclick={() => onremove()}>Remove layer</button>
         </div>
       {/if}

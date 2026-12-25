@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4d36cc1b-2cb4-4da2-84e6-a429dbd8700c",
+  "lots": ["0034002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "The points give the top and the outer face; the inner face is blurred."
+    },
+    {
+      "what": "canopy slab thickness",
+      "value": "0.35 m",
+      "why": "Only its top has points."
+    },
+    {
+      "what": "volumes under the raised roof parts",
+      "value": "solid down to the roof",
+      "why": "Points show their tops and little of their sides."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51742.279,30324.521],"angle":9.2},
+  "pastFootprintM": 4.4,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-10.9,-16.6],[11.15,-16.6],[11.15,-9.8],[9.9,-9.8],[9.9,-7.4],[11.15,-7.4],[11.15,16],[-10.9,16]]},{"z":9.4}]},
+      {"name":"parapet","levels":[{"z":9.4,"outline":[[-10.9,-16.6],[11.15,-16.6],[11.15,-9.8],[9.9,-9.8],[9.9,-7.4],[11.15,-7.4],[11.15,16],[-10.9,16]],"holes":[[[-10.45,-16.15],[10.7,-16.15],[10.7,-10.25],[9.45,-10.25],[9.45,-6.95],[10.7,-6.95],[10.7,15.55],[-10.45,15.55]]]},{"z":10.6}]},
+      {"name":"notch base","box":[9.5,-9.8,0,11.15,-7.4,2.5]},
+      {"name":"stair house, high part","levels":[{"z":9.2,"outline":[[3.8,-13.8],[6,-13.8],[6,-7.1],[3.8,-7.1]]},{"z":12}]},
+      {"name":"stair house, low part","levels":[{"z":9.2,"outline":[[5.9,-13.8],[10.9,-13.8],[10.9,-10],[8.7,-10],[8.7,-7.1],[5.9,-7.1]]},{"z":11.2}]},
+      {"name":"roof monitor","levels":[{"z":9.2,"outline":[[4.7,5.5],[10.8,5.5],[10.8,7.4],[8.7,7.4],[8.7,9.5],[10.8,9.5],[10.8,11.4],[8.7,11.4],[8.7,13.5],[10.8,13.5],[10.8,15.4],[4.7,15.4],[4.7,13.5],[6.9,13.5],[6.9,11.4],[4.7,11.4],[4.7,9.5],[6.9,9.5],[6.9,7.4],[4.7,7.4]]},{"z":11.3}]},
+      {"name":"entrance canopy","levels":[{"z":2.4,"outline":[[-3.6,15.8],[9.8,15.8],[9.8,20.5],[-1.4,20.5],[-1.4,17.3],[-3.6,17.3]]},{"z":2.75}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "aff943db408b7151db5c50c7a726aeb7355dd6ed74204c9b07c2df9c9e015d86",
+      "today": "d7209f4342d8e52103d55c79874c30682021d560532b765bc227232f1cc7d6c0",
+      "points": "18fc3bb6bae78a793cb132869568496c3d7d0889e9fddb3a20fd40b61d82c475"
+    },
+    "points": 91197,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.29,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.152,
+      "roofM": 0.205,
+      "triangles": 220
+    },
+    "pastFootprintM": 4.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

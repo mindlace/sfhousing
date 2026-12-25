@@ -282,8 +282,10 @@
           data-testid="dock-flip"
           aria-label={flipName}
           class="min-h-10 min-w-6 rounded-md px-3 text-sm font-semibold {PRIMARY}"
-          onclick={() => onflip()}>{flipLabel}</button
+          onclick={() => onflip()}
         >
+          {flipLabel}
+        </button>
       </div>
     {/if}
     <button
@@ -336,8 +338,10 @@
                 void openFromRail(() => {
                   dock.open = true;
                   dock.showEdit(t.id);
-                })}>{@render icon(t.icon)}</button
+                })}
             >
+              {@render icon(t.icon)}
+            </button>
           {/each}
         {/if}
         <button
@@ -347,8 +351,9 @@
           title="Details"
           data-dock-rail="results"
           onclick={() => void openFromRail(() => dock.showResults())}
-          >{@render icon(DOCK_ICONS.results)}</button
         >
+          {@render icon(DOCK_ICONS.results)}
+        </button>
       </nav>
     {/if}
   {:else}

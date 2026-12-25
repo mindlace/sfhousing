@@ -94,8 +94,10 @@
           type="submit"
           class={BTN_DANGER}
           disabled={!handleMatches || deleting}
-          aria-busy={deleting ? 'true' : undefined}>{ACCOUNT_COPY.deletePermanently}</button
+          aria-busy={deleting ? 'true' : undefined}
         >
+          {ACCOUNT_COPY.deletePermanently}
+        </button>
       </div>
     </form>
   {/if}

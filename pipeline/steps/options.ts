@@ -6,7 +6,7 @@
 // handed over; this step prunes them, adds locationValue, writes and reports.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
@@ -16,6 +16,7 @@ import {
   optionTableOf,
   type OptionTable
 } from '../../src/lib/data/option-table';
+import { idsHash } from '../../src/lib/data/column-file';
 import type { OptionTops } from '../../src/lib/data/envelope-row';
 import type { ParcelId, ParcelRecord } from '../../src/lib/data/parcel';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
@@ -30,10 +31,14 @@ import {
 } from '../../src/lib/sim/choice/options';
 import { capHomes } from '../../src/lib/sim/choice/choose';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../../src/lib/sim/choice/types';
+import { BuildError } from '../lib/build-error';
+import type { BuildMode } from '../lib/build-mode';
+import { noteReads, recordedFolders } from '../lib/file-reads';
 import type { ShippedStep } from '../lib/fzp-cal/shipped-step';
 import { OPTIONS_BIN } from '../lib/scenario-files';
 
 export { OPTIONS_BIN };
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
 /** The golden's canonical dump of the decoded option table. */
 export const OPTIONS_DUMP = 'scenarios/fzp/options.decoded.json';
 /** The panel's option rows, one per `panel-options-keys.json` entry (derived cache, never shipped). */
@@ -46,8 +51,6 @@ export const OPTIONS_BATCH = 64;
 const HOMES_MAX = 0xffff;
 /** Values per packed option: type code, form code, stories, plates, homes. */
 const PACK = 5;
-
-const FIXTURE_RE = /^fixture-\d+$/;
 
 /**
  * One candidate run: the chunk record `id` seen with these existing values and eligibility
@@ -225,6 +228,14 @@ function workerSource(): string {
   );
 }
 
+/**
+ * What options-worker.ts posts: a batch of rows, and last the repository's files it read and the
+ * error it failed on, if it did.
+ */
+type WorkerMessage =
+  | { start: number; rows: Uint32Array[]; district: Uint8Array }
+  | { read: string[]; error?: unknown };
+
 /** Test hooks of the worker pool. */
 export interface OptionsWorkerOpts {
   /** Jobs per batch; default OPTIONS_BATCH. */
@@ -233,6 +244,8 @@ export interface OptionsWorkerOpts {
   onWorker?: (w: Worker) => void;
   /** Test only: this worker throws at once and the others block until terminated. */
   failWorker?: number;
+  /** Test only: a file each worker looks for beside its work. */
+  alsoRead?: string;
   /**
    * With 0 workers: the chunk records to run the jobs on instead of decoding `outDir`'s chunks
    * (the scenario step's in-memory records, for a run without written chunks).
@@ -267,15 +280,32 @@ export async function candidateRows(
   const source = workerSource();
   const batch = opts.batch ?? OPTIONS_BATCH;
   const ws: Worker[] = [];
+  let lists = 0;
   const done = Array.from({ length: workers }, (_, index) => {
     const w = new Worker(source, {
       eval: true,
-      workerData: { outDir, jobs, cursor, batch, index, failWorker: opts.failWorker }
+      workerData: {
+        root: REPO_ROOT,
+        folders: recordedFolders(),
+        outDir: resolve(outDir),
+        jobs,
+        cursor,
+        batch,
+        index,
+        failWorker: opts.failWorker,
+        alsoRead: opts.alsoRead
+      }
     });
     ws.push(w);
     opts.onWorker?.(w);
     return new Promise<void>((res, rej) => {
-      w.on('message', (msg: { start: number; rows: Uint32Array[]; district: Uint8Array }) => {
+      w.on('message', (msg: WorkerMessage) => {
+        if ('read' in msg) {
+          lists++;
+          noteReads(msg.read);
+          if ('error' in msg) rej(msg.error as Error);
+          return;
+        }
         msg.rows.forEach((r, k) => (rows[msg.start + k] = r));
         district.set(msg.district, msg.start);
       });
@@ -293,6 +323,7 @@ export async function candidateRows(
     await Promise.all(ws.map((w) => w.terminate()));
     throw e;
   }
+  if (lists !== workers) throw new Error('options: a worker did not list the files it read');
   for (let i = 0; i < count; i++) {
     if (rows[i] === undefined) throw new Error(`options: no worker built job ${i}`);
   }
@@ -306,6 +337,34 @@ export function readOptionsBin(file: string): OptionTable {
   } catch (e) {
     throw new Error(`options: ${file} does not decode: ${(e as Error).message}`, { cause: e });
   }
+}
+
+/**
+ * The hash `panel-options.bin` holds: over whole keys, since a lot has a row for each
+ * roll year its inputs changed.
+ */
+const panelKeysHash = (keys: readonly unknown[]): number =>
+  idsHash(keys.map((k) => JSON.stringify(k)));
+
+/**
+ * `panel-options.bin` of `derivedDir`. Throws a BuildError when it does not hold the rows
+ * `panel-options-keys.json` lists: a reader of the wrong rows would see no other sign of it.
+ */
+export function readPanelOptions(derivedDir: string): OptionTable {
+  const file = join(derivedDir, PANEL_OPTIONS_BIN);
+  const keysFile = join(derivedDir, PANEL_OPTIONS_KEYS);
+  const table = readOptionsBin(file);
+  let keys: unknown[];
+  try {
+    keys = JSON.parse(readFileSync(keysFile, 'utf8')) as unknown[];
+  } catch (e) {
+    throw new BuildError(`cannot read ${keysFile}: ${(e as Error).message}`);
+  }
+  if (table.count !== keys.length)
+    throw new BuildError(`${file} has ${table.count} rows and ${keysFile} ${keys.length} keys`);
+  if (table.idsHash !== panelKeysHash(keys))
+    throw new BuildError(`${file} was written for other rows than ${keysFile} lists`);
+  return table;
 }
 
 /**
@@ -370,12 +429,12 @@ function writeTable(file: string, t: OptionTable): { payload: number; file: numb
  * `options.district_rows`, `options.e_crossings`, `options.per_lot_cost_pruned.{…}` and
  * `options.growth` (Σ options ÷ Σ cost-pruned, 4 decimals; pruneByCost on the candidates at the
  * shipped step, report only), `options.panel.rows`, `options.panel.values`,
- * `options.bytes.payload` and, off fixture versions, `options.bytes.file`.
+ * `options.bytes.payload` and, in a live build, `options.bytes.file`.
  */
 export function writeOptions(a: {
   outDir: string;
   derivedDir: string;
-  datasetVersion: string;
+  mode: BuildMode;
   candidates: ScenarioCandidates;
   step: ShippedStep;
   /** Per lot id (locationValueByLot). */
@@ -420,7 +479,7 @@ export function writeOptions(a: {
     }
     return { options, locationValue: valueOf(id) };
   });
-  const t = optionTableOf(a.datasetVersion, rows);
+  const t = optionTableOf(null, rows, idsHash(a.candidates.lotIds));
   const bytes = writeTable(join(a.outDir, OPTIONS_BIN), t);
 
   // The panel: clamped and pruned in the workers, as the lots' rows above.
@@ -428,20 +487,16 @@ export function writeOptions(a: {
     options: candidateRow(panel, i),
     locationValue: valueOf(k.id)
   }));
-  const pt = optionTableOf(a.datasetVersion, panelRows);
+  const keys = panelKeys.map((k) => ({
+    mapblklot: k.id,
+    existingUnits: k.existingUnits,
+    existingFloorAreaM2: k.existingFloorAreaM2,
+    existingStories: k.existingStories,
+    eligible: k.eligible
+  }));
+  const pt = optionTableOf(null, panelRows, panelKeysHash(keys));
   writeTable(join(a.derivedDir, PANEL_OPTIONS_BIN), pt);
-  writeFileSync(
-    join(a.derivedDir, PANEL_OPTIONS_KEYS),
-    JSON.stringify(
-      panelKeys.map((k) => ({
-        mapblklot: k.id,
-        existingUnits: k.existingUnits,
-        existingFloorAreaM2: k.existingFloorAreaM2,
-        existingStories: k.existingStories,
-        eligible: k.eligible
-      }))
-    ) + '\n'
-  );
+  writeFileSync(join(a.derivedDir, PANEL_OPTIONS_KEYS), JSON.stringify(keys) + '\n');
 
   c['options.rows'] = t.count;
   c['options.lots'] = perLot.length;
@@ -456,7 +511,7 @@ export function writeOptions(a: {
   c['options.panel.values'] = pt.offset[pt.count];
   c['options.bytes.payload'] = bytes.payload;
   // Deflate bytes may differ across zlib builds, so fixture reports omit them (as parcels.bin's).
-  if (!FIXTURE_RE.test(a.datasetVersion)) c['options.bytes.file'] = bytes.file;
+  if (a.mode === 'live') c['options.bytes.file'] = bytes.file;
   if (clampedIds.length > 0) {
     warnings.push(
       `options: ${clampedIds.length} lot(s) have options above ${HOMES_MAX} homes (clamped): ` +

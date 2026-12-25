@@ -3,7 +3,13 @@ import { join } from 'node:path';
 import { gzipSync, inflateRawSync } from 'node:zlib';
 import { decodeCarData, type CarData } from '../../src/lib/data/cars-codec';
 import { CAR_LEVELS } from '../../src/lib/sim/cars';
-import { parseManifest, type Manifest } from '../../src/lib/data/manifest';
+import {
+  fileNames,
+  manifestFiles,
+  parseManifest,
+  type GlyphSet,
+  type Manifest
+} from '../../src/lib/data/manifest';
 import type { ParcelId, ParcelRecord } from '../../src/lib/data/parcel';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import { optionsOfRow, topHomesAt } from '../../src/lib/data/envelope-row';
@@ -19,9 +25,13 @@ import { MESH_TILE_OVERHANG } from '../../src/lib/data/mesh-tile';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
-import { BBOX, type InvariantProfile } from '../config';
+import { BBOX, FONT_STACKS } from '../config/map';
+import type { InvariantProfile } from '../config/publish';
 import { FRONT_KIT } from '../front-kit-config';
 import { FRONTS } from '../fronts-config';
+import { buildMode } from '../lib/build-mode';
+import { addressFiles, fontNames, isContentUrl } from '../lib/content-address';
+import type { InvariantResult } from '../lib/invariant-result';
 import { checkQuality } from '../lib/quality';
 import { pointStrictlyInside } from '../lib/rings';
 import { parseProjectsFile } from '../../src/lib/timelapse/projects';
@@ -44,12 +54,6 @@ import { PROJECTS_JSON } from './projects';
 import { CARS_BIN, CAR_ZONES_JSON, OPTIONS_BIN, PARCELS_BIN } from '../lib/scenario-files';
 import { startTotal, zoneHomes } from '../lib/cars/population';
 import { z12TileBytes } from './tiles';
-
-export interface InvariantResult {
-  id: `V${number}`;
-  ok: boolean;
-  detail: string;
-}
 
 export interface CheckExtras {
   /** report_counts + chunks.* (report.json `counts`). */
@@ -143,11 +147,11 @@ function readManifest(outDir: string): { m: Manifest | null; error?: string } {
 }
 
 function readChunks(outDir: string, m: Manifest): Chunk[] {
-  const prefix = `/data/${m.datasetVersion}/`;
+  const names = fileNames(m);
   return m.chunks.map((c) => {
     const base = { cellId: c.cellId, parcelCount: c.parcelCount, rawBytes: 0, gzipBytes: 0 };
     try {
-      const buf = readFileSync(join(outDir, c.url.slice(prefix.length)));
+      const buf = readFileSync(join(outDir, names.get(c.url)!));
       const recs = decodeParcelChunk(buf.toString('utf8'));
       return {
         ...base,
@@ -235,7 +239,7 @@ function verdict(id: InvariantResult['id'], problems: string[], ok: string): Inv
 /** Whether `outDir` holds a fixture dataset (`fixture-<n>`), by its manifest's datasetVersion. */
 function isFixtureDataset(outDir: string): boolean {
   const { m } = readManifest(outDir);
-  return m !== null && /^fixture-\d+$/.test(m.datasetVersion);
+  return m !== null && buildMode(m.datasetVersion) === 'fixture';
 }
 
 /**
@@ -373,8 +377,8 @@ export function maxOf(xs: readonly number[]): number {
  * Spec §4.9 invariants V1–V13, transit spec §4.3 V14, scenario-data spec §4.10 V15–V19 and
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
- * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V45 (house fronts), V38 (cars.bin)
- * and V39 (car-zones.json). Never throws.
+ * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V38 (cars.bin), V39
+ * (car-zones.json), V45 (the files the manifest names) and V46 (house fronts). Never throws.
  */
 export async function checkDataset(
   outDir: string,
@@ -583,8 +587,7 @@ export async function checkDataset(
     if (!m?.transit) problems.push('manifest has no transit');
     else {
       try {
-        const rel = m.transit.slice(`/data/${m.datasetVersion}/`.length);
-        const buf = readFileSync(join(outDir, rel));
+        const buf = readFileSync(join(outDir, fileNames(m).get(m.transit)!));
         const net = decodeTransit(buf.toString('utf8'));
         if (net.stops.length < profile.transitMinStops)
           problems.push(`${net.stops.length} stops < ${profile.transitMinStops}`);
@@ -629,7 +632,7 @@ export async function checkDataset(
     if (p) {
       if (p.format !== SCENARIO_FORMAT) problems.push(`format ${p.format} ≠ ${SCENARIO_FORMAT}`);
       if (!m) problems.push('no manifest to compare datasetVersion');
-      else if (p.datasetVersion !== m.datasetVersion)
+      else if (p.datasetVersion !== null && p.datasetVersion !== m.datasetVersion)
         problems.push(`datasetVersion ${p.datasetVersion} ≠ ${m.datasetVersion}`);
       if (p.scenario !== 'fzp') problems.push(`scenario ${p.scenario} ≠ fzp`);
       if (p.count !== emitted) problems.push(`count ${p.count} ≠ parcels.emitted ${emitted}`);
@@ -899,21 +902,68 @@ export async function checkDataset(
   // V44 terrain.pmtiles and ground.bin, when the build had a ground-surface artifact.
   out.push(checkV44(c, tilesSkipped));
 
-  // V45 the house fronts in the zoom 15 mesh tiles, when the artifact has any.
-  out.push(checkV45(c, tilesSkipped));
-
   // V38 cars.bin and V39 car-zones.json, when the build had Census data.
   out.push(...checkCars(outDir, m, p));
 
   // V40 type story ranges and V41 location values (options.bin), measured with V36 above.
   out.push(v40, v41);
+
+  // V45 the files the manifest names.
+  out.push(await checkFiles(outDir, m, tilesSkipped));
+
+  // V46 the house fronts in the zoom 15 mesh tiles, when the artifact has any.
+  out.push(checkV46(c, tilesSkipped));
   return out;
+}
+
+/** The first range of each font: a stack that has it is there. */
+const GLYPHS: GlyphSet = { stacks: Object.values(FONT_STACKS), ranges: ['0-255'] };
+
+/**
+ * V45: every file the manifest names is under `outDir` at its readable name (buildings.pmtiles may
+ * be absent when tiles were skipped), and one named by content has the bytes its address promises:
+ * a file its own, the fonts their whole folder's. A live build names every file it has by content.
+ * Never throws.
+ */
+async function checkFiles(
+  outDir: string,
+  m: Manifest | null,
+  tilesSkipped: boolean
+): Promise<InvariantResult> {
+  if (!m) return { id: 'V45', ok: false, detail: 'no manifest to compare' };
+  const files = manifestFiles(m, GLYPHS).filter((f) => !f.optional);
+  const there = files.filter((f) => existsSync(join(outDir, f.name)));
+  const problems = files
+    .filter((f) => !there.includes(f) && !(tilesSkipped && f.key === 'buildingsTiles'))
+    .map((f) => `${f.name} is missing`);
+  const byContent = there.filter((f) => isContentUrl(f.url));
+  if (buildMode(m.datasetVersion) === 'live')
+    for (const f of there)
+      if (!byContent.includes(f)) problems.push(`${f.name} is not named by its content`);
+  try {
+    const fonts = byContent.some((f) => f.key === 'glyphs') ? fontNames(outDir) : [];
+    const names = byContent.filter((f) => f.key !== 'glyphs').map((f) => f.name);
+    const addressed = await addressFiles(outDir, [...names, ...fonts]);
+    const urlOf = new Map(addressed.map((f) => [f.name, f.url]));
+    const wrong = byContent
+      .filter((f) => urlOf.get(f.name) !== f.url)
+      .map((f) => (f.key === 'glyphs' ? 'fonts/' : f.name));
+    for (const name of new Set(wrong))
+      problems.push(`${name} does not have the bytes its address promises`);
+  } catch (e) {
+    problems.push((e as Error).message);
+  }
+  return verdict(
+    'V45',
+    problems,
+    `${there.length} files are there, ${byContent.length} with the bytes their addresses promise`
+  );
 }
 
 /**
  * V38 and V39, the car model's files (docs/dev/pipeline.md, Car zones). Without cars.bin,
  * car-zones.json and their manifest keys both pass as `no car data`. V38: the manifest names
- * cars.bin (under the version) whenever the file exists and vice versa; it inflates and decodes
+ * cars.bin whenever the file exists and vice versa; it inflates and decodes
  * against parcels.bin's row count (so `lotZone` aligns); every zone holds round(occupied x homes)
  * households, homes the existingUnits of its lots; a file with no zones, or with no households
  * while its zones hold homes, fails. V39: the manifest names car-zones.json; it is
@@ -926,13 +976,14 @@ export function checkCars(
   p: ScenarioParcels | null
 ): InvariantResult[] {
   const fzp = m?.scenarios?.fzp;
+  const names = m && fileNames(m);
   const named = (key: 'cars' | 'carZones', file: string, problems: string[]) => {
     const present = existsSync(join(outDir, file));
     const url = fzp?.[key];
     if (present && url === undefined) problems.push(`${file} is not named in the manifest`);
     else if (!present && url !== undefined) problems.push(`the manifest names ${file}, missing`);
-    else if (url !== undefined && m && url !== `/data/${m.datasetVersion}/${file}`)
-      problems.push(`manifest ${key} ${url} is not ${file} under the version`);
+    else if (url !== undefined && names?.get(url) !== file)
+      problems.push(`manifest ${key} ${url} is not ${file}`);
     return present;
   };
   const verdict38 = (problems: string[], ok: string): InvariantResult => ({
@@ -1155,7 +1206,7 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
 }
 
 /**
- * V45 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids
+ * V46 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids
  * hold with a record, with a front or as today, must be as many as the locked fronts have records
  * for (`fronts.records`): fewer where `solids` lost rows, or where a tower added since the fronts
  * were read still has one. With none of either it is OK with `no house fronts`. Otherwise it
@@ -1169,8 +1220,8 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is absent is
  * a failure.
  */
-export function checkV45(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
-  if (c['mesh_tiles.skipped'] === 1) return { id: 'V45', ok: true, detail: 'mesh tiles skipped' };
+export function checkV46(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (c['mesh_tiles.skipped'] === 1) return { id: 'V46', ok: true, detail: 'mesh tiles skipped' };
   const n = (k: string) => c[k] ?? 0;
   const FALLBACK = 'solids.fronts.fallback.';
   const fallbacks = Object.keys(c).filter((k) => k.startsWith(FALLBACK) && c[k] > 0);
@@ -1184,7 +1235,7 @@ export function checkV45(c: Record<string, number>, tilesSkipped: boolean): Inva
         `not the ${recorded} with a record: npm run pipeline -- fronts, then solids`
       : null;
   if (c['solids.fronts'] === undefined)
-    return { id: 'V45', ok: lost === null, detail: lost ?? 'no house fronts' };
+    return { id: 'V46', ok: lost === null, detail: lost ?? 'no house fronts' };
   const { heldOutTypePct, mixPoints } = FRONTS.bars;
   const zero: [string, string][] = [
     ['mesh_tiles.fronts.open', 'house pieces that do not close'],
@@ -1222,7 +1273,7 @@ export function checkV45(c: Record<string, number>, tilesSkipped: boolean): Inva
     `neighbours with no polygon ${n('mesh_tiles.fronts.not_polygons')}` +
     (asToday.length ? `; as today: ${asToday.join(', ')}` : '') +
     (isLive ? `; types guessed right ${guessed}%, worst mix ${mix} points` : '');
-  return { id: 'V45', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+  return { id: 'V46', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }
 
 /**

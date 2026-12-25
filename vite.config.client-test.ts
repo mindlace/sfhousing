@@ -71,7 +71,9 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
           contextOptions: { reducedMotion: 'reduce' },
           launchOptions: drawsOnCard && !perf ? { args: CARD_ARGS } : {}
         }),
-        instances: [{ browser: engine as (typeof ENGINES)[number], headless: true }]
+        instances: [{ browser: engine as (typeof ENGINES)[number], headless: true }],
+        // Text lookups (`getByText`, a role's name) match part of the text, ignoring case.
+        locators: { exact: false }
       },
       include: perf ? [CLIENT_PERF_SPECS] : ['src/**/*.svelte.{test,spec}.ts'],
       // Browser test files share one renderer main thread. Run them one at a time so the

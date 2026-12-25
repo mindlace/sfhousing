@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STAGING_ORIGIN } from '../pipeline/config';
+import { addressFiles } from '../pipeline/lib/content-address';
+import { withContentUrls } from './content-form';
 import { parseScenarioDiffArgs, scenarioDiff } from './scenario-diff';
 
 const FIXTURE = 'e2e/fixtures/data/fixture-0';
@@ -77,6 +79,26 @@ afterEach(() => {
 describe('scenarioDiff', () => {
   it('exits 0 when the files differ in their version only', async () => {
     expect(await run()).toBe(0);
+    expect(out).toEqual(FILES.map((f) => `same     ${f}`));
+  });
+
+  it('reads a published dataset whose files are stored by content', async () => {
+    const m: unknown = JSON.parse(readFileSync(join(there, 'manifest.json'), 'utf8'));
+    const addressed = await addressFiles(
+      there,
+      FILES.map((f) => `${SCENARIOS}/${f}`)
+    );
+    const manifest = JSON.stringify(withContentUrls(m, THERE, addressed));
+    const nameOf = new Map(addressed.map((f) => [`https://origin.test${f.url}`, f.name]));
+    const get = async (url: string): Promise<Response> => {
+      if (url === `https://origin.test/data/${THERE}/manifest.json`) return new Response(manifest);
+      const name = nameOf.get(url);
+      return name === undefined
+        ? new Response(null, { status: 404 })
+        : new Response(new Uint8Array(readFileSync(join(there, name))));
+    };
+    const argv = [here, '--against', THERE, '--from', 'https://origin.test'];
+    expect(await scenarioDiff(argv, get)).toBe(0);
     expect(out).toEqual(FILES.map((f) => `same     ${f}`));
   });
 

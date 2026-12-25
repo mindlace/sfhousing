@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f48592ba-1418-4e44-aefd-e8fd5e05f95c",
+  "lots": ["7083010"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south east wall below the parapet",
+      "value": "plain, straight down from the parapet",
+      "why": "the building next door stands against it, so the points show only the parapet's top"
+    },
+    {
+      "what": "back corner by the garden",
+      "value": "plain walls",
+      "why": "trees hide it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46203.233,20140.094],"angle":37.7},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"metal roofed hall","levels":[{"z":0,"outline":[[-13.45,8.5],[-10.4,6.9],[3,24.3],[-6.17,30.77],[-13.45,21.3]]},{"z":5.3},{"z":5.9,"outline":[[-13.45,21.15],[-13.35,21.25],[-6.09,30.71],[-6.17,30.77],[-13.45,21.3]]}]},
+      {"name":"middle hall","levels":[{"z":0,"outline":[[-12.8,1.7],[-3.5,-5.8],[4.5,-8.3],[17.6,9],[16,10.7],[17.4,13.2],[3,24.3],[-10.4,6.9],[-9.9,5.9]]},{"z":3.9}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-12.5,-36.4],[-10.62,-37.81],[9.47,-11.83],[4.79,-7.92],[4.5,-8.3],[-3.5,-5.8],[-11,-16.5],[-10.9,-18.2],[-12.5,-20.4]]},{"z":4.05}]},
+      {"name":"back room","levels":[{"z":0,"outline":[[4.5,-8.3],[7.4,-10.2],[9.8,-5.9],[7.4,-4.5]]},{"z":3.9}]},
+      {"name":"south wing parapet","levels":[{"z":0,"outline":[[-10.98,-37.54],[-10.62,-37.81],[9.47,-11.83],[4.79,-7.92],[4.56,-8.22],[8.86,-11.86]]},{"z":5.2}]},
+      {"name":"east parapet","levels":[{"z":0,"outline":[[4.5,-8.3],[17.6,9],[17.2,9.3],[4.1,-8]]},{"z":5.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bf6a4f7ff679e93745eab43d9d00f074f0e96b516186f94ea240fde80ab0afe7",
+      "today": "9b84cb9d6960fdaee3e993058095414a5a2c5cbc28f0109fa71f99c1829351bb",
+      "points": "0853539bd79666607bf49de426a8e0ba1f6c102d65483cf879abfa1d9e94d6fb"
+    },
+    "points": 145886,
+    "today": {
+      "wallM": 1.103,
+      "roofM": 0.809,
+      "triangles": 244
+    },
+    "model": {
+      "wallM": 0.699,
+      "roofM": 0.8,
+      "triangles": 124
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.136,
+    "pastSilentShare": 0.05
+  }
+}

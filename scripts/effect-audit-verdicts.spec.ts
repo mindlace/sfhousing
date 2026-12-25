@@ -8,7 +8,7 @@ const good: Verdict = {
   evidence: 'a source',
   tier: 3,
   ruled: 'owner',
-  dataset: 'd'
+  simulation: 'd'
 };
 
 describe('verdict list', () => {
@@ -42,9 +42,9 @@ describe('verdict list', () => {
     );
   });
 
-  it('refuses a key listed twice for one dataset', () => {
+  it('refuses a key listed twice for one simulation', () => {
     expect(() => verdictList([good, { ...good }])).toThrow(/^verdict s:no-effect:2061-12: /);
-    expect(verdictList([good, { ...good, dataset: 'e' }])).toHaveLength(2);
+    expect(verdictList([good, { ...good, simulation: 'e' }])).toHaveLength(2);
   });
 
   it('refuses an empty mechanism or evidence', () => {
@@ -69,17 +69,19 @@ describe('verdict list', () => {
         evidence: 'e',
         tier: 2,
         ruled: '2026-11-28',
-        dataset: 'd',
+        simulation: 'd',
         keys: ['a', 'b']
       }
     ]);
     expect(list).toEqual([
-      { key: 'a', mechanism: 'm', evidence: 'e', tier: 2, ruled: '2026-11-28', dataset: 'd' },
-      { key: 'b', mechanism: 'm', evidence: 'e', tier: 2, ruled: '2026-11-28', dataset: 'd' }
+      { key: 'a', mechanism: 'm', evidence: 'e', tier: 2, ruled: '2026-11-28', simulation: 'd' },
+      { key: 'b', mechanism: 'm', evidence: 'e', tier: 2, ruled: '2026-11-28', simulation: 'd' }
     ]);
   });
 
   it('the verdict list loads', () => {
     expect(verdictList(VERDICTS)).toBe(VERDICTS);
+    // A dataset version here would answer nothing.
+    for (const v of VERDICTS) expect(v.simulation, v.key).toMatch(/^[0-9a-f]{16}$/);
   });
 });

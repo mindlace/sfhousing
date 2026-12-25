@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8b7b07f6-471f-48f5-8db0-01c703abe950",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls behind the eaves",
+      "value": "1.1 m in on the west, 1.3 m on the south side of the north wing",
+      "why": "the east and north walls stand about 1 m behind the eave; the others are hidden"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "the points show only the top of the roof"
+    },
+    {
+      "what": "north porch supports",
+      "value": "two posts 0.3 m square at the outer corners",
+      "why": "the points reach the ground under the porch roof, so it is open; nothing shows what holds it up"
+    },
+    {
+      "what": "north porch west eave",
+      "value": "x -6.8",
+      "why": "a tree covers the west half; the few points under it follow the east slope mirrored"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47028.499,29291.567],"angle":-31.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"south wing","box":[-12.7,-38.2,0,8.8,10,2.9]},
+      {"name":"north wing","box":[-15.3,8.1,0,20.6,29.5,2.9]},
+      {"name":"south wing roof","levels":[{"z":2.8,"outline":[[-13.8,-34],[10,-34],[10,18.6],[-13.8,18.6]]},{"z":3},{"z":6,"outline":[[-1.95,-34],[-1.8499999999999999,-34],[-1.8499999999999999,18.6],[-1.95,18.6]]}]},
+      {"name":"south end roof","levels":[{"z":2.8,"outline":[[-13.8,-38.3],[8.9,-38.3],[8.9,-33],[-13.8,-33]]},{"z":3},{"z":3.28,"outline":[[-12.7,-38.3],[8.9,-38.3],[8.9,-33],[-12.7,-33]]},{"z":6,"outline":[[-1.95,-38.3],[-1.85,-38.3],[-1.85,-33],[-1.95,-33]]}]},
+      {"name":"north wing roof","levels":[{"z":2.8,"outline":[[-15.6,6.8],[20.8,6.8],[20.8,30.4],[-15.6,30.4]]},{"z":3},{"z":6,"outline":[[-15.6,18.55],[20.8,18.55],[20.8,18.65],[-15.6,18.65]]}]},
+      {"name":"north porch roof","levels":[{"z":2.8,"outline":[[-6.8,25],[-1.7,25],[-1.7,32.5],[-6.8,32.5]]},{"z":3},{"z":4.27,"outline":[[-4.3,25],[-4.2,25],[-4.2,32.5],[-4.3,32.5]]}]},
+      {"name":"north porch west post","box":[-6.6,32,0,-6.3,32.3,2.9]},
+      {"name":"north porch east post","box":[-2.2,32,0,-1.9,32.3,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "de9035875f68dc7d3866a5a64185f403475fd19da21f0ba0f6bfc71d7e64d97c",
+      "today": "fd9ca1c428536bb7eb153fbbb9d27cdab4dcd8f78985e6366d7bfb16449bee83",
+      "points": "3301dbb8613c9758f8e6a5583ce6c1910fb51395220b74b1a90fdd09f51649aa"
+    },
+    "points": 208468,
+    "today": {
+      "wallM": 2.642,
+      "roofM": 0.646,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 3.549,
+      "roofM": 0.258,
+      "triangles": 148
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

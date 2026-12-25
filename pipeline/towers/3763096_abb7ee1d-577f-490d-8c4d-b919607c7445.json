@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "abb7ee1d-577f-490d-8c4d-b919607c7445",
+  "lots": ["3763096","3763116"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "strip 1.8 m wide and 20 m tall along +y",
+      "value": "kept in this shape",
+      "why": "the points show the taller building next door standing here, past the line between the two mapped footprints; its own drawn shape starts at that line, so leaving the strip out would leave a gap"
+    },
+    {
+      "what": "wall on the -y side",
+      "value": "at the mapped line, y -6.9",
+      "why": "the points and the aerial put the low building about 1.6 m further, inside the neighbour that is drawn there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52697.759,27645.49],"angle":-44.8},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"front","levels":[{"z":0,"rect":[-11.7,-6.9,-1.2,5.1]},{"z":4.7},{"z":6.55,"rect":[-11.7,-6.9,-2.2,5.1]},{"z":6.9,"rect":[-11.7,-6.9,-11.2,5.1]}]},
+      {"name":"front parapet","box":[-11.7,-6.9,0,-11.2,5.1,7.55]},
+      {"name":"rear","levels":[{"z":0,"rect":[-1.5,-6.9,12.7,5.1]},{"z":4.75}]},
+      {"name":"roof monitor west","box":[0.5,-6.1,4,4.4,2.8,6.15]},
+      {"name":"roof monitor east","box":[6.7,-6.1,4,10.7,2.8,6.25]},
+      {"name":"party strip","box":[-11.8,5.1,0,11.2,6.9,20.15]},
+      {"name":"party strip parapet","box":[-11.8,5.1,0,12.6,5.6,20.8]},
+      {"name":"party strip low end","box":[11,5.1,0,12.6,6.9,13.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0bac14efe2ba56eb23e5462e5fd8e8e24ad9789adbed71f6fe2ba0f918d8041f",
+      "today": "c65daa92c719e38697799528e581da1657b3695a664f1ad7608af293930b08c1",
+      "points": "b54e6c6913f29cba0c41368b4fc2a16f130964ab2d5e5eb8e68010b041e63138"
+    },
+    "points": 36098,
+    "today": {
+      "wallM": 0.365,
+      "roofM": 0.532,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.194,
+      "triangles": 94
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

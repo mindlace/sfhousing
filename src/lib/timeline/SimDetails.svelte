@@ -268,8 +268,9 @@
 
     {#if years.length > 0}
       <details class="mt-4" data-testid="tl-year-table">
-        <summary class="min-h-6 min-w-6 cursor-pointer text-sm font-semibold">Show as table</summary
-        >
+        <summary class="min-h-6 min-w-6 cursor-pointer text-sm font-semibold">
+          Show as table
+        </summary>
         <!-- A scrollable region must be keyboard reachable (axe: scrollable-region-focusable). -->
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="mt-2 overflow-x-auto" role="region" aria-labelledby="{uid}-years" tabindex="0">
@@ -277,8 +278,9 @@
             <caption
               id="{uid}-years"
               class="text-left text-xs text-ink-muted dark:text-ink-dark-muted"
-              >Running total from today, by year</caption
             >
+              Running total from today, by year
+            </caption>
             <thead>
               <tr>
                 {#each columns as c (c)}
@@ -309,7 +311,9 @@
     <a
       class="{TARGET} inline-flex items-center font-semibold underline"
       href="/about#{ABOUT_ID.assumptions}"
-      data-testid="details-about">{WORKED_OUT}</a
+      data-testid="details-about"
     >
+      {WORKED_OUT}
+    </a>
   </p>
 </div>

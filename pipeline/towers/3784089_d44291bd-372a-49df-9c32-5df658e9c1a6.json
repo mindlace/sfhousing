@@ -1,0 +1,47 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d44291bd-372a-49df-9c32-5df658e9c1a6",
+  "lots": ["3784089"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the shed's south eave",
+      "value": "0.3 m",
+      "why": "the points show its top and the wall 0.6 m behind it, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52276.53,26650.311],"angle":-44.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"front building","levels":[{"z":0,"rect":[-32.4,-8.1,-1.9,6.7]},{"z":5.88,"rect":[-32.4,-8.1,-1.9,6.7]},{"z":6,"rect":[-29,-5.5,-1.9,5]},{"z":6.2,"rect":[-6,-1,-1.9,1]}]},
+      {"name":"stair head","box":[-24.9,-5.6,5.5,-22.4,-3.9,7.55]},
+      {"name":"gabled shed","levels":[{"z":0,"outline":[[-2,-5.45],[36.1,-5.45],[36.1,6.3],[-2,6.6]]},{"z":5.8},{"z":5.8,"outline":[[-2,-6.05],[36.1,-6.05],[36.1,6.3],[-2,6.6]]},{"z":6.1,"outline":[[-2,-6.05],[36.1,-6.05],[36.1,6.3],[-2,6.6]]},{"z":6.65,"outline":[[-2,-4.75],[36.1,-4.6],[36.1,4.8],[-2,6.6]]},{"z":8.35,"outline":[[-2,-0.4],[36.1,0.3],[36.1,0.4],[-2,2]]},{"z":8.8,"outline":[[-2,0.7],[-1.9,0.7],[-1.9,0.8],[-2,0.8]]}]},
+      {"name":"side annex","box":[-2,-8.1,0,-0.9,-5.9,4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ae538d9500d8b9df7e804b4857a3f278d3baaaa3ae14f9770aceeb97e8dfe500",
+      "today": "fb2d0b31b433fb4d48bd5a2c116ca191c86f085f494ef140a9215d3bf159dcf2",
+      "points": "13d0eb9f6a9cdfb47b53576d6e548fc3e679a2c3cb7be25f5c6e47bdeac3ff23"
+    },
+    "points": 69866,
+    "today": {
+      "wallM": 0.905,
+      "roofM": 0.265,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.891,
+      "roofM": 0.262,
+      "triangles": 116
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

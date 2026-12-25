@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "27483e8e-cace-445a-b747-852bbc876eef",
+  "lots": ["4913004","4913006","4913015","4913016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south, east and west walls",
+      "value": "under the roof edge",
+      "why": "few points reach these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53128.752,20883.709],"angle":-35.6},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-18.5,-15.3,18.3,15.2]},{"z":5.25},{"z":5.65,"rect":[-9.8,-15.3,18.3,15.2]},{"z":6.25,"rect":[3,-15.3,3.1,15.2]}]},
+      {"name":"ridged skylight 1","levels":[{"z":5,"rect":[-17.9,-12,17.9,-10.8]},{"z":5.55},{"z":5.95,"rect":[-9.8,-12,17.9,-10.8]},{"z":6.55,"rect":[3,-12,3.1,-10.8]}]},
+      {"name":"ridged skylight 2","levels":[{"z":5,"rect":[-17.9,-4.3999999999999995,17.9,-3.1999999999999997]},{"z":5.55},{"z":5.95,"rect":[-9.8,-4.3999999999999995,17.9,-3.1999999999999997]},{"z":6.55,"rect":[3,-4.3999999999999995,3.1,-3.1999999999999997]}]},
+      {"name":"ridged skylight 3","levels":[{"z":5,"rect":[-17.9,3.1999999999999997,17.9,4.3999999999999995]},{"z":5.55},{"z":5.95,"rect":[-9.8,3.1999999999999997,17.9,4.3999999999999995]},{"z":6.55,"rect":[3,3.1999999999999997,3.1,4.3999999999999995]}]},
+      {"name":"ridged skylight 4","levels":[{"z":5,"rect":[-17.9,10.8,17.9,12]},{"z":5.55},{"z":5.95,"rect":[-9.8,10.8,17.9,12]},{"z":6.55,"rect":[3,10.8,3.1,12]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "448e766d35afbe6bca3d4dabe864850c087987f161882d0518a95a6a4dcae267",
+      "today": "e1bc0186c416d0f751314b8304a7548db45fdbbaab9d40dcab51973f6c30f185",
+      "points": "dbe7d8f4a7ccad1cd9d30b42ee9363f171295d65c216f44421572f5198303fb0"
+    },
+    "points": 85999,
+    "today": {
+      "wallM": 0.188,
+      "roofM": 0.135,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.072,
+      "triangles": 200
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

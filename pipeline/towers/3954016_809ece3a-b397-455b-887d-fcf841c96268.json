@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "809ece3a-b397-455b-887d-fcf841c96268",
+  "lots": ["3954016","3954017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall of the wing",
+      "value": "closed, under the roof edge",
+      "why": "few points on it; the north side and the roof edge are measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52383.442,25715.292],"angle":4.3},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-27.1,-16.5,0,21.8,15.75,6.75]},
+      {"name":"east wing","box":[21.5,-9.2,0,29.2,13.95,5.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5fe6e5677c32ad6505f442fdd02a4788506275bdc5b321d86682ec3e5bf6268e",
+      "today": "dbfbd11b3fb932f177d6694307b8f798e04176cf0b3913dbe70025c6ece90cf0",
+      "points": "d1deae4c4980568cf693ed0550e99ea1ec23ba09136a364080b96f1c1ec8ded4"
+    },
+    "points": 158656,
+    "today": {
+      "wallM": 0.266,
+      "roofM": 0.267,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.217,
+      "triangles": 28
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.069,
+    "pastSilentShare": 0.01
+  }
+}

@@ -11,7 +11,7 @@ const files = [...readShapeFiles(TOWERS_DIR).values()].sort((a, b) =>
 );
 const eleven = files.slice(0, 11);
 const [SUTRO, SALESFORCE] = ['2724003', '3720009'].map((lot) =>
-  files.find((f) => f.lots.includes(lot))!
+  files.find((f) => f.lots[0] === lot)!
 );
 
 type TowerView = ReturnType<typeof towerViews>[number];
@@ -93,8 +93,11 @@ describe('shapesNamed', () => {
 
   it('gives every file, or those on the lots named, each once', () => {
     expect(bids()).toEqual(files.map((f) => f.bid));
-    expect(bids('3720009,2724003,3720009')).toEqual([SUTRO.bid, SALESFORCE.bid]);
-    // A tower is found by any of its lots, with every other tower on that lot.
+    const both = [SUTRO, SALESFORCE].map((f) => f.lots[0]);
+    const onBoth = files.filter((f) => f.lots.some((l) => both.includes(l))).map((f) => f.bid);
+    expect(onBoth).toEqual(expect.arrayContaining([SUTRO.bid, SALESFORCE.bid]));
+    expect(bids('3720009,2724003,3720009')).toEqual(onBoth);
+    // A shape is found by any of its lots, with every other shape on that lot.
     const lot = files.find((f) => f.lots.length > 1)!.lots[1];
     const onLot = files.filter((f) => f.lots.includes(lot)).map((f) => f.bid);
     expect(bids(lot)).toEqual(onLot);

@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "937bd660-e4f3-4fa3-8f43-3950ba1debfb",
+  "lots": ["4882002","4882004","4882015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls at the sides",
+      "value": "straight down from the roof edge",
+      "why": "neighbours stand against both long sides and hide the lower walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53263.622,20975.3],"angle":-35.6},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"west gable","levels":[{"z":0,"rect":[-15.5,-27.8,-0.2,27.9]},{"z":4.33},{"z":6.87,"rect":[-7.7,-27.8,-7.6,27.9]}]},
+      {"name":"east gable","levels":[{"z":0,"rect":[-0.2,-27.8,15.5,27.9]},{"z":4.33},{"z":6.87,"rect":[7.4,-27.8,7.5,27.9]}]},
+      {"name":"south parapet","box":[-15.5,-27.8,0,15.5,-27.2,7.3]},
+      {"name":"north parapet","box":[-15.5,27.4,0,15.5,27.9,7.15]},
+      {"name":"east strip","levels":[{"z":0,"rect":[13.95,-27.2,15.5,-1.9]},{"z":6.12},{"z":6.72,"rect":[15.4,-27.2,15.5,-1.9]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a03d1797a24e2a5744daa1ca46810f9c2ad2c61c711378f572aba5823a5d32f7",
+      "today": "81548f5c91e189b8ee98041219e2ecd310e5b9e7b408b268805bfa8c604287af",
+      "points": "b6cc0ae70ffa57ad3ec3ef4979898a651eb40e42ddbce456ce283a81fb6ac134"
+    },
+    "points": 170317,
+    "today": {
+      "wallM": 0.34,
+      "roofM": 0.632,
+      "triangles": 62
+    },
+    "model": {
+      "wallM": 0.234,
+      "roofM": 0.122,
+      "triangles": 64
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

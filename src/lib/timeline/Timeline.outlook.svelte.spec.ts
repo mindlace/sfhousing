@@ -48,7 +48,7 @@ describe('the Outlook row', () => {
     const { onselect } = await setup(view({ kind: 'named', outlook: 'controller-high' }));
     const row = page.getByTestId('tl-outlook');
     await expect.element(row.getByText('Outlook', { exact: true })).toBeVisible();
-    await expect.element(row.getByRole('button')).toHaveTextContent('Controller, high growth');
+    await expect.element(row.getByRole('button')).toMatchTextContent('Controller, high growth');
     expect(row.getByTestId('tl-fixed-mark').elements()).toHaveLength(2);
     const txt = row.element().querySelector('.txt') as HTMLElement;
     expect(getComputedStyle(txt).backgroundColor).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
@@ -111,14 +111,14 @@ describe('the Outlook row', () => {
       await setup(named, 1280, outlookRowText(named, withRounds, 'crunch-2021'));
       await expect
         .element(page.getByTestId('tl-outlook').getByRole('button'))
-        .toHaveTextContent('Controller, high growth · Crunch of 2021');
+        .toMatchTextContent('Controller, high growth · Crunch of 2021');
     });
 
     it("the Outlook's row names no setting for the default", async () => {
       await setup(named, 1280, outlookRowText(named, withRounds, 'today-holds'));
       await expect
         .element(page.getByTestId('tl-outlook').getByRole('button'))
-        .toHaveTextContent(/^Controller, high growth$/);
+        .toMatchTextContent(/^Controller, high growth$/);
     });
   });
 });

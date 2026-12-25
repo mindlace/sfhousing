@@ -48,6 +48,7 @@ import { storeDerivedFile } from '../lib/raw.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
 import { readShapeFiles, TOWERS_DIR } from '../lib/towers/shape.js';
 import { frontsCodeHash } from '../lib/version.js';
+import { loadAddresses } from '../sources/normalise-addresses.js';
 import { loadSolidsDb } from './solids.js';
 
 const READINGS = join(import.meta.dirname, '../fronts/readings.tsv');
@@ -277,6 +278,7 @@ export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
   const db = await loadSolidsDb(o);
   const work = mkdtempSync(join(tmpdir(), 'sfh-fronts-'));
   try {
+    await loadAddresses(db, lock, o.rawDir, work, o.byName);
     const { sides, second } = await sidesOf(db, ground, readings, towers);
     const houses = await housesOf(db, sides, readings);
     const runs = runsOf(houses, sides);

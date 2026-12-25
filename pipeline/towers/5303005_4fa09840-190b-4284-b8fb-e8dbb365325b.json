@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4fa09840-190b-4284-b8fb-e8dbb365325b",
+  "lots": ["5303005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall line under the eave",
+      "value": "1.0 m inside the roof edge",
+      "why": "the overhanging roof hides the walls; low points inside the building end about there"
+    },
+    {
+      "what": "roof slab thickness",
+      "value": "0.4 m",
+      "why": "points on the edge stand from 4.7 m to 5.1 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52673.141,22854.394],"angle":-32},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-20.79,-12.17],[19.41,-14.74],[21.04,12.17],[-19.11,14.64]]},{"z":4.7},{"z":4.7,"outline":[[-21.85,-13.1],[20.35,-15.8],[22.1,13.1],[-20.05,15.7]]},{"z":4.94},{"z":4.94,"outline":[[-21.85,-13.1],[20.35,-15.8],[22.1,13.1],[-20.05,15.7]],"holes":[[[-19.75,1.17],[20.03,-1.32],[20.03,-1.22],[-19.75,1.27]]]},{"z":5.07,"outline":[[-21.85,-13.1],[20.35,-15.8],[22.1,13.1],[-20.05,15.7]],"holes":[[[-20.58,-11.98],[19.23,-14.53],[20.83,11.98],[-18.93,14.43]]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d21f5a1b42b18b27b83cb6b09cf8115e0016407b0f01e2f93cb710d624ab7287",
+      "today": "19e185bfbdd6dd3c4541cfa611b363f7e0efe3f409e123bde69c2b01654edf76",
+      "points": "73a4efd2d265b77577de76353b0e27471bc3f1fabfb84388c8f2675b48a5f1f2"
+    },
+    "points": 72892,
+    "today": {
+      "wallM": 0.294,
+      "roofM": 0.079,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.065,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

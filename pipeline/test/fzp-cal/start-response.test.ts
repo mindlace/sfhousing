@@ -78,16 +78,16 @@ const LIVE_TEST_CAL: CalProfile = { ...FIXTURE_CAL, name: 'live', fixtureInitiat
  * the market diagnostics and own-basis residuals; re-taken when the report gained section 19,
  * Building over the limit (the report digest only: this input has no bonus law, so the section
  * says no bonus model was written); re-taken when state money became a group of streams, each
- * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals); re-taken when the funding compile stopped writing lapse, holdYears and roster; re-taken when the mini funding gained the two riding State streams; re-taken when the calibration stopped writing affordableRoutes.
+ * its own pool, programme and provenance entry, with the group's entry last; re-taken when the City's roster record was compiled to baselineFunding.roster; re-taken when the pools gained holdYears (their lapse keeps up to holdYears less 1 arrivals); re-taken when the funding compile stopped writing lapse, holdYears and roster; re-taken when the mini funding gained the two riding State streams; re-taken when the calibration stopped writing affordableRoutes; re-taken when the report stopped naming its dataset (the report digest only).
  */
 const WAS: Record<string, { json: string; report: string }> = {
   FIXTURE_DIGEST: {
     json: 'a0b1bc391b59e9e67e0ecb9dbc399c1b85f4f253fd5adcb738c05349f0fae79e',
-    report: 'c81ce5e8aa4aedcaf6d080f7004be03499d647c5a2306d84b0fa0e1adae817c1'
+    report: '76496ac593adc89619fdbee57a49838fd1b1e0e8ce921439fc2a3c99b18312a6'
   },
   LIVE_DIGEST: {
     json: 'ea9bad1fbc3e3d956230a0be4aad1835fab05d8e0d55f6c4a953a9229458a1f9',
-    report: '0324d3c967b6798b94af53783fce3e3fdc5e3f00a8b717c5c83626349cb1b339'
+    report: 'aded7e09e526c51739ab1d90d635316b9513c2279c8dd1c82fcc40494dba69f6'
   }
 };
 
@@ -219,7 +219,7 @@ function inputFor(cal: CalProfile): CalInput {
     options,
     panelOptions: live ? options : optionTableOf('test-0', []),
     locationValue: LOCATION_VALUE,
-    datasetVersion: 'test-0',
+    mode: 'live',
     market: { file: marketFile, path: 'market.json' },
     funding: fundingFile,
     mohcd: MOHCD_RAW,

@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fbce51c5-228f-4dd5-a5cc-8bea46a036ea",
+  "lots": ["7517049","7517COM"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls behind the trees and the bank",
+      "value": "straight between the wall points seen",
+      "why": "trees and the bank hide parts of them"
+    },
+    {
+      "what": "roof plant",
+      "value": "one box for the plant room and the open frame of ducts south of it",
+      "why": "the points show the frame's top and gaps in it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48841.184,23602.102],"angle":0.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[7.32,-3.17],[8.26,-3.04],[7.62,1.45],[11.24,1.96],[10.75,5.4],[11.64,5.52],[10.85,11.07],[9.96,10.94],[9.07,17.19],[9.96,17.32],[9.29,22.03],[-9.92,19.3],[-9.52,16.47],[-10.31,16.36],[-9.7,12.08],[-8.91,12.2],[-7.97,5.6],[-8.76,5.49],[-7.87,-0.75],[-11.64,-1.28],[-11.08,-5.21],[-11.97,-5.34],[-11.29,-10.09],[-10.4,-9.96],[-9.51,-16.2],[-10.4,-16.33],[-9.67,-21.48],[-0.66,-20.19],[-0.47,-21.53],[3.65,-20.95],[3.77,-21.79],[8.46,-21.12],[8.12,-18.74],[9.51,-18.55],[9,-14.94],[9.94,-14.81],[9.14,-9.21],[8.2,-9.35]]},{"z":10.5}]},
+      {"name":"roof crown","levels":[{"z":10.3,"outline":[[-8.78,-21.35],[9.54,-18.74],[6.68,1.31],[11.24,1.96],[8.4,21.9],[-9.92,19.3],[-7.08,-0.63],[-11.64,-1.28]]},{"z":10.5},{"z":10.8,"outline":[[-4.89,-15.34],[4.32,-14.03],[1.64,4.78],[6.1,5.41],[4.55,16.3],[-4.76,14.98],[-2.01,-4.33],[-6.37,-4.95]]}]},
+      {"name":"stair head","levels":[{"z":10,"outline":[[3.68,-21.9],[8.57,-21.2],[8.16,-18.28],[3.27,-18.98]]},{"z":12},{"z":13.95,"outline":[[3.68,-21.9],[3.78,-21.89],[3.37,-18.96],[3.27,-18.98]]}]},
+      {"name":"roof plant","levels":[{"z":10.4,"outline":[[-3.4,-5.23],[-0.03,-4.75],[-0.68,-0.2],[-4.05,-0.68]]},{"z":12.3}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2f21ab09f6f15f10ae78a70407cf73a642e04baf3c7eb2bbb456f1966bc4c6f7",
+      "today": "88818a04e44f42d5e7966099bdd39b54faafce9de8972145e56cf58cd306c728",
+      "points": "2b16c8f164cafe3597e58249f2d7cc6d39b62bdb3c00c57c73e5bde7db6f4a23"
+    },
+    "points": 79770,
+    "today": {
+      "wallM": 0.433,
+      "roofM": 0.375,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.326,
+      "roofM": 0.368,
+      "triangles": 258
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

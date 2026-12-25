@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "daf1a580-2673-4206-8dc9-da152910825b",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the roof slabs and of the roof bridge",
+      "value": "0.6 m",
+      "why": "The points show the edges but few of the undersides."
+    },
+    {
+      "what": "solid low annex",
+      "value": "4.2 m tall, solid to the ground",
+      "why": "The points show its roof and little below; openings are not settled."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55979.665,21431.552],"angle":16.2},
+  "pastFootprintM": 1.5,
+  "shape": {
+    "solids": [
+      {"name":"glass-roofed hall","box":[-36.5,-7,0,33.7,38.4,19.2]},
+      {"name":"roof fold 1","levels":[{"z":18,"rect":[-36.5,-7,-28.5,38.4]},{"z":19.2,"rect":[-36.5,-7,-28.5,38.4]},{"z":20.2,"rect":[-32.35,-7,-32.25,38.4]}]},
+      {"name":"roof fold 2","levels":[{"z":18,"rect":[-28.5,-7,-20.9,38.4]},{"z":19.2,"rect":[-28.5,-7,-20.9,38.4]},{"z":20.2,"rect":[-24.75,-7,-24.65,38.4]}]},
+      {"name":"roof fold 3","levels":[{"z":18,"rect":[-20.9,-7,-13.3,38.4]},{"z":19.2,"rect":[-20.9,-7,-13.3,38.4]},{"z":20.2,"rect":[-17.15,-7,-17.05,38.4]}]},
+      {"name":"roof fold 4","levels":[{"z":18,"rect":[-13.3,-7,-5.7,38.4]},{"z":19.2,"rect":[-13.3,-7,-5.7,38.4]},{"z":20.2,"rect":[-9.55,-7,-9.45,38.4]}]},
+      {"name":"roof fold 5","levels":[{"z":18,"rect":[-5.7,-7,2,38.4]},{"z":19.2,"rect":[-5.7,-7,2,38.4]},{"z":20.2,"rect":[-1.85,-7,-1.75,38.4]}]},
+      {"name":"roof fold 6","levels":[{"z":18,"rect":[2,-7,9.6,38.4]},{"z":19.2,"rect":[2,-7,9.6,38.4]},{"z":20.2,"rect":[5.75,-7,5.85,38.4]}]},
+      {"name":"roof fold 7","levels":[{"z":18,"rect":[9.6,-7,17.2,38.4]},{"z":19.2,"rect":[9.6,-7,17.2,38.4]},{"z":20.2,"rect":[13.35,-7,13.45,38.4]}]},
+      {"name":"roof fold 8","levels":[{"z":18,"rect":[17.2,-7,24.9,38.4]},{"z":19.2,"rect":[17.2,-7,24.9,38.4]},{"z":20.2,"rect":[20.95,-7,21.05,38.4]}]},
+      {"name":"roof fold 9","levels":[{"z":18,"rect":[24.9,-7,33.7,38.4]},{"z":19.2,"rect":[24.9,-7,33.7,38.4]},{"z":20.2,"rect":[28.65,-7,28.75,38.4]}]},
+      {"name":"office block","levels":[{"z":0,"outline":[[-36.5,-34.7],[40.9,-34.7],[40.9,-25.5],[41.7,-25.5],[41.7,-6.6],[-36.5,-6.6]]},{"z":25.4}]},
+      {"name":"projecting glazed floors","box":[-37.2,-35.7,7.5,33,-16.4,23]},
+      {"name":"main roof slab","levels":[{"z":25.3,"outline":[[-37.9,-36.3],[33.4,-36.3],[33.4,-35.3],[41.5,-35.3],[41.5,-25.9],[42.3,-25.9],[42.3,-6.1],[-37.3,-6.1],[-37.3,-15.7],[-37.9,-15.7]]},{"z":25.9}]},
+      {"name":"top floor","box":[-36.5,-34.8,25,25.7,-15.7,33.6]},
+      {"name":"top floor roof slab","box":[-37.3,-35.8,33.4,26.5,-15,34]},
+      {"name":"roof monitor","box":[-34.4,-33,33.8,23.6,-29.8,35.2]},
+      {"name":"north-west core","box":[-36.5,-16.8,25,-28,-8.6,33.6]},
+      {"name":"north-west core roof slab","box":[-37.3,-11.8,33.2,-28,-8,33.8]},
+      {"name":"north-west core, high part","box":[-36.5,-16.8,33,-28,-11.6,36]},
+      {"name":"tower","box":[-28.5,-16.8,25,-24.5,-8.6,45.2]},
+      {"name":"tower roof slab","box":[-29.2,-17.4,45,-23.9,-8.1,45.6]},
+      {"name":"tower plant","box":[-28.2,-15.6,45.4,-24.6,-11,47]},
+      {"name":"north-east penthouse","box":[32.5,-16.7,25,41.7,-6.6,29.8]},
+      {"name":"south-east penthouse","box":[32.5,-34.7,25,40.9,-25.1,33.9]},
+      {"name":"south-east penthouse, high part","box":[32.5,-34.7,33,38,-25.1,36]},
+      {"name":"roof bridge","box":[26,-28.6,33.4,33,-25.8,34]},
+      {"name":"roof plant","box":[-4.3,-8.6,25,1,-6.6,28.8]},
+      {"name":"low annex","box":[33,-7,0,38.6,-1.1,4.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e6a841c0081846684640fee923605e1c4974a1e20a2a37ecdfbfc84d5b5e8a14",
+      "today": "b07cd004dd372da630ef87273ebfdbf4c48248408e1f0674c558a665b12cd5b1",
+      "points": "9b920ca0a6268df8c425007cbeb51c2a0d9db36dfddfa4716bd43872546651cf"
+    },
+    "points": 443372,
+    "today": {
+      "wallM": 0.567,
+      "roofM": 0.55,
+      "triangles": 1928
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.144,
+      "triangles": 446
+    },
+    "pastFootprintM": 1.5,
+    "pastSupportM": 0.1,
+    "pastSilentShare": 0.08
+  }
+}

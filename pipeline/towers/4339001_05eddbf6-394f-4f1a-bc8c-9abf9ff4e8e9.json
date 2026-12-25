@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "05eddbf6-394f-4f1a-bc8c-9abf9ff4e8e9",
+  "lots": ["4339001","4339002","4339002A","4339006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "awning thickness",
+      "value": "0.4 m",
+      "why": "the LiDAR shows the top of the awnings only"
+    },
+    {
+      "what": "rooftop rack",
+      "value": "solid box",
+      "why": "the LiDAR shows two decks one above the other; its sides are not settled"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52190.754,23837.259],"angle":4.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-25.95,-17.6,26.85,17.95]},{"z":5.95},{"z":5.95,"rect":[-25.95,-17.6,26.85,17.95],"holes":[[[-25.5,-17.2],[26.5,-17.2],[26.5,17.6],[-25.5,17.6]]]},{"z":6.5}]},
+      {"name":"roof","levels":[{"z":5,"rect":[-25.7,-17.4,26.7,17.8]},{"z":5.95},{"z":6.25,"rect":[-23.2,-17.35,26.1,17.75]},{"z":6.57,"rect":[-21.2,-10.5,24.6,14]},{"z":6.87,"rect":[-19.8,-0.5,22.8,2]}]},
+      {"name":"north parapet","box":[-25.95,17.6,6,26.85,17.95,7.05]},
+      {"name":"rooftop rack","box":[16.8,5.2,6,19.1,7.4,10.8]},
+      {"name":"awning, west","box":[-13.5,-18.9,2.5,-7.5,-17.5,2.9]},
+      {"name":"awning, east","box":[10.8,-18.9,2.5,16.9,-17.5,2.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5e003796f566053126d871aa480d7cb70adba39a22e76ab9817716aeac19372a",
+      "today": "00784bb68186f8198a892bcf5ff2ff0a888a82cca6ff1bc9a8a758a8ca168ff1",
+      "points": "945b866a973532e2679c75aefdea75d9d2b0f2669f939535e0ca2663f8619ecb"
+    },
+    "points": 129335,
+    "today": {
+      "wallM": 0.584,
+      "roofM": 0.263,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.163,
+      "triangles": 116
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

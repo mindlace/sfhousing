@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fb5aeb23-b72b-4029-af14-76569553629c",
+  "lots": ["4501001","4501004","4501005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "pipe header",
+      "value": "solid to the ground",
+      "why": "the points show the top of a large pipe on supports"
+    },
+    {
+      "what": "yard",
+      "value": "solid to 2.0 m",
+      "why": "the paved yard stands 2 m above the floor of the pipe pit, which is taken as the ground"
+    },
+    {
+      "what": "ducts on the roof",
+      "value": "solid boxes",
+      "why": "the points show their tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53495.434,23643.525],"angle":-35.2},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"station","levels":[{"z":0,"outline":[[-10.8,-5.2],[12.7,-5.2],[12.7,-9.1],[18.4,-9.1],[18.4,3],[-6.5,3],[-6.5,2.2],[-10.8,2.2]]},{"z":8.8}]},
+      {"name":"low annex","levels":[{"z":0,"outline":[[-4.5,-8.1],[5.5,-8.1],[5.5,-9.1],[13,-9.1],[13,-5],[-4.5,-5]]},{"z":3.35}]},
+      {"name":"yard","levels":[{"z":0,"outline":[[-18.8,-9.1],[13,-9.1],[13,3],[-11.7,3],[-11.7,6],[-18.8,0.4]]},{"z":2}]},
+      {"name":"yard wall","levels":[{"z":0,"outline":[[-19,-9.1],[-18.5,-9.1],[-18.5,0.2],[-11.6,5.7],[-11.6,9.2],[-12.1,9.2],[-12.1,5.95],[-19,0.45]]},{"z":4.9}]},
+      {"name":"pit wall","levels":[{"z":0,"outline":[[12.9,2.8],[13.4,2.8],[13.4,8],[12.9,8]]},{"z":5.4}]},
+      {"name":"pipe header","box":[-9,6.5,0,8,7.5,3.1]},
+      {"name":"air handler","box":[-8,-4.2,8.6,-5.7,-0.6,12.2]},
+      {"name":"duct head","box":[-5.9,-4.2,8.6,-3.8,-0.6,11]},
+      {"name":"ducts","box":[-4,-4,8.6,1.1,-0.8,10.5]},
+      {"name":"duct elbow","box":[-0.2,-1,8.6,1.1,1.7,10.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "20e4ff4681cd6b24c0de79eb51eae64a6ea81b6d911a5a8d9d8ce24f690498ea",
+      "today": "e10bb690da83c427c445d123480deac173a6c065483330ba6150d88da37aff64",
+      "points": "fbefae09f8931d751e1a8865ddfb736c7ed2721b8138a3aa158a82efea667b2c"
+    },
+    "points": 80044,
+    "today": {
+      "wallM": 0.627,
+      "roofM": 1.103,
+      "triangles": 788
+    },
+    "model": {
+      "wallM": 0.435,
+      "roofM": 0.84,
+      "triangles": 164
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.092,
+    "pastSilentShare": 0
+  }
+}

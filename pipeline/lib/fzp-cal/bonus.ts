@@ -459,7 +459,7 @@ export function takeUpOf(
 }
 
 export const FIXTURE_TAKE_UP_LABEL =
-  "The fixture's take-up: 0 in one band (fixture-0 only; invented)";
+  "The fixture's take-up: 0 in one band (the mini fixture only; invented)";
 
 /**
  * The model from the records: room, story room and stacks from the law, take-up from the counted
@@ -500,7 +500,7 @@ export function bonusModelOf(
 
 /**
  * The fixture's model: the law's room, story room, stacks and near-transit rule (from the place
- * it is given), a take-up of 0 so fixture-0's forecasts hold.
+ * it is given), a take-up of 0 so the mini fixture's forecasts hold.
  */
 export function fixtureBonus(law: BonusLawFile, place: NearTransitPlace): BonusModel {
   const room = roomOf(law);
@@ -521,7 +521,7 @@ export function fixtureBonus(law: BonusLawFile, place: NearTransitPlace): BonusM
         tier: 4,
         label: FIXTURE_TAKE_UP_LABEL,
         sources: [],
-        method: 'fixed for fixture-0 so its forecasts are unchanged'
+        method: 'fixed for the mini fixture so its forecasts are unchanged'
       },
       localProgramStacks: stacks.provenance,
       nearTransit: near.provenance

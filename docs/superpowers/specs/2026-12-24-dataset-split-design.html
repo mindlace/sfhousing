@@ -1,0 +1,297 @@
+<article>
+  <header>
+    <h1>Split the dataset build, and store files by content</h1>
+    <p>A change to the map should not rebuild, recheck or upload the simulation's data, and the reverse.</p>
+  </header>
+
+  <section id="sec-problem">
+    <h2>Problem</h2>
+    <p>The dataset has one version, hashed from every source and all the pipeline's code. Any change
+      moves it, and a moved version means a full build, all the checks and a full upload. The last
+      five changes that altered the data (mesh tiles, fitted roofs, the ground, two batches of
+      towers) were all map work. Each one also rebuilt the simulation's data and ran the three
+      checks that test only the simulation.</p>
+    <table id="tbl-today">
+      <caption>One build on 24 December 2026, which changed nothing but the version name</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">Time</th><th scope="col">Needed when a tower changes</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Loading and shared tables</th><td>39 s</td><td>Yes</td></tr>
+        <tr><th scope="row">Simulation data</th><td>About 6 min</td><td>No</td></tr>
+        <tr><th scope="row">Map tiles and ground</th><td>About 4 min</td><td>Yes</td></tr>
+        <tr><th scope="row">Record check, effect audit, reach check (run together)</th><td>3.5 min</td><td>No</td></tr>
+        <tr><th scope="row">Upload and verify, 929 files</th><td>7 min</td><td>About five files</td></tr>
+      </tbody>
+    </table>
+    <p>Of the 929 files, 780 were byte for byte those of the build before. Another 147 (the 144
+      parcel files and three simulation files) differed only by the version name written inside
+      them. The last two were the manifest and the build report.</p>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals</h2>
+    <ul>
+      <li>A map change builds only the map's files, skips the three checks, and uploads only files whose bytes are new.</li>
+      <li>A simulation change does not build the map's files.</li>
+      <li>A step that reads something its key does not cover <strong>stops the build</strong>. It never reuses old data quietly.</li>
+      <li>The app, saved plans and published policies still see one dataset version. Datasets already published keep working.</li>
+    </ul>
+    <section id="sec-non-goals">
+      <h3>Not in this project</h3>
+      <ul>
+        <li>A key for each step inside a group.</li>
+        <li>Reuse building by building in the <code>solids</code>, <code>roofs</code> and <code>towers score</code> commands, which run before the build. The 13-minute <code>solids</code> run stays as it is.</li>
+        <li>Building the two groups at the same time. Separate databases make it possible later.</li>
+        <li>Deleting old files from R2.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <ul>
+      <li><strong>Two groups, each with a key (chosen).</strong> The line between map and simulation is already clean: no map step reads a table the simulation makes, or the reverse. It gives most of the saving with one boundary to guard.</li>
+      <li><strong>A key for every step.</strong> It saves more on simulation changes, but every step then needs declared inputs and saved outputs. The groups are the first half of that work, so nothing here is thrown away.</li>
+      <li><strong>Only skip uploads and checks when the output is unchanged.</strong> Little to build, but every change still pays for the whole build.</li>
+    </ul>
+  </section>
+
+  <section id="sec-groups">
+    <h2>The two groups</h2>
+    <figure id="fig-groups">
+      <svg class="diagram" viewBox="0 0 720 230" role="img" aria-labelledby="fig-groups-t">
+        <title id="fig-groups-t">Shared tables feed the simulation group and the map group, which are assembled into one version</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-shared"><rect x="10" y="90" width="150" height="48"/><text x="85" y="118">Shared tables</text></g>
+        <g class="node" id="n-sim"><rect x="230" y="25" width="170" height="48"/><text x="315" y="53">Simulation group</text></g>
+        <g class="node" id="n-map"><rect x="230" y="155" width="170" height="48"/><text x="315" y="183">Map group</text></g>
+        <g class="node" id="n-checks"><rect x="490" y="25" width="200" height="48"/><text x="590" y="53">The three checks</text></g>
+        <g class="node result" id="n-version"><rect x="490" y="155" width="200" height="48"/><text x="590" y="183">One dataset version</text></g>
+        <g class="edge" data-from="n-shared" data-to="n-sim"><path d="M160 104L228 55"/></g>
+        <g class="edge" data-from="n-shared" data-to="n-map"><path d="M160 124L228 173"/></g>
+        <g class="edge" data-from="n-sim" data-to="n-checks"><path d="M400 49H488"/></g>
+        <g class="edge" data-from="n-sim" data-to="n-version"><path d="M400 65L488 163"/></g>
+        <g class="edge" data-from="n-map" data-to="n-version"><path d="M400 179H488"/></g>
+      </svg>
+      <figcaption>Figure 1. Nothing passes between the two groups. The checks depend only on the simulation.</figcaption>
+    </figure>
+    <table id="tbl-groups">
+      <caption>What each part makes</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">Steps</th><th scope="col">Files</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Shared</th>
+          <td>Loading its sources, SQL files 05 to 70</td>
+          <td>None. It makes tables both groups may ask for: parcels, buildings, pieces, land and road lots.</td>
+        </tr>
+        <tr>
+          <th scope="row">Simulation</th>
+          <td>Parcel files, scenario, projects, options, neighbourhoods, transit, cars, calibration, policy</td>
+          <td><code>parcels/</code>, <code>scenarios/fzp/</code>, <code>neighborhoods.geojson</code>, <code>transit.json</code>, and the record check's two files</td>
+        </tr>
+        <tr>
+          <th scope="row">Map</th>
+          <td>Render boxes, building tiles, mesh tiles, ground, basemap, fonts</td>
+          <td><code>buildings.pmtiles</code>, <code>mesh-tiles.pmtiles</code>, <code>terrain.pmtiles</code>, <code>ground.bin</code>, <code>basemap.pmtiles</code>, <code>fonts/</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The map also draws the parcel files, neighbourhoods and transit. They sit in the simulation
+      group because the simulation needs them too, and they change for the same reasons it does.</p>
+    <p>The shared tables have no key of their own. Their code and sources count towards both groups'
+      keys, and they are made again (39 s) whenever either group has to run. When neither runs, they
+      are skipped too.</p>
+  </section>
+
+  <section id="sec-keys">
+    <h2>Keys and the version</h2>
+    <p>A group's key is a hash of everything it is allowed to read:</p>
+    <ul>
+      <li>the sha256 and fetch time of each source it declares, and of those the shared part declares;</li>
+      <li>every code file its entry module and the shared part's reach by import, found by walking the imports as the history record's keys do;</li>
+      <li>the files it reads by path, which imports do not show: SQL and the hand-made JSON and CSV under <code>pipeline/enrichment/</code>;</li>
+      <li>the pinned tools it runs. Only the map uses tippecanoe and pmtiles.</li>
+    </ul>
+    <p>The dataset version keeps its form, <code>&lt;date&gt;-&lt;8 hex&gt;</code>, and is still
+      computed from the tree without building anything. The hash now covers the two groups' keys,
+      the code that writes the manifest, and the source list the manifest prints. The app build,
+      the deploy guard and signoff go on asking the same question: is this version published?</p>
+    <p>Code that runs the build but makes no data (<code>cli.ts</code>, the build's own order of
+      steps, and the upload code already left out) is in neither key.</p>
+    <aside data-kind="note"><strong>Shared config</strong> <code>pipeline/config.ts</code> is
+      imported by both groups, so any edit to it would move both keys. It is split into shared,
+      simulation, map and publishing parts. <code>src/lib</code> files both groups import stay in
+      both keys.</aside>
+  </section>
+
+  <section id="sec-guard">
+    <h2>Nothing read that is not declared</h2>
+    <p>Today every step is handed the same open database, so a step can read a table nobody listed.
+      The calibration step reads <code>scenario_panel</code> that way: only a comment says so. That
+      is harmless while everything is rebuilt. Once groups are skipped, it could mix new data with
+      old. Three guards close it, all active in every build, not only in tests.</p>
+    <table id="tbl-guards">
+      <caption>The three guards</caption>
+      <thead>
+        <tr><th scope="col">What is read</th><th scope="col">Guard</th><th scope="col">When something is missing</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Tables</th>
+          <td>Each group opens its own DuckDB database. Only the shared tables it declares are copied in, with their types and row order.</td>
+          <td>The query fails: the table does not exist</td>
+        </tr>
+        <tr>
+          <th scope="row">Sources</th>
+          <td>Each group gets a lock holding only the sources it declares</td>
+          <td>The lookup throws, naming the group and the source</td>
+        </tr>
+        <tr>
+          <th scope="row">Files in the repository</th>
+          <td>While a group runs, file reads under the repository are recorded and compared with its key's file list</td>
+          <td>The build fails, naming the file, and nothing is saved for reuse</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Some reads escape the third guard: those made by DuckDB itself or by another program. So SQL
+      and enrichment files are always read by our own code and passed on, and a test refuses a
+      repository path inside SQL.</p>
+    <section id="sec-fresh">
+      <h3>Comparing with a clean build</h3>
+      <p><code>build --fresh --compare</code> ignores everything saved, builds both groups, and
+        fails on any byte that differs from the saved files. It takes about as long as today's
+        build. It is run:</p>
+      <ul>
+        <li>on a branch that changes the keys, the guards or the reuse code;</li>
+        <li>before each production release, as a step in <code>docs/dev/deploy.md</code>.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="sec-build">
+    <h2>What a build does</h2>
+    <ol>
+      <li>Computes both keys and the version, and prints which groups are current and which will run.</li>
+      <li>For each group, takes the first of these that works:
+        <ul>
+          <li>the saved copy in the shared cache, <code>~/.cache/sfhousing/products/&lt;group&gt;/&lt;key&gt;/</code>, so another worktree can use it;</li>
+          <li>the published copy, downloaded and checked by hash;</li>
+          <li>running the group.</li>
+        </ul>
+      </li>
+      <li>Puts both groups' files in <code>pipeline/out/&lt;v&gt;/</code> under today's readable names, and writes the manifest and the report.</li>
+      <li>Runs all the invariants on the assembled folder, as today. They take 5 seconds, and some compare one group with the other, so they are never skipped.</li>
+    </ol>
+    <p>A saved group holds its files, its part of the report (counts, warnings, timings and the
+      invariants' inputs) and its working files such as <code>permits.parquet</code>. It is written
+      to a temporary folder and renamed when complete, so a stopped build leaves nothing half saved.
+      <code>--force &lt;group&gt;</code> runs a group again.</p>
+  </section>
+
+  <section id="sec-checks">
+    <h2>The three checks</h2>
+    <p>A new command, <code>npm run pipeline -- checks &lt;v&gt;</code>, runs the record check, the
+      effect audit and the reach check at the same time and records that they passed. The record is
+      keyed on the simulation group's key <strong>and the checks' own code</strong>, which includes
+      the simulation engine. The engine is mostly outside the dataset version, so the data's key
+      alone would let an engine change go unchecked.</p>
+    <p>When that record exists, the command says so and runs nothing. <code>upload</code> refuses a
+      dataset without one, which today is only a rule in the docs.</p>
+    <p>The effect audit's verdicts name the simulation's key instead of the dataset version, so a
+      map change no longer edits five lines there. The version pinned in
+      <code>reference/data.spec.ts</code> goes: it guarded one finished piece of history work.</p>
+  </section>
+
+  <section id="sec-store">
+    <h2>Files stored by content</h2>
+    <table id="tbl-layout">
+      <caption>Keys in R2, each served at the same path</caption>
+      <thead>
+        <tr><th scope="col">Key</th><th scope="col">Holds</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code>data/files/&lt;sha256&gt;.&lt;ext&gt;</code></th><td>One file, named by its bytes</td></tr>
+        <tr><th scope="row"><code>data/files/&lt;hash&gt;/&lt;stack&gt;/&lt;range&gt;.pbf</code></th><td>The 769 font files, under one hash of the whole folder, because the map asks for them by a pattern</td></tr>
+        <tr><th scope="row"><code>data/groups/&lt;group&gt;/&lt;key&gt;.json</code></th><td>A group's list: each readable name, its hash and size, and the group's part of the report</td></tr>
+        <tr><th scope="row"><code>data/&lt;v&gt;/manifest.json</code></th><td>As today, but naming files under <code>data/files/</code> and the two groups' keys. The report sits beside it.</td></tr>
+      </tbody>
+    </table>
+    <p>A returning player also gains: files that did not change keep the same address, so the
+      browser's copy still works after a new dataset.</p>
+    <section id="sec-upload">
+      <h3>Upload</h3>
+      <p>If a group's list is already published, all its files are too, and the group is skipped.
+        Otherwise <code>upload</code> asks staging for the size of each file with small requests,
+        many at once, and sends those that are missing or the wrong size. Then it writes the group's
+        list, and the manifest last. A stopped upload can be run again: it carries on from what
+        arrived.</p>
+      <p>Nothing published is replaced. The same address always means the same bytes.</p>
+    </section>
+    <section id="sec-stamp">
+      <h3>The version name inside files</h3>
+      <p>The name comes out of the parcel files, <code>parcels.bin</code>, <code>policy.bin</code>
+        and <code>options.bin</code>. It does one useful job there: it stops the app from pairing
+        files of two different builds. That check stays, on better grounds:</p>
+      <ul>
+        <li><code>policy.bin</code> and <code>options.bin</code> carry a hash of the lot list of the <code>parcels.bin</code> they were made for;</li>
+        <li>a parcel file is checked by its cell id, and its address already fixes its bytes.</li>
+      </ul>
+      <p>The readers accept both the old and the new form, because published plans open old datasets.</p>
+    </section>
+    <section id="sec-readers">
+      <h3>What has to follow</h3>
+      <p>Code that builds a path from the version must take it from the manifest instead: the
+        manifest's own check, the simulation's loader, <code>data:local</code>, the history page's
+        build, <code>verify</code>, and the scripts that read a published dataset. The manifest check
+        accepts <code>/data/&lt;v&gt;/</code> and <code>/data/files/</code> and nothing else. The
+        fixture dataset keeps readable paths, so both forms stay tested.</p>
+    </section>
+  </section>
+
+  <section id="sec-rollout">
+    <h2>Order of release</h2>
+    <p>Three pull requests, each usable alone:</p>
+    <ol>
+      <li><strong>The app reads both forms.</strong> The new addresses, the manifest check, the file readers and the scripts. No new data. It must reach staging first, because <code>verify</code> tests a dataset through staging before its branch merges.</li>
+      <li><strong>Files stored by content.</strong> The name comes out of the files, and upload and the build write the new form. One last full build and upload.</li>
+      <li><strong>The split.</strong> Separate databases, guards, group keys, reuse and the <code>checks</code> command. It moves the version once more, but its files must be byte for byte those of the second release, so nothing but the manifest, the report and the two group lists is uploaded.</li>
+    </ol>
+    <p>The <code>history-record</code> branch, in progress now, publishes the record check's two files
+      at a path under the version. The third release moves them into the simulation group's list.</p>
+  </section>
+
+  <section id="sec-done">
+    <h2>How we know it works</h2>
+    <ul>
+      <li><strong>Same data.</strong> The split build's files equal the unsplit build's, byte for byte.</li>
+      <li><strong>A tower edit</strong> leaves the simulation key alone, runs no simulation step and no check, and sends only new bytes. Target: under 8 minutes from build to verified, against 22 today. This excludes the <code>solids</code> run before it.</li>
+      <li><strong>A calibration edit</strong> leaves the map key alone and makes no tiles. Target: under 13 minutes.</li>
+      <li><strong>An engine edit</strong> outside the dataset makes the checks run again at the next upload.</li>
+      <li><strong>Each guard fires.</strong> Tests with an undeclared table, source and file each stop the build with its name.</li>
+      <li><strong>Old and new open.</strong> A plan published on an old dataset still opens, in a browser test.</li>
+    </ul>
+    <p>The targets are estimates from the timings above and are measured on the third release.</p>
+  </section>
+
+  <section id="sec-risks">
+    <h2>Risks</h2>
+    <ul>
+      <li><strong>Copying tables between databases could change row order,</strong> and so the bytes. The byte comparison catches it. The fix is an explicit sort in the step that relied on the order.</li>
+      <li><strong>Builds on another kind of machine may give different tile bytes,</strong> as today. The published copy wins, since a published key is never built again.</li>
+      <li><strong>Package versions are not in the keys.</strong> They are not in today's version either. A DuckDB upgrade needs <code>--fresh --compare</code>, and the docs will say so.</li>
+    </ul>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Choices to check</h2>
+    <aside data-kind="decision"><strong>Clean comparison</strong> Before each production release
+      rather than on every signoff, where it would add about 11 minutes.</aside>
+    <aside data-kind="decision"><strong>Upload refuses unchecked data</strong> A stricter rule than
+      today's, which relies on whoever uploads remembering the checks.</aside>
+    <aside data-kind="decision"><strong>Old files are kept</strong> Storing by content slows the
+      growth of the bucket, but nothing is deleted.</aside>
+  </section>
+</article>

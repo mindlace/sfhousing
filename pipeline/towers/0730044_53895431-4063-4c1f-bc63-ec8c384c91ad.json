@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "53895431-4063-4c1f-bc63-ec8c384c91ad",
+  "lots": ["0730044"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor below the lean-to roofs and terraces",
+      "value": "solid to the ground",
+      "why": "porches and stairs below them cannot be told from the points"
+    },
+    {
+      "what": "angled corners of two bay windows",
+      "value": "square",
+      "why": "about 1 m, too small to see"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49326.07,27518.842],"angle":9.3},
+  "pastFootprintM": 2.4,
+  "shape": {
+    "solids": [
+      {"name":"west wing","levels":[{"z":0,"rect":[-25.6,-1.6,-13.1,6.4]},{"z":9.08},{"z":11.72,"rect":[-25.6,-1.6,-13.1,-1.5]}]},
+      {"name":"west wing bay 1","levels":[{"z":0,"rect":[-24.3,5.4,-20.2,7.5]},{"z":8.72},{"z":9.41,"rect":[-24.3,5.4,-20.2,5.5]}]},
+      {"name":"west wing bay 2","levels":[{"z":0,"rect":[-17,5.4,-14.2,7.4]},{"z":8.75},{"z":9.41,"rect":[-17,5.4,-14.2,5.5]}]},
+      {"name":"west link","box":[-21.9,-3.5,0,-13.1,-1,9.33]},
+      {"name":"west front","box":[-17,-7.3,0,-13.1,-1,9.33]},
+      {"name":"west porch","box":[-18.2,-6.2,0,-16.5,-3,5.8]},
+      {"name":"middle west","box":[-13.1,-5.3,0,-9.2,3.7,8.58]},
+      {"name":"middle west back","box":[-9.2,-2.3,0,-4.9,6.2,8.58]},
+      {"name":"middle west front","box":[-13.1,-5.3,0,-8.7,0,8.58]},
+      {"name":"west terrace","box":[-9,-5.4,0,-4.5,-2,5.84]},
+      {"name":"west front skirt","levels":[{"z":0,"rect":[-13.1,-6.5,-4.9,-5.1]},{"z":5.85},{"z":6.75,"rect":[-13.1,-5.2,-4.9,-5.1]}]},
+      {"name":"west back skirt","levels":[{"z":0,"rect":[-13.1,3.6,-9.2,7.4]},{"z":5.75},{"z":8.5,"rect":[-13.1,3.6,-9.2,3.7]}]},
+      {"name":"west back lean-to","levels":[{"z":0,"rect":[-8.6,6.1,-5,7.1]},{"z":6},{"z":6.7,"rect":[-8.6,6.1,-5,6.2]}]},
+      {"name":"middle","box":[-4.9,-6.6,0,4.1,5.1,8.26]},
+      {"name":"middle back","box":[-4.9,0,0,-0.4,6.1,8.26]},
+      {"name":"middle front","box":[-2.2,-7.9,0,1.6,-6,8.26]},
+      {"name":"middle front skirt","levels":[{"z":0,"rect":[-4.9,-7.8,4.1,-6.4]},{"z":5.7},{"z":6.6,"rect":[-4.9,-6.5,4.1,-6.4]}]},
+      {"name":"middle back lean-to","levels":[{"z":0,"rect":[1.5,5,4.1,6.2]},{"z":5.5},{"z":6.3,"rect":[1.5,5,4.1,5.1]}]},
+      {"name":"middle east","box":[4.1,-2.3,0,12.4,3.3,7.97]},
+      {"name":"middle east back","box":[4.1,0,0,8.4,6.2,7.97]},
+      {"name":"middle east front","box":[8,-5.6,0,12.5,0,7.97]},
+      {"name":"east terrace","box":[4,-5.4,0,8.2,-2,5.24]},
+      {"name":"east front skirt","levels":[{"z":0,"rect":[4.1,-6.7,12.6,-5.4]},{"z":5.2},{"z":6.2,"rect":[4.1,-5.5,12.6,-5.4]}]},
+      {"name":"east back skirt","levels":[{"z":0,"rect":[8.4,3.2,12.4,7]},{"z":5.35},{"z":8,"rect":[8.4,3.2,12.4,3.3]}]},
+      {"name":"east back lean-to","levels":[{"z":0,"rect":[6,6.1,8.4,7.1]},{"z":5.6},{"z":6.2,"rect":[6,6.1,8.4,6.2]}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[12.4,-1.7,25,6.3]},{"z":7.85},{"z":10.45,"rect":[12.4,-1.7,25,-1.6]}]},
+      {"name":"east wing bay 1","levels":[{"z":0,"rect":[14,5.3,16.4,7.2]},{"z":7.55},{"z":8.18,"rect":[14,5.3,16.4,5.4]}]},
+      {"name":"east wing bay 2","levels":[{"z":0,"rect":[19.7,5.3,23.7,7.9]},{"z":7.3},{"z":8.18,"rect":[19.7,5.3,23.7,5.4]}]},
+      {"name":"east front","box":[12.5,-7.4,0,16.3,-1,8.03]},
+      {"name":"east link","box":[12.5,-3.5,0,20.7,-1,8.03]},
+      {"name":"east porch","box":[16,-6.5,0,17.2,-3,4.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bd752e23d8f6905825e591f2b70206853c9cfd9773f071089786430cb1f97a75",
+      "today": "ebefa9bc58d6225a2e9664e0ce975b17d15d48d456e844188b9af49dbaf5f306",
+      "points": "087dd863750c0fbe7548d9196c1dfe4c08e49d399e828950e711b20e53b40dd6"
+    },
+    "points": 82802,
+    "today": {
+      "wallM": 0.533,
+      "roofM": 0.188,
+      "triangles": 310
+    },
+    "model": {
+      "wallM": 0.237,
+      "roofM": 0.102,
+      "triangles": 430
+    },
+    "pastFootprintM": 2.4,
+    "pastSupportM": 0.176,
+    "pastSilentShare": 0.01
+  }
+}

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import type { Duck } from '../lib/duck';
-import { createQualityTables } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import { runSql } from '../lib/sql';
 import { readParcelRecords } from '../steps/chunks';
 import { PARCELS_BIN, readParcelsBin } from '../steps/scenario';

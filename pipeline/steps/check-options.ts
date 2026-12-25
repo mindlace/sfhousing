@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import type { Manifest } from '../../src/lib/data/manifest';
+import { fileNames, type Manifest } from '../../src/lib/data/manifest';
 import {
   decodeOptionPayload,
   encodeOptionPayload,
@@ -23,7 +23,7 @@ import {
   type Option
 } from '../../src/lib/sim/choice/types';
 import { OPTIONS_BIN } from '../lib/scenario-files';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 
 /** V36 regenerates every OPTIONS_CHECK_STRIDE-th row (every row of a table of at most 2000). */
 export const OPTIONS_CHECK_STRIDE = 251;
@@ -74,7 +74,7 @@ const same = (a: Option[], b: Option[]) =>
 
 /**
  * V36: the manifest names options.bin whenever it has `scenarios.fzp`; the file inflates and
- * decodes; its datasetVersion is the manifest's and it has one row per parcels.bin `p` row
+ * decodes; any datasetVersion it names is the manifest's and it has one row per parcels.bin `p` row
  * (optionTableProblem); re-encoding is byte-identical; every row rises strictly in (stories, type,
  * form), holds at most OPTIONS_MAX_PER_LOT options and no two of the same type, form and cost
  * series where one has homes ≥ and stories ≤ the other's (pruneOptions keeps the whole row); and
@@ -109,7 +109,7 @@ export function checkOptions(
   const url = fzp?.options;
   if (!m) v36.push('no manifest to compare');
   else if (fzp && url === undefined) v36.push(`${OPTIONS_BIN} is not named in the manifest`);
-  else if (url !== undefined && url !== `/data/${m.datasetVersion}/${OPTIONS_BIN}`)
+  else if (url !== undefined && fileNames(m).get(url) !== OPTIONS_BIN)
     v36.push(`manifest names ${url}, not ${OPTIONS_BIN}`);
   if (!present) {
     if (m && !fzp) {
@@ -133,7 +133,7 @@ export function checkOptions(
     v36.push(`${OPTIONS_BIN} does not decode: ${(e as Error).message}`);
     return unchecked(`${OPTIONS_BIN} does not decode`);
   }
-  if (m && t.datasetVersion !== m.datasetVersion)
+  if (m && t.datasetVersion !== null && t.datasetVersion !== m.datasetVersion)
     v36.push(`datasetVersion ${t.datasetVersion} ≠ ${m.datasetVersion}`);
   const belongs = optionTableProblem(t, p);
   if (belongs) {

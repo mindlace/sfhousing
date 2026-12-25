@@ -93,10 +93,10 @@ describe('ProtectionsSection', () => {
     // The error region is in the accessibility tree before any error (WCAG 4.1.3).
     const alert = page.getByRole('alert');
     await expect.element(alert).toBeInTheDocument();
-    await expect.element(alert).toHaveTextContent('');
+    await expect.element(alert).toMatchTextContent('');
     await years.fill('0');
     await userEvent.tab();
-    await expect.element(alert).toHaveTextContent('Enter a whole number of years from 1 to 200.');
+    await expect.element(alert).toMatchTextContent('Enter a whole number of years from 1 to 200.');
     await expect.element(years).toHaveAttribute('aria-invalid', 'true');
     await expect
       .element(years)
@@ -104,11 +104,11 @@ describe('ProtectionsSection', () => {
     expect(store.policy.protect.newerThanYears).toBe(30);
     await years.fill('201');
     await userEvent.tab();
-    await expect.element(alert).toHaveTextContent('Enter a whole number of years from 1 to 200.');
+    await expect.element(alert).toMatchTextContent('Enter a whole number of years from 1 to 200.');
     expect(store.policy.protect.newerThanYears).toBe(30);
     await years.fill('40');
     await userEvent.tab();
-    await expect.element(alert).toHaveTextContent('');
+    await expect.element(alert).toMatchTextContent('');
     expect(store.policy.protect.newerThanYears).toBe(40);
   });
 
@@ -125,14 +125,14 @@ describe('ProtectionsSection', () => {
     store.undo();
     await expect.element(years).toHaveValue(30);
     await expect.element(years).not.toHaveAttribute('aria-invalid');
-    await expect.element(page.getByRole('alert')).toHaveTextContent('');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('');
     await years.fill('0');
     await userEvent.tab();
     await expect.element(years).toHaveAttribute('aria-invalid', 'true');
     store.redo();
     await expect.element(years).toHaveValue(40);
     await expect.element(years).not.toHaveAttribute('aria-invalid');
-    await expect.element(page.getByRole('alert')).toHaveTextContent('');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('');
   });
 
   it('offers three categories and the years input, and no protect brush', async () => {

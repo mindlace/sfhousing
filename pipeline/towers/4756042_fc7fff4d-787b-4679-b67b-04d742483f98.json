@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fc7fff4d-787b-4679-b67b-04d742483f98",
+  "lots": ["4756042","4756051","4756053","4756055","4756056"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "lean-to",
+      "value": "solid to the ground",
+      "why": "the points show its roof and front wall, not whether it is open at the ends"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54155.132,21509.705],"angle":-35.6},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-1.6,-11.35,20.2,14.55]},{"z":4.2},{"z":7.85,"rect":[9.25,-11.35,9.35,14.55]}]},
+      {"name":"wing","levels":[{"z":0,"rect":[-27.45,-11.2,-1.2,4.2]},{"z":4.5},{"z":7,"rect":[-27.45,-3.75,-1.2,-3.65]}]},
+      {"name":"lean-to","box":[3.3,14.4,0,17.1,17.6,3.75]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bcad6589c6489fb84035718373f9f9bf029e0a295f3683d361782959dd517cba",
+      "today": "9d4d134d130bcb4be8495e8e6160cba74f2fa92a2321b9205cfc0f1ebbcca4ba",
+      "points": "44306ce95d7075a53a705ddf320a4fda8a10ed7b7b458c530639b784b72e851c"
+    },
+    "points": 104532,
+    "today": {
+      "wallM": 0.203,
+      "roofM": 0.067,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.065,
+      "triangles": 68
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

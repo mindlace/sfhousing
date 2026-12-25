@@ -147,8 +147,8 @@ describe('/p/[id] score and dock', () => {
 
     // The header score, as on `/`: room for homes and its share of the goal; no meter, no Paint
     // button in the banner.
-    await expect.element(scoreButton()).toHaveTextContent('Room for 4,321 homes');
-    await expect.element(page.getByTestId('score-detail')).toHaveTextContent('5.2% of the goal');
+    await expect.element(scoreButton()).toMatchTextContent('Room for 4,321 homes');
+    await expect.element(page.getByTestId('score-detail')).toMatchTextContent('5.2% of the goal');
     expect(page.getByTestId('header-pinned').getByRole('meter').elements()).toHaveLength(0);
     expect(document.querySelector('[data-testid="score-delta"]')).toBeNull();
     expect(

@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "60ad0659-1887-4b42-bb6e-e830d3cdb974",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the eaves",
+      "value": "drawn at the roof's edge",
+      "why": "The walls stand back under the eaves, up to 1.2 m on the north-east side, and few points reach them."
+    },
+    {
+      "what": "gable overhang",
+      "value": "left out",
+      "why": "The roof runs 0.3 to 0.5 m past the gable walls; one upright face stands for both, midway between them."
+    },
+    {
+      "what": "door hood",
+      "value": "solid to the ground",
+      "why": "The points show only its roof."
+    },
+    {
+      "what": "link",
+      "value": "solid to the ground",
+      "why": "The points show its roof and some ground under it; how far it is closed is not known."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47989.69,29760.438],"angle":-40},
+  "pastFootprintM": 2.2,
+  "shape": {
+    "solids": [
+      {"name":"west part","levels":[{"z":0,"outline":[[-29.8,-11.431],[10.45,-11.254],[10.352,10.946],[-29.898,10.769]]},{"z":3.46},{"z":4.05,"outline":[[-29.808,-9.761],[10.442,-9.584],[10.352,10.946],[-29.898,10.769]]},{"z":7.645,"outline":[[-29.852,0.429],[10.398,0.606],[10.397,0.706],[-29.853,0.529]]}]},
+      {"name":"east part","levels":[{"z":0,"outline":[[10.444,-10.054],[31.744,-9.961],[31.652,11.039],[10.352,10.946]]},{"z":3.885},{"z":4.05,"outline":[[10.442,-9.584],[31.742,-9.491],[31.652,11.039],[10.352,10.946]]},{"z":7.645,"outline":[[10.398,0.606],[31.698,0.699],[31.697,0.799],[10.397,0.706]]}]},
+      {"name":"link","levels":[{"z":0,"outline":[[-36.696,-1.161],[-29.496,-1.13],[-29.521,4.57],[-36.721,4.539]]},{"z":3.35},{"z":3.93,"outline":[[-36.696,-1.161],[-29.496,-1.13],[-29.496,-1.03],[-36.696,-1.061]]}]},
+      {"name":"door hood","levels":[{"z":0,"outline":[[16.048,-10.93],[19.748,-10.913],[19.744,-9.913],[16.044,-9.93]]},{"z":3.55},{"z":3.87,"outline":[[16.044,-10.03],[19.744,-10.013],[19.744,-9.913],[16.044,-9.93]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c6cb8cfaf61f0af3ec7f71fdd91b750a1450f8261419e48fd3467c1130dfeabb",
+      "today": "bbf65fb96a84b4ee5f9ab343ff87bae1aafbf5fd56b5f66f4518718a3bcdbe1b",
+      "points": "61201107243c77017974ec865596f8d96aed19fa4b944997b641b467839474d5"
+    },
+    "points": 134702,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.054,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.203,
+      "roofM": 0.05,
+      "triangles": 72
+    },
+    "pastFootprintM": 2.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

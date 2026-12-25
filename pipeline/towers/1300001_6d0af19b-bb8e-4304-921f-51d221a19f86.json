@@ -1,0 +1,86 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6d0af19b-bb8e-4304-921f-51d221a19f86",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m, underside at 10.2 m",
+      "why": "The points show the roof's top and the walls below about 8.6 m, not the underside."
+    },
+    {
+      "what": "rear veranda roof thickness",
+      "value": "0.25 m",
+      "why": "Only its top shows in the points."
+    },
+    {
+      "what": "rear veranda posts",
+      "value": "eight, 0.3 m wide",
+      "why": "The veranda is open in the points; its posts are not clear in them or in the aerial."
+    },
+    {
+      "what": "front canopy and portico roof thickness",
+      "value": "0.3 m and 0.8 m",
+      "why": "Only the tops and the portico's edge show in the points."
+    },
+    {
+      "what": "front porch",
+      "value": "closed below its roof",
+      "why": "The space under the porch roof is hidden from above."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47769.752,29603.333],"angle":-26.7},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-20.3,-10.6],[-14.5,-10.6],[-14.5,-6.5],[14.5,-6.5],[14.5,-10.6],[20.3,-10.6],[20.3,7.1],[-20.3,7.1]]},{"z":10.4}]},
+      {"name":"roof","levels":[{"z":10.2,"rect":[-21.3,-7.45,21.3,8]},{"z":10.5},{"z":14.1,"rect":[-15.7,-1.8,15.7,2.4]},{"z":14.37,"rect":[-15,0.25,15,0.35]}]},
+      {"name":"west wing roof","levels":[{"z":10.2,"rect":[-21.3,-11.45,-13.6,-2]},{"z":10.5},{"z":12.95,"rect":[-17.5,-7.6,-17.4,-2]}]},
+      {"name":"east wing roof","levels":[{"z":10.2,"rect":[13.6,-11.45,21.3,-2]},{"z":10.5},{"z":12.95,"rect":[17.4,-7.6,17.5,-2]}]},
+      {"name":"front porch","box":[-14.6,-10.4,0,14.6,-6.4,4.6]},
+      {"name":"porch parapet","box":[-14.6,-10.5,4,14.6,-10,5.1]},
+      {"name":"roof vent west","box":[-12,-0.6,14,-10,1.1,15.1]},
+      {"name":"roof vent east","box":[10.3,-0.6,14,12.2,1.1,15.05]},
+      {"name":"roof vent north","box":[4.5,2,13,6.3,4,14.85]},
+      {"name":"front canopy","box":[-14.4,-12,3.7,14.4,-10.3,4]},
+      {"name":"portico roof","box":[-2.3,-13.1,4.7,2.2,-6.4,5.53]},
+      {"name":"portico pier west","box":[-2.3,-13.1,0,-1.8,-12.6,4.8]},
+      {"name":"portico pier east","box":[1.7,-13.1,0,2.2,-12.6,4.8]},
+      {"name":"rear veranda roof","levels":[{"z":3.2,"outline":[[-21.1,7],[21.2,7],[21.2,11.8],[-21.1,11.8]]},{"z":3.45},{"z":3.9,"outline":[[-21.1,7],[21.2,7],[21.2,11.8],[-21.1,8.99]]},{"z":4.21,"outline":[[-21.1,7],[21.2,7],[21.2,9.86],[-21.1,7.1]]},{"z":4.65,"outline":[[-21.1,7],[21.2,7],[21.2,7.1],[-21.1,7.1]]}]},
+      {"name":"rear door canopy","box":[-2.3,11.7,3,2.2,12.7,3.42]},
+      {"name":"veranda post 1","box":[-20.9,11.4,0,-20.6,11.7,3.4]},
+      {"name":"veranda post 2","box":[-14,11.4,0,-13.7,11.7,3.4]},
+      {"name":"veranda post 3","box":[-7,11.4,0,-6.7,11.7,3.4]},
+      {"name":"veranda post 4","box":[-2.2,11.4,0,-1.9,11.7,3.4]},
+      {"name":"veranda post 5","box":[1.8,11.4,0,2.1,11.7,3.4]},
+      {"name":"veranda post 6","box":[7,11.4,0,7.3,11.7,3.4]},
+      {"name":"veranda post 7","box":[14,11.4,0,14.3,11.7,3.4]},
+      {"name":"veranda post 8","box":[20.7,11.4,0,21,11.7,3.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cf2eac1492230895eaeed2745f475641e97bda776261aa52ffd11130539411c1",
+      "today": "23e5bc01859ce5d7706ddf52d5f184fb4308c5c11489d8b832368f44319c8033",
+      "points": "8282eae63247c0ddfc5c9379cebdb722b5e445129bfdb81dd735c9164bb08bfc"
+    },
+    "points": 114985,
+    "today": {
+      "wallM": 0.81,
+      "roofM": 0.064,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.04,
+      "triangles": 480
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

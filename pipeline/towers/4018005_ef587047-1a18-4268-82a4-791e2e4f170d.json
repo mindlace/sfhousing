@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ef587047-1a18-4268-82a4-791e2e4f170d",
+  "lots": ["4018005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[51362.568,25383.735],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"north roof","levels":[{"z":0,"rect":[-15.2,4,15.2,16.9]},{"z":4.8},{"z":5.2,"rect":[-15.2,16.8,15.2,16.9]}]},
+      {"name":"middle roof","levels":[{"z":0,"rect":[-15.2,-7.2,15.2,4]},{"z":4.8},{"z":5.15,"rect":[-15.2,-7.2,15.2,-7.1]}]},
+      {"name":"south roof, east","levels":[{"z":0,"rect":[-4.6,-16.9,15.2,-7.2]},{"z":5.3},{"z":5.65,"rect":[-4.6,-7.3,15.2,-7.2]}]},
+      {"name":"south roof, west","levels":[{"z":0,"rect":[-15.2,-16.9,-4.6,-7.2]},{"z":4.95},{"z":5.25,"rect":[-15.2,-7.3,-4.6,-7.2]}]},
+      {"name":"street parapet","box":[-15.2,-16.9,0,-14.8,16.9,5.7]},
+      {"name":"north parapet","box":[-15.2,16.5,0,15.2,16.9,5.8]},
+      {"name":"monitor","levels":[{"z":0,"rect":[-8.8,9.5,3.9,16.9]},{"z":5.85},{"z":7.05,"rect":[-8.8,14.9,3.9,15]}]},
+      {"name":"monitor skylights","levels":[{"z":5,"rect":[-7.3,12.4,3.6,16.3]},{"z":6.35},{"z":7.6,"rect":[-7.3,14.9,3.6,15]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b43704f8fe1aa1279295929e1bf551e5065f5fd344c817cd2625712b4a301f2c",
+      "today": "3338f052a9a266190a967f8a99139cdf4c07fb90dd8fce0d4ba9ae44a86799e8",
+      "points": "dd21a83685e1e9344fba7e1a4605469919f49bdc137b6284fbbac633b42c1ca1"
+    },
+    "points": 100779,
+    "today": {
+      "wallM": 0.159,
+      "roofM": 0.201,
+      "triangles": 230
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.125,
+      "triangles": 120
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

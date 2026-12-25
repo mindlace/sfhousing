@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f622c630-5c19-434f-ae6b-c8de9a7a91c7",
+  "lots": ["4084029","4084031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear walls under the eaves",
+      "value": "flush with the roof edge",
+      "why": "trees and neighbours hide the walls from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51335.35,24932.846],"angle":4.2},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"front block, roof falling to the northeast","levels":[{"z":0,"rect":[-15.4,-7.65,0.2,7.6]},{"z":13.1},{"z":13.56,"outline":[[-15.4,-7.65],[0.2,-7.65],[-9.6,7.6],[-15.4,7.6]]},{"z":13.92,"outline":[[-15.4,-7.65],[-15.3,-7.65],[-15.3,7.6],[-15.4,7.6]]}]},
+      {"name":"rear wing, gable","levels":[{"z":0,"rect":[-1,-7.65,15.2,7.5]},{"z":8.17},{"z":10.53,"rect":[-1,-0.65,15.2,-0.55]}]},
+      {"name":"roof deck","box":[-1,-7.65,0,7.75,-5.4,9.2]},
+      {"name":"stair skylight","box":[4.4,-0.9,9,7.2,0.85,11]},
+      {"name":"deck plant","box":[2.8,-7.65,9,6.7,-6.2,9.87]},
+      {"name":"deck parapet north","box":[-1,-5.75,9,7.75,-5.4,10]},
+      {"name":"deck parapet east","box":[7.4,-7.65,9,7.75,-5.4,10]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4298c9d0719238dbc623735191b951917210f59bfa801ac59e7541e08505a0b8",
+      "today": "ff6c04be1b9e2c1094ead1b8c2eb6bea8e2d2175a23417989974ffe3d4a44329",
+      "points": "77045635fd85aab2c51af87236cdfb233363332dfa7627d122afbb4399845906"
+    },
+    "points": 32026,
+    "today": {
+      "wallM": 0.245,
+      "roofM": 0.11,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.181,
+      "roofM": 0.109,
+      "triangles": 104
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

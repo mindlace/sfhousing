@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e3a28473-85e2-4730-a50c-07b69a899291",
+  "lots": ["4358022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls east and west",
+      "value": "straight and full height",
+      "why": "the neighbours hide them; the aerial shows a parapet or seam on each line"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53759.943,24011.293],"angle":4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-17,-22.1],[3,-22.1],[17.1,-22.1],[17.1,22.4],[-17,22.4]]},{"z":6.55},{"z":7.25,"outline":[[0,-2],[3,-17],[4.5,-2],[6,22.4],[-6,22.4]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f11a7ae5af6c6675068756926b106c2322e0dba02b9ca0ebef7451efb85af82c",
+      "today": "2f7dfbd6a12e9311ca8b8906f361a35cbecc9307f702a97b83bdfe902ffa6d15",
+      "points": "e8cba69f29d089f188fef423960bc7cd9876687fd64b705b479fbedbf6141828"
+    },
+    "points": 131646,
+    "today": {
+      "wallM": 0.286,
+      "roofM": 0.171,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.141,
+      "triangles": 24
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

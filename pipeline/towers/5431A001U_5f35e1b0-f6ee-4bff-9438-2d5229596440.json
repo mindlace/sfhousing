@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5f35e1b0-f6ee-4bff-9438-2d5229596440",
+  "lots": ["5431A001U"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls below the eaves",
+      "value": "in line with the roof edge",
+      "why": "few points stand on the long walls; the roof edge may pass them by up to 0.3 m"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52770.025,21122.93],"angle":-16.9},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"south shed","levels":[{"z":0,"rect":[-30.7,-15.1,43.55,1.1]},{"z":5.9,"rect":[-30.7,-15.1,43.55,1.1]},{"z":7.6,"rect":[-30.7,-6.8,43.55,1.1]},{"z":9.95,"rect":[-30.7,1,43.55,1.1]}]},
+      {"name":"middle shed","levels":[{"z":0,"rect":[-30.7,1,43.55,11]},{"z":7.15,"rect":[-30.7,1,43.55,11]},{"z":9.95,"rect":[-30.7,10.9,43.55,11]}]},
+      {"name":"north lean-to","levels":[{"z":0,"rect":[-30.7,10.9,43.55,16.9]},{"z":5.85,"rect":[-30.7,10.9,43.55,16.9]},{"z":7.15,"rect":[-30.7,10.9,43.55,11]}]},
+      {"name":"west gable","levels":[{"z":0,"rect":[-50.5,-15.1,-30.6,2.2]},{"z":6.15,"rect":[-50.5,-15.1,-30.6,2.2]},{"z":9.2,"rect":[-50.5,-6.8,-30.6,-6.7]}]},
+      {"name":"west lean-to","levels":[{"z":0,"rect":[-50.5,2.1,-30.6,5.4]},{"z":3.8,"rect":[-50.5,2.1,-30.6,5.4]},{"z":4.2,"rect":[-50.5,2.1,-30.6,2.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "9f226ca42774e0ccef71d6520a43401738e0c7af0b4b5acff7b9a0e4c4e02d01",
+      "today": "48cafb0b7735938d1387fb8c05adc109f7cc47d2fd5397e7f5a7b927292dce19",
+      "points": "3d063dd4dc131242d6c1e03a0b2f8e9332a7b12e91f46e1249ba2b83639bf733"
+    },
+    "points": 235451,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.915,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.066,
+      "triangles": 72
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b9519e3c-ae03-47e3-aec9-5dfb540e51c9",
+  "lots": ["5431A001M"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52723.241,21076.5],"angle":-16.3},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"outline":[[-18.9,-12.41],[-6.16,-12.54],[-6.02,12.66],[-18.6,12.79]]},{"z":4.39},{"z":4.56,"outline":[[-18.38,-12.42],[-6.16,-12.54],[-6.02,12.66],[-18.08,12.78]]},{"z":6.58,"outline":[[-12.29,-12.48],[-12.19,-12.48],[-12.05,12.72],[-12.15,12.72]]}]},
+      {"name":"middle bay","levels":[{"z":0,"outline":[[-6.16,-12.54],[6.02,-12.66],[6.16,12.54],[-6.02,12.66]]},{"z":4.56},{"z":6.58,"outline":[[-0.12,-12.6],[-0.02,-12.6],[0.12,12.6],[0.02,12.6]]}]},
+      {"name":"east bay","levels":[{"z":0,"outline":[[6.02,-12.66],[18.62,-12.79],[18.92,12.41],[6.16,12.54]]},{"z":4.39},{"z":4.56,"outline":[[6.02,-12.66],[18.13,-12.78],[18.43,12.42],[6.16,12.54]]},{"z":6.58,"outline":[[12.07,-12.72],[12.17,-12.72],[12.31,12.48],[12.21,12.48]]}]},
+      {"name":"north roof vent","box":[-1.05,8.65,5,1.2,10.9,7.68]},
+      {"name":"south roof vent","box":[-1.15,-10.9,5,1.05,-8.62,7.68]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b509ee9b69fe544bfbf34a8e0935f4bfdd3bc640d4d377938b4231075e252ca8",
+      "today": "076e7c2612b31d30f803a5d4193f7a223ba1df79d6967f6e991156db0c1ebbdf",
+      "points": "3bb019751c51b26e3905e22a27f0b54c7c9b0cada4d63b97cd818db0427d8c4e"
+    },
+    "points": 67987,
+    "today": {
+      "wallM": 0.134,
+      "roofM": 0.039,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.123,
+      "roofM": 0.022,
+      "triangles": 112
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

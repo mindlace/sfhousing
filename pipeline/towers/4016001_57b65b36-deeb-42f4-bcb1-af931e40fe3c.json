@@ -1,0 +1,80 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "57b65b36-deeb-42f4-bcb1-af931e40fe3c",
+  "lots": ["4016001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the north-west corner at street level",
+      "value": "drawn flush with the wall above",
+      "why": "few points return below 6.5 m there: glass or a recessed entrance, not settled"
+    },
+    {
+      "what": "solid ducts and plant",
+      "value": "boxes down to the roof",
+      "why": "the points show only their tops and sides"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "too thin for the points to settle"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51549.144,25401.662],"angle":4.4},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"studios","levels":[{"z":0,"outline":[[-29.7,-41.1],[31.2,-41.1],[31.2,33],[24.6,38.8],[-29.7,38.8]]},{"z":15.4},{"z":15.4,"outline":[[-29.7,-41.1],[31.2,-41.1],[31.2,33],[24.6,38.8],[-29.7,38.8]],"holes":[[[-29.3,-40.7],[30.8,-40.7],[30.8,32.8],[24.4,38.4],[-29.3,38.4]]]},{"z":16.2}]},
+      {"name":"west penthouse","levels":[{"z":0,"outline":[[-29.7,26.4],[-12.8,23.5],[-8.9,23.5],[-8.9,38.8],[-29.7,38.8]]},{"z":21.2},{"z":21.2,"outline":[[-29.7,26.4],[-12.8,23.5],[-8.9,23.5],[-8.9,38.8],[-29.7,38.8]],"holes":[[[-29.3,26.8],[-12.7,23.9],[-9.3,23.9],[-9.3,38.4],[-29.3,38.4]]]},{"z":21.9}]},
+      {"name":"east penthouse","levels":[{"z":0,"outline":[[-12.8,19.1],[8.6,19.1],[8.6,25.8],[12.8,25.8],[12.8,35.9],[-8.9,35.9],[-8.9,23.5],[-12.8,23.5]]},{"z":20.3},{"z":20.3,"outline":[[-12.8,19.1],[8.6,19.1],[8.6,25.8],[12.8,25.8],[12.8,35.9],[-8.9,35.9],[-8.9,23.5],[-12.8,23.5]],"holes":[[[-12.4,19.5],[8.2,19.5],[8.2,26.2],[12.4,26.2],[12.4,35.5],[-8.5,35.5],[-8.5,23.1],[-12.4,23.1]]]},{"z":21.3}]},
+      {"name":"higher roof, east","box":[9,-8,15,31,20,15.8]},
+      {"name":"plant screen","levels":[{"z":0,"outline":[[-23.2,-34.4],[-8.9,-34.4],[-8.9,-20.3],[-23.2,-20.3]],"holes":[[[-22.4,-33.6],[-9.7,-33.6],[-9.7,-21.1],[-22.4,-21.1]]]},{"z":22.7}]},
+      {"name":"terrace wall","levels":[{"z":0,"outline":[[-28.3,5.9],[-16.5,5.9],[-14.4,19.2],[-12.7,19.2],[-12.7,19.8],[-15,19.8],[-17,6.5],[-28.3,6.5]]},{"z":17.9}]},
+      {"name":"duct bank","box":[4.3,-17.2,15,10.4,1,17.9]},
+      {"name":"duct bank, south","box":[4.3,-36,15,7.4,-17.2,19.2]},
+      {"name":"east duct","box":[13.7,-17.4,15,16.2,-4,19.7]},
+      {"name":"east duct, south","box":[13.9,-25,15,16.2,-17.4,18.6]},
+      {"name":"duct bank, east","box":[10.4,-24,15,13.9,-2.7,17.6]},
+      {"name":"cross duct, east","box":[13.7,-5,15,28,-2.8,18]},
+      {"name":"long duct","box":[14,-4,15,15.6,30,18.3]},
+      {"name":"loop duct","box":[0.2,-32,15,16.3,-29.9,20.9]},
+      {"name":"loop duct, east","box":[14.2,-29.9,15,16.3,-25,20.9]},
+      {"name":"loop duct, west","box":[0.2,-29.9,15,2.2,-15,19]},
+      {"name":"plant, south","box":[10.4,-35,15,13.7,-24,18.5]},
+      {"name":"middle plant","box":[-7.9,-26,15,-4.1,-15,18.9]},
+      {"name":"middle plant, south","box":[-7.4,-38,15,-4.3,-26,18]},
+      {"name":"cross duct, west","box":[-21.3,-19.9,15,-7.9,-17.5,18]},
+      {"name":"west plant","box":[-27.8,-22,15,-24.8,-11,18.8]},
+      {"name":"north ducts","box":[-12.8,-0.5,15,-9.8,13,18]},
+      {"name":"north ducts, west","box":[-15.7,8.7,15,-12.8,13,18]},
+      {"name":"north ducts, south","box":[-9.8,-0.5,15,-2,2.3,18]},
+      {"name":"north plant","box":[-5.6,3.7,15,-1.9,15,18.9]},
+      {"name":"riser duct","box":[-7.4,1.2,15,-5.8,15.5,19.9]},
+      {"name":"riser duct, west","box":[-11.2,12,15,-9.5,19.1,19.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2311273e369423ba1a7b39cbd7922c9f221a4b25bc5145265798a9e35f5092b3",
+      "today": "f9c60a1f827c1c9542a9d9991c2e8360f35c81637c6e1203c79e438809ee92e9",
+      "points": "416bf98f8a636362e064077c793a319548a5b67bd15d600d3e48e2457adbac54"
+    },
+    "points": 462252,
+    "today": {
+      "wallM": 0.476,
+      "roofM": 0.637,
+      "triangles": 2316
+    },
+    "model": {
+      "wallM": 0.324,
+      "roofM": 0.359,
+      "triangles": 608
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

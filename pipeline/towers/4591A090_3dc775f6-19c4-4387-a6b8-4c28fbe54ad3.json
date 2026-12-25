@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3dc775f6-19c4-4387-a6b8-4c28fbe54ad3",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west eave thickness",
+      "value": "0.3 m",
+      "why": "The points show the roof edge 0.8 m past the west wall but not its underside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55626.484,21436.714],"angle":16.4},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"west wing walls","levels":[{"z":0,"rect":[-25.3,-31.5,-4.4,30]},{"z":3.9}]},
+      {"name":"west wing roof","levels":[{"z":3.8,"rect":[-26.1,-31.5,-4.4,30]},{"z":4.1},{"z":4.75,"rect":[-4.5,-31.5,-4.4,30]}]},
+      {"name":"roof monitor 1","levels":[{"z":4,"rect":[-14.4,-26.4,-4.4,-20.8]},{"z":5.85},{"z":6.15,"rect":[-4.5,-26.4,-4.4,-20.8]}]},
+      {"name":"roof monitor 2","levels":[{"z":4,"rect":[-14.4,-11.2,-4.4,-5.6]},{"z":5.85},{"z":6.15,"rect":[-4.5,-11.2,-4.4,-5.6]}]},
+      {"name":"roof monitor 3","levels":[{"z":4,"rect":[-14.4,4.1,-4.4,9.7]},{"z":5.85},{"z":6.15,"rect":[-4.5,4.1,-4.4,9.7]}]},
+      {"name":"roof monitor 4","levels":[{"z":4,"rect":[-14.4,19.3,-4.4,25]},{"z":5.85},{"z":6.15,"rect":[-4.5,19.3,-4.4,25]}]},
+      {"name":"high bay","levels":[{"z":0,"rect":[-4.4,-31.5,11.4,30]},{"z":10.8}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[11.4,-31.5,26.5,30]},{"z":7.5},{"z":8.1,"rect":[11.4,-31.5,11.5,30]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b81e31317d2462403188623e5f426e61ea27e8fb00f4a772d54d851a6e5fc9b1",
+      "today": "103f979a97f2be95b751edd980c5fb2263886733ec68b4793333cc29c491b20d",
+      "points": "c9b82b356922967d8b77cc98ffda269f0dc4f0ec027367b27e1b4574ddf77f5d"
+    },
+    "points": 332556,
+    "today": {
+      "wallM": 0.476,
+      "roofM": 0.871,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.07,
+      "triangles": 142
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.121,
+    "pastSilentShare": 0
+  }
+}

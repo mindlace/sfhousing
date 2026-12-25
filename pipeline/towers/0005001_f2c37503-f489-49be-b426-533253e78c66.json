@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f2c37503-f489-49be-b426-533253e78c66",
+  "lots": ["0005001","9900049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east canopy",
+      "value": "solid to the ground",
+      "why": "the points show its top at 3.6 m, not the shopfronts under it"
+    },
+    {
+      "what": "stair and south west deck",
+      "value": "solid underneath",
+      "why": "only their tops are measured"
+    },
+    {
+      "what": "roof duct",
+      "value": "0.7 m wide, solid down to the roof",
+      "why": "only its top edge and south face are measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50983.697,30512.507],"angle":-1},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-9.7,-11.7],[-5.3,-11.7],[-5.3,-13.2],[-3,-13.1],[8.9,-10.8],[7.6,-3.8],[7.7,12.4],[-9.1,12.5]]},{"z":10.2}]},
+      {"name":"roof","levels":[{"z":10,"outline":[[-2.5,-12.6],[8.2,-10.8],[8.2,12.3],[-2.5,12.3]]},{"z":10.3},{"z":11,"outline":[[2.9,-11.7],[3.2,-11.65],[3.2,12.3],[2.9,12.3]]}]},
+      {"name":"west eave","levels":[{"z":9.5,"outline":[[-10.6,-11.7],[-8.4,-11.7],[-8.4,12.5],[-9.9,12.5]]},{"z":9.8},{"z":11.6,"outline":[[-8.8,-11.7],[-8.4,-11.7],[-8.4,12.5],[-8.8,12.5]]}]},
+      {"name":"east eave","levels":[{"z":9.9,"rect":[7.5,-2.6,8.9,12.4]},{"z":10.2},{"z":11.8,"rect":[8,-2.6,8.4,12.4]}]},
+      {"name":"sign screen","box":[-8.8,-6.1,11,-8.4,7.4,13.3]},
+      {"name":"north parapet","box":[-8.8,12.1,10,8.2,12.5,11.4]},
+      {"name":"south parapet","box":[-8.8,-11.7,10,-5,-11.3,11.6]},
+      {"name":"south roof block","levels":[{"z":10,"outline":[[-5.3,-13.2],[-3,-13.1],[-1.1,-12.7],[-1.1,-9],[-3,-9],[-3,-11.3],[-5.3,-11.3]]},{"z":11.7}]},
+      {"name":"penthouse","levels":[{"z":10,"outline":[[4,-10.6],[8.7,-9.9],[7.8,-3.6],[3,-4.1]]},{"z":14.1}]},
+      {"name":"roof duct","levels":[{"z":10,"outline":[[-1.9,-12.6],[8,-10.9],[8,-10.2],[-1.9,-11.8]]},{"z":14}]},
+      {"name":"roof plant","box":[-3,-4.2,10,4.5,-2.8,12.3]},
+      {"name":"small plant","box":[-1,-10.9,10,3.4,-4.6,11.4]},
+      {"name":"east canopy","levels":[{"z":0,"outline":[[7.5,-7.6],[10.4,-7.6],[10.7,1],[10.7,12.4],[7.5,12.4]]},{"z":3.6}]},
+      {"name":"stair","levels":[{"z":3,"rect":[7.4,-7.6,9.8,-1.8]},{"z":3.8},{"z":6.9,"rect":[7.4,-3.7,9.8,-1.8]}]},
+      {"name":"south west deck","box":[-9.8,-13.2,0,-5.2,-11.6,6.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "56d772b1a9abfdfd8da60e5fe2a606f3d2710308c72e26234ef7faa215c3024a",
+      "today": "5edb09269dd3063b2acea3150d621e7e361306bfbecb316fa3f39066a1290683",
+      "points": "2c06b7f16361aeb3e84aa29210d0c5c600364729813937a149facd856f786dd6"
+    },
+    "points": 42474,
+    "today": {
+      "wallM": 0.546,
+      "roofM": 0.682,
+      "triangles": 336
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.221,
+      "triangles": 338
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.257,
+    "pastSilentShare": 0
+  }
+}

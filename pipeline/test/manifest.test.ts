@@ -1,9 +1,18 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { manifestFiles, type Manifest } from '../../src/lib/data/manifest';
+import { FONT_STACKS } from '../config';
 import type { Lock } from '../lib/lock';
-import { buildManifest, writeManifest } from '../steps/manifest';
+import {
+  CARS_BIN,
+  CAR_ZONES_JSON,
+  OPTIONS_BIN,
+  PARCELS_BIN,
+  POLICY_BIN
+} from '../lib/scenario-files';
+import { buildManifest, contentAddress, versionAddress, writeManifest } from '../steps/manifest';
 
 const lock: Lock = {
   sources: [
@@ -25,6 +34,7 @@ describe('buildManifest', () => {
     const warnings: string[] = [];
     const m = buildManifest({
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock,
       chunks: [
@@ -67,6 +77,7 @@ describe('buildManifest', () => {
   it('names transit.json when the build wrote one', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -76,9 +87,26 @@ describe('buildManifest', () => {
     expect(m.transit).toBe('/data/fixture-3/transit.json');
   });
 
+  it("names the groups' keys last, and none when it is given none", () => {
+    const base = {
+      datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock: { sources: [] },
+      chunks: [],
+      overtureContrib: []
+    };
+    const groups = { simulation: '0123456789abcdef', map: 'fedcba9876543210' };
+    const m = buildManifest({ ...base, groups });
+    expect(m.groups).toEqual(groups);
+    expect(Object.keys(m).at(-1)).toBe('groups');
+    expect('groups' in buildManifest(base)).toBe(false);
+  });
+
   it('names mesh-tiles.pmtiles after buildings.pmtiles only when the build wrote it', () => {
     const base = {
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -94,6 +122,7 @@ describe('buildManifest', () => {
   it('names terrain.pmtiles and ground.bin after mesh tiles only when the build wrote them', () => {
     const base = {
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -113,6 +142,7 @@ describe('buildManifest', () => {
   it('buildManifest omits scenarios by default', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -124,6 +154,7 @@ describe('buildManifest', () => {
   it('never names frontage', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -138,6 +169,7 @@ describe('buildManifest', () => {
   it('ignores policy without scenarios', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -150,6 +182,7 @@ describe('buildManifest', () => {
   it('emits the three urls under /data/<v>/scenarios/fzp/ when scenarios is true', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
       builtAt: '2026-10-10T00:00:00.000Z',
       lock: { sources: [] },
       chunks: [],
@@ -169,6 +202,7 @@ describe('buildManifest', () => {
     const at = (scenarios: boolean, cars: boolean) =>
       buildManifest({
         datasetVersion: 'fixture-3',
+        address: versionAddress('fixture-3'),
         builtAt: '2026-10-10T00:00:00.000Z',
         lock: { sources: [] },
         chunks: [],
@@ -186,9 +220,94 @@ describe('buildManifest', () => {
   });
 });
 
+describe('the addresses of a build', () => {
+  const GLYPHS = { stacks: Object.values(FONT_STACKS), ranges: ['0-255'] };
+  const NAMES = [
+    'basemap.pmtiles',
+    'buildings.pmtiles',
+    'ground.bin',
+    'mesh-tiles.pmtiles',
+    'neighborhoods.geojson',
+    'parcels/48_24.json',
+    'terrain.pmtiles',
+    'transit.json',
+    'scenarios/fzp/calibration.json',
+    'scenarios/fzp/projects.json',
+    PARCELS_BIN,
+    POLICY_BIN,
+    OPTIONS_BIN,
+    CARS_BIN,
+    CAR_ZONES_JSON,
+    'fonts/OFL.txt',
+    ...GLYPHS.stacks.map((stack) => `fonts/${stack}/0-255.pbf`)
+  ];
+  /** A folder with `names`, each file holding its own name. */
+  const folder = (names: string[]): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-addresses-'));
+    for (const name of names) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), name);
+    }
+    return dir;
+  };
+  const whole = (datasetVersion: string, address: (name: string) => string): Manifest =>
+    buildManifest({
+      datasetVersion,
+      address,
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock,
+      chunks: [
+        {
+          cellId: '48_24',
+          bbox: [-122.42, 37.75, -122.41, 37.76],
+          path: 'parcels/48_24.json',
+          parcelCount: 2,
+          rawBytes: 1,
+          gzipBytes: 1
+        }
+      ],
+      overtureContrib: [],
+      meshTiles: true,
+      ground: true,
+      transit: true,
+      scenarios: true,
+      policy: true,
+      options: true,
+      cars: true
+    });
+
+  it('gives every file its content address in a live build', async () => {
+    const v = '2026-10-10-abcdef12';
+    const m = whole(v, await contentAddress(folder(NAMES), v));
+    const files = manifestFiles(m, GLYPHS);
+    for (const f of files) expect(f.url).toMatch(/^\/data\/files\/[0-9a-f]{64}/);
+    expect(files.map((f) => f.name).sort()).toEqual(
+      NAMES.filter((name) => name !== 'fonts/OFL.txt').sort()
+    );
+    expect(m.glyphs).toMatch(/^\/data\/files\/[0-9a-f]{64}\/\{fontstack\}\/\{range\}\.pbf$/);
+    // Each file holds its own name here, so no two share an address.
+    const apart = files.filter((f) => f.key !== 'glyphs').map((f) => f.url);
+    expect(new Set(apart).size).toBe(apart.length);
+  });
+
+  it('gives a fixture readable paths', () => {
+    const m = whole('fixture-3', versionAddress('fixture-3'));
+    for (const f of manifestFiles(m, GLYPHS)) expect(f.url).toBe(`/data/fixture-3/${f.name}`);
+  });
+
+  it('keeps the version path of a file the build did not write', async () => {
+    const v = '2026-10-10-abcdef12';
+    const names = NAMES.filter((name) => name !== 'buildings.pmtiles');
+    const m = whole(v, await contentAddress(folder(names), v));
+    expect(m.buildingsTiles).toBe(`/data/${v}/buildings.pmtiles`);
+    expect(m.meshTiles).toMatch(/^\/data\/files\//);
+  });
+});
+
 describe('writeManifest', () => {
   const m = buildManifest({
     datasetVersion: 'fixture-3',
+    address: versionAddress('fixture-3'),
     builtAt: '2026-10-10T00:00:00.000Z',
     lock,
     chunks: [],

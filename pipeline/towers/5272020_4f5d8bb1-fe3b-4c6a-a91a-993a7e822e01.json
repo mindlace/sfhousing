@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4f5d8bb1-fe3b-4c6a-a91a-993a7e822e01",
+  "lots": ["5272020"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eaves",
+      "value": "0.3 m thick",
+      "why": "The points show the roof running 0.25 m past the walls, not its underside."
+    },
+    {
+      "what": "valley wall",
+      "value": "none drawn between the two halls",
+      "why": "The points show only the roof; the halls are drawn solid and touching."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53230.134,22911.052],"angle":-35.5},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"outline":[[-15.2,-12.35],[15.2,-12.35],[15.2,0],[-15.2,0]]},{"z":5.35},{"z":5.35,"outline":[[-15.2,-12.6],[15.2,-12.6],[15.2,0],[-15.2,0]]},{"z":5.66},{"z":5.94,"outline":[[-15.2,-11.92],[15.2,-11.92],[15.2,0],[-15.2,0]]},{"z":8.33,"outline":[[-15.2,-6.18],[15.2,-6.18],[15.2,-6.08],[-15.2,-6.08]]}]},
+      {"name":"north hall","levels":[{"z":0,"outline":[[-15.2,0],[15.2,0],[15.2,12.37],[-15.2,12.37]]},{"z":5.45},{"z":5.45,"outline":[[-15.2,0],[15.2,0],[15.2,12.6],[-15.2,12.6]]},{"z":5.76},{"z":5.93,"outline":[[-15.2,0],[15.2,0],[15.2,12.18],[-15.2,12.18]]},{"z":8.39,"outline":[[-15.2,6.08],[15.2,6.08],[15.2,6.18],[-15.2,6.18]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c6e5ab3f1021658bb0eaab1ef5702c7b1a97654d1005927f0eb11b607acaa491",
+      "today": "eca8e683d8c4d0cb30ebea95a698066ff8c4525005996df832098f4045b17d9c",
+      "points": "67330886a7eed1ea44779bb93059010d932a1d671225701407775c335217b81d"
+    },
+    "points": 58666,
+    "today": {
+      "wallM": 0.118,
+      "roofM": 0.042,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.069,
+      "roofM": 0.04,
+      "triangles": 54
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

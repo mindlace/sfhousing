@@ -202,27 +202,29 @@
   <span
     data-testid="goal-phone"
     class="goal-phone block text-xs leading-tight font-semibold sm:hidden"
-    ><span class="goal-wrap flex flex-wrap items-baseline"
-      ><span class="goal-first"
-        ><span class="goal-count">{words.phone.count}</span><span class="goal-short"
-          >{words.phone.short}</span
-        ><span class="goal-homes">{words.phone.homes}</span>
-        <span class="goal-rest">{words.phone.rest}</span></span
-      >{#if words.phone.result !== ''}<span class="goal-tail"
-          ><span class="goal-sep"> · </span><span class="goal-result">{phoneResult}</span></span
-        >{/if}</span
-    ></span
   >
+    <span class="goal-wrap flex flex-wrap items-baseline">
+      <span class="goal-first">
+        <span class="goal-count">{words.phone.count}</span><span class="goal-short">
+          {words.phone.short}
+        </span><span class="goal-homes">{words.phone.homes}</span>
+        <span class="goal-rest">{words.phone.rest}</span>
+      </span>{#if words.phone.result !== ''}<span class="goal-tail">
+          <span class="goal-sep"> · </span><span class="goal-result">{phoneResult}</span>
+        </span>{/if}
+    </span>
+  </span>
   <span
     aria-hidden="true"
     data-testid="goal-bar"
     data-fill={Math.floor(shown * 100)}
     class="block h-1 w-full rounded-full bg-line dark:bg-line-dark"
-    ><span
+  >
+    <span
       class="block h-full rounded-full bg-accent transition-[width] duration-150 motion-reduce:transition-none dark:bg-accent-dark"
       style:width="{shown * 100}%"
-    ></span></span
-  >
+    ></span>
+  </span>
   <span
     data-testid="goal-line2"
     class={[
@@ -230,8 +232,10 @@
       result === 'win'
         ? 'font-bold text-accent dark:text-accent-dark'
         : 'font-medium text-ink-muted dark:text-ink-dark-muted'
-    ]}>{line2}</span
+    ]}
   >
+    {line2}
+  </span>
 {/snippet}
 
 <svelte:window {onkeydown} {onpointerdown} />
@@ -265,13 +269,17 @@
           class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 self-stretch text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:focus-visible:outline-accent-dark"
           aria-expanded={open}
           aria-controls={panelId}
-          onclick={toggle}>{@render lines()}</button
+          onclick={toggle}
         >
+          {@render lines()}
+        </button>
       {:else}
         <span
           data-testid="goal-headline-button"
-          class="flex min-w-0 flex-1 flex-col justify-center gap-0.5">{@render lines()}</span
+          class="flex min-w-0 flex-1 flex-col justify-center gap-0.5"
         >
+          {@render lines()}
+        </span>
       {/if}
       {#if gift}
         <!-- 30 px (size-[30px]), measured: the largest square that keeps the box at its 44 px

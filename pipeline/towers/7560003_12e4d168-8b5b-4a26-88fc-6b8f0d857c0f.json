@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "12e4d168-8b5b-4a26-88fc-6b8f0d857c0f",
+  "lots": ["7560003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ground under the side strips and the west link",
+      "value": "solid to the ground",
+      "why": "the points show their roofs and edges, not whether the decks below are open"
+    },
+    {
+      "what": "stair enclosures",
+      "value": "solid wedges",
+      "why": "the points show the sloping glazed tops and the sides only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48126.113,23480.696],"angle":18.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"lower floor","levels":[{"z":0,"outline":[[-41.4,-34.3],[43.3,-34.3],[43.3,-24.4],[48,-24.4],[48,-14],[-46.2,-14],[-46.2,-24.4],[-41.4,-24.4]]},{"z":0.9}]},
+      {"name":"middle floor","levels":[{"z":0,"outline":[[-41.4,-24.5],[43.3,-24.5],[43.3,-14.9],[48,-14.9],[48,-4],[-46.2,-4],[-46.2,-14.9],[-41.4,-14.9]]},{"z":5.8}]},
+      {"name":"upper floor","levels":[{"z":0,"outline":[[-41.4,-14.9],[43.3,-14.9],[43.3,-5],[48,-5],[48,24.9],[43.3,24.9],[43.3,34.9],[-41.4,34.9],[-41.4,24.9],[-46.2,24.9],[-46.2,-5],[-41.4,-5]]},{"z":10.75}]},
+      {"name":"upper stair","levels":[{"z":5,"rect":[-2,-21,4,-6.7]},{"z":5.8},{"z":13.2,"rect":[-2,-6.8,4,-6.7]}]},
+      {"name":"lower stair","levels":[{"z":0,"rect":[-2,-31,4,-24]},{"z":0.9},{"z":4.7,"rect":[-2,-24.1,4,-24]}]},
+      {"name":"west link","levels":[{"z":0,"rect":[-55.3,-9.8,-46,10.3]},{"z":8.1},{"z":8.1,"rect":[-53.3,-9.8,-46,10.3]},{"z":10.6,"rect":[-50,-9.8,-46,10.3]}]},
+      {"name":"east stair tower","levels":[{"z":0,"rect":[47.9,-2.6,58.4,3.2]},{"z":13},{"z":13,"rect":[48.4,-2.6,55.2,3.2]},{"z":15.5,"rect":[48.4,-2.6,51.5,3.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "dfb019ea38af45f12e8816b3fba3dbb6356f3b469c72eaddb55fcd57ede9da63",
+      "today": "30ffa12205159a807b61f9e4f9ef7e95b9d67e59b5356c5bba44b9bb84460b74",
+      "points": "7fd8bcb45c380a635a0a0269eee23c272be1abd896a8d5bd926cea1d8c663f1d"
+    },
+    "points": 554597,
+    "today": {
+      "wallM": 1.039,
+      "roofM": 0.819,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.592,
+      "roofM": 0.218,
+      "triangles": 202
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

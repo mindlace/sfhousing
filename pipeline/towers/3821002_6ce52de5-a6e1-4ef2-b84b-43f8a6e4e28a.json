@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6ce52de5-a6e1-4ef2-b84b-43f8a6e4e28a",
+  "lots": ["3821002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the loading dock canopy",
+      "value": "0.35 m",
+      "why": "the points show its top only"
+    },
+    {
+      "what": "wall behind the loading dock canopy",
+      "value": "y 31.1, straight down from the parapet",
+      "why": "the canopy hides it from above"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52612.213,25959.019],"angle":44.9},
+  "pastFootprintM": 3.3,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-68.1,-33.3],[64.3,-33.3],[64.3,39.7],[52.5,39.7],[45.6,36.8],[45.6,31.1],[-66.6,31.1],[-66.6,-15.3],[-68.1,-15.3]]},{"z":6.15}]},
+      {"name":"parapet","levels":[{"z":5.5,"outline":[[-68.1,-33.3],[64.3,-33.3],[64.3,39.7],[52.5,39.7],[45.6,36.8],[45.6,31.1],[-66.6,31.1],[-66.6,-15.3],[-68.1,-15.3]],"holes":[[[-67.8,-33],[64,-33],[64,39.4],[52.6,39.4],[45.9,36.6],[45.9,30.8],[-66.3,30.8],[-66.3,-15.6],[-67.8,-15.6]]]},{"z":6.85}]},
+      {"name":"west annex parapet","box":[-68,-15.7,5.5,-38.9,-15.4,6.85]},
+      {"name":"west annex parapet, east","box":[-39.2,-33.2,5.5,-38.9,-15.4,6.85]},
+      {"name":"party wall","box":[3.4,-24.5,5.5,3.7,31,6.85]},
+      {"name":"west roof pitch","levels":[{"z":5.9,"rect":[-49,-15,-0.5,30]},{"z":6.1},{"z":6.8,"rect":[-43,-9,-7,4.4]}]},
+      {"name":"east roof pitch","levels":[{"z":5.9,"rect":[7,-32,64,30]},{"z":6.1},{"z":6.8,"rect":[13,-9,56,4.4]}]},
+      {"name":"south west roof pitch","levels":[{"z":5.9,"rect":[-38,-32.5,-0.5,-8]},{"z":6.1},{"z":6.8,"rect":[-33,-9,-7,-8.5]}]},
+      {"name":"north west monitor","levels":[{"z":5,"rect":[-45.5,4.1,-2.3,17.1]},{"z":8.2},{"z":8.65,"rect":[-45.5,4.1,-2.3,4.199999999999999]}]},
+      {"name":"north east monitor","levels":[{"z":5,"rect":[9.3,4.1,58.7,17.1]},{"z":8.2},{"z":8.65,"rect":[9.3,4.1,58.7,4.199999999999999]}]},
+      {"name":"south west monitor","levels":[{"z":5,"rect":[-33.3,-22.5,-2.3,-9.4]},{"z":8.2},{"z":8.65,"rect":[-33.3,-9.5,-2.3,-9.4]}]},
+      {"name":"south east monitor","levels":[{"z":5,"rect":[9.3,-22.5,58.7,-9.4]},{"z":8.2},{"z":8.65,"rect":[9.3,-9.5,58.7,-9.4]}]},
+      {"name":"annex monitor","box":[-64.1,-27.6,5,-44.9,-21.4,7.8]},
+      {"name":"office storey","levels":[{"z":0,"outline":[[-2.7,-33.3],[28.1,-33.3],[28.1,-26.6],[22.2,-26.6],[22.2,-23.8],[3.3,-23.8],[3.3,-26.6],[-2.7,-26.6]]},{"z":8.9}]},
+      {"name":"office parapet","levels":[{"z":8.5,"outline":[[-2.7,-33.3],[28.1,-33.3],[28.1,-26.6],[22.2,-26.6],[22.2,-23.8],[3.3,-23.8],[3.3,-26.6],[-2.7,-26.6]],"holes":[[[-2.4,-33],[27.8,-33],[27.8,-26.9],[21.9,-26.9],[21.9,-24.1],[3.6,-24.1],[3.6,-26.9],[-2.4,-26.9]]]},{"z":9.8}]},
+      {"name":"loading dock canopy","box":[-66.4,30.9,4.3,45.7,34.5,4.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a1a73a0543d833e46c177310c89db34fd2d3843b1cdae8f472087808a07080e6",
+      "today": "b5fffed073d6efd7e37364b2598f8e27e102450f184636d20730845072fd8b3b",
+      "points": "59c60ba4f17f091cd00f5228d4928162a66cba6b4118ee4f55707934f3a7bbd3"
+    },
+    "points": 849335,
+    "today": {
+      "wallM": 0.428,
+      "roofM": 0.853,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.101,
+      "triangles": 358
+    },
+    "pastFootprintM": 3.3,
+    "pastSupportM": 0.489,
+    "pastSilentShare": 0
+  }
+}

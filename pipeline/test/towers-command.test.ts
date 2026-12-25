@@ -43,8 +43,8 @@ const MEASURED = {
   pastSupportM: null as number | null,
   pastSilentShare: null as number | null,
   versions: {
-    today: { wallM: 1, roofM: 1 as number | null, triangles: 12 },
-    model: { wallM: 0.3, roofM: 0.3, triangles: 12 }
+    today: { wallM: 1 as number | null, roofM: 1 as number | null, triangles: 12 },
+    model: { wallM: 0.3 as number | null, roofM: 0.3, triangles: 12 }
   }
 };
 
@@ -438,7 +438,20 @@ describe('score', () => {
     expect(readFileSync(o.path, 'utf8')).toBe(before);
   });
 
-  it('refuses an error that no point measured, naming the tower, and scores the rest', async () => {
+  it('scores a building too low for a wall error by its roofs', async () => {
+    const o = await withFile();
+    const { today, model } = MEASURED.versions;
+    const versions = { today: { ...today, wallM: null }, model: { ...model, wallM: null } };
+    const { code, out } = await towers(['score', 'b14'], {
+      ...o,
+      measured: { ...MEASURED, versions }
+    });
+    expect(code).toBe(0);
+    expect(out).toMatch(/today none \/ 1\.000, model none \/ 0\.300.*draws the model/);
+    expect(o.read().scores!.model.wallM).toBeNull();
+  });
+
+  it('refuses a roof error that no point measured, naming the tower, and scores the rest', async () => {
     const o = await withFile();
     writeFile(o.towersDir, fileOf('b10', ['3512010'], { solids: [box(-3, -3, 0, 3, 3, 9)] }));
     const today = { ...MEASURED.versions.today, roofM: null };

@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "40e7583e-154c-4678-a997-9ea32659e0e7",
+  "lots": ["9900200"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall under the eaves of the hall",
+      "value": "under the roof edge",
+      "why": "glass or open bays there give no wall points"
+    },
+    {
+      "what": "front wall of the front wing",
+      "value": "2 m behind the roof edge",
+      "why": "the side walls end there and the front gives no points"
+    },
+    {
+      "what": "raised walk behind the hall",
+      "value": "left out",
+      "why": "it runs on past the building on both sides, a part of the plaza"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53061.488,29067.48],"angle":29.3},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-28.6,-4.95,25.95,10.25]},{"z":5.4},{"z":5.4,"rect":[-28.6,-2,25.95,10.25]},{"z":8.4,"rect":[-28.6,7.3,25.95,10.25]}]},
+      {"name":"front wing","box":[-9.1,-15,0,6.4,-4,3.3]},
+      {"name":"front wing roof","box":[-9.1,-17.05,2.6,6.4,-14,3.3]},
+      {"name":"east wing","box":[23.05,-13.6,0,27.8,-4,2.8]},
+      {"name":"east side","box":[25,-5,0,27.8,7.3,2.75]},
+      {"name":"west side","box":[-30,-1.9,0,-28,7.3,2.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d101a55258e882dfee27e627aec4cb3f90c3e5e1ec0d763b3f7c77ea885398d2",
+      "today": "360b671cc13ef004b342934c11ef04eb54c99d04bbf229a3ca2287acb8995fae",
+      "points": "dafa6d00ef55898096d85b18d44991f8ed73fe8676aeb313cf9cbc6ef96c6eae"
+    },
+    "points": 208840,
+    "today": {
+      "wallM": 0.55,
+      "roofM": 0.101,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.531,
+      "roofM": 0.082,
+      "triangles": 88
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -66,7 +66,7 @@ describe('SimMap timelapse shader errors', { timeout: 30_000 }, () => {
     h.setTime(DAYS.a.construction);
     h.applyTimeline(timelineSmall);
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('error');
-    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(ERROR_COPY);
     // Further frames and calls add nothing: the controller is destroyed and logs once.
     h.setTime(DAYS.a.construction + 100);
     h.getMap()?.triggerRepaint();
@@ -108,7 +108,7 @@ describe('SimMap timelapse shader errors', { timeout: 30_000 }, () => {
     });
     // The programs compile with the first sim cell's frame: wait on frames, not a clock.
     while (root.dataset.state !== 'error') await new Promise((r) => requestAnimationFrame(r));
-    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(ERROR_COPY);
     h.getMap()?.triggerRepaint();
     for (let i = 0; i < 10; i++) await new Promise((r) => requestAnimationFrame(r));
     const logs = error.mock.calls.filter((c) => c[0] === '[map] mesh sim programs');

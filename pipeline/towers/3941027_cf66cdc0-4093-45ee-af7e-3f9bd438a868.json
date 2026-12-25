@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cf66cdc0-4093-45ee-af7e-3f9bd438a868",
+  "lots": ["3941027","9900068"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show the roof's top, not its underside"
+    },
+    {
+      "what": "north wall of the main block above the terrace",
+      "value": "y 6.2 m",
+      "why": "hidden under the eave; set back as far as on the south side"
+    },
+    {
+      "what": "porch base",
+      "value": "solid walls to the ground under the roof",
+      "why": "few points under the porch roof"
+    },
+    {
+      "what": "terrace parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53635.215,25203.878],"angle":4.2},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"main walls","box":[-24,-9.2,0,21.7,6.2,13.8]},
+      {"name":"main hip roof","levels":[{"z":13.6,"rect":[-24.9,-10.1,22.6,6.9]},{"z":13.9},{"z":18.1,"rect":[-16.5,-1.65,14.3,-1.55]}]},
+      {"name":"north range","box":[-24,6,0,21.7,10.7,11]},
+      {"name":"terrace parapet west","box":[-24,10.4,10.8,-2.6,10.7,12.4]},
+      {"name":"terrace parapet east","box":[7,10.4,10.8,21.7,10.7,12.4]},
+      {"name":"terrace end wall west","box":[-24,6,10.8,-23.7,10.7,12.4]},
+      {"name":"terrace end wall east","box":[21.4,6,10.8,21.7,10.7,12.4]},
+      {"name":"stair wing walls","box":[-2.6,5,0,7,10.7,13.8]},
+      {"name":"stair wing hip roof","levels":[{"z":13.6,"rect":[-3.4,0,7.9,11.6]},{"z":13.9},{"z":16.7,"rect":[2.2,0.5,2.3,6]}]},
+      {"name":"porch walls","box":[21.5,-9.3,0,30.1,-4.1,2.7]},
+      {"name":"porch eave","box":[21.5,-10.2,1.9,30.4,-2.6,2.1]},
+      {"name":"porch hip roof","levels":[{"z":2.6,"rect":[21.5,-9.4,30.4,-3.9]},{"z":2.8},{"z":3.9,"rect":[25.2,-6.7,27.8,-6.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ecd78c16be37d8037061f014226f9593d2d98a278efdd0947ffb27541cb34974",
+      "today": "23be63f9ae79e13ccf2bfd3ab46826aa96ebd65fb74e16f93bc00fa072459b9c",
+      "points": "fc8603313cf63ed89181c822f367d8d4cdea19bccf3cb23c077fd621b6bcf598"
+    },
+    "points": 114532,
+    "today": {
+      "wallM": 0.5,
+      "roofM": 0.09,
+      "triangles": 584
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.085,
+      "triangles": 186
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

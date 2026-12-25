@@ -156,8 +156,9 @@
       aria-describedby={why ? `${uid}-why` : undefined}
       class="min-h-6 min-w-6 rounded-md border border-control-line bg-surface px-3 font-medium text-ink hover:bg-surface-raised aria-disabled:opacity-40 dark:border-control-line-dark dark:bg-surface-dark dark:text-ink-dark dark:hover:bg-surface-dark-raised"
       onclick={add}
-      ><span class="sr-only">Add</span> <span aria-hidden="true">+</span> Transit layer</button
     >
+      <span class="sr-only">Add</span> <span aria-hidden="true">+</span> Transit layer
+    </button>
     {#if why}
       <span id="{uid}-why" class="mt-1 block text-ink-muted dark:text-ink-dark-muted">{why}</span>
     {/if}

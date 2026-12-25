@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b1210a89-3293-4770-9705-b5d101820374",
+  "lots": ["1700001"],
+  "name": {"text":"Beach Chalet","source":"https://en.wikipedia.org/wiki/Beach_Chalet"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "eave thickness",
+      "value": "0.2 m",
+      "why": "the points see the top of the eave, not its underside"
+    },
+    {
+      "what": "walls behind the front openings",
+      "value": "one flat wall",
+      "why": "the points show the ground floor openings only as gaps"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[42694.79,26162.282],"angle":5.3},
+  "pastFootprintM": 0.3,
+  "shape": {
+    "solids": [
+      {"name":"walls","box":[-8.5,-15.9,0,8.5,15.8,6.9]},
+      {"name":"hipped roof","levels":[{"z":6.8,"rect":[-9.38,-16.68,9.18,16.52]},{"z":7.03},{"z":10.86,"rect":[-0.28,-7.2,-0.18,7.1]}]},
+      {"name":"roof dormer south","levels":[{"z":7,"rect":[-0.1,-4.8,5,-2.4000000000000004]},{"z":10.12},{"z":10.67,"rect":[-0.1,-3.65,5,-3.5500000000000003]}]},
+      {"name":"roof dormer north","levels":[{"z":7,"rect":[-0.1,2.3,5,4.7]},{"z":10.12},{"z":10.67,"rect":[-0.1,3.45,5,3.55]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3a3af6d05e505b001a1ba5e9402f13edba83530b49638c55ee1535bed7783f45",
+      "today": "1dd271da4cbd87dd8b9af38338fd9d425f42615878bb9a8c32773b7c73c2aedb",
+      "points": "1ec100b36f9a5e6d6f270f8d90c066fea8e34880c508e3862c69db167a85aac6"
+    },
+    "points": 66223,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.108,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.278,
+      "roofM": 0.098,
+      "triangles": 76
+    },
+    "pastFootprintM": 0.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,6 +1,6 @@
 {
   "format": "sfh-options/1",
-  "datasetVersion": "fixture-0",
+  "datasetVersion": null,
   "count": 25,
   "rows": [
     [1,["V","walkup",2,0,4],["V","podium",2,0,5],["V","plex",3,0,4],["V","walkup",3,0,7],["V","podium",3,0,8],["V","walkup",4,0,9],["V","podium",4,0,11],["III","podium",4,0,11],["V","walkup",5,0,11],["V","podium",5,0,14],["III","podium",5,0,14],["V","walkup",6,0,14],["V","podium",6,0,17],["III","podium",6,0,17],["III","podium",7,0,20],["III","midrise",7,0,19],["I","midrise",7,0,19],["I","block",7,0,21]],

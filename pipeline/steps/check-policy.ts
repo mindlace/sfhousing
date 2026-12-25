@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
-import type { Manifest } from '../../src/lib/data/manifest';
+import { fileNames, type Manifest } from '../../src/lib/data/manifest';
 import {
   HISTORIC_CODES,
   NULL_CAP,
@@ -17,7 +17,7 @@ import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { ScenarioParcels } from '../../src/lib/data/scenario-codec';
 import { envelopeRow, optionsOfRow, topHomesAt } from '../../src/lib/data/envelope-row';
 import type { OptionTable } from '../../src/lib/data/option-table';
-import type { InvariantProfile } from '../config';
+import type { InvariantProfile } from '../config/publish';
 import { mostPermissive } from '../../src/lib/data/stock-layers';
 import { s207Envelope, s207HeightFt, s207Status } from '../lib/current-law';
 import { parseHeightDistrict, storiesFromFt } from '../lib/heights';
@@ -25,7 +25,7 @@ import { reportedQuality } from '../lib/quality';
 import { rentControlExcluded, stopTiers, unitsFor, zoneClassOf } from '../lib/sb79';
 import { OPTIONS_BIN, POLICY_BIN } from '../lib/scenario-files';
 import { MIN_UNITS, STANDARDS, type Sb79Tier, type TodBand } from '../sb79-config';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 import { readOptionsBin } from './options';
 
 /** V31 warns (still passes) above this size (plan Budget decision, tier 4). */
@@ -42,7 +42,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 
 /**
  * V31 over `policy.bin`: present and named in the manifest; inflates and decodes against the
- * decoded parcels.bin `p`; datasetVersion is the manifest's; re-encoding is byte-identical;
+ * decoded parcels.bin `p`; any datasetVersion is the manifest's; re-encoding is byte-identical;
  * `policy.use_district_mismatch` is 0; at least `historicJoinMin` of
  * parcels have a historic code; at least `exemptJoinMin` of the exemption table rows match a parcel
  * (0 rows fails); at most `policyMaxBytes` on disk, warning above POLICY_WARN_BYTES.
@@ -69,7 +69,7 @@ function checkV31(
   if (!m) problems.push('no manifest to compare');
   else if (present && url === undefined)
     problems.push(`${POLICY_BIN} is not named in the manifest`);
-  else if (url !== undefined && url !== `/data/${m.datasetVersion}/${POLICY_BIN}`)
+  else if (url !== undefined && fileNames(m).get(url) !== POLICY_BIN)
     problems.push(`manifest names ${url}, not ${POLICY_BIN}`);
   if (!present) {
     problems.push(
@@ -86,7 +86,7 @@ function checkV31(
   try {
     const payload = new Uint8Array(inflateRawSync(body));
     const pol = decodePolicyPayload(payload, p);
-    if (m && pol.datasetVersion !== m.datasetVersion)
+    if (m && pol.datasetVersion !== null && pol.datasetVersion !== m.datasetVersion)
       problems.push(`datasetVersion ${pol.datasetVersion} ≠ ${m.datasetVersion}`);
     try {
       if (!sameBytes(encodePolicyPayload(pol), payload))
@@ -256,8 +256,8 @@ function checkV32(
     listDetail = `; Muni tier-2 list ids matched ${listMatched}/${listed} ≥ ${thr(profile.muniTier2MatchMin)}`;
   try {
     if (!m?.transit) throw new Error('manifest has no transit');
-    const rel = m.transit.slice(`/data/${m.datasetVersion}/`.length);
-    const net = decodeTransit(readFileSync(join(outDir, rel), 'utf8'));
+    const file = join(outDir, fileNames(m).get(m.transit)!);
+    const net = decodeTransit(readFileSync(file, 'utf8'));
     const tier1 = [...stopTiers(net)].filter(([, t]) => t === 1).map(([i]) => net.stops[i].name);
     const missing = profile.transitHeavyRailStations.filter(
       (name) => !tier1.some((n) => n.toLowerCase().includes(name.toLowerCase()))

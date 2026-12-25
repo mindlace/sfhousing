@@ -1,8 +1,16 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseManifest, type Manifest } from '../../src/lib/data/manifest';
+import { addressFiles, contentUrls, namesUnder } from '../lib/content-address';
 import type { Lock } from '../lib/lock';
-import { CARS_BIN, CAR_ZONES_JSON, OPTIONS_BIN } from '../lib/scenario-files';
+import { manifestSources } from '../lib/manifest-sources';
+import {
+  CARS_BIN,
+  CAR_ZONES_JSON,
+  OPTIONS_BIN,
+  PARCELS_BIN,
+  POLICY_BIN
+} from '../lib/scenario-files';
 import type { ChunkOut } from './chunks';
 
 /** Overture contributing datasets (spec §4.8, §4.12) -> SPDX licence. */
@@ -15,9 +23,26 @@ const OVERTURE_LICENSES: Record<string, string> = {
 const OVERTURE_ATTRIBUTION = 'https://docs.overturemaps.org/attribution';
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Readable paths under the version: `/data/<v>/<name>`. */
+export function versionAddress(v: string): (name: string) => string {
+  return (name) => `/data/${v}/${name}`;
+}
+
+/**
+ * The address by content of each file now under `outDir`, the dataset of version `v`. A file that
+ * is not there (the tiles of a build that skipped them) has its readable path.
+ */
+export async function contentAddress(outDir: string, v: string): Promise<(name: string) => string> {
+  const urls = contentUrls(await addressFiles(outDir, namesUnder(outDir)));
+  const readable = versionAddress(v);
+  return (name) => urls.get(name) ?? readable(name);
+}
+
 /** I12 manifest from the build outputs; validated with parseManifest before it is returned. */
 export function buildManifest(a: {
   datasetVersion: string;
+  /** The URL of a file by its name in the build's folder. */
+  address: (name: string) => string;
   builtAt: string;
   lock: Lock;
   chunks: ChunkOut[];
@@ -36,19 +61,13 @@ export function buildManifest(a: {
   options?: boolean;
   /** The build wrote `scenarios/fzp/cars.bin` and `car-zones.json`; only emitted with `scenarios`. */
   cars?: boolean;
+  /** The groups' keys, of a live build. */
+  groups?: Manifest['groups'];
   warn?: (msg: string) => void;
 }): Manifest {
-  const v = a.datasetVersion;
-  const base = `/data/${v}`;
-  const lockSources = [...a.lock.sources].sort((x, y) => cmp(x.id, y.id));
+  const { address } = a;
   const overture = a.lock.sources.find((s) => s.id === 'overture-buildings');
-  const sources: Manifest['sources'] = lockSources.map((s) => ({
-    id: s.id,
-    ...(s.label !== undefined ? { label: s.label } : {}),
-    url: s.homepage,
-    retrievedAt: s.retrievedAt,
-    license: s.license
-  }));
+  const sources = manifestSources(a.lock);
   for (const { dataset } of [...a.overtureContrib].sort((x, y) => cmp(x.dataset, y.dataset))) {
     let license = OVERTURE_LICENSES[dataset];
     if (license === undefined) {
@@ -66,38 +85,37 @@ export function buildManifest(a: {
     });
   }
   return parseManifest({
-    datasetVersion: v,
+    datasetVersion: a.datasetVersion,
     builtAt: a.builtAt,
     sources,
     chunks: a.chunks.map((c) => ({
       cellId: c.cellId,
       bbox: c.bbox,
-      url: `${base}/${c.path}`,
+      url: address(c.path),
       parcelCount: c.parcelCount
     })),
-    buildingsTiles: `${base}/buildings.pmtiles`,
-    ...(a.meshTiles ? { meshTiles: `${base}/mesh-tiles.pmtiles` } : {}),
-    ...(a.ground ? { terrain: `${base}/terrain.pmtiles`, ground: `${base}/ground.bin` } : {}),
-    basemapTiles: `${base}/basemap.pmtiles`,
-    glyphs: `${base}/fonts/{fontstack}/{range}.pbf`,
-    neighborhoods: `${base}/neighborhoods.geojson`,
-    ...(a.transit ? { transit: `${base}/transit.json` } : {}),
+    buildingsTiles: address('buildings.pmtiles'),
+    ...(a.meshTiles ? { meshTiles: address('mesh-tiles.pmtiles') } : {}),
+    ...(a.ground ? { terrain: address('terrain.pmtiles'), ground: address('ground.bin') } : {}),
+    basemapTiles: address('basemap.pmtiles'),
+    glyphs: address('fonts/{fontstack}/{range}.pbf'),
+    neighborhoods: address('neighborhoods.geojson'),
+    ...(a.transit ? { transit: address('transit.json') } : {}),
     ...(a.scenarios
       ? {
           scenarios: {
             fzp: {
-              parcels: `${base}/scenarios/fzp/parcels.bin`,
-              projects: `${base}/scenarios/fzp/projects.json`,
-              calibration: `${base}/scenarios/fzp/calibration.json`,
-              ...(a.policy ? { policy: `${base}/scenarios/fzp/policy.bin` } : {}),
-              ...(a.options ? { options: `${base}/${OPTIONS_BIN}` } : {}),
-              ...(a.cars
-                ? { cars: `${base}/${CARS_BIN}`, carZones: `${base}/${CAR_ZONES_JSON}` }
-                : {})
+              parcels: address(PARCELS_BIN),
+              projects: address('scenarios/fzp/projects.json'),
+              calibration: address('scenarios/fzp/calibration.json'),
+              ...(a.policy ? { policy: address(POLICY_BIN) } : {}),
+              ...(a.options ? { options: address(OPTIONS_BIN) } : {}),
+              ...(a.cars ? { cars: address(CARS_BIN), carZones: address(CAR_ZONES_JSON) } : {})
             }
           }
         }
-      : {})
+      : {}),
+    ...(a.groups ? { groups: a.groups } : {})
   });
 }
 

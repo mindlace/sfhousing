@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "73a94de2-4a69-430d-8349-72b1cc694cd7",
+  "lots": ["4292008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the shed under the two freeway decks",
+      "value": "one straight gable roof, unbroken",
+      "why": "The decks hide it from above; the open parts between them line up in wall, eave and ridge."
+    },
+    {
+      "what": "west end of the roof",
+      "value": "hipped like the east end",
+      "why": "Only its low edge, at about 3 m, shows past the deck."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53169.749,24226.406],"angle":-11},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-29.8,-5.95],[28.1,-9.8],[29,5.95],[-28.9,10.05]]},{"z":2.8},{"z":3.5,"outline":[[-26.8,1.8],[25.8,-1.75],[25.8,-1.65],[-26.8,1.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "66ab30c7aac1fb85a7939cf0c61c1dec90f35b54bab5cc83d7dd1b4ff4790fa8",
+      "today": "e224ffc2604ff9fb99aaf521342ab971dd6eec5b2bca5995b8e5852d71c73ceb",
+      "points": "0e52a9fef8aae192970e391716fbd4d25f742491aa4bb6203194d051b5cbd5e4"
+    },
+    "points": 70615,
+    "today": {
+      "wallM": 0.335,
+      "roofM": 0.42,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 5,
+      "roofM": 4.996,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

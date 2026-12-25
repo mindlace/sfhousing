@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e69fefc8-e3c0-4a66-90e4-3c4be0bfc8e8",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
+  ],
+  "guesses": [
+    {
+      "what": "solid walls to the ground on the long sides",
+      "value": "at the roof edge",
+      "why": "few points reach the wall under the eave, and parts of the cladding may be missing"
+    },
+    {
+      "what": "even roof slopes",
+      "value": "5.05 m to 5.5 m",
+      "why": "the old roof sags and has holes; the sags are evened out"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55047.407,21051.621],"angle":16.4},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-37.35,-27,37.35,27]},{"z":5}]},
+      {"name":"monitor 1","box":[-37.35,-21.1,0,37.35,-14.5,6.75]},
+      {"name":"monitor 2","box":[-37.35,-3.5,0,37.35,3.3,6.75]},
+      {"name":"monitor 3","box":[-37.35,14.5,0,37.35,21.1,6.75]},
+      {"name":"south lean","levels":[{"z":4,"rect":[-37.35,-27,37.35,-21]},{"z":5.05},{"z":5.4,"rect":[-37.35,-21.1,37.35,-21]}]},
+      {"name":"north lean","levels":[{"z":4,"rect":[-37.35,21,37.35,27]},{"z":5.05},{"z":5.4,"rect":[-37.35,21,37.35,21.1]}]},
+      {"name":"bay 1 low","levels":[{"z":4,"rect":[-37.35,-14.6,37.35,-9]},{"z":5.15},{"z":5.5,"rect":[-37.35,-14.6,37.35,-14.5]}]},
+      {"name":"bay 1 high","levels":[{"z":4,"rect":[-37.35,-9,37.35,-3.4]},{"z":5.15},{"z":5.5,"rect":[-37.35,-3.5,37.35,-3.4]}]},
+      {"name":"bay 2 low","levels":[{"z":4,"rect":[-37.35,3.2,37.35,8.9]},{"z":5.15},{"z":5.5,"rect":[-37.35,3.2,37.35,3.3]}]},
+      {"name":"bay 2 high","levels":[{"z":4,"rect":[-37.35,8.9,37.35,14.6]},{"z":5.15},{"z":5.5,"rect":[-37.35,14.5,37.35,14.6]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "6135fadeebf7dd4b155186d4fb914c60da4ff78eb3daf51074de53c5c8c4b074",
+      "today": "15814e9799c7e579b2403b47e35abf09cba6396b50885434d642d0ae30cb5448",
+      "points": "946d7cd438d8d58f25e2f854b4da8602b1d6830f4f1ddb4ec6cede850b5c225c"
+    },
+    "points": 322936,
+    "today": {
+      "wallM": 0.248,
+      "roofM": 0.626,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.081,
+      "triangles": 72
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

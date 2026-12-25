@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "166e83c4-9309-4cf5-938e-a5bd5f5ff04b",
+  "lots": ["1427010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "covered walk slab",
+      "value": "0.3 m thick, open below",
+      "why": "only its top is measured"
+    },
+    {
+      "what": "northeast corner of the south wing",
+      "value": "at y -9.6",
+      "why": "a tree hides it; it follows the mapped footprint"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46693.706,27760.653],"angle":3.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"west wing","box":[-16.7,-8.1,0,-6.9,19.8,4.15]},
+      {"name":"west wing by the hall","box":[-7.6,-4,0,-2.6,-1.9,4.15]},
+      {"name":"main hall","box":[-2.6,-3.6,0,16.2,15.2,7.75]},
+      {"name":"main hall west bay","box":[-7.6,-2,0,-2.6,10.7,7.75]},
+      {"name":"penthouse","box":[-4.8,4.5,0,-1.9,9.2,10.1]},
+      {"name":"roof stair","box":[-12,4.2,0,-7.6,7.4,7.4]},
+      {"name":"roof stair foot","box":[-14,3.9,0,-12,7.7,5.9]},
+      {"name":"covered walk","box":[-4.3,-12.7,2.8,-2,-3.6,3.1]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[2,-24],[11.9,-24],[11.9,-19.5],[16.2,-19.5],[16.2,-9.6],[11,-9.6],[11,-14],[2.8,-14],[2.8,-9.6],[-2.5,-9.6],[-2.5,-19.5],[2,-19.5]]},{"z":3.75}]},
+      {"name":"south wing raised room","box":[6.5,-23.6,0,11.5,-18.9,6.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a2aae2558f0238bf6b4a7299f638c8b47b08c75a1fb802e96c5337814c1153cf",
+      "today": "afb31b0b2f2fde4593042dbdade68401619875a076e7cbed51e7a6bc71d70b22",
+      "points": "927b8cb36eded5f59f1d91c7b94967da39cbdd891c8cdc92e09e81a7bf577eb9"
+    },
+    "points": 123925,
+    "today": {
+      "wallM": 0.438,
+      "roofM": 0.264,
+      "triangles": 394
+    },
+    "model": {
+      "wallM": 0.399,
+      "roofM": 0.222,
+      "triangles": 206
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

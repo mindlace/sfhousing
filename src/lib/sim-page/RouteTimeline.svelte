@@ -294,8 +294,9 @@
           <span
             data-testid="bound-{v.stage}"
             class="rounded-sm bg-amber-800 px-0.5 text-[9px] leading-3 font-bold text-white dark:bg-amber-300 dark:text-amber-950"
-            >{v.atBound}</span
           >
+            {v.atBound}
+          </span>
         {/if}
       </div>
     {/each}
@@ -400,8 +401,10 @@
             aria-label="Shorten by 0.5 month"
             aria-disabled={v.atBound === 'min'}
             class="min-h-6 min-w-6 rounded-md border border-control-line bg-surface px-2 font-bold text-ink hover:bg-surface-raised aria-disabled:opacity-40 dark:border-control-line-dark dark:bg-surface-dark dark:text-ink-dark dark:hover:bg-surface-dark-raised"
-            onclick={() => step(v, -1)}>−</button
+            onclick={() => step(v, -1)}
           >
+            −
+          </button>
           <input
             id={inputId}
             type="number"
@@ -417,11 +420,13 @@
             aria-label="Lengthen by 0.5 month"
             aria-disabled={v.atBound === 'max'}
             class="min-h-6 min-w-6 rounded-md border border-control-line bg-surface px-2 font-bold text-ink hover:bg-surface-raised aria-disabled:opacity-40 dark:border-control-line-dark dark:bg-surface-dark dark:text-ink-dark dark:hover:bg-surface-dark-raised"
-            onclick={() => step(v, 1)}>+</button
+            onclick={() => step(v, 1)}
           >
-          <span class="text-ink-muted dark:text-ink-dark-muted"
-            >≈ {Math.round(v.months * MONTH_DAYS)} days</span
-          >
+            +
+          </button>
+          <span class="text-ink-muted dark:text-ink-dark-muted">
+            ≈ {Math.round(v.months * MONTH_DAYS)} days
+          </span>
         </div>
         {#if v.atBound}
           <p class="font-semibold text-amber-800 dark:text-amber-300">

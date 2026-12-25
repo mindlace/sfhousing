@@ -49,8 +49,10 @@
                     {#if s.url}<a
                         class="inline-flex min-h-6 items-center underline"
                         href={s.url}
-                        rel="noopener noreferrer">{s.label}</a
-                      >{:else}{s.label}{/if}
+                        rel="noopener noreferrer"
+                      >
+                        {s.label}
+                      </a>{:else}{s.label}{/if}
                     <span class="text-(--about-muted)">{TIER_LABEL[s.tier]}</span>
                   </div>
                 {/each}

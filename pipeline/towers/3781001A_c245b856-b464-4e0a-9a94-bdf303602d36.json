@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c245b856-b464-4e0a-9a94-bdf303602d36",
+  "lots": ["3781001A"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.6 m",
+      "why": "read from the roof heights on a 0.25 m grid"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51754.17,26420.247],"angle":44.9},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"rect":[-11.4,-20.8,11.3,21.2]},{"z":13.7},{"z":13.7,"rect":[-10.8,-20.2,10.7,20.6]},{"z":14.3,"rect":[-10.8,-20.2,-10.7,20.6]}]},
+      {"name":"parapet","levels":[{"z":13.2,"rect":[-11.4,-20.8,11.3,21.2],"holes":[[[-10.8,-20.2],[10.7,-20.2],[10.7,20.6],[-10.8,20.6]]]},{"z":15.1}]},
+      {"name":"stair house","levels":[{"z":13,"outline":[[-9.6,9.1],[-7.4,9.1],[-7.4,12],[-4.1,12],[-4.1,14.2],[-9.6,14.2]]},{"z":17}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c537eb8f8208cd35c7b6f62d01c98d2208f80b83c748826379dd5d52e5b19285",
+      "today": "8a134848b9b413420babd5453b2b71dd4959170efa91e832f3186b8ec2ddbd6e",
+      "points": "f024f7e0952a48268fadd27453ff3f59f2f1e45ee7acfda52972a30e60ba591d"
+    },
+    "points": 108787,
+    "today": {
+      "wallM": 0.329,
+      "roofM": 0.145,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.099,
+      "triangles": 56
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

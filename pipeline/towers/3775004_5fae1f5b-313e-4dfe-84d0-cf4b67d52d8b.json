@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5fae1f5b-313e-4dfe-84d0-cf4b67d52d8b",
+  "lots": ["3775004","3775005","3775106"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "west ledge below its top",
+      "value": "solid to the ground",
+      "why": "the neighbour hides the wall under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52997.948,27601.834],"angle":44.8},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"rect":[-14.2,-10.6,15.9,10.4]},{"z":12.8},{"z":12.8,"rect":[-14.2,-10.6,15.9,10.4],"holes":[[[-13.5,-9.9],[15.3,-9.9],[15.3,9.8],[-13.5,9.8]]]},{"z":14.25}]},
+      {"name":"roof west","levels":[{"z":0,"rect":[-13.6,-10,2.5,9.9]},{"z":12.95},{"z":13.35,"rect":[-13.6,-10,-13.5,9.9]}]},
+      {"name":"roof east","levels":[{"z":0,"rect":[2.5,-10,15.4,9.9]},{"z":12.95},{"z":13.35,"rect":[15.3,-10,15.4,9.9]}]},
+      {"name":"west ledge","box":[-14.8,-10.6,0,-14.1,10.4,11.6]},
+      {"name":"stair head","box":[-1.2,6.6,12.8,2.6,10,16.45]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "23dd5548fa13af39acc11937dd0b2f15717fe606a02fab38b906777cd510def5",
+      "today": "bdb159b04957d6b21186bcceb636a1df6024d0ac443c02a9928e2c7cc5ec7796",
+      "points": "76e579c8a741762fd1ca571c3606bf5d86db49c2222656661adce8e94bb6bb8a"
+    },
+    "points": 93024,
+    "today": {
+      "wallM": 0.393,
+      "roofM": 0.209,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.222,
+      "roofM": 0.173,
+      "triangles": 64
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.11,
+    "pastSilentShare": 0
+  }
+}

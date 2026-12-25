@@ -62,8 +62,10 @@
         class={btn}
         data-testid="reset-submit"
         disabled={busy}
-        aria-busy={busy ? 'true' : undefined}>{AUTH_COPY.resetSubmit}</button
+        aria-busy={busy ? 'true' : undefined}
       >
+        {AUTH_COPY.resetSubmit}
+      </button>
     </form>
   {:else}
     <p data-testid="reset-invalid">{AUTH_COPY.resetInvalid}</p>

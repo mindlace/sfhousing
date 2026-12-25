@@ -536,8 +536,10 @@
         type="button"
         data-testid="reward-accept"
         class={[BUTTON_PRIMARY, reveal.phase !== 'accept' && 'invisible']}
-        onclick={pressAccept}>Accept</button
+        onclick={pressAccept}
       >
+        Accept
+      </button>
     </div>
   </div>
 </dialog>

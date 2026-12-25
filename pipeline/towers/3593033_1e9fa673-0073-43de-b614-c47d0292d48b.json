@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1e9fa673-0073-43de-b614-c47d0292d48b",
+  "lots": ["3593033"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "straight, on the lot line",
+      "why": "the building next door hides most of it from the survey"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51170.255,25147.132],"angle":2.6},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-15.6],[15.6,-15.2],[14.9,15.7],[-15.9,15.1]]},{"z":6.1}]},
+      {"name":"raised roof edge","levels":[{"z":5.5,"outline":[[-15.4,-15.6],[15.6,-15.2],[14.9,15.7],[-15.9,15.1]],"holes":[[[-13.9,-14.1],[14.1,-13.7],[13.4,14.2],[-14.4,13.6]]]},{"z":6.1},{"z":6.35,"outline":[[-15.4,-15.6],[15.6,-15.2],[14.9,15.7],[-15.9,15.1]],"holes":[[[-14.9,-15.1],[15.1,-14.7],[14.4,15.2],[-15.4,14.6]]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "5843f48ea0c9a28d9fe70856802ac03dc92dc710179ce2ca52112abe2455f7c3",
+      "today": "fd47444345d85eecaeaa6aeea6b1848b5df1cbdcc2fa34fae6f67fd8bdcf9d69",
+      "points": "d549306bcc4cf8a00d83772eccd208bef530ef60a2a90474ab5089f1d493fede"
+    },
+    "points": 64624,
+    "today": {
+      "wallM": 0.381,
+      "roofM": 0.192,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.301,
+      "roofM": 0.174,
+      "triangles": 30
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

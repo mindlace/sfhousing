@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "de0694cd-25bb-4eb4-9425-7750ee56a0cd",
+  "lots": ["4644001","4644011"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "terrace base",
+      "value": "solid to the ground",
+      "why": "the points show the terraces' tops, not what stands under them"
+    },
+    {
+      "what": "outside stair",
+      "value": "solid under the flight",
+      "why": "the points show the treads, not the underside"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the points show the roofs' tops, not their undersides"
+    },
+    {
+      "what": "terrace rails",
+      "value": "0.3 to 0.4 m thick, closed, at one height",
+      "why": "the points show the side rails' tops; along the front edge plants hide part of the rail"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54891.874,21832.68],"angle":-35.1},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-11.2,-7.7,11.5,10.9]},{"z":8.5}]},
+      {"name":"west aisle roof","levels":[{"z":8.35,"rect":[-12.1,-8.1,-6.4,11.5]},{"z":8.65},{"z":9.55,"rect":[-6.5,-8.1,-6.4,11.5]}]},
+      {"name":"east aisle roof","levels":[{"z":8.35,"rect":[6.6,-8.1,12.2,11.5]},{"z":8.65},{"z":9.55,"rect":[6.6,-8.1,6.7,11.5]}]},
+      {"name":"nave","levels":[{"z":8,"rect":[-6.8,-8.1,7.1,10.3]},{"z":11.5},{"z":12.5,"rect":[0.1,-8.1,0.2,10.3]}]},
+      {"name":"rear ledge","levels":[{"z":8.35,"rect":[-6.3,10,6.3,12.1]},{"z":8.8},{"z":8.8,"rect":[-6.3,10,6.3,12.1],"holes":[[[-3.5,10.5],[6,10.5],[6,11.3],[-3.5,11.3]]]},{"z":9.7}]},
+      {"name":"front terraces","levels":[{"z":0,"outline":[[-11.2,-12.3],[-4.9,-12.3],[-4.9,-10.9],[-3.6,-9.8],[-0.5,-9.8],[-0.5,-13.6],[5.8,-13.6],[5.8,-11],[7.4,-11],[7.4,-7.5],[-11.2,-7.5]]},{"z":4}]},
+      {"name":"low terrace","box":[-0.5,-14.9,0,7.7,-10.8,3.4]},
+      {"name":"terrace rail, west","levels":[{"z":3,"outline":[[-11.2,-12.3],[-4.9,-12.3],[-4.9,-10.9],[-3.6,-9.8],[-0.5,-9.8],[-0.5,-9.4],[-3.75,-9.4],[-5.3,-10.7],[-5.3,-11.9],[-10.8,-11.9],[-10.8,-7.5],[-11.2,-7.5]]},{"z":5.1}]},
+      {"name":"terrace rail, east","box":[7.1,-11,3,7.4,-7.5,5]},
+      {"name":"planter","levels":[{"z":3,"outline":[[0.9,-13.6],[5.6,-13.6],[5.6,-12.6],[1.9,-12.6],[1.9,-9.6],[0.9,-9.6]]},{"z":4.5}]},
+      {"name":"outside stair","levels":[{"z":3.5,"rect":[-9.4,-8.9,0.7,-7.5]},{"z":4},{"z":6.55,"rect":[-6,-8.9,0.7,-7.5]},{"z":6.55,"rect":[-4.7,-8.9,0.7,-7.5]},{"z":8.8,"rect":[-1.4,-8.9,0.7,-7.5]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d06c8178c5475e5591c6a56be3b5daeea319e6fab5475fd6963f9c30de0c4703",
+      "today": "5ae5171c2680540d92280c7fe0a64d58b66247e627f5ac07aa7d908e922cff02",
+      "points": "fb72d7dc4eb827bb7afa7a9f94fecab43e5ed50ccde4e3da9e966da8efbc4dac"
+    },
+    "points": 48019,
+    "today": {
+      "wallM": 0.45,
+      "roofM": 0.166,
+      "triangles": 410
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.152,
+      "triangles": 286
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

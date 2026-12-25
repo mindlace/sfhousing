@@ -64,7 +64,7 @@ describe('PublishButton', () => {
     (btn.element() as HTMLElement).blur();
     await expect.element(tooltip()).not.toBeInTheDocument();
     await userEvent.hover(btn);
-    await expect.element(tooltip()).toHaveTextContent(COPY.disabledHint);
+    await expect.element(tooltip()).toMatchTextContent(COPY.disabledHint);
     await expect.element(tooltip()).toBeVisible();
   });
 
@@ -72,7 +72,7 @@ describe('PublishButton', () => {
     await renderAtRest(empty());
     await userEvent.tab();
     await expect.element(opener()).toHaveFocus();
-    await expect.element(tooltip()).toHaveTextContent('Paint something first.');
+    await expect.element(tooltip()).toMatchTextContent('Paint something first.');
     await expect.element(tooltip()).toBeVisible();
     await expect.element(opener()).toHaveAccessibleDescription(COPY.disabledHint);
   });
@@ -93,7 +93,7 @@ describe('PublishButton', () => {
     // element.click() moves no focus, as a tap in iOS Safari does not.
     (opener().element() as HTMLElement).click();
     await expect.element(opener()).toHaveFocus();
-    await expect.element(tooltip()).toHaveTextContent(COPY.disabledHint);
+    await expect.element(tooltip()).toMatchTextContent(COPY.disabledHint);
     expect(document.querySelector('dialog[open]')).toBeNull();
   });
 

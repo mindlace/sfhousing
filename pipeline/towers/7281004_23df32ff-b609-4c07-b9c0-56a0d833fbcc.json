@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "23df32ff-b609-4c07-b9c0-56a0d833fbcc",
+  "lots": ["7281004","7281007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and east walls",
+      "value": "at y 11.1 and x 51.6",
+      "why": "the roof is covered with earth and level with the ground there; the edges follow the mapped footprint and the end of the south wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[43168.504,21542.11],"angle":-17.8},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"rect":[-49,-11.1,51.6,11.1]},{"z":2.4,"rect":[-49,-11.1,51.6,11.1]},{"z":2.8,"rect":[-49,-11.1,51.6,-11]}]},
+      {"name":"west end","box":[-51.9,-1.4,0,-48,11.1,2.5]},
+      {"name":"south parapet","box":[-49,-11.1,0,51.6,-10.5,3.9]},
+      {"name":"west parapet","box":[-51.9,-1.4,0,-51.4,8.3,3.9]},
+      {"name":"west vent stack","box":[-19.9,1.7,0,-18.2,9.1,5.8]},
+      {"name":"east vent stack","box":[25.8,1.5,0,27.4,9.1,5.8]},
+      {"name":"west vent","box":[-20,9.3,0,-18.1,11,6.6]},
+      {"name":"east vent","box":[25.8,9.3,0,27.5,11,6.6]},
+      {"name":"skylights","box":[-44.3,-1,0,-41,1.5,3.8]},
+      {"name":"skylights","box":[-26,-1,0,-22.7,1.5,3.8]},
+      {"name":"skylights","box":[-13.9,-1,0,-10.600000000000001,1.5,3.8]},
+      {"name":"skylights","box":[7.5,-1,0,10.8,1.5,3.8]},
+      {"name":"cooling plant","box":[32.9,-6.9,0,37.3,-0.6,4.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "276f3bb6383df3591899238d00e3b8289316884fbffa3a44495f8fa72e2a8be0",
+      "today": "c08991b896db509820b805609913242a35a7fb45f4422abd067bf6a51271dd5e",
+      "points": "8990dbe70f049b2d63e9b0a7c1869736e98f61b10eb1d397f485f39257fbcd67"
+    },
+    "points": 237095,
+    "today": {
+      "wallM": 2.587,
+      "roofM": 2.375,
+      "triangles": 94
+    },
+    "model": {
+      "wallM": 3.595,
+      "roofM": 2.712,
+      "triangles": 194
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

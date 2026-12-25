@@ -14,8 +14,10 @@
   type="button"
   data-header-menu
   aria-expanded={menuOpen}
-  onclick={() => (menuOpen = !menuOpen)}>Menu</button
+  onclick={() => (menuOpen = !menuOpen)}
 >
+  Menu
+</button>
 <div class={menuOpen ? '' : 'hidden'} data-testid="menu-panel">
   <a href="/about" onclick={() => (menuOpen = false)}>About in the Menu</a>
 </div>

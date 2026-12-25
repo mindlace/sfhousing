@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "782a8ffa-42bd-4ef6-91e2-9e93f679ef34",
+  "lots": ["4293012","4293016","4293018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls below the roof",
+      "value": "straight down from the roof edge",
+      "why": "The neighbours stand against both long sides, so no points show those walls."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53276.869,24202.163],"angle":4.3},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-30.6,-7.9],[-8,-7.9],[30.4,-7.9],[30.4,7.9],[-8,7.9],[-30.6,7.9]]},{"z":7.05},{"z":7.3,"outline":[[-30.5,-7.3],[-8,-7.3],[25.5,-2.4],[25.5,3.2],[-8,7.8],[-30.5,7.8]]},{"z":7.4,"outline":[[-27.5,-4.5],[-8,-4.2],[24,-0.05],[24,0.05],[-8,5],[-27.5,5]]},{"z":7.6,"outline":[[-24,-0.6],[-20,-0.6],[-12,-0.05],[-12,0.05],[-20,0.6],[-24,0.6]]}]},
+      {"name":"east front","box":[29.8,-7.9,0,30.4,7.9,7.65]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "552700578b9c742d0eea20f46731fb66dbd5e2cb21af7d21b52b76787b80b08a",
+      "today": "8c27556e347f20524770ad7e08ec5f4b287c266d98881c6dc55fdfed0cddd787",
+      "points": "2cdc5e923faf06d127476bf69b8b9f5262d58560df14a7c8f1b0cbabdc390c23"
+    },
+    "points": 83298,
+    "today": {
+      "wallM": 0.119,
+      "roofM": 0.122,
+      "triangles": 90
+    },
+    "model": {
+      "wallM": 0.074,
+      "roofM": 0.076,
+      "triangles": 62
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

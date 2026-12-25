@@ -4,20 +4,22 @@ import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { encodeCarData, type CarData } from '../../../src/lib/data/cars-codec';
-import type { Manifest } from '../../../src/lib/data/manifest';
 import type { ScenarioParcels } from '../../../src/lib/data/scenario-codec';
 import { CARS_BIN, CAR_ZONES_JSON } from '../../lib/scenario-files';
 import { checkCars } from '../../steps/check';
+import { buildManifest, versionAddress } from '../../steps/manifest';
 
-const V = 'fixture-0';
-const fzp = (cars: boolean) => ({
-  parcels: `/data/${V}/scenarios/fzp/parcels.bin`,
-  projects: `/data/${V}/scenarios/fzp/projects.json`,
-  calibration: `/data/${V}/scenarios/fzp/calibration.json`,
-  ...(cars ? { cars: `/data/${V}/${CARS_BIN}`, carZones: `/data/${V}/${CAR_ZONES_JSON}` } : {})
-});
 const manifest = (cars: boolean) =>
-  ({ datasetVersion: V, scenarios: { fzp: fzp(cars) } }) as unknown as Manifest;
+  buildManifest({
+    datasetVersion: 'fixture-0',
+    address: versionAddress('fixture-0'),
+    builtAt: '2026-10-10T00:00:00.000Z',
+    lock: { sources: [] },
+    chunks: [],
+    overtureContrib: [],
+    scenarios: true,
+    cars
+  });
 /** Three lots: 10, 4 and 7 homes. */
 const parcels = { count: 3, existingUnits: Uint16Array.from([10, 4, 7]) } as ScenarioParcels;
 

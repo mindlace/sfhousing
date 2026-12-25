@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "382fcc36-d950-404d-9a76-ec9426b1f58d",
+  "lots": ["5242015"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the glazed ridge monitor's middle",
+      "value": "closed",
+      "why": "the aerial shows open framing or clear glass between its dark ends; most of the points lie on its slope"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53359.514,23092.526],"angle":-35.4},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"south hall south slope","levels":[{"z":0,"rect":[-15.2,-15.15,12.6,-10.1]},{"z":7.41,"rect":[-15.2,-15.15,12.6,-10.1]},{"z":9.13,"rect":[-15.2,-10.4,12.6,-10.1]}]},
+      {"name":"south hall south slope, east of the solar panels","levels":[{"z":0,"rect":[12.6,-15.15,15.5,-10.1]},{"z":7.2,"rect":[12.6,-15.15,15.5,-10.1]},{"z":9,"rect":[12.6,-10.25,15.5,-10.1]}]},
+      {"name":"south hall north slope","levels":[{"z":0,"rect":[-15.2,-10.1,15.5,-5]},{"z":7.25,"rect":[-15.2,-10.1,15.5,-5]},{"z":9.13,"rect":[-15.2,-10.1,15.5,-9.85]}]},
+      {"name":"middle hall south slope","levels":[{"z":0,"rect":[-15.2,-5,13.4,0]},{"z":7.33,"rect":[-15.2,-5,13.4,0]},{"z":9.08,"rect":[-15.2,-0.3,13.4,0]}]},
+      {"name":"middle hall south slope, east of the solar panels","levels":[{"z":0,"rect":[13.4,-5,15.5,0]},{"z":7.13,"rect":[13.4,-5,15.5,0]},{"z":8.91,"rect":[13.4,-0.1,15.5,0]}]},
+      {"name":"middle hall north slope","levels":[{"z":0,"rect":[-15.2,0,15.5,5.1]},{"z":7.33,"rect":[-15.2,0,15.5,5.1]},{"z":9.08,"rect":[-15.2,0,15.5,0.3]}]},
+      {"name":"north hall south slope","levels":[{"z":0,"rect":[-15.2,5.1,12.7,9.65]},{"z":7.36,"rect":[-15.2,5.1,12.7,9.65]},{"z":9.05,"rect":[-15.2,9.55,12.7,9.65]}]},
+      {"name":"north hall south slope, east of the solar panels","levels":[{"z":0,"rect":[12.7,5.1,15.5,9.65]},{"z":7.06,"rect":[12.7,5.1,15.5,9.65]},{"z":8.75,"rect":[12.7,9.55,15.5,9.65]}]},
+      {"name":"north hall north slope","levels":[{"z":0,"rect":[-15.2,9.65,15.5,15.2]},{"z":7.14,"rect":[-15.2,9.65,15.5,15.2]},{"z":9.05,"rect":[-15.2,9.65,15.5,9.9]}]},
+      {"name":"ridge monitor","levels":[{"z":7,"rect":[-14.2,0.3,14.7,4.9]},{"z":8.2,"rect":[-14.2,0.3,14.7,4.9]},{"z":9.82,"rect":[-14.2,0.3,14.7,1]}]},
+      {"name":"west end pier","box":[-15.2,4.8,7,-14.4,5.6,8.75]},
+      {"name":"east end pier","box":[14.7,5,7,15.5,5.9,8.7]},
+      {"name":"roof vent","box":[-12.7,10.8,8,-11.4,12,9.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a9bf61757cf2a632d415673152f0aa520842ce22b410542ab5ff1791cc12f527",
+      "today": "38c06c05687c69af33aec1f1701d5c78a713ad9eb738ac6255c10736b159c906",
+      "points": "b47e125850cdf973b5c94793eca0a74fab05fc17d7742be0d711ed99baf3bccd"
+    },
+    "points": 61622,
+    "today": {
+      "wallM": 0.273,
+      "roofM": 0.091,
+      "triangles": 198
+    },
+    "model": {
+      "wallM": 0.245,
+      "roofM": 0.086,
+      "triangles": 176
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

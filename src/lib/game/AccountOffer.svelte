@@ -110,9 +110,9 @@
     {:else if claimed}
       <a class="{BUTTON_QUIET} self-start" href="/account">@{handle}</a>
       {#if !hasEmail}
-        <a class="{BUTTON_QUIET} self-start" href="/account"
-          >Add an email to play on another device</a
-        >
+        <a class="{BUTTON_QUIET} self-start" href="/account">
+          Add an email to play on another device
+        </a>
       {/if}
     {:else}
       <p>{syncText('local')}</p>

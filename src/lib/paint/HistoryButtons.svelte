@@ -48,14 +48,18 @@
     title={undoName}
     disabled={!canUndo}
     class={BTN}
-    onclick={() => onundo()}>{@render icon(HISTORY_ICONS.undo)}</button
+    onclick={() => onundo()}
   >
+    {@render icon(HISTORY_ICONS.undo)}
+  </button>
   <button
     type="button"
     aria-label={redoName}
     title={redoName}
     disabled={!canRedo}
     class={BTN}
-    onclick={() => onredo()}>{@render icon(HISTORY_ICONS.redo)}</button
+    onclick={() => onredo()}
   >
+    {@render icon(HISTORY_ICONS.redo)}
+  </button>
 </div>

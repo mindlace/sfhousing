@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "32bceb43-f7d6-4dc9-ab42-e039c9b68a6d",
+  "lots": ["5370060","5370061"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east wall",
+      "value": "straight down from the roof edge",
+      "why": "the neighbour stands against it"
+    },
+    {
+      "what": "south wall",
+      "value": "straight down from the roof edge",
+      "why": "the next hall stands against it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51918.062,22636.876],"angle":4.4},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"low wing","levels":[{"z":0,"outline":[[-17.25,-5.5],[-2.2,-5.5],[-2.2,16.5],[-13.6,16.5],[-17.25,10.8]]},{"z":3.3}]},
+      {"name":"low wing slope","levels":[{"z":0,"rect":[-15,-5.5,-2.2,0.6]},{"z":3.3},{"z":3.65,"rect":[-2.3,-5.5,-2.2,0.6]}]},
+      {"name":"low wing south parapet","box":[-17.25,-5.5,0,-2.2,-5.1,4]},
+      {"name":"north wing","levels":[{"z":0,"rect":[-11.3,16.5,3.3,23.8]},{"z":2.93},{"z":3.36,"rect":[-11.3,16.5,3.3,16.6]}]},
+      {"name":"north-east wing","box":[3.3,13.5,0,13.2,20.8,3.37]},
+      {"name":"north-east strip","box":[3.3,13,0,14.5,22,2.93]},
+      {"name":"north-east parapet","box":[12.9,13.5,0,13.2,20.8,3.97]},
+      {"name":"north-east north parapet","box":[3.3,20.5,0,13.2,20.8,3.97]},
+      {"name":"upper hall west","levels":[{"z":0,"rect":[-9.1,0.5,-1.8,16.6]},{"z":4.7},{"z":5.09,"rect":[-1.9,0.5,-1.8,16.6]}]},
+      {"name":"upper hall east","levels":[{"z":0,"rect":[-1.8,0.5,13.2,13.5]},{"z":4.4},{"z":5.09,"rect":[-1.8,0.5,-1.7,13.5]}]},
+      {"name":"upper hall north-east","levels":[{"z":0,"rect":[-1.8,13.5,6.2,16.6]},{"z":4.72},{"z":5.09,"rect":[-1.8,13.5,-1.7,16.6]}]},
+      {"name":"shed west","levels":[{"z":0,"rect":[-5.9,-23.4,5.3,-5.3]},{"z":4.16},{"z":7.92,"rect":[5.2,-23.4,5.3,-5.3]}]},
+      {"name":"shed north-west","levels":[{"z":0,"rect":[-2.2,-5.3,5.3,1.1]},{"z":5.2},{"z":7.82,"rect":[5.2,-5.3,5.3,1.1]}]},
+      {"name":"shed east","levels":[{"z":0,"rect":[5.3,-23.4,13.2,1.1]},{"z":5.42},{"z":7.92,"rect":[5.3,-23.4,5.4,1.1]}]},
+      {"name":"sawtooth","levels":[{"z":6,"rect":[3.7,-17.6,5.4,-5.2]},{"z":7.9},{"z":8.42,"rect":[3.7,-17.6,3.8,-5.2]}]},
+      {"name":"office","box":[-17.15,-23.4,0,-5.1,-16.1,6.67]},
+      {"name":"office parapet","box":[-17.15,-23.4,0,-5.1,-22.9,7.35]},
+      {"name":"office roof slope","levels":[{"z":0,"rect":[-5.1,-23.4,-1.7,-19.9]},{"z":5.75},{"z":6.9,"rect":[-5.1,-23.4,-5,-19.9]}]},
+      {"name":"east strip","box":[13.2,-23.4,0,14.5,13,9.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3319e4459f3e54ebcf738ae18e81b1facd3e3a817756e5aa6a7bf6d7e2812bdd",
+      "today": "e9feee73a56ef3ab0b361cac9b672929ef3dc85cb6e0cd592a4f8b8ff3d4c0a1",
+      "points": "b3a060dd3155effba2d4d8223368cb886d1eb0f13464884f27ccabbea358fd02"
+    },
+    "points": 127798,
+    "today": {
+      "wallM": 0.167,
+      "roofM": 0.161,
+      "triangles": 412
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.136,
+      "triangles": 246
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -128,8 +128,8 @@ describe('TransitLayerRow', () => {
     await expect.element(chip(/^Muni Rapid/)).toHaveAttribute('aria-pressed', 'false');
     await expect.element(distance(1)).toHaveValue(402);
     await expect.element(distance(2)).toHaveValue(805);
-    await expect.element(band(1)).toHaveTextContent(/8\s*stories/);
-    await expect.element(band(2)).toHaveTextContent(/4\s*stories/);
+    await expect.element(band(1)).toMatchTextContent(/8\s*stories/);
+    await expect.element(band(2)).toMatchTextContent(/4\s*stories/);
     await expect.element(page.getByRole('button', { name: 'Add band' })).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Remove layer' })).toBeVisible();
     // The editor follows the select button.
@@ -141,7 +141,7 @@ describe('TransitLayerRow', () => {
 
   it('without a catalog a chip reads the stop label alone', async () => {
     setup({ catalog: null });
-    await expect.element(chip(/^Muni Metro/)).toHaveTextContent(/^\s*Muni Metro\s*$/);
+    await expect.element(chip(/^Muni Metro/)).toMatchTextContent(/^\s*Muni Metro\s*$/);
   });
 
   it('a saved rule out of order shows innermost first', async () => {
@@ -435,7 +435,7 @@ describe('TransitLayerRow', () => {
     it('shows the stop types as text, with no chip', async () => {
       render(TransitLayerRowHost, { props: { rule: metro, part: 'stops', stopsFixed: true } });
       const group = page.getByRole('group', { name: 'Stop types' });
-      await expect.element(group).toHaveTextContent(STOP_LABELS.metro);
+      await expect.element(group).toMatchTextContent(STOP_LABELS.metro);
       expect(group.getByRole('button').elements()).toHaveLength(0);
     });
   });

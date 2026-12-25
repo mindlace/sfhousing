@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "98d0797e-4b56-460b-8fb9-7d323baf78d7",
+  "lots": ["4811011","4811012"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ledge and canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "side and rear walls below 5.5 m",
+      "value": "straight down from above",
+      "why": "the neighbours hide them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53514.633,21409.267],"angle":-35.5},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-15.2,-15.1],[15.2,-15.1],[15.2,13.8],[-15.2,13.8]]},{"z":11.3},{"z":11.6,"outline":[[-15.2,-2.8],[15.2,-2.8],[15.2,-2.7],[-15.2,-2.7]]}]},
+      {"name":"rear terrace","box":[-15.2,13,0,15.2,15.3,8.35]},
+      {"name":"terrace parapet","box":[-15.2,14.9,8,15.2,15.3,9.6]},
+      {"name":"penthouse","levels":[{"z":11,"outline":[[-11.1,-13.7],[-4.9,-13.7],[-4.9,-8.4],[-8,-8.4],[-8,-9.1],[-11.1,-9.1]]},{"z":13.8}]},
+      {"name":"bay head","box":[-2.3,-15.85,10.9,9.9,-14.5,11.2]},
+      {"name":"second ledge","box":[-2.3,-15.85,6.2,9.9,-14.5,6.5]},
+      {"name":"entrance canopy","box":[-2.3,-16.2,3.1,10,-14.5,3.4]},
+      {"name":"door canopy","box":[-9.5,-15.8,3.1,-6.6,-14.5,3.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "49b707998a0b5a87e498ba04274f0dcfc1c4aef8db09fd54005f142087121985",
+      "today": "b9add33a2f9ca0c04437e14fba6005744aa4a9a45eb28b67cd43df345d0ba1cb",
+      "points": "3dc195e4bb0384090463bfbe4f7d586963018e093a2f26ede7a1ecc33a1c7eb9"
+    },
+    "points": 70996,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.18,
+      "triangles": 214
+    },
+    "model": {
+      "wallM": 0.152,
+      "roofM": 0.114,
+      "triangles": 124
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

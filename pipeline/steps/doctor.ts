@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { TOOL_VERSIONS } from '../config';
+import { MAP_TOOL_VERSIONS } from '../config/map';
 import { sharedCache, type SharedCache } from '../lib/cache-root';
 import { openDuck } from '../lib/duck';
 import { run as realRun, which as realWhich } from '../lib/exec';
@@ -62,10 +62,24 @@ export function boxesLockCheck(lockPath: string): DoctorCheck {
     : { name: 'boxes-lock', ok: true, found: `${BOXES_ID} current` };
 }
 
+/** What the checks ask the machine through. */
+export interface ToolDeps {
+  run: typeof realRun;
+  which: typeof realWhich;
+}
+
+/** Required: the tippecanoe on the path is the pinned one, which the map's key names. */
+export async function tippecanoeCheck({ run, which }: ToolDeps): Promise<DoctorCheck> {
+  const hint = `brew install tippecanoe (need ${MAP_TOOL_VERSIONS.tippecanoe})`;
+  if (!(await which('tippecanoe'))) return { name: 'tippecanoe', ok: false, hint };
+  const r = await run('tippecanoe', ['--version']);
+  const out = `${r.stdout}${r.stderr}`.trim();
+  const ok = r.code === 0 && out.includes(`v${MAP_TOOL_VERSIONS.tippecanoe}`);
+  return { name: 'tippecanoe', ok, found: out || undefined, hint: ok ? undefined : hint };
+}
+
 export async function doctor(
-  deps: {
-    run: typeof realRun;
-    which: typeof realWhich;
+  deps: ToolDeps & {
     nodeVersion?: string;
     /** The main lock (default pipeline/sources.lock.json). */
     lockPath?: string;
@@ -90,20 +104,7 @@ export async function doctor(
     hint: major >= 22 ? undefined : 'install Node >=22 (see .nvmrc / engines in package.json)'
   });
 
-  const tipHint = 'brew install tippecanoe';
-  if (!(await which('tippecanoe'))) {
-    checks.push({ name: 'tippecanoe', ok: false, hint: tipHint });
-  } else {
-    const r = await run('tippecanoe', ['--version']);
-    const out = `${r.stdout}${r.stderr}`.trim();
-    const ok = r.code === 0 && out.includes(`v${TOOL_VERSIONS.tippecanoe}`);
-    checks.push({
-      name: 'tippecanoe',
-      ok,
-      found: out || undefined,
-      hint: ok ? undefined : `${tipHint} (need ${TOOL_VERSIONS.tippecanoe})`
-    });
-  }
+  checks.push(await tippecanoeCheck({ run, which }));
 
   const pmHint = 'brew install pmtiles';
   if (!(await which('pmtiles'))) {
@@ -111,17 +112,17 @@ export async function doctor(
   } else {
     const r = await run('pmtiles', ['version']);
     let out = `${r.stdout}${r.stderr}`.trim();
-    let ok = r.code === 0 && out.includes(TOOL_VERSIONS.pmtiles);
+    let ok = r.code === 0 && out.includes(MAP_TOOL_VERSIONS.pmtiles);
     if (r.code === 0 && !ok && /\bdev\b/.test(out)) {
       const b = await run('brew', ['list', '--versions', 'pmtiles']);
       out = b.stdout.trim();
-      ok = b.code === 0 && out.includes(TOOL_VERSIONS.pmtiles);
+      ok = b.code === 0 && out.includes(MAP_TOOL_VERSIONS.pmtiles);
     }
     checks.push({
       name: 'pmtiles',
       ok,
       found: out || undefined,
-      hint: ok ? undefined : `${pmHint} (need ${TOOL_VERSIONS.pmtiles})`
+      hint: ok ? undefined : `${pmHint} (need ${MAP_TOOL_VERSIONS.pmtiles})`
     });
   }
 

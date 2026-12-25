@@ -120,7 +120,7 @@ describe('the federal level and the award rows', () => {
   });
   it('prints the live record built by fundingRecord with its figures and no placeholder', () => {
     const input = {
-      datasetVersion: 'live-1',
+      mode: 'live',
       mohcdDay: '2026-10-10',
       ctcacAwards: readFileSync(CTCAC_AWARDS_CSV, 'utf8'),
       mohcd: [

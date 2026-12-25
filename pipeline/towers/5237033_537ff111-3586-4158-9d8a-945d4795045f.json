@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "537ff111-3586-4158-9d8a-945d4795045f",
+  "lots": ["5237033"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "the points give its top and faces only roughly"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53959.15,22793.26],"angle":-35.5},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"outline":[[-14.65,-18.35],[14.75,-18.35],[14.75,18.45],[-14.65,18.45]],"holes":[[[-14.3,-18],[14.4,-18],[14.4,18.1],[-14.3,18.1]]]},{"z":7.1}]},
+      {"name":"roof","levels":[{"z":0,"outline":[[-14.3,-18],[14.4,-18],[14.4,18.1],[-14.3,18.1]]},{"z":6.34},{"z":6.72,"outline":[[-0.05,-18],[0.05,-18],[0.05,18.1],[-0.05,18.1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ad2bfea2b7fa3dfa186c38e6b3ae546caf8ac346eaa5a6faac779d4c77739e46",
+      "today": "883505064c3a1ddda92bc075301823e83c7dbc17cc592b2ccd2f8851a9af5c8c",
+      "points": "667eef76953acf0cecf42efeb176e493eb91518f9356c4391713ebd581200c71"
+    },
+    "points": 112433,
+    "today": {
+      "wallM": 0.175,
+      "roofM": 0.167,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.057,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

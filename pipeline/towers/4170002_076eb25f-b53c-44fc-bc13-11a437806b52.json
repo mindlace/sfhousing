@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "076eb25f-b53c-44fc-bc13-11a437806b52",
+  "lots": ["4170002","4170003","4170004","4170010","4170011"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the three porch roofs",
+      "value": "0.3 m",
+      "why": "the points show their tops and the street wall that carries the outer two, not their undersides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53230.012,24815.259],"angle":5.6},
+  "pastFootprintM": 6,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"outline":[[-24.5,-12.1],[24.8,-13.1],[25,-3.3],[21.6,-3.3],[21.7,2.3],[25.1,2.3],[25.3,12],[-24,13.1],[-24.2,3.2],[-21,3.2],[-21,2.2],[-23.4,2.2],[-24.3,1.5],[-24.7,0.3],[-24.3,-0.9]]},{"z":8.15}]},
+      {"name":"skylight","levels":[{"z":8,"outline":[[-12,-0.6],[12.7,-1],[12.7,0.6],[-12,1]]},{"z":8.65}]},
+      {"name":"plant","box":[15.2,3.3,8,18.8,5.1,9.6]},
+      {"name":"north porch","box":[-29.8,10.4,3.9,-23.5,13,4.2]},
+      {"name":"middle porch","box":[-26.5,3.4,4,-23.5,5.8,4.3]},
+      {"name":"south porch","box":[-30,-5.8,3.7,-24,-3,4]},
+      {"name":"street wall","levels":[{"z":0,"outline":[[-30.2,-5.8],[-29.9,-5.8],[-29.65,13],[-29.95,13]]},{"z":3.9}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f74a0f3e94a153cbef3a083b9cf9e7acad79f5b64bc6b65bd2080a654d04d398",
+      "today": "b6ec25b3ffa262f1e9e26d376add3817390aebc863473fc99eb71d46f8471e17",
+      "points": "7511d0428987c35eaa377b050632672da76b3592e16fdf6a02a63858d328488c"
+    },
+    "points": 139534,
+    "today": {
+      "wallM": 0.416,
+      "roofM": 0.222,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.285,
+      "roofM": 0.124,
+      "triangles": 162
+    },
+    "pastFootprintM": 6,
+    "pastSupportM": 0.096,
+    "pastSilentShare": 0
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "cada9b55-ed95-4773-af79-22f2bb9003d3",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness and posts",
+      "value": "0.4 m edge, three posts",
+      "why": "The underside is not in the points; the posts have few points and their exact number is not settled."
+    },
+    {
+      "what": "mast head",
+      "value": "solid, 1.6 m square",
+      "why": "The top of the steel mast is open framing; it is drawn as one solid, and the bracing and thin radial arms are left out."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55703.211,21458.171],"angle":16.5},
+  "pastFootprintM": 3.5,
+  "shape": {
+    "solids": [
+      {"name":"low hall","levels":[{"z":0,"rect":[-12.5,-30.9,18.2,30.8]},{"z":10.8,"rect":[-12.5,-30.9,18.2,30.8]},{"z":11.6,"rect":[2.55,-30.9,2.65,30.8]}]},
+      {"name":"low hall south parapet","levels":[{"z":0,"rect":[-12.5,-30.9,18.2,-30.5]},{"z":11.6,"rect":[-12.5,-30.9,18.2,-30.5]},{"z":12.4,"rect":[2.55,-30.9,2.65,-30.5]}]},
+      {"name":"low hall north parapet","levels":[{"z":0,"rect":[-12.5,30.400000000000002,18.2,30.8]},{"z":11.6,"rect":[-12.5,30.400000000000002,18.2,30.8]},{"z":12.4,"rect":[2.55,30.400000000000002,2.65,30.8]}]},
+      {"name":"low hall east parapet","box":[17.8,-30.9,0,18.2,30.8,11.6]},
+      {"name":"high hall","levels":[{"z":0,"rect":[-28.2,-30.9,-12.5,30.8]},{"z":17.4}]},
+      {"name":"high hall parapet","levels":[{"z":0,"rect":[-28.2,-30.9,-12.5,30.8],"holes":[[[-27.8,-30.5],[-27.8,30.400000000000002],[-12.9,30.400000000000002],[-12.9,-30.5]]]},{"z":18.5}]},
+      {"name":"north stair","levels":[{"z":0,"rect":[-28.9,27.5,-21.2,30.8]},{"z":20.2}]},
+      {"name":"north stair parapet","levels":[{"z":0,"rect":[-28.9,27.5,-21.2,30.8],"holes":[[[-28.5,27.9],[-28.5,30.400000000000002],[-21.599999999999998,30.400000000000002],[-21.599999999999998,27.9]]]},{"z":21}]},
+      {"name":"south tower","levels":[{"z":0,"rect":[-28.2,-30.9,-19.9,-22.4]},{"z":26.4}]},
+      {"name":"south tower parapet","levels":[{"z":0,"rect":[-28.2,-30.9,-19.9,-22.4],"holes":[[[-27.8,-30.5],[-27.8,-22.799999999999997],[-20.299999999999997,-22.799999999999997],[-20.299999999999997,-30.5]]]},{"z":27.2}]},
+      {"name":"mast leg","levels":[{"z":26.3,"rect":[-27.8,-30.3,-27.4,-29.9]},{"z":34,"rect":[-25.4,-27.9,-25,-27.5]}]},
+      {"name":"mast leg","levels":[{"z":26.3,"rect":[-27.8,-23.3,-27.4,-22.9]},{"z":34,"rect":[-25.4,-25.7,-25,-25.3]}]},
+      {"name":"mast leg","levels":[{"z":26.3,"rect":[-20.8,-30.3,-20.4,-29.9]},{"z":34,"rect":[-23.2,-27.9,-22.8,-27.5]}]},
+      {"name":"mast leg","levels":[{"z":26.3,"rect":[-20.8,-23.3,-20.4,-22.9]},{"z":34,"rect":[-23.2,-25.7,-22.8,-25.3]}]},
+      {"name":"mast platform","box":[-25.4,-27.9,33.9,-22.8,-25.3,34.2]},
+      {"name":"mast head","box":[-24.9,-27.4,34.1,-23.3,-25.8,39]},
+      {"name":"mast platform","box":[-25.7,-28.2,36.4,-22.5,-25,36.7]},
+      {"name":"mast platform","box":[-25.7,-28.2,38.8,-22.5,-25,39.2]},
+      {"name":"east canopy","levels":[{"z":6.2,"rect":[18.099999999999998,7.9,31.9,31]},{"z":6.6,"rect":[18.099999999999998,7.9,31.9,31]},{"z":7.4,"rect":[18.099999999999998,7.9,18.2,31]}]},
+      {"name":"canopy north wall","box":[18.099999999999998,30.5,0,31.9,30.8,6.4]},
+      {"name":"canopy post","box":[31.4,8,0,31.8,8.4,6.4]},
+      {"name":"canopy post","box":[31.4,15.5,0,31.8,15.9,6.4]},
+      {"name":"canopy post","box":[31.4,23,0,31.8,23.4,6.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "958e940addfedc89a41331d69d66128d17c2d4b413de57ec0e6970c44fee2608",
+      "today": "49001616d2be86823b72f051d215321d1c4874ff0b6cb2da292eec0ce42ce623",
+      "points": "d969bdfdc66bc92a1c1c196476290636119631ab245c699ac419e218a5af8c45"
+    },
+    "points": 374406,
+    "today": {
+      "wallM": 1.439,
+      "roofM": 0.59,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.118,
+      "triangles": 398
+    },
+    "pastFootprintM": 3.5,
+    "pastSupportM": 0.19,
+    "pastSilentShare": 0.1
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "66b88cb7-98b4-4125-abbc-c7158b211943",
+  "lots": ["3777049","3777050"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the top edge only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52478.153,27136.968],"angle":44.8},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"walls","levels":[{"z":0,"rect":[-10.8,-24.3,10.6,24.45]},{"z":6.5},{"z":6.5,"rect":[-10.8,-24.3,10.6,22.9]},{"z":6.9}]},
+      {"name":"vault","levels":[{"z":6.4,"rect":[-10.3,-22.3,9.7,23.6]},{"z":6.9,"rect":[-10.3,-22.3,9.7,22.9]},{"z":7.9,"rect":[-7.8,-19.6,7.2,21.4]},{"z":8.6,"rect":[-5.3,-17.9,4.7,20.2]},{"z":8.95,"rect":[-2.8,-17,2.2,19.6]},{"z":9.1,"rect":[-0.4,-16.6,-0.19999999999999998,19.3]}]},
+      {"name":"street parapet","box":[-10.8,24.15,6.5,10.6,24.55,7.5]},
+      {"name":"rear parapet","box":[-10.8,-24.6,6.5,10.6,-24.2,7.8]},
+      {"name":"side parapet","box":[10.2,-24.3,6.5,10.6,24.45,7.6]},
+      {"name":"plant base east","box":[6.4,-4.4,6.5,10.3,1.9,8.3]},
+      {"name":"plant east 1","box":[7.9,-1.2,6.5,9.6,1.4,10.1]},
+      {"name":"plant east 2","box":[7.2,-3.8,6.5,9.6,-1.7,9.6]},
+      {"name":"plant northwest 1","box":[-10.7,14.3,6.5,-6,16.1,8.7]},
+      {"name":"plant northwest 2","box":[-10.7,16.6,6.5,-5.7,18.9,8.8]},
+      {"name":"plant northeast","box":[7.1,15.7,6.5,10,17.7,8.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ba1485a8707db385a27c4d34f6b1e67f34f94668959c041f7fc5013dd5b4f9d8",
+      "today": "8333d6b975c9364d135901630bfe0883c3b8b7efd131597b729cc23ee5ff66f6",
+      "points": "d4774e9785415824ad63fa25115d7501bbad12272290c907d7d0e158bd787c1e"
+    },
+    "points": 101988,
+    "today": {
+      "wallM": 0.254,
+      "roofM": 0.188,
+      "triangles": 552
+    },
+    "model": {
+      "wallM": 0.238,
+      "roofM": 0.144,
+      "triangles": 248
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

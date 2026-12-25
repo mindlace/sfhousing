@@ -76,8 +76,10 @@
 >
   <span
     class={['invisible col-start-1 row-start-1 whitespace-nowrap', icons && 'max-sm:hidden']}
-    aria-hidden="true">Saving…</span
+    aria-hidden="true"
   >
+    Saving…
+  </span>
   {#if status === 'off'}
     <button
       type="button"
@@ -102,11 +104,12 @@
           stroke="currentColor"
           stroke-width="1.5"
           stroke-linejoin="round"
-          ><path d="M3 2.5h8l2.5 2.5v8.5h-11z M5.5 2.5v3.5h5v-3.5" /><path
+        >
+          <path d="M3 2.5h8l2.5 2.5v8.5h-11z M5.5 2.5v3.5h5v-3.5" /><path
             d="M1.5 1.5l13 13"
             stroke-linecap="round"
-          /></svg
-        ><span class="max-sm:sr-only">{COPY.autosaveOff}</span>
+          />
+        </svg><span class="max-sm:sr-only">{COPY.autosaveOff}</span>
       {:else}
         {COPY.autosaveOff}
       {/if}
@@ -127,12 +130,14 @@
   {:else if status === 'saving'}
     <span
       class={['col-start-1 row-start-1 whitespace-nowrap', icons && 'max-sm:hidden']}
-      data-testid="save-text">Saving…</span
+      data-testid="save-text"
     >
+      Saving…
+    </span>
   {/if}
   <!-- `visible`: a covering parent hides the rest with `visibility: hidden` (/sim's "Updating");
        the announcements still reach screen readers. -->
-  <span class="visible sr-only" role="status" aria-live="polite" data-testid="save-live"
-    >{announcement}</span
-  >
+  <span class="visible sr-only" role="status" aria-live="polite" data-testid="save-live">
+    {announcement}
+  </span>
 </div>

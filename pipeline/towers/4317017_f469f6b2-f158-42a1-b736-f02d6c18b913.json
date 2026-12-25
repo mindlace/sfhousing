@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f469f6b2-f158-42a1-b736-f02d6c18b913",
+  "lots": ["4317017"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls",
+      "value": "on the mapped lot lines",
+      "why": "the roof runs on into the neighbouring bays, so no points reach these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53283.931,24107.505],"angle":8.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"bay","levels":[{"z":0,"outline":[[-31.19,-7.98],[29.98,-11.99],[31.29,7.97],[-29.88,11.98]]},{"z":5.85,"outline":[[-31.19,-7.98],[29.98,-11.99],[31.29,7.97],[-29.88,11.98]]},{"z":6.05,"outline":[[-28.86,-7.63],[26.62,-11.27],[27.88,7.89],[-27.6,11.53]]},{"z":6.4,"outline":[[-26.05,-3],[23.44,-6.25],[24.06,3.13],[-25.44,6.38]]},{"z":6.72,"outline":[[-11.98,0.73],[13.97,-0.97],[13.97,-0.87],[-11.97,0.83]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1948fd612b84b9d30a18667cc4ed3e78c1bac047ecd00b6f1e7e73028255bc21",
+      "today": "9b5301c97422013017e567003828c4f0d559f1eb82c79c51e0774953db9adba7",
+      "points": "bb1907d7aa79b13d29295eec64f468213ac9ec9637cdab8fbbbb17ba463628a5"
+    },
+    "points": 105371,
+    "today": {
+      "wallM": 2.181,
+      "roofM": 0.281,
+      "triangles": 158
+    },
+    "model": {
+      "wallM": 2.138,
+      "roofM": 0.227,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

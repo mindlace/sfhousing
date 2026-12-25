@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3918a47f-3c1f-430c-aea5-8a4afabe703b",
+  "lots": ["3518044"],
+  "sources": [
+    "LiDAR, the wall and roof points",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy underside",
+      "value": "3 m",
+      "why": "the points show its top; its solid body under the slope is assumed"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51181.543,26674.193],"angle":44.8},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-22.55,-14.9,21.65,15.95]},{"z":5.78},{"z":5.78,"rect":[-22.55,-14.9,21.65,15.95],"holes":[[[-22,-14.35],[21.099999999999998,-14.35],[21.099999999999998,15.399999999999999],[-22,15.399999999999999]]]},{"z":6.92}]},
+      {"name":"door canopy","levels":[{"z":3,"outline":[[-2.3,15.7],[1.5,15.7],[1.5,16.44],[0.6,17.1],[-1.4,17.1],[-2.3,16.44]]},{"z":3.4},{"z":4.35,"outline":[[-1.7999999999999998,15.7],[1,15.7],[1,16.035],[0.35,16.2],[-1.15,16.2],[-1.7999999999999998,16.035]]}]},
+      {"name":"rooflight 1","box":[-3.45,-10.6,5.5,2.25,-8.5,6.35]},
+      {"name":"rooflight 2","box":[8.9,-10.6,5.5,14.600000000000001,-8.5,6.35]},
+      {"name":"rooflight 3","box":[-3.45,-4.55,5.5,2.25,-2.4499999999999997,6.35]},
+      {"name":"rooflight 4","box":[8.9,-4.55,5.5,14.600000000000001,-2.4499999999999997,6.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e3641a13ff34fe249bc15c5b14b750777be487fe73149f255976581bec615126",
+      "today": "2c289360c6ccedf38895b9be40957848bc8ca1830751cd6dfeb6a39d6e303663",
+      "points": "7155220c34b169b44f99f99f57671893abc36de02c477ce65890125f2cb59ca4"
+    },
+    "points": 138204,
+    "today": {
+      "wallM": 0.356,
+      "roofM": 0.21,
+      "triangles": 222
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.08,
+      "triangles": 128
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.076,
+    "pastSilentShare": 0
+  }
+}

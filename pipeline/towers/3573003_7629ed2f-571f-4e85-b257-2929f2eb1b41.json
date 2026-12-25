@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "7629ed2f-571f-4e85-b257-2929f2eb1b41",
+  "lots": ["3573003","3573006","3573008","3573074","3573106"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor walls under the terraces",
+      "value": "solid base",
+      "why": "Parking or rooms under the decks are not seen from above"
+    },
+    {
+      "what": "second floor wall behind the skirt roof",
+      "value": "1.7 m behind the wall above",
+      "why": "A few points in a regular row stand there; columns or a wall"
+    },
+    {
+      "what": "roof slab and skirt thickness",
+      "value": "0.3 m",
+      "why": "Only the top is seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51148.964,25407.628],"angle":7.9},
+  "pastFootprintM": 5.4,
+  "shape": {
+    "solids": [
+      {"name":"slab","levels":[{"z":0,"outline":[[-5.7,-48.2],[1.1,-48.2],[1.1,54.32],[-5.7,52.32]]},{"z":4.7},{"z":4.7,"outline":[[-8.5,-39.9],[3.7,-39.9],[3.7,55.38],[-8.5,51.79]]},{"z":5},{"z":5.8,"outline":[[-7.4,-39.9],[2.6,-39.9],[2.6,55.06],[-7.4,52.12]]},{"z":14.7},{"z":14.7,"outline":[[-7.9,-39.9],[3.1,-39.9],[3.1,55.2],[-7.9,51.97]]},{"z":15.03}]},
+      {"name":"slab south end","levels":[{"z":0,"outline":[[-7.4,-48.2],[2.6,-48.2],[2.6,-39.5],[-7.4,-39.5]]},{"z":14.7},{"z":14.7,"outline":[[-7.9,-48.2],[3.1,-48.2],[3.1,-39.5],[-7.9,-39.5]]},{"z":15.03}]},
+      {"name":"west stair","box":[-11.7,-44.1,0,-7,-40.1,15.03]},
+      {"name":"north-east stair","box":[2,49.1,0,6.8,53.4,15.1]},
+      {"name":"terrace","levels":[{"z":0,"outline":[[-11.7,-40.5],[7.3,-40.5],[7.3,56.4],[-11.7,50.9]]},{"z":2.8}]},
+      {"name":"court deck","levels":[{"z":0,"outline":[[5.5,-34],[4.99,-37.87],[19.08,1.7],[7.39,5.86],[6.73,-3.46],[5.5,-9]]},{"z":3.52}]},
+      {"name":"street base","levels":[{"z":0,"outline":[[2.5,-48.9],[6.47,-48.9],[25.86,5.55],[20.58,7.43],[4.05,-39],[2.5,-39]]},{"z":3.6}]},
+      {"name":"street wing south","levels":[{"z":3,"outline":[[2.12,-48.9],[6.47,-48.9],[8.96,-41.9],[4.61,-41.9]]},{"z":6.57},{"z":7.7,"outline":[[6.37,-48.9],[6.47,-48.9],[8.96,-41.9],[8.86,-41.9]]}]},
+      {"name":"street wing","levels":[{"z":3,"outline":[[3.27,-41.2],[9.21,-41.2],[21.36,-7.08],[16.09,-5.2]]},{"z":6.15},{"z":7.7,"outline":[[9.11,-41.2],[9.21,-41.2],[21.36,-7.08],[21.27,-7.04]]}]},
+      {"name":"street wing by the tower","levels":[{"z":3,"outline":[[16.36,-4.44],[21.63,-6.32],[23.71,-0.48],[18.44,1.4]]},{"z":6.15},{"z":7.7,"outline":[[21.54,-6.29],[21.63,-6.32],[23.71,-0.48],[23.62,-0.45]]}]},
+      {"name":"street wing north","levels":[{"z":3,"outline":[[18.71,2.15],[23.98,0.27],[25.83,5.45],[20.55,7.33]]},{"z":6.15},{"z":7.7,"outline":[[23.89,0.3],[23.98,0.27],[25.83,5.45],[25.73,5.49]]}]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[7.4,6.18],[23.89,0.3],[25.73,5.49],[8.02,11.79]]},{"z":6.8},{"z":7.5,"outline":[[8.03,11.68],[25.7,5.39],[25.73,5.49],[8.02,11.79]]}]},
+      {"name":"tower","levels":[{"z":0,"outline":[[5,0.02],[14.51,-3.36],[16.46,2.1],[6.94,5.49]]},{"z":18.2}]},
+      {"name":"tower skirt","levels":[{"z":0,"outline":[[14.16,-3.45],[15.86,-4.05],[17.87,1.6],[16.18,2.2]]},{"z":5.8}]},
+      {"name":"tower link","levels":[{"z":0,"outline":[[2,0.9],[5.28,-0.08],[7.23,5.39],[2,6.8]]},{"z":15.03}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8fd404cd1a40ea29e1b5bb411ea0ab054373af2b91dcc4ef910868931c0d19b5",
+      "today": "ae9ef0a52f153d5b1a79bf024c20ca5ab77693724991f3dd1a555a5179bb103c",
+      "points": "225bed2b8a0717cfbb745e3e7c79fab349ba356c9b790f3b9ba5cf44831d42bc"
+    },
+    "points": 174346,
+    "today": {
+      "wallM": 1.055,
+      "roofM": 0.412,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.109,
+      "triangles": 460
+    },
+    "pastFootprintM": 5.4,
+    "pastSupportM": 0.32,
+    "pastSilentShare": 0
+  }
+}

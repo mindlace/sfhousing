@@ -1,0 +1,40 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f2920e16-f8ee-44da-8ba1-57914d1edf7c",
+  "lots": ["5585004"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52209.07,22919.04],"angle":-8},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-14.35,-27.6],[4.2,-27.6],[4.2,-21.6],[16.4,-21.6],[16.4,21.4],[4.2,21.4],[4.2,27.4],[-14.35,27.4]]},{"z":4.79}]},
+      {"name":"plant room","box":[-8.45,-9.65,0,2.85,-2.95,6.81]},
+      {"name":"air unit","box":[-14,-6.5,0,-10.6,-3.95,6.77]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f868f3971c10b334acc57568487ac02a7adba5c9a5484c8a77c63a0d50767ca7",
+      "today": "8f6d5016397271f3cdb4326a10bdeb633a773f6c01ce58dcc0f5ddd28c531d94",
+      "points": "65ca59cc25984b29fbf278e18212178530fdea353135738aa6cff2be8f14fe3d"
+    },
+    "points": 151420,
+    "today": {
+      "wallM": 0.174,
+      "roofM": 0.198,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.056,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

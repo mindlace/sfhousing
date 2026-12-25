@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1efe63c3-3b9d-4d06-b2ef-ea59ccbed38e",
+  "lots": ["1915001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "walls under the roof edges",
+      "value": "at the roof's edge",
+      "why": "The points show the roofs, and few points fall on the walls"
+    },
+    {
+      "what": "entrance block",
+      "value": "solid to the ground",
+      "why": "The points show its top and one side only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[44758.651,24786.619],"angle":3.2},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"gym vault","levels":[{"z":0,"rect":[-3.1,-16.3,24.1,23.3]},{"z":3.2,"rect":[-2.6,-16.3,23.65,23.3]},{"z":5,"rect":[-2,-16.3,22.9,23.3]},{"z":6.52,"rect":[-1,-16.3,21.9,23.3]},{"z":8.66,"rect":[1,-16.3,19.85,23.3]},{"z":10.57,"rect":[3.95,-16.3,17,23.3]},{"z":11.66,"rect":[7,-16.3,13.9,23.3]},{"z":12.07,"rect":[10.2,-16.3,10.7,23.3]}]},
+      {"name":"north west wing","box":[-39.2,0.5,0,-26.5,7.7,3.4]},
+      {"name":"west wing","box":[-33.1,-9.1,0,-26.5,1,3.4]},
+      {"name":"wing between","box":[-27,3,0,-17.5,7.7,3.4]},
+      {"name":"north wing","box":[-17.9,3,0,-6.5,11.8,3.42]},
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-27,-10.2,-13.5,3.7]},{"z":4.05},{"z":5.62,"rect":[-27,-3.3,-13.5,-3.2]}]},
+      {"name":"north porch gable","levels":[{"z":0,"rect":[-23.8,0,-17.9,8.5]},{"z":4.1},{"z":4.78,"rect":[-20.9,0,-20.8,8.5]}]},
+      {"name":"raised room","box":[-14.1,-10.2,0,-6.5,3.8,6.1]},
+      {"name":"south wing","box":[-17.9,-16.3,0,-6.5,-7,4.75]},
+      {"name":"link","box":[-7,-14.4,0,-2.4,10.4,2.95]},
+      {"name":"link upper roof","box":[-7,-4.4,0,-4.7,3.2,4.35]},
+      {"name":"entrance block","box":[-32.3,-9.7,0,-28.4,-7.6,6.1]},
+      {"name":"south block","box":[3.3,-25.5,0,17.6,-15.5,4]},
+      {"name":"south block shoulders","box":[0.3,-18.6,0,20.5,-15.5,3.95]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "28ed55a04c462a23854b2727416933de8b5ad149197f9341a97fd6365c40c362",
+      "today": "820cb75d00f1c95b29d4e2ebd373d3903f819a2d19d768ea4bd1f6a292bb3a82",
+      "points": "a2066d936eb53c038771f572060d0913be8ffe7e8099045d85077eb10ae7e13e"
+    },
+    "points": 155409,
+    "today": {
+      "wallM": 0.425,
+      "roofM": 0.755,
+      "triangles": 302
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.074,
+      "triangles": 272
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

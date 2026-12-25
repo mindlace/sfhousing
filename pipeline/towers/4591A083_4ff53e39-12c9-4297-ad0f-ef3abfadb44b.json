@@ -1,0 +1,89 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4ff53e39-12c9-4297-ad0f-ef3abfadb44b",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only the tops"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "points lie on the roof and on the wall below, not on the underside"
+    },
+    {
+      "what": "west shaft solid to the ground",
+      "value": "9.25 m tall box",
+      "why": "points show its sides and top; what it held is not known"
+    },
+    {
+      "what": "east canopy posts: number and size",
+      "value": "two plain posts 0.3 m square, and a wall 5.45 m long",
+      "why": "few points lie at the posts, about 5 m apart; their width is not measured"
+    },
+    {
+      "what": "east canopy posts and wall up to the slab",
+      "value": "drawn to the canopy at 2.75 m",
+      "why": "points stop at about 2 m, where the slab hides what is behind it"
+    },
+    {
+      "what": "south canopy walls and corner post up to the slab",
+      "value": "drawn to the canopy at 4.4 m",
+      "why": "points stop at about 3 m, where the slab hides what is behind it"
+    },
+    {
+      "what": "south canopy west wall solid",
+      "value": "solid, 0.35 m thick",
+      "why": "points cover its face, but a few reach the ground behind it, so it may have openings"
+    },
+    {
+      "what": "south canopy corner post size",
+      "value": "0.35 m square",
+      "why": "only a few points lie on it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55134.062,21184.143],"angle":16.3},
+  "pastFootprintM": 7.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-38.4,-15.5],[38.5,-15.5],[38.5,15.5],[-38.4,15.5]]},{"z":10.35},{"z":10.35,"outline":[[-38.4,-16.4],[38.5,-16.4],[38.5,16.4],[-38.4,16.4]]},{"z":10.65},{"z":10.98,"outline":[[-38.4,-0.05],[38.5,-0.05],[38.5,0.05],[-38.4,0.05]]}]},
+      {"name":"east canopy","box":[38.3,-15.7,2.75,43.2,2.7,3.08]},
+      {"name":"south canopy","levels":[{"z":4.4,"outline":[[27.2,-19.5],[31.5,-19.5],[31.5,-23.8],[38.8,-23.8],[38.8,-15.3],[27.2,-15.3]]},{"z":4.7}]},
+      {"name":"south canopy east wall","box":[38,-23.25,0,38.35,-15.3,4.5]},
+      {"name":"south canopy west wall","box":[27.9,-19.1,0,28.25,-15.3,4.5]},
+      {"name":"south canopy corner post","box":[32.05,-19.45,0,32.4,-19.1,4.5]},
+      {"name":"loading dock","box":[32.2,-23.05,0,38.2,-15.3,1.05]},
+      {"name":"east canopy post 1","box":[42.6,-15.35,0,42.9,-15.05,2.9]},
+      {"name":"east canopy post 2","box":[42.6,-10.15,0,42.9,-9.85,2.9]},
+      {"name":"east canopy wall","box":[42.6,-5.15,0,42.9,0.3,2.9]},
+      {"name":"west shaft","box":[-41.6,-15.8,0,-38.3,-13,9.25]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b3aac56b708b961bf63127dae5e744e0a7a5d0d6dcbd74abe28275245e24eeaa",
+      "today": "6a42483ab64e935be0c85cf05834d52defbbe24030d4edb1c1eafb997b654e78",
+      "points": "4a69aa057fc106298286774524a4f30a50d599de650f531dd50508ca772dd004"
+    },
+    "points": 273617,
+    "today": {
+      "wallM": 0.501,
+      "roofM": 0.197,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.045,
+      "triangles": 232
+    },
+    "pastFootprintM": 7.5,
+    "pastSupportM": 0.102,
+    "pastSilentShare": 0.02
+  }
+}

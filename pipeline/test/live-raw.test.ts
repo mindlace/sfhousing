@@ -6,9 +6,11 @@ import { run } from '../lib/exec';
 import { openDuck } from '../lib/duck';
 import { readLock, type Lock } from '../lib/lock';
 import { storeBytes } from '../lib/raw';
-import { loadNormalised, normalise, normaliseAll } from '../sources/normalise';
+import { SOURCE_IDS, loadNormalised, normalise, normaliseAll } from '../sources/normalise';
+import { loadAddresses } from '../sources/normalise-addresses';
+import { loadSimulationSources, normaliseSimulationSources } from '../sources/normalise-simulation';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
-import { materialiseFonts } from '../steps/build';
+import { materialiseFonts } from '../steps/tiles';
 import { MINI } from './helpers';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'sfh-live-'));
@@ -56,9 +58,12 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         }
       }
       expect(existsSync(join(raw, lock.sources[0].files[0].sha256))).toBe(true);
-      const counts = await normaliseAll(db, lock, raw, norm, {
-        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
-      });
+      const counts = {
+        ...(await normaliseAll(db, lock, raw, norm, { ids: SOURCE_IDS })),
+        ...(await normaliseSimulationSources(db, lock, raw, norm, {
+          exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+        }))
+      };
       expect(counts).toEqual({
         // Lot 19 (3512019) adds a parcel, land-use, attrs and historic row and two roll rows; lots
         // 20-25 (road-like rule) a parcel, land-use and attrs row each, lot 21 two roll rows and
@@ -71,7 +76,6 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         'datasf-parcel-attrs': 31,
         'datasf-assessor-roll': 41,
         'datasf-streets': 5,
-        'datasf-addresses': 9,
         'datasf-city-lands': 4,
         'datasf-historic-status': 21,
         'sfbos-sb79-exemptions': 3,
@@ -79,7 +83,9 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         'overture-building-parts': 6,
         'protomaps-basemap': 2
       });
-      await loadNormalised(db, norm);
+      await loadNormalised(db, norm, SOURCE_IDS);
+      await loadSimulationSources(db, norm);
+      expect(await loadAddresses(db, lock, raw, norm)).toBe(9);
       const [r] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture');
       expect(r.n).toBe(14);
       const [pr] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture_parts');

@@ -60,7 +60,7 @@ describe('/ keyboard undo', () => {
     await render(PageHost, { props: { data: data() } });
     await expect.poll(() => stub.map.listenerCount('moveend')).toBeGreaterThan(0);
     ctrlZ();
-    await expect.element(chip()).toHaveTextContent('');
+    await expect.element(chip()).toMatchTextContent('');
     expect(page.getByTestId('stroke-chip').elements()).toHaveLength(0);
   });
 
@@ -75,6 +75,6 @@ describe('/ keyboard undo', () => {
     // The controller has attached to the map: the key now reaches it, and one press is enough.
     await expect.poll(() => stub.map.listenerCount('moveend')).toBeGreaterThan(0);
     score.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
-    await expect.element(chip()).toHaveTextContent('Undid paint, 6 stories');
+    await expect.element(chip()).toMatchTextContent('Undid paint, 6 stories');
   });
 });

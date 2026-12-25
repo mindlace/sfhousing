@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eecc5b3f-7d8e-4d65-bf6c-bdcbefaf5e92",
+  "lots": ["4295003"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south wall",
+      "value": "straight down below the parapet",
+      "why": "The neighbour stands against it, so few points show it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53441.468,24284.882],"angle":4.3},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-30.2,-12.4,30.7,12.6]},{"z":6.32},{"z":6.32,"rect":[-30.2,-12.4,30.7,12.6],"holes":[[[-17,-12.1],[17,-12.1],[17,-11.9],[-17,-11.9]]]},{"z":6.65,"rect":[-30.2,-12.4,30.7,12.6],"holes":[[[-24,-12.1],[23,-12.1],[21,-4.5],[-22,-4.5]]]},{"z":7.03,"rect":[-30.2,-12.4,30.7,12.6],"holes":[[[-30,-12.1],[30.5,-12.1],[30.5,12.4],[-30,12.4]]]}]},
+      {"name":"south parapet","box":[-30.2,-12.5,0,30.7,-12,8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f74eac5f0d97c4bc0e0c6f541ffc85642ed4184128a57b1570df4434900eb812",
+      "today": "8214adfd72dca6250a62c0eabdaf8b361aa7003f97b8d6659dfab99c8d72386b",
+      "points": "37ef2a606b45dc8f17bd7c2960a784af35031c4c63cffaa54eb63c2a51ce4c82"
+    },
+    "points": 141344,
+    "today": {
+      "wallM": 0.282,
+      "roofM": 0.222,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.069,
+      "triangles": 52
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

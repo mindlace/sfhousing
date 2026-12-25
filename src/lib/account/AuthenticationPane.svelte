@@ -196,9 +196,9 @@
       {#if user.pseudonymous}
         {#if emailSent}
           {#if devLink}
-            <a class="underline" data-testid="dev-link" href={devLink} data-sveltekit-reload
-              >{ACCOUNT_COPY.devLink}</a
-            >
+            <a class="underline" data-testid="dev-link" href={devLink} data-sveltekit-reload>
+              {ACCOUNT_COPY.devLink}
+            </a>
           {/if}
           <form onsubmit={sendVerify}>
             <button type="submit" class="{BARE} self-start">{ACCOUNT_COPY.resendLink}</button>
@@ -230,15 +230,15 @@
         {#if unconfirmed}
           <p>{emailUnconfirmed(user.email)}</p>
           {#if emailSent && devLink}
-            <a class="underline" data-testid="dev-link" href={devLink} data-sveltekit-reload
-              >{ACCOUNT_COPY.devLink}</a
-            >
+            <a class="underline" data-testid="dev-link" href={devLink} data-sveltekit-reload>
+              {ACCOUNT_COPY.devLink}
+            </a>
           {/if}
           {#if withMail}
             <form onsubmit={sendVerify}>
-              <button type="submit" class="{BARE} self-start" data-testid="confirm-email"
-                >{emailSent ? ACCOUNT_COPY.resendLink : ACCOUNT_COPY.sendLink}</button
-              >
+              <button type="submit" class="{BARE} self-start" data-testid="confirm-email">
+                {emailSent ? ACCOUNT_COPY.resendLink : ACCOUNT_COPY.sendLink}
+              </button>
             </form>
           {/if}
         {:else}
@@ -277,8 +277,10 @@
                 type="submit"
                 class={BTN}
                 disabled={sendingChange}
-                aria-busy={sendingChange ? 'true' : undefined}>{ACCOUNT_COPY.sendLink}</button
+                aria-busy={sendingChange ? 'true' : undefined}
               >
+                {ACCOUNT_COPY.sendLink}
+              </button>
             </div>
           </form>
         {/if}
@@ -317,16 +319,18 @@
                 type="button"
                 class={BARE}
                 aria-label={removePasskeyNamed(pk.name ?? ACCOUNT_COPY.passkeyDefaultName)}
-                onclick={() => removePasskey(pk.id)}>{ACCOUNT_COPY.remove}</button
+                onclick={() => removePasskey(pk.id)}
               >
+                {ACCOUNT_COPY.remove}
+              </button>
             </li>
           {/each}
         </ul>
       {/if}
 
-      <button type="button" class="{BTN} self-start" onclick={addPasskey}
-        >{ACCOUNT_COPY.passkeyAdd}</button
-      >
+      <button type="button" class="{BTN} self-start" onclick={addPasskey}>
+        {ACCOUNT_COPY.passkeyAdd}
+      </button>
     </section>
   {/if}
 
@@ -337,9 +341,9 @@
         <p>{ACCOUNT_COPY.googleConnected}</p>
       {:else}
         <p class={HINT}>{ACCOUNT_COPY.googleConnectPrompt}</p>
-        <button type="button" class="{BTN} self-start" onclick={connectGoogle}
-          >{ACCOUNT_COPY.googleConnect}</button
-        >
+        <button type="button" class="{BTN} self-start" onclick={connectGoogle}>
+          {ACCOUNT_COPY.googleConnect}
+        </button>
       {/if}
     </section>
   {/if}

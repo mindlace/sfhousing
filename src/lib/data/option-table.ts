@@ -2,11 +2,13 @@
 // baked by the pipeline so the sim worker chooses among them without generating buildings.
 // Worker-safe (no `node:` imports).
 //
-// Wire format (`scenarios/fzp/options.bin`, deflate-raw): ASCII `SFHO`, u8 version, u8 length +
-// ASCII datasetVersion, u32le row count, then per row u16le n, f32le locationValue and n options
-// of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes). Type and form are codes into
-// BUILDING_TYPES and BUILDING_FORMS; a row's options rise in stories.
-import { inflateRawBody } from './column-file';
+// Wire format (`scenarios/fzp/options.bin`, deflate-raw): ASCII `SFHO`, u8 version, then for
+// version 1 u8 length + ASCII datasetVersion, for version 2 (which names no dataset version) u32le
+// idsHash of the ids of the table's rows (here parcels.bin's lot ids); then u32le row count, then
+// per row u16le n, f32le locationValue and n options of (u8 type, u8 form, u8 stories, LEB128
+// plates, LEB128 homes). Type and form are codes into BUILDING_TYPES and BUILDING_FORMS; a row's
+// options rise in stories.
+import { idsHash, inflateRawBody } from './column-file';
 import type { ScenarioParcels } from './scenario-codec';
 import { BUILDING_FORMS, BUILDING_TYPES, type Option } from '../sim/choice/types';
 
@@ -15,12 +17,19 @@ export const OPTIONS_MAX_PER_LOT = 1023;
 const HOMES_MAX = 0xffff;
 const PLATES_MAX = 0xffff;
 const BYTE_MAX = 0xff;
-const VERSION = 1;
+const VERSION_NAMED = 1;
+const VERSION_NAMELESS = 2;
 const MAGIC = [0x53, 0x46, 0x48, 0x4f]; // SFHO
 
 export interface OptionTable {
   format: 'sfh-options/1';
-  datasetVersion: string;
+  /** null in wire version 2, which names no dataset version. */
+  datasetVersion: string | null;
+  /**
+   * `idsHash` of the ids of the table's rows, null in wire version 1: for options.bin the
+   * parcels.bin lot ids, for the pipeline's panel table the keys written beside it.
+   */
+  idsHash: number | null;
   count: number;
   /** count + 1: row i's options are [offset[i], offset[i + 1]). */
   offset: Uint32Array;
@@ -44,8 +53,10 @@ function byte(v: number, what: string): number {
 }
 
 export function optionTableOf(
-  datasetVersion: string,
-  rows: readonly { options: readonly Option[]; locationValue: number }[]
+  datasetVersion: string | null,
+  rows: readonly { options: readonly Option[]; locationValue: number }[],
+  /** `OptionTable.idsHash`: for a table that names no dataset version, and only for one. */
+  rowsHash: number | null = null
 ): OptionTable {
   const count = rows.length;
   let total = 0;
@@ -60,6 +71,7 @@ export function optionTableOf(
   const t: OptionTable = {
     format: 'sfh-options/1',
     datasetVersion,
+    idsHash: rowsHash,
     count,
     offset: new Uint32Array(count + 1),
     type: new Uint8Array(total),
@@ -102,19 +114,31 @@ export function optionTableOf(
 const varintLength = (v: number) => (v < 0x80 ? 1 : v < 0x4000 ? 2 : 3);
 
 export function encodeOptionPayload(t: OptionTable): Uint8Array {
-  const name = new TextEncoder().encode(t.datasetVersion);
-  if (name.length > BYTE_MAX) throw new RangeError('options: datasetVersion longer than 255 bytes');
-  let size = MAGIC.length + 2 + name.length + 4 + t.count * 6;
+  const name = t.datasetVersion === null ? null : new TextEncoder().encode(t.datasetVersion);
+  if (name && name.length > BYTE_MAX) {
+    throw new RangeError('options: datasetVersion longer than 255 bytes');
+  }
+  if ((name === null) === (t.idsHash === null)) {
+    throw new RangeError('options: a table needs either a datasetVersion or an idsHash');
+  }
+  // The version byte, then the name with its length or the lot list hash.
+  const rowsAt = MAGIC.length + 1 + (name ? 1 + name.length : 4);
+  let size = rowsAt + 4 + t.count * 6;
   for (let j = 0; j < t.offset[t.count]; j++) {
     size += 3 + varintLength(t.plates[j]) + varintLength(t.homes[j]);
   }
   const bytes = new Uint8Array(size);
   const view = new DataView(bytes.buffer);
   bytes.set(MAGIC, 0);
-  bytes[4] = VERSION;
-  bytes[5] = name.length;
-  bytes.set(name, 6);
-  let at = 6 + name.length;
+  if (name) {
+    bytes[4] = VERSION_NAMED;
+    bytes[5] = name.length;
+    bytes.set(name, 6);
+  } else {
+    bytes[4] = VERSION_NAMELESS;
+    view.setUint32(5, t.idsHash!, true);
+  }
+  let at = rowsAt;
   view.setUint32(at, t.count, true);
   at += 4;
   for (let i = 0; i < t.count; i++) {
@@ -154,13 +178,23 @@ export function decodeOptionPayload(bytes: Uint8Array): OptionTable {
   for (const m of MAGIC) {
     if (bytes[at++] !== m) throw new Error('options: bad magic');
   }
-  need(2, 'header');
+  need(1, 'header');
   const version = bytes[at++];
-  if (version !== VERSION) throw new Error(`options: unsupported version ${version}`);
-  const nameLen = bytes[at++];
-  need(nameLen + 4, 'header');
-  const datasetVersion = new TextDecoder().decode(bytes.subarray(at, at + nameLen));
-  at += nameLen;
+  let datasetVersion: string | null = null;
+  let rowsHash: number | null = null;
+  if (version === VERSION_NAMED) {
+    need(1, 'header');
+    const nameLen = bytes[at++];
+    need(nameLen + 4, 'header');
+    datasetVersion = new TextDecoder().decode(bytes.subarray(at, at + nameLen));
+    at += nameLen;
+  } else if (version === VERSION_NAMELESS) {
+    need(8, 'header');
+    rowsHash = view.getUint32(at, true);
+    at += 4;
+  } else {
+    throw new Error(`options: unsupported version ${version}`);
+  }
   const count = view.getUint32(at, true);
   at += 4;
   if (count * 6 > bytes.length - at) throw new Error('options: truncated rows');
@@ -218,6 +252,7 @@ export function decodeOptionPayload(bytes: Uint8Array): OptionTable {
   return {
     format: 'sfh-options/1',
     datasetVersion,
+    idsHash: rowsHash,
     count,
     offset,
     type: Uint8Array.from(type),
@@ -234,11 +269,15 @@ export async function readOptionTable(body: Uint8Array): Promise<OptionTable> {
   return decodeOptionPayload(await inflateRawBody(body));
 }
 
-/** Why `t` does not belong to `p` (a different row count or build), or null. */
+/** Why `t` does not belong to `p` (a different row count, dataset version or lot list), or null. */
 export function optionTableProblem(t: OptionTable, p: ScenarioParcels): string | null {
   if (t.count !== p.count) return `option table has ${t.count} rows, parcels.bin ${p.count}`;
-  if (t.datasetVersion !== p.datasetVersion) {
+  const bothNamed = t.datasetVersion !== null && p.datasetVersion !== null;
+  if (bothNamed && t.datasetVersion !== p.datasetVersion) {
     return `option table is for dataset ${t.datasetVersion}, parcels.bin for ${p.datasetVersion}`;
+  }
+  if (t.idsHash !== null && t.idsHash !== idsHash(p.id)) {
+    return 'option table is for another lot list than parcels.bin';
   }
   return null;
 }

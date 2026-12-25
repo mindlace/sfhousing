@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ParcelRecord } from '../../src/lib/data/parcel';
 import type { Duck } from '../lib/duck';
-import { createQualityTables } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import { Report } from '../lib/report';
 import { runSql } from '../lib/sql';
 import { readParcelRecords } from '../steps/chunks';
@@ -23,7 +23,7 @@ const run = async (edit: (rec: ParcelRecord) => ParcelRecord = (r) => r) => {
     db,
     outDir: join(dir, 'out'),
     derivedDir: join(dir, 'derived'),
-    datasetVersion: 'fixture-0',
+    mode: 'fixture',
     records: (await readParcelRecords(db)).map(({ rec, cellId }) => ({ rec: edit(rec), cellId })),
     capDay: CAP_DAY,
     report: new Report(),

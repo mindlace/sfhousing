@@ -77,9 +77,9 @@
     aria-controls={popId}
     popovertarget={popId}
     class="flex min-h-6 min-w-6 cursor-pointer items-center rounded-md px-2 text-sm text-ink-muted underline hover:bg-surface-raised dark:text-ink-dark-muted dark:hover:bg-surface-dark-raised"
-    ><span aria-hidden="true">Shortcuts</span><span class="sr-only">Keyboard shortcuts</span
-    ></button
   >
+    <span aria-hidden="true">Shortcuts</span><span class="sr-only">Keyboard shortcuts</span>
+  </button>
   <!-- A scroll box a keyboard must reach: Svelte flags any tabindex on a region. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div

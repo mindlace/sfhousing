@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "0fd3b997-94df-4c39-8660-2a701ef09c03",
+  "lots": ["5237015A","5237034","5237037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "inside face of the parapet",
+      "value": "0.4 m thick",
+      "why": "the points give its top but few give its inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53850.855,22874.027],"angle":-35.5},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-45.5,-15.5],[46.2,-15.5],[46.2,15.5],[-45.8,15.5]],"holes":[[[-45.15,-15.1],[45.8,-15.1],[45.8,15.1],[-45.45,15.1]]]},{"z":7.52}]},
+      {"name":"sloping roof","levels":[{"z":0,"outline":[[-45.3,-15.3],[46,-15.3],[46,15.3],[-45.6,15.3]]},{"z":6.2},{"z":6.77,"outline":[[-45.6,15.2],[46,15.2],[46,15.3],[-45.6,15.3]]}]},
+      {"name":"party wall","box":[-45.4,2.9,6,46,3.25,7.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b9e66bac1e96d51cecfc3fa777ce2a9362640a88b0eccb328ca0e7abad948e0f",
+      "today": "002842ddfa1ee1a91165b78e4f1cf59aa39d230c1737d327dc76843d66b8c8cf",
+      "points": "20017fb31810531383d3cdea2f9129621e74f0d89ac3799aab059b1e18ec78c1"
+    },
+    "points": 204184,
+    "today": {
+      "wallM": 0.243,
+      "roofM": 0.323,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.135,
+      "triangles": 44
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

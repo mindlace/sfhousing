@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "224c922e-d5f5-438c-b419-c094eed3b1f2",
+  "lots": ["5286A007D","5286A007E"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "party walls to the north and south",
+      "value": "straight, to the ground",
+      "why": "they touch the neighbours, so no points fall on them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52175.643,23459.396],"angle":-34.9},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-8.73,-13.3],[2,-13.3],[15.42,-13.3],[15.42,11.5],[2,11.5],[-5,11.5],[-21.28,11.5],[-14.7,-1.5]]},{"z":6.7,"outline":[[-8.73,-13.3],[2,-13.3],[15.42,-13.3],[15.42,11.5],[2,11.5],[-5,11.5],[-21.28,11.5],[-14.7,-1.5]]},{"z":6.95,"outline":[[-9.9,-11],[2,-4],[15.42,-7],[15.42,5],[2,3.5],[-5,11],[-21.28,11.5],[-14.7,-1.5]]},{"z":7.2,"outline":[[-11.21,-8.4],[-5,-2.7],[-4.2,-1.7],[-4.2,-0.4],[-5,1],[-11,5.5],[-20.12,9.2],[-14.7,-1.5]]},{"z":7.6,"outline":[[-13.94,-3],[-13.2,-2.4],[-12.8,-1.8],[-12.8,-1.1],[-13.1,-0.4],[-13.8,0.3],[-15.97,1],[-14.7,-1.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "bf0f4cab2c6f6be43a958077a60d0abc3422380acabdefdc2f53bb4ec267d4a3",
+      "today": "954154474d202718799c2a0a1b3022999b3e14e121128de46784a2c5bad74a57",
+      "points": "6c4c000ccc686387aa833fe0eef4f5865dd05ba8f144bc6b0e4b927bf09054dd"
+    },
+    "points": 67697,
+    "today": {
+      "wallM": 0.231,
+      "roofM": 0.127,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.106,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3a0acae0-1e68-43fa-a355-e1c2623421d4",
+  "lots": ["3516044"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls",
+      "value": "at the roof edges",
+      "why": "both stand against other buildings, so no point settles them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50972.096,26419.103],"angle":-30.8},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"outline":[[-6.9,-21.8],[6.85,-21.8],[6.85,17.15],[-6.9,17.15]]},{"z":9.38},{"z":10.23,"outline":[[-0.15,-21.8],[-0.05,-21.8],[0.5,17.15],[0.4,17.15]]}]},
+      {"name":"rear bay","levels":[{"z":0,"outline":[[-6.9,16.7],[6.65,16.7],[6.65,21.55],[-6.9,21.55]]},{"z":7.93},{"z":8.12,"outline":[[-6.9,16.7],[6.65,16.7],[6.65,16.8],[-6.9,16.8]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "afe4ff884441f379cfc493c43c2363e22583a1263bd2f34a049d89da569d909f",
+      "today": "f67c997319a5b1aba1f8b843e311f669c4ec034b9ab97672f9a3d1a814041c8b",
+      "points": "d8a623840bbc85efdd88deb14e06f37bc902e114538c6dbe57dd7dbf7a7c7c4e"
+    },
+    "points": 38281,
+    "today": {
+      "wallM": 0.056,
+      "roofM": 0.065,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.044,
+      "roofM": 0.043,
+      "triangles": 32
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

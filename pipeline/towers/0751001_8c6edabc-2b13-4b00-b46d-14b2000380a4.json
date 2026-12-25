@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8c6edabc-2b13-4b00-b46d-14b2000380a4",
+  "lots": ["0751001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial photo, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "balcony bays",
+      "value": "solid up to the top balcony",
+      "why": "the stacked balconies are open between their floors; the gaps are too small to draw"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49316.78,27398.633],"angle":9.2},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"south west","levels":[{"z":0,"outline":[[-6.7,-19.1],[0.5,-19.1],[0.5,-12.7],[-6.7,-12.7]]},{"z":9.35}]},
+      {"name":"south east","box":[0.4,-19.1,0,6.7,-12.7,7.35]},
+      {"name":"middle west","levels":[{"z":0,"outline":[[-6.7,-12.8],[0.5,-12.8],[0.5,-5],[3,-5],[3,-1],[0.5,-1],[0.5,6.3],[-5,6.3],[-5,3.7],[-6.7,3.7],[-6.7,-9.6],[-5,-9.6],[-5,-12.1],[-6.7,-12.1]]},{"z":10.3}]},
+      {"name":"middle east","levels":[{"z":0,"outline":[[0.4,-12.8],[6.7,-12.8],[6.7,-12.1],[5.1,-12.1],[5.1,-9.6],[6.7,-9.6],[6.7,3.7],[5.1,3.7],[5.1,6.3],[0.4,6.3]]},{"z":8.3}]},
+      {"name":"north west","box":[-6.7,6.2,0,0.5,19.3,10.7]},
+      {"name":"north east","box":[0.4,6.2,0,6.8,19.3,9.25]},
+      {"name":"balconies south west","box":[-6.4,-12.2,0,-4.9,-9.5,7.1]},
+      {"name":"balconies north west","box":[-6.4,3.6,0,-4.9,6.3,7.75]},
+      {"name":"balconies south east","box":[5,-12.2,0,6.4,-9.5,5.7]},
+      {"name":"balconies north east","box":[5,3.6,0,6.4,6.3,5.7]},
+      {"name":"stair north","box":[-2.6,17,0,2.8,20.1,12.5]},
+      {"name":"stair south","box":[-2.2,-20.4,0,2.2,-16.3,11.2]},
+      {"name":"bay west 1","box":[-7.5,-17.6,0,-5.7,-13.4,10.2]},
+      {"name":"bay east 1","box":[5.8,-17.6,0,7.5,-13.4,8.15]},
+      {"name":"bay west 2","box":[-7.5,-8.2,0,-5.7,-4,11.2]},
+      {"name":"bay east 2","box":[5.8,-8.2,0,7.5,-4,9.1]},
+      {"name":"bay west 3","box":[-7.5,-1.9,0,-5.7,2.3,11.2]},
+      {"name":"bay east 3","box":[5.8,-1.9,0,7.5,2.3,9.1]},
+      {"name":"bay west 4","box":[-7.9,8.8,0,-5.7,13,11.5]},
+      {"name":"bay east 4","box":[5.8,8.8,0,7.9,13,10.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c3f653f06ad6e3a527df6d0ffde4e58f23f4de5b8c70194fb53e3f2b276a668c",
+      "today": "0aae25c9d91d4ffad60770ac3eab4249b2235dc88e11c24adb1b06a476c599fb",
+      "points": "e8de64576bc1b8e87333e7866b32020eb10367c2a0cb0e29a0f6c5e9a590620e"
+    },
+    "points": 77298,
+    "today": {
+      "wallM": 0.37,
+      "roofM": 0.147,
+      "triangles": 436
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.084,
+      "triangles": 398
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.144,
+    "pastSilentShare": 0
+  }
+}

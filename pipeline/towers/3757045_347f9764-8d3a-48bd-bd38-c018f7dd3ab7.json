@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "347f9764-8d3a-48bd-bd38-c018f7dd3ab7",
+  "lots": ["3757045","3757046","3757049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "plant",
+      "value": "eleven boxes about 1 m tall",
+      "why": "groups of small units and ducts drawn as plain boxes"
+    },
+    {
+      "what": "low strip",
+      "value": "7.35 m tall, 1.3 m wide",
+      "why": "the mapped footprint holds the edge of the lower roof behind; drawn solid to the ground"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51610.637,26443.953],"angle":45},
+  "pastFootprintM": 0,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-13.6,-11.4,12.4,11.4]},{"z":9.25}]},
+      {"name":"front parapet","box":[-13.6,-11.4,9,-13.2,11.4,10.7]},
+      {"name":"south parapet west","box":[-13.4,-11.4,9,-7,-11,10.7]},
+      {"name":"south parapet","box":[-7.2,-11.4,9,12.4,-11,10.1]},
+      {"name":"north parapet west","box":[-13.4,11,9,-6,11.4,10.8]},
+      {"name":"north parapet","box":[-6.2,11,9,12.4,11.4,10.2]},
+      {"name":"back parapet","box":[12,-11.2,9,12.4,11.2,10.1]},
+      {"name":"skylight","levels":[{"z":9,"rect":[0.9,5.6,4.1,9.7]},{"z":9.35},{"z":10.1,"rect":[2.45,5.6,2.55,9.7]}]},
+      {"name":"low strip","levels":[{"z":0,"rect":[12.2,-11.6,13.7,11.4]},{"z":7.35}]},
+      {"name":"plant northwest","box":[-12.8,4.5,9,-9.7,10.8,10.6]},
+      {"name":"duct north","box":[-9.3,6.5,9,-1.8,8.1,10.3]},
+      {"name":"plant west","box":[-9.3,1.5,9,-7.4,5.5,10.4]},
+      {"name":"plant southwest","box":[-12.6,-7.6,9,-8.8,-2.4,10.5]},
+      {"name":"plant south","box":[-7.2,-9.2,9,-4.7,-6.5,10.4]},
+      {"name":"plant south middle","box":[-2.2,-10,9,3.8,-7.1,10.4]},
+      {"name":"plant southeast","box":[4.8,-9.1,9,7.8,-6.9,10.9]},
+      {"name":"duct east","box":[5.3,-7,9,7.3,-0.5,10.5]},
+      {"name":"duct middle","box":[0,-4.2,9,5.4,-3.4,10.3]},
+      {"name":"plant east","box":[4.5,-0.5,9,10,7.6,10.4]},
+      {"name":"plant far east","box":[9.9,1.5,9,11.6,5.8,10.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c4a1a67365244ba143b0f1a1238dff3e4caefce86f42118f2e6aaf3a12f157ee",
+      "today": "a341e18e2defb5f7ade2868d5793ad32788abaa25b8d499c9360037f84322dbb",
+      "points": "bc5e8842dec8cd0963368d49caa04fe9f41d807a215286bec7a4c941336e6f38"
+    },
+    "points": 64027,
+    "today": {
+      "wallM": 0.232,
+      "roofM": 0.322,
+      "triangles": 584
+    },
+    "model": {
+      "wallM": 0.197,
+      "roofM": 0.233,
+      "triangles": 280
+    },
+    "pastFootprintM": 0,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

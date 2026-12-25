@@ -1,0 +1,73 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3263de82-7baa-47a4-a1fc-34c50ac3e3b0",
+  "lots": ["9900007H"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "pavilion walls",
+      "value": "0.5 m inside the eave",
+      "why": "the points show only its roof"
+    },
+    {
+      "what": "underside of the cornice",
+      "value": "a slope from 8.8 m at the wall to 10 m at the edge",
+      "why": "few points reach it"
+    },
+    {
+      "what": "awning thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.25 to 0.3 m",
+      "why": "the points show only the top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52640.219,29483.03],"angle":35},
+  "pastFootprintM": 3,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"rect":[-8.2,-16.4,1.1,16.4]},{"z":8.8},{"z":10,"rect":[-8.9,-17.1,1.75,17.1]},{"z":10.75,"rect":[-8.25,-16.45,1.1,16.45]}]},
+      {"name":"east aisle","levels":[{"z":0,"rect":[0.5,-16.4,4.05,7.2]},{"z":4.6},{"z":4.6,"rect":[0.5,-16.9,4.55,7.2]},{"z":4.9},{"z":6.45,"rect":[0.5,-13.6,1.2,7.2]}]},
+      {"name":"east aisle, north part","levels":[{"z":0,"rect":[0.5,7.2,4.05,16.4]},{"z":5.1},{"z":5.1,"rect":[0.5,7.2,4.55,16.3]},{"z":5.4},{"z":6.45,"rect":[0.5,7.2,1.2,13.6]}]},
+      {"name":"bay pavilion","levels":[{"z":0,"rect":[3.9,-7.2,12.1,7.4]},{"z":2.7},{"z":2.7,"rect":[3.9,-7.7,12.6,7.9]},{"z":2.95},{"z":4.85,"rect":[8.05,-3.9,8.15,4.2]}]},
+      {"name":"plant","box":[-6.8,13.6,10.5,-3.3,15.1,12.1]},
+      {"name":"plant","box":[-5.5,10.5,10.5,-2,12.2,11.7]},
+      {"name":"plant","box":[-3,5,10.5,0.9,6.2,12]},
+      {"name":"plant","box":[-4.7,2.4,10.5,-1.1,3.8,12.05]},
+      {"name":"plant","box":[-6.7,-0.3,10.5,-4.9,2.4,12.05]},
+      {"name":"plant","box":[-2.4,-6.7,10.5,-0.7,-2.6,11.95]},
+      {"name":"plant","box":[-7,-12.8,10.5,-4.8,-10.3,12.05]},
+      {"name":"south awning","box":[1.2,-18.8,2.65,4,-16.2,2.92]},
+      {"name":"pavilion south awning","box":[4.9,-9,2.9,7.4,-7.5,3.15]},
+      {"name":"pavilion north awning","box":[4.9,7.7,2.9,7.4,9,3.15]},
+      {"name":"north canopy","box":[-7.8,16.2,3.05,4,19.3,3.35]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f2b4bbb335189b8d68fbb694d447440ec92ca40ee1b939f02cdf1b45c8010bb2",
+      "today": "5fa74dc2d1957d62f0da7942b136de67af41664c5ba5813b9bbb461db3603962",
+      "points": "bcdcb087c550039a736c15b9d6e64a47ce7c5ff57fccbd5dd4b7c0f4b1a3010d"
+    },
+    "points": 83700,
+    "today": {
+      "wallM": 0.491,
+      "roofM": 0.2,
+      "triangles": 450
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.148,
+      "triangles": 320
+    },
+    "pastFootprintM": 3,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

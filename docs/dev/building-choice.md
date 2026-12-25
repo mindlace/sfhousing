@@ -157,7 +157,9 @@ row it gives 1.99, and the spec's 1.39 (21+ against 13 to 20 stories) is also a 
 superseded ones out).
 
 **Record targets** (`recordTargets`, `pipeline/lib/building-records.ts`). The calibration step
-writes `pipeline/.cache/derived/<v>/record-targets.json` (never uploaded) for the record check.
+writes `pipeline/.cache/derived/<v>/record-targets.json` for the record check;
+`upload` publishes it by its content, in the simulation's list
+([data-serving.md](data-serving.md), "The groups' lists").
 Its window is the latest ten record years to `asOf`, not before 2015. Each target holds
 `stat`, `n`, `se` and `tol`, and `checked` is false (report only) below n = 30:
 
@@ -179,6 +181,8 @@ The calibration step (`pipeline/lib/fzp-cal/calibrate.ts`) writes `calibration.c
 `shipped-step.ts`, the same one the options step's cost-pruned report prices on). It reads
 `scenarios/fzp/options.bin`, `<derivedDir>/panel-options.bin` and the location value's
 provenance; `scenario_panel.option_row` points each panel parcel-year into panel-options.bin.
+`readPanelOptions` (`pipeline/steps/options.ts`) reads that file and stops the build when its hash
+or its row count does not match `<derivedDir>/panel-options-keys.json`, one key a row.
 The calibration writes no fill-level size model (`calibration.size`); `parseCalibration` ignores
 a `size` key.
 `calibration.method.sizeOverEnvelope` counts the choice records over their limit.
@@ -365,7 +369,8 @@ every provenance at tier 0 to 4 with tier 4 labelled invented.
 
 ## The record check and the cap report (`scripts/record-check.ts`, `scripts/cap-measure.ts`)
 
-`record-check` is the spec's acceptance test. It loads a dataset directory with the timeline host's
+`record-check` is the spec's acceptance test. It loads a dataset directory, or a published version
+(`--version <v> [--from <origin>]`), with the timeline host's
 loader (`loadDataset`), compiles the empty document as the host does (brush lots resolved by
 `resolveBrushRows`, as the host's brush service resolves them), and steps one world with the
 dataset's core (funding and cars) on the host's seed through model month 120. Every simulated row
@@ -390,14 +395,14 @@ statistic over the window of those 120 months as `recordTargets` computes it ove
 
 The in-limit report lines are `recordTargets` run on the histories whose proposed stories are at
 most their base stories at filing, read from `pipeline/.cache/derived/<v>/project-histories.json`
-(`--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
+(with `--version`, from the published version; `--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
 is on the dataset's default outlook ([outlook.md](outlook.md)). A checked target that the
 simulation has no project for misses. A miss listed in `scripts/record-check-accepted.ts` (the
 owner-accepted lines below, by line key, with the ruling's date and dataset) prints as `accepted`
 and does not fail the check; any other miss exits 1, and a listed line that passes again is
 printed so it can be dropped. `checkLines(targets, sim, inLimit)`, `stageMonthTargets`,
-`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is the
-first of the three upload checks ([pipeline.md](pipeline.md)).
+`acceptMisses` and `recordExit(lines)` are the pure parts its spec tests. The record check is one
+of the three upload checks, which run together ([pipeline.md](pipeline.md)).
 
 `cap-measure` runs the same runner over the whole window (480 months) with the score series fed
 as the ensemble's plain loop feeds it, so `rows[i].completedNet` is the view's row for row (its spec
@@ -548,7 +553,7 @@ neighbourhood with no building).
 
 ## The codec (`src/lib/data/option-table.ts`, `sfh-options/1`)
 
-`optionTableOf(datasetVersion, rows)` packs one row per scenario row, each `{ options,
+`optionTableOf(datasetVersion, rows, rowsHash?)` packs one row per scenario row, each `{ options,
 locationValue }`, into flat columns: `offset` (count + 1), per option `type` and `form`
 (codes into `BUILDING_TYPES` and `BUILDING_FORMS`), `stories`, `plates` and `homes`
 (`Uint16Array`; plates too, since a district tower sums its lots' plates), and per row
@@ -557,10 +562,20 @@ locationValue }`, into flat columns: `offset` (count + 1), per option `type` and
 row whose stories fall; the run time reads a row's allowed options as the prefix
 up to the cap.
 
-Wire format (deflate-raw): ASCII `SFHO`, u8 version (1), u8 length and the ASCII
-`datasetVersion`, u32le row count, then per row u16le n, f32le `locationValue` and n options
-of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes). `decodeOptionPayload` throws
+Wire format (deflate-raw): ASCII `SFHO`, u8 version; then, in version 1, u8 length and the
+ASCII `datasetVersion`, or, in version 2, which names no dataset version, u32le `idsHash`
+(`column-file.ts`) of the ids of the table's rows; then u32le row count, then per row u16le n,
+f32le `locationValue` and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes).
+The pipeline writes version 2, for live builds and fixtures; older published datasets hold
+version 1, and the reader takes both. `optionTableOf` with a `datasetVersion` makes a version 1
+table; with `null` it makes a version 2 one, which needs its `idsHash` (the third argument).
+`decodeOptionPayload` gives `idsHash` null for version 1 and `datasetVersion` null for version 2, throws
 `options: truncated …` on a short payload and rejects bad magic, versions, codes, row lengths,
 story order and trailing bytes. `readOptionTable(body)` inflates and decodes;
-`optionTableProblem(t, parcels)` names a table from another build (row count or
-`datasetVersion`).
+`optionTableProblem(t, parcels)` names a table that does not belong to `parcels.bin`: another row
+count, another `datasetVersion` where both name one, or another lot list where the table holds a
+hash.
+
+The ids are the `parcels.bin` lot ids for `options.bin`. The pipeline's own `panel-options.bin`
+has a row for each roll year a lot's inputs changed, so its hash is over the entries of
+`panel-options-keys.json`, each as JSON.

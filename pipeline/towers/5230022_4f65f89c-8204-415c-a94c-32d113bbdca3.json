@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4f65f89c-8204-415c-a94c-32d113bbdca3",
+  "lots": ["5230022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.25 m",
+      "why": "the points show only the top of the eave"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52396.896,23520.349],"angle":31.1},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.3,-12,15.3,12.1]},{"z":6.2},{"z":6.2,"rect":[-15.5,-12.2,15.5,12.5]},{"z":6.45},{"z":7.1,"rect":[-15.5,-0.1,15.5,0]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8298071a55bba8090273302bbd22942ce13e15a2ab8fa04e6651f9f03bfc47e2",
+      "today": "820562d6e9e04d54d8a35040e284899c374233267a6dbfc0376098f9e8aaf1b4",
+      "points": "33ab2758561fe96d3a11c091763b942f5ebe1a24ef710db53c822add60a0aaec"
+    },
+    "points": 69285,
+    "today": {
+      "wallM": 0.097,
+      "roofM": 0.151,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.069,
+      "roofM": 0.05,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

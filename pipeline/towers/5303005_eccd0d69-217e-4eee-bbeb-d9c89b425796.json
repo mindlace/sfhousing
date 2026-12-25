@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "eccd0d69-217e-4eee-bbeb-d9c89b425796",
+  "lots": ["5303005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "the service yard's wall thickness",
+      "value": "0.3 m",
+      "why": "the points show a line, not a thickness"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52773.855,22777.538],"angle":-34.6},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"store","levels":[{"z":0,"outline":[[-31.4,-14.9],[30.7,-15.9],[31.4,15.1],[-31,16]]},{"z":4.65}]},
+      {"name":"service yard wall","levels":[{"z":0,"outline":[[-13.7,-17],[-5.7,-17.1],[-5.7,-15],[-13.7,-15]],"holes":[[[-13.4,-15.1],[-6,-15.1],[-6,-16.8],[-13.4,-16.7]]]},{"z":3.4}]},
+      {"name":"yard unit","box":[-10.8,-16.4,0,-8.9,-15,3.2]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8f38bb0c2e9999ca06f7ddf1c0e20c323c1f549dfc28eb844c06848202284289",
+      "today": "561b73c4ab161c8b22be28db50ae26f4fe7a659ad27f38909f5009fc6ffe5e79",
+      "points": "003eed645867ae1600fdb8fc1beb061981927e7022babb084271f7d6ef63400a"
+    },
+    "points": 189998,
+    "today": {
+      "wallM": 0.154,
+      "roofM": 0.111,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.088,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

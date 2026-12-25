@@ -117,8 +117,10 @@
           aria-expanded={shown}
           aria-controls={paneId}
           data-testid="tl-policy-new"
-          onclick={select}><span class="new" aria-hidden="true">New</span></button
+          onclick={select}
         >
+          <span class="new" aria-hidden="true">New</span>
+        </button>
       {:else}
         <button
           type="button"
@@ -127,8 +129,10 @@
           aria-expanded={shown}
           aria-controls={paneId}
           data-testid="tl-policy-edit"
-          onclick={select}>Edit</button
+          onclick={select}
         >
+          Edit
+        </button>
       {/if}
     {/if}
   </div>

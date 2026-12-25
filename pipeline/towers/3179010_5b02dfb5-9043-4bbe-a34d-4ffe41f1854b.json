@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5b02dfb5-9043-4bbe-a34d-4ffe41f1854b",
+  "lots": ["3179010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "under the deck",
+      "value": "solid to the ground",
+      "why": "points show its edges, not what stands under it"
+    },
+    {
+      "what": "entrance roof underside",
+      "value": "6.5 m",
+      "why": "few points show it from below"
+    },
+    {
+      "what": "parapet and yard wall thickness",
+      "value": "0.3 m",
+      "why": "typical; the points show one face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47826.536,21470.336],"angle":0.5},
+  "pastFootprintM": 0.2,
+  "shape": {
+    "solids": [
+      {"name":"main block","levels":[{"z":0,"outline":[[-20.15,-13.5],[-18.1,-13.5],[-18.1,-23.4],[-10.8,-23.4],[-10.8,-25.4],[18.9,-25.4],[18.9,-15],[15.3,-15],[15.3,-2.7],[-7.7,-2.7],[-7.7,16.2],[-20.15,16.2]]},{"z":4.8},{"z":4.8,"outline":[[-20.8,-13.5],[-18.1,-13.5],[-18.1,-23.4],[-10.8,-23.4],[-10.8,-25.4],[18.9,-25.4],[18.9,-15],[15.3,-15],[15.3,-2.7],[-7.7,-2.7],[-7.7,16.2],[-20.8,16.2]]},{"z":7.25}]},
+      {"name":"middle roof","box":[-7.8,-2.8,0,-2.6,16.4,7.6]},
+      {"name":"lower roof","levels":[{"z":0,"outline":[[-7.8,16],[-2.8,16],[-2.8,-3],[0.6,-3],[0.6,0.3],[3.4,0.3],[3.4,20.6],[-7.8,20.6]]},{"z":6.4}]},
+      {"name":"raised hall","box":[-7.8,-12.5,0,0.5,-3,11.05]},
+      {"name":"deck","levels":[{"z":0,"outline":[[-10.6,-10],[14,-10],[14,-15.2],[18.9,-15.2],[18.9,0.6],[17,0.6],[17,29.5],[5.9,29.5],[5.9,26.4],[-10.6,26.4]]},{"z":3.6}]},
+      {"name":"entrance roof","levels":[{"z":6.5,"rect":[15,-15.2,18.9,-8.6],"holes":[[[17.1,-14.2],[18.6,-14.2],[18.6,-9.7],[17.1,-9.7]]]},{"z":7.25}]},
+      {"name":"shed","box":[11.9,20.5,0,17,29.5,5.85]},
+      {"name":"yard wall","levels":[{"z":3,"outline":[[5.9,25.6],[12,25.6],[12,25.9],[6.2,25.9],[6.2,29.2],[12,29.2],[12,29.5],[5.9,29.5]]},{"z":5.85}]},
+      {"name":"deck parapet east","levels":[{"z":3,"outline":[[16.7,0.3],[18.6,0.3],[18.6,-8.7],[18.9,-8.7],[18.9,0.6],[17,0.6],[17,20.6],[16.7,20.6]]},{"z":4.6}]},
+      {"name":"deck parapet north","levels":[{"z":3,"outline":[[-10.6,16.1],[-10.3,16.1],[-10.3,26.1],[6,26.1],[6,26.4],[-10.6,26.4]]},{"z":4.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "419c85053e583ee58331fc2b6d8a03d0e646d9742b2fb52e7f915cc7e04577ef",
+      "today": "0336363adb3a39cea7dd59790caf29191629b8f072750d40f3e1237e9b716d53",
+      "points": "451f7363141d3ee676037dca0034fe325bcc4e5de274788f47b01340b60bae1f"
+    },
+    "points": 226047,
+    "today": {
+      "wallM": 0.805,
+      "roofM": 0.492,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.323,
+      "roofM": 0.257,
+      "triangles": 226
+    },
+    "pastFootprintM": 0.2,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

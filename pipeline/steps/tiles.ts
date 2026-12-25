@@ -1,14 +1,24 @@
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import { GRID_EXTENT } from '../../src/lib/data/mesh-grid';
 import { BOXES } from '../boxes-config';
-import { FONT_STACKS, type BBOX } from '../config';
+import { FONT_STACKS, type BBOX } from '../config/map';
+import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { run } from '../lib/exec';
+import { rawPath, type Lock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
 
 export const BUILDINGS_PMTILES = 'buildings.pmtiles';
@@ -219,6 +229,40 @@ export async function writeBuildingsTiles(
 export function writeBasemap(rawFile: string, outDir: string): void {
   mkdirSync(outDir, { recursive: true });
   copyFileSync(rawFile, join(outDir, 'basemap.pmtiles'));
+}
+
+/**
+ * Lay the font sources out as `<dir>/<Stack Name>/<range>.pbf` + `OFL.txt` for installFonts.
+ * The fixture lists the files individually (`protomaps-fonts/<path>`); the live lock has one
+ * `protomaps-fonts.tar.gz` (basemaps-assets at the pinned commit) whose `fonts/` is extracted.
+ */
+export async function materialiseFonts(
+  lock: Lock,
+  rawDir: string,
+  byName: boolean,
+  dir: string
+): Promise<void> {
+  const entry = lock.sources.find((s) => s.id === 'protomaps-fonts');
+  if (!entry) throw new BuildError('lock has no protomaps-fonts entry');
+  const tarball = entry.files.find((f) => f.name.endsWith('.tar.gz'));
+  if (tarball) {
+    const extract = join(dir, '.extract');
+    mkdirSync(extract, { recursive: true });
+    const r = await run('tar', ['-xzf', rawPath(rawDir, tarball, byName), '-C', extract]);
+    if (r.code !== 0) throw new BuildError(`tar extraction of ${tarball.name} failed: ${r.stderr}`);
+    const [root] = readdirSync(extract);
+    const fonts = root ? join(extract, root, 'fonts') : '';
+    if (!root || !existsSync(fonts))
+      throw new BuildError(`${tarball.name} has no fonts/ directory`);
+    cpSync(fonts, dir, { recursive: true });
+    rmSync(extract, { recursive: true, force: true });
+    return;
+  }
+  for (const f of entry.files) {
+    const dst = join(dir, f.name.replace(/^protomaps-fonts\//, ''));
+    mkdirSync(dirname(dst), { recursive: true });
+    copyFileSync(rawPath(rawDir, f, byName), dst);
+  }
 }
 
 /**

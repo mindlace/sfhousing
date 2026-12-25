@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "42048d81-2665-4d68-b290-6f7bdd829c33",
+  "lots": ["4171020"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "wall against the west neighbour",
+      "value": "x -21",
+      "why": "the buildings touch, so no points show this wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53331.272,24666.051],"angle":4.2},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-21,-21.5],[17.7,-21.5],[17.7,24.2],[0.7,24.2],[0.7,18.2],[-21,18.2]]},{"z":7.15},{"z":7.15,"outline":[[-21,-21.5],[17.2,-21.5],[17.2,23.6],[1,23.6],[1,17.6],[-21,17.6]]},{"z":7.6,"outline":[[-21,-17.8],[17.1,-17.8],[17.1,20],[1.2,20],[1.2,14.9],[-21,14.9]]},{"z":7.95,"outline":[[-14,-14.9],[11.5,-14.9],[11.5,16],[2,16],[2,11.5],[-14,11.5]]},{"z":8.1,"outline":[[-4,-9],[6,-9],[6,11],[2.5,11],[2.5,8],[-4,8]]}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[17.7,-21.5],[17.7,24.2],[0.7,24.2],[0.7,18.2],[-21,18.2],[-21,17.7],[1.2,17.7],[1.2,23.7],[17.1,23.7],[17.1,-21.5]]},{"z":8.35}]},
+      {"name":"annex","levels":[{"z":0,"outline":[[17.5,-0.8],[23.6,-0.8],[23.6,6],[21.4,6],[21.4,18.5],[17.5,18.5]]},{"z":4.38}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ee2bc8368c7942addf0faa3daafd96a05de20f5e68f19072cbd63e6f1fafc2ad",
+      "today": "90832132bc068b82077f2b66217b258dbf33a7204625c79cb415d3f6737c5952",
+      "points": "945a69211e6e0df4b227e2095d3a1ac325819acb4f0e2e85e479d161c7446bf0"
+    },
+    "points": 175998,
+    "today": {
+      "wallM": 0.922,
+      "roofM": 0.221,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.235,
+      "roofM": 0.069,
+      "triangles": 112
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.1,
+    "pastSilentShare": 0
+  }
+}

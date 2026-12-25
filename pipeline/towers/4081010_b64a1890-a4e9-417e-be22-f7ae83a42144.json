@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "b64a1890-a4e9-417e-be22-f7ae83a42144",
+  "lots": ["4081010","4081026"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "read from the roof points; the inner face has few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51508.098,25044.766],"angle":4.3},
+  "pastFootprintM": 0.8,
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"rect":[-12.3,-15.8,12.3,15]},{"z":8.4},{"z":8.4,"rect":[-12.3,-15.8,12.3,15],"holes":[[[-11.8,-15.3],[11.8,-15.3],[11.8,14.5],[-11.8,14.5]]]},{"z":9.85}]},
+      {"name":"low gable roof","levels":[{"z":8,"outline":[[-12,-15.5],[12,-15.5],[12,14.7],[-12,14.7]]},{"z":8.5},{"z":9,"outline":[[1.95,-15.5],[2.05,-15.5],[2.05,14.7],[1.95,14.7]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4af6fe89ee11ccf44dd4ec621230783494eefe41c5bd26949364ce74be389e58",
+      "today": "9efa92189e0ac6659f29b63a746809120f80db8e1960b74679a2edddbf00415c",
+      "points": "ae5864900a7727f334ca88efa75c51be3b866c9e84b357515581fa5d927b8826"
+    },
+    "points": 77378,
+    "today": {
+      "wallM": 0.189,
+      "roofM": 0.308,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.147,
+      "triangles": 36
+    },
+    "pastFootprintM": 0.8,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

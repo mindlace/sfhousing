@@ -1,13 +1,14 @@
 // The record check (building-choice spec, Acceptance): the lines it gives a simulated statistic
 // against a record target, its exit, the statistics of simulated starts, and one run on fixture-0.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecordTargets, Target } from '../pipeline/lib/building-records';
 import type { ProjectHistory } from '../src/lib/timelapse/types';
 import { isoToDay } from '../pipeline/project-records/multiphase';
 import { recordTargets } from '../pipeline/lib/building-records';
+import { addressFiles } from '../pipeline/lib/content-address';
 import { LIVE_CAL } from '../pipeline/lib/fzp-cal/config';
 import { heightTimeDiagnostics } from '../pipeline/lib/fzp-cal/height-time';
 import { shippedStep } from '../pipeline/lib/fzp-cal/shipped-step';
@@ -34,6 +35,8 @@ import {
 import { applyOutlook } from '../src/lib/sim/world/input/outlook';
 import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
 import { fundingPresets } from '../src/lib/sim-page/funding-presets';
+import { manifestFiles } from '../src/lib/data/manifest';
+import { toContentForm } from './content-form';
 import { docFor } from './money-monotone';
 import { ACCEPTED_MISSES } from './record-check-accepted';
 import { cpSync } from 'node:fs';
@@ -1572,6 +1575,137 @@ describe('main', () => {
   });
 });
 
+describe('main on a published version', () => {
+  it(
+    'record-check finds its files under checks/ for an older version',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-version-'));
+      temps.push(dir);
+      cpSync(FIXTURE, dir, { recursive: true });
+      const checks = join(dir, 'checks');
+      mkdirSync(checks);
+      const t = join(checks, 'record-targets.json');
+      const h = join(checks, 'project-histories.json');
+      writeFileSync(t, JSON.stringify(targets()));
+      writeFileSync(h, JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] }));
+      const run = async (argv: string[]) => {
+        const out: string[] = [];
+        const err: string[] = [];
+        const code = await main(argv, { out: (l) => out.push(l), err: (l) => err.push(l) });
+        return { code, out, err };
+      };
+      const server = await serveDataset(dir, 'fixture-0');
+      try {
+        const pub = await run(['--version', 'fixture-0', '--from', `${server.origin}/`]);
+        expect(pub.err).toEqual([]);
+        expect(pub.out.length).toBeGreaterThan(20);
+        expect(pub).toEqual(await run([FIXTURE, '--targets', t, '--histories', h]));
+      } finally {
+        await server.close();
+      }
+    },
+    RUN_MS
+  );
+
+  describe('that names its groups', () => {
+    const KEY = '0123456789abcdef';
+    const listUrl = `/data/groups/simulation/${KEY}.json`;
+    /** fixture-0 with the keys, and its simulation's list and check files at their addresses. */
+    const published = async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'record-check-groups-'));
+      temps.push(dir);
+      cpSync(FIXTURE, dir, { recursive: true });
+      const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as object;
+      const groups = { simulation: KEY, map: 'fedcba9876543210' };
+      writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...manifest, groups }));
+      const t = join(dir, 'record-targets.json');
+      const h = join(dir, 'project-histories.json');
+      writeFileSync(t, JSON.stringify(targets()));
+      writeFileSync(h, JSON.stringify({ schema: 1, asOf: 20_000, histories: [hist('H1', 3, 4)] }));
+      const checkFiles = await addressFiles(dir, ['project-histories.json', 'record-targets.json']);
+      const list = {
+        schema: 1,
+        group: 'simulation',
+        key: KEY,
+        files: await addressFiles(dir, ['transit.json']),
+        checkFiles,
+        part: {
+          counts: {},
+          warnings: [],
+          sharedWarnings: 0,
+          timings: {},
+          wrote: {},
+          chunks: [],
+          reencodeIdentical: true,
+          checks: []
+        },
+        packages: { node: '24.0.0', platform: 'darwin-arm64' }
+      };
+      const objects: Record<string, string> = { [listUrl]: JSON.stringify(list) };
+      for (const f of checkFiles) objects[f.url] = readFileSync(join(dir, f.name), 'utf8');
+      return { dir, t, h, objects, checkFiles };
+    };
+    const run = async (argv: string[]) => {
+      const out: string[] = [];
+      const err: string[] = [];
+      const code = await main(argv, { out: (l) => out.push(l), err: (l) => err.push(l) });
+      return { code, out, err };
+    };
+
+    it(
+      'record-check finds its files through the group list',
+      async () => {
+        const { dir, t, h, objects } = await published();
+        const server = await serveDataset(dir, 'fixture-0', new Set(), objects);
+        try {
+          const pub = await run(['--version', 'fixture-0', '--from', `${server.origin}/`]);
+          expect(pub.err).toEqual([]);
+          expect(pub.out.length).toBeGreaterThan(20);
+          expect(pub).toEqual(await run([dir, '--targets', t, '--histories', h]));
+        } finally {
+          await server.close();
+        }
+      },
+      RUN_MS
+    );
+
+    it('says so, exit 2, when its list or a file of it is not there', async () => {
+      const { dir, objects, checkFiles } = await published();
+      const [histories] = checkFiles;
+      for (const [missing, why] of [
+        [listUrl, 'is not published'],
+        [histories.url, 'HTTP 404']
+      ]) {
+        const { [missing]: _, ...rest } = objects;
+        const server = await serveDataset(dir, 'fixture-0', new Set(), rest);
+        try {
+          const { code, err } = await run(['--version', 'fixture-0', '--from', server.origin]);
+          expect(code).toBe(2);
+          expect(err).toHaveLength(1);
+          expect(err[0]).toContain(`${server.origin}${missing}`);
+          expect(err[0]).toContain(why);
+        } finally {
+          await server.close();
+        }
+      }
+    });
+  });
+
+  it('says so, exit 2, when the version was published without them', async () => {
+    const server = await serveDataset(FIXTURE, 'fixture-0');
+    const err: string[] = [];
+    try {
+      const argv = ['--version', 'fixture-0', '--from', server.origin];
+      expect(await main(argv, { out: () => {}, err: (l) => err.push(l) })).toBe(2);
+    } finally {
+      await server.close();
+    }
+    expect(err).toEqual([
+      `record-check: no record targets at ${server.origin}/data/fixture-0/checks/record-targets.json (HTTP 404)`
+    ]);
+  });
+});
+
 describe('openWorlds', () => {
   it(
     "with no world setting runs every document on the dataset's own input",
@@ -1673,16 +1807,21 @@ const FILL_HOOK_MS = 600_000;
 
 /**
  * A `node:http` server on 127.0.0.1:0 serving `dir` under `/data/<version>/`; a path in `missing`
- * (relative to `dir`) answers 404.
+ * (relative to `dir`) answers 404. `objects` are served at their own paths.
  */
 async function serveDataset(
   dir: string,
   version: string,
-  missing: ReadonlySet<string> = new Set()
+  missing: ReadonlySet<string> = new Set(),
+  objects: Readonly<Record<string, string>> = {}
 ): Promise<{ origin: string; close(): Promise<void> }> {
   const prefix = `/data/${version}/`;
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    if (Object.hasOwn(objects, path)) {
+      res.writeHead(200).end(objects[path]);
+      return;
+    }
     const rel = path.startsWith(prefix) ? path.slice(prefix.length) : null;
     if (rel === null || missing.has(rel)) {
       res.writeHead(404).end();
@@ -1858,6 +1997,40 @@ describe('the world builders on a published source', () => {
         );
       } finally {
         await server.close();
+      }
+    },
+    FILL_HOOK_MS
+  );
+
+  it(
+    'runs a dataset stored by content as it runs the same files under readable paths',
+    async () => {
+      const { manifest, files } = await toContentForm(FIXTURE, 'fixture-1');
+      const bodies = new Map(files.map((f) => [`https://o.test/${f.key}`, f.body]));
+      const copied = mkdtempSync(join(tmpdir(), 'record-check-content-'));
+      temps.push(copied);
+      for (const { name, url } of manifestFiles(manifest)) {
+        const body = bodies.get(`https://o.test${url}`);
+        if (!body) continue;
+        mkdirSync(dirname(join(copied, name)), { recursive: true });
+        writeFileSync(join(copied, name), body);
+      }
+      writeFileSync(join(copied, 'manifest.json'), JSON.stringify(manifest));
+      vi.stubGlobal('fetch', async (url: string) => {
+        const body = bodies.get(url);
+        return body ? new Response(new Uint8Array(body)) : new Response(null, { status: 404 });
+      });
+      try {
+        const readable = await openWorlds(FIXTURE);
+        const transit = catalogueDoc(readable.cal, ['transit-rail']);
+        const want = readable.run(transit, { series: true }).rows;
+        for (const src of [{ version: 'fixture-1', origin: 'https://o.test' }, { dir: copied }]) {
+          const w = await openWorlds(src);
+          expect(w.datasetVersion).toBe('fixture-1');
+          expect(w.run(transit, { series: true }).rows).toEqual(want);
+        }
+      } finally {
+        vi.unstubAllGlobals();
       }
     },
     FILL_HOOK_MS

@@ -1,0 +1,127 @@
+{
+ "format": "sfh-shape/2",
+ "bid": "5ab11946-ca6b-4f7d-8433-54101717dc2f",
+ "lots": [
+  "4811003",
+  "4811004",
+  "4811013",
+  "4811014"
+ ],
+ "sources": [
+  "LiDAR",
+  "City and County of San Francisco aerial, 2023"
+ ],
+ "guesses": [
+  {
+   "what": "dock at the north-east",
+   "value": "solid from the ground to 3.5 m",
+   "why": "few points reach under its roof"
+  }
+ ],
+ "frame": {
+  "crs": "EPSG:7131",
+  "origin": [
+   53482.435,
+   21469.066
+  ],
+  "angle": -35.6
+ },
+ "pastFootprintM": 0.5,
+ "shape": {
+  "solids": [
+   {
+    "name": "hall",
+    "levels": [
+     {
+      "z": 0,
+      "outline": [
+       [
+        -15.2,
+        -14.4
+       ],
+       [
+        15.25,
+        -14.4
+       ],
+       [
+        15.25,
+        12.9
+       ],
+       [
+        -15.2,
+        12.9
+       ]
+      ]
+     },
+     {
+      "z": 5.72
+     },
+     {
+      "z": 6.13,
+      "outline": [
+       [
+        -0.05,
+        -14.4
+       ],
+       [
+        0.05,
+        -14.4
+       ],
+       [
+        0.05,
+        12.9
+       ],
+       [
+        -0.05,
+        12.9
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "west parapet",
+    "box": [
+     -15.2,
+     -14.4,
+     0,
+     -14.8,
+     12.9,
+     6.7
+    ]
+   },
+   {
+    "name": "dock",
+    "box": [
+     -7,
+     12.5,
+     0,
+     6.9,
+     16.1,
+     3.5
+    ]
+   }
+  ]
+ },
+ "scores": {
+  "hashes": {
+   "shape": "7801fb425da5b8ada52215bf2646e826d447046198bb45281cf77bef741dae91",
+   "today": "fe166148446304927ba2669ebac234065b7b3a61e2f202b571013cc2e03d21d1",
+   "points": "0f5d49c9e1a7d61b7693fbc1a284fb754acb44e4ad9a0db0f5df994e0d40fa0b"
+  },
+  "points": 65224,
+  "today": {
+   "wallM": 0.117,
+   "roofM": 0.171,
+   "triangles": 136
+  },
+  "model": {
+   "wallM": 0.056,
+   "roofM": 0.105,
+   "triangles": 46
+  },
+  "pastFootprintM": 0.5,
+  "pastSupportM": null,
+  "pastSilentShare": null
+ }
+}

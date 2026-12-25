@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2d0116ac-f590-4fc5-859e-b701607b88c0",
+  "lots": ["4591A090"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023",
+    "City aerial 2025"
+  ],
+  "guesses": [
+    {
+      "what": "canopy and stair roof thickness",
+      "value": "0.3 m",
+      "why": "only the top is in the points"
+    },
+    {
+      "what": "covered stair on the west side",
+      "value": "solid to the ground",
+      "why": "its underside is not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55852.758,21519.038],"angle":-35.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"main","levels":[{"z":0,"rect":[-41,-7.8,41.7,7.6]},{"z":7.55}]},
+      {"name":"raised roof","box":[13.8,-7.5,7,23.6,7.3,8]},
+      {"name":"south roof","box":[23.5,-7.5,7,41.4,7.3,7.75]},
+      {"name":"parapet","levels":[{"z":7,"rect":[-41,-7.8,41.7,7.6],"holes":[[[-40.6,-7.4],[41.3,-7.4],[41.3,7.2],[-40.6,7.2]]]},{"z":8.3}]},
+      {"name":"north stair","levels":[{"z":0,"rect":[-41,7.5,-35.3,10.9]},{"z":6.5}]},
+      {"name":"north stair roof","box":[-41.2,7.5,6.5,-35,11.4,6.85]},
+      {"name":"east stair","levels":[{"z":0,"rect":[19.7,7.5,23.3,13.1]},{"z":6.35}]},
+      {"name":"east stair roof","box":[19.3,7.5,6.35,23.8,13.6,6.7]},
+      {"name":"east canopy","box":[-35.2,7.5,4,14.3,8.4,4.3]},
+      {"name":"west canopy","box":[-18.7,-9.1,3.9,-8.1,-7.7,4.2]},
+      {"name":"west stair","levels":[{"z":0,"rect":[30.1,-9,39.2,-7.7]},{"z":3.5},{"z":3.5,"rect":[30.1,-9,35.8,-7.7]},{"z":6.3,"rect":[30.1,-9,33.1,-7.7]},{"z":7.45}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "fa48617181c52a215433433a0e971ec3f2280e5e0abb7d533fc2ffb8d74e049c",
+      "today": "b26ba212466670cbb4162671d1ede1d28bea8983e13139570e4db403c7f036b0",
+      "points": "f7ae571eed84033c8bb0a433f441c5239d73e6937473c1f70f428e0932bea881"
+    },
+    "points": 113232,
+    "today": {
+      "wallM": 0.257,
+      "roofM": 0.208,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.115,
+      "triangles": 174
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.086,
+    "pastSilentShare": 0
+  }
+}

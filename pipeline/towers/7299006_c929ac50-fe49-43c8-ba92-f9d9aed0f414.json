@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c929ac50-fe49-43c8-ba92-f9d9aed0f414",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.45 m",
+      "why": "the points show only its top; the aerial shows a slab with open ground below"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45418.977,21077.421],"angle":15.8},
+  "pastFootprintM": 6.3,
+  "replaces": [
+    {
+      "bid": "62e01c38-baff-4c58-b018-5ddd318e1168"
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"west bar","levels":[{"z":0,"outline":[[-12.82,-21.57],[-4.94,-24.17],[11.66,26.01],[3.77,28.61]]},{"z":20.6}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-17.67,-36.23],[-1.72,-41.51],[3.35,-26.18],[-12.6,-20.9]]},{"z":20.6}]},
+      {"name":"north block","levels":[{"z":0,"outline":[[8.44,26.49],[17.94,23.35],[19.16,27.05],[9.67,30.19]]},{"z":20.65}]},
+      {"name":"terrace","levels":[{"z":0,"outline":[[-5.79,-23.89],[0,-25.8],[16.54,24.23],[10.75,26.15]]},{"z":16.62}]},
+      {"name":"clerestory strip","levels":[{"z":0,"outline":[[-5.79,-23.89],[1.52,-26.31],[18.03,23.63],[10.72,26.05]]},{"z":15.74}]},
+      {"name":"east bar","levels":[{"z":0,"outline":[[-5.79,-23.89],[3.27,-26.89],[19.76,22.96],[10.69,25.96]]},{"z":12.67}]},
+      {"name":"penthouse","levels":[{"z":20,"outline":[[-13.54,-30.28],[-7.7,-32.21],[-4.75,-23.29],[-10.59,-21.35]]},{"z":24.6}]},
+      {"name":"west annex","levels":[{"z":0,"outline":[[-19.99,16.3],[-1.86,10.3],[2.29,22.84],[-15.85,28.83]]},{"z":4.42}]},
+      {"name":"south fin","levels":[{"z":0,"outline":[[-0.04,-35.16],[5.75,-37.08],[6.03,-36.23],[0.24,-34.31]]},{"z":20.5}]},
+      {"name":"middle fin","levels":[{"z":0,"outline":[[7.63,-11.95],[13.42,-13.87],[13.69,-13.06],[7.9,-11.14]]},{"z":12.6}]},
+      {"name":"north fin","levels":[{"z":0,"outline":[[15.31,11.26],[21.1,9.35],[21.37,10.15],[15.58,12.07]]},{"z":12.6}]},
+      {"name":"entrance canopy","levels":[{"z":8,"outline":[[-13.99,-40.4],[2.73,-43.66],[4.83,-37.3],[-0.2,-35.64],[-1.96,-40.96],[-12.97,-37.31]]},{"z":8.45}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a5dbced0637a2a53c3504cbab13a1e9fa6dcbf898ad90704c4c156c248a6a1ba",
+      "today": "fcf79365d9fa31a853b64d99b1b3fe7a55bee3c6730d2a7005b7111167822910",
+      "points": "c47d3daadff63f2632affa46cc540c98f0f0f241aaf07f97ee5bd2051b087b5f"
+    },
+    "points": 167414,
+    "today": {
+      "wallM": 0.486,
+      "roofM": 0.383,
+      "triangles": 178
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.12,
+      "triangles": 180
+    },
+    "pastFootprintM": 6.3,
+    "pastSupportM": 0.324,
+    "pastSilentShare": 0.33
+  }
+}

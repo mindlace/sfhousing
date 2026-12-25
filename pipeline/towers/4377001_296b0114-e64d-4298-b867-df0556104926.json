@@ -1,0 +1,60 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "296b0114-e64d-4298-b867-df0556104926",
+  "lots": ["4377001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet and tall wall thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "the points give the top and one face only"
+    },
+    {
+      "what": "side annex base",
+      "value": "solid to the ground",
+      "why": "the points show its flat roof, but not whether it is open below"
+    },
+    {
+      "what": "sign outline",
+      "value": "a plain rectangle",
+      "why": "its corners are rounded in the points; drawn square for few triangles"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53546.063,23835.402],"angle":4.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"front building","levels":[{"z":0,"rect":[-14.9,35.1,10.3,48.6]},{"z":7.9},{"z":8.5,"rect":[-14.9,35.1,-14.8,48.6]}]},
+      {"name":"front parapet","levels":[{"z":7,"rect":[-14.9,35.1,10.3,48.6],"holes":[[[-14.5,35.5],[-14.5,48.3],[9.9,48.3],[9.9,35.5]]]},{"z":9.4}]},
+      {"name":"tall wall, west","box":[-14.9,35.1,0,-8.4,35.6,11.7]},
+      {"name":"tall wall, east","levels":[{"z":0,"rect":[-8.5,35.1,10.3,35.6]},{"z":10.6},{"z":11.1,"rect":[-8.5,35.1,-8.4,35.6]}]},
+      {"name":"sign","box":[-13.5,35.2,11,-9.7,35.5,14.1]},
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-8.65,-53.25,10.3,35.2]},{"z":7.7},{"z":7.7,"rect":[-8.65,-53.25,9.5,35.2]},{"z":10,"rect":[0.7,-53.25,0.8,35.2]}]},
+      {"name":"side annex","box":[-16.2,31.8,0,-8.8,35.2,3.7]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3d5da27635c6f5d861674747a19fd89faaa396ff686e93dd6a4eb8d68d998e20",
+      "today": "c27deadceb6c218ce9878bad6d43b5329715df0968afb7a49038ffd151870da3",
+      "points": "bb647d7e16e20fdca8f359ec5d3217e221a3f5edb263d6677b82ef41565fec8d"
+    },
+    "points": 146012,
+    "today": {
+      "wallM": 0.273,
+      "roofM": 0.777,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.263,
+      "roofM": 0.131,
+      "triangles": 108
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

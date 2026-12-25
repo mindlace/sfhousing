@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "1ef12450-08d7-406b-ad8d-a3b2621a55bb",
+  "lots": ["7296002","7296004"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the roof edges",
+      "value": "0.3 to 0.4 m",
+      "why": "the points show the top of each edge, not its underside"
+    },
+    {
+      "what": "east wall",
+      "value": "x 10.8, straight",
+      "why": "trees hide most of it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45451.988,21539.148],"angle":29.9},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"west and south rooms","levels":[{"z":0,"outline":[[-9.4,-15],[4.6,-15],[4.6,-12],[4.6,12.4],[-10,12.4],[-10,9.1],[-9.4,9.1]]},{"z":7.8}]},
+      {"name":"main hall","levels":[{"z":0,"rect":[-5,-8.3,10.8,12.8]},{"z":8.1}]},
+      {"name":"low roof","levels":[{"z":7.6,"rect":[-10.6,-16.1,5.4,13]},{"z":8},{"z":8.35,"rect":[-5.2,-9.6,5.4,13]}]},
+      {"name":"upper roof, one slope","levels":[{"z":7.95,"rect":[-5.2,-8.6,11.9,13.9]},{"z":8.35},{"z":9.95,"rect":[-5.2,-8.6,-5.1,13.9]}]},
+      {"name":"upper roof, south strip","levels":[{"z":7.95,"rect":[-5.2,-9.6,4.6,-8.6]},{"z":9.03},{"z":9.95,"rect":[-5.2,-9.6,-5.1,-8.6]}]},
+      {"name":"tower","levels":[{"z":0,"rect":[4.4,-12.3,8.1,-8.2]},{"z":11.7}]},
+      {"name":"tower roof","levels":[{"z":11.55,"rect":[3.6,-13.1,8.7,-7.4]},{"z":11.85},{"z":12.55,"rect":[6.1,-10.3,6.2,-10.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b53453643599448251d16c5e00f9ac1ebeb49e2e4399b45e6606147d7d651435",
+      "today": "2e76b1fd49045b947c575fa4c10659b7e64a509d951249b49072fae557257dfa",
+      "points": "1e78f9160129483a312a4c318aeeaa79df7d3f4b6af42d9650cbc21ac94a82c1"
+    },
+    "points": 82370,
+    "today": {
+      "wallM": 2.193,
+      "roofM": 0.792,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 1.999,
+      "roofM": 0.712,
+      "triangles": 142
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.107,
+    "pastSilentShare": 0
+  }
+}

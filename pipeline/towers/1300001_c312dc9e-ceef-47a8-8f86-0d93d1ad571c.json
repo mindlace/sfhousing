@@ -1,0 +1,66 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c312dc9e-ceef-47a8-8f86-0d93d1ad571c",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.3 m",
+      "why": "The survey sees the roofs' tops and not their undersides."
+    },
+    {
+      "what": "wing walls",
+      "value": "0.6 to 0.8 m behind the eaves",
+      "why": "The eaves hide most of the wing walls from the survey."
+    },
+    {
+      "what": "link walls",
+      "value": "under the roof edges",
+      "why": "The roof hides what stands under it."
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "The survey sees only its top."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48125.143,29671.115],"angle":-41},
+  "pastFootprintM": 2.5,
+  "shape": {
+    "solids": [
+      {"name":"hall walls","box":[-17,-9.299999999999999,0,22.599999999999998,10.25,6.05]},
+      {"name":"hall roof","levels":[{"z":5.95,"outline":[[-17.6,-10.2],[23.4,-10.2],[23.4,10.75],[-17.6,10.75]]},{"z":6.25},{"z":9.7,"outline":[[-17.6,0.4],[23.4,0.4],[23.4,0.5],[-17.6,0.5]]}]},
+      {"name":"west wing walls","box":[-24.7,-8.5,0,-17,9.35,3.25]},
+      {"name":"west wing roof","levels":[{"z":3.1500000000000004,"outline":[[-25.5,-9.1],[-17,-9.1],[-17,9.95],[-25.5,9.95]]},{"z":3.45},{"z":6.55,"outline":[[-25.5,0.4],[-17,0.4],[-17,0.5],[-25.5,0.5]]}]},
+      {"name":"east wing walls","box":[22.6,-7.700000000000001,0,28,8.4,3.25]},
+      {"name":"east wing roof","levels":[{"z":3.1500000000000004,"outline":[[22.6,-8.3],[28.6,-8.3],[28.6,9],[22.6,9]]},{"z":3.45},{"z":6.25,"outline":[[22.6,0.4],[28.6,0.4],[28.6,0.5],[22.6,0.5]]}]},
+      {"name":"link","levels":[{"z":0,"outline":[[-39.2,-8.7],[-24.8,-8.7],[-24.8,-4.6],[-39.2,-4.6]]},{"z":2.8},{"z":4,"outline":[[-39.2,-4.7],[-24.8,-4.7],[-24.8,-4.6],[-39.2,-4.6]]}]},
+      {"name":"entrance canopy","box":[27.9,-2.6,3,30.9,2.6,3.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "821675ec31b13538d6773e05bee04b8f5eb387defc3c55f716cd46932fbe57e1",
+      "today": "331799a5887b531992ea9114a667a521dd13cca51659a59cb724a3a27dc7e9ec",
+      "points": "78be2ca250276751bfab7b96684274e06f92cb89d20d1a2553c312d78f559c59"
+    },
+    "points": 131538,
+    "today": {
+      "wallM": 2.489,
+      "roofM": 0.253,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 2.733,
+      "roofM": 0.391,
+      "triangles": 184
+    },
+    "pastFootprintM": 2.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

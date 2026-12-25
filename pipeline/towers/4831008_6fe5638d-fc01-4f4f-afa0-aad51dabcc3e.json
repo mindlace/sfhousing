@@ -1,0 +1,44 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6fe5638d-fc01-4f4f-afa0-aad51dabcc3e",
+  "lots": ["4831008"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls under the eaves",
+      "value": "flush with the eaves",
+      "why": "the neighbouring sheds hide them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53413.626,21290.726],"angle":-34.9},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-7.85,-30.47],[7.28,-30.47],[7.92,30.55],[-7.15,30.55]]},{"z":4.36},{"z":6.88,"outline":[[-0.29,-30.47],[-0.19,-30.47],[0.47,30.55],[0.37,30.55]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2d5c1797fe54287adcf7b2dd6f808bfc17df4ef5c6b0d38e4117103d390601c4",
+      "today": "8473ffe8f5d4bb029dc328d4e7afd634dbbbceb846887fca69376f1a7ec7973f",
+      "points": "4cb13d1b2d281ed116fc95b4f7c691cc1ea6a554efb02d09143ff115f0081756"
+    },
+    "points": 81004,
+    "today": {
+      "wallM": 0.082,
+      "roofM": 0.035,
+      "triangles": 50
+    },
+    "model": {
+      "wallM": 0.081,
+      "roofM": 0.034,
+      "triangles": 20
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

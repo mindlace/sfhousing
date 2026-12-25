@@ -1776,8 +1776,9 @@
     <span
       bind:this={saveCell}
       class={['col-start-1 row-start-1 inline-flex items-center', covered && 'invisible']}
-      >{@render status?.(covered)}</span
     >
+      {@render status?.(covered)}
+    </span>
     {#if !noScenario}
       <!-- Over the save state in its cell, or beside it with autosave off: it takes presses only
            while "Updating" shows. -->
@@ -1792,26 +1793,25 @@
         <!-- The room the cell keeps whether or not "Updating" shows, so nothing moves when it
              comes (rule 32): the word's width; in a game below sm, where the cell is icons and
              the phone goal needs the room, the spinner's 24 px box. -->
-        <span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-nowrap"
-          ><span class={[g && 'max-sm:hidden']}>{UPDATING}</span>{#if g}<span
+        <span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-nowrap">
+          <span class={[g && 'max-sm:hidden']}>{UPDATING}</span>{#if g}<span
               class="hidden size-6 max-sm:block"
-            ></span>{/if}</span
-        >
+            ></span>{/if}
+        </span>
         <span
           bind:this={shownCell}
           class="col-start-1 row-start-1 whitespace-nowrap"
           data-testid="tl-status-shown"
         >
           {#if shownStatus !== null}
-            <Explain text={shownStatus === 'stale' ? STALE_NOTE : WAITING_NOTE}
-              >{#if g}<!-- Below sm a spinner, still under reduced motion; the word stays the
+            <Explain text={shownStatus === 'stale' ? STALE_NOTE : WAITING_NOTE}>
+              {#if g}<!-- Below sm a spinner, still under reduced motion; the word stays the
                    button's name, visually hidden (and the live region speaks it). --><span
                   aria-hidden="true"
                   data-testid="tl-status-spinner"
                   class="mx-[5px] hidden size-3.5 rounded-full border-2 border-line border-t-ink align-middle motion-safe:animate-spin max-sm:inline-block dark:border-line-dark dark:border-t-ink-dark"
-                ></span><span class="max-sm:sr-only">{UPDATING}</span
-                >{:else}{UPDATING}{/if}</Explain
-            >
+                ></span><span class="max-sm:sr-only">{UPDATING}</span>{:else}{UPDATING}{/if}
+            </Explain>
           {/if}
         </span>
       </span>
@@ -1963,9 +1963,9 @@
         </div>
       {:else if failed}
         {#snippet retryLoadButton()}
-          <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={() => void retryLoad()}
-            >Retry</button
-          >
+          <button type="button" class="shrink-0 {BUTTON_QUIET}" onclick={() => void retryLoad()}>
+            Retry
+          </button>
         {/snippet}
         <Message
           text="The simulation couldn't load."
@@ -1993,9 +1993,9 @@
           <div role="status" data-testid="tl-notices" class="contents">
             {#each session.notices as n (n.id)}
               {#snippet retryButton()}
-                <button type="button" class={BUTTON_QUIET} onclick={() => retryNotice(n)}
-                  >Retry</button
-                >
+                <button type="button" class={BUTTON_QUIET} onclick={() => retryNotice(n)}>
+                  Retry
+                </button>
               {/snippet}
               {#if n.id === 'failed-cells'}
                 <Message text="Some map data didn't load." actions={retryButton} />
@@ -2013,9 +2013,9 @@
           <div role="alert" data-testid="tl-alerts" class="contents">
             {#each session.notices as n (n.id)}
               {#snippet retryButton()}
-                <button type="button" class={BUTTON_QUIET} onclick={() => retryNotice(n)}
-                  >Retry</button
-                >
+                <button type="button" class={BUTTON_QUIET} onclick={() => retryNotice(n)}>
+                  Retry
+                </button>
               {/snippet}
               {#if n.id === 'error'}
                 <Message text={n.text} actions={retryButton} />
@@ -2028,9 +2028,9 @@
             {/each}
             {#if lotsFailed && lots === null}
               {#snippet lotsRetry()}
-                <button type="button" class={BUTTON_QUIET} onclick={() => onlotsretry?.()}
-                  >Retry</button
-                >
+                <button type="button" class={BUTTON_QUIET} onclick={() => onlotsretry?.()}>
+                  Retry
+                </button>
               {/snippet}
               <Message text={LOTS_FAILED} actions={lotsRetry} testid="tl-lots-failed" />
             {/if}

@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "31e54a62-fce3-40c5-8ecc-bc63e7964aa5",
+  "lots": ["4591A083"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerials, 2023 and 2025"
+  ],
+  "guesses": [
+    {
+      "what": "collapsed roof bays",
+      "value": "drawn whole",
+      "why": "two bays of the roof south of the south monitor have fallen in; the building is drawn as built"
+    },
+    {
+      "what": "shed roof thickness",
+      "value": "0.3 m at the front, a flat underside",
+      "why": "the points show the top and an open front, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[55163.266,21080.187],"angle":16.4},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-37.4,-21.4],[37.5,-21.4],[37.5,31.7],[-37.4,31.7]]},{"z":5.1,"outline":[[-37.4,-21.4],[37.5,-21.4],[37.5,31.7],[-37.4,31.7]]},{"z":5.4,"outline":[[-37.4,-16.2],[37.5,-16.2],[37.5,26],[-37.4,26]]}]},
+      {"name":"monitor south","box":[-37.4,-16.2,4.5,37.5,-9.7,6.75]},
+      {"name":"monitor middle","box":[-37.4,1.6,4.5,37.5,8.2,6.75]},
+      {"name":"monitor north","box":[-37.4,19.5,4.5,37.5,26.1,6.75]},
+      {"name":"south shed roof","levels":[{"z":4.1,"outline":[[-36.3,-33],[24.8,-33],[24.8,-21.3],[-36.3,-21.3]]},{"z":4.4,"outline":[[-36.3,-33],[24.8,-33],[24.8,-21.3],[-36.3,-21.3]]},{"z":5,"outline":[[-36.3,-21.4],[24.8,-21.4],[24.8,-21.3],[-36.3,-21.3]]}]},
+      {"name":"south shed roof, low east bay","levels":[{"z":3,"outline":[[24.8,-33],[37.5,-33],[37.5,-21.3],[24.8,-21.3]]},{"z":3.3,"outline":[[24.8,-33],[37.5,-33],[37.5,-21.3],[24.8,-21.3]]},{"z":3.8,"outline":[[24.8,-21.4],[37.5,-21.4],[37.5,-21.3],[24.8,-21.3]]}]},
+      {"name":"shed east wall","box":[37.2,-33,0,37.5,-21.3,3.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "787f2bcdbf1c98437170c2d3228ebb869881c612ad4d925fbb4ac9b74dad06ca",
+      "today": "84097d712be20679d6303d924353e02fb0d8102c59700d8de8d0153b6f72d804",
+      "points": "03496c137301496ff6a1bf1bff22aef83c98fbad853209bbf5b3b3f8df4462d4"
+    },
+    "points": 475958,
+    "today": {
+      "wallM": 0.349,
+      "roofM": 0.631,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.082,
+      "triangles": 96
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.261,
+    "pastSilentShare": 0
+  }
+}

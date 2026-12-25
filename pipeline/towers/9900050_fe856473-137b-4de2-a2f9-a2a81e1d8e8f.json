@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fe856473-137b-4de2-a2f9-a2a81e1d8e8f",
+  "lots": ["9900050","9900050H"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read only roughly from the points on its top"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points give only its top"
+    },
+    {
+      "what": "entrance bay below 2 m",
+      "value": "solid to the ground",
+      "why": "few points show the door under the bay"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53555.558,26555.693],"angle":18.9},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-7.75,-24.8],[7.5,-24.8],[7.5,24.8],[-7.75,24.8],[-7.75,22.3],[-7,22.3],[-7,-22.3],[-7.75,-22.3]]},{"z":2.8},{"z":2.8,"outline":[[-7.75,-24.8],[7.5,-24.8],[7.5,24.8],[-7.75,24.8]]},{"z":8.5},{"z":8.5,"outline":[[-7.75,-24.8],[7.5,-24.8],[7.5,24.8],[-7.75,24.8]],"holes":[[[-7.4,-24.45],[7.15,-24.45],[7.15,24.45],[-7.4,24.45]]]},{"z":9.05}]},
+      {"name":"low roof","levels":[{"z":8,"outline":[[-7.4,-24.45],[7.15,-24.45],[7.15,24.45],[-7.4,24.45]]},{"z":8.55},{"z":8.85,"outline":[[0.9,-24.45],[1,-24.45],[1,24.45],[0.9,24.45]]}]},
+      {"name":"entrance bay","box":[-8.2,-2,0,-7.4,2,9.05]},
+      {"name":"entrance canopy","box":[-9.5,-1.5,7.6,-8.2,1.5,7.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "0f0dd71485cfcca0cab2b8003b2eb33adc03e61c6cbaa8f8cb17c29361480fd5",
+      "today": "a0a78c6ecbe9ae3c296f83f8a87bf6a15a10eb5e09d61e9b8ef9436ae18be22c",
+      "points": "4f7f6e0488307a3d3f97a16cb4ad3bed778ba63d58ddb232fef799697cc90b1e"
+    },
+    "points": 92015,
+    "today": {
+      "wallM": 0.155,
+      "roofM": 0.117,
+      "triangles": 98
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.045,
+      "triangles": 94
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.419,
+    "pastSilentShare": 0
+  }
+}

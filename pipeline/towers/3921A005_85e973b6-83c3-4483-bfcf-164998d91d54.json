@@ -1,0 +1,103 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "85e973b6-83c3-4483-bfcf-164998d91d54",
+  "lots": ["3921A005","3922A001","3922A001A","3922A002","3930A002"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "east shed, north-east corner",
+      "value": "east wall at x 41.5 m",
+      "why": "the roof runs on to about x 43.3 m, but a shape may go only 8 m past the mapped footprint"
+    },
+    {
+      "what": "dock canopy thickness",
+      "value": "0.4 m, with no posts drawn",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "east shed walls",
+      "value": "solid to the ground",
+      "why": "the points show its roof and few of its walls; parts may be open to the docks"
+    },
+    {
+      "what": "entrance tower and south tower walls",
+      "value": "about 0.4 m inside the entrance tower's eave; level with the south tower's eave",
+      "why": "few points fall below the eaves"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51514.113,25963.416],"angle":4.5},
+  "pastFootprintM": 7.8,
+  "shape": {
+    "solids": [
+      {"name":"north hall","box":[-36.5,18.2,0,9.2,48.3,8]},
+      {"name":"main hall","levels":[{"z":0,"outline":[[-36.5,-18.5],[24.4,-18.5],[24.4,48.3],[9.2,48.3],[9.2,18.2],[-36.5,18.2]]},{"z":10.25}]},
+      {"name":"south hall","box":[-36.5,-43,0,24.4,-18.5,11.2]},
+      {"name":"east parapet","box":[24.1,-18.5,9,24.4,48.3,11.3]},
+      {"name":"north-east parapet","box":[9.2,48,9,24.4,48.3,11.3]},
+      {"name":"inner parapet","box":[9.2,18.2,9,9.5,48.3,11.3]},
+      {"name":"north hall south parapet","box":[-13.4,17.9,9,9.5,18.2,11.3]},
+      {"name":"north hall front parapet","box":[-16,47.3,7,9.2,48.3,8.9]},
+      {"name":"north-west rooms","box":[-29.5,39,0,-16,48.3,11.05]},
+      {"name":"north-west room","box":[-29.5,36,0,-26,39,11.4]},
+      {"name":"west strip","box":[-32.6,18.2,0,-29.5,48.3,10.4]},
+      {"name":"north tile roof","levels":[{"z":0,"outline":[[-36.5,18.2],[-32.5,18.2],[-32.5,44.6],[-29.6,44.6],[-29.6,48.3],[-36.5,48.3]]},{"z":10.3,"outline":[[-36.5,18.2],[-32.5,18.2],[-32.5,44.6],[-29.6,44.6],[-29.6,48.3],[-36.5,48.3]]},{"z":12.4,"outline":[[-32.6,18.2],[-32.5,18.2],[-32.5,44.6],[-29.6,44.6],[-29.6,44.7],[-32.6,44.7]]}]},
+      {"name":"middle tile roof","levels":[{"z":0,"rect":[-36.5,-18.5,-32.5,-0.2]},{"z":10.9,"rect":[-36.5,-18.5,-32.5,-0.2]},{"z":13.3,"rect":[-32.6,-18.5,-32.5,-0.2]}]},
+      {"name":"return tile roof","levels":[{"z":0,"rect":[-32.8,-18.5,-25.8,-14.6]},{"z":11.1,"rect":[-32.8,-18.5,-25.8,-14.6]},{"z":13.3,"rect":[-32.8,-14.7,-25.8,-14.6]}]},
+      {"name":"south lean-to","box":[-25.8,-18.5,0,-6,-15.4,12.5]},
+      {"name":"centre tile roof","levels":[{"z":0,"outline":[[-36.5,-0.2],[-26.5,-0.2],[-26.5,3.6],[-32.7,3.6],[-32.7,12],[-36.5,12]]},{"z":13.5,"outline":[[-36.5,-0.2],[-26.5,-0.2],[-26.5,3.6],[-32.7,3.6],[-32.7,12],[-36.5,12]]},{"z":15.8,"outline":[[-32.8,3.5],[-26.5,3.5],[-26.5,3.6],[-32.7,3.6],[-32.7,12],[-32.8,12]]}]},
+      {"name":"centre block","box":[-33,3.4,0,-19.4,18.2,13.85]},
+      {"name":"centre block north wall","box":[-29,17.4,0,-19.4,18.2,15.8]},
+      {"name":"entrance tower","levels":[{"z":0,"rect":[-36.4,11.9,-29.2,18.1]},{"z":20.2},{"z":20.2,"rect":[-36.8,11.5,-28.9,18.5]},{"z":20.5,"rect":[-36.8,11.5,-28.9,18.5]},{"z":24.1,"rect":[-32.9,14.95,-32.8,15.05]}]},
+      {"name":"chimney","box":[-29.7,17.2,0,-27.8,19.7,22.7]},
+      {"name":"upper block","levels":[{"z":0,"outline":[[-22.7,0.4],[-9.8,0.4],[-9.8,9.7],[-13.3,9.7],[-13.3,18.2],[-19.4,18.2],[-19.4,4.6],[-22.7,4.6]]},{"z":17.5}]},
+      {"name":"upper block parapet","levels":[{"z":16.5,"outline":[[-22.7,0.4],[-9.8,0.4],[-9.8,9.7],[-13.3,9.7],[-13.3,18.2],[-19.4,18.2],[-19.4,4.6],[-22.7,4.6]],"holes":[[[-22.4,0.7],[-10.1,0.7],[-10.1,9.4],[-13.6,9.4],[-13.6,17.9],[-19.1,17.9],[-19.1,4.3],[-22.4,4.3]]]},{"z":18.4}]},
+      {"name":"stair tower","levels":[{"z":0,"outline":[[-26.7,0.4],[-22.3,0.4],[-22.3,4.6],[-26.7,4.6]]},{"z":19.5}]},
+      {"name":"stair tower parapet","levels":[{"z":18.5,"outline":[[-26.7,0.4],[-22.3,0.4],[-22.3,4.6],[-26.7,4.6]],"holes":[[[-26.4,0.7],[-22.6,0.7],[-22.6,4.3],[-26.4,4.3]]]},{"z":20.3}]},
+      {"name":"upper south wing","levels":[{"z":0,"outline":[[-23.3,-4.4],[-9.8,-4.4],[-9.8,0.4],[-23.3,0.4]]},{"z":15.5}]},
+      {"name":"upper south wing parapet","levels":[{"z":14.5,"outline":[[-23.3,-4.4],[-9.8,-4.4],[-9.8,0.4],[-23.3,0.4]],"holes":[[[-23,-4.1],[-10.1,-4.1],[-10.1,0.3],[-23,0.3]]]},{"z":16.4}]},
+      {"name":"monitor high","box":[-8.4,0.7,0,9.6,6.6,13.5]},
+      {"name":"monitor low","box":[-8.4,6.6,0,9.6,12.4,12.4]},
+      {"name":"plant","box":[12.3,-4.2,10,14.3,1.8,13]},
+      {"name":"north plant","box":[5.5,43,7,9.9,47,12.8]},
+      {"name":"north hall plant","box":[7.4,31.5,7,9.3,37,10.8]},
+      {"name":"north hall vent","box":[-12,25.6,7,-9,28,10.4]},
+      {"name":"south long block","box":[-29.4,-31.2,0,9.8,-18.5,14.75]},
+      {"name":"south link","box":[-33.9,-31.2,0,-29.4,-27.5,14.5]},
+      {"name":"south-west block","box":[-36.5,-43,0,-23.6,-31.2,14.35]},
+      {"name":"south tower","levels":[{"z":0,"rect":[-36.5,-27.9,-28.4,-18.5]},{"z":15.8,"rect":[-36.5,-27.9,-28.4,-18.5]},{"z":18.1,"rect":[-32.5,-24,-32.4,-22.4]}]},
+      {"name":"south tower room","box":[-33.8,-24.9,0,-29.1,-18.5,19.1]},
+      {"name":"east shed south","box":[24.4,-43,0,39.9,-19.2,9.15]},
+      {"name":"east shed north","levels":[{"z":0,"outline":[[24.4,-19.2],[47.2,-19.2],[47.2,-2.4],[41.5,-2.4],[41.5,4.3],[36,4.3],[36,-8.9],[24.4,-8.9]]},{"z":9.4}]},
+      {"name":"east shed parapet","box":[39.5,-43,0,39.9,-24.8,10.9]},
+      {"name":"east annex","levels":[{"z":0,"outline":[[39.8,-33.8],[49,-33.8],[49,-24.4],[39.8,-24.4]]},{"z":7}]},
+      {"name":"east annex parapet","levels":[{"z":6,"outline":[[39.8,-33.8],[49,-33.8],[49,-24.4],[39.8,-24.4]],"holes":[[[40.1,-33.5],[48.7,-33.5],[48.7,-24.7],[40.1,-24.7]]]},{"z":8}]},
+      {"name":"east annex south room","box":[39.8,-33.8,0,49,-30.2,8]},
+      {"name":"dock canopy north","box":[24.3,6.3,4.6,35.9,42.4,5]},
+      {"name":"dock canopy south","box":[24.3,-9,4.6,36.1,-3.2,5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c0bb340b34d6dbd89de66562f2ab9c2311e2b1cea13a9b54477b97b28487fb46",
+      "today": "4afcb8e60cc5e13f7ce298f249ae2135a2a42bfc95a0168d842b85bda4bdb985",
+      "points": "6b90336291a96223bea7072b0ba67ff588533a71523e0c13f80df0368835d31a"
+    },
+    "points": 458403,
+    "today": {
+      "wallM": 0.58,
+      "roofM": 1.099,
+      "triangles": 902
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.183,
+      "triangles": 732
+    },
+    "pastFootprintM": 7.8,
+    "pastSupportM": 0.32,
+    "pastSilentShare": 0.28
+  }
+}

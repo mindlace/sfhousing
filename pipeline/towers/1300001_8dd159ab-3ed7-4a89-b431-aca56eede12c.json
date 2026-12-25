@@ -1,0 +1,52 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8dd159ab-3ed7-4a89-b431-aca56eede12c",
+  "lots": ["1300001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.3 m",
+      "why": "no points under the eaves"
+    },
+    {
+      "what": "dock along the west side",
+      "value": "0.8 m high",
+      "why": "points show it clearly only on the south side"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[47890.227,29760.045],"angle":-26.6},
+  "pastFootprintM": 2,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-14.4,-5.9,15.8,8.1]},{"z":9.2}]},
+      {"name":"hip roof","levels":[{"z":9,"rect":[-15.4,-6.9,16.8,9.3]},{"z":9.3},{"z":14,"rect":[-7.5,1.15,9,1.25]}]},
+      {"name":"dock","levels":[{"z":0,"outline":[[-16.9,-9.3],[16.5,-9.3],[16.5,-5.5],[-14,-5.5],[-14,8.1],[-16.9,8.1]]},{"z":0.8}]},
+      {"name":"porch roof","levels":[{"z":4,"outline":[[-17.8,-9.3],[16.5,-9.3],[16.5,-5.5],[-14,-5.5],[-14,8.9],[-17.8,8.9]]},{"z":4.3},{"z":5.1,"outline":[[-14.4,-5.9],[14,-5.9],[14,-5.5],[-14,-5.5],[-14,6.5],[-14.4,6.5]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "cba35bb097eb8da4c969989294304ac52877a9312e2c009324a483d0d035c47d",
+      "today": "8da333399787dca819625def7407a15f4d5c13534ce5da9572e938a8c7413676",
+      "points": "8a79b7f550d884cc14a54b76cef2cb82fc5f7db61c552d668c54b43abab5ad9d"
+    },
+    "points": 70376,
+    "today": {
+      "wallM": 0.399,
+      "roofM": 0.11,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.066,
+      "roofM": 0.074,
+      "triangles": 100
+    },
+    "pastFootprintM": 2,
+    "pastSupportM": 0.107,
+    "pastSilentShare": 0
+  }
+}

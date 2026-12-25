@@ -44,7 +44,7 @@ npm run bench:map
 BENCH_CHANNEL=chrome npm run bench:map   # use installed Google Chrome instead of Playwright's Chromium
 ```
 
-It needs a display. It does not run in the default `npx playwright test` sweep
+It needs a display. It does not run in the default `npm run test:e2e` sweep
 (`playwright.config.ts` ignores `e2e/bench/**`) or in CI.
 
 ## Pass bar
@@ -509,7 +509,7 @@ The simulation's own citywide playback is 50.3 to 51.0 ms at 4x (9.8 ms at full 
 The gate is the real-dataset run. The dataset must be in local R2 (`npm run data:local -- 2026-12-04-fd00b53d`). Without `SFH_BENCH_DATASET` the cases run on fixture-0 as a quick check, where only 2 to 9 hidden lots are drawn in view.
 
 ```sh
-npx vitest --run --project client-perf src/lib/map/history-scale.perf.svelte.spec.ts
+npx chreode run -- npx vitest --run --project client-perf src/lib/map/history-scale.perf.svelte.spec.ts
 SFH_BENCH_DATASET=2026-12-04-fd00b53d npm run bench:map -- --grep "history scale"   # the gate (and the stress case)
 SFH_BENCH_DATASET=2026-12-04-fd00b53d SFH_BENCH_CPU_THROTTLE=4 npm run bench:map -- --grep "history scale.*4x CPU"   # report only
 npm run bench:map -- --grep "history scale"                                          # quick check

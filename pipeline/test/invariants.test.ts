@@ -30,6 +30,7 @@ import { parseManifest } from '../../src/lib/data/manifest';
 import { checkPolicy } from '../steps/check-policy';
 import { tinyNetwork } from '../../src/lib/data/fixtures/transit-tiny';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE } from '../config';
+import type { InvariantResult } from '../lib/invariant-result';
 import { QUALITY_REPORT_MD, QUALITY_RULES, makeQuality } from '../lib/quality';
 import { deriveProjects } from '../project-records/derive';
 import {
@@ -46,12 +47,12 @@ import {
   checkV37,
   checkV43,
   checkV44,
-  checkV45,
+  checkV46,
   maxOf,
-  type CheckExtras,
-  type InvariantResult
+  type CheckExtras
 } from '../steps/check';
 import { fixture } from '../steps/fixture';
+import { contentAddress } from '../steps/manifest';
 import { countPieceFlaws } from '../steps/mesh-tile-checks';
 import { cube, withoutTriangle } from './solid-meshes';
 import { PROJECTS_JSON } from '../steps/projects';
@@ -125,6 +126,18 @@ const editProjects = (dir: string, f: (p: { projects: Record<string, unknown>[] 
   const j = JSON.parse(readFileSync(p, 'utf8'));
   f(j);
   writeFileSync(p, JSON.stringify(j));
+};
+/** A copy whose manifest names every file by content, as a live build's does. */
+const contentCopy = async (): Promise<string> => {
+  const d = copy();
+  const file = join(d, 'manifest.json');
+  const address = await contentAddress(d, 'fixture-0');
+  const text = readFileSync(file, 'utf8');
+  writeFileSync(
+    file,
+    text.replace(/"\/data\/fixture-0\/([^"]+)"/g, (_, name: string) => `"${address(name)}"`)
+  );
+  return d;
 };
 const editChunk = (dir: string, f: (c: Record<string, unknown>) => void) => {
   const p = join(dir, 'parcels', readdirSync(join(dir, 'parcels'))[0]);
@@ -748,7 +761,7 @@ describe('invariants', () => {
   it('V20 fails on a missing projects.json, an unknown snapshot day or the size budget', async () => {
     const d = copy();
     rmSync(join(d, PROJECTS_JSON));
-    expect(await failed(d)).toEqual(['V20']);
+    expect(await failed(d)).toEqual(['V20', 'V45']);
     expect(await failed(base, counts, { asOf: undefined })).toEqual(['V20']);
     expect(await failed(base, counts, { asOf: measured.asOf! + 1 })).toEqual(['V20']);
     const r = await checkDataset(
@@ -871,7 +884,7 @@ describe('V30 data-quality registry', () => {
   });
   it('the build writes quality-report.md into the derived folder', () => {
     const md = readFileSync(join(derived, 'fixture-0', QUALITY_REPORT_MD), 'utf8');
-    expect(md).toMatch(/^# Data quality report: fixture-0\n/);
+    expect(md).toMatch(/^# Data quality report\n/);
     // One reported row per registered rule, scenario-data's sd.* and project-records' pr.* alike.
     const owners = new Set(QUALITY_RULES.map((r) => r.owner));
     expect(owners.has('scenario-data') && owners.has('project-records')).toBe(true);
@@ -929,7 +942,7 @@ describe('V31 policy file', () => {
     writeFileSync(file, deflateRawSync(bytes(decodePolicyPayload(payload, parcels), payload)));
   };
   /** Edit parcels.bin and policy.bin together, so policy.bin still decodes against it. */
-  const editBoth = (dir: string, f: (p: { datasetVersion: string }) => void) => {
+  const editBoth = (dir: string, f: (p: { datasetVersion: string | null }) => void) => {
     const before = readScenario(dir);
     editScenario(dir, f);
     rewritePolicy(
@@ -1534,6 +1547,114 @@ describe('V43 solids and mesh tiles', () => {
   });
 });
 
+describe('V45 the files the manifest names', () => {
+  const v45 = async (dir: string, extra: object = {}) =>
+    (await checkDataset(dir, FIXTURE_PROFILE, { counts, reencodeIdentical: true, ...extra })).find(
+      (r) => r.id === 'V45'
+    )!;
+  const append = (dir: string, name: string) => {
+    writeFileSync(
+      join(dir, name),
+      Buffer.concat([readFileSync(join(dir, name)), Buffer.from(' ')])
+    );
+  };
+
+  /** `dir`, its manifest and that manifest's readable paths renamed to a live version. */
+  const asLive = (dir: string): string => {
+    const file = join(dir, 'manifest.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll('fixture-0', '2026-10-10-abcdef12'));
+    return dir;
+  };
+
+  it('V45 passes on the readable paths of a fixture, and says it hashed nothing', async () => {
+    const r = await v45(base);
+    expect(r.ok).toBe(true);
+    expect(r.detail).toMatch(/^\d+ files are there, 0 with the bytes their addresses promise$/);
+  });
+
+  it('V45 says how many files it hashed', async () => {
+    const r = await v45(asLive(await contentCopy()));
+    expect(r.ok).toBe(true);
+    const [, there, hashed] = r.detail.match(/^(\d+) files are there, (\d+) with the bytes/)!;
+    expect(Number(there)).toBeGreaterThan(0);
+    expect(hashed).toBe(there);
+  });
+
+  it('V45 fails a live build that names a file it has by a readable path', async () => {
+    const d = asLive(await contentCopy());
+    const file = join(d, 'manifest.json');
+    const m = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
+    m.neighborhoods = '/data/2026-10-10-abcdef12/neighborhoods.geojson';
+    writeFileSync(file, JSON.stringify(m));
+    // The tiles were skipped: their archive is not there, so its readable path is no fault.
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'neighborhoods.geojson is not named by its content'
+    });
+  });
+
+  it('every invariant passes on a manifest that names its files by content', async () => {
+    const d = await contentCopy();
+    const urls = readFileSync(join(d, 'manifest.json'), 'utf8').match(/"\/data\/[^"]+"/g)!;
+    // The tiles were skipped, so their archive keeps its version path.
+    expect(urls.filter((u) => !u.startsWith('"/data/files/'))).toEqual([
+      '"/data/fixture-0/buildings.pmtiles"'
+    ]);
+    expect(await failed(d)).toEqual([]);
+  });
+
+  it('V45 fails naming a file whose bytes are not the ones its address promises', async () => {
+    const d = await contentCopy();
+    append(d, 'neighborhoods.geojson');
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'neighborhoods.geojson does not have the bytes its address promises'
+    });
+  });
+
+  it('V45 fails naming the fonts when any file of their folder changed', async () => {
+    const d = await contentCopy();
+    append(d, 'fonts/OFL.txt');
+    expect(await v45(d)).toMatchObject({
+      ok: false,
+      detail: 'fonts/ does not have the bytes its address promises'
+    });
+  });
+
+  it('V45 does not read the bytes behind a readable path', async () => {
+    const d = copy();
+    append(d, 'neighborhoods.geojson');
+    expect(await v45(d)).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['readable', async () => copy()],
+    ['content', contentCopy]
+  ])('V45 fails naming a file that is not there (%s paths)', async (_, make) => {
+    const d = await make();
+    rmSync(join(d, PARCELS_BIN));
+    rmSync(join(d, 'fonts'), { recursive: true });
+    const r = await v45(d);
+    expect(r.ok).toBe(false);
+    expect(r.detail).toContain(`${PARCELS_BIN} is missing`);
+    expect(r.detail).toMatch(/fonts\/.+\/0-255\.pbf is missing/);
+  });
+
+  it('V45 fails on a missing buildings.pmtiles unless tiles were skipped', async () => {
+    expect(await v45(base, { skipTiles: false })).toMatchObject({
+      ok: false,
+      detail: 'buildings.pmtiles is missing'
+    });
+    expect(await v45(base, { skipTiles: true })).toMatchObject({ ok: true });
+  });
+
+  it('V45 fails without a manifest', async () => {
+    const d = copy();
+    rmSync(join(d, 'manifest.json'));
+    expect(await v45(d)).toMatchObject({ ok: false, detail: 'no manifest to compare' });
+  });
+});
+
 describe('V44 ground', () => {
   /** A live build's counts. */
   const passing: Record<string, number> = {
@@ -1667,7 +1788,7 @@ describe('V44 ground', () => {
   });
 });
 
-describe('V45 house fronts', () => {
+describe('V46 house fronts', () => {
   /** A live build's counts. */
   const passing: Record<string, number> = {
     'solids.fronts': 90000,
@@ -1705,18 +1826,18 @@ describe('V45 house fronts', () => {
     ...ofFixture
   } = passing;
 
-  it('V45 is OK without house fronts and with tiles skipped', async () => {
-    expect(checkV45({}, false)).toEqual({ id: 'V45', ok: true, detail: 'no house fronts' });
+  it('V46 is OK without house fronts and with tiles skipped', async () => {
+    expect(checkV46({}, false)).toEqual({ id: 'V46', ok: true, detail: 'no house fronts' });
     // the invariants fixture is built with --skip-tiles and has the artifact
-    const skipped = { id: 'V45', ok: true, detail: 'mesh tiles skipped' };
-    expect(checkV45({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
-    expect(await result(base, 'V45')).toEqual(skipped);
+    const skipped = { id: 'V46', ok: true, detail: 'mesh tiles skipped' };
+    expect(checkV46({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
+    expect(await result(base, 'V46')).toEqual(skipped);
   });
 
-  it('V45 passes a live build and a fixture build, and houses with no kit yet', () => {
-    expect(checkV45(passing, false)).toEqual({ id: 'V45', ok: true, detail: SUMMARY });
-    expect(checkV45(ofFixture, false)).toEqual({
-      id: 'V45',
+  it('V46 passes a live build and a fixture build, and houses with no kit yet', () => {
+    expect(checkV46(passing, false)).toEqual({ id: 'V46', ok: true, detail: SUMMARY });
+    expect(checkV46(ofFixture, false)).toEqual({
+      id: 'V46',
       ok: true,
       detail: SUMMARY.replace(/; types.*/, '')
     });
@@ -1742,53 +1863,53 @@ describe('V45 house fronts', () => {
     ],
     ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
     ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
-  ])('V45 fails on %s %d', (key, value, problem) => {
-    const r = checkV45({ ...passing, [key]: value }, false);
-    expect(r).toMatchObject({ id: 'V45', ok: false });
+  ])('V46 fails on %s %d', (key, value, problem) => {
+    const r = checkV46({ ...passing, [key]: value }, false);
+    expect(r).toMatchObject({ id: 'V46', ok: false });
     expect(r.detail.startsWith(`${problem}; houses with a front`), r.detail).toBe(true);
   });
 
-  it('V45 fails on a failed front, which is still a house of the solids', () => {
+  it('V46 fails on a failed front, which is still a house of the solids', () => {
     const failed = { 'solids.fronts.fallback.failed': 1, 'fronts.records': 91201 };
-    const r = checkV45({ ...passing, ...failed }, false);
+    const r = checkV46({ ...passing, ...failed }, false);
     expect(r.ok).toBe(false);
     expect(r.detail).toMatch(/^houses whose front failed 1; houses with a front/);
   });
 
-  it('V45 fails when the solids lost every house with a record', () => {
-    expect(checkV45({ 'fronts.records': 7 }, false)).toEqual({
-      id: 'V45',
+  it('V46 fails when the solids lost every house with a record', () => {
+    expect(checkV46({ 'fronts.records': 7 }, false)).toEqual({
+      id: 'V46',
       ok: false,
       detail:
         'houses in the solids 0 (0 with a front, 0 as today), not the 7 with a record: ' +
         'npm run pipeline -- fronts, then solids'
     });
-    expect(checkV45({ 'fronts.records': 0 }, false).ok).toBe(true);
+    expect(checkV46({ 'fronts.records': 0 }, false).ok).toBe(true);
   });
 
-  it('V45 passes at each bound', () => {
+  it('V46 passes at each bound', () => {
     const atBounds = { 'fronts.held_out_type_pct': 55, 'fronts.worst_mix_points': 5 };
-    expect(checkV45({ ...passing, ...atBounds }, false).ok).toBe(true);
+    expect(checkV46({ ...passing, ...atBounds }, false).ok).toBe(true);
   });
 
-  it('V45 fails when something it needs was not measured', () => {
+  it('V46 fails when something it needs was not measured', () => {
     const { 'fronts.worst_mix_points': _worst, ...half } = passing;
-    expect(checkV45(half, false)).toMatchObject({
+    expect(checkV46(half, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('fronts.worst_mix_points not measured')
     });
     const { 'fronts.records': _records, ...uncounted } = ofFixture;
-    expect(checkV45(uncounted, false)).toMatchObject({
+    expect(checkV46(uncounted, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('fronts.records not measured')
     });
     const { 'mesh_tiles.fronts.houses': _houses, ...unseen } = ofFixture;
-    expect(checkV45(unseen, false)).toMatchObject({
+    expect(checkV46(unseen, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('mesh_tiles.fronts.houses not measured')
     });
     const { 'mesh_tiles.fronts.open': _open, ...unread } = ofFixture;
-    expect(checkV45(unread, false)).toMatchObject({
+    expect(checkV46(unread, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('mesh_tiles.fronts.open not measured')
     });

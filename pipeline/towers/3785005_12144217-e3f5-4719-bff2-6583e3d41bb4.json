@@ -1,0 +1,70 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "12144217-e3f5-4719-bff2-6583e3d41bb4",
+  "lots": ["3785005","3785030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy thickness",
+      "value": "0.4 m",
+      "why": "only its top is in the points"
+    },
+    {
+      "what": "rear wall between the light courts",
+      "value": "y 21.4",
+      "why": "it meets the neighbours, so few points show it"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.6 m",
+      "why": "read from the height map, whose cells are coarse"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52467.733,26681.391],"angle":44.9},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-41.8,-20.8,42.1,21.4]},{"z":12.15,"rect":[-41.8,-20.8,42.1,21.4]},{"z":12.65,"rect":[-41.8,0,42.1,21.4]}]},
+      {"name":"parapet","levels":[{"z":0,"outline":[[-41.8,21.4],[-41.8,-20.8],[42.1,-20.8],[42.1,21.4],[41.5,21.4],[41.5,-20.2],[-41.199999999999996,-20.2],[-41.199999999999996,21.4]]},{"z":13.9}]},
+      {"name":"rear bay","levels":[{"z":0,"rect":[-9.3,20,9.3,22.2]},{"z":12.9}]},
+      {"name":"entrance canopy","box":[-6.1,-22,4,6.2,-20.5,4.4]},
+      {"name":"street penthouse","levels":[{"z":12,"rect":[-2.5,-20.3,2.8,-14.9]},{"z":17.2}]},
+      {"name":"north penthouse","box":[36.2,-12,12,41.8,-7.3,16.1]},
+      {"name":"cooling unit","box":[-2,-7.7,12,2.7,-5.2,14.4]},
+      {"name":"cooling unit","box":[-10.6,-7.7,12,-6,-5.2,14.9]},
+      {"name":"cooling unit","box":[-2,-2.2,12,2.7,0.3,14.4]},
+      {"name":"cooling unit","box":[-10.6,-2.2,12,-6,0.3,14.4]},
+      {"name":"cooling unit","box":[-2,1.8,12,2.7,4.3,14.4]},
+      {"name":"cooling unit","box":[-10.6,1.8,12,-6,4.3,14.4]},
+      {"name":"cooling unit","box":[-2,5.6,12,2.7,8.2,14.4]},
+      {"name":"roof housing","box":[-33.5,7.2,12,-31,10.9,14.5]},
+      {"name":"roof housing","box":[-17.4,-5.5,12,-14.8,-2,14.5]},
+      {"name":"roof housing","box":[14.9,-5.5,12,17.5,-2,14.5]},
+      {"name":"roof housing","box":[31,10,12,33.6,13.5,14.5]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "100428437458dce6381f180e1e8ff3c4a9fc5ffcf64b43fa271990872c6f3970",
+      "today": "31ed20c5d6d3c2abd60d82a2c2d828ab672c10c45b37e5f9777005cdfec0b3d0",
+      "points": "1093464366d465916190bb5ff221667aab8e58ae73157d58d0a3ececb729b0b9"
+    },
+    "points": 284797,
+    "today": {
+      "wallM": 0.312,
+      "roofM": 0.419,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.283,
+      "triangles": 306
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": 0.551,
+    "pastSilentShare": 0.1
+  }
+}
