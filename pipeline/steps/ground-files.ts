@@ -149,7 +149,8 @@ function medianOf(sorted: number[]): number {
  * back and return V44's `ground.*` counts. `boxes`: bx_roofs is loaded, so buildings' stored ground
  * is compared. `live` adds the checks only the whole map area can pass (`ground.uncovered`,
  * `ground.probes_off`) and `ground.terrain_bytes`, which varies by platform and would move the
- * fixture report; its warnings name each probe that misses. Without the artifact nothing is written.
+ * fixture report; its warnings name each probe that misses. Without the artifact nothing is
+ * written.
  */
 export async function writeGroundFiles(a: {
   db: Duck;
