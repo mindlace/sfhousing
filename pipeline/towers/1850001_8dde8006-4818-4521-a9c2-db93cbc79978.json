@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "8dde8006-4818-4521-a9c2-db93cbc79978",
+  "lots": ["1850001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "eave slab thickness",
+      "value": "0.3 m",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "north walls",
+      "value": "1 m behind the eave",
+      "why": "trees hide them; the west wall stands that far behind its eave"
+    },
+    {
+      "what": "terrace slab",
+      "value": "0.3 m, its posts left out",
+      "why": "the points show only its top"
+    },
+    {
+      "what": "porch roof",
+      "value": "open below",
+      "why": "no wall points stand under its edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46985.979,25145.1],"angle":7.1},
+  "pastFootprintM": 3.7,
+  "shape": {
+    "solids": [
+      {"name":"west wing walls","levels":[{"z":0,"outline":[[-14.05,-16.06],[-6.07,-16.62],[-4.27,9.22],[-12.25,9.78]]},{"z":6.1}]},
+      {"name":"east wing walls","levels":[{"z":0,"outline":[[-5.92,1.32],[6.45,0.45],[7.01,8.43],[-5.36,9.3]]},{"z":6.1}]},
+      {"name":"lower wing walls","levels":[{"z":0,"outline":[[6.05,0.48],[23.41,-0.73],[23.86,5.75],[6.5,6.96]]},{"z":5.9}]},
+      {"name":"south bay walls","levels":[{"z":0,"outline":[[12.29,-2.06],[23.26,-2.83],[23.45,-0.14],[12.47,0.63]]},{"z":5.9}]},
+      {"name":"west roof","levels":[{"z":6,"outline":[[-15.17,-16.28],[-5.3,-16.97],[-3.4,10.16],[-13.28,10.85]]},{"z":6.3},{"z":7.4,"outline":[[-9.84,-16.65],[-9.74,-16.66],[-8.24,4.69],[-8.34,4.69]]}]},
+      {"name":"east roof","levels":[{"z":6,"outline":[[-8.58,0.6],[6.58,-0.46],[7.27,9.42],[-7.89,10.48]]},{"z":6.3},{"z":7.4,"outline":[[-8.3,4.64],[6.87,3.58],[6.87,3.68],[-8.29,4.74]]}]},
+      {"name":"lower roof","levels":[{"z":5.8,"outline":[[5.99,-0.42],[23.44,-1.64],[24.03,6.74],[6.57,7.96]]},{"z":6.05},{"z":7.1,"outline":[[6.19,2.47],[23.65,1.25],[23.65,1.35],[6.19,2.57]]}]},
+      {"name":"south bay roof","levels":[{"z":5.7,"outline":[[11.97,-2.24],[23.35,-3.04],[23.65,1.35],[12.28,2.15]]},{"z":6},{"z":7.1,"outline":[[12.27,2.05],[23.65,1.25],[23.65,1.35],[12.28,2.15]]}]},
+      {"name":"porch roof","levels":[{"z":5.9,"outline":[[-13.51,-19.71],[-6.42,-20.2],[-6.14,-16.11],[-13.22,-15.62]]},{"z":6.2},{"z":6.85,"outline":[[-10.02,-19.95],[-9.92,-19.96],[-9.63,-15.87],[-9.73,-15.86]]}]},
+      {"name":"terrace","levels":[{"z":3.5,"outline":[[-5.42,-2.93],[10.04,-4.01],[10.36,0.48],[-5.1,1.56]]},{"z":3.8}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b5a7267707eb58189b214cc72e7650336a5071312dde63214a0843cde7a22e2b",
+      "today": "eb0d1b5e2f92697f7e8a054ccb1bb370110f8bfcfdc6895048087b975a63709b",
+      "points": "b4e02cfd78661e3f32ebe71cb726c32ac2eb6cf46410a7afbe0645360df6d002"
+    },
+    "points": 89209,
+    "today": {
+      "wallM": 1.291,
+      "roofM": 0.584,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 2.966,
+      "roofM": 1.24,
+      "triangles": 234
+    },
+    "pastFootprintM": 3.7,
+    "pastSupportM": 0.645,
+    "pastSilentShare": 0.18
+  }
+}

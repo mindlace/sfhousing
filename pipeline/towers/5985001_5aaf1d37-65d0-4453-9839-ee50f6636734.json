@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5aaf1d37-65d0-4453-9839-ee50f6636734",
+  "lots": ["5985001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south end of the south-west gable",
+      "value": "closed at y = -26 m",
+      "why": "It runs on as a covered walk to the next building, past the footprint"
+    },
+    {
+      "what": "walls under the entry gables",
+      "value": "down to the ground",
+      "why": "The points show the gables but few points below them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51759.26,21510.718],"angle":18.2},
+  "pastFootprintM": 1.1,
+  "shape": {
+    "solids": [
+      {"name":"east wing","levels":[{"z":0,"rect":[11.6,-46.9,30.2,31.6]},{"z":4.7},{"z":5.55,"rect":[29.3,-46,29.4,30.7]}]},
+      {"name":"east wing court parapet","box":[11.6,-46.6,4,12.1,19.8,5.5]},
+      {"name":"north and west wings","levels":[{"z":0,"outline":[[-34.4,-18.7],[-21,-18.7],[-21,19.8],[21.1,19.8],[21.1,31.9],[-34.4,31.9]]},{"z":5.4},{"z":6.35,"outline":[[-33.9,-18.7],[-21,-18.7],[-21,19.8],[21.1,19.8],[21.1,29.9],[-33.9,29.9]]},{"z":7.1,"outline":[[-33.3,-18.7],[-33.2,-18.7],[-33.2,27.8],[21.1,27.8],[21.1,27.9],[-33.3,27.9]]}]},
+      {"name":"north-west corner","box":[-33.6,26.5,4,-25.2,31.3,7.1]},
+      {"name":"west wing court parapet","box":[-21.5,-18.7,4,-21,20.3,7.15]},
+      {"name":"north wing court parapet","box":[-21.5,19.8,4,21.1,20.3,7.15]},
+      {"name":"north wing end parapet","box":[20.7,19.8,4,21.1,27.5,7.1]},
+      {"name":"south-west rooms","levels":[{"z":0,"rect":[-34.4,-26,-21,-18.6]},{"z":6.35},{"z":7.1,"rect":[-34.4,-25.1,-21,-25]}]},
+      {"name":"south-west gable","levels":[{"z":0,"rect":[-37.2,-26.1,-33.4,-18.6]},{"z":6.4},{"z":7.5,"rect":[-35.35,-26.1,-35.25,-18.6]}]},
+      {"name":"hall","levels":[{"z":0,"rect":[-38.2,-18.7,-24.3,3.7]},{"z":8.55},{"z":11.55,"rect":[-31.3,-18.7,-31.2,3.7]}]},
+      {"name":"west room","box":[-37.6,3.6,0,-34,9.8,4]},
+      {"name":"north-east entry gable","levels":[{"z":0,"rect":[18.8,26.9,23.1,32.3]},{"z":6.3},{"z":7.3,"rect":[20.9,26.9,21,32.3]}]},
+      {"name":"south-east entry gable","levels":[{"z":0,"rect":[18.8,-47.2,23.1,-43.6]},{"z":6.3},{"z":7.3,"rect":[20.9,-47.2,21,-43.6]}]},
+      {"name":"north-west entry gable","levels":[{"z":0,"rect":[-25.4,26.9,-21.1,32.2]},{"z":7.9},{"z":8.9,"rect":[-23.3,26.9,-23.2,32.2]}]},
+      {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b9bd9aa972722519a4b4d5027ed45c211badd6b673b34f8323b8af96d228d9cd",
+      "today": "7ed663bc84c3814df79e70b41fdf16c4b3c780f8a9318d7ab84269e27fa234ba",
+      "points": "36259593d9f27c846bf033a12887a0928c78d70f0606b8e9fb68dc1ee63b2f03"
+    },
+    "points": 248168,
+    "today": {
+      "wallM": 0.525,
+      "roofM": 0.765,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.3,
+      "roofM": 0.108,
+      "triangles": 352
+    },
+    "pastFootprintM": 1.1,
+    "pastSupportM": 0.075,
+    "pastSilentShare": 0.07
+  }
+}

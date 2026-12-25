@@ -1,0 +1,61 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "58a86570-cbc3-4106-b0f9-eb3fbe6c01d5",
+  "lots": ["0689001","0689017","0689029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "light well floor",
+      "value": "4.5 m",
+      "why": "the lowest wall points seen in the well"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.3 m",
+      "why": "the undersides are not in the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50329.58,28112.682],"angle":9.1},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"south hall","levels":[{"z":0,"rect":[-6.35,-20.5,5.75,-1.9]},{"z":9.8},{"z":9.8,"rect":[-6.45,-20.5,6.2,-1.9]},{"z":10.1}]},
+      {"name":"south hip roof","levels":[{"z":10,"rect":[-5.4,-19.2,5,-1.9]},{"z":12.7,"rect":[-0.35,-14.6,-0.25,-1.9]}]},
+      {"name":"link","levels":[{"z":0,"rect":[-6.35,-2,5.75,-1]},{"z":9}]},
+      {"name":"north block","levels":[{"z":0,"outline":[[-6.35,-1.1],[5.75,-1.1],[5.75,21.8],[-6.35,21.8],[-6.35,5],[-5.1,5],[-5.1,0.7],[-6.35,0.7]]},{"z":10.8}]},
+      {"name":"light well floor","box":[-6.35,0.6,0,-5,5.1,4.5]},
+      {"name":"light well west wall","box":[-6.45,-1.5,0,-6.1,5.2,11]},
+      {"name":"north roof","levels":[{"z":10,"rect":[-5.1,-1.1,3.6,15.2]},{"z":11.6},{"z":12.5,"rect":[-5.1,0.6,3.6,15.2]},{"z":13,"rect":[-5.1,9,3.6,15.2]}]},
+      {"name":"north roof west","levels":[{"z":10,"rect":[-6.35,5,3.6,15.2]},{"z":12.7},{"z":13.4,"rect":[-6.35,5,-5.5,15.2]}]},
+      {"name":"north edge","levels":[{"z":10,"rect":[-6.35,15,5.5,17.4]},{"z":12}]},
+      {"name":"east edge","levels":[{"z":10,"rect":[3.5,-1.1,5.5,17.4]},{"z":12}]},
+      {"name":"stair corner","levels":[{"z":0,"rect":[2.8,-3.8,5.75,-1]},{"z":12}]},
+      {"name":"cornice","levels":[{"z":11.85,"outline":[[2.8,-3.8],[6.6,-3.8],[6.6,18],[-6.35,18],[-6.35,17],[5,17],[5,-1],[2.8,-1]]},{"z":12.15}]},
+      {"name":"sloped screen","levels":[{"z":12,"outline":[[3.5,-3.8],[5.4,-3.8],[5.4,16.3],[-6.35,16.3],[-6.35,15.1],[3.5,15.1]]},{"z":13.7,"outline":[[3.5,-3.8],[3.6,-3.8],[3.6,15.2],[-6.35,15.2],[-6.35,15.1],[3.5,15.1]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "1b9b7bda906d46c46c724666794dea28641ea872dc8f7bf001a29968f9ef87ab",
+      "today": "dab0263be512d91130e8d1223ac66bd7f444343e58fc37a76ddfe82be3c891bc",
+      "points": "6f547d81be095437bcfabc557ec22647f28c68e2ac374335d74b36870cea2a5e"
+    },
+    "points": 48929,
+    "today": {
+      "wallM": 0.518,
+      "roofM": 0.19,
+      "triangles": 404
+    },
+    "model": {
+      "wallM": 0.458,
+      "roofM": 0.173,
+      "triangles": 208
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

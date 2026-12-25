@@ -1,0 +1,92 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5be71081-8a79-4c6b-b0fe-7091aab847a2",
+  "lots": ["6547001"],
+  "name": {"text":"James Lick Middle School","source":"https://www.sfmta.com/places/james-lick-middle-school"},
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.6 m",
+      "why": "read from the band of high points at the roof edge, to about 0.2 m"
+    },
+    {
+      "what": "yard stair house",
+      "value": "solid to the ground",
+      "why": "the points show its roof and little of its sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49556.994,23943.391],"angle":4.4},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"west hall","levels":[{"z":0,"outline":[[-54,-5.2],[-22,-5.2],[-22,23.2],[-54,23.2]]},{"z":15},{"z":16,"outline":[[-54,8.95],[-22,8.95],[-22,9.05],[-54,9.05]]}]},
+      {"name":"west hall west parapet","box":[-54,-5.2,14.5,-53.6,23.2,16.8]},
+      {"name":"west hall east parapet","box":[-22.4,-5.2,14.5,-22,23.2,16.8]},
+      {"name":"west hall south parapet","box":[-54,-5.2,14.5,-22,-4.8,16.8]},
+      {"name":"west hall north parapet","box":[-54,22.8,14.5,-22,23.2,16.8]},
+      {"name":"west hall south-west corner, long side","box":[-54,-5.2,14.5,-48.8,-4.6000000000000005,17.8]},
+      {"name":"west hall south-west corner, end","box":[-54,-5.2,14.5,-53.4,0,17.8]},
+      {"name":"west hall north-west corner, long side","box":[-54,22.6,14.5,-48.8,23.200000000000003,17.8]},
+      {"name":"west hall north-west corner, end","box":[-54,18,14.5,-53.4,23.2,17.8]},
+      {"name":"west hall south-east corner, long side","box":[-27.2,-5.2,14.5,-22,-4.6000000000000005,17.8]},
+      {"name":"west hall south-east corner, end","box":[-22.6,-5.2,14.5,-22,0,17.8]},
+      {"name":"west hall north-east corner, long side","box":[-27.2,22.6,14.5,-22,23.200000000000003,17.8]},
+      {"name":"west hall north-east corner, end","box":[-22.6,18,14.5,-22,23.2,17.8]},
+      {"name":"middle","levels":[{"z":0,"outline":[[-22,-5],[5.6,-5],[5.6,-6.3],[10.4,-6.3],[10.4,-1],[19.5,-1],[19.5,20.1],[0.2,20.1],[0.2,18.3],[-22,18.3]]},{"z":10.8}]},
+      {"name":"front rooms","box":[-22,18.3,0,0.4,23,6.3]},
+      {"name":"middle, north-west room","box":[-22,13.6,10,-10.7,18.3,12.4]},
+      {"name":"middle, stage house","box":[-22,7.8,10,-10.4,13.6,15]},
+      {"name":"middle, south-west room","box":[-22,3,10,-10.7,7.8,12.4]},
+      {"name":"middle, south-west room, south part","box":[-22,-1.5,10,-16,3,12.4]},
+      {"name":"east hall roof","levels":[{"z":10,"outline":[[0.2,3],[19.5,3],[19.5,20.1],[0.2,20.1]]},{"z":11.6},{"z":12.4,"outline":[[0.2,11.549999999999999],[19.5,11.549999999999999],[19.5,11.65],[0.2,11.65]]}]},
+      {"name":"east hall west parapet","box":[0.2,3,10,0.6000000000000001,20.1,13]},
+      {"name":"east hall south parapet","box":[0.2,3,10,19.5,3.4,13]},
+      {"name":"east hall north parapet","box":[0.2,19.700000000000003,10,19.5,20.1,13]},
+      {"name":"south bay parapet","box":[5.6,-6.3,10,10.4,-5.9,13]},
+      {"name":"south bay east parapet","box":[10,-6.3,10,10.4,-1,13]},
+      {"name":"south bay west parapet","box":[5.6,-6.3,10,6,-5,13]},
+      {"name":"chimney","box":[0.1,3,10,2.3,5.6,20]},
+      {"name":"east wing","box":[19.4,-46,0,40.1,20.2,15.8]},
+      {"name":"east wing west parapet","box":[19.4,-46,15,19.9,20.2,16.9]},
+      {"name":"east wing east parapet","box":[39.6,-46,15,40.1,20.2,16.9]},
+      {"name":"east wing south parapet","box":[19.4,-46,15,40.1,-45.5,17.6]},
+      {"name":"east wing north parapet","box":[19.4,19.7,15,40.1,20.2,17.6]},
+      {"name":"east wing south-west corner, end","box":[19.4,-46,15,23.4,-45.4,18.4]},
+      {"name":"east wing south-west corner, long side","box":[19.4,-46,15,20,-41.6,18.4]},
+      {"name":"east wing north-west corner, end","box":[19.4,19.6,15,23.4,20.200000000000003,18.4]},
+      {"name":"east wing north-west corner, long side","box":[19.4,15.8,15,20,20.2,18.4]},
+      {"name":"east wing south-east corner, end","box":[36.1,-46,15,40.1,-45.4,18.4]},
+      {"name":"east wing south-east corner, long side","box":[39.5,-46,15,40.1,-41.6,18.4]},
+      {"name":"east wing north-east corner, end","box":[36.1,19.6,15,40.1,20.200000000000003,18.4]},
+      {"name":"east wing north-east corner, long side","box":[39.5,15.8,15,40.1,20.2,18.4]},
+      {"name":"stair bay","box":[18.4,-16.4,0,19.9,-9.4,17.2]},
+      {"name":"yard stair house","levels":[{"z":0,"outline":[[-48.6,-9.5],[-46.6,-9.5],[-46.6,-7],[-43.5,-7],[-43.5,-5],[-48.6,-5]]},{"z":7.4}]},
+      {"name":"yard terrace, west","box":[-54,-9,0,-48.5,-5,3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b0691c94a15edfac2b156d1ec9cc0fa1d994653a302d6d5aa32f9ac4bddaea8a",
+      "today": "dbe05092e5fcf658479ff9dae750f9f1d9229c2da5ad1a1502d6048fcf288a2c",
+      "points": "c56506c43c27546f601c6237a4c38dd5b00969790d3f382d858cb3e7439545c0"
+    },
+    "points": 415153,
+    "today": {
+      "wallM": 0.719,
+      "roofM": 0.564,
+      "triangles": 658
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.157,
+      "triangles": 496
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.217,
+    "pastSilentShare": 0.18
+  }
+}

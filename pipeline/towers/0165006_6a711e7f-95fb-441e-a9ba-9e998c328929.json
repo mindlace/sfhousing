@@ -1,0 +1,80 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "6a711e7f-95fb-441e-a9ba-9e998c328929",
+  "lots": ["0165006","0165017","0165022"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "posts of the roof arbours and the trellis",
+      "value": "0.3 m square at the corners",
+      "why": "The points show the tops only."
+    },
+    {
+      "what": "thickness of the arbours and the trellis",
+      "value": "0.4 m and 0.3 m",
+      "why": "The points show the tops only."
+    },
+    {
+      "what": "roof plant inside the screen",
+      "value": "one block to 20.9 m",
+      "why": "A crowd of small units between 19.5 and 21.7 m."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52293.434,29321.842],"angle":8.9},
+  "pastFootprintM": 0.7,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-25.15,2.5],[-9.85,2.5],[-9.85,0.3],[-6.5,0.3],[-6.5,-20],[16.8,-20],[16.8,14.9],[-25.15,14.9]]},{"z":14.5}]},
+      {"name":"east parapet","box":[16.5,-20,14.3,16.8,14,15.7]},
+      {"name":"west wing top floor","levels":[{"z":14.3,"outline":[[-25.15,4.5],[-22,4.5],[-22,3.4],[-9,3.4],[-9,2.1],[12,2.1],[12,14],[-25.15,14]]},{"z":17.6}]},
+      {"name":"west screen","levels":[{"z":17.4,"outline":[[-25.15,4.5],[-21.9,4.5],[-21.9,9.5],[-22.2,9.5],[-22.2,4.8],[-24.85,4.8],[-24.85,14],[-25.15,14]]},{"z":18.7}]},
+      {"name":"stair tower","box":[-9.85,0.3,14.3,-5.6,4,20.3]},
+      {"name":"unit west","box":[-9.3,4,17.4,-6,8.8,19]},
+      {"name":"south pavilion","box":[-4.5,-8.5,14.3,12,2.1,18.9]},
+      {"name":"north pavilion","box":[-4.4,3.9,17.4,12,13.4,19]},
+      {"name":"plant","box":[-4.1,5,18.8,7.8,12,20.9]},
+      {"name":"plant screen","levels":[{"z":18.8,"rect":[-4.4,4.7,8.1,12.3],"holes":[[[-4.1000000000000005,5],[7.8,5],[7.8,12],[-4.1000000000000005,12]]]},{"z":21.9}]},
+      {"name":"trellis","box":[-0.8,-17.3,16.8,1.1,-8.5,17.1]},
+      {"name":"trellis post west","box":[-0.8,-17.3,14.3,-0.5,-17,17.1]},
+      {"name":"trellis post east","box":[0.8,-17.3,14.3,1.1,-17,17.1]},
+      {"name":"north wall west","box":[-25.15,14,14.3,-9.5,14.3,21.1]},
+      {"name":"north ledge west","box":[-25.15,14.3,14.3,-9.5,14.9,19.9]},
+      {"name":"north wall east","box":[-6.6,14,14.3,16.8,14.3,21.1]},
+      {"name":"north ledge east","box":[-6.6,14.3,14.3,16.8,14.9,19.9]},
+      {"name":"arbour north","box":[11.6,-13.4,17,15,-9.6,17.4]},
+      {"name":"arbour north post 1","box":[11.6,-13.4,14.3,11.9,-13.1,17.4]},
+      {"name":"arbour north post 2","box":[14.7,-13.4,14.3,15,-13.1,17.4]},
+      {"name":"arbour north post 3","box":[11.6,-9.9,14.3,11.9,-9.6,17.4]},
+      {"name":"arbour north post 4","box":[14.7,-9.9,14.3,15,-9.6,17.4]},
+      {"name":"arbour south","box":[11.6,-18.4,17,15,-14.5,17.4]},
+      {"name":"arbour south post 1","box":[11.6,-18.4,14.3,11.9,-18.1,17.4]},
+      {"name":"arbour south post 2","box":[14.7,-18.4,14.3,15,-18.1,17.4]},
+      {"name":"arbour south post 3","box":[11.6,-14.8,14.3,11.9,-14.5,17.4]},
+      {"name":"arbour south post 4","box":[14.7,-14.8,14.3,15,-14.5,17.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4bbce97952645343d2bbfa0c118933da591a7b645a4bd21c37b4a51aea6df6d4",
+      "today": "cc45cb72e8df17edf5ffa60af8c57f6d6b2c1243a1d11722c76b42338a7f4bd4",
+      "points": "5f9a2e1fb9c228d6d92fa83ab8285295781c59d73778fda6e504a25c7687fb15"
+    },
+    "points": 172639,
+    "today": {
+      "wallM": 0.43,
+      "roofM": 0.911,
+      "triangles": 1262
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.305,
+      "triangles": 430
+    },
+    "pastFootprintM": 0.7,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

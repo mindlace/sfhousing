@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3bde809d-afcc-4aeb-a2b3-71198201a212",
+  "lots": ["0753026"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the parapet's top but not its inner face clearly."
+    },
+    {
+      "what": "roof of the north stair",
+      "value": "13.7 m",
+      "why": "Its parapet is clear in the points, its roof lies deep inside it."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49235.985,27266.403],"angle":9.2},
+  "pastFootprintM": 3.9,
+  "shape": {
+    "solids": [
+      {"name":"school block","levels":[{"z":0,"outline":[[-22.55,-8.9],[-12.4,-8.9],[-12.4,-11.3],[12.4,-11.3],[12.4,-8.9],[22.55,-8.9],[22.55,10],[8.7,10],[8.7,11.9],[-8.9,11.9],[-8.9,10],[-22.55,10]]},{"z":14.1},{"z":14.1,"outline":[[-22.55,-8.9],[-12.4,-8.9],[-12.4,-11.3],[12.4,-11.3],[12.4,-8.9],[22.55,-8.9],[22.55,10],[8.7,10],[8.7,11.9],[-8.9,11.9],[-8.9,10],[-22.55,10]],"holes":[[[-22.15,-8.5],[-12,-8.5],[-12,-10.9],[12,-10.9],[12,-8.5],[22.15,-8.5],[22.15,9.6],[8.3,9.6],[8.3,11.5],[-8.5,11.5],[-8.5,9.6],[-22.15,9.6]]]},{"z":14.85}]},
+      {"name":"north stair","levels":[{"z":0,"outline":[[-14.3,10],[-8.9,10],[-8.9,13.6],[-14.3,13.6]]},{"z":13.7},{"z":13.7,"outline":[[-14.3,10],[-8.9,10],[-8.9,13.6],[-14.3,13.6]],"holes":[[[-13.9,10.4],[-9.3,10.4],[-9.3,13.2],[-13.9,13.2]]]},{"z":15.6}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "e2af0f0af24776e93c74b7c7b1f4ad6967c446b569fc81280a01f5a61119bedc",
+      "today": "03e8d92fa499f1f818c882f0c2856b9c5ea8d6ac7895c3e457045783bdf1da4e",
+      "points": "c6c86c68307695e1d76af52a8862b7201708e5663d1481651fd9f476116144d2"
+    },
+    "points": 86085,
+    "today": {
+      "wallM": 0.402,
+      "roofM": 0.217,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.144,
+      "triangles": 122
+    },
+    "pastFootprintM": 3.9,
+    "pastSupportM": 0.103,
+    "pastSilentShare": 0.02
+  }
+}

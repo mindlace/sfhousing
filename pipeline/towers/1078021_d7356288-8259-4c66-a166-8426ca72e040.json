@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d7356288-8259-4c66-a166-8426ca72e040",
+  "lots": ["1078021","1078029"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cooling towers as a box",
+      "value": "4 m by 1.8 m",
+      "why": "two round fans stand close together"
+    },
+    {
+      "what": "west wall below 7 m",
+      "value": "straight down",
+      "why": "it stands against the lower building next door"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49003.075,27800.709],"angle":9.2},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"block","box":[-11.3,-13,0,11.65,13,10.35]},
+      {"name":"roof falling to the middle","levels":[{"z":10,"outline":[[-11.3,-13],[11.65,-13],[11.65,13],[-11.3,13]],"holes":[[[-1,-4],[6.9,-4],[6.9,4],[-1,4]]]},{"z":10.35},{"z":10.65,"outline":[[-11.3,-13],[11.65,-13],[11.65,13],[-11.3,13]],"holes":[[[-11,-12.7],[11.35,-12.7],[11.35,12.7],[-11,12.7]]]}]},
+      {"name":"cooling towers","box":[7.9,-0.8,10,9.7,3.2,12.1]},
+      {"name":"plant","box":[9.7,-0.6,10,11.1,2.9,11.5]},
+      {"name":"penthouse","box":[-5.1,-2.2,10,6.7,2.2,13.05]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "b85da835eb804baffd782eb3e28234d58217c49207ce8921387d647a6957e26d",
+      "today": "5d50fa74301a2f4181a4d9bc3588ce7be52545c7f8b2fab6e970c1feebdfc5e8",
+      "points": "33e74fb6dc5106d21caabf5787e116261e119ff5aab6191f5cd0ea60fecd45de"
+    },
+    "points": 69194,
+    "today": {
+      "wallM": 0.243,
+      "roofM": 0.102,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.086,
+      "triangles": 80
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

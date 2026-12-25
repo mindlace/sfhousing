@@ -1,0 +1,94 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "44b8f880-aaf5-4378-80e3-6956089115aa",
+  "lots": ["8709007","8709022"],
+  "sources": [
+    "LiDAR, 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "glass corner canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only its top, at 25.7 m, above the terrace at 20.8 m; nothing shows a wall between them."
+    },
+    {
+      "what": "glass corner lower face",
+      "value": "5 m",
+      "why": "A few points lie at 5 m and none on its walls below; the space under it is taken as open back to the main walls."
+    },
+    {
+      "what": "west canopy thickness",
+      "value": "0.6 m",
+      "why": "The points show its top and slats at 5.5 to 6.4 m; it is drawn whole, not as slats."
+    },
+    {
+      "what": "entrance canopy thickness",
+      "value": "0.3 m",
+      "why": "The points show only its top."
+    },
+    {
+      "what": "walls under the west end and south corner",
+      "value": "straight down to the ground",
+      "why": "Few points reach the ground floor under the canopies."
+    },
+    {
+      "what": "south-west ground floor",
+      "value": "solid",
+      "why": "The points show its roof at 6.3 m and no wall below."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52964.796,25884.645],"angle":45},
+  "pastFootprintM": 0.9,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-39.9,17],[-35.2,10.6],[-36.2,9.4],[-17.5,-11.4],[-17,-10.8],[-8.7,-19.1],[-9.4,-20.1],[11.2,-38.3],[12.3,-36.6],[19.1,-42.3],[27.8,-38],[27.8,-29.5],[29.2,-29.5],[29.2,8.6],[24.6,8.6],[24.6,22.4],[11,22.4],[11,27],[-27.2,27],[-27.2,25.6],[-35.9,25.6]]},{"z":25.9}]},
+      {"name":"parapet","levels":[{"z":25.7,"outline":[[-39.9,17],[-34.8,10.6],[-35.4,9.2],[-17.7,-10.5],[-16.9,-10.3],[-7.7,-19.3],[-8.4,-20.2],[11.3,-37.3],[12.3,-36.6],[19.1,-42.3],[27.8,-38],[27.8,-28.9],[28.7,-28.9],[28.7,8.6],[24.6,8.6],[24.6,22.4],[11,22.4],[11,26.4],[-26.7,26.4],[-26.7,25.6],[-35.9,25.6]],"holes":[[[-34.16,10.69],[-34.76,9.31],[-17.51,-9.89],[-16.74,-9.69],[-6.96,-19.25],[-7.65,-20.13],[11.34,-36.6],[12.33,-35.91],[19.18,-41.65],[27.25,-37.66],[27.25,-28.35],[28.15,-28.35],[28.15,8.05],[24.05,8.05],[24.05,21.85],[10.45,21.85],[10.45,25.85],[-26.15,25.85],[-26.15,25.05],[-35.55,25.05],[-39.26,17.08]]]},{"z":27.3}]},
+      {"name":"parapet return west","box":[-26.7,19,25.7,-26.1,26,27.3]},
+      {"name":"parapet return north","box":[10.4,19,25.7,11,22.6,27.3]},
+      {"name":"parapet return east","box":[21,8,25.7,28.4,8.6,27.3]},
+      {"name":"parapet return south","box":[21,-28.9,25.7,28.4,-28.3,27.3]},
+      {"name":"roof screen","levels":[{"z":25.7,"outline":[[-26.2,17.6],[-31,12.8],[15,-33.2],[19.9,-28.4],[19.9,17.6]],"holes":[[[-30.36,12.8],[15,-32.57],[19.45,-28.21],[19.45,17.15],[-26.01,17.15]]]},{"z":30.5}]},
+      {"name":"penthouse","levels":[{"z":25.7,"outline":[[-26.6,8.4],[1.4,-19.6],[7.85,-13.15],[-20.15,14.85]]},{"z":30.4}]},
+      {"name":"cooling tower","levels":[{"z":25.7,"outline":[[4.9,-19.4],[8.8,-23.3],[12.7,-19.4],[8.8,-15.5]]},{"z":30.3}]},
+      {"name":"chiller a","box":[-4,6.8,25.7,1.7,15.5,29.2]},
+      {"name":"chiller a fans","box":[-8.5,6.8,25.7,-4,15.5,28.5]},
+      {"name":"chiller a end","box":[-3.2,1.5,25.7,-0.8,6.8,28.8]},
+      {"name":"air handler a","box":[4.5,4.2,25.7,11,14.9,29.7]},
+      {"name":"air handler b","box":[11,4.2,25.7,18.2,8.9,29.7]},
+      {"name":"air handler c","box":[0.7,-1.5,25.7,7.7,5.5,29.7]},
+      {"name":"chiller b","box":[8.7,-5.5,25.7,17.7,-0.5,29.2]},
+      {"name":"chiller b fans","box":[8.7,-10.8,25.7,17.7,-5.5,28.5]},
+      {"name":"chiller b end","box":[3.7,-5,25.7,8.7,-2.5,28.8]},
+      {"name":"leaning glass corner","levels":[{"z":5,"outline":[[13,22],[24.2,22],[24.2,10.7],[26.2,10.7],[26.2,24],[13,24]]},{"z":20.8,"outline":[[13,22],[24.2,22],[24.2,10.7],[28.8,10.7],[28.8,26.6],[13,26.6]]}]},
+      {"name":"glass corner rim","levels":[{"z":20.6,"outline":[[13,26.6],[13,25.3],[27.4,25.3],[27.4,12],[24.4,12],[24.4,10.7],[28.8,10.7],[28.8,26.6]]},{"z":21.9}]},
+      {"name":"glass corner canopy","levels":[{"z":25.4,"outline":[[14.7,22.2],[24.4,22.2],[24.4,12.8],[27.7,12.8],[27.7,25.3],[14.7,25.3]]},{"z":25.7}]},
+      {"name":"south-west ground floor","levels":[{"z":0,"outline":[[-38.4,5.3],[-21.3,-9.2],[-17.5,-11.4],[-17,-9],[-34,10.5],[-36.4,9.3]]},{"z":6.3}]},
+      {"name":"west canopy","levels":[{"z":5.7,"outline":[[-43.9,27.4],[-43.7,9.7],[-38.4,5.3],[-37.2,6.8],[-42.2,10.6],[-42.2,16.8],[-39,16.8],[-34,24],[-27,25],[-27,27.4]]},{"z":6.3}]},
+      {"name":"yard wall","levels":[{"z":0,"outline":[[-42.6,17],[-42.6,9.9],[-42.2,9.9],[-42.2,17]]},{"z":5.9}]},
+      {"name":"north ground floor","levels":[{"z":0,"outline":[[-37.5,25],[-27,25],[-27,27],[-37.5,27]]},{"z":5.9}]},
+      {"name":"entrance canopy","levels":[{"z":3.8,"outline":[[18.8,-42],[20,-44.2],[23.5,-44.4],[26.3,-43],[27.6,-41],[27.6,-37.6],[19.5,-41.7]]},{"z":4.1}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "3ac79a1eeb31b206e718d778be35ed8cdecfc70f25def73e528c09a1a131ae26",
+      "today": "2e2da1e85a5d8bdd160460eb7acf5e2bcd4819c88a01bd901ae0fc306553e2f7",
+      "points": "fa6772dad88cf8ef22f647768fa4a24efa0bd3cd6d9dce1d6aebffc4d73f40cb"
+    },
+    "points": 277710,
+    "today": {
+      "wallM": 0.902,
+      "roofM": 0.583,
+      "triangles": 962
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.195,
+      "triangles": 650
+    },
+    "pastFootprintM": 0.9,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "543118ac-2dc0-4fdb-8396-bc3c0b6faf69",
+  "lots": ["0618001","0618001B"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the parapets",
+      "value": "0.4 m",
+      "why": "read from the roof heights, to about 0.1 m"
+    },
+    {
+      "what": "whose the north parapet is",
+      "value": "this building",
+      "why": "it stands on the line with the neighbour, whose roof is 2 m lower"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50345.098,28732.206],"angle":9.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-32.1,-8.1,0,32.4,7.65,17.45]},
+      {"name":"gable roof","levels":[{"z":17.45,"outline":[[-32.1,-6.8],[32.4,-6.8],[32.4,6.45],[-32.1,6.45]]},{"z":19.65,"outline":[[-32.1,-0.45],[32.4,-0.45],[32.4,-0.35],[-32.1,-0.35]]}]},
+      {"name":"south parapet","box":[-32.1,-8.1,17,32.4,-7.7,18.2]},
+      {"name":"north parapet","box":[-25.5,7.25,17,32.4,7.65,19.4]},
+      {"name":"street parapet","box":[32,-8.1,17,32.4,7.65,19.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c407030ac0765e78d41c655f3a16d10b70a471f94e82a3bb428b09075b740946",
+      "today": "966d5a0c687c37ba9cfca624ffced761b240950be59b61bd9ff2e0b4ac8f49d8",
+      "points": "7cfddc6f0373ef2490ab9da7b22d29a2d6437fda1897c193e945bb2e3386f24b"
+    },
+    "points": 96269,
+    "today": {
+      "wallM": 0.394,
+      "roofM": 0.241,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.303,
+      "roofM": 0.212,
+      "triangles": 60
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

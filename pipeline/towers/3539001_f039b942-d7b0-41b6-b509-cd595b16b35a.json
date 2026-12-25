@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f039b942-d7b0-41b6-b509-cd595b16b35a",
+  "lots": ["3539001"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "stair landings",
+      "value": "solid",
+      "why": "The landings beside the stairs are partly open; drawn as one solid"
+    },
+    {
+      "what": "plant screen and canopy thickness",
+      "value": "0.3 m",
+      "why": "Only the outer faces and tops are measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49284.667,26072.033],"angle":4.3},
+  "pastFootprintM": 3.1,
+  "shape": {
+    "solids": [
+      {"name":"block","box":[-10.6,-29.7,0,10.4,29.5,14.7]},
+      {"name":"north stair","box":[-2.5,24.8,0,2.3,33.4,17.7]},
+      {"name":"north stair cap","box":[-3.2,30.6,14,2.8,33.4,17.7]},
+      {"name":"north landings","box":[-4.1,29,0,3.8,33,14.6]},
+      {"name":"south stair","box":[-2.5,-33.6,0,2.3,-25,17.7]},
+      {"name":"south stair cap","box":[-3.2,-33.6,14,2.8,-30.8,17.7]},
+      {"name":"south landings","box":[-4.1,-33.2,0,3.8,-29,14.6]},
+      {"name":"plant screen","levels":[{"z":14.3,"outline":[[-4.3,-13.6],[3.8,-13.6],[3.8,6],[-4.3,6]],"holes":[[[-4,-13.3],[3.5,-13.3],[3.5,5.7],[-4,5.7]]]},{"z":17.7}]},
+      {"name":"penthouse","box":[-4.2,-8,14.3,3.7,0.2,17.7]},
+      {"name":"cooling fan","levels":[{"z":14.3,"outline":[[1.2,-10.7],[0.97,-9.85],[0.35,-9.23],[-0.5,-9],[-1.35,-9.23],[-1.97,-9.85],[-2.2,-10.7],[-1.97,-11.55],[-1.35,-12.17],[-0.5,-12.4],[0.35,-12.17],[0.97,-11.55]]},{"z":17.2}],"curved":true},
+      {"name":"entrance canopy","box":[10,-7.2,2.8,13.5,-0.4,3.1]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ed9e4e0b56954233c004b0f2242eb5dd0a34d24f0051369bb490eca210ccfe0c",
+      "today": "8e8f264660028d6b0a92ac11718064c01bb8be1088d30bc6ef287deedefb9449",
+      "points": "3dc2b9adadd48b7bce17cae7ee42a1b21e283ef2a8da6b556bf876c54ac29e3c"
+    },
+    "points": 166021,
+    "today": {
+      "wallM": 0.382,
+      "roofM": 0.266,
+      "triangles": 230
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.185,
+      "triangles": 286
+    },
+    "pastFootprintM": 3.1,
+    "pastSupportM": 0.161,
+    "pastSilentShare": 0
+  }
+}

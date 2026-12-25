@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a02ff22d-118b-4a69-8351-51b92c9add87",
+  "lots": ["0690016"],
+  "sources": [
+    "LiDAR, San Francisco 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "tall edge on the west side",
+      "value": "1.3 m wide",
+      "why": "the points show the taller next building's wall and roof edge inside this footprint; drawn so that no slit opens between the two"
+    },
+    {
+      "what": "skylight sides",
+      "value": "solid down to the roof",
+      "why": "the points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50417.798,28128.534],"angle":9.1},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"infill","box":[-3.2,-18.4,0,3.2,18.4,7.65]},
+      {"name":"south parapet","box":[-1.9,-18.4,0,3.2,-18,8.7]},
+      {"name":"north parapet","box":[-1.9,18,0,3.2,18.4,8.7]},
+      {"name":"skylight","levels":[{"z":7.65,"outline":[[1.2,11],[3.2,11],[3.2,17.4],[1.2,17.4]]},{"z":9.1},{"z":9.8,"outline":[[1.9,11],[3.2,11],[3.2,17.4],[1.9,17.4]]}]},
+      {"name":"tall edge","box":[-3.2,-18.4,0,-1.9,18.4,22.3]},
+      {"name":"tall edge parapet","box":[-2.2,-18.4,0,-1.8,18.4,23.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "86694702a93c56f0c83a0c5f6061cc59ed92b783f8a74bebb5dfbbbccd281d5f",
+      "today": "7f7d9a480a9812c57a91fe1913bb1344c41e9f4e3551917bd35d41ebab665fde",
+      "points": "4df57774688844dc956ac43e2d4ff784bf7278e5be3594b1ef1c6ae709e00037"
+    },
+    "points": 19174,
+    "today": {
+      "wallM": 1.135,
+      "roofM": 1.065,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.104,
+      "triangles": 68
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

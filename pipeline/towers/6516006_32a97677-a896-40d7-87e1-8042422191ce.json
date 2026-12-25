@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "32a97677-a896-40d7-87e1-8042422191ce",
+  "lots": ["6516006","6516007"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the front cornice",
+      "value": "11.9 m",
+      "why": "The points show its top and front edge, not its underside."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50766.661,24108.733],"angle":4},
+  "pastFootprintM": 1.8,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-10.6,-9.35,11.95,9.35]},{"z":11.6},{"z":12.02,"rect":[-10.6,-3.2,11.95,3.2]}]},
+      {"name":"south parapet","box":[-10.6,-9.35,0,11.95,-9.05,12.6]},
+      {"name":"north parapet","box":[-10.6,9.05,0,11.95,9.35,12.6]},
+      {"name":"front cornice","box":[11.8,-9.35,11.9,12.5,9.35,12.7]},
+      {"name":"skylight 1","box":[-6.4,4.1,11,-4.300000000000001,7.3999999999999995,12.6]},
+      {"name":"skylight 2","box":[4.8,4.1,11,6.9,7.3999999999999995,12.6]},
+      {"name":"skylight 3","box":[-6.4,-7.4,11,-4.300000000000001,-4.1000000000000005,12.6]},
+      {"name":"skylight 4","box":[4.8,-7.4,11,6.9,-4.1000000000000005,12.6]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "04c7980df5142c7503db01778f57d052f99ede741c26d7db4a9eb0870904b907",
+      "today": "94e3923be32e5fdb322a91b1e2b3d25943e1f1040f97b87b26be9246161362d7",
+      "points": "b87dea901673fdce01f93ff7ef91cc1a049413d83b286af244705701a2b47197"
+    },
+    "points": 44050,
+    "today": {
+      "wallM": 0.751,
+      "roofM": 0.362,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.222,
+      "triangles": 140
+    },
+    "pastFootprintM": 1.8,
+    "pastSupportM": 0.14,
+    "pastSilentShare": 0
+  }
+}

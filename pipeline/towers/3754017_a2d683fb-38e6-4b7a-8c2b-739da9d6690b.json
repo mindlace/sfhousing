@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a2d683fb-38e6-4b7a-8c2b-739da9d6690b",
+  "lots": ["3754017","3754062","3754064"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof sign panels",
+      "value": "0.8 m thick, from 13 m to 22.8 m",
+      "why": "the points show the top, the edges and a face; the open steel truss behind is left out"
+    },
+    {
+      "what": "roof sign posts",
+      "value": "three to a sign, 0.6 m wide",
+      "why": "the open steel frame under the panels is drawn as a few posts"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51868.42,26891.851],"angle":44.9},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"east part","levels":[{"z":0,"rect":[18,-15.1,41.5,15.7],"holes":[[[25.9,-14.4],[33.6,-14.4],[33.6,-6.4],[25.9,-6.4]]]},{"z":4.55}]},
+      {"name":"sunken plant deck","box":[25.5,-14.8,0,34,-6,2.9]},
+      {"name":"main hall","levels":[{"z":0,"outline":[[-42.5,-15.1],[21.9,-15.1],[21.9,-6.2],[18.9,-6.2],[18.9,15.7],[-42.5,15.7]]},{"z":8.05}]},
+      {"name":"street parapet","levels":[{"z":7,"outline":[[-42.5,-15.1],[21.9,-15.1],[21.9,-14.6],[-41.9,-14.6],[-41.9,15.7],[-42.5,15.7]]},{"z":8.75}]},
+      {"name":"front aisle roof","levels":[{"z":7,"rect":[-36.2,-14.5,15.9,-8]},{"z":8.15},{"z":9.4,"rect":[-36.2,-11.3,15.9,-10.7]}]},
+      {"name":"rear aisle roof","levels":[{"z":7,"rect":[-36.2,8.6,15.9,14.2]},{"z":8.15},{"z":9.4,"rect":[-36.2,11,15.9,11.5]}]},
+      {"name":"monitor","levels":[{"z":7,"rect":[-36.4,-8.1,16,8.8]},{"z":11},{"z":11.85,"rect":[-36.4,-4.6,16,4.7]},{"z":12.1,"rect":[-36.4,-2,16,2]}]},
+      {"name":"east deck","box":[33.8,-7.1,4,39.9,4.9,5]},
+      {"name":"east step","box":[18.5,8,4,36,9.9,5]},
+      {"name":"east flat block","box":[18.5,4,4,28.9,8.3,6.2]},
+      {"name":"east gable","levels":[{"z":4,"rect":[18.5,-6.4,34,4.3]},{"z":6.35},{"z":8.4,"rect":[18.5,-1.2,34,-1.1]}]},
+      {"name":"west roof sign","levels":[{"z":13,"outline":[[-38.61,-13.18],[-26.11,-0.18],[-26.69,0.38],[-39.19,-12.62]]},{"z":22.8}]},
+      {"name":"west roof sign post 1","levels":[{"z":7,"outline":[[-37.93,-12.25],[-37.51,-11.82],[-37.87,-11.47],[-38.29,-11.9]]},{"z":13.5}]},
+      {"name":"west roof sign post 2","levels":[{"z":7,"outline":[[-32.68,-6.79],[-32.26,-6.36],[-32.62,-6.01],[-33.04,-6.44]]},{"z":13.5}]},
+      {"name":"west roof sign post 3","levels":[{"z":7,"outline":[[-27.43,-1.33],[-27.01,-0.9],[-27.37,-0.55],[-27.79,-0.98]]},{"z":13.5}]},
+      {"name":"east roof sign","levels":[{"z":13,"outline":[[5.91,-0.28],[18.31,-13.08],[18.89,-12.52],[6.49,0.28]]},{"z":22.8}]},
+      {"name":"east roof sign post 1","levels":[{"z":7,"outline":[[6.8,-0.98],[7.22,-1.41],[7.58,-1.07],[7.16,-0.63]]},{"z":13.5}]},
+      {"name":"east roof sign post 2","levels":[{"z":7,"outline":[[12.01,-6.36],[12.43,-6.79],[12.79,-6.44],[12.37,-6.01]]},{"z":13.5}]},
+      {"name":"east roof sign post 3","levels":[{"z":7,"outline":[[17.22,-11.73],[17.64,-12.17],[18,-11.82],[17.58,-11.39]]},{"z":13.5}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "39ec14ac3e42d92b568aab0b8fb5f5af36fcf88ebeb89b414f7d93d7e3f58605",
+      "today": "15afc644d9c75e1574faaa2a7edb5bd5ded9f57b834f290a6ca1c46ba0383ed1",
+      "points": "eceda942158cbc2464fd53de6bd698fc27a3f8a3e3297a6ff8cc0c4348c6c9a5"
+    },
+    "points": 189218,
+    "today": {
+      "wallM": 1.718,
+      "roofM": 1.057,
+      "triangles": 788
+    },
+    "model": {
+      "wallM": 0.92,
+      "roofM": 0.357,
+      "triangles": 368
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

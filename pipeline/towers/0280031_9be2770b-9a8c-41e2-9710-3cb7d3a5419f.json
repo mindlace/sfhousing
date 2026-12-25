@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9be2770b-9a8c-41e2-9710-3cb7d3a5419f",
+  "lots": ["0280031"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "foot of the bays",
+      "value": "6 m",
+      "why": "The points on the bays start there; the wall below is flat"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50933.177,28322.204],"angle":9.1},
+  "pastFootprintM": 1.4,
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"outline":[[-16.8,-13],[17.4,-13],[17.4,8.6],[14.8,8.6],[14.8,13.8],[-16.8,13.8]]},{"z":14.2}]},
+      {"name":"upper floors","levels":[{"z":0,"rect":[-15.6,-11.9,13.6,12.7]},{"z":25.8}]},
+      {"name":"cornice","levels":[{"z":25.5,"outline":[[-15.9,-12.2],[13.9,-12.2],[13.9,13.1],[-15.9,13.1]],"holes":[[[-14.6,11.8],[12.7,11.8],[12.7,-10.8],[-14.6,-10.8]]]},{"z":26.3},{"z":26.3,"outline":[[-15.1,-11.4],[13.2,-11.4],[13.2,12.3],[-15.1,12.3]],"holes":[[[-14.6,11.8],[12.7,11.8],[12.7,-10.8],[-14.6,-10.8]]]},{"z":27}]},
+      {"name":"north bay 1","levels":[{"z":6,"outline":[[-14.6,12.6],[-10.6,12.6],[-12.6,14.7]]},{"z":21.6}]},
+      {"name":"north bay 2","levels":[{"z":6,"outline":[[-10,12.6],[-6,12.6],[-8,14.7]]},{"z":21.6}]},
+      {"name":"north bay 3","levels":[{"z":6,"outline":[[-5.4,12.6],[-1.4,12.6],[-3.4,14.7]]},{"z":21.6}]},
+      {"name":"north bay 4","levels":[{"z":6,"outline":[[-0.8999999999999999,12.6],[3.1,12.6],[1.1,14.7]]},{"z":21.6}]},
+      {"name":"north bay 5","levels":[{"z":6,"outline":[[3.5999999999999996,12.6],[7.6,12.6],[5.6,14.7]]},{"z":21.6}]},
+      {"name":"north bay 6","levels":[{"z":6,"outline":[[8.2,12.6],[12.2,12.6],[10.2,14.7]]},{"z":21.6}]},
+      {"name":"west bay 1","levels":[{"z":6,"outline":[[-15.5,7.5],[-15.5,11.5],[-17.7,9.5]]},{"z":21.6}]},
+      {"name":"west bay 2","levels":[{"z":6,"outline":[[-15.5,2.9],[-15.5,6.9],[-17.7,4.9]]},{"z":21.6}]},
+      {"name":"west bay 3","levels":[{"z":6,"outline":[[-15.5,-1.6],[-15.5,2.4],[-17.7,0.4]]},{"z":21.6}]},
+      {"name":"west bay 4","levels":[{"z":6,"outline":[[-15.5,-6.2],[-15.5,-2.2],[-17.7,-4.2]]},{"z":21.6}]},
+      {"name":"west bay 5","levels":[{"z":6,"outline":[[-15.5,-10.8],[-15.5,-6.8],[-17.7,-8.8]]},{"z":21.6}]},
+      {"name":"lift and stair tower","box":[9.4,-6.9,0,17.4,7.9,30.4]},
+      {"name":"stair head","box":[5.6,0.9,25,9.5,5.7,29.5]},
+      {"name":"plant screen west","box":[5.6,-4.7,25,6,1,29.8]},
+      {"name":"plant screen south","box":[5.6,-4.7,25,9.5,-4.3,29.8]},
+      {"name":"plant","box":[7.9,-3.6,25,9.5,0.5,28.3]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "aff2d50cdbd97e75f8eacfe26388a670f8fe05dcd90c9e11b9476ceeaddd75d9",
+      "today": "16db05acc08e85409a3f328a1b15333b5ca29fee91efa8460cddc0e658142873",
+      "points": "8f2ad46bb7e131a50632c9a370ccc5fa8296fcccb55717bcd38ffe20f0b4313a"
+    },
+    "points": 115540,
+    "today": {
+      "wallM": 0.434,
+      "roofM": 0.416,
+      "triangles": 356
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.187,
+      "triangles": 408
+    },
+    "pastFootprintM": 1.4,
+    "pastSupportM": 0.269,
+    "pastSilentShare": 0.14
+  }
+}

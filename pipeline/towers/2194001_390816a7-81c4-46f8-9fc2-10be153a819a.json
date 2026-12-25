@@ -1,0 +1,81 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "390816a7-81c4-46f8-9fc2-10be153a819a",
+  "lots": ["2194001"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the west eave",
+      "value": "0.45 m",
+      "why": "few points show its underside"
+    },
+    {
+      "what": "walls under the edges of the east hall roof",
+      "value": "flush with the roof edge",
+      "why": "the roof hides the walls from the scanner"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45338.696,23780.074],"angle":3.2},
+  "pastFootprintM": 0.4,
+  "shape": {
+    "solids": [
+      {"name":"west block","box":[-84.4,-9.8,0,-71.2,25.6,10.45]},
+      {"name":"west eave","box":[-85.8,-8.7,9.1,-84,24.5,9.55]},
+      {"name":"north-west wing","box":[-82.1,25.2,0,-41.4,34.6,9]},
+      {"name":"west block north link","box":[-71.5,20.8,0,-66.3,25.6,10.1]},
+      {"name":"west court north side","box":[-66.5,20.8,0,-49.5,25.6,7.7]},
+      {"name":"stair north of the gym","box":[-49.8,16.5,0,-42.4,25.6,10]},
+      {"name":"west court west side","box":[-71.5,-5,0,-63.7,21.2,7.8]},
+      {"name":"west block south link","box":[-71.5,-9.8,0,-63.7,-4.7,10.1]},
+      {"name":"south-west wing","box":[-82.1,-19.7,0,-63.7,-9.5,9.2]},
+      {"name":"gym west side","box":[-49.8,-1.2,0,-47.4,16.8,7.6]},
+      {"name":"stair south of the gym","box":[-49.8,-5.7,0,-47.4,-1,9.9]},
+      {"name":"gym","levels":[{"z":0,"outline":[[-47.7,-5.7],[-4.5,-5.7],[-4.5,21.5],[-47.7,21.5]]},{"z":14.2},{"z":15.4,"outline":[[-42.8,7.95],[-11.5,7.95],[-11.5,8.05],[-42.8,8.05]]}]},
+      {"name":"gym stage","box":[-4.8,-5.7,0,5.7,21.5,14.6]},
+      {"name":"gym stage monitor","box":[-1.7,-0.3,14,3.6,16.3,16.2]},
+      {"name":"north wing","box":[-43,24.9,0,65.3,35.4,5.6]},
+      {"name":"north wing by the east hall","box":[55,18.8,0,65.3,25.2,5.6]},
+      {"name":"north wing by the gym","box":[-43,21.2,0,-4,25.2,5.45]},
+      {"name":"north wing east end","box":[65,18.8,0,67.9,35.4,4.25]},
+      {"name":"middle court north side","box":[-4.3,12.9,0,31,25.2,3.8]},
+      {"name":"middle court east side","box":[25.5,-5,0,31,13.2,3.9]},
+      {"name":"middle court west side","box":[5.4,-5,0,10.2,13.2,3.75]},
+      {"name":"round end on the middle court","levels":[{"z":0,"outline":[[5.4,-1.5],[10.2,-1.5],[11.1,1.5],[11.4,4.6],[11.1,7.7],[10.2,10.7],[5.4,10.7]]},{"z":5.15}]},
+      {"name":"corridor","box":[-64,-10.8,0,31,-3.9,3.85]},
+      {"name":"north-south wing","levels":[{"z":0,"outline":[[30.7,-23.9],[40.4,-23.9],[40.4,25.2],[30.7,25.2]]},{"z":3.1},{"z":3.1,"outline":[[30.7,-23.9],[40.4,-23.9],[40.4,25.2],[30.7,25.2]],"holes":[[[34.6,15.9],[37.6,15.9],[37.6,21],[34.6,21]]]},{"z":5.7}]},
+      {"name":"east hall","levels":[{"z":0,"outline":[[38.7,-7.3],[70.4,-7.3],[70.4,19],[38.7,19]]},{"z":9.5},{"z":9.8,"outline":[[47,3.5],[63,3.5],[63,7.5],[47,7.5]]}]},
+      {"name":"north of the east hall","box":[40.2,18.7,0,55.2,25.6,6.7]},
+      {"name":"strip north of the east hall","box":[40.2,22.6,0,55.2,25.6,7.3]},
+      {"name":"south-east wing","box":[40.1,-45.8,0,64.3,-7,4.8]},
+      {"name":"south-east wing raised roof","box":[45.2,-40.9,0,60.1,-9.2,6.75]},
+      {"name":"south court east side","levels":[{"z":0,"outline":[[32.1,-8.4],[19.1,-8.4],[20.7,-12],[21.5,-16],[21.5,-20],[20.4,-24.2],[32.1,-24.2]]},{"z":8.7}]},
+      {"name":"south court west side","levels":[{"z":0,"outline":[[-41.7,-28.7],[-33.5,-29.3],[-32,-19.9],[-31,-19.7],[-30.2,-10.2],[-39.9,-9.4]]},{"z":8.7}]},
+      {"name":"south wing, west part","levels":[{"z":0,"outline":[[-34.6,-40],[14.2,-44],[15.3,-24],[-33.2,-20]]},{"z":9.55},{"z":11.25,"outline":[[-34.6,-40],[14.2,-44],[14.21,-43.9],[-34.59,-39.9]]}]},
+      {"name":"south wing, east part","levels":[{"z":0,"outline":[[15.7,-44],[41.8,-44],[41.8,-23.6],[15.7,-23.6]]},{"z":9.5},{"z":11.2,"outline":[[15.7,-44],[41.8,-44],[41.8,-43.9],[15.7,-43.9]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "f6ab2fcd7e41981d5d998b1e4eb25573bcbc63dccaf9f291d3aa40f5d727b8f5",
+      "today": "7f51bef09f20568d96c59b4a72d5810e9929e61b6b94789dc49d3f4330b610ae",
+      "points": "1489a76ff084459fc1142a2118b2a91416ed4b7169194aec4e5f22845e946b12"
+    },
+    "points": 854834,
+    "today": {
+      "wallM": 0.561,
+      "roofM": 0.797,
+      "triangles": 980
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.149,
+      "triangles": 560
+    },
+    "pastFootprintM": 0.4,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

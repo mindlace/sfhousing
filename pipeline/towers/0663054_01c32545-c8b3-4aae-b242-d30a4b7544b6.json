@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "01c32545-c8b3-4aae-b242-d30a4b7544b6",
+  "lots": ["0663054"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge thickness",
+      "value": "0.25 m",
+      "why": "the points give the top of the eaves only"
+    },
+    {
+      "what": "top floor front set back",
+      "value": "1.5 m",
+      "why": "the points show a balcony rail at 11 m and no wall above it under the eave"
+    },
+    {
+      "what": "solid base under the south stair",
+      "value": "to the ground",
+      "why": "the points give the stair and its outer wall, not what is under it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50002.994,28265.165],"angle":8.9},
+  "pastFootprintM": 2.3,
+  "shape": {
+    "solids": [
+      {"name":"rear block","levels":[{"z":0,"rect":[-13.85,-8.2,-0.7,6.2]},{"z":14.6},{"z":14.6,"rect":[-13.85,-8.2,-0.7,6.2],"holes":[[[-13.4,-7.75],[-1.15,-7.75],[-1.15,5.75],[-13.4,5.75]]]},{"z":15.85}]},
+      {"name":"hall","levels":[{"z":0,"rect":[-0.8,-8.2,9.5,6.1]},{"z":10.9},{"z":10.9,"rect":[-0.8,-8.2,8,6.1]},{"z":14.2}]},
+      {"name":"skirt roof","levels":[{"z":13.8,"rect":[-1,-9.6,11.15,7.8]},{"z":14.05},{"z":15.3,"rect":[-1,-6.8,8.2,5]}]},
+      {"name":"gable roof","levels":[{"z":15.2,"rect":[-1,-6.8,8.2,5]},{"z":15.3},{"z":18.5,"rect":[-1,-0.95,8.2,-0.85]}]},
+      {"name":"south eave return","box":[-2,-9.6,13.8,-0.9,-8.1,14.4]},
+      {"name":"north eave return","box":[-2,6.1,13.8,-0.9,7.8,14.4]},
+      {"name":"south stair","levels":[{"z":0,"rect":[-14.4,-9.8,9,-8.1]},{"z":9.8,"rect":[6.7,-9.8,9,-8.1]}]},
+      {"name":"front ground floor","box":[9.4,-8.1,0,11.3,6.3,4.6]},
+      {"name":"front porch roof","levels":[{"z":4.25,"rect":[9.4,-8.2,12.5,6.7]},{"z":4.45},{"z":5.9,"rect":[9.4,-8.2,9.6,6.7]}]},
+      {"name":"porch gable","levels":[{"z":4.25,"rect":[9.4,-3.7,13.5,1.9]},{"z":4.5},{"z":6.1,"rect":[9.4,-0.95,13.5,-0.85]}]},
+      {"name":"north entry","box":[-4,6.1,0,0.2,10.2,8.3]},
+      {"name":"north entry roof","levels":[{"z":7.8,"rect":[-4.7,6.1,0.5,10.55]},{"z":8.05},{"z":9.5,"rect":[-2.15,6.1,-2.05,10.55]}]},
+      {"name":"north side bay","box":[0.1,6,0,1.9,10.2,5.9]},
+      {"name":"north side bay roof","levels":[{"z":5.5,"rect":[0.1,6,2.6,10.4]},{"z":5.75},{"z":7,"rect":[0.1,6,0.3,10.4]}]},
+      {"name":"side gate roof","levels":[{"z":4.1,"rect":[8.1,6,11,10.2]},{"z":4.4},{"z":5.05,"rect":[9.5,6,9.6,10.2]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2a0d8a51eaf6f316f5dccba5a8969c639dbc62f29b10a5cd515c7602bd6b9897",
+      "today": "b5908947adb1574cd6e03c800b08adb58428bf9e7459be215df852391e579607",
+      "points": "0a3d90469bd73e7ecbddbde77fd797fde6065b39e7ea1af8da00648ba0489469"
+    },
+    "points": 54341,
+    "today": {
+      "wallM": 0.28,
+      "roofM": 0.259,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.167,
+      "triangles": 334
+    },
+    "pastFootprintM": 2.3,
+    "pastSupportM": 0.4,
+    "pastSilentShare": 0.19
+  }
+}

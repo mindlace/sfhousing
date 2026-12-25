@@ -1,0 +1,51 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fe6cee02-31dd-4e67-a7a8-d9dae50adb51",
+  "lots": ["6962006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+  ],
+  "guesses": [
+    {
+      "what": "eave slab on the west side",
+      "value": "0.4 m",
+      "why": "the points show its top and the wall 1.1 m behind it"
+    },
+    {
+      "what": "low wing walls",
+      "value": "at the roof edge",
+      "why": "no wall points tell a wall behind the roof edge"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48418.462,20876.595],"angle":-30},
+  "pastFootprintM": 0.6,
+  "shape": {
+    "solids": [
+      {"name":"two-storey wing","levels":[{"z":0,"outline":[[-12.8,-29.8],[2.1,-28.8],[0.3,-0.4],[-14.5,-1.4]]},{"z":6.8},{"z":6.8,"outline":[[-13.9,-29.9],[2.1,-28.8],[0.3,-0.4],[-15.6,-1.5]]},{"z":7.2}]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[-10.5,12.7],[8.8,13.9],[7.6,32.8],[-11.8,31.5]]},{"z":4}]},
+      {"name":"low wing","levels":[{"z":0,"outline":[[1.5,-24.9],[19.4,-23.7],[19,-17.2],[10.4,-17.7],[8.6,14.2],[2.9,13.9],[3.6,0.5],[-0.5,0.2]]},{"z":3.2}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "8afcd94926e4fd7750ed5050a4e22f8161c55f0cf7704647ec3ff51051ecdb4b",
+      "today": "8989a7c24d0454b2463a21127e99474efcf496c5bd096990d5bf2c44edcc82c2",
+      "points": "fc12420dee27c8b033eb7a4923a99cee1d34bc9783493e29b33decf8e747bf47"
+    },
+    "points": 196931,
+    "today": {
+      "wallM": 3.073,
+      "roofM": 1.628,
+      "triangles": 262
+    },
+    "model": {
+      "wallM": 3.186,
+      "roofM": 1.577,
+      "triangles": 78
+    },
+    "pastFootprintM": 0.6,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

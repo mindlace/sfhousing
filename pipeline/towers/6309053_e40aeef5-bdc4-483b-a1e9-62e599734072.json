@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e40aeef5-bdc4-483b-a1e9-62e599734072",
+  "lots": ["6309053","6309090","6309123"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "shade sails in the court",
+      "value": "left out",
+      "why": "cloth, not building"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51561.625,19467.805],"angle":-20.3},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"classrooms","levels":[{"z":0,"outline":[[-18.6,25.5],[-18.35,3.4],[3.7,3.75],[3.75,-1.5],[-18.1,-1.8],[-17.9,-24],[4,-23.7],[4.1,-28.5],[16.9,-28.3],[16.45,9.6],[15.65,9.6],[15.65,13],[16.35,13],[16.2,26.1]]},{"z":3.27}]},
+      {"name":"roof plant","levels":[{"z":3,"outline":[[4.8,-27.35],[8.35,-27.35],[8.35,-23.9],[4.8,-23.9]]},{"z":4.4},{"z":4.75,"outline":[[4.8,-24],[8.35,-24],[8.35,-23.9],[4.8,-23.9]]}]},
+      {"name":"raised roof","box":[8.3,-10.5,3,16.5,-7.2,3.9]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "edea373bfeaf6a9d98243cb2abc415232e021d653e31acda363e4ac48aea9957",
+      "today": "32bf58f416a7caa82b985670632a9785f5708ee92ac9c40f3dd149718ca585e6",
+      "points": "c9325ae0f8c64f9d99caa80dcc0bbe010fe81848e5de2119c551f3869867abb2"
+    },
+    "points": 132667,
+    "today": {
+      "wallM": 1.817,
+      "roofM": 2.731,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 1.845,
+      "roofM": 2.338,
+      "triangles": 88
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

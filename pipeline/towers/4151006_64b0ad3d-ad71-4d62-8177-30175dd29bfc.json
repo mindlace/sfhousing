@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "64b0ad3d-ad71-4d62-8177-30175dd29bfc",
+  "lots": ["4151006"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "underside of the west, north and north-east bays",
+      "value": "3.7 m",
+      "why": "The points on their faces thin out near this height."
+    },
+    {
+      "what": "thickness of the landing roof at the west stair",
+      "value": "0.4 m",
+      "why": "The points show its top only."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51634.084,24582.276],"angle":4},
+  "pastFootprintM": 1.9,
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"outline":[[-19.65,-19.7],[-9.3,-19.7],[-9.3,-18.2],[8.5,-18.2],[8.5,-19.7],[18.8,-19.7],[18.8,6.3],[11.7,6.3],[11.7,10],[18.1,10],[18.1,19.4],[-19.1,19.4],[-19.1,0.8],[-12.7,0.8],[-12.7,-2.9],[-19.65,-2.9]]},{"z":9.07}]},
+      {"name":"long crown","levels":[{"z":9,"rect":[-9.2,-18.1,8.4,19.3]},{"z":9.1},{"z":9.5,"rect":[-2,-5,2,5]}]},
+      {"name":"crowned roof","levels":[{"z":9,"rect":[-12.6,-12.5,11.6,13]},{"z":9.12},{"z":9.45,"rect":[-4.5,-4.5,4.5,5]}]},
+      {"name":"west stair roof","levels":[{"z":0,"rect":[-20.2,-2.95,-7.6,0.85]},{"z":5},{"z":12,"rect":[-7.7,-2.95,-7.6,0.85]}]},
+      {"name":"east stair roof","levels":[{"z":0,"rect":[9.5,6.25,20.8,10.05]},{"z":4.4},{"z":10.45,"rect":[9.5,6.25,9.6,10.05]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[-19.8,14.3,-19,19.4]},{"z":7.1},{"z":8,"rect":[-19.2,14.3,-19,19.4]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[-19.8,0.85,-19,5.6]},{"z":7.1},{"z":8,"rect":[-19.2,0.85,-19,5.6]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[-20.3,-7.8,-19.5,-2.95]},{"z":7.1},{"z":8,"rect":[-19.7,-7.8,-19.5,-2.95]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[-20.3,-19.7,-19.5,-15]},{"z":7.1},{"z":8,"rect":[-19.7,-19.7,-19.5,-15]}]},
+      {"name":"bay","levels":[{"z":0,"rect":[18.7,-19.7,19.5,-14.6]},{"z":7.1},{"z":8,"rect":[18.7,-19.7,18.9,-14.6]}]},
+      {"name":"bay","levels":[{"z":0,"rect":[18.7,-11.2,19.5,-6.3]},{"z":7.1},{"z":8,"rect":[18.7,-11.2,18.9,-6.3]}]},
+      {"name":"bay","levels":[{"z":0,"rect":[18.7,1.7,19.5,6.25]},{"z":7.1},{"z":8,"rect":[18.7,1.7,18.9,6.25]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[18,14.8,18.7,19.4]},{"z":7.1},{"z":8,"rect":[18,14.8,18.099999999999998,19.4]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[-10,19.3,-5,20.1]},{"z":7.1},{"z":8,"rect":[-10,19.3,-5,19.5]}]},
+      {"name":"bay","levels":[{"z":3.7,"rect":[3.8,19.3,8.7,20.1]},{"z":7.1},{"z":8,"rect":[3.8,19.3,8.7,19.5]}]},
+      {"name":"bay","levels":[{"z":0,"rect":[-5,-18.9,4.2,-18.1]},{"z":7.1},{"z":8,"rect":[-5,-18.299999999999997,4.2,-18.1]}]},
+      {"name":"west stair landing","box":[-21.2,-3.2,4.5,-20.1,1.2,4.9]},
+      {"name":"plant arm","box":[-0.8,3.9,9,1,6.9,11.2]},
+      {"name":"north plant","box":[-8.3,6.8,9,3.4,9.5,11.8]},
+      {"name":"middle plant","box":[-6,-3,9,5,1.8,11.15]},
+      {"name":"south plant","box":[-5.7,-11.4,9,-1.5,-8,11.6]},
+      {"name":"southeast plant","box":[0.3,-11.1,9,2.6,-8.3,10.8]},
+      {"name":"ducts","box":[1.3,-8.4,9,4.6,-4.2,10.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "d786b17f23f6c9619ccfefe9cfe6ef0935427fc9921a6f9cf3c6021023febb45",
+      "today": "43f7e45d9d9ae0d0a076c521d5703877ab21e67d461a0fa56d373e4d841b5586",
+      "points": "b7b65e577b5ea25dd7e8b03778a6b005e788b9a1187a911ed4c4707c5af30236"
+    },
+    "points": 153621,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.145,
+      "triangles": 464
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.137,
+      "triangles": 616
+    },
+    "pastFootprintM": 1.9,
+    "pastSupportM": 0.212,
+    "pastSilentShare": 0
+  }
+}

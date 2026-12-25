@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4d7d71e5-487d-4087-af4d-569f76528cd1",
+  "lots": ["4570030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "the points show the tops, not both faces"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "only the tops are measured"
+    },
+    {
+      "what": "roof plant",
+      "value": "solid down to the roof",
+      "why": "mostly the tops are measured"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54359.183,22868.646],"angle":-35.4},
+  "pastFootprintM": 4.1,
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-29.5,-18.4,0,29.2,18.4,10.3]},
+      {"name":"parapet","levels":[{"z":10,"outline":[[-29.5,-18.4],[29.2,-18.4],[29.2,18.4],[-29.5,18.4]],"holes":[[[-29.1,-18],[-29.1,18],[28.8,18],[28.8,-18]]]},{"z":11}]},
+      {"name":"west canopy","box":[-33.4,-17.7,4.6,-29.3,12.7,4.9]},
+      {"name":"south canopy","box":[18.8,-21,3.8,25.7,-18.2,4.1]},
+      {"name":"plant room","box":[6.3,6,10,14,12.7,14.4]},
+      {"name":"main duct","box":[-2.6,8.6,10,6.5,11.3,12.8]},
+      {"name":"duct bend","box":[-4.8,6.2,10,-0.6,9.4,12.5]},
+      {"name":"north unit","box":[-13,2.5,10,-9.8,10,12.8]},
+      {"name":"round unit","box":[-8.7,2.7,10,-5,7,14.1]},
+      {"name":"middle unit","box":[-10.4,-5,10,-4,-0.5,12.9]},
+      {"name":"south unit","box":[-10.6,-12.5,10,-7.8,-6.3,13.7]},
+      {"name":"long duct","box":[-13.9,-13.5,10,-12.2,1.5,11.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "ebf8b3042a844abcd24eaa9dde2eaa459903835962326e86cb37396a278b1c3a",
+      "today": "279dc253ac3a5ad4ad6d8e54c88d685992f2db17a8a70a835d84aacd3587c193",
+      "points": "c4b1296a369c88d0115d1408fe745b38d357fb1747664ad9b13ae79e7571c2e4"
+    },
+    "points": 182371,
+    "today": {
+      "wallM": 0.337,
+      "roofM": 0.616,
+      "triangles": 372
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.36,
+      "triangles": 192
+    },
+    "pastFootprintM": 4.1,
+    "pastSupportM": 0.18,
+    "pastSilentShare": 0
+  }
+}

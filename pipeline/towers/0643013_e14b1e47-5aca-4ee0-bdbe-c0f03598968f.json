@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e14b1e47-5aca-4ee0-bdbe-c0f03598968f",
+  "lots": ["0643013","0643015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls",
+      "value": "straight at the lot lines",
+      "why": "the neighbours hide them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50463.327,28552.629],"angle":9.2},
+  "pastFootprintM": 1.2,
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"rect":[-19.8,-9.2,21.4,9.4]},{"z":5.6}]},
+      {"name":"gable roof","levels":[{"z":0,"rect":[-15,-8,21.4,8.5]},{"z":5.6},{"z":7,"rect":[-15,-3.5,21.4,4]},{"z":8.17,"rect":[-15,0.2,17.4,0.3]}]},
+      {"name":"front block","box":[-19.8,-9.2,0,-14.8,9.4,7.1]},
+      {"name":"front parapet","box":[-19.8,-9.2,0,-18.7,9.4,7.7]},
+      {"name":"rear flat","box":[17.8,-9.2,0,21.4,9.4,6.67]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "466e1dc34dea0a74370d751c9eb5327e8147339ded65cbad05787fc07b482bf7",
+      "today": "da0fefee9c3e3c3d09b2fb3ff3da2edeb71d041ae7603c4972f0890ae9069f11",
+      "points": "51d5b2d6e0a7b75a384ee6847f3ac1b2a4770bb1e32fd405e008fa720d4b3dec"
+    },
+    "points": 88980,
+    "today": {
+      "wallM": 0.557,
+      "roofM": 0.398,
+      "triangles": 334
+    },
+    "model": {
+      "wallM": 0.288,
+      "roofM": 0.364,
+      "triangles": 76
+    },
+    "pastFootprintM": 1.2,
+    "pastSupportM": 0.107,
+    "pastSilentShare": 0.08
+  }
+}

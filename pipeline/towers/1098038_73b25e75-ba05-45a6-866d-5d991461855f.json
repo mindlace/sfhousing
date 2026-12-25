@@ -1,0 +1,98 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "73b25e75-ba05-45a6-866d-5d991461855f",
+  "lots": ["1098038","1098050"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "open parking floors",
+      "value": "drawn solid",
+      "why": "the sides are open between the floor edges; the points do not show the inside"
+    },
+    {
+      "what": "parapet and guard thickness",
+      "value": "0.3 to 0.4 m",
+      "why": "the points give the height and the line, not the thickness"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48863.982,27633.559],"angle":9},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"low east deck","levels":[{"z":0,"outline":[[-24.9,-32.4],[25,-32.4],[25,1.5],[20.4,1.5],[20.4,34.1],[-24.9,34.1]]},{"z":18.25}]},
+      {"name":"west bay north","levels":[{"z":10,"rect":[-24.9,-4.6,-8.2,34.1]},{"z":21.15}]},
+      {"name":"west ramp north","levels":[{"z":21.15,"rect":[-24.9,-4.6,-8.2,28]},{"z":22.75,"rect":[-24.9,-4.6,-8.2,-4.5]}]},
+      {"name":"west bay south","levels":[{"z":10,"rect":[-24.9,-32.4,-8.2,-4.6]},{"z":20.2}]},
+      {"name":"west ramp south","levels":[{"z":20.2,"rect":[-24.9,-24,-8.2,-4.6]},{"z":21.15,"rect":[-24.9,-24,-8.2,-23.9]}]},
+      {"name":"south flat","levels":[{"z":10,"rect":[-24.9,-32.4,8.7,-24]},{"z":21.2}]},
+      {"name":"middle bay","levels":[{"z":10,"rect":[-8.2,-24,8.7,28.3]},{"z":20.15}]},
+      {"name":"middle ramp north","levels":[{"z":20.15,"rect":[-8.2,12,8.7,28.3]},{"z":21.1,"rect":[-8.2,28.2,8.7,28.3]}]},
+      {"name":"middle ramp south","levels":[{"z":10,"rect":[-8.2,-24,8.7,12]},{"z":21.15},{"z":22.95,"rect":[-8.2,11.9,8.7,12]}]},
+      {"name":"guard y12","box":[-8.2,11.7,20,8.7,12.1,23.9]},
+      {"name":"guard y-4.6","box":[-24.9,-4.9,20,-8.2,-4.5,23.8]},
+      {"name":"guard y28","box":[-8.2,28,20,8.7,28.4,22.1]},
+      {"name":"guard x8 south","levels":[{"z":18,"rect":[8.4,-24,8.8,12]},{"z":22.25},{"z":23.8,"rect":[8.4,11.9,8.8,12]}]},
+      {"name":"guard x8 north","levels":[{"z":18,"rect":[8.4,12,8.8,28.3]},{"z":21.35},{"z":22.05,"rect":[8.4,28.2,8.8,28.3]}]},
+      {"name":"guard x8 end","box":[8.4,-32.4,18,8.8,-24,22.25]},
+      {"name":"guard x-8 south","levels":[{"z":19,"rect":[-8.4,-22,-8,1]},{"z":22.35},{"z":23.45,"rect":[-8.4,0.9,-8,1]}]},
+      {"name":"guard x-8 mid","box":[-8.4,6,19,-8,12,23.85]},
+      {"name":"guard x-8 north","box":[-8.4,28.3,18,-8,34.1,23.2]},
+      {"name":"guard x-8 north ramp","levels":[{"z":20,"rect":[-8.4,12,-8,23]},{"z":22.25},{"z":22.8,"rect":[-8.4,12,-8,12.1]}]},
+      {"name":"parapet s","box":[-13.5,-32.4,18,11.2,-32.1,22.25]},
+      {"name":"parapet s low","box":[11.2,-32.4,18,25,-32.1,19.4]},
+      {"name":"parapet n","box":[-24.9,33.800000000000004,18,-8,34.1,22.15]},
+      {"name":"parapet n low","box":[-8,33.800000000000004,18,20.4,34.1,20.2]},
+      {"name":"parapet w","box":[-24.9,9.4,18,-24.599999999999998,34.1,22.2]},
+      {"name":"parapet e","box":[24.7,-32.4,18,25,1.5,19.5]},
+      {"name":"parapet e2","box":[20.4,1.2,18,25,1.5,19.4]},
+      {"name":"parapet e north","box":[20.1,1.2,18,20.4,34.1,19.35]},
+      {"name":"panel s","box":[-7,-32.4,20,-1.3,-32.1,23.35]},
+      {"name":"panel s","box":[5.5,-32.4,20,11.2,-32.1,23.35]},
+      {"name":"panel s low","box":[17.3,-32.4,18,22.4,-32.1,20.4]},
+      {"name":"panel n","box":[-22.2,33.800000000000004,20,-17.5,34.1,23.2]},
+      {"name":"panel n","box":[-12,33.800000000000004,20,-8.4,34.1,23.2]},
+      {"name":"panel w","box":[-24.9,12.3,20,-24.599999999999998,16.8,23.4]},
+      {"name":"panel w","box":[-24.9,22.8,20,-24.599999999999998,28,23.4]},
+      {"name":"panel e","box":[24.7,-26,18,25,-10.5,20.4]},
+      {"name":"panel e north","box":[20.1,5.8,18,20.4,11.7,20.2]},
+      {"name":"panel e north","box":[20.1,16.8,18,20.4,23.4,20.2]},
+      {"name":"panel e north","box":[20.1,28,18,20.4,34.1,20.2]},
+      {"name":"stair tower low","levels":[{"z":15,"rect":[-24.9,-32.4,-20.7,-26.6]},{"z":26.4}]},
+      {"name":"stair tower low parapet s","box":[-24.9,-32.4,20,-20.7,-32.1,27.35]},
+      {"name":"stair tower low parapet n","box":[-24.9,-26.9,20,-20.7,-26.6,27.35]},
+      {"name":"stair tower low parapet w","box":[-24.9,-32.4,20,-24.599999999999998,-26.6,27.35]},
+      {"name":"stair tower","levels":[{"z":15,"rect":[-20.7,-32.4,-13.4,-26.6]},{"z":29.05},{"z":29.05,"rect":[-20.7,-32.4,-13.4,-26.6],"holes":[[[-20.4,-32.1],[-20.4,-26.9],[-13.7,-26.9],[-13.7,-32.1]]]},{"z":29.8}]},
+      {"name":"annexe","levels":[{"z":0,"outline":[[20,-15.2],[34.5,-15.2],[34.5,-5.6],[28.4,-5.6],[28.4,1.5],[20,1.5]]},{"z":7}]},
+      {"name":"annexe step","box":[20,-2.6,5,28.4,1.5,7.7]},
+      {"name":"annexe wall s","box":[20,-15.2,5,34.5,-14.9,9.4]},
+      {"name":"annexe wall e","box":[34.2,-15.2,5,34.5,-5.6,9.4]},
+      {"name":"annexe wall n","box":[28.1,-5.9,5,34.5,-5.6,9.4]},
+      {"name":"annexe wall e2","box":[28.1,-5.9,5,28.4,1.5,9.4]},
+      {"name":"annexe wall n2","box":[20,1.2,5,28.4,1.5,9.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "a39f5feb8e58646b4fd357c156f32992400cdfde5bc83200ccced863d38d9e7e",
+      "today": "dc1703eb89f4c8adb1e03764c3130a14fb40d000a0b606de8dbfa2ea1298ddc6",
+      "points": "0aab110ab776766ed14f0150f971a34b0d03cd44b8af95a879e49e222af31055"
+    },
+    "points": 380086,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.675,
+      "triangles": 966
+    },
+    "model": {
+      "wallM": 0.233,
+      "roofM": 0.155,
+      "triangles": 574
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "da444db0-cfc6-4e50-8093-12ee60953f9d",
+  "lots": ["1535016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west nave wall behind the eave",
+      "value": "0.5 m",
+      "why": "the eave hides it from the survey"
+    },
+    {
+      "what": "eave thickness",
+      "value": "0.15 m to 0.2 m",
+      "why": "seen from above only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[46449.567,27245.225],"angle":2.2},
+  "pastFootprintM": 0.5,
+  "shape": {
+    "solids": [
+      {"name":"nave","levels":[{"z":0,"outline":[[-6.19,-17.3],[5.46,-17.3],[4.95,10.4],[-6.7,10.4]]},{"z":7.959999999999999},{"z":7.959999999999999,"outline":[[-6.69,-17.3],[6.11,-17.3],[5.6,10.4],[-7.2,10.4]]},{"z":8.11},{"z":13.5,"outline":[[-0.34,-17.3],[-0.24,-17.3],[-0.75,10.4],[-0.85,10.4]]}]},
+      {"name":"chancel","levels":[{"z":0,"outline":[[-4.48,9],[2.92,9],[2.79,16],[-4.61,16]]},{"z":9.87},{"z":9.87,"outline":[[-4.93,9],[3.37,9],[3.24,16],[-5.06,16]]},{"z":10.02},{"z":13.5,"outline":[[-0.83,9],[-0.73,9],[-0.86,16],[-0.96,16]]}]},
+      {"name":"west wing","box":[-8,-2.4,0,-4,10.2,8.6]},
+      {"name":"east wing","box":[3,4,0,8.2,10.6,8.57]},
+      {"name":"east cross gable","levels":[{"z":0,"outline":[[0,-2.2],[8.1,-2.2],[8.1,6],[0,6]]},{"z":8.05},{"z":8.05,"outline":[[0,-2.5],[8.6,-2.5],[8.6,6.4],[0,6.4]]},{"z":11.8,"outline":[[0,1.9],[8.6,1.9],[8.6,2],[0,2]]}]},
+      {"name":"north-west room","levels":[{"z":0,"outline":[[-8.2,10],[-4,10],[-4,16],[-8.2,16]]},{"z":6},{"z":8,"outline":[[-4.1,10],[-4,10],[-4,16],[-4.1,16]]}]},
+      {"name":"north-east room","levels":[{"z":0,"outline":[[2.5,10],[8.2,10],[8.2,16.2],[2.5,16.2]]},{"z":6.1},{"z":7.8,"outline":[[2.5,10],[2.6,10],[2.6,16.2],[2.5,16.2]]}]},
+      {"name":"chimney","box":[-8.4,9.1,0,-7,10.2,10.85]},
+      {"name":"south-west porch","box":[-7.6,-17,0,-3.5,-11.9,9.36]},
+      {"name":"tower","levels":[{"z":0,"outline":[[3.1,-17.7],[8.2,-17.7],[8.2,-12.3],[3.1,-12.3]]},{"z":15.05},{"z":15.05,"outline":[[2.9,-17.9],[8.7,-17.9],[8.7,-12.1],[2.9,-12.1]]},{"z":15.25},{"z":18.65,"outline":[[5.75,-15.05],[5.85,-15.05],[5.85,-14.95],[5.75,-14.95]]}]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "153414b9dc685d6442638f832e294295b00452dc544f442d1058d015ac4aa818",
+      "today": "204fd7d9b41c4354a170bc3f1bc49e41a2f2088b0218d57045d3f94eecfb4442",
+      "points": "16e89a209c0fbce93d2a5910a06def4538aafa481c73ba33645444b847267126"
+    },
+    "points": 44834,
+    "today": {
+      "wallM": 0.261,
+      "roofM": 0.061,
+      "triangles": 234
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.053,
+      "triangles": 268
+    },
+    "pastFootprintM": 0.5,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3f0cd9b4-9dd8-4d51-b443-8db2a7cb0f15",
+  "lots": ["3121001","3121019","3121037"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof edge, ledge and canopy thickness",
+      "value": "0.3 m",
+      "why": "the points show only their tops"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[48230.002,21821.108],"angle":0.4},
+  "pastFootprintM": 1,
+  "shape": {
+    "solids": [
+      {"name":"classrooms","box":[-28,-4.5,0,25.1,6.2,8.6]},
+      {"name":"roof","box":[-28.6,-4.6,8.5,24.9,6.6,8.82]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-29.8,-6.9],[-22,-6.9],[-22,-6],[20.2,-6],[20.2,-6.9],[30,-6.9],[30,-3.1],[-29.8,-3.1]]},{"z":7.42}]},
+      {"name":"south roof edge","box":[-22,-6.3,7.1,20.2,-5.9,7.42]},
+      {"name":"south ledge","box":[-22,-6.9,4,20.2,-5.9,4.35]},
+      {"name":"west fin","box":[-30,-6.4,0,-29.7,-2.2,9.75]},
+      {"name":"east parapet","box":[24.7,-4,8.5,25.1,6.5,9.95]},
+      {"name":"stair head","box":[24.7,-3.9,0,27.3,-2.3,10.5]},
+      {"name":"east wing","box":[25,-3.2,0,28.2,5.4,4.55]},
+      {"name":"north canopy","box":[14.3,6.1,4.25,25.1,7.3,4.55]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "c5d0ba2c4be3867c8575322d126c5b3819eb6a369b441406b08a8b47f5137351",
+      "today": "64a29e426c813de4888a4052e740d9f937ad514e10d609359a96bfd6b94ffd27",
+      "points": "d98ec8c4389a77aed0c4f01b43bf5419b2bed2caaa41f3a42bdd4cd58b8f9fdf"
+    },
+    "points": 98301,
+    "today": {
+      "wallM": 0.343,
+      "roofM": 0.083,
+      "triangles": 210
+    },
+    "model": {
+      "wallM": 0.139,
+      "roofM": 0.057,
+      "triangles": 194
+    },
+    "pastFootprintM": 1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

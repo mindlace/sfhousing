@@ -99,6 +99,13 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 - **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is scored, so it cannot have a score.
 - The 10,776 skipped buildings under 5,000 m³ keep the boxes' shape.
 
+**Buildings a house front was guessed for.** That list left out every building with a front record. 1,736 of those of 5,000 m³ or more stand only on lots with no homes in the City's land use (Mission High School is one): schools, hospitals, offices, shops. 500 were looked at on 2026-12-25: the 410 on lots with school, civic or medical use, the 86 largest of the others, and Mission High School, the Mission Dolores Basilica, the building beside it and the old mission chapel, which is under the size but a landmark. 491 have a file and 467 of them are drawn. The rest:
+
+- **24 lose the contest and keep today's shape**, nearly all to trees over their roofs. Only the owner accepts one.
+- **Seven are housing**, whatever the land use says, and keep their front. One is an open parking deck.
+- **St. Ignatius College Preparatory** (`d5c51b54`) has no file: its mapped footprint is several parts that touch round a court, `filled` (`check.ts`) does not see the court as enclosed, and the middle of the school is neither measured nor allowed.
+- The other 1,237 are still to do.
+
 **The mapped footprint is wrong by more than 8 m.** Part of these buildings stands further out than a shape may go, so that part is cut short or left out. The file's `guesses` say where.
 
 | lot     | building                        | what is missing                                                  |

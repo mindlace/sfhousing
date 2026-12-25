@@ -1,0 +1,72 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "aac0a475-d178-46d4-96b7-c53d8f2d16b0",
+  "lots": ["3613001","3613084"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "panels between the piers",
+      "value": "left open",
+      "why": "the 2023 aerial shows see-through mesh by its shadow, and the points show only thin rails at 4.9, 6.6 and 8.3 m with arches over them; the mesh and the rails are not drawn"
+    },
+    {
+      "what": "covered level under the play deck",
+      "value": "solid to the ground",
+      "why": "the points show the deck and little of what stands under it, not how open the sides are"
+    },
+    {
+      "what": "solid wall on the west side",
+      "value": "solid from y -26.9 to -10",
+      "why": "the points lie over its whole height on both faces 0.4 m apart, with no rails; no photo shows its face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51287.468,24786.045],"angle":4.5},
+  "pastFootprintM": 0.1,
+  "shape": {
+    "solids": [
+      {"name":"covered level under the play deck","box":[-18.9,-26.9,0,18.6,27.5,4.4]},
+      {"name":"low edge wall round the deck","levels":[{"z":4,"outline":[[-18.9,-26.9],[-1.1,-26.9],[-1.1,-26.4],[-18.4,-26.4],[-18.4,27],[18.1,27],[18.1,-26.4],[3.1,-26.4],[3.1,-26.9],[18.6,-26.9],[18.6,27.5],[-18.9,27.5]]},{"z":4.9}]},
+      {"name":"solid wall on the west side","box":[-18.4,-26.9,4,-18,-10,8.3]},
+      {"name":"south pier","box":[-12.6,-26.9,4,-10,-26.3,7.9]},
+      {"name":"south pier","box":[-4,-26.9,4,-1.1,-26.3,7.9]},
+      {"name":"south pier","box":[3.1,-26.9,4,5.7,-26.3,7.9]},
+      {"name":"north pier","box":[-13.5,26.9,4,-11.3,27.5,7.9]},
+      {"name":"north pier","box":[-5.3,26.9,4,-2.9,27.5,7.9]},
+      {"name":"north pier","box":[3.2,26.9,4,5.6,27.5,7.9]},
+      {"name":"east pier","box":[18,-21.5,4,18.6,-19.3,7.9]},
+      {"name":"east pier","box":[18,-13.2,4,18.6,-10.9,7.9]},
+      {"name":"east pier","box":[18,-4.7,4,18.6,-2.1,7.9]},
+      {"name":"east pier","box":[18,3.9,4,18.6,6.3,7.9]},
+      {"name":"east pier","box":[18,12.5,4,18.6,14.9,7.9]},
+      {"name":"west pier","box":[-18.9,-4.2,4,-18.4,-1.8,7.9]},
+      {"name":"west pier","box":[-18.9,4.4,4,-18.4,6.8,7.9]},
+      {"name":"west pier","box":[-18.9,12.9,4,-18.4,15.2,7.9]},
+      {"name":"corner pavilion","levels":[{"z":0,"outline":[[8.9,17.8],[18.6,17.8],[18.6,27.5],[8.9,27.5]]},{"z":9},{"z":9,"outline":[[9.3,18.2],[18.2,18.2],[18.2,27.1],[9.3,27.1]]},{"z":9.7},{"z":11.6,"outline":[[13.7,22.6],[13.8,22.6],[13.8,22.7],[13.7,22.7]]}]},
+      {"name":"south stair house","box":[8,-26.9,0,15.8,-23.1,7.8]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "2aac1e391af7888512e444e1208428255f0b44eaee20911ecfdcc8a3f706dc9f",
+      "today": "411357140fc7d4059ea9195c9151b804ac9f3d645430f9a4774e1a2b016ac7a1",
+      "points": "9a5347e4213d05eae3a5cde31b704f9d19f4655fe79e1724c0d5864fda6266b6"
+    },
+    "points": 141445,
+    "today": {
+      "wallM": 0.257,
+      "roofM": 0.418,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.123,
+      "roofM": 0.175,
+      "triangles": 418
+    },
+    "pastFootprintM": 0.1,
+    "pastSupportM": null,
+    "pastSilentShare": null
+  }
+}

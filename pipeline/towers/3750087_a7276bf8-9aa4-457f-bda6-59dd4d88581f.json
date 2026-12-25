@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a7276bf8-9aa4-457f-bda6-59dd4d88581f",
+  "lots": ["3750087"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "depth of the roof enclosure near the north-east corner",
+      "value": "solid down to the roof",
+      "why": "only its top is seen, at 51.4 m"
+    },
+    {
+      "what": "sides of the cooling units and the roof plant",
+      "value": "solid down to the roof",
+      "why": "the points show their tops and little of the sides"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52710.469,27882.236],"angle":-45},
+  "pastFootprintM": 1.3,
+  "shape": {
+    "solids": [
+      {"name":"tower","levels":[{"z":0,"rect":[-27.5,-21.2,29,19.7]},{"z":48.5}]},
+      {"name":"parapet","levels":[{"z":48.5,"rect":[-27.5,-21.2,29,19.7],"holes":[[[-26.45,-19.95],[27.95,-19.95],[27.95,18.65],[-26.45,18.65]]]},{"z":50.3}]},
+      {"name":"penthouse","box":[-14.3,4.7,48.5,-5.2,14.8,52.8]},
+      {"name":"cooling units","box":[-1.9,2.5,48.5,3.5,7,54]},
+      {"name":"cooling units","box":[-1.9,10.5,48.5,3.5,15,54]},
+      {"name":"roof plant","box":[17.7,-8.7,48.5,21.8,1.1,52.1]},
+      {"name":"roof plant, low side","box":[21.8,-8.7,48.5,24.8,-1.5,51.4]},
+      {"name":"roof enclosure","box":[20.2,5,48.5,27.4,12,51.4]}
+    ]
+  },
+  "scores": {
+    "hashes": {
+      "shape": "4e75c0d5787f445a1acf5034af72bb9af59c95bf507e696c9c282460d736f0bb",
+      "today": "73d9cda2408b1defaa46770bbd55cfe3b8710f5db5b0283e96067a9cf2f63dfe",
+      "points": "9d79349aa6a19b487e206989e2095442fe8b8a0f1e8f184098b027de2c3fce4c"
+    },
+    "points": 294472,
+    "today": {
+      "wallM": 0.868,
+      "roofM": 0.838,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.234,
+      "roofM": 0.108,
+      "triangles": 120
+    },
+    "pastFootprintM": 1.3,
+    "pastSupportM": 0.303,
+    "pastSilentShare": 0.59
+  }
+}
