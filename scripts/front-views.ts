@@ -89,7 +89,7 @@ export const FRONT_DETAILS: FrontDetail[] = [
   detail('Eaves', [-122.45787, 37.785414], 87),
   detail('A sliver at a lot line, 30th Avenue', [-122.489518, 37.773786], 87),
   detail('The foot of houses on a slope, Hill Street', [-122.428539, 37.755558], 180),
-  detail('The long side of a corner house', [-122.447654, 37.774787], -40),
+  detail('The long side of a corner house', [-122.443029, 37.793394], 36),
   detail('A Craftsman house', [-122.469338, 37.778448], 87),
   detail('A garage in a half-sunk basement', [-122.469718, 37.77982], -93),
   detail('A balcony over a stair, Greenwich Street', [-122.442083, 37.798259], -8),
