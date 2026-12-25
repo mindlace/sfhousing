@@ -150,7 +150,7 @@ describe('PaintTab', () => {
     expect(items[1].textContent).toContain('Erased');
     expect(items[1].textContent).toContain('1 stroke · 1 lot');
     expect(items[2].textContent).toContain('1 story');
-    await expect.element(list.getByRole('status').first()).toHaveTextContent('52 lots');
+    await expect.element(list.getByRole('status').first()).toMatchTextContent('52 lots');
   });
 
   it('names a row button "name · meta" and keeps the lot status outside it', async () => {
@@ -229,7 +229,7 @@ describe('PaintTab', () => {
         }
       ]
     });
-    await expect.element(page.getByRole('status')).toHaveTextContent("Couldn't find lots");
+    await expect.element(page.getByRole('status')).toMatchTextContent("Couldn't find lots");
     await page.getByRole('button', { name: /^Retry/ }).click();
     expect(onretry).toHaveBeenCalledWith(['k1', 'k2']);
   });

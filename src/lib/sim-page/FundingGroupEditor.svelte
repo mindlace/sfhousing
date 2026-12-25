@@ -189,10 +189,11 @@
         aria-describedby={over ? `${uid}-${t.key}-limit` : undefined}
         class={link}
         onclick={() => openEntry(t)}
-        ><span aria-hidden="true">+</span> Change from a date{#if who}<span class="sr-only"
-            >, {who}</span
-          >{/if}</button
       >
+        <span aria-hidden="true">+</span> Change from a date{#if who}<span class="sr-only">
+            , {who}
+          </span>{/if}
+      </button>
       {#if over}
         <span id="{uid}-{t.key}-limit" class={muted}>{scaleLimitDesc(needs(t))}</span>
       {/if}
@@ -292,17 +293,19 @@
             tabindex="-1"
             class="flex flex-wrap items-center gap-x-2"
           >
-            <span
-              >{#if hasSources}<span class="font-medium">{l.name}</span>:
-              {/if}{l.text}</span
-            >
+            <span>
+              {#if hasSources}<span class="font-medium">{l.name}</span>:
+              {/if}{l.text}
+            </span>
             <button
               type="button"
               data-scale-remove
               class={link}
               aria-label={removeChangeName(l.from, hasSources ? l.name : null)}
-              onclick={() => remove(i)}>Remove</button
+              onclick={() => remove(i)}
             >
+              Remove
+            </button>
           </li>
         {/each}
       </ul>

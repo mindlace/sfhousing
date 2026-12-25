@@ -152,7 +152,7 @@ describe('Inspector', () => {
     expect(store.policy).toEqual({ ...want.doc, kinds: { ...want.doc.kinds, zoning } });
     expect(store.undoLabel).toBe('Added: Transit rule');
     expect(announced()).toContain('Added: Transit rule');
-    await expect.element(page.getByTestId('selected')).toHaveTextContent(`zoning/${id}/0`);
+    await expect.element(page.getByTestId('selected')).toMatchTextContent(`zoning/${id}/0`);
     const added = store.policy.kinds.zoning.at(-1)!;
     expect(added.spans[0].from).toBe(first(13));
     expect(added.spans[0].to).toBeNull();
@@ -529,7 +529,7 @@ describe('Inspector: an editable catalogue transit rule in a game', () => {
     });
     setup({ doc: railDoc, initial: { kind: 'zoning', id: 'transit-rail', span: 0 }, limits: l });
     const group = page.getByRole('group', { name: 'Stop types' });
-    await expect.element(group).toHaveTextContent('Regional rail');
+    await expect.element(group).toMatchTextContent('Regional rail');
     expect(group.getByRole('button').all()).toHaveLength(0);
   });
 });

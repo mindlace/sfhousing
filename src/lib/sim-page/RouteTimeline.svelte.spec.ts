@@ -156,7 +156,7 @@ describe.each([768, 375])('RouteTimeline at %i px', (width) => {
     const y = r.top + r.height / 2;
     pointer(h!, 'pointerdown', x, y);
     pointer(h!, 'pointermove', x - 2000, y);
-    await expect.element(page.getByTestId('bound-permitFiled')).toHaveTextContent('min');
+    await expect.element(page.getByTestId('bound-permitFiled')).toMatchTextContent('min');
     expect(store.canUndo).toBe(false);
     pointer(h!, 'pointerup', x - 2000, y);
     const b = stageBounds(calibration, store.policy.timing.current, 'discretionary', 'permitFiled');

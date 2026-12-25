@@ -2058,8 +2058,10 @@
         <button
           type="button"
           class="min-h-6 min-w-6 rounded-full px-3 font-semibold underline"
-          onclick={() => onRetryChunks?.()}>Retry</button
+          onclick={() => onRetryChunks?.()}
         >
+          Retry
+        </button>
       </div>
     {/if}
 
@@ -2073,8 +2075,10 @@
           type="button"
           class="min-h-6 min-w-6 shrink-0 rounded-lg px-3 font-semibold underline"
           aria-label="Retry existing buildings"
-          onclick={retryBuildings}>Retry</button
+          onclick={retryBuildings}
         >
+          Retry
+        </button>
       </div>
     {/if}
   </div>
@@ -2121,8 +2125,10 @@
       <button
         type="button"
         class="min-h-6 min-w-6 shrink-0 rounded-lg px-3 font-semibold"
-        onclick={clearShown}>Close</button
+        onclick={clearShown}
       >
+        Close
+      </button>
     </div>
   {/if}
 
@@ -2150,8 +2156,10 @@
         <button
           type="button"
           class="min-h-6 min-w-6 rounded-lg px-4 font-semibold underline"
-          onclick={() => location.reload()}>Reload</button
+          onclick={() => location.reload()}
         >
+          Reload
+        </button>
       </div>
     </div>
   {/if}

@@ -175,7 +175,7 @@ describe('SimMap start-up errors', { timeout: 30_000 }, () => {
     flags.styleThrows = true;
     const { root, onready, onfailed, events } = await mount();
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('error');
-    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(ERROR_COPY);
     expect(onfailed).toHaveBeenCalledTimes(1);
     expect(page.getByText('This map needs WebGL 2').query()).toBeNull();
     expect(events).toHaveLength(0);
@@ -195,7 +195,7 @@ describe('SimMap start-up errors', { timeout: 30_000 }, () => {
       hide: { add: ['QUEUED'], remove: [] }
     });
     await expect.poll(() => root.dataset.state, { timeout: 20_000 }).toBe('error');
-    await expect.element(page.getByRole('alert')).toHaveTextContent(ERROR_COPY);
+    await expect.element(page.getByRole('alert')).toMatchTextContent(ERROR_COPY);
     expect(handle.getMap()).toBeNull();
     // Later updates are dropped, not queued for a controller that will never exist.
     expect(() =>
@@ -726,7 +726,7 @@ describe('SimMap goes flat when the ground fails', () => {
       expect(root.querySelector('.sim-map-bar')).toBeNull();
       const retry = page.getByRole('button', { name: 'Retry existing buildings' });
       const notice = page.getByRole('status').filter({ has: retry });
-      await expect.element(notice.getByText(/^Existing/)).toHaveTextContent(/couldn't load\.$/);
+      await expect.element(notice.getByText(/^Existing/)).toMatchTextContent(/couldn't load\.$/);
       flags.workerMissing = false;
       await retry.click();
       await expect.poll(() => layer.stats().tilesDrawn).toBeGreaterThan(0);

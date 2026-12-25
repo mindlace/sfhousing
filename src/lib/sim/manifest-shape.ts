@@ -1,4 +1,5 @@
 // Worker-safe structural check of an I12 manifest (no zod: the worker bundle must stay zod-free).
+import { isDatasetUrl } from '$lib/data/address';
 import { DATASET_VERSION_RE } from '$lib/data/dataset-version';
 
 /** Copy of CELL_ID_RE in src/lib/data/manifest.ts (that module imports zod). A test pins equality. */
@@ -13,7 +14,6 @@ export function checkManifestShape(m: unknown): string | null {
   const v = m.datasetVersion;
   if (typeof v !== 'string' || !DATASET_VERSION_RE.test(v)) return 'bad datasetVersion';
   if (!Array.isArray(m.chunks)) return 'chunks is not an array';
-  const prefix = `/data/${v}/`;
   const seen = new Set<string>();
   for (let i = 0; i < m.chunks.length; i++) {
     const c: unknown = m.chunks[i];
@@ -31,7 +31,7 @@ export function checkManifestShape(m: unknown): string | null {
       b[1] > b[3]
     )
       return `chunks.${i}.bbox is invalid`;
-    if (typeof c.url !== 'string' || !c.url.startsWith(prefix)) return `chunks.${i}.url is invalid`;
+    if (typeof c.url !== 'string' || !isDatasetUrl(c.url, v)) return `chunks.${i}.url is invalid`;
     if (typeof c.parcelCount !== 'number' || !Number.isInteger(c.parcelCount) || c.parcelCount < 0)
       return `chunks.${i}.parcelCount is invalid`;
   }

@@ -20,7 +20,7 @@ const row = (id: string, contentHash: string) => ({
 describe('createTestD1', () => {
   it('applies the generated migration and round-trips a plan row through drizzle-orm/d1', async () => {
     const t = createTestD1();
-    const db = drizzle(t.d1, { schema });
+    const db = drizzle(t.d1);
     const createdAt = new Date('2026-10-11T00:00:00Z');
     const res = await db
       .insert(schema.plan)
@@ -60,7 +60,7 @@ describe('createTestD1', () => {
 
   it('supports select().all(), batch() and first()', async () => {
     const t = createTestD1();
-    const db = drizzle(t.d1, { schema });
+    const db = drizzle(t.d1);
     await db.batch([
       db.insert(schema.plan).values(row('aaaaaaaa', 'h1')),
       db.insert(schema.plan).values(row('bbbbbbbb', 'h2'))

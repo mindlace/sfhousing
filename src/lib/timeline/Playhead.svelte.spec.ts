@@ -262,7 +262,7 @@ describe('Playhead', () => {
     });
     const ruler = page.getByRole('slider', { name: 'Date in the record' });
     await expect.element(ruler).toBeInTheDocument();
-    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+    await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Today');
     await expect
       .element(page.getByTestId('tl-today'))
       .toHaveAccessibleName('Jump to today, December 2026');
@@ -270,11 +270,11 @@ describe('Playhead', () => {
     await userEvent.keyboard('{Home}');
     expect(stateDay()).toBe(start);
     // At the ruler's start the flag names its month: today is at the end.
-    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Jan 2005');
+    await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Jan 2005');
     await page.getByTestId('tl-today').click();
     expect(stateDay()).toBe(today);
     expect(onday).toHaveBeenLastCalledWith(today);
-    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+    await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Today');
   });
 
   it('without todayDay, Today jumps to asOf and the slider keeps its name', async () => {
@@ -285,7 +285,7 @@ describe('Playhead', () => {
     await page.getByTestId('tl-today').click();
     expect(stateDay()).toBe(ASOF);
     await expect.element(slider()).toBeInTheDocument();
-    await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+    await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Today');
   });
 
   it('leaves modified keys alone', async () => {
@@ -333,7 +333,7 @@ describe('Playhead', () => {
     expect(stateDay()).toBeLessThanOrEqual(END);
     await play().click();
     expect(statePlaying()).toBe('false');
-    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Play');
+    await expect.element(page.getByTestId('tl-play-label')).toMatchTextContent('Play');
     view.unmount();
 
     const last = WINDOW_END - 20;
@@ -342,7 +342,7 @@ describe('Playhead', () => {
     at.q.frame(100);
     expect(stateDay()).toBe(last);
     expect(statePlaying()).toBe('false');
-    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Replay');
+    await expect.element(page.getByTestId('tl-play-label')).toMatchTextContent('Replay');
     await play().click();
     expect(stateDay()).toBe(ASOF);
     expect(statePlaying()).toBe('true');
@@ -352,7 +352,7 @@ describe('Playhead', () => {
   it('Play from moves the day there, then plays', async () => {
     const from = dayFromUtc(2028, 3, 1);
     const { onday } = await setup({ startDay: dayFromUtc(2035, 5, 1), playFrom: from });
-    await expect.element(page.getByTestId('tl-play-label')).toHaveTextContent('Play from 2028');
+    await expect.element(page.getByTestId('tl-play-label')).toMatchTextContent('Play from 2028');
     await play().click();
     expect(onday).toHaveBeenCalledTimes(1);
     expect(onday).toHaveBeenCalledWith(from);
@@ -363,11 +363,11 @@ describe('Playhead', () => {
   it('the speed button switches 1× and 3× and never starts playback', async () => {
     const { q } = await setup();
     const speed = page.getByTestId('tl-speed');
-    await expect.element(speed).toHaveTextContent('1×');
+    await expect.element(speed).toMatchTextContent('1×');
     await expect.element(speed).toHaveAccessibleName('1× speed, 1 year per second');
     await speed.click();
     expect(stateSpeed()).toBe('threeYears');
-    await expect.element(speed).toHaveTextContent('3×');
+    await expect.element(speed).toMatchTextContent('3×');
     await expect.element(speed).toHaveAccessibleName('3× speed, 3 years per second');
     expect(statePlaying()).toBe('false');
     expect(q.calls()).toBe(0);
@@ -400,15 +400,15 @@ describe('Playhead', () => {
   it("the flag rides the playhead: Today at today, the month after; its centre is the thumb's", async () => {
     await setup();
     const flag = page.getByTestId('tl-flag');
-    await expect.element(flag).toHaveTextContent('Today');
+    await expect.element(flag).toMatchTextContent('Today');
     // At today the thumb is at the track's start: the flag stays inside the lane cell.
     const axis = rect(byId('tl-axis'));
     expect(rect(flag.element()).left).toBeGreaterThanOrEqual(axis.left - 0.5);
     (slider().element() as HTMLElement).focus();
     await userEvent.keyboard('{ArrowRight}');
-    await expect.element(flag).toHaveTextContent('Nov 2026');
+    await expect.element(flag).toMatchTextContent('Nov 2026');
     for (let i = 0; i < 9; i++) await userEvent.keyboard('{PageUp}');
-    await expect.element(flag).toHaveTextContent(formatShortMonthYear(stateDay()));
+    await expect.element(flag).toMatchTextContent(formatShortMonthYear(stateDay()));
     const thumb = rect(byId('tl-thumb'));
     near(centre(rect(flag.element())), centre(thumb), 'flag centre');
     near(centre(thumb), xOf(stateDay()), 'thumb');
@@ -465,7 +465,7 @@ describe('Playhead', () => {
     const deadline = dayFromUtc(2031, 1, 31);
     const { view } = await setup({ goalDeadline: deadline });
     const goal = page.getByTestId('tl-goal-flag');
-    await expect.element(goal).toHaveTextContent('Goal');
+    await expect.element(goal).toMatchTextContent('Goal');
     near(centre(rect(goal.element())), xOf(deadline), 'goal flag');
     // It sits under the track; the years and the date flag above it.
     expect(rect(goal.element()).top).toBeGreaterThanOrEqual(rect(byId('tl-track')).bottom - 0.5);
@@ -478,7 +478,7 @@ describe('Playhead', () => {
     const deadline = dayFromUtc(2031, 1, 1);
     await setup({ goalDeadline: deadline, goalLabel: 'Target Jan 2031' });
     const goal = page.getByTestId('tl-goal-flag');
-    await expect.element(goal).toHaveTextContent('Target Jan 2031');
+    await expect.element(goal).toMatchTextContent('Target Jan 2031');
     near(centre(rect(goal.element())), xOf(deadline), 'goal flag');
   });
 
@@ -492,7 +492,7 @@ describe('Playhead', () => {
     await expect.poll(() => Math.round(rect(byId('tl-ruler')).width)).toBe(270);
     const lane = rect(byId('tl-ruler'));
     const goal = page.getByTestId('tl-goal-flag');
-    await expect.element(goal).toHaveTextContent('Target Sep 2066');
+    await expect.element(goal).toMatchTextContent('Target Sep 2066');
     await expect.poll(() => rect(goal.element()).right).toBeLessThanOrEqual(lane.right + 0.5);
     expect(rect(goal.element()).left).toBeGreaterThanOrEqual(lane.left - 0.5);
     // Clamped against the end, it stays as near its day as it can: flush with the lane's end.
@@ -569,7 +569,7 @@ describe('Playhead', () => {
         return r.right > f.left && r.left < f.right;
       };
       // At today: every label the flag overlaps is hidden, and the next one shows.
-      await expect.element(page.getByTestId('tl-flag')).toHaveTextContent('Today');
+      await expect.element(page.getByTestId('tl-flag')).toMatchTextContent('Today');
       await expect.poll(() => labels.filter(under).every((l) => !shows(l))).toBe(true);
       const hidden = labels.filter(under);
       expect(hidden.length, `${size}`).toBeGreaterThan(0);

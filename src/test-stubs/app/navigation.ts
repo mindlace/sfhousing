@@ -11,6 +11,12 @@ export async function goto(url: string, opts?: { state?: App.PageState }): Promi
   gotoCalls.push({ url, opts });
 }
 
+/**
+ * Nothing navigates in a component spec, so no callback runs. A spec's `vi.mock` of
+ * `$app/navigation` can only replace names this file exports.
+ */
+export function afterNavigate(): void {}
+
 export function replaceState(url: string, state: App.PageState): void {
   replaceStateCalls.push({ url, state });
   page.state = state;

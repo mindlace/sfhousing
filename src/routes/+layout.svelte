@@ -40,9 +40,9 @@
   });
 </script>
 
-<a href="#main" class="sr-only focus:not-sr-only focus:bg-white focus:px-3 focus:py-2"
-  >Skip to content</a
->
+<a href="#main" class="sr-only focus:not-sr-only focus:bg-white focus:px-3 focus:py-2">
+  Skip to content
+</a>
 <!-- The map pages are themed whole, so in dark they declare the dark color-scheme (native
      scrollbars and control internals follow). The document pages are light at every setting, so
      they keep the default (`:root` declares nothing). -->

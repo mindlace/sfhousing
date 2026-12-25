@@ -15,16 +15,27 @@ const manifest = parseManifest(
 );
 
 describe('liveFiles', () => {
-  it('lists the manifest, the scenario files and every chunk, relative to the version', () => {
+  it('lists the manifest, the scenario files and every chunk with their readable names', () => {
     const files = liveFiles(manifest);
     const prefix = `/data/${manifest.datasetVersion}/`;
-    const urls = simInputUrls(manifest)!;
-    expect(files).toContain('manifest.json');
-    for (const u of [urls.parcels, urls.projects, urls.calibration]) {
-      expect(files).toContain(u.slice(prefix.length));
-    }
-    for (const c of manifest.chunks) expect(files).toContain(c.url.slice(prefix.length));
-    expect(new Set(files).size).toBe(files.length);
+    const { parcels, projects, calibration, policy, options } = simInputUrls(manifest)!;
+    expect(files).toEqual(
+      [
+        `${prefix}manifest.json`,
+        ...[parcels, projects, calibration, policy!, options!],
+        ...manifest.chunks.map((c) => c.url)
+      ].map((url) => ({ url, name: url.slice(prefix.length) }))
+    );
+  });
+
+  it('gives a file stored by content its readable name, and two files of one URL both names', () => {
+    const m = structuredClone(manifest);
+    const url = `/data/files/${'ab'.repeat(32)}.json`;
+    for (const c of m.chunks) c.url = url;
+    expect(liveFiles(m).filter((f) => f.url === url)).toEqual([
+      { url, name: 'parcels/50_25.json' },
+      { url, name: 'parcels/51_25.json' }
+    ]);
   });
 
   it('throws on a chunk URL naming another version', () => {

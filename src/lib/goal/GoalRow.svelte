@@ -29,9 +29,9 @@
 <div class="mt-3" data-testid="goal-row-{row.id}" data-primary={String(primary)}>
   <div class="flex items-baseline justify-between gap-2">
     <span class={primary ? 'text-sm font-semibold' : 'text-sm'}>{row.label}</span>
-    <span class={primary ? 'text-lg font-bold tabular-nums' : 'text-sm tabular-nums'}
-      >{formatPercent(row.fraction)}</span
-    >
+    <span class={primary ? 'text-lg font-bold tabular-nums' : 'text-sm tabular-nums'}>
+      {formatPercent(row.fraction)}
+    </span>
   </div>
   <div
     role="meter"

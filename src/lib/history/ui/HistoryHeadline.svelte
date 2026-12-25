@@ -54,13 +54,15 @@
       : 'border-transparent'}"
   >
     {#if at}
-      <span class="whitespace-nowrap max-sm:hidden" data-testid="history-headline-first"
-        >{first}</span
-      >
+      <span class="whitespace-nowrap max-sm:hidden" data-testid="history-headline-first">
+        {first}
+      </span>
       <span
         class="text-xs font-medium whitespace-nowrap text-ink-muted max-sm:hidden dark:text-ink-dark-muted"
-        data-testid="history-headline-rest">{rest}</span
+        data-testid="history-headline-rest"
       >
+        {rest}
+      </span>
       <button
         bind:this={button}
         type="button"
@@ -68,8 +70,10 @@
         aria-expanded={open}
         aria-controls={restId}
         data-testid="history-headline-toggle"
-        onclick={toggle}>{first}</button
+        onclick={toggle}
       >
+        {first}
+      </button>
     {:else}
       <span class="invisible whitespace-nowrap">{HEADLINE.completed(0)}</span>
     {/if}
@@ -79,6 +83,8 @@
     class={open && at
       ? `absolute top-full left-0 z-40 mt-1 whitespace-nowrap sm:hidden ${SURFACE_POP}`
       : 'hidden'}
-    data-testid="history-headline-more">{rest}</span
+    data-testid="history-headline-more"
   >
+    {rest}
+  </span>
 </span>

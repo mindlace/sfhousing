@@ -63,8 +63,10 @@
         onclick={() => {
           brush.setStories(n);
           onpick?.(n);
-        }}>{n}</button
+        }}
       >
+        {n}
+      </button>
     {/each}
   </div>
   <div class="flex items-center gap-1">
@@ -73,8 +75,10 @@
       aria-label="Fewer stories"
       {disabled}
       class="{BTN} text-lg"
-      onclick={() => brush.setStories(brush.stories - 1)}>−</button
+      onclick={() => brush.setStories(brush.stories - 1)}
     >
+      −
+    </button>
     <input
       type="number"
       min="1"
@@ -94,12 +98,14 @@
       aria-label="More stories"
       {disabled}
       class="{BTN} text-lg"
-      onclick={() => brush.setStories(brush.stories + 1)}>+</button
+      onclick={() => brush.setStories(brush.stories + 1)}
     >
+      +
+    </button>
     <span class="ml-1 text-sm whitespace-nowrap">stories</span>
-    <span class="ml-auto text-sm whitespace-nowrap text-ink-muted dark:text-ink-dark-muted"
-      >≈ {heightHintM(brush.stories)} m</span
-    >
+    <span class="ml-auto text-sm whitespace-nowrap text-ink-muted dark:text-ink-dark-muted">
+      ≈ {heightHintM(brush.stories)} m
+    </span>
   </div>
   {#if disabled}
     <p id={hintId} class="text-sm text-ink-muted dark:text-ink-dark-muted">{hint}</p>

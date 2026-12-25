@@ -18,29 +18,29 @@ describe('ProjectTooltip', () => {
   it('shows the label and a real project line', async () => {
     await show({ kind: 'project', card: REAL_ACTUAL });
     await expect.element(tip()).toBeVisible();
-    await expect.element(tip()).toHaveTextContent('1234 Mission St');
-    await expect.element(tip()).toHaveTextContent('Real project · Under construction · 24 homes');
+    await expect.element(tip()).toMatchTextContent('1234 Mission St');
+    await expect.element(tip()).toMatchTextContent('Real project · Under construction · 24 homes');
   });
 
   it('says simulated for a simulated project', async () => {
     await show({ kind: 'project', card: SIMULATED }, SIMULATED.stages[0].day + 5);
     await expect
       .element(tip())
-      .toHaveTextContent('Simulated project · In Planning review · 24 homes');
+      .toMatchTextContent('Simulated project · In Planning review · 24 homes');
   });
 
   it('says a stopped project stopped', async () => {
     await show({ kind: 'project', card: EXITED }, FIX_ASOF + 2000);
     await expect
       .element(tip())
-      .toHaveTextContent('Simulated project · Stopped: In Planning review · 24 homes');
+      .toMatchTextContent('Simulated project · Stopped: In Planning review · 24 homes');
   });
 
   it.each(['loading', 'not-loaded', 'none', 'unavailable'] as const)(
     'shows the %s copy',
     async (kind) => {
       await show({ kind });
-      await expect.element(tip()).toHaveTextContent(SUMMARY_COPY[kind]);
+      await expect.element(tip()).toMatchTextContent(SUMMARY_COPY[kind]);
     }
   );
 

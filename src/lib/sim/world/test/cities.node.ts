@@ -9,6 +9,7 @@ import { loadSimInput, simInputUrls } from '$lib/sim/world/input/load';
 import type { SimInput } from '$lib/sim/world/input/types';
 import { parseCalibration } from '$lib/timelapse/model';
 import { parseProjectsFile } from '$lib/timelapse/projects';
+import { dirSource } from '../../../../../scripts/lib/dataset-files';
 
 const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 const FIXTURE_DIR = join(ROOT, 'e2e/fixtures/data/fixture-0');
@@ -51,25 +52,11 @@ export function liveInput(dir: string): Promise<SimInput> {
 
 async function readDir(dir: string): Promise<SimInput> {
   const manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  const pathOf = (url: string) => join(dir, url.slice(prefix.length));
   const urls = simInputUrls(manifest);
   if (!urls) throw new Error(`no scenarios.fzp in ${dir}`);
   const result = await loadSimInput(
     {
-      fetch: async (url: string) => ({
-        ok: true,
-        status: 200,
-        json: async () => JSON.parse(readFileSync(pathOf(url), 'utf8'))
-      }),
-      fetchBytes: async (url: string) => ({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => {
-          const b = readFileSync(pathOf(url));
-          return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-        }
-      }),
+      ...dirSource(dir, manifest),
       setTimeout: (fn: () => void, t: number) => setTimeout(fn, t),
       retryDelaysMs: [],
       warn: () => {}

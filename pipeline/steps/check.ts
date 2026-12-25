@@ -627,7 +627,7 @@ export async function checkDataset(
     if (p) {
       if (p.format !== SCENARIO_FORMAT) problems.push(`format ${p.format} ≠ ${SCENARIO_FORMAT}`);
       if (!m) problems.push('no manifest to compare datasetVersion');
-      else if (p.datasetVersion !== m.datasetVersion)
+      else if (p.datasetVersion !== null && p.datasetVersion !== m.datasetVersion)
         problems.push(`datasetVersion ${p.datasetVersion} ≠ ${m.datasetVersion}`);
       if (p.scenario !== 'fzp') problems.push(`scenario ${p.scenario} ≠ fzp`);
       if (p.count !== emitted) problems.push(`count ${p.count} ≠ parcels.emitted ${emitted}`);

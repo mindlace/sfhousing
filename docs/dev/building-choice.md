@@ -157,7 +157,8 @@ row it gives 1.99, and the spec's 1.39 (21+ against 13 to 20 stories) is also a 
 superseded ones out).
 
 **Record targets** (`recordTargets`, `pipeline/lib/building-records.ts`). The calibration step
-writes `pipeline/.cache/derived/<v>/record-targets.json` (never uploaded) for the record check.
+writes `pipeline/.cache/derived/<v>/record-targets.json` for the record check;
+`upload` publishes it under `data/<v>/checks/`.
 Its window is the latest ten record years to `asOf`, not before 2015. Each target holds
 `stat`, `n`, `se` and `tol`, and `checked` is false (report only) below n = 30:
 
@@ -365,7 +366,8 @@ every provenance at tier 0 to 4 with tier 4 labelled invented.
 
 ## The record check and the cap report (`scripts/record-check.ts`, `scripts/cap-measure.ts`)
 
-`record-check` is the spec's acceptance test. It loads a dataset directory with the timeline host's
+`record-check` is the spec's acceptance test. It loads a dataset directory, or a published version
+(`--version <v> [--from <origin>]`), with the timeline host's
 loader (`loadDataset`), compiles the empty document as the host does (brush lots resolved by
 `resolveBrushRows`, as the host's brush service resolves them), and steps one world with the
 dataset's core (funding and cars) on the host's seed through model month 120. Every simulated row
@@ -390,7 +392,7 @@ statistic over the window of those 120 months as `recordTargets` computes it ove
 
 The in-limit report lines are `recordTargets` run on the histories whose proposed stories are at
 most their base stories at filing, read from `pipeline/.cache/derived/<v>/project-histories.json`
-(`--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
+(with `--version`, from the published version's `checks/`; `--histories <file>` overrides it; an `asOf` other than the targets' is refused, exit 2). The run
 is on the dataset's default outlook ([outlook.md](outlook.md)). A checked target that the
 simulation has no project for misses. A miss listed in `scripts/record-check-accepted.ts` (the
 owner-accepted lines below, by line key, with the ruling's date and dataset) prints as `accepted`
@@ -548,7 +550,7 @@ neighbourhood with no building).
 
 ## The codec (`src/lib/data/option-table.ts`, `sfh-options/1`)
 
-`optionTableOf(datasetVersion, rows)` packs one row per scenario row, each `{ options,
+`optionTableOf(datasetVersion, rows, lotsHash?)` packs one row per scenario row, each `{ options,
 locationValue }`, into flat columns: `offset` (count + 1), per option `type` and `form`
 (codes into `BUILDING_TYPES` and `BUILDING_FORMS`), `stories`, `plates` and `homes`
 (`Uint16Array`; plates too, since a district tower sums its lots' plates), and per row
@@ -557,10 +559,15 @@ locationValue }`, into flat columns: `offset` (count + 1), per option `type` and
 row whose stories fall; the run time reads a row's allowed options as the prefix
 up to the cap.
 
-Wire format (deflate-raw): ASCII `SFHO`, u8 version (1), u8 length and the ASCII
-`datasetVersion`, u32le row count, then per row u16le n, f32le `locationValue` and n options
-of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes). `decodeOptionPayload` throws
+Wire format (deflate-raw): ASCII `SFHO`, u8 version; then, in version 1, u8 length and the
+ASCII `datasetVersion`, or, in version 2, which names no dataset version, u32le `idsHash` of
+the `parcels.bin` lot ids (`column-file.ts`); then u32le row count, then per row u16le n, f32le
+`locationValue` and n options of (u8 type, u8 form, u8 stories, LEB128 plates, LEB128 homes).
+A table with a `datasetVersion` is written as version 1; one with `null` is written as version 2
+and needs its `idsHash` (the third argument of `optionTableOf`). `decodeOptionPayload` gives
+`idsHash` null for version 1 and `datasetVersion` null for version 2, throws
 `options: truncated …` on a short payload and rejects bad magic, versions, codes, row lengths,
 story order and trailing bytes. `readOptionTable(body)` inflates and decodes;
-`optionTableProblem(t, parcels)` names a table from another build (row count or
-`datasetVersion`).
+`optionTableProblem(t, parcels)` names a table that does not belong to `parcels.bin`: another row
+count, another `datasetVersion` where both name one, or another lot list where the table holds a
+hash.

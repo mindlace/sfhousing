@@ -1,6 +1,7 @@
 // Scenario loading (spec §4.2 steps 1, 2, 4-7; the loading rows of §4.10): request checks,
 // manifest URLs, the concurrent fetches with retries, decode and validation, and the two
 // SimInputs with their precompute. Worker-bundle module: zod-free, DOM-free, $app-free.
+import { isDatasetUrl } from '$lib/data/address';
 import { decodeCarData, type CarData } from '$lib/data/cars-codec';
 import { inflateRawBody } from '$lib/data/column-file';
 import type { Manifest } from '$lib/data/manifest';
@@ -72,18 +73,18 @@ export interface LoadDeps {
   decodeOptions?(bytes: Uint8Array): Promise<OptionTable>;
 }
 
-/** `u` when it is a URL under `/data/<datasetVersion>/` of `m`, else null. */
+/** `u` when `m` may name it (`isDatasetUrl`), else null. */
 export function datasetUrl(m: Manifest, u: unknown): string | null {
-  return typeof u === 'string' && u.startsWith(`/data/${m.datasetVersion}/`) ? u : null;
+  return typeof u === 'string' && isDatasetUrl(u, m.datasetVersion) ? u : null;
 }
 
 /**
  * §4.2 step 2: the FZP file URLs (three always named, `policy`, `options` and `cars` null when
- * absent), or null when `scenarios.fzp` is absent or any of the three is missing or not under
- * `/data/<datasetVersion>/` (the host answers `scenario-missing`). The manifest has passed
+ * absent), or null when `scenarios.fzp` is absent or any of the three is missing or not a dataset
+ * URL (`isDatasetUrl`; the host answers `scenario-missing`). The manifest has passed
  * `checkManifestShape`, which does not look at `scenarios`. A `policy` or `options` URL absent or
- * outside the prefix is null here and `scenario-missing` at the load. `scenarios.fzp.frontage`
- * and `scenarios.fzp.gross` (older datasets) are ignored.
+ * refused is null here and `scenario-missing` at the load. `scenarios.fzp.frontage` and
+ * `scenarios.fzp.gross` (older datasets) are ignored.
  */
 export function simInputUrls(m: Manifest): SimInputUrls | null {
   const fzp: unknown = (m.scenarios as { fzp?: unknown } | undefined)?.fzp;

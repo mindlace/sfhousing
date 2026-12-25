@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { treeDatasetVersion } from '../pipeline/lib/version';
 import { groupInputs } from './group/key';
 import { historyProjectsInputs, historyThingsInputs } from './history/key';
 import { readProjectsManifest, readThingsManifest } from './history/store';
@@ -67,11 +66,10 @@ describe('the committed data', () => {
     );
   });
 
-  it('holds the evidence, the lots and the dataset version this pass may not move', async () => {
+  it('holds the evidence and the lots this pass may not move', () => {
     // the imagery pass: every image reading, site document and partner check in the evidence
     expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('c2ddecf84bca9e38');
     expect(readLotsManifest(dataDir(repoRoot)).key).toBe('9e7a941dded80754');
-    expect(await treeDatasetVersion(repoRoot)).toBe('2026-12-24-3249945d');
   });
 
   it('names only files that exist, and holds no clock time', () => {

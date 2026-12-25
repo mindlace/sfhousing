@@ -158,7 +158,7 @@ describe('/ score: the header score and the Details face', () => {
   it('pressing the headline shows Details, with the goal rows', async () => {
     await render(PageHost, { props: { data: data() } });
     // Before the worker's first score: the empty score.
-    await expect.element(scoreButton()).toHaveTextContent('Room for 0 homes');
+    await expect.element(scoreButton()).toMatchTextContent('Room for 0 homes');
     await expect.poll(() => pageWorkers.length).toBe(1);
     const w = pageWorkers[0];
     w.ready();
@@ -166,8 +166,8 @@ describe('/ score: the header score and the Details face', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       w.emit(scoreDiff(scoreOf(1234)));
-      await expect.element(scoreButton()).toHaveTextContent('Room for 1,234 homes');
-      await expect.element(page.getByTestId('score-detail')).toHaveTextContent('1.5% of the goal');
+      await expect.element(scoreButton()).toMatchTextContent('Room for 1,234 homes');
+      await expect.element(page.getByTestId('score-detail')).toMatchTextContent('1.5% of the goal');
       vi.advanceTimersByTime(1000);
       await expect
         .poll(() => page.getByTestId('score-live').element().textContent)
@@ -196,7 +196,7 @@ describe('/ score: the header score and the Details face', () => {
     expect(results().element().textContent).not.toMatch(/RHNA|Theoretical max|net new homes/);
     expect(page.getByRole('radiogroup', { name: 'Tool' }).elements()).toHaveLength(0);
     const flip = page.getByRole('button', { name: 'Back to painting' });
-    await expect.element(flip).toHaveTextContent('Paint');
+    await expect.element(flip).toMatchTextContent('Paint');
 
     await flip.click();
     await expect.element(page.getByRole('radiogroup', { name: 'Tool' })).toBeVisible();

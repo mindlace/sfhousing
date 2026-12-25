@@ -82,15 +82,18 @@
     data-testid="score-bar"
     {onclick}
   >
-    {#if total !== null}{formatCount(total)} homes&#32;<span class="max-lg:sr-only">added</span
-      >{:else}{pending}{/if}
+    {#if total !== null}{formatCount(total)} homes&#32;<span class="max-lg:sr-only">
+        added
+      </span>{:else}{pending}{/if}
   </button>
   {#if delta !== null}
     <span
       id={deltaId}
       class="pointer-events-none text-xs font-medium text-ink-muted tabular-nums dark:text-ink-dark-muted"
-      data-testid="score-delta">{vsFzpText(delta)}</span
+      data-testid="score-delta"
     >
+      {vsFzpText(delta)}
+    </span>
   {/if}
   {#if target}
     <span

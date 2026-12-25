@@ -34,5 +34,5 @@ test('renders an action error against the identifier field', async () => {
   const screen = await render(Page, props({ error: AUTH_COPY.tooManySignin }));
   await expect
     .element(screen.getByTestId('identifier-error'))
-    .toHaveTextContent(AUTH_COPY.tooManySignin);
+    .toMatchTextContent(AUTH_COPY.tooManySignin);
 });

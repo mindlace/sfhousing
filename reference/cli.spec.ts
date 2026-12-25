@@ -66,6 +66,15 @@ describe('the command line', () => {
     }
   });
 
+  it('refuses archive and restore with an argument, before any transfer', async () => {
+    for (const command of ['archive', 'restore']) {
+      const { code, err, out } = await run([command, 'datasf-inspections']);
+      expect(code).toBe(2);
+      expect(err).toContain(`${command} takes nothing`);
+      expect(out).toEqual([]);
+    }
+  });
+
   it('names history ask and history known in its usage', async () => {
     const { code, err } = await run([]);
     expect(code).toBe(2);

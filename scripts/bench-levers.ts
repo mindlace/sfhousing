@@ -23,6 +23,7 @@ import { resolveEnvelopes } from '../src/lib/sim/levers/resolve';
 import { DEFAULT_LEVERS, type SimLevers } from '../src/lib/sim/levers/types';
 import { precomputeOf } from '../src/lib/sim/world/input/build';
 import { loadSimInput, simInputUrls } from '../src/lib/sim/world/input/load';
+import { dirSource, fileInDir } from './lib/dataset-files';
 
 /** A brush compiled to one rule: every lot it resolves takes max(FZP, stories). */
 type Brush = { name: string; query: BrushQuery; stories: number };
@@ -36,28 +37,14 @@ async function main(): Promise<number> {
     return 2;
   }
   const manifest = parseManifest(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
-  const prefix = `/data/${manifest.datasetVersion}/`;
-  /** A manifest URL's file in `dir`. */
-  const pathOf = (url: string) => {
-    if (!url.startsWith(prefix)) throw new Error(`${url} is not under ${prefix}`);
-    return join(dir, url.slice(prefix.length));
-  };
+  const pathOf = (url: string) => fileInDir(dir, manifest, url);
   const urls = simInputUrls(manifest);
   if (!urls?.policy || !urls.options) throw new Error('manifest has no policy.bin or options.bin');
-  const bytes = (url: string) => {
-    const b = readFileSync(pathOf(url));
-    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-  };
 
   const tLoad = performance.now();
   const loaded = await loadSimInput(
     {
-      fetch: async (url) => ({
-        ok: true,
-        status: 200,
-        json: async () => JSON.parse(readFileSync(pathOf(url), 'utf8'))
-      }),
-      fetchBytes: async (url) => ({ ok: true, status: 200, arrayBuffer: async () => bytes(url) }),
+      ...dirSource(dir, manifest),
       setTimeout: (fn, t) => setTimeout(fn, t),
       retryDelaysMs: [],
       warn: (msg) => console.warn(`[load] ${msg}`)

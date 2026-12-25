@@ -216,9 +216,9 @@
       {#if shareable}
         <button type="button" class={secondary} onclick={share}>Share…</button>
       {/if}
-      <a href={url} target="_blank" rel="noopener" class={secondary}
-        >Open<span class="sr-only"> (opens in a new tab)</span></a
-      >
+      <a href={url} target="_blank" rel="noopener" class={secondary}>
+        Open<span class="sr-only"> (opens in a new tab)</span>
+      </a>
       <button type="button" class={primary} onclick={() => (open = false)}>Done</button>
     </div>
     <p class="sr-only" role="status">{copied ? 'Link copied' : ''}</p>
@@ -256,9 +256,9 @@
           <p class="mt-2">
             {message}
             {#if isReportable(failure.outcome.code)}
-              <a href="{REPO_URL}/issues" target="_blank" rel="noopener" class="underline"
-                >Report an issue<span class="sr-only"> (opens in a new tab)</span></a
-              >
+              <a href="{REPO_URL}/issues" target="_blank" rel="noopener" class="underline">
+                Report an issue<span class="sr-only"> (opens in a new tab)</span>
+              </a>
             {/if}
           </p>
         {/if}

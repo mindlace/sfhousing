@@ -221,7 +221,7 @@ describe('BrushEditor on the dock', () => {
     await expect.poll(() => stacks().length).toBe(1);
     const stack = stacks()[0];
     const status = page.getByTestId('brush-status');
-    await expect.element(status).toHaveTextContent(MSG.loadingCity);
+    await expect.element(status).toMatchTextContent(MSG.loadingCity);
     expect(status.element().getAttribute('role')).toBe('status');
     expect(stack.contains(status.element())).toBe(true);
     const pill = page
@@ -233,7 +233,7 @@ describe('BrushEditor on the dock', () => {
 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     w.emit({ type: 'error', rev: 1, code: 'manifest-invalid', message: 'bad' });
-    await expect.element(status).toHaveTextContent(MSG.cityFailed);
+    await expect.element(status).toMatchTextContent(MSG.cityFailed);
     const retry = page.getByRole('button', { name: 'Retry', exact: true });
     await expect.element(retry).toBeVisible();
     expect(stack.contains(retry.element())).toBe(true);
@@ -248,7 +248,7 @@ describe('BrushEditor on the dock', () => {
       const { w, editor } = await setup({ width, height });
       await ready(w);
       // Nothing visible in the stack once the worker is ready.
-      await expect.element(page.getByTestId('brush-status')).toHaveTextContent('');
+      await expect.element(page.getByTestId('brush-status')).toMatchTextContent('');
       const region = announcement().element();
       // The polite region is there, empty and boxless, before any text comes.
       expect(region.getAttribute('role')).toBe('status');
@@ -260,7 +260,7 @@ describe('BrushEditor on the dock', () => {
 
       await commitStroke(w, editor);
       await expect.element(chip()).toBeVisible();
-      await expect.element(chip()).toHaveTextContent('6 stories on 3 lots');
+      await expect.element(chip()).toMatchTextContent('6 stories on 3 lots');
       expect(region.contains(chip().element())).toBe(true);
       expect(mapBox().contains(region)).toBe(true);
       // A frame for layout, then the map box has not moved or resized.
@@ -280,7 +280,7 @@ describe('BrushEditor on the dock', () => {
       expect(mapBox().contains(hit)).toBe(true);
       // The chip is marked a notice, and the visible status line stays empty.
       expect(region.hasAttribute('data-notice')).toBe(true);
-      await expect.element(page.getByTestId('brush-status')).toHaveTextContent('');
+      await expect.element(page.getByTestId('brush-status')).toMatchTextContent('');
     });
   }
 
@@ -290,7 +290,7 @@ describe('BrushEditor on the dock', () => {
       const { w, editor } = await setup();
       await ready(w);
       await commitStroke(w, editor);
-      await expect.element(chip()).toHaveTextContent('6 stories on 3 lots');
+      await expect.element(chip()).toMatchTextContent('6 stories on 3 lots');
       vi.advanceTimersByTime(ANNOUNCE_MS - 1);
       flushSync();
       expect(chip().query()).not.toBeNull();
@@ -336,7 +336,7 @@ describe('BrushEditor on the dock', () => {
       await ready(w);
       click(page.getByRole('radio', { name: 'Paint' }).element());
       stroke();
-      await expect.element(chip()).toHaveTextContent(MSG.tooLarge);
+      await expect.element(chip()).toMatchTextContent(MSG.tooLarge);
       expect(editor().plan.ops).toHaveLength(OPS_MAX);
       expect(w.allOf('commit')).toEqual([]);
       vi.advanceTimersByTime(TOO_LARGE_MS - 1);
@@ -354,12 +354,12 @@ describe('BrushEditor on the dock', () => {
     const { w, editor } = await setup();
     await ready(w);
     await commitStroke(w, editor);
-    await expect.element(chip()).toHaveTextContent('6 stories on 3 lots');
+    await expect.element(chip()).toMatchTextContent('6 stories on 3 lots');
     key('z');
-    await expect.element(chip()).toHaveTextContent('Undid paint, 6 stories');
+    await expect.element(chip()).toMatchTextContent('Undid paint, 6 stories');
     expect(editor().plan.ops).toHaveLength(0);
     key('z', true);
-    await expect.element(chip()).toHaveTextContent('Redid paint, 6 stories');
+    await expect.element(chip()).toMatchTextContent('Redid paint, 6 stories');
     expect(editor().plan.ops).toHaveLength(1);
   });
 
@@ -387,10 +387,10 @@ describe('BrushEditor on the dock', () => {
     expect(page.getByRole('button', { name: /^(Undo|Redo)/ }).elements()).toEqual([]);
     await commitStroke(w, editor);
     key('z');
-    await expect.element(chip()).toHaveTextContent('Undid paint, 6 stories');
+    await expect.element(chip()).toMatchTextContent('Undid paint, 6 stories');
     expect(editor().plan.ops).toHaveLength(0);
     key('z', true);
-    await expect.element(chip()).toHaveTextContent('Redid paint, 6 stories');
+    await expect.element(chip()).toMatchTextContent('Redid paint, 6 stories');
   });
 
   for (const width of [375, 1024]) {
@@ -414,10 +414,10 @@ describe('BrushEditor on the dock', () => {
       await commitStroke(w, editor);
       await expect.element(undo).toBeEnabled();
       await undo.click();
-      await expect.element(chip()).toHaveTextContent('Undid paint, 6 stories');
+      await expect.element(chip()).toMatchTextContent('Undid paint, 6 stories');
       await expect.element(redo).toBeEnabled();
       await redo.click();
-      await expect.element(chip()).toHaveTextContent('Redid paint, 6 stories');
+      await expect.element(chip()).toMatchTextContent('Redid paint, 6 stories');
     });
   }
 
@@ -470,7 +470,7 @@ describe('BrushEditor on the dock', () => {
       const radio = page.getByRole('radio', { name: 'Paint' }).element() as HTMLElement;
       radio.focus();
       keyOn(radio);
-      await expect.element(chip()).toHaveTextContent('Undid paint, 8 stories');
+      await expect.element(chip()).toMatchTextContent('Undid paint, 8 stories');
       expect(editor().plan.ops).toHaveLength(0);
     });
 
@@ -500,7 +500,7 @@ describe('BrushEditor on the dock', () => {
         expect(editor().plan.ops).toHaveLength(1);
         dlg.close();
         keyOn(document.body);
-        await expect.element(chip()).toHaveTextContent('Undid paint, 8 stories');
+        await expect.element(chip()).toMatchTextContent('Undid paint, 8 stories');
       } finally {
         dlg.remove();
       }
@@ -518,7 +518,7 @@ describe('BrushEditor on the dock', () => {
     await expect.element(undo).toBeEnabled();
     await undo.click();
     expect(editor().plan.ops).toHaveLength(0);
-    await expect.element(chip()).toHaveTextContent('Undid paint, 6 stories');
+    await expect.element(chip()).toMatchTextContent('Undid paint, 6 stories');
     await expect.element(undo).toBeDisabled();
   });
 

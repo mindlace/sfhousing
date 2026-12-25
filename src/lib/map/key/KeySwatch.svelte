@@ -115,8 +115,10 @@
       data-part="pill"
       data-token={swatch.tokens.join(' ')}
       style:background-color={color(swatch.tokens[0])}
-      style:color={color(swatch.tokens[1])}>+4</span
+      style:color={color(swatch.tokens[1])}
     >
+      +4
+    </span>
   {:else if swatch.kind === 'shared'}
     <span
       class="inline-block h-3.5 w-3.5"

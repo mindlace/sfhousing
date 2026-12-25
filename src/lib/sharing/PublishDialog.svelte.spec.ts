@@ -81,7 +81,7 @@ async function expectOff() {
 }
 
 async function openForm() {
-  await expect.element(headerButton()).toHaveTextContent('Publish');
+  await expect.element(headerButton()).toMatchTextContent('Publish');
   await userEvent.click(headerButton());
   await expect.element(dialog().getByRole('heading', { name: COPY.dialogHeading })).toBeVisible();
 }
@@ -98,7 +98,7 @@ describe('PublishButton + PublishDialog', () => {
   it('empty plan: Publish is off and, focused, described by "Paint something first."', async () => {
     await setup({ plan: emptyPlan() });
     const btn = headerButton();
-    await expect.element(btn).toHaveTextContent('Publish');
+    await expect.element(btn).toMatchTextContent('Publish');
     await expectOff();
     await expect.element(btn).toHaveFocus();
     await expect.element(btn).toHaveAccessibleDescription(COPY.disabledHint);
@@ -170,7 +170,7 @@ describe('PublishButton + PublishDialog', () => {
     await userEvent.click(dialog().getByRole('button', { name: 'Copy link' }));
     expect(writeText).toHaveBeenCalledWith('https://example.test/p/AbCdEfGh');
     await expect.element(dialog().getByRole('button', { name: 'Copied' })).toBeVisible();
-    await expect.element(dialog().getByRole('status')).toHaveTextContent('Link copied');
+    await expect.element(dialog().getByRole('status')).toMatchTextContent('Link copied');
 
     await userEvent.click(dialog().getByRole('button', { name: 'Done' }));
     await expect.element(dialog()).not.toBeInTheDocument();
@@ -235,7 +235,7 @@ describe('PublishButton + PublishDialog', () => {
     const plan = smallPlan();
     const hash = await sha256Hex(serializePlan(plan));
     const { fetchFn } = await setup({ plan, lastPublished: { id: 'Stored12', hash } });
-    await expect.element(headerButton()).toHaveTextContent('Share link');
+    await expect.element(headerButton()).toMatchTextContent('Share link');
     await userEvent.click(headerButton());
     await expect.element(dialog().getByRole('heading', { name: 'Published' })).toBeVisible();
     await expect
@@ -248,7 +248,7 @@ describe('PublishButton + PublishDialog', () => {
     await setup({ lastPublished: { id: 'Stored12', hash: 'deadbeef' } });
     // Give the hash effect time to resolve, then confirm it did not switch to "Share link".
     await expect.element(headerButton()).toHaveAttribute('data-hashed', 'true');
-    await expect.element(headerButton()).toHaveTextContent('Publish');
+    await expect.element(headerButton()).toMatchTextContent('Publish');
     await expect.element(headerButton()).toBeEnabled();
     expect(headerButton().element().hasAttribute('aria-disabled')).toBe(false);
   });
@@ -261,7 +261,7 @@ describe('PublishButton + PublishDialog', () => {
     await userEvent.click(dialogPublish());
     await expect
       .element(dialog().getByRole('alert'))
-      .toHaveTextContent(tooLarge(planByteSize(plan)));
+      .toMatchTextContent(tooLarge(planByteSize(plan)));
     await expect.element(dialogPublish()).toBeDisabled();
     await userEvent.fill(titleInput(), 'x');
     await expect.element(dialogPublish()).toBeEnabled();
@@ -272,7 +272,7 @@ describe('PublishButton + PublishDialog', () => {
     await setup({ fetchFn: fetchFn as unknown as typeof fetch });
     await openForm();
     await userEvent.click(dialogPublish());
-    await expect.element(dialog().getByRole('alert')).toHaveTextContent(COPY.tooManyOps);
+    await expect.element(dialog().getByRole('alert')).toMatchTextContent(COPY.tooManyOps);
     await expect.element(dialogPublish()).toBeEnabled();
   });
 
@@ -281,7 +281,7 @@ describe('PublishButton + PublishDialog', () => {
     await setup({ fetchFn: fetchFn as unknown as typeof fetch });
     await openForm();
     await userEvent.click(dialogPublish());
-    await expect.element(dialog().getByRole('alert')).toHaveTextContent(COPY.unknownDataset);
+    await expect.element(dialog().getByRole('alert')).toMatchTextContent(COPY.unknownDataset);
   });
 
   it('422 invalid_plan: cannot-read copy and a Report an issue link', async () => {
@@ -290,7 +290,7 @@ describe('PublishButton + PublishDialog', () => {
     await openForm();
     await userEvent.click(dialogPublish());
     const alert = dialog().getByRole('alert');
-    await expect.element(alert).toHaveTextContent(cannotRead('invalid_plan'));
+    await expect.element(alert).toMatchTextContent(cannotRead('invalid_plan'));
     await expect
       .element(alert.getByRole('link', { name: /Report an issue/ }))
       .toHaveAttribute('href', `${REPO_URL}/issues`);
@@ -302,7 +302,7 @@ describe('PublishButton + PublishDialog', () => {
     await openForm();
     vi.useFakeTimers();
     await userEvent.click(dialogPublish());
-    await expect.element(dialog().getByRole('alert')).toHaveTextContent(COPY.rateLimited);
+    await expect.element(dialog().getByRole('alert')).toMatchTextContent(COPY.rateLimited);
     await expect.element(dialogPublish()).toBeDisabled();
     await expect.element(dialog().getByText('You can publish again in 2 s.')).toBeVisible();
     vi.advanceTimersByTime(1000);
@@ -310,7 +310,7 @@ describe('PublishButton + PublishDialog', () => {
     vi.advanceTimersByTime(1000);
     await expect.element(dialogPublish()).toBeEnabled();
     await expect.element(dialog().getByText(/You can publish again/)).not.toBeInTheDocument();
-    await expect.element(dialog().getByRole('alert')).toHaveTextContent('');
+    await expect.element(dialog().getByRole('alert')).toMatchTextContent('');
   });
 
   it('fetch rejecting: network copy, Publish re-enabled', async () => {
@@ -320,7 +320,7 @@ describe('PublishButton + PublishDialog', () => {
     await setup({ fetchFn: fetchFn as unknown as typeof fetch });
     await openForm();
     await userEvent.click(dialogPublish());
-    await expect.element(dialog().getByRole('alert')).toHaveTextContent(COPY.network);
+    await expect.element(dialog().getByRole('alert')).toMatchTextContent(COPY.network);
     await expect.element(dialogPublish()).toBeEnabled();
   });
 
@@ -377,7 +377,7 @@ describe('PublishButton + PublishDialog', () => {
       }
     });
     try {
-      await expect.element(headerButton()).toHaveTextContent('Share link');
+      await expect.element(headerButton()).toMatchTextContent('Share link');
       // Below 768 px the header's actions sit in its Menu panel.
       await page.getByRole('button', { name: 'Menu' }).click();
       await expect.element(page.getByRole('button', { name: 'Autosave off' })).toBeVisible();
