@@ -269,15 +269,20 @@ function sideOf(
   const steps = Math.round(SIDES.shortM / (stepM || 1));
   const rise = SIDES.taper * stepM;
   const kept = touchM.map((w, k) => (w === null ? 0 : Math.min(w, mostM[k])));
-  // each stretch that touches no other deck
+  // Each stretch that touches no other deck. A short one that ends beside a deck it touches is no
+  // wider than it was measured there: what is wider is a flare.
   for (let from = 0; from < places.length; from++) {
     if (touchM[from] !== null) continue;
     let to = from;
     while (to < places.length && touchM[to] === null) to++;
     const ends: [boolean, boolean] = [from === 0 && meets[0], to === places.length && meets[1]];
     const own = places.slice(from, to).map((p) => p.sides[side]);
+    const beside = places
+      .filter((_, k) => k === from - 1 || k === to)
+      .map((place) => place.sides[side]);
+    const widest = own.length <= steps && beside.length > 0 ? Math.max(...beside) : Infinity;
     straightened(own, ends, steps, rise).forEach((w, i) => {
-      kept[from + i] = Math.min(w, mostM[from + i]);
+      kept[from + i] = Math.min(w, widest, mostM[from + i]);
     });
     from = to;
   }

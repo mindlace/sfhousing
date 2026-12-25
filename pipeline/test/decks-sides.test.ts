@@ -189,6 +189,16 @@ describe('straightSides, decks side by side', () => {
     expect(leftOf(now[0])).toEqual(allOf(6, now[0]));
   });
 
+  it('takes out a flare where the other deck stops short of it', () => {
+    // 15 m wide for its first 20 m, and touching the other from 24 m on
+    const at = run(200, (m) => [m <= 20 ? 15 : 5, 6]);
+    const beside = deck(
+      run(176, () => [6, 5]).map(([m, ...s]): At => [m + 24, ...s]),
+      { northM: 10 }
+    );
+    expect(leftOf(drawn(deck(at), beside)[0])).toEqual(at.map(() => 5));
+  });
+
   it('keeps the outer edge up to where a ramp leaves', () => {
     // the ramp starts on the road's line at 100 m and moves off to the north, 1 m in 10
     const off = (m: number) => (m - 100) / 10;
