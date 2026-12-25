@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRONT_KIND } from '$lib/data/front-faces';
 import { createMapGround } from '../ground/map-ground';
 import { TOKENS } from '../palette';
+import { decksBody, deckThrough } from '../test/decks';
 import { hillGrid } from '../test/hill-grid';
 import type { CameraFrame, Theme } from '../types';
 import { FRONT_COLORS } from './front-shader';
@@ -22,7 +23,7 @@ import {
   houseTile,
   type HouseOptions
 } from './test/front-tile';
-import { MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
+import { loseContext, MAP_PX, mountMeshMap, type MeshMap } from './test/gpu-map';
 import { groundBody } from './test/ground-vertices';
 import { litCorner } from './test/lighting';
 import type { TileRef } from './types';
@@ -59,13 +60,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function served(body: BlobPart): string {
+  const url = URL.createObjectURL(new Blob([body]));
+  urls.push(url);
+  return url;
+}
+
 type MountOptions = Partial<Omit<Parameters<typeof mountMeshMap>[0], 'layerOptions'>>;
 
 /** The house alone on the map, and the tiles asked for. */
 async function mount(
   house: HouseOptions = {},
   { camera = STREET, ...o }: MountOptions = {},
-  groundUrl: string | null = null
+  groundUrl: string | null = null,
+  decksUrl: string | null = null
 ): Promise<MeshMap & { asked: TileRef[] }> {
   const asked: TileRef[] = [];
   const holdsHouse = ({ z, x, y }: TileRef) => {
@@ -85,6 +93,7 @@ async function mount(
       meshArchiveUrl: 'mesh',
       ground,
       groundUrl,
+      decksUrl,
       createWorker: coreWorkerOver({
         async getZxy(z, x, y) {
           const t = { z, x, y };
@@ -353,14 +362,10 @@ describe('house fronts on the GPU', () => {
   });
 
   it('stands on the ground, its walls running on under it', async () => {
-    const url = URL.createObjectURL(
-      new Blob([await groundBody(hillGrid(() => 40, { at: HOUSE_AT }))])
-    );
-    urls.push(url);
     const m = await mount(
       { groundM: 42, groundMinM: 40, pavementM: -2 },
       { camera: { ...STREET, zoom: 17 } },
-      url
+      served(await groundBody(hillGrid(() => 40, { at: HOUSE_AT })))
     );
     const at = ([along, out, up]: Spot): Spot => [along, out, 42 + up];
     expect(diff(pixel(m, at(WALL)), lit(meshLook('light').existing))).toBeLessThanOrEqual(4);
@@ -392,6 +397,37 @@ describe('house fronts on the GPU', () => {
     await m.settle();
     expect(outside.map((spot) => pixel(m, spot))).toEqual(none);
     expect((await drawnBy(m)).filter((name) => name === 'front')).toHaveLength(1);
+  });
+
+  it('hides behind a bridge deck over its street and shows over a low one, also once the context is back', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const over = async (topM: number) => {
+      const deck = deckThrough(
+        [
+          [-60, -14],
+          [60, -14]
+        ],
+        { at: HOUSE_AT, topM, halfM: 4 }
+      );
+      return mount(
+        {},
+        {},
+        served(await groundBody(hillGrid(() => 0, { at: HOUSE_AT }))),
+        served(await decksBody([deck]))
+      );
+    };
+    const wall = lit(meshLook('light').existing);
+    const [low, high] = [await over(4), await over(12)];
+    const expectBoth = (when: string) => {
+      expect(diff(pixel(low, WALL), wall), when).toBeLessThanOrEqual(4);
+      expect(pickAt(low, WALL), when).toMatchObject({ kind: 'lot', key: HOUSE });
+      expect(pickAt(low, [WALL[0], 14, 4]), when).toEqual({ kind: 'deck' });
+      expect(diff(pixel(high, WALL), wall), when).toBeGreaterThan(20);
+      expect(pickAt(high, WALL), when).toEqual({ kind: 'deck' });
+    };
+    expectBoth('at first');
+    for (const m of [low, high]) await loseContext(m);
+    expectBoth('with the context back');
   });
 
   it('draws fronts after the other parts, and counts them', async () => {
