@@ -121,7 +121,7 @@ export function gridTiles(g: GroundGrid): [number, number][] {
 }
 
 /** West, south, east, north of a zoom 15 grid, in degrees. */
-export function gridBounds(g: GroundGrid): [number, number, number, number] {
+export function gridBounds(g: Omit<GroundGrid, 'dm'>): [number, number, number, number] {
   const world = 2 ** MAX_ZOOM * TILE_PIXELS;
   const lng = (x: number) => (x / world) * 360 - 180;
   const lat = (y: number) =>

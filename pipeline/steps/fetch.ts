@@ -8,6 +8,7 @@ import { rawPath, readLock, sha256File, writeLock, type Lock, type LockEntry } f
 import { wranglerTarget, type R2Target } from '../lib/r2';
 import { DATASF, fetchDatasf, type DatasfId } from '../sources/datasf';
 import { fetchOverture, fetchOvertureParts, latestOvertureRelease } from '../sources/overture';
+import { ROADS_ID, fetchOvertureRoads } from '../sources/overture-roads';
 import { fetchGtfs } from '../sources/gtfs';
 import { archiveSpec, fetchGtfsArchive } from '../sources/gtfs-archive';
 import { fetchCensus, fetchDmv } from '../sources/census';
@@ -40,6 +41,7 @@ export const FETCH_IDS = [
   ...(Object.keys(DATASF) as DatasfId[]),
   'overture-buildings',
   PARTS_ID,
+  ROADS_ID,
   'protomaps-basemap',
   'protomaps-fonts',
   ...GTFS_IDS,
@@ -62,13 +64,15 @@ export const GTFS_ARCHIVE_GROUP = 'gtfs-archive';
  * (`--only usgs-lidar-sf`, `--only sf-irg-2023`);
  * the parts come with `overture-buildings` (same release), so they are not listed twice. The
  * archived GTFS feeds are fixed past versions, fetched only when asked for
- * (`--only gtfs-archive`), and so is the dated USGS elevation (`--only usgs-3dep-13`).
+ * (`--only gtfs-archive`), and so are the dated USGS elevation (`--only usgs-3dep-13`) and
+ * Overture's roads (`--only overture-roads --release <r>`).
  */
 export const DEFAULT_FETCH_IDS: readonly string[] = FETCH_IDS.filter(
   (i) =>
     i !== LIDAR_ID &&
     i !== IMAGERY_ID &&
     i !== PARTS_ID &&
+    i !== ROADS_ID &&
     i !== USGS_ELEVATION_ID &&
     !GTFS_ARCHIVE_IDS.includes(i)
 );
@@ -103,6 +107,8 @@ export interface FetchOpts {
   lidarLockPath?: string;
   rawDir?: string;
   http?: Http;
+  /** Opens the DuckDB that reads Overture's roads (tests: one with a local release). */
+  openDb?: typeof openDuck;
   r2?: R2Target;
 }
 
@@ -182,6 +188,10 @@ export async function fetchAll(opts: FetchOpts = {}): Promise<number> {
       console.error(`--only ${PARTS_ID} needs --release (it must match overture-buildings)`);
       return 2;
     }
+    if (id === ROADS_ID && !opts.release) {
+      console.error(`--only ${ROADS_ID} needs --release`);
+      return 2;
+    }
     const t0 = Date.now();
     console.log(`fetch ${id} ...`);
     let entry: LockEntry;
@@ -243,6 +253,13 @@ export async function fetchAll(opts: FetchOpts = {}): Promise<number> {
           console.log(`  ${PARTS_ID}: ${parts.files.length} file(s), ${parts.rowCount} rows`);
           fetched.push(parts);
         }
+      } finally {
+        db.close();
+      }
+    } else if (id === ROADS_ID) {
+      const db = await (opts.openDb ?? openDuck)({ httpfs: true });
+      try {
+        entry = await fetchOvertureRoads(opts.release!, rawDir, db);
       } finally {
         db.close();
       }

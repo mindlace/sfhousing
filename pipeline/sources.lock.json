@@ -2542,6 +2542,24 @@
     {
       "files": [
         {
+          "archiveKey": "sources/51f8c856dced59a31559b3b9c440810266f0e376316d77a0c297e6df867e0ff7.parquet",
+          "bytes": 13192729,
+          "name": "overture-roads.parquet",
+          "sha256": "51f8c856dced59a31559b3b9c440810266f0e376316d77a0c297e6df867e0ff7",
+          "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/*"
+        }
+      ],
+      "homepage": "https://overturemaps.org",
+      "id": "overture-roads",
+      "label": "Overture Maps Roads (OpenStreetMap, TomTom)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-25T07:17:06.251Z",
+      "rowCount": 64103,
+      "upstreamVersion": "2026-12-16.0"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/a6a1acc8d1592b0514f7323034deecbe753365fb5fcbd7b7f8965d838c9bbd87.pmtiles",
           "bytes": 15066031,
           "name": "protomaps-basemap.pmtiles",
