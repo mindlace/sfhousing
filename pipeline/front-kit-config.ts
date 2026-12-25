@@ -379,14 +379,14 @@ export const FRONT_KIT = {
     /**
      * What stands of a front over `tallM` above the base, its stairs apart, is within `mostM` of
      * its house's body: the front is up to 1.25 m deep there and a bay about 1 m more. Further off
-     * it is a wall with no house behind it, as the builder and V46 both ask.
+     * it is a wall with no house behind it, as the builder and V47 both ask.
      */
     bare: { tallM: 3.5, mostM: 2.5 },
     /** The most square metres of a front, outside its own footprint, in a neighbour's building. */
     inNeighbourM2: 0.1,
     /**
      * The same is asked again of the front on the grid, this many steps inside the neighbour's
-     * outline, by the builder and by V46: rounding moves a corner by up to half a step each way,
+     * outline, by the builder and by V47: rounding moves a corner by up to half a step each way,
      * which along a party wall is a sliver of tenths of a square metre a finger wide.
      */
     roundingSteps: 1,

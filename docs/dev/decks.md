@@ -1,0 +1,161 @@
+# Bridge decks
+
+Every bridge of the map area is drawn as a slab at its own height, with its road, path or rails painted on it, over the ground of [ground.md](ground.md). `npm run pipeline -- decks` finds the bridges and reads their heights and widths from the LiDAR, and locks them as the `bridge-decks` artifact. `build` lands their ends on the ground and writes `decks.bin`. The map takes the bridges off the ground and draws the decks (`src/lib/map/decks/`).
+
+One rule makes them all; no bridge is made by hand. A model may later stand in for one ([Made models](#made-models)). The counts here are of the live build `2026-12-25-c3e69fd0`.
+
+## Which bridges
+
+`pipeline/lib/decks/`. The bridges come from Overture's roads (`overture-roads`: OpenStreetMap and TomTom), and from the basemap's own bridges where Overture has none within `matchM`: it has no busways. Pieces are chained into runs, one road going straight on. `level` never splits a run: it only orders the decks that lie over each other. Bridges under construction are left out. Each run gets its road past both ends (`approachM`), which may come down to the ground later than the mapped bridge does.
+
+A stretch with no bridge flag between two bridges of a line (a **gap**) is offered up to `gapM`, or at any length where `joinedGaps` lists it. It is joined where the list has it, or where both ends stand over 3 m up and the cloud has bridge points on over half of it. 51 were offered and 8 joined.
+
+## Heights
+
+`pipeline/lidar-raster/sfh_decks/`. A station every `stationM` along each run and its approaches reads the point cloud across the line. The cheapest path along the whole run picks one surface a station; the ground is the dearest:
+
+| Reading   | What it is                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| measured  | the bridge class of the survey (class 17)                                                                                                               |
+| recovered | an unclassified surface that is flat, dense and continuous (`strip`); trees and roofs fail it                                                           |
+| lower     | the deck under another that shares its line (`lower`): the layer seen at its shoulder, else `elseM` down                                                |
+| ground    | the ground class. Never within 10 m of a road or rail that the bridge crosses                                                                           |
+| none      | worked out: from the readings on both sides (up to `fillM`), its ends, what it crosses (`clearM`) and, last, the USGS elevation where there is no point |
+
+All runs are then solved together: bends cost (`smoothing`), readings count by how sure they are, and decks that meet share a height. A path or rails on a road's deck are **carried**: they take its height and have paint and no slab. A run never over `onGroundM` above the ground has no slab either.
+
+A line's `rule` is the one most of its stations follow:
+
+| Rule         | Decks | Metres |
+| ------------ | ----- | ------ |
+| `measured`   | 398   | 73,277 |
+| `recovered`  | 89    | 4,615  |
+| `lower`      | 4     | 4,441  |
+| `worked-out` | 67    | 6,387  |
+| `carried`    | 93    | 12,434 |
+
+`measured` takes in the ground reading too: 127 of its decks (2,064 m) stay within 1 m of the ground and have no slab.
+
+So of 651 decks and 101,154 m, 6% of the length is in decks whose height is mostly worked out. `DECK_RULES` and `DECK_PAINTS` are in `src/lib/data/decks-codec.ts`.
+
+## `DECKS` (`pipeline/decks-config.ts`)
+
+The numbers are hashed into the artifact: a change needs a `decks` run.
+
+| Name         | Value                                              | From                                                                                                            |
+| ------------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `landedM`    | 0.3                                                | An end this near the ground has landed                                                                          |
+| `stationM`   | 2                                                  |                                                                                                                 |
+| `approachM`  | 100                                                | Four ends come down only after 74, 86, 88 and 96 m                                                              |
+| `matchM`     | 5                                                  | A basemap bridge this near one of Overture's is the same                                                        |
+| `gapM`       | 150                                                | The gaps of the Golden Gate are 108 m on four lines, of the Bay Bridge's lower deck 120 to 132 m                |
+| `joinedGaps` | Sterling Street's ramp (-122.39127, 37.78564)      | Looked at one by one. The 218 m of the Transbay bus ramp at (-122.394, 37.785) lie on the ground: not listed    |
+| `fillM`      | 150                                                | Holes cut in measured decks and filled again: the 90th percentile of the error is 0.03 m at 40 m, 0.19 m at 150 |
+| `freeGrade`  | 0.1                                                | 13 places run at 10 to 15%                                                                                      |
+| `smoothing`  | 60                                                 | The second difference over 4 m, beside a reading                                                                |
+| `simplifyM`  | 0.1                                                |                                                                                                                 |
+| `onGroundM`  | 1                                                  |                                                                                                                 |
+| `strip`      | 2 to 20 m up, 8 points within 0.25 m, 60% of all   | A plainer test took trees and roofs                                                                             |
+| `lower`      | 5.5 to 10.5 m down, 8 m where nothing shows        | The lower decks that were read lie 7.0 to 8.6 m down                                                            |
+| `clearM`     | road and rail 6.4, path 3.5                        | The lowest tenth of the measured decks; the path's is assumed                                                   |
+| `widthM`     | highway 14.8, link 9.3, streets 10.3, rail, path 3 | Medians of the measured widths, for a deck with none                                                            |
+
+## The artifact
+
+The lock entry `bridge-decks`, licensed ODbL as its roads are:
+
+| File            | Holds                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `decks.json`    | Schema `decks/2`, a line a deck: `id` (its OpenStreetMap ways), `structure`, `paint`, `slab`, `rule`, `stations` (`[lng, lat, topM, leftM, rightM]`, metres NAVD88 and to each side), and for each end its `approaches`, whether it is `square` (it meets another deck or the grid's edge) and whether its approach stops at the edge (`approachAtEdge`) |
+| `measured.json` | The highest class 17 surface along each run. Only V46 reads it                                                                                                                                                                                                                                                                                           |
+| `unseen.json`   | The stations of a slab over 2 m up with no point of the cloud within 1 m of the top, each with why: `under a deck`, `no point` or `not seen`                                                                                                                                                                                                             |
+| `inputs.json`   | The hashes of code, config and inputs                                                                                                                                                                                                                                                                                                                    |
+
+`STRUCTURES` (`pipeline/structures.ts`) names the decks of a great bridge by place, not by id: `golden-gate-bridge` and `bay-bridge-west`.
+
+**The command.** `npm run pipeline -- decks [--force] [--jobs <n>] [--fixture]`. It needs uv, the roads, the basemap and the USGS elevation locked and in the raw cache, and the network for points not yet in `ept/`. It never reads the ground surface. A run that fails locks nothing. 136 to 156 s and 6 to 8 GB over 8 processes; `--jobs 5` takes 260 s and 4.7 GB for the same bytes. `--fixture` locks the mini's one overpass from `pipeline/test/fixtures/mini/decks.json`, with no Python.
+
+**The gate.** `build` stops when the roads or the basemap in the lock are not those recorded, and says to run `decks`. Another USGS file, LiDAR lock, code or config only warns, on live builds. The code hash covers `DECKS_CODE_PATHS` (`pipeline/lib/version.ts`) with uncommitted changes, so commit before a run; `land.ts` and `sides.ts`, which only `build` runs, are not in it.
+
+**Reuse.** An earlier run with the same code, config and inputs is restored from `decks-index/<key>.json` in the shared cache (`decks: reused <key>`). `--force` runs in full.
+
+## In `build`
+
+`pipeline/steps/deck-files.ts`, with `landDecks` (`pipeline/lib/decks/land.ts`). It needs the ground surface too; the locked lines do not move when the ground does, only their landings.
+
+1. **Straight sides** (`straightSides`, `sides.ts`). The measured widths jump where the cloud's points run on past the deck: at a crossing, a sign, a neighbour. Each side takes the median over 80 m, loses a flare or a notch shorter than 40 m, and moves by at most 1 m in 5. The taper comes out of the wide part, so a widening of 60 m keeps about half of its width. Decks that touched still touch, unless one would hide a road just under the other: a side stops before that, over the whole stretch between two stations. Footbridges and lines with no slab stay as measured. The numbers are `SIDES`, beside the code and not in `DECKS`: a change there needs a build, never a `decks` run. Of 503 jumps of 2 m or more within 6 m, 5 are left, none on an edge that shows.
+2. **Ends.** An end over the ground follows its approach to the first station within `landedM` of it (`landed`). With the approach used up it ends in a solid face (`solid`), or `square` where the map's edge cuts the road. An end that meets a deck, and a footbridge's that does not land (it leads into a building), is `square`. Of the ends 740 are landed, 553 square and 9 solid.
+
+`decks.bin` (49,931 B; `src/lib/data/decks-codec.ts`: `SFHD`, a version, a JSON table, then the stations in columns, raw-deflated) is named in the manifest as `decks: { file, bounds }`. The bounds are the ground grid's.
+
+## On the map
+
+`src/lib/map/decks/`. The mesh worker fetches `decks.bin` only for a map with a ground and makes one mesh of it; the mesh layer draws it.
+
+- **Slab.** 1.5 m thick, in the `deck` colour, lit as the buildings are. No zoom fade and no fog. It is drawn at least as wide as its road is painted. Near the ground it is drawn nearer, as whatever lies on the ground is ([mesh-lots.md](mesh-lots.md), "On the ground"), and less so with height.
+- **Paint.** The road, path or rails, with the casing, as the basemap's own style has them at the zoom (`deckPaint` reads the style's layers and throws on a property it does not know). `DECK_PAINTS` is the order they are drawn in.
+- **Off the ground.** `withoutBridges` (`bridges.ts`) takes the bridges inside the bounds out of the basemap's line layers. A basemap line merged with one that reaches past the bounds stays whole on the ground: at zoom 12 to 14 that is 1.8 to 2.6 km, most of it the Bay Bridge's east end.
+- **Names stay on the ground**, by ruling: without them the Golden Gate has no name. Beside a high deck in a tilted view the name lies next to the bridge, on the water.
+- **Plazas under the water.** `landuse_pedestrian` is painted under `water` on every map (`pedestrianUnderWater`, `src/lib/map/basemap.ts`). Over it, the outlines of the Golden Gate's and the Bay Bridge's walks lay on the bay as pale strips. On land nothing changes.
+- **Picking.** A deck is nothing to press, and hides what is under it from a press and from the stop tooltip ([mesh-lots.md](mesh-lots.md), "Picking").
+- **When they fail.** The file is asked for again after 1 and 3 s, but not when it is missing (a 404) or does not decode. Then, or when the program does not compile, the map says once `map decks: <reason>; bridge roads are on the ground`, and the basemap's bridges go back. A flat map does the same. A dataset with no `decks` keeps its bridges on the ground.
+- `meshStats().decks` counts the decks drawn.
+
+## Made models
+
+`STRUCTURE_MODELS` (`src/lib/map/structures.ts`) is empty. To add a model: give its bridge a row in `STRUCTURES` if it has none (that needs a `decks` run), then a row in the table with that id, the glb, where it stands and `generatedDecks`, `keep` or `replace`. How its metres are read and what to mind: [mesh-lots.md](mesh-lots.md), "Made bridge models". Nothing yet checks that an id in the table is one in `STRUCTURES`.
+
+## V46
+
+`checkV46` (`pipeline/steps/check.ts`; the measuring is in `pipeline/steps/deck-checks.ts`) holds `decks.bin` to the basemap and to the cloud:
+
+- **Every bridge has a deck.** Each bridge the basemap draws at zoom 15 on the ground grid, read every 5 m, has a deck of its group (road, path, rail) within 2 m. At 5 m the Bay Bridge's lower deck could be lost and its neighbour be taken for it. `EXCUSED_BRIDGES` lists the stretches with none, by ruling, both of the Transbay busway: 113 m under the freeway at (-122.39445, 37.78392), which the LiDAR does not see, and 47 m at (-122.39296, 37.78512), where the ramp's deck stands for both. An entry that is not needed fails, and a new one needs a ruling.
+- **They are at the measured height.** In each group at most 5% of the length in `measured.json` is over 0.5 m off, 0.75 m for paths.
+- **No single deck is off.** One off by more than that on over half of its own measured places is named and fails. It needs 5 places.
+
+On this build 95,323 m of bridges are looked at; 12 of 58,336 m of road, 10 of 14,164 m of path and no rail are off. **320 decks (18,395 m) are not judged one by one**: they have under 5 measured places of their own, being lower decks, slabs the LiDAR does not mark, or short. 26 decks (408 m) could be missing with no fault raised, since another stands within 2 m; none is a bridge anyone would look for.
+
+The report lists what no check can judge (`report.json`, `decks`), to look at by hand:
+
+| List               | Holds                                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workedOutLongest` | The ten longest decks whose height is mostly worked out (rule `worked-out`). First three tracks at Daly City BART (886, 872 and 853 m), then a street south of the city (286 m at -122.39919, 37.68767) |
+| `notSeen`          | 43 stretches of slab over 2 m up where the cloud shows nothing, 216 m in all. Another 4,638 m lie under a deck and 3,314 m where there is no point                                                      |
+| `lowCrossings`     | Bridges under 2 m over a road they cross. Two: 18th Street at (-122.39299, 37.76279), 0.07 m over, and the path beside it, 0.64 m                                                                       |
+
+## What to run again
+
+| Changed                                                    | Run                                                                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `fronts`, `solids`, commit the lock, `build`                                                                        |
+| The basemap, the USGS elevation or the LiDAR lock          | the same                                                                                                                               |
+| `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fronts --fixture`, `solids --fixture`, `fixture --update-golden` |
+| `sides.ts`, `land.ts`, `deck-files.ts` or `deck-checks.ts` | `build`, and `fixture --update-golden`                                                                                                 |
+| `src/lib/map/decks/`                                       | nothing in the pipeline: `decks-check.bench` ([map-perf.md](map-perf.md), "Bridge checks") for pictures                                |
+
+`ground` is needed only when `decks.json` moved; it is reused when not. `fronts` and then `solids` follow a new ground, whose pavements they read ([house-fronts.md](house-fronts.md)); `build` names them when they are due. After a `decks` run compare the ground grids: 1.6% of the length that goes into the ground's fill is a guess inside a measured line, and one that moves can move the ground (at (-122.42595, 37.78413), 1 m of deck moved it by 3 m).
+
+## Known limits
+
+**Heights and places**
+
+- The three Daly City BART tracks are guesses at 86.5, 89.8 and 91 m in one station, with no platform between them.
+- The cloud has no point south of 37.7028 (37.7039 at the BART tracks), nor on three footbridges in Marin, at (-122.4745, 37.8339) and (-122.5291, 37.8159): 3,314 m of slab, whose heights rest on the USGS elevation. It does cover the Golden Gate to its north end, and Yerba Buena.
+- One height a station: no cross slope, and stairs come out as ramps.
+- Footbridges whose end is wrong: Alcatraz (-122.42197, 37.82709) ends 13.4 m up, `w941869561` 7.5 m up. Piers at (-122.39700, 37.80245), (-122.39739, 37.80064), (-122.41499, 37.80933) and Treasure Island's jetties are drawn as bridges.
+- Two Embarcadero Center footbridges are off: `w944870404` follows a canopy, 3 m high, and `w775423368` slopes where it is level.
+
+**Edges**
+
+- Gaps of 0.5 to 2.6 m between slabs that touched, about 150 m of seam in all. Most lie where a ramp leaves a road that is a little lower and has no station for 20 to 80 m: a side can only be narrowed at a station, so it is narrow all the way. The widest are beside the ramp on Yerba Buena (-122.36172, 37.81364), over 7th Street on 80 (-122.40616, 37.77538) and by the Presidio (-122.46930, 37.80126). A station where the limit lies would close them.
+- A deck still hides a road just under it at 4 places, 17 m read every metre (158 m with the measured widths), and no rail: 10 m of a ramp at (-122.40527, 37.74936) and 7 m of the cross street at John Daly Boulevard (-122.47098, 37.70507). They lie on approaches, which are added after the sides are straightened. None was clear with the measured widths.
+- Two decks are drawn narrower than they are: 280 at (-122.39534, 37.74495), its corner cut by up to 5 m, and the road on Yerba Buena at (-122.36449, 37.81051), by up to about 8 m on its south-east side.
+- The decks stop at the edge of the ground grid, a step in the Bay Bridge at zoom 14 to 17; the basemap's road goes on at the level of the water.
+
+**Looks**
+
+- Names of streets under a deck print over it, as they do over buildings.
+- The canopies in the Geary underpass and the Bay Bridge's first tower are solid blocks: they are buildings, drawn as everywhere.
+- In the dark theme the decks are lighter patches when far away, and the Bay Bridge's approach has a broken dark line at zoom 17.
+- Ramps have no road width under zoom 13: they are thin, broken slabs.
+- With height limits on, a press on a deck on the simulation opens the zoning area under it: the area is found by place, not by the pick.

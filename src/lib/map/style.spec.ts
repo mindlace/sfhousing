@@ -1,3 +1,6 @@
+import { layers, namedFlavor } from '@protomaps/basemaps';
+import type { LayerSpecification } from 'maplibre-gl';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseManifest, type Manifest } from '$lib/data/manifest';
@@ -112,6 +115,80 @@ describe('buildStyle (U7)', () => {
       });
     }
   }
+});
+
+describe('bridge decks', () => {
+  /** Taken before the style knew of decks, then again with the terrain's lowest zoom at 8. */
+  const BEFORE = {
+    light: '14881079d5ea8dda3f02595bf64c87eb434e96ca54599b8516b657d18782a13c',
+    dark: '114d8cb91a019652bf22f5e0c24779abc33c34146f422522bc57890994c7606b'
+  };
+  const SPLIT_BEFORE = {
+    light: '811604ecf4cbf4c8ad5f4927081084716ec18505e83ff0f0033ce70be222f72a',
+    dark: 'c17bbfdcc714a057450e3f22b2b856e7e0fba0427278f7e947ce277c5ab7f32f'
+  };
+  /** The house numbers, which the style had then: the first of its labels. */
+  const houseNumbers = (theme: Theme) => {
+    const flavor = { ...namedFlavor(theme === 'light' ? 'white' : 'black') };
+    flavor.address_label = TOKENS[theme].label;
+    flavor.address_label_halo = TOKENS[theme].land;
+    const numbers = layers('protomaps', flavor, { lang: 'en' }).find(
+      (l) => l.id === 'address_label'
+    ) as LayerSpecification & { layout: Record<string, unknown> };
+    return {
+      ...numbers,
+      layout: { ...numbers.layout, 'text-font': [FONT_RENAME['Noto Sans Italic']] }
+    } as LayerSpecification;
+  };
+  /**
+   * The style's hash with the two changes made since undone: pedestrian areas over the water, and
+   * house numbers.
+   */
+  const hash = (m: Manifest, theme: Theme) => {
+    const style = buildStyle(m, theme);
+    const [moved] = style.layers.splice(
+      style.layers.findIndex((l) => l.id === 'landuse_pedestrian'),
+      1
+    );
+    style.layers.splice(
+      style.layers.findIndex((l) => l.id === 'landuse_pier'),
+      0,
+      moved
+    );
+    style.layers.splice(
+      style.layers.findIndex((l) => l.id === 'water_waterway_label'),
+      0,
+      houseNumbers(theme)
+    );
+    return createHash('sha256').update(JSON.stringify(style)).digest('hex');
+  };
+  const { decks: _decks, ...plain } = raw;
+
+  it('without decks is the style as it was, to the byte, but for pedestrian areas and house numbers', () => {
+    const m = plain as unknown as Manifest;
+    for (const theme of themes) {
+      expect(hash(m, theme)).toBe(BEFORE[theme]);
+      expect(hash({ ...m, splitRoads: true }, theme)).toBe(SPLIT_BEFORE[theme]);
+    }
+  });
+
+  it('with them only the filters of the road layers change', () => {
+    for (const theme of themes) {
+      const [was, now] = [{ ...base, decks: undefined }, base].map((m) => buildStyle(m, theme));
+      const changed = now.layers.filter(
+        (l, i) => JSON.stringify(l) !== JSON.stringify(was.layers[i])
+      );
+      expect(changed.length).toBeGreaterThan(0);
+      expect(changed.map((l) => (l as { 'source-layer'?: string })['source-layer'])).toEqual(
+        changed.map(() => 'roads')
+      );
+      const filterless = (s: typeof was) => ({
+        ...s,
+        layers: s.layers.map((l) => ({ ...l, filter: null }))
+      });
+      expect(filterless(now)).toEqual(filterless(was));
+    }
+  });
 });
 
 describe('themePaintDiff (U7)', () => {
@@ -322,7 +399,7 @@ describe('terrain and hillshade', () => {
         url: 'pmtiles:///data/fixture-0/terrain.pmtiles',
         encoding: 'terrarium',
         tileSize: 256,
-        minzoom: 10,
+        minzoom: 8,
         maxzoom: 15
       });
     expect(ids.indexOf('hillshade')).toBe(ids.indexOf('water') - 1);

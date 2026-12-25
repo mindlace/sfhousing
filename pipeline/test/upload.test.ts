@@ -186,8 +186,13 @@ const CHECKS_KEY = checksKey(REPO_ROOT, KEYS.simulation);
  * A publishable live dataset, as a live build writes it, its two groups kept in the cache and its
  * checks recorded as passed.
  */
-async function liveDir(report: Record<string, unknown> = {}) {
-  const d = outDir(LIVE, report, { groups: KEYS });
+async function liveDir(
+  report: Record<string, unknown> = {},
+  manifestExtra: Record<string, unknown> = {},
+  extraFiles: Record<string, string> = {}
+) {
+  const d = outDir(LIVE, report, { groups: KEYS, ...manifestExtra });
+  for (const [name, text] of Object.entries(extraFiles)) writeFileSync(join(d, name), text);
   writeFileSync(join(d, 'fonts', 'OFL.txt'), 'licence');
   const address = await contentAddress(d, LIVE);
   const file = join(d, 'manifest.json');
@@ -488,6 +493,35 @@ describe('upload', () => {
       expect(keys.filter((k) => /^data\/files\/[0-9a-f]{64}\/OFL\.txt$/.test(k))).toHaveLength(1);
       expect(keys.filter((k) => k.endsWith('/0-255.pbf'))).toHaveLength(STACKS.length);
       expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    it('sends decks.bin by its content, and refuses it changed or missing', async () => {
+      const decks = { file: `/data/${LIVE}/decks.bin`, bounds: [-122.53, 37.68, -122.33, 37.84] };
+      const dir = await liveDir({}, { decks }, { 'decks.bin': 'decks' });
+      const key = await keyFor(dir, 'decks.bin');
+      expect(key).toMatch(/^data\/files\/[0-9a-f]{64}\.bin$/);
+      const { t, calls } = fakeTarget();
+      // Not `live`: it makes a dataset of its own and keeps its groups under the same keys.
+      const own = { outDir: dir, datasetVersion: LIVE };
+      expect(await upload(opts(t, own))).toBe(0);
+      expect(putKeys(calls)).toContain(key);
+
+      const refused = async () => {
+        const target = fakeTarget();
+        const logs: string[] = [];
+        const log = (s: string) => logs.push(s);
+        expect(await upload(opts(target.t, { ...own, log }))).toBe(1);
+        expect(putKeys(target.calls)).toEqual([]);
+        return logs;
+      };
+      writeFileSync(join(dir, 'decks.bin'), 'another');
+      expect(await refused()).toEqual([
+        expect.stringMatching(/^refusing to upload: decks\.bin .*rebuild/)
+      ]);
+      rmSync(join(dir, 'decks.bin'));
+      expect(await refused()).toEqual([
+        `refusing to upload: manifest names /${key} but ${dir}/decks.bin is missing`
+      ]);
     });
 
     it('sends only what staging does not hold, and says so last', async () => {

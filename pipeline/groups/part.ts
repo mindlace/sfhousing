@@ -5,6 +5,7 @@ import { BuildError } from '../lib/build-error';
 import type { InvariantResult } from '../lib/invariant-result';
 import type { Lock } from '../lib/lock';
 import type { ChunkOut } from '../steps/chunks';
+import type { DeckLists } from '../steps/deck-files';
 
 export interface GroupInput {
   lock: Lock;
@@ -59,6 +60,12 @@ export interface MapPart extends GroupPart {
   /** Buildings by the Overture dataset they come from. */
   overtureContrib: { dataset: string; n: number }[];
   wrote: { meshTiles: boolean; ground: boolean };
+  /** Of the decks.bin it wrote, for the manifest and the build report; absent without one. */
+  decks?: {
+    /** The ground grid's, WGS84: west, south, east, north. */
+    bounds: [number, number, number, number];
+    lists: DeckLists;
+  };
 }
 
 /**

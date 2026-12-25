@@ -72,7 +72,10 @@ export default defineConfig({
     // Since 4.177 every wrangler command an agent runs warns on stderr to use the `cf` CLI, and
     // signoff fails on stderr. This is wrangler's own switch for that banner; it also hides
     // wrangler's update, Node version and deprecation notices.
-    env: { WRANGLER_HIDE_BANNER: 'true' },
+    // CHOKIDAR_USEPOLLING: wrangler watches the built files and restarts the server on any notice of
+    // them. On a busy disk macOS delivers the build's own notices half a minute late, and the
+    // restart cut off the pages under test; polling goes by the files' times, which have not moved.
+    env: { WRANGLER_HIDE_BANNER: 'true', CHOKIDAR_USEPOLLING: 'true' },
     // A reused :4173 server may be a stale build from another worktree, which silently tests the wrong code; Playwright now fails loudly if the port is busy.
     reuseExistingServer: false,
     timeout: 180_000

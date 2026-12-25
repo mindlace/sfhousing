@@ -1,0 +1,806 @@
+<article>
+  <header>
+    <h1>Bridge decks: implementation plan</h1>
+    <p>Step 3 of the topography design: every bridge and overpass a deck at its real height, the street beneath it on the ground, and the last loose ends of the terrain.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task (never superpowers:executing-plans, by the owner's standing rule). Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+  <section id="sec-for-the-owner">
+    <h2>For the owner</h2>
+    <p><strong>What you will see.</strong> Every bridge, ramp and overpass stands at its real height, with the street level beneath. The Golden Gate's roadway is 82 m up at mid span. Distant hills no longer flatten, Marin's headlands lose their combed look, and the small houses missing at one zoom level are back.</p>
+    <p><strong>What changes from the design.</strong> A made model can stand with its bridge's decks or replace them, as you decided. Measuring moved three starting numbers: a deck may run on 100 m to reach the ground, an unseen lower deck sits 8 m down everywhere, and footbridges from 2 m up are found. Sidewalks on a bridge are painted on it, with no slab of their own.</p>
+    <p><strong>Known limits.</strong> Decks are level across, so a banked ramp's outer edge can be over half a metre off. About 3.5 km of bridge, mostly past the county line, has no measurements and is estimated. Daly City BART's roof is taken for its deck. At the Golden Gate's north end, 108 m of road is also painted on the hillside below. The Bay Bridge's last kilometre before the map's edge also shows on the water when zoomed out.</p>
+  </section>
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <dl>
+      <dt>Goal</dt>
+      <dd>On a dataset with <code>decks.bin</code> the map draws every bridge road, ramp, rail line and footbridge as a slab at its real height with the road painted on it, and nothing of it on the ground. On a dataset without the file the map is today's.</dd>
+      <dt>Architecture</dt>
+      <dd>A new command, <code>decks</code>, takes centrelines from Overture's roads and heights from the point cloud and locks them as <code>bridge-decks</code>. <code>ground</code> refills the street under them, and <code>build</code> lands their ends on the ground and writes <code>decks.bin</code>. In the browser the mesh worker turns the file into one mesh. <code>MeshLotsLayer</code> draws it after the building models, slab first and road paint over it, with widths and colours read from the ground's own road layers.</dd>
+      <dt>Tech stack</dt>
+      <dd>TypeScript, Svelte 5, MapLibre GL 6.22.0, WebGL2 custom layer, <code>@protomaps/basemaps</code> 5.7.2, DuckDB, tippecanoe 2.79.0, Python 3.14 through uv (numpy, scipy, laspy), Vitest, Playwright. No new dependency.</dd>
+      <dt>Spec</dt>
+      <dd><a href="../specs/2026-12-21-topography-design.html">docs/superpowers/specs/2026-12-21-topography-design.html</a>, sections "Bridges and overpasses" and "How we know it works". Read it first. Read <code>docs/dev/mesh-lots.md</code> before Tasks 3 to 8, and <code>docs/dev/ground.md</code> and <code>docs/dev/pipeline.md</code> before Tasks 2 and 9 to 17.</dd>
+      <dt>From steps 1 and 2, already merged</dt>
+      <dd><code>GroundGrid</code>, <code>groundAt(g, lng, lat)</code>, <code>decodeGround</code>, <code>encodeGround</code> (<code>src/lib/data/ground-codec.ts</code>); <code>inflateRawBody</code> (<code>src/lib/data/column-file.ts</code>); <code>MapGround</code> with <code>state</code> <code>flat | loading | ready</code> and <code>view.nearerShare</code>, <code>groundFiles(m)</code> (<code>src/lib/map/ground/map-ground.ts</code>); <code>depthNudge</code>, <code>groundErrorM</code> (<code>ground/depth.ts</code>); <code>WALL_FOOT_M</code> = 10 (<code>ground/stand.ts</code>); the <code>ground-surface</code> artifact with its gate and reuse (<code>pipeline/lib/ground/artifact.ts</code>, <code>pipeline/steps/ground-reuse.ts</code>), which <code>decks</code> copies in form.</dd>
+    </dl>
+  </section>
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>A slab is 1.5 m thick with a top, sides and underside, level across, lit like the buildings, and open beneath. Its width is its real width, or the painted road's when that is wider.</li>
+      <li>The road on a deck has the colour, casing and on-screen width of the same road on the ground, at every zoom and in both themes.</li>
+      <li>Inside the ground grid, bridge roads and rail are off the ground from zoom 12, where the basemap starts to mark them, and their names are not drawn. Tunnels keep their faint line.</li>
+      <li>Decks hide what is under them and can be hidden by buildings and hills. They cannot be selected.</li>
+      <li>A bridge road never disappears. Whatever stops the decks from being drawn puts the bridge roads back on the ground.</li>
+      <li>Heights are metres NAVD88. Rules, in order: measured; recovered from unclassified points 2 to 20 m above the ground; a lower deck read at its shoulder, else 8 m below the upper; worked out, its top 6.4 m over a road and 3.5 m over a path. Decks that meet share one height. An end carries on along its road's measured surface until it is within 0.3 m of the ground; after 100 m it ends in a solid face. Foot and cycle bridges are 3 m wide. (The spec calls its 3 to 15 m, 6 m and 60 m starting points, to be tuned; the study of 24 December tuned them.)</li>
+      <li>The build fails if a bridge road in the basemap has no deck along it. Where the LiDAR sees a deck from above, the drawn one is within 0.5 m of it for 95% of its length.</li>
+      <li><code>decks</code> is an optional manifest entry. No feature flag.</li>
+      <li>No simulation output changes: the files under <code>scenarios/fzp/</code> stay the same byte for byte apart from the dataset version. Do not refetch any source that is already locked, <code>overture-buildings</code> above all.</li>
+      <li>Do not edit <code>pipeline/lidar-raster/pyproject.toml</code>, <code>uv.lock</code> or <code>sfh_lidar/</code>. They are in the code hash of the roof fits (<code>pipeline/lib/version.ts</code>, <code>ROOF_FITS_CODE_PATHS</code>), and a change there means fitting every roof again.</li>
+      <li>Judged from the air. The small remaining gaps under far walls are accepted: do not touch them. The brush ring stays as it is.</li>
+      <li>Descriptive names, never Greek letters. 2-space indent, single quotes, no trailing commas, 100 columns.</li>
+      <li>Conventional Commits. No Claude or AI attribution in code, docs, commits or the PR. Multi-line messages with several <code>-m</code> flags or <code>-F &lt;file&gt;</code>, never a heredoc. Stage by explicit path. Never bare <code>git stash</code>.</li>
+      <li>Everything runs in the foreground, with at most 10 processes. Port 4173 is shared: check <code>lsof -nP -iTCP:4173 -sTCP:LISTEN</code>, wait while it is taken, never kill what holds it.</li>
+      <li>Signoff fails on server stderr, on sleeps and raised timeouts, and on retried flakes. Every test calls <code>expect</code>. A test written here with <code>…</code> for its body asserts exactly what its name and its comment say, with the numbers given.</li>
+      <li>"Run it" means the task's own spec files, no more; the full suite is signoff's: <code>npx vitest --run --project server &lt;file&gt;</code>, <code>--project client</code> for <code>*.svelte.spec.ts</code>, <code>--project pipeline</code> for <code>pipeline/test/*</code> (its <code>lidar-python.test.ts</code> runs the Python tests). Each new test is run and seen to fail before the code is written.</li>
+    </ul>
+  </section>
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ol>
+      <li><strong><code>decks.bin</code> fails, or comes long after the hills.</strong> The bridge roads return to the ground with one warning, or the decks appear in one step. Loading never shows a road both ways, and no failure leaves a gap where a freeway was. (While they load, the bridge is not drawn, as the buildings are not.) Pinned in Tasks 3 and 6.</li>
+      <li><strong>Zoomed out to 11 or 12.</strong> The two sides of a freeway and its ramps lie closer than their painted width, so slabs overlap. The road must still read as one line with a clean casing, with no flicker as the map turns. Pinned in Task 5.</li>
+      <li><strong>A low overpass over ground drawn coarsely.</strong> At zoom 12 the drawn hills are up to 9.7 m off, which is more than the height of most overpasses. The deck must not sink into them, and a high one must not show through a building. Pinned in Task 4.</li>
+      <li><strong>A press on a stop, a cleared lot or a building hidden under a deck.</strong> Nothing is selected and no tooltip opens; beside the deck everything still answers. Pinned in Task 7.</li>
+      <li><strong>A lost graphics context, or a theme change, with decks up.</strong> The decks come back, or take the new colours, together with the ground's roads. Pinned in Tasks 4 to 6 and 8.</li>
+    </ol>
+  </section>
+  <section id="sec-decisions">
+    <h2>Decisions the spec left open</h2>
+    <ul>
+      <li><strong>A made model can add to its decks (owner's decision, 2026-12-24; amends the spec).</strong> The spec has a structure's model take the place of its generated decks. It can now also stand with them. The next piece of work, not in this plan, is made models of the Golden Gate Bridge and the Bay Bridge's western span: towers, cables and trusses, in the buildings' plain colour, with the generated decks carrying the road. Task 8 ships what those need. The eastern span has its generated decks and no model.</li>
+      <li><strong>Order of the two commands (my call; the spec has the ends landed in <code>decks</code>).</strong> Decks need the ground at their ends, and the ground's refill needs the decks' heights: a circle. It is cut by landing the ends last. <code>decks</code> reads the LiDAR tiles and the point cloud, never <code>ground-surface</code>, and keeps with each end the next 100 m of its road at the height the LiDAR gives its surface. <code>ground</code> takes <code>bridge-decks</code> as an input. <code>build</code>, which has both, only finds where along those 100 m the deck has reached the ground.</li>
+      <li><strong><code>decks.bin</code> holds centrelines, not triangles (builder's call).</strong> Each station has a place, a top height and a width to each side. The slab must widen with the painted road as the map zooms out, so its edge is worked out in the shader anyway.</li>
+      <li><strong>Road paint is read from the built style's ground layers (builder's call),</strong> not copied. The basemap's own <code>roads_bridges_*</code> layers have other widths and would show a step at each abutment.</li>
+      <li><strong>No fog on decks (my call).</strong> Buildings thin out near the draw distance because they stop there (<code>docs/dev/mesh-lots.md</code>, "Fog and sky"). Decks have no such edge, and one that thinned would leave a hole in the freeway.</li>
+      <li><strong>Clearing the drawn ground (builder's call).</strong> A deck takes the ground's own depth nudge (<code>view.nearerShare</code>), fading to none where it stands twice <code>groundErrorM(zoom)</code> above the ground. Roads painted on the ground and low overpasses clear the coarse hills; the Golden Gate is drawn exactly where it is.</li>
+      <li><strong>A pick finds a deck and stops there (builder's call).</strong> Decks are drawn into the pick pass under one id of their own.</li>
+      <li><strong>Transit stops (builder's call).</strong> They stay on the ground, painted under the roads as today, so a deck hides those beneath it. No transit line is drawn on the map (<code>src/lib/map/style.ts:308</code>), so nothing else rides on a road.</li>
+      <li><strong>At the edge of the ground grid (my call): keep the road on the ground past it, with <code>within</code>.</strong> The map shows the East Bay behind a tilted view, and the basemap marks 50 km of motorway and ramp there as bridge at zoom 12. <code>within</code> takes a tile's line all or not at all, and does not mix with old-form filters, so each road layer's filter is rewritten as an expression. Tried on the locked basemap: the rewritten filters choose the same features in all 884,739 cases, and the only bridge of note that stays on the ground inside the grid is the last kilometre of each Bay Bridge roadway, with its path, at zooms 12 to 14. It lies under its deck there, a few pixels off. At zoom 15 nothing does. Drawing those decks too would need heights for 50 km with no LiDAR; it was not worth one kilometre.</li>
+      <li><strong>Below zoom 12 (my call): both.</strong> The basemap marks no bridge there, so its road stays on the ground under the deck. At zoom 11 the Golden Gate's deck is about 2 pixels from it.</li>
+      <li><strong>The basemap stays as it is locked.</strong> Its bridges match the road release within 5 m but for 0.82 km, which <code>decks</code> reads from the basemap itself. A newer basemap matches worse.</li>
+      <li><strong>Not mended:</strong> decks level across (over 0.5 m off at the outer edge on 14 to 19% of motorway and ramp samples); 3.5 km with no LiDAR; Daly City BART's roof read as its deck, looked at in Task 16; stretches neither source marks as bridge, the longest the Transbay ramp's 218 m and 108 m at the Golden Gate's north end, which get a deck but keep their road on the ground too.</li>
+      <li><strong>Past the ground grid's edge (my call): reach further.</strong> Marin looks combed because <code>halveGrid</code> repeats the grid's last row (<code>pipeline/lib/ground/terrain.ts:22</code>). The locked USGS file covers 37 to 38 north and the basemap's zoom 10 tiles draw the land there, so the coarse terrain tiles take real heights instead. <code>ground.bin</code> does not grow, and nothing stands out there.</li>
+      <li><strong>Already mended, no task.</strong> The comments and doc lines left over from step 2's reviews.</li>
+    </ul>
+  </section>
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New files, and the existing ones each task changes</caption>
+      <thead>
+        <tr><th scope="col">File</th><th scope="col">Holds</th><th scope="col">Task</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>src/lib/data/decks-codec.ts</code>; <code>manifest.ts</code></td><td>The deck file's types, write and read; the manifest entry</td><td>1</td></tr>
+        <tr><td><code>pipeline/lib/decks/{artifact,land}.ts</code>, <code>pipeline/steps/{decks,deck-files}.ts</code>, <code>pipeline/decks-config.ts</code></td><td>The locked artifact, landing the ends, the command, <code>decks.bin</code> in the build</td><td>2, 13</td></tr>
+        <tr><td><code>pipeline/test/fixtures/mini/{mini-decks,make-overpass}.ts</code></td><td>The test dataset's overpass and its road in the basemap</td><td>2</td></tr>
+        <tr><td><code>src/lib/map/decks/build.ts</code>; <code>mesh/{types,worker-core,layer}.ts</code></td><td>The mesh of all decks, and its load in the worker</td><td>3</td></tr>
+        <tr><td><code>src/lib/map/decks/{shaders,batch}.ts</code>; <code>mesh/layer.ts</code>, <code>palette.ts</code></td><td>Drawing decks on the graphics card</td><td>4, 5</td></tr>
+        <tr><td><code>src/lib/map/decks/paint.ts</code></td><td>The ground's road widths and colours at a zoom</td><td>5</td></tr>
+        <tr><td><code>src/lib/map/decks/bridges.ts</code>; <code>style.ts</code>, <code>SimMap.svelte</code></td><td>Bridge roads off the ground, and back</td><td>6</td></tr>
+        <tr><td><code>src/lib/map/mesh/{types,layer}.ts</code>, <code>SimMap.svelte</code></td><td>Pressing a deck</td><td>7</td></tr>
+        <tr><td><code>src/lib/map/structures.ts</code>; <code>mesh/{layer,lot-control,shaders,sim-buildings}.ts</code></td><td>The table of made bridge models</td><td>8</td></tr>
+        <tr><td><code>pipeline/steps/tiles.ts</code></td><td>The small houses at zoom 13</td><td>9</td></tr>
+        <tr><td><code>pipeline/lib/ground/*</code>, <code>ground-config.ts</code>, <code>lidar-raster/sfh_ground/*</code>; <code>src/lib/map/ground/far.ts</code></td><td>Terrain at zooms 8 and 9 and past the edge; decks the cloud does not mark, Blanken Avenue</td><td>10, 14</td></tr>
+        <tr><td><code>pipeline/sources/overture-roads.ts</code>; <code>steps/fetch.ts</code></td><td>The road source</td><td>11</td></tr>
+        <tr><td><code>pipeline/lib/decks/{runs,basemap-bridges,lines}.ts</code>, <code>pipeline/structures.ts</code>, <code>pipeline/lidar-raster/sfh_decks/</code>, <code>steps/decks-reuse.ts</code></td><td>Runs of bridge, and the deck rule on the real data</td><td>12, 13</td></tr>
+        <tr><td><code>pipeline/steps/{check,deck-files}.ts</code></td><td>V45</td><td>15</td></tr>
+        <tr><td><code>e2e/bench/ground-check.bench.ts</code>, <code>docs/dev/decks.md</code></td><td>Pictures to look at; the doc</td><td>16</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="sec-task-1">
+    <h2>Task 1: The deck file</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/data/decks-codec.ts</code>. Modify: <code>src/lib/data/manifest.ts:51-54,171</code>. Test: <code>src/lib/data/{decks-codec,manifest}.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// decks-codec.ts: imports nothing, as ground-codec.ts
+/** In the order the ground's layers draw their fills. */
+export const DECK_PAINTS = ['path', 'link', 'service', 'minor', 'major', 'highway', 'rail'] as const;
+export type DeckPaint = (typeof DECK_PAINTS)[number];
+export const DECK_RULES = ['measured', 'recovered', 'lower', 'worked-out', 'carried'] as const;
+export type DeckRule = (typeof DECK_RULES)[number];
+/** 'landed': meets the ground. 'solid': closed by a face down to it. 'square': closed by the
+ *  slab's own face, at another deck, a building's door or the edge of the map. */
+export const DECK_ENDS = ['landed', 'solid', 'square'] as const;
+export type DeckEnd = (typeof DECK_ENDS)[number];
+export interface Deck {
+  /** Its OpenStreetMap ways in order along it, 'w123+w456'; '#1', '#2' where decks share theirs. */
+  id: string;
+  /** A named structure's id (pipeline/structures.ts), or null. */
+  structure: string | null;
+  paint: DeckPaint;
+  /** False: only its road is painted, on the deck or the ground it lies on. */
+  slab: boolean;
+  rule: DeckRule;
+  ends: [start: DeckEnd, end: DeckEnd];
+  /** Stations along the centreline, at least two: degrees, metres NAVD88, metres to each side. */
+  lng: Float64Array;
+  lat: Float64Array;
+  topM: Float32Array;
+  leftM: Float32Array;
+  rightM: Float32Array;
+}
+export function encodeDecks(decks: readonly Deck[]): Uint8Array; // raw-deflated on disk
+export function decodeDecks(bytes: Uint8Array): Deck[]; // throws 'decks: …' on anything malformed</code></pre>
+        Layout: <code>SFHD</code>, u32 version 1, u32 length of a JSON table (every field but the columns, and each deck's station count), the table, then the columns of all stations in the order above. Places are int32 in 1e-7 degree, the difference from the station before; heights int16 and widths uint16, in decimetres. Numbers are stored byte plane by byte plane, lowest first, the signed ones zigzagged, as <code>ground-codec.ts</code> does.</li>
+      <li>Manifest: <code>decks: z.object({ file: RootRelativeUrl, bounds: z.tuple([…4 numbers]) }).optional()</code> after <code>ground</code>, and <code>add('decks', m.decks?.file)</code> after <code>ground</code> in <code>manifestFiles</code>. <code>bounds</code> is west, south, east, north of the ground grid: inside it every bridge has a deck.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> <code>npm ci</code> in the worktree (it has no <code>node_modules</code>). Write the failing tests:
+        <pre><code data-lang="ts">it('gives back every deck: places to 1e-7 degree, heights and widths to 0.05 m', …);
+it('keeps an empty file, two decks of different lengths, a height below 0, a null structure and one with no slab', …);
+it('refuses another magic, another version, a file cut short and one with bytes to spare', …);
+it('refuses to write a deck of one station, or a width over 6,553 m', …);
+// manifest.spec.ts
+it('takes a manifest with decks and one without, and lists decks after ground', …);
+it('refuses a decks url outside its own version', …);</code></pre></li>
+      <li id="t1-s2"><input type="checkbox"> Implement both. Run them. Commit: <code>feat(data): the deck file and its manifest entry</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-2">
+    <h2>Task 2: An overpass in the test dataset</h2>
+    <p>The artifact, the landing of ends and the build's step, driven by hand-made lines, so the map tasks have a real file to draw. Task 13 fills the same artifact from the city's data.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/decks/{artifact,land}.ts</code>, <code>pipeline/steps/{decks,deck-files}.ts</code>, <code>pipeline/decks-config.ts</code>, <code>pipeline/test/fixtures/mini/{mini-decks,make-overpass}.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts:193</code>, <code>pipeline/steps/{build,manifest,fixture}.ts</code>, <code>pipeline/test/fixtures/mini/{make-fixture.ts,README.md,sources.lock.json,raw/,golden/}</code>, <code>e2e/fixtures/data/fixture-0/</code></li>
+      <li>Test: <code>pipeline/test/{decks-artifact,decks-land,decks-command,manifest,golden}.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 1; <code>storeDerivedFile</code>, <code>readLock</code>, <code>writeLock</code>, <code>entryHash</code>, as <code>pipeline/steps/ground.ts</code> uses them.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// artifact.ts: the lock entry 'bridge-decks'
+export const DECKS_ID = 'bridge-decks';
+export const DECKS_FILES = {
+  decks: 'bridge-decks/decks.json', inputs: 'bridge-decks/inputs.json'
+} as const;
+export type LngLat = [number, number];
+/** A deck before its ends are landed. */
+export interface DeckLine extends Pick&lt;Deck, 'id' | 'structure' | 'paint' | 'slab' | 'rule'&gt; {
+  stations: [lng: number, lat: number, topM: number, leftM: number, rightM: number][];
+  /** The road past each end, every 2 m from the end outwards for up to 100 m, at the height of its
+   *  own surface; [] where the road stops. */
+  approaches: [[lng: number, lat: number, topM: number][], [lng: number, lat: number, topM: number][]];
+  /** The ends that meet another deck or the edge of the map: never carried on. */
+  square: [boolean, boolean];
+}
+export function parseDeckLines(json: unknown): DeckLine[]; // throws on another shape
+
+// land.ts
+export function landDecks(lines: readonly DeckLine[], g: GroundGrid): Deck[];
+
+// deck-files.ts
+export const DECKS_BIN = 'decks.bin';
+export const DECKS_DUMP = 'decks.json'; // the golden dump: decodeDecks, a line a deck
+export async function writeDeckFiles(a: {
+  decksFile: string | null; groundFile: string | null; outDir: string; live: boolean;
+}): Promise&lt;{ written: boolean; counts: Record&lt;string, number&gt;; warnings: string[] }&gt;;
+
+// decks-config.ts, so far
+export const DECKS = { landedM: 0.3 } as const; // Task 13 adds the rest</code></pre></li>
+      <li><strong>Landing.</strong> An end with its top more than <code>landedM</code> above the ground takes the stations of its approach, at the end's widths, up to the first that is within <code>landedM</code> of the ground or below it: <code>landed</code>. With the approach used up it is <code>solid</code>, but a <code>path</code> goes back to its own end and is <code>square</code>: such a footbridge leads into a building. A <code>square</code> end, and a line with no slab, stays as it is.</li>
+      <li>Without <code>bridge-decks</code> or without <code>ground-surface</code> in the lock, neither the file nor the manifest key is written.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// decks-land.test.ts, on made-up grids
+it('leaves an end already within 0.3 m of the ground as it is: landed, no new station', …);
+it('carries on along the approach’s own heights until the ground is within 0.3 m', …);
+it('ends in a solid face after 100 m, or where the road stops sooner', …);
+it('leaves a footbridge square at its own end when it does not land', …);
+it('leaves a square end alone, however high, and a line with no slab', …);
+it('stops where the deck would go under the ground', …);
+it('keeps id, structure, paint, slab and rule, and the order of the lines', …);
+// decks-artifact.test.ts
+it('reads back what it wrote, and refuses a line of one station or an unknown paint or rule', …);
+// decks-command.test.ts
+it('decks --fixture locks the two files by name and keeps the other entries', …);
+it('gives the same bytes twice', …);
+// manifest.test.ts
+it('names decks.bin after ground.bin, with the grid’s bounds, only when the build wrote it', …);</code></pre></li>
+      <li id="t2-s2"><input type="checkbox"> Implement <code>artifact.ts</code>, <code>land.ts</code>, <code>deck-files.ts</code> and <code>decksFixtureCommand</code> (form of <code>groundFixtureCommand</code>). Wire <code>writeDeckFiles</code> into <code>build.ts</code> after <code>writeGroundFiles</code> (<code>:572</code>), <code>decks</code> into <code>buildManifest</code> beside <code>ground</code> (<code>manifest.ts:80</code>), <code>decks.bin</code> into <code>DERIVED_LICENSE</code> (<code>build.ts:186</code>) and <code>DECKS_DUMP</code> into <code>fixture.ts</code> beside <code>GROUND_DUMP</code>. Run the tests.</li>
+      <li id="t2-s3"><input type="checkbox"> The overpass (<code>mini-decks.ts</code>, in the mini's local metres): one <code>major</code> deck, id <code>w1</code>, <code>measured</code>, no structure, along y = 130 from x = -60 to 80, top 29.2 m, 8 m to each side. It crosses San Carlos Street (x = -51) and Mission Street with its rails (x = 16), both in the extract, where the ground is level at 23.0 m; past x = 60 the ground climbs to 29.0 at x = 94 (<code>mini-ground.ts:29-43</code>). The lots lie south of y = 90, so it covers none. Its approaches stay at 29.2 m: west to x = -80, where the road stops, east to x = 140. Pin in <code>golden.test.ts</code>: <code>ends</code> is <code>['solid', 'landed']</code>, the first station is at x = -80 and the last at x = 94, and the ground under the deck at Mission Street is 23.0 m.</li>
+      <li id="t2-s4"><input type="checkbox"> Its road in the basemap. <code>make-overpass.ts</code> writes a <code>roads</code> layer at zooms 12 to 15 with tippecanoe: three <code>major_road</code> lines (<code>kind_detail</code> <code>primary</code>, <code>min_zoom</code> 12) along y = 130, x from -80 to -60, -60 to 80 (<code>is_bridge: true</code>) and 80 to 160. It joins them to the committed <code>protomaps-basemap</code> file with <code>tile-join -pk</code> and replaces that file. It is run once, by hand, and refuses a file that already has them. Decode the archive before and after: every other feature is still there, by layer and zoom. Say in the README what was added.</li>
+      <li id="t2-s5"><input type="checkbox"> Regenerate the mini in the order of <code>docs/dev/pipeline.md</code>, "Fixture", with <code>decks --fixture</code> just before <code>ground --fixture</code>. In the golden's diff only the manifest, the report, the source list and the new dump may move. Run <code>golden.test.ts</code> and <code>npx vitest --run --project server scripts/data-local</code>. Add the overpass and the order to the README and to <code>pipeline.md</code>. Commit: <code>feat(pipeline): bridge decks in the build, and an overpass in the test dataset</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-3">
+    <h2>Task 3: Decks in the mesh worker</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/decks/build.ts</code>. Modify: <code>src/lib/map/mesh/{types,worker-core,layer}.ts</code>. Test: <code>src/lib/map/decks/build.spec.ts</code>, <code>src/lib/map/mesh/worker-core.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>decodeDecks</code>, <code>groundAt</code>, <code>WALL_FOOT_M</code>, <code>MODEL_REF_TILE</code> and <code>unitsPerMetre</code> (<code>mesh/models.ts:9,42</code>), <code>GROUND_WAITS_MS</code> (<code>worker-core.ts:35</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// build.ts
+export const DECK_THICK_M = 1.5;
+export const DECK_STRIDE = 40;
+export interface DeckRange { structure: string | null; from: number; count: number } // indices
+export interface DeckMesh {
+  /** Interleaved, DECK_STRIDE bytes a vertex; places in MODEL_REF_TILE units. */
+  vertices: ArrayBuffer;
+  body: Uint32Array;
+  /** The road strip on the tops, drawn twice: casing, then fill. */
+  paint: Uint32Array;
+  bodyRanges: DeckRange[]; // one a deck with a slab, file order
+  paintRanges: DeckRange[]; // one a deck, by DECK_PAINTS and then file order
+}
+export function buildDeckMesh(decks: readonly Deck[], g: GroundGrid): DeckMesh;
+// types.ts
+// ToWorker 'init' gains `decksUrl: string | null`; FromWorker gains
+//   { type: 'decks'; mesh: DeckMesh } | { type: 'decksFailed'; message: string }
+// layer.ts, MeshLayerOptions
+decksUrl?: string | null;
+onDecks?: () =&gt; void;
+onDecksFailed?: (message: string) =&gt; void;</code></pre></li>
+      <li>A vertex carries: the centreline's place (2 floats), the mitred direction to its side (2 floats, at most 2 long), the real width to that side, its height, its height above the ground there, the distance along the deck in metres, and one packed word (paint index, side, body or paint). Heights are finished here; only the sideways step is left to the shader.</li>
+      <li>The body of a deck: a top, an underside, two sides and a face at each end. At a <code>solid</code> end that face runs down to <code>WALL_FOOT_M</code> below the ground. A deck with no <code>slab</code> has its paint strip only. Faces are wound as the tiles' are (<code>TILE_FRONT</code>, <code>layer.ts:349</code>).</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// build.spec.ts
+it('makes a closed slab: every body edge is shared by two triangles, front faces outward', …);
+it('puts the underside 1.5 m under the top', …);
+it('runs a solid end 10 m under the ground, and a landed one no deeper than the slab', …);
+it('mitres a bend so both edges keep their width, and holds a hairpin to twice it', …);
+it('keeps left and right apart on an uneven deck', …); // 4 m and 9 m, seen along it
+it('gives each vertex its height over the ground and the metres along its deck', …);
+it('gives a deck with no slab a road and no body', …);
+it('orders the paint by kind, and its ranges and the bodies’ cover the indices', …);
+// worker-core.spec.ts
+it('posts the decks once the ground is in, as one mesh', …);
+it('asks again after 1 and 3 s when the request fails, then posts decksFailed once', …);
+it('does not ask again for a 404 or a file that does not decode', …);
+it('posts neither when the ground failed, and nothing at all with no decksUrl', …);
+it('answers a tile while the decks are still loading', …);</code></pre></li>
+      <li id="t3-s2"><input type="checkbox"> Implement. The request goes out with the ground's, not after it; share the retry loop of <code>fetchGround</code> between the two. Messages read <code>decks: HTTP 503</code>. Run the tests and commit: <code>feat(map): build the decks in the mesh worker</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-4">
+    <h2>Task 4: Drawing the slabs</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/decks/{shaders,batch}.ts</code>. Modify: <code>src/lib/map/mesh/layer.ts:929-950,1405,1497</code>, <code>src/lib/map/palette.ts</code>. Test: <code>src/lib/map/decks/batch.gpu.svelte.spec.ts</code>, <code>src/lib/map/palette.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 3; <code>linkProgram</code>, <code>FILL_EXTRUSION_LIGHT_GLSL</code>, <code>lightUniform</code>, <code>depthNudge</code>, <code>groundErrorM</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// batch.ts: the decks on the graphics card, owned by MeshLotsLayer
+export interface DeckFrame {
+  matrix: Float32Array; // MODEL_REF_TILE's
+  light: { dir: ArrayLike&lt;number&gt;; intensity: number }; // lightUniform's
+  /** depthNudge for the ground's nearerShare, and the height over the ground where it is gone. */
+  nudge: number;
+  nudgeGoneM: number; // 2 * groundErrorM(zoom)
+  paint: Float32Array; // Task 5; zeros until then
+}
+export class DeckBatch {
+  constructor(gl: WebGL2RenderingContext, mesh: DeckMesh, theme: Theme);
+  /** Draws every deck but those of the `replaced` structures (Task 8). Returns how many. */
+  draw(frame: DeckFrame, replaced: ReadonlySet&lt;string&gt;): number;
+  setTheme(theme: Theme): void;
+  free(): void;
+  readonly gpuBytes: number;
+}
+// palette.ts: TokenName gains 'deck': light '#DCD7CB', dark '#2E3034'
+// layer.ts: MeshStats gains `decks: number`, drawn last frame</code></pre></li>
+      <li><strong>Place in the frame.</strong> After <code>#drawModels</code>, before <code>#drawSimSolids</code> (<code>layer.ts:938-943</code>), depth test and depth write on, back faces culled. Drawn only while <code>ground.state === 'ready'</code>, at every zoom, with neither the zoom fade nor the fog.</li>
+      <li><strong>Light.</strong> The face's direction from the screen derivatives, as flat tiles take it (<code>shaders.ts:426</code>), through <code>fillExtrusionLit</code> on the <code>deck</code> token. Its colour sits between the road's casing and the buildings; Task 16 looks at it.</li>
+      <li><strong>Context loss.</strong> The layer keeps the <code>DeckMesh</code>. <code>#releaseGl</code> drops the batch and the next <code>prerender</code> makes it again.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests on <code>mountMeshMap</code> (<code>mesh/test/gpu-map.ts</code>) with a hand-made hill (<code>src/lib/map/test/hill-grid.ts</code>) and decks from a blob URL:
+        <pre><code data-lang="ts">it('draws a deck with the ground showing between its underside and the street', …);
+it('hides a building under it, and is hidden by a taller one in front and by a hill', …);
+it('lights top, side and underside as a building’s faces of the same direction', …); // ±2 a channel
+it('is drawn at zoom 11 and at 18, and past the buildings’ draw distance at pitch 70', …);
+it('shows a deck 5 m over ground drawn 9 m too high at zoom 12.2', …);
+it('shows a road with no slab lying on ground drawn 9 m too high, and hides it behind a house', …);
+it('does not show a deck 40 m up through a building in front of it', …);
+it('draws nothing while the ground is held back or flat', …);
+it('comes back after a lost context', …);
+it('takes the dark token on a theme change', …);
+it('leaves a stage bar, a limit and a simulated building drawn after it as they were', …);</code></pre></li>
+      <li id="t4-s2"><input type="checkbox"> Implement <code>shaders.ts</code> and <code>batch.ts</code>; in <code>layer.ts</code> only the batch's life, its frame values and its call. A program that fails to compile calls <code>onDecksFailed</code> and leaves the rest of the layer drawing. Run it, with <code>mesh/layer.gpu.svelte.spec.ts</code> and <code>palette.spec.ts</code>. Commit: <code>feat(map): draw bridge decks</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-5">
+    <h2>Task 5: The road painted on the deck</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/decks/paint.ts</code>. Modify: <code>src/lib/map/decks/{shaders,batch}.ts</code>, <code>src/lib/map/mesh/layer.ts</code>, <code>src/lib/map/style.ts:172</code> (export the base layers). Test: <code>src/lib/map/decks/{paint.spec,paint.gpu.svelte.spec}.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// paint.ts
+/** The ground layers that draw each kind; null: that kind has no casing on the ground. */
+export const DECK_LAYERS: Record&lt;DeckPaint, { fill: string; casing: string | null }&gt; = {
+  highway: { fill: 'roads_highway', casing: 'roads_highway_casing_late' },
+  major: { fill: 'roads_major', casing: 'roads_major_casing_late' },
+  minor: { fill: 'roads_minor', casing: 'roads_minor_casing' },
+  service: { fill: 'roads_minor_service', casing: 'roads_minor_service_casing' },
+  link: { fill: 'roads_link', casing: 'roads_link_casing' },
+  path: { fill: 'roads_other', casing: null },
+  rail: { fill: 'roads_rail', casing: null }
+};
+/** Read once a theme from the style's base layers; throws on a layer or value it cannot read. */
+export function deckPaint(layers: readonly LayerSpecification[]): DeckPaintStyle;
+/** 12 floats a kind, DECK_PAINTS order: fill rgba, casing rgba, then metres: half the fill, half
+ *  the casing's outside, dash on, dash off. */
+export function deckPaintAt(
+  style: DeckPaintStyle, zoom: number, metresPerPixel: number
+): Float32Array;</code></pre></li>
+      <li>A width is the layer's <code>line-width</code> at the zoom: a number, or <code>interpolate exponential</code> over <code>zoom</code>, the only two forms the basemap's roads use. A casing's outside is its <code>line-gap-width</code> and twice its <code>line-width</code>. A dash is in line widths. Below a layer's <code>minzoom</code> the width is 0.</li>
+      <li>The slab's edge is the larger of its real side and half the casing's outside (half the fill, with no casing).</li>
+      <li><strong>Three passes in one place of the frame:</strong> all slabs with depth, then all casings, then all fills, tested against depth and leaving none. The paint is not lit. It is drawn as if 0.6 m nearer the eye (builder's call), so where two slabs of one freeway overlap the paint covers both, as the ground's casings lie under every fill, and a deck a level up still hides it.</li>
+      <li>The zoom is the map's own, as MapLibre takes for its lines, not the steady zoom.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// paint.spec.ts, on buildStyle's layers in both themes
+it('reads every kind’s layers from the style', …); // the guard on a basemaps update
+it.each([[15, 5], [18, 15]])('at zoom %i a highway is %f px wide', …);
+it('takes the ground’s layers, not roads_bridges_*: a major casing of 1 px at zoom 13', …);
+it('draws no link under zoom 13, rail at half opacity, dashed 0.3 and 0.75 widths', …);
+it('throws on a width written another way', …);
+// paint.gpu.svelte.spec.ts: a road drawn by the style's own layers on level ground, and the same
+// road on a deck at the ground's height 60 m beside it, read across both
+it.each([12.5, 14, 16, 17.5])('has the ground’s colours and widths at zoom %f', …); // ±1 px, ±2 a channel
+it('matches in the dark theme, before and after a theme change', …);
+it('widens the slab to the paint at zoom 12 and keeps its real width at 17', …);
+it('joins two overlapping slabs into one road: no casing or slab inside it at zoom 12', …);
+it('does not show the road of a deck 6 m lower through the upper one', …);
+it('paints a sidewalk with no slab on its bridge, and the bridge’s own road over it', …);
+it('gives the same picture again after the map turns by 1 degree and back', …);
+it('dashes rail along the deck without a jump between stations', …);</code></pre></li>
+      <li id="t5-s2"><input type="checkbox"> Implement. Run it, with <code>style.spec.ts</code>. Commit: <code>feat(map): paint the road on its deck as on the ground</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-6">
+    <h2>Task 6: Bridge roads leave the ground, and come back</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/decks/bridges.ts</code>. Modify: <code>src/lib/map/style.ts:172-204,398</code>, <code>src/lib/map/SimMap.svelte:716,767,827,881,919</code>. Test: <code>src/lib/map/{style.spec,SimMap.errors.svelte.spec}.ts</code>, <code>src/lib/map/decks/bridges.spec.ts</code>, <code>e2e/map.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// bridges.ts
+export interface MapDecks { file: string; bounds: [w: number, s: number, e: number, n: number] }
+/** The dataset's decks when it has them and both ground files, else null. */
+export function mapDecks(m: Manifest): MapDecks | null;
+/** An old-form filter as an expression; one already in that form comes back as it is. */
+export function asExpression(f: FilterSpecification): ExpressionSpecification;
+/** The layers, each that draws the `roads` source layer without the bridges inside `bounds`. */
+export function withoutBridges(
+  layers: readonly LayerSpecification[], bounds: MapDecks['bounds']
+): LayerSpecification[];
+/** What setFilter needs to undo it. */
+export function bridgesBack(m: Manifest): { id: string; filter: FilterSpecification | null }[];</code></pre></li>
+      <li><strong>One rule for every road layer,</strong> the <code>roads_bridges_*</code>, link, rail, pier and name layers and the <code>__lc</code> clones alike: <code>["all", asExpression(old), ["any", ["!", ["has", "is_bridge"]], ["!", ["within", box]]]]</code>. So past the grid a bridge is drawn as today. <code>box</code> is <code>bounds</code> as a polygon, 30 m wider each way, because a tile's lines run a little past its edge. The old filters use <code>all</code>, <code>==</code>, <code>!=</code>, <code>in</code>, <code>has</code> and <code>!has</code>, some with expressions among them; <code>asExpression</code> throws on any other. The two forms must not be mixed: an expression inside an old-form filter is read as always true, without an error.</li>
+      <li><code>buildStyle</code> applies <code>withoutBridges</code> when <code>mapDecks(manifest)</code> is not null. For a map that starts flat, <code>SimMap</code> already strips <code>terrain</code> from the manifest, which makes it null.</li>
+      <li><strong>One way back.</strong> <code>returnBridges(l)</code> in <code>SimMap</code> applies <code>bridgesBack</code> when the decks are out for good: from <code>flatten</code>, from <code>onDecksFailed</code>, and, as <code>flatten</code> is, on each later <code>style.load</code> while either holds. A failure warns once: <code>map decks: decks: HTTP 404; bridge roads are on the ground</code>.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">// style.spec.ts and bridges.spec.ts
+it('without decks is the style as it was, to the byte', …); // hash the present style first
+// the next three run each roads layer's filter through the style spec's own featureFilter
+it('asExpression picks the same features as the old filter', …); // every road of the mini's basemap
+it('with decks draws no bridge inside the bounds: every kind, link, rail and name; and __lc’s', …);
+it('draws a bridge past the bounds, and one that crosses them, as before; tunnels too', …);
+it('gives back the exact filters', …); // apply, undo, compare
+it('needs both ground files: decks without terrain changes nothing', …);
+// SimMap.errors.svelte.spec.ts
+it('decks.bin fails after its retries: the bridge is on the ground, one warning, hills up', …);
+it('the terrain fails: flat, no deck, and the bridge is on the ground', …);
+it('a style restored after a lost context keeps what was decided', …); // both ways
+// e2e/map.spec.ts
+test('the fixture’s overpass is a deck, and its road is off the ground', …);
+test('a missing decks.bin leaves the overpass on the ground and warns once', …);</code></pre></li>
+      <li id="t6-s2"><input type="checkbox"> Implement. Pass <code>mapDecks(manifest)?.file</code> as <code>decksUrl</code> in <code>addMesh</code>. <code>/</code>, <code>/p</code>, <code>/s</code> and <code>/history</code> all mount this one <code>SimMap</code> and take their decks from the manifest, so no page changes. Run the specs, then <code>npx playwright test e2e/map.spec.ts</code>, remaking the two pictures (<code>map-light</code>, <code>map-dark</code>) and looking at them. Commit: <code>feat(map): bridge roads leave the ground where decks are drawn</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-7">
+    <h2>Task 7: Pressing a deck</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/types.ts:19-23</code>, <code>src/lib/map/mesh/layer.ts:1242-1318</code>, <code>src/lib/map/decks/{shaders,batch}.ts</code>, <code>src/lib/map/SimMap.svelte:1700-1767</code>. Test: <code>src/lib/map/mesh/pick.gpu.svelte.spec.ts</code>, <code>src/lib/map/SimMap.transit.svelte.spec.ts</code>, <code>e2e/map.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li><code>types.ts</code>: <code>export const PICK_DECK_ID = PICK_PROJECT_BIT | PICK_LOOK_BIT</code>, both at once, which no row or look has. <code>MeshHit</code> gains <code>{ kind: 'deck' }</code>. <code>pick()</code> tests for it before the two bits, and draws the slabs after the models, with no nudge, at the drawn width: <code>DeckBatch.pick(frame: DeckFrame, replaced: ReadonlySet&lt;string&gt;): void</code>.</li>
+      <li><code>pickAt</code>: a deck gives null. The stop branch, which returns first today, asks the mesh before it answers, so a stop under a deck has no tooltip. A lot look on the ground loses to a deck, as it does to a building; marks, tags and halos, which draw over buildings, still win.</li>
+      <li>The brush reads the ground under the pointer, not the pick, and still paints under a deck.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests:
+        <pre><code data-lang="ts">it('finds the deck, not the lot beneath it, and the lot again 1 m past its edge', …);
+it('finds a building in front of the deck, and one seen under it from the side', …);
+it('finds nothing of a deck behind a hill', …);
+it('gives no tooltip for a stop under a deck, and one for a stop beside it', …);
+it('reports a tap on a deck as a miss', …); // timelinePick gets projectId null
+test('a click on the overpass selects nothing', …); // e2e</code></pre></li>
+      <li id="t7-s2"><input type="checkbox"> Implement, run it, and commit: <code>feat(map): a deck hides what is under it from the pointer</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-8">
+    <h2>Task 8: Made models of bridges</h2>
+    <p>The table ships empty. What it takes is set by the two models that come next: a mesh over two kilometres long, over water, at a fixed height, with or without the generated decks.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>src/lib/map/structures.ts</code>. Modify: <code>src/lib/map/mesh/{shaders,lot-control,sim-buildings,layer}.ts</code>, <code>src/lib/map/SimMap.svelte</code>. Test: <code>src/lib/map/structures.gpu.svelte.spec.ts</code>, <code>src/lib/map/mesh/lot-control.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">// structures.ts
+export interface StructureModel {
+  structure: string; // a Deck's `structure`
+  glb: string; // a `?url` import
+  /** Whether its generated decks are drawn with it ('keep') or give way to it ('replace'). */
+  generatedDecks: 'keep' | 'replace';
+  at: [lng: number, lat: number]; // the model's origin
+  baseM: number; // the height its z = 0 stands at, NAVD88
+  bearingDeg: number;
+  scale: number;
+}
+/** Bridges with a made model. None yet. */
+export const STRUCTURE_MODELS: readonly StructureModel[] = [];
+/** Loads each model and, once it is in, draws it and hides the decks it replaces. One that fails
+ *  leaves its decks and warns. Returns the undo. */
+export function placeStructures(o: {
+  models: readonly StructureModel[]; runtime: LotRuntime; layer: MeshLotsLayer;
+  load: (url: string) =&gt; Promise&lt;ModelMesh&gt;;
+}): () =&gt; void;
+// layer.ts: the structures whose decks are not drawn, or picked
+replaceDecks(structures: ReadonlySet&lt;string&gt;): void;
+// sim-buildings.ts, beside MODEL_ROW_BIT (:59)
+export const MODEL_STRUCTURE_BIT = 0x2000_0000;</code></pre></li>
+      <li>The model goes through <code>ModelRegistry.put</code> under the key <code>s:&lt;structure&gt;</code>, with <code>placeInstance</code>, so it needs neither a lot nor the ground. Its stand is <code>{ baseM, footM: baseM }</code>: the lowest 5 cm of a mesh are lowered by <code>baseM - footM</code> (<code>MODEL_FOOT_M</code>, <code>ground/stand.ts:25</code>), which is then nothing.</li>
+      <li>An instance with <code>MODEL_STRUCTURE_BIT</code> reads no lot texel, is in the existing buildings' colour, takes no zoom fade and no fog, and picks as <code>PICK_DECK_ID</code>. <code>unregisterModel</code> must skip its key (<code>lot-control.ts:199</code>, <code>/^[pcs]:/</code>).</li>
+      <li>Structures are placed when the decks arrive (<code>onDecks</code>), and undone with them (Task 6).</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests with the committed <code>mesh/fixtures/two-boxes.glb</code> as the test model and two decks over a level sea, one of the structure <code>test-bridge</code>:
+        <pre><code data-lang="ts">it('replace: draws the model and no longer the structure’s deck; the other deck stays', …);
+it('keep: draws the model and the structure’s deck, road paint and all', …);
+it('keeps the deck in both cases until the model is in, and for good when it fails, warning once', …);
+it('stands at baseM whatever the ground is, its lowest vertices too', …);
+it('scaled to 2 km, its far corners are within 0.5 m of where they belong', …);
+it('is lit and coloured as an existing building, in both themes', …);
+it('is drawn at zooms 11 and 18, and past the buildings’ draw distance at pitch 70', …);
+it('selects nothing', …);
+it('comes back after a lost context, and goes when the map goes flat', …);
+it('ships an empty table', …);
+it('unregisterModel leaves lots alone when a structure uses the model', …);</code></pre></li>
+      <li id="t8-s2"><input type="checkbox"> Implement, run it, and commit: <code>feat(map): a made model can join or replace a bridge's decks</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-9">
+    <h2>Task 9: The small houses at zoom 13</h2>
+    <p>Zoom 13 holds 63,820 parcels of the 151,172 at zoom 14, because zooms 12 and 13 are cut to 400 KB a tile together. Step 2's study chose the mending.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/steps/tiles.ts:58-70,187-209</code>, <code>docs/dev/building-boxes.md</code>. Test: <code>pipeline/test/tiles.test.ts</code></li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Failing tests, on the fixture and on the command lines given to <code>run</code>:
+        <pre><code data-lang="ts">it('cuts zoom 12 at 400,000 bytes, and zoom 13 and zooms 14 to 15 at 1,000,000, in three runs', …);
+it('joins the three with no zoom missing or doubled', …);
+it('without the boxes is one run, as before', …);
+it('counts dropped tiles from zoom 14 up only', …); // V37 reads tiles.buildings.drops_z14plus</code></pre></li>
+      <li id="t9-s2"><input type="checkbox"> Implement: <code>buildings.geojsonseq</code> twice, at zoom 12 alone under <code>MAX_TILE_BYTES</code> and at zoom 13 alone under <code>SPLIT_MAX_TILE_BYTES</code>. Run it, refresh the golden if it moved, and commit: <code>fix(pipeline): keep the small houses at zoom 13</code>. Task 16 checks the real counts.</li>
+    </ol>
+  </section>
+  <section id="sec-task-10">
+    <h2>Task 10: Hills at zooms 8 and 9, and past the edge</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lib/ground/{terrain,masks,artifact}.ts</code>, <code>pipeline/ground-config.ts</code>, <code>pipeline/steps/{ground,ground-files,check}.ts</code>, <code>pipeline/lidar-raster/sfh_ground/{compose,surface}.py</code>, <code>src/lib/map/style.ts:349</code>, <code>src/lib/map/ground/far.ts</code>. Test: <code>pipeline/test/{terrain,ground-command,ground-artifact,invariants}.test.ts</code>, <code>pipeline/lidar-raster/tests/test_ground_surface.py</code>, <code>src/lib/map/ground/far.spec.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li><code>GROUND.far = { zoom: 11, x0: 320 * 256, y0: 784 * 256, width: 4096, height: 4096, maskZoom: 10 }</code>: the four zoom 8 tiles the city's grid touches (40 and 41 by 98 and 99), at about 60 m a sample.</li>
+      <li><code>compose.py</code> also writes <code>far.i16</code>: USGS where the basemap's zoom 10 has land, <code>seaM</code> elsewhere and past the USGS file. <code>sample_usgs</code> and <code>draw_mask</code> take the grid's zoom, and <code>maskTiles</code> its tiles'; a zoom 10 tile the basemap lacks is sea. The artifact gains <code>ground-surface/far.bin</code>, the same codec, read by <code>build</code> only and not served.</li>
+      <li><code>writeTerrain(g: GroundGrid, far: GroundGrid | null, file: string)</code> with <code>MIN_ZOOM</code> 8. A tile pixel off the city's grid takes the far grid, bilinear; without one it holds the edge as today (the fixture). <code>GROUND_TILES</code> (<code>check.ts:124</code>) 466 becomes 474: four more at each of zooms 9 and 8.</li>
+      <li><code>far.ts</code>: the wall feet stay under the ground as drawn from levels 9 and 8 too, by two more rounds of its loop over halved levels.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Failing tests:
+        <pre><code data-lang="ts">it('writes zooms 8 to 15, and 474 tiles for the live extent', …);
+it('takes the far grid past the edge, and the city’s own mean inside it', …);
+it('has no two equal rows past the north edge when the far grid slopes', …); // the combing
+it('with no far grid holds the edge', …);
+it('far.ts is at or under the mesh of levels 8 and 9 at every corner', …);</code></pre>
+        <pre><code data-lang="python">def test_far_ground_is_usgs_on_land_and_sea_level_off_it_and_past_the_file(): …</code></pre></li>
+      <li id="t10-s2"><input type="checkbox"> Implement, with <code>minzoom: 8</code> in <code>terrainSource</code>. Run them. Do not run the live <code>ground</code> yet: Task 14 changes it again. Commit: <code>feat(pipeline): hills at zooms 8 and 9 and past the edge of the grid</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-11">
+    <h2>Task 11: The road source</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/sources/overture-roads.ts</code>. Modify: <code>pipeline/steps/fetch.ts:226</code> and its id lists, <code>pipeline/sources.lock.json</code>, <code>docs/dev/pipeline.md</code>. Test: <code>pipeline/test/{overture-roads,fetch}.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>storeFile</code>, <code>openDuck</code>, in the form of <code>fetchOvertureParts</code> (<code>pipeline/sources/overture.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const ROADS_ID = 'overture-roads';
+export async function fetchOvertureRoads(
+  release: string, rawDir: string, db: Duck
+): Promise&lt;LockEntry&gt;; // one file, overture-roads.parquet, ODbL-1.0; about 13 MB, 63,000 rows</code></pre>
+        One row a segment of <code>theme=transportation/type=segment</code> whose box overlaps the ground grid's (the buildings' query wants them wholly inside), ordered by <code>id</code>: <code>id, subtype, class, subclass, subclass_rules, names.primary AS name, road_flags, rail_flags, level_rules, connectors, sources, geometry AS geom</code>. Segments carry their connectors' ids and places, so the connector file is not needed.</li>
+      <li>Fetched on request only: in <code>FETCH_IDS</code>, not in <code>DEFAULT_FETCH_IDS</code>, and <code>--only overture-roads</code> needs <code>--release</code>. <code>overtureReleaseProblem</code> stays about buildings and parts.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Failing tests:
+        <pre><code data-lang="ts">it('locks one parquet of the named release, ordered by id, with flags and levels as ranges', …);
+it('keeps a segment that crosses the edge of the grid', …);
+it('is not fetched by default, and refuses to run without --release', …);
+it('leaves every other lock entry as it was; overture-buildings on another release is no problem', …);</code></pre></li>
+      <li id="t11-s2"><input type="checkbox"> Implement. Run <code>npm run pipeline -- fetch --only overture-roads --release 2026-12-16.0</code>. In the lock's diff only the new entry may appear. Commit: <code>feat(pipeline): lock Overture's roads</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-12">
+    <h2>Task 12: Runs of bridge</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lib/decks/{runs,basemap-bridges}.ts</code>, <code>pipeline/structures.ts</code>. Test: <code>pipeline/test/decks-runs.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: Task 11's file as <code>RoadSegment</code> rows; the locked <code>protomaps-basemap</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// structures.ts
+/** The structure is what lies within `withinM` of `along` for 100 m or more. */
+export interface Structure { id: string; along: LngLat[]; withinM: number }
+export const STRUCTURES: readonly Structure[] = [
+  { id: 'golden-gate-bridge', withinM: 40, along: [[-122.47657, 37.80805], [-122.47758, 37.81088],
+    [-122.4796, 37.8281], [-122.47996, 37.83097], [-122.48085, 37.83231]] },
+  { id: 'bay-bridge-west', withinM: 40, along: [[-122.3672, 37.80816], [-122.38838, 37.78839]] }
+];
+// runs.ts
+export type BridgeKind = 'road' | 'path' | 'rail'; // a busway is a road, painted as a path
+export interface BridgeRun extends Pick&lt;DeckLine, 'id' | 'structure' | 'paint'&gt; {
+  kind: BridgeKind;
+  line: LngLat[];
+  /** Flagged as a bridge, or a gap between two that may be one (Task 13 decides). */
+  flagged: boolean;
+  levels: [fromM: number, level: number][]; // orders stacks, never splits
+  connectors: { id: string; alongM: number }[]; // every one it passes, ends included
+  crosses: { alongM: number; kind: BridgeKind }[]; // what is not a bridge, beneath
+  approaches: [LngLat[], LngLat[]]; // the road past each end, up to DECKS.approachM
+  atEdge: [boolean, boolean]; // cut by the edge of the ground grid
+}
+export function bridgeRuns(segments: readonly RoadSegment[], basemap: readonly BasemapBridge[]): BridgeRun[];
+export function cutRun(run: BridgeRun, alongM: readonly number[]): BridgeRun[]; // ids '#1', '#2', …
+// basemap-bridges.ts: is_bridge features of zoom 15, tile pieces joined
+export function basemapBridges(file: string): Promise&lt;BasemapBridge[]&gt;; // { paint, kind, line }</code></pre></li>
+      <li><strong>Pieces.</strong> Each segment is cut at its connectors and wherever a flag or level range starts or ends: only 522 of 1,338 bridge ends are at a connector. Pieces flagged <code>is_under_construction</code> are left out, and so is anything past the ground grid.</li>
+      <li><strong>A run</strong> is flagged pieces of one paint chained at their shared ends. Where more than two meet, the two most nearly straight on carry on (within 60 degrees; paths within 90), and the others end there. A change of level never ends a run.</li>
+      <li><strong>Gaps in the flags.</strong> An unflagged stretch of road up to 150 m between two runs of one paint becomes a run of its own with <code>flagged: false</code>. <code>DECKS.joinedGaps</code> lists longer ones that were looked at: the Transbay ramp's 218 m at -122.394, 37.785.</li>
+      <li><strong>Structures are found by place, not by way id (builder's call).</strong> The Bay Bridge's upper deck is one way from Yerba Buena to past its anchorage, so an id cannot say where the span ends. A run is cut where it enters or leaves a structure, and both parts keep a connector there. On this release the table gives the two roadways and two sidewalks of the Golden Gate, whole, and the two decks of the western span, 2.9 km each, with none of the freeway on land.</li>
+      <li><strong>From the basemap:</strong> a basemap bridge with no Overture bridge of its kind (road, path, rail) within 5 m is a run too. Those are the Transbay busway, 0.78 km, and four scraps of path and pier, 44 m in all.</li>
+      <li><strong>Paint,</strong> as the ground layer of the road beside it: rail by <code>subtype</code>; <code>link</code> for any link; <code>motorway</code> is <code>highway</code>; <code>trunk</code>, <code>primary</code>, <code>secondary</code> and <code>tertiary</code> are <code>major</code>; <code>residential</code> and <code>unclassified</code> are <code>minor</code>; <code>service</code> is <code>service</code>; the rest, busways and piers too, are <code>path</code>.</li>
+      <li><strong>Id.</strong> The OpenStreetMap ways of its pieces in order, from the lesser end: <code>sources[].record_id</code> without <code>@version</code>, rows whose <code>property</code> is <code>/routes</code> left out. A run from the basemap is <code>b&lt;lng&gt;,&lt;lat&gt;</code> of its middle, to 5 places. Decks that share their ways are numbered along them; <code>deckLines</code> numbers again after its own cuts.</li>
+      <li><strong>Approaches</strong> follow the straightest road of the same kind past the end, never into a tunnel or another run.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Failing tests, on hand-made segments:
+        <pre><code data-lang="ts">it('joins two segments of one bridge into a run, whichever way each was drawn', …);
+it('cuts a segment that is a bridge for part of its length, at the flag’s end', …);
+it('carries on through a change of level, and through a ramp by the straighter road', …);
+it('ends at a change of paint, both sides keeping the connector', …);
+it('offers a gap of 108 m as a run that is not flagged, and not one of 160 m', …);
+it('gives the same ids when the release splits a way elsewhere or shuffles its rows', …);
+it('cuts a run at both ends of a structure, and leaves one that only crosses it alone', …);
+it('follows the road 100 m past an end, and stops where the road or the grid does', …);
+it('takes a basemap bridge 6 m from any other, and not one 4 m away', …);
+it('leaves out construction', …);
+it.each([['motorway', 'highway'], ['trunk', 'major'], ['busway', 'path']])('paints %s as %s', …);</code></pre></li>
+      <li id="t12-s2"><input type="checkbox"> Implement. On the live data expect near 581 flagged runs and 95 km, before the cuts at structures and paints. Commit: <code>feat(pipeline): runs of bridge from the road data</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-13">
+    <h2>Task 13: Heights and widths</h2>
+    <p>Python reads the point cloud and solves the heights, since the solve wants scipy. TypeScript cuts, names and locks. Neither reads <code>ground-surface</code>.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>pipeline/lidar-raster/sfh_decks/{__init__,sections,heights}.py</code>, <code>pipeline/lidar-raster/tests/test_decks.py</code>, <code>pipeline/lib/decks/lines.ts</code>, <code>pipeline/steps/decks-reuse.ts</code>. Modify: <code>pipeline/steps/decks.ts</code>, <code>pipeline/lib/decks/artifact.ts</code>, <code>pipeline/decks-config.ts</code>, <code>pipeline/lib/version.ts:166</code>, <code>pipeline/lib/{boxes-index,cache-root}.ts</code>, <code>pipeline/cli.ts:193-216</code>, <code>pipeline/sources.lock.json</code></li>
+      <li>Test: <code>pipeline/test/{decks-lines,decks-artifact,decks-command,decks-reuse,version}.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>read_into</code> and the point cache (<code>sfh_lidar</code>, unchanged), <code>bridgeRuns</code>, <code>cutRun</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// lines.ts: what `python -m sfh_decks.heights --request r.json` writes, a line a run
+export interface RunHeights {
+  id: string;
+  isBridge: boolean; // false: a gap that is not one
+  /** Every DECKS.stationM. `on`: the run whose deck this station lies on, for a path. */
+  stations: { alongM: number; topM: number; leftM: number; rightM: number; rule: DeckRule; on: string | null }[];
+  onGround: boolean; // never 1 m over the measured ground
+  approachTopM: [number[], number[]]; // the road's surface past each end
+}
+export function deckLines(runs: readonly BridgeRun[], heights: readonly RunHeights[]): DeckLine[];
+// steps/decks.ts
+export async function decksCommand(o: DecksCommandOpts): Promise&lt;number&gt;; // as GroundCommandOpts
+// version.ts
+export const DECKS_CODE_PATHS: string[]; export function decksCodeHash(repoRoot: string): Promise&lt;string&gt;;
+// decks-config.ts, beside Task 2's
+export const DECKS = {
+  landedM: 0.3, stationM: 2, approachM: 100, matchM: 5, gapM: 150, joinedGaps: [[-122.394, 37.785]],
+  fillM: 150, freeGrade: 0.1, smoothing: 60, simplifyM: 0.1, onGroundM: 1,
+  strip: { fromM: 2, toM: 20, withinM: 1.5, points: 8, flatM: 0.25, share: 0.6, stepM: 0.3 },
+  lower: { withinM: 15, fromM: 5.5, toM: 10.5, points: 8, flatM: 0.3, eitherWayM: 30, elseM: 8 },
+  clearM: { road: 6.4, rail: 6.4, path: 3.5 },
+  widthM: { highway: 14.8, link: 9.3, major: 10.3, minor: 10.3, service: 10.3, rail: 3, path: 3 }
+} as const;</code></pre></li>
+      <li><strong>What a station may take,</strong> cheapest first: a layer of class 17 (points within 2 m of height of each other) across the deck's middle; with none, a class 1 <code>strip</code>; under a run of higher level that shares its line for 60 m or more, the lower deck: the densest flat layer 5.5 to 10.5 m below the upper one, among points within 15 m of the line so the open sides show it, class 17 before the others, as the median over 30 m either way, else 8 m down; class 2, the ground, dearest. The cheapest path along the run is chosen, with a jump of more than 10% in height charged by its size: that is what turns down trucks, trees and false dips. Past an end only class 17 and class 2 count.</li>
+      <li><strong>The solve.</strong> Least squares over all runs at once, on their stations and approaches, with stations at one connector a single unknown: that is how decks that meet share a height. Each reading weighs 1 (class 17), 0.7 (strip), 0.5 (lower deck, class 2 past an end) or 0.3 (8 m down), and <code>smoothing</code> weighs the second difference over 4 m. Four rounds, counting down readings more than 0.4 m off. Unseen stretches up to <code>fillM</code> come out of it as they are. In longer ones, and in runs with nothing seen, the top is raised to <code>clearM</code> over each crossing and solved again.</li>
+      <li><strong>A gap is a bridge</strong> when both its ends are over 3 m up and class 17 shows on more than half of it, or it is in <code>joinedGaps</code>.</li>
+      <li><strong>Paint only (<code>slab: false</code>).</strong> A path within the width of a road's deck takes that deck's height there and rule <code>carried</code>; <code>deckLines</code> cuts the run where it steps on or off for 20 m or more. A run that is <code>onGround</code> takes the ground's measured height. More than half the footway length is of the first kind; the second is 102 runs, 1.5 km.</li>
+      <li><strong>Width:</strong> each side to the edge of its layer, the first break over 1 m, or halfway to a neighbour, at every station; <code>widthM</code> where nothing was measured; paths 3 m. Stations are thinned to <code>simplifyM</code>. About 8,000 remain, 140 KB.</li>
+      <li><strong>Lock.</strong> <code>DECKS_GATED = ['overture-roads', 'protomaps-basemap']</code>: a mismatch stops <code>build</code>; the LiDAR, the code and <code>DECKS</code> only warn. Functions as <code>ground/artifact.ts</code> has them: <code>decksInputsOf</code>, <code>decksUpstreamVersion</code>, <code>decksLockProblem</code>, <code>decksStaleWarnings</code>, <code>decksFileOf</code>. <code>--force</code>, <code>--jobs</code>, <code>--fixture</code> and reuse as for <code>ground</code>. The artifact gains <code>DECKS_FILES.measured</code>, <code>bridge-decks/measured.json</code>, for V45: <code>{ paint: DeckPaint; at: [lng, lat, topM][] }[]</code>, the highest class 17 surface within 1.5 m of the line, whichever layer the run took, leaving out stations under another run; <code>[]</code> in the fixture.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Failing tests, on made-up points and runs:
+        <pre><code data-lang="python">def test_a_station_takes_the_deck_and_not_a_truck_on_it_or_the_street(): …
+def test_a_flat_strip_12_m_up_is_a_bridge_and_a_tree_is_not(): …
+def test_a_lower_deck_is_read_at_the_shoulder_7_5_m_down_and_falls_to_8_m_unseen(): …
+def test_class_17_beats_the_shoulder_and_a_2_m_dip_is_turned_down(): …
+def test_a_hole_of_80_m_is_filled_within_0_1_m(): …
+def test_a_worked_out_top_is_6_4_m_over_a_street_and_3_5_over_a_path(): …
+def test_a_ramp_and_its_freeway_have_one_height_where_they_meet(): …
+def test_a_gap_seen_on_half_its_length_is_a_bridge_and_a_street_between_two_is_not(): …
+def test_width_stops_at_a_break_and_halfway_to_a_neighbour(): …
+def test_measured_is_the_top_surface_and_leaves_out_stations_under_a_deck(): …</code></pre>
+        <pre><code data-lang="ts">it('a sidewalk on a bridge has its height and no slab, and one again past it', …);
+it('a run that never rises 1 m has no slab', …);
+it('merges a gap that is a bridge with both neighbours, and drops one that is not', …);
+it('ends square where it meets a deck, a cut or the edge of the grid', …);
+it('never moves a line by more than 0.1 m when it thins it', …);
+// decks-artifact, decks-command, decks-reuse: the cases ground's own tests have
+it('new roads or a new basemap stop the build; new LiDAR, code or config only warns', …);
+it('a failed run locks nothing; a second run with the same inputs is reused', …);
+it('never reads ground-surface', …); // DECKS_CODE_PATHS and the inputs</code></pre></li>
+      <li id="t13-s2"><input type="checkbox"> Implement. Run <code>npm run pipeline -- decks</code>, then again (<code>decks: reused …</code>). Hold the result to the study of 24 December: of motorway length 88% measured and 10% lower deck; every motorway, link and rail end lands, meets a deck or the edge; the Golden Gate's top is 81.6 m at mid span; the western span's upper deck 79.4 m. Record seconds, memory and the counts by rule. Commit code and lock: <code>feat(pipeline): bridge decks from the LiDAR</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-14">
+    <h2>Task 14: The street under the decks</h2>
+    <p>The ground is already right at nearly every crossing: of 607 streets under decks, the median is 0.04 m off a straight grade and one is grossly wrong, Blanken Avenue under 101, by 10 m. Deck lines help only where the LiDAR shows no deck; at Blanken they make it worse. So two narrow changes.</p>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/lidar-raster/sfh_ground/{compose,refill}.py</code>, <code>pipeline/ground-config.ts</code>, <code>pipeline/lib/ground/artifact.ts:20</code>, <code>pipeline/steps/ground.ts</code>, <code>pipeline/ground-probes.ts:17</code>, <code>pipeline/sources.lock.json</code>, <code>docs/dev/ground.md</code></li>
+      <li>Test: <code>pipeline/lidar-raster/tests/test_ground_refill.py</code>, <code>pipeline/test/{ground-artifact,ground-command,terrain}.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>bridge-decks/decks.json</code>, which joins <code>GROUND_GATED</code>. When it is missing the command says to run <code>decks</code>, not <code>fetch</code>.</li>
+      <li><strong>Decks the cloud does not mark.</strong> The request gains <code>deckLines</code>, the stations of lines with a slab. <code>compose.py</code> gains <code>add_unseen_decks(deck, lines, covered)</code>: a cell under a line takes the line's height as its deck cell only where the survey covers it (<code>surveyed</code>, as the composer tests it) and no class 17 cell lies under that line within 10 m along it. <code>fill_under_decks</code> also takes the tiles those lines cross. <code>refill</code> does not change.</li>
+      <li><strong>Streets laid by hand.</strong> <code>GROUND.streetsUnder: { name, line: [LngLat, LngLat], widthM }[]</code>, one entry: Blanken Avenue, -122.395901, 37.710897 to -122.395088, 37.711006, 12 m wide. <code>refill.py</code> gains <code>lay_street(surface, ground, a, b, width)</code>: a straight grade between the median measured ground within 3 m of each end (about 8.7 m and 7.5 m), under its width. It runs after the refill.</li>
+      <li><code>GRADE_PROBES</code> gains that line; <code>terrain.test.ts:156</code> becomes <code>[6, 4]</code>. Geary at Fillmore needs nothing: today's grid is flat at 33.3 m across the whole street, and the 4.7 m once read 12 m north of the middle is the side of its cutting.</li>
+      <li>Two-level crossings stay as they are.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Failing tests:
+        <pre><code data-lang="python">def test_a_line_with_no_deck_points_is_filled_under(): …
+def test_a_line_over_marked_deck_points_changes_nothing(): …
+def test_a_line_past_the_survey_changes_nothing(): …
+def test_a_street_laid_by_hand_is_straight_between_its_measured_ends_and_only_its_width(): …</code></pre>
+        <pre><code data-lang="ts">it('a new bridge-decks stops the build until ground is run again', …);</code></pre></li>
+      <li id="t14-s2"><input type="checkbox"> Implement. Run <code>npm run pipeline -- ground</code> (it takes in Task 10 too). The four grades and six probes of V44 must hold. Expect Blanken near 8 m, not 18.2; the Webster footbridge (-122.43092, 37.78493) near 41.7 m, not 43.3; Daly City (-122.47113, 37.70187) still 61.9. List every place more than 1 m from the last grid and look at each on the aerial photo. No combed rows north of the grid.</li>
+      <li id="t14-s3"><input type="checkbox"> Regenerate the mini (its <code>ground-surface</code> now records <code>bridge-decks</code>, the far grid and new code), run <code>golden.test.ts</code>, and commit code and lock: <code>fix(pipeline): the ground under unmarked decks, and Blanken Avenue</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-15">
+    <h2>Task 15: V45, every bridge has a deck</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Modify: <code>pipeline/steps/{deck-files,check,build}.ts</code>, the build report, <code>docs/dev/pipeline.md:120-123</code>. Test: <code>pipeline/test/{deck-files,invariants}.test.ts</code></li>
+    </ul>
+    <h3>Interfaces</h3>
+    <ul>
+      <li>Consumes: <code>basemapBridges</code>, <code>DECKS_FILES.measured</code>, <code>decodeDecks</code> on the written file.</li>
+      <li>Produces: <code>checkV45(c: Record&lt;string, number&gt;, tilesSkipped: boolean): InvariantResult</code>, in the form of <code>checkV44</code>.</li>
+      <li><strong>Every bridge.</strong> Every <code>is_bridge</code> feature of the served basemap's zoom 15, inside the archive's own bounds and the ground grid, read as points every 5 m, has a deck of its group within 5 m: road (<code>highway</code> to <code>link</code>), <code>path</code> or <code>rail</code>. No list of exceptions: Task 12 takes what Overture lacks from the basemap. A miss is named by place and paint.</li>
+      <li><strong>Where they should be.</strong> Of the length in <code>measured.json</code>, 95% is within 0.5 m of the deck of its group there. Lower decks are not judged: from above, the LiDAR sees the upper one.</li>
+      <li>No <code>decks.bin</code> is OK on a fixture build with <code>no deck artifact</code>, and fails a live one. The report counts decks and metres by rule, end and paint, and lists the ten longest worked out.</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Failing tests:
+        <pre><code data-lang="ts">it('passes the fixture: one bridge road, one deck along it', …);
+it('names a bridge with no deck, by place and paint', …);
+it('does not let the deck of a road over a footbridge stand for the footbridge', …);
+it('counts the metres off by more than 0.5 m, and fails over 5%', …);
+it('skips bridges past the archive’s bounds', …); // the mini has one, a footway 750 m west
+it('is skipped with --skip-tiles, and fails a live build without the artifact', …);</code></pre></li>
+      <li id="t15-s2"><input type="checkbox"> Implement. No full build is needed yet: run <code>writeDeckFiles</code> on the locked artifacts from a script in the scratchpad, read V45, and settle each miss by mending Task 12 or 13. Commit: <code>feat(pipeline): fail the build on a bridge with no deck</code>.</li>
+    </ol>
+  </section>
+  <section id="sec-task-16">
+    <h2>Task 16: The full build, looked at and measured</h2>
+    <h3>Files</h3>
+    <ul>
+      <li>Create: <code>docs/dev/decks.md</code>. Modify: <code>e2e/bench/ground-check.bench.ts:33</code>, <code>docs/dev/{pipeline,mesh-lots,map-interfaces,map-perf,testing}.md</code>, <code>CLAUDE.md</code> (a line in the docs list, a row for <code>decks</code>)</li>
+    </ul>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> Merge <code>origin/main</code> first (it has moved to <code>348f3984a</code> or later), so this is the only full build. <code>npm run pipeline -- build</code>, then <code>check</code>: every invariant OK. Read the report's deck counts.</li>
+      <li id="t16-s2"><input type="checkbox"> <code>npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;the version on main&gt;</code>: exit 0. The zoom 13 tiles hold about as many parcels as zoom 14, and none was dropped (V37). <code>npx tsx scripts/low-zoom-gate.ts --before … --after …</code>. Give the sizes of <code>decks.bin</code>, <code>terrain.pmtiles</code> and <code>buildings.pmtiles</code> before and after.</li>
+      <li id="t16-s3"><input type="checkbox"> Add places to <code>PLACES</code> and take pictures in both themes at zooms 11 to 17, pitch 60 and 70. Look at each:
+        <ul>
+          <li>Golden Gate Bridge, from the city and from Marin; Marin's headlands behind it, not combed.</li>
+          <li>Bay Bridge: both levels in the west, side by side in the east, through Yerba Buena, and the last kilometre before the grid's edge at zooms 12 to 14.</li>
+          <li>The Central Freeway, the 101/280 interchange, and 101 over Blanken Avenue at -122.3955, 37.7109, from above and from the street side.</li>
+          <li>Geary at Fillmore: the street straight beneath, no step at the abutments.</li>
+          <li>A footbridge, a sidewalk on a bridge, a boardwalk at Lake Merced (-122.4877, 37.7127), and the ten longest worked out.</li>
+          <li>Daly City BART (-122.4695, 37.7055): a roof read as the deck. Correct it by a reviewed entry only if it looks wrong.</li>
+          <li>280 at -122.3995, 37.7401 and the ramps at -122.4049, 37.7349, where the lower deck's reading is weakest.</li>
+          <li>Where a road meets its deck: colour, casing and width carry on. Whether the slab's colour sits well between road and buildings.</li>
+          <li>Small houses at zoom 13. The large, steep multi-phase sites.</li>
+        </ul>
+        Then <code>/p/&lt;id&gt;</code>, <code>/s/&lt;id&gt;</code> and <code>/history</code> on this dataset, and one press on each kind of deck. Keep the pictures for the PR and the owner.</li>
+      <li id="t16-s4"><input type="checkbox"> <code>npm run bench:map</code> on a quiet machine, all cases, against <code>docs/dev/map-perf.md</code>'s bar, and the ground checks: <code>SFH_BENCH_DATASET=&lt;v&gt; SFH_BENCH_HISTORY_KEY=&lt;key&gt; npm run bench:map -- 'ground-check\.bench'</code>. Record frame times with decks on and off, and the memory of the busiest zoom 13 view.</li>
+      <li id="t16-s5"><input type="checkbox"> Write <code>decks.md</code>: the rule and the <code>DECKS</code> numbers with their sources, the file, the command, gate and reuse, landing in <code>build</code>, how decks are drawn, painted and picked, what happens when they fail, the models table, V45, the known limits, and what to rerun when. Put the order <code>decks</code>, <code>ground</code>, <code>build</code>, and what a new road release needs, into <code>pipeline.md</code> (step 0 of its finish list). Commit docs and bench places: <code>docs: bridge decks</code>. A fault found by eye goes back to its task's files with a test; one that changes the dataset means building again.</li>
+    </ol>
+  </section>
+  <section id="sec-task-17">
+    <h2>Task 17: Publish and sign off</h2>
+    <h3>Steps</h3>
+    <ol>
+      <li id="t17-s1"><input type="checkbox"> If main has moved, merge and build again. Then in this order, each exit 0 on <code>pipeline/out/&lt;v&gt;</code>: <code>record-check.ts</code>, <code>effect-audit.ts</code>, <code>reach-check.ts</code>. The audit's verdicts name a dataset version (<code>2026-12-24-c200d8f6</code> on this branch's base): file them again in <code>scripts/effect-audit-verdicts.ts</code> under the new one, the verdicts themselves unchanged, since the scenario files are.</li>
+      <li id="t17-s2"><input type="checkbox"> The pin in <code>reference/data.spec.ts:74</code> (main's is <code>2026-12-24-3249945d</code> since <code>348f3984a</code>), and any golden or e2e fixture that names the version. Run the specs that read them.</li>
+      <li id="t17-s3"><input type="checkbox"> <code>npm run pipeline -- upload &lt;v&gt;</code>, which archives the raw files too (files over 300 MiB go in parts since <code>348f3984a</code>, merged in Task 16), then <code>verify &lt;v&gt; --origin https://sfhousing-staging.mindlace.net</code>. Prove the archive: with an empty <code>SFH_CACHE_DIR</code>, <code>fetch --restore</code> brings back <code>overture-roads</code>, <code>bridge-decks</code> and <code>ground-surface</code> at their hashes.</li>
+      <li id="t17-s4"><input type="checkbox"> The history page's file: <code>npx tsx scripts/history-page/cli.ts build --version &lt;v&gt;</code>, read <code>report.md</code>, <code>upload &lt;dir&gt;/&lt;key&gt; --really-upload</code>, and set <code>PUBLISHED</code> in <code>src/lib/history/published.ts</code>. Commit.</li>
+      <li id="t17-s5"><input type="checkbox"> <code>npm run signoff</code> (no push first, no full suite before it). Open the PR with the pictures, the counts by rule and the bench table; squash-merge; remove the worktree. On staging, look at the Golden Gate and the Central Freeway, in a phone-sized window too.</li>
+    </ol>
+  </section>
+  <section id="sec-open-questions">
+    <h2>What is still open</h2>
+    <ul>
+      <li><strong>Before the production release,</strong> not in this plan: the map tried on an M2 Air, and on the owner's phone.</li>
+      <li><strong>Next piece of work:</strong> made models of the Golden Gate Bridge and the Bay Bridge's western span, on Task 8's table with <code>generatedDecks: 'keep'</code>. They come before the production release too.</li>
+    </ul>
+  </section>
+</article>

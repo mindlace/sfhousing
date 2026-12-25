@@ -4,10 +4,12 @@ import type { Declaration } from './types.js';
 export const MAP: Declaration = {
   entries: ['pipeline/groups/map.ts'],
   sources: [
+    'bridge-decks',
     'building-boxes',
     'building-fronts',
     'building-solids',
     'ground-surface',
+    'overture-roads',
     'protomaps-basemap',
     'protomaps-fonts'
   ],

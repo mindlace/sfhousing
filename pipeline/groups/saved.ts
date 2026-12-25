@@ -90,7 +90,13 @@ const PART_SCHEMAS = {
     checks: z.array(z.looseObject({ id: z.string(), ok: z.boolean() }))
   }),
   map: partSchema.extend({
-    overtureContrib: z.array(z.object({ dataset: z.string(), n: z.number() }))
+    overtureContrib: z.array(z.object({ dataset: z.string(), n: z.number() })),
+    decks: z
+      .object({
+        bounds: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+        lists: z.record(z.string(), z.array(z.unknown()))
+      })
+      .optional()
   })
 };
 

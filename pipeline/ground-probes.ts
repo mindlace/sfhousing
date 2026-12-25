@@ -13,7 +13,10 @@ export const GROUND_PROBES = [
   { name: 'Pier 30-32', lng: -122.386, lat: 37.7865, metres: 3.8, tolerance: 0.5 }
 ] as const;
 
-/** Lines [lng, lat] along Geary under Fillmore, where the ground runs at a straight grade. */
+/**
+ * Lines [lng, lat] where the ground runs at a straight grade: three along Geary under Fillmore, and
+ * Blanken Avenue under 101, which is laid by hand (GROUND.streetsUnder).
+ */
 export const GRADE_PROBES: readonly (readonly [number, number])[][] = [
   [
     [-122.433141, 37.784272],
@@ -26,6 +29,10 @@ export const GRADE_PROBES: readonly (readonly [number, number])[][] = [
   [
     [-122.433163, 37.784415],
     [-122.432712, 37.784458]
+  ],
+  [
+    [-122.395901, 37.710897],
+    [-122.395088, 37.711006]
   ]
 ];
 /** Points read along each grade line, and how far one may be off the line between its ends. */

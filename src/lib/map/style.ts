@@ -1,4 +1,4 @@
-import { layers, namedFlavor, type Flavor } from '@protomaps/basemaps';
+import { namedFlavor, type Flavor } from '@protomaps/basemaps';
 import type {
   ExpressionSpecification,
   GeoJSONSourceSpecification,
@@ -9,10 +9,14 @@ import type {
 } from 'maplibre-gl';
 import type { Manifest } from '$lib/data/manifest';
 import type { StopClass } from '$lib/transit';
+import { basemapLayers } from './basemap';
 import { CARS_BINS } from './cars-layer';
+import { mapDecks, withoutBridges, type MapDecks } from './decks/bridges';
 import { groundFiles } from './ground/map-ground';
 import { CARS_OPACITY, TOKENS, TRANSIT_ACCESS_OPACITY } from './palette';
 import type { Theme } from './types';
+
+export { LC_CLONE_SUFFIX, LC_ROADS_SOURCE_LAYER } from './basemap';
 
 export const CHUNK_SOURCE = 'chunk-status';
 export const CHUNK_LAYERS = ['chunk-fill', 'chunk-loading-line', 'chunk-error-line'] as const;
@@ -176,18 +180,14 @@ export function rewriteFont(v: unknown, isStack: boolean): unknown {
 
 function protomapsLayers(
   theme: Theme,
-  splitRoads: boolean
+  splitRoads: boolean,
+  decks: MapDecks | null
 ): {
   base: LayerSpecification[];
   labels: LayerSpecification[];
 } {
-  const all = layers('protomaps', flavorFor(theme), { lang: 'en' }) as LayerSpecification[];
-  const kept = all.filter((l) => {
-    if (l.id === 'pois' || l.id === 'buildings' || l.id === 'address_label') return false;
-    const layout = (l as { layout?: Record<string, unknown> }).layout;
-    return layout?.['icon-image'] === undefined;
-  });
-  for (const l of kept) {
+  const all = basemapLayers(flavorFor(theme), splitRoads);
+  for (const l of all) {
     const layout = (l as { layout?: Record<string, unknown> }).layout;
     if (layout && layout['text-font'] !== undefined) {
       const tf = layout['text-font'];
@@ -195,33 +195,16 @@ function protomapsLayers(
       layout['text-font'] = rewriteFont(tf, stack);
     }
   }
-  const withClones = splitRoads
-    ? kept.flatMap((l) => (isRoadsLayer(l) ? [l, roadsClone(l)] : [l]))
-    : kept;
+  const drawn = decks ? withoutBridges(all, decks.bounds) : all;
   return {
-    base: withClones.filter((l) => l.type !== 'symbol'),
-    labels: withClones.filter((l) => l.type === 'symbol')
+    base: drawn.filter((l) => l.type !== 'symbol'),
+    labels: drawn.filter((l) => l.type === 'symbol')
   };
 }
 
-/**
- * Datasets built before the less-cars removal move some freeway stretches into this source layer;
- * their manifests have `scenarios.lesscars` (`manifest.splitRoads`). Each `roads` layer then has a
- * clone, `${id}__lc`, right after it, drawing that layer as roads.
- */
-export const LC_ROADS_SOURCE_LAYER = 'roads_lc';
-export const LC_CLONE_SUFFIX = '__lc';
-
-function isRoadsLayer(l: LayerSpecification): boolean {
-  return (l as { 'source-layer'?: string })['source-layer'] === 'roads';
-}
-
-function roadsClone(l: LayerSpecification): LayerSpecification {
-  return {
-    ...structuredClone(l),
-    id: `${l.id}${LC_CLONE_SUFFIX}`,
-    'source-layer': LC_ROADS_SOURCE_LAYER
-  } as LayerSpecification;
+/** The layers under the labels, roads and all, before the page's own go between them. */
+export function baseLayers(theme: Theme): LayerSpecification[] {
+  return protomapsLayers(theme, false, null).base;
 }
 
 function chunkLayers(theme: Theme): LayerSpecification[] {
@@ -346,7 +329,7 @@ const terrainSource = (terrainTiles: string): RasterDEMSourceSpecification => ({
   url: 'pmtiles://' + terrainTiles,
   encoding: 'terrarium',
   tileSize: 256,
-  minzoom: 10,
+  minzoom: 8,
   maxzoom: 15
 });
 
@@ -391,12 +374,13 @@ export function skySpec(theme: Theme): SkySpecification {
  * layers, labels, overlay-anchor. SimMap adds the existing buildings' mesh layer (`mesh-lots`) at
  * runtime, before the chunk layers. The transit sources and layers exist only when the manifest
  * names a transit network; the car zones' only when it names `scenarios.fzp.carZones`; the terrain
- * and the hillshade only when it names both ground files. The deck layers go beneath the labels at
- * runtime: SimMap gives them `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever
- * set: pois and icon layers are dropped.
+ * and the hillshade only when it names both ground files; with its bridge decks too, no line layer
+ * draws a bridge they cover; its name stays. The deck.gl layers go beneath the labels at runtime:
+ * SimMap gives them `beforeId` = `firstSymbolLayerId(style)` (§4.4). No sprite is ever set: pois and
+ * icon layers are dropped.
  */
 export function buildStyle(manifest: Manifest, theme: Theme): StyleSpecification {
-  const { base, labels } = protomapsLayers(theme, manifest.splitRoads === true);
+  const { base, labels } = protomapsLayers(theme, manifest.splitRoads === true, mapDecks(manifest));
   const transit = manifest.transit !== undefined;
   const cars = manifest.scenarios?.fzp.carZones !== undefined;
   const ground = groundFiles(manifest);

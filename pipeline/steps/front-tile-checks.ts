@@ -1,4 +1,4 @@
-// What V46 counts of the house fronts in the zoom 15 mesh tiles: every tile `build` packs, decoded
+// What V47 counts of the house fronts in the zoom 15 mesh tiles: every tile `build` packs, decoded
 // again, held to the artifact's rows, the ground and the neighbours' buildings. Nothing here comes
 // from the packer (mesh-tiles.ts) but the type of a row, and nothing from the front kit but its
 // limits, so that a fault in either cannot excuse itself. The body of a house is an ordinary piece:
@@ -33,7 +33,7 @@ import {
 import { FRONT_KIT } from '../front-kit-config';
 import type { ArtifactPieceRow } from './mesh-tiles';
 
-/** What `FrontChecks` finds; V46 fails on any. */
+/** What `FrontChecks` finds; V47 fails on any. */
 export interface FrontFaults {
   /** Pieces whose body and front together do not close. */
   open: number;
@@ -58,7 +58,7 @@ export interface FrontFaults {
 
 /** What `FrontChecks` saw and what it saw left out. */
 export interface FrontTally {
-  /** Houses with a front among the rows; V46 fails when the artifact has more, or fewer. */
+  /** Houses with a front among the rows; V47 fails when the artifact has more, or fewer. */
   houses: number;
   /** The fronts in the tiles, a piece each, and their triangles. */
   pieces: number;

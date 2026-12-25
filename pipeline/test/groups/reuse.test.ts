@@ -19,6 +19,7 @@ import { SOLIDS_ID } from '../../lib/solids/artifact';
 import { build, buildChoices, type BuildOpts } from '../../steps/build';
 import {
   contents,
+  DECKS,
   fake,
   keptKey,
   liveBuild,
@@ -504,6 +505,36 @@ describe('the manifest', () => {
     const { outDir } = await build(liveBuild({ datasetVersion: 'fixture-0' }));
     expect(read(outDir, 'manifest.json')).not.toHaveProperty('groups');
     expect(read(outDir, 'report.json')).not.toHaveProperty('groups');
+  });
+});
+
+describe('the bridge decks', () => {
+  const read = (dir: string, name: string) =>
+    JSON.parse(readFileSync(join(dir, name), 'utf8')) as { decks?: unknown };
+
+  it('are in the manifest and the report, also when the map is reused', async () => {
+    fake.decks = DECKS;
+    const made = await build(liveBuild());
+    const { fetchImpl } = site(publishedFrom(cache));
+    resetFakes();
+    const saved = await build(liveBuild());
+    cache = newCache();
+    const published = await build(liveBuild({ fetchImpl }));
+    expect(fake.ran).toEqual([]);
+    for (const { outDir } of [made, saved, published]) {
+      expect(readFileSync(join(outDir, 'decks.bin'), 'utf8')).toBe('decks');
+      expect(read(outDir, 'manifest.json').decks).toEqual({
+        file: expect.stringMatching(/^\/data\/files\/[0-9a-f]{64}\.bin$/),
+        bounds: DECKS.bounds
+      });
+      expect(read(outDir, 'report.json').decks).toEqual(DECKS.lists);
+    }
+  });
+
+  it('are in neither when the map wrote none', async () => {
+    const { outDir } = await build(liveBuild());
+    expect(read(outDir, 'manifest.json')).not.toHaveProperty('decks');
+    expect(read(outDir, 'report.json')).not.toHaveProperty('decks');
   });
 });
 

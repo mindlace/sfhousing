@@ -1,20 +1,26 @@
 // The map group: what is only drawn. The render boxes, the building and mesh tiles, the ground
-// files, the basemap and the fonts, from the shared tables and the locked artifacts.
+// files, the bridge decks, the basemap and the fonts, from the shared tables and the locked
+// artifacts.
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BBOX, MAP_PROFILE, MAP_SQL_VARS } from '../config/map';
 import { BuildError } from '../lib/build-error';
+import { decksFileOf, decksMeasuredFileOf, decksUnseenFileOf } from '../lib/decks/artifact';
 import { openDuck } from '../lib/duck';
 import { frontsRecordCounts, frontsReportCounts } from '../lib/fronts/artifact';
-import { groundFileOf } from '../lib/ground/artifact';
+import { groundFarFileOf, groundFileOf } from '../lib/ground/artifact';
+import { gridBounds } from '../lib/ground/terrain';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { rawPath } from '../lib/lock';
 import { Report } from '../lib/report';
 import { solidsFilesOf } from '../lib/solids/artifact';
-import { writeGroundFiles } from '../steps/ground-files';
+import { ROADS_ID, readRoadSegments } from '../sources/overture-roads';
+import { writeDeckFiles } from '../steps/deck-files';
+import { readGroundBin, writeGroundFiles } from '../steps/ground-files';
 import { writeMeshTiles, type MeshTilesResult } from '../steps/mesh-tiles';
 import { writeRenderBoxes } from '../steps/render-boxes';
 import {
+  BUILDINGS_INPUT,
   installFonts,
   materialiseFonts,
   parcelIdsAtZoom,
@@ -78,6 +84,7 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
           files: solidsFiles,
           groundFile,
           outDir,
+          buildingsInput: join(i.scratch, BUILDINGS_INPUT),
           profile: MAP_PROFILE[i.mode],
           fixture: !live
         })
@@ -95,18 +102,51 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
     const ground = i.skipTiles
       ? { written: false, counts: groundFile ? { 'ground.skipped': 1 } : {}, warnings: [] }
       : await report.time('ground', () =>
-          writeGroundFiles({ db, groundFile, outDir, boxes: renderBoxes.written, live })
+          writeGroundFiles({
+            db,
+            groundFile,
+            farFile: groundFarFileOf(lock, rawDir, byName),
+            outDir,
+            boxes: renderBoxes.written,
+            live
+          })
         );
     warnings.push(...ground.warnings);
+    // The locked decks, landed on that ground and held by V46 to the basemap's bridges. Without the
+    // bridge-decks or the ground-surface artifact, or without tiles, neither file nor manifest key
+    // is written.
+    const basemapFile = rawPath(rawDir, basemap, byName);
+    const decksFile = decksFileOf(lock, rawDir, byName);
+    const decks = i.skipTiles
+      ? {
+          written: false,
+          counts: decksFile ? { 'decks.skipped': 1 } : {},
+          warnings: [],
+          lists: null
+        }
+      : await report.time('decks', async () => {
+          const roads = lock.sources.find((s) => s.id === ROADS_ID)?.files[0];
+          return writeDeckFiles({
+            decksFile,
+            measuredFile: decksMeasuredFileOf(lock, rawDir, byName),
+            unseenFile: decksUnseenFileOf(lock, rawDir, byName),
+            basemapFile,
+            roads: roads ? await readRoadSegments(rawPath(rawDir, roads, byName), db) : [],
+            groundFile,
+            outDir,
+            live
+          });
+        });
+    warnings.push(...decks.warnings);
     // The locked protomaps extract, copied byte for byte.
-    writeBasemap(rawPath(rawDir, basemap, byName), outDir);
+    writeBasemap(basemapFile, outDir);
     const fonts = join(i.scratch, 'fonts');
     await materialiseFonts(lock, rawDir, byName, fonts);
     installFonts(fonts, outDir);
     const overtureContrib = await db.all<{ dataset: string; n: number }>(
       'SELECT dataset, n FROM overture_contrib ORDER BY dataset'
     );
-    Object.assign(counts, meshTiles.counts, ground.counts);
+    Object.assign(counts, meshTiles.counts, ground.counts, decks.counts);
     for (const o of overtureContrib) counts[`overture.contrib.${o.dataset}`] = o.n;
     return {
       counts,
@@ -114,7 +154,10 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
       sharedWarnings: shared.warnings.length,
       timings: report.timings,
       overtureContrib,
-      wrote: { meshTiles: meshTiles.written, ground: ground.written }
+      wrote: { meshTiles: meshTiles.written, ground: ground.written },
+      ...(decks.lists && groundFile
+        ? { decks: { bounds: gridBounds(await readGroundBin(groundFile)), lists: decks.lists } }
+        : {})
     };
   } finally {
     db.close();

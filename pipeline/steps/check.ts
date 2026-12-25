@@ -23,6 +23,7 @@ import {
 } from '../../src/lib/data/scenario-codec';
 import { MESH_TILE_OVERHANG } from '../../src/lib/data/mesh-tile';
 import { decodeTransit } from '../../src/lib/data/transit-codec';
+import type { DeckPaint } from '../../src/lib/data/decks-codec';
 import type { Day } from '../../src/lib/timelapse/time';
 import type { Calibration, Pathway, Stage } from '../../src/lib/timelapse/types';
 import { BBOX, FONT_STACKS } from '../config/map';
@@ -48,6 +49,7 @@ import { checkV20 } from '../project-records/invariants';
 import { CALIBRATION_JSON } from './calibration';
 import { checkPolicy } from './check-policy';
 import { checkOptions } from './check-options';
+import { DECK_GROUPS, DECK_OFF_M, EXCUSED_BRIDGES, groupOf, JUDGED_PLACES } from './deck-checks';
 import { readOptionsBin } from './options';
 import { NOT_DRAWN } from './mesh-tiles';
 import { PROJECTS_JSON } from './projects';
@@ -126,12 +128,14 @@ const HOSTABLE_BASE_STEP_MAX = 0.05;
 /** V19 warns (still passes) when parcels.bin is larger (spec §4.10, tier 4). */
 const SCENARIO_WARN_BYTES = 3.0e6;
 
-/** V44: the tiles of terrain.pmtiles over the whole map area, zoom 10 to 15. */
-const GROUND_TILES = 466;
+/** V44: the tiles of terrain.pmtiles over the whole map area, zoom 8 to 15. */
+const GROUND_TILES = 474;
 /** V44: the heights the map area can hold, in metres. */
 const GROUND_RANGE_M = [-15, 420] as const;
 /** V44: how far buildings' stored ground may be off the grid, at the median. */
 const GROUND_MEDIAN_DIFF_M = 0.1;
+/** V46: the share of the decks' measured length that may be off. */
+const DECKS_OFF_SHARE = 0.05;
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const thr = (x: number) => `${Number((x * 100).toFixed(4))}%`;
@@ -378,7 +382,8 @@ export function maxOf(xs: readonly number[]): number {
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
  * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V38 (cars.bin), V39
- * (car-zones.json), V45 (the files the manifest names) and V46 (house fronts). Never throws.
+ * (car-zones.json), V45 (the files the manifest names), V46 (bridge decks) and V47 (house fronts).
+ * Never throws.
  */
 export async function checkDataset(
   outDir: string,
@@ -911,8 +916,11 @@ export async function checkDataset(
   // V45 the files the manifest names.
   out.push(await checkFiles(outDir, m, tilesSkipped));
 
-  // V46 the house fronts in the zoom 15 mesh tiles, when the artifact has any.
+  // V46 decks.bin: every bridge has a deck, where the LiDAR saw it.
   out.push(checkV46(c, tilesSkipped));
+
+  // V47 the house fronts in the zoom 15 mesh tiles, when the artifact has any.
+  out.push(checkV47(c, tilesSkipped));
   return out;
 }
 
@@ -1127,20 +1135,21 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * each of its lots (`mesh_tiles.towers.not_whole`), and keep its lots and its height on the far
  * grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots
  * (`mesh_tiles.far.missing`), no other lot (`mesh_tiles.far.extra`), and name each of them wherever
- * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`), and that tile has no polygon
- * of a tower, or of a building it replaces, on no lot (`mesh_tiles.far.no_lot_kept`): a reader
- * could not leave it out. Every lot row must be its buildings', and every piece's ground the
- * artifact's (`mesh_tiles.lots.row_differs`). A building a tower replaces, and a tower's piece
- * where its model has no part, draw nothing and are no fault. The detail begins with the buildings
- * by method (`solids.buildings.prisms`, `.parts`, `.fitted`, `.modelled`, `.fit_fell_back`: fitted
- * buildings none of whose pieces drew from the fit, and `.replaced`) and the pieces drawn from fits
- * (`solids.pieces.fitted`), then quotes the towers, the far lots and tiles (`mesh_tiles.towers`,
- * `mesh_tiles.far.lots`, `mesh_tiles.far.tiles`), the z15 welded vertices, the parts with 32-bit
- * indices, the zero-area triangles dropped and the triangles whose normal from positions is more
- * than 3° off the artifact's (`mesh_tiles.vertices`, `mesh_tiles.parts_32bit`,
- * `mesh_tiles.triangles_degenerate`, `mesh_tiles.triangles.normal_differs`; never a failure), and
- * ends with `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`: more mesh
- * triangles than today's prisms is judged by a person, never a failure.
+ * the buildings tile has a polygon of it (`mesh_tiles.far.unnamed`), and neither that tile nor its
+ * input has the old box of a tower, or of a building it replaces, on no lot
+ * (`mesh_tiles.far.no_lot_kept`): a reader could not leave it out. Every lot row must be its
+ * buildings', and every piece's ground the artifact's (`mesh_tiles.lots.row_differs`). A building a
+ * tower replaces, and a tower's piece where its model has no part, draw nothing and are no fault.
+ * The detail begins with the buildings by method (`solids.buildings.prisms`, `.parts`, `.fitted`,
+ * `.modelled`, `.fit_fell_back`: fitted buildings none of whose pieces drew from the fit, and
+ * `.replaced`) and the pieces drawn from fits (`solids.pieces.fitted`), then quotes the towers, the
+ * far lots and tiles (`mesh_tiles.towers`, `mesh_tiles.far.lots`, `mesh_tiles.far.tiles`), the z15
+ * welded vertices, the parts with 32-bit indices, the zero-area triangles dropped and the triangles
+ * whose normal from positions is more than 3° off the artifact's (`mesh_tiles.vertices`,
+ * `mesh_tiles.parts_32bit`, `mesh_tiles.triangles_degenerate`,
+ * `mesh_tiles.triangles.normal_differs`; never a failure), and ends with
+ * `mesh_tiles.triangles_no_ground` of `mesh_tiles.prism_triangles_no_ground`: more mesh triangles
+ * than today's prisms is judged by a person, never a failure.
  */
 export function checkV43(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['mesh_tiles.skipped'] === 1) return { id: 'V43', ok: true, detail: 'mesh tiles skipped' };
@@ -1164,7 +1173,10 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     ['mesh_tiles.far.extra', 'far lots with no tower'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile'],
     ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name'],
-    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile']
+    [
+      'mesh_tiles.far.no_lot_kept',
+      'old boxes of towers on no lot in the buildings tiles or their input'
+    ]
   ];
   for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
   const notDrawn = Object.keys(c)
@@ -1203,78 +1215,6 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
     `triangles ${n('mesh_tiles.triangles_no_ground')} of ` +
     `${n('mesh_tiles.prism_triangles_no_ground')}`;
   return { id: 'V43', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
-}
-
-/**
- * V46 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids
- * hold with a record, with a front or as today, must be as many as the locked fronts have records
- * for (`fronts.records`): fewer where `solids` lost rows, or where a tower added since the fronts
- * were read still has one. With none of either it is OK with `no house fronts`. Otherwise it
- * passes iff the zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back,
- * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `bare`,
- * `over_limit`, `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a
- * front, and no house's front failed with an error (`solids.fronts.fallback.failed`). A house that
- * keeps today's shape for any other reason is quoted, never a failure. What the tiles drop for
- * having no area is quoted too. A live build must also have guessed at least FRONTS.bars' share of
- * hidden types right (`fronts.held_out_type_pct`) and drawn no type's share further off than its
- * points (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is
- * absent is a failure.
- */
-export function checkV46(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
-  if (c['mesh_tiles.skipped'] === 1) return { id: 'V46', ok: true, detail: 'mesh tiles skipped' };
-  const n = (k: string) => c[k] ?? 0;
-  const FALLBACK = 'solids.fronts.fallback.';
-  const fallbacks = Object.keys(c).filter((k) => k.startsWith(FALLBACK) && c[k] > 0);
-  const kept = fallbacks.reduce((sum, k) => sum + c[k], 0);
-  const drawn = n('solids.fronts');
-  const recorded = c['fronts.records'];
-  // rows that `solids` lost would otherwise pass as houses that never had a record
-  const lost =
-    recorded !== undefined && recorded !== drawn + kept
-      ? `houses in the solids ${drawn + kept} (${drawn} with a front, ${kept} as today), ` +
-        `not the ${recorded} with a record: npm run pipeline -- fronts, then solids`
-      : null;
-  if (c['solids.fronts'] === undefined)
-    return { id: 'V46', ok: lost === null, detail: lost ?? 'no house fronts' };
-  const { heldOutTypePct, mixPoints } = FRONTS.bars;
-  const zero: [string, string][] = [
-    ['mesh_tiles.fronts.open', 'house pieces that do not close'],
-    ['mesh_tiles.fronts.off_pavement', 'doors, garages and stairs off the pavement'],
-    ['mesh_tiles.fronts.in_neighbour', "fronts in a neighbour's building"],
-    ['mesh_tiles.fronts.bare', 'fronts with no house behind them'],
-    ['mesh_tiles.fronts.over_limit', `fronts over ${FRONT_KIT.join.mostTriangles} added triangles`],
-    ['mesh_tiles.fronts.mismatched', 'fronts that differ from the artifact'],
-    ['mesh_tiles.fronts.lots_missing', 'pieces whose lot no zoom 15 part holds']
-  ];
-  const [guessed, mix] = [c['fronts.held_out_type_pct'], c['fronts.worst_mix_points']];
-  const isLive = guessed !== undefined || mix !== undefined;
-  const needed = tilesSkipped ? [] : [...zero.map(([k]) => k), 'mesh_tiles.fronts.houses'];
-  needed.push('fronts.records');
-  if (isLive) needed.push('fronts.held_out_type_pct', 'fronts.worst_mix_points');
-  const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
-  for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
-  const seen = c['mesh_tiles.fronts.houses'];
-  if (seen !== undefined && seen !== n('solids.fronts'))
-    problems.push(`houses with a front in the zoom 15 tiles ${seen}, not ${n('solids.fronts')}`);
-  if (lost) problems.push(lost);
-  const failed = n('solids.fronts.fallback.failed');
-  if (failed !== 0) problems.push(`houses whose front failed ${failed}`);
-  if (guessed !== undefined && guessed < heldOutTypePct)
-    problems.push(`types guessed right ${guessed}%, under ${heldOutTypePct}%`);
-  if (mix !== undefined && mix > mixPoints)
-    problems.push(`a type's share ${mix} points off, over ${mixPoints}`);
-  const asToday = fallbacks.map((k) => `${k.slice(FALLBACK.length)} ${c[k]}`);
-  const summary =
-    `houses with a front ${n('solids.fronts')} (read ${n('solids.fronts.read')}, ` +
-    `guessed ${n('solids.fronts.guessed')}), in ${n('mesh_tiles.fronts.pieces')} pieces; ` +
-    `triangles ${n('mesh_tiles.fronts.triangles')}; ` +
-    `with no area, fronts ${n('mesh_tiles.fronts.triangles_degenerate')}, ` +
-    `bodies ${n('mesh_tiles.fronts.body_degenerate')}; ` +
-    `bodies with nothing left ${n('mesh_tiles.fronts.bodies_emptied')}; ` +
-    `neighbours with no polygon ${n('mesh_tiles.fronts.not_polygons')}` +
-    (asToday.length ? `; as today: ${asToday.join(', ')}` : '') +
-    (isLive ? `; types guessed right ${guessed}%, worst mix ${mix} points` : '');
-  return { id: 'V46', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }
 
 /**
@@ -1328,4 +1268,170 @@ export function checkV44(c: Record<string, number>, tilesSkipped: boolean): Inva
       : `buildings ${compared}, median difference ${medianDiff} m, ` +
         `over 1 m ${n('ground.buildings.over_1m')}`);
   return { id: 'V44', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+}
+
+const NO_DECK = 'decks.no_deck.';
+const EXCUSED = 'decks.excused.';
+const MOVED = 'decks.moved.';
+
+/**
+ * V46 bridge decks (decks.bin), from the counts `writeDeckFiles` measured. With `decks.skipped`
+ * (build ran with --skip-tiles and the artifact is there) or tiles skipped OK with `decks skipped`.
+ * Without decks.bin (no `decks.count`) a live build, which counts `decks.absent`, fails, and any
+ * other is OK with `no deck artifact`. Otherwise it passes iff every bridge of the basemap has a
+ * deck of its group within 2 m (`decks.no_deck.<paint>.<place>`, each named), every entry of
+ * EXCUSED_BRIDGES is still needed (`decks.excused.<name>`, each quoted with its place and reason),
+ * in each group at most DECKS_OFF_SHARE of the length the LiDAR saw is more than DECK_OFF_M from
+ * its deck, and no deck is that far off on over half of its own measured places
+ * (`decks.moved.<paint>.<place>.<id>`, each named). A live build (`decks.bytes`) must have looked
+ * at a bridge, measured every group and had every basemap tile of the ground grid
+ * (`decks.basemap_tiles_missing`). Decks with under JUDGED_PLACES places are not judged one by one,
+ * and are counted in the detail: lower decks, and slabs the LiDAR did not mark as bridge, which the
+ * report's `decks` lists show.
+ */
+export function checkV46(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (tilesSkipped || c['decks.skipped'] === 1)
+    return { id: 'V46', ok: true, detail: 'decks skipped' };
+  if (c['decks.count'] === undefined)
+    return c['decks.absent'] === 1
+      ? { id: 'V46', ok: false, detail: 'no decks.bin on a live build' }
+      : { id: 'V46', ok: true, detail: 'no deck artifact' };
+  const n = (k: string) => c[k] ?? 0;
+  const live = c['decks.bytes'] !== undefined;
+  const namesOf = (prefix: string) =>
+    Object.keys(c)
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length));
+  const problems: string[] = [];
+  for (const name of namesOf(NO_DECK)) {
+    const dot = name.indexOf('.');
+    problems.push(
+      `no deck on ${n(NO_DECK + name)} m of ${name.slice(0, dot)} at ${name.slice(dot + 1)}`
+    );
+  }
+  if (live && n('decks.bridges') === 0) problems.push('no bridge looked at');
+  const tilesMissing = n('decks.basemap_tiles_missing');
+  if (live && tilesMissing > 0)
+    problems.push(`basemap tiles missing under the ground grid ${tilesMissing}`);
+  const excused: string[] = [];
+  for (const name of namesOf(EXCUSED)) {
+    const metres = n(EXCUSED + name);
+    if (metres === 0) {
+      problems.push(`excused and no longer needed: ${name}`);
+      continue;
+    }
+    const entry = EXCUSED_BRIDGES.find((e) => e.name === name);
+    const place = entry ? ` at ${entry.line[0].join(', ')} (${entry.why})` : '';
+    excused.push(`${name} ${metres} m${place}`);
+  }
+  const measured: string[] = [];
+  for (const group of DECK_GROUPS) {
+    const metres = n(`decks.measured_m.${group}`);
+    if (metres === 0) {
+      if (live) problems.push(`no ${group} deck measured`);
+      continue;
+    }
+    const off = n(`decks.measured_off_m.${group}`);
+    const bound = DECK_OFF_M[group];
+    if (off > DECKS_OFF_SHARE * metres)
+      problems.push(
+        `${group} decks more than ${bound} m from the LiDAR on ${off} of ${metres} m, ` +
+          `over ${thr(DECKS_OFF_SHARE)}`
+      );
+    measured.push(`${group} ${off} of ${metres} m more than ${bound} m off`);
+  }
+  for (const name of namesOf(MOVED)) {
+    // An id may hold dots and commas, so it is last.
+    const [, paint, place, id] = /^(\w+)\.(-?\d+\.\d+,-?\d+\.\d+)\.(.+)$/.exec(name)!;
+    const bound = DECK_OFF_M[groupOf(paint as DeckPaint)];
+    problems.push(
+      `${paint} deck ${id} at ${place} more than ${bound} m from the LiDAR on ${n(MOVED + name)} m`
+    );
+  }
+  const unjudged = c['decks.unjudged'];
+  const summary = [
+    `decks ${n('decks.count')}`,
+    `bridges ${n('decks.bridges')}, ${n('decks.bridges_m')} m`,
+    ...(excused.length ? [`no deck by ruling: ${excused.join(', ')}`] : []),
+    ...(measured.length ? measured : ['no deck measured']),
+    ...(unjudged
+      ? [
+          `not judged one by one, with under ${JUDGED_PLACES} measured places: ` +
+            `decks ${unjudged}, ${n('decks.unjudged_m')} m`
+        ]
+      : [])
+  ];
+  return { id: 'V46', ok: problems.length === 0, detail: [...problems, ...summary].join('; ') };
+}
+
+/**
+ * V47 house fronts, from the counts. OK with `mesh tiles skipped` as V43. The houses the solids
+ * hold with a record, with a front or as today, must be as many as the locked fronts have records
+ * for (`fronts.records`): fewer where `solids` lost rows, or where a tower added since the fronts
+ * were read still has one. With none of either it is OK with `no house fronts`. Otherwise it
+ * passes iff the zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back,
+ * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `bare`,
+ * `over_limit`, `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a
+ * front, and no house's front failed with an error (`solids.fronts.fallback.failed`). A house that
+ * keeps today's shape for any other reason is quoted, never a failure. What the tiles drop for
+ * having no area is quoted too. A live build must also have guessed at least FRONTS.bars' share of
+ * hidden types right (`fronts.held_out_type_pct`) and drawn no type's share further off than its
+ * points (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is
+ * absent is a failure.
+ */
+export function checkV47(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
+  if (c['mesh_tiles.skipped'] === 1) return { id: 'V47', ok: true, detail: 'mesh tiles skipped' };
+  const n = (k: string) => c[k] ?? 0;
+  const FALLBACK = 'solids.fronts.fallback.';
+  const fallbacks = Object.keys(c).filter((k) => k.startsWith(FALLBACK) && c[k] > 0);
+  const kept = fallbacks.reduce((sum, k) => sum + c[k], 0);
+  const drawn = n('solids.fronts');
+  const recorded = c['fronts.records'];
+  // rows that `solids` lost would otherwise pass as houses that never had a record
+  const lost =
+    recorded !== undefined && recorded !== drawn + kept
+      ? `houses in the solids ${drawn + kept} (${drawn} with a front, ${kept} as today), ` +
+        `not the ${recorded} with a record: npm run pipeline -- fronts, then solids`
+      : null;
+  if (c['solids.fronts'] === undefined)
+    return { id: 'V47', ok: lost === null, detail: lost ?? 'no house fronts' };
+  const { heldOutTypePct, mixPoints } = FRONTS.bars;
+  const zero: [string, string][] = [
+    ['mesh_tiles.fronts.open', 'house pieces that do not close'],
+    ['mesh_tiles.fronts.off_pavement', 'doors, garages and stairs off the pavement'],
+    ['mesh_tiles.fronts.in_neighbour', "fronts in a neighbour's building"],
+    ['mesh_tiles.fronts.bare', 'fronts with no house behind them'],
+    ['mesh_tiles.fronts.over_limit', `fronts over ${FRONT_KIT.join.mostTriangles} added triangles`],
+    ['mesh_tiles.fronts.mismatched', 'fronts that differ from the artifact'],
+    ['mesh_tiles.fronts.lots_missing', 'pieces whose lot no zoom 15 part holds']
+  ];
+  const [guessed, mix] = [c['fronts.held_out_type_pct'], c['fronts.worst_mix_points']];
+  const isLive = guessed !== undefined || mix !== undefined;
+  const needed = tilesSkipped ? [] : [...zero.map(([k]) => k), 'mesh_tiles.fronts.houses'];
+  needed.push('fronts.records');
+  if (isLive) needed.push('fronts.held_out_type_pct', 'fronts.worst_mix_points');
+  const problems = needed.filter((k) => c[k] === undefined).map((k) => `${k} not measured`);
+  for (const [k, what] of zero) if (n(k) !== 0) problems.push(`${what} ${n(k)}`);
+  const seen = c['mesh_tiles.fronts.houses'];
+  if (seen !== undefined && seen !== n('solids.fronts'))
+    problems.push(`houses with a front in the zoom 15 tiles ${seen}, not ${n('solids.fronts')}`);
+  if (lost) problems.push(lost);
+  const failed = n('solids.fronts.fallback.failed');
+  if (failed !== 0) problems.push(`houses whose front failed ${failed}`);
+  if (guessed !== undefined && guessed < heldOutTypePct)
+    problems.push(`types guessed right ${guessed}%, under ${heldOutTypePct}%`);
+  if (mix !== undefined && mix > mixPoints)
+    problems.push(`a type's share ${mix} points off, over ${mixPoints}`);
+  const asToday = fallbacks.map((k) => `${k.slice(FALLBACK.length)} ${c[k]}`);
+  const summary =
+    `houses with a front ${n('solids.fronts')} (read ${n('solids.fronts.read')}, ` +
+    `guessed ${n('solids.fronts.guessed')}), in ${n('mesh_tiles.fronts.pieces')} pieces; ` +
+    `triangles ${n('mesh_tiles.fronts.triangles')}; ` +
+    `with no area, fronts ${n('mesh_tiles.fronts.triangles_degenerate')}, ` +
+    `bodies ${n('mesh_tiles.fronts.body_degenerate')}; ` +
+    `bodies with nothing left ${n('mesh_tiles.fronts.bodies_emptied')}; ` +
+    `neighbours with no polygon ${n('mesh_tiles.fronts.not_polygons')}` +
+    (asToday.length ? `; as today: ${asToday.join(', ')}` : '') +
+    (isLive ? `; types guessed right ${guessed}%, worst mix ${mix} points` : '');
+  return { id: 'V47', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }

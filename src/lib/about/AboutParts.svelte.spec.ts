@@ -60,7 +60,7 @@ function renderData(m: ManifestSources | null) {
   return render(AboutData, { level: 2, datasetVersion: 'fixture-0', manifest: m });
 }
 
-const ODBL_ONLY = 'Buildings © Overture Maps Foundation, under the ODbL.';
+const ODBL_ONLY = 'Buildings and bridges © Overture Maps Foundation, under the ODbL.';
 
 async function expectNotices() {
   await expect.element(page.getByText('Map data ©')).toBeInTheDocument();
@@ -70,7 +70,7 @@ async function expectNotices() {
   expect(text()).toContain(
     'Map data © OpenStreetMap contributors, available under the Open Database License (ODbL).'
   );
-  expect(text()).toContain('Buildings © Overture Maps Foundation,');
+  expect(text()).toContain('Buildings and bridges © Overture Maps Foundation,');
   expect(text()).not.toContain('CDLA');
   await expect.element(page.getByText('Basemap by Protomaps (protomaps.com)')).toBeInTheDocument();
   await expect
@@ -219,7 +219,7 @@ describe('AboutData', () => {
     renderData({ ...manifest, sources: [source, ...overture] });
     await expect.element(page.getByText('Map data ©')).toBeInTheDocument();
     expect(text()).toContain(
-      'Buildings © Overture Maps Foundation, from Microsoft ML Buildings, OpenStreetMap and USGS Lidar under the ODbL and Esri Community Maps under CC BY 4.0.'
+      'Buildings and bridges © Overture Maps Foundation, from Microsoft ML Buildings, OpenStreetMap and USGS Lidar under the ODbL and Esri Community Maps under CC BY 4.0.'
     );
     await expect
       .element(page.getByRole('link', { name: 'the ODbL', exact: true }))

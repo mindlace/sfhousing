@@ -25,6 +25,7 @@ import { BuildError } from '../lib/build-error';
 import { run, which } from '../lib/exec';
 import { buildMode, type BuildMode } from '../lib/build-mode';
 import { addressFiles, namesUnder } from '../lib/content-address';
+import { decksLockProblem, decksStaleWarnings } from '../lib/decks/artifact';
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
@@ -62,6 +63,7 @@ import {
 import {
   boxesCodeHash,
   datasetVersion as versionOf,
+  decksCodeHash,
   frontsCodeHash,
   groundCodeHash,
   roofFitsCodeHash,
@@ -105,7 +107,7 @@ export interface BuildOpts {
   /**
    * With `fresh`: hold the built files to each group's saved copy, else its published one, or to a
    * published version. A `BuildError` names each file that differs, and against a group's copy each
-   * count, warning and check too; nothing is saved then.
+   * count, warning, check and list of the decks too; nothing is saved then.
    */
   compare?: true | string;
   /** How the published groups are asked for (default: the network, from staging). */
@@ -122,9 +124,9 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the solids, the roof fits, the ground and the fronts, against the raster lock at
- * `rasterLockPath`. The roof fits' roofer pin is left out: build may run on a machine with another
- * pin or none.
+ * the boxes, the solids, the roof fits, the ground, the decks and the fronts, against the raster
+ * lock at `rasterLockPath`. The roof fits' roofer pin is left out: build may run on a machine with
+ * another pin or none.
  */
 export async function staleWarnings(
   lock: Lock,
@@ -139,6 +141,7 @@ export async function staleWarnings(
       rasterLock: readRasterLock(rasterLockPath)
     }),
     ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
+    ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot)),
     ...(lock.sources.some((s) => s.id === FRONTS_ID)
       ? frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
       : [
@@ -189,6 +192,7 @@ const DERIVED_LICENSE = {
   artifacts: [
     'basemap.pmtiles',
     'buildings.pmtiles',
+    'decks.bin',
     'ground.bin',
     'mesh-tiles.pmtiles',
     'parcels/*',
@@ -458,7 +462,11 @@ export async function build(
   const boxesProblem = boxesLockProblem(lock);
   if (boxesProblem) throw new BuildError(boxesProblem);
   // Each artifact before those made from it, so the message names the command to run first.
-  // Ground made for another basemap would have its shores and lakes in the wrong places.
+  // Decks of other roads would leave bridges with none, or stand where the basemap has no bridge.
+  const decksProblem = decksLockProblem(lock);
+  if (decksProblem) throw new BuildError(decksProblem);
+  // Ground made for another basemap would have its shores and lakes in the wrong places, and for
+  // other decks its streets.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
   // Fronts made for other footprints, lots, boxes or ground would not stand on their walls.
@@ -738,6 +746,7 @@ export async function build(
         overtureContrib: map.overtureContrib,
         ...simulation.wrote,
         ...map.wrote,
+        decks: map.decks?.bounds ?? null,
         groups,
         warn: (w) => report.warnings.push(w)
       });
@@ -766,6 +775,8 @@ export async function build(
         lockSha256: lockSha256(lock),
         tilesSkipped: skipTiles
       };
+      // What V46 cannot judge of the decks, to look at.
+      if (map.decks) body.decks = map.decks.lists;
       // Fixture reports stay byte-stable: no wall-clock timings. A fixture always runs both groups.
       if (!fixtureMode) {
         body.groups = groups;

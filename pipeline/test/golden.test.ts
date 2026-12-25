@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { gzipSync, inflateRawSync } from 'node:zlib';
 import { PMTiles } from 'pmtiles';
 import { beforeAll, describe, expect, it } from 'vitest';
+import proj4 from 'proj4';
+import { groundAt } from '../../src/lib/data/ground-codec';
 import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import { parseManifest } from '../../src/lib/data/manifest';
 import { optionsOfRow, topHomesAt } from '../../src/lib/data/envelope-row';
@@ -17,14 +19,24 @@ import { POLICY_BIN, POLICY_DUMP, formatPolicyDump, readPolicyBin } from '../ste
 import { OPTIONS_BIN, OPTIONS_DUMP, formatOptionsDump, readOptionsBin } from '../steps/options';
 import { CARS_DUMP, formatCarsDump, readCarsBin } from '../steps/cars';
 import { MESH_TILES_DUMP, MESH_TILES_PMTILES, formatMeshTilesDump } from '../steps/mesh-tiles';
-import { GROUND_BIN, GROUND_DUMP, TERRAIN_PMTILES, formatGroundDump } from '../steps/ground-files';
+import { DECKS_BIN, DECKS_DUMP, formatDecksDump, readDecksBin } from '../steps/deck-files';
+import {
+  GROUND_BIN,
+  GROUND_DUMP,
+  TERRAIN_PMTILES,
+  formatGroundDump,
+  readGroundBin
+} from '../steps/ground-files';
 import { CARS_BIN, CAR_ZONES_JSON } from '../lib/scenario-files';
 import { PARCELS_BIN, SCENARIO_DUMP, formatScenarioDump, readParcelsBin } from '../steps/scenario';
+import { gridBounds } from '../lib/ground/terrain';
 import { which } from '../lib/exec';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { writePmtiles } from '../lib/pmtiles-write';
 import { QUALITY_RULES } from '../lib/quality';
 import { openDuck } from '../lib/duck';
+import { OVERPASS, lngLatAt } from './fixtures/mini/mini-decks';
+import { OX, OY } from './fixtures/mini/mini-ground';
 import { MINI_PARCELS, miniProjectInput } from './fixtures/mini/projects-raw';
 import { MADE_WITH } from './helpers/fake-groups';
 import { MINI, SUPERSEDED_SCENARIO_COUNTS } from './helpers';
@@ -133,6 +145,10 @@ describe('pipeline fixture', () => {
       const ground = await formatGroundDump(a);
       expect(ground).toBe(readFileSync(join(golden, GROUND_DUMP), 'utf8'));
       expect(await formatGroundDump(b)).toBe(ground);
+      // decks.bin: its decks, since deflate bytes may differ across zlib builds.
+      const decks = await formatDecksDump(a);
+      expect(decks).toBe(readFileSync(join(golden, DECKS_DUMP), 'utf8'));
+      expect(await formatDecksDump(b)).toBe(decks);
     }
     // Project-records spec §4.9: the histories byte for byte, permits.parquet by row values.
     const histories = (root: string) =>
@@ -176,6 +192,7 @@ describe('pipeline fixture', () => {
       artifacts: [
         'basemap.pmtiles',
         'buildings.pmtiles',
+        'decks.bin',
         'ground.bin',
         'mesh-tiles.pmtiles',
         'parcels/*',
@@ -367,6 +384,7 @@ describe('pipeline fixture', () => {
     expect(optionsDumpOf(e2e)).toBe(readFileSync(join(golden, OPTIONS_DUMP), 'utf8'));
     expect(carsDumpOf(e2e)).toBe(readFileSync(join(golden, CARS_DUMP), 'utf8'));
     expect(await formatGroundDump(e2e)).toBe(readFileSync(join(golden, GROUND_DUMP), 'utf8'));
+    expect(await formatDecksDump(e2e)).toBe(readFileSync(join(golden, DECKS_DUMP), 'utf8'));
   });
 });
 
@@ -867,11 +885,37 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
       )
     ).toBe(true);
     expect(report().invariants.find((r) => r.id === 'V44')?.ok).toBe(true);
-    expect(report().invariants.find((r) => r.id === 'V46')).toMatchObject({
+    expect(report().invariants.find((r) => r.id === 'V47')).toMatchObject({
       ok: true,
       detail: expect.stringMatching(/^houses with a front 7 /)
     });
     expect(report().warnings.filter((w) => w.includes('ground-surface'))).toEqual([]);
+  });
+
+  it('names decks.bin with the ground’s bounds, and lands the overpass on the hill', async () => {
+    const m = parseManifest(JSON.parse(readFileSync(join(e2e, 'manifest.json'), 'utf8')));
+    const ground = await readGroundBin(join(e2e, GROUND_BIN));
+    expect(m.decks).toEqual({ file: '/data/fixture-0/decks.bin', bounds: gridBounds(ground) });
+    const decks = await readDecksBin(join(e2e, DECKS_BIN));
+    expect(decks.map((d) => d.id)).toEqual(['w1']);
+    const [overpass] = decks;
+    expect(overpass.ends).toEqual(['solid', 'landed']);
+    const places = Array.from(overpass.lng, (lng, k) => {
+      const [x, y] = proj4('EPSG:4326', 'EPSG:7131', [lng, overpass.lat[k]]);
+      return [x - OX, y - OY];
+    });
+    expect(places[0][0]).toBeCloseTo(-80, 1);
+    expect(places.at(-1)![0]).toBeCloseTo(94, 1);
+    for (const [, y] of places) expect(y).toBeCloseTo(OVERPASS.y, 1);
+    for (const top of overpass.topM) expect(top).toBeCloseTo(29.2, 4);
+    expect(groundAt(ground, ...lngLatAt(16, OVERPASS.y))).toBeCloseTo(23, 2); // Mission Street
+    expect(report().invariants.find((r) => r.id === 'V46')).toEqual({
+      id: 'V46',
+      ok: true,
+      detail:
+        'decks 1; bridges 1, 140 m; no deck measured; ' +
+        'not judged one by one, with under 5 measured places: decks 1, 174 m'
+    });
   });
 
   it('fixture-0 parcels.bin is pinned by sha256', () => {

@@ -494,7 +494,7 @@ describe('meshTile where no feature has stored ground', () => {
     const right = { ...left, x: left.x + 1 };
     const edge: [number, number] = [(right.x / 2 ** 12) * 360 - 180, AT[1]];
     // gentle enough that the far ground, which drops at a tile's edge, asks for no deeper foot
-    const slope = hillGrid((e) => 100 + e / 20, { at: edge });
+    const slope = hillGrid((e) => 100 + e / 80, { at: edge, spanM: 6000 });
     const [a, b] = [left, right].map((t) => {
       const points = ringInTile(square(12, 0, 60, edge), t, 4096);
       const ring = points.map((p): [number, number] => [p.x, p.y]);
@@ -511,7 +511,7 @@ describe('meshTile where no feature has stored ground', () => {
     expect(a.stands.size).toBe(2);
     expect(a.stands).toEqual(b.stands);
     expect(a.bits.map((v) => v.groundM)).toEqual(b.bits.map((v) => v.groundM));
-    expect(Math.max(...a.stands)).toBeCloseTo(100.6, 0);
+    expect(Math.abs(Math.max(...a.stands) - 100.15)).toBeLessThan(0.1);
   });
 });
 

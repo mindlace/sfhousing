@@ -2,17 +2,24 @@
 // each pixel is a mean of the grid's, and the mesh over them has its corners where four meet. A
 // cliff becomes a slope, well under the grid at its top.
 //
-// From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest, by view: level 10
-// under a view along the city from its edge, or a steeply tilted one. A terrain tile of zoom 10
-// draws level 10 with two pixels a square. What is held here is under all of them. A tile of zoom 9
-// or less has no heights and is drawn at sea level: a gap there, far off, is accepted. The mesh
-// worker makes the far ground and sends it with the grid.
+// A terrain tile is drawn from the level below its zoom; one of zoom 8 draws level 8, the source's
+// lowest, with two pixels a square. From zoom 12 all three coarse levels are drawn under the city:
+// - Level 9 in a view along the city from its edge, or a steeply tilted one.
+// - Level 8 in a low window at a steep pitch; with two pixels a square under about 400 px high.
+// - Level 8 in any view while its tiles load: MapLibre always loads the source's lowest level, and
+//   draws the finest loaded one over a place that lacks its own.
+// So all three are held here, and none can go. A tile of zoom 7 or less has no heights and is drawn
+// at sea level: a gap there, far off, is accepted. Past the grid's edge the drawn ground is not the
+// edge held here, but no building of the city stands near enough to meet that. The mesh worker
+// makes the far ground and sends it with the grid.
 import type { GroundGrid } from '$lib/data/ground-codec';
 
 /** A pixel of level 11 is this many samples across. */
 const SAMPLES = 16;
 /** mesh-grid.ts units a level 11 pixel. */
 const PIXEL_UNITS = SAMPLES * 2 ** 5;
+/** The levels under level 11, down to the source's lowest: 10, 9 and 8. */
+const COARSER_LEVELS = 3;
 /** A tile of the source is this many pixels across. */
 const TILE_PIXELS = 256;
 
@@ -132,16 +139,19 @@ export function farGround(g: GroundGrid): FarGround {
   if (known) return known;
   const pixels = pixelsOf(g);
   const far = meshOf(pixels, 1);
-  const outer = halved(pixels);
-  for (const step of [1, 2]) {
-    const mesh = meshOf(outer, step);
-    const squares = 2 * step;
-    for (let j = 0, at = 0; j < far.height; j++)
-      for (let i = 0; i < far.width; i++, at++)
-        far.metres[at] = Math.min(
-          far.metres[at],
-          meshM(mesh, (far.x0 + i) / squares, (far.y0 + j) / squares)
-        );
+  let outer = pixels;
+  for (let round = 1; round <= COARSER_LEVELS; round++) {
+    outer = halved(outer);
+    for (const step of [1, 2]) {
+      const mesh = meshOf(outer, step);
+      const squares = 2 ** round * step;
+      for (let j = 0, at = 0; j < far.height; j++)
+        for (let i = 0; i < far.width; i++, at++)
+          far.metres[at] = Math.min(
+            far.metres[at],
+            meshM(mesh, (far.x0 + i) / squares, (far.y0 + j) / squares)
+          );
+    }
   }
   held.set(g, far);
   return far;

@@ -34,6 +34,13 @@ describe('palette (U4)', () => {
       for (const t of TYPOLOGY_ORDER) expect(colorFor('user', t, theme)).toHaveLength(4);
       expect(GEN_RGBA[theme]).toHaveLength(6);
     });
+    it(`${theme}: a bridge deck lies between the road's casing and the buildings`, () => {
+      const t = TOKENS[theme];
+      expect(t.deck).toBe(theme === 'light' ? '#DCD7CB' : '#2E3034');
+      const [low, high] = [t.roadMinor, t.existing].map(luminance).sort((x, y) => x - y);
+      expect(luminance(t.deck)).toBeGreaterThan(low);
+      expect(luminance(t.deck)).toBeLessThan(high);
+    });
     it(`${theme}: ΔE2000(gen, existing) ≥ 20`, () => {
       for (const t of TYPOLOGY_ORDER) {
         const d = de(parse(TOKENS[theme][`gen-${t}`])!, parse(TOKENS[theme].existing)!);
@@ -324,7 +331,8 @@ describe('tokenCss / timelineTokenCss (spec §4.6.1)', () => {
     // The pin predates the `tl-halo-*` tokens, which SimMap's stylesheet also declares (in TOKENS
     // order); the pinned body covers every other token byte for byte.
     // Nor the `cars-*` ramp (car-ownership Task 12), added after it, nor the `look-*` tokens.
-    // Nor `fog` and `sky` (mesh-lots Task 7), added after it, nor the `hillshade-*` tokens.
+    // Nor `fog` and `sky` (mesh-lots Task 7), added after it, nor the `hillshade-*` tokens and
+    // `deck`.
     const pinned = ALL.filter(
       (n) =>
         !n.startsWith('tl-halo-') &&
@@ -332,7 +340,8 @@ describe('tokenCss / timelineTokenCss (spec §4.6.1)', () => {
         !n.startsWith('look-') &&
         !n.startsWith('hillshade-') &&
         n !== 'fog' &&
-        n !== 'sky'
+        n !== 'sky' &&
+        n !== 'deck'
     );
     expect(tokenCss('.sim-map', pinned)).toBe(DEFAULT_TOKENS_BODY);
   });

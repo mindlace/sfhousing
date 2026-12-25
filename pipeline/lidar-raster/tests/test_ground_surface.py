@@ -38,6 +38,8 @@ NUMBERS = {
   'blendM': 100,
   'seaM': 1,
   'lakeRimShare': 0.1,
+  'deckLines': [],
+  'streetsUnder': [],
 }
 
 
@@ -120,29 +122,42 @@ def mask_tiles(grid, land=(), piers=(), lakes=()):
 
 
 EVERYWHERE = [box(-3000, -3000, 3000, 3000)]
+FAR = (*(v // 16 for v in pixel(-300, 300)), 9, 7)  # zoom 11 pixels; the masks' tiles are zoom 10
 
 
 class Scene:
   """What a run of the command wrote."""
 
-  def __init__(self, folder, grid, tiles, points, usgs, masks, jobs=1, **usgs_extent):
+  def __init__(
+    self, folder, grid, tiles, points, usgs, masks, jobs=1, far=FAR, far_masks=(), more={},
+    **usgs_extent,
+  ):
     x0, y0, width, height = grid
     (folder / 'masks.json').write_text(json.dumps(masks))
+    (folder / 'far-masks.json').write_text(json.dumps(far_masks))
     self.out = folder / f'out-{jobs}'
     request = {
       'grid': {'x0': x0, 'y0': y0, 'width': width, 'height': height},
       'tiles': tiles,
       'usgs': write_usgs(folder / 'usgs.tif', usgs, **usgs_extent),
       'masks': str(folder / 'masks.json'),
+      'far': {
+        **dict(zip(('x0', 'y0', 'width', 'height'), far)),
+        'zoom': 11,
+        'maskZoom': 10,
+        'masks': str(folder / 'far-masks.json'),
+      },
       'ept': {'url': 'unused', 'cache': 'unused'},
       'jobs': jobs,
       'out': str(self.out),
       **NUMBERS,
+      **more,
     }
     (folder / 'request.json').write_text(json.dumps(request))
     path = las(folder / 'points.las', points)
     assert compose.main(['--request', str(folder / 'request.json'), '--las', path]) == 0
     self.z = np.fromfile(self.out / 'grid.i16', '<i2').reshape(height, width) / 10
+    self.far = np.fromfile(self.out / 'far.i16', '<i2').reshape(far[3], far[2]) / 10
     self.refills = json.loads((self.out / 'refills.json').read_text())
     self.stats = json.loads((self.out / 'stats.json').read_text())
     self.x, self.y = centres(grid)
@@ -589,20 +604,54 @@ def test_a_grid_past_the_tiles_and_the_usgs_file_is_refused(tmp_path):
   assert not (tmp_path / 'out-1').exists()
 
 
+def test_far_ground_is_usgs_on_land_and_sea_level_off_it_and_past_the_file(tmp_path):
+  """Land west of -122.335 but in the zoom 10 tile 164/396, which the basemap lacks. USGS starts at
+  -122.45, a slope falling eastward."""
+  west, shore = -122.45, -122.335
+  corner = [v / 2**10 * WORLD for v in (164, 396)]
+  edge_lng, edge_lat = lnglat(*corner)
+  height = lambda lng, lat: 100 - 500 * (lng - west) + 500 * (lat - 37.7)
+  land = [[[-122.6, 37.6], [shore, 37.6], [shore, 37.9], [-122.6, 37.9], [-122.6, 37.6]]]
+  far = tuple(int(v) for v in (corner[0] / 16 - 190, corner[1] / 16 - 60, 220, 100))
+  s = Scene(
+    tmp_path,
+    grid_over(100, 100, 200, 200),
+    [write_sfhl(tmp_path / 'a.sfhl', TX, TY, np.full((500, 500), 5.0))],
+    lattice(100, 100, 200, 200, 3, 5),
+    height,
+    mask_tiles(grid_over(100, 100, 200, 200), land=[EVERYWHERE]),
+    far=far,
+    far_masks=[
+      {'x': x, 'y': y, 'land': [land], 'piers': [], 'lakes': []}
+      for x, y in ((163, 395), (164, 395), (163, 396))
+    ],
+    size=1500,
+  )
+  px, py = np.meshgrid(far[0] + np.arange(far[2]) + 0.5, far[1] + np.arange(far[3]) + 0.5)
+  lng, lat = lnglat(px * 16, py * 16)
+  lacking = (lng > edge_lng) & (lat < edge_lat)
+  past = lng < west
+  on_land = (lng < shore) & ~lacking & ~past
+  assert min(k.sum() for k in (on_land, lacking & (lng < shore), past, lng > shore)) > 100
+  assert np.all(s.far[~on_land] == 1.0)
+  assert np.abs(s.far - height(lng, lat))[on_land].max() <= 0.06  # half a decimetre, and float32
+
+
 def street(x):
   """A street falling 1 in 20 eastward; x in metres from the tile's corner."""
   return 47 - x / 20
 
 
-def overpass(folder, west, jobs=1):
+def overpass(folder, west, jobs=1, marked=True, fill=tile_fill, **more):
   """An overpass 10 m wide, its deck from x `west`, near the edge of two tiles at x 500: a street
-  24 m wide under it, embankments at 29 m, no points within 2 m of the deck."""
+  24 m wide under it, embankments at 29 m, no points within 2 m of the deck. The deck has points
+  when it is `marked`. `fill` is how the tiles fill the ground; `more` goes into the request."""
   y, x = np.mgrid[0:60, 0:60]
   X = x + west - 25
   under = (y >= 18) & (y < 42)
   shade = (y >= 14) & (y < 46) & (x >= 23) & (x < 37)
   ground = np.where(shade, np.nan, np.where(under, street(X + 0.5), 29.0))
-  filled = tile_fill(ground)
+  filled = fill(ground)
   whole = np.full((500, 1000), 29.0)
   whole[200:260, X[0]] = filled
   tiles = [
@@ -613,12 +662,12 @@ def overpass(folder, west, jobs=1):
   points = np.vstack(
     [
       np.column_stack([X[k] + 0.5, y[k] + 200.5, z[k], np.full(k.sum(), cls)])
-      for k, z, cls in ((measured, ground, 2), (decked, np.full(X.shape, 30.0), 17))
+      for k, z, cls in ((measured, ground, 2), (decked & marked, np.full(X.shape, 30.0), 17))
     ]
   )
   grid = grid_over(west - 22, 205, west + 32, 255)
   masks = mask_tiles(grid, land=[EVERYWHERE])
-  scene = Scene(folder, grid, tiles, points, lambda lng, lat: 20, masks, jobs)
+  scene = Scene(folder, grid, tiles, points, lambda lng, lat: 20, masks, jobs, more=more)
   scene.ridge = np.nanmax(np.abs(filled - street(X + 0.5))[under])
   return scene
 
@@ -638,9 +687,50 @@ def test_a_street_under_a_deck_at_a_tile_edge_has_no_step(tmp_path, west):
   assert np.abs(s.z - street(s.x))[middle].max() <= 0.16  # 0.1, and 0.05 of rounding
 
 
+def deck_line(west):
+  """The deck of `overpass` as a line of the request, south to north."""
+  (south, north, *_) = ring([(west + 5, 214), (west + 5, 246)])
+  return [[*place, 30.0, 5.0, 5.0] for place in (south, north)]
+
+
+@pytest.mark.parametrize('west', [495, 488])
+def test_a_deck_with_no_points_is_filled_under_by_its_line(tmp_path, west):
+  marked = overpass(tmp_path, west)
+  bare = overpass(tmp_path, west, marked=False)
+  assert bare.refills == []
+  by_line = overpass(tmp_path, west, marked=False, deckLines=[deck_line(west)])
+  assert np.array_equal(by_line.z, marked.z)
+  assert not np.array_equal(by_line.z, bare.z)
+  both = overpass(tmp_path, west, deckLines=[deck_line(west)])
+  assert (both.out / 'grid.i16').read_bytes() == (marked.out / 'grid.i16').read_bytes()
+  assert both.refills == marked.refills
+
+
+def test_a_street_laid_by_hand_crosses_a_tile_edge_in_the_measured_ground(tmp_path):
+  (a, b, *_) = ring([(485, 230), (515, 230)])
+  laid = {'name': 'Test Street', 'line': [a, b], 'widthM': 16}
+  scene = {'marked': False, 'fill': lambda ground: np.where(np.isnan(ground), 29.0, ground)}
+  bare = overpass(tmp_path, 495, **scene)
+  s = overpass(tmp_path, 495, **scene, streetsUnder=[laid])
+  middle = (abs(s.y - 230) < 5) & (s.x > 488) & (s.x < 512)
+  assert (middle & (s.x < 500)).any() and (middle & (s.x > 500)).any()
+  assert np.abs(bare.z - street(s.x))[middle].max() > 2
+  assert np.abs(s.z - street(s.x))[middle].max() <= 0.16
+  beside = abs(s.y - 230) > 13  # past the street's edge and one sample's reads
+  assert np.array_equal(s.z[beside], bare.z[beside])
+
+
+def test_a_street_with_no_measured_end_is_refused_by_name(tmp_path):
+  (a, b, *_) = ring([(485, 230), (500, 230)])  # ends under the deck
+  laid = {'name': 'Test Street', 'line': [a, b], 'widthM': 16}
+  with pytest.raises(ValueError, match='Test Street: no measured ground within 3 m'):
+    overpass(tmp_path, 495, marked=False, streetsUnder=[laid])
+
+
 def test_the_same_request_gives_the_same_bytes(tmp_path):
-  runs = [overpass(tmp_path, 495, jobs) for jobs in (1, 4)]
-  names = ['grid.i16', 'refills.json', 'stats.json']
+  more = {'marked': False, 'deckLines': [deck_line(495)]}
+  runs = [overpass(tmp_path, 495, jobs, **more) for jobs in (1, 4)]
+  names = ['far.i16', 'grid.i16', 'refills.json', 'stats.json']
   for run in runs:
     assert sorted(p.name for p in run.out.iterdir()) == names  # no temporary file left
   for name in names:

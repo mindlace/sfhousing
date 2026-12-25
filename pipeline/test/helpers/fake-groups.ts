@@ -22,7 +22,9 @@ export const fake = {
   /** What a part does on top of its files. */
   also: {} as Partial<Record<Part, (i: { outDir?: string }) => void>>,
   /** The text in the building tiles. */
-  tiles: 'tiles'
+  tiles: 'tiles',
+  /** What the map says of the decks.bin it writes; without it, it writes none. */
+  decks: undefined as MapPart['decks']
 };
 
 export function resetFakes(): void {
@@ -30,6 +32,7 @@ export function resetFakes(): void {
   fake.checked = [];
   fake.also = {};
   fake.tiles = 'tiles';
+  fake.decks = undefined;
 }
 
 function write(dir: string, files: Record<string, string>): void {
@@ -87,7 +90,8 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
     'fonts/OFL.txt': 'licence',
     'fonts/NotoSans-Regular/0-255.pbf': 'regular',
     'fonts/NotoSans-Medium/0-255.pbf': 'medium',
-    'fonts/NotoSans-Italic/0-255.pbf': 'italic'
+    'fonts/NotoSans-Italic/0-255.pbf': 'italic',
+    ...(fake.decks ? { 'decks.bin': 'decks' } : {})
   });
   write(i.workingDir, { 'render-pieces.parquet': 'pieces' });
   fake.also.map?.(i);
@@ -97,7 +101,8 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
     sharedWarnings: shared.warnings.length,
     timings: { tiles: 9 },
     overtureContrib: [{ dataset: 'OpenStreetMap', n: 3 }],
-    wrote: { meshTiles: false, ground: false }
+    wrote: { meshTiles: false, ground: false },
+    ...(fake.decks ? { decks: fake.decks } : {})
   };
 }
 
@@ -105,6 +110,16 @@ export async function checkDataset(dir: string): Promise<InvariantResult[]> {
   fake.checked.push(dir);
   return [{ id: 'V1', ok: true, detail: 'one home' }];
 }
+
+/** What a map says of its decks. */
+export const DECKS: NonNullable<MapPart['decks']> = {
+  bounds: [-122.53, 37.68, -122.33, 37.84],
+  lists: {
+    workedOutLongest: [{ id: 'w1', paint: 'path', metres: 9, lngLat: [-122.4, 37.7] }],
+    notSeen: [],
+    lowCrossings: []
+  }
+};
 
 /** A site that serves `files` by path, and 404 for the rest; `asked` lists what was asked for. */
 export function site(files: Record<string, string | Uint8Array> = {}): {

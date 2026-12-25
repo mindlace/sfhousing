@@ -1,5 +1,5 @@
-// SimMap's transit layers (transit spec §5.3, §6.1, §6.3): load, view toggles, stop tooltip and the
-// failure / no-transit paths.
+// SimMap's transit layers (transit spec §5.3, §6.1, §6.3): load, view toggles, stop tooltip, what a
+// bridge deck hides from the pointer, and the failure / no-transit paths.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
@@ -13,8 +13,17 @@ import {
   TRANSIT_STOP_LAYERS,
   TRANSIT_STOPS_SOURCE
 } from './style';
+import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
+import { offset } from './test/hill-grid';
+import { lotLooksOf, squareLot } from './test/lot-looks';
 import { loadTransitNetwork } from './transit-layer';
-import type { SimMapHandle, SimMapProps } from './types';
+import {
+  LOT_LOOK,
+  SHARED_BUILDING_MARK,
+  type SimMapHandle,
+  type SimMapProps,
+  type TimelinePick
+} from './types';
 
 // The client tests run on Vitest's Vite dev server (root = repo), so the committed fixture is
 // reachable at /e2e/fixtures/data/fixture-0/...: re-root the manifest's URLs there.
@@ -177,6 +186,107 @@ describe('SimMap transit', { timeout: 30_000 }, () => {
     await sleep(150);
     expect(tooltipText()).not.toContain('Fixture Station');
     expect(errors).toEqual([]);
+  });
+
+  describe('at a bridge deck', () => {
+    /** On the fixture's overpass, which runs east, 16 m wide (mini-decks.ts). */
+    const OVERPASS: [number, number] = [-122.4194995, 37.7611712];
+    const BESIDE = offset(0, -30, OVERPASS);
+
+    /** Over the overpass, its deck drawn. */
+    async function atTheOverpass(map: MapLibreMap): Promise<void> {
+      await jumpIdle(map, OVERPASS, 17);
+      const mesh = (map.getLayer(MESH_LAYER_ID) as unknown as { implementation: MeshLotsLayer })
+        .implementation;
+      await expect
+        .poll(() => {
+          map.triggerRepaint();
+          return [mesh.stats().decks, mesh.stats().pending];
+        })
+        .toEqual([1, 0]);
+    }
+
+    it('gives no tooltip for a stop under a deck, and one for a stop beside it', async () => {
+      const { ready } = await mount({
+        view: {
+          transitStops: true,
+          transitAccess: false,
+          heightLimits: false,
+          carsPerHousehold: false
+        },
+        // two of the stops that are in no station, moved
+        fetchTransit: async (url) => {
+          const net = await loadTransitNetwork(url);
+          const moved: Record<string, [number, number]> = {
+            'Mission St & 20th St': OVERPASS,
+            'Valencia St & 20th St': BESIDE
+          };
+          for (const stop of net.stops) stop.lngLat = moved[stop.name] ?? stop.lngLat;
+          return net;
+        }
+      });
+      const map = (await ready).getMap()!;
+      await expect.poll(() => features(map, TRANSIT_STOPS_SOURCE)).toBe(MARKERS);
+      await atTheOverpass(map);
+      const stopsAt = (at: [number, number]) =>
+        map.queryRenderedFeatures(map.project(at), { layers: [...TRANSIT_STOP_LAYERS] }).length;
+      expect([stopsAt(OVERPASS), stopsAt(BESIDE)]).toEqual([1, 1]);
+      hoverAt(map, BESIDE);
+      await expect.poll(tooltipText).toContain('Valencia St');
+      hoverAt(map, OVERPASS);
+      await expect.poll(tooltipText).toBe('');
+      expect(errors).toEqual([]);
+    });
+
+    it('reports a tap on a deck as a miss', async () => {
+      const timelinePick = vi.fn<(p: TimelinePick) => void>();
+      const { ready } = await mount({ timelinePick });
+      const h = await ready;
+      const map = h.getMap()!;
+      const at = (eastM: number, northM: number) => offset(eastM, northM, OVERPASS);
+      h.applyTimeline({ revision: 0, cells: [], removedCells: [], demolish: [] });
+      // The mesh's sand and deck.gl's outline, partly under the deck, and a mark: drawn over all.
+      const mark = at(40, 0);
+      h.setLotLooks(
+        lotLooksOf([
+          { kind: LOT_LOOK.cleared, ring: squareLot(at(0, -40), 60), projectId: 'sand' },
+          { kind: LOT_LOOK.before, ring: squareLot(at(-40, -20), 40), projectId: 'outline' },
+          {
+            kind: LOT_LOOK.mark,
+            ring: squareLot(mark, 4),
+            anchor: mark,
+            markOf: SHARED_BUILDING_MARK,
+            projectId: 'mark'
+          }
+        ])
+      );
+      h.setTime(150);
+      await expect.poll(() => window.__sfhMap!.simStats()?.pending).toBe(0);
+      await atTheOverpass(map);
+      const tapped = (eastM: number, northM: number) => {
+        const p = map.project(at(eastM, northM));
+        const r = map.getCanvas().getBoundingClientRect();
+        for (const type of ['pointerdown', 'pointerup'])
+          map.getCanvas().dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              clientX: r.left + p.x,
+              clientY: r.top + p.y,
+              pointerType: 'touch',
+              pointerId: 7,
+              isPrimary: true
+            })
+          );
+        return timelinePick.mock.lastCall?.[0];
+      };
+      const MISS = { projectId: null, kind: 'tap' };
+      await expect.poll(() => tapped(10, -30)).toMatchObject({ projectId: 'sand', kind: 'tap' });
+      expect(tapped(10, 0)).toEqual(MISS);
+      await expect.poll(() => tapped(-40, -15)).toMatchObject({ projectId: 'outline' });
+      expect(tapped(-40, 0)).toEqual(MISS);
+      await expect.poll(() => tapped(40, 0)).toMatchObject({ projectId: 'mark' });
+      expect(errors).toEqual([]);
+    });
   });
 
   it('overlay layers still attach when they arrive while a source is reloading', async () => {

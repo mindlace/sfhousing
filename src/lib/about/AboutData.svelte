@@ -136,7 +136,7 @@
       </a>, available under the Open Database License (ODbL).
     </li>
     <li>
-      Buildings © Overture Maps Foundation, {#each clauses as c (c.license)}{c.lead}{@render licence(
+      Buildings and bridges © Overture Maps Foundation, {#each clauses as c (c.license)}{c.lead}{@render licence(
           c.license
         )}{:else}under {@render licence('ODbL-1.0')}{/each}.
     </li>

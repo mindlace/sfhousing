@@ -179,10 +179,12 @@ describe('tileMeshFromMeshTile', () => {
 });
 
 describe('tileMeshFromMeshTile on the ground', () => {
+  /** A grid so wide that the ground drawn far off is the slope itself in the middle. */
+  const WIDE = { spanM: 6000 };
   it.each([13, 12])('stands a far piece at z%i by the ground of its own place', (z) => {
     const ref = lngLatToTile(RUSSIAN_HILL, z);
     // 1 in 5 east: a tile read at another extent would put the piece on other ground
-    const grid = hillGrid((e) => 100 + e / 5);
+    const grid = hillGrid((e) => 100 + e / 5, WIDE);
     const feature = featureIn(ref, 16384, 'a', [square(0, 0, 40)], { groundM: 99, groundMinM: 95 });
     const [part] = tileMeshFromMeshTile(meshTileOf(ref, [feature]), ref, grid).parts;
     const bits = groundVertices(part);
@@ -231,7 +233,7 @@ describe('tileMeshFromMeshTile on the ground', () => {
     ['a box with no foot', [[square(0, 0, 40)]], [5], 0],
     ['a shed', [[square(1, 1, 1)]], [0], 0.3]
   ])('finds the footprint of %s in its mesh', (_, boxes, bases, slackM) => {
-    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9));
+    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9), WIDE);
     const bits = bitsOf(
       boxes.map((rings, i) =>
         featureIn(tile, 8192, 'a', rings, { baseM: bases[i], heightM: bases[i] + 20 })
@@ -305,7 +307,7 @@ describe('tileMeshFromMeshTile on the ground', () => {
     ['above the base', 76, 76]
   ])('keeps a roof that runs down to 0 on ground %s', (_, groundM, cornerM) => {
     // 78 m under the roof's low side, 74 m under the high one
-    const grid = hillGrid((e) => 76 + e / 5);
+    const grid = hillGrid((e) => 76 + e / 5, WIDE);
     const bits = standSolids([{ ...leanTo(), groundM, groundMinM: 74 }], grid);
     const roofFoot = bits.slice(4);
     expect(roofFoot.map((b) => b.z)).toEqual([0, 0]);
@@ -338,7 +340,7 @@ describe('tileMeshFromMeshTile on the ground', () => {
   });
 
   it('finds each footprint of several pieces with no stored ground, a roof at 0 included', () => {
-    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9));
+    const grid = hillGrid((e, n) => 100 + e / 3 + 4 * Math.sin(n / 9), WIDE);
     const stored = { groundM: 90, groundMinM: 88 };
     const bits = standSolids([leanTo(-60), { ...leanTo(), ...stored }, leanTo(60)], grid);
     for (const [i, east] of [

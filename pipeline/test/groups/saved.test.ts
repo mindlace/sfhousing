@@ -10,7 +10,7 @@ import {
   type GroupList
 } from '../../groups/saved';
 import { addressFiles, namesUnder } from '../../lib/content-address';
-import { MADE_WITH, newCache, resaved, tmp } from '../helpers/fake-groups';
+import { DECKS, MADE_WITH, newCache, resaved, tmp } from '../helpers/fake-groups';
 
 const KEY = '0123456789abcdef';
 const part: MapPart = {
@@ -136,6 +136,15 @@ describe('saveGroup and savedGroup', () => {
     const packages = { ...MADE_WITH, [name]: undefined };
     const json: unknown = JSON.parse(JSON.stringify({ ...list, packages }));
     expect(() => parseGroupList(json, 'map', KEY)).toThrow(`packages.${name}`);
+  });
+
+  it('refuse a map list that says something else of its decks', async () => {
+    const { list } = await finished('tiles');
+    const parsed = (decks: unknown) => () =>
+      parseGroupList(JSON.parse(JSON.stringify({ ...list, part: { ...part, decks } })), 'map', KEY);
+    expect(parsed(DECKS)().part).toEqual({ ...part, decks: DECKS });
+    expect(parsed({ lists: DECKS.lists })).toThrow('part.decks.bounds');
+    expect(parsed({ bounds: DECKS.bounds })).toThrow('part.decks.lists');
   });
 
   it('refuse a list whose check files are not those of its group', async () => {

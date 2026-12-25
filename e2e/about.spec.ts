@@ -10,7 +10,7 @@ const WORKED_OUT = 'How this is worked out';
 
 const NOTICES = [
   'Map data © OpenStreetMap contributors, available under the Open Database License (ODbL).',
-  'Buildings © Overture Maps Foundation, from Microsoft ML Buildings, OpenStreetMap and USGS Lidar under the ODbL and Esri Community Maps under CC BY 4.0.',
+  'Buildings and bridges © Overture Maps Foundation, from Microsoft ML Buildings, OpenStreetMap and USGS Lidar under the ODbL and Esri Community Maps under CC BY 4.0.',
   'Basemap by Protomaps (protomaps.com): BSD-3-Clause code, ODbL data.',
   'Parcels, land use, building footprints and neighborhoods from DataSF (datasf.org), Public Domain Dedication and License (PDDL) / public domain.',
   'Transit stops and schedules from SFMTA Muni, BART and Caltrain GTFS feeds. These are facts, credited as a courtesy; vehicle capacities are agency planning figures.',

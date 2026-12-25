@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { manifestFiles, type Manifest } from '../../src/lib/data/manifest';
 import { FONT_STACKS } from '../config';
+import { gridBounds } from '../lib/ground/terrain';
 import type { Lock } from '../lib/lock';
 import {
   CARS_BIN,
@@ -139,6 +141,31 @@ describe('buildManifest', () => {
     }
   });
 
+  it('names decks.bin after ground.bin, with the grid’s bounds, only when the build wrote it', () => {
+    const base = {
+      datasetVersion: 'fixture-3',
+      address: versionAddress('fixture-3'),
+      builtAt: '2026-10-10T00:00:00.000Z',
+      lock: { sources: [] },
+      chunks: [],
+      overtureContrib: []
+    };
+    const grid = {
+      x0: 5240 * 256,
+      y0: 12666 * 256,
+      width: 768,
+      height: 768,
+      dm: new Int16Array(0)
+    };
+    const bounds = gridBounds(grid);
+    const m = buildManifest({ ...base, ground: true, decks: bounds });
+    expect(m.decks).toEqual({ file: '/data/fixture-3/decks.bin', bounds });
+    const keys = Object.keys(m);
+    expect(keys.indexOf('decks')).toBe(keys.indexOf('ground') + 1);
+    for (const none of [buildManifest(base), buildManifest({ ...base, decks: null })])
+      expect('decks' in none).toBe(false);
+  });
+
   it('buildManifest omits scenarios by default', () => {
     const m = buildManifest({
       datasetVersion: 'fixture-3',
@@ -225,6 +252,7 @@ describe('the addresses of a build', () => {
   const NAMES = [
     'basemap.pmtiles',
     'buildings.pmtiles',
+    'decks.bin',
     'ground.bin',
     'mesh-tiles.pmtiles',
     'neighborhoods.geojson',
@@ -241,6 +269,7 @@ describe('the addresses of a build', () => {
     'fonts/OFL.txt',
     ...GLYPHS.stacks.map((stack) => `fonts/${stack}/0-255.pbf`)
   ];
+  const BOUNDS: [number, number, number, number] = [-122.53, 37.68, -122.33, 37.84];
   /** A folder with `names`, each file holding its own name. */
   const folder = (names: string[]): string => {
     const dir = mkdtempSync(join(tmpdir(), 'sfh-addresses-'));
@@ -269,6 +298,7 @@ describe('the addresses of a build', () => {
       overtureContrib: [],
       meshTiles: true,
       ground: true,
+      decks: BOUNDS,
       transit: true,
       scenarios: true,
       policy: true,
@@ -288,6 +318,13 @@ describe('the addresses of a build', () => {
     // Each file holds its own name here, so no two share an address.
     const apart = files.filter((f) => f.key !== 'glyphs').map((f) => f.url);
     expect(new Set(apart).size).toBe(apart.length);
+  });
+
+  it('names decks.bin by its content, its bounds as they are', async () => {
+    const v = '2026-10-10-abcdef12';
+    const m = whole(v, await contentAddress(folder(NAMES), v));
+    const hash = createHash('sha256').update('decks.bin').digest('hex');
+    expect(m.decks).toEqual({ file: `/data/files/${hash}.bin`, bounds: BOUNDS });
   });
 
   it('gives a fixture readable paths', () => {

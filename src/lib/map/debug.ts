@@ -31,7 +31,7 @@ import type {
 } from './mesh/lot-control';
 import type { ParcelId } from '$lib/data/parcel';
 import type { Day } from '$lib/timelapse/time';
-import { readGlb } from './mesh/glb';
+import { loadGlb } from './mesh/glb';
 import { packCell } from './pack';
 import type { ParcelRecord } from '$lib/data/parcel';
 import type { MissingReport } from './mesh/test/missing-tally';
@@ -654,10 +654,7 @@ function modelHook(runtimeOf: () => LotRuntime | null): SfhMapModels & SfhSimMod
   async function fetchModel(runtime: LotRuntime, key: string): Promise<ModelId> {
     let mesh: ModelMesh;
     try {
-      const res = await fetch(key);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const bytes = await res.arrayBuffer();
-      mesh = readGlb(bytes);
+      mesh = await loadGlb(key);
     } catch (e) {
       throw new Error(`models: ${key}: ${e instanceof Error ? e.message : String(e)}`, {
         cause: e

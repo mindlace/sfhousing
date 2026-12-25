@@ -38,7 +38,7 @@ A new photo reading counts at once for the house it reads and for its run. The o
 
 ### Refitting
 
-`npm run pipeline -- fronts --refit` is the only way the file changes. It fits the model to all readings, grades it (a read house's likelihoods come from models that never saw its block) and holds it to the two bars below. If it passes it writes the file, then makes the records from it and locks them. The file keeps its numbers, the day, the hash of the readings and the locked inputs it was made of; they reach the report and V46 in every later run.
+`npm run pipeline -- fronts --refit` is the only way the file changes. It fits the model to all readings, grades it (a read house's likelihoods come from models that never saw its block) and holds it to the two bars below. If it passes it writes the file, then makes the records from it and locks them. The file keeps its numbers, the day, the hash of the readings and the locked inputs it was made of; they reach the report and V47 in every later run.
 
 Refit when readings were added or corrected, when a fact is added or computed otherwise (`features.py`: `fronts` then stops, naming the features that differ), or when the rules changed enough that the kept numbers no longer describe them. The numbers are of the refit: a change to the rules alone does not measure them again. Expect many guessed houses to change type, about one in seven when the inputs hardly moved, so do not refit as part of another change. Commit the model file, then run `fronts` once more, since the file is part of its code hash.
 
@@ -162,7 +162,7 @@ A house keeps today's shape for one of these reasons:
 
 An error after which the library cannot be trusted (`isTrap`: a trap, or a stack overflow) stops the command, naming the building.
 
-`building-solids/fronts.parquet` has one row a piece of every building with a record, in the order of `pieces.parquet`. A building that a shape file names, as its own or as one it replaces, has none, drawn or not. `solids` leaves out a record that an older artifact has of one, and V46 then fails until `fronts` is run again:
+`building-solids/fronts.parquet` has one row a piece of every building with a record, in the order of `pieces.parquet`. A building that a shape file names, as its own or as one it replaces, has none, drawn or not. `solids` leaves out a record that an older artifact has of one, and V47 then fails until `fronts` is run again:
 
 - `parcel_id`, `bid`, `ordinal`, `type`, `source`, `fallback` and `why` (null for a house with its front, but for one whose front could not be built on the clean body: `clean body: ` and what went wrong);
 - `added_triangles`, of this piece;

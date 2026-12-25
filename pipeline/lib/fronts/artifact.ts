@@ -214,9 +214,9 @@ export async function readFronts(
 }
 
 /**
- * What V46 holds of the locked fronts' own report: how well a hidden type was guessed, and how far
+ * What V47 holds of the locked fronts' own report: how well a hidden type was guessed, and how far
  * the drawn mix of types is from the read one. {} without a building-fronts entry; a report without
- * either number is a BuildError, or V46 would take the build for a fixture's and hold it to
+ * either number is a BuildError, or V47 would take the build for a fixture's and hold it to
  * neither.
  */
 export function frontsReportCounts(
@@ -240,7 +240,7 @@ export function frontsReportCounts(
 }
 
 /**
- * How many houses have a record in the locked fronts, to which V46 holds the houses of the solids.
+ * How many houses have a record in the locked fronts, to which V47 holds the houses of the solids.
  * {} without a building-fronts entry.
  */
 export function frontsRecordCounts(lock: Lock): Record<string, number> {

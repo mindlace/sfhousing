@@ -14,9 +14,7 @@ const MESH_ARCHIVE = '**/data/fixture-0/mesh-tiles.pmtiles';
 
 const tip = (page: Page) => page.getByTestId('map-root').getByRole('tooltip');
 const buildingsBanner = (page: Page) =>
-  page
-    .getByRole('status')
-    .filter({ hasText: "Existing buildings couldn't load. Generated buildings still work." });
+  page.getByRole('status').filter({ hasText: "Existing buildings couldn't load." });
 
 async function openAtLot(page: Page): Promise<void> {
   await gotoEditor(page);

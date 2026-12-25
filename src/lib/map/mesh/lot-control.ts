@@ -195,8 +195,9 @@ export function createLotRuntime(
     composed: (id) => store.composed(id),
     registerModel: (mesh) => models.register(mesh),
     unregisterModel(model) {
-      // Project ('p:') and construction ('c:') instances are SimBuildings'; they are no lots.
-      const keys = models.unregister(model).filter((k) => !/^[pc]:/.test(k));
+      // Project ('p:') and construction ('c:') instances are SimBuildings', a structure's ('s:')
+      // map/structures.ts': they are no lots.
+      const keys = models.unregister(model).filter((k) => !/^[pcs]:/.test(k));
       simBuildings.forgetModel(model);
       for (const [key, p] of pending) if (p.model === model) keys.push(key);
       for (const key of keys) clearModel(key);

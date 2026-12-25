@@ -47,7 +47,7 @@ import {
   checkV37,
   checkV43,
   checkV44,
-  checkV46,
+  checkV47,
   maxOf,
   type CheckExtras
 } from '../steps/check';
@@ -1484,7 +1484,10 @@ describe('V43 solids and mesh tiles', () => {
     ['mesh_tiles.far.extra', 'far lots with no tower 1'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],
     ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name 1'],
-    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile 1'],
+    [
+      'mesh_tiles.far.no_lot_kept',
+      'old boxes of towers on no lot in the buildings tiles or their input 1'
+    ],
     ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings' 1"]
   ];
 
@@ -1621,6 +1624,39 @@ describe('V45 the files the manifest names', () => {
     });
   });
 
+  it('V45 holds decks.bin, named one level down in the manifest, like the rest', async () => {
+    // The base skips the tiles and with them the decks.
+    const d = await contentCopy();
+    const [, before] = (await v45(asLive(d))).detail.match(/^(\d+) files/)!;
+    writeFileSync(join(d, 'decks.bin'), 'decks');
+    const v = '2026-10-10-abcdef12';
+    const file = join(d, 'manifest.json');
+    const name = async (url: string) => {
+      const m = JSON.parse(readFileSync(file, 'utf8')) as object;
+      const bounds = [-122.53, 37.68, -122.33, 37.84];
+      writeFileSync(file, JSON.stringify({ ...m, decks: { file: url, bounds } }));
+      return v45(d);
+    };
+
+    const n = Number(before) + 1;
+    const byContent = (await contentAddress(d, v))('decks.bin');
+    expect(await name(byContent)).toMatchObject({
+      ok: true,
+      detail: `${n} files are there, ${n} with the bytes their addresses promise`
+    });
+    expect(await name(`/data/${v}/decks.bin`)).toMatchObject({
+      ok: false,
+      detail: 'decks.bin is not named by its content'
+    });
+    append(d, 'decks.bin');
+    expect(await name(byContent)).toMatchObject({
+      ok: false,
+      detail: 'decks.bin does not have the bytes its address promises'
+    });
+    rmSync(join(d, 'decks.bin'));
+    expect(await name(byContent)).toMatchObject({ ok: false, detail: 'decks.bin is missing' });
+  });
+
   it('V45 does not read the bytes behind a readable path', async () => {
     const d = copy();
     append(d, 'neighborhoods.geojson');
@@ -1658,7 +1694,7 @@ describe('V45 the files the manifest names', () => {
 describe('V44 ground', () => {
   /** A live build's counts. */
   const passing: Record<string, number> = {
-    'ground.tiles': 466,
+    'ground.tiles': 474,
     'ground.bytes': 4000000,
     'ground.terrain_bytes': 6300000,
     'ground.min_m': -2.1,
@@ -1671,7 +1707,7 @@ describe('V44 ground', () => {
     'ground.probes_off': 0
   };
   const SUMMARY =
-    'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+    'tiles 474, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
     'buildings 150000, median difference 0.03 m, over 1 m 900';
   /** A fixture build's: no WebP size and nothing measured only live. */
   const fixtureCounts: Record<string, number> = {
@@ -1710,7 +1746,7 @@ describe('V44 ground', () => {
   });
 
   it.each([
-    ['ground.tiles', 465, 'terrain tiles 465, not 466'],
+    ['ground.tiles', 466, 'terrain tiles 466, not 474'],
     ['ground.min_m', -15.1, 'lowest ground -15.1 m, under -15'],
     ['ground.max_m', 420.1, 'highest ground 420.1 m, over 420'],
     ['ground.uncovered', 1, 'corners of the map area off the grid 1'],
@@ -1762,7 +1798,7 @@ describe('V44 ground', () => {
       id: 'V44',
       ok: true,
       detail:
-        'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+        'tiles 474, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
         'no buildings compared'
     });
   });
@@ -1788,7 +1824,14 @@ describe('V44 ground', () => {
   });
 });
 
-describe('V46 house fronts', () => {
+describe('V46 bridge decks', () => {
+  it('V46 is in the results, skipped with the tiles', async () => {
+    // Its rules are tested in deck-files.test.ts.
+    expect(await result(base, 'V46')).toEqual({ id: 'V46', ok: true, detail: 'decks skipped' });
+  });
+});
+
+describe('V47 house fronts', () => {
   /** A live build's counts. */
   const passing: Record<string, number> = {
     'solids.fronts': 90000,
@@ -1827,18 +1870,18 @@ describe('V46 house fronts', () => {
     ...ofFixture
   } = passing;
 
-  it('V46 is OK without house fronts and with tiles skipped', async () => {
-    expect(checkV46({}, false)).toEqual({ id: 'V46', ok: true, detail: 'no house fronts' });
+  it('V47 is OK without house fronts and with tiles skipped', async () => {
+    expect(checkV47({}, false)).toEqual({ id: 'V47', ok: true, detail: 'no house fronts' });
     // the invariants fixture is built with --skip-tiles and has the artifact
-    const skipped = { id: 'V46', ok: true, detail: 'mesh tiles skipped' };
-    expect(checkV46({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
-    expect(await result(base, 'V46')).toEqual(skipped);
+    const skipped = { id: 'V47', ok: true, detail: 'mesh tiles skipped' };
+    expect(checkV47({ 'mesh_tiles.skipped': 1 }, true)).toEqual(skipped);
+    expect(await result(base, 'V47')).toEqual(skipped);
   });
 
-  it('V46 passes a live build and a fixture build, and houses with no kit yet', () => {
-    expect(checkV46(passing, false)).toEqual({ id: 'V46', ok: true, detail: SUMMARY });
-    expect(checkV46(ofFixture, false)).toEqual({
-      id: 'V46',
+  it('V47 passes a live build and a fixture build, and houses with no kit yet', () => {
+    expect(checkV47(passing, false)).toEqual({ id: 'V47', ok: true, detail: SUMMARY });
+    expect(checkV47(ofFixture, false)).toEqual({
+      id: 'V47',
       ok: true,
       detail: SUMMARY.replace(/; types.*/, '')
     });
@@ -1865,53 +1908,53 @@ describe('V46 house fronts', () => {
     ],
     ['fronts.held_out_type_pct', 54.99, 'types guessed right 54.99%, under 55%'],
     ['fronts.worst_mix_points', 5.01, "a type's share 5.01 points off, over 5"]
-  ])('V46 fails on %s %d', (key, value, problem) => {
-    const r = checkV46({ ...passing, [key]: value }, false);
-    expect(r).toMatchObject({ id: 'V46', ok: false });
+  ])('V47 fails on %s %d', (key, value, problem) => {
+    const r = checkV47({ ...passing, [key]: value }, false);
+    expect(r).toMatchObject({ id: 'V47', ok: false });
     expect(r.detail.startsWith(`${problem}; houses with a front`), r.detail).toBe(true);
   });
 
-  it('V46 fails on a failed front, which is still a house of the solids', () => {
+  it('V47 fails on a failed front, which is still a house of the solids', () => {
     const failed = { 'solids.fronts.fallback.failed': 1, 'fronts.records': 91201 };
-    const r = checkV46({ ...passing, ...failed }, false);
+    const r = checkV47({ ...passing, ...failed }, false);
     expect(r.ok).toBe(false);
     expect(r.detail).toMatch(/^houses whose front failed 1; houses with a front/);
   });
 
-  it('V46 fails when the solids lost every house with a record', () => {
-    expect(checkV46({ 'fronts.records': 7 }, false)).toEqual({
-      id: 'V46',
+  it('V47 fails when the solids lost every house with a record', () => {
+    expect(checkV47({ 'fronts.records': 7 }, false)).toEqual({
+      id: 'V47',
       ok: false,
       detail:
         'houses in the solids 0 (0 with a front, 0 as today), not the 7 with a record: ' +
         'npm run pipeline -- fronts, then solids'
     });
-    expect(checkV46({ 'fronts.records': 0 }, false).ok).toBe(true);
+    expect(checkV47({ 'fronts.records': 0 }, false).ok).toBe(true);
   });
 
-  it('V46 passes at each bound', () => {
+  it('V47 passes at each bound', () => {
     const atBounds = { 'fronts.held_out_type_pct': 55, 'fronts.worst_mix_points': 5 };
-    expect(checkV46({ ...passing, ...atBounds }, false).ok).toBe(true);
+    expect(checkV47({ ...passing, ...atBounds }, false).ok).toBe(true);
   });
 
-  it('V46 fails when something it needs was not measured', () => {
+  it('V47 fails when something it needs was not measured', () => {
     const { 'fronts.worst_mix_points': _worst, ...half } = passing;
-    expect(checkV46(half, false)).toMatchObject({
+    expect(checkV47(half, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('fronts.worst_mix_points not measured')
     });
     const { 'fronts.records': _records, ...uncounted } = ofFixture;
-    expect(checkV46(uncounted, false)).toMatchObject({
+    expect(checkV47(uncounted, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('fronts.records not measured')
     });
     const { 'mesh_tiles.fronts.houses': _houses, ...unseen } = ofFixture;
-    expect(checkV46(unseen, false)).toMatchObject({
+    expect(checkV47(unseen, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('mesh_tiles.fronts.houses not measured')
     });
     const { 'mesh_tiles.fronts.open': _open, ...unread } = ofFixture;
-    expect(checkV46(unread, false)).toMatchObject({
+    expect(checkV47(unread, false)).toMatchObject({
       ok: false,
       detail: expect.stringContaining('mesh_tiles.fronts.open not measured')
     });

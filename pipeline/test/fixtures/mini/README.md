@@ -17,7 +17,8 @@ CSV export: a quoted header, every value quoted, null as an empty unquoted field
 dates `"2024-06-30T00:00:00.000"`, and numeric roll columns as `"2.0"` (`closed_roll_year` and
 `year_property_built` as plain integers, as live `wv5m-vpq2` writes them). The raw files are read by
 `name` from `raw/`; their sha256 is verified against `sources.lock.json`. The lock also lists the committed
-binary `protomaps-basemap` (`pmtiles extract` of build 20261009 over the fixture bbox) and `protomaps-fonts`
+binary `protomaps-basemap` (`pmtiles extract` of build 20261009 over the fixture bbox,
+with the overpass's road added: Bridge deck, below) and `protomaps-fonts`
 (Noto Sans glyph PBFs + OFL.txt at the pinned basemaps-assets commit); `make-fixture.ts` hashes them but does
 not download them. `lidar.lock.json` (the synthetic LiDAR) sits beside the lock.
 
@@ -177,9 +178,33 @@ prints the commands that bring them back (the order under Building boxes).
 | `broad`                 | 25                           |
 
 `npm run pipeline -- ground --fixture` locks `ground.bin` in `raw/ground-surface/` (with no
-refills), the fixture's `ground-surface` artifact; it runs no Python. Rerun it whenever the LiDAR tile, the
-ground code (`GROUND_CODE_PATHS` in `pipeline/lib/version.ts`) or `GROUND` changes. `ground-fixture.test.ts`
-checks that it is current, that it is `miniGround` and that each building's `ground_m` is the grid's.
+refills and no far grid), the fixture's `ground-surface` artifact; it runs no Python. Rerun it
+whenever the LiDAR tile, the ground code (`GROUND_CODE_PATHS` in `pipeline/lib/version.ts`) or
+`GROUND` changes. `ground-fixture.test.ts` checks that it is current, that it is `miniGround` and
+that each building's `ground_m` is the grid's.
+
+## Bridge deck
+
+One overpass, `w1`, in `mini-decks.ts`: a `major` road along y = 130 from x −60 to 80, its top level at 29.2 m, 8 m to
+each side. It crosses San Carlos Street (x −51) and Mission Street with its rails (x 16), where the ground is 23.0 m,
+and covers no lot (they lie south of y = 90). Its approaches stay at 29.2 m:
+
+| end  | approach                          | the build ends it                                               |
+| ---- | --------------------------------- | --------------------------------------------------------------- |
+| west | to x −80, where the road stops    | `solid`, at x −80                                               |
+| east | to x 140, while the ground climbs | `landed`, at x 94, the first station within 0.3 m of the ground |
+
+`make-fixture.ts` writes the line to `decks.json`; `npm run pipeline -- decks --fixture` locks it in
+`raw/bridge-decks/`, the fixture's `bridge-decks` artifact, and `build` lands it and writes `decks.bin`.
+
+Its road is in `raw/protomaps-basemap.pmtiles`. `make-overpass.ts` added three `major_road` lines (`kind_detail` `primary`,
+`min_zoom` 12) to the `roads` layer at zooms 12 to 15, along y = 130: x −80 to −60, −60 to 80 (`is_bridge`) and 80 to 160.
+Every other feature is as extracted. It was run once, with tippecanoe 2.79.0, and refuses a file that already has them;
+after a new extract, run it again before `make-fixture.ts`:
+
+```
+npx tsx pipeline/test/fixtures/mini/make-overpass.ts
+```
 
 ## House fronts
 
@@ -202,6 +227,7 @@ npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files 
 npm run pipeline -- boxes --fixture
 npm run pipeline -- roofs --fixture
 npx tsx pipeline/test/fixtures/mini/make-towers.ts
+npm run pipeline -- decks --fixture
 npm run pipeline -- ground --fixture
 npm run pipeline -- fronts --fixture
 npm run pipeline -- solids --fixture

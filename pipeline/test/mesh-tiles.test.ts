@@ -31,9 +31,11 @@ import { loadRenderBoxes } from '../steps/render-boxes';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { MINI, openMiniDuck } from './helpers';
 import { withoutTriangle } from './solid-meshes';
-import { checkV43, checkV46 } from '../steps/check';
+import { checkV43, checkV47 } from '../steps/check';
 import {
+  BUILDINGS_INPUT,
   noLotPolygons,
+  noLotShapes,
   parcelIdsAtZoom,
   parcelIdsByTile,
   writeBuildingsTiles
@@ -1247,7 +1249,7 @@ describe('what the checks find in tiles from a faulty packer', () => {
     ];
     const old = [{ bid: 'second', heightM: 134.2, baseM: 0, rings: [ring(1000, 1000, 300, 90)] }];
     const kept = (rings: [number, number][][], heightM = 134.2, baseM = 0) =>
-      keptNoLotPieces([{ address: at, heightM, baseM, rings }], old);
+      keptNoLotPieces([{ address: at, heightM, baseM, rings }], old, []);
 
     it('finds one the buildings tile still draws, and names the building', () => {
       const says = [`building second: its old box on no lot is in the buildings tile ${at}`];
@@ -1265,7 +1267,7 @@ describe('what the checks find in tiles from a faulty packer', () => {
       // or across a sliver, with no corner of either in the other
       const sliver = [{ ...old[0], rings: [ring(1000, 1070, 900, 4)] }];
       const polygon = { address: at, heightM: 134.2, baseM: 0, rings: square };
-      expect(keptNoLotPieces([polygon], sliver)).toHaveLength(1);
+      expect(keptNoLotPieces([polygon], sliver, [])).toHaveLength(1);
       expect(kept(square, 21)).toEqual([]);
       expect(kept([ring(1340, 1040, 64, 64)])).toEqual([]);
       // not a square: a building of the same height
@@ -1278,6 +1280,76 @@ describe('what the checks find in tiles from a faulty packer', () => {
       expect(kept([ring(1000, 1000, 300, 90)], 134.2, 25)).toEqual([]);
       expect(kept([ring(1300, 1000, 300, 90)])).toEqual([]);
       expect(kept([ring(800, 800, 900, 900)])).toEqual([]);
+    });
+
+    describe('beside a strip of another building, end to end and as high', () => {
+      // Two garden strips of the live city, 9 m high, and the square z13 drew for the second.
+      const address = '13/1310/3166';
+      const strip = { heightM: 9, baseM: 0 };
+      const tower = {
+        ...strip,
+        bid: 'tower',
+        rings: [
+          [
+            [42947696.8, 103757939.1],
+            [42947554.2, 103757799.6],
+            [42947557.1, 103757796.6],
+            [42947567.5, 103757807.2],
+            [42947697.5, 103757938.4],
+            [42947696.8, 103757939.1]
+          ] as [number, number][]
+        ]
+      };
+      const neighbour = {
+        ...strip,
+        rings: [
+          [
+            [42947782.1, 103758026.4],
+            [42947696.8, 103757939.1],
+            [42947697.5, 103757938.4],
+            [42947704, 103757944.9],
+            [42947783.4, 103758025.1],
+            [42947782.1, 103758026.4]
+          ] as [number, number][]
+        ]
+      };
+      const square = {
+        ...strip,
+        address,
+        rings: [
+          [
+            [42947704, 103757928],
+            [42947704, 103757944],
+            [42947688, 103757944],
+            [42947688, 103757928],
+            [42947704, 103757928]
+          ] as [number, number][]
+        ]
+      };
+      const { bid: _, ...towerBox } = tower;
+      const inInput = `building tower: its old box on no lot is in the buildings tiles' input`;
+      const inTile = `building tower: its old box on no lot is in the buildings tile ${address}`;
+
+      it('passes over the square when the input has the neighbour and not the old box', () => {
+        expect(keptNoLotPieces([square], [tower], [neighbour])).toEqual([]);
+        // one of another height does not explain it
+        const higher = { ...neighbour, heightM: 12 };
+        expect(keptNoLotPieces([square], [tower], [higher])).toEqual([inTile]);
+      });
+
+      it('finds an old box in the input, whatever is beside it and whether or not it is drawn', () => {
+        expect(keptNoLotPieces([square], [tower], [neighbour, towerBox])).toEqual([inInput]);
+        expect(keptNoLotPieces([], [tower], [neighbour, towerBox])).toEqual([inInput]);
+        // under text a hair off it still does not explain its own polygon
+        const [outline] = towerBox.rings;
+        const moved = {
+          ...towerBox,
+          rings: [outline.map(([x, y]): [number, number] => [x + 0.1, y])]
+        };
+        expect(keptNoLotPieces([square], [tower], [moved])).toEqual([inTile]);
+        // nor under its own
+        expect(keptNoLotPieces([square], [tower], [towerBox])).toEqual([inInput, inTile]);
+      });
     });
   });
 
@@ -1355,6 +1427,36 @@ describe('parcelIdsByTile', () => {
   });
 });
 
+describe('noLotShapes', () => {
+  it("reads the shapes with no parcel id of the tiles' input in grid steps", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-no-lot-shapes-'));
+    const db = await miniWithFarBoxes();
+    try {
+      await writeInput(db, dir);
+      const shapes = noLotShapes(join(dir, BUILDINGS_INPUT));
+      expect(shapes.map((s) => [s.heightM, s.baseM])).toEqual([
+        [9, 0],
+        [6, 0]
+      ]);
+      // the pier whose polygon the test above reads from the tile, to a unit of it
+      const [polygon] = (
+        await noLotPolygons('e2e/fixtures/data/fixture-0/buildings.pmtiles', 13, BBOX)
+      ).filter((p) => p.heightM === 6);
+      const west = (rings: [number, number][][]) => Math.min(...rings.flat().map(([x]) => x));
+      expect(Math.abs(west(shapes[1].rings) - west(polygon.rings))).toBeLessThanOrEqual(8);
+    } finally {
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/** Writes the z12 and z13 tiles' input into `dir`, and runs no tippecanoe. */
+async function writeInput(db: Duck, dir: string, solidPieces?: string): Promise<void> {
+  const run = async () => ({ code: 0, stdout: '', stderr: '' });
+  await writeBuildingsTiles(db, dir, dir, { split: true, solidPieces }, { run });
+}
+
 /** The mini with the boxes the z12 and z13 buildings tiles draw, as a build with towers has it. */
 async function miniWithFarBoxes(): Promise<Duck> {
   const lock = readLock(join(MINI, 'sources.lock.json'));
@@ -1392,6 +1494,7 @@ describe('writeMeshTiles on the mini with towers', () => {
     change: { buildings?: string; pieces?: string; reason?: string } = {},
     outDir: string = dir
   ) {
+    const buildingsInput = join(outDir, BUILDINGS_INPUT);
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
     const files = {
@@ -1428,6 +1531,7 @@ describe('writeMeshTiles on the mini with towers', () => {
       files,
       groundFile: MINI_GROUND,
       outDir,
+      buildingsInput,
       profile: FIXTURE_PROFILE,
       fixture: true
     });
@@ -1436,6 +1540,8 @@ describe('writeMeshTiles on the mini with towers', () => {
     dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-towers-'));
     cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(dir, 'buildings.pmtiles'));
     db = await miniWithFarBoxes();
+    // the input alone, with b06's part on no lot in it
+    await writeInput(db, dir);
   });
   afterAll(() => {
     db?.close();
@@ -1477,7 +1583,7 @@ describe('writeMeshTiles on the mini with towers', () => {
         ).toEqual([6]);
       // the same archive with the part kept is still a failure
       const kept = await writeWith({}, today.out);
-      expect(kept.counts['mesh_tiles.far.no_lot_kept']).toBe(2);
+      expect(kept.counts['mesh_tiles.far.no_lot_kept']).toBe(3);
       expect(checkV43(kept.counts, false).ok).toBe(false);
     });
 
@@ -1521,14 +1627,15 @@ describe('writeMeshTiles on the mini with towers', () => {
 
   it('writes them near and far with nothing for V43 to fault', async () => {
     const { counts, warnings } = await writeWith();
-    // b06 is partly on no lot, and these buildings tiles, made without its shape, keep that part
+    // b06 is partly on no lot, and these buildings tiles and their input, made without its shape,
+    // keep that part
     const kept = 'mesh_tiles.far.no_lot_kept';
     expect(warnings).toEqual(
-      ['13/1310/3166', '12/655/1583'].map(
-        (address) => `building b06: its old box on no lot is in the buildings tile ${address}`
+      ["tiles' input", 'tile 13/1310/3166', 'tile 12/655/1583'].map(
+        (place) => `building b06: its old box on no lot is in the buildings ${place}`
       )
     );
-    expect(counts[kept]).toBe(2);
+    expect(counts[kept]).toBe(3);
     expect(checkV43(counts, false).ok).toBe(false);
     counts[kept] = 0;
     expect(counts).toMatchObject({
@@ -1678,11 +1785,14 @@ describe('writeMeshTiles on the mini fixture', () => {
     cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(outDir, 'buildings.pmtiles'));
     const lock = readLock(join(MINI, 'sources.lock.json'));
     db = await miniWithFarBoxes();
+    const files = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
+    await writeInput(db, outDir, files.pieces);
     result = await writeMeshTiles({
       db,
-      files: solidsFilesOf(lock, join(MINI, 'raw'), true),
+      files,
       groundFile: MINI_GROUND,
       outDir,
+      buildingsInput: join(outDir, BUILDINGS_INPUT),
       profile: FIXTURE_PROFILE,
       fixture: true
     });
@@ -1740,7 +1850,7 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(fronts).toBeLessThan(result.counts['mesh_tiles.triangles_no_ground']);
     expect(checkV43(result.counts, false).ok).toBe(true);
     // `build` adds how many records the lock has
-    expect(checkV46({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
+    expect(checkV47({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
     expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
     // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
@@ -1813,6 +1923,7 @@ describe('writeMeshTiles and the rows of fronts.parquet', () => {
     dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-fronts-'));
     cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(dir, 'buildings.pmtiles'));
     db = await miniWithFarBoxes();
+    await writeInput(db, dir, mini.pieces);
   });
   afterAll(() => {
     db?.close();
@@ -1831,6 +1942,7 @@ describe('writeMeshTiles and the rows of fronts.parquet', () => {
       files: { ...mini, [of]: file },
       groundFile: MINI_GROUND,
       outDir: dir,
+      buildingsInput: join(dir, BUILDINGS_INPUT),
       profile: FIXTURE_PROFILE,
       fixture: true
     });
@@ -1876,7 +1988,7 @@ describe('writeMeshTiles and the rows of fronts.parquet', () => {
     );
     expect(counts['mesh_tiles.fronts.houses']).toBe(7);
     // `build` adds how many records the lock has
-    expect(checkV46({ ...counts, 'fronts.records': 7 }, false).ok).toBe(true);
+    expect(checkV47({ ...counts, 'fronts.records': 7 }, false).ok).toBe(true);
   });
 
   it('counts a neighbour whose shape is no polygon', async () => {
@@ -2025,6 +2137,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
         files: { buildings: mini.buildings, pieces, fronts },
         groundFile: null,
         outDir: dir,
+        buildingsInput: join(dir, BUILDINGS_INPUT),
         profile: FIXTURE_PROFILE,
         fixture: true
       });
@@ -2034,7 +2147,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
         'building-solids artifact has no piece to draw: mesh-tiles.pmtiles not written'
       ]);
       expect(result.counts['mesh_tiles.pieces.collapsed']).toBe(14);
-      expect(checkV46(result.counts, false).detail).toBe('no house fronts');
+      expect(checkV47(result.counts, false).detail).toBe('no house fronts');
       // with houses in it, the check needs the ground
       await expect(
         writeMeshTiles({
@@ -2042,6 +2155,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
           files: { ...mini, pieces },
           groundFile: null,
           outDir: dir,
+          buildingsInput: join(dir, BUILDINGS_INPUT),
           profile: FIXTURE_PROFILE,
           fixture: true
         })
@@ -2060,6 +2174,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
         files: null,
         groundFile: null,
         outDir: tmpdir(),
+        buildingsInput: join(tmpdir(), BUILDINGS_INPUT),
         profile: FIXTURE_PROFILE,
         fixture: true
       });

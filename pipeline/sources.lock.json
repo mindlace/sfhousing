@@ -3,6 +3,45 @@
     {
       "files": [
         {
+          "archiveKey": "sources/f2bb69855ebf799b27dc5cc92dcb56a87ecf0b385642d5104d610e2414297d9d.json",
+          "bytes": 1441384,
+          "name": "bridge-decks/decks.json",
+          "sha256": "f2bb69855ebf799b27dc5cc92dcb56a87ecf0b385642d5104d610e2414297d9d",
+          "url": "derived:bridge-decks/decks.json"
+        },
+        {
+          "archiveKey": "sources/1a899a3776f8df1467784c60fb89a2a88d2cf53d5baad82ed1aec347cd320f8f.json",
+          "bytes": 1335343,
+          "name": "bridge-decks/measured.json",
+          "sha256": "1a899a3776f8df1467784c60fb89a2a88d2cf53d5baad82ed1aec347cd320f8f",
+          "url": "derived:bridge-decks/measured.json"
+        },
+        {
+          "archiveKey": "sources/06e5fb92163e5a8b22b4ea34fc030a054fb684c98a27cbb9abdf5e0c3e9b8228.json",
+          "bytes": 230622,
+          "name": "bridge-decks/unseen.json",
+          "sha256": "06e5fb92163e5a8b22b4ea34fc030a054fb684c98a27cbb9abdf5e0c3e9b8228",
+          "url": "derived:bridge-decks/unseen.json"
+        },
+        {
+          "archiveKey": "sources/a18134ccbd01e6facfad54a59b9887e722a4f8121d9185445c622d3e29bb5994.json",
+          "bytes": 500,
+          "name": "bridge-decks/inputs.json",
+          "sha256": "a18134ccbd01e6facfad54a59b9887e722a4f8121d9185445c622d3e29bb5994",
+          "url": "derived:bridge-decks/inputs.json"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "bridge-decks",
+      "label": "Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-25T10:50:46.408Z",
+      "rowCount": 651,
+      "upstreamVersion": "decks/2 code=f16f8db3fc11 config=ca680b8e28a7 overture-roads=d38b501cd925 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/54389016df481615a7b6317b98ca7a325a8f2afea685bf3a2bfff232f8c650c5.parquet",
           "bytes": 12462888,
           "name": "building-boxes/boxes.parquet",
@@ -1731,24 +1770,31 @@
     {
       "files": [
         {
-          "archiveKey": "sources/787467e708d6a9d39c238122d8ab57d61fc2520b9c2c87af8249bb0fca93295d.bin",
-          "bytes": 4216102,
+          "archiveKey": "sources/055ecb24930a289eb0613395856bbd6ca27ddd766cdf8e05cc2a0c2c9e4ff846.bin",
+          "bytes": 4216171,
           "name": "ground-surface/ground.bin",
-          "sha256": "787467e708d6a9d39c238122d8ab57d61fc2520b9c2c87af8249bb0fca93295d",
+          "sha256": "055ecb24930a289eb0613395856bbd6ca27ddd766cdf8e05cc2a0c2c9e4ff846",
           "url": "derived:ground-surface/ground.bin"
         },
         {
-          "archiveKey": "sources/5e73c88cb12043927868c66feb3c0139bace549693560fe56357e216b6528a73.json",
-          "bytes": 14154,
+          "archiveKey": "sources/ae176be094d847061e92ba3d05e3314fd078382259845bee11e1d6fbf7c05b29.bin",
+          "bytes": 667395,
+          "name": "ground-surface/far.bin",
+          "sha256": "ae176be094d847061e92ba3d05e3314fd078382259845bee11e1d6fbf7c05b29",
+          "url": "derived:ground-surface/far.bin"
+        },
+        {
+          "archiveKey": "sources/b7828c90ddd87c470f3dc1de14a5272b68a8314ae43bdcdffdf1e01c1d5220bd.json",
+          "bytes": 24958,
           "name": "ground-surface/refills.json",
-          "sha256": "5e73c88cb12043927868c66feb3c0139bace549693560fe56357e216b6528a73",
+          "sha256": "b7828c90ddd87c470f3dc1de14a5272b68a8314ae43bdcdffdf1e01c1d5220bd",
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/5acd21f419c0ce4a457e04a4d238edbcb8dae6b4d42403776dafe56dcd87dfac.json",
-          "bytes": 416,
+          "archiveKey": "sources/0153cab9eb35e2221e644d9e0bfd50170cfed156f657e18ac52e151001399311.json",
+          "bytes": 498,
           "name": "ground-surface/inputs.json",
-          "sha256": "5acd21f419c0ce4a457e04a4d238edbcb8dae6b4d42403776dafe56dcd87dfac",
+          "sha256": "0153cab9eb35e2221e644d9e0bfd50170cfed156f657e18ac52e151001399311",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -1756,9 +1802,9 @@
       "id": "ground-surface",
       "label": "Ground surface (USGS 3DEP LiDAR 2023, USGS 1/3 arc-second and OpenStreetMap)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-22T07:39:17.167Z",
+      "retrievedAt": "2026-12-25T12:14:13.907Z",
       "rowCount": 21233664,
-      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "ground/1 code=dfb91c67e809 config=8e6b4c2f6929 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe bridge-decks=e3b41a0b244c usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [
@@ -2605,6 +2651,24 @@
       "retrievedAt": "2026-10-16T17:04:10.537Z",
       "rowCount": 177940,
       "upstreamVersion": "2026-09-23.1"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/51f8c856dced59a31559b3b9c440810266f0e376316d77a0c297e6df867e0ff7.parquet",
+          "bytes": 13192729,
+          "name": "overture-roads.parquet",
+          "sha256": "51f8c856dced59a31559b3b9c440810266f0e376316d77a0c297e6df867e0ff7",
+          "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/*"
+        }
+      ],
+      "homepage": "https://overturemaps.org",
+      "id": "overture-roads",
+      "label": "Overture Maps Roads (OpenStreetMap, TomTom)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-12-25T07:17:06.251Z",
+      "rowCount": 64103,
+      "upstreamVersion": "2026-12-16.0"
     },
     {
       "files": [

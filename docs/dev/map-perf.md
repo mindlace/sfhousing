@@ -557,12 +557,29 @@ Five places (Russian Hill, Nob Hill, Twin Peaks, Bernal, downtown) at zooms 12.2
 
 The lists are written to `ground-check.json` in the test's output folder. About 27 minutes in all; the three lists take about 11.
 
-On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). From zoom 12 the city is drawn from levels 15 down to 10, the source's lowest: level 10 where the view runs along the city from its edge or is steeply tilted. The feet allow for all of these. One gap is accepted: a terrain tile of zoom 9 or less has no heights in the archive, so its ground is drawn at sea level under buildings that keep their height. Two cases show it:
+On 2026-12-22 (dataset `2026-12-22-8eef2d67`) all three lists were empty. `groundErrorM` is not a hard bound: of 321,091 feet sampled, 0.02 to 0.4 % lie further from the drawn ground than it says, all at a few cliffs, 15.7 m at most (zoom 14 and out). Walls reach them because their feet also run under the ground as drawn far off (`ground/far.ts`). The source's lowest level was 10 then, and a terrain tile of zoom 9 or less was drawn at sea level under buildings that kept their height. The lowest is now 8 ([ground.md](ground.md)), and the feet allow for every level down to it; the check has not run on a dataset with zooms 8 and 9 yet. Of the city, only a tile of zoom 7 or less would still be at sea level, and by MapLibre's tile formula none comes up from map zoom 11 at pitch 70 and below, on maps 100 to 1,400 px high. The two cases that showed the gap now have hills, coarse ones, and are still worth a look:
 
-- **Looking south**, the strip south of 37.7186 (Ingleside to Visitacion Valley), on a phone from pitch 50 and on a desktop from pitch 65. In the one picture taken it is about 3 px high and in the fog.
-- **A map 110 to 130 px high** (a small phone on its side) looking north from the city's south edge at pitch 55 and up: the tile can cover the whole city north of that line, near buildings too. Found by geometry; no picture was taken.
+- **Looking south**, the strip south of 37.7186 (Ingleside to Visitacion Valley), on a phone from pitch 50 and on a desktop from pitch 65: drawn from level 9 or 8. In the one picture taken, before, it was about 3 px high and in the fog.
+- **A map 110 to 130 px high** (a small phone on its side) looking north from the city's south edge at pitch 55 and up: the tile can cover the whole city north of that line, near buildings too, and is drawn from level 9 or 8, at pitch 65 and up with two pixels of level 8 a square. Found by geometry; no picture was taken.
 
 What the check does not cover: a wall vertex at height 0 that stands above its foot level is counted as a roof's corner and left out, so a building whose feet were never sunk would pass; `drawnGround` is MapLibre's sampler, which lies up to 14 m off the triangles it draws at level 11; and it sees its own views alone, a view's ground being the ring of the canvas's four corners.
+
+## Bridge checks
+
+`e2e/bench/decks-check.bench.ts` takes pictures of the bridge decks at 17 places where a fault has shown or is likely, light and dark, for a person to look at. It times nothing and asserts only that the map stands on terrain and draws decks. It needs a live dataset in local R2, and skips without one.
+
+```sh
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'decks-check\.bench'
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'decks-check\.bench' --grep 'dark'   # one of the three views
+```
+
+The views are light at pitch 60 (zooms 12.2, 13, 14, 15.5 and 17), light at 70 (13 and 17) and dark at 60 (12.2, 13, 14 and 17); a place may name its own zooms. 164 pictures, about 8 minutes (a bare `npm run bench:map` with `SFH_BENCH_DATASET` takes them too), in the tests' output folders as `<place>-z<zoom>-p<pitch>-<theme>.png`. There is no option for places: to look at chosen ones, cut `PLACES` down to them, or add yours (`name`, `center`, `bearing`, `zooms`), and do not commit it. What is known to look wrong: [decks.md](decks.md), "Known limits".
+
+## Bridge decks: speed
+
+<!-- TODO(bridge decks): the controller's bench table goes here: pan, mesh pan and timeline cases with the decks, beside main. -->
+
+Not measured yet.
 
 ## On the ground: speed
 

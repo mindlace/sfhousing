@@ -74,8 +74,9 @@ function notIn(a: readonly string[], b: readonly string[]): string[] {
 }
 
 /**
- * What the group `a` just built reports otherwise than the copy `b`: each count, warning and
- * check, with what `b` has. What a group reads without its key covering it may show in no file.
+ * What the group `a` just built reports otherwise than the copy `b`: each count, warning, check
+ * and list of the decks, with what `b` has. What a group reads without its key covering it may show
+ * in no file.
  */
 export function differingResults(a: GroupList, b: GroupList): string[] {
   const checksOf = ({ part }: GroupList) =>
@@ -85,7 +86,10 @@ export function differingResults(a: GroupList, b: GroupList): string[] {
           ...Object.fromEntries(part.checks.map((check) => [check.id, check]))
         }
       : {};
+  const decksOf = ({ part }: GroupList) =>
+    'decks' in part && part.decks ? { bounds: part.decks.bounds, ...part.decks.lists } : {};
   return [
+    ...otherValues('decks', decksOf(a), decksOf(b)),
     ...otherValues('check', checksOf(a), checksOf(b)),
     ...otherValues('count', a.part.counts, b.part.counts),
     ...notIn(a.part.warnings, b.part.warnings).map((w) => `warning ${ONLY_HERE}: ${w}`),
@@ -171,7 +175,7 @@ export async function comparedWith(
 
 /**
  * Names every file of the build that differs from `other`, and against a group's copy every count,
- * warning and check too, and what to do; null when none does.
+ * warning, check and list of the decks too, and what to do; null when none does.
  * `where` is the folder that has the built ones.
  */
 export function differenceProblem(
@@ -202,6 +206,6 @@ export function differenceProblem(
 /** What the build says when `differenceProblem` finds nothing: what was compared, and what not. */
 export const sameAs = (other: Compared): string =>
   other.kind === 'groups'
-    ? `no file, count, warning or check differs from ${other.called}`
+    ? `no file, count, warning, check or list of the decks differs from ${other.called}`
     : `no file differs from ${other.called}, whose manifest does not tell its counts, warnings, ` +
-      "checks and the record check's files";
+      "checks, lists of the decks and the record check's files";

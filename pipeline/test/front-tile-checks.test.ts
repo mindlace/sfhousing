@@ -532,7 +532,7 @@ describe('frontsRecordCounts', () => {
 });
 
 describe('frontsReportCounts', () => {
-  it("reads V46's two numbers from the locked report, and none without the entry", () => {
+  it("reads V47's two numbers from the locked report, and none without the entry", () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const raw = join(MINI, 'raw');
     const report = JSON.parse(readFileSync(join(raw, 'building-fronts/report.json'), 'utf8')) as {

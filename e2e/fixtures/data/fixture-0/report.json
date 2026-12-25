@@ -145,6 +145,47 @@
     "chunks.max_parcels": 22,
     "chunks.max_raw_bytes": 2418,
     "chunks.total_raw_bytes": 2962,
+    "decks.basemap_tiles_missing": 7,
+    "decks.bridges": 1,
+    "decks.bridges_m": 140,
+    "decks.count": 1,
+    "decks.ends.landed": 1,
+    "decks.ends.landed_m": 87,
+    "decks.ends.solid": 1,
+    "decks.ends.solid_m": 87,
+    "decks.ends.square": 0,
+    "decks.ends.square_m": 0,
+    "decks.metres": 174,
+    "decks.paint.highway": 0,
+    "decks.paint.highway_m": 0,
+    "decks.paint.link": 0,
+    "decks.paint.link_m": 0,
+    "decks.paint.major": 1,
+    "decks.paint.major_m": 174,
+    "decks.paint.minor": 0,
+    "decks.paint.minor_m": 0,
+    "decks.paint.path": 0,
+    "decks.paint.path_m": 0,
+    "decks.paint.rail": 0,
+    "decks.paint.rail_m": 0,
+    "decks.paint.service": 0,
+    "decks.paint.service_m": 0,
+    "decks.rule.carried": 0,
+    "decks.rule.carried_m": 0,
+    "decks.rule.lower": 0,
+    "decks.rule.lower_m": 0,
+    "decks.rule.measured": 1,
+    "decks.rule.measured_m": 174,
+    "decks.rule.recovered": 0,
+    "decks.rule.recovered_m": 0,
+    "decks.rule.worked-out": 0,
+    "decks.rule.worked-out_m": 0,
+    "decks.stations": 25,
+    "decks.unjudged": 1,
+    "decks.unjudged_m": 174,
+    "decks.unseen.no_point_m": 0,
+    "decks.unseen.not_seen_m": 0,
+    "decks.unseen.under_a_deck_m": 0,
     "floor_area.rule1": 4,
     "floor_area.rule2": 8,
     "floor_area.rule3": 3,
@@ -157,7 +198,7 @@
     "ground.max_m": 82.2,
     "ground.min_m": 1,
     "ground.terrain_differs": 0,
-    "ground.tiles": 18,
+    "ground.tiles": 20,
     "height.max_m": 60,
     "histories.droppedNoDates": 0,
     "histories.ppaLagDays": 75,
@@ -215,7 +256,7 @@
     "locationValue.neighborhoods": 3,
     "locationValue.no_area": 0,
     "locationValue.thin": 3,
-    "manifest.bytes": 9948,
+    "manifest.bytes": 10272,
     "mesh_tiles.far.collapsed": 0,
     "mesh_tiles.far.extra": 0,
     "mesh_tiles.far.lots": 1,
@@ -790,6 +831,11 @@
     "units.total": 90
   },
   "datasetVersion": "fixture-0",
+  "decks": {
+    "lowCrossings": [],
+    "notSeen": [],
+    "workedOutLongest": []
+  },
   "housingStock": {
     "end2022": 413208,
     "end2023": 415803
@@ -846,7 +892,7 @@
       "ok": true
     },
     {
-      "detail": "manifest 9948/64000 B; neighborhoods 709/150000 B",
+      "detail": "manifest 10272/64000 B; neighborhoods 709/150000 B",
       "id": "V11",
       "ok": true
     },
@@ -981,7 +1027,7 @@
       "ok": true
     },
     {
-      "detail": "tiles 18, ground.bin 3292 B; 1 to 82.2 m; buildings 11, median difference 0 m, over 1 m 0",
+      "detail": "tiles 20, ground.bin 3292 B; 1 to 82.2 m; buildings 11, median difference 0 m, over 1 m 0",
       "id": "V44",
       "ok": true
     },
@@ -1006,13 +1052,18 @@
       "ok": true
     },
     {
-      "detail": "19 files are there, 0 with the bytes their addresses promise",
+      "detail": "20 files are there, 0 with the bytes their addresses promise",
       "id": "V45",
       "ok": true
     },
     {
-      "detail": "houses with a front 7 (read 2, guessed 5), in 8 pieces; triangles 754; with no area, fronts 17, bodies 19; bodies with nothing left 0; neighbours with no polygon 0",
+      "detail": "decks 1; bridges 1, 140 m; no deck measured; not judged one by one, with under 5 measured places: decks 1, 174 m",
       "id": "V46",
+      "ok": true
+    },
+    {
+      "detail": "houses with a front 7 (read 2, guessed 5), in 8 pieces; triangles 754; with no area, fronts 17, bodies 19; bodies with nothing left 0; neighbours with no polygon 0",
+      "id": "V47",
       "ok": true
     }
   ],
@@ -1020,6 +1071,7 @@
     "artifacts": [
       "basemap.pmtiles",
       "buildings.pmtiles",
+      "decks.bin",
       "ground.bin",
       "mesh-tiles.pmtiles",
       "parcels/*",
@@ -1028,7 +1080,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "899fcd05b998fc56aa29bab6dd11dca0d3336830858e4ad0be7cadc89563b719",
+  "lockSha256": "97fff4cf6f71b3e61270f60ae710ed2c9337bc4e720b95a5b871f6a624fe012c",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
