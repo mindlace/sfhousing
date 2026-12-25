@@ -5,7 +5,6 @@ import { siteOf } from '../lib/front-kit/frame';
 import {
   balcony,
   bay,
-  cornice,
   faceLine,
   garageRecess,
   mainWall,
@@ -19,6 +18,7 @@ import {
   type KitSolid,
   type Opening
 } from '../lib/front-kit/parts';
+import { cornice } from '../lib/front-kit/roofs';
 import { lookOf, prism } from '../lib/front-kit/solid';
 import type { StreetSide } from '../lib/fronts/sides';
 import { leastGap, openEdges, trianglesOf, volumeOf } from './front-solids';

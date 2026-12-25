@@ -40,8 +40,6 @@ export type BayForm = 'angled' | 'square' | 'round' | 'full';
 
 const cm = (m: number): number => Math.round(m * 100);
 const FOOT = -FRONT_KIT.footM;
-/** Nearer than this to an end of the front is at it. */
-const EDGE_M = 1e-6;
 
 /** The floors a wall's windows stand in, levels above the base. */
 export interface Floors {
@@ -301,10 +299,11 @@ export function mainWall(w: {
   ]);
 }
 
-type Corner = readonly [u: number, v: number];
+/** A corner of a plan. */
+export type Corner = readonly [u: number, v: number];
 
 /** A bay's plan from its left corner at the wall to its right one. */
-function bayLine(b: Pick<BaySpec, 'form' | 'from' | 'to' | 'wallV' | 'outM'>): Corner[] {
+export function bayLine(b: Pick<BaySpec, 'form' | 'from' | 'to' | 'wallV' | 'outM'>): Corner[] {
   const { from, to, wallV, outM } = b;
   const widthM = to - from;
   const { sideM, sideShare, round } = FRONT_KIT.bay;
@@ -334,20 +333,6 @@ const endingAt = (line: readonly Corner[], v: number): Corner[] => [
   ...line.slice(1, -1),
   atDepth(line.at(-1)!, line.at(-2)!, v)
 ];
-
-/** The line moved out by `outM`, its corners mitred. */
-function movedOut(line: readonly Corner[], outM: number): Corner[] {
-  const sides = line.slice(1).map(([u1, v1], k) => {
-    const [u0, v0] = line[k];
-    const length = Math.hypot(u1 - u0, v1 - v0);
-    return [-(v1 - v0) / length, (u1 - u0) / length] as const;
-  });
-  return line.map(([u, v], k): Corner => {
-    const [p, q] = [sides[Math.max(0, k - 1)], sides[Math.min(k, sides.length - 1)]];
-    const reach = outM / (1 + p[0] * q[0] + p[1] * q[1]);
-    return [u + (p[0] + q[0]) * reach, v + (p[1] + q[1]) * reach];
-  });
-}
 
 export interface BaySpec {
   form: BayForm;
@@ -445,42 +430,6 @@ export function projection(p: {
     { ring: level(highM).reverse(), look: lookOf() },
     { ring: level(lowM), look: side }
   ]);
-}
-
-/** What a cornice goes round: a bay's plan, or a square piece of wall that stands forward. */
-export type CorniceStep = Pick<BaySpec, 'form' | 'from' | 'to' | 'outM'>;
-
-/** A thin cornice along the roof edge of the whole front, round each step that stands before it. */
-export function cornice(c: {
-  widthM: number;
-  wallV: number;
-  roofM: number;
-  tone: number;
-  /** Left to right, clear of each other. One may end at the end of the front. */
-  steps?: readonly CorniceStep[];
-}): KitSolid {
-  const { outM, belowM, aboveM, sunkM } = FRONT_KIT.cornice;
-  const { widthM, wallV } = c;
-  const line: Corner[] = [
-    [0, wallV],
-    ...(c.steps ?? []).flatMap((step) => bayLine({ ...step, wallV })),
-    [widthM, wallV]
-  ];
-  // a step at an end of the front leaves no wall there to go along
-  const isAtEnd = ([u]: Corner): boolean => u < EDGE_M || u > widthM - EDGE_M;
-  const first = line.findLastIndex((corner) => isAtEnd(corner) && corner[0] < EDGE_M);
-  const last = line.findIndex((corner) => isAtEnd(corner) && corner[0] > EDGE_M);
-  const edge = movedOut(line.slice(first, last + 1), outM);
-  const look = lookOf({ kind: FRONT_KIND.trim, tone: c.tone });
-  return prism(
-    [
-      { at: [0, wallV - sunkM] },
-      ...edge.map((at, k) => (k < edge.length - 1 ? { at, look } : { at })),
-      { at: [widthM, wallV - sunkM] }
-    ],
-    c.roofM - belowM,
-    c.roofM + aboveM
-  );
 }
 
 /** A balcony's floor, under one window; its rail is drawn on the wall behind it. */
