@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import {
+  changeViews,
+  FRONT_STREETS,
+  frontViews,
+  jumpLine,
+  READ_BLOCKS,
+  renderFrontsHtml,
+  streetsNamed,
+  type FrontView
+} from './front-views';
+
+const NAMES = [
+  'Waller',
+  'Palm Avenue',
+  'Grove',
+  '11th Avenue',
+  '16th Avenue',
+  'Buena Vista Terrace',
+  'Castro',
+  'Lunado Way',
+  'Orizaba',
+  'Thrift',
+  'Marina, block 0928',
+  'Marina, block 1138'
+];
+
+const count = (html: string, what: RegExp): number => html.match(what)?.length ?? 0;
+
+describe('FRONT_STREETS', () => {
+  it('names the twelve streets, each with its assessor blocks and a place in the city', () => {
+    expect(FRONT_STREETS.map((s) => s.name)).toEqual(NAMES);
+    for (const { name, center, blocks } of [...FRONT_STREETS, ...READ_BLOCKS]) {
+      expect(blocks.length, name).toBeGreaterThan(0);
+      for (const block of blocks) expect(block).toMatch(/^\d{4}$/);
+      expect(center[0], name).toBeGreaterThan(-122.52);
+      expect(center[0], name).toBeLessThan(-122.35);
+      expect(center[1], name).toBeGreaterThan(37.7);
+      expect(center[1], name).toBeLessThan(37.82);
+    }
+  });
+});
+
+describe('frontViews', () => {
+  const views = frontViews(FRONT_STREETS);
+
+  it('gives 144 views: twelve streets, two themes, three zooms, read and guessed', () => {
+    expect(views).toHaveLength(144);
+    const own = views.filter((v) => v.street === 'Waller');
+    expect(own.map((v) => `${v.theme} ${v.zoom} ${v.side}`)).toEqual(
+      ['light', 'dark'].flatMap((theme) =>
+        [15.5, 17, 18].flatMap((zoom) => ['read', 'guessed'].map((s) => `${theme} ${zoom} ${s}`))
+      )
+    );
+  });
+
+  it('tilts every view by 60 degrees and turns it to the fronts', () => {
+    const bearings = new Map(FRONT_STREETS.map((s) => [s.name, s.bearing]));
+    for (const v of views) {
+      expect(v.pitch).toBe(60);
+      expect(v.bearing, v.id).toBe(bearings.get(v.street));
+    }
+  });
+
+  it('holds the camera still between the read view and the guessed one', () => {
+    const camera = ({ center, zoom, pitch, bearing }: FrontView) =>
+      JSON.stringify({ center, zoom, pitch, bearing });
+    for (let i = 0; i < views.length; i += 2) {
+      expect([views[i].side, views[i + 1].side]).toEqual(['read', 'guessed']);
+      expect(camera(views[i])).toBe(camera(views[i + 1]));
+    }
+  });
+
+  it('gives each view a file of its own', () => {
+    const all = [...views, ...changeViews(FRONT_STREETS), ...frontViews(READ_BLOCKS)];
+    expect(new Set(all.map((v) => v.id)).size).toBe(all.length);
+    for (const { id } of all) expect(id).toMatch(/^[a-z0-9.-]+$/);
+  });
+});
+
+it('has a pair a street for the change between tiles: zoom 14.4 and 15.1, as read, light', () => {
+  const views = changeViews(FRONT_STREETS);
+  expect(views).toHaveLength(24);
+  expect(views.slice(0, 2).map((v) => v.zoom)).toEqual([14.4, 15.1]);
+  expect(new Set(views.map((v) => `${v.side} ${v.theme}`))).toEqual(new Set(['read light']));
+});
+
+it('writes the line that opens a view', () => {
+  expect(jumpLine({ center: [-122.4339, 37.7705], zoom: 17, pitch: 60, bearing: 171 })).toBe(
+    '__sfhMap.map.jumpTo({ center: [-122.4339, 37.7705], zoom: 17, pitch: 60, bearing: 171 })'
+  );
+});
+
+describe('streetsNamed', () => {
+  it('gives every street, or those named, whatever their case', () => {
+    expect(streetsNamed()).toEqual([...FRONT_STREETS, ...READ_BLOCKS]);
+    expect(streetsNamed('castro,Waller').map((s) => s.name)).toEqual(['Waller', 'Castro']);
+    expect(streetsNamed('0928, 1558').map((s) => s.name)).toEqual([
+      'Marina, block 0928',
+      '16th Avenue, block 1558'
+    ]);
+  });
+
+  it('refuses a name it does not know', () => {
+    expect(() => streetsNamed('Waller,Lombard')).toThrow('Lombard');
+  });
+});
+
+describe('renderFrontsHtml', () => {
+  const html = renderFrontsHtml('2026-01-01-read', '2026-01-01-guess', FRONT_STREETS);
+
+  it('has a part a street, and a row a view with read beside guessed and its line', () => {
+    expect(count(html, /<section class="street"/g)).toBe(12);
+    expect(count(html, /<tr class="pair"/g)).toBe(12 * 6);
+    expect(count(html, /<tr class="change"/g)).toBe(12);
+    expect(count(html, /<img /g)).toBe(144 + 24);
+    for (const v of [...frontViews(FRONT_STREETS), ...changeViews(FRONT_STREETS)]) {
+      expect(html).toContain(`src="${v.id}.png"`);
+      expect(html).toContain(jumpLine(v));
+    }
+    const row = html.split('<tr class="pair"')[1];
+    expect(row.indexOf('-read.png')).toBeLessThan(row.indexOf('-guessed.png'));
+  });
+
+  it('says which dataset is which and how many of the houses were read', () => {
+    expect(html).toContain('2026-01-01-read');
+    expect(html).toContain('2026-01-01-guess');
+    expect(html).toContain('21 of 23 houses');
+    expect(html).toContain('None of the 23 houses');
+  });
+});

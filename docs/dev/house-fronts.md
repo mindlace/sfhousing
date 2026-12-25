@@ -163,3 +163,20 @@ An error after which the library cannot be trusted (`isTrap`: a trap, or a stack
 - `held_out_type_pct`: how often a read house's type is guessed right with its block hidden;
 - `mix_pct` and `worst_mix_points`: each type's share of the read houses as read, and as the rules draw it with the readings hidden. The two cover the same houses. The guessed records' own mix differs from the readings' because unread houses stand elsewhere;
 - from the locked solids, `fronts.drawn` by type, and `fronts.fallback.<reason>.<type>` with the first ten buildings of each.
+
+## Pictures
+
+`npx tsx scripts/front-views.ts <read version> <guessed version> --out <dir> [--only <street,…>]` takes the pictures from which the look of the fronts is judged, as `tower-views.ts` does for the towers. Both datasets must be in local R2; it builds the app with `VITE_E2E=1` and serves on port 4174. `--only` takes a street's name, or the block of a name that ends in one (`waller,0928`), and leaves the other streets' pictures as they are.
+
+- `FRONT_STREETS` are the twelve streets of the design's trial. The readings hold no house of eight of them, so there both pictures are guesses. `READ_BLOCKS` are four blocks of the same streets where most houses were read. Each part of the page says how many were.
+- Each street is seen at zoom 15.5, 17 and 18 in both themes, the dataset as it is beside the one with the readings hidden, and once more at zoom 14.4 and 15.1, on either side of the change from zoom 14's tiles to zoom 15's.
+- Each row of `index.html` has the line to paste in the console of a dev build to stand in the same place.
+
+The second dataset comes from a scratch lock of its own, with the readings of the blocks that hold any hidden (`--hide` refuses a block without one):
+
+```bash
+npm run pipeline -- fronts --lock <guessed lock> --hide <block,…>
+npm run pipeline -- solids --lock <guessed lock>
+npm run pipeline -- build --lock <guessed lock>
+npm run pipeline -- upload <guessed version> --local --lock <guessed lock>
+```
