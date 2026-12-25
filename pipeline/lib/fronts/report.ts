@@ -100,7 +100,8 @@ export function barsMissed(r: Pick<GuessNumbers, 'heldOutTypePct' | 'worstMixPoi
   const missed: string[] = [];
   if (r.heldOutTypePct < heldOutTypePct)
     missed.push(
-      `${r.heldOutTypePct}% of types guessed right with their block hidden, the bar is ${heldOutTypePct}%`
+      `${r.heldOutTypePct}% of types guessed right with their block hidden, ` +
+        `the bar is ${heldOutTypePct}%`
     );
   if (r.worstMixPoints > mixPoints)
     missed.push(

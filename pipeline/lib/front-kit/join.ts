@@ -164,7 +164,8 @@ export function sideFallback(side: StreetSide, body: BodyAtSide, groundM: number
   if (openShare > mostOpenShare)
     return fallbackOf(
       'bent',
-      `no wall of the house stands within ${bentOverM} m behind the front line over ${Math.round(100 * openShare)}% of the front, more than ${100 * mostOpenShare}%`
+      `no wall of the house stands within ${bentOverM} m behind the front line over ` +
+        `${Math.round(100 * openShare)}% of the front, more than ${100 * mostOpenShare}%`
     );
   return null;
 }
@@ -578,8 +579,8 @@ function tidied(whole: Manifold): Manifold | null {
 }
 
 /**
- * The tall parts of the drawn fronts that no body is near, in steps about the house: each a triangle
- * that faces up. A house whose fronts leave nothing of its body has none.
+ * The tall parts of the drawn fronts that no body is near, in steps about the house: each a
+ * triangle that faces up. A house whose fronts leave nothing of its body has none.
  */
 function bareOf(pieces: readonly PieceWithFront[], l: Local): Ring[] {
   const { tallM, mostM } = FRONT_KIT.join.bare;
@@ -664,7 +665,8 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         return {
           ...fallbackOf(
             'neighbour',
-            `${areasM2[1].toFixed(2)} m² of the ${fronts[k].side.role} front lies in a neighbour's building`
+            `${areasM2[1].toFixed(2)} m² of the ${fronts[k].side.role} front lies in ` +
+              "a neighbour's building"
           ),
           side: fronts[k].side
         };
@@ -864,8 +866,8 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       );
       if (added > FRONT_KIT.join.mostTriangles)
         return fallbackOf('triangles', `the front adds ${added} triangles`);
-      // once more as the grid has it: along a wall that neighbours' outlines overlap, rounding alone
-      // can take the front over the limit
+      // once more as the grid has it: along a wall that neighbours' outlines overlap, rounding
+      // alone can take the front over the limit
       const theirs = neighbours.map((ring) => inSteps(ring.map(frames[0].fromCity), frames[0]));
       const drawn = groundUnder(
         [...built.values()].map((made) => made.front),

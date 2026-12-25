@@ -156,7 +156,10 @@ export async function frontsProblem(o: FrontsCommandOpts): Promise<string | null
   if (stale) return stale;
   const bad = await verifyRaw(sourcesOf(lock), o.rawDir, { byName: o.byName });
   if (bad.length === 0) return null;
-  return `raw files do not match the lock:\n  ${bad.join('\n  ')}\nrun npm run pipeline -- fetch --restore`;
+  return (
+    `raw files do not match the lock:\n  ${bad.join('\n  ')}\n` +
+    'run npm run pipeline -- fetch --restore'
+  );
 }
 
 /** The mini fixture's guesses: of each house its types and fields, over the `default` ones. */
@@ -241,7 +244,8 @@ export function readingsWarning(o: FrontsCommandOpts): string | null {
 }
 
 /** Public centrelines as steps/boxes.ts chooses them; its query is in the boxes' code hash. */
-const PUBLIC_STREETS = `coalesce(layer, '') NOT IN ('FREEWAYS', 'PRIVATE', 'PRIVATE_PARKING', 'PAPER_WATER')
+const PUBLIC_STREETS = `
+  coalesce(layer, '') NOT IN ('FREEWAYS', 'PRIVATE', 'PRIVATE_PARKING', 'PAPER_WATER')
   AND coalesce(layer, '') NOT LIKE 'PARKS%'`;
 const PRIVATE_STREETS = `layer = 'PRIVATE'`;
 /** The last word of a street's name is its type: no house fronts on a tunnel's centreline. */

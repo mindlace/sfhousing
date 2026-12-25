@@ -136,7 +136,10 @@ export function frontsLiveProblem(lock: Lock): string | null {
   } catch {
     return null;
   }
-  return `${FRONTS_ID} were made with readings hidden: build them only from a scratch lock (--lock <path>)`;
+  return (
+    `${FRONTS_ID} were made with readings hidden: ` +
+    'build them only from a scratch lock (--lock <path>)'
+  );
 }
 
 /**
@@ -158,7 +161,8 @@ export function frontsStaleWarnings(lock: Lock, code: string): string[] {
   const compare = (what: string, was: string, is: string, holder: string): void => {
     if (was !== prefix(is))
       out.push(
-        `${FRONTS_ID} were derived from ${what} ${was}, ${holder} has ${prefix(is)}: ${HINT} to refresh`
+        `${FRONTS_ID} were derived from ${what} ${was}, ${holder} has ${prefix(is)}: ` +
+          `${HINT} to refresh`
       );
   };
   for (const id of FRONTS_RECORDED)

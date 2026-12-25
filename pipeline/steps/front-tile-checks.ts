@@ -44,7 +44,7 @@ export interface FrontFaults {
   offPavement: number;
   /** Houses whose front stands in a neighbour's building. */
   inNeighbour: number;
-  /** Houses with a tall part of their front away from their body: a wall with no house behind it. */
+  /** Houses with a tall part of their front away from their body: no house behind the wall. */
   bare: number;
   /** Houses whose front adds too many triangles. */
   overLimit: number;
@@ -471,8 +471,8 @@ function toTriangle(p: Corner, [a, b, c]: Corner[]): number {
 }
 
 /**
- * Whether what stands tall of a house's front, its stairs apart, has a corner or a middle too far from
- * every triangle of its body. Not asked where the front took the whole body.
+ * Whether what stands tall of a house's front, its stairs apart, has a corner or a middle too far
+ * from every triangle of its body. Not asked where the front took the whole body.
  */
 function isBare(rows: readonly HouseRow[], stepM: number): boolean {
   const { tallM, mostM } = FRONT_KIT.join.bare;

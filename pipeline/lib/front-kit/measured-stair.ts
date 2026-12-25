@@ -1,5 +1,5 @@
-// The record of a guessed house whose stair the LiDAR has: its door goes where the stair is. This is
-// the one place where a measurement changes a record. It is in the kit and not in the `fronts`
+// The record of a guessed house whose stair the LiDAR has: its door goes where the stair is. This
+// is the one place where a measurement changes a record. It is in the kit and not in the `fronts`
 // command because only the kit reads the survey: the stair that clears the body's ground is the one
 // that places the door.
 import { FRONT_KIT } from '../../front-kit-config.js';
