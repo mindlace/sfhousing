@@ -66,7 +66,7 @@ export interface Stretch {
 }
 
 /** What stands forward of the main wall. */
-type Forward =
+export type Forward =
   | {
       part: 'bay';
       span: Span;
