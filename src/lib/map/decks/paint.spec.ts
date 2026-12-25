@@ -3,6 +3,8 @@ import type { LayerSpecification } from 'maplibre-gl';
 import { describe, expect, it } from 'vitest';
 import { DECK_PAINTS, type DeckPaint } from '$lib/data/decks-codec';
 import { parseManifest } from '$lib/data/manifest';
+import { SIDES } from '../../../../pipeline/lib/decks/sides';
+import { metersPerPixel } from '../height/labels';
 import { TOKENS } from '../palette';
 import { baseLayers, buildStyle } from '../style';
 import type { Theme } from '../types';
@@ -159,5 +161,14 @@ describe('deckPaint', () => {
       expect(() => deckPaint(withPaint('roads_rail', paint))).toThrow(
         `deck paint: roads_rail ${Object.keys(paint)[0]}`
       );
+  });
+
+  it.each(DECK_PAINTS)('the build keeps a %s deck as wide as it is painted at zoom 18', (kind) => {
+    const [zoom, at] = [18, 12 * DECK_PAINTS.indexOf(kind) + 8];
+    const paint = deckPaintAt(deckPaint(layersOf('light')), zoom, metersPerPixel(zoom));
+    // rounded up to a decimetre
+    const moreM = SIDES.paintM[kind] - Math.max(paint[at], paint[at + 1]);
+    expect(moreM).toBeGreaterThanOrEqual(0);
+    expect(moreM).toBeLessThan(0.1);
   });
 });

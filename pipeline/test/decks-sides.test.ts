@@ -89,6 +89,17 @@ describe('straightSides', () => {
     expect([widths[0], widths.at(-1)]).toEqual([6, 12]);
   });
 
+  it('tapers a widening out of its wide part, and leaves a narrowing its depth', () => {
+    const middle = (fromM: number, toM: number, leftM: number) => {
+      const at = run(400, flare(fromM, toM, leftM));
+      return leftOf(drawn(deck(at))[0])[100];
+    };
+    // 60 m long: of 5 m wider half is left, and of 4 m narrower all
+    expect(middle(170, 230, 11)).toBeGreaterThan(7.5);
+    expect(middle(170, 230, 11)).toBeLessThan(9);
+    expect(middle(170, 230, 2)).toBe(3.3);
+  });
+
   it('goes by metres, not by stations', () => {
     // the same flare, 24 m long, with many stations in it and few outside
     const inside: At[] = Array.from({ length: 25 }, (_, i) => [88 + i, 18, 6]);
@@ -220,6 +231,34 @@ describe('straightSides, decks side by side', () => {
       expect(edge(m), `${m} m`).toBeGreaterThanOrEqual(8.8);
       expect(edge(m), `${m} m`).toBeLessThanOrEqual(9.6);
     }
+  });
+
+  it('hides no lower road between two stations far apart', () => {
+    // a ramp 0.2 m lower leaves at 100 m, 1 m in 6; the road has no station from 100 to 136
+    const off = (m: number) => (m - 100) / 6;
+    const at: At[] = [...run(100, (): Sides => [9, 6]), [136, 4, 6], [172, 6, 6], [208, 6, 6]];
+    const ramp = deck([], { id: 'ramp', paint: 'link', topM: 9.8 });
+    ramp.stations = Array.from({ length: 55 }, (_, i) => [
+      -122.43 + (100 + 2 * i) / PER_LNG,
+      LAT + off(100 + 2 * i) / PER_LAT,
+      9.8,
+      5,
+      1.7
+    ]);
+    const [now] = drawn(deck(at), ramp);
+    const widths = leftOf(now);
+    for (let m = 101; m <= 208; m++) {
+      const end = at.findIndex(([along]) => along >= m);
+      const share = (m - at[end - 1][0]) / (at[end][0] - at[end - 1][0]);
+      const widthM = widths[end - 1] + share * (widths[end] - widths[end - 1]);
+      const { highway, link } = SIDES.paintM;
+      const mostM = Math.max(highway, off(m) - link);
+      expect(widthM, `${m} m`).toBeLessThanOrEqual(mostM + 0.1 + 1e-6);
+    }
+    // and the side comes in to that by the taper, not at a step
+    const alone = at.filter(([along]) => along <= 100);
+    expect(steepest(alone, widths.slice(0, alone.length))).toBeLessThanOrEqual(0.25 + 1e-9);
+    expect(widths[0]).toBe(9);
   });
 
   it('does not lie on the road beside it when that is a little lower', () => {

@@ -13,7 +13,9 @@ import { eastNorthM } from './polyline';
 export const SIDES = {
   /**
    * A flare or a notch shorter than this goes: longer than a street crossed is wide. 20 to 80 m
-   * leave about as many jumps and gaps; 60 and more cut and add more real width.
+   * leave about as many jumps and gaps; 60 and more cut and add more real width. The taper comes
+   * out of the wide part, so of a widening little longer than this only some is left (60 m long and
+   * 5 m wider: 2.4 m), and a narrowing keeps all of its depth.
    */
   shortM: 40,
   /** The most a side moves for each metre along: what a lane's taper looks like from the air. */
@@ -40,6 +42,8 @@ export const SIDES = {
 
 /** From one place where a side is looked at to the next, at most. */
 const STEP_M = 1;
+/** What decks.bin keeps of a width. */
+const WIDTH_STEP_M = 0.1;
 /** Farther than twice the widest side measured: no two decks touch across more. */
 const REACH_M = 50;
 /** A line that ends this near another's, along and up, starts from it. */
@@ -97,6 +101,8 @@ function profileOf(deck: DeckLine, line: number, origin: [number, number]): Prof
   const steps = Math.max(1, Math.ceil(alongM.at(-1)! / STEP_M));
   const stepM = alongM.at(-1)! / steps;
   const widths = widthsOf(deck);
+  // as decks.bin keeps them: 0.05 m decides whether a road is hidden
+  const topsM = deck.stations.map((s) => Math.round(10 * s[2]) / 10);
   const places = Array.from({ length: steps + 1 }, (_, k): Place => {
     const [i, share] = stretchAt(alongM, k * stepM);
     const [a, b] = [at[i - 1], at[i]];
@@ -105,7 +111,7 @@ function profileOf(deck: DeckLine, line: number, origin: [number, number]): Prof
       line,
       at: [mix(a[0], b[0], share), mix(a[1], b[1], share)],
       way: [(b[0] - a[0]) / lengthM, (b[1] - a[1]) / lengthM],
-      topM: mix(deck.stations[i - 1][2], deck.stations[i][2], share),
+      topM: mix(topsM[i - 1], topsM[i], share),
       sides: [
         mix(widths[i - 1][0], widths[i][0], share),
         mix(widths[i - 1][1], widths[i][1], share)
@@ -223,7 +229,11 @@ function tapered(widths: readonly number[], rise: number): number[] {
 
 const negated = (widths: readonly number[]) => widths.map((w) => -w);
 
-/** Without what is wide for less than `steps`, and with no change faster than the taper. */
+/**
+ * Without what is wide for less than `steps`, and with no change faster than the taper. The taper
+ * is cut first, out of the wide part: added on outside it, it paved 900 m2 of air beside the ramp
+ * at Mariposa Street.
+ */
 function withoutFlares(widths: readonly number[], steps: number, rise: number): number[] {
   const under = negated(tapered(negated(widths), rise));
   const span = Math.min(steps, widths.length - 1);
@@ -296,15 +306,57 @@ function sideOf(
       const k = Math.min(places.length - 2, Math.floor(m / (stepM || 1)));
       return mix(widths[k], widths[k + 1], Math.min(1, m / (stepM || 1) - k));
     });
-  const [drawn, least] = [atStations(whole), atStations(kept)];
-  // Between two stations far apart a taper runs on too far: where that hides a road there is none.
-  for (let k = 0; k < places.length; k++) {
-    const [i, share] = stretchAt(alongM, k * stepM);
-    if (mix(drawn[i - 1], drawn[i], share) <= mostM[k] + SIDES.hidesFromM) continue;
-    const wider = drawn[i - 1] - least[i - 1] > drawn[i] - least[i] ? i - 1 : i;
-    drawn[wider] = least[wider];
+  const drawn = atStations(whole).map((w) => Math.round(10 * Math.max(w, leastM)) / 10);
+  // Between two stations far apart a side runs straight on, over what it must not hide.
+  const between: Between[][] = alongM.map(() => []);
+  places.forEach((_, k) => {
+    const [end, share] = stretchAt(alongM, k * stepM);
+    between[end].push({ share, mostM: Math.max(mostM[k], leastM), touches: touchM[k] !== null });
+  });
+  for (let i = 1; i < drawn.length; i++)
+    [drawn[i - 1], drawn[i]] = loweredTo(between[i], drawn[i - 1], drawn[i], leastM);
+  // What that lowered is a step again: tapered where no deck is beside it, and only ever down.
+  const taper = (i: number, from: number, stretch: number) => {
+    if (between[stretch].some((p) => p.touches)) return;
+    const most = drawn[from] + SIDES.taper * Math.abs(alongM[i] - alongM[from]) + WIDTH_STEP_M;
+    if (drawn[i] > most) drawn[i] = Math.max(leastM, Math.floor(10 * most) / 10);
+  };
+  for (let i = 1; i < drawn.length; i++) taper(i, i - 1, i);
+  for (let i = drawn.length - 1; i > 0; i--) taper(i - 1, i, i);
+  return drawn;
+}
+
+/** A place between two stations: how far along, and the widest the side may be there. */
+interface Between {
+  share: number;
+  mostM: number;
+  touches: boolean;
+}
+
+/**
+ * The widths at the two ends of a stretch, lowered until the straight side between them is nowhere
+ * over a place's `mostM`: for the place that is most over, the end nearer it, or the other when
+ * that is at `leastM`. It ends: a turn takes 0.1 m or more off a width, none goes under `leastM`,
+ * and with both there no place is over. As widths only fall, a stretch that is done stays done.
+ */
+function loweredTo(
+  between: readonly Between[],
+  from: number,
+  to: number,
+  leastM: number
+): [from: number, to: number] {
+  const ends: [number, number] = [from, to];
+  for (;;) {
+    const overs = between.map((p) => mix(...ends, p.share) - p.mostM);
+    const worst = overs.indexOf(Math.max(...overs));
+    if (worst < 0 || overs[worst] <= WIDTH_STEP_M) return ends;
+    const { share, mostM } = between[worst];
+    const nearer = share < 0.5 ? 0 : 1;
+    const end = ends[nearer] > leastM ? nearer : 1 - nearer;
+    const [weight, other] = [end === 0 ? 1 - share : share, ends[1 - end]];
+    const most = (mostM + WIDTH_STEP_M - (1 - weight) * other) / weight;
+    ends[end] = Math.max(leastM, Math.min(Math.floor(10 * most) / 10, ends[end] - WIDTH_STEP_M));
   }
-  return drawn.map((w) => Math.round(10 * Math.max(w, leastM)) / 10);
 }
 
 const isFootbridge = ({ paint, stations }: DeckLine): boolean =>
