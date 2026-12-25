@@ -240,11 +240,30 @@ describe('solidsCodeHash', () => {
     const entries = SOLIDS_CODE_PATHS.flatMap(files).filter(
       (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts')
     );
-    // The step's own infrastructure under pipeline/ (lock, duck, config) is not followed: the
+    // The step's own infrastructure under pipeline/ (lock, duck, config) is listed, not hashed: the
     // hash records the derivation, and those modules are not part of it.
     const reached = runtimeModules(root, entries, covered);
     const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
     expect(outside).toEqual([]);
+    const inPipeline = [...reached].filter((m) => m.startsWith('pipeline/') && !covered(m)).sort();
+    // A new module here belongs in SOLIDS_CODE_PATHS unless it is of the same kind. fronts-config
+    // gives the kit the names of its counts, no more.
+    expect(inPipeline).toEqual([
+      'pipeline/fronts-config.ts',
+      'pipeline/lib/duck.ts',
+      'pipeline/lib/exec.ts',
+      'pipeline/lib/fronts/artifact.ts',
+      'pipeline/lib/lidar/artifact.ts',
+      'pipeline/lib/lidar/python.ts',
+      'pipeline/lib/lock.ts',
+      'pipeline/lib/raw.ts',
+      'pipeline/lib/roofs/artifact.ts',
+      'pipeline/lib/sql.ts',
+      'pipeline/lib/version.ts',
+      'pipeline/sources/lidar.ts',
+      'pipeline/sources/normalise.ts',
+      'pipeline/sources/sfbos.ts'
+    ]);
   });
 
   it("covers the towers' shapes but not their README, which stays in the dataset version", async () => {

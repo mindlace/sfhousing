@@ -168,6 +168,19 @@ export const FRONT_KIT = {
      * far under the roof edge it ends, and how much two roof edges under one block may differ.
      */
     fill: { inBodyM: 0.25, underRoofM: 0.1, levelM: 0.3 },
+    /**
+     * A front with no wall of its house within `bentOverM` behind it, and a grid step for rounding,
+     * over more than this share of its width is no front of one house.
+     */
+    mostOpenShare: 0.25,
+    gridStepM: 0.12,
+    /**
+     * How far a front runs on past its line's end to the house's own side. Where another street side
+     * of the house begins within `cornerM` of the end, the wall there may step or slant by `slantM` at
+     * most: more is a cut corner, which the front must not fill. Elsewhere it may slant, as a bay's
+     * cheek does, when the side behind it is straight within `slantM` from `sideFromM` to `sideToM`.
+     */
+    runOn: { mostM: 1, slantM: 0.2, cornerM: 3, sideFromM: 2, sideToM: 4 },
     /** The most a front is shortened at an end that would stand in a neighbour's building. */
     shortenM: 1.5,
     /** How far before the front line the cut goes on. */

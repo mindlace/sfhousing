@@ -804,13 +804,20 @@ function checkSite(s: FrontSite): void {
       throw new RangeError(`front kit: a ${name} of ${value} m`);
 }
 
+/** The kit has no such type yet. */
+export class NoKitError extends Error {
+  constructor(type: string) {
+    super(`no kit for ${type}`);
+  }
+}
+
 /**
  * The front of a house by its record, on its site. Where there is no room for one (a roof edge near
  * or under the pavement, or a very narrow side) it is a blank wall, with no door. It throws for a
  * site that is not in finite numbers and for a type it has no kit for.
  */
 export function frontOf(r: FrontRecord, s: FrontSite): Front {
-  if (!Object.hasOwn(LAYOUTS, r.type)) throw new Error(`no kit for ${r.type}`);
+  if (!Object.hasOwn(LAYOUTS, r.type)) throw new NoKitError(r.type);
   checkSite(s);
   // too many triangles: first all garages but one go, then the cornice is only drawn, then the
   // balconies go, then a door whose stair runs inside comes down to the pavement, and bays go last

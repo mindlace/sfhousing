@@ -102,6 +102,13 @@ export interface BodyAtSide {
    * `backM`: blocks up to the roof edge there, a little into the body.
    */
   fill(backM: number): Fill[];
+  /** The share of the front with no wall of the body within `bentOverM` behind it. */
+  openShare(): number;
+  /**
+   * How far the body's own side lies past each end, up to `runOn.mostM`; 0 where it does not, or where
+   * the wall there slants or steps and the end is at a street corner.
+   */
+  runOn(isCorner: readonly [left: boolean, right: boolean]): [left: number, right: number];
   /** Its ground, in the side's (u, v). */
   plan(): Ring[];
 }
@@ -195,6 +202,58 @@ function fillOf(
   });
 }
 
+/** How far the body's side lies past an end at `end`, to the right for `way` 1, to the left for -1. */
+function runOnAt(
+  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  end: number,
+  way: 1 | -1,
+  isCorner: boolean
+): number {
+  const { bentOverM, pastEndM, runOn } = FRONT_KIT.join;
+  /** The foremost wall this far past the end; null for none within reach. */
+  const wallAt = (far: number): number | null => {
+    const wall = spansAt(roofs, 0, end + way * far).at(-1)?.[1];
+    return wall === undefined || wall < -bentOverM ? null : Math.min(0, wall);
+  };
+  /** How far past the end the body goes on at a depth; null where it is not on both sides of it. */
+  const sideAt = (v: number): number | null => {
+    const span = spansAt(roofs, 1, v).find(
+      ([from, to]) =>
+        from <= end + (way === 1 ? -0.05 : 0.1) && to >= end + (way === 1 ? 0.1 : -0.05)
+    );
+    if (!span) return null;
+    return way === 1 ? span[1] - end : end - span[0];
+  };
+  const isNear = (farM: number | null): farM is number =>
+    farM !== null && farM >= pastEndM && farM <= runOn.mostM + 0.02;
+
+  const first = wallAt(0.1);
+  if (first === null) return 0;
+  const farM = sideAt(first - 0.1);
+  if (isNear(farM)) {
+    const walls = [0, 0.25, 0.5, 0.75, 1].map((share) => wallAt(0.1 + share * (farM - 0.2)) ?? -99);
+    if (Math.max(...walls) - Math.min(...walls) <= runOn.slantM) return farM;
+  }
+  if (isCorner) return 0;
+  const [near, deep] = [runOn.sideFromM, runOn.sideToM].map((depthM) => sideAt(-depthM));
+  const isStraight = near !== null && deep !== null && Math.abs(near - deep) <= runOn.slantM;
+  return isStraight && isNear(near) && wallAt(near - 0.1) !== null ? near : 0;
+}
+
+/** The share of the front, by a place every tenth of a metre, with no wall within reach. */
+function openShareOf(
+  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  lengthM: number
+): number {
+  const { bentOverM, gridStepM } = FRONT_KIT.join;
+  const near = roofs.filter((r) => r.some(([, v]) => v > -bentOverM - gridStepM));
+  const count = Math.max(1, Math.round(lengthM * 10));
+  const open = Array.from({ length: count }, (_, k) => ((k + 0.5) * lengthM) / count).filter(
+    (u) => !((spansAt(near, 0, u).at(-1)?.[1] ?? -Infinity) >= -bentOverM - gridStepM)
+  );
+  return open.length / count;
+}
+
 export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSide {
   const roofs = roofsOf(frame, meshes);
   const { lengthM } = frame;
@@ -235,6 +294,8 @@ export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSi
     pastRightM: clear(past.right),
     endsAt,
     fill: (backM) => fillOf(roofs, endsAt(-backM), backM, edges.length ? median(edges) : 0),
+    openShare: () => openShareOf(roofs, lengthM),
+    runOn: ([left, right]) => [runOnAt(roofs, 0, -1, left), runOnAt(roofs, lengthM, 1, right)],
     plan: () => (roofs.length ? union(roofs.map((r) => r.map(([u, v]): Pt => [u, v]))) : [])
   };
 }

@@ -10,6 +10,7 @@ import { bodyAt, type BodyAtSide } from './body.js';
 import { siteOf, type FrontSite } from './frame.js';
 import {
   baseOf,
+  isTrap,
   sideFallback,
   type BuiltFront,
   type FrontBuilder,
@@ -17,7 +18,9 @@ import {
 } from './join.js';
 import type { Front } from './parts.js';
 import { inNeighbours, pavementPlace, planOf, sideFrame } from './pavement.js';
-import { frontOf } from './types.js';
+import { frontOf, NoKitError } from './types.js';
+
+export { isTrap };
 
 export interface House {
   record: FrontRecord;
@@ -28,6 +31,8 @@ export interface House {
   lots: ReadonlyMap<string, Ring[]>;
   /** The outlines of the buildings around it, EPSG:7131. */
   neighbours: Ring[];
+  /** The lots around it that are not its own, each its rings, EPSG:7131. */
+  otherLots: Ring[][];
 }
 
 /** A place on the pavement and its ground, absolute metres. */
@@ -54,7 +59,7 @@ export interface NoHouseFront {
   why: string;
 }
 
-/** A house this shallow has no room for a stair inside, and the kit then puts its door at the pavement. */
+/** So shallow a house has no room for a stair inside: the kit puts its door at the pavement. */
 const NO_STAIR_DEPTH_M = 1;
 
 const isRaised = (front: Front): boolean =>
@@ -71,11 +76,16 @@ function simpler(r: FrontRecord): FrontRecord | null {
   return r.bays > 0 ? { ...r, bays: r.bays - 1 } : null;
 }
 
-/** The side from `left` to `right` along it, its pavement measured anew. */
+/** The side from `left` to `right` along it, or past its ends, its pavement measured anew. */
 function partOf(side: StreetSide, left: number, right: number): StreetSide {
   const { toCity } = sideFrame(side);
   const { pavementM, lengthM } = side;
   const levelAt = (u: number): number => {
+    // past an end the pavement goes on as over the last metre
+    if (u < 0 || u > lengthM) {
+      const [end, inward] = u < 0 ? [0, Math.min(1, lengthM)] : [lengthM, Math.max(0, lengthM - 1)];
+      return levelAt(end) + ((levelAt(inward) - levelAt(end)) * (u - end)) / (inward - end);
+    }
     const k = Math.min(Math.floor(u), pavementM.length - 2);
     const share = (u - k) / (Math.min(k + 1, lengthM) - k);
     return pavementM[k] + share * (pavementM[k + 1] - pavementM[k]);
@@ -120,10 +130,45 @@ function shortened(
 }
 
 /**
+ * The side run on to the house's own walls where they lie a little past its ends, but not into a
+ * neighbour's building; null when there is nothing to run on to.
+ */
+function runOn(
+  side: StreetSide,
+  body: BodyAtSide,
+  others: readonly StreetSide[],
+  neighbours: readonly Ring[]
+): StreetSide | null {
+  const { bentOverM, inNeighbourM2, runOn: limits } = FRONT_KIT.join;
+  const isCorner = (end: Pt): boolean =>
+    others
+      .flatMap((s) => [s.a, s.b])
+      .some((p) => Math.hypot(p[0] - end[0], p[1] - end[1]) < limits.cornerM);
+  const { fromCity } = sideFrame(side);
+  const { lengthM } = side;
+  const theirs = neighbours.map((ring) => ring.map(fromCity));
+  const isFree = (from: number, to: number): boolean => {
+    const ground: Ring = [
+      [from, -bentOverM],
+      [to, -bentOverM],
+      [to, 0],
+      [from, 0]
+    ];
+    return area(inNeighbours([ground], body.plan, theirs)) <= inNeighbourM2 / 4;
+  };
+  const [left, right] = body.runOn([isCorner(side.a), isCorner(side.b)]);
+  const from = left > 0 && isFree(-left, 0) ? -left : 0;
+  const to = right > 0 && isFree(lengthM, lengthM + right) ? lengthM + right : lengthM;
+  return from < 0 || to > lengthM ? partOf(side, from, to) : null;
+}
+
+/**
  * The house with its fronts, or why it keeps today's shape. A front that enters a neighbour's building
  * is tried once more with its door at the pavement, since `siteOf` looks for neighbours only a metre
- * out and a stair may go three, then with the end shortened that stands in it; one with too many triangles once more with less on it. A corner side
- * that cannot be built is left out rather than the main front.
+ * out and a stair may go three, then with the end shortened that stands in it. One with too many
+ * triangles is tried once more with less on it. A corner side that cannot be built is left out rather
+ * than the main front, which then starts again from its full record; one known to be at fault goes at
+ * once. Throws what is not the house's shape at fault: `frontRows` holds that.
  */
 export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseFront {
   const main = h.sides.find((s) => s.role === 'main');
@@ -134,15 +179,26 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
     const body = bodyAt(sideFrame(side), meshes);
     return { side, body, unfit: sideFallback(side, body, groundM) };
   };
-  const placed = h.sides.filter((s) => s.role !== 'other').map(place);
-  let own = placed.find((p) => p.side === main)!;
-  if (own.unfit) return own.unfit;
-  let corners = placed.filter((p) => p !== own && !p.unfit);
+  const placeWhole = (side: StreetSide) => {
+    const placed = place(side);
+    const others = h.sides.filter((s) => s !== side);
+    const longer = runOn(side, placed.body, others, h.neighbours);
+    return longer ? place(longer) : placed;
+  };
+  const whole = placeWhole(main);
+  if (whole.unfit) return whole.unfit;
+  const besides = h.sides.filter((s) => s.role === 'corner').map(placeWhole);
+  let corners = besides.filter((p) => !p.unfit);
 
-  const retries: FrontRetry[] = [];
+  let own = whole;
   let record = h.record;
   let depthM: number | null = null;
-  const siteAt = ({ side, body }: typeof own): FrontSite =>
+  let retries: FrontRetry[] = corners.length < besides.length ? ['corner_left_out'] : [];
+  const leaveOut = (isKept: (corner: typeof whole) => boolean): void => {
+    corners = corners.filter(isKept);
+    [own, record, depthM, retries] = [whole, h.record, null, ['corner_left_out']];
+  };
+  const siteAt = ({ side, body }: typeof whole): FrontSite =>
     siteOf(side, {
       groundM,
       roofM: body.roofM!,
@@ -154,10 +210,11 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
     try {
       fronts = [own, ...corners].map((p) => ({ side: p.side, front: frontOf(record, siteAt(p)) }));
     } catch (error) {
-      const why = error instanceof Error ? error.message : String(error);
-      return { fallback: why.startsWith('no kit for ') ? 'no_kit' : 'failed', why };
+      if (error instanceof NoKitError) return { fallback: 'no_kit', why: error.message };
+      throw error;
     }
-    const built = build({ pieces: h.pieces, fronts, lots: h.lots, neighbours: h.neighbours });
+    const { pieces, lots, neighbours, otherLots } = h;
+    const built = build({ pieces, fronts, lots, neighbours, otherLots });
     const [{ front }] = fronts;
     if (!('fallback' in built)) {
       const frame = sideFrame(own.side);
@@ -173,23 +230,27 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
         retries
       };
     }
+    const { fallback, why, side: atFault } = built;
+    if (corners.some((p) => p.side === atFault)) {
+      leaveOut((p) => p.side !== atFault);
+      continue;
+    }
     const less = simpler(record);
     const short =
-      built.fallback === 'neighbour' && !retries.includes('shortened')
-        ? shortened(own.side, front, own.body, h.neighbours)
+      fallback === 'neighbour' && !retries.includes('shortened')
+        ? shortened(own.side, front, own.body, neighbours)
         : null;
-    if (built.fallback === 'neighbour' && depthM === null && isRaised(front)) {
+    if (fallback === 'neighbour' && depthM === null && isRaised(front)) {
       depthM = NO_STAIR_DEPTH_M;
       retries.push('door_lowered');
     } else if (short && !place(short).unfit) {
       own = place(short);
       retries.push('shortened');
-    } else if (built.fallback === 'triangles' && !retries.includes('simpler') && less) {
+    } else if (fallback === 'triangles' && !retries.includes('simpler') && less) {
       record = less;
       retries.push('simpler');
     } else if (corners.length) {
-      corners = [];
-      retries.push('corner_left_out');
-    } else return built;
+      leaveOut(() => false);
+    } else return { fallback, why };
   }
 }

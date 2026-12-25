@@ -8,7 +8,7 @@ import type { StreetSide } from '../fronts/sides.js';
 import type { ArtifactPiece } from '../solids/assemble.js';
 import { solidToBlobs } from '../solids/blob.js';
 import { frontToBlobs } from './blob.js';
-import { FRONT_RETRIES, houseFront } from './house.js';
+import { FRONT_RETRIES, houseFront, isTrap, type HouseFront } from './house.js';
 import { addedTriangles, FRONT_FALLBACKS, pieceKey, type FrontBuilder } from './join.js';
 
 /** What the kit had no type for, beside `FRONT_FALLBACKS`. */
@@ -44,12 +44,12 @@ const boundsOf = (ring: readonly Pt[], pastM: number): Bounds => {
   ];
 };
 
-/** The outlines of buildings, EPSG:7131, by where they stand. */
-export class Neighbours {
-  private readonly cells = new Map<string, { bid: string; ring: Ring; bounds: Bounds }[]>();
+/** Outlines, EPSG:7131, by where they stand: each its outer ring, then its holes. */
+export class Outlines {
+  private readonly cells = new Map<string, { id: string; rings: Ring[]; bounds: Bounds }[]>();
 
-  add(bid: string, ring: Ring): void {
-    const outline = { bid, ring, bounds: boundsOf(ring, 0) };
+  add(id: string, rings: Ring[]): void {
+    const outline = { id, rings, bounds: boundsOf(rings[0], 0) };
     for (const cell of this.cellsOf(outline.bounds)) {
       const held = this.cells.get(cell);
       if (held) held.push(outline);
@@ -57,15 +57,21 @@ export class Neighbours {
     }
   }
 
-  /** The other buildings within `NEAR_M` of any of a building's sides. */
-  near(bid: string, sides: readonly StreetSide[]): Ring[] {
-    const found = new Set<Ring>();
+  /** The outlines within `NEAR_M` of any of a building's sides, less those named. */
+  near(own: readonly string[], sides: readonly StreetSide[]): Ring[][] {
+    const found = new Set<Ring[]>();
     for (const side of sides) {
       const [w, s, e, n] = boundsOf([side.a, side.b], NEAR_M);
       for (const cell of this.cellsOf([w, s, e, n]))
-        for (const { bid: other, ring, bounds } of this.cells.get(cell) ?? [])
-          if (other !== bid && bounds[0] <= e && bounds[2] >= w && bounds[1] <= n && bounds[3] >= s)
-            found.add(ring);
+        for (const { id, rings, bounds } of this.cells.get(cell) ?? [])
+          if (
+            !own.includes(id) &&
+            bounds[0] <= e &&
+            bounds[2] >= w &&
+            bounds[1] <= n &&
+            bounds[3] >= s
+          )
+            found.add(rings);
     }
     return [...found];
   }
@@ -79,29 +85,35 @@ export class Neighbours {
   }
 }
 
-/** Every building's outline from the `buildings` table of `loadSolidsDb`. */
-export async function readNeighbours(db: Duck): Promise<Neighbours> {
-  const all = new Neighbours();
-  const rows = await db.all<{ bid: string; g: string }>(
-    'SELECT bid, ST_AsGeoJSON(geom) AS g FROM buildings ORDER BY bid'
+async function readOutlines(db: Duck, table: string, id: string): Promise<Outlines> {
+  const all = new Outlines();
+  const rows = await db.all<{ id: string; g: string }>(
+    `SELECT ${id} AS id, ST_AsGeoJSON(geom) AS g FROM ${table} ORDER BY ${id}`
   );
-  for (const { bid, g } of rows) {
+  for (const { id: own, g } of rows) {
     const shape = JSON.parse(g) as { type: string; coordinates: unknown };
+    if (shape.type !== 'Polygon' && shape.type !== 'MultiPolygon') continue;
     const polygons = (
       shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates
     ) as number[][][][];
-    for (const [outer] of polygons) {
-      const ring = outer.map(([x, y]): Pt => [x, y]);
-      if (ringArea(ring) !== 0) all.add(bid, ring);
+    for (const polygon of polygons) {
+      const rings = polygon.map((ring) => ring.map(([x, y]): Pt => [x, y]));
+      if (rings.length && ringArea(rings[0]) !== 0) all.add(own, rings);
     }
   }
   return all;
 }
 
+/** Every building's outline from the `buildings` table of `loadSolidsDb`. */
+export const readNeighbours = (db: Duck): Promise<Outlines> => readOutlines(db, 'buildings', 'bid');
+/** Every lot's from its `parcels` table. */
+export const readLots = (db: Duck): Promise<Outlines> => readOutlines(db, 'parcels', 'id');
+
 export interface CityFronts {
   records: ReadonlyMap<string, FrontRecord>;
   sides: ReadonlyMap<string, readonly StreetSide[]>;
-  neighbours: Neighbours;
+  neighbours: Outlines;
+  lots: Outlines;
   build: FrontBuilder;
 }
 
@@ -132,10 +144,42 @@ const byBid = (pieces: readonly ArtifactPiece[]): Map<string, ArtifactPiece[]> =
   return out;
 };
 
+/** What a house with its fronts gives to its rows, by piece. */
+function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
+  const added = addedTriangles(got, own);
+  const places = {
+    level_m: got.levelM,
+    door_lng: got.door?.lngLat[0],
+    door_lat: got.door?.lngLat[1],
+    door_zero_m: got.door?.zeroM,
+    garage_lng: got.garage?.lngLat[0],
+    garage_lat: got.garage?.lngLat[1],
+    garage_zero_m: got.garage?.zeroM
+  };
+  return own.map((p) => {
+    const key = pieceKey(p);
+    const { body, front } = got.pieces.get(key)!;
+    const [bodyBlobs, frontBlobs] = [solidToBlobs(body), frontToBlobs(front)];
+    return {
+      fallback: null,
+      why: null,
+      added_triangles: added.get(key)!,
+      ...places,
+      body_vertices: bodyBlobs.vertices.toString('base64'),
+      body_indices: bodyBlobs.indices.toString('base64'),
+      front_vertices: frontBlobs.vertices.toString('base64'),
+      front_indices: frontBlobs.indices.toString('base64'),
+      front_faces: frontBlobs.faces.toString('base64')
+    };
+  });
+}
+
 /**
  * One row a piece of each building with a record, blobs as base64, and the counts added to. A tower
- * has no record, so no row. `solids.fronts` and its `read`, `guessed` and `type` count the houses
- * that got a front; `fallback` those that keep today's shape.
+ * and a building it stands in for have no row, whatever record is left of them. An error thrown
+ * anywhere in a house's work gives it `failed`, before anything of it is counted; only one after which
+ * the library cannot be trusted (`isTrap`) is thrown on. `solids.fronts` and its `read`, `guessed` and
+ * `type` count the houses that got a front; `fallback` those that keep today's shape.
  */
 export function frontRows(
   city: CityFronts,
@@ -143,22 +187,34 @@ export function frontRows(
   lots: ReadonlyMap<string, Ring[][]>,
   counts: Record<string, number>
 ): Record<string, unknown>[] {
+  const outcomeOf = (bid: string, own: ArtifactPiece[], record: FrontRecord) => {
+    try {
+      const sides = city.sides.get(bid) ?? [];
+      const ownLots = own.flatMap(({ parcelId }) => (parcelId === null ? [] : [parcelId]));
+      const got = houseFront(city.build, {
+        record,
+        sides,
+        pieces: own,
+        lots: new Map(
+          ownLots.flatMap((lot): [string, Ring[]][] => {
+            const polygons = lots.get(lot);
+            return polygons ? [[lot, polygons.flat()]] : [];
+          })
+        ),
+        neighbours: city.neighbours.near([bid], sides).map(([outer]) => outer),
+        otherLots: city.lots.near(ownLots, sides)
+      });
+      return 'fallback' in got ? got : { retries: got.retries, columns: drawnColumns(got, own) };
+    } catch (error) {
+      if (isTrap(error)) throw error;
+      const why = error instanceof Error ? error.message : String(error);
+      return { fallback: 'failed' as const, why };
+    }
+  };
   return [...byBid(pieces)].flatMap(([bid, own]): Record<string, unknown>[] => {
     const record = city.records.get(bid);
-    if (!record) return [];
-    const sides = city.sides.get(bid) ?? [];
-    const got = houseFront(city.build, {
-      record,
-      sides,
-      pieces: own,
-      lots: new Map(
-        own.flatMap(({ parcelId }): [string, Ring[]][] => {
-          const polygons = parcelId === null ? undefined : lots.get(parcelId);
-          return polygons ? [[parcelId!, polygons.flat()]] : [];
-        })
-      ),
-      neighbours: city.neighbours.near(bid, sides)
-    });
+    if (!record || own.some((p) => p.method === 'modelled' || p.replaced)) return [];
+    const got = outcomeOf(bid, own, record);
     const rowOf = (p: ArtifactPiece) => ({
       parcel_id: p.parcelId,
       bid,
@@ -168,16 +224,11 @@ export function frontRows(
       body: 'today'
     });
     if ('fallback' in got) {
-      counts[`solids.fronts.fallback.${got.fallback}`]++;
-      return own.map((p) => ({
-        ...rowOf(p),
-        fallback: got.fallback,
-        why: got.why,
-        added_triangles: 0
-      }));
+      const { fallback, why } = got;
+      counts[`solids.fronts.fallback.${fallback}`]++;
+      return own.map((p) => ({ ...rowOf(p), fallback, why, added_triangles: 0 }));
     }
-    const added = addedTriangles(got, own);
-    const sum = [...added.values()].reduce((s, n) => s + n, 0);
+    const sum = got.columns.reduce((s, c) => s + c.added_triangles, 0);
     counts['solids.fronts']++;
     counts[`solids.fronts.${record.source}`]++;
     counts[`solids.fronts.type.${record.type}`]++;
@@ -187,28 +238,6 @@ export function frontRows(
     counts['solids.fronts.added_mean_x10'] = Math.round(
       (10 * counts['solids.fronts.added_triangles']) / counts['solids.fronts']
     );
-    return own.map((p) => {
-      const key = pieceKey(p);
-      const { body, front } = got.pieces.get(key)!;
-      const [bodyBlobs, frontBlobs] = [solidToBlobs(body), frontToBlobs(front)];
-      return {
-        ...rowOf(p),
-        fallback: null,
-        why: null,
-        added_triangles: added.get(key),
-        level_m: got.levelM,
-        body_vertices: bodyBlobs.vertices.toString('base64'),
-        body_indices: bodyBlobs.indices.toString('base64'),
-        front_vertices: frontBlobs.vertices.toString('base64'),
-        front_indices: frontBlobs.indices.toString('base64'),
-        front_faces: frontBlobs.faces.toString('base64'),
-        door_lng: got.door?.lngLat[0],
-        door_lat: got.door?.lngLat[1],
-        door_zero_m: got.door?.zeroM,
-        garage_lng: got.garage?.lngLat[0],
-        garage_lat: got.garage?.lngLat[1],
-        garage_zero_m: got.garage?.zeroM
-      };
-    });
+    return own.map((p, k) => ({ ...rowOf(p), ...got.columns[k] }));
   });
 }

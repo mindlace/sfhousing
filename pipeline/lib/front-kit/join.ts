@@ -54,7 +54,15 @@ export type FrontFallback = (typeof FRONT_FALLBACKS)[number];
 export interface NoFront {
   fallback: FrontFallback;
   why: string;
+  /** The side at fault, where it is one side's. */
+  side?: StreetSide;
 }
+
+/** An error after which the library cannot be trusted: it stops the run. */
+export const isTrap = (error: unknown): boolean =>
+  error instanceof WebAssembly.RuntimeError ||
+  // a stack that overflows inside the library, which V8 tells from other range errors by its words
+  (error instanceof RangeError && /call stack/i.test(error.message));
 
 /**
  * As `SolidMesh`, on the z15 grid, but z is signed, with `FRONT_FOOT_DM` for the foot, and each vertex
@@ -88,12 +96,14 @@ export const pieceKey = (p: Pick<ArtifactPiece, 'parcelId'>): string => p.parcel
  *
  * @param i.lots each lot's rings on the grid, read even-odd
  * @param i.neighbours the outlines of the buildings around it, EPSG:7131
+ * @param i.otherLots the lots around it that are not its own, each its rings, EPSG:7131
  */
 export type FrontBuilder = (i: {
   pieces: ArtifactPiece[];
   fronts: { front: Front; side: StreetSide }[];
   lots: ReadonlyMap<string, Ring[]>;
   neighbours: Ring[];
+  otherLots: Ring[][];
 }) => BuiltFront | NoFront;
 
 type Library = Awaited<ReturnType<typeof loadLibrary>>;
@@ -120,7 +130,7 @@ const slopeOf = (normal: readonly number[]): number =>
 
 /** Whether a side can hold a front at all: long enough, high enough and straight. */
 export function sideFallback(side: StreetSide, body: BodyAtSide, groundM: number): NoFront | null {
-  const { narrowUnderM, lowUnderM, bentOverM } = FRONT_KIT.join;
+  const { narrowUnderM, lowUnderM, bentOverM, mostOpenShare } = FRONT_KIT.join;
   // a side of the least length can come a rounding short of it
   if (side.lengthM < narrowUnderM - 1e-6)
     return fallbackOf('narrow', `the front is ${side.lengthM.toFixed(2)} m wide`);
@@ -133,6 +143,12 @@ export function sideFallback(side: StreetSide, body: BodyAtSide, groundM: number
     );
   if (side.strayM > bentOverM + 1e-6)
     return fallbackOf('bent', `the walls stray ${side.strayM.toFixed(2)} m from the front line`);
+  const openShare = body.openShare();
+  if (openShare > mostOpenShare)
+    return fallbackOf(
+      'bent',
+      `no wall of the house stands within ${bentOverM} m behind the front line over ${Math.round(100 * openShare)}% of the front`
+    );
   return null;
 }
 
@@ -439,13 +455,38 @@ function rounded(
   };
 }
 
-/** The ground less each part of it, over the least, that lies in a neighbour's building. */
-function clearOf(rings: Ring[], neighbours: readonly Ring[]): Ring[] {
-  const theirs = union(...neighbours.map((ring) => region([ring])));
-  const inThem = polygons(overlap(rings, theirs)).filter(
-    (part) => area(part) > FRONT_KIT.join.inNeighbourM2
+/** The other lots' ground in a side's (u, v), less what is drawn as the house's own too. */
+function othersGround(
+  frame: SideFrame,
+  own: ReadonlyMap<string, Ring[]>,
+  others: readonly Ring[][]
+): Ring[] {
+  if (!others.length) return [];
+  const theirs = union(...others.map((lot) => region(lot.map((ring) => ring.map(frame.fromCity)))));
+  const ours = [...own.values()].map((lot) =>
+    region(lot.map((ring) => ring.map(([x, y]) => frame.fromGrid(x, y))))
   );
-  return inThem.length ? difference(rings, inThem.flat()) : rings;
+  return difference(theirs, union(...ours));
+}
+
+/**
+ * The ground less each part of it that lies in a neighbour's building, over the least, or on another
+ * lot. A part on another lot narrower than `leastLotM` stays: many houses pass their lot line by a
+ * hand's breadth, and a slit would be left there.
+ */
+function clearOf(rings: Ring[], neighbours: readonly Ring[], onOthers: Ring[]): Ring[] {
+  const { inNeighbourM2, leastLotM } = FRONT_KIT.join;
+  const partsIn = (ground: Ring[]) =>
+    ground.length ? polygons(overlap(rings, ground)).filter((p) => area(p) > inNeighbourM2) : [];
+  const theirs = union(...neighbours.map((ring) => region([ring])));
+  const taken = [
+    ...partsIn(theirs),
+    ...partsIn(onOthers).filter(([outer]) => {
+      const us = outer.map(([u]) => u);
+      return Math.max(...us) - Math.min(...us) >= leastLotM;
+    })
+  ];
+  return taken.length ? difference(rings, union(...taken)) : rings;
 }
 
 /** Triangles the fronts add to the pieces, by piece. */
@@ -473,24 +514,27 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
   const MOST_SOLIDS = 256;
   const firstId = wasm.Manifold.reserveIDs(MOST_SOLIDS);
 
-  const build: FrontBuilder = ({ pieces, fronts, lots, neighbours }) => {
+  const build: FrontBuilder = ({ pieces, fronts, lots, neighbours, otherLots }) => {
     const frames = fronts.map(({ side }) => sideFrame(side));
     const meshes = pieces.map((p) => p.mesh);
     const bodies = frames.map((frame) => bodyAt(frame, meshes));
     const baseM = baseOf(pieces, fronts[0].side);
     for (const [k, { side }] of fronts.entries()) {
       const unfit = sideFallback(side, bodies[k], baseM);
-      if (unfit) return unfit;
+      if (unfit) return { ...unfit, side };
     }
     const around = frames.map((frame) => neighbours.map((ring) => ring.map(frame.fromCity)));
     const plans = fronts.map(({ front }) => planOf(front.add));
     for (const [k, plan] of plans.entries()) {
       const areaM2 = area(inNeighbours(plan, bodies[k].plan, around[k]));
       if (areaM2 > FRONT_KIT.join.inNeighbourM2)
-        return fallbackOf(
-          'neighbour',
-          `${areaM2.toFixed(2)} m² of the ${fronts[k].side.role} front lies in a neighbour's building`
-        );
+        return {
+          ...fallbackOf(
+            'neighbour',
+            `${areaM2.toFixed(2)} m² of the ${fronts[k].side.role} front lies in a neighbour's building`
+          ),
+          side: fronts[k].side
+        };
     }
     for (const p of pieces) {
       const { open } = solidEdgeUse(p.mesh);
@@ -522,7 +566,6 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
             })
           )
         );
-        if (solid.status() !== 'NoError') throw new wasm.ManifoldError(solid.status());
         return solid;
       };
       // off the body: each front's metre and the spaces of its openings; a later front, a corner's,
@@ -573,10 +616,11 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       // what stands between a front and a wall further back is made part of the body first, so that
       // the openings cut into it as into the house
       const fills = fronts.flatMap(({ front }, k) => {
+        const onOthers = othersGround(frames[k], lots, otherLots);
         return bodies[k]
           .fill(front.setbackM + FRONT_KIT.wall.inBodyM)
           .flatMap(({ rings, topM: high }) => {
-            const free = clearOf(rings, around[k]);
+            const free = clearOf(rings, around[k], onOthers);
             const ground = region(
               free.map((ring) =>
                 ring.map(([u, v]): Pt => {
@@ -680,7 +724,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
     try {
       return build(house);
     } catch (error) {
-      if (error instanceof WebAssembly.RuntimeError) throw error;
+      if (isTrap(error)) throw error;
       if (error instanceof wasm.ManifoldError) return fallbackOf('cut', error.message);
       return fallbackOf('failed', error instanceof Error ? error.message : String(error));
     }
