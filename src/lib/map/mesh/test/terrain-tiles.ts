@@ -38,7 +38,7 @@ export function terrainSourceOf(g: GroundGrid): RasterDEMSourceSpecification {
     tiles: [`${protocol}://{z}/{x}/{y}`],
     encoding: 'terrarium',
     tileSize: TILE_PX,
-    minzoom: 10,
+    minzoom: 8,
     maxzoom: 15
   };
 }

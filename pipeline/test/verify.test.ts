@@ -232,6 +232,8 @@ describe('verify against the built folder', () => {
     const { f, seen } = serving(built, address, body);
     expect(await run(built.dir, f)).toEqual({ ok: true, failures: [] });
     for (const name of built.names) expect(seen).toContain(`HEAD ${address(name)}`);
+    // named one level down in the manifest
+    expect(built.names).toContain('decks.bin');
   });
 
   it('fails naming a file whose served size is not the built one', async () => {

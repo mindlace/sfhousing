@@ -139,6 +139,9 @@ describe('groupKey', () => {
       (f) => map.includes(f) && !shared.includes(f)
     );
     expect(both).toEqual([
+      // How a source module stores what it fetches: the map reads its roads through one.
+      'pipeline/lib/atomic.ts',
+      'pipeline/lib/raw.ts',
       'src/lib/data/column-file.ts',
       'src/lib/generator/poly.ts',
       'src/lib/generator/seed.ts'

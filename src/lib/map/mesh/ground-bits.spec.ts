@@ -86,7 +86,8 @@ describe('standVertices', () => {
   };
 
   it('ends a wall 10 m under its lowest ground', () => {
-    const grid = hillGrid((e) => 100 + e / 4);
+    // so wide that the ground drawn far off is the slope itself here
+    const grid = hillGrid((e) => 100 + e / 4, { spanM: 6000 });
     const { dv } = wallAt(20);
     standVertices(dv, 0, 2, { groundM: 105, groundMinM: 103 }, { grid, tile, extent });
     expect(readGroundBits(dv, 0).standM).toBe(93);

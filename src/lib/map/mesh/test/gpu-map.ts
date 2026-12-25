@@ -245,3 +245,19 @@ export async function mountMeshMap(o: {
     }
   };
 }
+
+/** Loses the map's context, and gives it back. */
+export async function loseContext(m: MeshMap): Promise<void> {
+  const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+  const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
+    new Promise<void>((r) => m.map.once(name, () => r()));
+  const lost = event('webglcontextlost');
+  lose.loseContext();
+  await lost;
+  const restored = event('webglcontextrestored');
+  // Chromium restores a lost context only once the loss has run its course: a frame later.
+  await new Promise<void>((r) => requestAnimationFrame(() => r()));
+  lose.restoreContext();
+  await restored;
+  await m.settle();
+}

@@ -1483,7 +1483,10 @@ describe('V43 solids and mesh tiles', () => {
     ['mesh_tiles.far.extra', 'far lots with no tower 1'],
     ['mesh_tiles.far.collapsed', 'tower pieces lost or towers cut short in a far tile 1'],
     ['mesh_tiles.far.unnamed', 'tower lots a far tile does not name 1'],
-    ['mesh_tiles.far.no_lot_kept', 'old boxes of towers on no lot still in a buildings tile 1'],
+    [
+      'mesh_tiles.far.no_lot_kept',
+      'old boxes of towers on no lot in the buildings tiles or their input 1'
+    ],
     ['mesh_tiles.lots.row_differs', "lot rows that are not their buildings' 1"]
   ];
 
@@ -1620,6 +1623,39 @@ describe('V45 the files the manifest names', () => {
     });
   });
 
+  it('V45 holds decks.bin, named one level down in the manifest, like the rest', async () => {
+    // The base skips the tiles and with them the decks.
+    const d = await contentCopy();
+    const [, before] = (await v45(asLive(d))).detail.match(/^(\d+) files/)!;
+    writeFileSync(join(d, 'decks.bin'), 'decks');
+    const v = '2026-10-10-abcdef12';
+    const file = join(d, 'manifest.json');
+    const name = async (url: string) => {
+      const m = JSON.parse(readFileSync(file, 'utf8')) as object;
+      const bounds = [-122.53, 37.68, -122.33, 37.84];
+      writeFileSync(file, JSON.stringify({ ...m, decks: { file: url, bounds } }));
+      return v45(d);
+    };
+
+    const n = Number(before) + 1;
+    const byContent = (await contentAddress(d, v))('decks.bin');
+    expect(await name(byContent)).toMatchObject({
+      ok: true,
+      detail: `${n} files are there, ${n} with the bytes their addresses promise`
+    });
+    expect(await name(`/data/${v}/decks.bin`)).toMatchObject({
+      ok: false,
+      detail: 'decks.bin is not named by its content'
+    });
+    append(d, 'decks.bin');
+    expect(await name(byContent)).toMatchObject({
+      ok: false,
+      detail: 'decks.bin does not have the bytes its address promises'
+    });
+    rmSync(join(d, 'decks.bin'));
+    expect(await name(byContent)).toMatchObject({ ok: false, detail: 'decks.bin is missing' });
+  });
+
   it('V45 does not read the bytes behind a readable path', async () => {
     const d = copy();
     append(d, 'neighborhoods.geojson');
@@ -1657,7 +1693,7 @@ describe('V45 the files the manifest names', () => {
 describe('V44 ground', () => {
   /** A live build's counts. */
   const passing: Record<string, number> = {
-    'ground.tiles': 466,
+    'ground.tiles': 474,
     'ground.bytes': 4000000,
     'ground.terrain_bytes': 6300000,
     'ground.min_m': -2.1,
@@ -1670,7 +1706,7 @@ describe('V44 ground', () => {
     'ground.probes_off': 0
   };
   const SUMMARY =
-    'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+    'tiles 474, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
     'buildings 150000, median difference 0.03 m, over 1 m 900';
   /** A fixture build's: no WebP size and nothing measured only live. */
   const fixtureCounts: Record<string, number> = {
@@ -1709,7 +1745,7 @@ describe('V44 ground', () => {
   });
 
   it.each([
-    ['ground.tiles', 465, 'terrain tiles 465, not 466'],
+    ['ground.tiles', 466, 'terrain tiles 466, not 474'],
     ['ground.min_m', -15.1, 'lowest ground -15.1 m, under -15'],
     ['ground.max_m', 420.1, 'highest ground 420.1 m, over 420'],
     ['ground.uncovered', 1, 'corners of the map area off the grid 1'],
@@ -1761,7 +1797,7 @@ describe('V44 ground', () => {
       id: 'V44',
       ok: true,
       detail:
-        'tiles 466, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
+        'tiles 474, terrain 6300000 B, ground.bin 4000000 B; -2.1 to 283.4 m; ' +
         'no buildings compared'
     });
   });
@@ -1784,5 +1820,12 @@ describe('V44 ground', () => {
       const without = Object.fromEntries(Object.entries(fixtureCounts).filter(([k]) => k !== key));
       expect(checkV44(without, false).detail.split('; ')[0]).toBe(`${key} not measured`);
     }
+  });
+});
+
+describe('V46 bridge decks', () => {
+  it('V46 is in the results, skipped with the tiles', async () => {
+    // Its rules are tested in deck-files.test.ts.
+    expect(await result(base, 'V46')).toEqual({ id: 'V46', ok: true, detail: 'decks skipped' });
   });
 });

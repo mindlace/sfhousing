@@ -5,6 +5,7 @@ import type { GroupList } from '../groups/saved';
 import { build } from '../steps/build';
 import { differingFiles, differingResults } from '../steps/compare';
 import {
+  DECKS,
   fake,
   keptKey,
   liveBuild,
@@ -101,6 +102,15 @@ describe('differingResults', () => {
     ]);
     expect(differingResults(a, { ...a })).toEqual([]);
   });
+
+  it('names what the maps say otherwise of their decks', () => {
+    const { bounds, lists } = DECKS;
+    const a = list({ decks: { bounds, lists } });
+    const b = list({ decks: { bounds, lists: { ...lists, notSeen: [{ id: 'w2' }] } } });
+    expect(differingResults(a, b)).toEqual(['decks notSeen: [], not [{"id":"w2"}]']);
+    expect(differingResults(a, a)).toEqual([]);
+    expect(differingResults(list({}), a)[0]).toMatch(/^decks bounds: .* \(only in what/);
+  });
 });
 
 describe('build --fresh --compare', () => {
@@ -111,7 +121,7 @@ describe('build --fresh --compare', () => {
     await build(opts);
     expect(fake.ran).toEqual(['shared', 'simulation', 'map']);
     expect(opts.lines.join('\n')).toMatch(
-      /no file, count, warning or check differs from the saved simulation and the saved/
+      /no file, count, warning, check or list of the decks differs from the saved simulation and the saved/
     );
   });
 

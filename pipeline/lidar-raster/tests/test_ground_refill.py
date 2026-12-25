@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 from scipy.interpolate import griddata
 
-from sfh_ground.refill import refill
+from sfh_ground.compose import add_unseen_decks
+from sfh_ground.refill import lay_street, refill
 
 N = 60
 ROW, COL = np.mgrid[0:N, 0:N]
@@ -156,3 +157,76 @@ def test_a_deck_over_water_records_a_finite_change():
   out, decks = refill(ground, deck, filled, 2.0, 4, 2, 0.1)
   assert np.isfinite(out[STREET]).all()
   assert decks[0]['changeM'] == 0.0
+
+
+LINE = np.array([(30, 20, 30, 5, 5), (30, 40, 30, 5, 5)], float)  # along the middle of DECK
+
+
+def everywhere(x, y):
+  return np.ones(len(x), bool)
+
+
+def test_a_line_with_no_deck_points_is_filled_under():
+  ground, marked, filled = crossing()
+  bare = np.full_like(marked, np.nan)
+  deck = add_unseen_decks(bare, [LINE], everywhere)
+  assert np.array_equal(deck, marked, equal_nan=True)
+  assert np.isnan(bare).all()
+  assert refill(ground, bare, filled, 2.0, 4, 2, 0.1)[1] == []
+  out, decks = refill(ground, deck, filled, 2.0, 4, 2, 0.1)
+  assert [d['rule'] for d in decks] == ['grade']
+  assert np.abs(out[STREET] - GRADE[STREET]).max() <= 0.1
+
+
+def test_an_unseen_deck_has_its_lines_own_heights_and_widths():
+  # north, then east; 2 m to the left and 4 to the right, climbing 1 in 10
+  line = np.array([(20, 10, 20, 2, 4), (20, 30, 22, 2, 4), (50, 30, 25, 2, 4)], float)
+  deck = add_unseen_decks(np.full((N, N), np.nan), [line], everywhere)
+  assert np.flatnonzero(np.isfinite(deck[15])).tolist() == list(range(18, 24))
+  assert np.flatnonzero(np.isfinite(deck[:, 40])).tolist() == list(range(26, 32))
+  assert np.allclose(deck[15, 18:24], 20.55)
+  assert np.allclose(deck[26:32, 40], 24.05)
+  assert np.isnan(deck[:10]).all() and np.isnan(deck[:, 50:]).all()  # square at its ends
+  over = add_unseen_decks(np.full((N, N), np.nan), [line, line + [0, 0, 5, 0, 0]], everywhere)
+  assert np.allclose(over[15, 18:24], 25.55)  # of two lines the higher, as with deck points
+
+
+def test_a_line_over_marked_deck_points_changes_nothing():
+  _, marked, _ = crossing()
+  assert np.array_equal(add_unseen_decks(marked, [LINE], everywhere), marked, equal_nan=True)
+  sparse = np.where((ROW % 20 == 10) & (COL == 27), 30.4, np.nan)  # rows 10, 30 and 50
+  long = np.array([(30, 0, 30, 5, 5), (30, 60, 30, 5, 5)], float)
+  assert np.array_equal(add_unseen_decks(sparse, [long], everywhere), sparse, equal_nan=True)
+
+
+def test_a_line_is_unseen_past_10_m_from_its_deck_points():
+  deck = np.full((N, N), np.nan)
+  deck[10, 27] = 30.4
+  deck[40, 40] = 30.4  # beside the line, not under it
+  long = np.array([(30, 0, 30, 5, 5), (30, 60, 30, 5, 5)], float)
+  out = add_unseen_decks(deck, [long], everywhere)
+  assert np.flatnonzero(np.isfinite(out[:, 30])).tolist() == list(range(21, 60))
+
+
+def test_a_line_past_the_survey_changes_nothing():
+  bare = np.full((N, N), np.nan)
+  assert np.isnan(add_unseen_decks(bare, [LINE], lambda x, y: np.zeros(len(x), bool))).all()
+  half = add_unseen_decks(bare, [LINE], lambda x, y: y < 30)
+  assert np.array_equal(np.isfinite(half), DECK & (ROW < 30))
+
+
+def test_a_street_laid_by_hand_is_straight_between_its_measured_ends_and_only_its_width():
+  # an embankment at 18 m over a street that is measured at its two ends only
+  along = (COL + 0.5 - 10) / 40
+  grade = 9 - 1.5 * along
+  ground = np.where((np.abs(ROW - 29.5) < 8) & ((COL < 14) | (COL >= 46)), grade, np.nan)
+  ground[30, 11] = 14.0  # a wall's foot: a median does not follow it
+  surface = np.full((N, N), 18.0)
+  out, ends = lay_street(surface, ground, (10, 30), (50, 30), 12)
+  assert ends == pytest.approx((9.0, 7.5), abs=0.05)
+  street = (ROW >= 24) & (ROW < 36) & (COL >= 10) & (COL < 50)
+  assert np.abs(out - grade)[street].max() <= 0.05
+  assert (out[~street] == 18.0).all()
+  assert (surface == 18.0).all()
+  with pytest.raises(ValueError, match='no measured ground within 3 m'):
+    lay_street(surface, np.where(COL < 30, ground, np.nan), (10, 30), (50, 30), 12)

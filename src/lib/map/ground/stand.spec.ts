@@ -34,7 +34,8 @@ function cellOf(parts: Part[]): StandInput {
 const lowestUnder = (g: GroundGrid, p: Part) => groundUnder(g, [p.ring]).minM;
 const medianUnder = (g: GroundGrid, p: Part) => Math.fround(groundUnder(g, [p.ring]).medianM);
 
-const g = hillGrid((e) => 100 + e / 4);
+/** So wide that the ground drawn far off is the slope itself in the middle. */
+const g = hillGrid((e) => 100 + e / 4, { spanM: 6000 });
 
 describe('standsOf', () => {
   it('stands a tower on its podium and two far buildings on their own ground', () => {

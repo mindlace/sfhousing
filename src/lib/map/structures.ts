@@ -1,0 +1,106 @@
+// The bridges with a made model, which joins the bridge's generated decks or stands in for them.
+import type { MeshLotsLayer } from './mesh/layer';
+import type { LotRuntime, ModelId, ModelMesh } from './mesh/lot-control';
+import { refPlace } from './mesh/model-frame';
+import { placeInstance, type ModelInstance } from './mesh/models';
+import { MODEL_STRUCTURE_BIT } from './mesh/sim-buildings';
+
+export interface StructureModel {
+  structure: string; // a Deck's `structure`
+  glb: string; // a `?url` import
+  /** Whether its generated decks are drawn with it ('keep') or give way to it ('replace'). */
+  generatedDecks: 'keep' | 'replace';
+  at: Place; // the model's origin
+  baseM: number; // the height its z = 0 stands at, NAVD88
+  bearingDeg: number;
+  scale: number;
+}
+type Place = [lng: number, lat: number];
+
+/** Bridges with a made model. None yet. */
+export const STRUCTURE_MODELS: readonly StructureModel[] = [];
+
+/** WGS84: the equator's radius, metres, and the ellipsoid's eccentricity squared. */
+const EQUATOR_M = 6_378_137;
+const ECCENTRICITY_SQUARED = 0.00669437999014;
+const DEGREE = Math.PI / 180;
+
+/** The Earth's radii at a latitude: along the meridian, and across it. */
+function radiiM(latRad: number): { alongM: number; acrossM: number } {
+  const w = 1 - ECCENTRICITY_SQUARED * Math.sin(latRad) ** 2;
+  const acrossM = EQUATOR_M / Math.sqrt(w);
+  return { alongM: (acrossM * (1 - ECCENTRICITY_SQUARED)) / w, acrossM };
+}
+
+/** The place that many true metres east and north of `at`; to a millimetre over 3 km. */
+function placeFrom([lng, lat]: Place, eastM: number, northM: number): Place {
+  const from = lat * DEGREE;
+  const { alongM, acrossM } = radiiM(from);
+  // due east leaves the parallel, which bends to the north
+  const upM = northM - (eastM ** 2 * Math.tan(from)) / (2 * acrossM);
+  const to = from + upM / radiiM(from + upM / alongM / 2).alongM;
+  const eastRad = eastM / (radiiM(to).acrossM * Math.cos(to));
+  return [lng + eastRad / DEGREE, to / DEGREE];
+}
+
+/**
+ * The mesh with each vertex moved level so that `instance` draws it where its metres lie on the
+ * Earth. Unmoved, they are a sphere's, all at the origin's scale: 6 m short 2 km to the north.
+ */
+function laidOut(mesh: ModelMesh, at: Place, instance: ModelInstance): ModelMesh {
+  const { u, v, bearingRad, xyScale, zScale } = instance;
+  const [cos, sin] = [Math.cos(bearingRad), Math.sin(bearingRad)];
+  const positions = mesh.positions.slice();
+  for (let i = 0; i < positions.length; i += 3) {
+    const [x, y] = [positions[i], positions[i + 1]];
+    // as modelToRef turns it, and back
+    const [eastM, northM] = [zScale * (x * cos + y * sin), zScale * (y * cos - x * sin)];
+    const [toU, toV] = refPlace(...placeFrom(at, eastM, northM));
+    const [east, north] = [(toU - u) / xyScale, (v - toV) / xyScale];
+    positions[i] = east * cos - north * sin;
+    positions[i + 1] = east * sin + north * cos;
+  }
+  return { ...mesh, positions };
+}
+
+/**
+ * Loads each model and, once it is in, draws it and hides the decks it replaces. One that fails
+ * leaves its decks and warns. Returns the undo.
+ */
+export function placeStructures(o: {
+  models: readonly StructureModel[];
+  runtime: LotRuntime;
+  layer: MeshLotsLayer;
+  load: (url: string) => Promise<ModelMesh>;
+}): () => void {
+  const { control, models } = o.runtime;
+  const placed: ModelId[] = [];
+  const replaced = new Set<string>();
+  let undone = false;
+
+  async function place(m: StructureModel): Promise<void> {
+    try {
+      const mesh = await o.load(m.glb);
+      if (undone) return;
+      const stand = { baseM: m.baseM, footM: m.baseM };
+      const instance = placeInstance(m.at, m, MODEL_STRUCTURE_BIT, stand);
+      const model = control.registerModel(laidOut(mesh, m.at, instance));
+      placed.push(model);
+      models.put(model, `s:${m.structure}`, instance);
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      if (!undone) console.warn(`map structures: ${m.structure}: ${why}; its decks stay`);
+      return;
+    }
+    if (m.generatedDecks === 'keep') return;
+    replaced.add(m.structure);
+    o.layer.replaceDecks(new Set(replaced));
+  }
+  for (const m of o.models) void place(m);
+
+  return () => {
+    undone = true;
+    for (const model of placed.splice(0)) control.unregisterModel(model);
+    o.layer.replaceDecks(new Set());
+  };
+}

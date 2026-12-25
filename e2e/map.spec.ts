@@ -34,6 +34,8 @@ const MESH_TILES = '**/data/fixture-0/mesh-tiles.pmtiles';
 const PARCEL_3512014: [number, number] = [-122.4179679, 37.7601348];
 /** Near the top of the fixture's hill: 82 m, and 23 m without it. */
 const HILL: [number, number] = [-122.4229, 37.7627];
+/** On the fixture's overpass, over level ground (pipeline/test/fixtures/mini/mini-decks.ts). */
+const OVERPASS: [number, number] = [-122.4194995, 37.7611712];
 
 type Win = Window & {
   __sfhMap?: SfhMapDebug;
@@ -132,6 +134,18 @@ async function stroke(page: Page, isMobile: boolean, tool: 'Paint' | 'Erase'): P
   } else {
     await mouseDrag(page, FROM, TO);
   }
+}
+
+/** The Move tool in hand; on a phone it is from the start. */
+async function takeMove(page: Page, isMobile: boolean): Promise<void> {
+  if (!isMobile) await chooseTool(page, 'Move');
+}
+
+/** A click on the map, or on a phone a tap. */
+async function press(page: Page, isMobile: boolean, at: [number, number]): Promise<void> {
+  const [x, y] = await projectToPage(page, at);
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
 }
 
 /** Controller state plus the replacing (non-ADU) generated parcels, both sorted by id. */
@@ -268,7 +282,7 @@ test.describe('map view', () => {
     await gotoReady(page);
     const banner = page
       .getByRole('status')
-      .filter({ hasText: "Existing buildings couldn't load. Generated buildings still work." });
+      .filter({ hasText: "Existing buildings couldn't load." });
     await expect(banner).toBeVisible({ timeout: 10_000 });
     const retry = banner.getByRole('button', { name: 'Retry existing buildings' });
     await expect(retry).toHaveText('Retry');
@@ -316,6 +330,81 @@ test.describe('map view', () => {
     expect(await page.evaluate(() => (window as Win).__sfhMap!.map!.getTerrain())).toBeNull();
     expect((await renderedBoxesOf(page, ['3512014']))['3512014']).toBeDefined();
     expect(warnings).toEqual(['map ground: ground: HTTP 404; the map is flat']);
+  });
+
+  /** Over the overpass, once drawn: the decks drawn, and the lines of its road on the ground. */
+  async function atTheOverpass(page: Page): Promise<{ decks: number; roads: string[] }> {
+    await jumpAndIdle(page, { center: OVERPASS, zoom: 17, pitch: 0, bearing: 0 });
+    await meshSettled(page);
+    await waitIdle(page);
+    return page.evaluate((at) => {
+      const hook = (window as Win).__sfhMap!;
+      const roads = hook
+        .map!.queryRenderedFeatures(hook.map!.project(at))
+        .filter((f) => f.layer.type === 'line' && f.sourceLayer === 'roads')
+        .filter((f) => f.properties.is_bridge)
+        .map((f) => f.layer.id);
+      return { decks: hook.meshStats()!.decks, roads };
+    }, OVERPASS);
+  }
+
+  test('the fixture’s overpass is a deck, and its road is off the ground', async ({ page }) => {
+    await gotoReady(page);
+    await expect.poll(() => atTheOverpass(page)).toEqual({ decks: 1, roads: [] });
+  });
+
+  test('a click on the overpass selects nothing', async ({ page, isMobile }) => {
+    // Two stops moved: one under the deck, one beside it. A stop is found through everything else.
+    const beside: [number, number] = [OVERPASS[0], OVERPASS[1] - 0.0004];
+    await page.route('**/data/fixture-0/transit.json', async (route) => {
+      const res = await route.fetch();
+      const transit = (await res.json()) as {
+        stops: Record<'name', string[]> & Record<'lng' | 'lat', number[]>;
+      };
+      const { name, lng, lat } = transit.stops;
+      for (const [stop, at] of [
+        ['Mission St & 20th St', OVERPASS],
+        ['Valencia St & 20th St', beside]
+      ] as const) {
+        const i = name.indexOf(stop);
+        [lng[i], lat[i]] = at.map((degrees) => Math.round(degrees * 1e6));
+      }
+      await route.fulfill({ response: res, json: transit });
+    });
+    await gotoReady(page);
+    await takeMove(page, isMobile);
+    await page.getByTestId('map-layers-toggle').click();
+    await page.getByRole('checkbox', { name: 'Transit stops' }).check();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => atTheOverpass(page)).toEqual({ decks: 1, roads: [] });
+    const found = page
+      .getByTestId('map-root')
+      .locator(isMobile ? '.sim-map-card' : '[role="tooltip"]');
+    await press(page, isMobile, beside);
+    await expect(found).toContainText('Valencia St & 20th St');
+    await press(page, isMobile, OVERPASS);
+    await expect(found).toBeHidden();
+    // what a click asks: nothing is there
+    const picked = await page.evaluate((at) => {
+      const hook = (window as Win).__sfhMap!;
+      const { x, y } = hook.map!.project(at);
+      return hook.pickAt(x, y);
+    }, OVERPASS);
+    expect(picked).toBeNull();
+  });
+
+  test('a missing decks.bin leaves the overpass on the ground and warns once', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'warning' && m.text().startsWith('map ')) warnings.push(m.text());
+    });
+    await page.route('**/decks.bin', (r) => r.fulfill({ status: 404 }));
+    await gotoReady(page);
+    await expect
+      .poll(() => atTheOverpass(page))
+      .toEqual({ decks: 0, roads: expect.arrayContaining(['roads_bridges_major']) });
+    expect(await page.evaluate(() => !!(window as Win).__sfhMap!.map!.getTerrain())).toBe(true);
+    expect(warnings).toEqual(['map decks: decks: HTTP 404; bridge roads are on the ground']);
   });
 
   test('context lost: overlay with Reload; restoring the context returns to ready', async ({

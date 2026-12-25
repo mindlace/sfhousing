@@ -1,15 +1,16 @@
 // The ground grid as terrain.pmtiles: elevation tiles in the Terrarium encoding, lossless WebP,
-// zoom 10 to 15, that MapLibre draws the ground from. Not in GROUND_CODE_PATHS: drawing tiles does
+// zoom 8 to 15, that MapLibre draws the ground from. Not in GROUND_CODE_PATHS: drawing tiles does
 // not change the locked surface.
 import { Compression, PMTiles, TileType } from 'pmtiles';
 import sharp from 'sharp';
 import type { GroundGrid } from '../../../src/lib/data/ground-codec.js';
+import { GROUND } from '../../ground-config.js';
 import { NodeFileSource } from '../pmtiles-file.js';
 import { writePmtiles, type PmtilesTile } from '../pmtiles-write.js';
 
 const TILE_PIXELS = 256;
 const MAX_ZOOM = 15;
-const MIN_ZOOM = 10;
+const MIN_ZOOM = 8;
 /** The Terrarium offset, 32768 m, in decimetres. */
 const OFFSET_DM = 327680;
 
@@ -31,6 +32,46 @@ export function halveGrid(g: GroundGrid): GroundGrid {
       const east = column(2 * (x0 + i) + 1);
       const sum = g.dm[north + west] + g.dm[north + east] + g.dm[south + west] + g.dm[south + east];
       dm[j * width + i] = Math.round(sum / 4);
+    }
+  }
+  return { x0, y0, width, height, dm };
+}
+
+/**
+ * `level`, with the pixels off the city's grid `g` taken from `far`, bilinear between its samples
+ * and held at its edge. `across` is the samples of `g` in a pixel, `farAcross` in one of `far`'s.
+ * Whole zoom 15 tiles end between pixels at every zoom drawn, so no pixel is part of each.
+ */
+function withFar(
+  level: GroundGrid,
+  g: GroundGrid,
+  across: number,
+  far: GroundGrid,
+  farAcross: number
+): GroundGrid {
+  const { x0, y0, width, height } = level;
+  const dm = level.dm.slice();
+  /** Each pixel's two samples of `far` on one axis and how far it is to the second. */
+  const reads = (from: number, count: number, first: number, size: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const at = ((from + i + 0.5) * across) / farAcross - 0.5 - first;
+      const held = Math.min(Math.max(at, 0), size - 1);
+      const low = Math.floor(held);
+      return { low, high: Math.min(low + 1, size - 1), share: held - low };
+    });
+  const columns = reads(x0, width, far.x0, far.width);
+  const rows = reads(y0, height, far.y0, far.height);
+  const [west, east] = [g.x0 / across - x0, (g.x0 + g.width) / across - x0];
+  const [north, south] = [g.y0 / across - y0, (g.y0 + g.height) / across - y0];
+  for (let j = 0; j < height; j++) {
+    const upper = rows[j].low * far.width;
+    const lower = rows[j].high * far.width;
+    for (let i = 0; i < width; i++) {
+      if (j >= north && j < south && i >= west && i < east) continue;
+      const { low, high, share } = columns[i];
+      const above = far.dm[upper + low] * (1 - share) + far.dm[upper + high] * share;
+      const below = far.dm[lower + low] * (1 - share) + far.dm[lower + high] * share;
+      dm[j * width + i] = Math.round(above * (1 - rows[j].share) + below * rows[j].share);
     }
   }
   return { x0, y0, width, height, dm };
@@ -71,7 +112,7 @@ export function tileSamples(g: GroundGrid, x: number, y: number): Int16Array {
 }
 
 /** The [x, y] of every tile of a grid of whole tiles, in its own zoom. */
-export function gridTiles(g: GroundGrid): [number, number][] {
+export function gridTiles(g: Omit<GroundGrid, 'dm'>): [number, number][] {
   const tiles: [number, number][] = [];
   for (let y = g.y0; y < g.y0 + g.height; y += TILE_PIXELS)
     for (let x = g.x0; x < g.x0 + g.width; x += TILE_PIXELS)
@@ -80,7 +121,7 @@ export function gridTiles(g: GroundGrid): [number, number][] {
 }
 
 /** West, south, east, north of a zoom 15 grid, in degrees. */
-export function gridBounds(g: GroundGrid): [number, number, number, number] {
+export function gridBounds(g: Omit<GroundGrid, 'dm'>): [number, number, number, number] {
   const world = 2 ** MAX_ZOOM * TILE_PIXELS;
   const lng = (x: number) => (x / world) * 360 - 180;
   const lat = (y: number) =>
@@ -93,18 +134,28 @@ const webpOf = (dm: Int16Array): Promise<Buffer> =>
     .webp({ lossless: true, effort: 6 })
     .toBuffer();
 
-/** Writes the archive of `g`, a zoom 15 grid of whole tiles, zoom by zoom. */
+/**
+ * Writes the archive of `g`, a zoom 15 grid of whole tiles, zoom by zoom. Its tiles past the edge
+ * of `g` hold `far`, the ground on GROUND.far's zoom; with none, the edge itself, drawn on.
+ */
 export async function writeTerrain(
   g: GroundGrid,
+  far: GroundGrid | null,
   file: string
 ): Promise<{ tiles: number; bytes: number }> {
   if ([g.x0, g.y0, g.width, g.height].some((v) => v % TILE_PIXELS !== 0))
     throw new Error(`terrain: the ground grid is not whole ${TILE_PIXELS} px tiles`);
   const tiles: PmtilesTile[] = [];
   let level = g;
+  let farLevel = far;
   for (let z = MAX_ZOOM; z >= MIN_ZOOM; z--) {
     if (z < MAX_ZOOM) level = halveGrid(level);
-    const grid = level;
+    if (farLevel && z < GROUND.far.zoom) farLevel = halveGrid(farLevel);
+    const farAcross = 2 ** (MAX_ZOOM - Math.min(z, GROUND.far.zoom));
+    const grid =
+      farLevel && z < MAX_ZOOM
+        ? withFar(level, g, 2 ** (MAX_ZOOM - z), farLevel, farAcross)
+        : level;
     tiles.push(
       ...(await Promise.all(
         gridTiles(grid).map(async ([x, y]) => ({

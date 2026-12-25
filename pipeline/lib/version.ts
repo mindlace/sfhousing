@@ -128,6 +128,30 @@ export const GROUND_CODE_PATHS: string[] = [
   'pipeline/lidar-raster/uv.lock'
 ];
 
+/**
+ * The derivation code of the `decks` command, recorded in the bridge-decks artifact: the step and
+ * its reuse, the thresholds, the runs and lines (`pipeline/lib/decks` less land.ts and sides.ts,
+ * which `build` runs), the roads' read, the named structures, the tile bounds, the codec's lists,
+ * and the Python that reads the heights with the decoder it reads the point cloud through and their
+ * lock. Not covered: the grid's extent, which is hashed with DECKS. Nothing of the ground surface
+ * is here: that is mended with these decks. version.test walks the step's imports so a module
+ * outside `pipeline/` it runs cannot be left out.
+ */
+export const DECKS_CODE_PATHS: string[] = [
+  'pipeline/steps/decks.ts',
+  'pipeline/steps/decks-reuse.ts',
+  'pipeline/decks-config.ts',
+  'pipeline/lib/decks',
+  'pipeline/sources/overture-roads.ts',
+  'pipeline/sources/land.ts',
+  'pipeline/structures.ts',
+  'src/lib/data/decks-codec.ts',
+  'pipeline/lidar-raster/sfh_decks',
+  'pipeline/lidar-raster/sfh_lidar',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/uv.lock'
+];
+
 /** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
 export const ROOF_POINTS_CODE_PATHS = [
   'pipeline/lidar-raster/sfh_lidar',
@@ -227,6 +251,16 @@ export async function roofPointsCodeHash(repoRoot: string): Promise<string> {
  */
 export async function groundCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, GROUND_CODE_PATHS, []));
+}
+
+/**
+ * The decks' derivation code: a full sha256 hex of the `treeHash` of DECKS_CODE_PATHS less
+ * land.ts and sides.ts, which only a build runs, uncommitted changes included. Recorded in the
+ * bridge-decks artifact.
+ */
+export async function decksCodeHash(repoRoot: string): Promise<string> {
+  const drawing = ['pipeline/lib/decks/land.ts', 'pipeline/lib/decks/sides.ts'];
+  return sha256(await treeHash(repoRoot, DECKS_CODE_PATHS, drawing));
 }
 
 /**

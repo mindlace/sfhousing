@@ -1,5 +1,6 @@
 import { DEFAULT_HEIGHT_M, MAX_LOTS_PER_PART, MESH_VERTEX_BYTES } from '$lib/data/mesh-tile';
 import type { GroundGrid } from '$lib/data/ground-codec';
+import type { DeckMesh } from '../decks/build';
 import type { FarGround } from '../ground/far';
 import type { ParcelId } from '$lib/data/parcel';
 import type { CellFrame } from './sim-frame';
@@ -21,6 +22,8 @@ export const MAPLIBRE_EXTENT = 8192;
 export const PICK_PROJECT_BIT = 1 << 23;
 /** A moved lot look picks as its global record with this bit set; lot indices stay below it. */
 export const PICK_LOOK_BIT = 1 << 22;
+/** A bridge deck, whichever it is: both bits at once, which no row or look has. */
+export const PICK_DECK_ID = PICK_PROJECT_BIT | PICK_LOOK_BIT;
 
 export interface TileRef {
   z: number;
@@ -79,8 +82,17 @@ export interface MeshFeature {
 }
 
 export type ToWorker =
-  /** The buildings archive, and the mesh tile archive and the ground when the dataset has them. */
-  | { type: 'init'; url: string; meshUrl: string | null; groundUrl: string | null }
+  /**
+   * The buildings archive, and the mesh tile archive, the ground and the bridge decks when the
+   * dataset has them. Decks stand on the ground: with no groundUrl none are asked for.
+   */
+  | {
+      type: 'init';
+      url: string;
+      meshUrl: string | null;
+      groundUrl: string | null;
+      decksUrl: string | null;
+    }
   | ({ type: 'tile' } & TileRef)
   | ({ type: 'cancel' } & TileRef)
   | { type: 'retry' }
@@ -104,6 +116,10 @@ export type FromWorker =
   | { type: 'ground'; grid: GroundGrid; far: FarGround }
   /** The ground did not load: the tiles that follow have none. */
   | { type: 'groundFailed'; message: string }
+  /** Every bridge deck, once, after the ground; neither this nor the next when the ground failed. */
+  | { type: 'decks'; mesh: DeckMesh }
+  /** The decks did not load: their roads belong on the ground. */
+  | { type: 'decksFailed'; message: string }
   | { type: 'simCell'; mesh: SimCellMesh }
   | { type: 'looks'; mesh: LooksMesh }
   | { type: 'simCellError'; key: string; seq: number; message: string }

@@ -1,4 +1,4 @@
-"""Fills the ground under decks at a straight grade.
+"""Fills the ground under decks at a straight grade, and lays a street by hand.
 
 The LiDAR tiles fill unmeasured ground from every point round it. Under an overpass that takes
 in the abutments, so the street beneath rises towards the deck. Here a deck's cells are filled
@@ -12,6 +12,7 @@ from scipy.spatial import KDTree, QhullError
 
 EIGHT = np.ones((3, 3), bool)
 MIN_RIM = 3
+END_M = 3  # how far round the end of a street laid by hand its ground is measured
 
 
 def _near(mask, radius):
@@ -93,3 +94,58 @@ def refill(ground, deck, filled, abutment_m, shadow_m, rim_cells, low_share):
       out[window][hole] = z
     decks.append(record)
   return out, decks
+
+
+def under_line(line, shape):
+  """(row, col, along, height) of the 1 m cells of a grid of `shape` with their centre under a line
+  of (x, y, height, left, right) stations: each at the place of the line nearest to it, `along`
+  metres from its start. The line is square at its ends."""
+  starts = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))])
+  found = []
+  for n, (a, b) in enumerate(zip(line[:-1], line[1:])):
+    length = starts[n + 1] - starts[n]
+    if length == 0:
+      continue
+    reach = max(*a[3:], *b[3:])
+    x0, y0 = np.maximum(np.floor(np.minimum(a, b)[:2] - reach), 0).astype(int)
+    x1, y1 = np.minimum(np.ceil(np.maximum(a, b)[:2] + reach), shape[::-1]).astype(int)
+    if x0 >= x1 or y0 >= y1:
+      continue
+    row, col = (v.ravel() for v in np.mgrid[y0:y1, x0:x1])
+    x, y = col + 0.5 - a[0], row + 0.5 - a[1]
+    dx, dy = (b - a)[:2] / length
+    past = (x * dx + y * dy) / length
+    share = past.clip(0, 1)
+    height, left, right = a[2:, None] + share * (b - a)[2:, None]
+    away = np.hypot(x - share * length * dx, y - share * length * dy)
+    under = away <= np.where(x * dy - y * dx > 0, right, left)
+    under &= (n > 0) | (past >= 0)
+    under &= (n < len(line) - 2) | (past <= 1)
+    along = starts[n] + share * length
+    found.append([v[under] for v in (row, col, along, height, away)])
+  if not found:
+    return np.zeros(0, int), np.zeros(0, int), np.zeros(0), np.zeros(0)
+  row, col, along, height, away = (np.concatenate(v) for v in zip(*found))
+  order = np.argsort(away, kind='stable')
+  first = order[np.unique((row * shape[1] + col)[order], return_index=True)[1]]
+  return row[first], col[first], along[first], height[first]
+
+
+def lay_street(surface, ground, a, b, width):
+  """(surface with a street, its heights at a and b). The street runs at a straight grade from a to
+  b (x, y), `width` across: between the median of the measured `ground` within END_M of each.
+
+  Unlike `refill` it writes over measured cells: at the street's sides these are the embankment's
+  face, and kept they would stand in the street."""
+  row, col = np.nonzero(np.isfinite(ground))
+  ends = []
+  for x, y in (a, b):
+    near = np.hypot(col + 0.5 - x, row + 0.5 - y) <= END_M
+    if not near.any():
+      raise ValueError(f'no measured ground within {END_M} m of an end')
+    ends.append(float(np.median(ground[row[near], col[near]])))
+  line = np.array([(*at, z, width / 2, width / 2) for at, z in zip((a, b), ends)], float)
+  row, col, _, height = under_line(line, surface.shape)
+  out = surface.copy()
+  out[row, col] = height
+  return out, tuple(ends)

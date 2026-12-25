@@ -178,7 +178,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
   });
   afterAll(() => db?.close());
 
-  it("without an artifact the tiles input, argv and archive are main's, byte for byte", () => {
+  it('without the boxes is one run, as before', () => {
     expect(plain).toEqual({ dropsAtSplit: 0 });
     expect(
       readFileSync(join(plainOut, 'buildings.geojsonseq')).equals(
@@ -349,32 +349,45 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     expect(perLot.get('3512014')).toBe(8);
   });
 
-  it('tiles z12-13 at 400000 B and the z14+ boxes at SPLIT_MAX_TILE_BYTES, then joins them', async () => {
-    // Live 2026-11-14: 13 of 52 z14 tiles were over 400 KB (max 680 KB), while main's z12 tiles
-    // already fill 400 KB, so one shared limit either drops boxes or doubles the z12 bytes.
-    expect(SPLIT_MAX_TILE_BYTES).toBe(1_000_000);
-    const dir = mkdtempSync(join(tmpdir(), 'sfh-tiles-limit-'));
+  /** A `run` that records its calls and reports, as tippecanoe would, `stderr` per input run. */
+  const recorded = (stderr: (args: string[]) => string = () => '') => {
     const seen: { cmd: string; args: string[] }[] = [];
-    const fake = {
+    return {
+      seen,
       run: async (cmd: string, args: string[]) => {
         seen.push({ cmd, args });
-        return { code: 0, stdout: '', stderr: '' };
+        return { code: 0, stdout: '', stderr: cmd === 'tippecanoe' ? stderr(args) : '' };
       }
     };
+  };
+  const valueOf = (args: string[], flag: string) => args[args.indexOf(flag) + 1];
+
+  it('cuts zoom 12 at 400,000 bytes, and zoom 13 and zooms 14 to 15 at 1,000,000, in three runs', async () => {
+    // Live 2026-11-14: 13 of 52 z14 tiles were over 400 KB (max 680 KB), while main's z12 tiles
+    // already fill 400 KB. At 400 KB z13 kept 63,820 of the 151,172 parcels z14 draws.
+    expect(SPLIT_MAX_TILE_BYTES).toBe(1_000_000);
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-tiles-limit-'));
+    const fake = recorded();
     await writeBuildingsTiles(db, dir, dir, { split: true }, fake);
-    expect(seen.map((c) => c.cmd)).toEqual(['tippecanoe', 'tippecanoe', 'tile-join']);
-    const [low, high, join2] = seen.map((c) => c.args);
-    expect(low).toContain('--maximum-tile-bytes=400000');
-    expect(low.at(-1)).toBe('buildings.geojsonseq');
-    expect(high).toContain(`--maximum-tile-bytes=${SPLIT_MAX_TILE_BYTES}`);
-    expect(high.at(-1)).toBe('boxes.geojsonseq');
-    expect(join2).toEqual([
-      '-pk',
-      '-f',
-      '-o',
-      'buildings.pmtiles',
-      'buildings-low.pmtiles',
-      'buildings-high.pmtiles'
+    expect(fake.seen.map((c) => c.cmd)).toEqual([
+      'tippecanoe',
+      'tippecanoe',
+      'tippecanoe',
+      'tile-join'
+    ]);
+    expect(
+      fake.seen
+        .slice(0, 3)
+        .map(({ args }) => [
+          valueOf(args, '-Z'),
+          valueOf(args, '-z'),
+          args.find((a) => a.startsWith('--maximum-tile-bytes=')),
+          args.at(-1)
+        ])
+    ).toEqual([
+      ['12', '12', '--maximum-tile-bytes=400000', 'buildings.geojsonseq'],
+      ['13', '13', '--maximum-tile-bytes=1000000', 'buildings.geojsonseq'],
+      ['14', '15', '--maximum-tile-bytes=1000000', 'boxes.geojsonseq']
     ]);
     // z12-13 features only in the first input, the z14+ boxes only in the second.
     const zooms = (f: string) =>
@@ -386,8 +399,65 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
       );
     expect(zooms('buildings.geojsonseq')).toEqual(new Set(['{"minzoom":12,"maxzoom":13}']));
     expect(zooms('boxes.geojsonseq')).toEqual(new Set(['{"minzoom":14,"maxzoom":15}']));
-    // Without the artifact: one run at 400000, as on main.
-    expect(calls[0].args).toContain('--maximum-tile-bytes=400000');
+  });
+
+  it('joins the three with no zoom missing or doubled', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-tiles-join-'));
+    const fake = recorded();
+    await writeBuildingsTiles(db, dir, dir, { split: true }, fake);
+    const outputs = fake.seen.slice(0, 3).map(({ args }) => valueOf(args, '-o'));
+    expect(new Set(outputs).size).toBe(3);
+    expect(fake.seen[3].args).toEqual(['-pk', '-f', '-o', 'buildings.pmtiles', ...outputs]);
+    // The real archive: every zoom of 12 to 15, each feature once, and no run's file left over.
+    const header = await new PMTiles(new NodeFileSource(splitFile)).getHeader();
+    expect([header.minZoom, header.maxZoom]).toEqual([12, 15]);
+    for (const z of [12, 13, 14, 15]) {
+      const fs = await tileFeatures(splitFile, z, LOT['3512010']);
+      expect(fs.filter((f) => f.props.parcelId === '3512010').length, `z${z}`).toBe(1);
+      expect(new Set(sortedFeatures(fs)).size, `z${z}`).toBe(fs.length);
+    }
+    expect(readdirSync(splitOut).filter((f) => f.endsWith('.pmtiles'))).toEqual([
+      'buildings.pmtiles'
+    ]);
+  });
+
+  it.each([14, 15])('covers each zoom by exactly one run, splitZoom %i', async (splitZoom) => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-tiles-cover-'));
+    // every run reports a dropped tile at each of its zooms
+    const report = (z: number) => `tile ${z}/1/1 size is 600 with detail 12, >500\n`;
+    const range = (args: string[]) => {
+      const [from, to] = [Number(valueOf(args, '-Z')), Number(valueOf(args, '-z'))];
+      return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    };
+    const fake = recorded((args) => range(args).map(report).join(''));
+    const result = await writeBuildingsTiles(db, dir, dir, { split: true, splitZoom }, fake);
+    const runs = fake.seen.filter((c) => c.cmd === 'tippecanoe');
+    expect(runs.flatMap((c) => range(c.args))).toEqual([12, 13, 14, 15]);
+    expect([runs[2].args.at(-1), valueOf(runs[2].args, '-Z')]).toEqual([
+      'boxes.geojsonseq',
+      String(splitZoom)
+    ]);
+    // and each run's input holds features of every zoom the run makes
+    for (const { args } of runs) {
+      const [first] = readFileSync(join(dir, args.at(-1)!), 'utf8').split('\n');
+      const { minzoom, maxzoom } = JSON.parse(first).tippecanoe;
+      for (const z of range(args)) expect(z >= minzoom && z <= maxzoom, `z${z}`).toBe(true);
+    }
+    // z14 and z15 count wherever they are cut
+    expect(result).toEqual({ dropsAtSplit: 2 });
+  });
+
+  it('counts dropped tiles from zoom 14 up only', async () => {
+    // V37 reads this count as tiles.buildings.drops_z14plus: z12 and z13 may drop.
+    const report = (z: number) => `tile ${z}/1/1 size is 600 with detail 12, >500\n`;
+    const fake = recorded((args) => {
+      const [from, to] = [Number(valueOf(args, '-Z')), Number(valueOf(args, '-z'))];
+      return Array.from({ length: to - from + 1 }, (_, i) => report(from + i)).join('');
+    });
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-tiles-drops-'));
+    expect(await writeBuildingsTiles(db, dir, dir, { split: true }, fake)).toEqual({
+      dropsAtSplit: 2
+    });
   });
 
   it('drop detection works (Review Focus 3)', async () => {

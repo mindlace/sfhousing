@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, SHARED, type Declaration } from '../../groups/declare';
+import { groupFiles } from '../../lib/group-key';
+import { treeReader } from '../../lib/import-closure';
 import { SQL_FILES } from '../../lib/sql';
 import { PROJECT_SOURCE_IDS } from '../../project-records/types';
 import { censusTableOf } from '../../census-config';
@@ -80,6 +82,17 @@ describe('what the parts import', () => {
     expect(strangers(SHARED)).toEqual(['pipeline/groups/shared.ts']);
     expect(strangers(simulation)).toEqual(['pipeline/groups/simulation.ts']);
     expect(strangers(map)).toEqual(['pipeline/groups/map.ts']);
+  });
+
+  it('nothing of the decks, the roads they come from or the ground is in the simulation’s key', () => {
+    const read = treeReader(REPO_ROOT);
+    const drawn = /deck|overture-roads|structures|ground|terrain/;
+    expect(groupFiles(REPO_ROOT, 'simulation', read).filter((f) => drawn.test(f))).toEqual([]);
+    expect(groupFiles(REPO_ROOT, 'map', read)).toEqual(
+      expect.arrayContaining(['pipeline/steps/deck-files.ts', 'src/lib/data/decks-codec.ts'])
+    );
+    const sources = [...SHARED.sources, ...simulation.sources];
+    expect(sources.filter((id) => drawn.test(id))).toEqual([]);
   });
 
   it('each part reaches its own declaration and no other', () => {

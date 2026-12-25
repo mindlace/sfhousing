@@ -58,7 +58,8 @@ const slab = (west: number, south: number, east: number, north: number): ModelMe
 describe('standOfModel', () => {
   // the ground is read at points 3.8 m apart: here one lies near the turned model's west side
   const at = offset(0.5, 0);
-  const g = hillGrid((e) => 100 + e / 4, { at });
+  // and the grid is so wide that the ground drawn far off is the slope itself here
+  const g = hillGrid((e) => 100 + e / 4, { at, spanM: 6000 });
   const mesh = slab(-20, -5, 20, 5);
 
   it('stands a turned model on the median under its own footprint', () => {

@@ -62,6 +62,7 @@
   import { CONSTRAINTS, defaultFrame, initialCamera, pixelRatio } from './camera';
   import { loadDeck } from './deck-loader';
   import { loadTimelapse } from './timelapse-loader';
+  import { bridgesBack, mapDecks } from './decks/bridges';
   import { controlsFootprint } from './footprint';
   import { installDebug } from './debug';
   import { debugViewOf } from './timelapse/debug-view';
@@ -85,7 +86,8 @@
   import { TOKENS } from './palette';
   import { useSystemTheme } from './system-theme.svelte';
   import { cellAt, chunkStatusCollection, resolveExistingHit, tooltipPosition } from './pick';
-  import { MESH_LAYER_ID, MeshLotsLayer } from './mesh/layer';
+  import { MESH_LAYER_ID, MeshLotsLayer, type MeshHit } from './mesh/layer';
+  import { loadGlb } from './mesh/glb';
   import { createLotRuntime, type LotRuntime } from './mesh/lot-control';
   import {
     CARS_LAYER,
@@ -104,6 +106,7 @@
     themePaintDiff,
     type PaintSet
   } from './style';
+  import { placeStructures, STRUCTURE_MODELS } from './structures';
   import { tooltipLines, type TooltipHit } from './tooltip';
   import { loadCarZones, zonesCollection } from './cars-layer';
   import type { FeatureCollection } from 'geojson';
@@ -233,6 +236,8 @@
     terrainTileLoaded: boolean; // the terrain archive has given heights
     terrainAsked: number; // how often the terrain was asked for again
     terrainTimer: ReturnType<typeof setTimeout> | null; // until it is asked again
+    decksOut: boolean; // the bridge decks failed: their roads are on the ground
+    undoStructures: (() => void) | null; // takes the made bridge models off, once they are asked for
     movedAtM: number; // the centre's height at the last `move`, where deck's viewport stands
     timers: Set<ReturnType<typeof setTimeout>>;
     loadTimer: ReturnType<typeof setTimeout> | null;
@@ -703,6 +708,8 @@
       terrainTileLoaded: false,
       terrainAsked: 0,
       terrainTimer: null,
+      decksOut: false,
+      undoStructures: null,
       movedAtM: 0,
       timers: new Set(),
       loadTimer: null,
@@ -827,6 +834,7 @@
     map.on('style.load', () => {
       l.styleReady = true;
       flatten(l);
+      if (l.decksOut) returnBridges(l);
     });
     // The style's load, not the map's: `load` waits for the basemap's tiles, which would hold back
     // the first buildings request.
@@ -883,6 +891,20 @@
     if (l.dead || !map || !l.styleReady || l.ground.state !== 'flat') return;
     if (map.getTerrain()) map.setTerrain(null);
     if (map.getLayer(HILLSHADE_LAYER)) map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', 'none');
+    returnBridges(l);
+  }
+
+  /** Bridge roads back on the ground, the decks being out for good: they failed, or the map is flat. */
+  function returnBridges(l: Live): void {
+    dropStructures(l);
+    if (l.dead || !l.map || !l.styleReady) return;
+    for (const { id, filter } of bridgesBack(manifest)) l.map.setFilter(id, filter);
+  }
+
+  /** The made bridge models go with the decks; one still loading never comes. */
+  function dropStructures(l: Live): void {
+    l.undoStructures?.();
+    l.undoStructures = null;
   }
 
   /**
@@ -920,6 +942,7 @@
       meshArchiveUrl: m.meshTiles ?? null,
       ground: l.ground,
       groundUrl: m.ground ?? null,
+      decksUrl: mapDecks(m)?.file ?? null,
       runtime,
       theme: l.appliedTheme,
       coarse,
@@ -931,6 +954,22 @@
         if (l.dead) return;
         if (n > 0) onDataLoading(l);
         else if (l.map && tilesLoaded(l.map)) clearLoading(l);
+      },
+      onDecks: () => {
+        // a layer added again after MapLibre restarts its workers tells it again
+        if (l.dead || l.ground.state === 'flat' || l.undoStructures) return;
+        l.undoStructures = placeStructures({
+          models: STRUCTURE_MODELS,
+          runtime,
+          layer: mesh,
+          load: loadGlb
+        });
+      },
+      onDecksFailed: (msg) => {
+        if (l.dead) return;
+        console.warn(`map decks: ${msg}; bridge roads are on the ground`);
+        l.decksOut = true;
+        returnBridges(l);
       },
       // The sim programs draw the timeline's buildings and /p's: their failure is the timelapse's,
       // or /p's once it has buildings to draw. They compile as the layer is added, before the
@@ -1355,6 +1394,7 @@
     if (l.onRejection) removeEventListener('unhandledrejection', l.onRejection);
     l.onRejection = null;
     l.overlay?.finalize();
+    dropStructures(l);
     // Before the map goes: a layer waiting to add itself back after a context loss never does.
     l.mesh?.dispose();
     l.map?.remove();
@@ -1394,6 +1434,7 @@
     stopTerrainTimer(l);
     if (l.chunkRaf !== null) cancelAnimationFrame(l.chunkRaf);
     l.chunkRaf = null;
+    dropStructures(l);
     l.mesh?.dispose();
     l.mesh = null;
     l.map?.remove();
@@ -1700,7 +1741,15 @@
   function pickAt(l: Live, x: number, y: number): PickResult {
     const map = l.map;
     if (!map || !l.loaded) return null;
-    // Stops draw on top of everything, so they win. queryRenderedFeatures skips hidden layers.
+    // On a flat map no ground hides anything.
+    const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
+    // The mesh layer's one pick: the nearest of a surveyed lot, a sim part, a project model, a moved
+    // lot look or a bridge deck, which hides what is under it and is nothing to press itself.
+    let picked: MeshHit | null | undefined;
+    const inMesh = () =>
+      picked === undefined ? (picked = l.mesh?.pick(x, y, ground) ?? null) : picked;
+    const onBridge = () => inMesh()?.kind === 'deck';
+    // A stop wins over all but a bridge deck. queryRenderedFeatures skips hidden layers.
     if (l.transit && map.getZoom() >= STOP_TOOLTIP_MIN_ZOOM) {
       const layers = TRANSIT_STOP_LAYERS.filter((id) => map.getLayer(id));
       const f = layers.length
@@ -1713,15 +1762,12 @@
           )[0]
         : undefined;
       const i = f?.properties?.i;
-      if (typeof i === 'number')
+      if (typeof i === 'number' && !onBridge())
         return { hit: { kind: 'stop', lines: stopTooltipLines(l.transit, i) }, cell: null };
     }
-    // On a flat map no ground hides anything.
-    const ground = l.ground.state === 'flat' ? null : groundOf(l, x, y);
     const info = deckPick(l, x, y, ground);
-    // The mesh layer's one pick: the nearest of a surveyed lot, a sim part or a project model.
     const fromMesh = (): PickResult => {
-      const m = l.mesh?.pick(x, y, ground);
+      const m = inMesh();
       if (m?.kind === 'sim') {
         const row = l.runtime?.simBuildings.rowHit(m.row) ?? null;
         // /p's generated building: the generated card. A timeline row: its project.
@@ -1756,7 +1802,7 @@
       const lot = l.timeline.lotLookup(info.layer.id, info.index);
       if (lot) {
         if (l.timeline.lotWinsOverBuildings(info.index)) return { lot };
-        return fromMesh() ?? { lot };
+        return onBridge() ? null : (fromMesh() ?? { lot });
       }
     }
     return fromMesh();
@@ -2047,7 +2093,7 @@
         role="status"
         class="sim-map-panel pointer-events-auto flex w-max max-w-full items-center gap-1 rounded-lg pl-4 text-sm"
       >
-        <span>Existing buildings couldn't load. Generated buildings still work.</span>
+        <span>Existing buildings couldn't load.</span>
         <button
           type="button"
           class="min-h-6 min-w-6 shrink-0 rounded-lg px-3 font-semibold underline"

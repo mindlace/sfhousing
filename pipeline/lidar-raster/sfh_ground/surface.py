@@ -1,8 +1,9 @@
-"""The layers of the ground surface on the z15 grid, and how they are joined.
+"""The layers of the ground surface on the z15 grid, and how they are joined; and the coarser grid
+of the ground past it.
 
-A grid is (x0, y0, width, height) in z15 pixels; its arrays have row 0 = north, and a sample is the
-centre of its pixel. City tiles are 1 m cells of 500 m tiles in EPSG:7131, row 0 = south. Heights
-are NAVD88 metres, NaN where there is none.
+A grid is (x0, y0, width, height) in z15 pixels, or in those of the `zoom` a function takes; its
+arrays have row 0 = north, and a sample is the centre of its pixel. City tiles are 1 m cells of
+500 m tiles in EPSG:7131, row 0 = south. Heights are NAVD88 metres, NaN where there is none.
 """
 
 import json
@@ -14,17 +15,24 @@ from PIL import Image
 from pyproj import Transformer
 from scipy import ndimage
 
-from sfh_ground.points import HALF_WORLD_M, TILE_M, Z15_PIXELS
+from sfh_ground.points import HALF_WORLD_M, TILE_M
 from sfh_ground.refill import EIGHT
 from sfh_lidar.rasterize import NODATA, TO_7131
 
 Image.MAX_IMAGE_PIXELS = None  # the USGS file is 10812 x 10812
 
-MERCATOR_M = 2 * HALF_WORLD_M / Z15_PIXELS
-SAMPLE_M = MERCATOR_M * np.cos(np.radians(37.765))  # across a sample on the ground, in the city
 TILE_PIXELS = 256
+
+
+def _pixel_m(zoom):
+  """The width of a pixel of a zoom, in EPSG:3857 metres."""
+  return 2 * HALF_WORLD_M / (TILE_PIXELS << zoom)
+
+
+MERCATOR_M = _pixel_m(15)
+SAMPLE_M = MERCATOR_M * np.cos(np.radians(37.765))  # across a sample on the ground, in the city
 READS = 4  # city reads across a sample
-KNOT_PIXELS = 16  # positions between these are linear, within 0.1 mm
+KNOT_PIXELS = 16  # positions between these are linear, within 0.1 mm; at zoom 11, 3 cm
 OFFSET_WINDOW = 5
 SLIT_SAMPLES = 8  # enclosed sea up to this is a gap in the map; the smallest dock has 34
 TO_NAD83 = Transformer.from_crs('EPSG:3857', 'EPSG:4269', always_xy=True)
@@ -60,12 +68,13 @@ def _blocks(grid):
       yield np.s_[row : row + h, col : col + w], (x0 + col, y0 + row, w, h)
 
 
-def _positions(to, grid, reads):
+def _positions(to, grid, reads, zoom=15):
   """(X, Y) in `to`'s target of reads x reads evenly spaced places in each sample."""
   x0, y0, width, height = grid
   knots = [np.linspace(0, n, -(-n // KNOT_PIXELS) + 1) for n in (height, width)]
   y, x = np.meshgrid(*knots, indexing='ij')
-  XY = to.transform((x0 + x) * MERCATOR_M - HALF_WORLD_M, HALF_WORLD_M - (y0 + y) * MERCATOR_M)
+  pixel_m = _pixel_m(zoom)
+  XY = to.transform((x0 + x) * pixel_m - HALF_WORLD_M, HALF_WORLD_M - (y0 + y) * pixel_m)
   at = [(np.arange(n * reads) + 0.5) / reads / k[1] for n, k in zip((height, width), knots)]
   at = np.meshgrid(*at, indexing='ij')
   return [ndimage.map_coordinates(a, at, order=1, mode='nearest') for a in XY]
@@ -99,13 +108,13 @@ def sample_city(tiles, grid):
   return out
 
 
-def sample_usgs(tif_path, grid):
+def sample_usgs(tif_path, grid, zoom=15):
   """Bilinear reads of a north-up GeoTIFF in EPSG:4269; NaN off the file and where it has none."""
   with Image.open(tif_path) as image:
     step_x, step_y = image.tag_v2[PIXEL_SCALE][:2]
     _, _, _, west, north, _ = image.tag_v2[TIEPOINT]
     nodata = float(image.tag_v2[GDAL_NODATA].strip('\0 '))
-    corners = _positions(TO_NAD83, grid, 1)
+    corners = _positions(TO_NAD83, grid, 1, zoom)
     cols, rows = (corners[0] - west) / step_x, (north - corners[1]) / step_y
     left, top = max(int(cols.min()) - 2, 0), max(int(rows.min()) - 2, 0)
     right, bottom = min(int(cols.max()) + 3, image.width), min(int(rows.max()) + 3, image.height)
@@ -116,43 +125,57 @@ def sample_usgs(tif_path, grid):
   return ndimage.map_coordinates(z, [rows - top - 0.5, cols - left - 0.5], order=1, cval=np.nan)
 
 
-def _inside(rings, x0, y0):
-  """Which of a tile's samples have their centre inside the rings (lng/lat, holes included)."""
-  parity = np.zeros((TILE_PIXELS, TILE_PIXELS + 1), np.int32)
-  centre = np.arange(TILE_PIXELS) + 0.5
+def _inside(rings, x0, y0, side, zoom):
+  """Which of the samples of a square `side` wide have their centre inside the rings (lng/lat,
+  holes included)."""
+  world = TILE_PIXELS << zoom
+  parity = np.zeros((side, side + 1), np.int32)
+  centre = np.arange(side) + 0.5
   for ring in rings:
     lng, lat = np.array(ring, float).T[:2]
-    x = (lng / 360 + 0.5) * Z15_PIXELS - x0
-    y = (0.5 - np.arcsinh(np.tan(np.radians(lat))) / (2 * np.pi)) * Z15_PIXELS - y0
+    x = (lng / 360 + 0.5) * world - x0
+    y = (0.5 - np.arcsinh(np.tan(np.radians(lat))) / (2 * np.pi)) * world - y0
     edge, row = np.nonzero((y[:-1, None] <= centre) != (y[1:, None] <= centre))
     share = (centre[row] - y[edge]) / (y[edge + 1] - y[edge])
     crossing = x[edge] + share * (x[edge + 1] - x[edge])
     # every centre east of a crossing changes sides
-    col = np.clip(np.ceil(crossing - 0.5), 0, TILE_PIXELS).astype(np.int64)
+    col = np.clip(np.ceil(crossing - 0.5), 0, side).astype(np.int64)
     np.add.at(parity, (row, col), 1)
   return parity.cumsum(axis=1)[:, :-1] % 2 == 1
 
 
-def draw_mask(mask_tiles, key, grid):
+def draw_mask(mask_tiles, key, grid, zoom=15, tile_zoom=15, may_lack=False):
   """The samples inside a polygon of `key`, each tile's polygons drawn in its own square only.
-  Raises where the grid has no mask tile."""
+  The tiles are of `tile_zoom`. Where the grid has no mask tile it raises, or with `may_lack` has
+  no sample inside."""
+  side = TILE_PIXELS << (zoom - tile_zoom)
   x0, y0, width, height = grid
   out = np.zeros((height, width), bool)
   by_place = {(t['x'], t['y']): t for t in mask_tiles}
-  for y in range(y0 // TILE_PIXELS, (y0 + height - 1) // TILE_PIXELS + 1):
-    for x in range(x0 // TILE_PIXELS, (x0 + width - 1) // TILE_PIXELS + 1):
+  for y in range(y0 // side, (y0 + height - 1) // side + 1):
+    for x in range(x0 // side, (x0 + width - 1) // side + 1):
       if (x, y) not in by_place:
-        raise ValueError(f'the basemap has no tile 15/{x}/{y}')
-      px, py = x * TILE_PIXELS, y * TILE_PIXELS
-      tile = np.zeros((TILE_PIXELS, TILE_PIXELS), bool)
+        if may_lack:
+          continue
+        raise ValueError(f'the basemap has no tile {tile_zoom}/{x}/{y}')
+      px, py = x * side, y * side
+      tile = np.zeros((side, side), bool)
       for rings in by_place[x, y][key]:
-        tile |= _inside(rings, px, py)
+        tile |= _inside(rings, px, py, side, zoom)
       left, top = max(px, x0), max(py, y0)
-      right, bottom = min(px + TILE_PIXELS, x0 + width), min(py + TILE_PIXELS, y0 + height)
+      right, bottom = min(px + side, x0 + width), min(py + side, y0 + height)
       out[top - y0 : bottom - y0, left - x0 : right - x0] = tile[
         top - py : bottom - py, left - px : right - px
       ]
   return out
+
+
+def far_ground(usgs_path, mask_tiles, grid, zoom, tile_zoom, sea_m):
+  """The ground on a coarse grid: USGS on land, sea_m elsewhere and past the USGS file. A mask tile
+  the basemap lacks is sea."""
+  land = draw_mask(mask_tiles, 'land', grid, zoom, tile_zoom, may_lack=True)
+  usgs = sample_usgs(usgs_path, grid, zoom)
+  return np.where(land & np.isfinite(usgs), usgs, sea_m)
 
 
 def coverage(surveyed, gap_m):

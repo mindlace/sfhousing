@@ -40,13 +40,14 @@ is `SAVED_GAMES` (three paragraphs). The 12 in `SAVED_GAMES[0]` is read from `MA
 
 ## The Overture notice
 
-`overtureNotice(sources)` (`src/lib/about/credits.ts`) builds the buildings notice from the
-manifest's `overture:*` sources: grouped by licence (ODbL-1.0, then CC-BY-4.0, then any other
-licence in manifest order), names in manifest order, each name the source's label less " via
-Overture Maps". `AboutData` renders "Buildings © Overture Maps Foundation, from {names} under the
-ODbL and {names} under CC BY 4.0.", linking each licence (`LICENCE_LINK`); with no `overture:*`
-source, "Buildings © Overture Maps Foundation, under the ODbL." What each licence requires is in
-the slice 9 plan's licence section (`docs/superpowers/plans/2026-11-23-about-this-model.html`).
+`overtureNotice(sources)` (`src/lib/about/credits.ts`) builds the notice for buildings and bridges
+from the manifest's `overture:*` sources: grouped by licence (ODbL-1.0, then CC-BY-4.0, then any
+other licence in manifest order), names in manifest order, each name the source's label less " via
+Overture Maps". `AboutData` renders "Buildings and bridges © Overture Maps Foundation, from {names}
+under the ODbL and {names} under CC BY 4.0.", linking each licence (`LICENCE_LINK`); with no
+`overture:*` source, "Buildings and bridges © Overture Maps Foundation, under the ODbL." What each
+licence requires is in the slice 9 plan's licence section
+(`docs/superpowers/plans/2026-11-23-about-this-model.html`).
 
 ## The page
 

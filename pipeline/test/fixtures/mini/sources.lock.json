@@ -3,6 +3,45 @@
     {
       "files": [
         {
+          "archiveKey": "sources/91be53096ddd077baf6bbb29b61ef8d18b23a486c04ab69569758db73c87772f.json",
+          "bytes": 1672,
+          "name": "bridge-decks/decks.json",
+          "sha256": "91be53096ddd077baf6bbb29b61ef8d18b23a486c04ab69569758db73c87772f",
+          "url": "derived:bridge-decks/decks.json"
+        },
+        {
+          "archiveKey": "sources/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+          "bytes": 3,
+          "name": "bridge-decks/measured.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "url": "derived:bridge-decks/measured.json"
+        },
+        {
+          "archiveKey": "sources/37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570.json",
+          "bytes": 3,
+          "name": "bridge-decks/unseen.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "url": "derived:bridge-decks/unseen.json"
+        },
+        {
+          "archiveKey": "sources/c99e0a0237db28a961e9f75fa3a98682a3ef2d9f956599d09312456958895f4a.json",
+          "bytes": 380,
+          "name": "bridge-decks/inputs.json",
+          "sha256": "c99e0a0237db28a961e9f75fa3a98682a3ef2d9f956599d09312456958895f4a",
+          "url": "derived:bridge-decks/inputs.json"
+        }
+      ],
+      "homepage": "https://www.usgs.gov/3d-elevation-program",
+      "id": "bridge-decks",
+      "label": "Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 1,
+      "upstreamVersion": "decks/2 code=f16f8db3fc11 config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+    },
+    {
+      "files": [
+        {
           "archiveKey": "sources/220e0d18bd362c1203b5c528fb7e418ad2edd4944b803c534e9d65b4ee7a0a44.parquet",
           "bytes": 2657,
           "name": "building-boxes/boxes.parquet",
@@ -74,10 +113,10 @@
           "url": "derived:building-solids/pieces.parquet"
         },
         {
-          "archiveKey": "sources/b5ee8afc2e53992ce55d14a09bf143a86b01d90a5a72365bdef89af565704642.json",
+          "archiveKey": "sources/21be1aefc04aa516009d769920192e9a19a8ed424e8566a059577e89f369a6fb.json",
           "bytes": 1048,
           "name": "building-solids/inputs.json",
-          "sha256": "b5ee8afc2e53992ce55d14a09bf143a86b01d90a5a72365bdef89af565704642",
+          "sha256": "21be1aefc04aa516009d769920192e9a19a8ed424e8566a059577e89f369a6fb",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -87,7 +126,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 14,
-      "upstreamVersion": "solids/2 code=77c5a0b170a8 config=256b844371e5 building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=49e770c139d7 building-roof-fits=fe86d7006de3 overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "solids/2 code=77c5a0b170a8 config=256b844371e5 building-boxes=e91567c6fa24 overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=fe86d7006de3 overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [
@@ -574,10 +613,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/84c4b09dc289fd036546119c7dbaf52fd792d752d1364ad4e309620435336555.json",
-          "bytes": 356,
+          "archiveKey": "sources/9dce4f68ff23bac2060932161fa18b57551ada699759a28d06953ab8fd543811.json",
+          "bytes": 438,
           "name": "ground-surface/inputs.json",
-          "sha256": "84c4b09dc289fd036546119c7dbaf52fd792d752d1364ad4e309620435336555",
+          "sha256": "9dce4f68ff23bac2060932161fa18b57551ada699759a28d06953ab8fd543811",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -587,7 +626,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 589824,
-      "upstreamVersion": "ground/1 code=6ddd5f24cd41 config=822cbf12cfa5 protomaps-basemap=49e770c139d7 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "ground/1 code=dfb91c67e809 config=8e6b4c2f6929 protomaps-basemap=fb889006fe31 usgs-3dep-13=none bridge-decks=a7221b8c2a3d usgs-lidar-sf=8e3fc125ebce"
     },
     {
       "files": [
@@ -787,10 +826,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/c0d004aa02fa457ea1d8ca31101baa1b882217bb8dde168f6813259c7ca29ec3.pmtiles",
-          "bytes": 1189069,
+          "archiveKey": "sources/7a7b7617ab7c12b38b9bbf7194168b946737afc87a19a320040a57bdf604cea1.pmtiles",
+          "bytes": 1215434,
           "name": "protomaps-basemap.pmtiles",
-          "sha256": "c0d004aa02fa457ea1d8ca31101baa1b882217bb8dde168f6813259c7ca29ec3",
+          "sha256": "7a7b7617ab7c12b38b9bbf7194168b946737afc87a19a320040a57bdf604cea1",
           "url": "https://build.protomaps.com/20261009.pmtiles"
         }
       ],

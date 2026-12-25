@@ -1,12 +1,10 @@
 import type { GroundGrid } from '$lib/data/ground-codec';
-import { EARTH_CIRCUMFERENCE_M } from '$lib/data/mesh-grid';
 import { createMapGround, type MapGround } from '../ground/map-ground';
 import { meshExtent, standOfModel, type Stand } from '../ground/stand';
 import type { ModelId, ModelMesh, ModelPlacement } from './lot-control';
-import { MAPLIBRE_EXTENT, type TileRef } from './types';
+import { refPlace, unitsPerMetre } from './model-frame';
 
-/** Models are drawn in this z15 tile's frame (the spike's reference tile, central SF). */
-export const MODEL_REF_TILE: TileRef = { z: 15, x: 5240, y: 12666 };
+export { MODEL_REF_TILE, unitsPerMetre } from './model-frame';
 export const INSTANCE_FLOATS = 6; // u, v, cos(bearing), sin(bearing), xyScale, zScale
 export const INSTANCE_BYTES = 36; // 6 × float32 + uint32 lot index + float32 base, foot (metres)
 export const MODEL_TRIANGLE_WARN = 50_000;
@@ -36,22 +34,6 @@ export interface ModelInstance {
   footM: number;
 }
 
-const REF_WORLD_UNITS = MAPLIBRE_EXTENT * 2 ** MODEL_REF_TILE.z;
-
-/** Ref-tile units per metre at a latitude (Web Mercator). */
-export function unitsPerMetre(lat: number): number {
-  return REF_WORLD_UNITS / (EARTH_CIRCUMFERENCE_M * Math.cos((lat * Math.PI) / 180));
-}
-
-function refU(lng: number): number {
-  return ((lng + 180) / 360) * REF_WORLD_UNITS - MODEL_REF_TILE.x * MAPLIBRE_EXTENT;
-}
-
-function refV(lat: number): number {
-  const merc = (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
-  return merc * REF_WORLD_UNITS - MODEL_REF_TILE.y * MAPLIBRE_EXTENT;
-}
-
 export function placeInstance(
   anchor: [number, number],
   placement: ModelPlacement,
@@ -59,10 +41,11 @@ export function placeInstance(
   stand: Stand
 ): ModelInstance {
   const scale = placement.scale ?? 1;
+  const [u, v] = refPlace(anchor[0], anchor[1]);
   return {
     lot,
-    u: refU(anchor[0]),
-    v: refV(anchor[1]),
+    u,
+    v,
     bearingRad: ((placement.bearingDeg ?? 0) * Math.PI) / 180,
     xyScale: scale * unitsPerMetre(anchor[1]),
     zScale: scale,

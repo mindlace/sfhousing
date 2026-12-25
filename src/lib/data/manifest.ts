@@ -54,6 +54,16 @@ const ManifestBaseSchema = z.object({
   terrain: RootRelativeUrl.optional(),
   /** Ground height grid (ground.bin). Optional: older datasets have none. */
   ground: RootRelativeUrl.optional(),
+  /** Bridge decks (decks.bin). `bounds` is west, south, east, north of the ground grid: inside it
+   *  every bridge has a deck. Optional: older datasets have none. */
+  decks: z
+    .object({
+      file: RootRelativeUrl,
+      bounds: z
+        .tuple([z.number(), z.number(), z.number(), z.number()])
+        .refine(([w, s, e, n]) => w < e && s < n, 'bounds must be [w,s,e,n]')
+    })
+    .optional(),
   basemapTiles: RootRelativeUrl,
   glyphs: RootRelativeUrl,
   sprite: RootRelativeUrl.optional(),
@@ -182,6 +192,7 @@ export function manifestFiles(m: Manifest, glyphs?: GlyphSet): ManifestFile[] {
   add('meshTiles', 'mesh-tiles.pmtiles', m.meshTiles);
   add('terrain', 'terrain.pmtiles', m.terrain);
   add('ground', 'ground.bin', m.ground);
+  add('decks', 'decks.bin', m.decks?.file);
   add('basemapTiles', 'basemap.pmtiles', m.basemapTiles);
   const font = (stack: string, range: string): void => {
     const fill = (t: string) => t.replace('{fontstack}', stack).replace('{range}', range);

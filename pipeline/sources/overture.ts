@@ -9,12 +9,15 @@ import { storeFile } from '../lib/raw';
 
 export const STAC_CATALOG = 'https://stac.overturemaps.org/catalog.json';
 
+/** A release's name, e.g. "2026-09-23.1". */
+export const OVERTURE_RELEASE = /^\d{4}-\d{2}-\d{2}\.\d+$/;
+
 /** `latest` field of the Overture STAC root catalog (e.g. "2026-09-23.1"). */
 export async function latestOvertureRelease(http: Http): Promise<string> {
   const res = await http.get(STAC_CATALOG);
   if (res.status !== 200) throw new Error(`GET ${STAC_CATALOG}: HTTP ${res.status}`);
   const { latest } = JSON.parse(new TextDecoder().decode(res.body)) as { latest?: string };
-  if (!latest || !/^\d{4}-\d{2}-\d{2}\.\d+$/.test(latest)) {
+  if (!latest || !OVERTURE_RELEASE.test(latest)) {
     throw new Error(`Overture STAC catalog has no usable \`latest\` field (got ${String(latest)})`);
   }
   return latest;
@@ -31,7 +34,7 @@ export async function fetchOverture(
   http: Http
 ): Promise<LockEntry> {
   const rel = release ?? (await latestOvertureRelease(http));
-  if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(rel)) throw new Error(`bad Overture release: ${rel}`);
+  if (!OVERTURE_RELEASE.test(rel)) throw new Error(`bad Overture release: ${rel}`);
   const glob = `s3://overturemaps-us-west-2/release/${rel}/theme=buildings/type=building/*`;
   const dir = mkdtempSync(join(tmpdir(), 'sfh-overture-'));
   const out = join(dir, 'overture-buildings.parquet');
@@ -71,7 +74,7 @@ export async function fetchOvertureParts(
   rawDir: string,
   db: Duck
 ): Promise<LockEntry> {
-  if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(release)) {
+  if (!OVERTURE_RELEASE.test(release)) {
     throw new Error(`bad Overture release: ${release}`);
   }
   const glob = `s3://overturemaps-us-west-2/release/${release}/theme=buildings/type=building_part/*`;

@@ -6,6 +6,7 @@ import { groundAt } from '$lib/data/ground-codec';
 import { tileUnitMetres } from '$lib/data/mesh-grid';
 import { WALL_NORMAL_Z } from '$lib/data/mesh-tile';
 import { nearerShare } from '../ground/depth';
+import { buildDeckMesh } from '../decks/build';
 import { farGround } from '../ground/far';
 import { CENTER } from '../camera';
 import { createMapGround, type MapGroundOwner } from '../ground/map-ground';
@@ -13,6 +14,7 @@ import { standOfModel } from '../ground/stand';
 import { packTimedCell } from '../pack-timed';
 import { metersPerPixel } from '../height/labels';
 import { TOKENS } from '../palette';
+import { deckThrough } from '../test/decks';
 import { hillGrid, offset, square } from '../test/hill-grid';
 import { lotLooksOf, squareLot } from '../test/lot-looks';
 import { LOT_LOOK, type CameraFrame, type HideEntry, type Theme } from '../types';
@@ -20,7 +22,13 @@ import { createLotRuntime, type LotRuntime, type ModelId } from './lot-control';
 import { MeshLotsLayer, type MeshLotsOptions } from './layer';
 import { ATTR, FRAGMENT_SHADER, VERTEX_SHADER, withDefines } from './shaders';
 import { DRAW_DISTANCE_CENTRE_MULT, FOG_BAND, lightUniform, meshLook, type Vec3 } from './look';
-import { FIXTURE_BUILDINGS, FIXTURE_MESH_TILES, mountMeshMap, type MeshMap } from './test/gpu-map';
+import {
+  FIXTURE_BUILDINGS,
+  FIXTURE_MESH_TILES,
+  loseContext,
+  mountMeshMap,
+  type MeshMap
+} from './test/gpu-map';
 import { coreWorker, type Building } from './test/core-worker';
 import { featureIn, groundBody, storedNormals } from './test/ground-vertices';
 import { B as BASE_DAY, building, item } from './test/sim-cells';
@@ -76,22 +84,6 @@ afterEach(() => {
   open?.destroy();
   open = null;
 });
-
-/** Loses the map's context, and gives it back. */
-async function loseContext(m: MeshMap): Promise<void> {
-  const lose = m.map.getCanvas().getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
-  const event = (name: 'webglcontextlost' | 'webglcontextrestored') =>
-    new Promise<void>((r) => m.map.once(name, () => r()));
-  const lost = event('webglcontextlost');
-  lose.loseContext();
-  await lost;
-  const restored = event('webglcontextrestored');
-  // Chromium restores a lost context only once the loss has run its course: a frame later.
-  await new Promise<void>((r) => requestAnimationFrame(() => r()));
-  lose.restoreContext();
-  await restored;
-  await m.settle();
-}
 
 /** The fragment shader's 4×4 dither order: a fragment shows while (m + 0.5) / 16 < fade. */
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -617,6 +609,195 @@ describe('MeshLotsLayer on the GPU', () => {
     );
     await expect.poll(() => ground.state).toBe('ready');
     expect(farGround(ground.grid!)).toBe(far);
+  });
+
+  it('says that the decks are in, or have failed, and asks for no tile again', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const said: string[] = [];
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage() {},
+      terminate() {}
+    };
+    m.map.addLayer(
+      new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        ground: createMapGround(GROUND_FILES),
+        groundUrl: '/ground.bin',
+        decksUrl: '/decks.bin',
+        onDecks: () => said.push('decks'),
+        onDecksFailed: (message) => said.push(message),
+        onArchiveError: (message) => said.push(`archive: ${message}`),
+        createWorker: () => worker as unknown as Worker
+      })
+    );
+    const mesh = buildDeckMesh(
+      [],
+      hillGrid(() => 90)
+    );
+    const reply = (data: FromWorker) => worker.onmessage?.({ data } as MessageEvent<FromWorker>);
+    reply({ type: 'decks', mesh });
+    reply({ type: 'decksFailed', message: 'decks: HTTP 503' });
+    expect(said).toEqual(['decks', 'decks: HTTP 503']);
+  });
+
+  it('added again after its decks failed, it asks for them no more', async () => {
+    const m = await mount({ camera: TOP, withMesh: false });
+    const asked: (string | null)[] = [];
+    let failed = 0;
+    const worker = {
+      onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+      postMessage: (msg: ToWorker) => void (msg.type === 'init' && asked.push(msg.decksUrl)),
+      terminate() {}
+    };
+    const layer = new MeshLotsLayer({
+      archiveUrl: FIXTURE_BUILDINGS,
+      runtime: m.runtime,
+      theme: 'light',
+      coarse: false,
+      ground: createMapGround(GROUND_FILES),
+      groundUrl: '/ground.bin',
+      decksUrl: '/decks.bin',
+      onDecksFailed: () => failed++,
+      createWorker: () => worker as unknown as Worker
+    });
+    const url = new URL('/decks.bin', location.href).href;
+    const again = () => {
+      m.map.addLayer(layer);
+      m.map.removeLayer(layer.id);
+    };
+    again();
+    again();
+    expect(asked).toEqual([url, url]);
+    m.map.addLayer(layer);
+    worker.onmessage!({
+      data: { type: 'decksFailed', message: 'decks: HTTP 503' }
+    } as MessageEvent<FromWorker>);
+    m.map.removeLayer(layer.id);
+    again();
+    expect(asked).toEqual([url, url, url, null]);
+    expect(failed).toBe(1);
+  });
+
+  describe('its worker fails', () => {
+    /** A layer over a worker the test speaks for, and what it tells the page. */
+    async function spokenFor() {
+      const m = await mount({ camera: TOP, withMesh: false });
+      const said: string[] = [];
+      const posted: ToWorker[] = [];
+      let made = 0;
+      const worker = {
+        onmessage: null as ((e: MessageEvent<FromWorker>) => void) | null,
+        onerror: null as ((e: Event) => void) | null,
+        postMessage: (msg: ToWorker) => void posted.push(msg),
+        terminate() {}
+      };
+      const ground = createMapGround(GROUND_FILES);
+      vi.spyOn(console, 'warn').mockImplementation((text) => void said.push(String(text)));
+      const layer = new MeshLotsLayer({
+        archiveUrl: FIXTURE_BUILDINGS,
+        runtime: m.runtime,
+        theme: 'light',
+        coarse: false,
+        ahead: false,
+        ground,
+        groundUrl: '/ground.bin',
+        decksUrl: '/decks.bin',
+        onDecksFailed: (message) => said.push(`decks: ${message}`),
+        onArchiveError: (message) => said.push(`archive: ${message}`),
+        createWorker: () => {
+          made++;
+          return worker as unknown as Worker;
+        }
+      });
+      m.map.addLayer(layer);
+      const grid = hillGrid(() => 90);
+      const across: [number, number][] = [
+        [-60, 0],
+        [60, 0]
+      ];
+      const deck = deckThrough(across, { at: AT, topM: 110 });
+      return {
+        layer,
+        frame: () => m.frame(),
+        workersMade: () => made,
+        ground,
+        said,
+        reply: (data: FromWorker) => worker.onmessage!({ data } as MessageEvent<FromWorker>),
+        giveGround: () => ({ type: 'ground', grid, far: farGround(grid) }) as const,
+        decks: { type: 'decks', mesh: buildDeckMesh([deck], grid) } as const,
+        fail: () => worker.onerror?.(new Event('error')),
+        /** The tiles asked for and not cancelled, once there are some. */
+        asked: async () => {
+          await expect.poll(() => posted.some((p) => p.type === 'tile')).toBe(true);
+          return posted.filter((p) => p.type === 'tile');
+        }
+      };
+    }
+
+    it('before the ground is in: the map is flat, and the buildings are reported once', async () => {
+      const { layer, ground, said, fail } = await spokenFor();
+      fail();
+      expect(ground.state).toBe('flat');
+      expect(said).toEqual([
+        'map ground: the mesh worker failed; the map is flat',
+        'archive: the mesh worker failed'
+      ]);
+      expect(layer.stats().pending).toBe(0);
+    });
+
+    it('with the ground in, held back or not, and no decks: only the decks are out', async () => {
+      for (const held of [false, true]) {
+        const { ground, said, reply, giveGround, asked, fail } = await spokenFor();
+        if (held) ground.hold();
+        reply(giveGround());
+        for (const { z, x, y } of await asked())
+          reply({ type: 'tile', z, x, y, mesh: null, source: 'mvt', decodeMs: 0 } as FromWorker);
+        fail();
+        fail();
+        expect(said).toEqual(['decks: the mesh worker failed']);
+        ground.release();
+        expect(ground.state).toBe('ready');
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('with everything in: nothing is said, and nothing is lost', async () => {
+      const { layer, frame, ground, said, reply, giveGround, decks, asked, fail } =
+        await spokenFor();
+      reply(giveGround());
+      reply(decks);
+      for (const { z, x, y } of await asked())
+        reply({ type: 'tile', z, x, y, mesh: null, source: 'mvt', decodeMs: 0 } as FromWorker);
+      await expect.poll(() => layer.stats().pending).toBe(0);
+      const loaded = layer.stats().tilesLoaded;
+      fail();
+      expect([said, ground.state, layer.stats().tilesLoaded]).toEqual([[], 'ready', loaded]);
+      await frame();
+      expect(layer.stats().decks).toBe(1);
+    });
+
+    it('its decks come after they were given up: none is drawn', async () => {
+      const { layer, frame, said, reply, giveGround, decks, fail } = await spokenFor();
+      reply(giveGround());
+      fail();
+      reply(decks);
+      await frame();
+      await frame();
+      expect(layer.stats().decks).toBe(0);
+      expect(said.filter((s) => s.startsWith('decks'))).toEqual(['decks: the mesh worker failed']);
+    });
+
+    it('Retry on a layer taken down for good starts no worker', async () => {
+      const { layer, workersMade, fail } = await spokenFor();
+      fail();
+      layer.dispose();
+      layer.retry();
+      expect(workersMade()).toBe(1);
+    });
   });
 
   it('counts mesh tiles and fallbacks in stats', async () => {
@@ -1182,7 +1363,8 @@ describe('MeshLotsLayer on the GPU', () => {
       type: 'init',
       url: new URL(FIXTURE_BUILDINGS, location.href).href,
       meshUrl: new URL(FIXTURE_MESH_TILES, location.href).href,
-      groundUrl: null
+      groundUrl: null,
+      decksUrl: null
     });
     m.map.removeLayer(layer.id);
     const plain = new MeshLotsLayer({
@@ -1199,11 +1381,12 @@ describe('MeshLotsLayer on the GPU', () => {
       type: 'init',
       url: new URL(FIXTURE_BUILDINGS, location.href).href,
       meshUrl: null,
-      groundUrl: null
+      groundUrl: null,
+      decksUrl: null
     });
   });
 
-  it('posts the ground url, resolved, unless the ground has failed already', async () => {
+  it('posts the ground and decks urls, resolved, unless the ground has failed already', async () => {
     const m = await mount({ camera: TOP, withMesh: false });
     const init = (ground: MapGroundOwner) => {
       const posted: ToWorker[] = [];
@@ -1212,6 +1395,7 @@ describe('MeshLotsLayer on the GPU', () => {
         archiveUrl: FIXTURE_BUILDINGS,
         ground,
         groundUrl: '/ground.bin',
+        decksUrl: '/decks.bin',
         runtime: m.runtime,
         theme: 'light',
         coarse: false,
@@ -1222,9 +1406,10 @@ describe('MeshLotsLayer on the GPU', () => {
       return posted[0];
     };
     expect(init(createMapGround(GROUND_FILES))).toMatchObject({
-      groundUrl: new URL('/ground.bin', location.href).href
+      groundUrl: new URL('/ground.bin', location.href).href,
+      decksUrl: new URL('/decks.bin', location.href).href
     });
-    expect(init(createMapGround(null))).toMatchObject({ groundUrl: null });
+    expect(init(createMapGround(null))).toMatchObject({ groundUrl: null, decksUrl: null });
     const half = { archiveUrl: '', runtime: m.runtime, theme: 'light', coarse: false } as const;
     // @ts-expect-error a ground is given with its url
     void ((): MeshLotsOptions => ({ ...half, ground: createMapGround(null) }));

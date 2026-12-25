@@ -214,3 +214,10 @@ export function readGlb(bytes: ArrayBuffer): ModelMesh {
     indices: vertexCount < 65536 ? new Uint16Array(indices) : new Uint32Array(indices)
   };
 }
+
+/** The glb at a URL. */
+export async function loadGlb(url: string): Promise<ModelMesh> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return readGlb(await res.arrayBuffer());
+}

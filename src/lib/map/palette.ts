@@ -11,6 +11,7 @@ export type TokenName =
   | 'roadMinor'
   | 'label'
   | 'existing'
+  | 'deck'
   | 'replaced'
   | 'highlight'
   | 'fog'
@@ -76,6 +77,7 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     roadMinor: '#EAE5DA',
     label: '#5E5A52',
     existing: '#D6D0C4',
+    deck: '#DCD7CB',
     replaced: '#E3DACA',
     highlight: 'rgba(255,255,255,0.45)',
     fog: '#E6E6EA',
@@ -144,6 +146,7 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     roadMinor: '#252729',
     label: '#A9A59C',
     existing: '#3B3D41',
+    deck: '#2E3034',
     replaced: '#232427',
     highlight: 'rgba(255,255,255,0.30)',
     fog: '#2A2C30',

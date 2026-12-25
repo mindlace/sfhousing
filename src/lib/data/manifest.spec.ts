@@ -101,6 +101,52 @@ describe('URL hardening', () => {
   });
 });
 
+describe('decks', () => {
+  const decks = {
+    file: '/data/fixture-0/decks.bin',
+    bounds: [-122.52, 37.7, -122.35, 37.83]
+  };
+
+  it('takes a manifest with decks and one without, and lists decks after ground', () => {
+    const ground = '/data/fixture-0/ground.bin';
+    const m = parseManifest({ ...validManifest, ground, decks });
+    expect(m.decks).toEqual(decks);
+    const keys = manifestFiles(m).map((f) => f.key);
+    expect(keys[keys.indexOf('ground') + 1]).toBe('decks');
+    expect(manifestFiles(m)).toContainEqual({
+      key: 'decks',
+      url: decks.file,
+      name: 'decks.bin',
+      optional: false
+    });
+    const without = parseManifest({ ...validManifest, ground });
+    expect(without.decks).toBeUndefined();
+    expect(manifestFiles(without).some((f) => f.key === 'decks')).toBe(false);
+  });
+
+  it('refuses bounds with west not below east, or south not below north', () => {
+    const [w, s, e, n] = decks.bounds;
+    for (const bounds of [
+      [e, s, w, n],
+      [w, s, w, n],
+      [w, n, e, s],
+      [w, s, e, s]
+    ]) {
+      const parsed = ManifestSchema.safeParse({ ...validManifest, decks: { ...decks, bounds } });
+      expect(
+        parsed.error?.issues.map((i) => i.path),
+        String(bounds)
+      ).toEqual([['decks', 'bounds']]);
+    }
+  });
+
+  it('refuses a decks url outside its own version', () => {
+    const file = '/data/other/decks.bin';
+    const parsed = ManifestSchema.safeParse({ ...validManifest, decks: { ...decks, file } });
+    expect(parsed.error?.issues.map((i) => i.path)).toEqual([['decks']]);
+  });
+});
+
 /** A manifest with every file field, each file's URL given by `url` and the fonts' by `fonts`. */
 function fullManifest(url: (name: string) => string, fonts: string): Manifest {
   return parseManifest({
@@ -110,6 +156,7 @@ function fullManifest(url: (name: string) => string, fonts: string): Manifest {
     meshTiles: url('mesh-tiles.pmtiles'),
     terrain: url('terrain.pmtiles'),
     ground: url('ground.bin'),
+    decks: { file: url('decks.bin'), bounds: [-122.52, 37.7, -122.35, 37.83] },
     basemapTiles: url('basemap.pmtiles'),
     glyphs: `${fonts}/{fontstack}/{range}.pbf`,
     neighborhoods: url('neighborhoods.geojson'),
