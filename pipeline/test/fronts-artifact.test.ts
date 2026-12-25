@@ -11,6 +11,7 @@ import {
   FRONTS_ID,
   FRONTS_RECORDED,
   frontsInputsOf,
+  frontsLiveProblem,
   frontsLockProblem,
   frontsStaleWarnings,
   frontsUpstreamVersion,
@@ -113,6 +114,18 @@ describe('building-fronts artifact', () => {
     expect(frontsStaleWarnings(withFronts(main(), hidden), CODE)).toEqual([
       expect.stringMatching(/readings hidden: run npm run pipeline -- fronts/)
     ]);
+  });
+
+  it('has a live build want fronts made with every reading', () => {
+    expect(frontsLiveProblem(withFronts(main()))).toBeNull();
+    expect(frontsLiveProblem(main())).toBe(
+      'no building-fronts in the lock: run npm run pipeline -- fronts, then npm run pipeline -- solids'
+    );
+    expect(frontsLiveProblem(withFronts(main(), frontsInputsOf(main(), CODE, ['3512'])))).toBe(
+      'building-fronts were made with readings hidden: build them only from a scratch lock (--lock <path>)'
+    );
+    // another format is frontsLockProblem's to say
+    expect(frontsLiveProblem({ sources: [...main().sources, entry(FRONTS_ID)] })).toBeNull();
   });
 
   it('says nothing without an entry, and stops on one in another format', () => {

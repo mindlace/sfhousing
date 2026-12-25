@@ -12,8 +12,11 @@ import {
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { groupLockFile } from '../../groups/saved';
+import { FRONTS_ID } from '../../lib/fronts/artifact';
 import { withKeyLock } from '../../lib/key-lock';
-import { build, buildChoices } from '../../steps/build';
+import { readLock, writeLock, type LockEntry } from '../../lib/lock';
+import { SOLIDS_ID } from '../../lib/solids/artifact';
+import { build, buildChoices, type BuildOpts } from '../../steps/build';
 import {
   contents,
   fake,
@@ -95,12 +98,68 @@ async function first(over: Parameters<typeof liveBuild>[0] = {}): Promise<string
 }
 const kept = (group: 'simulation' | 'map') => join(cache, 'products', group, keptKey(cache, group));
 
+describe('the house fronts a live build needs', () => {
+  /** A live build whose lock has gone through `edit`. */
+  const edited = (edit: (sources: LockEntry[]) => LockEntry[], over: Partial<BuildOpts> = {}) => {
+    const lockPath = liveLock();
+    writeLock(lockPath, { sources: edit(readLock(lockPath).sources) });
+    return liveBuild({ lockPath, ...over });
+  };
+  const without = (...ids: string[]) => {
+    return (sources: LockEntry[]) => sources.filter((s) => !ids.includes(s.id));
+  };
+  const hidden = (sources: LockEntry[]) =>
+    sources.map((s) => {
+      const upstreamVersion = s.upstreamVersion.replace('hide=none', `hide=${'a'.repeat(12)}`);
+      return s.id === FRONTS_ID ? { ...s, upstreamVersion } : s;
+    });
+
+  it('stops without them, naming fronts and then solids, whatever the solids are', async () => {
+    const message = /no building-fronts .*pipeline -- fronts, then npm run pipeline -- solids$/;
+    for (const ids of [[FRONTS_ID], [FRONTS_ID, SOLIDS_ID]])
+      await expect(build(edited(without(...ids)))).rejects.toThrow(message);
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('stops on fronts made with readings hidden', async () => {
+    await expect(build(edited(hidden))).rejects.toThrow(
+      'building-fronts were made with readings hidden: build them only from a scratch lock'
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('is not asked of a scratch or a fixture build', async () => {
+    for (const over of [{ scratch: true }, { datasetVersion: 'fixture-0' }])
+      for (const edit of [without(FRONTS_ID, SOLIDS_ID), hidden])
+        await expect(build(edited(edit, over))).resolves.toBeDefined();
+  });
+
+  it('says on the console what is stale or missing, as the report does', async () => {
+    const opts = edited(without(FRONTS_ID, SOLIDS_ID), { scratch: true });
+    const { outDir } = await build(opts);
+    const { warnings } = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {
+      warnings: string[];
+    };
+    const said = opts.lines.filter((l) => l.startsWith('warning: '));
+    expect(said).toContainEqual(expect.stringMatching(/^warning: no building-fronts artifact/));
+    expect(said).toContainEqual(expect.stringMatching(/^warning: no building-solids artifact/));
+    expect(warnings).toEqual(expect.arrayContaining(said.map((l) => l.slice(9))));
+    const fixture = liveBuild({ datasetVersion: 'fixture-0' });
+    await build(fixture);
+    expect(fixture.lines.filter((l) => l.startsWith('warning: '))).toEqual([]);
+  });
+});
+
 describe('a build with nothing saved', () => {
   it('runs every part, says so first, and keeps both groups', async () => {
     const opts = liveBuild();
     const { datasetVersion } = await build(opts);
     expect(fake.ran).toEqual(['shared', 'simulation', 'map']);
-    expect(opts.lines).toEqual([
+    // the mini's artifacts are not of the live LiDAR lock, which it says at the end
+    const isWarning = opts.lines.map((l) => l.startsWith('warning: '));
+    expect(isWarning.indexOf(true)).toBe(3);
+    expect(isWarning.slice(3)).not.toContain(false);
+    expect(opts.lines.slice(0, 3)).toEqual([
       `simulation ${keptKey(cache, 'simulation')}: will run`,
       `map ${keptKey(cache, 'map')}: will run`,
       `dataset ${datasetVersion}`
@@ -150,7 +209,7 @@ describe('a build with nothing saved', () => {
     expect(none.asked).toHaveLength(2);
     for (const url of none.asked)
       expect(url).toMatch(/^\/data\/groups\/\w+\/\w+\.json\?check=\d+$/);
-    expect(opts.lines).toHaveLength(3);
+    expect(opts.lines.filter((l) => !l.startsWith('warning: '))).toHaveLength(3);
   });
 
   it.each([

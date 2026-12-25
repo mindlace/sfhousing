@@ -28,7 +28,12 @@ import { addressFiles, namesUnder } from '../lib/content-address';
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
-import { FRONTS_ID, frontsLockProblem, frontsStaleWarnings } from '../lib/fronts/artifact';
+import {
+  FRONTS_ID,
+  frontsLiveProblem,
+  frontsLockProblem,
+  frontsStaleWarnings
+} from '../lib/fronts/artifact';
 import {
   GROUND_ID,
   groundFileOf,
@@ -457,7 +462,9 @@ export async function build(
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
   // Fronts made for other footprints, lots, boxes or ground would not stand on their walls.
-  const frontsProblem = frontsLockProblem(lock);
+  // A dataset that ships needs them, and made with every reading.
+  const isShipped = !fixtureMode && !opts.scratch;
+  const frontsProblem = (isShipped ? frontsLiveProblem(lock) : null) ?? frontsLockProblem(lock);
   if (frontsProblem) throw new BuildError(frontsProblem);
   // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
   const solidsProblem = solidsLockProblem(lock);
@@ -475,6 +482,8 @@ export async function build(
       `no ${GROUND_ID} artifact: ${TERRAIN_PMTILES} and ${GROUND_BIN} not written ` +
         '(run npm run pipeline -- ground)'
     );
+  // Said again on the console at the end: nothing else of the report's warnings is read there.
+  const staleArtifacts = fixtureMode ? [] : [...report.warnings];
   // funding.json failures come before any step runs (finance-data spec 4.10).
   checkFunding(mode);
   const builtAt = opts.builtAt ?? new Date().toISOString();
@@ -767,6 +776,7 @@ export async function build(
         };
       }
       writeFileSync(join(outDir, 'report.json'), JSON.stringify(sortKeys(body), null, 2) + '\n');
+      for (const warning of staleArtifacts) log(`warning: ${warning}`);
       return { outDir, datasetVersion, results };
     });
   } finally {
