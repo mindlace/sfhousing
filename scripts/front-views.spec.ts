@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   changeViews,
+  detailViews,
+  FRONT_DETAILS,
   FRONT_STREETS,
   frontViews,
   jumpLine,
@@ -85,6 +87,29 @@ it('has a pair a street for the change between tiles: zoom 14.4 and 15.1, as rea
   expect(new Set(views.map((v) => `${v.side} ${v.theme}`))).toEqual(new Set(['read light']));
 });
 
+describe('detailViews', () => {
+  const views = detailViews(FRONT_DETAILS);
+
+  it('sees each named point as near as the map goes, as read', () => {
+    expect(views).toHaveLength(FRONT_DETAILS.length);
+    expect(new Set(views.map((v) => `${v.zoom} ${v.pitch} ${v.side}`))).toEqual(
+      new Set(['18 60 read'])
+    );
+    expect(new Set(views.map((v) => v.id)).size).toBe(views.length);
+    expect(new Set(views.map((v) => v.theme))).toEqual(new Set(['light', 'dark']));
+    for (const { id } of views) expect(id).toMatch(/^detail-[a-z0-9-]+$/);
+  });
+
+  it('is a part of the page, each picture cut to its middle, with its line', () => {
+    const html = renderFrontsHtml('r', 'g', []);
+    expect(count(html, /<figure/g)).toBe(FRONT_DETAILS.length);
+    for (const v of views) {
+      expect(html).toContain(`src="${v.id}.png"`);
+      expect(html).toContain(jumpLine(v));
+    }
+  });
+});
+
 it('writes the line that opens a view', () => {
   expect(jumpLine({ center: [-122.4339, 37.7705], zoom: 17, pitch: 60, bearing: 171 })).toBe(
     '__sfhMap.map.jumpTo({ center: [-122.4339, 37.7705], zoom: 17, pitch: 60, bearing: 171 })'
@@ -113,7 +138,7 @@ describe('renderFrontsHtml', () => {
     expect(count(html, /<section class="street"/g)).toBe(12);
     expect(count(html, /<tr class="pair"/g)).toBe(12 * 6);
     expect(count(html, /<tr class="change"/g)).toBe(12);
-    expect(count(html, /<img /g)).toBe(144 + 24);
+    expect(count(html, /<img /g)).toBe(144 + 24 + FRONT_DETAILS.length);
     for (const v of [...frontViews(FRONT_STREETS), ...changeViews(FRONT_STREETS)]) {
       expect(html).toContain(`src="${v.id}.png"`);
       expect(html).toContain(jumpLine(v));

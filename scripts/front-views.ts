@@ -2,10 +2,11 @@
 // pictures of the house fronts on the map, from which their look is judged. Twelve streets, then
 // four blocks of the same streets where most houses were read from photos, each seen from three
 // zooms in the light and the dark theme, from the dataset as it is beside one made with the same
-// blocks' readings hidden (`fronts --hide`); and a pair a street across the change from zoom 14
-// tiles to zoom 15. Writes a PNG a view and an index.html, where every row carries the line that
-// opens its view on the map. Builds with VITE_E2E=1 and serves both versions, which must be in
-// local R2, on port 4174. (docs/dev/house-fronts.md, "Pictures")
+// blocks' readings hidden (`fronts --hide`); a pair a street across the change from zoom 14 tiles to
+// zoom 15; and one a named point (`FRONT_DETAILS`), as read, which `--only` leaves out. Writes a PNG
+// a view and an index.html, where every picture has the line that opens its view on the map. Builds
+// with VITE_E2E=1 and serves both versions, which must be in local R2, on port 4174.
+// (docs/dev/house-fronts.md, "Pictures")
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -64,6 +65,38 @@ export const READ_BLOCKS: Counted[] = [
   street('16th Avenue, block 1558', [-122.474769, 37.77768], 87, ['1558'], 19, 22)
 ];
 
+/** One part of a front, or one doubt about it, on a house that shows it. */
+interface FrontDetail {
+  name: string;
+  center: [number, number];
+  bearing: number;
+  theme?: Theme;
+}
+const detail = (
+  name: string,
+  center: [number, number],
+  bearing: number,
+  theme?: Theme
+): FrontDetail => ({ name, center, bearing, theme });
+
+export const FRONT_DETAILS: FrontDetail[] = [
+  detail('Window frames and cornices in the dark theme', [-122.433933, 37.770574], 171, 'dark'),
+  detail('Gables, bays and stairs', [-122.433691, 37.770629], 171),
+  detail('Shopfronts and awnings', [-122.435105, 37.760424], -94),
+  detail('Arched entries over a stair', [-122.455262, 37.778647], 81),
+  detail('Arched doors at the pavement', [-122.441586, 37.801508], -93),
+  detail('Balconies', [-122.474766, 37.77744], 87),
+  detail('Eaves', [-122.45787, 37.785414], 87),
+  detail('A sliver at a lot line, 30th Avenue', [-122.489518, 37.773786], 87),
+  detail('The foot of houses on a slope, Hill Street', [-122.428539, 37.755558], 180),
+  detail('The long side of a corner house', [-122.447654, 37.774787], -40),
+  detail('A Craftsman house', [-122.469338, 37.778448], 87),
+  detail('A garage in a half-sunk basement', [-122.469718, 37.77982], -93),
+  detail('A balcony over a stair, Greenwich Street', [-122.442083, 37.798259], -8),
+  detail('Blank towers before the entry, Orizaba', [-122.462826, 37.720769], -92),
+  detail('Floors 4.5 m high', [-122.433934, 37.770583], 171)
+];
+
 const THEMES: readonly Theme[] = ['light', 'dark'];
 const ZOOMS = [15.5, 17, 18] as const;
 /** Either side of zoom 15, where tiles with full fronts take over from zoom 14's plain walls. */
@@ -77,13 +110,15 @@ export type FrontView = ReviewView & {
   side: (typeof SIDES)[number];
 };
 
+const slugOf = (name: string): string => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
+
 const view = (
   { name, center, bearing }: FrontStreet,
   zoom: number,
   theme: Theme,
   side: FrontView['side']
 ): FrontView => ({
-  id: `${name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${theme}-z${zoom}-${side}`,
+  id: `${slugOf(name)}-${theme}-z${zoom}-${side}`,
   name: `${name}, zoom ${zoom}, ${theme}, ${side}`,
   center,
   zoom,
@@ -105,6 +140,14 @@ export const frontViews = (streets: readonly FrontStreet[]): FrontView[] =>
 /** Two views a street, as read and light: the last of zoom 14's tiles, then the first of 15's. */
 export const changeViews = (streets: readonly FrontStreet[]): FrontView[] =>
   streets.flatMap((s) => CHANGE_ZOOMS.map((zoom) => view(s, zoom, 'light', 'read')));
+
+/** One view a named point, as read, at the map's nearest zoom: the page shows its middle. */
+export const detailViews = (details: readonly FrontDetail[]): FrontView[] =>
+  details.map(({ theme = 'light', ...d }) => ({
+    ...view({ ...d, blocks: [] }, 18, theme, 'read'),
+    id: `detail-${slugOf(d.name)}`,
+    name: d.name
+  }));
 
 /** What to paste in the browser's console to stand where a picture was taken. */
 export const jumpLine = ({
@@ -176,7 +219,18 @@ ${row('change', 'the change<br>between tiles', change, change)}
 </table></section>`;
 }
 
-/** The page: a part a street, a row a view, each picture a link to itself in full. */
+const detailPart = (): string =>
+  `<section id="details"><h2>Named points</h2>
+<p>The middle of each picture, four times as large. Press one for all of it.</p>
+<div class="details">${detailViews(FRONT_DETAILS)
+    .map(
+      (v) =>
+        `<figure><a href="${v.id}.png"><img loading="lazy" src="${v.id}.png" alt="${esc(v.name)}"></a>` +
+        `<figcaption>${esc(v.name)}<code>${esc(jumpLine(v))}</code></figcaption></figure>`
+    )
+    .join('\n')}</div></section>`;
+
+/** The page: a part for the named points, then a part a street, a row a view, each picture a link to itself in full. */
 export function renderFrontsHtml(
   readVersion: string,
   guessedVersion: string,
@@ -196,13 +250,17 @@ export function renderFrontsHtml(
   tr > th:first-child { width: 7rem; } th { text-align: left; padding: 4px; }
   td { padding: 4px; } img { width: 100%; aspect-ratio: 16 / 10; display: block; background: #eee; }
   code { display: block; font-size: 12px; user-select: all; }
+  .details { display: grid; grid-template-columns: repeat(auto-fill, minmax(28rem, 1fr)); gap: 1rem; }
+  figure { margin: 0; } figure a { display: block; overflow: hidden; aspect-ratio: 16 / 10; }
+  figure img { transform: scale(4); image-rendering: auto; }
   .line td { padding: 0 4px 1rem 7.3rem; }
 </style></head><body>
 <h1>House fronts on the map</h1>
 <p>Left: dataset ${esc(readVersion)}, as it is. Right: dataset ${esc(guessedVersion)}, made with
 these blocks' photo readings hidden, so that every house here is guessed. Press a picture for its
 full size. To stand where one was taken, paste the line under it in the browser's console.</p>
-<nav>${links.join('')}</nav>
+<nav><a href="#details">Named points</a>${links.join('')}</nav>
+${detailPart()}
 ${streets.map(streetPart).join('\n')}
 </body></html>
 `;
@@ -222,14 +280,19 @@ async function main(argv: string[]): Promise<number> {
     console.error(USAGE);
     return 2;
   }
-  const streets = streetsNamed(flag('--only'));
+  const only = flag('--only');
+  const streets = streetsNamed(only);
   const built = spawnSync('npm', ['run', 'build'], {
     stdio: 'inherit',
     env: { ...process.env, VITE_E2E: '1' }
   });
   if (built.status !== 0) throw new Error('build failed');
   mkdirSync(out, { recursive: true });
-  const views = [...frontViews(streets), ...changeViews(streets)];
+  const views = [
+    ...frontViews(streets),
+    ...changeViews(streets),
+    ...(only === undefined ? detailViews(FRONT_DETAILS) : [])
+  ];
   for (const side of SIDES)
     for (const theme of THEMES)
       await captureVersion(

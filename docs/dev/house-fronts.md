@@ -170,6 +170,7 @@ An error after which the library cannot be trusted (`isTrap`: a trap, or a stack
 
 - `FRONT_STREETS` are the twelve streets of the design's trial. The readings hold no house of eight of them, so there both pictures are guesses. `READ_BLOCKS` are four blocks of the same streets where most houses were read. Each part of the page says how many were.
 - Each street is seen at zoom 15.5, 17 and 18 in both themes, the dataset as it is beside the one with the readings hidden, and once more at zoom 14.4 and 15.1, on either side of the change from zoom 14's tiles to zoom 15's.
+- `FRONT_DETAILS` are the points asked about by name (gables, shopfronts, balconies, a sliver at a lot line), each on one house at zoom 18; the page shows the middle of the picture, enlarged.
 - Each row of `index.html` has the line to paste in the console of a dev build to stand in the same place.
 
 The second dataset comes from a scratch lock of its own, with the readings of the blocks that hold any hidden (`--hide` refuses a block without one):
