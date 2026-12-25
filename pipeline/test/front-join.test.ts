@@ -6,7 +6,7 @@ import type { Pt, Ring } from '../../src/lib/solids/rings';
 import { frontFromBlobs, frontToBlobs } from '../lib/front-kit/blob';
 import { emptyFrontCounts, frontRows, Outlines } from '../lib/front-kit/city';
 import { siteOf } from '../lib/front-kit/frame';
-import { houseFront, isTrap, type House } from '../lib/front-kit/house';
+import { houseFront, isTrap, type House, type HouseFront } from '../lib/front-kit/house';
 import {
   addedTriangles,
   createFrontBuilder,
@@ -110,7 +110,7 @@ beforeAll(async () => {
   build = await createFrontBuilder();
 });
 
-function built(h: House): BuiltFront {
+function built(h: House): HouseFront {
   const got = houseFront(build, h);
   if ('fallback' in got) throw new Error(`${got.fallback}: ${got.why}`);
   return got;
