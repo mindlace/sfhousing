@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { GROUPS, SHARED } from '../groups/declare';
 import { importClosure } from '../lib/import-closure';
@@ -10,6 +11,27 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 /** The closure of `a.ts` in a tree that holds only `files`. */
 const closureOf = (files: Record<string, string>): string[] =>
   importClosure('/nowhere', ['a.ts'], (path) => files[path] ?? null);
+
+/** The first argument, as written, of each call in `file` that starts a program: sorted, once. */
+function programsOf(file: string): string[] {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(join(REPO_ROOT, file), 'utf8'),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const programs = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression.getText();
+      if (/^(exec|(\w+\.)?(run|execSync|execFile|execFileSync|spawn|spawnSync|fork))$/.test(callee))
+        programs.add(node.arguments[0].getText());
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return [...programs].sort();
+}
 
 describe('importClosure', () => {
   it('lists the entries and what they reach, sorted', () => {
@@ -61,6 +83,29 @@ describe('importClosure', () => {
     expect(closureOf({ 'a.ts': text, ...files })).toEqual(['a.ts', 'b.ts', 'c.ts']);
   });
 
+  it('takes the .ts beside a .js of the same name, as tsx does', () => {
+    expect(
+      closureOf({
+        'a.ts': "import './m.js';\nimport './n';\nimport './p.js';\nimport './d/';\n",
+        'm.js': '',
+        'm.ts': "import './deep';\n",
+        'n.js': '',
+        'n.ts': '',
+        'p.js': '',
+        'p.tsx': "import './deep';\n",
+        'd/index.js': '',
+        'd/index.ts': '',
+        'deep.ts': ''
+      })
+    ).toEqual(['a.ts', 'd/index.ts', 'deep.ts', 'm.ts', 'n.ts', 'p.tsx']);
+  });
+
+  it('follows the imports of a .js that has no .ts', () => {
+    expect(
+      closureOf({ 'a.ts': "import './m.js';\n", 'm.js': "import './deep.js';\n", 'deep.js': '' })
+    ).toEqual(['a.ts', 'deep.js', 'm.js']);
+  });
+
   it('stops at an import that names no file, and at an entry that is not there', () => {
     expect(() => closureOf({ 'a.ts': "import './gone.js';\n" })).toThrow(
       'unresolved import ./gone.js in a.ts'
@@ -96,17 +141,26 @@ describe('what the parts of the build run', () => {
     expect(GROUPS.simulation.entries).toContain('pipeline/steps/options-worker.ts');
   });
 
-  it('starts no program but tippecanoe and tar', () => {
-    const starters = closure.filter(
-      (f) => f.endsWith('.ts') && readFileSync(join(REPO_ROOT, f), 'utf8').includes('child_process')
-    );
-    // tiles.ts runs tippecanoe, a pinned tool of the map, and tar on the locked fonts.
-    expect(starters).toEqual(['pipeline/lib/exec.ts', 'pipeline/steps/tiles.ts']);
-    const runners = closure.filter(
-      (f) =>
-        f.endsWith('.ts') &&
-        /from '[^']*\/exec(\.js)?'/.test(readFileSync(join(REPO_ROOT, f), 'utf8'))
-    );
-    expect(runners).toEqual(['pipeline/steps/tiles.ts']);
+  it('starts only the programs listed here', () => {
+    const texts = closure
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => [f, readFileSync(join(REPO_ROOT, f), 'utf8')] as const);
+    const importers = (from: RegExp) => texts.filter(([, t]) => from.test(t)).map(([f]) => f);
+    expect(importers(/child_process/)).toEqual(['pipeline/lib/exec.ts', 'pipeline/steps/tiles.ts']);
+    expect(importers(/from '[^']*\/exec(\.js)?'/)).toEqual(['pipeline/steps/tiles.ts']);
+    // tile-join comes with tippecanoe, the pinned tool the map declares; tar unpacks the locked
+    // fonts; pmtiles is started by z12TileBytes, which only the invariants call.
+    expect(programsOf('pipeline/steps/tiles.ts')).toEqual([
+      "'pmtiles'",
+      "'tar'",
+      "'tile-join'",
+      "'tippecanoe'"
+    ]);
+    // exec.ts starts what it is given, and `which`.
+    expect(programsOf('pipeline/lib/exec.ts')).toEqual(["'which'", 'cmd']);
+    expect(texts.filter(([, t]) => /\bz12TileBytes\b/.test(t)).map(([f]) => f)).toEqual([
+      'pipeline/steps/tiles.ts'
+    ]);
+    expect(GROUPS.map.tools).toEqual(['tippecanoe']);
   });
 });

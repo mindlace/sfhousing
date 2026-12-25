@@ -9,6 +9,7 @@ import { mergeParts } from '../groups/part';
 import { runShared } from '../groups/shared';
 import { checkFunding, runSimulation } from '../groups/simulation';
 import { BuildError } from '../lib/build-error';
+import { run, which } from '../lib/exec';
 import { buildMode } from '../lib/build-mode';
 import { readFreewayLandSet } from '../lib/freeway-land';
 import {
@@ -45,6 +46,7 @@ import { overtureReleaseProblem } from '../sources/overture';
 import { checkDataset } from './check';
 import { GROUND_BIN, TERRAIN_PMTILES } from './ground-files';
 import { buildManifest, contentAddress, versionAddress, writeManifest } from './manifest';
+import { tippecanoeCheck, type ToolDeps } from './doctor';
 import { MESH_TILES_PMTILES } from './mesh-tiles';
 
 export interface BuildOpts {
@@ -66,6 +68,8 @@ export interface BuildOpts {
    * `<derivedRoot>/<datasetVersion>/`). Default `<repo>/pipeline/.cache/derived`.
    */
   derivedRoot?: string;
+  /** How the installed tools are asked their version (default: the machine's). */
+  tools?: ToolDeps;
 }
 
 export { BuildError };
@@ -112,6 +116,21 @@ export function roofFitsSampleProblem(lock: Lock, scratch: boolean): string | nu
     ? `${ROOF_FITS_ID} is a sample run: build it only from a scratch lock (--lock <path>)`
     : null;
 }
+
+/**
+ * Why the map's tiles cannot be made here, or null: its key names the pinned tippecanoe, so tiles
+ * made with another would pass for the pinned one's.
+ */
+export async function toolProblem(
+  tools: ToolDeps = { run, which },
+  skipTiles = false
+): Promise<string | null> {
+  if (skipTiles) return null;
+  const { ok, found, hint } = await tippecanoeCheck(tools);
+  if (ok) return null;
+  return `the map's tiles need the pinned tippecanoe: found ${found ?? 'no tippecanoe'}: ${hint}`;
+}
+
 /** SF housing stock (2023 Housing Inventory, Table 1); spec §4.9 V1. */
 const HOUSING_STOCK = { end2022: 413208, end2023: 415803 };
 const DERIVED_ROOT = join(REPO_ROOT, 'pipeline/.cache/derived');
@@ -161,6 +180,8 @@ export async function build(
   // Ground made for another basemap would have its shores and lakes in the wrong places.
   const groundProblem = groundLockProblem(lock);
   if (groundProblem) throw new BuildError(groundProblem);
+  const installed = await toolProblem(opts.tools, opts.skipTiles);
+  if (installed) throw new BuildError(installed);
   const datasetVersion = opts.datasetVersion ?? versionOf(REPO_ROOT, lock);
   const mode = buildMode(datasetVersion);
   const fixtureMode = mode === 'fixture';

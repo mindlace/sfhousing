@@ -85,6 +85,16 @@ describe('groupKey', () => {
     expect(moved(keysOf(lock, pin))).toEqual([false, true]);
   });
 
+  it.each([
+    ['simulation', 'SIMULATION_REVISION', [true, false]],
+    ['map', 'MAP_REVISION', [false, true]]
+  ])("raising the %s's revision moves its key only", (group, name, expected) => {
+    const raised = edited(`pipeline/config/${group}.ts`, (t) =>
+      t.replace(`export const ${name} = 1;`, `export const ${name} = 2;`)
+    );
+    expect(moved(keysOf(lock, raised))).toEqual(expected);
+  });
+
   it('an optional file that appears moves the key', () => {
     const file = 'pipeline/enrichment/market.json';
     const without: ReadFile = (path) => (path === file ? null : tree(path));

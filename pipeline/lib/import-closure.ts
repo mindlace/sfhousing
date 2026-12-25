@@ -36,9 +36,31 @@ function targetOf(file: string, specifier: string): string | null {
   return path.posix.join(path.posix.dirname(file), specifier);
 }
 
+/** What stands in for a specifier's extension, first to last, and for one that has none. */
+const EXTENSIONS: Record<string, readonly string[]> = {
+  '.js': ['.ts', '.tsx', '.js', '.jsx'],
+  '.jsx': ['.tsx', '.ts', '.jsx', '.js'],
+  '.mjs': ['.mts', '.mjs'],
+  '.cjs': ['.cts', '.cjs']
+};
+const RUNS = /\.[cm]?[jt]sx?$/;
+
+/** The files `target` may stand for, in the order tsx tries them: a `.ts` before its `.js`. */
+function candidatesOf(target: string): string[] {
+  const bare = target.replace(/\/$/, '');
+  const extension = path.posix.extname(bare);
+  const swaps = EXTENSIONS[extension];
+  if (swaps) return swaps.map((e) => bare.slice(0, -extension.length) + e);
+  return [
+    bare,
+    ...EXTENSIONS['.js'].map((e) => `${bare}${e}`),
+    ...EXTENSIONS['.js'].map((e) => `${bare}/index${e}`)
+  ];
+}
+
 /**
  * Every file `entries` reach by import, themselves included: sorted, repo-relative. Packages are
- * left out, and what is not a `.ts` file (JSON) is listed but not read. The text is searched, not
+ * left out, and what is not code (JSON) is listed but not read. The text is searched, not
  * parsed: an import that names only types among its braces is counted, and so is one in a comment.
  * Throws on a specifier that names no file.
  */
@@ -52,17 +74,12 @@ export function importClosure(
   for (const file of reached) {
     const source = read(file);
     if (source === null) throw new Error(`no ${file} under ${repoRoot}`);
-    if (!file.endsWith('.ts')) continue;
+    if (!RUNS.test(file)) continue;
     const text = source.toString().replace(TYPES_ONLY, '');
     for (const [, , specifier] of text.matchAll(SPECIFIER)) {
       const target = targetOf(file, specifier);
       if (target === null) continue;
-      const found = [
-        target,
-        target.replace(/\.js$/, '.ts'),
-        `${target}.ts`,
-        `${target}/index.ts`
-      ].find((f) => read(f) !== null);
+      const found = candidatesOf(target).find((f) => read(f) !== null);
       if (found === undefined) throw new Error(`unresolved import ${specifier} in ${file}`);
       reached.add(found);
     }

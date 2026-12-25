@@ -1,6 +1,12 @@
 // Settings of the map group, which no simulation step reads (docs/dev/pipeline.md).
 import type { BuildMode } from '../lib/build-mode.js';
 
+/**
+ * Raise it to publish new files when nothing the map's key covers has changed: a package upgrade
+ * that `--fresh --compare` finds has changed them.
+ */
+export const MAP_REVISION = 1;
+
 export const BBOX = { w: -122.53, s: 37.69, e: -122.34, n: 37.84 } as const;
 /** The pinned tools only the map runs. */
 export const MAP_TOOL_VERSIONS = { tippecanoe: '2.79.0', pmtiles: '1.31.2' } as const;

@@ -2,6 +2,12 @@
 import type { BuildMode } from '../lib/build-mode.js';
 import { BAND_MAX_M } from '../sb79-config.js';
 
+/**
+ * Raise it to publish new files when nothing the simulation's key covers has changed: a package
+ * upgrade that `--fresh --compare` finds has changed them.
+ */
+export const SIMULATION_REVISION = 1;
+
 export const CELL_SIZE_M = 1000;
 
 /** The DuckDB variables of the simulation's SQL, beside the shared ones. */
