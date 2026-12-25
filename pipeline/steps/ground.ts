@@ -129,8 +129,10 @@ async function writeRequest(o: GroundCommandOpts, work: string): Promise<string>
   writeFileSync(farMasks, JSON.stringify(await maskTiles(basemap, farTiles, far.maskZoom)));
 
   const decks = decksFileOf(lock, o.rawDir, o.byName)!;
+  // The fill tells abutment from low ground by the deck's height to within `abutmentM`, so a line
+  // whose height was not read has no part in it.
   const deckLines = parseDeckLines(JSON.parse(readFileSync(decks, 'utf8')))
-    .filter((line) => line.slab)
+    .filter((line) => line.slab && line.rule !== 'worked-out')
     .map((line) => line.stations);
 
   const tiles = [...lidarTilesOf(readLidarLock(o.lidarLockPath), o.rawDir, o.byName)];

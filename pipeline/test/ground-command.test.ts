@@ -58,7 +58,7 @@ const FAR_DM = Int16Array.from({ length: SIDE * SIDE }, (_, i) => (i * 11) % 790
 const REFILLS = '[\n{"lngLat": [-122.4, 37.7], "changeM": -5.1}\n]\n';
 const NOW = '2026-12-21T00:00:00.000Z';
 
-/** A deck with a slab, and a path with none. */
+/** A deck with a slab, a path with none, and a deck no height was read for. */
 const DECK: DeckLine = {
   id: 'w1',
   structure: null,
@@ -74,6 +74,7 @@ const DECK: DeckLine = {
   approachAtEdge: [false, false]
 };
 const PAINT: DeckLine = { ...DECK, id: 'w2', paint: 'path', slab: false };
+const GUESSED: DeckLine = { ...DECK, id: 'w3', rule: 'worked-out' };
 
 const dirs: string[] = [];
 let lines: { out: string[]; err: string[] };
@@ -120,7 +121,7 @@ function setup() {
     source('protomaps-basemap', 'protomaps-basemap.pmtiles', basemap),
     source('usgs-3dep-13', 'usgs-3dep-13/n38w123.tif', text('usgs'))
   ];
-  const decks = source(DECKS_ID, DECKS_FILES.decks, text(JSON.stringify([DECK, PAINT])));
+  const decks = source(DECKS_ID, DECKS_FILES.decks, text(JSON.stringify([DECK, PAINT, GUESSED])));
   const upstreamVersion = decksUpstreamVersion(decksInputsOf({ sources }, null, 'c'.repeat(64)));
   writeLock(lockPath, { sources: [...sources, { ...decks, upstreamVersion }] });
   writeLock(lidarLockPath, {
@@ -246,6 +247,17 @@ describe('ground', () => {
     expect(farMasks.map(({ x, y }) => [x, y])).toEqual([[163, 395]]);
     expect(farMasks[0].land.length).toBeGreaterThan(0);
     expect(existsSync(dirname(request.masks))).toBe(false);
+  });
+
+  it('hands over the slabs whose height was read, never a worked-out one', async () => {
+    const s = setup();
+    const python = composer();
+    await groundCommand(optsOf(s, python.run));
+    const lock = readLock(s.lockPath);
+    const decks = rawPath(s.rawDir, lock.sources.find((e) => e.id === DECKS_ID)!.files[0]);
+    const locked: DeckLine[] = JSON.parse(readFileSync(decks, 'utf8'));
+    expect(locked.map((line) => line.rule)).toEqual(['recovered', 'recovered', 'worked-out']);
+    expect(python.calls[0].request.deckLines).toEqual([DECK.stations]);
   });
 
   it('locks nothing when the Python run fails', async () => {

@@ -133,7 +133,10 @@ def under_line(line, shape):
 
 def lay_street(surface, ground, a, b, width):
   """(surface with a street, its heights at a and b). The street runs at a straight grade from a to
-  b (x, y), `width` across: between the median of the measured `ground` within END_M of each."""
+  b (x, y), `width` across: between the median of the measured `ground` within END_M of each.
+
+  Unlike `refill` it writes over measured cells: at the street's sides these are the embankment's
+  face, and kept they would stand in the street."""
   row, col = np.nonzero(np.isfinite(ground))
   ends = []
   for x, y in (a, b):

@@ -1703,10 +1703,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/fb542738a21039d24099ae8412ddf88aefb7b2e21df5f197808ec3cd0a0a0983.bin",
-          "bytes": 4216150,
+          "archiveKey": "sources/055ecb24930a289eb0613395856bbd6ca27ddd766cdf8e05cc2a0c2c9e4ff846.bin",
+          "bytes": 4216171,
           "name": "ground-surface/ground.bin",
-          "sha256": "fb542738a21039d24099ae8412ddf88aefb7b2e21df5f197808ec3cd0a0a0983",
+          "sha256": "055ecb24930a289eb0613395856bbd6ca27ddd766cdf8e05cc2a0c2c9e4ff846",
           "url": "derived:ground-surface/ground.bin"
         },
         {
@@ -1717,17 +1717,17 @@
           "url": "derived:ground-surface/far.bin"
         },
         {
-          "archiveKey": "sources/bf6720254ddb23e7a91405259e5d7172423cf2114e975ab9d21a148df46d3a9c.json",
-          "bytes": 26636,
+          "archiveKey": "sources/b7828c90ddd87c470f3dc1de14a5272b68a8314ae43bdcdffdf1e01c1d5220bd.json",
+          "bytes": 24958,
           "name": "ground-surface/refills.json",
-          "sha256": "bf6720254ddb23e7a91405259e5d7172423cf2114e975ab9d21a148df46d3a9c",
+          "sha256": "b7828c90ddd87c470f3dc1de14a5272b68a8314ae43bdcdffdf1e01c1d5220bd",
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/9eea8034fb43bdc4dcb84c2d41a97d00f57b9ec92060640e3218346b3680e88a.json",
+          "archiveKey": "sources/0153cab9eb35e2221e644d9e0bfd50170cfed156f657e18ac52e151001399311.json",
           "bytes": 498,
           "name": "ground-surface/inputs.json",
-          "sha256": "9eea8034fb43bdc4dcb84c2d41a97d00f57b9ec92060640e3218346b3680e88a",
+          "sha256": "0153cab9eb35e2221e644d9e0bfd50170cfed156f657e18ac52e151001399311",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -1735,9 +1735,9 @@
       "id": "ground-surface",
       "label": "Ground surface (USGS 3DEP LiDAR 2023, USGS 1/3 arc-second and OpenStreetMap)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-25T11:37:29.577Z",
+      "retrievedAt": "2026-12-25T12:14:13.907Z",
       "rowCount": 21233664,
-      "upstreamVersion": "ground/1 code=97c7501fb5cd config=8e6b4c2f6929 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe bridge-decks=e3b41a0b244c usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "ground/1 code=dfb91c67e809 config=8e6b4c2f6929 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe bridge-decks=e3b41a0b244c usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [

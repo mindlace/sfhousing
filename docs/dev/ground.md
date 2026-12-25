@@ -50,18 +50,18 @@ Zoom out and a terrain tile reaches past the grid: to Marin, the East Bay and do
 
 ## The deck fill
 
-The LiDAR tiles fill unmeasured ground from every point round it. Under an overpass that takes in the abutments, so the street beneath rises towards the deck. `refill.py` takes a deck to be a group of class 17 cells and the unmeasured cells within `shadowM`, finds the measured cells round it, drops the abutments, and fills between the low ones at a straight grade. Cells past them whose nearest neighbour is abutment keep the old fill. Measured cells never change. A deck across tile edges is filled in one window.
+The LiDAR tiles fill unmeasured ground from every point round it. Under an overpass that takes in the abutments, so the street beneath rises towards the deck. `refill.py` takes a deck to be a group of class 17 cells and the unmeasured cells within `shadowM`, finds the measured cells round it, drops the abutments, and fills between the low ones at a straight grade. Cells past them whose nearest neighbour is abutment keep the old fill. The fill never changes a measured cell. A deck across tile edges is filled in one window.
 
-**Decks the LiDAR does not mark.** By length, about 18% of street, 32% of foot and cycle and 40% of rail bridges have no class 17 point. For these `add_unseen_decks` (`compose.py`) lays the locked `bridge-decks` lines that have a slab into the deck cells, each cell at its line's height and inside its line's own width. A cell stays as it was where a class 17 cell lies under the same line within 10 m along it, and past the survey. The fill then treats both alike. So `ground` needs `decks` to have run, and `decks` never reads the ground.
+**Decks the LiDAR does not mark.** By length, about 18% of street, 32% of foot and cycle and 40% of rail bridges have no class 17 point. For these `add_unseen_decks` (`compose.py`) lays locked `bridge-decks` lines into the deck cells, each cell at its line's height and inside its line's own width. The lines are those with a slab whose height was read; a line whose rule is `worked-out` stays out. The fill tells abutment from low ground by the deck's height to within `abutmentM`, so a guessed height would decide which is which: at Daly City's BART station three guessed tracks made part of the platform beside them pass as low ground, and dug a dent beside it. A cell stays as it was where a class 17 cell lies under the same line within 10 m along it, and past the survey. The fill then treats both alike. So `ground` needs `decks` to have run, and `decks` never reads the ground.
 
-**A street laid by hand.** `GROUND.streetsUnder` lists streets to lay (`lay_street`, `refill.py`): a straight grade between the median measured ground within 3 m of each end, over the street's width, after the fill. There is one, Blanken Avenue under 101 at -122.3955, 37.7109. The strip with no points there is wider than `shadowM`, so the fill sees only the embankment, 10 m above the street; `shadowM` 6, 8 and 10 do not mend it, and the deck has its class 17 points, so no line is laid there. It runs from 8.6 to 7.4 m. `refills.json` does not list it; the command prints its two ends.
+**A street laid by hand.** `GROUND.streetsUnder` lists streets to lay (`lay_street`, `refill.py`): a straight grade between the median measured ground within 3 m of each end, over the street's width, after the fill. Unlike the fill it writes over measured cells: at the street's sides these are the embankment's face, and kept they would stand in the street (13 cells at Blanken Avenue, 0.8 to 13.1 m lower). There is one, Blanken Avenue under 101 at -122.3955, 37.7109. The strip with no points there is wider than `shadowM`, so the fill sees only the embankment, 10 m above the street; `shadowM` 6, 8 and 10 do not mend it, and the deck has its class 17 points, so no line is laid there. It runs from 8.6 to 7.4 m. `refills.json` does not list it; the command prints its two ends.
 
-`refills.json` has a record a deck, the largest change first: `lngLat`, `cells`, `changeM`, `rule` (`grade` or `as-measured`), `lowRim` and `rim`. The live run finds 235 decks, grades 190 and refills 836,746 cells.
+`refills.json` has a record a deck, the largest change first: `lngLat`, `cells`, `changeM`, `rule` (`grade` or `as-measured`), `lowRim` and `rim`. The live run finds 220 decks, grades 179 and refills 833,871 cells.
 
 What it misses:
 
 - **Two levels.** Where decks cross, only the higher is seen, so an abutment of the lower can pass as low ground.
-- **A station's platform.** The LiDAR marks the platform of Daly City's BART station as ground, at 86 m over a street at 80. The lines of its tracks refill the unmeasured strip beside it, which stands 2.3 m lower than the platform for about 25 m (-122.46857, 37.70666).
+- **Decks with a guessed height** and no class 17 point: the ground under them stays the tiles' own.
 
 ## The files
 
@@ -98,7 +98,7 @@ Both are optional manifest entries, `terrain` and `ground`, present when the loc
 
 **Reuse.** An earlier run with the same code, config and inputs is restored from `ground-index/<key>.json` in the shared cache (`ground: reused <key>`). `--force` runs in full.
 
-**Time and size** (M5 Pro, 12 processes, points cached): 214 to 262 s, beside other work on the machine; 157 s and 6.0 GB at the peak over all processes on a quiet one, before it read the deck lines and the 46 tiles that only they cross. `ground.bin` is 4,216,150 B, `far.bin` 667,395 B (4 s of the run) and `terrain.pmtiles` 8,345,375 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m.
+**Time and size** (M5 Pro, 12 processes, points cached): 214 to 262 s, beside other work on the machine; 157 s and 6.0 GB at the peak over all processes on a quiet one, before it read the deck lines and the 37 tiles that only they cross. `ground.bin` is 4,216,171 B, `far.bin` 667,395 B (4 s of the run) and `terrain.pmtiles` 8,345,410 B. 80.4% of the land samples are covered by the survey; heights run from -6.2 to 399.2 m.
 
 ## V44
 
@@ -127,7 +127,7 @@ About 20 houseboats on Mission Creek stand at 1.0, the water's level, where abou
 
 ## After a change
 
-- A LiDAR, basemap or USGS change, new bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: run `ground`, commit the lock, then `build`. For code or `GROUND`, also `ground --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
+- A LiDAR, basemap or USGS change: run `decks`, then `ground`, commit the lock, then `build`. New bridge decks, or a change to `GROUND` or `GROUND_CODE_PATHS`: the same from `ground`. For code or `GROUND`, also `ground --fixture` and `fixture --update-golden` ([pipeline.md](pipeline.md), Fixture).
 - Compare the new grid with the old one. List each connected place that changed, and look at the large ones on an aerial photo: the basemap and the LiDAR tiles are both wrong in places along the shore.
 - `npx tsx scripts/scenario-diff.ts <datasetDir> --against <version>` shows that the simulation's files did not move.
 - `npx tsx scripts/low-zoom-gate.ts --before <pmtiles> --after <pmtiles>` shows that zooms 12 and 13 lost no buildings.

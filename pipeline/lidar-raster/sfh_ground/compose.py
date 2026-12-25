@@ -11,7 +11,8 @@ request.json:
              of zoom `maskZoom`
   ept        {url, cache}, the point cloud; --las files (EPSG:3857) stand in for it in tests
   jobs, out  processes, and the folder to write to
-  deckLines  the bridge decks with a slab, each its stations [lng, lat, topM, leftM, rightM]
+  deckLines  the bridge decks with a slab and a height that was read, each its stations
+             [lng, lat, topM, leftM, rightM]
   streetsUnder  [{name, line: [[lng, lat], [lng, lat]], widthM}], the streets laid by hand
   abutmentM, shadowM, rimCells, lowShare, scanDepth, surveyGapM, blendM, seaM, lakeRimShare
 
