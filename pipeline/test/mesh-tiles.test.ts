@@ -1738,7 +1738,8 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(fronts).toBeGreaterThan(0);
     expect(fronts).toBeLessThan(result.counts['mesh_tiles.triangles_no_ground']);
     expect(checkV43(result.counts, false).ok).toBe(true);
-    expect(checkV45(result.counts, false).ok).toBe(true);
+    // `build` adds how many records the lock has
+    expect(checkV45({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
     expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
     // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
@@ -1873,7 +1874,8 @@ describe('writeMeshTiles and the rows of fronts.parquet', () => {
                          AS tile_x) FROM it`
     );
     expect(counts['mesh_tiles.fronts.houses']).toBe(7);
-    expect(checkV45(counts, false).ok).toBe(true);
+    // `build` adds how many records the lock has
+    expect(checkV45({ ...counts, 'fronts.records': 7 }, false).ok).toBe(true);
   });
 
   it('counts a neighbour whose shape is no polygon', async () => {
