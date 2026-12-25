@@ -19,6 +19,7 @@ import {
   solidsConfigHash,
   solidsFilesOf,
   solidsInputsOf,
+  solidsLiveProblem,
   solidsLockProblem,
   solidsStaleWarnings,
   solidsUpstreamVersion
@@ -148,6 +149,23 @@ describe('building-solids artifact', () => {
     expect(solidsStaleWarnings(older, survey, code)).toEqual([
       expect.stringContaining('derived from usgs-lidar-sf -, the LiDAR lock has')
     ]);
+  });
+
+  it('ships no fronts made without the LiDAR', () => {
+    const made = (lidar: Lock | null, without: string[] = []): Lock => {
+      const lock = lockWith(everySource);
+      const upstreamVersion = solidsUpstreamVersion(solidsInputsOf(lock, lidar, code));
+      const sources = lock.sources.filter((s) => !without.includes(s.id));
+      return { sources: [...sources, { ...sourceEntry(SOLIDS_ID, 'x'), upstreamVersion }] };
+    };
+    expect(solidsLiveProblem(made(null))).toMatch(/fetch --restore --lidar, then .* solids$/);
+    expect(solidsLiveProblem(made(survey))).toBeNull();
+    // no house has a front: the LiDAR chose nothing
+    expect(solidsLiveProblem(made(null, ['building-fronts']))).toBeNull();
+    // none, and one that solidsLockProblem reports
+    expect(solidsLiveProblem(lockWith(everySource))).toBeNull();
+    const odd = { sources: [...lockWith(everySource).sources, sourceEntry(SOLIDS_ID, 'x')] };
+    expect(solidsLiveProblem(odd)).toBeNull();
   });
 
   it('names the config by both of its parts', () => {

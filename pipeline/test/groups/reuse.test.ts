@@ -172,6 +172,26 @@ describe('the order in which a live build asks for its artifacts', () => {
   });
 });
 
+describe('the LiDAR behind the solids of a live build', () => {
+  const blind = (sources: LockEntry[]) =>
+    sources.map((s) => {
+      const upstreamVersion = s.upstreamVersion.replace(/usgs-lidar-sf=\w{12}/, 'usgs-lidar-sf=-');
+      return s.id === SOLIDS_ID ? { ...s, upstreamVersion } : s;
+    });
+
+  it('stops on solids whose houses were made without it, naming both commands', async () => {
+    await expect(build(edited(blind))).rejects.toThrow(
+      /^building-solids were made without the LiDAR.*: run npm run pipeline -- fetch --restore --lidar, then npm run pipeline -- solids$/
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
+  it('is not asked of a scratch or a fixture build', async () => {
+    for (const over of [{ scratch: true }, { datasetVersion: 'fixture-0' }])
+      await expect(build(edited(blind, over))).resolves.toBeDefined();
+  });
+});
+
 describe('the house fronts a live build needs', () => {
   const hidden = (sources: LockEntry[]) =>
     sources.map((s) => {

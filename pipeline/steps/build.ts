@@ -57,6 +57,7 @@ import {
 import {
   SOLIDS_ID,
   solidsFilesOf,
+  solidsLiveProblem,
   solidsLockProblem,
   solidsStaleWarnings
 } from '../lib/solids/artifact';
@@ -176,8 +177,10 @@ function artifactProblem(lock: Lock, isShipped: boolean): string | null {
     // that ship were made with every reading.
     (isShipped ? frontsLiveProblem(lock) : null) ??
     frontsLockProblem(lock) ??
-    // Solids derived from other footprints, parcels or boxes would draw the wrong buildings.
+    // Solids derived from other footprints, parcels or boxes would draw the wrong buildings. Those
+    // that ship have the bodies that the LiDAR chose.
     missing(SOLIDS_ID, 'solids') ??
+    (isShipped ? solidsLiveProblem(lock) : null) ??
     solidsLockProblem(lock)
   );
 }

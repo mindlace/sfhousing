@@ -103,7 +103,7 @@ export function parseSolidsUpstreamVersion(s: string): {
     if (!m) throw new Error(`${SOLIDS_ID} upstreamVersion has a bad field '${f}'`);
     kv.set(m[1], m[2]);
   }
-  // an artifact locked before the survey was recorded reads as made without one, which warns
+  // an artifact locked before the survey was recorded reads as made without one
   for (const k of ['code', 'config', ...SOLIDS_RECORDED])
     if (!kv.has(k) && k !== LIDAR_SOURCE)
       throw new Error(`${SOLIDS_ID} upstreamVersion lacks '${k}'`);
@@ -142,6 +142,25 @@ export function solidsLockProblem(lock: Lock): string | null {
       );
   }
   return clauses.length ? `${clauses.join('; ')}: ${HINT}` : null;
+}
+
+/**
+ * Why a live build that is not scratch cannot be made of the lock's solids, or null: its houses
+ * have fronts, and the bodies behind them were chosen without the LiDAR, so that every one is
+ * today's. A malformed entry is solidsLockProblem's to report.
+ */
+export function solidsLiveProblem(lock: Lock): string | null {
+  const entry = entryOf(lock, SOLIDS_ID);
+  if (!entry || !entryOf(lock, 'building-fronts')) return null;
+  try {
+    if (LIDAR_SOURCE in parseSolidsUpstreamVersion(entry.upstreamVersion).sources) return null;
+  } catch {
+    return null;
+  }
+  return (
+    `${SOLIDS_ID} were made without the LiDAR, every house with today's body: ` +
+    'run npm run pipeline -- fetch --restore --lidar, then npm run pipeline -- solids'
+  );
 }
 
 /**

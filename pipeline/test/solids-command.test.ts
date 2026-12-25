@@ -1096,7 +1096,7 @@ describe('the house fronts of the mini', () => {
     expect(said).toContain(
       "LiDAR tiles missing or not as locked, 1 of 1 (fetch --restore --lidar gets them): every house's body is today's"
     );
-    // so that `build` warns, and no later run takes these files for the ones the LiDAR gives
+    // so that a build that ships refuses it, and no later run takes these files for the ones the LiDAR gives
     expect(solidsEntry(c).upstreamVersion).toMatch(/ usgs-lidar-sf=[0-9a-f]{12}/);
     expect(solidsEntry(blind).upstreamVersion).toContain(' usgs-lidar-sf=-');
     expect(countOf(said, 'no_lidar')).toBe(
@@ -1109,6 +1109,53 @@ describe('the house fronts of the mini', () => {
         readFileSync(fileOf(c, solidsEntry(c), name))
       );
   }, 60_000);
+
+  describe('on the committed lock', () => {
+    /** The mini's lock and files where a repository has its committed lock. */
+    const committed = (): Copy => {
+      const copy = miniCopy(true);
+      mkdirSync(join(copy.dir, 'pipeline'));
+      const lockPath = join(copy.dir, 'pipeline', 'sources.lock.json');
+      cpSync(copy.lockPath, lockPath);
+      return { ...copy, lockPath, repoRoot: copy.dir };
+    };
+    const tileOf = (copy: Copy) =>
+      join(copy.rawDir, readLock(join(MINI, 'lidar.lock.json')).sources[0].files[0].name);
+
+    it.each([
+      ['is missing', (path: string) => rmSync(path), /missing raw file usgs-lidar-sf\/\S+\.sfhl/],
+      [
+        'differs',
+        (path: string) => writeFileSync(path, 'another'),
+        /sha256 mismatch for usgs-lidar-sf\/\S+\.sfhl/
+      ]
+    ])('stops when a LiDAR tile %s, naming it and the command', async (_, spoil, fault) => {
+      const copy = committed();
+      spoil(tileOf(copy));
+      const before = readFileSync(copy.lockPath, 'utf8');
+      const said: string[] = [];
+      expect(await run(copy, said)).toBe(1);
+      expect(said).toHaveLength(1);
+      expect(said[0]).toMatch(/^err the LiDAR is not as locked/);
+      expect(said[0]).toMatch(fault);
+      expect(said[0]).toMatch(/\nrun npm run pipeline -- fetch --restore --lidar$/);
+      expect(readFileSync(copy.lockPath, 'utf8')).toBe(before);
+    });
+
+    it('stops with no LiDAR lock', async () => {
+      const copy = committed();
+      const said: string[] = [];
+      const lidarLockPath = join(copy.dir, 'none.lock.json');
+      const code = await solidsCommand({
+        ...copy,
+        fixture: true,
+        lidarLockPath,
+        out: (l) => said.push(l),
+        err: (l) => said.push(`err ${l}`)
+      });
+      expect([code, said]).toEqual([1, [expect.stringMatching(/^err .*no LiDAR lock/s)]]);
+    });
+  });
 
   it('leaves pieces.parquet and buildings.parquet as they are without fronts', async () => {
     const bare = withoutFronts();
