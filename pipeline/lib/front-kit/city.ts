@@ -12,9 +12,6 @@ import { frontToBlobs } from './blob.js';
 import { FRONT_RETRIES, houseFront, isTrap, type HouseFront } from './house.js';
 import { addedTriangles, FRONT_FALLBACKS, pieceKey, type FrontBuilder } from './join.js';
 
-/** What the kit had no type for, beside `FRONT_FALLBACKS`. */
-export const FRONT_OUTCOMES = FRONT_FALLBACKS;
-
 export const FRONT_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER',
   type: 'VARCHAR', source: 'VARCHAR', fallback: 'VARCHAR', why: 'VARCHAR',
   added_triangles: 'INTEGER', level_m: 'DOUBLE', body: 'VARCHAR',
@@ -90,8 +87,9 @@ export function emptyFrontCounts(): Record<string, number> {
       '.read',
       '.guessed',
       ...FRONT_TYPES.map((t) => `.type.${t}`),
-      ...FRONT_OUTCOMES.map((f) => `.fallback.${f}`),
+      ...FRONT_FALLBACKS.map((f) => `.fallback.${f}`),
       ...FRONT_RETRIES.map((r) => `.retry.${r}`),
+      '.untidied',
       '.added_triangles',
       '.added_mean_x10',
       '.max_added'
@@ -169,7 +167,7 @@ export function frontRows(
         neighbours: city.neighbours.near([bid], sides).map(([outer]) => outer),
         otherLots: city.lots.near(ownLots, sides)
       });
-      return 'fallback' in got ? got : { retries: got.retries, columns: drawnColumns(got, own) };
+      return 'fallback' in got ? got : { ...got, columns: drawnColumns(got, own) };
     } catch (error) {
       if (isTrap(error)) throw error;
       const why = error instanceof Error ? error.message : String(error);
@@ -198,6 +196,7 @@ export function frontRows(
     counts[`solids.fronts.${record.source}`]++;
     counts[`solids.fronts.type.${record.type}`]++;
     for (const retry of got.retries) counts[`solids.fronts.retry.${retry}`]++;
+    counts['solids.fronts.untidied'] += got.untidied;
     counts['solids.fronts.added_triangles'] += sum;
     counts['solids.fronts.max_added'] = Math.max(counts['solids.fronts.max_added'], sum);
     counts['solids.fronts.added_mean_x10'] = Math.round(

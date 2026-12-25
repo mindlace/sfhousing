@@ -75,6 +75,15 @@ export const FRONT_KIT = {
      */
     roomsOnPlinthM: 3.3,
     plinthM: [0.3, 1.7],
+    /** The least plinth under a door up a stair, as far as its floors can spare it. */
+    stairPlinthM: 0.55,
+    /**
+     * Under one floor of a cottage's or a Craftsman's rooms that has no room for a whole floor
+     * below it: a low basement, from which a stair goes up.
+     */
+    basementM: [1.6, 2],
+    /** The least floor where the wall ends at the eaves of a gable, under the roof edge. */
+    underEavesM: 2,
     apartmentPlinthMaxM: 0.9,
     /** A floor may lie this far under the pavement and still have windows. */
     sunkFloorM: 0.3
@@ -170,7 +179,16 @@ export const FRONT_KIT = {
   /** Shop glass: the longest shopfront with one door, the least; its most and least height. */
   shop: { mostM: 7.5, leastM: 2.2, mostTallM: 3.9, leastTallM: 2, splitClimbM: 0.6 },
   /** Out from the wall, from under the next floor down to its lip, over a share of the shop. */
-  awning: { outM: 1, dropM: 0.5, lipM: 0.25, clearM: 2.05, overShopM: 3.15, share: 0.8, mostM: 9 },
+  awning: {
+    outM: 1,
+    dropM: 0.5,
+    leastDropM: 0.3,
+    lipM: 0.25,
+    clearM: 2.05,
+    overShopM: 3.15,
+    share: 0.8,
+    mostM: 9
+  },
   roof: {
     /** What stands on the roof edge: how far out over the wall, into the roof, and its own eave. */
     outM: 0.25,
@@ -275,7 +293,18 @@ export const FRONT_KIT = {
     /** The most of it that the pavement may hide. */
     mostSunkM: 0.3
   },
-  corner: { setbackM: 0.5, windowM: 1.1, pitchM: 4.2, sameRoofM: 0.5 },
+  corner: {
+    setbackM: 0.5,
+    windowM: 1.1,
+    pitchM: 4.2,
+    sameRoofM: 0.5,
+    /**
+     * Its lowest floor, with a garage behind it, has a window under about every second column. The
+     * wall counts them from this far over the pavement, so that a sill is a metre over it, and has
+     * none with less than `leastTallM` from there to the next floor.
+     */
+    ground: { overPavementM: 0.15, leastTallM: 2.2 }
+  },
   /** How far around a front to look for a neighbour's building, and the step of the look. */
   room: { mostM: 10, stepM: 0.25, reachM: 1 },
   /** Joining a front to today's shape of its house (`join.ts`, `house.ts`). */
@@ -297,6 +326,8 @@ export const FRONT_KIT = {
      * kit's straight walls meet a body rounded to the grid they are a dozen or two a house.
      */
     simplifyM: 0.02,
+    /** A corner of the joined shape this far under the base goes down to the foot. */
+    deepUnderM: 5,
     /**
      * A lot with less of the front metre than this along the front gets none of the front. Many
      * houses pass their lot line by a hand's breadth, and a cut there costs triangles for a sliver.
@@ -323,8 +354,8 @@ export const FRONT_KIT = {
     runOn: { mostM: 1, slantM: 0.2, cornerM: 3, sideFromM: 2, sideToM: 4 },
     /**
      * A corner side's front ends where the house's own wall does: an end over `pastEndM` long with
-     * no wall within this behind the line is taken off. The corner wall stands 0.5 to 0.85 m behind
-     * the line, so that what is nearer needs no block behind it.
+     * no wall within this behind the line is taken off. The corner wall stands 0.5 m behind the line
+     * and goes on into the house, so that what is nearer needs no block behind it.
      */
     cornerBackM: 1,
     /** The most a front is shortened at an end that would stand in a neighbour's building. */

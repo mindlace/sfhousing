@@ -86,6 +86,8 @@ export interface PieceWithFront {
 export interface BuiltFront {
   /** By `pieceKey`. */
   pieces: Map<string, PieceWithFront>;
+  /** How many of them could not be tidied: that would have moved a corner out of the shape. */
+  untidied: number;
 }
 /** A piece in `BuiltFront.pieces`: its lot, '' for the piece on no lot. */
 export const pieceKey = (p: Pick<ArtifactPiece, 'parcelId'>): string => p.parcelId ?? '';
@@ -367,7 +369,9 @@ function rounded(
   mesh: ReturnType<Manifold['getMesh64']>,
   sources: ReadonlyMap<number, Source>,
   l: Local,
-  topM: number
+  topM: number,
+  /** Corners as low as this go to the foot: nothing that is seen stands there. */
+  deepM: number
 ): PieceWithFront {
   const { numProp, vertProperties, triVerts, runIndex, runOriginalID, faceID } = mesh;
   const count = vertProperties.length / numProp;
@@ -377,7 +381,7 @@ function rounded(
   for (let v = 0; v < count; v++) {
     const [x, y, z] = vertProperties.subarray(v * numProp, v * numProp + 3);
     metres.push([x, y, z]);
-    isFoot.push(z <= -footM + 1e-3);
+    isFoot.push(z <= deepM);
     corners.push([
       l.x0 + Math.round(x / l.stepM),
       l.y0 + Math.round(y / l.stepM),
@@ -492,7 +496,7 @@ function clearOf(rings: Ring[], neighbours: readonly Ring[], onOthers: Ring[]): 
 
 /** Triangles the fronts add to the pieces, by piece. */
 export function addedTriangles(
-  built: BuiltFront,
+  built: Pick<BuiltFront, 'pieces'>,
   pieces: readonly ArtifactPiece[]
 ): Map<string, number> {
   return new Map(
@@ -502,6 +506,23 @@ export function addedTriangles(
       return [pieceKey(p), now - solidTriangles(p.mesh)];
     })
   );
+}
+
+/**
+ * The shape less the edges that hardly move it. On a wall that is all but flat the library can put a
+ * corner far outside the shape, even kilometres: then null.
+ */
+function tidied(whole: Manifold): Manifold | null {
+  const { simplifyM, gridStepM } = FRONT_KIT.join;
+  const tidy = whole.simplify(simplifyM);
+  const [was, is] = [whole.boundingBox(), tidy.boundingBox()];
+  const isMoved = [0, 1, 2].some(
+    (k) =>
+      Math.abs(was.min[k] - is.min[k]) > gridStepM || Math.abs(was.max[k] - is.max[k]) > gridStepM
+  );
+  if (!isMoved) return tidy;
+  tidy.delete();
+  return null;
 }
 
 /**
@@ -677,6 +698,10 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         return share.isEmpty() ? null : share;
       };
 
+      // a stair may start on a pavement far under the base
+      const lowestM = Math.min(...fronts.flatMap(({ side }) => side.pavementM)) - baseM;
+      const deepM = Math.min(-FRONT_KIT.join.deepUnderM, lowestM - 1);
+      let untidied = 0;
       const built = new Map<string, PieceWithFront>();
       for (const p of pieces) {
         const [share, fill] = [allAdd, allFill].map((all) => shareOf(p, all));
@@ -696,12 +721,10 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         }
         const whole = share ? keep(less.add(share)) : less;
         if (whole.status() !== 'NoError') return fallbackOf('cut', String(whole.status()));
-        const made = rounded(
-          keep(whole.simplify(FRONT_KIT.join.simplifyM)).getMesh64(),
-          sources,
-          l,
-          topM
-        );
+        const tidy = tidied(whole);
+        if (tidy) keep(tidy);
+        else untidied++;
+        const made = rounded((tidy ?? whole).getMesh64(), sources, l, topM, deepM);
         const { open } = solidEdgeUse(wholeOf(made));
         if (open) return fallbackOf('open', `the piece on ${where(p)} has ${open} open edges`);
         if (p.parcelId !== null && !made.body.indices.length && !made.front.indices.length)
@@ -714,7 +737,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       );
       if (added > FRONT_KIT.join.mostTriangles)
         return fallbackOf('triangles', `the front adds ${added} triangles`);
-      return { pieces: built };
+      return { pieces: built, untidied };
     } finally {
       for (const o of owned.reverse()) o.delete();
     }

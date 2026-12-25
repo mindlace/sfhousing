@@ -409,7 +409,7 @@ const OVER_GARAGE: HalvesStyle = {
 /** The door and a narrow window on one side, the rooms over the garage on the other. */
 const halvesLayout =
   (style: HalvesStyle): LayoutOf =>
-  (r, s) => {
+  (r, s, limits) => {
     const { widthM } = s;
     const { doorWindowM, windowM, isWide, hasBalconies } = style;
     const usable = usableOf(s);
@@ -436,7 +436,7 @@ const halvesLayout =
       (r.bay === 'angled' ||
         r.bay === 'round' ||
         (r.bay !== 'none' && style.forward === 'never')) &&
-      r.bays > 0 &&
+      Math.min(r.bays, limits.bays) > 0 &&
       lengthOf(baySpan) >= FRONT_KIT.bay.leastM;
     const base = { doorU: place.u, isRaised, plinthMaxM: FRONT_KIT.levels.plinthM[1] };
     const doorSide = (balconies: boolean): Stretch[] =>

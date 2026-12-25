@@ -25,12 +25,18 @@ export interface Limits {
   isCorniceSolid: boolean;
   /** A small roof over the door, a shop's awning, the piers of a porch. */
   hasExtras: boolean;
+  /** The porch across a front has a roof, where a floor stands over it. */
+  hasPorchRoof: boolean;
+  /** Long bare stretches of the lowest wall beside a door or a garage have windows. */
+  hasGroundWindows: boolean;
   /** A dormer, or a parapet's shape. */
   hasOrnament: boolean;
   /** The entry may stand in a low wing. */
   hasWing: boolean;
   /** A stair may run on into the house, through the wall. */
   stairInside: boolean;
+  /** A corner side has windows on its lowest floor. */
+  hasCornerWindows: boolean;
 }
 
 export const wantsRaisedDoor = (r: FrontRecord): boolean =>

@@ -7,8 +7,8 @@ import { doorRoof, porchAcross, shopAwning } from './entrance.js';
 import type { FrontSite } from './frame.js';
 import { groundFloor } from './ground-floor.js';
 import { LAYOUTS, wallSetback, type Forward, type Layout } from './layouts.js';
-import { EPS, FOOT, lengthOf, levelsOf, middleOf } from './levels.js';
-import { entryOf, garagesOf, type Limits } from './openings.js';
+import { EPS, FOOT, lengthOf, levelsOf, middleOf, type Levels } from './levels.js';
+import { entryOf, garagesOf, type Entry, type Limits } from './openings.js';
 import {
   bay,
   garageRecess,
@@ -161,7 +161,23 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
   const setbackM = wingM ? -wingV + FRONT_KIT.leastM : -wallV + thickM - inBodyM;
   const roof = roofPlan(r, s, setbackM);
   const roofM = roof.topM;
-  const levels = levelsOf(r, roofM, pavementAt(layout.doorU), layout.plinthMaxM);
+  const levelsFor = (isRaised: boolean): Levels =>
+    levelsOf(r, {
+      roofM,
+      edgeM: s.roofM,
+      pavementM: pavementAt(layout.doorU),
+      plinthMaxM: layout.plinthMaxM,
+      isRaised
+    });
+  const entryFor = (levels: Levels): Entry =>
+    entryOf(r, site, levels, { ...layout, wallV: wingM ? wingV : wallV, limits });
+  let levels = levelsFor(layout.isRaised);
+  let entry = s.corner ? null : entryFor(levels);
+  if (layout.isRaised && entry && !entry.stair) {
+    // no stair fits: nothing is raised for one
+    levels = levelsFor(false);
+    entry = entryFor(levels);
+  }
 
   const hasCornice = hasCorniceEdge(r);
   const isCorniceSolid = hasCornice && limits.isCorniceSolid && !DRAWN_CORNICE.has(r.type);
@@ -179,7 +195,8 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     doorZeroM: null,
     garageZeroM: null,
     doorU: null,
-    garageU: null
+    garageU: null,
+    hasCornerWindows: false
   };
   const { blankUnderM } = FRONT_KIT;
   const { firstM, floors, isRooms } = levels;
@@ -199,9 +216,6 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     return { front, triangles: trianglesIn(add) };
   }
 
-  const entry = s.corner
-    ? null
-    : entryOf(r, site, levels, { ...layout, wallV: wing?.wallV ?? wallV, limits });
   const garages = entry
     ? garagesOf(r, site, levels, { door: entry.opening, limits, pavementAt, fromU: wingM })
     : [];
@@ -213,6 +227,7 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
   const ground = isRooms
     ? null
     : groundFloor(p, { openings: taken, hasDoor: entry !== null, wing });
+  front.hasCornerWindows = s.corner && (ground?.hasWindows ?? false);
   // nothing stands forward where the pavement hides all of its floors
   const forward = layout.forward.filter((f) => p.openFloor(f.span) < floors);
   // the cornice goes round what reaches the roof edge
@@ -270,7 +285,9 @@ function build(r: FrontRecord, s: FrontSite, limits: Limits): { front: Front; tr
     walls.slabs.length * joining.balcony +
     (roofParts.length === 0 ? 0 : steps.length ? joining.roofOverBay : joining.roof) +
     (wing ? joining.wing : 0) +
-    (layout.hasVerandah ? joining.verandah + (floors > 1 ? joining.porchRoof : 0) : 0) +
+    (layout.hasVerandah
+      ? joining.verandah + (floors > 1 && limits.hasPorchRoof ? joining.porchRoof : 0)
+      : 0) +
     (ground?.hasWindows ? joining.groundWindows : 0) +
     Math.max(0, garages.length - 1) * joining.secondGarage;
   return { front, triangles };
@@ -295,17 +312,97 @@ function checkSite(s: FrontSite): void {
       throw new RangeError(`front kit: a ${name} of ${value} m`);
 }
 
+/** What a front with too many triangles gives up. */
+type Part =
+  | 'corner windows'
+  | 'garages'
+  | 'cornice'
+  | 'extras'
+  | 'balconies'
+  | 'ornament'
+  | 'porch roof'
+  | 'ground windows'
+  | 'spare bays'
+  | 'stair inside'
+  | 'bays';
+
+/**
+ * In this order: a corner side's low windows, all garages but one, then a cornice is only drawn,
+ * then a door's small roof, an awning and a porch's piers go, the balconies, a dormer or a shaped
+ * parapet, the roof of a porch across the front, windows beside a garage, the bays the type does
+ * without, then a door whose stair runs inside comes down to the pavement, and the other bays go
+ * last.
+ */
+const GIVEN_UP: readonly Part[] = [
+  'corner windows',
+  'garages',
+  'cornice',
+  'extras',
+  'balconies',
+  'ornament',
+  'porch roof',
+  'ground windows',
+  'spare bays',
+  'stair inside',
+  'bays'
+];
+/** The part that makes a type is given up after the others: a shop's awning, a rail or a deck. */
+const OWN_LAST: Partial<Record<FrontRecord['type'], Part>> = {
+  SH: 'extras',
+  MR: 'balconies',
+  MB: 'balconies'
+};
+/** The bays of a type whose stair makes it more than they do; the rest hold on to all of theirs. */
+const OWN_BAYS: Partial<Record<FrontRecord['type'], number>> = {
+  GB: 1,
+  CT: 0,
+  DH: 0,
+  FC: 0,
+  SS: 0
+};
+
+const givenUpBy = (type: FrontRecord['type']): readonly Part[] => {
+  const own = OWN_LAST[type];
+  return own ? [...GIVEN_UP.filter((p) => p !== own && p !== 'bays'), own, 'bays'] : GIVEN_UP;
+};
+
+/** The limits with one thing less of a part; null where nothing of it is left to give. */
+function less(limits: Limits, part: Part, ownBays: number): Limits | null {
+  switch (part) {
+    case 'corner windows':
+      return limits.hasCornerWindows ? { ...limits, hasCornerWindows: false } : null;
+    case 'garages':
+      return limits.garages > 1 ? { ...limits, garages: 1 } : null;
+    case 'cornice':
+      return limits.isCorniceSolid ? { ...limits, isCorniceSolid: false } : null;
+    case 'extras':
+      return limits.hasExtras ? { ...limits, hasExtras: false } : null;
+    case 'balconies':
+      return limits.balconies > 0 ? { ...limits, balconies: limits.balconies - 1 } : null;
+    case 'ornament':
+      return limits.hasOrnament ? { ...limits, hasOrnament: false } : null;
+    case 'porch roof':
+      return limits.hasPorchRoof ? { ...limits, hasPorchRoof: false } : null;
+    case 'ground windows':
+      return limits.hasGroundWindows ? { ...limits, hasGroundWindows: false } : null;
+    case 'spare bays':
+      return limits.bays > ownBays ? { ...limits, bays: limits.bays - 1 } : null;
+    case 'stair inside':
+      return limits.stairInside ? { ...limits, stairInside: false } : null;
+    case 'bays':
+      return limits.bays > 0 ? { ...limits, bays: limits.bays - 1 } : null;
+  }
+}
+
 /**
  * The front of a house by its record, on its site. Where there is no room for one (a roof edge near
  * or under the pavement, or a very narrow side) it is a blank wall, with no door. It throws for a
  * site that is not in finite numbers.
+ *
+ * @param without what it is to have less of from the start
  */
-export function frontOf(r: FrontRecord, s: FrontSite): Front {
+export function frontOf(r: FrontRecord, s: FrontSite, without: Partial<Limits> = {}): Front {
   checkSite(s);
-  // too many triangles: first all garages but one go, then the cornice is only drawn, then a
-  // door's small roof, an awning and a porch's piers go, then the balconies, then the dormer or a
-  // shaped parapet, then a door whose stair runs inside comes down to the pavement, and bays go
-  // last
   let limits: Limits = {
     bays: Math.max(r.bays, 0),
     garages: 3,
@@ -314,18 +411,20 @@ export function frontOf(r: FrontRecord, s: FrontSite): Front {
     hasExtras: true,
     hasOrnament: true,
     hasWing: true,
-    stairInside: true
+    stairInside: true,
+    hasCornerWindows: true,
+    hasPorchRoof: true,
+    hasGroundWindows: true,
+    ...without
   };
+  const order = givenUpBy(r.type);
+  const ownBays = OWN_BAYS[r.type] ?? Infinity;
   for (;;) {
     const { front, triangles } = build(r, s, limits);
     if (triangles <= FRONT_KIT.triangles) return front;
-    if (limits.garages > 1) limits = { ...limits, garages: 1 };
-    else if (limits.isCorniceSolid) limits = { ...limits, isCorniceSolid: false };
-    else if (limits.hasExtras) limits = { ...limits, hasExtras: false };
-    else if (limits.balconies > 0) limits = { ...limits, balconies: limits.balconies - 1 };
-    else if (limits.hasOrnament) limits = { ...limits, hasOrnament: false };
-    else if (limits.stairInside) limits = { ...limits, stairInside: false };
-    else if (limits.bays > 0) limits = { ...limits, bays: limits.bays - 1 };
-    else return front;
+    let next: Limits | null = null;
+    for (const part of order) if ((next = less(limits, part, ownBays))) break;
+    if (!next) return front;
+    limits = next;
   }
 }

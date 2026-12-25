@@ -41,7 +41,8 @@ import { BuildError } from '../lib/build-error';
 import { BuildingRings } from '../lib/building-rings';
 import type { Duck } from '../lib/duck';
 import { frontFromBlobs } from '../lib/front-kit/blob';
-import type { FRONT_BLOBS, FRONT_OUTCOMES } from '../lib/front-kit/city';
+import type { FRONT_BLOBS } from '../lib/front-kit/city';
+import type { FRONT_FALLBACKS } from '../lib/front-kit/join';
 import type { PavementPoint } from '../lib/front-kit/house';
 import type { FrontMesh } from '../lib/front-kit/join';
 import { NodeFileSource, archiveTiles } from '../lib/pmtiles-file';
@@ -142,7 +143,7 @@ export interface HousePiece {
 
 // The kit's own names, held to them by type alone: importing the kit would load the library it cuts
 // with, which no build needs.
-const FALLBACK_COUNTS: Readonly<Record<(typeof FRONT_OUTCOMES)[number], 0>> = {
+const FALLBACK_COUNTS: Readonly<Record<(typeof FRONT_FALLBACKS)[number], 0>> = {
   ...{ narrow: 0, low: 0, bent: 0, neighbour: 0 },
   ...{ triangles: 0, open: 0, cut: 0, failed: 0 }
 };

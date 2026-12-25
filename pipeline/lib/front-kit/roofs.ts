@@ -46,7 +46,10 @@ export function cornice(c: {
   const isAtEnd = ([u]: Corner): boolean => u < EDGE_M || u > widthM - EDGE_M;
   const first = line.findLastIndex((corner) => isAtEnd(corner) && corner[0] < EDGE_M);
   const last = line.findIndex((corner) => isAtEnd(corner) && corner[0] > EDGE_M);
-  const edge = movedOut(line.slice(first, last + 1), outM);
+  const isRepeated = ([u, v]: Corner, k: number, all: readonly Corner[]): boolean =>
+    k > 0 && Math.hypot(u - all[k - 1][0], v - all[k - 1][1]) < EDGE_M;
+  const own = line.slice(first, last + 1).filter((corner, k, all) => !isRepeated(corner, k, all));
+  const edge = movedOut(own, outM);
   const look = lookOf({ kind: FRONT_KIND.trim, tone: c.tone });
   return prism(
     [

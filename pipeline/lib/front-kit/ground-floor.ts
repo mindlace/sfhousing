@@ -1,9 +1,43 @@
 // The lowest wall of a front, under its floors of rooms: shops, or bare wall with windows where
-// neither a door nor a garage breaks a long stretch of it.
+// neither a door nor a garage breaks a long stretch of it, or a corner side's few windows.
+import { FRONT_KIND } from '../../../src/lib/data/front-faces.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
 import { EPS, FOOT, groundOf, lengthOf, type Span } from './levels.js';
 import { shopBase, wallLook, windowRow, type Opening, type Panel } from './parts.js';
 import { pavementAtMiddle, type Plot } from './plot.js';
+
+/**
+ * A corner side's windows: under every second column of the floors above where their count is odd,
+ * else between them. Those that the pavement leaves too little room for are left out at one end.
+ */
+function cornerWindows(p: Plot): { span: Span; look: Panel['look'] } | null {
+  const { widthM } = p.site;
+  const { firstM } = p.levels;
+  const { windowM, pitchM, ground } = FRONT_KIT.corner;
+  const above = windowRow(widthM, windowM, { pitchM });
+  if (above.columns === 0) return null;
+  const count = Math.max(1, above.columns >> 1);
+  const cellM = widthM / above.columns;
+  const inM = above.columns > 1 && above.columns % 2 ? cellM / 2 : 0;
+  const ownM = (widthM - 2 * inM) / count;
+  const levels = Array.from(
+    { length: count },
+    (_, k) => p.pavementAlong([inM + k * ownM, inM + (k + 1) * ownM])[1] + ground.overPavementM
+  );
+  let best: number[] = [];
+  let run: number[] = [];
+  levels.forEach((zeroM, k) => {
+    run = firstM - zeroM >= ground.leastTallM ? [...run, k] : [];
+    if (run.length > best.length) best = run;
+  });
+  if (best.length === 0) return null;
+  const zeroM = Math.max(...best.map((k) => levels[k]));
+  const heightM = Math.min(firstM - zeroM, FRONT_KIT.floorM[1]);
+  const span: Span = [inM + best[0] * ownM, inM + (best.at(-1)! + 1) * ownM];
+  const row = { columns: best.length, windowM: above.windowM };
+  const floors = { zeroM, floorM: heightM, topM: zeroM + heightM };
+  return { span, look: wallLook(FRONT_KIND.side, floors, p.tone, { row }) };
+}
 
 export interface GroundFloor {
   panels: Panel[];
@@ -22,7 +56,7 @@ export function groundFloor(
   const { firstM } = p.levels;
   const { bareM, bareWindowM } = FRONT_KIT.garage;
   const { endM } = FRONT_KIT.bay;
-  const isShop = groundOf(r) === 'shop' && !site.corner;
+  const isShop = groundOf(r) === 'shop';
   const wingM = o.wing?.toM ?? 0;
   const out: GroundFloor = { panels: [], shops: [], hasWindows: false };
   let from = wingM;
@@ -33,6 +67,17 @@ export function groundFloor(
         look ? { ...p.at(span), lowM: FOOT, highM: seamM, look } : p.blank(span, FOOT, seamM)
       );
   };
+  if (site.corner) {
+    const own = p.limits.hasCornerWindows && groundOf(r) === 'garage' ? cornerWindows(p) : null;
+    if (own) {
+      add([0, own.span[0]]);
+      add(own.span, own.look);
+      out.hasWindows = true;
+      from = own.span[1];
+    }
+    add([from, widthM]);
+    return out;
+  }
   const taken = o.openings.filter((q) => q.from >= wingM - EPS).sort((a, b) => a.from - b.from);
   const edges = [wingM, ...taken.flatMap((q) => [q.from, q.to]), widthM];
   for (let k = 0; k < edges.length; k += 2) {
@@ -48,7 +93,14 @@ export function groundFloor(
     const zeroM = p.pavementAlong(bare)[1];
     const row = windowRow(lengthOf(bare), bareWindowM);
     const hasRoom = firstM - zeroM >= FRONT_KIT.levels.baseM[0] - 0.1;
-    if (!o.hasDoor || lengthOf(bare) < bareM || !hasRoom || row.columns === 0) continue;
+    if (
+      !o.hasDoor ||
+      !p.limits.hasGroundWindows ||
+      lengthOf(bare) < bareM ||
+      !hasRoom ||
+      row.columns === 0
+    )
+      continue;
     add([from, bare[0]]);
     const heightM = Math.min(firstM - zeroM, FRONT_KIT.floorM[1]);
     const floors = { zeroM, floorM: heightM, topM: zeroM + heightM };

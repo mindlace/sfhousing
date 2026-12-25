@@ -42,7 +42,13 @@ export interface PavementPoint {
 }
 
 /** What was given up to keep a front. */
-export const FRONT_RETRIES = ['door_lowered', 'shortened', 'simpler', 'corner_left_out'] as const;
+export const FRONT_RETRIES = [
+  'corner_windows',
+  'door_lowered',
+  'shortened',
+  'simpler',
+  'corner_left_out'
+] as const;
 export type FrontRetry = (typeof FRONT_RETRIES)[number];
 
 export interface HouseFront extends BuiltFront {
@@ -184,7 +190,8 @@ function trimmed(side: StreetSide, body: BodyAtSide): StreetSide | null {
  * The house with its fronts, or why it keeps today's shape. A front that enters a neighbour's
  * building is tried once more with its door at the pavement, since `siteOf` looks for neighbours
  * only a metre out and a stair may go three, then with the end shortened that stands in it. One
- * with too many triangles is tried once more with less on it. A corner side that cannot be built is
+ * with too many triangles is tried once more without the low windows of its corner sides, then with
+ * less on the whole of it. A corner side that cannot be built is
  * left out rather than the main front, which then starts again from its full record; one known to
  * be at fault goes at once. Throws what is not the house's shape at fault: `frontRows` holds that.
  */
@@ -218,10 +225,12 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
   let own = whole;
   let record = h.record;
   let depthM: number | null = null;
+  let hasCornerWindows = true;
   let retries: FrontRetry[] = corners.length < besides.length ? ['corner_left_out'] : [];
   const leaveOut = (isKept: (corner: typeof whole) => boolean): void => {
     corners = corners.filter(isKept);
     [own, record, depthM, retries] = [whole, h.record, null, ['corner_left_out']];
+    hasCornerWindows = true;
   };
   const isNearMain = (roofM: number): boolean =>
     Math.abs(roofM - own.body.roofM!) <= FRONT_KIT.corner.sameRoofM;
@@ -237,7 +246,7 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
   for (;;) {
     const fronts = [own, ...corners].map((p) => ({
       side: p.side,
-      front: frontOf(record, siteAt(p))
+      front: frontOf(record, siteAt(p), { hasCornerWindows })
     }));
     const { pieces, lots, neighbours, otherLots } = h;
     const built = build({ pieces, fronts, lots, neighbours, otherLots });
@@ -259,6 +268,11 @@ export function houseFront(build: FrontBuilder, h: House): HouseFront | NoHouseF
     const { fallback, why, side: atFault } = built;
     if (corners.some((p) => p.side === atFault)) {
       leaveOut((p) => p.side !== atFault);
+      continue;
+    }
+    if (fallback === 'triangles' && fronts.some((f) => f.front.hasCornerWindows)) {
+      hasCornerWindows = false;
+      retries.push('corner_windows');
       continue;
     }
     const less = simpler(record);

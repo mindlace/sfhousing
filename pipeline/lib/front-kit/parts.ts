@@ -32,6 +32,8 @@ export interface Front {
   garageZeroM: number | null;
   doorU: number | null;
   garageU: number | null;
+  /** A corner side's lowest floor has windows: they go first when the joined house has too much. */
+  hasCornerWindows: boolean;
 }
 
 type Look = FlatFace['look'];
@@ -632,8 +634,15 @@ export function shopBase(p: {
 }
 
 /** A shop's awning: a slope out from the wall down to its lip. */
-export function awning(p: { from: number; to: number; wallV: number; topM: number }): KitSolid {
-  const { outM, dropM, lipM } = FRONT_KIT.awning;
+export function awning(p: {
+  from: number;
+  to: number;
+  wallV: number;
+  topM: number;
+  dropM?: number;
+}): KitSolid {
+  const { outM, lipM } = FRONT_KIT.awning;
+  const { dropM = FRONT_KIT.awning.dropM } = p;
   const { from, to, topM } = p;
   const [back, front] = [p.wallV - FRONT_KIT.sunkM, p.wallV + outM];
   const look = lookOf({ kind: FRONT_KIND.awning });

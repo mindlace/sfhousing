@@ -46,6 +46,8 @@ const record = (over: Partial<FrontRecord> = {}): FrontRecord => ({
   ...over
 });
 
+const UPPER = { doorLevel: 'upper', stair: 'straight' } as const;
+
 /** A front line that runs 33 degrees off east, so that no wall falls along the grid. */
 function sideOf(lengthM: number, over: Partial<StreetSide> = {}): StreetSide {
   const turn = (33 * Math.PI) / 180;
@@ -847,6 +849,129 @@ describe('createFrontBuilder', () => {
     });
   });
 
+  it('leaves no corner outside the shape it tidies', () => {
+    // a house 1.5 m wider than its front line, with a low stoop before a slightly slanted wall:
+    // tidied, the wall's sliver beside the front got a corner thousands of kilometres up
+    for (const [lengthM, type, roof, end] of [
+      [
+        5.88,
+        'GB',
+        'plain',
+        [
+          [7.36, -16.8],
+          [7.38, -1.42],
+          [7.47, -1.42],
+          [7.52, -0.68],
+          [7.47, 1.95]
+        ]
+      ],
+      [
+        5.53,
+        'GB',
+        'plain',
+        [
+          [7.41, -16.8],
+          [7.47, -1.14],
+          [7.54, -1.14],
+          [7.54, -0.51],
+          [7.49, 1.95]
+        ]
+      ],
+      [
+        5.79,
+        'GB',
+        'plain',
+        [
+          [7.23, -16.8],
+          [7.2, -1.62],
+          [7.24, -1.62],
+          [7.36, -0.49],
+          [7.48, 1.95]
+        ]
+      ]
+    ] as [number, FrontRecord['type'], FrontRecord['roof'], Pt[]][]) {
+      const side = sideOf(lengthM, {
+        toLotLineM: 2.86,
+        strayM: 0.72,
+        pavementM: Array.from({ length: 7 }, (_, k) => GROUND_M - 0.41 + 0.033 * k)
+      });
+      const wall = end.slice(0, 4);
+      const ring = (plan: Pt[]) =>
+        onGrid(side, plan).map(([x, y]): Pt => [Math.round(x), Math.round(y)]);
+      const high: Pt[] = [[0, -16.8], ...wall, [3.95, -0.38], [3.97, -0.73], [0.05, -0.12]];
+      const low: Pt[] = [
+        [3.95, -0.38],
+        wall[3],
+        end[4],
+        [5.95, 1.95],
+        [5.94, -0.03],
+        [3.94, -0.03]
+      ];
+      const mesh = pieceSolid([
+        { rings: [ring(high)], baseM: 0, heightM: 6 },
+        { rings: [ring(low)], baseM: 0, heightM: 1.8 }
+      ]);
+      const over = { floors: 2, bay: 'none', bays: 0, doorSide: 'right', ...UPPER } as const;
+      const got = built({
+        ...house(),
+        record: record({ type, roof, ...over }),
+        sides: [side],
+        pieces: [{ ...pieceOn(side, 'A', high, 6), mesh }],
+        lots: new Map([
+          [
+            'A',
+            [
+              onGrid(side, [
+                [-0.1, -33],
+                [7.5, -33],
+                [7.54, 2.86],
+                [-0.1, 2.86]
+              ])
+            ]
+          ]
+        ])
+      });
+      const whole = wholeOf(only(got));
+      expect(solidEdgeUse(whole).open).toBe(0);
+      const { fromGrid } = sideFrame(side);
+      const places = Array.from(whole.x, (x, v) => fromGrid(x, whole.y[v]));
+      const [us, vs] = [0, 1].map((k) => places.map((at) => at[k]));
+      expect(Math.min(...us)).toBeGreaterThan(-0.3);
+      expect(Math.max(...us)).toBeLessThan(7.8);
+      expect(Math.min(...vs)).toBeGreaterThan(-17);
+      expect(Math.max(...vs)).toBeLessThan(3);
+      expect(Math.max(...whole.zDm)).toBeLessThanOrEqual(61);
+      expect(got.untidied).toBe(1);
+    }
+    expect(built(house()).untidied).toBe(0);
+  });
+
+  it('draws nothing between the foot and the pavement', () => {
+    for (const lowM of [0, -7]) {
+      // a pavement that far under the house's base keeps the parts that stand on it
+      const h = house([7.6], {
+        side: { pavementM: Array.from({ length: 9 }, () => GROUND_M + lowM) }
+      });
+      h.record = record({ doorLevel: 'upper', stair: 'straight', floors: lowM ? 4 : 3 });
+      const { front } = only(built(h));
+      const deep = Array.from(front.zDm).filter((z) => z !== FRONT_FOOT_DM && z < -50);
+      if (lowM === 0) expect(deep).toEqual([]);
+      else expect(Math.min(...deep)).toBeGreaterThanOrEqual(-75);
+    }
+    // what lies deep is a cut through a wall that widens a little on its way down
+    const h = house();
+    const deepWall = prism(
+      [{ at: [1, -1] }, { at: [1, -0.5] }, { at: [3, -0.5] }, { at: [3, -1] }],
+      -20,
+      -6
+    );
+    const front = kitFront(h);
+    const made = join(h, { ...front, add: [...front.add, deepWall] });
+    if ('fallback' in made) throw new Error(made.why);
+    expect(solidEdgeUse(wholeOf(only(made))).open).toBe(0);
+    for (const z of only(made).front.zDm) if (z !== FRONT_FOOT_DM) expect(z).toBeGreaterThan(-50);
+  });
+
   it('falls back without throwing', () => {
     const fallbackOf = (h: House) => {
       const got = houseFront(build, h);
@@ -956,6 +1081,33 @@ describe('houseFront', () => {
     expect(seen[1]).toBeLessThan(seen[0]);
     const never: FrontBuilder = () => ({ fallback: 'triangles', why: '160' });
     expect(houseFront(never, h)).toEqual({ fallback: 'triangles', why: '160' });
+  });
+
+  it("gives up a corner side's low windows before anything of the main front", () => {
+    const h = house();
+    const main = h.sides[0];
+    const frame = sideFrame(main);
+    const turned: StreetSide = {
+      ...main,
+      ordinal: 1,
+      role: 'corner',
+      a: frame.toCity(7.6, 0),
+      b: frame.toCity(7.6, -15),
+      lengthM: 15,
+      pavementM: Array.from({ length: 16 }, () => GROUND_M)
+    };
+    h.sides = [main, turned];
+    const seen: boolean[] = [];
+    const wary: FrontBuilder = (i) => {
+      seen.push(i.fronts[1].front.hasCornerWindows);
+      return i.fronts[1].front.hasCornerWindows
+        ? { fallback: 'triangles', why: 'the front adds 251 triangles' }
+        : build(i);
+    };
+    const got = houseFront(wary, h);
+    if ('fallback' in got) throw new Error(got.why);
+    expect(seen).toEqual([true, false]);
+    expect(got.retries).toEqual(['corner_windows']);
   });
 
   it('takes the roof part off a front with nothing else to give up', () => {

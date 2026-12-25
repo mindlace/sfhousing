@@ -22,7 +22,10 @@ export function doorRoof(
   if (r.entry !== 'porch' || NO_PORCH.has(r.type)) return [];
   const { besideM, thickM, overDoorM, underRoofM } = FRONT_KIT.porch;
   const lowM = opening.highM + overDoorM;
-  const [left, right] = usableOf(site);
+  const free = usableOf(site);
+  // no room for it where a neighbour's building stands before the door or beside it
+  if (lengthOf(free) < opening.to - opening.from + 2 * besideM) return [];
+  const [left, right] = free;
   let [from, to] = [opening.from - besideM, opening.to + besideM];
   const isUnder = beside.some(([a, b]) => a < opening.to && b > opening.from);
   // up to what is too near for a gap beside it
@@ -33,7 +36,8 @@ export function doorRoof(
   }
   if (from - left < leastM) from = left;
   if (right - to < leastM) to = right;
-  if (isUnder || lowM + thickM > p.levels.roofM - underRoofM) return [];
+  const isOverDoor = from <= opening.from && to >= opening.to;
+  if (isUnder || !isOverDoor || lowM + thickM > p.levels.roofM - underRoofM) return [];
   return [porch({ ...p.at([from, to]), wallV, lowM, tone })];
 }
 
@@ -47,13 +51,16 @@ export function shopAwning(p: Plot, shops: readonly Span[]): KitSolid[] {
     .filter((span) => lengthOf(span) >= FRONT_KIT.shop.leastM)
     .sort((a, b) => lengthOf(b) - lengthOf(a));
   if (!r.shop || MODERN.has(r.type) || !widest) return [];
-  const { outM, dropM, lipM, clearM, overShopM, share, mostM } = FRONT_KIT.awning;
+  const { outM, dropM, leastDropM, lipM, clearM, overShopM, share, mostM } = FRONT_KIT.awning;
   const half = Math.min(mostM, share * lengthOf(widest)) / 2;
   const span: Span = [middleOf(widest) - half, middleOf(widest) + half];
   const zeroM = p.pavementAlong(span)[1];
-  const topM = Math.min(zeroM + overShopM, seamM - FRONT_KIT.sunkM);
-  if (outM + wallV > 1 || topM - dropM - lipM < zeroM + clearM) return [];
-  return [awning({ ...p.at(span), wallV, topM })];
+  // clear of the bays over it
+  const topM = Math.min(zeroM + overShopM, seamM - FRONT_KIT.leastM);
+  // flatter over a low shop, so that its lip is clear of the pavement
+  const ownDropM = Math.min(dropM, topM - lipM - clearM - zeroM);
+  if (outM + wallV > 1 || ownDropM < leastDropM) return [];
+  return [awning({ ...p.at(span), wallV, topM, dropM: ownDropM })];
 }
 
 /** The porch of a front that has one all across, from the stair on. */
@@ -80,7 +87,7 @@ export function porchAcross(p: Plot, stair: NonNullable<Entry['stair']>): KitSol
       roofM: !limits.hasExtras ? null : isOneFloor ? roofM : lowM + FRONT_KIT.sunkM,
       tone
     }),
-    ...(isOneFloor
+    ...(isOneFloor || !limits.hasPorchRoof
       ? []
       : [porch({ ...at([left, right]), wallV, outM: -wallV + overPorchM, lowM, tone })])
   ];

@@ -12,10 +12,13 @@ export type Span = readonly [from: number, to: number];
 export const clamp = (v: number, least: number, most: number): number =>
   Math.min(most, Math.max(least, v));
 export const middleOf = ([from, to]: Span): number => (from + to) / 2;
-/** The part of the front that no neighbour's building stands before; back to front for none. */
+/**
+ * The part of the front that no neighbour's building stands before; back to front for none. A wall
+ * that passes its end by a rounding is a shared one.
+ */
 export const usableOf = (s: FrontSite): Span => [
-  Math.max(0, -s.roomLeftM),
-  s.widthM + Math.min(0, s.roomRightM)
+  s.roomLeftM < -EPS ? -s.roomLeftM : 0,
+  s.widthM + (s.roomRightM < -EPS ? s.roomRightM : 0)
 ];
 export const lengthOf = ([from, to]: Span): number => to - from;
 
@@ -43,27 +46,57 @@ export function groundOf(r: FrontRecord): Ground {
 }
 export const hasRoomsBelow = (r: FrontRecord): boolean => groundOf(r) === 'rooms';
 
+/** One floor of rooms up a stair makes these: a low one stands over a basement. */
+const OVER_BASEMENT: ReadonlySet<FrontRecord['type']> = new Set(['CT', 'CR']);
+
 export function levelsOf(
   r: FrontRecord,
-  roofM: number,
-  pavementM: number,
-  plinthMaxM: number
+  o: {
+    /** The top of the front's wall: under the roof edge where a gable's eaves are. */
+    roofM: number;
+    /** The roof edge at the street, to which a record's floors are counted. */
+    edgeM: number;
+    pavementM: number;
+    plinthMaxM: number;
+    /** Its door stands up a stair. */
+    isRaised: boolean;
+  }
 ): Levels {
-  const { roomsM, baseM, shopM, roomsOnPlinthM, plinthM } = FRONT_KIT.levels;
-  const [leastFloorM, mostFloorM] = FRONT_KIT.floorM;
+  const { roofM, pavementM, isRaised } = o;
+  const { roomsM, baseM, shopM, roomsOnPlinthM, plinthM, stairPlinthM, basementM, underEavesM } =
+    FRONT_KIT.levels;
+  const mostFloorM = FRONT_KIT.floorM[1];
   const heightM = roofM - pavementM;
+  const toEdgeM = Math.max(heightM, o.edgeM - pavementM);
+  // the roof over the eaves gives the rooms under it what their wall is short of
+  const leastFloorM = toEdgeM > heightM + EPS ? underEavesM : FRONT_KIT.floorM[0];
   const storeys = clamp(
     r.floors,
     Math.ceil(heightM / mostFloorM - EPS),
-    Math.max(1, Math.floor(heightM / leastFloorM + EPS))
+    Math.max(
+      1,
+      Math.min(
+        Math.floor(toEdgeM / FRONT_KIT.floorM[0] + EPS),
+        Math.floor(heightM / leastFloorM + EPS)
+      )
+    )
   );
   const ground = groundOf(r);
   const isRooms = ground === 'rooms';
+  const hasBasement =
+    storeys === 1 &&
+    isRaised &&
+    ground === 'garage' &&
+    OVER_BASEMENT.has(r.type) &&
+    toEdgeM >= basementM[0] + FRONT_KIT.floorM[0] - EPS &&
+    heightM >= basementM[0] + leastFloorM - EPS;
   const [leastLowM, mostLowM] = ground === 'shop' ? shopM : baseM;
-  const floors = isRooms ? storeys : storeys - 1;
+  const floors = isRooms || hasBasement ? storeys : storeys - 1;
   let lowM = isRooms
-    ? clamp(heightM - floors * roomsOnPlinthM, plinthM[0], plinthMaxM)
-    : clamp(heightM - floors * roomsM, leastLowM, mostLowM);
+    ? clamp(heightM - floors * roomsOnPlinthM, isRaised ? stairPlinthM : plinthM[0], o.plinthMaxM)
+    : hasBasement
+      ? basementM[1]
+      : clamp(heightM - floors * roomsM, leastLowM, mostLowM);
   // the lowest level takes what would make a floor too high and gives what makes one too low;
   // alone, it is the whole height
   lowM =
