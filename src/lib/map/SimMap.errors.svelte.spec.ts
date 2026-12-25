@@ -43,6 +43,8 @@ const flags = vi.hoisted(() => ({
   runtime: null as LotRuntime | null,
   /** Says to the last mesh layer what its worker would. */
   reply: null as ((m: FromWorker) => void) | null,
+  /** The last decks the mesh worker sent. */
+  decks: null as FromWorker | null,
   /** The mesh worker is given no decks file: what becomes of it is for `reply` to say. */
   decksWithheld: false,
   /** The mesh worker's script is not there. */
@@ -112,6 +114,9 @@ vi.mock('./mesh/layer', async (importOriginal) => {
             return new Worker(`${FIXTURE}no-such-worker.js`, { type: 'module' });
           const w = new Worker(new URL('./mesh/worker.ts', import.meta.url), { type: 'module' });
           flags.reply = (data) => w.onmessage?.({ data } as MessageEvent<FromWorker>);
+          w.addEventListener('message', ({ data }: MessageEvent<FromWorker>) => {
+            if (data.type === 'decks') flags.decks = data;
+          });
           let good: Extract<ToWorker, { type: 'init' }> | null = null;
           const post = w.postMessage.bind(w) as (m: ToWorker) => void;
           w.postMessage = ((m: ToWorker) => {
@@ -158,6 +163,7 @@ afterEach(() => {
   flags.posted = [];
   flags.runtime = null;
   flags.reply = null;
+  flags.decks = null;
   flags.decksWithheld = false;
   flags.workerMissing = false;
   flags.structures.length = 0;
@@ -838,6 +844,19 @@ describe('SimMap goes flat when the ground fails', () => {
       await answer();
       await expect.poll(held).toBe(1);
       giveUp[way](handle);
+      expect(held()).toBe(0);
+    });
+
+    it('one is placed once when the decks come again', async () => {
+      warnings();
+      const { asked, answer } = await withModel();
+      await expect.poll(() => asked.mock.calls.length).toBe(1);
+      await answer();
+      await expect.poll(held).toBe(1);
+      // the layer tells of them again, as after MapLibre restarts its workers
+      flags.reply!(flags.decks!);
+      expect([asked.mock.calls.length, held()]).toEqual([1, 1]);
+      flags.reply!(FAILED);
       expect(held()).toBe(0);
     });
 
