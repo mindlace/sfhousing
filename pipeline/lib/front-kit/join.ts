@@ -16,6 +16,7 @@ import {
   uncutWallGradient,
   type SolidMesh
 } from '../../../src/lib/solids/piece.js';
+import { area, difference, polygons, region, union } from '../../../src/lib/solids/rings.js';
 import type { Pt, Ring } from '../../../src/lib/solids/rings.js';
 import { WALL_LIGHT_FLOOR } from '../../../src/lib/solids/wall-light.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
@@ -29,7 +30,8 @@ import type { Front } from './parts.js';
 import {
   fittedFrame,
   frontRegions,
-  inNeighboursM2,
+  inNeighbours,
+  overlap,
   planOf,
   sideFrame,
   stepMetresAt,
@@ -100,6 +102,8 @@ type V3 = readonly [number, number, number];
 
 const { footM } = FRONT_KIT;
 const FULL_GRADIENT = 255;
+/** The upward part of a normal from which a triangle counts as flat: within 30 degrees. */
+const FLAT_NORMAL_Z = 0.87;
 /** Below the foot and above every roof, for what cuts right through. */
 const [UNDER_M, OVER_M] = [-footM - 1, 1000];
 
@@ -109,6 +113,10 @@ const crossOf = (a: V3, b: V3, c: V3): V3 => {
   const [u, w] = [b, c].map((p) => [p[0] - a[0], p[1] - a[1], p[2] - a[2]]);
   return [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
 };
+
+/** How far a normal points up or down, 0 to 1. */
+const slopeOf = (normal: readonly number[]): number =>
+  Math.abs(normal[2]) / (Math.hypot(...normal) || 1);
 
 /** Whether a side can hold a front at all: long enough, high enough and straight. */
 export function sideFallback(side: StreetSide, body: BodyAtSide, groundM: number): NoFront | null {
@@ -123,7 +131,7 @@ export function sideFallback(side: StreetSide, body: BodyAtSide, groundM: number
       'low',
       `the roof edge is ${(body.roofM - pavementM).toFixed(1)} m over the pavement`
     );
-  if (side.strayM > bentOverM)
+  if (side.strayM > bentOverM + 1e-6)
     return fallbackOf('bent', `the walls stray ${side.strayM.toFixed(2)} m from the front line`);
   return null;
 }
@@ -359,6 +367,11 @@ function rounded(
       isFoot[v] ? FRONT_FOOT_DM : Math.round(z * 10) + 0
     ]);
   }
+  /** Where a corner is drawn, metres about the house. */
+  const drawnAt = (v: number): V3 => {
+    const [x, y, z] = corners[v];
+    return [(x - l.x0) * l.stepM, (y - l.y0) * l.stepM, isFoot[v] ? -footM : z / 10];
+  };
   const [body, front] = [new MeshWriter(), new MeshWriter()];
   const faces: FrontFace[] = [];
   const numbered = new Map<unknown, number>();
@@ -374,10 +387,16 @@ function rounded(
       const [a, b, c] = own.map((v) => corners[v].join());
       if (a === b || b === c || a === c) continue;
       const kit = source?.kit?.[faceID[t]];
-      const today = source?.today;
-      const facing =
-        source?.normalOf(faceID[t]) ?? crossOf(metres[own[0]], metres[own[1]], metres[own[2]]);
-      const normal = today ? today.normalOf(faceID[t]) : storedNormal(facing);
+      const held =
+        source?.today?.normalOf(faceID[t]) ??
+        source?.normalOf(faceID[t]) ??
+        crossOf(metres[own[0]], metres[own[1]], metres[own[2]]);
+      // tidying and rounding can lay a wall of a few centimetres flat in the roof beside it: it is
+      // drawn as that roof
+      const drawn = crossOf(drawnAt(own[0]), drawnAt(own[1]), drawnAt(own[2]));
+      const isLaidFlat = slopeOf(held) < WALL_NORMAL_Z && slopeOf(drawn) > FLAT_NORMAL_Z;
+      const today = isLaidFlat ? null : source?.today;
+      const normal = isLaidFlat ? [0, 0, 127] : today ? held : storedNormal(held as V3);
       const isWall = Math.abs(normal[2]) < WALL_NORMAL_Z * 127;
       const lightOf = (zM: number): number => {
         if (today) return today.lightAt(faceID[t], zM);
@@ -420,6 +439,15 @@ function rounded(
   };
 }
 
+/** The ground less each part of it, over the least, that lies in a neighbour's building. */
+function clearOf(rings: Ring[], neighbours: readonly Ring[]): Ring[] {
+  const theirs = union(...neighbours.map((ring) => region([ring])));
+  const inThem = polygons(overlap(rings, theirs)).filter(
+    (part) => area(part) > FRONT_KIT.join.inNeighbourM2
+  );
+  return inThem.length ? difference(rings, inThem.flat()) : rings;
+}
+
 /** Triangles the fronts add to the pieces, by piece. */
 export function addedTriangles(
   built: BuiltFront,
@@ -454,13 +482,10 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       const unfit = sideFallback(side, bodies[k], baseM);
       if (unfit) return unfit;
     }
+    const around = frames.map((frame) => neighbours.map((ring) => ring.map(frame.fromCity)));
     const plans = fronts.map(({ front }) => planOf(front.add));
     for (const [k, plan] of plans.entries()) {
-      const areaM2 = inNeighboursM2(
-        plan,
-        bodies[k].plan,
-        neighbours.map((ring) => ring.map(frames[k].fromCity))
-      );
+      const areaM2 = area(inNeighbours(plan, bodies[k].plan, around[k]));
       if (areaM2 > FRONT_KIT.join.inNeighbourM2)
         return fallbackOf(
           'neighbour',
@@ -508,7 +533,11 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
       fronts.forEach(({ front }, k) => {
         const [frame, body] = [frames[k], bodies[k]];
         const { beforeM } = FRONT_KIT.join;
-        const [from, to] = [-body.pastLeftM, frame.lengthM + body.pastRightM];
+        const ends = body.endsAt(-front.setbackM);
+        const [from, to] = [
+          Math.min(0, ends[0]) - body.pastLeftM,
+          Math.max(frame.lengthM, ends[1]) + body.pastRightM
+        ];
         const upright = (
           u0: number,
           u1: number,
@@ -525,7 +554,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         const metre = upright(from, to, -front.setbackM, beforeM, UNDER_M, OVER_M);
         // the walls' ends meet the body's sides, which rounding has moved: a step of a few
         // centimetres there would cost a dozen triangles
-        const fitted = fittedFrame(frame, body.endsAt(-front.setbackM));
+        const fitted = fittedFrame(frame, ends);
         const parts = front.add.map((s) => solidFrom(kitSource(s, fitted, l, false, body.roofM!)));
         const joined = keep(wasm.Manifold.union(parts));
         add.push(off.length ? keep(joined.subtract(keep(wasm.Manifold.union(off)))) : joined);
@@ -536,6 +565,30 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         off.push(solidFrom(slab), ...cuts);
       });
       const [allOff, allAdd] = [off, add].map((of) => keep(wasm.Manifold.union(of)));
+      /** Upright blocks of ground given in local metres. */
+      const block = (rings: Ring[], low: number, high: number): Manifold => {
+        const section = keep(new wasm.CrossSection(rings));
+        return keep(keep(wasm.Manifold.extrude(section, high - low)).translate([0, 0, low]));
+      };
+      // what stands between a front and a wall further back is made part of the body first, so that
+      // the openings cut into it as into the house
+      const fills = fronts.flatMap(({ front }, k) => {
+        return bodies[k]
+          .fill(front.setbackM + FRONT_KIT.wall.inBodyM)
+          .flatMap(({ rings, topM: high }) => {
+            const free = clearOf(rings, around[k]);
+            const ground = region(
+              free.map((ring) =>
+                ring.map(([u, v]): Pt => {
+                  const [x, y] = frames[k].toGrid(u, v);
+                  return [(x - x0) * l.stepM, (y - y0) * l.stepM];
+                })
+              )
+            );
+            return ground.length ? [block(ground, -footM, high)] : [];
+          });
+      });
+      const allFill = fills.length ? keep(wasm.Manifold.union(fills)) : null;
 
       const inSteps = (ring: readonly Pt[], frame: SideFrame): Ring =>
         ring.map(([u, v]) => {
@@ -564,25 +617,22 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         ]);
         regions = frontRegions(new Map(moved), planInSteps, metres, l.stepM);
       }
-      /** The part of the fronts that goes to a piece; null for none. */
-      const shareOf = (p: ArtifactPiece): Manifold | null => {
-        if (p.parcelId === null) return onLots.length || p !== pieces[0] ? null : allAdd;
-        if (!regions) return allAdd;
+      /** The part of the fronts, or of what is behind them, that goes to a piece; null for none. */
+      const shareOf = (p: ArtifactPiece, all: Manifold | null): Manifold | null => {
+        if (!all) return null;
+        if (p.parcelId === null) return onLots.length || p !== pieces[0] ? null : all;
+        if (!regions) return all;
         const rings = (regions.get(p.parcelId) ?? []).map((ring) =>
           ring.map(([x, y]): Pt => [x * l.stepM, y * l.stepM])
         );
         if (!rings.length) return null;
-        const section = keep(new wasm.CrossSection(rings));
-        const ground = keep(
-          keep(wasm.Manifold.extrude(section, OVER_M - UNDER_M)).translate([0, 0, UNDER_M])
-        );
-        const share = keep(allAdd.intersect(ground));
+        const share = keep(all.intersect(block(rings, UNDER_M, OVER_M)));
         return share.isEmpty() ? null : share;
       };
 
       const built = new Map<string, PieceWithFront>();
       for (const p of pieces) {
-        const share = shareOf(p);
+        const [share, fill] = [allAdd, allFill].map((all) => shareOf(p, all));
         if (p.mesh.indices.length === 0 && !share) {
           built.set(pieceKey(p), { body: p.mesh, front: EMPTY_FRONT() });
           continue;
@@ -592,8 +642,9 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
           let body = solidFrom(todaySource(p.mesh, l));
           // a piece drawn as its boxes is several solids in one another
           if (p.fallback) body = keep(wasm.Manifold.union(body.decompose().map(keep)));
+          if (fill) body = keep(body.add(fill));
           const less = keep(body.subtract(allOff));
-          const isApart = !share && Math.abs(less.volume() - body.volume()) < 1e-6;
+          const isApart = !share && !fill && Math.abs(less.volume() - body.volume()) < 1e-6;
           if (isApart) {
             built.set(pieceKey(p), { body: p.mesh, front: EMPTY_FRONT() });
             continue;
@@ -617,7 +668,7 @@ export async function createFrontBuilder(): Promise<FrontBuilder> {
         (s, n) => s + n,
         0
       );
-      if (added > FRONT_KIT.triangles)
+      if (added > FRONT_KIT.join.mostTriangles)
         return fallbackOf('triangles', `the front adds ${added} triangles`);
       return { pieces: built };
     } finally {

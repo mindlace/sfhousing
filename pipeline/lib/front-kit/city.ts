@@ -16,7 +16,7 @@ export const FRONT_OUTCOMES = [...FRONT_FALLBACKS, 'no_kit'] as const;
 
 export const FRONT_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER',
   type: 'VARCHAR', source: 'VARCHAR', fallback: 'VARCHAR', why: 'VARCHAR',
-  added_triangles: 'INTEGER', body: 'VARCHAR',
+  added_triangles: 'INTEGER', level_m: 'DOUBLE', body: 'VARCHAR',
   body_vertices: 'VARCHAR', body_indices: 'VARCHAR',
   front_vertices: 'VARCHAR', front_indices: 'VARCHAR', front_faces: 'VARCHAR',
   door_lng: 'DOUBLE', door_lat: 'DOUBLE', door_zero_m: 'DOUBLE',
@@ -196,6 +196,7 @@ export function frontRows(
         fallback: null,
         why: null,
         added_triangles: added.get(key),
+        level_m: got.levelM,
         body_vertices: bodyBlobs.vertices.toString('base64'),
         body_indices: bodyBlobs.indices.toString('base64'),
         front_vertices: frontBlobs.vertices.toString('base64'),

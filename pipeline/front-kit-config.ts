@@ -7,7 +7,7 @@ export const FRONT_KIT = {
   footM: 40,
   /** The least room between two faces that look apart: the zoom 15 grid is 0.12 m. */
   leastM: 0.25,
-  /** The most triangles a front may add to a house. */
+  /** The most triangles the kit aims for; `join.mostTriangles` is the limit on the joined house. */
   triangles: 150,
   /**
    * About the most that joining a front to a body adds to its parts' own triangles, fitted to
@@ -146,7 +146,9 @@ export const FRONT_KIT = {
     /** Under or over these a house keeps today's shape: no room for a front, or no straight one. */
     narrowUnderM: 3,
     lowUnderM: 2.4,
-    bentOverM: 1,
+    bentOverM: 2,
+    /** The most triangles the joined fronts may add to a house; the kit alone aims for `triangles`. */
+    mostTriangles: 250,
     /** The most square metres of a front, outside its own footprint, in a neighbour's building. */
     inNeighbourM2: 0.1,
     /** The body may pass an end of the front by less than this, from rounding: it is cut too. */
@@ -161,10 +163,17 @@ export const FRONT_KIT = {
      * houses pass their lot line by a hand's breadth, and a cut there costs triangles for a sliver.
      */
     leastLotM: 0.3,
+    /**
+     * The block between a front and a wall that lies further back: how far it goes into the house, how
+     * far under the roof edge it ends, and how much two roof edges under one block may differ.
+     */
+    fill: { inBodyM: 0.25, underRoofM: 0.1, levelM: 0.3 },
+    /** The most a front is shortened at an end that would stand in a neighbour's building. */
+    shortenM: 1.5,
     /** How far before the front line the cut goes on. */
     beforeM: 0.25,
-    /** Where to look for the roof edge behind the front line, as FRONTS.houses. */
-    edgeReachM: 2.25,
+    /** Where to look for the house's own wall and its roof edge: past `bentOverM`. */
+    edgeReachM: 2.5,
     edgeStepM: 0.5
   }
 } as const;

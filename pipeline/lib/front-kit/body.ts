@@ -1,9 +1,17 @@
 // Today's shape of a house, read in the frame of one of its street sides: the roof edge, the depth,
 // the outline on the ground, and how far it passes the ends of the front.
 import type { SolidMesh } from '../../../src/lib/solids/piece.js';
-import { ringArea, union, type Pt, type Ring } from '../../../src/lib/solids/rings.js';
+import {
+  area,
+  inflate,
+  region,
+  ringArea,
+  union,
+  type Pt,
+  type Ring
+} from '../../../src/lib/solids/rings.js';
 import { FRONT_KIT } from '../../front-kit-config.js';
-import type { SideFrame } from './pavement.js';
+import { overlap, type SideFrame } from './pavement.js';
 
 type Corner = readonly [u: number, v: number, z: number];
 type Span = [from: number, to: number];
@@ -11,19 +19,28 @@ type Span = [from: number, to: number];
 const EPS = 1e-9;
 
 /** Every triangle of the pieces that faces up, metres. */
-function roofsOf(frame: SideFrame, meshes: readonly SolidMesh[]): [Corner, Corner, Corner][] {
-  return meshes.flatMap((m) =>
-    Array.from({ length: m.indices.length / 3 }, (_, t) =>
-      [0, 1, 2].map((k): Corner => {
-        const i = m.indices[3 * t + k];
-        return [...frame.fromGrid(m.x[i], m.y[i]), m.zDm[i] / 10];
-      })
-    ).filter(([a, b, c]) => ringArea([a, b, c].map(([u, v]): Pt => [u, v])) > EPS)
-  ) as [Corner, Corner, Corner][];
+function roofsOf(
+  frame: SideFrame,
+  meshes: readonly SolidMesh[]
+): (readonly [Corner, Corner, Corner])[] {
+  return meshes.flatMap((m) => {
+    const cornerOf = (at: number): Corner => {
+      const i = m.indices[at];
+      return [...frame.fromGrid(m.x[i], m.y[i]), m.zDm[i] / 10];
+    };
+    return Array.from(
+      { length: m.indices.length / 3 },
+      (_, t) => [cornerOf(3 * t), cornerOf(3 * t + 1), cornerOf(3 * t + 2)] as const
+    ).filter((corners) => ringArea(corners.map(([u, v]): Pt => [u, v])) > EPS);
+  });
 }
 
 /** The height of a triangle over a place, or null beside it. */
-function heightAt([a, b, c]: [Corner, Corner, Corner], u: number, v: number): number | null {
+function heightAt(
+  [a, b, c]: readonly [Corner, Corner, Corner],
+  u: number,
+  v: number
+): number | null {
   const turn = (p: Corner, q: Corner): number =>
     (q[0] - p[0]) * (v - p[1]) - (q[1] - p[1]) * (u - p[0]);
   const [wc, wa, wb] = [turn(a, b), turn(b, c), turn(c, a)];
@@ -57,6 +74,12 @@ const median = (values: readonly number[]): number => {
   return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
 };
 
+/** A block that stands on the foot. */
+export interface Fill {
+  rings: Ring[];
+  topM: number;
+}
+
 export interface BodyAtSide {
   /**
    * The roof edge at the street, above the base: the middle one of the first roofs met behind the
@@ -70,11 +93,106 @@ export interface BodyAtSide {
   pastRightM: number;
   /**
    * Where the body's own walls end at a depth `v`, along the front: 0 and its length but for rounding,
-   * and just those where the body goes on past an end or stops well short of it.
+   * and just those where the body goes on past an end or stops well short of it. An end where the
+   * body lies further back is measured there.
    */
   endsAt(v: number): [left: number, right: number];
+  /**
+   * What stands between the front line and the body's wall wherever that wall lies further back than
+   * `backM`: blocks up to the roof edge there, a little into the body.
+   */
+  fill(backM: number): Fill[];
   /** Its ground, in the side's (u, v). */
   plan(): Ring[];
+}
+
+/** One stretch of the front with nothing between its corners in the body's own outline. */
+interface Stretch {
+  u0: number;
+  u1: number;
+  /** Where the wall is at each end, and the least roof edge along it. */
+  v0: number;
+  v1: number;
+  roofM: number;
+}
+
+function stretchesOf(
+  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  [left, right]: readonly [number, number],
+  reachM: number,
+  otherwiseM: number
+): Stretch[] {
+  const near = roofs.filter((r) => r.some(([, v]) => v > -reachM - 1));
+  const corners = near.flatMap((r) => r.map(([u]) => u)).filter((u) => u > left && u < right);
+  const at = [...corners.sort((p, q) => p - q), right];
+  const wallAt = (u: number): number =>
+    Math.max(-reachM, Math.min(0, spansAt(near, 0, u).at(-1)?.[1] ?? -reachM));
+  const out: Stretch[] = [];
+  let u0 = left;
+  for (const u1 of at) {
+    if (u1 - u0 < 0.002) continue;
+    const inside = Math.min(0.005, (u1 - u0) / 4);
+    const [v0, v1] = [wallAt(u0 + inside), wallAt(u1 - inside)];
+    const heights = [0, 0.5, 1].flatMap((share) => {
+      const u = u0 + inside + share * (u1 - u0 - 2 * inside);
+      const over = near.flatMap((r) => heightAt(r, u, v0 + share * (v1 - v0) - 0.1) ?? []);
+      return over.length ? [Math.max(...over)] : [];
+    });
+    out.push({ u0, u1, v0, v1, roofM: heights.length ? Math.min(...heights) : otherwiseM });
+    u0 = u1;
+  }
+  return out;
+}
+
+function fillOf(
+  roofs: readonly (readonly [Corner, Corner, Corner])[],
+  ends: readonly [number, number],
+  backM: number,
+  otherwiseM: number
+): Fill[] {
+  const { edgeReachM, fill } = FRONT_KIT.join;
+  const stretches = stretchesOf(roofs, ends, edgeReachM, otherwiseM);
+  const isBack = (s: Stretch): boolean => Math.min(s.v0, s.v1) < -backM;
+  const groups: { from: number; to: number; low: number; high: number }[] = [];
+  stretches.forEach((s, k) => {
+    if (!isBack(s)) return;
+    const last = groups.at(-1);
+    const [low, high] = last
+      ? [Math.min(last.low, s.roofM), Math.max(last.high, s.roofM)]
+      : [s.roofM, s.roofM];
+    if (last && last.to === k - 1 && high - low <= fill.levelM)
+      Object.assign(last, { to: k, low, high });
+    else groups.push({ from: k, to: k, low: s.roofM, high: s.roofM });
+  });
+  return groups.flatMap(({ from, to, low }): Fill[] => {
+    const own = stretches.slice(from, to + 1);
+    const ground = union(
+      ...own.map((s) => [
+        [
+          [s.u0, 0],
+          [s.u0, s.v0],
+          [s.u1, s.v1],
+          [s.u1, 0]
+        ] as Ring
+      ])
+    );
+    // into the body beside it, but not over a lower roof
+    const topM = low - fill.underRoofM;
+    const past = (beside: Stretch | undefined): number =>
+      beside && beside.roofM >= topM ? fill.inBodyM : 0;
+    const [u0, u1] = [
+      own[0].u0 - past(stretches[from - 1]),
+      own.at(-1)!.u1 + past(stretches[to + 1])
+    ];
+    const within: Ring = [
+      [u0, -edgeReachM - fill.inBodyM],
+      [u1, -edgeReachM - fill.inBodyM],
+      [u1, 0],
+      [u0, 0]
+    ];
+    const rings = overlap(inflate(region(ground), fill.inBodyM), [within]);
+    return topM > 0 && area(rings) > 0 ? [{ rings, topM }] : [];
+  });
 }
 
 export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSide {
@@ -102,6 +220,12 @@ export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSi
       if (from < 0 && to > 0) past.left = Math.max(past.left, -from);
       if (from < lengthM && to > lengthM) past.right = Math.max(past.right, to - lengthM);
     }
+  const endsAt = (v: number): [number, number] => {
+    const spans = [v, -(edgeReachM + v) / 2, -edgeReachM].flatMap((at) => spansAt(roofs, 1, at));
+    const near = (end: number, k: 0 | 1): number =>
+      spans.map((s) => s[k]).find((u) => Math.abs(u - end) < pastEndM) ?? end;
+    return [near(0, 0), near(lengthM, 1)];
+  };
   const spare = 0.02;
   const clear = (m: number): number => (m < pastEndM ? m + spare : 0);
   return {
@@ -109,12 +233,8 @@ export function bodyAt(frame: SideFrame, meshes: readonly SolidMesh[]): BodyAtSi
     depthM: Math.max(0.1, depths.length ? Math.min(...depths) : 0),
     pastLeftM: clear(past.left),
     pastRightM: clear(past.right),
-    endsAt(v) {
-      const spans = spansAt(roofs, 1, v);
-      const near = (end: number, k: 0 | 1): number =>
-        spans.map((s) => s[k]).find((u) => Math.abs(u - end) < pastEndM) ?? end;
-      return [near(0, 0), near(lengthM, 1)];
-    },
+    endsAt,
+    fill: (backM) => fillOf(roofs, endsAt(-backM), backM, edges.length ? median(edges) : 0),
     plan: () => (roofs.length ? union(roofs.map((r) => r.map(([u, v]): Pt => [u, v]))) : [])
   };
 }

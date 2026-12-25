@@ -260,6 +260,7 @@ describe('solids command on a copy of the mini fixture', () => {
       'fallback',
       'why',
       'added_triangles',
+      'level_m',
       'body',
       'body_vertices',
       'body_indices',

@@ -88,6 +88,9 @@ export function planOf(solids: readonly KitSolid[]): Ring[] {
   return up.length ? union(up) : [];
 }
 
+/** The ground two regions share. */
+export const overlap = (a: Ring[], b: Ring[]): Ring[] => difference(a, difference(a, b));
+
 const boundsOf = (rings: readonly Ring[]): [number, number, number, number] => {
   const out: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const ring of rings)
@@ -106,18 +109,14 @@ const isNear = (a: readonly Ring[], b: readonly Ring[], within: number): boolean
   );
 };
 
-/** Square metres of a front's plan that lie in the neighbours' buildings and not in its own. */
-export function inNeighboursM2(
-  plan: Ring[],
-  own: () => Ring[],
-  neighbours: readonly Ring[]
-): number {
+/** What of a front's plan lies in the neighbours' buildings and not in its own. */
+export function inNeighbours(plan: Ring[], own: () => Ring[], neighbours: readonly Ring[]): Ring[] {
   const near = neighbours.filter((ring) => isNear(plan, [ring], 0));
-  if (!near.length || !plan.length) return 0;
+  if (!near.length || !plan.length) return [];
   // each by itself, since two neighbours' outlines may overlap
   const theirs = union(...near.map((ring) => region([ring])));
-  const under = (part: Ring[]): number => area(part) - area(difference(part, theirs));
-  return under(plan) <= 0 ? 0 : under(difference(plan, own()));
+  const both = overlap(plan, theirs);
+  return both.length ? difference(both, own()) : [];
 }
 
 /** A lot further than this from a front gets none of it, in grid steps (about 6 m). */

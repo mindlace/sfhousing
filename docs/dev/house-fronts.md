@@ -80,8 +80,9 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 
 - **Layout.** `siteOf` measures the site, and `frontOf` lays out the record's type on it: solids to add, spaces to cut, and a face for each wall with its windows. A corner side gets a wall with windows, behind the main front.
 - **Join** (`join.ts`, manifold-3d). Each piece of today's shape loses the metre behind the front line and the openings, and gains the part of the front on its lot. What stands over the pavement goes to the nearest lot. A lot with less than 0.3 m of the front gets none of it: many houses pass their lot line by a hand's breadth. Edges that move the shape by less than 2 cm are taken out, since a body rounded to the grid would otherwise cost a dozen slivers.
+- **Filled behind** (`fill` in `body.ts`). The front stands at the foremost wall. Where the house's own wall lies further back than the front reaches, a closed block fills the space between them, up to the roof edge there, less 0.1 m. A gap deeper than 2.5 m is filled only that far. The block becomes part of the body before anything is cut, so doors, stairs and garages go through it. It is shared out by lot as the front is, and a part of it in a neighbour's building is left out.
 - **Body and front.** The result is two meshes, closed together but not each alone. The body is an ordinary mesh with its foot at 0. The front holds the kit's faces, and any wall with a corner between the foot and the base (kind `plain`). Its heights are signed, with `FRONT_FOOT_DM` for the foot. Both stand on the building's `ground_m`, or on the pavement at the middle of the front where that is null.
-- **Tried again** (`house.ts`). A front that enters a neighbour's building is tried once more with its door at the pavement. One with over 150 triangles is tried once more with less on it: one garage and no cornice, else a bay fewer. A corner side that cannot be built is left out rather than the main front.
+- **Tried again** (`house.ts`). A front that enters a neighbour's building is tried once more with its door at the pavement, then with up to 1.5 m taken off the end that stands there. One that adds over 250 triangles is tried once more with less on it: one garage and no cornice, else a bay fewer. The kit itself aims for 150; cuts at lot lines and blocks behind the front add the rest. A corner side that cannot be built is left out rather than the main front.
 
 A house keeps today's shape for one of these reasons:
 
@@ -89,9 +90,9 @@ A house keeps today's shape for one of these reasons:
 | ----------- | ----------------------------------------------------------------------------------------- |
 | `narrow`    | the front is under 3 m wide                                                               |
 | `low`       | the roof edge is under 2.4 m over the pavement, or there is no roof behind the front line |
-| `bent`      | the walls stray over 1 m from the front line                                              |
+| `bent`      | the walls stray over 2 m from the front line                                              |
 | `neighbour` | over 0.1 m² of the front, outside the house's own footprint, is in another building's     |
-| `triangles` | the front adds over 150 triangles                                                         |
+| `triangles` | the front adds over 250 triangles                                                         |
 | `open`      | today's shape, or the joined one, does not close                                          |
 | `cut`       | the library gave an error, or nothing was left of a piece                                 |
 | `failed`    | another error, which `why` holds                                                          |
@@ -101,6 +102,7 @@ A house keeps today's shape for one of these reasons:
 
 - `parcel_id`, `bid`, `ordinal`, `type`, `source`, `fallback` and `why` (null for a house with its front);
 - `added_triangles`, of this piece;
+- `level_m`: what body and front stand on, in absolute metres. It is `ground_m`, or the pavement at the middle of the front where that is null. Null on a fallback;
 - `body` (`today`) and the blobs `body_vertices`, `body_indices` (as `pieces.parquet`), `front_vertices`, `front_indices`, `front_faces` (`front-kit/blob.ts`), all null on a fallback;
 - `door_lng`, `door_lat`, `door_zero_m` and `garage_lng`, `garage_lat`, `garage_zero_m`: the places on the pavement before the main side's door and first garage, and the level of each there in absolute metres. The same on every piece; null without one.
 
