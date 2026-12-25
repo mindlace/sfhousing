@@ -24,7 +24,7 @@ class Stations(NamedTuple):
   inside: np.ndarray  # on the run itself, not on an approach
   place: np.ndarray
   along: np.ndarray  # the line's direction, a unit vector
-  level: np.ndarray  # at least 1 on a run, which is a bridge; 0 on an approach
+  level: np.ndarray  # at least 1 on a bridge, a gap's own; 0 on an approach
 
 
 class Pairs(NamedTuple):
@@ -66,7 +66,7 @@ def lay_stations(runs, step_m):
     inside = (t >= 0) & (t <= length)
     from_m, level = np.array(run['levels'], float).T
     levels = level[np.searchsorted(from_m, t + 1e-6, 'right').clip(1) - 1]
-    levels = np.where(inside, np.maximum(levels, 1), 0)
+    levels = np.where(inside, np.maximum(levels, int(run['flagged'])), 0)
     columns.append((np.full(len(t), k), t, inside, place, _directions(place), levels))
     slices.append(slice(start, start + len(t)))
     start += len(t)

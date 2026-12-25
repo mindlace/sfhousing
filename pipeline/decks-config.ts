@@ -15,12 +15,11 @@ export const DECKS = {
   gapM: 150,
   /**
    * A place on each gap that was looked at and is a bridge, though it is longer or ends at another
-   * paint: the Transbay bus ramp, and Sterling Street's ramp on to the Bay Bridge.
+   * paint: Sterling Street's ramp on to the Bay Bridge. The road between the two short bridges of
+   * the Transbay bus ramp, 218 m at (-122.394, 37.785), is not listed: the cloud shows it on the
+   * ground, and nothing over it but decks to its side.
    */
-  joinedGaps: [
-    [-122.394, 37.785],
-    [-122.39127, 37.78564]
-  ],
+  joinedGaps: [[-122.39127, 37.78564]],
   /** An unseen stretch up to this long is filled in from both its sides, and no more. */
   fillM: 150,
   /** A deck may climb this steeply at no cost; a sudden step past it is not the deck. */

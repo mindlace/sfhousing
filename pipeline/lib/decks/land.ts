@@ -27,8 +27,9 @@ function landEnd(
   // A footbridge that does not land leads into a building.
   if (landsAt < 0 && line.paint === 'path') return { closed: 'square', gained: [] };
   const taken = landsAt < 0 ? approach : approach.slice(0, landsAt + 1);
+  const atEdge = line.approachAtEdge[end];
   return {
-    closed: landsAt < 0 ? 'solid' : 'landed',
+    closed: landsAt >= 0 ? 'landed' : atEdge ? 'square' : 'solid',
     gained: taken.map((at): Station => [...at, leftM, rightM])
   };
 }
@@ -36,7 +37,8 @@ function landEnd(
 /**
  * The decks as the map draws them, in the order of the lines. An end above the ground carries on
  * along its approach, at its own widths, to the first station on the ground or under it; with the
- * approach used up it ends there in a solid face, a footbridge square at its own end.
+ * approach used up it ends there in a solid face, or square where the edge of the map cut the road.
+ * A footbridge ends square at its own end.
  */
 export function landDecks(lines: readonly DeckLine[], g: GroundGrid): Deck[] {
   return lines.map((line) => {

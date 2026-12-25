@@ -40,7 +40,8 @@ const LINE: DeckLine = {
     [-122.419, 37.76, 30, 8, 7.5]
   ],
   approaches: [[[-122.4201, 37.76, 29.1]], []],
-  square: [false, true]
+  square: [false, true],
+  approachAtEdge: [false, false]
 };
 
 describe('bridge-decks artifact', () => {

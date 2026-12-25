@@ -49,6 +49,11 @@ NEIGHBOUR_M = 2.5
 WIDTH_STATIONS = 9  # widths are the median over this many
 EDGE_SHOWS_M = 3.0  # a slice this near a deck's edge may still show that deck
 NEAR_END_M = 4.0  # a crossing this near an end is beside the bridge
+STREET_M = 10.0  # class 2 this near a crossing is the street's, or its sidewalk's
+RAISE_ROUNDS = 10
+SHORT_M = 0.01
+STRIP_M = 3.5  # what looks like a deck over less than this may be a tree, or a storey
+KEPT = -100.0  # what one costs that is taken whatever it takes to get there
 
 ELEVATION = 0.2  # what the USGS ground weighs, where there is no point
 
@@ -118,6 +123,7 @@ class Decks:
     ]
     self.half = np.array([request['widthM'][p] / 2 for p in paints])[self.st.run_of]
     self.joins = self._joins()
+    self.over_street = self._over_street()
     n = len(self.st.t)
     self.left, self.right = self.half.copy(), self.half.copy()
     stacks = self.stacks(np.full(n, np.inf))
@@ -155,6 +161,22 @@ class Decks:
           if other != k:
             joins[k, other].append(m)
     return joins
+
+  def _crossings(self, k):
+    """(metres along, kind) of what run `k` crosses, but beside its ends."""
+    run = self.runs[k]
+    last = run['line'][-1][2] - NEAR_END_M
+    return [(c['alongM'], c['kind']) for c in run['crosses'] if NEAR_END_M <= c['alongM'] <= last]
+
+  def _over_street(self):
+    """The stations of flagged runs at a road or rail they cross."""
+    st = self.st
+    out = np.zeros(len(st.t), bool)
+    for k in np.flatnonzero([run['flagged'] for run in self.runs]):
+      for m, kind in self._crossings(k):
+        if kind != 'path':
+          out[st.runs[k]] |= np.abs(st.t[st.runs[k]] - m) <= STREET_M
+    return out & st.inside
 
   def _apart(self, one, other):
     """Whether each pair is over JOIN_M from any place where their runs join."""
@@ -244,24 +266,53 @@ class Decks:
     if not found:
       from_m, to_m = self.floor[i] + strip['fromM'], self.floor[i] + strip['toM']
       found = [Surface(z, 0.05, 'recovered') for z in s.strips if from_m < z < to_m]
-      if np.isfinite(s.ground):
+      if np.isfinite(s.ground) and not self.over_street[i]:
         found.append(Surface(s.ground, 0.5, 'ground'))
     return found
 
   def take(self, k, found):
-    run = self.st.runs[k]
-    path = cheapest_path(self.st.t[run], found, self.r['freeGrade'], self.r['strip']['stepM'])
-    self.z[run] = [s.z if s else np.nan for s in path]
-    self.kind[run] = [s.kind if s else '' for s in path]
+    """A surface for each station of run `k`. The road past its ends may go on under it: that may
+    choose between two decks, but not put the run on the street. Where it would, the run's own
+    stations take theirs first."""
+    run, inside = self.st.runs[k], self.st.inside[self.st.runs[k]]
+    t, step_m = self.st.t[run], self.r['strip']['stepM']
+    path = lambda found: cheapest_path(t, found, self.r['freeGrade'], step_m)
+    taken = path(found)
+    own = path([at if is_own else [] for is_own, at in zip(inside, found)])
+    decks = lambda way: [i for i, s in enumerate(way) if s and inside[i] and s.kind != 'ground']
+    on_deck, own_deck = decks(taken), decks(own)
+    is_strip = own_deck and all(own[i].kind == 'recovered' for i in own_deck)
+    is_seen = own_deck and (not is_strip or t[own_deck[-1]] - t[own_deck[0]] >= STRIP_M)
+    if is_seen and 2 * len(on_deck) < len(own_deck):
+      kept = [[s._replace(cost=KEPT)] if s else [] for s in own]
+      taken = path([k if is_own else at for k, is_own, at in zip(kept, inside, found)])
+      self._drop_street(np.flatnonzero(inside), found, taken)
+    self.z[run] = [s.z if s else np.nan for s in taken]
+    self.kind[run] = [s.kind if s else '' for s in taken]
+
+  def _drop_street(self, own, found, taken):
+    """Past an end, class 2 that is passed over for BREAK_M is a street under the bridge, and so
+    is what comes after it, however gentle the way down to it."""
+    for outwards in (range(own[0] - 1, -1, -1), range(own[-1] + 1, len(taken))):
+      passed = 0
+      for i in outwards:
+        if passed > BREAK_M:
+          taken[i] = None
+        elif taken[i]:
+          passed = 0
+        elif any(s.kind in ('road', 'elevation') for s in found[i]):
+          passed += self.r['stationM']
 
   def _edges(self, z):
-    """How far each station's deck goes to either side: as class 17 at height `z` does, or half
-    the usual width."""
+    """How far each station's deck goes to either side, and how far it hides what is under it: as
+    class 17 at height `z` does, or half the usual width."""
     self.left, self.right = self.half.copy(), self.half.copy()
+    self.hides_left, self.hides_right = self.half.copy(), self.half.copy()
     for i in np.flatnonzero(np.isfinite(z)):
       for layer in self.sections[i].layers:
         if abs(layer.z - z[i]) < 0.01 and np.isfinite(layer.left):
           self.left[i], self.right[i] = layer.left, layer.right
+          self.hides_left[i], self.hides_right[i] = layer.hides_left, layer.hides_right
 
   def _shoulder(self, i, top):
     """(metres the lower deck at i is below `top`, whether class 17 shows it), or None."""
@@ -433,8 +484,8 @@ class Decks:
       up = (self.h[ends] - self.floor[ends] > OVER_GROUND_M).all()
       self.active[k] = up and shows[own].mean() > 0.5
 
-  def raised(self):
-    """(station, height) that lift a deck over what it crosses, where a long stretch is unseen."""
+  def clearances(self):
+    """(station, least height) at each crossing on a long unseen stretch."""
     st, clear = self.st, self.r['clearM']
     out = []
     for k in np.flatnonzero(self.active):
@@ -445,15 +496,14 @@ class Decks:
       before = np.maximum.accumulate(np.where(seen, t, 0))
       after = np.minimum.accumulate(np.where(seen, t, length)[::-1])[::-1]
       worked_out = ~seen & ((after - before > self.r['fillM']) | ~seen.any())
-      for cross in self.runs[k]['crosses']:
-        m = cross['alongM']
+      for m, kind in self._crossings(k):
         i = int(np.abs(t - m).argmin())
-        if not worked_out[i] or not NEAR_END_M <= m <= length - NEAR_END_M:
-          continue
-        top = self.floor[own[i]] + clear[cross['kind']]
-        if self.h[own[i]] < top:
-          out.append((own[i], top))
+        if worked_out[i]:
+          out.append((own[i], self.floor[own[i]] + clear[kind]))
     return out
+
+  def short(self, clearances):
+    return [(i, top) for i, top in clearances if self.h[i] < top - SHORT_M]
 
   def carried(self):
     """{station: (the road station whose deck it lies on)} of paths and rail on a road's deck."""
@@ -540,7 +590,8 @@ class Decks:
     self._use()
     self.read()
     self.solve()
-    raised = self.raised()
+    clearances = self.clearances()
+    raised = self.short(clearances)
     self.grounded = self.on_ground(raised)
     self.on = {i: j for i, j in self.carried().items() if not self.grounded[st.run_of[i]]}
     grounded = self.grounded[st.run_of] & st.inside
@@ -548,9 +599,18 @@ class Decks:
     self.z[grounded] = np.where(np.isfinite(own), own, self.floor)[grounded]
     self.kind[grounded] = 'ground'
     self.z[list(self.on)], self.kind[list(self.on)] = np.nan, ''
-    self.solve(raised, list(self.on.items()))
+    # one that is raised may lower the next
+    clearances = [c for c in clearances if not grounded[c[0]] and c[0] not in self.on]
+    raised = [c for c in raised if c in clearances]
+    for _ in range(RAISE_ROUNDS):
+      self.solve(raised, list(self.on.items()))
+      short = [c for c in self.short(clearances) if c not in raised]
+      if not short:
+        break
+      raised += short
     for i, j in self.on.items():
       road = st.runs[st.run_of[j]]
+      road = np.flatnonzero(st.inside[road]) + road.start
       along = st.t[j] + (st.place[i] - st.place[j]) @ st.along[j]
       self.h[i] = np.interp(along, st.t[road], self.h[road])
     self.widths(self.on)
@@ -600,8 +660,9 @@ class Decks:
     """Of each run the highest class 17 surface at its stations, but those under another deck."""
     st, p = self.st, self.pairs
     under = np.zeros(len(st.t), bool)
-    over = (self.h[p.other] > self.h[p.one] + SAME_LAYER_M) | (st.level[p.other] > st.level[p.one])
-    hides = over & self._within(p, EDGE_SHOWS_M) & self.active[st.run_of[p.other]]
+    over = self.h[p.other] > self.h[p.one] + SAME_LAYER_M
+    left, right = (a[p.other] + EDGE_SHOWS_M for a in (self.hides_left, self.hides_right))
+    hides = over & (p.aside >= -left) & (p.aside <= right) & self.active[st.run_of[p.other]]
     under[p.one[hides]] = True
     lng, lat = TO_LNGLAT.transform(*st.place.T)
     out = []

@@ -466,7 +466,7 @@ describe('bridgeRuns', () => {
   });
 
   it('offers a listed gap that ends at another paint, a bridge or a gap itself, and no other', () => {
-    const [x, y] = eastNorthM(ORIGIN, [...DECKS.joinedGaps[1]]);
+    const [x, y] = eastNorthM(ORIGIN, [...DECKS.joinedGaps[0]]);
     const gapsOf = (north: number, highway: 'gap' | 'bridge' | 'ground') => {
       const at = (east: number, up: number): Metres => [x + east, y + north + up];
       const isRoad = highway === 'ground';
@@ -494,13 +494,12 @@ describe('bridgeRuns', () => {
     expect(gapsOf(12, 'gap').map((r) => r.id)).toEqual(['w4']);
 
     // What is listed and not offered is said, place by place.
-    const [first, second] = DECKS.joinedGaps.map((gap) => gap.join(', '));
-    const missing = missingGapWarnings(gaps);
-    expect(missing).toHaveLength(1);
-    expect(missing[0]).toContain(first);
-    expect(missingGapWarnings([])[1]).toContain(second);
+    expect(missingGapWarnings(gaps)).toEqual([]);
+    const missing = missingGapWarnings([]);
+    expect(missing).toHaveLength(DECKS.joinedGaps.length);
+    expect(missing[0]).toContain(DECKS.joinedGaps[0].join(', '));
     // One that is flagged now is no gap any more.
-    expect(missingGapWarnings(gaps.map((r) => ({ ...r, flagged: true })))).toHaveLength(2);
+    expect(missingGapWarnings(gaps.map((r) => ({ ...r, flagged: true })))).toEqual(missing);
   });
 
   it('offers a longer gap that DECKS.joinedGaps lists, whole, though a road leaves it', () => {

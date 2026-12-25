@@ -147,6 +147,71 @@ def stacked(length=200):
   return runs, [*street, surface((0, length), (-8, 8), 20, DECK)]
 
 
+def test_the_street_an_approach_runs_on_does_not_pull_a_bridge_down(decks_of):
+  # the street goes on under both bridges, and past their ends for 100 m
+  street = surface((-120, 160), (-80, 20), 0, STREET)
+  strips = [surface(x, (-1.5, 1.5), 10, OTHER) for x in ((0, 8), (13, 26))]
+  # class 17 goes on for 20 m past the mapped end
+  deck = surface((0, 46), (-61.5, -58.5), 9, DECK)
+  path = {'paint': 'path', 'kind': 'path', 'past': (100, 100)}
+  runs = [run('strip', (0, 0), (26, 0), **path), run('deck', (0, -60), (4, -60), **path)]
+  found, _ = decks_of(runs, street, *strips, deck)
+  assert column(found['strip'], 'topM') == pytest.approx(10, abs=0.05)
+  assert rules(found['strip'], 14, 26) == {'recovered'}
+  assert column(found['deck'], 'topM') == pytest.approx(9, abs=0.05)
+  assert found['deck']['approachTopM'][1][:20] == pytest.approx([9] * 20, abs=0.1)
+  # nor does it come down to the street further out, at a grade a road may have
+  for end in found['strip']['approachTopM']:
+    assert end == pytest.approx([10] * 50, abs=0.05)
+
+
+def test_the_road_past_an_end_chooses_between_two_decks_and_turns_down_a_tree(decks_of):
+  land = [surface(x, (-20, 20), 5, STREET) for x in ((-60, 0), (26, 90))]
+  # the run's own deck shows for half its way, one far over it for all of it
+  own, over = surface((0, 12), (-2, 2), 5, DECK), surface((-5, 40), (-10, 10), 15, DECK)
+  rail = {'paint': 'rail', 'kind': 'rail', 'past': (50, 50)}
+  found, _ = decks_of([run('rail', (0, 0), (26, 0), **rail)], *land, own, over)
+  assert column(found['rail'], 'topM') == pytest.approx(5, abs=0.1)
+  # flat, 10 m up, and no longer than a branch
+  street = surface((-60, 60), (-20, 20), 0, STREET)
+  branch = surface((-2, 5), (-1.5, 1.5), 10, OTHER)
+  path = {'paint': 'path', 'kind': 'path', 'past': (50, 50)}
+  found, _ = decks_of([run('step', (0, 0), (2, 0), **path)], street, branch)
+  assert column(found['step'], 'topM') == pytest.approx(0, abs=0.05)
+
+
+def test_the_street_a_bridge_crosses_is_not_its_deck(decks_of):
+  street = surface((-60, 90), (-20, 20), 0, STREET)
+  strip = surface((10, 16), (-1.5, 1.5), 10, OTHER)
+  path = {'paint': 'path', 'kind': 'path', 'past': (50, 50)}
+  bridge = run('bridge', (0, 0), (26, 0), crosses=[(13, 'road')], **path)
+  found, _ = decks_of([bridge], street, strip)
+  assert column(found['bridge'], 'topM') == pytest.approx(10, abs=0.1)
+  assert rules(found['bridge'], 10, 16) == {'recovered'}
+  # a street that only meets its end is the ground it stands on
+  bridge = run('bridge', (0, 0), (26, 0), crosses=[(2, 'road')], **path)
+  found, _ = decks_of([bridge], street)
+  assert column(found['bridge'], 'topM') == pytest.approx(0, abs=0.05)
+  assert rules(found['bridge']) == {'measured'}
+
+
+def test_a_gap_is_under_a_deck_of_the_lowest_level(decks_of):
+  """A gap has level 0. The deck across it at level 1 is not its own, though nothing else shows."""
+  street = surface((-120, 320), (-60, 60), 0, STREET)
+  across = surface((110, 150), (-60, 60), 12, DECK)
+  ends = [surface(x, (-7, 7), 5, DECK) for x in ((0, 100), (160, 260))]
+  runs = [
+    run('a', (0, 0), (100, 0), joins=(None, 'x')),
+    run('gap', (100, 0), (160, 0), joins=('x', 'y'), flagged=False, joined=True, level=0),
+    run('b', (160, 0), (260, 0), joins=('y', None)),
+    run('across', (130, -60), (130, 60)),
+  ]
+  runs[1]['continues'] = [[0, 1], [2, 0]]
+  found, _ = decks_of(runs, street, across, *ends)
+  assert column(found['gap'], 'topM') == pytest.approx(5, abs=0.3)
+  assert column(found['across'], 'topM', 0, 45) == pytest.approx(12, abs=0.05)
+
+
 def test_a_lower_deck_is_read_at_the_shoulder_7_5_m_down_and_falls_to_8_m_unseen(decks_of):
   runs, points = stacked()
   shoulders = [surface((0, 200), y, 12.5, DECK) for y in ((-10, -8), (8, 10))]
@@ -198,6 +263,18 @@ def test_a_worked_out_top_is_6_4_m_over_a_street_and_3_5_over_a_path(decks_of):
     assert top[75] == pytest.approx(clear, abs=0.15)
     assert top.max() <= clear + 0.3
     assert np.abs(top[[0, -1]]).max() < 0.6
+
+
+def test_a_crossing_that_another_one_raised_makes_short_is_raised_too(decks_of):
+  approaches = [surface((-100, -2), (-20, 20), 11.4, STREET)]
+  approaches.append(surface((112, 210), (-20, 20), 14, STREET))
+  valley = [(0, 30, 8), (30, 66, 6.1), (66, 110, 7)]
+  beside = [surface((a, b), y, z, STREET) for a, b, z in valley for y in ((-20, -6), (6, 20))]
+  crosses = [(13, 'road'), (47, 'road'), (86, 'road')]
+  bridge = run('a', (0, 0), (110, 0), past=(100, 100), crosses=crosses)
+  found, _ = decks_of([bridge], *approaches, *beside)
+  top = np.interp([13, 47, 86], column(found['a'], 'alongM'), column(found['a'], 'topM'))
+  assert (top - [8, 6.1, 7]).min() >= 6.4 - 0.05
 
 
 def test_a_ramp_and_its_freeway_have_one_height_where_they_meet(decks_of):
@@ -280,6 +357,20 @@ def test_a_path_on_a_roads_deck_takes_its_height(decks_of):
   assert column(found['road'], 'leftM') == pytest.approx(7, abs=0.5)
 
 
+def test_a_path_past_the_join_of_two_roads_keeps_their_height(decks_of):
+  deck = surface((0, 200), (-7, 7), 20, DECK)
+  street = surface((-20, 320), (-20, 20), 0, STREET)
+  runs = [
+    # the road past its end is known, but another deck goes on there
+    run('a', (0, 0), (100, 0), past=(0, 100), joins=(None, 'x')),
+    run('b', (100, 0), (200, 0), joins=('x', None)),
+    run('path', (41, 5), (161, 5), paint='path', kind='path'),
+  ]
+  found, _ = decks_of(runs, street, deck)
+  assert {s['on'] for s in found['path']['stations']} == {'a', 'b'}
+  assert column(found['path'], 'topM') == pytest.approx(20, abs=0.05)
+
+
 def test_a_deck_over_water_is_a_deck_and_a_boardwalk_is_on_the_ground(decks_of):
   shores = [surface(x, (-20, 60), 3, STREET) for x in ((-40, 0), (100, 140))]
   bridge = surface((0, 100), (-7, 7), 3.2, DECK)
@@ -343,6 +434,16 @@ def test_measured_leaves_out_a_slice_that_shows_the_edge_of_a_deck_across_it(dec
   assert {top for _, _, top in measured[0]['at']} == {10.0}
   assert len(measured[0]['at']) >= 50
   assert {top for _, _, top in measured[1]['at']} == {20.0}
+
+
+def test_measured_leaves_out_what_shows_a_strip_past_the_barrier_of_a_deck_over_it(decks_of):
+  over = surface((0, 100), (-7, 6), 20, DECK)
+  past_a_barrier = surface((0, 100), (7, 14), 20.6, DECK)
+  under = surface((100, 200), (8, 14), 11, DECK)
+  runs = [run('over', (0, 0), (100, 0), level=3), run('under', (94, 11), (200, 11))]
+  _, measured = decks_of(runs, over, past_a_barrier, under)
+  assert {top for _, _, top in measured[1]['at']} == {11.0}
+  assert len(measured[1]['at']) >= 45
 
 
 def test_the_files_are_the_same_whatever_the_jobs(tmp_path):

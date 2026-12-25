@@ -21,6 +21,7 @@ REACH_M = 24.0
 LAYER_GAP_M = 2.0  # points nearer than this in height are one layer
 LAYER_POINTS = 3
 EDGE_GAP_M = 1.0  # a surface ends at the first break wider than this
+BARRIER_M = 2.0  # but what is under it is hidden past breaks up to this
 LAYER_HALF_M = 1.2  # points this near a layer's height are its surface
 ASIDE_M = 1.5
 TOP_WITHIN_M = 1.5
@@ -30,11 +31,14 @@ FETCHES = 8
 
 
 class Layer(NamedTuple):
-  """A class 17 surface: its height, and how far it goes to each side of the line, or NaN."""
+  """A class 17 surface: its height, and how far it goes to each side of the line, or NaN; then
+  the same over the breaks at its barriers, which is what it hides from above."""
 
   z: float
   left: float
   right: float
+  hides_left: float
+  hides_right: float
 
 
 class Section(NamedTuple):
@@ -58,11 +62,12 @@ def split_layers(z):
   return [g for g in groups if len(g) >= LAYER_POINTS]
 
 
-def extent(aside):
+def extent(aside, gap):
   """How far to each side a surface goes from the line, given its points' distances to the side:
-  the part the line lies on, or passes within ASIDE_M of; NaN with none."""
+  the part the line lies on, or passes within ASIDE_M of, over breaks up to `gap`; NaN with
+  none."""
   s = np.sort(aside)
-  parts = np.split(s, np.flatnonzero(np.diff(s) > EDGE_GAP_M) + 1)
+  parts = np.split(s, np.flatnonzero(np.diff(s) > gap) + 1)
   part = min(parts, key=lambda p: max(p[0], -p[-1], 0))
   if max(part[0], -part[-1]) > ASIDE_M:
     return np.nan, np.nan
@@ -113,7 +118,8 @@ def section(aside, z, cls, middle, wants_shoulder, strip, lower):
   layers = []
   for heights in split_layers(z[across]):
     at = float(np.median(heights))
-    layers.append(Layer(at, *extent(aside[deck & (np.abs(z - at) < LAYER_HALF_M)])))
+    own = aside[deck & (np.abs(z - at) < LAYER_HALF_M)]
+    layers.append(Layer(at, *extent(own, EDGE_GAP_M), *extent(own, BARRIER_M)))
   tops = split_layers(z[deck & (away <= TOP_WITHIN_M)])
   under = z[ground & (away <= middle)]
   shoulder = None

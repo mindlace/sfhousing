@@ -51,6 +51,7 @@ const line = (over: Partial<DeckLine> = {}): DeckLine => ({
   ],
   approaches: [[], []],
   square: [false, false],
+  approachAtEdge: [false, false],
   ...over
 });
 
@@ -105,6 +106,24 @@ describe('landDecks', () => {
     const short = land(line({ approaches: [[], level(3)] }), ground);
     expect(short.ends).toEqual(['solid', 'solid']);
     expect(metresOf(short)).toEqual([0, 40, 42, 44, 46]);
+  });
+
+  it('ends square where the edge of the map cuts the road before it lands', () => {
+    const approaches: DeckLine['approaches'] = [approach(0, -1, 5, () => 10), []];
+    const cut = line({ approaches, approachAtEdge: [true, true] });
+    const over = land(
+      cut,
+      groundOf(() => 0)
+    );
+    // it goes on to the edge
+    expect(over.ends).toEqual(['square', 'square']);
+    expect(metresOf(over)).toEqual([-10, -8, -6, -4, -2, 0, 40]);
+    const lands = land(
+      cut,
+      groundOf((m) => (m < -5 ? 10 : 0))
+    );
+    expect(lands.ends).toEqual(['landed', 'square']);
+    expect(metresOf(lands)).toEqual([-6, -4, -2, 0, 40]);
   });
 
   it('leaves a footbridge square at its own end when it does not land', () => {

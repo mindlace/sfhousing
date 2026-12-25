@@ -88,6 +88,39 @@ describe('deckLines', () => {
     expect(walks[2].stations[0]).toEqual(walks[1].stations.at(-1));
   });
 
+  it('a path has no slab for as little as 2 m on a deck, nor one for 10 m off it', () => {
+    const walk = runOf(
+      'w2',
+      [
+        [0, 6],
+        [100, 6]
+      ],
+      { paint: 'path', kind: 'path' }
+    );
+    const slabs = (...on: [from: number, to: number][]) => {
+      const heights = heightsOf(walk, (m) =>
+        on.some(([from, to]) => m > from - 0.5 && m < to + 0.5) ? { rule: 'carried', on: 'w1' } : {}
+      );
+      return deckLines([walk], [heights]).map((l) => [l.slab, Math.round(lengthM(l))]);
+    };
+    expect(slabs([40, 42])).toEqual([
+      [true, 40],
+      [false, 2],
+      [true, 58]
+    ]);
+    expect(slabs([0, 2])).toEqual([
+      [false, 2],
+      [true, 98]
+    ]);
+    // a deck that is only met, or a slab between two stretches on it
+    expect(slabs([40, 40])).toEqual([[true, 100]]);
+    expect(slabs([40, 44], [54, 58])).toEqual([
+      [true, 40],
+      [false, 18],
+      [true, 42]
+    ]);
+  });
+
   it('a run that never rises 1 m has no slab', () => {
     const run = runOf('w1', [
       [0, 0],
@@ -187,12 +220,9 @@ describe('deckLines', () => {
     const walk = { ...ramp, id: 'w3', paint: 'path', kind: 'path' } as const;
     expect(squares([road, walk])).toEqual({ w1: [false, false], w3: [true, false] });
     expect(squares([{ ...road, atEdge: [false, true] }])).toEqual({ w1: [false, true] });
-    // the edge cuts the road past the end before it has a station, or after it has some
+    // where the edge cuts the road past the end, the ground says how it ends
     const cut: BridgeRun = { ...road, approachAtEdge: [true, false] };
-    expect(squares([cut])).toEqual({ w1: [true, false] });
-    const some = heightsOf(cut, undefined, { approachTopM: [[9, 8], []] });
-    const past = { ...cut, approaches: [[place([0, 0]), place([-5, 0])], []] } as BridgeRun;
-    expect(deckLines([past], [some])[0].square).toEqual([false, false]);
+    expect(flat([cut])[0]).toMatchObject({ square: [false, false], approachAtEdge: [true, false] });
     // a cut: the two parts of a path that steps on to a deck
     const path = runOf(
       'w4',

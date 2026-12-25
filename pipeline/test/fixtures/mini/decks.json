@@ -61,6 +61,7 @@
         [-122.4179107, 37.7611708, 29.2]
       ]
     ],
-    "square": [false, false]
+    "square": [false, false],
+    "approachAtEdge": [false, false]
   }
 ]

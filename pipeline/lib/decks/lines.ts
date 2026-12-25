@@ -30,8 +30,12 @@ export interface RunHeights {
   approachTopM: [number[], number[]];
 }
 
-/** A path that steps on or off a deck for less than this is not cut. */
-const CARRIED_M = 20;
+/**
+ * A path has no slab where two stations or more lie on a road's deck: two slabs in one place would
+ * flicker. Off a deck for less than OFF_DECK_M it has none either, so that it is not cut to bits.
+ */
+const ON_DECK_M = 1;
+const OFF_DECK_M = 20;
 /** What thinning may move an edge by: widths are read to about half a metre. */
 const SIMPLIFY_WIDTH_M = 0.5;
 
@@ -172,7 +176,7 @@ function mergeGaps(parts: readonly Part[]): Part[] {
   });
 }
 
-/** The stations at which a part steps on or off another's deck for CARRIED_M or more. */
+/** The stations at which a part steps on or off another's deck for long enough. */
 function stepsOf({ stations }: RunHeights): { cutsM: number[]; isCarried: boolean[] } {
   const total = stations.at(-1)!.alongM;
   let stretches: { from: number; isOn: boolean }[] = [];
@@ -185,9 +189,11 @@ function stepsOf({ stations }: RunHeights): { cutsM: number[]; isCarried: boolea
   }
   const lengthAt = (i: number) => (stretches[i + 1]?.from ?? total) - stretches[i].from;
   while (stretches.length > 1) {
-    const lengths = stretches.map((_, i) => lengthAt(i));
+    const lengths = stretches.map(({ isOn }, i) =>
+      lengthAt(i) >= (isOn ? ON_DECK_M : OFF_DECK_M) ? Infinity : lengthAt(i)
+    );
     const shortest = lengths.indexOf(Math.min(...lengths));
-    if (lengths[shortest] >= CARRIED_M) break;
+    if (lengths[shortest] === Infinity) break;
     stretches = stretches
       .map((s, i) => (i === shortest ? { ...s, isOn: !s.isOn } : s))
       .filter((s, i, all) => s.isOn !== all[i - 1]?.isOn);
@@ -282,7 +288,6 @@ export function deckLines(runs: readonly BridgeRun[], heights: readonly RunHeigh
       ends[0] === ends[1] ||
       part.heights.stations.at(end === 0 ? 0 : -1)!.on !== null ||
       run.atEdge[end] ||
-      (run.approachAtEdge[end] && part.heights.approachTopM[end].length === 0) ||
       [...runsAt.get(ends[end])!].some(
         (other) => other !== run && (other.kind !== 'path' || run.kind === 'path')
       );
@@ -304,7 +309,8 @@ export function deckLines(runs: readonly BridgeRun[], heights: readonly RunHeigh
         rule: isCarried[i] ? 'carried' : ruleOf(stations.filter((s) => s.rule !== 'carried')),
         stations: thinned(cut.line, stations),
         approaches: [approach(0), approach(1)],
-        square
+        square,
+        approachAtEdge: cut.approachAtEdge
       };
     });
   });

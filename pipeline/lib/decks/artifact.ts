@@ -48,6 +48,8 @@ export interface DeckLine extends Pick<Deck, 'id' | 'structure' | 'paint' | 'sla
   ];
   /** The ends that meet another deck or the edge of the map: never carried on. */
   square: [boolean, boolean];
+  /** The edge of the map cuts the road past an end: that end is square where the road does not land. */
+  approachAtEdge: [boolean, boolean];
 }
 
 const Approach = z.array(z.tuple([z.number(), z.number(), z.number()]));
@@ -60,7 +62,8 @@ const DeckLines: z.ZodType<DeckLine[]> = z.array(
     rule: z.enum(DECK_RULES),
     stations: z.array(z.tuple([z.number(), z.number(), z.number(), z.number(), z.number()])).min(2),
     approaches: z.tuple([Approach, Approach]),
-    square: z.tuple([z.boolean(), z.boolean()])
+    square: z.tuple([z.boolean(), z.boolean()]),
+    approachAtEdge: z.tuple([z.boolean(), z.boolean()])
   })
 );
 

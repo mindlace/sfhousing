@@ -41,7 +41,8 @@ export function miniDeckLines(): DeckLine[] {
       rule: 'measured',
       stations: along(fromX, toX, STATION_M).map((x) => [...lngLatAt(x, y), topM, sideM, sideM]),
       approaches: [approach(fromX, ROAD_ENDS_X), approach(toX, APPROACH_TO_X)],
-      square: [false, false]
+      square: [false, false],
+      approachAtEdge: [false, false]
     }
   ];
 }
