@@ -222,14 +222,19 @@
     "mesh_tiles.far.no_lot_kept": 0,
     "mesh_tiles.far.tiles": 2,
     "mesh_tiles.far.unnamed": 0,
+    "mesh_tiles.fronts.bodies_emptied": 0,
+    "mesh_tiles.fronts.body_degenerate": 18,
+    "mesh_tiles.fronts.houses": 7,
     "mesh_tiles.fronts.in_neighbour": 0,
     "mesh_tiles.fronts.lots_missing": 0,
     "mesh_tiles.fronts.mismatched": 0,
+    "mesh_tiles.fronts.not_polygons": 0,
     "mesh_tiles.fronts.off_pavement": 0,
     "mesh_tiles.fronts.open": 0,
     "mesh_tiles.fronts.over_limit": 0,
     "mesh_tiles.fronts.pieces": 8,
     "mesh_tiles.fronts.triangles": 725,
+    "mesh_tiles.fronts.triangles_degenerate": 6,
     "mesh_tiles.lots.row_differs": 0,
     "mesh_tiles.max_overhang": 0,
     "mesh_tiles.over_cap": 0,
@@ -979,7 +984,7 @@
       "ok": true
     },
     {
-      "detail": "houses with a front 7 (read 2, guessed 5), in 8 pieces; triangles 725",
+      "detail": "houses with a front 7 (read 2, guessed 5), in 8 pieces; triangles 725; with no area, fronts 6, bodies 18; bodies with nothing left 0; neighbours with no polygon 0",
       "id": "V45",
       "ok": true
     },
@@ -1016,7 +1021,7 @@
     "derivedData": "ODbL-1.0",
     "notice": "Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0."
   },
-  "lockSha256": "0aac094ac10aa6fffbf0abcfccd12f28fd4678efd8258eaf02bf60810827e1ad",
+  "lockSha256": "2bcce202ab515ddc7a10a448d58e12f462c0087f7b77f95cb31e89d28b1995d6",
   "tilesSkipped": false,
   "toolVersions": {
     "duckdb": "1.5.6",
