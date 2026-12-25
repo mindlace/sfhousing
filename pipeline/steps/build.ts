@@ -12,7 +12,10 @@ import {
 import { writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { BBOX, FREEWAY_LAND_JSON, TOOL_VERSIONS, type InvariantProfile } from '../config';
+import { BBOX, MAP_SQL_VARS, TOOL_VERSIONS } from '../config/map';
+import type { InvariantProfile } from '../config/publish';
+import { FREEWAY_LAND_JSON } from '../config/shared';
+import { SIMULATION_SQL_VARS } from '../config/simulation';
 import { BuildError } from '../lib/build-error';
 import { buildMode } from '../lib/build-mode';
 import { run } from '../lib/exec';
@@ -32,7 +35,9 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../lib/solids/artifact';
-import { QUALITY_REPORT_MD, createQualityTables, writeQualityReport } from '../lib/quality';
+import type { InvariantResult } from '../lib/invariant-result';
+import { QUALITY_REPORT_MD, writeQualityReport } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import {
   ROOF_FITS_ID,
   parseRoofFitsUpstreamVersion,
@@ -59,7 +64,8 @@ import {
 } from '../lib/version';
 import { asOfFromLock } from '../project-records/parse';
 import { LIDAR_LOCK, readLidarLock, readRasterLock } from '../sources/lidar';
-import { loadNormalised, normaliseAll } from '../sources/normalise';
+import { loadCensus, normaliseCensus } from '../sources/census';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
 import { overtureReleaseProblem } from '../sources/overture';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { FIXTURE_CAL, LIVE_CAL } from '../lib/fzp-cal/config';
@@ -70,7 +76,7 @@ import { shippedStep } from '../lib/fzp-cal/shipped-step';
 import { locationValueByLot } from '../lib/location-value';
 import { readFundingFile, readPermits, writeCalibration } from './calibration';
 import { carsStep } from './cars';
-import { checkDataset, type InvariantResult } from './check';
+import { checkDataset } from './check';
 import { readParcelRecords, writeChunks, writeNeighborhoods, type ChunkOut } from './chunks';
 import { GROUND_BIN, TERRAIN_PMTILES, writeGroundFiles } from './ground-files';
 import { readOptionsBin, writeOptions } from './options';
@@ -324,14 +330,18 @@ export async function build(
   mkdirSync(outDir, { recursive: true });
   const work = mkdtempSync(join(tmpdir(), 'sfh-build-'));
 
-  const db = await openDuck();
+  const db = await openDuck({ vars: { ...SIMULATION_SQL_VARS, ...MAP_SQL_VARS } });
   try {
     await report.time('normalise', async () => {
-      await normaliseAll(db, lock, opts.rawDir, join(work, 'norm'), {
+      const norm = join(work, 'norm');
+      await normaliseAll(db, lock, opts.rawDir, norm, {
         byName,
-        exemptionsCsv: SB79_EXEMPTIONS_CSV[fixtureMode ? 'fixture' : 'live']
+        exemptionsCsv: SB79_EXEMPTIONS_CSV[fixtureMode ? 'fixture' : 'live'],
+        ids: SOURCE_IDS
       });
-      await loadNormalised(db, join(work, 'norm'));
+      await loadNormalised(db, norm, SOURCE_IDS);
+      await normaliseCensus(db, lock, opts.rawDir, norm, byName);
+      await loadCensus(db, norm);
     });
     // T14 (scenario-data spec §4.12): SQL rules insert into these, so they precede the first file.
     await createQualityTables(db);

@@ -3,7 +3,6 @@ import path from 'node:path';
 import type { Duck } from '../lib/duck';
 import { rawPath, type Lock } from '../lib/lock';
 import { DATASF, type DatasfId } from './datasf';
-import { loadCensus, normaliseCensus } from './census';
 import { normaliseLand, tilesParquet } from './land';
 import { normaliseSfbosExemptions } from './sfbos';
 
@@ -344,11 +343,15 @@ export async function normalise(
 }
 
 /**
- * CREATE TABLE src_* AS SELECT * FROM read_parquet(<normDir>/<id>.parquet), then the census and
- * DMV tables whose parquet exists.
+ * CREATE TABLE src_* AS SELECT * FROM read_parquet(<normDir>/<id>.parquet) for each of `ids`. The
+ * census and DMV tables are `loadCensus`'s.
  */
-export async function loadNormalised(db: Duck, normDir: string): Promise<void> {
-  for (const id of SOURCE_IDS) {
+export async function loadNormalised(
+  db: Duck,
+  normDir: string,
+  ids: readonly SourceId[]
+): Promise<void> {
+  for (const id of ids) {
     const file = path.join(normDir, `${id}.parquet`);
     await db.run(`CREATE OR REPLACE TABLE ${TABLES[id]} AS SELECT * FROM read_parquet(${q(file)})`);
     if (id === 'protomaps-basemap') {
@@ -357,19 +360,21 @@ export async function loadNormalised(db: Duck, normDir: string): Promise<void> {
       );
     }
   }
-  await loadCensus(db, normDir);
 }
 
-/** Normalise every source of the lock into `<normDir>/<id>.parquet`; returns row counts by id. */
+/**
+ * Normalise the sources `ids` of the lock into `<normDir>/<id>.parquet`; returns row counts by id.
+ * The census and DMV sources are `normaliseCensus`'s.
+ */
 export async function normaliseAll(
   db: Duck,
   lock: Lock,
   rawDir: string,
   normDir: string,
-  opts: { byName?: boolean } & NormaliseOpts = {}
-): Promise<Record<SourceId, number>> {
-  const rows = {} as Record<SourceId, number>;
-  for (const id of SOURCE_IDS) {
+  opts: { byName?: boolean } & NormaliseOpts & { ids: readonly SourceId[] }
+): Promise<Partial<Record<SourceId, number>>> {
+  const rows: Partial<Record<SourceId, number>> = {};
+  for (const id of opts.ids) {
     const entry = lock.sources.find((s) => s.id === id);
     if (!entry && OPTIONAL_SOURCE_IDS.includes(id)) {
       const out = path.join(normDir, `${id}.parquet`);
@@ -384,8 +389,5 @@ export async function normaliseAll(
     const out = path.join(normDir, `${id}.parquet`);
     rows[id] = await normalise(db, id, files, out, parquet, opts);
   }
-  // Census and DMV tables exist only when their lock entries do; their counts join the result
-  // under the table names (src_acs_bg, ...).
-  Object.assign(rows, await normaliseCensus(db, lock, rawDir, normDir, opts.byName));
   return rows;
 }

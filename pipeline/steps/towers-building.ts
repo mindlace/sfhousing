@@ -37,9 +37,9 @@ export const CITY_CODE_PATHS = [
   'pipeline/sources',
   'pipeline/sql',
   'pipeline/enrichment/sb79-exemptions.csv',
-  'pipeline/config.ts',
+  'pipeline/config/map.ts',
+  'pipeline/config/shared.ts',
   'pipeline/boxes-config.ts',
-  'pipeline/census-config.ts',
   'pipeline/sb79-config.ts',
   'pipeline/lib/atomic.ts',
   'pipeline/lib/duck.ts',
@@ -47,13 +47,11 @@ export const CITY_CODE_PATHS = [
   'pipeline/lib/lidar/artifact.ts',
   'pipeline/lib/lock.ts',
   'pipeline/lib/pmtiles-file.ts',
-  'pipeline/lib/quality.ts',
-  'pipeline/lib/quality-rules',
+  'pipeline/lib/quality-tables.ts',
   'pipeline/lib/raw.ts',
   'pipeline/lib/road-lots.ts',
   'pipeline/lib/sql.ts',
-  'src/lib/generator/constants.ts',
-  'src/lib/timelapse'
+  'src/lib/generator/constants.ts'
 ];
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;

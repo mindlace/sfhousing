@@ -65,7 +65,7 @@ import { storeFile } from '../lib/raw.js';
 import { runSql } from '../lib/sql.js';
 import { boxesCodeHash } from '../lib/version.js';
 import { lidarTilesOf, readLidarLock } from '../sources/lidar.js';
-import { loadNormalised, normaliseAll } from '../sources/normalise.js';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { overtureReleaseProblem } from '../sources/overture.js';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos.js';
 
@@ -547,9 +547,10 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
     const norm = join(work, 'norm');
     await normaliseAll(db, main, o.rawDir, norm, {
       byName: o.byName,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV[o.fixture ? 'fixture' : 'live']
+      exemptionsCsv: SB79_EXEMPTIONS_CSV[o.fixture ? 'fixture' : 'live'],
+      ids: SOURCE_IDS
     });
-    await loadNormalised(db, norm);
+    await loadNormalised(db, norm, SOURCE_IDS);
     await runSql(db, '50_clip.sql');
     const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));
     if (o.probe) {

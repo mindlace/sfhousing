@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FIXTURE_PROFILE, SQL_VARS } from '../config';
+import { FIXTURE_PROFILE, MAP_SQL_VARS } from '../config';
 import { BuildError } from '../lib/build-error';
 import type { Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
@@ -125,7 +125,7 @@ describe('render boxes', () => {
   });
 
   it('draws besri at the render minimum, which pieces drops', async () => {
-    expect(SQL_VARS.render_min_piece_m2).toBe(0.25);
+    expect(MAP_SQL_VARS.render_min_piece_m2).toBe(0.25);
     const rows = await db.all<{ a: number }>(
       "SELECT area_m2 AS a FROM render_pieces WHERE bid = 'besri'"
     );

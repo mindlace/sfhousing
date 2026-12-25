@@ -1,14 +1,15 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { openDuck } from '../lib/duck';
+import { openDuck, type Duck } from '../lib/duck';
 import { readLock } from '../lib/lock';
 import { EXEMPTION_TABLES } from '../sb79-config';
 import {
   ATTRS_CAST_BITS,
   ROLL_CAST_BITS,
+  SOURCE_IDS,
   loadNormalised,
   normalise,
   normaliseAll
@@ -192,9 +193,10 @@ describe('normalise mini fixture', () => {
     const db = await openDuck();
     const counts = await normaliseAll(db, lock, join(MINI, 'raw'), dir, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
+      ids: SOURCE_IDS
     });
-    await loadNormalised(db, dir);
+    await loadNormalised(db, dir, SOURCE_IDS);
     expect(counts['datasf-streets']).toBe(0);
     const [n] = await db.all<{ n: number }>(`SELECT count(*) n FROM src_streets`);
     expect(n.n).toBe(0);
@@ -202,6 +204,57 @@ describe('normalise mini fixture', () => {
       (c) => c.column_name
     );
     expect(cols).toEqual(['cnn', 'streetname', 'classcode', 'layer', 'f_st', 't_st', 'geom']);
+  });
+
+  it('loads only the sources asked for', async () => {
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    const dir = tmp();
+    const db = await openDuck();
+    try {
+      const ids = ['datasf-neighborhoods', 'datasf-city-lands'] as const;
+      const counts = await normaliseAll(db, lock, join(MINI, 'raw'), dir, { byName: true, ids });
+      expect(counts).toEqual({ 'datasf-neighborhoods': 3, 'datasf-city-lands': 4 });
+      expect(readdirSync(dir).sort()).toEqual([
+        'datasf-city-lands.parquet',
+        'datasf-neighborhoods.parquet'
+      ]);
+      await loadNormalised(db, dir, ids);
+      const tables = await db.all<{ t: string }>(
+        'SELECT table_name t FROM duckdb_tables() ORDER BY t'
+      );
+      expect(tables.map((r) => r.t)).toEqual(['src_city_lands', 'src_neighborhoods']);
+      await expect(db.all('SELECT * FROM src_parcels')).rejects.toThrow(/src_parcels/);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('the exemptions are read from the work folder', async () => {
+    const lock = readLock(join(MINI, 'sources.lock.json'));
+    const dir = tmp();
+    const db = await openDuck();
+    const sent: string[] = [];
+    const recorded: Duck = {
+      run: (sql) => (sent.push(sql), db.run(sql)),
+      all: (sql) => (sent.push(sql), db.all(sql)),
+      close: () => db.close()
+    };
+    try {
+      const ids = ['sfbos-sb79-exemptions'] as const;
+      await normaliseAll(recorded, lock, join(MINI, 'raw'), dir, {
+        byName: true,
+        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
+        ids
+      });
+      expect(sent.filter((sql) => sql.includes('/enrichment/'))).toEqual([]);
+      const reads = sent.filter((sql) => sql.includes('read_csv('));
+      expect(reads.length).toBeGreaterThan(0);
+      for (const sql of reads) expect(sql).toContain(`read_csv('${dir}/`);
+      await loadNormalised(db, dir, ids);
+      expect(await db.all('SELECT count(*) n FROM src_sb79_exempt')).toEqual([{ n: 3 }]);
+    } finally {
+      db.close();
+    }
   });
 
   it('normalise reads the mini parts', async () => {
@@ -230,9 +283,10 @@ describe('normalise mini fixture', () => {
     const db = await openDuck();
     const counts = await normaliseAll(db, lock, join(MINI, 'raw'), dir, {
       byName: true,
-      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+      exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
+      ids: SOURCE_IDS
     });
-    await loadNormalised(db, dir);
+    await loadNormalised(db, dir, SOURCE_IDS);
     expect(counts['overture-building-parts']).toBe(0);
     const [n] = await db.all<{ n: number }>(`SELECT count(*) n FROM src_overture_parts`);
     expect(n.n).toBe(0);
@@ -292,7 +346,8 @@ describe('normalise mini fixture', () => {
     await expect(
       normaliseAll(db, lock, join(MINI, 'raw'), tmp(), {
         byName: true,
-        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
+        ids: SOURCE_IDS
       })
     ).rejects.toThrow(/datasf-city-lands/);
   });

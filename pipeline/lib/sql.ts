@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { config } from '../config';
+import { config } from '../config/shared';
 import { runSqlFile, type Duck } from './duck';
-import { createQualityTables } from './quality';
+import { createQualityTables } from './quality-tables';
 import { ensureRoadLotInputs } from './road-lots';
 
 export const SQL_FILES = [

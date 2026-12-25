@@ -17,7 +17,7 @@ import { decodeTransit } from '../../src/lib/data/transit-codec';
 import type { ScenarioParcels } from '../../src/lib/data/scenario-codec';
 import { envelopeRow, optionsOfRow, topHomesAt } from '../../src/lib/data/envelope-row';
 import type { OptionTable } from '../../src/lib/data/option-table';
-import type { InvariantProfile } from '../config';
+import type { InvariantProfile } from '../config/publish';
 import { mostPermissive } from '../../src/lib/data/stock-layers';
 import { s207Envelope, s207HeightFt, s207Status } from '../lib/current-law';
 import { parseHeightDistrict, storiesFromFt } from '../lib/heights';
@@ -25,7 +25,7 @@ import { reportedQuality } from '../lib/quality';
 import { rentControlExcluded, stopTiers, unitsFor, zoneClassOf } from '../lib/sb79';
 import { OPTIONS_BIN, POLICY_BIN } from '../lib/scenario-files';
 import { MIN_UNITS, STANDARDS, type Sb79Tier, type TodBand } from '../sb79-config';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 import { readOptionsBin } from './options';
 
 /** V31 warns (still passes) above this size (plan Budget decision, tier 4). */

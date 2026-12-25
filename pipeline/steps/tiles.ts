@@ -6,7 +6,7 @@ import Pbf from 'pbf';
 import { PMTiles } from 'pmtiles';
 import { GRID_EXTENT } from '../../src/lib/data/mesh-grid';
 import { BOXES } from '../boxes-config';
-import { FONT_STACKS, type BBOX } from '../config';
+import { FONT_STACKS, type BBOX } from '../config/map';
 import type { Duck } from '../lib/duck';
 import { run } from '../lib/exec';
 import { NodeFileSource } from '../lib/pmtiles-file';

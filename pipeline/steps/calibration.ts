@@ -44,7 +44,7 @@ import {
   type PermitRow
 } from '../lib/fzp-cal/types';
 import { recordQuality } from '../lib/quality';
-import type { InvariantResult } from './check';
+import type { InvariantResult } from '../lib/invariant-result';
 import { OPTIONS_BIN, readOptionsBin, readPanelOptions } from './options';
 import { HISTORIES_JSON, PERMITS_PARQUET, PROJECTS_JSON, readRows } from './projects';
 import { PARCELS_BIN, readParcelsBin } from './scenario';

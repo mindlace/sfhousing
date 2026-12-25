@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { TOOL_VERSIONS } from '../config';
+import { TOOL_VERSIONS } from '../config/map';
 import { sharedCache, type SharedCache } from '../lib/cache-root';
 import { openDuck } from '../lib/duck';
 import { run as realRun, which as realWhich } from '../lib/exec';

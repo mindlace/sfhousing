@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version.js';
-import { TOOL_VERSIONS } from '../config.js';
+import { TOOL_VERSIONS } from '../config/map.js';
 import { run } from './exec.js';
 import { canonicalJson, readLock, type Lock } from './lock.js';
 

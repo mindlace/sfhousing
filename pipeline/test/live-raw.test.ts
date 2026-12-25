@@ -6,7 +6,7 @@ import { run } from '../lib/exec';
 import { openDuck } from '../lib/duck';
 import { readLock, type Lock } from '../lib/lock';
 import { storeBytes } from '../lib/raw';
-import { loadNormalised, normalise, normaliseAll } from '../sources/normalise';
+import { SOURCE_IDS, loadNormalised, normalise, normaliseAll } from '../sources/normalise';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 import { materialiseFonts } from '../steps/build';
 import { MINI } from './helpers';
@@ -57,7 +57,8 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
       }
       expect(existsSync(join(raw, lock.sources[0].files[0].sha256))).toBe(true);
       const counts = await normaliseAll(db, lock, raw, norm, {
-        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+        exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
+        ids: SOURCE_IDS
       });
       expect(counts).toEqual({
         // Lot 19 (3512019) adds a parcel, land-use, attrs and historic row and two roll rows; lots
@@ -78,7 +79,7 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         'overture-building-parts': 6,
         'protomaps-basemap': 2
       });
-      await loadNormalised(db, norm);
+      await loadNormalised(db, norm, SOURCE_IDS);
       const [r] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture');
       expect(r.n).toBe(14);
       const [pr] = await db.all<{ n: number }>('SELECT count(*) n FROM src_overture_parts');

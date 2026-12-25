@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version';
-import { FIXTURE_PROFILE } from '../config';
+import { FIXTURE_PROFILE } from '../config/publish';
 import { readLock } from '../lib/lock';
 import { build, printResults } from './build';
 import { CAR_ZONES_JSON, CARS_BIN } from '../lib/scenario-files';

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { manifestFiles, parseManifest, type Manifest } from '../../src/lib/data/manifest';
-import { FONT_STACKS } from '../config';
+import { FONT_STACKS } from '../config/map';
 import { fontNames } from '../lib/content-address';
 import { PLAIN, REQUESTS_AT_ONCE, pastCaches, plainSize, pool } from '../lib/content-upload';
 

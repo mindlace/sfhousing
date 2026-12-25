@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { openDuck, type Duck } from '../lib/duck';
-import { FREEWAY_LAND_JSON } from '../config';
+import { FREEWAY_LAND_JSON, MAP_SQL_VARS, SIMULATION_SQL_VARS } from '../config';
 import { readFreewayLandSet } from '../lib/freeway-land';
 import { readLock, verifyRaw } from '../lib/lock';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON } from '../lib/road-lots';
-import { loadNormalised, normaliseAll } from '../sources/normalise';
+import { loadCensus, normaliseCensus } from '../sources/census';
+import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
 import { SB79_EXEMPTIONS_CSV } from '../sources/sfbos';
 
 export const MINI = 'pipeline/test/fixtures/mini';
@@ -29,7 +30,7 @@ export const SUPERSEDED_SCENARIO_COUNTS = [
 let memo: Promise<Duck> | undefined;
 
 /**
- * openDuck + normalise every mini source into a temp norm dir + loadNormalised, then (unless
+ * A database with both groups' SQL variables and every mini source normalised and loaded, then (unless
  * `roadLotInputs` is false) the fixture's road-lot inputs: the freeway-land catalog and the
  * road-lots override file. Not memoised.
  */
@@ -42,12 +43,15 @@ export async function openMiniDuck(opts: { roadLotInputs?: boolean } = {}): Prom
     throw new Error(`mini fixture out of date (re-run make-fixture.ts): ${bad.join('; ')}`);
   }
   const normDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfh-mini-norm-'));
-  const db = await openDuck();
+  const db = await openDuck({ vars: { ...SIMULATION_SQL_VARS, ...MAP_SQL_VARS } });
   await normaliseAll(db, lock, rawDir, normDir, {
     byName: true,
-    exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture
+    exemptionsCsv: SB79_EXEMPTIONS_CSV.fixture,
+    ids: SOURCE_IDS
   });
-  await loadNormalised(db, normDir);
+  await loadNormalised(db, normDir, SOURCE_IDS);
+  await normaliseCensus(db, lock, rawDir, normDir, true);
+  await loadCensus(db, normDir);
   if (opts.roadLotInputs ?? true) {
     await loadRoadLotInputs(
       db,

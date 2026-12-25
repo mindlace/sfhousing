@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { DuckDBInstance } from '@duckdb/node-api';
-import { SQL_VARS } from '../config';
+import { SHARED_SQL_VARS } from '../config/shared';
 
 export interface Duck {
   run(sql: string): Promise<void>;
@@ -26,7 +26,13 @@ function plain(v: unknown): unknown {
   return v;
 }
 
-export async function openDuck(opts: { httpfs?: boolean; path?: string } = {}): Promise<Duck> {
+/**
+ * A database with spatial loaded and the shared SQL variables set, and `vars` beside them: a group's
+ * own (`SIMULATION_SQL_VARS`, `MAP_SQL_VARS`), without which its SQL reads NULL.
+ */
+export async function openDuck(
+  opts: { httpfs?: boolean; path?: string; vars?: Record<string, number> } = {}
+): Promise<Duck> {
   const instance = await DuckDBInstance.create(opts.path ?? ':memory:');
   const conn = await instance.connect();
   const db: Duck = {
@@ -49,7 +55,7 @@ export async function openDuck(opts: { httpfs?: boolean; path?: string } = {}): 
       await db.run('INSTALL httpfs');
       await db.run('LOAD httpfs');
     }
-    for (const [name, value] of Object.entries(SQL_VARS)) {
+    for (const [name, value] of Object.entries({ ...SHARED_SQL_VARS, ...opts.vars })) {
       // A string cast parses the shortest round-trip form exactly (0.05 stays 0.05).
       await db.run(`SET VARIABLE ${name} = CAST('${value}' AS DOUBLE)`);
     }

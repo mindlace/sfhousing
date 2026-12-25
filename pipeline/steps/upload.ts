@@ -19,7 +19,8 @@ import {
   type GlyphSet,
   type Manifest
 } from '../../src/lib/data/manifest';
-import { FONT_STACKS, IMMUTABLE, STAGING_ORIGIN } from '../config';
+import { FONT_STACKS } from '../config/map';
+import { IMMUTABLE, STAGING_ORIGIN } from '../config/publish';
 import { buildMode } from '../lib/build-mode';
 import { addressFiles, isContentUrl, type AddressedFile } from '../lib/content-address';
 import {

@@ -3,13 +3,9 @@ import { dirname, join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, FREEWAY_LAND_JSON, LIVE_PROFILE, STAGING_ORIGIN } from './config';
 import { localCacheNotice, sharedCache } from './lib/cache-root';
 import { versionCommand } from './lib/dataset-check';
+import type { InvariantResult } from './lib/invariant-result';
 import { build, printResults } from './steps/build';
-import {
-  CALIBRATION_CHECK_IDS,
-  PROJECT_CHECK_IDS,
-  checkDataset,
-  type InvariantResult
-} from './steps/check';
+import { CALIBRATION_CHECK_IDS, PROJECT_CHECK_IDS, checkDataset } from './steps/check';
 import { boxesCommand } from './steps/boxes';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';

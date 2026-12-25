@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAP_SQL_VARS } from '../config';
 import { openDuck } from '../lib/duck';
 
 describe('openDuck', () => {
@@ -12,5 +13,23 @@ describe('openDuck', () => {
     expect(r.y).toBeCloseTo(25099.268, 2);
     expect(r.n).toBe(3);
     expect(r.v).toBe(2);
+  });
+
+  it('openDuck sets the shared variables and the ones given', async () => {
+    const select = `SELECT getvariable('min_piece_m2') of_shared,
+      getvariable('render_min_piece_m2') of_map, getvariable('tod_half_m') of_simulation`;
+    const plain = await openDuck();
+    const given = await openDuck({ vars: MAP_SQL_VARS });
+    try {
+      expect(await plain.all(select)).toEqual([
+        { of_shared: 2, of_map: null, of_simulation: null }
+      ]);
+      expect(await given.all(select)).toEqual([
+        { of_shared: 2, of_map: 0.25, of_simulation: null }
+      ]);
+    } finally {
+      plain.close();
+      given.close();
+    }
   });
 });

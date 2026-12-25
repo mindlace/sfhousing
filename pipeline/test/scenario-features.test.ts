@@ -11,7 +11,7 @@ import { decodeParcelChunk } from '../../src/lib/data/parcel-chunk';
 import { FIXTURE_PROFILE } from '../config';
 import { openDuck, type Duck } from '../lib/duck';
 import { readLock } from '../lib/lock';
-import { createQualityTables } from '../lib/quality';
+import { createQualityTables } from '../lib/quality-tables';
 import { Report } from '../lib/report';
 import { runSql } from '../lib/sql';
 import { asOfFromLock } from '../project-records/parse';
