@@ -37,7 +37,9 @@ export const STAIR_OUT_M = 0.5;
 const DOOR_SILL_M = 1;
 
 export interface HouseOptions {
-  /** The pavement's height above the building's base: the stair and the garage door go down to it. */
+  /**
+   * The pavement's height above the building's base: the stair and the garage door go down to it.
+   */
   pavementM?: number;
   groundM?: number;
   groundMinM?: number;

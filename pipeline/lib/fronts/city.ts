@@ -25,11 +25,12 @@ export interface PlacedBuilding {
 /**
  * Every building's street sides, in the order given, and which buildings the second try found.
  *
- * The second try is for a building of at least `second.minAreaM2` with no side, and none with a side
- * or a tower beside it on its lots, which would make it a rear one. It also takes private streets, and
- * another lot is in the way only when a building stands on it and no public street runs over it: common
- * land and the street itself are often mapped as lots. As a lot can run over its own private street, the
- * pavement stays on the near side of the centreline. Sides of the first try are never changed.
+ * The second try is for a building of at least `second.minAreaM2` with no side, and none with a
+ * side or a tower beside it on its lots, which would make it a rear one. It also takes private
+ * streets, and another lot is in the way only when a building stands on it and no public street
+ * runs over it: common land and the street itself are often mapped as lots. As a lot can run over
+ * its own private street, the pavement stays on the near side of the centreline. Sides of the first
+ * try are never changed.
  *
  * @param i.lotRings each lot's polygons, each an outer ring and its holes
  * @param i.addresses each lot's addresses by street, as `addressesByLot` counts them

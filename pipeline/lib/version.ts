@@ -146,9 +146,10 @@ export const GROUND_CODE_PATHS: string[] = [
  * The derivation code of the `fronts` command, recorded in the building-fronts artifact: the step
  * and its reuse, the fronts library, the thresholds, the photo readings, the guess model with its
  * lock, the towers' files and their reader (a building one draws or replaces has no front), the
- * boxes' rendering the roof heights come from, the addresses it alone reads, the shapes and blocks it
- * uses, and the ground's codec and ring test. FRONTS_NOT_CODE is left out. version.test walks the step's imports and names the
- * shared infrastructure that is not here, so no other module can be left out.
+ * boxes' rendering the roof heights come from, the addresses it alone reads, the shapes and blocks
+ * it uses, and the ground's codec and ring test. FRONTS_NOT_CODE is left out. version.test walks
+ * the step's imports and names the shared infrastructure that is not here, so no other module can
+ * be left out.
  */
 export const FRONTS_CODE_PATHS = [
   'pipeline/steps/fronts.ts',

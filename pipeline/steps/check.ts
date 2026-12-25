@@ -1213,9 +1213,9 @@ export function checkV43(c: Record<string, number>, tilesSkipped: boolean): Inva
  * passes iff the zoom 15 tiles' fronts, as `FrontChecks` (front-tile-checks.ts) reads them back,
  * have no fault (`mesh_tiles.fronts.*`: `open`, `off_pavement`, `in_neighbour`, `over_limit`,
  * `mismatched`, `lots_missing`), the houses it saw (`.houses`) are all those with a front, and no
- * house's front failed with an error (`solids.fronts.fallback.failed`). A house that keeps today's shape for any
- * other reason is quoted, never a failure. What the tiles drop for having no area is quoted too. A
- * live build must also have guessed at least FRONTS.bars' share of hidden types right
+ * house's front failed with an error (`solids.fronts.fallback.failed`). A house that keeps today's
+ * shape for any other reason is quoted, never a failure. What the tiles drop for having no area is
+ * quoted too. A live build must also have guessed at least FRONTS.bars' share of hidden types right
  * (`fronts.held_out_type_pct`) and drawn no type's share further off than its points
  * (`fronts.worst_mix_points`); a fixture build measures neither. A count it needs that is absent is
  * a failure.

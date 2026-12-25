@@ -167,7 +167,9 @@ async function streetsWhere(db: Duck, which: string): Promise<Street[]> {
   });
 }
 
-/** The street sides of every building but the towers, by building, and whose the second try found. */
+/**
+ * The street sides of every building but the towers, by building, and whose the second try found.
+ */
 async function sidesOf(
   db: Duck,
   ground: GroundGrid,
@@ -215,7 +217,9 @@ const SIDE_COLUMNS = `{bid: 'VARCHAR', ordinal: 'INTEGER', cnn: 'VARCHAR', stree
   a: 'DOUBLE[]', b: 'DOUBLE[]', lengthM: 'DOUBLE', strayM: 'DOUBLE', addresses: 'INTEGER',
   role: 'VARCHAR', toLotLineM: 'DOUBLE', pavementM: 'DOUBLE[]'}`;
 
-/** Writes the rows as Parquet, sorted: the same rows give the same bytes (one thread, set before). */
+/**
+ * Writes the rows as Parquet, sorted: the same rows give the same bytes (one thread, set before).
+ */
 async function writeParquet(
   db: Duck,
   rows: readonly object[],
@@ -235,8 +239,8 @@ async function writeParquet(
 /**
  * Refuse without the sources, the building boxes and the ground locked, current and in raw
  * (`frontsProblem`); find the street sides, guess, draw the types and fill a record a house; print
- * the report and lock the artifact. A run that misses a bar (`barsMissed`) locks nothing. Returns the
- * exit code.
+ * the report and lock the artifact. A run that misses a bar (`barsMissed`) locks nothing. Returns
+ * the exit code.
  */
 export async function frontsCommand(o: FrontsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));

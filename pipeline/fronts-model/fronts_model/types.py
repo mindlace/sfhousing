@@ -13,10 +13,10 @@ FOLDS = 4
 
 def likelihoods(numbers, near, read, train, ask, near_ask) -> np.ndarray:
     """
-    A model of the houses `train`, asked about the houses `ask`; a column a type of TYPES. A tenth of
-    `train` only says when more rounds stop helping, which guesses better than all 150 rounds. That is
-    asked for by name, as scikit-learn otherwise decides it by the number of houses. The tenth holds
-    some of every type, so a type read only once teaches nothing.
+    A model of the houses `train`, asked about the houses `ask`; a column a type of TYPES. A tenth
+    of `train` only says when more rounds stop helping, which guesses better than all 150 rounds.
+    That is asked for by name, as scikit-learn otherwise decides it by the number of houses. The
+    tenth holds some of every type, so a type read only once teaches nothing.
     """
     kinds, count = np.unique(read[train], return_counts=True)
     taught = np.isin(read[train], kinds[count >= 2])

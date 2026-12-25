@@ -1,5 +1,6 @@
 // House fronts: every number of the street sides, the rules and their bars
-// (docs/superpowers/specs/2026-12-24-house-fronts-design.html). Metres unless the name says otherwise.
+// (docs/superpowers/specs/2026-12-24-house-fronts-design.html). Metres unless the name says
+// otherwise.
 import type { FrontType } from './lib/fronts/record.js';
 
 export const FRONTS = {
@@ -83,8 +84,8 @@ export const FRONT_TYPES = [
 
 /**
  * The build years a type may be guessed for, first and last: the middle 90% of the recorded years
- * of its readings. PB and MB start later than their readings, some of whose years belong to an older
- * building; CR's are an estimate.
+ * of its readings. PB and MB start later than their readings, some of whose years belong to an
+ * older building; CR's are an estimate.
  */
 export const FRONT_TYPE_YEARS: Record<FrontType, readonly [number, number]> = {
   GB: [1895, 1916],

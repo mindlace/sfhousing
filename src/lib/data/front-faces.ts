@@ -32,9 +32,9 @@ export const FRONT_KIND = {
 export const FRONT_FLAG = { cornice: 1, rail: 2, arch: 4, wide: 8 } as const;
 
 /**
- * Sizes, metres, that the shader draws and a solid part must share: how far a rail passes its window
- * at each side, as the balcony under it does, and how far a cornice comes down from the roof edge,
- * with the shadow under it, whether it is drawn or stands out.
+ * Sizes, metres, that the shader draws and a solid part must share: how far a rail passes its
+ * window at each side, as the balcony under it does, and how far a cornice comes down from the roof
+ * edge, with the shadow under it, whether it is drawn or stands out.
  */
 export const FRONT_DRAWN = { railPastM: 0.15, corniceM: 0.17, corniceShadeM: 0.12 } as const;
 
@@ -73,7 +73,9 @@ export const WALL_BYTES = 16;
 
 type WallFieldType = 'uint8' | 'uint16' | 'int16';
 
-/** A field of the wall layout: its byte offset, how it is stored and its least and greatest value. */
+/**
+ * A field of the wall layout: its byte offset, how it is stored and its least and greatest value.
+ */
 interface WallField<Name extends string> {
   name: Name;
   at: number;

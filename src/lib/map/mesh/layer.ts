@@ -1005,9 +1005,9 @@ export class MeshLotsLayer implements CustomLayerInterface {
 
   /**
    * The drawn tiles, in colour or (pick) as lot ids. The sheets are the cleared lots. In colour the
-   * towers' parts come after all the ordinary ones and the house fronts last, so the program changes
-   * once a kind, not once a tile: everything here is opaque, and the depth test orders it. A front
-   * is never a sheet: a cleared lot's draws nothing.
+   * towers' parts come after all the ordinary ones and the house fronts last, so the program
+   * changes once a kind, not once a tile: everything here is opaque, and the depth test orders it.
+   * A front is never a sheet: a cleared lot's draws nothing.
    */
   #drawTiles(
     gl: WebGL2RenderingContext,

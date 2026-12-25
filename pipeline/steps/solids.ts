@@ -262,8 +262,8 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
  * so only one batch's meshes are in memory, the batch's roof fits read beside its render rows
  * (none without `fitsParquet`), and the cutter for buildings with several pieces and the false
  * fronts' union made once when there are fits; the hand-made `towers` then take their buildings'
- * and the replaced ones' places, and the houses of `city` get their fronts, beside the pieces as they
- * were; returns the counts and the repaired polygons that
+ * and the replaced ones' places, and the houses of `city` get their fronts, beside the pieces as
+ * they were; returns the counts and the repaired polygons that
  * gained a hole (the largest 20).
  */
 async function writeSolidRows(

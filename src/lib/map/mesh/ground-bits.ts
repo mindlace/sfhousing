@@ -152,8 +152,8 @@ export function standVertices(
 }
 
 /**
- * A front piece: every vertex stands with the building, so that its height above the base stays what
- * the shader reads its wall by. One with the foot mark gets its depth as its z.
+ * A front piece: every vertex stands with the building, so that its height above the base stays
+ * what the shader reads its wall by. One with the foot mark gets its depth as its z.
  */
 export function standFrontVertices(
   dv: DataView,

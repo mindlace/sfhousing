@@ -1,6 +1,6 @@
 // The locked `building-solids` artifact: buildings.parquet, pieces.parquet, fronts.parquet and
-// inputs.json, the closed per-lot building meshes made from the building boxes and the houses' bodies
-// with their carved fronts, written by `npm run pipeline --
+// inputs.json, the closed per-lot building meshes made from the building boxes and the houses'
+// bodies with their carved fronts, written by `npm run pipeline --
 // solids` and read by `build`. Like building-boxes, the lock entry's upstreamVersion carries
 // 12-hex prefixes of every recorded input, so the stale checks need only the lock.
 import { createHash } from 'node:crypto';

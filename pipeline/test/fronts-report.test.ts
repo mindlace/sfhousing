@@ -24,7 +24,9 @@ function house(k: number, type: Read | null, o: Partial<House> = {}): House {
   } as House;
 }
 
-/** The report of houses in runs, each given the likelihoods the model would with its block hidden. */
+/**
+ * The report of houses in runs, each given the likelihoods the model would with its block hidden.
+ */
 function report(runs: House[][], of: (h: House) => Partial<Record<Read, number>>): FrontsReport {
   const read = runs.flat().filter((h) => h.reading);
   const heldOut = new Map(read.map((h) => [h.bid, chances(of(h))]));

@@ -65,11 +65,11 @@ const constants = (prefix: string, values: Record<string, number>): string =>
 /**
  * vec3 frontColor(vec3 wallColor, float along, float height, float metresPerPixel) and its helpers.
  * `along` and `height` are the fragment's place on its wall, metres from its left end and above the
- * level its floors count from; `metresPerPixel` is the wall a page pixel covers, by which the detail
- * fades. The host declares the face's constants: v_wallSize (length, top, floor height, window
- * width, metres), v_wallHas (kind, columns, tone as a share, flags) and v_wallRake (how far the top
- * falls to the left and the right end, metres). It takes derivatives, so it must run before any
- * discard, and it discards nothing itself.
+ * level its floors count from; `metresPerPixel` is the wall a page pixel covers, by which the
+ * detail fades. The host declares the face's constants: v_wallSize (length, top, floor height,
+ * window width, metres), v_wallHas (kind, columns, tone as a share, flags) and v_wallRake (how far
+ * the top falls to the left and the right end, metres). It takes derivatives, so it must run before
+ * any discard, and it discards nothing itself.
  */
 export const FRONT_DETAIL_GLSL = `
 uniform vec3 u_frontColors[${COLOR_NAMES.length}];

@@ -95,8 +95,8 @@ export interface SfhMapDebug {
   /** bench:map only: fetches tiles ahead of the view (as it does by default) or not. */
   setMeshAhead(on: boolean): void;
   /**
-   * Parity measurement only: draws house fronts (as it does by default), or the zoom 14 tiles' plain
-   * shapes at every closer zoom.
+   * Parity measurement only: draws house fronts (as it does by default), or the zoom 14 tiles'
+   * plain shapes at every closer zoom.
    */
   setMeshFronts(on: boolean): void;
   /**

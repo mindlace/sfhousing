@@ -23,7 +23,10 @@ export function drawOf(lot: string, salt: string): number {
   return createHash('sha256').update(`${lot} ${salt}`).digest().readUIntBE(0, 6) / 2 ** 48;
 }
 
-/** The item a draw falls on, each as wide as its weight; the last one with any if rounding runs over. */
+/**
+ * The item a draw falls on, each as wide as its weight; the last one with any if rounding runs
+ * over.
+ */
 function pick<T>(items: readonly (readonly [T, number])[], draw: number): T {
   let left = draw * items.reduce((sum, [, weight]) => sum + weight, 0);
   for (const [item, weight] of items) {
@@ -47,7 +50,9 @@ function step(from: Placed, to: Placed): { along: number; depth: number } {
   return { along: dx * rx + dy * ry, depth: Math.abs(dy * rx - dx * ry) };
 }
 
-/** Each house's next one to the right on its street side; one house is next to at most one other. */
+/**
+ * Each house's next one to the right on its street side; one house is next to at most one other.
+ */
 function nextOnStreet(placed: readonly Placed[]): Map<Placed, Placed> {
   const { gapM, depthM } = FRONTS.rows;
   const cellM = Math.hypot(gapM, depthM);
@@ -87,9 +92,9 @@ function nextOnStreet(placed: readonly Placed[]): Map<Placed, Placed> {
 }
 
 /**
- * Consecutive houses of one street side, gaps up to 1 m, each within 1 year and 1 m of the next, from
- * left to right as seen from the street. Every house is in one run, most of them alone; one with no
- * year is, as nothing says it is as old as its neighbour.
+ * Consecutive houses of one street side, gaps up to 1 m, each within 1 year and 1 m of the next,
+ * from left to right as seen from the street. Every house is in one run, most of them alone; one
+ * with no year is, as nothing says it is as old as its neighbour.
  */
 export function runsOf(houses: House[], sides: StreetSide[]): House[][] {
   const mains = new Map(sides.filter((s) => s.role === 'main').map((s) => [s.bid, s]));
@@ -125,7 +130,10 @@ export function runsOf(houses: House[], sides: StreetSide[]): House[][] {
   return runs;
 }
 
-/** What `of` gives for the nearest house of the run that has it, by houses between; the left one of two. */
+/**
+ * What `of` gives for the nearest house of the run that has it, by houses between; the left one of
+ * two.
+ */
 function nearest<T>(run: readonly House[], at: number, of: (h: House) => T | null): T | null {
   for (let far = 0; far < run.length; far++)
     for (const k of far === 0 ? [at] : [at - far, at + far]) {
@@ -136,10 +144,10 @@ function nearest<T>(run: readonly House[], at: number, of: (h: House) => T | nul
 }
 
 /**
- * The type of every house of the runs. A read house has the one that was read, whatever its year; one
- * read as OT, for which there is no front, the likeliest that its year allows. An unread house has the
- * type of the nearest read one of its run. A run with no reading draws once by its houses' mean
- * likelihoods, among the types open in all their years.
+ * The type of every house of the runs. A read house has the one that was read, whatever its year;
+ * one read as OT, for which there is no front, the likeliest that its year allows. An unread house
+ * has the type of the nearest read one of its run. A run with no reading draws once by its houses'
+ * mean likelihoods, among the types open in all their years.
  *
  * @param l each house's likelihoods, in the order of FRONT_TYPES and then OT
  */
@@ -189,7 +197,9 @@ export function floorsFit(floors: number, heightM: number): boolean {
   return heightM >= floors * least - 1e-6 && heightM <= floors * most + 1e-6;
 }
 
-/** The floors guessed likeliest of those that fit the height; 1 when no count does, as under 2.4 m. */
+/**
+ * The floors guessed likeliest of those that fit the height; 1 when no count does, as under 2.4 m.
+ */
 function guessFloors(guess: FieldGuess['floors'], heightM: number): number {
   const [least, most] = FRONTS.floorM;
   const likeliest = guess.map(([n]) => Number(n)).find((n) => floorsFit(n, heightM));
@@ -208,8 +218,8 @@ const STAIRS: Record<FrontRecord['doorLevel'], readonly FrontRecord['stair'][]> 
 /**
  * The record of a house: what was read of it, with a guess for each `?` and for read floors that do
  * not fit its height; all guesses for an unread one. A guess is the likeliest value that goes with
- * what is already known. Door side, roof edge and tone are drawn instead, fixed by the lot, so that a
- * run varies; the door side of the nearest read house of the run comes first.
+ * what is already known. Door side, roof edge and tone are drawn instead, fixed by the lot, so that
+ * a run varies; the door side of the nearest read house of the run comes first.
  */
 export function recordOf(h: House, type: FrontType, g: FieldGuess, run: House[]): FrontRecord {
   const read = h.reading;

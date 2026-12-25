@@ -24,7 +24,8 @@ def guess_field(facts: np.ndarray, value: np.ndarray) -> tuple[np.ndarray, np.nd
     if len(often) == 1:
         return often, np.ones((len(value), 1))
     known = np.isin(value, often)
-    # Stopping early is asked for by name, as in types.py: fields differ in how many readings they have.
+    # Stopping early is asked for by name, as in types.py: fields differ in how many readings they
+    # have.
     model = HistGradientBoostingClassifier(
         max_iter=80,
         learning_rate=0.1,

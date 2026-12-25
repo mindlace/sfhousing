@@ -9,8 +9,8 @@ import { FILL_EXTRUSION_LIGHT_GLSL, FRAGMENT_SHADER, VERTEX_SHADER } from './sha
 
 /**
  * The lines a program compiled with `defines` keeps: `#ifdef`, `#ifndef`, `#else` and `#endif`
- * resolved (the only conditionals the mesh shaders use), a `#define NAME` followed, every other line
- * as written.
+ * resolved (the only conditionals the mesh shaders use), a `#define NAME` followed, every other
+ * line as written.
  */
 function activeSource(source: string, defines: readonly string[]): string {
   const kept: string[] = [];

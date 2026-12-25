@@ -2,8 +2,9 @@
 // from the building-fronts artifact: the houses read and guessed, the buildings with no front by
 // why, the records of each type, how often a hidden type is guessed right, the mix of types as read
 // and as guessed, and the street sides by role; then, of the building-solids artifact, the houses
-// drawn with a front and those that keep today's shape by why and type, the first ten named. `--json`
-// prints the locked report alone. A report, never a gate. Exit 2 when it cannot run. (docs/dev/house-fronts.md)
+// drawn with a front and those that keep today's shape by why and type, the first ten named.
+// `--json` prints the locked report alone. A report, never a gate. Exit 2 when it cannot run.
+// (docs/dev/house-fronts.md)
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';

@@ -753,7 +753,9 @@ describe('createFrontBuilder', () => {
   );
 
   describe('where the main front stands forward of a corner side', () => {
-    /** A block forward of the body by 2 m, the body `besideM` wider on the right, where a street is. */
+    /**
+     * A block forward of the body by 2 m, the body `besideM` wider on the right, where a street is.
+     */
     const forward = (besideM: number, startsAt: number): House => {
       const h = house([5]);
       const [main] = h.sides;

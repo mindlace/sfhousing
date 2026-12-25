@@ -157,7 +157,9 @@ const place = (f: Frame, u: number, v: number): Pt => [
 ];
 const cm = (v: number): number => Math.round(v * 100);
 
-/** Walls this close to one direction support each other as the direction of a front (10 degrees). */
+/**
+ * Walls this close to one direction support each other as the direction of a front (10 degrees).
+ */
 const PARALLEL_COS = Math.cos((10 * Math.PI) / 180);
 
 /** Shorter than this is a leftover of drawing, not a wall. */
@@ -380,10 +382,10 @@ function landAhead(lots: Ring[][], f: Frame, from: Pt): number | null {
 
 /**
  * A side's least distance to its lots' street line, and two points a step: `pavement`, 1 m past the
- * least, where the levels are read, and `beyond`, 1 m past the step's own line, which tells whose land
- * the side looks over. With `streets`, the land ends before the street even when the lot runs on, so
- * that the points stay `streetHalfM` from its centreline; those of a wall less than 1 m further off
- * than that lie 1 m from the wall.
+ * least, where the levels are read, and `beyond`, 1 m past the step's own line, which tells whose
+ * land the side looks over. With `streets`, the land ends before the street even when the lot runs
+ * on, so that the points stay `streetHalfM` from its centreline; those of a wall less than 1 m
+ * further off than that lie 1 m from the wall.
  */
 function pavementOf(
   s: OpenSide,
@@ -411,8 +413,8 @@ function pavementOf(
 
 /**
  * The street sides of one building, the main one first; none when no wall of at least `minM` faces
- * a street within `streetM`, as for a rear cottage. A wall that sees its street over another lot (the
- * party wall of the house next to a corner house) is no side: more than half of the points
+ * a street within `streetM`, as for a rear cottage. A wall that sees its street over another lot
+ * (the party wall of the house next to a corner house) is no side: more than half of the points
  * 1 m past its lot line lie in that lot.
  *
  * @param i.footprint the outer ring first, then any holes, which face no street

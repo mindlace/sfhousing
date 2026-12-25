@@ -75,8 +75,8 @@ function errorOfPieces(
 
 /**
  * Why today's body stands: the LiDAR has too little of the house, there is no clean body, its roof
- * is too far off, it cannot be put on the house's lots, its street edge is too low, or the LiDAR has
- * nothing just behind its street wall. In the order they are looked for: a house has the first.
+ * is too far off, it cannot be put on the house's lots, its street edge is too low, or the LiDAR
+ * has nothing just behind its street wall. In the order they are looked for: a house has the first.
  */
 export const KEPT_REASONS = [
   'few_cells',

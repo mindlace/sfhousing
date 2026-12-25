@@ -103,7 +103,9 @@ const pixel = (m: MeshMap, [along, out, up]: Spot) => m.pixelAt(housePlace(along
 const pickAt = (m: MeshMap, [along, out, up]: Spot) =>
   m.layer!.pick(...m.screen(housePlace(along, out), up), null);
 
-/** The names of the programs the next frame draws with, in order, by an attribute only they read. */
+/**
+ * The names of the programs the next frame draws with, in order, by an attribute only they read.
+ */
 async function drawnBy(m: MeshMap): Promise<string[]> {
   const gl = m.map.getCanvas().getContext('webgl2')!;
   const names: string[] = [];
@@ -217,7 +219,8 @@ describe('house fronts on the GPU', () => {
     expect(diff(pixel(m, high), lit(meshLook('light').existing))).toBeLessThanOrEqual(2);
     sim.set(HOUSE, { clipM: 6 });
     await m.settle();
-    // over the clipped wall the body's level roof shows, and the wall's windows stay where they were
+    // over the clipped wall the body's level roof shows, and the wall's windows stay where they
+    // were
     expect(diff(pixel(m, high), lit(meshLook('light').existing, [0, 0, 1]))).toBeLessThanOrEqual(2);
     expect(pixel(m, GLASS)).toEqual(standing);
     sim.set(HOUSE, { view: 'hidden' });
