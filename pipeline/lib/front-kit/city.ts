@@ -173,8 +173,9 @@ function drawnColumns(got: HouseFront, own: readonly ArtifactPiece[]) {
 }
 
 /**
- * One row a piece of each building with a record, blobs as base64, and the counts added to. A tower
- * and a building it stands in for have no row, whatever record is left of them. An error thrown
+ * One row a piece of each building with a record, blobs as base64, and the counts added to; the
+ * buildings in the order of their ids. A tower and a building it stands in for have no row,
+ * whatever record is left of them. An error thrown
  * anywhere in a house's work gives it `failed`, before anything of it is counted; only one after
  * which the library cannot be trusted (`isTrap`) is thrown on, with the building's id.
  * `solids.fronts` and its `read`, `guessed` and `type` count the houses that got a front;
@@ -194,6 +195,9 @@ export function frontRows(
     const isHouse = record && !own.some((p) => p.method === 'modelled' || p.replaced);
     return isHouse ? [{ bid, own, record }] : [];
   });
+  // In the order of the ids, as the survey holds its blocks: the pieces come in that of their lots,
+  // and a batch that lay in two blocks would have both read again and again.
+  houses.sort((a, b) => (a.bid < b.bid ? -1 : 1));
   /** The house on its clean body, or why not: what the contest says, or what went wrong. */
   const onClean = (
     h: House,

@@ -1325,11 +1325,11 @@ describe('frontRows', () => {
       counts
     );
     expect(rows.map((r) => [r.bid, r.fallback])).toEqual([
+      ['b', null],
       ['bad', 'failed'],
-      ['blob', 'failed'],
-      ['b', null]
+      ['blob', 'failed']
     ]);
-    expect(rows[0].why).toMatch(/finite/);
+    expect(rows[1].why).toMatch(/finite/);
     expect(counts).toMatchObject({ 'solids.fronts': 1, 'solids.fronts.fallback.failed': 2 });
   });
 

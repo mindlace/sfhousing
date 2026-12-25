@@ -417,6 +417,26 @@ describe('frontRows with the LiDAR', () => {
       })
     );
 
+  it('asks for the roofs in the order of the ids, whatever the order of the pieces', () => {
+    // the survey is read a block of ids at a time: pieces in the order of their lots would have a
+    // batch that straddles two blocks read them again for nearly every house
+    const h = house([7.6]);
+    const asked: string[] = [];
+    const city = cityOf(h, null);
+    const bids = ['c', 'a', 'd', 'b'];
+    const roofs = {
+      of(bid: string) {
+        asked.push(bid);
+        return undefined;
+      }
+    };
+    const records = new Map(bids.map((bid) => [bid, { ...h.record, bid }]));
+    const sides = new Map(bids.map((bid) => [bid, h.sides]));
+    const pieces = bids.map((bid) => ({ ...h.pieces[0], bid }));
+    frontRows({ ...city, records, sides, roofs }, pieces, lotsOf(h), emptyFrontCounts());
+    expect(asked).toEqual(['a', 'b', 'c', 'd']);
+  });
+
   it('stands the front on the clean body', () => {
     const h = house();
     const was = structuredClone(h.pieces);
