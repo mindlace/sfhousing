@@ -378,6 +378,7 @@ describe('frontsCodeHash', () => {
     for (const file of [
       'pipeline/fronts/readings.tsv',
       'pipeline/fronts-model/fronts_model/types.py',
+      'pipeline/fronts/guess-model.json',
       'pipeline/towers/1_a.json',
       'pipeline/steps/render-boxes.ts',
       'pipeline/sql/76_render_boxes.sql'

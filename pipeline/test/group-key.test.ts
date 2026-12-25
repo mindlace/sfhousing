@@ -54,6 +54,8 @@ describe('groupKey', () => {
     ['pipeline/steps/upload.ts', false, false],
     ['pipeline/steps/check.ts', false, false],
     [`pipeline/towers/${anyShape}`, false, false],
+    // it reaches the map through the lock's building-fronts entry
+    ['pipeline/fronts/guess-model.json', false, false],
     // the house fronts: what the map runs of them is its own, and no command's code is in a key
     ['pipeline/steps/front-tile-checks.ts', false, true],
     ['pipeline/lib/fronts/artifact.ts', false, true],
