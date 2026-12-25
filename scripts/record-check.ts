@@ -166,6 +166,8 @@ export interface WorldRun {
 
 export interface Worlds {
   datasetVersion: string;
+  /** The key of the simulation the manifest names; null for a fixture and an older version. */
+  simulation: string | null;
   asOf: Day;
   cal: Calibration;
   ds: Dataset;
@@ -378,6 +380,7 @@ export async function openWorlds(
   const lotsOf = lotResolver(file, manifest, input.parcels, ds.loaded.policy, warn);
   return {
     datasetVersion: manifest.datasetVersion,
+    simulation: manifest.groups?.simulation ?? null,
     asOf,
     cal,
     ds,

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GroupName } from '../groups/declare';
 import { groupListUrl } from '../groups/published';
@@ -10,6 +10,7 @@ import { addressFiles, namesUnder } from '../lib/content-address';
 import { copyFiles } from '../lib/copy-file';
 import { lockSha256, type Lock } from '../lib/lock';
 import type { R2Target } from '../lib/r2';
+import { checksKey, passFile, recordPass } from '../steps/checks';
 import { contentAddress } from '../steps/manifest';
 import { datasetProblems, upload } from '../steps/upload';
 import { MADE_WITH, newCache, resaved } from './helpers/fake-groups';
@@ -178,7 +179,12 @@ async function keepGroups(dir: string): Promise<Record<GroupName, GroupList>> {
   return { simulation: await kept('simulation'), map: await kept('map') };
 }
 
-/** A publishable live dataset, as a live build writes it, its two groups kept in the cache. */
+const CHECKS_KEY = checksKey(resolve(import.meta.dirname, '../..'), KEYS.simulation);
+
+/**
+ * A publishable live dataset, as a live build writes it, its two groups kept in the cache and its
+ * checks recorded as passed.
+ */
 async function liveDir(report: Record<string, unknown> = {}) {
   const d = outDir(LIVE, report, { groups: KEYS });
   writeFileSync(join(d, 'fonts', 'OFL.txt'), 'licence');
@@ -191,6 +197,7 @@ async function liveDir(report: Record<string, unknown> = {}) {
     text.replace(named, (_, name: string) => `"${address(name)}"`)
   );
   await keepGroups(d);
+  recordPass(CHECKS_KEY, { simulation: KEYS.simulation, version: LIVE });
   return d;
 }
 const opts = (target: R2Target, extra = {}) => ({
@@ -825,6 +832,20 @@ describe('upload', () => {
       expect(puts(calls)).toEqual([]);
       expect(logs.at(-1)).toContain(LIST_URLS.map);
       expect(logs.at(-1)).toContain(why);
+    });
+
+    it('upload refuses a live version with no recorded pass, naming the command', async () => {
+      const r = await run();
+      rmSync(passFile(CHECKS_KEY));
+      const said = await refused(r);
+      expect(said).toMatch(/^refusing to upload: .*effect audit/);
+      expect(said).toContain(`npm run pipeline -- checks ${LIVE}`);
+    });
+    it('--local and a fixture version need no pass', async () => {
+      const { o } = await run({ local: true });
+      rmSync(passFile(CHECKS_KEY));
+      expect(await upload(o)).toBe(0);
+      expect(await upload(opts(fakeTarget().t))).toBe(0);
     });
 
     it('--local asks for no list and puts both', async () => {

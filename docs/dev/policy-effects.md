@@ -16,11 +16,11 @@ It steps, in the world engine on the dataset's default outlook: current law (the
 the comparison), each catalogue policy alone, each round over the rounds before it (`round-1` to
 `round-4`), `every-policy`, and each round's document with every policy off, each through the limits
 the page runs it with. It reads the money-monotone report's drops and the start model's
-`keptFalls`. Exit 0 when every flag has a verdict for the dataset, 1 when one has none, 2 when it
-cannot run. It prints each verdict that matches no flag, so it can be removed.
+`keptFalls`. Exit 0 when every flag has a verdict for the dataset's simulation, 1 when one has none,
+2 when it cannot run. It prints each verdict that matches no flag, so it can be removed.
 
-**Upload order**: record check, effect audit, reach check, each exit 0, in that order, before any
-dataset upload (see [pipeline.md](pipeline.md)).
+**Before an upload** `npm run pipeline -- checks <v>` runs the record check, this audit and the
+reach check together; each has to exit 0 (see [pipeline.md](pipeline.md)).
 
 ## Flags
 
@@ -39,7 +39,7 @@ A flag's key is `subject:kind:horizon`, spaces as hyphens, compared whole. Each 
 homes and whether it has a verdict; a `no-effect` or `below-comparison` flag adds its homes by lot
 class and building type and the ten projects that lose most against current law.
 
-A **verdict** (`Verdict`: key, mechanism, evidence, tier, ruled, dataset) says a flagged effect is
+A **verdict** (`Verdict`: key, mechanism, evidence, tier, ruled, simulation) says a flagged effect is
 real: the mechanism exists outside the model, on evidence of tier 3 or better. The engine doing what
 its code says is not evidence. A flag with no such evidence is an **artifact**: a defect, fixed in
 the unit that owns its mechanism, never given a verdict. `off-differs` is always a defect;
@@ -48,8 +48,14 @@ the unit that owns its mechanism, never given a verdict. `off-differs` is always
 A **stated limit** is the third outcome, and only the owner makes one: a limit of the model, recorded
 with its figures, taking no fix and no evidence verdict. A flag of any other kind is an artifact.
 The verdicts file holds a stated limit as a group, as it holds a verdict's: the mechanism sentence,
-the owner's ruling as its citation, tier 4, the day, the dataset and the exact keys. The file
-(`scripts/effect-audit-verdicts.ts`) holds no entry for a dataset until a flag is traced on it.
+the owner's ruling as its citation, tier 4, the day, the simulation and the exact keys. The file
+(`scripts/effect-audit-verdicts.ts`) holds no entry for a simulation until a flag is traced on it.
+
+An entry names the **simulation's key**, 16 hex, which the build prints and the manifest has under
+`groups`, and not the dataset version: a change of the map moves the version and leaves the key, so
+the verdicts still answer. When the simulation's key moves, the audit answers no flag until the
+flags are looked at again and `SIMULATION` in the file is the new key. A fixture and a version made
+before the groups name no key: the audit matches no verdict for them, and says so.
 
 ## Stated limits
 
@@ -83,7 +89,7 @@ A follow-up package takes up the three classes (closing-30).
 
 ## Flags on the dataset
 
-The verdicts name `2026-12-25-cccd0420`, whose scenario files are the ones of `2026-12-22-8eef2d67` and which gives the same 658 flags. On `2026-12-20-ebbec61e`, whose model did not move from `2026-12-04-fd00b53d` (decoded dumps equal; it adds the building mesh tiles), the audit gives the same 658 flags. On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
+The verdicts name the simulation `599efb6371f0aeee`. The model has not moved since `2026-12-25-cccd0420`, whose scenario files are the ones of `2026-12-22-8eef2d67` and which gives the same 658 flags. On `2026-12-20-ebbec61e`, whose model did not move from `2026-12-04-fd00b53d` (decoded dumps equal; it adds the building mesh tiles), the audit gives the same 658 flags. On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
 `below-comparison`, no `no-effect`, `kept-fall` or `off-differs`. The 651 are the money-monotone
 report's drops on 92 edges of the 64 preset sets (`Not monotone: 651 drops on 92 edges`), at the
 readings `net`, `funded` and `affordable` of December 2035, 2040, 2045, 2055 and 2060. The 7

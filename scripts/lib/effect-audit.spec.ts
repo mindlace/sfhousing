@@ -68,6 +68,7 @@ function runOf(projects: AuditProject[], series: Partial<AuditRun['series']> = {
 function runsOf(comparison: AuditRun, subjects: AuditRuns['subjects']): AuditRuns {
   return {
     dataset: 'test-0',
+    simulation: 'key-0',
     asOf: AS_OF,
     comparison,
     subjects,
@@ -316,7 +317,7 @@ describe('effect audit', () => {
     expect(a[0].startsWith('a:')).toBe(true);
   });
 
-  it('exits 1 for a flag with no verdict for this dataset', () => {
+  it('exits 1 for a flag with no verdict for this simulation', () => {
     const flag = { key: 'k', subject: 's', kind: 'no-effect' as const, horizon: 'h', homes: 1 };
     const verdict = {
       key: 'k',
@@ -324,12 +325,20 @@ describe('effect audit', () => {
       evidence: 'e',
       tier: 3 as const,
       ruled: 'r',
-      dataset: 'd'
+      simulation: 'd'
     };
     expect(auditExit([flag], [], 'd')).toBe(1);
     expect(auditExit([flag], [verdict], 'd')).toBe(0);
     expect(auditExit([flag], [verdict], 'other')).toBe(1);
     expect(auditExit([], [], 'd')).toBe(0);
+  });
+
+  it('matches no verdict for a dataset without a simulation key', () => {
+    const flag = { key: 'k', subject: 's', kind: 'no-effect' as const, horizon: 'h', homes: 1 };
+    const verdicts = [entry(), entry({ simulation: 'null' })];
+    expect(answerOf('k', verdicts, null)).toBeUndefined();
+    expect(auditExit([flag], verdicts, null)).toBe(1);
+    expect(unmatchedVerdicts([flag], verdicts, null)).toEqual([]);
   });
 
   const entry = (over: Partial<Verdict> = {}): Verdict => ({
@@ -339,7 +348,7 @@ describe('effect audit', () => {
     tier: 4,
     limit: true,
     ruled: 'r',
-    dataset: 'd',
+    simulation: 'd',
     ...over
   });
 
@@ -466,7 +475,7 @@ describe('effect audit flag detail and report lines', () => {
     expect(flagDetailLines(runs, rows, mk('below-comparison', 'nobody', '2040-12'))).toEqual([]);
   });
 
-  it('returns this dataset verdicts whose key is no flag, never another dataset', () => {
+  it("returns this simulation's verdicts whose key is no flag, never another's", () => {
     const flag: Flag = {
       key: 'p:no-effect:2061-12',
       subject: 'p',
@@ -474,13 +483,13 @@ describe('effect audit flag detail and report lines', () => {
       horizon: '2061-12',
       homes: 0
     };
-    const v = (key: string, dataset: string, tier: Verdict['tier'] = 3): Verdict => ({
+    const v = (key: string, simulation: string, tier: Verdict['tier'] = 3): Verdict => ({
       key,
       mechanism: 'm',
       evidence: 'e',
       tier,
       ruled: 'r',
-      dataset
+      simulation
     });
     const stale = v('gone:no-effect:2061-12', 'test-0');
     const list = [v(flag.key, 'test-0'), stale, v('other:no-effect:2061-12', 'older-0')];

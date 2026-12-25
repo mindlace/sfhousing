@@ -22,7 +22,8 @@ import {
 import { FONT_STACKS } from '../config/map';
 import { IMMUTABLE, STAGING_ORIGIN } from '../config/publish';
 import type { GroupName } from '../groups/declare';
-import { groupListUrl, listProblems, publishedList, type Site } from '../groups/published';
+import { listProblems } from '../groups/list-problems';
+import { groupListUrl, publishedList, type Site } from '../groups/published';
 import { changedFile, savedGroup, type GroupList } from '../groups/saved';
 import { buildMode } from '../lib/build-mode';
 import { cacheRoot } from '../lib/cache-root';
@@ -39,6 +40,7 @@ import {
 import { keyFilesDirty } from '../lib/version';
 import { lockSha256, rawPath, type Lock } from '../lib/lock';
 import { contentTypeFor, type R2Target } from '../lib/r2';
+import { checksKey, checksPassed } from './checks';
 import { differingFiles, differingResults } from './compare';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -76,7 +78,10 @@ export interface UploadArgs {
    * files the dataset version covers have uncommitted changes: the version would match no commit.
    */
   repoRoot?: string;
-  /** Local R2 (fixtures, dev loads): exempt from the dirty-tree guard and the scratch refusal. */
+  /**
+   * Local R2 (fixtures, dev loads): exempt from the dirty-tree guard, the scratch refusal and the
+   * recorded pass of the checks.
+   */
   local?: boolean;
   /** Backoff wait; injectable for tests. */
   sleep?: (ms: number) => Promise<void>;
@@ -336,6 +341,13 @@ export async function upload(a: UploadArgs): Promise<number> {
   if (live) {
     try {
       const m = parseManifest(raw);
+      const { simulation } = m.groups!;
+      if (!a.local && !checksPassed(checksKey(a.repoRoot ?? REPO_ROOT, simulation)))
+        throw new Error(
+          'no pass of the record check, effect audit and reach check is recorded on this ' +
+            `machine for simulation ${simulation} with this code: run npm run pipeline -- ` +
+            `checks ${v}`
+        );
       groups = await groupsOf(a.outDir, names, m, m.groups!);
     } catch (e) {
       return refuse(e);

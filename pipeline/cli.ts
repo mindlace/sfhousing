@@ -8,6 +8,7 @@ import type { InvariantResult } from './lib/invariant-result';
 import { build, buildChoices, printResults, type BuildChoices } from './steps/build';
 import { CALIBRATION_CHECK_IDS, PROJECT_CHECK_IDS, checkDataset } from './steps/check';
 import { boxesCommand } from './steps/boxes';
+import { runChecks } from './steps/checks';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { run as runProgram } from './lib/exec';
@@ -276,6 +277,17 @@ const steps: Record<string, Command> = {
       return printResults(results);
     }
   },
+  checks: {
+    help: 'run the record check, the effect audit and the reach check together on out/<v>/ and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same simulation and the same code; exit 1 when one does not pass, 2 when one could not run <v>',
+    run: async (args) => {
+      const [v, ...more] = args.positional;
+      if (!v || more.length > 0 || Object.keys(args.flags).length > 0) {
+        console.error('usage: checks <datasetVersion>');
+        return 2;
+      }
+      return runChecks({ version: v, run: runProgram });
+    }
+  },
   'roofer-install': {
     help: 'download the pinned roofer into the shared cache (checked by sha256; only for roofs) and print its folder and version',
     run: async () => {
@@ -352,7 +364,7 @@ const steps: Record<string, Command> = {
     }
   },
   upload: {
-    help: 'publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
+    help: 'publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]',
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {
