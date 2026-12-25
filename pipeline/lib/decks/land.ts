@@ -1,8 +1,10 @@
-// Lands the ends of the decks on the ground: the last step from the locked lines to decks.bin.
+// Straightens the decks' sides and lands their ends on the ground: the last step from the locked
+// lines to decks.bin.
 import type { Deck, DeckEnd } from '../../../src/lib/data/decks-codec';
 import { groundAt, type GroundGrid } from '../../../src/lib/data/ground-codec';
 import { DECKS } from '../../decks-config';
 import type { DeckLine } from './artifact';
+import { straightSides } from './sides';
 
 type Station = DeckLine['stations'][number];
 
@@ -35,13 +37,13 @@ function landEnd(
 }
 
 /**
- * The decks as the map draws them, in the order of the lines. An end above the ground carries on
- * along its approach, at its own widths, to the first station on the ground or under it; with the
- * approach used up it ends there in a solid face, or square where the edge of the map cut the road.
- * A footbridge ends square at its own end.
+ * The decks as the map draws them, in the order of the lines, with straight sides. An end above the
+ * ground carries on along its approach, at its own widths, to the first station on the ground or
+ * under it; with the approach used up it ends there in a solid face, or square where the edge of
+ * the map cut the road. A footbridge ends square at its own end.
  */
 export function landDecks(lines: readonly DeckLine[], g: GroundGrid): Deck[] {
-  return lines.map((line) => {
+  return straightSides(lines).map((line) => {
     const start = landEnd(line, 0, g);
     const end = landEnd(line, 1, g);
     const stations = [...start.gained.toReversed(), ...line.stations, ...end.gained];

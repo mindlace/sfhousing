@@ -1,4 +1,5 @@
-// Landing a deck's ends, on made-up ground: level across, its height given by metres east.
+// Landing a deck's ends, and the widths they carry on at, on made-up ground: level across, its
+// height given by metres east.
 import { describe, expect, it } from 'vitest';
 import type { Deck } from '../../src/lib/data/decks-codec';
 import type { GroundGrid } from '../../src/lib/data/ground-codec';
@@ -90,10 +91,25 @@ describe('landDecks', () => {
     ]);
     const heights = past.map((m) => Math.round(down(m) * 100) / 100);
     expect(heightsOf(d)).toEqual([...heights.toReversed(), 10, 10, ...heights]);
-    // at each end's own widths
-    expect(Array.from(d.leftM)).toEqual([...past.map(() => 4), 4, 6, ...past.map(() => 6)]);
-    expect(Array.from(d.rightM)).toEqual([...past.map(() => 5), 5, 7, ...past.map(() => 7)]);
     expect(Array.from(d.lat)).toEqual(Array(34).fill(LAT));
+  });
+
+  it('draws straight sides, and carries on at the widths each end is drawn at', () => {
+    // 4 m to 6 m over 100 m, with 15 m measured for the first 20 m
+    const widthAt = (m: number) => Math.min(6, Math.max(4, 4 + (m - 100) / 50));
+    const stations = Array.from({ length: 31 }, (_, i): DeckLine['stations'][number] => {
+      const m = 10 * i;
+      return [lngAt(m), LAT, 10, m <= 20 ? 15 : widthAt(m), 5];
+    });
+    const level = (from: number, direction: 1 | -1) => approach(from, direction, 2, () => 10);
+    const d = land(
+      line({ stations, approaches: [level(0, -1), level(300, 1)] }),
+      groundOf(() => 0)
+    );
+    expect(metresOf(d).slice(0, 3)).toEqual([-4, -2, 0]);
+    expect(Array.from(d.leftM.slice(0, 4))).toEqual([4, 4, 4, 4]);
+    expect(Array.from(d.leftM.slice(-4))).toEqual([6, 6, 6, 6]);
+    expect(Array.from(d.rightM)).toEqual(Array(35).fill(5));
   });
 
   it('ends in a solid face after 100 m, or where the road stops sooner', () => {

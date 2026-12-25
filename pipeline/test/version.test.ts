@@ -300,7 +300,7 @@ describe('decksCodeHash', () => {
     expect(outside).toEqual([]);
   });
 
-  it('changes with the Python and the lines, not with a test or how build lands the ends', async () => {
+  it('changes with the Python and the lines, not with a test or how build draws them', async () => {
     const { dir, git } = tempRepo();
     const write = (file: string, text: string) => {
       mkdirSync(dirname(join(dir, file)), { recursive: true });
@@ -308,12 +308,14 @@ describe('decksCodeHash', () => {
     };
     write('pipeline/lidar-raster/sfh_decks/heights.py', 'a = 1\n');
     write('pipeline/lib/decks/land.ts', 'export const a = 1;\n');
+    write('pipeline/lib/decks/sides.ts', 'export const a = 1;\n');
     git('add', '.');
     git('commit', '-q', '-m', 'decks');
     const clean = await decksCodeHash(dir);
     expect(clean).toMatch(/^[0-9a-f]{64}$/);
     write('pipeline/lidar-raster/tests/test_decks.py', 'b = 1\n');
     write('pipeline/lib/decks/land.ts', 'export const a = 2;\n');
+    write('pipeline/lib/decks/sides.ts', 'export const a = 2;\n');
     write('pipeline/lidar-raster/sfh_ground/compose.py', 'c = 1\n');
     expect(await decksCodeHash(dir)).toBe(clean);
     write('pipeline/lidar-raster/sfh_decks/heights.py', 'a = 2\n');
