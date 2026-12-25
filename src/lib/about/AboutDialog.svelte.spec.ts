@@ -399,6 +399,20 @@ describe('focus on close', () => {
     expect(dialog().open).toBe(false);
     expect(document.activeElement).toBe(menu.element());
   });
+
+  it('closed and taken off the page at once, it leaves the focus where it is', async () => {
+    const { view } = await setup();
+    await openIt();
+    const gone = dialog();
+    gone.close();
+    await view.unmount();
+    await setup();
+    const a = linkNamed('Data link');
+    a.focus();
+    // The browser sends the close event later, when the dialog may be off the page.
+    gone.dispatchEvent(new Event('close'));
+    expect(document.activeElement).toBe(a);
+  });
 });
 
 describe('entries', () => {

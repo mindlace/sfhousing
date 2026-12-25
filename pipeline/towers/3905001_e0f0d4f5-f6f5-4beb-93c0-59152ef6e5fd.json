@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51580.88,26094.948],"angle":4.2},
   "pastFootprintM": 1.1,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-31.4,-4.3],[-14,-4.3],[-11.8,-6.6],[4.4,-6.6],[4.4,3.7],[-31.4,3.7]]},{"z":4.65}]},
@@ -25,7 +26,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "80403f2036629770ced407a0ecac42d20e2f7623fc81ec7a47e0f985aed21f3d",
+      "shape": "a6f619962aa39c23a209cd80d276971de911100360ec2c00990b881113624b5e",
       "today": "d8ec76d4405e6739892232ed62c671f63b133019c3e9485fe14eddcb3f1c76bb",
       "points": "fbe9473021b5966865e3a37a23675c53cfae776722a5b71eb84bd769c35b4534"
     },

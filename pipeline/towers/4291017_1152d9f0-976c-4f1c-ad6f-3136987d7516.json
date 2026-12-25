@@ -21,6 +21,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[53150.313,24141.25],"angle":-10.3},
   "pastFootprintM": 0.3,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-22.05,-8.39],[22,-7.31],[22,8.39],[-22.05,7.31]]},{"z":2.9},{"z":3.5,"outline":[[-22.05,-0.59],[22,0.49],[22,0.59],[-22.05,-0.49]]}]}
@@ -28,7 +29,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "da6ec2596cb66e077cd208f58f5e379976b5712e86f7a7d856e2f232ddd78e2d",
+      "shape": "d820cc2636be4c22b875ca722e7329d50e4e6d43d455c7c5f924b35175141453",
       "today": "18f6d8d822fabbd6a613afceeca076dda66732428f3e3159f6f7e0c78e73e2c7",
       "points": "beca6309161a7babced3df2320a865fee151501149a3e9c796a58912cd47d596"
     },

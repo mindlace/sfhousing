@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[53001.158,22684.742],"angle":-35.9},
   "pastFootprintM": 0.8,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"classrooms north","levels":[{"z":0,"outline":[[-10,-2.25],[18.9,-2.25],[18.9,16.65],[-10,16.65]]},{"z":3.67,"outline":[[-10,-2.25],[18.9,-2.25],[18.9,16.65],[-10,16.65]]},{"z":3.85,"outline":[[-10,7.15],[18.9,7.15],[18.9,7.25],[-10,7.25]]}]},
@@ -34,7 +35,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "19edec676b16cd159e8046d901c596808c36bf7aa2d0742874b39a949a2dda00",
+      "shape": "9602066419319a906b65c8f893cb86d62497a085789c67f7eb99a374d002a4ac",
       "today": "180dc08202d4b979ac9bf5d88db8a363f7036cdb3632dbad5874ec68e084189e",
       "points": "8b8cfaa92a61871534e412bfcc674b75f74d88718da969a375f8864d26e6af19"
     },

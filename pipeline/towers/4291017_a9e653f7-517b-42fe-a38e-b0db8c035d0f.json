@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[53142.352,24079.403],"angle":-11.3},
   "pastFootprintM": 0.7,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"shed west","levels":[{"z":0,"outline":[[-37,-10.535],[-14.6,-8.963],[-14.6,6.914],[-37,5.342]]},{"z":3.4},{"z":3.62,"outline":[[-37,-2.647],[-14.6,-1.074],[-14.6,-0.974],[-37,-2.547]]}]},
@@ -35,7 +36,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "2b49d30536a2197bded0a257335af81761e0cca957844ee0b604e55df82fa0cc",
+      "shape": "752c872d8f5dce38198a083e075a6e8e8d3586feca07cba281f7c1d445c3e507",
       "today": "af3e068da1c219226935615dc84b6568f0fdffec5116dd0d6e1a0a79b26a0ad5",
       "points": "d45f8b4759abe75eb510da771577c593fe53787a80f9c35f4b1846057c84afb6"
     },

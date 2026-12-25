@@ -90,9 +90,10 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 
 ## Known to be missing
 
-**Buildings that are not towers.** Every building of 5,000 m³ or more (drawn height times footprint) with neither a house front nor a tower file was looked at on 2026-12-24: 1,624 of them, leaving out four gantry cranes and three on no lot. 1,604 have a file, and 1,517 of those are closer to the LiDAR than the boxes' shape and are drawn. The rest:
+**Buildings that are not towers.** Every building of 5,000 m³ or more (drawn height times footprint) with neither a house front nor a tower file was looked at on 2026-12-24: 1,624 of them, leaving out four gantry cranes and three on no lot. 1,604 have a file, and 1,600 of those are drawn: 1,517 are closer to the LiDAR than the boxes' shape, and the owner accepted 83 more. The rest:
 
-- **87 lose the contest and keep today's shape**, though the form looks right in the pictures. Trees, a freeway or bridge deck overhead, cranes or a neighbour's roof stand in the points, and today's shape draws them as building: the California Academy of Sciences, West Portal station and the sheds under the freeway decks are among them. Only the owner accepts one (`accepted`).
+- **83 lose the contest and are drawn because the owner accepted them** (`accepted`, 2026-12-25). The form is right in the pictures, but trees, a freeway or bridge deck overhead, cranes or a neighbour's roof stand in the points, and the boxes' shape draws them as building: the California Academy of Sciences, West Portal station and the sheds under the freeway decks are among them.
+- **Four lose the contest and keep today's shape**, since their form is less certain: two zoo buildings (`23df32ff` under an earth roof, `b94732d6` open yards), a site half cleared in the points (`4ca026ef`) and a house hidden by trees (`dfff7cbc`).
 - **Four were unfinished in the 2023 points** (`c1f88146`, `5e17f033`, `e7588e9d`, `a8095eae`). Today's shape draws a tower crane as a shaft on some.
 - **Gone or not a building**: demolished or replaced since 2023, storage tanks, a tent, an open plaza under trees, the bridge tower. No file.
 - **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is scored, so it cannot have a score.
@@ -106,7 +107,7 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their o
 | 3732101 | 921 Howard Street               | the last 3 m of the podium                                       |
 | 0277025 | Saint Francis Memorial Hospital | the east edge of the terrace podium                              |
 
-**The shape is right and loses the contest.** These three are drawn because the owner accepted them (`accepted`, 2026-12-23). Each loses for a reason that is not in the shape.
+**The tower's shape is right and loses the contest.** These three are drawn because the owner accepted them (`accepted`, 2026-12-23). Each loses for a reason that is not in the shape.
 
 | lot                  | building           | loses on        | why                                                                                                       |
 | -------------------- | ------------------ | --------------- | --------------------------------------------------------------------------------------------------------- |

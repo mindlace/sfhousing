@@ -15,6 +15,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[51727.253,25527.873],"angle":4.2},
   "pastFootprintM": 0.2,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.45},{"z":6.5,"rect":[-15.2,-0.05,15.2,0.05]}]},
@@ -25,7 +26,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "97d06504a5e5c700a985e29cc9d1d50809c681553e0b6c0ec8be2049262708a6",
+      "shape": "2a14edba203e92543743ea200506dde4b8d2b31b7c01810a4d1a3d375b3387a2",
       "today": "a3ca7daabab8b1a62115fb94635048c854ccea78b9285be606456fe2771fd72e",
       "points": "a63f97c594f599c58fb1d7adbad70b22c6699bd0dc08666457d18462a16116bb"
     },

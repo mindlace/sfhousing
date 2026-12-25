@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[43622.661,20678.229],"angle":9.7},
   "pastFootprintM": 0.5,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"clubhouse","levels":[{"z":0,"rect":[-24.3,-33.8,24.1,-17.6]},{"z":3.9,"rect":[-24.3,-33.8,24.1,-17.6]},{"z":6,"rect":[-24.3,-25.7,24.1,-25.6]}]},
@@ -78,7 +79,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "f46c55d1f108e5ac1d565ed0a7f2f58b6fb966e6f6287bebcfc1a8150512198d",
+      "shape": "bc3ae869ba90d8c619698b40525178db0f11319aab0079c6551d0f10f6aee7a4",
       "today": "8e064edf5034bb5eff35f0ef6027bd2dd4b8ec71f9ab22643e7af703ab9a7638",
       "points": "42c5b9f86441a25a2c6890911ef76f4b94915cb9b245a4f061bbaa8d0e57ff94"
     },

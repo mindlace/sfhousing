@@ -20,6 +20,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[47894.328,21482.001],"angle":0.4},
   "pastFootprintM": 0.4,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"wing","levels":[{"z":0,"outline":[[-34.6,-31.3],[36.8,-31.3],[36.8,-19.3],[32.1,-19.3],[32.1,-11.8],[-34.6,-11.8]]},{"z":9.5}]},
@@ -38,7 +39,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "55a2a52b8aa115a8eb997becc777cb473e6a69465a7dceb0e5d3edecfe0771e7",
+      "shape": "d85eaa8ef9f0db20a922dfcd52324ae04dfb8a7421eef4d69f5939910cfee0cb",
       "today": "1fda89f8cc46f9f3c6d6ef354a133798ecfce2907adfd2671feaa215c95429a9",
       "points": "8eca8b3534b5fb2ca0e0969f118bb7a0e83ea806d97bd262083e18fc7e4c0b8f"
     },

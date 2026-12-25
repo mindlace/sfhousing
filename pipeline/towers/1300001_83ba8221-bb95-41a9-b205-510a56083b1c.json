@@ -25,6 +25,7 @@
   ],
   "frame": {"crs":"EPSG:7131","origin":[47198.806,29266.414],"angle":-30.3},
   "pastFootprintM": 5.4,
+  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"hall walls","levels":[{"z":0,"outline":[[-9.4,-29.1],[20.6,-29.1],[20.6,-8.2],[-9.4,-8.2]]},{"z":11}]},
@@ -63,7 +64,7 @@
   },
   "scores": {
     "hashes": {
-      "shape": "4a471ddad6d3965e1f4ca917fa9e297ee077c21c8ba85dded37124e2dd68ab24",
+      "shape": "7931a7cc7c22c63008bcab0dbdc6e36504a3f736b5bd732473e0ec82cc8f09b1",
       "today": "235894d58d55657c6bf014f51c5b2c8c87a8ae634b08ead6e2bfe2e75875640c",
       "points": "422da75ed7310956dc46449609ac69dcaaeba2861ffdbcf19abaa4673c7b6867"
     },
